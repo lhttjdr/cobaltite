@@ -92,6 +92,8 @@ fn call(retained: &Retained, model: &Model, name: &Rc<Tree>) -> CallEntry {
     // For an item, the model knows what was moved to it.
     let known = model.programs.iter().flat_map(|p| &p.calls).find(|c| Rc::ptr_eq(&c.place, name));
     let programs = match known {
+        // Those which are known only in part have a reason in `unknown`.
+        Some(c) if c.to.is_empty() => c.candidates.clone(),
         Some(c) => c.to.clone(),
         None => unquoted(&text).map(|t| t.trim().to_uppercase()).into_iter().collect(),
     };

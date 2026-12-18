@@ -44,7 +44,7 @@
 | | Net Express 4.0（`MF:NE4.0`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 语言参考：参见 [reference](../../reference/README.md) |
 | | Server Express 4.0 SP1（`MF:SX4.0SP1`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考，英文和日文：参见 [reference](../../reference/README.md) |
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 语言参考（日文），Server Express 4.0、5.0、5.1 语言参考的部分页面：参见 [reference](../../reference/README.md) |
-| | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字，Server Express 5.0 和 5.1 的语言参考（日文）：参见 [reference](../../reference/README.md) |
+| | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字，Server Express 5.0 和 5.1 的语言参考（日文），Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的语言参考（英文）：参见 [reference](../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 至 6.0 SP1、Visual COBOL R1（`MF:13` 至 `MF:15`） | 各级别新增的保留字、手册（部分）³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0 和 Studio Enterprise Edition 6.0 语言参考的部分页面：参见 [reference](../../reference/README.md) |
 | | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../reference/README.md) |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
@@ -196,6 +196,10 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 `Z"…"` 是字符之后带一个 null 字节 `X"00"` 的字母数字字面量，`LENGTH OF` 把它计算在内："a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by expressing it as: Z"string""（Server Express 5.1、Net Express 5.0 WS3 和 6.0 的 lhclan；HRLHLHCLANU014F001）。较早的 Language Reference 没有这句话，但 Server Express 2.0 和 4.0 SP2 的手册使用这种字面量（prenvi，其中 C 的 `strlen` 量出的 `z"Hello world"` 长度不含 null；以及 opfwcm），因此从级别 11 起接受；级别 10 的 Object COBOL 4.1 中没有，级别 11 以下严格模式会报告（解析器和解释器的测试 `null_terminated_literals`，以及 `oo-components-mf` 编译后和在 Java 中）。其他方言拒绝。
 
+### Micro Focus 的十六进制数值字面量
+
+`H"nn"` 是一个数，其值为十六进制数字的二进制值："hexadecimal binary values can be attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal digits must be even"（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的 HRLHLHCLANU014F002；Object COBOL 4.1 至 Net Express 6.0 的 lrclan）。因此 `COMP-5` 项的 `VALUE H"8AE9"` 是 35561；接受 2 至 16 个数字，且个数为偶数，其他的会带页面拒绝。级别 10 之前的手册没有它（MPE/iX 5.0 上的 COBOL for UNIX、DG/UX 的 cobol-4.0.5、Level II COBOL），因此级别 10 以下严格模式会报告。页面没有说明 `DISPLAY` 显示什么，因此拒绝。在 `ACU` 下，`H"…"` 与 `X"…"` 一样是字符字面量（BKRFRFSTRCRF2.1.2.2），保持不变（解析器和解释器的测试 `hexadecimal_numeric_literals`，以及 `acu_extensions`）。
+
 ### Micro Focus 的参数化节
 
 Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING` 数据项（GUID-5F718DAC、HRLHLHPDF601），由 `PERFORM` 给出实参（GUID-FF194F09 的格式 4），并可作为函数使用（GUID-7241BE36）。10.0 和 11.0 既没有这些页面，也没有 `PERFORM` 的格式 4。这些页面带有 MF 标记，所以其他方言的 `FLAG` 会报告参数、实参和 `RETURNING`。`check` 检查：
@@ -250,7 +254,7 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 | 未定义和有歧义的名称、错误的数据描述 | `check` | ✔ |
 | 永远不会执行的代码 | `check` | ✔ |
 | 从未使用的值、没有值的数据项 | `check` | ✔ |
-| 程序间调用，包括通过 `EXEC CICS LINK` 和 `XCTL` 的调用，以及在 `cobaltite.toml` 中的 `[cics.transactions]`（或 `--transaction`）指明某事务启动哪个程序时，通过 `RETURN TRANSID` 和 `START` 的调用；包括容器和 `START` 的数据。用数据项的调用，其目标是由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序；其余的，`check` 说明为何不知道，例如 `ACCEPT` 或参数 | 对多个文件使用 `check` | ✔ 在项目中 |
+| 程序间调用，包括通过 `EXEC CICS LINK` 和 `XCTL` 的调用，以及在 `cobaltite.toml` 中的 `[cics.transactions]`（或 `--transaction`）指明某事务启动哪个程序时，通过 `RETURN TRANSID` 和 `START` 的调用；包括容器和 `START` 的数据。用数据项的调用，其目标是由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序；其余的，`check` 说明为何不知道，例如 `ACCEPT` 或参数，并仍把该数据项得到的字面量列为候选：至少是这些程序 | 对多个文件使用 `check` | ✔ 在项目中 |
 | 类型或长度错误的数据项和常量 | `check` | ✔ |
 | 控制流 | `flow`，以文本形式 | ✔ 以图的形式 |
 | 数据项在哪里被赋值和使用 | `uses` | ◐ 引用，但不区分是哪一种 |
@@ -270,12 +274,12 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 | 文件 | 列 |
 | --- | --- |
-| `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`：调用可能到达的每个程序各占一行；`found` 是该程序在项目中的文件，外部程序则为空；对于目标程序未知的调用，只有一行，`callee` 为空，`unknown` 中说明为何不知道 |
+| `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`、`known`：调用可能到达的每个程序各占一行；`found` 是该程序在项目中的文件，外部程序则为空；对于目标程序未知的调用，只有一行，`callee` 为空，`unknown` 中说明为何不知道；`known` 为 `yes` 表示调用的程序全部已知，`partly` 表示只知道一部分，这些行的 `unknown` 中有原因（至少是这些程序），`no` 表示一个也不知道 |
 | `external.csv` | `program`、`caller`、`file`、`line`：对不在项目中的程序的调用 |
 | `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：没有找到的拷贝簿；`file` 是程序的文件，`copied in` 是含有该 `COPY` 的文件 |
 | `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：找到的每个拷贝簿在何处被复制，以及被哪些程序复制 |
 
-用字面量的调用，`kind` 为 `static`；用数据项的调用为 `dynamic`。使用字面量的调用成为动态调用的编译器选项，例如 IBM 的 `DYNAM`，不予考虑。用数据项的调用，其目标程序就是 `check` 找到的那些：由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序。
+用字面量的调用，`kind` 为 `static`；用数据项的调用为 `dynamic`。使用字面量的调用成为动态调用的编译器选项，例如 IBM 的 `DYNAM`，不予考虑。用数据项的调用，其目标程序就是 `check` 找到的那些：由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序。数据项还从别处得到值时（例如 `ACCEPT`），它得到的字面量仍保留为候选，`known` 为 `partly`。
 
 `cobaltite find --project DIR …` 用同一个索引作答，以 CSV 形式输出到标准输出：
 
@@ -283,7 +287,8 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 | --- | --- |
 | `find callers PROG` | 对 `PROG` 的调用，列与 `calls.csv` 相同 |
 | `find callees PROG` | 从 `PROG` 发出的调用 |
-| `find path FROM TO` | 从 `FROM` 到 `TO` 的最短已知调用链：`step`、`program`，以及调用的 `file`、`line`；没有时退出码为 1 |
+| `find unresolved` | 程序并非全部已知的调用，列与 `calls.csv` 相同：一个也不知道的 `known` 为 `no`，有候选的为 `partly` |
+| `find path FROM TO` | 从 `FROM` 到 `TO` 的最短已知调用链（不含只知道一部分的调用）：`step`、`program`，以及调用的 `file`、`line`；没有时退出码为 1 |
 | `find table NAME [OPERATION]` | `program`、`table`、`operation`、`file`、`line`：使用该表的程序，按表的全名或其最后一部分查找（`CUSTOMER` 能找到 `SHOP.CUSTOMER`）；`OPERATION` 为 `SELECT`、`INSERT`、`UPDATE`、`DELETE` 或 `MERGE` |
 | `find copies COPYBOOK` | 该拷贝簿在何处被复制，列与 `copybooks.csv` 相同 |
 
@@ -812,7 +817,7 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 
 ### 源程序中的选项
 
-源程序中的编译器选项对其所针对的程序有效，在 `check`、`layout` 和 `java` 中也是如此：IBM 的 `CBL` 和 `PROCESS`，Micro Focus 的 `$SET`，以及对 GnuCOBOL 而言 cobc 3.2 对这些和 `>>SET` 的处理。它们在 `--dialect`、`--rules` 和项目选项之后生效，因此以源程序所写的为准。
+源程序中的编译器选项对其所针对的程序有效，在 `check`、`layout` 和 `java` 中也是如此：IBM 的 `CBL` 和 `PROCESS`，Micro Focus 的 `$SET`，以及对 GnuCOBOL 而言 cobc 3.2 对这些和 `>>SET` 的处理。它们在 `--dialect`、`--rules` 和项目选项之后生效，因此以源程序所写的为准。`CBL` 或 `PROCESS` 卡片只在 IBM 放置它的地方被采用："before the IDENTIFICATION DIVISION header of an outermost program"，"before any comment lines or other compiler-directing statements"，一张接一张（Enterprise COBOL 6.4 Language Reference 第 113 章 PROCESS(CBL) statement，第 686 页），也就是源程序开头或 `END PROGRAM` 之后，其间最多只有空行。在其他地方这些词是名字，例如程序中的 `PROCESS SECTION.`，Micro Focus 的程序也是如此，它没有这种卡片（测试 `where_cards_are`）。
 
 对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）：先是 `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读），然后是 `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`，最后是 `$SET`。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。`DIRECTIVES`、`DIR` 和 `USE` 在其所在之处读入一个指令文件：一行可有一个或多个指令，行首的 `&` 表示注释；文件先在当前文件夹中找，否则在 `COBDIR` 中找，名字没有扩展名时先试 `.dir`（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项在 `cobol.dir` 与这些之间生效（仅 UNIX）；IDE 项目的 `DIALECT` 不会被读取。`cob` 的选项中只读取这些文件里的 `-C`，其文本与 `$SET` 之后的相同（Visual COBOL 11.0 的 HRCDRHCDIR13）：可以用单引号、双引号或不加引号（Visual COBOL 11.0 的 HRCDRHCDIR13、4C、50 和 BT，8.0 的 GUID-5A026D58，Server Express 2.0 的 cyadir 和 prprep）。像 `-CNOMF` 这样与文本连写的 `-C` 不在任何手册中，不读取；那里的其他选项设置什么没有说明（Visual COBOL 和 Enterprise Developer 3.0 的 BKCYCYAENV、Net Express 3.0 的 fhname 中也没有）。
 

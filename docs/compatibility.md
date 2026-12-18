@@ -52,7 +52,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | Net Express 4.0 (`MF:NE4.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
 | | Server Express 4.0 SP1 (`MF:SX4.0SP1`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English and in Japanese: see [reference](../reference/README.md) |
 | | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../reference/README.md) |
-| | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1, the Language References of Server Express 5.0 and 5.1 (in Japanese): see [reference](../reference/README.md) |
+| | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1, the Language References of Server Express 5.0 and 5.1 (in Japanese), the Language References of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2 (in English): see [reference](../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words added at each level, manual, in part ³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../reference/README.md) |
 | | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
@@ -313,6 +313,18 @@ they are taken from level 11 on; Object COBOL 4.1, level 10, has none, and below
 them (tests `null_terminated_literals` of the parser and the interpreter, and `oo-components-mf` compiled
 and in Java). For the other dialects they are refused.
 
+### Hexadecimal numeric literals of Micro Focus
+
+`H"nn"` is a number, the binary value of its hexadecimal digits: "hexadecimal binary values can be
+attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the
+number of hexadecimal digits must be even" (HRLHLHCLANU014F002 of Visual COBOL and Enterprise Developer 3.0 to
+11.0; lrclan of Object COBOL 4.1 to Net Express 6.0). So `VALUE H"8AE9"` of a `COMP-5` item is 35561, and 2 to 16
+digits, an even number, are taken; others are refused with the page. The manuals before level 10 do not have it
+(COBOL for UNIX on MPE/iX 5.0, cobol-4.0.5 of DG/UX, Level II COBOL), so below 10 strict mode reports it. What
+`DISPLAY` shows of one the page does not tell, so that is refused. With `ACU`, `H"…"` is a character literal, as
+`X"…"` (BKRFRFSTRCRF2.1.2.2), and stays so (tests `hexadecimal_numeric_literals` of the parser and the
+interpreter, and `acu_extensions`).
+
 ### Parameterized sections of Micro Focus
 
 Visual COBOL and Enterprise Developer 9.0 have sections with parameters and a `RETURNING` item (GUID-5F718DAC,
@@ -396,7 +408,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |
-| Calls between programs, also by `EXEC CICS LINK` and `XCTL`, and by `RETURN TRANSID` and `START` if `[cics.transactions]` in `cobaltite.toml` (or `--transaction`) says which program a transaction starts; with containers and the data of `START`. A call with an item goes to the programs which its `VALUE`, `MOVE` of a literal and `MOVE` from another item of which these are known give; for the others `check` tells why they are not known, such as `ACCEPT` or a parameter | `check` with several files | ✔ in projects |
+| Calls between programs, also by `EXEC CICS LINK` and `XCTL`, and by `RETURN TRANSID` and `START` if `[cics.transactions]` in `cobaltite.toml` (or `--transaction`) says which program a transaction starts; with containers and the data of `START`. A call with an item goes to the programs which its `VALUE`, `MOVE` of a literal and `MOVE` from another item of which these are known give; for the others `check` tells why they are not known, such as `ACCEPT` or a parameter, and names the literals the item gets all the same, as candidates: at least these programs | `check` with several files | ✔ in projects |
 | Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |
@@ -418,7 +430,7 @@ Paths are relative to the project.
 
 | File | Columns |
 | --- | --- |
-| `calls.csv` | `file`, `line`, `caller`, `callee`, `kind`, `name`, `found`, `unknown`: one row for each program a call can go to; `found` is the file of that program in the project, empty for an external program; for a call of which the programs are not known, one row with an empty `callee` and why they are not known in `unknown` |
+| `calls.csv` | `file`, `line`, `caller`, `callee`, `kind`, `name`, `found`, `unknown`, `known`: one row for each program a call can go to; `found` is the file of that program in the project, empty for an external program; for a call of which the programs are not known, one row with an empty `callee` and why they are not known in `unknown`; `known` is `yes` if all the programs of the call are known, `partly` if only some are, whose rows have the reason in `unknown` (at least these programs), and `no` if none are |
 | `external.csv` | `program`, `caller`, `file`, `line`: the calls to programs which are not in the project |
 | `missing-copybooks.csv` | `copybook`, `library`, `file`, `programs`, `copied in`, `line`: the copybooks which were not found; `file` is the program's file, `copied in` the file with the `COPY` |
 | `copybooks.csv` | `copybook`, `path`, `file`, `programs`, `copied in`, `line`: where each copybook which was found is copied, and by which programs |
@@ -426,7 +438,8 @@ Paths are relative to the project.
 `kind` is `static` for a call with a literal and `dynamic` for one with an item. Options of the
 compiler which make a call with a literal dynamic, such as `DYNAM` of IBM, are not looked at. The
 programs of a call with an item are those which `check` finds: its `VALUE`, `MOVE` of a literal and
-`MOVE` from another item of which these are known.
+`MOVE` from another item of which these are known. Where the item also gets something else, such as by
+`ACCEPT`, the literals it gets are kept as candidates, with `partly` in `known`.
 
 `cobaltite find --project DIR …` answers with the same index, as CSV on the standard output:
 
@@ -434,7 +447,8 @@ programs of a call with an item are those which `check` finds: its `VALUE`, `MOV
 | --- | --- |
 | `find callers PROG` | the calls to `PROG`, with the columns of `calls.csv` |
 | `find callees PROG` | the calls from `PROG` |
-| `find path FROM TO` | the shortest chain of known calls from `FROM` to `TO`: `step`, `program`, `file`, `line` of the call; exit code 1 if there is none |
+| `find unresolved` | the calls of which not all programs are known, with the columns of `calls.csv`: `no` in `known` for those of which none is known, `partly` for those with candidates |
+| `find path FROM TO` | the shortest chain of known calls (not those which are known only in part) from `FROM` to `TO`: `step`, `program`, `file`, `line` of the call; exit code 1 if there is none |
 | `find table NAME [OPERATION]` | `program`, `table`, `operation`, `file`, `line`: the programs which use the table, by its whole name or its last part (`CUSTOMER` finds `SHOP.CUSTOMER`); `OPERATION` is `SELECT`, `INSERT`, `UPDATE`, `DELETE` or `MERGE` |
 | `find copies COPYBOOK` | where the copybook is copied, with the columns of `copybooks.csv` |
 
@@ -2367,6 +2381,11 @@ not supported. What a program sets is only for itself, and for finding its files
 Options of the compiler which are in the source count for the programs they are for, also in `check`, `layout`
 and `java`: `CBL` and `PROCESS` for IBM, `$SET` for Micro Focus, and what cobc 3.2 does with these and `>>SET`
 for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a project, so what the source says wins.
+A `CBL` or `PROCESS` card is taken only where IBM puts it: "before the IDENTIFICATION DIVISION header of an
+outermost program", "before any comment lines or other compiler-directing statements", one card after the other
+(PROCESS(CBL) statement, chapter 113 of the Enterprise COBOL 6.4 Language Reference, p. 686), so at the start of the
+source or after `END PROGRAM`, with blank lines between them at most. Elsewhere the words are names, as
+`PROCESS SECTION.` of a program, also of Micro Focus, which has no such card (test `where_cards_are`).
 
 For Micro Focus, directives also come from outside the source, in the order of its manual (GUID-BC811861 of Visual
 COBOL 8.0): first `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`), then what

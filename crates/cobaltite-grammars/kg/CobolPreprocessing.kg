@@ -198,7 +198,9 @@ def integerLiteral =
 end
 
 def hexadecimal =
-    ( %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'H' ++ str            # [MF] HRLHLHCLANU014F002
+    # [MF] HRLHLHCLANU014F002; lrclan of Object COBOL 4.1, level 10, to Net Express 6.0. Not in the
+    # manuals of the levels before (COBOL for UNIX on MPE/iX 5.0, cobol-4.0.5 of DG/UX, Level II COBOL).
+    ( %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF MF<10) 'H' ++ str
       # Numbers of ACUCOBOL-GT: B#101, O#17, H#1F and X#1F.
     | %only(ACU GC) ('B' | 'O' | 'H' | 'X') ++ '#' ++ (@WORD _ | @NUMBER _) [++ ((@WORD _ | @NUMBER _)+)]
     )

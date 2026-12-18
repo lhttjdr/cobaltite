@@ -340,6 +340,20 @@ fn whenever_of_pro_cobol() {
     assert!(errors.iter().any(|e| e.contains("not supported: DO CALL SHOW, as the manual tells only")), "{errors:?}");
 }
 
+/// Pro*COBOL: WHENEVER ... DO PERFORM puts a PERFORM of the paragraph after each SQL statement in its
+/// scope (Pro*COBOL Programmer's Guide 12.2, 8-14), for which "the usual rules for PERFORMing a
+/// paragraph or section apply" (8-15); an action which names what is not in the program unit is an
+/// error "at compile or run time" (8-17). So a name which is not defined is refused before the run,
+/// where a statement in its scope uses it; with no such statement there is no PERFORM.
+#[test]
+fn whenever_with_a_name_not_defined() {
+    let used = source("SQL{WHENEVER SQLERROR DO PERFORM SEC-X}. SQL{DELETE FROM T1}. STOP RUN.");
+    let errors = lowered_for(&used, true).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("SEC-X is not defined")), "{errors:?}");
+    let unused = source("SQL{WHENEVER SQLERROR DO PERFORM SEC-X}. DISPLAY 'ON'. STOP RUN.");
+    assert!(lowered_for(&unused, true).is_ok(), "{:?}", lowered_for(&unused, true).err());
+}
+
 #[test]
 fn several_programs() {
     let text = "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION. 01 SQLCODE PIC S9(9) COMP GLOBAL. 01 A PIC X(2) GLOBAL.
@@ -1074,6 +1088,38 @@ fn oracle_options() {
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (SELECT_ERROR=NO)")), "{errors:?}");
 }
 
+/// PREFETCH (Pro*COBOL Programmer's Guide 10.2, 5-13 and 14-26) only saves round trips to the server:
+/// the rows of a cursor, and the end after them, are the same with it, inline before the OPEN or as
+/// an option of the precompiler. No guide from 8.1.5 to 26 says that an error of a later row comes
+/// at the OPEN with it. Every guide allows 0 to 9999; from 11.1 on the section on scrollable cursors
+/// also up to 65535 (Programmer's Guide 11.1, 5-16), against the page of PREFETCH (11.1, 14-30), so
+/// 10000 to 65535 are refused.
+#[test]
+fn prefetch() {
+    let rows = answer("OPEN C1", "rows = [['A'], ['B']]");
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}.\n\
+                 PERFORM 3 TIMES SQL{FETCH C1 INTO :NAME} DISPLAY NAME SQLCODE END-PERFORM.";
+    let with = |options: &[&str], before: &str| {
+        let options: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+        let (out, result, _) = outcome_with(&rows, &source(&format!("{before}{fetch}")), Some(OracleOptions::of(&[&options]).unwrap()));
+        (out, result)
+    };
+    let plain = with(&[], "");
+    assert_eq!(plain.1, Ok(0));
+    assert_eq!(plain.0.lines().count(), 3, "{}", plain.0);
+    let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC.\n");
+    assert_eq!(with(&[], &option("PREFETCH=100")), plain);
+    assert_eq!(with(&[], &format!("{}{}", option("PREFETCH = 0"), option("PREFETCH=9999"))), plain);
+    assert_eq!(with(&["PREFETCH=0"], ""), plain);
+    assert_eq!(with(&["PREFETCH=9999"], &option("PREFETCH=1")), plain);
+    refused(&option("PREFETCH=10000"), "not supported: EXEC ORACLE OPTION (PREFETCH=10000), as PREFETCH=10000 is beyond the 9999 of the page of PREFETCH (Programmer's Guide 11.1, 14-30) and within the 65535 of its section on scrollable cursors (11.1, 5-16), which disagree");
+    refused(&option("PREFETCH=65536"), "PREFETCH=65536 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13, 14-26)");
+    refused(&option("PREFETCH=-1"), "PREFETCH=-1 is not a number from 0 to 9999");
+    let of = |o: &str| OracleOptions::of(&[&[o.to_string()]]);
+    assert!(of("PREFETCH=65535").unwrap_err().contains("which disagree"));
+    assert!(of("PREFETCH=X").unwrap_err().contains("PREFETCH=X is not a number from 0 to 9999"));
+}
+
 /// What the semantics make of a program of Pro*COBOL, or not, with these symbols defined on the
 /// command line: the programs, or why they are refused, and the remarks.
 fn conditional(procedure: &str, pro_cobol: bool, defines: &[&str]) -> (Result<Vec<cobaltite_ir::Program>, Vec<String>>, Vec<String>) {
@@ -1198,8 +1244,109 @@ fn defaults_of_pro_cobol() {
     // NULL without an indicator, with UNSAFE_NULL=NO (14-30).
     let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
     assert_eq!(oracle(&null, get), ok("-000000140522002\n"));
-    let why = oracle(&null, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRMC.").1.unwrap_err();
-    assert!(why.contains("ORA-01405, and the program uses SQLERRM"), "{why}");
+    // SQLERRMC and SQLERRD then: see `null_without_indicator`.
+}
+
+/// Pro*COBOL: a NULL without an indicator ends with ORA-01405 (Programmer's Guide 10.2, 14-30, 7-4),
+/// and SQLERRMC has its text in the Oracle Database Error Messages of the release: "fetched column
+/// value is NULL" in those of 8.0.5 (15-112) to 19 (72-58), also for 10.1 to 11.2, whose manuals do
+/// not have it, as those before and after them agree; "The fetched column returned a NULL value." in
+/// the error help of 26ai. That of 21 (72-59) does not agree with its error help for 21c, and there
+/// are none of 1.8, 20 and 23. SQLERRD(3) is not known then (8-9). The format is that of 12.2, 1-2.
+#[test]
+fn null_without_indicator() {
+    let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
+    let at = |release: u16, procedure: &str| {
+        let (out, result, _) = outcome_with(&null, &source(procedure), Some(OracleOptions { release, ..OracleOptions::default() }));
+        (out, result)
+    };
+    let message = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE SQLSTATE SQLERRML '[' SQLERRMC ']'.";
+    let shown = |text: &str| (format!("-000000140522002+{:05}[{text:70}]\n", text.len()), Ok(0));
+    let old = "ORA-01405: fetched column value is NULL";
+    for release in [800, 801, 900, 902, 1001, 1002, 1101, 1102, 1201, 1202, 1800, 1900] {
+        assert_eq!(at(release, message), shown(old), "{release}");
+    }
+    assert_eq!(at(2600, message), shown("ORA-01405: The fetched column returned a NULL value."));
+    assert_eq!(at(OracleOptions::default().release, message), at(2600, message));
+    let why = |release: u16| at(release, message).1.unwrap_err();
+    assert!(why(2100).contains("SQLERRM, whose text is not known: the Error Messages manual of 21 (72-59) has"), "{}", why(2100));
+    assert!(why(2000).contains("there is no Error Messages manual of 20"), "{}", why(2000));
+    assert!(why(2300).contains("there is no Error Messages manual of 23"), "{}", why(2300));
+    assert!(why(108).contains("the oldest Error Messages manual here is that of 8.0.5"), "{}", why(108));
+    // Without SQLERRM in the program the release does not matter.
+    let plain = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE.";
+    assert_eq!(at(2100, plain), ("-0000001405\n".to_string(), Ok(0)));
+    let count = at(1202, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3).").1.unwrap_err();
+    assert!(count.contains("whose third element is undefined after a statement which failed") && count.contains("8-9"), "{count}");
+    let release = cobaltite_rules::oracle::release_of;
+    assert_eq!([release("8.0.5"), release("12.2"), release("26"), release("1.8"), release("x")], [Some(800), Some(1202), Some(2600), Some(108), None]);
+}
+
+/// Pro*COBOL: SQLERRMC "holds the message text for the error code stored in SQLCODE", and
+/// SQLERRML its length (Pro*COBOL Programmer's Guide 12.2, 8-9; the same in 8.0.5 and 26), also
+/// for +1403, or +100 with MODE=ANSI, "no data found" (8-13), which is "ORA-01403: no data found"
+/// (Oracle Database Error Messages 8.0.5, 15-111; 11.2, 3-39; 12.2, 68-47; 21, 72-59; in the form of
+/// "Message Format", 12.2, 1-2): after SELECT INTO without a row and after the last
+/// FETCH. A message which the answer gives is kept.
+#[test]
+fn message_of_no_data_found() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let show = "DISPLAY SQLCODE SQLERRML '|' SQLERRMC(1:SQLERRML) '|'.";
+    let none = answer("SELECT NAME ...", "rows = []");
+    let expected = "+0000001403+00024|ORA-01403: no data found|\n";
+    assert_eq!(oracle(&none, &format!("SQL{{SELECT NAME INTO :NAME FROM CUST}}. {show}")), ok(expected));
+    let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("OPEN C1", "rows = [['A']]"));
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{FETCH C1 INTO :NAME}. SQL{FETCH C1 INTO :NAME}.";
+    assert_eq!(oracle(&open, &format!("{fetch} {show}")), ok(expected));
+    let own = answer("SELECT NAME ...", "sqlcode = 1403\nmessage = \"ORA-01403: no rows\"");
+    assert_eq!(oracle(&own, &format!("SQL{{SELECT NAME INTO :NAME FROM CUST}}. {show}")), ok("+0000001403+00018|ORA-01403: no rows|\n"));
+}
+
+/// Pro*COBOL: a NUMBER into a character host variable is converted to its characters: "The length
+/// of the character host variable determines precision. If the host variable is too short for the
+/// number, scientific notation is used" (Pro*COBOL Programmer's Guide 12.2, 4-8; the same in the
+/// Precompilers 1.8 guide and the guides of 8.0.5 to 26), blank-padded (4-8); a PIC X item is CHARF
+/// (4-4) and VARCHAR has the same conversions as VARCHAR2 (Table 4-9 on 4-36). What the guides do not
+/// show is refused.
+#[test]
+fn numbers_into_character_host_variables() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let count = answer("SELECT COUNT(1) ...", "rows = [[3]]");
+    assert_eq!(oracle(&count, "SQL{SELECT COUNT(1) INTO :NAME FROM CUST}. DISPLAY '[' NAME ']' SQLCODE."), ok("[3    ]+0000000000\n"));
+    let negative = answer("SELECT N ...", "rows = [[-1234]]");
+    assert_eq!(oracle(&negative, "SQL{SELECT N INTO :NAME FROM CUST}. DISPLAY '[' NAME ']'."), ok("[-1234]\n"));
+    let long = answer("SELECT N ...", "rows = [[123456789]]");
+    assert_eq!(oracle(&long, "SQL{SELECT N INTO :Q FROM CUST}. DISPLAY '[' Q(1:10) ']'."), ok("[123456789 ]\n"));
+    // Too short even for the form of the example, 1.2E08 in 6 characters.
+    let why = oracle(&long, "SQL{SELECT N INTO :NAME FROM CUST}.").1.unwrap_err();
+    assert!(why.contains("not supported: the number 123456789 of the description of the input into :NAME, which has room for 5 characters"), "{why}");
+    assert!(why.contains("d.dEdd") && why.contains("12.2, 4-8"), "{why}");
+}
+
+/// Pro*COBOL: a NUMBER with more digits after the point than its numeric host variable has: an
+/// INTEGER (COMP, COMP-5) gets them "truncated", a DECIMAL (COMP-3) "truncated to the declared
+/// length" (Pro*COBOL Programmer's Guide 12.2, 4-5, 4-6; Table 4-6 on 4-12); the page of DISPLAY
+/// does not tell, so that is refused.
+#[test]
+fn numbers_with_more_decimals() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let rows = answer("SELECT A, B ...", "rows = [[1.239, -12.9]]");
+    assert_eq!(oracle(&rows, "SQL{SELECT A, B INTO :PRICE, :N FROM T}. DISPLAY PRICE ' ' N ' ' SQLCODE."), ok("+00001.23 -0012 +0000000000\n"));
+    let display = answer("SELECT A ...", "rows = [[1.5]]");
+    let why = oracle(&display, "SQL{SELECT A INTO :R-N FROM T}.").1.unwrap_err();
+    assert!(why.contains("not supported: the number 1.5 into :R-N") && why.contains("not a DISPLAY one"), "{why}");
 }
 
 /// Pro*COBOL: RETURNING of INSERT, UPDATE and DELETE gives a row back into its host variables,

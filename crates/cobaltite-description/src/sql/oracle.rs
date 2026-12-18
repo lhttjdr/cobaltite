@@ -8,7 +8,6 @@ use oracle::{Connection, ResultSet, Row};
 
 use super::database::{Answered, Bind, Database, Failed};
 use crate::{Cell, Value};
-use cobaltite_runtime::Decimal;
 
 pub struct Oracle {
     default: Option<String>,
@@ -50,9 +49,9 @@ fn cell(row: &Row, i: usize) -> Answered<Cell> {
     match t {
         OracleType::Number(..) | OracleType::Float(_) | OracleType::Int64 | OracleType::BinaryFloat | OracleType::BinaryDouble => {
             let text: String = v.get().map_err(failed)?;
-            match Decimal::parse(&text) {
+            match super::database::oracle_number(&text) {
                 Some(d) => Ok(Cell::Value(Value::Number(d))),
-                None => Err(Failed::Refused(format!("not supported: the number {text} of the column {} of a row, which has more digits or an exponent", i + 1))),
+                None => Err(Failed::Refused(format!("the number {text} of the column {} of a row is no NUMBER of Oracle (SQL Language Reference 23, 2-12)", i + 1))),
             }
         }
         OracleType::Varchar2(_) | OracleType::NVarchar2(_) | OracleType::Char(_) | OracleType::NChar(_) | OracleType::Long | OracleType::Rowid => {

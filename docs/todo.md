@@ -27,49 +27,133 @@ the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) ho
 Their local patches (A), which they offer as pull requests with tests:
 
 - A1. A first line with a tab is refused (`program_area.rs`). Better: honour `SOURCETABSTOP` (see the directives).
+  Second check (2026-12-19): the manuals are silent, so the refusal stays. A control character below the space in
+  column 1 makes a comment line (HRLHLHINTR01U905, with MFCOMMENT), and a tab is X'09'. SOURCETABSTOP
+  (HRCDRHCDIRCE, the same text in Visual COBOL and Enterprise Developer 5.0 to 12.0, Japanese and English) only
+  says that tabs go to their stops, and NO-SOURCETABSTOP that a tab stays one character. No page says whether the
+  tabs are expanded before column 1 is looked at. Checked as well: Fixed Format and Free Format
+  (HRLHLHINTR01U904, U008), SOURCEFORMAT (HRCDRHCDIR63), MFCOMMENT, the compatibility guides of Server Express
+  4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
+  and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
+  other columns already follow SOURCETABSTOP.
 - A2. `--encoding` for the CLI, so that literals which are not ASCII are encoded by it, not guessed.
 - A3. `PIC N` as Shift_JIS DBCS under MF with `--encoding Shift_JIS`: padding and filling with the full-width space
   X'8140', comparison padded with it, `N'...'` and `G'...'` literals, `VALUE N'...'`, and MOVE between alphanumeric
   and DBCS by bytes. Their assumptions, not from a manual: X'8140' as the DBCS space of MF, and the bytewise MOVE.
   Still refused there: ACCEPT into `PIC N`, class conditions of `PIC N`, sorting by `PIC N`, and a comparison of DBCS
   with other classes (8 programs).
-- A4. `EXEC ORACLE OPTION (PREFETCH=n)` ignored instead of refused: Pro*COBOL 5.4.9 and 5.5.3 say PREFETCH only
-  saves round trips (0 to 9999, default 1). Check whether a FETCH error can come at another time with it.
+  Second check (2026-12-19), against the LRM of Enterprise Developer 2.1 (en) and 11.0 (ja) and the directives of
+  Visual COBOL 11.0 (ja). The bytewise MOVE holds only without NCHAR. Two chapters apply, chosen by directives:
+  - NCHAR or JAPANESE (HRCDRHCDIR4J, HRCDRHCDIR8V; default NONCHAR; NCHAR and DBCS exclude each other) turns on
+    the chapter "Micro Focus Extensions for Double-Byte Character Support" (HRLHLHEDBC01). There `PIC N` is class
+    NCHAR (HRLHLHEDBC0O). MOVE from alphanumeric to NCHAR converts each single-byte character into the matching
+    double-byte one and keeps double-byte characters (HRLHLHEDBC0Y, G1). No page gives the table, and the
+    directive page adds that with NCHAR"2" each X'20' becomes one DBCS space, with NCHAR"1" each X'2020'. MOVE
+    from NCHAR to alphanumeric is bytewise, padded with SBCS spaces (G2). The DBCS space is X'8140' in Shift JIS
+    and X'A1A1' in EUC (insertion character B, HRLHLHEDBC0N). NCHAR"2" sets DBSPACE.
+  - DBCS (HRCDRHCDIR2I; DBCS"3" allows `PIC N`, `PIC G` and N literals; default DBCS"3" on Windows, NODBCS
+    on UNIX) gives the chapter "Double-Byte Character Set Support" (HRLHLHDBCS01). There `PIC N` is class DBCS,
+    with DISPLAY-1 optional (HRLHLHDBCS0T, HRLHLHDBCS0W). NSYMBOL"DBCS", the default, also makes `PIC N` without
+    USAGE DISPLAY-1, while NSYMBOL"NATIONAL" makes it national (HRCDRHCDIR8A). As an MF extension, DBCS,
+    alphanumeric and alphabetic items mix in MOVE with no conversion, padded with DBCS spaces (HRLHLHDBCS16). The
+    DBCS space is "the one the system provides" with DBSPACE (the default from MF"8" on) and X'2020' with
+    NODBSPACE (HRCDRHCDIR2J). So X'8140' holds for Shift JIS, from HRLHLHEDBC0N.
+  - Comparisons: in both chapters, binary by the bit patterns, PROGRAM COLLATING SEQUENCE ignored, and the shorter
+    operand padded with DBCS spaces (HRLHLHEDBC0T, HRLHLHDBCS0ZU902). The DBCS chapter requires each operand to be
+    a group or of class DBCS, with no MF relaxation (11.0 too), so DBCS against an elementary alphanumeric item is
+    not allowed there. The NCHAR page leaves that sentence out but says nothing else about other classes:
+    silent, and the refusal holds.
+  - SORT and MERGE keys are compared by the rules of relation conditions (HRLHLHPDFC04), so a `PIC N` key is
+    defined: bytes in binary order. The refusal (`sorting.rs`, "a key cannot have DBCS characters") is not
+    required by the manual, once the items themselves are supported.
+  - Class conditions: under NCHAR only JAPANESE, true for double-byte Japanese or half-width katakana
+    (HRLHLHEDBC0U; 2.1 adds all spaces). Under DBCS: DBCS, KANJI and JAPANESE. With CHARSET"ASCII", DBCS and KANJI
+    "use an OS call" (HRLHLHDBCS0ZU903, 11.0; in 2.1 "not supported"), and with NSYMBOL"NATIONAL" they are an
+    error. Which characters are valid is the OS's, so the refusal holds.
+  - ACCEPT (Format 1): under NCHAR, single-byte characters are not converted (HRLHLHEDBC0V); under DBCS, DBCS data
+    can be entered only into a DBCS item (HRLHLHDBCS11). Neither page says how a short line is padded, so the
+    refusal holds.
+  - Cobaltite now refuses all of these for MF, whatever the directives: `PIC N`, `PIC G`, DISPLAY-1, NCHAR and
+    JAPANESE (`national.rs` `needs_national`, `lower.rs`), and N and G literals. The reason given in
+    compatibility.md ("National and DBCS items of Micro Focus": the manuals "do not tell how they are ... compared or
+    converted from other classes") is out of date. What is really missing is the code page (that of the locale,
+    unless `--encoding` gives it), the NCHAR conversion table, and the directives the programs were compiled with.
+    Under DBCS without NCHAR, with Shift JIS given, MOVE, comparison and SORT are defined by the pages above.
 - A5. `ASSIGN TO EXTERNAL name`: how the name maps to the environment (`DD_name`, `dd_name`); the LRM only says
   "for possible further mapping". They have no run script yet; unverified.
-- A6. `PROCESS SECTION.` (a section named PROCESS) taken for the `CBL`/`PROCESS` card of IBM. In MF it is a name.
-  Holds: `def process` in Directives.kg is not restricted to IBM, and its own TODO says it is easily mistaken.
+  Holds, and Cobaltite differs (check of 2026-12-19, no code changed):
+  - What MF does. Server Express 4.0 SP2 mgfile.htm ("Filename Mapping", Example 1, ASSIGN TO EXTERNAL
+    DATFILE1) looks up `dd_DATFILE1`, then `DD_DATFILE1`, then `DATFILE1`. If none is set, the name itself is used.
+    The bare name is looked up only for EXTERNAL or a name starting with `$` (Method 1; Example 2, dynamic: only
+    `dd_`/`DD_`). Only the first element is mapped: the text before the first `/` (`\` on Windows), after
+    dropping a leading `$`. Its value replaces that element and the rest is kept (SX 2.0 fhname.htm 3.3, steps
+    1 to 3; NX 3.1 fhname.htm 3.3 the same with `\`). A `$` name that has a slash but no mapping loses `$first/`
+    (SX 2.0 3.3 step 3); OC 4.1 gave "file not found" instead (fhname.htm 2.3.5). Of an external-file-reference
+    with hyphens, only the part after the last hyphen counts (SX 2.0 3.2.3; VC 11.0 ja HRLHLHPDF209; VC 8.0 ja
+    BKFHFHNAMES006). Also in the manuals:
+    - `.` written as `_` in the variable name (OC 4.1 2.3);
+    - `;` lists of paths (2.3.1);
+    - pipes `<`, `>`, `|` (2.3.6);
+    - COBDATA (2.3.7; VC 4.0 ja HRENRHENVV01);
+    - Mfextmap, which is Windows only (OC 4.1 2.2.3.2; NX 3.1 3.5).
+    The 11.0 page "Filename Mapping" (VC 11.0 en xyn1742952235418, ED 11.0 ja BKFHFHNAMEU002) is in the TOC but
+    not downloaded.
+  - What Cobaltite does (`assigned_path`, cobaltite-runtime/src/files.rs:1359-1387): it looks up `DD_<whole
+    name>`, then `<whole name>`, for every kind of assignment. It never looks up `dd_`, which on UNIX misses a
+    user's `dd_X` (outside.rs folds case only on Windows). It does not map a name with `/` or `\` at all, has no
+    first-element mapping and no `$` handling. The test `variables_hold_paths_for_micro_focus` (cobaltite-interp/
+    tests/micro_focus.rs:2722) maps a static literal by the bare variable, which SX 4.0 SP2 Method 1 does not do.
+    `SELECT ... ASSIGN TO EXTERNAL name` (and `DYNAMIC`) is refused as not supported when the program is lowered
+    (cobaltite-ir/src/files.rs:502-503); only `$SET ASSIGN"EXTERNAL"` works, with the after-last-hyphen name.
+- A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
+  14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
+  digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
 
 Gaps they found (B):
 
-- B1. SQLERRMC stays blank for "no data found" with `[database]` and with answers: Pro*COBOL MODE=ORACLE gives
-  `ORA-01403: no data found`, which programs copy into error logs. `sql/lob.rs` already sets it; the other
-  `not_found` endings (`sql.rs`, `sql/variables.rs`) build an Ending without a message. Also SQLERRML.
-  Holds: the guide (12.2, error handling, SQLERRMC) says it has the text of the code in SQLCODE; `tell` in
-  sql.rs writes `ending.message`, which these endings leave empty. The text itself is from the Error Messages manual.
-- B2. A NUMBER into a `PIC X` host variable (`SELECT COUNT(1) INTO :X5`) is refused at run time. The Pro*COBOL 12.2
-  guide ("Datatypes and host variables") converts NUMBER to a character string by the host variable's length,
-  left-justified and padded, scientific notation when too short (123456789 into length 6 gives 1.2E08), an
-  error when shorter still. Also: a NUMBER with more digits or an exponent than Decimal takes is refused (`oracle.rs`).
-  Holds: the 12.2 guide (ja), datatypes-and-host-variables, has this text and the 1.2E08 example.
-- B3. A NULL into a host variable without an indicator (ORA-01405) is refused when the program uses SQLERRM, as its
-  text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
-  Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,
-  error handling) but not its text: the Oracle Database Error Messages manual is to be downloaded first.
-- B4. Six programs refused by the front end, which the vendor's compiler accepts:
-  a numeric DISPLAY item as the target of STRING; `h'8AE9'` in VALUE of a COMP-5 item; `(A OF REC) NOT = (B OF X)`
+- B4. Programs refused by the front end, which the vendor's compiler accepts:
+  a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
   Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source.
-- B5. Lower priority: `WHENEVER SQLERROR DO PERFORM SEC-X` with SEC-X not defined stops the run (an option to warn);
-  an environment variable missing from the input description stops the run, and that `NAME = false` writes "not
-  set" is hard to find (a line in input.md).
+  Check of 2026-12-19, in all versions under reference/micro-focus:
+  - STRING into a numeric DISPLAY item: does not hold by the manuals. Every version says identifier-3 "must
+    represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause", with no
+    icon. Where it is: LEVEL II COBOL Feb 1984 p. 3-97 and May 1985 p. 3-113 (as identifier-7); lrpdfc.htm of
+    OC 4.1, NX 3.0 to 4.0 and SX 1.0 to 2.2; lhpdfc07.htm of NX 5.0, SX 4.0 SP1 and 5.0; HRLHLHPDFC07 of ED 2.1 en
+    and of ED/VC 3.0 to 11.0 ja; VC 11.0 en 5Zs5YF7AJpmroA3MZnRVTg and VC 12.0 en hTLo1dF188xJCHq_aJW34Q.
+    The only icons on the receiving item are [ANS85] for no reference modification, [MF][OS390] for reference
+    modification, and [MF][ENT] in VC 11/12 en for NATIONAL or UTF-8 when all three match. No icon allows a
+    numeric item, and no directive page covers this. The vendor's compiler accepting it is not in the manuals,
+    so it stays refused.
+  - `(A OF REC) NOT = (B OF X)` with alphanumeric items: does not hold. Relation Condition (HRLHLHPDF60A, from
+    ED 2.1; lrpdf6.htm and lhpdf60a.htm before it, from OC 4.1) allows "A nonnumeric literal can be enclosed in
+    parentheses" only under [OSVS][VSC2], never [MF]; the same page marks "THEN may be used instead of THAN"
+    [MF][OSVS]. An identifier in parentheses is an arithmetic expression, whose identifiers "must represent
+    either numeric elementary items or numeric literals" (HRLHLPDF603). Separators (HRLHLHCLANU904) allow
+    parentheses only around subscripts, function arguments, reference modifiers, arithmetic expressions and
+    conditions. LEVEL II COBOL (Feb 1984 pp. 3-37, 3-39) has no rule for literals in parentheses. So no version
+    allows an alphanumeric identifier in parentheses, and it stays refused.
+  - NUL then X'1A' at the end of the source: a defect by the manuals (to be fixed after review; nothing changed
+    yet). EOF-1A (VC 11.0 ja GUID-F58A04C3, in the TOCs from ED/VC 5.0 ja to 12.0 en; the pages of ED 2.x to 4.0
+    and VC 3.0/4.0 hold no directives, so "from ED 2.3" cannot be checked here): 0x1A in the source is the end of
+    the file, by default EOF-1A on Windows and NOEOF-1A on UNIX. NULL-ESCAPE (GUID-4B78F3D5) applies to source
+    files: 0x00 escapes another character which cannot be printed. It replaces COBSW=-N, the N switch of line
+    sequential files (OC 4.1 fhmisc.htm 12.2.3). For those files OC 4.1 fhfile.htm 30.2.1.1 says x"1A" is "an
+    unconditional file terminator (except when preceded by a null character)". The manuals do not mention a NUL
+    at the end of a line, or NUL and X'1A' together in source; by that rule a NUL before X'1A' escapes it.
+    Cobaltite instead cuts the final X'1A' in `read_source_file` (cobaltite-core/src/util.rs, `end_of_text`)
+    before NULL-ESCAPE (cobaltite-cobol/src/sources/source_characters.rs:107-140), whatever EOF-1A is. That
+    leaves a lone NUL, which is refused as "a NUL character before the end of a line" when executing. Fix to
+    look at: keep an X'1A' that follows a NUL, so that NUL and X'1A' are one escaped character. Separately, MF
+    starts with NOEOF-1A on every platform (cobaltite-grammars/src/dialects.rs:825-835), not EOF-1A on Windows.
 
 From a comparison with their own tools (C), to look at:
 
 - C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
   reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
-- C5. Candidates for the target of a dynamic CALL (VALUE, MOVE literal TO, MOVE item TO item) and a list of
-  those not resolved.
+- C5. Candidates for the target of a dynamic CALL: still to do are group items (the values of their elementary
+  items combined, at most 64) and tables of names (OCCURS over a REDEFINES of VALUEs). Partial candidates and
+  `find unresolved` are done (compatibility.md, "Exporting a project").
 - C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
 
 ## Pro*COBOL
@@ -93,8 +177,8 @@ Declarations and host variables:
 
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
 10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
-    UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
-    ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
+    UNSAFE_NULL=NO), and SQLERRMC the text of ORA-01405 of the Error Messages of the release (input.md). A
+    program which uses SQLERRD is refused then (G 8-9), and one which uses SQLERRM with 1.8, 20, 21 or 23.
 
 Statements:
 

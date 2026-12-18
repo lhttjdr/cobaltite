@@ -1067,6 +1067,22 @@ fn concatenation_of_literals() {
     refused(data, &format!("DISPLAY {long} &\n {long} & \"A\"."), "it can have 160 at most");
 }
 
+/// H"nn" is a numeric literal of the binary value of its hexadecimal digits, 2 to 16 of them, an even
+/// number (HRLHLHCLANU014F002; lrclan of Object COBOL 4.1 to Net Express 6.0). What DISPLAY shows of
+/// it the page does not tell.
+#[test]
+fn hexadecimal_numeric_literals() {
+    let data = "01 B PIC 9(5) COMP-5 VALUE H\"8AE9\".\n01 N PIC 9(20).\n78 K VALUE H\"FF\".";
+    check(data, "DISPLAY B.", "035561\n");
+    check(data, "MOVE H\"FFFFFFFFFFFFFFFF\" TO N DISPLAY N.", "18446744073709551615\n");
+    check(data, "COMPUTE N = H\"0A\" + K DISPLAY N.", "00000000000000000265\n");
+    check(data, "IF B = H\"8AE9\" DISPLAY \"YES\".", "YES\n");
+    refused(data, "MOVE H\"ABC\" TO N.", "HRLHLHCLANU014F002");
+    refused(data, "MOVE H\"001122334455667788\" TO N.", "HRLHLHCLANU014F002");
+    refused(data, "MOVE H\"0G\" TO N.", "HRLHLHCLANU014F002");
+    refused(data, "DISPLAY H\"0A\".", "DISPLAY of a hexadecimal numeric literal");
+}
+
 /// In VALUE, also of a constant of level 78 (HRLHLHCLANU014F006: wherever a literal of its class can be).
 #[test]
 fn concatenation_of_literals_in_value() {
@@ -1282,7 +1298,7 @@ fn comp_2_as_decimal() {
 }
 
 /// The extensions of ACUCOBOL-GT which ACU allows (GUID-E09B1605): LENGTH OF a table
-/// without its subscript is the whole table, H"..." is X"...", and B#, O#, X# and H#
+/// without its subscript is the whole table, H"..." is X"..." (BKRFRFSTRCRF2.1.2.2 of ACUCOBOL-GT), and B#, O#, X# and H#
 /// write numbers. Floating-point literals, which it keeps as USAGE DOUBLE, are refused.
 #[test]
 fn acu_extensions() {
@@ -1307,7 +1323,8 @@ fn acu_extensions() {
     refused("ACU", "    MOVE X#100000000 TO N", "more than 4294967295");
     refused("ACU", "    MOVE X#FG TO N", "not a number in base 16");
     refused("MFSYNC", "    MOVE LENGTH OF MY-TABLE TO DATA-SIZE", "needs 1 subscripts, not 0");
-    refused("MFSYNC", "    MOVE H\"4142\" TO HX", "not supported");
+    // Without ACU, H"4142" is a number of Micro Focus (HRLHLHCLANU014F002).
+    assert_eq!(shown(lower("MFSYNC", data, "    MOVE H\"4142\" TO N DISPLAY N")), "0000016706\n");
 }
 
 /// MS (HRLHLHDMSO01 of Visual COBOL 3.0 to 11.0): COMP is DISPLAY, COMP-0 is S9(4) COMP up to

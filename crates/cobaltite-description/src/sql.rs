@@ -396,6 +396,77 @@ fn is_plsql_block(text: &str) -> bool {
     }
 }
 
+/// Pro*COBOL: a NUMBER for a numeric host variable without the digits after the point which it has
+/// no room for. An INTEGER, which COMP and COMP-5 are, gets the digits after the point "truncated",
+/// and a DECIMAL, which COMP-3 is, is "truncated to the declared length" when "significant digits are
+/// lost during data conversion" (Pro*COBOL Programmer's Guide 12.2, 4-5 and 4-6; Table 4-6 on 4-12
+/// for the COBOL types). The page of DISPLAY says nothing of it, so that is refused. Digits before the
+/// point which do not fit stay an error of Oracle, see [`Executing::put_row`].
+fn without_decimals(n: Decimal, k: &Number) -> Result<Decimal, String> {
+    if k.scale < 0 || n.scale <= k.scale {
+        return Ok(n);
+    }
+    let text = written(n);
+    let (whole, after) = text.split_once('.').unwrap_or((&text, ""));
+    let kept = &after[..(k.scale as usize).min(after.len())];
+    let Some(cut) = Decimal::parse(&format!("{whole}.{kept}")) else { return Ok(n) };
+    if cut.compare(n).is_eq() {
+        return Ok(cut);
+    }
+    match k.repr {
+        Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. } | Repr::Integer { .. } | Repr::Packed => Ok(cut),
+        _ => Err(format!(
+            "it has more digits after the point than the host variable, and the Pro*COBOL Programmer's Guide 12.2 says what an \
+             INTEGER and a DECIMAL get then (4-5, 4-6), but not a DISPLAY one ({kept} of {after})"
+        )),
+    }
+}
+
+/// Pro*COBOL: the characters of a NUMBER for a character host variable with room for `room` of
+/// them. "The length of the character host variable determines precision. If the host variable is
+/// too short for the number, scientific notation is used. For example, if you select the column
+/// value 123456789 into a host variable of length 6, Oracle returns the value 1.2E08" (Programmer's
+/// Guide 12.2, 4-8; the same in the Precompilers 1.8 guide and the guides of 8.0.5 to 26); it is
+/// then blank-padded, as any value on output (4-8). So a number whose digits fit is written with
+/// them, and one which does not as the example is, d.d...Edd, with as many digits as there is room
+/// for. What the guides do not show is refused: whether a number between -1 and 1 has a 0 before its
+/// point, whether the digits left out are rounded or cut where that makes a difference, an exponent
+/// of three digits, and a host variable too short for the form of the example.
+fn number_as_characters(n: Decimal, room: usize) -> Result<String, String> {
+    let mut text = written(n);
+    if text.contains('.') {
+        text = text.trim_end_matches('0').trim_end_matches('.').to_string();
+    }
+    let sign = usize::from(n.is_negative());
+    let magnitude = &text[sign..];
+    if magnitude.starts_with("0.") {
+        return Err("the guides do not show whether a number between -1 and 1 is written with a 0 before its point".into());
+    }
+    if text.len() <= room {
+        return Ok(text);
+    }
+    let whole = magnitude.split('.').next().unwrap_or_default().len();
+    if whole + sign <= room {
+        return Err("the guides tell that the length decides the precision, but not whether the digits after the point which do not fit are rounded or cut".into());
+    }
+    let exponent = whole - 1;
+    if exponent > 99 {
+        return Err("the guides do not show an exponent of three digits".into());
+    }
+    let Some(after) = room.checked_sub(sign + 5).filter(|&a| a >= 1) else {
+        return Err("it is too short even for the form of the example, d.dEdd, and the guides do not show a shorter one".into());
+    };
+    let digits: Vec<u8> = magnitude.bytes().filter(u8::is_ascii_digit).collect();
+    if digits.get(1 + after).is_some_and(|&d| d >= b'5') {
+        return Err("the guides do not show whether the digits left out are rounded or cut".into());
+    }
+    let mut mantissa: String = digits.iter().skip(1).take(after).map(|&d| d as char).collect();
+    while mantissa.len() < after {
+        mantissa.push('0');
+    }
+    Ok(format!("{}{}.{mantissa}E{exponent:02}", if sign == 1 { "-" } else { "" }, digits[0] as char))
+}
+
 /// A number in the internal format of Oracle, which the external types NUMBER and VARNUM have:
 /// an exponent byte, whose high-order bit is set for positive numbers, with the base-100
 /// exponent in the low-order 7 bits with an offset of 65, then up to 20 base-100 digits, each
@@ -818,6 +889,23 @@ fn short(text: &str) -> String {
     if start.len() < text.len() { format!("{start}...") } else { start }
 }
 
+/// The text of ORA-01405 in the Oracle Database Error Messages of a release of Pro*COBOL (see
+/// `OracleOptions::release`), or why it is not known. The same text is in those of 8.0.5 (15-112),
+/// 8.1.5 (3-60), 8.1.6, 8.1.7, 9.0, 9.2 (3-73), 12.1 (59-44), 12.2 (68-47), 18 (72-47) and 19 (72-58);
+/// those of 10.1, 10.2, 11.1 and 11.2 do not have ORA-01405, and the manuals before and after them
+/// agree. That of 21 (72-59) has another text, which its page of error help has only for 26ai, with
+/// that of 19 for 21c. The format, with a colon after the number, is that of 12.2, 1-2.
+fn fetched_null(release: u16) -> Result<&'static str, &'static str> {
+    match release {
+        800..=1999 => Ok("ORA-01405: fetched column value is NULL"),
+        2600.. => Ok("ORA-01405: The fetched column returned a NULL value."),
+        2000..=2099 => Err("is not known: there is no Error Messages manual of 20, and those of 19 and 21 do not agree"),
+        2100..=2199 => Err("is not known: the Error Messages manual of 21 (72-59) has \"The fetched column returned a NULL value.\", its page of error help for 21c \"fetched column value is NULL\""),
+        2200..=2599 => Err("is not known: there is no Error Messages manual of 23, and that of 21 does not agree with its page of error help"),
+        _ => Err("is not known: the oldest Error Messages manual here is that of 8.0.5"),
+    }
+}
+
 /// What a statement is executed in.
 pub struct Program<'a, P> {
     /// Which source the program is of: prepared statements and cursors are of all its
@@ -1158,6 +1246,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let code = result.ending.code;
             let from = "SQL Language Reference 23, CREATE VIEW and DELETE";
             return wrong(format!("the answer gives SQLCODE {code}, but the database refuses this statement, as {why} ({from}), so it has to be an error: {}", short(&s.text)));
+        }
+        // Pro*COBOL: SQLERRMC "holds the message text for the error code stored in SQLCODE" (Pro*COBOL
+        // Programmer's Guide 12.2, 8-9; the same in 8.0.5 and 26), and the code of the end of the rows
+        // is +1403, or +100 with MODE=ANSI, "no data found" (8-13): "ORA-01403: no data found" in
+        // Oracle Database Error Messages 8.0.5 (15-111), 11.2 (3-39), 12.2 (68-47) and 21 (72-59), in
+        // the form of "Message Format" (12.2, 1-2); 8.1.5 to 9.2 print it without the colon, 10.1 to
+        // 11.1 have no entry. An answer or the database may give its own.
+        if s.oracle.is_some() && result.ending.message.is_none() && result.ending.code == not_found(self.description, s) {
+            result.ending.message = Some("ORA-01403: no data found".into());
         }
         if let Some(message) = &result.ending.message {
             self.session.last_message = Some(message.clone());
@@ -2627,14 +2724,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.put_boolean(s, h, *b)?;
                     0
                 }
-                Cell::Value(v) => match self.fitted(s, h, v, occurrence.is_some())? {
+                Cell::Value(v) => match self.as_characters(s, h, v)? {
+                    v => match self.fitted(s, h, &v, occurrence.is_some())? {
                     Some((cut, length)) => {
                         self.set_host(h, &cut)?;
                         self.truncated = true;
                         length
                     }
                     None => {
-                        match self.set_host(h, v) {
+                        match self.set_host(h, &v) {
                             // Oracle cannot convert a number too large for its host variable (4-31), which is
                             // SQLSTATE 22003, with ORA-01438 or ORA-01455 (Table 8-4 on 8-24).
                             Err(Wrong::Text(why)) if s.oracle.is_some() && matches!(v, Value::Number(_)) && why.contains("does not fit into") => {
@@ -2649,6 +2747,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                         0
                     }
+                    },
                 },
             };
             if let Some(i) = &h.indicator {
@@ -2726,14 +2825,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// Pro*COBOL with UNSAFE_NULL=NO, its default, stops at a NULL for a host variable without
     /// an indicator, with ORA-01405 and SQLSTATE 22002 (Pro*COBOL Programmer's Guide 10.2, 14-30,
-    /// 7-4, 7-7). Its text is not in the manual, nor whether SQLERRD(3) counts the row of the NULL.
+    /// 7-4, 7-7), and SQLERRMC has the text of ORA-01405 of the release, see [`fetched_null`].
+    /// SQLERRD(3) is not known then: after a statement which failed it is undefined, but for an
+    /// operation on host tables, where it is the number of rows processed successfully (8-9),
+    /// which the manual does not tell of the row with the NULL.
     fn null_without_indicator(&self, s: &Sql<M::Place>) -> Done<Result2> {
         let uses = self.program.uses;
-        if uses.message || uses.count {
-            let what = if uses.message { "SQLERRM, whose text for ORA-01405 the manual does not have" } else { "SQLERRD, and whether SQLERRD(3) counts the row with the NULL is not known" };
-            return wrong(format!("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses {what}: {}", short(&s.text)));
+        let (start, end) = ("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses", short(&s.text));
+        if uses.count {
+            let why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
+            return wrong(format!("{start} {why}: {end}"));
         }
-        Ok(Result2 { ending: Ending { code: -1405, state: Some("22002".into()), ..Ending::default() }, ..Result2::default() })
+        let message = match fetched_null(s.oracle.unwrap_or_default().release) {
+            Ok(text) => Some(text.to_string()),
+            Err(why) if uses.message => return wrong(format!("{start} SQLERRM, whose text {why}: {end}")),
+            Err(_) => None,
+        };
+        Ok(Result2 { ending: Ending { code: -1405, state: Some("22002".into()), message, ..Ending::default() }, ..Result2::default() })
     }
 
     fn set_place(&mut self, p: &M::Place, value: &Value) -> Done<()> {
@@ -2744,6 +2852,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn give(&mut self, name: String, p: &M::Place, value: &Value) -> Done<()> {
         let kind = self.m.kind(p).clone();
         give(&name, &kind, self.m.bytes_mut(p)?, value)
+    }
+
+    /// Pro*COBOL: a NUMBER for a character host variable is converted to its characters, which
+    /// then go into it as a text does; any other value is as it is. See [`number_as_characters`].
+    fn as_characters(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, value: &Value) -> Done<Value> {
+        let Value::Number(n) = value else { return Ok(value.clone()) };
+        if s.oracle.is_none() {
+            return Ok(value.clone());
+        }
+        if let (HostValue::Item(p), None) = (&h.value, &h.external) {
+            if let Kind::Number(k) = self.m.kind(p).clone() {
+                return match without_decimals(*n, &k) {
+                    Ok(n) => Ok(Value::Number(n)),
+                    Err(why) => wrong(format!("not supported: the number {} into {}, as {why}: {}", written(*n), h.name, short(&s.text))),
+                };
+            }
+        }
+        let room = match (&h.value, &h.external) {
+            (HostValue::Item(p), None) if matches!(self.m.kind(p), Kind::Text | Kind::RightText) => self.m.bytes(p)?.len(),
+            (HostValue::Varying { text, .. }, None) => self.m.bytes(text)?.len(),
+            // CHARZ and STRING end with a terminator, of which the guide does not say whether it counts.
+            (HostValue::Item(p), Some(e)) if e.kind.is_text() && !matches!(e.kind, ExternalType::CharZ | ExternalType::String) => {
+                self.m.bytes(p)?.len().saturating_sub(e.kind.varying().unwrap_or(0))
+            }
+            _ => return Ok(value.clone()),
+        };
+        match number_as_characters(*n, room) {
+            Ok(text) => Ok(Value::Text(text)),
+            Err(why) => wrong(format!(
+                "not supported: the number {} of the description of the input into {}, which has room for {room} characters, as {why} \
+                 (Pro*COBOL Programmer's Guide 12.2, 4-8, which only shows 123456789 as 1.2E08 in 6; the same in the Precompilers \
+                 1.8 guide and the guides of 8.0.5 to 26): {}",
+                written(*n),
+                h.name,
+                short(&s.text)
+            )),
+        }
     }
 
     fn set_host(&mut self, h: &Host<M::Place>, value: &Value) -> Done<()> {
@@ -4363,5 +4508,43 @@ mod tests {
         assert_eq!(oracle_date_bytes("-4712-01-01"), Ok([53, 88, 1, 1, 1, 1, 1]));
         assert_eq!(oracle_date_of(&[53, 88, 1, 1, 1, 1, 1]).as_deref(), Ok("-4712-01-01 00:00:00"));
         assert!(oracle_date_bytes("1994-13-01").is_err());
+    }
+
+    /// A NUMBER into a character host variable (Pro*COBOL Programmer's Guide 12.2, 4-8): the digits
+    /// if they fit, else the form of the example, 123456789 as 1.2E08 in 6 characters; refused where
+    /// the guides do not show it.
+    #[test]
+    fn numbers_as_characters() {
+        let d = |t: &str| Decimal::parse(t).unwrap();
+        assert_eq!(number_as_characters(d("123456789"), 6).as_deref(), Ok("1.2E08"));
+        assert_eq!(number_as_characters(d("123412345"), 8).as_deref(), Ok("1.234E08"));
+        assert!(number_as_characters(d("123456789"), 8).is_err());
+        assert_eq!(number_as_characters(d("100000000"), 6).as_deref(), Ok("1.0E08"));
+        assert_eq!(number_as_characters(d("-123456789"), 7).as_deref(), Ok("-1.2E08"));
+        assert_eq!(number_as_characters(d("123456789"), 9).as_deref(), Ok("123456789"));
+        assert_eq!(number_as_characters(d("3"), 5).as_deref(), Ok("3"));
+        assert_eq!(number_as_characters(d("0"), 1).as_deref(), Ok("0"));
+        assert_eq!(number_as_characters(d("12.50"), 4).as_deref(), Ok("12.5"));
+        assert_eq!(number_as_characters(d("-1.25"), 5).as_deref(), Ok("-1.25"));
+        // Not shown: 0.5 as .5 or 0.5, digits after the point cut or rounded, 125000000 in 6 as
+        // 1.2E08 or 1.3E08, and a host variable shorter than d.dEdd.
+        assert!(number_as_characters(d("0.5"), 5).is_err());
+        assert!(number_as_characters(d("1.25"), 3).is_err());
+        assert!(number_as_characters(d("125000000"), 6).is_err());
+        assert!(number_as_characters(d("123456789"), 5).is_err());
+    }
+
+    /// Digits after the point which a numeric host variable has no room for (Pro*COBOL Programmer's
+    /// Guide 12.2, 4-5, 4-6): cut for INTEGER and DECIMAL, refused for DISPLAY.
+    #[test]
+    fn numbers_without_decimals() {
+        let d = |t: &str| Decimal::parse(t).unwrap();
+        let number = |repr: Repr, scale: i32| Number { repr, digits: 7, scale, signed: true, signs: Signs::default() };
+        let cut = |n: &str, repr: Repr, scale: i32| without_decimals(d(n), &number(repr, scale)).map(|d| (d.value, d.scale));
+        assert_eq!(cut("1.239", Repr::Packed, 2), Ok((123, 2)));
+        assert_eq!(cut("-12.9", Repr::Binary, 0), Ok((-12, 0)));
+        assert_eq!(cut("1.20", Repr::Zoned(SignPlace::Trailing), 1), Ok((12, 1)));
+        assert_eq!(cut("1.5", Repr::Packed, 2), Ok((15, 1)));
+        assert!(without_decimals(d("1.25"), &number(Repr::Zoned(SignPlace::Trailing), 1)).is_err());
     }
 }

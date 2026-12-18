@@ -61,6 +61,9 @@ reported, as it can be a mistake.
 | `bfiles` | opening or reading a BFILE of Pro\*COBOL is an error | the files of BFILEs, see "LOBs of Pro\*COBOL" below |
 | `not-found` | 100, and with `--sql oracle` that of END_OF_FETCH: 1403, or 100 with MODE=ANSI | the `SQLCODE` if there is no row (left); see the options of Pro\*COBOL below (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
 
+An environment variable which the program asks for and which is not in `environment` stops the run;
+one which is not set is written as `false`: `environment = { "SEC-ENV" = false }`. The message says so.
+
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
 
 ## Keys
@@ -366,6 +369,11 @@ buffer is invalid), and its SQL function code of Table 8-8 in SQLFC (0 for CONNE
 FETCH, ROLLBACK and RELEASE). Both work in the interpreter and in compiled programs. The
 Programmer's Guide of 8.0.5 to 26 gives no format of the message beyond that of SQLERRMC; the
 message is what `message` of the description has.
+Without a `message`, a statement which ends with "no data found", SQLCODE +1403 or +100 with
+MODE=ANSI, gets `ORA-01403: no data found` in SQLERRMC and its length in SQLERRML, as SQLERRMC holds
+"the message text for the error code stored in SQLCODE" (Programmer's Guide 12.2, 8-9, 8-13;
+the same in 8.0.5 and 26), with answers and with `[database]`; the text is that of Oracle Database
+Error Messages 8.0.5 (15-111), 11.2 (3-39), 12.2 (68-47) and 21 (72-59), the same in all of them.
 
 A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE`
 and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones
@@ -643,7 +651,13 @@ More of Method 4, as it is here:
 The scope of a `WHENEVER` is positional: it holds to the end of the source file, also for the SQL
 statements of the program units after the one it is in, until another `WHENEVER` for the same
 condition replaces it (G 8-15, E-69). Its action is put at the statement, so the paragraph its label
-names is one of the program with the statement; with none of that name there, it is not defined.
+names is one of the program with the statement; with none of that name there, it is not defined. A name
+which is not defined is refused before the run, where a statement in the scope uses it: `DO PERFORM`
+puts a PERFORM after each statement in the scope (Pro*COBOL Programmer's Guide 12.2, 8-14), with "the
+usual rules for PERFORMing a paragraph" (8-15), and an action which names what is not in the program
+unit is an error "at compile or run time" (8-17); the guides and the Error Messages do not have a
+message of the precompiler for it, so it is the compiler which reports it. Without a statement in the
+scope there is no PERFORM, and nothing is refused.
 
 ### A subquery as the table of Pro*COBOL
 
@@ -771,6 +785,19 @@ length in the indicator; for `PIC N` and `PIC G` both count in characters (4-30)
 large for its host variable is an error of Oracle, SQLSTATE 22003 with ORA-01438 or ORA-01455 (4-31,
 Table 8-4 on 8-24), which the guide does not tell apart: the answer has to give it as `sqlcode` and
 `sqlstate`, and a row with such a number is refused. What `PIC N` sends are its characters.
+A number for a character host variable (`PIC X`, `VARCHAR`, and CHAR, CHARF, LONG, LONG VARCHAR,
+VARCHAR and VARCHAR2 of `EXEC SQL VAR`) becomes its characters, left-justified and blank-padded, and
+if they do not fit, scientific notation as in the guide's example, 123456789 in 6 characters as
+`1.2E08` (4-8 of 12.2; the same from the Precompilers 1.8 guide to 26). What the guides do not show
+is refused: whether a number between -1 and 1 has a 0 before its point, whether the digits left out
+are rounded or cut where that makes a difference, an exponent of three digits, a host variable
+shorter than the form `d.dEdd` of the example, and CHARZ and STRING, whose terminator may count.
+A number with more decimals than a host variable of `COMP`, `COMP-4`, `COMP-5`, `BINARY`, `COMP-3` or
+`PACKED-DECIMAL` has, which the guide declares as INTEGER and DECIMAL (Table 4-6 on 4-12 of 12.2), loses
+those decimals: "digits after the decimal point are truncated" (4-5, 4-6). For a numeric `DISPLAY` item
+the guide does not tell it, and it is refused. Numbers in `rows` and from the database can have up to 38
+digits and an exponent from -130 to 125, as Oracle's NUMBER (SQL Language Reference 23, 2-12); one
+beyond that is refused.
 
 ### Options of Pro*COBOL
 
@@ -801,10 +828,21 @@ any, they are those of MODE=ORACLE.
 | `NESTED` | NO: the SQLCA, ORACA and SQLDA of `EXEC SQL INCLUDE` are not GLOBAL (2-17, 14-23); see above. |
 | `ORACA` | YES: the ORACA is filled (8-17); see above. Also in `EXEC ORACLE OPTION`. |
 | `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
+| `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (5-13, 14-26). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. The guides allow 0 to 9999; from 11.1 on the section on scrollable cursors gives 65535 (Programmer's Guide 11.1, 5-16), against the 9999 of the page of the option (14-30), so 10000 to 65535 are refused. |
+
+With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement with SQLCODE -1405 and
+SQLSTATE 22002 (14-30, 7-4, 7-7). SQLERRMC then has the text of ORA-01405 in the Oracle Database Error Messages
+of the release of `pro-cobol`: `ORA-01405: fetched column value is NULL` for 8.0.5 to 19 (8.0.5, 15-112; 19,
+72-58; the manuals of 10.1 to 11.2 do not have it, and those before and after them agree), `ORA-01405: The
+fetched column returned a NULL value.` for 26 (its page of error help). With 1.8, 20, 21 and 23 a program which
+uses SQLERRM is refused then: there is no such manual of 1.8, 20 and 23 here, and that of 21 (72-59) does not
+agree with its page of error help for 21c. A program which uses SQLERRD is refused as well, as SQLERRD(3) is
+undefined after a statement which failed, and for host tables the manual does not tell whether the row with the
+NULL counts (8-9).
 
 Options which only change the listing, the messages or how fast the program runs, such as
 HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
-together. `EXEC ORACLE OPTION` in the source can only have ORACA and those which do nothing, as the
+together. `EXEC ORACLE OPTION` in the source can only have ORACA, PREFETCH and those which do nothing, as the
 manual takes the others above only from the command line or a configuration file. With MODE=ANSI14 the
 manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
 CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the

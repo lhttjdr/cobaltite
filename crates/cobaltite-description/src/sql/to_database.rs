@@ -231,5 +231,5 @@ fn value_of(text: &str, number: bool) -> Result<Value, String> {
     if !number {
         return Ok(Value::Text(text.to_string()));
     }
-    Decimal::parse(text).map(Value::Number).ok_or_else(|| format!("not supported: the number {text} which a block of PL/SQL gave back, which has more digits or an exponent"))
+    super::database::oracle_number(text).map(Value::Number).ok_or_else(|| format!("the number {text} which a block of PL/SQL gave back is no NUMBER of Oracle (SQL Language Reference 23, 2-12)"))
 }

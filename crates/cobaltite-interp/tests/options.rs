@@ -60,6 +60,23 @@ fn ibm_numbers() {
     with(IBM, "       PROCESS TRUNC(OPT),DS(S),NOLIST", data, show, "+2345 -0015 +05 07\n");
 }
 
+/// A CBL or PROCESS card is "placed before the IDENTIFICATION DIVISION header of an outermost program",
+/// "before any comment lines or other compiler-directing statements", one card after the other
+/// (PROCESS(CBL) statement, chapter 113 of the Enterprise COBOL 6.4 Language Reference, p. 686): so
+/// also before the next program of a batch, after END PROGRAM. In a program the words are names, as
+/// `PROCESS SECTION.` of a program of Micro Focus, which has no such card.
+#[test]
+fn where_cards_are() {
+    let procedure = "MAIN SECTION.\nPERFORM PROCESS\nGOBACK.\nPROCESS SECTION.\nDISPLAY 'IN PROCESS'";
+    for dialect in [IBM, MF, GC] {
+        shows(dialect, &program("T", "", procedure), "IN PROCESS\n");
+    }
+    let data = "01 N PIC S9(4) COMP.";
+    let show = "MOVE 12345 TO N DISPLAY N";
+    let batch = format!("{}       CBL TRUNC(BIN)\n{}", program("T", "", "CALL 'U'"), program("U", data, show));
+    shows(IBM, &batch, "12345\n");
+}
+
 #[test]
 fn ibm_digits() {
     let data = "01 B PIC 9(31) COMP-3.\n01 Q PIC 9V9(30).";
