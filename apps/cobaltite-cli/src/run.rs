@@ -82,6 +82,8 @@ pub struct Source {
     pub rules: Arc<Rules>,
     /// Whether the file is in UTF-8.
     pub utf8: bool,
+    /// Its encoding, as `--encoding` or the project gives it: the bytes of its literals.
+    pub encoding: String,
     /// Whether the SQL is for the preprocessor of HiRDB.
     pub hirdb: bool,
     /// Whether the SQL is for Pro*COBOL.
@@ -134,7 +136,7 @@ impl Reader<'_> {
                     return Ok(None);
                 }
                 let encoding = cobaltite_core::util::source_encoding().unwrap_or_default();
-                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
+                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), encoding: encoding.trim().to_lowercase(), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
             }
             Reader::Project(project, session, options, target) => {
                 let full = full_name(file);
@@ -164,7 +166,7 @@ impl Reader<'_> {
                     complain(&format!("Could not parse {}", file.display()));
                     return Ok(None);
                 };
-                Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
+                Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), encoding: settings.encoding.trim().to_lowercase(), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
             }
         }
     }
@@ -198,7 +200,7 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
     let (mut lowered, mut sources, mut models, mut trees) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for file in &files {
-        let Some(Source { tree, rules, utf8, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark }) = reader.read(file)? else {
+        let Some(Source { tree, rules, utf8, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, .. }) = reader.read(file)? else {
             code = 1;
             continue;
         };

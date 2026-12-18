@@ -202,6 +202,12 @@ fn settings_of_the_project() {
     let out = f.run(&["java", "--project", ".", "MAIN.cbl", "sub/SUB.cbl"]);
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     assert!(text(out).contains("have different settings in the project"));
+    // Two encodings other than UTF-8 are different too: the literals of each have their own bytes.
+    let gbk = String::from_utf8_lossy(config).replace("dialect = \"gc\"\n", "dialect = \"gc\"\nencoding = \"GBK\"\n");
+    std::fs::write(f.0.join("cobaltite.toml"), gbk).unwrap();
+    let out = f.run(&["java", "--project", ".", "MAIN.cbl", "sub/SUB.cbl"]);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    assert!(text(out).contains("have different settings in the project"));
     std::fs::write(f.0.join("sub/SUB.cbl"), program("SUB", "", "DISPLAY \"SUB\".\nGOBACK.")).unwrap();
     std::fs::write(f.0.join("cobaltite.toml"), "[source]\nformat = \"free\"\ndialect = \"gc\"\n[copybooks]\npaths = [\"copy\"]\nextensions = [\"inc\"]\n").unwrap();
     let out = f.run(&["java", "--project", ".", "-o", "java", "MAIN.cbl", "sub/SUB.cbl"]);

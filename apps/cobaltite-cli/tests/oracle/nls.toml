@@ -1,0 +1,32 @@
+format = 1
+# What Oracle Database Free gave to nls.cbl, as answers: it does the same with them. The text of
+# host variables is in the character set of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33).
+environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_NLS VALUES (:K, :NAME)"
+with = { K = 1, NAME = "あ日" }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT LENGTH(RTRIM(NAME)) INTO :N FROM CBL_NLS WHERE K = 1"
+rows = [[2]]
+
+[[sql]]
+statement = "SELECT RTRIM(NAME) INTO :BACK FROM CBL_NLS WHERE K = 1"
+rows = [["あ日"]]
+
+[[sql]]
+statement = "SELECT K INTO :N FROM CBL_NLS WHERE RTRIM(NAME) = 'あ日'"
+rows = [[1]]
+
+[[sql]]
+statement = "SELECT K INTO :N FROM CBL_NLS WHERE RTRIM(NAME) = RTRIM(:NAME)"
+with = { NAME = "あ日" }
+rows = [[1]]
+
+[[sql]]
+statement = "SELECT RTRIM(NAME) INTO :SHORT:IND FROM CBL_NLS WHERE K = 1"
+rows = [["あ日"]]
