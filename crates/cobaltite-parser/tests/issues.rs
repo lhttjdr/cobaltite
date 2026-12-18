@@ -459,7 +459,11 @@ fn issue_66_and_54_replacing() {
     check("COPY WORDS REPLACING 1 BY 2 ==FOO PIC 9(1)== BY ==BAR==.", &["01 A-1 PIC X(2).", "01 BAR."]);
 }
 
-/// Micro Focus, by "COPY (partial word replacement)" and "Separators" in its Language Reference:
+const FEEDBACK: &str = "       01  (AX1090)-REC.\n           05  DZACAG1-(AX1090)-PGM  PIC X(8) VALUE 'DZACAG1'.\n           05  DZACAG1-AX1090-PGM    PIC X.\n";
+
+/// Micro Focus, by "COPY (partial word replacement)" (HRLHLHEXAM07), the COPY statement (HRLHLHCOMP02:
+/// a part of a name between parentheses or colons can be changed by REPLACING) and "Separators" in
+/// its Language Reference (Visual COBOL 11.0):
 /// parentheses and colons are separators, so `(TAG)` in `(TAG)-WEEK` is three text-words which
 /// pseudo-text can match; a hyphen is not one, so `TAG-WEEK` is a single word, which `==TAG==`
 /// does not match, and `LEADING ==TAG==` does.
@@ -467,7 +471,7 @@ fn issue_66_and_54_replacing() {
 fn micro_focus_replaces_parts_of_words_between_separators() {
     let book = "01 (TAG).\n   05 (TAG)-WEEK PIC S99.\n   05 (TAG)-HOURS PIC S9(3) OCCURS 1 TO 52 TIMES DEPENDING ON (TAG)-WEEK OF (TAG).\n";
     let plain = "01 TAG.\n   05 TAG-WEEK PIC S99.\n   05 AB1234-NAME PIC X.\n";
-    let dir = Folder::new("mf-partial", &[("PAYROLL.CPY", book), ("PLAIN.CPY", plain), ("CODED.CPY", "01 (AB1234)-NAME PIC X.\n01 X-(AB1234) PIC X.\n")]);
+    let dir = Folder::new("mf-partial", &[("PAYROLL.CPY", book), ("PLAIN.CPY", plain), ("CODED.CPY", "01 (AB1234)-NAME PIC X.\n01 X-(AB1234) PIC X.\n"), ("FEEDBACK.CPY", FEEDBACK)]);
     let check = |copy: &str, want: &[&str]| {
         let config = ParserConfig {
             format: SourceFormat::FREE,
@@ -486,6 +490,22 @@ fn micro_focus_replaces_parts_of_words_between_separators() {
     check("COPY PLAIN REPLACING ==TAG== BY ==PAYROLL== ==AB1234== BY ==X== ==NAME== BY ==Y==.", &["01 PAYROLL.", "05 TAG-WEEK PIC S99.", "05 AB1234-NAME PIC X."]);
     check("COPY PLAIN REPLACING LEADING ==TAG== BY ==PAYROLL==.", &["01 PAYROLL.", "05 PAYROLL-WEEK PIC S99.", "05 AB1234-NAME PIC X."]);
     check("COPY CODED REPLACING ==(AB1234)== BY ==WS==.", &["01 WS-NAME PIC X.", "01 X-WS PIC X."]);
+    // From a program in use: the part in the middle of a name, and a name with a digit before its
+    // hyphen, which stays as it is.
+    let feedback = ["01 YMOTO-REC.", "05 DZACAG1-YMOTO-PGM PIC X(8) VALUE 'DZACAG1'.", "05 DZACAG1-AX1090-PGM PIC X."];
+    check("COPY FEEDBACK REPLACING ==(AX1090)== BY ==YMOTO==.", &feedback);
+    // The same in fixed format, where the name gets longer.
+    let config = ParserConfig {
+        preprocessing: true,
+        copybook_paths: vec![dir.path().to_path_buf()],
+        dialect: cobaltite_parser::Dialect::from_name("MF"),
+        ..Default::default()
+    };
+    let fixed = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY FEEDBACK REPLACING ==(AX1090)== BY ==YMOTO==.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    let r = parse(fixed, config);
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(r.preprocessing_problems, Vec::<String>::new());
+    assert_eq!(entries(&r), feedback);
 }
 
 #[test]
