@@ -1,0 +1,6 @@
+id: HRDBRHESQL0Ra
+page: HRDBRHESQL0R ROLLBACK
+versions: 11.0
+place: procedure
+---
+EXEC SQL [ AT db_name ] ROLLBACK [ WORK | TRAN | TRANSACTION ] [ RELEASE | TO [ SAVEPOINT ] name ] END-EXEC
