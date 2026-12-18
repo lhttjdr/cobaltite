@@ -1047,6 +1047,38 @@ fn oracle_options() {
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (SELECT_ERROR=NO)")), "{errors:?}");
 }
 
+/// PREFETCH (Pro*COBOL Programmer's Guide 10.2, 5-13 and 14-26) only saves round trips to the server:
+/// the rows of a cursor, and the end after them, are the same with it, inline before the OPEN or as
+/// an option of the precompiler. No guide from 8.1.5 to 26 says that an error of a later row comes
+/// at the OPEN with it. Every guide allows 0 to 9999; from 11.1 on the section on scrollable cursors
+/// also up to 65535 (Programmer's Guide 11.1, 5-16), against the page of PREFETCH (11.1, 14-30), so
+/// 10000 to 65535 are refused.
+#[test]
+fn prefetch() {
+    let rows = answer("OPEN C1", "rows = [['A'], ['B']]");
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}.\n\
+                 PERFORM 3 TIMES SQL{FETCH C1 INTO :NAME} DISPLAY NAME SQLCODE END-PERFORM.";
+    let with = |options: &[&str], before: &str| {
+        let options: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+        let (out, result, _) = outcome_with(&rows, &source(&format!("{before}{fetch}")), Some(OracleOptions::of(&[&options]).unwrap()));
+        (out, result)
+    };
+    let plain = with(&[], "");
+    assert_eq!(plain.1, Ok(0));
+    assert_eq!(plain.0.lines().count(), 3, "{}", plain.0);
+    let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC.\n");
+    assert_eq!(with(&[], &option("PREFETCH=100")), plain);
+    assert_eq!(with(&[], &format!("{}{}", option("PREFETCH = 0"), option("PREFETCH=9999"))), plain);
+    assert_eq!(with(&["PREFETCH=0"], ""), plain);
+    assert_eq!(with(&["PREFETCH=9999"], &option("PREFETCH=1")), plain);
+    refused(&option("PREFETCH=10000"), "not supported: EXEC ORACLE OPTION (PREFETCH=10000), as PREFETCH=10000 is beyond the 9999 of the page of PREFETCH (Programmer's Guide 11.1, 14-30) and within the 65535 of its section on scrollable cursors (11.1, 5-16), which disagree");
+    refused(&option("PREFETCH=65536"), "PREFETCH=65536 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13, 14-26)");
+    refused(&option("PREFETCH=-1"), "PREFETCH=-1 is not a number from 0 to 9999");
+    let of = |o: &str| OracleOptions::of(&[&[o.to_string()]]);
+    assert!(of("PREFETCH=65535").unwrap_err().contains("which disagree"));
+    assert!(of("PREFETCH=X").unwrap_err().contains("PREFETCH=X is not a number from 0 to 9999"));
+}
+
 /// What the semantics make of a program of Pro*COBOL, or not, with these symbols defined on the
 /// command line: the programs, or why they are refused, and the remarks.
 fn conditional(procedure: &str, pro_cobol: bool, defines: &[&str]) -> (Result<Vec<cobaltite_ir::Program>, Vec<String>>, Vec<String>) {
