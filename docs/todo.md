@@ -105,15 +105,14 @@ Their local patches (A), which they offer as pull requests with tests:
     tests/micro_focus.rs:2722) maps a static literal by the bare variable, which SX 4.0 SP2 Method 1 does not do.
     `SELECT ... ASSIGN TO EXTERNAL name` (and `DYNAMIC`) is refused as not supported when the program is lowered
     (cobaltite-ir/src/files.rs:502-503); only `$SET ASSIGN"EXTERNAL"` works, with the after-last-hyphen name.
+- A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
+  14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
+  digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
 
 Gaps they found (B):
 
 - B2 (what is left). A NUMBER with more digits or an exponent than Decimal takes is refused (`oracle.rs`). The
   conversion of a NUMBER into a character host variable is done and documented in input.md (Pro*COBOL 12.2, 4-8).
-- B3. A NULL into a host variable without an indicator (ORA-01405) is refused when the program uses SQLERRM, as its
-  text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
-  Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,
-  error handling) but not its text: the Oracle Database Error Messages manual is to be downloaded first.
 - B4. Programs refused by the front end, which the vendor's compiler accepts:
   a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
@@ -185,8 +184,8 @@ Declarations and host variables:
 
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
 10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
-    UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
-    ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
+    UNSAFE_NULL=NO), and SQLERRMC the text of ORA-01405 of the Error Messages of the release (input.md). A
+    program which uses SQLERRD is refused then (G 8-9), and one which uses SQLERRM with 1.8, 20, 21 or 23.
 
 Statements:
 
