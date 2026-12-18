@@ -319,6 +319,20 @@ fn whenever_of_pro_cobol() {
     assert!(errors.iter().any(|e| e.contains("not supported: DO CALL SHOW, as the manual tells only")), "{errors:?}");
 }
 
+/// Pro*COBOL: WHENEVER ... DO PERFORM puts a PERFORM of the paragraph after each SQL statement in its
+/// scope (Pro*COBOL Programmer's Guide 12.2, 8-14), for which "the usual rules for PERFORMing a
+/// paragraph or section apply" (8-15); an action which names what is not in the program unit is an
+/// error "at compile or run time" (8-17). So a name which is not defined is refused before the run,
+/// where a statement in its scope uses it; with no such statement there is no PERFORM.
+#[test]
+fn whenever_with_a_name_not_defined() {
+    let used = source("SQL{WHENEVER SQLERROR DO PERFORM SEC-X}. SQL{DELETE FROM T1}. STOP RUN.");
+    let errors = lowered_for(&used, true).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("SEC-X is not defined")), "{errors:?}");
+    let unused = source("SQL{WHENEVER SQLERROR DO PERFORM SEC-X}. DISPLAY 'ON'. STOP RUN.");
+    assert!(lowered_for(&unused, true).is_ok(), "{:?}", lowered_for(&unused, true).err());
+}
+
 #[test]
 fn several_programs() {
     let text = "IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION. 01 SQLCODE PIC S9(9) COMP GLOBAL. 01 A PIC X(2) GLOBAL.
@@ -1222,6 +1236,24 @@ fn numbers_into_character_host_variables() {
     let why = oracle(&long, "SQL{SELECT N INTO :NAME FROM CUST}.").1.unwrap_err();
     assert!(why.contains("not supported: the number 123456789 of the description of the input into :NAME, which has room for 5 characters"), "{why}");
     assert!(why.contains("d.dEdd") && why.contains("12.2, 4-8"), "{why}");
+}
+
+/// Pro*COBOL: a NUMBER with more digits after the point than its numeric host variable has: an
+/// INTEGER (COMP, COMP-5) gets them "truncated", a DECIMAL (COMP-3) "truncated to the declared
+/// length" (Pro*COBOL Programmer's Guide 12.2, 4-5, 4-6; Table 4-6 on 4-12); the page of DISPLAY
+/// does not tell, so that is refused.
+#[test]
+fn numbers_with_more_decimals() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let rows = answer("SELECT A, B ...", "rows = [[1.239, -12.9]]");
+    assert_eq!(oracle(&rows, "SQL{SELECT A, B INTO :PRICE, :N FROM T}. DISPLAY PRICE ' ' N ' ' SQLCODE."), ok("+00001.23 -0012 +0000000000\n"));
+    let display = answer("SELECT A ...", "rows = [[1.5]]");
+    let why = oracle(&display, "SQL{SELECT A INTO :R-N FROM T}.").1.unwrap_err();
+    assert!(why.contains("not supported: the number 1.5 into :R-N") && why.contains("not a DISPLAY one"), "{why}");
 }
 
 /// Pro*COBOL: RETURNING of INSERT, UPDATE and DELETE gives a row back into its host variables,

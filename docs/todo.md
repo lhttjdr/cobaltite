@@ -42,8 +42,6 @@ Their local patches (A), which they offer as pull requests with tests:
 
 Gaps they found (B):
 
-- B2 (what is left). A NUMBER with more digits or an exponent than Decimal takes is refused (`oracle.rs`). The
-  conversion of a NUMBER into a character host variable is done and documented in input.md (Pro*COBOL 12.2, 4-8).
 - B3. A NULL into a host variable without an indicator (ORA-01405) is refused when the program uses SQLERRM, as its
   text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
   Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,
@@ -52,9 +50,6 @@ Gaps they found (B):
   a numeric DISPLAY item as the target of STRING; `h'8AE9'` in VALUE of a COMP-5 item; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
   Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source.
-- B5. Lower priority: `WHENEVER SQLERROR DO PERFORM SEC-X` with SEC-X not defined stops the run (an option to warn);
-  an environment variable missing from the input description stops the run, and that `NAME = false` writes "not
-  set" is hard to find (a line in input.md).
 
 From a comparison with their own tools (C), to look at:
 
