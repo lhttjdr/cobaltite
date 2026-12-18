@@ -139,22 +139,22 @@ impl DoubleByteCode {
         }
     }
 
-    /// The bytes of the text, if each character has two.
-    pub fn encode(self, text: &str) -> Option<Vec<u8>> {
-        let e = match self {
-            DoubleByteCode::ShiftJis => encoding_rs::SHIFT_JIS,
-            DoubleByteCode::Euc => encoding_rs::EUC_JP,
+    /// The bytes of the text, by [`encode_with`], if each character has two. `Err` has the first
+    /// character which has not, or whose bytes are not known.
+    pub fn encode(self, text: &str) -> Result<Vec<u8>, char> {
+        let name = match self {
+            DoubleByteCode::ShiftJis => encoding_rs::SHIFT_JIS.name(),
+            DoubleByteCode::Euc => encoding_rs::EUC_JP.name(),
         };
         let mut bytes = Vec::new();
         let mut buffer = [0; 4];
         for c in text.chars() {
-            let (one, _, wrong) = e.encode(c.encode_utf8(&mut buffer));
-            if wrong || one.len() != 2 {
-                return None;
+            match encode_with(c.encode_utf8(&mut buffer), Some(name)) {
+                Ok(one) if one.len() == 2 => bytes.extend_from_slice(&one),
+                _ => return Err(c),
             }
-            bytes.extend_from_slice(&one);
         }
-        Some(bytes)
+        Ok(bytes)
     }
 }
 
@@ -311,11 +311,15 @@ mod tests {
         }
         assert_eq!(DoubleByteCode::of("EUC-JP"), Some(DoubleByteCode::Euc));
         assert_eq!(DoubleByteCode::of("UTF-8"), None);
-        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{3042}\u{3000}"), Some(vec![0x82, 0xA0, 0x81, 0x40]));
-        assert_eq!(DoubleByteCode::Euc.encode("\u{3042}"), Some(vec![0xA4, 0xA2]));
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{3042}\u{3000}"), Ok(vec![0x82, 0xA0, 0x81, 0x40]));
+        assert_eq!(DoubleByteCode::Euc.encode("\u{3042}"), Ok(vec![0xA4, 0xA2]));
+        // One byte, and two sequences of bytes (X'ED40' and X'FA5C' are both U+7E8A).
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{3042}a"), Err('a'));
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{7E8A}"), Err('\u{7E8A}'));
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FFFD}"), Err('\u{FFFD}'));
         // Characters of one byte are no DBCS characters.
-        assert_eq!(DoubleByteCode::ShiftJis.encode("A"), None);
-        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FF71}"), None);
+        assert_eq!(DoubleByteCode::ShiftJis.encode("A"), Err('A'));
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FF71}"), Err('\u{FF71}'));
     }
 
     #[test]

@@ -1178,7 +1178,8 @@ impl Lowerer<'_> {
         if self.floating_literal(node).is_some() {
             return error(node, "not supported: DISPLAY of a floating-point literal");
         }
-        Ok(match self.value(node)? {
+        // [MF] A DBCS literal can be where an alphanumeric one can (HRLHLHDBCS01S014): its bytes are shown.
+        Ok(match self.value_or_dbcs_literal(node)?.0 {
             Value::Operand(Operand::Number(n, digits)) if self.length_of(node).is_some() => {
                 Operand::Text(format!("{:0width$}", n.value, width = digits as usize).bytes().map(cobaltite_runtime::charset::local).collect())
             }

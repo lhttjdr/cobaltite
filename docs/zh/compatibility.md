@@ -396,10 +396,14 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 - `MOVE`：DBCS 数据项与字母数字和字母数据项可以混用，字节保持原样，DBCS 接收项用 DBCS 空格填充（HRLHLHDBCS16）。被拒绝的：需要填充的字母数字接收项，因为页面说也用 DBCS 空格填充；奇数个字节的填充；把 DBCS 字面量移到非 DBCS 数据项。
 - DBCS 数据项的 `VALUE` 为 DBCS 字面量或 `SPACE`（HRLHLHDBCS0X、HRLHLHDBCS01U777）。
 - 能用字母数字数据项的地方就能用 DBCS 数据项（HRLHLHDBCS01S010）：`DISPLAY` 显示其字节，`INITIALIZE` 用 DBCS 空格填充（HRLHLHDBCS14）。引用修改按 DBCS 字符计数。
+- 能用字母数字字面量的地方就能用 DBCS 字面量（HRLHLHDBCS01S014）：`DISPLAY` 显示其字节。带 `ALL` 时它是表意常量（HRLHLHDBCS01S012），在 `MOVE` 中实现。
+- `STRING`、`UNSTRING` 和 `INSPECT`：只要有一个数据项或字面量属于 DBCS 类，除指针和计数外全部都必须是，指针和计数按 DBCS 字符计（HRLHLHDBCS19、HRLHLHDBCS1A、HRLHLHDBCS15）；此时 `SPACE` 是 DBCS 字面量。`UNSTRING` 的各段按 `MOVE` 移动（HRLHLHDBCS10）；另一类的接收项被拒绝，因为这种移动可能需要填充，而 HRLHLHDBCS16 未作说明。
+- `INITIALIZE ... REPLACING DBCS`、`NATIONAL` 或 `NATIONAL-EDITED` 作用于 DBCS 数据项（HRLHLHDBCS14），它们按 `MOVE` 得到 DBCS 字面量、数据项或 `SPACE`。同时给出其中多个类别会被拒绝，因为页面没有说明以哪个为准。
+- DBCS 数据项的 88 层数据项的值为 DBCS 字面量或 `SPACE`，并且只有这样的数据项才有 DBCS 字面量（HRLHLHDBCS0X）。
 - 比较为二进制比较，按字节进行，不管 `PROGRAM COLLATING SEQUENCE`，较短的操作数用 DBCS 空格补齐。每个操作数为 DBCS 数据项、组项、DBCS 字面量或 `SPACE`（HRLHLHDBCS0ZU902）。
 - 带 DBCS 字符的 `SORT` 键以同样方式比较（HRLHLHPDFC04）。
 
-仍被拒绝的：类条件 `DBCS`、`KANJI` 和 `JAPANESE`，它们调用操作系统（HRLHLHDBCS0ZU903）；向 DBCS 数据项 `ACCEPT`，其填充方式页面未作说明（HRLHLHDBCS11）；带 `DBCSSOSI` 的 DBCS 字面量（HRCDRHCDIR8M），以及 `VALUE`、`MOVE` 和关系条件以外的 DBCS 字面量；DBCS 数据项的 88 层数据项；`INIT-BY-TYPE` 下没有 `VALUE` 的 DBCS 数据项，其页面未列出它们（GUID-FC6FFD2F）；带 DBCS 数据项的 `STRING`、`UNSTRING` 和 `INSPECT`；没有页面描述的 `NODBCS` 和 `DBCS"1"`（测试见 `micro_focus_dbcs.rs`）。
+仍被拒绝的：类条件 `DBCS`、`KANJI` 和 `JAPANESE`，它们调用操作系统（HRLHLHDBCS0ZU903）；向 DBCS 数据项 `ACCEPT`，其填充方式页面未作说明（HRLHLHDBCS11）；带 `DBCSSOSI` 的 DBCS 字面量（HRCDRHCDIR8M）；`INIT-BY-TYPE` 下没有 `VALUE` 的 DBCS 数据项，其页面未列出它们（GUID-FC6FFD2F）；没有页面描述的 `NODBCS` 和 `DBCS"1"`。HRLHLHDBCS01S014 也允许在其他语句（如 `EVALUATE`）中使用 DBCS 字面量，以及在比较中使用带 `ALL` 的 DBCS 字面量；这些尚未实现，会被拒绝（测试见 `micro_focus_dbcs.rs`）。
 
 `USAGE NCHAR` 或 `JAPANESE` 的数据项是 Micro Focus 对双字节字符的扩展，图形中每个 `N`、`B`、`/` 和 `0` 占 2 个字节，`SYNCHRONIZED` 被忽略（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHEDBC0N、HRLHLHEDBC0O）。因此含有它们的记录可以布局，也可以整体移动和写出。这些数据项本身会被拒绝。它们的字符采用区域设置（locale）的代码页，即 Shift JIS 或 EUC（HRLHLHEDBC0N；Object COBOL 4.1 的 National Language Support）。代码页决定 `MOVE` 填充和比较补齐所用的双字节空格（HRLHLHEDBC0T、HRLHLHEDBC0Y）。`MOVE` 还会把单字节字符变成对应的双字节字符，但没有手册给出这张对照表。查过的手册：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的日文手册、Net Express 3.0 到 4.0、Server Express 1.0 到 5.0，以及 Object COBOL 4.1。
 

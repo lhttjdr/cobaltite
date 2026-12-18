@@ -170,6 +170,13 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
         // only figurative constant which is a DBCS literal (HRLHLHDBCS01U777).
         Kind::Dbcs(space) => match (source, space) {
             (Source::Figurative(Figurative::Space), Some(space)) => fill_dbcs(target, *space)?,
+            // ALL with a DBCS literal (HRLHLHDBCS01S012), repeated in whole characters.
+            (Source::Figurative(f @ Figurative::All(t)), Some(_)) if !t.is_empty() && t.len() % 2 == 0 => {
+                if target.len() % 2 != 0 {
+                    return Err(Fault::DbcsHalfSpace);
+                }
+                target.copy_from_slice(&figurative_bytes(f, target.len()));
+            }
             (Source::Figurative(_), _) => return Err(Fault::DbcsSpace),
             _ => {
                 let text = source.characters(target.len())?;

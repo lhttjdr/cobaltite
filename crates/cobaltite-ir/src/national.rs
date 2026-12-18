@@ -88,11 +88,13 @@ impl Lowerer<'_> {
     }
 
     /// [MF] A DBCS literal, `G"..."`, or `N"..."` with NSYMBOL"DBCS" (HRCDRHCDIR8A): its bytes in the code
-    /// page of the source, each character two. Only in VALUE, MOVE and relation conditions, where the
-    /// manual tells what is done with it (HRLHLHDBCS0X, HRLHLHDBCS16, HRLHLHDBCS0ZU902).
+    /// page of the source, each character two. It can be where an alphanumeric literal can (HRLHLHDBCS01S014);
+    /// here in VALUE, MOVE and relation conditions (HRLHLHDBCS0X, HRLHLHDBCS16, HRLHLHDBCS0ZU902), DISPLAY,
+    /// STRING, UNSTRING and INSPECT (HRLHLHDBCS19, HRLHLHDBCS1A, HRLHLHDBCS15) and INITIALIZE (HRLHLHDBCS14),
+    /// which set `dbcs_literals`.
     fn micro_focus_dbcs_literal(&self, n: bool, quoted: &str, text: &str, node: &Tree) -> Result<Operand> {
         if self.dbcs_literals.get().is_none() {
-            return error(node, format!("not supported: the DBCS literal {text} here, only in VALUE, MOVE and relation conditions"));
+            return error(node, format!("not supported: the DBCS literal {text} here, only in VALUE, MOVE, relation conditions, DISPLAY, STRING, UNSTRING, INSPECT and INITIALIZE"));
         }
         if let Err(why) = self.micro_focus_dbcs(n) {
             return error(node, format!("not supported: the DBCS literal {text}, {why}"));
@@ -104,8 +106,11 @@ impl Lowerer<'_> {
         let Some(content) = unquoted(quoted).flatten().filter(|t| !t.is_empty()) else {
             return error(node, format!("not supported: the literal {text}"));
         };
-        let Some(bytes) = code.encode(&content) else {
-            return error(node, format!("{text} is not a DBCS literal, as not each of its characters has two bytes in {code:?}"));
+        let bytes = match code.encode(&content) {
+            Ok(bytes) => bytes,
+            Err(c) => {
+                return error(node, format!("{text} is not a DBCS literal, as {c:?} has not two bytes in {code:?}, or more than one sequence of them"));
+            }
         };
         self.dbcs_literals.set(Some(true));
         Ok(Operand::Text(bytes))
@@ -217,7 +222,11 @@ impl Lowerer<'_> {
 
     /// As [`Lowerer::characters`], also for national characters.
     pub fn characters_with_national(&self, node: &Rc<Tree>) -> Result<Operand> {
-        let operand = self.operand(node)?;
+        self.characters_with_national_of(self.operand(node)?, node)
+    }
+
+    /// The same for an operand which is known already.
+    fn characters_with_national_of(&self, operand: Operand, node: &Rc<Tree>) -> Result<Operand> {
         if !operand.is_national() {
             return self.characters_of(operand, node);
         }
@@ -257,6 +266,52 @@ impl Lowerer<'_> {
             }
             _ => Ok(()),
         }
+    }
+
+    /// [MF] Lowers an operand where a DBCS literal can be, and tells whether it is one.
+    pub(crate) fn operand_or_dbcs_literal(&self, node: &Rc<Tree>) -> Result<(Operand, bool)> {
+        let before = self.dbcs_literals.replace(Some(false));
+        let operand = self.operand(node);
+        let is_dbcs = self.dbcs_literals.replace(before) == Some(true);
+        Ok((operand?, is_dbcs))
+    }
+
+    /// An operand of STRING, UNSTRING or INSPECT. [MF] Items and literals of class DBCS can be there
+    /// (HRLHLHDBCS15, HRLHLHDBCS19, HRLHLHDBCS1A); a DBCS literal comes back as national characters,
+    /// which are taken two bytes at a time as DBCS characters are, see `check_dbcs_text`.
+    pub(crate) fn text_with_dbcs(&self, node: &Rc<Tree>) -> Result<Operand> {
+        let (operand, is_literal) = self.operand_or_dbcs_literal(node)?;
+        match operand {
+            Operand::Text(text) if is_literal => Ok(Operand::National(text)),
+            o if o.dbcs_space().is_some() => Ok(o),
+            o => self.characters_with_national_of(o, node),
+        }
+    }
+
+    /// [MF] In STRING, UNSTRING and INSPECT, if one item or literal is of class DBCS all are, but the
+    /// counts and pointers, as `page` says. `space` is that of the item which the statement is about,
+    /// if it is of class DBCS; SPACE is then a DBCS literal (HRLHLHDBCS01U777), and other figurative
+    /// constants cannot be. Under Micro Focus national items and literals are refused, so the national
+    /// characters here are DBCS literals, see `text_with_dbcs`.
+    pub(crate) fn check_dbcs_text<'o>(&self, space: Option<[u8; 2]>, all: impl IntoIterator<Item = &'o mut Operand>, node: &Tree, page: &str) -> Result<()> {
+        if !self.is_micro_focus() {
+            return Ok(());
+        }
+        let mixed = || error(node, format!("if one item or literal of this statement is of class DBCS, all are ({page})"));
+        for o in all {
+            let is_dbcs = o.dbcs_space().is_some() || matches!(o, Operand::National(_));
+            match (space, &*o) {
+                (Some(_), _) if is_dbcs => {}
+                (Some(space), Operand::Figurative(Figurative::Space)) => *o = Operand::Figurative(Figurative::AllNational(space.to_vec())),
+                (Some(_), Operand::Figurative(_)) => {
+                    return error(node, "of the figurative constants only SPACE can be a DBCS literal (HRLHLHDBCS01U777)");
+                }
+                (Some(_), _) => return mixed(),
+                (None, _) if is_dbcs => return mixed(),
+                (None, _) => {}
+            }
+        }
+        Ok(())
     }
 
     /// [MF] Lowers a value where a DBCS literal can be, and tells whether it is one.
