@@ -111,8 +111,6 @@ Their local patches (A), which they offer as pull requests with tests:
 
 Gaps they found (B):
 
-- B2 (what is left). A NUMBER with more digits or an exponent than Decimal takes is refused (`oracle.rs`). The
-  conversion of a NUMBER into a character host variable is done and documented in input.md (Pro*COBOL 12.2, 4-8).
 - B4. Programs refused by the front end, which the vendor's compiler accepts:
   a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
@@ -148,9 +146,6 @@ Gaps they found (B):
     leaves a lone NUL, which is refused as "a NUL character before the end of a line" when executing. Fix to
     look at: keep an X'1A' that follows a NUL, so that NUL and X'1A' are one escaped character. Separately, MF
     starts with NOEOF-1A on every platform (cobaltite-grammars/src/dialects.rs:825-835), not EOF-1A on Windows.
-- B5. Lower priority: `WHENEVER SQLERROR DO PERFORM SEC-X` with SEC-X not defined stops the run (an option to warn);
-  an environment variable missing from the input description stops the run, and that `NAME = false` writes "not
-  set" is hard to find (a line in input.md).
 
 From a comparison with their own tools (C), to look at:
 

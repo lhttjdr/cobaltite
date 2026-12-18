@@ -58,6 +58,8 @@ WS-RATE = 1.0825
 | `bfiles` | 打开或读取 Pro\*COBOL 的 BFILE 是错误 | BFILE 的文件，见下文「Pro\*COBOL 的 LOB」 |
 | `not-found` | 100；`--sql oracle` 时为 END_OF_FETCH 的值：1403，MODE=ANSI 时为 100 | 没有行（剩余）时的 `SQLCODE`；见下文 Pro\*COBOL 的选项（Pro\*COBOL Programmer's Guide 10.2，14-14） |
 
+程序读取的环境变量不在 `environment` 中时，运行停止；未设置的变量写作 `false`：`environment = { "SEC-ENV" = false }`。消息中也这样说明。
+
 程序写的文件会被写出。除屏幕外，`DISPLAY` 不受描述影响。
 
 ## 按键
@@ -343,7 +345,7 @@ Method 4 在这里的其他做法：
 
 ### Pro*COBOL 的 WHENEVER
 
-`WHENEVER` 的作用范围按位置算：一直管到源文件末尾，对它所在程序之后的程序单位中的 SQL 语句也有效，直到同一条件的另一个 `WHENEVER` 取代它（G 8-15、E-69）。它的动作放在语句处，所以其标号所指的段属于语句所在的程序；该程序中没有这个段名时，它未定义。
+`WHENEVER` 的作用范围按位置算：一直管到源文件末尾，对它所在程序之后的程序单位中的 SQL 语句也有效，直到同一条件的另一个 `WHENEVER` 取代它（G 8-15、E-69）。它的动作放在语句处，所以其标号所指的段属于语句所在的程序；该程序中没有这个段名时，它未定义。未定义的名字在运行前被拒绝，前提是作用范围内有语句用到它：`DO PERFORM` 在作用范围内的每条语句之后放一个 PERFORM（Pro*COBOL Programmer's Guide 12.2，8-14），适用“the usual rules for PERFORMing a paragraph”（8-15），而动作指向程序单位中没有的东西时，是“at compile or run time”的错误（8-17）；指南和 Error Messages 中都没有预编译器对此的消息，所以报告它的是编译器。作用范围内没有语句时就没有 PERFORM，也不拒绝任何东西。
 
 ### Pro*COBOL 中作为表的子查询
 
@@ -388,7 +390,7 @@ rows = [[1500]]
 sqlwarn = [2]          # 组函数忽略了 NULL
 ```
 
-文本被截断时设置 SQLWARN1，SQLWARN5 到 7 已不再使用。`WHENEVER SQLWARNING` 也针对 SQLWARN0，即使 `sqlcode = 0`（8-11）。比宿主变量长的文本会被截断，其长度放入指示变量；对 `PIC N` 和 `PIC G`，两者都按字符计（4-30）。对宿主变量过大的数字是 Oracle 的错误，SQLSTATE 为 22003，ORA-01438 或 ORA-01455（4-31，Table 8-4，8-24），指南没有区分是哪一个：回答必须以 `sqlcode` 和 `sqlstate` 给出它，带有这种数字的行会被拒绝。`PIC N` 发送的是它的字符。给字符宿主变量（`PIC X`、`VARCHAR`，以及 `EXEC SQL VAR` 的 CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR 和 VARCHAR2）的数字变成它的字符，左对齐并补空格；放不下时用科学记数法，如指南的例子：123456789 放入 6 个字符为 `1.2E08`（12.2 的 4-8；从 Precompilers 1.8 指南到 26 都相同）。指南没有说明的会被拒绝：-1 和 1 之间的数在小数点前是否有 0，在有区别时省去的数字是四舍五入还是截断，三位的指数，比例子的形式 `d.dEdd` 还短的宿主变量，以及终止符可能计入长度的 CHARZ 和 STRING。
+文本被截断时设置 SQLWARN1，SQLWARN5 到 7 已不再使用。`WHENEVER SQLWARNING` 也针对 SQLWARN0，即使 `sqlcode = 0`（8-11）。比宿主变量长的文本会被截断，其长度放入指示变量；对 `PIC N` 和 `PIC G`，两者都按字符计（4-30）。对宿主变量过大的数字是 Oracle 的错误，SQLSTATE 为 22003，ORA-01438 或 ORA-01455（4-31，Table 8-4，8-24），指南没有区分是哪一个：回答必须以 `sqlcode` 和 `sqlstate` 给出它，带有这种数字的行会被拒绝。`PIC N` 发送的是它的字符。给字符宿主变量（`PIC X`、`VARCHAR`，以及 `EXEC SQL VAR` 的 CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR 和 VARCHAR2）的数字变成它的字符，左对齐并补空格；放不下时用科学记数法，如指南的例子：123456789 放入 6 个字符为 `1.2E08`（12.2 的 4-8；从 Precompilers 1.8 指南到 26 都相同）。指南没有说明的会被拒绝：-1 和 1 之间的数在小数点前是否有 0，在有区别时省去的数字是四舍五入还是截断，三位的指数，比例子的形式 `d.dEdd` 还短的宿主变量，以及终止符可能计入长度的 CHARZ 和 STRING。给 `COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3` 或 `PACKED-DECIMAL` 宿主变量（指南把它们声明为 INTEGER 和 DECIMAL，12.2 的 Table 4-6，4-12）的数字，如果小数位比变量多，多出的小数被去掉：“digits after the decimal point are truncated”（4-5、4-6）。对数字 `DISPLAY` 项指南没有说明，因此拒绝。`rows` 中和来自数据库的数字最多可有 38 位、指数从 -130 到 125，与 Oracle 的 NUMBER 相同（SQL Language Reference 23，2-12）；超出的被拒绝。
 
 ### Pro*COBOL 的选项
 

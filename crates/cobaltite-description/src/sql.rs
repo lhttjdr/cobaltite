@@ -396,6 +396,32 @@ fn is_plsql_block(text: &str) -> bool {
     }
 }
 
+/// Pro*COBOL: a NUMBER for a numeric host variable without the digits after the point which it has
+/// no room for. An INTEGER, which COMP and COMP-5 are, gets the digits after the point "truncated",
+/// and a DECIMAL, which COMP-3 is, is "truncated to the declared length" when "significant digits are
+/// lost during data conversion" (Pro*COBOL Programmer's Guide 12.2, 4-5 and 4-6; Table 4-6 on 4-12
+/// for the COBOL types). The page of DISPLAY says nothing of it, so that is refused. Digits before the
+/// point which do not fit stay an error of Oracle, see [`Executing::put_row`].
+fn without_decimals(n: Decimal, k: &Number) -> Result<Decimal, String> {
+    if k.scale < 0 || n.scale <= k.scale {
+        return Ok(n);
+    }
+    let text = written(n);
+    let (whole, after) = text.split_once('.').unwrap_or((&text, ""));
+    let kept = &after[..(k.scale as usize).min(after.len())];
+    let Some(cut) = Decimal::parse(&format!("{whole}.{kept}")) else { return Ok(n) };
+    if cut.compare(n).is_eq() {
+        return Ok(cut);
+    }
+    match k.repr {
+        Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. } | Repr::Integer { .. } | Repr::Packed => Ok(cut),
+        _ => Err(format!(
+            "it has more digits after the point than the host variable, and the Pro*COBOL Programmer's Guide 12.2 says what an \
+             INTEGER and a DECIMAL get then (4-5, 4-6), but not a DISPLAY one ({kept} of {after})"
+        )),
+    }
+}
+
 /// Pro*COBOL: the characters of a NUMBER for a character host variable with room for `room` of
 /// them. "The length of the character host variable determines precision. If the host variable is
 /// too short for the number, scientific notation is used. For example, if you select the column
@@ -2835,6 +2861,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_none() {
             return Ok(value.clone());
         }
+        if let (HostValue::Item(p), None) = (&h.value, &h.external) {
+            if let Kind::Number(k) = self.m.kind(p).clone() {
+                return match without_decimals(*n, &k) {
+                    Ok(n) => Ok(Value::Number(n)),
+                    Err(why) => wrong(format!("not supported: the number {} into {}, as {why}: {}", written(*n), h.name, short(&s.text))),
+                };
+            }
+        }
         let room = match (&h.value, &h.external) {
             (HostValue::Item(p), None) if matches!(self.m.kind(p), Kind::Text | Kind::RightText) => self.m.bytes(p)?.len(),
             (HostValue::Varying { text, .. }, None) => self.m.bytes(text)?.len(),
@@ -4498,5 +4532,19 @@ mod tests {
         assert!(number_as_characters(d("1.25"), 3).is_err());
         assert!(number_as_characters(d("125000000"), 6).is_err());
         assert!(number_as_characters(d("123456789"), 5).is_err());
+    }
+
+    /// Digits after the point which a numeric host variable has no room for (Pro*COBOL Programmer's
+    /// Guide 12.2, 4-5, 4-6): cut for INTEGER and DECIMAL, refused for DISPLAY.
+    #[test]
+    fn numbers_without_decimals() {
+        let d = |t: &str| Decimal::parse(t).unwrap();
+        let number = |repr: Repr, scale: i32| Number { repr, digits: 7, scale, signed: true, signs: Signs::default() };
+        let cut = |n: &str, repr: Repr, scale: i32| without_decimals(d(n), &number(repr, scale)).map(|d| (d.value, d.scale));
+        assert_eq!(cut("1.239", Repr::Packed, 2), Ok((123, 2)));
+        assert_eq!(cut("-12.9", Repr::Binary, 0), Ok((-12, 0)));
+        assert_eq!(cut("1.20", Repr::Zoned(SignPlace::Trailing), 1), Ok((12, 1)));
+        assert_eq!(cut("1.5", Repr::Packed, 2), Ok((15, 1)));
+        assert!(without_decimals(d("1.25"), &number(Repr::Zoned(SignPlace::Trailing), 1)).is_err());
     }
 }

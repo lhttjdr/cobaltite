@@ -177,7 +177,7 @@ impl Ctx {
             None => Ok(cobaltite_runtime::outside::variable(name).map(|v| v.to_string_lossy().into_owned().into_bytes())),
             Some(d) => match d.environment.iter().find(|(n, _)| cobaltite_runtime::outside::is_same_variable(n, name)) {
                 Some((_, value)) => Ok(value.clone().map(String::into_bytes)),
-                None => Err(format!("the description of the input does not tell what the environment variable {name} is")),
+                None => Err(cobaltite_runtime::outside::not_described(name)),
             },
         }
     }

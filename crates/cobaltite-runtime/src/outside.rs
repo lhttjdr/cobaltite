@@ -32,6 +32,15 @@ pub fn is_same_variable(a: &str, b: &str) -> bool {
     key(a) == key(b)
 }
 
+/// Why a variable which the description of the input does not have cannot be asked for, with how to
+/// write one which is not set (docs/input.md, `environment`).
+pub fn not_described(name: &str) -> String {
+    format!(
+        "the description of the input does not tell what the environment variable {name} is: give its text in \
+         `environment`, or `false` for one which is not set, as `environment = {{ \"{name}\" = false }}`"
+    )
+}
+
 /// A variable of this computer. `name` can have any characters.
 pub fn variable(name: &str) -> Option<OsString> {
     let is_name = !name.is_empty() && !name.contains(['=', '\0']);

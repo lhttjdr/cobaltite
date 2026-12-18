@@ -129,8 +129,17 @@ impl Resolver<'_> {
 
                 "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
                     for n in embedded::names(&c, self.pro_cobol) {
+                        // Pro*COBOL puts the action of WHENEVER at each SQL statement in its scope,
+                        // also in the program units after it, so its paragraph is one of the program
+                        // of that statement (G 8-15, 8-17): cobaltite_ir looks for it there. Without
+                        // such a statement it is not used, and not an error (12.2, 8-14).
+                        let elsewhere = self.pro_cobol
+                            && c.is_node_named("execSQLStatement")
+                            && !self.program().procedures.iter().any(|p| p.name == name_of(&n.node));
                         if n.is_procedure {
-                            self.procedure(&n.node, None, place);
+                            if !elsewhere {
+                                self.procedure(&n.node, None, place);
+                            }
                         } else {
                             let name = n.name.unwrap_or_else(|| name_of(&n.node));
                             // Text in HTML can look like a variable.

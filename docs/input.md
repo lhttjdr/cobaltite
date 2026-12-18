@@ -61,6 +61,9 @@ reported, as it can be a mistake.
 | `bfiles` | opening or reading a BFILE of Pro\*COBOL is an error | the files of BFILEs, see "LOBs of Pro\*COBOL" below |
 | `not-found` | 100, and with `--sql oracle` that of END_OF_FETCH: 1403, or 100 with MODE=ANSI | the `SQLCODE` if there is no row (left); see the options of Pro\*COBOL below (Pro\*COBOL Programmer's Guide 10.2, 14-14) |
 
+An environment variable which the program asks for and which is not in `environment` stops the run;
+one which is not set is written as `false`: `environment = { "SEC-ENV" = false }`. The message says so.
+
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
 
 ## Keys
@@ -648,7 +651,13 @@ More of Method 4, as it is here:
 The scope of a `WHENEVER` is positional: it holds to the end of the source file, also for the SQL
 statements of the program units after the one it is in, until another `WHENEVER` for the same
 condition replaces it (G 8-15, E-69). Its action is put at the statement, so the paragraph its label
-names is one of the program with the statement; with none of that name there, it is not defined.
+names is one of the program with the statement; with none of that name there, it is not defined. A name
+which is not defined is refused before the run, where a statement in the scope uses it: `DO PERFORM`
+puts a PERFORM after each statement in the scope (Pro*COBOL Programmer's Guide 12.2, 8-14), with "the
+usual rules for PERFORMing a paragraph" (8-15), and an action which names what is not in the program
+unit is an error "at compile or run time" (8-17); the guides and the Error Messages do not have a
+message of the precompiler for it, so it is the compiler which reports it. Without a statement in the
+scope there is no PERFORM, and nothing is refused.
 
 ### A subquery as the table of Pro*COBOL
 
@@ -783,6 +792,12 @@ if they do not fit, scientific notation as in the guide's example, 123456789 in 
 is refused: whether a number between -1 and 1 has a 0 before its point, whether the digits left out
 are rounded or cut where that makes a difference, an exponent of three digits, a host variable
 shorter than the form `d.dEdd` of the example, and CHARZ and STRING, whose terminator may count.
+A number with more decimals than a host variable of `COMP`, `COMP-4`, `COMP-5`, `BINARY`, `COMP-3` or
+`PACKED-DECIMAL` has, which the guide declares as INTEGER and DECIMAL (Table 4-6 on 4-12 of 12.2), loses
+those decimals: "digits after the decimal point are truncated" (4-5, 4-6). For a numeric `DISPLAY` item
+the guide does not tell it, and it is refused. Numbers in `rows` and from the database can have up to 38
+digits and an exponent from -130 to 125, as Oracle's NUMBER (SQL Language Reference 23, 2-12); one
+beyond that is refused.
 
 ### Options of Pro*COBOL
 

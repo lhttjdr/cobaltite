@@ -14,6 +14,7 @@
 //! INTO of a query, whose host variables get the rows.
 
 use crate::Cell;
+use cobaltite_runtime::Decimal;
 
 /// A value of a host variable for a statement, or which a block of PL/SQL gives back.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -203,6 +204,45 @@ fn is_word(chars: &[char], i: usize, word: &str) -> bool {
         && chars.get(i + w.len()).is_none_or(|c| !is_name(c))
 }
 
+/// A NUMBER of Oracle as the client gives it as a text: digits with a point, or with an exponent as
+/// in `1.5E+125`. A NUMBER has from 1 to 38 significant digits and an absolute value from 1.0 x
+/// 10^-130 to below 1.0 x 10^126 (SQL Language Reference 23, ch. 2, "NUMBER Data Type", 2-12), for
+/// which a [`Decimal`] has room: the digits in its value, the exponent in its scale, which is below 0
+/// only when 38 digits cannot hold the number with its zeros. `None` if it is no such number.
+pub fn oracle_number(text: &str) -> Option<Decimal> {
+    let t = text.trim();
+    let (negative, t) = match t.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, t.strip_prefix('+').unwrap_or(t)),
+    };
+    let (mantissa, exponent) = match t.find(['E', 'e']) {
+        Some(i) => (&t[..i], t[i + 1..].parse::<i32>().ok()?),
+        None => (t, 0),
+    };
+    let (before, after) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    if before.is_empty() && after.is_empty() || !before.bytes().chain(after.bytes()).all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let mut digits = format!("{before}{after}").trim_start_matches('0').to_string();
+    let mut scale = (after.len() as i64).checked_sub(exponent as i64)?;
+    if digits.is_empty() {
+        return Some(Decimal::ZERO);
+    }
+    while digits.len() > 38 && digits.ends_with('0') {
+        digits.pop();
+        scale -= 1;
+    }
+    if digits.len() > 38 {
+        return None;
+    }
+    if scale < 0 && digits.len() as i64 - scale <= 38 {
+        digits.extend(std::iter::repeat('0').take(scale.unsigned_abs() as usize));
+        scale = 0;
+    }
+    let value: i128 = digits.parse().ok()?;
+    Some(Decimal::new(if negative { -value } else { value }, i32::try_from(scale).ok()?))
+}
+
 /// The SQLSTATE of an error of the database, by Table 8-4 of the Pro*COBOL Programmer's Guide
 /// (26, "How Errors Map to SQLSTATE Codes"; the same in 10.2, 8-23 to 8-26). Single numbers come
 /// before the ranges which have them, as 01405 of 22002 is in 01401 to 01489 of 72000. Any other
@@ -346,5 +386,25 @@ mod tests {
         assert_eq!(state_of_ora(1002), "24000");
         assert_eq!(state_of_ora(6502), "65000");
         assert_eq!(state_of_ora(30000), "99999");
+    }
+
+    /// The NUMBERs of Oracle, of up to 38 digits and from 1.0 x 10^-130 to below 1.0 x 10^126 (SQL
+    /// Language Reference 23, 2-12), as the client writes them.
+    #[test]
+    fn numbers_of_oracle_as_texts() {
+        let n = |t: &str| oracle_number(t).map(|d| (d.value, d.scale));
+        assert_eq!(n("12.50"), Some((1250, 2)));
+        assert_eq!(n("-.5"), Some((-5, 1)));
+        assert_eq!(n("100"), Some((100, 0)));
+        assert_eq!(n("1.5E+3"), Some((1500, 0)));
+        assert_eq!(n("1E-130"), Some((1, 130)));
+        assert_eq!(n("9.9999999999999999999999999999999999999E+125"), Some((99999999999999999999999999999999999999, -88)));
+        assert_eq!(n("-1.0E+125"), Some((-10, -124)));
+        assert_eq!(n("0.000000000000000000000000000000000000000000012"), Some((12, 45)));
+        assert_eq!(n("12345678901234567890123456789012345678"), Some((12345678901234567890123456789012345678, 0)));
+        assert_eq!(n("0"), Some((0, 0)));
+        assert_eq!(n("123456789012345678901234567890123456789"), None);
+        assert_eq!(n("1.2.3"), None);
+        assert_eq!(n("E5"), None);
     }
 }
