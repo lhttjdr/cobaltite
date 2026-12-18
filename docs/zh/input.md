@@ -62,6 +62,10 @@ WS-RATE = 1.0825
 
 程序写的文件会被写出。除屏幕外，`DISPLAY` 不受描述影响。
 
+## 源程序的编码
+
+`--encoding Shift_JIS`（或项目的 `encoding`，或 `COBALTITE_ENCODING`）给出读取源程序和副本文件所用的编码，默认是 UTF-8。字母数字字面量的字节就是它在源程序中的字节，在 VALUE、MOVE 和比较中也是如此；`DISPLAY` 和文件按原样输出数据项的字节，不做转换。以下情况会被拒绝，因为这时源程序的字节无法得知：字面量中有不是该编码字符的字节，例如没有 `--encoding` 时把 Shift_JIS 文件当作 UTF-8 读取；以及该编码中有不止一种字节序列表示的字符，例如 Shift_JIS 的 NEC 选定 IBM 扩展字符（X'ED40' 和 X'FA5C' 都是 U+7E8A）。N 和 G 字面量以及 Micro Focus 的 `PIC N` 不受此影响。Micro Focus 的 `SOURCE-ENCODING` 和 `RUNTIME-ENCODING` 见 [compatibility.md](compatibility.md)。
+
 ## 按键
 
 `keys` 给出屏幕上每个 `ACCEPT` 所键入的内容；`--dialect MF` [支持屏幕](compatibility.md#micro-focus-的屏幕)，`--dialect GC` [也支持](compatibility.md#gnucobol-的屏幕)：
@@ -390,7 +394,7 @@ rows = [[1500]]
 sqlwarn = [2]          # 组函数忽略了 NULL
 ```
 
-文本被截断时设置 SQLWARN1，SQLWARN5 到 7 已不再使用。`WHENEVER SQLWARNING` 也针对 SQLWARN0，即使 `sqlcode = 0`（8-11）。比宿主变量长的文本会被截断，其长度放入指示变量；对 `PIC N` 和 `PIC G`，两者都按字符计（4-30）。对宿主变量过大的数字是 Oracle 的错误，SQLSTATE 为 22003，ORA-01438 或 ORA-01455（4-31，Table 8-4，8-24），指南没有区分是哪一个：回答必须以 `sqlcode` 和 `sqlstate` 给出它，带有这种数字的行会被拒绝。`PIC N` 发送的是它的字符。给字符宿主变量（`PIC X`、`VARCHAR`，以及 `EXEC SQL VAR` 的 CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR 和 VARCHAR2）的数字变成它的字符，左对齐并补空格；放不下时用科学记数法，如指南的例子：123456789 放入 6 个字符为 `1.2E08`（12.2 的 4-8；从 Precompilers 1.8 指南到 26 都相同）。指南没有说明的会被拒绝：-1 和 1 之间的数在小数点前是否有 0，在有区别时省去的数字是四舍五入还是截断，三位的指数，比例子的形式 `d.dEdd` 还短的宿主变量，以及终止符可能计入长度的 CHARZ 和 STRING。给 `COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3` 或 `PACKED-DECIMAL` 宿主变量（指南把它们声明为 INTEGER 和 DECIMAL，12.2 的 Table 4-6，4-12）的数字，如果小数位比变量多，多出的小数被去掉：“digits after the decimal point are truncated”（4-5、4-6）。对数字 `DISPLAY` 项指南没有说明，因此拒绝。`rows` 中和来自数据库的数字最多可有 38 位、指数从 -130 到 125，与 Oracle 的 NUMBER 相同（SQL Language Reference 23，2-12）；超出的被拒绝。
+文本被截断时设置 SQLWARN1，SQLWARN5 到 7 已不再使用。`WHENEVER SQLWARNING` 也针对 SQLWARN0，即使 `sqlcode = 0`（8-11）。比宿主变量长的文本会被截断，其长度放入指示变量；对 `PIC N` 和 `PIC G`，两者都按字符计（4-30）。对宿主变量过大的数字是 Oracle 的错误，SQLSTATE 为 22003，ORA-01438 或 ORA-01455（4-31，Table 8-4，8-24），指南没有区分是哪一个：回答必须以 `sqlcode` 和 `sqlstate` 给出它，带有这种数字的行会被拒绝。`PIC N` 发送的是它的字符。给字符宿主变量（`PIC X`、`VARCHAR`，以及 `EXEC SQL VAR` 的 CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR 和 VARCHAR2）的数字变成它的字符，左对齐并补空格；放不下时用科学记数法，如指南的例子：123456789 放入 6 个字符为 `1.2E08`（12.2 的 4-8；从 Precompilers 1.8 指南到 26 都相同）。指南没有说明的会被拒绝：-1 和 1 之间的数在小数点前是否有 0，在有区别时省去的数字是四舍五入还是截断，三位的指数，比例子的形式 `d.dEdd` 还短的宿主变量，以及终止符可能计入长度的 CHARZ 和 STRING。给 `COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3` 或 `PACKED-DECIMAL` 宿主变量（指南把它们声明为 INTEGER 和 DECIMAL，12.2 的 Table 4-6，4-12）的数字，如果小数位比变量多，多出的小数被去掉：“digits after the decimal point are truncated”（4-5、4-6）。对数字 `DISPLAY` 项指南没有说明，因此拒绝。`rows` 中和来自数据库的数字最多可有 38 位、指数从 -130 到 125，与 Oracle 的 NUMBER 相同（SQL Language Reference 23，2-12）；超出的被拒绝。编码不是 UTF-8 时，宿主变量中不是 ASCII 的文本在两个方向上都会被拒绝：Pro*COBOL 按 NLS_LANG 或 NLS_NCHAR 的字符集接收它（12.2，4.9.7，4-33 和 4-34），而描述文件没有给出它，它也不一定与源程序的编码相同。
 
 ### Pro*COBOL 的选项
 

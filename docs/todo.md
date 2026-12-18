@@ -36,7 +36,6 @@ Their local patches (A), which they offer as pull requests with tests:
   4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
   and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
   other columns already follow SOURCETABSTOP.
-- A2. `--encoding` for the CLI, so that literals which are not ASCII are encoded by it, not guessed.
 - A3. `PIC N` as Shift_JIS DBCS under MF with `--encoding Shift_JIS`: padding and filling with the full-width space
   X'8140', comparison padded with it, `N'...'` and `G'...'` literals, `VALUE N'...'`, and MOVE between alphanumeric
   and DBCS by bytes. Their assumptions, not from a manual: X'8140' as the DBCS space of MF, and the bytewise MOVE.

@@ -1921,10 +1921,13 @@ impl<'a> Lowerer<'a> {
         self.bytes_of(text, node)
     }
 
+    /// The encoding of the source, which `--encoding` gives, if it is not UTF-8.
+    pub fn source_encoding(&self) -> Option<String> {
+        (!self.utf8).then(cobaltite_core::util::source_encoding).flatten().filter(|e| !cobaltite_core::util::is_utf8(Some(e)))
+    }
+
+    /// The bytes of a literal are those which it has in the source, in its encoding.
     pub fn bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {
-        if !self.utf8 && !text.is_ascii() {
-            return error(node, "not supported: characters other than ASCII, unless the source is in UTF-8");
-        }
         if self.is_ebcdic() {
             // As the literals of the mainframe (prnals 8.11 of Server Express 2.0).
             // The source is taken to be in the code page 437 there (8.11), whose characters beyond
@@ -1934,7 +1937,18 @@ impl<'a> Lowerer<'a> {
             }
             return Ok(text.bytes().map(charset::to_ebcdic).collect());
         }
-        Ok(text.as_bytes().to_vec())
+        // Reading the source makes bytes which are no character of its encoding U+FFFD, so that
+        // the bytes of the literal are not known, as when a file in Shift_JIS is read as UTF-8.
+        let encoding = self.source_encoding();
+        if text.contains('\u{FFFD}') {
+            let name = encoding.as_deref().unwrap_or("UTF-8");
+            return error(node, format!("the literal has bytes which are no character of {name}, the encoding in which the source is read: --encoding (or `encoding` of a project) tells another one"));
+        }
+        let Some(encoding) = encoding.filter(|_| !text.is_ascii()) else { return Ok(text.as_bytes().to_vec()) };
+        match cobaltite_core::util::encode_with(text, Some(&encoding)) {
+            Ok(bytes) => Ok(bytes),
+            Err(c) => error(node, format!("not supported: the character {c} (U+{:04X}) in a literal, as more than one sequence of bytes of {encoding} is that character, or none, so that it is not known which the source has", u32::from(c))),
+        }
     }
 }
 

@@ -62,6 +62,10 @@ WS-RATE = 1.0825
 
 プログラムが書き出すファイルは実際に書き出されます。`DISPLAY` は、画面を除き、記述によって変わりません。
 
+## ソースのエンコーディング
+
+`--encoding Shift_JIS`（またはプロジェクトの `encoding`、または `COBALTITE_ENCODING`）は、ソースと登録集を読むエンコーディングを指定します。既定は UTF-8 です。英数字リテラルはソースにあるとおりのバイトを持ち、VALUE、MOVE、比較でも同じです。`DISPLAY` とファイルは項目のバイトを変換せずにそのまま出します。次のものは、ソースのバイトが分からないので拒否します：そのエンコーディングの文字でないバイトを持つリテラル（たとえば `--encoding` なしで Shift_JIS のファイルを UTF-8 として読んだとき）、そしてそのエンコーディングで複数のバイト列が表す文字（たとえば Shift_JIS の NEC 選定 IBM 拡張文字。X'ED40' と X'FA5C' はどちらも U+7E8A）。N リテラル、G リテラル、Micro Focus の `PIC N` はこれによって変わりません。Micro Focus の `SOURCE-ENCODING` と `RUNTIME-ENCODING` は [compatibility.md](compatibility.md) を参照してください。
+
 ## キー
 
 `keys` には、画面に対する各 `ACCEPT` で打ち込まれる内容を書きます。画面は `--dialect MF` に[あり](compatibility.md#micro-focus-の画面)、`--dialect GC` にも[あります](compatibility.md#gnucobol-の画面)：
@@ -389,7 +393,7 @@ rows = [[1500]]
 sqlwarn = [2]          # グループ関数が NULL を無視した
 ```
 
-SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5 から 7 は使われていません。`WHENEVER SQLWARNING` は SQLWARN0 のときも、`sqlcode = 0` でも働きます（8-11）。ホスト変数より長いテキストは切り詰められ、その長さが標識変数に入ります。`PIC N` と `PIC G` ではどちらも文字数で数えます（4-30）。ホスト変数に対して大きすぎる数値は Oracle のエラーで、SQLSTATE 22003、ORA-01438 または ORA-01455 です（4-31、Table 8-4、8-24）。ガイドはどちらかを区別していないので、回答で `sqlcode` と `sqlstate` として与えなければならず、そのような数値のある行は拒否されます。`PIC N` が送るのはその文字です。文字のホスト変数（`PIC X`、`VARCHAR`、そして `EXEC SQL VAR` の CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR、VARCHAR2）への数値はその文字になり、左詰めで空白を詰めます。入りきらなければ、ガイドの例のとおり科学表記にします：123456789 を 6 文字に入れると `1.2E08` です（12.2 の 4-8。Precompilers 1.8 のガイドから 26 まで同じ）。ガイドが示していないものは拒否します：-1 と 1 の間の数の小数点の前に 0 があるか、違いが出るときに省く桁を丸めるか切り捨てるか、3 桁の指数、例の形 `d.dEdd` より短いホスト変数、そして終端文字が長さに入るかもしれない CHARZ と STRING です。`COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3`、`PACKED-DECIMAL` のホスト変数（ガイドはこれらを INTEGER と DECIMAL として宣言します。12.2 の Table 4-6、4-12）より小数の桁が多い数値は、その小数を失います：「digits after the decimal point are truncated」（4-5、4-6）。数字の `DISPLAY` 項目についてはガイドが示していないので拒否します。`rows` の数値とデータベースからの数値は、Oracle の NUMBER と同じく 38 桁まで、指数は -130 から 125 まで持てます（SQL Language Reference 23、2-12）。それを超えるものは拒否します。
+SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5 から 7 は使われていません。`WHENEVER SQLWARNING` は SQLWARN0 のときも、`sqlcode = 0` でも働きます（8-11）。ホスト変数より長いテキストは切り詰められ、その長さが標識変数に入ります。`PIC N` と `PIC G` ではどちらも文字数で数えます（4-30）。ホスト変数に対して大きすぎる数値は Oracle のエラーで、SQLSTATE 22003、ORA-01438 または ORA-01455 です（4-31、Table 8-4、8-24）。ガイドはどちらかを区別していないので、回答で `sqlcode` と `sqlstate` として与えなければならず、そのような数値のある行は拒否されます。`PIC N` が送るのはその文字です。文字のホスト変数（`PIC X`、`VARCHAR`、そして `EXEC SQL VAR` の CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR、VARCHAR2）への数値はその文字になり、左詰めで空白を詰めます。入りきらなければ、ガイドの例のとおり科学表記にします：123456789 を 6 文字に入れると `1.2E08` です（12.2 の 4-8。Precompilers 1.8 のガイドから 26 まで同じ）。ガイドが示していないものは拒否します：-1 と 1 の間の数の小数点の前に 0 があるか、違いが出るときに省く桁を丸めるか切り捨てるか、3 桁の指数、例の形 `d.dEdd` より短いホスト変数、そして終端文字が長さに入るかもしれない CHARZ と STRING です。`COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3`、`PACKED-DECIMAL` のホスト変数（ガイドはこれらを INTEGER と DECIMAL として宣言します。12.2 の Table 4-6、4-12）より小数の桁が多い数値は、その小数を失います：「digits after the decimal point are truncated」（4-5、4-6）。数字の `DISPLAY` 項目についてはガイドが示していないので拒否します。`rows` の数値とデータベースからの数値は、Oracle の NUMBER と同じく 38 桁まで、指数は -130 から 125 まで持てます（SQL Language Reference 23、2-12）。それを超えるものは拒否します。UTF-8 以外のエンコーディングでは、ホスト変数の ASCII でないテキストは両方向とも拒否します：Pro*COBOL はそれを NLS_LANG または NLS_NCHAR の文字セットで受け取りますが（12.2、4.9.7、4-33 と 4-34）、記述はそれを与えず、ソースのエンコーディングと同じとは限りません。
 
 ### Pro*COBOL のオプション
 

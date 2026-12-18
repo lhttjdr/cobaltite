@@ -190,7 +190,9 @@ Options for all commands:
                                    and 16. --tab-length applies after the last.
   --encoding <name>                Encoding of the sources, e.g. GBK, Shift_JIS
                                    or windows-1252 (default UTF-8, or what
-                                   COBALTITE_ENCODING says).
+                                   COBALTITE_ENCODING says). Alphanumeric
+                                   literals have the bytes which they have
+                                   there.
   --word-length <n>                Maximum length of a COBOL word for the parser
                                    (default and 0: none, as the dialect has its
                                    own, which is checked after parsing).
