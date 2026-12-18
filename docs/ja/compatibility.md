@@ -254,7 +254,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | 未定義の名前とあいまいな名前、誤ったデータ記述 | `check` | ✔ |
 | 決して実行されないコード | `check` | ✔ |
 | 決して使われない値、値を持たない項目 | `check` | ✔ |
-| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う。データ項目による呼び出しの先は、その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` で決まるプログラムとする。それ以外は、`ACCEPT` やパラメータなど、わからない理由を `check` が示し、その項目が受け取る定数はそれでも候補として挙げる：少なくともこれらのプログラム | 複数ファイルでの `check` | ✔ プロジェクト内で |
+| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う。データ項目による呼び出しの先は、その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` で決まるプログラムとする。集団項目では従属項目の値を順につなげたもの（最大 64 個）、名前の表（名前を `VALUE` に持つ項目を `REDEFINES` する表）の要素では、定数の添字ならその要素、ほかの添字ならすべての要素を候補とする。それ以外は、`ACCEPT` やパラメータなど、わからない理由を `check` が示し、その項目が受け取る定数はそれでも候補として挙げる：少なくともこれらのプログラム | 複数ファイルでの `check` | ✔ プロジェクト内で |
 | 型や長さが誤っている項目と定数 | `check` | ✔ |
 | 制御の流れ | `flow`、テキストで | ✔ 図で |
 | 項目が設定される場所と使用される場所 | `uses` | ◐ 参照。どちらかは区別しない |
@@ -270,16 +270,17 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 
 ### プロジェクトの書き出しと、その中での検索
 
-`cobaltite export --project DIR -o OUT` は、デスクトップアプリケーションと言語サーバーと同じように、同じ索引でプロジェクトの索引を作り、4 つの CSV ファイル（RFC 4180）をフォルダ `OUT` に書き出します。パスはプロジェクトからの相対パスです。
+`cobaltite export --project DIR -o OUT` は、デスクトップアプリケーションと言語サーバーと同じように、同じ索引でプロジェクトの索引を作り、5 つの CSV ファイル（RFC 4180）をフォルダ `OUT` に書き出します。パスはプロジェクトからの相対パスです。
 
 | ファイル | 列 |
 | --- | --- |
 | `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`、`known`：呼び出しの行き先になりうるプログラムごとに 1 行。`found` はプロジェクト内のそのプログラムのファイルで、外部プログラムでは空。行き先のプログラムがわからない呼び出しについては、`callee` が空で、わからない理由が `unknown` にある 1 行。`known` は、呼び出しのプログラムがすべてわかれば `yes`、一部だけなら `partly`（その行の `unknown` に理由があり、少なくともこれらのプログラム）、一つもわからなければ `no` |
+| `call-graph.csv` | `caller`、`callee`、`calls`、`known`：ほかのプログラムを呼び出すプログラムごとに 1 行で、そこへ至る呼び出しの数も示す。そのうち一つでも完全にわかれば `known` は `yes`、呼び出し先がどの呼び出しでも候補でしかなければ `partly` |
 | `external.csv` | `program`、`caller`、`file`、`line`：プロジェクトにないプログラムへの呼び出し |
 | `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：見つからなかった登録集。`file` はプログラムのファイル、`copied in` は `COPY` のあるファイル |
 | `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：見つかった各登録集がどこで、どのプログラムによって取り込まれるか |
 
-`kind` は、定数による呼び出しでは `static`、データ項目による呼び出しでは `dynamic` です。IBM の `DYNAM` のような、定数による呼び出しを動的にするコンパイラのオプションは見ません。データ項目による呼び出しのプログラムは `check` が見つけるものです：その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` によります。項目が `ACCEPT` などほかからも値を受け取るときは、受け取る定数を候補として残し、`known` を `partly` にします。
+`kind` は、定数による呼び出しでは `static`、データ項目による呼び出しでは `dynamic` です。IBM の `DYNAM` のような、定数による呼び出しを動的にするコンパイラのオプションは見ません。データ項目による呼び出しのプログラムは `check` が見つけるものです：その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` によります。項目が `ACCEPT` などほかからも値を受け取るときは、受け取る定数を候補として残し、`known` を `partly` にします。集団項目の値は、従属項目の値を順につなげたもので、それらの `VALUE` と `MOVE`、および集団項目自身のものから求め、最大 64 個です。それを超えると一つも示しません。名前の表、つまり従属項目が名前を `VALUE` に持つ項目を `REDEFINES` する表の要素は、その要素に当たる部分です：定数の添字なら一つの要素、ほかの添字ならすべての要素が候補です。
 
 `cobaltite find --project DIR …` は同じ索引で答え、標準出力に CSV で出します：
 
@@ -291,6 +292,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | `find path FROM TO` | `FROM` から `TO` への、わかっている呼び出し（一部だけわかるものは除く）の最短の連鎖：`step`、`program`、`file`、呼び出しの `line`。なければ終了コード 1 |
 | `find table NAME [OPERATION]` | `program`、`table`、`operation`、`file`、`line`：そのテーブルを使うプログラム。テーブルは完全な名前でも最後の部分でもよい（`CUSTOMER` で `SHOP.CUSTOMER` が見つかる）。`OPERATION` は `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` のいずれか |
 | `find copies COPYBOOK` | その登録集がどこで取り込まれるか。`copybooks.csv` の列で |
+| `find copybooks PROG` | 逆向き：`PROG` のファイルが取り込む登録集。見つからなかったもの（`path` が空）も含む。同じ列で |
 
 テーブルはソースの中の `EXEC SQL` だけから来ており、動的 SQL からは来ません。動的 SQL は [`cobaltite sql`](input.md#動的-sql-を見つける) だけが見つけます。文が変更するテーブルはその文の操作を持ち、文が読むテーブルは `SELECT` を持ちます。`DECLARE CURSOR` は `SELECT` として数えます。
 

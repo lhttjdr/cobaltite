@@ -254,7 +254,7 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 | 未定义和有歧义的名称、错误的数据描述 | `check` | ✔ |
 | 永远不会执行的代码 | `check` | ✔ |
 | 从未使用的值、没有值的数据项 | `check` | ✔ |
-| 程序间调用，包括通过 `EXEC CICS LINK` 和 `XCTL` 的调用，以及在 `cobaltite.toml` 中的 `[cics.transactions]`（或 `--transaction`）指明某事务启动哪个程序时，通过 `RETURN TRANSID` 和 `START` 的调用；包括容器和 `START` 的数据。用数据项的调用，其目标是由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序；其余的，`check` 说明为何不知道，例如 `ACCEPT` 或参数，并仍把该数据项得到的字面量列为候选：至少是这些程序 | 对多个文件使用 `check` | ✔ 在项目中 |
+| 程序间调用，包括通过 `EXEC CICS LINK` 和 `XCTL` 的调用，以及在 `cobaltite.toml` 中的 `[cics.transactions]`（或 `--transaction`）指明某事务启动哪个程序时，通过 `RETURN TRANSID` 和 `START` 的调用；包括容器和 `START` 的数据。用数据项的调用，其目标是由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序，组项也是如此，其值是各子项的值依次相连（最多 64 个），名字表的项也是如此，名字表是 `REDEFINES` 一个以名字为 `VALUE` 的数据项的表（字面量下标给出那一项，其他下标给出全部项作为候选）；其余的，`check` 说明为何不知道，例如 `ACCEPT` 或参数，并仍把该数据项得到的字面量列为候选：至少是这些程序 | 对多个文件使用 `check` | ✔ 在项目中 |
 | 类型或长度错误的数据项和常量 | `check` | ✔ |
 | 控制流 | `flow`，以文本形式 | ✔ 以图的形式 |
 | 数据项在哪里被赋值和使用 | `uses` | ◐ 引用，但不区分是哪一种 |
@@ -270,16 +270,17 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 ### 导出项目，以及在其中查找
 
-`cobaltite export --project DIR -o OUT` 像桌面应用程序和语言服务器那样，用同一个索引为项目建立索引，并向文件夹 `OUT` 写出四个 CSV 文件（RFC 4180）。路径相对于项目。
+`cobaltite export --project DIR -o OUT` 像桌面应用程序和语言服务器那样，用同一个索引为项目建立索引，并向文件夹 `OUT` 写出五个 CSV 文件（RFC 4180）。路径相对于项目。
 
 | 文件 | 列 |
 | --- | --- |
 | `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`、`known`：调用可能到达的每个程序各占一行；`found` 是该程序在项目中的文件，外部程序则为空；对于目标程序未知的调用，只有一行，`callee` 为空，`unknown` 中说明为何不知道；`known` 为 `yes` 表示调用的程序全部已知，`partly` 表示只知道一部分，这些行的 `unknown` 中有原因（至少是这些程序），`no` 表示一个也不知道 |
+| `call-graph.csv` | `caller`、`callee`、`calls`、`known`：每个调用另一程序的程序各占一行，并给出有几个调用到达那里；只要其中一个完全已知，`known` 就为 `yes`，被调用程序在所有调用中都只是候选时为 `partly` |
 | `external.csv` | `program`、`caller`、`file`、`line`：对不在项目中的程序的调用 |
 | `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：没有找到的拷贝簿；`file` 是程序的文件，`copied in` 是含有该 `COPY` 的文件 |
 | `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：找到的每个拷贝簿在何处被复制，以及被哪些程序复制 |
 
-用字面量的调用，`kind` 为 `static`；用数据项的调用为 `dynamic`。使用字面量的调用成为动态调用的编译器选项，例如 IBM 的 `DYNAM`，不予考虑。用数据项的调用，其目标程序就是 `check` 找到的那些：由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序。数据项还从别处得到值时（例如 `ACCEPT`），它得到的字面量仍保留为候选，`known` 为 `partly`。
+用字面量的调用，`kind` 为 `static`；用数据项的调用为 `dynamic`。使用字面量的调用成为动态调用的编译器选项，例如 IBM 的 `DYNAM`，不予考虑。用数据项的调用，其目标程序就是 `check` 找到的那些：由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序。数据项还从别处得到值时（例如 `ACCEPT`），它得到的字面量仍保留为候选，`known` 为 `partly`。组项的值是其各子项的值依次相连，来自它们的 `VALUE` 和 `MOVE` 以及组项本身的，最多 64 个；超过则一个也不给出。名字表的项，即 `REDEFINES` 一个各子项以名字为 `VALUE` 的数据项的表中的项，取其中该项对应的部分：字面量下标给出一项，其他下标给出全部项作为候选。
 
 `cobaltite find --project DIR …` 用同一个索引作答，以 CSV 形式输出到标准输出：
 
@@ -291,6 +292,7 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 | `find path FROM TO` | 从 `FROM` 到 `TO` 的最短已知调用链（不含只知道一部分的调用）：`step`、`program`，以及调用的 `file`、`line`；没有时退出码为 1 |
 | `find table NAME [OPERATION]` | `program`、`table`、`operation`、`file`、`line`：使用该表的程序，按表的全名或其最后一部分查找（`CUSTOMER` 能找到 `SHOP.CUSTOMER`）；`OPERATION` 为 `SELECT`、`INSERT`、`UPDATE`、`DELETE` 或 `MERGE` |
 | `find copies COPYBOOK` | 该拷贝簿在何处被复制，列与 `copybooks.csv` 相同 |
+| `find copybooks PROG` | 反过来：`PROG` 所在文件复制的拷贝簿，包括未找到的（`path` 为空），列相同 |
 
 这些表只来自源程序中的 `EXEC SQL`，不来自动态 SQL，后者只有 [`cobaltite sql`](input.md#查找动态-sql) 能找到。语句所修改的表带有该语句的操作，语句所读取的表带有 `SELECT`；`DECLARE CURSOR` 算作 `SELECT`。
 

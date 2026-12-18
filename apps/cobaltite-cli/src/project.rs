@@ -140,6 +140,20 @@ fn call_rows(index: &Index, calls: &[Call]) -> Vec<Vec<String>> {
     out
 }
 
+/// The call graph: one row for each program which calls another one, with how many calls lead there and
+/// whether all are known (`yes`) or only as candidates (`partly`), as `known` of `calls.csv`.
+fn graph_rows(index: &Index) -> Vec<Vec<String>> {
+    let mut edges: BTreeMap<(String, String), (usize, bool)> = BTreeMap::new();
+    for c in index.calls() {
+        for p in &c.entry.programs {
+            let e = edges.entry((c.entry.caller.clone(), p.clone())).or_insert((0, false));
+            e.0 += 1;
+            e.1 |= c.entry.unknown.is_none();
+        }
+    }
+    edges.into_iter().map(|((caller, callee), (n, sure))| vec![caller, callee, n.to_string(), if sure { "yes" } else { "partly" }.to_string()]).collect()
+}
+
 pub fn cmd_export(o: &Options) -> ExitCode {
     let Some(folder) = &o.output else {
         eprintln!("Use -o <folder> for the CSV files.");
@@ -165,6 +179,7 @@ pub fn cmd_export(o: &Options) -> ExitCode {
     }
     let files = [
         ("calls.csv", table(&CALLS, call_rows(&index, &calls))),
+        ("call-graph.csv", table(&["caller", "callee", "calls", "known"], graph_rows(&index))),
         ("external.csv", table(&["program", "caller", "file", "line"], external)),
         ("missing-copybooks.csv", table(&["copybook", "library", "file", "programs", "copied in", "line"], missing)),
         ("copybooks.csv", table(&["copybook", "path", "file", "programs", "copied in", "line"], found)),
@@ -184,13 +199,13 @@ pub fn cmd_export(o: &Options) -> ExitCode {
 }
 
 const FIND: &str = "Use: find callers <program>, find callees <program>, find path <program> <program>, \
-find table <table> [<operation>], find copies <copybook> or find unresolved, with --project <folder>.";
+find table <table> [<operation>], find copies <copybook>, find copybooks <program> or find unresolved, with --project <folder>.";
 
 pub fn cmd_find(o: &Options) -> ExitCode {
     let args: Vec<String> = o.args.iter().map(|a| a.to_uppercase()).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     // Checked before the index is made, which takes time.
-    if !matches!(words.as_slice(), ["CALLERS" | "CALLEES" | "COPIES", _] | ["UNRESOLVED"] | ["PATH", _, _] | ["TABLE", _] | ["TABLE", _, _]) {
+    if !matches!(words.as_slice(), ["CALLERS" | "CALLEES" | "COPIES" | "COPYBOOKS", _] | ["UNRESOLVED"] | ["PATH", _, _] | ["TABLE", _] | ["TABLE", _, _]) {
         eprintln!("{FIND}");
         return ExitCode::from(2);
     }
@@ -232,6 +247,16 @@ pub fn cmd_find(o: &Options) -> ExitCode {
             let stem = |n: &str| Path::new(n.trim_matches(['\'', '"'])).file_stem().unwrap_or_default().to_string_lossy().to_uppercase();
             let all = index.files.iter().flat_map(|f| f.copies.iter().map(move |c| (f, c)));
             let rows = all.filter(|(_, c)| stem(&c.name) == stem(name)).map(|(f, c)| {
+                let path = c.path.as_deref().map(|p| index.shown(p)).unwrap_or_default();
+                vec![c.name.clone(), path, index.shown(&f.row.file), index.own(&f.row.file).join(" "), index.copied_in(&f.row.file, c), index.line(&c.place)]
+            });
+            table(&["copybook", "path", "file", "programs", "copied in", "line"], rows.collect())
+        }
+        // The other way round: the copybooks which a program copies, also those which were not found.
+        ["COPYBOOKS", program] => {
+            let files = index.files.iter().filter(|f| f.programs.iter().any(|p| p.name == *program));
+            let all = files.flat_map(|f| f.copies.iter().map(move |c| (f, c)));
+            let rows = all.map(|(f, c)| {
                 let path = c.path.as_deref().map(|p| index.shown(p)).unwrap_or_default();
                 vec![c.name.clone(), path, index.shown(&f.row.file), index.own(&f.row.file).join(" "), index.copied_in(&f.row.file, c), index.line(&c.place)]
             });
