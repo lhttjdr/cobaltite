@@ -414,11 +414,12 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 | `NESTED` | NO：`EXEC SQL INCLUDE` 给出的 SQLCA、ORACA 和 SQLDA 不是 GLOBAL（2-17、14-23）；见上文。 |
 | `ORACA` | YES：填写 ORACA（8-17）；见上文。也可写在 `EXEC ORACLE OPTION` 中。 |
 | `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
+| `MEMFORPREFETCH` | 与 `PREFETCH` 一样不改变结果：它是 OPEN 预先取行所用的内存，用于提高单行 FETCH 的速度，没有默认值（Programmer's Guide 12.2，14-35、14-36）。也可写在 `EXEC ORACLE OPTION` 中。从 12.1 起才有，所以更早的版本（`--sql oracle:11.2`）会拒绝；取值 0 到 4294967294（12.1 到 26 的选项表）。 |
 | `PREFETCH` | 不改变结果：OPEN 预先取行，只是减少与服务器的往返（5-13、14-26）。也可写在 `EXEC ORACLE OPTION` 中。8.1.5 到 26 的各版指南都没有说这样一来后面某行的错误会在 OPEN 时报告。各版指南允许 0 到 9999；从 11.1 起，可滚动游标一节写的是 65535（Programmer's Guide 11.1，5-16），与该选项本身那一页的 9999（14-30）不一致，所以 10000 到 65535 被拒绝。 |
 
 UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE -1405 和 SQLSTATE 22002 结束（14-30、7-4、7-7）。此时 SQLERRMC 是 `pro-cobol` 所指版本的 Oracle Database Error Messages 中 ORA-01405 的文本：8.0.5 到 19 为 `ORA-01405: fetched column value is NULL`（8.0.5，15-112；19，72-58；10.1 到 11.2 的手册没有这一条，其前后的手册一致），26 为 `ORA-01405: The fetched column returned a NULL value.`（其 error help 页）。版本为 1.8、20、21 和 23 时，使用 SQLERRM 的程序会被拒绝：这里没有 1.8、20 和 23 的这本手册，而 21 的手册（72-59）与其 21c 的 error help 页不一致。使用 SQLERRD 的程序同样会被拒绝，因为语句失败后 SQLERRD(3) 没有定义，而对宿主表，手册没有说含 NULL 的那一行是否计入（8-9）。
 
-只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写 ORACA、PREFETCH 和那些不起作用的选项，因为手册规定上表中的其他选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
+只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写 ORACA、PREFETCH、MEMFORPREFETCH 和那些不起作用的选项，因为手册规定上表中的其他选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
 
 ### Pro\*COBOL 的数据库
 

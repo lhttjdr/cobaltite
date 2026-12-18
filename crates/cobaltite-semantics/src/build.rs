@@ -39,7 +39,7 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
             p.refused.extend(options.refused());
-            oracle_options(&c, &mut p.refused);
+            oracle_options(&c, &mut p.refused, model.oracle.release);
             if parent.is_none() {
                 for t in crate::syntax::line_end_literals_past_margin(&c.tokens_after_preprocessing()) {
                     let at = c.find(&t).unwrap_or_else(|| c.clone());
@@ -1542,16 +1542,22 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 /// it does. The others are for the listing, for messages, or for how fast it runs: of those which
 /// can be inline (G Table 14-2), ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS,
 /// RELEASE_CURSOR, SQLCHECK and XREF, and PREFETCH with a value which the guides allow (see
-/// [`prefetch`](cobaltite_rules::oracle::prefetch)). ORACA=YES and NO are followed where the
+/// [`prefetch`](cobaltite_rules::oracle::prefetch)), and MEMFORPREFETCH so
+/// from 12.1 on ([`memforprefetch`](cobaltite_rules::oracle::memforprefetch)). ORACA=YES and NO are followed where the
 /// statements are lowered (G 14-24, 14-6).
-fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>) {
-    use cobaltite_rules::oracle::{not_inline, prefetch, ONLY_HOW};
+fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, release: u16) {
+    use cobaltite_rules::oracle::{memforprefetch, not_inline, prefetch, ONLY_HOW};
     for c in node.children().into_iter().filter(|c| !is_unit(c)) {
         match oracle_option(&c) {
             Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && matches!(value.as_str(), "YES" | "NO")) => {}
             Some((name, value)) if name == "PREFETCH" => {
                 if let Err(why) = prefetch(&value) {
                     refused.push((c, format!("not supported: EXEC ORACLE OPTION (PREFETCH={value}), as {why}")));
+                }
+            }
+            Some((name, value)) if name == "MEMFORPREFETCH" => {
+                if let Err(why) = memforprefetch(&value, release) {
+                    refused.push((c, format!("not supported: EXEC ORACLE OPTION (MEMFORPREFETCH={value}), as {why}")));
                 }
             }
             Some((name, value)) if not_inline(&name).is_some() => {
@@ -1564,7 +1570,7 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>) {
                 let text = c.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
                 refused.push((c, format!("not supported: {text}, as only that on a line of its own is followed")));
             }
-            None => oracle_options(&c, refused),
+            None => oracle_options(&c, refused, release),
         }
     }
 }

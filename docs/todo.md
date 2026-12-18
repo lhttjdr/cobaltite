@@ -105,9 +105,6 @@ Their local patches (A), which they offer as pull requests with tests:
     tests/micro_focus.rs:2722) maps a static literal by the bare variable, which SX 4.0 SP2 Method 1 does not do.
     `SELECT ... ASSIGN TO EXTERNAL name` (and `DYNAMIC`) is refused as not supported when the program is lowered
     (cobaltite-ir/src/files.rs:502-503); only `$SET ASSIGN"EXTERNAL"` works, with the after-last-hyphen name.
-- A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
-  14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
-  digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
 
 Gaps they found (B):
 

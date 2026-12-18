@@ -1120,6 +1120,41 @@ fn prefetch() {
     assert!(of("PREFETCH=X").unwrap_err().contains("PREFETCH=X is not a number from 0 to 9999"));
 }
 
+/// MEMFORPREFETCH (Pro*COBOL Programmer's Guide 12.2, 14-35, 14-36), from 12.1 on: as PREFETCH it only
+/// speeds up single row fetches, inline before the OPEN or as an option of the precompiler, and has no
+/// default, so the rows are the same with it. The tables of options of the guides from 12.1 to 26 allow 0
+/// to 4294967294; a release before 12.1 does not have it ("Support for Prefetch By Memory", new in 12.1).
+#[test]
+fn memforprefetch() {
+    let rows = answer("OPEN C1", "rows = [['A'], ['B']]");
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}.\n\
+                 PERFORM 3 TIMES SQL{FETCH C1 INTO :NAME} DISPLAY NAME SQLCODE END-PERFORM.";
+    let of = |options: &[&str], release: u16| {
+        let options: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+        OracleOptions::of(&[&options]).and_then(|o| o.for_release(&[&options], release))
+    };
+    let with = |options: &[&str], before: &str| {
+        let (out, result, _) = outcome_with(&rows, &source(&format!("{before}{fetch}")), Some(of(options, 2600).unwrap()));
+        (out, result)
+    };
+    let plain = with(&[], "");
+    assert_eq!(plain.1, Ok(0));
+    assert_eq!(plain.0.lines().count(), 3, "{}", plain.0);
+    let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC.\n");
+    assert_eq!(with(&[], &option("MEMFORPREFETCH=0")), plain);
+    assert_eq!(with(&[], &option("MEMFORPREFETCH = 4294967294")), plain);
+    assert_eq!(with(&["MEMFORPREFETCH=65536"], &option("PREFETCH=10")), plain);
+    refused(&option("MEMFORPREFETCH=4294967295"), "not supported: EXEC ORACLE OPTION (MEMFORPREFETCH=4294967295), as MEMFORPREFETCH=4294967295 is not a number from 0 to 4294967294 (Programmer's Guide 12.2, 14-35, 14-36)");
+    refused(&option("MEMFORPREFETCH=-1"), "MEMFORPREFETCH=-1 is not a number from 0 to 4294967294");
+    assert!(of(&["MEMFORPREFETCH=X"], 2600).unwrap_err().contains("MEMFORPREFETCH=X is not a number"));
+    // Before 12.1, inline and as an option.
+    assert!(of(&["MEMFORPREFETCH=100"], 1201).is_ok());
+    assert!(of(&["MEMFORPREFETCH=100"], 1102).unwrap_err().contains("only in Pro*COBOL from 12.1 on (Programmer's Guide 12.1, \"Support for Prefetch By Memory\"), and this is 11.2"));
+    let old = OracleOptions { release: 1102, ..Default::default() };
+    let errors = lowered_with(&source(&format!("{}{fetch}", option("MEMFORPREFETCH=100"))), Some(old)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (MEMFORPREFETCH=100), as MEMFORPREFETCH is only in Pro*COBOL from 12.1 on")), "{errors:?}");
+}
+
 /// What the semantics make of a program of Pro*COBOL, or not, with these symbols defined on the
 /// command line: the programs, or why they are refused, and the remarks.
 fn conditional(procedure: &str, pro_cobol: bool, defines: &[&str]) -> (Result<Vec<cobaltite_ir::Program>, Vec<String>>, Vec<String>) {
