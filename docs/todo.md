@@ -12,6 +12,75 @@ Still open:
   (see input.md), on none from practice. Programs from practice often need something else which the interpreter refuses, such as subset
   pointers of DL/I.
 
+## Feedback from use on programs from practice (2026-12-19)
+
+Micro Focus dialect Pro*COBOL batch programs (Shift_JIS sources, `PIC N` as Shift_JIS DBCS) were run with
+`cobaltite run --dialect MF --encoding Shift_JIS --preprocess --sql oracle:19 --precompiler-option MODE=ORACLE`
+and the cargo feature `oracle` against Oracle XE 21c, as a check before the real test environment. Of 263 programs
+29% were accepted as they are and 98% with six local patches; 96 of 97 programs without CALL and 85 of 98 with CALL
+ran to the end; one batch main reproduced the expected error message in 12 of 19 test cycles (1 differs only by B1
+below). The patches and gaps below are the users' reading: each is to be settled by the manuals (MF, Pro*COBOL,
+Oracle) before it changes anything, with a test naming the page, and refused with the manuals checked if they are
+silent. Reproductions for B1 to B3 are offered (two small tables, one NULL row). First check (2026-12-19), against
+the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) hold; C1 (no colon) does not.
+
+Their local patches (A), which they offer as pull requests with tests:
+
+- A1. A first line with a tab is refused (`program_area.rs`). Better: honour `SOURCETABSTOP` (see the directives).
+- A2. `--encoding` for the CLI, so that literals which are not ASCII are encoded by it, not guessed.
+- A3. `PIC N` as Shift_JIS DBCS under MF with `--encoding Shift_JIS`: padding and filling with the full-width space
+  X'8140', comparison padded with it, `N'...'` and `G'...'` literals, `VALUE N'...'`, and MOVE between alphanumeric
+  and DBCS by bytes. Their assumptions, not from a manual: X'8140' as the DBCS space of MF, and the bytewise MOVE.
+  Still refused there: ACCEPT into `PIC N`, class conditions of `PIC N`, sorting by `PIC N`, and a comparison of DBCS
+  with other classes (8 programs).
+- A4. `EXEC ORACLE OPTION (PREFETCH=n)` ignored instead of refused: Pro*COBOL 5.4.9 and 5.5.3 say PREFETCH only
+  saves round trips (0 to 9999, default 1). Check whether a FETCH error can come at another time with it.
+- A5. `ASSIGN TO EXTERNAL name`: how the name maps to the environment (`DD_name`, `dd_name`); the LRM only says
+  "for possible further mapping". They have no run script yet; unverified.
+- A6. `PROCESS SECTION.` (a section named PROCESS) taken for the `CBL`/`PROCESS` card of IBM. In MF it is a name.
+  Holds: `def process` in Directives.kg is not restricted to IBM, and its own TODO says it is easily mistaken.
+
+Gaps they found (B):
+
+- B1. SQLERRMC stays blank for "no data found" with `[database]` and with answers: Pro*COBOL MODE=ORACLE gives
+  `ORA-01403: no data found`, which programs copy into error logs. `sql/lob.rs` already sets it; the other
+  `not_found` endings (`sql.rs`, `sql/variables.rs`) build an Ending without a message. Also SQLERRML.
+  Holds: the guide (12.2, error handling, SQLERRMC) says it has the text of the code in SQLCODE; `tell` in
+  sql.rs writes `ending.message`, which these endings leave empty. The text itself is from the Error Messages manual.
+- B2. A NUMBER into a `PIC X` host variable (`SELECT COUNT(1) INTO :X5`) is refused at run time. The Pro*COBOL 12.2
+  guide ("Datatypes and host variables") converts NUMBER to a character string by the host variable's length,
+  left-justified and padded, scientific notation when too short (123456789 into length 6 gives 1.2E08), an
+  error when shorter still. Also: a NUMBER with more digits or an exponent than Decimal takes is refused (`oracle.rs`).
+  Holds: the 12.2 guide (ja), datatypes-and-host-variables, has this text and the 1.2E08 example.
+- B3. A NULL into a host variable without an indicator (ORA-01405) is refused when the program uses SQLERRM, as its
+  text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
+  Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,
+  error handling) but not its text: the Oracle Database Error Messages manual is to be downloaded first.
+- B4. Six programs refused by the front end, which the vendor's compiler accepts:
+  a numeric DISPLAY item as the target of STRING; `h'8AE9'` in VALUE of a COMP-5 item; `(A OF REC) NOT = (B OF X)`
+  with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
+  Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source.
+- B5. Lower priority: `WHENEVER SQLERROR DO PERFORM SEC-X` with SEC-X not defined stops the run (an option to warn);
+  an environment variable missing from the input description stops the run, and that `NAME = false` writes "not
+  set" is hard to find (a line in input.md).
+
+From a comparison with their own tools (C), to look at:
+
+- C1. Oracle: DELETE with a table alias (`DELETE FROM T T1 WHERE T1.C = :X`), which `deleteStatement` lacks
+  (UPDATE has it); optimizer hints `/*+ ... */` after SELECT, INSERT, UPDATE and DELETE (9 programs), also in
+  subqueries; host variables without a colon (`INTO CNT-01`, 5 programs), which may depend on MODE or other options.
+  Alias and hints hold: the 12.2 guide has `alias` for DELETE ("used in DELETE for correlated queries") and
+  hints in comments for SELECT and DELETE (C.5.1). The missing colon does not: SQL statements need the colon
+  before a host variable (12.2, embedded SQL); keep refusing unless an older guide (1.8) says otherwise.
+- C2. MF `REPLACING` with pseudo-text `==(AX1090)==` and words like `DZACAG1-YMOTO-PGM` split as MF does.
+- C3. The search order of copybooks for `EXEC SQL INCLUDE` (their tool: the own include folders up three parents,
+  then all copybook folders): whether ours is the same is not checked.
+- C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
+  reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
+- C5. Candidates for the target of a dynamic CALL (VALUE, MOVE literal TO, MOVE item TO item) and a list of
+  those not resolved.
+- C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
+
 ## Pro*COBOL
 
 Checked on 2026-12-16 against the Pro*COBOL 10.2 Programmer's Guide ("G", pages as in its footers), with the 10.1 Guide,
