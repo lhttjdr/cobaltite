@@ -114,6 +114,22 @@ pub fn define_symbols(levels: &[&[String]]) -> Vec<String> {
 /// for how fast a program runs.
 pub const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL", "MAXOPENCURSORS", "RELEASE_CURSOR", "SQLCHECK", "XREF"];
 
+/// PREFETCH (G 5-13, 14-26): how many rows an OPEN fetches ahead, which only saves round trips to
+/// the server; it is off for LONG and LOB columns and does nothing for array fetches. No page of
+/// the guides 8.1.5 to 26 says that it changes when an error of a row is reported, so it does
+/// nothing here. `Err` is why `value` is not taken: every guide allows 0 to 9999, from 11.1 on the
+/// section on scrollable cursors also up to 65535 (Programmer's Guide 11.1, 5-16), its page of
+/// PREFETCH still only up to 9999 (11.1, 14-30).
+pub fn prefetch(value: &str) -> Result<(), String> {
+    match value.parse::<u32>() {
+        Ok(0..=9999) if value.bytes().all(|b| b.is_ascii_digit()) => Ok(()),
+        Ok(10000..=65535) if value.bytes().all(|b| b.is_ascii_digit()) => Err(format!(
+            "PREFETCH={value} is beyond the 9999 of the page of PREFETCH (Programmer's Guide 11.1, 14-30) and within the 65535 of its section on scrollable cursors (11.1, 5-16), which disagree"
+        )),
+        _ => Err(format!("PREFETCH={value} is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13, 14-26)")),
+    }
+}
+
 /// The micro options which [`OracleOptions`] has.
 const MICRO: [&str; 7] = ["CLOSE_ON_COMMIT", "DECLARE_SECTION", "END_OF_FETCH", "DYNAMIC", "TYPE_CODE", "UNSAFE_NULL", "VARCHAR"];
 
@@ -177,6 +193,10 @@ impl OracleOptions {
                     return Err(format!("the option {option:?} of Pro*COBOL needs NAME=VALUE"));
                 };
                 let (name, value) = (name.trim().to_uppercase(), value.trim().to_uppercase());
+                if name == "PREFETCH" {
+                    prefetch(&value)?;
+                    continue;
+                }
                 if ONLY_HOW.contains(&name.as_str()) {
                     continue;
                 }

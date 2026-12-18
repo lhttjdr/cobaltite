@@ -79,8 +79,6 @@ Their local patches (A), which they offer as pull requests with tests:
     converted from other classes") is out of date. What is really missing is the code page (that of the locale,
     unless `--encoding` gives it), the NCHAR conversion table, and the directives the programs were compiled with.
     Under DBCS without NCHAR, with Shift JIS given, MOVE, comparison and SORT are defined by the pages above.
-- A4. `EXEC ORACLE OPTION (PREFETCH=n)` ignored instead of refused: Pro*COBOL 5.4.9 and 5.5.3 say PREFETCH only
-  saves round trips (0 to 9999, default 1). Check whether a FETCH error can come at another time with it.
 - A5. `ASSIGN TO EXTERNAL name`: how the name maps to the environment (`DD_name`, `dd_name`); the LRM only says
   "for possible further mapping". They have no run script yet; unverified.
   Holds, and Cobaltite differs (check of 2026-12-19, no code changed):
