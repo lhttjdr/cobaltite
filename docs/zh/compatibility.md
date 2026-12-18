@@ -385,12 +385,21 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 #### Micro Focus 的国家字符和 DBCS 数据项
 
-对 Micro Focus 它们同样会被拒绝，并给出理由。其手册讲到的：
+对 Micro Focus，国家字符数据项同样会被拒绝，理由如下；在指令 `DBCS` 下的 DBCS 数据项则受支持，见下文。其手册关于国家字符数据项讲到的：
 - `USAGE NATIONAL` 为 UTF-16（6.0 起的 HRLHLHPDF40Q；HHNLCHUNIC01），字节序为机器的字节序，在 Intel 上低字节在前，除非给出指令 `UNICODE"PORTABLE"`（HHNLCHUNIC03；HRCDRHCDIR8B）；由于这些数据项被拒绝，`UNICODE"PORTABLE"` 在这里不改变任何东西。`NX"…"` 给出代码单元，高字节在前（HHNLCHUNIC05）。
 - `N"…"` 在运行时从区域设置（locale）的代码页转换为 UTF-16（HHNLCHUNIC02）。在默认的 `NSYMBOL"DBCS"` 下它是 DBCS 字面量，没有 `USAGE` 的 `PIC N` 是 DBCS（HRCDRHCDIR8A）。
 - 国家字符的 `SPACE` 是 `NX"0020"`，`HIGH-VALUE` 是 `NX"FFFF"`，`QUOTE` 是 `NX"0022"`（HRLHLHCLANU014F004，6.0 起）；右对齐的数据项用 `NX"0020"` 填充（HRLHLHPDF40B）。`NATIONAL"2"` 允许带 `USAGE NATIONAL` 的数字和编辑数据项，默认是 `NATIONAL"1"`（GUID-485FD903）。
 
-任何版本都没有讲到的：国家字符数据项如何显示和接受（HRLHLHPDF80D、HRLHLHPDF801），如何比较、用哪个排序序列、与字母数字数据项如何比较（HRLHLHPDF60A、HRLHLHPDF60C），以及 `MOVE` 中字母数字数据项和数字如何变成国家字符。到 4.0 为止这种 `MOVE` 不被允许，且不做转换；从 5.0 起 HRLHLHPDFA02 的表允许它，但没有规则说明如何转换。国家字符数据项的 `ZERO` 和 `LOW-VALUE` 没有给出。两个页面对 `PIC N` 是什么意见不一：USAGE（HRLHLHPDF40Q）使其为国家字符，HRLHLHCLANU950 使其为 `DISPLAY-1`；由 `NSYMBOL` 决定。DBCS 数据项用代码页的双字节空格填充和比较，而该代码页未知。我们查阅了 Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的日文手册，包括 Programmer's Guide 中关于 Unicode 的页面（HHNLCHUNIC01 到 05）以及 5.0、8.0 和 11.0 的指令 `NATIONAL`、`NSYMBOL`、`UNICODE`、`NCHAR` 和 `DBCS`，还有 Net Express 3.0 到 4.0、Server Express 1.0 到 5.0 和 Object COBOL 4.1。Net Express 4.0 最先有国家字符字面量和 `USAGE NATIONAL`；更早的版本只有 `NATIONAL-OF`、`DISPLAY-OF` 和 `CHAR-NATIONAL`。仅在国家字符数据项之间的移动可以执行，但程序无法显示或比较它们。
+任何版本都没有讲到的：国家字符数据项如何显示和接受（HRLHLHPDF80D、HRLHLHPDF801），如何比较、用哪个排序序列、与字母数字数据项如何比较（HRLHLHPDF60A、HRLHLHPDF60C），以及 `MOVE` 中字母数字数据项和数字如何变成国家字符。到 4.0 为止这种 `MOVE` 不被允许，且不做转换；从 5.0 起 HRLHLHPDFA02 的表允许它，但没有规则说明如何转换。国家字符数据项的 `ZERO` 和 `LOW-VALUE` 没有给出。两个页面对 `PIC N` 是什么意见不一：USAGE（HRLHLHPDF40Q）使其为国家字符，HRLHLHCLANU950 使其为 `DISPLAY-1`；由 `NSYMBOL` 决定。我们查阅了 Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的日文手册，包括 Programmer's Guide 中关于 Unicode 的页面（HHNLCHUNIC01 到 05）以及 5.0、8.0 和 11.0 的指令 `NATIONAL`、`NSYMBOL`、`UNICODE`、`NCHAR` 和 `DBCS`，还有 Net Express 3.0 到 4.0、Server Express 1.0 到 5.0 和 Object COBOL 4.1。Net Express 4.0 最先有国家字符字面量和 `USAGE NATIONAL`；更早的版本只有 `NATIONAL-OF`、`DISPLAY-OF` 和 `CHAR-NATIONAL`。仅在国家字符数据项之间的移动可以执行，但程序无法显示或比较它们。
+
+在指令 `DBCS` 下适用 Language Reference 的 “DBCS Support” 一章（HRLHLHDBCS01），其数据项受支持：没有 `USAGE` 的 `PIC N`（在默认的 `NSYMBOL"DBCS"` 下为 DBCS，HRCDRHCDIR8A）或带 `USAGE DISPLAY-1` 的 `PIC N`、`PIC G`，以及 `N"…"` 和 `G"…"` 字面量（HRLHLHDBCS0T、HRLHLHDBCS0W）。`DBCS"3"` 允许所有这些，`DBCS"2"` 只允许 `PIC G` 和 G 字面量（HRCDRHCDIR2I）。级别由程序给出，否则取默认值：Windows 上为 `DBCS"3"`，UNIX 上为 `NODBCS`（HRCDRHCDIR2I）。因此规则必须给出 `platform`（见 semantic-rules.md），否则这些数据项被拒绝。在 UNIX 上，除非程序给出 `DBCS` 或 `NODBCS`，它们也被拒绝，因为默认方言 `DIALECT"MF"` 设置 `DBCS"3"`（HRCDRHCDIR2P、HRCDRHCDIRB7），与该页面相矛盾。`SAA`、`VSC2"2"`、`VSC2"3"` 和 `MF"7"` 设置 `DBCS"2"`；`COBOL370`、`MF"8"` 及以上和 `XOPEN` 设置 `DBCS"3"`（HRCDRHCDIR2I）。字符采用源程序的代码页，由 `--encoding` 给出，即 Shift_JIS 或 EUC-JP；没有它则这些数据项被拒绝。在 `DBSPACE`（`MF"7"` 以上的默认值）下，DBCS 空格在 Shift JIS 中为 X'8140'，在 EUC 中为 X'A1A1'（HRLHLHEDBC0N）；在 `NODBSPACE` 下为 x"2020"（HRCDRHCDIR2J）。`DBSPACE"MIXED"` 被拒绝，因为其页面没有说明用哪种空格填充。
+- `MOVE`：DBCS 数据项与字母数字和字母数据项可以混用，字节保持原样，DBCS 接收项用 DBCS 空格填充（HRLHLHDBCS16）。被拒绝的：需要填充的字母数字接收项，因为页面说也用 DBCS 空格填充；奇数个字节的填充；把 DBCS 字面量移到非 DBCS 数据项。
+- DBCS 数据项的 `VALUE` 为 DBCS 字面量或 `SPACE`（HRLHLHDBCS0X、HRLHLHDBCS01U777）。
+- 能用字母数字数据项的地方就能用 DBCS 数据项（HRLHLHDBCS01S010）：`DISPLAY` 显示其字节，`INITIALIZE` 用 DBCS 空格填充（HRLHLHDBCS14）。引用修改按 DBCS 字符计数。
+- 比较为二进制比较，按字节进行，不管 `PROGRAM COLLATING SEQUENCE`，较短的操作数用 DBCS 空格补齐。每个操作数为 DBCS 数据项、组项、DBCS 字面量或 `SPACE`（HRLHLHDBCS0ZU902）。
+- 带 DBCS 字符的 `SORT` 键以同样方式比较（HRLHLHPDFC04）。
+
+仍被拒绝的：类条件 `DBCS`、`KANJI` 和 `JAPANESE`，它们调用操作系统（HRLHLHDBCS0ZU903）；向 DBCS 数据项 `ACCEPT`，其填充方式页面未作说明（HRLHLHDBCS11）；带 `DBCSSOSI` 的 DBCS 字面量（HRCDRHCDIR8M），以及 `VALUE`、`MOVE` 和关系条件以外的 DBCS 字面量；DBCS 数据项的 88 层数据项；`INIT-BY-TYPE` 下没有 `VALUE` 的 DBCS 数据项，其页面未列出它们（GUID-FC6FFD2F）；带 DBCS 数据项的 `STRING`、`UNSTRING` 和 `INSPECT`；没有页面描述的 `NODBCS` 和 `DBCS"1"`（测试见 `micro_focus_dbcs.rs`）。
 
 `USAGE NCHAR` 或 `JAPANESE` 的数据项是 Micro Focus 对双字节字符的扩展，图形中每个 `N`、`B`、`/` 和 `0` 占 2 个字节，`SYNCHRONIZED` 被忽略（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHEDBC0N、HRLHLHEDBC0O）。因此含有它们的记录可以布局，也可以整体移动和写出。这些数据项本身会被拒绝。它们的字符采用区域设置（locale）的代码页，即 Shift JIS 或 EUC（HRLHLHEDBC0N；Object COBOL 4.1 的 National Language Support）。代码页决定 `MOVE` 填充和比较补齐所用的双字节空格（HRLHLHEDBC0T、HRLHLHEDBC0Y）。`MOVE` 还会把单字节字符变成对应的双字节字符，但没有手册给出这张对照表。查过的手册：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的日文手册、Net Express 3.0 到 4.0、Server Express 1.0 到 5.0，以及 Object COBOL 4.1。
 

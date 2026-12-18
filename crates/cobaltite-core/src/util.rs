@@ -108,6 +108,56 @@ fn for_label(name: &str) -> Option<&'static encoding_rs::Encoding> {
     encoding_rs::Encoding::for_label_no_replacement(name.as_bytes())
 }
 
+/// A code set with characters of two bytes, whose space Micro Focus names: in Shift JIS X'8140',
+/// in EUC X'A1A1' (the insertion character B, HRLHLHEDBC0N).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DoubleByteCode {
+    ShiftJis,
+    Euc,
+}
+
+impl DoubleByteCode {
+    /// That of an encoding, if it is one of them.
+    pub fn of(encoding: &str) -> Option<DoubleByteCode> {
+        match for_label(encoding) {
+            Some(e) if e == encoding_rs::SHIFT_JIS => Some(DoubleByteCode::ShiftJis),
+            Some(e) if e == encoding_rs::EUC_JP => Some(DoubleByteCode::Euc),
+            _ => None,
+        }
+    }
+
+    /// That of the configured [`source_encoding`].
+    pub fn of_source() -> Option<DoubleByteCode> {
+        source_encoding().as_deref().and_then(DoubleByteCode::of)
+    }
+
+    /// The space of two bytes.
+    pub fn space(self) -> [u8; 2] {
+        match self {
+            DoubleByteCode::ShiftJis => [0x81, 0x40],
+            DoubleByteCode::Euc => [0xA1, 0xA1],
+        }
+    }
+
+    /// The bytes of the text, if each character has two.
+    pub fn encode(self, text: &str) -> Option<Vec<u8>> {
+        let e = match self {
+            DoubleByteCode::ShiftJis => encoding_rs::SHIFT_JIS,
+            DoubleByteCode::Euc => encoding_rs::EUC_JP,
+        };
+        let mut bytes = Vec::new();
+        let mut buffer = [0; 4];
+        for c in text.chars() {
+            let (one, _, wrong) = e.encode(c.encode_utf8(&mut buffer));
+            if wrong || one.len() != 2 {
+                return None;
+            }
+            bytes.extend_from_slice(&one);
+        }
+        Some(bytes)
+    }
+}
+
 /// Decodes bytes with the given encoding: UTF-8 (default, also for unknown
 /// names, mirroring Java's fallback for unsupported charsets), or anything
 /// in the WHATWG encoding standard, such as Shift_JIS, GBK, GB18030, Big5,
@@ -253,6 +303,20 @@ fn end_of_text(text: &[u8]) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn double_byte_codes() {
+        for name in ["Shift_JIS", "sjis", "cp932", "windows-31j"] {
+            assert_eq!(DoubleByteCode::of(name), Some(DoubleByteCode::ShiftJis), "{name}");
+        }
+        assert_eq!(DoubleByteCode::of("EUC-JP"), Some(DoubleByteCode::Euc));
+        assert_eq!(DoubleByteCode::of("UTF-8"), None);
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{3042}\u{3000}"), Some(vec![0x82, 0xA0, 0x81, 0x40]));
+        assert_eq!(DoubleByteCode::Euc.encode("\u{3042}"), Some(vec![0xA4, 0xA2]));
+        // Characters of one byte are no DBCS characters.
+        assert_eq!(DoubleByteCode::ShiftJis.encode("A"), None);
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FF71}"), None);
+    }
 
     #[test]
     fn marks_around_the_text() {

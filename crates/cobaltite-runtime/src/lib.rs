@@ -90,8 +90,9 @@ pub enum Kind {
     RightNational,
     /// National-edited, or numeric-edited with USAGE NATIONAL.
     NationalEdited(Editing),
-    /// Characters of two bytes in a code page which is not known.
-    Dbcs,
+    /// Characters of two bytes, with the space of two bytes of their code page if it is known
+    /// (Micro Focus, HRLHLHDBCS01S008), otherwise `None` (IBM).
+    Dbcs(Option<[u8; 2]>),
     /// USAGE POINTER and the like.
     Pointer(Pointer),
     /// USAGE OBJECT REFERENCE: which object it refers to, as a number, or 0 for none.
@@ -139,6 +140,8 @@ pub enum Fault {
     /// An item with DBCS characters would need spaces, which are different in
     /// each code page.
     DbcsSpace,
+    /// An item with DBCS characters would be padded with half a DBCS space.
+    DbcsHalfSpace,
     /// There is no address for a pointer, or one which is too long for it.
     NotPointer,
     /// Only another object reference can be set into one, and it is not shown.
@@ -154,6 +157,7 @@ impl fmt::Display for Fault {
             Fault::NoPower => write!(f, "this power has no value"),
             Fault::NotCharacters => write!(f, "this cannot be converted from or to national characters, as it is not valid UTF-8 or UTF-16"),
             Fault::DbcsSpace => write!(f, "not supported: spaces in an item with USAGE DISPLAY-1, as its code page is not known"),
+            Fault::DbcsHalfSpace => write!(f, "not supported: padding DBCS characters with an odd number of bytes, half a DBCS space"),
             Fault::NotPointer => write!(f, "this is not an address for the pointer"),
             Fault::NotObject => write!(f, "an object reference can only be set to another one, and has nothing to be shown or moved"),
             Fault::LargePower => write!(f, "not supported: a power with so many digits, or such a large exponent"),
