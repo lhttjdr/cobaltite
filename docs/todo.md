@@ -54,9 +54,6 @@ Their local patches (A), which they offer as pull requests with tests:
     is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
   - On UNIX, a name in quotes, and on Windows one with spaces without quotes: BKFHFHNAMES005 tells of quotes only
     on Windows; the first is refused, the second taken as it is.
-- A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
-  14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
-  digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
 
 Gaps they found (B):
 
