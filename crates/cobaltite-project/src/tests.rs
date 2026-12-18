@@ -385,6 +385,7 @@ fn programs_which_are_called() {
             tables: Vec::new(),
             names: Vec::new(),
             between: Vec::new(),
+            read: Default::default(),
         });
     };
     // INNER is its own, though another file has one; one is only known at run time.

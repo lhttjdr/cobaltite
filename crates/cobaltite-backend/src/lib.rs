@@ -33,7 +33,7 @@ use std::time::Instant;
 use cobaltite_api::{
     ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, CopyEntry, DetectedDialect, ExecutedSql, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place,
-    ProgramEntry, QueryHit, QueryResult, Semantics, Severity, SkippedEntry, TableEntry,
+    ProgramEntry, QueryHit, QueryResult, ReadInputs, Semantics, Severity, SkippedEntry, TableEntry,
 };
 use cobaltite_parser::KeptParse;
 use cobaltite_rules::Rules;
@@ -366,6 +366,7 @@ impl Found {
             tables: self.tables,
             names: self.names,
             between: Vec::new(),
+            read: Default::default(),
             row: row(&result.file, settings, Ok((result, self.custom))),
         };
         (entry, self.units)
@@ -378,8 +379,16 @@ fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Pla
     Ok(find(&retained, &model, &job.settings)?.entry(&result, &job.settings))
 }
 
-/// As [`index_file`]; a file which cannot be parsed still gets an entry.
+/// As [`index_file`]; a file which cannot be parsed still gets an entry. With what was read for it
+/// besides the file (`cobaltite_core::inputs`), so that a cache of the entry can tell whether it is still right.
 fn index_or_error(w: &mut Worker, job: &IndexJob) -> (FileIndex, Vec<Unit<Place>>) {
+    let ((mut entry, units), read) = cobaltite_core::inputs::recorded(|| indexed_or_error(w, job));
+    let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
+    entry.read = ReadInputs { folders: shown(read.folders), files: shown(read.files), variables: read.variables.into_iter().collect() };
+    (entry, units)
+}
+
+fn indexed_or_error(w: &mut Worker, job: &IndexJob) -> (FileIndex, Vec<Unit<Place>>) {
     let parsed = catch_unwind(AssertUnwindSafe(|| index_file(w, job)))
         .unwrap_or_else(|e| Err(ApiError::new(format!("Internal parser error: {}", panic_text(e)))));
     parsed.unwrap_or_else(|e| {
@@ -393,6 +402,7 @@ fn index_or_error(w: &mut Worker, job: &IndexJob) -> (FileIndex, Vec<Unit<Place>
             tables: Vec::new(),
             names: Vec::new(),
             between: Vec::new(),
+            read: Default::default(),
         };
         (entry, Vec::new())
     })

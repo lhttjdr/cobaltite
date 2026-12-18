@@ -84,8 +84,6 @@ Gaps they found (B):
 
 From a comparison with their own tools (C), to look at:
 
-- C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
-  reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
 - C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
 
 ## Pro*COBOL
