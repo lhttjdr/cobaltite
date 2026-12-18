@@ -44,7 +44,7 @@
 | | Net Express 4.0（`MF:NE4.0`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 言語リファレンス：[reference](../../reference/README.md) を参照 |
 | | Server Express 4.0 SP1（`MF:SX4.0SP1`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、英語と日本語：[reference](../../reference/README.md) を参照 |
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 言語リファレンス（日本語）、Server Express 4.0、5.0、5.1 の言語リファレンスの一部のページ：[reference](../../reference/README.md) を参照 |
-| | Net Express 5.0、5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語、Server Express 5.0 と 5.1 の言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | Net Express 5.0、5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語、Server Express 5.0 と 5.1 の言語リファレンス（日本語）、Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 の言語リファレンス（英語）：[reference](../../reference/README.md) を参照 |
 | | Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1（`MF:13` から `MF:15`） | 各レベルで追加された予約語、マニュアル（一部）³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0、Studio Enterprise Edition 6.0 の言語リファレンスの一部のページ：[reference](../../reference/README.md) を参照 |
 | | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、マニュアル（一部）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英語、426 ページ、および日本語）と 2.2（日本語）の言語リファレンス：[reference](../../reference/README.md) を参照 |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス、予約語と `MFLEVEL`（日本語）：[reference](../../reference/README.md) を参照 |
