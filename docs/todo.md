@@ -83,6 +83,30 @@ Their local patches (A), which they offer as pull requests with tests:
   saves round trips (0 to 9999, default 1). Check whether a FETCH error can come at another time with it.
 - A5. `ASSIGN TO EXTERNAL name`: how the name maps to the environment (`DD_name`, `dd_name`); the LRM only says
   "for possible further mapping". They have no run script yet; unverified.
+  Holds, and Cobaltite differs (check of 2026-12-19, no code changed):
+  - What MF does. Server Express 4.0 SP2 mgfile.htm ("Filename Mapping", Example 1, ASSIGN TO EXTERNAL
+    DATFILE1) looks up `dd_DATFILE1`, then `DD_DATFILE1`, then `DATFILE1`. If none is set, the name itself is used.
+    The bare name is looked up only for EXTERNAL or a name starting with `$` (Method 1; Example 2, dynamic: only
+    `dd_`/`DD_`). Only the first element is mapped: the text before the first `/` (`\` on Windows), after
+    dropping a leading `$`. Its value replaces that element and the rest is kept (SX 2.0 fhname.htm 3.3, steps
+    1 to 3; NX 3.1 fhname.htm 3.3 the same with `\`). A `$` name that has a slash but no mapping loses `$first/`
+    (SX 2.0 3.3 step 3); OC 4.1 gave "file not found" instead (fhname.htm 2.3.5). Of an external-file-reference
+    with hyphens, only the part after the last hyphen counts (SX 2.0 3.2.3; VC 11.0 ja HRLHLHPDF209; VC 8.0 ja
+    BKFHFHNAMES006). Also in the manuals:
+    - `.` written as `_` in the variable name (OC 4.1 2.3);
+    - `;` lists of paths (2.3.1);
+    - pipes `<`, `>`, `|` (2.3.6);
+    - COBDATA (2.3.7; VC 4.0 ja HRENRHENVV01);
+    - Mfextmap, which is Windows only (OC 4.1 2.2.3.2; NX 3.1 3.5).
+    The 11.0 page "Filename Mapping" (VC 11.0 en xyn1742952235418, ED 11.0 ja BKFHFHNAMEU002) is in the TOC but
+    not downloaded.
+  - What Cobaltite does (`assigned_path`, cobaltite-runtime/src/files.rs:1359-1387): it looks up `DD_<whole
+    name>`, then `<whole name>`, for every kind of assignment. It never looks up `dd_`, which on UNIX misses a
+    user's `dd_X` (outside.rs folds case only on Windows). It does not map a name with `/` or `\` at all, has no
+    first-element mapping and no `$` handling. The test `variables_hold_paths_for_micro_focus` (cobaltite-interp/
+    tests/micro_focus.rs:2722) maps a static literal by the bare variable, which SX 4.0 SP2 Method 1 does not do.
+    `SELECT ... ASSIGN TO EXTERNAL name` (and `DYNAMIC`) is refused as not supported when the program is lowered
+    (cobaltite-ir/src/files.rs:502-503); only `$SET ASSIGN"EXTERNAL"` works, with the after-last-hyphen name.
 - A6. `PROCESS SECTION.` (a section named PROCESS) taken for the `CBL`/`PROCESS` card of IBM. In MF it is a name.
   Holds: `def process` in Directives.kg is not restricted to IBM, and its own TODO says it is easily mistaken.
 
@@ -106,6 +130,37 @@ Gaps they found (B):
   a numeric DISPLAY item as the target of STRING; `h'8AE9'` in VALUE of a COMP-5 item; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
   Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source.
+  Check of 2026-12-19, in all versions under reference/micro-focus:
+  - STRING into a numeric DISPLAY item: does not hold by the manuals. Every version says identifier-3 "must
+    represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause", with no
+    icon. Where it is: LEVEL II COBOL Feb 1984 p. 3-97 and May 1985 p. 3-113 (as identifier-7); lrpdfc.htm of
+    OC 4.1, NX 3.0 to 4.0 and SX 1.0 to 2.2; lhpdfc07.htm of NX 5.0, SX 4.0 SP1 and 5.0; HRLHLHPDFC07 of ED 2.1 en
+    and of ED/VC 3.0 to 11.0 ja; VC 11.0 en 5Zs5YF7AJpmroA3MZnRVTg and VC 12.0 en hTLo1dF188xJCHq_aJW34Q.
+    The only icons on the receiving item are [ANS85] for no reference modification, [MF][OS390] for reference
+    modification, and [MF][ENT] in VC 11/12 en for NATIONAL or UTF-8 when all three match. No icon allows a
+    numeric item, and no directive page covers this. The vendor's compiler accepting it is not in the manuals,
+    so it stays refused.
+  - `(A OF REC) NOT = (B OF X)` with alphanumeric items: does not hold. Relation Condition (HRLHLHPDF60A, from
+    ED 2.1; lrpdf6.htm and lhpdf60a.htm before it, from OC 4.1) allows "A nonnumeric literal can be enclosed in
+    parentheses" only under [OSVS][VSC2], never [MF]; the same page marks "THEN may be used instead of THAN"
+    [MF][OSVS]. An identifier in parentheses is an arithmetic expression, whose identifiers "must represent
+    either numeric elementary items or numeric literals" (HRLHLPDF603). Separators (HRLHLHCLANU904) allow
+    parentheses only around subscripts, function arguments, reference modifiers, arithmetic expressions and
+    conditions. LEVEL II COBOL (Feb 1984 pp. 3-37, 3-39) has no rule for literals in parentheses. So no version
+    allows an alphanumeric identifier in parentheses, and it stays refused.
+  - NUL then X'1A' at the end of the source: a defect by the manuals (to be fixed after review; nothing changed
+    yet). EOF-1A (VC 11.0 ja GUID-F58A04C3, in the TOCs from ED/VC 5.0 ja to 12.0 en; the pages of ED 2.x to 4.0
+    and VC 3.0/4.0 hold no directives, so "from ED 2.3" cannot be checked here): 0x1A in the source is the end of
+    the file, by default EOF-1A on Windows and NOEOF-1A on UNIX. NULL-ESCAPE (GUID-4B78F3D5) applies to source
+    files: 0x00 escapes another character which cannot be printed. It replaces COBSW=-N, the N switch of line
+    sequential files (OC 4.1 fhmisc.htm 12.2.3). For those files OC 4.1 fhfile.htm 30.2.1.1 says x"1A" is "an
+    unconditional file terminator (except when preceded by a null character)". The manuals do not mention a NUL
+    at the end of a line, or NUL and X'1A' together in source; by that rule a NUL before X'1A' escapes it.
+    Cobaltite instead cuts the final X'1A' in `read_source_file` (cobaltite-core/src/util.rs, `end_of_text`)
+    before NULL-ESCAPE (cobaltite-cobol/src/sources/source_characters.rs:107-140), whatever EOF-1A is. That
+    leaves a lone NUL, which is refused as "a NUL character before the end of a line" when executing. Fix to
+    look at: keep an X'1A' that follows a NUL, so that NUL and X'1A' are one escaped character. Separately, MF
+    starts with NOEOF-1A on every platform (cobaltite-grammars/src/dialects.rs:825-835), not EOF-1A on Windows.
 - B5. Lower priority: `WHENEVER SQLERROR DO PERFORM SEC-X` with SEC-X not defined stops the run (an option to warn);
   an environment variable missing from the input description stops the run, and that `NAME = false` writes "not
   set" is hard to find (a line in input.md).
