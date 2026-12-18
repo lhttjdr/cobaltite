@@ -559,3 +559,31 @@ fn compiled_for_the_jvm_or_natively() {
     let shown = |out: &str, what: &str| out.contains(&format!("println(\"{what}\")"));
     assert!(shown(&out, "is-jvm") && !shown(&out, "is-native"), "{out}");
 }
+
+/// `--encoding` tells the encoding of the source: a literal has the bytes which it has there, and
+/// DISPLAY and WRITE give them as they are. Without it the file is read as UTF-8, which it is not,
+/// and the literal is refused rather than guessed.
+#[test]
+fn literals_in_the_encoding_of_the_source() {
+    let p = Place::new("encoding");
+    // あ日 in Shift_JIS.
+    let literal: &[u8] = b"\x82\xa0\x93\xfa";
+    let mut source = b"IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    \
+        SELECT F ASSIGN TO 'out.txt' ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\n\
+        PROCEDURE DIVISION.\n    DISPLAY '"
+        .to_vec();
+    source.extend_from_slice(literal);
+    source.extend_from_slice(b"'.\n    OPEN OUTPUT F.\n    MOVE '");
+    source.extend_from_slice(literal);
+    source.extend_from_slice(b"' TO R.\n    WRITE R.\n    CLOSE F.\n    STOP RUN.\n");
+    std::fs::write(p.0.join("p.cob"), &source).unwrap();
+    let run = |arguments: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments).current_dir(&p.0).output().unwrap();
+    let without_cr = |b: &[u8]| b.iter().copied().filter(|&c| c != b'\r').collect::<Vec<u8>>();
+    let out = run(&["run", "--format", "FREE", "--encoding", "Shift_JIS", "p.cob"]);
+    assert_eq!((out.status.code(), without_cr(&out.stdout)), (Some(0), [literal, &b"\n"[..]].concat()), "{}", String::from_utf8_lossy(&out.stderr));
+    let written = std::fs::read(p.0.join("out.txt")).unwrap();
+    assert_eq!(without_cr(&written), [literal, &b"\n"[..]].concat());
+    let out = run(&["run", "--format", "FREE", "p.cob"]);
+    let messages = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.code() != Some(0) && messages.contains("the literal has bytes which are no character of UTF-8"), "{messages}");
+}

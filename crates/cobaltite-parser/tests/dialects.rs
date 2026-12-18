@@ -781,6 +781,15 @@ fn directive_warnings(line: &str, dialect: &str) -> usize {
     directive_words(line, dialect).len()
 }
 
+/// How many warnings strict mode gives for a line before the identification division.
+fn card_warnings(line: &str, dialect: &str) -> usize {
+    let source = format!("{line}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           CONTINUE.\n");
+    let strict = Some(Dialect::from_name(dialect).unwrap());
+    let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    r.warnings.len()
+}
+
 /// The words at which strict mode objects in a line as [`directive_warnings`] has it.
 fn directive_words(line: &str, dialect: &str) -> Vec<String> {
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
@@ -804,11 +813,14 @@ fn micro_focus_does_not_have_these_directives() {
         "       >>TURN EC-ALL CHECKING ON",
         "       >>DISPLAY 'X'",
         "       >>CALLINT DLL",
-        "       CBL APOST",
         "      *CONTROL NOSOURCE",
     ] {
         assert_ne!(directive_warnings(line, "MF"), 0, "{line}");
     }
+    // A card stands before the IDENTIFICATION DIVISION (PROCESS(CBL) statement, chapter 113 of the
+    // Enterprise COBOL 6.4 Language Reference, p. 686); in a program CBL is a word.
+    assert_ne!(card_warnings("       CBL APOST", "MF"), 0);
+    assert_eq!(card_warnings("       CBL APOST", "IBM"), 0);
     assert_eq!(directive_warnings("       >>DEFINE X AS 1", "MF"), 0);
     // Since Visual COBOL 9.0, which has the level of 8.0.
     assert_eq!(directive_warnings("       >>JAVA-CALLABLE", "MF"), 0);

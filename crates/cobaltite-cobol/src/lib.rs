@@ -13,7 +13,7 @@ pub mod sources;
 pub mod util;
 pub mod words;
 
-pub use copybooks::{CopybookLocator, Copybooks, DefaultCopybookLocator, IsCopybookNamed};
+pub use copybooks::{locate_in_order, CopybookLocator, Copybooks, DefaultCopybookLocator, Extensions, IsCopybookNamed};
 pub use files::{CobolFiles, CobolFilesConfig};
 pub use project::{CobolProject, CopybookPaths, ParserKind};
 pub use projects::{BasicCobolProject, StandardCobolProject};

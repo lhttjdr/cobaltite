@@ -70,6 +70,10 @@ pub struct OracleOptions {
     /// ORACA=YES (14-24, 8-17 to 8-21): the ORACA is filled after the statements. Inline it holds
     /// for the statements after it in the source (14-6).
     pub oraca: bool,
+    /// The release of Pro*COBOL (`--sql oracle:V`, `pro-cobol`), as major * 100 + minor: 1202 for
+    /// 12.2, 2600 for 26, see [`release_of`]. The texts of the messages of Oracle are by the Error
+    /// Messages manual of the release.
+    pub release: u16,
 }
 
 impl Default for OracleOptions {
@@ -91,8 +95,18 @@ impl Default for OracleOptions {
             nested: true,
             threads: false,
             oraca: false,
+            release: 2600,
         }
     }
+}
+
+/// A version of Pro*COBOL, such as 8.0.5, 12.2 or 26, as [`OracleOptions::release`] has it; `None` if
+/// it is not one.
+pub fn release_of(version: &str) -> Option<u16> {
+    let mut parts = version.split('.');
+    let major: u16 = parts.next()?.parse().ok()?;
+    let minor: u16 = parts.next().map_or(Some(0), |m| m.parse().ok())?;
+    (major < 100 && minor < 100).then_some(major * 100 + minor)
 }
 
 /// The symbols which DEFINE= gives for conditional precompilation, in upper case (14-14).
@@ -113,6 +127,22 @@ pub fn define_symbols(levels: &[&[String]]) -> Vec<String> {
 /// The options which only tell how the precompiler works: for the listing, for messages, or
 /// for how fast a program runs.
 pub const ONLY_HOW: [&str; 8] = ["ERRORS", "HOLD_CURSOR", "LTYPE", "MAXLITERAL", "MAXOPENCURSORS", "RELEASE_CURSOR", "SQLCHECK", "XREF"];
+
+/// PREFETCH (G 5-13, 14-26): how many rows an OPEN fetches ahead, which only saves round trips to
+/// the server; it is off for LONG and LOB columns and does nothing for array fetches. No page of
+/// the guides 8.1.5 to 26 says that it changes when an error of a row is reported, so it does
+/// nothing here. `Err` is why `value` is not taken: every guide allows 0 to 9999, from 11.1 on the
+/// section on scrollable cursors also up to 65535 (Programmer's Guide 11.1, 5-16), its page of
+/// PREFETCH still only up to 9999 (11.1, 14-30).
+pub fn prefetch(value: &str) -> Result<(), String> {
+    match value.parse::<u32>() {
+        Ok(0..=9999) if value.bytes().all(|b| b.is_ascii_digit()) => Ok(()),
+        Ok(10000..=65535) if value.bytes().all(|b| b.is_ascii_digit()) => Err(format!(
+            "PREFETCH={value} is beyond the 9999 of the page of PREFETCH (Programmer's Guide 11.1, 14-30) and within the 65535 of its section on scrollable cursors (11.1, 5-16), which disagree"
+        )),
+        _ => Err(format!("PREFETCH={value} is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13, 14-26)")),
+    }
+}
 
 /// The micro options which [`OracleOptions`] has.
 const MICRO: [&str; 7] = ["CLOSE_ON_COMMIT", "DECLARE_SECTION", "END_OF_FETCH", "DYNAMIC", "TYPE_CODE", "UNSAFE_NULL", "VARCHAR"];
@@ -177,6 +207,10 @@ impl OracleOptions {
                     return Err(format!("the option {option:?} of Pro*COBOL needs NAME=VALUE"));
                 };
                 let (name, value) = (name.trim().to_uppercase(), value.trim().to_uppercase());
+                if name == "PREFETCH" {
+                    prefetch(&value)?;
+                    continue;
+                }
                 if ONLY_HOW.contains(&name.as_str()) {
                     continue;
                 }
@@ -262,6 +296,7 @@ impl OracleOptions {
             nested: plain_yes_no("NESTED", true)?,
             threads: yes_no("THREADS")?,
             oraca: plain_yes_no("ORACA", false)?,
+            release: 2600,
         };
         if out.unsafe_null && mode != Mode::Oracle {
             return Err("UNSAFE_NULL=YES is allowed only with MODE=ORACLE (14-30)".into());

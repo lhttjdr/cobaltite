@@ -21,8 +21,8 @@ fn project() -> PathBuf {
     write(
         "src/MAIN.cbl",
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY CUST.\n\
-         01 PGM PIC X(8) VALUE 'ORDERS'.\n01 WS-NAME PIC X(8).\nPROCEDURE DIVISION.\n\
-         CALL 'BILLING' USING CUST-REC.\nCALL PGM.\nACCEPT WS-NAME.\nCALL WS-NAME.\nCALL 'PRINTER'.\nSTOP RUN.\n",
+         01 PGM PIC X(8) VALUE 'ORDERS'.\n01 WS-NAME PIC X(8). 01 WS-PART PIC X(8) VALUE 'BILLING'.\nPROCEDURE DIVISION.\n\
+         CALL 'BILLING' USING CUST-REC.\nCALL PGM.\nACCEPT WS-NAME.\nCALL WS-NAME.\nCALL 'PRINTER'.\nACCEPT WS-PART CALL WS-PART.\nSTOP RUN.\n",
     );
     write(
         "src/BILLING.cbl",
@@ -64,18 +64,21 @@ fn export_and_find() {
     let read = |name: &str| std::fs::read_to_string(to.join(name)).unwrap();
 
     let calls = read("calls.csv");
-    let expected = "file,line,caller,callee,kind,name,found,unknown\n\
-        src/MAIN.cbl,9,MAIN,BILLING,static,'BILLING',src/BILLING.cbl,\n\
-        src/MAIN.cbl,10,MAIN,ORDERS,dynamic,PGM,src/ORDERS.cbl,\n\
-        src/MAIN.cbl,12,MAIN,,dynamic,WS-NAME,,WS-NAME is set by ACCEPT\n\
-        src/MAIN.cbl,13,MAIN,PRINTER,static,'PRINTER',,\n";
+    let expected = "file,line,caller,callee,kind,name,found,unknown,known\n\
+        src/MAIN.cbl,9,MAIN,BILLING,static,'BILLING',src/BILLING.cbl,,yes\n\
+        src/MAIN.cbl,10,MAIN,ORDERS,dynamic,PGM,src/ORDERS.cbl,,yes\n\
+        src/MAIN.cbl,12,MAIN,,dynamic,WS-NAME,,WS-NAME is set by ACCEPT,no\n\
+        src/MAIN.cbl,13,MAIN,PRINTER,static,'PRINTER',,,yes\n\
+        src/MAIN.cbl,14,MAIN,BILLING,dynamic,WS-PART,src/BILLING.cbl,WS-PART is set by ACCEPT,partly\n";
     let sorted = |text: &str| {
         let mut lines: Vec<&str> = text.lines().collect();
         lines[1..].sort();
         lines.join("\n")
     };
-    let billing = "src/BILLING.cbl,11,BILLING,ORDERS,static,'ORDERS',src/ORDERS.cbl,";
+    let billing = "src/BILLING.cbl,11,BILLING,ORDERS,static,'ORDERS',src/ORDERS.cbl,,yes";
     assert_eq!(sorted(&calls), sorted(&format!("{expected}{billing}\n")));
+    // MAIN calls BILLING twice, once by an item of which BILLING is only a candidate.
+    assert_eq!(read("call-graph.csv"), "caller,callee,calls,known\nBILLING,ORDERS,1,yes\nMAIN,BILLING,2,yes\nMAIN,ORDERS,1,yes\nMAIN,PRINTER,1,yes\n");
     assert_eq!(read("external.csv"), "program,caller,file,line\nPRINTER,MAIN,src/MAIN.cbl,13\n");
     assert_eq!(read("missing-copybooks.csv"), "copybook,library,file,programs,copied in,line\nGONE,,src/TOTALS.cbl,TOTALS,src/TOTALS.cbl,5\n");
     let copybooks = read("copybooks.csv");
@@ -86,7 +89,15 @@ fn export_and_find() {
     assert_eq!(callers.lines().count(), 3, "{callers}");
     assert!(callers.contains("src/MAIN.cbl,10,MAIN,ORDERS,dynamic,PGM") && callers.contains("src/BILLING.cbl,11,BILLING,ORDERS"), "{callers}");
     let callees = find(&root, &["callees", "BILLING"]);
-    assert_eq!(callees, format!("file,line,caller,callee,kind,name,found,unknown\n{billing}\n"));
+    assert_eq!(callees, format!("file,line,caller,callee,kind,name,found,unknown,known\n{billing}\n"));
+    // The call of which no program is known, and the one of which only some are (at least BILLING).
+    let unresolved = find(&root, &["unresolved"]);
+    let expected = "file,line,caller,callee,kind,name,found,unknown,known\n\
+        src/MAIN.cbl,12,MAIN,,dynamic,WS-NAME,,WS-NAME is set by ACCEPT,no\n\
+        src/MAIN.cbl,14,MAIN,BILLING,dynamic,WS-PART,src/BILLING.cbl,WS-PART is set by ACCEPT,partly";
+    assert_eq!(sorted(&unresolved), sorted(expected));
+    // find callers marks it as known only in part.
+    assert!(find(&root, &["callers", "BILLING"]).contains("WS-PART is set by ACCEPT,partly"));
     // MAIN calls ORDERS itself.
     assert_eq!(find(&root, &["path", "MAIN", "ORDERS"]), "step,program,file,line\n1,MAIN,src/MAIN.cbl,10\n2,ORDERS,,\n");
     let (_, errors, code) = cobaltite(&root, &["find", "path", "ORDERS", "MAIN"]);
@@ -101,6 +112,10 @@ fn export_and_find() {
 
     let copies = find(&root, &["copies", "cust"]);
     assert_eq!(copies.lines().count(), 3, "{copies}");
+    // The other way round, also a copybook which was not found.
+    let header = "copybook,path,file,programs,copied in,line\n";
+    assert_eq!(find(&root, &["copybooks", "MAIN"]), format!("{header}CUST,copy/CUST.cpy,src/MAIN.cbl,MAIN,src/MAIN.cbl,5\n"));
+    assert_eq!(find(&root, &["copybooks", "totals"]), format!("{header}GONE,,src/TOTALS.cbl,TOTALS,src/TOTALS.cbl,5\n"));
     assert_eq!(cobaltite(&root, &["find", "callers"]).2, Some(2));
     std::fs::remove_dir_all(&root).unwrap();
 }

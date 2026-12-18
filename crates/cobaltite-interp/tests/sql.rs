@@ -30,11 +30,23 @@ fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobal
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol: oracle.is_some(), open_esql: OPEN_ESQL.with(|o| o.get()), oracle: oracle.unwrap_or_default(), ..Default::default() });
-    let options = cobaltite_ir::Options { utf8: true };
+    let options = cobaltite_ir::Options { utf8: !SHIFT_JIS.with(|s| s.get()) };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
+/// `f` with the source in Shift_JIS, as `--encoding Shift_JIS` has it.
+fn shift_jis<T>(f: impl FnOnce() -> T) -> T {
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    SHIFT_JIS.with(|s| s.set(true));
+    let out = f();
+    SHIFT_JIS.with(|s| s.set(false));
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    out
+}
+
 thread_local! {
+    /// The source is in Shift_JIS, see [`shift_jis`].
+    static SHIFT_JIS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The SQL is for OpenESQL, see [`open_esql`].
     static OPEN_ESQL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The rules are those of Micro Focus, so that its directives are read.
@@ -138,6 +150,27 @@ fn host_variables_without_a_colon() {
     // Not a word which is not an item; for another precompiler see `not_supported`.
     let errors = lowered_for(&source("SQL{SELECT NAME INTO NOPE FROM CUST}."), true).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("NOPE")), "{errors:?}");
+}
+
+/// Without the colon, the names of the feedback from programs in use: one with digits, and an
+/// elementary item qualified by its group, `group_item.elementary_item`, which "is allowed only
+/// in SQL statements" (4.3.2.1 "Group Items as Host Variables" of the Pro*COBOL guide, 12.2 and 23; also 10.2),
+/// in SELECT and in FETCH.
+#[test]
+fn qualified_host_variables_without_a_colon() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 CNT-01 PIC 9(3).\n01 TBL1. 05 APL-KOYU-AREA PIC X(4) VALUE SPACES.\n01 TBL2. 05 APL-KOYU-AREA PIC X(4) VALUE SPACES.\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let select = answer("SELECT COUNT(*), A INTO ... FROM T", "rows = [[3, 'ab']]");
+    let get = "SQL{SELECT COUNT(*), A INTO CNT-01, TBL1.APL-KOYU-AREA FROM T}. DISPLAY CNT-01 '/' APL-KOYU-AREA OF TBL1 '/' APL-KOYU-AREA OF TBL2 '/'.";
+    let (out, result, d) = outcome_for(&select, &program(get), true);
+    assert_eq!((out.as_str(), result), ("003/ab  /    /\n", Ok(0)));
+    assert_eq!(d.statements()[0].text, "SELECT COUNT(*), A INTO CNT-01, TBL1.APL-KOYU-AREA FROM T");
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT N, A FROM T}. SQL{OPEN C1}. SQL{FETCH C1 INTO CNT-01, TBL2.APL-KOYU-AREA}.
+        DISPLAY CNT-01 '/' APL-KOYU-AREA OF TBL1 '/' APL-KOYU-AREA OF TBL2 '/'.";
+    let (out, result, _) = outcome_for(&answer("OPEN C1", "rows = [[7, 'cd']]"), &program(fetch), true);
+    assert_eq!((out.as_str(), result), ("007/    /cd  /\n", Ok(0)));
 }
 
 #[test]
@@ -317,6 +350,20 @@ fn whenever_of_pro_cobol() {
     let unquoted = source("SQL{WHENEVER SQLERROR DO CALL SHOW}. SQL{COMMIT}.");
     let errors = lowered_for(&unquoted, true).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DO CALL SHOW, as the manual tells only")), "{errors:?}");
+}
+
+/// Pro*COBOL: WHENEVER ... DO PERFORM puts a PERFORM of the paragraph after each SQL statement in its
+/// scope (Pro*COBOL Programmer's Guide 12.2, 8-14), for which "the usual rules for PERFORMing a
+/// paragraph or section apply" (8-15); an action which names what is not in the program unit is an
+/// error "at compile or run time" (8-17). So a name which is not defined is refused before the run,
+/// where a statement in its scope uses it; with no such statement there is no PERFORM.
+#[test]
+fn whenever_with_a_name_not_defined() {
+    let used = source("SQL{WHENEVER SQLERROR DO PERFORM SEC-X}. SQL{DELETE FROM T1}. STOP RUN.");
+    let errors = lowered_for(&used, true).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("SEC-X is not defined")), "{errors:?}");
+    let unused = source("SQL{WHENEVER SQLERROR DO PERFORM SEC-X}. DISPLAY 'ON'. STOP RUN.");
+    assert!(lowered_for(&unused, true).is_ok(), "{:?}", lowered_for(&unused, true).err());
 }
 
 #[test]
@@ -752,15 +799,21 @@ B
 }
 
 /// Comments, and so the optimizer hints of Oracle, are not in the text of a statement, and an
-/// answer is for the statement without them.
+/// answer is for the statement without them: C-style ones and ANSI ones up to the end of the
+/// line, 2.2.6 "Comments" and C.5.1.1 "Giving Hints" of the Pro*COBOL guide (12.2, 23). Comments in
+/// the statements of the description do not count either.
 #[test]
 fn hints() {
-    let toml = format!("{}{}", answer("SELECT A INTO :NAME FROM T", "rows = [['a']]"), answer("DELETE FROM T", "sqlcode = 0"));
+    let toml = format!("{}{}{}", answer("SELECT A INTO :NAME FROM T", "rows = [['a']]"), answer("DELETE /* the rows */ FROM T -- all of them", "sqlcode = 0"), answer("SELECT A INTO :NAME FROM T", "rows = [['b']]"));
     let program = "SQL{SELECT /*+ INDEX(T I1) */ A INTO :NAME FROM T}. DISPLAY NAME.
-        SQL{EXECUTE IMMEDIATE 'DELETE /*+ FULL(T) */ FROM T'}. DISPLAY SQLCODE.";
-    let d = check(&toml, program, "a    \n+0000000000\n");
+        SQL{EXECUTE IMMEDIATE 'DELETE /*+ FULL(T) */ FROM T'}. DISPLAY SQLCODE.
+        SQL{SELECT --+ FIRST_ROWS
+        A INTO :NAME -- the name
+        FROM T}. DISPLAY NAME.";
+    let d = check(&toml, program, "a    \n+0000000000\nb    \n");
     assert_eq!(d.statements()[0].text, "SELECT A INTO :NAME FROM T");
     assert_eq!(d.statements()[1].dynamic.as_deref(), Some("DELETE /*+ FULL(T) */ FROM T"));
+    assert_eq!(d.statements()[2].text, "SELECT A INTO :NAME FROM T");
 }
 
 #[test]
@@ -1047,6 +1100,38 @@ fn oracle_options() {
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (SELECT_ERROR=NO)")), "{errors:?}");
 }
 
+/// PREFETCH (Pro*COBOL Programmer's Guide 10.2, 5-13 and 14-26) only saves round trips to the server:
+/// the rows of a cursor, and the end after them, are the same with it, inline before the OPEN or as
+/// an option of the precompiler. No guide from 8.1.5 to 26 says that an error of a later row comes
+/// at the OPEN with it. Every guide allows 0 to 9999; from 11.1 on the section on scrollable cursors
+/// also up to 65535 (Programmer's Guide 11.1, 5-16), against the page of PREFETCH (11.1, 14-30), so
+/// 10000 to 65535 are refused.
+#[test]
+fn prefetch() {
+    let rows = answer("OPEN C1", "rows = [['A'], ['B']]");
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}.\n\
+                 PERFORM 3 TIMES SQL{FETCH C1 INTO :NAME} DISPLAY NAME SQLCODE END-PERFORM.";
+    let with = |options: &[&str], before: &str| {
+        let options: Vec<String> = options.iter().map(|s| s.to_string()).collect();
+        let (out, result, _) = outcome_with(&rows, &source(&format!("{before}{fetch}")), Some(OracleOptions::of(&[&options]).unwrap()));
+        (out, result)
+    };
+    let plain = with(&[], "");
+    assert_eq!(plain.1, Ok(0));
+    assert_eq!(plain.0.lines().count(), 3, "{}", plain.0);
+    let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC.\n");
+    assert_eq!(with(&[], &option("PREFETCH=100")), plain);
+    assert_eq!(with(&[], &format!("{}{}", option("PREFETCH = 0"), option("PREFETCH=9999"))), plain);
+    assert_eq!(with(&["PREFETCH=0"], ""), plain);
+    assert_eq!(with(&["PREFETCH=9999"], &option("PREFETCH=1")), plain);
+    refused(&option("PREFETCH=10000"), "not supported: EXEC ORACLE OPTION (PREFETCH=10000), as PREFETCH=10000 is beyond the 9999 of the page of PREFETCH (Programmer's Guide 11.1, 14-30) and within the 65535 of its section on scrollable cursors (11.1, 5-16), which disagree");
+    refused(&option("PREFETCH=65536"), "PREFETCH=65536 is not a number from 0 to 9999 (Programmer's Guide 10.2, 5-13, 14-26)");
+    refused(&option("PREFETCH=-1"), "PREFETCH=-1 is not a number from 0 to 9999");
+    let of = |o: &str| OracleOptions::of(&[&[o.to_string()]]);
+    assert!(of("PREFETCH=65535").unwrap_err().contains("which disagree"));
+    assert!(of("PREFETCH=X").unwrap_err().contains("PREFETCH=X is not a number from 0 to 9999"));
+}
+
 /// What the semantics make of a program of Pro*COBOL, or not, with these symbols defined on the
 /// command line: the programs, or why they are refused, and the remarks.
 fn conditional(procedure: &str, pro_cobol: bool, defines: &[&str]) -> (Result<Vec<cobaltite_ir::Program>, Vec<String>>, Vec<String>) {
@@ -1171,8 +1256,109 @@ fn defaults_of_pro_cobol() {
     // NULL without an indicator, with UNSAFE_NULL=NO (14-30).
     let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
     assert_eq!(oracle(&null, get), ok("-000000140522002\n"));
-    let why = oracle(&null, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRMC.").1.unwrap_err();
-    assert!(why.contains("ORA-01405, and the program uses SQLERRM"), "{why}");
+    // SQLERRMC and SQLERRD then: see `null_without_indicator`.
+}
+
+/// Pro*COBOL: a NULL without an indicator ends with ORA-01405 (Programmer's Guide 10.2, 14-30, 7-4),
+/// and SQLERRMC has its text in the Oracle Database Error Messages of the release: "fetched column
+/// value is NULL" in those of 8.0.5 (15-112) to 19 (72-58), also for 10.1 to 11.2, whose manuals do
+/// not have it, as those before and after them agree; "The fetched column returned a NULL value." in
+/// the error help of 26ai. That of 21 (72-59) does not agree with its error help for 21c, and there
+/// are none of 1.8, 20 and 23. SQLERRD(3) is not known then (8-9). The format is that of 12.2, 1-2.
+#[test]
+fn null_without_indicator() {
+    let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
+    let at = |release: u16, procedure: &str| {
+        let (out, result, _) = outcome_with(&null, &source(procedure), Some(OracleOptions { release, ..OracleOptions::default() }));
+        (out, result)
+    };
+    let message = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE SQLSTATE SQLERRML '[' SQLERRMC ']'.";
+    let shown = |text: &str| (format!("-000000140522002+{:05}[{text:70}]\n", text.len()), Ok(0));
+    let old = "ORA-01405: fetched column value is NULL";
+    for release in [800, 801, 900, 902, 1001, 1002, 1101, 1102, 1201, 1202, 1800, 1900] {
+        assert_eq!(at(release, message), shown(old), "{release}");
+    }
+    assert_eq!(at(2600, message), shown("ORA-01405: The fetched column returned a NULL value."));
+    assert_eq!(at(OracleOptions::default().release, message), at(2600, message));
+    let why = |release: u16| at(release, message).1.unwrap_err();
+    assert!(why(2100).contains("SQLERRM, whose text is not known: the Error Messages manual of 21 (72-59) has"), "{}", why(2100));
+    assert!(why(2000).contains("there is no Error Messages manual of 20"), "{}", why(2000));
+    assert!(why(2300).contains("there is no Error Messages manual of 23"), "{}", why(2300));
+    assert!(why(108).contains("the oldest Error Messages manual here is that of 8.0.5"), "{}", why(108));
+    // Without SQLERRM in the program the release does not matter.
+    let plain = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE.";
+    assert_eq!(at(2100, plain), ("-0000001405\n".to_string(), Ok(0)));
+    let count = at(1202, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3).").1.unwrap_err();
+    assert!(count.contains("whose third element is undefined after a statement which failed") && count.contains("8-9"), "{count}");
+    let release = cobaltite_rules::oracle::release_of;
+    assert_eq!([release("8.0.5"), release("12.2"), release("26"), release("1.8"), release("x")], [Some(800), Some(1202), Some(2600), Some(108), None]);
+}
+
+/// Pro*COBOL: SQLERRMC "holds the message text for the error code stored in SQLCODE", and
+/// SQLERRML its length (Pro*COBOL Programmer's Guide 12.2, 8-9; the same in 8.0.5 and 26), also
+/// for +1403, or +100 with MODE=ANSI, "no data found" (8-13), which is "ORA-01403: no data found"
+/// (Oracle Database Error Messages 8.0.5, 15-111; 11.2, 3-39; 12.2, 68-47; 21, 72-59; in the form of
+/// "Message Format", 12.2, 1-2): after SELECT INTO without a row and after the last
+/// FETCH. A message which the answer gives is kept.
+#[test]
+fn message_of_no_data_found() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let show = "DISPLAY SQLCODE SQLERRML '|' SQLERRMC(1:SQLERRML) '|'.";
+    let none = answer("SELECT NAME ...", "rows = []");
+    let expected = "+0000001403+00024|ORA-01403: no data found|\n";
+    assert_eq!(oracle(&none, &format!("SQL{{SELECT NAME INTO :NAME FROM CUST}}. {show}")), ok(expected));
+    let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("OPEN C1", "rows = [['A']]"));
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{FETCH C1 INTO :NAME}. SQL{FETCH C1 INTO :NAME}.";
+    assert_eq!(oracle(&open, &format!("{fetch} {show}")), ok(expected));
+    let own = answer("SELECT NAME ...", "sqlcode = 1403\nmessage = \"ORA-01403: no rows\"");
+    assert_eq!(oracle(&own, &format!("SQL{{SELECT NAME INTO :NAME FROM CUST}}. {show}")), ok("+0000001403+00018|ORA-01403: no rows|\n"));
+}
+
+/// Pro*COBOL: a NUMBER into a character host variable is converted to its characters: "The length
+/// of the character host variable determines precision. If the host variable is too short for the
+/// number, scientific notation is used" (Pro*COBOL Programmer's Guide 12.2, 4-8; the same in the
+/// Precompilers 1.8 guide and the guides of 8.0.5 to 26), blank-padded (4-8); a PIC X item is CHARF
+/// (4-4) and VARCHAR has the same conversions as VARCHAR2 (Table 4-9 on 4-36). What the guides do not
+/// show is refused.
+#[test]
+fn numbers_into_character_host_variables() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let count = answer("SELECT COUNT(1) ...", "rows = [[3]]");
+    assert_eq!(oracle(&count, "SQL{SELECT COUNT(1) INTO :NAME FROM CUST}. DISPLAY '[' NAME ']' SQLCODE."), ok("[3    ]+0000000000\n"));
+    let negative = answer("SELECT N ...", "rows = [[-1234]]");
+    assert_eq!(oracle(&negative, "SQL{SELECT N INTO :NAME FROM CUST}. DISPLAY '[' NAME ']'."), ok("[-1234]\n"));
+    let long = answer("SELECT N ...", "rows = [[123456789]]");
+    assert_eq!(oracle(&long, "SQL{SELECT N INTO :Q FROM CUST}. DISPLAY '[' Q(1:10) ']'."), ok("[123456789 ]\n"));
+    // Too short even for the form of the example, 1.2E08 in 6 characters.
+    let why = oracle(&long, "SQL{SELECT N INTO :NAME FROM CUST}.").1.unwrap_err();
+    assert!(why.contains("not supported: the number 123456789 of the description of the input into :NAME, which has room for 5 characters"), "{why}");
+    assert!(why.contains("d.dEdd") && why.contains("12.2, 4-8"), "{why}");
+}
+
+/// Pro*COBOL: a NUMBER with more digits after the point than its numeric host variable has: an
+/// INTEGER (COMP, COMP-5) gets them "truncated", a DECIMAL (COMP-3) "truncated to the declared
+/// length" (Pro*COBOL Programmer's Guide 12.2, 4-5, 4-6; Table 4-6 on 4-12); the page of DISPLAY
+/// does not tell, so that is refused.
+#[test]
+fn numbers_with_more_decimals() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let rows = answer("SELECT A, B ...", "rows = [[1.239, -12.9]]");
+    assert_eq!(oracle(&rows, "SQL{SELECT A, B INTO :PRICE, :N FROM T}. DISPLAY PRICE ' ' N ' ' SQLCODE."), ok("+00001.23 -0012 +0000000000\n"));
+    let display = answer("SELECT A ...", "rows = [[1.5]]");
+    let why = oracle(&display, "SQL{SELECT A INTO :R-N FROM T}.").1.unwrap_err();
+    assert!(why.contains("not supported: the number 1.5 into :R-N") && why.contains("not a DISPLAY one"), "{why}");
 }
 
 /// Pro*COBOL: RETURNING of INSERT, UPDATE and DELETE gives a row back into its host variables,
@@ -3675,4 +3861,55 @@ fn rows_processed_after_statements_without_rows_a_reading_the_manuals_do_not_tel
 #[test]
 fn rows_processed_after_a_failure_and_a_definition_stay() {
     assert_eq!(rows_processed_after(&["COMMIT WORK", "CREATE TABLE U (A NUMBER)"]), "    7\n    7\n");
+}
+
+/// With `--encoding Shift_JIS` a literal has the bytes which it has in the source, in VALUE, MOVE
+/// and comparisons; a character which more than one sequence of bytes is (X'ED40' and X'FA5C' are
+/// both U+7E8A), or bytes which are no character, are refused, as which bytes the source has is
+/// not known. Without it the source is in UTF-8.
+#[test]
+fn literals_in_the_encoding_of_the_source() {
+    let sjis = |bytes: &[u8]| cobaltite_core::util::decode_bytes_with(bytes, Some("Shift_JIS"));
+    // あ日 and the half-width katakana ｱ.
+    let literal = sjis(b"\x82\xa0\x93\xfa\xb1");
+    let text = format!(
+        "IDENTIFICATION DIVISION. PROGRAM-ID. P. DATA DIVISION. WORKING-STORAGE SECTION. 01 W PIC X(6) VALUE '{literal}'. 01 X PIC X(5).
+        PROCEDURE DIVISION. IF W = X'82A093FAB120' DISPLAY 'VALUE' END-IF.
+        MOVE '{literal}' TO X. IF X = X'82A093FAB1' DISPLAY 'MOVE' END-IF. IF X = '{literal}' DISPLAY 'COMPARED' END-IF. STOP RUN."
+    );
+    let (out, result, _) = shift_jis(|| outcome("", &text));
+    assert_eq!((out.as_str(), result), ("VALUE\nMOVE\nCOMPARED\n", Ok(0)));
+    let twice = source(&format!("MOVE '{}' TO NAME.", sjis(b"\xed\x40")));
+    let errors = shift_jis(|| lowered(&twice)).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: the character \u{7E8A} (U+7E8A) in a literal")), "{errors:?}");
+    let broken = source(&format!("MOVE '{}' TO NAME.", sjis(b"A\x82")));
+    let errors = shift_jis(|| lowered(&broken)).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the literal has bytes which are no character of Shift_JIS, the encoding in which the source is read")), "{errors:?}");
+    // A file in Shift_JIS read as UTF-8.
+    let errors = lowered(&broken).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the literal has bytes which are no character of UTF-8, the encoding in which the source is read: --encoding")), "{errors:?}");
+}
+
+/// With an encoding other than UTF-8 the text of host variables which is not ASCII is refused, in
+/// both directions: Pro*COBOL takes it in the character set of NLS_LANG or NLS_NCHAR (Pro*COBOL
+/// Programmer's Guide 12.2, 4.9.7, 4-33 and 4-34), which the description does not give, and which
+/// need not be that of the source. ASCII is the same in all of them.
+#[test]
+fn host_text_with_another_encoding() {
+    let why = "and the character set in which the database client takes the text of host variables is not known: for Pro*COBOL that of NLS_LANG or NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34)";
+    let delete = answer("DELETE FROM T WHERE A = :NAME", "sqlcode = 0");
+    let sent = "MOVE X'82A0' TO NAME. SQL{DELETE FROM T WHERE A = :NAME}. DISPLAY 'SENT'.";
+    let (_, result, _) = shift_jis(|| outcome_for(&delete, &source(sent), true));
+    let error = result.unwrap_err();
+    assert!(error.contains("NAME, as the source is in Shift_JIS") && error.contains(why), "{error}");
+    let ascii = "MOVE 'ab' TO NAME. SQL{DELETE FROM T WHERE A = :NAME}. DISPLAY 'SENT'.";
+    assert_eq!(shift_jis(|| outcome_for(&delete, &source(ascii), true)).0, "SENT\n");
+    let select = |row: &str| answer("SELECT A INTO :NAME FROM T", &format!("rows = [['{row}']]"));
+    let got = "SQL{SELECT A INTO :NAME FROM T}. DISPLAY NAME.";
+    let (_, result, _) = shift_jis(|| outcome_for(&select("\u{3042}"), &source(got), true));
+    let error = result.unwrap_err();
+    assert!(error.contains("NAME, as the source is in Shift_JIS") && error.contains(why), "{error}");
+    assert_eq!(shift_jis(|| outcome_for(&select("ab"), &source(got), true)).0, "ab   \n");
+    // In UTF-8 as before.
+    assert_eq!(outcome_for(&select("\u{3042}"), &source(got), true).0, "\u{3042}  \n");
 }

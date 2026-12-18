@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
-use cobaltite_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat};
+use cobaltite_parser::{CobolParser, Dialect, Directives, ParseResults, ParserConfig, SourceFormat};
 
 thread_local! {
     static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
@@ -459,7 +459,11 @@ fn issue_66_and_54_replacing() {
     check("COPY WORDS REPLACING 1 BY 2 ==FOO PIC 9(1)== BY ==BAR==.", &["01 A-1 PIC X(2).", "01 BAR."]);
 }
 
-/// Micro Focus, by "COPY (partial word replacement)" and "Separators" in its Language Reference:
+const FEEDBACK: &str = "       01  (AX1090)-REC.\n           05  DZACAG1-(AX1090)-PGM  PIC X(8) VALUE 'DZACAG1'.\n           05  DZACAG1-AX1090-PGM    PIC X.\n";
+
+/// Micro Focus, by "COPY (partial word replacement)" (HRLHLHEXAM07), the COPY statement (HRLHLHCOMP02:
+/// a part of a name between parentheses or colons can be changed by REPLACING) and "Separators" in
+/// its Language Reference (Visual COBOL 11.0):
 /// parentheses and colons are separators, so `(TAG)` in `(TAG)-WEEK` is three text-words which
 /// pseudo-text can match; a hyphen is not one, so `TAG-WEEK` is a single word, which `==TAG==`
 /// does not match, and `LEADING ==TAG==` does.
@@ -467,7 +471,7 @@ fn issue_66_and_54_replacing() {
 fn micro_focus_replaces_parts_of_words_between_separators() {
     let book = "01 (TAG).\n   05 (TAG)-WEEK PIC S99.\n   05 (TAG)-HOURS PIC S9(3) OCCURS 1 TO 52 TIMES DEPENDING ON (TAG)-WEEK OF (TAG).\n";
     let plain = "01 TAG.\n   05 TAG-WEEK PIC S99.\n   05 AB1234-NAME PIC X.\n";
-    let dir = Folder::new("mf-partial", &[("PAYROLL.CPY", book), ("PLAIN.CPY", plain), ("CODED.CPY", "01 (AB1234)-NAME PIC X.\n01 X-(AB1234) PIC X.\n")]);
+    let dir = Folder::new("mf-partial", &[("PAYROLL.CPY", book), ("PLAIN.CPY", plain), ("CODED.CPY", "01 (AB1234)-NAME PIC X.\n01 X-(AB1234) PIC X.\n"), ("FEEDBACK.CPY", FEEDBACK)]);
     let check = |copy: &str, want: &[&str]| {
         let config = ParserConfig {
             format: SourceFormat::FREE,
@@ -486,6 +490,90 @@ fn micro_focus_replaces_parts_of_words_between_separators() {
     check("COPY PLAIN REPLACING ==TAG== BY ==PAYROLL== ==AB1234== BY ==X== ==NAME== BY ==Y==.", &["01 PAYROLL.", "05 TAG-WEEK PIC S99.", "05 AB1234-NAME PIC X."]);
     check("COPY PLAIN REPLACING LEADING ==TAG== BY ==PAYROLL==.", &["01 PAYROLL.", "05 PAYROLL-WEEK PIC S99.", "05 AB1234-NAME PIC X."]);
     check("COPY CODED REPLACING ==(AB1234)== BY ==WS==.", &["01 WS-NAME PIC X.", "01 X-WS PIC X."]);
+    // From a program in use: the part in the middle of a name, and a name with a digit before its
+    // hyphen, which stays as it is.
+    let feedback = ["01 YMOTO-REC.", "05 DZACAG1-YMOTO-PGM PIC X(8) VALUE 'DZACAG1'.", "05 DZACAG1-AX1090-PGM PIC X."];
+    check("COPY FEEDBACK REPLACING ==(AX1090)== BY ==YMOTO==.", &feedback);
+    // The same in fixed format, where the name gets longer.
+    let config = ParserConfig {
+        preprocessing: true,
+        copybook_paths: vec![dir.path().to_path_buf()],
+        dialect: cobaltite_parser::Dialect::from_name("MF"),
+        ..Default::default()
+    };
+    let fixed = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY FEEDBACK REPLACING ==(AX1090)== BY ==YMOTO==.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    let r = parse(fixed, config);
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(r.preprocessing_problems, Vec::<String>::new());
+    assert_eq!(entries(&r), feedback);
+}
+
+/// The order of the extensions of a copybook named without one, in the preprocessing. Micro
+/// Focus tries those of COPYEXT in turn (HRCDRHCDIR27 of Visual COBOL 11.0): by default
+/// "cbl,CPY" on Windows and ",cbl,cpy" on UNIX, the platform of the rules; if that is not known,
+/// both have to give the same file. COPYEXT can be set from outside, by `$SET`, and by DIALECT,
+/// "cbl,CPY," for MF (HRCDRHCDIRB7). The INCLUDE of OpenESQL "is the same as the COBOL COPY"
+/// (HRDBRHESQL0J); Pro*COBOL tries its default extension first, "usually COB" (2.3.3.1
+/// "Filename Extensions" of its guide, 12.2 and 23).
+#[test]
+fn extensions_of_copybooks_in_order() {
+    use cobaltite_grammars::dialects::Platform;
+    let dir = Folder::new("copyext", &[
+        ("BOTH.cpy", "       01 BOTH-CPY PIC X.\n"),
+        ("BOTH.cbl", "       01 BOTH-CBL PIC X.\n"),
+        ("BARE", "       01 BARE-NONE PIC X.\n"),
+        ("BARE.cpy", "       01 BARE-CPY PIC X.\n"),
+        ("INC.cbl", "       01 INC-CBL PIC X.\n"),
+        ("INC.cob", "       01 INC-COB PIC X.\n"),
+        ("ONLY.cob", "       01 ONLY-COB PIC X.\n"),
+    ]);
+    let mf = cobaltite_parser::Dialect::from_name("MF").unwrap();
+    let on = |platform: Option<Platform>| Dialect { platform, ..mf };
+    let run = |dialect: Dialect, set: &str, statement: &str| {
+        let config = ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![dir.path().to_path_buf()],
+            dialect: Some(dialect),
+            ..Default::default()
+        };
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        let r = parse(&format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n"), config);
+        (entries(&r), r.preprocessing_problems)
+    };
+    let found = |dialect: Dialect, set: &str, statement: &str| {
+        let (entries, problems) = run(dialect, set, statement);
+        assert_eq!(problems, Vec::<String>::new(), "{statement}");
+        entries
+    };
+    let windows = on(Some(Platform::Windows));
+    let unix = on(Some(Platform::Unix));
+    assert_eq!(found(windows, "", "COPY BOTH."), ["01 BOTH-CBL PIC X."]);
+    assert_eq!(found(windows, "", "COPY BARE."), ["01 BARE-CPY PIC X."]);
+    assert_eq!(found(unix, "", "COPY BARE."), ["01 BARE-NONE PIC X."]);
+    assert_eq!(found(unix, "COPYEXT\"CPY\"", "COPY BOTH."), ["01 BOTH-CPY PIC X."]);
+    // A name with an extension is that of its file.
+    assert_eq!(found(windows, "", "COPY 'BOTH.cpy'."), ["01 BOTH-CPY PIC X."]);
+    // Only the extensions of COPYEXT.
+    let (_, problems) = run(windows, "", "COPY ONLY.");
+    assert!(problems.iter().any(|p| p.contains("Missing copybook ONLY")), "{problems:?}");
+    assert_eq!(found(windows, "COPYEXT\"cob\"", "COPY ONLY."), ["01 ONLY-COB PIC X."]);
+    // The platform is not known: it matters for BARE, not for BOTH. COPYEXT or DIALECT tells.
+    let unknown = on(None);
+    assert_eq!(found(unknown, "", "COPY BOTH."), ["01 BOTH-CBL PIC X."]);
+    let (_, problems) = run(unknown, "", "COPY BARE.");
+    assert!(problems.iter().any(|p| p.starts_with("COPY BARE: the platform is not known")), "{problems:?}");
+    assert_eq!(found(unknown, "DIALECT\"MF\"", "COPY BARE."), ["01 BARE-CPY PIC X."]);
+    let outside = Directives { outside: vec!["COPYEXT\"\"".to_string()], ..Default::default() };
+    assert_eq!(found(unknown.with_outside(&outside).unwrap(), "", "COPY BARE."), ["01 BARE-NONE PIC X."]);
+    // EXEC SQL INCLUDE: OpenESQL as COPY, Pro*COBOL .cob first, others as before.
+    assert_eq!(found(windows.with_open_esql(true), "", "EXEC SQL INCLUDE BARE END-EXEC."), ["01 BARE-CPY PIC X."]);
+    assert_eq!(found(windows, "", "EXEC SQL INCLUDE BARE END-EXEC."), ["01 BARE-NONE PIC X."]);
+    let gc = cobaltite_parser::Dialect::from_name("GC").unwrap();
+    assert_eq!(found(gc, "", "EXEC SQL INCLUDE INC END-EXEC."), ["01 INC-CBL PIC X."]);
+    let pro_cobol = gc.with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap();
+    assert_eq!(found(pro_cobol, "", "EXEC SQL INCLUDE INC END-EXEC."), ["01 INC-COB PIC X."]);
+    // Other dialects as before.
+    assert_eq!(found(gc, "", "COPY BOTH."), ["01 BOTH-CPY PIC X."]);
 }
 
 #[test]
@@ -681,8 +769,10 @@ fn github_82_declare_cursor() {
     assert!(nodes(&r, "unknown").iter().all(String::is_empty));
 }
 
-/// DELETE with a name for its table: t_alias of DELETE in the SQL Language Reference of Oracle,
-/// a correlation name for Db2.
+/// DELETE with a name for its table: "The alias assigned to the table. Aliases are generally
+/// used in DELETE statements with correlated queries", E.18 "DELETE (Executable Embedded SQL)"
+/// of the Pro*COBOL guide (12.2, 23; also 10.2); t_alias of DELETE in the SQL Language Reference
+/// of Oracle, a correlation name for Db2.
 #[test]
 fn delete_with_a_name_for_the_table() {
     let r = free(&code("EXEC SQL DELETE FROM T1 A WHERE A.C = :X END-EXEC. EXEC SQL DELETE FROM T2 AS B END-EXEC.
@@ -694,7 +784,9 @@ fn delete_with_a_name_for_the_table() {
 }
 
 /// Comments of SQL, and the optimizer hints of Oracle among them, which are comments by
-/// "Comments" in its SQL Language Reference: the grammar does not see them.
+/// "Comments" in its SQL Language Reference: the grammar does not see them. A hint is "a C-style
+/// Comment immediately after the verb in a SELECT, UPDATE, or DELETE statement", C.5.1.1 "Giving
+/// Hints" of the Pro*COBOL guide (12.2, 23; "Giving Hints", p. C-4 of 10.2).
 #[test]
 fn hints_in_sql() {
     let sql = [
@@ -729,6 +821,37 @@ fn hints_in_sql() {
     // Only in SQL: a COBOL program has no such comments.
     let r = free(&code("COMPUTE A = B / C * D"));
     assert!(r.tree.unwrap().tokens().iter().all(|t| !t.has_tag(cobaltite_core::data::Tag::COMMENT)));
+}
+
+/// The four styles of comments in SQL statements, from 2.2.6 "Comments" of the Pro*COBOL guide
+/// (12.2, 23; "Comments" in chapter 2 of 10.2), with its own example: COBOL comment lines, "*>",
+/// ANSI SQL-style comments from "--" up to the end of the line, and C-style comments. A hint can
+/// be such a comment too, "--+" ("Comments" and "Hints" in the SQL Language Reference of Oracle).
+/// After END-EXEC, "--" is COBOL again: "END-EXEC. -- illegal Comment" in the guide.
+#[test]
+fn ansi_comments_in_sql() {
+    let r = fixed("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. COMMENTS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01  DEPT-NUMBER        PIC 9(4).\n       01  EMP-NAME           PIC X(10).\n       01  SALARY             PIC 9(7).\n       PROCEDURE DIVISION.\n           MOVE 12 TO DEPT-NUMBER. *> This is the software development group.\n           EXEC SQL SELECT ENAME, SAL\n      * assign column values to output host variables\n                INTO :EMP-NAME, :SALARY -- output host variables\n           /* column values assigned to output host variables */\n                FROM EMP\n                WHERE DEPTNO = :DEPT-NUMBER\n           END-EXEC.\n           EXEC SQL SELECT --+ FIRST_ROWS\n                ENAME INTO :EMP-NAME FROM EMP WHERE JOB = 'A--B' --+ not a hint\n           END-EXEC.\n           EXEC SQL DELETE --+ FULL(E) more remarks */ /*\n                FROM EMP E WHERE E.DEPTNO = :DEPT-NUMBER END-EXEC.\n           GOBACK.\n");
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    let mut texts = Vec::new();
+    fn walk(t: &Rc<Tree>, out: &mut Vec<String>) {
+        if t.is_node_named("selectStatement") || t.is_node_named("deleteStatement") {
+            out.push(t.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+        t.children().iter().for_each(|c| walk(c, out));
+    }
+    walk(r.tree.as_ref().unwrap(), &mut texts);
+    assert_eq!(texts, [
+        "SELECT ENAME, SAL INTO :EMP-NAME, :SALARY FROM EMP WHERE DEPTNO = :DEPT-NUMBER",
+        "SELECT ENAME INTO :EMP-NAME FROM EMP WHERE JOB = 'A--B'",
+        "DELETE FROM EMP E WHERE E.DEPTNO = :DEPT-NUMBER",
+    ]);
+    let tokens = r.tree.unwrap().tokens();
+    for hint in ["FIRST_ROWS", "FULL", "output"] {
+        assert!(tokens.iter().filter(|t| t.text() == hint).all(|t| t.has_tag(cobaltite_core::data::Tag::COMMENT)), "{hint}");
+    }
+    // After END-EXEC it is COBOL, where "--" is no comment.
+    let r = free(&code("EXEC SQL COMMIT END-EXEC. -- illegal Comment"));
+    assert!(r.tree.unwrap().tokens().iter().filter(|t| t.text() == "illegal").all(|t| !t.has_tag(cobaltite_core::data::Tag::COMMENT)));
 }
 
 /// Upstream's `EmbeddedSqlBalancerRegressionTest`.

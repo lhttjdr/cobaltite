@@ -68,6 +68,12 @@ pub struct CompilerDirectives {
     line_end_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
     /// See [`CompilerDirectives::with_character_directives`].
     character_directives: Option<(Rc<Cell<Characters>>, CharacterDirectives)>,
+    /// Whether a CBL or PROCESS card of IBM may stand here: "before the IDENTIFICATION DIVISION header
+    /// of an outermost program", "before any comment lines or other compiler-directing statements", one
+    /// card after the other (PROCESS(CBL) statement, chapter 113 of the Enterprise COBOL 6.4 Language
+    /// Reference, p. 686). So only cards and blank lines come before it, from the start of the source or
+    /// an END PROGRAM; elsewhere CBL and PROCESS are words, as `PROCESS SECTION.` of a program has it.
+    cards: bool,
 }
 
 /// What the characters of a source are after a directive, when they were so before.
@@ -90,6 +96,7 @@ impl CompilerDirectives {
             line_end_literals: false,
             line_end_directives: None,
             character_directives: None,
+            cards: true,
         }
     }
 
@@ -208,8 +215,12 @@ impl CompilerDirectives {
         let line: Vec<Data> = get_line(self.source.as_mut())?.into();
         self.enter_or_leave_copybooks(&line);
 
-        // Check if it contains a compiler directive.
+        // Check if it contains a compiler directive. A CBL or PROCESS card is one only where it may
+        // stand (see `cards`).
         let directive = (self.parser)(&line, self.format);
+        let card = directive.as_ref().is_some_and(|d| d.tree.descendant(&["ibm", "process"]).is_some());
+        let directive = directive.filter(|_| !card || self.cards);
+        self.cards = cards_after(&line, card && self.cards, self.cards);
         let was_active = self.conditions.is_active();
         let splits = directive.as_ref().is_some_and(|d| self.conditions.saw(&d.tree));
 
@@ -369,6 +380,29 @@ impl CompilerDirectives {
 
 /// The directive's tokens were tagged as program text for the parse. From here
 /// on they are the contents of a directive.
+/// Whether a CBL or PROCESS card may stand after the line (see `CompilerDirectives::cards`): after a
+/// card, or a blank line where one could, and after an END PROGRAM, as a batch of programs has a card
+/// before each.
+fn cards_after(line: &[Data], card: bool, before: bool) -> bool {
+    let words: Vec<String> = line
+        .iter()
+        .filter_map(|d| match d {
+            Data::Token(t) => Some(t.text()),
+            _ => None,
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .map(|w| w.trim_end_matches('.').to_ascii_uppercase())
+        .collect();
+    if card {
+        return true;
+    }
+    if words.is_empty() {
+        return before;
+    }
+    words.windows(2).any(|w| w[0] == "END" && w[1] == "PROGRAM")
+}
+
 fn retag(node: &Rc<Tree>, tags: &[Tag]) {
     for (i, child) in node.children().into_iter().enumerate() {
         if let Some(t) = child.token() {

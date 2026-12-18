@@ -343,7 +343,8 @@ fn dbcs() {
 fn others_are_refused() {
     refused_by(Dialect::GnuCobol, "01 N PIC N(2).", "MOVE SPACES TO N.", "cobc 3.2 has not finished them");
     refused_by(Dialect::GnuCobol, "01 X PIC X(4).", "DISPLAY N'ab'.", "national literals");
-    refused_by(Dialect::MicroFocus, "01 N PIC N(2).", "MOVE SPACES TO N.", "only for IBM");
+    refused_by(Dialect::MicroFocus, "01 N PIC N(2) USAGE NATIONAL.", "MOVE SPACES TO N.", "only for IBM");
+    refused_by(Dialect::MicroFocus, "01 N PIC N(2).", "MOVE SPACES TO N.", "the rules do not tell the platform");
     refused("01 U PIC U(4).", "DISPLAY 'a'.", "UTF-8");
     refused(N, "MOVE U'ab' TO X.", "UTF-8");
 }

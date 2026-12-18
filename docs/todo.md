@@ -27,14 +27,15 @@ the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) ho
 Their local patches (A), which they offer as pull requests with tests:
 
 - A1. A first line with a tab is refused (`program_area.rs`). Better: honour `SOURCETABSTOP` (see the directives).
-- A2. `--encoding` for the CLI, so that literals which are not ASCII are encoded by it, not guessed.
-- A3. `PIC N` as Shift_JIS DBCS under MF with `--encoding Shift_JIS`: padding and filling with the full-width space
-  X'8140', comparison padded with it, `N'...'` and `G'...'` literals, `VALUE N'...'`, and MOVE between alphanumeric
-  and DBCS by bytes. Their assumptions, not from a manual: X'8140' as the DBCS space of MF, and the bytewise MOVE.
-  Still refused there: ACCEPT into `PIC N`, class conditions of `PIC N`, sorting by `PIC N`, and a comparison of DBCS
-  with other classes (8 programs).
-- A4. `EXEC ORACLE OPTION (PREFETCH=n)` ignored instead of refused: Pro*COBOL 5.4.9 and 5.5.3 say PREFETCH only
-  saves round trips (0 to 9999, default 1). Check whether a FETCH error can come at another time with it.
+  Second check (2026-12-19): the manuals are silent, so the refusal stays. A control character below the space in
+  column 1 makes a comment line (HRLHLHINTR01U905, with MFCOMMENT), and a tab is X'09'. SOURCETABSTOP
+  (HRCDRHCDIRCE, the same text in Visual COBOL and Enterprise Developer 5.0 to 12.0, Japanese and English) only
+  says that tabs go to their stops, and NO-SOURCETABSTOP that a tab stays one character. No page says whether the
+  tabs are expanded before column 1 is looked at. Checked as well: Fixed Format and Free Format
+  (HRLHLHINTR01U904, U008), SOURCEFORMAT (HRCDRHCDIR63), MFCOMMENT, the compatibility guides of Server Express
+  4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
+  and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
+  other columns already follow SOURCETABSTOP.
 - A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
   "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
   - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
@@ -53,27 +54,14 @@ Their local patches (A), which they offer as pull requests with tests:
     is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
   - On UNIX, a name in quotes, and on Windows one with spaces without quotes: BKFHFHNAMES005 tells of quotes only
     on Windows; the first is refused, the second taken as it is.
-- A6. `PROCESS SECTION.` (a section named PROCESS) taken for the `CBL`/`PROCESS` card of IBM. In MF it is a name.
-  Holds: `def process` in Directives.kg is not restricted to IBM, and its own TODO says it is easily mistaken.
+- A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
+  14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
+  digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
 
 Gaps they found (B):
 
-- B1. SQLERRMC stays blank for "no data found" with `[database]` and with answers: Pro*COBOL MODE=ORACLE gives
-  `ORA-01403: no data found`, which programs copy into error logs. `sql/lob.rs` already sets it; the other
-  `not_found` endings (`sql.rs`, `sql/variables.rs`) build an Ending without a message. Also SQLERRML.
-  Holds: the guide (12.2, error handling, SQLERRMC) says it has the text of the code in SQLCODE; `tell` in
-  sql.rs writes `ending.message`, which these endings leave empty. The text itself is from the Error Messages manual.
-- B2. A NUMBER into a `PIC X` host variable (`SELECT COUNT(1) INTO :X5`) is refused at run time. The Pro*COBOL 12.2
-  guide ("Datatypes and host variables") converts NUMBER to a character string by the host variable's length,
-  left-justified and padded, scientific notation when too short (123456789 into length 6 gives 1.2E08), an
-  error when shorter still. Also: a NUMBER with more digits or an exponent than Decimal takes is refused (`oracle.rs`).
-  Holds: the 12.2 guide (ja), datatypes-and-host-variables, has this text and the 1.2E08 example.
-- B3. A NULL into a host variable without an indicator (ORA-01405) is refused when the program uses SQLERRM, as its
-  text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
-  Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,
-  error handling) but not its text: the Oracle Database Error Messages manual is to be downloaded first.
-- B4. Six programs refused by the front end, which the vendor's compiler accepts:
-  a numeric DISPLAY item as the target of STRING; `h'8AE9'` in VALUE of a COMP-5 item; `(A OF REC) NOT = (B OF X)`
+- B4. Programs refused by the front end, which the vendor's compiler accepts:
+  a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
   Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source (fixed).
   Check of 2026-12-19, in all versions under reference/micro-focus:
@@ -97,25 +85,11 @@ Gaps they found (B):
   - NUL then X'1A' at the end of the source: fixed (compatibility.md, `EOF-1A`). A source of Micro Focus which
     ends in a plain X'1A' is now refused when executing if `platform` is not set in the rules, as EOF-1A is the
     default only on Windows.
-- B5. Lower priority: `WHENEVER SQLERROR DO PERFORM SEC-X` with SEC-X not defined stops the run (an option to warn);
-  an environment variable missing from the input description stops the run, and that `NAME = false` writes "not
-  set" is hard to find (a line in input.md).
 
 From a comparison with their own tools (C), to look at:
 
-- C1. Oracle: DELETE with a table alias (`DELETE FROM T T1 WHERE T1.C = :X`), which `deleteStatement` lacks
-  (UPDATE has it); optimizer hints `/*+ ... */` after SELECT, INSERT, UPDATE and DELETE (9 programs), also in
-  subqueries; host variables without a colon (`INTO CNT-01`, 5 programs), which may depend on MODE or other options.
-  Alias and hints hold: the 12.2 guide has `alias` for DELETE ("used in DELETE for correlated queries") and
-  hints in comments for SELECT and DELETE (C.5.1). The missing colon does not: SQL statements need the colon
-  before a host variable (12.2, embedded SQL); keep refusing unless an older guide (1.8) says otherwise.
-- C2. MF `REPLACING` with pseudo-text `==(AX1090)==` and words like `DZACAG1-YMOTO-PGM` split as MF does.
-- C3. The search order of copybooks for `EXEC SQL INCLUDE` (their tool: the own include folders up three parents,
-  then all copybook folders): whether ours is the same is not checked.
 - C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
   reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
-- C5. Candidates for the target of a dynamic CALL (VALUE, MOVE literal TO, MOVE item TO item) and a list of
-  those not resolved.
 - C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
 
 ## Pro*COBOL
@@ -139,8 +113,8 @@ Declarations and host variables:
 
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
 10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
-    UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
-    ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
+    UNSAFE_NULL=NO), and SQLERRMC the text of ORA-01405 of the Error Messages of the release (input.md). A
+    program which uses SQLERRD is refused then (G 8-9), and one which uses SQLERRM with 1.8, 20, 21 or 23.
 
 Statements:
 

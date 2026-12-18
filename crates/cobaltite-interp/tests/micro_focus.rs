@@ -910,16 +910,18 @@ fn decimal_point_in_subscripts() {
     assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "B\n");
 }
 
-/// NODBCS, NODBCHECK and NODBSPACE change nothing: items and literals with DBCS or national
-/// characters are refused for Micro Focus in any case, as they are only for IBM.
+/// Without the platform in the rules, or the code page of the source, DBCS items and literals are
+/// refused, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the
+/// DBCS space and the bytes of literals come from the code page (HRLHLHEDBC0N); with NODBCS, as no page
+/// tells what they are then. What they do when both are known is in `micro_focus_dbcs.rs`.
 #[test]
-fn dbcs_directives_change_nothing() {
+fn dbcs_needs_the_platform_and_code_page() {
     let data = "01 N PIC N(2).\n01 G PIC G(2) USAGE DISPLAY-1.\n01 X PIC X(4).";
     for set in ["", "NODBCS", "NODBCHECK", "NODBSPACE", "NODBCS NODBCHECK NODBSPACE", "DBCS\"3\"", "DIALECT\"MF\"", "DIALECT\"ANS85\""] {
         for procedure in ["    MOVE SPACES TO N", "    MOVE SPACES TO G", "    DISPLAY N\"ab\"", "    DISPLAY G\"ab\"", "    MOVE N\"ab\" TO X"] {
             let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
-            // Items are only for IBM; the code page of literals is not known.
-            assert!(e.iter().any(|e| e.contains("only for IBM") || e.contains("DBCS literal")), "{set} / {procedure}: {e:?}");
+            let reasons = ["the rules do not tell the platform", "NODBCS is in effect", "the code page of DBCS characters is not known", "only in VALUE, MOVE"];
+            assert!(e.iter().any(|e| reasons.iter().any(|r| e.contains(r))), "{set} / {procedure}: {e:?}");
         }
     }
 }
@@ -928,7 +930,8 @@ fn dbcs_directives_change_nothing() {
 /// the national figurative constants (HRLHLHCLANU014F004), the padding of justified items with
 /// NX"0020" (HRLHLHPDF40B), and that NATIONAL"2" allows numbers and edited items with USAGE
 /// NATIONAL, "1" being the default (GUID-485FD903); but not how they are compared (HRLHLHPDF60C)
-/// or converted, and USAGE and HRLHLHCLANU950 do not agree on what PIC N is.
+/// or converted, and USAGE and HRLHLHCLANU950 do not agree on what PIC N is. PIC N without USAGE is DBCS
+/// with NSYMBOL"DBCS", the default (HRCDRHCDIR8A), see `dbcs_needs_the_platform_and_code_page`.
 #[test]
 fn national_items_are_refused() {
     let items = ["01 N PIC N(4) USAGE NATIONAL.", "01 N PIC N(4) USAGE NATIONAL JUSTIFIED.", "01 N PIC N(4).", "01 N PIC 9(4) USAGE NATIONAL."];
@@ -936,7 +939,9 @@ fn national_items_are_refused() {
         for data in items {
             for procedure in ["    MOVE SPACES TO N", "    MOVE \"AB\" TO N", "    IF N = SPACES DISPLAY \"S\" END-IF"] {
                 let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
-                assert!(e.iter().any(|e| e.contains("only for IBM")), "{set} / {data} / {procedure}: {e:?}");
+                let is_dbcs = data == "01 N PIC N(4)." && !set.starts_with("NSYMBOL\"NATIONAL");
+                let reason = if is_dbcs { "the rules do not tell the platform" } else { "only for IBM" };
+                assert!(e.iter().any(|e| e.contains(reason)), "{set} / {data} / {procedure}: {e:?}");
             }
         }
     }
@@ -1065,6 +1070,22 @@ fn concatenation_of_literals() {
     refused(data, "DISPLAY \"A\" & NUM.", "is a number");
     let long = format!("\"{}\"", "A".repeat(80));
     refused(data, &format!("DISPLAY {long} &\n {long} & \"A\"."), "it can have 160 at most");
+}
+
+/// H"nn" is a numeric literal of the binary value of its hexadecimal digits, 2 to 16 of them, an even
+/// number (HRLHLHCLANU014F002; lrclan of Object COBOL 4.1 to Net Express 6.0). What DISPLAY shows of
+/// it the page does not tell.
+#[test]
+fn hexadecimal_numeric_literals() {
+    let data = "01 B PIC 9(5) COMP-5 VALUE H\"8AE9\".\n01 N PIC 9(20).\n78 K VALUE H\"FF\".";
+    check(data, "DISPLAY B.", "035561\n");
+    check(data, "MOVE H\"FFFFFFFFFFFFFFFF\" TO N DISPLAY N.", "18446744073709551615\n");
+    check(data, "COMPUTE N = H\"0A\" + K DISPLAY N.", "00000000000000000265\n");
+    check(data, "IF B = H\"8AE9\" DISPLAY \"YES\".", "YES\n");
+    refused(data, "MOVE H\"ABC\" TO N.", "HRLHLHCLANU014F002");
+    refused(data, "MOVE H\"001122334455667788\" TO N.", "HRLHLHCLANU014F002");
+    refused(data, "MOVE H\"0G\" TO N.", "HRLHLHCLANU014F002");
+    refused(data, "DISPLAY H\"0A\".", "DISPLAY of a hexadecimal numeric literal");
 }
 
 /// In VALUE, also of a constant of level 78 (HRLHLHCLANU014F006: wherever a literal of its class can be).
@@ -1282,7 +1303,7 @@ fn comp_2_as_decimal() {
 }
 
 /// The extensions of ACUCOBOL-GT which ACU allows (GUID-E09B1605): LENGTH OF a table
-/// without its subscript is the whole table, H"..." is X"...", and B#, O#, X# and H#
+/// without its subscript is the whole table, H"..." is X"..." (BKRFRFSTRCRF2.1.2.2 of ACUCOBOL-GT), and B#, O#, X# and H#
 /// write numbers. Floating-point literals, which it keeps as USAGE DOUBLE, are refused.
 #[test]
 fn acu_extensions() {
@@ -1307,7 +1328,8 @@ fn acu_extensions() {
     refused("ACU", "    MOVE X#100000000 TO N", "more than 4294967295");
     refused("ACU", "    MOVE X#FG TO N", "not a number in base 16");
     refused("MFSYNC", "    MOVE LENGTH OF MY-TABLE TO DATA-SIZE", "needs 1 subscripts, not 0");
-    refused("MFSYNC", "    MOVE H\"4142\" TO HX", "not supported");
+    // Without ACU, H"4142" is a number of Micro Focus (HRLHLHCLANU014F002).
+    assert_eq!(shown(lower("MFSYNC", data, "    MOVE H\"4142\" TO N DISPLAY N")), "0000016706\n");
 }
 
 /// MS (HRLHLHDMSO01 of Visual COBOL 3.0 to 11.0): COMP is DISPLAY, COMP-0 is S9(4) COMP up to

@@ -418,6 +418,21 @@ fn null_terminated_literals() {
     assert!(complained.iter().any(|c| c.contains("which came with 11")), "{complained:?}");
 }
 
+/// H"nn", a numeric literal (HRLHLHCLANU014F002), from Object COBOL 4.1, level 10, on (its lrclan); not in
+/// the manuals of the levels before.
+#[test]
+fn hexadecimal_numeric_literals() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 B PIC 9(5) COMP-5 VALUE h'8AE9'.\n\
+                  PROCEDURE DIVISION.\nMOVE H\"0A\" TO B.\nSTOP RUN.\n";
+    for level in ["MF:10", "MF:11", "MF"] {
+        let r = parse(source, config(level, SourceFormat::FREE));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{level}");
+        assert_eq!(count(r.tree.as_ref().unwrap(), "hexadecimal"), 2, "{level}");
+    }
+    let complained = complaints(&parse(source, config("MF:9", SourceFormat::FREE)));
+    assert!(complained.iter().any(|c| c.contains("which came with 10")), "{complained:?}");
+}
+
 /// EOF-1A (GUID-F58A04C3): a character x"1A" ends the source file. Without it, as by default on UNIX, it is a
 /// character as others.
 #[test]

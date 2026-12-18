@@ -166,13 +166,22 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
             let text = e.edit_national(&source.national(target.len())?);
             target.copy_from_slice(&text);
         }
-        Kind::Dbcs => {
-            let text = source.characters(target.len())?;
-            if text.len() < target.len() || matches!(source, Source::Figurative(_)) {
-                return Err(Fault::DbcsSpace);
+        // The bytes are moved as they are, and padded with DBCS spaces (HRLHLHDBCS16). SPACE is the
+        // only figurative constant which is a DBCS literal (HRLHLHDBCS01U777).
+        Kind::Dbcs(space) => match (source, space) {
+            (Source::Figurative(Figurative::Space), Some(space)) => fill_dbcs(target, *space)?,
+            (Source::Figurative(_), _) => return Err(Fault::DbcsSpace),
+            _ => {
+                let text = source.characters(target.len())?;
+                let n = text.len().min(target.len());
+                match space {
+                    Some(space) => fill_dbcs(&mut target[n..], *space)?,
+                    None if n < target.len() => return Err(Fault::DbcsSpace),
+                    None => {}
+                }
+                target[..n].copy_from_slice(&text[..n]);
             }
-            target.copy_from_slice(&text[..target.len()]);
-        }
+        },
         Kind::Pointer(p) => match source {
             Source::Item(Kind::Pointer(q), bytes) if p.put(target, q.get(bytes)) => {}
             _ => return Err(Fault::NotPointer),
@@ -183,6 +192,43 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
         },
     }
     Ok(())
+}
+
+/// DBCS spaces in all of it.
+fn fill_dbcs(target: &mut [u8], space: [u8; 2]) -> Result<(), Fault> {
+    if target.len() % 2 != 0 {
+        return Err(Fault::DbcsHalfSpace);
+    }
+    target.chunks_exact_mut(2).for_each(|c| c.copy_from_slice(&space));
+    Ok(())
+}
+
+/// Compares with an item of DBCS characters whose space is known, by the bytes, the shorter
+/// padded with DBCS spaces; SPACE is all DBCS spaces (HRLHLHDBCS0ZU902, HRLHLHDBCS01U777).
+fn compare_dbcs(a: Source, b: Source, space: [u8; 2]) -> Result<Ordering, Fault> {
+    let bytes = |s: Source, other: usize| -> Result<Vec<u8>, Fault> {
+        match s {
+            Source::Figurative(Figurative::Space) => {
+                let mut t = vec![0; other];
+                fill_dbcs(&mut t, space)?;
+                Ok(t)
+            }
+            Source::Figurative(_) => Err(Fault::DbcsSpace),
+            s => Ok(s.characters(other)?.into_owned()),
+        }
+    };
+    let length = |s: &Source| match s {
+        Source::Item(_, t) | Source::Text(t) => t.len(),
+        _ => 0,
+    };
+    let (mut a, mut b) = (bytes(a, length(&b))?, bytes(b, length(&a))?);
+    let n = a.len().max(b.len());
+    for t in [&mut a, &mut b] {
+        let start = t.len();
+        t.resize(n, 0);
+        fill_dbcs(&mut t[start..], space)?;
+    }
+    Ok(a.cmp(&b))
 }
 
 fn fill_national(target: &mut [u8]) {
@@ -213,7 +259,10 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
     if a.is_national() || b.is_national() {
         return compare_national(a, b);
     }
-    if let (Source::Item(Kind::Dbcs, a), Source::Item(Kind::Dbcs, b)) = (a, b) {
+    if let Some(space) = [a, b].iter().find_map(|s| if let Source::Item(Kind::Dbcs(Some(space)), _) = s { Some(*space) } else { None }) {
+        return compare_dbcs(a, b, space);
+    }
+    if let (Source::Item(Kind::Dbcs(None), a), Source::Item(Kind::Dbcs(None), b)) = (a, b) {
         return if a.len() == b.len() { Ok(a.cmp(b)) } else { Err(Fault::DbcsSpace) };
     }
     let (a, b) = match (a, b) {
