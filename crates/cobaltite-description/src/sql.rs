@@ -1051,9 +1051,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         match self.client_charset(false)? {
             Some((set, c)) => c.encode(text).map_err(|ch| {
                 Wrong::Text(format!(
-                    "not supported: the character {ch} (U+{:04X}) for {name}, which {set}, the character set of NLS_LANG, does not have, or for \
-                     which the Oracle documentation does not tell its bytes",
-                    u32::from(ch)
+                    "not supported: the character {ch} (U+{:04X}) for {name}, which {set}, the character set of NLS_LANG, does not have{}",
+                    u32::from(ch),
+                    match c {
+                        nls::Charset::ShiftJis { .. } => format!(
+                            ", or which {} puts as bytes which are no character of it (X'EAA5' to X'EAFC')",
+                            nls::ORACLE_FREE
+                        ),
+                        _ => String::new(),
+                    }
                 ))
             }),
             None if text.is_ascii() => Ok(text.as_bytes().to_vec()),

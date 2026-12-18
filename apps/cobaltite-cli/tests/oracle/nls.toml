@@ -30,3 +30,18 @@ rows = [[1]]
 [[sql]]
 statement = "SELECT RTRIM(NAME) INTO :SHORT:IND FROM CBL_NLS WHERE K = 1"
 rows = [["あ日"]]
+
+# The wave dash, minus, double vertical line, not sign and X'FA5C' of JA16SJIS, and back from Oracle (Oracle Free 23.26.4; see sql/nls.rs).
+[[sql]]
+statement = "INSERT INTO CBL_NLS (K, NAME) VALUES (:K, :NAME)"
+with = { K = 2, NAME = "\u301C\uFF0D\u2225\uFFE2\u7E8A" }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = '''SELECT COUNT(*) INTO :N FROM CBL_NLS WHERE K = 2 AND NAME = UNISTR('\301C\FF0D\2225\FFE2\7E8A')'''
+rows = [[1]]
+
+[[sql]]
+statement = '''SELECT UNISTR('\FF5E\2016\00A5') INTO :BACK FROM DUAL'''
+rows = [["\uFF5E\u2016\u00A5"]]

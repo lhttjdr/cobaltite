@@ -81,6 +81,24 @@
              DISPLAY "CUT IN A CHARACTER"
            END-IF.
            PERFORM SHOW-CODE.
+      * The wave dash, minus, double vertical line and not sign of
+      * JA16SJIS, and the IBM extension X'FA5C', as Oracle maps them.
+           MOVE 2 TO K. MOVE X'8160817C816181CAFA5C' TO NAME.
+           EXEC SQL INSERT INTO CBL_NLS (K, NAME) VALUES (:K, :NAME)
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           EXEC SQL SELECT COUNT(*) INTO :N FROM CBL_NLS WHERE K = 2
+             AND NAME = UNISTR('\301C\FF0D\2225\FFE2\7E8A') END-EXEC.
+           MOVE N TO SHOWN-N.
+           DISPLAY "THE CHARACTERS OF ORACLE" SHOWN-N.
+      * The fullwidth tilde, the parallel sign and the yen sign go to
+      * X'8160', X'8161' and X'5C'.
+           EXEC SQL SELECT UNISTR('\FF5E\2016\00A5') INTO :BACK
+             FROM DUAL END-EXEC.
+           IF BACK = X'816081615C2020202020'
+             DISPLAY "THE BYTES OF ORACLE"
+           END-IF.
+           PERFORM SHOW-CODE.
            EXEC SQL DROP TABLE CBL_NLS END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            PERFORM SHOW-CODE.

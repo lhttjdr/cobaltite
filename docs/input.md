@@ -821,11 +821,20 @@ Locale with the NLS_LANG Environment Variable"). The bytes of host variables are
 character set, whatever the encoding of the source; text which is only ASCII needs neither. The
 character sets are US7ASCII, AL32UTF8, UTF8 (characters beyond U+FFFF refused), JA16SJIS, JA16SJISTILDE,
 JA16EUC, JA16EUCTILDE and, for NLS_NCHAR, AL16UTF16; NLS_LANG must name its character set, as the
-default one of each language is not used. Refused, as the Oracle documentation does not tell to which
-character of Unicode they map: X'8160' of JA16SJIS, the wave dash, in whose mapping JA16SJISTILDE differs
-(Globalization Support Guide 23, Table A-4), and X'8161', X'817C', X'8191', X'8192' and X'81CA', which the
-mappings of Shift_JIS in use give differently, and the same characters of JA16EUC; and the extensions
-and the characters defined by users outside JIS X 0208 (and JIS X 0212 for EUC). `PIC N` holds UTF-16 here, so
+default one of each language is not used. The Globalization Support Guide does not give the mappings of
+the Japanese sets, only that JA16SJISTILDE and JA16EUCTILDE differ from JA16SJIS and JA16EUC in the wave
+dash and the tilde (23, Table A-4); so they are those of Oracle AI Database 26ai Free 23.26.4.0.0,
+taken for every code and every character of the BMP (UTL_I18N, and SQL*Plus with NLS_LANG for some):
+JA16SJISTILDE is Shift_JIS as Windows has it, with the NEC and IBM extensions and the characters of
+users (X'F040' to X'F9FC', U+E000 to U+E757), and JA16SJIS the same with X'8160' U+301C instead of
+U+FF5E; JA16EUC has JIS X 0208, half-width katakana and JIS X 0212, with X'A1C1' U+301C (U+FF5E in
+JA16EUCTILDE), X'A1C2' U+2016 and X'A1DD' U+2212, and not the rows of NEC and IBM. A character goes
+to its code, some more to the code of one like them as Oracle does (U+FF5E and U+301C both to X'8160',
+U+2016 to X'8161', U+00A5 to X'5C', U+00C0 to X'41'), and any other to the replacement character
+X'8148' or X'A1A9'; bytes which are no character are U+FFFD. Refused: X'EAA5' to X'EAFC' of
+Shift_JIS, for some of which Oracle Free gives characters which are no mapping, and the characters
+which it puts as those (such as U+00EA); and a first byte at the end of the text or before a byte
+which cannot follow it, for which Oracle gives an error or which were not tried. `PIC N` holds UTF-16 here, so
 its character set must be AL16UTF16; another is refused. Text cut for a host variable is cut before a
 character of the client character set, and the indicator gets its length in bytes of it, as real Oracle
 does (tests/oracle/nls.cbl). For the other precompilers, text which is not ASCII is refused with an

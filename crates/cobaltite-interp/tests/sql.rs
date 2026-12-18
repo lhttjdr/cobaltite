@@ -3910,9 +3910,17 @@ fn host_text_in_the_character_set_of_the_client() {
     assert_eq!(shift_jis(|| outcome_for(&select(&japanese, "\u{65E5}\u{3042}"), &source(got), true)).0, "BYTES +0000\n");
     let cut = "SQL{SELECT A INTO :NAME:I FROM T}. IF NAME = X'82A093FA20' DISPLAY 'CUT ' I END-IF.";
     assert_eq!(shift_jis(|| outcome_for(&select(&japanese, "\u{3042}\u{65E5}\u{672C}"), &source(cut), true)).0, "CUT +0006\n");
-    // The wave dash, whose bytes the documentation does not give.
-    let (_, result, _) = shift_jis(|| outcome_for(&select(&japanese, "\u{301C}"), &source(got), true));
-    assert!(result.as_ref().unwrap_err().contains("not supported: the character \u{301C} (U+301C) for :NAME, which JA16SJIS"), "{result:?}");
+    // 〜 and ～ of a row are both X'8160' of JA16SJIS; X'8160' is 〜 for the database, and ～ with
+    // JA16SJISTILDE; X'FA5C' is 纊 (Oracle Free 23.26.4, see nls.rs).
+    let wave = "SQL{SELECT A INTO :NAME:I FROM T}. IF NAME = X'8160816020' DISPLAY 'WAVE ' I END-IF.";
+    assert_eq!(shift_jis(|| outcome_for(&select(&japanese, "\u{301C}\u{FF5E}"), &source(wave), true)).0, "WAVE +0000\n");
+    let to_database = |set: &str, text: &str| format!("{}{}", nls(set), answer("DELETE FROM T WHERE A = :NAME", &format!("with = {{ NAME = '{text}' }}\nsqlcode = 0")));
+    let bytes = "MOVE X'8160FA5C' TO NAME. SQL{DELETE FROM T WHERE A = :NAME}. DISPLAY 'SENT'.";
+    assert_eq!(shift_jis(|| outcome_for(&to_database("\"JAPANESE_JAPAN.JA16SJIS\"", "\u{301C}\u{7E8A}"), &source(bytes), true)).0, "SENT\n");
+    assert_eq!(shift_jis(|| outcome_for(&to_database("\"JAPANESE_JAPAN.JA16SJISTILDE\"", "\u{FF5E}\u{7E8A}"), &source(bytes), true)).0, "SENT\n");
+    // ê, which Oracle Free puts as X'EAA5', which is no character of JA16SJIS.
+    let (_, result, _) = shift_jis(|| outcome_for(&select(&japanese, "\u{EA}"), &source(got), true));
+    assert!(result.as_ref().unwrap_err().contains("not supported: the character \u{EA} (U+00EA) for :NAME, which JA16SJIS"), "{result:?}");
     // Without NLS_LANG in the description, and not set: US7ASCII.
     let (_, result, _) = shift_jis(|| outcome_for(&delete(""), &source(&sent), true));
     let error = result.unwrap_err();
