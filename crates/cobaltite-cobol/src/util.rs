@@ -248,6 +248,8 @@ pub fn first(list: &[PathBuf]) -> Option<PathBuf> {
 /// each folder are sorted by name, so results are deterministic.
 pub fn find(paths_in_order: &[PathBuf], filter: &dyn FilenameFilter, selector: Select<'_>) -> Option<PathBuf> {
     for path in paths_in_order {
+        // Also one which is not there: a copybook can come there.
+        cobaltite_core::inputs::folder(path);
         let entries = match std::fs::read_dir(path) {
             Ok(e) => e,
             Err(_) => continue,

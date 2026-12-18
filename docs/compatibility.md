@@ -428,6 +428,17 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 language server do, with the same index, and writes five CSV files (RFC 4180) to the folder `OUT`.
 Paths are relative to the project.
 
+`export` and `find` keep the index in `.cobaltite/index.json` in the project (`--index FILE` puts it elsewhere,
+`--no-cache` keeps nothing), so that the next run indexes only the files for which something changed: the file,
+its settings, this program, or what indexing it read besides it. That is what it is told while it reads the file:
+the folders it listed to find copybooks, so that a copybook which now comes before the one found, in an earlier
+folder or by an earlier extension, or one which was missing, makes it indexed again, also when only a file which
+is not the copybook came into such a folder; the files it read or looked for, such as copybooks, `cobol.dir`, files
+of directives and rule files; and the environment variables it used, and `COBDIR` and `COBOPT`. A file is written
+next to the index and then put in its place, so that it is never half written; one which cannot be read, or which
+this program did not write, gives a warning, and all files are indexed again. Add `.cobaltite/` to the ignored
+files of a repository.
+
 | File | Columns |
 | --- | --- |
 | `calls.csv` | `file`, `line`, `caller`, `callee`, `kind`, `name`, `found`, `unknown`, `known`: one row for each program a call can go to; `found` is the file of that program in the project, empty for an external program; for a call of which the programs are not known, one row with an empty `callee` and why they are not known in `unknown`; `known` is `yes` if all the programs of the call are known, `partly` if only some are, whose rows have the reason in `unknown` (at least these programs), and `no` if none are |

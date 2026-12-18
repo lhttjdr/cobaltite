@@ -5,10 +5,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use cobaltite_api::{Backend, CallEntry, CancelFlag, CopyEntry, FileIndex, Place};
+use cobaltite_api::{Backend, CallEntry, CancelFlag, CopyEntry, FileIndex, IndexJob, Place};
 use cobaltite_backend::CobaltiteBackend;
 use cobaltite_project::Workspace;
 
+use crate::index_cache::{self, Kept};
 use crate::Options;
 
 /// The index of the project of `--project`, or of the current folder.
@@ -18,16 +19,39 @@ fn indexed(o: &Options) -> Result<Index, ExitCode> {
         eprintln!("{}: {e}", root.display());
         ExitCode::from(2)
     })?;
+    let root = workspace.project().root().to_path_buf();
+    let jobs = workspace.jobs(&workspace.programs());
+    // What is kept from the runs before: the files for which nothing changed are not indexed again.
+    let kept = (!o.no_cache).then(|| Kept::load(&o.index.clone().unwrap_or_else(|| root.join(".cobaltite").join("index.json"))));
+    let tool = if kept.is_some() { index_cache::tool() } else { String::new() };
+    let mut kept = kept;
+    let this_run = kept.as_ref().map_or(0, |k| k.runs + 1);
+    let (mut done, mut todo) = (Vec::new(), Vec::new());
+    for job in jobs {
+        match kept.as_mut().and_then(|k| k.take(&job, &tool)) {
+            Some((entry, run)) => done.push((job, entry, run)),
+            None => todo.push(job),
+        }
+    }
+    let mut by_file: HashMap<String, IndexJob> = todo.iter().map(|j| (j.file.clone(), j.clone())).collect();
     let backend = CobaltiteBackend::new();
-    let mut entries = Vec::new();
-    backend.index(workspace.jobs(&workspace.programs()), &mut |p| entries.push(p.entry), &CancelFlag::new());
-    for e in entries {
+    // One whose job is not known by its file is used, but not kept.
+    let mut not_kept = Vec::new();
+    backend.index(todo, &mut |p| match by_file.remove(&p.entry.row.file) {
+        Some(job) => done.push((job, p.entry, this_run)),
+        None => not_kept.push(p.entry),
+    }, &CancelFlag::new());
+    if let Some(k) = &kept {
+        if let Err(e) = k.save(&done, &tool) {
+            eprintln!("{}: {e}", k.path.display());
+        }
+    }
+    for e in done.into_iter().map(|(_, e, _)| e).chain(not_kept) {
         for m in e.row.messages.iter().filter(|m| m.severity == cobaltite_api::Severity::Error).take(1) {
             eprintln!("{}: {}", e.row.file, m.text);
         }
         workspace.add(e);
     }
-    let root = workspace.project().root().to_path_buf();
     Ok(Index { files: workspace.index().cloned().collect(), root })
 }
 

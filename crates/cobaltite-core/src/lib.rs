@@ -1,6 +1,7 @@
 //! Koopa core: the island parser engine, ported from `koopa.core` (Java).
 
 pub mod data;
+pub mod inputs;
 pub mod sources;
 pub mod targets;
 pub mod trees;

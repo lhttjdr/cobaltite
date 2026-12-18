@@ -838,6 +838,19 @@ pub struct FileIndex {
     pub names: Vec<Message>,
     /// What only shows together with other files, see [`crate::Backend::link`].
     pub between: Vec<Message>,
+    /// What indexing the file read besides the file itself.
+    #[serde(default)]
+    pub read: ReadInputs,
+}
+
+/// The folders listed to find copybooks, the files read or looked for (also those which were not
+/// there) and the environment variables used while a file was indexed (`cobaltite_core::inputs`).
+/// What was found in the file is still right while these and the file are the same.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadInputs {
+    pub folders: Vec<String>,
+    pub files: Vec<String>,
+    pub variables: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

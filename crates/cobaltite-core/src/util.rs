@@ -137,6 +137,7 @@ pub fn decode_bytes(bytes: &[u8]) -> String {
 /// Whether a file which is named like a program is one, and not a copybook.
 /// One which cannot be read is no copybook.
 pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
+    crate::inputs::file(path.as_ref());
     std::fs::read(path).map_or(true, |text| text.windows(10).any(|w| w.eq_ignore_ascii_case(b"PROGRAM-ID")))
 }
 
@@ -144,6 +145,7 @@ pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
 /// (`Files.getReader`). Without the mark which some editors put in front of UTF-8, as it
 /// would move the first line by a column, and without the Ctrl-Z with which files of DOS end.
 pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+    crate::inputs::file(path.as_ref());
     let bytes = std::fs::read(path)?;
     let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
     Ok(decode_bytes(&text[..end_of_text(text)]))
