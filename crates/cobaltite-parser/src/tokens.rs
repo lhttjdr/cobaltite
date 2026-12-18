@@ -101,7 +101,7 @@ pub fn cobol_tokens(
         .ignoring_missing_libraries(ignores_libraries)
         .with_dialect(dialect);
     let cuts_ctrl_z = !dialect.is_some_and(|d| d.keeps_ctrl_z());
-    let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone(), cuts_ctrl_z);
+    let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone(), cuts_ctrl_z).with_dialect(dialect);
     // After the copybooks, which can have SQL as well.
     let continuations = ContinuationOfLines::new(Box::new(SqlComments::new(Box::new(sql))));
     let replaced = replacing(Box::new(continuations));
