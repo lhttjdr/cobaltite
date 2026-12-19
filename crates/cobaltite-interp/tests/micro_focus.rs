@@ -2743,33 +2743,41 @@ fn compiled_as_native_code() {
 /// HRRTRHRTCF0T, HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C); `setenv` sets an environment variable on UNIX, which maps
 /// a file (HRRTRHRTCF01S001); a wrong value stops the run with COBRT079 (HRERRHRERR1T), unless
 /// `cobconfig_error_report` is FALSE (HRRTRHRTCF04); a tuner which changes what is not done is refused unless it is
-/// set to its default (`mainframe_floating_point`, HRRTRHRTCF1I); one which changes only the speed or the memory takes
-/// any value (`default_cancel_mode`, HRRTRHRTCF0Y; `memory_strategy`, HRRTRHRTCF0O). Each file is read by a run of
-/// its own, which [`configuration_run`] is, as the configuration is read once when the run starts.
+/// set to its default (`arguments_are_initial`, HRRTRHRTCF0P); one which changes only the speed or the memory takes
+/// any value (`default_cancel_mode`, HRRTRHRTCF0Y; `memory_strategy`, HRRTRHRTCF0O). `mainframe_floating_point`
+/// TRUE asks for the hexadecimal floating point of IBM, which is refused, unless the environment variable
+/// MAINFRAME_FLOATING_POINT, which wins over it, is other than `true` (HRRTRHRTCF1I, HCOMCMFLTPRUNNING,
+/// HCOMCMFLTPS007). Each file is read by a run of its own, which [`configuration_run`] is, as the configuration is
+/// read once when the run starts.
 #[test]
 fn run_time_configuration() {
     let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-configuration", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mapped = dir.join("mapped");
-    let run = |text: &str| {
+    let run_with = |text: &str, floating: Option<&str>| {
         let file = dir.join("cobconfig");
         std::fs::write(&file, text).unwrap();
         let _ = std::fs::remove_file(&mapped);
         let _ = std::fs::remove_file(dir.join("CFGFILE"));
-        let out = std::process::Command::new(std::env::current_exe().unwrap())
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
             .args(["--exact", "configuration_run", "--ignored", "--nocapture", "--test-threads=1"])
             .current_dir(&dir)
             .env("COBCONFIG", &file)
             .env_remove("COBDIR")
             .env_remove("dd_CFGFILE")
             .env_remove("CFGFILE")
-            .output()
-            .unwrap();
+            .env_remove("MAINFRAME_FLOATING_POINT");
+        if let Some(value) = floating {
+            command.env("MAINFRAME_FLOATING_POINT", value);
+        }
+        let out = command.output().unwrap();
         let text = String::from_utf8_lossy(&out.stdout).into_owned();
         let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.to_string());
         let written = if mapped.exists() { "mapped" } else if dir.join("CFGFILE").exists() { "CFGFILE" } else { "none" };
         (shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr))), written)
     };
+    let run = |text: &str| run_with(text, None);
     let date = "set current_year=2001\nset current_month=2\nset current_day=03\nset current_hour=4\nset current_minute=5\nset current_second=6\n";
     assert_eq!(run(date), ("20010203 040506 00".to_string(), "CFGFILE"));
     // A leading 0 makes the number octal (14.3 of cyconf): 010 is 8.
@@ -2781,8 +2789,15 @@ fn run_time_configuration() {
     assert_eq!(run("set cobconfig_error_report=FALSE\nset current_month=13\nset current_year=2001\nset current_day=3\n").0.get(..4), Some("2001"));
     assert_eq!(run("set mainframe_floating_point=FALSE\n").1, "CFGFILE");
     let refused = run("set mainframe_floating_point=TRUE\n").0;
-    assert!(refused.starts_with("not supported: the line \"set mainframe_floating_point=TRUE\""), "{refused}");
+    assert!(refused.starts_with("not supported: the run-time tuner mainframe_floating_point is TRUE"), "{refused}");
     assert!(refused.contains("HRRTRHRTCF1I"), "{refused}");
+    let refused = run("set arguments_are_initial=TRUE\n").0;
+    assert!(refused.starts_with("not supported: the line \"set arguments_are_initial=TRUE\""), "{refused}");
+    // MAINFRAME_FLOATING_POINT wins over the tuner (HRRTRHRTCF1I): any value other than true is IEEE (HCOMCMFLTPS007).
+    assert_eq!(run_with("set mainframe_floating_point=TRUE\n", Some("false")).1, "CFGFILE");
+    let refused = run_with("set mainframe_floating_point=FALSE\n", Some("true")).0;
+    assert!(refused.starts_with("not supported: the environment variable MAINFRAME_FLOATING_POINT is true"), "{refused}");
+    assert!(refused.contains("HCOMCMFLTPEVAR"), "{refused}");
     // One which changes only how CANCEL frees memory, which "プログラムの動作については ... 変わりはありません"
     // (default_cancel_mode, HRRTRHRTCF0Y), with any value which its page allows.
     assert_eq!(run("set default_cancel_mode=0\nset memory_strategy=0x80000001\n").1, "CFGFILE");
@@ -2804,6 +2819,138 @@ fn configuration_run() {
                   DISPLAY D ' ' T(1:6) ' ' S.\n";
     let mut out = Vec::new();
     let shown = match run(&lowered_on(source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()) {
+        Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
+        Err(e) => e.to_string(),
+    };
+    println!("[[{shown}]]");
+}
+
+/// `device_name_detection` (HRRTRHRTCF1S): TRUE, the default, makes stdout the standard output; FALSE makes it a file
+/// of that name. Each configuration is read by a run of its own, [`device_detection_run`].
+#[test]
+fn device_name_detection() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-devices", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |text: &str| {
+        let file = dir.join("cobconfig");
+        std::fs::write(&file, text).unwrap();
+        let _ = std::fs::remove_file(dir.join("stdout"));
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "device_detection_run", "--ignored", "--nocapture", "--test-threads=1"])
+            .current_dir(&dir)
+            .env("COBCONFIG", &file)
+            .env_remove("COBDIR")
+            .env_remove("dd_stdout")
+            .env_remove("DD_stdout")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.replace("\r\n", "\n"));
+        let written = std::fs::read_to_string(dir.join("stdout")).ok().map(|s| s.replace("\r\n", "\n"));
+        (shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr))), written)
+    };
+    assert_eq!(run(""), ("dev\nshown".to_string(), None));
+    assert_eq!(run("set device_name_detection=TRUE\n"), ("dev\nshown".to_string(), None));
+    assert_eq!(run("set device_name_detection=FALSE\n"), ("shown".to_string(), Some("dev\n".to_string())));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The run of [`device_name_detection`]: between `[[` and `]]` what the program writes to the standard output.
+#[test]
+#[ignore]
+fn device_detection_run() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                  SELECT F ASSIGN TO 'stdout' ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
+                  01 A PIC X(3).\nPROCEDURE DIVISION.\nOPEN OUTPUT F WRITE A FROM 'dev' CLOSE F DISPLAY 'shown'.\n";
+    let mut out = Vec::new();
+    let shown = match run(&lowered_on(source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()) {
+        Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
+        Err(e) => e.to_string(),
+    };
+    println!("[[{shown}]]");
+}
+
+/// `command_line_accept` (HRRTRHRTCF0R) TRUE: the first ACCEPT behaves as ACCEPT FROM COMMAND-LINE and those after it
+/// of the same program read the input; a line sequential file on :CI: gets the command line at its first READ and
+/// the input after it (Passing the Command Line, Micro Focus COBOL for UNIX, MPE/iX 5.0). Where the pages do not
+/// agree it is refused: an ACCEPT of another program, a READ after an ACCEPT has taken the command line, and the other
+/// way. FALSE, the default, reads the input. Each case is a run of its own, [`command_line_accept_run`].
+#[test]
+fn command_line_accept() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-command-line", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |text: &str, case: &str| {
+        let file = dir.join("cobconfig");
+        std::fs::write(&file, text).unwrap();
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "command_line_accept_run", "--ignored", "--nocapture", "--test-threads=1"])
+            .current_dir(&dir)
+            .env("COBCONFIG", &file)
+            .env("COBALTITE_CASE", case)
+            .env_remove("COBDIR")
+            .env_remove("MAINFRAME_FLOATING_POINT")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.replace("\r\n", "\n"));
+        shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr)))
+    };
+    let on = "set command_line_accept=TRUE\n";
+    assert_eq!(run("", "accept"), "in1  |in2");
+    assert_eq!(run("set command_line_accept=FALSE\n", "accept"), "in1  |in2");
+    assert_eq!(run(on, "accept"), "x y  |in1");
+    assert_eq!(run(on, "read"), "x y  |in1");
+    assert_eq!(run("", "read"), "in1  |in2");
+    for (case, why) in [
+        ("numeric", "takes only an alphanumeric item"),
+        ("called", "an ACCEPT of another program"),
+        ("read-accept", "an ACCEPT after a READ"),
+        ("accept-read", "a READ of the standard input after an ACCEPT"),
+    ] {
+        let refused = run(on, case);
+        assert!(refused.contains("not supported: with command_line_accept TRUE (HRRTRHRTCF0R)") && refused.contains(why), "{case}: {refused}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The run of [`command_line_accept`], with the arguments `x` and `y` and the input `in1`, `in2`: between `[[` and
+/// `]]` what the program displays, or the error which stops it.
+#[test]
+#[ignore]
+fn command_line_accept_run() {
+    let case = std::env::var("COBALTITE_CASE").unwrap();
+    let procedure = match case.as_str() {
+        "accept" => "ACCEPT A ACCEPT B",
+        "read" => "OPEN INPUT F READ F INTO A READ F INTO B CLOSE F",
+        "numeric" => "ACCEPT N",
+        "called" => "ACCEPT A CALL 'U'",
+        "read-accept" => "OPEN INPUT F READ F INTO A ACCEPT B",
+        "accept-read" => "ACCEPT A OPEN INPUT F READ F INTO B",
+        _ => unreachable!("{case}"),
+    };
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO ':CI:' ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(5).\n\
+         WORKING-STORAGE SECTION.\n01 A PIC X(5).\n01 B PIC X(5).\n01 N PIC 9(3).\nPROCEDURE DIVISION.\n{procedure}\n\
+         DISPLAY A '|' B.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 C PIC X(5).\nPROCEDURE DIVISION.\nACCEPT C.\nEND PROGRAM U.\nEND PROGRAM T.\n"
+    );
+    let programs = lowered_on(&source, Some(cobaltite_rules::Platform::Unix)).unwrap();
+    let (mut out, mut errors) = (Vec::new(), Vec::new());
+    let mut input = "in1\nin2\n".as_bytes();
+    let world = cobaltite_interp::World {
+        input: &mut input,
+        out: &mut out,
+        errors: &mut errors,
+        now: &cobaltite_interp::now,
+        switches: Vec::new(),
+        arguments: vec!["x".into(), "y".into()],
+        debugging: false,
+        mcs: None,
+        described: None,
+        terminal: None,
+    };
+    let shown = match cobaltite_interp::run_in(&programs, world) {
         Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
         Err(e) => e.to_string(),
     };
@@ -2871,6 +3018,104 @@ fn variables_hold_paths_for_micro_focus() {
     let shown = shown(lowered_on(source, None));
     assert!(shown.contains("not supported: the file MFVARDIR/x, which is MFVARDIR/x on Windows and"), "{shown}");
     assert!(shown.contains(cobaltite_rules::Platform::HOW_TO_SET), "{shown}");
+}
+
+/// A program with files of `select` and `fd`, run on a platform with `input`: what it writes to the standard output,
+/// and to the standard error, or the error which stops it, after the output.
+fn on_devices(platform: Option<cobaltite_rules::Platform>, select: &str, fd: &str, procedure: &str, input: &str) -> (String, String) {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
+         DATA DIVISION.\nFILE SECTION.\n{fd}\nWORKING-STORAGE SECTION.\n01 A PIC X(5).\n01 S PIC XX.\nPROCEDURE DIVISION.\n{procedure}\n"
+    );
+    let programs = lowered_on(&source, platform).unwrap();
+    let (mut out, mut errors) = (Vec::new(), Vec::new());
+    let mut input = input.as_bytes();
+    let world = cobaltite_interp::World {
+        input: &mut input,
+        out: &mut out,
+        errors: &mut errors,
+        now: &cobaltite_interp::now,
+        switches: Vec::new(),
+        arguments: Vec::new(),
+        debugging: false,
+        mcs: None,
+        described: None,
+        terminal: None,
+    };
+    if let Err(Failure::Program { text, .. }) = cobaltite_interp::run_in(&programs, world) {
+        out.extend(text.bytes());
+    }
+    let text = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap().replace("\r\n", "\n");
+    (text(out), text(errors))
+}
+
+/// Device names of Micro Focus, with `device_name_detection` TRUE, its default (HRRTRHRTCF1S). On UNIX :CI: and stdin
+/// are the standard input, :CO: and stdout the standard output, :CE: and stderr the standard error, in their case
+/// (15.2.1 of prdevc, Server Express 4.0 SP2); on Windows also RDR, :CO, ERR, CON for the console, NUL and :BB to
+/// discard, in any case (Table 14-1 of prdevc, Object COBOL 4.1; デバイス名の割り当て, BKFHFHNAMES011). Sequential and
+/// line sequential files can be on them (16.2.2 of prdevc). Records are read from what ACCEPT reads, a line at a
+/// time, so that ACCEPT gets the next one, and written in order with what DISPLAY writes. Printers and ports are
+/// refused, as no page tells what they do.
+#[test]
+fn devices_of_micro_focus() {
+    let unix = Some(cobaltite_rules::Platform::Unix);
+    let windows = Some(cobaltite_rules::Platform::Windows);
+    let lines = |name: &str, file: &str| format!("SELECT {file} ASSIGN TO '{name}' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.");
+    let select = [lines(":CI:", "I"), lines("stdout", "O"), lines(":CE:", "E")].join("\n");
+    let fd = "FD I.\n01 R PIC X(5).\nFD O.\n01 P PIC X(5).\nFD E.\n01 T PIC X(5).";
+    let procedure = "OPEN INPUT I OUTPUT O E READ I ACCEPT A DISPLAY 'D1' WRITE P FROM R DISPLAY A WRITE T FROM 'err'\n\
+                     READ I AT END DISPLAY 'END' END-READ CLOSE I O E DISPLAY S.";
+    assert_eq!(on_devices(unix, &select, fd, procedure, "abc\ndef\n"), ("D1\nabc\ndef  \nEND\n00\n".into(), "err\n".into()));
+    // The same names in another case are refused on UNIX, as 11.0 names them for no platform (HRRTRHRTCF1S).
+    let (shown, _) = on_devices(unix, &lines("STDOUT", "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O.", "");
+    assert!(shown.starts_with("not supported: the file STDOUT, a device by device_name_detection (HRRTRHRTCF1S)"), "{shown}");
+    // LPT1 is a file on UNIX, as PRINTER has it (15.2.3 of prdevc; BKCGCGRMCIS002F004): OPEN INPUT of one not there.
+    let (shown, _) = on_devices(unix, &lines("LPT1", "O"), "FD O.\n01 P PIC X(5).", "OPEN INPUT O DISPLAY S.", "");
+    assert_eq!(shown, "35\n");
+    // Windows: in any case, CON by the mode, NUL discards.
+    let select = [lines("con", "I"), lines("CON:", "O"), lines("err:", "E"), lines("nul", "N")].join("\n");
+    let fd = "FD I.\n01 R PIC X(5).\nFD O.\n01 P PIC X(5).\nFD E.\n01 T PIC X(5).\nFD N.\n01 Q PIC X(5).";
+    let procedure = "OPEN INPUT I OUTPUT O E N READ I WRITE P FROM R WRITE Q FROM 'gone' WRITE T FROM 'e' CLOSE I O E N.";
+    assert_eq!(on_devices(windows, &select, fd, procedure, "xy\n"), ("xy\n".into(), "e\n".into()));
+    for (name, page) in [("LPT1", "printer"), ("prn", "printer"), ("COM1:", "communications port"), ("AUX", "communications port"), ("PUN", "auxiliary")] {
+        let (shown, _) = on_devices(windows, &lines(name, "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O.", "");
+        assert!(shown.starts_with(&format!("not supported: the file {name}, ")) && shown.contains(page), "{shown}");
+    }
+    // Records of the same length, as they are; on the standard input as many bytes as the record has.
+    let select = "SELECT I ASSIGN TO ':CI:' FILE STATUS S.\nSELECT O ASSIGN TO ':CO:' FILE STATUS S.";
+    let fd = "FD I.\n01 R PIC X(3).\nFD O.\n01 P PIC X(3).";
+    let procedure = "OPEN INPUT I OUTPUT O READ I WRITE P FROM R READ I WRITE P FROM R CLOSE I O.";
+    assert_eq!(on_devices(unix, select, fd, procedure, "abcdef"), ("abcdef".into(), String::new()));
+    // What no page tells: I-O, reading the output, files which are not sequential, and headers of records.
+    let refused = |select: &str, fd: &str, procedure: &str, what: &str| {
+        let (shown, _) = on_devices(windows, select, fd, procedure, "");
+        assert!(shown.starts_with("not supported: the file F, ") && shown.contains(what), "{shown}");
+    };
+    refused(&lines("CON", "F"), "FD F.\n01 P PIC X(5).", "OPEN I-O F.", "OPEN I-O of a device");
+    refused(&lines(":CO:", "F"), "FD F.\n01 P PIC X(5).", "OPEN INPUT F.", "reading the standard output");
+    refused(&lines("NUL", "F"), "FD F.\n01 P PIC X(5).", "OPEN INPUT F.", "reading NUL");
+    refused(&lines(":CI:", "F"), "FD F.\n01 P PIC X(5).", "OPEN OUTPUT F.", "writing the standard input");
+    refused(
+        "SELECT F ASSIGN TO ':CO:' ORGANIZATION INDEXED RECORD KEY P FILE STATUS S.",
+        "FD F.\n01 P PIC X(5).",
+        "OPEN OUTPUT F.",
+        "relative or indexed",
+    );
+    refused(
+        "SELECT F ASSIGN TO ':CO:' ORGANIZATION SEQUENTIAL FILE STATUS S.",
+        "FD F RECORD VARYING FROM 1 TO 5.\n01 P PIC X(5).",
+        "OPEN OUTPUT F.",
+        "varying length",
+    );
+    // Where the platform is not known, a name which means something else on the other is refused.
+    let (shown, _) = on_devices(None, &lines("NUL", "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O.", "");
+    assert!(shown.contains(cobaltite_rules::Platform::HOW_TO_SET), "{shown}");
+    let (shown, _) = on_devices(None, &lines(":CO:", "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O WRITE P FROM 'same' CLOSE O.", "");
+    assert_eq!(shown, "same\n");
+    // SORT: USING the standard input, GIVING the standard output.
+    let select = format!("{}\n{}\nSELECT W ASSIGN TO 'work'.", lines(":CI:", "I"), lines(":CO:", "O"));
+    let fd = "FD I.\n01 R PIC X(5).\nFD O.\n01 P PIC X(5).\nSD W.\n01 K PIC X(5).";
+    assert_eq!(on_devices(unix, &select, fd, "SORT W ON ASCENDING KEY K USING I GIVING O.", "b\nc\na\n").0, "a\nb\nc\n");
 }
 
 /// `__windows` and `__unix`, which Micro Focus defines by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K of
@@ -2975,5 +3220,16 @@ fn alphanumeric_items_in_parentheses_are_refused() {
             let errors = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
             assert!(errors.iter().any(|e| e.contains(expected)), "{set}: {procedure}: {errors:?}");
         }
+    }
+}
+
+/// A nonnumeric literal in parentheses on either side of a relation condition (HRLHLHPDF60A, boxed
+/// OSVS VSC2) is compared as the literal, with and without OSVS.
+#[test]
+fn literals_in_parentheses_are_compared() {
+    let data = "01 X PIC X(4) VALUE 'A'.";
+    let procedure = "    IF X = ('A') DISPLAY 'EQ' END-IF\n    IF ('A') = X DISPLAY 'EQ' END-IF\n    IF ('B') NOT = X DISPLAY 'NE' END-IF";
+    for set in ["", "OSVS"] {
+        assert_eq!(shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None)), "EQ\nEQ\nNE\n", "{set}");
     }
 }

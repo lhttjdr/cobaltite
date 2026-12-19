@@ -1584,6 +1584,35 @@ fn flags_of_micro_focus() {
     assert!(texts.iter().any(|t| t == "END-IF: Micro Focus with FLAG\"OSVS\" and FLAGAS\"S\" does not take this if statement, as OSVS does not have it."), "{texts:?}");
 }
 
+/// "A nonnumeric literal can be enclosed in parentheses" in a relation condition, boxed OSVS VSC2 and
+/// not MF (HRLHLHPDF60A, of every version: compatibility-notes.md, Note 22), on either side, as the rule
+/// names none. It needs no word, so it is there without a directive (HRLHLHNOTN); FLAG reports it
+/// only for the dialects which have neither icon: ANS85 and ISO2002. COBOL370, OS390 and ENTCOBOL
+/// have all that is boxed VSC2 (HRLHLHNOTN), and MF every icon.
+#[test]
+fn literals_in_parentheses_in_relations() {
+    let with = |set: &str, statement: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 X PIC X(4).\nPROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n"
+        );
+        let r = parse(&source, "MF");
+        assert!(!skipped_statement(r.tree.as_ref().unwrap()), "{set}{statement}");
+        objections(&source, "MF")
+    };
+    for statement in ["IF X = ('A') DISPLAY X.", "IF ('A') = X DISPLAY X.", "IF ('A') NOT = ('B') DISPLAY X."] {
+        assert_eq!(with("", statement), [""; 0], "{statement}");
+        for flag in ["OSVS", "VSC2", "COBOL370", "OS390", "ENTCOBOL", "MF"] {
+            assert_eq!(with(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), statement), [""; 0], "{flag}: {statement}");
+        }
+        for flag in ["ANS85", "ISO2002"] {
+            assert!(!with(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), statement).is_empty(), "{flag}: {statement}");
+        }
+    }
+    // Two objects in parentheses are an abbreviated combined condition, which all have.
+    assert_eq!(with("$SET FLAG\"ANS85\" FLAGAS\"S\"\n", "IF X = ('A' OR 'B') DISPLAY X."), [""; 0]);
+}
+
 /// FLAG of the other dialects which have icons on the boxes of the Language Reference (HRLHLHNOTN
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
@@ -4833,6 +4862,9 @@ fn reserved_words_of_open_esql() {
     keyword("DECLARE CURSORTYPE CURSOR FOR SELECT A FROM T", "CURSORTYPE");
     keyword("PREPARE QUERY FROM :X", "QUERY");
     keyword("EXECUTE QUERY", "QUERY");
+    // The name of DESCRIBE, in both of its formats (HRDBRHESQL0C).
+    keyword("DESCRIBE QUERY INTO :X", "QUERY");
+    keyword("DESCRIBE SELECT LIST FOR QUERY INTO :X", "QUERY");
     keyword("SELECT A INTO :X FROM FETCHBUFFER", "FETCHBUFFER");
     odbc("SELECT A INTO :X FROM DOMAIN", "DOMAIN");
     odbc("UPDATE T SET ASSERTION = 1", "ASSERTION");
@@ -4843,4 +4875,101 @@ fn reserved_words_of_open_esql() {
     none("01 HENV PIC S9(9) COMP-5.", "GET HENV INTO :HENV");
     // Without OpenESQL, nothing.
     assert_eq!(at(false, x, "SELECT A INTO :X FROM DOMAIN"), Vec::<String>::new());
+}
+
+/// OpenESQL: with `--strict` and `--sql openesql` what the grammar takes beyond the syntax
+/// diagrams of the statements of 埋め込み SQL 文 (HRDBRHESQL25 of Visual COBOL 11.0) is reported,
+/// where no other of those pages has it; the samples of each page are in the `flagged:` lines of
+/// tests/diagrams/openesql. Here: what is said, and that the SQL which goes to the driver, as
+/// CREATE TABLE, is not checked, nor anything without OpenESQL.
+#[test]
+fn syntax_of_open_esql() {
+    let at = |open_esql: bool, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).\n01 Y PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    assert_eq!(at(true, "FETCH ABSOLUTE 2 C1 INTO :X"), ["ABSOLUTE 2: OpenESQL does not take this (HRDBRHESQL0I of Visual COBOL 11.0)."]);
+    assert_eq!(at(true, "AT DB1 OPEN C1"), [format!(
+        "AT in this statement: OpenESQL does not take this ({} of Visual COBOL 11.0).",
+        "HRDBRHESQL05, HRDBRHESQL06, HRDBRHESQL08, HRDBRHESQL0A, HRDBRHESQL0B, HRDBRHESQL0I, HRDBRHESQL0K, \
+         HRDBRHESQL0R, HRDBRHESQL0S, HRDBRHESQL0T, HRDBRHESQL10, HRDBRHESQL11, GUID-39A10776-1CF9-498F-8FD0-200901420695, \
+         GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0, GUID-AA126AF6-2606-4761-BB75-556E77930D79, \
+         GUID-B5756FC8-94C3-4853-AE01-E970C5D90AB4 and BKDBDBESQLS027"
+    )]);
+    // FROM :hvar after INTO :sqlda (HRDBRHESQL0M).
+    assert_eq!(at(true, "PREPARE S1 INTO :Y FROM :X"), Vec::<String>::new());
+    assert_eq!(at(true, "PREPARE S1 INTO :Y FROM 'SELECT A FROM T'"), ["FROM what is not a host variable: OpenESQL does not take this (HRDBRHESQL0M of Visual COBOL 11.0)."]);
+    // What goes to the driver.
+    assert_eq!(at(true, "CREATE TABLE T (A CHAR(1))"), Vec::<String>::new());
+    assert_eq!(at(true, "DELETE FROM T WHERE A = 1"), Vec::<String>::new());
+    // Without OpenESQL.
+    assert_eq!(at(false, "FETCH ABSOLUTE 2 C1 INTO :X"), Vec::<String>::new());
+}
+
+/// The statements of other precompilers in OpenESQL (open_esql.rs, `elsewhere`): what only the
+/// directive PROCOB takes, which needs DBMAN=ADO, for .NET (GUID-3492935C of Enterprise Developer
+/// 7.0); ALLOCATE CURSOR and ASSOCIATE LOCATORS, only with DIALECT=MAINFRAME (GUID-9AF327F1,
+/// GUID-CD58633C of Enterprise Developer 11.0); what no page has; and DECLARE TABLE and SELECT
+/// where the preprocessor does not take them (COBES0115, HRDBRHSQLE0O; COBES0114, HRDBRHSQLE0N).
+#[test]
+fn other_precompilers_in_open_esql() {
+    let at = |open_esql: bool, data: &str, statements: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program(&format!("01 X PIC X(10).\n01 Y PIC X(10).\n{data}"), statements);
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let one = |sql: &str, starts: &str, page: &str| {
+        let said = at(true, "", &format!("EXEC SQL {sql} END-EXEC."));
+        assert!(said.len() == 1 && said[0].starts_with(starts) && said[0].contains(page), "{sql}: {said:?}");
+        assert_eq!(at(false, "", &format!("EXEC SQL {sql} END-EXEC.")), Vec::<String>::new(), "{sql} without OpenESQL");
+    };
+    let procob = "GUID-3492935C-7CBE-4055-A831-B2892E9EB056";
+    one("VAR X IS STRING(10)", "VAR: OpenESQL takes this only with the directive PROCOB", procob);
+    one("EXECUTE BEGIN NULL; END;", "a block of PL/SQL: OpenESQL takes this only with the directive PROCOB", procob);
+    one("INSERT INTO T (A) VALUES ('A') RETURNING A INTO :X", "RETURNING: OpenESQL takes this only with the directive PROCOB", procob);
+    one("FETCH C1 INTO X", "X, a host variable without its colon", procob);
+    one("SELECT A INTO Y FROM T", "Y, a host variable without its colon", procob);
+    one("CALL F1 (:X) INTO :Y", "INTO: OpenESQL takes this only with the directive PROCOB", procob);
+    one("ALLOCATE C1 CURSOR FOR RESULT SET :X", "ALLOCATE CURSOR (GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41", "DIALECT=MAINFRAME");
+    one("ASSOCIATE LOCATORS (:X) WITH PROCEDURE P1", "ASSOCIATE LOCATORS (GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0", "DIALECT=MAINFRAME");
+    for (sql, what) in [
+        ("TYPE X IS VARCHAR(10)", "TYPE"),
+        ("ARRAYLEN X (Y)", "ARRAYLEN"),
+        ("CONTEXT ALLOCATE :X", "CONTEXT"),
+        ("ENABLE THREADS", "ENABLE THREADS"),
+        ("ALLOCATE DESCRIPTOR 'D1'", "ALLOCATE DESCRIPTOR"),
+        ("DEALLOCATE DESCRIPTOR 'D1'", "DEALLOCATE DESCRIPTOR"),
+        ("GET DESCRIPTOR 'D1' :X = COUNT", "GET DESCRIPTOR"),
+        ("SET DESCRIPTOR 'D1' COUNT = 1", "SET DESCRIPTOR"),
+        ("LOB CLOSE :X", "LOB"),
+        ("ALLOCATE :X", "ALLOCATE"),
+        ("FREE :X", "FREE"),
+    ] {
+        one(sql, &format!("{what}: no page of OpenESQL has this statement"), "Enterprise Developer 2.3 to 12.0");
+    }
+    // WITH RETURN, for SQL CLR stored procedures with DIALECT=MAINFRAME (HRDBRHESQL08 of Enterprise
+    // Developer 7.0 to 10.0), and EXEC ADO of ADO.NET (GUID-85E9CEC5 of Enterprise Developer 7.0).
+    one("DECLARE C1 CURSOR WITH RETURN FOR SELECT A FROM T", "WITH RETURN: OpenESQL takes this only in a SQL CLR stored procedure", "HRDBRHESQL08 of Enterprise Developer 7.0 to 10.0");
+    let ado = "EXEC ADO UNBIND CONNECTION END-EXEC.";
+    let said = at(true, "", ado);
+    assert!(said.len() == 1 && said[0].starts_with("EXEC ADO: the embedded ADO statements are of ADO.NET") && said[0].contains("GUID-85E9CEC5"), "{said:?}");
+    assert_eq!(at(false, "", ado), Vec::<String>::new());
+    // SQL of the database goes to the driver, whose reference gives it (EXEC SQL 文, GUID-442862E5):
+    // LOCK TABLE is in the SQL reference of XDB (HRQRRHSQLX3N), not of OpenESQL.
+    assert_eq!(at(true, "", "EXEC SQL LOCK TABLE T IN SHARE MODE END-EXEC."), Vec::<String>::new());
+    // DECLARE TABLE in working-storage, as MDCLGEN writes it, and SELECT in the procedure division.
+    let table = "EXEC SQL DECLARE T TABLE (A CHAR(1)) END-EXEC.";
+    assert_eq!(at(true, table, ""), Vec::<String>::new());
+    let said = at(true, "", table);
+    assert!(said.len() == 1 && said[0].starts_with("DECLARE TABLE in the procedure division") && said[0].contains("HRDBRHSQLE0O"), "{said:?}");
+    assert_eq!(at(true, "", "EXEC SQL SELECT A INTO :Y FROM T END-EXEC."), Vec::<String>::new());
+    let said = at(true, "EXEC SQL SELECT A INTO :Y FROM T END-EXEC.", "");
+    assert!(said.len() == 1 && said[0].starts_with("SELECT outside the procedure division") && said[0].contains("HRDBRHSQLE0N"), "{said:?}");
 }

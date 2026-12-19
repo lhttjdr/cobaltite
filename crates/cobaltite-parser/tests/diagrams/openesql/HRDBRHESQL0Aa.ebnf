@@ -1,0 +1,7 @@
+id: HRDBRHESQL0Aa
+page: HRDBRHESQL0A DELETE (位置指定)
+versions: 4.0-12.0
+place: procedure
+flagged: EXEC SQL FOR :ID1 DELETE FROM TB1 WHERE CURRENT OF C1 END-EXEC | HRDBRHESQL0A has no FOR; "位置指定削除ではホスト配列を使用できません"
+---
+EXEC SQL [ AT db_name ] DELETE FROM table_name WHERE CURRENT OF cursor_name END-EXEC

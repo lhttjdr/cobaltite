@@ -1,0 +1,8 @@
+id: HRDBRHESQL0Sa
+page: HRDBRHESQL0S SELECT DISTINCT (DECLARE CURSOR を使用)
+versions: 2.1-12.0
+place: procedure
+note: the `2` drawn before END-EXEC is no syntax, and is left out
+---
+EXEC SQL [ AT db_name ] DECLARE cursor_name CURSOR FOR SELECT DISTINCT select_list FROM table_list
+  [ select_options ] END-EXEC

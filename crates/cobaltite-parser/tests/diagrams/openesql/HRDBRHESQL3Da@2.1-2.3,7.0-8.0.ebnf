@@ -1,0 +1,9 @@
+id: HRDBRHESQL3Da
+page: HRDBRHESQL3D GET CONNECTION, of Enterprise Developer 2.1 to 2.3 and the English pages of Enterprise Developer 7.0 and 8.0
+versions: 2.1-2.3 7.0-8.0
+place: procedure
+note: EXEC ADO, of 埋め込み ADO 文 (the parent of the page): ADO.NET, for .NET only
+known: EXEC ADO GET CONNECTION INTO :ID3 TRANSACTION INTO :ID1 END-EXEC | MF+OpenESQL accepted | EXEC ADO is of ADO.NET, for .NET; strict mode reports it for native code, whose OpenESQL has DBMAN=ODBC (open_esql.rs)
+known: EXEC ADO GET CONNECTION INTO :ID3 TRAN INTO :ID1 END-EXEC | MF+OpenESQL accepted | EXEC ADO is of ADO.NET, for .NET; strict mode reports it for native code, whose OpenESQL has DBMAN=ODBC (open_esql.rs)
+---
+EXEC ADO GET CONNECTION INTO :conn_obj_hv { TRANSACTION | TRAN } INTO :tran_obj_hv END-EXEC

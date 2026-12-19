@@ -2,7 +2,7 @@ id: HRLHLHDSNI02IMG
 page: HRLHLHDSNI01U962 表の整列
 versions: 3.0-11.0
 place: source
-template: $SET DIALECT"BS2000"
+template: $SET DIALECT"BS2000" SOURCEFORMAT"FREE"
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
 template: ENVIRONMENT DIVISION.

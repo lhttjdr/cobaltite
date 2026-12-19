@@ -1,0 +1,14 @@
+id: HRDBRHESQL0Xa
+page: HRDBRHESQL0X SET OPTION
+versions: 3.0-12.0
+place: procedure
+note: the diagram draws `value` after all the options; DATE to DETECTDATE have their parameter in the second column, and the example `set option date EUR` has no value after it, so value is that of QUERYTIME, LOGINTIME, APPLICATION and HOST. "任意で、オプションとパラメーターの間に等号 (=) を配置することもできます" (the comment of the page)
+flagged: EXEC SQL SET OPTION NOSUCH 1 END-EXEC | not an option of HRDBRHESQL0X
+flagged: EXEC SQL SET OPTION DATE 'X1' END-EXEC | the formats of DATE are USA, EUR, JIS, ODBC, EXTERNAL, ISO and DEFAULT (HRDBRHESQL0X)
+flagged: EXEC SQL SET CURRENT SCHEMA = 'S1' END-EXEC | Db2; "EXECUTE IMMEDIATE は、Microsoft SQL Server に固有の SET 文 ... に対して使用する必要があります" (HRDBRHESQL0H)
+---
+EXEC SQL SET OPTION
+  { { QUERYTIME | LOGINTIME | APPLICATION | HOST } [ "=" ] value
+  | { DATE | TIME } [ "=" ] { USA | EUR | JIS | ODBC | EXTERNAL | ISO | DEFAULT }
+  | { DATEDELIM | TIMEDELIM | TSTAMPSEP } [ "=" ] char
+  | DETECTDATE [ "=" ] { CLIENT | SERVER | OFF } } END-EXEC

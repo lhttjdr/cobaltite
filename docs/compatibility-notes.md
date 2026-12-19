@@ -21,222 +21,882 @@ its own is a version (`MF:NE4.0`), and a level with products stands for the late
 
 ## Micro Focus: Language References and diagrams
 
-For Micro Focus, the grammar follows the Language References which are here (see the last column) where they were read: the 586 boxes of dialects, with their icons, and the rules which the grammar cites. For 3.0 to 11.0 every diagram is compared with the grammar (below), so their syntax is after the manual; before 3.0 it stays "in part". Missing books (as of 2026-12-17): for `MF:1` to `MF:10`, every Language Reference before Object COBOL 4.1, COBOL 3.2 included; that of Server Express 1.0, whose level no source here names (HRCDRHCDIR4E puts Server Express 4.0 to 5.1 at 12); for `MF:12`, those of Net Express 5.1 and of Server Express 4.0 (but SP2), 5.0 and 5.1 but some pages (that of Net Express 5.0 is here, 418 pages); for `MF:13` to `MF:15`, those of Net Express 5.1 with WrapPacks, 6.0 (some pages are here) and Visual COBOL R1; for `MF:16` to `MF:18`, those of Visual COBOL R3 and 2.x, but Enterprise Developer 2.1 in English (426 pages) and the reserved words of Enterprise Developer 2.2 in Japanese, whose whole Language Reference is on the site of amc (`ED22`) and not yet downloaded; for 12.0, its Language Reference (only the release notes are here). For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. Why the cells of these rows are ◐, the notes ⁴ to ⁶ tell.
+For Micro Focus, the grammar follows the Language References which are here (see the last column) where they were read: the 586 boxes of dialects, with their icons, and the rules which the grammar cites. For 3.0 to 11.0 every diagram is compared with the grammar (below), so their syntax is after the manual; before 3.0 it stays "in part". Why the cells of these rows are ◐, the notes ⁴ to ⁶ tell.
 
-The diagrams of Enterprise Developer 11.0 (544, and 84 of the JVM COBOL reference which were found in the fifth batch, 628; Visual COBOL 11.0 has the same) are compared with the grammar chapter by chapter. Each is also transcribed once into a spec, which the test `diagrams_of_micro_focus` checks against the grammar: the levels of its versions take each alternative, optional part and repetition, and `FLAG` reports what goes through a box with none of its icons (`crates/cobaltite-parser/tests/diagrams/`, with the format in its README). A sentence is taken only when the parser skipped none of it: the text which a recovery `-->` of the grammar steps over is tagged water and reported by no message, so the test counts it as a failure (2026-12-18). This found sentences which had passed unparsed: in Micro Focus the XML forms of `SELECT` (`LINE` without `ADVANCING`, `ADDRESS` without `OF`, `CHECK` without `VALIDITY`, HRLHLHXMLS01), `CONSTRAINTS`, `REPOSITORY` and `I-O-CONTROL` with no entry before their period and a period after each constraint (HRLHLHPDF202IMG, HRLHLHPDF211IMG, GUID-C9A2889E), and `DATA SIZE` and `INDEX SIZE` of `DG` (HRLHLHDDGI01U905, U906), now in the grammar; `VALUE OF` with a lone data name or literal and `TOP` or `BOTTOM` without `LINAGE`, which HRLHLHPDF301IMG to 303IMG draw but the pages of the clauses do not (HRLHLHPDF417IMG, HRLHLHPDF321IMG), and `CODE-SET` in `SELECT`, of `DIALECT"RM"` alone (GUID-B364669E), now refused and written `known: ... | refused`; in IBM `UPSI-0` to `UPSI-7` without `IS` and `VALUE OF`, `LINAGE` and `CODE-SET` in an `SD` (pp. 125 and 183 of SC27-8713-03). Six are of strings which the program gives at run time, the kind `run-time`: the arguments of `NUMVAL` and `NUMVAL-C` (HRLHLHPDF735IMG to HRLHLHPDF739IMG) and the item of the `CONTROL` clause (GUID-895E0A58, and GUID-EE1CD0E2 of `DIALECT"RM"`). Their specs have `check:` instead of a place in the program: each sentence goes to the run time, which has to take it, and each `wrong:` string, which the diagram does not make, has to be refused. For `NUMVAL` and `NUMVAL-C` this is `TEST-NUMVAL` and the value of `NUMVAL` in the run time of the interpreter and the native code, and the test `arguments_of_numval` of `cobaltite-java` gives Java the same strings; they found that two commas together were taken, as in `1,,234`, though each comma comes between digits, now refused. For `CONTROL` it is the reading of the words of the item, which ACCEPT and DISPLAY use: the words of the clauses which the page names are taken, and these are refused, each written as `known: ... | refused` with the reason: `ECHO`, `GRID`, `LEFTLINE`, `OVERLINE`, `PROTECT` and `TAB`, whose clauses the screen section does not do; `BLANK` and `ERASE` alone, as their clauses have `LINE` or `SCREEN` and `EOL` or `EOS` (HRLHLHPDF505, HRLHLHPDF50A) and no page tells what the word alone does; and `WINDOW-CREATE`, `WINDOW-REMOVE` and `CONVERT` of `DIALECT"RM"`, as GUID-728852C4 does not tell what the windows are, and the input conversion of `CONVERT` is that of `ACCEPT` of RM/COBOL (its Language Reference 12, p. 259), which the screen section does not do. Such a diagram counts as transcribed: its spec pins what the run time does with each sentence, taken or refused for a reason. The picture string of an external floating-point item (HRLHLHPDF401IMG) is transcribed as the parts of one picture string: the parser takes any picture string, and the analysis checks its form with the rules of Micro Focus and IBM, a sign before the significand and before the exponent, 1 to 16 digits with one decimal point, and the exponent `99` (rule 12 of HRLHLHPDF40G; p. 214 of the Language Reference of Enterprise COBOL 6.4); GnuCOBOL takes other forms, as `9(3)E+99`. `FLAG` does not report the form, as it does not look inside picture strings.
+For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. Missing books (as of 2026-12-17):
 
-The recovery itself is an error now, in every dialect (2026-12-18): what the `-->` at the end of the paragraphs of the ENVIRONMENT DIVISION (`SPECIAL-NAMES`, `I-O-CONTROL`, `CONSTRAINTS`, `CLASS-ATTRIBUTES`, `ASSEMBLY-ATTRIBUTES`, `SOURCE-COMPUTER`, `OBJECT-COMPUTER`, and the bodies of its sections) and of the `FD` and `SD` entries skips is reported by the analysis as "... is not known in ...: the grammar skips it", which refuses the program (`skipped` in `crates/cobaltite-semantics/src/water.rs`, test `water` of cobaltite-semantics). Before that, the text skipped was listed (`COBALTITE_WATER=report`): none in the programs of the COBOL 85 test suite as they are compiled for GnuCOBOL, IBM and the standard of 1985 (test `water_of_the_recovery` of the NIST tests, which with `COBALTITE_GOLDEN=full` checks that there is none), and in the golden programs only in IX302M, NC174A, NC254A, RL302M and SQ302M, whose raw sources have the placeholders `XXXXX053` and `XXXXX090`, which have to be replaced before any compiler takes them. So no program which its compiler takes had text skipped, and no gap of the grammar was left to close.
+- `MF:1` to `MF:10`: every Language Reference before Object COBOL 4.1, COBOL 3.2 included.
+- Server Express 1.0: its Language Reference; no source here names its level (HRCDRHCDIR4E puts Server Express 4.0 to 5.1 at 12).
+- `MF:12`: those of Net Express 5.1 and of Server Express 4.0 (but SP2), 5.0 and 5.1 but some pages. That of Net Express 5.0 is here, 418 pages.
+- `MF:13` to `MF:15`: those of Net Express 5.1 with WrapPacks, 6.0 (some pages are here) and Visual COBOL R1.
+- `MF:16` to `MF:18`: those of Visual COBOL R3 and 2.x, but Enterprise Developer 2.1 in English (426 pages) and the reserved words of Enterprise Developer 2.2 in Japanese, whose whole Language Reference is on the site of amc (`ED22`) and not yet downloaded.
+- 12.0: its Language Reference (only the release notes are here).
 
-Transcribed: 628 of 628 (100%, 2026-12-17), as the test prints it.
+### How the diagrams are checked
 
-The diagrams which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (their list is `lists/old.tsv`, 338 which are syntax) are transcribed too, with the versions of each, so that the specifications give the syntax of each level: 338 of 338 (100%, 2026-12-17), as the test prints it. Five of them are `run-time`, as the same diagrams of 11.0: the arguments of `NUMVAL` and `NUMVAL-C` of 3.0 and 4.0 (lrpdf735, lrpdf736, lrpdf738, lrpdf739), the same as those of 11.0, and the item of the `CONTROL` clause (lrpdf510), which has fewer words than that of 5.0 on and the colours as integers.
+The diagrams of Enterprise Developer 11.0 (544, and 84 of the JVM COBOL reference which were found in the fifth batch, 628; Visual COBOL 11.0 has the same) are compared with the grammar chapter by chapter. Each is also transcribed once into a spec, which the test `diagrams_of_micro_focus` checks against the grammar (`crates/cobaltite-parser/tests/diagrams/`, with the format in its README):
 
-Transcribed in full: the data division, the screen section included, 77 diagrams (2026-12-17; the specs are in [mf/](../crates/cobaltite-parser/tests/diagrams/mf/), and the test `diagrams_of_micro_focus` passes them all); so is the first part of the procedure division, its header, the conditions, the functions, `ACCEPT`, `ADD` and the managed statements, 108 diagrams (2026-12-17). Changed by them: `SYNC` without `ON` and without `END-SYNC`, and `VALUE` before `KEY` in `PERFORM VARYING` over a collection (GUID-B920BABB, GUID-4FAFD785).
+- The levels of its versions take each alternative, optional part and repetition.
+- `FLAG` reports what goes through a box with none of its icons.
+- A sentence is taken only when the parser skipped none of it. The text which a recovery `-->` of the grammar steps over is tagged water and reported by no message, so the test counts it as a failure (2026-12-18).
 
-The second part, from `READ` on: Micro Focus now reports `INVALID` and `NOT INVALID` without `KEY` in `WRITE` at every level and in `REWRITE` from level 20 on, which draw `KEY` underlined (lrpdfc34 of Net Express 3.1, lrpdfc33 and lrpdfc34 of Server Express 4.0 SP2 and of 3.0 to 5.0, HRLHLHPDFC33IMG and HRLHLHPDFC34IMG; HRLHLHPDFC03IMG of 5.0 on, while lrpdfc03 of Object COBOL 4.1 to 4.0 does not underline it); `DELETE`, `READ` and `START` draw it not underlined in every version, as the standard of 1985 has it (HRLHLHPDF818IMG, HRLHLHPDFB09IMG, HRLHLHPDFC17IMG). A bare `END-READ` or `END-REWRITE` is reported by `FLAG"ANS74"`, as 3.0 and 4.0 box it `ANS85` (lrpdfb06 to b10, lrpdfc03), although HRLHLHPDFB06IMG to B10IMG and HRLHLHPDFC02IMG draw it without a box. `FLAG` now reports a `WHEN` of `SEARCH ALL` which has the key on the right, `value = key`, boxed `OSVS` (HRLHLHPDFC06IMG); the keys are those of the `KEY` phrases of `OCCURS`, as the grammar takes any condition after `WHEN`. In `SET` (HRLHLHPDFC03), `SIZE` and `CONTENT` without `OF` are now parsed, and the words which one format alone has carry its icons for `FLAG`: `ADDRESS OF`, `NULL` and `NULLS` VSC2 (format 3), `ENTRY` MF (format 8), the monitor values MF, `=`, `SIZE`, `CONTENT`, literals and arithmetic expressions NET JVM (formats 18 to 21), `ON`, `OFF` and `TRUE` ANS85. `FLAG` tells the formats which only the usages of the names tell apart by the usages of the data division: a pointer, format 3 VSC2 with `TO` and format 5 ISO2002 MF with `UP` or `DOWN`; a procedure pointer, format 8 MF; an object reference, format 9 ISO2002 MF; the pointers of events, monitors, mutexes and semaphores, formats 10 to 17 MF; a condition value, format 20 NET JVM; and `START` with one name which is a data item and no file is format 3, of a thread, MF (HRLHLHPDFC45IMG). Format 21, of a data item of .NET, no usage tells from format 6 (todo.md); pages without icons which draw the same syntax (GUID-EB68BB01 of the JVM COBOL reference, HRLHLHCLAN35IMG and HRLHLHCLAN36IMG of identifiers) have known lines where FLAG follows the boxes of HRLHLHPDFC03. `FLAG` now reports `GIVING` and `RETURNING` of `STOP RUN`, format 2, boxed MF (HRLHLHPDFC20IMG), and `STOP ITERATOR`, NET JVM (GUID-BA83AAC3). In `STRING`, a last group without `DELIMITED` is refused before level 20, as lrpdfc21 of 3.0 and 4.0 draws `DELIMITED` in every group (HRLHLHPDFC07 of 5.0 on boxes the group ANS85 ISO2002 MF). `IN` and `ORDER` after `DUPLICATES` of `SORT` are each optional (HRLHLHPDFC15IMG, HRLHLHPDFC16IMG; they were one bracket). `RECORD` or `RECORDS` after `UNLOCK`, and `OR` between the delimiters of `UNSTRING` (boxed OSVS MF), may be left out from level 20 on, as lrpdfc26 and lrpdfc27 of 3.0 and 4.0 draw them required (HRLHLHPDFC26IMG, GUID-A38A015F of 5.0 on). The narrower `XML PARSE` of Enterprise Developer 3.0 and 4.0 (lrpdfc48, with `PROCESSING PROCEDURE` required) has a spec of its own, as Visual COBOL 3.0 and 4.0 draw HRLHLHPDFC48IMG of 5.0 on.
+This found sentences which had passed unparsed:
 
-Changed so far by the statements from `ALTER` to `XML`: `EXECUTE` as well as `EXEC` (HRLHLHPDF924IMG, HRLHLHPDF906IMG); `DELIMITED SIZE` without `BY` in `ENTRY` of a call prototype (HRLHLHPDF902IMG); `MODE IS BLOCK` of `DISPLAY` and `ENTRY` are now reported where their boxes say (HRLHLHPDF822IMG, HRLHLHPDF902); in `INVOKE`, `LENGTH` without `OF`, the operands after one `BY CONTENT` or `BY VALUE` all passed so, and `AS OBJECT` reported for the standard of 2002 (HRLHLHPDF922IMG); `OPEN` of synchronization items reported where the dialect is not Micro Focus (HRLHLHPDFA12IMG).
+- In Micro Focus, now in the grammar: the XML forms of `SELECT` (`LINE` without `ADVANCING`, `ADDRESS` without `OF`, `CHECK` without `VALIDITY`, HRLHLHXMLS01); `CONSTRAINTS`, `REPOSITORY` and `I-O-CONTROL` with no entry before their period and a period after each constraint (HRLHLHPDF202IMG, HRLHLHPDF211IMG, GUID-C9A2889E); `DATA SIZE` and `INDEX SIZE` of `DG` (HRLHLHDDGI01U905, U906).
+- In Micro Focus, now refused and written `known: ... | refused`: `VALUE OF` with a lone data name or literal and `TOP` or `BOTTOM` without `LINAGE`, which HRLHLHPDF301IMG to 303IMG draw but the pages of the clauses do not (HRLHLHPDF417IMG, HRLHLHPDF321IMG); `CODE-SET` in `SELECT`, of `DIALECT"RM"` alone (GUID-B364669E).
+- In IBM: `UPSI-0` to `UPSI-7` without `IS`, and `VALUE OF`, `LINAGE` and `CODE-SET` in an `SD` (pp. 125 and 183 of SC27-8713-03).
 
-Done: the data division, 77 diagrams (2026-12-17). Changed by it: `AS` of `EXTERNAL`, which the grammar did not take (HRLHLHPDF316IMG, the one diagram of the clause, for files and data: `AS` has `ISO2002` and `MF`, `BY` `MF`); `OCCURS` repeated, an array of arrays (HRLHLHPDF333IMG); a qualified or subscripted name in `LINE`, `COLUMN`, `FOREGROUND-COLOR` and `BACKGROUND-COLOR` of a screen item, and `LINE` with a name and no sign (HRLHLHPDF519IMG, HRLHLHPDF508IMG, HRLHLHPDF512IMG, HRLHLHPDF503IMG); `PROMPT` without `CHARACTER` before its value, and `BLOCK CONTAINS` without `RECORDS` or `CHARACTERS`, now reported (HRLHLHPDF524IMG, HRLHLHPDF312IMG); the icons `NET` and `JVM` of `CUSTOM-ATTRIBUTE` and `NET` of `EVENT` (GUID-BAE7479C, GUID-2A637728). The boxes with `MF` inside the screen section need no marks of their own: the section is boxed `XOPEN` and `MF`, and no dialect of FLAG has `XOPEN` without `MF`.
+### Diagrams of strings given at run time
 
-Transcribed too: the identification and environment divisions, the compilation group and the compiler-directing statements, 72 diagrams (2026-12-17). Changed by them: `TO` and `ON` of `APPLY REORG-CRITERIA` optional, as they are not underlined (HRLHLHPDF211IMG); `SEQUENCE` ends the computer name of `OBJECT-COMPUTER` (HRLHLHPDF203IMG, HRLHLHPDF204); the operators, iterators, enumerations, delegates, value types and attributes in a class `NET` and `JVM` for FLAG, as at the top level; the header of the identification division before `FUNCTION-ID` is that of the function, not a program without `PROGRAM-ID` (HRLHLHPDZ118IMG); leaving out the whole identification division `MF`, now reported for ISO2002 (HRLHLHPDZ113IMG); a list of `CONSTRAINTS ... IMPLEMENTS` without its period no longer takes the `END` of `END CLASS` (HRLHLHPDF212IMG); FLAG reaches the compiler-directing statements, which are read before the program, by the icons of their pages, as it flags all syntax which the dialect does not have (HRCDRHCDIR39): `EJECT` and `SKIP1` to `SKIP3` `OSVS` `VSC2` `MF` (HRLHLHCOMP0P, HRLHLHCOMP0Q), `TITLE` `VSC2` `MF` (HRLHLHCOMP0R), `$DISPLAY`, `$IF`, `$ELSE`, `$END` and `$REGION` `MF` (HRLHLHCOMP0K to HRLHLHCOMP0N, GUID-9D3EA245), `>>DEFINE`, `>>IF` and `>>EVALUATE` `ISO2002` `ENT` `MF` (GUID-1A4F8633, GUID-FA468BC8, GUID-6AF0F900), `JAVA-CALLABLE` and `JAVA-SHAREABLE` `ENT` `MF` (GUID-A5EBE446 of 9.0), `REPLACE` `ANS85` (HRLHLHCOMP03); an empty compilation group, or one of directives alone, reported without a word for the dialects of FLAG without `ISO2002` and `MF` (GUID-2E962680) and for GnuCOBOL, as cobc 3.2 refuses both ("PROGRAM-ID header missing"); text after the condition of `>>IF` on its line, which Micro Focus now objects to, as the directive fits on its line and text-1 starts on a new one (GUID-FA468BC8); a boolean literal as a condition, `>>IF B"1"` (GUID-0A232387), which was taken as an unknown condition and is now parsed and worked out. Not changed: a program of `END PROGRAM name.` alone, which the drawing allows (HRLHLHPDZ113IMG), stays refused, as program-name-1 is the name which a Program-ID paragraph before it declares (HRLHLHPDF102; End Markers in `lrpdf1` of Net Express 4.0). The other differences between these drawings and the grammar are written in the specs as `known:`, each with the page which explains it; by page: HRLHLHPDF101, `END FACTORY` and `END STATIC` each close their own part (HRLHLHPDF102), `USING` of `CLASS-ID` and `INTERFACE-ID` is `NET` `JVM` (CLASSIDID2010IMG, INTERFACEID2010IMG), and a source of nothing is the empty compilation group, not a program of nothing; HRLHLHPDF102, no `END PROGRAM` under FLAG"ANS74", whose standard has no end markers; HRLHLHPDF209, `ASSIGN` and `FILE STATUS` are one clause for all files, as format 1 (HRLHLHPDF206IMG) has them without a box, `PASSWORD` needs OSVS, DOSVS or VSC2, which reserve it, and `LOCK MODE` and `SHARING` are not told apart by organization; HRLHLHPDF20A and HRLHLHPDFX01, `APPLY` and `REMARKS` need the directives which reserve their words (HRLHLHARES01U005); HRLHLHPDFX04, `STATIC` is reserved only for managed COBOL; HRLHLHCOMP0D to HRLHLHCOMP0I, `BASIS`, `DELETE`, `INSERT`, `-INC` and `++INCLUDE` need `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET` (HRLHLHCOMP0C, HRCDRHCDIRB7), which are refused.
+Six are of strings which the program gives at run time, the kind `run-time`: the arguments of `NUMVAL` and `NUMVAL-C` (HRLHLHPDF735IMG to HRLHLHPDF739IMG) and the item of the `CONTROL` clause (GUID-895E0A58, and GUID-EE1CD0E2 of `DIALECT"RM"`). Their specs have `check:` instead of a place in the program: each sentence goes to the run time, which has to take it, and each `wrong:` string, which the diagram does not make, has to be refused. Such a diagram counts as transcribed: its spec pins what the run time does with each sentence, taken or refused for a reason.
 
-Done too: the identification and environment divisions, the compilation group and the compiler-directing statements, 72 diagrams (2026-12-17). Changed by them: a qualified or subscripted identifier as an operand of `COPY ... REPLACING`, for all dialects, as the standard has it too (HRLHLHCOMP02IMG); the icons `ISO2002` and `MF` of `LEADING` and `TRAILING`; a second source unit in a compilation group, now reported for ANS85, COBOL370, OS390 and ENTCOBOL, and a compilation group without one, taken for Micro Focus and the standard of 2002 (HRLHLHPDF101); the operator after `END OPERATOR` (HRLHLHPDF102; the format of HRLHLHPDF101 leaves it out, so it is optional); the icons `NET` and `JVM` of `END STATIC`, of `STATIC`, the attribute clause and `USING` of `CLASS-ID`, of `SYNC`, `EXTENSION`, the access modifiers, `REDEFINE`, `ABSTRACT`, `FOR`, the attribute clause and `USING` of `METHOD-ID`, of the attribute clause and `USING` of `INTERFACE-ID`, and of `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES`; the icons of the specifiers of `REPOSITORY`; `EXCLUSIVE` and `ROLLBACK` (`MF`) and `MULTIPLE` (`ISO2002`) of `LOCK MODE`, and `=` (`MF`) and `SOURCE IS` (`ISO2002`) of a split key (GUID-7691A938); the header of the configuration section left out, `MF` (GUID-D063F048). Not changed: `BASIS`, `DELETE`, `INSERT`, `-INC` and `++INCLUDE` stay for the directives which give them (`PREPROCESS(BASIS)`, `LIBRARIAN`, `PANVALET`); `OFF OVERRIDE` of `>>DEFINE`, which the diagram does not have, goes to the unknown directives anyway; the delegate has `NET` and `JVM` in one diagram and `NET` in the others, which no dialect of FLAG tells apart.
+- `NUMVAL` and `NUMVAL-C`: checked by `TEST-NUMVAL` and the value of `NUMVAL` in the run time of the interpreter and the native code; the test `arguments_of_numval` of `cobaltite-java` gives Java the same strings. They found that two commas together were taken, as in `1,,234`, though each comma comes between digits; now refused.
+- `CONTROL`: checked by the reading of the words of the item, which ACCEPT and DISPLAY use. The words of the clauses which the page names are taken. These are refused, each written as `known: ... | refused` with the reason:
+  - `ECHO`, `GRID`, `LEFTLINE`, `OVERLINE`, `PROTECT` and `TAB`, whose clauses the screen section does not do;
+  - `BLANK` and `ERASE` alone, as their clauses have `LINE` or `SCREEN` and `EOL` or `EOS` (HRLHLHPDF505, HRLHLHPDF50A) and no page tells what the word alone does;
+  - `WINDOW-CREATE`, `WINDOW-REMOVE` and `CONVERT` of `DIALECT"RM"`, as GUID-728852C4 does not tell what the windows are, and the input conversion of `CONVERT` is that of `ACCEPT` of RM/COBOL (its Language Reference 12, p. 259), which the screen section does not do.
 
-Done too: the concepts of the language (part 1) and the additional topics of part 3 (the report writer, debugging, segmentation, the double-byte characters, the extensions of object-oriented COBOL and of XML, and the other dialects), 77 diagrams (2026-12-17). Changed by them: an arithmetic expression as a subscript after a qualifier, which only a name without one could have, reported as that one is for ANS85, COBOL370, OS390 and ENTCOBOL (HRLHLHCLANU045F002, HRLHLHCLAN26IMG); `OMITTED` as an argument of an inline method invocation (HRLHLHCLAN33IMG); `ADDRESS OF PROGRAM` for Micro Focus, without `PROCEDURE` and `FUNCTION`, which that page does not have (HRLHLHCLAN36IMG); a segment number in the header of a declarative section, and at least one operand of `USE FOR DEBUGGING` (HRLHLHDEBU04IMG, HRLHLHPDF601IMG); the division header before `CLASS-OBJECT` (HRLHLHOOXT05IMG); `INVOKED` needed and `AS` not, also after `OR` (HRLHLHOOXT08IMG; the grammar had it the other way round), where a signature with `FUNCTION` defines no statement; `USAGE` left out before `DISPLAY` in a report group, and `SEPARATE` needed by `SIGN` there (HRLHLHRWRI21IMG, HRLHLHRWRI0Y). The boxes of the file description of the report writer and of `CODE` (HRLHLHRWRI01IMG, HRLHLHRWRI05IMG) can be read when enlarged three times, and match the grammar. Not changed: `ZEROS` of `BLANK WHEN` in a report group has `OSVS` and `MF` but not `VSC2`, and no dialect of FLAG with `VSC2` has the report writer; the formats of RM/COBOL and BS2000 are those of `DIALECT"RM"` and `DIALECT"BS2000"`, which are refused.
+The picture string of an external floating-point item (HRLHLHPDF401IMG) is transcribed as the parts of one picture string. The parser takes any picture string, and the analysis checks its form with the rules of Micro Focus and IBM: a sign before the significand and before the exponent, 1 to 16 digits with one decimal point, and the exponent `99` (rule 12 of HRLHLHPDF40G; p. 214 of the Language Reference of Enterprise COBOL 6.4). GnuCOBOL takes other forms, as `9(3)E+99`. `FLAG` does not report the form, as it does not look inside picture strings.
 
-Transcribed as specs: all 77 (2026-12-17). The 12 formats of RM/COBOL and BS2000 set the refused dialect, and known lines pin what happens now: the sentences which no level of Micro Focus takes are refused, and FLAG reports the others, as their pages have no icons and the syntax is for the dialect alone (HRLHLHDRMF01, HRLHLHDSNI01). A text name qualified by a library name (HRLHLHCLAN22IMG) has the icons `MF` and `XOPEN` under its format, but the page of `COPY` draws it outside any box (HRLHLHCOMP02IMG), which FLAG follows; known lines pin the disagreement. Changed by them: FLAG reports the object-oriented syntax of Micro Focus for the dialects without `MF` (the class control paragraph, `OBJECT SECTION` in a class, `WITH DATA`, `EXTERNAL` and `EXTEND` of `CLASS-ID`, `CLASS-OBJECT`, methods inside the class body, a literal as a method name, the inline invocation; HRLHLHOOXT01IMG to 09IMG), `IDENTIFIED BY`, `MF` (HRLHLHXMLS04IMG), the literals `N` and `NX`, `ISO2002` `MF`, `U` and `UX`, `ENTCOBOL` `MF`, and `N` of the double-byte characters, `VSC2` `MF` (HRLHLHCLAN31IMG, HRLHLHCLAN32IMG, GUID-384CA591, GUID-9CE96DF9, HRLHLHDBCS01IMG), `DISPLAY-1`, `VSC2` `MF`, and `NCHAR` and `JAPANESE`, `MF` (HRLHLHDBCS02IMG, HRLHLHEDBC01IMG); a relative subscript of a data name, `ANS85`, now reported for ANS74, while that of an index name is of the standard of 1974 and is not; `(DN2 + DN3)` is an arithmetic expression, not a relative subscript (GUID-651DDF89). `READY TRACE` and `RESET TRACE`, which the directives read before the program, are reported by FLAG of the dialects without the icons `OSVS` and `VSC2` of their pages (HRLHLHDEBU08, HRLHLHDEBU09), as the other compiler-directing statements are. Not changed: a name without `FUNCTION` is a function only after the `REPOSITORY` paragraph names it, so without one it stays a data name (HRLHLHCLAN30IMG).
+### Skipped text is an error
 
-Done too: the first part of the procedure division (its header, the conditions, the functions, `ACCEPT`, `ADD` and the managed statements), 108 diagrams (2026-12-17). Changed by it: `END-SYNC` optional (GUID-B920BABB); `ACCEPT ... FROM ENVIRONMENT` for Micro Focus, format 6 of Enterprise Developer 4.0 to 11.0 (GUID-8DFE6307), which the grammar had for `DIALECT"ACU"` alone; `ESCAPE` without `KEY`, and the exception phrases with the other operands of format 3, now reported for Micro Focus (HRLHLHPDF803IMG); `RANDOM` with empty parentheses (HRLHLHPDF745IMG) and `PERFORM ... FOREVER` now only for GnuCOBOL, as no manual of Micro Focus has them (checked for `FOREVER`: `PERFORM` of Enterprise Developer and Visual COBOL 3.0 to 11.0, Net Express 3.0 to 4.0 and Server Express 2.0, where the word is only one of the `RETRY` phrase of ISO2002); the icon `MF` of `FRACTION-PART`, `LENGTH-AN`, `DECLARE` and `INSTANCE OF`, and `NET` and `JVM` of `CREATE` and `RESET` of a collection, of the collection and resource forms of `PERFORM`, and of `GIVING` in place of `USING`, `AS` after a parameter and after the returned item, and `YIELDING` in the header of the procedure division (GUID-A39F9673); `COL` of `ACCEPT` format 4, boxed `MF` (HRLHLHPDF804IMG). Not changed: an in-line `PERFORM` of one statement without `END-PERFORM`, which the diagram of 11.0 does not show, stays for Micro Focus, as Enterprise Developer and Visual COBOL 3.0 and Net Express 3.0 to 4.0 have a syntax rule with the icon `MF` that `END-PERFORM` can be left out after a statement.
+The recovery itself is an error now, in every dialect (2026-12-18). What the `-->` at the end of the paragraphs of the ENVIRONMENT DIVISION (`SPECIAL-NAMES`, `I-O-CONTROL`, `CONSTRAINTS`, `CLASS-ATTRIBUTES`, `ASSEMBLY-ATTRIBUTES`, `SOURCE-COMPUTER`, `OBJECT-COMPUTER`, and the bodies of its sections) and of the `FD` and `SD` entries skips is reported by the analysis as "... is not known in ...: the grammar skips it", which refuses the program (`skipped` in `crates/cobaltite-semantics/src/water.rs`, test `water` of cobaltite-semantics).
 
-Done too: the statements from `ALTER` to `XML`, 108 diagrams (2026-12-17). Changed by them: `CHAIN ... USING` without `BY REFERENCE` before `OMITTED`, and with at least one operand (GUID-0A73140E); `SET SIZE OF` with a value for each dimension (GUID-C49355E8) and sub-arrays in parentheses in `SET CONTENT OF` (HRLHLHPDFC03); `BY`, `INTO` and `BY` optional in `START` of a thread (HRLHLHPDFC45IMG); `XML PARSE` without a procedure before any statement (HRLHLHPDFC48IMG); `COMMIT` alone (HRLHLHPDF815IMG); `NAMED` and `CHANGED` once for all operands of `EXHIBIT`, which GnuCOBOL takes before each (HRLHLHPDF12907IMG); `GIVING` only after `EXIT PROGRAM` (HRLHLHPDF911IMG); more procedure names in `GO TO` only with `DEPENDING` (HRLHLHPDF913IMG, HRLHLHPDF914IMG); the icons: no statement after `WHEN`, `MF` in `SEARCH` and `VSC2` `MF` in `SEARCH ALL` (HRLHLHPDFC05IMG, HRLHLHPDFC06IMG, read enlarged three times), the parts of `INVOKE` boxed `MF` (HRLHLHPDF922IMG), more groups of `SET ... TO TRUE` or `FALSE`, `MF` `JVM` `NET` (GUID-5A2A8882), `UNSTRING` without `OR`, `OSVS` `MF`, a literal, an expression and `LENGTH OF` after `BY CONTENT` of `CALL`, `VSC2` `MF`, while an identifier is `ANS85` (GUID-53ED6D97), `END-IF` after `NEXT SENTENCE`, `VSC2` `MF` (GUID-49AC93D0), and `ADDRESS OF` and `NULL` in a comparison of pointers, `VSC2` `MF` (HRLHLHPDF60E). The second alternative of `GO TO` format 1 is boxed `MF`, and `END-STRING` `ANS85`, which the grammar has.
+Before that, the text skipped was listed (`COBALTITE_WATER=report`):
 
-The 442 diagrams of the first count are compared.
+- In the programs of the COBOL 85 test suite as they are compiled for GnuCOBOL, IBM and the standard of 1985: none (test `water_of_the_recovery` of the NIST tests, which with `COBALTITE_GOLDEN=full` checks that there is none).
+- In the golden programs: only in IX302M, NC174A, NC254A, RL302M and SQ302M, whose raw sources have the placeholders `XXXXX053` and `XXXXX090`, which have to be replaced before any compiler takes them.
 
-A second count found 121 more images on the pages of 11.0, under headings other than the general format: 95 syntax diagrams which can be compared with the grammar, 7 which no rule parses (the contents of the control item of `CONTROL` for RM/COBOL, the argument formats of `NUMVAL` and `NUMVAL-C`, the PICTURE string of external floating-point data), and 19 that are not syntax (flowcharts, figures, the notation legend, two that are not images). That makes 544 diagrams in 11.0. The 95 are compared too (2026-12-17). Changed by them: `SERIALIZABLE` in `CLASS-ID` (GUID-FCE41781); an array type, `OCCURS` with sizes or `ANY`, after the type of a parameter, of the returned item and of the parameters of the procedure division header (GUID-C37C8AC1); the method signature anywhere in the list of `METHOD-ID` (GUID-E8D2C1D1); `AND` optional between the two values of a JSON boolean (GUID-003D2E80); `AS` optional, and one `DISJOINING` only, in `COPY ... JOINING` for Micro Focus (HRLHLHCOMP02, formats 3 and 4); `DATE-COMPILED` in a constant (HRLHLHPDF40R); declaratives in the procedure division of an interface, object or factory (HRLHLHPDF615IMG); `>>EVALUATE FALSE`, whose `>>WHEN` is taken when its condition is false (GUID-6AF0F900), which was compared with `FALSE` as a value; the periods after `DECLARATIVES` and `END DECLARATIVES` required, which the grammar let Micro Focus leave out although no diagram shows that (HRLHLHPDF601IMG of 5.0 to 11.0 and `lrpdf601.gif` of 3.0 and 4.0 draw them outside any box); `EQUALS` without `TO` (HRLHLHPDF621IMG); at least one file in `USE` (HRLHLHPDFC28IMG to C30IMG); only zeros, spaces, low and high values after `WHEN` of `JSON GENERATE` and `XML GENERATE` (GUID-27D6C615, GUID-846684AB); the icons: a declarative section header without its period, `OSVS` `MF` like that of any other section (HRLHLHPDF601IMG), and the XML syntax, `MF` (HRLHLHXMLS01 to 13), which FLAG now reports. Not changed: the box of `THREAD-LOCAL` in the skeleton of the file description has `ANS85` in format 1 (HRLHLHPDF301IMG) but `MF` in format 3 and on the page of the clause (HRLHLHPDF303IMG, HRLHLHPDF40O); the grammar keeps `MF`. `POSITIONING` of `WRITE` is now only `AFTER POSITIONING` with an identifier or an integer and `LINES` (HRLHLHPDFC32IMG; "AFTER POSITIONING" in the rules of Object COBOL 4.1 and Net Express 3.0 to 4.0). A declarative section without its `USE` sentence follows the rule of HRLHLHPDF601, `VSC2` `MF` in every manual which has it (Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 2.0 and 4.0, Enterprise Developer 11.0), rather than the box of the diagram, `MF` alone; FLAG"VSC2" no longer reports it. Paragraphs before the first section are reported like those after `DECLARATIVES`, as the box of HRLHLHPDF601IMG (and of `lrpdf601.gif` of 3.0) with `ISO2002` `OSVS` `VSC2` `MF` is outside the brackets of `DECLARATIVES`; the diagram of segmentation (HRLHLHSEGM01IMG) boxes a left-out section header `OSVS` `MF`, but the general format is followed. `RETURNING` in format 1 of the procedure division header gets no `FLAG` term: its box reads `RM`, `ENTCOBOL`, `VSC2*`, `OSVS`, `OS390` and `MVS` (the same image in Enterprise Developer and Visual COBOL 3.0 to 11.0), two of which are no icons of the notation, while the rules give `RETURNING` in a program `MF` (Net Express 3.1 and 4.0, Server Express 4.0) or `ISO2002` `MF` `NET` `JVM` (11.0); the diagram of the older books, `lrpdf603.gif`, is not in the Wayback Machine for Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 or Server Express 2.0 and 4.0 (checked 2026-12-17).
+So no program which its compiler takes had text skipped, and no gap of the grammar was left to close.
 
-Read again enlarged three times, the boxes which could not be read before: `ROUNDED` of `COMPUTE` is boxed `MF` in the diagram of 5.0 to 11.0 (HRLHLHPDF816IMG) but not in `lrpdf816.gif` of 3.0 and 4.0, and it is of the standard of 1974, so it keeps no `FLAG` term; the configuration section (GUID-D063F048: the header `MF`, the section and the computer paragraphs left out `ANS85` `OSVS`, `REPOSITORY` `ISO2002`), the file description of line sequential files (HRLHLHPDF302IMG: the whole format `MF`, `ANS85` where format 1 has it) and an entry without a name (GUID-BAE7479C: `ANS85`) agree with the grammar. The parentheses around `LENGTH OF identifier-4` in `SET ... UP BY` (HRLHLHPDFC11IMG of 4.0 to 11.0) are not taken: the rule of the same page and the diagrams of 3.0 (`lrpdfc11.gif`), Net Express 3.1 and Object COBOL 4.1 have none. `LINE` and `COLUMN` of a screen item without a value (the next line or column) are now reported for the dialects without them, GnuCOBOL among them: a mark followed only by a negative lookahead recorded nothing, so these take the `%at` form.
+### Progress
 
-The diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have (the fifth batch, 2026-12-17): 464 images, of which 10 are the same as in 11.0 and 10 are not to be had (3 are no images, 6 are not on the site for Enterprise Developer 5.0, see reference/README.md, and one of Visual COBOL 8.0); 444 were compared, 21 of them no syntax. 84 of them, of the JVM COBOL reference of Visual COBOL 8.0, are the same bytes as those of 11.0, whose pages were missing here; they are diagrams of 11.0, and its total is 628 (544 and these 84).
+- 11.0: transcribed 628 of 628 (100%, 2026-12-17), as the test prints it.
+- The diagrams which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (their list is `lists/old.tsv`, 338 which are syntax) are transcribed too, with the versions of each, so that the specifications give the syntax of each level: 338 of 338 (100%, 2026-12-17), as the test prints it. Five of them are `run-time`, as the same diagrams of 11.0: the arguments of `NUMVAL` and `NUMVAL-C` of 3.0 and 4.0 (lrpdf735, lrpdf736, lrpdf738, lrpdf739), the same as those of 11.0, and the item of the `CONTROL` clause (lrpdf510), which has fewer words than that of 5.0 on and the colours as integers.
+- The 442 diagrams of the first count are compared.
 
-Taken from the older diagrams for Micro Focus: `ADD` without `TO` before `GIVING` (`lrpdf807` of 3.0 and 4.0 boxes "... TO" ANS85 OSVS, so leaving it out is of the standard of 1974, and the rules of all versions add up the operands before `GIVING`); `CALL [... AS] NESTED` and `CALL ... AS` a prototype (`lrpdf829` of 3.0, ISO2002 MF); `SHARING WITH READ ONLY` (`lrpdf206` to `209` of 3.0; at level 19 only, as 4.0 does not have it); and the header of the working-storage section left out where it comes first after `DATA DIVISION`, at levels 20 and 21 (GUID-CDE1F36E of 5.0 to 7.0 boxes its brackets MF, as those of `DATA DIVISION` and `FILE SECTION`; without the header of the division a wrong entry would start another data division, so not there). Not taken: `COMMUNICATION SECTION`, which the outline of 3.0 names but no manual of Micro Focus gives syntax for; and what looks drawn wrong: `literal SIZE identifier` in `CHAIN` (3.0; 11.0 has `integer SIZE integer`), `END PROGRAM` without a period (`lrpdf113`), `TO` not underlined in `SET` of an object reference, the ellipsis on the sources in `SET` of .NET data. The rest is the same as in 11.0, a part of it, or differs only in icons.
+### What each part of 11.0 changed
 
-Where the diagrams of 3.0 to 5.0 differ from those of 6.0 to 11.0, the grammar tells the levels apart (19 is 3.0 and 4.0, 20 is 5.0, 21 is 6.0 and 7.0, 22 is 8.0 and 9.0), and the known lines of the older specs became assertions. Before level 21: `RELATIVE KEY` only right after `ACCESS MODE`, and required with `RANDOM` and `DYNAMIC` of a relative file (`lrpdf208`, HRLHLHPDF208IMG of 4.0 and 5.0); `WITH` before `LOCK ON` and `ROLLBACK`; `SUPPRESS` with a literal without `ALL`, which 6.0 to 11.0 draw as required (GUID-7691A938); and none of `DUPLICATES` and `SUPPRESS` on the prime key, `NO DUPLICATES` and `GROUP-USAGE UTF-8`, which came with 6.0 (HRLHLHPDF206IMG, GUID-7691A938, HRLHLHPDF422IMG). Before level 20: `SYMBOLIC CHARACTERS` only, `NUMERIC SIGN` without `LEADING` and without `CHARACTER`, no `XML-SCHEMA` (`lrpdf204`, HRLHLHPDF205 of 3.0); no literal after `FROM` in `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03); in `METHOD-ID` no `SYNC`, `STATIC`, `EXTENSION`, attribute clause or `USING`, and the access modifiers, `FINAL` and `ABSTRACT` only after `IS` (lrpdf109). Kept at level 19, although lrpdfx03 of 3.0 and 4.0 does not draw them: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute clause and the modifiers without `IS` in `CLASS-ID`, which the class header of the managed COBOL reference of 3.0 has (GUID-44DDA603); and `THREAD-LOCAL` in the file description, which lrpdf301 to lrpdf303 do not draw but syntax rule 1 of the `THREAD-LOCAL` clause of 3.0 and 4.0 allows (HRLHLHPDF40O). Refused from level 20: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT` in `CLASS-ID`, which 3.0 and 4.0 write (lrpdfx03; 5.0 to 11.0 write one `IS` before them all, CLASSIDID2010IMG), but for `IS FINAL IS ABSTRACT` of object COBOL (HRLHLHOOXT02); and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID` (lrpdf109), whose place the attribute clause takes, `ATTRIBUTE` alone (GUID-AFDE1C5D, GUID-88EDFF44). A program without its header and divisions is taken at every level, 19 too (lrpdf113 of 3.0). Kept at every level, as the rules allow what a drawing leaves out: a device name without a file name (HRLHLHPDF209 of 11.0: `DISK` alone names the file of `VALUE OF FILE-ID`, or else file-name-1, and the keyword is ignored only when a name follows), `BINARY SEQUENTIAL` (GUID-C343BC7C and HRLHLHDRMF01U904 of 3.0), `FILE STATUS` without `IS` (the example of HRLHLHXMLS01 of 11.0), `PICTURE SYMBOL` (the rules of HRLHLHPDF205 of 3.0), `NUMERIC SIGN TRAILING` without `SEPARATE` (GUID-120E9C49 of 3.0 to 11.0), `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES` (GUID-5D2A7FDC of 3.0 to 11.0), the end markers of .NET (pages of 3.0: HRLHLHCPRO01U944, HRLHLHPDFX11, HRLHLHCPRO01U992, HRLHLHPDFX13, HRLHLHPDFX12), and `END METHOD` without a name (GUID-123C80FB). `FLAG` takes the boxes of the level: an icon in a mark may name levels (`ICONISO2002>=21`), and the diagram test checks `FLAG` at the last level of the versions of a spec. So `LOCK MODE` is boxed MF and XOPEN before level 21, ISO2002 too from 21 on; before 21, `OPTIONAL` of relative and indexed files and `INDEXED` without `ORGANIZATION` are boxed ANS85 (XOPEN from 21 on), and `ALTERNATE` without `RECORD` OSVS, VSC2 and MF; `WHEN SET TO FALSE` is boxed MF at 19, ISO2002 from 20, ENT from 21 (HRLHLHPDF415IMG, GUID-EF1A710F); a split key in `READ` MF at 19, ISO2002 and MF from 20 (`lrpdfb10`, HRLHLHPDFB10IMG); in `SET`, `ADDRESS` without `OF` ISO2002 and MF below level 22, as 4.0 to 6.0 have format 4 beside format 3, with `OF` not underlined (HRLHLHPDFC55IMG, HRLHLHPDFC10IMG), and `FALSE` of format 2 under the icon ANS85 of the format at 19 and 20, boxed MF, ENT and ISO2002 from 21 (HRLHLHPDFC09IMG, GUID-5A2A8882); `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` under the icons ISO2002 and MF of their pages at 19, without a box (lrpdfx03, lrpdf109), boxed NET and JVM from 20. `FLAG` does not report format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET: only the types of the .NET assemblies, which Cobaltite does not read, tell it from format 6 (identifier-5 TO identifier-6, HRLHLHPDFC12IMG); known lines in the specs of GUID-CAD90412 pin this. Where 3.0 alone differs from 4.0 (the line sequential format boxed ISO2002 too, `lrpdf207`; COMP-5 boxed MF, XOPEN and OS390), level 19 stands for 4.0 as well, and `FLAG` follows 4.0.
+**The data division**, the screen section included, 77 diagrams, transcribed in full (2026-12-17; the specs are in [mf/](../crates/cobaltite-parser/tests/diagrams/mf/), and the test `diagrams_of_micro_focus` passes them all). Changed by it:
 
-The 84 diagrams of the JVM COBOL reference of 11.0 brought, for Micro Focus: an indexer, `INDEXER-ID` with the header of a procedure division and `END INDEXER` (GUID-3148BD21); a type of attributes, `ATTRIBUTE-ID` ... `END ATTRIBUTE` (GUID-61E69698), and `NAME` before a property in an attribute (GUID-88EDFF44); the words `PROCEDURE DIVISION` before the accessors of a property (GUID-DC9A6B61); `YIELDING` in a signature (GUID-6B8BB4BF); `PARAMS` in the header of a procedure division (GUID-ED0FD1A6); `CONSTRAINTS` with `IS` left out, as it is not underlined in HRLHLHPDF212IMG either, and with type specifiers (GUID-C9A2889E); level 78 with a type, `STATIC`, an access modifier and attributes (GUID-AD6B1202, GUID-F371F594); and the expressions `TABLE OF` without a type or with `SIZE`, `PARAM`/`PARAMETER` before a named argument and `PROP`/`PROPERTY` before the initializer of a property, `NAME OF TYPE ...` (`NAME OF` a member alone stays a qualified data name), `CONTAINS`, `AWAIT` and `INVOKE AWAIT` (NET), `RUN` and `METHOD` (GUID-CF8F85BD).
+- `AS` of `EXTERNAL`, which the grammar did not take (HRLHLHPDF316IMG, the one diagram of the clause, for files and data: `AS` has `ISO2002` and `MF`, `BY` `MF`);
+- `OCCURS` repeated, an array of arrays (HRLHLHPDF333IMG);
+- a qualified or subscripted name in `LINE`, `COLUMN`, `FOREGROUND-COLOR` and `BACKGROUND-COLOR` of a screen item, and `LINE` with a name and no sign (HRLHLHPDF519IMG, HRLHLHPDF508IMG, HRLHLHPDF512IMG, HRLHLHPDF503IMG);
+- `PROMPT` without `CHARACTER` before its value, and `BLOCK CONTAINS` without `RECORDS` or `CHARACTERS`, now reported (HRLHLHPDF524IMG, HRLHLHPDF312IMG);
+- the icons `NET` and `JVM` of `CUSTOM-ATTRIBUTE` and `NET` of `EVENT` (GUID-BAE7479C, GUID-2A637728).
 
-From Enterprise Developer 9.0, which 10.0 left out: `PERFORM VARYING AUTO`, `THROUGH` a literal, `VARYING ... UNTIL EXIT`, `USING` with more declarations or `AUTO` (GUID-0A827FF0), and `BY REFERENCE`, `VALUE` or `CONTENT` in a section called as a function (GUID-507DB86F). 10.0 and 11.0 report these (`MF<23`), and parameterized sections as a whole (GUID-5F718DAC, GUID-7241BE36 and GUID-B798A606 of 9.0, which have no page in 10.0 and 11.0); test: `micro_focus_by_the_jvm_cobol_reference`. `OTHERWISE` in `IF` (GUID-59F456BD) is not taken without `OSVS`, `DOSVS` or `VSC2"1"` or `"2"`: only these reserve it (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN). `COMPUTE` of boolean items (format 2 of HRLHLHPDF809) was already taken through the boolean operators of an arithmetic expression.
+The boxes with `MF` inside the screen section need no marks of their own: the section is boxed `XOPEN` and `MF`, and no dialect of FLAG has `XOPEN` without `MF`.
 
-Of the images under other headings than the general format, these changed the grammar (2026-12-17): `EXCLUSIVE` without `OR` in a constant expression, as `OR` is not underlined (GUID-B76959B4); the position specification, `ERASE`, and the operands and `UPON` of `EXHIBIT` of Microsoft COBOL only with `MS` (HRLHLHDMSO01U908, U910, U911), and `LOCKING` and `START ... LOCK WAIT` reported by FLAG of every dialect, as that chapter has no icons (U913, U914, U916); `CALL PROGRAM` of Data General Interactive COBOL with `DG` (HRLHLHDDGI01U914, HRCDRHCDIR2O); format 4 of `VALUE` of Siemens BS2000 COBOL with `BS2000`, which `DIALECT"BS2000"` sets (HRLHLHDSNI01U936); `>>EVALUATE FALSE` with the icon `MF` alone (GUID-6AF0F900); the label declaratives with `OSVS` and `VSC2` (HRLHLHPDFC0C); `INVALID KEY` of a `WRITE` to a sequential file (`OSVS`, `VSC2`, `MF`) and `TYPE` type-name (GUID-40C97453) reported by FLAG.
+**The first part of the procedure division** (its header, the conditions, the functions, `ACCEPT`, `ADD` and the managed statements), 108 diagrams, done (2026-12-17). Changed by it:
 
-The procedure division (HRLHLHPDF601IMG, HRLHLHPDF602IMG) boxes the period after a paragraph name and after a section header `OSVS` with a dashed line. No notation explains a dashed box: HRLHLHNOTN of 11.0, and lrfrnt of Net Express 4.0 and Object COBOL 4.1, explain boxes, their icons and double-ruled boxes only; lrpdf602.gif of Server Express 4.0 SP2 draws the same dashed box, and lrpdf6 of Net Express 3.0 and 4.0, Object COBOL 4.1 and Server Express 2.0 says nothing about leaving the period out; two web searches found nothing (2026-12-17). So the grammar is left as it was: the period after a paragraph name may be left out only before a statement, and the one after a section header before what follows it; FLAG"VSC2" and FLAG of the dialects without the icon `OSVS` report both. The header of the procedure division, boxed `MF` in format 2, can be left out only if no division comes before it and the division begins with a sentence (HRLHLHPDF601 of 11.0 and Visual COBOL 8.0; lrpdf6 of Net Express 3.0 and 4.0, Object COBOL 4.1, Server Express 2.0): such a program is taken at the start of the source or after `END PROGRAM`, and a procedure division without its header after another division is refused, which the grammar took before (2026-12-17). A segment number is an integer literal (HRLHLHSEGM01S008F001), so a paragraph name after a section header without its period is no longer taken as one.
+- `SYNC` without `ON` and without `END-SYNC` (`END-SYNC` optional), and `VALUE` before `KEY` in `PERFORM VARYING` over a collection (GUID-B920BABB, GUID-4FAFD785);
+- `ACCEPT ... FROM ENVIRONMENT` for Micro Focus, format 6 of Enterprise Developer 4.0 to 11.0 (GUID-8DFE6307), which the grammar had for `DIALECT"ACU"` alone;
+- `ESCAPE` without `KEY`, and the exception phrases with the other operands of format 3, now reported for Micro Focus (HRLHLHPDF803IMG);
+- `RANDOM` with empty parentheses (HRLHLHPDF745IMG) and `PERFORM ... FOREVER` now only for GnuCOBOL, as no manual of Micro Focus has them (checked for `FOREVER`: `PERFORM` of Enterprise Developer and Visual COBOL 3.0 to 11.0, Net Express 3.0 to 4.0 and Server Express 2.0, where the word is only one of the `RETRY` phrase of ISO2002);
+- the icon `MF` of `FRACTION-PART`, `LENGTH-AN`, `DECLARE` and `INSTANCE OF`, and `NET` and `JVM` of `CREATE` and `RESET` of a collection, of the collection and resource forms of `PERFORM`, and of `GIVING` in place of `USING`, `AS` after a parameter and after the returned item, and `YIELDING` in the header of the procedure division (GUID-A39F9673);
+- `COL` of `ACCEPT` format 4, boxed `MF` (HRLHLHPDF804IMG).
 
-Transcribed too: the 84 diagrams of the JVM COBOL reference (2026-12-17). Its pages draw no boxes nor icons, so their specs only check that Micro Focus takes each sentence (`flag: none`); `FLAG` is checked by the diagrams of the Language Reference. Changed by them: `ADD ... TO` with more than one operand before `GIVING`, which `FLAG` reports for the dialects without `JVM` (GUID-44434CA3); the arguments of `RUN` of a delegate, named ones too (GUID-23BEDA32); `AWAIT` and `RUN` before an operand start an expression, not a name; `OF` of `SIZE OF` optional, except before `ERROR`, and a literal after it (GUID-59636E7F); any number of clauses and a period after them in `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES`, where an empty paragraph was left to water (GUID-7F66976D, GUID-D063F048); local data items without a header in a property and an indexer, as in a method (GUID-CECE5B23, GUID-C995F192); `INDEXER-ID` without a name, its type first, as every example of the manuals writes it (GUID-DE841EF9); `ATTRIBUTE` and an access modifier after the name of a level-78 field, which were taken for its type (GUID-DFCD0020); signs repeated before an operand, as `- - ID1` (from level 16), and any expression before `INSTANCE OF` (from level 19) (GUID-CF8F85BD). Taken as slips of the drawing, and pinned by `known` lines of the specs: `BY` not underlined in `INSPECT ... REPLACING TRAILING` (GUID-33597538; underlined everywhere else); the ellipsis after the type of `RETURNING` in a method signature (GUID-39FA2022; a method returns one item); names after a data name without `OF` or `IN` (GUID-A564417D; a qualifier takes one, HRLHLHCLANU045). Words in capitals which this reference never underlines (`NEW`, `AS` of a cast, `TYPE OF`, `METHOD`) are taken as required; the period of `ATTRIBUTE-ID`, drawn after the name, is written after the phrases, as the example of GUID-88EDFF44 has it; and the periods of `CONSTRAINTS`, not drawn, as the example of the page and HRLHLHPDF212IMG have them. The pages of this reference are older than 8.0, which renamed the managed COBOL reference (GUID-8C5F2B20 of 3.0 links them; 2026-12-18): 81 of the 89 images whose specs said 8.0-11.0 have the same bytes in the pages of Visual COBOL 3.0 to 7.0 (the RAISE statement not in 4.0, whose page draws another image), so their specs say 3.0-11.0 and every level of the book takes them; the recursive unary-expression is in the page of Enterprise Developer 2.1 too (level 16), instance-of-expression of any expression from 3.0 (level 19; not in 2.3). `AWAIT` and `INVOKE AWAIT` came with 5.0 (level 20; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 45), `NAME OF` and the `CONVERTING` and `SUPPRESS` phrases of JSON with 8.0 (level 22; Cumulative Changes 12.0, p. 41): their specs say `before: flagged`. Tests: `micro_focus_managed_expressions_by_level` in `crates/cobaltite-parser/tests/dialects.rs` and `diagrams_of_micro_focus`.
+Not changed: an in-line `PERFORM` of one statement without `END-PERFORM`, which the diagram of 11.0 does not show, stays for Micro Focus, as Enterprise Developer and Visual COBOL 3.0 and Net Express 3.0 to 4.0 have a syntax rule with the icon `MF` that `END-PERFORM` can be left out after a statement.
 
-Syntax by the release which brought it, from the lists of changes (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0), reported at the level before it in strict mode: from level 18 (2.2 Update 2, p. 84) `NAME`, `TYPE` and `SUPPRESS` of `XML GENERATE`; from level 19 (3.0, p. 68) `AS IF`, a cast which gives null when it fails, which the text of the cast-expression of GUID-CF8F85BD tells of and its drawing does not have; from level 20 (5.0, p. 57) the conditional compilation of ISO 2002, `>>DEFINE`, `>>IF`, `>>ELSE`, `>>END-IF`, `>>EVALUATE`, `>>WHEN` and `>>END-EVALUATE` (GUID-2C559AC9 is not in 3.0 and 4.0); from level 22, by 8.0 (p. 41), `OMITTED` in `NAME` of `JSON GENERATE` and `JSON PARSE`, the `WHEN` phrases of `SUPPRESS` and `CONVERTING`, which GUID-EA039140 and GUID-B0078DBA of 8.0 are the first to draw, and the `NAME OF` expression of JVM COBOL, which from that level is tried before a name qualified by another (`NAME OF TYPE ...`, `NAME OF` a member), and by 9.0 (p. 37) parameterized sections, `PERFORM` of them and a section called as a function, and the directives `>>JAVA-CALLABLE` and `>>JAVA-SHAREABLE`; from level 23 (10.0, p. 32) `FREE ADDRESS OF`, although GUID-AA225442 of 10.0 and 11.0 still draws only `FREE` data-name-1; `ENCODING` in `JSON GENERATE` and `JSON PARSE`, although GUID-EA039140 and GUID-B0078DBA of 10.0 and 11.0 do not draw it, as IBM Enterprise COBOL 6.4 writes it; `ENTRY-NAME` and `ENTRY-INTERFACE` of `FUNCTION-ID`, which 10.0 takes as documentary and no page of Micro Focus draws, as IBM Enterprise COBOL 6.4 writes them (pp. 95, 97 and 114 of its Language Reference: `ENTRY-INTERFACE [IS] {STATIC | DYNAMIC | DLL}`, `ENTRY-NAME [IS] {COMPAT | LONGUPPER | LONGMIXED}`, in either order), also from IBM 6.4. Nothing to mark: `CONSTANT` on data items and `DECLARE` in native COBOL, of 6.0 (p. 51), as managed COBOL had the same syntax before (2.0, p. 101; 2.2 Update 1, p. 88) and the directives `ILGEN` and `JVMGEN`, not the source, make a program managed; `PIC U` of 6.0 (p. 51), which is refused at every level, as items of `USAGE UTF-8` are not supported; the user-defined functions of the dialect ENTCOBOL of 9.0 (p. 37), as `FUNCTION-ID` is drawn from 3.0 on (HRLHLHPDFX08); the call of a Java static method of 9.0, which is a `CALL` of a literal; the constants `__unix`, `__windows`, `__dotnet`, `__jvm` and `__native` of 9.0, which are names in `$IF` (that the preprocessor does not define them is in todo.md). Intrinsic functions by the same lists: `ULENGTH`, `UPOS`, `USUBSTR`, `USUPPLEMENTARY`, `UVALID` and `UWIDTH` from level 18 (2.2 Update 2, p. 84); `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `HEX-OF`, `HEX-TO-CHAR`, `NUMVAL-F`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F` and `TRIM` from level 21 (6.0, p. 50), and so `TEST-DATE-YYYYMMDD` and `TEST-DAY-YYYYDDD` (7.0, p. 45); `COMBINED-DATETIME`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `INTEGER-OF-FORMATTED-DATE`, `SECONDS-PAST-MIDNIGHT`, `SECONDS-FROM-FORMATTED-TIME`, `TEST-FORMATTED-DATETIME` and `UUID4` from level 22 (8.0, p. 41). Test: `micro_focus_by_the_list_of_changes`. Managed COBOL by level: from level 12 `ENUM-ID`, `DELEGATE-ID`, `VALUETYPE-ID`, `PROPERTY-ID`, the modifier `STATIC` and `TRY`, as the reserved words table of Net Express 5.0 and Server Express 5.0 (lhares01) has these words with the directive `NET` and no earlier table has them; that is a table of words, not a diagram, and the products of level 12 before 5.0 (Net Express 4.0) cannot be told apart. The lists of changes date these to 2010 R4 only for JVM COBOL (p. 103). From level 16: `SHARING PARENT`, `EXTENSION`, also with `STATIC` in the header of a method (GUID-77E5950C of 3.0 and 4.0, whose `lrpdf109` is the native header), the `SYNC` statement (the `SYNC` of the tables of words before it is the clause) and `CALL ... GIVING` before `USING` (2010 R4, pp. 103 and 104), `DECLARE`, `GETTER`, `SETTER` and `INDEXER-ID` (2.0, p. 101), `ATTACH`, `DETACH`, `RUN` of a delegate and delegates combined with `+` and `-` (2.2, p. 92; the list says that some of its features of delegates and events were in earlier versions without naming them, and no earlier page here has them). From level 18: `ATTRIBUTE-ID` (2.3, p. 81) and `VOLATILE` (2.3 Update 1, p. 75). Test: `micro_focus_managed_by_level`. From level 22: `::` qualification (9.0, p. 37; Cumulative Changes 10.0, p. 22), format 5 of HRLHLHCLANU045F001 of 9.0, `data-name-2 :: data-name-1`, the outermost name first, read as `data-name-1 OF data-name-2`; the page of 10.0 and 11.0 no longer draws this format, but it stays from 22 on, as no list of changes removes it and the release notes of 10.0 still name `::` (test `qualification_with_colons`). Not supported: pointer dereferencing with `DATA ... AT` and `::` (10.0, p. 32), as the pages which give its syntax and meaning are nowhere to be read and the release notes of 10.0 only name it ("improvements have been made in the ability to dereference pointers", so it was there before 10.0); the page, Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) are nowhere to be read (2026-12-17): not in any of the 55 folders of `reference/micro-focus/` nor in the tables of contents of the whole Japanese help of Visual COBOL and Enterprise Developer 10.0 and 11.0 (`toc.tsv`); amc under VC100, VC110, ED100 and ED110 answers 404; microfocus.com (www, without www and origin-www, the paths vc100, vc110 and ed100) 404 or 444, and 403 for automated fetches; 10252761.microfocus.com no longer resolves; the Wayback Machine has no capture of 39 URLs; docs.rocketsoftware.com has no such page; archive.today asks for a captcha and was not tried. `DATA ... AT`, which no rule reads so, is refused by the parser or the analysis, `P1::X` with a pointer P1 by the analysis (test `pointer_dereferencing_is_refused`).
+**The statements from `ALTER` to `XML`**, 108 diagrams, done (2026-12-17). Changed by them:
+
+- `EXECUTE` as well as `EXEC` (HRLHLHPDF924IMG, HRLHLHPDF906IMG);
+- `DELIMITED SIZE` without `BY` in `ENTRY` of a call prototype (HRLHLHPDF902IMG);
+- `MODE IS BLOCK` of `DISPLAY` and `ENTRY` are now reported where their boxes say (HRLHLHPDF822IMG, HRLHLHPDF902);
+- in `INVOKE`, `LENGTH` without `OF`, the operands after one `BY CONTENT` or `BY VALUE` all passed so, and `AS OBJECT` reported for the standard of 2002 (HRLHLHPDF922IMG);
+- `OPEN` of synchronization items reported where the dialect is not Micro Focus (HRLHLHPDFA12IMG);
+- `CHAIN ... USING` without `BY REFERENCE` before `OMITTED`, and with at least one operand (GUID-0A73140E);
+- `SET SIZE OF` with a value for each dimension (GUID-C49355E8) and sub-arrays in parentheses in `SET CONTENT OF` (HRLHLHPDFC03);
+- `BY`, `INTO` and `BY` optional in `START` of a thread (HRLHLHPDFC45IMG);
+- `XML PARSE` without a procedure before any statement (HRLHLHPDFC48IMG);
+- `COMMIT` alone (HRLHLHPDF815IMG);
+- `NAMED` and `CHANGED` once for all operands of `EXHIBIT`, which GnuCOBOL takes before each (HRLHLHPDF12907IMG);
+- `GIVING` only after `EXIT PROGRAM` (HRLHLHPDF911IMG);
+- more procedure names in `GO TO` only with `DEPENDING` (HRLHLHPDF913IMG, HRLHLHPDF914IMG);
+- the icons: no statement after `WHEN`, `MF` in `SEARCH` and `VSC2` `MF` in `SEARCH ALL` (HRLHLHPDFC05IMG, HRLHLHPDFC06IMG, read enlarged three times); the parts of `INVOKE` boxed `MF` (HRLHLHPDF922IMG); more groups of `SET ... TO TRUE` or `FALSE`, `MF` `JVM` `NET` (GUID-5A2A8882); `UNSTRING` without `OR`, `OSVS` `MF`; a literal, an expression and `LENGTH OF` after `BY CONTENT` of `CALL`, `VSC2` `MF`, while an identifier is `ANS85` (GUID-53ED6D97); `END-IF` after `NEXT SENTENCE`, `VSC2` `MF` (GUID-49AC93D0); and `ADDRESS OF` and `NULL` in a comparison of pointers, `VSC2` `MF` (HRLHLHPDF60E).
+
+The second alternative of `GO TO` format 1 is boxed `MF`, and `END-STRING` `ANS85`, which the grammar has.
+
+**The second part, from `READ` on:**
+
+- `INVALID` and `NOT INVALID` without `KEY`: Micro Focus now reports them in `WRITE` at every level and in `REWRITE` from level 20 on, which draw `KEY` underlined (lrpdfc34 of Net Express 3.1, lrpdfc33 and lrpdfc34 of Server Express 4.0 SP2 and of 3.0 to 5.0, HRLHLHPDFC33IMG and HRLHLHPDFC34IMG; HRLHLHPDFC03IMG of 5.0 on, while lrpdfc03 of Object COBOL 4.1 to 4.0 does not underline it). `DELETE`, `READ` and `START` draw it not underlined in every version, as the standard of 1985 has it (HRLHLHPDF818IMG, HRLHLHPDFB09IMG, HRLHLHPDFC17IMG).
+- A bare `END-READ` or `END-REWRITE` is reported by `FLAG"ANS74"`, as 3.0 and 4.0 box it `ANS85` (lrpdfb06 to b10, lrpdfc03), although HRLHLHPDFB06IMG to B10IMG and HRLHLHPDFC02IMG draw it without a box.
+- `FLAG` now reports a `WHEN` of `SEARCH ALL` which has the key on the right, `value = key`, boxed `OSVS` (HRLHLHPDFC06IMG); the keys are those of the `KEY` phrases of `OCCURS`, as the grammar takes any condition after `WHEN`.
+- In `SET` (HRLHLHPDFC03), `SIZE` and `CONTENT` without `OF` are now parsed, and the words which one format alone has carry its icons for `FLAG`: `ADDRESS OF`, `NULL` and `NULLS` VSC2 (format 3), `ENTRY` MF (format 8), the monitor values MF, `=`, `SIZE`, `CONTENT`, literals and arithmetic expressions NET JVM (formats 18 to 21), `ON`, `OFF` and `TRUE` ANS85.
+- `FLAG` tells the formats of `SET` which only the usages of the names tell apart by the usages of the data division: a pointer, format 3 VSC2 with `TO` and format 5 ISO2002 MF with `UP` or `DOWN`; a procedure pointer, format 8 MF; an object reference, format 9 ISO2002 MF; the pointers of events, monitors, mutexes and semaphores, formats 10 to 17 MF; a condition value, format 20 NET JVM; and `START` with one name which is a data item and no file is format 3, of a thread, MF (HRLHLHPDFC45IMG). Format 21, of a data item of .NET, no usage tells from format 6 (todo.md). Pages without icons which draw the same syntax (GUID-EB68BB01 of the JVM COBOL reference, HRLHLHCLAN35IMG and HRLHLHCLAN36IMG of identifiers) have known lines where FLAG follows the boxes of HRLHLHPDFC03.
+- `FLAG` now reports `GIVING` and `RETURNING` of `STOP RUN`, format 2, boxed MF (HRLHLHPDFC20IMG), and `STOP ITERATOR`, NET JVM (GUID-BA83AAC3).
+- In `STRING`, a last group without `DELIMITED` is refused before level 20, as lrpdfc21 of 3.0 and 4.0 draws `DELIMITED` in every group (HRLHLHPDFC07 of 5.0 on boxes the group ANS85 ISO2002 MF).
+- `IN` and `ORDER` after `DUPLICATES` of `SORT` are each optional (HRLHLHPDFC15IMG, HRLHLHPDFC16IMG; they were one bracket).
+- `RECORD` or `RECORDS` after `UNLOCK`, and `OR` between the delimiters of `UNSTRING` (boxed OSVS MF), may be left out from level 20 on, as lrpdfc26 and lrpdfc27 of 3.0 and 4.0 draw them required (HRLHLHPDFC26IMG, GUID-A38A015F of 5.0 on).
+- The narrower `XML PARSE` of Enterprise Developer 3.0 and 4.0 (lrpdfc48, with `PROCESSING PROCEDURE` required) has a spec of its own, as Visual COBOL 3.0 and 4.0 draw HRLHLHPDFC48IMG of 5.0 on.
+
+**The identification and environment divisions, the compilation group and the compiler-directing statements**, 72 diagrams, transcribed and done (2026-12-17). Changed by them:
+
+- `TO` and `ON` of `APPLY REORG-CRITERIA` optional, as they are not underlined (HRLHLHPDF211IMG);
+- `SEQUENCE` ends the computer name of `OBJECT-COMPUTER` (HRLHLHPDF203IMG, HRLHLHPDF204);
+- the operators, iterators, enumerations, delegates, value types and attributes in a class `NET` and `JVM` for FLAG, as at the top level;
+- the header of the identification division before `FUNCTION-ID` is that of the function, not a program without `PROGRAM-ID` (HRLHLHPDZ118IMG);
+- leaving out the whole identification division `MF`, now reported for ISO2002 (HRLHLHPDZ113IMG);
+- a list of `CONSTRAINTS ... IMPLEMENTS` without its period no longer takes the `END` of `END CLASS` (HRLHLHPDF212IMG);
+- FLAG reaches the compiler-directing statements, which are read before the program, by the icons of their pages, as it flags all syntax which the dialect does not have (HRCDRHCDIR39): `EJECT` and `SKIP1` to `SKIP3` `OSVS` `VSC2` `MF` (HRLHLHCOMP0P, HRLHLHCOMP0Q), `TITLE` `VSC2` `MF` (HRLHLHCOMP0R), `$DISPLAY`, `$IF`, `$ELSE`, `$END` and `$REGION` `MF` (HRLHLHCOMP0K to HRLHLHCOMP0N, GUID-9D3EA245), `>>DEFINE`, `>>IF` and `>>EVALUATE` `ISO2002` `ENT` `MF` (GUID-1A4F8633, GUID-FA468BC8, GUID-6AF0F900), `JAVA-CALLABLE` and `JAVA-SHAREABLE` `ENT` `MF` (GUID-A5EBE446 of 9.0), `REPLACE` `ANS85` (HRLHLHCOMP03);
+- an empty compilation group, or one of directives alone, reported without a word for the dialects of FLAG without `ISO2002` and `MF` (GUID-2E962680) and for GnuCOBOL, as cobc 3.2 refuses both ("PROGRAM-ID header missing");
+- text after the condition of `>>IF` on its line, which Micro Focus now objects to, as the directive fits on its line and text-1 starts on a new one (GUID-FA468BC8);
+- a boolean literal as a condition, `>>IF B"1"` (GUID-0A232387), which was taken as an unknown condition and is now parsed and worked out;
+- a qualified or subscripted identifier as an operand of `COPY ... REPLACING`, for all dialects, as the standard has it too (HRLHLHCOMP02IMG);
+- the icons `ISO2002` and `MF` of `LEADING` and `TRAILING`;
+- a second source unit in a compilation group, now reported for ANS85, COBOL370, OS390 and ENTCOBOL, and a compilation group without one, taken for Micro Focus and the standard of 2002 (HRLHLHPDF101);
+- the operator after `END OPERATOR` (HRLHLHPDF102; the format of HRLHLHPDF101 leaves it out, so it is optional);
+- the icons `NET` and `JVM` of `END STATIC`, of `STATIC`, the attribute clause and `USING` of `CLASS-ID`, of `SYNC`, `EXTENSION`, the access modifiers, `REDEFINE`, `ABSTRACT`, `FOR`, the attribute clause and `USING` of `METHOD-ID`, of the attribute clause and `USING` of `INTERFACE-ID`, and of `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES`;
+- the icons of the specifiers of `REPOSITORY`;
+- `EXCLUSIVE` and `ROLLBACK` (`MF`) and `MULTIPLE` (`ISO2002`) of `LOCK MODE`, and `=` (`MF`) and `SOURCE IS` (`ISO2002`) of a split key (GUID-7691A938);
+- the header of the configuration section left out, `MF` (GUID-D063F048).
+
+Not changed:
+
+- A program of `END PROGRAM name.` alone, which the drawing allows (HRLHLHPDZ113IMG), stays refused, as program-name-1 is the name which a Program-ID paragraph before it declares (HRLHLHPDF102; End Markers in `lrpdf1` of Net Express 4.0).
+- `BASIS`, `DELETE`, `INSERT`, `-INC` and `++INCLUDE` stay for the directives which give them (`PREPROCESS(BASIS)`, `LIBRARIAN`, `PANVALET`).
+- `OFF OVERRIDE` of `>>DEFINE`, which the diagram does not have, goes to the unknown directives anyway.
+- The delegate has `NET` and `JVM` in one diagram and `NET` in the others, which no dialect of FLAG tells apart.
+
+The other differences between these drawings and the grammar are written in the specs as `known:`, each with the page which explains it. By page:
+
+- HRLHLHPDF101: `END FACTORY` and `END STATIC` each close their own part (HRLHLHPDF102); `USING` of `CLASS-ID` and `INTERFACE-ID` is `NET` `JVM` (CLASSIDID2010IMG, INTERFACEID2010IMG); and a source of nothing is the empty compilation group, not a program of nothing.
+- HRLHLHPDF102: no `END PROGRAM` under FLAG"ANS74", whose standard has no end markers.
+- HRLHLHPDF209: `ASSIGN` and `FILE STATUS` are one clause for all files, as format 1 (HRLHLHPDF206IMG) has them without a box; `PASSWORD` needs OSVS, DOSVS or VSC2, which reserve it; and `LOCK MODE` and `SHARING` are not told apart by organization.
+- HRLHLHPDF20A and HRLHLHPDFX01: `APPLY` and `REMARKS` need the directives which reserve their words (HRLHLHARES01U005).
+- HRLHLHPDFX04: `STATIC` is reserved only for managed COBOL.
+- HRLHLHCOMP0D to HRLHLHCOMP0I: `BASIS`, `DELETE`, `INSERT`, `-INC` and `++INCLUDE` need `PREPROCESS(BASIS)`, `LIBRARIAN` or `PANVALET` (HRLHLHCOMP0C, HRCDRHCDIRB7), which are refused.
+
+**The concepts of the language (part 1) and the additional topics of part 3** (the report writer, debugging, segmentation, the double-byte characters, the extensions of object-oriented COBOL and of XML, and the other dialects), 77 diagrams, done and transcribed as specs, all 77 (2026-12-17). Changed by them:
+
+- an arithmetic expression as a subscript after a qualifier, which only a name without one could have, reported as that one is for ANS85, COBOL370, OS390 and ENTCOBOL (HRLHLHCLANU045F002, HRLHLHCLAN26IMG);
+- `OMITTED` as an argument of an inline method invocation (HRLHLHCLAN33IMG);
+- `ADDRESS OF PROGRAM` for Micro Focus, without `PROCEDURE` and `FUNCTION`, which that page does not have (HRLHLHCLAN36IMG);
+- a segment number in the header of a declarative section, and at least one operand of `USE FOR DEBUGGING` (HRLHLHDEBU04IMG, HRLHLHPDF601IMG);
+- the division header before `CLASS-OBJECT` (HRLHLHOOXT05IMG);
+- `INVOKED` needed and `AS` not, also after `OR` (HRLHLHOOXT08IMG; the grammar had it the other way round), where a signature with `FUNCTION` defines no statement;
+- `USAGE` left out before `DISPLAY` in a report group, and `SEPARATE` needed by `SIGN` there (HRLHLHRWRI21IMG, HRLHLHRWRI0Y);
+- FLAG reports the object-oriented syntax of Micro Focus for the dialects without `MF` (the class control paragraph, `OBJECT SECTION` in a class, `WITH DATA`, `EXTERNAL` and `EXTEND` of `CLASS-ID`, `CLASS-OBJECT`, methods inside the class body, a literal as a method name, the inline invocation; HRLHLHOOXT01IMG to 09IMG), and `IDENTIFIED BY`, `MF` (HRLHLHXMLS04IMG);
+- the literals `N` and `NX`, `ISO2002` `MF`, `U` and `UX`, `ENTCOBOL` `MF`, and `N` of the double-byte characters, `VSC2` `MF` (HRLHLHCLAN31IMG, HRLHLHCLAN32IMG, GUID-384CA591, GUID-9CE96DF9, HRLHLHDBCS01IMG);
+- `DISPLAY-1`, `VSC2` `MF`, and `NCHAR` and `JAPANESE`, `MF` (HRLHLHDBCS02IMG, HRLHLHEDBC01IMG);
+- a relative subscript of a data name, `ANS85`, now reported for ANS74, while that of an index name is of the standard of 1974 and is not; `(DN2 + DN3)` is an arithmetic expression, not a relative subscript (GUID-651DDF89);
+- `READY TRACE` and `RESET TRACE`, which the directives read before the program, are reported by FLAG of the dialects without the icons `OSVS` and `VSC2` of their pages (HRLHLHDEBU08, HRLHLHDEBU09), as the other compiler-directing statements are.
+
+The boxes of the file description of the report writer and of `CODE` (HRLHLHRWRI01IMG, HRLHLHRWRI05IMG) can be read when enlarged three times, and match the grammar. The 12 formats of RM/COBOL and BS2000 set the refused dialect, and known lines pin what happens now: the sentences which no level of Micro Focus takes are refused, and FLAG reports the others, as their pages have no icons and the syntax is for the dialect alone (HRLHLHDRMF01, HRLHLHDSNI01). A text name qualified by a library name (HRLHLHCLAN22IMG) has the icons `MF` and `XOPEN` under its format, but the page of `COPY` draws it outside any box (HRLHLHCOMP02IMG), which FLAG follows; known lines pin the disagreement.
+
+Not changed:
+
+- `ZEROS` of `BLANK WHEN` in a report group has `OSVS` and `MF` but not `VSC2`, and no dialect of FLAG with `VSC2` has the report writer.
+- The formats of RM/COBOL and BS2000 are those of `DIALECT"RM"` and `DIALECT"BS2000"`, which are refused.
+- A name without `FUNCTION` is a function only after the `REPOSITORY` paragraph names it, so without one it stays a data name (HRLHLHCLAN30IMG).
+
+### Images under other headings
+
+A second count found 121 more images on the pages of 11.0, under headings other than the general format. That makes 544 diagrams in 11.0:
+
+- 95 syntax diagrams which can be compared with the grammar; they are compared too (2026-12-17);
+- 7 which no rule parses (the contents of the control item of `CONTROL` for RM/COBOL, the argument formats of `NUMVAL` and `NUMVAL-C`, the PICTURE string of external floating-point data);
+- 19 that are not syntax (flowcharts, figures, the notation legend, two that are not images).
+
+Changed by the 95:
+
+- `SERIALIZABLE` in `CLASS-ID` (GUID-FCE41781);
+- an array type, `OCCURS` with sizes or `ANY`, after the type of a parameter, of the returned item and of the parameters of the procedure division header (GUID-C37C8AC1);
+- the method signature anywhere in the list of `METHOD-ID` (GUID-E8D2C1D1);
+- `AND` optional between the two values of a JSON boolean (GUID-003D2E80);
+- `AS` optional, and one `DISJOINING` only, in `COPY ... JOINING` for Micro Focus (HRLHLHCOMP02, formats 3 and 4);
+- `DATE-COMPILED` in a constant (HRLHLHPDF40R);
+- declaratives in the procedure division of an interface, object or factory (HRLHLHPDF615IMG);
+- `>>EVALUATE FALSE`, whose `>>WHEN` is taken when its condition is false (GUID-6AF0F900), which was compared with `FALSE` as a value;
+- the periods after `DECLARATIVES` and `END DECLARATIVES` required, which the grammar let Micro Focus leave out although no diagram shows that (HRLHLHPDF601IMG of 5.0 to 11.0 and `lrpdf601.gif` of 3.0 and 4.0 draw them outside any box);
+- `EQUALS` without `TO` (HRLHLHPDF621IMG);
+- at least one file in `USE` (HRLHLHPDFC28IMG to C30IMG);
+- only zeros, spaces, low and high values after `WHEN` of `JSON GENERATE` and `XML GENERATE` (GUID-27D6C615, GUID-846684AB);
+- the icons: a declarative section header without its period, `OSVS` `MF` like that of any other section (HRLHLHPDF601IMG), and the XML syntax, `MF` (HRLHLHXMLS01 to 13), which FLAG now reports;
+- `POSITIONING` of `WRITE` is now only `AFTER POSITIONING` with an identifier or an integer and `LINES` (HRLHLHPDFC32IMG; "AFTER POSITIONING" in the rules of Object COBOL 4.1 and Net Express 3.0 to 4.0);
+- a declarative section without its `USE` sentence follows the rule of HRLHLHPDF601, `VSC2` `MF` in every manual which has it (Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 2.0 and 4.0, Enterprise Developer 11.0), rather than the box of the diagram, `MF` alone; FLAG"VSC2" no longer reports it;
+- paragraphs before the first section are reported like those after `DECLARATIVES`, as the box of HRLHLHPDF601IMG (and of `lrpdf601.gif` of 3.0) with `ISO2002` `OSVS` `VSC2` `MF` is outside the brackets of `DECLARATIVES`; the diagram of segmentation (HRLHLHSEGM01IMG) boxes a left-out section header `OSVS` `MF`, but the general format is followed.
+
+Not changed:
+
+- The box of `THREAD-LOCAL` in the skeleton of the file description has `ANS85` in format 1 (HRLHLHPDF301IMG) but `MF` in format 3 and on the page of the clause (HRLHLHPDF303IMG, HRLHLHPDF40O); the grammar keeps `MF`.
+- `RETURNING` in format 1 of the procedure division header gets no `FLAG` term. Its box reads `RM`, `ENTCOBOL`, `VSC2*`, `OSVS`, `OS390` and `MVS` (the same image in Enterprise Developer and Visual COBOL 3.0 to 11.0), two of which are no icons of the notation, while the rules give `RETURNING` in a program `MF` (Net Express 3.1 and 4.0, Server Express 4.0) or `ISO2002` `MF` `NET` `JVM` (11.0). The diagram of the older books, `lrpdf603.gif`, is not in the Wayback Machine for Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 or Server Express 2.0 and 4.0 (checked 2026-12-17).
+
+Of these images, these changed the grammar too (2026-12-17):
+
+- `EXCLUSIVE` without `OR` in a constant expression, as `OR` is not underlined (GUID-B76959B4);
+- the position specification, `ERASE`, and the operands and `UPON` of `EXHIBIT` of Microsoft COBOL only with `MS` (HRLHLHDMSO01U908, U910, U911), and `LOCKING` and `START ... LOCK WAIT` reported by FLAG of every dialect, as that chapter has no icons (U913, U914, U916);
+- `CALL PROGRAM` of Data General Interactive COBOL with `DG` (HRLHLHDDGI01U914, HRCDRHCDIR2O);
+- format 4 of `VALUE` of Siemens BS2000 COBOL with `BS2000`, which `DIALECT"BS2000"` sets (HRLHLHDSNI01U936);
+- `>>EVALUATE FALSE` with the icon `MF` alone (GUID-6AF0F900);
+- the label declaratives with `OSVS` and `VSC2` (HRLHLHPDFC0C);
+- `INVALID KEY` of a `WRITE` to a sequential file (`OSVS`, `VSC2`, `MF`) and `TYPE` type-name (GUID-40C97453) reported by FLAG.
+
+### Boxes read enlarged
+
+Read again enlarged three times, the boxes which could not be read before:
+
+- `ROUNDED` of `COMPUTE` is boxed `MF` in the diagram of 5.0 to 11.0 (HRLHLHPDF816IMG) but not in `lrpdf816.gif` of 3.0 and 4.0, and it is of the standard of 1974, so it keeps no `FLAG` term.
+- These agree with the grammar: the configuration section (GUID-D063F048: the header `MF`, the section and the computer paragraphs left out `ANS85` `OSVS`, `REPOSITORY` `ISO2002`), the file description of line sequential files (HRLHLHPDF302IMG: the whole format `MF`, `ANS85` where format 1 has it) and an entry without a name (GUID-BAE7479C: `ANS85`).
+- The parentheses around `LENGTH OF identifier-4` in `SET ... UP BY` (HRLHLHPDFC11IMG of 4.0 to 11.0) are not taken: the rule of the same page and the diagrams of 3.0 (`lrpdfc11.gif`), Net Express 3.1 and Object COBOL 4.1 have none.
+- `LINE` and `COLUMN` of a screen item without a value (the next line or column) are now reported for the dialects without them, GnuCOBOL among them: a mark followed only by a negative lookahead recorded nothing, so these take the `%at` form.
+
+### The periods of the procedure division
+
+The procedure division (HRLHLHPDF601IMG, HRLHLHPDF602IMG) boxes the period after a paragraph name and after a section header `OSVS` with a dashed line. No notation explains a dashed box:
+
+- HRLHLHNOTN of 11.0, and lrfrnt of Net Express 4.0 and Object COBOL 4.1, explain boxes, their icons and double-ruled boxes only.
+- lrpdf602.gif of Server Express 4.0 SP2 draws the same dashed box, and lrpdf6 of Net Express 3.0 and 4.0, Object COBOL 4.1 and Server Express 2.0 says nothing about leaving the period out.
+- Two web searches found nothing (2026-12-17).
+
+So the grammar is left as it was:
+
+- The period after a paragraph name may be left out only before a statement, and the one after a section header before what follows it.
+- FLAG"VSC2" and FLAG of the dialects without the icon `OSVS` report both.
+
+The header of the procedure division, boxed `MF` in format 2, can be left out only if no division comes before it and the division begins with a sentence (HRLHLHPDF601 of 11.0 and Visual COBOL 8.0; lrpdf6 of Net Express 3.0 and 4.0, Object COBOL 4.1, Server Express 2.0). Such a program is taken at the start of the source or after `END PROGRAM`, and a procedure division without its header after another division is refused, which the grammar took before (2026-12-17).
+
+A segment number is an integer literal (HRLHLHSEGM01S008F001), so a paragraph name after a section header without its period is no longer taken as one.
+
+### Diagrams of 3.0 to 10.0 only
+
+The diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have (the fifth batch, 2026-12-17): 464 images.
+
+- 10 are the same as in 11.0.
+- 10 are not to be had: 3 are no images, 6 are not on the site for Enterprise Developer 5.0 (see reference/README.md), and one of Visual COBOL 8.0.
+- 444 were compared, 21 of them no syntax.
+- 84 of them, of the JVM COBOL reference of Visual COBOL 8.0, are the same bytes as those of 11.0, whose pages were missing here; they are diagrams of 11.0, and its total is 628 (544 and these 84).
+
+Taken from the older diagrams for Micro Focus:
+
+- `ADD` without `TO` before `GIVING`: `lrpdf807` of 3.0 and 4.0 boxes "... TO" ANS85 OSVS, so leaving it out is of the standard of 1974, and the rules of all versions add up the operands before `GIVING`.
+- `CALL [... AS] NESTED` and `CALL ... AS` a prototype (`lrpdf829` of 3.0, ISO2002 MF).
+- `SHARING WITH READ ONLY` (`lrpdf206` to `209` of 3.0; at level 19 only, as 4.0 does not have it).
+- The header of the working-storage section left out where it comes first after `DATA DIVISION`, at levels 20 and 21 (GUID-CDE1F36E of 5.0 to 7.0 boxes its brackets MF, as those of `DATA DIVISION` and `FILE SECTION`). Without the header of the division a wrong entry would start another data division, so not there.
+
+Not taken:
+
+- `COMMUNICATION SECTION`, which the outline of 3.0 names but no manual of Micro Focus gives syntax for.
+- What looks drawn wrong: `literal SIZE identifier` in `CHAIN` (3.0; 11.0 has `integer SIZE integer`), `END PROGRAM` without a period (`lrpdf113`), `TO` not underlined in `SET` of an object reference, the ellipsis on the sources in `SET` of .NET data.
+
+The rest is the same as in 11.0, a part of it, or differs only in icons.
+
+### Syntax by level, from the older diagrams
+
+Where the diagrams of 3.0 to 5.0 differ from those of 6.0 to 11.0, the grammar tells the levels apart (19 is 3.0 and 4.0, 20 is 5.0, 21 is 6.0 and 7.0, 22 is 8.0 and 9.0), and the known lines of the older specs became assertions.
+
+Before level 21:
+
+- `RELATIVE KEY` only right after `ACCESS MODE`, and required with `RANDOM` and `DYNAMIC` of a relative file (`lrpdf208`, HRLHLHPDF208IMG of 4.0 and 5.0);
+- `WITH` before `LOCK ON` and `ROLLBACK`;
+- `SUPPRESS` with a literal without `ALL`, which 6.0 to 11.0 draw as required (GUID-7691A938);
+- none of `DUPLICATES` and `SUPPRESS` on the prime key, `NO DUPLICATES` and `GROUP-USAGE UTF-8`, which came with 6.0 (HRLHLHPDF206IMG, GUID-7691A938, HRLHLHPDF422IMG).
+
+Before level 20:
+
+- `SYMBOLIC CHARACTERS` only, `NUMERIC SIGN` without `LEADING` and without `CHARACTER`, no `XML-SCHEMA` (`lrpdf204`, HRLHLHPDF205 of 3.0);
+- no literal after `FROM` in `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03);
+- in `METHOD-ID` no `SYNC`, `STATIC`, `EXTENSION`, attribute clause or `USING`, and the access modifiers, `FINAL` and `ABSTRACT` only after `IS` (lrpdf109).
+
+Kept at level 19, although lrpdfx03 of 3.0 and 4.0 does not draw them:
+
+- `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute clause and the modifiers without `IS` in `CLASS-ID`, which the class header of the managed COBOL reference of 3.0 has (GUID-44DDA603);
+- `THREAD-LOCAL` in the file description, which lrpdf301 to lrpdf303 do not draw but syntax rule 1 of the `THREAD-LOCAL` clause of 3.0 and 4.0 allows (HRLHLHPDF40O).
+
+Refused from level 20:
+
+- `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT` in `CLASS-ID`, which 3.0 and 4.0 write (lrpdfx03; 5.0 to 11.0 write one `IS` before them all, CLASSIDID2010IMG), but for `IS FINAL IS ABSTRACT` of object COBOL (HRLHLHOOXT02);
+- `CUSTOM-ATTRIBUTE IS` in `METHOD-ID` (lrpdf109), whose place the attribute clause takes, `ATTRIBUTE` alone (GUID-AFDE1C5D, GUID-88EDFF44).
+
+A program without its header and divisions is taken at every level, 19 too (lrpdf113 of 3.0).
+
+Kept at every level, as the rules allow what a drawing leaves out:
+
+- a device name without a file name (HRLHLHPDF209 of 11.0: `DISK` alone names the file of `VALUE OF FILE-ID`, or else file-name-1, and the keyword is ignored only when a name follows);
+- `BINARY SEQUENTIAL` (GUID-C343BC7C and HRLHLHDRMF01U904 of 3.0);
+- `FILE STATUS` without `IS` (the example of HRLHLHXMLS01 of 11.0);
+- `PICTURE SYMBOL` (the rules of HRLHLHPDF205 of 3.0);
+- `NUMERIC SIGN TRAILING` without `SEPARATE` (GUID-120E9C49 of 3.0 to 11.0);
+- `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES` (GUID-5D2A7FDC of 3.0 to 11.0);
+- the end markers of .NET (pages of 3.0: HRLHLHCPRO01U944, HRLHLHPDFX11, HRLHLHCPRO01U992, HRLHLHPDFX13, HRLHLHPDFX12);
+- `END METHOD` without a name (GUID-123C80FB).
+
+`FLAG` takes the boxes of the level: an icon in a mark may name levels (`ICONISO2002>=21`), and the diagram test checks `FLAG` at the last level of the versions of a spec. So:
+
+- `LOCK MODE` is boxed MF and XOPEN before level 21, ISO2002 too from 21 on;
+- before 21, `OPTIONAL` of relative and indexed files and `INDEXED` without `ORGANIZATION` are boxed ANS85 (XOPEN from 21 on), and `ALTERNATE` without `RECORD` OSVS, VSC2 and MF;
+- `WHEN SET TO FALSE` is boxed MF at 19, ISO2002 from 20, ENT from 21 (HRLHLHPDF415IMG, GUID-EF1A710F);
+- a split key in `READ` MF at 19, ISO2002 and MF from 20 (`lrpdfb10`, HRLHLHPDFB10IMG);
+- in `SET`, `ADDRESS` without `OF` ISO2002 and MF below level 22, as 4.0 to 6.0 have format 4 beside format 3, with `OF` not underlined (HRLHLHPDFC55IMG, HRLHLHPDFC10IMG), and `FALSE` of format 2 under the icon ANS85 of the format at 19 and 20, boxed MF, ENT and ISO2002 from 21 (HRLHLHPDFC09IMG, GUID-5A2A8882);
+- `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` under the icons ISO2002 and MF of their pages at 19, without a box (lrpdfx03, lrpdf109), boxed NET and JVM from 20.
+
+`FLAG` does not report format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET: only the types of the .NET assemblies, which Cobaltite does not read, tell it from format 6 (identifier-5 TO identifier-6, HRLHLHPDFC12IMG); known lines in the specs of GUID-CAD90412 pin this.
+
+Where 3.0 alone differs from 4.0 (the line sequential format boxed ISO2002 too, `lrpdf207`; COMP-5 boxed MF, XOPEN and OS390), level 19 stands for 4.0 as well, and `FLAG` follows 4.0.
+
+### The JVM COBOL reference
+
+The 84 diagrams of the JVM COBOL reference of 11.0 brought, for Micro Focus:
+
+- an indexer, `INDEXER-ID` with the header of a procedure division and `END INDEXER` (GUID-3148BD21);
+- a type of attributes, `ATTRIBUTE-ID` ... `END ATTRIBUTE` (GUID-61E69698), and `NAME` before a property in an attribute (GUID-88EDFF44);
+- the words `PROCEDURE DIVISION` before the accessors of a property (GUID-DC9A6B61);
+- `YIELDING` in a signature (GUID-6B8BB4BF);
+- `PARAMS` in the header of a procedure division (GUID-ED0FD1A6);
+- `CONSTRAINTS` with `IS` left out, as it is not underlined in HRLHLHPDF212IMG either, and with type specifiers (GUID-C9A2889E);
+- level 78 with a type, `STATIC`, an access modifier and attributes (GUID-AD6B1202, GUID-F371F594);
+- the expressions `TABLE OF` without a type or with `SIZE`, `PARAM`/`PARAMETER` before a named argument and `PROP`/`PROPERTY` before the initializer of a property, `NAME OF TYPE ...` (`NAME OF` a member alone stays a qualified data name), `CONTAINS`, `AWAIT` and `INVOKE AWAIT` (NET), `RUN` and `METHOD` (GUID-CF8F85BD).
+
+From Enterprise Developer 9.0, which 10.0 left out: `PERFORM VARYING AUTO`, `THROUGH` a literal, `VARYING ... UNTIL EXIT`, `USING` with more declarations or `AUTO` (GUID-0A827FF0), and `BY REFERENCE`, `VALUE` or `CONTENT` in a section called as a function (GUID-507DB86F). 10.0 and 11.0 report these (`MF<23`), and parameterized sections as a whole (GUID-5F718DAC, GUID-7241BE36 and GUID-B798A606 of 9.0, which have no page in 10.0 and 11.0); test: `micro_focus_by_the_jvm_cobol_reference`.
+
+- `OTHERWISE` in `IF` (GUID-59F456BD) is not taken without `OSVS`, `DOSVS` or `VSC2"1"` or `"2"`: only these reserve it (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN).
+- `COMPUTE` of boolean items (format 2 of HRLHLHPDF809) was already taken through the boolean operators of an arithmetic expression.
+
+Transcribed too: the 84 diagrams of the JVM COBOL reference (2026-12-17). Its pages draw no boxes nor icons, so their specs only check that Micro Focus takes each sentence (`flag: none`); `FLAG` is checked by the diagrams of the Language Reference. Changed by them:
+
+- `ADD ... TO` with more than one operand before `GIVING`, which `FLAG` reports for the dialects without `JVM` (GUID-44434CA3);
+- the arguments of `RUN` of a delegate, named ones too (GUID-23BEDA32);
+- `AWAIT` and `RUN` before an operand start an expression, not a name;
+- `OF` of `SIZE OF` optional, except before `ERROR`, and a literal after it (GUID-59636E7F);
+- any number of clauses and a period after them in `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES`, where an empty paragraph was left to water (GUID-7F66976D, GUID-D063F048);
+- local data items without a header in a property and an indexer, as in a method (GUID-CECE5B23, GUID-C995F192);
+- `INDEXER-ID` without a name, its type first, as every example of the manuals writes it (GUID-DE841EF9);
+- `ATTRIBUTE` and an access modifier after the name of a level-78 field, which were taken for its type (GUID-DFCD0020);
+- signs repeated before an operand, as `- - ID1` (from level 16), and any expression before `INSTANCE OF` (from level 19) (GUID-CF8F85BD).
+
+Taken as slips of the drawing, and pinned by `known` lines of the specs:
+
+- `BY` not underlined in `INSPECT ... REPLACING TRAILING` (GUID-33597538; underlined everywhere else);
+- the ellipsis after the type of `RETURNING` in a method signature (GUID-39FA2022; a method returns one item);
+- names after a data name without `OF` or `IN` (GUID-A564417D; a qualifier takes one, HRLHLHCLANU045).
+
+Words in capitals which this reference never underlines (`NEW`, `AS` of a cast, `TYPE OF`, `METHOD`) are taken as required. The period of `ATTRIBUTE-ID`, drawn after the name, is written after the phrases, as the example of GUID-88EDFF44 has it; and the periods of `CONSTRAINTS`, not drawn, as the example of the page and HRLHLHPDF212IMG have them.
+
+The pages of this reference are older than 8.0, which renamed the managed COBOL reference (GUID-8C5F2B20 of 3.0 links them; 2026-12-18):
+
+- 81 of the 89 images whose specs said 8.0-11.0 have the same bytes in the pages of Visual COBOL 3.0 to 7.0 (the RAISE statement not in 4.0, whose page draws another image), so their specs say 3.0-11.0 and every level of the book takes them.
+- The recursive unary-expression is in the page of Enterprise Developer 2.1 too (level 16), instance-of-expression of any expression from 3.0 (level 19; not in 2.3).
+- `AWAIT` and `INVOKE AWAIT` came with 5.0 (level 20; Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 45), `NAME OF` and the `CONVERTING` and `SUPPRESS` phrases of JSON with 8.0 (level 22; Cumulative Changes 12.0, p. 41): their specs say `before: flagged`.
+
+Tests: `micro_focus_managed_expressions_by_level` in `crates/cobaltite-parser/tests/dialects.rs` and `diagrams_of_micro_focus`.
+
+### Syntax by the release which brought it
+
+Syntax by the release which brought it, from the lists of changes (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0), is reported at the level before it in strict mode:
+
+- From level 18 (2.2 Update 2, p. 84): `NAME`, `TYPE` and `SUPPRESS` of `XML GENERATE`.
+- From level 19 (3.0, p. 68): `AS IF`, a cast which gives null when it fails, which the text of the cast-expression of GUID-CF8F85BD tells of and its drawing does not have.
+- From level 20 (5.0, p. 57): the conditional compilation of ISO 2002, `>>DEFINE`, `>>IF`, `>>ELSE`, `>>END-IF`, `>>EVALUATE`, `>>WHEN` and `>>END-EVALUATE` (GUID-2C559AC9 is not in 3.0 and 4.0).
+- From level 22, by 8.0 (p. 41): `OMITTED` in `NAME` of `JSON GENERATE` and `JSON PARSE`; the `WHEN` phrases of `SUPPRESS` and `CONVERTING`, which GUID-EA039140 and GUID-B0078DBA of 8.0 are the first to draw; and the `NAME OF` expression of JVM COBOL, which from that level is tried before a name qualified by another (`NAME OF TYPE ...`, `NAME OF` a member).
+- From level 22, by 9.0 (p. 37): parameterized sections, `PERFORM` of them and a section called as a function, and the directives `>>JAVA-CALLABLE` and `>>JAVA-SHAREABLE`.
+- From level 23 (10.0, p. 32):
+  - `FREE ADDRESS OF`, although GUID-AA225442 of 10.0 and 11.0 still draws only `FREE` data-name-1;
+  - `ENCODING` in `JSON GENERATE` and `JSON PARSE`, although GUID-EA039140 and GUID-B0078DBA of 10.0 and 11.0 do not draw it, as IBM Enterprise COBOL 6.4 writes it;
+  - `ENTRY-NAME` and `ENTRY-INTERFACE` of `FUNCTION-ID`, which 10.0 takes as documentary and no page of Micro Focus draws, as IBM Enterprise COBOL 6.4 writes them (pp. 95, 97 and 114 of its Language Reference: `ENTRY-INTERFACE [IS] {STATIC | DYNAMIC | DLL}`, `ENTRY-NAME [IS] {COMPAT | LONGUPPER | LONGMIXED}`, in either order), also from IBM 6.4.
+
+Nothing to mark:
+
+- `CONSTANT` on data items and `DECLARE` in native COBOL, of 6.0 (p. 51), as managed COBOL had the same syntax before (2.0, p. 101; 2.2 Update 1, p. 88) and the directives `ILGEN` and `JVMGEN`, not the source, make a program managed;
+- `PIC U` of 6.0 (p. 51), which is refused at every level, as items of `USAGE UTF-8` are not supported;
+- the user-defined functions of the dialect ENTCOBOL of 9.0 (p. 37), as `FUNCTION-ID` is drawn from 3.0 on (HRLHLHPDFX08);
+- the call of a Java static method of 9.0, which is a `CALL` of a literal;
+- the constants `__unix`, `__windows`, `__dotnet`, `__jvm` and `__native` of 9.0, which are names in `$IF` (that the preprocessor does not define them is in todo.md).
+
+Intrinsic functions by the same lists:
+
+- from level 18 (2.2 Update 2, p. 84): `ULENGTH`, `UPOS`, `USUBSTR`, `USUPPLEMENTARY`, `UVALID` and `UWIDTH`;
+- from level 21 (6.0, p. 50): `BIT-OF`, `BIT-TO-CHAR`, `BYTE-LENGTH`, `HEX-OF`, `HEX-TO-CHAR`, `NUMVAL-F`, `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F` and `TRIM`, and so `TEST-DATE-YYYYMMDD` and `TEST-DAY-YYYYDDD` (7.0, p. 45);
+- from level 22 (8.0, p. 41): `COMBINED-DATETIME`, `FORMATTED-CURRENT-DATE`, `FORMATTED-DATE`, `FORMATTED-DATETIME`, `FORMATTED-TIME`, `INTEGER-OF-FORMATTED-DATE`, `SECONDS-PAST-MIDNIGHT`, `SECONDS-FROM-FORMATTED-TIME`, `TEST-FORMATTED-DATETIME` and `UUID4`.
+
+Test: `micro_focus_by_the_list_of_changes`.
+
+Managed COBOL by level:
+
+- From level 12: `ENUM-ID`, `DELEGATE-ID`, `VALUETYPE-ID`, `PROPERTY-ID`, the modifier `STATIC` and `TRY`, as the reserved words table of Net Express 5.0 and Server Express 5.0 (lhares01) has these words with the directive `NET` and no earlier table has them. That is a table of words, not a diagram, and the products of level 12 before 5.0 (Net Express 4.0) cannot be told apart. The lists of changes date these to 2010 R4 only for JVM COBOL (p. 103).
+- From level 16: `SHARING PARENT`, `EXTENSION`, also with `STATIC` in the header of a method (GUID-77E5950C of 3.0 and 4.0, whose `lrpdf109` is the native header), the `SYNC` statement (the `SYNC` of the tables of words before it is the clause) and `CALL ... GIVING` before `USING` (2010 R4, pp. 103 and 104); `DECLARE`, `GETTER`, `SETTER` and `INDEXER-ID` (2.0, p. 101); `ATTACH`, `DETACH`, `RUN` of a delegate and delegates combined with `+` and `-` (2.2, p. 92; the list says that some of its features of delegates and events were in earlier versions without naming them, and no earlier page here has them).
+- From level 18: `ATTRIBUTE-ID` (2.3, p. 81) and `VOLATILE` (2.3 Update 1, p. 75).
+
+Test: `micro_focus_managed_by_level`.
+
+From level 22: `::` qualification (9.0, p. 37; Cumulative Changes 10.0, p. 22), format 5 of HRLHLHCLANU045F001 of 9.0, `data-name-2 :: data-name-1`, the outermost name first, read as `data-name-1 OF data-name-2`. The page of 10.0 and 11.0 no longer draws this format, but it stays from 22 on, as no list of changes removes it and the release notes of 10.0 still name `::` (test `qualification_with_colons`).
+
+Not supported: pointer dereferencing with `DATA ... AT` and `::` (10.0, p. 32). The pages which give its syntax and meaning are nowhere to be read, and the release notes of 10.0 only name it ("improvements have been made in the ability to dereference pointers", so it was there before 10.0). The page, Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) were searched for on 2026-12-17 (search record in [evidence.md](evidence.md#mf-pointer-dereferencing)). `DATA ... AT`, which no rule reads so, is refused by the parser or the analysis, `P1::X` with a pointer P1 by the analysis (test `pointer_dereferencing_is_refused`).
 
 <a id="ibm-diagrams"></a>
 
 ## IBM Enterprise COBOL: Language References and diagrams
 
-The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4, `reference/ibm/`) are transcribed the same way, into `tests/diagrams/ibm/`, and checked by the test `diagrams_of_ibm`: the versions whose book has a diagram take each of its sentences, and where a syntax is new, the versions before it report it (`before: flagged`). In these PDFs the diagrams are vector graphics, whose text has the words but not the lines, so they are transcribed from the pages as images. The lists (`lists/ibm/`, one per part of the book) name the framed diagrams of 6.4, 300 of them syntax; they were found from the frames in the PDF and are checked against the pages as each part is transcribed. The frames first counted 327; 27 of them turned out, against the pages, to be tables in frames (Table 75 of the predefined compilation variables, pp. 720-721; Table 79 of the IBM extensions in Appendix A, pp. 729-743; Table 85 of Appendix I, p. 788), so they are `not-syntax` and the count is 300. Each row which is not `syntax` gives its reason, page and table, in the column `why` of its list. Transcribed: 298 of 300 (99.3%, 2026-12-18), as the test prints it: Part 1, the language structure (literals, qualification, subscripts, reference modification and function references), Part 2, the structure of source units, Part 3, the IDENTIFICATION DIVISION, Part 4, the ENVIRONMENT DIVISION (the forms of an assignment-name on p. 142 and the contents of the environment variable of a file on pp. 144-145 are `run-time`, checked against what the run time takes from them, the rule `run.files.variable-contents`; those of the XML schema of `XML PARSE ... VALIDATING` on p. 132 are `no-rule`, as `VALIDATING` is refused when programs are lowered), Part 5, the DATA DIVISION (the tables of PICTURE symbols on p. 208-210 and of p. 250 are `not-syntax`, and the form of an external floating-point picture string on p. 214 is transcribed as its parts), Part 6, the PROCEDURE DIVISION (a table on p. 303 which looked like a frame is `not-syntax`), and Part 7, the intrinsic functions, with the three formats of the arguments of `NUMVAL` and `NUMVAL-F` (pp. 605 and 609), strings at run time, which are checked against the run time as those of Micro Focus (`check:`, kind `run-time`; the sign of `NUMVAL-F` only before the number, the rule `run.numval-f-sign`), Part 8, the compiler-directing statements and the compiler directives (the tables of the predefined compilation variables on pp. 720-721 and those of Appendix A, IBM extensions, on pp. 729-743 are `not-syntax`), and the appendixes: `SOURCE-COMPUTER` with `DEBUGGING MODE` in Appendix D (p. 760), while the form of an assignment-name for QSAM files in Appendix G (p. 782) is `run-time`, as on p. 142, and a table of Appendix I (p. 788) is `not-syntax`. With them, `CONTENT-OF` is taken at 6.4 (Chapter 41, p. 537 of SC27-8713-03), and the versions before each function was added report it. `CALL` takes `AS FIXED LENGTH` from 6.3 (p. 318). `JSON GENERATE` and `JSON PARSE` take `INDICATING`, `ENCODING` (with an integer or `FROM CODEPAGE`), `IGNORING` and `JSON NULL` at 6.4 only (p. 370-371 and 383-384), and `IGNORING` is `[JSON] NULL FOR {ALL | identifier}`. `RETURN` can leave out `AT END` in every version (p. 431, the same in 4.2 and 5.2), so the Koopa stage test which refused `RETURN MY-FILE` now accepts it. From Part 5: `GROUP-USAGE UTF-8` (p. 198) is taken from 6.3, and `NATIVE` after a usage (p. 237) in every version (4.2 draws it too, p. 242 of SC23-8528-01); `DATE FORMAT [IS] date-pattern`, of the millennium language extensions, is taken at 4.2 only (pp. 193 and 196 of SC23-8528-01; 5.2 draws no date-format-clause, p. 187); the symbol U of a picture string came with 6.3 (p. 207) but is not reported before it, as the parser does not check the symbols of a picture string (`known` lines of lr207a); and `RECORD VARYING` takes `TO integer` without `FROM`, or `CHARACTERS` alone, in every version (p. 187). The older versions were compared page by page with 6.4 for Parts 2 to 8: what they draw the same is checked from 4.2, what is new is reported by the versions before it, and what they draw otherwise has a spec of its own (`lr318a@4.2-6.2.ebnf` and the like). From that, for IBM: `THEN` before `REPLACING` of `INITIALIZE` is taken from 6.1, as are `FILLER`, `VALUE` and `DEFAULT` (4.2 and 5.2 draw `REPLACING` alone); `CONVERTING` and the WHEN phrases of `SUPPRESS` of `JSON GENERATE` from 6.2 (APARs PH28546 and PH32356, Summary of changes of 6.2), as 6.1 draws neither; `SET LENGTH OF` (format 8) from 6.3. The drawing of `XML GENERATE` in 6.2 has `CONVERTING phrase-1`, which is not taken: phrase-1 is defined only under `JSON GENERATE` (p. 333 of 6.2), the text of `XML GENERATE` has no `CONVERTING`, and 6.1, 6.3 and 6.4 do not draw it. `ENTRY identifier-9` of `SET` (format 6), a user-defined function of 6.4 (p. 445), looks like `identifier-8` to the parser, so the versions before do not report it (`known` lines of lr445a). `LEADING` and `TRAILING` of `COPY` and `REPLACE` are taken from 5.2 (4.2 replaces operands and pseudo-text alone), and the compiler directives by the Summaries of changes: `CALLINTERFACE` from 5.2, `INLINE` from 6.1, `DEFINE`, `EVALUATE`, `IF` and their conditions from 6.2, `DATA` from 6.3, `JAVA-CALLABLE` and `JAVA-SHAREABLE` at 6.4; 4.2 has no compiler directives. From Part 4, in every version: `IS` can be left out between an environment-name and its mnemonic-name (p. 125), `PASSWORD` is in the sequential and relative entries of `FILE-CONTROL` too (pp. 139, 141), and `ON` can be left out in `RERUN` (p. 154). From Part 3: p. 114 draws `ENTRY-INTERFACE` and `ENTRY-NAME` of a function definition with comment-entries, as `AUTHOR`, but p. 115 gives them a meaning ("ENTRY-INTERFACE controls the type of generated code for an invocation to this user-defined function or function prototype"), so the grammar takes the values of the prototype there too (`STATIC`, `DYNAMIC`, `DLL`; `COMPAT`, `LONGUPPER`, `LONGMIXED`), and the sentences with comment-entries are `known` lines of lr114a. From Part 2: p. 84 draws the nested source programs after the four divisions, each optional, so for IBM a nested program can follow a program without a procedure division; Micro Focus draws them inside the procedure division (HRLHLHPDF101), where they stay for the other dialects. From Part 8: the sequence number before `BASIS`, `DELETE` and `INSERT` is in columns 1 to 6 (pp. 685, 697, 699), the sequence area of fixed format, where it is taken; the test writes free format, which has no sequence area, so those sentences are `known` lines. From Part 1: the drawings of reference modification and function-identifiers (pp. 75, 77) take any number of arguments, but the grammar checks those of each function, so the sentences with two arguments of `RANDOM`, which takes none or one (p. 621), are `known` lines.
+The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4, `reference/ibm/`) are transcribed the same way, into `tests/diagrams/ibm/`, and checked by the test `diagrams_of_ibm`: the versions whose book has a diagram take each of its sentences, and where a syntax is new, the versions before it report it (`before: flagged`).
+
+Transcribed: 298 of 300 (99.3%, 2026-12-18), as the test prints it.
+
+### How the diagrams were found
+
+- In these PDFs the diagrams are vector graphics, whose text has the words but not the lines, so they are transcribed from the pages as images.
+- The lists (`lists/ibm/`, one per part of the book) name the framed diagrams of 6.4, 300 of them syntax. They were found from the frames in the PDF and are checked against the pages as each part is transcribed.
+- The frames first counted 327; 27 of them turned out, against the pages, to be tables in frames (Table 75 of the predefined compilation variables, pp. 720-721; Table 79 of the IBM extensions in Appendix A, pp. 729-743; Table 85 of Appendix I, p. 788), so they are `not-syntax` and the count is 300.
+- Each row which is not `syntax` gives its reason, page and table, in the column `why` of its list.
+
+### What is transcribed, by part
+
+- Part 1, the language structure (literals, qualification, subscripts, reference modification and function references).
+- Part 2, the structure of source units.
+- Part 3, the IDENTIFICATION DIVISION.
+- Part 4, the ENVIRONMENT DIVISION. The forms of an assignment-name on p. 142 and the contents of the environment variable of a file on pp. 144-145 are `run-time`, checked against what the run time takes from them, the rule `run.files.variable-contents`. Those of the XML schema of `XML PARSE ... VALIDATING` on p. 132 are `no-rule`, as `VALIDATING` is refused when programs are lowered.
+- Part 5, the DATA DIVISION. The tables of PICTURE symbols on p. 208-210 and of p. 250 are `not-syntax`, and the form of an external floating-point picture string on p. 214 is transcribed as its parts.
+- Part 6, the PROCEDURE DIVISION. A table on p. 303 which looked like a frame is `not-syntax`.
+- Part 7, the intrinsic functions, with the three formats of the arguments of `NUMVAL` and `NUMVAL-F` (pp. 605 and 609): strings at run time, which are checked against the run time as those of Micro Focus (`check:`, kind `run-time`; the sign of `NUMVAL-F` only before the number, the rule `run.numval-f-sign`).
+- Part 8, the compiler-directing statements and the compiler directives. The tables of the predefined compilation variables on pp. 720-721 and those of Appendix A, IBM extensions, on pp. 729-743 are `not-syntax`.
+- The appendixes: `SOURCE-COMPUTER` with `DEBUGGING MODE` in Appendix D (p. 760). The form of an assignment-name for QSAM files in Appendix G (p. 782) is `run-time`, as on p. 142, and a table of Appendix I (p. 788) is `not-syntax`.
+
+### What changed, by version
+
+The older versions were compared page by page with 6.4 for Parts 2 to 8: what they draw the same is checked from 4.2, what is new is reported by the versions before it, and what they draw otherwise has a spec of its own (`lr318a@4.2-6.2.ebnf` and the like).
+
+- `CONTENT-OF` is taken at 6.4 (Chapter 41, p. 537 of SC27-8713-03), and the versions before each function was added report it.
+- `CALL` takes `AS FIXED LENGTH` from 6.3 (p. 318).
+- `JSON GENERATE` and `JSON PARSE` take `INDICATING`, `ENCODING` (with an integer or `FROM CODEPAGE`), `IGNORING` and `JSON NULL` at 6.4 only (p. 370-371 and 383-384), and `IGNORING` is `[JSON] NULL FOR {ALL | identifier}`.
+- `RETURN` can leave out `AT END` in every version (p. 431, the same in 4.2 and 5.2), so the Koopa stage test which refused `RETURN MY-FILE` now accepts it.
+- `THEN` before `REPLACING` of `INITIALIZE` is taken from 6.1, as are `FILLER`, `VALUE` and `DEFAULT` (4.2 and 5.2 draw `REPLACING` alone).
+- `CONVERTING` and the WHEN phrases of `SUPPRESS` of `JSON GENERATE` are taken from 6.2 (APARs PH28546 and PH32356, Summary of changes of 6.2), as 6.1 draws neither.
+- `SET LENGTH OF` (format 8) is taken from 6.3.
+- `LEADING` and `TRAILING` of `COPY` and `REPLACE` are taken from 5.2 (4.2 replaces operands and pseudo-text alone).
+- The compiler directives, by the Summaries of changes: `CALLINTERFACE` from 5.2, `INLINE` from 6.1, `DEFINE`, `EVALUATE`, `IF` and their conditions from 6.2, `DATA` from 6.3, `JAVA-CALLABLE` and `JAVA-SHAREABLE` at 6.4; 4.2 has no compiler directives.
+
+Not taken or not reported:
+
+- The drawing of `XML GENERATE` in 6.2 has `CONVERTING phrase-1`, which is not taken: phrase-1 is defined only under `JSON GENERATE` (p. 333 of 6.2), the text of `XML GENERATE` has no `CONVERTING`, and 6.1, 6.3 and 6.4 do not draw it.
+- `ENTRY identifier-9` of `SET` (format 6), a user-defined function of 6.4 (p. 445), looks like `identifier-8` to the parser, so the versions before do not report it (`known` lines of lr445a).
+
+### What changed, by part
+
+From Part 5:
+
+- `GROUP-USAGE UTF-8` (p. 198) is taken from 6.3, and `NATIVE` after a usage (p. 237) in every version (4.2 draws it too, p. 242 of SC23-8528-01).
+- `DATE FORMAT [IS] date-pattern`, of the millennium language extensions, is taken at 4.2 only (pp. 193 and 196 of SC23-8528-01; 5.2 draws no date-format-clause, p. 187).
+- The symbol U of a picture string came with 6.3 (p. 207) but is not reported before it, as the parser does not check the symbols of a picture string (`known` lines of lr207a).
+- `RECORD VARYING` takes `TO integer` without `FROM`, or `CHARACTERS` alone, in every version (p. 187).
+
+From Part 4, in every version:
+
+- `IS` can be left out between an environment-name and its mnemonic-name (p. 125).
+- `PASSWORD` is in the sequential and relative entries of `FILE-CONTROL` too (pp. 139, 141).
+- `ON` can be left out in `RERUN` (p. 154).
+
+From Part 3: p. 114 draws `ENTRY-INTERFACE` and `ENTRY-NAME` of a function definition with comment-entries, as `AUTHOR`, but p. 115 gives them a meaning ("ENTRY-INTERFACE controls the type of generated code for an invocation to this user-defined function or function prototype"). So the grammar takes the values of the prototype there too (`STATIC`, `DYNAMIC`, `DLL`; `COMPAT`, `LONGUPPER`, `LONGMIXED`), and the sentences with comment-entries are `known` lines of lr114a.
+
+From Part 2: p. 84 draws the nested source programs after the four divisions, each optional, so for IBM a nested program can follow a program without a procedure division. Micro Focus draws them inside the procedure division (HRLHLHPDF101), where they stay for the other dialects.
+
+From Part 8: the sequence number before `BASIS`, `DELETE` and `INSERT` is in columns 1 to 6 (pp. 685, 697, 699), the sequence area of fixed format, where it is taken. The test writes free format, which has no sequence area, so those sentences are `known` lines.
+
+From Part 1: the drawings of reference modification and function-identifiers (pp. 75, 77) take any number of arguments, but the grammar checks those of each function, so the sentences with two arguments of `RANDOM`, which takes none or one (p. 621), are `known` lines.
 
 <a id="rm-diagrams"></a>
 
 ## RM/COBOL: Language Reference and diagrams
 
-The general formats of the RM/COBOL Language Reference Manual, version 12, second edition (`reference/rm-cobol/rm-cobol-12-language-reference.pdf`), are transcribed into `tests/diagrams/rm/` and checked by the test `diagrams_of_rm` with the dialect `RM`. The other two books of version 12 have no syntax diagram: the 12.14 supplement changes no general format (its one rule fix, RPI 608784, lets ORGANIZATION LINE or BINARY follow RECORD DELIMITER in the file control entry), and the XML Extensions guide of 12.20 gives its statements as tables of parameters, not as diagrams; so the RM dialect has one version and the XML statements are not counted. The words of the diagrams are text in this PDF, so the blocks were extracted with the underlines of the required words and then checked against the pages as images. The lists (`lists/rm/`, one per chapter) have one row per diagram; where a diagram goes on to the next page, the continuation has its own row; the figures (source format, LINAGE page layouts, flowcharts of PERFORM VARYING and SEARCH, outlines of performed ranges) have a row of kind not-syntax with the reason, and are not counted. Transcribed: chapters 1 to 6, the whole book, 335 of 335 rows (100%, 2026-12-18), as the test prints it. Grammar fixes from these pages: `END-COPY` and `END-REPLACE` in place of the period (pp. 44, 48), the directive `>>IMP MARGIN-R` (p. 50), the special registers `COUNT`, `COUNT-MAX`, `COUNT-MIN`, `HIGHEST-VALUE`, `INITIAL-VALUE`, `LENGTH`, `LOWEST-VALUE`, `MAX-VALUE`, `MIN-VALUE`, `PROCEDURE-NAME` and `PROGRAM-ID`, with `IN` or `OF` (pp. 14-22, and `ADDRESS IN`, p. 14; `LENGTH IN` also of a literal, p. 17), the mnemonic-name clause without `IS` (p. 71), and the alphabet clause without the word `ALPHABET`, which p. 64 does not underline. That last form is taken only in the SPECIAL-NAMES paragraph itself, not in a copybook, where a name followed by `IS` and a literal could as well be a statement or a clause of another division; and its type is never a name other than EBCDIC, the one code-name of RM/COBOL (Table 2, p. 11; p. 66), so that a switch-name followed by a mnemonic-name without `IS` (p. 71) is not taken for it.
+The general formats of the RM/COBOL Language Reference Manual, version 12, second edition (`reference/rm-cobol/rm-cobol-12-language-reference.pdf`), are transcribed into `tests/diagrams/rm/` and checked by the test `diagrams_of_rm` with the dialect `RM`. Transcribed: chapters 1 to 6, the whole book, 335 of 335 rows (100%, 2026-12-18), as the test prints it.
 
-Further fixes, where the parser had skipped the text: in the file control entry `CODE-SET` (p. 80), `SEQUENCE` without `COLLATING` (p. 81) and the devices `SORT`, `SORT-MERGE` and `MERGE` of a sort-merge file (p. 87); `VALUE OF LABEL` (p. 107). The alphabet clause without `ALPHABET` is ACUCOBOL-GT's too (p. 4-6 of its Reference Manual, with the same types).
+The RM dialect has one version, and the XML statements are not counted, as the other two books of version 12 have no syntax diagram:
 
-Grammar fixes from chapters 4 and 5: `RECORD VARYING` with `TO` and no `FROM` (p. 105); the condition-name value of a relational operator and a literal (pp. 115, 146); `SAME AS` with `AS` optional (p. 136), which the grammar had refused for RM without a source; `BINARY`, `COMPUTATIONAL-4` and `COMPUTATIONAL-5` with the number of bytes, but not `COMPUTATIONAL` (p. 140); the level 78 constant-expression with `NOT` before any operand, `**`, `EXCLUSIVE [OR]`, `SIZE`, `LENGTH` of a literal, `DATE-COMPILED` and parentheses (p. 149); the screen clauses `BACKGROUND` and `FOREGROUND` with a color name (pp. 168, 172; the words are context-sensitive keywords there, Table 37, p. 450, so not a screen name), `BLANK REMAINDER` (p. 169), `COLUMN` and `LINE` without a number (pp. 170, 173) and `NO HIGHLIGHT` (p. 173); `JUSTIFIED [RIGHT]` in a reference modification (p. 182); `GIVING` or `RETURNING` before `USING` in the Procedure Division header (p. 189); and the USE statement with one or more of the file names, `INPUT`, `OUTPUT`, `I-O` and `EXTEND` (p. 198).
+- The 12.14 supplement changes no general format. Its one rule fix, RPI 608784, lets ORGANIZATION LINE or BINARY follow RECORD DELIMITER in the file control entry.
+- The XML Extensions guide of 12.20 gives its statements as tables of parameters, not as diagrams.
 
-Grammar fixes from chapter 6: `THEN` between imperative statements (p. 251); `ACCEPT ... FROM EXCEPTION` without `STATUS` (p. 252); in ACCEPT and DISPLAY of terminal I-O, `WITH` before the position phrases and `MODE IS BLOCK`, the phrases in any order, and in ACCEPT more than one item each with its phrases (pp. 255, 264, 265, 303, 308, 309); CALL with `GIVING` or `RETURNING` before `USING` (p. 279); DISABLE and ENABLE with the KEY phrase and the mode optional, and `TERMINAL` alone (pp. 298, 318); `ENTER` with any language name (p. 321); INITIALIZE with more than one category before `TO VALUE` (p. 333); `FIRST` in INSPECT TALLYING (p. 337); `OPEN EXCLUSIVE` (p. 358); READ with `INTO` after the LOCK phrase (p. 379); RECEIVE with `DATA` without `WITH` (p. 387); RETURN without `AT END` (p. 391); SEND with a literal after `FROM` (p. 401); SET of index-names and pointers with more than one group (pp. 405, 406); `START ... KEY IS FIRST` or `LAST` (p. 416); `STOP` with an identifier (p. 424); and WRITE `BEFORE` or `AFTER` `TO LINE` with `ON NEXT PAGE` (pp. 436, 439). A PERFORM with neither a procedure-name nor an imperative statement is refused, as p. 365 requires one of them; the specs say so with `known:`.
+How the diagrams were transcribed:
+
+- The words of the diagrams are text in this PDF, so the blocks were extracted with the underlines of the required words and then checked against the pages as images.
+- The lists (`lists/rm/`, one per chapter) have one row per diagram; where a diagram goes on to the next page, the continuation has its own row.
+- The figures (source format, LINAGE page layouts, flowcharts of PERFORM VARYING and SEARCH, outlines of performed ranges) have a row of kind not-syntax with the reason, and are not counted.
+
+Grammar fixes from these pages:
+
+- `END-COPY` and `END-REPLACE` in place of the period (pp. 44, 48);
+- the directive `>>IMP MARGIN-R` (p. 50);
+- the special registers `COUNT`, `COUNT-MAX`, `COUNT-MIN`, `HIGHEST-VALUE`, `INITIAL-VALUE`, `LENGTH`, `LOWEST-VALUE`, `MAX-VALUE`, `MIN-VALUE`, `PROCEDURE-NAME` and `PROGRAM-ID`, with `IN` or `OF` (pp. 14-22, and `ADDRESS IN`, p. 14; `LENGTH IN` also of a literal, p. 17);
+- the mnemonic-name clause without `IS` (p. 71);
+- the alphabet clause without the word `ALPHABET`, which p. 64 does not underline.
+
+That last form is taken only in the SPECIAL-NAMES paragraph itself, not in a copybook, where a name followed by `IS` and a literal could as well be a statement or a clause of another division. Its type is never a name other than EBCDIC, the one code-name of RM/COBOL (Table 2, p. 11; p. 66), so that a switch-name followed by a mnemonic-name without `IS` (p. 71) is not taken for it.
+
+Further fixes, where the parser had skipped the text:
+
+- in the file control entry `CODE-SET` (p. 80), `SEQUENCE` without `COLLATING` (p. 81) and the devices `SORT`, `SORT-MERGE` and `MERGE` of a sort-merge file (p. 87);
+- `VALUE OF LABEL` (p. 107).
+
+The alphabet clause without `ALPHABET` is ACUCOBOL-GT's too (p. 4-6 of its Reference Manual, with the same types).
+
+Grammar fixes from chapters 4 and 5:
+
+- `RECORD VARYING` with `TO` and no `FROM` (p. 105);
+- the condition-name value of a relational operator and a literal (pp. 115, 146);
+- `SAME AS` with `AS` optional (p. 136), which the grammar had refused for RM without a source;
+- `BINARY`, `COMPUTATIONAL-4` and `COMPUTATIONAL-5` with the number of bytes, but not `COMPUTATIONAL` (p. 140);
+- the level 78 constant-expression with `NOT` before any operand, `**`, `EXCLUSIVE [OR]`, `SIZE`, `LENGTH` of a literal, `DATE-COMPILED` and parentheses (p. 149);
+- the screen clauses `BACKGROUND` and `FOREGROUND` with a color name (pp. 168, 172; the words are context-sensitive keywords there, Table 37, p. 450, so not a screen name), `BLANK REMAINDER` (p. 169), `COLUMN` and `LINE` without a number (pp. 170, 173) and `NO HIGHLIGHT` (p. 173);
+- `JUSTIFIED [RIGHT]` in a reference modification (p. 182);
+- `GIVING` or `RETURNING` before `USING` in the Procedure Division header (p. 189);
+- the USE statement with one or more of the file names, `INPUT`, `OUTPUT`, `I-O` and `EXTEND` (p. 198).
+
+Grammar fixes from chapter 6:
+
+- `THEN` between imperative statements (p. 251);
+- `ACCEPT ... FROM EXCEPTION` without `STATUS` (p. 252);
+- in ACCEPT and DISPLAY of terminal I-O, `WITH` before the position phrases and `MODE IS BLOCK`, the phrases in any order, and in ACCEPT more than one item each with its phrases (pp. 255, 264, 265, 303, 308, 309);
+- CALL with `GIVING` or `RETURNING` before `USING` (p. 279);
+- DISABLE and ENABLE with the KEY phrase and the mode optional, and `TERMINAL` alone (pp. 298, 318);
+- `ENTER` with any language name (p. 321);
+- INITIALIZE with more than one category before `TO VALUE` (p. 333);
+- `FIRST` in INSPECT TALLYING (p. 337);
+- `OPEN EXCLUSIVE` (p. 358);
+- READ with `INTO` after the LOCK phrase (p. 379);
+- RECEIVE with `DATA` without `WITH` (p. 387);
+- RETURN without `AT END` (p. 391);
+- SEND with a literal after `FROM` (p. 401);
+- SET of index-names and pointers with more than one group (pp. 405, 406);
+- `START ... KEY IS FIRST` or `LAST` (p. 416);
+- `STOP` with an identifier (p. 424);
+- WRITE `BEFORE` or `AFTER` `TO LINE` with `ON NEXT PAGE` (pp. 436, 439).
+
+A PERFORM with neither a procedure-name nor an imperative statement is refused, as p. 365 requires one of them; the specs say so with `known:`.
 
 <a id="hitachi-diagrams"></a>
 
 ## Hitachi COBOL2002: 拡張仕様編 and diagrams
 
-The formats of "COBOL2002 言語 拡張仕様編" 04-70 (`reference/hitachi/3021-3-605-60.pdf`) are transcribed into `tests/diagrams/hitachi/` and checked by the test `diagrams_of_hitachi` with the dialect `HITACHI`; the earlier editions (3021-3-605-50, 605-40 and 3020-3-D45-Q0) were read where a page was in doubt. The book gives the extensions only. The standard formats are in "COBOL2002 言語 標準仕様編", which is issued on CD-ROM alone and which we do not have; the lists mark them as missing and they are not counted. The ids follow the images of each page as `pdfimages` gives them; the formats set as boxed text, not as images (chapters 9 and 22), were found by comparing the headings 形式 and 一般形式 with the images, page by page. A word drawn without an underline is optional, as the notation of the book says, except where that cannot be meant: `TO` of SET, `FROM` of ACCEPT, `SELECT`, `SYSCSV` and `OR` of a relational operator. Transcribed: chapters 1 to 25, 348 of 348 (100%, 2026-12-18), as the test prints it; 99 rows are examples, figures and tables (not-syntax), 5 are formats of 標準仕様編 (missing), and chapters 21 and 23 have no format of their own.
+The formats of "COBOL2002 言語 拡張仕様編" 04-70 (`reference/hitachi/3021-3-605-60.pdf`) are transcribed into `tests/diagrams/hitachi/` and checked by the test `diagrams_of_hitachi` with the dialect `HITACHI`. Transcribed: chapters 1 to 25, 348 of 348 (100%, 2026-12-18), as the test prints it.
 
-Grammar fixes from these pages, all for `HITACHI` alone: the function names without `IS` (`ARGUMENT-NUMBER`, `ARGUMENT-VALUE`, `ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE`, p. 190; `COMMAND-LINE`, p. 193; `SYSCSV`, p. 334; `CDECL`, `STDCALL` and `PASCAL`, p. 487); `literal [IS] mnemonic-name`, the character of a report's CODE clause (p. 122); `DYNAMIC LENGTH STRUCTURE` (p. 433); in the file control entry `FOR` in ALTERNATE RECORD KEY (p. 71) and `PASSWORD` (p. 490); START with `FIRST` or `LAST` (p. 80); `RECORD VARYING` with `TO` and no `FROM` (p. 56); `VALUE` without `OF` in the file description (p. 382); `NATIVE AREA` as a clause of the communication description (p. 141); `COLUMN` and `LINE` alone and `PROMPT` in a screen (pp. 215, 219, 222); more than one category in one phrase of INITIALIZE (p. 48); `USING` with an editing string and `WITH` optional in CANCEL MESSAGE (pp. 282, 286); the words of the CHARACTER TYPE clause without the clause name, `FREE`, `SHORT` and `SHORT-1` taken as comments (pp. 301-302); the data name left out before `ADDRESSED [BY]` (p. 309); `NULLIFY CURRENT OWNER` or `MEMBER` with `OF` optional (p. 369); and the database conditions `CURRENT ... [IS] [NOT] ALSO CURRENT ...`, `CURRENT ... [IS] [NOT] NULL` and `set-view CONTAINS CURRENT ...` (pp. 372-373).
+- The earlier editions (3021-3-605-50, 605-40 and 3020-3-D45-Q0) were read where a page was in doubt.
+- The book gives the extensions only. The standard formats are in "COBOL2002 言語 標準仕様編", which is issued on CD-ROM alone and which we do not have; the lists mark them as missing and they are not counted.
+- The ids follow the images of each page as `pdfimages` gives them. The formats set as boxed text, not as images (chapters 9 and 22), were found by comparing the headings 形式 and 一般形式 with the images, page by page.
+- A word drawn without an underline is optional, as the notation of the book says, except where that cannot be meant: `TO` of SET, `FROM` of ACCEPT, `SELECT`, `SYSCSV` and `OR` of a relational operator.
+- 99 rows are examples, figures and tables (not-syntax), 5 are formats of 標準仕様編 (missing), and chapters 21 and 23 have no format of their own.
 
-What the grammar keeps on purpose, with `known:` in the specs: START with `OR` of a relational operator required, though p. 80 does not underline it, as the relational operators are those of 標準仕様編 and ISO underlines `OR`; the list of the SQL `IN` predicate in parentheses (p. 165); and a PERFORM with neither a procedure name nor an imperative statement is refused (p. 460, remark (a)).
+Grammar fixes from these pages, all for `HITACHI` alone:
+
+- the function names without `IS` (`ARGUMENT-NUMBER`, `ARGUMENT-VALUE`, `ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE`, p. 190; `COMMAND-LINE`, p. 193; `SYSCSV`, p. 334; `CDECL`, `STDCALL` and `PASCAL`, p. 487);
+- `literal [IS] mnemonic-name`, the character of a report's CODE clause (p. 122);
+- `DYNAMIC LENGTH STRUCTURE` (p. 433);
+- in the file control entry `FOR` in ALTERNATE RECORD KEY (p. 71) and `PASSWORD` (p. 490);
+- START with `FIRST` or `LAST` (p. 80);
+- `RECORD VARYING` with `TO` and no `FROM` (p. 56);
+- `VALUE` without `OF` in the file description (p. 382);
+- `NATIVE AREA` as a clause of the communication description (p. 141);
+- `COLUMN` and `LINE` alone and `PROMPT` in a screen (pp. 215, 219, 222);
+- more than one category in one phrase of INITIALIZE (p. 48);
+- `USING` with an editing string and `WITH` optional in CANCEL MESSAGE (pp. 282, 286);
+- the words of the CHARACTER TYPE clause without the clause name, `FREE`, `SHORT` and `SHORT-1` taken as comments (pp. 301-302);
+- the data name left out before `ADDRESSED [BY]` (p. 309);
+- `NULLIFY CURRENT OWNER` or `MEMBER` with `OF` optional (p. 369);
+- the database conditions `CURRENT ... [IS] [NOT] ALSO CURRENT ...`, `CURRENT ... [IS] [NOT] NULL` and `set-view CONTAINS CURRENT ...` (pp. 372-373).
+
+What the grammar keeps on purpose, with `known:` in the specs:
+
+- START with `OR` of a relational operator required, though p. 80 does not underline it, as the relational operators are those of 標準仕様編 and ISO underlines `OR`;
+- the list of the SQL `IN` predicate in parentheses (p. 165);
+- a PERFORM with neither a procedure name nor an imperative statement is refused (p. 460, remark (a)).
 
 <a id="acucobol-diagrams"></a>
 
 ## ACUCOBOL-GT: Reference Manual and diagrams
 
-The formats of the ACUCOBOL-GT 8.1.3 Reference Manual (`reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf`) are transcribed the same way, into `tests/diagrams/acucobol/`, and checked by the test `diagrams_of_acucobol`, with the dialect `ACU` in strict mode. The denominator is 275: each "General Format" and "Format N" heading of chapters 2 to 6, the formats which the text draws without a heading (floating-point and hexadecimal literals, pp. 2-5 and 2-6; `$END` and `$ELSE`, pp. 2-30 and 2-31; the program, p. 2-34; the conditions, pp. 6-8 to 6-15; the object expression, p. 6-49; `SORT` of a table, p. 6-344), and the phrases of 6.4.9. The lists in `lists/acucobol/` have one file a chapter (chapter 6 in three), and all 275 rows are `syntax`. Underlined words are required and other upper-case words optional; this is read from the page images, as the text of the PDF does not have the lines. We have one version of the manual; the release notes of extend 9.0 to 10.2 change none of its formats, so each row is of 8.1.3 to 10.2. They add syntax which the manual has no format of: `DISPLAY ... UPON ENVIRONMENT-VALUE` (9.0, ECN-3984), `$` in place of `FUNCTION` (10.2, ECN-4489), and the functions `TRIM`, `COUNT-LEADING` and `COUNT-TRAILING` (10.2, ECN-4490). The grammar has the first for `ACU`, not yet the second (todo.md). There are no release notes of 11.0 here, only its Appendix F. The dialect `ACU` has no versions, so nothing is reported by version.
+The formats of the ACUCOBOL-GT 8.1.3 Reference Manual (`reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf`) are transcribed the same way, into `tests/diagrams/acucobol/`, and checked by the test `diagrams_of_acucobol`, with the dialect `ACU` in strict mode. Transcribed: 275 of 275 (100%, 2026-12-18).
 
-Transcribed: 275 of 275 (100%, 2026-12-18). 210 specs pass in full. Of the 4250 sentences, 2777 are taken (65.3%); each of the other 1473 is a `known:` line which names what the grammar lacks, with its page. Most of them are the graphical statements and phrases (`MODIFY`, `INQUIRE`, `DESTROY`, `CREATE`, the windows and controls of `DISPLAY` and `ACCEPT`, the controls of the screen section, `USAGE HANDLE OF`); the smaller gaps are listed in todo.md. Two drawings disagree with their rules, and the specs follow the rules: `ALSO` of `EVALUATE` is not underlined (p. 6-221), but the subjects and objects are counted by it (syntax rules 5, 6 and 8, p. 6-222); and `TALLYING` of `INSPECT` repeats in the drawing (p. 6-246), but is one phrase in syntax rule 6 (p. 6-246) and general rule 8 (p. 6-248). Changed by it: `COPY RESOURCE` (format 2, p. 2-15), which adds nothing to the program text; `INDEXED` after `COPY`, which is ignored (general rule 3, p. 2-17); the paragraphs of the identification division without `PROGRAM-ID` (p. 3-2); `ACTUAL KEY` (format 2, p. 4-24), parsed but not run. Added for `ACU`, each with its page in the grammar: `RECORD VARYING ... TO` without `FROM`; `CANCEL ALL` and `CANCEL SORT`; `CHAIN ... ON EXCEPTION`; `CALL` and `PERFORM` `IN THREAD` and with `HANDLE`; `LOCK THREAD`, `STOP THREAD` and `WAIT` for a thread; `UNLOCK ... ALL`; `ROLLBACK TRANSACTION`; `USE` formats 2, 3 and 6; `READ BACKWARD` and `ALLOWING UPDATERS`; `WRITE ... NO CONTROL`; `UPON COMMAND-LINE`, `ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE`; `SET` formats 5, 6, 10 and 13; `EXIT PROGRAM` and `GOBACK` with a value alone; `KEY AREA` of `MERGE` and `SORT`, and `MERGE` of one file; `= cond-obj` of `EVALUATE`; `ASSIGN TO SORT`, `WITH COMPRESSION`, `COMPRESSION CONTROL`, `SEQUENCE` without `COLLATING`, `RECORD DELIMITER` without a name, `ACCESS RANDOM KEY` without `RELATIVE`, `LOCK ON RECORD WITH ROLLBACK` and `APPLY LOCK-HOLDING` and `PRINT-CONTROL` (pp. 4-24 to 4-34); and `VALUE OF LABEL`, which is ignored, as the manual says (p. 5-30). What of these the interpreter does not run it refuses (`statements_of_acucobol_which_are_not_run` in crates/cobaltite-interp/tests/programs.rs). With `USE ... OBJECT` (p. 6-374) the parser repeated a declarative section of nothing without end, in every dialect: a declarative section without its header now needs its whole `USE` sentence, and a repetition which takes nothing stops (`declaratives_with_a_use_which_does_not_parse` in tests/issues.rs).
+The denominator is 275:
+
+- each "General Format" and "Format N" heading of chapters 2 to 6;
+- the formats which the text draws without a heading (floating-point and hexadecimal literals, pp. 2-5 and 2-6; `$END` and `$ELSE`, pp. 2-30 and 2-31; the program, p. 2-34; the conditions, pp. 6-8 to 6-15; the object expression, p. 6-49; `SORT` of a table, p. 6-344);
+- the phrases of 6.4.9.
+
+The lists in `lists/acucobol/` have one file a chapter (chapter 6 in three), and all 275 rows are `syntax`. Underlined words are required and other upper-case words optional; this is read from the page images, as the text of the PDF does not have the lines.
+
+Versions: we have one version of the manual, and the dialect `ACU` has no versions, so nothing is reported by version.
+
+- The release notes of extend 9.0 to 10.2 change none of its formats, so each row is of 8.1.3 to 10.2.
+- They add syntax which the manual has no format of: `DISPLAY ... UPON ENVIRONMENT-VALUE` (9.0, ECN-3984), `$` in place of `FUNCTION` (10.2, ECN-4489), and the functions `TRIM`, `COUNT-LEADING` and `COUNT-TRAILING` (10.2, ECN-4490). The grammar has the first for `ACU`, not yet the second (todo.md).
+- There are no release notes of 11.0 here, only its Appendix F.
+
+### What the specs take
+
+210 specs pass in full. Of the 4250 sentences, 2777 are taken (65.3%); each of the other 1473 is a `known:` line which names what the grammar lacks, with its page. Most of them are the graphical statements and phrases (`MODIFY`, `INQUIRE`, `DESTROY`, `CREATE`, the windows and controls of `DISPLAY` and `ACCEPT`, the controls of the screen section, `USAGE HANDLE OF`); the smaller gaps are listed in todo.md.
+
+Two drawings disagree with their rules, and the specs follow the rules:
+
+- `ALSO` of `EVALUATE` is not underlined (p. 6-221), but the subjects and objects are counted by it (syntax rules 5, 6 and 8, p. 6-222).
+- `TALLYING` of `INSPECT` repeats in the drawing (p. 6-246), but is one phrase in syntax rule 6 (p. 6-246) and general rule 8 (p. 6-248).
+
+Changed by it:
+
+- `COPY RESOURCE` (format 2, p. 2-15), which adds nothing to the program text;
+- `INDEXED` after `COPY`, which is ignored (general rule 3, p. 2-17);
+- the paragraphs of the identification division without `PROGRAM-ID` (p. 3-2);
+- `ACTUAL KEY` (format 2, p. 4-24), parsed but not run.
+
+Added for `ACU`, each with its page in the grammar:
+
+- `RECORD VARYING ... TO` without `FROM`;
+- `CANCEL ALL` and `CANCEL SORT`;
+- `CHAIN ... ON EXCEPTION`;
+- `CALL` and `PERFORM` `IN THREAD` and with `HANDLE`;
+- `LOCK THREAD`, `STOP THREAD` and `WAIT` for a thread;
+- `UNLOCK ... ALL`;
+- `ROLLBACK TRANSACTION`;
+- `USE` formats 2, 3 and 6;
+- `READ BACKWARD` and `ALLOWING UPDATERS`;
+- `WRITE ... NO CONTROL`;
+- `UPON COMMAND-LINE`, `ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE`;
+- `SET` formats 5, 6, 10 and 13;
+- `EXIT PROGRAM` and `GOBACK` with a value alone;
+- `KEY AREA` of `MERGE` and `SORT`, and `MERGE` of one file;
+- `= cond-obj` of `EVALUATE`;
+- `ASSIGN TO SORT`, `WITH COMPRESSION`, `COMPRESSION CONTROL`, `SEQUENCE` without `COLLATING`, `RECORD DELIMITER` without a name, `ACCESS RANDOM KEY` without `RELATIVE`, `LOCK ON RECORD WITH ROLLBACK` and `APPLY LOCK-HOLDING` and `PRINT-CONTROL` (pp. 4-24 to 4-34);
+- `VALUE OF LABEL`, which is ignored, as the manual says (p. 5-30).
+
+What of these the interpreter does not run it refuses (`statements_of_acucobol_which_are_not_run` in crates/cobaltite-interp/tests/programs.rs).
+
+With `USE ... OBJECT` (p. 6-374) the parser repeated a declarative section of nothing without end, in every dialect: a declarative section without its header now needs its whole `USE` sentence, and a repetition which takes nothing stops (`declaratives_with_a_use_which_does_not_parse` in tests/issues.rs).
 
 <a id="note-4"></a>
 
 ## Note 4: strict mode by level of Micro Focus
 
-Strict mode goes by each level of 3.0 to 11.0 (levels 19 to 24). A level changes the reserved words, and syntax
-which needs a word is only there where the word is reserved (HRLHLHNOTN); the marks of the grammar with a level
-(`MF<20`, `MF>=21` and the like) do the rest. The tests of the diagrams check it (`diagrams_of_micro_focus` in
-`crates/cobaltite-parser/tests/diagrams.rs`). Each specification gives the versions whose image has the diagram,
-and their levels must take each sentence; the levels of the other versions of the diagram must report what those
-cannot make. A diagram which 3.0 does not have says with `before:` whether the levels before its first version
-report its syntax, which came with that version by the lists of changes (Cumulative Changes 12.0, and that of
-Visual COBOL for Visual Studio 10.0), or take it, as another page or an older image has it; the test fails on
-one without `before:` (67 of 67 have it). A level does not tell its versions apart (3.0 and 4.0 are 19, 8.0 and
-9.0 are 22), nor managed from native code: where their pages differ, the level takes what either has, and the
-`known:` lines of the specifications name each such sentence with its pages. Qualification with `::` (9.0) is
-reported by the analysis, not by the parser (`qualification_with_colons` in
-`crates/cobaltite-interp/tests/micro_focus.rs`). What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the
-others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is
-reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped
-text. Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved
-words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them, as it does
-for 12.0, of which there are only release notes. For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with
-`FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
+Strict mode goes by each level of 3.0 to 11.0 (levels 19 to 24). A level changes the reserved words, and syntax which needs a word is only there where the word is reserved (HRLHLHNOTN); the marks of the grammar with a level (`MF<20`, `MF>=21` and the like) do the rest.
 
-By the lists of changes (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, CC, and from Net Express to Visual COBOL for Visual Studio 10.0, VS, which agree; 2010 R4 is taken as level 16, the first with a product known to be of it, 2.1), reported at the level before in strict mode: from level 16 the `SYNC` modifier of a method (2010 R4, CC p. 104, VS p. 95; lrpdf109 of Enterprise Developer 2.1 to 4.0, the same image in all, is the page of the native method header and has none of the managed syntax of those versions); `CREATE`, `RESET` and the `KEY` and `VALUE` phrases of `READ`, `WRITE`, `REWRITE`, `DELETE` and `PERFORM VARYING`, which came with `LIST` and `DICTIONARY` (2.0, CC p. 101; these two are names of types, not reserved words); subscripts in square brackets (2.0, CC p. 102); `METHOD` before a method group (2.1, VS p. 88; on JVM with 2.1 Update 1, CC p. 95, which is the target, not syntax); `PARAM` and `PARAMETER` before a named argument, while a name and `=` alone stay, as custom attributes had them before, and optional parameters (2.2, CC p. 92); from level 17 parameters and `RETURNING` in the header of a method, an indexer, an iterator, a constructor and a delegate, and `CONSTANT` on a field (2.2 Update 1, CC pp. 87 and 88); from level 18 `ANY` as a type argument, as in `TYPE OF type-name[ANY ...]` (2.3, CC p. 81); `USING` in `ITERATOR-ID`, a generic iterator, which the grammar did not have before (2.3 Update 1, CC p. 75; GUID-EE7AAA74 names the iterator among the contexts of the generic `USING` phrase); the class conditions `DBCS`, `KANJI` and `JAPANESE` (CC p. 76; HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of Net Express and Server Express 5.0 say that the `DBCS` and `KANJI` tests "are not supported", and the page of 3.0 tells what all three do); and the directive `NATIONAL`, by which numbers and edited items have `USAGE NATIONAL` (2.3 Update 2, CC p. 72; national items are refused at every level). Nothing to mark: the RM/Panels syntax (2.3 Update 1, CC p. 76), which is the program runpan2.cob, its copybooks and an ADISCTRL configuration under `DIALECT"RM"` (GUID-30E5A736, GUID-3623E30C of Visual COBOL 8.0); and the "portable syntax for SET - set[string]" of 5.0 (CC p. 57), whose form no page tells: the `SET` pages of 4.0 and 5.0 (HRLHLHPDFC03, GUID-F54BF74D) are the same, text and images, no page here has `>>SET`, and two web searches found nothing (2026-12-17). A type-of-expression (`TYPE OF type-name`), a primary-expression (GUID-CF8F85BD), was skipped, alone and before a member, and is taken now. Tests: `micro_focus_managed_by_the_lists_of_changes` in `crates/cobaltite-parser/tests/dialects.rs` and `micro_focus_levels` in `crates/cobaltite-rules/src/options.rs`.
+The tests of the diagrams check it (`diagrams_of_micro_focus` in `crates/cobaltite-parser/tests/diagrams.rs`):
+
+- Each specification gives the versions whose image has the diagram, and their levels must take each sentence; the levels of the other versions of the diagram must report what those cannot make.
+- A diagram which 3.0 does not have says with `before:` whether the levels before its first version report its syntax, which came with that version by the lists of changes (Cumulative Changes 12.0, and that of Visual COBOL for Visual Studio 10.0), or take it, as another page or an older image has it. The test fails on one without `before:` (67 of 67 have it).
+- A level does not tell its versions apart (3.0 and 4.0 are 19, 8.0 and 9.0 are 22), nor managed from native code: where their pages differ, the level takes what either has, and the `known:` lines of the specifications name each such sentence with its pages.
+
+Other cases:
+
+- Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
+- What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
+- Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them, as it does for 12.0, of which there are only release notes.
+- For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
+
+### By the lists of changes
+
+The lists of changes are Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, CC, and from Net Express to Visual COBOL for Visual Studio 10.0, VS, which agree; 2010 R4 is taken as level 16, the first with a product known to be of it, 2.1. What they list is reported at the level before in strict mode.
+
+From level 16:
+
+- the `SYNC` modifier of a method (2010 R4, CC p. 104, VS p. 95; lrpdf109 of Enterprise Developer 2.1 to 4.0, the same image in all, is the page of the native method header and has none of the managed syntax of those versions);
+- `CREATE`, `RESET` and the `KEY` and `VALUE` phrases of `READ`, `WRITE`, `REWRITE`, `DELETE` and `PERFORM VARYING`, which came with `LIST` and `DICTIONARY` (2.0, CC p. 101; these two are names of types, not reserved words);
+- subscripts in square brackets (2.0, CC p. 102);
+- `METHOD` before a method group (2.1, VS p. 88; on JVM with 2.1 Update 1, CC p. 95, which is the target, not syntax);
+- `PARAM` and `PARAMETER` before a named argument, while a name and `=` alone stay, as custom attributes had them before, and optional parameters (2.2, CC p. 92).
+
+From level 17: parameters and `RETURNING` in the header of a method, an indexer, an iterator, a constructor and a delegate, and `CONSTANT` on a field (2.2 Update 1, CC pp. 87 and 88).
+
+From level 18:
+
+- `ANY` as a type argument, as in `TYPE OF type-name[ANY ...]` (2.3, CC p. 81);
+- `USING` in `ITERATOR-ID`, a generic iterator, which the grammar did not have before (2.3 Update 1, CC p. 75; GUID-EE7AAA74 names the iterator among the contexts of the generic `USING` phrase);
+- the class conditions `DBCS`, `KANJI` and `JAPANESE` (CC p. 76; HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of Net Express and Server Express 5.0 say that the `DBCS` and `KANJI` tests "are not supported", and the page of 3.0 tells what all three do);
+- the directive `NATIONAL`, by which numbers and edited items have `USAGE NATIONAL` (2.3 Update 2, CC p. 72; national items are refused at every level).
+
+Nothing to mark:
+
+- the RM/Panels syntax (2.3 Update 1, CC p. 76), which is the program runpan2.cob, its copybooks and an ADISCTRL configuration under `DIALECT"RM"` (GUID-30E5A736, GUID-3623E30C of Visual COBOL 8.0);
+- the "portable syntax for SET - set[string]" of 5.0 (CC p. 57), whose form no page tells: the `SET` pages of 4.0 and 5.0 (HRLHLHPDFC03, GUID-F54BF74D) are the same, text and images, no page here has `>>SET`, and two web searches found nothing (2026-12-17).
+
+A type-of-expression (`TYPE OF type-name`), a primary-expression (GUID-CF8F85BD), was skipped, alone and before a member, and is taken now.
+
+Tests: `micro_focus_managed_by_the_lists_of_changes` in `crates/cobaltite-parser/tests/dialects.rs` and `micro_focus_levels` in `crates/cobaltite-rules/src/options.rs`.
 
 Each language item of these lists, from 2010 R4 to 10.0 (CC pp. 32 to 104), was gone through on 2026-12-17, 52 in all: `docs/mf-item7.tsv` gives for each its version, level, page, kind and what was done with it. None is left open.
 
-The constants of conditional compilation which the compiler defines itself, from 9.0 on: `__unix` or `__windows` for the platform which compiles, and `__dotnet`, `__jvm` or `__native` for the code it compiles to, each defined without a value, for `$IF ... DEFINED` (the pages of `$IF` and `$DISPLAY` of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K; CC p. 37 and VS among what 9.0 added). They are defined for `MF:9.0` and later, `MF:22` and `MF`, not for `MF:8.0`, also of level 22, whose pages do not have them; the pages of 10.0 and 11.0 no longer tell of them, but neither list of changes takes them away (what 10.0 does not support or deprecates in VS is SafeNet and `HOSTSIGNS`), so they stay. The platform is that of the rules (`platform = "windows"` or `"unix"`), not the computer Cobaltite runs on; when it is not known, neither is defined, and `$IF`, `$ELIF` or `$WHEN` with one of them is refused, telling how to give it, unless `-D __windows` or `-D __unix` does (then the other is not defined). `run`, `compile` and the other commands count as native code, `cobaltite java` as `__jvm`; nothing is `__dotnet`, as there is no .NET code here. Names given with `-D` are defined with them. Checked too, without more: the same two pages of 8.0, 10.0 and 11.0 (amc, VC80, VC100, VC110, and Enterprise Developer 11.0); the English pages of microfocus.com refuse automated requests. A name of a condition may start with underscores, for Micro Focus alone; before, `$IF __native DEFINED` was an unknown condition and both branches were compiled. Tests: `constants_which_micro_focus_defines` in `crates/cobaltite-parser/tests/dialects.rs` and `crates/cobaltite-backend/tests/backend.rs`, `compiled_as_native_code` and `platform_constants_not_known` in `crates/cobaltite-interp/tests/micro_focus.rs`, `compiled_for_the_jvm_or_natively` in `apps/cobaltite-cli/tests/input.rs`.
+### Constants of conditional compilation
+
+From 9.0 on the compiler defines constants of conditional compilation itself, each without a value, for `$IF ... DEFINED`:
+
+- `__unix` or `__windows` for the platform which compiles;
+- `__dotnet`, `__jvm` or `__native` for the code it compiles to.
+
+Sources: the pages of `$IF` and `$DISPLAY` of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K; CC p. 37 and VS among what 9.0 added.
+
+Which versions define them:
+
+- They are defined for `MF:9.0` and later, `MF:22` and `MF`, not for `MF:8.0`, also of level 22, whose pages do not have them.
+- The pages of 10.0 and 11.0 no longer tell of them, but neither list of changes takes them away (what 10.0 does not support or deprecates in VS is SafeNet and `HOSTSIGNS`), so they stay.
+
+How their values are set:
+
+- The platform is that of the rules (`platform = "windows"` or `"unix"`), not the computer Cobaltite runs on. When it is not known, neither is defined, and `$IF`, `$ELIF` or `$WHEN` with one of them is refused, telling how to give it, unless `-D __windows` or `-D __unix` does (then the other is not defined).
+- `run`, `compile` and the other commands count as native code, `cobaltite java` as `__jvm`; nothing is `__dotnet`, as there is no .NET code here.
+- Names given with `-D` are defined with them.
+- A name of a condition may start with underscores, for Micro Focus alone; before, `$IF __native DEFINED` was an unknown condition and both branches were compiled.
+
+Checked too, without more: the same two pages of 8.0, 10.0 and 11.0 (amc, VC80, VC100, VC110, and Enterprise Developer 11.0); the English pages of microfocus.com refuse automated requests.
+
+Tests: `constants_which_micro_focus_defines` in `crates/cobaltite-parser/tests/dialects.rs` and `crates/cobaltite-backend/tests/backend.rs`, `compiled_as_native_code` and `platform_constants_not_known` in `crates/cobaltite-interp/tests/micro_focus.rs`, `compiled_for_the_jvm_or_natively` in `apps/cobaltite-cli/tests/input.rs`.
 
 <a id="note-5"></a>
 
 ## Note 5: reserved words of each Micro Focus version
 
-Each version takes the table of reserved words of its own product (`words/mf`; `lrares` of Object COBOL
-4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1, `lhares01` of Net Express 5.0 and 5.1
-WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0, HRLHLHARES01U005 and HRLHLHARES04 of 2.1 to 9.0, checked 2026-12-17; the Reserved Words Tables of 10.0 to 12.0 on docs.rocketsoftware.com, checked 2026-12-18),
-and `MF"n"` in the source chooses its words up to that level (HRCDRHCDIR4E); a level above that of the
-version is refused, as no manual says what it does. Products of one level whose tables differ are versions
-apart: at 11 Net Express 3.0 reserves `FORMAT`, 3.1 and Server Express 2.0 and 2.2 SP1 do not; at 12 Net
-Express 4.0 (words of object orientation only with `MF-OO`, no names of SQL types, `FORMAT`), Server Express 4.0 SP1 (that of Net Express 4.0 with `NESTED`,
-and the words of object orientation at level 11), Server Express 4.0 SP2 and Net Express 5.0 and 5.1, which differ in `INTRINSIC`; at 22 9.0 has `FIXED` only as
-context-sensitive, unlike 8.0. Tables which are the same are one: 2.1, 2.2 and 2.2 Update 1;
-2.2 Update 2 and 2.3; 3.0, 4.0 and 5.0, but for the table of Enterprise Developer 3.0, which lacks `JSON`,
-`END-JSON`, `ALLOCATE` and `FREE` though its pages have these statements, so it is taken as incomplete; 6.0
-and 7.0; 11.0 and 12.0. Left out: what the tables of 2.1 to 5.0 call context-sensitive, and
-`CHAR-VARYING` from 6.0 on, which their tables still give to every dialect, the standards of 1974 and 1985
-too, but which is an SQL type as the others are (GUID-4F4D6B22 of 11.0) and the only one their context
-tables leave out. Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`,
-`micro_focus_object_orientation_directive` and `levels_of_micro_focus` in
-`crates/cobaltite-parser/tests/dialects.rs`. Levels 1 to 9 take the table of Appendix D (pp. 81 to 83) of the Language Reference of Micro Focus COBOL for UNIX,
-as HP printed it for MPE/iX 5.0 (`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`), whose column MF gives for
-each word the level of the directive, MF(1) to MF(10) (COBOL 3.2), which reserves it. On these levels it agrees with
-the table of Object COBOL 4.1 but for three things: it has no `MODIFIED` (Object COBOL 4.1: level 7); it marks
-`RIGHT-JUSTIFY` `MF` with no number, taken here as 3, the level of `LEFT-JUSTIFY` in it and of both in Object COBOL
-4.1; and with MFOO it reserves only `SELFCLASS` (p. 83), not `SELF`, `METHOD`, `INVOKE` and the other words of
-object orientation. Levels 13 to 15 take the table of Net Express 5.0 with the words which the guides "Upgrading to
-Visual COBOL" of 2.0 and 10.0 (pp. 5 and 6, "MFLEVEL of some Micro Focus product releases and reserved words added
-for them") list as added at 14 (Net Express and Server Express 6.0: `BIT`, `BOOLEAN`, `GROUP-USAGE`) and at 15 (6.0
-WrapPack 2 and 5.1 WrapPack 5: `DATA-POINTER`, `OBJECT-REFERENCE`); none at 13. The table of REUZE Developer 6.0d
-(`lhares01` on microfocus.com, 2026-12-17), whose levels go up to MF14, "Net Express 6.0 and Server Express 6.0",
-is that of Net Express 5.0 but for a second row of `BINARY`, and has none of the three at 14; the tables of 3.0 on
-date them at 14 as the guides do. The words which the guides list as added at 16 (Visual COBOL R4: `ATTRIBUTES`,
-`ENCODING`, `NAMESPACE`, `NAMESPACE-PREFIX`, `VALIDATING`, `XML-DECLARATION`, `XML-SCHEMA`; the guides print
-`NAMESPACE-` and `XML-`, cut short, and the tables of 3.0 have the two at 16) are reserved at 16 by the tables of
-2.1 to 2.3 too, which have no column above MF15 and list five of them with no mark. ◐: 13 to 15 rest on these
-lists, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5, Studio Enterprise Edition 6.0 or Visual COBOL R1 was
-found (microfocus.com: `documentation/` with
-`net-express/nx60`, `nx60sp1`, `nx60sp2`, `nx51ws02` to `nx51ws06`, `server-express/sx51`, `sx51ws05`, `sx60`,
-`sx60sp1`, `studio-enterprise-edition/see60`, `visual-cobol/vcr1`, `vcr2`, `reuze/51`, `60`, `60sv` and
-`lhares01.htm` answer 404; Wayback Machine:
-`supportline.microfocus.com/documentation/books/` `nx51ws02` to `nx51ws06`, `nx60`, `nx60sp1`, `nx60sp2`,
-`sx51ws02`, `sx51ws05`, `sx60`, `sx60sp1`, `se60`, `see60`, `studio60`, `vcr1` to `vcr3`, `vc20` to `vc22`,
-`ed20`, `ed21`, `mx31` to `mx40`, `lhares01.htm` and `HRLHLHARES01.html`, and the infocenter
-`com.microfocus.eclipse.infocenter.studee60ux`, whose other pages are there; amc: `ED21`, `ED22`, `ED22U1`,
-`ED22U2` and `ED23` only; 2026-12-17). Server Express 5.0 has the table of Net Express 5.0 (`lhares01.htm` of `supportline.microfocus.com/Documentation/books/sx50/` in the Wayback Machine, seven captures of 2006 to 2012 with one digest), not the Japanese `lhares01.htm` of `SE50` and `SE51` on the amc mirror (2006), which is the table of Net Express 4.0 without the `NESTED` of 4.0 SP1, so not brought up to date. Server Express 4.0 without a service pack and 5.1 have no table here: the Wayback Machine has no `lrares.htm` or `lhares01.htm` of `sx40`, `sx40sp1`, `sx51` or `sx51ws02`, on supportline or on microfocus.com (2026-12-17). On amc, `lhares01.htm` answers 404 under `SE40SP0`, `SE40GA`, `SE51WS2`, `SE60`, `SE60SP1`, `NE50`, `NE51`, `NE60`, `NX60`, `SEE60`, `VCR1` to `VCR4` and `ED20`, and under `books/` of `SE40`, `SE51` and `SE60`, and `HRLHLHARES01.html` under `html/` of `SE60`, `VCR1` and `ED20`; only `SE40` (4.0 SP1), `SE50` and `SE51`, the tables above, answer (2026-12-17). These are left as they are: no table of these products is to be had. 12.0 takes the Reserved Words Table of its Language Reference on docs.rocketsoftware.com (`jutqn6Ry1JwIvl3NwdEOsg` of Visual COBOL 12.0 for Eclipse (Windows), edition of 2026-12-02, in English; the same in Enterprise Developer 12.0 for Eclipse and Visual COBOL 12.0 for Visual Studio; `reference/micro-focus/visual-cobol-12.0-en/`). Its levels end at 24, as the page of `LANGLEVEL` of 12.0 says ("24: Visual COBOL and Enterprise Developer 11.0 or later"), so `MF:24` and `MF` are 12.0. Unlike the tables of 6.0 to 9.0 it has `CONSTANT`, `LOC` and `UTF-8` at 21, `BOOL` and `BYTE-LENGTH` at 22, `CODEPAGE` at 23, `CONDITION-VALUE` and `IGNORING` at 24 and `VALIDATING` at 16, and no `FIXED`; `CHAR-VARYING` is left out as from 6.0 on. It has `DISJOINING`, `JOINING`, `PREFIXING` and `SUFFIXING` at 13, as the tables of 3.0 on do, and no `DATA-POINTER`. 10.0 and 11.0 take the English tables of docs.rocketsoftware.com too (`ts_AAzlpNLhEtIU66aNXAg` of Visual COBOL 10.0 for Eclipse (Windows), edition of 2026-11-10; `FS3BfOSjm3z70o3SWTOicQ` of 11.0, 2026-11-25, the same as that of 12.0; `reference/micro-focus/visual-cobol-10.0-en/`, `visual-cobol-11.0-en/`), not the Japanese ones of amc: for 10.0 and 11.0 these are the file of 8.0 byte for byte (`HRLHLHARES01U005` of VC80, VC100 and VC110 alike, uploaded 2024-10-28 and 2025-12-17), with no word at 23 or 24, though the page of the directive in the same folders gives `MF"23"` (VC100) and `LANGLEVEL"24"` (VC110) as the default (HRCDRHCDIR4E). The release notes of 10.0 (2024-06-26) tell of "a new default level (MF"23") of reserved words" and that "a number of reserved and context-sensitive words have been added" (666134); those of 11.0 (2025-09-05) of the `IGNORING` phrase of `JSON PARSE` and of `CONDITION-VALUE` in native code, and those for Visual Studio of "a new LANGLEVEL (LANGLEVEL"24")". The English table of 9.0 as microfocus.com had it in 2025 (Wayback Machine, `vc90/EclUNIX`, 2025-03-20) is word for word that of docs.rocketsoftware.com, so the tables there were not changed when they were published again; against it 10.0 adds `VALIDATING` at 16, `CONSTANT`, `LOC` and `UTF-8` at 21, `BOOL` and `BYTE-LENGTH` at 22 and `CODEPAGE` at 23, and has `FIXED` only as context-sensitive, and 11.0 adds `CONDITION-VALUE` and `IGNORING` at 24. No English table of 10.0 or 11.0 from their own year was found (in the Wayback Machine `vc100` of microfocus.com has no page of the reserved words tables and `vc110` and `ed110` nothing, the help files of 10.0 are cut at 5 MiB, before the Language Reference, and docs.rocketsoftware.com has only empty pages; its API shows no earlier edition), so the single words are not dated by a table of that year, but all that is dated agrees with these tables and not with those of amc (2026-12-18). For 13 to 15 these were checked again on 2026-12-18, with nothing found: the topics "Resolving conflicts between reserved keywords and data item names" of the 44 books of 7.0 to 12.0 on docs.rocketsoftware.com, which give the list of the guides (the books of Visual COBOL) or none (those of Enterprise Developer); docs.rocketsoftware.com has no book before 7.0 (its list of maps), and none in Japanese after 9.0; amc answers 404 for `VC20` to `VC23`, `VC22U1`, `VC22U2`, `VCR3`, `VCR4`, `VC2010`, `VC2010R4`, `VC110U1`, `NX60SP1`, `NE60SP1`, `SX60SP1`, `SEE60SP1`, and for `VC120`, `VC12`, `ED120` and `ED12`; in the Wayback Machine the pages of reserved words under microfocus.com/documentation are only those of Net Express 3.0 and 3.1 and Server Express 1.0 and 2.0, `supportline.microfocus.com/documentation/books/nx60/` has no `lhares01` (of its `lha` pages only `lhacha01`), `nx60sp1`, `sx60`, `sx60sp1`, `nx51ws05` and `sx51ws05` have no `lh` page at all, and the help files of Studio Enterprise Edition 6.0 SP1 and SP2 (`SEWin60SP1.chm` and the others) are cut at 5 MiB, before the Language Reference; the `MF` directive of 6.0 SP1 (HRCDRHCDIR4E in it) has levels only up to 12. microfocus.com sends its pages of documentation to opentext.com.
+Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` in the source chooses its words up to that level (HRCDRHCDIR4E). A level above that of the version is refused, as no manual says what it does.
+
+The tables:
+
+- `lrares` of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1;
+- `lhares01` of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0;
+- HRLHLHARES01U005 and HRLHLHARES04 of 2.1 to 9.0, checked 2026-12-17;
+- the Reserved Words Tables of 10.0 to 12.0 on docs.rocketsoftware.com, checked 2026-12-18.
+
+Products of one level whose tables differ are versions apart:
+
+- At 11, Net Express 3.0 reserves `FORMAT`; 3.1 and Server Express 2.0 and 2.2 SP1 do not.
+- At 12: Net Express 4.0 (words of object orientation only with `MF-OO`, no names of SQL types, `FORMAT`), Server Express 4.0 SP1 (that of Net Express 4.0 with `NESTED`, and the words of object orientation at level 11), Server Express 4.0 SP2 and Net Express 5.0 and 5.1, which differ in `INTRINSIC`.
+- At 22, 9.0 has `FIXED` only as context-sensitive, unlike 8.0.
+
+Tables which are the same are one:
+
+- 2.1, 2.2 and 2.2 Update 1;
+- 2.2 Update 2 and 2.3;
+- 3.0, 4.0 and 5.0, but for the table of Enterprise Developer 3.0, which lacks `JSON`, `END-JSON`, `ALLOCATE` and `FREE` though its pages have these statements, so it is taken as incomplete;
+- 6.0 and 7.0;
+- 11.0 and 12.0.
+
+Left out:
+
+- what the tables of 2.1 to 5.0 call context-sensitive;
+- `CHAR-VARYING` from 6.0 on, which their tables still give to every dialect, the standards of 1974 and 1985 too, but which is an SQL type as the others are (GUID-4F4D6B22 of 11.0) and the only one their context tables leave out.
+
+Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`, `micro_focus_object_orientation_directive` and `levels_of_micro_focus` in `crates/cobaltite-parser/tests/dialects.rs`.
+
+### Levels 1 to 9
+
+Levels 1 to 9 take the table of Appendix D (pp. 81 to 83) of the Language Reference of Micro Focus COBOL for UNIX, as HP printed it for MPE/iX 5.0 (`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`), whose column MF gives for each word the level of the directive, MF(1) to MF(10) (COBOL 3.2), which reserves it. On these levels it agrees with the table of Object COBOL 4.1 but for three things:
+
+- It has no `MODIFIED` (Object COBOL 4.1: level 7).
+- It marks `RIGHT-JUSTIFY` `MF` with no number, taken here as 3, the level of `LEFT-JUSTIFY` in it and of both in Object COBOL 4.1.
+- With MFOO it reserves only `SELFCLASS` (p. 83), not `SELF`, `METHOD`, `INVOKE` and the other words of object orientation.
+
+### Levels 13 to 16
+
+Levels 13 to 15 take the table of Net Express 5.0 with the words which the guides "Upgrading to Visual COBOL" of 2.0 and 10.0 (pp. 5 and 6, "MFLEVEL of some Micro Focus product releases and reserved words added for them") list as added:
+
+- at 13: none;
+- at 14 (Net Express and Server Express 6.0): `BIT`, `BOOLEAN`, `GROUP-USAGE`;
+- at 15 (6.0 WrapPack 2 and 5.1 WrapPack 5): `DATA-POINTER`, `OBJECT-REFERENCE`.
+
+The table of REUZE Developer 6.0d (`lhares01` on microfocus.com, 2026-12-17), whose levels go up to MF14, "Net Express 6.0 and Server Express 6.0", is that of Net Express 5.0 but for a second row of `BINARY`, and has none of the three at 14; the tables of 3.0 on date them at 14 as the guides do.
+
+The words which the guides list as added at 16 (Visual COBOL R4: `ATTRIBUTES`, `ENCODING`, `NAMESPACE`, `NAMESPACE-PREFIX`, `VALIDATING`, `XML-DECLARATION`, `XML-SCHEMA`) are reserved at 16 by the tables of 2.1 to 2.3 too, which have no column above MF15 and list five of them with no mark. The guides print `NAMESPACE-` and `XML-`, cut short, and the tables of 3.0 have the two at 16.
+
+◐: 13 to 15 rest on these lists, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5, Studio Enterprise Edition 6.0 or Visual COBOL R1 was found, neither a `lhares01.htm` nor a `HRLHLHARES01.html` (2026-12-17, checked again 2026-12-18; search record in [evidence.md](evidence.md#mf-reserved-words-13-15)).
+
+### Server Express 4.0, 5.0 and 5.1
+
+- Server Express 5.0 has the table of Net Express 5.0 (`lhares01.htm` of `supportline.microfocus.com/Documentation/books/sx50/` in the Wayback Machine, seven captures of 2006 to 2012 with one digest), not the Japanese `lhares01.htm` of `SE50` and `SE51` on the amc mirror (2006), which is the table of Net Express 4.0 without the `NESTED` of 4.0 SP1, so not brought up to date.
+- Server Express 4.0 without a service pack and 5.1 have no table here. These are left as they are: no table of these products is to be had (2026-12-17; search record in [evidence.md](evidence.md#mf-reserved-words-server-express)).
+
+### 10.0 to 12.0
+
+12.0 takes the Reserved Words Table of its Language Reference on docs.rocketsoftware.com (`jutqn6Ry1JwIvl3NwdEOsg` of Visual COBOL 12.0 for Eclipse (Windows), edition of 2026-12-02, in English; the same in Enterprise Developer 12.0 for Eclipse and Visual COBOL 12.0 for Visual Studio; `reference/micro-focus/visual-cobol-12.0-en/`).
+
+- Its levels end at 24, as the page of `LANGLEVEL` of 12.0 says ("24: Visual COBOL and Enterprise Developer 11.0 or later"), so `MF:24` and `MF` are 12.0.
+- Unlike the tables of 6.0 to 9.0 it has `CONSTANT`, `LOC` and `UTF-8` at 21, `BOOL` and `BYTE-LENGTH` at 22, `CODEPAGE` at 23, `CONDITION-VALUE` and `IGNORING` at 24 and `VALIDATING` at 16, and no `FIXED`; `CHAR-VARYING` is left out as from 6.0 on.
+- It has `DISJOINING`, `JOINING`, `PREFIXING` and `SUFFIXING` at 13, as the tables of 3.0 on do, and no `DATA-POINTER`.
+
+10.0 and 11.0 take the English tables of docs.rocketsoftware.com too (`ts_AAzlpNLhEtIU66aNXAg` of Visual COBOL 10.0 for Eclipse (Windows), edition of 2026-11-10; `FS3BfOSjm3z70o3SWTOicQ` of 11.0, 2026-11-25, the same as that of 12.0; `reference/micro-focus/visual-cobol-10.0-en/`, `visual-cobol-11.0-en/`), not the Japanese ones of amc:
+
+- For 10.0 and 11.0 the Japanese tables of amc are the file of 8.0 byte for byte (`HRLHLHARES01U005` of VC80, VC100 and VC110 alike, uploaded 2024-10-28 and 2025-12-17), with no word at 23 or 24, though the page of the directive in the same folders gives `MF"23"` (VC100) and `LANGLEVEL"24"` (VC110) as the default (HRCDRHCDIR4E).
+- The release notes of 10.0 (2024-06-26) tell of "a new default level (MF"23") of reserved words" and that "a number of reserved and context-sensitive words have been added" (666134); those of 11.0 (2025-09-05) of the `IGNORING` phrase of `JSON PARSE` and of `CONDITION-VALUE` in native code, and those for Visual Studio of "a new LANGLEVEL (LANGLEVEL"24")".
+- The English table of 9.0 as microfocus.com had it in 2025 (Wayback Machine, `vc90/EclUNIX`, 2025-03-20) is word for word that of docs.rocketsoftware.com, so the tables there were not changed when they were published again.
+- Against it, 10.0 adds `VALIDATING` at 16, `CONSTANT`, `LOC` and `UTF-8` at 21, `BOOL` and `BYTE-LENGTH` at 22 and `CODEPAGE` at 23, and has `FIXED` only as context-sensitive; 11.0 adds `CONDITION-VALUE` and `IGNORING` at 24.
+
+No English table of 10.0 or 11.0 from their own year was found (search record in [evidence.md](evidence.md#mf-reserved-words-10-11)), so the single words are not dated by a table of that year, but all that is dated agrees with these tables and not with those of amc (2026-12-18).
 
 <a id="note-6"></a>
 
 ## Note 6: layouts of Micro Focus
 
-`THREAD-POINTER` is as long as an address, 8 bytes with `P64`: it holds the handle of a thread, which the library routines take as a `cblt-pointer` (`USAGE POINTER`), and the examples pass such an item `BY VALUE` as the thread-id of `CBL_THREAD_IDDATA_GET` (mtwrit and mtcblr of Server Express 2.2, BKMTMTWRITS012 and 014 of Visual COBOL 8.0). No manual gives the size of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER` (searched on the web too, 2026-12-17 and 2026-12-18; below), so items with them are refused ("the length of ... is not known"). Tests: `nchar_items` in `crates/cobaltite-interp/tests/micro_focus.rs` and `micro_focus_dialects` in `crates/cobaltite-rules/src/options.rs`. `SYNCHRONIZED` and 64 bits are done (see [more on record layouts](compatibility.md#more-on-record-layouts), notes ²¹ and ²⁰); so is the size of `PROCEDURE-POINTER` "with a mainframe dialect", for the dialects of IBM from COBOL/370 on, as the only difference between COBOL/370 and VS COBOL II is that a procedure-pointer is 8 bytes by default and not 4 (HRLHLHNOTN of 2.1 to 11.0; lrfrnt of Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 2.0 to 4.0). `DIALECT"ENTCOBOL"`, `"MVS"` and `"OS390"`, which set `NOCOBOL370`, give 8 bytes from 8.0 (level 22) on and 4 before (HRLHLHCLANU945 of 2.1 to 7.0 says only "COBOL370 directive"); `"COBOL370"` to `"COBOL372"` give 8 by the `COBOL370` they set; `"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` stay at 4; `"BS2000"` of the Siemens mainframes is not decided. But these values of `DIALECT` are all refused for other directives which they set. The pages of storage (`HRLHLHCLANU903` to `HRLHLHCLANU950`, among them POINTER and PROCEDURE-POINTER, 944 and 945) are the same in 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3, and so are those of `USAGE` and `SYNCHRONIZED` (`HRLHLHPDF40L` to `HRLHLHPDF40Q`), but for their titles (compared without markup and white space, 2026-12-18; `reference/micro-focus/enterprise-developer-<v>-ja/`); those of 12.0 are those of 11.0 (`HRLHLHCLANU945`: "If a mainframe dialect or P64 directive is specified, then eight bytes of storage are allocated"; the pages of USAGE, SYNCHRONIZED, OCCURS, PICTURE, COMP-X and COMP-5, COMP-3, COMP-1 and COMP-2 the same text, POINTER and POINTER-32 with one more link; `reference/micro-focus/visual-cobol-12.0-en/`). Searched for the sizes of the five on 2026-12-18 too, with nothing found: the pages of the synchronization primitives (`BKMTMTSYNCS007` to `S011`), of their library routines (`HRCLRHCALL36`, `38`, `46`, `48`, whose handles are `USAGE POINTER`, with no word of the usages), `HHMXCHMIXL16` and GUID-8A3FBCAA of 5.0, 8.0 and 11.0 on amc, which give the size of POINTER and PROCEDURE-POINTER only; the phrases "mutex-pointer", "event-pointer", "semaphore-pointer", "monitor-pointer" and "function-pointer" in all books of docs.rocketsoftware.com, which are in the Language Reference (MOVE, HRLHLHPDFA02; SET, HRLHLHPDFC03, which says that one of them references the item another one references), the tables of reserved words, JSON and XML GENERATE and the Messages Reference Guides of 9.0 to 13.0, with no size; `mtsync`, `mtcblr` and `mtwrit` of Server Express 2.0 and `mtsync` of Net Express 3.1 in the Wayback Machine; and the web. ◐: levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take the layouts of the nearest version which has one.
+`SYNCHRONIZED` and 64 bits are done (see [more on record layouts](compatibility.md#more-on-record-layouts), notes ²¹ and ²⁰). For the sizes of the pointer usages:
+
+- `THREAD-POINTER` is as long as an address, 8 bytes with `P64`. It holds the handle of a thread, which the library routines take as a `cblt-pointer` (`USAGE POINTER`), and the examples pass such an item `BY VALUE` as the thread-id of `CBL_THREAD_IDDATA_GET` (mtwrit and mtcblr of Server Express 2.2, BKMTMTWRITS012 and 014 of Visual COBOL 8.0).
+- `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER`: no manual gives their size (searched on the web too, 2026-12-17 and 2026-12-18; below), so items with them are refused ("the length of ... is not known").
+- `PROCEDURE-POINTER` "with a mainframe dialect" is done, for the dialects of IBM from COBOL/370 on, as the only difference between COBOL/370 and VS COBOL II is that a procedure-pointer is 8 bytes by default and not 4 (HRLHLHNOTN of 2.1 to 11.0; lrfrnt of Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 2.0 to 4.0).
+
+Tests: `nchar_items` in `crates/cobaltite-interp/tests/micro_focus.rs` and `micro_focus_dialects` in `crates/cobaltite-rules/src/options.rs`.
+
+The size of `PROCEDURE-POINTER` by dialect:
+
+- `DIALECT"ENTCOBOL"`, `"MVS"` and `"OS390"`, which set `NOCOBOL370`, give 8 bytes from 8.0 (level 22) on and 4 before (HRLHLHCLANU945 of 2.1 to 7.0 says only "COBOL370 directive").
+- `"COBOL370"` to `"COBOL372"` give 8 by the `COBOL370` they set.
+- `"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` stay at 4.
+- `"BS2000"` of the Siemens mainframes is not decided.
+
+But these values of `DIALECT` are all refused for other directives which they set.
+
+The pages are the same across versions:
+
+- The pages of storage (`HRLHLHCLANU903` to `HRLHLHCLANU950`, among them POINTER and PROCEDURE-POINTER, 944 and 945) are the same in 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3, and so are those of `USAGE` and `SYNCHRONIZED` (`HRLHLHPDF40L` to `HRLHLHPDF40Q`), but for their titles (compared without markup and white space, 2026-12-18; `reference/micro-focus/enterprise-developer-<v>-ja/`).
+- Those of 12.0 are those of 11.0 (`HRLHLHCLANU945`: "If a mainframe dialect or P64 directive is specified, then eight bytes of storage are allocated"; the pages of USAGE, SYNCHRONIZED, OCCURS, PICTURE, COMP-X and COMP-5, COMP-3, COMP-1 and COMP-2 the same text, POINTER and POINTER-32 with one more link; `reference/micro-focus/visual-cobol-12.0-en/`).
+
+Searched for the sizes of the five on 2026-12-18 too, with nothing found:
+
+- the pages of the synchronization primitives (`BKMTMTSYNCS007` to `S011`), of their library routines (`HRCLRHCALL36`, `38`, `46`, `48`, whose handles are `USAGE POINTER`, with no word of the usages), `HHMXCHMIXL16` and GUID-8A3FBCAA of 5.0, 8.0 and 11.0 on amc, which give the size of POINTER and PROCEDURE-POINTER only;
+- the phrases "mutex-pointer", "event-pointer", "semaphore-pointer", "monitor-pointer" and "function-pointer" in all books of docs.rocketsoftware.com, which are in the Language Reference (MOVE, HRLHLHPDFA02; SET, HRLHLHPDFC03, which says that one of them references the item another one references), the tables of reserved words, JSON and XML GENERATE and the Messages Reference Guides of 9.0 to 13.0, with no size;
+- `mtsync`, `mtcblr` and `mtwrit` of Server Express 2.0 and `mtsync` of Net Express 3.1 in the Wayback Machine;
+- the web.
+
+◐: levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take the layouts of the nearest version which has one.
 
 <a id="note-17"></a>
 
 ## Note 17: what is executed of Pro\*COBOL
 
-The same for each version. Executed: queries, cursors (also scrollable ones, and `WITH HOLD`),
-`INSERT`, `UPDATE`, `DELETE` and `RETURNING`, host tables and `FOR`, `VARCHAR` and `EXEC SQL VAR`,
-indicators, dynamic SQL of methods 1 to 4 and ANSI dynamic SQL, `COMMIT`, `ROLLBACK` and savepoints,
-`WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE` (also of tables),
-runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, cursor variables
-which a block of PL/SQL opens with the rows of its answer, the flags of `SQLWARN` (also from an answer) and a
-text cut in characters for `PIC N`, a NUMBER as characters in a character host variable (4-8 of 12.2), the SQLCA which MODE=ORACLE needs in the scope of each statement (GLOBAL
-with NESTED=YES, EXTERNAL from `SQLCA.ANX`), the types of bytes VARCHAR, VARRAW, RAW, LONG RAW, LONG VARCHAR
-and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
-[Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR,
-COMMON_PARSER, DEFINE, NESTED and ORACA. With ORACA=YES the ORACA is filled after each statement:
-the text, the file and the line of the statement; the statistics of the cursor cache are not known
-after COMMIT and ROLLBACK, as there is no database. The routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and
-`SQLNUL` are called as well, and method 4 with its SQLDA works in compiled programs too.
-Refused, with the reason: what the manual calls an error of LOBs and cursor variables without saying which,
-cursor variables in dynamic SQL, which the manual does not support, and those in
-[Statements of Pro\*COBOL which are refused](input.md#statements-of-procobol-which-are-refused). A block of
-PL/SQL is executed as a `CALL`
-is, by its answer; the PL/SQL in it is not, though its structure is parsed, by the syntax diagrams of chapter 14
-of the PL/SQL Language Reference 26 (text which does not fit them is reported as unknown), to find its tables and what it
-does with its host variables (see [Finding dynamic SQL](input.md#finding-dynamic-sql)).
+The same for each version. Without a database, the answers of the description stand for it; with `[database]` an Oracle Database executes the statements (below).
+
+Executed:
+
+- queries, cursors (also scrollable ones, and `WITH HOLD`);
+- `INSERT`, `UPDATE`, `DELETE` and `RETURNING`, host tables and `FOR`, `VARCHAR` and `EXEC SQL VAR`, indicators;
+- dynamic SQL of methods 1 to 4 and ANSI dynamic SQL;
+- `COMMIT`, `ROLLBACK` and savepoints, `WHENEVER`, `CONNECT` and `AT`;
+- the pseudotypes as host variables, `ALLOCATE` and `FREE` (also of tables), runtime contexts, `ENABLE THREADS`;
+- the statements of LOBs with BFILEs from the description, and cursor variables which a block of PL/SQL opens with the rows of its answer;
+- the flags of `SQLWARN` (also from an answer) and a text cut in characters for `PIC N`;
+- a NUMBER as characters in a character host variable (4-8 of 12.2);
+- the SQLCA which MODE=ORACLE needs in the scope of each statement (GLOBAL with NESTED=YES, EXTERNAL from `SQLCA.ANX`);
+- the types of bytes VARCHAR, VARRAW, RAW, LONG RAW, LONG VARCHAR and LONG VARRAW for a `PIC X` in ANSI dynamic SQL;
+- the options in [Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR, COMMON_PARSER, DEFINE, NESTED and ORACA. With ORACA=YES the ORACA is filled after each statement: the text, the file and the line of the statement; the statistics of the cursor cache are not known after COMMIT and ROLLBACK, as there is no database;
+- the routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and `SQLNUL`; and method 4 with its SQLDA works in compiled programs too.
+
+Refused, with the reason:
+
+- what the manual calls an error of LOBs and cursor variables without saying which;
+- cursor variables in dynamic SQL, which the manual does not support;
+- those in [Statements of Pro\*COBOL which are refused](input.md#statements-of-procobol-which-are-refused).
+
+### Blocks of PL/SQL
+
+A block of PL/SQL is executed as a `CALL` is, by its answer; the PL/SQL in it is not. Its structure is parsed, by the syntax diagrams of chapter 14 of the PL/SQL Language Reference 26 (text which does not fit them is reported as unknown), to find its tables and what it does with its host variables (see [Finding dynamic SQL](input.md#finding-dynamic-sql)).
+
 Not even its assignments and control flow are executed here, as the guides put the block in the database:
-the program sends "an entire block" to the server (Programmer's Guide 10.2, 6-2, C-2), Oracle checks the
-length fields of VARCHAR host variables "when entering a PL/SQL block" (6-1), and precompiling it needs
-SQLCHECK=SEMANTICS with USERID, so that Pro\*COBOL checks it against a database (6-2). What PL/SQL does
-is left to the PL/SQL User's Guide and Reference, which the guides refer to; reference/oracle has its
-releases and those of the PL/SQL Language Reference after it, but running PL/SQL by them is still open.
-So the answer, which stands for the database, tells what a block does.
-With `[database]` an Oracle Database executes the statements instead, and the block with them, in the interpreter
-and compiled programs; what is executed there, and what is still refused, is in
-[A database for Pro\*COBOL](input.md#a-database-for-procobol). Tests: `apps/cobaltite-cli/tests/oracle`, with
-`tools/oracle-test.sh`.
-SQLERRD(3), the same with answers and with a database: 0 after `OPEN` ("zeroed after an OPEN statement", Programmer's
-Guide 10.2, 8-9; 23, 8-9), 1 after a block of PL/SQL ("set to 1, not the actual number of rows fetched", 10.2, 8-9;
-23, 8-11, told for a block which fetches several rows). After `CONNECT`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `PREPARE`
-and `CLOSE` it is 0, a reading which the manuals do not tell: they process no rows, and SQLERRD(3) has "the number of
-rows processed by the most recently executed SQL statement" (checked: Pro\*COBOL 8.0.5, 9.2, 10.2, 12.2 and 23,
-Pro\*C/C++ 11.2, Precompilers 1.8). Known differences: after a statement which failed it is "undefined" (8-9), and after
-a definition statement the manuals do not tell it; it keeps its value then.
+
+- The program sends "an entire block" to the server (Programmer's Guide 10.2, 6-2, C-2).
+- Oracle checks the length fields of VARCHAR host variables "when entering a PL/SQL block" (6-1).
+- Precompiling it needs SQLCHECK=SEMANTICS with USERID, so that Pro\*COBOL checks it against a database (6-2).
+
+What PL/SQL does is left to the PL/SQL User's Guide and Reference, which the guides refer to; reference/oracle has its releases and those of the PL/SQL Language Reference after it, but running PL/SQL by them is still open. So the answer, which stands for the database, tells what a block does.
+
+### With a database
+
+With `[database]` an Oracle Database executes the statements instead, and the block with them, in the interpreter and compiled programs; what is executed there, and what is still refused, is in [A database for Pro\*COBOL](input.md#a-database-for-procobol). Tests: `apps/cobaltite-cli/tests/oracle`, with `tools/oracle-test.sh`.
+
+### SQLERRD(3)
+
+SQLERRD(3) is the same with answers and with a database:
+
+- 0 after `OPEN` ("zeroed after an OPEN statement", Programmer's Guide 10.2, 8-9; 23, 8-9).
+- 1 after a block of PL/SQL ("set to 1, not the actual number of rows fetched", 10.2, 8-9; 23, 8-11, told for a block which fetches several rows).
+- 0 after `CONNECT`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `PREPARE` and `CLOSE`, a reading which the manuals do not tell: they process no rows, and SQLERRD(3) has "the number of rows processed by the most recently executed SQL statement" (checked: Pro\*COBOL 8.0.5, 9.2, 10.2, 12.2 and 23, Pro\*C/C++ 11.2, Precompilers 1.8).
+
+Known differences: after a statement which failed it is "undefined" (8-9), and after a definition statement the manuals do not tell it; it keeps its value then.
+
 What else is open is in todo.md.
 
 <a id="note-18"></a>
@@ -318,61 +978,121 @@ precompiler is not that of Oracle, its pseudotypes are reported, whatever the di
 
 ## Note 19: OpenESQL
 
-Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed, with the formats of its syntax and the
-examples of its pages (the test `openesql` of the parser): `EXECSP`, `QUERY ODBC`, `BEGIN TRAN`,
-`SAVE TRANSACTION`, `GET NEXT RESULT SET`, `RESET CONNECTION`, `SYNCPOINT`, `GET HDBC`, `GET HENV`,
-`BIND`, `GET` and `UNBIND CONNECTION`, `INTO` before an `INSERT`, `UPDATE` or `DELETE` with the
-`OUTPUT` of SQL Server, `FOR` before `AT`, the options of `DECLARE CURSOR`, its cursors of stored
-procedures, of `QUERY ODBC` and of `OUTPUT`, `:R = CALL` and named and directed parameters, the six
-formats of `CONNECT` with `WITH PROMPT` and `RETURNING`, `SET AUTOCOMMIT`, `CONCURRENCY`, `OPTION`,
-`SCROLLOPTION`, `TRANSACTION ISOLATION`, `TRACELEVEL` and `ERRORMAP`, `SET :H = CURRENT CONNECTION`,
-`CURRENT DATABASE` and `OPTION`, `GET CURRENT DIAGNOSTICS`, `DESCRIBE CURSOR`, `FETCH PREVIOUS`,
-`WHENEVER ... PERFORM` without `DO`, `ROLLBACK TO` without `SAVEPOINT`, `TRAN` of `COMMIT` and
-`ROLLBACK`, `INSERT` without `INTO`, and `INTO` after `FROM`, as in the example of `SET OPTION`. The
-example of `QUERY ODBC` has `TABLETYPE` where its syntax has `TYPE`; both are taken. What OpenESQL
-shares with Pro\*COBOL and Db2 is one grammar; the semantics know which host variables these statements
-set (`GET HDBC`, the result of `CALL`, `RETURNING` of `CONNECT`), and `WHENEVER ... PERFORM` performs the
-paragraph, as `DO PERFORM` does. Without `sql = "openesql"`, `cobaltite run` refuses what is only of OpenESQL.
-The directive `SQL` of Micro Focus in the source chooses OpenESQL too, as `DBMAN=ODBC` is its default for native
-code (HRDBRHSQLO0H); what its options do is in [input.md](input.md#openesql).
-With it, these statements are executed with the answers of the description, as the others are
-([input.md](input.md#openesql)), and the built-in `SQLCA` is that of the page SQLCA データ構造体 (HRDBRHESQL15):
+Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed, with the formats of its syntax and the examples of its pages (the test `openesql` of the parser). What OpenESQL shares with Pro\*COBOL and Db2 is one grammar. Without `sql = "openesql"`, `cobaltite run` refuses what is only of OpenESQL.
 
-- `BEGIN TRAN`, `SYNCPOINT`, `RESET CONNECTION`, `BIND` and `UNBIND CONNECTION`, `SAVE TRANSACTION`, `TRAN` of
-  `COMMIT` and `ROLLBACK`, and the settings of `SET` get `sqlcode`, or what `other-sql` says. `SET :H = CURRENT
-  CONNECTION`, `GET HDBC`, `RETURNING` of `CONNECT`, `INTO` before an `INSERT`, `UPDATE` or `DELETE` with
-  `OUTPUT`, and `:R = CALL` get a row; `EXECSP` and named and directed parameters are those of a `CALL`. A
-  cursor can be of a stored procedure, of `QUERY ODBC` or of `OUTPUT`; `KEYSET`, `DYNAMIC` and `STATIC`
-  scroll, and `FORWARD` does not (SET SCROLLOPTION). `AT` after `FOR` is that of the statement, and `FOR`
-  before `SELECT ... INTO` is as with Pro\*COBOL: as many rows as the smallest of the tables, of `FOR` and of
-  the rows (SELECT INTO).
-- `WHENEVER SQLWARNING` is the SQLCODE +1, and another positive one than 100 is none of the conditions
-  (WHENEVER). A `SELECT ... INTO` which finds more rows keeps the first, with +1, `21000` and `SQLWARN4`, as
-  without `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENTRY` (SELECT INTO, CHECKSINGLETON). `FETCH` puts the
-  rows which it got into `SQLERRD(3)` (FETCH). `SQLERRD(1)` and `SQLERRD(2)` are the number and the severity
-  of an error of the server, which the description does not give: a program which looks at them is refused.
-- Still refused, as the pages leave it open: `FOR` before `EXECUTE IMMEDIATE`, which has no host
-  variables; `QUERY ODBC` and `OUTPUT` without a cursor or `INTO`; `SET AUTOCOMMIT ON`, which commits each
-  statement, with nothing on what that does to the cursors which are open (CLOSE_ON_COMMIT only tells that
-  `COMMIT` closes those without `WITH HOLD`); and `FETCH PREVIOUS`, which the page of FETCH has beside `PRIOR`
-  as 一つ前の行 and 前の行. Refused as they cannot be done here: `WITH PROMPT`, which asks in a dialog;
-  `DATASET`, only for the OpenESQL Managed Runtime; `DESCRIBE CURSOR`, as the SQLDA of OpenESQL is not
-  executed. `CALL` with tables calls the procedure as if once for each row, of all of them or as many as `FOR`
-  says, and one argument which is a table makes all others tables (ストアド プロシージャおよび結果セットの操作);
-  `CALL` with only some arguments tables, or with tables and a return value, is refused. `GET NEXT RESULT SET` gives 0 while
-  there is another result set and 100 and `02000` after the last (GUID-B5756FC8; the answer of `OPEN` has them
-  in `result-sets`, [input.md](input.md#openesql)); `AT` before it is refused.
+The statements and forms parsed:
 
-Searched on the web (2026-12-17) for these: "OpenESQL FETCH PREVIOUS PRIOR difference Micro Focus embedded
-SQL" (the English pages have the same words; Informix has them as synonyms, which is not the manual of
-OpenESQL), "OpenESQL "SET AUTOCOMMIT ON" cursor closed commit Micro Focus" (CLOSE_ON_COMMIT and the
-AUTOCOMMIT directive of Visual COBOL; Ingres, another product, commits at CLOSE), and "Micro Focus OpenESQL
-CALL "FOR :host_integer" stored procedure host arrays" (the page of stored procedures, which is now in
-reference). Searched on the web (2026-12-17) for what the manual leaves
-open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenESQL "SET :host_variable"
-"OPTION" DATEDELIM embedded SQL": the results show the same example with `TABLETYPE` in the English pages of
-Visual COBOL 3.0 and 6.0 on microfocus.com; nothing was found on what `SET :H = OPTION` with a value means, nor on the character
-of `DATEDELIM` without quotes, which is not taken.
+- `EXECSP`, `QUERY ODBC`, `BEGIN TRAN`, `SAVE TRANSACTION`, `GET NEXT RESULT SET`, `RESET CONNECTION`, `SYNCPOINT`, `GET HDBC`, `GET HENV`, `BIND`, `GET` and `UNBIND CONNECTION`;
+- `INTO` before an `INSERT`, `UPDATE` or `DELETE` with the `OUTPUT` of SQL Server, and `FOR` before `AT`;
+- the options of `DECLARE CURSOR`, its cursors of stored procedures, of `QUERY ODBC` and of `OUTPUT`;
+- `:R = CALL` and named and directed parameters;
+- the six formats of `CONNECT` with `WITH PROMPT` and `RETURNING`;
+- `SET AUTOCOMMIT`, `CONCURRENCY`, `OPTION`, `SCROLLOPTION`, `TRANSACTION ISOLATION`, `TRACELEVEL` and `ERRORMAP`, and `SET :H = CURRENT CONNECTION`, `CURRENT DATABASE` and `OPTION`;
+- `GET CURRENT DIAGNOSTICS`, `DESCRIBE CURSOR`, `FETCH PREVIOUS`;
+- `WHENEVER ... PERFORM` without `DO`, `ROLLBACK TO` without `SAVEPOINT`, `TRAN` of `COMMIT` and `ROLLBACK`;
+- `INSERT` without `INTO`, and `INTO` after `FROM`, as in the example of `SET OPTION`.
+
+The example of `QUERY ODBC` has `TABLETYPE` where its syntax has `TYPE`; both are taken. The semantics know which host variables these statements set (`GET HDBC`, the result of `CALL`, `RETURNING` of `CONNECT`), and `WHENEVER ... PERFORM` performs the paragraph, as `DO PERFORM` does.
+
+The directive `SQL` of Micro Focus in the source chooses OpenESQL too, as `DBMAN=ODBC` is its default for native code (HRDBRHSQLO0H); what its options do is in [input.md](input.md#openesql).
+
+### What is executed
+
+With it, these statements are executed with the answers of the description, as the others are ([input.md](input.md#openesql)), and the built-in `SQLCA` is that of the page SQLCA データ構造体 (HRDBRHESQL15):
+
+- `BEGIN TRAN`, `SYNCPOINT`, `RESET CONNECTION`, `BIND` and `UNBIND CONNECTION`, `SAVE TRANSACTION`, `TRAN` of `COMMIT` and `ROLLBACK`, and the settings of `SET` get `sqlcode`, or what `other-sql` says.
+- `SET :H = CURRENT CONNECTION`, `GET HDBC`, `RETURNING` of `CONNECT`, `INTO` before an `INSERT`, `UPDATE` or `DELETE` with `OUTPUT`, and `:R = CALL` get a row; `EXECSP` and named and directed parameters are those of a `CALL`.
+- A cursor can be of a stored procedure, of `QUERY ODBC` or of `OUTPUT`; `KEYSET`, `DYNAMIC` and `STATIC` scroll, and `FORWARD` does not (SET SCROLLOPTION).
+- `AT` after `FOR` is that of the statement, and `FOR` before `SELECT ... INTO` is as with Pro\*COBOL: as many rows as the smallest of the tables, of `FOR` and of the rows (SELECT INTO).
+- `WHENEVER SQLWARNING` is the SQLCODE +1, and another positive one than 100 is none of the conditions (WHENEVER).
+- A `SELECT ... INTO` which finds more rows keeps the first, with +1, `21000` and `SQLWARN4`, as without `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENTRY` (SELECT INTO, CHECKSINGLETON).
+- `FETCH` puts the rows which it got into `SQLERRD(3)` (FETCH).
+- `SQLERRD(1)` and `SQLERRD(2)` are the number and the severity of an error of the server, which the description does not give: a program which looks at them is refused.
+- `CALL` with tables calls the procedure as if once for each row, of all of them or as many as `FOR` says, and one argument which is a table makes all others tables (ストアド プロシージャおよび結果セットの操作). `CALL` with only some arguments tables, or with tables and a return value, is refused.
+- `GET NEXT RESULT SET` gives 0 while there is another result set and 100 and `02000` after the last (GUID-B5756FC8; the answer of `OPEN` has them in `result-sets`, [input.md](input.md#openesql)); `AT` before it is refused.
+
+Still refused, as the pages leave it open:
+
+- `FOR` before `EXECUTE IMMEDIATE`, which has no host variables;
+- `QUERY ODBC` and `OUTPUT` without a cursor or `INTO`;
+- `SET AUTOCOMMIT ON`, which commits each statement, with nothing on what that does to the cursors which are open (CLOSE_ON_COMMIT only tells that `COMMIT` closes those without `WITH HOLD`);
+- `FETCH PREVIOUS`, which the page of FETCH has beside `PRIOR` as 一つ前の行 and 前の行.
+
+Refused as they cannot be done here:
+
+- `WITH PROMPT`, which asks in a dialog;
+- `DATASET`, only for the OpenESQL Managed Runtime;
+- `DESCRIBE CURSOR`, as the SQLDA of OpenESQL is not executed.
+
+Searched on the web (2026-12-17) for these:
+
+- "OpenESQL FETCH PREVIOUS PRIOR difference Micro Focus embedded SQL": the English pages have the same words; Informix has them as synonyms, which is not the manual of OpenESQL.
+- "OpenESQL "SET AUTOCOMMIT ON" cursor closed commit Micro Focus": CLOSE_ON_COMMIT and the AUTOCOMMIT directive of Visual COBOL; Ingres, another product, commits at CLOSE.
+- "Micro Focus OpenESQL CALL "FOR :host_integer" stored procedure host arrays": the page of stored procedures, which is now in reference.
+
+Searched on the web (2026-12-17) for what the manual leaves open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenESQL "SET :host_variable" "OPTION" DATEDELIM embedded SQL":
+
+- The results show the same example with `TABLETYPE` in the English pages of Visual COBOL 3.0 and 6.0 on microfocus.com.
+- Nothing was found on what `SET :H = OPTION` with a value means, nor on the character of `DATEDELIM` without quotes, which is not taken.
+
+### Strict mode
+
+With `--strict` and `sql = "openesql"` the statements are checked against their syntax diagrams: the 50 of the HRDBRHESQL pages and the 12 of the other pages under 埋め込み SQL 文 (`SAVEPOINT`, `SAVE TRANSACTION`, `RELEASE SAVEPOINT`, `RESET CONNECTION`, `GET DIAGNOSTICS`, `DECLARE STATEMENT`, `INTO`, `SET host_variable`, `GET NEXT RESULT SET`, `SYNCPOINT`, `PERSIST` and `SET ERRORMAP`), each transcribed once in `crates/cobaltite-parser/tests/diagrams/openesql` (the test `diagrams_of_open_esql`).
+
+Each sentence which a diagram makes is taken; for this `PERSIST` and `SET :H OPTION` without `=` (the example of SET host_variable) were added to the grammar.
+
+What the grammar takes beyond the diagrams, where no other of these pages has it either, is reported:
+
+- `FOR` where the page does not draw it (`OPEN`, the positioned `DELETE`, a statement in `DECLARE CURSOR`, which "FOR 句を使用しないでください" of HRDBRHESQL04), and `FOR` with a number;
+- `AT` where the page does not draw it, `AT` with a host variable (HRDBRHESQL09) or before `FOR`;
+- in the statements which OpenESQL processes itself, what other precompilers have: the options of Db2 in `DECLARE CURSOR` and `FETCH`, cursor variables, `INTO` of `OPEN`, `CALL` and `EXECUTE`, ANSI dynamic SQL, `WHENEVER ... STOP`, `DO` and `GO TO`, `COMMIT HOLD`, `COMMENT` and `FORCE`, the options of `CONNECT` of Pro\*COBOL, a `SET` of a register (HRDBRHESQL0H: the `SET` of a database goes through `EXECUTE IMMEDIATE`), and options of `SET OPTION` and items of `GET DIAGNOSTICS` which the pages do not have.
+
+The `flagged:` lines of the specs are the samples, with the pages. SQL which goes to the driver is not checked: the query, a condition, the values of `INSERT`, and a statement which no page has, as `CREATE TABLE`.
+
+Where a diagram is drawn otherwise than its page means, the spec says so in its `note`:
+
+- `:result_hvar` of `CALL` and `EXECSP` without `=`;
+- `OPTIMIZE FOR n ROWS` of `DECLARE CURSOR` drawn as a fourth query;
+- the value of `SET OPTION`;
+- `select_list` of SELECT INTO, drawn as optional, is required (`known:` of HRDBRHESQL0Ta).
+
+The keywords of OpenESQL (HRDBRHESQL14: 130 of its own, 239 of ODBC; BKDBDBESQLS010) are reported as names of cursors, of prepared statements (of `PREPARE`, `EXECUTE` and `DESCRIBE`) and of database objects (the test `reserved_words_of_open_esql`).
+
+### The other versions
+
+The pages of the other versions are compared with those of 11.0: Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 in `reference/micro-focus`, in Japanese and English, by the page of each statement; a version is both products of its number. Each diagram has the versions in which it is drawn the same way, and one which differs has its own spec, `<id>@<versions>.ebnf` (22 of them; 87 specs in all, with the 3 statements which only Enterprise Developer has: `ALLOCATE CURSOR`, `ASSOCIATE LOCATORS`, and format 2 of `CALL`).
+
+How the versions differ:
+
+- Before 4.0 most statements have no `AT`.
+- 2.1 to 2.3 have only `QUERYTIME`, `LOGINTIME`, `APPLICATION` and `HOST` in `SET OPTION`, `FETCH` without indicator variables and `ROLLBACK` without `TO SAVEPOINT`.
+- `SET TRACELEVEL` goes up to 4 until 6.0.
+- `GET DIAGNOSTICS` of 2.2 and 2.3 has fewer items.
+- 2.1 to 2.3 name `:host_integer` `:row_count`, the same syntax.
+- The English pages of Visual COBOL 3.0 and 11.0 have no `DATASET`, which the Japanese ones have.
+
+All versions are one level, as nothing tells strict mode the version of OpenESQL: it takes what any of them draws, and reports what needs what native code does not have:
+
+- `EXEC ADO` of 2.1 to 2.3 and of the English pages of Enterprise Developer 7.0 and 8.0 (`BIND`, `GET` and `UNBIND CONNECTION`), which is ADO.NET (GUID-85E9CEC5 of Enterprise Developer 7.0);
+- `WITH RETURN` of `DECLARE CURSOR` and `CLOSE`, only in SQL CLR stored procedures, .NET programs (HRDBRHESQL08 and HRDBRHESQL05 of the English pages of Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0).
+
+Several queries separated by `;` in `DECLARE CURSOR`, for several result sets, are drawn there too; the grammar takes one query, so they are refused (`known:` of `HRDBRHESQL08a@7.0-10.0,12.0`).
+
+### Statements of other precompilers
+
+The statements of other precompilers are reported as well (the test `other_precompilers_in_open_esql`).
+
+- Taken only with the directive PROCOB: `VAR`, blocks of PL/SQL, `RETURNING` in `INSERT`, `UPDATE` and `DELETE`, host variables without a colon in `FETCH` and `SELECT INTO`, and `CALL function_name (...) INTO :result_hvar` (format 2 of CALL in Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0, "the Pro*COBOL syntax for calling database functions"). PROCOB needs `DBMAN=ADO` and applies to .NET applications only (GUID-3492935C of Enterprise Developer 7.0, the same in 8.0 to 10.0 and Visual COBOL 12.0); the directives of Visual COBOL 11.0 (HRDBRHSQLO03) have no PROCOB.
+- `ALLOCATE CURSOR` and `ASSOCIATE LOCATORS` (GUID-9AF327F1 and GUID-CD58633C of Enterprise Developer 11.0) are for clients of SQL CLR stored procedures compiled with `DBMAN=ODBC` and `DIALECT=MAINFRAME`, an option which Visual COBOL 11.0 does not have.
+- `DECLARE TABLE` is taken in working-storage, where MDCLGEN writes it, and reported in the procedure division (COBES0115, HRDBRHSQLE0O).
+- `SELECT` outside the procedure division is reported (COBES0114, HRDBRHSQLE0N).
+- No page has `TYPE`, `ARRAYLEN`, `CONTEXT`, `ENABLE THREADS`, `ALLOCATE` and `FREE` of a host variable, `ALLOCATE`, `DEALLOCATE`, `GET` and `SET DESCRIPTOR`, or the LOB statements, and they are reported so.
+
+Searched for them: every page of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.3 to 12.0 in `reference/micro-focus`, in Japanese and English, and of Net Express and Server Express; among them 埋め込み SQL 文 (HRDBRHESQL25), EXEC SQL 文 (GUID-442862E5), the keywords (HRDBRHESQL14), the directives (HRDBRHSQLO03 and the pages after it) and the messages of the preprocessor (COBES). The result:
+
+- Only the pages of PROCOB name `EXEC SQL VAR`.
+- `SQL-CURSOR` is only a reserved word (HRLHLHARES04).
+- `LOCK TABLE` is in the SQL reference of XDB (HRQRRHSQLX3N), not in OpenESQL.
 
 <a id="note-21"></a>
 
@@ -427,7 +1147,18 @@ other pages of it (COBOL for UNIX HP MPE/iX 5.0, MFE 2.0, NX 5.1 WS1, NX 6.0, RE
 
 No directive allows either form. The pages of `DIALECT`, `OSVS`, `VSC2`, `ENTCOBOL`, `COBOL370`, `ANS85`, `MF`,
 `OS390`, `COMP` and `IBMCOMP` (137 places in all the folders) say nothing about `STRING`, parentheses or relation
-conditions. `OSVS` and `VSC2` only allow the literal, and `DIALECT"ENTCOBOL"` sets `NOOSVS` and `NOVSC2`
-(HRCDRHCDIRB5), so under it not even that. The expressions of JVM and .NET COBOL (GUID-CF8F85BD, VC 3.0 to 11.0
+conditions. `DIALECT"ENTCOBOL"` sets `NOOSVS` and `NOVSC2` (HRCDRHCDIRB5), but these directives only reserve
+words (HRLHLHNOTN), so they change nothing here. The expressions of JVM and .NET COBOL (GUID-CF8F85BD, VC 3.0 to 11.0
 ja) allow `(expression)`, but a relation there is between two arithmetic expressions, whose operands are numeric
 or of a type with that operator, and they are not native code.
+
+What Cobaltite does: `STRING` into a numeric item and an alphanumeric item in parentheses in a relation are
+refused when the program is lowered, with no directive, with `OSVS` and with `VSC2` (tests
+`string_into_a_number_is_refused` and `alphanumeric_items_in_parentheses_are_refused` in
+`crates/cobaltite-interp/tests/micro_focus.rs`). A nonnumeric literal in parentheses is taken on either side
+of the relation, as the rule names no side, and without a directive, as it needs no word (HRLHLHNOTN).
+`FLAG` with `FLAGAS"S"` or `"E"` reports it for `ANS85` and `ISO2002`, which have neither icon of its box;
+not for `OSVS`, `VSC2` and `MF`, nor for `COBOL370`, `OS390` and `ENTCOBOL`, which have all that is boxed
+VSC2 (HRLHLHNOTN). Tests: `literals_in_parentheses_in_relations` in `crates/cobaltite-parser/tests/dialects.rs`
+and `literals_in_parentheses_are_compared` in `crates/cobaltite-interp/tests/micro_focus.rs`. Two objects in
+parentheses, as `X = ('A' OR 'B')`, are an abbreviated combined condition, which all dialects have.

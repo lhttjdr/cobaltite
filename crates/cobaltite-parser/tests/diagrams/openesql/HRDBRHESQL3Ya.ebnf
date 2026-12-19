@@ -1,0 +1,7 @@
+id: HRDBRHESQL3Ya
+page: HRDBRHESQL3Y UNBIND CONNECTION
+versions: 3.0-12.0
+place: procedure
+note: drawn in a plain pre, not in a railroad block
+---
+EXEC SQL UNBIND CONNECTION [ connection_name | :conn_name_hv ] END-EXEC

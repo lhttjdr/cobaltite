@@ -249,10 +249,12 @@ parsed whatever `--sql` says.
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁹ | ✘ | ✘ | ✔ ¹⁹ with `sql = "openesql"` or the directive `SQL` | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
+| OpenESQL (Micro Focus) | Visual COBOL 11.0; the diagrams of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 | manual ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ with `sql = "openesql"` or the directive `SQL` | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
 
 ¹⁹ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed with the formats and examples of its pages (test
-`openesql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
+`openesql`), and with `--strict` checked against their syntax diagrams in every version (87 specs), their keywords reserved as names in SQL
+(test `diagrams_of_open_esql`); the statements of other precompilers, as `VAR` and `ARRAYLEN`, are reported
+(test `other_precompilers_in_open_esql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
 description; what the pages leave open is refused. Details:
 [compatibility-notes.md](compatibility-notes.md#note-19).
 
@@ -561,15 +563,85 @@ In fixed format, columns 73 to 80 are the identification area, not program text.
 an `END-EXEC` goes on past column 72, or is all past it, its statement has no end; the
 source may be meant for a compiler which reads longer lines. A remark then says so, once
 for the source, with the first such line, how many there are and how many lines have
-text past column 72, and names the three ways to tell Cobaltite which work: `--format
-VARIABLE`, `format = "variable"` in `[source]` of a `cobaltite.toml`, or `$SET
-SOURCEFORMAT"VARIABLE"` at the start of the source. `SOURCEFORMAT` in the directives
-from outside the source (`--directives`, `directives` of a `cobaltite.toml`) does not
-change how the source is read, so these are not named (tests
-`remark_on_end_exec_cut_at_column_72` and `end_exec_past_column_72_and_the_format_of_a_project`).
+text past column 72, and names the ways to tell Cobaltite: `--format VARIABLE`,
+`format = "variable"` in `[source]` of a `cobaltite.toml`, or `SOURCEFORMAT"VARIABLE"`
+as a directive of Micro Focus, in `$SET` at the start of the source or from outside it
+(`--directives`, `directives` in `[source]` of a `cobaltite.toml`, `cobol.dir`), see
+"Options in the source" below (tests `remark_on_end_exec_cut_at_column_72` and
+`end_exec_past_column_72_and_the_format_of_a_project`).
 Other words are not looked at, as in many
 programs a word ends in column 72 and the sequence number begins at once
 (`TIME-RECEIVEDCM1034.2` in CM103M of the COBOL 85 test suite). It is only a remark: the source is read as before.
+
+### Where copybooks are looked for
+
+A copybook whose name has no folder is looked for in one folder first, then in the copybook
+paths (`-I`, or `paths` of the project), then among the built-in copybooks. Which folder comes
+first depends on the dialect:
+
+| | First folder |
+| --- | --- |
+| IBM, the default | The current folder of the compiler, not that of the program: in a project (`cobaltite.toml`) the folder of the project, as for `cobol.dir`, otherwise the folder Cobaltite runs in ("Copy member search order" of Enterprise COBOL 6.1 and 6.2, rlcdscopc; Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and 364: "1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable") |
+| Micro Focus | The folder of the main source program, also for a copybook which a copybook copies (HHBUCHCOMP0D; 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2). With `COPYSEARCH"RM-EXPANDED"` the current folder, then the copybook paths. With `COPYSEARCH"RM"`, which `DIALECT"RM"` sets, only the current folder; a copybook which only a copybook path has is refused there, as the page does not tell whether `"RM"` looks in them (GUID-FBE3DF53) |
+| GnuCOBOL | The current folder of the compiler, then `-I`, not the folder of the program, as cobc 3.2 does (see "GnuCOBOL: the first folder" below) |
+| The others | The folder of the program, as before |
+| `EXEC SQL INCLUDE` of Pro\*COBOL | The current folder: Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26). `COPY` is that of the compiler. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does |
+
+**With IBM, the default dialect, and with GnuCOBOL, a copybook next to the program is found only
+when Cobaltite runs from that folder, or when the folder is one of the copybook paths.**
+
+- This changed: the folder of the program used to come first for every dialect.
+- Where a copybook is missing, or a built-in one is taken, but a file of its name is next to the
+  program, the message names the folders which were looked in and tells why that file is not
+  taken.
+- It also tells how to get it: run Cobaltite from that folder, add the folder to the copybook
+  paths (`-I`), or choose a dialect which looks in the folder of the program (`--dialect`).
+
+**GnuCOBOL: the first folder.** Cobaltite follows what cobc 3.2 does, which differs from its
+guides; for GnuCOBOL that is the baseline, as for executing programs.
+
+- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E -I lib main/T.cbl` from the
+  folder above `main`, it did not find a copybook next to `T.cbl`, but found one in the current
+  folder.
+- The guides say "the folder in which the program being compiled resides": 7.1.8 of the
+  OpenCOBOL 1.1 Programmers Guide; 10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's
+  Guide, 3.1.
+
+**Extensions.** For a name without one, each dialect tries these, in this order:
+
+- GnuCOBOL: the name as it is, then the extensions which `[copybooks] extensions` of the project
+  sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`, `.cpy`, `.cbl`, `.cob`; all of them in one
+  folder before the next, and no other extension.
+- Micro Focus: those of `COPYEXT` (HRCDRHCDIR27).
+- The others: the name as written, then any extension of copybooks.
+
+A project which does not set `extensions` has `cpy` and `copy` as those of copybooks, but not as
+`-ext`: GnuCOBOL does not take `X.copy`.
+
+The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
+
+- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E [-ext inc] -I ../lib T.cbl`
+  in the folder of `T.cbl`, with copybooks there and in `../lib`.
+- The guides give the same extensions in the same order, but the name as it is last: 7.1.8
+  "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4
+  "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1.
+- Of `-ext` they say only "Add default file extension" (2.1.8 of the GnuCOBOL 3.2 manual).
+- Names are compared without case here, so `.CPY` and `.cpy` find the same file. Where both are
+  there, the order of the guides holds, which cobc 3.2.0 kept on Linux.
+
+**Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) names folders as in the
+z/OS UNIX shell, and only these are looked in. If it names none, the `COPY` is an error.
+
+- A word is an environment variable, its name in upper case. Its value is the folder of the
+  library, or several, separated as in `PATH` (`:`; `;` on Windows).
+- A literal, `COPY X OF "lib"`, is the folder itself, relative to the current folder.
+- The copybook paths are not looked in: they are for "COPY statements in which you have not
+  coded an explicit library-name".
+- An unset variable is an error: "If the environment variable is not set, an error occurs".
+- Source: the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and
+  "library-name", p. 283, of the Programming Guide of Enterprise COBOL 6.4.
+
+For the other dialects the library is a folder of its name under each folder which is looked in.
 
 ## Executing programs
 
@@ -2509,11 +2581,113 @@ For Micro Focus, directives also come from outside the source, in the order of i
 COBOL 8.0): first `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`), then what
 `--directives` gives, as in `--directives 'IBMCOMP USE"proj"'`, or `directives` in `[source]` of a `cobaltite.toml`, as in
 `directives = ["IBMCOMP", 'USE"proj"']`, then `$SET`. These are only for the dialect of Micro Focus; with another
-one they are refused. In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
+one they are refused. How they set the format is told below. In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
 of directives where they are: one or more on a line, `&` at the start of a line for a comment, found in the current
 folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read. Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0). `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
 
+**The format of a source of Micro Focus.** `SOURCEFORMAT` and `DIALECT` set the format the source is read in,
+from outside the source and in `$SET`.
+
+- Order: `--format` or `format` of a `cobaltite.toml` first, then the directives in the order above, `$SET` last.
+- `SOURCEFORMAT` can be given anywhere (HRCDRHCDIR63).
+- `DIALECT` sets FIXED for all dialects but ACU, RM, SAA1 and SAA2 (HRCDRHCDIR2P; RM: GUID-FFB75D4D; HRCDRHCDIR63 names ENTCOBOL).
+  On one line it counts in its order with `SOURCEFORMAT`.
+- `$SET DIALECT` is allowed only before the first line of COBOL code, and refused later, even where it would
+  change no setting:
+  - its page has "$SET: Initial" (HRCDRHCDIR2P);
+  - "Initial" means "only allowed on a $SET statement before the first line of COBOL code" (cyadir of Object
+    COBOL 4.1 and Server Express 2.0).
+- On the command line, `--format` may not name another format than these directives.
+- TERMINAL is not read here. It is refused, also in `$SET`, rather than reading the source in another format.
+
+Tests: `source_format_from_outside_the_source`, `source_formats_which_are_not_read`, `micro_focus_dialects`.
+
 How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visual COBOL 11.0): a parameter is in quotes or in parentheses, which are the same, and in parentheses it cannot have spaces; a `/` may come before the name of a directive, as in `/NOTRUNC`, which for other dialects is not understood; the `$` of `$SET` is in column 7 in fixed and variable format; and a line of `$SET` cannot end with a period. `CONSTANT name` takes 0 or a positive integer in parentheses, or characters in quotes. `DEFINE name` takes an integer with an optional sign, `TRUE` or `FALSE` in parentheses, or characters in quotes (GUID-57C303C9), and gives `>>DEFINE name AS PARAMETER` its value, from `$SET` or from the directives outside the source; `TRUE` and `FALSE` are then `B'1'` and `B'0'`. A name in the parentheses of `CONSTANT` or `DEFINE` itself, no name, or a value without parentheses or quotes is refused. Values which their pages list but which no rule here does are refused with the reason: `SEQUENTIAL"ADVANCING"` and `"ANSI"` (HRCDRHCDIR5X tells no more of such files than their names). Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
+
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 157 are accepted, 47 are refused in part and 73 are refused whole. Every refused form gives a reason, except the 21 forms listed below, which have no rule yet.
+
+How it was tested:
+
+- Each directive was given to `cobaltite check --dialect MF --directives "…"`, and also in `$SET`, on a small program. Both ways gave the same result.
+- The forms tested were the bare form, the `NO` form, a typical value, and every value listed among the parameters on its page: 800 forms in all.
+- `crates/cobaltite-rules/tests/mf_directives.rs` has one line per directive. Each line gives the page ID, the verdict, the refused forms and the accepted forms.
+
+Refused whole (all forms but `NO`):
+
+- 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
+- 40 others, each with the reason given in this section or in the tests of `options.rs`:
+
+| Directive | Page | Directive | Page |
+|---|---|---|---|
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
+| `AMODE` | HRCDRHCDIR9E | `JAPANESE` | HRCDRHCDIR8V |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `LIBRARIAN` | HRCDRHCDIR8W |
+| `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NATIVE-FLOATING-POINT` | HRCDRHCDIRBD |
+| `CMPR2` | HRCDRHCDIR8K | `NCHAR` | HRCDRHCDIR4J |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `NLS` | HRCDRHCDIR4L |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `ODOOSVS` | HRCDRHCDIR8Z |
+| `DB2` | HRCDRHCDIR7Z | `OLDCOPY` | HRCDRHCDIR90 |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DG` | HRCDRHCDIR2O | `OUTDD` | HRCDRHCDIR4Z |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PANVALET` | HRCDRHCDIR93 |
+| `FASTCALL` | HRCDRHCDIR30 | `PCOMP` | HRCDRHCDIRC1 |
+| `FCDREG` | HRCDRHCDIR34 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `HOSTARITHMETIC` | HRCDRHCDIR8C | `RWHARDPAGE` | HRCDRHCDIR5T |
+| `HOSTFD` | HRCDRHCDIR8S | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `INDD` | HRCDRHCDIR3O | `USE` | HRCDRHCDIR74 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB` | HRCDRHCDIR78 |
+| `ISO2002` | HRCDRHCDIR3V | `WB2` | HRCDRHCDIR79 |
+| `IXNLSKEY` | HRCDRHCDIR3W | `WB3` | HRCDRHCDIR7A |
+
+Refused in part (some values, or the `NO` form of a directive which is on by default):
+
+| Directive | Page | Refused |
+|---|---|---|
+| `ALPHASTART` | HRCDRHCDIR15 | without a value |
+| `ANS85` | HRCDRHCDIR18 | `NOANS85`, `ANS85"SYNTAX"` |
+| `ARITHMETIC` | HRCDRHCDIR1A | `"OSVS"` |
+| `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
+| `CALLSORT` | HRCDRHCDIR1P | without a value |
+| `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`, `"ILZERO"` |
+| `COMP` | HRCDRHCDIR1Z | without a value, `"DISPLAY"`, `"PACKED"`, `"UNPACKED"` |
+| `CURRENT-DATE` | HRCDRHCDIR2C | without a value, `"DDMMYY"` |
+| `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
+| `DBCS` | HRCDRHCDIR2I | without a value |
+| `DBSPACE` | HRCDRHCDIR2J | `"MIXED"` |
+| `DE-EDIT` | HRCDRHCDIR2K | without a value, `"1"`, `"3"` |
+| `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
+| `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
+| `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`, `"2"`, `"4"` |
+| `LINKALIAS` | HRCDRHCDIR0Z | without a value, `"PARAMDISJOINT"`, `"NONE"` |
+| `LITVAL-SIZE` | HRCDRHCDIR47 | without a value, `"8"` |
+| `LOCKTYPE` | HRCDRHCDIR4A | without a value, `"1"` |
+| `OOCTRL` | HRCDRHCDIR4U | `-F` |
+| `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
+| `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`, `"NORMAL"`, `"REQUIRED"` |
+| `RM` | HRCDRHCDIR5R | `"BEEP"` |
+| `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
+| `SSRANGE` | HRCDRHCDIR6Q | `"3"` |
+| `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
+| `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`, `"3"` |
+| `SYMBSTART` | HRCDRHCDIR6W | without a value, `"0"` |
+| `XOPEN` | HRCDRHCDIR7E | `"1"`, which is no level of its page |
+| 18 more | | their `NO` form only, see the next list |
+
+Refused without a reason, as no rule here does them yet (open in todo.md):
+
+- `NO` forms of directives which are on by default: `NOALTER` (HRCDRHCDIR16), `NOBWZSTAR` (1L), `NOCANCEL` (CF), `NOCANCELLBR` (1Q), `NOCHECKDIV` (1U), `NOCOBOLDIR` (1Y), `NOCONVSPACE` (26), `NOCSI` (2A), `NODETECT-LOCK` (2N), `NOFASTSORT` (32), `NOFCD3` (8P), `NOIOCONV` (3U), `NOKEYCHECK` (3Z), `NOPARAMCOUNTCHECK` (51), `NOPRESERVECASE` (C9), `NOQUAL` (5B), `NOQUALPROC` (5C), `NOREWRITE-LS` (5Q), `NOTERMPAGE` (6Y).
+- `COMP` without a value (HRCDRHCDIR1Z).
+- `SWITCH-TYPE"2"`, the switches of ISO 2002 shared by the run unit (HRCDRHCDIR6V).
+
+Also refused without a reason, correctly, are 51 forms which the pages do not allow. Examples: a directive without the value it needs, as `ARITHMETIC` or `DIALECT`; and values which are not on the page, as `MFSYNC"1"` or `RTNCODE-SIZE"8"`. `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` without their words stop the command with an error.
+
+Changed by this test:
+
+- `CALLFH"EXTFH"`, the default, was refused; it is now accepted, as `CALLFH` without a value is.
+- `NOILSTATIC` and `NODOTNET`, the defaults, were refused; they are now accepted, and `ILSTATIC` and `DOTNET` are refused for .NET and JVM code, as the other `IL…` directives are.
+- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"DISPLAY"`, `"PACKED"` and `"UNPACKED"`.
 
 In strict mode, `FLAG"OSVS"`, `FLAG"DOSVS"` or `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set too, report syntax which the manual boxes for other dialects, as `EVALUATE` or `BY VALUE` of `CALL` for OS/VS COBOL (HRLHLHNOTN), in all four divisions, the report writer, intrinsic functions, and `LEADING` and `TRAILING` of `COPY` and `REPLACE`, also what is left out, as the environment division. What is left out is reported at the word before it, as a missing period, or at the first word of the source. What is checked is the source with its copybooks in it, so a header left out before a `COPY` is reported unless the copybook has it; only when the copybook is not found is that not known, and then the missing copybook is reported instead. `FLAG"ANS85"`, `"COBOL370"`, `"OS390"`, `"ENTCOBOL"`, `"ISO2002"` and `"MF"` with `FLAGAS"S"` or `"E"` report by the icons on the boxes (HRLHLHNOTN): ANS85 has what has the icon `ANS85`; COBOL370 has that, `VSC2` and `COB370`, OS390 also `OS390`, ENTCOBOL also `ENT`; ISO2002 has `ANS85` and `ISO2002`; MF has all, as "developing solely for your COBOL environment you can use any feature" (lrfrnt of Net Express 4.0), so it reports nothing of the boxes. `FLAG"ANS74"` reports all that is boxed, as what has no box is of the standard of 1974. `FLAG"BS2000"`, `"MVS"` and `"SAA"`, which the page of FLAG names too (HRCDRHCDIR39 of Visual COBOL 8.0 and 11.0, the same in both), report nothing: no icon stands for them, and the manual does not say what they flag. So `UNEQUAL` is reported for all but MF, `BY VALUE` of `CALL` for ANS85 and ISO2002, and `SET ... TO FALSE` for ANS85, COBOL370 and OS390. Each mark of the grammar has the icons of its box, or of the line of icons over its page; some were found in other versions (inline `PERFORM` boxed in Object COBOL 4.1, `END-UNSTRING` in the diagram of HRLHLHPDFC0B). Four marks have none, so what they mark is not reported for these: `VOLATILE` of a data description entry and `INITIALIZE ONLY`, which no version boxes, and `END-DELETE` (two marks), of which only a rule has the icon `ANS85`; Enterprise Developer and Visual COBOL 3.0 to 11.0, Net Express 3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1 were searched. Boxes which had no part of the grammar of their own have one now, with their icons: the literal which names a copybook or a library in `COPY` (`OSVS`, `VSC2`, `XOPEN`, `MF`) and `SUPPRESS` (`OSVS`, `VSC2`, `MF`); `ZEROS` and `ZEROES` of `BLANK WHEN` (GUID-BAE7479C, HRLHLHPDF404); `OCCURS` with `DEPENDING` and without a lower bound, and `INDEXED BY` more than once; `COMP-5` and `COMPUTATIONAL-5` (GUID-2A637728); `GOBACK` (HRLHLHPDF912IMG, the same image in 14 versions; `GIVING` has `MF` alone); sentences before the first paragraph of the procedure division or of a section (`ISO2002` too); the header `ID` of every unit (HRLHLHPDFX01); and a function name in place of a mnemonic name after `ACCEPT ... FROM` or `DISPLAY ... UPON`, that is a name which `SPECIAL-NAMES` does not define, told from the rest of the program as the grammar takes both as one name (`OSVS`, `VSC2`, `MF`). All of these have `OSVS`, `VSC2` and `MF`, so they are reported for ANS85 and ISO2002, and the sentences before the first paragraph for ANS85 alone. `COMP` and `COMPUTATIONAL` have the same box as `COMP-5`, but the standards of 1974 and 1985 have them, so the box is taken as a mistake and they have no mark. `RETURNING` in the header of the procedure division has no mark either: the icons of its box (GUID-429DB6B2, the same image in all 18 versions with it) read `RM`, `ENTCOBOL`, `VSC2`, `OSVS`, `OS390` and `MVS`, which are not the icons of the legend. Leaving out the configuration section, `SOURCE-COMPUTER` or `OBJECT-COMPUTER`, or the entry of either, is boxed `ANS85` and `OSVS` (GUID-D063F048, HRLHLHPDF203IMG, HRLHLHDEBU01IMG), and `THEN` after the condition of `IF` `OSVS` and `ANS85` (GUID-49AC93D0); all of these dialects have `ANS85`, so only `FLAG"ANS74"` reports them. It reports `GO TO` without a procedure name, which waits for an `ALTER`, too: its box has `ANS85`, `OSVS`, `VSC2`, `COB370` and `ENT` (HRLHLHPDF913IMG). The standard of 1974 has that form too, but FLAG follows the boxes, and the notation puts in a box all that is not of that standard. Of the 953 rows of `reference/micro-focus/boxes/boxes.all.tsv`, the 586 of `marked.tsv` are all the boxes; the other 367 are 13 images which are not syntax and 354 rows of 353 images without a box, all looked at again on 2026-12-17. Of the 48 boxes there without a mark, these three have one now; the rest got theirs before or are those named in this section as needing none. After `DECLARATIVES`, sentences and paragraphs outside a section have `ISO2002`, `OSVS`, `VSC2` and `MF` (HRLHLHPDF601), so they are reported for ANS85, at the period of `END DECLARATIVES`. A declarative section without its header has `OSVS` and `VSC2` (HRLHLHRWRI23); Micro Focus takes it, as it can use any feature, and it is reported for ANS85 and ISO2002 at the period before `USE`. What the rest of the program tells, below, is reported for these too, by the icons of each box: an arithmetic expression as a subscript (`ISO2002`, `MF`; without the `REPOSITORY` paragraph, which has `ISO2002` alone, a name with parentheses is a table), a data name after an index name (`MF`), a split key in `READ` (`ISO2002`, `MF`) and in `START` (`MF`), a procedure pointer in `CALL` (`MF`, `COB370`), `NOT INVALID KEY` and `END-WRITE` of a sequential file (`MF`), a line sequential file (`MF`, `XOPEN`), `RECORDING MODE` of a relative or indexed file (`MF`), `EXTERNAL`, `DYNAMIC` and `FILE STATUS` of a sort file (`MF`), and `RECORDING MODE`, `DATA RECORDS` and data names in `LABEL` of a report file (`OSVS`; `OSVS` and `MF`; `OSVS`). What syntax reported already holds is not reported again. A relative subscript of a data name has `ANS85` (GUID-651DDF89), which all of them have. `ID` for `IDENTIFICATION`, in a program or in another unit, is reported for ANS85 and ISO2002 alone: its box has `OSVS`, `VSC2` and `MF` (HRLHLHPDZ113IMG, GUID-B2F1DD02, HRLHLHPDFX01). `COMMAND-LINE`, `ARGUMENT-NUMBER` and `ARGUMENT-VALUE` after `ACCEPT ... FROM` are reported for OSVS, DOSVS and VSC2 and have `MF` and `XOPEN`: the box of a function name there has `OSVS`, `VSC2` and `MF`, but these names are not in the table of the function names of OS/VS COBOL and VS COBOL II (HRLHLHPDF205), and their rules have `MF` and `XOPEN` (HRLHLHPDF801). So are `ARGUMENT-NUMBER`, `COMMAND-LINE`, `ENVIRONMENT-NAME` and `ENVIRONMENT-VALUE` after `DISPLAY ... UPON`, whose rules have `MF`, or `MF` and `XOPEN` (HRLHLHPDF80D). `THREAD-LOCAL` of a file description has `MF`, as its own page (HRLHLHPDF40O), format 3 and its rules have, though the diagram of format 1 shows `ANS85` (the same image in all versions). `PASSWORD` is taken by Micro Focus with `OSVS`, `DOSVS` or `VSC2` also where its box, after a record key, does not put it, as it is a comment there (HRLHLHPDF209). As `FLAG"SAA"`, `"MVS"` and `"BS2000"` have no icon and no manual has `FLAG"XOPEN"`, these with `FLAGAS"S"` or `"E"` are refused. `FLAGSTD`, which flags what is not of the given levels and optional modules of the standard of 1985 and, with `O`, its obsolete elements (HRCDRHCDIR3E), changes nothing as long as its flags are not errors, as with `DIALECT"ANS85"`, which sets it with `NOFLAGAS`. With `FLAGAS"S"` or `"E"` and the high subset, `FLAGSTD"H"`, it reports by marks taken from the standard itself (ANSI X3.23-1985: the tables of the elements of each module and the list of obsolete elements in Appendix C): the Report Writer without `R`; the Debug module without `D1`, and `USE FOR DEBUGGING ON ALL REFERENCES OF`, its level 2, without `D2`; segment numbers without `S1`, and `SEGMENT-LIMIT` without `S2`; with `O` the obsolete elements (the paragraphs `AUTHOR` to `SECURITY`, `MEMORY SIZE`, `RERUN`, `MULTIPLE FILE TAPE`, `LABEL RECORDS`, `VALUE OF`, `DATA RECORDS`, `ALTER`, `ENTER`, `GO TO` without a procedure name, `REVERSED`, `STOP` with a literal, and the Segmentation and Debug modules); and what is no part of the standard, which the manual boxes without the icon of ANS85, as statements before the first paragraph or a second program in the source. Micro Focus has the Communication module up to level 12 (see [communication.md](communication.md)); its elements are reported without `C1`, and those of level 2, as `ENABLE`, `DISABLE`, `PURGE` and `RECEIVE SEGMENT`, without `C2`, and the `KEY` phrase of `ENABLE` and `DISABLE` with `O`. Obsolete elements which are no syntax of the grammars are not reported: the substitution of double characters, `ALL` literals with numeric items, debugging lines and `DEBUG-ITEM`. With the intermediate subset, `FLAGSTD"I"`, it reports the level 2 elements of the required modules too: arithmetic expressions, `AND`, `OR` and `NOT` between conditions, sign conditions, qualification, reference modification, `ALL` before figurative constants and literals, entries of level 66 and 88, `OCCURS` with `DEPENDING` or `KEY`, `ACCEPT FROM`, `COMPUTE`, `CORRESPONDING`, `DISPLAY UPON` and `WITH NO ADVANCING`, `DIVIDE REMAINDER`, `EVALUATE`, `INITIALIZE`, `INSPECT CONVERTING`, `PERFORM VARYING` and `WITH TEST`, `SEARCH`, `SET` to `TRUE`, `STRING`, `UNSTRING`; nested programs, `END PROGRAM`, `COMMON`, `INITIAL`, `EXTERNAL`, `GLOBAL`, `CALL` of an identifier, `BY REFERENCE`, `BY CONTENT`, `ON OVERFLOW`, `ON EXCEPTION`, `CANCEL`; `OPTIONAL`, `RESERVE`, `PADDING`, `RECORD DELIMITER`, dynamic access, alternate keys, `SAME RECORD AREA`, `LINAGE` and `LINAGE-COUNTER`, `BLOCK` and `RECORD VARYING` with a range, `CLOSE` and `OPEN` with `NO REWIND`, `LOCK` or `REMOVAL`, `OPEN EXTEND`, `READ NEXT`, `READ KEY`, `START`, `USE` on more than one file or on `EXTEND`, `WRITE` with a mnemonic name or `END-OF-PAGE`; and `COPY` with a library or `REPLACING`, and `REPLACE`. An element of more than one module, as `RECORD VARYING`, which is of level 2 in Sequential, Relative and Indexed I-O and of level 1 in Sort-Merge, is reported only if the string has none of them, as the grammars do not know the organization of the file. Rules of level 1 which only limit counts or meanings are not reported: three levels of subscripts, one operand in the phrases of `INSPECT`, one transfer of `ACCEPT` and `DISPLAY`, the de-editing of `MOVE`, nested `REDEFINES`, only imperative statements in `IF`, and the continuation of words. With the minimum subset, `FLAGSTD"M"`, it reports what is only in the modules which that subset lacks, besides the level 2 elements: `ORGANIZATION RELATIVE` and `INDEXED`, `RELATIVE KEY`, `RECORD KEY`, random access, `DELETE` and `INVALID KEY` of Relative and Indexed I-O; sort-merge file descriptions, `SAME SORT AREA`, `SORT`, `MERGE`, `RELEASE` and `RETURN` of Sort-Merge; and `COPY` of Source Text Manipulation; a string which is not one of `M`, `I` and `H`, with at most one level of each optional module and `O`, is refused. `FLAGMIG` gives warnings only (HRCDRHCDIR8Q). `FLAGCD`, which flags settings of directives that conflict with the dialect of `FLAG`, is in the books of directives of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2, of levels up to 12, but not in those of Reuze 6.0d or in the contents of Enterprise Developer and Visual COBOL 5.0 to 11.0; how it is taken at each level is told below. Formats 2 to 4 of `COPY`, the syntax of Hitachi and of Fujitsu, which Enterprise Developer and Visual COBOL have from 5.0 on (HRLHLHCOMP02), have no box and no icon in any version, so no dialect of `FLAG` reports them; 3.0 and 4.0, Net Express 3.0 to 4.0, Server Express 2.0 to 4.0 and Object COBOL 4.1 have format 1 alone. Searched besides the manuals here (2026-12-17): the web, for "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" and "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive"; the pages of microfocus.com which it found are filled in by scripts and show nothing when downloaded, and the Wayback Machine was offline.
 
@@ -2521,7 +2695,7 @@ Which directives a level of Micro Focus has is taken from its books. `LANGLEVEL`
 
 `FLAGCD`, which with `FLAG` flags the directives in conflict with that dialect, is such a directive of levels up to 12: the books of the directives of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 (cyadir) have it, and so does that of Server Express 4.0 SP2 (cyadir of its Japanese manual on the mirror of Rocket). There it changes nothing, unless it makes errors of these flags with `FLAG`: the severity `S` or `E`, or none with `FLAGAS"S"` or `"E"`. That is refused, as the page does not list which settings conflict. The contents of Visual COBOL and Enterprise Developer 5.0 to 11.0 and the 430 pages of the directives of 11.0 (HRCDRHCDIR01) do not have it, so it is refused from level 20 on and without a level. The list of the directives of Enterprise Developer 2.1 and 2.2 (HRCDRHCDIR0W) has it, those of 2.2 Update 1 to 4.0 do not: so at level 16, and at 13 to 15, which are taken to have what 12 and 16 both have, it is taken as at level 12, and at 17 to 19 it is refused.
 
-Directives which find sources and copybooks, which give warnings, or which are for precompilers and files not done here (the pages of Visual COBOL 11.0): `COPYSEARCH` with `"MF"`, `"RM"` or `"RM-EXPANDED"` and `OSEXT` have no effect, as copybooks are found by the paths of the project and sources are named whole; so have `INC-FORMAT` and `PANVALET-INCLUDES-IN-COMMENTS`, as `-INC` and `++INCLUDE` are not read (they need `LIBRARIAN` and `PANVALET`), and `SHOWPERFORMOVERLAP`, which only gives the warnings COBCH1663 and COBCH1664. `DB2` (EXEC SQL as calls of DB2 LUW), `PCOMP` (a program of the user as precompiler), `XMLGEN` (an XML model file for the XML Extensions), `HOSTRW` (files of the report writer with ASA characters), `EXECSQL-FLAG` (EXEC statements checked as the DB2 preprocessor or coprocessor has them) and `ACUOPT` (options of the compiler of ACUCOBOL-GT) are refused with that reason; their defaults `NODB2`, `NOXMLGEN`, `NOHOSTRW` and `NOEXECSQL-FLAG` are accepted.
+Directives which find sources and copybooks, which give warnings, or which are for precompilers and files not done here (the pages of Visual COBOL 11.0): `COPYSEARCH` with `"MF"`, `"RM"` or `"RM-EXPANDED"` tells in which folder copybooks are looked for first (see "Where copybooks are looked for"); `OSEXT` has no effect, as sources are named whole; so have `INC-FORMAT` and `PANVALET-INCLUDES-IN-COMMENTS`, as `-INC` and `++INCLUDE` are not read (they need `LIBRARIAN` and `PANVALET`), and `SHOWPERFORMOVERLAP`, which only gives the warnings COBCH1663 and COBCH1664. `DB2` (EXEC SQL as calls of DB2 LUW), `PCOMP` (a program of the user as precompiler), `XMLGEN` (an XML model file for the XML Extensions), `HOSTRW` (files of the report writer with ASA characters), `EXECSQL-FLAG` (EXEC statements checked as the DB2 preprocessor or coprocessor has them) and `ACUOPT` (options of the compiler of ACUCOBOL-GT) are refused with that reason; their defaults `NODB2`, `NOXMLGEN`, `NOHOSTRW` and `NOEXECSQL-FLAG` are accepted.
 
 With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GUID-BD48A3B0 of Visual COBOL 11.0): the parser takes them out of the tree, whether the directive comes from outside the source or from `$SET`, until `NOIGNOREEXEC`. Those of the data division stay. As with the other directives which count for the whole source, it is refused after the start of the first program.
 
@@ -3203,8 +3377,21 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   column is a comment line, or not, from there on. `SOURCEFORMAT"FREE"` sets `NOMFCOMMENT`. So is a line with a
   control character below the space in its first column (the sequence number in HRLHLHINTR01U905 and
   HRLHLHCPRO01U979 of Visual COBOL 8.0, and in `lrintr` and `lrcpro` of Net Express 3.0 to 4.0 and Server Express
-  2.0), but for a tab: the compiler puts tabs to their stops (`SOURCETABSTOP`, HRCDRHCDIRCE), and no page tells
-  whether it does so before it looks at the first column. A program with a tab there is not executed; `check` warns.
+  2.0). A tab there is put to its stop first by `SOURCETABSTOP` (HRCDRHCDIRCE), the default, so the line is
+  program text, which starts at that stop; with `NO-SOURCETABSTOP` it stays one character below the space, and
+  the line is a comment line. No page states this order outright. The evidence is indirect: "Building the
+  project" of Upgrading to Visual COBOL for Visual Studio 10.0 (Upgrading_to_VC_for_VS_100.pdf, p. 15; the same
+  text in Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0, pp. 148-149; GUID-66D06BD6
+  is its HTML page) says that as a COBOL tab is eight characters and the IDE's four, "lines of code might be
+  starting in the sequence number and indicator areas section (columns one to seven) of the program instead of
+  from column eight", and that `SOURCETABSTOP(n)` fixes this, n being "the number of space characters by which to
+  expand tab characters during compilation". So the areas are told after the tabs are expanded. GUID-52F3D647 of
+  Visual COBOL 3.0 for Eclipse, in Japanese, says the same; `rhcdirce` of Net Express 5.1 WP1, "when it is parsed
+  by the checker", is reported and not in reference/. Checked and silent on
+  the order: HRLHLHINTR01U903, U904, U906, U907, U008 and U999, HRLHLHCPRO01U065, U066, U070, U981 and U989,
+  `MFCOMMENT`, `SEQCHK` (HRCDRHCDIR5W), `RESEQ` (HRCDRHCDIR5O), `SOURCEFORMAT` (HRCDRHCDIR63) and the
+  compatibility guides of Server Express 4.0 SP2. Other dialects are not changed by this (test
+  `control_characters_by_sequence_numbers`).
 - `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` of Micro Focus change the reserved words from where they
   stand, in `$SET` or from outside the source (HRCDRHCDIR12, 13, 4C, 50 and 5L of Visual COBOL 11.0, and
   `cyadir.htm` of Server Express 2.0). `ADDRSV "w" ...` reserves one or more words; `REMOVE "w" ...` takes them out
@@ -3430,6 +3617,49 @@ for that example alone. The tests `filename_mapping_of_micro_focus` and `quotes_
 of `cobaltite-runtime` pin it; the interpreter, the native code and Java do the same, Java with the default quote,
 as it reads no configuration (below).
 
+### Device names of Micro Focus
+
+With `device_name_detection` TRUE, its default (HRRTRHRTCF1S), a file whose name, after the filename mapping, is
+the name of a device is opened on the device; the name can come by the static, the dynamic or the external
+assignment (BKFHFHNAMES011). Which names, on which platform:
+
+| Name | UNIX | Windows | What it is |
+| --- | --- | --- | --- |
+| `:CI:`, `stdin` | ✔ | ✔ | the standard input, which `ACCEPT` reads |
+| `:CI`, `RDR` | refused | ✔ | the same |
+| `:CO:`, `stdout` | ✔ | ✔ | the standard output, which `DISPLAY` writes |
+| `:CO` | refused | ✔ | the same |
+| `:CE:`, `stderr` | ✔ | ✔ | the standard error, which `DISPLAY UPON SYSERR` writes |
+| `ERR`, `ERR:` | refused | ✔ | the same |
+| `CON`, `CON:` | refused | ✔ | the console: the standard input for `OPEN INPUT`, the standard output for `OUTPUT` and `EXTEND` |
+| `NUL`, `:BB` | refused | ✔ | what is written is discarded |
+| `LPT1`, `LPT2` | files | refused | printers |
+| `PRN`, `LST`, `LPT`, `:LP`, `LPT3` and on | refused | refused | printers |
+| `COM1`, `COM2` and on, `AUX` | refused | refused | communications ports |
+| `PUN` | refused | refused | the standard auxiliary stream |
+
+On UNIX the devices are those of Server Express 4.0 SP2, in the case they are in (15.2.1 of prdevc); `LPT1` and
+`LPT2`, which `PRINTER` and `PRINTER-1` are assigned to, are files in the current directory (15.2.3 of prdevc;
+BKCGCGRMCIS002F004). The other names of HRRTRHRTCF1S, which names no platform, and of BKFHFHNAMES011, and the six
+names in another case, are refused there, as no page tells which counts on UNIX. On Windows the names are those of
+the 32-bit run-time system of Object COBOL 4.1 (Table 14-1 of prdevc) and of HRRTRHRTCF1S, in any case, as
+BKFHFHNAMES011 and HHFLCHNAME05 assign `con` and `lpt1:`; a colon may follow `CON`, `PRN`, `LPT1` to `LPT3`, `COM1`
+and `COM2` (BKFHFHNAMES011), and `ERR` (Table 14-1). Printers and ports are refused, as no page tells what is printed
+or sent. Where the platform is not known, a name is refused unless it is the same on both.
+
+Only sequential and line sequential files can be on a device (16.2.2 of prdevc, Object COBOL 4.1): relative and
+indexed files are refused, and so are sequential files with records of varying length, as no page tells whether
+their headers are read and written there. `OPEN I-O` of a device, reading the standard output, the standard error
+or `NUL`, and writing the standard input are refused, as no page tells what they do. A record is read from what
+`ACCEPT` reads, a line for a line sequential file and as many bytes as the longest record for others, so that
+`ACCEPT` gets what comes after it; what is written goes where `DISPLAY` writes, in order with it. `SORT` and `MERGE`
+read and write them the same way with `USING` and `GIVING`. With `device_name_detection` FALSE the names are names of
+files. JVM COBOL uses the file handler of Micro Focus by default (GUID-531C23B5), without the devices `LPT2` and on
+(BKDNDNMIGRS006), and `device_name_detection` is a tuner of native COBOL, so Java takes the names as devices, as the
+default does. The tests `device_names_of_micro_focus` and `files_on_devices` of `cobaltite-runtime`,
+`devices_of_micro_focus` and `device_name_detection` of `cobaltite-interp`, `devices` of `cobaltite-java` and
+`devices-mf` of the compiled programs pin it.
+
 ### The run-time configuration of Micro Focus
 
 The run-time configuration file is read when the run starts, before the first statement, by the rule
@@ -3450,14 +3680,34 @@ Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done
 | Tuner | Page | What it does |
 | --- | --- | --- |
 | `cobconfig_error_report` | HRRTRHRTCF04 | FALSE: wrong lines after it are left out |
+| `command_line_accept` | HRRTRHRTCF0R | TRUE: the first ACCEPT behaves as ACCEPT FROM COMMAND-LINE, and the first READ of a line sequential file on the standard input gets the command line; those after it read the input (Passing the Command Line, Micro Focus COBOL for UNIX, MPE/iX 5.0). What the pages do not agree on is refused: an ACCEPT of another program, or a READ, after an ACCEPT took it; an ACCEPT, or a READ of another file or opening, after a READ took it; a first ACCEPT into an item which is not alphanumeric; a first READ of a file which is not line sequential |
 | `current_year`, `current_month`, `current_day` | HRRTRHRTCF0V, HRRTRHRTCF0U, HRRTRHRTCF0T | the date which `ACCEPT` and the functions get; the others stay those of the computer |
 | `current_hour`, `current_minute`, `current_second` | HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C | the same for the time |
 | `datewarp_dynamic`, `timewarp_dynamic` | HRRTRHRTCF1D, HRRTRHRTCF1N | TRUE: the date or the time goes on from what is set, as the clock does |
+| `device_name_detection` | HRRTRHRTCF1S | TRUE, the default: names of devices are devices (device names, above); FALSE: they are names of files |
 | `environment_mapper` | HRRTRHRTCF06 | the external file mapper, above; Windows only |
 | `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above |
 
 A date which is not one, such as `current_day=31` with a month of 30 days, or a date or time set in part
-dynamically and in part not, is refused, as the pages do not tell what then. Each of the other 41 tuners was decided
+dynamically and in part not, is refused, as the pages do not tell what then.
+
+`mainframe_floating_point` (HRRTRHRTCF1I, FALSE by default, native COBOL only) and the environment variable
+`MAINFRAME_FLOATING_POINT`, which wins over it ("環境変数の設定はチューナーの設定よりも優先されます"; HCOMCMFLTPRUNNING),
+choose the format of COMP-1 and COMP-2: `true` the hexadecimal format of IBM, any other value IEEE
+("「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります", HCOMCMFLTPS006, HCOMCMFLTPS007; cyaenv
+of Server Express 4.0 SP2). IEEE is what the rules of Micro Focus give (NONATIVE-FLOATING-POINT, the default,
+HRCDRHCDIRBD), so the tuner FALSE, and a variable other than `true`, are taken. A `setenv` in the configuration
+file wins over the environment. The hexadecimal format is refused when the run starts, from the variable `true`,
+or from the tuner TRUE when the variable is not set. The pages give its range (HCOMCMFLTPS010) and say that the
+results are "IBMメインフレームと互換性のある" (cyaenv), but they do not tell how the run computes with it, nor what
+DISPLAY shows of such an item; here the format is fixed when the program is lowered. `TRUE`, `True` and other
+spellings of `true` are refused, as the pages do not tell whether they count as `true`. In JVM COBOL the
+directive MAINFRAME-FLOATING-POINT chooses the format instead (GUID-1A961A27). Checked on 2026-12-19:
+HRRTRHRTCF1I, HRCDRHCDIRBD, GUID-1A961A27, HRENRHENVV01, BKCYCYAENV, HCOMCMFLPT, HCOMCMFLTPUSING, HCOMCMFLTPS002,
+HCOMCMFLTPRUNNING, HCOMCMFLTPEVAR, HCOMCMFLTPS005 to HCOMCMFLTPS008, HCOMCMFLTPS010 (Enterprise Developer 11.0)
+and cyaenv of Server Express 4.0 SP2.
+
+Each of the other 38 tuners was decided
 by its page (2026-12-19). Those which by their pages change only the speed, the memory, what is traced, logged or
 dumped, a debugger, or what is outside the program take any value which their pages allow, and a value which their
 syntax does not allow stops the run with COBRT079:
@@ -3471,7 +3721,6 @@ syntax does not allow stops the run with COBRT079:
 | `lock_mode`, `printer_redirection` | HRRTRHRTCF0C, HRRTRHRTCF0E | how locks are put in the files for other processes, only with FILEMAXSIZE=4; whether printed lines go through the spooler of Windows |
 | `keisen_white`, `dbcs_text_enable_clip` | GUID-16C13212, GUID-348A29A9 | colours and pixels in a GUI window of Windows |
 | `mfpm_access_cancelled_data`, `mfpm_external_data31`, `entry_point_mapper_alias_exists_error`, `entry_point_mapper_search_order` | HRRTRHRTCF1J, HRRTRHRTCF1K, HRRTRHRTCF1P, HRRTRHRTCF1F | they count only for AMODE programs, which the directive AMODE makes and which are refused, or with the entry point mapper, which is refused below |
-| `device_name_detection` | HRRTRHRTCF1S | FALSE: names such as `NUL` and `LPT1` are files, as they are here; TRUE, the default, makes them devices, which is not done |
 
 `core_on_error` takes 0 and 3, and 131 on Windows: at 1, 2, 129 and 130 the process ends after the core file
 without the files being closed, which "データ ファイルが破損されることがあります" says can damage them, without
@@ -3482,14 +3731,14 @@ telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken onl
 | `acu_library` | GUID-DD639017 | what aculibs then gives F-ERRNO and the other external items comes from filesys.def and the file system, which no page lists |
 | `ansi_input_mode` | HRRTRHRTCF03 | which characters the ANSI and OEM sets have depends on the code pages of Windows, which the page does not name |
 | `arguments_are_initial` | HRRTRHRTCF0P | it tells apart a run by a trigger (`run`, `cobrun`) and one by an executable, and a run here is neither |
-| `command_line_accept` | HRRTRHRTCF0R | the page does not tell what text of the command line the first ACCEPT gets, nor how a READ of a record from STDIN takes it |
 | `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Its default is FALSE on Windows and TRUE on UNIX, so it is refused where the platform is not known |
 | `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is |
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of |
-| `mainframe_floating_point` | HRRTRHRTCF1I | COMP-1 and COMP-2 are binary or hexadecimal by the rules when the program is lowered, and the environment variable MAINFRAME_FLOATING_POINT, which wins over the tuner, is not read either |
 | `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written |
-| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of | The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
+| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of |
+
+The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
 file whose keys no page lists (HRRTRHRTCF01), so Java refuses the run when COBCONFIGJVM is set. The tests
 `tuners_of_the_configuration_file`, `where_the_file_is` and `date_and_time_of_the_configuration` of
 `cobaltite-runtime`, `run_time_configuration` of `cobaltite-interp` and `configuration_of_jvm_cobol` of

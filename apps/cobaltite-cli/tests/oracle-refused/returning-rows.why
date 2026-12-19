@@ -1,0 +1,1 @@
+not supported with a database yet: RETURNING of more than one row into host variables which are not tables, of which the Guide does not tell what they get (5-7, E-24, E-42, E-65)

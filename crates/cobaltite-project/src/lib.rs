@@ -209,7 +209,7 @@ impl Project {
     /// a dot are left out, as is what cannot be read.
     pub fn files(&self) -> Vec<ProjectFile> {
         let sources = Extensions::new(&self.config.source.extensions);
-        let copybooks = Extensions::new(&self.config.copybooks.extensions);
+        let copybooks = Extensions::new(&self.config.copybooks.extensions_or_default());
         let folders = self.copybook_folders();
         // Those of OpenTP1 are named like programs. The same as the parser
         // accepts (see `locate_by_name`).

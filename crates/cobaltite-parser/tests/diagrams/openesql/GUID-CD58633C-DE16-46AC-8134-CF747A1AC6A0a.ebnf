@@ -1,0 +1,13 @@
+id: GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0a
+page: GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0 ASSOCIATE LOCATORS, of Enterprise Developer
+versions: 2.1-12.0
+place: procedure
+note: the same as ALLOCATE CURSOR (GUID-9AF327F1): for clients of SQL CLR stored procedures with DBMAN=ODBC and DIALECT=MAINFRAME. The diagram has no EXEC SQL and END-EXEC, which the example has
+known: EXEC SQL ASSOCIATE LOCATORS ( :ID1 ) WITH PROCEDURE P1 END-EXEC | MF+OpenESQL accepted | DBMAN=ODBC and DIALECT=MAINFRAME, for clients of SQL CLR stored procedures; Visual COBOL 11.0 has no DIALECT=MAINFRAME (HRDBRHSQLO03), so strict mode reports it (open_esql.rs, MAINFRAME_STATEMENTS)
+known: EXEC SQL ASSOCIATE RESULT SET LOCATORS ( :ID1 ) WITH PROCEDURE P1 END-EXEC | MF+OpenESQL accepted | DBMAN=ODBC and DIALECT=MAINFRAME, for clients of SQL CLR stored procedures; Visual COBOL 11.0 has no DIALECT=MAINFRAME (HRDBRHSQLO03), so strict mode reports it (open_esql.rs, MAINFRAME_STATEMENTS)
+known: EXEC SQL ASSOCIATE LOCATOR ( :ID1 ) WITH PROCEDURE P1 END-EXEC | MF+OpenESQL accepted | DBMAN=ODBC and DIALECT=MAINFRAME, for clients of SQL CLR stored procedures; Visual COBOL 11.0 has no DIALECT=MAINFRAME (HRDBRHSQLO03), so strict mode reports it (open_esql.rs, MAINFRAME_STATEMENTS)
+known: EXEC SQL ASSOCIATE LOCATORS ( :ID1 , :ID1 ) WITH PROCEDURE P1 END-EXEC | MF+OpenESQL accepted | DBMAN=ODBC and DIALECT=MAINFRAME, for clients of SQL CLR stored procedures; Visual COBOL 11.0 has no DIALECT=MAINFRAME (HRDBRHSQLO03), so strict mode reports it (open_esql.rs, MAINFRAME_STATEMENTS)
+known: EXEC SQL ASSOCIATE LOCATORS ( :ID1 ) WITH PROCEDURE :ID1 END-EXEC | MF+OpenESQL accepted | DBMAN=ODBC and DIALECT=MAINFRAME, for clients of SQL CLR stored procedures; Visual COBOL 11.0 has no DIALECT=MAINFRAME (HRDBRHSQLO03), so strict mode reports it (open_esql.rs, MAINFRAME_STATEMENTS)
+---
+EXEC SQL ASSOCIATE [ RESULT SET ] { LOCATORS | LOCATOR } "(" :rs_locator_variable [ "," :rs_locator_variable ] ... ")"
+  WITH PROCEDURE { procedure-name | :hvar } END-EXEC

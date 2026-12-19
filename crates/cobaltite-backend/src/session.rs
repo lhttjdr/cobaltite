@@ -92,14 +92,17 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     };
     Ok(ParseOptions {
         format,
-        copybook: has_extension(path, &settings.copybook_extensions),
+        copybook: has_extension(path, &settings.copybook_extensions_or_default()),
         tab_length: settings.tab_length.max(1) as i32,
         tab_stops,
         line_endings,
         sticky_line_endings: settings.sticky_line_endings,
         preprocessing: settings.preprocessing,
         copybook_paths: copybook_paths(settings),
-        copybook_extensions: settings.copybook_extensions.clone(),
+        // Where the compiler would be started, as for cobol.dir.
+        working_folder: (!settings.directives_folder.is_empty()).then(|| PathBuf::from(&settings.directives_folder)),
+        copybook_extensions: settings.copybook_extensions_or_default(),
+        copy_extensions_first: settings.copybook_extensions.clone().unwrap_or_default(),
         strict: if settings.strict { Some(syntax_of(settings)?) } else { None },
         // Without strict mode it does not have to be known.
         dialect: syntax_of(settings).ok(),
@@ -140,7 +143,7 @@ fn rules_of(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
 }
 
 /// The dialect of the grammars whose syntax the settings ask for.
-fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, ApiError> {
+pub(crate) fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, ApiError> {
     let name = match &*settings.syntax {
         "" => {
             let rules = rules(settings)?;
@@ -260,7 +263,7 @@ impl Session {
         let accepted = outcome.accepted;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
         let mut c = convert::convert(outcome, path, mode, settings, outside, oracle, is_shown);
-        index::place_missing_copybooks(&c.retained, settings, &mut c.messages);
+        index::place_missing_copybooks(&c.retained, settings, &mut c.messages)?;
         let result = ParseResult {
             parse_id: 0,
             file: path.to_string(),
@@ -318,6 +321,7 @@ impl Session {
             format: opts.format,
             preprocessing: opts.preprocessing,
             copybook_paths: opts.copybook_paths,
+            working_folder: opts.working_folder,
             tab_length: opts.tab_length,
             tab_stops: opts.tab_stops,
             build_trees: true,
