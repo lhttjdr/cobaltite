@@ -2831,8 +2831,9 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 
 扩展文件映射器 Mfextmap（Enterprise Developer 11.0 的 BKFHFHNAMEU003、BKFHFHNAMES016 至 BKFHFHNAMES019，示例 HHFLCHNAME04；Visual COBOL 没有这些页面）在运行时配置含有 `set environment_mapper=TRUE` 时读取（HRRTRHRTCF06；默认为 FALSE；运行时配置见下文）。
 
-- 设置了 MFEXTMAP 时在其目录中查找 `mfextmap.dat`，否则先在当前目录、再在 COBDIR 中查找；没有该文件时只看环境变量。
-- 它的每一行是一个分配名，后面是物理名，含空格时放在引号中；在上述映射中，它的名字算作环境变量。
+- 在哪里找 `mfextmap.dat`（BKFHFHNAMES017）：设置了 MFEXTMAP 时，在它的每个目录中找，第一个有该文件的目录给出条目；都没有时只看环境变量。没有 MFEXTMAP 时：先当前目录，再 COBDIR 的每个目录。
+- 多条路径：MFEXTMAP 和 COBDIR 都可以有多条（"Both MFEXTMAP and COBDIR can have multiple paths defined"，BKFHFHNAMES017 和 Net Express 5.1 fhname 的 Mapper File Location），用 `;` 分隔，即 Windows 上 COBDIR 的形式（`[;] path-name [; path-name ] ...`，Object COBOL 4.1 的 prwrit 1.12）。空路径是当前目录。
+- 它的每一行是一个分配名，后面是物理名，含空格时放在引号中（BKFHFHNAMES016）；在上述映射中，它的名字算作环境变量。
 - 该调节项只用于原生 COBOL（HRRTRHRTCF06），所以解释器和原生代码读取映射器，Java 不读取。
 
 会被拒绝并说明理由的有：
@@ -2840,7 +2841,6 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 - UNIX 上的映射器，因为 MFEXTMAP 只出现在 Windows 的环境变量中（HRENRHENVV01），不在 UNIX 的环境变量中（BKCYCYAENV），Object COBOL 4.1 也说 UNIX 上没有它；平台未知时的映射器。
 - `mfextmap.dat` 和环境变量给出不同值的名字，或者只有大小写不同才匹配的名字，因为没有页面说明哪个优先。
 - 物理名后面的选项，例如 `(printer)`，没有页面说明。
-- 含多条路径的 MFEXTMAP。
 
 `cobaltite-runtime` 的测试 `external_file_mapper` 固定了这些行为。
 
@@ -2850,6 +2850,13 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 - 在 UNIX 上值也可以放在引号中：虽然只有 BKFHFHNAMES005 的 Windows 示例有引号，但 HRRTRHRTCF11 没有指明平台；以前仅凭该示例而拒绝了它们。
 
 `cobaltite-runtime` 的测试 `filename_mapping_of_micro_focus` 和 `quotes_and_escapes_of_the_configuration` 固定了这些行为；解释器、原生代码和 Java 都这样做，Java 使用默认的引号，因为它不读取配置（见下文）。
+
+查过而没有说明的（2026-12-19）：Server Express 1.0 至 5.1、Net Express 3.0 至 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的 fhname，Object COBOL 4.1（fhname 2.3 和 2.3.5，pradva 2.4，prwrit 1.12），Enterprise Developer 3.0 至 11.0（BKFHFHNAMEU002、BKFHFHNAMES016 至 BKFHFHNAMES019、HRLHLHPDF209、HRLHLHCLANU005、HRRTRHRTCF06），Enterprise Developer 11.0 的英文 File Handling 页面，Server Express 4.0 SP2 的 cyaenv 和 cyconf，以及 Personal COBOL 1.1（1996）的示例和 `oocobol.err`：
+
+- `ASSIGN TO EXTERNAL` 的字用于 `dd_` 时的大小写：HRLHLHCLANU005 说 COBOL 字中小写等于大写，没有常量时外部名转为大写，但没有列出 external-file-reference；没有页面说明 `dd_` 得到的大小写。Cobaltite 按大写取这个字。
+- 带分隔符的名字的最后一个元素以 `$` 开头且没有变量映射它：各 fhname 都说该元素与 "the first slash" 一起去掉，而没有说明它是最后一个元素时剩下什么。
+- 映射器与环境变量给出不同值，以及仅大小写不同才匹配的名字：fhname 的 Mapper File Location 和 BKFHFHNAMES017 说没有文件时只看环境变量，BKFHFHNAMEU002 把映射器的条目叫作扩展环境变量，但没有页面说明两者都有这个名字时哪个优先。
+- 物理名后面的选项：BKFHFHNAMES016 和 Net Express 5.1 fhname 的 Mapper File Structure 给出 `myfile "my file name(printer)"` 作为文件处理器选项的位置，但这些版本的页面都没有说明有哪些选项、各做什么。
 
 ### Micro Focus 的设备名
 

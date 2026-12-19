@@ -4314,11 +4314,15 @@ The extended file mapper, Mfextmap (BKFHFHNAMEU003 and BKFHFHNAMES016 to BKFHFHN
 11.0, with the example HHFLCHNAME04; Visual COBOL has no such pages), is read when the run-time configuration file
 has `set environment_mapper=TRUE` (HRRTRHRTCF06; the default is FALSE; see the run-time configuration below).
 
-- `mfextmap.dat` is looked for in the directory
-  of MFEXTMAP when it is set, else in the current directory and then in COBDIR; without it the environment alone
-  counts.
-- Each of its lines is an assigned name and then the physical name, in quotes when it has spaces, and in the
-  mapping above its names count as environment variables.
+- Where `mfextmap.dat` is looked for (BKFHFHNAMES017): in each folder of MFEXTMAP when it is set, and the first
+  folder which has the file gives the entries; when none has it, the environment alone counts. Without MFEXTMAP:
+  the current folder, then each folder of COBDIR.
+- Several paths: MFEXTMAP and COBDIR can each have several ("Both MFEXTMAP and COBDIR can have multiple paths
+  defined", BKFHFHNAMES017 and Mapper File Location of fhname, Net Express 5.1), apart by `;`, the form of COBDIR
+  on Windows (`[;] path-name [; path-name ] ...`, 1.12 of prwrit, Object COBOL 4.1). An empty path is the current
+  folder.
+- Each of its lines is an assigned name and then the physical name, in quotes when it has spaces
+  (BKFHFHNAMES016), and in the mapping above its names count as environment variables.
 - The tuner is for native COBOL only (HRRTRHRTCF06), so the
   interpreter and the native code read the mapper and Java does not.
 
@@ -4330,7 +4334,6 @@ Refused, saying why:
 - A name which `mfextmap.dat` and the
   environment give with other values, or which matches only in another case, as no page tells which wins.
 - Options after the physical name, such as `(printer)`, which no page describes.
-- MFEXTMAP with several paths.
 
 The test `external_file_mapper` of `cobaltite-runtime` pins it.
 
@@ -4348,6 +4351,25 @@ with spaces in it, not in quotes, is refused when the file is opened:
 The tests `filename_mapping_of_micro_focus` and `quotes_and_escapes_of_the_configuration`
 of `cobaltite-runtime` pin it; the interpreter, the native code and Java do the same, Java with the default quote,
 as it reads no configuration (below).
+
+Checked and found silent, 2026-12-19: the fhname of Server Express 1.0 to 5.1, Net Express 3.0 to 5.1 WrapPack 1
+and Server Express 5.1 WrapPack 2, Object COBOL 4.1 (fhname 2.3 and 2.3.5, pradva 2.4, prwrit 1.12), Enterprise
+Developer 3.0 to 11.0 (BKFHFHNAMEU002, BKFHFHNAMES016 to BKFHFHNAMES019, HRLHLHPDF209, HRLHLHCLANU005, HRRTRHRTCF06),
+the English File Handling pages of Enterprise Developer 11.0, Server Express 4.0 SP2 cyaenv and cyconf, and the
+samples and `oocobol.err` of Personal COBOL 1.1 (1996):
+
+- Case of the word of `ASSIGN TO EXTERNAL` for `dd_`: HRLHLHCLANU005 makes lower-case letters equal to upper-case
+  ones in COBOL words and folds externalized names without a literal to upper case, but does not list
+  external-file-reference; no page tells the case which `dd_` gets. Cobaltite takes the word in upper case.
+- `$` in the last element of a name with a separator, which no variable maps: the fhname pages say that the element
+  is left out "together with the first slash", and none tells what is left when the element is the last.
+- Mapper against the environment with other values, and a name which matches only in another case: Mapper File
+  Location of fhname and BKFHFHNAMES017 say the environment alone counts when the file is not there, and
+  BKFHFHNAMEU002 calls the mapper entries extended environment variables, but no page tells which wins when both
+  have the name.
+- Options after the physical name: BKFHFHNAMES016 and Mapper File Structure of fhname (Net Express 5.1) give
+  `myfile "my file name(printer)"` as the place for a file handler option, but no page of those versions tells
+  which options exist or what they do.
 
 ### Device names of Micro Focus
 
