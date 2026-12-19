@@ -5901,7 +5901,7 @@ final class CobolSql {
                             // variable of GET as into any host variable (10-4, 10-12), cut with SQLWARN1 if it does not
                             // fit (Sample Program 12, 10-24, 10-25).
                             CobolDescription.Value v = asCharacters(s, host, fetched.value());
-                            CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, host, v, false);
+                            CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, host, v, false, false);
                             if (f != null) {
                                 setHost(host, f.first);
                                 truncated = true;
@@ -6269,7 +6269,7 @@ final class CobolSql {
                             if (entry.data != null && entry.data.values() == null) {
                                 Host h = ansiTyped(o, entry.kind, entry.data.host()).occurrence(at);
                                 long indicated;
-                                CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, v, array != null);
+                                CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, v, array != null, false);
                                 if (f != null) {
                                     setHost(h, f.first);
                                     truncated = true;
