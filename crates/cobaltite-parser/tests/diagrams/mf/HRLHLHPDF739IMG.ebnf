@@ -1,6 +1,6 @@
 id: HRLHLHPDF739IMG
 page: HRLHLHPDF711 NUMVAL-C
-versions: 3.0-11.0
+versions: 3.0-12.0
 image: 3.0 | lrpdf739
 image: 4.0 | lrpdf739
 check: numval-c | the argument of NUMVAL-C with the sign after the number (HRLHLHPDF711)

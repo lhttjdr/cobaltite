@@ -1,6 +1,6 @@
 id: HRLHLHPDFC14IMG
 page: HRLHLHPDFC03 SET 文, 書き方 8 (手続きポインター割り当て)
-versions: 4.0-11.0
+versions: 4.0-12.0
 place: procedure
 also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER. 01 PP2 USAGE PROCEDURE-POINTER.
 template: {}.

@@ -1,6 +1,6 @@
 id: GUID-BEC9A678-FA4A-46DF-A3C7-E8CA33509428
 page: HRLHLHPDFC07 STRING 文
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: procedure
 template: {}.
 note: the last group without DELIMITED is in a box of ANS85 ISO2002 MF.

@@ -66,6 +66,8 @@ pub struct CompilerDirectives {
     /// Whether the lines now get [`Tag::LINE_END_LITERALS`], see [`CompilerDirectives::with_line_end_literals`].
     line_end_literals: bool,
     line_end_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
+    /// See [`CompilerDirectives::with_format_directives`].
+    format_directives: Option<Box<dyn Fn(&Rc<Tree>) -> Option<SourceFormat>>>,
     /// See [`CompilerDirectives::with_character_directives`].
     character_directives: Option<(Rc<Cell<Characters>>, CharacterDirectives)>,
     /// Whether a CBL or PROCESS card of IBM may stand here: "before the IDENTIFICATION DIVISION header
@@ -95,6 +97,7 @@ impl CompilerDirectives {
             local_format_directives: None,
             line_end_literals: false,
             line_end_directives: None,
+            format_directives: None,
             character_directives: None,
             cards: true,
         }
@@ -112,6 +115,13 @@ impl CompilerDirectives {
     /// 8.0), whose default is NOLOCALSOURCEFORMAT: without it the format stays after the copybook.
     pub fn with_local_formats(self, yes: bool) -> CompilerDirectives {
         CompilerDirectives { local_formats: yes, ..self }
+    }
+
+    /// The format which a `$SET` sets, if any, where something other than SOURCEFORMAT can set
+    /// it: DIALECT of Micro Focus, whose directives set SOURCEFORMAT"FIXED" for most dialects
+    /// (HRCDRHCDIR2P), in its order with SOURCEFORMAT. Without it only SOURCEFORMAT counts.
+    pub fn with_format_directives(self, by: impl Fn(&Rc<Tree>) -> Option<SourceFormat> + 'static) -> CompilerDirectives {
+        CompilerDirectives { format_directives: Some(Box::new(by)), ..self }
     }
 
     /// Whether a format which a copybook sets ends with it after each directive, when it did or
@@ -313,6 +323,12 @@ impl CompilerDirectives {
         }
 
         if let Some(mf_set) = directive.descendant(&["mf", "set"]) {
+            if let Some(by) = &self.format_directives {
+                return match by(&directive) {
+                    Some(f) => self.source_format_directive(line, f),
+                    None => self.compiler_directive(line),
+                };
+            }
             let mut new_format = None;
             for t in mf_set.children_named("sourceformat") {
                 let raw = t.child_named("parameter").map(|p| p.all_text()).unwrap_or_default();

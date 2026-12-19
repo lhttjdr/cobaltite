@@ -52,13 +52,14 @@ if [ "$("${docker[@]}" inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" != 
     -e ORACLE_RANDOM_PASSWORD=yes -e APP_USER=COBALTITE -e APP_USER_PASSWORD=COBALTITE "$image" >/dev/null
 fi
 for _ in $(seq 1 $((wait * 12))); do
-  "${docker[@]}" logs "$name" 2>&1 | grep -q 'DATABASE IS READY TO USE' && break
+  # Not grep -q, which stops reading: with pipefail, docker logs then fails of SIGPIPE once the log is long.
+  "${docker[@]}" logs "$name" 2>&1 | grep 'DATABASE IS READY TO USE' >/dev/null && break
   if [ "$("${docker[@]}" inspect -f '{{.State.Running}}' "$name")" != true ]; then
     "${docker[@]}" logs "$name" | tail -20; echo "the database did not start"; exit 1
   fi
   sleep 5
 done
-"${docker[@]}" logs "$name" 2>&1 | grep -q 'DATABASE IS READY TO USE' || { echo "the database was not ready after $wait minutes"; exit 1; }
+"${docker[@]}" logs "$name" 2>&1 | grep 'DATABASE IS READY TO USE' >/dev/null || { echo "the database was not ready after $wait minutes"; exit 1; }
 
 export COBALTITE_ORACLE=//localhost:$port/FREEPDB1
 export LD_LIBRARY_PATH=$client${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}

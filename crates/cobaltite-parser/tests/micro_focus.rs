@@ -317,7 +317,7 @@ fn copy_formats_need_their_words() {
         [format!("COPY BOOK: PREFIXING is no reserved word of {title} with MF\"12\", so COPY cannot have it")]
     );
     assert_eq!(problems("$SET NOMF\n", "MF", formats[1]), [format!("COPY BOOK: SUFFIXING is no reserved word of {title} with NOMF, so COPY cannot have it")]);
-    let osvs = problems("$SET DIALECT\"OSVS\"\n", "MF", formats[2]);
+    let osvs = problems("$SET DIALECT\"OSVS\" SOURCEFORMAT\"FREE\"\n", "MF", formats[2]);
     assert!(osvs.len() == 1 && osvs[0].starts_with("COPY BOOK: JOINING is no reserved word of "), "{osvs:?}");
     for dialect in ["MF:2.1", "MF:2.3", "MF:NE5.1"] {
         let found = problems("", dialect, formats[3]);
@@ -352,11 +352,11 @@ fn copy_names_cut() {
     };
     let a = ["01 A PIC X."];
     assert_eq!(found("$SET TRUNCCOPY\"8\"", "COPY LONGNAMEBOOK."), (a.map(String::from).to_vec(), vec![]));
-    assert_eq!(found("$SET DIALECT\"OSVS\"", "COPY LONGNAMEBOOK.").0, a);
+    assert_eq!(found("$SET DIALECT\"OSVS\" SOURCEFORMAT\"FREE\"", "COPY LONGNAMEBOOK.").0, a);
     assert_eq!(found("$SET TRUNCCOPY\"8\"", "COPY \"LONGNAME\".").0, a);
     // Not cut without it, or after NOTRUNCCOPY.
     assert_eq!(found("", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK"]);
-    assert_eq!(found("$SET DIALECT\"OSVS\" NOTRUNCCOPY", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK"]);
+    assert_eq!(found("$SET DIALECT\"OSVS\" SOURCEFORMAT\"FREE\" NOTRUNCCOPY", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK"]);
     assert_eq!(found("$SET TRUNCCOPY\"9\"", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEB"]);
     assert_eq!(
         found("$SET TRUNCCOPY\"8\"", "COPY \"LONGNAMEBOOK\".").1,

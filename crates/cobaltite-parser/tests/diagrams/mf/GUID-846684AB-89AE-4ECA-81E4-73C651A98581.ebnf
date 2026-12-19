@@ -1,6 +1,6 @@
 id: GUID-846684AB-89AE-4ECA-81E4-73C651A98581
 page: HRLHLHPDFC0G XML GENERATE 文, WHEN 指定
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: procedure
 template: XML GENERATE ID1 FROM ID2 SUPPRESS ID3 {}.
 icons: ENT MF | the line of icons of HRLHLHPDFC0G

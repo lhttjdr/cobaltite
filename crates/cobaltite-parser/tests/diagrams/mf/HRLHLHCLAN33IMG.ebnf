@@ -1,6 +1,6 @@
 id: HRLHLHCLAN33IMG
 page: HRLHLHCLANU045F009 文内メソッド呼び出し
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 template: MOVE {} TO ID1.
 icons: ISO2002 MF | the icons of format 4 of HRLHLHCLANU045F006, inline-invocation-1

@@ -1,0 +1,5 @@
+# Micro Focus on UNIX: COBDATA has its locations apart by `:` (HRENRHENVV01).
+format = 1
+name = 'cobdata-acu-mf'
+extends = ['MF']
+platform = 'unix'

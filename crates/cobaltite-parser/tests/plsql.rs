@@ -584,3 +584,133 @@ fn text_which_is_no_block() {
     skipped(r.tree.as_ref().unwrap(), &mut s);
     assert_eq!(s, ["BEGIN", "FROB", ";", ";", "END"]);
 }
+
+/// "INSERT Statement Extensions" (p. 118) and "UPDATE Statement Extensions" (p. 188): VALUES record
+/// and SET ROW = record, with WHERE CURRENT OF; with a list of values it is the INSERT of SQL.
+#[test]
+fn records_in_insert_and_update() {
+    let r = block(
+        "BEGIN
+           INSERT INTO T VALUES R;
+           INSERT INTO T X VALUES R;
+           UPDATE T SET ROW = R WHERE K = 1;
+           UPDATE T SET ROW = R WHERE CURRENT OF C;
+           INSERT INTO T VALUES (1, 2);
+         END;",
+    );
+    assert_eq!(nodes(&r, "plsqlInsertRecord"), ["INSERT INTO T VALUES R", "INSERT INTO T X VALUES R"]);
+    assert_eq!(nodes(&r, "plsqlUpdateRow"), ["UPDATE T SET ROW = R WHERE K = 1", "UPDATE T SET ROW = R WHERE CURRENT OF C"]);
+    assert_eq!(count(&r, "insertStatement"), 1);
+}
+
+/// The MULTISET operators on nested tables ("Assigning Set Operation Results to Nested Table
+/// Variables", ch. 6, p. 24 of LR 26).
+#[test]
+fn multiset_operators() {
+    let r = block(
+        "BEGIN
+           A := B MULTISET UNION C;
+           A := B MULTISET INTERSECT DISTINCT C MULTISET EXCEPT ALL D;
+         END;",
+    );
+    assert_eq!(nodes(&r, "multiset"), ["MULTISET UNION C", "MULTISET INTERSECT DISTINCT C", "MULTISET EXCEPT ALL D"]);
+}
+
+/// Conditional compilation (ch. 3, pp. 55 and 56 of LR 26): selection directives among the
+/// declarations and among the statements, an error directive, and inquiry directives as values.
+#[test]
+fn conditional_compilation() {
+    let r = block(
+        "DECLARE
+           $IF $$DEBUG $THEN D BOOLEAN := TRUE; $ELSE D BOOLEAN := FALSE; $END
+         BEGIN
+           $IF DBMS_DB_VERSION.VER_LE_10 $THEN NULL;
+           $ELSIF $$PLSQL_LINE > 1 $THEN X := $$PLSQL_UNIT;
+           $ELSE $ERROR 'not supported: ' || $$PLSQL_UNIT $END
+           $END
+         END;",
+    );
+    assert_eq!(count(&r, "plsqlItemSelection"), 1);
+    assert_eq!(count(&r, "plsqlSelection"), 1);
+    assert_eq!(nodes(&r, "plsqlErrorDirective"), ["$ERROR 'not supported: ' || $$PLSQL_UNIT $END"]);
+    assert_eq!(nodes(&r, "inquiryDirective"), ["$$DEBUG", "$$PLSQL_LINE", "$$PLSQL_UNIT", "$$PLSQL_UNIT"]);
+}
+
+/// Static expressions as lengths, precisions and scales ("Static Expressions", 2-49 of the
+/// Language Reference 12.2); literals stay literals.
+#[test]
+fn static_expressions_as_sizes() {
+    let r = block(
+        "DECLARE
+           N CONSTANT PLS_INTEGER := 10;
+           S VARCHAR2(N * 2);
+           D NUMBER(N, 2);
+           T TIMESTAMP(N) WITH TIME ZONE;
+           V VARCHAR2(10 CHAR);
+           W NUMBER(7, -2);
+         BEGIN NULL; END;",
+    );
+    assert_eq!(nodes(&r, "staticExpression"), ["N * 2", "N", "N"]);
+}
+
+/// "VECTOR Data Type" (ch. 4, p. 14 of LR 26): dimension, format and storage, each may be *.
+#[test]
+fn vectors() {
+    let r = block(
+        "DECLARE
+           V1 VECTOR;
+           V2 VECTOR(3, FLOAT32);
+           V3 VECTOR(*, INT8);
+           V4 VECTOR(*, *, SPARSE);
+         BEGIN NULL; END;",
+    );
+    assert_eq!(nodes(&r, "vector"), ["VECTOR(3, FLOAT32)", "VECTOR(*, INT8)", "VECTOR(*, *, SPARSE)"]);
+}
+
+/// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
+/// of its own; it takes nothing which this grammar does not: each block of its cases which it
+/// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`
+/// here, as a host variable of COBOL is no number.
+#[test]
+fn what_the_interpreter_parses_is_a_block_here() {
+    use cobaltite_plsql::cases::Expect;
+    use cobaltite_plsql::parser::{parse, Unparsed};
+    use cobaltite_plsql::reserved::plsql_reserved;
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases");
+    let mut checked = 0;
+    for file in std::fs::read_dir(folder).unwrap().flatten().map(|e| e.path()) {
+        for case in cobaltite_plsql::cases::read(&std::fs::read_to_string(&file).unwrap()).unwrap() {
+            if matches!(parse(&case.block, plsql_reserved("26").0), Err(Unparsed::Syntax { .. } | Unparsed::NotYet { .. })) {
+                continue;
+            }
+            // A block which does not compile, ORA-06550, is wrong for both, though the grammar
+            // may see it sooner, as NOT NULL without := (Scalar Variable Declaration, LR 26).
+            if matches!(case.expect, Expect::Error { code: 6550, .. } | Expect::Refused(_)) {
+                continue;
+            }
+            // A literal over two lines is no literal of a line of COBOL, which this test puts the
+            // block in; such a block comes to the interpreter as the text of dynamic SQL.
+            let over_lines = cobaltite_plsql::lexer::tokens(&case.block)
+                .unwrap()
+                .iter()
+                .any(|t| matches!(&t.kind, cobaltite_plsql::lexer::Kind::Text { value, .. } if value.contains('\n')));
+            if over_lines {
+                continue;
+            }
+            let (mut text, mut quote) = (String::new(), None);
+            let mut chars = case.block.chars().peekable();
+            while let Some(c) = chars.next() {
+                text.push(c);
+                match (quote, c) {
+                    (None, '\'' | '"') => quote = Some(c),
+                    (Some(q), _) if q == c => quote = None,
+                    (None, ':') if chars.peek().is_some_and(char::is_ascii_digit) => text.push('H'),
+                    _ => {}
+                }
+            }
+            block(&text);
+            checked += 1;
+        }
+    }
+    assert!(checked > 0);
+}

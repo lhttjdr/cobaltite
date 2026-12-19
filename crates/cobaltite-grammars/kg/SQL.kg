@@ -1143,7 +1143,9 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #                 | function_declaration | procedure_declaration } ...
   where def plsqlItem =
       (%not (BEGIN | END))
-      ( plsqlPragma
+      ( plsqlItemSelection
+      | plsqlErrorDirective
+      | plsqlPragma
       | plsqlTypeDefinition
       | plsqlSubtypeDefinition
       | plsqlCursorDeclaration
@@ -1167,6 +1169,31 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       | plsqlProcedureDeclaration
       | plsqlProcedureDefinition
       )
+  end
+
+  # Conditional compilation ("Conditional Compilation", pages 55 and 56 of chapter 3 of the
+  # Language Reference 26; 2-31 of the User's Guide 10.2). Its text "can be anything, but
+  # typically, it is either a statement ... or an error directive": here statements among the
+  # statements and declarations among the declarations, not text elsewhere.
+  # $IF boolean_static_expression $THEN text [ $ELSIF boolean_static_expression $THEN text ]...
+  # [ $ELSE text ] $END
+  where def plsqlSelection =
+      '$' ++ IF plsqlExpression '$' ++ 'THEN' plsqlStatement*
+      ( '$' ++ ELSIF plsqlExpression '$' ++ 'THEN' plsqlStatement* )*
+      [ '$' ++ ELSE plsqlStatement* ]
+      '$' ++ END
+  end
+
+  where def plsqlItemSelection =
+      '$' ++ IF plsqlExpression '$' ++ 'THEN' plsqlItem*
+      ( '$' ++ ELSIF plsqlExpression '$' ++ 'THEN' plsqlItem* )*
+      [ '$' ++ ELSE plsqlItem* ]
+      '$' ++ END
+  end
+
+  # $ERROR varchar2_static_expression $END
+  where def plsqlErrorDirective =
+      '$' ++ 'ERROR' plsqlExpression '$' ++ END
   end
 
   # type_definition ::= { collection_type_definition | record_type_definition
@@ -1426,14 +1453,28 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   where def plsqlScalarType =
       ( 'DOUBLE' 'PRECISION'
       | 'LONG' 'RAW'
-      | ( TIMESTAMP [ '(' numericLiteral ')' ] ( WITH [ 'LOCAL' ] TIME 'ZONE' ) )
-      | INTERVAL ( YEAR [ '(' numericLiteral ')' ] TO MONTH
-                 | DAY [ '(' numericLiteral ')' ] TO SECOND [ '(' numericLiteral ')' ] )
-      | ( CHARACTER | CHAR ) VARYING '(' numericLiteral ')'
-      | NATIONAL ( CHARACTER | CHAR ) [ VARYING ] '(' numericLiteral ')'
-      | identifier '(' ( numericLiteral | '*' ) [ ( CHAR | 'BYTE' ) ] [ ',' [ '-' ] numericLiteral ] ')'
+      | ( TIMESTAMP [ '(' plsqlSize ')' ] ( WITH [ 'LOCAL' ] TIME 'ZONE' ) )
+      | INTERVAL ( YEAR [ '(' plsqlSize ')' ] TO MONTH
+                 | DAY [ '(' plsqlSize ')' ] TO SECOND [ '(' plsqlSize ')' ] )
+      | ( CHARACTER | CHAR ) VARYING '(' plsqlSize ')'
+      | NATIONAL ( CHARACTER | CHAR ) [ VARYING ] '(' plsqlSize ')'
+      # VECTOR [ ( { dimension | * } [ , { FLOAT64 | FLOAT32 | INT8 | BINARY | * } [ , { DENSE | SPARSE } ] ] ) ]
+      # ("VECTOR Data Type", page 14 of chapter 4 of the Language Reference 26; 4-15 of 23).
+      | vector: 'VECTOR' '(' ( numericLiteral | '*' )
+          [ ',' ( 'FLOAT64' | 'FLOAT32' | 'INT8' | 'BINARY' | '*' ) [ ',' ( 'DENSE' | 'SPARSE' ) ] ] ')'
+      | identifier '(' ( plsqlSize | '*' ) [ ( CHAR | 'BYTE' ) ]
+        [ ',' ( [ '-' ] numericLiteral (%at ')') | staticExpression: plsqlSimpleExpression ) ] ')'
         [ CHARACTER SET ( identifier | ANY ++ '_' ++ 'CS' ) [ '%' ++ 'CHARSET' ] ]
       )
+
+    # A length, precision or scale: a literal, or from 12.2 a static expression ("Static
+    # Expressions", 2-49 of the Language Reference 12.2: lengths of string types, scale and
+    # precision of NUMBER, precisions of intervals and timestamps).
+    where def plsqlSize =
+        ( numericLiteral (%at ( ')' | ',' | CHAR | 'BYTE' ))
+        | staticExpression: plsqlSimpleExpression
+        )
+    end
   end
 
   # statement ::= [ << label >> [ << label >> ] ...] { assignment_statement | basic_loop_statement
@@ -1448,6 +1489,8 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       # COVERAGE and INLINE go among the statements too ("COVERAGE Pragma", p. 46; "INLINE
       # Pragma", p. 115).
       ( plsqlPragma
+      | plsqlSelection
+      | plsqlErrorDirective
       | plsqlBlock
       | plsqlIf
       | plsqlCase
@@ -1720,8 +1763,14 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # numeric_expression ::= numeric_subexpression [ { + | - | * | / } numeric_subexpression ]...;
   # character_expression with ||; date_expression with + and -.
+  # The MULTISET operators of SQL on nested tables, nt1 MULTISET UNION [ ALL | DISTINCT ] nt2
+  # ("Assigning Set Operation Results to Nested Table Variables", page 24 of chapter 6 of the
+  # Language Reference 26; 5-13 of the User's Guide 10.1).
   where def plsqlSimpleExpression =
-      plsqlTerm ( ( '+' | '-' | '|' ++ '|' ) plsqlTerm )*
+      plsqlTerm
+      ( ( '+' | '-' | '|' ++ '|' ) plsqlTerm
+      | multiset: 'MULTISET' ( 'UNION' | 'INTERSECT' | 'EXCEPT' ) [ 'ALL' | 'DISTINCT' ] plsqlTerm
+      )*
   end
 
   where def plsqlTerm =
@@ -1739,8 +1788,11 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       plsqlPrimary [ '*' ++ '*' plsqlFactor ]
   end
 
+  # An inquiry directive, $$name, "can appear anywhere that a variable or literal of its type can
+  # appear" (page 56 of chapter 3 of the Language Reference 26).
   where def plsqlPrimary =
-      ( plsqlCaseExpression
+      ( inquiryDirective: '$' ++ '$' ++ identifier
+      | plsqlCaseExpression
       | plsqlLiteral
       | hostParameterSpecification
       | plsqlSqlAttribute
@@ -1852,6 +1904,8 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
             <{ leftBracketTrigraph } { rightBracketTrigraph }>
           ( ( selectStatement
             | withSelectStatement
+            | plsqlInsertRecord
+            | plsqlUpdateRow
             | insertStatement
             | updateStatement
             | deleteStatement
@@ -1862,6 +1916,20 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
             | savepointStatement
             ) %upto { %notnested (';' | ')') } )
       )
+  end
+
+  # "INSERT Statement Extensions" (page 118 of chapter 14 of the Language Reference 26):
+  # insert_into_clause ::= INTO dml_expression_clause [ t_alias ]; values_clause ::= VALUES record.
+  where def plsqlInsertRecord =
+      INSERT INTO tableName [ (%not VALUES) identifier ] VALUES plsqlName [ returningClause ]
+  end
+
+  # "UPDATE Statement Extensions" (page 188): update_set_clause ::= SET ROW = record, and
+  # WHERE CURRENT OF a cursor or a condition.
+  where def plsqlUpdateRow =
+      UPDATE tableName [ (%not SET) identifier ] SET ROW '=' plsqlName
+      [ WHERE ( CURRENT OF plsqlName | searchCondition ) ]
+      [ returningClause ]
   end
 end
 

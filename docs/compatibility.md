@@ -698,52 +698,75 @@ first depends on the dialect:
 | --- | --- |
 | IBM, the default | The current folder of the compiler, not that of the program: in a project (`cobaltite.toml`) the folder of the project, as for `cobol.dir`, otherwise the folder Cobaltite runs in ("Copy member search order" of Enterprise COBOL 6.1 and 6.2, rlcdscopc; Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and 364: "1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable") |
 | Micro Focus | The folder of the main source program, also for a copybook which a copybook copies (HHBUCHCOMP0D; 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2). With `COPYSEARCH"RM-EXPANDED"` the current folder, then the copybook paths. With `COPYSEARCH"RM"`, which `DIALECT"RM"` sets, only the current folder; a copybook which only a copybook path has is refused there, as the page does not tell whether `"RM"` looks in them (GUID-FBE3DF53) |
-| GnuCOBOL | The folder of the program: "the folder in which the program being compiled resides" (10.1.4 "Locating Copybooks" of its Programmer's Guide, 3.1) |
+| GnuCOBOL | The current folder of the compiler, then `-I`, not the folder of the program, as cobc 3.2 does (see "GnuCOBOL: the first folder" below) |
 | The others | The folder of the program, as before |
 | `EXEC SQL INCLUDE` of Pro\*COBOL | The current folder: Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26). `COPY` is that of the compiler. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does |
 
-**With IBM, the default dialect, a copybook next to the program is found only when Cobaltite
-runs from that folder, or when the folder is one of the copybook paths.** This changed: the
-folder of the program used to come first for every dialect. Where a copybook is missing, or a
-built-in one is taken, but a file of its name is next to the program, the message names the folders which were looked in,
-tells why that file is not taken, and how to get it: run Cobaltite from that folder, add the
-folder to the copybook paths (`-I`), or choose a dialect which looks in the folder of the program
-(`--dialect`).
+**With IBM, the default dialect, and with GnuCOBOL, a copybook next to the program is found only
+when Cobaltite runs from that folder, or when the folder is one of the copybook paths.**
 
-**Extensions.** For a name without one:
+- This changed: the folder of the program used to come first for every dialect.
+- Where a copybook is missing, or a built-in one is taken, but a file of its name is next to the
+  program, the message names the folders which were looked in and tells why that file is not
+  taken.
+- It also tells how to get it: run Cobaltite from that folder, add the folder to the copybook
+  paths (`-I`), or choose a dialect which looks in the folder of the program (`--dialect`).
 
-- GnuCOBOL tries the name as it is, then the extensions
-  which `[copybooks] extensions` of the project sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`,
-  `.cpy`, `.cbl`, `.cob`, all of them in one folder before the next, and no other extension.
-- Micro Focus tries those of `COPYEXT` (HRCDRHCDIR27).
-- The others take the name as written, then any extension of copybooks.
+**GnuCOBOL: the first folder.** Cobaltite follows what cobc 3.2 does, which differs from its
+guides; for GnuCOBOL that is the baseline, as for executing programs.
 
-How the order of GnuCOBOL is known:
+- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E -I lib main/T.cbl` from the
+  folder above `main`, it did not find a copybook next to `T.cbl`, but found one in the current
+  folder.
+- The guides say "the folder in which the program being compiled resides": 7.1.8 of the
+  OpenCOBOL 1.1 Programmers Guide; 10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's
+  Guide, 3.1.
 
-- So cobc 3.2.0 did, run on 2026-12-19 as `cobc -E [-ext inc] -I ../lib T.cbl` in the folder of
-  `T.cbl`, with copybooks there and in `../lib`, on Windows and on Linux.
-- Its guides give the same
-  extensions in the same order, but the name as it is last, and say of `-ext` only "Add default file
-  extension" (7.1.8 "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide;
-  10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1; 2.1.8 of the GnuCOBOL 3.2
-  manual). Where they differ, what cobc 3.2 does is followed, as for executing programs.
-- Names are compared without case here, so `.CPY` and `.cpy` find the same file; where both are there, the
-  order of the guides holds, which cobc 3.2.0 kept on Linux.
-- A project which does not set
-  `extensions` has `cpy` and `copy` as those of copybooks, but not as `-ext`: GnuCOBOL does not take
-  `X.copy`.
+**Extensions.** For a name without one, each dialect tries these, in this order:
 
-**Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) is, as in the z/OS UNIX
-shell, an environment variable:
+- GnuCOBOL: the name as it is, then the extensions which `[copybooks] extensions` of the project
+  sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`, `.cpy`, `.cbl`, `.cob`; all of them in one
+  folder before the next, and no other extension.
+- Micro Focus: those of `COPYEXT` (HRCDRHCDIR27).
+- The others: the name as written, then any extension of copybooks.
 
-- Its name is in upper case, and its value is the folder of the library,
-  or several, separated as in `PATH` (`:`; `;` on Windows).
+A project which does not set `extensions` has `cpy` and `copy` as those of copybooks, but not as
+`-ext`: GnuCOBOL does not take `X.copy`.
+
+The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
+
+- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E [-ext inc] -I ../lib T.cbl`
+  in the folder of `T.cbl`, with copybooks there and in `../lib`.
+- The guides give the same extensions in the same order, but the name as it is last: 7.1.8
+  "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4
+  "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1.
+- Of `-ext` they say only "Add default file extension" (2.1.8 of the GnuCOBOL 3.2 manual).
+- On Linux, cobc 3.2.0 also tries `.CPY` before `.cpy`, as the guides do.
+
+**Case of names.** GnuCOBOL compares the name of a copybook with those of files by the platform of
+the rules (`platform`, see [semantic-rules.md](semantic-rules.md)), not by the computer Cobaltite
+runs on.
+
+- `platform = "unix"`: the whole name in its case, the extension too. `COPY x` does not find
+  `X.cpy`.
+- `platform = "windows"`: without case, as the file system matches there.
+- No platform: both have to give the same file, else the `COPY` is an error which names both.
+- Evidence: cobc 3.2.0 on Linux, 2026-12-19, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and
+  `z.cpy` in its folder: `COPY x` and `COPY Y` were not found, `COPY z` took `z.cpy`.
+
+The other dialects compare names without case.
+
+**Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) names folders as in the
+z/OS UNIX shell, and only these are looked in. If it names none, the `COPY` is an error.
+
+- A word is an environment variable, its name in upper case. Its value is the folder of the
+  library, or several, separated as in `PATH` (`:`; `;` on Windows).
 - A literal, `COPY X OF "lib"`, is the folder itself, relative to the current folder.
-- Only these folders are looked in, not the copybook
-  paths, which are for "COPY statements in which you have not coded an explicit library-name".
-- If the variable is not set, the `COPY` is an error, as "If the environment variable is not set,
-  an error occurs" (the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and
-  "library-name", p. 283, of the Programming Guide of Enterprise COBOL 6.4).
+- The copybook paths are not looked in: they are for "COPY statements in which you have not
+  coded an explicit library-name".
+- An unset variable is an error: "If the environment variable is not set, an error occurs".
+- Source: the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and
+  "library-name", p. 283, of the Programming Guide of Enterprise COBOL 6.4.
 
 For the other dialects the library is a folder of its name under each folder which is looked in.
 
@@ -2847,9 +2870,7 @@ outermost program", "before any comment lines or other compiler-directing statem
 source or after `END PROGRAM`, with blank lines between them at most. Elsewhere the words are names, as
 `PROCESS SECTION.` of a program, also of Micro Focus, which has no such card (test `where_cards_are`).
 
-For Micro Focus, directives also come from outside the source, in the order of its manual (GUID-BC811861 of Visual
-COBOL 8.0). These are only for the dialect of Micro Focus; with another one they are refused. In a project, the
-current folder is that of the project.
+For Micro Focus, directives also come from outside the source, in the order of its manual (GUID-BC811861 of Visual COBOL 8.0). These are only for the dialect of Micro Focus; with another one they are refused. How they set the format is told below. In a project, the current folder is that of the project.
 
 1. `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`).
 2. On UNIX alone, the options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT`, which come between `cobol.dir` and the
@@ -2858,15 +2879,18 @@ current folder is that of the project.
    `cobaltite.toml`, as in `directives = ["IBMCOMP", 'USE"proj"']`.
 4. `$SET`.
 
-`SOURCEFORMAT` among them sets the format the source is read in:
+`SOURCEFORMAT` and `DIALECT` set the format the source is read in, from outside the source and in `$SET`.
 
-- Also through `DIALECT`, which sets
-  FIXED for all but ACU, SAA1 and SAA2 (HRCDRHCDIR2P; HRCDRHCDIR63 names ENTCOBOL, and that the directive can be given anywhere).
-- It comes after `--format` or `format` of a `cobaltite.toml`, and on the command line `--format` may not name
-  another format than these directives.
-- Of its formats FIXED, FREE, VARIABLE and TERMINAL, TERMINAL is not read here and is refused, in
-  `$SET` too, rather than reading the source in another format (tests `source_format_from_outside_the_source`,
-  `source_formats_which_are_not_read`).
+- Order: `--format` or `format` of a `cobaltite.toml` first, then the directives in the order above, `$SET` last.
+- `SOURCEFORMAT` can be given anywhere (HRCDRHCDIR63).
+- `DIALECT` sets FIXED for all dialects but ACU, RM, SAA1 and SAA2 (HRCDRHCDIR2P; RM: GUID-FFB75D4D; HRCDRHCDIR63 names ENTCOBOL). On one line it counts in its order with `SOURCEFORMAT`.
+- `$SET DIALECT` is allowed only before the first line of COBOL code, and refused later, even where it would change no setting:
+  - its page has "$SET: Initial" (HRCDRHCDIR2P);
+  - "Initial" means "only allowed on a $SET statement before the first line of COBOL code" (cyadir of Object COBOL 4.1 and Server Express 2.0).
+- On the command line, `--format` may not name another format than these directives.
+- TERMINAL is not read here. It is refused, also in `$SET`, rather than reading the source in another format.
+
+Tests: `source_format_from_outside_the_source`, `source_formats_which_are_not_read`, `micro_focus_dialects`.
 
 Files of directives and the options of `cob`:
 
@@ -2888,6 +2912,91 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 - Values which their pages list but which no rule here does are refused with the reason: `SEQUENTIAL"ADVANCING"` and `"ANSI"` (HRCDRHCDIR5X tells no more of such files than their names).
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
+
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 157 are accepted, 47 are refused in part and 73 are refused whole. Every refused form gives a reason, except the 21 forms listed below, which have no rule yet.
+
+How it was tested:
+
+- Each directive was given to `cobaltite check --dialect MF --directives "…"`, and also in `$SET`, on a small program. Both ways gave the same result.
+- The forms tested were the bare form, the `NO` form, a typical value, and every value listed among the parameters on its page: 800 forms in all.
+- `crates/cobaltite-rules/tests/mf_directives.rs` has one line per directive. Each line gives the page ID, the verdict, the refused forms and the accepted forms.
+
+Refused whole (all forms but `NO`):
+
+- 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
+- 40 others, each with the reason given in this section or in the tests of `options.rs`:
+
+| Directive | Page | Directive | Page |
+|---|---|---|---|
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
+| `AMODE` | HRCDRHCDIR9E | `JAPANESE` | HRCDRHCDIR8V |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `LIBRARIAN` | HRCDRHCDIR8W |
+| `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NATIVE-FLOATING-POINT` | HRCDRHCDIRBD |
+| `CMPR2` | HRCDRHCDIR8K | `NCHAR` | HRCDRHCDIR4J |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `NLS` | HRCDRHCDIR4L |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `ODOOSVS` | HRCDRHCDIR8Z |
+| `DB2` | HRCDRHCDIR7Z | `OLDCOPY` | HRCDRHCDIR90 |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DG` | HRCDRHCDIR2O | `OUTDD` | HRCDRHCDIR4Z |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PANVALET` | HRCDRHCDIR93 |
+| `FASTCALL` | HRCDRHCDIR30 | `PCOMP` | HRCDRHCDIRC1 |
+| `FCDREG` | HRCDRHCDIR34 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `HOSTARITHMETIC` | HRCDRHCDIR8C | `RWHARDPAGE` | HRCDRHCDIR5T |
+| `HOSTFD` | HRCDRHCDIR8S | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `INDD` | HRCDRHCDIR3O | `USE` | HRCDRHCDIR74 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB` | HRCDRHCDIR78 |
+| `ISO2002` | HRCDRHCDIR3V | `WB2` | HRCDRHCDIR79 |
+| `IXNLSKEY` | HRCDRHCDIR3W | `WB3` | HRCDRHCDIR7A |
+
+Refused in part (some values, or the `NO` form of a directive which is on by default):
+
+| Directive | Page | Refused |
+|---|---|---|
+| `ALPHASTART` | HRCDRHCDIR15 | without a value |
+| `ANS85` | HRCDRHCDIR18 | `NOANS85`, `ANS85"SYNTAX"` |
+| `ARITHMETIC` | HRCDRHCDIR1A | `"OSVS"` |
+| `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`, `"FHREDIR"`, a handler of the user |
+| `CALLSORT` | HRCDRHCDIR1P | without a value |
+| `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`, `"ILZERO"` |
+| `COMP` | HRCDRHCDIR1Z | without a value, `"DISPLAY"`, `"PACKED"`, `"UNPACKED"` |
+| `CURRENT-DATE` | HRCDRHCDIR2C | without a value, `"DDMMYY"` |
+| `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`, `"3"` |
+| `DBCS` | HRCDRHCDIR2I | without a value |
+| `DBSPACE` | HRCDRHCDIR2J | `"MIXED"` |
+| `DE-EDIT` | HRCDRHCDIR2K | without a value, `"1"`, `"3"` |
+| `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
+| `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"1"`, `"3"` to `"6"`, `"8"` to `"21"` |
+| `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`, `"2"`, `"4"` |
+| `LINKALIAS` | HRCDRHCDIR0Z | without a value, `"PARAMDISJOINT"`, `"NONE"` |
+| `LITVAL-SIZE` | HRCDRHCDIR47 | without a value, `"8"` |
+| `LOCKTYPE` | HRCDRHCDIR4A | without a value, `"1"` |
+| `OOCTRL` | HRCDRHCDIR4U | `-F` |
+| `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
+| `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`, `"NORMAL"`, `"REQUIRED"` |
+| `RM` | HRCDRHCDIR5R | `"BEEP"` |
+| `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
+| `SSRANGE` | HRCDRHCDIR6Q | `"3"` |
+| `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
+| `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`, `"3"` |
+| `SYMBSTART` | HRCDRHCDIR6W | without a value, `"0"` |
+| `XOPEN` | HRCDRHCDIR7E | `"1"`, which is no level of its page |
+| 18 more | | their `NO` form only, see the next list |
+
+Refused without a reason, as no rule here does them yet (open in todo.md):
+
+- `NO` forms of directives which are on by default: `NOALTER` (HRCDRHCDIR16), `NOBWZSTAR` (1L), `NOCANCEL` (CF), `NOCANCELLBR` (1Q), `NOCHECKDIV` (1U), `NOCOBOLDIR` (1Y), `NOCONVSPACE` (26), `NOCSI` (2A), `NODETECT-LOCK` (2N), `NOFASTSORT` (32), `NOFCD3` (8P), `NOIOCONV` (3U), `NOKEYCHECK` (3Z), `NOPARAMCOUNTCHECK` (51), `NOPRESERVECASE` (C9), `NOQUAL` (5B), `NOQUALPROC` (5C), `NOREWRITE-LS` (5Q), `NOTERMPAGE` (6Y).
+- `COMP` without a value (HRCDRHCDIR1Z).
+- `SWITCH-TYPE"2"`, the switches of ISO 2002 shared by the run unit (HRCDRHCDIR6V).
+
+Also refused without a reason, correctly, are 51 forms which the pages do not allow. Examples: a directive without the value it needs, as `ARITHMETIC` or `DIALECT`; and values which are not on the page, as `MFSYNC"1"` or `RTNCODE-SIZE"8"`. `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` without their words stop the command with an error.
+
+Changed by this test:
+
+- `CALLFH"EXTFH"`, the default, was refused; it is now accepted, as `CALLFH` without a value is.
+- `NOILSTATIC` and `NODOTNET`, the defaults, were refused; they are now accepted, and `ILSTATIC` and `DOTNET` are refused for .NET and JVM code, as the other `IL…` directives are.
+- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"DISPLAY"`, `"PACKED"` and `"UNPACKED"`.
 
 #### FLAG of Micro Focus and the icons of the boxes
 
@@ -4071,6 +4180,45 @@ Quotes and escapes, both set in the run-time configuration (see below):
   escape is not (HRRTRHRTCF12); an escape before `$`, `\` or `/`, or at the end, is refused, as no page tells what
   the mapping does with it.
 
+The procedure of the mapping is that of the version which the rules give (`syntax = "MF:<version>"`); without a
+version it is that of the last one, as above. The pages of the versions differ in three ways, and each version
+follows its own pages:
+
+- Every element is mapped from Server Express 4.0 SP2 and Net Express 5.0 on (fhname of Server Express 4.0 SP2 and
+  5.0 and of Net Express 5.0; fhname_7 of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2;
+  BKFHFHNAMEU002 of Enterprise Developer 3.0 to 11.0). Enterprise Developer 2.1 to 2.3, whose pages are not on the
+  mirror, come between versions which map every element, and do the same.
+- Only the first element is mapped in Server Express 1.0, 2.0 and 2.2 and Net Express 3.0, 3.1 and 4.0 (their
+  fhname; for Server Express 2.2 its Japanese page, the only one found). The rest of the name is kept as written.
+- `DD_` is looked for after `dd_` from Server Express 4.0 SP2 on (mgfile of 4.0 SP2, BKFHFHNAMEU002). Each earlier
+  fhname names only `dd_`, without saying that `DD_` is not looked for (Object COBOL 4.1 looks for both), so there
+  a name which only a `DD_` variable maps is refused.
+- `.` in the element is written `_` in the name of the variable in Server Express 1.0 to 2.2 ("you must replace the
+  "." with the underscore character", fhname); not in Net Express, nor from Server Express 4.0 SP2 on.
+
+Object COBOL 4.1 (`MF:OC4.1`, and level 10) has a procedure of its own (2.3 of its fhname):
+
+- only the first element, by `dd_` or `DD_` with `.` written `_`, and with `ASSIGN TO EXTERNAL` by the element
+  alone;
+- a name which starts with the separator, `-` or a digit is not mapped;
+- refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen, of which only "the last element
+  of the filename following the final hyphen is significant", not what file it is; and `dd_` and `DD_` both set,
+  to different paths.
+
+Level 11 alone (`MF:11`) is Net Express 3.0 and 3.1 on Windows and Server Express 2.0 and 2.2 on UNIX: the platform
+of the rules tells which.
+
+Where the pages do not tell the version apart, a name is opened only if every procedure that the version can have
+gives the same file; otherwise the program stops, saying which files the procedures give:
+
+- level 12: Net Express 4.0 maps the first element, Server Express 4.0 SP2 every element.
+- Server Express 4.0 SP1 (`MF:SX4.0SP1`): its English File Handling is on no mirror and in no capture of the
+  Wayback Machine. Its Japanese fhname has the same bytes as that of 2.2, and the Japanese pages of Server Express
+  5.0 and 5.1 still say the first element where the English ones say every element, so the Japanese pages after
+  2.2 do not tell the procedure.
+- levels 1 to 9: mapping by `dd_` is there (COBOL 4.0.5 for DG/UX), but no page of its procedure was found, so
+  every procedure above counts.
+
 `ASSIGN TO DYNAMIC data-item` takes the name of the file from the item when the file is opened (HRLHLHPDF209;
 BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
 not by the name alone. A literal is not allowed with it (HRLHLHPDF209). Where the program does not declare the
@@ -4095,6 +4243,19 @@ The tests `variables_hold_paths_for_micro_focus`, `assign_to_dynamic` and
 `platform_constants_not_known` of `cobaltite-interp`, `filename_mapping_of_micro_focus` and `cobdata` of
 `cobaltite-runtime` and `filename_mapping` and `assign_to_dynamic` of `cobaltite-java` pin it. The interpreter,
 the native code and Java do the same.
+
+With `DIALECT"ACU"`, a name with a sub-path is looked for in the locations of COBDATA as well, as a name without
+one is: "Users modernizing RM/COBOL or ACUCOBOL-GT legacy code can use a sub-path in the file assignment, but only
+by compiling with the relevant DIALECT or IDXFORMAT values" (HRENRHENVV01 of Enterprise Developer and Visual COBOL
+3.0 to 11.0).
+
+- So `d/in.txt` with `COBDATA=/a:/b` is `/a/d/in.txt` or `/b/d/in.txt`, the first that can be read.
+- Only `DIALECT"ACU"` does it here: `DIALECT"RM"` and an `IDXFORMAT` other than `"0"` are refused when compiled, and
+  the `ACU` directive alone is not DIALECT.
+- Refused: a name from the root (`/` or `\` first, or a drive on Windows), as the page does not tell whether it
+  is put after a location.
+- Tests: `cobdata` of `cobaltite-runtime`, `cobdata_subpaths` of `cobaltite-java`, and `cobdata-acu-mf` of the
+  compile tests of `cobaltite-cli` (the interpreter and native code).
 
 The extended file mapper, Mfextmap (BKFHFHNAMEU003 and BKFHFHNAMES016 to BKFHFHNAMES019 of Enterprise Developer
 11.0, with the example HHFLCHNAME04; Visual COBOL has no such pages), is read when the run-time configuration file

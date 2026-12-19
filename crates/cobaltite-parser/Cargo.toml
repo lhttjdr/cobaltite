@@ -14,3 +14,5 @@ cobaltite-grammars = { path = "../cobaltite-grammars" }
 [dev-dependencies]
 # The strings of the run time which some syntax diagrams draw (tests/diagrams.rs).
 cobaltite-runtime = { path = "../cobaltite-runtime" }
+# The cases of the interpreter of PL/SQL, whose blocks this grammar has to take (tests/plsql.rs).
+cobaltite-plsql = { path = "../cobaltite-plsql" }

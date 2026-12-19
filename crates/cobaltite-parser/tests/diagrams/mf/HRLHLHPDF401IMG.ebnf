@@ -1,6 +1,6 @@
 id: HRLHLHPDF401IMG
 page: HRLHLHPDF40G PICTURE 句, rule 12 外部浮動小数点データの規則
-versions: 3.0-11.0
+versions: 3.0-12.0
 image: 3.0 | lrpdf401
 place: working-storage
 template: 01 X1 PIC {}.

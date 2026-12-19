@@ -1,6 +1,6 @@
 id: HRLHLHPDF735IMG
 page: HRLHLHPDF710 NUMVAL
-versions: 3.0-11.0
+versions: 3.0-12.0
 image: 3.0 | lrpdf735
 image: 4.0 | lrpdf735
 check: numval | the argument of NUMVAL, a string at run time: space is zero or more spaces, digit one to 18 digits, 18 digits at most in all (HRLHLHPDF710)

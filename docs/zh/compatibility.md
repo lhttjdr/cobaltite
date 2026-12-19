@@ -467,31 +467,52 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | --- | --- |
 | IBM（默认） | 编译器的当前文件夹，而不是程序的文件夹：在项目（`cobaltite.toml`）中是项目的文件夹，与 `cobol.dir` 相同，否则是运行 Cobaltite 的文件夹（Enterprise COBOL 6.1 和 6.2 的 "Copy member search order"，rlcdscopc；4.2 的 Programming Guide，SC23-8529-01，第 283、288、364 页："1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable"） |
 | Micro Focus | 主源程序的文件夹，副本中复制的副本也是如此（HHBUCHCOMP0D；Server Express 4.0 SP2 编译器一章的 6.6.1 "检索顺序"）。使用 `COPYSEARCH"RM-EXPANDED"` 时先查当前文件夹，再查副本路径。使用 `COPYSEARCH"RM"`（`DIALECT"RM"` 会设定它）时只查当前文件夹；只有副本路径中才有的副本会被拒绝，因为该页没有说明 `"RM"` 是否查找副本路径（GUID-FBE3DF53） |
-| GnuCOBOL | 程序的文件夹："the folder in which the program being compiled resides"（其 Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"） |
+| GnuCOBOL | 编译器的当前文件夹，然后是 `-I`，不是程序的文件夹，与 cobc 3.2 的实际行为相同（见下文 "GnuCOBOL：先查的文件夹"） |
 | 其他方言 | 程序的文件夹，与以前相同 |
 | Pro\*COBOL 的 `EXEC SQL INCLUDE` | 当前文件夹：Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE"（其指南 8.0.5 至 26 的 INCLUDE 选项）。`COPY` 由编译器处理。OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同 |
 
-**使用默认方言 IBM 时，只有从程序所在的文件夹运行 Cobaltite，或者该文件夹是副本路径之一，才能找到程序旁边的副本。** 这是一项变更：以前所有方言都先查程序的文件夹。如果找不到某个副本，或者取了同名的内置副本，而程序旁边有同名文件，消息会列出查找过的文件夹，说明为什么没有取那个文件，以及如何取到它：从那个文件夹运行 Cobaltite，把该文件夹加入副本路径（`-I`），或者选择一个查找程序文件夹的方言（`--dialect`）。
+**使用默认方言 IBM 或使用 GnuCOBOL 时，只有从程序所在的文件夹运行 Cobaltite，或者该文件夹是副本路径之一，才能找到程序旁边的副本。**
 
-**扩展名。** 对于没有扩展名的名字：
+- 这是一项变更：以前所有方言都先查程序的文件夹。
+- 如果找不到某个副本，或者取了同名的内置副本，而程序旁边有同名文件，消息会列出查找过的文件夹，并说明为什么没有取那个文件。
+- 消息还会说明如何取到它：从那个文件夹运行 Cobaltite，把该文件夹加入副本路径（`-I`），或者选择一个查找程序文件夹的方言（`--dialect`）。
 
-- GnuCOBOL 先取名字本身，再依次尝试项目的 `[copybooks] extensions` 设定的扩展名（即 `-ext` 的扩展名），然后是 `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。
-- Micro Focus 尝试 `COPYEXT` 中的扩展名（HRCDRHCDIR27）。
-- 其他方言先取写出的名字，再取任何副本扩展名。
+**GnuCOBOL：先查的文件夹。** Cobaltite 按 cobc 3.2 的实际行为，与其指南不同；与执行程序时一样，GnuCOBOL 以此为准。
 
-GnuCOBOL 的顺序是怎样知道的：
+- cobc 3.2.0，2026-12-19，Linux 和 Windows：在 `main` 的上一级文件夹中运行 `cobc -E -I lib main/T.cbl`，没有找到 `T.cbl` 旁边的副本，但找到了当前文件夹中的副本。
+- 指南说 "the folder in which the program being compiled resides"：OpenCOBOL 1.1 Programmers Guide 的 7.1.8；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"。
 
-- 这是 cobc 3.2.0 的实际行为：2026-12-19 在 `T.cbl` 所在的文件夹中运行 `cobc -E [-ext inc] -I ../lib T.cbl`，副本放在该文件夹和 `../lib` 中，在 Windows 和 Linux 上都是如此。
-- 它的指南给出相同的扩展名和相同的顺序，但把名字本身放在最后，对 `-ext` 只说 "Add default file extension"（OpenCOBOL 1.1 Programmers Guide 的 7.1.8 "Locating Copybooks at Compilation Time"；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"；GnuCOBOL 3.2 手册的 2.1.8）。两者不同之处，按 cobc 3.2 的实际行为，与执行程序时一样。
-- 这里比较名字时不区分大小写，所以 `.CPY` 和 `.cpy` 找到的是同一个文件；两者都存在时按指南的顺序，cobc 3.2.0 在 Linux 上也是这个顺序。
-- 项目没有设定 `extensions` 时，副本的扩展名是 `cpy` 和 `copy`，但它们不算 `-ext`：GnuCOBOL 不取 `X.copy`。
+**扩展名。** 对于没有扩展名的名字，各方言按以下顺序尝试：
 
-**库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样，是一个环境变量：
+- GnuCOBOL：先取名字本身，再取项目的 `[copybooks] extensions` 设定的扩展名（即 `-ext` 的扩展名），然后是 `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。
+- Micro Focus：`COPYEXT` 中的扩展名（HRCDRHCDIR27）。
+- 其他方言：先取写出的名字，再取任何副本扩展名。
 
-- 变量名为大写，其值是库的文件夹，也可以是多个，分隔方式与 `PATH` 相同（`:`；Windows 上为 `;`）。
+项目没有设定 `extensions` 时，副本的扩展名是 `cpy` 和 `copy`，但它们不算 `-ext`：GnuCOBOL 不取 `X.copy`。
+
+GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
+
+- cobc 3.2.0，2026-12-19，Linux 和 Windows：在 `T.cbl` 所在的文件夹中运行 `cobc -E [-ext inc] -I ../lib T.cbl`，副本放在该文件夹和 `../lib` 中。
+- 指南给出相同的扩展名和相同的顺序，但把名字本身放在最后：OpenCOBOL 1.1 Programmers Guide 的 7.1.8 "Locating Copybooks at Compilation Time"；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"。
+- 对 `-ext` 只说 "Add default file extension"（GnuCOBOL 3.2 手册的 2.1.8）。
+- 在 Linux 上，cobc 3.2.0 也与指南一样先试 `.CPY` 再试 `.cpy`。
+
+**名字的大小写。** GnuCOBOL 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
+
+- `platform = "unix"`：整个名字区分大小写，扩展名也是。`COPY x` 找不到 `X.cpy`。
+- `platform = "windows"`：不区分大小写，与那里的文件系统相同。
+- 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。
+- 依据：cobc 3.2.0，Linux，2026-12-19，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
+
+其他方言比较名字时不区分大小写。
+
+**库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样指明文件夹，只查找这些文件夹。没有指明任何文件夹时，这个 `COPY` 就是错误。
+
+- 单词是一个环境变量，变量名为大写。其值是库的文件夹，也可以是多个，分隔方式与 `PATH` 相同（`:`；Windows 上为 `;`）。
 - 字面量 `COPY X OF "lib"` 就是该文件夹本身，相对于当前文件夹。
-- 只查找这些文件夹，不查副本路径，因为副本路径只用于 "COPY statements in which you have not coded an explicit library-name"。
-- 如果该变量没有设定，这个 `COPY` 就是错误，因为 "If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide 第 440 页 "Compiling in the z/OS UNIX shell" 下的 COPY 语句，以及第 283 页的 "library-name"）。
+- 不查副本路径：副本路径只用于 "COPY statements in which you have not coded an explicit library-name"。
+- 变量没有设定是错误："If the environment variable is not set, an error occurs"。
+- 出处：Enterprise COBOL 6.4 Programming Guide 第 440 页 "Compiling in the z/OS UNIX shell" 下的 COPY 语句，以及第 283 页的 "library-name"。
 
 其他方言中，库是每个被查找的文件夹下与库同名的文件夹。
 
@@ -722,7 +743,6 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 为找標準仕様編和函数名的查找记录：[evidence.md](evidence.md#hitachi-functions)。
 
 因此 `ISO:1985`、`ISO:2002` 和 `ISO:2014` 的函数取自草案，因为正式出版的标准不在这里（2014 和 2023 的样本在目录的 15.3 处结束）。拒绝消息也写明这一点：`FUNCTION TRIM, which ISO COBOL 2002 does not have, as a function of the user; by its Final Committee Draft (2001), a draft, as the published standard is not here`。
-
 
 编辑型 PICTURE 可以在其所有数字之后有 `P`，例如 `ZZZPP`；如果数字都是 `9`，也可以在其前面。其他形式会被拒绝，例如 `VPPZZ`，cobc 3.2 对它会得出奇怪的结果。对于这类数据项放不下的过大的数，会产生长度溢出错误（size error），而 cobc 只有在多出的位数与 `P` 的个数一样多时才能发现。
 
@@ -2061,18 +2081,25 @@ ExceptionManager（`Exceptionmanager is class "exptnmgr"`，clexpt00）：
 
 源程序中的编译器选项对其所针对的程序有效，在 `check`、`layout` 和 `java` 中也是如此：IBM 的 `CBL` 和 `PROCESS`，Micro Focus 的 `$SET`，以及对 GnuCOBOL 而言 cobc 3.2 对这些和 `>>SET` 的处理。它们在 `--dialect`、`--rules` 和项目选项之后生效，因此以源程序所写的为准。`CBL` 或 `PROCESS` 卡片只在 IBM 放置它的地方被采用："before the IDENTIFICATION DIVISION header of an outermost program"，"before any comment lines or other compiler-directing statements"，一张接一张（Enterprise COBOL 6.4 Language Reference 第 113 章 PROCESS(CBL) statement，第 686 页），也就是源程序开头或 `END PROGRAM` 之后，其间最多只有空行。在其他地方这些词是名字，例如程序中的 `PROCESS SECTION.`，Micro Focus 的程序也是如此，它没有这种卡片（测试 `where_cards_are`）。
 
-对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。
+对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。如何设定格式见下文。
 
 1. `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读）。
 2. 仅在 UNIX 上：`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项，在 `cobol.dir` 与下面这些之间生效。
 3. `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`。
 4. `$SET`。
 
-其中的 `SOURCEFORMAT` 决定源程序的读取格式：
+**Micro Focus 源程序的格式。** `SOURCEFORMAT` 和 `DIALECT` 决定源程序的读取格式，在源程序之外和 `$SET` 中都有效。
 
-- `DIALECT` 也会设置它：除 ACU、SAA1 和 SAA2 外都设为 FIXED（HRCDRHCDIR2P；HRCDRHCDIR63 提到 ENTCOBOL，并说明该指令可在任何地方给出）。
-- 它在 `--format` 或 `cobaltite.toml` 的 `format` 之后起作用；在命令行上，`--format` 不能指定与这些指令不同的格式。
-- 它的格式 FIXED、FREE、VARIABLE 和 TERMINAL 中，TERMINAL 在这里不能读取，因此会被拒绝（`$SET` 中也是），而不是按别的格式读取源程序（测试 `source_format_from_outside_the_source`、`source_formats_which_are_not_read`）。
+- 顺序：先是 `--format` 或 `cobaltite.toml` 的 `format`，然后按上面的顺序是各指令，最后是 `$SET`。
+- `SOURCEFORMAT` 可以在任何地方给出（HRCDRHCDIR63）。
+- `DIALECT` 除 ACU、RM、SAA1 和 SAA2 外都设为 FIXED（HRCDRHCDIR2P；RM 见 GUID-FFB75D4D；HRCDRHCDIR63 提到 ENTCOBOL）。在同一行中，它与 `SOURCEFORMAT` 按先后顺序起作用。
+- `$SET DIALECT` 只能出现在第一行 COBOL 代码之前，之后的会被拒绝，即使它不改变任何设置：
+  - 它的页面上写着“$SET：初期”（HRCDRHCDIR2P）；
+  - “Initial”的意思是只能用在第一行 COBOL 代码之前的 `$SET` 语句中（Object COBOL 4.1 和 Server Express 2.0 的 cyadir）。
+- 在命令行上，`--format` 不能指定与这些指令不同的格式。
+- TERMINAL 在这里不能读取。它会被拒绝（`$SET` 中也是），而不是按别的格式读取源程序。
+
+测试：`source_format_from_outside_the_source`、`source_formats_which_are_not_read`、`micro_focus_dialects`。
 
 指令文件和 `cob` 的选项：
 
@@ -2092,6 +2119,91 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 - 页面列出但这里没有规则实现的值，会连同理由一起拒绝：`SEQUENTIAL"ADVANCING"` 和 `"ANSI"`（HRCDRHCDIR5X 对这类文件只给了名字）。
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的列在 todo.md 中。
+
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，157 个接受，47 个部分拒绝，73 个整个拒绝。每个被拒绝的形式都给出原因，只有下面列出的 21 个形式例外，它们这里还没有规则。
+
+测试方法：
+
+- 每个指令都用 `cobaltite check --dialect MF --directives "…"` 在一个小程序上跑过，也放进 `$SET` 跑过，两种方式结果相同。
+- 测试的形式有：不带值的形式、`NO` 形式、一个典型值，以及页面参数中列出的每个值，共 800 个形式。
+- `crates/cobaltite-rules/tests/mf_directives.rs` 每个指令一行，写明页 ID、结论、被拒绝的形式和被接受的形式。
+
+整个拒绝（除 `NO` 形式外的所有形式）：
+
+- 33 个用于 .NET 和 JVM 代码，Cobaltite 不生成这种代码：`DOTNET`、`ILSTATIC` 和另外 31 个 `IL…` 指令。
+- 另外 40 个，原因见本节或 `options.rs` 的测试：
+
+| 指令 | 页 | 指令 | 页 |
+|---|---|---|---|
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
+| `AMODE` | HRCDRHCDIR9E | `JAPANESE` | HRCDRHCDIR8V |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `LIBRARIAN` | HRCDRHCDIR8W |
+| `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NATIVE-FLOATING-POINT` | HRCDRHCDIRBD |
+| `CMPR2` | HRCDRHCDIR8K | `NCHAR` | HRCDRHCDIR4J |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `NLS` | HRCDRHCDIR4L |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `ODOOSVS` | HRCDRHCDIR8Z |
+| `DB2` | HRCDRHCDIR7Z | `OLDCOPY` | HRCDRHCDIR90 |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DG` | HRCDRHCDIR2O | `OUTDD` | HRCDRHCDIR4Z |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PANVALET` | HRCDRHCDIR93 |
+| `FASTCALL` | HRCDRHCDIR30 | `PCOMP` | HRCDRHCDIRC1 |
+| `FCDREG` | HRCDRHCDIR34 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `HOSTARITHMETIC` | HRCDRHCDIR8C | `RWHARDPAGE` | HRCDRHCDIR5T |
+| `HOSTFD` | HRCDRHCDIR8S | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `INDD` | HRCDRHCDIR3O | `USE` | HRCDRHCDIR74 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB` | HRCDRHCDIR78 |
+| `ISO2002` | HRCDRHCDIR3V | `WB2` | HRCDRHCDIR79 |
+| `IXNLSKEY` | HRCDRHCDIR3W | `WB3` | HRCDRHCDIR7A |
+
+部分拒绝（某些值，或默认开启的指令的 `NO` 形式）：
+
+| 指令 | 页 | 拒绝的形式 |
+|---|---|---|
+| `ALPHASTART` | HRCDRHCDIR15 | 不带值 |
+| `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
+| `ARITHMETIC` | HRCDRHCDIR1A | `"OSVS"` |
+| `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、用户自己的处理程序 |
+| `CALLSORT` | HRCDRHCDIR1P | 不带值 |
+| `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`、`"ILZERO"` |
+| `COMP` | HRCDRHCDIR1Z | 不带值、`"DISPLAY"`、`"PACKED"`、`"UNPACKED"` |
+| `CURRENT-DATE` | HRCDRHCDIR2C | 不带值、`"DDMMYY"` |
+| `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
+| `DBCS` | HRCDRHCDIR2I | 不带值 |
+| `DBSPACE` | HRCDRHCDIR2J | `"MIXED"` |
+| `DE-EDIT` | HRCDRHCDIR2K | 不带值、`"1"`、`"3"` |
+| `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"21"` |
+| `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"1"`、`"3"` 到 `"6"`、`"8"` 到 `"21"` |
+| `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
+| `LINKALIAS` | HRCDRHCDIR0Z | 不带值、`"PARAMDISJOINT"`、`"NONE"` |
+| `LITVAL-SIZE` | HRCDRHCDIR47 | 不带值、`"8"` |
+| `LOCKTYPE` | HRCDRHCDIR4A | 不带值、`"1"` |
+| `OOCTRL` | HRCDRHCDIR4U | `-F` |
+| `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
+| `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`、`"NORMAL"`、`"REQUIRED"` |
+| `RM` | HRCDRHCDIR5R | `"BEEP"` |
+| `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
+| `SSRANGE` | HRCDRHCDIR6Q | `"3"` |
+| `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
+| `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`、`"3"` |
+| `SYMBSTART` | HRCDRHCDIR6W | 不带值、`"0"` |
+| `XOPEN` | HRCDRHCDIR7E | `"1"`，其页面上没有这个级别 |
+| 另外 18 个 | | 只有 `NO` 形式，见下一个列表 |
+
+没有给出原因就拒绝，因为这里还没有规则（todo.md 中列为待办）：
+
+- 默认开启的指令的 `NO` 形式：`NOALTER`（HRCDRHCDIR16）、`NOBWZSTAR`（1L）、`NOCANCEL`（CF）、`NOCANCELLBR`（1Q）、`NOCHECKDIV`（1U）、`NOCOBOLDIR`（1Y）、`NOCONVSPACE`（26）、`NOCSI`（2A）、`NODETECT-LOCK`（2N）、`NOFASTSORT`（32）、`NOFCD3`（8P）、`NOIOCONV`（3U）、`NOKEYCHECK`（3Z）、`NOPARAMCOUNTCHECK`（51）、`NOPRESERVECASE`（C9）、`NOQUAL`（5B）、`NOQUALPROC`（5C）、`NOREWRITE-LS`（5Q）、`NOTERMPAGE`（6Y）。
+- 不带值的 `COMP`（HRCDRHCDIR1Z）。
+- `SWITCH-TYPE"2"`，即 ISO 2002 中由运行单元共享的开关（HRCDRHCDIR6V）。
+
+另有 51 个页面不允许的形式被拒绝，也不给原因，这是正确的。例如：缺少必需值的指令，如 `ARITHMETIC` 或 `DIALECT`；页面上没有的值，如 `MFSYNC"1"` 或 `RTNCODE-SIZE"8"`。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` 和 `REMOVE` 不带单词时，命令报错终止。
+
+这次测试带来的修改：
+
+- 默认值 `CALLFH"EXTFH"` 原先被拒绝，现在与不带值的 `CALLFH` 一样被接受。
+- 默认值 `NOILSTATIC` 和 `NODOTNET` 原先被拒绝，现在被接受；`ILSTATIC` 和 `DOTNET` 与其他 `IL…` 指令一样，以用于 .NET 和 JVM 代码为由拒绝。
+- 以下形式现在给出原因：`CALLFH` 的其他值，`AMODE"24"`、`"31"` 和 `"64"`，以及 `COMP"DISPLAY"`、`"PACKED"` 和 `"UNPACKED"`。
 
 #### Micro Focus 的 FLAG 和框的图标
 
@@ -2635,12 +2747,40 @@ Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` �
 - 含空格的名字放在引号中，引号不是名字的一部分（「ファイル名の動的割り当て」BKFHFHNAMES005 的例 2），在所有平台上都如此：引号是调节项 `filename_quote_char`，默认为 `"`，两个引号表示一个引号（HRRTRHRTCF11，没有指明平台）。
 - 设置了调节项 `filename_escape_char` 时，其后的字符原样作为名字的一部分，转义字符本身不是（HRRTRHRTCF12）；`$`、`\` 或 `/` 前的转义字符以及末尾的转义字符会被拒绝，因为没有页面说明映射如何处理它。
 
+映射的步骤按规则给出的版本（`syntax = "MF:<version>"`）；不给版本时按最新版本，即上文所述。各版本的手册在三处不同，每个版本按自己的手册：
+
+- 从 Server Express 4.0 SP2 和 Net Express 5.0 起映射每个元素（Server Express 4.0 SP2 和 5.0、Net Express 5.0 的 fhname；Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的 fhname_7；Enterprise Developer 3.0 到 11.0 的 BKFHFHNAMEU002）。Enterprise Developer 2.1 到 2.3 的页面不在镜像上，它们夹在映射每个元素的版本之间，也映射每个元素。
+- Server Express 1.0、2.0、2.2 和 Net Express 3.0、3.1、4.0 只映射第一个元素（各自的 fhname；Server Express 2.2 用的是唯一找到的日文页）。名字的其余部分照原样保留。
+- 从 Server Express 4.0 SP2 起在 `dd_` 之后找 `DD_`（4.0 SP2 的 mgfile，BKFHFHNAMEU002）。更早的 fhname 都只说 `dd_`，但没说不找 `DD_`（Object COBOL 4.1 两者都找），所以在这些版本中，只有 `DD_` 变量能映射的名字被拒绝。
+- Server Express 1.0 到 2.2 在变量名中把元素里的 `.` 写作 `_`（"you must replace the "." with the underscore character"，fhname）；Net Express 不这样，Server Express 4.0 SP2 起也不这样。
+
+Object COBOL 4.1（`MF:OC4.1`，以及级别 10）有自己的步骤（其 fhname 的 2.3）：
+
+- 只映射第一个元素，用 `dd_` 或 `DD_`，`.` 写作 `_`；`ASSIGN TO EXTERNAL` 时也用元素本身；
+- 以分隔符、`-` 或数字开头的名字不映射；
+- 拒绝：`$`，该页没有说明；带连字符的 EXTERNAL 名字，该页只说 "the last element of the filename following the final hyphen is significant"，没说是哪个文件；`dd_` 和 `DD_` 都设置且路径不同。
+
+只给级别 11（`MF:11`）时，Windows 上是 Net Express 3.0、3.1，UNIX 上是 Server Express 2.0、2.2，由规则的平台决定。
+
+手册分不出版本时，只有该版本可能的每种步骤都得到同一个文件，才打开这个名字；否则程序停止，并说明各步骤得到的文件：
+
+- 级别 12：Net Express 4.0 只映射第一个元素，Server Express 4.0 SP2 映射每个元素。
+- Server Express 4.0 SP1（`MF:SX4.0SP1`）：其英文 File Handling 不在任何镜像上，Wayback Machine 也没有存档。其日文 fhname 与 2.2 的字节相同，而 Server Express 5.0 和 5.1 的日文页仍写第一个元素、英文页已写每个元素，所以 2.2 之后的日文页不能说明步骤。
+- 级别 1 到 9：有 `dd_` 映射（DG/UX 的 COBOL 4.0.5），但没有找到其步骤的页面，所以上面每种步骤都算。
+
 `ASSIGN TO DYNAMIC data-item` 在打开文件时从数据项取文件名（HRLHLHPDF209；BKFHFHNAMES005 及其示例 HHFLCHNAME02），并像其他数据项的内容一样映射，即用 `dd_` 和 `DD_`，不用只有名字的变量。它不能带常量（HRLHLHPDF209）。程序没有声明该数据项时，Micro Focus 的编译器会自动生成一个 PIC X(255) 的数据项（BKFHFHNAMES005），Cobaltite 也这样做：在工作存储节中生成一个 77 级、不带 VALUE 的数据项，程序可以向它 MOVE。HRLHLHPDF209（以及 Server Express 4.0 SP2 的 lhpdf209、Object COBOL 4.1 的 lrpdf2）中的一句 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" 与同一页（"the value of literal-1 or data-name-1 ... is the specified file's name"）和 BKFHFHNAMES005 相矛盾；这里遵循后两者。
 
 COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔；经过上述映射后名字中不含 `\` 或 `/` 的文件，在这些位置中查找（Visual COBOL 11.0 的「環境変数」HRENRHENVV01，4.0 起相同）。
 
 - 该页没有说明的部分取自 Server Express 4.0 SP2 的 COBDATA（cyaenv，付録 A）：空的位置表示当前目录；取第一个能读取该文件的位置；哪里都没有的文件在第一个位置创建。
 - COBDATA 已设置时，以 `-` 开头的名字会被拒绝，因为该页说 `dd_` 和 COBDATA 都不映射它，而 11.0 的页面没有说明；平台未知时任何名字都会被拒绝，因为位置的分隔符取决于平台。
+
+用 `DIALECT"ACU"` 编译时，带子路径的名字也在 COBDATA 的各位置中查找，与不带子路径的名字相同："RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てでサブパスを使用できますが、各ファイル処理システムの関連する DIALECT 値または IDXFORMAT 値を使用してコンパイルする必要があります"（Enterprise Developer 和 Visual COBOL 3.0 到 11.0 的 HRENRHENVV01）。
+
+- 因此 `COBDATA=/a:/b` 时，`d/in.txt` 是 `/a/d/in.txt` 或 `/b/d/in.txt` 中第一个能读取的。
+- 这里只有 `DIALECT"ACU"` 这样做：`DIALECT"RM"` 和 `"0"` 以外的 `IDXFORMAT` 在编译时被拒绝，单独的 `ACU` 指令不是 DIALECT。
+- 拒绝：从根开始的名字（以 `/` 或 `\` 开头，或 Windows 上带驱动器），因为该页没有说明它是否接在位置之后。
+- 测试：`cobaltite-runtime` 的 `cobdata`，`cobaltite-java` 的 `cobdata_subpaths`，以及 `cobaltite-cli` 编译测试的 `cobdata-acu-mf`（解释器和原生代码）。
 
 `cobaltite-interp` 的测试 `variables_hold_paths_for_micro_focus`、`assign_to_dynamic` 和 `platform_constants_not_known`，`cobaltite-runtime` 的 `filename_mapping_of_micro_focus` 和 `cobdata`，以及 `cobaltite-java` 的 `filename_mapping` 和 `assign_to_dynamic` 固定了这些行为。解释器、原生代码和 Java 都这样做。
 

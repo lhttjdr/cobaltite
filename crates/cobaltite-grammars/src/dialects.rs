@@ -41,7 +41,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::{Extensions, FirstFolder};
+use cobaltite_cobol::{Extensions, FirstFolder, NameCase};
 use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, SourceFormat, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
@@ -897,6 +897,18 @@ impl Dialect {
         self.outside?.outside.iter().fold(None, |format, t| source_format_by(t, format))
     }
 
+    /// The format which a `$SET` of Micro Focus sets, if any: by SOURCEFORMAT, anywhere
+    /// (HRCDRHCDIR63), and by DIALECT, whose directives set SOURCEFORMAT"FIXED" for all but ACU, RM,
+    /// SAA1 and SAA2 (HRCDRHCDIR2P), in their order. DIALECT is only allowed in a `$SET` before
+    /// the first line of COBOL code ("$SET: Initial" on its page; the meaning of Initial in cyadir
+    /// of Object COBOL 4.1 and Server Express 2.0); elsewhere the options refuse it, and so the
+    /// program, as they do a format which is not read here, such as TERMINAL.
+    pub fn source_format_after(&self, directive: &Rc<Tree>) -> Option<SourceFormat> {
+        let text = set_text(directive)?;
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        source_format_by(&text, None)
+    }
+
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
     /// (GUID-4B78F3D5), EOF-1A on Windows and NOEOF-1A on UNIX, the defaults (GUID-F58A04C3), not known
     /// if the platform is not, and SOURCETABSTOP"8", the default of the command line (HRCDRHCDIRCE), as
@@ -934,6 +946,10 @@ impl Dialect {
     pub fn with_formats(self, directives: CompilerDirectives) -> CompilerDirectives {
         // And DEFINE of Micro Focus, in `$SET` and from outside the source (GUID-57C303C9).
         let outside = self.outside.map(|o| o.outside.iter().flat_map(|t| defines_of(t)).collect::<Vec<_>>()).unwrap_or_default();
+        let directives = match self.name {
+            "MF" => directives.with_format_directives(move |directive| self.source_format_after(directive)),
+            _ => directives,
+        };
         directives
             .with_parameters(self.name == "MF", &outside)
             .with_local_formats(self.has_local_formats())
@@ -1153,13 +1169,22 @@ impl Dialect {
     /// last, and say nothing of `-ext` but "Add default file extension" (7.1.8 "Locating
     /// Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4 "Locating
     /// Copybooks" of the GnuCOBOL Programmer's Guide, 3.1; 2.1.8 of the GnuCOBOL 3.2 manual);
-    /// what cobc 3.2 does wins, as for executing. Names are compared without case here, so the
-    /// order of ".CPY" and ".cpy" is that of the guides, which cobc 3.2.0 kept on Linux.
+    /// what cobc 3.2 does wins, as for executing. Names are compared by the platform of the rules,
+    /// not the computer this runs on: in their case on UNIX, as cobc 3.2.0 did on Linux on
+    /// 2026-12-19 (`cobc -E T.cbl` with X.cpy, y.cpy, Z.CPY and z.cpy: COPY x and COPY Y were
+    /// not found, COPY z took z.cpy), without case on Windows; where the platform is not known,
+    /// both have to give the same file (see `gnucobol_copybook_names_by_platform` of the parser
+    /// tests).
     pub fn copy_extensions_with(&self, explicit: &[String]) -> Extensions {
         if self.name == "GC" {
             let defaults = ["CPY", "CBL", "COB", "cpy", "cbl", "cob"].map(String::from);
             let explicit = explicit.iter().map(|e| e.trim().trim_start_matches('.').to_string());
-            return Extensions::InEachFolder(std::iter::once(String::new()).chain(explicit).chain(defaults).collect());
+            let case = match self.platform {
+                Some(Platform::Unix) => NameCase::Exact,
+                Some(Platform::Windows) => NameCase::Ignored,
+                None => NameCase::EitherOf,
+            };
+            return Extensions::InEachFolder(std::iter::once(String::new()).chain(explicit).chain(defaults).collect(), case);
         }
         if self.name != "MF" {
             return Extensions::Any;
@@ -1189,11 +1214,15 @@ impl Dialect {
     /// Enterprise COBOL 6.1 and 6.2; Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and
     /// 364). Micro Focus takes that of the main source program ("Copybook search order",
     /// HHBUCHCOMP0D), or the current one with COPYSEARCH"RM" and "RM-EXPANDED" (GUID-FBE3DF53).
-    /// GnuCOBOL takes that of the program (10.1.4 "Locating Copybooks" of its Programmer's Guide,
-    /// 3.1), and so do the others, as before.
+    /// GnuCOBOL takes the current one, then -I: so cobc 3.2.0 did on 2026-12-19, run as `cobc -E -I
+    /// lib main/T.cbl` from the folder above main, on Linux and on Windows, where it did not find
+    /// a copybook next to T.cbl but found one in the current folder. Its guides say "The folder in
+    /// which the program being compiled resides" (7.1.8 of the OpenCOBOL 1.1 Programmers Guide;
+    /// 10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1); what cobc 3.2 does wins.
+    /// The others take that of the program, as before.
     pub fn copy_first_folder(&self) -> FirstFolder {
         match (self.name, self.word_directives.copy_search) {
-            ("IBM", _) => FirstFolder::Working,
+            ("IBM" | "GC", _) => FirstFolder::Working,
             ("MF", Some("RM")) => FirstFolder::OnlyWorking,
             ("MF", Some("RM-EXPANDED")) => FirstFolder::Working,
             _ => FirstFolder::OfSource,
@@ -1225,6 +1254,7 @@ impl Dialect {
         match (include, self.pro_cobol, self.name) {
             (true, Some(_), _) => "Pro*COBOL \"searches first in the current directory\", then in the folders of INCLUDE, not in that of the program (the INCLUDE option of its guide, 8.0.5 to 26)",
             (_, _, "IBM") => "IBM looks in the current folder, then in the copybook paths (-I, SYSLIB), not in that of the program (\"Copy member search order\", rlcdscopc; Programming Guide of 4.2, SC23-8529-01, p. 283)",
+            (_, _, "GC") => "cobc 3.2 looks in the current folder, then in the copybook paths (-I), not in that of the program, unlike its guides (\"Locating Copybooks\" of the Programmer's Guide)",
             _ => "with COPYSEARCH\"RM\" and \"RM-EXPANDED\" Micro Focus looks in the current folder, not in that of the source (GUID-FBE3DF53)",
         }
     }

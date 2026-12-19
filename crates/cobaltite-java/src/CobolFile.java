@@ -1269,12 +1269,73 @@ class CobolFile {
      * By the rule run.files.variable-contents of Micro Focus, as `Mapping::MicroFocus` of cobaltite-runtime: each
      * element of the name is mapped (BKFHFHNAMEU002). `windows` is null if the platform is not known.
      */
-    CobolFile mappedByMicroFocus(boolean external, Boolean windows, boolean item) {
+    CobolFile mappedByMicroFocus(boolean external, Boolean windows, boolean item, MappingVersion version, boolean subpaths) {
         microFocus = true;
         mappedExternally = external;
         onWindows = windows;
         fromItem = item;
+        mappingVersion = version;
+        cobdataSubpaths = subpaths;
         return this;
+    }
+
+    private MappingVersion mappingVersion = MappingVersion.EveryElement;
+
+    /** Compiled with DIALECT"ACU": a sub-path is looked for in the locations of COBDATA too (HRENRHENVV01). */
+    private boolean cobdataSubpaths;
+
+    /** One procedure of filename mapping, as `Procedure` of cobaltite-runtime. */
+    record Procedure(boolean everyElement, boolean upper, boolean periods, boolean objectCobol) {
+        static final Procedure EVERY = new Procedure(true, true, false, false);
+        static final Procedure FIRST = new Procedure(false, false, false, false);
+        static final Procedure FIRST_UPPER = new Procedure(false, true, false, false);
+        static final Procedure PERIODS = new Procedure(false, false, true, false);
+        static final Procedure PERIODS_UPPER = new Procedure(false, true, true, false);
+        static final Procedure OBJECT_COBOL = new Procedure(false, true, true, true);
+
+        String told() {
+            if (objectCobol) {
+                return "the mapping of Object COBOL 4.1 (2.3 of fhname)";
+            }
+            String elements = everyElement ? "every element (BKFHFHNAMEU002; fhname of Server Express 4.0 SP2, Net Express 5.0)"
+                    : "the first element only (fhname of Server Express 2.0, Net Express 3.1 and 4.0)";
+            String upperText = upper ? ", dd_ and DD_ (mgfile of Server Express 4.0 SP2)" : ", dd_ only";
+            String periodsText = periods ? ", . written _ in the variable (fhname of Server Express 2.0)" : "";
+            return "mapping " + elements + upperText + periodsText;
+        }
+    }
+
+    /** Which procedure of filename mapping a version of Micro Focus has, as `MappingVersion` of cobaltite-runtime. */
+    enum MappingVersion {
+        EveryElement, NetExpress, ServerExpress, Level11, Level12, ServerExpress40Sp1, ObjectCobol, Older;
+
+        Procedure[] procedures(boolean windows) {
+            Procedure[] net = {Procedure.FIRST, Procedure.FIRST_UPPER};
+            Procedure[] server = {Procedure.PERIODS, Procedure.PERIODS_UPPER};
+            return switch (this) {
+                case EveryElement -> new Procedure[] {Procedure.EVERY};
+                case NetExpress -> net;
+                case ServerExpress -> server;
+                case Level11 -> windows ? net : server;
+                case Level12 -> windows ? new Procedure[] {Procedure.FIRST, Procedure.FIRST_UPPER, Procedure.EVERY}
+                        : new Procedure[] {Procedure.PERIODS, Procedure.PERIODS_UPPER, Procedure.EVERY};
+                case ServerExpress40Sp1 -> new Procedure[] {Procedure.PERIODS, Procedure.PERIODS_UPPER, Procedure.EVERY};
+                case ObjectCobol -> new Procedure[] {Procedure.OBJECT_COBOL};
+                case Older -> new Procedure[] {Procedure.FIRST, Procedure.FIRST_UPPER, Procedure.PERIODS, Procedure.PERIODS_UPPER,
+                        Procedure.EVERY, Procedure.OBJECT_COBOL};
+            };
+        }
+
+        String told() {
+            return switch (this) {
+                case Level11 -> "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE3.1)";
+                case Level12 -> "level 12, Net Express 4.0, which maps only the first element, or Server Express 4.0 SP2, 5.0 and Net"
+                        + " Express 5.0, 5.1, which map every one (name the product, as MF:NE4.0)";
+                case ServerExpress40Sp1 -> "Server Express 4.0 SP1, whose File Handling is on no mirror";
+                case Older -> "a level before 10, whose File Handling is not here";
+                default -> "the File Handling of the version";
+            };
+        }
     }
 
     final Path path() throws IOException {
@@ -1298,10 +1359,21 @@ class CobolFile {
     /** As `with_cobdata` of cobaltite-runtime: COBDATA (HRENRHENVV01; cyaenv of Server Express 4.0 SP2). */
     private String withCobdata(String mapped) {
         String locations = setVariable("COBDATA");
-        if (locations == null || mapped.contains("\\") || mapped.contains("/")) {
+        if (locations == null) {
             return mapped;
         }
         String refused = "not supported: the file " + assigned + ", ";
+        if (mapped.contains("\\") || mapped.contains("/")) {
+            if (!cobdataSubpaths) {
+                return mapped;
+            }
+            boolean drive = !Boolean.FALSE.equals(onWindows) && mapped.length() > 1 && mapped.charAt(1) == ':';
+            if (mapped.startsWith("\\") || mapped.startsWith("/") || drive) {
+                throw new IllegalStateException(refused + "which begins at the root, while COBDATA is set and the program is compiled with"
+                        + " DIALECT\"ACU\": with it a sub-path is looked for in the locations of COBDATA, and the page does not tell whether"
+                        + " this is (HRENRHENVV01)");
+            }
+        }
         if (mapped.startsWith("-")) {
             throw new IllegalStateException(refused + "which begins with -, while COBDATA is set: the environment variables of Server Express 4.0 SP2"
                     + " (cyaenv) say that neither dd_ nor COBDATA map such a name, and those of 11.0 (HRENRHENVV01) and BKFHFHNAMEU002 do"
@@ -1375,8 +1447,74 @@ class CobolFile {
         return value == null || value.isEmpty() ? null : value;
     }
 
-    /** As `micro_focus_mapped` of cobaltite-runtime. */
+    /** As `by` in `micro_focus_mapped_path` of cobaltite-runtime: the procedures of the version, which have to agree. */
     private String microFocusMapped(String name, char separator) {
+        Procedure[] procedures = mappingVersion.procedures(separator == '\\');
+        String path = mappedBy(name, separator, procedures[0]);
+        for (int i = 1; i < procedures.length; i++) {
+            String elsewhere = mappedBy(name, separator, procedures[i]);
+            if (!elsewhere.equals(path)) {
+                throw new IllegalStateException("not supported: the file " + name + ", which is " + path + " by " + procedures[0].told()
+                        + " and " + elsewhere + " by " + procedures[i].told() + ", and " + mappingVersion.told()
+                        + " does not tell which of them the run has");
+            }
+        }
+        return path;
+    }
+
+    /** As `mapping_value` of cobaltite-runtime. */
+    private static String mappingValue(String name, String element, String value) {
+        String refused = "not supported: the file " + name + ", ";
+        if (value.contains(";")) {
+            throw new IllegalStateException(refused + "whose environment variable for " + element + " has several paths, " + value + " (BKFHFHNAMES009)");
+        }
+        if (value.startsWith("<") || value.startsWith(">") || value.startsWith("|")) {
+            throw new IllegalStateException(refused + "whose environment variable for " + element + " sets up a pipe, " + value + " (BKFHFHNAMES012)");
+        }
+        return value;
+    }
+
+    /** As `object_cobol_mapped` of cobaltite-runtime. */
+    private String objectCobolMapped(String name, char separator) {
+        String refused = "not supported: the file " + name + ", ";
+        if (!name.isEmpty() && (name.charAt(0) == separator || name.charAt(0) == '-' || (name.charAt(0) >= '0' && name.charAt(0) <= '9'))) {
+            return name;
+        }
+        for (String element : name.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1)) {
+            if (element.startsWith("$")) {
+                throw new IllegalStateException(refused + "with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)");
+            }
+        }
+        if (mappedExternally && name.contains("-")) {
+            throw new IllegalStateException(refused + "assigned to EXTERNAL with a hyphen: of such a name \"only the last element of the"
+                    + " filename following the final hyphen is significant\" in Object COBOL 4.1 (2.3.2 of fhname), which does not tell"
+                    + " what file it is");
+        }
+        int at = name.indexOf(separator);
+        String first = at < 0 ? name : name.substring(0, at);
+        String variable = first.replace('.', '_');
+        String lower = setVariable("dd_" + variable);
+        String upper = setVariable("DD_" + variable);
+        if (lower != null && upper != null && !lower.equals(upper)) {
+            throw new IllegalStateException(refused + "as dd_" + variable + " and DD_" + variable + " are both set, to different paths,"
+                    + " and Object COBOL 4.1 recognizes both without telling which wins (2.3 of fhname)");
+        }
+        String value = lower != null ? lower : upper;
+        if (value == null && mappedExternally) {
+            value = setVariable(variable);
+        }
+        if (value == null) {
+            return name;
+        }
+        value = mappingValue(name, first, value);
+        return at < 0 ? value : value + separator + name.substring(at + 1);
+    }
+
+    /** As `mapped_by` of cobaltite-runtime. */
+    private String mappedBy(String name, char separator, Procedure procedure) {
+        if (procedure.objectCobol()) {
+            return objectCobolMapped(name, separator);
+        }
         String refused = "not supported: the file " + name + ", ";
         if (name.startsWith("$$")) {
             throw new IllegalStateException(refused + "whose name tells a Fileshare server with $$ (BKFHFHNAMEU002), which is not there");
@@ -1386,27 +1524,29 @@ class CobolFile {
         for (int i = 0; i < elements.length; i++) {
             String element = elements[i];
             boolean isLast = i + 1 == elements.length;
+            if (i > 0 && !procedure.everyElement()) {
+                path.append(element);
+                if (!isLast) {
+                    path.append(separator);
+                }
+                continue;
+            }
             boolean dollar = element.startsWith("$");
             String bare = dollar ? element.substring(1) : element;
+            String variable = procedure.periods() ? bare.replace('.', '_') : bare;
             String value = null;
             if (!bare.isEmpty()) {
-                value = setVariable("dd_" + bare);
-                if (value == null) {
-                    value = setVariable("DD_" + bare);
+                value = setVariable("dd_" + variable);
+                if (value == null && procedure.upper()) {
+                    value = setVariable("DD_" + variable);
                 }
                 if (value == null && (mappedExternally || dollar)) {
-                    value = setVariable(bare);
+                    value = setVariable(variable);
                 }
             }
             String part;
             if (value != null) {
-                if (value.contains(";")) {
-                    throw new IllegalStateException(refused + "whose environment variable for " + bare + " has several paths, " + value + " (BKFHFHNAMES009)");
-                }
-                if (value.startsWith("<") || value.startsWith(">") || value.startsWith("|")) {
-                    throw new IllegalStateException(refused + "whose environment variable for " + bare + " sets up a pipe, " + value + " (BKFHFHNAMES012)");
-                }
-                part = value;
+                part = mappingValue(name, bare, value);
             } else if (dollar && elements.length > 1 && isLast) {
                 throw new IllegalStateException(refused + "whose last element " + element + " has $ and is not mapped: BKFHFHNAMEU002 leaves it out"
                         + " \"together with the first slash\", but there is none after it");

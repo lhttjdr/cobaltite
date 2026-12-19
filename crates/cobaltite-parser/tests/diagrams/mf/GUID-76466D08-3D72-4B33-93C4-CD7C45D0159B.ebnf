@@ -1,6 +1,6 @@
 id: GUID-76466D08-3D72-4B33-93C4-CD7C45D0159B
 page: HRLHLHCOMP02 COPY 文, 書き方 3 (富士通の構文)
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: working-storage
 template: {}.
 note: the page has no line of icons. text-name needs a copybook, as one of 01 W1 PIC X. The statement ends with a period (syntax rules for all formats). JOINING joins word-5 and a hyphen to the data names of the copybook (general rules of format 3).

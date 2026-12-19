@@ -151,7 +151,7 @@ fn include_from(
         Extensions::First(first) => Ok(only(first)?.or_else(|| locate_sql_include_from(text_name, source_file, start, copybook_paths))),
         Extensions::Only(listed) => only(listed),
         Extensions::EitherOf { windows, unix } => crate::copybooks::either(only, windows, unix),
-        Extensions::InEachFolder(listed) => Ok(crate::copybooks::in_each_folder(&folders, text_name, listed, source_file)),
+        Extensions::InEachFolder(listed, case) => crate::copybooks::in_each_folder(&folders, text_name, listed, source_file, *case),
     }
 }
 

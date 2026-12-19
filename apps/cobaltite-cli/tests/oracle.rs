@@ -2,6 +2,8 @@
 //! and compiled, both with the database, and with `run` and the answers of `<name>.toml`
 //! instead of it; and that is `<name>.out`. `<name>.args` has more options. A program without
 //! `<name>.toml` is of what only the database decides, and with answers it has to be refused.
+//! With `<name>.interpreter` the interpreter of PL/SQL executes the blocks beside the database
+//! too, `run` and compiled, and that is `<name>.out` as well.
 //!
 //! The database is that of COBALTITE_ORACLE, a connect string such as
 //! `//localhost:1521/FREEPDB1`, with the user COBALTITE and the password COBALTITE, as
@@ -38,12 +40,14 @@ fn args(name: &str) -> Vec<String> {
 }
 
 /// A description of the input which has the database, for the program `name`: with what
-/// `<name>.database` has before `[database]`, such as `environment` with NLS_LANG.
-fn with_database(work: &Path, name: &str) -> PathBuf {
+/// `<name>.database` has before `[database]`, such as `environment` with NLS_LANG; with
+/// `plsql = "interpreter"` if `interpreter`, so that the interpreter of PL/SQL executes the blocks.
+fn with_database(work: &Path, name: &str, interpreter: bool) -> PathBuf {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
     let more = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.database"))).unwrap_or_default();
-    let path = work.join(format!("{name}-database.toml"));
-    fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle\"\ndefault = \"{at}\"\n")).unwrap();
+    let (file, plsql) = if interpreter { ("interpreter", "plsql = \"interpreter\"\n") } else { ("database", "") };
+    let path = work.join(format!("{name}-{file}.toml"));
+    fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle\"\ndefault = \"{at}\"\n{plsql}")).unwrap();
     path
 }
 
@@ -57,7 +61,7 @@ fn with_the_database_and_with_the_answers() {
     let names = names();
     for name in &names {
         let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
-        let database = with_database(&work, name);
+        let database = with_database(&work, name, false);
         let expected = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.out"))).unwrap_or_default();
         let run = |input: &Path| cobaltite().arg("run").arg("--input").arg(input).args(args(name)).arg(&source).current_dir(&work).output().unwrap();
         let answers = Path::new(PROGRAMS).join(format!("{name}.toml"));
@@ -83,7 +87,23 @@ fn with_the_database_and_with_the_answers() {
             continue;
         }
         let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
-        let all = [("with the answers", answered.as_ref()), ("run with the database", Some(&ran)), ("compiled with the database", Some(&executed))];
+        // With `<name>.interpreter` the interpreter of PL/SQL executes the blocks beside the
+        // database as well, and does what the database does.
+        let (interpreted_run, interpreted_compiled) = match Path::new(PROGRAMS).join(format!("{name}.interpreter")).exists() {
+            true => {
+                let interpreter = with_database(&work, name, true);
+                let compiled = Command::new(&program).env("COBALTITE_INPUT", &interpreter).current_dir(&work).output().unwrap();
+                (Some(run(&interpreter)), Some(compiled))
+            }
+            false => (None, None),
+        };
+        let all = [
+            ("with the answers", answered.as_ref()),
+            ("run with the database", Some(&ran)),
+            ("compiled with the database", Some(&executed)),
+            ("run with the interpreter of PL/SQL beside the database", interpreted_run.as_ref()),
+            ("compiled with the interpreter of PL/SQL beside the database", interpreted_compiled.as_ref()),
+        ];
         for (how, o) in all.into_iter().filter_map(|(how, o)| Some((how, o?))) {
             let o = shown(o);
             if o != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
@@ -113,7 +133,7 @@ fn refused_with_the_database() {
         let source = Path::new(REFUSED).join(format!("{name}.cbl"));
         let why = fs::read_to_string(Path::new(REFUSED).join(format!("{name}.why"))).unwrap();
         let why = why.trim();
-        let database = with_database(&work, name);
+        let database = with_database(&work, name, false);
         let ran = cobaltite().arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).current_dir(&work).output().unwrap();
         let program = work.join(name);
         let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).arg("-o").arg(&program).output().unwrap();

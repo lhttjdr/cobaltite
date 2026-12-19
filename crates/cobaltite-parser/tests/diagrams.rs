@@ -187,7 +187,9 @@ const OPEN_ESQL: Book = Book {
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
 /// (`LANGLEVEL`, HRCDRHCDIR4E of 11.0; the dialect of the grammar has levels up to 22, and
-/// takes the later ones as `MF`).
+/// takes the later ones as `MF`). 12.0 adds no level. A spec has 12.0 where the image of
+/// 11.0 has the same bytes in the English pages of 12.0 and 11.0, and the same size in the
+/// Japanese pages of 11.0, which the specs transcribe (docs/todo.md for the others).
 const VERSIONS: &[(&str, &str)] = &[
     ("3.0", "MF:19"),
     ("4.0", "MF:19"),
@@ -198,6 +200,7 @@ const VERSIONS: &[(&str, &str)] = &[
     ("9.0", "MF:22"),
     ("10.0", "MF"),
     ("11.0", "MF"),
+    ("12.0", "MF"),
 ];
 
 /// The icons which each dialect of `FLAG` has (`ICON_DIALECTS` of the grammars, HRLHLHNOTN).

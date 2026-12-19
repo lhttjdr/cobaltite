@@ -468,10 +468,15 @@ impl Lowerer<'_> {
                 _ if organization == Organization::Lines => cobaltite_runtime::files::Allocated::LineSequential,
                 _ => cobaltite_runtime::files::Allocated::Qsam,
             }),
-            // The separator of the elements of a name is that of the platform (BKFHFHNAMEU002).
+            // The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the procedure is that
+            // of the version of the syntax, as MF:NE4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked for in the
+            // locations of COBDATA (HRENRHENVV01).
             VariableContents::MicroFocus => {
-                let windows = self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
-                Mapping::MicroFocus { external: assigned_externally, windows, item: matches!(assigned, Operand::Item(_)) }
+                let rules = &self.program.settings.rules;
+                let windows = rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
+                let version = cobaltite_runtime::files::MappingVersion::of(rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+                let subpaths = self.program.settings.mf_dialect == "ACU";
+                Mapping::MicroFocus { external: assigned_externally, windows, item: matches!(assigned, Operand::Item(_)), version, subpaths }
             }
         };
         let name = name.clone();

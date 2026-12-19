@@ -1,0 +1,355 @@
+//! Every directive of the alphabetical list of Visual COBOL 11.0 (HRCDRHCDIR0W), 277 pages of the Japanese
+//! manual, as `cobaltite check --dialect MF --directives` took it on 2026-12-19: its bare form, its NO form,
+//! a value which its page names and every value which a list of its parameters names. Each line is a
+//! directive and the ID of its page: whether it is refused whole (all but its NO form), partly (some values or its NO form),
+//! or accepted, with the forms which are refused and those which are accepted. A refused form has a reason;
+//! what the reasons are is in the tests of `options.rs` and in compatibility.md ("Options in the source").
+
+use cobaltite_rules::options::{Line, Place, Settings};
+use cobaltite_rules::{Dialect, Rules};
+use Verdict::*;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Verdict {
+    Whole,
+    Partly,
+    Accepted,
+}
+
+#[rustfmt::skip]
+const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
+    ("HRCDRHCDIR0Z", "LINKALIAS", Partly, &["LINKALIAS", r#"LINKALIAS"PARAMDISJOINT""#, r#"LINKALIAS"NONE""#], &[r#"LINKALIAS"ALL""#]),
+    ("HRCDRHCDIR10", "ACCEPTREFRESH", Accepted, &[], &["ACCEPTREFRESH", "NOACCEPTREFRESH"]),
+    ("HRCDRHCDIR11", "ACTUAL-PARAMS", Whole, &["ACTUAL-PARAMS", r#"ACTUAL-PARAMS"X""#], &["NOACTUAL-PARAMS"]),
+    ("HRCDRHCDIR12", "ADDRSV", Accepted, &[], &[r#"ADDRSV"HALT""#]),
+    ("HRCDRHCDIR13", "ADDSYN", Accepted, &[], &[r#"ADDSYN"STOP" = "HALT""#]),
+    ("HRCDRHCDIR14", "ALIGN", Accepted, &[], &["ALIGN", r#"ALIGN"8 OPT""#, r#"ALIGN"OPT""#]),
+    ("HRCDRHCDIR15", "ALPHASTART", Partly, &["ALPHASTART"], &[r#"ALPHASTART"1""#, r#"ALPHASTART"0""#]),
+    ("HRCDRHCDIR16", "ALTER", Partly, &["NOALTER"], &["ALTER"]),
+    ("HRCDRHCDIR17", "ANIM", Accepted, &[], &["ANIM", "NOANIM"]),
+    ("HRCDRHCDIR18", "ANS85", Partly, &["NOANS85", r#"ANS85"SYNTAX""#], &["ANS85"]),
+    ("HRCDRHCDIR19", "APOST", Accepted, &[], &["APOST"]),
+    ("HRCDRHCDIR1A", "ARITHMETIC", Partly, &[r#"ARITHMETIC"OSVS""#], &[r#"ARITHMETIC"MF""#, r#"ARITHMETIC"ENTCOBOL""#, r#"ARITHMETIC"OS390""#, r#"ARITHMETIC"VSC2""#]),
+    ("HRCDRHCDIR1D", "ASSIGN", Accepted, &[], &[r#"ASSIGN"DYNAMIC""#, r#"ASSIGN"EXTERNAL""#]),
+    ("HRCDRHCDIR1E", "ASSIGN-PRINTER", Whole, &["ASSIGN-PRINTER"], &["NOASSIGN-PRINTER"]),
+    ("HRCDRHCDIR1F", "AUTOLOCK", Accepted, &[], &["AUTOLOCK", "NOAUTOLOCK"]),
+    ("HRCDRHCDIR1G", "BELL", Accepted, &[], &["BELL", "NOBELL"]),
+    ("HRCDRHCDIR1H", "BOUND", Accepted, &[], &["BOUND", "NOBOUND"]),
+    ("HRCDRHCDIR1I", "BOUNDOPT", Accepted, &[], &["BOUNDOPT", "NOBOUNDOPT"]),
+    ("HRCDRHCDIR1J", "BRIEF", Accepted, &[], &["BRIEF", "NOBRIEF"]),
+    ("HRCDRHCDIR1K", "BS2000", Whole, &["BS2000"], &["NOBS2000"]),
+    ("HRCDRHCDIR1L", "BWZSTAR", Partly, &["NOBWZSTAR"], &["BWZSTAR"]),
+    ("HRCDRHCDIR1M", "CALL-RECOVERY", Whole, &["CALL-RECOVERY", r#"CALL-RECOVERY"1""#, r#"CALL-RECOVERY"2""#], &["NOCALL-RECOVERY"]),
+    ("HRCDRHCDIR1N", "CALLFH", Partly, &[r#"CALLFH"ACUFH""#, r#"CALLFH"FHREDIR""#, r#"CALLFH"USERFH""#], &["CALLFH", r#"CALLFH"EXTFH""#]),
+    ("HRCDRHCDIR1P", "CALLSORT", Partly, &["CALLSORT"], &[r#"CALLSORT"EXTSM""#]),
+    ("HRCDRHCDIR1Q", "CANCELLBR", Partly, &["NOCANCELLBR"], &["CANCELLBR"]),
+    ("HRCDRHCDIR1R", "CASE", Accepted, &[], &["CASE", "NOCASE"]),
+    ("HRCDRHCDIR1S", "CHANGE-MESSAGE", Accepted, &[], &["CHANGE-MESSAGE", r#"CHANGE-MESSAGE"1 W""#, r#"CHANGE-MESSAGE"S""#, r#"CHANGE-MESSAGE"E""#, r#"CHANGE-MESSAGE"W""#, r#"CHANGE-MESSAGE"I""#, r#"CHANGE-MESSAGE"N""#, r#"CHANGE-MESSAGE"R""#]),
+    ("HRCDRHCDIR1T", "CHARSET", Accepted, &[], &[r#"CHARSET"ASCII""#]),
+    ("HRCDRHCDIR1U", "CHECKDIV", Partly, &["NOCHECKDIV", r#"CHECKDIV"ILZERO""#], &["CHECKDIV", r#"CHECKDIV"ANSI""#, r#"CHECKDIV"ACOS""#]),
+    ("HRCDRHCDIR1V", "CHECKNUM", Accepted, &[], &["CHECKNUM", "NOCHECKNUM"]),
+    ("HRCDRHCDIR1W", "COBFSTATCONV", Whole, &["COBFSTATCONV"], &["NOCOBFSTATCONV"]),
+    ("HRCDRHCDIR1X", "COBIDY", Accepted, &[], &["COBIDY", "NOCOBIDY", r#"COBIDY"IDY""#]),
+    ("HRCDRHCDIR1Y", "COBOLDIR", Partly, &["NOCOBOLDIR"], &["COBOLDIR"]),
+    ("HRCDRHCDIR1Z", "COMP", Partly, &["COMP", r#"COMP"DISPLAY""#, r#"COMP"PACKED""#, r#"COMP"UNPACKED""#], &["NOCOMP", r#"COMP"BINARY""#]),
+    ("HRCDRHCDIR20", "COMP-5", Accepted, &[], &[r#"COMP-5"2""#, r#"COMP-5"1""#]),
+    ("HRCDRHCDIR21", "COMP-6", Accepted, &[], &[r#"COMP-6"2""#, r#"COMP-6"1""#, r#"COMP-6"3""#]),
+    ("HRCDRHCDIR23", "CONFIRM", Accepted, &[], &["CONFIRM", "NOCONFIRM"]),
+    ("HRCDRHCDIR24", "CONSTANT", Accepted, &[], &["CONSTANT C1 (1)"]),
+    ("HRCDRHCDIR26", "CONVSPACE", Partly, &["NOCONVSPACE"], &["CONVSPACE"]),
+    ("HRCDRHCDIR27", "COPYEXT", Accepted, &[], &[r#"COPYEXT"cbl,CPY""#]),
+    ("HRCDRHCDIR28", "COPYLBR", Accepted, &[], &["COPYLBR", "NOCOPYLBR"]),
+    ("HRCDRHCDIR29", "COPYLIST", Accepted, &[], &["COPYLIST", "NOCOPYLIST"]),
+    ("HRCDRHCDIR2A", "CSI", Partly, &["NOCSI"], &["CSI"]),
+    ("HRCDRHCDIR2B", "CURRENCY-SIGN", Accepted, &[], &[r#"CURRENCY-SIGN"36""#, r#"CURRENCY-SIGN"37""#]),
+    ("HRCDRHCDIR2C", "CURRENT-DATE", Partly, &["CURRENT-DATE", r#"CURRENT-DATE"DDMMYY""#], &[r#"CURRENT-DATE"MMDDYY""#]),
+    ("HRCDRHCDIR2D", "DATA-CONTEXT", Whole, &["DATA-CONTEXT"], &["NODATA-CONTEXT"]),
+    ("HRCDRHCDIR2E", "DATACOMPRESS", Partly, &[r#"DATACOMPRESS"1""#, r#"DATACOMPRESS"3""#], &[r#"DATACOMPRESS"0""#]),
+    ("HRCDRHCDIR2F", "DATAMAP", Accepted, &[], &["DATAMAP", "NODATAMAP", r#"DATAMAP"ADDR""#, r#"DATAMAP"OFFSET""#]),
+    ("HRCDRHCDIR2G", "DATE", Accepted, &[], &["DATE", "NODATE", r#"DATE"TODAY""#]),
+    ("HRCDRHCDIR2H", "DBCHECK", Accepted, &[], &["DBCHECK", "NODBCHECK"]),
+    ("HRCDRHCDIR2I", "DBCS", Partly, &["DBCS"], &["NODBCS", r#"DBCS"3""#, r#"DBCS"2""#, r#"DBCS"1""#]),
+    ("HRCDRHCDIR2J", "DBSPACE", Partly, &[r#"DBSPACE"MIXED""#], &["DBSPACE", "NODBSPACE"]),
+    ("HRCDRHCDIR2K", "DE-EDIT", Partly, &["DE-EDIT", r#"DE-EDIT"3""#, r#"DE-EDIT"1""#], &[r#"DE-EDIT"2""#]),
+    ("HRCDRHCDIR2L", "DEFAULTBYTE", Accepted, &[], &[r#"DEFAULTBYTE"32""#, r#"DEFAULTBYTE"33""#]),
+    ("HRCDRHCDIR2M", "DEFAULTCALLS", Whole, &["DEFAULTCALLS", r#"DEFAULTCALLS"1""#, r#"DEFAULTCALLS"2""#], &["NODEFAULTCALLS"]),
+    ("HRCDRHCDIR2N", "DETECT-LOCK", Partly, &["NODETECT-LOCK"], &["DETECT-LOCK"]),
+    ("HRCDRHCDIR2O", "DG", Whole, &["DG"], &["NODG"]),
+    ("HRCDRHCDIR2P", "DIALECT", Accepted, &[], &[r#"DIALECT"MF""#]),
+    ("HRCDRHCDIR2S", "DIRECTIVES-IN-COMMENTS", Whole, &["DIRECTIVES-IN-COMMENTS"], &["NODIRECTIVES-IN-COMMENTS"]),
+    ("HRCDRHCDIR2U", "ECHO", Accepted, &[], &["ECHO", "NOECHO"]),
+    ("HRCDRHCDIR2V", "ECHOALL", Accepted, &[], &["ECHOALL", "NOECHOALL"]),
+    ("HRCDRHCDIR2Y", "ERRLIST", Accepted, &[], &["ERRLIST", "NOERRLIST", r#"ERRLIST"EMBED""#, r#"ERRLIST"TERSE""#, r#"ERRLIST"END""#, r#"ERRLIST"VERBOSE""#]),
+    ("HRCDRHCDIR2Z", "ERRQ", Accepted, &[], &["ERRQ", "NOERRQ"]),
+    ("HRCDRHCDIR30", "FASTCALL", Whole, &["FASTCALL"], &["NOFASTCALL"]),
+    ("HRCDRHCDIR31", "FASTLINK", Accepted, &[], &["FASTLINK", "NOFASTLINK"]),
+    ("HRCDRHCDIR32", "FASTSORT", Partly, &["NOFASTSORT"], &["FASTSORT"]),
+    ("HRCDRHCDIR34", "FCDREG", Whole, &["FCDREG"], &["NOFCDREG"]),
+    ("HRCDRHCDIR35", "FDCLEAR", Partly, &[r#"FDCLEAR"2""#, r#"FDCLEAR"3""#], &["FDCLEAR", "NOFDCLEAR", r#"FDCLEAR"1""#]),
+    ("HRCDRHCDIR36", "FILESHARE", Accepted, &[], &["FILESHARE", "NOFILESHARE"]),
+    ("HRCDRHCDIR37", "FILETYPE", Partly, &[r#"FILETYPE"1""#, r#"FILETYPE"3""#, r#"FILETYPE"4""#, r#"FILETYPE"5""#, r#"FILETYPE"6""#, r#"FILETYPE"8""#, r#"FILETYPE"9""#, r#"FILETYPE"10""#, r#"FILETYPE"11""#, r#"FILETYPE"12""#, r#"FILETYPE"13""#, r#"FILETYPE"14""#, r#"FILETYPE"15""#, r#"FILETYPE"16""#, r#"FILETYPE"17""#, r#"FILETYPE"18""#, r#"FILETYPE"19""#, r#"FILETYPE"20""#, r#"FILETYPE"21""#], &[r#"FILETYPE"0""#]),
+    ("HRCDRHCDIR38", "FIXOPT", Accepted, &[], &["FIXOPT", "NOFIXOPT"]),
+    ("HRCDRHCDIR39", "FLAG", Accepted, &[], &[r#"FLAG"ANS85""#, r#"FLAG"ANS74""#]),
+    ("HRCDRHCDIR3A", "FLAGAS", Accepted, &[], &[r#"FLAGAS"S""#, r#"FLAGAS"E""#, r#"FLAGAS"W""#]),
+    ("HRCDRHCDIR3C", "FLAGQ", Accepted, &[], &["FLAGQ", "NOFLAGQ"]),
+    ("HRCDRHCDIR3D", "FLAGSINEDIT", Accepted, &[], &["FLAGSINEDIT", "NOFLAGSINEDIT"]),
+    ("HRCDRHCDIR3E", "FLAGSTD", Accepted, &[], &[r#"FLAGSTD"H""#]),
+    ("HRCDRHCDIR3F", "FOLD-CALL-NAME", Accepted, &[], &["NOFOLD-CALL-NAME", r#"FOLD-CALL-NAME"UPPER""#, r#"FOLD-CALL-NAME"LOWER""#]),
+    ("HRCDRHCDIR3G", "FOLD-COPY-NAME", Accepted, &[], &["FOLD-COPY-NAME", "NOFOLD-COPY-NAME", r#"FOLD-COPY-NAME"UPPER""#]),
+    ("HRCDRHCDIR3H", "FORM", Accepted, &[], &["FORM", r#"FORM"60""#, r#"FORM"61""#]),
+    ("HRCDRHCDIR3I", "GNT", Accepted, &[], &["GNT", "NOGNT", r#"GNT" source-name .gnt""#]),
+    ("HRCDRHCDIR3J", "HIDE-MESSAGE", Accepted, &[], &["HIDE-MESSAGE", r#"HIDE-MESSAGE"1""#]),
+    ("HRCDRHCDIR3L", "IBM-MS", Accepted, &[], &["IBM-MS", "NOIBM-MS"]),
+    ("HRCDRHCDIR3M", "IBMCOMP", Accepted, &[], &["IBMCOMP", "NOIBMCOMP"]),
+    ("HRCDRHCDIR3N", "IDXFORMAT", Partly, &["IDXFORMAT", r#"IDXFORMAT"1""#, r#"IDXFORMAT"3""#, r#"IDXFORMAT"4""#, r#"IDXFORMAT"5""#, r#"IDXFORMAT"6""#, r#"IDXFORMAT"8""#, r#"IDXFORMAT"9""#, r#"IDXFORMAT"10""#, r#"IDXFORMAT"11""#, r#"IDXFORMAT"12""#, r#"IDXFORMAT"13""#, r#"IDXFORMAT"14""#, r#"IDXFORMAT"15""#, r#"IDXFORMAT"16""#, r#"IDXFORMAT"17""#, r#"IDXFORMAT"18""#, r#"IDXFORMAT"19""#, r#"IDXFORMAT"20""#, r#"IDXFORMAT"21""#], &[r#"IDXFORMAT"0""#]),
+    ("HRCDRHCDIR3O", "INDD", Whole, &["INDD", r#"INDD"SYSIN 80 R""#, r#"INDD"SYSIN""#], &["NOINDD"]),
+    ("HRCDRHCDIR3P", "INFORETURN", Accepted, &[], &["INFORETURN", r#"INFORETURN"0""#, r#"INFORETURN"1""#]),
+    ("HRCDRHCDIR3Q", "INITCALL", Whole, &["INITCALL", r#"INITCALL"MOD1""#, r#"INITCALL"H""#, r#"INITCALL"L""#], &[]),
+    ("HRCDRHCDIR3R", "INT", Accepted, &[], &["INT"]),
+    ("HRCDRHCDIR3S", "INTDATE", Accepted, &[], &[r#"INTDATE"ANSI""#, r#"INTDATE"LILIAN""#]),
+    ("HRCDRHCDIR3T", "INTLEVEL", Accepted, &[], &["INTLEVEL"]),
+    ("HRCDRHCDIR3U", "IOCONV", Partly, &["NOIOCONV"], &["IOCONV"]),
+    ("HRCDRHCDIR3V", "ISO2002", Whole, &["ISO2002", r#"ISO2002"1""#, r#"ISO2002"2""#], &["NOISO2002"]),
+    ("HRCDRHCDIR3W", "IXNLSKEY", Whole, &["IXNLSKEY"], &["NOIXNLSKEY"]),
+    ("HRCDRHCDIR3X", "IXNUMKEY", Whole, &["IXNUMKEY"], &["NOIXNUMKEY"]),
+    ("HRCDRHCDIR3Z", "KEYCHECK", Partly, &["NOKEYCHECK"], &["KEYCHECK"]),
+    ("HRCDRHCDIR40", "KEYCOMPRESS", Partly, &[r#"KEYCOMPRESS"1""#, r#"KEYCOMPRESS"2""#, r#"KEYCOMPRESS"4""#], &[r#"KEYCOMPRESS"0""#]),
+    ("HRCDRHCDIR41", "LINE-COUNT", Accepted, &[], &["LINE-COUNT", "NOLINE-COUNT", r#"LINE-COUNT"1""#, r#"LINE-COUNT"60""#, r#"LINE-COUNT"2""#]),
+    ("HRCDRHCDIR42", "LINKCHECK", Accepted, &[], &["LINKCHECK", "NOLINKCHECK"]),
+    ("HRCDRHCDIR43", "LIST", Accepted, &[], &["LIST", "NOLIST"]),
+    ("HRCDRHCDIR44", "LISTPATH", Accepted, &[], &["LISTPATH", "NOLISTPATH", r#"LISTPATH"LST""#]),
+    ("HRCDRHCDIR46", "LITLINK", Accepted, &[], &["LITLINK", "NOLITLINK", r#"LITLINK"1""#, r#"LITLINK"2""#]),
+    ("HRCDRHCDIR47", "LITVAL-SIZE", Partly, &["LITVAL-SIZE", r#"LITVAL-SIZE"8""#], &[r#"LITVAL-SIZE"4""#]),
+    ("HRCDRHCDIR48", "LNKALIGN", Whole, &["LNKALIGN"], &["NOLNKALIGN"]),
+    ("HRCDRHCDIR49", "LOCALCOUNT", Accepted, &[], &["LOCALCOUNT", r#"LOCALCOUNT"0""#, r#"LOCALCOUNT"1""#]),
+    ("HRCDRHCDIR4A", "LOCKTYPE", Partly, &["LOCKTYPE", r#"LOCKTYPE"1""#], &[r#"LOCKTYPE"0""#]),
+    ("HRCDRHCDIR4C", "MAKESYN", Accepted, &[], &[r#"MAKESYN"COMP" = "COMP-5""#]),
+    ("HRCDRHCDIR4D", "MAX-ERROR", Accepted, &[], &["MAX-ERROR", "NOMAX-ERROR", r#"MAX-ERROR"100""#, r#"MAX-ERROR"101""#, r#"MAX-ERROR"F""#, r#"MAX-ERROR"I""#, r#"MAX-ERROR"W""#, r#"MAX-ERROR"E""#, r#"MAX-ERROR"S""#]),
+    ("HRCDRHCDIR4E", "LANGLEVEL", Accepted, &[], &["LANGLEVEL", "NOLANGLEVEL", r#"LANGLEVEL"24""#]),
+    ("HRCDRHCDIR4F", "MFCOMMENT", Accepted, &[], &["MFCOMMENT", "NOMFCOMMENT"]),
+    ("HRCDRHCDIR4G", "MOVE-LEN-CHECK", Accepted, &[], &["MOVE-LEN-CHECK", "NOMOVE-LEN-CHECK", r#"MOVE-LEN-CHECK"ALL""#, r#"MOVE-LEN-CHECK"TRUNC""#]),
+    ("HRCDRHCDIR4H", "MS", Accepted, &[], &["MS", "NOMS", r#"MS"2""#, r#"MS"3""#, r#"MS"1""#]),
+    ("HRCDRHCDIR4I", "NATIVE", Accepted, &[], &[r#"NATIVE"ASCII""#]),
+    ("HRCDRHCDIR4J", "NCHAR", Whole, &["NCHAR", r#"NCHAR"1""#, r#"NCHAR"2""#], &["NONCHAR"]),
+    ("HRCDRHCDIR4L", "NLS", Whole, &["NLS"], &["NONLS"]),
+    ("HRCDRHCDIR4M", "OBJ", Accepted, &[], &["OBJ", r#"OBJ" source-name. obj""#]),
+    ("HRCDRHCDIR4N", "ODOSLIDE", Accepted, &[], &["ODOSLIDE", "NOODOSLIDE"]),
+    ("HRCDRHCDIR4O", "OLDBLANKLINE", Accepted, &[], &["OLDBLANKLINE", "NOOLDBLANKLINE"]),
+    ("HRCDRHCDIR4P", "OLDINDEX", Accepted, &[], &["OLDINDEX", "NOOLDINDEX"]),
+    ("HRCDRHCDIR4Q", "OLDNEXTSENTENCE", Accepted, &[], &["OLDNEXTSENTENCE", "NOOLDNEXTSENTENCE"]),
+    ("HRCDRHCDIR4R", "OLDREADINTO", Whole, &["OLDREADINTO"], &["NOOLDREADINTO"]),
+    ("HRCDRHCDIR4S", "OLDSTRMIX", Accepted, &[], &["OLDSTRMIX", "NOOLDSTRMIX"]),
+    ("HRCDRHCDIR4U", "OOCTRL", Partly, &["OOCTRL(-F)"], &["OOCTRL(+A+F-G+L-P+Q+W)"]),
+    ("HRCDRHCDIR4W", "OPTIONAL-FILE", Accepted, &[], &["OPTIONAL-FILE", "NOOPTIONAL-FILE"]),
+    ("HRCDRHCDIR4X", "OSEXT", Accepted, &[], &[r#"OSEXT"cbl""#]),
+    ("HRCDRHCDIR4Y", "OSVS", Accepted, &[], &["OSVS", "NOOSVS"]),
+    ("HRCDRHCDIR4Z", "OUTDD", Whole, &["OUTDD", r#"OUTDD"SYSOUT 121 R""#, r#"OUTDD"SYSOUT""#], &["NOOUTDD"]),
+    ("HRCDRHCDIR50", "OVERRIDE", Accepted, &[], &[r#"OVERRIDE"STOP" = "HALT""#]),
+    ("HRCDRHCDIR51", "PARAMCOUNTCHECK", Partly, &["NOPARAMCOUNTCHECK"], &["PARAMCOUNTCHECK"]),
+    ("HRCDRHCDIR52", "PC1", Accepted, &[], &["PC1", "NOPC1"]),
+    ("HRCDRHCDIR53", "PERFORM-TYPE", Partly, &[r#"PERFORM-TYPE"MVS""#], &[r#"PERFORM-TYPE"MF""#, r#"PERFORM-TYPE"RM""#]),
+    ("HRCDRHCDIR54", "PERFORMOPT", Accepted, &[], &["PERFORMOPT"]),
+    ("HRCDRHCDIR55", "PREPLIST", Accepted, &[], &["PREPLIST", "NOPREPLIST"]),
+    ("HRCDRHCDIR57", "PRINT", Accepted, &[], &["PRINT", "NOPRINT"]),
+    ("HRCDRHCDIR58", "PRINT-EXT", Accepted, &[], &["NOPRINT-EXT", r#"PRINT-EXT"LST""#]),
+    ("HRCDRHCDIR59", "PROFILE", Accepted, &[], &["PROFILE", "NOPROFILE"]),
+    ("HRCDRHCDIR5A", "PROTECT-LINKAGE", Whole, &["PROTECT-LINKAGE"], &["NOPROTECT-LINKAGE"]),
+    ("HRCDRHCDIR5B", "QUAL", Partly, &["NOQUAL"], &["QUAL"]),
+    ("HRCDRHCDIR5C", "QUALPROC", Partly, &["NOQUALPROC"], &["QUALPROC"]),
+    ("HRCDRHCDIR5D", "QUERY", Accepted, &[], &["QUERY", "NOQUERY"]),
+    ("HRCDRHCDIR5E", "QUOTE", Accepted, &[], &["QUOTE"]),
+    ("HRCDRHCDIR5F", "RAWLIST", Accepted, &[], &["RAWLIST", "NORAWLIST"]),
+    ("HRCDRHCDIR5G", "RDFPATH", Accepted, &[], &["RDFPATH", "NORDFPATH", r#"RDFPATH"RDF""#]),
+    ("HRCDRHCDIR5H", "RECMODE", Accepted, &[], &[r#"RECMODE"F""#, r#"RECMODE"OSVS""#, r#"RECMODE"V""#, r#"RECMODE"RMCOBOL""#]),
+    ("HRCDRHCDIR5I", "REENTRANT", Accepted, &[], &["REENTRANT", r#"REENTRANT"1""#, r#"REENTRANT"2""#]),
+    ("HRCDRHCDIR5J", "REF", Accepted, &[], &["REF", "NOREF"]),
+    ("HRCDRHCDIR5K", "REFNO", Accepted, &[], &["REFNO", "NOREFNO"]),
+    ("HRCDRHCDIR5L", "REMOVE", Accepted, &[], &[r#"REMOVE"STOP""#]),
+    ("HRCDRHCDIR5M", "REPORT-LINE", Accepted, &[], &[r#"REPORT-LINE"256""#, r#"REPORT-LINE"257""#]),
+    ("HRCDRHCDIR5N", "REPOSITORY", Accepted, &[], &["REPOSITORY", r#"REPOSITORY"UPDATE OFF CHECKING OFF""#, r#"REPOSITORY"CHECKING""#, r#"REPOSITORY"UPDATE ON""#, r#"REPOSITORY"UPDATE OFF""#, r#"REPOSITORY"CHECKING ON""#, r#"REPOSITORY"CHECKING OFF""#]),
+    ("HRCDRHCDIR5O", "RESEQ", Accepted, &[], &["RESEQ", "NORESEQ"]),
+    ("HRCDRHCDIR5P", "RETRYLOCK", Accepted, &[], &["RETRYLOCK", "NORETRYLOCK"]),
+    ("HRCDRHCDIR5Q", "REWRITE-LS", Partly, &["NOREWRITE-LS"], &["REWRITE-LS"]),
+    ("HRCDRHCDIR5R", "RM", Partly, &[r#"RM"BEEP""#], &["RM", "NORM", r#"RM"ANSI""#]),
+    ("HRCDRHCDIR5S", "RTNCODE-SIZE", Accepted, &[], &[r#"RTNCODE-SIZE"4""#, r#"RTNCODE-SIZE"2""#]),
+    ("HRCDRHCDIR5T", "RWHARDPAGE", Whole, &["RWHARDPAGE"], &["NORWHARDPAGE"]),
+    ("HRCDRHCDIR5U", "SCHEDULER", Accepted, &[], &["SCHEDULER", "NOSCHEDULER"]),
+    ("HRCDRHCDIR5V", "SEG", Accepted, &[], &["SEG", "NOSEG"]),
+    ("HRCDRHCDIR5W", "SEQCHK", Accepted, &[], &["SEQCHK", "NOSEQCHK"]),
+    ("HRCDRHCDIR5X", "SEQUENTIAL", Partly, &[r#"SEQUENTIAL"ANSI""#], &[r#"SEQUENTIAL"RECORD""#, r#"SEQUENTIAL"ADVANCING""#, r#"SEQUENTIAL"LINE""#]),
+    ("HRCDRHCDIR5Y", "SERIAL", Accepted, &[], &["SERIAL", "NOSERIAL"]),
+    ("HRCDRHCDIR60", "SHOW-DIR", Accepted, &[], &["SHOW-DIR", "NOSHOW-DIR"]),
+    ("HRCDRHCDIR61", "SIGN", Accepted, &[], &[r#"SIGN"ASCII""#, r#"SIGN"MF""#]),
+    ("HRCDRHCDIR63", "SOURCEFORMAT", Accepted, &[], &[r#"SOURCEFORMAT"FIXED""#, r#"SOURCEFORMAT"FREE""#]),
+    ("HRCDRHCDIR65", "SQL", Accepted, &[], &["SQL", "NOSQL"]),
+    ("HRCDRHCDIR6Q", "SSRANGE", Partly, &[r#"SSRANGE"3""#], &["SSRANGE", "NOSSRANGE", r#"SSRANGE"1""#, r#"SSRANGE"2""#]),
+    ("HRCDRHCDIR6R", "STDERR", Accepted, &[], &["STDERR", "NOSTDERR"]),
+    ("HRCDRHCDIR6S", "STICKY-LINKAGE", Partly, &[r#"STICKY-LINKAGE"2""#], &["NOSTICKY-LINKAGE", r#"STICKY-LINKAGE"1""#]),
+    ("HRCDRHCDIR6T", "STICKY-PERFORM", Accepted, &[], &["STICKY-PERFORM", "NOSTICKY-PERFORM"]),
+    ("HRCDRHCDIR6U", "SUPFF", Accepted, &[], &["SUPFF", "NOSUPFF"]),
+    ("HRCDRHCDIR6V", "SWITCH-TYPE", Partly, &[r#"SWITCH-TYPE"2""#, r#"SWITCH-TYPE"3""#], &[r#"SWITCH-TYPE"1""#]),
+    ("HRCDRHCDIR6W", "SYMBSTART", Partly, &["SYMBSTART", r#"SYMBSTART"0""#], &[r#"SYMBSTART"1""#]),
+    ("HRCDRHCDIR6Y", "TERMPAGE", Partly, &["NOTERMPAGE"], &["TERMPAGE"]),
+    ("HRCDRHCDIR6Z", "TESTCOVER", Accepted, &[], &["TESTCOVER", "NOTESTCOVER"]),
+    ("HRCDRHCDIR70", "TIME", Accepted, &[], &["TIME", "NOTIME"]),
+    ("HRCDRHCDIR71", "TRACE", Accepted, &[], &["TRACE", "NOTRACE"]),
+    ("HRCDRHCDIR73", "TRUNC", Accepted, &[], &["TRUNC", "NOTRUNC", r#"TRUNC"ANSI""#]),
+    ("HRCDRHCDIR74", "USE", Whole, &["USE"], &[]),
+    ("HRCDRHCDIR76", "VSC2", Accepted, &[], &["VSC2", "NOVSC2", r#"VSC2"1""#, r#"VSC2"2""#, r#"VSC2"3""#, r#"VSC2"4""#]),
+    ("HRCDRHCDIR78", "WB", Whole, &["WB"], &["NOWB"]),
+    ("HRCDRHCDIR79", "WB2", Whole, &["WB2"], &["NOWB2"]),
+    ("HRCDRHCDIR7A", "WB3", Whole, &["WB3"], &["NOWB3"]),
+    ("HRCDRHCDIR7E", "XOPEN", Partly, &[r#"XOPEN"1""#], &["XOPEN", "NOXOPEN", r#"XOPEN"3""#, r#"XOPEN"4""#]),
+    ("HRCDRHCDIR7F", "XREF", Accepted, &[], &["XREF", "NOXREF"]),
+    ("HRCDRHCDIR7G", "ZEROLENGTHFALSE", Accepted, &[], &["ZEROLENGTHFALSE", "NOZEROLENGTHFALSE"]),
+    ("HRCDRHCDIR7H", "ZEROSEQ", Accepted, &[], &["ZEROSEQ", "NOZEROSEQ"]),
+    ("HRCDRHCDIR7I", "SYSPUNCH", Accepted, &[], &[r#"SYSPUNCH"132""#, r#"SYSPUNCH"133""#]),
+    ("HRCDRHCDIR7J", "ADV", Accepted, &[], &["ADV", "NOADV"]),
+    ("HRCDRHCDIR7K", "PROTOTYPE", Partly, &[r#"PROTOTYPE"STRICT""#, r#"PROTOTYPE"NORMAL""#, r#"PROTOTYPE"REQUIRED""#], &[r#"PROTOTYPE"RELAXED OPTIONAL ERROR""#, r#"PROTOTYPE"RELAXED""#, r#"PROTOTYPE"OPTIONAL""#]),
+    ("HRCDRHCDIR7Z", "DB2", Whole, &["DB2"], &["NODB2"]),
+    ("HRCDRHCDIR82", "SHARE-OUTDD", Accepted, &[], &["SHARE-OUTDD", "NOSHARE-OUTDD"]),
+    ("HRCDRHCDIR83", "MFSYNC", Accepted, &[], &["MFSYNC", "NOMFSYNC"]),
+    ("HRCDRHCDIR8A", "NSYMBOL", Accepted, &[], &[r#"NSYMBOL"DBCS""#, r#"NSYMBOL"NATIONAL""#]),
+    ("HRCDRHCDIR8B", "UNICODE", Accepted, &[], &[r#"UNICODE"NATIVE""#, r#"UNICODE"PORTABLE""#]),
+    ("HRCDRHCDIR8C", "HOSTARITHMETIC", Whole, &["HOSTARITHMETIC"], &["NOHOSTARITHMETIC"]),
+    ("HRCDRHCDIR8D", "IMPLICITSCOPE", Accepted, &[], &["IMPLICITSCOPE"]),
+    ("HRCDRHCDIR8E", "CHECK", Accepted, &[], &["CHECK", "NOCHECK"]),
+    ("HRCDRHCDIR8F", "AREACHECK", Accepted, &[], &["AREACHECK", "NOAREACHECK"]),
+    ("HRCDRHCDIR8G", "BYTE-MODE-MOVE", Accepted, &[], &["BYTE-MODE-MOVE", "NOBYTE-MODE-MOVE"]),
+    ("HRCDRHCDIR8K", "CMPR2", Whole, &["CMPR2"], &["NOCMPR2"]),
+    ("HRCDRHCDIR8L", "COBOL370", Accepted, &[], &["COBOL370", "NOCOBOL370", r#"COBOL370"1""#, r#"COBOL370"2""#]),
+    ("HRCDRHCDIR8M", "DBCSSOSI", Accepted, &[], &["DBCSSOSI", "NODBCSSOSI", r#"DBCSSOSI"1""#]),
+    ("HRCDRHCDIR8N", "DOSVS", Accepted, &[], &["DOSVS", "NODOSVS"]),
+    ("HRCDRHCDIR8O", "DYNAM", Accepted, &[], &["DYNAM", "NODYNAM"]),
+    ("HRCDRHCDIR8P", "FCD3", Partly, &["NOFCD3"], &["FCD3"]),
+    ("HRCDRHCDIR8Q", "FLAGMIG", Accepted, &[], &["FLAGMIG", "NOFLAGMIG"]),
+    ("HRCDRHCDIR8R", "FP-ROUNDING", Accepted, &[], &["NOFP-ROUNDING", r#"FP-ROUNDING"ENTCOBOL""#, r#"FP-ROUNDING"COBOL370""#]),
+    ("HRCDRHCDIR8S", "HOSTFD", Whole, &["HOSTFD"], &["NOHOSTFD"]),
+    ("HRCDRHCDIR8T", "HOST-NUMCOMPARE", Accepted, &[], &["HOST-NUMCOMPARE", "NOHOST-NUMCOMPARE"]),
+    ("HRCDRHCDIR8U", "HOST-NUMMOVE", Accepted, &[], &["HOST-NUMMOVE", "NOHOST-NUMMOVE"]),
+    ("HRCDRHCDIR8V", "JAPANESE", Whole, &["JAPANESE", r#"JAPANESE"1""#, r#"JAPANESE"2""#], &["NOJAPANESE"]),
+    ("HRCDRHCDIR8W", "LIBRARIAN", Whole, &["LIBRARIAN", r#"LIBRARIAN"1""#, r#"LIBRARIAN"2""#], &["NOLIBRARIAN"]),
+    ("HRCDRHCDIR8X", "MAPNAME", Accepted, &[], &["MAPNAME", "NOMAPNAME"]),
+    ("HRCDRHCDIR8Y", "MVS", Accepted, &[], &["MVS", "NOMVS"]),
+    ("HRCDRHCDIR8Z", "ODOOSVS", Whole, &["ODOOSVS"], &["NOODOOSVS"]),
+    ("HRCDRHCDIR90", "OLDCOPY", Whole, &["OLDCOPY"], &["NOOLDCOPY"]),
+    ("HRCDRHCDIR91", "OS390", Accepted, &[], &["OS390", "NOOS390"]),
+    ("HRCDRHCDIR92", "P64", Accepted, &[], &["P64", "NOP64"]),
+    ("HRCDRHCDIR93", "PANVALET", Whole, &["PANVALET", r#"PANVALET"1""#, r#"PANVALET"2""#], &["NOPANVALET"]),
+    ("HRCDRHCDIR94", "PROGID-COMMENT", Accepted, &[], &["PROGID-COMMENT", "NOPROGID-COMMENT"]),
+    ("HRCDRHCDIR95", "RDW", Accepted, &[], &["RDW", "NORDW"]),
+    ("HRCDRHCDIR96", "REMAINDER", Accepted, &[], &[r#"REMAINDER"1""#, r#"REMAINDER"2""#]),
+    ("HRCDRHCDIR97", "SAA", Accepted, &[], &["SAA", "NOSAA", r#"SAA"1""#, r#"SAA"2""#]),
+    ("HRCDRHCDIR98", "SIGN-FIXUP", Whole, &["SIGN-FIXUP"], &["NOSIGN-FIXUP"]),
+    ("HRCDRHCDIR99", "TRUNCCALLNAME", Accepted, &[], &[r#"TRUNCCALLNAME"1""#, r#"TRUNCCALLNAME"8""#]),
+    ("HRCDRHCDIR9A", "TRUNCCOPY", Accepted, &[], &["NOTRUNCCOPY", r#"TRUNCCOPY"8""#]),
+    ("HRCDRHCDIR9B", "ZWB", Accepted, &[], &["ZWB"]),
+    ("HRCDRHCDIR9D", "ENTCOBOL", Accepted, &[], &["ENTCOBOL", "NOENTCOBOL"]),
+    ("HRCDRHCDIR9E", "AMODE", Whole, &[r#"AMODE"31""#, r#"AMODE"24""#, r#"AMODE"64""#], &["NOAMODE"]),
+    ("HRCDRHCDIR9F", "DATA", Accepted, &[], &[r#"DATA"31""#, r#"DATA"24""#, r#"DATA"64""#]),
+    ("HRCDRHCDIR9H", "PROGID-INT-NAME", Accepted, &[], &["PROGID-INT-NAME", "NOPROGID-INT-NAME"]),
+    ("HRCDRHCDIR9I", "RECURSECHECK", Accepted, &[], &["RECURSECHECK", "NORECURSECHECK"]),
+    ("HRCDRHCDIR9J", "COPYLISTCOMMENT", Accepted, &[], &["COPYLISTCOMMENT", "COPYLISTCOMMENT(1)", r#"COPYLISTCOMMENT"1""#, r#"COPYLISTCOMMENT"7""#]),
+    ("HRCDRHCDIRBD", "NATIVE-FLOATING-POINT", Whole, &["NATIVE-FLOATING-POINT"], &[]),
+    ("HRCDRHCDIRBE", "ILASSEMBLY", Whole, &["ILASSEMBLY", r#"ILASSEMBLY"X""#], &["NOILASSEMBLY"]),
+    ("HRCDRHCDIRBF", "ILCOMPANY", Whole, &["ILCOMPANY", r#"ILCOMPANY"X""#], &["NOILCOMPANY"]),
+    ("HRCDRHCDIRBG", "ILCOPYRIGHT", Whole, &["ILCOPYRIGHT", r#"ILCOPYRIGHT"X""#], &["NOILCOPYRIGHT"]),
+    ("HRCDRHCDIRBH", "ILCULTURE", Whole, &["ILCULTURE", r#"ILCULTURE"X""#], &["NOILCULTURE"]),
+    ("HRCDRHCDIRBI", "ILDELAYSIGN", Whole, &["ILDELAYSIGN"], &["NOILDELAYSIGN"]),
+    ("HRCDRHCDIRBJ", "ILDESCRIPTION", Whole, &["ILDESCRIPTION", r#"ILDESCRIPTION"X""#], &["NOILDESCRIPTION"]),
+    ("HRCDRHCDIRBL", "ILGEN", Whole, &["ILGEN", r#"ILGEN"MAIN""#, r#"ILGEN"SUB""#], &["NOILGEN"]),
+    ("HRCDRHCDIRBM", "ILKEYFILE", Whole, &["ILKEYFILE", r#"ILKEYFILE"X""#], &["NOILKEYFILE"]),
+    ("HRCDRHCDIRBN", "ILKEYNAME", Whole, &["ILKEYNAME", r#"ILKEYNAME"X""#], &["NOILKEYNAME"]),
+    ("HRCDRHCDIRBO", "ILMAIN", Whole, &["ILMAIN", r#"ILMAIN"1""#], &["NOILMAIN"]),
+    ("HRCDRHCDIRBP", "ILNAMESPACE", Whole, &["ILNAMESPACE", r#"ILNAMESPACE"X""#], &["NOILNAMESPACE"]),
+    ("HRCDRHCDIRBQ", "ILOUTPUT", Whole, &["ILOUTPUT"], &["NOILOUTPUT"]),
+    ("HRCDRHCDIRBR", "ILPINVOKE", Whole, &["ILPINVOKE", r#"ILPINVOKE"X""#], &["NOILPINVOKE"]),
+    ("HRCDRHCDIRBS", "ILPRODUCT", Whole, &["ILPRODUCT", r#"ILPRODUCT"X""#], &["NOILPRODUCT"]),
+    ("HRCDRHCDIRBT", "ILREF", Whole, &["ILREF", r#"ILREF"System.dll""#], &["NOILREF"]),
+    ("HRCDRHCDIRBU", "ILRESOURCE", Whole, &["ILRESOURCE", r#"ILRESOURCE"X""#], &["NOILRESOURCE"]),
+    ("HRCDRHCDIRBV", "ILSOURCE", Whole, &["ILSOURCE", r#"ILSOURCE"X""#], &["NOILSOURCE"]),
+    ("HRCDRHCDIRBX", "ILTITLE", Whole, &["ILTITLE", r#"ILTITLE"X""#], &["NOILTITLE"]),
+    ("HRCDRHCDIRBY", "ILTRADEMARK", Whole, &["ILTRADEMARK", r#"ILTRADEMARK"X""#], &["NOILTRADEMARK"]),
+    ("HRCDRHCDIRBZ", "ILVERSION", Whole, &["ILVERSION", r#"ILVERSION"X""#], &["NOILVERSION"]),
+    ("HRCDRHCDIRC1", "PCOMP", Whole, &["PCOMP"], &[]),
+    ("HRCDRHCDIRC3", "ILNATIVE", Whole, &["ILNATIVE"], &["NOILNATIVE"]),
+    ("HRCDRHCDIRC5", "ILSTATIC", Whole, &["ILSTATIC"], &["NOILSTATIC"]),
+    ("HRCDRHCDIRC6", "ILVERIFY", Whole, &["ILVERIFY", r#"ILVERIFY"CHECK""#], &["NOILVERIFY"]),
+    ("HRCDRHCDIRC7", "ILTARGET", Whole, &["ILTARGET", r#"ILTARGET"ANYCPU""#, r#"ILTARGET"X86""#], &["NOILTARGET"]),
+    ("HRCDRHCDIRC8", "ILDYNCALL", Whole, &["ILDYNCALL"], &["NOILDYNCALL"]),
+    ("HRCDRHCDIRC9", "PRESERVECASE", Partly, &["NOPRESERVECASE"], &["PRESERVECASE"]),
+    ("HRCDRHCDIRCC", "TRUNCINC", Accepted, &[], &["NOTRUNCINC", r#"TRUNCINC"10""#, r#"TRUNCINC"11""#]),
+    ("HRCDRHCDIRCE", "SOURCETABSTOP", Accepted, &[], &["NOSOURCETABSTOP", r#"SOURCETABSTOP"4""#, r#"SOURCETABSTOP"5""#]),
+    ("HRCDRHCDIRCF", "CANCEL", Partly, &["NOCANCEL"], &["CANCEL"]),
+    ("HRCDRHCDIRCG", "DPC-IN-SUBSCRIPT", Accepted, &[], &["DPC-IN-SUBSCRIPT", "NODPC-IN-SUBSCRIPT"]),
+    ("HRCDRHCDIRCH", "FLAGEUC", Accepted, &[], &["FLAGEUC", "NOFLAGEUC"]),
+    ("HRCDRHCDIRCI", "ERRFORMAT", Accepted, &[], &["ERRFORMAT", "ERRFORMAT(1)", r#"ERRFORMAT"2""#, r#"ERRFORMAT"1""#]),
+    ("HRCDRHCDIRCJ", "ILUSING", Whole, &["ILUSING", r#"ILUSING"System""#], &["NOILUSING"]),
+    ("HRCDRHCDIRCK", "ILICON", Whole, &["ILICON", r#"ILICON"1""#], &["NOILICON"]),
+    ("HRCDRHCDIRCL", "ILFILEVERSION", Whole, &["ILFILEVERSION", r#"ILFILEVERSION"X""#], &["NOILFILEVERSION"]),
+    ("HRCDRHCDIRCM", "ILPRODUCTVERSION", Whole, &["ILPRODUCTVERSION", r#"ILPRODUCTVERSION"X""#], &["NOILPRODUCTVERSION"]),
+    ("HRCDRHCDIRCN", "ILNATIVERESOURCE", Whole, &["ILNATIVERESOURCE", r#"ILNATIVERESOURCE"X""#], &["NOILNATIVERESOURCE"]),
+    ("HRCDRHCDIRCO", "ILMANIFEST", Whole, &["ILMANIFEST", r#"ILMANIFEST"1""#], &["NOILMANIFEST"]),
+    ("HRCDRHCDIRCP", "ILDOC", Whole, &["ILDOC", r#"ILDOC"1""#], &["NOILDOC"]),
+    ("HRCDRHCDIRCQ", "COPYPATH", Accepted, &[], &["COPYPATH", "NOCOPYPATH", "COPYPATH($COBCPY)"]),
+    ("HRCDRHCDIRCR", "DOTNET", Whole, &["DOTNET"], &["NODOTNET"]),
+    ("HRCDRHCDIRCT", "HOSTCONTZERO", Accepted, &[], &["HOSTCONTZERO", "NOHOSTCONTZERO"]),
+    ("HRCDRHCDIRCU", "PPLITLINK", Accepted, &[], &["PPLITLINK", "NOPPLITLINK"]),
+];
+
+/// Values which are no values of their pages, and forms which their syntax diagrams do not allow, as one
+/// without the value it needs: refused, without a reason.
+#[rustfmt::skip]
+const NOT_VALUES: &[&str] = &[
+    "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", r#"RTNCODE-SIZE"8""#, "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", r#"TRUNCCOPY"1""#, "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
+];
+
+/// Forms which the syntax diagrams of their pages allow, but which are refused without a reason, as no
+/// rule here does them: the NO forms of directives whose default is on, COMP without a value (HRCDRHCDIR1Z)
+/// and SWITCH-TYPE"2", the switches of ISO 2002 shared by the run unit (HRCDRHCDIR6V). They are open in todo.md.
+#[rustfmt::skip]
+const WITHOUT_REASON: &[&str] = &[
+    "NOALTER", "NOBWZSTAR", "NOCANCELLBR", "NOCHECKDIV", "NOCOBOLDIR", "COMP", "NOCONVSPACE", "NOCSI", "NODETECT-LOCK", "NOFASTSORT", "NOIOCONV", "NOKEYCHECK", "NOPARAMCOUNTCHECK", "NOQUAL", "NOQUALPROC", "NOREWRITE-LS", "NOTERMPAGE", "NOFCD3", "NOPRESERVECASE", "NOCANCEL", r#"SWITCH-TYPE"2""#,
+];
+
+fn apply(form: &str) -> Vec<String> {
+    Settings::new(Rules::of(Dialect::MicroFocus)).apply(&Line::Set(form.into()), Place::Outside)
+}
+
+#[test]
+fn each_directive_of_the_list() {
+    assert_eq!(DIRECTIVES.len(), 277);
+    let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [73, 47, 157]);
+    for &(page, name, verdict, refused, accepted) in DIRECTIVES {
+        assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
+        assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");
+        for form in refused {
+            let all = apply(form);
+            let with_reason = all.len() == 1 && all[0].starts_with(&format!("not supported: the option {form}, "));
+            let other = all.len() == 1 && all[0].starts_with(&format!("not supported: {form} "));
+            let without = all == [format!("not supported: the option {form}")] && WITHOUT_REASON.contains(form);
+            assert!(with_reason || other || without, "{name} ({page}): {form}: {all:?}");
+        }
+        for form in accepted {
+            assert_eq!(apply(form), [""; 0], "{name} ({page}): {form}");
+        }
+    }
+}
+
+#[test]
+fn refused_without_a_reason() {
+    for form in WITHOUT_REASON {
+        assert_eq!(apply(form), [format!("not supported: the option {form}")], "{form}");
+    }
+}
+
+#[test]
+fn what_is_no_value() {
+    for form in NOT_VALUES {
+        // CONSTANT without a name says so (GUID-57C303C9).
+        let all = apply(form);
+        let plain = all == [format!("not supported: the option {form}")];
+        assert!(plain || all == [format!("not supported: {form}, without a name")], "{form}: {all:?}");
+    }
+}

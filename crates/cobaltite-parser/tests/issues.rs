@@ -606,9 +606,10 @@ fn nested_copybooks_from_the_folder_of_the_main_source() {
 /// From a chosen current folder of the compiler, which has a copybook of the same name as that
 /// of the folder of the program. IBM under z/OS UNIX looks in the current folder first, then in
 /// those of -I and SYSLIB ("Copy member search order" of Enterprise COBOL 6.1 and 6.2;
-/// Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and 364). GnuCOBOL looks in "the folder
-/// in which the program being compiled resides" (10.1.4 "Locating Copybooks" of its
-/// Programmer's Guide, 3.1), Micro Focus in that of the main source (HHBUCHCOMP0D), but with
+/// Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and 364). GnuCOBOL too: so cobc 3.2.0 did on
+/// 2026-12-19, run as `cobc -E -I lib main/T.cbl` from the folder above main, on Linux and on
+/// Windows, though its guides say "the folder in which the program being compiled resides" (10.1.4
+/// "Locating Copybooks" of its Programmer's Guide, 3.1). Micro Focus in that of the main source (HHBUCHCOMP0D), but with
 /// COPYSEARCH"RM-EXPANDED" in the current folder, and with "RM" only there (GUID-FBE3DF53).
 /// EXEC SQL INCLUDE of Pro*COBOL "searches first in the current directory" (the INCLUDE
 /// option of its guide, 8.0.5 to 26); COPY stays that of the compiler.
@@ -651,7 +652,7 @@ fn copybooks_from_the_current_folder_of_the_compiler() {
     let mf = Dialect { platform: Some(Platform::Windows), ..cobaltite_parser::Dialect::from_name("MF").unwrap() };
     assert_eq!(found(ibm, "", "COPY X."), ["01 WORK-X PIC X."]);
     assert_eq!(found(ibm, "", "COPY L."), ["01 LIB-L PIC X."]);
-    assert_eq!(found(gc, "", "COPY X."), ["01 MAIN-X PIC X."]);
+    assert_eq!(found(gc, "", "COPY X."), ["01 WORK-X PIC X."]);
     assert_eq!(found(mf, "", "COPY X."), ["01 MAIN-X PIC X."]);
     assert_eq!(found(mf, "COPYSEARCH\"MF\"", "COPY X."), ["01 MAIN-X PIC X."]);
     assert_eq!(found(mf, "COPYSEARCH\"RM-EXPANDED\"", "COPY X."), ["01 WORK-X PIC X."]);
@@ -663,7 +664,11 @@ fn copybooks_from_the_current_folder_of_the_compiler() {
     assert_eq!(found(mf.with_open_esql(true), "COPYSEARCH\"RM-EXPANDED\"", "EXEC SQL INCLUDE X END-EXEC."), ["01 WORK-X PIC X."]);
     let pro_cobol = gc.with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap();
     assert_eq!(found(pro_cobol, "", "EXEC SQL INCLUDE X END-EXEC."), ["01 WORK-X PIC X."]);
-    assert_eq!(found(pro_cobol, "", "COPY X."), ["01 MAIN-X PIC X."]);
+    // COPY stays that of the compiler: GnuCOBOL looks in the current folder too, Micro Focus not.
+    assert_eq!(found(pro_cobol, "", "COPY X."), ["01 WORK-X PIC X."]);
+    let mf_pro_cobol = mf.with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap();
+    assert_eq!(found(mf_pro_cobol, "", "EXEC SQL INCLUDE X END-EXEC."), ["01 WORK-X PIC X."]);
+    assert_eq!(found(mf_pro_cobol, "", "COPY X."), ["01 MAIN-X PIC X."]);
     assert_eq!(found(gc, "", "EXEC SQL INCLUDE X END-EXEC."), ["01 MAIN-X PIC X."]);
 
     // Missing where only the folder of the program has it: the message tells the folders which
@@ -684,8 +689,10 @@ fn copybooks_from_the_current_folder_of_the_compiler() {
     assert!(problems.iter().any(|p| p.starts_with("Missing SQL include file Y; looked in") && p.contains("the INCLUDE option of its guide")), "{problems:?}");
     let (_, problems) = run(mf, "COPYSEARCH\"RM\"", "COPY Y.");
     assert!(problems.iter().any(|p| p.starts_with(&format!("Missing copybook Y; looked in {}.", work.display())) && p.contains("GUID-FBE3DF53")), "{problems:?}");
+    let (_, problems) = run(gc, "", "COPY Y.");
+    assert!(problems.iter().any(|p| p.starts_with(&looked) && p.contains("cobc 3.2 looks in the current folder")), "{problems:?}");
     // Not where the dialect looks next to the program anyway.
-    assert_eq!(found(gc, "", "COPY Y."), ["01 MAIN-Y PIC X."]);
+    assert_eq!(found(mf, "", "COPY Y."), ["01 MAIN-Y PIC X."]);
 }
 
 /// GnuCOBOL tries the name as it is, then the extensions of `-ext` (those which the project
@@ -739,6 +746,74 @@ fn gnucobol_copybook_extensions() {
     // No other extension, unless it is set.
     assert_eq!(run("V", &[]), (Vec::<String>::new(), vec!["Missing copybook V".to_string()]));
     assert_eq!(run("V", &["copy"]), one("MAIN-V-COPY"));
+}
+
+/// GnuCOBOL compares the names of copybooks with those of files by the platform of the rules,
+/// not the computer the tests run on: in their case on UNIX, as cobc 3.2.0 did on Linux on
+/// 2026-12-19 (`cobc -E T.cbl` with X.cpy, y.cpy, Z.CPY and z.cpy in its folder: COPY x and
+/// COPY Y were not found, COPY z took z.cpy); without case on Windows, whose file system
+/// matches so. Where the platform is not known, both have to give the same file. No two files
+/// here differ only in case, so that this holds on any file system.
+#[test]
+fn gnucobol_copybook_names_by_platform() {
+    use cobaltite_grammars::dialects::Platform;
+    let dir = Folder::new("gnucobol-case", &[]);
+    let (main, lib) = (dir.path().join("main"), dir.path().join("lib"));
+    for (folder, files) in [
+        (&main, &[("X.cpy", "MAIN-X"), ("y.cpy", "MAIN-Y"), ("w.CPY", "MAIN-W"), ("v.cpy", "MAIN-V"), ("U.cpy", "MAIN-U")][..]),
+        (&lib, &[("V.cpy", "LIB-V")]),
+    ] {
+        std::fs::create_dir_all(folder).unwrap();
+        for (name, item) in files {
+            std::fs::write(folder.join(name), format!("       01 {item} PIC X.\n")).unwrap();
+        }
+    }
+    let run = |platform: Option<Platform>, statement: &str| {
+        let program = main.join("MAIN.cbl");
+        std::fs::write(&program, format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
+        let config = ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![lib.clone()],
+            working_folder: Some(main.clone()),
+            dialect: Some(Dialect { platform, ..cobaltite_parser::Dialect::from_name("GC").unwrap() }),
+            ..Default::default()
+        };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(&program).unwrap());
+        (entries(&r), r.preprocessing_problems)
+    };
+    let one = |item: &str| (vec![format!("01 {item} PIC X.")], Vec::<String>::new());
+    let missing = |platform: Option<Platform>, statement: &str| {
+        let (entries, problems) = run(platform, statement);
+        assert_eq!(entries, Vec::<String>::new(), "{statement}");
+        assert!(problems.iter().any(|p| p.starts_with("Missing copybook")), "{statement}: {problems:?}");
+    };
+    let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
+    // UNIX: the whole name in its case, the extension too.
+    assert_eq!(run(unix, "COPY X."), one("MAIN-X"));
+    missing(unix, "COPY x.");
+    missing(unix, "COPY Y.");
+    missing(unix, "COPY W.");
+    missing(unix, "COPY \"X.CPY\".");
+    assert_eq!(run(unix, "COPY \"y.cpy\"."), one("MAIN-Y"));
+    // The next folder has it in that case.
+    assert_eq!(run(unix, "COPY V."), one("LIB-V"));
+    // Windows: without case.
+    assert_eq!(run(windows, "COPY x."), one("MAIN-X"));
+    assert_eq!(run(windows, "COPY Y."), one("MAIN-Y"));
+    assert_eq!(run(windows, "COPY W."), one("MAIN-W"));
+    assert_eq!(run(windows, "COPY \"X.CPY\"."), one("MAIN-X"));
+    assert_eq!(run(windows, "COPY V."), one("MAIN-V"));
+    // Not known: the same file either way, else an error which names both.
+    assert_eq!(run(None, "COPY U."), one("MAIN-U"));
+    let (_, problems) = run(None, "COPY V.");
+    let expected = format!(
+        "COPY V: the platform is not known (platform in the rules), and GnuCOBOL takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
+        main.join("v.cpy").display(),
+        lib.join("V.cpy").display()
+    );
+    assert!(problems.contains(&expected), "{problems:?}");
+    let (_, problems) = run(None, "COPY Y.");
+    assert!(problems.iter().any(|p| p.starts_with("COPY Y: the platform is not known") && p.contains("none on UNIX")), "{problems:?}");
 }
 
 #[test]
