@@ -1,6 +1,7 @@
 id: GUID-AB3FF1CF-7C6A-47C9-9BD8-CCB9EF6B3B0A
 page: GUID-3717375E-66F3-4900-A925-69ABB9023891 型, type-specification
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (typespecificationmanaged-png_guid-ab3ff1cf-7c6_srr1742957186, page JAcuzfHiJ7fhjEwfn2aSzQ) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: {}

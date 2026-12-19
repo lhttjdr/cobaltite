@@ -1,0 +1,41 @@
+id: GUID-718D1097-B3FD-4178-8197-8CCED1D2F27E
+page: GUID-AD6B1202-D992-430A-A712-9E1C53796710 フィールド, variable-field, as the JVM COBOL reference of Visual COBOL 12.0 draws it (xnMg092cwh1MQ1Aj9KquTg)
+versions: 12.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+note: the JVM COBOL reference of 12.0 adds, after PROPERTY or EVENT, one of FINAL, REDEFINE, OVERRIDE and FOR interface-name, and then ABSTRACT, all in one bracket.
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+known: 01 DN1 TS1 PROPERTY FINAL ABSTRACT . | MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
+known: 01 DN1 TS1 PROPERTY FINAL ABSTRACT . | MF:20 flagged | the same
+known: 01 DN1 TS1 PROPERTY FINAL ABSTRACT . | MF:21 flagged | the same
+known: 01 DN1 TS1 PROPERTY FINAL ABSTRACT . | MF:22 flagged | the same
+known: 01 DN1 TS1 PROPERTY NO GET FINAL ABSTRACT . | MF:19 flagged | the same
+known: 01 DN1 TS1 PROPERTY NO GET FINAL ABSTRACT . | MF:20 flagged | the same
+known: 01 DN1 TS1 PROPERTY NO GET FINAL ABSTRACT . | MF:21 flagged | the same
+known: 01 DN1 TS1 PROPERTY NO GET FINAL ABSTRACT . | MF:22 flagged | the same
+known: 01 DN1 TS1 PROPERTY NO SET FINAL ABSTRACT . | MF:19 flagged | the same
+known: 01 DN1 TS1 PROPERTY NO SET FINAL ABSTRACT . | MF:20 flagged | the same
+known: 01 DN1 TS1 PROPERTY NO SET FINAL ABSTRACT . | MF:21 flagged | the same
+known: 01 DN1 TS1 PROPERTY NO SET FINAL ABSTRACT . | MF:22 flagged | the same
+known: 01 DN1 TS1 EVENT FINAL ABSTRACT . | MF:19 flagged | the same
+known: 01 DN1 TS1 EVENT FINAL ABSTRACT . | MF:20 flagged | the same
+known: 01 DN1 TS1 EVENT FINAL ABSTRACT . | MF:21 flagged | the same
+known: 01 DN1 TS1 EVENT FINAL ABSTRACT . | MF:22 flagged | the same
+known: 01 DN1 TS1 PROPERTY REDEFINE ABSTRACT . | MF:19 flagged | the same
+known: 01 DN1 TS1 PROPERTY REDEFINE ABSTRACT . | MF:20 flagged | the same
+known: 01 DN1 TS1 PROPERTY REDEFINE ABSTRACT . | MF:21 flagged | the same
+known: 01 DN1 TS1 PROPERTY REDEFINE ABSTRACT . | MF:22 flagged | the same
+known: 01 DN1 TS1 PROPERTY OVERRIDE ABSTRACT . | MF:19 flagged | the same
+known: 01 DN1 TS1 PROPERTY OVERRIDE ABSTRACT . | MF:20 flagged | the same
+known: 01 DN1 TS1 PROPERTY OVERRIDE ABSTRACT . | MF:21 flagged | the same
+known: 01 DN1 TS1 PROPERTY OVERRIDE ABSTRACT . | MF:22 flagged | the same
+known: 01 DN1 TS1 PROPERTY FOR IF1 ABSTRACT . | MF:19 flagged | the same
+known: 01 DN1 TS1 PROPERTY FOR IF1 ABSTRACT . | MF:20 flagged | the same
+known: 01 DN1 TS1 PROPERTY FOR IF1 ABSTRACT . | MF:21 flagged | the same
+known: 01 DN1 TS1 PROPERTY FOR IF1 ABSTRACT . | MF:22 flagged | the same
+---
+01 data-name type-specifier [ STATIC ] [ CONSTANT ] [ VALUE value-expression ] [ INITIALIZE ONLY ]
+  [ { PROPERTY [ NO { GET | SET } ] | EVENT } { FINAL | REDEFINE | OVERRIDE | FOR interface-name } ABSTRACT ]
+  [ access-modifier ] [ attribute-clause ] "."

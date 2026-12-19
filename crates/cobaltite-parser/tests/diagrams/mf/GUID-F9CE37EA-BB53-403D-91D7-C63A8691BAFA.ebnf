@@ -1,6 +1,7 @@
 id: GUID-F9CE37EA-BB53-403D-91D7-C63A8691BAFA
 page: GUID-0BD5F787-E756-4D9F-9B8D-0EB57B5B8794 STRING 文 (JVM COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (string-mgd_guid-f9ce37ea-bb53-403d-91d7-c63a86_aja1742957236, page 8VFAged8PMYRj5NJW1Al_w) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 known: STRING ID1 INTO ID3 | MF:19 accepted | the managed COBOL reference of 3.0 draws DELIMITED optional (this image, the same bytes in 3.0), but STRING of 3.0 and 4.0 in the Language Reference draws DELIMITED in every group (lrpdfc21); strict mode goes by level, which does not tell managed code from native, and the Language Reference is kept

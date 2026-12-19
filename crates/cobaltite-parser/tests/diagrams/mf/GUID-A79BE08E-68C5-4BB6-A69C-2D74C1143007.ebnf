@@ -1,6 +1,7 @@
 id: GUID-A79BE08E-68C5-4BB6-A69C-2D74C1143007
 page: GUID-166F104C-1064-4A8D-997B-3190ED333C9F 手続き部, procedure-division
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (procedure-divspecmanaged_guid-a79be08e-68c5-4b_crb1742957246, page nCeyzrPM1ceCm_Ww1CujjQ) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

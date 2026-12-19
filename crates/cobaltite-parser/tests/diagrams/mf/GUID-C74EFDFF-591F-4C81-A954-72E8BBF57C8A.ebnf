@@ -1,6 +1,7 @@
 id: GUID-C74EFDFF-591F-4C81-A954-72E8BBF57C8A
 page: GUID-1DFADC8F-4F74-46FB-96F7-D2F1BBEADDBE アクセス修飾子, access-modifier
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (access-modifiersmanaged_guid-c74efdff-591f-4c8_elh1742957188, page k9VLM2C8h_uoyUoj037N2Q) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

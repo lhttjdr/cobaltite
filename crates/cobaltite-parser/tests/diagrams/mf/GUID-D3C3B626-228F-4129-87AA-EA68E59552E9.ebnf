@@ -1,6 +1,7 @@
 id: GUID-D3C3B626-228F-4129-87AA-EA68E59552E9
 page: GUID-0738D665-D65A-4F23-B59D-6CD5A7EAFAF9 DIVIDE 文 (JVM COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (dividestmtmanagedpng_guid-d3c3b626-228f-4129-8_bhh1742957202, page fGeP6EpWaw_YUnVuNF8Jog) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

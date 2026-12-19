@@ -1,6 +1,7 @@
 id: GUID-13482D7C-3F51-4C09-BAD7-DFDC026DB2D7
 page: GUID-166F104C-1064-4A8D-997B-3190ED333C9F 手続き部, procedure-division-header
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (procdiv-header-png_guid-13482d7c-3f51-4c09-bad_fas1742957244, page jS236182~mlbjNqOrk4d5g) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

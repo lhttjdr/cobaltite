@@ -1,6 +1,7 @@
 id: GUID-AC747432-0BC8-49BE-8DC9-1043A672C23D
 page: GUID-BB02BBDC-833B-452E-84EB-FAC6A53C387A COMPUTE 文 (JVM COBOL), boolean
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (computebooleanstmtmanagedpng_guid-ac747432-0bc_oid1742957198, page rmLY6yBQLkGIj8F1THCFeg) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

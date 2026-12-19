@@ -1,6 +1,7 @@
 id: GUID-58631C6D-1382-472C-82D7-2DEAC332E8C3
 page: GUID-F5105610-7139-4328-90C4-7B9B32AB69DA SYNC 文 (JVM COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (syncstmtmanagedpng_guid-58631c6d-1382-472c-82d_eok1742957238, page xMkuiH6HW99XIwBVjxaWEQ) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

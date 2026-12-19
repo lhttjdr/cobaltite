@@ -1,6 +1,7 @@
 id: GUID-B4ED2598-FF11-4333-840E-20B240C98DEA
 page: GUID-88EDFF44-A357-4193-85F8-B31C09C44D47 属性, attribute-clause
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (attributesmanagedpng_guid-b4ed2598-ff11-4333-8_ycu1742957189, page g9CU44bDiemLmUgiO1JQtw) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1 {}.

@@ -1,0 +1,10 @@
+id: GUID-93C595A6-788A-4C5F-B242-5CC2C4E2A9B5
+page: GUID-F371F594-0BB2-45B9-8003-A61555819AB6 列挙, enum-specification, as the JVM COBOL reference of Visual COBOL 12.0 draws it (6wPq9WkOb7s6Fi6sey757w)
+versions: 12.0
+place: source
+template: {}
+note: the JVM COBOL reference of 12.0 draws enum-field, one, where 11.0 has [ 01 type-specifier . ] and enum-constant with an ellipsis; enum-field is the field of GUID-133F7EF0.
+name: enum-field | 78 EC1 VALUE 1.
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+enum-header enum-field END ENUM "."

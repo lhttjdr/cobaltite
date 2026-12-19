@@ -1,6 +1,7 @@
 id: GUID-2F7146F0-ADD0-44A1-9DC2-02770CB6722E
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, expression
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (expressionmanagedpng_guid-2f7146f0-add0-44a1-9_ihl1742957216, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}

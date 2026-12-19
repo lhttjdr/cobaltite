@@ -1,6 +1,7 @@
 id: GUID-81641E74-444C-47FA-9E2E-C41FAFF56644
 page: GUID-D45B9275-4555-47FD-801D-7F8BC6999D66 DELETE コレクション文 (JVM COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (deletecollectionstmtmanaged_guid-81641e74-444c_kdl1742957200, page PmQ73yttsi2dazA16HYjpA) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---
