@@ -70,7 +70,12 @@ From a comparison with their own tools (C), to look at:
   2. Done: compact positions; a `Position` is 24 B, not 48, as the file and the columns of the line are
      in a shared `Rc<Place>` (the columns only where they differ, for tabs). Peak heap 633.8 MB → 564.5 MB
      (RSS 688.4 MB → 625.0 MB). Golden full passed (test `position_is_small`).
-  3. Slimmer leaves of the tree: waits for the results of 1, 2 and 4 (all in now: 717.3 MB → 564.5 MB).
+  3. Done: slimmer leaves; a `Tree`, one for each token, is 80 B, not 96: the parent in a `Cell`, not a
+     `RefCell`, and the place among the children an `i32` beside the two flags. Peak heap 564.5 MB → 537.4 MB
+     (RSS 625.0 MB → 598.5 MB). Golden full passed (tests `tree_is_small`, `parent_and_place`).
+
+  After all four: peak heap 717.3 MB → 537.4 MB (−25%), RSS 775.6 MB → 598.5 MB, about 0.93 KB a word. Still open,
+  if more is wanted: the tokens of the lines, split and joined (`subtoken`, `from_parts`), the largest part left.
   4. Done: `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all` (the `Vec`
      of the source gives back its spare room). Peak heap 656.6 MB → 633.8 MB (RSS 709.9 MB → 688.4 MB).
 
