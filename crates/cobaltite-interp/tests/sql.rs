@@ -1063,6 +1063,41 @@ fn blocks_of_pl_sql() {
     assert!(shown.1.as_ref().is_err_and(|e| e.contains("only as input of PL/SQL")), "{shown:?}");
 }
 
+/// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
+/// indicator the host variable is left and the indicator is -1 (G 6-2, 6-9); without one it is
+/// ORA-01405 with SQLSTATE 22002 whatever UNSAFE_NULL is (14-30), and as the manual does not tell
+/// what the other host variables of the block get then, none is set and they are not known.
+#[test]
+fn blocks_which_give_back_null() {
+    let run = |toml: &str, procedure: &str| outcome_for(toml, &source(procedure), true);
+    let block = "MOVE 'x' TO NAME MOVE 0 TO I MOVE 7 TO N. SQL{EXECUTE BEGIN :NAME:I := NULL; :N := 8; END;}. DISPLAY NAME I N SQLCODE.";
+    let toml = answer("EXECUTE BEGIN :NAME:I := NULL; ...", "sqlcode = 0\nsets = { NAME = { null = true }, N = 8 }");
+    let (out, result, _) = run(&toml, block);
+    assert_eq!((out.as_str(), result), ("x    -0001+0008+0000000000\n", Ok(0)));
+    // A value sets the indicator to 0 again.
+    let again = "MOVE -1 TO I. SQL{EXECUTE BEGIN :NAME:I := 'y'; END;}. DISPLAY NAME I.";
+    let (out, result, _) = run(&answer("EXECUTE BEGIN :NAME:I := 'y'; END;", "sqlcode = 0\nsets = { NAME = 'y' }"), again);
+    assert_eq!((out.as_str(), result), ("y    +0000\n", Ok(0)));
+    // Without an indicator.
+    let bare = "MOVE 7 TO N. SQL{EXECUTE BEGIN :NAME := NULL; :N := 8; END;}. DISPLAY SQLCODE ' ' SQLSTATE.";
+    let toml = answer("EXECUTE BEGIN :NAME := NULL; ...", "sqlcode = 0\nsets = { NAME = { null = true }, N = 8 }");
+    let (out, result, _) = run(&toml, bare);
+    assert_eq!((out.as_str(), result), ("-0000001405 22002\n", Ok(0)));
+    let (_, result, _) = run(&toml, &format!("{bare} DISPLAY N."));
+    let why = result.unwrap_err();
+    assert!(why.contains("ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)"), "{why}");
+    // A block of dynamic SQL gives it back through USING (9-22).
+    let dynamic = "MOVE 'BEGIN :A := NULL; END;' TO Q MOVE 0 TO I. SQL{PREPARE S FROM :Q}. SQL{EXECUTE S USING :NAME:I}. DISPLAY I SQLCODE.";
+    let (out, result, _) = run(&format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("BEGIN :A := NULL; END;", "sqlcode = 0\nsets = { A = { null = true } }")), dynamic);
+    assert_eq!((out.as_str(), result), ("-0001+0000000000\n", Ok(0)));
+    // Only for Pro*COBOL, and only `{ null = true }`.
+    let call = "SQL{CALL P(:NAME)}.";
+    let (_, result, _) = outcome_for(&answer("CALL P(:NAME)", "sqlcode = 0\nsets = { NAME = { null = true } }"), &source(call), false);
+    assert!(result.as_ref().is_err_and(|e| e.contains("{ null = true } in `sets`, which is for Pro*COBOL")), "{result:?}");
+    let wrong = Description::parse(&format!("format = 1\n{}", answer("CALL P(:NAME)", "sqlcode = 0\nsets = { NAME = { null = false } }")), "in.toml", Path::new("")).map(|_| ()).unwrap_err().to_string();
+    assert!(wrong.contains("NAME can be { null = true }, but not { null = false }"), "{wrong}");
+}
+
 /// A host variable in START WITH of Oracle (G E-60) is one of the statement.
 #[test]
 fn start_with() {

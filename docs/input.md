@@ -366,6 +366,15 @@ as many elements as ARRAYLEN says, and the block is executed once (6-11, 6-12): 
 elements, as `NAMES(1)`. The manual has such tables only as input, so an answer which sets one with
 `sets` is refused.
 
+A block of PL/SQL, or `CALL`, which gives back NULL has `{ null = true }` in `sets`, as
+`sets = { COMM = { null = true } }`. With an indicator the host variable is left as it is and the
+indicator gets -1, as a value sets it to 0 (G 6-2, 6-9). Without one it is ORA-01405 with SQLSTATE
+22002, whatever UNSAFE_NULL is, as the option "has no effect on host variables in an embedded PL/SQL
+block" (14-30); the host variable is left, and as the manual does not tell what the other host
+variables of the block get then, none is set, and the interpreter ends a program which uses one of
+them before it is given a value (a compiled program refuses the block when it gives back others as
+well). It is the same with `[database]`.
+
 Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the
 default `VARCHAR=NO` it is a group of two host variables. A VARCHAR of `PIC N` or `PIC G` is
 refused (G 4-21, 14-31).
@@ -1032,7 +1041,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 
 Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
 handles and `EXEC SQL VAR`, `RETURNING`, `CALL ... INTO`, `FOR UPDATE`, `CURRENT OF`, scrollable cursors and
-`FETCH` other than `NEXT`, a block which gives back NULL, and columns of dates, times
+`FETCH` other than `NEXT`, and columns of dates, times
 and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they

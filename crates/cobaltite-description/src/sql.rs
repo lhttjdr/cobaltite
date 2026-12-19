@@ -1938,8 +1938,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.rows.is_some() && s.into.is_empty() {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
                 }
-                if !a.sets.is_empty() {
-                    self.set_by_call(s, a)?;
+                if !a.sets.is_empty() && !self.set_by_call(s, a)? {
+                    return self.null_without_indicator(s);
                 }
                 self.open_variables(s, a)?;
                 if s.into.is_empty() {
@@ -1954,8 +1954,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.rows.is_some() {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but a block of PL/SQL gives its values back with `sets`: {}", a.line, short(&s.text)));
                 }
-                if !a.sets.is_empty() {
-                    self.set_by_dynamic_call(s, other.unwrap_or_default(), a)?;
+                if !a.sets.is_empty() && !self.set_by_dynamic_call(s, other.unwrap_or_default(), a)? {
+                    return self.null_without_indicator(s);
                 }
                 only(&a.ending)
             }
@@ -3182,8 +3182,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.give(name.to_string(), p, value)
     }
 
-    /// What a stored procedure sets.
-    fn set_by_call(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<()> {
+    /// What a stored procedure sets. `false` if a NULL ends it with ORA-01405, see
+    /// [`Executing::give_back`].
+    fn set_by_call(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<bool> {
         // A CALL of OpenESQL with tables is for each of their rows, so its answer can set the elements
         // of those rows, as "NAMES(2)" (ストアド プロシージャおよび結果セットの操作, BKDBDBESQLS017 of
         // Visual COBOL 11.0).
@@ -3191,6 +3192,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (Some(_), Some(_)) => Some(self.row_count(s, None)?),
             _ => None,
         };
+        let mut given = Vec::new();
         for (item, value) in &a.sets {
             let is_it = |h: &&Host<M::Place>| h.name.trim_start_matches(':').eq_ignore_ascii_case(item.text.trim_start_matches(':'));
             let element = |h: &&Host<M::Place>| h.occurs.is_some() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name) && item.groups.is_empty();
@@ -3198,11 +3200,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if *i == 0 || *i > n {
                     return wrong(format!("this cannot set {}, as the CALL is for the rows 1 to {n}: {}", item.text, short(&s.text)));
                 }
-                let h = h.occurrence(*i);
-                self.set_host(&h, value)?;
-                if let Some(ind) = &h.indicator {
-                    self.set_place(ind, &Value::Number(Decimal::new(0, 0)))?;
-                }
+                given.push((h.occurrence(*i), value.clone()));
                 continue;
             }
             let Some(h) = s.uses.iter().find(is_it) else {
@@ -3212,21 +3210,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
             }
-            if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
-                continue;
-            }
-            self.set_host(h, value)?;
-            if let Some(i) = &h.indicator {
-                self.set_place(i, &Value::Number(Decimal::new(0, 0)))?;
-            }
+            given.push((h.clone(), value.clone()));
         }
-        Ok(())
+        self.give_back(s, &given)
     }
 
     /// What a block of PL/SQL of dynamic SQL gives back through USING: a name is that of a
-    /// host variable of USING, or the placeholder of the text which it stands for.
-    fn set_by_dynamic_call(&mut self, s: &Sql<M::Place>, text: &str, a: &Answer) -> Done<()> {
+    /// host variable of USING, or the placeholder of the text which it stands for. `false` as
+    /// with [`Executing::set_by_call`].
+    fn set_by_dynamic_call(&mut self, s: &Sql<M::Place>, text: &str, a: &Answer) -> Done<bool> {
         let (inputs, _, _) = binds(text);
+        let mut given = Vec::new();
         for (item, value) in &a.sets {
             let wanted = item.text.trim_start_matches(':');
             let by_name = s.uses.iter().find(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(wanted));
@@ -3241,7 +3235,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
             }
-            // A locator of a LOB, or a ROWID, as in `set_by_call` (13-7).
+            given.push((h.clone(), value.clone()));
+        }
+        self.give_back(s, &given)
+    }
+
+    /// Puts what a CALL or a block of PL/SQL gives back into its host variables, and 0 into their
+    /// indicators; a locator of a LOB, or a ROWID, as `put_handle_value` does (13-7). A NULL
+    /// leaves the host variable and sets its indicator to -1 (Pro*COBOL Programmer's Guide 10.2,
+    /// 6-2). Without an indicator it is ORA-01405 whatever UNSAFE_NULL is (14-30): `false`, and
+    /// the host variables which get NULL are left, as with FETCH. The manual does not tell what
+    /// the others get then, so none is set, and they are not known.
+    fn give_back(&mut self, s: &Sql<M::Place>, given: &[(Host<M::Place>, Option<Value>)]) -> Done<bool> {
+        if given.iter().any(|(_, v)| v.is_none()) && s.oracle.is_none() {
+            return wrong(format!("not supported: {{ null = true }} in `sets`, which is for Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 6-2): {}", short(&s.text)));
+        }
+        if given.iter().any(|(h, v)| v.is_none() && h.indicator.is_none()) {
+            let why = "what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)";
+            for (h, _) in given.iter().filter(|(_, v)| v.is_some()) {
+                match &h.value {
+                    HostValue::Item(p) => self.m.not_known(p, why)?,
+                    HostValue::Varying { length, text } => {
+                        self.m.not_known(length, why)?;
+                        self.m.not_known(text, why)?;
+                    }
+                }
+            }
+            return Ok(false);
+        }
+        for (h, value) in given {
+            let Some(value) = value else {
+                if self.put_handle_value(s, h, &Cell::Null)? {
+                    continue;
+                }
+                let i = h.indicator.as_ref().expect("a NULL without an indicator is ORA-01405");
+                self.set_place(i, &Value::Number(Decimal::new(-1, 0)))?;
+                continue;
+            };
             if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
                 continue;
             }
@@ -3250,7 +3280,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.set_place(i, &Value::Number(Decimal::new(0, 0)))?;
             }
         }
-        Ok(())
+        Ok(true)
     }
 
     // -- the communications area ---------------------------------------------

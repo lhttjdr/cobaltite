@@ -1,0 +1,23 @@
+format = 1
+# What Oracle Database Free gave to null.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "EXECUTE BEGIN :COMM:COMM-IND := NULL; ..."
+sqlcode = 0
+sets = { COMM = { null = true }, N = 8 }
+
+[[sql]]
+statement = "EXECUTE BEGIN :COMM:COMM-IND := 3.25; ..."
+sqlcode = 0
+sets = { COMM = 3.25 }
+
+[[sql]]
+statement = "EXECUTE BEGIN :COMM := NULL; ..."
+sqlcode = 0
+sets = { COMM = { null = true } }
+
+[[sql]]
+statement = "BEGIN :A := NULL; END;"
+sqlcode = 0
+sets = { A = { null = true } }
