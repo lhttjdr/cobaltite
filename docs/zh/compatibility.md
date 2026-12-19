@@ -486,7 +486,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 **扩展名。** 对于没有扩展名的名字，各方言按以下顺序尝试：
 
 - GnuCOBOL：先取名字本身，再取项目的 `[copybooks] extensions` 设定的扩展名（即 `-ext` 的扩展名），然后是 `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。
-- Micro Focus：`COPYEXT` 中的扩展名（HRCDRHCDIR27）。
+- Micro Focus：`COPYEXT` 中的扩展名（HRCDRHCDIR27）；默认在 Windows 上是 `cbl,CPY`，在 UNIX 上是 `,cbl,cpy`。
 - 其他方言：先取写出的名字，再取任何副本扩展名。
 
 项目没有设定 `extensions` 时，副本的扩展名是 `cpy` 和 `copy`，但它们不算 `-ext`：GnuCOBOL 不取 `X.copy`。
@@ -498,14 +498,26 @@ GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 - 对 `-ext` 只说 "Add default file extension"（GnuCOBOL 3.2 手册的 2.1.8）。
 - 在 Linux 上，cobc 3.2.0 也与指南一样先试 `.CPY` 再试 `.cpy`。
 
-**名字的大小写。** GnuCOBOL 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
+**名字的大小写。** GnuCOBOL 和 Micro Focus 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
 
-- `platform = "unix"`：整个名字区分大小写，扩展名也是。`COPY x` 找不到 `X.cpy`。
+- `platform = "unix"`：整个名字区分大小写，扩展名也是。默认情况下 `COPY x` 找不到 `X.cpy`；使用 Micro Focus 时，除非 `COPYEXT` 列出，`COPY X` 也找不到 `X.CPY`。
 - `platform = "windows"`：不区分大小写，与那里的文件系统相同。
 - 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。
-- 依据：cobc 3.2.0，Linux，2026-12-19，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
+- 其他方言比较名字时不区分大小写。
 
-其他方言比较名字时不区分大小写。
+GnuCOBOL 的依据：
+
+- cobc 3.2.0，Linux，2026-12-19，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
+
+Micro Focus 的依据：
+
+- COPYEXT 说，对于从大型机迁移来的程序，要设定"大写的和小写的扩展名"，"仅限 UNIX"（Visual COBOL 11.0 的 HRCDRHCDIR27），所以在 UNIX 上名字区分大小写。
+- 它在 UNIX 上的默认值是 `,cbl,cpy`，即小写的扩展名（HRCDRHCDIR27；Server Express 4.0 SP2 的 cyadir）。
+
+**FOLD-COPY-NAME。** 使用 Micro Focus 时，`FOLD-COPY-NAME"UPPER"` 或 `"LOWER"` 在查找之前把副本名和库名转换成该大小写，无论写成单词还是字面量；默认是 `NOFOLD-COPY-NAME`（Visual COBOL 11.0 的 HRCDRHCDIR3G；Server Express 4.0 SP2 的 cyadir）。
+
+- 不带连字符的 `FOLDCOPYNAME` 也可以。
+- 大型机方言的 `DIALECT` 设定 `FOLDCOPYNAME"UPPER"`；`DIALECT"MF"` 设定 `NOFOLDCOPYNAME`（HRCDRHCDIRB0 起；HRCDRHCDIRB7）。
 
 **库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样指明文件夹，只查找这些文件夹。没有指明任何文件夹时，这个 `COPY` 就是错误。
 

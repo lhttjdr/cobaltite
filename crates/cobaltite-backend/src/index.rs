@@ -153,17 +153,20 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Result<V
             }
             let Some(name) = n.child_named("textName").map(|t| text_of(&t)) else { return };
             let library = n.child_named("libraryName").map(|t| text_of(&t));
+            // FOLD-COPY-NAME of Micro Focus (HRCDRHCDIR3G).
+            let fold = |s: &str| dialect.as_ref().map_or_else(|| s.to_string(), |d| d.fold_copy_name(s));
+            let (lookup_name, lookup_library) = (fold(&name), library.as_deref().map(fold));
             let at = place(retained, n);
             let source = at.resource.as_deref().map(Path::new);
             let path = match settings.preprocessing {
                 true => n.copybook().map(Path::to_path_buf),
                 // One which the dialect refuses (COPYSEARCH"RM", a library whose variable is not
                 // set) has none, as with preprocessing.
-                false => match library.as_deref() {
+                false => match lookup_library.as_deref() {
                     Some(l) if from_environment => {
-                        library_folders(l, working.as_deref()).and_then(|f| locate_in_library(&name, source, &f, &Extensions::Any)).ok().flatten()
+                        library_folders(l, working.as_deref()).and_then(|f| locate_in_library(&lookup_name, source, &f, &Extensions::Any)).ok().flatten()
                     }
-                    _ => locate_in_order(&name, library.as_deref(), source, first, working.as_deref(), &paths, &Extensions::Any).ok().flatten(),
+                    _ => locate_in_order(&lookup_name, lookup_library.as_deref(), source, first, working.as_deref(), &paths, &Extensions::Any).ok().flatten(),
                 },
             };
             out.push(CopyEntry {

@@ -486,7 +486,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 **拡張子。** 拡張子のない名前について、各方言は次の順に試します：
 
 - GnuCOBOL：名前そのもの、次にプロジェクトの `[copybooks] extensions` で設定した拡張子（`-ext` の拡張子）、それから `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`。1 つのフォルダーですべて試してから次のフォルダーに進み、ほかの拡張子は取りません。
-- Micro Focus：`COPYEXT` の拡張子（HRCDRHCDIR27）。
+- Micro Focus：`COPYEXT` の拡張子（HRCDRHCDIR27）。既定では Windows では `cbl,CPY`、UNIX では `,cbl,cpy`。
 - その他の方言：書かれたとおりの名前、次にコピーブックの任意の拡張子。
 
 `extensions` を設定しないプロジェクトでは、コピーブックの拡張子は `cpy` と `copy` ですが、`-ext` にはなりません：GnuCOBOL は `X.copy` を取りません。
@@ -498,14 +498,26 @@ GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作�
 - `-ext` については "Add default file extension" とだけ書いています（GnuCOBOL 3.2 マニュアルの 2.1.8）。
 - Linux でも cobc 3.2.0 はガイドと同じく `.CPY` を `.cpy` より先に試しました。
 
-**名前の大文字と小文字。** GnuCOBOL はコピーブックの名前とファイル名を、Cobaltite を実行するコンピューターではなく、規則のプラットフォーム（`platform`、[semantic-rules.md](semantic-rules.md) を参照）によって比べます。
+**名前の大文字と小文字。** GnuCOBOL と Micro Focus はコピーブックの名前とファイル名を、Cobaltite を実行するコンピューターではなく、規則のプラットフォーム（`platform`、[semantic-rules.md](semantic-rules.md) を参照）によって比べます。
 
-- `platform = "unix"`：名前全体を大文字と小文字を区別して比べます。拡張子も同じです。`COPY x` は `X.cpy` を見つけません。
+- `platform = "unix"`：名前全体を大文字と小文字を区別して比べます。拡張子も同じです。既定では `COPY x` は `X.cpy` を見つけず、Micro Focus では `COPYEXT` に挙げがない限り `COPY X` も `X.CPY` を見つけません。
 - `platform = "windows"`：大文字と小文字を区別しません。そこのファイル システムと同じです。
 - プラットフォームなし：両方の比べ方が同じファイルを見つける必要があり、異なればその `COPY` はエラーで、メッセージは両方を示します。
-- 根拠：cobc 3.2.0、Linux、2026-12-19、`X.cpy`、`y.cpy`、`Z.CPY`、`z.cpy` のあるフォルダーで `cobc -E T.cbl` を実行したところ、`COPY x` と `COPY Y` は見つからず、`COPY z` は `z.cpy` を取りました。
+- その他の方言は名前を大文字と小文字を区別せずに比べます。
 
-その他の方言は名前を大文字と小文字を区別せずに比べます。
+GnuCOBOL の根拠：
+
+- cobc 3.2.0、Linux、2026-12-19、`X.cpy`、`y.cpy`、`Z.CPY`、`z.cpy` のあるフォルダーで `cobc -E T.cbl` を実行したところ、`COPY x` と `COPY Y` は見つからず、`COPY z` は `z.cpy` を取りました。
+
+Micro Focus の根拠：
+
+- COPYEXT は、メインフレームから移行したプログラムでは "both upper and lower case extensions" を設定すると述べ、"(UNIX only)" としています（Visual COBOL 11.0 の HRCDRHCDIR27）。UNIX では名前を大文字と小文字を区別して比べます。
+- UNIX での既定は `,cbl,cpy` で、小文字の拡張子です（HRCDRHCDIR27；Server Express 4.0 SP2 の cyadir）。
+
+**FOLD-COPY-NAME。** Micro Focus では、`FOLD-COPY-NAME"UPPER"` または `"LOWER"` が、コピーブックとそのライブラリの名前を、単語でもリテラルでも、探す前にその大文字と小文字に変換します。既定は `NOFOLD-COPY-NAME` です（Visual COBOL 11.0 の HRCDRHCDIR3G；Server Express 4.0 SP2 の cyadir）。
+
+- ハイフンなしの `FOLDCOPYNAME` も使えます。
+- メインフレーム方言の `DIALECT` は `FOLDCOPYNAME"UPPER"` を設定し、`DIALECT"MF"` は `NOFOLDCOPYNAME` を設定します（HRCDRHCDIRB0 以降；HRCDRHCDIRB7）。
 
 **ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じくフォルダーを示し、探すのはそのフォルダーだけです。フォルダーを示さなければ、その `COPY` はエラーです。
 

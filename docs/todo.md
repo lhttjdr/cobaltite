@@ -327,17 +327,12 @@ Still open:
 
 ## Case of the names of copybooks
 
-Micro Focus and IBM compare the names of copybooks without case here, but their pages say
-otherwise for UNIX. Decide by the platform of the rules (see [semantic-rules.md](semantic-rules.md)),
-not by the host, so that tests can pin both, as for GnuCOBOL (see compatibility.md, "Case of
-names").
+IBM compares the names of copybooks without case here and takes any extension of them; in the
+z/OS UNIX shell its guide says otherwise. Decide by the platform of the rules (see
+[semantic-rules.md](semantic-rules.md)), as for GnuCOBOL and Micro Focus (see compatibility.md,
+"Case of names").
 
-- Micro Focus: `FOLD-COPY-NAME"UPPER"` or `"LOWER"`, by default `NOFOLD-COPY-NAME`, folds the
-  names of texts and libraries, words and literals (HRCDRHCDIR3G). The `DIALECT` sets of the
-  mainframe dialects include `FOLDCOPYNAME"UPPER"` (options.rs).
-  - Names match in their case on UNIX: COPYEXT tells to set "both upper and lower case
-    extensions" for programs from the mainframe, "UNIX only" (HRCDRHCDIR27).
-- IBM, in the z/OS UNIX shell (Enterprise COBOL 6.4 Programming Guide):
+- IBM, Enterprise COBOL 6.4 Programming Guide:
   - "User-defined words are folded to uppercase. Literals are not folded. Because UNIX is case
     sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"
     (p. 440).
