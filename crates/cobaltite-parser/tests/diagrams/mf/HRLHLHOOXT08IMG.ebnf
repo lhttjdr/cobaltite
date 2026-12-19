@@ -1,6 +1,6 @@
 id: HRLHLHOOXT08IMG
 page: HRLHLHOOXT08 メソッド インターフェイス定義 (オブジェクト指向ネイティブ COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: source
 template: CLASS-ID. C1 IS EXTERNAL.
 template: OBJECT.

@@ -1,0 +1,113 @@
+//! What the parser makes of a block. Each part has where it begins, for the line and column of
+//! the messages of Oracle (ORA-06550, ORA-06512).
+
+/// A line and a column, from 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub struct Pos {
+    pub line: u32,
+    pub column: u32,
+}
+
+/// An identifier: an ordinary one in upper case, a quoted one as it is (LR 23, 3-6 to 3-8).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Name {
+    pub text: String,
+    pub at: Pos,
+}
+
+/// plsql_block (LR 23, ch. 14, "Block").
+#[derive(Clone, Debug, PartialEq)]
+pub struct Block {
+    pub labels: Vec<Name>,
+    pub declarations: Vec<Declaration>,
+    pub body: Vec<Statement>,
+    pub at: Pos,
+}
+
+/// A data type as it is written: a name, and its size and scale or other numbers.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DataType {
+    pub name: Vec<Name>,
+    pub sizes: Vec<Size>,
+    /// CHAR or BYTE after the size of VARCHAR2 and CHAR ("Character Data Types").
+    pub semantics: Option<String>,
+    pub at: Pos,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Size {
+    /// A number, with a sign.
+    pub text: String,
+    pub at: Pos,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Declaration {
+    /// Scalar Variable Declaration and Constant Declaration (LR 23, ch. 14).
+    Variable { name: Name, data_type: DataType, constant: bool, not_null: bool, value: Option<Expr> },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Statement {
+    pub labels: Vec<Name>,
+    pub kind: StatementKind,
+    pub at: Pos,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum StatementKind {
+    /// Assignment Statement.
+    Assign { target: Expr, value: Expr },
+    /// NULL Statement.
+    Null,
+    Block(Block),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Expr {
+    pub kind: ExprKind,
+    pub at: Pos,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unary {
+    Plus,
+    Minus,
+    Not,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Binary {
+    Power,
+    Modulo,
+    Times,
+    Divide,
+    Plus,
+    Minus,
+    Concat,
+    Equal,
+    NotEqual,
+    Less,
+    Greater,
+    LessEqual,
+    GreaterEqual,
+    And,
+    Or,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum ExprKind {
+    /// A numeric literal as it is written.
+    Number(String),
+    Text(String),
+    Boolean(bool),
+    Null,
+    /// A name, with the names after its dots.
+    Name(Vec<Name>),
+    Bind(String),
+    /// A name with arguments: a function, or an element of a collection.
+    Call { name: Vec<Name>, arguments: Vec<Expr> },
+    Unary(Unary, Box<Expr>),
+    Binary(Binary, Box<Expr>, Box<Expr>),
+    IsNull { value: Box<Expr>, not: bool },
+}

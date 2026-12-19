@@ -1,6 +1,6 @@
 id: GUID-88A576ED-F9BF-4AA1-8DEB-A197565C68A6
 page: HRLHLHCOMP02 COPY 文, 書き方 4 (富士通の構文)
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: working-storage
 template: {}.
 note: the page has no line of icons. text-name needs a copybook, as one of 01 W1 PIC X. The statement ends with a period (syntax rules for all formats). DISJOINING word-6 JOINING word-7 AS PREFIX is REPLACING LEADING word-6 BY word-7, and AS SUFFIX is REPLACING TRAILING (general rules of format 4).

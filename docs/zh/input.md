@@ -205,7 +205,7 @@ rows = [["SMITH"]]
 
 ### 多行，以及非下一行
 
-带 `PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE` 和 `RELATIVE` 的 `FETCH` 需要带 `SCROLL` 的游标。越过两端的 `FETCH` 之后游标所在的位置，按 Db2 的 SQL Reference 处理。该文档对最后一行之后的 `NEXT` 和第一行之前的 `PRIOR` 给出了两种说法，所以此时与之相关的 `FETCH` 需要自己的条目。
+带 `PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE` 和 `RELATIVE` 的 `FETCH` 需要带 `SCROLL` 的游标。Pro\*COBOL 的可滚动游标，用应答时和用数据库时一样，按 OCI（见下面“Pro\*COBOL 的数据库”）。其他的越过两端的 `FETCH` 之后游标所在的位置，按 Db2 的 SQL Reference 处理。该文档对最后一行之后的 `NEXT` 和第一行之前的 `PRIOR` 给出了两种说法，所以此时与之相关的 `FETCH` 需要自己的条目。
 
 | | Db2：`FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle 和 HiRDB：带表的 `FETCH C INTO ...` |
 | --- | --- | --- |
@@ -574,10 +574,37 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | `WINDOW` | 20（第 xxxii 页） |
 | `GRAPH_TABLE`；没有 `FROM` 的 `SELECT`；`UPDATE` 和 `DELETE` 的 `FROM` 或 `USING`；`RETURNING` 中的 `OLD` 和 `NEW`；`GROUP BY ALL` | 23 |
 | `QUALIFY` | 26 |
+| 作为条件的 `REGEXP_LIKE` | 10.1（第 xxxix 页，6-27） |
+| `LISTAGG ... WITHIN GROUP` | 11.2（5-136） |
+| `FROM` 中的 `CONTAINERS`；作为条件的 `JSON_EXISTS` 和 `JSON_TEXTCONTAINS`；带自身子句的 `JSON_VALUE` 和 `JSON_QUERY` | 12.1（19-6、19-9；6-24、6-27；7-162、7-147） |
+| 分析视图的 `HIERARCHIES`；`LISTAGG` 的 `ON OVERFLOW`；带自身子句的 `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT` 和 `JSON_OBJECTAGG` | 12.2（19-43；7-191；7-153 至 7-159） |
+| `FROM` 中的 `SHARDS`；`FROM` 中的 `ANALYTIC VIEW`；`OVER (HIERARCHY ...)`；作为条件的 `JSON_EQUAL` | 18（第 xxxii 页，19-47；19-41、19-43；5-4；6-26） |
+| 带自身子句的 `JSON_MERGEPATCH`、`JSON_SERIALIZE` 和 `JSON_TRANSFORM` | 19（第 7 章第 151、165、177 页，E96310-34） |
+| 带自身子句的 `JSON_SCALAR` | 20（7-176） |
+| 作为条件的 `TRUE`、`FALSE`、名字或宿主变量（`BOOLEAN`）；带 `USING` 的 `VECTOR_EMBEDDING`；`<->`、`<=>` 和 `<#>` | 23（第 ii 页，第 2 章第 34 页；第 7 章第 490 页；第 4 章第 2 页） |
 
 预编译器的 `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）不是行限制子句，分析视图的 `QUALIFY(...)`（12.2）也不是 26 的 `QUALIFY`。语法在表之后接受闪回子句（`AS OF`、`VERSIONS BETWEEN`）和连接的分区，所以它们都不会被当作别名；`CONNECT BY` 的 `PRIOR`、`INSERT ALL` 和 `GROUP BY ALL` 的 `ALL`，以及 `UPDATE` 和 `DELETE` 连接用的 `FROM` 或 `USING` 不是名字，所以不会作为 PL/SQL 保留字报告。
 
-不检查的：函数调用（正则表达式、`LISTAGG`、`IS JSON` 和 `JSON_TABLE` 以外的 JSON 函数、向量函数），因为函数可能是用户自己的；SQL 宏（19），它们是函数声明；`CONTAINERS`（12.1）和 `SHARDS`（18）；分析视图和层次结构（12.2、18）；伪列 `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`（10.1），在此之前它们是名字；按别名或位置的 `GROUP BY`（23），其语法与旧发行版相同；以及作为值的 `TRUE` 和 `FALSE`（23），在此之前它们可以是名字。
+这里原先列为不检查的其余各项，已于 2026-12-19 按各发行版的 SQL Reference 判定（测试 `oracle_sql_of_pro_cobol`）。
+
+报告，因为没有哪个名字有这种语法：
+
+- 带有自身子句的函数调用：括号中紧跟在值后面的单词，或紧挨在字符串前面的单词，如 `JSON_VALUE(D, '$.a' RETURNING NUMBER)`。用户函数的形式是 `name ( [DISTINCT | ALL] expr, ... )`，不能有这些（user_defined_function::=，SQL Reference 9.2 的 6-222）。
+- 作为条件的 `REGEXP_LIKE`、`JSON_EXISTS`、`JSON_TEXTCONTAINS` 或 `JSON_EQUAL` 调用。23 之前用户函数不能作为条件："Oracle SQL does not support calling of functions with boolean parameters or returns"（9.2 的 6-222）。
+- 单独作为条件的 `TRUE`、`FALSE`、名字或宿主变量，如 `WHERE TRUE` 或 `CASE WHEN :X THEN`：23 之前没有值能作为条件。
+- 作为 `FROM` 中的表的 `CONTAINERS(...)` 和 `SHARDS(...)`，以及 `HIERARCHIES (...)`、`ANALYTIC VIEW (...)` 和 `OVER (HIERARCHY ...)`：在各自的发行版之前，表引用和窗口都没有这种形式。
+
+不报告，因为它们可能是名字；预编译器接受它们，由数据库判断：
+
+- 括号中只有表达式的调用，如 `REGEXP_SUBSTR(A, 'x')`、`JSON_VALUE(D, '$.a')` 或 `VECTOR_DISTANCE(A, B, COSINE)`。用户函数的语法相同，"anywhere SQL functions can appear"（9.2 的 6-222）。
+- `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`（10.1），以及作为值的 `TRUE` 和 `FALSE`（23）。它们都不在之前各发行版的保留字中（9.2 的附录 C，C-1 至 C-4），所以都可以是列或没有参数的函数（Name Precedence，9.2 的 6-224）。
+- 从 23 起，作为条件的任何函数调用，因为那时函数可以返回 `BOOLEAN`。
+
+仍不检查：
+
+- SQL 宏（19），它们是函数的声明，不是这些语句的语法。
+- 按别名或位置的 `GROUP BY`（23），其语法与旧发行版相同。
+- Oracle 其他带有自身子句的函数（XML 函数、`EXTRACT` 等），上表中还没有它们的发行版（todo.md）。
 
 ### 同一源文件的程序
 
@@ -699,6 +726,12 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
 
 - `OPEN` 执行查询但不取任何行；之后每个 `FETCH` 取自己的那一行。因此某一行的错误随该行的 `FETCH` 出现，选择列表中的 `NEXTVAL` 只对取到的行求值。`SQLERRD(3)` 计到目前为止取到的行数。
+- 声明了 `SCROLL` 的游标是 OCI 的可滚动游标（Pro\*COBOL Programmer's Guide 23，5.6.1.3）。
+  - `FETCH` 的 `FIRST`、`PRIOR`、`NEXT`、`LAST`、`CURRENT`、`ABSOLUTE n` 和 `RELATIVE n` 把游标移到某一行并取出该行。行号从 1 开始，`CURRENT` 就是 `RELATIVE 0`（OCI Programmer's Guide 19c 的“About Using Scrollable Cursors in OCI”、OCIStmtFetch2）。`BEFORE` 和 `AFTER` 是 Db2 的，被拒绝。
+  - 没有取到行的 `FETCH` 为 NOT FOUND：+1403，MODE=ANSI、ANSI14 或 ANSI13 时为 +100。Oracle Database Free 对 `ABSOLUTE 0` 和 `ABSOLUTE -1` 也给出 NOT FOUND。
+  - `SQLERRD(3)` 是 `OPEN` 以来该游标取到过的最大行号（同一运行库的 Pro\*C/C++ Programmer's Guide 19c，8.4.4）。
+  - 越过行之后的 `FETCH` 之后游标的位置，用应答时和用数据库时一样被拒绝：没有手册说明。经 ODPI-C，Oracle Free 在越过 5 行的 `NEXT` 之后对 `CURRENT` 给出 NOT FOUND、对 `PRIOR` 给出第 4 行，但那是 ODPI-C 自己的计数（`dpiStmt_scroll`），不是 Oracle 的。查过而没有说明的：OCI Programmer's Guide 19c 的 `OCIStmtFetch2`；Pro\*C/C++ Programmer's Guide 19c 的 6.6.1.3、8.4.4；Pro\*COBOL Programmer's Guide 8.1.5 到 26 的 23，5.6.1.3。不依赖位置（`FIRST`、`LAST`、`ABSOLUTE`）的 `FETCH` 照常进行。
+  - 测试：apps/cobaltite-cli/tests/oracle/scroll.cbl 和 oracle-refused/scroll-beyond.cbl。
 - 没有处理任何行的语句：
   - `UPDATE` 和 `DELETE` 没有处理任何行时为 NOT FOUND：+1403，MODE=ANSI、ANSI14 或 ANSI13 时为 +100（G 8-7、8-15）。静态和动态 SQL 都一样。
   - `INSERT` 没有插入任何行时，MODE=ANSI、ANSI14 或 ANSI13 下为 +100（8-7），MODE=ORACLE 下正常结束。
@@ -706,7 +739,14 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 - 带 `RETURNING` 或 `RETURN ... INTO` 的 `INSERT`、`UPDATE` 和 `DELETE` 把数据库返回的值放入 `INTO` 的宿主变量，与 `SELECT ... INTO` 取得其行相同（G 5-7、E-24、E-42、E-65）。
   - NULL 把指示变量设为 -1。
   - 没有行时宿主变量保持原值，`UPDATE` 和 `DELETE` 为 NOT FOUND。
-  - 多于一行会被拒绝。每个值都将放入绑定数组（SQL Language Reference 23，returning_clause），而不是表的宿主变量此时得到什么，Guide 没有说明。
+  - 多于一行会被拒绝，用应答时和用数据库时都一样。此时不是表的宿主变量得到什么，由 Pro*COBOL 的运行库 SQLLIB 决定，而不是由服务器决定：服务器返回所有行，ODPI-C 全部取得而不报错。查过而没有说明的：
+    - Programmer's Guide 8.1.5 到 26 的“DML Returning Clause”（10.2 的 5-7，23 的 5.3.3）；8.0.5 没有 RETURNING。
+    - 附录 E 的 DELETE、INSERT 和 UPDATE（10.2 的 E-24、E-42、E-65）。
+    - SQL Language Reference 23 的 returning_clause，多行时用绑定数组。
+    - 同一运行库的 Pro*C/C++ Programmer's Guide：19c（6.4）和 23ai 的“The DML Returning Clause”，其中关于多行的话只针对 ANSI 动态 SQL；8.0、8.1.5、9.2 和 19c 的“Host Arrays”。
+    - SELECT_ERROR、SQL-02112 和 ORA-01422（Pro*COBOL 和 Pro*C 的 Guide，Error Messages 8.0.5 到 21）：都只针对 `SELECT ... INTO`。
+    - Programmer's Guide to the Oracle Precompilers 1.8 和 Pro*COBOL Supplement 1.8：没有 RETURNING。
+    - OCI Programmer's Guide 9.2 和 19c 的“Array Interface for DML RETURNING Statements”：一行的缓冲区得到多行时返回 OCI_SUCCESS_WITH_INFO，DML 已完成。SQLLIB 是否传递它、宿主变量留下哪一行，没有任何一页说明。
 - `CURRENT OF` 指游标最后取到的那一行（G 4-6、5-12）。
   - `CURRENT OF` 所指的游标如果没有 `FOR UPDATE`，就像 Pro*COBOL 那样加上（3-16）。它的查询把每一行的 ROWID 一起带回。
   - `COMMIT` 或 `ROLLBACK` 之后从 `FOR UPDATE` 游标 `FETCH`，结果由数据库给出：ORA-01002 “fetch out of sequence”（3-16）。
@@ -716,9 +756,29 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 - PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
 - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
 
-尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`、可滚动游标和 `NEXT` 以外的 `FETCH`，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。
+
+### PL/SQL 解释器
+
+PL/SQL 块也可以由 Cobaltite 自己的解释器（crates/cobaltite-plsql）执行，不交给数据库。没有数据库时，Pro\*COBOL 的块在描述输入里既没有 answer、也没有 `other-sql` 时由它执行；有 answer 时先用 answer。有 `[database]` 时，`plsql = "interpreter"` 起同样的作用，其他语句仍交给数据库；默认值 `plsql = "database"` 把块交给数据库。
+
+- 解释器对照 Oracle AI Database 26ai Free（23.26.4）检查，只运行 Pro\*COBOL 23 和 26 的块。
+- 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+
+解释器的用例（Oracle Database 也跑同一批）在 `crates/cobaltite-plsql/tests/cases/*.toml`；第二份实现也可以跑。每个 `[[case]]` 有：
+
+| 键 | 含义 |
+|---|---|
+| `name`、`manual` | 演示什么，以及手册的版本和页码 |
+| `block` | 块的文本，绑定变量 `:1`、`:2`…… 按首次出现的顺序编号 |
+| `binds` | 每个绑定变量一项，按上述顺序：`type = "number"` 或 `"text"`，`value` 为文本，NULL 省略 |
+| `gives` | 块执行后各绑定变量的值：`{ value = "..." }`，NULL 为 `{}` |
+| `error`、`message` | ORA 码和消息各行；以 `...` 结尾的行表示行首，最后一行 `...` 表示后面还有任意多行 |
+| `refused` | `not supported yet` 消息的一部分；Oracle Database 不跑这个用例 |
+| `oracle = false` | 手册有结论而 Oracle Database Free 23.26.4 做得不同的用例；Oracle Database 不跑它 |
 
 ### OpenESQL
 
@@ -780,6 +840,8 @@ sets = { DEPT = "SALES" }
 - `rows` 是第一个，`result-sets = [[["C"]], []]` 是其后的各个结果集，每个都是行的列表。
 - 一个结果集的最后一行之后，`FETCH` 一直给出 100，直到 `GET NEXT RESULT SET` 使下一个结果集可用并给出 0；没有下一个时它给出 100 和 `02000`。
 - 其前的 `AT` 被拒绝，因为页面只说明没有它时语句在游标的数据库执行。
+
+由多个查询组成、每个后面跟 `;` 的游标，每个查询给出一个结果集（GUID-F76DC9CA）。它的 `statement` 是全部查询的文本，如 `"SELECT A FROM T; SELECT B FROM U;"`；其 `OPEN` 的答案中，第一个结果集写在 `rows` 中，其余的写在 `result-sets` 中。
 
 #### 日期和时间
 

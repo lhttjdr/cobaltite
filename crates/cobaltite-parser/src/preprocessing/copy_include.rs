@@ -272,6 +272,12 @@ impl CopyInclude {
             }
         }
         let library_name = statement::all_text_of(copy, "libraryName");
+        // FOLD-COPY-NAME of Micro Focus: the text and library names, words or literals, are
+        // converted to that case before the copybook is looked for (HRCDRHCDIR3G). The messages
+        // keep the names as written.
+        let fold = |name: &str| self.dialect.map_or_else(|| name.to_string(), |d| d.fold_copy_name(name));
+        let lookup_name = fold(&text_name);
+        let lookup_library = library_name.as_deref().map(fold);
         // Formats 2 to 4 of Micro Focus have no dialect icon (HRLHLHCOMP02 of Visual COBOL 7.0, in
         // English, and 11.0), so they are there where their words are reserved: from MF"13" of the
         // products whose table has them (HRLHLHARES01U005), not with NOMF.
@@ -308,10 +314,10 @@ impl CopyInclude {
             _ => None,
         };
         let locate = |library: Option<&str>| match (&in_library, library) {
-            (Some(folders), Some(_)) => locate_in_library(&text_name, file.as_deref(), folders, &extensions),
-            _ => self.project.locate_copybook_in_order(&text_name, library, file.as_deref(), first, &extensions),
+            (Some(folders), Some(_)) => locate_in_library(&lookup_name, file.as_deref(), folders, &extensions),
+            _ => self.project.locate_copybook_in_order(&lookup_name, library, file.as_deref(), first, &extensions),
         };
-        let mut found = locate(library_name.as_deref());
+        let mut found = locate(lookup_library.as_deref());
         if matches!(found, Ok(None)) && self.ignores_missing_libraries {
             if let Some(library) = &library_name {
                 found = locate(None);
@@ -328,7 +334,7 @@ impl CopyInclude {
             }
         };
         // Not for a library: its folders are those which are looked in.
-        let beside = || in_library.is_none().then(|| self.next_to_the_program(&text_name, library_name.as_deref(), file.as_deref(), first, &extensions)).flatten();
+        let beside = || in_library.is_none().then(|| self.next_to_the_program(&lookup_name, lookup_library.as_deref(), file.as_deref(), first, &extensions)).flatten();
         let Some(copybook) = found else {
             let hint = beside().unwrap_or_default();
             let library = library_name.as_deref().map(|l| format!(" in {l}")).unwrap_or_default();

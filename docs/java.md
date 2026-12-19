@@ -38,18 +38,24 @@ interpreter decides what is right, and the tests compare with it.
 
 ## Decisions
 
+### Numbers and arithmetic
+
 - **Numbers** are `int`, `long` or `BigDecimal` by the range of their values.
   Text is kept without spaces at the end.
-- **`COMP-1` and `COMP-2`** are `float` and `double`, by the rules of GnuCOBOL. Java would
-  round each result, so what is computed from them is a `BigDecimal` with all digits
-  (`Cobol.exact`), and `Cobol.toDouble` cuts off what has no room. Only the program knows how many
-  decimals such a number has, so a quotient which needs that is `Cobol.quotient`, and what it is made of gets
-  its decimals with `setScale` (`Translator::exact`). `Cobol.compareFloating` is for two
-  items or literals which are also equal if they differ a little. As characters they are the
-  bytes of the number (`Format` in `stored.rs`). For Micro Focus `DISPLAY` shows them with an exponent, with 8 and
-  18 digits, such as `-.12500000E-01` (`Cobol.showWithExponent`). The IR refuses computing and comparing with them for
-  Micro Focus, as no manual tells how that is done ([semantic-rules.md](semantic-rules.md)), so they are only moved,
-  shown and in groups.
+- **`COMP-1` and `COMP-2`** are `float` and `double`, by the rules of GnuCOBOL.
+  - Java would round each result, so what is computed from them is a `BigDecimal` with all
+    digits (`Cobol.exact`), and `Cobol.toDouble` cuts off what has no room.
+  - Only the program knows how many decimals such a number has, so a quotient which needs
+    that is `Cobol.quotient`, and what it is made of gets its decimals with `setScale`
+    (`Translator::exact`).
+  - `Cobol.compareFloating` is for two items or literals which are also equal if they differ
+    a little.
+  - As characters they are the bytes of the number (`Format` in `stored.rs`).
+  - For Micro Focus `DISPLAY` shows them with an exponent, with 8 and 18 digits, such as
+    `-.12500000E-01` (`Cobol.showWithExponent`).
+  - The IR refuses computing and comparing with them for Micro Focus, as no manual tells how
+    that is done ([semantic-rules.md](semantic-rules.md)), so they are only moved, shown and
+    in groups.
 - **Floating point of IBM** is hexadecimal, and a `HexFloat` (`hexadecimal.rs`). If something in an
   expression is in floating point, or an item which gets the result is, then all of it is computed
   with them, as IBM does it. So are functions such as `SQRT`. The digits are those which the
@@ -64,13 +70,16 @@ interpreter decides what is right, and the tests compare with it.
   is a `Functions.NoPower`, which is caught as division by zero is. With `ON SIZE ERROR` the statement is in a
   `try` (`compute_parts_checked`). Zero to the power of zero is stored as one, but is still a size error there:
   `Functions.power` sets `Functions.zeroPower` then, which the statement sets to false before.
-- **The subscript ALL** is a stream of all occurrences, made into an array for the function (`every` in
-  `functions.rs`). For IBM each step of a sum has no more digits before the point than the most digits
-  (30) leave besides the decimals of the arguments, as in the interpreter. Where a sum or a range can have
-  more, `HexFloat.limitedSum` and `HexFloat.limited` throw a `HexFloat.SizeError`, so `ON SIZE ERROR` is in
-  a `try`. For IBM other arguments are computed as anywhere else, with the digits of each step. Where IBM
-  computes the function in floating point, for an item in floating point or for `MEAN` and the like, it is a
-  `HexFloat[]` (`every_hexadecimal`, `all_arguments` in `hexadecimal.rs`).
+- **The subscript ALL** is a stream of all occurrences, made into an array for the function
+  (`every` in `functions.rs`).
+  - For IBM each step of a sum has no more digits before the point than the most digits (30)
+    leave besides the decimals of the arguments, as in the interpreter. Where a sum or a range
+    can have more, `HexFloat.limitedSum` and `HexFloat.limited` throw a `HexFloat.SizeError`,
+    so `ON SIZE ERROR` is in a `try`.
+  - For IBM other arguments are computed as anywhere else, with the digits of each step.
+  - Where IBM computes the function in floating point, for an item in floating point or for
+    `MEAN` and the like, it is a `HexFloat[]` (`every_hexadecimal`, `all_arguments` in
+    `hexadecimal.rs`).
 - **DISPLAY of a function which gives a number** shows it as GnuCOBOL does, with `Cobol.shownComputed`: the
   digits of a binary number which has room for it, or as many as are needed. `MAX`, `MIN` and `MEDIAN` show the
   argument which they are, also one which the subscript ALL stands for: `shown_arguments` makes a `String[]` of
@@ -80,12 +89,69 @@ interpreter decides what is right, and the tests compare with it.
   at first. It is called just once for each statement. Where `DISPLAY` shows an argument of `MAX` or `MIN` and
   `RANDOM` is among them, the position is computed first, then the state is put back and the arguments are
   computed again for what is shown, as the interpreter does (`Functions.pickedAgain`).
+- **The rules of compilers** are asked for where they matter, as `self.ir.rules`.
+  - With exact arithmetic (GnuCOBOL) a quotient has the decimals which its target needs, or
+    all if the divisor is a literal such as 100. If something else is computed from it, it
+    has 38 decimals, and more if the dividend has more than the divisor (`decimals_of`).
+    Where that depends on the result of a function, such as `NUMVAL`, the program finds out,
+    as for floating point.
+    - Division by zero, which changes nothing there, becomes an `if`. If there is also a
+      function which can end the program, takes long or is `RANDOM`, nothing can be tested
+      before: then it is a `Functions.DivisionByZero`, which is caught (`unless_any_is_zero`).
+    - Zero in `MOD` and `REM` ends the program there, also with `ON SIZE ERROR`.
+  - For Micro Focus each result is cut to 40 digits, a quotient too (`Cobol.forty`,
+    `Cobol.fortyQuotient`), and its `COMP-5` and `COMP-X` keep the last bytes of a number
+    with its sign (`stored_as`); `ON SIZE ERROR` goes by their picture.
+    - `BINARY(n)`, `COMP-5(n)` and `COMP-X` are declared as the IR stores them
+      (`number_of_item`).
+    - A power is exact and then cut to 40 digits, and 1 is divided by it for a negative
+      exponent (`Functions.fortyPower`); 0 to a power which is not above zero is a
+      `Functions.NoPower`, caught as a size error.
+- **A size error with several targets** sets a `boolean sizeError`, and `ON SIZE ERROR` is chosen by it at the
+  end. A target which does not fit, or whose own division is by zero, is left as it was, and the others are
+  stored. `ADD` and `SUBTRACT CORRESPONDING` share the flag among their pairs. `DIVIDE ... REMAINDER` with
+  `ROUNDED` or `ON SIZE ERROR` divides twice, as the remainder is that of the quotient which is not rounded;
+  after a size error of the quotient only GnuCOBOL still stores the remainder (`divide_by_store`). For a
+  picture with `P` only its digits are tested and stored, and for a numeric-edited item the digits of its
+  picture before the point (`checked_value`).
+- **MOVE of a numeric-edited item to a number** is `Cobol.deEdit`, a port of `Editing::number` of
+  the interpreter. It gets the symbols of the picture as `Editing::symbol_codes` gives them, so the picture is
+  read only once, in the runtime of the interpreter (`de_edited`). `Cobol.edit` still reads the picture itself.
+
+### Control flow
+
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
   there are jumps which are not just an early return, a method gives the next
   paragraph, and a loop goes on with it.
 - **PERFORM which is executed again before it has come back** does in Java what
   it does with GnuCOBOL. The interpreter does as Enterprise COBOL does. A note
   (`AGAIN`) tells of it.
+- **PERFORM WITH TEST AFTER VARYING with AFTER** is a `while (true)` whose end tests the innermost
+  item first, and goes on with `continue` (`perform_varying_after`).
+- **`SEARCH`** is a `while (true)` loop, as the interpreter has it (`cobaltite-ir/src/searching.rs`): `AT END` when
+  the index is past the occurrences there were at the start, each `WHEN` in turn, then the index and the item of
+  `VARYING` go on. `SEARCH ALL` halves the part of the table which is left with `low` and `high`, key by key.
+  `EXIT PERFORM` in a `WHEN` leaves the inline `PERFORM` by its label.
+- **ALTER** puts the constant of the paragraph into a field for the paragraph whose `GO TO` it
+  changes, which is `null` where it went at first; the `GO TO` returns it, as other jumps do,
+  if it is not `null`, and one without a name does nothing until then (`procedures.rs`).
+  - Where the rules renew independent segments (IBM, Micro Focus, the standard) and such a
+    `GO TO` is in one, the field `segment` has the segment which control is in, 0 if none.
+  - Each paragraph of a segment from 50 renews its `GO TO`s when control comes in from
+    another one, by `PERFORM`, `GO TO` or from the end of the one before, and puts its number
+    there; the others put 0 there.
+  - Control which comes back from what was performed is in its segment again without
+    renewing it, as in the interpreter.
+- **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
+  `return`, or the exception `GoBack` if it is inside of a performed paragraph.
+- **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
+  on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
+  a line of the Java source the place of the COBOL statement it was translated from (the file as given to
+  `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
+  `Cobol.failed` looks up the first frame of a translated class in it.
+
+### Programs and calls
+
 - **CALL:** a called class has one object, `program`, as it keeps its data
   between calls. Parameters are its fields: the caller sets them, calls `run()`,
   and takes back those which can be changed there. That is a copy, which is as good
@@ -98,56 +164,6 @@ interpreter decides what is right, and the tests compare with it.
   them when the program is called, and a copy `BY CONTENT` may only fill a part of them. Their bytes are read only where
   the program reads the parameter, so a number which is not one ends the program there, by `run.invalid-zoned`, as in
   the interpreter.
-- **Reports** (`reports.rs`): the IR makes the statements for them of other operations, on places which no item
-  has (`ReportStorage`). LINE-COUNTER, PAGE-COUNTER, the counters of SUM and what is known of the controls are fields;
-  each line which is printed is a `Cobol.Area`, whose items have methods as those of an area have. Each routine of
-  the IR, such as what prints a group, is a method: its blocks are the cases of a `switch` in a loop where control
-  goes back, else one after the other. `CobolFile.print` and `printPage` print the lines and go to the next page, as
-  the interpreter does.
-- **Nested programs** are inner classes, with one object in the program around
-  them. So they use GLOBAL data as fields, like that one does. No name is used
-  twice in a source unit, apart from `run` and `closeFiles`.
-- **Native OO COBOL of Micro Focus** (`objects.rs`): a class is a Java class whose one object, `program`,
-  has the class WORKING-STORAGE, and whose `KIND` tells `Cobol.Objects` of the runtime how its objects are made and
-  which methods it has. Its CLASS-OBJECT paragraph is the inner class `Factory`, its OBJECT paragraph `Instance`;
-  each object, and each class object, has one of them for each class of its hierarchy, as in the interpreter. A
-  method is an inner class of these, and each invocation is a new object of it, so a method can invoke itself. An
-  object reference is a `long`, the number of its object from 1, 0 for none, so "hash" gives what it gives in the
-  interpreter. `INVOKE` asks `Cobol.Objects` for the method, which also does what Base, Behavior, the NilObject,
-  CharacterArray, ByteArray, the collections Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet
-  and IdentitySet, Association and the intrinsic classes do, as the class library of cobaltite-runtime does them, with
-  the same messages; a class of CLASS-CONTROL as an argument is a local variable which `Cobol.Objects.libraryClass`
-  gives; a method of the class library reads an argument, and puts characters into the item after `RETURNING`, in its
-  `Cobol.Area`, so that each data item of `INVOKE` has one. The methods which can have the name are then called as programs are, `doesNotUnderstand` without the arguments, between `Cobol.Objects.understanding` and `understood`, which keep the message for "whatdidntIUnderstand".
-  The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)), is static fields of its class, and so is that of an object or class object with -W, which all its objects share. The
-  `PROCEDURE DIVISION` of a class is `initialize` of its `KIND`, executed before the first message, those of the
-  classes it inherits from first. A paragraph of a class which inherits `WITH DATA` extends that of the other class,
-  whose fields are its copied items. A class extension has a `KIND` whose `extended` is the class it extends, which
-  lists it in `extensions`; a `CALL` of its name, as a literal or in an item, registers it with `Cobol.Objects`, which
-  then looks for its methods after those of the class and tells as the interpreter does when one is invoked before
-  that, or a class has a method twice with its extensions. An invocation of one is in a new `Factory` or `Instance`
-  of the extension for the object, which has no data of its own; `WITH DATA` it points to that of the class it
-  extends. `SUPER` in it is of that class. Refused: a group,
-  table or redefinition which a class inherits `WITH DATA`; the `PROCEDURE DIVISION` of a
-  class extension, which the IR refuses too; "copy" of an object whose data has groups or tables (when it is executed); two methods of one
-  paragraph whose names differ only in case. SortedCollection, Callback, entryCallback and the ExceptionManager
-  execute methods written in COBOL: the sort method and "lessThanOrEqual" (opfwcl, rhclex05), the method of a Callback
-  (clcalb05), the program of an entryCallback (clentr08) and the exception handler (clexpt06, 20.2). A method or a
-  program then implements `Cobol.Objects.Entered`, by which the runtime gives it the arguments and calls it; an
-  argument which is an object reference carries how to read and set it, as a Callback keeps its address, and
-  `Cobol.Objects.entries`, which `INVOKE` sets, gives the programs which an entryCallback can call, as the program
-  finds them. A literal argument of a method of the class library is in a `Cobol.Area` of its own, as BY CONTENT copies
-  it. Refused when it is executed: an item which is not an object reference after `RETURNING` of "invoke" of a
-  Callback or an entryCallback, whose `RETURNING` the method would share. `ON EXCEPTION` of
-  `INVOKE` is not in the general format of Micro Focus (HRLHLHPDF90D), and the IR refuses it; no other manual was
-  found which has it: searched were the Server Express 4.0 SP2 manuals on amc.rocketsoftware.co.jp (`lrpdf9` and
-  `lrooxt` are not there, `opclap` tells only that `doesNotUnderstand` of Base raises an exception), with "Micro
-  Focus COBOL INVOKE statement "ON EXCEPTION" object oriented". Object-oriented COBOL of IBM is refused: its classes are Java classes on z/OS, whose
-  methods are told apart by their signatures, and Java code for them would have to be written to fit those classes.
-- **CANCEL** makes a new object. Files of the program are closed before, with
-  `closeFiles()`. If the name is in an item it is a `switch`, as for `CALL`.
-- **MOVE to several items** takes what is moved again for each of them. It is refused
-  if setting one of them can change that.
 - **CALL of a name in an item** is a `switch` with all given programs whose
   parameters fit, and which cannot be active already. A note names them.
   For IBM the item finds a program in this one by its own name, and one which is not in
@@ -157,91 +173,260 @@ interpreter decides what is right, and the tests compare with it.
 - **CALL with a literal and NODYNAM** of IBM: the class of the program keeps in
   `calledDynamically` how it was called, as long as the program is there. A program called
   both so and dynamically would be there twice, and is refused when that happens.
+- **ON EXCEPTION** is left out, with a note: the programs are all there.
+- **CANCEL** makes a new object. Files of the program are closed before, with
+  `closeFiles()`. If the name is in an item it is a `switch`, as for `CALL`.
+- **Nested programs** are inner classes, with one object in the program around
+  them. So they use GLOBAL data as fields, like that one does. No name is used
+  twice in a source unit, apart from `run` and `closeFiles`.
 - **LOCAL-STORAGE** are fields which `run()` sets first, with `startLocalStorage()`.
-- **Recursive programs** have one object as well. A `CALL` of one which can be running keeps what the running call has
-  of its own with `saveFrame()`: its LOCAL-STORAGE and the items of `DECLARE` and of parameterized sections (the
-  objects which `startLocalStorage()` made), its parameters and
-  the item after RETURNING (the characters of a group or an area), where its LINKAGE records are, and the counters of
-  loops. After the call it takes what is given back into local variables, gives the frame back with
-  `restoreFrame()`, and only then stores into the items of the caller, which can be those of the frame (`recursion.rs`).
-  Programs in it have one object each, as the interpreter has one storage for them. A call of one which uses pointers
-  or has parameters `BY REFERENCE` of sections is refused, as the interpreter does not give addresses to such a frame.
+- **Recursive programs** have one object as well.
+  - A `CALL` of one which can be running keeps what the running call has of its own with
+    `saveFrame()`: its LOCAL-STORAGE and the items of `DECLARE` and of parameterized sections
+    (the objects which `startLocalStorage()` made), its parameters and the item after
+    RETURNING (the characters of a group or an area), where its LINKAGE records are, and the
+    counters of loops.
+  - After the call it takes what is given back into local variables, gives the frame back
+    with `restoreFrame()`, and only then stores into the items of the caller, which can be
+    those of the frame (`recursion.rs`).
+  - Programs in it have one object each, as the interpreter has one storage for them.
+  - A call of one which uses pointers or has parameters `BY REFERENCE` of sections is
+    refused, as the interpreter does not give addresses to such a frame.
 - **Parameterized sections** of Micro Focus are methods as other sections. Their parameters, RETURNING item and
   DECLARE items are fields. A PERFORM, also of a section as a function, computes the arguments into local variables,
   keeps the fields of the section in others, sets the parameters, calls the method and gives the fields back what they
   had, so a section can perform itself (`sections.rs`). A parameter `BY REFERENCE` is a `Cobol.Area` which shares the
   storage of the argument, an area as well, until its frame is given back, so the section also sees what it changes by
   the name of the argument; `BY CONTENT` copies into it. Control which goes on into such a section throws an `IllegalStateException`.
-- **ALTER** puts the constant of the paragraph into a field for the paragraph whose `GO TO` it changes, which is
-  `null` where it went at first; the `GO TO` returns it, as other jumps do, if it is not `null`, and one without a name
-  does nothing until then (`procedures.rs`). Where the rules renew independent segments (IBM, Micro Focus, the
-  standard) and such a `GO TO` is in one, the field `segment` has the segment which control is in, 0 if none. Each
-  paragraph of a segment from 50 renews its `GO TO`s when control comes in from another one, by `PERFORM`, `GO TO` or
-  from the end of the one before, and puts its number there; the others put 0 there. Control which comes back from
-  what was performed is in its segment again without renewing it, as in the interpreter.
-- **Pointers** are `long` numbers: the addresses which the interpreter gives (`pointers.rs`, `Cobol.Addresses`). A piece of
-  storage, a record, gets one when the program first asks for it, from 0x10000 on and 16 bytes after the end of the one
-  before rounded up to 16, so a program shows the same addresses in Java as with `cobaltite run`. A record whose address
-  the program takes, or which is where a pointer says, is a `Cobol.Area`. One of the `LINKAGE SECTION` starts as
-  `Cobol.Area.unset`, and `pointTo` finds the storage at the address. It need not fit there, as in the interpreter: only
-  what is used has to be in it, so a part by reference modification is read and written alone. An address of no
-  storage, or of storage which is gone, ends the program where it is used. `DISPLAY` shows `0x` and 16 hexadecimal
-  digits for GnuCOBOL, else 10 digits; addresses are compared as numbers without a sign; `SET UP BY` and `DOWN BY` add,
-  for Micro Focus only within the record. In a group, or in a record kept in bytes, a pointer has the bytes of the
-  address in the byte order of the rules, and one of 4 bytes ends the program if the address does not fit. After
-  `CANCEL`, and for `LOCAL-STORAGE` after the call, `forgetStorage()` and `forgetLocalStorage()` forget the addresses of
-  the storage. A parameter whose address the program uses is where the argument is: the caller works out the address
-  of the argument, whose record is a `Cobol.Area` for that, and the parameter gets it by `pointTo` before `run()`, in the
-  order of the records, as the interpreter does when the program starts. So what the program puts there the caller has
-  at once, a missing argument gives `NULL` (for IBM one without an address ends the program), and `SET ADDRESS OF` the
-  parameter only changes where the program looks. A copy `BY CONTENT` or `BY VALUE` for it is a new `Cobol.Area` with
-  an address of its own, forgotten after `run()`. A parameter which the program only passes on to one whose address is
-  used is shared with the argument together with its piece of storage (`Cobol.shareWith(parameter, area, first, size)`), and
-  `Cobol.addressShared` gives the address from that piece; so does a parameter of a parameterized section whose address
-  is used, and its copy `BY CONTENT` is a `Cobol.copyAt` for each argument, the same storage each time, as in the
-  interpreter. Refused: a record where a pointer says passed on to such a parameter, as it is not known which storage
-  it is in. `ALLOCATE` gives new storage, with zeros or
-  what `INITIALIZED` puts there, as a `Cobol.Area` with an address of its own; as in the interpreter a power of 2 is
-  kept for it, of at most 2^30 bytes in all, and without room the pointer gets `NULL`. `FREE` forgets its addresses and
-  makes the pointer `NULL`; an address which `ALLOCATE` did not give ends the program, but for GnuCOBOL nothing happens.
-  An argument in a record where a pointer says is shared with the parameter, so that it is gone for the program called
-  when that storage is freed. `SET ... TO ENTRY` gives a program an address from the same numbers, the same each time,
-  in a table from addresses to programs, where `CALL` through the pointer finds it; `CANCEL` takes it away, but for
-  GnuCOBOL. A program in another one has no address and is refused, as is an unknown name, which is `NULL` for GnuCOBOL.
-
-  Where the interpreter gives an address (`crates/cobaltite-interp/src`), and where Java does:
-
-  | Where | Interpreter | Java |
-  | --- | --- | --- |
-  | `ADDRESS OF` an item: `SET`, comparisons, `INITIALIZE ... REPLACING DATA-POINTER`, `CALL ... ADDRESS OF` | `address`, `address_at` in `pointers.rs` | `Cobol.address`, `Cobol.addressIn` from `pointer_value` in `pointers.rs` |
-  | A parameter whose address the program uses, when it starts | `tell_addresses` in `pointers.rs` | `tell_addresses` in `calls.rs`: `pointTo` before `run()` |
-  | `GIVING ADDRESS OF` of `GOBACK` and `EXIT PROGRAM` (Micro Focus) | `address` | `give_back` in `calls.rs` |
-  | `ALLOCATE` | `new_storage` in `pointers.rs` | `Cobol.Addresses.allocate` from `allocate` in `pointers.rs` |
-  | `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | `Cobol.Addresses.ofProgram` from `program_address` in `calls.rs` |
-  | `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | ✘ Java has no `EXEC SQL` |
-  | `EXEC CICS ADDRESS`, `GETMAIN`, `DFHCOMMAREA` | `cics.rs` | ✘ Java has no `EXEC CICS` |
-  | The PCB of DL/I | `dli.rs` | ✘ Java has no `EXEC DLI` |
-- **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
-  `return`, or the exception `GoBack` if it is inside of a performed paragraph.
-- **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
-  on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
-  a line of the Java source the place of the COBOL statement it was translated from (the file as given to
-  `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
-  `Cobol.failed` looks up the first frame of a translated class in it.
-- **ON EXCEPTION** is left out, with a note: the programs are all there.
 - **RETURN-CODE** is one field for a program and those in it. Otherwise it is handed
   on after each call if any of the programs uses it. For GnuCOBOL `CALL ... RETURNING` of a
   program without `RETURNING` in its header moves its field to the item, and the one which calls
   keeps its own.
 - **The system area of Micro Focus:** a program which has no `RETURNING` in its header and
   `GIVING` after `GOBACK` or `EXIT PROGRAM` keeps the number given in `givenArea`, and
-  `systemArea()` gives that, or else its RETURN-CODE. After the call the item after `GIVING` or
-  `RETURNING` gets it, or else the RETURN-CODE of the program which called; the program which runs
-  first gives it to `System.exit`. An integer in `COMP-5` is given as its value; another item as its
-  bytes, which `givenArea` has as `COMP-5` of the size of the area would, and `GIVING ADDRESS OF` as the address.
-  `givenKind` tells the type and usage of what was given, as the interpreter tells them apart: the item after
-  `GIVING` of the `CALL` has to have the same, or the program ends, and gets the bytes (`area_kind` in `calls.rs`).
-  RETURN-CODE gets them as a `MOVE` of what was given, which is refused for what is not an integer.
+  `systemArea()` gives that, or else its RETURN-CODE.
+  - After the call the item after `GIVING` or `RETURNING` gets it, or else the RETURN-CODE of
+    the program which called; the program which runs first gives it to `System.exit`.
+  - An integer in `COMP-5` is given as its value; another item as its bytes, which
+    `givenArea` has as `COMP-5` of the size of the area would, and `GIVING ADDRESS OF` as the
+    address.
+  - `givenKind` tells the type and usage of what was given, as the interpreter tells them
+    apart: the item after `GIVING` of the `CALL` has to have the same, or the program ends,
+    and gets the bytes (`area_kind` in `calls.rs`).
+  - RETURN-CODE gets them as a `MOVE` of what was given, which is refused for what is not an
+    integer.
+- **Switches** are `CobolSwitches.on`, which all programs share, as all programs of a run in the interpreter
+  do. It is a class of its own, made when a program uses a switch, with the values which
+  `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.
+
+### Native OO COBOL of Micro Focus
+
+**Native OO COBOL of Micro Focus** (`objects.rs`): a class is a Java class whose one object,
+`program`, has the class WORKING-STORAGE, and whose `KIND` tells `Cobol.Objects` of the
+runtime how its objects are made and which methods it has.
+
+- Its CLASS-OBJECT paragraph is the inner class `Factory`, its OBJECT paragraph `Instance`;
+  each object, and each class object, has one of them for each class of its hierarchy, as in
+  the interpreter.
+- A method is an inner class of these, and each invocation is a new object of it, so a
+  method can invoke itself.
+- An object reference is a `long`, the number of its object from 1, 0 for none, so "hash"
+  gives what it gives in the interpreter.
+- `INVOKE` asks `Cobol.Objects` for the method, which also does what Base, Behavior, the
+  NilObject, CharacterArray, ByteArray, the collections Dictionary, IdentityDictionary, Bag,
+  Array, OrderedCollection, ValueSet and IdentitySet, Association and the intrinsic classes
+  do, as the class library of cobaltite-runtime does them, with the same messages.
+  - A class of CLASS-CONTROL as an argument is a local variable which
+    `Cobol.Objects.libraryClass` gives.
+  - A method of the class library reads an argument, and puts characters into the item after
+    `RETURNING`, in its `Cobol.Area`, so that each data item of `INVOKE` has one.
+  - A literal argument of a method of the class library is in a `Cobol.Area` of its own, as
+    BY CONTENT copies it.
+  - The methods which can have the name are then called as programs are,
+    `doesNotUnderstand` without the arguments, between `Cobol.Objects.understanding` and
+    `understood`, which keep the message for "whatdidntIUnderstand".
+- The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)), is static
+  fields of its class, and so is that of an object or class object with -W, which all its
+  objects share.
+- The `PROCEDURE DIVISION` of a class is `initialize` of its `KIND`, executed before the
+  first message, those of the classes it inherits from first.
+- A paragraph of a class which inherits `WITH DATA` extends that of the other class, whose
+  fields are its copied items.
+- A class extension has a `KIND` whose `extended` is the class it extends, which lists it in
+  `extensions`.
+  - A `CALL` of its name, as a literal or in an item, registers it with `Cobol.Objects`,
+    which then looks for its methods after those of the class and tells as the interpreter
+    does when one is invoked before that, or a class has a method twice with its extensions.
+  - An invocation of one is in a new `Factory` or `Instance` of the extension for the
+    object, which has no data of its own; `WITH DATA` it points to that of the class it
+    extends.
+  - `SUPER` in it is of that class.
+- SortedCollection, Callback, entryCallback and the ExceptionManager execute methods written
+  in COBOL: the sort method and "lessThanOrEqual" (opfwcl, rhclex05), the method of a
+  Callback (clcalb05), the program of an entryCallback (clentr08) and the exception handler
+  (clexpt06, 20.2).
+  - A method or a program then implements `Cobol.Objects.Entered`, by which the runtime gives
+    it the arguments and calls it.
+  - An argument which is an object reference carries how to read and set it, as a Callback
+    keeps its address.
+  - `Cobol.Objects.entries`, which `INVOKE` sets, gives the programs which an entryCallback
+    can call, as the program finds them.
+
+Refused:
+
+- a group, table or redefinition which a class inherits `WITH DATA`;
+- the `PROCEDURE DIVISION` of a class extension, which the IR refuses too;
+- "copy" of an object whose data has groups or tables (when it is executed);
+- two methods of one paragraph whose names differ only in case;
+- when it is executed: an item which is not an object reference after `RETURNING` of
+  "invoke" of a Callback or an entryCallback, whose `RETURNING` the method would share;
+- `ON EXCEPTION` of `INVOKE`: it is not in the general format of Micro Focus
+  (HRLHLHPDF90D), and the IR refuses it. No other manual was found which has it: searched
+  were the Server Express 4.0 SP2 manuals on amc.rocketsoftware.co.jp (`lrpdf9` and `lrooxt`
+  are not there, `opclap` tells only that `doesNotUnderstand` of Base raises an exception),
+  with "Micro Focus COBOL INVOKE statement "ON EXCEPTION" object oriented";
+- object-oriented COBOL of IBM: its classes are Java classes on z/OS, whose methods are told
+  apart by their signatures, and Java code for them would have to be written to fit those
+  classes.
+
+### Pointers
+
+**Pointers** are `long` numbers: the addresses which the interpreter gives (`pointers.rs`,
+`Cobol.Addresses`).
+
+- A piece of storage, a record, gets one when the program first asks for it, from 0x10000 on
+  and 16 bytes after the end of the one before rounded up to 16, so a program shows the same
+  addresses in Java as with `cobaltite run`.
+- A record whose address the program takes, or which is where a pointer says, is a
+  `Cobol.Area`. One of the `LINKAGE SECTION` starts as `Cobol.Area.unset`, and `pointTo`
+  finds the storage at the address. It need not fit there, as in the interpreter: only what
+  is used has to be in it, so a part by reference modification is read and written alone.
+- An address of no storage, or of storage which is gone, ends the program where it is used.
+- `DISPLAY` shows `0x` and 16 hexadecimal digits for GnuCOBOL, else 10 digits; addresses are
+  compared as numbers without a sign; `SET UP BY` and `DOWN BY` add, for Micro Focus only
+  within the record.
+- In a group, or in a record kept in bytes, a pointer has the bytes of the address in the
+  byte order of the rules, and one of 4 bytes ends the program if the address does not fit.
+- After `CANCEL`, and for `LOCAL-STORAGE` after the call, `forgetStorage()` and
+  `forgetLocalStorage()` forget the addresses of the storage.
+- A parameter whose address the program uses is where the argument is: the caller works out
+  the address of the argument, whose record is a `Cobol.Area` for that, and the parameter
+  gets it by `pointTo` before `run()`, in the order of the records, as the interpreter does
+  when the program starts.
+  - So what the program puts there the caller has at once, a missing argument gives `NULL`
+    (for IBM one without an address ends the program), and `SET ADDRESS OF` the parameter
+    only changes where the program looks.
+  - A copy `BY CONTENT` or `BY VALUE` for it is a new `Cobol.Area` with an address of its
+    own, forgotten after `run()`.
+- A parameter which the program only passes on to one whose address is used is shared with
+  the argument together with its piece of storage
+  (`Cobol.shareWith(parameter, area, first, size)`), and `Cobol.addressShared` gives the
+  address from that piece.
+  - So does a parameter of a parameterized section whose address is used, and its copy
+    `BY CONTENT` is a `Cobol.copyAt` for each argument, the same storage each time, as in the
+    interpreter.
+  - Refused: a record where a pointer says passed on to such a parameter, as it is not known
+    which storage it is in.
+- `ALLOCATE` gives new storage, with zeros or what `INITIALIZED` puts there, as a
+  `Cobol.Area` with an address of its own; as in the interpreter a power of 2 is kept for it,
+  of at most 2^30 bytes in all, and without room the pointer gets `NULL`. Its characters are one array
+  of Java `char`, made with zeros directly and never copied, so the most (2^30 characters) takes 2 GiB of the heap.
+  Before, zeros were made as a `String` in the middle, three arrays of that size at once (6 GiB), and the Java process
+  of the test which allocates the most was ended by the system under memory pressure (batch 80; todo item 5). 
+- `FREE` forgets its addresses and makes the pointer `NULL`; an address which `ALLOCATE` did
+  not give ends the program, but for GnuCOBOL nothing happens. An argument in a record where a
+  pointer says is shared with the parameter, so that it is gone for the program called when
+  that storage is freed.
+- `SET ... TO ENTRY` gives a program an address from the same numbers, the same each time, in
+  a table from addresses to programs, where `CALL` through the pointer finds it; `CANCEL`
+  takes it away, but for GnuCOBOL. A program in another one has no address and is refused, as
+  is an unknown name, which is `NULL` for GnuCOBOL.
+
+Where the interpreter gives an address (`crates/cobaltite-interp/src`), and where Java does:
+
+| Where | Interpreter | Java |
+| --- | --- | --- |
+| `ADDRESS OF` an item: `SET`, comparisons, `INITIALIZE ... REPLACING DATA-POINTER`, `CALL ... ADDRESS OF` | `address`, `address_at` in `pointers.rs` | `Cobol.address`, `Cobol.addressIn` from `pointer_value` in `pointers.rs` |
+| A parameter whose address the program uses, when it starts | `tell_addresses` in `pointers.rs` | `tell_addresses` in `calls.rs`: `pointTo` before `run()` |
+| `GIVING ADDRESS OF` of `GOBACK` and `EXIT PROGRAM` (Micro Focus) | `address` | `give_back` in `calls.rs` |
+| `ALLOCATE` | `new_storage` in `pointers.rs` | `Cobol.Addresses.allocate` from `allocate` in `pointers.rs` |
+| `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | `Cobol.Addresses.ofProgram` from `program_address` in `calls.rs` |
+| `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | ✘ Java has no `EXEC SQL` |
+| `EXEC CICS ADDRESS`, `GETMAIN`, `DFHCOMMAREA` | `cics.rs` | ✘ Java has no `EXEC CICS` |
+| The PCB of DL/I | `dli.rs` | ✘ Java has no `EXEC DLI` |
+
+### Data and storage
+
+- **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
+  characters (`areas.rs`): several records of a file, `REDEFINES` where more than
+  one item is used, `RENAMES`, and numbers which may be none, as with
+  `IS NUMERIC` or after `MOVE HIGH-VALUES` to their group. Each description is a
+  class with methods to get and set its items. All other data stay fields, and
+  also a `REDEFINES` of which only one side is used.
+- **Data without a `VALUE`** starts with the bytes which the interpreter gives it: for IBM
+  `LOW-VALUES`, for GnuCOBOL what the rule `initialized` puts there. Text is those
+  characters, such as `"\000".repeat(8)`.
+  - A `DISPLAY` or `COMP-3` number whose bytes are not a number is still a field if the
+    program always sets it before it uses it, as Java finds whether a variable is definitely
+    assigned (`assigned.rs`). After a `PERFORM` it may be unset only if it may be unset before
+    the `PERFORM` and at the end of the procedure, so a paragraph which is performed at the
+    start does not count for later ones.
+  - A number which is only used by its value (in arithmetic, comparisons of numbers and
+    `MOVE` to numbers, `only_by_value`) is a field in any case, with what the interpreter
+    reads from those bytes with `Number::get`, also when the program starts anew.
+  - Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be used before
+    it is set on some path, or that is not known.
+  - Each occurrence of a table with at most 64 is followed alone where its subscripts are
+    numbers.
+  - It is not known for a number in a larger table, with `REDEFINES`, `GLOBAL` or
+    `EXTERNAL`, given to a `CALL`, changed by `ACCEPT` of a line, `STRING`, `UNSTRING`,
+    `INSPECT REPLACING`, a file, or a write into its group or a part of it which is not a
+    number stored into all of it, and in programs with pointers or `ALTER`.
+  - `BINARY`, `COMP-5` and floating point are a number with any bytes, and stay fields.
+- **Numbers in a group which gets any characters**, by a `MOVE` (but of `ZERO` to zoned numbers),
+  `ACCEPT`, `STRING`, `UNSTRING` or `INSPECT`, and those in a record which the program reads, are in
+  a `Cobol.Area` (`items_with_any_characters` in `areas.rs`), so that they keep the characters, as in
+  the interpreter. A number is looked at only when it is used; zoned ones are shown and moved as their
+  characters (`xxxText()`), and a `MOVE` of a group to a number puts the characters there
+  (`setXxxText`). Elsewhere, as for a record which a nested program reads, spaces in such a number
+  become zeros, and other characters which are not digits end the program; there is a note for each.
+- **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
+  cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method
+  with the number of occurrences.
+- **`USAGE NCHAR` and `JAPANESE`** of Micro Focus are fields of their bytes, as alphanumeric ones. The IR refuses
+  all which uses one of them by itself, so only the groups with them use them (`is_text` in `data.rs`).
+- **MOVE to several items** takes what is moved again for each of them. It is refused
+  if setting one of them can change that.
+- **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
+  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. With an item after
+  `BY` it is the `MOVE`s of the IR.
+- **FASTINIT** of Micro Focus: the IR copies the `FILLER` items of the first element of a table to the others before
+  `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its characters (`fast_copy`).
+- **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
+  and the first character at each position. Comparisons of characters use it (`collation.compare(a, b)`), and
+  so do `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` of characters; `ORD` and `CHAR` where `run.ord-and-char` is
+  `by-sequence`. The key of a `SORT` or `MERGE` takes the order of the statement, or else that of the program.
+- **WHEN-COMPILED** is when the program started, as with `cobaltite run`: `Cobol.STARTED`, which takes the
+  time when `Cobol` is loaded. The property `cobaltite.clock` makes that clock a fixed one for tests.
+- **The date and time** come from `Cobol.clock`, so that tests can set it.
+
+### Strings
+
+- **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
+  before only clears the target, or the counter of `INSPECT TALLYING`, the
+  statement sets it itself (`take_clearing`). What also takes something from its
+  target after the first item is refused.
+- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. **INSPECT** uses
+  `String.replace`, `Cobol.count` and the like where no phrase takes something
+  away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
+- **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does
+  (`inspected`). `REPLACING` and `CONVERTING` in such a number are refused, as for IBM a negative number keeps
+  its sign there also when it becomes zero, which a Java number cannot have.
+- **Counters and pointers** which get too large end the program, with
+  `Cobol.counted`.
+
+### Files and reports
+
 - **Files:** `read()` gives null at the end. With `FDCLEAR` of Micro Focus the record area gets the byte
   of `DEFAULTBYTE` after each `write`, also one which fails, and for a file with keys before `INVALID KEY`,
   `NOT INVALID KEY` and the declaratives (`clear_record`). A record which is only used by
@@ -262,35 +447,6 @@ interpreter decides what is right, and the tests compare with it.
 - **`CLOSE`** with `LOCK`, `NO REWIND`, `REEL` or `UNIT` is `closeWithLock()`, `closeNoRewind()` or
   `closeReel()`, and `OPEN … NO REWIND` is `noRewind()`. They give the statuses of the interpreter: a file
   closed with `LOCK` gives 38 when it is opened again, and one which is not a tape gives 07.
-- **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
-  largest of them; a smaller record is a part of it. Also those of a `SORT` file. The area is declared before the
-  record which is described first, whatever the order of the `SELECT`s is.
-- **`PROGRAM COLLATING SEQUENCE`** is a field `collation`, a `Cobol.Order` with the position of each character
-  and the first character at each position. Comparisons of characters use it (`collation.compare(a, b)`), and
-  so do `MAX`, `MIN`, `ORD-MAX` and `ORD-MIN` of characters; `ORD` and `CHAR` where `run.ord-and-char` is
-  `by-sequence`. The key of a `SORT` or `MERGE` takes the order of the statement, or else that of the program.
-- **`SEARCH`** is a `while (true)` loop, as the interpreter has it (`cobaltite-ir/src/searching.rs`): `AT END` when
-  the index is past the occurrences there were at the start, each `WHEN` in turn, then the index and the item of
-  `VARYING` go on. `SEARCH ALL` halves the part of the table which is left with `low` and `high`, key by key.
-  `EXIT PERFORM` in a `WHEN` leaves the inline `PERFORM` by its label.
-- **Switches** are `CobolSwitches.on`, which all programs share, as all programs of a run in the interpreter
-  do. It is a class of its own, made when a program uses a switch, with the values which
-  `cobaltite java --switches` gives, as native code has those of `compile --switches`. `SET` changes them.
-- **`LINAGE`**: before each `OPEN` and `WRITE` the file gets the values the clause has then, `f.paged(lines, footing,
-  top, bottom)`, and keeps the page and `LINAGE-COUNTER` (`f.linageCounter()`) itself, as `write_on_page` of the
-  runtime does. `WRITE` with `END-OF-PAGE` asks `f.isAtEndOfPage()` after it, and `NOT END-OF-PAGE` comes after
-  a `WRITE` without an error which did not reach it.
-- **`EXTERNAL`** records are areas whose storage `Cobol.external(record, name, size, program, canBeShorter)` gives:
-  the first program makes it, with bytes 0, and the others get the same, as long as the size allows it. An
-  `EXTERNAL` file is one `CobolFile`, which `CobolFile.external(name, () -> ...)` makes for the first program;
-  each program still sets its own `FILE STATUS` and has its own declaratives.
-- **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
-  A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
-  `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.
-  If it does, the rest of the statement is left out: `if (!f.declare()) { ... }`. `unexpected()` says
-  that the end of the file or an invalid key is an error, as the statement has no phrase for it.
-  A `USE GLOBAL` one of a program around the one of the file is the field of that program's class, which is
-  around the class of this one: `Outer.this.errUse`.
 - **A file whose name is in an item** is told the name each time before it is opened: `f.named(path).openInput()`.
 - **OPTIONAL files** are told so (`optional()`). One which is not there has no records for input, and is made
   for the rest, as in the interpreter; the status of `OPEN` is "05" then, for `OUTPUT` only for lines of
@@ -300,83 +456,6 @@ interpreter decides what is right, and the tests compare with it.
 - **The rest of the record area** stays by the rules of GnuCOBOL when a shorter record is read. So
   `over(area.text())` tells what is there, before `read()`. `READ ... INTO` only gets what was read,
   `whole(text)`. In a relative file all of the area is kept, with the length of the record.
-- **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
-  comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
-  (`Cobol.fromZoned`), also where its characters are not digits: by the rule `run.invalid-zoned`, for GnuCOBOL by the
-  last four bits of each character, and for the others the program ends, for Micro Focus with error 163. The main
-  method of the program sets `Cobol.readsLowBits` and `Cobol.stopsWith163` by the rule. If the records
-  have different lengths each keeps the spaces at its end which belong to it, but by the
-  rules of GnuCOBOL (`asGnuCobol`) all are as long as the area.
-- **Storage which is looked at in several ways** is a `Cobol.Area`, which has the
-  characters (`areas.rs`): several records of a file, `REDEFINES` where more than
-  one item is used, `RENAMES`, and numbers which may be none, as with
-  `IS NUMERIC` or after `MOVE HIGH-VALUES` to their group. Each description is a
-  class with methods to get and set its items. All other data stay fields, and
-  also a `REDEFINES` of which only one side is used.
-- **Data without a `VALUE`** starts with the bytes which the interpreter gives it: for IBM
-  `LOW-VALUES`, for GnuCOBOL what the rule `initialized` puts there. Text is those characters, such as
-  `"\000".repeat(8)`. A `DISPLAY` or `COMP-3` number whose bytes are not a number is still a field if
-  the program always sets it before it uses it, as Java finds whether a variable is definitely
-  assigned (`assigned.rs`). After a `PERFORM` it may be unset only if it may be unset before the
-  `PERFORM` and at the end of the procedure, so a paragraph which is performed at the start does not
-  count for later ones. A number which is only used by its value (in arithmetic, comparisons of
-  numbers and `MOVE` to numbers, `only_by_value`) is a field in any case, with what the interpreter
-  reads from those bytes with `Number::get`, also when the program starts anew. Otherwise it is in a `Cobol.Area`, with a comment which says why: it can be
-  used before it is set on some path, or that is not known. Each occurrence of a table with at most 64
-  is followed alone where its subscripts are numbers. It is not known for a number in a larger table, with
-  `REDEFINES`, `GLOBAL` or `EXTERNAL`, given to a `CALL`, changed by `ACCEPT` of a line, `STRING`,
-  `UNSTRING`, `INSPECT REPLACING`, a file, or a write into its group or a part of it which is not a
-  number stored into all of it, and in programs with pointers or `ALTER`. `BINARY`,
-  `COMP-5` and floating point are a number with any bytes, and stay fields.
-- **A group with OCCURS DEPENDING ON** always has all of its table. Only its text is
-  cut, with `substring`, where the group is used as a whole. `INITIALIZE` is a method
-  with the number of occurrences.
-- **`USAGE NCHAR` and `JAPANESE`** of Micro Focus are fields of their bytes, as alphanumeric ones. The IR refuses
-  all which uses one of them by itself, so only the groups with them use them (`is_text` in `data.rs`).
-- **STRING** is a sum of texts, put into its target by `Cobol.insert`. If the line
-  before only clears the target, or the counter of `INSPECT TALLYING`, the
-  statement sets it itself (`take_clearing`). What also takes something from its
-  target after the first item is refused.
-- **UNSTRING** takes its pieces from an object, `Cobol.Pieces`. **INSPECT** uses
-  `String.replace`, `Cobol.count` and the like where no phrase takes something
-  away from another one, and otherwise `Cobol.tally` and `Cobol.replacing`.
-- **Counters and pointers** which get too large end the program, with
-  `Cobol.counted`.
-- **The rules of compilers** are asked for where they matter, as `self.ir.rules`. With
-  exact arithmetic (GnuCOBOL) a quotient has the decimals which its target needs, or all
-  if the divisor is a literal such as 100. If something else is computed from it, it has 38
-  decimals, and more if the dividend has more than the divisor (`decimals_of`). Where that depends
-  on the result of a function, such as `NUMVAL`, the program finds out, as for floating point. Division by
-  zero, which changes nothing there, becomes an `if`. If there is also a function which can end the program, takes
-  long or is `RANDOM`, nothing can be tested before: then it is a `Functions.DivisionByZero`, which is
-  caught (`unless_any_is_zero`). Zero in `MOD` and `REM` ends the program there, also with `ON SIZE ERROR`. For Micro Focus
-  each result is cut to 40 digits, a quotient too (`Cobol.forty`, `Cobol.fortyQuotient`), and its `COMP-5` and
-  `COMP-X` keep the last bytes of a number with its sign (`stored_as`); `ON SIZE ERROR` goes by their picture. `BINARY(n)`,
-  `COMP-5(n)` and `COMP-X` are declared as the IR stores them (`number_of_item`). A power is exact and then cut to 40
-  digits, and 1 is divided by it for a negative exponent (`Functions.fortyPower`); 0 to a power which is not above
-  zero is a `Functions.NoPower`, caught as a size error.
-- **A size error with several targets** sets a `boolean sizeError`, and `ON SIZE ERROR` is chosen by it at the
-  end. A target which does not fit, or whose own division is by zero, is left as it was, and the others are
-  stored. `ADD` and `SUBTRACT CORRESPONDING` share the flag among their pairs. `DIVIDE ... REMAINDER` with
-  `ROUNDED` or `ON SIZE ERROR` divides twice, as the remainder is that of the quotient which is not rounded;
-  after a size error of the quotient only GnuCOBOL still stores the remainder (`divide_by_store`). For a
-  picture with `P` only its digits are tested and stored, and for a numeric-edited item the digits of its
-  picture before the point (`checked_value`).
-- **MOVE of a numeric-edited item to a number** is `Cobol.deEdit`, a port of `Editing::number` of
-  the interpreter. It gets the symbols of the picture as `Editing::symbol_codes` gives them, so the picture is
-  read only once, in the runtime of the interpreter (`de_edited`). `Cobol.edit` still reads the picture itself.
-- **INITIALIZE with REPLACING** by a literal, and of an edited item, puts the bytes which the IR has into each
-  item which they cover (`initialize_replacing`), or into the area of a group which is in bytes. With an item after
-  `BY` it is the `MOVE`s of the IR.
-- **FASTINIT** of Micro Focus: the IR copies the `FILLER` items of the first element of a table to the others before
-  `INITIALIZE`. The record is then a `Cobol.Area`, and these copies are copies of its characters (`fast_copy`).
-- **PERFORM WITH TEST AFTER VARYING with AFTER** is a `while (true)` whose end tests the innermost
-  item first, and goes on with `continue` (`perform_varying_after`).
-- **INSPECT** counts in a number with a sign its digits without the sign, as the interpreter does
-  (`inspected`). `REPLACING` and `CONVERTING` in such a number are refused, as for IBM a negative number keeps
-  its sign there also when it becomes zero, which a Java number cannot have.
-- **WHEN-COMPILED** is when the program started, as with `cobaltite run`: `Cobol.STARTED`, which takes the
-  time when `Cobol` is loaded. The property `cobaltite.clock` makes that clock a fixed one for tests.
 - **A fixed-length record which is not complete** at the end of a file ends the program
   by the rules of GnuCOBOL (`onlyWhole`): the rest of the area would stay
   as it was, for which each `READ` would have to look at it.
@@ -387,24 +466,51 @@ interpreter decides what is right, and the tests compare with it.
   `checking` before `WRITE` and `REWRITE`, and `Cobol.forget` at the start of a statement which the
   interpreter does not follow, such as `ACCEPT`. What is put into an area is not undefined any more;
   a `MOVE` to a part of such an item puts only that part.
-- **The date and time** come from `Cobol.clock`, so that tests can set it.
-- **Numbers in a group which gets any characters**, by a `MOVE` (but of `ZERO` to zoned numbers),
-  `ACCEPT`, `STRING`, `UNSTRING` or `INSPECT`, and those in a record which the program reads, are in
-  a `Cobol.Area` (`items_with_any_characters` in `areas.rs`), so that they keep the characters, as in
-  the interpreter. A number is looked at only when it is used; zoned ones are shown and moved as their
-  characters (`xxxText()`), and a `MOVE` of a group to a number puts the characters there
-  (`setXxxText`). Elsewhere, as for a record which a nested program reads, spaces in such a number
-  become zeros, and other characters which are not digits end the program; there is a note for each.
+- **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
+  largest of them; a smaller record is a part of it. Also those of a `SORT` file. The area is declared before the
+  record which is described first, whatever the order of the `SELECT`s is.
+- **`EXTERNAL`** records are areas whose storage `Cobol.external(record, name, size, program, canBeShorter)` gives:
+  the first program makes it, with bytes 0, and the others get the same, as long as the size allows it. An
+  `EXTERNAL` file is one `CobolFile`, which `CobolFile.external(name, () -> ...)` makes for the first program;
+  each program still sets its own `FILE STATUS` and has its own declaratives.
+- **`LINAGE`**: before each `OPEN` and `WRITE` the file gets the values the clause has then, `f.paged(lines, footing,
+  top, bottom)`, and keeps the page and `LINAGE-COUNTER` (`f.linageCounter()`) itself, as `write_on_page` of the
+  runtime does. `WRITE` with `END-OF-PAGE` asks `f.isAtEndOfPage()` after it, and `NOT END-OF-PAGE` comes after
+  a `WRITE` without an error which did not reach it.
+- **Declaratives** for errors of files are fields of the class `CobolFile.Declarative`, which perform their section.
+  A statement tells the file which ones the program has for it, `f.declaring(errors).openInput()`, and
+  `f.declare()` performs the one which is needed then, the first one for the mode in which the file was opened.
+  If it does, the rest of the statement is left out: `if (!f.declare()) { ... }`. `unexpected()` says
+  that the end of the file or an invalid key is an error, as the statement has no phrase for it.
+  A `USE GLOBAL` one of a program around the one of the file is the field of that program's class, which is
+  around the class of this one: `Outer.this.errUse`.
+- **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
+  comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
+  (`Cobol.fromZoned`), also where its characters are not digits: by the rule `run.invalid-zoned`, for GnuCOBOL by the
+  last four bits of each character, and for the others the program ends, for Micro Focus with error 163. The main
+  method of the program sets `Cobol.readsLowBits` and `Cobol.stopsWith163` by the rule. If the records
+  have different lengths each keeps the spaces at its end which belong to it, but by the
+  rules of GnuCOBOL (`asGnuCobol`) all are as long as the area.
+- **Reports** (`reports.rs`): the IR makes the statements for them of other operations, on places which no item
+  has (`ReportStorage`). LINE-COUNTER, PAGE-COUNTER, the counters of SUM and what is known of the controls are fields;
+  each line which is printed is a `Cobol.Area`, whose items have methods as those of an area have. Each routine of
+  the IR, such as what prints a group, is a method: its blocks are the cases of a `switch` in a loop where control
+  goes back, else one after the other. `CobolFile.print` and `printPage` print the lines and go to the next page, as
+  the interpreter does.
 
 ## Tests
 
-`programs.rs`, `files_and_calls.rs`, `nested_and_shared.rs` and `keyed_and_sorted.rs` have programs for each
-feature, and also compare whole classes as text. `hexadecimal.rs` is for floating point of IBM, and `gnucobol.rs` has those for the rules of
-GnuCOBOL, and the random programs are also compared by them, if they are not refused. `random.rs` makes programs with
-random data, strings, control flow, records, records with several descriptions or
-lengths, nested programs, files whose records have different lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to start. They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`,
-programs with the note `AGAIN` are compared with GnuCOBOL; without it they are
-left out.
+- `programs.rs`, `files_and_calls.rs`, `nested_and_shared.rs` and `keyed_and_sorted.rs` have
+  programs for each feature, and also compare whole classes as text.
+- `hexadecimal.rs` is for floating point of IBM, and `gnucobol.rs` has those for the rules of
+  GnuCOBOL, and the random programs are also compared by them, if they are not refused.
+- `random.rs` makes programs with random data, strings, control flow, records, records with
+  several descriptions or lengths, nested programs, files whose records have different
+  lengths, and files with keys; `COBALTITE_FUZZ` is how many, and `COBALTITE_SEED` where to
+  start.
+
+They need a JDK (17 or later). With `COBALTITE_COBC` as the path of `cobc`, programs with the
+note `AGAIN` are compared with GnuCOBOL; without it they are left out.
 
 `COBALTITE_NIST_JAVA=1` makes `apps/cobaltite-cli/tests/nist.rs` translate the programs of the
 COBOL 85 test suite as well, and compare their reports with those of `cobaltite run`; see its top.

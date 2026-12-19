@@ -1,6 +1,6 @@
 id: GUID-6528D8C4-88D9-487C-B869-589962AA42B7
 page: HRLHLHPDF206 リポジトリ段落, interface-specifier
-versions: 3.0-11.0
+versions: 3.0-12.0
 image: 3.0 | HRLHLHPDF216IMG
 # 3.0 to 7.0 draw the paragraph and all its specifiers in one image (the same bytes in all five versions)
 place: source

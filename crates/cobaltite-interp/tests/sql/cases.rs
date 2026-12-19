@@ -416,6 +416,53 @@ fn scrolling() {
     refused(&format!("{declare} SQL{{FETCH BEFORE C1 INTO :NAME}}."), "as there is no row there");
 }
 
+/// Scrollable cursors of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by OCI, to which the guide
+/// points: rows are numbered from 1, CURRENT is RELATIVE 0, and a FETCH which does not get its row
+/// is NOT FOUND (OCI Programmer's Guide 19c, "About Using Scrollable Cursors in OCI",
+/// OCIStmtFetch2); SQLERRD(3) is the largest number of a row which was processed (Pro*C/C++
+/// Programmer's Guide 19c, 8.4.4). Each case is also in tests/oracle/scroll.cbl of the CLI,
+/// checked against Oracle Database Free: there ABSOLUTE 0 and -1 are NOT FOUND too.
+#[test]
+fn scrolling_of_pro_cobol() {
+    let toml = answer("SELECT NAME FROM CUST", "rows = [['A'], ['B'], ['C'], ['D']]\nrepeat = true");
+    let scrolled = |fetches: &[(&str, &str)]| {
+        let all: Vec<_> = fetches.iter().map(|(f, _)| format!("MOVE '-' TO NAME SQL{{FETCH {f} C1 INTO :NAME}} MOVE SQLCODE TO C DISPLAY NAME(1:1) C ' ' SQLERRD(3).")).collect();
+        source(&format!("SQL{{DECLARE C1 SCROLL CURSOR FOR SELECT NAME FROM CUST}}. MOVE -1 TO N. SQL{{OPEN C1}}. {}", all.join(" ")))
+    };
+    let checked = |fetches: &[(&str, &str)]| {
+        let expected: String = fetches.iter().map(|(_, e)| format!("{e}\n")).collect();
+        let (out, result, _) = outcome_for(&toml, &scrolled(fetches), true);
+        assert_eq!((out.as_str(), result), (expected.as_str(), Ok(0)));
+    };
+    checked(&[
+        ("FIRST", "A    0 +0000000001"), ("NEXT", "B    0 +0000000002"), ("LAST", "D    0 +0000000004"), ("PRIOR", "C    0 +0000000004"),
+        ("CURRENT", "C    0 +0000000004"), ("ABSOLUTE 2", "B    0 +0000000004"), ("RELATIVE :N", "A    0 +0000000004"), ("RELATIVE +2", "C    0 +0000000004"),
+        ("RELATIVE 0", "C    0 +0000000004"),
+    ]);
+    // Beyond the ends, NOT FOUND, 1403; those which do not depend on where it is still go.
+    checked(&[
+        ("ABSOLUTE 3", "C    0 +0000000003"), ("RELATIVE 2", "- 1403 +0000000003"), ("ABSOLUTE 0", "- 1403 +0000000003"), ("ABSOLUTE -1", "- 1403 +0000000003"),
+        ("ABSOLUTE 5", "- 1403 +0000000003"), ("FIRST", "A    0 +0000000003"), ("PRIOR", "- 1403 +0000000003"), ("LAST", "D    0 +0000000004"),
+    ]);
+    // Where it is after that no guide tells, nor does Oracle Free through ODPI-C (`beyond_rows`).
+    let beyond = "not supported: where the cursor C1 is after a FETCH beyond its rows, which no guide tells (OCI Programmer's Guide 19c, OCIStmtFetch2; Pro*C/C++ Programmer's Guide 19c, 6.6.1.3; Pro*COBOL Programmer's Guide 23, 5.6.1.3): the description of the input needs an answer for ";
+    for f in ["NEXT", "PRIOR", "CURRENT", "RELATIVE -1"] {
+        let (_, result, _) = outcome_for(&toml, &scrolled(&[("LAST", ""), ("NEXT", ""), (f, "")]), true);
+        assert_eq!(result.unwrap_err(), format!("{beyond}FETCH {f} C1 INTO :NAME"));
+    }
+    // Opened again, it is before the first row, and SQLERRD(3) starts again.
+    let reopened = source(
+        "SQL{DECLARE C1 SCROLL CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{FETCH LAST C1 INTO :NAME}. SQL{FETCH NEXT C1 INTO :NAME}.
+        SQL{OPEN C1}. SQL{FETCH NEXT C1 INTO :NAME}. DISPLAY NAME(1:1) SQLERRD(3).",
+    );
+    let (out, result, _) = outcome_for(&toml, &reopened, true);
+    assert_eq!((out.as_str(), result), ("A+0000000001\n", Ok(0)));
+    // BEFORE and AFTER are of Db2: Pro*COBOL has FIRST, PRIOR, NEXT, LAST, CURRENT, RELATIVE and
+    // ABSOLUTE (5.6.1.3).
+    let (_, result, _) = outcome_for(&toml, &source("SQL{DECLARE C1 SCROLL CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{FETCH AFTER C1}."), true);
+    assert!(result.as_ref().is_err_and(|e| e.contains("BEFORE and AFTER")), "{result:?}");
+}
+
 /// After the last row and after FETCH LAST, the description of FETCH in the SQL Reference of
 /// Db2 for z/OS has the rows of the result table in SQLERRD1 and SQLERRD2, for INSENSITIVE and
 /// SENSITIVE STATIC cursors.
@@ -1088,6 +1135,33 @@ fn blocks_of_pl_sql() {
     assert!(shown.1.as_ref().is_err_and(|e| e.contains("only as input of PL/SQL")), "{shown:?}");
 }
 
+/// Pro*COBOL without a database: a block of PL/SQL which has no answer, nor other-sql, is executed
+/// by the interpreter of PL/SQL (input.md, "PL/SQL without Oracle"), as Oracle AI Database 26ai
+/// Free does it (apps/cobaltite-cli/tests/oracle/plsql.cbl); an answer for it comes first. Only
+/// Pro*COBOL 23 and 26, which it is checked for.
+#[test]
+fn blocks_of_pl_sql_by_the_interpreter() {
+    let run = |toml: &str, procedure: &str| outcome_for(toml, &source(procedure), true);
+    let block = "MOVE 1 TO N MOVE 'x' TO NAME. SQL{EXECUTE DECLARE X NUMBER := 8; BEGIN :N := X; :NAME := 'abc'; END;}. DISPLAY NAME N SQLCODE.";
+    let (out, result, _) = run("", block);
+    assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
+    // An exception which no handler takes, with its message of 26.
+    let error = "SQL{EXECUTE DECLARE X NUMBER NOT NULL := 1; Y NUMBER; BEGIN X := Y; END;}. DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
+    let (out, result, _) = run("", error);
+    assert_eq!((out.as_str(), result), ("-0000006502\nORA-06502: PL/SQL: value or conversion error\nORA-06512: at line 1\nHelp\n", Ok(0)));
+    // An answer for the block comes first.
+    let toml = answer("EXECUTE DECLARE X NUMBER := 8; ...", "sqlcode = 0\nsets = { N = 9 }");
+    let (out, result, _) = run(&toml, block);
+    assert_eq!((out.as_str(), result), ("x    +0009+0000000000\n", Ok(0)));
+    // Pro*COBOL 12.2, whose PL/SQL is not checked yet.
+    let old = OracleOptions { release: 1202, ..Default::default() };
+    let (_, result, _) = outcome_with("", &source(block), Some(old));
+    assert!(result.as_ref().is_err_and(|e| e.contains("blocks of Pro*COBOL 12.2, as the interpreter of PL/SQL is checked for 23 and 26 only")), "{result:?}");
+    // What the interpreter does not do yet is refused.
+    let (_, result, _) = run("", "SQL{EXECUTE BEGIN IF 1 = 1 THEN NULL; END IF; END;}.");
+    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: the IF statement")), "{result:?}");
+}
+
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
 /// indicator the host variable is left and the indicator is -1 (G 6-2, 6-9); without one it is
 /// ORA-01405 with SQLSTATE 22002 whatever UNSAFE_NULL is (14-30), and as the manual does not tell
@@ -1484,8 +1558,10 @@ fn returning_of_pro_cobol() {
     let (shown, _) = run(&answer("UPDATE CUST ... RETURNING ...", "rows = []"), update);
     assert_eq!(shown, ("NONEold  +0000001403+0000000000\n".to_string(), Ok(0)));
     let (_, result, _) = outcome_for(&answer("UPDATE CUST ... RETURNING ...", "rows = [['A'], ['B']]"), &source(update), true);
-    assert_eq!(result.unwrap_err(), "the answer in line 2 of the description of the input has 2 rows, but this statement gets one: \
-        UPDATE CUST SET NAME = :NAME WHERE N = :N RETURNING NAME INTO :NAME");
+    // More rows than one: no guide tells what host variables which are not tables get (5-7, E-24,
+    // E-42, E-65; 8.1.5 to 26).
+    let why = result.unwrap_err();
+    assert!(why.starts_with("not supported: RETURNING of more than one row into host variables which are not tables") && why.contains("8.1.5 to 26"), "{why}");
 
     let refused = |procedure: &str, expected: &str| {
         let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
@@ -3215,6 +3291,8 @@ fn what_is_only_of_open_esql_is_refused() {
     of("DESCRIBE CURSOR C1 INTO :SQLDA", "DESCRIBE CURSOR");
     of("DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T", "how the cursor scrolls, or its concurrency");
     of("DECLARE C1 CURSOR FOR CALL P", "a cursor of a stored procedure, of QUERY ODBC or of OUTPUT");
+    // GUID-F76DC9CA-C828-4E5F-AB0D-74D3E6675862 of Visual COBOL 11.0.
+    of("DECLARE C1 CURSOR FOR SELECT A FROM T; SELECT B FROM T", "a cursor of several queries separated by \";\"");
     of("WHENEVER SQLERROR PERFORM P", "PERFORM without DO in WHENEVER");
 }
 
@@ -3301,6 +3379,21 @@ fn result_sets_of_open_esql() {
     let toml = answer("CALL P(:N)", "rows = [[\"A\"]]");
     let procedure = "SQL{DECLARE C1 CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1} SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE SQLSTATE.";
     check_open_esql(&toml, procedure, "+000000010002000\n");
+}
+
+/// A cursor of several queries, each followed by ";", gives a result set for each: FETCH reads the
+/// first, and GET NEXT RESULT SET makes the next one available (OpenESQL カーソルおよび結果セットの操作,
+/// GUID-F76DC9CA-C828-4E5F-AB0D-74D3E6675862, and DECLARE CURSOR, HRDBRHESQL08, of Visual COBOL 11.0).
+/// They are one statement of the description, whose answer of OPEN has the result sets after the
+/// first in `result-sets`.
+#[test]
+fn cursor_of_several_queries_of_open_esql() {
+    let toml = answer("SELECT NAME FROM T WHERE N = :N; SELECT NAME FROM U;", "rows = [[\"A\"]]\nresult-sets = [[[\"C\"]]]");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM T WHERE N = :N; SELECT NAME FROM U;} MOVE 1 TO N. SQL{OPEN C1}
+        SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE \" \" NAME. SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE. SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE \" \" NAME.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE. SQL{CLOSE C1}.";
+    check_open_esql(&toml, procedure, "+0000000000 A    \n+0000000100\n+0000000000\n+0000000000 C    \n+0000000100\n");
 }
 
 /// CALL with tables calls the procedure as if once for each of their rows, all of them, or as many as FOR

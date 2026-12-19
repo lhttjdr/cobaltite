@@ -1,6 +1,6 @@
 id: GUID-BEFE7D3F-04FB-4899-A41F-D37696904801
 page: HRLHLHDRMF01U909 USAGE 句 (RM/COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.

@@ -479,6 +479,9 @@ pub fn words(text: &str) -> Vec<String> {
 pub struct Database {
     /// A connect string, such as `//localhost:1521/FREEPDB1`.
     pub default: Option<String>,
+    /// `plsql = "interpreter"`: the interpreter of PL/SQL executes the blocks of PL/SQL, and the
+    /// database the other statements; `plsql = "database"`, the default, the database all.
+    pub interpreter: bool,
 }
 
 impl Answer {
@@ -748,16 +751,21 @@ impl Description {
                 self.other_sql = Some(ending);
             }
             "database" => {
-                let (mut kind, mut default) = (None, None);
+                let (mut kind, mut default, mut interpreter) = (None, None, false);
                 for (key, item) in table(key, item)?.iter() {
                     match key {
                         "kind" => kind = Some(text(key, item)?),
                         "default" => default = Some(text(key, item)?),
+                        "plsql" => match text(key, item)?.as_str() {
+                            "interpreter" => interpreter = true,
+                            "database" => interpreter = false,
+                            other => return Err((format!("plsql {other} is not known: it can be \"database\" or \"interpreter\""), item.span())),
+                        },
                         _ => return Err(unknown(key, "database", item)),
                     }
                 }
                 match kind.as_deref() {
-                    Some("oracle") => self.database = Some(Database { default }),
+                    Some("oracle") => self.database = Some(Database { default, interpreter }),
                     Some(other) => return Err((format!("the kind of database {other} is not known: it can be \"oracle\""), item.span())),
                     None => return Err(("database needs kind, which can be \"oracle\"".into(), item.span())),
                 }

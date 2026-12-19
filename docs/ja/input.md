@@ -205,7 +205,7 @@ rows = [["SMITH"]]
 
 ### 複数の行と、次でない行
 
-`PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE`、`RELATIVE` 付きの `FETCH` には、`SCROLL` 付きのカーソルが必要です。両端を越える `FETCH` の後の位置は、Db2 の SQL Reference に従います。SQL Reference は、最後の行の後の `NEXT` と最初の行の前の `PRIOR` について 2 通りのことを述べているので、その違いが問題になる `FETCH` には、その場合専用のエントリが必要です。
+`PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE`、`RELATIVE` 付きの `FETCH` には、`SCROLL` 付きのカーソルが必要です。Pro\*COBOL のスクロール可能カーソルは、応答でもデータベースでも OCI に従います（下の「Pro\*COBOL のデータベース」）。それ以外では、両端を越える `FETCH` の後の位置は、Db2 の SQL Reference に従います。SQL Reference は、最後の行の後の `NEXT` と最初の行の前の `PRIOR` について 2 通りのことを述べているので、その違いが問題になる `FETCH` には、その場合専用のエントリが必要です。
 
 | | Db2：`FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle と HiRDB：表を使う `FETCH C INTO ...` |
 | --- | --- | --- |
@@ -574,10 +574,37 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 | `WINDOW` | 20（xxxii ページ） |
 | `GRAPH_TABLE`、`FROM` のない `SELECT`、`UPDATE` と `DELETE` の `FROM` か `USING`、`RETURNING` の中の `OLD` と `NEW`、`GROUP BY ALL` | 23 |
 | `QUALIFY` | 26 |
+| 条件としての `REGEXP_LIKE` | 10.1（xxxix ページ、6-27） |
+| `LISTAGG ... WITHIN GROUP` | 11.2（5-136） |
+| `FROM` の中の `CONTAINERS`、条件としての `JSON_EXISTS` と `JSON_TEXTCONTAINS`、独自の句を持つ `JSON_VALUE` と `JSON_QUERY` | 12.1（19-6、19-9、6-24、6-27、7-162、7-147） |
+| 分析ビューの `HIERARCHIES`、`LISTAGG` の `ON OVERFLOW`、独自の句を持つ `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT`、`JSON_OBJECTAGG` | 12.2（19-43、7-191、7-153 から 7-159） |
+| `FROM` の中の `SHARDS`、`FROM` の中の `ANALYTIC VIEW`、`OVER (HIERARCHY ...)`、条件としての `JSON_EQUAL` | 18（xxxii ページ、19-47、19-41、19-43、5-4、6-26） |
+| 独自の句を持つ `JSON_MERGEPATCH`、`JSON_SERIALIZE`、`JSON_TRANSFORM` | 19（第 7 章 151、165、177 ページ、E96310-34） |
+| 独自の句を持つ `JSON_SCALAR` | 20（7-176） |
+| 条件としての `TRUE`、`FALSE`、名前、ホスト変数（`BOOLEAN`）、`USING` を持つ `VECTOR_EMBEDDING`、`<->`、`<=>`、`<#>` | 23（ii ページ、第 2 章 34 ページ、第 7 章 490 ページ、第 4 章 2 ページ） |
 
 プリコンパイラの `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）は行制限句ではなく、分析ビューの `QUALIFY(...)`（12.2）は 26 の `QUALIFY` ではありません。文法は表の後のフラッシュバック句（`AS OF`、`VERSIONS BETWEEN`）と結合のパーティションを受け付けるので、どちらも別名とはしません。`CONNECT BY` の `PRIOR`、`INSERT ALL` と `GROUP BY ALL` の `ALL`、`UPDATE` と `DELETE` の結合の `FROM` か `USING` は名前ではないので、PL/SQL の予約語として報告しません。
 
-検査しないもの：関数の呼出し（正規表現、`LISTAGG`、`IS JSON` と `JSON_TABLE` 以外の JSON の関数、ベクトルの関数）。関数は利用者のものであることもあるからです。SQL マクロ（19）は関数の宣言です。`CONTAINERS`（12.1）と `SHARDS`（18）、分析ビューと階層（12.2、18）、擬似列 `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`（10.1。それより前は名前）、別名か位置による `GROUP BY`（23。構文は前のリリースと同じ）、値としての `TRUE` と `FALSE`（23。それより前は名前になりうる）。
+ここで検査しないとしていた残りは、2026-12-19 に各リリースの SQL Reference で判定しました（テスト `oracle_sql_of_pro_cobol`）。
+
+報告するもの（この構文を持つ名前はないため）：
+
+- 独自の句を持つ関数の呼出し：括弧の中で値の直後に来る語、または文字列の直前に来る語。たとえば `JSON_VALUE(D, '$.a' RETURNING NUMBER)`。利用者の関数は `name ( [DISTINCT | ALL] expr, ... )` で、これを持てません（user_defined_function::=、SQL Reference 9.2 の 6-222）。
+- 条件としての `REGEXP_LIKE`、`JSON_EXISTS`、`JSON_TEXTCONTAINS`、`JSON_EQUAL` の呼出し。23 より前は利用者の関数は条件になれません："Oracle SQL does not support calling of functions with boolean parameters or returns"（9.2 の 6-222）。
+- 単独で条件になる `TRUE`、`FALSE`、名前、ホスト変数。たとえば `WHERE TRUE` や `CASE WHEN :X THEN`。23 より前は値は条件になれません。
+- `FROM` の表としての `CONTAINERS(...)` と `SHARDS(...)`、`HIERARCHIES (...)`、`ANALYTIC VIEW (...)`、`OVER (HIERARCHY ...)`。それぞれのリリースより前の表参照とウィンドウにはこの形がありません。
+
+報告しないもの（名前でありうるため。プリコンパイラは受け付け、データベースが判断します）：
+
+- 括弧の中が式だけの呼出し。たとえば `REGEXP_SUBSTR(A, 'x')`、`JSON_VALUE(D, '$.a')`、`VECTOR_DISTANCE(A, B, COSINE)`。利用者の関数も同じ構文で、"anywhere SQL functions can appear"（9.2 の 6-222）。
+- `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`（10.1）、値としての `TRUE` と `FALSE`（23）。それより前のリリースの予約語にはどれもないので（9.2 の付録 C、C-1 から C-4）、列や引数のない関数でありえます（Name Precedence、9.2 の 6-224）。
+- 23 からは、条件としての任意の関数の呼出し。関数が `BOOLEAN` を返せるためです。
+
+まだ検査しないもの：
+
+- SQL マクロ（19）。関数の宣言で、これらの文の構文ではありません。
+- 別名か位置による `GROUP BY`（23）。構文は前のリリースと同じです。
+- 独自の句を持つ Oracle のほかの関数（XML の関数、`EXTRACT` など）。上の表にまだリリースがありません（todo.md）。
 
 ### 一つのソースのプログラム
 
@@ -699,6 +726,12 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`、または `user/password` を持つ `CONNECT :USR-PWD` は、プログラムが書いたとおりに接続します。データベースは各文のテキストを受け取り、ホスト変数はバインド変数になります。数値項目は `NUMBER`、それ以外はテキストで、標識が負なら NULL です。データベースが返したものは、答えと同じようにホスト変数、SQLCA、`SQLSTATE` に入ります。エラー `ORA-n` は `SQLCODE` `-n` になり、そのメッセージを持ち、`SQLSTATE` は Programmer's Guide の表 8-4 によります。
 
 - `OPEN` は問合せを実行しますが、行は取り出しません。その後の各 `FETCH` が自分の行を取り出します。そのため、ある行のエラーはその行の `FETCH` で返り、選択リストの `NEXTVAL` は取り出された行についてだけ評価されます。`SQLERRD(3)` はそれまでに取り出した行数です。
+- `SCROLL` を宣言したカーソルは OCI のスクロール可能カーソルです（Pro\*COBOL Programmer's Guide 23、5.6.1.3）。
+  - `FIRST`、`PRIOR`、`NEXT`、`LAST`、`CURRENT`、`ABSOLUTE n`、`RELATIVE n` 付きの `FETCH` は、カーソルをその行へ移動してその行を取り出します。行番号は 1 から始まり、`CURRENT` は `RELATIVE 0` です（OCI Programmer's Guide 19c の「About Using Scrollable Cursors in OCI」、OCIStmtFetch2）。`BEFORE` と `AFTER` は Db2 のもので、拒否します。
+  - 行を取り出さない `FETCH` は NOT FOUND です：+1403、MODE=ANSI、ANSI14、ANSI13 では +100。Oracle Database Free は `ABSOLUTE 0` と `ABSOLUTE -1` にも NOT FOUND を返します。
+  - `SQLERRD(3)` は `OPEN` 以来そのカーソルが取り出した最大の行番号です（同じ実行時ライブラリの Pro\*C/C++ Programmer's Guide 19c、8.4.4）。
+  - 行を越える `FETCH` の後のカーソルの位置は、応答でもデータベースでも拒否します。どのマニュアルも述べていないからです。ODPI-C を通して Oracle Free は、5 行を越える `NEXT` の後、`CURRENT` に NOT FOUND、`PRIOR` に 4 行目を返しましたが、それは ODPI-C 自身の数え方（`dpiStmt_scroll`）で、Oracle のものではありません。調べたが記述がなかったもの：OCI Programmer's Guide 19c の `OCIStmtFetch2`、Pro\*C/C++ Programmer's Guide 19c の 6.6.1.3、8.4.4、Pro\*COBOL Programmer's Guide 8.1.5 から 26 の 23、5.6.1.3。位置に依存しない `FETCH`（`FIRST`、`LAST`、`ABSOLUTE`）はそのまま行います。
+  - テスト：apps/cobaltite-cli/tests/oracle/scroll.cbl と oracle-refused/scroll-beyond.cbl。
 - 行を一つも処理しない文：
   - 行を一つも処理しない `UPDATE` と `DELETE` は NOT FOUND です：+1403、MODE=ANSI、ANSI14、ANSI13 では +100（G 8-7、8-15）。静的 SQL でも動的 SQL でも同じです。
   - 行を一つも挿入しない `INSERT` は、MODE=ANSI、ANSI14、ANSI13 では +100（8-7）、MODE=ORACLE では正常終了です。
@@ -706,7 +739,14 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - `RETURNING` または `RETURN ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` は、データベースが返す値を `INTO` のホスト変数に入れます。`SELECT ... INTO` が行を受け取るのと同じです（G 5-7、E-24、E-42、E-65）。
   - NULL は標識変数を -1 にします。
   - 行がなければホスト変数はそのままで、`UPDATE` と `DELETE` は NOT FOUND です。
-  - 2 行以上は拒否します。各値はバインド配列に入るはずで（SQL Language Reference 23、returning_clause）、表でないホスト変数がそのとき何を受け取るかを Guide は述べていません。
+  - 2 行以上は、応答でもデータベースでも拒否します。そのとき表でないホスト変数が何を受け取るかは、サーバーではなく Pro*COBOL の実行時ライブラリ SQLLIB が決めます：サーバーはすべての行を返し、ODPI-C はエラーなしにすべてを受け取ります。調べたが記述がなかったもの：
+    - Programmer's Guide 8.1.5 から 26 の「DML Returning Clause」（10.2 の 5-7、23 の 5.3.3）。8.0.5 には RETURNING がありません。
+    - 付録 E の DELETE、INSERT、UPDATE（10.2 の E-24、E-42、E-65）。
+    - SQL Language Reference 23 の returning_clause。複数行ではバインド配列を使います。
+    - 同じ実行時ライブラリの Pro*C/C++ Programmer's Guide：19c（6.4）と 23ai の「The DML Returning Clause」。複数行について述べているのは ANSI 動的 SQL だけです。8.0、8.1.5、9.2、19c の「Host Arrays」。
+    - SELECT_ERROR、SQL-02112、ORA-01422（Pro*COBOL と Pro*C の Guide、Error Messages 8.0.5 から 21）：どれも `SELECT ... INTO` だけについてです。
+    - Programmer's Guide to the Oracle Precompilers 1.8 と Pro*COBOL Supplement 1.8：RETURNING がありません。
+    - OCI Programmer's Guide 9.2 と 19c の「Array Interface for DML RETURNING Statements」：1 行のバッファが複数行を受けると OCI_SUCCESS_WITH_INFO で、DML は完了しています。SQLLIB がそれを伝えるか、ホスト変数にどの行が残るかは、どのページも述べていません。
 - `CURRENT OF` はカーソルが最後に取り出した行です（G 4-6、5-12）。
   - `CURRENT OF` が指すカーソルに `FOR UPDATE` がなければ、Pro*COBOL と同じく付け加えます（3-16）。その問合せは各行の ROWID も一緒に返します。
   - `COMMIT` や `ROLLBACK` の後の `FOR UPDATE` カーソルからの `FETCH` は、データベースが返すものです：ORA-01002「fetch out of sequence」（3-16）。
@@ -716,9 +756,29 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
 - `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
 
-まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、スクロール可能カーソルと `NEXT` 以外の `FETCH`、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
+
+### PL/SQL インタープリター
+
+PL/SQL のブロックは、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）で実行することもできます。データベースがないとき、Pro\*COBOL のブロックに回答がなく `other-sql` もなければ、インタープリターが実行します。回答があればそちらが先です。`[database]` があるときは `plsql = "interpreter"` が同じことをし、ほかの文はデータベースへ行きます。既定の `plsql = "database"` ではブロックをデータベースに渡します。
+
+- インタープリターは Oracle AI Database 26ai Free（23.26.4）と照らして確かめてあり、Pro\*COBOL 23 と 26 のブロックだけを実行します。
+- まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- エラーのメッセージはリリース 26 の文面で、`Help:` 行を含みます（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+
+インタープリターのケース（Oracle Database も同じものを実行します）は `crates/cobaltite-plsql/tests/cases/*.toml` にあり、二つ目の実装も実行できます。各 `[[case]]` が持つのは：
+
+| キー | 意味 |
+|---|---|
+| `name`、`manual` | 何を示すか、マニュアルのリリースとページ |
+| `block` | ブロックの本文。バインド変数 `:1`、`:2` …… は最初に現れる順 |
+| `binds` | バインド変数ごとに一つ、その順：`type = "number"` か `"text"`、`value` はテキスト、NULL なら省く |
+| `gives` | ブロックの後のバインド変数の値：`{ value = "..." }`、NULL は `{}` |
+| `error`、`message` | ORA 番号とメッセージの各行。`...` で終わる行は行頭、最後の行 `...` はその後に任意の行があることを表す |
+| `refused` | `not supported yet` メッセージの一部。Oracle Database は実行しない |
+| `oracle = false` | マニュアルが決めていて Oracle Database Free 23.26.4 が違う動きをするケース。Oracle Database は実行しない |
 
 ### OpenESQL
 
@@ -780,6 +840,8 @@ sets = { DEPT = "SALES" }
 - `rows` が最初のもの、`result-sets = [[["C"]], []]` がその後のもので、それぞれ行のリストです。
 - ある結果セットの最後の行の後、`FETCH` は `GET NEXT RESULT SET` が次の結果セットを使えるようにする（0 を返す）まで 100 を返します。次がなければ 100 と `02000` を返します。
 - その前の `AT` は拒否します。ページは、それがないときにカーソルのデータベースで実行することしか述べていないからです。
+
+それぞれ `;` を後に付けた複数の問い合わせのカーソルは、問い合わせごとに結果セットを返します（GUID-F76DC9CA）。その `statement` は `"SELECT A FROM T; SELECT B FROM U;"` のように問い合わせ全体の文字列です。その `OPEN` の答えでは、最初の結果セットを `rows` に、ほかを `result-sets` に書きます。
 
 #### 日付と時刻
 

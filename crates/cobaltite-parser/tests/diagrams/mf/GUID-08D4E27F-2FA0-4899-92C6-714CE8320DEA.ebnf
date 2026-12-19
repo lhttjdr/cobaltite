@@ -1,6 +1,6 @@
 id: GUID-08D4E27F-2FA0-4899-92C6-714CE8320DEA
 page: HRLHLHPDF907 EXIT 文, format 7
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: source
 template: CLASS-ID C1.
 template: ITERATOR-ID IT1 YIELDING RES AS BINARY-LONG.

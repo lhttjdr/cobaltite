@@ -273,7 +273,12 @@ def declareCursorStatement =
     [returnability]
     [positioning]                                    # [IBM DB2 SQL Statements]
 
-    FOR queryExpression
+    FOR ( queryExpression ) %upto { ( %notnested ';' | eof ) }
+
+    # OpenESQL: several queries, each followed by ";", the last one too or not, each of which
+    # gives a result set (OpenESQL カーソルおよび結果セットの操作, GUID-F76DC9CA, and DECLARE CURSOR,
+    # HRDBRHESQL08, of Visual COBOL 11.0).
+    [ moreQueries: ( ';' [ ( queryExpression ) %upto { ( %notnested ';' | eof ) } ] )+ ]
 
     [unknown: --> eof]
 
@@ -1773,8 +1778,9 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       )*
   end
 
+  # The MOD operator, as 10 MOD 3 (LR 23, ch. 3, Expressions, MOD).
   where def plsqlTerm =
-      plsqlFactor ( ( '*' | '/' ) plsqlFactor )*
+      plsqlFactor ( ( '*' | '/' | 'MOD' ) plsqlFactor )*
   end
 
   where def plsqlFactor =
@@ -1801,6 +1807,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       | jsonValue
       | jsonQuery
       | jsonExists
+      | 'MOD' '(' plsqlExpression ',' plsqlExpression ')'
       | plsqlReference
       )
   end

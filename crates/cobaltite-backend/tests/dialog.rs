@@ -29,10 +29,19 @@ fn parsed_for(dialog_system: DialogSystem, name: &str, copy: &str, error: &str) 
     let file = std::env::temp_dir().join(format!("cobaltite-dialog-{name}-{}.cbl", std::process::id()));
     std::fs::write(&file, program).unwrap();
     let b = CobaltiteBackend::new();
-    let settings = ParserSettings { preprocessing: true, dialect: Dialect::Mf, dialog_system, ..Default::default() };
+    let settings = ParserSettings { preprocessing: true, dialect: Dialect::Mf, dialog_system, rules: vec![windows_rules()], ..Default::default() };
     let r = b.parse(&ParseRequest { path: file.to_string_lossy().into_owned(), settings }).unwrap();
     std::fs::remove_file(&file).unwrap();
     (b, r)
+}
+
+/// The rules of Micro Focus on Windows: the control blocks are in upper case, "DS-CNTRL.MF" and
+/// the like, and on Windows, where names match without case, the default COPYEXT takes them
+/// (HRCDRHCDIR27 of Visual COBOL 11.0).
+fn windows_rules() -> String {
+    let file = std::env::temp_dir().join(format!("cobaltite-dialog-rules-{}.toml", std::process::id()));
+    std::fs::write(&file, "format = 1\nname = \"dialog-windows\"\nextends = [\"MF\"]\nplatform = \"windows\"\n").unwrap();
+    file.to_string_lossy().into_owned()
 }
 
 #[test]

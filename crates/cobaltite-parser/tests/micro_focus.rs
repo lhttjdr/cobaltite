@@ -31,6 +31,14 @@ fn config(dialect: &str, format: SourceFormat) -> ParserConfig {
     ParserConfig { format, strict: dialect, dialect, ..Default::default() }
 }
 
+/// `config` on Windows, where the default COPYEXT takes the upper case copybooks of these
+/// tests, names matching without case (HRCDRHCDIR27).
+fn config_on_windows(dialect: &str, format: SourceFormat) -> ParserConfig {
+    let base = config(dialect, format);
+    let set = base.dialect.map(|d| Dialect { platform: Some(cobaltite_grammars::dialects::Platform::Windows), ..d });
+    ParserConfig { strict: set, dialect: set, ..base }
+}
+
 fn parse(source: &str, config: ParserConfig) -> ParseResults {
     GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
 }
@@ -248,7 +256,16 @@ fn copied(name: &str, book: &str, copy: &str, dialect: &str) -> (Vec<String>, Ve
     std::fs::write(dir.join("BOOK.CPY"), book).unwrap();
     let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n");
     let paths: Vec<PathBuf> = vec![dir.clone()];
-    let r = parse(&source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config(dialect, SourceFormat::FREE) });
+    // The copybook is BOOK.CPY: on Windows, where names match without case, the default COPYEXT
+    // there takes it (HRCDRHCDIR27).
+    let base = config(dialect, SourceFormat::FREE);
+    let settings = if dialect == "MF" {
+        let mf = base.dialect.map(|d| Dialect { platform: Some(cobaltite_grammars::dialects::Platform::Windows), ..d });
+        ParserConfig { preprocessing: true, copybook_paths: paths, strict: mf, dialect: mf, ..base }
+    } else {
+        ParserConfig { preprocessing: true, copybook_paths: paths, ..base }
+    };
+    let r = parse(&source, settings);
     let _ = std::fs::remove_dir_all(&dir);
     assert!(r.valid, "{:?}", r.errors);
     let mut out = Vec::new();
@@ -301,7 +318,7 @@ fn copy_formats_need_their_words() {
         std::fs::write(dir.join("BOOK.CPY"), "01 A-REC PIC X.\n").unwrap();
         let source = format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n");
         let paths: Vec<PathBuf> = vec![dir.clone()];
-        let r = parse(&source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config(dialect, SourceFormat::FREE) });
+        let r = parse(&source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config_on_windows(dialect, SourceFormat::FREE) });
         let _ = std::fs::remove_dir_all(&dir);
         r.preprocessing_problems
     };
@@ -338,7 +355,7 @@ fn copy_names_cut() {
             "{set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n"
         );
         let paths: Vec<PathBuf> = vec![dir.clone()];
-        let r = parse(&source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config("MF", SourceFormat::FREE) });
+        let r = parse(&source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config_on_windows("MF", SourceFormat::FREE) });
         let _ = std::fs::remove_dir_all(&dir);
         let mut out = Vec::new();
         fn walk(t: &Rc<Tree>, out: &mut Vec<String>) {

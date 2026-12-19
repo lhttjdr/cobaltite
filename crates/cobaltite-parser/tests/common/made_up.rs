@@ -175,3 +175,29 @@ const PARAGRAPHS: [&str; 5] = [
            EXEC CICS SEND TEXT FROM(WS-TEXT) LENGTH(80) END-EXEC.
 ",
 ];
+
+/// The copybook which [`generate_copies`] copies: 150 lines, about 19 words each, as in the
+/// report of memory use (feedback C6).
+#[allow(dead_code)]
+pub fn copies_copybook() -> String {
+    let mut s = String::new();
+    for i in 1..=150 {
+        s.push_str(&format!("           05 CUST-FIELD-{i:03} PIC X(10) VALUE 'ABC DEF' OCCURS 2 TIMES INDEXED BY IX-{i:03}.\n"));
+    }
+    s
+}
+
+/// A program with that copybook copied that many times: `COPY CUSTREC.` looks for
+/// `CUSTREC.cpy` from [`copies_copybook`] in the folder of copybooks. 200 copies of it are 578,000
+/// words, about 1.1 KB for each after COPY.
+#[allow(dead_code)]
+pub fn generate_copies(copies: usize) -> String {
+    let mut s = String::from(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MEM.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n",
+    );
+    for n in 1..=copies {
+        s.push_str(&format!("       01 REC-{n:03}.\n           COPY CUSTREC.\n"));
+    }
+    s.push_str("       PROCEDURE DIVISION.\n           STOP RUN.\n");
+    s
+}

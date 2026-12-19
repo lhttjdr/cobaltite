@@ -1,6 +1,6 @@
 id: HRLHLHSEGM02IMG
 page: HRLHLHSEGM01S008F002 SEGMENT-LIMIT 句
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

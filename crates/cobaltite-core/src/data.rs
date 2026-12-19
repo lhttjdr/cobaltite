@@ -309,14 +309,19 @@ impl Replaced {
 // ---------------------------------------------------------------------------
 
 /// A token. Tokens are immutable, except for the `skipped` flag which the
-/// parse stream uses for bookkeeping. Token identity (not equality of
+/// parse stream uses for bookkeeping, and `island`, which the `WaterTagger`
+/// sets, see [`Token::with_island`]. Token identity (not equality of
 /// content) matters to the parser; tokens are therefore always shared via
 /// [`Rc`] and compared by pointer.
 pub struct Token {
     text: Rc<str>,
     char_len: usize,
     ranges: Rc<[Range]>,
+    /// The tags which do not change after the token is made. `LAND` and `WATER`
+    /// are here only where a token is made with them; see `island`.
     tags: Tags,
+    /// `LAND` or `WATER`, set after the token is made, without copying it.
+    island: Cell<Option<Tag>>,
     replaced: Option<Rc<Replaced>>,
     skipped: Cell<bool>,
 }
@@ -331,6 +336,7 @@ impl Token {
             text,
             ranges: Rc::from([Range::new(start, end)]),
             tags: Tags::of(tags),
+            island: Cell::new(None),
             replaced: None,
             skipped: Cell::new(false),
         })
@@ -344,11 +350,13 @@ impl Token {
     ) -> TokenRef {
         let text = text.into();
         debug_assert!(!ranges.is_empty());
+        let (tags, island) = split_island(tags);
         Rc::new(Token {
             char_len: text.chars().count(),
             text,
             ranges,
             tags,
+            island: Cell::new(island),
             replaced,
             skipped: Cell::new(false),
         })
@@ -385,19 +393,32 @@ impl Token {
 
 
     pub fn tags(&self) -> Tags {
+        match self.island.get() {
+            Some(tag) => self.tags.union(Tags::of(&[tag])),
+            None => self.tags,
+        }
+    }
+
+    /// The tags which the token was made with, without `LAND` or `WATER` which
+    /// the `WaterTagger` sets on it later by [`Token::with_island`]. Those are not
+    /// tags of the source: what is kept of a parse compares these, for the tokens
+    /// of a source do not get them.
+    pub fn fixed_tags(&self) -> Tags {
         self.tags
     }
 
     pub fn has_tag(&self, tag: Tag) -> bool {
-        self.tags.contains(tag)
+        self.tags().contains(tag)
     }
 
     pub fn has_tags(&self, tags: &[Tag]) -> bool {
-        tags.iter().all(|t| self.tags.contains(*t))
+        let all = self.tags();
+        tags.iter().all(|t| all.contains(*t))
     }
 
     pub fn has_any_tag(&self, tags: &[Tag]) -> bool {
-        tags.iter().any(|t| self.tags.contains(*t))
+        let all = self.tags();
+        tags.iter().any(|t| all.contains(*t))
     }
 
     pub fn replaced(&self) -> Option<&Rc<Replaced>> {
@@ -417,11 +438,13 @@ impl Token {
     }
 
     fn with_tag_set(self: &Rc<Self>, tags: Tags) -> TokenRef {
+        let (tags, island) = split_island(tags);
         Rc::new(Token {
             text: self.text.clone(),
             char_len: self.char_len,
             ranges: self.ranges.clone(),
             tags,
+            island: Cell::new(island),
             replaced: self.replaced.clone(),
             skipped: Cell::new(false),
         })
@@ -432,7 +455,9 @@ impl Token {
     pub fn tagged(mut self: Rc<Self>, tags: &[Tag]) -> TokenRef {
         match Rc::get_mut(&mut self) {
             Some(token) => {
-                token.tags = token.tags.union(Tags::of(tags));
+                let (static_tags, island) = split_island(token.tags().union(Tags::of(tags)));
+                token.tags = static_tags;
+                token.island.set(island);
                 self
             }
             None => self.with_tags(tags),
@@ -443,34 +468,88 @@ impl Token {
     /// changes.
     pub fn with_tags(self: &Rc<Self>, tags: &[Tag]) -> TokenRef {
         let add = Tags::of(tags);
-        if self.tags.contains_all(add) {
+        let all = self.tags();
+        if all.contains_all(add) {
             return self.clone();
         }
-        self.with_tag_set(self.tags.union(add))
+        self.with_tag_set(all.union(add))
     }
 
     pub fn without_tags(self: &Rc<Self>, tags: &[Tag]) -> TokenRef {
         let remove = Tags::of(tags);
-        if !self.tags.intersects(remove) {
+        let all = self.tags();
+        if !all.intersects(remove) {
             return self.clone();
         }
-        self.with_tag_set(self.tags.minus(remove))
+        self.with_tag_set(all.minus(remove))
+    }
+
+    /// Sets `LAND` or `WATER` on a token without making another one: the
+    /// `WaterTagger` does so to every token it passes on. The tag is kept in a
+    /// `Cell` beside the others, so a token which is shared gets it too. The
+    /// result is as [`Token::with_tags`] gave it before: `skipped` is false, as
+    /// on the copy it made, and then too one can only be made by a copy.
+    pub fn with_island(self: &Rc<Self>, tag: Tag) -> TokenRef {
+        debug_assert!(matches!(tag, Tag::LAND | Tag::WATER));
+        let other = if tag == Tag::LAND { Tag::WATER } else { Tag::LAND };
+        // Made with one of the two already, as a replacing token on land is: `with_tags` gave
+        // this one as it is, or added the other.
+        if self.tags.intersects(Tags::of(&[tag, other])) {
+            if self.tags.contains(tag) {
+                return self.clone();
+            }
+            return self.with_tag_set(self.tags().union(Tags::of(&[tag])));
+        }
+        match self.island.get() {
+            None => {
+                self.island.set(Some(tag));
+                self.skipped.set(false);
+                self.clone()
+            }
+            Some(existing) if existing == tag => {
+                self.skipped.set(false);
+                self.clone()
+            }
+            // The other was set here already: a copy with this one alone, as before, so that this
+            // token keeps the other.
+            Some(_) => Rc::new(Token {
+                text: self.text.clone(),
+                char_len: self.char_len,
+                ranges: self.ranges.clone(),
+                tags: self.tags,
+                island: Cell::new(Some(tag)),
+                replaced: self.replaced.clone(),
+                skipped: Cell::new(false),
+            }),
+        }
     }
 
     /// The same token, at the same place, with another text.
     pub fn with_text(self: &Rc<Self>, text: impl Into<Rc<str>>) -> TokenRef {
-        Token::from_parts(text, self.ranges.clone(), self.tags, self.replaced.clone())
+        Token::from_parts(text, self.ranges.clone(), self.tags(), self.replaced.clone())
     }
 
     pub fn replacing_tag(self: &Rc<Self>, old: Tag, new: Tag) -> TokenRef {
-        self.with_tag_set(self.tags.minus(Tags::of(&[old])).union(Tags::of(&[new])))
+        self.with_tag_set(self.tags().minus(Tags::of(&[old])).union(Tags::of(&[new])))
     }
 
     pub fn as_replacing(self: &Rc<Self>, replacing: Option<&Rc<Replaced>>) -> TokenRef {
         match replacing {
             None => self.clone(),
-            Some(r) => Token::from_parts(self.text.clone(), self.ranges.clone(), self.tags, Some(r.clone())),
+            Some(r) => Token::from_parts(self.text.clone(), self.ranges.clone(), self.tags(), Some(r.clone())),
         }
+    }
+}
+
+/// Moves `LAND` or `WATER` from a set of tags to the `island` cell, when it
+/// has one of them alone: see [`Token::with_island`]. With both they stay.
+fn split_island(tags: Tags) -> (Tags, Option<Tag>) {
+    let island = Tags::of(&[Tag::LAND, Tag::WATER]);
+    let (land, water) = (tags.contains(Tag::LAND), tags.contains(Tag::WATER));
+    if land ^ water {
+        (tags.minus(island), Some(if land { Tag::LAND } else { Tag::WATER }))
+    } else {
+        (tags, None)
     }
 }
 
@@ -478,7 +557,7 @@ impl fmt::Display for Token {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (open, close) = if self.replaced.is_none() { ('[', ']') } else { ('{', '}') };
         write!(f, "{}{}|{}|{}{}", open, self.start(), self.text, self.end(), close)?;
-        for tag in self.tags.iter() {
+        for tag in self.tags().iter() {
             write!(f, " @{}", tag)?;
         }
         Ok(())
@@ -944,5 +1023,34 @@ mod tests {
         assert!(d.same(&d.clone()) && !d.same(&Data::custom(Note(7))));
         assert_eq!(d.identity(), d.clone().identity());
         assert_eq!(d.to_string(), "Note(7)");
+    }
+
+    /// `LAND` and `WATER` are set on the token itself by `with_island`, as `WaterTagger` does, so
+    /// that it is not copied; the other tags stay as they are.
+    #[test]
+    fn island_without_copy() {
+        let pos = |i| Position::new(None, i - 1, 1, i);
+        let t = Token::new("A", pos(1), pos(2), &[Tag::WORD]);
+        let land = t.with_island(Tag::LAND);
+        assert!(Rc::ptr_eq(&t, &land));
+        assert!(land.has_tag(Tag::LAND) && land.has_tags(&[Tag::WORD, Tag::LAND]) && !land.has_tag(Tag::WATER));
+        assert_eq!(land.tags(), Tags::of(&[Tag::WORD, Tag::LAND]));
+        assert!(land.to_string().contains("@LAND"));
+        // Already on land: the same token again.
+        assert!(Rc::ptr_eq(&land, &land.with_island(Tag::LAND)));
+        // Copies keep it, and new tags come beside it.
+        let more = land.with_tags(&[Tag::COMMENT]);
+        assert!(more.has_tags(&[Tag::WORD, Tag::LAND, Tag::COMMENT]));
+        let no_more = more.without_tags(&[Tag::COMMENT]);
+        assert!(no_more.has_tags(&[Tag::WORD, Tag::LAND]) && !no_more.has_tag(Tag::COMMENT));
+        assert!(no_more.with_text("B").has_tag(Tag::LAND));
+        // The other of the two: a copy with this one alone, as `with_tags` gave before.
+        let water = land.with_island(Tag::WATER);
+        assert!(!Rc::ptr_eq(&land, &water));
+        assert!(water.has_tag(Tag::WATER) && !water.has_tag(Tag::LAND));
+        assert!(land.has_tag(Tag::LAND) && !land.has_tag(Tag::WATER));
+        // Made with it already, as replacing.rs makes tokens on land: both can be there.
+        let both = Token::new("C", pos(1), pos(2), &[Tag::LAND]).with_island(Tag::WATER);
+        assert!(both.has_tags(&[Tag::LAND, Tag::WATER]));
     }
 }

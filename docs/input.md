@@ -267,9 +267,10 @@ Pro*COBOL executes for the first element of the tables with a warning (G 7-10); 
 ### Several rows, and not the next one
 
 `FETCH` with `PRIOR`, `FIRST`, `LAST`, `CURRENT`, `BEFORE`, `AFTER`, `ABSOLUTE` and `RELATIVE` needs a
-cursor with `SCROLL`. Where it is after a `FETCH` beyond the ends is as in the SQL Reference of Db2.
-That tells two things about `NEXT` after the last row and `PRIOR` before the first one, so a
-`FETCH` for which it matters needs its own entry then.
+cursor with `SCROLL`. For Pro\*COBOL, with answers as with a database, a scrollable cursor follows OCI
+(under "A database for Pro\*COBOL" below). For the others, where it is after a `FETCH` beyond the ends
+is as in the SQL Reference of Db2. That tells two things about `NEXT` after the last row and `PRIOR`
+before the first one, so a `FETCH` for which it matters needs its own entry then.
 
 | | Db2: `FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle and HiRDB: `FETCH C INTO ...` with tables |
 | --- | --- | --- |
@@ -814,6 +815,14 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `WINDOW` | 20 (p. xxxii) |
 | `GRAPH_TABLE`; `SELECT` without `FROM`; `FROM` or `USING` of `UPDATE` and `DELETE`; `OLD` and `NEW` in `RETURNING`; `GROUP BY ALL` | 23 |
 | `QUALIFY` | 26 |
+| `REGEXP_LIKE` as a condition | 10.1 (p. xxxix, 6-27) |
+| `LISTAGG ... WITHIN GROUP` | 11.2 (5-136) |
+| `CONTAINERS` in `FROM`; `JSON_EXISTS` and `JSON_TEXTCONTAINS` as conditions; `JSON_VALUE` and `JSON_QUERY` with their clauses | 12.1 (19-6, 19-9; 6-24, 6-27; 7-162, 7-147) |
+| `HIERARCHIES` of an analytic view; `ON OVERFLOW` of `LISTAGG`; `JSON_ARRAY`, `JSON_ARRAYAGG`, `JSON_OBJECT` and `JSON_OBJECTAGG` with their clauses | 12.2 (19-43; 7-191; 7-153 to 7-159) |
+| `SHARDS` in `FROM`; `ANALYTIC VIEW` in `FROM`; `OVER (HIERARCHY ...)`; `JSON_EQUAL` as a condition | 18 (p. xxxii, 19-47; 19-41, 19-43; 5-4; 6-26) |
+| `JSON_MERGEPATCH`, `JSON_SERIALIZE` and `JSON_TRANSFORM` with their clauses | 19 (pages 151, 165 and 177 of chapter 7, E96310-34) |
+| `JSON_SCALAR` with its clauses | 20 (7-176) |
+| `TRUE`, `FALSE`, a name or a host variable as a condition (`BOOLEAN`); `VECTOR_EMBEDDING` with `USING`; `<->`, `<=>` and `<#>` | 23 (p. ii, page 34 of chapter 2; page 490 of chapter 7; page 2 of chapter 4) |
 
 The `FETCH` of the precompiler (`FETCH NEXT C`, `FETCH NEXT ROWSET FROM C FOR n ROWS`) is not the row
 limiting clause, nor `QUALIFY(...)` of the analytic views (12.2) the `QUALIFY` of 26. The grammar takes the
@@ -821,12 +830,26 @@ flashback clause (`AS OF`, `VERSIONS BETWEEN`) and the partition of a join after
 taken for an alias; `PRIOR` of `CONNECT BY`, `ALL` of `INSERT ALL` and `GROUP BY ALL`, and the `FROM` or
 `USING` of a join of `UPDATE` and `DELETE` are not names, so not reported as reserved words of PL/SQL.
 
-Not checked: the calls of functions (regular expressions, `LISTAGG`, the JSON functions other than
-`IS JSON` and `JSON_TABLE`, the vector functions), as a function may be one of the user; the SQL macros
-(19), which are declarations of functions; `CONTAINERS` (12.1) and `SHARDS` (18); the analytic views and
-hierarchies (12.2, 18); the pseudocolumns `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), which are
-names before it; `GROUP BY` by an alias or position (23), whose syntax is that of older releases; and
-`TRUE` and `FALSE` as values (23), which can be names before it.
+The rest of what was listed here as not checked was decided on 2026-12-19 by the SQL Reference of each release (test `oracle_sql_of_pro_cobol`).
+
+Reported, as no name has this syntax:
+
+- A call of a function "with its clauses": a word right after a value, or a word right before a string, in its parentheses, as `JSON_VALUE(D, '$.a' RETURNING NUMBER)`. A function of the user is `name ( [DISTINCT | ALL] expr, ... )` and cannot have that (user_defined_function::=, 6-222 of the SQL Reference 9.2).
+- A call of `REGEXP_LIKE`, `JSON_EXISTS`, `JSON_TEXTCONTAINS` or `JSON_EQUAL` as a condition. Before 23 no function of the user can be one: "Oracle SQL does not support calling of functions with boolean parameters or returns" (6-222 of 9.2).
+- `TRUE`, `FALSE`, a name or a host variable alone as a condition, as `WHERE TRUE` or `CASE WHEN :X THEN`: before 23 no value is a condition.
+- `CONTAINERS(...)` and `SHARDS(...)` as a table of `FROM`, `HIERARCHIES (...)`, `ANALYTIC VIEW (...)` and `OVER (HIERARCHY ...)`: before their releases no table reference or window has that form.
+
+Not reported, as they may be names, which the precompiler takes and the database judges:
+
+- Calls with only expressions in their parentheses, as `REGEXP_SUBSTR(A, 'x')`, `JSON_VALUE(D, '$.a')` or `VECTOR_DISTANCE(A, B, COSINE)`. A function of the user has the same syntax, "anywhere SQL functions can appear" (6-222 of 9.2).
+- `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), and `TRUE` and `FALSE` as values (23). None is in the reserved words of the releases before (Appendix C, C-1 to C-4 of 9.2), so each can be a column or a function without parameters (Name Precedence, 6-224 of 9.2).
+- From 23 on, a call of any function as a condition, as a function can then give a `BOOLEAN`.
+
+Still not checked:
+
+- The SQL macros (19), which are declarations of functions, not syntax of these statements.
+- `GROUP BY` by an alias or a position (23), whose syntax is that of the older releases.
+- Other functions of Oracle with clauses of their own (the XML functions, `EXTRACT` and the like), which have no release in the list above yet (todo.md).
 
 ### Programs of one source
 
@@ -986,6 +1009,21 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
   comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
   fetched. `SQLERRD(3)` counts the rows fetched so far.
+- A cursor declared `SCROLL` is a scrollable cursor of OCI (Pro\*COBOL Programmer's Guide 23, 5.6.1.3).
+  - `FETCH` `FIRST`, `PRIOR`, `NEXT`, `LAST`, `CURRENT`, `ABSOLUTE n` and `RELATIVE n` move it to a row and
+    fetch that row. Rows are numbered from 1 and `CURRENT` is `RELATIVE 0` (OCI Programmer's Guide 19c,
+    "About Using Scrollable Cursors in OCI", OCIStmtFetch2). `BEFORE` and `AFTER` are of Db2 and refused.
+  - A `FETCH` which gets no row is NOT FOUND: +1403, or +100 with MODE=ANSI, ANSI14 or ANSI13. Oracle
+    Database Free gives that for `ABSOLUTE 0` and `ABSOLUTE -1` too.
+  - `SQLERRD(3)` is the largest number of a row which the cursor fetched since `OPEN` (Pro\*C/C++ Programmer's
+    Guide 19c, 8.4.4, of the same runtime).
+  - After a `FETCH` beyond the rows, where the cursor is is refused, with answers as with a database: no
+    guide tells. Through ODPI-C Oracle Free gave NOT FOUND to `CURRENT` and then row 4 to `PRIOR` after a
+    `NEXT` beyond 5 rows, which is ODPI-C's own count (`dpiStmt_scroll`), not Oracle's. Checked and silent:
+    OCI Programmer's Guide 19c, `OCIStmtFetch2`; Pro\*C/C++ Programmer's Guide 19c, 6.6.1.3, 8.4.4;
+    Pro\*COBOL Programmer's Guide 8.1.5 to 26, 23, 5.6.1.3. A `FETCH` which does not depend on the position
+    (`FIRST`, `LAST`, `ABSOLUTE`) goes on.
+  - Tests: apps/cobaltite-cli/tests/oracle/scroll.cbl and oracle-refused/scroll-beyond.cbl.
 - Statements which change no rows:
   - `UPDATE` and `DELETE` of no rows are NOT FOUND: +1403, or +100 with MODE=ANSI, ANSI14 or ANSI13
     (G 8-7, 8-15). This holds for static and dynamic SQL.
@@ -995,8 +1033,21 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   into the host variables of `INTO`, as `SELECT ... INTO` gets its row (G 5-7, E-24, E-42, E-65).
   - A NULL sets the indicator to -1.
   - With no rows, the host variables keep their values, and `UPDATE` and `DELETE` are NOT FOUND.
-  - More than one row is refused. Each value would go into a bind array (SQL Language Reference 23,
-    returning_clause), and the Guide does not say what host variables that are not tables get.
+  - More than one row is refused, with the answers as with a database. What host variables which
+    are not tables get then is decided by SQLLIB, Pro*COBOL's runtime, not by the server: the server
+    returns every row, and ODPI-C gets them all without an error. Checked and silent:
+    - "DML Returning Clause" of the Programmer's Guides 8.1.5 to 26 (10.2, 5-7; 23, 5.3.3); 8.0.5 has
+      no RETURNING.
+    - DELETE, INSERT and UPDATE of Appendix E (10.2, E-24, E-42, E-65).
+    - SQL Language Reference 23, returning_clause, which has bind arrays for several rows.
+    - Pro*C/C++ Programmer's Guide, of the same runtime: "The DML Returning Clause" of 19c (6.4) and 23ai,
+      whose only word on several rows is for ANSI dynamic SQL, and "Host Arrays" of 8.0, 8.1.5, 9.2 and 19c.
+    - SELECT_ERROR, SQL-02112 and ORA-01422 (Pro*COBOL and Pro*C guides, Error Messages 8.0.5 to 21):
+      each is for `SELECT ... INTO` only.
+    - The Programmer's Guide to the Oracle Precompilers 1.8 and the Pro*COBOL Supplement 1.8: no RETURNING.
+    - OCI Programmer's Guide 9.2 and 19c, "Array Interface for DML RETURNING Statements": a buffer of one
+      row which gets more gives OCI_SUCCESS_WITH_INFO, with the DML done. Whether SQLLIB passes that on,
+      and which row the host variable keeps, no page tells.
 - `CURRENT OF` is the row which the cursor fetched last (G 4-6, 5-12).
   - A cursor which `CURRENT OF` names gets `FOR UPDATE` if it has none, as Pro*COBOL adds it (3-16).
     Its query brings the ROWID of each row with it.
@@ -1024,15 +1075,40 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   text, which the database parses when it is executed.
 
 Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
-handles and `EXEC SQL VAR`, scrollable cursors and
-`FETCH` other than `NEXT`, and columns of dates, times
-and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
+handles and `EXEC SQL VAR`, and columns of dates, times and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
 `apps/cobaltite-cli/tests/oracle` with it, interpreted and compiled, and with their answers instead of it:
 each does the same. A program without answers is of what only the database decides, and is refused without
 it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run.
+
+### The interpreter of PL/SQL
+
+A block of PL/SQL can also be executed by Cobaltite's own interpreter (crates/cobaltite-plsql) instead of
+the database. Without a database, a block of Pro\*COBOL which has no answer in the description of the
+input, nor `other-sql`, is executed by it; an answer, when there is one, comes first. With `[database]`,
+`plsql = "interpreter"` does the same while the other statements still go to the database; the default,
+`plsql = "database"`, gives the blocks to the database.
+
+- The interpreter is checked against Oracle AI Database 26ai Free (23.26.4), and runs blocks of Pro\*COBOL
+  23 and 26 only.
+- What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
+  is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
+- A message of an error is that of release 26, with the `Help:` line ([evidence.md](evidence.md#plsql-number-arithmetic)).
+
+The cases of the interpreter, which Oracle Database runs as well, are in
+`crates/cobaltite-plsql/tests/cases/*.toml`; a second implementation can run them too. Each `[[case]]` has:
+
+| key | meaning |
+|---|---|
+| `name`, `manual` | what it shows, and the release and page of the manual |
+| `block` | the text of the block, with bind variables `:1`, `:2` ... in the order of their first places |
+| `binds` | one for each bind variable, in that order: `type = "number"` or `"text"`, `value` as text, left out for NULL |
+| `gives` | what the bind variables are after the block: `{ value = "..." }`, `{}` for NULL |
+| `error`, `message` | the ORA code, and the lines of its message; a line ending in `...` is the beginning of a line, and a last line `...` stands for any lines after |
+| `refused` | a part of the `not supported yet` message; Oracle Database does not run the case |
+| `oracle = false` | a case which the manual decides and Oracle Database Free 23.26.4 does otherwise; Oracle Database does not run it |
 
 ### OpenESQL
 
@@ -1094,6 +1170,10 @@ A stored procedure can give several result sets (GUID-B5756FC8, BKDBDBESQLS017):
 - `rows` has the first, and `result-sets = [[["C"]], []]` those after it, each a list of rows.
 - After the last row of one, `FETCH` gives 100 until `GET NEXT RESULT SET` makes the next one available, with 0; when there is none it gives 100 and `02000`.
 - `AT` before it is refused, as the page tells only that without it the statement is at the database of the cursor.
+
+A cursor of several queries, each followed by `;`, gives a result set for each (GUID-F76DC9CA). Its `statement` is the
+whole text of the queries, as `"SELECT A FROM T; SELECT B FROM U;"`; the answer of its `OPEN` has the first result
+set in `rows`, and the others in `result-sets`.
 
 #### Dates and times
 

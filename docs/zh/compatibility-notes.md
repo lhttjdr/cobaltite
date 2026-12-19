@@ -1027,7 +1027,16 @@ OpenESQL 的关键字（HRDBRHESQL14：自身的 130 个，ODBC 的 239 个；BK
 - 2.1 到 2.3 以及 Enterprise Developer 7.0 和 8.0 英文页面的 `EXEC ADO`（`BIND`、`GET` 和 `UNBIND CONNECTION`），属于 ADO.NET（Enterprise Developer 7.0 的 GUID-85E9CEC5）；
 - `DECLARE CURSOR` 和 `CLOSE` 的 `WITH RETURN`，只用于 SQL CLR 存储过程，即 .NET 程序（Enterprise Developer 7.0 到 10.0 和 Visual COBOL 12.0 英文页面的 HRDBRHESQL08 和 HRDBRHESQL05）。
 
-那里还画出了 `DECLARE CURSOR` 中用 `;` 分隔、为多个结果集而写的多个查询；语法只接受一个查询，因此拒绝（`HRDBRHESQL08a@7.0-10.0,12.0` 的 `known:`）。
+一个 `DECLARE CURSOR` 中可以写多个查询，每个后面跟 `;`，每个查询给出一个结果集（测试 `cursor_of_several_queries_of_open_esql` 和 `other_precompilers_in_open_esql`）。
+
+- 这不只属于 SQL CLR，而是原生 OpenESQL 的写法。Visual COBOL 11.0 的标准 OpenESQL 程序也可以写：
+  - HRDBRHESQL08（DECLARE CURSOR）的正文；
+  - GUID-F76DC9CA（OpenESQL カーソルおよび結果セットの操作）的示例。
+- 语法图只在 Enterprise Developer 7.0 到 10.0 和 Visual COBOL 12.0 的英文页面中画出这种写法。
+- 最后一个查询之后的 `;` 可以省略；GUID-F76DC9CA 的示例写了它。
+- `FETCH` 读取第一个结果集，`GET NEXT RESULT SET` 转到下一个结果集。
+- 这些查询合起来是输入描述中的一条语句；第二个及以后的结果集写在其 `OPEN` 的回答的 `result-sets` 中。
+- 没有 `sql = "openesql"` 时，作为 OpenESQL 的写法拒绝。
 
 ### 其他预编译器的语句
 

@@ -2,7 +2,7 @@
 //! rest is done as with the answers of a description of the input: one for each statement, and
 //! for each FETCH the rows which it fetched.
 
-use super::database::{bound, state_of_ora, Answered, Bind, Failed};
+use super::database::{bound, state_of_ora, Answered, Bind, Failed, Scroll};
 use super::*;
 use crate::ItemName;
 
@@ -29,8 +29,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return refuse("host tables, handles and EXEC SQL VAR");
         }
         if self.session.database.is_none() {
-            let d = self.description.database.as_ref().expect("it has a database");
-            self.session.database = Some(database::open(d).or_else(wrong)?);
+            let release = s.oracle.map_or(0, |o| o.release);
+            let opened = match self.description.database.as_ref() {
+                Some(d) => database::open(d, release),
+                // Without one, only the blocks of PL/SQL which have no answer come here.
+                None => interpreted::Interpreted::new(None, release).map(|i| Box::new(i) as Box<dyn database::Database>),
+            };
+            self.session.database = Some(opened.or_else(wrong)?);
         }
         // The host variables of the values, for whether they are numbers.
         let hosts: Vec<&Host<M::Place>> = match (&s.action, self.program.cursor.map(|c| &c.query)) {
@@ -78,6 +83,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let cursor = key.as_ref().map(|(source, name)| format!("{source} {name}"));
         let is_open = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_none()));
         let select_error = s.oracle.is_none_or(|o| o.select_error);
+        // A scrollable cursor after a FETCH beyond its rows, which is nowhere that is known.
+        let lost = is_open && key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.at.is_empty()));
+        // Where FETCH ABSOLUTE and RELATIVE move a scrollable cursor.
+        let offset = match &s.action {
+            SqlAction::Fetch { from: FetchFrom::Absolute(n) | FetchFrom::Relative(n), .. } => self.sql_number(n)?,
+            _ => 0,
+        };
         let declared = self.program.cursor;
         let returns_number = s.into.first().is_some_and(|h| self.is_number(h));
         // A cursor FOR UPDATE which COMMIT or ROLLBACK closed: the database tells what its FETCH
@@ -155,12 +167,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             Ok(Answer::of_database(Some(vec![row]), Vec::new(), ending))
                         }
                         [] => refuse("RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7)"),
-                        _ => refuse("RETURNING of more than one row into host variables which are not tables, of which the Guide does not tell what they get (5-7, E-24, E-42, E-65)"),
+                        // The server returns them all, ODPI-C with no error: see `RETURNING_ROWS`.
+                        _ => wrong(format!("{RETURNING_ROWS}: {text}")),
                     };
                 }
                 let (t, at) = to_bind(&s.text)?;
                 // One more row than it can take, to tell whether there are too many.
-                let rows = db.open(SELECTED, &t, &chosen(&at)).and_then(|()| db.fetch(SELECTED, 2));
+                let rows = db.open(SELECTED, &t, &chosen(&at), false).and_then(|()| db.fetch(SELECTED, 2));
                 let _ = db.close(SELECTED);
                 rows.map(|mut rows| match rows.len() {
                     0 | 1 => Answer::of_database(Some(rows), Vec::new(), Ending::default()),
@@ -260,9 +273,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             SqlAction::Open { .. } => {
                 let c = declared.expect("the statement is for a cursor");
-                if c.scrolls {
-                    return refuse("scrollable cursors");
-                }
                 let (mut t, at) = to_bind(other.unwrap_or_default())?;
                 // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-16); each row brings its ROWID,
                 // which the FETCH keeps for CURRENT OF.
@@ -277,18 +287,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if let Some(k) = &key {
                     self.session.current_rows.remove(k);
                 }
-                db.open(&cursor, &t, &chosen(&at)).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
+                db.open(&cursor, &t, &chosen(&at), c.scrolls).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
             }
             SqlAction::Fetch { from, .. } => {
-                if !matches!(from, FetchFrom::Next) {
-                    return refuse("FETCH other than NEXT");
+                // A scrollable cursor is moved by the database, which tells where it is (OCI
+                // Programmer's Guide 19c, OCIStmtFetch2): see `Database::scroll`.
+                let to = match from {
+                    _ if !declared.is_some_and(|c| c.scrolls) => None,
+                    FetchFrom::Next => Some(Scroll::Next),
+                    FetchFrom::Prior => Some(Scroll::Prior),
+                    FetchFrom::First => Some(Scroll::First),
+                    FetchFrom::Last => Some(Scroll::Last),
+                    FetchFrom::Current => Some(Scroll::Current),
+                    FetchFrom::Absolute(_) => Some(Scroll::Absolute(offset)),
+                    FetchFrom::Relative(_) => Some(Scroll::Relative(offset)),
+                    FetchFrom::Before | FetchFrom::After => {
+                        return wrong(format!("not supported: FETCH BEFORE and AFTER, which are of Db2 and not of Pro*COBOL (Programmer's Guide 23, 5.6.1.3): {text}"));
+                    }
+                };
+                if lost && matches!(to, Some(Scroll::Next | Scroll::Prior | Scroll::Current | Scroll::Relative(_))) {
+                    let name = key.as_ref().map_or("", |k| k.1.as_str());
+                    return wrong(format!("{}: {text}", beyond_rows(name)));
                 }
                 let cursor = cursor.expect("it is a cursor");
+                let mut position = None;
                 let fetched = if !is_open && !ended_for_update {
                     // Not opened, or closed by COMMIT or ROLLBACK as the options of the precompiler
                     // have it (see `closes_cursors`).
                     let _ = db.close(&cursor);
                     Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() })
+                } else if let Some(to) = to {
+                    db.scroll(&cursor, to).map(|row| match row {
+                        Some((cells, at)) => {
+                            position = Some(at);
+                            vec![cells]
+                        }
+                        None => Vec::new(),
+                    })
                 } else {
                     db.fetch(&cursor, 1)
                 };
@@ -301,7 +336,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             _ => self.session.current_rows.remove(&k),
                         };
                     }
-                    Answer::of_database(Some(rows), Vec::new(), Ending::default())
+                    // The number of the row, for SQLERRD(3).
+                    let at = position.and_then(|at| i32::try_from(at).ok());
+                    Answer::of_database(Some(rows), Vec::new(), Ending { rows: at, ..Ending::default() })
                 })
             }
             SqlAction::Close { .. } => {

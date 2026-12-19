@@ -59,3 +59,237 @@ No English table of 10.0 or 11.0 from their own year was found (2026-12-18). Con
 - In the Wayback Machine `vc100` of microfocus.com has no page of the reserved words tables, and `vc110` and `ed110` nothing.
 - The help files of 10.0 are cut at 5 MiB, before the Language Reference.
 - docs.rocketsoftware.com has only empty pages; its API shows no earlier edition.
+
+<a id="mf-functions-level-9"></a>
+
+## Micro Focus: intrinsic functions of level 9
+
+Searched before the Language Reference which HP reprinted for MPE/iX 5.0 was found (2026-12-17). Conclusion: [compatibility.md](compatibility.md#executing-programs).
+
+- The books here (Server Express 4.0
+  SP2, Object COBOL 4.1, the change notes of COBOL 4.0.5 for DG/UX, whose sections of V3.1 and V3.2 name no function and
+  send to the Getting Started books of those versions).
+- The manuals on amc.rocketsoftware.co.jp and all of that site in
+  the Wayback Machine (nothing older than Net Express 4.0 and Server Express 2.2).
+- archive.org, where "Micro Focus COBOL for
+  DOS, Windows and OS/2" (1993) can only be borrowed and its text is not given.
+- The disks of Microsoft COBOL 4.5 and 5.0.
+- The help of Microsoft COBOL 5.0 on dos-help.soulsphere.org, which is level 8.
+- bitsavers, which has no Micro Focus folder.
+
+<a id="hitachi-functions"></a>
+
+## Hitachi: 標準仕様編 and the names of functions
+
+"COBOL2002 言語 標準仕様編" was not found, and no manual names a function besides those listed. Conclusion: [compatibility.md](compatibility.md#executing-programs), the functions of `HITACHI`.
+
+Searched for 標準仕様編 (2026-12-17):
+
+- PDFs of 3021-3-604 (editions -00 to -70), 3020-3-D44 (editions A0 to Z0 and 10 to 60) and 4010-1J-804 (-10 to -30) on itpfdoc.hitachi.co.jp, none there.
+- The pages of the ユーザーズガイド (3020-3-D62) and 使用の手引 (3000-3-D08, 3021-3-602-30 and -40) on functions.
+- NDL Search, which has only "COBOL2002解説", and CiNii Books, which has nothing.
+
+Searched again for the names of functions (2026-12-18):
+
+- 使用の手引 手引編 3021-3-602-50.
+- The HTML manuals on itpfdoc.hitachi.co.jp, 使用の手引 操作編 (3021-3-603-40), 操作ガイド (3021-3-601-60) and Cosminexus連携機能ガイド (3021-3-606-50), all their pages.
+- HTML editions of 3021-3-604 (-00 to -80) and 3020-3-D44, none there.
+- The page of Hitachi on the ISO standards (`function_iso.html`), which names only `TRIM` of 2014.
+- They name no function besides these.
+
+Searched once more (2026-12-18):
+
+- The earlier editions of 拡張仕様編 here (3020-3-D45-Q0, for 01-02 to 03-05, and 3021-3-605-40 and -50) and 使用の手引 3021-3-602-30, all their text: no other name (`NCHARPOS` in 25.5.5 is a data item).
+
+<a id="invalid-zoned-search-terms"></a>
+
+## IBM and Micro Focus: numbers whose characters are not digits
+
+The search terms with which the web was searched on 2026-12-17 for what IBM and Micro Focus do with such numbers. What was found: [compatibility.md](compatibility.md#numbers-whose-characters-are-not-digits).
+
+- "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"
+- "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"
+- "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"
+- "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"
+- "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"
+- "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"
+- "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"
+- "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
+- "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
+
+<a id="mf-xml-extensions"></a>
+
+## Micro Focus: the copybooks of the XML Extensions
+
+Nothing gives the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or the entry points of xmlif. Conclusion: [compatibility.md](compatibility.md#xml-and-json).
+
+Searched on 2026-12-17:
+
+- The local manuals.
+- The web ("lixmlrpl.cpy" "XML EXPORT FILE" REPLACE CALL; PREXML numeric data trailing spaces).
+- The page "COPY Files Simplify Coding" of extend ACUCOBOL-GT 9.2.5 (refused to programs).
+- The RM/COBOL guide.
+
+<a id="mf-xml-four-points"></a>
+
+## Micro Focus: the four open points of XML
+
+Nothing settles the four open points of `XML PARSE` and `XML GENERATE` of Micro Focus (references with `XMLSS` in native code; the case of the letters of `hex.` elements; an empty element; the declaration for a receiver which is not national, and names which start with `xml`). Conclusion: [compatibility.md](compatibility.md#xml-of-micro-focus).
+
+The four points were searched for on the web (2026-12-17):
+
+- `Micro Focus XMLPARSE XMLSS native code entity reference "ATTRIBUTE-CHARACTER" OR "CONTENT-CHARACTERS" "&amp;" event` and `Visual COBOL XMLSS native "XMLPARSE" "COMPAT" "XMLSS" difference entity reference content characters Micro Focus documentation` found only pages of PL/I of Micro Focus, pages of IBM and GUID-958A71F1 again: in English for Visual COBOL 6.0 at microfocus.com (403 here) and for Enterprise Developer 5.0 at amc.rocketsoftware.co.jp, where references are joined with `XMLSS` and managed COBOL; a summary of the search said `XMLSS` or the JVM, but the pages say `XMLSS` and the JVM (Visual COBOL 11.0) or managed COBOL (Enterprise Developer 5.0).
+- `Visual COBOL "XML GENERATE" "hex." element name hexadecimal uppercase lowercase invalid character` found HRLHLHPDFC0G of Visual COBOL 5.0 and IBM.
+- `Micro Focus Visual COBOL "XML GENERATE" empty element spaces "XML-DECLARATION" alphanumeric receiver encoding` found a thread of the Rocket community (`reference/micro-focus/web/rocket-community-407.html`, KB 33370 of Micro Focus), on an item of spaces, which gives an element with one space, not on an element with nothing in it, and "XML considerations" of Visual COBOL 4.0 (GUID-FC9A4AF5), which is about the XML Extensions and not this syntax.
+- `Rocket Software Visual COBOL XML GENERATE element name beginning "xml" underscore prefix community knowledge base` and `Micro Focus "XML GENERATE" "WITH ATTRIBUTES" all subordinate items attributes element self-closing "/>" Visual COBOL` found nothing of Micro Focus.
+
+Searched again on 2026-12-17, also without an answer:
+
+- The same pages of Enterprise Developer and Visual COBOL 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3 (ED21 to ED23 on amc.rocketsoftware.co.jp, also under `reference/micro-focus`), which have the words of 3.0 to 11.0, with no page `GUID-958A71F1`.
+- Net Express 5.1 WS1 and 6.0 and Server Express 5.1 and 6.0, of which only a few pages are in the Wayback Machine and none of `XML GENERATE` or `XML PARSE`.
+- On the web `"XML GENERATE" Micro Focus "hex." element output example community` and `Micro Focus COBOL "XML PARSE" XMLSS "&amp;" entity reference CONTENT-CHARACTERS native knowledge base`, which found the pages above, IBM (APAR PM71757 on `hex.` in end tags, of IBM only) and guides which are not of Micro Focus.
+- The page of Enterprise Developer 7.0 at microfocus.com refuses clients like this one (444); its Japanese copy here was read.
+
+<a id="mf-copy-formats-icons"></a>
+
+## Micro Focus: dialect icons of formats 2 to 4 of COPY
+
+No box or icon of formats 2 to 4 of `COPY` was found. Conclusion: [compatibility.md](compatibility.md#options-in-the-source).
+
+Searched besides the manuals here (2026-12-17):
+
+- The web, for "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" and "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive".
+- The pages of microfocus.com which it found are filled in by scripts and show nothing when downloaded.
+- The Wayback Machine was offline.
+
+<a id="mf-directives-13-15"></a>
+
+## Micro Focus: lists of the directives of levels 13 to 15
+
+No list of the directives of levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) was found. Conclusion: [compatibility.md](compatibility.md#options-in-the-source).
+
+In the Wayback Machine (its CDX, 2026-12-17):
+
+- `sx50` and `sx40sp2` have pages `cy…` but no `cyadir.htm`.
+- `sx40` and `sx60` only the contents (`cytocc.htm`, and `cypubb.htm` of `sx40`).
+- `nx31`, `nx40`, `nx51`, `nx60` and `sx40sp1` none.
+- For `nx50` and `sx51` of supportline.microfocus.com it answered "Temporarily Offline".
+
+<a id="mf-oo-invoke-on-exception"></a>
+
+## Micro Focus: ON EXCEPTION of INVOKE
+
+`ON EXCEPTION` of `INVOKE` is in none of the formats of Micro Focus which were checked. Conclusion: [compatibility.md](compatibility.md#object-oriented-cobol-of-micro-focus).
+
+- The images of Object COBOL 4.1 and Net Express 3.x and 4.0 and the books of Net Express 5.0 could not be had.
+
+<a id="mf-oo-nilobject-storingobjects"></a>
+
+## Micro Focus: storingObjects of the NilObject
+
+No page tells what `storingObjects` (clnill0b) gives back for the NilObject (2026-12-17). Conclusion: [compatibility.md](compatibility.md#object-oriented-cobol-of-micro-focus).
+
+- Server Express 2.0 has the same page.
+- The other books here do not name the method outside the class pages.
+- A web search and the Wayback Machine (2026-12-17) found no other copy.
+
+<a id="mf-oo-filename"></a>
+
+## Micro Focus: the pages of Filename in other versions
+
+The pages of Filename tell no more in other versions. Conclusion: [compatibility.md](compatibility.md#object-oriented-cobol-of-micro-focus).
+
+- Server Express 2.0 has the same pages but those of `withLengthValue` and `withName`.
+- Server Express 2.2 (books/clflnm*), 5.0 and 5.1, whose pages are on the site of amc (www.amc.rocketsoftware.co.jp/manuals/SE22, SE50, SE51), have the same pages word for word.
+
+<a id="mf-oo-dictionary-order"></a>
+
+## Micro Focus: the order of the entries of a Dictionary
+
+No page tells an order of the entries of a Dictionary. Conclusion: [compatibility.md](compatibility.md#object-oriented-cobol-of-micro-focus).
+
+Checked for an order or for a use which does not depend on one:
+
+- the pages of the class in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 (cldict00, cldict03, cldict0c, cldict0e, cldict0k, cldict0m, cldict0n, cldict11, clcoll0i and clvalu00 are the same word for word);
+- "Collection Frameworks" and the collections tutorial of the Object-Oriented Programming guide (opfwcl, opcolu), whose dictionary of three accounts sends `do` and tells no order.
+
+<a id="mf-ms-web-search"></a>
+
+## Micro Focus: the directive MS
+
+Nothing was found on a numeric field without `UPDATE`, on `FROM` and `TO` together, on `BACK` and `FORE`, or that changes `COMP-0`. Conclusion: [compatibility.md](compatibility.md#options-in-the-source), the directive `MS`.
+
+Searched on the web (2026-12-17):
+
+- `Micro Focus "MS" directive ACCEPT numeric field without UPDATE spaces initial display "Microsoft COBOL"` (HRLHLHDMSO01U909 of Visual COBOL 2.3 to 6.0, lhdmso01 of Reuze 6.0 and atamso of Mainframe Express 2.5, all with the same words).
+- `Micro Focus ACCEPTREFRESH screen section field FROM and TO "USING" ACCEPT directive` (HRCDRHCDIR10 of 2.3 to 4.0 and rhcdir10 of Reuze, with `USING` and `TO` only).
+- `COBOL "DISPLAY" "WITH BACK" "FORE" color Microsoft COBOL OR "Micro Focus" screen BACK FORE phrase` (only `BACKGROUND-COLOR` and `FOREGROUND-COLOR`, of Micro Focus, ACUCOBOL-GT and isCOBOL).
+- `Micro Focus "COMP-0" "S9(5)" OR "S9(4)" "Microsoft COBOL" USAGE two-byte signed binary MS directive` (HRLHLHDMSO01U906 of 3.0 to 9.0, `S9(4)`).
+- Nothing changed.
+
+<a id="mf-noans85-iso2002"></a>
+
+## Micro Focus: the file statuses of NOANS85 and ISO2002
+
+No page describes the file statuses which `NOANS85` and `ISO2002` give. Conclusion: [compatibility.md](compatibility.md#options-in-the-source).
+
+Checked again on 2026-12-17, with nothing more found:
+
+- The status tables of Server Express 4.0 SP2 (fhscod, emfsta, fhfsta), 1.0 and 2.0 and of Object COBOL 4.1, whose column for ANSI'74 is empty for 14 and from 30 on.
+- The chapter on VS COBOL II of Net Express 5.0 (lhdvsc01), which only names the codes.
+- The web (microfocus.com, the Rocket community), searched for `NOANS85` with "ANSI'74" and "file status", and for `ISO2002` with `RETURNING` and "file status".
+
+<a id="mf-refused-directives-web"></a>
+
+## Micro Focus: directives refused because the books do not tell enough
+
+Searched on the web on 2026-12-17 for `COBFSTATCONV`, `HOSTFD`, `INDD`, `OUTDD`, `BS2000`, `SWITCH-TYPE"3"`, `ARITHMETIC"OSVS"`, `PERFORM-TYPE"MVS"`, `RTNCODE-TYPE` and `DPC-IN-DATA`. What was found, and the conclusions: [compatibility.md](compatibility.md#options-in-the-source).
+
+Where:
+
+- The Japanese manuals of Rocket at amc.rocketsoftware.co.jp (Visual COBOL and Enterprise Developer 11.0, also the books on file handling and the messages).
+- The old manuals at microfocus.com (REUZE Developer 6.0d; the pages of Visual COBOL 2.3 to 9.0 which the searches found, whose server refuses programs; Object COBOL 4.2 and 4.1.30, which answer 404 now and which the Wayback Machine does not have).
+- The Rocket community (community.rocketsoftware.com, where the old knowledge base of Micro Focus is), and the community of Micro Focus.
+
+The words searched:
+
+- Each directive with "Micro Focus" and "directive".
+- `hoststat`, `CONVERTSTATUS`, "record area allocated at OPEN".
+- `INDD` with `ACCEPT`, `SYSIN` and "end of file".
+- `SWITCH-TYPE` with `BS2000`, `TSW` and `USW`.
+- `ARITHMETIC"OSVS"` with "intermediate results".
+
+## PL/SQL: the arithmetic of NUMBER and the errors of Oracle Database Free 23.26
+
+Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual tells. The interpreter follows the manual, and where the manual is silent the measurement; a case which the manual decides and Oracle does otherwise has `oracle = false` (crates/cobaltite-plsql/tests/cases/number.toml).
+
+### The `Help:` line of every error
+
+- Every message of an error ends with `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/`, NNNNN its first ORA code. It is in the message of ODPI-C, and in SQLERRMC when the first 70 bytes reach it (apps/cobaltite-cli/tests/oracle/plsql.cbl).
+- Checked: PL/SQL Language Reference 23, ch. 3 and ch. 12; Pro*COBOL Programmer's Guide 26 (only links to docs.oracle.com/en/error-help/db/); Database Reference 26, `ERROR_MESSAGE_DETAILS` (that parameter adds details of the values, as ORA-03302 for ORA-01722, and not this line). No manual describes the line.
+- `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` did not remove it on Free 23.26.4 (tried 2026-12-19).
+- The interpreter writes the line for release 26; all its messages are those of 26.
+
+### A result of 1.0 x 10^126 or more
+
+- The manual: "If you specify an arithmetic expression whose value has an absolute value greater than or equal to 1.0 x 10^126, then Oracle returns an error" (SQL Language Reference 23, NUMBER Data Type, 2-12; SQL Language Reference 26, the same; SQL Language Reference 21, NUMBER Data Type). The PL/SQL Language Reference 21, 23 and 26 say nothing different: nothing of that range in NUMBER Data Types, Arithmetic Operators or PLS_INTEGER and BINARY_INTEGER Data Types.
+- Measured on Free 23.26.4 (2026-12-19):
+  - SQL: `SELECT 1e125*1e125 INTO X FROM dual` raises ORA-01426, numeric overflow.
+  - PL/SQL with local variables raises nothing: `X := 1e125; Y := 100; X := X*Y;`, `9e125 + 9e125`, `1e125 / 1e-5` go on, and an exception handler does not run. Once a value is 1e126 or more, arithmetic with it gives wrong values: `(1e125*10)/1e125` is 1e126, not 10, and `1e125*10.001` is 1e126.
+  - Exactly 1e126 is a result of 1e125*10; the literal 1e126 is PLS-00569, numeric overflow or underflow, at compile time, and 1e131 with a minus exponent is zero.
+- Decision (2026-12-19): a result of 1.0 x 10^126 or more is ORA-01426, numeric overflow, as the manual and SQL say; exactly 1e126 is allowed. The cases which say so are `oracle = false`.
+
+### `**`: overflow and a fractional exponent
+
+- Measured: `X ** E` which overflows (2**1000, 10**127, 10**126), `0**-1` and `(-1)**0.5` raise ORA-06502, PL/SQL: value or conversion error. `2**-1` and `2**2**3` do not compile (PLS-00103): the exponent is a primary.
+- A fractional exponent is computed by exp and ln and is not rounded to the nearest digit: 2**0.5 is 1.41421356237309504880168872420969807855 (the square root of 2 is ...7857), 4**0.5 is 1.999...99, 9**0.5 is 3.000...01. No manual tells the algorithm, so the interpreter refuses a fractional exponent for now.
+- An integer exponent is done by squaring, each product rounded to 20 digits of base 100.
+
+### Rules which are measured only
+
+- Rounded to 20 digits of base 100 (40 decimal digits), half away from zero: 1/3, 2/3, 1 + 5e-39 is 1.000...01 and 1 + 4.9e-39 is 1; a product keeps the 20 first digits of base 100 (123456789012345678901234567890123456789 * 12345).
+- Underflow is zero: 1e-130/10 is 0.
+- MOD(n, 0) is n; MOD has the sign of n.
+- NUMBER(p,s): rounded half away from zero, as Table 2-2 of the SQL Language Reference 23; ORA-06502, number precision too large, when the rounded value is 10^(p-s) or more.
+- PLS_INTEGER: +, -, * in 32 bits, ORA-01426 on overflow; / and ** are NUMBER; MOD is an integer; an integer literal in the range of PLS_INTEGER is a PLS_INTEGER; NUMBER to PLS_INTEGER rounds half away from zero, ORA-01426 out of range; SIMPLE_INTEGER wraps around and is NOT NULL (PLS-00218, PLS-00382 for NULL); NATURAL, POSITIVE and SIGNTYPE check their ranges with ORA-06502 (Table 4-3 of LR 23, ch. 4).
+

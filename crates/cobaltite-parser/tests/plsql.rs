@@ -693,4 +693,96 @@ fn json_functions() {
     assert_eq!(count(&r, "jsonExists"), 1);
     assert_eq!(nodes(&r, "jsonTime"), ["TRUNCATE TIME"]);
     assert_eq!(nodes(&r, "jsonTypeMode"), ["TYPE ( STRICT )", "TYPE ( LAX )", "TYPE ( LAX )", "TYPE ( STRICT )"]);
+/// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
+/// of its own; it takes nothing which this grammar does not: each block of its cases which it
+/// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`
+/// here, as a host variable of COBOL is no number.
+#[test]
+fn what_the_interpreter_parses_is_a_block_here() {
+    use cobaltite_plsql::cases::Expect;
+    use cobaltite_plsql::parser::{parse, Unparsed};
+    use cobaltite_plsql::reserved::plsql_reserved;
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases");
+    let mut checked = 0;
+    for file in std::fs::read_dir(folder).unwrap().flatten().map(|e| e.path()) {
+        for case in cobaltite_plsql::cases::read(&std::fs::read_to_string(&file).unwrap()).unwrap() {
+            if matches!(parse(&case.block, plsql_reserved("26").0), Err(Unparsed::Syntax { .. } | Unparsed::NotYet { .. })) {
+                continue;
+            }
+            // A block which does not compile, ORA-06550, is wrong for both, though the grammar
+            // may see it sooner, as NOT NULL without := (Scalar Variable Declaration, LR 26).
+            if matches!(case.expect, Expect::Error { code: 6550, .. } | Expect::Refused(_)) {
+                continue;
+            }
+            // A literal over two lines is no literal of a line of COBOL, which this test puts the
+            // block in; such a block comes to the interpreter as the text of dynamic SQL.
+            let over_lines = cobaltite_plsql::lexer::tokens(&case.block)
+                .unwrap()
+                .iter()
+                .any(|t| matches!(&t.kind, cobaltite_plsql::lexer::Kind::Text { value, .. } if value.contains('\n')));
+            if over_lines {
+                continue;
+            }
+            let (mut text, mut quote) = (String::new(), None);
+            let mut chars = case.block.chars().peekable();
+            while let Some(c) = chars.next() {
+                text.push(c);
+                match (quote, c) {
+                    (None, '\'' | '"') => quote = Some(c),
+                    (Some(q), _) if q == c => quote = None,
+                    (None, ':') if chars.peek().is_some_and(char::is_ascii_digit) => text.push('H'),
+                    _ => {}
+                }
+            }
+            block(&text);
+            checked += 1;
+        }
+    }
+    assert!(checked > 0);
+}
+
+/// A line with `$` in column 1 of free format between EXEC SQL and END-EXEC is no directive of
+/// Micro Focus where Pro*COBOL precompiles the program: it "accepts the host program as input,
+/// translates the embedded SQL statements" and "generates a source program that you can compile"
+/// (Pro*COBOL Programmer's Guide 10.2, "What is the Pro*COBOL Precompiler?", p. 1-1; the same for
+/// COBSQL, BKDBDBCSQL of Enterprise Developer 2.2). So `$IF`, `$ELSE` and `$END` there are of PL/SQL,
+/// its conditional compilation (PL/SQL User's Guide 10.2, p. 2-31), and stay in the block. Outside
+/// the blocks they are of Micro Focus, also with Pro*COBOL. Without it, with OpenESQL or no
+/// precompiler, the compiler takes them, as before: the pages of OpenESQL show `$IF` only outside
+/// EXEC SQL (HRDBRHESQL0C, HRDBRHESQL18 of Visual COBOL 11.0) and do not tell of it inside.
+#[test]
+fn dollar_lines_in_blocks_of_pro_cobol() {
+    use cobaltite_grammars::dialects::Dialect;
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL EXECUTE\n    BEGIN\n\
+                  $IF DBMS_DB_VERSION.VER_LE_10 $THEN\n    NULL;\n$ELSE\n    COMMIT;\n$END\n    END;\n    END-EXEC.\n\
+                  $IF X DEFINED\n    DISPLAY 'X'.\n$END\n    STOP RUN.\n";
+    let parse = |pro_cobol: Option<&str>| {
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(pro_cobol).unwrap();
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), ..Default::default() };
+        GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
+    };
+    let pro = parse(Some(cobaltite_grammars::pro_cobol::LATEST));
+    let block = nodes(&pro, "execSQLStatement");
+    assert_eq!(block.len(), 1, "{block:?}");
+    for line in ["$IF DBMS_DB_VERSION.VER_LE_10 $THEN", "NULL;", "$ELSE", "COMMIT;", "$END END;"] {
+        assert!(block[0].contains(line), "{line}: {block:?}");
+    }
+    // Micro Focus has $IF X DEFINED after END-EXEC, and X is not defined.
+    assert_eq!(nodes(&pro, "displayStatement"), [""; 0]);
+    // Without Pro*COBOL, the directive phase still takes $ELSE and $END in column 1 of the block
+    // as directives of Micro Focus; with it, none of the block is a directive.
+    let directive_words = |r: &ParseResults| -> Vec<String> {
+        r.tree
+            .as_ref()
+            .unwrap()
+            .tokens()
+            .into_iter()
+            .filter(|t| t.has_tag(cobaltite_core::data::Tag::COMPILER_DIRECTIVE))
+            .map(|t| t.text().to_string())
+            .collect()
+    };
+    let mf = directive_words(&parse(None));
+    assert!(mf.iter().any(|w| w.eq_ignore_ascii_case("ELSE")) || mf.iter().any(|w| w.contains("ELSE")), "{mf:?}");
+    let pro = directive_words(&pro);
+    assert!(!pro.iter().any(|w| w.contains("ELSE")), "{pro:?}");
 }

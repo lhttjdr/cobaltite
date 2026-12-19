@@ -469,6 +469,10 @@ const FEEDBACK: &str = "       01  (AX1090)-REC.\n           05  DZACAG1-(AX1090
 /// does not match, and `LEADING ==TAG==` does.
 #[test]
 fn micro_focus_replaces_parts_of_words_between_separators() {
+    use cobaltite_grammars::dialects::Platform;
+    // The copybooks are in upper case, ".CPY": on Windows, where names match without case, the
+    // default COPYEXT there takes them (HRCDRHCDIR27).
+    let mf = Dialect { platform: Some(Platform::Windows), ..cobaltite_parser::Dialect::from_name("MF").unwrap() };
     let book = "01 (TAG).\n   05 (TAG)-WEEK PIC S99.\n   05 (TAG)-HOURS PIC S9(3) OCCURS 1 TO 52 TIMES DEPENDING ON (TAG)-WEEK OF (TAG).\n";
     let plain = "01 TAG.\n   05 TAG-WEEK PIC S99.\n   05 AB1234-NAME PIC X.\n";
     let dir = Folder::new("mf-partial", &[("PAYROLL.CPY", book), ("PLAIN.CPY", plain), ("CODED.CPY", "01 (AB1234)-NAME PIC X.\n01 X-(AB1234) PIC X.\n"), ("FEEDBACK.CPY", FEEDBACK)]);
@@ -477,7 +481,7 @@ fn micro_focus_replaces_parts_of_words_between_separators() {
             format: SourceFormat::FREE,
             preprocessing: true,
             copybook_paths: vec![dir.path().to_path_buf()],
-            dialect: cobaltite_parser::Dialect::from_name("MF"),
+            dialect: Some(mf),
             ..Default::default()
         };
         let r = parse(&data(copy), config);
@@ -498,7 +502,7 @@ fn micro_focus_replaces_parts_of_words_between_separators() {
     let config = ParserConfig {
         preprocessing: true,
         copybook_paths: vec![dir.path().to_path_buf()],
-        dialect: cobaltite_parser::Dialect::from_name("MF"),
+        dialect: Some(mf),
         ..Default::default()
     };
     let fixed = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY FEEDBACK REPLACING ==(AX1090)== BY ==YMOTO==.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
@@ -550,7 +554,14 @@ fn extensions_of_copybooks_in_order() {
     assert_eq!(found(windows, "", "COPY BOTH."), ["01 BOTH-CBL PIC X."]);
     assert_eq!(found(windows, "", "COPY BARE."), ["01 BARE-CPY PIC X."]);
     assert_eq!(found(unix, "", "COPY BARE."), ["01 BARE-NONE PIC X."]);
-    assert_eq!(found(unix, "COPYEXT\"CPY\"", "COPY BOTH."), ["01 BOTH-CPY PIC X."]);
+    // On UNIX the names match in their case, the extensions too: the default COPYEXT of UNIX is
+    // ",cbl,cpy", so a COPYEXT of "CPY" does not take BOTH.cpy, which "cpy" does. That is why
+    // COPYEXT needs "both upper and lower case extensions" for programs from the mainframe
+    // "(UNIX only)" (HRCDRHCDIR27).
+    assert_eq!(found(unix, "COPYEXT\"cpy\"", "COPY BOTH."), ["01 BOTH-CPY PIC X."]);
+    assert_eq!(found(unix, "COPYEXT\"CPY,cpy\"", "COPY BOTH."), ["01 BOTH-CPY PIC X."]);
+    let (_, problems) = run(unix, "COPYEXT\"CPY\"", "COPY BOTH.");
+    assert!(problems.iter().any(|p| p.contains("Missing copybook BOTH")), "{problems:?}");
     // A name with an extension is that of its file.
     assert_eq!(found(windows, "", "COPY 'BOTH.cpy'."), ["01 BOTH-CPY PIC X."]);
     // Only the extensions of COPYEXT.
@@ -562,7 +573,10 @@ fn extensions_of_copybooks_in_order() {
     assert_eq!(found(unknown, "", "COPY BOTH."), ["01 BOTH-CBL PIC X."]);
     let (_, problems) = run(unknown, "", "COPY BARE.");
     assert!(problems.iter().any(|p| p.starts_with("COPY BARE: the platform is not known")), "{problems:?}");
-    assert_eq!(found(unknown, "DIALECT\"MF\"", "COPY BARE."), ["01 BARE-CPY PIC X."]);
+    // DIALECT"MF" sets COPYEXT"cbl,CPY,": on Windows BARE.cpy, on UNIX BARE.
+    assert_eq!(found(windows, "DIALECT\"MF\"", "COPY BARE."), ["01 BARE-CPY PIC X."]);
+    let (_, problems) = run(unknown, "DIALECT\"MF\"", "COPY BARE.");
+    assert!(problems.iter().any(|p| p.starts_with("COPY BARE: the platform is not known")), "{problems:?}");
     let outside = Directives { outside: vec!["COPYEXT\"\"".to_string()], ..Default::default() };
     assert_eq!(found(unknown.with_outside(&outside).unwrap(), "", "COPY BARE."), ["01 BARE-NONE PIC X."]);
     // EXEC SQL INCLUDE: OpenESQL as COPY, Pro*COBOL .cob first, others as before.
@@ -746,6 +760,212 @@ fn gnucobol_copybook_extensions() {
     // No other extension, unless it is set.
     assert_eq!(run("V", &[]), (Vec::<String>::new(), vec!["Missing copybook V".to_string()]));
     assert_eq!(run("V", &["copy"]), one("MAIN-V-COPY"));
+}
+
+/// GnuCOBOL compares the names of copybooks with those of files by the platform of the rules,
+/// not the computer the tests run on: in their case on UNIX, as cobc 3.2.0 did on Linux on
+/// 2026-12-19 (`cobc -E T.cbl` with X.cpy, y.cpy, Z.CPY and z.cpy in its folder: COPY x and
+/// COPY Y were not found, COPY z took z.cpy); without case on Windows, whose file system
+/// matches so. Where the platform is not known, both have to give the same file. No two files
+/// here differ only in case, so that this holds on any file system.
+#[test]
+fn gnucobol_copybook_names_by_platform() {
+    use cobaltite_grammars::dialects::Platform;
+    let dir = Folder::new("gnucobol-case", &[]);
+    let (main, lib) = (dir.path().join("main"), dir.path().join("lib"));
+    for (folder, files) in [
+        (&main, &[("X.cpy", "MAIN-X"), ("y.cpy", "MAIN-Y"), ("w.CPY", "MAIN-W"), ("v.cpy", "MAIN-V"), ("U.cpy", "MAIN-U")][..]),
+        (&lib, &[("V.cpy", "LIB-V")]),
+    ] {
+        std::fs::create_dir_all(folder).unwrap();
+        for (name, item) in files {
+            std::fs::write(folder.join(name), format!("       01 {item} PIC X.\n")).unwrap();
+        }
+    }
+    let run = |platform: Option<Platform>, statement: &str| {
+        let program = main.join("MAIN.cbl");
+        std::fs::write(&program, format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
+        let config = ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![lib.clone()],
+            working_folder: Some(main.clone()),
+            dialect: Some(Dialect { platform, ..cobaltite_parser::Dialect::from_name("GC").unwrap() }),
+            ..Default::default()
+        };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(&program).unwrap());
+        (entries(&r), r.preprocessing_problems)
+    };
+    let one = |item: &str| (vec![format!("01 {item} PIC X.")], Vec::<String>::new());
+    let missing = |platform: Option<Platform>, statement: &str| {
+        let (entries, problems) = run(platform, statement);
+        assert_eq!(entries, Vec::<String>::new(), "{statement}");
+        assert!(problems.iter().any(|p| p.starts_with("Missing copybook")), "{statement}: {problems:?}");
+    };
+    let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
+    // UNIX: the whole name in its case, the extension too.
+    assert_eq!(run(unix, "COPY X."), one("MAIN-X"));
+    missing(unix, "COPY x.");
+    missing(unix, "COPY Y.");
+    missing(unix, "COPY W.");
+    missing(unix, "COPY \"X.CPY\".");
+    assert_eq!(run(unix, "COPY \"y.cpy\"."), one("MAIN-Y"));
+    // The next folder has it in that case.
+    assert_eq!(run(unix, "COPY V."), one("LIB-V"));
+    // Windows: without case.
+    assert_eq!(run(windows, "COPY x."), one("MAIN-X"));
+    assert_eq!(run(windows, "COPY Y."), one("MAIN-Y"));
+    assert_eq!(run(windows, "COPY W."), one("MAIN-W"));
+    assert_eq!(run(windows, "COPY \"X.CPY\"."), one("MAIN-X"));
+    assert_eq!(run(windows, "COPY V."), one("MAIN-V"));
+    // Not known: the same file either way, else an error which names both.
+    assert_eq!(run(None, "COPY U."), one("MAIN-U"));
+    let (_, problems) = run(None, "COPY V.");
+    let expected = format!(
+        "COPY V: the platform is not known (platform in the rules), and GnuCOBOL takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
+        main.join("v.cpy").display(),
+        lib.join("V.cpy").display()
+    );
+    assert!(problems.contains(&expected), "{problems:?}");
+    let (_, problems) = run(None, "COPY Y.");
+    assert!(problems.iter().any(|p| p.starts_with("COPY Y: the platform is not known") && p.contains("none on UNIX")), "{problems:?}");
+}
+
+/// Micro Focus compares the names of copybooks with those of files by the platform of the rules:
+/// in their case on UNIX, where COPYEXT tells to set "both upper and lower case extensions" for
+/// programs from the mainframe "(UNIX only)" (HRCDRHCDIR27 of Visual COBOL 11.0), and without
+/// case on Windows. Where the platform is not known, both have to give the same file. Not the
+/// computer the tests run on. No two files here differ only in case, so that this holds on any
+/// file system.
+#[test]
+fn micro_focus_copybook_names_by_platform() {
+    use cobaltite_grammars::dialects::Platform;
+    let dir = Folder::new("micro-focus-case", &[]);
+    let (main, lib) = (dir.path().join("main"), dir.path().join("lib"));
+    for (folder, files) in [
+        (&main, &[("X.cpy", "MAIN-X"), ("y.cpy", "MAIN-Y"), ("W.CPY", "MAIN-W"), ("v.cpy", "MAIN-V"), ("U.cpy", "MAIN-U")][..]),
+        (&lib, &[("V.cpy", "LIB-V")]),
+    ] {
+        std::fs::create_dir_all(folder).unwrap();
+        for (name, item) in files {
+            std::fs::write(folder.join(name), format!("       01 {item} PIC X.\n")).unwrap();
+        }
+    }
+    let run = |platform: Option<Platform>, set: &str, statement: &str| {
+        let program = main.join("MAIN.cbl");
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        std::fs::write(&program, format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
+        let config = ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![lib.clone()],
+            working_folder: Some(main.clone()),
+            dialect: Some(Dialect { platform, ..cobaltite_parser::Dialect::from_name("MF").unwrap() }),
+            ..Default::default()
+        };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(&program).unwrap());
+        (entries(&r), r.preprocessing_problems)
+    };
+    let one = |item: &str| (vec![format!("01 {item} PIC X.")], Vec::<String>::new());
+    let missing = |platform: Option<Platform>, set: &str, statement: &str| {
+        let (entries, problems) = run(platform, set, statement);
+        assert_eq!(entries, Vec::<String>::new(), "{statement}");
+        assert!(problems.iter().any(|p| p.starts_with("Missing copybook")), "{statement}: {problems:?}");
+    };
+    let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
+    // UNIX: the whole name in its case, the extensions too: by default ",cbl,cpy".
+    assert_eq!(run(unix, "", "COPY X."), one("MAIN-X"));
+    missing(unix, "", "COPY x.");
+    missing(unix, "", "COPY Y.");
+    missing(unix, "", "COPY W.");
+    assert_eq!(run(unix, "COPYEXT\"cpy,CPY\"", "COPY W."), one("MAIN-W"));
+    assert_eq!(run(unix, "", "COPY \"y.cpy\"."), one("MAIN-Y"));
+    missing(unix, "", "COPY \"Y.CPY\".");
+    // The next folder has it in that case.
+    assert_eq!(run(unix, "", "COPY V."), one("LIB-V"));
+    // Windows: without case.
+    assert_eq!(run(windows, "", "COPY x."), one("MAIN-X"));
+    assert_eq!(run(windows, "", "COPY Y."), one("MAIN-Y"));
+    assert_eq!(run(windows, "", "COPY W."), one("MAIN-W"));
+    assert_eq!(run(windows, "", "COPY \"X.CPY\"."), one("MAIN-X"));
+    assert_eq!(run(windows, "", "COPY V."), one("MAIN-V"));
+    // Not known: the same file either way, else an error which names both.
+    assert_eq!(run(None, "", "COPY U."), one("MAIN-U"));
+    let (_, problems) = run(None, "", "COPY V.");
+    let expected = format!(
+        "COPY V: the platform is not known (platform in the rules), and Micro Focus takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case (HRCDRHCDIR27)",
+        main.join("v.cpy").display(),
+        lib.join("V.cpy").display()
+    );
+    assert!(problems.contains(&expected), "{problems:?}");
+    let (_, problems) = run(None, "", "COPY Y.");
+    assert!(problems.iter().any(|p| p.starts_with("COPY Y: the platform is not known") && p.contains("none on UNIX")), "{problems:?}");
+}
+
+/// FOLD-COPY-NAME of Micro Focus (HRCDRHCDIR3G of Visual COBOL 11.0; cyadir of Server Express
+/// 4.0 SP2) converts the names of copybooks, and of their libraries, to upper or lower case
+/// before it looks for them, whether they are words or literals; its default is
+/// NOFOLD-COPY-NAME, and FOLDCOPYNAME without the hyphens is recognized too. The DIALECT sets of
+/// the mainframe dialects have FOLDCOPYNAME"UPPER" (HRCDRHCDIRB0 and on); DIALECT"MF" sets
+/// NOFOLDCOPYNAME (HRCDRHCDIRB7). On UNIX the names then match in their case, which is why
+/// COPYEXT is set to "CPY,cpy" here.
+#[test]
+fn micro_focus_fold_copy_name() {
+    use cobaltite_grammars::dialects::Platform;
+    let dir = Folder::new("micro-focus-fold", &[]);
+    let main = dir.path().join("main");
+    for (folder, files) in [
+        (&main.join("SUB"), &[("BOOK.CPY", "IN-SUB")][..]),
+        (&main, &[("MIXED.CPY", "UPPER-MIXED"), ("other.cpy", "LOWER-OTHER")]),
+    ] {
+        std::fs::create_dir_all(folder).unwrap();
+        for (name, item) in files {
+            std::fs::write(folder.join(name), format!("       01 {item} PIC X.\n")).unwrap();
+        }
+    }
+    let mf = cobaltite_parser::Dialect::from_name("MF").unwrap();
+    let osvs = Directives { outside: vec!["DIALECT\"OSVS\"".to_string()], ..Default::default() };
+    let run = |dialect: Dialect, set: &str, statement: &str| {
+        let program = main.join("MAIN.cbl");
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        std::fs::write(&program, format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
+        let config = ParserConfig {
+            preprocessing: true,
+            working_folder: Some(main.clone()),
+            dialect: Some(dialect),
+            ..Default::default()
+        };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(&program).unwrap());
+        (entries(&r), r.preprocessing_problems)
+    };
+    let one = |item: &str| (vec![format!("01 {item} PIC X.")], Vec::<String>::new());
+    let missing = |dialect: Dialect, set: &str, statement: &str| {
+        let (entries, problems) = run(dialect, set, statement);
+        assert_eq!(entries, Vec::<String>::new(), "{statement}: {problems:?}");
+        problems
+    };
+    let unix = Dialect { platform: Some(Platform::Unix), ..mf };
+    let copyext = "COPYEXT\"CPY,cpy\"";
+    // Without FOLD-COPY-NAME the name is looked for as written, in its case on UNIX.
+    missing(unix, copyext, "COPY mixed.");
+    missing(unix, copyext, "COPY \"mixed\".");
+    missing(unix, copyext, "COPY BOOK OF sub.");
+    // UPPER and LOWER, words and literals, the library name too.
+    assert_eq!(run(unix, &format!("{copyext} FOLDCOPYNAME\"UPPER\""), "COPY mixed."), one("UPPER-MIXED"));
+    assert_eq!(run(unix, &format!("{copyext} FOLD-COPY-NAME\"UPPER\""), "COPY \"mixed\"."), one("UPPER-MIXED"));
+    assert_eq!(run(unix, &format!("{copyext} FOLD-COPY-NAME\"LOWER\""), "COPY OTHER."), one("LOWER-OTHER"));
+    assert_eq!(run(unix, &format!("{copyext} FOLDCOPYNAME\"UPPER\""), "COPY BOOK OF sub."), one("IN-SUB"));
+    // No longer folded after NOFOLDCOPYNAME, and not after DIALECT"MF" which sets it.
+    let problems = missing(unix, &format!("{copyext} FOLDCOPYNAME\"UPPER\" NOFOLDCOPYNAME"), "COPY mixed.");
+    assert!(problems.iter().any(|p| p.starts_with("Missing copybook mixed")), "{problems:?}");
+    let problems = missing(unix, &format!("{copyext} DIALECT\"MF\""), "COPY mixed.");
+    assert!(problems.iter().any(|p| p.starts_with("Missing copybook mixed")), "{problems:?}");
+    // The DIALECT sets of the mainframe dialects have FOLDCOPYNAME"UPPER", in the source and from
+    // outside it.
+    assert_eq!(run(unix, &format!("{copyext} DIALECT\"OSVS\""), "COPY mixed."), one("UPPER-MIXED"));
+    assert_eq!(run(unix.with_outside(&osvs).unwrap(), copyext, "COPY mixed."), one("UPPER-MIXED"));
+    // On Windows the names match without case, so folding changes nothing there.
+    let windows = Dialect { platform: Some(Platform::Windows), ..mf };
+    assert_eq!(run(windows, "", "COPY mixed."), one("UPPER-MIXED"));
+    assert_eq!(run(windows, "FOLDCOPYNAME\"LOWER\"", "COPY OTHER."), one("LOWER-OTHER"));
 }
 
 #[test]

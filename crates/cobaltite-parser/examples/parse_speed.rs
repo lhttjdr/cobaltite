@@ -10,6 +10,11 @@
 //! - `parse_speed generate-unterminated PARAGRAPHS` writes such a program, see below;
 //! - `parse_speed time unterminated` parses made up programs whose `EXEC SQL`
 //!   statements have no `END-EXEC`;
+//! - `parse_speed generate-copies COPIES` writes a program which copies a 150-line
+//!   copybook that many times (150 `05` fields, about 19 words each), for measuring
+//!   memory; its copybook is the text of `copies_copybook` in `tests/common/made_up.rs`;
+//! - `parse_speed time copies` does so for the program of 200 copies, with the
+//!   copybook in a temporary folder;
 //! - `parse_speed time [FILE]..` parses these files, or else made up programs
 //!   of several sizes, and prints how long it took, also after a small change;
 //! - `parse_speed digest PATH..` prints a digest of everything which comes out
@@ -37,7 +42,7 @@ mod made_up;
 mod made_up_sql;
 
 use dump::dump;
-use made_up::generate;
+use made_up::{copies_copybook, generate, generate_copies};
 use made_up_sql::{generate_long_where, generate_nested, generate_sql, generate_sql_paragraph, generate_unterminated};
 
 fn main() {
@@ -53,6 +58,8 @@ fn main() {
         }
         ["generate-sql", lines] => print!("{}", generate_sql(lines.parse().expect("a number of lines"))),
         ["generate-unterminated", paragraphs] => print!("{}", generate_unterminated(paragraphs.parse().expect("a number of paragraphs"))),
+        ["generate-copies", copies] => print!("{}", generate_copies(copies.parse().expect("a number of copies"))),
+        ["time", "copies"] => time_copies(&grammars()),
         ["time", "sql"] => {
             let grammars = grammars();
             for n in 0..4 {
@@ -90,8 +97,34 @@ fn main() {
                 print!("{}", dump(&parse(&grammars, config, Some(Path::new(file)), &text)));
             }
         }
-        _ => eprintln!("usage: parse_speed generate LINES | generate-sql LINES | write-sql DIR | time sql | time [FILE].. | digest PATH.. | dump FILE"),
+        _ => eprintln!("usage: parse_speed generate LINES | generate-sql LINES | generate-copies COPIES | generate-unterminated PARAGRAPHS | write-sql DIR | time sql | time unterminated | time copies | time [FILE].. | digest PATH.. | dump FILE"),
     }
+}
+
+/// Parses the program of 200 copies of the copybook, from a temporary folder which `COPY CUSTREC.`
+/// finds: the program of `generate-copies 200`, after feedback C6.
+fn time_copies(grammars: &Rc<Grammars>) {
+    let dir = std::env::temp_dir().join(format!("cobaltite-parse-speed-copies-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("CUSTREC.CPY"), copies_copybook()).unwrap();
+    let text = generate_copies(200);
+    let config = || ParserConfig { preprocessing: true, copybook_paths: vec![dir.clone()], ..Default::default() };
+    let grammars_2 = grammars.clone();
+    let best = time_it(|| parse(&grammars_2, config(), Some(&dir.join("MEM.CBL")), &text).valid);
+    println!("200 copies: {:.3} s for {} lines{}", best.0, text.lines().count(), if best.1 { "" } else { " (invalid)" });
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The shortest of five runs, and whether all were valid.
+fn time_it(mut run: impl FnMut() -> bool) -> (f64, bool) {
+    let mut best = f64::MAX;
+    let mut valid = true;
+    for _ in 0..5 {
+        let start = Instant::now();
+        valid &= run();
+        best = best.min(start.elapsed().as_secs_f64());
+    }
+    (best, valid)
 }
 
 fn grammars() -> Rc<Grammars> {

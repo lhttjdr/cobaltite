@@ -1,0 +1,228 @@
+# NUMBER and its arithmetic (SQL Language Reference 23, "NUMBER Data Type", 2-12; LR 23, ch. 3,
+# "Arithmetic Operators"; ch. 4, "NUMBER Data Types"). Values are those of Oracle AI Database 26ai
+# Free 23.26.4 unless `oracle = false` says the case is by the manual (docs/evidence.md).
+
+[[case]]
+name = "division rounds the 40th digit to the nearest, half away from zero"
+manual = "LR 23, ch. 3, Arithmetic Operators"
+block = "BEGIN :1 := 1/3; :2 := 2/3; :3 := -2/3; :4 := 1/7; :5 := 1/2; :6 := 3/2; :7 := 10/4; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "0.3333333333333333333333333333333333333333" },
+  { value = "0.6666666666666666666666666666666666666667" },
+  { value = "-0.6666666666666666666666666666666666666667" },
+  { value = "0.1428571428571428571428571428571428571429" },
+  { value = "0.5" }, { value = "1.5" }, { value = "2.5" },
+]
+
+[[case]]
+name = "division with a large and a small dividend"
+manual = "LR 23, ch. 3, Arithmetic Operators"
+block = "BEGIN :1 := 1e40/3; :2 := 1e-40/3; :3 := 1e-130/1e10; :4 := 1e-130*0.1; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "3333333333333333333333333333333333333333" },
+  { value = "0.00000000000000000000000000000000000000003333333333333333333333333333333333333333" },
+  { value = "0" }, { value = "0" },
+]
+
+[[case]]
+name = "exact sums and products"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12 (up to 38 digits)"
+block = "BEGIN :1 := 0.1+0.2; :2 := 1.5*1.5; :3 := 1.005*100; :4 := 1234567890123456789012345678901234567899+1; :5 := 99999999999999999999999999999999999999*10; :6 := 1e38*1e38; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "0.3" }, { value = "2.25" }, { value = "100.5" },
+  { value = "1234567890123456789012345678901234567900" },
+  { value = "999999999999999999999999999999999999990" },
+  { value = "10000000000000000000000000000000000000000000000000000000000000000000000000000" },
+]
+
+[[case]]
+name = "a product of more than 40 digits keeps the 20 first pairs of base 100"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12 (20 base-100 digits)"
+block = "BEGIN :1 := 123456789012345678901234567890123456789 * 12345; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "1524074060357407406035740740603574074060000" }]
+
+[[case]]
+name = "a sum of more than 40 digits rounds half away from zero"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12"
+block = "BEGIN :1 := 1 + 5e-39; :2 := -(1 + 5e-39); :3 := 1 + 4.9e-39; :4 := 1 + 5.1e-38; :5 := 1 + 1.5e-38; :6 := 1 - 5e-41; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "1.00000000000000000000000000000000000001" },
+  { value = "-1.00000000000000000000000000000000000001" },
+  { value = "1" },
+  { value = "1.00000000000000000000000000000000000005" },
+  { value = "1.00000000000000000000000000000000000002" },
+  { value = "1" },
+]
+
+[[case]]
+name = "the smallest NUMBER, and that underflow gives zero"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12 (from 1.0 x 10^-130)"
+block = "BEGIN :1 := 1e-130; :2 := 1e-130 + 1e-130; :3 := 1e-130 * 5; :4 := 1e-100 * 1e-30; :5 := 1e-100 * 1e-31; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" },
+  { value = "0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000002" },
+  { value = "0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005" },
+  { value = "0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" },
+  { value = "0" },
+]
+
+[[case]]
+name = "the largest result, exactly 1.0 x 10^126"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12; measured on Oracle Free 23.26"
+block = "DECLARE X NUMBER := 1e125; BEGIN :1 := X * 10; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" }]
+
+[[case]]
+name = "MOD: the sign of the dividend, and n when the divisor is zero"
+manual = "LR 23, ch. 3, Expressions (MOD)"
+block = "BEGIN :1 := MOD(10,3); :2 := MOD(-10,3); :3 := MOD(10,-3); :4 := 10 MOD 0; :5 := MOD(0,5); :6 := -10 MOD 3; :7 := 10.5 MOD 3; :8 := MOD(1, 0.3); :9 := 3.7 MOD 1.2; :10 := 10 MOD 3 * 2; :11 := 7 MOD 4 + 1; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "-1" }, { value = "1" }, { value = "10" }, { value = "0" }, { value = "-1" }, { value = "1.5" }, { value = "0.1" }, { value = "0.1" }, { value = "2" }, { value = "4" }]
+
+[[case]]
+name = "** with an integer exponent"
+manual = "LR 23, ch. 3, Arithmetic Operators (exponentiation)"
+block = "DECLARE X NUMBER := 3; BEGIN :1 := 2**10; :2 := 2**(-1); :3 := 2.5**2; :4 := (-2)**2; :5 := 0**0; :6 := 0**1; :7 := X**2; :8 := X**(-2); :9 := 2**127; :10 := 2**100; :11 := 10**125; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [
+  { value = "1024" }, { value = "0.5" }, { value = "6.25" }, { value = "4" }, { value = "1" }, { value = "0" }, { value = "9" },
+  { value = "0.1111111111111111111111111111111111111111" },
+  { value = "170141183460469231731687303715884105728" },
+  { value = "1267650600228229401496703205376" },
+  { value = "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" },
+]
+
+[[case]]
+name = "division by zero is ORA-01476"
+manual = "PL/SQL predefined exceptions, ZERO_DIVIDE; LR 23, ch. 3, Arithmetic Operators"
+block = "DECLARE X NUMBER := 1; Y NUMBER := 0; BEGIN X := X / Y; END;"
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "0 ** a negative number is ORA-06502"
+manual = "LR 23, ch. 3, Arithmetic Operators; measured on Oracle Free 23.26"
+block = "DECLARE X NUMBER := 0; BEGIN X := X ** (-1); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a negative number ** a fraction is ORA-06502"
+manual = "LR 23, ch. 3, Arithmetic Operators; measured on Oracle Free 23.26"
+block = "DECLARE X NUMBER := -1; BEGIN X := X ** 0.5; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "** which overflows is ORA-06502"
+manual = "LR 23, ch. 3, Arithmetic Operators; measured on Oracle Free 23.26"
+block = "DECLARE X NUMBER := 10; E NUMBER := 127; BEGIN X := X ** E; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a result of 1.0 x 10^126 or more is ORA-01426, as the manual says"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12"
+oracle = false
+block = "DECLARE X NUMBER := 1e125; Y NUMBER := 100; BEGIN X := X * Y; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "a sum of 1.0 x 10^126 or more is ORA-01426"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12"
+oracle = false
+block = "DECLARE X NUMBER := 9e125; BEGIN X := X + X; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "** with a fractional exponent is refused for now"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12; docs/evidence.md"
+block = "BEGIN :1 := 2**0.5; END;"
+binds = [{ type = "number" }]
+refused = "** with an exponent which is no integer"
+
+[[case]]
+name = "NULL in arithmetic is NULL"
+manual = "LR 23, ch. 3, NULLs in Expressions"
+block = "BEGIN :1 := NULL + 1; :2 := 2 * NULL; :3 := NULL || 'a'; :4 := 'ab' || 'cd'; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "text" }, { type = "text" }]
+gives = [{}, {}, { value = "a" }, { value = "abcd" }]
+
+[[case]]
+name = "NUMBER(p,s) rounds half away from zero and checks the precision"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12, Table 2-2"
+block = "DECLARE X NUMBER(5,2) := 1.005; Y NUMBER(5) := 12.5; A NUMBER(5) := -12.5; B NUMBER(5,2) := 0.001; C NUMBER(3,2) := 0.005; D NUMBER(4,5) := 0.000127; E NUMBER(3,-5) := 12300000; F NUMBER(3,-5) := 10050000; G NUMBER(5,4) := -0.00005; BEGIN :1 := X; :2 := Y; :3 := A; :4 := B; :5 := C; :6 := D; :7 := E; :8 := F; :9 := G; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1.01" }, { value = "13" }, { value = "-13" }, { value = "0" }, { value = "0.01" }, { value = "0.00013" }, { value = "12300000" }, { value = "10100000" }, { value = "-0.0001" }]
+
+[[case]]
+name = "a NUMBER(p,s) whose value exceeds its precision"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12 (Table 2-2, exceeds precision)"
+block = "DECLARE X NUMBER(5,2); BEGIN X := 1234.56; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a NUMBER(2,-3) which rounds up to a digit too many"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12"
+block = "DECLARE X NUMBER(2,-3); BEGIN X := 124999; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a NUMBER(5,4) below 10, not 12.34567"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12 (scale greater than precision)"
+block = "DECLARE X NUMBER(5,4); BEGIN X := 12.34567; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a literal below 1.0 x 10^-130 is zero"
+manual = "SQL Language Reference 23, Numeric Literals, 2-64; measured on Oracle Free 23.26"
+block = "BEGIN :1 := 1e-131; :2 := 1e-132; :3 := 4e-131; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "0" }, { value = "0" }]
+
+[[case]]
+name = "a literal of 1.0 x 10^126 or more is PLS-00569 at compile time"
+manual = "SQL Language Reference 23, Numeric Literals, 2-64 (the exponent from -130 to 125)"
+block = "DECLARE X NUMBER; BEGIN X := 1e126; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 30:", "PLS-00569: numeric overflow or underflow", "ORA-06550: line 1, column 25:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a negative literal of 1.0 x 10^126 or more"
+manual = "SQL Language Reference 23, Numeric Literals, 2-64"
+block = "DECLARE X NUMBER; BEGIN X := -1e126; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 31:", "PLS-00569: numeric overflow or underflow", "ORA-06550: line 1, column 25:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a literal of 1.0 x 10^126 or more in a declaration ends the compilation"
+manual = "SQL Language Reference 23, Numeric Literals, 2-64"
+block = "DECLARE X NUMBER := 1e126; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 21:", "PLS-00569: numeric overflow or underflow", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "constant arithmetic is not worked out at compile time"
+manual = "LR 23, ch. 14, Assignment Statement"
+block = "DECLARE X NUMBER; BEGIN X := 1/0; END;"
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "** of literals which overflows fails when it runs"
+manual = "LR 23, ch. 3, Arithmetic Operators"
+block = "DECLARE X NUMBER; BEGIN X := 2**1000; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]

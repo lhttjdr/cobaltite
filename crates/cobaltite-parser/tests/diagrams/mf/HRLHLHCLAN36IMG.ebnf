@@ -1,6 +1,6 @@
 id: HRLHLHCLAN36IMG
 page: HRLHLHCLANU045F012 プログラム アドレス一意名
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 template: SET ID1 TO {}.
 known: ADDRESS PROGRAM ID1 | FLAG"ANS74" not flagged | FLAG follows the box of format 3 of SET, VSC2 MF, where the template puts the address (HRLHLHPDFC03); the page of identifiers has no icons, and every statement which takes this identifier boxes it

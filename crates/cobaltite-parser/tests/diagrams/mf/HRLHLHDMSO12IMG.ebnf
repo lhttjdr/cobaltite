@@ -1,6 +1,6 @@
 id: HRLHLHDMSO12IMG
 page: HRLHLHDMSO01U916 START 文 (Microsoft COBOL V2.0)
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: source
 icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
 template: $SET MS"2"

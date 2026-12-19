@@ -744,6 +744,39 @@ fn filename_mapping() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Filename mapping by the version, the same in Java as in the interpreter: Server Express 2.0 maps only the first
+/// element, and writes `.` as `_` in the name of the variable (fhname of Server Express 2.0); the last version maps
+/// every element and keeps `.` (BKFHFHNAMEU002).
+#[test]
+fn filename_mapping_by_version() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-versions", std::process::id()));
+    std::fs::create_dir_all(dir.join("MFJVSUB")).unwrap();
+    std::fs::create_dir_all(dir.join("mapped")).unwrap();
+    std::fs::write(dir.join("MFJVSUB").join("in.txt"), "sub\n").unwrap();
+    std::fs::write(dir.join("mapped").join("in.txt"), "map\n").unwrap();
+    std::fs::write(dir.join("dot.txt"), "dot\n").unwrap();
+    std::env::set_var("dd_MFJVDIR", &dir);
+    std::env::set_var("dd_MFJVSUB", dir.join("mapped"));
+    std::env::set_var("dd_MFJV_PNT", dir.join("dot.txt"));
+    let names = [("F", "'MFJVDIR/MFJVSUB/in.txt'"), ("G", "'MFJV.PNT'")];
+    let select = names.iter().map(|(f, to)| format!("SELECT {f} ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S.")).collect::<Vec<_>>();
+    let files = names.iter().map(|(f, _)| format!("FD {f}.\n01 R{f} PIC X(3).")).collect::<Vec<_>>();
+    let procedure = names
+        .iter()
+        .map(|(f, _)| format!("OPEN INPUT {f} DISPLAY S IF S = '00' READ {f} DISPLAY R{f} CLOSE {f} END-IF."))
+        .collect::<Vec<_>>()
+        .join(" ")
+        + " STOP RUN.";
+    for (label, syntax) in [("sx20", Some("MF:SX2.0")), ("last", None)] {
+        let group = vec![with_files("VERSIONS", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", &procedure)];
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(cobaltite_semantics::Platform::Unix);
+        rules.syntax = syntax.map(str::to_string);
+        common::with_rules(rules, || check_groups_by(&format!("mf-versions-{label}"), &[group], &[], Dialect::MicroFocus));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Where the platform is not known, the reason tells how to give it, in the words of the interpreter.
 #[test]
 fn platform_named_in_refusals() {
@@ -765,6 +798,38 @@ fn assign_to_dynamic() {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
     rules.platform = Some(cobaltite_semantics::Platform::Unix);
     common::with_rules(rules, || check_groups_by("mf-dynamic", &[group], &[], Dialect::MicroFocus));
+}
+
+/// COBDATA with DIALECT"ACU" in Java, as `with_cobdata` of cobaltite-runtime: a name with a sub-path is looked for in
+/// the locations of COBDATA too ("RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てで
+/// サブパスを使用できます", HRENRHENVV01), and one from the root is refused; without the dialect a sub-path is not.
+#[test]
+fn cobdata_subpaths() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-cobdata", std::process::id()));
+    std::fs::create_dir_all(dir.join("d")).unwrap();
+    std::fs::write(dir.join("d").join("in.txt"), "abc\n").unwrap();
+    let program = |name: &str, dialect: &str, to: &str| {
+        let select = format!("SELECT F ASSIGN TO '{to}' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.");
+        let procedure = "OPEN INPUT F IF S = '00' READ F CLOSE F ELSE MOVE 9 TO RETURN-CODE END-IF STOP RUN.";
+        vec![format!("{dialect}{}", with_files(name, &select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.", procedure))]
+    };
+    let env = [("COBDATA", dir.to_str().unwrap())];
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    let acu = "$SET DIALECT\"ACU\"\n$SET SIGN\"ASCII\"\n";
+    let (found, failures) = common::with_rules(rules.clone(), || {
+        common::java_run_with("mf-cobdata-acu", &[program("CDACU", acu, "d/in.txt")], Dialect::MicroFocus, &env)
+    });
+    assert!(found, "{failures}");
+    let (found, _) = common::with_rules(rules.clone(), || {
+        common::java_run_with("mf-cobdata-mf", &[program("CDMF", "", "d/in.txt")], Dialect::MicroFocus, &env)
+    });
+    assert!(!found);
+    let (_, failures) = common::with_rules(rules, || {
+        common::java_run_with("mf-cobdata-root", &[program("CDROOT", acu, "/d/in.txt")], Dialect::MicroFocus, &env)
+    });
+    assert!(failures.contains("begins at the root") && failures.contains("HRENRHENVV01"), "{failures}");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// JVM COBOL reads its run-time tuners from the Java properties file of COBCONFIGJVM, not from the configuration
@@ -806,4 +871,19 @@ fn devices() {
     let group = vec![with_files("PRINTER", select, "FD O.\n01 P PIC X(5).", "01 X PIC X.", "OPEN OUTPUT O. STOP RUN.")];
     let failures = common::java_failures("mf-printer", &[group], Dialect::MicroFocus);
     assert!(failures.contains("not supported: the file LPT1, as its name means something else on Windows"), "{failures}");
+}
+
+/// SWITCH-TYPE"1" (HRCDRHCDIR6V): each program has its own switches, which the class `CobolSwitches` of all programs
+/// is not. So SET of a switch is refused where the run has more than one program; one program alone is as before.
+#[test]
+fn switches_of_each_program() {
+    let set = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SW1.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+               SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.\nPROCEDURE DIVISION.\nSET S1 TO ON\n\
+               IF S1-ON DISPLAY 'ON' END-IF\nCALL 'SW2'\nSTOP RUN.\n";
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SW2.\nPROCEDURE DIVISION.\nEXIT PROGRAM.\n";
+    let errors = translated_together(&[set.to_string(), other.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let expected = "not supported in Java: SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program";
+    assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+    let alone = set.replace("CALL 'SW2'\n", "");
+    check_groups_by("mf-own-switches", &[vec![alone]], &[], Dialect::MicroFocus);
 }

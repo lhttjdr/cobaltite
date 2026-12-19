@@ -2,9 +2,22 @@
 
 本文是英文版 [`docs/communication.md`](../communication.md) 的翻译，以英文版为准；译自提交 `78f4056`。
 
-带 `--dialect GC` 或 `--dialect ISO:1985` 的 `cobaltite run` 执行 COBOL 85 的通信模块：`CD` 条目、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE` 和 `ACCEPT ... MESSAGE COUNT`。后来的标准没有它。cobc 3.2 能编译这些语句，但它们在那里什么也不做，所以这一点不予遵循。IBM 的编译器没有它们，对 `--dialect IBM` 它们被拒绝（报错）。这是规则 `run.communication`。
+带 `--dialect GC` 或 `--dialect ISO:1985` 的 `cobaltite run` 执行 COBOL 85 的通信模块：`CD` 条目、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE` 和 `ACCEPT ... MESSAGE COUNT`。这是规则 `run.communication`。
 
-Micro Focus 到 12 级为止有该模块（`--dialect MF:12` 及更低，或规则中的 `syntax = "MF:12"`）：1974 年标准的通信模块总是有；加上指令 `COMS85` 时，还有 1985 年标准对它的补充，即《语言参考 - 附加主题》中该模块一章标为 ANS85 的部分（Server Express 4.0 SP2 的 atcomm，日文；cyadir）：`I-O` 的 `CD`、`ENABLE` 和 `DISABLE` 的 `I-O TERMINAL`、`RECEIVE` 的 `WITH DATA` 和 `END-RECEIVE`、`SEND` 的 `REPLACING LINE`，以及 `PURGE`。该章所述与标准相同，因此以同样方式执行。Object COBOL 4.1 和 Net Express 3.0 说明支持通信（lrpdf1）；之后版本的简介不再提它，但 12 级的 Server Express 4.0 SP2 仍有该章和 `COMS85`。该章把模块在运行时如何工作交给《COBOL 系统参考》，这里没有它的副本；www.amc.rocketsoftware.co.jp 上的 Server Express 4.0 SP2 手册（`srpubb.htm`、`srindx.htm`、`sxpubb.htm`：运行时配置）和本地各版本的手册（搜索了 COMS85、"message control system"、通信管理システム）都没有更多内容。因此由 Cobaltite 的消息控制系统代替它，与标准相同。 从 13 级起，`COMS85` 会被拒绝，因为编译器不支持该模块（COBCH1895），Visual COBOL 8.0 也不再有该指令。带 `communication = "standard"` 的规则文件用于需要它的其他程序。
+- 后来的标准没有它。
+- cobc 3.2 能编译这些语句，但它们在那里什么也不做，所以这一点不予遵循。
+- IBM 的编译器没有它们，对 `--dialect IBM` 它们被拒绝（报错）。
+
+Micro Focus 到 12 级为止有该模块（`--dialect MF:12` 及更低，或规则中的 `syntax = "MF:12"`）：
+
+- 1974 年标准的通信模块总是有；
+- 加上指令 `COMS85` 时，还有 1985 年标准对它的补充，即《语言参考 - 附加主题》中该模块一章标为 ANS85 的部分（Server Express 4.0 SP2 的 atcomm，日文；cyadir）：`I-O` 的 `CD`、`ENABLE` 和 `DISABLE` 的 `I-O TERMINAL`、`RECEIVE` 的 `WITH DATA` 和 `END-RECEIVE`、`SEND` 的 `REPLACING LINE`，以及 `PURGE`。
+
+该章所述与标准相同，因此以同样方式执行。
+
+- Object COBOL 4.1 和 Net Express 3.0 说明支持通信（lrpdf1）；之后版本的简介不再提它，但 12 级的 Server Express 4.0 SP2 仍有该章和 `COMS85`。
+- 运行时由 Cobaltite 的消息控制系统代替，与标准相同。该章把模块在运行时如何工作交给《COBOL 系统参考》，这里没有它的副本；www.amc.rocketsoftware.co.jp 上的 Server Express 4.0 SP2 手册（`srpubb.htm`、`srindx.htm`、`sxpubb.htm`：运行时配置）和本地各版本的手册（搜索了 COMS85、"message control system"、通信管理システム）都没有更多内容。
+- 从 13 级起，`COMS85` 会被拒绝，因为编译器不支持该模块（COBCH1895），Visual COBOL 8.0 也不再有该指令。带 `communication = "standard"` 的规则文件用于需要它的其他程序。
 
 带 `CD` 的程序需要一个消息控制系统（MCS），它拥有存放消息的队列。这里它是 Cobaltite 的一部分，即 crate `cobaltite-mcs`。
 
@@ -45,7 +58,11 @@ source = "T1"                 # as if they were from this terminal; without it n
 
 ## 运行一个程序
 
-`cobaltite run --dialect GC --mcs mcs.toml PROG.cbl` 拥有只属于本次运行的队列。它们在开始时为空，目的地的文件重新开始。如果程序把消息发送到带 `queue` 的目的地，或者[输入的描述](input.md#消息)中有消息，队列中就有消息。`--started-by ORDERS/EAST` 用于带 `INITIAL INPUT` 的 `CD`：程序为之启动的那条消息所在队列的名字。`--started-by-terminal T1` 对 `INITIAL I-O` 起同样作用。
+`cobaltite run --dialect GC --mcs mcs.toml PROG.cbl` 拥有只属于本次运行的队列。它们在开始时为空，目的地的文件重新开始。
+
+- 如果程序把消息发送到带 `queue` 的目的地，或者[输入的描述](input.md#消息)中有消息，队列中就有消息。
+- `--started-by ORDERS/EAST` 用于带 `INITIAL INPUT` 的 `CD`：程序为之启动的那条消息所在队列的名字。
+- `--started-by-terminal T1` 对 `INITIAL I-O` 起同样作用。
 
 程序结束后，会报告哪些消息没有人收到。
 
@@ -63,19 +80,30 @@ cobaltite mcs receive --destination REPLIES --wait              # and another on
 
 `--mcs` 接受带端口的主机，否则接受文件。此时 `RECEIVE` 真正等待，直到有消息，或 Ctrl+C 结束程序。消息带有服务所在计算机的时间。端口号是我们选定的。
 
-`mcs send` 放入一条消息，每个文本一个段。没有任何文本时，标准输入的每一行是一条消息。`--ends-group` 结束一个组。用 `--terminal T1` 代替 `--queue` 用于带 `CD FOR I-O` 的程序。`mcs receive` 像设备的行那样显示消息，每行 `--width` 个字符。没有 `--wait` 时，它显示已有的消息。地址是上面那个，除非 `--mcs` 给出另一个。
+- `mcs send` 放入一条消息，每个文本一个段。没有任何文本时，标准输入的每一行是一条消息。
+- `--ends-group` 结束一个组。
+- 用 `--terminal T1` 代替 `--queue` 用于带 `CD FOR I-O` 的程序。
+- `mcs receive` 像设备的行那样显示消息，每行 `--width` 个字符。没有 `--wait` 时，它显示已有的消息。
+- 地址是上面那个，除非 `--mcs` 给出另一个。
 
 ### 消息会被保存
 
 服务在答复之前把每个变化写入日志。日志是配置旁边的 `mcs.toml.journal`，或 `--journal` 所指定的文件。重新启动后，它拥有所有没有人接收的完整消息，崩溃之后也是如此。启用状态重新按配置所说的设置。目的地的文件从结束处继续。
 
-如果服务在写入时停止，最后一个条目不完整。它会被略去，并报告这一点：没有人得到过对它的答复。如果日志中其他任何内容损坏，或者配置中不再有日志中仍有消息的某个队列，服务不会启动。一个日志同一时间只能由一个服务使用，文件 `mcs.toml.journal.lock` 就是为此而设。如果日志无法写入，服务结束。
+- 如果服务在写入时停止，最后一个条目不完整。它会被略去，并报告这一点：没有人得到过对它的答复。
+- 如果日志中其他任何内容损坏，或者配置中不再有日志中仍有消息的某个队列，服务不会启动。
+- 一个日志同一时间只能由一个服务使用，文件 `mcs.toml.journal.lock` 就是为此而设。
+- 如果日志无法写入，服务结束。
 
 一条消息交给一个程序，并且只交一次。如果该程序在得到它的那一刻结束，或在接收完整条消息之前结束，消息就丢失了。
 
 ### 谁可以连接
 
-只有同一台计算机上的程序，因为服务在 127.0.0.1 上监听。`--listen 0.0.0.0:7585` 让网络中的其他机器可以连接。**连接不加密，也没有人需要证明自己的身份**：任何能连接的人都能读取和发送消息，并能看到其他人发送的键。只在你信任其中每个人的网络中这样使用。`ENABLE` 和 `DISABLE` 的键只保护这两个语句所做的事，这正是标准的要求。它们既不显示，也不在日志中。
+只有同一台计算机上的程序，因为服务在 127.0.0.1 上监听。`--listen 0.0.0.0:7585` 让网络中的其他机器可以连接。
+
+**连接不加密，也没有人需要证明自己的身份**：任何能连接的人都能读取和发送消息，并能看到其他人发送的键。只在你信任其中每个人的网络中这样使用。
+
+`ENABLE` 和 `DISABLE` 的键只保护这两个语句所做的事，这正是标准的要求。它们既不显示，也不在日志中。
 
 ### 协议
 
@@ -98,7 +126,10 @@ cobaltite mcs receive --destination REPLIES --wait              # and another on
 
 ## 规则
 
-它们是标准的规则，按 Micro Focus 的 *Object COBOL 4.1 Language Reference* 中“Communication Module”一章的描述：三种 `CD` 的区域，以及 `STATUS KEY`、`ERROR KEY` 和 `END KEY` 的值。它们用 COBOL 85 测试套件的程序 CM101M 到 CM105M、CM201M 和 CM202M 检查过。没有其他实现可供比较。[标准的文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)在第 XIV 部分有这些内容；它是后来才找到的，这里的内容尚未全部与之比较。
+它们是标准的规则，按 Micro Focus 的 *Object COBOL 4.1 Language Reference* 中“Communication Module”一章的描述：三种 `CD` 的区域，以及 `STATUS KEY`、`ERROR KEY` 和 `END KEY` 的值。
+
+- 它们用 COBOL 85 测试套件的程序 CM101M 到 CM105M、CM201M 和 CM202M 检查过。没有其他实现可供比较。
+- [标准的文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)在第 XIV 部分有这些内容；它是后来才找到的，这里的内容尚未全部与之比较。
 
 标准把很多事留给实现者决定，那本手册也没有说明一切。以下是我们的选择：
 
@@ -124,7 +155,12 @@ cobaltite mcs receive --destination REPLIES --wait              # and another on
 
 ### 目的地的文件
 
-按 `ADVANCING` 所说，在文本之前或之后换行；没有 `ADVANCING` 时在文本之前换一行。所以第一行在大多数情况下是空的。`PAGE` 是换行加换页符。长于一行的文本在下一行继续。写在已有内容的行上的文本覆盖原有内容，空格保留原有内容。使用 `REPLACING LINE` 时先清空该行。
+按 `ADVANCING` 所说，在文本之前或之后换行；没有 `ADVANCING` 时在文本之前换一行。所以第一行在大多数情况下是空的。
+
+- `PAGE` 是换行加换页符。
+- 长于一行的文本在下一行继续。
+- 写在已有内容的行上的文本覆盖原有内容，空格保留原有内容。
+- 使用 `REPLACING LINE` 时先清空该行。
 
 ### 没有的东西
 

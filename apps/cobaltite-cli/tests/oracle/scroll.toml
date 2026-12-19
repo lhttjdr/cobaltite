@@ -1,0 +1,18 @@
+format = 1
+# What Oracle Database Free gave to scroll.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_SCR VALUES (:V)"
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "SELECT V FROM CBL_SCR ORDER BY V"
+rows = [[10], [20], [30], [40], [50]]
+repeat = true
+
+[[sql]]
+statement = "SELECT V FROM CBL_SCR WHERE V > 100"
+rows = []

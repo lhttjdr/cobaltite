@@ -287,6 +287,8 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 63 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
 
+### 源程序中的选项
+
 源程序中的选项，例如 `CBL TRUNC(BIN)`，会改变它们所针对的程序的规则，参见 [options.rs](../../crates/cobaltite-rules/src/options.rs)。它们优先于所有规则文件，此时规则的证据就是该选项的证据。[这是它们的作用](compatibility.md#源程序中的选项)。以下这些值用于 IBM 的选项，也可以写在文件中：
 
 - `arithmetic = "limited-31"`：与 `limited` 相同，但为 31 位，用于 `ARITH(EXTEND)`。与之配合时 `max-digits` 应为 31。
@@ -294,11 +296,26 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `integer-dates = "lilian"`：函数的第 1 天是 1582 年 10 月 15 日，而不是 1601 年 1 月 1 日，用于 `INTDATE(LILIAN)`。
 - `quote = "apostrophe"`：表意常量 `QUOTE` 是什么，用于 `APOST`。
 
-[ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) 用于 `--dialect ISO:1985`，即 COBOL 85 标准。它包含标准所规定的内容，每条规则都附有在[其文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中的页码；凡标准留给编译器决定之处，它扩展 `GC`，并以 `open` 作为证据。关于函数的修正案不在该文本中。这与 `cobc -std=cobol85` 不同。根据 `probe` 的程序，后者在 `run` 的规则中只有三条与 cobc 的默认设置不同：`independent-segments`（此时与标准相同）、`data-without-value` 和 `files.assigned-name`。COBOL 85 测试套件中有四个测试[用它仍然失败](../todo.md#the-cobol-85-test-suite)。
+### COBOL 85 标准
 
-`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含 63 条中的 60 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 3 条未知，文件中说明了原因，`display-numbers` 也只部分已知。每条规则，无论已知与否，都由测试固定：`crates/cobaltite-rules/probe` 中的程序按这些规则执行，必须给出其值，未知的则必须被拒绝；`crates/cobaltite-interp/tests/micro_focus_probes.rs` 中的 `every_rule_of_micro_focus_is_tested` 在某条规则既没有探测程序也没有测试时失败，每条都注明了页或查过的内容。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
+[ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) 用于 `--dialect ISO:1985`，即 COBOL 85 标准。
 
-查遍这里的所有手册（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的日文 Language Reference；Net Express 3.0、3.1 和 4.0，以及 5.0 及其语句；Server Express 1.0、2.0 及其 Programmer's Guide、File Handling 和 Error Messages、2.2 SP1、4.0 SP2 的全部（Language Reference、Programmer's Guide、File Handling、Error Messages 和指令），以及 5.0；Object COBOL 4.1 及其 Programmer's Guide，以及 UNIX 版 4.1.20；HP MPE/iX 上的 COBOL for UNIX 5.0；这里已有的 Net Express 5.1 和 6.0、Server Express 5.1 和 6.0、Enterprise Developer 2.1、REUZE Developer 6.0 以及 UNIX 版 Studio Enterprise Edition 6.0 的页面。Mainframe Express 不在这里）之后，Micro Focus 仍然未知的是：
+- 它包含标准所规定的内容，每条规则都附有在[其文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中的页码；凡标准留给编译器决定之处，它扩展 `GC`，并以 `open` 作为证据。
+- 关于函数的修正案不在该文本中。
+- 这与 `cobc -std=cobol85` 不同。根据 `probe` 的程序，后者在 `run` 的规则中只有三条与 cobc 的默认设置不同：`independent-segments`（此时与标准相同）、`data-without-value` 和 `files.assigned-name`。
+- COBOL 85 测试套件中有四个测试[用它仍然失败](../todo.md#the-cobol-85-test-suite)。
+
+### Micro Focus
+
+`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含 63 条中的 60 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。
+
+- 每条都注明了所在的页。
+- 其余 3 条未知，文件中说明了原因；只部分已知的 `display-numbers` 也一样，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。
+- 每条规则，无论已知与否，都由测试固定：`crates/cobaltite-rules/probe` 中的程序按这些规则执行，必须给出其值，未知的则必须被拒绝；`crates/cobaltite-interp/tests/micro_focus_probes.rs` 中的 `every_rule_of_micro_focus_is_tested` 在某条规则既没有探测程序也没有测试时失败，每条都注明了页或查过的内容。
+
+Fujitsu 和 Hitachi 没有这样的规则。
+
+查遍这里的所有手册之后，Micro Focus 仍然未知的是：
 
 - 嵌套在另一程序中的程序是否有自己的 `SORT-RETURN`（`sort.sort-return`）。只有 `JSON-CODE` 和 `JSON-STATUS` 被说明为最外层程序中的 `GLOBAL`（HRLHLHCLANU020）。
 - 文件关闭时，针对 `INPUT`、`OUTPUT`、`I-O` 或 `EXTEND` 的声明适用于哪些文件（`files.declaratives-after-close`，HRLHLHPDFC0C），因而外层程序的声明按什么顺序查找（`files.first-declarative`）也未知，后者只对 `USE BEFORE REPORTING` 有说明（HRLHLHRWRI1C）。
@@ -307,21 +324,43 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 依赖这些的程序会被拒绝。USAGE `DISPLAY` 的正数末尾有 `+`，这是从分离符号推断的，并按此执行。
 
+查过的手册：
+
+- Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的日文 Language Reference；
+- Net Express 3.0、3.1 和 4.0，以及 5.0 及其语句；
+- Server Express 1.0、2.0 及其 Programmer's Guide、File Handling 和 Error Messages、2.2 SP1、4.0 SP2 的全部（Language Reference、Programmer's Guide、File Handling、Error Messages 和指令），以及 5.0；
+- Object COBOL 4.1 及其 Programmer's Guide，以及 UNIX 版 4.1.20；
+- HP MPE/iX 上的 COBOL for UNIX 5.0；
+- 这里已有的 Net Express 5.1 和 6.0、Server Express 5.1 和 6.0、Enterprise Developer 2.1、REUZE Developer 6.0 以及 UNIX 版 Studio Enterprise Edition 6.0 的页面。
+
+Mainframe Express 不在这里。
+
 有十二条规则具有仅用于 Micro Focus 的值：
 
 - `arithmetic = "40-digits"`：它用 40 位的十进制浮点数进行计算。
 - `files.length-of-record = "micro-focus"`：记录长度不一的文件有其自己的文件头。
-- `files.record-contains = "fixed"`：只有 `RECORD VARYING` 和 `RECORDING MODE V` 才产生这样的文件。`"by-records"`：同 `"all-records"`，但只有一个数的 `RECORD CONTAINS` 不会使以不同长度描述的记录具有同一长度（`RECMODE"OSVS"`，HRCDRHCDIR5H）。
+- `files.record-contains = "fixed"`：只有 `RECORD VARYING` 和 `RECORDING MODE V` 才产生这样的文件。
+  - `"by-records"`：同 `"all-records"`，但只有一个数的 `RECORD CONTAINS` 不会使以不同长度描述的记录具有同一长度（`RECMODE"OSVS"`，HRCDRHCDIR5H）。
 - `files.advancing-names = "as-after-1"`：带 `C01` 至 `C12`、`S01` 至 `S05` 或 `CSP` 的 `ADVANCING` 相当于 `AFTER ADVANCING 1 LINE`，即使语句写的是 `BEFORE` 也是如此，这是 Object COBOL 4.1 在 DOS、Windows 和 OS/2 上的做法（其程序员指南 `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` 中的文件共享其全部存储，因而也共享其记录，无论其组织方式如何。
 - `reports = "micro-focus"`：与 COBOL 85 相同，但一页以直到 `PAGE LIMIT` 的空行结束，而不是换页符，并且第一页之前什么也没有。
 - `comp-5 = "wraps"`，用于 `COMP-5` 和 `COMP-X`：它们以二进制补码形式得到负数，即使 PICTURE 没有符号也是如此；是否发生长度溢出（size error）按 PICTURE 的位数判断。
-- `comp-5-moves = "as-others"`：`MOVE` 到 `COMP-5` 项时，与其他语句一样存放数。`TRUNC"ACU"` 使它成为 `"picture"`：数按十进制截断到图形的位数，见[兼容性](compatibility.md#源程序中的选项)。其他方言也是 `"as-others"`。
+- `comp-5-moves = "as-others"`：`MOVE` 到 `COMP-5` 项时，与其他语句一样存放数。
+  - `TRUNC"ACU"` 使它成为 `"picture"`：数按十进制截断到图形的位数，见[兼容性](compatibility.md#源程序中的选项)。
+  - 其他方言也是 `"as-others"`。
 - `screens = "micro-focus"`：用于屏幕上位置的 `ACCEPT` 和 `DISPLAY`，以及 `SCREEN SECTION`。参见[对它们所知的内容](compatibility.md#micro-focus-的屏幕)。
 - `environment = "micro-focus"`：[命令行和环境](compatibility.md#命令行和环境)。
-- `files.line-sequential = "micro-focus"`：`LINE SEQUENTIAL` 文件按其默认运行时开关处理，即在每个控制字符之前加一个 NUL；读入的制表符变成空格；这样的文件可以以 `I-O` 方式打开，参见[版本与支持情况](compatibility.md#micro-focus-的-line-sequential-文件)。其他方言为 `as-bytes`：控制字符是数据，与 IBM 的手册所述相同。
-- `files.missing-for-update = "created"`：`OPEN I-O` 和 `EXTEND` 把既非 `OPTIONAL` 也非 `NOT OPTIONAL` 的文件当作 `OPTIONAL`，文件不存在时就创建它，状态为 05，这是默认指令 `OPTIONAL-FILE` 的做法。`NOOPTIONAL-FILE` 给出 `"error-for-i-o"`：这时 `I-O` 给出 35，对这样的文件 `EXTEND` 会被拒绝，因为手册在 `OPEN` 中创建文件，而该指令说的不同。其他方言为 `"error"`，两者都给出 35。
-- `display-numbers = "micro-focus"`：`DISPLAY` 对数字显示什么。没有小数点。二进制数如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`。`COMP` 有其 PICTURE 的位数，`COMP-5` 多一位：`PIC S9(9)` 中的 512 为 `+000000512` 或 `+0000000512`。`COMP-1` 和 `COMP-2` 带有指数：` .15000000E 01`。`PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。这些位数只用于 `DISPLAY`：该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。
+- `files.line-sequential = "micro-focus"`：`LINE SEQUENTIAL` 文件按其默认运行时开关处理，即在每个控制字符之前加一个 NUL；读入的制表符变成空格；这样的文件可以以 `I-O` 方式打开，参见[版本与支持情况](compatibility.md#micro-focus-的-line-sequential-文件)。
+  - 其他方言为 `as-bytes`：控制字符是数据，与 IBM 的手册所述相同。
+- `files.missing-for-update = "created"`：`OPEN I-O` 和 `EXTEND` 把既非 `OPTIONAL` 也非 `NOT OPTIONAL` 的文件当作 `OPTIONAL`，文件不存在时就创建它，状态为 05，这是默认指令 `OPTIONAL-FILE` 的做法。
+  - `NOOPTIONAL-FILE` 给出 `"error-for-i-o"`：这时 `I-O` 给出 35，对这样的文件 `EXTEND` 会被拒绝，因为手册在 `OPEN` 中创建文件，而该指令说的不同。
+  - 其他方言为 `"error"`，两者都给出 35。
+- `display-numbers = "micro-focus"`：`DISPLAY` 对数字显示什么。
+  - 没有小数点。
+  - 二进制数如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`。
+  - `COMP` 有其 PICTURE 的位数，`COMP-5` 多一位：`PIC S9(9)` 中的 512 为 `+000000512` 或 `+0000000512`。
+  - `COMP-1` 和 `COMP-2` 带有指数：` .15000000E 01`。
+  - `PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。这些位数只用于 `DISPLAY`：该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。
 
 手册只说明了最后一项，以及符号是单独的。其余是在厂商的论坛中看到的，[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。带符号的 `COMP-3` 以及 `COMP-X` 显示什么，仍然未知。对这些数据项或对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
 
@@ -337,9 +376,27 @@ display-comp-5 = "as-described"
 
 到 12 级为止（`syntax = "MF:12"`）不加它也有通信模块；对需要通信模块的更高级别的程序，添加 `communication = "standard"`。
 
-`dbcs-environment` 说明运行是否处于双字节环境，这由系统决定，而不是由编译器决定：Base 的 `isDBCSEnvironment` "Answer true if we are in a DBCS environment otherwise return false"（clbase14），Personal COBOL for Windows 1.1 的 base.cbl 通过 `CBL_GET_OS_INFO` 询问它，在 UNIX 上则是 `LANG` 的区域设置及其代码页（Server Express 4.0 SP2 的 cyaenv）。所有方言都取 `"system"`：这时 `isDBCSEnvironment` 和 `DBCSCharacterArray` 被拒绝，消息中给出这条规则的名字。`dbcs-environment = false` 时，`isDBCSEnvironment` 返回 false，`DBCSCharacterArray` 仍被拒绝："It is illegal to create instances of DBCSCharacterArray in a single-byte environment"（cldbar00），而没有页面说明之后怎样。`true` 时它返回 true；`DBCSCharacterArray` 同样被拒绝，因为一个字符占 1 或 2 字节（cldbar0l、cldbar0i），取决于区域设置的字符集，例如日语的 Shift-JIS 或 EUC（cyswit、lhedbc01），类库的页面没有指明是哪一个，Personal COBOL 1.1 也没有 `DBCSCharacterArray` 的源代码。Personal COBOL 1.1 的类库在双字节环境中另有做法之处，例如 cobolpicx 的 picx.cbl 和 `CharacterArray` 的 chararry.cbl 按 `dbcsEnvironmentStatus` 所做的，取 `false` 时执行单字节的做法，取 `true` 时拒绝，取 `"system"` 时只有在读取的字节都小于 x"80" 时才执行，这样的字节在任何字符集中都是单字节，见 [cobolpicx](compatibility.md#micro-focus-的面向对象-cobol)。
+### Micro Focus 的双字节环境
 
-`screens = "gnucobol"` 在 GC-run 中：屏幕按 cobc 3.2 所显示的那样，用 [tools/screens](../../tools/screens/README.md) 在终端中测得，参见[对它所知的内容](compatibility.md#gnucobol-的屏幕)。`GC+IBM` 和 `GC+MF` 为 `screens = "not-supported"`，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同，而这些没有研究过。
+`dbcs-environment` 说明运行是否处于双字节环境，这由系统决定，而不是由编译器决定：Base 的 `isDBCSEnvironment` "Answer true if we are in a DBCS environment otherwise return false"（clbase14），Personal COBOL for Windows 1.1 的 base.cbl 通过 `CBL_GET_OS_INFO` 询问它，在 UNIX 上则是 `LANG` 的区域设置及其代码页（Server Express 4.0 SP2 的 cyaenv）。
+
+- 所有方言都取 `"system"`：这时 `isDBCSEnvironment` 和 `DBCSCharacterArray` 被拒绝，消息中给出这条规则的名字。
+- `dbcs-environment = false` 时，`isDBCSEnvironment` 返回 false，`DBCSCharacterArray` 仍被拒绝："It is illegal to create instances of DBCSCharacterArray in a single-byte environment"（cldbar00），而没有页面说明之后怎样。
+- `true` 时它返回 true；`DBCSCharacterArray` 同样被拒绝，因为一个字符占 1 或 2 字节（cldbar0l、cldbar0i），取决于区域设置的字符集，例如日语的 Shift-JIS 或 EUC（cyswit、lhedbc01），类库的页面没有指明是哪一个，Personal COBOL 1.1 也没有 `DBCSCharacterArray` 的源代码。
+
+Personal COBOL 1.1 的类库在双字节环境中另有做法之处，例如 cobolpicx 的 picx.cbl 和 `CharacterArray` 的 chararry.cbl 按 `dbcsEnvironmentStatus` 所做的：
+
+- 取 `false` 时执行单字节的做法；
+- 取 `true` 时拒绝；
+- 取 `"system"` 时只有在读取的字节都小于 x"80" 时才执行，这样的字节在任何字符集中都是单字节，见 [cobolpicx](compatibility.md#micro-focus-的面向对象-cobol)。
+
+### GnuCOBOL 的屏幕
+
+`screens = "gnucobol"` 在 GC-run 中：屏幕按 cobc 3.2 所显示的那样，用 [tools/screens](../../tools/screens/README.md) 在终端中测得，参见[对它所知的内容](compatibility.md#gnucobol-的屏幕)。
+
+`GC+IBM` 和 `GC+MF` 为 `screens = "not-supported"`，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同，而这些没有研究过。
+
+### 规则的局限
 
 - 只有当程序所依赖的所有规则都已知时，程序才会被执行，消息会指出缺少哪些规则。对其中 12 条规则，会查明程序是否依赖于它，参见 `Run::for_programs`。所有程序都依赖于其他规则。
 - 我们只把 `GC-run` 作为整体与编译器做过比较。规则的其他组合也是可能的，但有些可能从未被试过。
