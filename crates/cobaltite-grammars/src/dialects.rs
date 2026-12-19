@@ -41,7 +41,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::Extensions;
+use cobaltite_cobol::{Extensions, FirstFolder};
 use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
@@ -172,6 +172,10 @@ pub struct WordDirectives {
     /// upper case and as written, with commas (HRCDRHCDIR27). `None` for its default, which is
     /// another on Windows than on UNIX; DIALECT"RM" sets `,cbl,CBL`.
     pub copy_extensions: Option<&'static str>,
+    /// COPYSEARCH: `"MF"`, `"RM"` or `"RM-EXPANDED"`, in upper case, where a copybook is looked for
+    /// first, the folder of the source or the current one (GUID-FBE3DF53). `None` for its default,
+    /// "MF"; DIALECT"RM" sets "RM".
+    pub copy_search: Option<&'static str>,
     /// COMS85: the syntax which the standard of 1985 added to the communication module, which
     /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
     /// Server Express 4.0 SP2; cyadir).
@@ -352,6 +356,7 @@ impl WordDirectives {
         flag_std: None,
         copy_names: None,
         copy_extensions: None,
+        copy_search: None,
         coms85: false,
     };
 
@@ -474,6 +479,7 @@ impl WordDirectives {
                 ("TRUNCCOPY", Some(length)) => self.copy_names = length.parse().ok().filter(|l| *l >= 8).or(self.copy_names),
                 ("NOTRUNCCOPY", _) => self.copy_names = None,
                 ("COPYEXT", Some(extensions)) => self.copy_extensions = Some(interned(extensions)),
+                ("COPYSEARCH", Some(search)) => self.copy_search = Some(interned(&search.to_ascii_uppercase())),
                 ("DIALECT", Some(dialect)) => {
                     self = match dialect {
                         // Its page does not have FLAG (HRCDRHCDIRB7). DIALECT"ROCKET" is its name since 11.0.
@@ -496,6 +502,10 @@ impl WordDirectives {
                     // "cbl,CPY," for MF (HRCDRHCDIRB7).
                     if let Some(extensions) = cobaltite_rules::options::micro_focus_dialect(dialect).and_then(|all| WordDirectives::NONE.set(all).copy_extensions) {
                         self.copy_extensions = Some(extensions);
+                    }
+                    // So does DIALECT"RM" set COPYSEARCH"RM" (GUID-FBE3DF53), though it is refused itself.
+                    if dialect.eq_ignore_ascii_case("RM") {
+                        self.copy_search = Some("RM");
                     }
                 }
                 _ => {}
@@ -1139,6 +1149,51 @@ impl Dialect {
             (Some(_), _) => Extensions::First(vec!["cob".to_string()]),
             (None, true) => self.copy_extensions(),
             (None, false) => Extensions::Any,
+        }
+    }
+
+    /// Which folder a copybook is looked for in before the copybook paths. IBM under z/OS UNIX
+    /// takes the current one, then the folders of -I and SYSLIB ("Copy member search order" of
+    /// Enterprise COBOL 6.1 and 6.2; Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and
+    /// 364). Micro Focus takes that of the main source program ("Copybook search order",
+    /// HHBUCHCOMP0D), or the current one with COPYSEARCH"RM" and "RM-EXPANDED" (GUID-FBE3DF53).
+    /// GnuCOBOL takes that of the program (10.1.4 "Locating Copybooks" of its Programmer's Guide,
+    /// 3.1), and so do the others, as before.
+    pub fn copy_first_folder(&self) -> FirstFolder {
+        match (self.name, self.word_directives.copy_search) {
+            ("IBM", _) => FirstFolder::Working,
+            ("MF", Some("RM")) => FirstFolder::OnlyWorking,
+            ("MF", Some("RM-EXPANDED")) => FirstFolder::Working,
+            _ => FirstFolder::OfSource,
+        }
+    }
+
+    /// Whether the library of `COPY X OF LIB` is an environment variable which names its folders,
+    /// or a literal which is one, as for IBM in the z/OS UNIX shell (see
+    /// [`cobaltite_cobol::library_folders`]). Else the library is a folder under each folder which
+    /// is looked in.
+    pub fn copy_library_from_environment(&self) -> bool {
+        self.name == "IBM"
+    }
+
+    /// The same for `EXEC SQL INCLUDE`: Pro*COBOL "searches first in the current directory, then
+    /// in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26); the
+    /// INCLUDE of OpenESQL as COPY (HRDBRHESQL0J). Others as before.
+    pub fn sql_include_first_folder(&self) -> FirstFolder {
+        match (self.pro_cobol, self.open_esql) {
+            (Some(_), _) => FirstFolder::Working,
+            (None, true) => self.copy_first_folder(),
+            (None, false) => FirstFolder::OfSource,
+        }
+    }
+
+    /// Why a file next to the program is not taken where the first folder is the current one
+    /// (see [`Dialect::copy_first_folder`] and [`Dialect::sql_include_first_folder`]).
+    pub fn working_folder_why(&self, include: bool) -> &'static str {
+        match (include, self.pro_cobol, self.name) {
+            (true, Some(_), _) => "Pro*COBOL \"searches first in the current directory\", then in the folders of INCLUDE, not in that of the program (the INCLUDE option of its guide, 8.0.5 to 26)",
+            (_, _, "IBM") => "IBM looks in the current folder, then in the copybook paths (-I, SYSLIB), not in that of the program (\"Copy member search order\", rlcdscopc; Programming Guide of 4.2, SC23-8529-01, p. 283)",
+            _ => "with COPYSEARCH\"RM\" and \"RM-EXPANDED\" Micro Focus looks in the current folder, not in that of the source (GUID-FBE3DF53)",
         }
     }
 

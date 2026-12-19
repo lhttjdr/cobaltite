@@ -167,8 +167,15 @@ impl Projects {
     pub fn settings(&self, root: &Option<PathBuf>, file: &Path) -> ParserSettings {
         match self.get(root) {
             Some(o) => o.workspace.project().settings_for(file),
-            // All there is to go by is the file itself.
-            None => ParserSettings { format: SourceFormat::Auto, preprocessing: true, ..Default::default() },
+            // All there is to go by is the file itself, which is compiled where it is: its folder
+            // is the current one of the compiler, where IBM and Pro*COBOL look for copybooks
+            // first. Not that of this server, which says nothing about the file.
+            None => ParserSettings {
+                format: SourceFormat::Auto,
+                preprocessing: true,
+                directives_folder: file.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
+                ..Default::default()
+            },
         }
     }
 

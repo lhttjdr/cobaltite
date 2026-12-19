@@ -328,6 +328,22 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 固定格式下，第 73 到 80 列是标识区，不是程序文本。若 `END-EXEC` 越过第 72 列，或整个在第 72 列之后，它所在的语句就没有结尾；源程序可能是为读取更长行的编译器写的。这时会给出一条提示，每个源程序一次，指出第一处这样的行、共有几行、有多少行在第 72 列之后还有文本，并说明告诉 Cobaltite 的三种有效方法：`--format VARIABLE`、`cobaltite.toml` 的 `[source]` 中的 `format = "variable"`，或在源程序开头写 `$SET SOURCEFORMAT"VARIABLE"`。源程序之外的指令（`--directives`、`cobaltite.toml` 的 `directives`）中的 `SOURCEFORMAT` 不会改变源程序的读法，所以不提这些（测试 `remark_on_end_exec_cut_at_column_72` 和 `end_exec_past_column_72_and_the_format_of_a_project`）。其他单词不检查，因为许多程序中单词正好在第 72 列结束，序号紧接着开始（COBOL 85 测试套件 CM103M 中的 `TIME-RECEIVEDCM1034.2`）。这只是提示：源程序仍按原样读取。
 
+### 副本在哪里查找
+
+名称中不带文件夹的副本先在一个文件夹中查找，再在副本路径（`-I`，或项目的 `paths`）中查找，最后在内置副本中查找。先查哪个文件夹取决于方言：
+
+| | 先查的文件夹 |
+| --- | --- |
+| IBM（默认） | 编译器的当前文件夹，而不是程序的文件夹：在项目（`cobaltite.toml`）中是项目的文件夹，与 `cobol.dir` 相同，否则是运行 Cobaltite 的文件夹（Enterprise COBOL 6.1 和 6.2 的 "Copy member search order"，rlcdscopc；4.2 的 Programming Guide，SC23-8529-01，第 283、288、364 页："1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable"） |
+| Micro Focus | 主源程序的文件夹，副本中复制的副本也是如此（HHBUCHCOMP0D；Server Express 4.0 SP2 编译器一章的 6.6.1 "检索顺序"）。使用 `COPYSEARCH"RM-EXPANDED"` 时先查当前文件夹，再查副本路径。使用 `COPYSEARCH"RM"`（`DIALECT"RM"` 会设定它）时只查当前文件夹；只有副本路径中才有的副本会被拒绝，因为该页没有说明 `"RM"` 是否查找副本路径（GUID-FBE3DF53） |
+| GnuCOBOL | 程序的文件夹："the folder in which the program being compiled resides"（其 Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"） |
+| 其他方言 | 程序的文件夹，与以前相同 |
+| Pro\*COBOL 的 `EXEC SQL INCLUDE` | 当前文件夹：Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE"（其指南 8.0.5 至 26 的 INCLUDE 选项）。`COPY` 由编译器处理。OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同 |
+
+**使用默认方言 IBM 时，只有从程序所在的文件夹运行 Cobaltite，或者该文件夹是副本路径之一，才能找到程序旁边的副本。** 这是一项变更：以前所有方言都先查程序的文件夹。如果找不到某个副本，或者取了同名的内置副本，而程序旁边有同名文件，消息会列出查找过的文件夹，说明为什么没有取那个文件，以及如何取到它：从那个文件夹运行 Cobaltite，把该文件夹加入副本路径（`-I`），或者选择一个查找程序文件夹的方言（`--dialect`）。
+
+**库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样，是一个环境变量，变量名为大写，其值是库的文件夹，也可以是多个，分隔方式与 `PATH` 相同（`:`；Windows 上为 `;`）；字面量 `COPY X OF "lib"` 就是该文件夹本身，相对于当前文件夹。只查找这些文件夹，不查副本路径，因为副本路径只用于 "COPY statements in which you have not coded an explicit library-name"。如果该变量没有设定，这个 `COPY` 就是错误，因为 "If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide 第 440 页 "Compiling in the z/OS UNIX shell" 下的 COPY 语句，以及第 283 页的 "library-name"）。其他方言中，库是每个被查找的文件夹下与库同名的文件夹。
+
 ## 执行程序
 
 `cobaltite run` 会拒绝（报错）含有任何不支持内容的程序。它遵循 `--dialect IBM`（默认）、`--dialect MF`、`--dialect GC` 或 `--dialect ISO:1985` 的规则，拒绝其他方言。`--dialect RM` 有 RM/COBOL 的存储规则，以及 63 条执行规则中取自其手册的 36 条（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）；其余规则（如中间结果保留多少位）手册未说明，因此其程序仍会被拒绝，并给出这些规则的名称。IBM 和 Micro Focus 的规则来自其手册；GnuCOBOL 的规则是 cobc 3.2 在默认配置下的行为。关于标准，参见[上文](#方言和版本)的 ¹¹。IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止，`USING` 或 `GIVING` 的文件无法读取或写入时也是如此。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。
@@ -852,7 +868,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。`LANGLEVEL`（Visual
 
 `FLAGCD` 与 `FLAG` 一起使用时，标记与该方言冲突的指令。它就是这样一个级别 12 及以下的指令：Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的指令手册（cyadir）中有它，Server Express 4.0 SP2 的也有（Rocket 镜像上日文手册的 cyadir）。在这些级别它不起作用，除非它和 `FLAG` 一起把这些标记变成错误：严重度为 `S` 或 `E`，或不带严重度而 `FLAGAS"S"` 或 `"E"`。这种情况会被拒绝，因为页面没有列出哪些设定冲突。Visual COBOL 和 Enterprise Developer 5.0 至 11.0 的目录以及 11.0 指令的 430 页（HRCDRHCDIR01）中都没有它，所以级别 20 及以上和不带级别时会被拒绝。Enterprise Developer 2.1 和 2.2 的指令列表（HRCDRHCDIR0W）中有它，2.2 Update 1 至 4.0 的没有：所以在级别 16，以及被认为具有 12 和 16 共有指令的 13 至 15，它按级别 12 处理，在 17 至 19 则被拒绝。
 
-用于查找源文件和副本、只产生警告，或用于这里没有实现的预编译器和文件的指令（Visual COBOL 11.0 的各页）：`COPYSEARCH` 取 `"MF"`、`"RM"` 或 `"RM-EXPANDED"` 以及 `OSEXT` 不起作用，因为副本按项目的路径查找，源文件以全名给出；`INC-FORMAT` 和 `PANVALET-INCLUDES-IN-COMMENTS` 也不起作用，因为 `-INC` 和 `++INCLUDE` 不被读取（它们需要 `LIBRARIAN` 和 `PANVALET`）；`SHOWPERFORMOVERLAP` 只产生警告 COBCH1663 和 COBCH1664，同样不起作用。`DB2`（把 EXEC SQL 变为 DB2 LUW 的调用）、`PCOMP`（以用户程序作为预编译器）、`XMLGEN`（为 XML Extensions 生成 XML 模型文件）、`HOSTRW`（报表编写器的文件带 ASA 字符）、`EXECSQL-FLAG`（按 DB2 预处理器或协处理器检查 EXEC 语句）和 `ACUOPT`（ACUCOBOL-GT 编译器的选项）以相应理由拒绝；它们的默认值 `NODB2`、`NOXMLGEN`、`NOHOSTRW` 和 `NOEXECSQL-FLAG` 被接受。
+用于查找源文件和副本、只产生警告，或用于这里没有实现的预编译器和文件的指令（Visual COBOL 11.0 的各页）：`COPYSEARCH` 取 `"MF"`、`"RM"` 或 `"RM-EXPANDED"` 决定先在哪个文件夹查找副本（见"副本在哪里查找"）；`OSEXT` 不起作用，因为源文件以全名给出；`INC-FORMAT` 和 `PANVALET-INCLUDES-IN-COMMENTS` 也不起作用，因为 `-INC` 和 `++INCLUDE` 不被读取（它们需要 `LIBRARIAN` 和 `PANVALET`）；`SHOWPERFORMOVERLAP` 只产生警告 COBCH1663 和 COBCH1664，同样不起作用。`DB2`（把 EXEC SQL 变为 DB2 LUW 的调用）、`PCOMP`（以用户程序作为预编译器）、`XMLGEN`（为 XML Extensions 生成 XML 模型文件）、`HOSTRW`（报表编写器的文件带 ASA 字符）、`EXECSQL-FLAG`（按 DB2 预处理器或协处理器检查 EXEC 语句）和 `ACUOPT`（ACUCOBOL-GT 编译器的选项）以相应理由拒绝；它们的默认值 `NODB2`、`NOXMLGEN`、`NOHOSTRW` 和 `NOEXECSQL-FLAG` 被接受。
 
 有 `IGNOREEXEC` 时，过程部的 EXEC 语句是注释（Visual COBOL 11.0 的 GUID-BD48A3B0）：无论这个指令来自源文件之外还是来自 `$SET`，解析器都把它们从树中去掉，直到 `NOIGNOREEXEC`。数据部的 EXEC 语句保留。与其他对整个源文件有效的指令一样，它出现在第一个程序开始之后会被拒绝。
 

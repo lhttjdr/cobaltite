@@ -249,7 +249,10 @@ fn text_of_copybooks() {
         ),
     ]);
     let path = f.path("A.CBL");
-    let settings = cobaltite_api::ParserSettings { preprocessing: true, ..Default::default() };
+    // Run from the folder of the program: IBM, the default, looks for copybooks in the current
+    // folder of the compiler ("Copy member search order", rlcdscopc).
+    let directives_folder = f.0.to_string_lossy().into_owned();
+    let settings = cobaltite_api::ParserSettings { preprocessing: true, directives_folder, ..Default::default() };
     let r = CobaltiteBackend::new().parse(&cobaltite_api::ParseRequest { path, settings }).unwrap();
     let chars: Vec<char> = r.text.chars().collect();
     let shown: Vec<_> = r
@@ -594,7 +597,9 @@ fn strict_warns_about_the_syntax_of_others() {
     let b = CobaltiteBackend::new();
     let path = f.0.join("ST.CBL").to_string_lossy().into_owned();
     let warnings = |strict, dialect, preprocessing| {
-        let settings = cobaltite_api::ParserSettings { strict, dialect, preprocessing, ..Default::default() };
+        // From the folder of the program, where IBM looks for REC (rlcdscopc).
+        let directives_folder = f.0.to_string_lossy().into_owned();
+        let settings = cobaltite_api::ParserSettings { strict, dialect, preprocessing, directives_folder, ..Default::default() };
         let r = b.parse(&ParseRequest { path: path.clone(), settings }).unwrap();
         assert!(r.valid_input);
         let place = |m: &cobaltite_api::Message| (m.line.unwrap(), m.resource.as_ref().is_some_and(|r| r.ends_with("REC.cpy")));

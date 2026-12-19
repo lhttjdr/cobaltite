@@ -387,7 +387,7 @@ export const en = {
    * pattern and what to make of its groups. Others are shown as they are.
    */
   backend: [
-    [/^Missing copybook (.+) in null$/, (n: string) => `The copybook ${n} was not found`],
+    [/^Missing copybook ([^ ;]+)$/, (n: string) => `The copybook ${n} was not found`],
   ] as [RegExp, (...groups: string[]) => string][],
 };
 

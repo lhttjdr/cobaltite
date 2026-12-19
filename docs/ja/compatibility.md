@@ -328,6 +328,22 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 
 固定形式では、73 桁目から 80 桁目は識別領域で、プログラムテキストではありません。`END-EXEC` が 72 桁目を越えて続くか、すべて 72 桁目より後にあると、その文には終わりがありません。ソースはもっと長い行を読むコンパイラー向けなのかもしれません。そのときは、ソースごとに一度、最初のそのような行、その行数、72 桁目より後にテキストがある行の数を示し、Cobaltite に伝える有効な 3 つの方法を挙げる注意が出ます：`--format VARIABLE`、`cobaltite.toml` の `[source]` の `format = "variable"`、またはソースの先頭の `$SET SOURCEFORMAT"VARIABLE"` です。ソースの外の指令（`--directives`、`cobaltite.toml` の `directives`）の `SOURCEFORMAT` はソースの読み方を変えないため、これらは挙げません（テスト `remark_on_end_exec_cut_at_column_72` と `end_exec_past_column_72_and_the_format_of_a_project`）。ほかの語は見ません。多くのプログラムでは語が 72 桁目で終わり、すぐに一連番号が始まるからです（COBOL 85 テストスイートの CM103M の `TIME-RECEIVEDCM1034.2`）。注意だけで、ソースは以前と同じように読まれます。
 
+### コピーブックを探す場所
+
+名前にフォルダーを含まないコピーブックは、まず 1 つのフォルダーで、次にコピーブックのパス（`-I`、またはプロジェクトの `paths`）で、最後に組み込みのコピーブックの中で探します。最初にどのフォルダーを探すかは方言によります：
+
+| | 最初に探すフォルダー |
+| --- | --- |
+| IBM（既定） | プログラムのフォルダーではなく、コンパイラのカレント フォルダー：プロジェクト（`cobaltite.toml`）ではプロジェクトのフォルダー（`cobol.dir` と同じ）、それ以外は Cobaltite を実行するフォルダー（Enterprise COBOL 6.1 と 6.2 の "Copy member search order"、rlcdscopc；4.2 の Programming Guide、SC23-8529-01、283、288、364 ページ："1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable"） |
+| Micro Focus | メイン ソース プログラムのフォルダー。コピーブックがコピーするコピーブックでも同じです（HHBUCHCOMP0D；Server Express 4.0 SP2 のコンパイラの章の 6.6.1「検索順序」）。`COPYSEARCH"RM-EXPANDED"` ではカレント フォルダー、次にコピーブックのパス。`COPYSEARCH"RM"`（`DIALECT"RM"` が設定します）ではカレント フォルダーだけを探します。コピーブックのパスにしかないコピーブックは拒否します。`"RM"` がそこを探すかどうかがページに書かれていないためです（GUID-FBE3DF53） |
+| GnuCOBOL | プログラムのフォルダー："the folder in which the program being compiled resides"（その Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"） |
+| その他の方言 | これまでどおりプログラムのフォルダー |
+| Pro\*COBOL の `EXEC SQL INCLUDE` | カレント フォルダー：Pro\*COBOL は "searches first in the current directory, then in the directory specified by INCLUDE"（そのガイド 8.0.5 から 26 の INCLUDE オプション）。`COPY` はコンパイラのものです。OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じように探します |
+
+**既定の方言 IBM では、プログラムの横にあるコピーブックは、そのフォルダーから Cobaltite を実行するか、そのフォルダーがコピーブックのパスの 1 つである場合にだけ見つかります。** これは変更点です。以前はすべての方言でプログラムのフォルダーを最初に探していました。コピーブックが見つからないか、同じ名前の組み込みのコピーブックを取ったときに、プログラムの横に同じ名前のファイルがあれば、メッセージは探したフォルダー、そのファイルを取らなかった理由、取る方法を示します：そのフォルダーから Cobaltite を実行する、そのフォルダーをコピーブックのパスに加える（`-I`）、またはプログラムのフォルダーを探す方言を選ぶ（`--dialect`）。
+
+**ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じく環境変数で、変数名は大文字、その値はライブラリのフォルダーです。複数のフォルダーは `PATH` と同じように区切ります（`:`、Windows では `;`）。リテラル `COPY X OF "lib"` はそのフォルダー自体で、カレント フォルダーからの相対パスです。探すのはこれらのフォルダーだけで、コピーブックのパスは探しません。コピーブックのパスは "COPY statements in which you have not coded an explicit library-name" のためのものだからです。変数が設定されていなければ、その `COPY` はエラーです："If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide の 440 ページ "Compiling in the z/OS UNIX shell" の COPY 文、および 283 ページの "library-name"）。その他の方言では、ライブラリは探す各フォルダーの下にある同じ名前のフォルダーです。
+
 ## プログラムの実行
 
 `cobaltite run` は、サポートしていないものを含むプログラムを拒否（エラーに）します。既定の `--dialect IBM`、`--dialect MF`、`--dialect GC`、`--dialect ISO:1985` の規則に従い、その他の方言は拒否します。`--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については[前述](#方言とバージョン)の ¹¹ を参照してください。IBM と GnuCOBOL が異なる点は [run.rs](../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
@@ -852,7 +868,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 
 `FLAGCD` は `FLAG` とともに、その方言と矛盾する指令にフラグを付けます。これはそのようなレベル 12 までの指令です：Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の指令の手引き（cyadir）にあり、Server Express 4.0 SP2 のもの（Rocket のミラーにある日本語マニュアルの cyadir）にもあります。そこでは効果はありません。ただし `FLAG` とともにこれらのフラグをエラーにする場合、つまり重大度が `S` か `E`、または重大度なしで `FLAGAS"S"` か `"E"` の場合は、ページがどの設定が矛盾するかを挙げていないので拒否します。Visual COBOL と Enterprise Developer 5.0 から 11.0 の目次にも、11.0 の指令の 430 ページ（HRCDRHCDIR01）にもないので、レベル 20 以降とレベルなしでは拒否します。Enterprise Developer 2.1 と 2.2 の指令の一覧（HRCDRHCDIR0W）にはあり、2.2 Update 1 から 4.0 の一覧にはありません：そのため、レベル 16 と、12 と 16 の両方にあるものがあるとする 13 から 15 では、レベル 12 と同じに扱い、17 から 19 では拒否します。
 
-ソースとコピーブックを探す指令、警告だけを出す指令、ここにないプリコンパイラとファイルのための指令（Visual COBOL 11.0 の各ページ）：`"MF"`、`"RM"` または `"RM-EXPANDED"` の `COPYSEARCH` と `OSEXT` は効果がありません。コピーブックはプロジェクトのパスで探し、ソースは名前全体で与えるためです。`INC-FORMAT` と `PANVALET-INCLUDES-IN-COMMENTS` も効果がありません。`-INC` と `++INCLUDE` は読まないためです（`LIBRARIAN` と `PANVALET` が必要です）。`SHOWPERFORMOVERLAP` は警告 COBCH1663 と COBCH1664 を出すだけなので、やはり効果がありません。`DB2`（EXEC SQL を DB2 LUW の呼び出しにする）、`PCOMP`（ユーザーのプログラムをプリコンパイラにする）、`XMLGEN`（XML Extensions 用の XML モデルファイル）、`HOSTRW`（ASA 文字付きの報告書作成のファイル）、`EXECSQL-FLAG`（EXEC 文を DB2 のプリプロセッサまたはコプロセッサのとおりに検査する）、`ACUOPT`（ACUCOBOL-GT のコンパイラのオプション）は、その理由で拒否します。既定の `NODB2`、`NOXMLGEN`、`NOHOSTRW`、`NOEXECSQL-FLAG` は受け入れます。
+ソースとコピーブックを探す指令、警告だけを出す指令、ここにないプリコンパイラとファイルのための指令（Visual COBOL 11.0 の各ページ）：`"MF"`、`"RM"` または `"RM-EXPANDED"` の `COPYSEARCH` は、コピーブックを最初に探すフォルダーを決めます（「コピーブックを探す場所」を参照）。`OSEXT` は効果がありません。ソースは名前全体で与えるためです。`INC-FORMAT` と `PANVALET-INCLUDES-IN-COMMENTS` も効果がありません。`-INC` と `++INCLUDE` は読まないためです（`LIBRARIAN` と `PANVALET` が必要です）。`SHOWPERFORMOVERLAP` は警告 COBCH1663 と COBCH1664 を出すだけなので、やはり効果がありません。`DB2`（EXEC SQL を DB2 LUW の呼び出しにする）、`PCOMP`（ユーザーのプログラムをプリコンパイラにする）、`XMLGEN`（XML Extensions 用の XML モデルファイル）、`HOSTRW`（ASA 文字付きの報告書作成のファイル）、`EXECSQL-FLAG`（EXEC 文を DB2 のプリプロセッサまたはコプロセッサのとおりに検査する）、`ACUOPT`（ACUCOBOL-GT のコンパイラのオプション）は、その理由で拒否します。既定の `NODB2`、`NOXMLGEN`、`NOHOSTRW`、`NOEXECSQL-FLAG` は受け入れます。
 
 `IGNOREEXEC` があると、手続き部の EXEC 文は注記になります（Visual COBOL 11.0 の GUID-BD48A3B0）。この指令がソースの外から来ても `$SET` から来ても、`NOIGNOREEXEC` までパーサが木から取り除きます。データ部の EXEC 文は残ります。ソース全体に効くほかの指令と同じく、最初のプログラムが始まった後にあれば拒否します。
 
