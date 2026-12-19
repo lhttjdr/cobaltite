@@ -724,6 +724,15 @@ impl Batch<'_> {
         Ok(unsafe { slice::from_raw_parts(row_counts, num_row_counts as usize) }.to_vec())
     }
 
+    /// The number of rows which the last execution processed, all of them together: the row
+    /// count of `dpiStmt_getRowCount`. After an execution which stopped at an error, those
+    /// processed before it.
+    pub fn row_count(&self) -> Result<u64> {
+        let mut count = 0;
+        chkerr!(self.conn.ctxt(), dpiStmt_getRowCount(self.handle, &mut count));
+        Ok(count)
+    }
+
     /// Returns statement type
     pub fn statement_type(&self) -> StatementType {
         self.statement_type

@@ -56,7 +56,7 @@
 | | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
 | | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
-| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 发行说明；同 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷（部分）、11.0 的保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
 | | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明 |
@@ -96,7 +96,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams)。
 
-⁴ 3.0 至 11.0（级别 19 至 24）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：有些语言参考缺失，这些级别依据保留字、变更列表和语法的部分标记；12.0 也为 ◐，它只有发行说明。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
+⁴ 3.0 至 11.0（级别 19 至 24）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：有些语言参考缺失，这些级别依据保留字、变更列表和语法的部分标记；12.0 也为 ◐，其英文语言参考只对照了一部分。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
 ⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；10.0 至 12.0 采用其语言参考的英文表，因为 amc 上 10.0 和 11.0 的表就是 8.0 的表。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
@@ -173,6 +173,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 同样语句中 Oracle 自己的 SQL，从 `SAMPLE`（8.1.5）到 `QUALIFY`（26），以及 `REGEXP_LIKE`（10.1）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、带自身子句的 JSON 函数和 `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析视图（12.2、18）和 `BOOLEAN`、`VECTOR_EMBEDDING` 及向量距离运算符（23），按最早有该形式的版本的 SQL Reference（[input.md](input.md#procobol-中-oracle-自己的-sql)；测试 `oracle_sql_of_pro_cobol`）。
 - `JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS` 的每个子句，按最早有该子句的版本的 SQL Language Reference，从 12.1 到 23；在 PL/SQL 块中从 12.2 起。
 - PL/SQL 块中各 PL/SQL 版本新增的内容，从 8.0（嵌套表、`VARRAY`、LOB 类型）到 23（`CASE` 中的值列表、`VECTOR`），以及在每个版本中匿名块不能有的内容，如 `PIPELINED` 或 `PRAGMA SERIALLY_REUSABLE`（[compatibility-notes.md](compatibility-notes.md#blocks-of-plsql-by-version)）。
+- SQL Language Reference 26 第 7 章中其他带有自身子句的函数，如 `EXTRACT`（9.0）、XML 函数（9.2 至 11.1）、数据挖掘函数（10.2 至 12.2）、`IGNORE NULLS` 和 `RESPECT NULLS`（10.1、11.2）、`ON CONVERSION ERROR`（12.2）和 `GRAPHQL`（26），规则相同（同一测试）。
 - `VAR` 的 `BOOLEAN`（23），`REQUEST BEGIN` 和 `REQUEST END`（23.6）。
 - `DECLARE TABLE` 各列中 Oracle 的内置数据类型（按最早有该类型的版本的 SQL Reference；`MLSLABEL` 只到 8.0.5）。
 - 数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告，语法取作字符串之处（如 SELECT 的列表）写在双引号中的名字也一样（10.2 版指南“Delimiters”，2-10；`WHENEVER ... DO CALL` 的子程序除外，8-13；测试 `names_in_quotation_marks_of_pro_cobol`）。
@@ -182,7 +183,12 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 没有 `--sql oracle` 时，无论哪种方言都报告伪类型。
 - 从 11.1 起，没有 COMMON_PARSER=YES（默认为 NO；11.1 版指南 2-8、14-13）时会报告连接以及 SQL99 新增的形式，该选项由 `precompiler-options` 和 `--precompiler-option` 给出。
 - 11.1 之前的 COMMON_PARSER 以及写在 EXEC ORACLE OPTION 中的 COMMON_PARSER（那里不能写）会被拒绝（测试 `options_of_pro_cobol_in_strict_mode`）。
-- ◐：Oracle 自己的 SQL 中其余不检查的内容：带有自身子句的其他函数（XML 函数、`EXTRACT` 等）、按别名或位置的 `GROUP BY`（23）和 SQL 宏（19）；也不检查括号中只有表达式的函数调用（可能是用户自己的函数），以及作为值的 `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE` 和 `FALSE`（可能是名字；[input.md](input.md#procobol-中-oracle-自己的-sql)）。
+- 按决定不报告，因为预编译器接受它们、由数据库判断（[input.md](input.md#procobol-中-oracle-自己的-sql)）：
+  - 括号中只有表达式的函数调用，可能是用户自己的函数；
+  - 作为值的 `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE` 和 `FALSE`，可能是名字；
+  - 按别名或位置的 `GROUP BY`（23），其语法（名字或常量）与旧发行版相同；
+  - SQL 宏的调用，与任何函数的调用相同。它的声明，即程序嵌入的 `CREATE FUNCTION` 中的 `SQL_MACRO`，会被报告（19；带 `SCALAR` 或 `TABLE` 的为 21）。
+- ◐：`JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS` 以外的 SQL/JSON 函数按其首个发行版整体报告，还没有按各子句各自的发行版报告；PL/SQL 块中 PL/SQL Language Reference 12.2 的 2-46（以及 21 的 3-46）禁止在表达式中使用的内容，如 `JSON_TABLE`，也还没有报告（[todo.md](todo.md) 第 41 项）。
 - 语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。
 
 各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
@@ -488,6 +494,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 **扩展名。** 对于没有扩展名的名字，各方言按以下顺序尝试：
 
 - GnuCOBOL：先取名字本身，再取项目的 `[copybooks] extensions` 设定的扩展名（即 `-ext` 的扩展名），然后是 `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。
+- IBM：单词依次取 `.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`，最后是名字本身；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。字面量就是文件名，不试扩展名（见下文 "IBM：副本的名字"）。
 - Micro Focus：`COPYEXT` 中的扩展名（HRCDRHCDIR27）；默认在 Windows 上是 `cbl,CPY`，在 UNIX 上是 `,cbl,cpy`。
 - 其他方言：先取写出的名字，再取任何副本扩展名。
 
@@ -500,12 +507,14 @@ GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 - 对 `-ext` 只说 "Add default file extension"（GnuCOBOL 3.2 手册的 2.1.8）。
 - 在 Linux 上，cobc 3.2.0 也与指南一样先试 `.CPY` 再试 `.cpy`。
 
-**名字的大小写。** GnuCOBOL 和 Micro Focus 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
+**名字的大小写。** GnuCOBOL、Micro Focus 和 IBM 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
 
 - `platform = "unix"`：整个名字区分大小写，扩展名也是。默认情况下 `COPY x` 找不到 `X.cpy`；使用 Micro Focus 时，除非 `COPYEXT` 列出，`COPY X` 也找不到 `X.CPY`。
 - `platform = "windows"`：不区分大小写，与那里的文件系统相同。
 - 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。
 - 其他方言比较名字时不区分大小写。
+
+IBM 在 z/OS UNIX shell 中自己也这样说："Because UNIX is case sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"（Enterprise COBOL 6.4 Programming Guide 第 440 页）。
 
 GnuCOBOL 的依据：
 
@@ -520,6 +529,14 @@ Micro Focus 的依据：
 
 - 不带连字符的 `FOLDCOPYNAME` 也可以。
 - 大型机方言的 `DIALECT` 设定 `FOLDCOPYNAME"UPPER"`；`DIALECT"MF"` 设定 `NOFOLDCOPYNAME`（HRCDRHCDIRB0 起；HRCDRHCDIRB7）。
+
+**IBM：副本的名字。** IBM 与在 z/OS UNIX shell 中一样查找副本：单词转换为大写，字面量按原样。
+
+- "User-defined words are folded to uppercase. Literals are not folded."
+- 字面量 "is used directly: as a file-name, a relative path name, or an absolute path name"，所以 `COPY "MyInc"` 只找文件 `MyInc`。
+- 单词若 "an environment variable of that name is defined"，就用该变量的值作为文件名，不试扩展名；有库时两者拼在一起，即 `MYLIB/值`。
+- 否则单词 "searched for under the following names, in this order"：`.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`，最后是名字本身。项目的副本扩展名不起作用：`COPY X` 不取 `X.copy` 或 `X.inc`。
+- 出处：Enterprise COBOL 6.4 Programming Guide 第 440 页 "Compiling in the z/OS UNIX shell" 下的 COPY 语句，以及第 283 页的 "text-name"；其 Language Reference 的 "Copy member search order"，它在 "a z/OS UNIX directory" 中试这些名字，所以一个文件夹试完再查下一个。
 
 **库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样指明文件夹，只查找这些文件夹。没有指明任何文件夹时，这个 `COPY` 就是错误。
 

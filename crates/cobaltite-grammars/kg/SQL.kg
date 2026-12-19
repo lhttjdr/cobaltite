@@ -811,8 +811,11 @@ def parameterList =
 end
 
 # The name of an SQLDA, with or without a colon.
+# A host variable without an indicator, so that in GET DESCRIPTOR :D :N = COUNT the second host
+# variable is not taken for the indicator of the first (Pro*COBOL Programmer's Guide 10.2, 10-12
+# to 10-14: "{:desc_nam | string}", Sample Program 12).
 def descriptorName =
-    ( hostParameterSpecification
+    ( hostParameterSpecification: hostParameterName
     | cobolWord
     | stringLiteral
     )
@@ -2331,7 +2334,8 @@ def getDescriptorStatement =
     | value: VALUE item descriptorItem (',' descriptorItem)*
     )
 
-  where def item = ( hostParameterSpecification | numericLiteral ) end
+  # The item number, as the descriptor name, has no indicator: VALUE :I :H = NAME (10-14).
+  where def item = ( hostParameterSpecification: hostParameterName | numericLiteral ) end
   where def descriptorItem =
       hostParameterSpecification '=' ansiItemName
   end
@@ -2343,7 +2347,7 @@ def setDescriptorStatement =
     | value: VALUE item setDescriptorItem (',' setDescriptorItem)*
     )
 
-  where def item = ( hostParameterSpecification | numericLiteral ) end
+  where def item = ( hostParameterSpecification: hostParameterName | numericLiteral ) end
   where def setDescriptorItem =
       [REF] ansiItemName '=' hostParameterSpecification
   end
@@ -2351,9 +2355,12 @@ end
 
 # Tables 10-4 and 10-5 on page 10-12, and Tables 10-6 and 10-7 on page 10-14.
 private def ansiItemName =
-    ( TYPE | LENGTH | OCTET '_' LENGTH | RETURNED '_' LENGTH | RETURNED '_' OCTET '_' LENGTH
-    | PRECISION | SCALE | NULLABLE | INDICATOR | DATA | NAME | CHARACTER '_' SET '_' NAME
-    | NATIONAL '_' CHARACTER | INTERNAL '_' LENGTH )
+    # The names with underscores (OCTET_LENGTH, RETURNED_LENGTH, RETURNED_OCTET_LENGTH,
+    # CHARACTER_SET_NAME, NATIONAL_CHARACTER, INTERNAL_LENGTH) are one word each, which arrives as
+    # fragments; the keywords joined with '_' did not take them (Sample Program 12 has
+    # RETURNED_LENGTH). Lowering tells the word by its text and refuses any other.
+    ( TYPE | LENGTH | PRECISION | SCALE | NULLABLE | INDICATOR | DATA | NAME
+    | underscored: cobolWord )
 end
 
 

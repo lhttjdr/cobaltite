@@ -117,10 +117,11 @@ to be had. The lists are by chapter, so that each session transcribes its own:
 | `b4` | part 1, the concepts, and part 3, the additional topics |
 | `b6` | the second count of 11.0: images under other headings than the general format |
 | `jvm` | the JVM COBOL reference (the images of Visual COBOL 8.0, the same bytes as those of 11.0; the managed COBOL reference of 3.0 to 7.0 has most of them) |
-| `old` | what only 3.0 to 10.0 have; not counted in the 628 |
+| `b12` | the images of Visual COBOL 12.0 (English) whose name 11.0 does not have, or which a spec of another name transcribes |
+| `old` | what only 3.0 to 10.0 have; not counted in the 635 |
 
 The test prints, for each list, how many of its diagrams are transcribed, and the total of the
-628 of 11.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.
+635 of 11.0 and 12.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.
 
 ## IBM Enterprise COBOL
 
@@ -192,7 +193,8 @@ the level `MF+OpenESQL`: strict mode of Micro Focus with the embedded SQL of Ope
   `lists/openesql/enterprise-developer.tsv` lists the 3 which only Enterprise Developer has:
   ALLOCATE CURSOR, ASSOCIATE LOCATORS (GUID-9AF327F1, GUID-CD58633C) and format 2 of CALL.
 - The versions are those of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 in
-  `reference/micro-focus`, Japanese and English; a version is both products of its number. Each
+  `reference/micro-focus`, Japanese and English; a version is both products of its number. Enterprise
+  Developer 2.2 update 1 and 2 draw them as 2.2. Each
   spec has the versions whose page draws the diagram the same way, compared by the page of the
   statement, not by the index, which some sets do not link; a diagram which differs is
   `<id>@<versions>.ebnf`, with `,` between ranges in the name, as `HRDBRHESQL08a@7.0-10.0,12.0`.

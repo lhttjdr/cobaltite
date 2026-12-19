@@ -22,6 +22,9 @@ use cobaltite_core::trees::Tree;
 /// data of the other class, from the trees of the sources before it, which have had the same
 /// done to them. The tokens keep the places they have in the source of that class.
 pub fn inherit_data(earlier: &[Rc<Tree>], tree: &Rc<Tree>) -> Result<(), String> {
+    // The class bodies of OOCTRL(-N) have their class data in a CLASS-OBJECT paragraph, see
+    // `class_body`; those of `earlier` have had it done when they came here.
+    crate::class_body::to_class_object_paragraphs(tree);
     for class in all_named(tree, "classDefinition") {
         let Some(heading) = below(&class, "classIdParagraph") else { continue };
         let words = words_of(&heading);
@@ -105,6 +108,11 @@ fn insert(own: &Rc<Tree>, mine: Option<Rc<Tree>>, theirs: &Rc<Tree>, entries: &[
         return Ok(());
     }
     let section = copy(theirs);
+    if crate::class_body::is_of_class_body(own) {
+        // One made of a class body of OOCTRL(-N), which has no words of its own.
+        own.insert_child(0, section);
+        return Ok(());
+    }
     if own.is_node_named("classObjectDefinition") {
         // After CLASS-OBJECT and its period.
         let children = own.children();

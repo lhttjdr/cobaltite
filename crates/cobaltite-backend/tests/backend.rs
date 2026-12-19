@@ -324,14 +324,19 @@ fn preprocessing_expands_copybooks() {
     assert!(r.tokens.len() > plain.tokens.len(), "{} vs {}", r.tokens.len(), plain.tokens.len());
     check_consistency(&r);
 
-    // The copybook extensions from the settings are used to find copybooks.
-    // (In this test rather than its own, as these are process-wide.)
+    // The copybook extensions from the settings are used to find copybooks, where the dialect
+    // takes any extension of copybooks, as Fujitsu here: its translation option LIBEXT
+    // "登録集ファイルの拡張子を指定します。拡張子には、任意の文字列を指定できます" and tries several "指定
+    // された順序で" (A.3.24 LIBEXT, p. 695 of the NetCOBOL V13.0 User's Guide for Windows,
+    // B1WD-3698-01), which the extensions of the settings stand for. (In this test rather than
+    // its own, as these are process-wide.)
     let dir = temp_dir("extensions");
     std::fs::write(dir.join("GREETING.INC"), "           DISPLAY 'HI'.\n").unwrap();
     let text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       PROCEDURE DIVISION.\n       P.\n           COPY GREETING.\n";
     let mut settings = ParserSettings {
         preprocessing: true,
         copybook_paths: vec![dir.to_string_lossy().into_owned()],
+        dialect: Dialect::Fujitsu,
         ..Default::default()
     };
     let copied = |r: &ParseResult| r.tokens.iter().any(|t| t.source.is_some());
@@ -341,6 +346,14 @@ fn preprocessing_expands_copybooks() {
     settings.copybook_extensions = Some(vec![".inc".into()]);
     let r = b.parse_text("a.cbl", text.to_string(), &settings).unwrap();
     assert!(r.valid_input && copied(&r), "{:?}", r.messages);
+    // Not IBM, the default: in the z/OS UNIX shell a word is "searched for under the following
+    // names, in this order": text-name.cpy, .CPY, .cbl, .CBL, .cob, .COB and text-name, whatever
+    // the settings, so not GREETING.INC (the COPY statement under "Compiling in the z/OS UNIX
+    // shell", p. 440 of the Programming Guide of Enterprise COBOL 6.4).
+    let ibm = ParserSettings { dialect: Dialect::Ibm, ..settings.clone() };
+    let r = b.parse_text("a.cbl", text.to_string(), &ibm).unwrap();
+    assert!(!copied(&r), "{:?}", r.messages);
+    assert!(r.messages.iter().any(|m| m.text.starts_with("The copybook GREETING was not found")), "{:?}", r.messages);
     let _ = std::fs::remove_dir_all(&dir);
 
     // Free format text without COPY still parses with preprocessing on.

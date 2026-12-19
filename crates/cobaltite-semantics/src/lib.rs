@@ -18,6 +18,7 @@
 //! ([`Certainty::Unsure`]), never guessed.
 
 mod build;
+pub mod class_body;
 pub use build::oracle_option;
 mod constant_expressions;
 pub mod calls;
@@ -671,6 +672,7 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
 }
 
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
+    class_body::to_class_object_paragraphs(tree);
     let mut model = Model::default();
     model.pro_cobol = options.pro_cobol;
     model.open_esql = options.open_esql;

@@ -606,11 +606,34 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`（10.1）、値としての `TRUE` と `FALSE`（23）。それより前のリリースの予約語にはどれもないので（9.2 の付録 C、C-1 から C-4）、列や引数のない関数でありえます（Name Precedence、9.2 の 6-224）。
 - 23 からは、条件としての任意の関数の呼出し。関数が `BOOLEAN` を返せるためです。
 
-まだ検査しないもの：
+SQL Language Reference 26 の第 7 章で独自の句を持つほかの関数も、同じように報告します。その句とともに初めて SQL Reference に載ったリリースによります（2026-12-19。同じテスト、ページは `forms.rs`）。式だけの呼出しは、上と同じく報告しません。
 
-- SQL マクロ（19）。関数の宣言で、これらの文の構文ではありません。
-- 別名か位置による `GROUP BY`（23）。構文は前のリリースと同じです。
-- 独自の句を持つ Oracle のほかの関数（XML の関数、`EXTRACT` など）。上の表にまだリリースがありません（todo.md）。
+| 関数または句 | 最初のリリース |
+| --- | --- |
+| `TRANSLATE ... USING`、`CHR ... USING NCHAR_CS` | 8.0.5（Oracle8 SQL Reference 8.0 の 3-48、3-25） |
+| `EXTRACT (datetime)`、たとえば `EXTRACT(YEAR FROM D)`。`KEEP (DENSE_RANK FIRST ...)` | 9.0（6-57。6-59） |
+| `XMLAGG`、`XMLCOLATTVAL`、`XMLELEMENT` とその `XMLATTRIBUTES`、`XMLFOREST` | 9.2（6-210 から 6-217） |
+| `FIRST_VALUE` と `LAST_VALUE` の括弧の中の `IGNORE NULLS` | 10.1（7-79） |
+| `USING` を持つ `PREDICTION`、`PREDICTION_COST`、`PREDICTION_DETAILS`、`PREDICTION_PROBABILITY`、`PREDICTION_SET`、`CLUSTER_ID`、`CLUSTER_PROBABILITY`、`CLUSTER_SET`、`FEATURE_ID`、`FEATURE_SET`、`FEATURE_VALUE`。`XMLPARSE`、`XMLPI`、`XMLQUERY`、`XMLROOT`、`XMLSERIALIZE`、`XMLTABLE` | 10.2（5-29 から 5-126。5-227 から 5-232） |
+| `COLLECT ... ORDER BY`、`PREDICTION_BOUNDS`、`XMLCAST`。条件としての `XMLEXISTS` | 11.1（5-49、5-179、5-334。5-344） |
+| `RESPECT NULLS`、引数の後または `LAG` と `LEAD` の中の `IGNORE NULLS`。`NTH_VALUE` の `FROM FIRST` または `LAST` | 11.2（5-103、5-124、5-167） |
+| `CLUSTER_DETAILS`、`CLUSTER_DISTANCE`、`FEATURE_DETAILS`。`OVER` を持つデータ マイニング関数 | 12.1（7-44、7-48、7-111。p. xxxiii） |
+| `DEFAULT ... ON CONVERSION ERROR` と `CAST` の書式。`VALIDATE_CONVERSION`、`APPROX_MEDIAN`、`APPROX_PERCENTILE`（`DETERMINISTIC`）、`FEATURE_COMPARE` | 12.2（p. xxxvi、7-51。7-395、7-30、7-33、7-119） |
+| `PARTITION BY` と `ORDER BY` を持つ `APPROX_RANK` | 18（7-40） |
+| `FROM_VECTOR`、`VECTOR_SERIALIZE`（`RETURNING`）、`VECTOR_CHUNKS`、`TIME_BUCKET`（`ON OVERFLOW`） | 23（第 7 章の 168、493、477、412 ページ） |
+| `PASSING` を持つ `GRAPHQL` | 26（第 7 章の 194 ページ） |
+
+この章のほかの関数は、括弧の中が式か文字列だけです。たとえば `DATEADD (DAY, 1, D)` と `CALENDAR_YEAR (D)`（26）。これらの句の語のうち文法が名前とするもの、つまり `EXTRACT` のフィールド、呼出しの中の `ORDER BY` の後の `ASC` と `DESC`、データ マイニング関数の `INTO` は、PL/SQL の予約語として報告しません。
+
+SQL マクロ（19）は `SQL_MACRO` で宣言します。この句は "can appear in the following SQL statement: CREATE FUNCTION Statement" です（"SQL_MACRO Clause"、PL/SQL Language Reference 19 の第 13 章 154 ページ、E96448-09）。プログラムは `CREATE FUNCTION` を埋め込めるので（"Creating Stored Subprograms"、Programmer's Guide 19 の 6-16。8.0.5 から 26 も同じ）、そこでは次のようにします。
+
+- `SQL_MACRO` は 19 より前に報告します。
+- `SQL_MACRO (SCALAR)` と `SQL_MACRO (TABLE)` は、`TYPE =>` の有無にかかわらず 21 より前に報告します（PL/SQL Language Reference 21c の 14-166）。
+- マクロの呼出しは報告しません。ほかの関数の呼出しと同じだからです。`FROM` の中で（表マクロ）、または 21 からはほかの関数が書ける所で（スカラー マクロ）。
+
+次も決定により報告しません：
+
+- 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。23 より前はデータベースが名前を判断し、定数を値とします。23 からは、位置はパラメータ `group_by_position_enabled` が true のときだけ数えられ、デフォルトは false です（SQL Language Reference 23ai の "Changes in This Release" p. ii と、第 19 章 SELECT の "Restrictions on the GROUP BY Clause"）。
 
 ### 一つのソースのプログラム
 
@@ -778,8 +801,29 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 
 - `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。文が送る `VAR` のホスト変数はそのテキストか数値です。そこでの `RAW`、`ROWID`、`NUMBER`、`VARNUM`、`DATE`、`BOOLEAN` は、そのバイトがデータベースの受け取るものではないため拒否します。
 - ホスト表への `FETCH` は、表の要素数か `ARRAYLEN` が示す数の行を得ます。行が少ない最後のバッチは NOT FOUND で終わり、`SQLERRD(3)` はそれまでのすべての行を数えます（G 7-4 から 7-7）。テスト：tests/oracle/fetchvar。
+- ホスト表を使う `INSERT`、`UPDATE`、`DELETE`、`MERGE`（動的 SQL の `USING` のホスト表も）は、すべての要素か `FOR :n` が示す要素について 1 回だけ実行します（G 7-9 から 7-12）。
+  - `SQLERRD(3)` は全要素で処理した行数の合計です。エラーはその行で止まり、そのとき `SQLERRD(3)` はその前までの行数です（7-6）。2 行目でキーが重複すると、Oracle Free は 1 を返しました。
+  - どの要素でも行が見つからない `UPDATE` と `DELETE` は、ホスト表がないときと同じく NOT FOUND です（8-7、8-15）。
+  - ホスト表は `CURRENT OF` と一緒には使えません（7-5）。
+- ホスト表への `SELECT INTO` は、最も小さい表の要素数だけ行を得ます（7-5、7-7）。
+  - 行がなければ、ホスト表がないときと同じく NOT FOUND です。それより多い行は SQL-02112、`SELECT_ERROR=NO` なら先頭の行です（7-5、14-40）。
+  - 表の要素数より少ないが 0 でない行は、データベースでは拒否します。そのとき Pro\*COBOL が何を返すかをどのマニュアルも述べていないためです。応答では `sqlcode` が要ります。`FETCH` ならそのとき NOT FOUND です（7-6）。調べたが記述がなかったもの：Pro\*COBOL Programmer's Guide 8.1.5 から 26 の「Selecting into Tables」（10.2、7-5）、Pro\*C/C++ Programmer's Guide 19c の 8.4、OCI Programmer's Guide 19c の `OCIStmtExecute`。
+  - SQL-02112 の後の `SQLERRD(3)` はテストしていません。応答でもデータベースでも設定されず、7-6 はある行でのエラーしか述べていないためです。
+- テスト：tests/oracle/tables と oracle-refused/select-fewer。
 
-まだ対応しておらず、理由とともに拒否するもの：記述子と `DESCRIBE`、`FETCH` 以外のホスト表、ハンドル。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：記述子と `DESCRIBE`、PL/SQL ブロックと上記以外の文のホスト表、ハンドル。Java はまだデータベースで SQL を実行しません。
+
+プログラマーズ・ガイド（12.1 と 12.2）のサンプル・プログラムを、`run` で Oracle Database Free に対して実行しました。SCOTT/TIGER でログオンするので、スキーマ SCOTT に 2.8 の EMP 表と DEPT 表とその行があります：
+
+- Oracle と同じ：サンプル・プログラム 1、2、3、6、7、8、14。
+- todo.md の 37 項を待つもの（データベースがあるとき、これらが必要とするものを拒否しています）：
+  - 4：`INSERT` が送る `EXEC SQL VAR ... IS LONG RAW`（ユニット 12）。
+  - 9：PL/SQL ブロックの OUT パラメータとしてのホスト表。ガイド自身の CALLDEMO パッケージがそれを返します（6.9。ユニット 10）。
+  - 10：Oracle 動的 SQL 方法 4 の SQLDA（ユニット 11）。
+  - 11：カーソル変数、つまりハンドル（ユニット 12）。
+  - 12：ANSI 動的 SQL の記述子（ユニット 11）。このサンプルは TYPE 1 を `PIC X(80)` に DYNAMIC=ANSI だけで使い、DATA の SET のない FETCH の後に DATA を GET しますが、どちらも今は拒否します（11-12 の表 11-2。10-13）。
+  - ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2：実行時コンテキスト（ユニット 9）と、拒否する Micro Focus のスレッドの `START`。
+- 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 

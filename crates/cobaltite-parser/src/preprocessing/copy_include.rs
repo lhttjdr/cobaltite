@@ -273,10 +273,16 @@ impl CopyInclude {
         }
         let library_name = statement::all_text_of(copy, "libraryName");
         // FOLD-COPY-NAME of Micro Focus: the text and library names, words or literals, are
-        // converted to that case before the copybook is looked for (HRCDRHCDIR3G). The messages
-        // keep the names as written.
+        // converted to that case before the copybook is looked for (HRCDRHCDIR3G). IBM folds the
+        // text name if it is a word, takes it from an environment variable of its name, and has
+        // its own order of extensions (see `Dialect::copy_lookup`). The messages keep the names as
+        // written.
         let fold = |name: &str| self.dialect.map_or_else(|| name.to_string(), |d| d.fold_copy_name(name));
-        let lookup_name = fold(&text_name);
+        let explicit = self.project.explicit_copybook_extensions().to_vec();
+        let (lookup_name, extensions) = match self.dialect {
+            Some(d) => d.copy_lookup(&text_name, &explicit),
+            None => (text_name.clone(), Default::default()),
+        };
         let lookup_library = library_name.as_deref().map(fold);
         // Formats 2 to 4 of Micro Focus have no dialect icon (HRLHLHCOMP02 of Visual COBOL 7.0, in
         // English, and 11.0), so they are there where their words are reserved: from MF"13" of the
@@ -295,9 +301,6 @@ impl CopyInclude {
         };
 
         let file = self.current_file();
-        // In the order of the extensions of the dialect: COPYEXT of Micro Focus.
-        // With those which the project sets, as -ext of GnuCOBOL.
-        let extensions = self.dialect.map_or_else(Default::default, |d| d.copy_extensions_with(self.project.explicit_copybook_extensions()));
         // The folder of the main source or the current one, by the dialect.
         let first = self.dialect.map_or_else(Default::default, |d| d.copy_first_folder());
         // IBM: the folders of the library from its environment variable, or its literal.

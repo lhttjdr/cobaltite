@@ -1,0 +1,9 @@
+id: set_statement_format_24
+page: SET Statement, format 24, of the English pages of Visual COBOL 12.0
+versions: 12.0
+place: procedure
+template: {}.
+icons: MF | ROCKET, the mark of Micro Focus, on the frame of format 24
+before: flagged | SET LENGTH OF ... UP BY and DOWN BY are new in 12.0: the pages of 11.0 (English, with the same bytes for every other format of SET) do not have format 24
+---
+<MF: SET LENGTH OF identifier-25 { UP | DOWN } BY { identifier-26 | integer-8 }>

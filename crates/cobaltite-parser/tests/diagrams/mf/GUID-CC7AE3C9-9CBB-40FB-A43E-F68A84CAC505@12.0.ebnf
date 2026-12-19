@@ -1,0 +1,13 @@
+id: GUID-CC7AE3C9-9CBB-40FB-A43E-F68A84CAC505
+page: Uniqueness of Reference, qualification format 6, of the English pages of Visual COBOL 12.0 (rdKjEpNx2UUJISRjn3bDAA)
+versions: 12.0
+image: 12.0 | qualification_format_6
+icons: ENT | the mark of Enterprise COBOL for z/OS before format 6
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN2. 05 DN1 PIC X.
+name: data-name-5 | DN2
+name: data-name-6 | DN1
+note: format 6 of 12.0 is format 5 of 9.0 (High-Low qualification, General Rules for Format 6), marked ENT where 9.0 marks it MF; format 5 of 12.0 is that with subscripts. The names are those of 9.0, as the sentences are the same.
+---
+<ENT: data-name-5 { "::" data-name-6 } ...>

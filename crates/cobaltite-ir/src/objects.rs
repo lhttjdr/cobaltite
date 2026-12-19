@@ -210,6 +210,18 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// [MF] The class data and class methods are in a CLASS-OBJECT paragraph with OOCTRL(+N), and in
+    /// the class body with OOCTRL(-N) (17.4 "Class-body", formats 1 and 2, of lrooxt in Object COBOL
+    /// 4.1); without OOCTRL N the class body is taken in the format it has, see `class_body`.
+    pub fn class_body_format(&self, node: &Tree) -> Result<()> {
+        let of_body = cobaltite_semantics::class_body::is_of_class_body(node);
+        match (self.program.settings.class_object_paragraph, of_body) {
+            (Some(true), true) => error(node, "with OOCTRL(+N) the class data and class methods are in a CLASS-OBJECT paragraph, not in the class body (17.4 of lrooxt in Object COBOL 4.1, format 1)"),
+            (Some(false), false) if node.is_node_named("classObjectDefinition") => error(node, "with OOCTRL(-N) the class data and class methods are in the class body, not in a CLASS-OBJECT paragraph (17.4 of lrooxt in Object COBOL 4.1, format 2)"),
+            _ => Ok(()),
+        }
+    }
+
     /// Classes and methods are refused unless the rules have them.
     pub fn objects_allowed(&self, node: &Tree) -> Result<()> {
         self.needs("run.objects", node)?;

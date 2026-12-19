@@ -222,13 +222,6 @@ error = 6550
 message = ["ORA-06550: line 1, column 62:", "PLS-00306: wrong number or types of arguments in call to '='", "ORA-06550: line 1, column 44:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
 
 [[case]]
-name = "a date before 1582-10-15 is refused, as Oracle counts it in the Julian calendar"
-manual = "SQL LR 23, Using Julian Days, 2-18; measured: DATE '1582-10-15' - 1 is 1582-10-04"
-block = "DECLARE D DATE := DATE '1582-10-15'; BEGIN :1 := D - DATE '1582-10-04'; END;"
-binds = [{ type = "number" }]
-refused = "dates before 1582-10-15"
-
-[[case]]
 name = "a datetime into a bind variable, which is a conversion to a text, is refused"
 manual = "LR 23, ch. 4, Implicit Data Conversion"
 block = "BEGIN :1 := DATE '2024-01-01'; END;"
@@ -242,3 +235,66 @@ block = "BEGIN :1 := CASE WHEN -INTERVAL '1' DAY IS NULL THEN 1 ELSE 0 END; END;
 binds = [{ type = "number" }]
 error = 6550
 message = ["ORA-06550: line 1, column 23:", "PLS-00306: wrong number or types of arguments in call to '-'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "the Julian calendar before 1582-10-15: 1582-10-04 is followed by 1582-10-15"
+manual = "SQL LR 23, Using Julian Days, 2-18; measured on Oracle Free 23.26.4 (Julian days 2299160 and 2299161)"
+block = "BEGIN :1 := CASE WHEN DATE '1582-10-04' + 1 = DATE '1582-10-15' THEN 1 ELSE 0 END; :2 := DATE '1582-10-15' - DATE '1582-10-04'; :3 := CASE WHEN DATE '1582-10-15' - 1 = DATE '1582-10-04' THEN 1 ELSE 0 END; :4 := CASE WHEN DATE '1582-10-04' + 0.5 = TIMESTAMP '1582-10-04 12:00:00' THEN 1 ELSE 0 END; :5 := DATE '2024-01-01' - DATE '0001-01-01'; :6 := DATE '2024-01-01' - DATE '1583-01-01'; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "738887" }, { value = "161072" }]
+
+[[case]]
+name = "the days 1582-10-05 to 1582-10-14, which neither calendar has, are 1582-10-15"
+manual = "measured on Oracle Free 23.26.4: DATE '1582-10-05', '1582-10-10' and '1582-10-14' are Julian day 2299161; no page tells"
+block = "BEGIN :1 := CASE WHEN DATE '1582-10-05' = DATE '1582-10-15' THEN 1 ELSE 0 END; :2 := CASE WHEN DATE '1582-10-14' = DATE '1582-10-15' THEN 1 ELSE 0 END; :3 := DATE '1582-10-15' - DATE '1582-10-10'; :4 := CASE WHEN DATE '1582-10-10' + 1 = DATE '1582-10-16' THEN 1 ELSE 0 END; :5 := CASE WHEN DATE '1582-10-10' - 1 = DATE '1582-10-04' THEN 1 ELSE 0 END; :6 := CASE WHEN TIMESTAMP '1582-10-10 12:00:00' = TIMESTAMP '1582-10-15 12:00:00' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "leap years of the Julian calendar: 1500-02-29 and 1000-02-29 are dates"
+manual = "SQL LR 23, Table 2-4 (the day by the rules of the calendar); measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := DATE '1500-03-01' - DATE '1500-02-28'; :2 := CASE WHEN DATE '1500-03-01' - 1 = DATE '1500-02-29' THEN 1 ELSE 0 END; :3 := DATE '1000-03-01' - DATE '1000-02-28'; :4 := DATE '1600-03-01' - DATE '1600-02-28'; :5 := DATE '1700-03-01' - DATE '1700-02-28'; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "1" }, { value = "2" }, { value = "2" }, { value = "1" }]
+
+[[case]]
+name = "TIMESTAMP across the change of calendar"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, Table 2-5; measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := CASE WHEN TIMESTAMP '1582-10-04 23:59:59.5' + INTERVAL '1' SECOND = TIMESTAMP '1582-10-15 00:00:00.5' THEN 1 ELSE 0 END; :2 := CASE WHEN TIMESTAMP '1582-10-15 00:00:00' - TIMESTAMP '1582-10-04 00:00:00' = INTERVAL '1' DAY THEN 1 ELSE 0 END; :3 := CASE WHEN TIMESTAMP '1582-10-15 00:00:00' - TIMESTAMP '1582-10-10 00:00:00' = INTERVAL '0' DAY THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "months across the change of calendar, and of Julian leap years"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, 2-22, 2-23"
+block = "BEGIN :1 := CASE WHEN DATE '1500-02-29' + INTERVAL '4' YEAR = DATE '1504-02-29' THEN 1 ELSE 0 END; :2 := CASE WHEN DATE '1582-09-04' + INTERVAL '1' MONTH = DATE '1582-10-04' THEN 1 ELSE 0 END; :3 := CASE WHEN DATE '1582-09-20' + INTERVAL '1' MONTH = DATE '1582-10-20' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "a month added into the days 1582-10-05 to 1582-10-14 is refused"
+manual = "measured on Oracle Free 23.26.4: 1582-09-10 + 1 month is 1582-10-10 with the Julian day 2299166 (docs/evidence.md)"
+block = "BEGIN :1 := CASE WHEN DATE '1582-09-10' + INTERVAL '1' MONTH IS NULL THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+refused = "months added into the days 1582-10-05 to 1582-10-14"
+
+[[case]]
+name = "years before Christ are refused, as Oracle is not the same with itself about them"
+manual = "measured on Oracle Free 23.26.4: DATE '-0001-01-01' + 365 is 0001-01-01, but DATE '0001-01-01' - 365 is -0001-01-02 (docs/evidence.md)"
+block = "BEGIN :1 := CASE WHEN DATE '-0001-01-01' IS NULL THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+refused = "dates before Christ"
+
+[[case]]
+name = "arithmetic before 0001-01-01 is refused"
+manual = "measured on Oracle Free 23.26.4 (docs/evidence.md)"
+block = "BEGIN :1 := CASE WHEN DATE '0001-01-01' - 1 IS NULL THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+refused = "dates before Christ"
+
+[[case]]
+name = "year 0 is no year"
+manual = "SQL LR 23, Table 2-4 (excluding year 0)"
+block = "DECLARE D DATE; BEGIN D := DATE '0000-01-01'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00166: bad format for date, time, timestamp or interval literal", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
