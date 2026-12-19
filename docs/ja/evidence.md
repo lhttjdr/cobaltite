@@ -59,3 +59,42 @@ Net Express 6.0 SP1、5.1 WrapPack 5、Studio Enterprise Edition 6.0、Visual CO
 - Wayback Machine では microfocus.com の `vc100` に予約語表のページがなく、`vc110` と `ed110` には何もありません。
 - 10.0 のヘルプファイルは 5 MiB で切れていて、言語リファレンスの前で終わっています。
 - docs.rocketsoftware.com は中身のないページだけで、その API に以前の版はありません。
+
+
+<a id="mf-oo-invoke-on-exception"></a>
+
+## Micro Focus：INVOKE の ON EXCEPTION
+
+`INVOKE` の `ON EXCEPTION` は、調べた Micro Focus の形式のどれにもありません。結論：[compatibility.md](compatibility.md#micro-focus-のオブジェクト指向-cobol)。
+
+- Object COBOL 4.1 と Net Express 3.x、4.0 の図、Net Express 5.0 のマニュアルは入手できませんでした。
+
+<a id="mf-oo-nilobject-storingobjects"></a>
+
+## Micro Focus：NilObject の storingObjects
+
+NilObject に対して `storingObjects`（clnill0b）が何を返すかを述べるページはありません（2026-12-17）。結論：[compatibility.md](compatibility.md#micro-focus-のオブジェクト指向-cobol)。
+
+- Server Express 2.0 のページも同じです。
+- ここにあるほかの本は、クラスのページ以外でこのメソッドに触れていません。
+- ウェブ検索と Wayback Machine（2026-12-17）でも、ほかの版は見つかりませんでした。
+
+<a id="mf-oo-filename"></a>
+
+## Micro Focus：ほかの版の Filename のページ
+
+ほかの版の Filename のページも、それ以上を述べていません。結論：[compatibility.md](compatibility.md#micro-focus-のオブジェクト指向-cobol)。
+
+- Server Express 2.0 にも `withLengthValue` と `withName` 以外は同じページがあります。
+- Server Express 2.2（books/clflnm*）、5.0、5.1 のページは amc のサイトにあり（www.amc.rocketsoftware.co.jp/manuals/SE22、SE50、SE51）、一字一句同じです。
+
+<a id="mf-oo-dictionary-order"></a>
+
+## Micro Focus：Dictionary の項目の順序
+
+Dictionary の項目の順序を述べるページはありません。結論：[compatibility.md](compatibility.md#micro-focus-のオブジェクト指向-cobol)。
+
+順序、または順序によらない使い方を探して調べたもの：
+
+- Server Express 2.0、4.0 SP2、5.0、5.1 のこのクラスのページ（cldict00、cldict03、cldict0c、cldict0e、cldict0k、cldict0m、cldict0n、cldict11、clcoll0i、clvalu00 は一字一句同じ）。
+- オブジェクト指向プログラミングガイドの "Collection Frameworks" とコレクションのチュートリアル（opfwcl、opcolu）。チュートリアルは三つの口座の辞書に `do` を送りますが、順序は述べていません。
