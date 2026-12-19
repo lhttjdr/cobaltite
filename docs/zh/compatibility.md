@@ -90,13 +90,13 @@
 
 ³ 其余部分属于常识，因此警告比应有的要少。
 
-对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前因为缺书仍是“部分”。缺哪些书、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
+对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前仍是“部分”：它们的语言参考只有一部分，而且语法图都只是图片，还没有转写。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#ibm-diagrams)。
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams)。
 
-⁴ 3.0 至 11.0（级别 19 至 24）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：有些语言参考缺失，这些级别依据保留字、变更列表和语法的部分标记；12.0 也为 ◐，其英文语言参考只对照了一部分。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
+⁴ 3.0 至 11.0（级别 19 至 24）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记；12.0 也为 ◐，其英文语言参考只对照了一部分。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
 ⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；10.0 至 12.0 采用其语言参考的英文表，因为 amc 上 10.0 和 11.0 的表就是 8.0 的表。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
@@ -1644,7 +1644,7 @@ Dictionary 还拒绝：
 - 键或数据不是 CharacterArray、ByteArray、cobolpicx 数据或 null 时的 `display` 和 `displayKeysAndData`；
 - 两个模板相同的 "ofValues" 字典之间的 `removeAllAssociations`，因为它们是否兼容取决于生成它们的 Association 类；
 - 深度为 0，或深度为 2 或以上且有元素是集合时的 `deepFinalizeWithDepth`；
-- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较以及其他集合元素的比较都拒绝它们；
+- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较以及 Bag 和 ValueSet 元素的比较都拒绝它们；Array 和 OrderedCollection 会发送 "equal"（[Collection 的方法](#collection-的方法)）；
 - CharacterArray 与其他类的对象的比较。
 
 #### SystemDictionary、SymbolTable 和 CobolComp5Association
@@ -1801,6 +1801,15 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection �
 - 另有 Bag 的 `copy`（clbagg04），OrderedCollection 的 `atNoGC`，与 `at` 相同（cldyar05），以及 Array 的 `grow`（变为其大小加 10 的两倍，clseqn0j）和引发异常的 `remove`（clseqn0v）。
 
 页面没有说明之处，按 Personal COBOL for Windows 1.1 的 collectn.cbl、sequence.cbl 和 bag.cbl 执行。
+
+集合把 "equal" 发给它持有的元素，参数是传给它的那个；用 COBOL 写的 "equal" 会被执行（collectn.cbl 和 dynarray.cbl 的 isat 中的 "invoke anelement2 as object "equal" using anelement"；OO Programming with Object COBOL 7.1；clbase0t）。Array、OrderedCollection 和 SortedCollection 发送它的次数和顺序都与其源码相同（测试 `micro_focus_collections_send_equal`）：
+
+- `includes`、`firstIndexOf`、`indexOf`、`remove`、`after`、`before`、`addAfter` 和 `addBefore`：从第一个元素起，直到有一个返回 true；
+- `lastIndexOf`：从最后一个向前，直到有一个返回 true；
+- `occurrencesOf`、`copyWithOut` 和 `replaceAll`：每个元素一次；
+- `indexOfSubCollection` 和 `copyReplaceAll`：在每个位置，依次发给子集合的元素，直到有一个返回 false。
+
+解释器和本机代码如此；Java 翻译仍拒绝这样的元素。它们不做散列，所以不发送 "hash"。Bag、ValueSet 和 Dictionary 的数据仍然拒绝自己定义了 "equal" 或 "hash" 的元素：它们存放无序的元素，哪些元素收到 "equal"、按什么顺序，取决于这个顺序。
 
 拒绝：
 

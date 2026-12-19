@@ -1,6 +1,7 @@
 id: HRLHLHPDFX08IMG
 page: HRLHLHPDFX02 プログラム名段落, format 3 (call prototype)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 image: 3.0 | lrpdf108
 image: 4.0 | lrpdf108
 place: source
@@ -15,5 +16,6 @@ template: PROCEDURE DIVISION.
 template: PN1.
 template: STOP RUN.
 note: the whole format is in a box of MF; the box is put on IS EXTERNAL, which tells it from format 2.
+note: IS is not underlined (11.0 and 12.0); the spec wrote it as a required word before 2026-12-19.
 ---
-PROGRAM-ID "." program-name-1 [ <MF: IS EXTERNAL [ PROGRAM ]> ] "."
+PROGRAM-ID "." program-name-1 [ <MF: [ IS ] EXTERNAL [ PROGRAM ]> ] "."

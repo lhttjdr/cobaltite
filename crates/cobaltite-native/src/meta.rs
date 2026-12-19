@@ -126,7 +126,7 @@ pub enum UnitMeta {
     /// from, its name in CLASS-ID, and for a class extension the file of the class it extends.
     /// It has a PROCEDURE DIVISION of its own, `initializes`, and its data begins with a copy
     /// of the definitions of that of the class it inherits from or extends, `with_data`.
-    Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool, with_data: bool },
+    Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool, with_data: bool, is_abstract: bool },
     Factory,
     Object,
     /// A method, by the name of METHOD-ID, with whether it has RETURNING, and parameters, and
