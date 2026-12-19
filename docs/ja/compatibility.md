@@ -1991,7 +1991,9 @@ PicXToObject（`PicXToObject is class "picxtoob"`）は Association の "newClas
 - `getAddress`（clintr05）。
 - インスタンスを取るところで固有クラスのインスタンスでない引数。
 - 固有クラスのほかのメソッド。
-- `AS OBJECT`。Object COBOL のマニュアルはそれについて何も述べていません。
+- `AS OBJECT` 以外の一意名のオブジェクトビュー。Object COBOL のマニュアルはそれについて何も述べていません。
+
+`INVOKE item AS OBJECT`（HRLHLHPDF922IMG）は、データ項目の中のオブジェクト参照が指すオブジェクトにメソッドを呼び出します。オブジェクト参照への `INVOKE` と同じです。Personal COBOL 1.1 のクラスライブラリは、テンプレートのない "ofReferences" のコレクションの要素にこれを使います（associtn.cbl、dictinry.cbl、collectn.cbl）。テスト：`micro_focus_invoke_as_object`。
 
 ##### 2 バイト環境での固有データ
 

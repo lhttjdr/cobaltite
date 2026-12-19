@@ -2800,7 +2800,9 @@ Refused, as no page tells:
 - `getAddress` (clintr05);
 - an argument which is not an instance of an intrinsic class where one is taken;
 - the other methods of the intrinsic classes;
-- `AS OBJECT`, of which the manual of Object COBOL tells nothing.
+- the object views of identifiers other than `AS OBJECT`, of which the manual of Object COBOL tells nothing.
+
+`INVOKE item AS OBJECT` (HRLHLHPDF922IMG) invokes the method on the object to which the object reference in the item refers, as `INVOKE` of an object reference does. The class library of Personal COBOL 1.1 uses it for the elements of collections "ofReferences", which have no template (associtn.cbl, dictinry.cbl, collectn.cbl). Test: `micro_focus_invoke_as_object`.
 
 ##### Intrinsic data in a double-byte environment
 

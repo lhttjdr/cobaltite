@@ -497,6 +497,19 @@ fn micro_focus_abstract_class() {
     assert_eq!(outcome_in(&[&child_client, child, &class(true)], Dialect::MicroFocus), "made\n");
 }
 
+/// [MF] INVOKE ... AS OBJECT (HRLHLHPDF922IMG): the data item holds an object reference, and the
+/// method is invoked on the object it refers to. The class library of Personal COBOL 1.1 uses it
+/// for the elements of collections "ofReferences", which have no template: associtn.cbl
+/// ("invoke instancedata(i : kSize) as object \"display\""), dictinry.cbl and collectn.cbl.
+#[test]
+fn micro_focus_invoke_as_object() {
+    let data = "01 A OBJECT REFERENCE.\n01 G REDEFINES A PIC X(4).\n01 M PIC 9(4).";
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING A\n\
+                      INVOKE G AS OBJECT \"made\" RETURNING M\nDISPLAY M\n\
+                      INVOKE A AS OBJECT \"made\" RETURNING M\nDISPLAY M";
+    assert_eq!(mf_run(data, statements, &mf_account()), "0002\n0002\n");
+}
+
 /// [MF] The class body of OOCTRL(-N), format 2 of 17.4 "Class-body" (lrooxt of Object COBOL 4.1, the
 /// same in Net Express 3.0 to 4.0 and Server Express 2.0 and 2.2 SP1), as the class library of
 /// Personal COBOL 1.1 has it: the class data in the Object-Storage Section of the class body, and
@@ -1768,8 +1781,9 @@ fn micro_focus_invoke_as() {
         "not supported: the method \"asHEX\" of intrinsic data, which INVOKE ... AS sends a message to, of COBOLComp5"
     );
     assert_eq!(run("INVOKE V AS C \"size\" RETURNING L"), "INVOKE ... AS takes an intrinsic class or a clone of one, but C is not one");
-    // AS OBJECT, which the general format has (HRLHLHPDF922IMG), no page of Object COBOL tells.
-    refused(&[&client("INVOKE C AS OBJECT \"size\" RETURNING L")], Dialect::MicroFocus, "not supported: INVOKE C AS OBJECT, of which the manual of Object COBOL tells nothing");
+    // The object views other than AS OBJECT (see micro_focus_invoke_as_object), which no page of
+    // Object COBOL tells.
+    refused(&[&client("INVOKE C AS UNIVERSAL \"size\" RETURNING L")], Dialect::MicroFocus, "not supported: INVOKE C AS UNIVERSAL, of which the manual of Object COBOL tells nothing");
     assert_eq!(
         run("INVOKE cobolpicx \"newClass\" USING N RETURNING C\nINVOKE P AS C \"setValue\" USING X"),
         "\"setValue\" reads 6 bytes, the size of the intrinsic, but X has 2, so it would read past its end"
