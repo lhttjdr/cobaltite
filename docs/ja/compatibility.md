@@ -3146,7 +3146,7 @@ Micro Focus では次のものも含みます：
 | その他の組込み関数 | ✘ |
 | 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 項目が符号を持たない場合のみ |
 | `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ |
-| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。未対応：JDBC による `[database]`、ANSI 動的 SQL の記述子、LOB、NLS と national 項目、および `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げる残り。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
+| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。未対応：JDBC による `[database]`、LOB、NLS と national 項目、および `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げる残り。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
 
 ²⁸ Java でのポインタ：
 

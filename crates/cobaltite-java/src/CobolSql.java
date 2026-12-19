@@ -395,12 +395,15 @@ final class CobolSql {
         final Cobol.Area direct;
         final int stride;
         final long count;
+        /** The places of the statement which `which` is of, for a place which a later statement reads (a descriptor of ANSI dynamic SQL keeps its host variables); null for the statement which reads it. */
+        final Places of;
 
         Place(int which, long occurrence, String name, CobolDescription.Kind kind) {
-            this(which, occurrence, name, kind, null, 0, 0);
+            this(which, occurrence, name, kind, null, 0, 0, null);
         }
 
-        private Place(int which, long occurrence, String name, CobolDescription.Kind kind, Cobol.Area direct, int stride, long count) {
+        private Place(int which, long occurrence, String name, CobolDescription.Kind kind, Cobol.Area direct, int stride, long count, Places of) {
+            this.of = of;
             this.which = which;
             this.occurrence = occurrence;
             this.name = name;
@@ -412,17 +415,22 @@ final class CobolSql {
 
         /** A place at an address. */
         static Place at(Cobol.Area area, String name, CobolDescription.Kind kind) {
-            return new Place(-1, 0, name, kind, area, 0, 0);
+            return new Place(-1, 0, name, kind, area, 0, 0, null);
         }
 
         /** The first of `count` places at an address. */
         static Place table(Cobol.Area first, String name, CobolDescription.Kind kind, int stride, long count) {
-            return new Place(-1, 0, name, kind, first, stride, count);
+            return new Place(-1, 0, name, kind, first, stride, count, null);
         }
 
         /** `Occurrence::occurrence` */
         Place occurrence(long n) {
-            return new Place(which, n, name, kind, direct, stride, count);
+            return new Place(which, n, name, kind, direct, stride, count, of);
+        }
+
+        /** The same place, read through `places` wherever it is read. */
+        Place of(Places places) {
+            return direct != null || of != null || which < 0 ? this : new Place(which, occurrence, name, kind, direct, stride, count, places);
         }
     }
 
@@ -619,6 +627,12 @@ final class CobolSql {
         Host host;
         String handleKind;
         Object raw;
+        /** Of AllocateDescriptor, DeallocateDescriptor, SetDescriptor and GetDescriptor. */
+        AnsiDescriptor descriptor;
+        long most;
+        SqlNumber array;
+        AnsiSet set;
+        AnsiGet get;
 
         boolean is(String k) {
             return kind.equals(k);
@@ -658,9 +672,42 @@ final class CobolSql {
         Place indicatorNameLen;
     }
 
+    /** `AnsiDescriptor`: a descriptor of ANSI dynamic SQL of Pro*COBOL, by its scope and its name. */
+    static final class AnsiDescriptor {
+        boolean global;
+        SqlText name;
+    }
+
+    /** One item of `AnsiSet::Value`: the item, whether it is REF, and its host variable. */
+    record AnsiSetItem(String item, boolean isRef, Host host) {
+    }
+
+    /** `AnsiSet`: COUNT (`count`), or the items of one VALUE. */
+    static final class AnsiSet {
+        SqlNumber count;
+        SqlNumber number;
+        SqlNumber array;
+        List<AnsiSetItem> items;
+    }
+
+    /** One item of `AnsiGet::Value`. */
+    record AnsiGetItem(String item, Host host) {
+    }
+
+    /** `AnsiGet`: COUNT (`count`), or the items of one VALUE. */
+    static final class AnsiGet {
+        Host count;
+        SqlNumber number;
+        SqlNumber array;
+        List<AnsiGetItem> items;
+    }
+
     /** `OracleOptions` */
     static final class OracleOptions {
         String mode = "Oracle";
+        boolean typeCodeAnsi;
+        /** Charf or Varchar2 */
+        String picx = "Charf";
         boolean closeOnCommit;
         int endOfFetch = 1403;
         boolean unsafeNull;
@@ -702,10 +749,10 @@ final class CobolSql {
         OracleOptions oracle;
         OpenEsqlOptions openEsql;
         String errorMap;
-        Object describesAnsi;
+        AnsiDescriptor describesAnsi;
         boolean describesAnsiIsInput;
-        Object usingAnsi;
-        Object intoAnsi;
+        AnsiDescriptor usingAnsi;
+        AnsiDescriptor intoAnsi;
         OracleSqlda describesOracle;
         boolean describesOracleIsBind;
         OracleSqlda usingOracle;
@@ -1005,6 +1052,48 @@ final class CobolSql {
             return d;
         }
 
+        AnsiDescriptor ansiDescriptor(Object o) {
+            Map<String, Object> m = object(o);
+            AnsiDescriptor d = new AnsiDescriptor();
+            d.global = bool(m.get("global"));
+            d.name = text(m.get("name"));
+            return d;
+        }
+
+        AnsiSet ansiSet(Object o) {
+            AnsiSet a = new AnsiSet();
+            if (variant(o).equals("Count")) {
+                a.count = number(content(o));
+                return a;
+            }
+            Map<String, Object> m = object(content(o));
+            a.number = number(m.get("number"));
+            a.array = number(m.get("array"));
+            a.items = new ArrayList<>();
+            for (Object i : list(m.get("items"))) {
+                List<Object> t = list(i);
+                a.items.add(new AnsiSetItem((String) t.get(0), bool(t.get(1)), host(t.get(2))));
+            }
+            return a;
+        }
+
+        AnsiGet ansiGet(Object o) {
+            AnsiGet a = new AnsiGet();
+            if (variant(o).equals("Count")) {
+                a.count = host(content(o));
+                return a;
+            }
+            Map<String, Object> m = object(content(o));
+            a.number = number(m.get("number"));
+            a.array = number(m.get("array"));
+            a.items = new ArrayList<>();
+            for (Object i : list(m.get("items"))) {
+                List<Object> t = list(i);
+                a.items.add(new AnsiGetItem((String) t.get(0), host(t.get(1))));
+            }
+            return a;
+        }
+
         Descriptor descriptor(Object o) {
             Map<String, Object> m = object(o);
             Descriptor d = new Descriptor();
@@ -1055,6 +1144,24 @@ final class CobolSql {
                 if (m.get("kind") instanceof String k) {
                     a.handleKind = k;
                 }
+                switch (a.kind) {
+                    case "AllocateDescriptor" -> {
+                        a.descriptor = ansiDescriptor(m.get("name"));
+                        a.most = integer(m.get("most"));
+                        a.array = number(m.get("array"));
+                    }
+                    case "DeallocateDescriptor" -> a.descriptor = ansiDescriptor(m.get("name"));
+                    case "SetDescriptor" -> {
+                        a.descriptor = ansiDescriptor(m.get("name"));
+                        a.set = ansiSet(m.get("set"));
+                    }
+                    case "GetDescriptor" -> {
+                        a.descriptor = ansiDescriptor(m.get("name"));
+                        a.get = ansiGet(m.get("get"));
+                    }
+                    default -> {
+                    }
+                }
             }
             return a;
         }
@@ -1082,6 +1189,8 @@ final class CobolSql {
                 Map<String, Object> o = object(m.get("oracle"));
                 OracleOptions x = new OracleOptions();
                 x.mode = (String) o.get("mode");
+                x.typeCodeAnsi = bool(o.get("type_code_ansi"));
+                x.picx = (String) o.get("picx");
                 x.closeOnCommit = bool(o.get("close_on_commit"));
                 x.endOfFetch = (int) integer(o.get("end_of_fetch"));
                 x.unsafeNull = bool(o.get("unsafe_null"));
@@ -1112,11 +1221,11 @@ final class CobolSql {
             }
             s.errorMap = (String) m.get("error_map");
             if (m.get("describes_ansi") != null) {
-                s.describesAnsi = list(m.get("describes_ansi")).get(0);
+                s.describesAnsi = ansiDescriptor(list(m.get("describes_ansi")).get(0));
                 s.describesAnsiIsInput = bool(list(m.get("describes_ansi")).get(1));
             }
-            s.usingAnsi = m.get("using_ansi");
-            s.intoAnsi = m.get("into_ansi");
+            s.usingAnsi = m.get("using_ansi") == null ? null : ansiDescriptor(m.get("using_ansi"));
+            s.intoAnsi = m.get("into_ansi") == null ? null : ansiDescriptor(m.get("into_ansi"));
             if (m.get("describes_oracle") != null) {
                 s.describesOracle = oracleSqlda(list(m.get("describes_oracle")).get(0));
                 s.describesOracleIsBind = bool(list(m.get("describes_oracle")).get(1));
@@ -1217,7 +1326,15 @@ final class CobolSql {
             if (p.direct != null) {
                 return p.occurrence == 0 ? p.direct : occurrence(p.direct, p.occurrence, p.stride, p.count, p.name);
             }
-            return places.at(p.which, p.occurrence);
+            return (p.of != null ? p.of : places).at(p.which, p.occurrence);
+        }
+
+        /** A host variable whose places are read through the places of this statement wherever it is read. */
+        Host kept(Host h) {
+            Host k = h.copy();
+            k.value = h.value.isItem() ? new HostValue(h.value.item.of(places), null, null) : new HostValue(null, h.value.length.of(places), h.value.text.of(places));
+            k.indicator = h.indicator == null ? null : h.indicator.of(places);
+            return k;
         }
 
         /** `Memory::at_address`: the place with so many bytes at the address which the pointer at `pointer` has. */
@@ -1513,10 +1630,136 @@ final class CobolSql {
     record Key(int source, String name) {
     }
 
+    /** The key of a descriptor of ANSI dynamic SQL: its scope (null for GLOBAL) and its name. */
+    record AnsiKey(Integer source, String name) {
+    }
+
+    /** `AnsiArea`: a descriptor of ANSI dynamic SQL, which the session keeps (Pro*COBOL Programmer's Guide 10.2, chapter 10). */
+    static final class AnsiArea {
+        /** WITH MAX of ALLOCATE DESCRIPTOR. */
+        long most;
+        /** The array size of FOR n of ALLOCATE DESCRIPTOR, if it had one. */
+        Long array;
+        /** COUNT */
+        long count;
+        List<AnsiEntry> items = new ArrayList<>();
+    }
+
+    /** `AnsiData`: a copy of the values of the host variable when it was set (`values`), or the host variable itself (REF, `values` null). */
+    record AnsiData(Host host, List<String> values) {
+    }
+
+    /** `AnsiNumber`: the values (`values`), or the host variable itself (REF, `ref`). */
+    record AnsiNumber(List<Long> values, Host ref) {
+    }
+
+    /** `AnsiFetched`: what a FETCH put into an item; `isNull` for NULL. */
+    record AnsiFetched(boolean isNull, CobolDescription.Value value, long indicator, Long returnedLength) {
+        static final AnsiFetched NULL = new AnsiFetched(true, null, 0, null);
+    }
+
+    /** `AnsiEntry` */
+    static final class AnsiEntry {
+        Integer kind;
+        Long length;
+        Long octetLength;
+        Long precision;
+        Long scale;
+        Long nullable;
+        String name;
+        String characterSet;
+        Long national;
+        Long internalLength;
+        AnsiData data;
+        AnsiNumber indicator;
+        Host returnedLength;
+        /** What a FETCH put there, which GET DESCRIPTOR gets: one for each row. */
+        List<AnsiFetched> fetched = new ArrayList<>();
+
+        /** `AnsiEntry::elements` */
+        Long elements(String item) {
+            switch (item) {
+                case "Data":
+                    if (data == null) {
+                        return null;
+                    }
+                    return data.values() != null ? Long.valueOf(data.values().size()) : data.host().occurs;
+                case "Indicator":
+                    if (indicator == null) {
+                        return null;
+                    }
+                    return indicator.values() != null ? Long.valueOf(indicator.values().size()) : indicator.ref().occurs;
+                case "ReturnedLength":
+                    return returnedLength == null ? null : returnedLength.occurs;
+                default:
+                    return null;
+            }
+        }
+
+        /** `AnsiEntry::fits`: whether what varies from row to row has `n` elements, as a statement with FOR n wants (10-7). */
+        void fits(long n, String what) {
+            for (String item : new String[] {"Data", "Indicator", "ReturnedLength"}) {
+                Long size = elements(item);
+                if (size != null && size != n) {
+                    throw wrong("not supported: " + what + ", as its " + ansiItemName(item) + " has " + size + " elements, but there are " + n + ": the manual says that the sizes must be the same (Pro*COBOL Programmer's Guide 10.2, 10-7)");
+                }
+            }
+        }
+    }
+
+    /** `ansi_put`: what a FETCH puts into the row `i` of an item, or into its only row. */
+    static void ansiPut(AnsiEntry entry, AnsiFetched fetched, int i, boolean isArray) {
+        if (isArray) {
+            while (entry.fetched.size() <= i) {
+                entry.fetched.add(AnsiFetched.NULL);
+            }
+            entry.fetched.set(i, fetched);
+        } else {
+            entry.fetched = new ArrayList<>(List.of(fetched));
+        }
+    }
+
+    /** `ansi_place`: the place of the element `at` of a host variable for a number. */
+    static Place ansiPlace(Host h, long at) {
+        HostValue v = h.occurrence(at).value;
+        return v.isItem() ? v.item : v.length;
+    }
+
+    static CobolDescription.Value ansiNumber(long n) {
+        return CobolDescription.Value.number(BigDecimal.valueOf(n));
+    }
+
+    static Wrong ansiNotSet(String what) {
+        return wrong("not supported: " + what + ", which is not set");
+    }
+
+    /** `ansi_item_name`: the name of an item of a descriptor, as the manual writes it. */
+    static String ansiItemName(String item) {
+        return switch (item) {
+            case "Type" -> "TYPE";
+            case "Length" -> "LENGTH";
+            case "OctetLength" -> "OCTET_LENGTH";
+            case "ReturnedLength" -> "RETURNED_LENGTH";
+            case "ReturnedOctetLength" -> "RETURNED_OCTET_LENGTH";
+            case "Precision" -> "PRECISION";
+            case "Scale" -> "SCALE";
+            case "Nullable" -> "NULLABLE";
+            case "Indicator" -> "INDICATOR";
+            case "Data" -> "DATA";
+            case "Name" -> "NAME";
+            case "CharacterSetName" -> "CHARACTER_SET_NAME";
+            case "NationalCharacter" -> "NATIONAL_CHARACTER";
+            case "InternalLength" -> "INTERNAL_LENGTH";
+            default -> throw new IllegalStateException(item);
+        };
+    }
+
     /** `Session`: what the statements of all programs have left behind. */
     static final class Session {
         HashMap<Key, String> prepared = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
+        /** The descriptors of ANSI dynamic SQL of Pro*COBOL, by their scope (null for GLOBAL) and name. */
+        HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
         Outcome outcome;
         String unknown;
         final HashMap<Long, String> handles = new HashMap<>();
@@ -1542,6 +1785,9 @@ final class CobolSql {
             HashMap<Key, Open> o = open;
             open = other.open;
             other.open = o;
+            HashMap<AnsiKey, AnsiArea> d = descriptors;
+            descriptors = other.descriptors;
+            other.descriptors = d;
         }
 
         /** `Session::closes_cursors` */
@@ -1582,6 +1828,7 @@ final class CobolSql {
     static final class Contexted {
         HashMap<Key, String> prepared = new HashMap<>();
         HashMap<Key, Open> open = new HashMap<>();
+        HashMap<AnsiKey, AnsiArea> descriptors = new HashMap<>();
     }
 
     /** `Open`: a cursor which is open. */
@@ -3032,7 +3279,7 @@ final class CobolSql {
                 describe(s.describes, result.columns);
             }
             if (s.describesAnsi != null && code >= 0) {
-                ansiDescribe(s);
+                ansiDescribe(s, s.describesAnsi, s.describesAnsiIsInput, other == null ? "" : other, result.columns);
             }
             if (s.describesOracle != null && code >= 0) {
                 oracleDescribe(s, other == null ? "" : other, result.columns);
@@ -5400,26 +5647,719 @@ final class CobolSql {
             }
         }
 
-        // -- the statements of ANSI dynamic SQL of Pro*COBOL (sql.rs 3628-4630): not in Java yet -------------
+        // -- the statements of ANSI dynamic SQL of Pro*COBOL (sql.rs, ansi_*) ---------------------------------------
+
+        /** `Executing::ansi_key`: the key of a descriptor in the session, by its scope and its name. */
+        AnsiKey ansiKey(AnsiDescriptor d) {
+            String name = dynamicText(d.name);
+            if (name.indexOf('\uFFFC') >= 0) {
+                throw wrong("not supported: the name of a descriptor is not known: " + name);
+            }
+            return new AnsiKey(d.global ? null : program.source, name);
+        }
+
+        /** `Executing::ansi_area`: the descriptor in the session. */
+        AnsiArea ansiArea(AnsiKey key) {
+            AnsiArea area = session.descriptors.get(key);
+            if (area == null) {
+                throw wrong("the descriptor " + key.name() + " is not allocated");
+            }
+            return area;
+        }
+
+        /** `Executing::ansi_array`: whether the descriptor was allocated for that many elements (10-7). */
+        void ansiArray(AnsiArea area, long a, String what) {
+            if (area.array == null) {
+                throw wrong("not supported: " + what + " with FOR " + a + ", as the descriptor was allocated without FOR (Pro*COBOL Programmer's Guide 10.2, 10-7)");
+            }
+            if (a < 1 || a > area.array) {
+                throw wrong("not supported: " + what + " with FOR " + a + ", as the descriptor was allocated for " + area.array + " (Pro*COBOL Programmer's Guide 10.2, 10-7)");
+            }
+        }
+
+        /** `Executing::ansi_host_number` */
+        long ansiHostNumber(Host h) {
+            SqlNumber n = new SqlNumber();
+            n.host = h;
+            return sqlNumber(n);
+        }
 
         /** `Executing::ansi_statement`: ALLOCATE, DEALLOCATE, SET and GET DESCRIPTOR. */
         Result2 ansiStatement(Sql s) {
-            throw notYet("the descriptors of ANSI dynamic SQL of Pro*COBOL: " + shortly(s.text));
+            Result2 ok = new Result2();
+            Action a = s.action;
+            AnsiKey key = ansiKey(a.descriptor);
+            switch (a.kind) {
+                case "AllocateDescriptor" -> {
+                    if (session.descriptors.containsKey(key)) {
+                        throw wrong("not supported: ALLOCATE DESCRIPTOR of " + key.name() + ", which is allocated already: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-10)");
+                    }
+                    Long array = a.array == null ? null : sqlNumber(a.array);
+                    if (array != null && array < 1) {
+                        throw wrong("not supported: ALLOCATE DESCRIPTOR " + key.name() + " with FOR Some(" + array + "), which has to be at least 1");
+                    }
+                    AnsiArea area = new AnsiArea();
+                    area.most = a.most;
+                    area.array = array;
+                    session.descriptors.put(key, area);
+                    return ok;
+                }
+                case "DeallocateDescriptor" -> {
+                    if (session.descriptors.remove(key) == null) {
+                        throw wrong("not supported: DEALLOCATE DESCRIPTOR of " + key.name() + ", which is not allocated: the manual says that this is a runtime error, but not which (Pro*COBOL Programmer's Guide 10.2, 10-11)");
+                    }
+                    return ok;
+                }
+                case "SetDescriptor" -> {
+                    ansiSet(s.oracle == null ? new OracleOptions() : s.oracle, key, ansiArea(key), a.set);
+                    return ok;
+                }
+                case "GetDescriptor" -> {
+                    return ansiGet(s, key, ansiArea(key), a.get);
+                }
+                default -> throw new IllegalStateException("it is a statement of a descriptor");
+            }
         }
 
-        /** `Executing::ansi_values` */
+        /** `Executing::ansi_set`: what SET DESCRIPTOR sets. */
+        void ansiSet(OracleOptions o, AnsiKey key, AnsiArea area, AnsiSet set) {
+            if (set.count != null) {
+                long n = sqlNumber(set.count);
+                if (n < 0 || n > area.most) {
+                    throw wrong("not supported: SET DESCRIPTOR " + key.name() + " COUNT = " + n + ", as it must be from 0 to the " + area.most + " of WITH MAX (Pro*COBOL Programmer's Guide 10.2, 10-10)");
+                }
+                area.count = n;
+                while (area.items.size() > n) {
+                    area.items.remove(area.items.size() - 1);
+                }
+                while (area.items.size() < n) {
+                    area.items.add(new AnsiEntry());
+                }
+                return;
+            }
+            long n = sqlNumber(set.number);
+            if (n < 1 || n > area.count) {
+                throw wrong("not supported: SET DESCRIPTOR " + key.name() + " VALUE " + n + ", as the manual does not tell what happens when it is not from 1 to COUNT " + area.count + " (Pro*COBOL Programmer's Guide 10.2, 10-11)");
+            }
+            Long array = set.array == null ? null : sqlNumber(set.array);
+            String what = "SET DESCRIPTOR " + key.name() + " VALUE " + n;
+            if (array != null) {
+                ansiArray(area, array, what);
+            }
+            long count = array == null ? 1 : array;
+            AnsiEntry entry = area.items.get((int) (n - 1));
+            for (AnsiSetItem i : set.items) {
+                Host host = i.host();
+                switch (i.item()) {
+                    case "Type" -> entry.kind = (int) ansiHostNumber(host);
+                    case "Length" -> entry.length = ansiHostNumber(host);
+                    case "Precision" -> entry.precision = ansiHostNumber(host);
+                    case "Scale" -> entry.scale = ansiHostNumber(host);
+                    case "NationalCharacter" -> entry.national = ansiHostNumber(host);
+                    case "CharacterSetName" -> entry.characterSet = hostText(host.value);
+                    case "Data" -> {
+                        if (i.isRef()) {
+                            entry.data = new AnsiData(m.kept(host), null);
+                        } else {
+                            // The values are taken as TYPE says, if it is set before DATA.
+                            Host typed = ansiTyped(o, entry.kind, host);
+                            List<String> values = new ArrayList<>();
+                            for (long at = 1; at <= count; at++) {
+                                values.add(hostValue(typed.occurrence(at)));
+                            }
+                            entry.data = new AnsiData(m.kept(typed), values);
+                        }
+                    }
+                    case "Indicator" -> {
+                        if (i.isRef()) {
+                            entry.indicator = new AnsiNumber(null, m.kept(host));
+                        } else {
+                            List<Long> values = new ArrayList<>();
+                            for (long at = 1; at <= count; at++) {
+                                values.add(ansiHostNumber(host.occurrence(at)));
+                            }
+                            entry.indicator = new AnsiNumber(values, null);
+                        }
+                    }
+                    case "ReturnedLength" -> entry.returnedLength = m.kept(host);
+                    default -> throw new IllegalStateException("the IR leaves out what cannot be set");
+                }
+            }
+        }
+
+        /** `Executing::ansi_get`: what GET DESCRIPTOR gets, and how the statement ends. */
+        Result2 ansiGet(Sql s, AnsiKey key, AnsiArea area, AnsiGet get) {
+            OracleOptions o = s.oracle == null ? new OracleOptions() : s.oracle;
+            Result2 ok = new Result2();
+            if (get.count != null) {
+                setHost(get.count, ansiNumber(area.count));
+                return ok;
+            }
+            long n = sqlNumber(get.number);
+            if (n < 1) {
+                throw wrong("not supported: GET DESCRIPTOR " + key.name() + " VALUE " + n + ", as the manual says that the number must be greater than 0, but not what happens if it is not (Pro*COBOL Programmer's Guide 10.2, 10-11)");
+            }
+            // "If item_number is greater than COUNT, the 'no data found' condition is returned" (10-11).
+            if (n > area.count) {
+                Result2 r = new Result2();
+                r.ending.code = notFound(description, s);
+                r.ending.state = "02000";
+                return r;
+            }
+            Long array = get.array == null ? null : sqlNumber(get.array);
+            if (array != null) {
+                ansiArray(area, array, "GET DESCRIPTOR " + key.name() + " VALUE " + n);
+            }
+            long count = array == null ? 1 : array;
+            AnsiEntry entry = area.items.get((int) (n - 1));
+            boolean asksIndicator = get.items.stream().anyMatch(i -> i.item().equals("Indicator"));
+            for (AnsiGetItem i : get.items) {
+                String item = i.item();
+                Host host = i.host();
+                String what = ansiItemName(item) + " of VALUE " + n + " of the descriptor " + key.name();
+                entry.fits(array == null ? 1 : array, what);
+                for (long at = 1; at <= count; at++) {
+                    Host h = host.occurs != null ? host.occurrence(at) : host;
+                    String name = count > 1 ? "GET DESCRIPTOR " + key.name() + " VALUE " + n + " " + ansiItemName(item) + " of the element " + at : "GET DESCRIPTOR " + key.name() + " VALUE " + n + " " + ansiItemName(item);
+                    AnsiFetched fetched = at - 1 < entry.fetched.size() ? entry.fetched.get((int) (at - 1)) : null;
+                    Result2 r = ansiGetItem(s, o, entry, item, h, fetched, asksIndicator, name);
+                    if (r != null) {
+                        return r;
+                    }
+                }
+            }
+            return ok;
+        }
+
+        /** `Executing::ansi_get_item`: what GET DESCRIPTOR gets for one element of an item. Not null if the statement ends so. */
+        Result2 ansiGetItem(Sql s, OracleOptions o, AnsiEntry entry, String item, Host host, AnsiFetched fetched, boolean asksIndicator, String what) {
+            switch (item) {
+                case "Type", "Length", "OctetLength", "Precision", "Scale", "Nullable", "NationalCharacter", "InternalLength" -> {
+                    Long v = switch (item) {
+                        case "Type" -> entry.kind == null ? null : Long.valueOf(entry.kind);
+                        case "Length" -> entry.length;
+                        case "OctetLength" -> entry.octetLength;
+                        case "Precision" -> entry.precision;
+                        case "Scale" -> entry.scale;
+                        case "Nullable" -> entry.nullable;
+                        case "NationalCharacter" -> entry.national;
+                        default -> entry.internalLength;
+                    };
+                    if (v == null) {
+                        throw ansiNotSet(what);
+                    }
+                    setHost(host, ansiNumber(v));
+                }
+                case "Name", "CharacterSetName" -> {
+                    String v = item.equals("Name") ? entry.name : entry.characterSet;
+                    if (v == null) {
+                        throw ansiNotSet(what);
+                    }
+                    setHost(host, CobolDescription.Value.text(v));
+                }
+                case "Indicator" -> {
+                    long v;
+                    if (fetched != null && fetched.isNull()) {
+                        v = -1;
+                    } else if (fetched != null) {
+                        v = fetched.indicator();
+                    } else if (entry.indicator == null) {
+                        throw ansiNotSet(what);
+                    } else if (entry.indicator.values() != null) {
+                        v = entry.indicator.values().isEmpty() ? 0 : entry.indicator.values().get(0);
+                    } else {
+                        BigInteger k = CobolDescription.toInteger(number(ansiPlace(entry.indicator.ref(), 1)));
+                        v = k == null || k.bitLength() >= 64 ? 0 : k.longValue();
+                    }
+                    setHost(host, ansiNumber(v));
+                }
+                case "Data" -> {
+                    if (fetched == null) {
+                        throw wrong("not supported: " + what + " before a FETCH");
+                    }
+                    if (fetched.isNull()) {
+                        // "If data = NULL, but the indicator was not requested, an error is generated at runtime" (10-12).
+                        if (!asksIndicator) {
+                            return nullWithoutIndicator(s);
+                        }
+                    } else {
+                        if (entry.data != null && entry.data.values() == null) {
+                            throw wrong("not supported: " + what + ", as the item has REF DATA, which has the value in its host variable already (Pro*COBOL Programmer's Guide 10.2, 10-6)");
+                        }
+                        if (entry.data == null) {
+                            // The value which the FETCH kept in the item, by its TYPE and LENGTH, goes into the host
+                            // variable of GET as into any host variable (10-4, 10-12), cut with SQLWARN1 if it does not
+                            // fit (Sample Program 12, 10-24, 10-25).
+                            CobolDescription.Value v = asCharacters(s, host, fetched.value());
+                            CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, host, v, false);
+                            if (f != null) {
+                                setHost(host, f.first);
+                                truncated = true;
+                            } else {
+                                setHost(host, v);
+                            }
+                            return null;
+                        }
+                        Host typed = ansiTyped(o, entry.kind, host);
+                        ansiExternal(o, what, typed, entry);
+                        setHost(typed, fetched.value());
+                    }
+                }
+                case "ReturnedLength", "ReturnedOctetLength" -> {
+                    if (fetched == null || fetched.isNull()) {
+                        throw wrong("not supported: " + what + " before a FETCH");
+                    }
+                    if (fetched.returnedLength() == null) {
+                        throw wrong("not supported: " + what + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)");
+                    }
+                    setHost(host, ansiNumber(fetched.returnedLength()));
+                }
+                default -> throw new IllegalStateException(item);
+            }
+            return null;
+        }
+
+        /**
+         * `Executing::ansi_typed`: the host variable of the DATA of an item, with the external datatype which its TYPE
+         * gives it, where that has a format of bytes which PIC X(n) can hold (Pro*COBOL Programmer's Guide 10.2, 4-6 to
+         * 4-8, Table 11-2 on 11-12). Others are as they were.
+         */
+        Host ansiTyped(OracleOptions o, Integer kind, Host host) {
+            if (!host.value.isItem() || host.external != null || m.kind(host.value.item).is != CobolDescription.Kind.Is.TEXT) {
+                return host;
+            }
+            // With TYPE_CODE=ANSI an Oracle type is the negative of its code (10-3).
+            Integer code = kind == null ? null : o.typeCodeAnsi ? -kind : kind;
+            if (code == null) {
+                return host;
+            }
+            ExternalType external = switch (code) {
+                // NUMBER (2) is PIC X(n) in Table 11-2 on 11-12: its bytes are the internal format of Oracle (4-7).
+                case 2 -> ExternalType.NUMBER;
+                case 9 -> ExternalType.VARCHAR;
+                case 15 -> ExternalType.VARRAW;
+                case 23 -> ExternalType.RAW;
+                case 24 -> ExternalType.LONG_RAW;
+                case 94 -> ExternalType.LONG_VARCHAR;
+                case 95 -> ExternalType.LONG_VARRAW;
+                default -> null;
+            };
+            if (external == null) {
+                return host;
+            }
+            Host h = host.copy();
+            h.external = new External();
+            h.external.kind = external;
+            return h;
+        }
+
+        /**
+         * `Executing::ansi_external`: the TYPE and the LENGTH of an item, which must be those of the host variable of
+         * its data, as Table 11-2 on page 11-12 and the datatypes of chapter 4 have them.
+         */
+        long[] ansiExternal(OracleOptions o, String what, Host host, AnsiEntry entry) {
+            if (host.external != null) {
+                return ansiExternalVar(o, what, host, host.external, entry);
+            }
+            if (!host.value.isItem()) {
+                throw wrong("not supported: " + what + ", as it is a VARCHAR, which is not supported");
+            }
+            Place p = host.value.item;
+            int size = m.bytes(p).length;
+            CobolDescription.Kind k = m.kind(p);
+            boolean isText = k.isText();
+            boolean isBinary = false;
+            boolean isPacked = false;
+            boolean isFloating = k.is == CobolDescription.Kind.Is.FLOATING;
+            boolean isDisplay = false;
+            if (k.is == CobolDescription.Kind.Is.NUMBER) {
+                String r = k.number.repr;
+                isBinary = (r.equals("Binary") || r.equals("WholeBinary") || r.equals("Native") || r.equals("Wrapped")) && k.number.scale == 0 && (size == 2 || size == 4 || size == 8);
+                isPacked = r.equals("Packed");
+                isDisplay = r.equals("Zoned") && "Leading".equals(k.number.place);
+            }
+            String no = "not supported: " + what + ", as ";
+            long code;
+            if (entry.kind == null) {
+                if (o.typeCodeAnsi) {
+                    throw wrong(no + "TYPE is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)");
+                }
+                if (isText) {
+                    // PICX=VARCHAR2 makes PIC X VARCHAR2 (1), as it was before Pro*COBOL 8.0 (4-23, 14-25).
+                    code = o.picx.equals("Varchar2") ? 1 : 96;
+                } else if (isBinary) {
+                    code = 3;
+                } else if (isPacked) {
+                    code = 7;
+                } else if (isFloating) {
+                    code = 4;
+                } else if (isDisplay) {
+                    code = 91;
+                } else {
+                    throw wrong(no + "TYPE is not set, and it cannot be derived from the host variable");
+                }
+            } else if (o.typeCodeAnsi && entry.kind > 0) {
+                int c = entry.kind;
+                if (c == 1 && isText) {
+                    code = 1;
+                } else if (c == 4 && isBinary) {
+                    code = 3;
+                } else if (c == 3 && isPacked) {
+                    code = 7;
+                } else if (c == 6 && isFloating) {
+                    code = 4;
+                } else {
+                    throw wrong(no + switch (c) {
+                        case 1 -> "CHARACTER (1) is for a character string";
+                        case 4 -> "INTEGER (4) is for a binary integer of 2, 4 or 8 bytes";
+                        case 3 -> "DECIMAL (3) is for COMP-3";
+                        case 6 -> "FLOAT (6) is for COMP-1 or COMP-2";
+                        case 2, 5, 7, 8, 9, 12 -> "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for";
+                        default -> c + " is not a type code of Table 10-1 on page 10-3";
+                    });
+                }
+            } else {
+                int c = entry.kind;
+                c = o.typeCodeAnsi ? c == Integer.MIN_VALUE ? 0 : -c : c;
+                // VARCHAR2 (1) for a PIC X(n) with any MODE: Table 11-2 on 11-12 tells which COBOL datatype goes with a
+                // code, not which codes may be set (10-12); Sample Program 12 sets 1 for a PIC X(80) (10-22 to 10-25).
+                boolean textCode = c == 1 || c == 8 || c == 11 || c == 96;
+                if (textCode && isText) {
+                    code = c;
+                } else if (c == 3 && isBinary) {
+                    code = 3;
+                } else if (c == 7 && isPacked) {
+                    code = 7;
+                } else if (c == 4 && isFloating) {
+                    code = 4;
+                } else if (c == 91 && isDisplay) {
+                    code = 91;
+                } else {
+                    throw wrong(no + switch (c) {
+                        case 1, 8, 11, 96 -> "the Oracle type " + c + " is for PIC X(n) (Table 11-2 on page 11-12)";
+                        case 3 -> "INTEGER (3) is for PIC S9(n) COMP or COMP-5, of 2, 4 or 8 bytes";
+                        case 7 -> "DECIMAL (7) is for COMP-3";
+                        case 4 -> "FLOAT (4) is for COMP-1 or COMP-2";
+                        case 91 -> "DISPLAY (91) is for a number with a sign of its own before it";
+                        case 2 -> "NUMBER (2) is for PIC X(n), which holds its bytes (Table 11-2 on page 11-12, 4-7)";
+                        case 5, 97 -> "the Oracle type " + c + " is for an EXEC SQL VAR statement only (Table 11-2 on page 11-12)";
+                        case 9, 15, 23, 24, 94, 95 -> "the Oracle type " + c + " is for the bytes of PIC X(n) (4-6 to 4-8)";
+                        case 6, 12 -> "the Oracle type " + c + " has the internal format of Oracle, which no COBOL datatype has (Table 4-3 on 4-4)";
+                        case 68 -> "UNSIGNED (68) is not supported (Table 11-2 on page 11-12)";
+                        default -> c + " is not a type code of Table 11-2 on page 11-12";
+                    });
+                }
+            }
+            long length;
+            if (entry.length != null) {
+                if (entry.length != size) {
+                    throw wrong(no + "LENGTH is " + entry.length + ", but the host variable has " + size + " bytes");
+                }
+                length = size;
+            } else if (o.typeCodeAnsi) {
+                throw wrong(no + "LENGTH is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)");
+            } else {
+                length = size;
+            }
+            return new long[] {code, length};
+        }
+
+        /** `Executing::ansi_external_var`: the TYPE and LENGTH of a host variable which EXEC SQL VAR gave an external datatype (4-34 to 4-36, Table 11-2 on 11-12). */
+        long[] ansiExternalVar(OracleOptions o, String what, Host host, External e, AnsiEntry entry) {
+            String no = "not supported: " + what + ", as ";
+            long size = host.value.isItem() ? m.bytes(host.value.item).length : m.bytes(host.value.length).length + m.bytes(host.value.text).length;
+            long prefix = host.value.isItem() ? e.kind.varying() == null ? 0 : e.kind.varying() : m.bytes(host.value.length).length;
+            long effective = e.kind.varying() != null ? e.length == null ? size : e.length + prefix : e.length == null ? size : e.length;
+            long code;
+            if (entry.kind == null) {
+                if (o.typeCodeAnsi) {
+                    throw wrong(no + "TYPE is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)");
+                }
+                if (e.kind.code == null) {
+                    throw wrong(no + "Table 4-2 gives VAR " + e.kind.written + " no code (Pro*COBOL Programmer's Guide 23)");
+                }
+                code = e.kind.code;
+            } else if (o.typeCodeAnsi && entry.kind > 0) {
+                int c = entry.kind;
+                if (c == 1 && (e.kind.isText() || e.kind.isRaw())) {
+                    code = 1;
+                } else if (c == 4 && (e.kind == ExternalType.INTEGER || e.kind == ExternalType.UNSIGNED)) {
+                    code = 3;
+                } else if (c == 3 && e.kind == ExternalType.DECIMAL) {
+                    code = 7;
+                } else if (c == 6 && e.kind == ExternalType.FLOAT) {
+                    code = 4;
+                } else {
+                    throw wrong(no + switch (c) {
+                        case 1 -> "CHARACTER (1) is for a character string, not for VAR " + e.kind.written;
+                        case 4 -> "INTEGER (4) is for a binary integer, not for VAR " + e.kind.written;
+                        case 3 -> "DECIMAL (3) is for COMP-3, not for VAR " + e.kind.written;
+                        case 6 -> "FLOAT (6) is for COMP-1 or COMP-2, not for VAR " + e.kind.written;
+                        case 2, 5, 7, 8, 9, 12 -> "the manual does not say which COBOL datatype the ANSI type " + c + " of Table 10-1 on page 10-3 is for";
+                        default -> c + " is not a type code of Table 10-1 on page 10-3";
+                    });
+                }
+            } else {
+                int c = entry.kind;
+                c = o.typeCodeAnsi ? c == Integer.MIN_VALUE ? 0 : -c : c;
+                boolean compatible = e.kind.code != null && e.kind.code == c || (c == 1 || c == 8 || c == 11 || c == 96) && e.kind.isText();
+                if (!compatible) {
+                    throw wrong(no + "TYPE is " + c + ", which is not the external datatype " + e.kind.written + " of VAR");
+                }
+                code = c;
+            }
+            long length;
+            if (entry.length != null) {
+                if (entry.length != effective) {
+                    throw wrong(no + "LENGTH is " + entry.length + ", but the host variable has " + effective + " bytes");
+                }
+                length = effective;
+            } else if (o.typeCodeAnsi) {
+                throw wrong(no + "LENGTH is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)");
+            } else {
+                length = effective;
+            }
+            return new long[] {code, length};
+        }
+
+        /** `Executing::ansi_values`: the values of the items of the USING descriptor, for the bind variables of a statement, by their names; null for NULL. */
         List<CobolDescription.Pair<String, String>> ansiValues(Sql s, String text, List<String> names, Long rows) {
-            throw notYet("the descriptors of ANSI dynamic SQL of Pro*COBOL: " + shortly(s.text));
+            OracleOptions o = s.oracle == null ? new OracleOptions() : s.oracle;
+            AnsiKey key = ansiKey(s.usingAnsi);
+            AnsiArea area = ansiArea(key);
+            if (names.size() != area.count) {
+                throw wrong("not supported: " + shortly(text) + " has " + names.size() + " bind variables, but the descriptor " + key.name() + " has COUNT " + area.count + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 10.2, 10-18)");
+            }
+            List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
+            for (int i = 0; i < names.size(); i++) {
+                AnsiEntry entry = area.items.get(i);
+                String name = names.get(i);
+                String what = "the DATA of VALUE " + (i + 1) + " of the descriptor " + key.name();
+                if (entry.data == null) {
+                    throw ansiNotSet(what);
+                }
+                Host host = ansiTyped(o, entry.kind, entry.data.host());
+                ansiExternal(o, what, host.occurrence(1), entry);
+                long count;
+                if (rows != null) {
+                    ansiArray(area, rows, what);
+                    entry.fits(rows, what);
+                    count = rows;
+                } else {
+                    entry.fits(1, what);
+                    count = 1;
+                }
+                for (long at = 1; at <= count; at++) {
+                    String value;
+                    if (entry.data.values() != null) {
+                        value = at - 1 < entry.data.values().size() ? entry.data.values().get((int) (at - 1)) : null;
+                    } else {
+                        value = hostValue(host.occurrence(at));
+                    }
+                    boolean isNull;
+                    if (entry.indicator == null) {
+                        isNull = false;
+                    } else if (entry.indicator.values() != null) {
+                        isNull = at - 1 < entry.indicator.values().size() && entry.indicator.values().get((int) (at - 1)) < 0;
+                    } else {
+                        isNull = number(ansiPlace(entry.indicator.ref(), at)).signum() < 0;
+                    }
+                    String n;
+                    if (name != null) {
+                        n = count == 1 ? name : name + "(" + at + ")";
+                    } else {
+                        n = count == 1 ? "?" + (i + 1) : "?" + (i + 1) + "(" + at + ")";
+                    }
+                    out.add(new CobolDescription.Pair<>(n, isNull ? null : value));
+                }
+            }
+            return out;
         }
 
-        /** `Executing::ansi_put_rows` */
+        /** `Executing::ansi_put_rows`: puts rows into the items of the INTO descriptor. False if a NULL has no indicator, as for a host variable. */
         boolean ansiPutRows(Sql s, List<List<CobolDescription.Cell>> rows, Long array) {
-            throw notYet("the descriptors of ANSI dynamic SQL of Pro*COBOL: " + shortly(s.text));
+            OracleOptions o = s.oracle == null ? new OracleOptions() : s.oracle;
+            AnsiKey key = ansiKey(s.intoAnsi);
+            AnsiArea area = ansiArea(key);
+            if (array != null) {
+                ansiArray(area, array, "the descriptor " + key.name());
+                if (rows.size() > array) {
+                    throw wrong("not supported: " + rows.size() + " rows for the descriptor " + key.name() + ", which has FOR " + array + ": " + shortly(s.text));
+                }
+            }
+            // What the data of each item is for, which does not change from row to row.
+            List<long[]> kinds = new ArrayList<>();
+            for (int j = 0; j < area.items.size(); j++) {
+                AnsiEntry entry = area.items.get(j);
+                String what = "the DATA of VALUE " + (j + 1) + " of the descriptor " + key.name();
+                if (entry.data == null) {
+                    // Without DATA the value stays in the item, by its TYPE and LENGTH, set or from DESCRIBE OUTPUT, for
+                    // GET DESCRIPTOR (Pro*COBOL Programmer's Guide 10.2, 10-4, 10-5); Sample Program 12 sets only TYPE and
+                    // LENGTH before its FETCH (10-24).
+                    if (entry.kind == null || entry.length == null) {
+                        throw wrong("not supported: " + what + ", as neither DATA nor TYPE and LENGTH are set, which the FETCH needs (Pro*COBOL Programmer's Guide 10.2, 10-4)");
+                    }
+                    // The Oracle code, for RETURNED_LENGTH: with TYPE_CODE=ANSI the negative of one, and CHARACTER VARYING (12) is VARCHAR2 (10-3).
+                    int c = entry.kind;
+                    long code = !o.typeCodeAnsi ? c : c == 12 ? 1 : c < 0 ? -(long) c : 96;
+                    long l = entry.length;
+                    kinds.add(new long[] {code, l < 0 ? 0 : l});
+                    entry.fits(array == null ? 1 : array, what);
+                    continue;
+                }
+                Host host = ansiTyped(o, entry.kind, entry.data.host());
+                kinds.add(ansiExternal(o, what, host.occurrence(1), entry));
+                entry.fits(array == null ? 1 : array, what);
+            }
+            for (int i = 0; i < rows.size(); i++) {
+                List<CobolDescription.Cell> row = rows.get(i);
+                long at = array != null ? i + 1 : 1;
+                if (row.size() != area.count) {
+                    throw wrong("a row in the description of the input has " + row.size() + " values, but the descriptor " + key.name() + " has COUNT " + area.count + ": " + shortly(s.text));
+                }
+                for (int j = 0; j < row.size(); j++) {
+                    AnsiEntry entry = area.items.get(j);
+                    CobolDescription.Cell cell = row.get(j);
+                    long code = kinds.get(j)[0];
+                    long length = kinds.get(j)[1];
+                    if (cell.is == CobolDescription.Cell.Is.NULL && entry.indicator == null) {
+                        // As for a host variable without an indicator.
+                        if (!o.unsafeNull) {
+                            return false;
+                        }
+                        if (entry.data != null && entry.data.values() == null) {
+                            Place p = ansiPlace(entry.data.host(), at);
+                            m.notKnown(p, "a NULL, which Pro*COBOL leaves as it is with UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)");
+                        }
+                        ansiPut(entry, AnsiFetched.NULL, i, array != null);
+                        continue;
+                    }
+                    switch (cell.is) {
+                        case DATETIME -> throw new IllegalStateException("answers with dates are refused without OpenESQL");
+                        case BOOLEAN -> throw new IllegalStateException("answers with true or false are refused for descriptors");
+                        case NULL -> {
+                            ansiPut(entry, AnsiFetched.NULL, i, array != null);
+                            if (entry.indicator.ref() != null) {
+                                setPlace(ansiPlace(entry.indicator.ref(), at), ansiNumber(-1));
+                            }
+                        }
+                        default -> {
+                            CobolDescription.Value v = cell.value;
+                            String text = v.isText() ? v.text : null;
+                            long textLength = text == null ? 0 : text.getBytes(StandardCharsets.UTF_8).length;
+                            boolean isCut = text != null && textLength > length;
+                            // "It is undefined for fixed-length character types" (10-12, 10-19).
+                            Long returnedLength = (code == 1 || code == 8) && text != null && !isCut ? Long.valueOf(textLength) : null;
+                            if (entry.returnedLength != null) {
+                                if (returnedLength == null) {
+                                    throw wrong("not supported: RETURNED_LENGTH of VALUE " + (j + 1) + " of the descriptor " + key.name() + ", as it is undefined for fixed-length character types, and not told for others (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-19)");
+                                }
+                                setPlace(ansiPlace(entry.returnedLength, at), ansiNumber(returnedLength));
+                            }
+                            if (entry.data != null && entry.data.values() == null) {
+                                Host h = ansiTyped(o, entry.kind, entry.data.host()).occurrence(at);
+                                long indicated;
+                                CobolDescription.Pair<CobolDescription.Value, Long> f = fitted(s, h, v, array != null);
+                                if (f != null) {
+                                    setHost(h, f.first);
+                                    truncated = true;
+                                    indicated = f.second;
+                                } else {
+                                    setHost(h, v);
+                                    indicated = 0;
+                                }
+                                if (entry.indicator != null && entry.indicator.ref() != null) {
+                                    setPlace(ansiPlace(entry.indicator.ref(), at), ansiNumber(indicated));
+                                }
+                                ansiPut(entry, new AnsiFetched(false, v, indicated, returnedLength), i, array != null);
+                            } else {
+                                // The value is kept for GET DESCRIPTOR, cut to the length of the item.
+                                CobolDescription.Value value = v;
+                                if (isCut) {
+                                    int end = 0;
+                                    int bytes = 0;
+                                    for (int k = 0; k < text.length(); ) {
+                                        int cp = text.codePointAt(k);
+                                        int n = new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8).length;
+                                        if (bytes + n > length) {
+                                            break;
+                                        }
+                                        bytes += n;
+                                        k += Character.charCount(cp);
+                                        end = k;
+                                    }
+                                    truncated = true;
+                                    value = CobolDescription.Value.text(text.substring(0, end));
+                                }
+                                long indicator = isCut ? textLength : 0;
+                                if (entry.indicator != null && entry.indicator.ref() != null) {
+                                    setPlace(ansiPlace(entry.indicator.ref(), at), ansiNumber(indicator));
+                                }
+                                ansiPut(entry, new AnsiFetched(false, value, indicator, returnedLength), i, array != null);
+                            }
+                        }
+                    }
+                }
+            }
+            return true;
         }
 
-        /** `Executing::ansi_describe` */
-        void ansiDescribe(Sql s) {
-            throw notYet("the descriptors of ANSI dynamic SQL of Pro*COBOL: " + shortly(s.text));
+        /** `Executing::ansi_describe`: what DESCRIBE INPUT | OUTPUT puts into a descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15, 10-16). */
+        void ansiDescribe(Sql s, AnsiDescriptor d, boolean isInput, String text, List<CobolDescription.Column> columns) {
+            AnsiKey key = ansiKey(d);
+            AnsiArea area = ansiArea(key);
+            List<AnsiEntry> items = new ArrayList<>();
+            if (isInput) {
+                // "Only COUNT and NAME are implemented for bind variables in this version" (10-16).
+                Binds b = bindsOf(text);
+                if (!b.outputs().isEmpty() || b.strange()) {
+                    throw wrong("not supported: DESCRIBE INPUT of " + shortly(text) + ", which has RETURNING ... INTO: the manual does not say whether its bind variables are those of the input descriptor (Pro*COBOL Programmer's Guide 10.2, 10-15)");
+                }
+                for (String name : b.inputs()) {
+                    AnsiEntry e = new AnsiEntry();
+                    e.name = name;
+                    items.add(e);
+                }
+            } else {
+                if (columns == null) {
+                    throw wrong("the description of the input needs an answer with `columns` for " + shortly(s.text));
+                }
+                for (CobolDescription.Column c : columns) {
+                    CobolDescription.OracleColumn o = c.oracle;
+                    if (o == null) {
+                        throw wrong("the description of the input needs `oracle-type` and `oracle-length` for the column " + c.name + " of " + shortly(s.text));
+                    }
+                    // "The default size is set at 128" (10-20).
+                    int end = 0;
+                    int bytes = 0;
+                    for (int k = 0; k < c.name.length(); ) {
+                        int cp = c.name.codePointAt(k);
+                        bytes += new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8).length;
+                        if (bytes > 128) {
+                            break;
+                        }
+                        k += Character.charCount(cp);
+                        end = k;
+                    }
+                    AnsiEntry e = new AnsiEntry();
+                    e.kind = o.kind;
+                    e.length = o.length;
+                    e.octetLength = o.octetLength;
+                    e.precision = o.precision;
+                    e.scale = o.scale;
+                    e.nullable = o.nullable;
+                    e.name = c.name.substring(0, end);
+                    e.characterSet = o.characterSet;
+                    e.national = o.national;
+                    e.internalLength = o.internalLength;
+                    items.add(e);
+                }
+            }
+            if (items.size() > area.most) {
+                throw wrong("not supported: " + items.size() + " items for the descriptor " + key.name() + ", which has WITH MAX " + area.most + " (Pro*COBOL Programmer's Guide 10.2, 10-10)");
+            }
+            area.count = items.size();
+            area.items = items;
         }
 
         // -- the LOBs of Pro*COBOL (sql/lob.rs) -----------------------------------------------------------------
@@ -6083,9 +7023,19 @@ final class CobolSql {
      * one between RETURNING and INTO. A question mark has no name (null).
      */
     static CobolDescription.Pair<List<String>, List<String>> binds(String text) {
+        Binds b = bindsOf(text);
+        return new CobolDescription.Pair<>(b.inputs, b.outputs);
+    }
+
+    /** What `binds` gives: the inputs, the outputs, and `strange`, whether a bind variable is between RETURNING and INTO. */
+    record Binds(List<String> inputs, List<String> outputs, boolean strange) {
+    }
+
+    static Binds bindsOf(String text) {
         int[] b = text.codePoints().toArray();
         List<String> inputs = new ArrayList<>();
         List<String> outputs = new ArrayList<>();
+        boolean strange = false;
         boolean returning = false;
         boolean into = false;
         int depth = 0;
@@ -6133,14 +7083,18 @@ final class CobolSql {
                 }
                 if (into) {
                     outputs.add(name);
-                } else if (!returning) {
+                } else if (returning) {
+                    strange = true;
+                } else {
                     inputs.add(name);
                 }
                 i = end;
             } else if (c == '?') {
                 if (into) {
                     outputs.add(null);
-                } else if (!returning) {
+                } else if (returning) {
+                    strange = true;
+                } else {
                     inputs.add(null);
                 }
                 i += 1;
@@ -6161,7 +7115,7 @@ final class CobolSql {
                 i += 1;
             }
         }
-        return new CobolDescription.Pair<>(inputs, outputs);
+        return new Binds(inputs, outputs, strange);
     }
 
     private static boolean isAsciiAlphabetic(int c) {
