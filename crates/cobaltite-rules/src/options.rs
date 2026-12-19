@@ -2362,7 +2362,7 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
 const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("NOACCEPTREFRESH", ""), ("NOACTUALPARAMS", ""), ("NOAMODE", ""), ("NOASSIGNPRINTER", ""), ("NOAUTOLOCK", ""), ("NOBS2000", ""), ("BWZSTAR", ""),
     ("NOCALLRECOVERY", ""), ("CANCEL", ""), ("NOCMPR2", ""), ("COBOLDIR", ""), ("NODB2", ""), ("NOEXECSQLFLAG", ""), ("NOHOSTRW", ""), ("NOXMLGEN", ""), ("NOCOMP", ""), ("COMP", "BINARY"), ("COMP6", "2"),
-    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("COPYSEARCH", "MF"), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
+    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
     ("NODIRECTIVESINCOMMENTS", ""), ("NOFASTCALL", ""), ("NOFASTLINK", ""), ("FASTSORT", ""), ("FCD3", ""), ("NOFCDREG", ""),
     ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
@@ -2957,9 +2957,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // defaults (GUID-958A71F1, HRCDRHCDIRC9); COMPAT and NOPRESERVECASE are refused.
         ("XMLPARSE", Some("XMLSS")) => Effect::None,
         ("PRESERVECASE", _) if is_plain => Effect::None,
-        // Where copybooks are looked for, from the folder of the source or the current one
-        // (GUID-FBE3DF53 of Visual COBOL 11.0), is told by the paths of the project here, as for
-        // COPYPATH; nor is a name of a source given without its extension (HRCDRHCDIR4X).
+        // Where copybooks are looked for first, the folder of the source or the current one
+        // (GUID-FBE3DF53 of Visual COBOL 11.0), is done by the dialect of the grammars, as COPYEXT
+        // is. No name of a source is given without its extension (HRCDRHCDIR4X).
         ("COPYSEARCH", Some("MF" | "RM" | "RM-EXPANDED")) | ("OSEXT", Some(_)) => Effect::None,
         // `-INC` and `++INCLUDE` are not read (they need LIBRARIAN and PANVALET, which are
         // refused), so neither how a period in their names is taken (GUID-EDF17D22) nor whether

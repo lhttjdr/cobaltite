@@ -1,0 +1,7 @@
+id: GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0a
+page: GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0 INTO
+versions: 11.0
+place: procedure
+note: SQL Server only
+---
+EXEC SQL [ FOR :host_integer ] [ AT db_name ] INTO :hvar [ "," :hvar ] ... result-set-generating-dml-statement END-EXEC

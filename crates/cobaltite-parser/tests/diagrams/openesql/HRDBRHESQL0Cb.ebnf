@@ -1,0 +1,6 @@
+id: HRDBRHESQL0Cb
+page: HRDBRHESQL0C DESCRIBE, format 2
+versions: 11.0
+place: procedure
+---
+EXEC SQL DESCRIBE CURSOR cursor_name INTO :sqlda_struct END-EXEC

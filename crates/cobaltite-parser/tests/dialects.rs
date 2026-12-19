@@ -1584,6 +1584,35 @@ fn flags_of_micro_focus() {
     assert!(texts.iter().any(|t| t == "END-IF: Micro Focus with FLAG\"OSVS\" and FLAGAS\"S\" does not take this if statement, as OSVS does not have it."), "{texts:?}");
 }
 
+/// "A nonnumeric literal can be enclosed in parentheses" in a relation condition, boxed OSVS VSC2 and
+/// not MF (HRLHLHPDF60A, of every version: compatibility-notes.md, Note 22), on either side, as the rule
+/// names none. It needs no word, so it is there without a directive (HRLHLHNOTN); FLAG reports it
+/// only for the dialects which have neither icon: ANS85 and ISO2002. COBOL370, OS390 and ENTCOBOL
+/// have all that is boxed VSC2 (HRLHLHNOTN), and MF every icon.
+#[test]
+fn literals_in_parentheses_in_relations() {
+    let with = |set: &str, statement: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 X PIC X(4).\nPROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n"
+        );
+        let r = parse(&source, "MF");
+        assert!(!skipped_statement(r.tree.as_ref().unwrap()), "{set}{statement}");
+        objections(&source, "MF")
+    };
+    for statement in ["IF X = ('A') DISPLAY X.", "IF ('A') = X DISPLAY X.", "IF ('A') NOT = ('B') DISPLAY X."] {
+        assert_eq!(with("", statement), [""; 0], "{statement}");
+        for flag in ["OSVS", "VSC2", "COBOL370", "OS390", "ENTCOBOL", "MF"] {
+            assert_eq!(with(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), statement), [""; 0], "{flag}: {statement}");
+        }
+        for flag in ["ANS85", "ISO2002"] {
+            assert!(!with(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), statement).is_empty(), "{flag}: {statement}");
+        }
+    }
+    // Two objects in parentheses are an abbreviated combined condition, which all have.
+    assert_eq!(with("$SET FLAG\"ANS85\" FLAGAS\"S\"\n", "IF X = ('A' OR 'B') DISPLAY X."), [""; 0]);
+}
+
 /// FLAG of the other dialects which have icons on the boxes of the Language Reference (HRLHLHNOTN
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
@@ -4568,6 +4597,81 @@ fn forms_of_sql99_of_pro_cobol() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// Oracle's own SQL in the statements of Pro*COBOL: each form is reported before the first release
+/// whose SQL Reference has it, as the SQL of a version of Pro*COBOL is that of the SQL Reference of
+/// its release. The pages are in the module forms of pro_cobol: "What's New" (to 11.2), "Changes in
+/// This Release" (from 12.1) and the syntax diagrams of the statements.
+#[test]
+fn oracle_sql_of_pro_cobol() {
+    let mut failures: Vec<String> = Vec::new();
+    let at = |version: &str, sql: &str| -> Vec<String> {
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
+        let config = ParserConfig { format: SourceFormat::FREE, strict: Some(dialect), ..Default::default() };
+        let source = program("01 X PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    // The statement, the form, the release before the first which has it, and that release.
+    let forms: &[(&str, &str, &str, &str)] = &[
+        ("SELECT A INTO :X FROM T SAMPLE (10)", "SAMPLE", "8.0.5", "8.1.5"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T START WITH B IS NULL CONNECT BY PRIOR A = B ORDER SIBLINGS BY A", "ORDER SIBLINGS BY", "8.1.7", "9.0"),
+        ("INSERT ALL INTO T (A) VALUES (B) INTO U (A) VALUES (B) SELECT B FROM V", "the multitable INSERT", "8.1.7", "9.0"),
+        ("SELECT A INTO :X FROM T AS OF SCN :X WHERE B = 1", "the flashback query", "9.0", "9.2"),
+        ("SELECT A INTO :X FROM T VERSIONS BETWEEN SCN 1 AND 2", "the versions query", "9.2", "10.1"),
+        ("DECLARE C CURSOR FOR SELECT A, S FROM T MODEL DIMENSION BY (A) MEASURES (B S) RULES (S[1] = 0)", "MODEL", "9.2", "10.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T CONNECT BY NOCYCLE PRIOR A = B", "CONNECT BY NOCYCLE", "9.2", "10.1"),
+        ("DECLARE C CURSOR FOR SELECT CONNECT_BY_ROOT A FROM T CONNECT BY PRIOR A = B", "CONNECT_BY_ROOT", "9.2", "10.1"),
+        ("INSERT INTO T (A) VALUES (1) LOG ERRORS INTO E ('X') REJECT LIMIT 10", "LOG ERRORS", "10.1", "10.2"),
+        ("DECLARE C CURSOR FOR SELECT * FROM T PIVOT (SUM(A) FOR B IN (1, 2))", "PIVOT and UNPIVOT", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR SELECT * FROM T UNPIVOT (A FOR B IN (C, D))", "PIVOT and UNPIVOT", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T FOR UPDATE SKIP LOCKED", "SKIP LOCKED", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR WITH Q (A) AS (SELECT B FROM T) SELECT A FROM Q", "the recursive WITH", "11.1", "11.2"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T, LATERAL (SELECT B FROM U WHERE U.K = T.K)", "LATERAL", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T CROSS APPLY (SELECT B FROM U WHERE U.K = T.K)", "CROSS APPLY and OUTER APPLY", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A FETCH FIRST 5 ROWS ONLY", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A OFFSET 5 ROWS", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT * FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X+) DEFINE X AS A > 0)", "MATCH_RECOGNIZE", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS JSON", "IS JSON", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT J.A FROM T, JSON_TABLE(T.D, '$' COLUMNS (A NUMBER PATH '$.a')) J", "JSON_TABLE", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A, SUM(B) OVER W FROM T WINDOW W AS (ORDER BY A)", "the WINDOW clause", "19", "20"),
+        ("DECLARE C CURSOR FOR SELECT * FROM GRAPH_TABLE (G MATCH (P) COLUMNS (P.A AS A))", "GRAPH_TABLE", "21", "23"),
+        ("SELECT 1 INTO :X", "SELECT without FROM", "21", "23"),
+        ("UPDATE T SET A = U.A FROM U WHERE T.K = U.K", "FROM or USING of UPDATE and DELETE", "21", "23"),
+        ("DELETE FROM T FROM U WHERE T.K = U.K", "FROM or USING of UPDATE and DELETE", "21", "23"),
+        ("UPDATE T SET A = 1 RETURNING OLD A INTO :X", "OLD and NEW in RETURNING", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A, COUNT(*) FROM T GROUP BY ALL", "GROUP BY ALL", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T QUALIFY B = 1", "QUALIFY", "23", "26"),
+    ];
+    for &(sql, what, before, since) in forms {
+        let found = at(before, sql);
+        let expected = format!("Pro*COBOL {before} does not have {what}");
+        let came = format!(", which came with {since}, as the SQL of each version is that of the SQL Reference of its release (");
+        if !(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(&came)) {
+            failures.push(format!("{sql} at {before}: {found:?}"));
+        }
+        let found = at(since, sql);
+        if !found.is_empty() {
+            failures.push(format!("{sql} at {since}: {found:?}"));
+        }
+    }
+    // Not these forms: the FETCH of the precompiler, a subquery in DELETE and UPDATE, the QUALIFY
+    // function of the analytic views (12.2).
+    for sql in [
+        "FETCH NEXT C INTO :X",
+        "FETCH NEXT ROWSET FROM C FOR 10 ROWS INTO :X",
+        "DELETE FROM T WHERE A IN (SELECT B FROM U)",
+        "UPDATE T SET A = (SELECT B FROM U) RETURNING A INTO :X",
+        "DECLARE C CURSOR FOR SELECT A FROM T WHERE QUALIFY(A, B) = 1",
+    ] {
+        let found = at("19", sql);
+        if !found.is_empty() {
+            failures.push(format!("{sql} at 19: {found:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 /// The list of reserved words of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference,
 /// A89856-01) breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the Wayback
 /// Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE, from
@@ -4616,6 +4720,9 @@ fn reserved_words_of_open_esql() {
     keyword("DECLARE CURSORTYPE CURSOR FOR SELECT A FROM T", "CURSORTYPE");
     keyword("PREPARE QUERY FROM :X", "QUERY");
     keyword("EXECUTE QUERY", "QUERY");
+    // The name of DESCRIBE, in both of its formats (HRDBRHESQL0C).
+    keyword("DESCRIBE QUERY INTO :X", "QUERY");
+    keyword("DESCRIBE SELECT LIST FOR QUERY INTO :X", "QUERY");
     keyword("SELECT A INTO :X FROM FETCHBUFFER", "FETCHBUFFER");
     odbc("SELECT A INTO :X FROM DOMAIN", "DOMAIN");
     odbc("UPDATE T SET ASSERTION = 1", "ASSERTION");
@@ -4626,4 +4733,37 @@ fn reserved_words_of_open_esql() {
     none("01 HENV PIC S9(9) COMP-5.", "GET HENV INTO :HENV");
     // Without OpenESQL, nothing.
     assert_eq!(at(false, x, "SELECT A INTO :X FROM DOMAIN"), Vec::<String>::new());
+}
+
+/// OpenESQL: with `--strict` and `--sql openesql` what the grammar takes beyond the syntax
+/// diagrams of the statements of 埋め込み SQL 文 (HRDBRHESQL25 of Visual COBOL 11.0) is reported,
+/// where no other of those pages has it; the samples of each page are in the `flagged:` lines of
+/// tests/diagrams/openesql. Here: what is said, and that the SQL which goes to the driver, as
+/// CREATE TABLE, is not checked, nor anything without OpenESQL.
+#[test]
+fn syntax_of_open_esql() {
+    let at = |open_esql: bool, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).\n01 Y PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    assert_eq!(at(true, "FETCH ABSOLUTE 2 C1 INTO :X"), ["ABSOLUTE 2: OpenESQL does not take this (HRDBRHESQL0I of Visual COBOL 11.0)."]);
+    assert_eq!(at(true, "AT DB1 OPEN C1"), [format!(
+        "AT in this statement: OpenESQL does not take this ({} of Visual COBOL 11.0).",
+        "HRDBRHESQL05, HRDBRHESQL06, HRDBRHESQL08, HRDBRHESQL0A, HRDBRHESQL0B, HRDBRHESQL0I, HRDBRHESQL0K, \
+         HRDBRHESQL0R, HRDBRHESQL0S, HRDBRHESQL0T, HRDBRHESQL10, HRDBRHESQL11, GUID-39A10776-1CF9-498F-8FD0-200901420695, \
+         GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0, GUID-AA126AF6-2606-4761-BB75-556E77930D79, \
+         GUID-B5756FC8-94C3-4853-AE01-E970C5D90AB4 and BKDBDBESQLS027"
+    )]);
+    // FROM :hvar after INTO :sqlda (HRDBRHESQL0M).
+    assert_eq!(at(true, "PREPARE S1 INTO :Y FROM :X"), Vec::<String>::new());
+    assert_eq!(at(true, "PREPARE S1 INTO :Y FROM 'SELECT A FROM T'"), ["FROM what is not a host variable: OpenESQL does not take this (HRDBRHESQL0M of Visual COBOL 11.0)."]);
+    // What goes to the driver.
+    assert_eq!(at(true, "CREATE TABLE T (A CHAR(1))"), Vec::<String>::new());
+    assert_eq!(at(true, "DELETE FROM T WHERE A = 1"), Vec::<String>::new());
+    // Without OpenESQL.
+    assert_eq!(at(false, "FETCH ABSOLUTE 2 C1 INTO :X"), Vec::<String>::new());
 }

@@ -1,0 +1,6 @@
+id: HRDBRHESQL09a
+page: HRDBRHESQL09 DECLARE DATABASE
+versions: 11.0
+place: procedure
+---
+EXEC SQL DECLARE db_name DATABASE END-EXEC

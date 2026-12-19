@@ -1,0 +1,7 @@
+id: BKDBDBESQLS027a
+page: BKDBDBESQLS027 PERSIST
+versions: 11.0
+place: procedure
+note: xml_destination is "一重または二重の引用符で囲んだ、識別子、ホスト変数、またはリテラル"
+---
+EXEC SQL [ AT db_name ] PERSIST cursor_name TO xml_destination END-EXEC

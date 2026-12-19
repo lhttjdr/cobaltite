@@ -15,6 +15,20 @@ pub fn generate_sql(lines: usize) -> String {
     s
 }
 
+/// A program of that many paragraphs, each with an `EXEC SQL` whose `END-EXEC` is missing, as when it
+/// stands past column 72 of a fixed-format line which the compiler reads as a longer one. Each of these
+/// statements is then read up to the end of the source.
+pub fn generate_unterminated(paragraphs: usize) -> String {
+    let mut s = String::from(HEAD);
+    for n in 0..paragraphs {
+        s.push_str(&format!(
+            "       P{n:05}.\n           EXEC SQL UPDATE CUSTOMER SET WS-STATE = 'A'\n               WHERE ID = :WS-ID\n           MOVE 1 TO WS-ID.\n"
+        ));
+    }
+    s.push_str("       END PROGRAM MADEUP.\n");
+    s
+}
+
 /// A program with only the paragraph of this number.
 pub fn generate_sql_paragraph(n: usize) -> String {
     format!("{HEAD}{}       END PROGRAM MADEUP.\n", PARAGRAPHS[n % PARAGRAPHS.len()].replace("NNNN", "0000"))

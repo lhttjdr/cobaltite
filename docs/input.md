@@ -366,6 +366,15 @@ as many elements as ARRAYLEN says, and the block is executed once (6-11, 6-12): 
 elements, as `NAMES(1)`. The manual has such tables only as input, so an answer which sets one with
 `sets` is refused.
 
+A block of PL/SQL, or `CALL`, which gives back NULL has `{ null = true }` in `sets`, as
+`sets = { COMM = { null = true } }`. With an indicator the host variable is left as it is and the
+indicator gets -1, as a value sets it to 0 (G 6-2, 6-9). Without one it is ORA-01405 with SQLSTATE
+22002, whatever UNSAFE_NULL is, as the option "has no effect on host variables in an embedded PL/SQL
+block" (14-30); the host variable is left, and as the manual does not tell what the other host
+variables of the block get then, none is set, and the interpreter ends a program which uses one of
+them before it is given a value (a compiled program refuses the block when it gives back others as
+well). It is the same with `[database]`.
+
 Pro*COBOL treats a group of two items at level 49 as a VARCHAR only with `VARCHAR=YES`; with the
 default `VARCHAR=NO` it is a group of two host variables. A VARCHAR of `PIC N` or `PIC G` is
 refused (G 4-21, 14-31).
@@ -695,6 +704,15 @@ key-preserved (CREATE VIEW, and ORA-01752 of DELETE), which functions are aggreg
 UPDATE which refers to an expression does, of which the manual says only that it cannot "update base
 table rows". For these the answer tells what happens.
 
+A subquery with a `FOR UPDATE` or `FOR READ ONLY` clause, or with what is not parsed in it, such as a
+MODEL clause or `WITH READ ONLY`, is one of which the manual does not tell whether its rows can be
+changed: of `FOR UPDATE` the SQL Language Reference 23 (SELECT) says only that it is "in general not
+supported on views", and that it can succeed where the optimizer merges the view. Only the database of
+[`[database]`](#a-database-for-procobol) decides it, and an answer cannot stand for it: without a
+database the statement is refused when it is executed. Oracle Database Free 23 gave ORA-00907 to `FOR
+UPDATE` and `FOR READ ONLY` there, ORA-42399 to `WITH READ ONLY` and ORA-01732 to MODEL
+(apps/cobaltite-cli/tests/oracle/subquery.cbl).
+
 ### Statements of Pro*COBOL which are refused
 
 These are refused, with the reason, because the manuals do not say what they do. "G" is the
@@ -712,10 +730,6 @@ Pro\*COBOL 10.2 Programmer's Guide.
   SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
   26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
   bind arrays".
-- A subquery as the table of INSERT, UPDATE and DELETE with a `FOR UPDATE` or `FOR READ ONLY` clause,
-  or with what is not parsed in it, such as a MODEL clause or `WITH READ ONLY`. Of `FOR UPDATE` the SQL
-  Language Reference 23 (SELECT) says only that it is "in general not supported on views", and that it
-  can succeed where the optimizer merges the view; the others would have to be told apart first.
 
 ### REQUEST BEGIN, REQUEST END and BOOLEAN of Pro*COBOL
 
@@ -802,6 +816,41 @@ Not reported, as the Oracle8 SQL Reference 8.0 has them already, or they have no
   `DECLARE TABLE`: none has a syntax of its own.
 - E021-04 and E021-05, `CHARACTER_LENGTH` and `OCTET_LENGTH`, which Oracle has as `LENGTH` and `LENGTHB`
   (Table B-2 of 9.0.1 and 11.1): a call of a function, which may be one of the user.
+
+### Oracle's own SQL in Pro*COBOL
+
+The forms of Oracle's own SQL in the same statements are reported in the same way, before the first
+release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes in This Release" (from
+12.1) and the syntax diagram of the statement (test `oracle_sql_of_pro_cobol`; the pages are in
+`crates/cobaltite-grammars/src/pro_cobol/forms.rs`). The SQL References were compared for each word
+(`reference/oracle`, 8.0 to 26):
+
+| Form | First release |
+| --- | --- |
+| `SAMPLE` | 8.1.5 (`sample_clause`, 7-542; the `SAMPLE` of 8.0 is that of `ANALYZE`) |
+| `ORDER SIBLINGS BY`; `INSERT ALL` and `INSERT FIRST` | 9.0 (17-10; 16-56) |
+| `AS OF SCN`, `AS OF TIMESTAMP` | 9.2 (18-4, 18-6) |
+| `VERSIONS BETWEEN`; `MODEL`; `CONNECT BY NOCYCLE`; `CONNECT_BY_ROOT` | 10.1 (19-6; 19-10; 9-3; 4-6) |
+| `LOG ERRORS` | 10.2 (17-44) |
+| `PIVOT`, `UNPIVOT`; `SKIP LOCKED` | 11.1 (19-7; 19-13) |
+| the recursive `WITH`: a list of columns after the name of a query | 11.2 (19-5) |
+| `WITH FUNCTION` and `PROCEDURE`; `LATERAL`; `CROSS APPLY`, `OUTER APPLY`; `OFFSET` and `FETCH FIRST` or `NEXT` in a query; `MATCH_RECOGNIZE`; `IS JSON`; `JSON_TABLE` | 12.1 (19-17; 19-22; 19-32; 19-41; 19-44; 6-21; 7-154) |
+| `WINDOW` | 20 (p. xxxii) |
+| `GRAPH_TABLE`; `SELECT` without `FROM`; `FROM` or `USING` of `UPDATE` and `DELETE`; `OLD` and `NEW` in `RETURNING`; `GROUP BY ALL` | 23 |
+| `QUALIFY` | 26 |
+
+The `FETCH` of the precompiler (`FETCH NEXT C`, `FETCH NEXT ROWSET FROM C FOR n ROWS`) is not the row
+limiting clause, nor `QUALIFY(...)` of the analytic views (12.2) the `QUALIFY` of 26. The grammar takes the
+flashback clause (`AS OF`, `VERSIONS BETWEEN`) and the partition of a join after a table, so neither is
+taken for an alias; `PRIOR` of `CONNECT BY`, `ALL` of `INSERT ALL` and `GROUP BY ALL`, and the `FROM` or
+`USING` of a join of `UPDATE` and `DELETE` are not names, so not reported as reserved words of PL/SQL.
+
+Not checked: the calls of functions (regular expressions, `LISTAGG`, the JSON functions other than
+`IS JSON` and `JSON_TABLE`, the vector functions), as a function may be one of the user; the SQL macros
+(19), which are declarations of functions; `CONTAINERS` (12.1) and `SHARDS` (18); the analytic views and
+hierarchies (12.2, 18); the pseudocolumns `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), which are
+names before it; `GROUP BY` by an alias or position (23), whose syntax is that of older releases; and
+`TRUE` and `FALSE` as values (23), which can be names before it.
 
 ### Programs of one source
 
@@ -982,19 +1031,26 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - `SELECT ... INTO` fetches one row more than it takes: none is "not found", two are `-2112` with `21000`
   (SQL-02112 of Table 8-4), or with `SELECT_ERROR=NO` the first.
 - A block of PL/SQL (`EXECUTE BEGIN ... END; END-EXEC`) and `CALL` give back what they assign to their host
-  variables; in the block a host variable is one bind variable wherever it is.
-- `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction and the connection. Dynamic SQL of methods 1 to 3
-  is executed as well; `PREPARE` only keeps the text, which the database parses when it is executed.
+  variables; in the block a host variable is one bind variable wherever it is. `CALL` is the CALL of SQL,
+  as it is (G E-9), so that a name which is not there is ORA-06576; with `INTO` the value which the
+  function returns goes into its host variable as a row of a query does, NULL as well (6-16).
+- `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction and the connection. `COMMIT COMMENT 'text'`, also
+  with `RELEASE`, `ROLLBACK TO SAVEPOINT`, and `COMMIT` and `ROLLBACK FORCE`, which end an in-doubt
+  distributed transaction and leave the current one (G E-11, E-56), are given to the database as they are. Oracle
+  Database Free 23 gives ORA-00922 to `FORCE 'text', integer`, which its SQL Language Reference 23 has
+  (COMMIT, FORCE Clause). Dynamic SQL of methods 1 to 3 is executed as well; `PREPARE` only keeps the
+  text, which the database parses when it is executed.
 
 Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
-handles and `EXEC SQL VAR`, `RETURNING`, `CALL ... INTO`, `FOR UPDATE`, `CURRENT OF`, scrollable cursors and
-`FETCH` other than `NEXT`, `FORCE` and `COMMENT`, a block which gives back NULL, and columns of dates, times
+handles and `EXEC SQL VAR`, `RETURNING`, `FOR UPDATE`, `CURRENT OF`, scrollable cursors and
+`FETCH` other than `NEXT`, and columns of dates, times
 and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
 `apps/cobaltite-cli/tests/oracle` with it, interpreted and compiled, and with their answers instead of it:
-each does the same.
+each does the same. A program without answers is of what only the database decides, and is refused without
+it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run.
 
 ### OpenESQL
 

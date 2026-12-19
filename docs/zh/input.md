@@ -284,6 +284,8 @@ LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数�
 
 `EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。`EXECUTE ... USING` 中有一个宿主表带 `ARRAYLEN ... EXECUTE` 时，其中每个宿主变量都必须是这样的表或标量，否则程序有错，因为 Pro*COBOL 在预编译时报错（6-13）。PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中的宿主表整体传入，或按 ARRAYLEN 所说的元素个数传入，块只执行一次（6-11、6-12）：`with` 给出各元素，写作 `NAMES(1)`。手册中这样的表只作输入，所以用 `sets` 设置它的回答会被拒绝。
 
+交回 NULL 的 PL/SQL 块或 `CALL`，在 `sets` 中写 `{ null = true }`，例如 `sets = { COMM = { null = true } }`。有指示变量时，宿主变量保持原样，指示变量得到 -1；交回值时则设为 0（G 6-2、6-9）。没有指示变量时是 ORA-01405，SQLSTATE 22002，与 UNSAFE_NULL 无关，因为该选项“has no effect on host variables in an embedded PL/SQL block”（14-30）；该宿主变量保持原样。手册没有说明此时块的其他宿主变量得到什么，所以一个也不设置；程序在给它们赋值之前使用其中之一，解释器就结束程序（同时还交回其他宿主变量的块，编译后的程序会拒绝）。有 `[database]` 时也一样。
+
 Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
 
 宿主变量是组时，其指示变量可以是组（可以比数据项少，对应前面的数据项），也可以是基本指示变量表；宿主表是组时，可以是一个基本指示变量表（G 4-20、7-15）。基本宿主表的更短基本指示变量表仍会被拒绝。
@@ -355,13 +357,14 @@ Method 4 在这里的其他做法：
 
 INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），它的行就是其基表的行，和视图一样。按 SQL Language Reference 23（CREATE VIEW 的“Notes on Updatable Views”以及 DELETE），查询中带有集合运算符、DISTINCT、聚合或分析函数、GROUP BY、ORDER BY、CONNECT BY 或 START WITH 子句，或者列列表中有子查询的视图，其行只能通过 INSTEAD OF 触发器修改，而子查询没有这种触发器；这些语句的子查询也根本不能带 ORDER BY（DELETE）。数据库会拒绝这样的语句，所以它的答案必须是错误（负的 SQLCODE），给出其他 SQLCODE 的答案是描述文件的错误。HAVING 和 GROUP BY 一样处理，因为它的行是分组；聚合函数是该手册列表（“Aggregate Functions”）中的那些，分析函数由 `OVER` 识别；`FROM` 中的查询也会检查。连接、其他函数（数据库中可能有用户定义的聚合函数）和表达式的行会怎样，取决于数据库：哪些表是 key-preserved（CREATE VIEW，以及 DELETE 的 ORA-01752）、哪些函数是聚合函数、引用表达式的 UPDATE 做什么（手册只说不能“update base table rows”）。对这些情况，由答案说明发生什么。
 
+带有 `FOR UPDATE` 或 `FOR READ ONLY` 子句的子查询，或者其中有未被解析的内容（例如 MODEL 子句或 `WITH READ ONLY`）的子查询，手册没有说明其行能否修改：关于 `FOR UPDATE`，SQL Language Reference 23（SELECT）只说它“in general not supported on views”，在优化器合并视图时可能成功。只有 [`[database]`](#procobol-的数据库) 的数据库能决定，答案不能代替它：没有数据库时，该语句在执行时被拒绝。Oracle Database Free 23 对其中的 `FOR UPDATE` 和 `FOR READ ONLY` 给出 ORA-00907，对 `WITH READ ONLY` 给出 ORA-42399，对 MODEL 给出 ORA-01732（apps/cobaltite-cli/tests/oracle/subquery.cbl）。
+
 ### 被拒绝的 Pro*COBOL 语句
 
 以下语句会被拒绝并给出理由，因为手册没有说明它们做什么。“G” 指 Pro\*COBOL 10.2 Programmer's Guide。
 
 - 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
 - `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
-- 作为 INSERT、UPDATE 和 DELETE 的表的子查询，带有 `FOR UPDATE` 或 `FOR READ ONLY` 子句，或者其中有未被解析的内容，例如 MODEL 子句或 `WITH READ ONLY`。关于 `FOR UPDATE`，SQL Language Reference 23（SELECT）只说它“in general not supported on views”，在优化器合并视图时可能成功；其他的要先能区分出来。
 
 ### Pro*COBOL 的 REQUEST BEGIN、REQUEST END 和 BOOLEAN
 
@@ -411,6 +414,28 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - F831，带 `ORDER BY` 的 `FOR UPDATE`：“FOR UPDATE Clause”（4-503）列出了它“cannot be used with”的结构，其中没有 `ORDER BY`。只是没有说明，所以不报告。
 - F441、F442 和 F801，表达式的集函数、带 `DISTINCT` 的和带外部引用的；F481，`IS NULL`（8.1.5 表 B-1 中的 SQL92 Intermediate 48）；F561，完整的值表达式；F555，秒的小数部分，只在 9.0 的日期时间类型和字面量中，作为 F051 和在 `DECLARE TABLE` 中报告：都没有自己的语法。
 - E021-04 和 E021-05，`CHARACTER_LENGTH` 和 `OCTET_LENGTH`，Oracle 用 `LENGTH` 和 `LENGTHB` 代替（9.0.1 和 11.1 的表 B-2）：是函数调用，可能是用户自己的函数。
+
+### Pro*COBOL 中 Oracle 自己的 SQL
+
+同样的语句中 Oracle 自己的 SQL 形式也以同样的方式报告：在最早有该形式的发行版之前报告，依据其 SQL Reference 的“What's New”（到 11.2 为止）或“Changes in This Release”（从 12.1 起）以及该语句的语法图（测试 `oracle_sql_of_pro_cobol`；页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 中）。逐词比较了 SQL Reference 8.0 至 26（`reference/oracle`）：
+
+| 形式 | 最早的发行版 |
+| --- | --- |
+| `SAMPLE` | 8.1.5（`sample_clause`，7-542；8.0 的 `SAMPLE` 是 `ANALYZE` 的） |
+| `ORDER SIBLINGS BY`；`INSERT ALL` 和 `INSERT FIRST` | 9.0（17-10；16-56） |
+| `AS OF SCN`、`AS OF TIMESTAMP` | 9.2（18-4、18-6） |
+| `VERSIONS BETWEEN`；`MODEL`；`CONNECT BY NOCYCLE`；`CONNECT_BY_ROOT` | 10.1（19-6；19-10；9-3；4-6） |
+| `LOG ERRORS` | 10.2（17-44） |
+| `PIVOT`、`UNPIVOT`；`SKIP LOCKED` | 11.1（19-7；19-13） |
+| 递归 `WITH`：查询名之后的列列表 | 11.2（19-5） |
+| `WITH FUNCTION` 和 `PROCEDURE`；`LATERAL`；`CROSS APPLY`、`OUTER APPLY`；查询中的 `OFFSET` 和 `FETCH FIRST` 或 `NEXT`；`MATCH_RECOGNIZE`；`IS JSON`；`JSON_TABLE` | 12.1（19-17；19-22；19-32；19-41；19-44；6-21；7-154） |
+| `WINDOW` | 20（第 xxxii 页） |
+| `GRAPH_TABLE`；没有 `FROM` 的 `SELECT`；`UPDATE` 和 `DELETE` 的 `FROM` 或 `USING`；`RETURNING` 中的 `OLD` 和 `NEW`；`GROUP BY ALL` | 23 |
+| `QUALIFY` | 26 |
+
+预编译器的 `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）不是行限制子句，分析视图的 `QUALIFY(...)`（12.2）也不是 26 的 `QUALIFY`。语法在表之后接受闪回子句（`AS OF`、`VERSIONS BETWEEN`）和连接的分区，所以它们都不会被当作别名；`CONNECT BY` 的 `PRIOR`、`INSERT ALL` 和 `GROUP BY ALL` 的 `ALL`，以及 `UPDATE` 和 `DELETE` 连接用的 `FROM` 或 `USING` 不是名字，所以不会作为 PL/SQL 保留字报告。
+
+不检查的：函数调用（正则表达式、`LISTAGG`、`IS JSON` 和 `JSON_TABLE` 以外的 JSON 函数、向量函数），因为函数可能是用户自己的；SQL 宏（19），它们是函数声明；`CONTAINERS`（12.1）和 `SHARDS`（18）；分析视图和层次结构（12.2、18）；伪列 `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`（10.1），在此之前它们是名字；按别名或位置的 `GROUP BY`（23），其语法与旧发行版相同；以及作为值的 `TRUE` 和 `FALSE`（23），在此之前它们可以是名字。
 
 ### 同一源文件的程序
 
@@ -482,12 +507,12 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 
 - `OPEN` 执行查询但不取任何行；之后每个 `FETCH` 取自己的那一行。因此某一行的错误随该行的 `FETCH` 出现，选择列表中的 `NEXTVAL` 只对取到的行求值。`SQLERRD(3)` 计到目前为止取到的行数。
 - `SELECT ... INTO` 比它能接收的多取一行：没有行为"未找到"，两行为 `-2112` 和 `21000`（表 8-4 的 SQL-02112），`SELECT_ERROR=NO` 时取第一行。
-- PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。
-- `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
+- PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
+- `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
 
-尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`、`RETURNING`、`CALL ... INTO`、`FOR UPDATE`、`CURRENT OF`、可滚动游标和 `NEXT` 以外的 `FETCH`、`FORCE` 和 `COMMENT`、交回 NULL 的块，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`、`RETURNING`、`FOR UPDATE`、`CURRENT OF`、可滚动游标和 `NEXT` 以外的 `FETCH`，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
 
-解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。
+解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。
 
 ### OpenESQL
 

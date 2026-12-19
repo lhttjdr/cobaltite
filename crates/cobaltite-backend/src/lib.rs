@@ -345,7 +345,7 @@ fn find(retained: &Retained, model: &Model, settings: &ParserSettings) -> Result
     Ok(Found {
         programs: index::programs(retained, model),
         calls: index::calls(retained, model),
-        copies: index::copies(retained, settings),
+        copies: index::copies(retained, settings)?,
         skipped: index::skipped(retained),
         tables: index::tables(retained, model),
         names: semantics::messages(retained, model),

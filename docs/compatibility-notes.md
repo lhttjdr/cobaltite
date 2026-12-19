@@ -271,6 +271,12 @@ appendix of embedded SQL statements, and its "What's New"):
   14-13 of the 11.1 guide), of which the guide names only the joins: a `JOIN` outside PL/SQL. The other
   forms of SQL99 are reported by the SQL Reference of each release, and from 11.1 without
   COMMON_PARSER=YES those new in SQL99 ([input.md](input.md#sql99-in-the-sql-of-procobol)).
+- Oracle's own SQL in these statements, by the SQL Reference of each release: `SAMPLE` (8.1.5),
+  `ORDER SIBLINGS BY` and `INSERT ALL` (9.0), `AS OF` (9.2), `VERSIONS BETWEEN`, `MODEL`, `NOCYCLE` and
+  `CONNECT_BY_ROOT` (10.1), `LOG ERRORS` (10.2), `PIVOT`, `UNPIVOT` and `SKIP LOCKED` (11.1), the recursive
+  `WITH` (11.2), `LATERAL`, `APPLY`, `FETCH FIRST`, `MATCH_RECOGNIZE`, `IS JSON` and `JSON_TABLE` (12.1),
+  `WINDOW` (20), `GRAPH_TABLE`, `SELECT` without `FROM`, the joins of `UPDATE` and `DELETE`, `OLD` and `NEW`
+  in `RETURNING` and `GROUP BY ALL` (23), `QUALIFY` (26) ([input.md](input.md#oracles-own-sql-in-procobol)).
 - 12.2: names of database objects of up to 128 bytes, before it 30 ("Changes in This Release" of the
   12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names of cursors and
   statements "can be any length", of which the first 30 (31 for cursors) count (2-5, 6-22 of 10.2).
@@ -368,6 +374,29 @@ open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenES
 Visual COBOL 3.0 and 6.0 on microfocus.com; nothing was found on what `SET :H = OPTION` with a value means, nor on the character
 of `DATEDELIM` without quotes, which is not taken.
 
+With `--strict` and `sql = "openesql"` the statements are checked against their syntax diagrams: the 50 of the
+HRDBRHESQL pages and the 12 of the other pages under 埋め込み SQL 文 (`SAVEPOINT`, `SAVE TRANSACTION`, `RELEASE
+SAVEPOINT`, `RESET CONNECTION`, `GET DIAGNOSTICS`, `DECLARE STATEMENT`, `INTO`, `SET host_variable`, `GET NEXT
+RESULT SET`, `SYNCPOINT`, `PERSIST` and `SET ERRORMAP`), each transcribed once in
+`crates/cobaltite-parser/tests/diagrams/openesql` (the test `diagrams_of_open_esql`). Each sentence which a diagram
+makes is taken; for this `PERSIST` and `SET :H OPTION` without `=` (the example of SET host_variable) were added to
+the grammar. What the grammar takes beyond the diagrams, where no other of these pages has it either, is reported:
+`FOR` where the page does not draw it (`OPEN`, the positioned `DELETE`, a statement in `DECLARE CURSOR`, which
+"FOR 句を使用しないでください" of HRDBRHESQL04), `FOR` with a number, `AT` where the page does not draw it, `AT`
+with a host variable (HRDBRHESQL09) or before `FOR`, and, in the statements which OpenESQL processes itself, what
+other precompilers have: the options of Db2 in `DECLARE CURSOR` and `FETCH`, cursor variables, `INTO` of `OPEN`,
+`CALL` and `EXECUTE`, ANSI dynamic SQL, `WHENEVER ... STOP`, `DO` and `GO TO`, `COMMIT HOLD`, `COMMENT` and
+`FORCE`, the options of `CONNECT` of Pro\*COBOL, a `SET` of a register (HRDBRHESQL0H: the `SET` of a database
+goes through `EXECUTE IMMEDIATE`), and options of `SET OPTION` and items of `GET DIAGNOSTICS` which the pages do
+not have. The `flagged:` lines of the specs are the samples, with the pages. SQL which goes to the driver is not
+checked: the query, a condition, the values of `INSERT`, and a statement which no page has, as `CREATE TABLE`.
+Where a diagram is drawn otherwise than its page means, the spec says so in its `note`: `:result_hvar` of `CALL`
+and `EXECSP` without `=`, `OPTIMIZE FOR n ROWS` of `DECLARE CURSOR` drawn as a fourth query, the value of `SET
+OPTION`; `select_list` of SELECT INTO, drawn as optional, is required (`known:` of HRDBRHESQL0Ta). The keywords of
+OpenESQL (HRDBRHESQL14: 130 of its own, 239 of ODBC; BKDBDBESQLS010) are reported as names of cursors, of prepared
+statements (of `PREPARE`, `EXECUTE` and `DESCRIBE`) and of database objects (the test `reserved_words_of_open_esql`).
+The pages of the other versions are not compared yet.
+
 <a id="note-21"></a>
 
 ## Note 21: `SYNCHRONIZED` with Micro Focus
@@ -421,7 +450,18 @@ other pages of it (COBOL for UNIX HP MPE/iX 5.0, MFE 2.0, NX 5.1 WS1, NX 6.0, RE
 
 No directive allows either form. The pages of `DIALECT`, `OSVS`, `VSC2`, `ENTCOBOL`, `COBOL370`, `ANS85`, `MF`,
 `OS390`, `COMP` and `IBMCOMP` (137 places in all the folders) say nothing about `STRING`, parentheses or relation
-conditions. `OSVS` and `VSC2` only allow the literal, and `DIALECT"ENTCOBOL"` sets `NOOSVS` and `NOVSC2`
-(HRCDRHCDIRB5), so under it not even that. The expressions of JVM and .NET COBOL (GUID-CF8F85BD, VC 3.0 to 11.0
+conditions. `DIALECT"ENTCOBOL"` sets `NOOSVS` and `NOVSC2` (HRCDRHCDIRB5), but these directives only reserve
+words (HRLHLHNOTN), so they change nothing here. The expressions of JVM and .NET COBOL (GUID-CF8F85BD, VC 3.0 to 11.0
 ja) allow `(expression)`, but a relation there is between two arithmetic expressions, whose operands are numeric
 or of a type with that operator, and they are not native code.
+
+What Cobaltite does: `STRING` into a numeric item and an alphanumeric item in parentheses in a relation are
+refused when the program is lowered, with no directive, with `OSVS` and with `VSC2` (tests
+`string_into_a_number_is_refused` and `alphanumeric_items_in_parentheses_are_refused` in
+`crates/cobaltite-interp/tests/micro_focus.rs`). A nonnumeric literal in parentheses is taken on either side
+of the relation, as the rule names no side, and without a directive, as it needs no word (HRLHLHNOTN).
+`FLAG` with `FLAGAS"S"` or `"E"` reports it for `ANS85` and `ISO2002`, which have neither icon of its box;
+not for `OSVS`, `VSC2` and `MF`, nor for `COBOL370`, `OS390` and `ENTCOBOL`, which have all that is boxed
+VSC2 (HRLHLHNOTN). Tests: `literals_in_parentheses_in_relations` in `crates/cobaltite-parser/tests/dialects.rs`
+and `literals_in_parentheses_are_compared` in `crates/cobaltite-interp/tests/micro_focus.rs`. Two objects in
+parentheses, as `X = ('A' OR 'B')`, are an abbreviated combined condition, which all dialects have.

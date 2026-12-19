@@ -1,0 +1,6 @@
+id: HRDBRHESQL27a
+page: HRDBRHESQL27 GET HENV
+versions: 11.0
+place: procedure
+---
+EXEC SQL GET HENV INTO :hvar END-EXEC

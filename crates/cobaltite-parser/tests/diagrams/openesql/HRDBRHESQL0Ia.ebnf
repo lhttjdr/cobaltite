@@ -3,6 +3,18 @@ page: HRDBRHESQL0I FETCH
 versions: 11.0
 place: procedure
 note: the diagram ends in `END EXEC`, which is END-EXEC in every other diagram and in the examples of the page
+flagged: EXEC SQL FETCH SENSITIVE C1 INTO :ID1 END-EXEC | Db2; HRDBRHESQL0I has no SENSITIVE
+flagged: EXEC SQL FETCH ABSOLUTE 2 C1 INTO :ID1 END-EXEC | Db2; HRDBRHESQL0I has PREVIOUS, LAST, PRIOR, FIRST and NEXT
+flagged: EXEC SQL FETCH RELATIVE :ID2 C1 INTO :ID1 END-EXEC | Db2; not in HRDBRHESQL0I
+flagged: EXEC SQL FETCH CURRENT C1 INTO :ID1 END-EXEC | Db2; not in HRDBRHESQL0I
+flagged: EXEC SQL FETCH NEXT ROWSET FROM C1 FOR 2 ROWS INTO :ID1 END-EXEC | Db2; FOR :host_integer goes before FETCH (HRDBRHESQL0I)
+flagged: EXEC SQL FETCH FROM C1 INTO :ID1 END-EXEC | Db2; HRDBRHESQL0I has no FROM
+flagged: EXEC SQL FETCH :ID2 INTO :ID1 END-EXEC | a cursor variable of Pro*COBOL; HRDBRHESQL0I has cursor_name
+flagged: EXEC SQL FETCH C1 INTO DESCRIPTOR :ID1 END-EXEC | Db2; HRDBRHESQL0I has USING DESCRIPTOR
+flagged: EXEC SQL FETCH C1 USING SQL DESCRIPTOR :ID1 END-EXEC | ANSI dynamic SQL of Pro*COBOL; not in HRDBRHESQL0I
+flagged: EXEC SQL FOR 2 FETCH C1 INTO :ID1 END-EXEC | the pages of FOR have :host_integer
+flagged: EXEC SQL AT DB1 FOR :ID2 FETCH C1 INTO :ID1 END-EXEC | the pages draw FOR before AT
+flagged: EXEC SQL AT :ID2 FETCH C1 INTO :ID1 END-EXEC | db_name is "ホスト変数ではなく、識別子" (HRDBRHESQL09)
 ---
 EXEC SQL [ FOR :host_integer ] [ AT db_name ] FETCH [ PREVIOUS | LAST | PRIOR | FIRST | NEXT ] cursor_name
   [ USING DESCRIPTOR :sqlda_struct

@@ -36,6 +36,8 @@ pub struct ParseOptions {
     /// [`PreprocessingParser`].
     pub preprocessing: bool,
     pub copybook_paths: Vec<PathBuf>,
+    /// See [`cobaltite_parser::ParserConfig::working_folder`].
+    pub working_folder: Option<PathBuf>,
     /// Extensions which make a file a copybook, also when looking one up.
     pub copybook_extensions: Vec<String>,
     /// Warn about what this dialect does not have.
@@ -227,6 +229,10 @@ impl Parser for GrammarParser {
                 parse.messages().warn(None, problem);
             }
         }
+        // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
+        if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
+            parse.messages().warn(None, cut);
+        }
         parse.done();
 
         if !accepted && parse.messages().errors.is_empty() {
@@ -288,6 +294,7 @@ impl Parser for PreprocessingParser {
             format: opts.format,
             preprocessing: true,
             copybook_paths: opts.copybook_paths.clone(),
+            working_folder: opts.working_folder.clone(),
             tab_length: opts.tab_length,
             tab_stops: opts.tab_stops.clone(),
             build_trees: true,

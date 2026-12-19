@@ -59,15 +59,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         };
         let chosen = |at: &[usize]| -> Vec<Bind> { at.iter().map(|&i| binds[i].clone()).collect() };
-        // What a block of PL/SQL gave back, for the host variables.
-        let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Value)>> {
+        // What a block of PL/SQL gave back, for the host variables: NULL is `None` (6-2, 14-30).
+        let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
             let mut sets = Vec::new();
             for (&i, after) in at.iter().zip(given) {
-                match &after.value {
-                    None if binds[i].value.is_none() => {}
-                    None => return wrong(format!("not supported with a database yet: a block of PL/SQL which gives back NULL: {}", short(&s.text))),
-                    Some(v) => sets.push((item_name(&hosts[i].name), value_of(v, after.number).or_else(wrong)?)),
-                }
+                let value = match &after.value {
+                    None => None,
+                    Some(v) => Some(value_of(v, after.number).or_else(wrong)?),
+                };
+                sets.push((item_name(&hosts[i].name), value));
             }
             Ok(sets)
         };
@@ -79,6 +79,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let is_open = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_none()));
         let select_error = s.oracle.is_none_or(|o| o.select_error);
         let declared = self.program.cursor;
+        let returns_number = s.into.first().is_some_and(|h| self.is_number(h));
         let db = self.session.database.as_mut().expect("it is opened");
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
@@ -100,13 +101,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 db.connect(&user, &password, using.as_deref()).map(|()| done(None))
             }
             SqlAction::Execute if first == "COMMIT" || first == "ROLLBACK" => {
-                if has("FORCE") || has("COMMENT") {
-                    return refuse("FORCE and COMMENT");
-                }
-                if has("TO") {
-                    // ROLLBACK TO SAVEPOINT, which the database knows.
-                    let (t, _) = to_bind(&s.text)?;
-                    db.execute(&t, &mut []).map(|_| done(None))
+                if has("TO") || has("FORCE") || has("COMMENT") {
+                    // ROLLBACK TO SAVEPOINT, COMMIT COMMENT, and COMMIT and ROLLBACK FORCE of an
+                    // in-doubt distributed transaction, which the database executes as they are
+                    // (G E-11, E-56). RELEASE is not of the database: it comes only after COMMENT
+                    // (E-11; not with TO and FORCE, E-56), and then disconnects after the commit.
+                    let text = s.text.trim_end();
+                    let release = has("RELEASE") && text.get(text.len().saturating_sub(7)..).is_some_and(|w| w.eq_ignore_ascii_case("RELEASE"));
+                    let text = if release { text[..text.len() - 7].trim_end() } else { text };
+                    let (t, _) = to_bind(text)?;
+                    db.execute(&t, &mut []).and_then(|_| if release { db.disconnect() } else { Ok(()) }).map(|()| done(None))
                 } else {
                     let ended = if first == "COMMIT" { db.commit() } else { db.rollback() };
                     ended.and_then(|()| if has("RELEASE") { db.disconnect() } else { Ok(()) }).map(|()| done(None))
@@ -136,21 +140,51 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
                 db.execute(&t, &mut chosen(&at)).map(|n| done(changes.then_some(n)))
             }
-            // A block of PL/SQL, or CALL, which gives back the values of its host variables.
+            // A block of PL/SQL, or CALL, which gives back the values of its host variables. CALL
+            // is the CALL of SQL, as it is (G E-9): with INTO, the value which the function returns
+            // is one more bind variable, and the row which `returned` puts into it.
             SqlAction::Call => {
-                if !s.into.is_empty() {
-                    return refuse("CALL ... INTO");
-                }
                 let t = match first {
                     "EXECUTE" => s.text.splitn(2, ' ').nth(1).unwrap_or_default().to_string(),
-                    "CALL" => format!("BEGIN {}; END;", s.text.splitn(2, ' ').nth(1).unwrap_or_default()),
                     _ => s.text.clone(),
                 };
-                let (t, at) = to_bind(&t)?;
-                let mut given = chosen(&at);
+                let (mut t, names) = bound(&t).or_else(wrong)?;
+                let returns = match s.into.as_slice() {
+                    [] => None,
+                    [one] => Some(one),
+                    _ => return refuse("CALL ... INTO with more than one host variable"),
+                };
+                // For each bind variable, which host variable of the statement it is; `None` for
+                // that of INTO.
+                let is = |h: &Host<M::Place>, n: &str| h.name.trim_start_matches(':').eq_ignore_ascii_case(n);
+                let mut places = Vec::new();
+                for n in &names {
+                    match hosts.iter().position(|h| is(h, n)) {
+                        Some(i) => places.push(Some(i)),
+                        None if returns.is_some_and(|h| is(h, n)) => places.push(None),
+                        None => return wrong(format!("not supported with a database yet: host variables which are not those of the statement: {text}")),
+                    }
+                }
+                // `bound` takes INTO away, as that of a query; here it is one more bind variable.
+                if returns.is_some() {
+                    t = format!("{} INTO :{}", t.trim_end(), places.len() + 1);
+                    places.push(None);
+                }
+                let mut given: Vec<Bind> = places.iter().map(|p| match p {
+                    Some(i) => binds[*i].clone(),
+                    None => Bind { value: None, number: returns_number },
+                }).collect();
                 match db.execute(&t, &mut given) {
                     Err(e) => Err(e),
-                    Ok(_) => Ok(Answer::of_database(None, sets(&at, &given)?, Ending::default())),
+                    Ok(_) => {
+                        let (at, back): (Vec<usize>, Vec<Bind>) = places.iter().zip(&given).filter_map(|(p, b)| Some(((*p)?, b.clone()))).unzip();
+                        let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
+                            None => None,
+                            Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
+                            Some(Bind { value: Some(v), number }) => Some(vec![vec![Cell::Value(value_of(v, *number).or_else(wrong)?)]]),
+                        };
+                        Ok(Answer::of_database(row, sets(&at, &back)?, Ending::default()))
+                    }
                 }
             }
             // It is parsed when it is executed.

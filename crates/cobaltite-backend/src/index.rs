@@ -1,11 +1,11 @@
 //! What the index of a project has about a file: which programs it has, what
 //! they call and copy, and what is wrong or was not understood.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use cobaltite_api::{CallEntry, CopyEntry, Message, ParseResult, ParserSettings, Place, ProgramEntry, Severity, SkippedEntry, TableEntry};
-use cobaltite_cobol::copybooks::locate_by_name;
+use cobaltite_api::{ApiError, CallEntry, CopyEntry, Message, ParseResult, ParserSettings, Place, ProgramEntry, Severity, SkippedEntry, TableEntry};
+use cobaltite_cobol::{library_folders, locate_in_library, locate_in_order, Extensions, FirstFolder};
 use cobaltite_core::sources::canonical_name;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::dataflow::sql_tables;
@@ -13,7 +13,7 @@ use cobaltite_semantics::{not_understood, text_of, Model};
 
 use crate::convert::Retained;
 use crate::semantics::place;
-use crate::session::copybook_paths;
+use crate::session::{copybook_paths, syntax_of};
 
 fn visit(node: &Rc<Tree>, f: &mut dyn FnMut(&Rc<Tree>)) {
     f(node);
@@ -131,10 +131,20 @@ pub(crate) fn tables(retained: &Retained, model: &Model) -> Vec<TableEntry> {
     out
 }
 
-/// The COPY statements, also those in copybooks. The extensions of copybooks
+/// The COPY statements, also those in copybooks, with the file which each copies. With
+/// preprocessing that which the preprocessor took, none where it took none (missing, or refused);
+/// without, the file which the dialect would take, in its order (see
+/// [`cobaltite_grammars::dialects::Dialect::copy_first_folder`]). The extensions of copybooks
 /// must have been set (see `CobolFiles`).
-pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Vec<CopyEntry> {
+pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Result<Vec<CopyEntry>, ApiError> {
     let paths = copybook_paths(settings);
+    let dialect = (!settings.preprocessing).then(|| syntax_of(settings)).transpose()?;
+    let first = dialect.as_ref().map_or(FirstFolder::OfSource, |d| d.copy_first_folder());
+    let from_environment = dialect.as_ref().is_some_and(|d| d.copy_library_from_environment());
+    let working = match &*settings.directives_folder {
+        "" => std::env::current_dir().ok(),
+        folder => Some(PathBuf::from(folder)),
+    };
     let mut out = Vec::new();
     if let Some(tree) = &retained.tree {
         visit(tree, &mut |n| {
@@ -144,7 +154,18 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Vec<Copy
             let Some(name) = n.child_named("textName").map(|t| text_of(&t)) else { return };
             let library = n.child_named("libraryName").map(|t| text_of(&t));
             let at = place(retained, n);
-            let path = locate_by_name(&name, library.as_deref(), at.resource.as_deref().map(Path::new), &paths);
+            let source = at.resource.as_deref().map(Path::new);
+            let path = match settings.preprocessing {
+                true => n.copybook().map(Path::to_path_buf),
+                // One which the dialect refuses (COPYSEARCH"RM", a library whose variable is not
+                // set) has none, as with preprocessing.
+                false => match library.as_deref() {
+                    Some(l) if from_environment => {
+                        library_folders(l, working.as_deref()).and_then(|f| locate_in_library(&name, source, &f, &Extensions::Any)).ok().flatten()
+                    }
+                    _ => locate_in_order(&name, library.as_deref(), source, first, working.as_deref(), &paths, &Extensions::Any).ok().flatten(),
+                },
+            };
             out.push(CopyEntry {
                 name: unquoted(&name).unwrap_or(&name).to_string(),
                 library,
@@ -154,7 +175,7 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Vec<Copy
             });
         });
     }
-    out
+    Ok(out)
 }
 
 /// EXEC SQL INCLUDE statements leave nothing in the tree when they are
@@ -179,36 +200,51 @@ pub(crate) fn add_sql_includes(result: &ParseResult, copies: &mut Vec<CopyEntry>
         });
     }
     for m in &result.messages {
-        if let Some(name) = m.text.strip_prefix("Missing SQL include file ") {
+        // The name, without where the parser looked for it.
+        if let Some(name) = m.text.strip_prefix("Missing SQL include file ").and_then(|rest| rest.split(';').next()) {
             let place = Place { resource: Some(result.file.clone()), ..Default::default() };
             copies.push(CopyEntry { name: name.to_string(), library: None, path: None, place });
         }
     }
 }
 
-/// The parser only tells the name of a missing copybook. Says where it is
-/// asked for as well.
-pub(crate) fn place_missing_copybooks(retained: &Retained, settings: &ParserSettings, messages: &mut Vec<Message>) {
+/// The parser only tells the name of a missing copybook ("Missing copybook X", "... X in LIB",
+/// then maybe where it looked). Says where it is asked for as well, with what the parser told
+/// after the name. Each message goes with one COPY which copies no file, in order.
+pub(crate) fn place_missing_copybooks(retained: &Retained, settings: &ParserSettings, messages: &mut Vec<Message>) -> Result<(), ApiError> {
     const MISSING: &str = "Missing copybook ";
     if !messages.iter().any(|m| m.text.starts_with(MISSING)) {
-        return;
+        return Ok(());
     }
-    let missing: Vec<CopyEntry> = copies(retained, settings).into_iter().filter(|c| c.path.is_none()).collect();
+    let mut missing: Vec<CopyEntry> = copies(retained, settings)?.into_iter().filter(|c| c.path.is_none()).collect();
+    // What follows the name and library in the message, if it is that of the COPY.
+    let after = |text: &str, c: &CopyEntry| -> Option<String> {
+        let rest = text.strip_prefix(MISSING)?;
+        let rest = [c.name.clone(), format!("'{}'", c.name), format!("\"{}\"", c.name)].iter().find_map(|n| rest.strip_prefix(n.as_str()))?;
+        let rest = match &c.library {
+            Some(library) => rest.strip_prefix(" in ")?.strip_prefix(library.as_str())?,
+            None => rest,
+        };
+        (rest.is_empty() || rest.starts_with(';')).then(|| rest.to_string())
+    };
+    let mut placed = Vec::new();
     messages.retain(|m| {
-        let Some(rest) = m.text.strip_prefix(MISSING) else { return true };
-        let name = rest.rsplit_once(" in ").map_or(rest, |(n, _)| n);
-        !missing.iter().any(|c| c.name == unquoted(name).unwrap_or(name))
+        let Some((at, hint)) = missing.iter().enumerate().find_map(|(i, c)| after(&m.text, c).map(|h| (i, h))) else { return true };
+        let c = missing.remove(at);
+        placed.push(Message {
+            severity: Severity::Warning,
+            text: format!("The copybook {} was not found{hint}", c.name),
+            line: c.place.line,
+            column: c.place.column,
+            start: c.place.start,
+            end: c.place.end,
+            token_text: Some(c.name),
+            resource: c.place.resource,
+        });
+        false
     });
-    messages.extend(missing.into_iter().map(|c| Message {
-        severity: Severity::Warning,
-        text: format!("The copybook {} was not found", c.name),
-        line: c.place.line,
-        column: c.place.column,
-        start: c.place.start,
-        end: c.place.end,
-        token_text: Some(c.name),
-        resource: c.place.resource,
-    }));
+    messages.extend(placed);
+    Ok(())
 }
 
 pub(crate) fn skipped(retained: &Retained) -> Vec<SkippedEntry> {

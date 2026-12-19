@@ -214,6 +214,12 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     }
     cobaltite_runtime::charset::set(if meta.programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(meta.programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
+    // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
+    if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
+        if let Err(e) = cobaltite_runtime::configuration::start(first.windows) {
+            end_before(&e);
+        }
+    }
     // As `cobaltite run` does.
     let stdout = io::stdout();
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };

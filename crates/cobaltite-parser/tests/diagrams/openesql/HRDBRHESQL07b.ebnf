@@ -3,6 +3,10 @@ page: HRDBRHESQL07 CONNECT, format 2
 versions: 11.0
 place: procedure
 note: `'/'password` is drawn with nothing between them, as `user-.password` of format 1
+flagged: EXEC SQL CONNECT 'U1' IN SYSDBA MODE END-EXEC | Pro*COBOL; not in HRDBRHESQL07
+flagged: EXEC SQL CONNECT 'U1' ALTER AUTHORIZATION 'P2' END-EXEC | Pro*COBOL; not in HRDBRHESQL07
+flagged: EXEC SQL CONNECT AS N1 END-EXEC | Hitachi; not in HRDBRHESQL07
+flagged: EXEC SQL CONNECT 'U1' . 'P1' END-EXEC | the dot is of format 1 of HRDBRHESQL07; format 2 has IDENTIFIED BY and /
 ---
 EXEC SQL CONNECT user [ IDENTIFIED BY password | "/" ~ password ] [ AT db_name ] [ USING data_source ]
   [ WITH [ NO ] PROMPT ] [ RETURNING output_connection ] END-EXEC

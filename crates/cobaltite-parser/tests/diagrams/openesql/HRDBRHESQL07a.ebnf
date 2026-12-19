@@ -3,6 +3,9 @@ page: HRDBRHESQL07 CONNECT, format 1
 versions: 11.0
 place: procedure
 note: `user-.password` is drawn with nothing between them: the user and the password in one, as the example of format 1 moves 'username.password' to the host variable of USER
+flagged: EXEC SQL CONNECT END-EXEC | each format of HRDBRHESQL07 has more
+flagged: EXEC SQL CONNECT TO 'DS1' USER 'U1' IDENTIFIED BY 'P1' END-EXEC | IDENTIFIED BY is of format 2 of HRDBRHESQL07, not of CONNECT TO
+flagged: EXEC SQL AT DB1 CONNECT TO 'DS1' END-EXEC | CONNECT has AS db_name (HRDBRHESQL07); not AT before it
 ---
 EXEC SQL CONNECT TO [ data_source ] [ AS db_name ] USER [ user [ "." ~ password ] ]
   [ WITH [ NO ] PROMPT ] [ RETURNING output_connection ] END-EXEC

@@ -2,5 +2,6 @@ id: HRDBRHESQL07c
 page: HRDBRHESQL07 CONNECT, format 3
 versions: 11.0
 place: procedure
+flagged: EXEC SQL CONNECT WITH NO PROMPT END-EXEC | format 3 of HRDBRHESQL07 has WITH PROMPT
 ---
 EXEC SQL CONNECT WITH PROMPT [ RETURNING output_connection ] END-EXEC

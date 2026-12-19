@@ -1,0 +1,9 @@
+id: HRDBRHESQL0Ga
+page: HRDBRHESQL0G EXECUTE
+versions: 11.0
+place: procedure
+flagged: EXEC SQL EXECUTE S1 INTO :ID1 END-EXEC | Db2 and Pro*COBOL; not in HRDBRHESQL0G
+flagged: EXEC SQL EXECUTE S1 USING :ID1 FOR 2 ROWS END-EXEC | Db2; FOR :host_integer goes before EXECUTE (HRDBRHESQL0G)
+---
+EXEC SQL [ FOR :host_integer ] EXECUTE prepared_stmt_name
+  [ USING DESCRIPTOR :sqlda_struct | USING :hvar [ "," :hvar ] ... ] END-EXEC
