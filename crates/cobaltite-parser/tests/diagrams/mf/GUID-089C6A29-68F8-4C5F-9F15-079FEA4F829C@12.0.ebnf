@@ -1,0 +1,9 @@
+id: GUID-089C6A29-68F8-4C5F-9F15-079FEA4F829C
+page: ULENGTH, of the English pages of Visual COBOL 12.0 (ulength_guid-089c6a29)
+versions: 12.0
+place: procedure
+template: DISPLAY {}.
+icons: ENT MF | the line of icons of the page
+note: 12.0 adds argument-2 and argument-3, the starting byte position and byte length of a substring. The drawing leaves out the parentheses, which 11.0 draws; they are written, as a function with arguments has them (Function-identifier).
+---
+FUNCTION ULENGTH "(" argument-1 [ argument-2 [ argument-3 ] ] ")"

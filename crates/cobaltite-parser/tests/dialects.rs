@@ -835,8 +835,7 @@ fn micro_focus_does_not_have_these() {
     let fd = "FILE SECTION. FD F. 01 R. 05 K PIC X(5).";
     let ws = "WORKING-STORAGE SECTION. 01 A PIC X(8). 01 N PIC 9(4). 01 B PIC 9(4).";
     let names = "CONFIGURATION SECTION. SPECIAL-NAMES.";
-    let json = "WORKING-STORAGE SECTION. 01 A PIC X(80). 01 G. 05 F1 PIC X.";
-    let cases: [(String, String, &str); 37] = [
+    let cases: [(String, String, &str); 35] = [
         (format!("{names} DECIMAL-POINT IS PERIOD."), ws.into(), "CONTINUE."),
         (format!("{names} LOCALE L IS 'ja_JP'."), ws.into(), "CONTINUE."),
         (format!("{names} ALPHABET AL FOR ALPHANUMERIC IS NATIVE."), ws.into(), "CONTINUE."),
@@ -872,11 +871,30 @@ fn micro_focus_does_not_have_these() {
         ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' FOR MULTIPLE REEL.".into(), fd.into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 C1 USAGE CURSOR.".into(), "CONTINUE."),
         ("".into(), ws.into(), "ACCEPT A WITH FORE 2."),
-        ("".into(), json.into(), "JSON GENERATE A FROM G INDICATING F1 IS JSON NULL USING 'Y' IN F1."),
-        ("".into(), json.into(), "JSON PARSE A INTO G IGNORING JSON NULL FOR ALL."),
     ];
     for (environment, data, statements) in &cases {
         assert_ne!(micro_focus(environment, data, statements), [""; 0], "{statements} in {environment} {data}");
+    }
+}
+
+/// JSON NULL of Micro Focus: INDICATING and IGNORING came with 11.0, level 24 ("They now also have NULL
+/// support (see the INDICATING and IGNORING phrases, and extension of the CONVERTING phrase.)", What's
+/// New of the release notes of Visual COBOL 11.0 for Eclipse); the English pages of JSON GENERATE and
+/// JSON PARSE of 11.0 and 12.0 draw them (bo4qNheOXKz7ZQdSPlaI1g, 5REaL_eZtlBY1RU2381z3w of 12.0).
+/// Level 23, that of 10.0, reports them.
+#[test]
+fn json_null_of_micro_focus_from_11_0() {
+    let json = "WORKING-STORAGE SECTION. 01 A PIC X(80). 01 G. 05 F1 PIC X.";
+    for statement in [
+        "JSON GENERATE A FROM G INDICATING F1 IS JSON NULL USING 'Y' IN F1.",
+        "JSON GENERATE A FROM G CONVERTING F1 TO JSON NULL USING SPACE.",
+        "JSON PARSE A INTO G IGNORING JSON NULL FOR ALL.",
+        "JSON PARSE A INTO G CONVERTING F1 FROM JSON NULL USING ZERO.",
+    ] {
+        let source = format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. {json}\nPROCEDURE DIVISION.\nMAIN.\n{statement}\n");
+        assert_eq!(objections(&source, "MF:11.0"), [""; 0], "{statement}");
+        assert_eq!(objections(&source, "MF"), [""; 0], "{statement}");
+        assert_ne!(objections(&source, "MF:10.0"), [""; 0], "{statement}");
     }
 }
 
@@ -1913,7 +1931,7 @@ fn flags_of_micro_focus_by_the_icons_of_rules() {
         // HRLHLHPDF804: GIVING, in either order, and OMITTED.
         (&["MF"], source("", "CALL \"Q\" GIVING A.")),
         (&["MF"], source("", "CALL \"Q\" GIVING A USING B.")),
-        (&["MF"], source("", "CALL \"Q\" USING OMITTED.")),
+        (&["MF", "ENT"], source("", "CALL \"Q\" USING OMITTED.")),
         // HRLHLHCPRO01U: THEN or AND between imperative statements.
         (&["OSVS"], source("", "MOVE A TO B THEN MOVE B TO A.")),
         (&["OSVS"], source("", "MOVE A TO B AND MOVE B TO A.")),

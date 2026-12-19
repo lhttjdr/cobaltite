@@ -1,0 +1,9 @@
+# Visual COBOL 12.0 (English pages, docs.rocketsoftware.com, 2026-12-18): the images whose name 11.0 does not have, or which a spec of another name transcribes; the page is the content ID
+# image	page	title	kind	versions
+set_statement_format_24	7A6BlEpmwqreZvI6BpDx7Q	SET Statement	syntax	12.0
+set_statement_format_25	7A6BlEpmwqreZvI6BpDx7Q	SET Statement	syntax	12.0
+control_literal	8kfo6_Dgq24rHRNIhKKfRg	Control Literals	syntax	12.0
+qualification_format_6	rdKjEpNx2UUJISRjn3bDAA	Uniqueness of Reference	syntax	12.0
+ENTRY_statement_format2	GQH1BBHH6I~gnP8hKL_d3Q	ENTRY Statement	syntax	12.0
+group-usage	a09B7syyxsNhkU3kKbcPiw	GROUP-USAGE Clause	syntax	12.0
+json-generate-statement-mf-cobol_guid-4ce79c7a	bo4qNheOXKz7ZQdSPlaI1g	JSON GENERATE Statement	syntax	12.0

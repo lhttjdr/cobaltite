@@ -1,0 +1,64 @@
+id: GUID-BAE7479C-3D38-4E18-BA0D-E9CDB074F28D
+page: Data Description Entry Skeleton, format 1, of the English pages of Visual COBOL 12.0 (datadescentryskeleton_guid-bae7479c)
+versions: 12.0
+place: working-storage
+template: 01 G1.
+template: 05 DN2 PIC X.
+template: {}.
+also: working-storage | 01 TN1 PIC X TYPEDEF.
+note: 12.0 adds TYPE TO, boxed ENT; CONSTANT VALUE, VOLATILE and DYNAMIC LENGTH are drawn in 11.0 too (English pages), which the Japanese pages of 11.0 do not. The name has two alternatives, as in 11.0; the first, boxed ANS85, is transcribed. The box of DYNAMIC has no brackets; it is taken as optional, as every other clause of the entry is, and as its own page has it.
+known: 05 CLS1 | FLAG"ANS74" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"ANS85" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"COBOL370" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"OS390" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"ENTCOBOL" flagged | the same words as data-name-1 with no clause
+known: 05 CLS1 | FLAG"ISO2002" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"ANS74" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"ANS85" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"COBOL370" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"OS390" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"ENTCOBOL" flagged | the same words as data-name-1 with no clause
+known: 05 INTERNAL | FLAG"ISO2002" flagged | the same words as data-name-1 with no clause
+known: 05 IS CONSTANT VALUE IS "LIT1" | MF:19 flagged | CONSTANT on a data item came with 2.2 Update 1, level 17 (Cumulative Changes 12.0, p. 88), though the skeleton of the Japanese pages of 3.0 to 11.0 does not draw it
+known: 05 IS CONSTANT VALUE IS "LIT1" | MF:20 flagged | the same
+known: 05 IS CONSTANT VALUE IS "LIT1" | MF:21 flagged | the same
+known: 05 IS CONSTANT VALUE IS "LIT1" | MF:22 flagged | the same
+known: 05 VOLATILE | MF:19 flagged | VOLATILE came with 2.3 Update 1, level 18 (Cumulative Changes 12.0, p. 75), though the skeleton of the Japanese pages of 3.0 to 11.0 does not draw it
+known: 05 VOLATILE | MF:20 flagged | the same
+known: 05 VOLATILE | MF:21 flagged | the same
+known: 05 VOLATILE | MF:22 flagged | the same
+known: 05 TYPE TO TN1 | MF:19 flagged | TYPE TO is the TYPE clause of managed COBOL at these levels (GUID-40C97453), which a level does not tell from native code
+known: 05 TYPE TO TN1 | MF:20 flagged | the same
+known: 05 TYPE TO TN1 | MF:21 flagged | the same
+known: 05 TYPE TO TN1 | MF:22 flagged | the same
+known: 05 DYNAMIC | MF:21 flagged | the same as DYNAMIC LENGTH: the DYNAMIC LENGTH clause came with 7.0, level 21 (Cumulative Changes 12.0, p. 45)
+known: 05 DYNAMIC | MF:22 flagged | the same
+known: 05 DYNAMIC LENGTH | MF:21 flagged | the DYNAMIC LENGTH clause came with 7.0, level 21 (Cumulative Changes 12.0, p. 45; GUID-A3722925 of 7.0 to 11.0), though the skeleton of the Japanese pages does not draw it
+known: 05 DYNAMIC LENGTH | MF:22 flagged | the same
+known: 05 DYNAMIC LIMIT 2 | MF:21 flagged | the DYNAMIC LENGTH clause came with 7.0, level 21 (Cumulative Changes 12.0, p. 45; GUID-A3722925 of 7.0 to 11.0), though the skeleton of the Japanese pages does not draw it
+known: 05 DYNAMIC LIMIT 2 | MF:22 flagged | the same
+known: 05 DYNAMIC LIMIT IS 2 | MF:21 flagged | the DYNAMIC LENGTH clause came with 7.0, level 21 (Cumulative Changes 12.0, p. 45; GUID-A3722925 of 7.0 to 11.0), though the skeleton of the Japanese pages does not draw it
+known: 05 DYNAMIC LIMIT IS 2 | MF:22 flagged | the same
+---
+level-number <omit ANS85: [ data-name-1 | FILLER ]>
+<MF: [ IS CONSTANT VALUE IS literal-1 ]>
+[ REDEFINES data-name-2 ]
+<ANS85: [ IS EXTERNAL <MF: [ BY literal-1 ]> ] [ IS GLOBAL ]>
+<MF: [ IS TYPEDEF ] [ IS THREAD-LOCAL ]>
+[ { PICTURE | PIC } IS character-string ]
+[ USAGE IS usage-clause ]
+[ OCCURS occurs-clause ]
+[ [ SIGN IS ] { LEADING | TRAILING } [ SEPARATE CHARACTER ] ]
+[ VALUE IS literal-1 ]
+<ISO2002 MF: [ { { VALUE IS | VALUES ARE }
+                 { { literal-6 } ... FROM "(" { subscript-1 } ... ")" [ TO "(" { subscript-2 } ... ")" ] } ... } ... ]>
+[ { SYNCHRONIZED | SYNC } [ LEFT | RIGHT ] ]
+[ { JUSTIFIED | JUST } RIGHT ]
+[ BLANK WHEN { ZERO | <OSVS VSC2 MF: { ZEROES | ZEROS }> } ]
+[ ANY LENGTH ]
+<ENT: [ VOLATILE ]>
+<ENT: [ TYPE TO type-name-1 ]>
+<ISO2002: [ PROPERTY [ WITH NO { GET | SET } ] ]>
+<MF ENT: [ DYNAMIC [ LENGTH ] [ LIMIT [ IS ] integer-1 ] ]>
+<NET JVM: [ class-name-1 ] [ PUBLIC ] [ PRIVATE ] [ PROTECTED ] [ INTERNAL ]
+          [ { CUSTOM-ATTRIBUTE IS class-name-1 [ "(" { parameter-1 } ... ")" ] } ... ]>

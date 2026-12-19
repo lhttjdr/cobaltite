@@ -30,7 +30,6 @@ For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is 
 - `MF:12`: those of Net Express 5.1 and of Server Express 4.0 (but SP2), 5.0 and 5.1 but some pages. That of Net Express 5.0 is here, 418 pages.
 - `MF:13` to `MF:15`: those of Net Express 5.1 with WrapPacks, 6.0 (some pages are here) and Visual COBOL R1.
 - `MF:16` to `MF:18`: those of Visual COBOL R3 and 2.x, but Enterprise Developer 2.1 in English (426 pages) and the reserved words of Enterprise Developer 2.2 in Japanese, whose whole Language Reference is on the site of amc (`ED22`) and not yet downloaded.
-- 12.0: its Language Reference (only the release notes are here).
 
 ### How the diagrams are checked
 
@@ -72,6 +71,7 @@ So no program which its compiler takes had text skipped, and no gap of the gramm
 ### Progress
 
 - 11.0: transcribed 628 of 628 (100%, 2026-12-17), as the test prints it.
+- 12.0: 635 of 635 with the 7 images of `lists/b12.tsv` (2026-12-19); what is still to compare is in [note 4](#micro-focus-12).
 - The diagrams which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (their list is `lists/old.tsv`, 338 which are syntax) are transcribed too, with the versions of each, so that the specifications give the syntax of each level: 338 of 338 (100%, 2026-12-17), as the test prints it. Five of them are `run-time`, as the same diagrams of 11.0: the arguments of `NUMVAL` and `NUMVAL-C` of 3.0 and 4.0 (lrpdf735, lrpdf736, lrpdf738, lrpdf739), the same as those of 11.0, and the item of the `CONTROL` clause (lrpdf510), which has fewer words than that of 5.0 on and the colours as integers.
 - The 442 diagrams of the first count are compared.
 
@@ -671,8 +671,42 @@ Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
 - What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
-- Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them, as it does for 12.0, of which there are only release notes.
+- Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
+
+<a id="micro-focus-12"></a>
+
+### Visual COBOL 12.0
+
+12.0 has the level of 11.0 (24), so strict mode cannot tell the two apart: at that level it takes what either draws. It stays ◐, as part of its diagrams is not compared yet.
+
+How its English Language Reference was compared with that of 11.0, by the `data-hash` of each of its 571 images:
+
+- 556 have the same bytes as in 11.0; 6 are new, 5 changed and 2 gone.
+- 432 specifications have 12.0 in their versions: those whose image of 12.0 is that of 11.0 and has the size of the Japanese image which the specification transcribes.
+- The 11 new and changed diagrams have specifications of 12.0 (`@12.0`, and `lists/b12.tsv` for the 7 images with new names).
+
+What the grammar takes from them at level 24, and reports before it:
+
+- SET formats 24 and 25: `SET LENGTH OF` and `SET SIZE OF` with `UP BY` and `DOWN BY`;
+- control literals, `C"..."` or `c'...'` with escape sequences;
+- `CONSTANT` after an operand of format 2 of `ENTRY`;
+- `AS FIXED LENGTH` after an operand of `CALL`;
+- `ULENGTH` with argument-2 and argument-3;
+- `COUNT BYTES IN` and `COUNT CHARACTERS IN` of JSON GENERATE.
+
+What else changed:
+
+- `INDICATING`, `IGNORING` and JSON `NULL` of JSON GENERATE and JSON PARSE, before refused for Micro Focus, are taken from level 24: they came with 11.0 ("They now also have NULL support", the release notes of 11.0), and the English pages of 11.0 and 12.0 draw them.
+- Qualification format 6 of 12.0 is format 5 of 9.0, `::`; it is marked ENT as well.
+- GROUP-USAGE is drawn as in the Japanese pages of 6.0 to 11.0.
+- Where 12.0 marks syntax ENT which 11.0 does not (`OPTIONAL` of the procedure division header, `OMITTED` of `CALL`, `::`, `TYPE TO`, `VOLATILE`), `FLAG"ENTCOBOL"` follows 12.0 at level 24; the specifications of 11.0 which draw them name those sentences in `known:` lines.
+- A literal after `LENGTH OF`, which 12.0 boxes ROCKET in `CALL`, is of the dialect MF at every level (HRLHLHCLANU020), and `FLAG` reports it.
+
+Still to compare (docs/todo.md):
+
+- 18 diagrams which the English pages of 11.0 have and the Japanese ones do not: JSON PARSE and its phrases, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS format 4, and others;
+- 82 images of 12.0 whose size is not that of the Japanese image of 11.0, each against its specification.
 
 ### By the lists of changes
 
