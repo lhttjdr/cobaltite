@@ -8,6 +8,7 @@ use std::collections::HashMap;
 
 use crate::ast::*;
 use crate::lexer::{tokens, Kind};
+use crate::datetime::{days_as_seconds, nanos_as_days, DateTime};
 use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, Unparsed};
 use crate::reserved::plsql_reserved;
@@ -212,12 +213,60 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
             })
         }
         "BOOLEAN" if t.sizes.is_empty() => Ok(Type::Boolean),
+        "DATE" if t.sizes.is_empty() => Ok(Type::Date),
+        // The precisions are from 0 to 9 (SQL Language Reference 23, 2-19 to 2-21).
+        "TIMESTAMP" | "INTERVAL YEAR TO MONTH" | "INTERVAL DAY TO SECOND" => {
+            let digits = |i: usize, default: u32| -> Result<u32, Stop> {
+                match size(i) {
+                    None | Some("*") => Ok(default),
+                    Some(p) => p.parse::<u32>().ok().filter(|p| *p <= 9).ok_or_else(|| not_yet("this precision of a datetime or interval type")),
+                }
+            };
+            Ok(match name.text.as_str() {
+                "TIMESTAMP" => Type::Timestamp { precision: digits(0, 6)? },
+                "INTERVAL YEAR TO MONTH" => Type::YearMonth { precision: digits(0, 2)? },
+                _ => Type::DaySecond { day: digits(0, 2)?, fraction: digits(1, 6)? },
+            })
+        }
         other => Err(not_yet(&format!("the data type {other}"))),
     }
 }
 
+/// The family of the result of an arithmetic operator, by Table 2-5 of the SQL Language Reference
+/// 23 (Matrix of Datetime Arithmetic, 2-23): `Err` where the table has a dash, which is PLS-00306
+/// (measured: DATE + DATE, DATE * 2); `Ok(None)` where it is not known before it runs, as DATE -
+/// DATE is a NUMBER but TIMESTAMP - TIMESTAMP an INTERVAL, or an operand is a text, which is
+/// converted.
+fn arith_family(op: Binary, l: Option<Family>, r: Option<Family>) -> Result<Option<Family>, ()> {
+    use Family::*;
+    let (Some(l), Some(r)) = (l, r) else {
+        return if l == Some(Boolean) || r == Some(Boolean) { Err(()) } else { Ok(None) };
+    };
+    if l == Text || r == Text {
+        return if l == Boolean || r == Boolean { Err(()) } else { Ok(None) };
+    }
+    let f = match (op, l, r) {
+        (_, Number, Number) => Some(Number),
+        (Binary::Plus, Datetime, Number | YearMonth | DaySecond) | (Binary::Plus, Number | YearMonth | DaySecond, Datetime) => Some(Datetime),
+        (Binary::Minus, Datetime, Number | YearMonth | DaySecond) => Some(Datetime),
+        (Binary::Minus, Datetime, Datetime) => None,
+        (Binary::Plus | Binary::Minus, YearMonth, YearMonth) => Some(YearMonth),
+        (Binary::Plus | Binary::Minus, DaySecond, DaySecond) => Some(DaySecond),
+        (Binary::Times, YearMonth, Number) | (Binary::Times, Number, YearMonth) | (Binary::Divide, YearMonth, Number) => Some(YearMonth),
+        (Binary::Times, DaySecond, Number) | (Binary::Times, Number, DaySecond) | (Binary::Divide, DaySecond, Number) => Some(DaySecond),
+        _ => return Err(()),
+    };
+    Ok(f)
+}
+
+/// Whether two values of these families can be compared: of one family, or one a text, which is
+/// converted (Table 3-5 of LR 23; measured: TRUE = 1 is PLS-00306).
+fn comparable(l: Family, r: Family) -> bool {
+    l == r || (l == Family::Text || r == Family::Text) && l != Family::Boolean && r != Family::Boolean
+}
+
 /// The family of the value of an expression, as far as the compiler knows it: `None` for NULL,
-/// which fits any.
+/// which fits any, and where it is not known before it runs.
 fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
     match &e.kind {
         ExprKind::Number(_) => Some(Family::Number),
@@ -228,21 +277,27 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Name(n) => m.find(n).map(|p| m.variable(p).data_type.family()),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
+        ExprKind::Datetime { .. } => Some(Family::Datetime),
+        ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
+        ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
         ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } | ExprKind::Between { .. } | ExprKind::Like { .. } | ExprKind::In { .. } => Some(Family::Boolean),
         ExprKind::Unary(_, _) => Some(Family::Number),
-        ExprKind::Binary { op, .. } => Some(match op {
-            Binary::Power | Binary::Times | Binary::Divide | Binary::Plus | Binary::Minus | Binary::Modulo => Family::Number,
-            Binary::Concat => Family::Text,
-            _ => Family::Boolean,
-        }),
+        ExprKind::Binary { op, left, right, .. } => match op {
+            Binary::Power | Binary::Times | Binary::Divide | Binary::Plus | Binary::Minus | Binary::Modulo => {
+                arith_family(*op, family_of(m, left), family_of(m, right)).ok().flatten()
+            }
+            Binary::Concat => Some(Family::Text),
+            _ => Some(Family::Boolean),
+        },
     }
 }
 
-/// Whether a value of one family can be assigned to a variable of another: NUMBER and VARCHAR2
-/// convert into each other, BOOLEAN into neither (LR 23, ch. 4, "Implicit Data Conversion"; PLS-
-/// 00382 of Oracle Database Free 23).
+/// Whether a value of one family can be assigned to a variable of another: a text converts into
+/// any but BOOLEAN, and NUMBER into a text, but a NUMBER, a datetime and an interval not into each
+/// other (LR 23, ch. 4, "Implicit Data Conversion"; PLS-00382 of Oracle Database Free 23, measured
+/// for BOOLEAN into NUMBER and an INTERVAL into NUMBER).
 fn assignable(from: Family, to: Family) -> bool {
-    from == to || from != Family::Boolean && to != Family::Boolean
+    from == to || (from == Family::Text || to == Family::Text) && from != Family::Boolean && to != Family::Boolean
 }
 
 /// The compilation: the names which are not declared, and what may not be assigned. It declares
@@ -403,17 +458,20 @@ impl Checker<'_, '_> {
                     Binary::And => "AND",
                     Binary::Or => "OR",
                 };
-                let wrong = match op {
-                    Binary::And | Binary::Or => lf.is_some_and(|f| f != Family::Boolean) || rf.is_some_and(|f| f != Family::Boolean),
+                self.op_types(left, then.clone());
+                self.op_types(right, then.clone());
+                // Where Oracle tells it: at the operator of a comparison (measured: TRUE = 1), at
+                // the left operand of arithmetic (measured: DATE + DATE, DATE * 2).
+                let (wrong, at) = match op {
+                    Binary::And | Binary::Or => (lf.is_some_and(|f| f != Family::Boolean) || rf.is_some_and(|f| f != Family::Boolean), *op_at),
                     Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual => {
-                        matches!((lf, rf), (Some(Family::Boolean), Some(f)) if f != Family::Boolean)
-                            || matches!((lf, rf), (Some(f), Some(Family::Boolean)) if f != Family::Boolean)
+                        (matches!((lf, rf), (Some(l), Some(r)) if !comparable(l, r)), *op_at)
                     }
-                    Binary::Concat => false,
-                    _ => matches!((lf, rf), (Some(Family::Boolean), _) | (_, Some(Family::Boolean))),
+                    Binary::Concat => (false, *op_at),
+                    _ => (arith_family(*op, lf, rf).is_err(), e.at),
                 };
                 if wrong {
-                    self.errors.push(Compiled { at: *op_at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then: then.clone() });
+                    self.errors.push(Compiled { at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then });
                 }
             }
             ExprKind::Unary(op @ (Unary::Not | Unary::Plus | Unary::Minus), v) => {
@@ -425,7 +483,8 @@ impl Checker<'_, '_> {
                 };
                 let wrong = match op {
                     Unary::Not => f.is_some_and(|f| f != Family::Boolean),
-                    _ => f == Some(Family::Boolean),
+                    // Only a number has a sign (measured: -INTERVAL '1' DAY is PLS-00306).
+                    _ => matches!(f, Some(Family::Boolean | Family::Datetime | Family::YearMonth | Family::DaySecond)),
                 };
                 if wrong {
                     self.errors.push(Compiled { at: e.at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then: then.clone() });
@@ -523,11 +582,106 @@ impl Checker<'_, '_> {
     }
 }
 
+/// A datetime which is no value of Oracle, or no value which this does yet.
+fn outside(e: crate::datetime::Outside, at: Pos) -> Stop {
+    match e {
+        crate::datetime::Outside::Year => raised(1841, "ORA-01841: (full) year must be between -4713 and +9999, and not be 0", at),
+        crate::datetime::Outside::Julian => not_yet("dates before 1582-10-15, which Oracle counts in the Julian calendar"),
+    }
+}
+
+fn datetime_value(dt: DateTime, timestamp: bool, at: Pos) -> Done<Value> {
+    let dt = dt.checked().map_err(|e| outside(e, at))?;
+    Ok(if timestamp { Value::Timestamp(dt) } else { Value::Date(dt) })
+}
+
+fn numeric(v: &Value) -> Option<Number> {
+    match v {
+        Value::Number(n) => Some(n.clone()),
+        Value::Integer(i, _) => Some(Number::from_i32(*i)),
+        _ => None,
+    }
+}
+
+/// An integer of a NUMBER, or what is refused: the fraction of a month or of a nanosecond which
+/// INTERVAL * NUMBER and / NUMBER may give, as no page tells how Oracle rounds it.
+fn whole(n: Number, what: &str) -> Done<i128> {
+    match n.as_integer() {
+        Some(i) => Ok(i as i128),
+        None => Err(not_yet(&format!("{what} which is not a whole number of its unit, whose rounding no page tells"))),
+    }
+}
+
+/// The arithmetic of datetimes and intervals, by Table 2-5 of the SQL Language Reference 23
+/// (2-23): `None` if neither operand is one.
+fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done<Value>> {
+    use crate::datetime::NANOS_PER_SECOND;
+    use Value::{Date, DaySecond, Timestamp, YearMonth};
+    let is_dt = |v: &Value| matches!(v, Date(_) | Timestamp(_) | YearMonth(_) | DaySecond(_));
+    if !is_dt(x) && !is_dt(y) {
+        return None;
+    }
+    let minus = op == Binary::Minus;
+    let result = (|| -> Done<Value> {
+        match (op, x, y) {
+            // A number of days, to the nearest second; a TIMESTAMP is a DATE first and loses the
+            // fraction of its second, and the result is a DATE ("Oracle internally converts
+            // timestamp values to date values", 2-22).
+            (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), n) | (Binary::Plus, n, Date(d) | Timestamp(d)) if numeric(n).is_some() => {
+                let seconds = days_as_seconds(&numeric(n).unwrap_or(Number::ZERO)).ok_or_else(|| outside(crate::datetime::Outside::Year, at))?;
+                let seconds = if minus { -seconds } else { seconds };
+                datetime_value(DateTime::from_instant(d.whole_seconds().instant() + seconds * NANOS_PER_SECOND), false, at)
+            }
+            (Binary::Minus, Date(a), Date(b)) => Ok(Value::Number(nanos_as_days(a.instant() - b.instant()))),
+            (Binary::Minus, Date(a) | Timestamp(a), Date(b) | Timestamp(b)) => Ok(DaySecond(a.instant() - b.instant())),
+            (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), YearMonth(m)) | (Binary::Plus, YearMonth(m), Date(d) | Timestamp(d)) => {
+                let m = if minus { -m } else { *m };
+                let moved = d.plus_months(m).ok_or_else(|| raised(1839, "ORA-01839: date not valid for month specified", at))?;
+                datetime_value(moved, matches!(x, Timestamp(_)) || matches!(y, Timestamp(_)), at)
+            }
+            (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), DaySecond(n)) | (Binary::Plus, DaySecond(n), Date(d) | Timestamp(d)) => {
+                let timestamp = matches!(x, Timestamp(_)) || matches!(y, Timestamp(_));
+                if !timestamp && n % NANOS_PER_SECOND != 0 {
+                    return Err(not_yet("a DATE and an interval with a fraction of a second, whose DATE no page tells"));
+                }
+                let n = if minus { -n } else { *n };
+                datetime_value(DateTime::from_instant(d.instant() + n), timestamp, at)
+            }
+            (Binary::Plus | Binary::Minus, YearMonth(a), YearMonth(b)) => Ok(YearMonth(if minus { a - b } else { a + b })),
+            (Binary::Plus | Binary::Minus, DaySecond(a), DaySecond(b)) => Ok(DaySecond(if minus { a - b } else { a + b })),
+            (Binary::Times | Binary::Divide, YearMonth(_) | DaySecond(_), n) | (Binary::Times, n, YearMonth(_) | DaySecond(_)) if numeric(n).is_some() => {
+                let factor = numeric(n).unwrap_or(Number::ZERO);
+                let (units, ym) = match (x, y) {
+                    (YearMonth(m), _) | (_, YearMonth(m)) => (*m as i128, true),
+                    (DaySecond(n), _) | (_, DaySecond(n)) => (*n, false),
+                    _ => unreachable!(),
+                };
+                let units = Number::parse(&units.to_string()).expect("an integer");
+                let r = match op {
+                    Binary::Times => units.mul(&factor),
+                    _ => units.div(&factor),
+                };
+                let r = match r {
+                    Ok(r) => r,
+                    Err(crate::number::Arithmetic::DivideByZero) => return Err(raised(1476, "ORA-01476: divisor is equal to zero", at)),
+                    Err(_) => return Err(raised(1426, "ORA-01426: numeric overflow", at)),
+                };
+                Ok(if ym { YearMonth(whole(r, "an interval of months")? as i64) } else { DaySecond(whole(r, "an interval of nanoseconds")?) })
+            }
+            _ => Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
+        }
+    })();
+    Some(result)
+}
+
 /// Arithmetic on two values which are not NULL: of PLS_INTEGERs with the hardware integers
 /// (measured: 2147483647 + 1 is ORA-01426; SIMPLE_INTEGER wraps), of NUMBERs as Oracle keeps
 /// them; with a NUMBER it is NUMBER. `/` is always NUMBER, and `**` too (measured: 7 / 2 is
 /// 3.5 for PLS_INTEGERs, and 2 ** -1 is 0.5); MOD of two integers is an integer.
 fn arithmetic(op: Binary, x: Value, y: Value, at: Pos) -> Done<Value> {
+    if let Some(r) = datetime_arithmetic(op, &x, &y, at) {
+        return r;
+    }
     use Value::{Integer as Int, Number as Num};
     match (x, y) {
         (Int(a, wa), Int(b, wb)) if matches!(op, Binary::Plus | Binary::Minus | Binary::Times | Binary::Modulo) => {
@@ -613,6 +767,11 @@ fn order(x: &Value, y: &Value) -> Done<std::cmp::Ordering> {
         (Value::Integer(a, _), Value::Integer(b, _)) => a.cmp(b),
         // TRUE is greater than FALSE (LR 23, BOOLEAN Comparisons, 3-39).
         (Value::Boolean(a), Value::Boolean(b)) => a.cmp(b),
+        // A DATE and a TIMESTAMP by the instant which they are (measured: DATE '2024-01-31' =
+        // TIMESTAMP '2024-01-31 00:00:00').
+        (Value::Date(a) | Value::Timestamp(a), Value::Date(b) | Value::Timestamp(b)) => a.cmp(b),
+        (Value::YearMonth(a), Value::YearMonth(b)) => a.cmp(b),
+        (Value::DaySecond(a), Value::DaySecond(b)) => a.cmp(b),
         (x, y) if x.text_of().is_some() && y.text_of().is_some() => {
             let (a, b) = (x.text_of().unwrap_or_default(), y.text_of().unwrap_or_default());
             // Blank-padded when both are CHAR, which text literals are; nonpadded when one is
@@ -763,6 +922,30 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             Ok(Value::Char(padded))
         }
         (Type::Boolean, v @ Value::Boolean(_)) => Ok(v),
+        // A TIMESTAMP into a DATE loses the fraction of its second.
+        (Type::Date, Value::Date(d) | Value::Timestamp(d)) => Ok(Value::Date(d.whole_seconds())),
+        (Type::Timestamp { precision }, Value::Date(d) | Value::Timestamp(d)) => datetime_value(d.rounded(*precision), true, at),
+        // Too many years or days for the precision of the variable: ORA-01873 (measured:
+        // INTERVAL YEAR TO MONTH := INTERVAL '123' YEAR; SQL Language Reference 23, 2-20).
+        (Type::YearMonth { precision }, Value::YearMonth(m)) => {
+            if (m / 12).unsigned_abs() >= 10u64.pow(*precision) {
+                return Err(raised(1873, "ORA-01873: the leading precision of the interval is too small", at));
+            }
+            Ok(Value::YearMonth(m))
+        }
+        (Type::DaySecond { day, fraction }, Value::DaySecond(n)) => {
+            let n = crate::datetime::round_nanos(n, *fraction);
+            if (n / crate::datetime::NANOS_PER_DAY).unsigned_abs() >= 10u128.pow(*day) {
+                return Err(raised(1873, "ORA-01873: the leading precision of the interval is too small", at));
+            }
+            Ok(Value::DaySecond(n))
+        }
+        (Type::Date | Type::Timestamp { .. } | Type::YearMonth { .. } | Type::DaySecond { .. }, v) if v.text_of().is_some() => {
+            Err(not_yet("conversions between texts and datetimes or intervals"))
+        }
+        (Type::Varchar2 { .. } | Type::Char { .. }, Value::Date(_) | Value::Timestamp(_) | Value::YearMonth(_) | Value::DaySecond(_)) => {
+            Err(not_yet("conversions between texts and datetimes or intervals"))
+        }
         (Type::Number { .. }, v) if v.text_of().is_some() => Err(not_yet("conversions between NUMBER and VARCHAR2")),
         (Type::Varchar2 { .. } | Type::Char { .. }, Value::Number(_)) => Err(not_yet("conversions between NUMBER and VARCHAR2")),
         _ => Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
@@ -788,6 +971,9 @@ impl Machine<'_> {
             // A text literal is a CHAR for comparisons (SQL Language Reference 23, Text Literals,
             // 2-62): blank-padded against another CHAR, and not against a VARCHAR2.
             ExprKind::Text(t) => Value::Char(t.clone()),
+            ExprKind::Datetime { value, timestamp } => datetime_value(*value, *timestamp, e.at)?,
+            ExprKind::Interval(crate::datetime::Interval::YearMonth(m)) => Value::YearMonth(*m),
+            ExprKind::Interval(crate::datetime::Interval::DaySecond(n)) => Value::DaySecond(*n),
             ExprKind::Boolean(b) => Value::Boolean(*b),
             ExprKind::Null => Value::Null,
             ExprKind::Name(n) => self.variable(self.find(n).ok_or_else(|| Stop::Refused("a name which is not declared".into()))?).value.clone(),
@@ -1144,6 +1330,9 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
             Value::Char(c) => Some(c.clone()),
             Value::Text(t) => Some(t.clone()),
             Value::Boolean(_) => return Err(Failed::Refused("a BOOLEAN in a bind variable".into())),
+            Value::Date(_) | Value::Timestamp(_) | Value::YearMonth(_) | Value::DaySecond(_) => {
+                return Err(Failed::Refused("not supported yet in PL/SQL: a DATE, TIMESTAMP or INTERVAL into a bind variable, which is a conversion to a text".into()))
+            }
         };
     }
     Ok(1)

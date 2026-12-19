@@ -232,8 +232,114 @@ impl<'v> Parser<'v> {
     }
 
     /// A data type: a name, with its size, or precision and scale, in parentheses.
+    /// `( n )` after a word of a type, if it is there: the number and where it is.
+    fn precision(&mut self) -> Parsed<Option<Size>> {
+        if !self.eat_symbol("(") {
+            return Ok(None);
+        }
+        let t = self.bump();
+        let Kind::Number(n) = t.kind else {
+            self.at -= 1;
+            return self.unexpected("<an integer>");
+        };
+        self.symbol(")")?;
+        Ok(Some(Size { text: n, at: t.at }))
+    }
+
+    /// TIMESTAMP [(p)], INTERVAL YEAR [(p)] TO MONTH and INTERVAL DAY [(p)] TO SECOND [(p)] (SQL
+    /// Language Reference 23, 2-19 to 2-21); the time zones are not done yet. The sizes of an
+    /// INTERVAL DAY TO SECOND are always two, `*` for one which is left out.
+    fn datetime_type(&mut self, first: Name) -> Parsed<DataType> {
+        let at = first.at;
+        let absent = |at: Pos| Size { text: "*".into(), at };
+        if first.text == "TIMESTAMP" {
+            let sizes: Vec<Size> = self.precision()?.into_iter().collect();
+            if self.is_word("WITH") {
+                return self.not_yet("TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE");
+            }
+            return Ok(DataType { name: vec![first], sizes, semantics: None, at });
+        }
+        if self.eat_word("YEAR") {
+            let sizes: Vec<Size> = self.precision()?.into_iter().collect();
+            self.word("TO")?;
+            self.word("MONTH")?;
+            return Ok(DataType { name: vec![Name { text: "INTERVAL YEAR TO MONTH".into(), at }], sizes, semantics: None, at });
+        }
+        if self.eat_word("DAY") {
+            let day = self.precision()?.unwrap_or_else(|| absent(at));
+            self.word("TO")?;
+            self.word("SECOND")?;
+            let fraction = self.precision()?.unwrap_or_else(|| absent(at));
+            return Ok(DataType { name: vec![Name { text: "INTERVAL DAY TO SECOND".into(), at }], sizes: vec![day, fraction], semantics: None, at });
+        }
+        self.unexpected("day year")
+    }
+
+    /// DATE '...', TIMESTAMP '...' and INTERVAL '...' field [TO field], the literal's text being
+    /// the next token; a text which is no such value is PLS-00166 where the first word is.
+    fn datetime_literal(&mut self) -> Parsed<Expr> {
+        use crate::datetime::{date_literal, interval_literal, timestamp_literal, Field};
+        let word = self.bump();
+        let Kind::Word(w) = word.kind else { unreachable!() };
+        let Kind::Text { value, .. } = self.bump().kind else { unreachable!() };
+        let bad = || Unparsed::Syntax { at: word.at, pls: 166, message: "bad format for date, time, timestamp or interval literal".into() };
+        let kind = match w.as_str() {
+            "DATE" => ExprKind::Datetime { value: date_literal(&value).ok_or_else(bad)?, timestamp: false },
+            "TIMESTAMP" => ExprKind::Datetime { value: timestamp_literal(&value).ok_or_else(bad)?, timestamp: true },
+            _ => {
+                let field = |p: &mut Self| -> Option<Field> {
+                    let f = match &p.peek().kind {
+                        Kind::Word(f) => match f.as_str() {
+                            "YEAR" => Field::Year,
+                            "MONTH" => Field::Month,
+                            "DAY" => Field::Day,
+                            "HOUR" => Field::Hour,
+                            "MINUTE" => Field::Minute,
+                            "SECOND" => Field::Second,
+                            _ => return None,
+                        },
+                        _ => return None,
+                    };
+                    p.bump();
+                    Some(f)
+                };
+                let Some(leading) = field(self) else { return self.unexpected("day hour minute month second year") };
+                // The literals of PL/SQL have no precisions (measured: INTERVAL '123' YEAR(3) is
+                // PLS-00103 at the parenthesis).
+                if self.is_symbol("(") {
+                    return self.unexpected("* & = - + ; < / > at in is mod remainder not rem");
+                }
+                let trailing = if self.eat_word("TO") {
+                    // DAY TO SECOND is the only DAY TO (measured: DAY TO HOUR and DAY TO MINUTE
+                    // are PLS-00103 expecting SECOND).
+                    if leading == Field::Day && !self.is_word("SECOND") {
+                        return self.unexpected("second");
+                    }
+                    match field(self) {
+                        Some(t) => Some(t),
+                        None => return self.unexpected("day hour minute month second year"),
+                    }
+                } else {
+                    None
+                };
+                match (leading, trailing) {
+                    (Field::Year, Some(Field::Month)) | (Field::Day, Some(Field::Second)) | (_, None) => {}
+                    // HOUR TO MINUTE, HOUR TO SECOND and MINUTE TO SECOND are PLS-00166 with the
+                    // values of Table 2-15 (measured), and which values they take no page tells.
+                    _ => return self.not_yet("this form of interval literal, which Oracle Database Free 23.26 refuses with the values of Table 2-15"),
+                }
+                ExprKind::Interval(interval_literal(&value, leading, trailing).ok_or_else(bad)?)
+            }
+        };
+        Ok(Expr { kind, at: word.at })
+    }
+
     fn data_type(&mut self) -> Parsed<DataType> {
         let at = self.peek().at;
+        if self.is_word("TIMESTAMP") || self.is_word("INTERVAL") {
+            let Kind::Word(w) = self.bump().kind else { unreachable!() };
+            return self.datetime_type(Name { text: w, at });
+        }
         let first = match &self.peek().kind {
             // DATE, CHAR and others are reserved words, and names of types as well.
             Kind::Word(w) => {
@@ -531,6 +637,9 @@ fn power(&mut self) -> Parsed<Expr> {
                 ExprKind::Boolean(w == "TRUE")
             }
             Kind::Word(w) if w == "CASE" => return self.case_expression(),
+            Kind::Word(w) if ["DATE", "TIMESTAMP", "INTERVAL"].contains(&w.as_str()) && matches!(self.peek_at(1), Kind::Text { .. }) => {
+                return self.datetime_literal()
+            }
             Kind::Word(w) if w == "SQL" => return self.not_yet("the attributes of SQL cursors"),
             Kind::Word(_) | Kind::Quoted(_) => {
                 let mut name = vec![self.name()?];
