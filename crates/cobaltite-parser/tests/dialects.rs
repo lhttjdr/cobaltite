@@ -4431,6 +4431,43 @@ fn versions_of_pro_cobol() {
     came("12.1", "EXECUTE DECLARE S VARCHAR2(N * 2); BEGIN NULL; END;", "static expressions as sizes, as VARCHAR2(n * 2)", "12.2", "2-49");
     came("21", "EXECUTE DECLARE V VECTOR(3, FLOAT32); BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
     came("21", "EXECUTE DECLARE V VECTOR; BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
+    // The SQL/JSON functions JSON_VALUE, JSON_QUERY and JSON_EXISTS: 12.1 (json_value::=, 7-162;
+    // json_query::=, 7-147; json_exists_condition::=, 6-24 of the SQL Language Reference 12.1), and
+    // each clause from the release whose diagram has it. In a block of PL/SQL they are from 12.2
+    // ("Support for SQL JSON operators in PL/SQL", p. xxxix of the PL/SQL Language Reference 12.2).
+    let jv = |rest: &str| format!("SELECT JSON_VALUE(A, '$.a'{rest}) INTO :X FROM T");
+    let jq = |rest: &str| format!("SELECT JSON_QUERY(A, '$.a'{rest}) INTO :X FROM T");
+    let je = |rest: &str| format!("SELECT A INTO :X FROM T WHERE JSON_EXISTS(A, '$.a'{rest})");
+    came("11.2", &jv(""), "JSON_VALUE", "12.1", "7-162 of the SQL Language Reference 12.1");
+    came("11.2", &jq(""), "JSON_QUERY", "12.1", "7-147 of the SQL Language Reference 12.1");
+    came("11.2", &je(""), "JSON_EXISTS", "12.1", "6-24 of the SQL Language Reference 12.1");
+    came("12.1", "EXECUTE BEGIN X := JSON_VALUE(A, '$.a'); END;", "JSON_VALUE", "12.2", "p. xxxix");
+    came("12.1", "EXECUTE BEGIN X := JSON_QUERY(A, '$.a'); END;", "JSON_QUERY", "12.2", "p. xxxix");
+    came("12.1", "EXECUTE BEGIN IF JSON_EXISTS(A, '$.a') THEN NULL; END IF; END;", "JSON_EXISTS", "12.2", "p. xxxix");
+    came("12.1", &jv(" ERROR ON EMPTY"), "ON EMPTY of JSON_VALUE", "12.2", "7-176 of the SQL Language Reference 12.2");
+    came("12.1", &jv(" RETURNING DATE"), "the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "7-176 of the SQL Language Reference 12.2");
+    came("12.1", &jv(" RETURNING TIMESTAMP WITH TIME ZONE"), "the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "7-176 of");
+    came("12.1", &jv(" RETURNING SDO_GEOMETRY"), "the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "7-176 of");
+    came("12.1", &jq(" ERROR ON EMPTY"), "ON EMPTY of JSON_QUERY", "12.2", "7-161 of the SQL Language Reference 12.2");
+    came("12.1", &jq(" EMPTY ARRAY ON ERROR"), "EMPTY ARRAY and EMPTY OBJECT of JSON_QUERY", "12.2", "7-161 of");
+    came("12.1", &je(" PASSING Y AS \"Y\""), "PASSING of JSON_EXISTS", "12.2", "6-33 of the SQL Language Reference 12.2");
+    came("12.2", &jv(" RETURNING CLOB"), "the CLOB return type of JSON_VALUE", "18", "7-173 of the SQL Language Reference 18c");
+    came("12.2", &jv(" RETURNING VARCHAR2(10 TRUNCATE)"), "TRUNCATE in the size of VARCHAR2", "18", "7-173 of");
+    came("12.2", &jq(" RETURNING CLOB"), "the CLOB and BLOB return types of JSON_QUERY", "18", "7-158 of the SQL Language Reference 18c");
+    came("18", &jv(" RETURNING T.GEO"), "the return type of an object instance of JSON_VALUE", "19", "180 of the SQL Language Reference 19c");
+    came("18", &jv(" IGNORE ON MISMATCH"), "ON MISMATCH of JSON_VALUE", "19", "180 of");
+    came("18", &je(" FALSE ON EMPTY"), "ON EMPTY of JSON_EXISTS", "19", "26 of the SQL Language Reference 19c");
+    came("19", &jq(" DISALLOW SCALARS"), "ALLOW SCALARS and DISALLOW SCALARS of JSON_QUERY", "20", "7-170 of the SQL Language Reference 20c");
+    came("19", &jv(" RETURNING DATE TRUNCATE TIME"), "TRUNCATE TIME and PRESERVE TIME of the DATE return type of JSON_VALUE", "20", "7-193 of the SQL Language Reference 20c");
+    came("20", &jv(" RETURNING ALLOW BOOLEAN TO NUMBER"), "ALLOW BOOLEAN TO NUMBER and DISALLOW BOOLEAN TO NUMBER of JSON_VALUE", "21", "7-190 of the SQL Language Reference 21c");
+    came("20", &jv(" RETURNING VARCHAR2(10) TRUNCATE"), "TRUNCATE after the size of VARCHAR2", "21", "7-190 of");
+    came("19", &jq(" ERROR ON MISMATCH"), "ON MISMATCH of JSON_QUERY", "21", "7-167 of the SQL Language Reference 21c");
+    came("20", &jv(" RETURNING BOOLEAN"), "the BOOLEAN return type of JSON_VALUE", "23", "229 of the SQL Language Reference 23ai");
+    came("20", &jv(" TYPE ( STRICT )"), "TYPE ( STRICT | LAX )", "23", "229 of");
+    came("21", &jq(" KEEP QUOTES"), "( KEEP | OMIT ) QUOTES", "23", "195 of the SQL Language Reference 23ai");
+    came("21", &jq(" PASSING Y AS \"Y\""), "PASSING of JSON_QUERY", "23", "195 of");
+    came("21", &jq(" RETURNING JSON"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
+    came("21", &jq(" RETURNING VECTOR"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));

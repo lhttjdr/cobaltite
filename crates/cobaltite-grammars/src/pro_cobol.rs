@@ -205,6 +205,62 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
         "jsonType" => later("the JSON data type", "20", "\"JSON Data Type\", 2-31 of the SQL Language Reference 20c"),
         "booleanType" => later("the BOOLEAN data type", "23", "\"Boolean Data Type\", page 34 of chapter 2 of the SQL Language Reference 23ai"),
         "vectorType" => later("the VECTOR data type", "23", "\"Vector Data Type\", page 39 of chapter 2 of the SQL Language Reference 23ai"),
+        // The SQL/JSON functions JSON_VALUE, JSON_QUERY and JSON_EXISTS, and each part of them, as the
+        // diagrams of the SQL Language Reference of each release have it (json_value::= and the pages
+        // of its clauses 7-162 of 12.1 to 266 of 26; json_query::= 7-147 of 12.1 to 229 of 26;
+        // json_exists_condition::= 6-24 of 12.1 to 34 of 26). In a block of PL/SQL they are of 12.2.
+        "jsonValue" => later("JSON_VALUE", "12.1", "\"JSON_VALUE\", 7-162 of the SQL Language Reference 12.1"),
+        "jsonQuery" => later("JSON_QUERY", "12.1", "\"JSON_QUERY\", 7-147 of the SQL Language Reference 12.1"),
+        "jsonExists" => later("JSON_EXISTS", "12.1", "\"JSON_EXISTS Condition\", 6-24 of the SQL Language Reference 12.1"),
+        "jsonValueOnEmpty" => later("ON EMPTY of JSON_VALUE", "12.2", "\"JSON_VALUE\", 7-176 of the SQL Language Reference 12.2"),
+        "jsonQueryOnEmpty" => later("ON EMPTY of JSON_QUERY", "12.2", "\"JSON_QUERY\", 7-161 of the SQL Language Reference 12.2"),
+        "jsonEmptyOf" => {
+            later("EMPTY ARRAY and EMPTY OBJECT of JSON_QUERY", "12.2", "\"JSON_QUERY\", 7-161 of the SQL Language Reference 12.2")
+        }
+        "jsonPassing" if node.ancestor("jsonExists").is_some() => {
+            later("PASSING of JSON_EXISTS", "12.2", "\"JSON_EXISTS Condition\", 6-33 of the SQL Language Reference 12.2")
+        }
+        "jsonPassing" if node.ancestor("jsonQuery").is_some() => {
+            later("PASSING of JSON_QUERY", "23", "\"JSON_QUERY\", 195 of the SQL Language Reference 23ai")
+        }
+        "jsonValueType" if node.start_token().is_some_and(|t| t.text().eq_ignore_ascii_case("CLOB")) => {
+            later("the CLOB return type of JSON_VALUE", "18", "\"JSON_VALUE\", 7-173 of the SQL Language Reference 18c")
+        }
+        "jsonObjectInstance" => {
+            later("the return type of an object instance of JSON_VALUE", "19", "\"JSON_VALUE\", 180 of the SQL Language Reference 19c")
+        }
+        "jsonValueOnMismatch" => later("ON MISMATCH of JSON_VALUE", "19", "\"JSON_VALUE\", 180 of the SQL Language Reference 19c"),
+        "jsonExistsOnEmpty" => later("ON EMPTY of JSON_EXISTS", "19", "\"JSON_EXISTS Condition\", 26 of the SQL Language Reference 19c"),
+        "jsonQueryType" if node.start_token().is_some_and(|t| t.text().eq_ignore_ascii_case("CLOB") || t.text().eq_ignore_ascii_case("BLOB")) => {
+            later("the CLOB and BLOB return types of JSON_QUERY", "18", "\"JSON_QUERY\", 7-158 of the SQL Language Reference 18c")
+        }
+        "jsonTruncateIn" => later("TRUNCATE in the size of VARCHAR2", "18", "\"JSON_VALUE\", 7-173 of the SQL Language Reference 18c"),
+        "jsonScalars" => {
+            later("ALLOW SCALARS and DISALLOW SCALARS of JSON_QUERY", "20", "\"JSON_QUERY\", 7-170 of the SQL Language Reference 20c")
+        }
+        "jsonTime" => {
+            later("TRUNCATE TIME and PRESERVE TIME of the DATE return type of JSON_VALUE", "20", "\"JSON_VALUE\", 7-193 of the SQL Language Reference 20c")
+        }
+        "jsonToNumber" => {
+            later("ALLOW BOOLEAN TO NUMBER and DISALLOW BOOLEAN TO NUMBER of JSON_VALUE", "21", "\"JSON_VALUE\", 7-190 of the SQL Language Reference 21c")
+        }
+        "jsonTruncate" => later("TRUNCATE after the size of VARCHAR2", "21", "\"JSON_VALUE\", 7-190 of the SQL Language Reference 21c"),
+        "jsonQueryOnMismatch" => later("ON MISMATCH of JSON_QUERY", "21", "\"JSON_QUERY\", 7-167 of the SQL Language Reference 21c"),
+        "jsonTypeMode" => later("TYPE ( STRICT | LAX )", "23", "\"JSON_VALUE\", 229 of the SQL Language Reference 23ai"),
+        "jsonQuotes" => later("( KEEP | OMIT ) QUOTES", "23", "\"JSON_QUERY\", 195 of the SQL Language Reference 23ai"),
+        "jsonValueType" if node.start_token().is_some_and(|t| t.text().eq_ignore_ascii_case("BOOLEAN")) => {
+            later("the BOOLEAN return type of JSON_VALUE", "23", "\"JSON_VALUE\", 229 of the SQL Language Reference 23ai")
+        }
+        "jsonQueryType" if node.start_token().is_some_and(|t| t.text().eq_ignore_ascii_case("JSON") || t.text().eq_ignore_ascii_case("VECTOR")) => {
+            later("the JSON and VECTOR return types of JSON_QUERY", "23", "\"JSON_QUERY\", 195 of the SQL Language Reference 23ai")
+        }
+        // SDO_GEOMETRY is three tokens of the source (SDO, _, GEOMETRY), one keyword of the grammar.
+        "jsonValueType" if node.program_text().trim().to_uppercase().starts_with("SDO_GEOMETRY") => {
+            later("the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "\"JSON_VALUE\", 7-176 of the SQL Language Reference 12.2")
+        }
+        "jsonValueType" if node.start_token().is_some_and(|t| ["DATE", "TIMESTAMP"].iter().any(|w| t.text().eq_ignore_ascii_case(w))) => {
+            later("the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "\"JSON_VALUE\", 7-176 of the SQL Language Reference 12.2")
+        }
         // The joins of SQL99, the one feature of its syntax which the guide names; not in PL/SQL.
         "tableReferenceList" if is_sql99_join(node) => {
             later("the joins of SQL99", "11.1", "\"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1")
@@ -341,6 +397,18 @@ fn later_plsql(node: &Rc<Tree>, at: usize) -> Option<Later> {
             "\"PL/SQL Extended Iterators\", 1.1.1 of the PL/SQL Language Reference 20, p. 1-1; the same diagrams in 21",
         ),
         "others" => add("OTHERS => of qualified expressions", "21", "others_choice ::=, 6-18 and 14-144 of the PL/SQL Language Reference 21"),
+        // The SQL/JSON functions are SQL operators in PL/SQL from 12.2, not 12.1 ("Support for SQL
+        // JSON operators in PL/SQL", p. xxxix of the PL/SQL Language Reference 12.2). JSON_ARRAYAGG,
+        // JSON_OBJECTAGG (JSON_OBJAGG in 12.2), JSON_TABLE and JSON_TEXTCONTAINS are not there (2-46).
+        "jsonValue" | "jsonQuery" | "jsonExists" => add(
+            match node.name().unwrap_or_default() {
+                "jsonValue" => "JSON_VALUE",
+                "jsonQuery" => "JSON_QUERY",
+                _ => "JSON_EXISTS",
+            },
+            "12.2",
+            "\"Support for SQL JSON operators in PL/SQL\", p. xxxix, and \"SQL Functions in PL/SQL Expressions\", 2-46, of the PL/SQL Language Reference 12.2",
+        ),
         _ => {}
     }
     all.into_iter().find(|l| index(l.since) > at)
@@ -586,7 +654,12 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
             continue;
         }
         let later = if in_sql { later_sql(&node) } else { None };
-        let later = later.or_else(|| if in_plsql { later_plsql(&node, at) } else { None });
+        // In a block of PL/SQL the SQL/JSON functions are those of PL/SQL, from 12.2, not the SQL of 12.1.
+        let later = if in_plsql && matches!(node.name(), Some("jsonValue" | "jsonQuery" | "jsonExists")) {
+            later_plsql(&node, at)
+        } else {
+            later.or_else(|| if in_plsql { later_plsql(&node, at) } else { None })
+        };
         let later = later.or_else(|| {
             node.is_node_named("usageOperand").then(|| later_usage(&node.program_text().trim().to_uppercase())).flatten()
         });

@@ -173,15 +173,17 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
     three: weeks.
 
-41. PL/SQL which the grammar of blocks does not have yet. Of the seven rules of this item, one is
-    left, and one case of conditional compilation (`q'...'` is refused in every mode, as no guide of
-    Pro\*COBOL says how it is read: crates/cobaltite-semantics/src/pro_cobol.rs, `Q_QUOTES`):
-    - 12.2 the clauses of the JSON functions in expressions (2-46 of the Language Reference 12.2), by
-      the SQL Language Reference 12.2, one rule in SQL.kg for SQL and PL/SQL; changes of later releases
-      by version. JSON_VALUE, JSON_QUERY and JSON_EXISTS first, then JSON_TABLE and the others; 2-46
-      forbids JSON_ARRAYAGG, JSON_OBJECTAGG, JSON_TABLE and JSON_TEXTCONTAINS in PL/SQL expressions.
-      The img_text pages of the JSON diagrams of the SQL Language Reference (12.1 to 26) are not in
-      reference/oracle yet.
+41. PL/SQL which the grammar of blocks does not have yet. The seven rules of this item are done;
+    left are the other SQL/JSON functions, and one case of conditional compilation. Done:
+    `q'...'` is refused in every mode, as no guide of Pro\*COBOL says how it is read
+    (crates/cobaltite-semantics/src/pro_cobol.rs, `Q_QUOTES`); JSON_VALUE, JSON_QUERY and
+    JSON_EXISTS are one rule in SQL.kg for SQL and PL/SQL, each clause with its release in strict mode.
+    - The other SQL/JSON functions and conditions: JSON_TABLE, JSON_OBJECT, JSON_ARRAY, JSON_ARRAYAGG,
+      JSON_OBJECTAGG, JSON_SERIALIZE, JSON_TRANSFORM, IS JSON, JSON_EQUAL, JSON_TEXTCONTAINS, by the
+      diagrams in reference/oracle/sql-img-text-12.1 to 26. In PL/SQL expressions, report what 2-46 of the
+      PL/SQL Language Reference 12.2 forbids: JSON_ARRAYAGG, JSON_OBJAGG (JSON_OBJECTAGG from 18),
+      JSON_TABLE and JSON_TEXTCONTAINS; 18 adds JSON_EQUAL, 21 JSON_DATAGUIDE, JSON_MERGEPATCH and
+      JSON_TRANSFORM (3-46 of 21).
     - Micro Focus: `$IF` of PL/SQL in column 1 of a block is taken as a directive of Micro Focus, as
       the directive stage comes before EXEC SQL is known. Pro\*COBOL precompiles first, so for it the
       line is PL/SQL. Indented, it is PL/SQL here too. 由 1f 处理 (session koopa-rs-1f).
