@@ -125,6 +125,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     // It does not have to live as long as the world lets it.
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
+    // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
+    if let Some(first) = programs.first().filter(|p| p.rules.reads_configuration) {
+        cobaltite_runtime::configuration::start(first.windows).map_err(Failure::Input)?;
+    }
     if mcs.is_none() {
         let mut all = programs.iter().enumerate().flat_map(|(i, p)| p.communications.iter().map(move |c| (i, c)));
         if let Some((program, c)) = all.next() {

@@ -6,5 +6,8 @@ license.workspace = true
 rust-version = "1.91"
 description = "Runs a program in a pseudoterminal: ConPTY on Windows, a PTY elsewhere."
 
-[dependencies]
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(not(unix))'.dependencies]
 portable-pty = "0.9"

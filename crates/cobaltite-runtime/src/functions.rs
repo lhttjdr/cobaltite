@@ -4,8 +4,15 @@ use std::cmp::Ordering;
 
 use crate::{Arithmetic, Decimal, Elementary, Fault, Form, MAX_DIGITS};
 
-/// The time of this computer.
+/// The date and the time which programs get: those of this computer, or what the run-time configuration of
+/// Micro Focus sets in their place ([`crate::configuration::Warp`]).
 pub fn now() -> Now {
+    let now = computer_now();
+    crate::configuration::warp().map_or(now, |w| w.apply(now))
+}
+
+/// The time of this computer.
+pub fn computer_now() -> Now {
     use chrono::{Datelike, Timelike};
     let t = chrono::Local::now();
     Now {

@@ -2737,6 +2737,79 @@ fn compiled_as_native_code() {
     assert_eq!(at("MF:8.0"), "other\n");
 }
 
+/// The run-time configuration file of Micro Focus, which COBCONFIG names (HRRTRHRTCF01; without it
+/// $COBDIR/etc/cobconfig on UNIX, 14.2 of cyconf, Server Express 4.0 SP2), with the tuners of HRRTRHRTCF02:
+/// `current_year` and the others set the date and the time which ACCEPT gets (HRRTRHRTCF0V, HRRTRHRTCF0U,
+/// HRRTRHRTCF0T, HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C); `setenv` sets an environment variable on UNIX, which maps
+/// a file (HRRTRHRTCF01S001); a wrong value stops the run with COBRT079 (HRERRHRERR1T), unless
+/// `cobconfig_error_report` is FALSE (HRRTRHRTCF04); a tuner which changes what is not done is refused unless it is
+/// set to its default (`mainframe_floating_point`, HRRTRHRTCF1I); one which changes only the speed or the memory takes
+/// any value (`default_cancel_mode`, HRRTRHRTCF0Y; `memory_strategy`, HRRTRHRTCF0O). Each file is read by a run of
+/// its own, which [`configuration_run`] is, as the configuration is read once when the run starts.
+#[test]
+fn run_time_configuration() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-configuration", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let mapped = dir.join("mapped");
+    let run = |text: &str| {
+        let file = dir.join("cobconfig");
+        std::fs::write(&file, text).unwrap();
+        let _ = std::fs::remove_file(&mapped);
+        let _ = std::fs::remove_file(dir.join("CFGFILE"));
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "configuration_run", "--ignored", "--nocapture", "--test-threads=1"])
+            .current_dir(&dir)
+            .env("COBCONFIG", &file)
+            .env_remove("COBDIR")
+            .env_remove("dd_CFGFILE")
+            .env_remove("CFGFILE")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.to_string());
+        let written = if mapped.exists() { "mapped" } else if dir.join("CFGFILE").exists() { "CFGFILE" } else { "none" };
+        (shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr))), written)
+    };
+    let date = "set current_year=2001\nset current_month=2\nset current_day=03\nset current_hour=4\nset current_minute=5\nset current_second=6\n";
+    assert_eq!(run(date), ("20010203 040506 00".to_string(), "CFGFILE"));
+    // A leading 0 makes the number octal (14.3 of cyconf): 010 is 8.
+    assert_eq!(run(&format!("{date}set current_month=010\n")).0, "20010803 040506 00");
+    assert_eq!(run(&format!("# a comment\nsetenv dd_CFGFILE {}\n", mapped.display())).1, "mapped");
+    let wrong = run("set current_month=13\n").0;
+    assert!(wrong.starts_with("error 079 (COBRT079, HRERRHRERR1T): the line \"set current_month=13\""), "{wrong}");
+    assert!(wrong.contains("HRRTRHRTCF0U"), "{wrong}");
+    assert_eq!(run("set cobconfig_error_report=FALSE\nset current_month=13\nset current_year=2001\nset current_day=3\n").0.get(..4), Some("2001"));
+    assert_eq!(run("set mainframe_floating_point=FALSE\n").1, "CFGFILE");
+    let refused = run("set mainframe_floating_point=TRUE\n").0;
+    assert!(refused.starts_with("not supported: the line \"set mainframe_floating_point=TRUE\""), "{refused}");
+    assert!(refused.contains("HRRTRHRTCF1I"), "{refused}");
+    // One which changes only how CANCEL frees memory, which "プログラムの動作については ... 変わりはありません"
+    // (default_cancel_mode, HRRTRHRTCF0Y), with any value which its page allows.
+    assert_eq!(run("set default_cancel_mode=0\nset memory_strategy=0x80000001\n").1, "CFGFILE");
+    // A name which is no tuner is not told of (cobconfig_error_report in 14.4 of cyconf).
+    assert_eq!(run("set no_such_tuner=1\n").1, "CFGFILE");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The run of [`run_time_configuration`], with the COBCONFIG which it gives; between `[[` and `]]` what the program
+/// displays, or the error which stops it.
+#[test]
+#[ignore]
+fn configuration_run() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                  SELECT F ASSIGN TO 'CFGFILE' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 A PIC X(3).\n\
+                  WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 D PIC 9(8).\n01 T PIC 9(8).\nPROCEDURE DIVISION.\n\
+                  ACCEPT D FROM DATE YYYYMMDD ACCEPT T FROM TIME\n\
+                  OPEN OUTPUT F WRITE A FROM 'cfg' CLOSE F\n\
+                  DISPLAY D ' ' T(1:6) ' ' S.\n";
+    let mut out = Vec::new();
+    let shown = match run(&lowered_on(source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()) {
+        Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
+        Err(e) => e.to_string(),
+    };
+    println!("[[{shown}]]");
+}
+
 /// Free format with the rules of Micro Focus on a platform (`platform` of the rules).
 fn lowered_on(source: &str, platform: Option<cobaltite_rules::Platform>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
