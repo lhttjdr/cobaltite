@@ -359,9 +359,9 @@ fn loops() {
     assert_eq!(nodes(&r, "plsqlContinue"), ["CONTINUE WHEN I = 2;", "CONTINUE OUTER WHEN I = 3;"]);
 }
 
-/// Iterator (p. 119) of 21c: more than one control, BY, WHILE and WHEN, REPEAT, VALUES OF,
-/// INDICES OF and PAIRS OF, MUTABLE, a type of the iterand, two iterands, and a query run by
-/// EXECUTE IMMEDIATE.
+/// Iterator (p. 119), of 20 ("PL/SQL Extended Iterators", 1.1.1 of its Language Reference) and
+/// 21: more than one control, BY, WHILE and WHEN, REPEAT, VALUES OF, INDICES OF and PAIRS OF,
+/// MUTABLE, a type of the iterand, two iterands, and a query run by EXECUTE IMMEDIATE.
 #[test]
 fn iterators() {
     let r = block(
