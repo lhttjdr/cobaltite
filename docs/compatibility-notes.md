@@ -427,7 +427,11 @@ Test: `micro_focus_managed_by_level`.
 
 From level 22: `::` qualification (9.0, p. 37; Cumulative Changes 10.0, p. 22), format 5 of HRLHLHCLANU045F001 of 9.0, `data-name-2 :: data-name-1`, the outermost name first, read as `data-name-1 OF data-name-2`. The page of 10.0 and 11.0 no longer draws this format, but it stays from 22 on, as no list of changes removes it and the release notes of 10.0 still name `::` (test `qualification_with_colons`).
 
-Not supported: pointer dereferencing with `DATA ... AT` and `::` (10.0, p. 32). The pages which give its syntax and meaning are nowhere to be read, and the release notes of 10.0 only name it ("improvements have been made in the ability to dereference pointers", so it was there before 10.0). The page, Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) were searched for on 2026-12-17 (search record in [evidence.md](evidence.md#mf-pointer-dereferencing)). `DATA ... AT`, which no rule reads so, is refused by the parser or the analysis, `P1::X` with a pointer P1 by the analysis (test `pointer_dereferencing_is_refused`).
+Pointer dereferencing (10.0, p. 32) is parsed, and the analysis refuses it, as it is not yet executed (test `pointer_dereferencing_is_refused`). Its pages are in the English pages of 11.0 and 12.0: Pointer Dereferencing (WoWFAJ7zUmUivFsBpzWUHQ of 11.0, 6fVuN8Enwj7ZJXsKAYELdw of 12.0) and Pointer Examples (TXACSCyXTfcHj4Y~n1B~~A, qqNOPpe~Z704NBM_GMmKGw). The pages of 10.0, GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 and GUID-306D5973-D080-423C-BF41-DB8904EA732E, are not to be had ([evidence.md](evidence.md#mf-pointer-dereferencing)).
+
+- Format 1, `pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`: `pointer-1 :: name` has the words of qualification format 5, and the analysis tells the pointer; `AS` and `DATA` are read by the rule `pointerDereference`.
+- Format 2, `{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`: `DATA AT` is parsed. A name before `AT` is not, as the `AT` of DISPLAY and ACCEPT follows an operand: `display array1(2) at p1` of the examples reads both ways (docs/todo.md).
+
 
 <a id="ibm-diagrams"></a>
 
@@ -725,9 +729,19 @@ What else changed:
 - Where 12.0 marks syntax ENT which 11.0 does not (`OPTIONAL` of the procedure division header, `OMITTED` of `CALL`, `::`, `TYPE TO`, `VOLATILE`), `FLAG"ENTCOBOL"` follows 12.0 at level 24; the specifications of 11.0 which draw them name those sentences in `known:` lines.
 - A literal after `LENGTH OF`, which 12.0 boxes ROCKET in `CALL`, is of the dialect MF at every level (HRLHLHCLANU020), and `FLAG` reports it.
 
+The 18 diagrams which the English pages of 11.0 and 12.0 have and the Japanese pages of 11.0 do not have specifications of 11.0 and 12.0 too (`lists/b12.tsv`). What the grammar takes from them:
+
+- JSON PARSE (ENCODING, IGNORING, INDICATING, `NAME OF ... IS OMITTED`, CONVERTING), dated by the release notes (8.0, 10.0, 11.0); `literal AND literal` of the indicating phrase without `IN identifier` from level 24;
+- `OCCURS ... COUNT IN data-name` (OCCURS format 4) from level 24; the release notes do not date it;
+- `SET SIZE OF` of PIC N DYNAMIC (11.0), `OF` optional;
+- `ENTRY-NAME` and `ENTRY-INTERFACE` of FUNCTION-ID from level 23 (10.0, CC p. 32), marked ENT as the English pages box them;
+- format 2 of the concatenation expression, `&`, marked NET and JVM;
+- pointer dereferencing from level 23, which the analysis refuses (above, "Pointer dereferencing").
+
+MOVE format 3, method definition format 2, qualification format 5 and the comparison of procedure pointers have the words of syntax which the grammar already takes; their `known:` lines name what `FLAG` does not report.
+
 Still to compare (docs/todo.md):
 
-- 18 diagrams which the English pages of 11.0 have and the Japanese ones do not: JSON PARSE and its phrases, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS format 4, and others;
 - 82 images of 12.0 whose size is not that of the Japanese image of 11.0, compared with their specs on 2026-12-19: 2 are examples of HRLHLHNOTN; 4 are the changed diagrams above; 35 have the syntax of their spec and have 12.0 now (in 4 specs a word which the images do not underline was required since 3.0, corrected); 41 differ, still to transcribe with 11.0 (English) and 12.0: 32 in syntax, 9 in boxes only (`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
 
 ### By the lists of changes

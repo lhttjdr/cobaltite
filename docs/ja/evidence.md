@@ -8,14 +8,14 @@
 
 ## Micro Focus：Pointer Dereferencing（10.0）
 
-ページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）はどこでも読めません（2026-12-17）。結論：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
+ページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）は見つかりませんでした（2026-12-17）。docs.rocketsoftware.com が後から加えた 11.0 と 12.0 の英語のページには同じページがあります：Pointer Dereferencing（WoWFAJ7zUmUivFsBpzWUHQ、6fVuN8Enwj7ZJXsKAYELdw）と Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A、qqNOPpe~Z704NBM_GMmKGw）。2026-12-18 に読みました。10.0 のページは今も手に入りません。結論：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 - `reference/micro-focus/` の 55 のフォルダーにも、Visual COBOL と Enterprise Developer 10.0、11.0 の日本語ヘルプ全体の目次（`toc.tsv`）にもありません。
 - amc の VC100、VC110、ED100、ED110 は 404 です。
 - microfocus.com（www、www なし、origin-www、パス vc100、vc110、ed100）は 404 か 444 で、自動取得には 403 です。
 - 10252761.microfocus.com はもう名前解決できません。
 - Wayback Machine には 39 の URL のどれも保存がありません。
-- docs.rocketsoftware.com にもページはありません。
+- docs.rocketsoftware.com には 2026-12-17 の時点でページがありませんでした。
 - archive.today はキャプチャを求めるので試していません。
 
 <a id="mf-reserved-words-13-15"></a>

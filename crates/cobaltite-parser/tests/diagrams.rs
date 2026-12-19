@@ -64,9 +64,10 @@ const MICRO_FOCUS: Book = Book {
     versions: VERSIONS,
     flags: FLAGS,
     // The diagrams of Enterprise Developer 11.0: 544 of its Language Reference and 84 of the JVM
-    // COBOL reference (docs/compatibility.md); and the 7 images of Visual COBOL 12.0 whose name 11.0
-    // does not have (lists/b12).
-    all: 635,
+    // COBOL reference (docs/compatibility.md); the 7 images of Visual COBOL 12.0 whose name 11.0
+    // does not have, and the 18 of the English pages of 11.0 and 12.0 which the Japanese pages of
+    // 11.0 do not have (lists/b12).
+    all: 653,
     older: &["old"],
     label: true,
     by_level: true,
@@ -902,6 +903,7 @@ fn name_for(name: &str, spec: &str) -> String {
         "interface-name" => format!("IF{n}"),
         "program-proto-type-name" => format!("PP{n}"),
         "typedef-name" => format!("T{n}"),
+        "typedef-component" => format!("TC{n}"),
         // The procedure division.
         "argument" | "numeric-identifier" => format!("ID{n}"),
         "arithmetic-expression" => "2 + 3".into(),
@@ -921,6 +923,8 @@ fn name_for(name: &str, spec: &str) -> String {
         "mutex-pointer" => format!("MX{n}"),
         "semaphore-pointer" => format!("SP{n}"),
         "figurative-constant" => "SPACE".into(),
+        // The JSON pages of the English Visual COBOL 11.0 and 12.0: fig-constant-1 of JSON NULL.
+        "fig-constant" => "ZERO".into(),
         // XML GENERATE and XML PARSE: a CCSID, and the phrases of HRLHLHPDFC49IMG drawn apart
         // (GUID-846684AB, GUID-117DEEB2).
         "codepage" => "1208".into(),

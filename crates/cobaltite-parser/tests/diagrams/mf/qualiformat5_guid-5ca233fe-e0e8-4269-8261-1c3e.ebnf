@@ -1,0 +1,15 @@
+id: qualiformat5_guid-5ca233fe-e0e8-4269-8261-1c3e
+page: Uniqueness of Reference, qualification format 5, of the English pages of Visual COBOL 11.0 (2dPpUWe~PERF1ORvCKJJnA) and 12.0 (rdKjEpNx2UUJISRjn3bDAA)
+versions: 11.0-12.0
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN3. 05 DN4 PIC X OCCURS 3.
+icons: MF | ROCKET, the mark of Micro Focus, before format 5
+note: High-Low qualification with ::, from the highest name to the lowest, each name with its subscripts (General Rules for Format 5, with the examples table1::grp1::x1(2) and table2::grp1(2)::grp2(2)::x1). Format 5 of 9.0 (GUID-CC7AE3C9) has no subscripts; format 6 of 12.0 is that.
+before: accepted | qualification with :: came with 9.0, level 22 (Cumulative Changes 12.0, p. 37), which the analysis reports before level 22, not the parser (as in GUID-CC7AE3C9)
+known: DN3 :: DN4 | FLAG"ENTCOBOL" flagged | qualification format 5, which the English pages of 11.0 and 12.0 box ENT as well (qualification format 6); the grammar marks qualifiedDataName so
+known: DN3 ( 1 ) :: DN4 | FLAG"ISO2002" flagged | with a subscript before or after :: these words are not qualifiedDataName, whose mark FLAG goes by, but a subscripted identifier, which FLAG does not mark; the analysis does not resolve subscripted :: qualification (the todo item of subscripted :: qualification)
+known: DN3 :: DN4 ( 1 ) | FLAG"ISO2002" flagged | with a subscript before or after :: these words are not qualifiedDataName, whose mark FLAG goes by, but a subscripted identifier, which FLAG does not mark; the analysis does not resolve subscripted :: qualification (the todo item of subscripted :: qualification)
+known: DN3 :: DN4 :: DN4 ( 1 ) | FLAG"ISO2002" flagged | with a subscript before or after :: these words are not qualifiedDataName, whose mark FLAG goes by, but a subscripted identifier, which FLAG does not mark; the analysis does not resolve subscripted :: qualification (the todo item of subscripted :: qualification)
+---
+<MF: data-name-3 [ "(" subscript-1 ")" ] { "::" data-name-4 [ "(" subscript-1 ")" ] } ...>

@@ -1,0 +1,9 @@
+id: indicating_phrase_1_json_parse
+page: JSON PARSE Statement, indicating-phrase-1, of the English pages of Visual COBOL 11.0 (rO5PKRtYxXpyRfrc_2cbqw) and 12.0 (5REaL_eZtlBY1RU2381z3w)
+versions: 11.0-12.0
+place: procedure
+template: JSON PARSE ID1 INTO ID2 INDICATING {}.
+icons: ENT MF | the line of icons of the page
+before: flagged | JSON NULL came with 11.0, level 24 (What's New of the release notes of Visual COBOL 11.0 for Eclipse: "They now also have NULL support (see the INDICATING and IGNORING phrases, and extension of the CONVERTING phrase.)"); the Japanese page of 11.0 (GUID-680B224B) does not draw the phrase
+---
+identifier-9 [ IS ] [ JSON ] NULL using-phrase-2 [ IN identifier-10 ]

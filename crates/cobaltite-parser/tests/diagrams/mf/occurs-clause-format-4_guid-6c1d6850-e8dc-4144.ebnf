@@ -1,0 +1,12 @@
+id: occurs-clause-format-4_guid-6c1d6850-e8dc-4144
+page: The OCCURS Clause, format 4, of the English pages of Visual COBOL 11.0 (qXl6i9qju6AuDKKfUST0Kw) and 12.0 (bydc4iedN5~W13byVI1Hnw)
+versions: 11.0-12.0
+place: working-storage
+template: 01 G1.
+template: 05 DN4 PIC 9.
+template: 05 X1 PIC X {}.
+icons: MF | ROCKET, the mark of Micro Focus, on the frame of format 4
+note: format 4 is documentary; the size of the table is the maximum integer (Syntax Rules for Format 4).
+before: flagged | COUNT IN is first drawn in the English pages of 11.0; the Japanese pages of 11.0 (HRLHLHPDF40F) and no list of changes have it, and the English Language Reference of 10.0 is not here (docs/todo.md)
+---
+<MF: OCCURS [ integer-1 TO ] integer-2 [ TIMES ] COUNT IN data-name-4>

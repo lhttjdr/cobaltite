@@ -1,0 +1,30 @@
+id: move-format-3_guid-65484b9b-bc9b-4616-9183-d55
+page: MOVE Statement, format 3, of the English pages of Visual COBOL 11.0 (coCjRdkXPXzYULBDaoBD8g) and 12.0 (Dia~MFEhXJ0FD4eLtnMpHQ)
+versions: 11.0-12.0
+place: procedure
+template: {}.
+also: working-storage | 01 PTR1 USAGE POINTER. 01 PTR2 USAGE POINTER.
+icons: MF | ROCKET, the mark of Micro Focus, before format 3
+note: the Japanese pages of 11.0 (HRLHLHPDFA01) have formats 1 and 2 alone. ADDRESS OF an identifier is a data-address-identifier, an identifier (HRLHLHCLAN36IMG), and a pointer is an identifier, so format 1 of MOVE has the same words.
+before: accepted | format 1 of MOVE of the Japanese pages of 3.0 to 11.0 (HRLHLHPDFA02IMG) takes these words, ADDRESS OF identifier being an identifier (HRLHLHCLAN36IMG)
+known: MOVE ADDRESS OF ID6 TO PTR2 | FLAG"ANS74" flagged | the grammar reads these words as format 1 of MOVE, an identifier to an identifier, ADDRESS OF identifier being an identifier (HRLHLHCLAN36IMG), which FLAG takes; the ROCKET box is of format 3 alone
+known: MOVE ADDRESS OF ID6 TO PTR2 | FLAG"ANS85" flagged | the same
+known: MOVE ADDRESS OF ID6 TO PTR2 | FLAG"COBOL370" flagged | the same
+known: MOVE ADDRESS OF ID6 TO PTR2 | FLAG"OS390" flagged | the same
+known: MOVE ADDRESS OF ID6 TO PTR2 | FLAG"ENTCOBOL" flagged | the same
+known: MOVE ADDRESS OF ID6 TO PTR2 | FLAG"ISO2002" flagged | the same
+known: MOVE ADDRESS OF ID6 TO ADDRESS OF ID7 | FLAG"ANS74" flagged | the same
+known: MOVE ADDRESS OF ID6 TO ADDRESS OF ID7 | FLAG"ANS85" flagged | the same
+known: MOVE ADDRESS OF ID6 TO ADDRESS OF ID7 | FLAG"COBOL370" flagged | the same
+known: MOVE ADDRESS OF ID6 TO ADDRESS OF ID7 | FLAG"OS390" flagged | the same
+known: MOVE ADDRESS OF ID6 TO ADDRESS OF ID7 | FLAG"ENTCOBOL" flagged | the same
+known: MOVE ADDRESS OF ID6 TO ADDRESS OF ID7 | FLAG"ISO2002" flagged | the same
+known: MOVE PTR1 TO PTR2 | FLAG"ANS74" flagged | the same
+known: MOVE PTR1 TO PTR2 | FLAG"ANS85" flagged | the same
+known: MOVE PTR1 TO PTR2 | FLAG"COBOL370" flagged | the same
+known: MOVE PTR1 TO PTR2 | FLAG"OS390" flagged | the same
+known: MOVE PTR1 TO PTR2 | FLAG"ENTCOBOL" flagged | the same
+known: MOVE PTR1 TO PTR2 | FLAG"ISO2002" flagged | the same
+
+---
+<MF: MOVE { ADDRESS OF identifier-6 | pointer-1 } TO { pointer-2 | ADDRESS OF identifier-7 }>

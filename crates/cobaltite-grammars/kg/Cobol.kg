@@ -154,11 +154,13 @@ def functionPrototypeIdParagraph =
 end
 
 # ENTRY-NAME and ENTRY-INTERFACE of IBM Enterprise COBOL 6.4 (pp. 95, 97, 114 and 115 of its
-# Language Reference). [MF] Documentary only, from 10.0 (Cumulative Changes 12.0, p. 32); no page
+# Language Reference). [MF] Documentary only, from 10.0 (Cumulative Changes 12.0, p. 32); no Japanese page
 # of the Language Reference of 10.0 or 11.0 draws them.
 def functionEntryClauses =
-    ![ %only(IBM>=6.4 MF>=23) 'ENTRY-INTERFACE' [IS] (STATIC | DYNAMIC | 'DLL')
-     | %only(IBM>=6.4 MF>=23) 'ENTRY-NAME' [IS] ('COMPAT' | 'LONGUPPER' | 'LONGMIXED')
+    # [MF] The English pages of Visual COBOL 11.0 and 12.0 draw them, each in a box of ENT (The
+    # Function-ID Paragraph, JrYtsZRwwNWhagbXKWHN8Q of 12.0).
+    ![ %only(IBM>=6.4 MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'ENTRY-INTERFACE' [IS] (STATIC | DYNAMIC | 'DLL')
+     | %only(IBM>=6.4 MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'ENTRY-NAME' [IS] ('COMPAT' | 'LONGUPPER' | 'LONGMIXED')
      ]
 end
 
@@ -3429,6 +3431,10 @@ def occursClause =
                 | %only(FUJITSU) (fromZero : TO) (max: integer) [TIMES] (%at DEPENDING)
                 | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO ICONOSVS ICONVSC2 ICONMF) (%at DEPENDING)]
                 )
+                # [MF] Format 4, documentary: COUNT IN a data name, first drawn in the English pages of
+                # Visual COBOL 11.0 (The OCCURS Clause, bydc4iedN5~W13byVI1Hnw of 12.0), boxed ROCKET; no
+                # list of changes names it, so it is taken from level 24, that of 11.0.
+                [ %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) countIn : COUNT IN dataName ]
 
       | %only(MF) any : ANY (ANY)*                   # [MF managed COBOL] One for each dimension, HRLHLHPDF40F.
       )
@@ -4407,7 +4413,9 @@ end
 # one which is no string is converted (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 of Visual COBOL 8.0,
 # and "文字列の処理： JVM COBOL", GUID-03C3FE69). Literals one after the other, of which all but the
 # first can be constants, as in `"a" & K`, are a literal.
-def concatenation = %only(MF)
+# [MF] Format 2 of Concatenation Expressions of the English pages of Visual COBOL 11.0 and 12.0, for
+# JVM COBOL, is under the icons NET and JVM (concat-expression-2, Br7jRs6Obyt80MqOHldhNQ of 12.0).
+def concatenation = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     (identifier | literal) ('&' (identifier | literal))+
 end
 
@@ -7160,7 +7168,7 @@ private def setOther =
       )
     # [MF] Formats 24 and 25, SET LENGTH OF and SET SIZE OF an item UP or DOWN BY: new in the
     # English pages of Visual COBOL 12.0 (SET Statement), boxed ROCKET, whose level is that of 11.0.
-    | %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (LENGTH | 'SIZE') OF identifier
+    | %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (LENGTH | 'SIZE') [OF] identifier
       ( up:   UP    BY (identifier | integer)
       | down: DOWN  BY (identifier | integer)
       )
@@ -7740,9 +7748,14 @@ def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO FLA
 
   # [IBM] indicating-phrase-1 with using-phrase-2 (p. 383-384 of SC27-8713-03): "identifier-10
   # must, and can only be specified when literal-2 and literal-3 are specified" (p. 386).
+  # [MF] The English pages of Visual COBOL 11.0 and 12.0 draw IN identifier-10 in brackets after
+  # using-phrase-2, and say "Only when the usage-phrase-1 phrase contains the literal-2 and
+  # literal-3 clause, should identifier-10 be specified" (JSON PARSE Statement, 5REaL_eZtlBY1RU2381z3w):
+  # so a literal AND literal is taken without IN from level 24, which is that of 11.0.
   where def indicating =
       identifier [IS] ['JSON'] NULL [USING]
-      ( literal AND literal IN identifier
+      ( %only(MF>=24) literal AND literal [ IN identifier ]
+      | %except(MF>=24) literal AND literal IN identifier
       | identifier [AND identifier]
       )
   end
@@ -8221,6 +8234,7 @@ private def plainIdentifier =
     | qualifiedLinageCounter
     | qualifiedReportCounter
     | identifier_format6
+    | (%at pointerDereferenceStart) pointerDereference          # [MF] Pointer Dereferencing, from 10.0
     | %only(FUJITSU) (%at (FUNCTION 'ADDR')) pointerExpression    # * Fujitsu: FUNCTION ADDR(Y)->X
     | identifier_format1
     | identifier_format2 (%not '(')
@@ -8228,6 +8242,29 @@ private def plainIdentifier =
     | identifier_format2
     | pointerExpression                # * Fujitsu
     | dataAddressIdentifier
+    )
+end
+
+# [MF] Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of the English pages of Visual COBOL 12.0,
+# WoWFAJ7zUmUivFsBpzWUHQ of 11.0; GUID-EFD3A9F2 of 10.0, not to be had), which came with 10.0, level 23
+# ("improvements have been made in the ability to dereference pointers using both the DATA...AT and
+# :: (colon-colon) syntax", Cumulative Changes 12.0, p. 32). Format 1, pointer-1 [AS typedef-name-1]
+# :: { typedef-name-1 | typedef-component-1 | DATA }, and format 2, { DATA | typedef-name-2 |
+# typedef-component-2 } AT pointer-2 [AS typedef-name-3]. What a name is, a pointer, a typedef or one
+# of its components, only the analysis knows: so pointer-1 :: name is a qualified name
+# (qualifiedDataName), and only the forms which no other syntax has are this rule: AS after the
+# pointer, DATA after ::, and DATA before AT. A name before AT is not, as DISPLAY and ACCEPT have AT
+# after an operand.
+private def pointerDereferenceStart = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+    ( DATA [referenceModifier] AT
+    | dataName 'AS' typedefName ':' ++ ':'
+    | dataName ':' ++ ':' DATA
+    )
+end
+
+def pointerDereference = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+    ( dataAt : DATA [referenceModifier] AT dataName ['AS' typedefName]
+    | colons : dataName ['AS' typedefName] ':' ++ ':' ( DATA [referenceModifier] | qualifiedDataName [referenceModifier] )
     )
 end
 

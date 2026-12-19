@@ -714,12 +714,12 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   scans of LEVEL II COBOL), none is transcribed.
 - Syntax diagrams of 12.0, which `MF` is now: 467 specs have it, and strict mode stays ◐ for 12.0 until these are compared (note 4 of
   compatibility-notes.md, "Visual COBOL 12.0", tells what is done).
-  - The English pages of 11.0 are newer than the Japanese ones, so these 18 images need specs, with 11.0 and 12.0:
-    JSON PARSE (ENCODING, IGNORING, INDICATING, NAME OF ... IS OMITTED, CONVERTING) and its phrases, the
-    phrases of JSON GENERATE, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS
-    format 4, qualification format 5, FUNCTION-ID definition and prototype, method definition format 2,
-    concat-expression-2 and the comparison of object references. The release notes of 11.0 date some of them
-    (JSON NULL; SET SIZE of PIC N DYNAMIC).
+  - Pointer dereferencing (6fVuN8Enwj7ZJXsKAYELdw of 12.0) is parsed and refused: execute it (the storage of
+    the typedef at the address). A name before `AT` (`T2 AT PTR2`) is not parsed, as the `AT` of DISPLAY and
+    ACCEPT follows an operand; the analysis is to tell the two (spec `data-at_guid-0f617e97-...`).
+  - `OCCURS ... COUNT IN` is taken from level 24; the release notes do not date it. Search the manuals of 10.0.
+  - Qualification format 5 with subscripts (`DN3(1)::DN4`, rdKjEpNx2UUJISRjn3bDAA) is not resolved by the
+    analysis, and `FLAG"ISO2002"` does not report it (spec `qualiformat5_guid-5ca233fe-...`).
   - 82 images have another size than the Japanese image of 11.0. They were compared with their specs on 2026-12-19,
     and each has the bytes of the English image of 11.0, so the English pages of 11.0 differ in the same way:
     - 2 are examples of the notation page (HRLHLHNOTN), drawn smaller; nothing to do.
