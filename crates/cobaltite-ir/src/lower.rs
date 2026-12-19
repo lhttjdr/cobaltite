@@ -426,7 +426,7 @@ fn program<'a>(
     let unit = match unit {
         None => Ok(Unit::Program),
         Some("class") => l.class_unit(),
-        Some("factory") => l.objects_allowed(&p.node).map(|_| Unit::Factory),
+        Some("factory") => l.objects_allowed(&p.node).and_then(|_| l.class_body_format(&p.node)).map(|_| Unit::Factory),
         Some("object") => l.objects_allowed(&p.node).map(|_| Unit::Object),
         _ => l.method_unit(&by_value, &returning),
     };
