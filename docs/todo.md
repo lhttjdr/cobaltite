@@ -85,6 +85,15 @@ Gaps they found (B):
   - NUL then X'1A' at the end of the source: fixed (compatibility.md, `EOF-1A`). A source of Micro Focus which
     ends in a plain X'1A' is now refused when executing if `platform` is not set in the rules, as EOF-1A is the
     default only on Windows.
+  - `VALUES (:N1, :N2, ...)` with N1 and N2 in three records: holds only with DECLARE_SECTION=YES (or MODE=ANSI)
+    and one of the records in a Declare Section, which is now done (input.md, `DECLARE_SECTION`; test
+    `unqualified_host_names`). Otherwise it stays refused: every Pro*COBOL Guide from 8.0.5 to 26 says "Qualify
+    elementary names to avoid ambiguity" as GROUP.ITEM (10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19), the 1.8
+    Supplement (chapter 1) "you must qualify HOUR and MINUTE", and Error Messages 9.2 to 11.2 have PCB-00224
+    "Ambiguously referenced variable" (not in those of 12.1 to 19, which have no PCB messages). The refusal now
+    names PCB-00224. With DECLARE_SECTION=YES only items in a Declare Section count, so one outside neither makes
+    the name ambiguous nor hides a GLOBAL one in a nested program (10.2, 2-17 and 2-18). No page lets Pro*COBOL
+    pick one of several items, as COBOL's level-01 rule of IBM's QUALIFY would.
 
 From a comparison with their own tools (C), to look at:
 
