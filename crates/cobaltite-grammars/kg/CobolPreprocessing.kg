@@ -261,8 +261,16 @@ def utf8StringLiteral =
     )
 end
 
+# [MF] A control literal, C or c before the string, with escape sequences as \n in it: new in the
+# English pages of Visual COBOL 12.0 (Control Literals, 8kfo6_Dgq24rHRNIhKKfRg), under the mark
+# ROCKET; the level is that of 11.0.
+def controlLiteral =
+    %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'C' ++ str
+end
+
 def alphanumericLiteral =
     ( alphanumericHexadecimal
+    | controlLiteral
     | nationalAlphanumericHexadecimal
     | nullTerminatedStringLiteral
     | nationalStringLiteral

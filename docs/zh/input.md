@@ -507,6 +507,12 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 
 - 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
 - `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
+- 含有 `q'...'` 或 `nq'...'`（Oracle 自带引号的字面量）的语句，无论是否使用 `--strict`。Pro\*COBOL 的指南都没有说明预编译器如何读它们，而 COBOL 的记号在这种字面量中的每个引号处断开，所以其后直到 `END-EXEC` 的内容都不可靠。PL/SQL 从 10.1 起有它们（PL/SQL User's Guide and Reference 10.1 的 2-6）。查找过、没有找到：
+  - Pro\*COBOL 1.8 和 8.0.5 到 26 的 Programmer's Guide（PDF 和 HTML，英文和日文），及其 Release Notes 和 Getting Started；
+  - Pro\*C/C++ Programmer's Guide 19；
+  - 查找的是 `q'[`、`q'{`、`q'(`、`q'<`、`q'!`、`nq'`、"quoting mechanism" 和 "alternative quoting"。
+
+  只看紧接在单引号字符串前的 Q 或 NQ；其他方言和其他预编译器的记号不变（解释器的测试 `q_quotes_of_pro_cobol`）。
 
 ### Pro*COBOL 的 REQUEST BEGIN、REQUEST END 和 BOOLEAN
 
@@ -600,11 +606,34 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`（10.1），以及作为值的 `TRUE` 和 `FALSE`（23）。它们都不在之前各发行版的保留字中（9.2 的附录 C，C-1 至 C-4），所以都可以是列或没有参数的函数（Name Precedence，9.2 的 6-224）。
 - 从 23 起，作为条件的任何函数调用，因为那时函数可以返回 `BOOLEAN`。
 
-仍不检查：
+SQL Language Reference 26 第 7 章中其他带有自身子句的函数也同样报告，按其 SQL Reference 首次带有这些子句的发行版（2026-12-19；同一测试，页码在 `forms.rs` 中）。只有表达式的调用不报告，同上。
 
-- SQL 宏（19），它们是函数的声明，不是这些语句的语法。
-- 按别名或位置的 `GROUP BY`（23），其语法与旧发行版相同。
-- Oracle 其他带有自身子句的函数（XML 函数、`EXTRACT` 等），上表中还没有它们的发行版（todo.md）。
+| 函数或子句 | 首个发行版 |
+| --- | --- |
+| `TRANSLATE ... USING`、`CHR ... USING NCHAR_CS` | 8.0.5（Oracle8 SQL Reference 8.0 的 3-48、3-25） |
+| `EXTRACT (datetime)`，如 `EXTRACT(YEAR FROM D)`；`KEEP (DENSE_RANK FIRST ...)` | 9.0（6-57；6-59） |
+| `XMLAGG`、`XMLCOLATTVAL`、`XMLELEMENT` 及其 `XMLATTRIBUTES`、`XMLFOREST` | 9.2（6-210 至 6-217） |
+| `FIRST_VALUE` 和 `LAST_VALUE` 括号中的 `IGNORE NULLS` | 10.1（7-79） |
+| 带 `USING` 的 `PREDICTION`、`PREDICTION_COST`、`PREDICTION_DETAILS`、`PREDICTION_PROBABILITY`、`PREDICTION_SET`、`CLUSTER_ID`、`CLUSTER_PROBABILITY`、`CLUSTER_SET`、`FEATURE_ID`、`FEATURE_SET`、`FEATURE_VALUE`；`XMLPARSE`、`XMLPI`、`XMLQUERY`、`XMLROOT`、`XMLSERIALIZE`、`XMLTABLE` | 10.2（5-29 至 5-126；5-227 至 5-232） |
+| `COLLECT ... ORDER BY`、`PREDICTION_BOUNDS`、`XMLCAST`；作为条件的 `XMLEXISTS` | 11.1（5-49、5-179、5-334；5-344） |
+| `RESPECT NULLS`，参数之后或 `LAG`、`LEAD` 中的 `IGNORE NULLS`；`NTH_VALUE` 的 `FROM FIRST` 或 `LAST` | 11.2（5-103、5-124、5-167） |
+| `CLUSTER_DETAILS`、`CLUSTER_DISTANCE`、`FEATURE_DETAILS`；带 `OVER` 的数据挖掘函数 | 12.1（7-44、7-48、7-111；p. xxxiii） |
+| `DEFAULT ... ON CONVERSION ERROR` 和 `CAST` 中的格式；`VALIDATE_CONVERSION`、`APPROX_MEDIAN`、`APPROX_PERCENTILE`（`DETERMINISTIC`）、`FEATURE_COMPARE` | 12.2（p. xxxvi、7-51；7-395、7-30、7-33、7-119） |
+| 带 `PARTITION BY` 和 `ORDER BY` 的 `APPROX_RANK` | 18（7-40） |
+| `FROM_VECTOR`、`VECTOR_SERIALIZE`（`RETURNING`）、`VECTOR_CHUNKS`、`TIME_BUCKET`（`ON OVERFLOW`） | 23（第 7 章第 168、493、477 和 412 页） |
+| 带 `PASSING` 的 `GRAPHQL` | 26（第 7 章第 194 页） |
+
+该章的其他函数括号中只有表达式或字符串，如 `DATEADD (DAY, 1, D)` 和 `CALENDAR_YEAR (D)`（26）。这些子句中被语法当作名字的词，即 `EXTRACT` 的字段、调用中 `ORDER BY` 之后的 `ASC` 和 `DESC`、数据挖掘函数的 `INTO`，不作为 PL/SQL 保留字报告。
+
+SQL 宏（19）由 `SQL_MACRO` 声明，它 "can appear in the following SQL statement: CREATE FUNCTION Statement"（"SQL_MACRO Clause"，PL/SQL Language Reference 19 第 13 章第 154 页，E96448-09）。程序可以嵌入 `CREATE FUNCTION`（"Creating Stored Subprograms"，Programmer's Guide 19 的 6-16，8.0.5 至 26 相同），因此在那里：
+
+- 19 之前报告 `SQL_MACRO`；
+- 21 之前报告 `SQL_MACRO (SCALAR)` 和 `SQL_MACRO (TABLE)`，带或不带 `TYPE =>`（PL/SQL Language Reference 21c 的 14-166）；
+- 宏的调用不报告，因为它与任何函数的调用相同：在 `FROM` 中（表宏），或从 21 起在其他函数可以出现的地方（标量宏）。
+
+以下也按决定不报告：
+
+- 按别名或位置的 `GROUP BY`（23）。其语法（名字或常量）与旧发行版相同；23 之前由数据库判断名字，常量作为值；从 23 起，位置只在参数 `group_by_position_enabled` 为 true 时才算，默认为 false（SQL Language Reference 23ai 的 "Changes in This Release" p. ii，以及第 19 章 SELECT 的 "Restrictions on the GROUP BY Clause"）。
 
 ### 同一源文件的程序
 
@@ -772,8 +801,29 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 
 - `FETCH` 到 `EXEC SQL VAR` 的宿主变量：得到的值与回答时一样，经过外部数据类型（G 4-34 到 4-38）。语句发送的 `VAR` 宿主变量是其文本或数值；其中 `RAW`、`ROWID`、`NUMBER`、`VARNUM`、`DATE` 和 `BOOLEAN` 被拒绝，因为它们的字节不是数据库所接受的。
 - `FETCH` 到宿主表时，取得的行数等于表的元素数，或 `ARRAYLEN` 所说的数；最后一批行数较少，以 NOT FOUND 结束，`SQLERRD(3)` 计入至今的全部行（G 7-4 到 7-7）。测试：tests/oracle/fetchvar。
+- 带宿主表的 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE`（动态 SQL 中 `USING` 的宿主表也一样）对全部元素或 `FOR :n` 所说的元素只执行一次（G 7-9 到 7-12）。
+  - `SQLERRD(3)` 是全部元素一共处理的行数。错误在其所在的行停下，此时 `SQLERRD(3)` 是它之前的行数（7-6）：第二行主键重复时，Oracle Free 给出 1。
+  - 对任何元素都没有找到行的 `UPDATE` 和 `DELETE` 为 NOT FOUND，与没有宿主表时相同（8-7、8-15）。
+  - 宿主表不能与 `CURRENT OF` 一起使用（7-5）。
+- `SELECT INTO` 宿主表时，取得的行数等于最小的表的元素数（7-5、7-7）。
+  - 没有行为 NOT FOUND，与没有宿主表时相同。多于这个数时为 SQL-02112，`SELECT_ERROR=NO` 时取前面的行（7-5、14-40）。
+  - 行数比表的元素少但不为零时，用数据库会被拒绝，因为没有手册说明 Pro\*COBOL 此时给出什么；应答必须给出 `sqlcode`。`FETCH` 此时为 NOT FOUND（7-6）。查过而没有说明的：Pro\*COBOL Programmer's Guide 8.1.5 到 26 的“Selecting into Tables”（10.2，7-5）；Pro\*C/C++ Programmer's Guide 19c，8.4；OCI Programmer's Guide 19c 的 `OCIStmtExecute`。
+  - SQL-02112 之后 `SQLERRD(3)` 的值没有测试：用应答和用数据库都不设置它，7-6 只说到在某一行出错的情况。
+- 测试：tests/oracle/tables 和 oracle-refused/select-fewer。
 
-尚未支持、以原因拒绝的：描述符和 `DESCRIBE`、`FETCH` 以外的宿主表、句柄。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：描述符和 `DESCRIBE`、PL/SQL 块中以及上述以外语句中的宿主表、句柄。Java 还不能用数据库执行 SQL。
+
+程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
+
+- 与 Oracle 相同：示例程序 1、2、3、6、7、8 和 14。
+- 等待 todo.md 第 37 项（它在有数据库时拒绝这些程序所需的内容）：
+  - 4：`INSERT` 发送的 `EXEC SQL VAR ... IS LONG RAW`（单元 12）；
+  - 9：作为 PL/SQL 块 OUT 参数的宿主表，指南自己的 CALLDEMO 包就把它们传回（6.9；单元 10）；
+  - 10：Oracle 动态 SQL 方法 4 的 SQLDA（单元 11）；
+  - 11：游标变量，即句柄（单元 12）；
+  - 12：ANSI 动态 SQL 的描述符（单元 11）；该示例还用 TYPE 1 配 `PIC X(80)` 且只有 DYNAMIC=ANSI，并在没有 SET DATA 的 FETCH 之后 GET DATA，这两者目前都被拒绝（11-12 的表 11-2；10-13）；
+  - ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2：运行时上下文（单元 9），以及被拒绝的 Micro Focus 线程的 `START`。
+- 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。
 

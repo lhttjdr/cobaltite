@@ -121,6 +121,10 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     if i.usage == Usage::Index {
         return Some(Number { repr: native, ..Number::counter(9) });
     }
+    // SQL-CONTEXT of Pro*COBOL: as `cobaltite-ir` has it, a handle of S9(9) COMP.
+    if i.usage.sql_pseudo() == Some(cobaltite_semantics::SqlPseudo::Context) {
+        return Some(Number { repr: if p.cuts_binaries { Repr::Binary } else { Repr::WholeBinary }, digits: 9, scale: 0, signed: true, signs: Signs::Ascii });
+    }
     if let Some((digits, signed)) = i.layout.and_then(|l| i.usage.as_native(l.size)) {
         return Some(Number { repr: native, digits, scale: 0, signed, signs: Signs::Ascii });
     }
@@ -206,6 +210,9 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
         b.operations.iter().for_each(|(o, _)| operation_places(o, &mut out));
         end_places(&b.end, &mut out);
     }
+    // EXEC SQL: its host variables and the areas of its statements.
+    p.cursors.iter().for_each(|c| c.each_place(&mut |p| out.push(p)));
+    p.sql_area.each_place(&mut |p| out.push(p));
     out
 }
 
@@ -287,6 +294,7 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
         Operation::Free { pointer } => place(pointer, out),
         Operation::SetObject { to, from, .. } => std::iter::once(to).chain(from).for_each(|p| place(p, out)),
         Operation::SetClass { to, .. } => place(to, out),
+        Operation::Sql(s) => s.each_place(&mut |p| out.push(p)),
         // These are refused where the statement is.
         _ => {}
     }
@@ -743,6 +751,7 @@ impl<'a> Translator<'a> {
         for (kind, name) in &self.counters {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));
         }
+        fields.extend(self.sql_statements.iter().cloned());
         if let (Some(name), Some(order)) = (&self.fields.collation, &self.ir.collation) {
             fields.push("    /** PROGRAM COLLATING SEQUENCE: the order in which texts are compared. */".into());
             fields.push(format!("    private static final Cobol.Order {name} = {};", crate::texts::order_of(order)));

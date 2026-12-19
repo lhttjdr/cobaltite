@@ -53,15 +53,20 @@ impl Occurrence for Place {
 /// The host variables of the query of a cursor which an OPEN of program `id` opens, where
 /// the cursor is declared: in that program, or in another of the same source.
 pub fn declared_uses(programs: &[Program], id: usize, cursor: usize) -> Option<&[Host]> {
-    let c = &programs[id].cursors[cursor];
+    let source = programs[id].source;
+    declared_uses_among(programs.iter().filter(|p| p.source == source), &programs[id], cursor)
+}
+
+/// The same, with the programs of the source of `program`.
+pub fn declared_uses_among<'p>(source: impl Iterator<Item = &'p Program>, program: &'p Program, cursor: usize) -> Option<&'p [Host]> {
+    let c = &program.cursors[cursor];
     if !c.is_foreign {
         return match &c.query {
             Query::Text { uses, .. } => Some(uses),
             Query::Prepared(_) => None,
         };
     }
-    let source = programs[id].source;
-    programs.iter().filter(|p| p.source == source).flat_map(|p| &p.cursors).find_map(|d| match &d.query {
+    source.flat_map(|p| &p.cursors).find_map(|d| match &d.query {
         Query::Text { uses, .. } if d.name == c.name && !d.is_foreign => Some(&uses[..]),
         _ => None,
     })
@@ -917,8 +922,8 @@ impl Lowerer<'_> {
     /// The number of a VALUE: an integer, or a host variable which has one.
     fn ansi_number(&self, value: &Rc<Tree>) -> Result<SqlNumber> {
         let item = part(value, "item")?;
-        if item.has_child("hostParameterSpecification") {
-            return Ok(SqlNumber::Host(self.ansi_number_host(&item, "the number of a VALUE", &[4, 9], false)?));
+        if let Some(spec) = item.child_named("hostParameterSpecification") {
+            return Ok(SqlNumber::Host(self.ansi_number_host(&spec, "the number of a VALUE", &[4, 9], false)?));
         }
         text_of(&item).trim().parse::<i64>().map(SqlNumber::Constant).map_err(|_| Error { position: crate::syntax::position(&item), text: format!("{} is not an integer", text_of(&item)) })
     }
@@ -931,8 +936,11 @@ impl Lowerer<'_> {
             AnsiItem::Data => self.ansi_item_host(&spec, what, is_table),
             AnsiItem::Name | AnsiItem::CharacterSetName => {
                 let host = self.ansi_item_host(&spec, what, is_table)?;
+                // A VARCHAR is one too, as Sample Program 12 has SELNAME (Pro*COBOL Programmer's
+                // Guide 10.2, 10-23).
                 match &host.value {
                     HostValue::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText) => Ok(host),
+                    HostValue::Varying { .. } => Ok(host),
                     _ => error(&spec, format!("not supported: {what} in {}, as it must be a character string", text_of(&spec))),
                 }
             }

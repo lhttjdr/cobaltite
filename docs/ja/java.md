@@ -9,7 +9,7 @@
 - Java のコードは人が読み、保守するためのものです。COBOL を実行する手段ではありません：それは `cobaltite run` の役目です。
 - 段落はメソッドに、集団項目はクラスに、レベル 88 はメソッド `isXxx()` になり、注記は残します。COBOL のためにコードが醜くなる場合、醜くなるのはその箇所だけです。
 - プログラムが黙って別のことをすることは決してありません。可能な場合は注記を付けます。サポートしないものはエラーで拒否し、おおまかに変換することは決してしません。
-- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）です。
+- ランタイムはできるだけ小さくします：`Cobol.java` と、プログラムが必要とする `CobolFile.java`、`KeyedFile.java`（索引ファイルと相対ファイル）、`CobolSort.java`、`HexFloat.java`（IBM の浮動小数点）、`Functions.java`（`SQRT`、`RANDOM` など）です。`EXEC SQL` を含むプログラムには `CobolSql.java` と `CobolDescription.java` も必要です。
 
 ## 何がどこから来るか
 
@@ -24,6 +24,23 @@
 5. 宣言とクラスを書きます。
 
 ## 決めたこと
+
+### EXEC SQL
+
+- `EXEC SQL` は純粋な Java のままです：JNI もネイティブ・ライブラリも使いません。
+- EXEC SQL の規則は二つの実装を持ちます：
+  - Rust の `cobaltite_description::sql`。`cobaltite run` とコンパイルされたプログラムが使います；
+  - Java の `CobolSql.java` と `CobolDescription.java`。
+- Java の実装はメソッドごとに Rust の実装に従い、コメントに Rust のメソッド名（`Memory::bytes` など）を書き、エラーのテキストと入力の記述が記録するテキストも同じです。
+- 共有するテストが両者を同じに保ちます：
+  - `crates/cobaltite-interp/tests/sql/cases.rs` に EXEC SQL のテストがあり、どれもマニュアルのページに対応付けられています；
+  - `crates/cobaltite-java/tests/sql.rs` はそのファイルをインクルードします：各テストはまずインタプリタで実行され、次にそのプログラムが Java に翻訳されて実行されます；
+  - 表示する内容、実行が終わる理由、記述が各文について記録するもの（文のテキスト、動的 SQL 文、ホスト変数の値、SQLCODE）は、バイト単位で同じでなければなりません。
+- Java がまだ実行しないテストは `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に理由とともにあります。`not_yet_are_tests` が、それぞれの名前が `cases.rs` のテストであることを検査します。
+- 入力の記述は、環境変数 `COBALTITE_INPUT` が示すファイル（コンパイルされたプログラムと同じ）、またはシステム・プロパティ `cobaltite.input` が示すファイルです。それがないと、`EXEC SQL` を含むプログラムは開始前に終わります。`run` と同じです。
+- 各文は IR から作る `CobolSql.Statement` 定数です。実行すると、生成されたコードが各ホスト変数の `Cobol.Area` を `CobolSql` に渡し、`CobolSql` がプログラムと同じようにそのバイトを読み書きします。
+- 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
+- Java ではまだのもの：方式 4 の SQLDA と ANSI 動的 SQL の記述子、LOB の文、NLS と national 項目、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および JDBC による `[database]`（[todo.md](../todo.md#to-do)）。
 
 ### 数値と算術
 
@@ -155,7 +172,7 @@
 | `GOBACK` と `EXIT PROGRAM` の `GIVING ADDRESS OF`（Micro Focus） | `address` | `calls.rs` の `give_back` |
 | `ALLOCATE` | `pointers.rs` の `new_storage` | `pointers.rs` の `allocate` が作る `Cobol.Addresses.allocate` |
 | `SET ... TO ENTRY`、プログラムの `ADDRESS OF` | `pointers.rs` の `address_of_program` | `calls.rs` の `program_address` が作る `Cobol.Addresses.ofProgram` |
-| Pro*COBOL の `CALL "SQLADR"` | `sql.rs` | ✘ Java に `EXEC SQL` はない |
+| Pro*COBOL の `CALL "SQLADR"` | `sql.rs` | `sql.rs` の `sqllib`：引数の `Cobol.address` を `CobolSql.sqllib` に渡す |
 | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java に `EXEC CICS` はない |
 | DL/I の PCB | `dli.rs` | ✘ Java に `EXEC DLI` はない |
 

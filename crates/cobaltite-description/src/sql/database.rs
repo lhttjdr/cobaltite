@@ -46,6 +46,11 @@ pub trait Database {
     /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it
     /// gives back. The rows which it changed, for SQLERRD(3).
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64>;
+    /// INSERT, UPDATE, DELETE or MERGE with host tables: one execution for all `rows`, each with
+    /// the binds of one element of the tables (Pro*COBOL Programmer's Guide 10.2, 7-9 to 7-12).
+    /// The rows which it processed, also when it stopped at an error, which is then the second
+    /// (7-6).
+    fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>);
     /// INSERT, UPDATE or DELETE with RETURNING ... INTO, whose bind variables are `binds` and
     /// then one for each host variable of INTO, `true` for a NUMBER: the rows which it changed,
     /// and for each of them what it returned, NULL as `None`.

@@ -282,6 +282,8 @@ pub(crate) fn shown(n: &Number, size: usize) -> String {
         (Repr::Native { .. }, 2) => 5,
         (Repr::Native { .. }, 4) => 10,
         (Repr::Native { .. }, 8) => 19,
+        // As `Number::all_digits`: COMP-5 and COMP-X which wrap keep all their bytes.
+        (Repr::Wrapped { .. }, size) => Number::digits_of_bytes(size),
         _ => n.digits,
     };
     let nines = |n: u32| if n > 3 { format!("9({n})") } else { "9".repeat(n as usize) };

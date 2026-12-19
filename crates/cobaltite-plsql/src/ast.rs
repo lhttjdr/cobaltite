@@ -118,4 +118,8 @@ pub enum ExprKind {
     Like { value: Box<Expr>, pattern: Box<Expr>, escape: Option<Box<Expr>>, not: bool },
     /// value IN (list), and NOT IN.
     In { value: Box<Expr>, list: Vec<Expr>, not: bool },
+    /// A DATE literal, or a TIMESTAMP literal with `timestamp`.
+    Datetime { value: crate::datetime::DateTime, timestamp: bool },
+    /// An INTERVAL literal.
+    Interval(crate::datetime::Interval),
 }

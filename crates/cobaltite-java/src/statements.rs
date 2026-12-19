@@ -63,7 +63,7 @@ struct Loop {
 /// The method which is being written.
 #[derive(Default)]
 pub(crate) struct Method {
-    unit: usize,
+    pub(crate) unit: usize,
     pub lines: crate::lines::Lines,
     pub indent: usize,
     /// Names of variables, and those of fields.
@@ -74,7 +74,7 @@ pub(crate) struct Method {
     pub searches: usize,
     /// NEXT SENTENCE needs a label on the sentence.
     pub skips_sentence: bool,
-    restarts: bool,
+    pub(crate) restarts: bool,
     reach: Option<Reach>,
     /// What the statement sets was cleared right before, see `take_clearing`.
     pub is_cleared: bool,
@@ -287,6 +287,9 @@ impl<'a> Translator<'a> {
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
             "stopStatement" if matches!(self.operations(s).first(), Some(Operation::Pause { .. })) => return self.no("STOP with a literal"),
             "stopStatement" | "gobackStatement" => return Ok(self.end_run()),
+            "execSQLStatement" => self.exec_sql(s)?,
+            // It only tells how the precompiler works, as in cobaltite-ir.
+            "execTextDataStatement" if cobaltite_semantics::oracle_option(s).is_some() => {}
             _ => return unsupported(s),
         }
         Ok(Reach::Yes)
@@ -335,6 +338,7 @@ impl<'a> Translator<'a> {
             Operation::Free { pointer } => self.free(pointer)?,
             Operation::SetObject { to, from, class } => self.set_object(to, from.as_ref(), class.as_deref())?,
             Operation::SetClass { to, class } => self.set_class(to, class)?,
+            Operation::Sql(q) => self.sql(q)?,
             _ => return unsupported(s),
         }
         Ok(())
@@ -1376,7 +1380,7 @@ impl<'a> Translator<'a> {
         Ok(Reach::No)
     }
 
-    fn return_from_unit(&mut self) -> Reach {
+    pub(crate) fn return_from_unit(&mut self) -> Reach {
         let jumps = self.units[self.method.unit].jumps;
         self.method.line(if jumps { "return null;" } else { "return;" });
         Reach::No

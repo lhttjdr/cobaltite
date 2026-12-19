@@ -48,11 +48,14 @@ From a comparison with their own tools (C), to look at:
   3. Done: slimmer leaves; a `Tree`, one for each token, is 80 B, not 96: the parent in a `Cell`, not a
      `RefCell`, and the place among the children an `i32` beside the two flags. Peak heap 564.5 MB → 537.4 MB
      (RSS 625.0 MB → 598.5 MB). Golden full passed (tests `tree_is_small`, `parent_and_place`).
-
-  After all four: peak heap 717.3 MB → 537.4 MB (−25%), RSS 775.6 MB → 598.5 MB, about 0.93 KB a word. Still open,
-  if more is wanted: the tokens of the lines, split and joined (`subtoken`, `from_parts`), the largest part left.
   4. Done: `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all` (the `Vec`
      of the source gives back its spare room). Peak heap 656.6 MB → 633.8 MB (RSS 709.9 MB → 688.4 MB).
+
+  After all four: peak heap 717.3 MB → 537.4 MB (−25%), RSS 775.6 MB → 598.5 MB, about 0.93 KB a word.
+
+  Next, first: measure the peak on a program of real size, the size of the programs of the project of the
+  feedback, not 200 copies of one copybook. Go on only if that does not fit. The largest part left then is the
+  tokens of the lines, split and joined (`subtoken`, `from_parts`).
 
   The time of 3 to 17 s, over 120 s for 443 KB, was from `EXEC` statements without `END-EXEC`: fixed, now linear
   (see compatibility.md).
@@ -68,13 +71,18 @@ Pro*COBOL from the references is executed yet.
 2. The sample programs of the Pro*COBOL Programmer's Guide (Sample Programs 1 to 14, ORACON): execute them with `run`
    against Oracle Free. Their text is the vendor's, so it stays outside the repository: the tests and the expected
    results are committed, the programs are taken from the local guide.
+   Run by hand (2026-12-19; input.md, "A database for Pro\*COBOL"): 1, 2, 3, 6, 7, 8 and 14 do what Oracle does;
+   4, 9, 10, 11, 12 and ORACON wait for units 9 to 12 of item 37; 5 and 13 have no text in the guides. Still
+   open: the test which takes the programs from the local guide (12.1 in Japanese, HTML) and compares them with
+   committed expected results, skipped where the guide is not there.
 3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
    container on the machine of the merge test.
-4. Defect: `are_equal_in` in `crates/cobaltite-runtime/src/objects.rs` refuses elements with their own "equal" or
-   "hash" as "methods written in COBOL are not executed from the class library". Since cf555b53 the library executes
-   them (keys of a Dictionary). The manual says a collection sends "equal" (OO Programming with Object COBOL 7.1;
-   clbase0t, clbase0x; collectn.cbl and valueset.cbl of Personal COBOL 1.1), so `includes`, `occurrencesOf`, `remove`,
-   `keyAtData` and the others are to send it. No test pins the refusal.
+4. Elements with an "equal" or "hash" of their own. Done in the interpreter and native code: an Array, an
+   OrderedCollection and a SortedCollection send "equal" as collectn.cbl, sequence.cbl and dynarray.cbl do (see
+   compatibility.md, Methods of Collection). Left:
+   - a Bag and a ValueSet: "hash" and then "equal" by the places of their tables, as bag.cbl (a Dictionary of the
+     elements and their counts) and valueset.cbl do, as `hashing` does for the keys of a Dictionary;
+   - the same in Java (Cobol.java), with the tests of the compiled programs.
 
 ## Pro*COBOL
 
@@ -134,14 +142,6 @@ Names of tables:
 
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
-35. Strict mode by version (◐, note ¹⁵), what is left of Oracle's own SQL (input.md#oracles-own-sql-in-procobol),
-    after the list of 2026-12-19 (forms.rs, tests of oracle_sql_of_pro_cobol):
-    the functions with clauses of their own other than those listed (the XML functions, `EXTRACT` and the like), by
-    release; the SQL macros (19), which are declarations of functions; `GROUP BY` by an alias or position (23),
-    whose syntax is that of the older releases. Not reported by decision, as they may be names: calls of functions
-    with only expressions (they may be functions of the user), `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`
-    (10.1) and `TRUE` and `FALSE` (23) as values.
-
 37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Three statements stay refused,
     as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
     CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
@@ -160,21 +160,13 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
-    ones: (10) host tables other than in `FETCH`, such as a host table as an OUT parameter of PL/SQL
+    ones: (10) host tables in blocks of PL/SQL, such as a host table as an OUT parameter
     (sample 9, CALLDEMO.GET_EMPLOYEES, G 6-24ff.), (11) descriptors, `DESCRIBE` and the SQLDA, (12)
-    handles, and `EXEC SQL VAR` for sending RAW, ROWID, NUMBER, VARNUM, DATE and BOOLEAN. `FETCH` into
-    host tables and into `EXEC SQL VAR` host variables are done (d66ea9089).
+    handles, and `EXEC SQL VAR` for sending RAW, ROWID, NUMBER, VARNUM, DATE and BOOLEAN. Host tables in
+    `FETCH` (d66ea9089), `SELECT INTO`, `INSERT`, `UPDATE`, `DELETE` and `MERGE` are done, and `FETCH` into
+    `EXEC SQL VAR` host variables. Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
+    which nothing sets now (input.md).
     Java is item 39, the interpreter of PL/SQL item 40.
-
-38. PL/SQL blocks by version. Done on branch plsql-versions: what an anonymous block cannot have, and
-    `later_plsql` in crates/cobaltite-grammars/src/pro_cobol.rs (8.1.5 to 23, each with a test naming its
-    page). Left:
-    - the docs (en/zh/ja) and the version table of compatibility.md;
-    - compare the PL/SQL User's Guide 2.3 (reference/oracle/plsql-users-guide-2.3, for Pro\*COBOL 1.8)
-      with the additions of 8.0.5;
-    - the comment at `plsql_reserved` says 20 has no PL/SQL Language Reference, which is wrong
-      (docs.oracle.com/cd/F32587_01/lnpls): check its Table D-1;
-    - then move items 38 and 41 into the docs.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
     get a second implementation in the Java runtime (`CobolSql.java`, `CobolDescription.java`).
@@ -198,15 +190,18 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-19): unit 1 is begun, but not compiled, tested or committed.
-    - The work is left uncommitted in the worktree koopa-rs-java-exec-sql (branch java-exec-sql).
-    - Written there: the translator emits `EXEC SQL` (crates/cobaltite-java/src/sql.rs), and the
-      harness crates/cobaltite-java/tests/sql.rs runs the shared cases in Java.
-    - Begun there, by a sub-agent stopped at the usage limit: `CobolSql.java` and `CobolDescription.java`.
-    - Next: build it on EC2 with 0 warnings, merge java-exec-sql-merge in, then commit unit 1.
+    Where it stands (2026-12-21): units 1 and 2 are done, unit 3 is begun; 86 of the 103 shared tests run in Java.
+    - The other 17 are in `NOT_YET`, by what they need:
+      - the SQLDA of Oracle Method 4 (3);
+      - characters other than ASCII, and national items (4);
+      - the descriptors of ANSI dynamic SQL (3);
+      - the statements of LOBs (4);
+      - `[database]` through JDBC, unit 4 (1);
+      - bytes of a parameter which the description does not have, through a MOVE (1);
+      - the blocks of the interpreter of PL/SQL, #40 (1).
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
-    item 37). Units 1 to 4 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
+    item 37). Units 1 to 5 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
     (labels, declarations, assignments, NULL), Oracle NUMBER (read/write, 40 base-100 digits),
     compile-time checks and run-time of these with Oracle 26ai messages (Help line), the shared cases
     in crates/cobaltite-plsql/tests/cases/*.toml checked against Oracle Free 23.26, `[database] plsql =
@@ -227,18 +222,15 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
     three: weeks.
 
-41. PL/SQL which the grammar of blocks does not have yet. Of the seven rules of this item, one is
-    left, and one case of conditional compilation (`q'...'` is refused in every mode, as no guide of
-    Pro\*COBOL says how it is read: crates/cobaltite-semantics/src/pro_cobol.rs, `Q_QUOTES`):
-    - 12.2 the clauses of the JSON functions in expressions (2-46 of the Language Reference 12.2), by
-      the SQL Language Reference 12.2, one rule in SQL.kg for SQL and PL/SQL; changes of later releases
-      by version. JSON_VALUE, JSON_QUERY and JSON_EXISTS first, then JSON_TABLE and the others; 2-46
-      forbids JSON_ARRAYAGG, JSON_OBJECTAGG, JSON_TABLE and JSON_TEXTCONTAINS in PL/SQL expressions.
-      The img_text pages of the JSON diagrams of the SQL Language Reference (12.1 to 26) are not in
-      reference/oracle yet.
-    - Micro Focus: `$IF` of PL/SQL in column 1 of a block is taken as a directive of Micro Focus, as
-      the directive stage comes before EXEC SQL is known. Pro\*COBOL precompiles first, so for it the
-      line is PL/SQL. Indented, it is PL/SQL here too. 由 1f 处理 (session koopa-rs-1f).
+41. PL/SQL which the grammar of blocks does not have yet: the other SQL/JSON functions. Done are the
+    refusal of `q'...'` (input.md) and the rules of JSON_VALUE, JSON_QUERY and JSON_EXISTS
+    (compatibility-notes.md, note 18). Left:
+    - The other SQL/JSON functions and conditions: JSON_TABLE, JSON_OBJECT, JSON_ARRAY, JSON_ARRAYAGG,
+      JSON_OBJECTAGG, JSON_SERIALIZE, JSON_TRANSFORM, IS JSON, JSON_EQUAL, JSON_TEXTCONTAINS, by the
+      diagrams in reference/oracle/sql-img-text-12.1 to 26. In PL/SQL expressions, report what 2-46 of the
+      PL/SQL Language Reference 12.2 forbids: JSON_ARRAYAGG, JSON_OBJAGG (JSON_OBJECTAGG from 18),
+      JSON_TABLE and JSON_TEXTCONTAINS; 18 adds JSON_EQUAL, 21 JSON_DATAGUIDE, JSON_MERGEPATCH and
+      JSON_TRANSFORM (3-46 of 21).
 
 ## Versions of dialects
 
@@ -316,22 +308,6 @@ Still open:
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
   and were not looked into.
 
-## Case of the names of copybooks
-
-IBM compares the names of copybooks without case here and takes any extension of them; in the
-z/OS UNIX shell its guide says otherwise. Decide by the platform of the rules (see
-[semantic-rules.md](semantic-rules.md)), as for GnuCOBOL and Micro Focus (see compatibility.md,
-"Case of names").
-
-- IBM, Enterprise COBOL 6.4 Programming Guide:
-  - "User-defined words are folded to uppercase. Literals are not folded. Because UNIX is case
-    sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"
-    (p. 440).
-  - The extensions in this order, in place of any extension: `text-name.cpy`, `.CPY`, `.cbl`,
-    `.CBL`, `.cob`, `.COB`, then `text-name` (p. 440).
-  - A text-name which is a word is first an environment variable whose value is the file
-    (p. 440; "text-name", p. 283).
-
 ## Data of GnuCOBOL's test suite
 
 `cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the
@@ -397,6 +373,16 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 - Always parsed again are the sentences with tokens which `REPLACING` puts in more than
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
+- A red-green tree, for parsing again while the user types, decided only when that is the goal (2026-12-19).
+  - What it is: a "green" tree holds the content and the width of each node, not where it is; a "red" tree
+    over it gives the positions when asked. After a change only the path to the change is built again, the
+    rest is used as it is (Roslyn of C#, `rowan` of rust-analyzer).
+  - With hash-consing, equal subtrees are one, as the same copybook in many programs of a project.
+  - Memory alone is no reason for it: within one program a copybook is mostly copied once, and with
+    `REPLACING` the copies differ; the leaves are already 80 bytes (C6 of the feedback, (c)2 and (c)3); and the
+    largest part left, the tokens and `ProgramArea`, is not in the tree. First measure as C6 says.
+  - Cost: the API of the tree, the XPath queries, finding a node by position in the language server, and
+    the output of `kept` and the golden files would all change.
 
 ## Coverage and debugging
 
@@ -710,51 +696,28 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
 - Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level; before 3.0
   Language References are missing, and 12.0 is compared in part. Search the other manuals for them.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
-- Syntax diagrams of 12.0, which `MF` is now: 12.0 is in the versions of the book, and 467 specs have it. The rest
-  is open.
-  - How it was compared: the 571 images of `reference/micro-focus/visual-cobol-12.0-en` against those of
-    `visual-cobol-11.0-en`, by `data-hash`. 556 have the same bytes; 6 are new, 5 changed and 2 gone.
-  - A spec got 12.0 only where the English image of 12.0 also has the size of the Japanese image of 11.0, which
-    the specs transcribe (432 families).
-  - New in 12.0, still to transcribe: SET formats 24 and 25 (`SET LENGTH OF` and `SET SIZE OF` with `UP BY` and
-    `DOWN BY`), control literals (`C"..."`), qualification format 6 (`::` without subscripts), ENTRY format 2
-    with `CONSTANT` (image `ENTRY_statement_format2`), and GROUP-USAGE redrawn (image `group-usage`).
-  - Changed in 12.0, still to transcribe: CALL format 1 (`AS FIXED LENGTH` after each operand, `OMITTED` boxed
-    ENT), the procedure division header format 1 (icons), ULENGTH (argument-2 and argument-3), JSON GENERATE
-    (`COUNT BYTES IN`, `COUNT CHARACTERS IN`) and the data description entry skeleton (`TYPE TO`).
-  - The English pages of 11.0 are newer than the Japanese ones, so these also need specs, with 11.0 and 12.0: (18 images)
+- Syntax diagrams of 12.0, which `MF` is now: strict mode stays ◐ for 12.0 until these are compared (note 4 of
+  compatibility-notes.md, "Visual COBOL 12.0", tells what is done).
+  - The English pages of 11.0 are newer than the Japanese ones, so these 18 images need specs, with 11.0 and 12.0:
     JSON PARSE (ENCODING, IGNORING, INDICATING, NAME OF ... IS OMITTED, CONVERTING) and its phrases, the
     phrases of JSON GENERATE, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS
     format 4, qualification format 5, FUNCTION-ID definition and prototype, method definition format 2,
     concat-expression-2 and the comparison of object references. The release notes of 11.0 date some of them
     (JSON NULL; SET SIZE of PIC N DYNAMIC).
-  - 82 images have another size than the Japanese image of 11.0. They were compared with their specs on 2026-12-19,
-    and each has the bytes of the English image of 11.0, so the English pages of 11.0 differ in the same way:
+  - 82 images of 12.0 have another size than the Japanese image of 11.0. They were compared with their specs on
+    2026-12-19, and each has the bytes of the English image of 11.0, so the English pages of 11.0 differ in the
+    same way:
     - 2 are examples of the notation page (HRLHLHNOTN), drawn smaller; nothing to do.
-    - 4 belong to the changes of 12.0 above (CALL format 1, the procedure division header format 1, ULENGTH,
-      the data description entry skeleton).
+    - 4 belong to the 11 new and changed diagrams above (CALL format 1, the procedure division header format 1,
+      ULENGTH, the data description entry skeleton).
     - 35 have the syntax of their spec, ROCKET for MF; they have 12.0 now. In 4 of those specs, words which the
       images do not underline were required, a slip of the transcription since 3.0: `WHEN SET TO FALSE` of
       condition-names (HRLHLHPDF415IMG, GUID-EF1A710F), `IS` of PICTURE (GUID-9DDB723C) and `IS EXTERNAL` of the
       call prototype (HRLHLHPDFX08IMG); they are optional now.
-    - 41 differ, still to transcribe with 11.0 (English) and 12.0: 32 in syntax (e.g. `VALUE` with an
-      arithmetic expression, `UNTIL EXIT` of PERFORM, `B-AND` and the other operators of constant expressions,
-      `ALLOCATE ... LOC`, `FREE ADDRESS OF`, METHOD-ID `ASYNC`, the FILE-CONTROL entry format 2 redrawn) and 9
-      in boxes only (a box removed, as around `VALUE ... FROM` and `WAIT FOR`, or icons changed). The list,
+    - 41 differ, still to transcribe with 11.0 (English) and 12.0: 32 in syntax and 9 in boxes only. The list,
       with what differs, is `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv` (a first reading:
       check each image when transcribing it).
-  - Then give 12.0 its Strict cell (note ⁴: 12.0 stays ◐ until its diagrams which differ are transcribed).
-  - The work files of this comparison (image tables, the mapping to spec IDs) were in a scratch folder; the
-    script is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
-- OpenESQL of the other versions: strict mode (note ¹⁹ of compatibility.md) checks the statements by the pages of
-  Visual COBOL 11.0 (`crates/cobaltite-parser/tests/diagrams/openesql`). Compare the pages of 埋め込み SQL 文 of the
-  other versions in `reference/micro-focus` with those of 11.0, and give a diagram which differs its own spec
-  (`<id>@<versions>.ebnf`), with the versions in the book `OPEN_ESQL` of `tests/diagrams.rs`.
-- OpenESQL and the embedded statements of other precompilers: in strict mode `VAR`, `TYPE`, `ARRAYLEN`, `CONTEXT`,
-  `ENABLE THREADS`, `ALLOCATE`, `GET` and `SET DESCRIPTOR`, the LOB statements, blocks of PL/SQL and `DECLARE TABLE`
-  are not reported. No page of OpenESQL says whether it passes them to the driver as other SQL: HRDBRHESQL25 says
-  that standard SQL goes there, and EXEC SQL 文 (GUID-442862E5) points to the SQL references of the vendors.
-  Checked: HRDBRHESQL25, GUID-442862E5, HRDBRHESQL14. Next: the Database Access guide (BKDBDB pages) of 11.0.
+  - The script of the comparison is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
 
 ## Execute more of COBOL
 

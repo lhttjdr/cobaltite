@@ -23,7 +23,6 @@
 - `MF:12`：Net Express 5.1 的语言参考，以及 Server Express 4.0（SP2 除外）、5.0 和 5.1 的语言参考（只有部分页面）。Net Express 5.0 的语言参考在，418 页。
 - `MF:13` 到 `MF:15`：Net Express 5.1 加 WrapPack、6.0（有部分页面）和 Visual COBOL R1 的语言参考。
 - `MF:16` 到 `MF:18`：Visual COBOL R3 和 2.x 的语言参考，但有英文的 Enterprise Developer 2.1（426 页）和日文的 Enterprise Developer 2.2 的保留字，后者的完整语言参考在 amc 网站上（`ED22`），尚未下载。
-- 12.0：它的英文语言参考（docs.rocketsoftware.com），部分内容与 11.0 不同；见注 4。
 
 ### 语法图如何检查
 
@@ -65,6 +64,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 ### 进度
 
 - 11.0：已转写 628 个中的 628 个（100%，2026-12-17），以测试的输出为准。
+- 12.0：加上 `lists/b12.tsv` 的 7 张图，635 个中的 635 个（2026-12-19）；尚未对照的见[注 4](#micro-focus-12)。
 - 只有 Visual COBOL 和 Enterprise Developer 3.0 到 10.0 才有的语法图（列表为 `lists/old.tsv`，其中 338 个是语法）也已转写，并带有各自的版本，使规格给出每个级别的语法：338 个中的 338 个（100%，2026-12-17），以测试的输出为准。其中 5 个与 11.0 中相同的图一样是 `run-time`：3.0 和 4.0 中 `NUMVAL` 和 `NUMVAL-C` 的实参（lrpdf735、lrpdf736、lrpdf738、lrpdf739），与 11.0 的相同；以及 `CONTROL` 子句的数据项（lrpdf510），单词比 5.0 起的少，颜色只用整数。
 - 第一次清点的 442 个图已全部对照。
 
@@ -664,8 +664,42 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
 - 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](#micro-focus-diagrams)列出的其他语法，还有 10.0 和 11.0 没有页面的参数化节）在级别 23 和 24（`MF:10.0`、`MF:11.0`、`MF`）上报告：由语法的 `MF<23` 标记，或作为跳过的文本。
-- 3.0 之前有些语言参考缺失（见下文）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。12.0 也是 ◐：它的英文语言参考只比较了一部分，467 个规格带有 12.0，而 12.0 有 41 个语法图与其规格不同（32 个在语法上，9 个只在方框上；`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- 3.0 之前有些语言参考缺失（见下文）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。12.0 也为 ◐：见[下文](#micro-focus-12)。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
+
+<a id="micro-focus-12"></a>
+
+### Visual COBOL 12.0
+
+12.0 的级别与 11.0 相同，都是 24，所以严格模式无法区分两者：在该级别，两者中任一画出的都接受。其语法图还有一部分没有对照，因此仍为 ◐。
+
+其英文语言参考与 11.0 的比较方法（按 571 张图各自的 `data-hash`）：
+
+- 556 张与 11.0 字节相同；6 张是新的，5 张有改动，2 张已去掉。
+- 起初有 432 个规格的版本加上了 12.0：12.0 的图与 11.0 相同，且与规格所转写的日文图大小相同。现在另有 35 个（见下文）。
+- 新增和改动的 11 个语法图有 12.0 的规格（`@12.0`；名字是新的 7 张图在 `lists/b12.tsv` 中）。
+
+语法在级别 24 接受、在其之前的级别报告的：
+
+- SET 的格式 24 和 25：带 `UP BY` 和 `DOWN BY` 的 `SET LENGTH OF` 与 `SET SIZE OF`；
+- 控制字面量：含转义序列的 `C"..."` 或 `c'...'`；
+- `ENTRY` 格式 2 中操作数之后的 `CONSTANT`；
+- `CALL` 中操作数之后的 `AS FIXED LENGTH`；
+- 带 argument-2 和 argument-3 的 `ULENGTH`；
+- JSON GENERATE 的 `COUNT BYTES IN` 和 `COUNT CHARACTERS IN`。
+
+其他改动：
+
+- JSON GENERATE 和 JSON PARSE 的 `INDICATING`、`IGNORING` 和 JSON `NULL`，以前对 Micro Focus 拒绝，现在从级别 24 起接受：它们随 11.0 而来（11.0 发行说明的“They now also have NULL support”），11.0 和 12.0 的英文页面都画出了它们。
+- 12.0 的限定格式 6 就是 9.0 的格式 5，即 `::`；它也标有 ENT。
+- GROUP-USAGE 的画法与 6.0 到 11.0 的日文页面相同。
+- 12.0 标为 ENT 而 11.0 没有的语法（过程部首部的 `OPTIONAL`、`CALL` 的 `OMITTED`、`::`、`TYPE TO`、`VOLATILE`），在级别 24 上 `FLAG"ENTCOBOL"` 依从 12.0；画出它们的 11.0 规格在 `known:` 行中列出这些句子。
+- 12.0 在 `CALL` 中框为 ROCKET 的 `LENGTH OF` 之后的字面量，在所有级别都属于方言 MF（HRLHLHCLANU020），`FLAG` 会报告它。
+
+尚待对照（docs/todo.md）：
+
+- 11.0 英文页面有而日文页面没有的 18 个语法图：JSON PARSE 及其短语、指针的 `::` 和 `DATA ... AT`、MOVE 格式 3、`SET SIZE OF ... TO`、OCCURS 格式 4 等；
+- 2026-12-19 把 12.0 中与 11.0 日文图大小不同的 82 张图逐张与其规格对照：2 张是标注说明页的示例，4 张属于上面 11 个新增和改动的语法图，35 张与规格语法一致（ROCKET 代替 MF；现在共 467 个规格带有 12.0），41 张不同（32 张语法差异，9 张仅方框差异），列在 `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`。这 35 份中有 4 份把图像未加下划线的词写成了必选词，是从 3.0 起的转录笔误（条件名的 `WHEN SET TO FALSE`、PICTURE 的 `IS`、call prototype 的 `IS EXTERNAL`），现在改为可选。
 
 ### 依据变更列表
 
@@ -925,6 +959,56 @@ Trusted Oracle 的伪列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide 表 3-
 
 9.0 至 23 的语句与之前相同（各版指南的附录 E）。预编译器不是 Oracle 的时，无论哪种方言都报告其伪类型。
 
+### JSON_VALUE、JSON_QUERY 和 JSON_EXISTS 的子句
+
+这三个函数在语法中有各自的规则，所以每个子句按最早收录它的那一版 SQL Language Reference 报告。函数本身随 12.1 而来（其 SQL Language Reference 的 7-162、7-147、6-24）。`JSON_VALUE` 和 `JSON_QUERY` 只在带子句时报告，因为不带子句的调用可能是用户函数（测试 `oracle_sql_of_pro_cobol`）。
+
+- 12.2：`JSON_VALUE` 和 `JSON_QUERY` 的 `ON EMPTY`，`EMPTY ARRAY` 和 `EMPTY OBJECT`，`JSON_EXISTS` 的 `PASSING`，返回类型 `DATE`、`TIMESTAMP` 和 `SDO_GEOMETRY`（7-176、7-161、6-33）。
+- 18：`JSON_VALUE` 的返回类型 `CLOB`，`JSON_QUERY` 的 `CLOB` 和 `BLOB`，`VARCHAR2` 长度中的 `TRUNCATE`（7-173、7-158）。
+- 19：`JSON_VALUE` 的对象类型返回值和 `ON MISMATCH`，`JSON_EXISTS` 的 `ON EMPTY`（19c 版第 180 页和第 26 页）。
+- 20：`ALLOW` 和 `DISALLOW SCALARS`，`TRUNCATE TIME` 和 `PRESERVE TIME`（20c 的 7-170、7-193）。
+- 21：`ALLOW` 和 `DISALLOW BOOLEAN TO NUMBER`，长度之后的 `TRUNCATE`，`JSON_QUERY` 的 `ON MISMATCH`（7-190、7-167）。
+- 23：`TYPE (STRICT | LAX)`，`KEEP` 和 `OMIT QUOTES`，`JSON_VALUE` 的返回类型 `BOOLEAN`，`JSON_QUERY` 的返回类型 `JSON` 和 `VECTOR` 以及 `PASSING`（23ai 第 229 页和第 195 页）。
+
+其他 SQL/JSON 函数仍按调用形式报告（[input.md](input.md#procobol-中-oracle-自己的-sql)）。
+
+<a id="blocks-of-plsql-by-version"></a>
+
+### 各版本的 PL/SQL 块
+
+在 `EXEC SQL EXECUTE` 的块中，严格模式报告较晚的 PL/SQL 版本才有的内容，并在每个版本中报告匿名块不能有的内容（测试 `versions_of_pro_cobol`）。页码是各书「What's New」或正文的页码：10.2 及以前为 PL/SQL User's Guide and Reference，11.1 起为 PL/SQL Language Reference。
+
+任何版本中匿名块都不能有的内容（PL/SQL Language Reference 26，未注明时为第 14 章；`EXECUTE` 块中的子程序都是嵌套的）：
+
+- `PIPELINED`（第 137 页），`PARALLEL_ENABLE`（134），`RESULT_CACHE`（153）。
+- `ACCESSIBLE BY`、`DEFAULT COLLATION` 和 `AUTHID`（第 9 章第 3 页；141）。
+- 调用规范，`LANGUAGE`、`MLE` 或 `EXTERNAL`（第 26 页）。
+- `PRAGMA DEPRECATE`（58），`RESTRICT_REFERENCES`（151），`SERIALLY_REUSABLE`（164），`SUPPRESSES_WARNING_6009`（180）。
+- 嵌套块中的 `PRAGMA AUTONOMOUS_TRANSACTION`（第 7 章第 56 页，Example 7-45）；在块本身或嵌套子程序中可以有（第 11 页）。
+
+各版本新增的内容，在其之前的版本中报告：
+
+- 8.0：嵌套表和 `VARRAY`（4-5），LOB 类型（2-19），`NCHAR` 和 `NVARCHAR2`（2-17）。Pro\*COBOL 1.8 的 PL/SQL 2.3 只有 `INDEX BY BINARY_INTEGER` 的表。
+- 8.1.5：`EXECUTE IMMEDIATE`（11-58），对字符串的 `OPEN FOR`（10-5），`FORALL`（4-32），`BULK COLLECT`（4-34），`SQL%BULK_ROWCOUNT`（4-36），`NOCOPY`（5-63），`PRAGMA AUTONOMOUS_TRANSACTION`（5-53）。
+- 8.1.6：`EXECUTE IMMEDIATE` 的 `RETURNING INTO`（11-61），`FETCH` 的 `LIMIT`（4-39），`DETERMINISTIC`（7-6）。
+- 9.0：`CASE` 语句和表达式（4-5、2-31），`TIMESTAMP` 和 `INTERVAL`（3-15），日期时间字面量（2-9），`EXTRACT`（3-21），长度后的 `CHAR` 和 `BYTE`（3-5），`PIPE ROW`（8-35），`SAVE EXCEPTIONS` 和 `SQL%BULK_EXCEPTIONS`（5-38），`EXECUTE IMMEDIATE` 的 `BULK COLLECT`（11-12），`MERGE`（13-117）。
+- 9.2：`INDEX BY PLS_INTEGER` 和 `VARCHAR2`（5-4、5-8），`TREAT`（p. xxxi），`INSERT` 和 `UPDATE` 中的记录（5-61、5-62）。
+- 10.1：`INDICES OF` 和 `VALUES OF`（11-8），`BINARY_FLOAT`、`BINARY_DOUBLE` 及其字面量（3-3），集合的比较（5-16），`MULTISET UNION`、`INTERSECT` 和 `EXCEPT`（5-13）。
+- 10.2：条件编译，`$IF`、`$ERROR` 和 `$$name`（2-31）。
+- 11.1：`CONTINUE`（13-31），`PRAGMA INLINE`（13-73），`SIMPLE_INTEGER`、`SIMPLE_FLOAT` 和 `SIMPLE_DOUBLE`（3-3）。
+- 12.1：`PRAGMA UDF`（13-115）。
+- 12.2：`PRAGMA COVERAGE`（13-46），作为长度的静态表达式（2-49），以及带子句的 `JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS`：它们从 12.2 起才是 PL/SQL 中的 SQL 运算符（p. xxxix，2-46）。
+- 18：限定表达式的索引选择（5-18）。
+- 20：限定表达式的迭代器选择和 `FOR` 的扩展迭代器（1.1.2、1.1.1）。
+- 21：限定表达式的 `OTHERS =>`（6-18）。
+- 23：`WHEN` 后的值列表和悬空谓词（1-4、3-44），`VECTOR`（4-15）。
+
+不报告的内容，因为从文本无法与之前已有的形式区分：
+
+- 方法 `EXTEND`、`TRIM` 和 `LIMIT`（8.0）：它们可能是记录的字段。2.3 的表有 `EXISTS`、`COUNT`、`FIRST`、`LAST`、`PRIOR`、`NEXT` 和 `DELETE`；块中的嵌套表或 `VARRAY` 是在块中声明的，因而已在声明处报告。
+- `typemark(expr)` 和 `typemark()`（21）：它们是调用。
+- `IN` 后的单个表达式（20）：它是游标或表达式。
+
 <a id="note-19"></a>
 
 ## 注 19：OpenESQL
@@ -1012,6 +1096,12 @@ OpenESQL 的关键字（HRDBRHESQL14：自身的 130 个，ODBC 的 239 个；BK
 ### 其他版本
 
 其他版本的页面已与 11.0 比较：`reference/micro-focus` 中 Visual COBOL 3.0 到 12.0 和 Enterprise Developer 2.1 到 12.0 的日文和英文页面，按每条语句的页面比较；一个版本指该编号的两个产品。每个语法图都写明画法相同的版本，不同的语法图各有自己的规格 `<id>@<versions>.ebnf`（22 个；连同只有 Enterprise Developer 才有的 3 条语句 `ALLOCATE CURSOR`、`ASSOCIATE LOCATORS` 和 `CALL` 的格式 2，共 87 个规格）。
+
+2026-12-19 的核对：
+
+- Enterprise Developer 2.2 的 update 1 和 update 2 的每个语法图都与 2.2 相同（页面只在 HTML 头部、正文语言和示例的引号上不同）。
+- `PERSIST`（BKDBDBESQLS027）：Enterprise Developer 2.1 到 2.3 在“构文は次のとおりです”（The syntax is:）之后用一行给出 `PERSIST cursor_name TO xml_destination`，即 3.0 的语句，没有 `AT`；其规格现为 `BKDBDBESQLS027a@2.1-3.0`。
+- 有的页面把主变量写作 `:row_count`、有的写作 `:host_integer`（HRDBRHESQL0F、0G、0H、10），或者画的线长一个字符（HRDBRHESQL11），语法相同，只用一个规格。
 
 各版本的差异：
 

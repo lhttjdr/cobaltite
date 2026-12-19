@@ -165,3 +165,54 @@ fn ibm_library_from_the_environment() {
     let (text, _) = layout("COPY A.", Some(&libs));
     assert!(text.contains("WORK-A"), "{text}");
 }
+
+/// A text-name of IBM which is a user-defined word, in the z/OS UNIX shell: "If text-name is a
+/// user-defined word, and an environment variable of that name is defined, the value of the
+/// environment variable is used as the name of the file that contains the copybook", with no
+/// extension tried; "If both library-name and text-name are specified, the compiler forms the
+/// path name for the copybook by concatenating library-name and text-name", as with `export
+/// MYCOPY=mystuff/today.cpy` and `export MYLIB=/u/user1` for `COPY MYCOPY OF MYLIB` (the COPY
+/// statement under "Compiling in the z/OS UNIX shell", p. 440, and "text-name", p. 283, of the
+/// Programming Guide of Enterprise COBOL 6.4). The name of the variable is in upper case ("The
+/// environment-variable name text-name must be uppercase", p. 283), as the word is folded.
+#[test]
+fn ibm_copybook_named_by_the_environment() {
+    let program = |copy: &str| {
+        format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NAMED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       {copy}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")
+    };
+    let item = |name: &str| format!("       01  {name} PIC X.\n");
+    let f = Folder::new(
+        "named",
+        &[
+            ("user1/mystuff/today.cpy", &item("TODAY")),
+            ("work/mystuff/today.cpy", &item("WORK-TODAY")),
+            ("work/MYCOPY.cpy", &item("BY-NAME")),
+        ],
+    );
+    let work = f.0.join("work");
+    let layout = |copy: &str, vars: &[(&str, &std::ffi::OsStr)]| {
+        f.write("work/NAMED.cbl", &program(copy));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        command.current_dir(&work).args(["layout", "--preprocess"]).arg(work.join("NAMED.cbl"));
+        command.env_remove("MYCOPY").env_remove("MYLIB");
+        for (name, value) in vars {
+            command.env(name, value);
+        }
+        let out = command.output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
+    };
+    let today = std::ffi::OsStr::new("mystuff/today.cpy");
+    let user1 = f.0.join("user1");
+    // The example of the page: the library and the value of the variable.
+    let (text, messages) = layout("COPY MYCOPY OF MYLIB.", &[("MYCOPY", today), ("MYLIB", user1.as_os_str())]);
+    assert!(text.contains("TODAY") && !text.contains("WORK-TODAY") && messages.is_empty(), "{text}{messages}");
+    // Without a library: the value from the current folder; the word in lower case is the same variable.
+    let (text, messages) = layout("COPY mycopy.", &[("MYCOPY", today)]);
+    assert!(text.contains("WORK-TODAY") && messages.is_empty(), "{text}{messages}");
+    // Without the variable: the word, folded, with its extensions.
+    let (text, messages) = layout("COPY mycopy.", &[]);
+    assert!(text.contains("BY-NAME") && messages.is_empty(), "{text}{messages}");
+    // A literal is not a variable.
+    let (_, messages) = layout("COPY \"MYCOPY\".", &[("MYCOPY", today)]);
+    assert!(messages.trim_end().ends_with("preprocessing: Missing copybook \"MYCOPY\""), "{messages}");
+}

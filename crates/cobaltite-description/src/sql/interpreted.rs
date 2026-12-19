@@ -59,6 +59,13 @@ impl Database for Interpreted {
         self.inner()?.execute(text, binds)
     }
 
+    fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
+        match self.inner() {
+            Ok(inner) => inner.execute_many(text, rows),
+            Err(e) => (0, Err(e)),
+        }
+    }
+
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.inner()?.returning(text, binds, into)
     }

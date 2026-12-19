@@ -289,3 +289,43 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - NUMBER(p,s)：四舍五入远离零，同 SQL Language Reference 23 表 2-2；舍入后 ≥ 10^(p-s) 时报 ORA-06502 number precision too large。
 - PLS_INTEGER：+、-、* 在 32 位内，溢出报 ORA-01426；/ 和 ** 结果为 NUMBER；MOD 结果为整数；范围内的整数字面量是 PLS_INTEGER；NUMBER 转 PLS_INTEGER 四舍五入远离零，越界报 ORA-01426；SIMPLE_INTEGER 回绕且非空（PLS-00218，赋 NULL 报 PLS-00382）；NATURAL、POSITIVE、SIGNTYPE 越界报 ORA-06502（LR 23 第 4 章表 4-3）。
 
+
+<a id="plsql-datetime"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的日期时间和间隔
+
+解释器以 SQL Language Reference 23（2-18 至 2-23，2-66 至 2-72）为准；PL/SQL 做法不同的地方，以及手册没写的地方，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-19）。用例在 crates/cobaltite-plsql/tests/cases/datetime.toml。
+
+- **PL/SQL 的间隔字面量比 SQL 少。**
+  - DAY TO 只有 DAY TO SECOND；`DAY TO HOUR` 和 `DAY TO MINUTE` 报 PLS-00103，期待 SECOND。
+  - DAY TO SECOND 只接受 `D H:M:S[.f]`；`'4 5'` 和 `'5:12:10'` 报 PLS-00166。
+  - `HOUR TO MINUTE`、`HOUR TO SECOND`、`MINUTE TO SECOND` 用表 2-15 的每个值都报 PLS-00166，所以解释器拒绝它们。
+  - 字面量不带精度：`INTERVAL '123' YEAR(3)` 在括号处报 PLS-00103。各字段最多 9 位数字。
+- **字面量。**
+  - DATE 不带时间，TIMESTAMP 必须带时间（PLS-00166）。
+  - 字段可以是一位或两位数字（`DATE '2024-1-3'`）。
+  - PLS-00166 报在 DATE、TIMESTAMP 或 INTERVAL 一词的位置。
+- **运算。**
+  - DATE 加上的天数舍入到最近的秒，四舍五入远离零。
+  - DATE − DATE 是秒数除以 86400，类型为 NUMBER。
+  - INTERVAL 前加正负号报 PLS-00306。
+  - 运算的 PLS-00306 报在左操作数处，比较的报在运算符处。
+- **1582-10-15 以前用儒略历。** SQL Language Reference 23 只说 ANSI 日期字面量“必须用公历”（Date Literals，2-66），以及 Oracle 的儒略日从公元前 4712 年起算（Using Julian Days，2-18）。用 `TO_CHAR(d, 'J')` 实测：
+  - 1582-10-04 是儒略日 2299160，1582-10-15 是 2299161，所以 `DATE '1582-10-04' + 1` 是 1582-10-15。
+  - 1500-02-29 和 1000-02-29 是有效日期（1582 年以前每四年一闰），1700-02-29 不是。
+  - 1582-10-05 至 1582-10-14 不属于任何一种历法，作为 DATE 字面量、TIMESTAMP 字面量或经 `TO_DATE` 都变成 1582-10-15。
+  - 加月份会原样保留这些日期，儒略日却是别的日子的：1582-09-10 加 1 个月是 1582-10-10，儒略日 2299166，那是 1582-10-20 的儒略日。解释器内部用天数计数，所以拒绝这种情况。
+- **公元前的年份拒绝，因为 Oracle 自身在这些年份上不一致。**
+  - `DATE '-0001-01-01' + 365` 是 0001-01-01，但 `DATE '0001-01-01' - 365` 是 -0001-01-02。
+  - `DATE '0001-01-01' - 366` 和 `- 731` 得到同一个日期，儒略日都是 1720693。
+  - -0001-12-31（儒略日 1721057）到 0001-01-01（1721424）之间，儒略日跳了 367。
+  - 公元前年份中，-4-02-29 有效，但 -1-02-29、-5-02-29、-4712-02-29 无效。
+  - `DATE '-4712-01-01'` 是儒略日 1；再减一天报 ORA-01841；`DATE '-4713-01-01'` 和 `DATE '0000-01-01'` 报 PLS-00166。
+  - 查过、都没有讲到这些的资料（2026-12-19）：
+    - SQL Language Reference 12.2、19、21、23、26：Using Julian Days、表 2-4（年份“-4712 to 9999 (excluding year 0)”）、DATE Data Type（“January 1, 4712 BC, to December 31, 9999 AD”）。其中的注只说 Oracle 的儒略日用天文纪年，公元前 4713 年记为 -4712。
+    - Globalization Support Guide（reference/oracle/dl-nls：Setting Up 19 和 23、Locale Data 附录）：只讲各种历法系统，默认是公历；没有讲公元前日期和历法切换。
+    - 旧版 SQL 参考和外部数据类型手册里的 DATE：7 个字节，依次存世纪、年、月、日、时、分、秒（docs.oracle.com：8.1.7 Concepts “Built-In Datatypes”，11.1 SQL Reference “Datatypes”）。Database Concepts 不在 reference/ 里。
+- **还没做，目前拒绝：**
+  - DATE 加上带秒小数的间隔。
+  - INTERVAL 乘除 NUMBER 后不是整月或整纳秒的结果，因为没有手册写怎样舍入。
+- **一个取决于语句顺序的 ORA-06502。** 同一个块里，先执行 `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND`，再执行 `Y / 7 = INTERVAL '2' MONTH`（Y 是值为 1-2 的 INTERVAL YEAR TO MONTH），会报 ORA-06502。两句单独执行都得 TRUE，顺序反过来也得 TRUE。没有手册写这种行为；解释器给出 TRUE，用例把两句分开测试。

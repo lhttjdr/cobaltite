@@ -410,6 +410,12 @@ fn addressed_records(program: &crate::nest::Program, ir: &cobaltite_ir::Program)
         if let cobaltite_ir::End::Branch { condition, .. } = &b.end {
             addresses_in(condition, &mut add);
         }
+        // CALL "SQLADR" of Pro*COBOL stores the address of its first argument (`sql.rs`).
+        if let cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), arguments, .. } = &b.end {
+            if crate::sql::sqllib_routine(ir, name).as_deref() == Some("SQLADR") {
+                arguments.first().into_iter().for_each(|a| add(&Address::Of(a.place.clone())));
+            }
+        }
     }
     let root = |mut item: ItemId| {
         while let Some(p) = program.items[item].parent {

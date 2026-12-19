@@ -463,6 +463,44 @@ fn micro_focus_classes() {
     mf_check(statements, " 0000010.00\n 0000020.00\n0002\n0002\n0003\n");
 }
 
+/// [MF] The class body of OOCTRL(-N), format 2 of 17.4 "Class-body" (lrooxt of Object COBOL 4.1, the
+/// same in Net Express 3.0 to 4.0 and Server Express 2.0 and 2.2 SP1), as the class library of
+/// Personal COBOL 1.1 has it: the class data in the Object-Storage Section of the class body, and
+/// the class methods after it, before the OBJECT paragraph. "Method-1 is a class method"; data of
+/// the Object-Storage Section "may be referenced from class methods", and that of the
+/// Working-Storage Section "from instance methods and class methods" (17.4).
+#[test]
+fn micro_focus_class_body_of_ooctrl_minus_n() {
+    let class = |set: &str, body: &str| {
+        format!(
+            "{set}CLASS-ID. Account INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\n\
+             WORKING-STORAGE SECTION.\n01 Shared PIC 9(4) VALUE 0.\n{body}\
+             OBJECT.\nOBJECT-STORAGE SECTION.\n01 Own PIC 9(4) VALUE 0.\n{}{}END OBJECT.\nEND CLASS Account.\n",
+            mf_method("bump", "", "", "ADD 1 TO Own\nADD 1 TO Shared"),
+            mf_method("own", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Own TO L"),
+        )
+    };
+    let format_two = [
+        "OBJECT-STORAGE SECTION.\n01 Made PIC 9(4) VALUE 0.\n".to_string(),
+        mf_method("new", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " RETURNING L", "INVOKE SUPER \"new\" RETURNING L\nADD 1 TO Made"),
+        mf_method("made", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Made TO L"),
+        mf_method("shared", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Shared TO L"),
+    ]
+    .concat();
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING B\n\
+                      INVOKE A \"bump\"\nINVOKE B \"bump\"\nINVOKE B \"bump\"\n\
+                      INVOKE Account \"made\" RETURNING M\nDISPLAY M\nINVOKE Account \"shared\" RETURNING M\nDISPLAY M\n\
+                      INVOKE A \"own\" RETURNING M\nDISPLAY M\nINVOKE B \"own\" RETURNING M\nDISPLAY M";
+    assert_eq!(mf_run(MF_DATA, statements, &class("", &format_two)), "0002\n0003\n0001\n0002\n");
+    assert_eq!(mf_run(MF_DATA, statements, &class("$SET OOCTRL(-N)\n", &format_two)), "0002\n0003\n0001\n0002\n");
+    let mf = Dialect::MicroFocus;
+    let client = mf_client(MF_DATA, statements);
+    refused(&[&client, &class("$SET OOCTRL(+N)\n", &format_two)], mf, "with OOCTRL(+N) the class data and class methods are in a CLASS-OBJECT paragraph, not in the class body (17.4 of lrooxt in Object COBOL 4.1, format 1)");
+    let format_one = format!("CLASS-OBJECT.\n{format_two}END CLASS-OBJECT.\n");
+    assert_eq!(mf_run(MF_DATA, statements, &class("$SET OOCTRL(+N)\n", &format_one)), "0002\n0003\n0001\n0002\n");
+    refused(&[&client, &class("$SET OOCTRL(-N)\n", &format_one)], mf, "with OOCTRL(-N) the class data and class methods are in the class body, not in a CLASS-OBJECT paragraph (17.4 of lrooxt in Object COBOL 4.1, format 2)");
+}
+
 #[test]
 fn micro_focus_base_and_behavior() {
     // "copy" is shallow, "equal" is whether it is the same object, "class" the class object,
@@ -4199,5 +4237,72 @@ fn micro_focus_association_new_key_in_a_dictionary() {
     assert_eq!(
         outcome_in(&[&dictionaries(identity)], Dialect::MicroFocus),
         "not supported: \"setValue\" of an Association which an IdentityDictionary \"ofAssociations\" holds, which then finds it by its new key in the place of the old one, of a hash which idictnry.cbl makes of the object handle or of the bytes of the key, for which the places are not kept"
+    );
+}
+
+/// [MF] A program with collections of instances of Account, as of `keyed`: K1 of the id 1, K3
+/// another object of the id 1, K4 of the id 17 and K2 of the id 4, and N of 3.
+fn held(statements: &str) -> String {
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Association IS CLASS \"associtn\"\n    \
+         OrderedCollection IS CLASS \"ordrdcll\"\n    Array IS CLASS \"array\"\n    Bag IS CLASS \"bag\"\n    ValueSet IS CLASS \"valueset\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n\
+         01 K1 OBJECT REFERENCE.\n01 K2 OBJECT REFERENCE.\n01 K3 OBJECT REFERENCE.\n01 K4 OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5 VALUE 3.\n01 V PIC S9(9) COMP-5.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n01 W PIC 99.\n\
+         PROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING K1\n    MOVE 1 TO V\n    INVOKE K1 \"setId\" USING V\n    \
+         INVOKE Account \"new\" RETURNING K3\n    INVOKE K3 \"setId\" USING V\n    INVOKE Account \"new\" RETURNING K4\n    MOVE 17 TO V\n    \
+         INVOKE K4 \"setId\" USING V\n    INVOKE Account \"new\" RETURNING K2\n    MOVE 4 TO V\n    INVOKE K2 \"setId\" USING V\n{statements}\n    STOP RUN.\n"
+    );
+    let object = format!(
+        "OBJECT-STORAGE SECTION.\n01 Num PIC S9(9) COMP-5 VALUE 0.\n01 Shown PIC 99.\n01 Other PIC 99.\n{}{}{}",
+        mf_method("setId", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " USING L", "MOVE L TO Num"),
+        mf_method("id", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " RETURNING L", "MOVE Num TO L"),
+        hash_and_equal()
+    );
+    outcome_in(&[&client, &mf_class("Account INHERITS FROM Base", "", "", &object)], Dialect::MicroFocus)
+}
+
+#[test]
+fn micro_focus_collections_send_equal() {
+    // A collection "sends one object the "equal" message, passing it the other as a parameter"
+    // (OO Programming with Object COBOL, 7.1), "equal" of the class of the object if it has one
+    // (clbase0t), as "isat" of collectn.cbl and dynarray.cbl of Personal COBOL for Windows 1.1
+    // does: "invoke anelement2 as object "equal" using anelement", to the element which it holds,
+    // with the one which it is given. "hash" (clbase0x) is not sent: these do not hash. Each
+    // method sends it as many times, and in the order, of its source: "includes" (clcoll0p) from
+    // the first until one is true (collectn.cbl); "occurrencesOf" (clseqn0r) to each, by
+    // "firstIndexOf" after each one found (sequence.cbl); "lastIndexOf" (clseqn0p) from the last
+    // backwards until one is true; "remove" (cldyar0l) by "firstIndexOf" from the first.
+    let ordered = "INVOKE OrderedCollection \"ofReferences\" USING N RETURNING S\n\
+                   INVOKE S \"add\" USING K4\nINVOKE S \"add\" USING K1\nINVOKE S \"add\" USING K2\n\
+                   INVOKE S \"includes\" USING K3 RETURNING R\nDISPLAY R\n\
+                   INVOKE S \"occurrencesOf\" USING K3 RETURNING V\nMOVE V TO W\nDISPLAY W\n\
+                   MOVE 1 TO V\nMOVE 3 TO L\nINVOKE S \"lastIndexOf\" USING K3 V L RETURNING V\nMOVE V TO W\nDISPLAY W\n\
+                   INVOKE S \"remove\" USING K3\nINVOKE S \"size\" RETURNING V\nMOVE V TO W\nDISPLAY W\n\
+                   INVOKE S \"includes\" USING K3 RETURNING R\nDISPLAY R";
+    assert_eq!(
+        held(ordered),
+        "equal 17 01\nequal 01 01\n001\n\
+         equal 17 01\nequal 01 01\nequal 04 01\n01\n\
+         equal 04 01\nequal 01 01\n02\n\
+         equal 17 01\nequal 01 01\n02\n\
+         equal 17 01\nequal 04 01\n000\n"
+    );
+    // An Array the same, by "isat" of collectn.cbl and "includes" of sequence.cbl, which it
+    // inherits (clarry00).
+    let array = "INVOKE Array \"ofReferences\" USING N RETURNING S\n\
+                 MOVE 1 TO V\nINVOKE S \"atPut\" USING V K2\nMOVE 2 TO V\nINVOKE S \"atPut\" USING V K3\nMOVE 3 TO V\nINVOKE S \"atPut\" USING V K4\n\
+                 INVOKE S \"includes\" USING K1 RETURNING R\nDISPLAY R";
+    assert_eq!(held(array), "equal 04 01\nequal 01 01\n001\n");
+    // An Association whose key is an object sends it "equal" with the other (associtn.cbl).
+    let association = "INVOKE Association \"key\" USING K1 RETURNING A\nMOVE 4 TO V\n\
+                       INVOKE A \"equalbyLengthValue\" USING V K3 RETURNING R\nDISPLAY R";
+    assert_eq!(held(association), "equal 01 01\n001\n");
+    // A Bag and a ValueSet "store non-ordered elements" (clbagg00, clvalu00) and send "hash"
+    // first (bag.cbl, valueset.cbl): not yet.
+    let bag = "INVOKE Bag \"ofReferences\" USING N RETURNING S\nINVOKE S \"add\" USING K4\nINVOKE S \"add\" USING K1";
+    assert_eq!(
+        held(bag),
+        "not supported: \"add\" of a collection which stores non-ordered elements, with an object of account, which has a method \"equal\" of its own: which elements it is sent to, and in which order, depends on the order of the elements, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"
     );
 }

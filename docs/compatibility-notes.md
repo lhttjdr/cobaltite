@@ -30,7 +30,6 @@ For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is 
 - `MF:12`: those of Net Express 5.1 and of Server Express 4.0 (but SP2), 5.0 and 5.1 but some pages. That of Net Express 5.0 is here, 418 pages.
 - `MF:13` to `MF:15`: those of Net Express 5.1 with WrapPacks, 6.0 (some pages are here) and Visual COBOL R1.
 - `MF:16` to `MF:18`: those of Visual COBOL R3 and 2.x, but Enterprise Developer 2.1 in English (426 pages) and the reserved words of Enterprise Developer 2.2 in Japanese, whose whole Language Reference is on the site of amc (`ED22`) and not yet downloaded.
-- 12.0: its English Language Reference (docs.rocketsoftware.com), which differs from that of 11.0 in part; see note 4.
 
 ### How the diagrams are checked
 
@@ -72,6 +71,7 @@ So no program which its compiler takes had text skipped, and no gap of the gramm
 ### Progress
 
 - 11.0: transcribed 628 of 628 (100%, 2026-12-17), as the test prints it.
+- 12.0: 635 of 635 with the 7 images of `lists/b12.tsv` (2026-12-19); what is still to compare is in [note 4](#micro-focus-12).
 - The diagrams which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (their list is `lists/old.tsv`, 338 which are syntax) are transcribed too, with the versions of each, so that the specifications give the syntax of each level: 338 of 338 (100%, 2026-12-17), as the test prints it. Five of them are `run-time`, as the same diagrams of 11.0: the arguments of `NUMVAL` and `NUMVAL-C` of 3.0 and 4.0 (lrpdf735, lrpdf736, lrpdf738, lrpdf739), the same as those of 11.0, and the item of the `CONTROL` clause (lrpdf510), which has fewer words than that of 5.0 on and the colours as integers.
 - The 442 diagrams of the first count are compared.
 
@@ -671,8 +671,42 @@ Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
 - What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
-- Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: its English Language Reference is compared in part, 467 of its specifications have 12.0, and 41 diagrams of 12.0 differ from their specifications (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
+- Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
+
+<a id="micro-focus-12"></a>
+
+### Visual COBOL 12.0
+
+12.0 has the level of 11.0 (24), so strict mode cannot tell the two apart: at that level it takes what either draws. It stays ◐, as part of its diagrams is not compared yet.
+
+How its English Language Reference was compared with that of 11.0, by the `data-hash` of each of its 571 images:
+
+- 556 have the same bytes as in 11.0; 6 are new, 5 changed and 2 gone.
+- 432 specifications had 12.0 in their versions at first: those whose image of 12.0 is that of 11.0 and has the size of the Japanese image which the specification transcribes. 35 more have it now (below).
+- The 11 new and changed diagrams have specifications of 12.0 (`@12.0`, and `lists/b12.tsv` for the 7 images with new names).
+
+What the grammar takes from them at level 24, and reports before it:
+
+- SET formats 24 and 25: `SET LENGTH OF` and `SET SIZE OF` with `UP BY` and `DOWN BY`;
+- control literals, `C"..."` or `c'...'` with escape sequences;
+- `CONSTANT` after an operand of format 2 of `ENTRY`;
+- `AS FIXED LENGTH` after an operand of `CALL`;
+- `ULENGTH` with argument-2 and argument-3;
+- `COUNT BYTES IN` and `COUNT CHARACTERS IN` of JSON GENERATE.
+
+What else changed:
+
+- `INDICATING`, `IGNORING` and JSON `NULL` of JSON GENERATE and JSON PARSE, before refused for Micro Focus, are taken from level 24: they came with 11.0 ("They now also have NULL support", the release notes of 11.0), and the English pages of 11.0 and 12.0 draw them.
+- Qualification format 6 of 12.0 is format 5 of 9.0, `::`; it is marked ENT as well.
+- GROUP-USAGE is drawn as in the Japanese pages of 6.0 to 11.0.
+- Where 12.0 marks syntax ENT which 11.0 does not (`OPTIONAL` of the procedure division header, `OMITTED` of `CALL`, `::`, `TYPE TO`, `VOLATILE`), `FLAG"ENTCOBOL"` follows 12.0 at level 24; the specifications of 11.0 which draw them name those sentences in `known:` lines.
+- A literal after `LENGTH OF`, which 12.0 boxes ROCKET in `CALL`, is of the dialect MF at every level (HRLHLHCLANU020), and `FLAG` reports it.
+
+Still to compare (docs/todo.md):
+
+- 18 diagrams which the English pages of 11.0 have and the Japanese ones do not: JSON PARSE and its phrases, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS format 4, and others;
+- 82 images of 12.0 whose size is not that of the Japanese image of 11.0 were compared with their specifications on 2026-12-19: 2 are examples of the notation page, 4 belong to the 11 new and changed diagrams, 35 have the syntax of their specification (ROCKET for MF; 467 specifications have 12.0 now), and 41 differ (32 in syntax, 9 in boxes only), listed in `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`. In 4 of the 35, words which the images do not underline were written as required, a slip of the transcription since 3.0 (`WHEN SET TO FALSE` of condition-names, `IS` of PICTURE, `IS EXTERNAL` of the call prototype), and are optional now.
 
 ### By the lists of changes
 
@@ -974,6 +1008,83 @@ not have it. `BULK COLLECT` before `INTO` is reported in any version outside PL/
 The statements of 9.0 to 23 are the same as those before (appendix E of each guide). Where the
 precompiler is not that of Oracle, its pseudotypes are reported, whatever the dialect.
 
+### The clauses of JSON_VALUE, JSON_QUERY and JSON_EXISTS
+
+The three functions have rules of the grammar, so each clause is reported by the SQL Language
+Reference of the release that first has it. The functions themselves came with 12.1 (7-162, 7-147,
+6-24 of its SQL Language Reference). `JSON_VALUE` and `JSON_QUERY` are reported only with a clause, as a
+plain call may be a function of the user (test `oracle_sql_of_pro_cobol`).
+
+- 12.2: `ON EMPTY` of `JSON_VALUE` and `JSON_QUERY`, `EMPTY ARRAY` and `EMPTY OBJECT`, `PASSING` of
+  `JSON_EXISTS`, the `DATE`, `TIMESTAMP` and `SDO_GEOMETRY` return types (7-176, 7-161, 6-33).
+- 18: the `CLOB` return type of `JSON_VALUE`, `CLOB` and `BLOB` of `JSON_QUERY`, `TRUNCATE` in the size
+  of `VARCHAR2` (7-173, 7-158).
+- 19: an object type as return type and `ON MISMATCH` of `JSON_VALUE`, `ON EMPTY` of `JSON_EXISTS`
+  (pages 180 and 26 of the 19c book).
+- 20: `ALLOW` and `DISALLOW SCALARS`, `TRUNCATE TIME` and `PRESERVE TIME` (7-170, 7-193 of 20c).
+- 21: `ALLOW` and `DISALLOW BOOLEAN TO NUMBER`, `TRUNCATE` after the size, `ON MISMATCH` of
+  `JSON_QUERY` (7-190, 7-167).
+- 23: `TYPE (STRICT | LAX)`, `KEEP` and `OMIT QUOTES`, the `BOOLEAN` return type of `JSON_VALUE`, the
+  `JSON` and `VECTOR` return types and `PASSING` of `JSON_QUERY` (pages 229 and 195 of 23ai).
+
+The other SQL/JSON functions are still reported by the form of their call
+([input.md](input.md#oracles-own-sql-in-procobol)).
+
+<a id="blocks-of-plsql-by-version"></a>
+
+### Blocks of PL/SQL by version
+
+In a block of `EXEC SQL EXECUTE`, strict mode reports what came with a later release of PL/SQL, and in
+every version what an anonymous block cannot have (test `versions_of_pro_cobol`). The pages are those of
+the "What's New" or the chapter of each book: the PL/SQL User's Guide and Reference to 10.2, the PL/SQL
+Language Reference from 11.1.
+
+Not in an anonymous block, in any version (PL/SQL Language Reference 26, chapter 14 unless another is
+named; the subprograms of the block of `EXECUTE` are all nested):
+
+- `PIPELINED` (page 137), `PARALLEL_ENABLE` (134), `RESULT_CACHE` (153).
+- `ACCESSIBLE BY`, `DEFAULT COLLATION` and `AUTHID` (page 3 of chapter 9; 141).
+- A call specification, `LANGUAGE`, `MLE` or `EXTERNAL` (page 26).
+- `PRAGMA DEPRECATE` (58), `RESTRICT_REFERENCES` (151), `SERIALLY_REUSABLE` (164),
+  `SUPPRESSES_WARNING_6009` (180).
+- `PRAGMA AUTONOMOUS_TRANSACTION` in a nested block (Example 7-45, page 56 of chapter 7); in the block
+  itself or a nested subprogram it is allowed (page 11).
+
+What came with each release, reported in the versions before it:
+
+- 8.0: nested tables and `VARRAY` (4-5), the LOB types (2-19), `NCHAR` and `NVARCHAR2` (2-17). PL/SQL 2.3,
+  of Pro\*COBOL 1.8, has only the tables `INDEX BY BINARY_INTEGER`.
+- 8.1.5: `EXECUTE IMMEDIATE` (11-58), `OPEN FOR` a string (10-5), `FORALL` (4-32), `BULK COLLECT` (4-34),
+  `SQL%BULK_ROWCOUNT` (4-36), `NOCOPY` (5-63), `PRAGMA AUTONOMOUS_TRANSACTION` (5-53).
+- 8.1.6: `RETURNING INTO` of `EXECUTE IMMEDIATE` (11-61), `LIMIT` of `FETCH` (4-39), `DETERMINISTIC`
+  (7-6).
+- 9.0: `CASE` statements and expressions (4-5, 2-31), `TIMESTAMP` and `INTERVAL` (3-15), the datetime
+  literals (2-9), `EXTRACT` (3-21), `CHAR` and `BYTE` after the size (3-5), `PIPE ROW` (8-35),
+  `SAVE EXCEPTIONS` and `SQL%BULK_EXCEPTIONS` (5-38), `BULK COLLECT` of `EXECUTE IMMEDIATE` (11-12),
+  `MERGE` (13-117).
+- 9.2: `INDEX BY PLS_INTEGER` and `VARCHAR2` (5-4, 5-8), `TREAT` (p. xxxi), records in `INSERT` and
+  `UPDATE` (5-61, 5-62).
+- 10.1: `INDICES OF` and `VALUES OF` (11-8), `BINARY_FLOAT` and `BINARY_DOUBLE` and their literals (3-3),
+  the comparisons of collections (5-16), `MULTISET UNION`, `INTERSECT` and `EXCEPT` (5-13).
+- 10.2: conditional compilation, `$IF`, `$ERROR` and `$$name` (2-31).
+- 11.1: `CONTINUE` (13-31), `PRAGMA INLINE` (13-73), `SIMPLE_INTEGER`, `SIMPLE_FLOAT` and
+  `SIMPLE_DOUBLE` (3-3).
+- 12.1: `PRAGMA UDF` (13-115).
+- 12.2: `PRAGMA COVERAGE` (13-46), static expressions as sizes (2-49), and `JSON_VALUE`, `JSON_QUERY` and
+  `JSON_EXISTS` with a clause, which are SQL operators in PL/SQL from 12.2 (p. xxxix, 2-46).
+- 18: indexed choices of qualified expressions (5-18).
+- 20: iterator choices of qualified expressions and the extended iterators of `FOR` (1.1.2, 1.1.1).
+- 21: `OTHERS =>` of qualified expressions (6-18).
+- 23: lists of values and dangling predicates after `WHEN` (1-4, 3-44), `VECTOR` (4-15).
+
+Not reported, as the text cannot tell them from what came before:
+
+- The methods `EXTEND`, `TRIM` and `LIMIT` (8.0): they may be fields of a record. The tables of 2.3 have
+  `EXISTS`, `COUNT`, `FIRST`, `LAST`, `PRIOR`, `NEXT` and `DELETE`, and a nested table or `VARRAY` of a
+  block is declared, and so reported, in it.
+- `typemark(expr)` and `typemark()` (21): they are calls.
+- A single expression after `IN` (20): it is a cursor or an expression.
+
 <a id="note-19"></a>
 
 ## Note 19: OpenESQL
@@ -1061,6 +1172,12 @@ The keywords of OpenESQL (HRDBRHESQL14: 130 of its own, 239 of ODBC; BKDBDBESQLS
 ### The other versions
 
 The pages of the other versions are compared with those of 11.0: Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 in `reference/micro-focus`, in Japanese and English, by the page of each statement; a version is both products of its number. Each diagram has the versions in which it is drawn the same way, and one which differs has its own spec, `<id>@<versions>.ebnf` (22 of them; 87 specs in all, with the 3 statements which only Enterprise Developer has: `ALLOCATE CURSOR`, `ASSOCIATE LOCATORS`, and format 2 of `CALL`).
+
+Checked on 2026-12-19:
+
+- Enterprise Developer 2.2 update 1 and update 2 draw every diagram as 2.2 (their pages differ in the HTML header, the language of the text and the quotes of examples).
+- `PERSIST` (BKDBDBESQLS027): Enterprise Developer 2.1 to 2.3 give it as a line after "The syntax is:", `PERSIST cursor_name TO xml_destination`, the statement of 3.0 without `AT`; its spec is now `BKDBDBESQLS027a@2.1-3.0`.
+- Where pages name a host variable `:row_count` and others `:host_integer` (HRDBRHESQL0F, 0G, 0H, 10), or draw a line one character longer (HRDBRHESQL11), the syntax is the same and the spec is one.
 
 How the versions differ:
 
