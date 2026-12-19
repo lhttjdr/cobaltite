@@ -1069,7 +1069,11 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `environment_mapper` | HRRTRHRTCF06 | 上の外部ファイル マッパー。Windows だけ |
 | `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上のファイル名の引用符とエスケープ文字 |
 
-日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。ほかの 40 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
+日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。
+
+`mainframe_floating_point`（HRRTRHRTCF1I、デフォルトは FALSE、ネイティブ COBOL だけ）と、それより優先される環境変数 `MAINFRAME_FLOATING_POINT`（「環境変数の設定はチューナーの設定よりも優先されます」、HCOMCMFLTPRUNNING）は、COMP-1 と COMP-2 の形式を決めます。`true` なら IBM 16 進数形式、それ以外の値なら IEEE です（「「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります」、HCOMCMFLTPS006、HCOMCMFLTPS007。Server Express 4.0 SP2 の cyaenv）。Micro Focus の規則が与えるのは IEEE なので（デフォルトの NONATIVE-FLOATING-POINT、HRCDRHCDIRBD）、チューナーの FALSE と `true` 以外の変数の値は受け付けます。構成ファイルの `setenv` は環境より優先されます。16 進数形式は実行の開始時に拒否します。変数が `true` のとき、または変数が設定されずチューナーが TRUE のときです。ページはその範囲（HCOMCMFLTPS010）と、結果が「IBMメインフレームと互換性のある」こと（cyaenv）を述べますが、実行がそれでどう計算するかも、そのデータ項目を DISPLAY すると何が表示されるかも述べていません。ここでは形式はプログラムを下げるときに決まります。`TRUE`、`True` など `true` の別の書き方は、それが `true` とみなされるかをページが述べていないので拒否します。JVM COBOL では MAINFRAME-FLOATING-POINT 指令が形式を決めます（GUID-1A961A27）。2026-12-19 に確認したもの：HRRTRHRTCF1I、HRCDRHCDIRBD、GUID-1A961A27、HRENRHENVV01、BKCYCYAENV、HCOMCMFLPT、HCOMCMFLTPUSING、HCOMCMFLTPS002、HCOMCMFLTPRUNNING、HCOMCMFLTPEVAR、HCOMCMFLTPS005 から HCOMCMFLTPS008、HCOMCMFLTPS010（Enterprise Developer 11.0）、Server Express 4.0 SP2 の cyaenv。
+
+ほかの 39 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
 
 | チューナー | ページ | 実行の結果が変わらない理由 |
 | --- | --- | --- |
@@ -1093,7 +1097,6 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `entry_point_mapper` | HRRTRHRTCF1E | マップする名前がどこから来るかを、ページは述べていない |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 はプログラムのロード時に起きるが、それがいつかをページは述べていない |
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE はプロセス内で二度開いたファイルの共有とロックをオペレーティング システムに任せるが、ページはそれを述べていない |
-| `mainframe_floating_point` | HRRTRHRTCF1I | COMP-1 と COMP-2 はプログラムを下げるときに規則で二進か十六進に決まり、チューナーより優先される環境変数 MAINFRAME_FLOATING_POINT もまだ読んでいない |
 | `screen_cols`、`screen_lines` | HRRTRHRTCF0F、HRRTRHRTCF0G | 画面は端末の画面か入力の記述の画面。0 が何か、コンソールがその大きさにできないときどうなるかを、ページは述べていない。デフォルトは書ける値ではないので、どの値も拒否 |
 | `strict_file_locking` | GUID-0DC41FD2 | FALSE が戻す以前のロックと共有は述べられていない |
 

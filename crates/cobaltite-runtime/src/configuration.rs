@@ -8,11 +8,12 @@
 //!
 //! Of the 53 tuners of 11.0 (ランタイム チューナーのリスト, HRRTRHRTCF02), those which tell what the run gives are
 //! done: `cobconfig_error_report`, `environment_mapper`, the date and the time (`current_year` to `current_second`,
-//! `datewarp_dynamic`, `timewarp_dynamic`), `device_name_detection`, `filename_quote_char` and `filename_escape_char`.
-//! Of the other 40, 27 change only the speed, the memory, traces, dumps, a debugger or what is outside the program,
-//! and take any value which their pages allow; `core_on_error` takes those which do not end the process with the files
-//! open; 12 are taken only with their defaults, as their pages leave open what another value gives, or it is not done
-//! (see [`OTHERS`]).
+//! `datewarp_dynamic`, `timewarp_dynamic`), `device_name_detection`, `filename_quote_char`, `filename_escape_char`
+//! and `mainframe_floating_point`, with the environment variable MAINFRAME_FLOATING_POINT which wins over it (see
+//! [`floating_point`]). Of the other 39, 27 change only the speed, the memory, traces, dumps, a debugger or what is
+//! outside the program, and take any value which their pages allow; `core_on_error` takes those which do not end the
+//! process with the files open; 11 are taken only with their defaults, as their pages leave open what another value
+//! gives, or it is not done (see [`OTHERS`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -33,11 +34,13 @@ pub struct Configuration {
     pub environment: Vec<(String, String)>,
     /// `device_name_detection` (HRRTRHRTCF1S): names of devices are devices, see [`crate::files::micro_focus_device`].
     pub device_names: bool,
+    /// `mainframe_floating_point` (HRRTRHRTCF1I), which MAINFRAME_FLOATING_POINT overrides: see [`floating_point`].
+    pub mainframe_floats: bool,
 }
 
 impl Default for Configuration {
     fn default() -> Configuration {
-        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), device_names: true }
+        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), device_names: true, mainframe_floats: false }
     }
 }
 
@@ -207,7 +210,6 @@ const OTHERS: &[(&str, &str, Taken)] = &[
     ("keisen_white", "GUID-16C13212", Taken::Any(Value::Boolean)),
     // How the locks are put in the files, for other processes; only with FILEMAXSIZE=4.
     ("lock_mode", "HRRTRHRTCF0C", Taken::Any(Value::Number(0, 3))),
-    ("mainframe_floating_point", "HRRTRHRTCF1I", Taken::Default(Default_::Boolean(false), "COMP-1 and COMP-2 are binary or hexadecimal by the rules when the program is lowered, and the environment variable MAINFRAME_FLOATING_POINT, which wins over the tuner, is not read either")),
     ("memory_free_check_size", "HRRTRHRTCF0N", Taken::Any(Value::Number(0, i64::MAX))),
     ("memory_strategy", "HRRTRHRTCF0O", Taken::Any(Value::MemoryStrategy)),
     ("mfpm_access_cancelled_data", "HRRTRHRTCF1J", Taken::Any(Value::Boolean)),
@@ -260,6 +262,7 @@ const DONE: &[(&str, &str)] = &[
     ("environment_mapper", "HRRTRHRTCF06"),
     ("filename_escape_char", "HRRTRHRTCF12"),
     ("filename_quote_char", "HRRTRHRTCF11"),
+    ("mainframe_floating_point", "HRRTRHRTCF1I"),
     ("timewarp_dynamic", "HRRTRHRTCF1N"),
 ];
 
@@ -423,6 +426,7 @@ fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &m
     match tuner {
         "cobconfig_error_report" => *reports = flag(value)?,
         "device_name_detection" => c.device_names = flag(value)?,
+        "mainframe_floating_point" => c.mainframe_floats = flag(value)?,
         "environment_mapper" => {
             c.mapper = flag(value)?;
             // "The External File Mapper is not available on UNIX systems" (fhname of Object COBOL 4.1, 2.2.3.2); MFEXTMAP
@@ -532,10 +536,46 @@ pub fn load(
     read: &dyn Fn(&Path) -> std::io::Result<String>,
     now: Now,
 ) -> Result<Configuration, String> {
-    let Some((path, text)) = file(windows, found, read)? else { return Ok(Configuration::default()) };
+    let Some((path, text)) = file(windows, found, read)? else {
+        let c = Configuration::default();
+        floating_point(&c, found)?;
+        return Ok(c);
+    };
     let mut c = parse(&text, &path, windows)?;
     c.warp = c.warp.started(now)?;
+    floating_point(&c, found)?;
     Ok(c)
+}
+
+/// The format of COMP-1 and COMP-2: IEEE, which the rules of Micro Focus give them when the program is lowered
+/// (NONATIVE-FLOATING-POINT, the default, HRCDRHCDIRBD), unless the environment variable MAINFRAME_FLOATING_POINT, or
+/// without it the tuner `mainframe_floating_point`, asks for the hexadecimal format of IBM ("環境変数の設定はチューナ
+/// ーの設定よりも優先されます", HRRTRHRTCF1I; HCOMCMFLTPRUNNING). The variable is `true` for that, and any other value
+/// is IEEE ("MAINFRAME_FLOATING_POINT を「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります",
+/// HCOMCMFLTPS007; HCOMCMFLTPS006; cyaenv of Server Express 4.0 SP2); what `setenv` of the file sets wins over the
+/// environment (HRRTRHRTCF01). The hexadecimal format is refused: the pages give its range (HCOMCMFLTPS010) and that
+/// the results are "IBMメインフレームと互換性のある" (cyaenv), but not how the run computes with it, nor what DISPLAY
+/// shows of such an item, and here the format is fixed when the program is lowered.
+fn floating_point(c: &Configuration, found: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Result<(), String> {
+    const NAME: &str = "MAINFRAME_FLOATING_POINT";
+    let why = "COMP-1 and COMP-2 would be in the hexadecimal format of IBM, and no page tells how the run computes with \
+               them then, nor what DISPLAY shows of them (HCOMCMFLTPEVAR, HCOMCMFLTPS010, cyaenv of Server Express 4.0 \
+               SP2)";
+    let set = c.environment.iter().rev().find(|(n, _)| n == NAME).map(|(_, v)| v.clone()).or_else(|| found(NAME).map(|v| v.to_string_lossy().into_owned()));
+    match set.as_deref() {
+        Some("true") => Err(format!("not supported: the environment variable {NAME} is true: {why}")),
+        Some(v) if v.trim().eq_ignore_ascii_case("true") => Err(format!(
+            "not supported: the environment variable {NAME} is {v:?}, and the pages tell only that true gives the \
+             hexadecimal format and that any other value is false (HCOMCMFLTPS006, HCOMCMFLTPS007), not whether \
+             other letters or spaces make another value"
+        )),
+        Some(_) => Ok(()),
+        None if c.mainframe_floats => Err(format!(
+            "not supported: the run-time tuner mainframe_floating_point is TRUE, and {NAME}, which would win over it, is \
+             not set (HRRTRHRTCF1I): {why}"
+        )),
+        None => Ok(()),
+    }
 }
 
 static STARTED: OnceLock<Configuration> = OnceLock::new();
@@ -629,7 +669,7 @@ mod tests {
         assert!(ok("set strict_file_locking=TRUE"));
         for tuner in [
             "acu_library=TRUE", "ansi_input_mode=TRUE", "arguments_are_initial=TRUE", "command_line_accept=TRUE", "entry_point_mapper=TRUE",
-            "error_on_duplicate_entry_point=TRUE", "intra_process_record_locking=FALSE", "mainframe_floating_point=TRUE", "screen_cols=80",
+            "error_on_duplicate_entry_point=TRUE", "intra_process_record_locking=FALSE", "screen_cols=80",
             "screen_lines=25", "strict_file_locking=FALSE",
         ] {
             assert!(refused(&format!("set {tuner}"), unix), "{tuner}");
@@ -652,6 +692,48 @@ mod tests {
         assert!(refused("set environment_mapper=TRUE", None));
         assert!(parse("set environment_mapper=TRUE", p, Some(true)).is_ok_and(|c| c.mapper));
         assert!(refused("set Environment_Mapper=TRUE", Some(true)));
+    }
+
+    /// mainframe_floating_point (HRRTRHRTCF1I) and the environment variable MAINFRAME_FLOATING_POINT, which wins over it
+    /// (HRRTRHRTCF1I, HCOMCMFLTPRUNNING): `true` asks for the hexadecimal format of IBM, which is refused, as no page
+    /// tells how the run computes with it (HCOMCMFLTPEVAR, HCOMCMFLTPS010); any other value is IEEE (HCOMCMFLTPS006,
+    /// HCOMCMFLTPS007), which the rules of Micro Focus give (HRCDRHCDIRBD); `setenv` of the file wins over the
+    /// environment (HRRTRHRTCF01).
+    #[test]
+    fn mainframe_floating_point() {
+        let read = |p: &Path| match p.to_str() {
+            Some("on") => Ok("set mainframe_floating_point=TRUE".to_string()),
+            Some("off") => Ok("set mainframe_floating_point=FALSE".to_string()),
+            Some("setenv") => Ok("set mainframe_floating_point=TRUE\nsetenv MAINFRAME_FLOATING_POINT false".to_string()),
+            Some("setenv-true") => Ok("setenv MAINFRAME_FLOATING_POINT true".to_string()),
+            _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+        };
+        let run = |file: Option<&'static str>, variable: Option<&'static str>| {
+            let found = move |n: &str| match n {
+                "COBCONFIG" => file.map(Into::into),
+                "MAINFRAME_FLOATING_POINT" => variable.map(Into::into),
+                _ => None,
+            };
+            load(Some(false), &found, &read, at(2026, 12, 19, 10, 0, 0))
+        };
+        let refused = |r: Result<Configuration, String>, page: &str| matches!(r, Err(e) if e.starts_with("not supported") && e.contains(page));
+        assert!(parse("set mainframe_floating_point=TRUE", Path::new("c"), Some(false)).is_ok_and(|c| c.mainframe_floats));
+        // The defaults: FALSE, and no variable.
+        assert!(run(None, None).is_ok_and(|c| !c.mainframe_floats));
+        assert!(run(Some("off"), None).is_ok());
+        // The tuner TRUE, with no variable to win over it.
+        assert!(refused(run(Some("on"), None), "HRRTRHRTCF1I"));
+        // The variable wins over the tuner, either way.
+        assert!(run(Some("on"), Some("false")).is_ok());
+        assert!(run(Some("on"), Some("no")).is_ok());
+        assert!(refused(run(Some("off"), Some("true")), "HCOMCMFLTPEVAR"));
+        assert!(refused(run(None, Some("true")), "HCOMCMFLTPS010"));
+        // true in other letters: no page tells whether it is true.
+        assert!(refused(run(None, Some("TRUE")), "HCOMCMFLTPS007"));
+        assert!(refused(run(None, Some("True")), "HCOMCMFLTPS006"));
+        // setenv of the file wins over the environment.
+        assert!(run(Some("setenv"), Some("true")).is_ok());
+        assert!(refused(run(Some("setenv-true"), Some("false")), "HCOMCMFLTPEVAR"));
     }
 
     /// COBCONFIG, or else $COBDIR/etc/cobconfig on UNIX (14.2 of cyconf) and $COBDIR\cobopt.cfg on Windows (3.5.3 of

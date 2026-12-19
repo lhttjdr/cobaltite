@@ -2743,33 +2743,41 @@ fn compiled_as_native_code() {
 /// HRRTRHRTCF0T, HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C); `setenv` sets an environment variable on UNIX, which maps
 /// a file (HRRTRHRTCF01S001); a wrong value stops the run with COBRT079 (HRERRHRERR1T), unless
 /// `cobconfig_error_report` is FALSE (HRRTRHRTCF04); a tuner which changes what is not done is refused unless it is
-/// set to its default (`mainframe_floating_point`, HRRTRHRTCF1I); one which changes only the speed or the memory takes
-/// any value (`default_cancel_mode`, HRRTRHRTCF0Y; `memory_strategy`, HRRTRHRTCF0O). Each file is read by a run of
-/// its own, which [`configuration_run`] is, as the configuration is read once when the run starts.
+/// set to its default (`command_line_accept`, HRRTRHRTCF0R); one which changes only the speed or the memory takes
+/// any value (`default_cancel_mode`, HRRTRHRTCF0Y; `memory_strategy`, HRRTRHRTCF0O). `mainframe_floating_point`
+/// TRUE asks for the hexadecimal floating point of IBM, which is refused, unless the environment variable
+/// MAINFRAME_FLOATING_POINT, which wins over it, is other than `true` (HRRTRHRTCF1I, HCOMCMFLTPRUNNING,
+/// HCOMCMFLTPS007). Each file is read by a run of its own, which [`configuration_run`] is, as the configuration is
+/// read once when the run starts.
 #[test]
 fn run_time_configuration() {
     let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-configuration", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mapped = dir.join("mapped");
-    let run = |text: &str| {
+    let run_with = |text: &str, floating: Option<&str>| {
         let file = dir.join("cobconfig");
         std::fs::write(&file, text).unwrap();
         let _ = std::fs::remove_file(&mapped);
         let _ = std::fs::remove_file(dir.join("CFGFILE"));
-        let out = std::process::Command::new(std::env::current_exe().unwrap())
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
             .args(["--exact", "configuration_run", "--ignored", "--nocapture", "--test-threads=1"])
             .current_dir(&dir)
             .env("COBCONFIG", &file)
             .env_remove("COBDIR")
             .env_remove("dd_CFGFILE")
             .env_remove("CFGFILE")
-            .output()
-            .unwrap();
+            .env_remove("MAINFRAME_FLOATING_POINT");
+        if let Some(value) = floating {
+            command.env("MAINFRAME_FLOATING_POINT", value);
+        }
+        let out = command.output().unwrap();
         let text = String::from_utf8_lossy(&out.stdout).into_owned();
         let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.to_string());
         let written = if mapped.exists() { "mapped" } else if dir.join("CFGFILE").exists() { "CFGFILE" } else { "none" };
         (shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr))), written)
     };
+    let run = |text: &str| run_with(text, None);
     let date = "set current_year=2001\nset current_month=2\nset current_day=03\nset current_hour=4\nset current_minute=5\nset current_second=6\n";
     assert_eq!(run(date), ("20010203 040506 00".to_string(), "CFGFILE"));
     // A leading 0 makes the number octal (14.3 of cyconf): 010 is 8.
@@ -2781,8 +2789,15 @@ fn run_time_configuration() {
     assert_eq!(run("set cobconfig_error_report=FALSE\nset current_month=13\nset current_year=2001\nset current_day=3\n").0.get(..4), Some("2001"));
     assert_eq!(run("set mainframe_floating_point=FALSE\n").1, "CFGFILE");
     let refused = run("set mainframe_floating_point=TRUE\n").0;
-    assert!(refused.starts_with("not supported: the line \"set mainframe_floating_point=TRUE\""), "{refused}");
+    assert!(refused.starts_with("not supported: the run-time tuner mainframe_floating_point is TRUE"), "{refused}");
     assert!(refused.contains("HRRTRHRTCF1I"), "{refused}");
+    let refused = run("set command_line_accept=TRUE\n").0;
+    assert!(refused.starts_with("not supported: the line \"set command_line_accept=TRUE\""), "{refused}");
+    // MAINFRAME_FLOATING_POINT wins over the tuner (HRRTRHRTCF1I): any value other than true is IEEE (HCOMCMFLTPS007).
+    assert_eq!(run_with("set mainframe_floating_point=TRUE\n", Some("false")).1, "CFGFILE");
+    let refused = run_with("set mainframe_floating_point=FALSE\n", Some("true")).0;
+    assert!(refused.starts_with("not supported: the environment variable MAINFRAME_FLOATING_POINT is true"), "{refused}");
+    assert!(refused.contains("HCOMCMFLTPEVAR"), "{refused}");
     // One which changes only how CANCEL frees memory, which "プログラムの動作については ... 変わりはありません"
     // (default_cancel_mode, HRRTRHRTCF0Y), with any value which its page allows.
     assert_eq!(run("set default_cancel_mode=0\nset memory_strategy=0x80000001\n").1, "CFGFILE");
