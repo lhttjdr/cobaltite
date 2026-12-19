@@ -1062,6 +1062,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | チューナー | ページ | 働き |
 | --- | --- | --- |
 | `cobconfig_error_report` | HRRTRHRTCF04 | FALSE：その後の誤った行を飛ばす |
+| `command_line_accept` | HRRTRHRTCF0R | TRUE：最初の ACCEPT は ACCEPT FROM COMMAND-LINE と同じく働き、標準入力上の行順ファイルの最初の READ はコマンド ラインを受け取る。その後のものは入力を読む（Micro Focus COBOL for UNIX の Passing the Command Line、MPE/iX 5.0）。ページの間で食い違うものは拒否する：ACCEPT が取った後の別のプログラムの ACCEPT や READ、READ が取った後の ACCEPT や別のファイルまたは別のオープンの READ、英数字でない項目への最初の ACCEPT、行順でないファイルの最初の READ |
 | `current_year`、`current_month`、`current_day` | HRRTRHRTCF0V、HRRTRHRTCF0U、HRRTRHRTCF0T | `ACCEPT` と関数が得る日付。設定しない部分はコンピューターのまま |
 | `current_hour`、`current_minute`、`current_second` | HRRTRHRTCF1A、HRRTRHRTCF1B、HRRTRHRTCF1C | 時刻について同じ |
 | `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日付または時刻は設定した値から時計のように進む |
@@ -1073,7 +1074,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 
 `mainframe_floating_point`（HRRTRHRTCF1I、デフォルトは FALSE、ネイティブ COBOL だけ）と、それより優先される環境変数 `MAINFRAME_FLOATING_POINT`（「環境変数の設定はチューナーの設定よりも優先されます」、HCOMCMFLTPRUNNING）は、COMP-1 と COMP-2 の形式を決めます。`true` なら IBM 16 進数形式、それ以外の値なら IEEE です（「「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります」、HCOMCMFLTPS006、HCOMCMFLTPS007。Server Express 4.0 SP2 の cyaenv）。Micro Focus の規則が与えるのは IEEE なので（デフォルトの NONATIVE-FLOATING-POINT、HRCDRHCDIRBD）、チューナーの FALSE と `true` 以外の変数の値は受け付けます。構成ファイルの `setenv` は環境より優先されます。16 進数形式は実行の開始時に拒否します。変数が `true` のとき、または変数が設定されずチューナーが TRUE のときです。ページはその範囲（HCOMCMFLTPS010）と、結果が「IBMメインフレームと互換性のある」こと（cyaenv）を述べますが、実行がそれでどう計算するかも、そのデータ項目を DISPLAY すると何が表示されるかも述べていません。ここでは形式はプログラムを下げるときに決まります。`TRUE`、`True` など `true` の別の書き方は、それが `true` とみなされるかをページが述べていないので拒否します。JVM COBOL では MAINFRAME-FLOATING-POINT 指令が形式を決めます（GUID-1A961A27）。2026-12-19 に確認したもの：HRRTRHRTCF1I、HRCDRHCDIRBD、GUID-1A961A27、HRENRHENVV01、BKCYCYAENV、HCOMCMFLPT、HCOMCMFLTPUSING、HCOMCMFLTPS002、HCOMCMFLTPRUNNING、HCOMCMFLTPEVAR、HCOMCMFLTPS005 から HCOMCMFLTPS008、HCOMCMFLTPS010（Enterprise Developer 11.0）、Server Express 4.0 SP2 の cyaenv。
 
-ほかの 39 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
+ほかの 38 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
 
 | チューナー | ページ | 実行の結果が変わらない理由 |
 | --- | --- | --- |
@@ -1092,7 +1093,6 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `acu_library` | GUID-DD639017 | そのとき aculibs が F-ERRNO などの外部項目に入れる値は filesys.def とファイル システムによるもので、どのページにもない |
 | `ansi_input_mode` | HRRTRHRTCF03 | ANSI と OEM の文字セットにどの文字があるかは Windows のコード ページによるが、ページはそれを挙げていない |
 | `arguments_are_initial` | HRRTRHRTCF0P | トリガー（`run`、`cobrun`）による実行と実行可能ファイルによる実行を区別するが、ここの実行はどちらでもない |
-| `command_line_accept` | HRRTRHRTCF0R | 最初の ACCEPT がコマンド ラインのどのテキストを受け取るか、STDIN からのレコードの READ がそれをどう受け取るかを、ページは述べていない |
 | `command_line_linkage` | HRRTRHRTCF05 | リンクされた実行可能ファイルでだけ働く。COMMAND-LINE-LINKAGE 指令は実装済み。デフォルトは Windows では FALSE、UNIX では TRUE なので、プラットフォームがわからないときは拒否 |
 | `entry_point_mapper` | HRRTRHRTCF1E | マップする名前がどこから来るかを、ページは述べていない |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 はプログラムのロード時に起きるが、それがいつかをページは述べていない |

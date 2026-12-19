@@ -1062,6 +1062,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | 调节项 | 页面 | 作用 |
 | --- | --- | --- |
 | `cobconfig_error_report` | HRRTRHRTCF04 | FALSE：跳过其后的错误行 |
+| `command_line_accept` | HRRTRHRTCF0R | TRUE：第一个 ACCEPT 的作用与 ACCEPT FROM COMMAND-LINE 相同，标准输入上行顺序文件的第一个 READ 得到命令行；之后的都读取输入（Micro Focus COBOL for UNIX 的 Passing the Command Line，MPE/iX 5.0）。各页面说法不一致的情况会被拒绝：ACCEPT 取走命令行之后，另一个程序的 ACCEPT 或 READ；READ 取走之后，ACCEPT 或另一个文件、另一次打开的 READ；第一个 ACCEPT 的目标不是字母数字项；第一个 READ 的文件不是行顺序文件 |
 | `current_year`、`current_month`、`current_day` | HRRTRHRTCF0V、HRRTRHRTCF0U、HRRTRHRTCF0T | `ACCEPT` 和函数得到的日期；未设置的部分仍取计算机的 |
 | `current_hour`、`current_minute`、`current_second` | HRRTRHRTCF1A、HRRTRHRTCF1B、HRRTRHRTCF1C | 时间，同上 |
 | `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日期或时间从所设的值起像时钟一样前进 |
@@ -1073,7 +1074,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 
 `mainframe_floating_point`（HRRTRHRTCF1I，默认 FALSE，仅原生 COBOL）和优先于它的环境变量 `MAINFRAME_FLOATING_POINT`（“環境変数の設定はチューナーの設定よりも優先されます”；HCOMCMFLTPRUNNING）决定 COMP-1 和 COMP-2 的格式：`true` 是 IBM 十六进制格式，其他任何值是 IEEE（“「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります”，HCOMCMFLTPS006、HCOMCMFLTPS007；Server Express 4.0 SP2 的 cyaenv）。Micro Focus 的规则给出的就是 IEEE（默认的 NONATIVE-FLOATING-POINT，HRCDRHCDIRBD），所以调节项 FALSE 以及 `true` 以外的变量值都被接受。配置文件中的 `setenv` 优先于环境。十六进制格式在运行开始时被拒绝：变量为 `true`，或变量未设置而调节项为 TRUE 时。页面给出了它的范围（HCOMCMFLTPS010），并说结果“IBMメインフレームと互換性のある”（cyaenv），但没有说明运行时如何用它计算，也没有说明 DISPLAY 显示这种数据项的什么；而这里格式在下降程序时就已确定。`TRUE`、`True` 等 `true` 的其他写法会被拒绝，因为页面没有说明它们是否算作 `true`。在 JVM COBOL 中由 MAINFRAME-FLOATING-POINT 指令决定格式（GUID-1A961A27）。2026-12-19 查过：HRRTRHRTCF1I、HRCDRHCDIRBD、GUID-1A961A27、HRENRHENVV01、BKCYCYAENV、HCOMCMFLPT、HCOMCMFLTPUSING、HCOMCMFLTPS002、HCOMCMFLTPRUNNING、HCOMCMFLTPEVAR、HCOMCMFLTPS005 到 HCOMCMFLTPS008、HCOMCMFLTPS010（Enterprise Developer 11.0），以及 Server Express 4.0 SP2 的 cyaenv。
 
-其余 39 个调节项都按各自的页面逐个做了决定（2026-12-19）。按页面只影响速度、内存、跟踪、日志或转储、调试器，或程序之外的环境的调节项，接受其页面允许的任何值；语法不允许的值会像 COBRT079 那样终止运行：
+其余 38 个调节项都按各自的页面逐个做了决定（2026-12-19）。按页面只影响速度、内存、跟踪、日志或转储、调试器，或程序之外的环境的调节项，接受其页面允许的任何值；语法不允许的值会像 COBRT079 那样终止运行：
 
 | 调节项 | 页面 | 为什么运行结果不变 |
 | --- | --- | --- |
@@ -1092,7 +1093,6 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `acu_library` | GUID-DD639017 | aculibs 此时给 F-ERRNO 等外部数据项的值来自 filesys.def 和文件系统，没有页面列出 |
 | `ansi_input_mode` | HRRTRHRTCF03 | ANSI 和 OEM 字符集包含哪些字符取决于 Windows 的代码页，页面没有说明 |
 | `arguments_are_initial` | HRRTRHRTCF0P | 它区分由触发程序（`run`、`cobrun`）运行和由可执行文件运行，而这里的运行两者都不是 |
-| `command_line_accept` | HRRTRHRTCF0R | 页面没有说明第一个 ACCEPT 得到命令行的什么文本，也没有说明从 STDIN READ 记录时如何取得 |
 | `command_line_linkage` | HRRTRHRTCF05 | 只在链接后的可执行文件中起作用；COMMAND-LINE-LINKAGE 指令已实现。默认值在 Windows 上为 FALSE，在 UNIX 上为 TRUE，所以平台未知时拒绝 |
 | `entry_point_mapper` | HRRTRHRTCF1E | 页面没有说明它映射的名字从哪里来 |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 在装入程序时发生，页面没有说明那是什么时候 |

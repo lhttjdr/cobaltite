@@ -110,6 +110,20 @@ impl<S> Opened<S> {
         }
     }
 
+    /// Before READ of the file `file`: the next record of a device of input, or with `command_line_accept`
+    /// (`line`, the command line, when the run started with it) that line if `first` gives it to this READ.
+    pub fn feed_first(&mut self, input: &mut dyn std::io::BufRead, first: &mut crate::configuration::FirstInput, file: usize, line: Option<&[u8]>) -> Result<(), String> {
+        let Opened::Sequential(f) = self else { return Ok(()) };
+        if let (Some(line), Some((opening, lines))) = (line, f.waits_for_input()) {
+            if first.takes_command_line(true, crate::configuration::Taker::Read { file, opening }, lines)? {
+                f.give(line);
+                f.give(b"\n");
+                return Ok(());
+            }
+        }
+        f.feed(input).map_err(|e| e.to_string())
+    }
+
     pub fn is_open(&self) -> bool {
         match self {
             Opened::Sequential(f) => f.is_open(),

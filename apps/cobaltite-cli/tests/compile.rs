@@ -6,7 +6,8 @@
 //! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
 //! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`. `<name>.sources`
 //! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
-//! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs.
+//! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs and
+//! `{programs}` this folder of the programs.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -34,7 +35,7 @@ fn words(name: &str, extension: &str) -> Vec<String> {
 fn environment(name: &str, folder: &Path) -> Vec<(String, String)> {
     let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.env"))).unwrap_or_default();
     let at = folder.display().to_string().replace('\\', "/");
-    text.lines().filter_map(|l| l.split_once('=')).map(|(n, v)| (n.to_string(), v.replace('@', &at))).collect()
+    text.lines().filter_map(|l| l.split_once('=')).map(|(n, v)| (n.to_string(), v.replace('@', &at).replace("{programs}", PROGRAMS))).collect()
 }
 
 fn args(name: &str) -> Vec<String> {

@@ -3432,6 +3432,7 @@ Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done
 | Tuner | Page | What it does |
 | --- | --- | --- |
 | `cobconfig_error_report` | HRRTRHRTCF04 | FALSE: wrong lines after it are left out |
+| `command_line_accept` | HRRTRHRTCF0R | TRUE: the first ACCEPT behaves as ACCEPT FROM COMMAND-LINE, and the first READ of a line sequential file on the standard input gets the command line; those after it read the input (Passing the Command Line, Micro Focus COBOL for UNIX, MPE/iX 5.0). What the pages do not agree on is refused: an ACCEPT of another program, or a READ, after an ACCEPT took it; an ACCEPT, or a READ of another file or opening, after a READ took it; a first ACCEPT into an item which is not alphanumeric; a first READ of a file which is not line sequential |
 | `current_year`, `current_month`, `current_day` | HRRTRHRTCF0V, HRRTRHRTCF0U, HRRTRHRTCF0T | the date which `ACCEPT` and the functions get; the others stay those of the computer |
 | `current_hour`, `current_minute`, `current_second` | HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C | the same for the time |
 | `datewarp_dynamic`, `timewarp_dynamic` | HRRTRHRTCF1D, HRRTRHRTCF1N | TRUE: the date or the time goes on from what is set, as the clock does |
@@ -3458,7 +3459,7 @@ HRRTRHRTCF1I, HRCDRHCDIRBD, GUID-1A961A27, HRENRHENVV01, BKCYCYAENV, HCOMCMFLPT,
 HCOMCMFLTPRUNNING, HCOMCMFLTPEVAR, HCOMCMFLTPS005 to HCOMCMFLTPS008, HCOMCMFLTPS010 (Enterprise Developer 11.0)
 and cyaenv of Server Express 4.0 SP2.
 
-Each of the other 39 tuners was decided
+Each of the other 38 tuners was decided
 by its page (2026-12-19). Those which by their pages change only the speed, the memory, what is traced, logged or
 dumped, a debugger, or what is outside the program take any value which their pages allow, and a value which their
 syntax does not allow stops the run with COBRT079:
@@ -3482,7 +3483,6 @@ telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken onl
 | `acu_library` | GUID-DD639017 | what aculibs then gives F-ERRNO and the other external items comes from filesys.def and the file system, which no page lists |
 | `ansi_input_mode` | HRRTRHRTCF03 | which characters the ANSI and OEM sets have depends on the code pages of Windows, which the page does not name |
 | `arguments_are_initial` | HRRTRHRTCF0P | it tells apart a run by a trigger (`run`, `cobrun`) and one by an executable, and a run here is neither |
-| `command_line_accept` | HRRTRHRTCF0R | the page does not tell what text of the command line the first ACCEPT gets, nor how a READ of a record from STDIN takes it |
 | `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Its default is FALSE on Windows and TRUE on UNIX, so it is refused where the platform is not known |
 | `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is |

@@ -23,7 +23,7 @@ pub const SET_VALUE: u32 = 7;
 pub const SET_VARIABLE: u32 = 8;
 
 impl Ctx {
-    fn put_outside(&mut self, kind: u32, ptr: *mut u8, len: u64, name: u32, text: &[u8]) {
+    pub(crate) fn put_outside(&mut self, kind: u32, ptr: *mut u8, len: u64, name: u32, text: &[u8]) {
         let kind = self.kind(kind).clone();
         // SAFETY: the program gives the item with its length.
         let target = unsafe { bytes_mut(ptr, len) };
