@@ -937,8 +937,21 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   into the host variables of `INTO`, as `SELECT ... INTO` gets its row (G 5-7, E-24, E-42, E-65).
   - A NULL sets the indicator to -1.
   - With no rows, the host variables keep their values, and `UPDATE` and `DELETE` are NOT FOUND.
-  - More than one row is refused. Each value would go into a bind array (SQL Language Reference 23,
-    returning_clause), and the Guide does not say what host variables that are not tables get.
+  - More than one row is refused, with the answers as with a database. What host variables which
+    are not tables get then is decided by SQLLIB, Pro*COBOL's runtime, not by the server: the server
+    returns every row, and ODPI-C gets them all without an error. Checked and silent:
+    - "DML Returning Clause" of the Programmer's Guides 8.1.5 to 26 (10.2, 5-7; 23, 5.3.3); 8.0.5 has
+      no RETURNING.
+    - DELETE, INSERT and UPDATE of Appendix E (10.2, E-24, E-42, E-65).
+    - SQL Language Reference 23, returning_clause, which has bind arrays for several rows.
+    - Pro*C/C++ Programmer's Guide, of the same runtime: "The DML Returning Clause" of 19c (6.4) and 23ai,
+      whose only word on several rows is for ANSI dynamic SQL, and "Host Arrays" of 8.0, 8.1.5, 9.2 and 19c.
+    - SELECT_ERROR, SQL-02112 and ORA-01422 (Pro*COBOL and Pro*C guides, Error Messages 8.0.5 to 21):
+      each is for `SELECT ... INTO` only.
+    - The Programmer's Guide to the Oracle Precompilers 1.8 and the Pro*COBOL Supplement 1.8: no RETURNING.
+    - OCI Programmer's Guide 9.2 and 19c, "Array Interface for DML RETURNING Statements": a buffer of one
+      row which gets more gives OCI_SUCCESS_WITH_INFO, with the DML done. Whether SQLLIB passes that on,
+      and which row the host variable keeps, no page tells.
 - `CURRENT OF` is the row which the cursor fetched last (G 4-6, 5-12).
   - A cursor which `CURRENT OF` names gets `FOR UPDATE` if it has none, as Pro*COBOL adds it (3-16).
     Its query brings the ROWID of each row with it.

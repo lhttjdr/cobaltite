@@ -155,7 +155,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             Ok(Answer::of_database(Some(vec![row]), Vec::new(), ending))
                         }
                         [] => refuse("RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7)"),
-                        _ => refuse("RETURNING of more than one row into host variables which are not tables, of which the Guide does not tell what they get (5-7, E-24, E-42, E-65)"),
+                        // The server returns them all, ODPI-C with no error: see `RETURNING_ROWS`.
+                        _ => wrong(format!("{RETURNING_ROWS}: {text}")),
                     };
                 }
                 let (t, at) = to_bind(&s.text)?;

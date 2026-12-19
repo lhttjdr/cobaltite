@@ -3513,6 +3513,10 @@ fn single_row<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Resu
             };
             Ok(Result2 { rows: vec![first.clone()], ending, ..Result2::default() })
         }
+        // RETURNING ... INTO of more rows than one, with the answers as with a database.
+        Some([_, _, ..]) if s.oracle.is_some() && words(&s.text).first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE"].contains(&w.as_str())) => {
+            wrong(format!("{RETURNING_ROWS}: {}", short(&s.text)))
+        }
         Some(all) => match selected_anyway(s, a, 1)? {
             Some(first) => Ok(Result2 { rows: first.to_vec(), ending, ..Result2::default() }),
             None => wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets one: {}", a.line, all.len(), short(&s.text))),
@@ -4751,3 +4755,14 @@ mod tests {
         assert!(without_decimals(d("1.25"), &number(Repr::Zoned(SignPlace::Trailing), 1)).is_err());
     }
 }
+
+/// RETURNING ... INTO of more rows than one into host variables which are not tables. The server
+/// returns each row (into bind arrays, SQL Language Reference 23, returning_clause; ODPI-C gets them
+/// all, with no error), and what the host variables get then is of SQLLIB, which no Pro*COBOL
+/// Programmer's Guide tells: 8.0.5 has no RETURNING; 8.1.5 to 26 were checked, "DML Returning
+/// Clause" (10.2, 5-7; 23, 5.3.3) and DELETE, INSERT and UPDATE of Appendix E (10.2, E-24, E-42,
+/// E-65). Nor do the Pro*C/C++ guides of the same runtime (DML Returning Clause of 19c and 23ai, Host
+/// Arrays of 8.0 to 19c), where SELECT_ERROR and SQL-02112 are for SELECT only; OCI (9.2, 19c, "Array
+/// Interface for DML RETURNING Statements") gives OCI_SUCCESS_WITH_INFO for it, but not what SQLLIB
+/// makes of that. The full list: docs/input.md.
+pub(crate) const RETURNING_ROWS: &str = "not supported: RETURNING of more than one row into host variables which are not tables, as no Pro*COBOL Programmer's Guide (8.1.5 to 26; 10.2, 5-7, E-24, E-42, E-65) tells what they get then";

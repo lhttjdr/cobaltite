@@ -1462,8 +1462,10 @@ fn returning_of_pro_cobol() {
     let (shown, _) = run(&answer("UPDATE CUST ... RETURNING ...", "rows = []"), update);
     assert_eq!(shown, ("NONEold  +0000001403+0000000000\n".to_string(), Ok(0)));
     let (_, result, _) = outcome_for(&answer("UPDATE CUST ... RETURNING ...", "rows = [['A'], ['B']]"), &source(update), true);
-    assert_eq!(result.unwrap_err(), "the answer in line 2 of the description of the input has 2 rows, but this statement gets one: \
-        UPDATE CUST SET NAME = :NAME WHERE N = :N RETURNING NAME INTO :NAME");
+    // More rows than one: no guide tells what host variables which are not tables get (5-7, E-24,
+    // E-42, E-65; 8.1.5 to 26).
+    let why = result.unwrap_err();
+    assert!(why.starts_with("not supported: RETURNING of more than one row into host variables which are not tables") && why.contains("8.1.5 to 26"), "{why}");
 
     let refused = |procedure: &str, expected: &str| {
         let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
