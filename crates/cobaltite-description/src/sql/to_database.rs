@@ -84,6 +84,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // is, "a Fetch out of Sequence error" (G 3-16).
         let ended_for_update = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_some() && o.for_update));
         let source = self.program.source;
+        let nothing_found = not_found(self.description, s);
+        let mode = s.oracle.map(|o| o.mode);
         let db = self.session.database.as_mut().expect("it is opened");
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
@@ -158,7 +160,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     given.push(Bind { value: Some(rowid.clone()), number: false });
                 }
                 let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
-                db.execute(&t, &mut given).map(|n| done(changes.then_some(n)))
+                db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { done(None) })
             }
             // A block of PL/SQL, or CALL, which gives back the values of its host variables. CALL
             // is the CALL of SQL, as it is (G E-9): with INTO, the value which the function returns
@@ -216,7 +218,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Err(e) => Err(e),
                     Ok(n) if !is_plsql_block(&t) => {
                         let first = words(&t).into_iter().next().unwrap_or_default();
-                        Ok(done(["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first.as_str()).then_some(n)))
+                        Ok(match ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first.as_str()) {
+                            true => changed(&first, n, nothing_found, mode),
+                            false => done(None),
+                        })
                     }
                     Ok(_) => Ok(Answer::of_database(None, sets(&at, &given)?, Ending::default())),
                 }
@@ -298,6 +303,24 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 fn done(rows: Option<u64>) -> Answer {
     let rows = rows.map(|n| i32::try_from(n).unwrap_or(i32::MAX));
     Answer::of_database(None, Vec::new(), Ending { rows, ..Ending::default() })
+}
+
+/// It ended well, with the rows which INSERT, UPDATE, DELETE or MERGE changed, `first` the first
+/// word of its text. UPDATE and DELETE of no rows are NOT FOUND, as "Oracle9i cannot find a row
+/// that meets your WHERE-clause search condition" (Pro*COBOL Programmer's Guide 10.2, 8-7), "the
+/// DELETE statement sets the NOT FOUND condition, because no rows meet the search condition" (8-15);
+/// INSERT of no rows is +100 with MODE=ANSI, ANSI14 or ANSI13 (8-7), and so with MODE=ORACLE not.
+/// MERGE of no rows: the manual does not tell it (it has no MERGE), and it ends well.
+fn changed(first: &str, n: u64, not_found: i32, mode: Option<Mode>) -> Answer {
+    let mut a = done(Some(n));
+    if n == 0 {
+        match first {
+            "UPDATE" | "DELETE" => a.ending.code = not_found,
+            "INSERT" if mode.is_some_and(|m| m != Mode::Oracle) => a.ending.code = 100,
+            _ => {}
+        }
+    }
+    a
 }
 
 fn item_name(host: &str) -> ItemName {
