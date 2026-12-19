@@ -112,6 +112,36 @@ HP が MPE/iX 5.0 のために再印刷した言語リファレンスを見つ�
 - dos-help.soulsphere.org の Microsoft COBOL 5.0 のヘルプはレベル 8。
 - bitsavers に Micro Focus のフォルダーはない。
 
+<a id="mf-functions-13-15"></a>
+
+## Micro Focus：レベル 13 から 15 の組み込み関数
+
+レベル 13 から 15（Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1）の組み込み関数の一覧は見つかりませんでした（2026-12-20）。結論：[compatibility.md](compatibility.md#プログラムの実行)。これらのレベルは、レベル 12 と 16 がともに持つ 56 の関数を持つものとしたままです。
+
+見つかったもの（`reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`）：
+
+- Studio Enterprise Edition 6.0 SP1 for UNIX のヘルプ（`SEUX60SP1.chm`）。Wayback Machine で 13,365,040 バイトのうち 5 MiB で切れています。
+- 関数の表（`HRLHLHPDF795`）、その前のページ（`790` から `794`）、目次と索引は、切れたために本文を失っています。
+- 23 の関数ページは完全です：`HRLHLHPDF701`（ABS）から `70N`（INTEGER-PART）。コードと名前は Enterprise Developer 2.1 と同じです。
+- そのディレクトリは 56 の関数ページ、`HRLHLHPDF701` から `71K` を挙げ、Enterprise Developer 2.1 と同じです。
+- MF、MFLEVEL のページ（`HRCDRHCDIR4E`）はレベル 1 から 12 だけを挙げ、既定は `MF"12"` です。この本は、自分がレベル 13 以上だとは言っていません。
+
+つまり 56 の関数と矛盾するものはありませんが、一覧ではありません。
+
+調べて見つからなかったもの：
+
+- Wayback Machine、`supportline.microfocus.com/documentation/books/nx60/`：31 のアドレス。言語リファレンスは `lhpdf790.htm` と、ここにすでにあるページだけで、`lhpdf795.htm` はありません。
+- Wayback Machine、`…/books/nx51ws02/`：5 のアドレスで、言語リファレンスはありません。`nx60sp1`、`nx51ws05`：なし。
+- Wayback Machine、`www.microfocus.com/documentation/net-express/`：5.1 WrapPack 1 の後は `nx51ws02`（データベース コネクター）、`update14` と `update16`（索引のページ）だけ。
+- Wayback Machine、`www.microfocus.com/documentation/visual-cobol/`：`vcob2010`、`vcob2010_r3`、`vcob2010_r4` は索引のページです。R2 のページは supportline の Eclipse の jar として Visual COBOL 1.0 のヘルプにリンクしていますが、保存されていません。
+- Wayback Machine、`documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.`：`visualcobol.vs`（Visual COBOL for Visual Studio 2.2、`HRLHLHPDF795` あり）、`studee60ux`（Studio Enterprise Edition 6.0：関数のページは `HRLHLHPDF709`、CURRENT-DATE だけで、`studio-enterprise-edition-6.0-unix/` にすでにあります。関数の表はなし）、`vc2010eo.redirect`（Studio Enterprise Edition 6.0 SP2 WS2 を指すページ）。
+- Wayback Machine、`www.microfocus.com/documentation/studio-enterprise-edition/`：6.0 SP1 WS1、SP2 WS1、SP2 WrapPack 2 HF11 の CHM も 5 MiB で切れていて、同じページを失っています。6.0 SP2 のものは 1 MiB で切れています。
+- docs-be.rocketsoftware.com：Micro Focus の本は Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 からだけで、試したそれより後の Net Express と Visual COBOL R1 の bundle は 404 です。
+- amc.rocketsoftware.co.jp/manuals/：`NE60`、`NE51WP2`、`NE51WS2`、`NX51WS2`、`NX51WS02`、`NX51WS01`、`NE51WS1`、`NE51WS01`、`NX60`、`NX60Y`、`NX60SP1`、`VCR1`、`VC10R1` は 404、`NE50`、`NE51` は 403。
+- archive.org の検索 "Net Express"、"Visual COBOL"、"Server Express"：これらのバージョンのマニュアルはありません。
+- ここにある Cumulative Changes from Net Express to Visual COBOL for Visual Studio（10.0）は Visual COBOL 2.0 から始まります。
+- 検索エンジン（Bing、DuckDuckGo、Brave）で `lhpdf795`：結果なし、またはキャプチャ。
+
 <a id="hitachi-functions"></a>
 
 ## Hitachi：標準仕様編と関数の名前

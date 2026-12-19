@@ -726,7 +726,9 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 - 9.0 は `CONTENT-OF` を加えますが、これは 10.0 と 11.0 のマニュアルにはなく、12.0 のものにはまたあります。
 - Visual COBOL と Enterprise Developer の 2.1 から 2.3（レベル 16 から 18）も同じ 56 を持ちます（amc.rocketsoftware.co.jp の ED21、ED22、ED22U1、ED22U2、ED23 の HRLHLHPDF795）。Net Express 5.0、5.0 WS3、5.1 WS1 と Server Express 5.1（レベル 12。目次 `lhtocc.htm` と `lrtocc.htm` の「... Function」の項目）も同じです。
 - Visual COBOL 12.0 はレベル 24 で（その Directives の `LANGLEVEL` の「11.0 or later」）、その 87 の関数（「Definitions of Functions」の下の「The ... Function」のトピック）は 8.0 のものと同じで、`CONTENT-OF` も含みます。
-- マニュアルが手元にないレベル 13 から 15（Net Express 5.1 WS2 から 6.0 SP1、Visual COBOL R1、HRCDRHCDIR4E）は、前後のレベルがともに持つ 56 の関数を持つとみなします：Net Express 6.0 は章の最初のページ（`lhpdf790.htm`）だけがここにあり、一覧はありません。2026-12-18 には microfocus.com のそのページはなく（404）、Wayback Machine は停止していました。レベル 12 より後に加わった関数（たとえば `TRIM`）は、これらのレベルでは、ないものとしてではなく、あるかどうか分からないものとして拒否されます。
+- レベル 13 から 15（Net Express 5.1 WS2 から 6.0 SP1、Visual COBOL R1、HRCDRHCDIR4E）は、関数の一覧が見つからないため、前後のレベルがともに持つ 56 の関数を持つとみなします。レベル 12 より後に加わった関数（たとえば `TRIM`）は、これらのレベルでは、ないものとしてではなく、あるかどうか分からないものとして拒否されます。
+  - アーカイブで切れた Studio Enterprise Edition 6.0 SP1 for UNIX のヘルプはこれと合います：そのディレクトリは Enterprise Developer 2.1 と同じコードの 56 の関数ページを挙げ、まだ完全な 23 ページ（ABS から INTEGER-PART）の名前も同じです。関数の表（`HRLHLHPDF795`）は失われ、MFLEVEL のページはレベル 12 までしか挙げません。
+  - 調査の記録：[evidence.md](evidence.md#mf-functions-13-15)。
 - Object COBOL 4.1（レベル 10、そのデフォルト）は 56 のうち `YEAR-TO-YYYY`、`DATE-TO-YYYYMMDD`、`DAY-TO-YYYYDDD` を除く 53 を持ちます（`lrpdf7.htm` の 11.9 節）。レベル 10 は、レベルがその製品すべての関数を持つので、Object COBOL 4.1 の 53 を持ちます。
 - レベル 9（COBOL 3.1、COBOL Workbench 3.1）も 1989 年の Addendum の 42 を持ち、残りの 11 はレベル 9 では拒否されます（後述）。
 - レベル 7 と 8 は 1989 年の Addendum の 42 の関数を持ち、残りの 11 は拒否されます：Microsoft COBOL 4.5（レベル 7、「MF(7)」）はそれらを完全にサポートし（最初のディスクの README.DOC、「Intrinsic Functions」）、デフォルトが `MF "8"` である Microsoft COBOL 5.0 のヘルプ（cobol2.hlp のトピック MF）はこの 42 を挙げます（cobol1.hlp のトピック「Intrinsic Functions」）。

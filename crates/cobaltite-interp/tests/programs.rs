@@ -1023,8 +1023,11 @@ fn functions_of_versions_of_ibm() {
 /// Express 3.0 (11) and Visual COBOL 2.1 (16) to 2.3 (18) (HRLHLHPDF795 of ED21 to ED23) have the
 /// functions of Visual COBOL 3.0, and so has Net Express 5.1 (12; the entries "... Function" of
 /// lhtocc.htm); Visual COBOL 12.0 (24, "11.0 or later" by its LANGLEVEL) has those of 8.0 (the topics
-/// "The ... Function" of "Definitions of Functions"). The books of levels 13 to 15 are not here:
-/// they run the 56 of levels 12 and 16, and refuse one which came later as not known. Object
+/// "The ... Function" of "Definitions of Functions"). No list of the functions of levels 13 to 15
+/// was found (the help of Studio Enterprise Edition 6.0 SP1 for UNIX is cut before HRLHLHPDF795; its
+/// 56 function pages HRLHLHPDF701 to 71K have the codes of Enterprise Developer 2.1, and its MFLEVEL
+/// page HRCDRHCDIR4E goes up to 12): they run the 56 of levels 12 and 16, and refuse one which came
+/// later as not known. Object
 /// COBOL 4.1 (10) has those but
 /// YEAR-TO-YYYY, DATE-TO-YYYYMMDD and DAY-TO-YYYYDDD. Microsoft COBOL 4.5 (level 7) and 5.0 (8)
 /// have the 42 of the 1989 Addendum (README.DOC of 4.5, "Intrinsic Functions"; the topic

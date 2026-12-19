@@ -138,11 +138,14 @@ const OF_MF: &[(u8, &[&str])] = &[
     // so have Net Express 5.0, 5.0 WS3 and 5.1 WS1 and Server Express 5.1 (12; the entries "... Function"
     // of their contents, lhtocc.htm and lrtocc.htm), Visual COBOL and Enterprise Developer 2.1 and 2.2
     // (16), 2.2 Update 1 (17), 2.2 Update 2 and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and
-    // ED23 on amc.rocketsoftware.co.jp), 3.0 and 4.0 (19). The books of levels 13 to 15 (Net Express
-    // 5.1 WS2 to 6.0 SP1, Visual COBOL R1) are not here: of Net Express 6.0 only the first page of the
-    // chapter (lhpdf790.htm) is, without the list, and on 2026-12-18 its pages on microfocus.com were
-    // gone (404) and the Wayback Machine was offline. With the same functions before and after them,
-    // they are taken to have these too; one which came after level 12 is refused there as not known
+    // ED23 on amc.rocketsoftware.co.jp), 3.0 and 4.0 (19). No list of the functions of levels 13 to 15
+    // (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) was found: of Net Express 6.0 only the first
+    // page of the chapter (lhpdf790.htm) is here, and the help of Studio Enterprise Edition 6.0 SP1
+    // for UNIX (SEUX60SP1.chm) is cut in the Wayback Machine before its table (HRLHLHPDF795); its
+    // directory names 56 function pages with the codes of ED21, the 23 still whole (ABS to
+    // INTEGER-PART) with their names, and its MFLEVEL page (HRCDRHCDIR4E) goes up to 12 (search record
+    // in docs/evidence.md, mf-functions-13-15). With the same functions before and after them, they
+    // are taken to have these too; one which came after level 12 is refused there as not known
     // (`mf_without_book`), not as one which they do not have.
     (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
     // Visual COBOL and Enterprise Developer 5.0.

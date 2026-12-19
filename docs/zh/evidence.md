@@ -73,6 +73,36 @@
 - dos-help.soulsphere.org 上 Microsoft COBOL 5.0 的帮助，它是级别 8。
 - bitsavers，没有 Micro Focus 的文件夹。
 
+<a id="mf-functions-13-15"></a>
+
+## Micro Focus：级别 13 到 15 的内部函数
+
+没有找到级别 13 到 15（Net Express 5.1 WrapPack 2 到 6.0 SP1、Visual COBOL R1）的内部函数列表（2026-12-20）。结论：[compatibility.md](compatibility.md#执行程序)，这些级别仍按级别 12 和 16 都有的 56 个函数处理。
+
+找到的内容，在 `reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`：
+
+- Studio Enterprise Edition 6.0 SP1 for UNIX 的帮助（`SEUX60SP1.chm`），被 Wayback Machine 截断在 13,365,040 字节中的 5 MiB 处。
+- 它的函数表（`HRLHLHPDF795`）、前面的页（`790` 到 `794`）、目录和索引在截断中失去了文本。
+- 它有 23 个函数页完整：`HRLHLHPDF701`（ABS）到 `70N`（INTEGER-PART），代码和名称与 Enterprise Developer 2.1 相同。
+- 它的目录列出 56 个函数页，`HRLHLHPDF701` 到 `71K`，与 Enterprise Developer 2.1 相同。
+- 它的 MF、MFLEVEL 页（`HRCDRHCDIR4E`）只列出级别 1 到 12，默认 `MF"12"`，所以这本书没有说它属于级别 13 及以上。
+
+因此那里没有与这 56 个函数相矛盾的内容，但它不是一个列表。
+
+查过但没有找到：
+
+- Wayback Machine，`supportline.microfocus.com/documentation/books/nx60/`：31 个地址，语言参考只有 `lhpdf790.htm` 和这里已有的页；没有 `lhpdf795.htm`。
+- Wayback Machine，`…/books/nx51ws02/`：5 个地址，没有语言参考；`nx60sp1`、`nx51ws05`：没有。
+- Wayback Machine，`www.microfocus.com/documentation/net-express/`：5.1 WrapPack 1 之后只有 `nx51ws02`（数据库连接器）、`update14` 和 `update16`（索引页）。
+- Wayback Machine，`www.microfocus.com/documentation/visual-cobol/`：`vcob2010`、`vcob2010_r3`、`vcob2010_r4` 是索引页；R2 的页面链接到 supportline 上作为 Eclipse jar 的 Visual COBOL 1.0 帮助，没有被存档。
+- Wayback Machine，`documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.`：`visualcobol.vs`（Visual COBOL for Visual Studio 2.2，有 `HRLHLHPDF795`）、`studee60ux`（Studio Enterprise Edition 6.0：函数页只有 `HRLHLHPDF709`，CURRENT-DATE，已在 `studio-enterprise-edition-6.0-unix/` 中；没有函数表）、`vc2010eo.redirect`（指向 Studio Enterprise Edition 6.0 SP2 WS2 的页面）。
+- Wayback Machine，`www.microfocus.com/documentation/studio-enterprise-edition/`：6.0 SP1 WS1、SP2 WS1 和 SP2 WrapPack 2 HF11 的 CHM 都在 5 MiB 处截断，丢失了同样的页；6.0 SP2 的在 1 MiB 处截断。
+- docs-be.rocketsoftware.com：Micro Focus 的书只从 Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 开始；试过的更晚的 Net Express 和 Visual COBOL R1 的 bundle 返回 404。
+- amc.rocketsoftware.co.jp/manuals/：`NE60`、`NE51WP2`、`NE51WS2`、`NX51WS2`、`NX51WS02`、`NX51WS01`、`NE51WS1`、`NE51WS01`、`NX60`、`NX60Y`、`NX60SP1`、`VCR1`、`VC10R1` 返回 404；`NE50`、`NE51` 返回 403。
+- archive.org 搜索“Net Express”、“Visual COBOL”、“Server Express”：没有这些版本的手册。
+- 这里的 Cumulative Changes from Net Express to Visual COBOL for Visual Studio（10.0）从 Visual COBOL 2.0 开始。
+- 搜索引擎（Bing、DuckDuckGo、Brave）搜索 `lhpdf795`：没有结果，或要求验证码。
+
 <a id="hitachi-functions"></a>
 
 ## Hitachi：標準仕様編和函数名

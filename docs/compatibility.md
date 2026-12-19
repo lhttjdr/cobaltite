@@ -1199,11 +1199,13 @@ What each level has:
   and 5.1 WS1 and Server Express 5.1 (level 12; the entries "... Function" of their contents, `lhtocc.htm` and `lrtocc.htm`).
 - Visual COBOL 12.0 is of level 24 ("11.0 or later", `LANGLEVEL` of its Directives), and its 87 functions (the topics "The
   ... Function" of "Definitions of Functions") are those of 8.0, `CONTENT-OF` among them.
-- Levels 13 to 15 (Net Express 5.1 WS2
-  to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E), whose books are not here, are taken to have the 56 of the levels before and
-  after them: of Net Express 6.0 only the first page of the chapter is here (`lhpdf790.htm`), without the list, and on
-  2026-12-18 its pages on microfocus.com were gone (404) and the Wayback Machine was offline. A function which came after
-  level 12, as `TRIM`, is refused at these levels as one whose presence is not known, not as one which they do not have.
+- Levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E) are taken to have the 56 of the
+  levels before and after them, as no list of their functions was found. A function which came after level 12, as
+  `TRIM`, is refused at these levels as one whose presence is not known, not as one which they do not have.
+  - The help of Studio Enterprise Edition 6.0 SP1 for UNIX, cut by the archive, fits this: its directory names 56
+    function pages with the codes of Enterprise Developer 2.1, and the 23 pages still whole (ABS to INTEGER-PART) have
+    their names. Its function table (`HRLHLHPDF795`) is lost, and its page of MFLEVEL lists levels up to 12 only.
+  - Search record: [evidence.md](evidence.md#mf-functions-13-15).
 - Object COBOL 4.1 (level
   10, its default) has 53 of the 56, all but `YEAR-TO-YYYY`, `DATE-TO-YYYYMMDD` and `DAY-TO-YYYYDDD` (section 11.9
   of `lrpdf7.htm`). Level 10 has the 53 of Object COBOL 4.1, as a level has the
