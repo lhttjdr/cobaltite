@@ -421,7 +421,18 @@ other pages of it (COBOL for UNIX HP MPE/iX 5.0, MFE 2.0, NX 5.1 WS1, NX 6.0, RE
 
 No directive allows either form. The pages of `DIALECT`, `OSVS`, `VSC2`, `ENTCOBOL`, `COBOL370`, `ANS85`, `MF`,
 `OS390`, `COMP` and `IBMCOMP` (137 places in all the folders) say nothing about `STRING`, parentheses or relation
-conditions. `OSVS` and `VSC2` only allow the literal, and `DIALECT"ENTCOBOL"` sets `NOOSVS` and `NOVSC2`
-(HRCDRHCDIRB5), so under it not even that. The expressions of JVM and .NET COBOL (GUID-CF8F85BD, VC 3.0 to 11.0
+conditions. `DIALECT"ENTCOBOL"` sets `NOOSVS` and `NOVSC2` (HRCDRHCDIRB5), but these directives only reserve
+words (HRLHLHNOTN), so they change nothing here. The expressions of JVM and .NET COBOL (GUID-CF8F85BD, VC 3.0 to 11.0
 ja) allow `(expression)`, but a relation there is between two arithmetic expressions, whose operands are numeric
 or of a type with that operator, and they are not native code.
+
+What Cobaltite does: `STRING` into a numeric item and an alphanumeric item in parentheses in a relation are
+refused when the program is lowered, with no directive, with `OSVS` and with `VSC2` (tests
+`string_into_a_number_is_refused` and `alphanumeric_items_in_parentheses_are_refused` in
+`crates/cobaltite-interp/tests/micro_focus.rs`). A nonnumeric literal in parentheses is taken on either side
+of the relation, as the rule names no side, and without a directive, as it needs no word (HRLHLHNOTN).
+`FLAG` with `FLAGAS"S"` or `"E"` reports it for `ANS85` and `ISO2002`, which have neither icon of its box;
+not for `OSVS`, `VSC2` and `MF`, nor for `COBOL370`, `OS390` and `ENTCOBOL`, which have all that is boxed
+VSC2 (HRLHLHNOTN). Tests: `literals_in_parentheses_in_relations` in `crates/cobaltite-parser/tests/dialects.rs`
+and `literals_in_parentheses_are_compared` in `crates/cobaltite-interp/tests/micro_focus.rs`. Two objects in
+parentheses, as `X = ('A' OR 'B')`, are an abbreviated combined condition, which all dialects have.

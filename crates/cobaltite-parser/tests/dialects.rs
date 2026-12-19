@@ -1584,6 +1584,35 @@ fn flags_of_micro_focus() {
     assert!(texts.iter().any(|t| t == "END-IF: Micro Focus with FLAG\"OSVS\" and FLAGAS\"S\" does not take this if statement, as OSVS does not have it."), "{texts:?}");
 }
 
+/// "A nonnumeric literal can be enclosed in parentheses" in a relation condition, boxed OSVS VSC2 and
+/// not MF (HRLHLHPDF60A, of every version: compatibility-notes.md, Note 22), on either side, as the rule
+/// names none. It needs no word, so it is there without a directive (HRLHLHNOTN); FLAG reports it
+/// only for the dialects which have neither icon: ANS85 and ISO2002. COBOL370, OS390 and ENTCOBOL
+/// have all that is boxed VSC2 (HRLHLHNOTN), and MF every icon.
+#[test]
+fn literals_in_parentheses_in_relations() {
+    let with = |set: &str, statement: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 X PIC X(4).\nPROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n"
+        );
+        let r = parse(&source, "MF");
+        assert!(!skipped_statement(r.tree.as_ref().unwrap()), "{set}{statement}");
+        objections(&source, "MF")
+    };
+    for statement in ["IF X = ('A') DISPLAY X.", "IF ('A') = X DISPLAY X.", "IF ('A') NOT = ('B') DISPLAY X."] {
+        assert_eq!(with("", statement), [""; 0], "{statement}");
+        for flag in ["OSVS", "VSC2", "COBOL370", "OS390", "ENTCOBOL", "MF"] {
+            assert_eq!(with(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), statement), [""; 0], "{flag}: {statement}");
+        }
+        for flag in ["ANS85", "ISO2002"] {
+            assert!(!with(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), statement).is_empty(), "{flag}: {statement}");
+        }
+    }
+    // Two objects in parentheses are an abbreviated combined condition, which all have.
+    assert_eq!(with("$SET FLAG\"ANS85\" FLAGAS\"S\"\n", "IF X = ('A' OR 'B') DISPLAY X."), [""; 0]);
+}
+
 /// FLAG of the other dialects which have icons on the boxes of the Language Reference (HRLHLHNOTN
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;

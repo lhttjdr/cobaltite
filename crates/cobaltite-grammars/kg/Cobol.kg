@@ -8948,6 +8948,10 @@ private def relationOperand =
     | %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) addressOf
     | identifier  (%not moreArithmeticOp)
     | literal     (%not moreArithmeticOp)
+    # [MF] "A nonnumeric literal can be enclosed in parentheses", boxed OSVS VSC2, on either side
+    # (HRLHLHPDF60A); without a directive, as it needs no word (HRLHLHNOTN). An identifier in
+    # parentheses stays an arithmetic expression.
+    | %except(ICONOSVS ICONVSC2) '(' (%at alphanumericLiteral) literal ')' (%not moreArithmeticOp)
     | arithmeticExpression
     )
 end
