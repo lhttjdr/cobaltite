@@ -925,6 +925,56 @@ Trusted Oracle 的伪列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide 表 3-
 
 9.0 至 23 的语句与之前相同（各版指南的附录 E）。预编译器不是 Oracle 的时，无论哪种方言都报告其伪类型。
 
+### JSON_VALUE、JSON_QUERY 和 JSON_EXISTS 的子句
+
+这三个函数在语法中有各自的规则，所以每个子句按最早收录它的那一版 SQL Language Reference 报告。函数本身随 12.1 而来（其 SQL Language Reference 的 7-162、7-147、6-24）。`JSON_VALUE` 和 `JSON_QUERY` 只在带子句时报告，因为不带子句的调用可能是用户函数（测试 `oracle_sql_of_pro_cobol`）。
+
+- 12.2：`JSON_VALUE` 和 `JSON_QUERY` 的 `ON EMPTY`，`EMPTY ARRAY` 和 `EMPTY OBJECT`，`JSON_EXISTS` 的 `PASSING`，返回类型 `DATE`、`TIMESTAMP` 和 `SDO_GEOMETRY`（7-176、7-161、6-33）。
+- 18：`JSON_VALUE` 的返回类型 `CLOB`，`JSON_QUERY` 的 `CLOB` 和 `BLOB`，`VARCHAR2` 长度中的 `TRUNCATE`（7-173、7-158）。
+- 19：`JSON_VALUE` 的对象类型返回值和 `ON MISMATCH`，`JSON_EXISTS` 的 `ON EMPTY`（19c 版第 180 页和第 26 页）。
+- 20：`ALLOW` 和 `DISALLOW SCALARS`，`TRUNCATE TIME` 和 `PRESERVE TIME`（20c 的 7-170、7-193）。
+- 21：`ALLOW` 和 `DISALLOW BOOLEAN TO NUMBER`，长度之后的 `TRUNCATE`，`JSON_QUERY` 的 `ON MISMATCH`（7-190、7-167）。
+- 23：`TYPE (STRICT | LAX)`，`KEEP` 和 `OMIT QUOTES`，`JSON_VALUE` 的返回类型 `BOOLEAN`，`JSON_QUERY` 的返回类型 `JSON` 和 `VECTOR` 以及 `PASSING`（23ai 第 229 页和第 195 页）。
+
+其他 SQL/JSON 函数仍按调用形式报告（[input.md](input.md#procobol-中-oracle-自己的-sql)）。
+
+<a id="blocks-of-plsql-by-version"></a>
+
+### 各版本的 PL/SQL 块
+
+在 `EXEC SQL EXECUTE` 的块中，严格模式报告较晚的 PL/SQL 版本才有的内容，并在每个版本中报告匿名块不能有的内容（测试 `versions_of_pro_cobol`）。页码是各书「What's New」或正文的页码：10.2 及以前为 PL/SQL User's Guide and Reference，11.1 起为 PL/SQL Language Reference。
+
+任何版本中匿名块都不能有的内容（PL/SQL Language Reference 26，未注明时为第 14 章；`EXECUTE` 块中的子程序都是嵌套的）：
+
+- `PIPELINED`（第 137 页），`PARALLEL_ENABLE`（134），`RESULT_CACHE`（153）。
+- `ACCESSIBLE BY`、`DEFAULT COLLATION` 和 `AUTHID`（第 9 章第 3 页；141）。
+- 调用规范，`LANGUAGE`、`MLE` 或 `EXTERNAL`（第 26 页）。
+- `PRAGMA DEPRECATE`（58），`RESTRICT_REFERENCES`（151），`SERIALLY_REUSABLE`（164），`SUPPRESSES_WARNING_6009`（180）。
+- 嵌套块中的 `PRAGMA AUTONOMOUS_TRANSACTION`（第 7 章第 56 页，Example 7-45）；在块本身或嵌套子程序中可以有（第 11 页）。
+
+各版本新增的内容，在其之前的版本中报告：
+
+- 8.0：嵌套表和 `VARRAY`（4-5），LOB 类型（2-19），`NCHAR` 和 `NVARCHAR2`（2-17）。Pro\*COBOL 1.8 的 PL/SQL 2.3 只有 `INDEX BY BINARY_INTEGER` 的表。
+- 8.1.5：`EXECUTE IMMEDIATE`（11-58），对字符串的 `OPEN FOR`（10-5），`FORALL`（4-32），`BULK COLLECT`（4-34），`SQL%BULK_ROWCOUNT`（4-36），`NOCOPY`（5-63），`PRAGMA AUTONOMOUS_TRANSACTION`（5-53）。
+- 8.1.6：`EXECUTE IMMEDIATE` 的 `RETURNING INTO`（11-61），`FETCH` 的 `LIMIT`（4-39），`DETERMINISTIC`（7-6）。
+- 9.0：`CASE` 语句和表达式（4-5、2-31），`TIMESTAMP` 和 `INTERVAL`（3-15），日期时间字面量（2-9），`EXTRACT`（3-21），长度后的 `CHAR` 和 `BYTE`（3-5），`PIPE ROW`（8-35），`SAVE EXCEPTIONS` 和 `SQL%BULK_EXCEPTIONS`（5-38），`EXECUTE IMMEDIATE` 的 `BULK COLLECT`（11-12），`MERGE`（13-117）。
+- 9.2：`INDEX BY PLS_INTEGER` 和 `VARCHAR2`（5-4、5-8），`TREAT`（p. xxxi），`INSERT` 和 `UPDATE` 中的记录（5-61、5-62）。
+- 10.1：`INDICES OF` 和 `VALUES OF`（11-8），`BINARY_FLOAT`、`BINARY_DOUBLE` 及其字面量（3-3），集合的比较（5-16），`MULTISET UNION`、`INTERSECT` 和 `EXCEPT`（5-13）。
+- 10.2：条件编译，`$IF`、`$ERROR` 和 `$$name`（2-31）。
+- 11.1：`CONTINUE`（13-31），`PRAGMA INLINE`（13-73），`SIMPLE_INTEGER`、`SIMPLE_FLOAT` 和 `SIMPLE_DOUBLE`（3-3）。
+- 12.1：`PRAGMA UDF`（13-115）。
+- 12.2：`PRAGMA COVERAGE`（13-46），作为长度的静态表达式（2-49），以及带子句的 `JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS`：它们从 12.2 起才是 PL/SQL 中的 SQL 运算符（p. xxxix，2-46）。
+- 18：限定表达式的索引选择（5-18）。
+- 20：限定表达式的迭代器选择和 `FOR` 的扩展迭代器（1.1.2、1.1.1）。
+- 21：限定表达式的 `OTHERS =>`（6-18）。
+- 23：`WHEN` 后的值列表和悬空谓词（1-4、3-44），`VECTOR`（4-15）。
+
+不报告的内容，因为从文本无法与之前已有的形式区分：
+
+- 方法 `EXTEND`、`TRIM` 和 `LIMIT`（8.0）：它们可能是记录的字段。2.3 的表有 `EXISTS`、`COUNT`、`FIRST`、`LAST`、`PRIOR`、`NEXT` 和 `DELETE`；块中的嵌套表或 `VARRAY` 是在块中声明的，因而已在声明处报告。
+- `typemark(expr)` 和 `typemark()`（21）：它们是调用。
+- `IN` 后的单个表达式（20）：它是游标或表达式。
+
 <a id="note-19"></a>
 
 ## 注 19：OpenESQL

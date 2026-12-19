@@ -169,16 +169,6 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
     host tables and into `EXEC SQL VAR` host variables are done (d66ea9089).
     Java is item 39, the interpreter of PL/SQL item 40.
 
-38. PL/SQL blocks by version. Done on branch plsql-versions: what an anonymous block cannot have, and
-    `later_plsql` in crates/cobaltite-grammars/src/pro_cobol.rs (8.1.5 to 23, each with a test naming its
-    page). Left:
-    - the docs (en/zh/ja) and the version table of compatibility.md;
-    - compare the PL/SQL User's Guide 2.3 (reference/oracle/plsql-users-guide-2.3, for Pro\*COBOL 1.8)
-      with the additions of 8.0.5;
-    - the comment at `plsql_reserved` says 20 has no PL/SQL Language Reference, which is wrong
-      (docs.oracle.com/cd/F32587_01/lnpls): check its Table D-1;
-    - then move items 38 and 41 into the docs.
-
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
     get a second implementation in the Java runtime (`CobolSql.java`, `CobolDescription.java`).
 
@@ -234,18 +224,15 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
     only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
     three: weeks.
 
-41. PL/SQL which the grammar of blocks does not have yet. Of the seven rules of this item, one is
-    left, and one case of conditional compilation (`q'...'` is refused in every mode, as no guide of
-    Pro\*COBOL says how it is read: crates/cobaltite-semantics/src/pro_cobol.rs, `Q_QUOTES`):
-    - 12.2 the clauses of the JSON functions in expressions (2-46 of the Language Reference 12.2), by
-      the SQL Language Reference 12.2, one rule in SQL.kg for SQL and PL/SQL; changes of later releases
-      by version. JSON_VALUE, JSON_QUERY and JSON_EXISTS first, then JSON_TABLE and the others; 2-46
-      forbids JSON_ARRAYAGG, JSON_OBJECTAGG, JSON_TABLE and JSON_TEXTCONTAINS in PL/SQL expressions.
-      The img_text pages of the JSON diagrams of the SQL Language Reference (12.1 to 26) are not in
-      reference/oracle yet.
-    - Micro Focus: `$IF` of PL/SQL in column 1 of a block is taken as a directive of Micro Focus, as
-      the directive stage comes before EXEC SQL is known. Pro\*COBOL precompiles first, so for it the
-      line is PL/SQL. Indented, it is PL/SQL here too. Áî± 1f Â§ÑÁêÜ (session koopa-rs-1f).
+41. PL/SQL which the grammar of blocks does not have yet: the other SQL/JSON functions. Done are the
+    refusal of `q'...'` (input.md) and the rules of JSON_VALUE, JSON_QUERY and JSON_EXISTS
+    (compatibility-notes.md, note 18). Left:
+    - The other SQL/JSON functions and conditions: JSON_TABLE, JSON_OBJECT, JSON_ARRAY, JSON_ARRAYAGG,
+      JSON_OBJECTAGG, JSON_SERIALIZE, JSON_TRANSFORM, IS JSON, JSON_EQUAL, JSON_TEXTCONTAINS, by the
+      diagrams in reference/oracle/sql-img-text-12.1 to 26. In PL/SQL expressions, report what 2-46 of the
+      PL/SQL Language Reference 12.2 forbids: JSON_ARRAYAGG, JSON_OBJAGG (JSON_OBJECTAGG from 18),
+      JSON_TABLE and JSON_TEXTCONTAINS; 18 adds JSON_EQUAL, 21 JSON_DATAGUIDE, JSON_MERGEPATCH and
+      JSON_TRANSFORM (3-46 of 21).
 
 ## Versions of dialects
 

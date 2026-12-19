@@ -1804,6 +1804,9 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       | plsqlSqlAttribute
       | plsqlParenthesized
       | plsqlSpecialFunction
+      | jsonValue
+      | jsonQuery
+      | jsonExists
       | 'MOD' '(' plsqlExpression ',' plsqlExpression ')'
       | plsqlReference
       )
@@ -2821,6 +2824,7 @@ hiding def term =
       # the group was an operand - (A + B + C) > 0, (SUM...) NOT BETWEEN X AND Y.
       (%not ( comparisonOp | [NOT] BETWEEN ))
 
+    | jsonExists
     | existsPredicate
     | inPredicate
     | nullPredicate
@@ -2987,6 +2991,9 @@ hiding def comparand =
     | numericLiteral
     | signedNumericLiteral
     | subquery
+    # Before the generic call, which would take their clauses as water.
+    | jsonValue
+    | jsonQuery
     | scalarFunctionCall
     | pseudocolumn
     | columnReference
@@ -3025,6 +3032,168 @@ def lessThanOrEqualsOp    =  ( '<' '=' | '!' '>' | '^' '>' )  end
 ## ############################################################################
 ## Functions
 ## ----------------------------------------------------------------------------
+
+# JSON_VALUE, JSON_QUERY and JSON_EXISTS of Oracle, one rule for SQL and for PL/SQL, by the diagrams of
+# the SQL Language Reference 12.1 to 26 (json_value::=, json_query::=, json_exists_condition::= and their
+# clauses): what any of them has, in their order. Strict mode says which release added each part
+# (later_sql of pro_cobol.rs). The expressions are those of SQL, also in PL/SQL, whose LR has no syntax
+# of its own for them ("SQL Functions in PL/SQL Expressions", 2-46 of the PL/SQL Language Reference 12.2).
+def jsonValue =
+    JSON_VALUE '(' jsonInput ',' jsonPath
+    [ jsonValueReturning ]
+    [ jsonValueOnError ]
+    [ jsonValueOnEmpty ]
+    [ jsonValueOnMismatch ]
+    [ jsonTypeMode ]
+    ')'
+
+  # RETURNING JSON_value_return_type [ ASCII ].
+  where def jsonValueReturning =
+      ( RETURNING jsonValueType [ jsonAscii: 'ASCII' ] | jsonAscii: 'ASCII' )
+  end
+
+  where def jsonValueType =
+      ( jsonVarchar2
+      | 'CLOB'
+      | 'NUMBER' [ '(' numericLiteral [ ',' ['-'] numericLiteral ] ')' ]
+      | jsonToNumber: ( 'ALLOW' | 'DISALLOW' ) [ 'BOOLEAN' ] 'TO' 'NUMBER' [ 'CONVERSION' ]
+      | 'DATE' [ jsonTime: ( 'TRUNCATE' | 'PRESERVE' ) 'TIME' ]
+      | 'TIMESTAMP' [ WITH 'TIME' 'ZONE' ]
+      | 'BOOLEAN'
+      | SDO_GEOMETRY
+      | jsonObjectInstance: identifier ( '.' identifier )* [ jsonMapper ]
+      )
+  end
+
+  # USING CASE-SENSITIVE MAPPING (19), USING CASE_SENSITIVE MAPPING (23 and 26).
+  where def jsonMapper =
+      USING ( 'CASE' '-' 'SENSITIVE' | CASE_SENSITIVE ) 'MAPPING'
+  end
+
+  where def jsonValueOnError =
+      ( 'ERROR' | NULL | DEFAULT jsonDefault ) ON 'ERROR'
+  end
+
+  where def jsonValueOnEmpty =
+      ( 'ERROR' | NULL | DEFAULT jsonDefault ) ON 'EMPTY'
+  end
+
+  where def jsonDefault =
+      ( stringLiteral | numericLiteral | signedNumericLiteral )
+  end
+
+  # JSON_value_on_mismatch ( ( IGNORE | ERROR | NULL ) ON MISMATCH [ ( MISSING DATA | EXTRA DATA
+  # | TYPE ERROR ) ] ) ...: one or more, each with its own condition.
+  where def jsonValueOnMismatch =
+      ( ( 'IGNORE' | 'ERROR' | NULL ) ON 'MISMATCH'
+        [ '(' ( 'MISSING' 'DATA' | 'EXTRA' 'DATA' | 'TYPE' 'ERROR' ) ')' ]
+      )+
+  end
+end
+
+def jsonQuery =
+    JSON_QUERY '(' jsonInput ',' jsonPath
+    [ jsonPassing ]
+    [ jsonQueryReturning ]
+    [ jsonWrapper ]
+    [ jsonQuotes ]
+    [ jsonQueryOnError ]
+    [ jsonQueryOnEmpty ]
+    [ jsonQueryOnMismatch ]
+    [ jsonTypeMode ]
+    ')'
+
+  # [ RETURNING JSON_query_return_type ] [ ( ALLOW | DISALLOW ) SCALARS ] [ PRETTY ] [ ASCII ].
+  where def jsonQueryReturning =
+      ( RETURNING jsonQueryType [ jsonScalars ] [ jsonPretty: 'PRETTY' ] [ jsonAscii: 'ASCII' ]
+      | jsonScalars [ jsonPretty: 'PRETTY' ] [ jsonAscii: 'ASCII' ]
+      | jsonPretty: 'PRETTY' [ jsonAscii: 'ASCII' ]
+      | jsonAscii: 'ASCII'
+      )
+  end
+
+  where def jsonQueryType =
+      ( jsonVarchar2
+      | 'CLOB'
+      | 'BLOB'
+      | 'JSON'
+      | 'VECTOR'
+      )
+  end
+
+  where def jsonScalars =  ( 'ALLOW' | 'DISALLOW' ) 'SCALARS'  end
+
+  # WITHOUT [ ARRAY ] WRAPPER | WITH [ UNCONDITIONAL | CONDITIONAL ] [ ARRAY ] WRAPPER; from 23 after
+  # DISALLOW SCALARS, which the returning clause takes when it is there.
+  where def jsonWrapper =
+      ( 'WITHOUT' [ 'ARRAY' ] 'WRAPPER'
+      | WITH [ 'UNCONDITIONAL' | 'CONDITIONAL' ] [ 'ARRAY' ] 'WRAPPER'
+      )
+  end
+
+  where def jsonQuotes =
+      ( 'KEEP' | 'OMIT' ) 'QUOTES' [ ON 'SCALAR' 'STRING' ]
+  end
+
+  where def jsonQueryOnError =
+      ( 'ERROR' | NULL | jsonEmpty ) ON 'ERROR'
+  end
+
+  where def jsonQueryOnEmpty =
+      ( 'ERROR' | NULL | jsonEmpty ) ON 'EMPTY'
+  end
+
+  # EMPTY, EMPTY ARRAY or EMPTY OBJECT.
+  where def jsonEmpty =
+      'EMPTY' [ jsonEmptyOf: ( 'ARRAY' | 'OBJECT' ) ]
+  end
+
+  where def jsonQueryOnMismatch =
+      ( 'ERROR' | NULL ) ON 'MISMATCH'
+  end
+end
+
+def jsonExists =
+    JSON_EXISTS '(' jsonInput ',' jsonPath
+    [ jsonPassing ]
+    [ jsonExistsOnError ]
+    [ jsonTypeMode ]
+    [ jsonExistsOnEmpty ]
+    ')'
+
+  where def jsonExistsOnError =
+      ( 'ERROR' | TRUE | FALSE ) ON 'ERROR'
+  end
+
+  where def jsonExistsOnEmpty =
+      ( 'ERROR' | TRUE | FALSE ) ON 'EMPTY'
+  end
+end
+
+# expr [ FORMAT JSON ].
+def jsonInput =
+    extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]
+end
+
+# JSON_basic_path_expression, a literal of SQL (JSON_path_expression in 12.1).
+def jsonPath =  stringLiteral  end
+
+# PASSING expr AS identifier [, expr AS identifier ]...
+def jsonPassing =
+    'PASSING' extendedValueExpression AS identifier ( ',' extendedValueExpression AS identifier )*
+end
+
+# TYPE ( STRICT | LAX ).
+def jsonTypeMode =
+    'TYPE' '(' ( 'STRICT' | 'LAX' ) ')'
+end
+
+# VARCHAR2 [ ( size [ BYTE | CHAR ] [ TRUNCATE ] ) ] [ TRUNCATE ]: TRUNCATE in the parentheses in 18 to 20,
+# 19, after them in 23 and 26.
+def jsonVarchar2 =
+    'VARCHAR2' [ '(' numericLiteral [ lengthSemantics: ( 'BYTE' | 'CHAR' ) ] [ jsonTruncateIn: 'TRUNCATE' ] ')' ]
+    [ jsonTruncate: 'TRUNCATE' ]
+end
 
 def aggregateFunction =
     ( countAll

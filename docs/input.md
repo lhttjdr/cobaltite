@@ -707,6 +707,18 @@ Pro\*COBOL 10.2 Programmer's Guide.
   SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
   26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
   bind arrays".
+- A statement with `q'...'` or `nq'...'`, the literals of Oracle with a quote of their own, with or
+  without `--strict`. No guide of Pro\*COBOL says how the precompiler reads them, and the tokens of
+  COBOL split such a literal at each quote in it, so what follows it, up to `END-EXEC`, cannot be
+  relied on. PL/SQL has them from 10.1 (2-6 of the PL/SQL User's Guide and Reference 10.1). Searched,
+  without a find:
+  - the Programmer's Guides of Pro\*COBOL 1.8 and 8.0.5 to 26 (PDF and HTML, English and Japanese),
+    their Release Notes and Getting Started;
+  - the Pro\*C/C++ Programmer's Guide 19;
+  - for `q'[`, `q'{`, `q'(`, `q'<`, `q'!`, `nq'`, "quoting mechanism" and "alternative quoting".
+
+  Only Q or NQ right before a string in apostrophes is looked at; the tokens of other dialects and
+  other precompilers are as before (test `q_quotes_of_pro_cobol` of the interpreter).
 
 ### REQUEST BEGIN, REQUEST END and BOOLEAN of Pro*COBOL
 

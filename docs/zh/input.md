@@ -507,6 +507,12 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 
 - 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
 - `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
+- 含有 `q'...'` 或 `nq'...'`（Oracle 自带引号的字面量）的语句，无论是否使用 `--strict`。Pro\*COBOL 的指南都没有说明预编译器如何读它们，而 COBOL 的记号在这种字面量中的每个引号处断开，所以其后直到 `END-EXEC` 的内容都不可靠。PL/SQL 从 10.1 起有它们（PL/SQL User's Guide and Reference 10.1 的 2-6）。查找过、没有找到：
+  - Pro\*COBOL 1.8 和 8.0.5 到 26 的 Programmer's Guide（PDF 和 HTML，英文和日文），及其 Release Notes 和 Getting Started；
+  - Pro\*C/C++ Programmer's Guide 19；
+  - 查找的是 `q'[`、`q'{`、`q'(`、`q'<`、`q'!`、`nq'`、"quoting mechanism" 和 "alternative quoting"。
+
+  只看紧接在单引号字符串前的 Q 或 NQ；其他方言和其他预编译器的记号不变（解释器的测试 `q_quotes_of_pro_cobol`）。
 
 ### Pro*COBOL 的 REQUEST BEGIN、REQUEST END 和 BOOLEAN
 
