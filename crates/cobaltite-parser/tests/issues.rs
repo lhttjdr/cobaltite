@@ -1016,6 +1016,9 @@ fn ibm_copybook_names() {
         std::fs::write(&program, format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
         let config = ParserConfig {
             preprocessing: true,
+            // Free format: an absolute path in fixed format would run past column 72 when the
+            // folder of the tests has a long process number.
+            format: SourceFormat::FREE,
             copybook_paths: vec![lib.clone()],
             working_folder: Some(main.clone()),
             dialect: Some(Dialect { platform, ..cobaltite_parser::Dialect::from_name("IBM").unwrap() }),

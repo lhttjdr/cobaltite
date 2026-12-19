@@ -28,6 +28,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("warnings_of_pro_cobol", "national and DBCS characters are refused in Java"),
     ("ansi_types_of_bytes", "the descriptors of ANSI dynamic SQL are not in the Java runtime yet"),
     ("ansi_dynamic_sql", "the descriptors of ANSI dynamic SQL are not in the Java runtime yet"),
+    ("ansi_dynamic_sql_with_host_variables", "the descriptors of ANSI dynamic SQL are not in the Java runtime yet"),
     ("ansi_arrays", "the descriptors of ANSI dynamic SQL are not in the Java runtime yet"),
     ("lobs_of_pro_cobol", "the statements of LOBs are not in the Java runtime yet"),
     ("dynamic_plsql_of_pro_cobol", "the statements of LOBs are not in the Java runtime yet"),
