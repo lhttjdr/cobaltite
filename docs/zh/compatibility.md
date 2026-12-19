@@ -1799,7 +1799,7 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection �
 - `occurrencesOf`、`copyWithOut` 和 `replaceAll`：每个元素一次；
 - `indexOfSubCollection` 和 `copyReplaceAll`：在每个位置，依次发给子集合的元素，直到有一个返回 false。
 
-解释器和本机代码如此；Java 翻译仍拒绝这样的元素。它们不做散列，所以不发送 "hash"。Bag 和 ValueSet 做散列（[Bag 和集合](#bag-和集合)）；Dictionary 的数据仍然拒绝自己定义了 "equal" 或 "hash" 的元素，因为哪些元素收到 "equal"、按什么顺序，取决于其条目的顺序。
+解释器、本机代码和 Java 翻译都如此。它们不做散列，所以不发送 "hash"。Bag 和 ValueSet 做散列（[Bag 和集合](#bag-和集合)）；Dictionary 的数据仍然拒绝自己定义了 "equal" 或 "hash" 的元素，因为哪些元素收到 "equal"、按什么顺序，取决于其条目的顺序。
 
 拒绝：
 

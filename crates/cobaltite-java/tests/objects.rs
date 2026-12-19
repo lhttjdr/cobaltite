@@ -161,6 +161,15 @@ fn sorted_collection() {
     check("oo-dictkeys", fixture("oo-dictkeys-mf"));
 }
 
+/// A collection "sends one object the "equal" message, passing it the other as a parameter" (OO
+/// Programming with Object COBOL 7.1), "equal" (clbase0t) and "hash" (clbase0x) written in COBOL,
+/// as collectn.cbl, sequence.cbl, dynarray.cbl, valueset.cbl and bag.cbl of Personal COBOL 1.1 send
+/// them: an OrderedCollection, an Array, an Association, a ValueSet and a Bag.
+#[test]
+fn collections_send_equal() {
+    check("oo-collection-equal", fixture("oo-collection-equal-mf"));
+}
+
 /// The methods of the sequenced collections which look for elements: "firstIndexOf",
 /// "lastIndexOf" (clseqn0h, clseqn0p), "isat" (cldyar0i), "firstIndexOfIdentity", "isatIdentity"
 /// (clseqn0i, clseqn0m) and "indexOfSubCollection" (clseqn0q); "replaceAll" (clseqn0w),
