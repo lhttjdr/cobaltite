@@ -399,3 +399,22 @@ The interpreter follows the SQL Language Reference 23: Implicit Data Conversion 
 - **A block which gives a host variable a longer text is refused.**
   - The Pro*COBOL Programmer's Guide says it is cut with no exception, and the indicator gets its length (26, 6.1.3.2 and 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19).
   - None of these says whether SQLWARN1 and SQLSTATE 01004 report it, as they do for a column (SQLCA, and the SQLSTATE table of 26).
+
+## PL/SQL: control statements on Oracle Database Free 23.26
+
+The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the diagrams of chapter 14 for IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE and GOTO. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/control.toml.
+
+- **FOR bounds.**
+  - They are evaluated once and rounded half away from zero: `1.5..3.5` is 2, 3 and 4.
+  - A NULL bound is ORA-06502, and a bound beyond PLS_INTEGER is ORA-01426.
+  - A BOOLEAN bound is PLS-00862, reported where the range begins.
+- **Labels.**
+  - A label after END LOOP or END CASE need not be that of the statement.
+  - EXIT or CONTINUE with a label of two nested loops ends or goes on with the inner one.
+  - PLS-00373 (a label which is no loop's) is reported at the EXIT, not at the label.
+  - A label which no statement follows is PLS-00103 with its own list of expected symbols.
+- **GOTO.**
+  - A label in an IF or CASE branch is PLS-00375. "Statement ignored" is then reported at the THEN or ELSE which begins that branch.
+  - A label in a loop or a block is not seen from outside it: PLS-00201.
+  - A label which two statements have is PLS-00371.
+- **Not done yet, and refused:** the iteration controls which 21c added to FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), and the cursor FOR loop of unit 10.

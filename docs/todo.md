@@ -209,13 +209,16 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
       - the blocks of the interpreter of PL/SQL, #40 (1).
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
-    item 37). Units 1 to 6 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
+    item 37). Units 1 to 7 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
     (labels, declarations, assignments, NULL), Oracle NUMBER (read/write, 40 base-100 digits), implicit
-    conversions and TO_CHAR/TO_NUMBER/TO_DATE/TO_TIMESTAMP with their format models,
+    conversions and TO_CHAR/TO_NUMBER/TO_DATE/TO_TIMESTAMP with their format models, the control
+    statements (IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE, GOTO),
     compile-time checks and run-time of these with Oracle 26ai messages (Help line), the shared cases
     in crates/cobaltite-plsql/tests/cases/*.toml checked against Oracle Free 23.26, `[database] plsql =
     "interpreter"`, blocks without an answer by the interpreter without a database (Pro*COBOL 23 and 26
-    only), the cross-check in tests/plsql.rs. Left (units 7 to 21): control statements, exceptions with SQLCODE/SQLERRM and the message texts by release, static SQL in
+    only), the cross-check in tests/plsql.rs. Left (units 8 to 21): the iteration controls of 21c in FOR (BY, WHEN, WHILE,
+    REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), which unit 7
+    refuses still, exceptions with SQLCODE/SQLERRM and the message texts by release, static SQL in
     blocks, cursors, cursor variables, records, collections, local subprograms, stored subprograms and
     packages, dynamic SQL, BULK COLLECT and FORALL, SQL functions in expressions, DBMS_OUTPUT and the
     common packages, docs en/zh/ja (input.md "Cases of PL/SQL", compatibility.md, note ¹⁷) and the

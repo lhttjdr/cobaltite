@@ -54,6 +54,14 @@ pub struct Statement {
     pub at: Pos,
 }
 
+/// The statements of a branch or of a loop, with where the word which begins them is (THEN, ELSE,
+/// LOOP), where Oracle tells "Statement ignored" of a GOTO into them (measured).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sequence {
+    pub statements: Vec<Statement>,
+    pub at: Pos,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum StatementKind {
     /// Assignment Statement.
@@ -61,6 +69,20 @@ pub enum StatementKind {
     /// NULL Statement.
     Null,
     Block(Block),
+    /// IF Statement: the conditions of IF and ELSIF with their statements, and ELSE.
+    If { branches: Vec<(Expr, Sequence)>, otherwise: Option<Sequence> },
+    /// CASE Statement, simple with a selector or searched without one.
+    Case { selector: Option<Expr>, whens: Vec<(Expr, Sequence)>, otherwise: Option<Sequence> },
+    /// Basic LOOP Statement.
+    Loop(Sequence),
+    /// WHILE LOOP Statement.
+    While { condition: Expr, body: Sequence },
+    /// FOR LOOP Statement with one range: FOR index IN [REVERSE] low .. high.
+    For { index: Name, reverse: bool, low: Expr, high: Expr, body: Sequence },
+    /// EXIT Statement, or CONTINUE Statement with `continues`.
+    Exit { continues: bool, label: Option<Name>, when: Option<Expr> },
+    /// GOTO Statement.
+    Goto(Name),
 }
 
 #[derive(Clone, Debug, PartialEq)]

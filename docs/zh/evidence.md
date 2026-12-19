@@ -395,3 +395,22 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **块给宿主变量的文本比它长时，予以拒绝。**
   - Pro*COBOL Programmer's Guide 写明：截断且不引发异常，指示变量得到原长度（26 的 6.1.3.2 和 6.5.2；8.0.5、10.2、12.2、19 相同）。
   - 这些版本都没有写此时 SQLWARN1 和 SQLSTATE 01004 是否报告截断（对列则会报告；见 26 的 SQLCA 和 SQLSTATE 表）。
+
+## PL/SQL：Oracle Database Free 23.26 上的控制语句
+
+解释器遵循 PL/SQL Language Reference 23 第 5 章，以及第 14 章中 IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE 和 GOTO 的语法图。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/control.toml。
+
+- **FOR 的边界。**
+  - 只求值一次，按远离零的方向四舍五入：`1.5..3.5` 为 2、3、4。
+  - 边界为 NULL 是 ORA-06502，超出 PLS_INTEGER 是 ORA-01426。
+  - BOOLEAN 边界是 PLS-00862，报告位置在范围的开头。
+- **标签。**
+  - END LOOP 或 END CASE 后的标签不必是该语句的标签。
+  - 两层嵌套循环有同一标签时，带该标签的 EXIT 或 CONTINUE 作用于内层循环。
+  - PLS-00373（标签不属于循环）报告在 EXIT 处，而不是标签处。
+  - 后面没有语句的标签是 PLS-00103，带有它自己的期望符号列表。
+- **GOTO。**
+  - 目标在 IF 或 CASE 分支内是 PLS-00375，此时 "Statement ignored" 报告在开始该分支的 THEN 或 ELSE 处。
+  - 循环或块内的标签从外部看不到：PLS-00201。
+  - 两个语句共有的标签是 PLS-00371。
+- **尚未实现，予以拒绝：** 21c 为 FOR 增加的迭代控制（BY、WHEN、WHILE、REPEAT、多个控制、VALUES OF、INDICES OF、PAIRS OF、迭代变量的类型），以及第 10 单元的游标 FOR 循环。

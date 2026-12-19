@@ -14,17 +14,12 @@ pub enum Unparsed {
     NotYet { at: Pos, what: String },
 }
 
+/// What PLS-00103 expects after a label which no statement follows (measured: `<<x>> END`).
+const AFTER_LABEL: &str = "( begin case declare exit for goto if loop mod null raise\n   return select update while with <an identifier>\n   <a double-quoted delimited-identifier> <a bind variable> <<\n   continue close current delete fetch lock insert open rollback\n   savepoint set sql execute commit forall merge pipe purge\n   json_object";
+
 /// The words which begin a statement of a later unit, and what it is.
 const LATER_STATEMENTS: &[(&str, &str)] = &[
-    ("IF", "the IF statement"),
-    ("CASE", "the CASE statement"),
-    ("LOOP", "the basic LOOP statement"),
-    ("WHILE", "the WHILE LOOP statement"),
-    ("FOR", "the FOR LOOP statement"),
     ("FORALL", "the FORALL statement"),
-    ("EXIT", "the EXIT statement"),
-    ("CONTINUE", "the CONTINUE statement"),
-    ("GOTO", "the GOTO statement"),
     ("RAISE", "the RAISE statement"),
     ("RETURN", "the RETURN statement"),
     ("PIPE", "the PIPE ROW statement"),
@@ -400,12 +395,40 @@ impl<'v> Parser<'v> {
             self.symbol(">>")?;
         }
         let at = self.peek().at;
+        // A label must be followed by a statement (measured: <<x>> before END is PLS-00103).
+        if !labels.is_empty() && ["END", "ELSE", "ELSIF", "WHEN", "EXCEPTION"].iter().any(|w| self.is_word(w)) {
+            return self.unexpected(AFTER_LABEL);
+        }
         let kind = match &self.peek().kind {
             Kind::Word(w) if w == "NULL" => {
                 self.bump();
                 StatementKind::Null
             }
             Kind::Word(w) if w == "BEGIN" || w == "DECLARE" => StatementKind::Block(self.block(Vec::new())?),
+            Kind::Word(w) if w == "IF" => self.if_statement()?,
+            Kind::Word(w) if w == "CASE" => self.case_statement()?,
+            Kind::Word(w) if w == "LOOP" => {
+                let body = self.loop_body()?;
+                StatementKind::Loop(body)
+            }
+            Kind::Word(w) if w == "WHILE" => {
+                self.bump();
+                let condition = self.expression()?;
+                let body = self.loop_body()?;
+                StatementKind::While { condition, body }
+            }
+            Kind::Word(w) if w == "FOR" => self.for_statement()?,
+            Kind::Word(w) if w == "EXIT" || w == "CONTINUE" => {
+                let continues = w == "CONTINUE";
+                self.bump();
+                let label = if self.is_name() { Some(self.name()?) } else { None };
+                let when = if self.eat_word("WHEN") { Some(self.expression()?) } else { None };
+                StatementKind::Exit { continues, label, when }
+            }
+            Kind::Word(w) if w == "GOTO" => {
+                self.bump();
+                StatementKind::Goto(self.name()?)
+            }
             Kind::Word(w) => {
                 if let Some((_, what)) = LATER_STATEMENTS.iter().find(|(x, _)| x == w) {
                     return self.not_yet(what);
@@ -417,6 +440,104 @@ impl<'v> Parser<'v> {
         };
         self.symbol(";")?;
         Ok(Statement { labels, kind, at })
+    }
+
+    /// Statements after a word which begins them, until one of `until`.
+    fn sequence(&mut self, at: Pos, until: &[&str]) -> Parsed<Sequence> {
+        Ok(Sequence { statements: self.statements(until)?, at })
+    }
+
+    /// IF condition THEN statements [ELSIF condition THEN statements]... [ELSE statements] END IF.
+    fn if_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("IF")?;
+        let mut branches = Vec::new();
+        let mut otherwise = None;
+        loop {
+            let condition = self.expression()?;
+            let at = self.peek().at;
+            self.word("THEN")?;
+            branches.push((condition, self.sequence(at, &["ELSIF", "ELSE", "END"])?));
+            if self.eat_word("ELSIF") {
+                continue;
+            }
+            let at = self.peek().at;
+            if self.eat_word("ELSE") {
+                otherwise = Some(self.sequence(at, &["END"])?);
+            }
+            break;
+        }
+        self.word("END")?;
+        self.word("IF")?;
+        Ok(StatementKind::If { branches, otherwise })
+    }
+
+    /// CASE [selector] WHEN ... THEN statements ... [ELSE statements] END CASE [label].
+    fn case_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("CASE")?;
+        let selector = if self.is_word("WHEN") { None } else { Some(self.expression()?) };
+        let mut whens = Vec::new();
+        while self.eat_word("WHEN") {
+            let when = self.expression()?;
+            let at = self.peek().at;
+            self.word("THEN")?;
+            whens.push((when, self.sequence(at, &["WHEN", "ELSE", "END"])?));
+        }
+        if whens.is_empty() {
+            return self.unexpected("when");
+        }
+        let at = self.peek().at;
+        let otherwise = if self.eat_word("ELSE") { Some(self.sequence(at, &["END"])?) } else { None };
+        self.word("END")?;
+        self.word("CASE")?;
+        // A label after END CASE need not be that of the statement (measured: END CASE x).
+        if self.is_name() {
+            self.name()?;
+        }
+        Ok(StatementKind::Case { selector, whens, otherwise })
+    }
+
+    /// LOOP statements END LOOP [label].
+    fn loop_body(&mut self) -> Parsed<Sequence> {
+        let at = self.peek().at;
+        self.word("LOOP")?;
+        let body = self.sequence(at, &["END"])?;
+        self.word("END")?;
+        self.word("LOOP")?;
+        // A label after END LOOP need not be that of the loop (measured: <<a>> LOOP ... END LOOP b).
+        if self.is_name() {
+            self.name()?;
+        }
+        Ok(body)
+    }
+
+    /// FOR index IN [REVERSE] low .. high LOOP ... END LOOP. The iteration controls which 21c
+    /// added (LR 23, "FOR LOOP Statement": BY, WHEN, WHILE, REPEAT, several controls, collections,
+    /// a type of the iterand) and the cursor FOR loop are not done yet.
+    fn for_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("FOR")?;
+        let index = self.name()?;
+        if !self.is_word("IN") {
+            return self.not_yet("the iteration controls of 21c in a FOR loop: a type of the iterand, MUTABLE and IMMUTABLE");
+        }
+        self.word("IN")?;
+        if ["VALUES", "INDICES", "PAIRS", "REPEAT"].iter().any(|w| self.is_word(w)) {
+            return self.not_yet("the iteration controls of 21c in a FOR loop: VALUES OF, INDICES OF, PAIRS OF and REPEAT");
+        }
+        let reverse = self.eat_word("REVERSE");
+        if self.is_symbol("(") || self.is_word("SELECT") {
+            return self.not_yet("the cursor FOR loop");
+        }
+        let low = self.expression()?;
+        if !self.is_symbol("..") {
+            return self.not_yet("the cursor FOR loop, and the iteration controls of 21c in a FOR loop");
+        }
+        self.symbol("..")?;
+        let high = self.expression()?;
+        if !self.is_word("LOOP") {
+            return self.not_yet("the iteration controls of 21c in a FOR loop: BY, WHEN, WHILE and several controls");
+        }
+        let body = self.loop_body()?;
+        Ok(StatementKind::For { index, reverse, low, high, body })
     }
 
     fn assignment_or_call(&mut self) -> Parsed<StatementKind> {
@@ -797,7 +918,9 @@ mod tests {
     #[test]
     fn later_units_are_refused() {
         for t in [
-            "BEGIN IF 1 = 1 THEN NULL; END IF; END;",
+            "BEGIN FOR i IN 1..9 BY 2 LOOP NULL; END LOOP; END;",
+            "BEGIN FOR i IN VALUES OF v LOOP NULL; END LOOP; END;",
+            "BEGIN FOR r IN (SELECT 1 FROM DUAL) LOOP NULL; END LOOP; END;",
             "DECLARE TYPE t IS RECORD (a NUMBER); BEGIN NULL; END;",
             "DECLARE e EXCEPTION; BEGIN NULL; END;",
             "BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; END;",
