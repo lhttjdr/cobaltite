@@ -162,13 +162,34 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     and the User's Guides of 8.0.5 to 9.0 (PDFs in reference/oracle), then add `later_plsql` next to
     `later_sql` in crates/cobaltite-grammars/src/pro_cobol.rs, each with a test naming its page.
 
-39. Java: EXEC SQL (answers, then JDBC). The translation to Java has no `EXEC SQL` at all
-    ([java.md](java.md)), so programs of Pro\*COBOL and OpenESQL are refused there. First the statements
-    with the answers of a description of the input, as `cobaltite run` does them: host variables and
-    indicators, the SQLCA and `SQLSTATE`, `WHENEVER`, cursors and dynamic SQL, by one implementation of the
-    rules for both, not a copy. Then `[database]` through JDBC, giving the database the same texts with bind
-    variables as the ODPI-C path, checked against Oracle Database Free with the programs of
-    apps/cobaltite-cli/tests/oracle. About as large as the SQL of the interpreter.
+39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
+    get a second implementation in the Java runtime (`CobolSql.java`, `CobolDescription.java`).
+
+    It follows `cobaltite_description::sql` and to_database.rs method for method, so that a difference
+    is easy to find.
+
+    What keeps the two the same:
+    - the tests of the interpreter are in crates/cobaltite-interp/tests/sql/cases.rs;
+    - crates/cobaltite-java/tests/sql.rs runs each of them in Java as well;
+    - it compares, byte for byte, what is displayed, why the run ends, and for each statement its text,
+      the values of its host variables and SQLCODE;
+    - a test which Java does not run yet is in its list `NOT_YET`, with the reason.
+
+    Units:
+    1. Host variables and indicators, the SQLCA and `SQLSTATE`, `WHENEVER`, statements of one row.
+    2. Cursors.
+    3. The rest of the tests, until `NOT_YET` is empty: dynamic SQL, descriptors, the SQLDA of Method 4
+       and the routines of SQLLIB, LOBs, NLS, dates and times, OpenESQL.
+    4. `[database]` through JDBC, with the texts and bind variables of to_database.rs:
+       - compared with the ODPI-C path;
+       - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
+
+    Where it stands (2026-12-19): unit 1 is begun, but not compiled, tested or committed.
+    - The work is left uncommitted in the worktree koopa-rs-java-exec-sql (branch java-exec-sql).
+    - Written there: the translator emits `EXEC SQL` (crates/cobaltite-java/src/sql.rs), and the
+      harness crates/cobaltite-java/tests/sql.rs runs the shared cases in Java.
+    - Begun there, by a sub-agent stopped at the usage limit: `CobolSql.java` and `CobolDescription.java`.
+    - Next: build it on EC2 with 0 warnings, merge java-exec-sql-merge in, then commit unit 1.
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
     item 37). Only the grammar (crates/cobaltite-parser/tests/plsql.rs) and the reserved words by version
