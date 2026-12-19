@@ -1193,6 +1193,17 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   - Dynamic SQL binds them so with `ARRAYLEN ... EXECUTE` (6-13). Without it the block "will be executed
     multiple times", once for each element; that is not done yet, and refused.
   - Tests: tests/oracle/calldemo (with `PICX=VARCHAR2`, as Sample Program 9 says) and calldemo-charf.
+- A cursor variable (`SQL-CURSOR`) works with a database as with answers: a block of PL/SQL, or a procedure
+  which it calls, opens it, and `FETCH` and `CLOSE` take it (6-23 to 6-25).
+  - The block binds it as a REF CURSOR. After the block it is a cursor of the database, from which each
+    `FETCH` gets its own rows, as from a cursor of the program.
+  - `FETCH` gets one row, or into a host table as many rows as the table has. After the last row it gives
+    NOT FOUND, and `SQLERRD(3)` counts all the rows so far (6-24, 7-6). `FREE` closes it too.
+  - Refused: a block given a cursor variable which is still open, as it would be passed IN as well, which is
+    not done yet. Close it first, as Sample Program 11 does.
+  - Refused as without a database: a cursor variable in dynamic SQL (6-27).
+  - Tests: tests/oracle/curvar (Sample Program 11 with its `OPEN_CUR`, then `OPEN :cv FOR` in the block) and
+    oracle-refused/curvar-open.
 - The descriptors of ANSI dynamic SQL and the SQLDA of Method 4 work with a database as with answers.
   - `DESCRIBE INPUT` and `DESCRIBE BIND VARIABLES` take the names from the text, as without one.
   - `DESCRIBE OUTPUT` and `DESCRIBE SELECT LIST` ask the database to describe the query without executing it
@@ -1232,7 +1243,8 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
 Not yet, and refused with the reason: host tables in other statements than these and in blocks of dynamic SQL
-without `ARRAYLEN ... EXECUTE`, handles. Java does not execute SQL with a database yet.
+without `ARRAYLEN ... EXECUTE`, and the handles of LOBs, ROWIDs and runtime contexts. Java does not execute SQL
+with a database yet.
 
 The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
 tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
@@ -1241,10 +1253,9 @@ tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as
 - Taken now, as tests/oracle/method4, ansidyn and varsend do what they do: 10 and 12, which read their
   statement and values from the terminal, and 4, whose LONG RAW is sent as varsend sends it; not run yet
   with the tables of SCOTT.
+- Taken now, as tests/oracle/calldemo and curvar do what they do: 9, whose CALLDEMO package passes host
+  tables back, and 11, whose package opens a cursor variable; not run yet with the tables of SCOTT.
 - Waiting for item 37 of todo.md, which refuses what they need with a database:
-  - 9: host tables as OUT parameters of a block of PL/SQL, which the guide's own CALLDEMO package passes back
-    (6.9; unit 10);
-  - 11: a cursor variable, which is a handle (unit 12);
   - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
     thread of Micro Focus, which is refused.
 - Not run: Sample Program 5, an Oracle Forms user exit (13-9 of the 8.0.5 guide, 12-9 of 8.1.5; later guides

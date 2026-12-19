@@ -3,8 +3,8 @@
 
 use std::collections::HashMap;
 
-use oracle::sql_type::{OracleType, ToSql};
-use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row};
+use oracle::sql_type::{OracleType, RefCursor, ToSql};
+use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row, StatementBuilder};
 
 use super::database::{Answered, Bind, Bound, Database, Described, Failed, Scroll, TableKind};
 use crate::{Cell, Value};
@@ -56,6 +56,32 @@ fn failed(e: oracle::Error) -> Failed {
 fn bound(b: &Bind) -> (Option<&str>, OracleType) {
     let t = if b.number { OracleType::Number(0, 0) } else { OracleType::Varchar2(32767) };
     (b.value.as_deref(), t)
+}
+
+/// How the rows of a cursor are fetched: of a query, and of a cursor variable which a block opens,
+/// which takes them from the statement of the block.
+fn for_rows(builder: &mut StatementBuilder) {
+    // Each row is fetched when it is wanted: none before, and one at a time.
+    builder.prefetch_rows(0).fetch_array_size(1);
+    // A date, a time, an interval, RAW or a BLOB into a character host variable: Oracle
+    // converts it to characters, a DATE and the others with the NLS formats of the session
+    // (Pro*COBOL Programmer's Guide 10.2, 4-36, "Explicit Control Over DATE String Format";
+    // 23, 4.12), RAW and LONG RAW as hexadecimal characters (23, 4.13.5). Defining the columns
+    // as texts makes the database do that conversion; a BLOB has none to characters (SQL
+    // Language Reference 23, Table 2-9), so the database refuses it. LONG RAW is defined as
+    // LONG, whose buffer grows with it, as it can be longer than a VARCHAR2.
+    builder.define(|_, t| match t {
+        OracleType::Date
+        | OracleType::Timestamp(_)
+        | OracleType::TimestampTZ(_)
+        | OracleType::TimestampLTZ(_)
+        | OracleType::IntervalDS(..)
+        | OracleType::IntervalYM(_)
+        | OracleType::BLOB
+        | OracleType::Raw(_) => Some(OracleType::Varchar2(4000)),
+        OracleType::LongRaw => Some(OracleType::Long),
+        _ => None,
+    });
 }
 
 fn cell(row: &Row, i: usize) -> Answered<Cell> {
@@ -122,13 +148,17 @@ impl Database for Oracle {
 
     fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
         let c = self.connection()?;
-        let mut statement = c.statement(text).build().map_err(failed)?;
+        // A cursor variable which it opens takes how its rows are fetched from the statement.
+        let mut builder = c.statement(text);
+        for_rows(&mut builder);
+        let mut statement = builder.build().map_err(failed)?;
         for (i, b) in binds.iter().enumerate() {
             match b {
                 Bound::One(b) => {
                     let (v, t) = bound(b);
                     statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
                 }
+                Bound::Cursor(_) => statement.bind(i + 1, &OracleType::RefCursor).map_err(failed)?,
                 Bound::Table { kind, elements } => {
                     let values: Vec<Option<&str>> = elements.iter().map(|e| e.as_deref()).collect();
                     // Sizes below the 32767 bytes of a variable which is not a dynamic bind, with
@@ -143,13 +173,26 @@ impl Database for Oracle {
             }
         }
         statement.execute(&[]).map_err(failed)?;
+        let mut opened = Vec::new();
         for (i, b) in binds.iter_mut().enumerate() {
             match b {
                 Bound::One(b) => b.value = statement.bind_value(i + 1).map_err(failed)?,
                 Bound::Table { elements, .. } => *elements = statement.array_value(i + 1).map_err(failed)?,
+                // One which the block did not open is NULL, and a FETCH from it gets what the
+                // database says of a cursor which is not open.
+                Bound::Cursor(name) => {
+                    if let Some(cursor) = statement.bind_value::<_, Option<RefCursor>>(i + 1).map_err(failed)? {
+                        opened.push((name.clone(), cursor.into_result_set()));
+                    }
+                }
             }
         }
-        statement.row_count().map_err(failed)
+        let n = statement.row_count().map_err(failed)?;
+        drop(statement);
+        for (name, rows) in opened {
+            self.cursors.insert(name, (self.current.clone(), rows));
+        }
+        Ok(n)
     }
 
     fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
@@ -198,31 +241,11 @@ impl Database for Oracle {
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()> {
         let c = self.connection()?;
-        // Each row is fetched when it is wanted: none before, and one at a time.
         let mut builder = c.statement(text);
-        builder.prefetch_rows(0).fetch_array_size(1);
+        for_rows(&mut builder);
         if scrollable {
             builder.scrollable();
         }
-        // A date, a time, an interval, RAW or a BLOB into a character host variable: Oracle
-        // converts it to characters, a DATE and the others with the NLS formats of the session
-        // (Pro*COBOL Programmer's Guide 10.2, 4-36, "Explicit Control Over DATE String Format";
-        // 23, 4.12), RAW and LONG RAW as hexadecimal characters (23, 4.13.5). Defining the columns
-        // as texts makes the database do that conversion; a BLOB has none to characters (SQL
-        // Language Reference 23, Table 2-9), so the database refuses it. LONG RAW is defined as
-        // LONG, whose buffer grows with it, as it can be longer than a VARCHAR2.
-        builder.define(|_, t| match t {
-            OracleType::Date
-            | OracleType::Timestamp(_)
-            | OracleType::TimestampTZ(_)
-            | OracleType::TimestampLTZ(_)
-            | OracleType::IntervalDS(..)
-            | OracleType::IntervalYM(_)
-            | OracleType::BLOB
-            | OracleType::Raw(_) => Some(OracleType::Varchar2(4000)),
-            OracleType::LongRaw => Some(OracleType::Long),
-            _ => None,
-        });
         let statement = builder.build().map_err(failed)?;
         let values: Vec<_> = binds.iter().map(bound).collect();
         let pairs: Vec<(&Option<&str>, &OracleType)> = values.iter().map(|(v, t)| (v, t)).collect();

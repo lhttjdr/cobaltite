@@ -1,0 +1,22 @@
+format = 1
+# What Oracle Database Free gave to curvar.cbl, as answers: it does the same with them. The block
+# which opens a cursor variable gives its rows in `opens`.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_CV VALUES ..."
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "EXECUTE BEGIN CBL_CV_PKG.OPEN_CUR ..."
+sqlcode = 0
+[sql.opens]
+EMP-CUR = [["ALLEN", 1600], ["JAMES", { null = true }], ["WARD", 1250]]
+
+[[sql]]
+statement = "EXECUTE BEGIN OPEN :EMP-CUR FOR ..."
+sqlcode = 0
+[sql.opens]
+EMP-CUR = [["ADAMS"], ["SCOTT"], ["SMITH"]]

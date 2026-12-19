@@ -1213,6 +1213,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.session.locators.remove(&handle);
                     self.session.rowids.remove(&handle);
                     self.session.variables.remove(&handle);
+                    // And the cursor of the database which a block opened for it.
+                    if let Some(db) = self.session.database.as_mut() {
+                        let _ = db.close(&to_database::variable_cursor(handle));
+                    }
                     // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
                     if *kind == HandleKind::Context {
                         self.session.contexts.remove(&handle);
