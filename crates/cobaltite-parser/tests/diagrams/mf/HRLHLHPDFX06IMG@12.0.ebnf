@@ -1,0 +1,18 @@
+id: HRLHLHPDFX06IMG
+page: HRLHLHPDFX02 プログラム名段落, format 2, as the English pages of Visual COBOL 11.0 and 12.0 draw it (~fgbAO6znzxBVHgEgoXnOg)
+versions: 11.0 12.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: 12.0 draws COMMON in a brace of choice indicators with INITIAL or RECURSIVE, each in its own box, so COMMON goes with RECURSIVE too, and INITIAL does not; PROGRAM is underlined, so required after IS. The nesting which COMMON and RECURSIVE need is not checked here.
+---
+PROGRAM-ID "." program-name-1 <ISO2002 MF: [ AS literal-1 ]>
+  [ IS {| <ANS85: COMMON> | { <ANS85: INITIAL> | <ISO2002 OSVS MF: RECURSIVE> } |} PROGRAM ] "."

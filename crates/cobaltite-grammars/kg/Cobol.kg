@@ -2908,7 +2908,9 @@ end
 
 # ISO 2014, 13.18.19.
 def dynamicLengthClause =
-    %except(IBM<6.3 MF<21 ISO<2014) DYNAMIC [LENGTH] [%except(MF) (%not LIMIT) justAName] [LIMIT [IS] integer]
+    # [MF] LIMIT is not underlined in the DYNAMIC LENGTH clause (GUID-A3722925 of 7.0 to 12.0), so it may
+    # be left out; IBM and the standard need it.
+    %except(IBM<6.3 MF<21 ISO<2014) DYNAMIC [LENGTH] [%except(MF) (%not LIMIT) justAName] [(LIMIT | %only(MF) (%at ([IS] integer))) [IS] integer]
 end
 
 def dataRecords =
@@ -3024,9 +3026,13 @@ def valueClause =
       # FALSE is no literal here: it starts the WHEN SET TO FALSE clause (HRLHLHPDF415IMG), boxed ISO2002 MF.
       ( ( (%not (THROUGH | THRU | FALSE)) literal)+
         (%except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) FROM '(' (subscript)+ ')')
-        [ TO '(' (subscript)+ ')' ] 
+        [ TO '(' (subscript)+ ')' ]
       )+
-      
+
+      # [MF] Format 1 with arithmetic-expression-1, boxed ROCKET: new in the English pages of Visual
+      # COBOL 11.0 and 12.0 (HRLHLHPDF414IMG), level 24.
+    | %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) arithmetic: ((%at (literal moreArithmeticOp)) arithmeticExpression)
+
     | ( [%except(MF) OR]       # GNU Cobol accepts this between the values.
         ( cicsValue
     
@@ -6044,7 +6050,8 @@ end
 def freeStatement = %except(ILE ACU RM TANDEM IBM<6.1 MF<19 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF)
     # [MF] ADDRESS OF came with 10.0 (Cumulative Changes 12.0, p. 32), although GUID-AA225442 of
     # 10.0 and 11.0 still draws only data-name-1.
-    FREE ( [%except(MF<23) ADDRESS [OF]] qualifiedDataName )+
+    # [MF] The English pages of 11.0 and 12.0 draw ADDRESS OF boxed ROCKET (GUID-AA225442).
+    FREE ( [%except(MF<23 ICONMF) ADDRESS [OF]] qualifiedDataName )+
 end
 
 

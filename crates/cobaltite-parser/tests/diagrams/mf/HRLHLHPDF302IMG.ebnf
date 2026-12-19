@@ -1,6 +1,7 @@
 id: HRLHLHPDF302IMG
 page: HRLHLHPDF401 ファイル記述項の骨組み, 書き方 2 (行順編成ファイル)
-versions: 5.0-11.0
+versions: 5.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax: the line of icons of format 2, ROCKET XOPEN, in place of the box
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

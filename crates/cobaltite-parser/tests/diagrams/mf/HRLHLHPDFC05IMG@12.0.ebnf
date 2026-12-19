@@ -1,0 +1,14 @@
+id: HRLHLHPDFC05IMG
+page: HRLHLHPDFC01 SEARCH 文, 書き方 1, as the English pages of Visual COBOL 11.0 and 12.0 draw it (rPcZpFmIS1ZM_y2RNa34iA)
+versions: 11.0 12.0
+place: procedure
+template: {}.
+note: 12.0 draws END-SEARCH in its box of ANS85 without brackets, so as required, where the Japanese image of 11.0 has [ END-SEARCH ]; a level does not tell the two apart.
+note: the item after VARYING is named identifier-1 again in 12.0; written identifier-2, as in 11.0.
+known: SEARCH ID1 WHEN ID1 = 1 NEXT SENTENCE END-SEARCH | FLAG"ANS85" not flagged | NEXT SENTENCE with END-SEARCH is VSC2 and MF by the rules of the page (HRLHLHPDFC01), which the drawing does not box
+known: SEARCH ID1 WHEN ID1 = 1 NEXT SENTENCE END-SEARCH | FLAG"ISO2002" not flagged | the same
+---
+SEARCH identifier-1 [ VARYING { identifier-2 | index-name-1 } ]
+  [ [ AT ] END imperative-statement-1 ]
+  { WHEN condition-1 <omit MF: [ { imperative-statement-2 | NEXT SENTENCE } ]> } ...
+  <ANS85: END-SEARCH>

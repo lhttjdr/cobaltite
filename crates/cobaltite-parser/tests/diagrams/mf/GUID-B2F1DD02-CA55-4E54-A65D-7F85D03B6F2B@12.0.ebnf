@@ -1,0 +1,41 @@
+id: GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B
+page: HRLHLHPDFX01 見出し部 - 概要, as the English pages of Visual COBOL 11.0 and 12.0 draw it (2inaLAVoO1L_yBsPTybfyw)
+versions: 11.0 12.0
+place: source
+template: {pre}
+template: {}
+template: {post}
+when: FACTORY | pre | CLASS-ID. C1.
+when: OBJECT | pre | CLASS-ID. C1.
+when: METHOD-ID | pre | CLASS-ID. C1.
+when: OPERATOR-ID | pre | CLASS-ID. C1.
+when: PROGRAM-ID | post | ENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.\nPROCEDURE DIVISION.\nPN1.\nSTOP RUN.
+when: CLASS-ID | post | END CLASS C1.
+when: FACTORY | post | END FACTORY.\nEND CLASS C1.
+when: OBJECT | post | END OBJECT.\nEND CLASS C1.
+when: METHOD-ID | post | PROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.
+when: INTERFACE-ID | post | END INTERFACE IF1.
+when: FUNCTION-ID | post | PROCEDURE DIVISION.\nEND FUNCTION F1.
+when: DELEGATE-ID | post | PROCEDURE DIVISION.\nEND DELEGATE.
+when: ENUM-ID | post | END ENUM.
+when: OPERATOR-ID | post | PROCEDURE DIVISION.\nEND OPERATOR.\nEND CLASS C1.
+when: VALUETYPE-ID | post | END VALUETYPE.
+note: what comes before and after the paragraphs depends on which ID paragraph the sentence has, by `when`.
+note: 12.0 boxes ID ROCKET alone, where the Japanese image of 11.0 boxes it OSVS VSC2 MF; each ID paragraph has a box of its own, with the icons of 11.0. 12.0 names factory-paragraph factory-id-paragraph.
+known: ID DIVISION . PROGRAM-ID . PROG1 . | FLAG"COBOL370" flagged | IBM Enterprise COBOL has ID DIVISION (lr101a, `{ IDENTIFICATION | ID } DIVISION`, in tests/diagrams/ibm), and the Japanese image of 11.0 boxes ID OSVS VSC2 MF; the grammar keeps VSC2 for FLAG
+known: ID DIVISION . PROGRAM-ID . PROG1 . | FLAG"OS390" flagged | the same
+known: ID DIVISION . PROGRAM-ID . PROG1 . | FLAG"ENTCOBOL" flagged | the same
+known: PROGRAM-ID . PROG1 . REMARKS . | MF accepted | REMARKS is a reserved word only with OSVS and DOSVS (HRLHLHARES01U005), as its box says, and the grammar follows that; the test sets no directive
+known: PROGRAM-ID . PROG1 . REMARKS . COMMENT1 | MF accepted | the same
+---
+<omit ISO2002 MF: [ { <MF: ID> | IDENTIFICATION } DIVISION "." ]>
+{ program-id-paragraph
+| <ISO2002 MF: { class-id-paragraph | factory-paragraph | object-paragraph | method-id-paragraph | interface-id-paragraph | function-id-paragraph }>
+| <NET: delegate-id-paragraph>
+| <NET JVM: { enum-id-paragraph | operator-id-paragraph | valuetype-id-paragraph }> }
+[ AUTHOR "." [ comment-entry ] ... ]
+[ INSTALLATION "." [ comment-entry ] ... ]
+[ DATE-WRITTEN "." [ comment-entry ] ... ]
+[ DATE-COMPILED "." [ comment-entry ] ... ]
+[ SECURITY "." [ comment-entry ] ... ]
+[ <OSVS: REMARKS "." [ comment-entry ] ...> ]

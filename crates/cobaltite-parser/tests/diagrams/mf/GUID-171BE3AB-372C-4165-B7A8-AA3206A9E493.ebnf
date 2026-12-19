@@ -1,6 +1,7 @@
 id: GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493
 page: HRLHLHPDFC03 SET 文, 書き方 22 (動的長)
-versions: 7.0-11.0
+versions: 7.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax: the line of icons of format 22, ROCKET ENT NET JVM, in place of the box
 place: procedure
 template: {}.
 icons: ENT MF NET JVM | the line of icons before format 22

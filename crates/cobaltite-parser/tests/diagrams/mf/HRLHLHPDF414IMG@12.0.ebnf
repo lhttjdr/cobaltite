@@ -1,0 +1,7 @@
+id: HRLHLHPDF414IMG
+page: HRLHLHPDF40R VALUE 句, format 1, as the English pages of Visual COBOL 11.0 and 12.0 draw it (t62PrCl8FDmbM3_1MLt2iA)
+versions: 11.0 12.0
+place: working-storage
+template: 01 X1 PIC X(4) {}.
+---
+VALUE [ IS ] { literal-1 | <MF: arithmetic-expression-1> }

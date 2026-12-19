@@ -1,0 +1,22 @@
+id: GUID-BCF10108-9F8F-4AB3-9319-A4DAF8B5C90E
+page: HRLHLHPDF206 リポジトリ段落, function-specifier, format 1 (user-defined), as the English pages of Visual COBOL 11.0 and 12.0 draw it (i0RPJHPk5317qoLmYj6K8A)
+versions: 11.0 12.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: REPOSITORY.
+template: {}
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: ISO2002 MF ENT | the line of icons of the page, ROCKET ISO2002 ENT
+name: function-name-1 | F1
+note: 12.0 names the function function-name-1 (function-prototype-name-1 in 11.0) and boxes AS literal-5 ROCKET ISO2002.
+known: FUNCTION F1 | FLAG"ENTCOBOL" not flagged | 12.0 adds ENT to the line of icons of the REPOSITORY page; the grammar keeps the paragraph ISO2002 MF, as the Japanese page of 11.0, of the same level, marks it (HRLHLHPDF206)
+---
+FUNCTION function-name-1 <ISO2002 MF: [ AS literal-5 ]>

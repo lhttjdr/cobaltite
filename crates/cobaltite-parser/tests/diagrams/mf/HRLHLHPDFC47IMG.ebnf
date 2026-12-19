@@ -1,6 +1,7 @@
 id: HRLHLHPDFC47IMG
 page: HRLHLHPDFC0D WAIT 文, format 2 (event)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax: the line of icons of the page, ROCKET, in place of the box
 place: procedure
 template: {}.
 also: working-storage | 01 EP1 USAGE EVENT-POINTER.
