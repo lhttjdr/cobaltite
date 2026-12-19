@@ -284,6 +284,8 @@ LOB の文（13-8 から 13-19、E-42 から E-50）は、データベースに�
 
 `EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。`EXECUTE ... USING` のホスト表の一つが `ARRAYLEN ... EXECUTE` を持つとき、そこのホスト変数はすべてそのような表かスカラーでなければならず、そうでなければプログラムはエラーです。Pro*COBOL がプリコンパイル時にエラーにするからです（6-13）。PL/SQL ブロック（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）の中のホスト表は全体が、または ARRAYLEN が示す数の要素が渡され、ブロックは 1 回実行されます（6-11、6-12）。`with` は要素を `NAMES(1)` のように与えます。マニュアルではこのような表は入力だけなので、`sets` でそれを設定する回答は拒否されます。
 
+NULL を返す PL/SQL ブロックや `CALL` は、`sets` に `{ null = true }` を書きます。たとえば `sets = { COMM = { null = true } }` です。標識変数があれば、ホスト変数はそのままで、標識変数は -1 になります。値を返したときは 0 になります（G 6-2、6-9）。標識変数がなければ ORA-01405、SQLSTATE 22002 で、UNSAFE_NULL には関係しません。このオプションは「has no effect on host variables in an embedded PL/SQL block」だからです（14-30）。そのホスト変数はそのままです。そのときブロックのほかのホスト変数が何を得るかはマニュアルにないので、どれも設定しません。値を与える前にそのどれかを使うと、インタプリタはプログラムを終えます（ほかのホスト変数も返すブロックは、コンパイルしたプログラムでは拒否します）。`[database]` でも同じです。
+
 Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目からなるグループを VARCHAR として扱います。既定の `VARCHAR=NO` では二つのホスト変数のグループです。`PIC N` または `PIC G` の VARCHAR は拒否されます（G 4-21、14-31）。
 
 ホスト変数がグループのとき、その標識変数はグループ（項目より少なくてもよく、前の項目に対応します）か基本項目の標識変数表にできます。ホスト表がグループのときは、一つの基本項目の標識変数表にできます（G 4-20、7-15）。基本項目のホスト表に対する短い基本項目の標識変数表は拒否されます。
@@ -442,7 +444,7 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。
 - `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
 
-まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、`RETURNING`、`CALL ... INTO`、`FOR UPDATE`、`CURRENT OF`、スクロール可能カーソルと `NEXT` 以外の `FETCH`、NULL を返すブロック、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、`RETURNING`、`CALL ... INTO`、`FOR UPDATE`、`CURRENT OF`、スクロール可能カーソルと `NEXT` 以外の `FETCH`、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 

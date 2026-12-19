@@ -59,15 +59,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         };
         let chosen = |at: &[usize]| -> Vec<Bind> { at.iter().map(|&i| binds[i].clone()).collect() };
-        // What a block of PL/SQL gave back, for the host variables.
-        let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Value)>> {
+        // What a block of PL/SQL gave back, for the host variables: NULL is `None` (6-2, 14-30).
+        let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
             let mut sets = Vec::new();
             for (&i, after) in at.iter().zip(given) {
-                match &after.value {
-                    None if binds[i].value.is_none() => {}
-                    None => return wrong(format!("not supported with a database yet: a block of PL/SQL which gives back NULL: {}", short(&s.text))),
-                    Some(v) => sets.push((item_name(&hosts[i].name), value_of(v, after.number).or_else(wrong)?)),
-                }
+                let value = match &after.value {
+                    None => None,
+                    Some(v) => Some(value_of(v, after.number).or_else(wrong)?),
+                };
+                sets.push((item_name(&hosts[i].name), value));
             }
             Ok(sets)
         };

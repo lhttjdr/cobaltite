@@ -252,6 +252,32 @@ fn what_is_not_supported_is_reported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Pro*COBOL: a block of PL/SQL which gives back NULL for a host variable without an indicator
+/// ends with ORA-01405 (G 14-30), and the manual does not tell what its other host variables get
+/// then. The interpreter marks them as not known; a compiled program, which cannot, refuses the
+/// block (input.md, "A block of PL/SQL, or CALL, which gives back NULL").
+#[test]
+fn a_block_which_gives_back_null_without_an_indicator_and_more() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("null-block-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("nulls.cbl");
+    let program_text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NULBLK.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 SQLCA.\n          05 SQLCAID PIC X(8).\n          05 SQLCABC PIC S9(9) COMP-5.\n          05 SQLCODE PIC S9(9) COMP-5.\n          05 SQLERRM.\n             49 SQLERRML PIC S9(4) COMP-5.\n             49 SQLERRMC PIC X(70).\n          05 SQLERRP PIC X(8).\n          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.\n          05 SQLWARN PIC X(8).\n          05 SQLEXT PIC X(8).\n       01 C PIC S9(5)V99.\n       01 N PIC S9(4).\n       PROCEDURE DIVISION.\n           MOVE 0 TO C N.\n           EXEC SQL EXECUTE BEGIN :C := NULL; :N := 8; END; END-EXEC.\n           DISPLAY SQLCODE.\n           STOP RUN.\n";
+    fs::write(&source, program_text).unwrap();
+    let input = work.join("nulls.toml");
+    fs::write(&input, "format = 1\n[[sql]]\nstatement = \"EXECUTE BEGIN :C := NULL; ...\"\nsqlcode = 0\nsets = { C = { null = true }, N = 8 }\n").unwrap();
+    let program = work.join("nulls");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(o.status.success(), "{}", shown(&o));
+    let o = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).output().unwrap();
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(!o.status.success() && errors.contains("not supported in a compiled program: N would not be known, as it comes from what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405"), "{}", shown(&o));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The libraries which `compile` links a program with are those which rustc tells that the
 /// runtime needs, as a static library: a new version of Rust can need others. On Windows rustc
 /// also tells `/defaultlib:msvcrt`, for the C runtime, which the linker gets from the runtime
