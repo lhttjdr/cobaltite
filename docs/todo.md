@@ -190,10 +190,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     `DO CALL` without quotes stays refused, as the database cannot tell what the name is; tables in
     `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts
     into the tables. Each unit is a commit with tests in apps/cobaltite-cli/tests/oracle naming the manual
-    page, in this order: (1) a subquery as the table of INSERT, UPDATE and DELETE which the compiler cannot
-    judge goes to the database, which decides whether its rows can be changed (ORA-01732, ORA-01752); then
-    what `from_database` (crates/cobaltite-description/src/sql/to_database.rs) still refuses: (2) `FORCE`
-    and `COMMENT` of `COMMIT` and `ROLLBACK`; (3) a block of PL/SQL which gives back NULL; (4) `CALL ...
+    page, in this order (units 1, a subquery as the table which the compiler cannot judge, and 2, `FORCE`
+    and `COMMENT`, are done: input.md), what `from_database`
+    (crates/cobaltite-description/src/sql/to_database.rs) still refuses: (3) a block of PL/SQL which gives back NULL; (4) `CALL ...
     INTO`; (5) `FOR UPDATE` and `CURRENT OF`; (6) `RETURNING`; (7) scrollable cursors and `FETCH` other
     than `NEXT`; (8) columns of dates, times and LOBs; (9) `AT` and runtime contexts; later the large
     ones: (10) host tables, (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles and `EXEC SQL VAR`.

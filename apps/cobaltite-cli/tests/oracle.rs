@@ -1,6 +1,7 @@
 //! Pro*COBOL with an Oracle Database: each program in `tests/oracle` does the same with `run`
 //! and compiled, both with the database, and with `run` and the answers of `<name>.toml`
-//! instead of it; and that is `<name>.out`. `<name>.args` has more options.
+//! instead of it; and that is `<name>.out`. `<name>.args` has more options. A program without
+//! `<name>.toml` is of what only the database decides, and with answers it has to be refused.
 //!
 //! The database is that of COBALTITE_ORACLE, a connect string such as
 //! `//localhost:1521/FREEPDB1`, with the user COBALTITE and the password COBALTITE, as
@@ -59,7 +60,21 @@ fn with_the_database_and_with_the_answers() {
         let database = with_database(&work, name);
         let expected = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.out"))).unwrap_or_default();
         let run = |input: &Path| cobaltite().arg("run").arg("--input").arg(input).args(args(name)).arg(&source).current_dir(&work).output().unwrap();
-        let answered = run(&Path::new(PROGRAMS).join(format!("{name}.toml")));
+        let answers = Path::new(PROGRAMS).join(format!("{name}.toml"));
+        // Without `<name>.toml` the program is of what only the database decides: with answers
+        // it is refused.
+        let only_with_the_database = !answers.exists();
+        let answered = if only_with_the_database {
+            let none = work.join(format!("{name}-answers.toml"));
+            fs::write(&none, "format = 1\nother-sql = { sqlcode = 0, row-count = 0 }\n").unwrap();
+            let o = run(&none);
+            if o.status.success() || !String::from_utf8_lossy(&o.stderr).contains("not supported without a database") {
+                wrong.push(format!("{name} without the database is not refused:\n{}", shown(&o)));
+            }
+            None
+        } else {
+            Some(run(&answers))
+        };
         let ran = run(&database);
         let program = work.join(name);
         let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
@@ -68,7 +83,8 @@ fn with_the_database_and_with_the_answers() {
             continue;
         }
         let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
-        for (how, o) in [("with the answers", &answered), ("run with the database", &ran), ("compiled with the database", &executed)] {
+        let all = [("with the answers", answered.as_ref()), ("run with the database", Some(&ran)), ("compiled with the database", Some(&executed))];
+        for (how, o) in all.into_iter().filter_map(|(how, o)| Some((how, o?))) {
             let o = shown(o);
             if o != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
                 wrong.push(format!("{name} {how}:\n{o}"));
