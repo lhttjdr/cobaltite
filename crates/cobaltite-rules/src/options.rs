@@ -1369,13 +1369,19 @@ fn by_set(family: Family) -> Reader {
     match family {
         Family::GnuCobol => gnucobol,
         Family::MicroFocus => micro_focus,
-        Family::Ibm | Family::Standard => |s, _| if counts_elsewhere(s) { Effect::None } else { Refused("as the compiler has no SET directive") },
+        Family::Ibm | Family::Standard => |s, _| source_format(s).unwrap_or(Refused("as the compiler has no SET directive")),
     }
 }
 
-/// Those which count when the source is read.
-fn counts_elsewhere(s: &Setting) -> bool {
-    s.name == "SOURCEFORMAT"
+/// SOURCEFORMAT, which counts when the source is read; `None` for the other directives. Of its
+/// formats, FIXED, FREE, VARIABLE and TERMINAL (HRCDRHCDIR63), TERMINAL is not read here, so it is
+/// refused rather than the source being read in another format.
+fn source_format(s: &Setting) -> Option<Effect> {
+    if s.name.replace('-', "") != "SOURCEFORMAT" {
+        return None;
+    }
+    let is_read = s.argument().is_some_and(|f| ["FIXED", "FREE", "VARIABLE"].iter().any(|k| f.eq_ignore_ascii_case(k)));
+    Some(if is_read { Effect::None } else { Refused("as only the formats FIXED, FREE and VARIABLE are read here (HRCDRHCDIR63)") })
 }
 
 /// Why another directive is refused.
@@ -3063,7 +3069,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("PROTECTLINKAGE", _) if is_plain => Refused("as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
         ("RWHARDPAGE", _) if is_plain => Refused("as the report writer writes the lines to the end of the page here (HRCDRHCDIR5T)"),
         ("SIGNFIXUP", _) if is_plain => Refused("as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
-        _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
+        _ if source_format(s).is_some() => source_format(s).unwrap_or(Effect::None),
+        _ if MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
 }

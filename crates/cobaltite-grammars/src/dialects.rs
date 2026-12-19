@@ -42,7 +42,7 @@ use std::rc::Rc;
 use std::sync::Mutex;
 
 use cobaltite_cobol::{Extensions, FirstFolder};
-use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, Tabs};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, SourceFormat, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -884,6 +884,17 @@ impl Dialect {
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
         by_acu("LOCALSOURCEFORMAT", &text, before)
+    }
+
+    /// The format of a source before its own directives: for Micro Focus as SOURCEFORMAT in the
+    /// directives from outside the source sets it, also through DIALECT, which sets FIXED for
+    /// some (HRCDRHCDIR63: the directive can be given anywhere, on the command line too, whose
+    /// default is FIXED). `None` where they do not set it, and for other dialects.
+    pub fn source_format(&self) -> Option<SourceFormat> {
+        if self.name != "MF" {
+            return None;
+        }
+        self.outside?.outside.iter().fold(None, |format, t| source_format_by(t, format))
     }
 
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
@@ -1909,6 +1920,33 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
     }
 }
 
+/// The format after directives with this text after `SET`, when it was this before. A format
+/// which is not read here, as TERMINAL, changes nothing: the options refuse it.
+fn source_format_by(text: &str, before: Option<SourceFormat>) -> Option<SourceFormat> {
+    let parts = set_parts(text);
+    let mut format = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        match (name.replace('-', "").as_str(), parts.get(i + 1)) {
+            ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => {
+                if let Some(f) = SourceFormat::from_name(f) {
+                    format = Some(f);
+                }
+            }
+            ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
+                    format = source_format_by(directives, format);
+                }
+            }
+            _ => {}
+        }
+    }
+    format
+}
 /// Whether a directive which ACU sets, ACU-UNDERSCORE or ACUCOMMENT, by its name without hyphens,
 /// holds after directives with this text after `SET`, when it did or did not before.
 fn characters_by(text: &str, before: Characters) -> Characters {
