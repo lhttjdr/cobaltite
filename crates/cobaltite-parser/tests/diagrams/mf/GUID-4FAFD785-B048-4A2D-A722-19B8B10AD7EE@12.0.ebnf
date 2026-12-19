@@ -1,0 +1,62 @@
+id: GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE
+page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, format 3, as the English pages of Visual COBOL 11.0 and 12.0 draw it (rV95L2FJUz7GN7_ar0enCA)
+versions: 11.0 12.0
+place: procedure
+template: {}.
+icons: NET JVM | the icons before the heading of format 3
+note: 12.0 has again what 9.0 drew (GUID-0A827FF0) and 10.0 left out: AUTO local-name, a string literal after THROUGH, VARYING ... FROM ... BY ... UNTIL EXIT, and USING with several declarations or AUTO; and USING identifier-10. KEY and VALUE are one of a brace, not choice indicators.
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same words as the in-line PERFORM of format 2 on GUID-FF194F09, which has no box there
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM USING AUTO LN1 = 1 DISPLAY "S1" END-PERFORM | MF:19 flagged | the grammar takes it before level 23, from the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0), as the managed syntax is not told apart by level before it; the Japanese images of 3.0 to 11.0 do not draw it
+known: PERFORM USING AUTO LN1 = 1 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
+known: PERFORM USING AUTO LN1 = 1 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
+known: PERFORM USING AUTO LN1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM USING ID10 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
+known: PERFORM USING ID10 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
+known: PERFORM USING ID10 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
+known: PERFORM USING ID10 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM USING LN1 AS TS1 = 1 LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
+known: PERFORM USING LN1 AS TS1 = 1 LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
+known: PERFORM USING LN1 AS TS1 = 1 LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
+known: PERFORM USING LN1 AS TS1 = 1 LN1 AS TS1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
+known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
+known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
+known: PERFORM VARYING AUTO LN1 THROUGH ID9 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING ID8 THROUGH "LIT1" DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
+known: PERFORM VARYING ID8 THROUGH "LIT1" DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
+known: PERFORM VARYING ID8 THROUGH "LIT1" DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
+known: PERFORM VARYING ID8 THROUGH "LIT1" DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING LN1 AS TS1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
+known: PERFORM VARYING LN1 AS TS1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
+known: PERFORM VARYING LN1 AS TS1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
+known: PERFORM VARYING LN1 AS TS1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same words as VARYING of format 2 on GUID-FF194F09, a local-name as an identifier, which has no box there
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:19 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+---
+PERFORM
+[ VARYING { identifier-8 | local-name AS type-specifier | AUTO local-name } { THROUGH | THRU } { identifier-9 | string-literal }
+| VARYING { KEY { identifier-8 | local-name AS type-specifier } | VALUE { identifier-8 | local-name AS type-specifier } } { THROUGH | THRU } identifier-9
+| VARYING local-name [ AS type-specifier ] FROM identifier-1 BY identifier-2 UNTIL { conditional-expression | EXIT }
+| USING { identifier-10 | { local-name AS type-specifier "=" expression } ... | AUTO local-name "=" expression } ]
+imperative-statement-1
+END-PERFORM

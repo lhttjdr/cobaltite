@@ -6,6 +6,7 @@ template: {}.
 note: by the rules of the page, each literal is a numeric literal.
 icons: ANS85 | the mark of GUID-FF194F09 on the in-line PERFORM
 before: accepted | 3.0 draws the same PERFORM in four images (lrpdfb13 to lrpdfb16, GUID-FF194F09)
+known: PERFORM UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | 12.0 boxes EXIT ENT as well (GUID-1C3D56C7@12.0, GUID-77BEC52C@12.0), whose level is that of 11.0, and FLAG at that level follows the later drawing
 ---
 PERFORM
 [ { identifier-1 | numeric-literal-1 } TIMES

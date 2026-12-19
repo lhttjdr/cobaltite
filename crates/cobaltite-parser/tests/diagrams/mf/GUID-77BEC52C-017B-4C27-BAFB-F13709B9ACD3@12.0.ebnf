@@ -1,0 +1,25 @@
+id: GUID-77BEC52C-017B-4C27-BAFB-F13709B9ACD3
+page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, format 2 (in-line), as the English pages of Visual COBOL 11.0 and 12.0 draw it (rV95L2FJUz7GN7_ar0enCA)
+versions: 11.0 12.0
+place: procedure
+template: {}.
+icons: ANS85 | the mark of GUID-FF194F09 on the in-line PERFORM
+note: by the rules of the page, each literal is a numeric literal.
+note: 12.0 draws UNTIL { condition-1 | EXIT }, EXIT alone boxed ROCKET ENT, where the Japanese image of 11.0 boxes UNTIL EXIT MF; and UNTIL { condition-3 | EXIT } after BY of VARYING, which 9.0 has (GUID-0A827FF0) and 10.0 not. The page marks the in-line PERFORM ANSI 85.
+note: "If the TEST phrase is specified, the EXIT phrase must not be specified" (syntax rules of the page): sentences with both are refused.
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:19 flagged | the grammar takes it before level 23, from the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0), as the managed syntax is not told apart by level before it; the Japanese images of 3.0 to 11.0 do not draw it
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:20 flagged | the same
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:21 flagged | the same
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL EXIT DISPLAY "S1" END-PERFORM | MF:22 flagged | the same
+---
+PERFORM
+[ { identifier-1 | numeric-literal-1 } TIMES
+| UNTIL { condition-1 | <MF ENT: EXIT> }
+| <ANS85: [ WITH TEST { BEFORE | AFTER } ]>
+  { UNTIL condition-2
+  | VARYING { identifier-2 | index-name-1 | <MF: inline-declaration AS type-specifier> }
+    FROM { identifier-3 | index-name-2 | numeric-literal-2 }
+    BY { identifier-4 | numeric-literal-3 } UNTIL { condition-3 | EXIT }
+    [ { AFTER { identifier-5 | index-name-3 } FROM { identifier-6 | index-name-4 | numeric-literal-4 }
+        BY { identifier-7 | numeric-literal-5 } UNTIL condition-4 } ... ] } ]
+imperative-statement-1 END-PERFORM

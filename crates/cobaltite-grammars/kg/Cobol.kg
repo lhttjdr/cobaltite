@@ -6601,8 +6601,8 @@ def sectionArguments = %only(MF<23) %except(MF<22)
     [ RETURNING identifier ]
 end
 
-# [MF managed COBOL] For all elements of a collection. AUTO and a literal only in 9.0: 10.0 and 11.0
-# do not have the diagram GUID-0A827FF0 (MF<23).
+# [MF managed COBOL] For all elements of a collection. AUTO and a literal: 9.0 (GUID-0A827FF0), not 10.0,
+# and again the English pages of 11.0 and 12.0 (GUID-4FAFD785), level 24; so all levels but 23.
 # [Fujitsu] NetCOBOL for .NET: PERFORM, format 6 (p. 645 of V12.2).
 def varyingThrough = %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
@@ -6610,18 +6610,18 @@ def varyingThrough = %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJV
     ( %except(MF<16) KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09: KEY and VALUE in any order
     | %except(MF<16) VALUE dataName [AS typeName] [KEY dataName [AS typeName]]
     # AUTO before a name, which it would otherwise be taken for.
-    | %only(MF<23) 'AUTO' dataName                                # Enterprise Developer 9.0 (GUID-0A827FF0)
+    | %only(MF<23 MF>=24) 'AUTO' dataName                         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
     | dataName [AS typeName]
     )
-    (THROUGH | THRU) ( identifier | %only(MF<23) alphanumericLiteral )   # a literal: the same
+    (THROUGH | THRU) ( identifier | %only(MF<23 MF>=24) alphanumericLiteral )   # a literal: the same
 end
 
 # [MF managed COBOL] Disposes of the resource at the end.
 def usingResource = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     USING
-    ( %only(MF<23) 'AUTO' dataName '=' managedValue                # Enterprise Developer 9.0 (GUID-0A827FF0)
+    ( %only(MF<23 MF>=24) 'AUTO' dataName '=' managedValue         # Enterprise Developer 9.0 (GUID-0A827FF0), 11.0 and 12.0 (GUID-4FAFD785)
     | dataName [AS typeName] ['=' managedValue]
-      ( %only(MF<23) dataName AS typeName '=' managedValue )*         # more of them: the same
+      ( %only(MF<23 MF>=24) dataName AS typeName '=' managedValue )*  # more of them: the same
     )
 end
 
@@ -6639,7 +6639,8 @@ def until =
       ( UNTIL (condition | %except(IBM<6.4 MF ISO<2023) EXIT)
       | %only(GC) FOREVER                           # GNU Cobol; no manual of Micro Focus has it
       )
-    | UNTIL (condition | %except(IBM<6.4 ISO<2023 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) EXIT)
+    # [MF] The English pages of 11.0 and 12.0 box EXIT ROCKET ENT (GUID-1C3D56C7), level 24.
+    | UNTIL (condition | %except(IBM<6.4 ISO<2023 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONENT>=24) EXIT)
     | %only(GC) FOREVER                             # GNU Cobol
     )
 end
@@ -6651,7 +6652,12 @@ end
 # match indices it is up to the end-user to distinguish them from identifiers.
 
 def varying =
-    [testPosition]
+    [ testPosition
+      # [MF] "If the TEST phrase is specified, the EXIT phrase must not be specified" (syntax rules of
+      # PERFORM, GUID-FF194F09 of the English pages of 11.0 and 12.0), though the drawing of format 1
+      # puts UNTIL EXIT of VARYING after TEST; as UNTIL EXIT in the rule until.
+      [%except(IBM<6.4 MF ISO<2023) (%at (VARYING ( plainIdentifier (%at AS) | identifier ) [AS typeName] FROM value BY value UNTIL EXIT))]
+    ]
     
     # Micro Focus: BY is needed, values are not expressions, and UNTIL EXIT is a
     # format of its own (GUID-FF194F09 of Visual COBOL 8.0).
@@ -6659,7 +6665,9 @@ def varying =
     (%except(STDNUC2) VARYING) ( identifier : (plainIdentifier (%at AS)) | identifier ) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
         (from:  FROM  value                 )
         (by:    BY    value                 | %except(MF ISO<2023) %at UNTIL)
-        (until: UNTIL (condition | %except(IBM<6.4 ISO<2023 MF>=23) EXIT)   # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0)
+        # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0), not 10.0, and in formats 1
+        # and 3 of the English pages of 11.0 and 12.0 (GUID-1C3D56C7, GUID-4FAFD785), level 24.
+        (until: UNTIL (condition | %except(IBM<6.4 ISO<2023 MF=23) EXIT)
            )
     
     (after: AFTER (identifier)

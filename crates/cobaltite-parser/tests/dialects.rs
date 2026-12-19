@@ -3507,7 +3507,19 @@ fn micro_focus_by_the_jvm_cobol_reference() {
     ] {
         ok(&method(locals, statement));
     }
-    // PERFORM of Enterprise Developer 9.0 (GUID-0A827FF0).
+    // PERFORM of Enterprise Developer 9.0 (GUID-0A827FF0), which 10.0 left out and the English pages of 11.0
+    // and 12.0 have again (GUID-4FAFD785, GUID-1C3D56C7), level 24: reported at level 23 alone.
+    let not_10 = |source: &str| {
+        for dialect in ["MF:9.0", "MF:22", "MF:11.0", "MF"] {
+            let r = parse(source, dialect);
+            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+            assert_eq!(objections(source, dialect), [""; 0], "{dialect}: {source}");
+            assert!(!r.tree.as_ref().is_some_and(skipped_statement), "{dialect} skips: {source}");
+        }
+        let r = parse(source, "MF:10.0");
+        assert!(r.valid, "MF:10.0: {source}\n{:?}", r.errors);
+        assert!(!r.warnings.is_empty() || r.tree.as_ref().is_some_and(skipped_statement), "MF:10.0: {source}");
+    };
     for statement in [
         "PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM",
         "PERFORM VARYING S THROUGH \"abc\"\nCONTINUE\nEND-PERFORM",
@@ -3516,7 +3528,7 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         "PERFORM USING AUTO Z = NEW C1()\nCONTINUE\nEND-PERFORM",
         "SET S TO S & \"a\"",
     ] {
-        if statement.starts_with("SET") { ok(&method(locals, statement)) } else { only_9(&method(locals, statement)) }
+        if statement.starts_with("SET") { ok(&method(locals, statement)) } else { not_10(&method(locals, statement)) }
     }
     // A section called as a function, with BY phrases (GUID-507DB86F of Enterprise Developer 9.0);
     // COMPUTE of boolean items (format 2 of HRLHLHPDF809).
