@@ -104,7 +104,8 @@ reserved words of its own is a version (`MF:NE4.0`); a level stands for its late
 
 For Micro Focus, the grammar follows the Language References here: for 3.0 to 11.0 every diagram is compared
 with the grammar and transcribed into specs which the test `diagrams_of_micro_focus` checks; before 3.0 it
-stays "in part", as books are missing. Which books, and what each diagram changed:
+stays "in part": their Language References are here in part, and their diagrams are images only, none
+transcribed yet. Which books are here or missing, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
 The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%, 2026-12-18), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
@@ -113,9 +114,10 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 
 ⁴ ✔ for 3.0 to 11.0 (levels 19 to 24): strict mode goes by each level, which the tests of the diagrams
 check. Each level must take the syntax of the diagrams of its versions and report what came later, by the
-versions of the specifications and the lists of changes. ◐ before 3.0, where some Language References are
-missing and the levels go by the reserved words, the lists of changes and some marks of the grammar, and for
-12.0, of which there are only release notes. Details: [compatibility-notes.md](compatibility-notes.md#note-4).
+versions of the specifications and the lists of changes. ◐ before 3.0, where Language References are here in
+part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and
+some marks of the grammar, and for 12.0, of which there are only release notes. Details:
+[compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
 words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D

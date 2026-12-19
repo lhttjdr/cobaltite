@@ -16,14 +16,20 @@
 
 对 Micro Focus，语法依据的是这里有的语言参考（见最后一列）中读过的部分：带图标的 586 个方言框，以及语法所引用的规则。3.0 到 11.0 的全部语法图都已与语法对照（见下文），所以它们的语法依据手册；3.0 之前仍是“部分”。这些行的格子为什么是 ◐，见注 ⁴ 到 ⁶。
 
-3.0 到 11.0 不缺书：日文的完整语言参考都在。缺少的书（截至 2026-12-17）：
+3.0 到 11.0 不缺书：日文的完整语言参考都在。12.0 有英文的语言参考（`visual-cobol-12.0-en`，935 个主题）。
 
-- `MF:1` 到 `MF:10`：Object COBOL 4.1 之前的所有语言参考，包括 COBOL 3.2。
-- Server Express 1.0：它的语言参考；这里没有资料说明它的级别（HRCDRHCDIR4E 把 Server Express 4.0 至 5.1 列为 12）。
-- `MF:12`：Net Express 5.1 的语言参考，以及 Server Express 4.0（SP2 除外）、5.0 和 5.1 的语言参考（只有部分页面）。Net Express 5.0 的语言参考在，418 页。
-- `MF:13` 到 `MF:15`：Net Express 5.1 加 WrapPack、6.0（有部分页面）和 Visual COBOL R1 的语言参考。
-- `MF:16` 到 `MF:18`：Visual COBOL R3 和 2.x 的语言参考，但有英文的 Enterprise Developer 2.1（426 页）和日文的 Enterprise Developer 2.2 的保留字，后者的完整语言参考在 amc 网站上（`ED22`），尚未下载。
-- 12.0：它的语言参考（只有发行说明）。
+2026-12-19 核对的 3.0 之前的语言参考。它们的语法图都是 GIF 图片或扫描件，不是 3.0 以后的文本形式；也还没有转写成规格：
+
+- `MF:1`：LEVEL II COBOL，语言参考有两份扫描件（`level-ii-cobol/`：1984 年 2 月，1985 年 5 月）。图中的 OCR 文本是乱的。
+- `MF:2` 到 `MF:9`：这里没有语言参考，查过的档案中也没有（见 `reference/` 的 README）。只有级别 1 到 10 的保留字，来自 HP MPE/iX 5.0 重印的 COBOL for UNIX 语言参考（`cobol-for-unix-hp-mpeix-5.0/`，只有几页）。
+- `MF:OC4.1`（级别 10）：`object-cobol-4.1/` 有语言参考各章（37 页），520 张图中有 210 张；`object-cobol-developer-suite-4.1.40/` 27 页，521 张中有 134 张；`object-cobol-4.1.20-unix/` 18 页，315 张中有 1 张；`object-cobol-developer-suite-4.2/` 7 页。
+- `MF:NE3.0`、`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`（级别 11）：`net-express-3.0/` 27 页，525 张图都没有；`net-express-3.1/` 28 页，389 张中有 50 张；`server-express-2.0/` 28 页，390 张中有 68 张；`server-express-2.2-sp1/` 27 页，389 张都没有；`server-express-2.2-ja/` 完整的语言参考（118 页，544 张图）。
+- `MF:NE4.0`、`MF:NE5.0`、`MF:NE5.1`、`MF:SX4.0SP1`、`MF:SX4.0SP2`、`MF:SX5.0`（级别 12）：`net-express-4.0/` 26 页，378 张图中有 3 张；`net-express-5.0/` 418 页，图不在；`net-express-5.0-ja/lrpubb.pdf`（日文，222 页）；`net-express-5.1-wp1/` 完整的语言参考（832 页，图是指向 Rocket 网站的链接）；`server-express-4.0-sp1/` 完整的语言参考（395 页），页面引用的语法图都在；`server-express-4.0-sp1-ja/` 日文的完整版本（119 页，432 张图，缺 9 张）；`server-express-4.0-sp2/` 有英文和日文（`classic/lr…`）；`server-express-5.0/` 406 页，454 张图中有 3 张；`server-express-5.0-ja/` 和 `server-express-5.1-ja/` 是日文的完整版本（各 287 页、512 张图）；`server-express-5.1-wp2/` 完整的语言参考（832 页，图是链接）。
+- `MF:SX1.0`（这里的资料都没说它的级别）：`server-express-1.0/` 有 22 页语言参考，340 张图都没有。Server Express 2.0.11 SP1：27 页，389 张中有 112 张。
+- `MF:13` 到 `MF:15`：这里没有语言参考，查过的档案中也没有。
+- `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`（级别 16 到 18）：日文的完整语言参考（436、436、428、425、425 页），以及英文的 Enterprise Developer 2.1（886 个文件）。3.0 的 592 个语法图规格中，有 267 个在五个版本中的图片字节与 3.0 完全相同，16 个是另一张图，其余的在 2.x 没有的页面上，或者 2.x 页面引用了但没有的图。
+
+所以 3.0 之前的 Syntax 格子仍为 ◐（“部分”），它们的严格模式也仍为 ◐：`diagrams_of_micro_focus` 的语法图从 3.0 开始。要把 3.0 之前的版本加进去，需要它的每个语法图都写成规格，并给它没有的语法图写 `before:`；目前一个也没有转写。
 
 ### 语法图如何检查
 
@@ -664,7 +670,7 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
 - 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](#micro-focus-diagrams)列出的其他语法，还有 10.0 和 11.0 没有页面的参数化节）在级别 23 和 24（`MF:10.0`、`MF:11.0`、`MF`）上报告：由语法的 `MF<23` 标记，或作为跳过的文本。
-- 3.0 之前有些语言参考缺失（见下文）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐；只有发行说明的 12.0 也是如此。
+- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐；只有发行说明的 12.0 也是如此。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
 
 ### 依据变更列表

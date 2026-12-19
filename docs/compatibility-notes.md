@@ -23,14 +23,20 @@ its own is a version (`MF:NE4.0`), and a level with products stands for the late
 
 For Micro Focus, the grammar follows the Language References which are here (see the last column) where they were read: the 586 boxes of dialects, with their icons, and the rules which the grammar cites. For 3.0 to 11.0 every diagram is compared with the grammar (below), so their syntax is after the manual; before 3.0 it stays "in part". Why the cells of these rows are ◐, the notes ⁴ to ⁶ tell.
 
-For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. Missing books (as of 2026-12-17):
+For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. 12.0 has its Language Reference in English (`visual-cobol-12.0-en`, 935 topics).
 
-- `MF:1` to `MF:10`: every Language Reference before Object COBOL 4.1, COBOL 3.2 included.
-- Server Express 1.0: its Language Reference; no source here names its level (HRCDRHCDIR4E puts Server Express 4.0 to 5.1 at 12).
-- `MF:12`: those of Net Express 5.1 and of Server Express 4.0 (but SP2), 5.0 and 5.1 but some pages. That of Net Express 5.0 is here, 418 pages.
-- `MF:13` to `MF:15`: those of Net Express 5.1 with WrapPacks, 6.0 (some pages are here) and Visual COBOL R1.
-- `MF:16` to `MF:18`: those of Visual COBOL R3 and 2.x, but Enterprise Developer 2.1 in English (426 pages) and the reserved words of Enterprise Developer 2.2 in Japanese, whose whole Language Reference is on the site of amc (`ED22`) and not yet downloaded.
-- 12.0: its Language Reference (only the release notes are here).
+The Language References before 3.0, checked on 2026-12-19. In all of them the syntax diagrams are GIF images or scans, not text as in 3.0 on; none is transcribed into specifications yet:
+
+- `MF:1`: LEVEL II COBOL, the Language Reference in two scans (`level-ii-cobol/`: February 1984, May 1985). The OCR text of the diagrams is garbled.
+- `MF:2` to `MF:9`: no Language Reference here, nor found in the archives searched (see the README of `reference/`). Only the reserved words of levels 1 to 10, from the HP MPE/iX 5.0 reprint of COBOL for UNIX (`cobol-for-unix-hp-mpeix-5.0/`, a few pages).
+- `MF:OC4.1` (level 10): `object-cobol-4.1/` has the chapters of the Language Reference (37 pages), with 210 of the 520 diagram images; `object-cobol-developer-suite-4.1.40/` 27 pages and 134 of 521 images; `object-cobol-4.1.20-unix/` 18 pages and 1 of 315; `object-cobol-developer-suite-4.2/` 7 pages.
+- `MF:NE3.0`, `MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2` (level 11): `net-express-3.0/` 27 pages and none of the 525 images; `net-express-3.1/` 28 pages and 50 of 389; `server-express-2.0/` 28 pages and 68 of 390; `server-express-2.2-sp1/` 27 pages and none of the 389; `server-express-2.2-ja/` the whole Language Reference (118 pages, 544 pictures).
+- `MF:NE4.0`, `MF:NE5.0`, `MF:NE5.1`, `MF:SX4.0SP1`, `MF:SX4.0SP2`, `MF:SX5.0` (level 12): `net-express-4.0/` 26 pages and 3 of 378 images; `net-express-5.0/` 418 pages, the images not here; `net-express-5.0-ja/lrpubb.pdf` (Japanese, 222 pages); `net-express-5.1-wp1/` the whole Language Reference (832 pages, the images as links to Rocket's site); `server-express-4.0-sp1/` the whole Language Reference (395 pages) with the diagram images its pages refer to; `server-express-4.0-sp1-ja/` the whole one in Japanese (119 pages, 432 pictures, 9 missing); `server-express-4.0-sp2/` in English and in Japanese (`classic/lr…`); `server-express-5.0/` 406 pages and 3 of 454 images; `server-express-5.0-ja/` and `server-express-5.1-ja/` the whole ones in Japanese (287 pages and 512 pictures each); `server-express-5.1-wp2/` the whole Language Reference (832 pages, the images as links).
+- `MF:SX1.0` (its level no manual here names): `server-express-1.0/` 22 pages of the Language Reference and none of its 340 images. Server Express 2.0.11 SP1: 27 pages and 112 of 389 images.
+- `MF:13` to `MF:15`: no Language Reference here, nor found in the archives searched.
+- `MF:2.1`, `MF:2.2`, `MF:2.2U1`, `MF:2.2U2`, `MF:2.3` (levels 16 to 18): the whole Language Reference in Japanese (436, 436, 428, 425 and 425 pages), and Enterprise Developer 2.1 in English (886 files). Of the 592 specifications of diagrams of 3.0, 267 have in all five the same image bytes as 3.0, 16 another image, and the rest are on pages which 2.x does not have or images which it names but are not here.
+
+So the Syntax cells before 3.0 stay ◐ "in part", and strict mode stays ◐ for them: the diagrams of `diagrams_of_micro_focus` begin at 3.0. Adding a version before 3.0 needs each of its diagrams in a specification, with `before:` for the diagrams which it does not have; none is transcribed yet.
 
 ### How the diagrams are checked
 
@@ -671,7 +677,7 @@ Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
 - What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
-- Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them, as it does for 12.0, of which there are only release notes.
+- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them, as it does for 12.0, of which there are only release notes.
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
 
 ### By the lists of changes
