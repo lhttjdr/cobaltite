@@ -53,6 +53,11 @@ pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option
     errors
 }
 
+/// The place as a group, whose characters a MOVE takes as they are.
+fn as_group(place: Place) -> Place {
+    Place { kind: Rc::new(cobaltite_runtime::Kind::Text), ..place }
+}
+
 fn has_duplicates(key: &Tree) -> bool {
     let text = upper(key);
     text.ends_with(" DUPLICATES") && !text.ends_with(" NO DUPLICATES")
@@ -468,10 +473,15 @@ impl Lowerer<'_> {
                 _ if organization == Organization::Lines => cobaltite_runtime::files::Allocated::LineSequential,
                 _ => cobaltite_runtime::files::Allocated::Qsam,
             }),
-            // The separator of the elements of a name is that of the platform (BKFHFHNAMEU002).
+            // The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the procedure is that
+            // of the version of the syntax, as MF:NE4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked for in the
+            // locations of COBDATA (HRENRHENVV01).
             VariableContents::MicroFocus => {
-                let windows = self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
-                Mapping::MicroFocus { external: assigned_externally, windows, item: matches!(assigned, Operand::Item(_)) }
+                let rules = &self.program.settings.rules;
+                let windows = rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
+                let version = cobaltite_runtime::files::MappingVersion::of(rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+                let subpaths = self.program.settings.mf_dialect == "ACU";
+                Mapping::MicroFocus { external: assigned_externally, windows, item: matches!(assigned, Operand::Item(_)), version, subpaths }
             }
         };
         let name = name.clone();
@@ -861,6 +871,11 @@ impl Lowerer<'_> {
                 // That is an error already.
                 (_, None) => return Ok(()),
             };
+            // NOIOCONV of Micro Focus: READ INTO is a move of groups (HRCDRHCDIR3U); not RETURN INTO.
+            let (from, to) = match !self.program.settings.flags.io_conv && !self.described(file).1.is_sort_file {
+                true => (as_group(from), as_group(to)),
+                false => (from, to),
+            };
             let from = Operand::Item(from);
             let (yes, next) = (self.block(), self.block());
             self.end(End::Branch { condition: Condition::Succeeded, yes, no: next }, s, yes);
@@ -1002,7 +1017,12 @@ impl Lowerer<'_> {
         }
         if let Some(from) = from {
             let value = self.operand(&from)?;
-            self.move_to(value, vec![(record.clone(), from)], s)?;
+            // NOIOCONV of Micro Focus: WRITE FROM is a move of groups (HRCDRHCDIR3U).
+            let moves_groups = !self.program.settings.flags.io_conv && s.is_node_named("writeStatement");
+            match value {
+                Operand::Item(p) if moves_groups => self.move_to(Operand::Item(as_group(p)), vec![(as_group(record.clone()), from)], s)?,
+                value => self.move_to(value, vec![(record.clone(), from)], s)?,
+            }
         }
         Ok((file, record))
     }

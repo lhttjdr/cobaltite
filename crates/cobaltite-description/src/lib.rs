@@ -177,8 +177,9 @@ pub struct Answer {
     pub columns: Option<Vec<Column>>,
     /// Whether the SQLCODE is written there.
     pub tells_code: bool,
-    /// The host variables which a CALL sets.
-    pub sets: Vec<(ItemName, Value)>,
+    /// The host variables which a CALL or a block of PL/SQL sets; `None` is NULL, which sets the
+    /// indicator to -1 (Pro*COBOL Programmer's Guide 10.2, 6-2).
+    pub sets: Vec<(ItemName, Option<Value>)>,
     /// Pro*COBOL: the cursor variables which a block of PL/SQL opens, with the rows of their
     /// queries (Pro*COBOL Programmer's Guide 10.2, 6-23 to 6-25).
     pub opens: Vec<(ItemName, Rc<[Vec<Cell>]>)>,
@@ -478,11 +479,14 @@ pub fn words(text: &str) -> Vec<String> {
 pub struct Database {
     /// A connect string, such as `//localhost:1521/FREEPDB1`.
     pub default: Option<String>,
+    /// `plsql = "interpreter"`: the interpreter of PL/SQL executes the blocks of PL/SQL, and the
+    /// database the other statements; `plsql = "database"`, the default, the database all.
+    pub interpreter: bool,
 }
 
 impl Answer {
     /// What a database gave to a statement.
-    pub fn of_database(rows: Option<Vec<Vec<Cell>>>, sets: Vec<(ItemName, Value)>, ending: Ending) -> Answer {
+    pub fn of_database(rows: Option<Vec<Vec<Cell>>>, sets: Vec<(ItemName, Option<Value>)>, ending: Ending) -> Answer {
         let rows = rows.map(Rc::from);
         Answer { statement: Vec::new(), with: Vec::new(), line: 0, repeats: false, rows, columns: None, tells_code: true, sets, opens: Vec::new(), result_sets: Vec::new(), ending }
     }
@@ -747,16 +751,21 @@ impl Description {
                 self.other_sql = Some(ending);
             }
             "database" => {
-                let (mut kind, mut default) = (None, None);
+                let (mut kind, mut default, mut interpreter) = (None, None, false);
                 for (key, item) in table(key, item)?.iter() {
                     match key {
                         "kind" => kind = Some(text(key, item)?),
                         "default" => default = Some(text(key, item)?),
+                        "plsql" => match text(key, item)?.as_str() {
+                            "interpreter" => interpreter = true,
+                            "database" => interpreter = false,
+                            other => return Err((format!("plsql {other} is not known: it can be \"database\" or \"interpreter\""), item.span())),
+                        },
                         _ => return Err(unknown(key, "database", item)),
                     }
                 }
                 match kind.as_deref() {
-                    Some("oracle") => self.database = Some(Database { default }),
+                    Some("oracle") => self.database = Some(Database { default, interpreter }),
                     Some(other) => return Err((format!("the kind of database {other} is not known: it can be \"oracle\""), item.span())),
                     None => return Err(("database needs kind, which can be \"oracle\"".into(), item.span())),
                 }
@@ -972,7 +981,7 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
                 let all = item.as_array().ok_or_else(wrong)?;
                 result_sets = all.iter().map(|set| rows_of(&Item::Value(set.clone())).map_err(|_| wrong())).collect::<Read<_>>()?;
             }
-            "sets" => sets = items(key, item)?,
+            "sets" => sets = items_or_null(key, item)?,
             "repeat" => repeats = yes_or_no(key, item)?,
             _ if ending.set(key, item)? => {}
             _ => return Err(unknown(key, "an answer of SQL", item)),
@@ -1120,6 +1129,21 @@ fn items(key: &str, item: &Item) -> Read<Vec<(ItemName, Value)>> {
     let one = |(name, value): (&str, &Item)| {
         let wrong = || (format!("{name} is not the name of an item, such as A, \"A OF B\" or \"A(1, 2)\""), value.span());
         Ok((item_name(name).ok_or_else(wrong)?, value_of(name, value)?))
+    };
+    table(key, item)?.iter().map(one).collect()
+}
+
+/// As [`items`], where an item can also get `{ null = true }`, which is `None`.
+fn items_or_null(key: &str, item: &Item) -> Read<Vec<(ItemName, Option<Value>)>> {
+    let one = |(name, value): (&str, &Item)| {
+        let wrong = || (format!("{name} is not the name of an item, such as A, \"A OF B\" or \"A(1, 2)\""), value.span());
+        let name_of = item_name(name).ok_or_else(wrong)?;
+        let is_null = value.as_value().and_then(Toml::as_inline_table).filter(|t| t.len() == 1).and_then(|t| t.get("null")).map(|n| n.as_bool() == Some(true));
+        match is_null {
+            Some(true) => Ok((name_of, None)),
+            Some(false) => Err((format!("{name} can be {{ null = true }}, but not {{ null = false }}"), value.span())),
+            None => Ok((name_of, Some(value_of(name, value)?))),
+        }
     };
     table(key, item)?.iter().map(one).collect()
 }

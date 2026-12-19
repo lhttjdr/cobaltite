@@ -643,6 +643,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "cobaltite-mcs",
+ "cobaltite-plsql",
  "cobaltite-rules",
  "cobaltite-runtime",
  "encoding_rs",
@@ -657,6 +658,7 @@ dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-kg",
+ "cobaltite-plsql",
  "cobaltite-rules",
  "cobaltite-stage",
 ]
@@ -780,7 +782,15 @@ dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-grammars",
+ "cobaltite-plsql",
  "cobaltite-runtime",
+]
+
+[[package]]
+name = "cobaltite-plsql"
+version = "0.1.0"
+dependencies = [
+ "toml_edit 0.25.21+spec-1.1.0",
 ]
 
 [[package]]
@@ -838,6 +848,7 @@ dependencies = [
 name = "cobaltite-terminal"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "portable-pty",
 ]
 
@@ -3161,8 +3172,6 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 [[package]]
 name = "oracle"
 version = "0.6.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3db40fe6e4df881b683691ade5ef1f7b1afd52aefa115581f7b92855524d7ec0"
 dependencies = [
  "cc",
  "odpic-sys",

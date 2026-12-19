@@ -237,6 +237,7 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
         _ if s.has_child("prompt") || s.has_child("connectReturning") => clause("WITH PROMPT and RETURNING of CONNECT"),
         _ if name == "describeStatement" && s.has_child("cursorName") => clause("DESCRIBE CURSOR"),
         _ if s.has_child("cursorScrolling") || s.has_child("cursorConcurrency") => clause("how the cursor scrolls, or its concurrency"),
+        _ if s.has_child("moreQueries") => clause("a cursor of several queries separated by \";\""),
         _ if s.child_named("queryExpression").is_some_and(|q| {
             ["callStatement", "execspStatement", "queryOdbcStatement", "insertStatement", "updateStatement", "deleteStatement"].iter().any(|n| q.has_child(n))
         }) =>
@@ -544,9 +545,9 @@ impl Lowerer<'_> {
             "updateStatement" | "deleteStatement" => s.child_named("targetTable").and_then(|t| t.child_named("subquery")),
             _ => None,
         };
-        let refused_by_database = match target_subquery {
+        let (refused_by_database, for_the_database) = match target_subquery {
             Some(subquery) => self.target_subquery(&s, &subquery)?,
-            None => None,
+            None => (None, None),
         };
         let describing = match s.name() {
             // For Pro*COBOL, INTO of DESCRIBE is the SQLDA of Oracle dynamic SQL Method 4.
@@ -645,16 +646,8 @@ impl Lowerer<'_> {
                 if describes_ansi.is_none() && describes_oracle.is_none() && (is_input || describes.is_none()) {
                     return unsupported(&s);
                 }
-                // The word is not a node.
-                let all = upper(&s);
-                let rest = all
-                    .trim_start_matches("DESCRIBE ")
-                    .trim_start_matches("BIND VARIABLES FOR ")
-                    .trim_start_matches("SELECT LIST FOR ")
-                    .trim_start_matches("INPUT ")
-                    .trim_start_matches("OUTPUT ");
-                let name = rest.split(" INTO ").next().and_then(|t| t.split(" USING ").next()).unwrap_or_default().replace(' ', "");
-                SqlAction::Describe { name }
+                let Some(name) = below(&s, "statementName") else { return unsupported(&s) };
+                SqlAction::Describe { name: upper(&name).replace(' ', "") }
             }
             "allocateDescriptorStatement" => SqlAction::AllocateDescriptor { name: self.ansi_descriptor(&s)?, most: self.ansi_most(&s)?, array },
             "deallocateDescriptorStatement" => SqlAction::DeallocateDescriptor { name: self.ansi_descriptor(&s)? },
@@ -784,6 +777,7 @@ impl Lowerer<'_> {
                 context: runtime_context,
                 source,
                 refused_by_database,
+                for_the_database,
                 encoding: self.source_encoding(),
             })),
             exec,
@@ -1144,21 +1138,24 @@ impl Lowerer<'_> {
     /// other functions are aggregates (those of the user, CREATE FUNCTION ... AGGREGATE USING) and
     /// what an UPDATE which refers to an expression does ("you cannot update base table rows"): for
     /// these the answer tells what happens.
-    fn target_subquery(&self, s: &Rc<Tree>, subquery: &Rc<Tree>) -> Result<Option<String>> {
+    ///
+    /// What the manual does not let this tell (FOR UPDATE, WITH READ ONLY, MODEL, ...) is the
+    /// second: the database decides, and without one the statement is refused when it is executed.
+    fn target_subquery(&self, s: &Rc<Tree>, subquery: &Rc<Tree>) -> Result<(Option<String>, Option<String>)> {
         if self.oracle.is_none() {
             return error(s, format!("not supported: {}, as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL", text_of(s)));
         }
-        let no = |why: &str| error(s, format!("not supported: {}, as the subquery of its table {why}", text_of(s)));
+        let unjudged = |why: &str| Ok((None, Some(format!("the subquery of its table {why}"))));
         fn has_unknown(node: &Rc<Tree>) -> bool {
             node.children().iter().any(|c| (c.is_node_named("unknown") && !c.all_text().trim().is_empty()) || has_unknown(c))
         }
-        let Some(select) = subquery.child_named("selectStatement") else { return no("is not a SELECT") };
+        let Some(select) = subquery.child_named("selectStatement") else { return unjudged("is not a SELECT") };
         // What is refused is so with whatever else is in it (such as PRIOR in CONNECT BY).
         match not_updatable(&select) {
-            Ok(Some(why)) => Ok(Some(format!("the subquery of its table {why}"))),
-            _ if has_unknown(subquery) => no("has something in it which is not understood"),
-            Err(why) => no(&why),
-            Ok(None) => Ok(None),
+            Ok(Some(why)) => Ok((Some(format!("the subquery of its table {why}")), None)),
+            _ if has_unknown(subquery) => unjudged("has something in it which is not understood"),
+            Err(why) => unjudged(&why),
+            Ok(None) => Ok((None, None)),
         }
     }
 
@@ -1741,10 +1738,20 @@ impl Lowerer<'_> {
             None => {
                 let (mut uses, mut into) = (Vec::new(), Vec::new());
                 self.hosts(&query, false, &mut uses, &mut into)?;
+                // Several queries of OpenESQL are one text, whose result sets after the first the
+                // answer of OPEN has (GUID-F76DC9CA of Visual COBOL 11.0).
+                let more = d.child_named("moreQueries");
+                if let Some(more) = &more {
+                    self.hosts(more, false, &mut uses, &mut into)?;
+                }
                 if uses.iter().any(|h| h.occurs.is_some()) {
                     return error(d, format!("not supported: the cursor {name}, as it has tables"));
                 }
-                Query::Text { text: text_of(&query), uses }
+                let text = match &more {
+                    Some(more) => format!("{} {}", text_of(&query), text_of(more)),
+                    None => text_of(&query),
+                };
+                Query::Text { text, uses }
             }
         };
         let at = match (at_of(d), &query) {

@@ -521,6 +521,7 @@ impl<'a> Gen<'a> {
                 external_files,
                 name: p.name.clone(),
                 rules: p.rules,
+                windows: p.windows,
                 comma_is_point: p.comma_is_point,
                 ebcdic: p.ebcdic,
                 collation: p.collation.as_deref().cloned(),
@@ -1913,6 +1914,11 @@ impl<'a> Gen<'a> {
                 self.display(text);
                 let program = self.program;
                 self.line(format!("call void @cbl_pause(ptr %ctx, i32 {program})"));
+            }
+            // [MF] SWITCH-TYPE"1": with more than one program a switch which one sets is its own, which the
+            // switches of the run here are not (HRCDRHCDIR6V).
+            Operation::Switch { .. } if self.programs[self.program].own_switches && self.programs.len() > 1 => {
+                self.refuse("SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program");
             }
             Operation::Switch { number, on } => self.line(format!("call void @cbl_set_switch(ptr %ctx, i32 {number}, i1 {on})")),
             Operation::SortBegin { file, after } => {

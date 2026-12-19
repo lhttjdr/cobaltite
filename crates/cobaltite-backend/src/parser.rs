@@ -220,9 +220,8 @@ impl Parser for GrammarParser {
             })
             .unwrap_or_default();
         // Lines of which it is not known what they are: a program with them is not executed.
-        let mut unclear: Vec<String> =
-            parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default();
-        unclear.extend(parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default());
+        let unclear: Vec<String> =
+            parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
         for problem in unclear {
             if opts.executing {
                 accepted = false;
@@ -230,6 +229,10 @@ impl Parser for GrammarParser {
             } else {
                 parse.messages().warn(None, problem);
             }
+        }
+        // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
+        if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
+            parse.messages().warn(None, cut);
         }
         parse.done();
 

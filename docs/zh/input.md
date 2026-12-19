@@ -64,7 +64,19 @@ WS-RATE = 1.0825
 
 ## 源程序的编码
 
-`--encoding Shift_JIS`（或项目的 `encoding`，或 `COBALTITE_ENCODING`）给出读取源程序和副本文件所用的编码，默认是 UTF-8。字母数字字面量的字节就是它在源程序中的字节，在 VALUE、MOVE 和比较中也是如此；`DISPLAY` 和文件按原样输出数据项的字节，不做转换。以下情况会被拒绝，因为这时源程序的字节无法得知：字面量中有不是该编码字符的字节，例如没有 `--encoding` 时把 Shift_JIS 文件当作 UTF-8 读取；以及该编码中有不止一种字节序列表示的字符，例如 Shift_JIS 的 NEC 选定 IBM 扩展字符（X'ED40' 和 X'FA5C' 都是 U+7E8A）。N 和 G 字面量以及 Micro Focus 的 `PIC N` 不受此影响。Pro*COBOL 宿主变量的文本则使用 NLS_LANG 的字符集，见 [Pro*COBOL 的 SQLCA 与回答](#procobol-的-sqlca-与回答)。同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。Micro Focus 的 `SOURCE-ENCODING` 和 `RUNTIME-ENCODING` 见 [compatibility.md](compatibility.md)。
+`--encoding Shift_JIS`（或项目的 `encoding`，或 `COBALTITE_ENCODING`）给出读取源程序和副本文件所用的编码，默认是 UTF-8。
+
+- 字母数字字面量的字节就是它在源程序中的字节，在 VALUE、MOVE 和比较中也是如此；`DISPLAY` 和文件按原样输出数据项的字节，不做转换。
+- N 和 G 字面量以及 Micro Focus 的 `PIC N` 不受此影响。
+- Pro*COBOL 宿主变量的文本则使用 NLS_LANG 的字符集，见 [Pro*COBOL 的 SQLCA 与回答](#procobol-的-sqlca-与回答)。
+- Micro Focus 的 `SOURCE-ENCODING` 和 `RUNTIME-ENCODING` 见 [compatibility.md](compatibility.md)。
+
+以下情况会被拒绝，因为这时源程序的字节无法得知：
+
+- 字面量中有不是该编码字符的字节，例如没有 `--encoding` 时把 Shift_JIS 文件当作 UTF-8 读取；
+- 该编码中有不止一种字节序列表示的字符，例如 Shift_JIS 的 NEC 选定 IBM 扩展字符（X'ED40' 和 X'FA5C' 都是 U+7E8A）。
+
+同一程序的源文件编码不同时，`cobaltite java` 会拒绝，因为它把所有源文件的字面量按同一种编码转换。
 
 ## 按键
 
@@ -193,7 +205,7 @@ rows = [["SMITH"]]
 
 ### 多行，以及非下一行
 
-带 `PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE` 和 `RELATIVE` 的 `FETCH` 需要带 `SCROLL` 的游标。越过两端的 `FETCH` 之后游标所在的位置，按 Db2 的 SQL Reference 处理。该文档对最后一行之后的 `NEXT` 和第一行之前的 `PRIOR` 给出了两种说法，所以此时与之相关的 `FETCH` 需要自己的条目。
+带 `PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE` 和 `RELATIVE` 的 `FETCH` 需要带 `SCROLL` 的游标。Pro\*COBOL 的可滚动游标，用应答时和用数据库时一样，按 OCI（见下面“Pro\*COBOL 的数据库”）。其他的越过两端的 `FETCH` 之后游标所在的位置，按 Db2 的 SQL Reference 处理。该文档对最后一行之后的 `NEXT` 和第一行之前的 `PRIOR` 给出了两种说法，所以此时与之相关的 `FETCH` 需要自己的条目。
 
 | | Db2：`FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle 和 HiRDB：带表的 `FETCH C INTO ...` |
 | --- | --- | --- |
@@ -213,11 +225,83 @@ rows = [["SMITH"]]
 
 ### Pro*COBOL 的关键字用作名字
 
-变量可以取 Pro*COBOL 关键字之一作为名字（G 附录 B，B-1 到 B-3；共 256 个词，10.1、10.2 和 11.2 相同）。附录 B 说这样的名字不能「用作程序中的变量」，但 2-5 说「任何合法的 COBOL 标识符都可以用作宿主变量标识符」，而且手册自己的程序和示例就用这些名字声明变量，并在 SQL 中使用：示例程序 ORACON（10.1、10.2、11.2 和 26 的第 12 章）中的 `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、示例程序 10（11-33）中的 `PRECISION` 和 `SCALE`、`FILENAME` 和 `DIRECTORY`（13-6、13-19）、`DATA`（10-15），以及 `HOUR` 和 `MINUTE`（4-17）。因此不拒绝它们。「如果用作数据库对象（如列）的名字，可能会出错」（B-1）说的是数据库，这里没有数据库。
+变量可以取 Pro*COBOL 关键字之一作为名字（G 附录 B，B-1 到 B-3；共 256 个词，10.1、10.2 和 11.2 相同）；这样的名字不被拒绝。
 
-所有版本都一样（2026-12-18 检查）：这条规则在 8.1.5 到 9.2 的 Programmer's Guide 附录 C（8.1.5 和 8.1.6 为「should not be used」，从 9.0 起为「cannot」）和 10.1 到 26 的附录 B 中，这些列表都有 HOUR、PRECISION、SCALE 和 CONTEXT；而 8.0.5 到 26 的指南在示例中都有宿主变量 HOUR、PRECISION 和 SCALE，从 8.1.6 起还有 `:CONTEXT`。8.0.5 的指南只列出 Oracle8 的保留字（附录 C），针对「database objects」；Precompilers 1.8 Programmer's Guide（附录 B）列出 Oracle 的保留字（「cannot be redefined」）和它的关键字（「can be redefined」）；两者都没有这条规则。程序的名字：「Reserved Namespaces」的表 B-1（B-3）要求「avoid」以 Oracle 库的名字开头（O、S、L、NS 等）的子程序名，「because of potential name conflicts」，指链接时；它没有列出具体符号，这些名字不会被拒绝。
+- 附录 B 说这样的名字不能「用作程序中的变量」，但 2-5 说「任何合法的 COBOL 标识符都可以用作宿主变量标识符」。
+- 手册自己的程序和示例就用这些名字声明变量，并在 SQL 中使用：示例程序 ORACON（10.1、10.2、11.2 和 26 的第 12 章）中的 `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、示例程序 10（11-33）中的 `PRECISION` 和 `SCALE`、`FILENAME` 和 `DIRECTORY`（13-6、13-19）、`DATA`（10-15），以及 `HOUR` 和 `MINUTE`（4-17）。
+- 「如果用作数据库对象（如列）的名字，可能会出错」（B-1）说的是数据库，这里没有数据库。
 
-在 SQL 中，Pro\*COBOL 不接受作为名字的是 PL/SQL 的保留字：它「generates an error when PL/SQL reserved words are used in SQL statements」，除非放在双引号中（SQLCHECK：10.2 版 Programmer's Guide 14-28，8.1.5 到 26 相同；8.0.5 版 7-35 和 Precompilers 1.8 Programmer's Guide 第 6 章，条件是 SQLCHECK=SYNTAX 或 SEMANTICS，默认为 SYNTAX）。1.8 和 8.0.5 的 SQLCHECK=NONE 写在 `precompiler-options` 中、用 `--precompiler-option` 给出，或写在 EXEC ORACLE OPTION 中（从该处起生效）时，不报告它们；从 8.1.5 起 SQLCHECK 没有 NONE（10.2 版 14-28），因此会被拒绝；程序中的 SQLCHECK 不能高于程序外给出的（8.0.5 版 7-35）。用 `--sql oracle` 时，严格模式按同一发行版的 PL/SQL 列表报告它们：PL/SQL User's Guide and Reference 2.3（对应 1.8）、8.0、8.1.5、8.1.6（对应 8.1.6 和 8.1.7）、9.0.1 和 9.2（对应 9.2 和 10.1）的附录 E 或 F，10.2 的表 D-1，以及 PL/SQL Language Reference 11.1 和 11.2 到 26 的表 D-1（85 个词，各版相同）。9.0.1 的列表在 HTML、PDF 和 Wayback Machine 的副本中都在 TYPE 之后、"UI" 处中断；到此为止它与 9.2 的列表逐词相同，而 9.2 在 TYPE 之后的 21 个词在 8.1.6 和 9.2 的列表中都有，所以 9.0 也采用它们。2.3 的列表是图片。只在名字指数据库对象的位置报告：表、其模式和别名、列的别名，以及 DECLARE TABLE、INSERT 和 SET 列表中的列，以及表达式中的列；作为保留字的伪列和无参数函数不报告，即 CURRVAL、LEVEL、NEXTVAL、ROWID（也包括表名之后的）、ROWLABEL、ROWNUM、SYSDATE、UID 和 USER（Precompilers 1.8 Programmer's Guide 表 3-2 和表 3-3）；宿主变量和 PL/SQL 中的也不报告。后来版本的伪列和函数，如 ORA_ROWSCN 或 SYSTIMESTAMP，不是保留字，列可以用它们作名字。
+所有版本都一样（2026-12-18 检查）：
+
+- 这条规则在 8.1.5 到 9.2 的 Programmer's Guide 附录 C（8.1.5 和 8.1.6 为「should not be used」，从 9.0 起为「cannot」）和 10.1 到 26 的附录 B 中，这些列表都有 HOUR、PRECISION、SCALE 和 CONTEXT。
+- 8.0.5 到 26 的指南在示例中都有宿主变量 HOUR、PRECISION 和 SCALE，从 8.1.6 起还有 `:CONTEXT`。
+- 8.0.5 的指南只列出 Oracle8 的保留字（附录 C），针对「database objects」；Precompilers 1.8 Programmer's Guide（附录 B）列出 Oracle 的保留字（「cannot be redefined」）和它的关键字（「can be redefined」）；两者都没有这条规则。
+
+程序的名字也不被拒绝：「Reserved Namespaces」的表 B-1（B-3）要求「avoid」以 Oracle 库的名字开头（O、S、L、NS 等）的子程序名，「because of potential name conflicts」，指链接时；它没有列出具体符号。
+
+#### SQL 中的 PL/SQL 保留字
+
+在 SQL 中，Pro\*COBOL 不接受作为名字的是 PL/SQL 的保留字：它「generates an error when PL/SQL reserved words are used in SQL statements」，除非放在双引号中（SQLCHECK：10.2 版 Programmer's Guide 14-28，8.1.5 到 26 相同；8.0.5 版 7-35 和 Precompilers 1.8 Programmer's Guide 第 6 章，条件是 SQLCHECK=SYNTAX 或 SEMANTICS，默认为 SYNTAX）。
+
+- 1.8 和 8.0.5 的 SQLCHECK=NONE 写在 `precompiler-options` 中、用 `--precompiler-option` 给出，或写在 EXEC ORACLE OPTION 中（从该处起生效）时，不报告它们。
+- 从 8.1.5 起 SQLCHECK 没有 NONE（10.2 版 14-28），因此会被拒绝。
+- 程序中的 SQLCHECK 不能高于程序外给出的（8.0.5 版 7-35）。
+
+用 `--sql oracle` 时，严格模式按同一发行版的 PL/SQL 列表报告它们：
+
+- PL/SQL User's Guide and Reference 2.3（对应 1.8）、8.0、8.1.5、8.1.6（对应 8.1.6 和 8.1.7）、9.0.1 和 9.2（对应 9.2 和 10.1）的附录 E 或 F，10.2 的表 D-1；
+- PL/SQL Language Reference 11.1 和 11.2 到 26 的表 D-1（85 个词，各版相同）。
+
+9.0.1 的列表在 HTML、PDF 和 Wayback Machine 的副本中都在 TYPE 之后、"UI" 处中断；到此为止它与 9.2 的列表逐词相同，而 9.2 在 TYPE 之后的 21 个词在 8.1.6 和 9.2 的列表中都有，所以 9.0 也采用它们。2.3 的列表是图片。
+
+报告的位置：
+
+- 只在名字指数据库对象的位置报告：表、其模式和别名、列的别名，以及 DECLARE TABLE、INSERT 和 SET 列表中的列，以及表达式中的列。
+- 不报告：作为保留字的伪列和无参数函数，即 CURRVAL、LEVEL、NEXTVAL、ROWID（也包括表名之后的）、ROWLABEL、ROWNUM、SYSDATE、UID 和 USER（Precompilers 1.8 Programmer's Guide 表 3-2 和表 3-3）；宿主变量；PL/SQL 中的名字。
+- 后来版本的伪列和函数，如 ORA_ROWSCN 或 SYSTIMESTAMP，不是保留字，列可以用它们作名字。
+
+### Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN
+
+`EXEC SQL VAR` 为宿主变量指定 Pro*COBOL 的外部数据类型（G 4-34 至 4-36、E-66），改变它发送和接收时的转换。`PIC N` 或 `PIC G` 的宿主变量不能有 VAR。
+
+- `CHARF` 保留尾随空格，`VARCHAR2` 去掉它们，`STRING` 和 `CHARZ` 以 LOW-VALUE 结尾，`RAW` 按原样收发字节。
+- `VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 在数据前有长度字段（可由组的第一个数据项保存）。
+- `DECIMAL` 和 `DISPLAY` 的 scale 对数值舍入。
+- ANSI 动态 SQL 在未设置 `TYPE` 和 `LENGTH` 时取 VAR 的类型码和长度。
+- `NUMBER` 和 `VARNUM` 存放 Oracle 数值的内部格式（一个指数字节和最多 20 个百进制数字，G 8.0.5 4-13，10.2 的 4-38 Table 4-13），描述中的数放入其中。只设置数值本身的字节，VARNUM 前面再加一个长度字节，其余字节保持原样。输入时 NUMBER 取宿主变量的全部字节，VARNUM 取长度字节所说的字节数。
+- `DATE` 存放 4-4 Table 4-3 的 7 个字节，描述中的文本 `YYYY-MM-DD` 或 `YYYY-MM-DD HH:MI:SS` 放入其中（负的年份是公元前），输入时给出 `YYYY-MM-DD HH:MI:SS`。
+- `{ hex = ... }` 把它的字节原样放入其中任何一种。
+- `ROWID` 保持描述和宿主变量的字节不变：手册说对其内容“不能作任何假定”（10.2，4-7），其大小因系统而异（8.0.5，4-14）。
+- 因为没有字符集之间的转换，`CONVBUFSZ` 不起作用。
+
+`EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。
+
+- `EXECUTE ... USING` 中有一个宿主表带 `ARRAYLEN ... EXECUTE` 时，其中每个宿主变量都必须是这样的表或标量，否则程序有错，因为 Pro*COBOL 在预编译时报错（6-13）。
+- PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中的宿主表整体传入，或按 ARRAYLEN 所说的元素个数传入，块只执行一次（6-11、6-12）：`with` 给出各元素，写作 `NAMES(1)`。
+- 手册中这样的表只作输入，所以用 `sets` 设置它的回答会被拒绝。
+
+交回 NULL 的 PL/SQL 块或 `CALL`，在 `sets` 中写 `{ null = true }`，例如 `sets = { COMM = { null = true } }`。有 `[database]` 时也一样。
+
+- 有指示变量时，宿主变量保持原样，指示变量得到 -1；交回值时则设为 0（G 6-2、6-9）。
+- 没有指示变量时是 ORA-01405，SQLSTATE 22002，与 UNSAFE_NULL 无关，因为该选项“has no effect on host variables in an embedded PL/SQL block”（14-30）。该宿主变量保持原样。手册没有说明此时块的其他宿主变量得到什么，所以一个也不设置；程序在给它们赋值之前使用其中之一，解释器就结束程序（同时还交回其他宿主变量的块，编译后的程序会拒绝）。
+
+Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
+
+宿主变量是组时，其指示变量可以是组（可以比数据项少，对应前面的数据项），也可以是基本指示变量表；宿主表是组时，可以是一个基本指示变量表（G 4-20、7-15）。基本宿主表的更短基本指示变量表仍会被拒绝。
+
+`EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE` 和 `COMMENT ON` 都会被解析；其中 AUDIT、NOAUDIT、ANALYZE 和 COMMENT 是数据定义语句，像其他数据定义语句一样在前后提交事务（SQL Language Reference 23，第 10 章）。
+
+解释器和编译路径都有 `CALL "SQLGLM"` 和 `CALL "SQLGLS"` 这两个例程：
+
+- `CALL "SQLGLM"` 给出最后一条带 `message` 的回答的消息全文（`SQLERRMC` 保存前 70 字节，`SQLERRML` 是它们的长度），按 MAX-SIZE 截断且最多 512 字节，在 MSG-TEXT 中补空格，长度放入 MSG-LENGTH。8.0.5 至 26 的 Programmer's Guide 没有给出超出 SQLERRMC 的消息格式；消息就是描述中的 `message`。
+- `CALL "SQLGLS"` 给出最近解析的 SQL 语句的文本——PREPARE 后的预备语句文本，或 EXECUTE IMMEDIATE 和 EXECUTE 的动态语句文本——在 SQLSTM 中补空格，长度放入 STMLEN（没有语句或参数无效时为 0），SQLFC 放入 Table 8-8 的 SQL 功能码（CONNECT、COMMIT、FETCH、ROLLBACK 和 RELEASE 为 0）。
+
+没有 `message` 时，以“no data found”结束的语句（SQLCODE +1403，MODE=ANSI 时为 +100）在 SQLERRMC 中得到 `ORA-01403: no data found`，SQLERRML 为其长度，回答和 `[database]` 都如此：
+
+- SQLERRMC 保存“the message text for the error code stored in SQLCODE”（Programmer's Guide 12.2，8-9、8-13；8.0.5 和 26 相同）。
+- 文本出自 Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）和 21（72-59），各版相同。
+
+以 `BEGIN` 或 `DECLARE` 开头的动态 SQL 文本是 PL/SQL 块：在 `PREPARE` 和 `EXECUTE ... USING` 中，宿主变量都在 USING 中，回答用 `sets` 传回输出宿主变量，名字可以用 USING 的宿主变量名或块中的占位符名；块中的表由其中的语句找出（G 9-22）。
 
 ### Pro*COBOL 的伪类型
 
@@ -247,7 +331,12 @@ EMP-CURSOR = [["ADAMS"], ["BLAKE"]]
 
 ### Pro*COBOL 的 LOB
 
-`SQL-BLOB`、`SQL-CLOB` 或 `SQL-NCLOB` 的定位器由 `ALLOCATE` 得到一个空的 LOB（13-5）；`SQL-BFILE` 的定位器在 `LOB FILE SET` 或某个语句给它文件之前没有文件（13-6）。把 LOB 取进这种宿主变量的语句，从它的回答中取值：CLOB 或 NCLOB 是文本，BLOB 是文本或 `{ hex = "..." }`，BFILE 是 `"directory/filename"`，在第一个 `/` 处分开。NULL 是未初始化的定位器，不需要指示变量（13-8）。反过来，`VALUES` 或 `WITH` 中的定位器给数据库的是 CLOB 的文本、BLOB 的字节的十六进制（每个字节两位大写数字）或 `directory/filename`，未初始化时为 NULL。`SQL-ROWID` 的宿主变量同样保存回答给它的文本。PL/SQL 块（包括动态 SQL 的块）通过其回答的 `sets` 设置定位器，作为 OUT 或 IN OUT 参数；手册规定经 LOB Buffering Subsystem 写过且未 flush 的定位器只能作为 IN 参数，这意味着定位器可以作为 OUT 参数（13-7）。这样的定位器，以及对启用了缓冲的定位器执行 `SELECT`，会使运行停止。
+`SQL-BLOB`、`SQL-CLOB` 或 `SQL-NCLOB` 的定位器由 `ALLOCATE` 得到一个空的 LOB（13-5）；`SQL-BFILE` 的定位器在 `LOB FILE SET` 或某个语句给它文件之前没有文件（13-6）。NULL 是未初始化的定位器，不需要指示变量（13-8）。
+
+- 把 LOB 取进这种宿主变量的语句，从它的回答中取值：CLOB 或 NCLOB 是文本，BLOB 是文本或 `{ hex = "..." }`，BFILE 是 `"directory/filename"`，在第一个 `/` 处分开。
+- 反过来，`VALUES` 或 `WITH` 中的定位器给数据库的是 CLOB 的文本、BLOB 的字节的十六进制（每个字节两位大写数字）或 `directory/filename`，未初始化时为 NULL。
+- `SQL-ROWID` 的宿主变量同样保存回答给它的文本。
+- PL/SQL 块（包括动态 SQL 的块）通过其回答的 `sets` 设置定位器，作为 OUT 或 IN OUT 参数；手册规定经 LOB Buffering Subsystem 写过且未 flush 的定位器只能作为 IN 参数，这意味着定位器可以作为 OUT 参数（13-7）。这样的定位器，以及对启用了缓冲的定位器执行 `SELECT`，会使运行停止。
 
 BFILE 的文件写在输入的描述中，按 `LOB FILE SET` 或 `BFILENAME` 给出的 `DIRECTORY` 别名和 `FILENAME` 查找，两者必须完全相同，大小写也要相同：
 
@@ -270,29 +359,31 @@ LOB 语句（13-8 到 13-19、E-42 到 E-50）不访问数据库就执行。数�
 - `DESCRIBE` 把各属性放入对应的宿主变量，SQLERRD(3) 给出个数（13-18、13-19）。`DIRECTORY` 和 `FILENAME` 被截断以适应宿主变量，此时其指示变量得到原来的长度。`CHUNKSIZE` 被拒绝，因为它由数据库决定。
 - `ENABLE BUFFERING`、`DISABLE BUFFERING` 和 `FLUSH BUFFER` 记录是否启用了缓冲；写入立即生效，但与 LOB Buffering Subsystem 一样，对这种定位器执行 `ASSIGN`、`READ`、`WRITE` 以外的语句、写到末尾之后、在 `FLUSH` 之前 `DISABLE BUFFERING` 以及在 `FLUSH` 之前 `COMMIT` 都被拒绝（13-7、13-11）。
 
-手册称为错误、但没有说是哪个错误的，会使运行停止：未初始化的 LOB 或 BFILE；未分配的定位器；`APPEND`、`ASSIGN` 和 `COPY` 中类型不同；只用于内部 LOB 的地方用了 BFILE，或反之；写入以 READ ONLY 打开的 LOB 或写入 BFILE；关闭没有打开的东西；LOB 打开时 `COMMIT`（13-9）；以及一个语句中混用不同数据库的定位器（13-7）。手册没有说明的情况也使运行停止：修改 `ALLOCATE` 给出的、不属于任何表的空 LOB；修改其行没有被锁定的表中的 LOB（锁定由 `FOR UPDATE`，或由给出它的 `RETURNING` 所在的 `INSERT` 或 `UPDATE` 完成，13-5）；在其事务由 `COMMIT`、`ROLLBACK` 或数据定义语句结束之后使用表中 LOB 的定位器（13-3）；以及打开已经打开的东西。`ROLLBACK` 丢弃打开着的 LOB（13-9）。超过 4 GB 的数量或偏移量也是错误（13-7）。
+手册称为错误、但没有说是哪个错误的，会使运行停止：
+
+- 未初始化的 LOB 或 BFILE；未分配的定位器；
+- `APPEND`、`ASSIGN` 和 `COPY` 中类型不同；
+- 只用于内部 LOB 的地方用了 BFILE，或反之；
+- 写入以 READ ONLY 打开的 LOB 或写入 BFILE；
+- 关闭没有打开的东西；
+- LOB 打开时 `COMMIT`（13-9）；
+- 一个语句中混用不同数据库的定位器（13-7）；
+- 超过 4 GB 的数量或偏移量（13-7）。
+
+手册没有说明的情况也使运行停止：
+
+- 修改 `ALLOCATE` 给出的、不属于任何表的空 LOB；
+- 修改其行没有被锁定的表中的 LOB（锁定由 `FOR UPDATE`，或由给出它的 `RETURNING` 所在的 `INSERT` 或 `UPDATE` 完成，13-5）；
+- 在其事务由 `COMMIT`、`ROLLBACK` 或数据定义语句结束之后使用表中 LOB 的定位器（13-3）；
+- 打开已经打开的东西。
+
+`ROLLBACK` 丢弃打开着的 LOB（13-9）。
 
 ### Pro*COBOL 的 COMMIT
 
 `COMMIT` 的 `COMMENT 'text'` 和 `FORCE 'text' [, integer]` 是二选一，`RELEASE` 写在 `COMMIT [WORK]` 或 `COMMENT` 之后，不在 `FORCE` 之后（G E-11）：
 `COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`。
 带 `COMMENT` 的 `COMMIT` 与普通 `COMMIT` 一样结束当前事务；`COMMIT FORCE` 只提交处于 in-doubt 状态的那个事务，不影响当前事务，所以不会关闭 FOR UPDATE 的游标（G 3-17、E-11）。
-
-### Pro*COBOL 的 EXEC SQL VAR 与 ARRAYLEN
-
-`EXEC SQL VAR` 为宿主变量指定 Pro*COBOL 的外部数据类型（G 4-34 至 4-36、E-66），改变它发送和接收时的转换。`CHARF` 保留尾随空格，`VARCHAR2` 去掉它们，`STRING` 和 `CHARZ` 以 LOW-VALUE 结尾，`RAW` 按原样收发字节，`VARCHAR`、`VARRAW`、`LONG VARCHAR` 和 `LONG VARRAW` 在数据前有长度字段（可由组的第一个数据项保存），`DECIMAL` 和 `DISPLAY` 的 scale 对数值舍入。ANSI 动态 SQL 在未设置 `TYPE` 和 `LENGTH` 时取 VAR 的类型码和长度。`NUMBER` 和 `VARNUM` 存放 Oracle 数值的内部格式（一个指数字节和最多 20 个百进制数字，G 8.0.5 4-13，10.2 的 4-38 Table 4-13），描述中的数放入其中；只设置数值本身的字节，VARNUM 前面再加一个长度字节，其余字节保持原样。输入时 NUMBER 取宿主变量的全部字节，VARNUM 取长度字节所说的字节数。`DATE` 存放 4-4 Table 4-3 的 7 个字节，描述中的文本 `YYYY-MM-DD` 或 `YYYY-MM-DD HH:MI:SS` 放入其中（负的年份是公元前），输入时给出 `YYYY-MM-DD HH:MI:SS`。`{ hex = ... }` 把它的字节原样放入其中任何一种。`ROWID` 保持描述和宿主变量的字节不变：手册说对其内容“不能作任何假定”（10.2，4-7），其大小因系统而异（8.0.5，4-14）。因为没有字符集之间的转换，`CONVBUFSZ` 不起作用。`PIC N` 或 `PIC G` 的宿主变量不能有 VAR。
-
-`EXEC SQL ARRAYLEN` 指定保存宿主表长度的宿主变量（G 6-12、6-13）：语句使用那么多元素，表更短时则更少。`EXECUTE ... USING` 中有一个宿主表带 `ARRAYLEN ... EXECUTE` 时，其中每个宿主变量都必须是这样的表或标量，否则程序有错，因为 Pro*COBOL 在预编译时报错（6-13）。PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中的宿主表整体传入，或按 ARRAYLEN 所说的元素个数传入，块只执行一次（6-11、6-12）：`with` 给出各元素，写作 `NAMES(1)`。手册中这样的表只作输入，所以用 `sets` 设置它的回答会被拒绝。
-
-Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
-
-宿主变量是组时，其指示变量可以是组（可以比数据项少，对应前面的数据项），也可以是基本指示变量表；宿主表是组时，可以是一个基本指示变量表（G 4-20、7-15）。基本宿主表的更短基本指示变量表仍会被拒绝。
-
-`EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE` 和 `COMMENT ON` 都会被解析；其中 AUDIT、NOAUDIT、ANALYZE 和 COMMENT 是数据定义语句，像其他数据定义语句一样在前后提交事务（SQL Language Reference 23，第 10 章）。
-
-`CALL "SQLGLM"` 给出最后一条带 `message` 的回答的消息全文（`SQLERRMC` 保存前 70 字节，`SQLERRML` 是它们的长度），按 MAX-SIZE 截断且最多 512 字节，在 MSG-TEXT 中补空格，长度放入 MSG-LENGTH。`CALL "SQLGLS"` 给出最近解析的 SQL 语句的文本——PREPARE 后的预备语句文本，或 EXECUTE IMMEDIATE 和 EXECUTE 的动态语句文本——在 SQLSTM 中补空格，长度放入 STMLEN（没有语句或参数无效时为 0），SQLFC 放入 Table 8-8 的 SQL 功能码（CONNECT、COMMIT、FETCH、ROLLBACK 和 RELEASE 为 0）。解释器和编译路径都有这两个例程。8.0.5 至 26 的 Programmer's Guide 没有给出超出 SQLERRMC 的消息格式；消息就是描述中的 `message`。没有 `message` 时，以“no data found”结束的语句（SQLCODE +1403，MODE=ANSI 时为 +100）在 SQLERRMC 中得到 `ORA-01403: no data found`，SQLERRML 为其长度，因为 SQLERRMC 保存“the message text for the error code stored in SQLCODE”（Programmer's Guide 12.2，8-9、8-13；8.0.5 和 26 相同），回答和 `[database]` 都如此；文本出自 Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）和 21（72-59），各版相同。
-
-以 `BEGIN` 或 `DECLARE` 开头的动态 SQL 文本是 PL/SQL 块：在 `PREPARE` 和 `EXECUTE ... USING` 中，宿主变量都在 USING 中，回答用 `sets` 传回输出宿主变量，名字可以用 USING 的宿主变量名或块中的占位符名；块中的表由其中的语句找出（G 9-22）。
 
 ### DESCRIBE
 
@@ -308,8 +399,11 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 ### Pro*COBOL 的描述符
 
-使用 `--precompiler-option DYNAMIC=ANSI`（或 `MODE=ANSI`）时，Pro*COBOL 自行保存 ANSI 动态 SQL 的描述符：
-`ALLOCATE`、`DEALLOCATE`、`SET` 和 `GET DESCRIPTOR`，`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`，以及 `EXECUTE` 和 `OPEN` 的 `USING [SQL] DESCRIPTOR`，以及 `FETCH` 的 `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2，第 10 章）。`EXECUTE` 和 `OPEN` 的 `INTO DESCRIPTOR` 会被拒绝：手册没有说明 `RETURNING` 的宿主变量属于哪个描述符。没有该选项时它们会被拒绝。描述符在程序运行期间一直存在；`GLOBAL` 的对所有文件可见，`LOCAL` 的（默认）只对分配它的文件可见。
+使用 `--precompiler-option DYNAMIC=ANSI`（或 `MODE=ANSI`）时，Pro*COBOL 自行保存 ANSI 动态 SQL 的描述符（Pro\*COBOL Programmer's Guide 10.2，第 10 章）。没有该选项时它们会被拒绝。
+
+- 接受：`ALLOCATE`、`DEALLOCATE`、`SET` 和 `GET DESCRIPTOR`，`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`，以及 `EXECUTE` 和 `OPEN` 的 `USING [SQL] DESCRIPTOR`，以及 `FETCH` 的 `INTO [SQL] DESCRIPTOR`。
+- 拒绝：`EXECUTE` 和 `OPEN` 的 `INTO DESCRIPTOR`，因为手册没有说明 `RETURNING` 的宿主变量属于哪个描述符。
+- 描述符在程序运行期间一直存在；`GLOBAL` 的对所有文件可见，`LOCAL` 的（默认）只对分配它的文件可见。
 
 `DESCRIBE OUTPUT` 需要带 `columns` 的回答，每一列写明数据库对该列的说明：
 
@@ -322,18 +416,50 @@ columns = [
 ]
 ```
 
-`oracle-type` 是数据库给出的类型码：`TYPE_CODE=ORACLE` 时为 Oracle 类型，`TYPE_CODE=ANSI` 时为 Table 10-1 的 ANSI 码或 Oracle 码的相反数。`oracle-length` 是 `LENGTH`，NCHAR 时按字符计，其余按字节计。其余为可选项：`precision`、`scale`、`nullable`（列可以为 NULL 时为 1）、`octet-length`、`internal-length`、`character-set`、`national-character`（NCHAR 或 NVARCHAR2 为 2，字符列为 1，其余为 0）。一列要么写 Db2 的 `type` 和 `length`，要么写这些，不能都写。`DESCRIBE INPUT` 给出 `COUNT` 和绑定变量的名字，即语句文本中的写法。
+`oracle-type` 是数据库给出的类型码：`TYPE_CODE=ORACLE` 时为 Oracle 类型，`TYPE_CODE=ANSI` 时为 Table 10-1 的 ANSI 码或 Oracle 码的相反数。`oracle-length` 是 `LENGTH`，NCHAR 时按字符计，其余按字节计。其余为可选项：
 
-项的 DATA 按其 TYPE 转换，代码见 Table 11-2（11-12）：`TYPE_CODE=ORACLE` 时用这些代码，`TYPE_CODE=ANSI` 时用 Table 10-1（10-3）的代码或 Oracle 代码的相反数。对 `PIC X(n)` 的宿主变量，VARCHAR（9）和 VARRAW（15）在数据前有 2 字节的长度字段，LONG VARCHAR（94）和 LONG VARRAW（95）有 4 字节的，RAW（23）和 LONG RAW（24）则是原样的字节（4-6 到 4-8），与 `EXEC SQL VAR` 给出的相同。按值语义时，TYPE 必须在 DATA 之前设置。以下内容会被拒绝，因为手册没有说明：
+- `precision`、`scale`；
+- `nullable`（列可以为 NULL 时为 1）；
+- `octet-length`、`internal-length`、`character-set`；
+- `national-character`（NCHAR 或 NVARCHAR2 为 2，字符列为 1，其余为 0）。
+
+一列要么写 Db2 的 `type` 和 `length`，要么写这些，不能都写。`DESCRIBE INPUT` 给出 `COUNT` 和绑定变量的名字，即语句文本中的写法。
+
+项的 DATA 按其 TYPE 转换，代码见 Table 11-2（11-12）：`TYPE_CODE=ORACLE` 时用这些代码，`TYPE_CODE=ANSI` 时用 Table 10-1（10-3）的代码或 Oracle 代码的相反数。按值语义时，TYPE 必须在 DATA 之前设置。对 `PIC X(n)` 的宿主变量，与 `EXEC SQL VAR` 给出的相同（4-6 到 4-8）：
+
+- VARCHAR（9）和 VARRAW（15）在数据前有 2 字节的长度字段；
+- LONG VARCHAR（94）和 LONG VARRAW（95）有 4 字节的；
+- RAW（23）和 LONG RAW（24）则是原样的字节。
+
+以下内容会被拒绝，因为手册没有说明：
 
 - NUMBER（2）、VARNUM（6）和 DATE（12），它们的 Oracle 内部格式没有对应的 COBOL 数据类型（Table 4-3，4-4）；以及 ANSI 类型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE 和 CHARACTER VARYING，因为手册没有说它们对应哪种 COBOL 数据类型；
 - `TYPE_CODE=ANSI` 时没有值的 LENGTH（手册中没有默认长度）；VARCHAR2（1）和 LONG（8）以外的 RETURNED_LENGTH，因为它「对定长字符类型未定义」（10-12、10-19）；`PIC S9(9) COMP` 的 RETURNED_LENGTH，10-4 不允许而 10-6 的示例用了它；
-- 运行时错误是什么：分配已分配的描述符、释放未分配的描述符（10-10、10-11），n 大于 COUNT 的 SET VALUE n，COUNT 不等于绑定变量个数的描述符用于 OPEN 或 EXECUTE，语句有绑定变量却没有 USING 的 OPEN（10-18），以及不大于 0 的项号（10-11）。Table 8-4 有「07008 invalid descriptor count」和「07009 invalid descriptor index」，但没有说哪些语句给出它们。查过 8.1.5 到 26 各版 Programmer's Guide（第 10 章、附录 E、Table 8-4）、Release Notes 12.1 到 23、Getting Started 8.1.6 到 10.2、Pro\*COBOL Supplement 和 Pro\*C/C++ Programmer's Guide 1.8，以及 SQL Language Reference 19、23 和 26；
+- 运行时错误是什么：分配已分配的描述符、释放未分配的描述符（10-10、10-11），n 大于 COUNT 的 SET VALUE n，COUNT 不等于绑定变量个数的描述符用于 OPEN 或 EXECUTE，语句有绑定变量却没有 USING 的 OPEN（10-18），以及不大于 0 的项号（10-11）。Table 8-4 有「07008 invalid descriptor count」和「07009 invalid descriptor index」，但没有说哪些语句给出它们。
+  - 查过 8.1.5 到 26 各版 Programmer's Guide（第 10 章、附录 E、Table 8-4）、Release Notes 12.1 到 23、Getting Started 8.1.6 到 10.2、Pro\*COBOL Supplement 和 Pro\*C/C++ Programmer's Guide 1.8，以及 SQL Language Reference 19、23 和 26；
 - EXECUTE 和 OPEN 的 INTO DESCRIPTOR，它用于 DML 的 returning 子句（10-17、10-18）：没有手册说明 RETURNING 的宿主变量属于哪个描述符，也没有示例（Programmer's Guide 8.0.5 到 26、SQL Language Reference 19、23 和 26、Pro\*C/C++ Programmer's Guide 19）。
 
 `FETCH ... USING DESCRIPTOR` 按 `INTO DESCRIPTOR` 处理：10-7 的示例写 USING，10-19 的语法写 INTO。
 
-Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名字不带冒号和引号： `DESCRIBE [SELECT LIST FOR] statement INTO group`、 `DESCRIBE BIND VARIABLES FOR statement INTO group`，以及 `OPEN`、 `EXECUTE` 和 `FETCH` 的 `USING DESCRIPTOR group`（Pro\*COBOL Programmer's Guide 10.2，第 11 章）。 `DESCRIBE BIND VARIABLES FOR` 从已准备语句的文本中取得占位符的名字，所以不需要回答。 `DESCRIBE SELECT LIST FOR` 需要带 `columns` 的回答，与 `DESCRIBE OUTPUT` 相同；对 SQLDA 而言 `nullable` 是必需的，NUMBER 列还需要 `precision` 和 `scale`。 `OPEN` 和 `EXECUTE ... USING DESCRIPTOR` 从 SQLDA 指向的缓冲区读取绑定变量的值，并按语句文本中的名字匹配回答； `FETCH ... USING DESCRIPTOR` 按 SQLDA 给出的类型和长度把各行放入这些缓冲区。外部数据类型 NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94) 和 LONG VARRAW (95) 的缓冲区，格式与 EXEC SQL VAR 给出的相同（11-12 的 Table 11-2 为此指向第 4 章），VARCHAR 等的长度字段在缓冲区之内；所以未经强制转换的 NUMBER 列按 Oracle 的内部格式取出（11-14）。DECIMAL (7) 需要转换格式串：SELDFMT 或 BNDDFMT 中的地址处放 `PP.+SS` 或 `PP.-SS`，长度在 SELDFMTL 或 BNDDFMTL，给出精度和小数位数（11-7、11-8）；格式串只对它读取，因为手册说格式串只用于压缩十进制，负的小数位数会被拒绝。STRING (5) 和 CHARZ (97) 会被拒绝，因为 Table 11-2 说它们只用于 EXEC SQL VAR；UNSIGNED (68) 因为该表写明不支持；DISPLAY (91) 因为 SQLDA 中没有它的小数位数。
+#### Method 4 的 SQLDA
+
+Oracle 动态 SQL Method 4 的 SQLDA 是程序自身声明的一个组项，名字不带冒号和引号（Pro\*COBOL Programmer's Guide 10.2，第 11 章）：
+
+- `DESCRIBE [SELECT LIST FOR] statement INTO group` 和 `DESCRIBE BIND VARIABLES FOR statement INTO group`；
+- `OPEN`、`EXECUTE` 和 `FETCH` 的 `USING DESCRIPTOR group`。
+
+这些语句的数据从哪里来：
+
+- `DESCRIBE BIND VARIABLES FOR` 从已准备语句的文本中取得占位符的名字，所以不需要回答。
+- `DESCRIBE SELECT LIST FOR` 需要带 `columns` 的回答，与 `DESCRIBE OUTPUT` 相同；对 SQLDA 而言 `nullable` 是必需的，NUMBER 列还需要 `precision` 和 `scale`。
+- `OPEN` 和 `EXECUTE ... USING DESCRIPTOR` 从 SQLDA 指向的缓冲区读取绑定变量的值，并按语句文本中的名字匹配回答。
+- `FETCH ... USING DESCRIPTOR` 按 SQLDA 给出的类型和长度把各行放入这些缓冲区。
+
+缓冲区，按外部数据类型：
+
+- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94) 和 LONG VARRAW (95) 的缓冲区，格式与 EXEC SQL VAR 给出的相同（11-12 的 Table 11-2 为此指向第 4 章），VARCHAR 等的长度字段在缓冲区之内。所以未经强制转换的 NUMBER 列按 Oracle 的内部格式取出（11-14）。
+- DECIMAL (7) 需要转换格式串：SELDFMT 或 BNDDFMT 中的地址处放 `PP.+SS` 或 `PP.-SS`，长度在 SELDFMTL 或 BNDDFMTL，给出精度和小数位数（11-7、11-8）。格式串只对它读取，因为手册说格式串只用于压缩十进制，负的小数位数会被拒绝。
+- 被拒绝：STRING (5) 和 CHARZ (97)，因为 Table 11-2 说它们只用于 EXEC SQL VAR；UNSIGNED (68)，因为该表写明不支持；DISPLAY (91)，因为 SQLDA 中没有它的小数位数。
 
 Method 4 在这里的其他做法：
 
@@ -353,7 +479,27 @@ Method 4 在这里的其他做法：
 
 ### Pro*COBOL 中作为表的子查询
 
-INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），它的行就是其基表的行，和视图一样。按 SQL Language Reference 23（CREATE VIEW 的“Notes on Updatable Views”以及 DELETE），查询中带有集合运算符、DISTINCT、聚合或分析函数、GROUP BY、ORDER BY、CONNECT BY 或 START WITH 子句，或者列列表中有子查询的视图，其行只能通过 INSTEAD OF 触发器修改，而子查询没有这种触发器；这些语句的子查询也根本不能带 ORDER BY（DELETE）。数据库会拒绝这样的语句，所以它的答案必须是错误（负的 SQLCODE），给出其他 SQLCODE 的答案是描述文件的错误。HAVING 和 GROUP BY 一样处理，因为它的行是分组；聚合函数是该手册列表（“Aggregate Functions”）中的那些，分析函数由 `OVER` 识别；`FROM` 中的查询也会检查。连接、其他函数（数据库中可能有用户定义的聚合函数）和表达式的行会怎样，取决于数据库：哪些表是 key-preserved（CREATE VIEW，以及 DELETE 的 ORA-01752）、哪些函数是聚合函数、引用表达式的 UPDATE 做什么（手册只说不能“update base table rows”）。对这些情况，由答案说明发生什么。
+INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），它的行就是其基表的行，和视图一样。
+
+按 SQL Language Reference 23（CREATE VIEW 的“Notes on Updatable Views”以及 DELETE），视图的查询有以下内容时，其行只能通过 INSTEAD OF 触发器修改，而子查询没有这种触发器：
+
+- 集合运算符、DISTINCT、聚合或分析函数；
+- GROUP BY、ORDER BY、CONNECT BY 或 START WITH 子句；
+- 列列表中有子查询。
+
+这些语句的子查询也根本不能带 ORDER BY（DELETE）。数据库会拒绝这样的语句，所以它的答案必须是错误（负的 SQLCODE），给出其他 SQLCODE 的答案是描述文件的错误。
+
+- HAVING 和 GROUP BY 一样处理，因为它的行是分组。
+- 聚合函数是该手册列表（“Aggregate Functions”）中的那些，分析函数由 `OVER` 识别。
+- `FROM` 中的查询也会检查。
+
+对以下情况，由答案说明发生什么，因为它取决于数据库：连接、其他函数（数据库中可能有用户定义的聚合函数）和表达式的行会怎样。这取决于哪些表是 key-preserved（CREATE VIEW，以及 DELETE 的 ORA-01752）、哪些函数是聚合函数、引用表达式的 UPDATE 做什么（手册只说不能“update base table rows”）。
+
+带有 `FOR UPDATE` 或 `FOR READ ONLY` 子句的子查询，或者其中有未被解析的内容（例如 MODEL 子句或 `WITH READ ONLY`）的子查询，手册没有说明其行能否修改。没有数据库时，该语句在执行时被拒绝。
+
+- 关于 `FOR UPDATE`，SQL Language Reference 23（SELECT）只说它“in general not supported on views”，在优化器合并视图时可能成功。
+- 只有 [`[database]`](#procobol-的数据库) 的数据库能决定，答案不能代替它。
+- Oracle Database Free 23 对其中的 `FOR UPDATE` 和 `FOR READ ONLY` 给出 ORA-00907，对 `WITH READ ONLY` 给出 ORA-42399，对 MODEL 给出 ORA-01732（apps/cobaltite-cli/tests/oracle/subquery.cbl）。
 
 ### 被拒绝的 Pro*COBOL 语句
 
@@ -361,13 +507,104 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 
 - 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
 - `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
-- 作为 INSERT、UPDATE 和 DELETE 的表的子查询，带有 `FOR UPDATE` 或 `FOR READ ONLY` 子句，或者其中有未被解析的内容，例如 MODEL 子句或 `WITH READ ONLY`。关于 `FOR UPDATE`，SQL Language Reference 23（SELECT）只说它“in general not supported on views”，在优化器合并视图时可能成功；其他的要先能区分出来。
 
 ### Pro*COBOL 的 REQUEST BEGIN、REQUEST END 和 BOOLEAN
 
 23.6 的 `REQUEST BEGIN` 和 `REQUEST END`（带不带 `AT` 都可以）与其他语句一样，由输入描述给出回答（26 版指南 5.10）。`REQUEST END` 回滚未提交的事务；如果收到了计划维护的通知，或者连接没有响应，`REQUEST BEGIN` 会用新连接替换它。这些是否发生只有数据库知道：所以 `REQUEST END` 之后，`ROLLBACK` 可能关闭的游标可能已关闭，`REQUEST BEGIN` 之后所有游标都是如此，对它们的 `FETCH` 需要自己的回答；表的 LOB 的定位符也不再能确定指向它。有 LOB 打开时它们会停止，因为 `ROLLBACK` 会丢弃它（13-9）。ORACA 不保存它们的文本。
 
 23 的 BOOLEAN 列在回答中写作 `true` 或 `false`。`PIC 9` 得到 1 或 0，`PIC X` 得到“a true or false value”（23 版指南 5.4；表 4-3 列出 `PIC 9(1)` 和 `PIC X(5)`），即 `TRUE` 或 `FALSE` 后补空格，与 BOOLEAN 到 CHAR(n) 的 CAST 一样；`PIC X` 太短时会停止，因为此时 CAST 是错误（SQL Language Reference 23，Boolean Data Type）。`VAR` 的其他外部数据类型对它会被拒绝，描述符也是，因为指南只讲了 C 的描述符的 BOOLEAN（9.18）。`EXEC SQL VAR ... IS BOOLEAN` 的宿主变量把 "TRUE"、"true" 和非 0 整数给作 TRUE，把 "FALSE"、"false" 和 0 给作 FALSE；其他值会停止（4.1.2.24）。表 4-2 没有给 BOOLEAN 长度和代码，所以 `BOOLEAN(n)` 和方法 4 中的 BOOLEAN 会被拒绝。回答的 `with` 中，`true` 和 `false` 按数据库的接受方式匹配文本：SQL Language Reference 23 表 2-6 的字面量（`true`、`yes`、`on`、`1`、`t`、`y` 及其对应值），不分大小写，以及数字。
+
+### Pro*COBOL 的 SQL 中的 SQL99
+
+Pro\*COBOL 某个版本的 SQL 就是同一发行版的 SQL Reference 中的 SQL。在 SQL Reference 8.0 至 26（`reference/oracle`）中检查了 SQL Language Reference 11.1 附录“Oracle and Standard SQL”（表 B-1 至 B-6：Core SQL:2003 和 SQL/Foundation:2003 的可选特性）中语法位于 `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` 或游标查询中的 41 个特性。用 `--strict` 和 `--sql oracle:V` 时，在最早有某个形式的发行版之前的 V 中报告该形式。从 11.1 起，如果它是 SQL99 新增的，没有 COMMON_PARSER=YES 时也报告（11.1 版指南“SQL99 Syntax Support”，2-8 和 14-13）。SQL99 新增的是指：在 SQL Reference 9.0.1 的表 B-1 或 B-2 中（Core SQL:1999，B-3 至 B-7），不在 SQL Reference 8.0 和 8.1.5 关于 SQL92 的说明中（Entry SQL，以及 8.1.5 的表 B-1，B-2），并且有自己的语法，而不是函数调用。测试是解析器的 `forms_of_sql99_of_pro_cobol`；各形式的页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 中。
+
+| 特性 | 形式 | 最早的发行版 | SQL99 新增 |
+| --- | --- | --- | --- |
+| E021-09 | `TRIM` | 8.1.5 | 否：SQL92 Transitional 7 |
+| E071-03、F302 | `EXCEPT`、`INTERSECT ALL`、`MINUS ALL` | 20 | 否 |
+| F051 | `DATE` 和 `TIMESTAMP` 字面量；`CURRENT_DATE`、`CURRENT_TIMESTAMP`、`LOCALTIMESTAMP` | 9.0 | 是 |
+| F052 | 间隔字面量 | 8.1.6 | 否：不是 Core SQL:1999 |
+| F201 | 转换为内置类型的 `CAST`（8.0 只能转换为集合类型，3-84） | 8.1.5 | 是 |
+| F221 | 作为 `INSERT` 和 `UPDATE` 的值的 `DEFAULT` | 9.0 | 是 |
+| F261 | 搜索型 `CASE` 8.1.6；简单 `CASE` 9.0；`NULLIF` 和 `COALESCE` 9.0 | 8.1.6、9.0 | 是；`NULLIF` 和 `COALESCE` 否，因为是函数调用 |
+| F312 | `MERGE`；只有 `WHEN MATCHED` 和 `WHEN NOT MATCHED` 之一，或带 `DELETE`，10.1 | 9.0、10.1 | 否 |
+| F411 | `AT TIME ZONE`、`AT LOCAL` | 9.0 | 否 |
+| F421 | `N'text'` | 8.0.5 | 否：SQL92 Intermediate 42 |
+| F471 | `VALUES` 中的标量子查询 8.1.7，作为表达式 9.0 | 8.1.7、9.0 | 是 |
+| F571 | `IS TRUE`、`IS FALSE` | 23 | 否 |
+| S111 | `ONLY` | 9.0 | 否 |
+| S151 | `IS OF` | 9.0 | 否 |
+| S161 | `TREAT` | 9.0 | 否 |
+| T121、T122 | `WITH` | 9.0 | 否 |
+| T431、T432 | `ROLLUP` 和 `CUBE` 8.1.5；`GROUPING SETS` 9.0 | 8.1.5、9.0 | 是 |
+| T611 | `OVER` | 8.1.6 | 是 |
+| T612 | `WITHIN GROUP` 9.0；`WIDTH_BUCKET` 9.0（9.0.1 表 B-2 中的 T612.b） | 9.0 | `WITHIN GROUP` 是；`WIDTH_BUCKET` 否，是函数 |
+
+任何发行版都没有，所以在所有版本中报告：E021-06，`SUBSTRING (... FROM ...)`（只有 `SUBSTR`），以及 E021-11，`POSITION (... IN ...)`（只有 `INSTR`）：11.1 的表 B-2，B-5，9.0.1 至 26 相同；E051-08，`FROM` 中以及 `UPDATE`、`DELETE` 和 `MERGE` 的表之后、表别名前的 `AS`（也是表 B-6 中 F312 和 F591 的例外）：8.0 至 26 的 `table_reference` 中 `t_alias` 前没有 `AS`。
+
+E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` 之前，因此不属于 COMMON_PARSER 所管的游标体：它与语句一起在 8.0.5 之前报告（“Starting with Pro\*COBOL 8.0”，8.0.5 版指南 8-5；Precompilers 1.8 没有 `HOLD`；测试 `versions_of_pro_cobol`）。
+
+连接，即 F041、F401、F402（`USING`）和 F403（10.1 的分区外连接，即连接中的 `PARTITION BY`：其 SQL Reference 的“What's New”第 xxxvi 页和 19-4），作为 SQL99 的连接报告（compatibility.md 的注 ¹⁵）：在 10.1 之后的 11.1 之前报告，从 11.1 起没有 COMMON_PARSER=YES 时报告。
+
+不报告的，因为 Oracle8 SQL Reference 8.0 已经有了，或者没有自己的语法：
+
+- T641，`UPDATE` 的 `SET (column, ...) = (subquery)`（语法图，4-543）。
+- F591，`FROM` 中的子查询（4-532）。
+- F281，模式为值的 `LIKE`，以及 `ESCAPE`（3-8）。
+- T631，只有一个元素的 `IN` 列表：`expr_list`（3-91）。
+- T441 和 T621：`ABS`、`CEIL`、`EXP`、`FLOOR`、`LN`、`MOD`、`POWER`、`SQRT`（3-18 至 3-24）；SQL:2003 中 T621 的 `WIDTH_BUCKET` 在 9.0.1 中是 T612.b，见上。
+- F831，带 `ORDER BY` 的 `FOR UPDATE`：“FOR UPDATE Clause”（4-503）列出了它“cannot be used with”的结构，其中没有 `ORDER BY`。只是没有说明，所以不报告。
+- F441、F442 和 F801，表达式的集函数、带 `DISTINCT` 的和带外部引用的；F481，`IS NULL`（8.1.5 表 B-1 中的 SQL92 Intermediate 48）；F561，完整的值表达式；F555，秒的小数部分，只在 9.0 的日期时间类型和字面量中，作为 F051 和在 `DECLARE TABLE` 中报告：都没有自己的语法。
+- E021-04 和 E021-05，`CHARACTER_LENGTH` 和 `OCTET_LENGTH`，Oracle 用 `LENGTH` 和 `LENGTHB` 代替（9.0.1 和 11.1 的表 B-2）：是函数调用，可能是用户自己的函数。
+
+### Pro*COBOL 中 Oracle 自己的 SQL
+
+同样的语句中 Oracle 自己的 SQL 形式也以同样的方式报告：在最早有该形式的发行版之前报告，依据其 SQL Reference 的“What's New”（到 11.2 为止）或“Changes in This Release”（从 12.1 起）以及该语句的语法图（测试 `oracle_sql_of_pro_cobol`；页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 中）。逐词比较了 SQL Reference 8.0 至 26（`reference/oracle`）：
+
+| 形式 | 最早的发行版 |
+| --- | --- |
+| `SAMPLE` | 8.1.5（`sample_clause`，7-542；8.0 的 `SAMPLE` 是 `ANALYZE` 的） |
+| `ORDER SIBLINGS BY`；`INSERT ALL` 和 `INSERT FIRST` | 9.0（17-10；16-56） |
+| `AS OF SCN`、`AS OF TIMESTAMP` | 9.2（18-4、18-6） |
+| `VERSIONS BETWEEN`；`MODEL`；`CONNECT BY NOCYCLE`；`CONNECT_BY_ROOT` | 10.1（19-6；19-10；9-3；4-6） |
+| `LOG ERRORS` | 10.2（17-44） |
+| `PIVOT`、`UNPIVOT`；`SKIP LOCKED` | 11.1（19-7；19-13） |
+| 递归 `WITH`：查询名之后的列列表 | 11.2（19-5） |
+| `WITH FUNCTION` 和 `PROCEDURE`；`LATERAL`；`CROSS APPLY`、`OUTER APPLY`；查询中的 `OFFSET` 和 `FETCH FIRST` 或 `NEXT`；`MATCH_RECOGNIZE`；`IS JSON`；`JSON_TABLE` | 12.1（19-17；19-22；19-32；19-41；19-44；6-21；7-154） |
+| `WINDOW` | 20（第 xxxii 页） |
+| `GRAPH_TABLE`；没有 `FROM` 的 `SELECT`；`UPDATE` 和 `DELETE` 的 `FROM` 或 `USING`；`RETURNING` 中的 `OLD` 和 `NEW`；`GROUP BY ALL` | 23 |
+| `QUALIFY` | 26 |
+| 作为条件的 `REGEXP_LIKE` | 10.1（第 xxxix 页，6-27） |
+| `LISTAGG ... WITHIN GROUP` | 11.2（5-136） |
+| `FROM` 中的 `CONTAINERS`；作为条件的 `JSON_EXISTS` 和 `JSON_TEXTCONTAINS`；带自身子句的 `JSON_VALUE` 和 `JSON_QUERY` | 12.1（19-6、19-9；6-24、6-27；7-162、7-147） |
+| 分析视图的 `HIERARCHIES`；`LISTAGG` 的 `ON OVERFLOW`；带自身子句的 `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT` 和 `JSON_OBJECTAGG` | 12.2（19-43；7-191；7-153 至 7-159） |
+| `FROM` 中的 `SHARDS`；`FROM` 中的 `ANALYTIC VIEW`；`OVER (HIERARCHY ...)`；作为条件的 `JSON_EQUAL` | 18（第 xxxii 页，19-47；19-41、19-43；5-4；6-26） |
+| 带自身子句的 `JSON_MERGEPATCH`、`JSON_SERIALIZE` 和 `JSON_TRANSFORM` | 19（第 7 章第 151、165、177 页，E96310-34） |
+| 带自身子句的 `JSON_SCALAR` | 20（7-176） |
+| 作为条件的 `TRUE`、`FALSE`、名字或宿主变量（`BOOLEAN`）；带 `USING` 的 `VECTOR_EMBEDDING`；`<->`、`<=>` 和 `<#>` | 23（第 ii 页，第 2 章第 34 页；第 7 章第 490 页；第 4 章第 2 页） |
+
+预编译器的 `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）不是行限制子句，分析视图的 `QUALIFY(...)`（12.2）也不是 26 的 `QUALIFY`。语法在表之后接受闪回子句（`AS OF`、`VERSIONS BETWEEN`）和连接的分区，所以它们都不会被当作别名；`CONNECT BY` 的 `PRIOR`、`INSERT ALL` 和 `GROUP BY ALL` 的 `ALL`，以及 `UPDATE` 和 `DELETE` 连接用的 `FROM` 或 `USING` 不是名字，所以不会作为 PL/SQL 保留字报告。
+
+这里原先列为不检查的其余各项，已于 2026-12-19 按各发行版的 SQL Reference 判定（测试 `oracle_sql_of_pro_cobol`）。
+
+报告，因为没有哪个名字有这种语法：
+
+- 带有自身子句的函数调用：括号中紧跟在值后面的单词，或紧挨在字符串前面的单词，如 `JSON_VALUE(D, '$.a' RETURNING NUMBER)`。用户函数的形式是 `name ( [DISTINCT | ALL] expr, ... )`，不能有这些（user_defined_function::=，SQL Reference 9.2 的 6-222）。
+- 作为条件的 `REGEXP_LIKE`、`JSON_EXISTS`、`JSON_TEXTCONTAINS` 或 `JSON_EQUAL` 调用。23 之前用户函数不能作为条件："Oracle SQL does not support calling of functions with boolean parameters or returns"（9.2 的 6-222）。
+- 单独作为条件的 `TRUE`、`FALSE`、名字或宿主变量，如 `WHERE TRUE` 或 `CASE WHEN :X THEN`：23 之前没有值能作为条件。
+- 作为 `FROM` 中的表的 `CONTAINERS(...)` 和 `SHARDS(...)`，以及 `HIERARCHIES (...)`、`ANALYTIC VIEW (...)` 和 `OVER (HIERARCHY ...)`：在各自的发行版之前，表引用和窗口都没有这种形式。
+
+不报告，因为它们可能是名字；预编译器接受它们，由数据库判断：
+
+- 括号中只有表达式的调用，如 `REGEXP_SUBSTR(A, 'x')`、`JSON_VALUE(D, '$.a')` 或 `VECTOR_DISTANCE(A, B, COSINE)`。用户函数的语法相同，"anywhere SQL functions can appear"（9.2 的 6-222）。
+- `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`（10.1），以及作为值的 `TRUE` 和 `FALSE`（23）。它们都不在之前各发行版的保留字中（9.2 的附录 C，C-1 至 C-4），所以都可以是列或没有参数的函数（Name Precedence，9.2 的 6-224）。
+- 从 23 起，作为条件的任何函数调用，因为那时函数可以返回 `BOOLEAN`。
+
+仍不检查：
+
+- SQL 宏（19），它们是函数的声明，不是这些语句的语法。
+- 按别名或位置的 `GROUP BY`（23），其语法与旧发行版相同。
+- Oracle 其他带有自身子句的函数（XML 函数、`EXTRACT` 等），上表中还没有它们的发行版（todo.md）。
 
 ### 同一源文件的程序
 
@@ -381,9 +618,27 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 
 ### Pro*COBOL 的 SQLCA 与回答
 
-MODE=ORACLE 和 ANSI13 时，状态在 SQLCA 中，SQLCA 必须在 SQL 语句的作用范围内（G 2-7、2-20，8.0.5 到 26 各版 Programmer's Guide 都如此）；只有自己的 `SQLCODE` 而没有 SQLCA 的程序会被拒绝。只有 8-9 暗示另一种情况（「if you have explicitly declared SQLCODE and not included SQLCA」），而那是关于 SQLGLM 的。NESTED=YES（默认）时，`EXEC SQL INCLUDE` 给出的 SQLCA、ORACA 和 SQLDA 是 GLOBAL，所以没有自己 SQLCA 的嵌套程序也有它们（2-17、14-23）；程序自己声明的按写法处理，NESTED=NO 时都不是 GLOBAL。`EXEC SQL INCLUDE SQLCA.ANX` 给出 EXTERNAL 的 SQLCA（2-20）；这个名字的文件先于 `SQLCA.cpy` 被找到。
+MODE=ORACLE 和 ANSI13 时，状态在 SQLCA 中，SQLCA 必须在 SQL 语句的作用范围内（G 2-7、2-20，8.0.5 到 26 各版 Programmer's Guide 都如此）；只有自己的 `SQLCODE` 而没有 SQLCA 的程序会被拒绝。只有 8-9 暗示另一种情况（「if you have explicitly declared SQLCODE and not included SQLCA」），而那是关于 SQLGLM 的。
 
-ORACA=YES 时，每条语句之后填写 ORACA（8-17 至 8-21）；这时 ORACA 必须在语句的作用范围内，来自 `EXEC SQL INCLUDE ORACA`（14-24），否则程序被拒绝。ORASTXTF 决定何时保存语句文本：0 从不，1 在 SQLERROR 时，2 在 SQLERROR 或 SQLWARNING 时，3 总是（8-19）；其他值会使程序停下，因为手册没有说明。文本就是 `CALL "SQLGLS"` 给出的那个：ORASTXTL 是其长度，ORASTXTC 是其前 70 个字符。CONNECT、FETCH、COMMIT 和 ROLLBACK 由 Pro\*COBOL 解析，所以不保存其文本（8-20）。EXECUTE IMMEDIATE、PREPARE、EXECUTE、OPEN 以及其他送给 Oracle 的语句保存文本；方法 2 和 3 的示例在 EXECUTE 或 OPEN 失败后显示已准备语句的文本（9-11 至 9-17）。对 CLOSE、DESCRIBE 等，手册没有说 Oracle 是否解析它们，所以之后文本各字段为未知。ORASFNMC 是源文件名（不含文件夹），ORASFNML 是其长度，ORASLNR 是 `EXEC SQL` 开始的行（手册说「at (or near)」，8-20）。游标缓存的统计（ORAHOC、ORAMOC、ORACOC、ORANOR、ORANPR、ORANEX）是 SQLLIB 与数据库交互的结果，而这里没有数据库：设置它们的 COMMIT 或 ROLLBACK 之后（8-20），它们为未知。ORACCHF、ORADBGF 和 ORAHCHF 只让 SQLLIB 自检，这里不起作用。ORACAID 和 ORACABC 保持程序中的值，因为手册没有说 SQLLIB 何时设置它们。编译后的程序无法把字节标为未知，所以在那里读取这类字段的程序会在该字段变为未知时停下并说明原因。ORACA=YES 和 NO 可以像下面其他选项那样给出，也可以写在源代码的 `EXEC ORACLE OPTION` 中，从该处起作用到文件末尾（14-6）。
+- NESTED=YES（默认）时，`EXEC SQL INCLUDE` 给出的 SQLCA、ORACA 和 SQLDA 是 GLOBAL，所以没有自己 SQLCA 的嵌套程序也有它们（2-17、14-23）。
+- 程序自己声明的按写法处理，NESTED=NO 时都不是 GLOBAL。
+- `EXEC SQL INCLUDE SQLCA.ANX` 给出 EXTERNAL 的 SQLCA（2-20）；这个名字的文件先于 `SQLCA.cpy` 被找到。
+
+#### ORACA
+
+ORACA=YES 时，每条语句之后填写 ORACA（8-17 至 8-21）；这时 ORACA 必须在语句的作用范围内，来自 `EXEC SQL INCLUDE ORACA`（14-24），否则程序被拒绝。ORACA=YES 和 NO 可以像下面其他选项那样给出，也可以写在源代码的 `EXEC ORACLE OPTION` 中，从该处起作用到文件末尾（14-6）。
+
+- ORASTXTF 决定何时保存语句文本：0 从不，1 在 SQLERROR 时，2 在 SQLERROR 或 SQLWARNING 时，3 总是（8-19）；其他值会使程序停下，因为手册没有说明。
+- 文本就是 `CALL "SQLGLS"` 给出的那个：ORASTXTL 是其长度，ORASTXTC 是其前 70 个字符。
+- CONNECT、FETCH、COMMIT 和 ROLLBACK 由 Pro\*COBOL 解析，所以不保存其文本（8-20）。EXECUTE IMMEDIATE、PREPARE、EXECUTE、OPEN 以及其他送给 Oracle 的语句保存文本；方法 2 和 3 的示例在 EXECUTE 或 OPEN 失败后显示已准备语句的文本（9-11 至 9-17）。对 CLOSE、DESCRIBE 等，手册没有说 Oracle 是否解析它们，所以之后文本各字段为未知。
+- ORASFNMC 是源文件名（不含文件夹），ORASFNML 是其长度，ORASLNR 是 `EXEC SQL` 开始的行（手册说「at (or near)」，8-20）。
+- 游标缓存的统计（ORAHOC、ORAMOC、ORACOC、ORANOR、ORANPR、ORANEX）是 SQLLIB 与数据库交互的结果，而这里没有数据库：设置它们的 COMMIT 或 ROLLBACK 之后（8-20），它们为未知。
+- ORACCHF、ORADBGF 和 ORAHCHF 只让 SQLLIB 自检，这里不起作用。
+- ORACAID 和 ORACABC 保持程序中的值，因为手册没有说 SQLLIB 何时设置它们。
+
+编译后的程序无法把字节标为未知，所以在那里读取这类字段的程序会在该字段变为未知时停下并说明原因。
+
+#### 警告与截断的文本
 
 回答可以设置 SQLCA 的 SQLWARN2 到 SQLWARN4 标志（8-8、8-9），此时也设置 SQLWARN0：
 
@@ -394,7 +649,40 @@ rows = [[1500]]
 sqlwarn = [2]          # 组函数忽略了 NULL
 ```
 
-文本被截断时设置 SQLWARN1，SQLWARN5 到 7 已不再使用。`WHENEVER SQLWARNING` 也针对 SQLWARN0，即使 `sqlcode = 0`（8-11）。比宿主变量长的文本会被截断，其长度放入指示变量；对 `PIC N` 和 `PIC G`，两者都按字符计（4-30）。对宿主变量过大的数字是 Oracle 的错误，SQLSTATE 为 22003，ORA-01438 或 ORA-01455（4-31，Table 8-4，8-24），指南没有区分是哪一个：回答必须以 `sqlcode` 和 `sqlstate` 给出它，带有这种数字的行会被拒绝。`PIC N` 发送的是它的字符。给字符宿主变量（`PIC X`、`VARCHAR`，以及 `EXEC SQL VAR` 的 CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR 和 VARCHAR2）的数字变成它的字符，左对齐并补空格；放不下时用科学记数法，如指南的例子：123456789 放入 6 个字符为 `1.2E08`（12.2 的 4-8；从 Precompilers 1.8 指南到 26 都相同）。指南没有说明的会被拒绝：-1 和 1 之间的数在小数点前是否有 0，在有区别时省去的数字是四舍五入还是截断，三位的指数，比例子的形式 `d.dEdd` 还短的宿主变量，以及终止符可能计入长度的 CHARZ 和 STRING。给 `COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3` 或 `PACKED-DECIMAL` 宿主变量（指南把它们声明为 INTEGER 和 DECIMAL，12.2 的 Table 4-6，4-12）的数字，如果小数位比变量多，多出的小数被去掉：“digits after the decimal point are truncated”（4-5、4-6）。对数字 `DISPLAY` 项指南没有说明，因此拒绝。`rows` 中和来自数据库的数字最多可有 38 位、指数从 -130 到 125，与 Oracle 的 NUMBER 相同（SQL Language Reference 23，2-12）；超出的被拒绝。Pro*COBOL 按 NLS_LANG 的字符集接收宿主变量的文本，`PIC N` 的文本则按 NLS_NCHAR 的字符集，未设置 NLS_NCHAR 时按 NLS_LANG 的（12.2，4.9.7，4-33 和 4-34）。描述文件在 `environment` 中给出它们，如 `environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }`；`NLS_LANG = false` 表示未设置，这时它是 AMERICAN_AMERICA.US7ASCII（Database Globalization Support Guide 19 和 23，“Choosing a Locale with the NLS_LANG Environment Variable”）。宿主变量的字节按该字符集读写，与源程序的编码无关；只有 ASCII 的文本两者都不需要。支持的字符集为 US7ASCII、AL32UTF8、UTF8（拒绝 U+FFFF 以上的字符）、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE，以及用于 NLS_NCHAR 的 AL16UTF16；NLS_LANG 必须写明字符集，因为不使用各语言的默认字符集。Globalization Support Guide 没有给出日文字符集的对应表，只说 JA16SJISTILDE 和 JA16EUCTILDE 与 JA16SJIS 和 JA16EUC 的区别在于波浪线和波浪号（23，Table A-4）；因此采用 Oracle AI Database 26ai Free 23.26.4.0.0 的对应，对每个码位和 BMP 的每个字符都取得了（用 UTL_I18N，部分也用设置了 NLS_LANG 的 SQL*Plus）：JA16SJISTILDE 是 Windows 的 Shift_JIS，含 NEC 和 IBM 扩展字符以及用户自定义字符（X'F040' 到 X'F9FC'，即 U+E000 到 U+E757），JA16SJIS 与之相同，只是 X'8160' 为 U+301C 而非 U+FF5E；JA16EUC 含 JIS X 0208、半角片假名和 JIS X 0212，X'A1C1' 为 U+301C（JA16EUCTILDE 中为 U+FF5E），X'A1C2' 为 U+2016，X'A1DD' 为 U+2212，不含 NEC 和 IBM 的行。字符转换为它的码位，另有一些如 Oracle 那样转换为相近字符的码位（U+FF5E 和 U+301C 都到 X'8160'，U+2016 到 X'8161'，U+00A5 到 X'5C'，U+00C0 到 X'41'），其他字符转换为替代字符 X'8148' 或 X'A1A9'；不是字符的字节为 U+FFFD。以下会被拒绝：Shift_JIS 的 X'EAA5' 到 X'EAFC'，对其中一些 Oracle Free 给出的字符并不是对应关系，以及它转换成这些字节的字符（如 U+00EA）；还有文本末尾的首字节，或后面跟着不能跟随它的字节的首字节，对这些 Oracle 报错或未经试验。这里 `PIC N` 存放 UTF-16，所以其字符集必须是 AL16UTF16，其他的会被拒绝。为宿主变量截断的文本在客户端字符集的字符之前截断，指示变量得到以该字符集字节计的长度，与真实 Oracle 相同（tests/oracle/nls.cbl）。对其他预编译器，编码不是 UTF-8 时不是 ASCII 的文本会被拒绝。
+- 文本被截断时设置 SQLWARN1，SQLWARN5 到 7 已不再使用。
+- `WHENEVER SQLWARNING` 也针对 SQLWARN0，即使 `sqlcode = 0`（8-11）。
+- 比宿主变量长的文本会被截断，其长度放入指示变量；对 `PIC N` 和 `PIC G`，两者都按字符计（4-30）。
+
+#### 数字
+
+- 对宿主变量过大的数字是 Oracle 的错误，SQLSTATE 为 22003，ORA-01438 或 ORA-01455（4-31，Table 8-4，8-24），指南没有区分是哪一个：回答必须以 `sqlcode` 和 `sqlstate` 给出它，带有这种数字的行会被拒绝。
+- `PIC N` 发送的是它的字符。
+- 给字符宿主变量（`PIC X`、`VARCHAR`，以及 `EXEC SQL VAR` 的 CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR 和 VARCHAR2）的数字变成它的字符，左对齐并补空格；放不下时用科学记数法，如指南的例子：123456789 放入 6 个字符为 `1.2E08`（12.2 的 4-8；从 Precompilers 1.8 指南到 26 都相同）。
+- 给 `COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3` 或 `PACKED-DECIMAL` 宿主变量（指南把它们声明为 INTEGER 和 DECIMAL，12.2 的 Table 4-6，4-12）的数字，如果小数位比变量多，多出的小数被去掉：“digits after the decimal point are truncated”（4-5、4-6）。
+- `rows` 中和来自数据库的数字最多可有 38 位、指数从 -130 到 125，与 Oracle 的 NUMBER 相同（SQL Language Reference 23，2-12）；超出的被拒绝。
+
+指南没有说明的会被拒绝：
+
+- 数字转为字符时：-1 和 1 之间的数在小数点前是否有 0，在有区别时省去的数字是四舍五入还是截断，三位的指数，比例子的形式 `d.dEdd` 还短的宿主变量，以及终止符可能计入长度的 CHARZ 和 STRING；
+- 对数字 `DISPLAY` 项去掉小数，指南没有说明。
+
+#### 字符集
+
+Pro*COBOL 按 NLS_LANG 的字符集接收宿主变量的文本，`PIC N` 的文本则按 NLS_NCHAR 的字符集，未设置 NLS_NCHAR 时按 NLS_LANG 的（12.2，4.9.7，4-33 和 4-34）。
+
+- 描述文件在 `environment` 中给出它们，如 `environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }`；`NLS_LANG = false` 表示未设置，这时它是 AMERICAN_AMERICA.US7ASCII（Database Globalization Support Guide 19 和 23，“Choosing a Locale with the NLS_LANG Environment Variable”）。
+- 宿主变量的字节按该字符集读写，与源程序的编码无关；只有 ASCII 的文本两者都不需要。
+- 支持的字符集为 US7ASCII、AL32UTF8、UTF8（拒绝 U+FFFF 以上的字符）、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE，以及用于 NLS_NCHAR 的 AL16UTF16。NLS_LANG 必须写明字符集，因为不使用各语言的默认字符集。
+- 这里 `PIC N` 存放 UTF-16，所以其字符集必须是 AL16UTF16，其他的会被拒绝。
+- 为宿主变量截断的文本在客户端字符集的字符之前截断，指示变量得到以该字符集字节计的长度，与真实 Oracle 相同（tests/oracle/nls.cbl）。
+- 对其他预编译器，编码不是 UTF-8 时不是 ASCII 的文本会被拒绝。
+
+Globalization Support Guide 没有给出日文字符集的对应表，只说 JA16SJISTILDE 和 JA16EUCTILDE 与 JA16SJIS 和 JA16EUC 的区别在于波浪线和波浪号（23，Table A-4）。因此采用 Oracle AI Database 26ai Free 23.26.4.0.0 的对应，对每个码位和 BMP 的每个字符都取得了（用 UTL_I18N，部分也用设置了 NLS_LANG 的 SQL*Plus）：
+
+- JA16SJISTILDE 是 Windows 的 Shift_JIS，含 NEC 和 IBM 扩展字符以及用户自定义字符（X'F040' 到 X'F9FC'，即 U+E000 到 U+E757），JA16SJIS 与之相同，只是 X'8160' 为 U+301C 而非 U+FF5E。
+- JA16EUC 含 JIS X 0208、半角片假名和 JIS X 0212，X'A1C1' 为 U+301C（JA16EUCTILDE 中为 U+FF5E），X'A1C2' 为 U+2016，X'A1DD' 为 U+2212，不含 NEC 和 IBM 的行。
+- 字符转换为它的码位，另有一些如 Oracle 那样转换为相近字符的码位（U+FF5E 和 U+301C 都到 X'8160'，U+2016 到 X'8161'，U+00A5 到 X'5C'，U+00C0 到 X'41'），其他字符转换为替代字符 X'8148' 或 X'A1A9'；不是字符的字节为 U+FFFD。
+- 以下会被拒绝：Shift_JIS 的 X'EAA5' 到 X'EAFC'，对其中一些 Oracle Free 给出的字符并不是对应关系，以及它转换成这些字节的字符（如 U+00EA）；还有文本末尾的首字节，或后面跟着不能跟随它的字节的首字节，对这些 Oracle 报错或未经试验。
 
 ### Pro*COBOL 的选项
 
@@ -404,7 +692,7 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 |---|---|
 | `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、`SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT 和 ROLLBACK 关闭所有没有 WITH HOLD 的游标（5-11、14-11）。 |
-| `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。 |
+| `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。因此 SQL 语句中的名字只在这些数据项中查找：Declare Section 之外的同名数据项既不会使它有歧义，在嵌套程序中也不会遮蔽外层程序的 GLOBAL 数据项（2-17、2-18）。几个宿主变量共有的名字会被拒绝，Pro\*COBOL 也以 PCB-00224 "Ambiguously referenced variable" 拒绝它：必须写成 `GROUP.ITEM` 加以限定（4-17、4-18；8.0.5 到 26 的各版指南都相同）。默认值 NO 时，所有数据项都算。 |
 | `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
 | `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |
@@ -438,17 +726,77 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
 
 - `OPEN` 执行查询但不取任何行；之后每个 `FETCH` 取自己的那一行。因此某一行的错误随该行的 `FETCH` 出现，选择列表中的 `NEXTVAL` 只对取到的行求值。`SQLERRD(3)` 计到目前为止取到的行数。
+- 声明了 `SCROLL` 的游标是 OCI 的可滚动游标（Pro\*COBOL Programmer's Guide 23，5.6.1.3）。
+  - `FETCH` 的 `FIRST`、`PRIOR`、`NEXT`、`LAST`、`CURRENT`、`ABSOLUTE n` 和 `RELATIVE n` 把游标移到某一行并取出该行。行号从 1 开始，`CURRENT` 就是 `RELATIVE 0`（OCI Programmer's Guide 19c 的“About Using Scrollable Cursors in OCI”、OCIStmtFetch2）。`BEFORE` 和 `AFTER` 是 Db2 的，被拒绝。
+  - 没有取到行的 `FETCH` 为 NOT FOUND：+1403，MODE=ANSI、ANSI14 或 ANSI13 时为 +100。Oracle Database Free 对 `ABSOLUTE 0` 和 `ABSOLUTE -1` 也给出 NOT FOUND。
+  - `SQLERRD(3)` 是 `OPEN` 以来该游标取到过的最大行号（同一运行库的 Pro\*C/C++ Programmer's Guide 19c，8.4.4）。
+  - 越过行之后的 `FETCH` 之后游标的位置，用应答时和用数据库时一样被拒绝：没有手册说明。经 ODPI-C，Oracle Free 在越过 5 行的 `NEXT` 之后对 `CURRENT` 给出 NOT FOUND、对 `PRIOR` 给出第 4 行，但那是 ODPI-C 自己的计数（`dpiStmt_scroll`），不是 Oracle 的。查过而没有说明的：OCI Programmer's Guide 19c 的 `OCIStmtFetch2`；Pro\*C/C++ Programmer's Guide 19c 的 6.6.1.3、8.4.4；Pro\*COBOL Programmer's Guide 8.1.5 到 26 的 23，5.6.1.3。不依赖位置（`FIRST`、`LAST`、`ABSOLUTE`）的 `FETCH` 照常进行。
+  - 测试：apps/cobaltite-cli/tests/oracle/scroll.cbl 和 oracle-refused/scroll-beyond.cbl。
+- 没有处理任何行的语句：
+  - `UPDATE` 和 `DELETE` 没有处理任何行时为 NOT FOUND：+1403，MODE=ANSI、ANSI14 或 ANSI13 时为 +100（G 8-7、8-15）。静态和动态 SQL 都一样。
+  - `INSERT` 没有插入任何行时，MODE=ANSI、ANSI14 或 ANSI13 下为 +100（8-7），MODE=ORACLE 下正常结束。
+  - `MERGE` 没有处理任何行时正常结束。手册里没有 `MERGE`。
+- 带 `RETURNING` 或 `RETURN ... INTO` 的 `INSERT`、`UPDATE` 和 `DELETE` 把数据库返回的值放入 `INTO` 的宿主变量，与 `SELECT ... INTO` 取得其行相同（G 5-7、E-24、E-42、E-65）。
+  - NULL 把指示变量设为 -1。
+  - 没有行时宿主变量保持原值，`UPDATE` 和 `DELETE` 为 NOT FOUND。
+  - 多于一行会被拒绝，用应答时和用数据库时都一样。此时不是表的宿主变量得到什么，由 Pro*COBOL 的运行库 SQLLIB 决定，而不是由服务器决定：服务器返回所有行，ODPI-C 全部取得而不报错。查过而没有说明的：
+    - Programmer's Guide 8.1.5 到 26 的“DML Returning Clause”（10.2 的 5-7，23 的 5.3.3）；8.0.5 没有 RETURNING。
+    - 附录 E 的 DELETE、INSERT 和 UPDATE（10.2 的 E-24、E-42、E-65）。
+    - SQL Language Reference 23 的 returning_clause，多行时用绑定数组。
+    - 同一运行库的 Pro*C/C++ Programmer's Guide：19c（6.4）和 23ai 的“The DML Returning Clause”，其中关于多行的话只针对 ANSI 动态 SQL；8.0、8.1.5、9.2 和 19c 的“Host Arrays”。
+    - SELECT_ERROR、SQL-02112 和 ORA-01422（Pro*COBOL 和 Pro*C 的 Guide，Error Messages 8.0.5 到 21）：都只针对 `SELECT ... INTO`。
+    - Programmer's Guide to the Oracle Precompilers 1.8 和 Pro*COBOL Supplement 1.8：没有 RETURNING。
+    - OCI Programmer's Guide 9.2 和 19c 的“Array Interface for DML RETURNING Statements”：一行的缓冲区得到多行时返回 OCI_SUCCESS_WITH_INFO，DML 已完成。SQLLIB 是否传递它、宿主变量留下哪一行，没有任何一页说明。
+- `CURRENT OF` 指游标最后取到的那一行（G 4-6、5-12）。
+  - `CURRENT OF` 所指的游标如果没有 `FOR UPDATE`，就像 Pro*COBOL 那样加上（3-16）。它的查询把每一行的 ROWID 一起带回。
+  - `COMMIT` 或 `ROLLBACK` 之后从 `FOR UPDATE` 游标 `FETCH`，结果由数据库给出：ORA-01002 “fetch out of sequence”（3-16）。
+  - 对未打开的游标或没有当前行的游标使用 `CURRENT OF`，结果是 SQL-02118 “Invalid row for a WHERE CURRENT OF operation”，SQLSTATE 24000，不修改任何行。还没有 `FETCH`、或上一次 `FETCH` 没有取到行时，游标没有当前行。手册只说这“results in an error and processes no rows”（5-12）；错误码出自 Database Error Messages，SQLSTATE 出自 Table 8-4。
+  - 对多表游标（连接、表的列表、`UNION`）使用 `CURRENT OF` 是不允许的，用应答时和用数据库时都一样：“You cannot use the CURRENT OF clause with a cursor declared with a join”（5-12）。测试：apps/cobaltite-cli/tests/oracle-refused。
 - `SELECT ... INTO` 比它能接收的多取一行：没有行为"未找到"，两行为 `-2112` 和 `21000`（表 8-4 的 SQL-02112），`SELECT_ERROR=NO` 时取第一行。
-- PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。
-- `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
+- PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
+- `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
 
-尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`、`RETURNING`、`CALL ... INTO`、`FOR UPDATE`、`CURRENT OF`、可滚动游标和 `NEXT` 以外的 `FETCH`、`FORCE` 和 `COMMENT`、交回 NULL 的块，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
 
-解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。
+解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。
 
 ### OpenESQL
 
-设置 `sql = "openesql"`（`--sql openesql`）后，Micro Focus 的预编译器 OpenESQL 的语句也会执行。源程序中有指令 `SQL` 时也一样，因为其默认是 `DBMAN=ODBC`（Visual COBOL 11.0 的 HRDBRHSQLO0H）；内置的 `SQLCA` 仍需 `sql = "openesql"`。其选项中改变语句结果的有：`CHECKSINGLETON`、`NOCHECKSINGLETON` 和 `ANSI92ENTRY`（见下）；`CLOSE_ON_COMMIT=NO` 和 `CLOSE_ON_ROLLBACK=NO` 使游标在 `COMMIT` 和 `ROLLBACK` 之后保持打开（GUID-A6D23CA1、GUID-773F494B），但 `ANSI92ENTRY` 会关闭不是 `WITH HOLD` 的游标（HRDBRHSQLO05）；对已打开的游标执行 `OPEN` 会将其关闭后再次打开，带 `CHECKDUPCURSOR` 时不查描述而给出 -19516 和 `24000`，但带 `ANSI92ENTRY` 时被拒绝，因为页面没有说明那时会怎样（HRDBRHSQLO0A）；`PIC X` 宿主变量发送到其第一个 NUL 为止，带 `ALLOWNULLCHAR` 时整个发送（HRDBRHSQLO04）；带 `CURSORCASE` 时游标名按书写区分大小写，不带时不区分（HRDBRHSQLO0F）；`BEHAVIOR` 决定未声明为 `SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC` 或 `FORWARD` 的游标能否滚动：在默认的 `OPTIMIZED` 和 `MAINFRAME` 下，除非是 `FOR UPDATE`，游标为只读；在 `ANSI` 下，除非是 `FOR READ ONLY`（或 `DECLARE` 中的 `READ ONLY`），游标可更新；只读游标只能向前，可更新游标是 `KEYSET` 或 `DYNAMIC`，可以滚动（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。在 `BEHAVIOR` 和 `TARGETDB` 之后，其基本指令 `DEF_CURSOR`、`RO_CURSOR` 和 `UPD_CURSOR` 改变这一点，用于预取、并发和隔离的基本指令在这里不改变任何东西；在它们之前出现的基本指令被拒绝，因为它只在它们之后起作用（RHDBRHSQLO09F008）。`BEHAVIOR=UNOPTIMIZED` 被拒绝，因为其页面说它恢复以前产品的行为（其中包括 `COMMIT` 之后的 `FETCH`），却没有说那时 `COMMIT` 关闭哪些游标，也没有说 `FOR READ ONLY` 的游标能否滚动（GUID-643BE97C、GUID-F83D3B45）。以下选项在这里不改变任何东西：`DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（只有一个线程）、跟踪（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`），以及只用于编译的（`CHECK`、`FIPSFLAG`、`DB`、`PASS`，还有只让预编译器不把 SQLDA 当作宿主变量的 `USER-SQLDA`，GUID-80529280）；`PICXBINDING`，因为它只改变 `PIC X` 宿主变量所发送内容末尾的空格，或对全是空格的变量发送空文本，答案不区分这些（Oracle 把它保存为 NULL 是数据库的行为），但带 `ALLOWNULLCHAR` 时只接受 `PICXBINDING=DEFAULT`（GUID-B62C5427）；`TARGETDB`，它只保留或删除 OpenESQL 自己加上的 `FOR READ ONLY`（HRDBRHSQLO12）；`DECDEL`，即数值传给 ODBC 的文本中的小数点，因为答案按值比较数值（HRDBRHSQLO0I）；`ARRAYCHECK` 和 `NOARRAYCHECK`，它们只决定预编译器是否报告 COBES0125 和 COBES0112，而对于带非表宿主变量的指示变量表，预编译器可能错误地给出这些消息（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）；此时组项按顺序得到各指示变量，与 BKDBDBEDB2S011 所说的相同。`DBMAN=JDBC` 被拒绝，因为它用于 JVM COBOL；`AUTOCOMMIT` 被拒绝，因为其页面没有说明每条语句之后的提交是否关闭游标；`NIST` 被拒绝，因为其页面只说它遵循 NIST 对 ANSI 92 入门级的解释（HRDBRHSQLO0R；Server Express 4.0 SP2 也一样，2026-12-17 的搜索在 Visual COBOL 2.3 到 5.0 的页面中也没有找到更多内容）；`TARGETDB=MSSQLSERVER` 被拒绝，因为那时在默认的 `BEHAVIOR=OPTIMIZED` 下 `AUTOFETCH` 开启，而其页面一处说 `OPEN` 的错误推迟到下一个 `FETCH` 只适用于 UNIX，另一处却没有这个限定（HRDBRHSQLO07）；`ODBCV3` 被拒绝，因为其页面说 SQLCODE 和 SQLSTATE 可能不同，却没说哪些不同，而 OpenESQL 自己给出 `02000`、`21000` 和 `24000`，`ANSI92ENTRY` 的页面中 `ODBCV3` 把其中一个 `24000` 改为 `07005`（HRDBRHSQLO0U、HRDBRHSQLO05）；其他选项见下文 `ERRORMAP` 之后。它们的答案与上表相同：
+设置 `sql = "openesql"`（`--sql openesql`）后，Micro Focus 的预编译器 OpenESQL 的语句也会执行。源程序中有指令 `SQL` 时也一样，因为其默认是 `DBMAN=ODBC`（Visual COBOL 11.0 的 HRDBRHSQLO0H）；内置的 `SQLCA` 仍需 `sql = "openesql"`。
+
+#### 改变语句结果的选项
+
+- `CHECKSINGLETON`、`NOCHECKSINGLETON` 和 `ANSI92ENTRY`（见下）。
+- `CLOSE_ON_COMMIT=NO` 和 `CLOSE_ON_ROLLBACK=NO` 使游标在 `COMMIT` 和 `ROLLBACK` 之后保持打开（GUID-A6D23CA1、GUID-773F494B），但 `ANSI92ENTRY` 会关闭不是 `WITH HOLD` 的游标（HRDBRHSQLO05）。
+- 对已打开的游标执行 `OPEN` 会将其关闭后再次打开，带 `CHECKDUPCURSOR` 时不查描述而给出 -19516 和 `24000`，但带 `ANSI92ENTRY` 时被拒绝，因为页面没有说明那时会怎样（HRDBRHSQLO0A）。
+- `PIC X` 宿主变量发送到其第一个 NUL 为止，带 `ALLOWNULLCHAR` 时整个发送（HRDBRHSQLO04）。
+- 带 `CURSORCASE` 时游标名按书写区分大小写，不带时不区分（HRDBRHSQLO0F）。
+- `BEHAVIOR` 决定未声明为 `SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC` 或 `FORWARD` 的游标能否滚动：在默认的 `OPTIMIZED` 和 `MAINFRAME` 下，除非是 `FOR UPDATE`，游标为只读；在 `ANSI` 下，除非是 `FOR READ ONLY`（或 `DECLARE` 中的 `READ ONLY`），游标可更新；只读游标只能向前，可更新游标是 `KEYSET` 或 `DYNAMIC`，可以滚动（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。
+- 在 `BEHAVIOR` 和 `TARGETDB` 之后，其基本指令 `DEF_CURSOR`、`RO_CURSOR` 和 `UPD_CURSOR` 改变这一点，用于预取、并发和隔离的基本指令在这里不改变任何东西；在它们之前出现的基本指令被拒绝，因为它只在它们之后起作用（RHDBRHSQLO09F008）。
+
+#### 在这里不改变任何东西的选项
+
+- `DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（只有一个线程），以及跟踪（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）。
+- 只用于编译的：`CHECK`、`FIPSFLAG`、`DB`、`PASS`，还有只让预编译器不把 SQLDA 当作宿主变量的 `USER-SQLDA`（GUID-80529280）。
+- `PICXBINDING`，因为它只改变 `PIC X` 宿主变量所发送内容末尾的空格，或对全是空格的变量发送空文本，答案不区分这些（Oracle 把它保存为 NULL 是数据库的行为）；但带 `ALLOWNULLCHAR` 时只接受 `PICXBINDING=DEFAULT`（GUID-B62C5427）。
+- `TARGETDB`，它只保留或删除 OpenESQL 自己加上的 `FOR READ ONLY`（HRDBRHSQLO12）。
+- `DECDEL`，即数值传给 ODBC 的文本中的小数点，因为答案按值比较数值（HRDBRHSQLO0I）。
+- `ARRAYCHECK` 和 `NOARRAYCHECK`，它们只决定预编译器是否报告 COBES0125 和 COBES0112，而对于带非表宿主变量的指示变量表，预编译器可能错误地给出这些消息（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）；此时组项按顺序得到各指示变量，与 BKDBDBEDB2S011 所说的相同。
+
+#### 被拒绝的选项
+
+- `BEHAVIOR=UNOPTIMIZED`，因为其页面说它恢复以前产品的行为（其中包括 `COMMIT` 之后的 `FETCH`），却没有说那时 `COMMIT` 关闭哪些游标，也没有说 `FOR READ ONLY` 的游标能否滚动（GUID-643BE97C、GUID-F83D3B45）。
+- `DBMAN=JDBC`，因为它用于 JVM COBOL。
+- `AUTOCOMMIT`，因为其页面没有说明每条语句之后的提交是否关闭游标。
+- `NIST`，因为其页面只说它遵循 NIST 对 ANSI 92 入门级的解释（HRDBRHSQLO0R；Server Express 4.0 SP2 也一样，2026-12-17 的搜索在 Visual COBOL 2.3 到 5.0 的页面中也没有找到更多内容）。
+- `TARGETDB=MSSQLSERVER`，因为那时在默认的 `BEHAVIOR=OPTIMIZED` 下 `AUTOFETCH` 开启，而其页面一处说 `OPEN` 的错误推迟到下一个 `FETCH` 只适用于 UNIX，另一处却没有这个限定（HRDBRHSQLO07）。
+- `ODBCV3`，因为其页面说 SQLCODE 和 SQLSTATE 可能不同，却没说哪些不同，而 OpenESQL 自己给出 `02000`、`21000` 和 `24000`，`ANSI92ENTRY` 的页面中 `ODBCV3` 把其中一个 `24000` 改为 `07005`（HRDBRHSQLO0U、HRDBRHSQLO05）。
+
+其他选项见下文 `ERRORMAP` 之后。
+
+#### 答案
+
+它们的答案与上表相同：
 
 | 语句 | 需要的内容 |
 | --- | --- |
@@ -467,18 +815,88 @@ rows = [[0]]
 sets = { DEPT = "SALES" }
 ```
 
-存储过程可以给出多个结果集（GUID-B5756FC8、BKDBDBESQLS017）：`rows` 是第一个，`result-sets = [[["C"]], []]` 是其后的各个结果集，每个都是行的列表。一个结果集的最后一行之后，`FETCH` 一直给出 100，直到 `GET NEXT RESULT SET` 使下一个结果集可用并给出 0；没有下一个时它给出 100 和 `02000`。其前的 `AT` 被拒绝，因为页面只说明没有它时语句在游标的数据库执行。
+存储过程可以给出多个结果集（GUID-B5756FC8、BKDBDBESQLS017）：
 
-数据库的日期、时间或时间戳写作 `{ date = "2026-12-07" }`、`{ time = "13:05:09" }` 或 `{ timestamp = "2026-12-07 13:05:09.123456" }`，按 ISO 8601 的形式，可用于行和 `with` 中；它只用于 OpenESQL，并且只有 `PIC X` 宿主变量能得到它。默认按原样得到；`DATE`（`USA` 为 mm/dd/yyyy，`EUR` 为 dd.mm.yyyy）和 `DATEDELIM` 改变日期，`TIME`（`ISO` 和 `EUR` 为 hh.mm.ss，`USA` 为 hh:mm AM 或 PM）和 `TIMEDELIM` 改变时间，`TSTAMPSEP` 改变时间戳中日期与时间之间的字符，`TSTAMPSEP='-'` 时为 yyyy-mm-dd-hh.mm.ss；小数部分与单元格中的相同，因为其位数取决于平台（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）。`TIME=USA` 拒绝凌晨 1 点之前的时间，因为其页面把 00:00 AM 当作特例，却没有说明这样的时间写作 12 还是 00。带 `DETECTDATE`（`CLIENT` 或 `PICX`）时，发送的 `PIC X` 宿主变量中这些形式的日期、时间或时间戳按 ISO 8601 的形式发送，`with` 针对的就是这个形式；`TIME=USA` 时分钟可以省略，AM 和 PM 大小写均可，前面要有空格（HRDBRHSQLO0J）。`DETECTDATE=SQLTYPE` 只用于 `SQLTYPE` 宿主变量，而它们已不再依赖于它；`DETECTDATE=SERVER` 被拒绝，因为它要向数据库询问哪些宿主变量对应日期和时间的列。
+- `rows` 是第一个，`result-sets = [[["C"]], []]` 是其后的各个结果集，每个都是行的列表。
+- 一个结果集的最后一行之后，`FETCH` 一直给出 100，直到 `GET NEXT RESULT SET` 使下一个结果集可用并给出 0；没有下一个时它给出 100 和 `02000`。
+- 其前的 `AT` 被拒绝，因为页面只说明没有它时语句在游标的数据库执行。
 
-带 `ERRORMAP=NAME` 时，以 0 以外的 SQLCODE 或 `00000` 以外的 SQLSTATE 结束的语句，其 SQLCODE、SQLSTATE 和消息取自 `error-maps` 中的错误映射 `NAME`，其名字按书写区分大小写（GUID-E6B632EE、GUID-7736738D）。记录与 .emap 文件中的相同，每条是一个文本：SQLCODE、SQLSTATE、消息须含有的部分、新的 SQLCODE、新的 SQLSTATE，以及可有可无的新消息。0 和 `00000` 适用于任何 SQLCODE 和 SQLSTATE，消息部分为空时适用于任何消息；须含有的部分区分大小写查找，单引号或双引号中的值可以含逗号，并保留其空格。取第一条适用于该语句的记录；新消息为 `~` 时消息变为空格，`SQLERRML` 为 0，没有新消息时保留原消息。`WHENEVER` 看的是新的 SQLCODE。把 `~` 用作消息须含有的部分被拒绝，因为页面只把 `~` 说成消息变成的样子；`SET ERRORMAP` 也被拒绝。
+由多个查询组成、每个后面跟 `;` 的游标，每个查询给出一个结果集（GUID-F76DC9CA）。它的 `statement` 是全部查询的文本，如 `"SELECT A FROM T; SELECT B FROM U;"`；其 `OPEN` 的答案中，第一个结果集写在 `rows` 中，其余的写在 `result-sets` 中。
+
+#### 日期和时间
+
+数据库的日期、时间或时间戳写作 `{ date = "2026-12-07" }`、`{ time = "13:05:09" }` 或 `{ timestamp = "2026-12-07 13:05:09.123456" }`，按 ISO 8601 的形式，可用于行和 `with` 中；它只用于 OpenESQL，并且只有 `PIC X` 宿主变量能得到它。默认按原样得到（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）：
+
+- `DATE`（`USA` 为 mm/dd/yyyy，`EUR` 为 dd.mm.yyyy）和 `DATEDELIM` 改变日期。
+- `TIME`（`ISO` 和 `EUR` 为 hh.mm.ss，`USA` 为 hh:mm AM 或 PM）和 `TIMEDELIM` 改变时间。`TIME=USA` 拒绝凌晨 1 点之前的时间，因为其页面把 00:00 AM 当作特例，却没有说明这样的时间写作 12 还是 00。
+- `TSTAMPSEP` 改变时间戳中日期与时间之间的字符，`TSTAMPSEP='-'` 时为 yyyy-mm-dd-hh.mm.ss；小数部分与单元格中的相同，因为其位数取决于平台。
+
+带 `DETECTDATE`（`CLIENT` 或 `PICX`）时，发送的 `PIC X` 宿主变量中这些形式的日期、时间或时间戳按 ISO 8601 的形式发送，`with` 针对的就是这个形式；`TIME=USA` 时分钟可以省略，AM 和 PM 大小写均可，前面要有空格（HRDBRHSQLO0J）。
+
+- `DETECTDATE=SQLTYPE` 只用于 `SQLTYPE` 宿主变量，而它们已不再依赖于它。
+- `DETECTDATE=SERVER` 被拒绝，因为它要向数据库询问哪些宿主变量对应日期和时间的列。
+
+#### 错误映射
+
+带 `ERRORMAP=NAME` 时，以 0 以外的 SQLCODE 或 `00000` 以外的 SQLSTATE 结束的语句，其 SQLCODE、SQLSTATE 和消息取自 `error-maps` 中的错误映射 `NAME`，其名字按书写区分大小写（GUID-E6B632EE、GUID-7736738D）。`WHENEVER` 看的是新的 SQLCODE。
+
+- 记录与 .emap 文件中的相同，每条是一个文本：SQLCODE、SQLSTATE、消息须含有的部分、新的 SQLCODE、新的 SQLSTATE，以及可有可无的新消息。
+- 0 和 `00000` 适用于任何 SQLCODE 和 SQLSTATE，消息部分为空时适用于任何消息；须含有的部分区分大小写查找，单引号或双引号中的值可以含逗号，并保留其空格。
+- 取第一条适用于该语句的记录；新消息为 `~` 时消息变为空格，`SQLERRML` 为 0，没有新消息时保留原消息。
+- 被拒绝：把 `~` 用作消息须含有的部分，因为页面只把 `~` 说成消息变成的样子；以及 `SET ERRORMAP`。
 
 ```toml
 [error-maps]
 PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique constraint violation"]
 ```
 
-其他选项（HRDBRHSQLO03）：`PICXBINARY` 让 `PIC X` 宿主变量原样得到二进制列（`{ hex = "..." }`）的字节，字节数须与其相同；不带它（默认）时这被拒绝，因为页面没有说明那时得到什么，但 `SQL TYPE IS BINARY(n)` 的项会得到它们（GUID-4C913416）。`TESTSQLSTATE` 让 `WHENEVER` 按 SQLSTATE 的类别判断，与其示例相同：01 为 `SQLWARNING`，00、01、02 以外的为 `SQLERROR`；此时错误的答案需要 `sqlstate`，`CONTINUE` 以外的 `WHENEVER NOT FOUND` 被拒绝，因为示例中没有它的代码（GUID-299C4668）。带 `GEN-HV-FROM-GROUP` 时，`FETCH` 或单行 `SELECT` 的 `INTO` 之后含有组项的组项是其各基本项，按其顺序；不带它时以及在其他地方被拒绝，因为预编译器给出 COBES0103（GUID-244188B3）。以下选项在这里不改变任何东西：`ACCESS` 和 `BIND`，它们把语句做成 SQL Server 的存储过程（GUID-1C2B755B、GUID-ABD2838D）；`ALLOWSERVERSELECT`，它把预编译器不认识的 `SELECT` 交给服务器，而答案针对的是所写的文本（GUID-800C6712）；默认的 `CONCAT=33` 和 `NOT=172`；`DESCRIBEDTCHAR`、`DESCRIBEDTREC`、`DESCRIBEVARCHAR49` 和 `DESCRIBEVARCHARPICX`，因为 `columns` 中的 `type` 就是 `DESCRIBE` 放入的 SQLTYPE（GUID-158F8CE2、GUID-D9FDAD96、GUID-AE7E4012、GUID-56744C9F）；`ESQLVERSION=1.0`、`3.0`（默认）和 `3.1`，因为只有 2.0 改变 `SET CONCURRENCY` 和 `SET SCROLLOPTION` 的默认（HRDBRHESQL0V、HRDBRHESQL0Y），3.1 只给出更详细的消息（HRDBRHSQLO0K）；只影响预编译器所生成代码的 `GEN-CC2`、`GEN-CLASS-VAR`、`IGNORE-NESTED`、`JIT`、`PRE` 和 `OPTPER`（GUID-0891C8D3、GUID-8D21CEC7、HRDBRHSQLO0O、HRDBRHSQLO16、HRDBRHSQLO0X、GUID-5F42D98C）；用于编译时 `CHECK` 的 `IGNORESCHEMAERRORS`（GUID-5F8603A6）；在程序异常结束时保护数据库的 `INIT=PROT`（HRDBRHSQLO0P）；`MARS`、`PARAMARRAY` 和 `RESULTARRAY`，即 SQL Server 如何发送结果集以及 ODBC 如何绑定数组（HRDBRHSQLO17、HRDBRHSQLO0V、HRDBRHSQLO10）；默认的 `ODBCVER=20`（GUID-0D50DB78）；关于内存和锁的 `OPTIMIZECURSORS=YES`（GUID-9800783A）；`OPTION=`，它就是它所指的选项（GUID-B3314EA8）；`QUALFIX`，即数据库消息中宿主变量的名字（GUID-A06C691A）；`SAVE-RETURN-CODE`，因为这些语句不改变 `RETURN-CODE`（GUID-9EF40673）；默认的 `TRANSACTION=LOCAL`（GUID-89019343）；ODBC 游标库的 `USECURLIB`（HRDBRHSQLO15）；以及 `WHERECURRENT`，即 PostgreSQL 和 MySQL 对定位 `UPDATE`、`DELETE` 的需要（GUID-DC52546D）。被拒绝的有：其他代码的 `CONCAT` 和 `NOT`，因为其页面没有说明那时该字符在语句中变成什么，而 `CONCAT` 的页面对 `|` 给出 33，即 `!`（HRDBRHSQLO0C、HRDBRHSQLO0S）；`ESQLVERSION=2.0`，因为它设置 `AUTOCOMMIT`；`GEN-INIT-FLAG`，因为没有页面说明 SQL-INIT-FLAG 的图像和值（HRDBRHSQLO0N）；`GEN-SQLCA`，因为其页面说它生成的 SQLCA 在程序自己定义 `SQLCODE` 和 `SQLSTATE` 时也定义它们，而这是错误 COBES0003（GUID-F3AFCCF2、HRDBRHSQLE01）；在开始时连接的 `INIT`，因为其页面没有说明连接失败时程序得到什么；只用于 `DBMAN=JDBC` 的 `JNDI` 和 `JNDIENC`（GUID-32A34C25）；`ODBCVER=30` 和 `38`，与 `ODBCV3` 相同；做 Visual COBOL 3.0 之前所做之事的 `OPTIMIZECURSORS=NO`；页面只提到名字的 `OPTION=OPTIMIZESPCURSORS`；`NOSAVE-RETURN-CODE`，因为其页面没有说明那时 `RETURN-CODE` 得到什么；`SPDISPLAY`，它写出 SQL Server 的信息消息，而答案中没有这些（GUID-542FD1FD）；使用分布式事务管理器的 `TRANSACTION=GLOBAL` 和 `MIXED`，以及像 `AUTOCOMMIT` 一样提交的 `AUTO`；还有 `XAID`，即 Enterprise Server 区域的 XAR 的连接（GUID-61CB4D2C）。OpenESQL 没有的选项被拒绝。
+#### 其他选项
+
+其他选项（HRDBRHSQLO03）。OpenESQL 没有的选项被拒绝。
+
+接受的选项及其在这里的作用：
+
+- `PICXBINARY` 让 `PIC X` 宿主变量原样得到二进制列（`{ hex = "..." }`）的字节，字节数须与其相同；不带它（默认）时这被拒绝，因为页面没有说明那时得到什么，但 `SQL TYPE IS BINARY(n)` 的项会得到它们（GUID-4C913416）。
+- `TESTSQLSTATE` 让 `WHENEVER` 按 SQLSTATE 的类别判断，与其示例相同：01 为 `SQLWARNING`，00、01、02 以外的为 `SQLERROR`。此时错误的答案需要 `sqlstate`，`CONTINUE` 以外的 `WHENEVER NOT FOUND` 被拒绝，因为示例中没有它的代码（GUID-299C4668）。
+- 带 `GEN-HV-FROM-GROUP` 时，`FETCH` 或单行 `SELECT` 的 `INTO` 之后含有组项的组项是其各基本项，按其顺序；不带它时以及在其他地方被拒绝，因为预编译器给出 COBES0103（GUID-244188B3）。
+
+以下选项在这里不改变任何东西：
+
+- `ACCESS` 和 `BIND`，它们把语句做成 SQL Server 的存储过程（GUID-1C2B755B、GUID-ABD2838D）；
+- `ALLOWSERVERSELECT`，它把预编译器不认识的 `SELECT` 交给服务器，而答案针对的是所写的文本（GUID-800C6712）；
+- 默认的 `CONCAT=33` 和 `NOT=172`；
+- `DESCRIBEDTCHAR`、`DESCRIBEDTREC`、`DESCRIBEVARCHAR49` 和 `DESCRIBEVARCHARPICX`，因为 `columns` 中的 `type` 就是 `DESCRIBE` 放入的 SQLTYPE（GUID-158F8CE2、GUID-D9FDAD96、GUID-AE7E4012、GUID-56744C9F）；
+- `ESQLVERSION=1.0`、`3.0`（默认）和 `3.1`，因为只有 2.0 改变 `SET CONCURRENCY` 和 `SET SCROLLOPTION` 的默认（HRDBRHESQL0V、HRDBRHESQL0Y），3.1 只给出更详细的消息（HRDBRHSQLO0K）；
+- 只影响预编译器所生成代码的 `GEN-CC2`、`GEN-CLASS-VAR`、`IGNORE-NESTED`、`JIT`、`PRE` 和 `OPTPER`（GUID-0891C8D3、GUID-8D21CEC7、HRDBRHSQLO0O、HRDBRHSQLO16、HRDBRHSQLO0X、GUID-5F42D98C）；
+- 用于编译时 `CHECK` 的 `IGNORESCHEMAERRORS`（GUID-5F8603A6）；
+- 在程序异常结束时保护数据库的 `INIT=PROT`（HRDBRHSQLO0P）；
+- `MARS`、`PARAMARRAY` 和 `RESULTARRAY`，即 SQL Server 如何发送结果集以及 ODBC 如何绑定数组（HRDBRHSQLO17、HRDBRHSQLO0V、HRDBRHSQLO10）；
+- 默认的 `ODBCVER=20`（GUID-0D50DB78）；
+- 关于内存和锁的 `OPTIMIZECURSORS=YES`（GUID-9800783A）；
+- `OPTION=`，它就是它所指的选项（GUID-B3314EA8）；
+- `QUALFIX`，即数据库消息中宿主变量的名字（GUID-A06C691A）；
+- `SAVE-RETURN-CODE`，因为这些语句不改变 `RETURN-CODE`（GUID-9EF40673）；
+- 默认的 `TRANSACTION=LOCAL`（GUID-89019343）；
+- ODBC 游标库的 `USECURLIB`（HRDBRHSQLO15）；
+- `WHERECURRENT`，即 PostgreSQL 和 MySQL 对定位 `UPDATE`、`DELETE` 的需要（GUID-DC52546D）。
+
+被拒绝的有：
+
+- 其他代码的 `CONCAT` 和 `NOT`，因为其页面没有说明那时该字符在语句中变成什么，而 `CONCAT` 的页面对 `|` 给出 33，即 `!`（HRDBRHSQLO0C、HRDBRHSQLO0S）；
+- `ESQLVERSION=2.0`，因为它设置 `AUTOCOMMIT`；
+- `GEN-INIT-FLAG`，因为没有页面说明 SQL-INIT-FLAG 的图像和值（HRDBRHSQLO0N）；
+- `GEN-SQLCA`，因为其页面说它生成的 SQLCA 在程序自己定义 `SQLCODE` 和 `SQLSTATE` 时也定义它们，而这是错误 COBES0003（GUID-F3AFCCF2、HRDBRHSQLE01）；
+- 在开始时连接的 `INIT`，因为其页面没有说明连接失败时程序得到什么；
+- 只用于 `DBMAN=JDBC` 的 `JNDI` 和 `JNDIENC`（GUID-32A34C25）；
+- `ODBCVER=30` 和 `38`，与 `ODBCV3` 相同；
+- 做 Visual COBOL 3.0 之前所做之事的 `OPTIMIZECURSORS=NO`；
+- 页面只提到名字的 `OPTION=OPTIMIZESPCURSORS`；
+- `NOSAVE-RETURN-CODE`，因为其页面没有说明那时 `RETURN-CODE` 得到什么；
+- `SPDISPLAY`，它写出 SQL Server 的信息消息，而答案中没有这些（GUID-542FD1FD）；
+- 使用分布式事务管理器的 `TRANSACTION=GLOBAL` 和 `MIXED`，以及像 `AUTOCOMMIT` 一样提交的 `AUTO`；
+- `XAID`，即 Enterprise Server 区域的 XAR 的连接（GUID-61CB4D2C）。
+
+#### OpenESQL 与 Db2 的不同
 
 `OPEN` 的行就是各 `FETCH` 语句得到的行，对 `KEYSET` 或 `DYNAMIC` 游标也是如此，尽管这类游标会显示打开期间行中的改动。OpenESQL 与 Db2 不同之处：
 
@@ -520,7 +938,17 @@ PROGRAM PROG
 
 在 Pro*COBOL 的 PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中，`EXECUTE IMMEDIATE` 的表也属于程序本身表明的表，只要其文本是以下之一：字面量；宿主变量，带有程序可能放进去的文本，与 `EXEC SQL EXECUTE IMMEDIATE :TXT` 相同；或者块中的一个变量，它只在声明中或用 `:=` 得到字面量，且别处不出现，例如在 `INTO` 之后或作为实参。其他文本，例如用 `||` 拼成的，是未知的 SQL。
 
-这样的块会解析其结构（PL/SQL Language Reference 23，第 13 章）：声明（带值的变量和常量、游标、过程和函数，以及原样保留的 TYPE、SUBTYPE 和 PRAGMA）、语句（`:=`、IF、CASE、LOOP、WHILE 和 FOR、EXIT 和 CONTINUE、嵌套块、调用、OPEN、FETCH 和 CLOSE、带 INTO、USING 和 RETURNING 的 `EXECUTE IMMEDIATE`、RETURN、RAISE、GOTO、NULL、标签以及 SQL 语句）和异常处理程序。表达式不解析：只知道其中的宿主变量、括号以及括号里的查询。块只读取的宿主变量，例如在条件中或查询的 WHERE 中，在块之后保持不变。块可能改变的宿主变量，例如 `:=` 或 `INTO` 的目标、实参（过程可以改变它）、USING 的绑定或游标变量，在块之后是未知的，直到程序再往里放别的东西；存储过程的任何宿主变量也是如此。结构无法理解的块，例如条件中有 CASE 表达式、某条语句不属于上述任何一种且含有其中的关键字，或者某条不在此列表中且自身包含语句的 PL/SQL 语句，按以前的方式处理：只知道其中的 SQL 语句和宿主变量，每个宿主变量都可能被改变。解析 PL/SQL 只为此用途：它不会被执行，其错误也不会报告。
+这样的块会解析其结构（PL/SQL Language Reference 23，第 13 章）。解析 PL/SQL 只为此用途：它不会被执行，其错误也不会报告。
+
+- 解析的有：声明（带值的变量和常量、游标、过程和函数，以及原样保留的 TYPE、SUBTYPE 和 PRAGMA）、语句（`:=`、IF、CASE、LOOP、WHILE 和 FOR、EXIT 和 CONTINUE、嵌套块、调用、OPEN、FETCH 和 CLOSE、带 INTO、USING 和 RETURNING 的 `EXECUTE IMMEDIATE`、RETURN、RAISE、GOTO、NULL、标签以及 SQL 语句）和异常处理程序。
+- 表达式不解析：只知道其中的宿主变量、括号以及括号里的查询。
+
+块对其宿主变量的作用：
+
+- 块只读取的宿主变量，例如在条件中或查询的 WHERE 中，在块之后保持不变。
+- 块可能改变的宿主变量，例如 `:=` 或 `INTO` 的目标、实参（过程可以改变它）、USING 的绑定或游标变量，在块之后是未知的，直到程序再往里放别的东西；存储过程的任何宿主变量也是如此。
+
+结构无法理解的块按以前的方式处理：只知道其中的 SQL 语句和宿主变量，每个宿主变量都可能被改变。这样的块例如：条件中有 CASE 表达式、某条语句不属于上述任何一种且含有其中的关键字，或者某条不在此列表中且自身包含语句的 PL/SQL 语句。
 
 对于 Pro*COBOL（`--sql oracle`），其后用 `@` 指名数据库链接的表或过程，例如 `SCOTT.EMP@REMOTE.EXAMPLE.COM`，显示为 `SCOTT.EMP through the database link REMOTE.EXAMPLE.COM`。对于其他数据库，`@` 是名字的一部分。
 对 Pro*COBOL，`AT` 和数据库名写在答案所对应的语句前面：`AT REMOTE DELETE FROM T1` 需要 `statement = "AT REMOTE DELETE ..."`，因为 `DELETE ...` 的答案是给默认数据库的。用 `AT :DB-NAME` 时写成 `"AT :DB-NAME DELETE ..."`，再用 `with = { DB-NAME = "ORACLE1" }` 区分不同的数据库。游标的 `OPEN` 带有其 `DECLARE` 的 `AT`；`PREPARE`、`EXECUTE` 和 `DESCRIBE` 带有其语句的 `DECLARE STATEMENT` 的 `AT`。`COMMIT` 和 `ROLLBACK` 只关闭同一数据库上的游标。表显示为 `EMP at the database REMOTE`。
@@ -541,7 +969,7 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 ```
 
-`DIRECTIVES"file"`、`DIR"file"` 和 `USE"file"` 在其所在之处读入一个指令文件。文件先在项目文件夹中找（命令行时为当前文件夹），再到环境变量 `COBDIR` 的文件夹中找；名字没有扩展名时先试 `.dir`。
+`DIRECTIVES"file"`、`DIR"file"` 和 `USE"file"` 在其所在之处读入一个指令文件。文件先在项目文件夹中找（命令行时为当前文件夹），再到环境变量 `COBDIR` 的文件夹中找；名字没有扩展名时先试 `.dir`。不知道文件夹时，例如没有外部指令而把分析作为库调用时，它们会被拒绝（HRCDRHCDIR74、HRCDRHCDIR2R；cobaltite-rules 中的测试 `micro_focus_rest_of_the_list`）。
 
 指令按 Micro Focus 手册（Visual COBOL 8.0 的 GUID-BC811861）的顺序生效，后面的覆盖前面的：
 

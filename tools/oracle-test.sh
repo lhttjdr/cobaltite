@@ -9,10 +9,14 @@
 # and Conditions) with the user COBALTITE, takes Oracle Instant Client Basic Lite (under its own
 # license from Oracle) for ODPI-C, waits until the database is ready, runs the tests with
 # COBALTITE_ORACLE, and removes the container. Nothing of Oracle goes into the repository.
+#
+# With COBALTITE_ORACLE_KEEP=1 the container is called cobaltite-oracle and stays after the tests,
+# and the next run uses it again while it runs; `sudo docker rm -f cobaltite-oracle` removes it.
 set -euo pipefail
 
 image=${COBALTITE_ORACLE_IMAGE:-gvenzl/oracle-free:23-slim}
-name=cobaltite-oracle-$$
+keep=${COBALTITE_ORACLE_KEEP:-}
+[ -n "$keep" ] && name=cobaltite-oracle || name=cobaltite-oracle-$$
 port=${COBALTITE_ORACLE_PORT:-1521}
 client=${COBALTITE_INSTANT_CLIENT:-$HOME/oracle/instantclient}
 
@@ -37,17 +41,25 @@ if ! ldconfig -p | grep -q 'libaio\.so\.1 '; then
   [ -n "$aio" ] && ln -sf "$aio" "$client/libaio.so.1"
 fi
 
-trap '"${docker[@]}" rm -f "$name" >/dev/null 2>&1 || true' EXIT
-"${docker[@]}" run -d --name "$name" -p "$port:1521" \
-  -e ORACLE_RANDOM_PASSWORD=yes -e APP_USER=COBALTITE -e APP_USER_PASSWORD=COBALTITE "$image" >/dev/null
-for _ in $(seq 1 120); do
-  "${docker[@]}" logs "$name" 2>&1 | grep -q 'DATABASE IS READY TO USE' && break
+# COBALTITE_ORACLE_WAIT: how many minutes the database may take to start, 10 if not set.
+wait=${COBALTITE_ORACLE_WAIT:-10}
+if [ -z "$keep" ]; then
+  trap '"${docker[@]}" rm -f "$name" >/dev/null 2>&1 || true' EXIT
+fi
+if [ "$("${docker[@]}" inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" != true ]; then
+  "${docker[@]}" rm -f "$name" >/dev/null 2>&1 || true
+  "${docker[@]}" run -d --name "$name" -p "$port:1521" \
+    -e ORACLE_RANDOM_PASSWORD=yes -e APP_USER=COBALTITE -e APP_USER_PASSWORD=COBALTITE "$image" >/dev/null
+fi
+for _ in $(seq 1 $((wait * 12))); do
+  # Not grep -q, which stops reading: with pipefail, docker logs then fails of SIGPIPE once the log is long.
+  "${docker[@]}" logs "$name" 2>&1 | grep 'DATABASE IS READY TO USE' >/dev/null && break
   if [ "$("${docker[@]}" inspect -f '{{.State.Running}}' "$name")" != true ]; then
     "${docker[@]}" logs "$name" | tail -20; echo "the database did not start"; exit 1
   fi
   sleep 5
 done
-"${docker[@]}" logs "$name" 2>&1 | grep -q 'DATABASE IS READY TO USE' || { echo "the database was not ready after 10 minutes"; exit 1; }
+"${docker[@]}" logs "$name" 2>&1 | grep 'DATABASE IS READY TO USE' >/dev/null || { echo "the database was not ready after $wait minutes"; exit 1; }
 
 export COBALTITE_ORACLE=//localhost:$port/FREEPDB1
 export LD_LIBRARY_PATH=$client${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}

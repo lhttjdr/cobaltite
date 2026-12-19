@@ -1,6 +1,6 @@
 id: HRLHLHCLAN03IMG
 page: HRLHLHCLANU014F002 数値定数, floating-point numeric literals
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 template: MOVE {} TO ID1.
 note: the significand has 1 to 16 characters with a decimal point, the exponent 1 or 2 digits; without a sign the value is positive. The icon MF of the page is only on the paragraph of H"nn".

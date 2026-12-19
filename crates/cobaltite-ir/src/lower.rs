@@ -244,7 +244,7 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
         }
     }
     if errors.is_empty() && agree_on_files(&mut out) {
-        errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]), p.rules.has_gnucobol_statuses || p.rules.lines_of_micro_focus)));
+        errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]), p.rewrites_lines)));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
@@ -475,8 +475,22 @@ fn program<'a>(
         l.fail(e);
         SqlArea::default()
     });
-    for e in wrong_files(&l.blocks, |f| l.files[f].as_ref(), l.rules.has_gnucobol_statuses || l.rules.lines_of_micro_focus) {
+    for e in wrong_files(&l.blocks, |f| l.files[f].as_ref(), rewrites_lines(&l.rules, &l.program.settings)) {
         l.fail(e);
+    }
+    // NOQUAL and NOQUALPROC of Micro Focus: the source has no qualified names, or no qualified procedure names
+    // (HRCDRHCDIR5B, 5C); what one does then the pages do not tell.
+    let flags = l.program.settings.flags;
+    for r in l.program.references.iter().filter(|r| !r.qualifiers.is_empty()) {
+        let is_procedure = matches!(r.outcome, Outcome::Resolved(Target { definition: Definition::Procedure(_), .. }));
+        let directive = match (flags.qual, flags.qual_proc) {
+            (false, _) => "NOQUAL",
+            (true, false) if is_procedure => "NOQUALPROC",
+            _ => continue,
+        };
+        let name = std::iter::once(&r.name).chain(&r.qualifiers).cloned().collect::<Vec<_>>().join(" OF ");
+        let text = format!("not supported: the qualified name {name}, with {directive}, whose page tells only that the source then has none (HRCDRHCDIR5B, 5C)");
+        l.fail(Error { position: position(&r.node), text });
     }
     if !l.errors.is_empty() {
         return Err(std::mem::take(&mut l.errors));
@@ -513,6 +527,8 @@ fn program<'a>(
         is_recursive,
         calls_statically: p.settings.calls_statically(),
         exit_closes_files: p.settings.rm == Some(false),
+        own_switches: p.settings.own_switches,
+        rewrites_lines: rewrites_lines(&l.rules, &p.settings),
         command_line_linkage: p.settings.command_line_linkage,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
@@ -548,6 +564,7 @@ fn program<'a>(
         collation: l.order.clone(),
         report_storage: l.report_storage(),
         rules,
+        windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         oracle: l.oracle,
     })
 }
@@ -1755,6 +1772,14 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// Editing where the currency symbol of `picture` stands for a currency string of PICTURE SYMBOL.
+    pub fn with_currency_string(&self, editing: Editing, picture: &str) -> Editing {
+        match self.program.pictures.currency_string(picture) {
+            Some((symbol, string)) => editing.with_currency_string(symbol, string.as_bytes()),
+            None => editing,
+        }
+    }
+
     /// What an item with a picture holds, or why that is not supported.
     pub fn kind_by_picture(
         &self,
@@ -1764,8 +1789,11 @@ impl<'a> Lowerer<'a> {
         justified: bool,
     ) -> std::result::Result<Kind, String> {
         let comma = self.program.pictures.decimal_point_is_comma;
-        let numeric =
-            || Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(Kind::Edited);
+        // NOBWZSTAR of Micro Focus: BLANK WHEN ZERO does not count for a picture with `*` (HRCDRHCDIR1L).
+        let blank_when_zero = blank_when_zero && (self.program.settings.flags.bwz_star || !picture.text.contains('*'));
+        let numeric = || {
+            Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(|e| Kind::Edited(self.with_currency_string(e, &picture.text)))
+        };
         Ok(match picture.category {
             Category::Numeric if picture.digits > self.rules.max_digits => {
                 return Err(format!("has more than {} digits", self.rules.max_digits));
@@ -1992,4 +2020,9 @@ pub(crate) fn source_of(operand: &Operand) -> Source<'_> {
         Operand::Number(n, digits) => Source::Literal(*n, *digits),
         Operand::Figurative(f) => Source::Figurative(f),
     }
+}
+
+/// A LINE SEQUENTIAL file can be opened I-O, see `Program::rewrites_lines`.
+fn rewrites_lines(rules: &Rules, settings: &cobaltite_rules::options::Settings) -> bool {
+    rules.has_gnucobol_statuses || rules.lines_of_micro_focus && settings.flags.rewrite_ls
 }

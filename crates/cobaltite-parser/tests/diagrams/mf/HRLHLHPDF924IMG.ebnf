@@ -1,6 +1,6 @@
 id: HRLHLHPDF924IMG
 page: HRLHLHPDF905 EXEC(UTE) 文, format 1
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: procedure
 template: {}.
 note: by the rules of HRLHLHPDF905, text-data is any text without END-EXEC, and format 1 hands it to the processor of CICS, DL/I or SQL; so text-data is written as a command of each, which the drawing does not split.

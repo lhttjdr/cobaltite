@@ -42,6 +42,7 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `before` | `flagged \| why`: the syntax is new in the first version of the spec, so each level of the versions of the book before it (which no other file of the diagram has) must report each sentence; `accepted \| why`: the syntax is older than the page, so those levels must take each sentence. Levels which a version of the diagram has are left out, as versions share levels (Micro Focus 3.0 and 4.0 are 19), and strict mode goes by level. A sentence which, by `known:`, no level of the spec takes is left out too. With `by_level` of the book, each diagram which the first version does not have needs `before:` (Micro Focus: docs/compatibility-notes.md, note 4) |
 | `check` | `kind \| why`, for a diagram of a string which the program gives at run time: the sentences go to that check of the run time (`numval`, `numval-c`, `numval-f`, `control`; `CHECKS` in `tests/diagrams.rs`), which has to take each, but those which `known: sentence \| refused \| why` names. No `place`, `template`, `icons` or levels then. For `numval`, `numval-c` and `numval-f` the words are put together without spaces, `space` and `space-string` are a space, `digit` and `n` are `12` and `cs` is `$`; `numval-f` gives the value of the part before `E` with the exponent; for `control` they have a space between them |
 | `wrong` | `"text" \| why`, with `check`: a string which the diagram does not make, which the check has to refuse. There can be more than one. |
+| `flagged` | `sentence \| why`, in a book with strict mode beyond the diagrams (OpenESQL): a sentence which the diagram does not make, nor any other page (why names them), which the grammar takes; each level of the spec has to report it, the program staying valid. There can be more than one. |
 | `note` | free text |
 
 The checks are named as the test prints them:
@@ -168,17 +169,33 @@ transcribed; where the lists name them they are `missing` rows, and they are not
 
 ## OpenESQL
 
-`openesql/` has the railroad diagrams of the embedded SQL statements of OpenESQL in Visual
-COBOL 11.0 (HRDBRHESQL02 to HRDBRHESQL43, `reference/micro-focus/visual-cobol-11.0-ja`). The
-pages draw them as text, in `<pre class="pre codeblock railroad">`. They are checked by the test
-`diagrams_of_open_esql` at the level `MF+OpenESQL`: strict mode of Micro Focus with the embedded
-SQL of OpenESQL (`--sql openesql`). The pages have no FLAG.
+`openesql/` has the syntax diagrams of the statements of OpenESQL in Visual COBOL 11.0 (and the other versions, below), those of
+埋め込み SQL 文 (HRDBRHESQL25, `reference/micro-focus/visual-cobol-11.0-ja`). The pages draw them as
+text, most in `<pre class="pre codeblock railroad">`, some in a plain `<pre>` (format 2 of DECLARE
+CURSOR, BIND, GET and UNBIND CONNECTION). They are checked by the test `diagrams_of_open_esql` at
+the level `MF+OpenESQL`: strict mode of Micro Focus with the embedded SQL of OpenESQL
+(`--sql openesql`). The pages have no FLAG.
 
 - The id is the page with a letter for each diagram of that page, in order: `HRDBRHESQL07b`
   is format 2 of CONNECT.
 - `place` is `procedure` with the whole statement, `EXEC SQL` to `END-EXEC`, as drawn;
-  BEGIN and END DECLARE SECTION go in the working-storage section.
+  BEGIN and END DECLARE SECTION and INCLUDE go in the working-storage section.
 - Host variables are `:ID1` to `:ID3`, the items of the program; the names of SQL are words
-  which no list of HRDBRHESQL14 has (`name_for`).
-- `lists/openesql/statements.tsv` lists the 46 diagrams of 37 pages. The pages without a
-  diagram (HRDBRHESQL0O, 0P, 0Q, 33, 3D, 3Y) are not in it.
+  which no list of HRDBRHESQL14 has, and what goes to the driver (a query, a condition) is one
+  short piece of SQL (`name_for`).
+- `flagged:` gives what the grammar takes beyond the diagram, where no other of these pages has
+  it either, with the pages: strict mode reports it (`src/open_esql.rs` of cobaltite-grammars).
+- `lists/openesql/statements.tsv` lists the 50 diagrams of the HRDBRHESQL pages; HRDBRHESQL0O,
+  0P and 0Q, the result sets of QUERY ODBC, are `not-syntax`. `lists/openesql/others.tsv` lists
+  the 12 of the other pages under 埋め込み SQL 文: the GUID pages, PERSIST (BKDBDBESQLS027), and
+  SET ERRORMAP, which mf-toc puts under it though HRDBRHESQL25 does not link it.
+  `lists/openesql/enterprise-developer.tsv` lists the 3 which only Enterprise Developer has:
+  ALLOCATE CURSOR, ASSOCIATE LOCATORS (GUID-9AF327F1, GUID-CD58633C) and format 2 of CALL.
+- The versions are those of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 in
+  `reference/micro-focus`, Japanese and English; a version is both products of its number. Each
+  spec has the versions whose page draws the diagram the same way, compared by the page of the
+  statement, not by the index, which some sets do not link; a diagram which differs is
+  `<id>@<versions>.ebnf`, with `,` between ranges in the name, as `HRDBRHESQL08a@7.0-10.0,12.0`.
+  A version can be in two specs of a diagram where the Japanese and English pages or the two
+  products differ. All versions are the one level `MF+OpenESQL`; what a version draws which
+  strict mode reports (EXEC ADO, WITH RETURN, PROCOB, DIALECT=MAINFRAME) is `known:`, with why.

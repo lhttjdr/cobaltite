@@ -1,0 +1,15 @@
+id: HRDBRHESQL08a
+page: HRDBRHESQL08 DECLARE CURSOR, format 1, of the English pages of Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0
+versions: 7.0-10.0 12.0
+place: procedure
+note: WITH RETURN is for "a SQL CLR stored procedure compiled with the HCOSS DIALECT=MAINFRAME directive"; the semicolons give "multiple SELECT statements in a DECLARE CURSOR statement, signifying the return of multiple result sets", which the native OpenESQL of Visual COBOL 11.0 has too (GUID-F76DC9CA, and the text of HRDBRHESQL08). OPTIMIZE FOR n ROWS is written as an option of the query, as in HRDBRHESQL08a
+name: select_stmt | SELECT COL1 FROM TB1
+known: EXEC SQL DECLARE C1 CURSOR WITH RETURN FOR SELECT COL1 FROM TB1 END-EXEC | MF+OpenESQL accepted | only in a SQL CLR stored procedure, a .NET program, with DIALECT=MAINFRAME, which Visual COBOL 11.0 does not have (HRDBRHSQLO03); strict mode reports it
+known: EXEC SQL DECLARE C1 CURSOR WITH RETURN TO CALLER FOR SELECT COL1 FROM TB1 END-EXEC | MF+OpenESQL accepted | as WITH RETURN, only in a SQL CLR stored procedure; the grammar has no TO CALLER after WITH RETURN, and skips it
+---
+EXEC SQL [ AT db_name ] DECLARE cursor_name [ SENSITIVE | INSENSITIVE ]
+  [ FORWARD | KEYSET | DYNAMIC | STATIC | SCROLL | DATASET ]
+  [ LOCK | LOCKCC | OPTIMISTIC | OPTCC | OPTCCVAL | READ ONLY | READONLY | FASTFORWARD | FAST FORWARD ]
+  CURSOR [ WITH HOLD | WITH RETURN [ TO CALLER ] ] FOR
+  { select_stmt [ ";" select_stmt ] ... | stored_procedure_call_statement | prepared_stmt_name }
+  [ OPTIMIZE FOR n ROWS ] [ FOR READ ONLY | FOR UPDATE [ OF column_list ] ] END-EXEC

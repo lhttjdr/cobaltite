@@ -64,7 +64,19 @@ WS-RATE = 1.0825
 
 ## ソースのエンコーディング
 
-`--encoding Shift_JIS`（またはプロジェクトの `encoding`、または `COBALTITE_ENCODING`）は、ソースと登録集を読むエンコーディングを指定します。既定は UTF-8 です。英数字リテラルはソースにあるとおりのバイトを持ち、VALUE、MOVE、比較でも同じです。`DISPLAY` とファイルは項目のバイトを変換せずにそのまま出します。次のものは、ソースのバイトが分からないので拒否します：そのエンコーディングの文字でないバイトを持つリテラル（たとえば `--encoding` なしで Shift_JIS のファイルを UTF-8 として読んだとき）、そしてそのエンコーディングで複数のバイト列が表す文字（たとえば Shift_JIS の NEC 選定 IBM 拡張文字。X'ED40' と X'FA5C' はどちらも U+7E8A）。N リテラル、G リテラル、Micro Focus の `PIC N` はこれによって変わりません。Pro*COBOL のホスト変数のテキストは代わりに NLS_LANG の文字セットになります。[Pro*COBOL の SQLCA と回答](#procobol-の-sqlca-と回答)を参照してください。一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。Micro Focus の `SOURCE-ENCODING` と `RUNTIME-ENCODING` は [compatibility.md](compatibility.md) を参照してください。
+`--encoding Shift_JIS`（またはプロジェクトの `encoding`、または `COBALTITE_ENCODING`）は、ソースと登録集を読むエンコーディングを指定します。既定は UTF-8 です。
+
+- 英数字リテラルはソースにあるとおりのバイトを持ち、VALUE、MOVE、比較でも同じです。`DISPLAY` とファイルは項目のバイトを変換せずにそのまま出します。
+- N リテラル、G リテラル、Micro Focus の `PIC N` はこれによって変わりません。
+- Pro*COBOL のホスト変数のテキストは代わりに NLS_LANG の文字セットになります。[Pro*COBOL の SQLCA と回答](#procobol-の-sqlca-と回答)を参照してください。
+- Micro Focus の `SOURCE-ENCODING` と `RUNTIME-ENCODING` は [compatibility.md](compatibility.md) を参照してください。
+
+次のものは、ソースのバイトが分からないので拒否します：
+
+- そのエンコーディングの文字でないバイトを持つリテラル（たとえば `--encoding` なしで Shift_JIS のファイルを UTF-8 として読んだとき）。
+- そのエンコーディングで複数のバイト列が表す文字（たとえば Shift_JIS の NEC 選定 IBM 拡張文字。X'ED40' と X'FA5C' はどちらも U+7E8A）。
+
+一つのプログラムのソースのエンコーディングが異なるとき、`cobaltite java` はそれを拒否します。すべてのソースのリテラルを一つのエンコーディングで変換するからです。
 
 ## キー
 
@@ -193,7 +205,7 @@ rows = [["SMITH"]]
 
 ### 複数の行と、次でない行
 
-`PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE`、`RELATIVE` 付きの `FETCH` には、`SCROLL` 付きのカーソルが必要です。両端を越える `FETCH` の後の位置は、Db2 の SQL Reference に従います。SQL Reference は、最後の行の後の `NEXT` と最初の行の前の `PRIOR` について 2 通りのことを述べているので、その違いが問題になる `FETCH` には、その場合専用のエントリが必要です。
+`PRIOR`、`FIRST`、`LAST`、`CURRENT`、`BEFORE`、`AFTER`、`ABSOLUTE`、`RELATIVE` 付きの `FETCH` には、`SCROLL` 付きのカーソルが必要です。Pro\*COBOL のスクロール可能カーソルは、応答でもデータベースでも OCI に従います（下の「Pro\*COBOL のデータベース」）。それ以外では、両端を越える `FETCH` の後の位置は、Db2 の SQL Reference に従います。SQL Reference は、最後の行の後の `NEXT` と最初の行の前の `PRIOR` について 2 通りのことを述べているので、その違いが問題になる `FETCH` には、その場合専用のエントリが必要です。
 
 | | Db2：`FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle と HiRDB：表を使う `FETCH C INTO ...` |
 | --- | --- | --- |
@@ -213,11 +225,83 @@ rows = [["SMITH"]]
 
 ### 名前としての Pro*COBOL のキーワード
 
-変数は Pro*COBOL のキーワードのどれかを名前として持てます（G 付録 B、B-1 から B-3。256 語で、10.1、10.2、11.2 で同じ）。付録 B はそのような名前を「プログラム中の変数として使えない」と述べていますが、2-5 は「有効な COBOL 識別子はどれもホスト変数の識別子として使える」と述べており、マニュアル自身のプログラムや例がこれらの名前で変数を宣言して SQL の中で使っています：サンプル・プログラム ORACON（10.1、10.2、11.2、26 の第 12 章）の `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、サンプル・プログラム 10（11-33）の `PRECISION` と `SCALE`、`FILENAME` と `DIRECTORY`（13-6、13-19）、`DATA`（10-15）、`HOUR` と `MINUTE`（4-17）。そのため拒否しません。「データベース・オブジェクト（列など）の名前として使うとエラーになることがあります」（B-1）はデータベースの話で、ここにはデータベースはありません。
+変数は Pro*COBOL のキーワードのどれかを名前として持てます（G 付録 B、B-1 から B-3。256 語で、10.1、10.2、11.2 で同じ）。そのため拒否しません。
 
-すべてのバージョンで同じです（2026-12-18 に確認）：この規則は 8.1.5 から 9.2 の Programmer's Guide の付録 C（8.1.5 と 8.1.6 は「should not be used」、9.0 からは「cannot」）と 10.1 から 26 の付録 B にあり、どの一覧にも HOUR、PRECISION、SCALE、CONTEXT があります。そして 8.0.5 から 26 のガイドは例にホスト変数 HOUR、PRECISION、SCALE を持ち、8.1.6 からは `:CONTEXT` もあります。8.0.5 のガイドは Oracle8 の予約語（付録 C）だけを「database objects」について挙げ、Precompilers 1.8 Programmer's Guide（付録 B）は Oracle の予約語（「cannot be redefined」）とキーワード（「can be redefined」）を挙げます。どちらにもこの規則はありません。プログラムの名前：「Reserved Namespaces」の表 B-1（B-3）は、Oracle のライブラリの名前で始まる（O、S、L、NS など）サブプログラム名を「because of potential name conflicts」として「avoid」するよう求めています。リンク時のことで、具体的な記号は挙げておらず、これらは拒否しません。
+- 付録 B はそのような名前を「プログラム中の変数として使えない」と述べていますが、2-5 は「有効な COBOL 識別子はどれもホスト変数の識別子として使える」と述べています。
+- マニュアル自身のプログラムや例がこれらの名前で変数を宣言して SQL の中で使っています：サンプル・プログラム ORACON（10.1、10.2、11.2、26 の第 12 章）の `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、サンプル・プログラム 10（11-33）の `PRECISION` と `SCALE`、`FILENAME` と `DIRECTORY`（13-6、13-19）、`DATA`（10-15）、`HOUR` と `MINUTE`（4-17）。
+- 「データベース・オブジェクト（列など）の名前として使うとエラーになることがあります」（B-1）はデータベースの話で、ここにはデータベースはありません。
 
-SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の予約語です：「generates an error when PL/SQL reserved words are used in SQL statements」。ただし二重引用符で囲めば使えます（SQLCHECK：10.2 の Programmer's Guide 14-28、8.1.5 から 26 で同じ。8.0.5 の 7-35 と Precompilers 1.8 Programmer's Guide 第 6 章では SQLCHECK=SYNTAX か SEMANTICS のとき、既定は SYNTAX）。1.8 と 8.0.5 の SQLCHECK=NONE を `precompiler-options` に書くか、`--precompiler-option` で与えるか、EXEC ORACLE OPTION に書く（そこから有効）と、それらを報告しません。8.1.5 からは SQLCHECK に NONE はなく（10.2 の 14-28）、拒否します。プログラムの中の SQLCHECK はプログラムの外のものより高くできません（8.0.5 の 7-35）。`--sql oracle` のとき厳格モードは同じリリースの PL/SQL の一覧でそれを報告します：PL/SQL User's Guide and Reference 2.3（1.8 用）、8.0、8.1.5、8.1.6（8.1.6 と 8.1.7 用）、9.0.1、9.2（9.2 と 10.1 用）の付録 E か F、10.2 の表 D-1、PL/SQL Language Reference 11.1 と 11.2 から 26 の表 D-1（85 語で、どれも同じ）。9.0.1 の一覧は HTML でも PDF でも Wayback Machine の写しでも TYPE の後、"UI" のところで切れています。そこまでは 9.2 の一覧と一語ずつ同じで、9.2 の TYPE より後の 21 語は 8.1.6 と 9.2 の両方の一覧にあるので、9.0 でもそれらを使います。2.3 の一覧は画像です。報告するのは名前がデータベース・オブジェクトを指す場所だけです：表、そのスキーマと別名、列の別名、DECLARE TABLE と INSERT と SET の一覧の列、式の中の列。予約語である擬似列と引数のない関数、つまり CURRVAL、LEVEL、NEXTVAL、ROWID（表の後のものも）、ROWLABEL、ROWNUM、SYSDATE、UID、USER（Precompilers 1.8 Programmer's Guide の表 3-2 と 3-3）は報告せず、ホスト変数と PL/SQL の中も報告しません。後のリリースのもの、たとえば ORA_ROWSCN や SYSTIMESTAMP は予約語ではなく、列の名前にできます。
+すべてのバージョンで同じです（2026-12-18 に確認）：
+
+- この規則は 8.1.5 から 9.2 の Programmer's Guide の付録 C（8.1.5 と 8.1.6 は「should not be used」、9.0 からは「cannot」）と 10.1 から 26 の付録 B にあり、どの一覧にも HOUR、PRECISION、SCALE、CONTEXT があります。
+- 8.0.5 から 26 のガイドは例にホスト変数 HOUR、PRECISION、SCALE を持ち、8.1.6 からは `:CONTEXT` もあります。
+- 8.0.5 のガイドは Oracle8 の予約語（付録 C）だけを「database objects」について挙げ、Precompilers 1.8 Programmer's Guide（付録 B）は Oracle の予約語（「cannot be redefined」）とキーワード（「can be redefined」）を挙げます。どちらにもこの規則はありません。
+
+プログラムの名前も拒否しません：「Reserved Namespaces」の表 B-1（B-3）は、Oracle のライブラリの名前で始まる（O、S、L、NS など）サブプログラム名を「because of potential name conflicts」として「avoid」するよう求めています。リンク時のことで、具体的な記号は挙げていません。
+
+#### SQL の中の PL/SQL の予約語
+
+SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の予約語です：「generates an error when PL/SQL reserved words are used in SQL statements」。ただし二重引用符で囲めば使えます（SQLCHECK：10.2 の Programmer's Guide 14-28、8.1.5 から 26 で同じ。8.0.5 の 7-35 と Precompilers 1.8 Programmer's Guide 第 6 章では SQLCHECK=SYNTAX か SEMANTICS のとき、既定は SYNTAX）。
+
+- 1.8 と 8.0.5 の SQLCHECK=NONE を `precompiler-options` に書くか、`--precompiler-option` で与えるか、EXEC ORACLE OPTION に書く（そこから有効）と、それらを報告しません。
+- 8.1.5 からは SQLCHECK に NONE はなく（10.2 の 14-28）、拒否します。
+- プログラムの中の SQLCHECK はプログラムの外のものより高くできません（8.0.5 の 7-35）。
+
+`--sql oracle` のとき厳格モードは同じリリースの PL/SQL の一覧でそれを報告します：
+
+- PL/SQL User's Guide and Reference 2.3（1.8 用）、8.0、8.1.5、8.1.6（8.1.6 と 8.1.7 用）、9.0.1、9.2（9.2 と 10.1 用）の付録 E か F、10.2 の表 D-1。
+- PL/SQL Language Reference 11.1 と 11.2 から 26 の表 D-1（85 語で、どれも同じ）。
+
+9.0.1 の一覧は HTML でも PDF でも Wayback Machine の写しでも TYPE の後、"UI" のところで切れています。そこまでは 9.2 の一覧と一語ずつ同じで、9.2 の TYPE より後の 21 語は 8.1.6 と 9.2 の両方の一覧にあるので、9.0 でもそれらを使います。2.3 の一覧は画像です。
+
+報告する場所：
+
+- 報告するのは名前がデータベース・オブジェクトを指す場所だけです：表、そのスキーマと別名、列の別名、DECLARE TABLE と INSERT と SET の一覧の列、式の中の列。
+- 予約語である擬似列と引数のない関数、つまり CURRVAL、LEVEL、NEXTVAL、ROWID（表の後のものも）、ROWLABEL、ROWNUM、SYSDATE、UID、USER（Precompilers 1.8 Programmer's Guide の表 3-2 と 3-3）は報告せず、ホスト変数と PL/SQL の中も報告しません。
+- 後のリリースのもの、たとえば ORA_ROWSCN や SYSTIMESTAMP は予約語ではなく、列の名前にできます。
+
+### Pro*COBOL の EXEC SQL VAR と ARRAYLEN
+
+`EXEC SQL VAR` はホスト変数に Pro*COBOL の外部データ型を指定し（G 4-34 から 4-36、E-66）、送るときと受け取るときの変換を変えます。`PIC N` または `PIC G` のホスト変数には VAR を付けられません。
+
+- `CHARF` は末尾の空白を残し、`VARCHAR2` はそれを取り除き、`STRING` と `CHARZ` は LOW-VALUE で終わり、`RAW` はバイトをそのまま送ります。
+- `VARCHAR`、`VARRAW`、`LONG VARCHAR`、`LONG VARRAW` はデータの前に長さフィールドを持ちます（グループの最初の項目がそれを持てます）。
+- `DECIMAL` と `DISPLAY` の位取りは値を丸めます。
+- ANSI 動的 SQL は `TYPE` と `LENGTH` が未設定のとき VAR の型コードと長さを使います。
+- `NUMBER` と `VARNUM` は Oracle の数値の内部形式（指数バイトと最大 20 個の 100 進の桁、G 8.0.5 4-13、10.2 の 4-38 Table 4-13）を持ち、記述の数値をそこに入れます。設定するのは数値のバイトだけで、VARNUM ではその前に長さバイトを置き、残りはそのままです。入力では NUMBER はホスト変数の全バイトを、VARNUM は長さバイトが示す数のバイトを取ります。
+- `DATE` は 4-4 の Table 4-3 の 7 バイトを持ち、記述のテキスト `YYYY-MM-DD` または `YYYY-MM-DD HH:MI:SS` をそこに入れ（負の年は紀元前）、入力では `YYYY-MM-DD HH:MI:SS` になります。
+- `{ hex = ... }` はそのバイトをどれにもそのまま入れます。
+- `ROWID` は記述とホスト変数のバイトをそのままにします：マニュアルはその内容について「何も仮定できない」（10.2、4-7）とし、サイズはシステムによるとしています（8.0.5、4-14）。
+- 文字集合間の変換がないため `CONVBUFSZ` は何もしません。
+
+`EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。
+
+- `EXECUTE ... USING` のホスト表の一つが `ARRAYLEN ... EXECUTE` を持つとき、そこのホスト変数はすべてそのような表かスカラーでなければならず、そうでなければプログラムはエラーです。Pro*COBOL がプリコンパイル時にエラーにするからです（6-13）。
+- PL/SQL ブロック（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）の中のホスト表は全体が、または ARRAYLEN が示す数の要素が渡され、ブロックは 1 回実行されます（6-11、6-12）。`with` は要素を `NAMES(1)` のように与えます。
+- マニュアルではこのような表は入力だけなので、`sets` でそれを設定する回答は拒否されます。
+
+NULL を返す PL/SQL ブロックや `CALL` は、`sets` に `{ null = true }` を書きます。たとえば `sets = { COMM = { null = true } }` です。`[database]` でも同じです。
+
+- 標識変数があれば、ホスト変数はそのままで、標識変数は -1 になります。値を返したときは 0 になります（G 6-2、6-9）。
+- 標識変数がなければ ORA-01405、SQLSTATE 22002 で、UNSAFE_NULL には関係しません。このオプションは「has no effect on host variables in an embedded PL/SQL block」だからです（14-30）。そのホスト変数はそのままです。そのときブロックのほかのホスト変数が何を得るかはマニュアルにないので、どれも設定しません。値を与える前にそのどれかを使うと、インタプリタはプログラムを終えます（ほかのホスト変数も返すブロックは、コンパイルしたプログラムでは拒否します）。
+
+Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目からなるグループを VARCHAR として扱います。既定の `VARCHAR=NO` では二つのホスト変数のグループです。`PIC N` または `PIC G` の VARCHAR は拒否されます（G 4-21、14-31）。
+
+ホスト変数がグループのとき、その標識変数はグループ（項目より少なくてもよく、前の項目に対応します）か基本項目の標識変数表にできます。ホスト表がグループのときは、一つの基本項目の標識変数表にできます（G 4-20、7-15）。基本項目のホスト表に対する短い基本項目の標識変数表は拒否されます。
+
+`EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE`、`COMMENT ON` は解析されます。AUDIT、NOAUDIT、ANALYZE、COMMENT はデータ定義文で、ほかのデータ定義文と同じく前後でトランザクションをコミットします（SQL Language Reference 23、第 10 章）。
+
+`CALL "SQLGLM"` と `CALL "SQLGLS"` はインタープリタとコンパイル済みプログラムの両方にあります：
+
+- `CALL "SQLGLM"` は最後の `message` を持つ回答のメッセージ全文を返します（`SQLERRMC` は先頭 70 バイト、`SQLERRML` はその長さ）。MAX-SIZE で切り詰め、最大 512 バイトで、MSG-TEXT に空白詰めし、長さを MSG-LENGTH に入れます。8.0.5 から 26 の Programmer's Guide は SQLERRMC 以外のメッセージの形式を述べていません。メッセージは記述の `message` です。
+- `CALL "SQLGLS"` は最近解析した SQL 文のテキスト（PREPARE の後の準備済みの文、または EXECUTE IMMEDIATE と EXECUTE の動的文）を SQLSTM に空白詰めし、長さを STMLEN（文がないか引数が無効なら 0）、SQL 機能コードを SQLFC（Table 8-8。CONNECT、COMMIT、FETCH、ROLLBACK、RELEASE は 0）に入れます。
+
+`message` がないとき、「no data found」で終わる文（SQLCODE +1403、MODE=ANSI では +100）は SQLERRMC に `ORA-01403: no data found` を、SQLERRML にその長さを得ます。回答でも `[database]` でも同じです：
+
+- SQLERRMC は「the message text for the error code stored in SQLCODE」を持つからです（Programmer's Guide 12.2、8-9、8-13。8.0.5 と 26 も同じ）。
+- テキストは Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）、21（72-59）のもので、どれも同じです。
+
+`BEGIN` または `DECLARE` で始まる動的 SQL のテキストは PL/SQL ブロックです。`PREPARE` と `EXECUTE ... USING` ではホスト変数はすべて USING に置き、回答は出力のホスト変数を `sets` で返し、名前は USING のホスト変数名かブロックのプレースホルダ名にできます。ブロック内の表はその中の文から見つけます（G 9-22）。
 
 ### Pro*COBOL の疑似型
 
@@ -247,7 +331,12 @@ EMP-CURSOR = [["ADAMS"], ["BLAKE"]]
 
 ### Pro*COBOL の LOB
 
-`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` のロケータは `ALLOCATE` で空の LOB を得ます（13-5）。`SQL-BFILE` のロケータは、`LOB FILE SET` かほかの文がファイルを与えるまでファイルを持ちません（13-6）。そのようなホスト変数に LOB を取り出す文は、その答えから値を取ります：CLOB と NCLOB はテキスト、BLOB はテキストか `{ hex = "..." }`、BFILE は `"directory/filename"` で、最初の `/` で分けます。NULL は初期化されていないロケータで、標識変数は要りません（13-8）。逆に、`VALUES` や `WITH` にあるロケータは、CLOB のテキスト、BLOB のバイトの 16 進（1 バイトにつき大文字 2 桁）、または `directory/filename` をデータベースに渡し、初期化されていなければ NULL を渡します。`SQL-ROWID` のホスト変数も、同じように答えが与えたテキストを保持します。PL/SQL ブロック（動的 SQL のものも）は、その答えの `sets` でロケータを OUT または IN OUT パラメータとして設定します。マニュアルは、LOB Buffering Subsystem で書かれて FLUSH されていないロケータは IN パラメータにしかできないとしており、ロケータが OUT パラメータになりうることを前提にしています（13-7）。そのようなロケータ、およびバッファリングが有効なロケータへの `SELECT` は実行を止めます。
+`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` のロケータは `ALLOCATE` で空の LOB を得ます（13-5）。`SQL-BFILE` のロケータは、`LOB FILE SET` かほかの文がファイルを与えるまでファイルを持ちません（13-6）。NULL は初期化されていないロケータで、標識変数は要りません（13-8）。
+
+- そのようなホスト変数に LOB を取り出す文は、その答えから値を取ります：CLOB と NCLOB はテキスト、BLOB はテキストか `{ hex = "..." }`、BFILE は `"directory/filename"` で、最初の `/` で分けます。
+- 逆に、`VALUES` や `WITH` にあるロケータは、CLOB のテキスト、BLOB のバイトの 16 進（1 バイトにつき大文字 2 桁）、または `directory/filename` をデータベースに渡し、初期化されていなければ NULL を渡します。
+- `SQL-ROWID` のホスト変数も、同じように答えが与えたテキストを保持します。
+- PL/SQL ブロック（動的 SQL のものも）は、その答えの `sets` でロケータを OUT または IN OUT パラメータとして設定します。マニュアルは、LOB Buffering Subsystem で書かれて FLUSH されていないロケータは IN パラメータにしかできないとしており、ロケータが OUT パラメータになりうることを前提にしています（13-7）。そのようなロケータ、およびバッファリングが有効なロケータへの `SELECT` は実行を止めます。
 
 BFILE のファイルは入力の記述にあり、`LOB FILE SET` や `BFILENAME` が与える `DIRECTORY` の別名と `FILENAME` で探します。大文字と小文字も含めて同じでなければなりません：
 
@@ -270,29 +359,31 @@ LOB の文（13-8 から 13-19、E-42 から E-50）は、データベースに�
 - `DESCRIBE` は属性をそれぞれのホスト変数に入れ、SQLERRD(3) がその数を示します（13-18、13-19）。`DIRECTORY` と `FILENAME` は入るように切り詰め、そのとき標識変数は元の長さを得ます。`CHUNKSIZE` は、データベースが決めるので拒否します。
 - `ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER` は、バッファリングが有効かどうかを記録します。書き込みはすぐに行いますが、LOB Buffering Subsystem と同じく、そのようなロケータでの `ASSIGN`、`READ`、`WRITE` 以外の文、終わりより後への書き込み、`FLUSH` の前の `DISABLE BUFFERING` と `COMMIT` は拒否します（13-7、13-11）。
 
-マニュアルがエラーとし、どのエラーかを述べていないものは、実行を止めます：初期化されていない LOB や BFILE、割り当てられていないロケータ、`APPEND`、`ASSIGN`、`COPY` で型が違うこと、内部 LOB だけのところでの BFILE やその逆、READ ONLY で開いた LOB や BFILE への書き込み、開いていないものを閉じること、LOB が開いているときの `COMMIT`（13-9）、一つの文で異なるデータベースのロケータを混ぜること（13-7）。マニュアルが述べていないことも実行を止めます：`ALLOCATE` が与えた、どの表にもない空の LOB の変更、行がロックされていない表の LOB の変更（ロックは `FOR UPDATE`、またはそれを返した `RETURNING` のある `INSERT` や `UPDATE` が行います。13-5）、`COMMIT`、`ROLLBACK`、データ定義文でトランザクションが終わった後の表の LOB のロケータ（13-3）、開いているものを開くこと。`ROLLBACK` は開いている LOB を捨てます（13-9）。4 GB を超える量やオフセットもエラーです（13-7）。
+マニュアルがエラーとし、どのエラーかを述べていないものは、実行を止めます：
+
+- 初期化されていない LOB や BFILE、割り当てられていないロケータ。
+- `APPEND`、`ASSIGN`、`COPY` で型が違うこと。
+- 内部 LOB だけのところでの BFILE やその逆。
+- READ ONLY で開いた LOB や BFILE への書き込み。
+- 開いていないものを閉じること。
+- LOB が開いているときの `COMMIT`（13-9）。
+- 一つの文で異なるデータベースのロケータを混ぜること（13-7）。
+- 4 GB を超える量やオフセット（13-7）。
+
+マニュアルが述べていないことも実行を止めます：
+
+- `ALLOCATE` が与えた、どの表にもない空の LOB の変更。
+- 行がロックされていない表の LOB の変更（ロックは `FOR UPDATE`、またはそれを返した `RETURNING` のある `INSERT` や `UPDATE` が行います。13-5）。
+- `COMMIT`、`ROLLBACK`、データ定義文でトランザクションが終わった後の表の LOB のロケータ（13-3）。
+- 開いているものを開くこと。
+
+`ROLLBACK` は開いている LOB を捨てます（13-9）。
 
 ### Pro*COBOL の COMMIT
 
 `COMMIT` では `COMMENT 'text'` と `FORCE 'text' [, integer]` は択一で、`RELEASE` は `COMMIT [WORK]` または `COMMENT` の後に書き、`FORCE` の後には書きません（G E-11）：
 `COMMIT [WORK] [COMMENT 'text' [RELEASE] | FORCE 'text' [, integer] | RELEASE]`。
 `COMMENT` 付きの `COMMIT` は通常の `COMMIT` と同じく現在のトランザクションを終えます。`COMMIT FORCE` は in-doubt トランザクションだけをコミットし、現在のトランザクションには影響しないので、FOR UPDATE のカーソルは閉じません（G 3-17、E-11）。
-
-### Pro*COBOL の EXEC SQL VAR と ARRAYLEN
-
-`EXEC SQL VAR` はホスト変数に Pro*COBOL の外部データ型を指定し（G 4-34 から 4-36、E-66）、送るときと受け取るときの変換を変えます。`CHARF` は末尾の空白を残し、`VARCHAR2` はそれを取り除き、`STRING` と `CHARZ` は LOW-VALUE で終わり、`RAW` はバイトをそのまま送り、`VARCHAR`、`VARRAW`、`LONG VARCHAR`、`LONG VARRAW` はデータの前に長さフィールドを持ち（グループの最初の項目がそれを持てます）、`DECIMAL` と `DISPLAY` の位取りは値を丸めます。ANSI 動的 SQL は `TYPE` と `LENGTH` が未設定のとき VAR の型コードと長さを使います。`NUMBER` と `VARNUM` は Oracle の数値の内部形式（指数バイトと最大 20 個の 100 進の桁、G 8.0.5 4-13、10.2 の 4-38 Table 4-13）を持ち、記述の数値をそこに入れます。設定するのは数値のバイトだけで、VARNUM ではその前に長さバイトを置き、残りはそのままです。入力では NUMBER はホスト変数の全バイトを、VARNUM は長さバイトが示す数のバイトを取ります。`DATE` は 4-4 の Table 4-3 の 7 バイトを持ち、記述のテキスト `YYYY-MM-DD` または `YYYY-MM-DD HH:MI:SS` をそこに入れ（負の年は紀元前）、入力では `YYYY-MM-DD HH:MI:SS` になります。`{ hex = ... }` はそのバイトをどれにもそのまま入れます。`ROWID` は記述とホスト変数のバイトをそのままにします：マニュアルはその内容について「何も仮定できない」（10.2、4-7）とし、サイズはシステムによるとしています（8.0.5、4-14）。文字集合間の変換がないため `CONVBUFSZ` は何もしません。`PIC N` または `PIC G` のホスト変数には VAR を付けられません。
-
-`EXEC SQL ARRAYLEN` はホスト表の長さを保持するホスト変数を指定します（G 6-12、6-13）：文はその数の要素を使い、表が短ければそれより少なく使います。`EXECUTE ... USING` のホスト表の一つが `ARRAYLEN ... EXECUTE` を持つとき、そこのホスト変数はすべてそのような表かスカラーでなければならず、そうでなければプログラムはエラーです。Pro*COBOL がプリコンパイル時にエラーにするからです（6-13）。PL/SQL ブロック（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）の中のホスト表は全体が、または ARRAYLEN が示す数の要素が渡され、ブロックは 1 回実行されます（6-11、6-12）。`with` は要素を `NAMES(1)` のように与えます。マニュアルではこのような表は入力だけなので、`sets` でそれを設定する回答は拒否されます。
-
-Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目からなるグループを VARCHAR として扱います。既定の `VARCHAR=NO` では二つのホスト変数のグループです。`PIC N` または `PIC G` の VARCHAR は拒否されます（G 4-21、14-31）。
-
-ホスト変数がグループのとき、その標識変数はグループ（項目より少なくてもよく、前の項目に対応します）か基本項目の標識変数表にできます。ホスト表がグループのときは、一つの基本項目の標識変数表にできます（G 4-20、7-15）。基本項目のホスト表に対する短い基本項目の標識変数表は拒否されます。
-
-`EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE`、`COMMENT ON` は解析されます。AUDIT、NOAUDIT、ANALYZE、COMMENT はデータ定義文で、ほかのデータ定義文と同じく前後でトランザクションをコミットします（SQL Language Reference 23、第 10 章）。
-
-`CALL "SQLGLM"` は最後の `message` を持つ回答のメッセージ全文を返します（`SQLERRMC` は先頭 70 バイト、`SQLERRML` はその長さ）。MAX-SIZE で切り詰め、最大 512 バイトで、MSG-TEXT に空白詰めし、長さを MSG-LENGTH に入れます。`CALL "SQLGLS"` は最近解析した SQL 文のテキスト（PREPARE の後の準備済みの文、または EXECUTE IMMEDIATE と EXECUTE の動的文）を SQLSTM に空白詰めし、長さを STMLEN（文がないか引数が無効なら 0）、SQL 機能コードを SQLFC（Table 8-8。CONNECT、COMMIT、FETCH、ROLLBACK、RELEASE は 0）に入れます。どちらもインタープリタとコンパイル済みプログラムの両方にあります。8.0.5 から 26 の Programmer's Guide は SQLERRMC 以外のメッセージの形式を述べていません。メッセージは記述の `message` です。`message` がないとき、「no data found」で終わる文（SQLCODE +1403、MODE=ANSI では +100）は SQLERRMC に `ORA-01403: no data found` を、SQLERRML にその長さを得ます。SQLERRMC は「the message text for the error code stored in SQLCODE」を持つからです（Programmer's Guide 12.2、8-9、8-13。8.0.5 と 26 も同じ）。回答でも `[database]` でも同じです。テキストは Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）、21（72-59）のもので、どれも同じです。
-
-`BEGIN` または `DECLARE` で始まる動的 SQL のテキストは PL/SQL ブロックです。`PREPARE` と `EXECUTE ... USING` ではホスト変数はすべて USING に置き、回答は出力のホスト変数を `sets` で返し、名前は USING のホスト変数名かブロックのプレースホルダ名にできます。ブロック内の表はその中の文から見つけます（G 9-22）。
 
 ### DESCRIBE
 
@@ -308,7 +399,11 @@ columns = [{ name = "NAME", type = 448, length = 20, ccsid = 37 }, { name = "PRI
 
 ### Pro*COBOL の記述子
 
-`--precompiler-option DYNAMIC=ANSI`（または `MODE=ANSI`）を指定すると、Pro*COBOL は ANSI 動的 SQL の記述子を自分で保持します：`ALLOCATE`、`DEALLOCATE`、`SET`、`GET DESCRIPTOR`、`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`、および `EXECUTE` と `OPEN` の `USING [SQL] DESCRIPTOR`、および `FETCH` の `INTO [SQL] DESCRIPTOR`（Pro\*COBOL Programmer's Guide 10.2、第 10 章）。`EXECUTE` と `OPEN` の `INTO DESCRIPTOR` は拒否されます：マニュアルは `RETURNING` のホスト変数がどの記述子に属するかを述べていません。このオプションがなければ拒否されます。記述子はプログラムの実行中ずっと存在し、`GLOBAL` のものはすべてのファイルから、`LOCAL` のもの（既定）は割り当てたファイルからのみ見えます。
+`--precompiler-option DYNAMIC=ANSI`（または `MODE=ANSI`）を指定すると、Pro*COBOL は ANSI 動的 SQL の記述子を自分で保持します（Pro\*COBOL Programmer's Guide 10.2、第 10 章）。このオプションがなければ拒否されます。
+
+- 受け付けるもの：`ALLOCATE`、`DEALLOCATE`、`SET`、`GET DESCRIPTOR`、`DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`、および `EXECUTE` と `OPEN` の `USING [SQL] DESCRIPTOR`、および `FETCH` の `INTO [SQL] DESCRIPTOR`。
+- 拒否するもの：`EXECUTE` と `OPEN` の `INTO DESCRIPTOR`。マニュアルは `RETURNING` のホスト変数がどの記述子に属するかを述べていません。
+- 記述子はプログラムの実行中ずっと存在し、`GLOBAL` のものはすべてのファイルから、`LOCAL` のもの（既定）は割り当てたファイルからのみ見えます。
 
 `DESCRIBE OUTPUT` には `columns` を持つ回答が必要で、各列にデータベースが示す内容を書きます：
 
@@ -321,18 +416,50 @@ columns = [
 ]
 ```
 
-`oracle-type` はデータベースが返す型コードです：`TYPE_CODE=ORACLE` では Oracle の型、`TYPE_CODE=ANSI` では Table 10-1 の ANSI コードまたは Oracle コードの負の値です。`oracle-length` は `LENGTH` で、NCHAR では文字数、それ以外はバイト数です。ほかは任意です：`precision`、`scale`、`nullable`（列が NULL を持てるなら 1）、`octet-length`、`internal-length`、`character-set`、`national-character`（NCHAR または NVARCHAR2 なら 2、文字列の列なら 1、それ以外は 0）。列には Db2 の `type` と `length` か、これらかのどちらかを書き、両方は書きません。`DESCRIBE INPUT` は `COUNT` とバインド変数の名前（文のテキストに書かれているとおり）を返します。
+`oracle-type` はデータベースが返す型コードです：`TYPE_CODE=ORACLE` では Oracle の型、`TYPE_CODE=ANSI` では Table 10-1 の ANSI コードまたは Oracle コードの負の値です。`oracle-length` は `LENGTH` で、NCHAR では文字数、それ以外はバイト数です。ほかは任意です：
 
-項目の DATA は、その TYPE により Table 11-2（11-12）のコードのとおりに変換されます：`TYPE_CODE=ORACLE` ではそのコード、`TYPE_CODE=ANSI` では Table 10-1（10-3）のコードまたは Oracle コードの負の値です。`PIC X(n)` のホスト変数では、VARCHAR（9）と VARRAW（15）はデータの前に 2 バイトの長さフィールドを持ち、LONG VARCHAR（94）と LONG VARRAW（95）は 4 バイトのものを持ち、RAW（23）と LONG RAW（24）はバイトそのままです（4-6 から 4-8）。`EXEC SQL VAR` で与えたのと同じです。値セマンティクスでは、TYPE を DATA より前に設定しなければなりません。次のものは、マニュアルが述べていないので拒否されます：
+- `precision`、`scale`；
+- `nullable`（列が NULL を持てるなら 1）；
+- `octet-length`、`internal-length`、`character-set`；
+- `national-character`（NCHAR または NVARCHAR2 なら 2、文字列の列なら 1、それ以外は 0）。
+
+列には Db2 の `type` と `length` か、これらかのどちらかを書き、両方は書きません。`DESCRIBE INPUT` は `COUNT` とバインド変数の名前（文のテキストに書かれているとおり）を返します。
+
+項目の DATA は、その TYPE により Table 11-2（11-12）のコードのとおりに変換されます：`TYPE_CODE=ORACLE` ではそのコード、`TYPE_CODE=ANSI` では Table 10-1（10-3）のコードまたは Oracle コードの負の値です。値セマンティクスでは、TYPE を DATA より前に設定しなければなりません。`PIC X(n)` のホスト変数では、`EXEC SQL VAR` で与えたのと同じです（4-6 から 4-8）：
+
+- VARCHAR（9）と VARRAW（15）はデータの前に 2 バイトの長さフィールドを持ちます；
+- LONG VARCHAR（94）と LONG VARRAW（95）は 4 バイトのものを持ちます；
+- RAW（23）と LONG RAW（24）はバイトそのままです。
+
+次のものは、マニュアルが述べていないので拒否されます：
 
 - NUMBER（2）、VARNUM（6）、DATE（12）。その Oracle の内部形式を持つ COBOL のデータ型はありません（Table 4-3、4-4）。また ANSI の型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE、CHARACTER VARYING。マニュアルがどの COBOL のデータ型に対応するかを述べていないからです；
 - `TYPE_CODE=ANSI` で値のない LENGTH（既定の長さはマニュアルにありません）。VARCHAR2（1）と LONG（8）以外の RETURNED_LENGTH。「固定長文字型では未定義」だからです（10-12、10-19）。`PIC S9(9) COMP` の RETURNED_LENGTH。10-4 は認めず、10-6 の例は使っています；
-- 実行時のエラーが何か：割り当て済みの記述子の ALLOCATE、割り当てていない記述子の DEALLOCATE（10-10、10-11）、COUNT より大きい n の SET VALUE n、COUNT がバインド変数の数と違う記述子での OPEN や EXECUTE、バインド変数のある文で USING のない OPEN（10-18）、0 より大きくない項目番号（10-11）。Table 8-4 には「07008 invalid descriptor count」と「07009 invalid descriptor index」がありますが、どの文がそれを返すかはありません。8.1.5 から 26 までの Programmer's Guide（第 10 章、付録 E、Table 8-4）、Release Notes 12.1 から 23、Getting Started 8.1.6 から 10.2、Pro\*COBOL Supplement、Pro\*C/C++ Programmer's Guide 1.8、SQL Language Reference 19、23、26 を調べました；
+- 実行時のエラーが何か：割り当て済みの記述子の ALLOCATE、割り当てていない記述子の DEALLOCATE（10-10、10-11）、COUNT より大きい n の SET VALUE n、COUNT がバインド変数の数と違う記述子での OPEN や EXECUTE、バインド変数のある文で USING のない OPEN（10-18）、0 より大きくない項目番号（10-11）。Table 8-4 には「07008 invalid descriptor count」と「07009 invalid descriptor index」がありますが、どの文がそれを返すかはありません。
+  - 8.1.5 から 26 までの Programmer's Guide（第 10 章、付録 E、Table 8-4）、Release Notes 12.1 から 23、Getting Started 8.1.6 から 10.2、Pro\*COBOL Supplement、Pro\*C/C++ Programmer's Guide 1.8、SQL Language Reference 19、23、26 を調べました；
 - EXECUTE と OPEN の INTO DESCRIPTOR。DML の returning 句のためのものです（10-17、10-18）が、RETURNING のホスト変数がどの記述子に属するかを述べたマニュアルも例もありません（Programmer's Guide 8.0.5 から 26、SQL Language Reference 19、23、26、Pro\*C/C++ Programmer's Guide 19）。
 
 `FETCH ... USING DESCRIPTOR` は `INTO DESCRIPTOR` として扱います：10-7 の例は USING、10-19 の構文は INTO と書いています。
 
-Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する集団項目で、名前にはコロンも引用符も付けません： `DESCRIBE [SELECT LIST FOR] statement INTO group`、 `DESCRIBE BIND VARIABLES FOR statement INTO group`、および `OPEN`、 `EXECUTE`、 `FETCH` の `USING DESCRIPTOR group`（Pro\*COBOL Programmer's Guide 10.2、第 11 章）。 `DESCRIBE BIND VARIABLES FOR` は準備済み文のテキストからプレースホルダの名前を得るので、回答は要りません。 `DESCRIBE SELECT LIST FOR` は `DESCRIBE OUTPUT` と同じく `columns` を持つ回答が必要で、SQLDA では `nullable` が必須、NUMBER の列では `precision` と `scale` も必要です。 `OPEN` と `EXECUTE ... USING DESCRIPTOR` は SQLDA が指すバッファからバインド変数の値を読み、文のテキストにある名前で回答を照合します。 `FETCH ... USING DESCRIPTOR` は SQLDA の型と長さに従って行をそれらのバッファへ入れます。外部データ型 NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94)、LONG VARRAW (95) のバッファは、EXEC SQL VAR が与えるのと同じ形式で（11-12 の Table 11-2 はそのために第 4 章を参照しています）、VARCHAR などの長さフィールドはバッファの中にあります。そのため、型を変換しない NUMBER の列は Oracle の内部形式で取り出されます（11-14）。DECIMAL (7) には変換書式文字列が必要です：SELDFMT または BNDDFMT のアドレスに `PP.+SS` または `PP.-SS` を置き、その長さを SELDFMTL または BNDDFMTL に入れると、精度と位取りが決まります（11-7、11-8）。マニュアルは書式文字列をパック 10 進数だけに使えるとしているので、読むのは DECIMAL のときだけで、負の位取りは拒否されます。STRING (5) と CHARZ (97) は Table 11-2 が EXEC SQL VAR 専用としているため、UNSIGNED (68) は同表がサポートしないとしているため、DISPLAY (91) は SQLDA に位取りがないため拒否されます。
+#### Method 4 の SQLDA
+
+Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する集団項目で、名前にはコロンも引用符も付けません（Pro\*COBOL Programmer's Guide 10.2、第 11 章）：
+
+- `DESCRIBE [SELECT LIST FOR] statement INTO group` と `DESCRIBE BIND VARIABLES FOR statement INTO group`；
+- `OPEN`、`EXECUTE`、`FETCH` の `USING DESCRIPTOR group`。
+
+これらの文がデータを得る方法：
+
+- `DESCRIBE BIND VARIABLES FOR` は準備済み文のテキストからプレースホルダの名前を得るので、回答は要りません。
+- `DESCRIBE SELECT LIST FOR` は `DESCRIBE OUTPUT` と同じく `columns` を持つ回答が必要で、SQLDA では `nullable` が必須、NUMBER の列では `precision` と `scale` も必要です。
+- `OPEN` と `EXECUTE ... USING DESCRIPTOR` は SQLDA が指すバッファからバインド変数の値を読み、文のテキストにある名前で回答を照合します。
+- `FETCH ... USING DESCRIPTOR` は SQLDA の型と長さに従って行をそれらのバッファへ入れます。
+
+外部データ型ごとのバッファ：
+
+- NUMBER (2)、FLOAT (4)、VARNUM (6)、VARCHAR (9)、ROWID (11)、DATE (12)、VARRAW (15)、RAW (23)、LONG RAW (24)、LONG VARCHAR (94)、LONG VARRAW (95) のバッファは、EXEC SQL VAR が与えるのと同じ形式で（11-12 の Table 11-2 はそのために第 4 章を参照しています）、VARCHAR などの長さフィールドはバッファの中にあります。そのため、型を変換しない NUMBER の列は Oracle の内部形式で取り出されます（11-14）。
+- DECIMAL (7) には変換書式文字列が必要です：SELDFMT または BNDDFMT のアドレスに `PP.+SS` または `PP.-SS` を置き、その長さを SELDFMTL または BNDDFMTL に入れると、精度と位取りが決まります（11-7、11-8）。マニュアルは書式文字列をパック 10 進数だけに使えるとしているので、読むのは DECIMAL のときだけで、負の位取りは拒否されます。
+- 拒否するもの：STRING (5) と CHARZ (97) は Table 11-2 が EXEC SQL VAR 専用としているため、UNSIGNED (68) は同表がサポートしないとしているため、DISPLAY (91) は SQLDA に位取りがないため拒否されます。
 
 ここでの Method 4 のその他の扱い：
 
@@ -352,7 +479,27 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 ### Pro*COBOL の表としての副問合せ
 
-INSERT、UPDATE、DELETE の表は副問合せでもよく（G E-23、E-40、E-64）、その行はビューと同じく基表の行です。SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DELETE）によれば、問合せが集合演算子、DISTINCT、集計関数や分析関数、GROUP BY、ORDER BY、CONNECT BY、START WITH 句、または列の並びの中の副問合せを持つビューの行は、INSTEAD OF トリガーを通してしか変更できず、副問合せにはそのトリガーがありません。またこれらの文の副問合せは ORDER BY をまったく持てません（DELETE）。データベースはそのような文を拒否するので、その答えはエラー（負の SQLCODE）でなければならず、ほかの SQLCODE の答えは記述のエラーです。HAVING は、その行がグループなので GROUP BY と同じに扱います。集計関数はそのマニュアルの一覧（「Aggregate Functions」）のもので、分析関数は `OVER` で分かります。`FROM` の中の問合せも調べます。結合、ほかの関数（データベースにはユーザーの集計関数があり得ます）、式の行がどうなるかはデータベースによります：どの表がキー保存か（CREATE VIEW、DELETE の ORA-01752）、どの関数が集計関数か、式を参照する UPDATE が何をするか（マニュアルは「update base table rows」できないとしか言いません）。これらは答えが何が起こるかを示します。
+INSERT、UPDATE、DELETE の表は副問合せでもよく（G E-23、E-40、E-64）、その行はビューと同じく基表の行です。
+
+SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DELETE）によれば、問合せが次のものを持つビューの行は、INSTEAD OF トリガーを通してしか変更できず、副問合せにはそのトリガーがありません：
+
+- 集合演算子、DISTINCT、集計関数や分析関数；
+- GROUP BY、ORDER BY、CONNECT BY、START WITH 句；
+- 列の並びの中の副問合せ。
+
+またこれらの文の副問合せは ORDER BY をまったく持てません（DELETE）。データベースはそのような文を拒否するので、その答えはエラー（負の SQLCODE）でなければならず、ほかの SQLCODE の答えは記述のエラーです。
+
+- HAVING は、その行がグループなので GROUP BY と同じに扱います。
+- 集計関数はそのマニュアルの一覧（「Aggregate Functions」）のもので、分析関数は `OVER` で分かります。
+- `FROM` の中の問合せも調べます。
+
+結合、ほかの関数（データベースにはユーザーの集計関数があり得ます）、式の行がどうなるかはデータベースによるので、これらは答えが何が起こるかを示します。それはどの表がキー保存か（CREATE VIEW、DELETE の ORA-01752）、どの関数が集計関数か、式を参照する UPDATE が何をするか（マニュアルは「update base table rows」できないとしか言いません）によります。
+
+`FOR UPDATE` 句や `FOR READ ONLY` 句を持つ副問合せ、または MODEL 句や `WITH READ ONLY` のように中に解析されないものがある副問合せは、その行を変更できるかをマニュアルが述べていません。データベースがなければ、その文は実行時に拒否します。
+
+- `FOR UPDATE` について SQL Language Reference 23（SELECT）は「in general not supported on views」で、オプティマイザがビューをマージする場合は成功し得るとしか言いません。
+- 決めるのは [`[database]`](#procobol-のデータベース) のデータベースだけで、答えはその代わりになりません。
+- Oracle Database Free 23 は、そこでの `FOR UPDATE` と `FOR READ ONLY` に ORA-00907、`WITH READ ONLY` に ORA-42399、MODEL に ORA-01732 を返しました（apps/cobaltite-cli/tests/oracle/subquery.cbl）。
 
 ### 拒否する Pro*COBOL の文
 
@@ -360,13 +507,104 @@ INSERT、UPDATE、DELETE の表は副問合せでもよく（G E-23、E-40、E-6
 
 - 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文と例で（8.0.5 には DO CALL がありません）、11.1 と 26 の日本語版も同じ（「二重引用符で囲むことが必要な場合があります」）です。12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。引用符のない名前が何かを述べたものはありません。
 - `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版（8.0.5 には RETURNING がありません）も、FOR 句とホスト表の章（G 7-12、26 の日本語版も）も、EXECUTE の `INTO DESCRIPTOR` が RETURNING を実装する ANSI 動的 SQL の表（26 の「Using Tables for Bulk Operations」）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
-- INSERT、UPDATE、DELETE の表としての副問合せで、`FOR UPDATE` 句や `FOR READ ONLY` 句を持つもの、または MODEL 句や `WITH READ ONLY` のように中に解析されないものがあるもの。`FOR UPDATE` について SQL Language Reference 23（SELECT）は「in general not supported on views」で、オプティマイザがビューをマージする場合は成功し得るとしか言いません。ほかのものはまず区別できなければなりません。
 
 ### Pro*COBOL の REQUEST BEGIN、REQUEST END と BOOLEAN
 
 23.6 の `REQUEST BEGIN` と `REQUEST END` は、`AT` があってもなくても、ほかの文と同じく入力の記述が答えます（26 のガイド 5.10）。`REQUEST END` はコミットされていないトランザクションをロールバックし、`REQUEST BEGIN` は計画メンテナンスの通知を受けたか接続が応答しないとき、接続を新しいものに置き換えます。それが起きたかはデータベースだけが知っています。そのため `REQUEST END` の後は `ROLLBACK` が閉じうるカーソルが、`REQUEST BEGIN` の後はすべてのカーソルが閉じているかもしれず、その `FETCH` には専用の答えが要ります。表の LOB のロケーターも、それを指すとはもう言えません。LOB が開いているときは止まります。`ROLLBACK` はそれを破棄するからです（13-9）。ORACA はそれらのテキストを保存しません。
 
 23 の BOOLEAN 列は、答えでは `true` か `false` と書きます。`PIC 9` は 1 か 0 を、`PIC X` は「a true or false value」を得ます（23 のガイド 5.4。表 4-3 は `PIC 9(1)` と `PIC X(5)` を挙げる）。これは BOOLEAN から CHAR(n) への CAST と同じく、`TRUE` か `FALSE` の後に空白を補ったものです。`PIC X` が短すぎると止まります。そのとき CAST はエラーだからです（SQL Language Reference 23、Boolean Data Type）。`VAR` のほかの外部データ型には拒否します。記述子も同じで、ガイドは C の記述子の BOOLEAN しか述べていません（9.18）。`EXEC SQL VAR ... IS BOOLEAN` のホスト変数は、"TRUE"、"true"、0 以外の整数を TRUE、"FALSE"、"false"、0 を FALSE として渡し、ほかの値では止まります（4.1.2.24）。表 4-2 は BOOLEAN に長さもコードも与えていないので、`BOOLEAN(n)` と方法 4 の BOOLEAN は拒否します。答えの `with` の `true` と `false` は、データベースが受け取るとおりにテキストと照合します。SQL Language Reference 23 の表 2-6 のリテラル（`true`、`yes`、`on`、`1`、`t`、`y` とその反対）を大文字小文字を問わず、そして数値です。
+
+### Pro*COBOL の SQL における SQL99
+
+Pro\*COBOL のあるバージョンの SQL は、同じリリースの SQL Reference の SQL です。SQL Language Reference 11.1 の付録「Oracle and Standard SQL」（表 B-1 から B-6：Core SQL:2003 と SQL/Foundation:2003 のオプション機能）のうち、構文が `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` かカーソルの問合せにある 41 の機能を、SQL Reference 8.0 から 26（`reference/oracle`）で調べました。`--strict` と `--sql oracle:V` では、ある形を最初に持つリリースより前の V でその形を報告します。11.1 からは、それが SQL99 で加わったものなら、COMMON_PARSER=YES がないときにも報告します（11.1 のガイドの「SQL99 Syntax Support」、2-8 と 14-13）。SQL99 で加わったものとは、SQL Reference 9.0.1 の表 B-1 か B-2（Core SQL:1999、B-3 から B-7）にあり、SQL Reference 8.0 と 8.1.5 が SQL92 について述べるもの（Entry SQL と、8.1.5 の表 B-1、B-2）になく、関数の呼出しではない独自の構文を持つものです。テストはパーサーの `forms_of_sql99_of_pro_cobol` で、各形のページは `crates/cobaltite-grammars/src/pro_cobol/forms.rs` にあります。
+
+| 機能 | 形 | 最初のリリース | SQL99 で追加 |
+| --- | --- | --- | --- |
+| E021-09 | `TRIM` | 8.1.5 | いいえ：SQL92 Transitional 7 |
+| E071-03、F302 | `EXCEPT`、`INTERSECT ALL`、`MINUS ALL` | 20 | いいえ |
+| F051 | `DATE` と `TIMESTAMP` のリテラル、`CURRENT_DATE`、`CURRENT_TIMESTAMP`、`LOCALTIMESTAMP` | 9.0 | はい |
+| F052 | 期間のリテラル | 8.1.6 | いいえ：Core SQL:1999 ではない |
+| F201 | 組込み型への `CAST`（8.0 はコレクション型へのみ、3-84） | 8.1.5 | はい |
+| F221 | `INSERT` と `UPDATE` の値としての `DEFAULT` | 9.0 | はい |
+| F261 | 検索 `CASE` 8.1.6、単純 `CASE` 9.0、`NULLIF` と `COALESCE` 9.0 | 8.1.6、9.0 | はい。`NULLIF` と `COALESCE` は関数の呼出しなのでいいえ |
+| F312 | `MERGE`。`WHEN MATCHED` と `WHEN NOT MATCHED` の一方だけ、または `DELETE` 付きは 10.1 | 9.0、10.1 | いいえ |
+| F411 | `AT TIME ZONE`、`AT LOCAL` | 9.0 | いいえ |
+| F421 | `N'text'` | 8.0.5 | いいえ：SQL92 Intermediate 42 |
+| F471 | `VALUES` の中のスカラー副問合せ 8.1.7、式として 9.0 | 8.1.7、9.0 | はい |
+| F571 | `IS TRUE`、`IS FALSE` | 23 | いいえ |
+| S111 | `ONLY` | 9.0 | いいえ |
+| S151 | `IS OF` | 9.0 | いいえ |
+| S161 | `TREAT` | 9.0 | いいえ |
+| T121、T122 | `WITH` | 9.0 | いいえ |
+| T431、T432 | `ROLLUP` と `CUBE` 8.1.5、`GROUPING SETS` 9.0 | 8.1.5、9.0 | はい |
+| T611 | `OVER` | 8.1.6 | はい |
+| T612 | `WITHIN GROUP` 9.0、`WIDTH_BUCKET` 9.0（9.0.1 の表 B-2 の T612.b） | 9.0 | `WITHIN GROUP` ははい。`WIDTH_BUCKET` は関数なのでいいえ |
+
+どのリリースにもないので、すべてのバージョンで報告するもの：E021-06、`SUBSTRING (... FROM ...)`（`SUBSTR` のみ）と E021-11、`POSITION (... IN ...)`（`INSTR` のみ）：11.1 の表 B-2、B-5、9.0.1 から 26 も同じ。E051-08、`FROM` の中と `UPDATE`、`DELETE`、`MERGE` の表の後の、表の別名の前の `AS`（表 B-6 の F312 と F591 の例外でもある）：8.0 から 26 の `table_reference` には `t_alias` の前の `AS` がない。
+
+E121-17、`DECLARE CURSOR` の `WITH HOLD` はプリコンパイラのもので、`FOR` の前にあり、COMMON_PARSER が扱うカーソルの本体ではありません。文と同じく 8.0.5 より前で報告します（「Starting with Pro\*COBOL 8.0」、8.0.5 のガイド 8-5。Precompilers 1.8 には `HOLD` がない。テスト `versions_of_pro_cobol`）。
+
+結合、つまり F041、F401、F402（`USING`）と F403（10.1 のパーティション化された外部結合、結合の中の `PARTITION BY`：その SQL Reference の「What's New」xxxvi ページと 19-4）は SQL99 の結合として報告します（compatibility.md の注 ¹⁵）：10.1 より後の 11.1 より前で、11.1 からは COMMON_PARSER=YES がなければ報告します。
+
+Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持たないので報告しないもの：
+
+- T641、`UPDATE` の `SET (column, ...) = (subquery)`（構文図、4-543）。
+- F591、`FROM` の中の副問合せ（4-532）。
+- F281、パターンが値である `LIKE` と `ESCAPE`（3-8）。
+- T631、要素が一つの `IN` のリスト：`expr_list`（3-91）。
+- T441 と T621：`ABS`、`CEIL`、`EXP`、`FLOOR`、`LN`、`MOD`、`POWER`、`SQRT`（3-18 から 3-24）。SQL:2003 の T621 の `WIDTH_BUCKET` は 9.0.1 では T612.b で、上の表にある。
+- F831、`ORDER BY` 付きの `FOR UPDATE`：「FOR UPDATE Clause」（4-503）は一緒に「cannot be used with」ものを挙げ、そこに `ORDER BY` はない。記述がないだけなので報告しない。
+- F441、F442、F801、式の集合関数、`DISTINCT` 付きと外部参照付きのもの。F481、`IS NULL`（8.1.5 の表 B-1 の SQL92 Intermediate 48）。F561、完全な値式。F555、秒の小数部は 9.0 の日時の型とリテラルにだけあり、F051 と `DECLARE TABLE` で報告する。どれも独自の構文を持たない。
+- E021-04 と E021-05、`CHARACTER_LENGTH` と `OCTET_LENGTH`。Oracle では `LENGTH` と `LENGTHB` がそれにあたる（9.0.1 と 11.1 の表 B-2）。関数の呼出しで、利用者の関数であることもある。
+
+### Pro*COBOL における Oracle 独自の SQL
+
+同じ文の中の Oracle 独自の SQL の形も同じように報告します。その形を最初に持つリリースより前で、その SQL Reference の「What's New」（11.2 まで）か「Changes in This Release」（12.1 から）と文の構文図によります（テスト `oracle_sql_of_pro_cobol`。ページは `crates/cobaltite-grammars/src/pro_cobol/forms.rs` にあります）。SQL Reference 8.0 から 26（`reference/oracle`）を語ごとに比べました：
+
+| 形 | 最初のリリース |
+| --- | --- |
+| `SAMPLE` | 8.1.5（`sample_clause`、7-542。8.0 の `SAMPLE` は `ANALYZE` のもの） |
+| `ORDER SIBLINGS BY`、`INSERT ALL` と `INSERT FIRST` | 9.0（17-10、16-56） |
+| `AS OF SCN`、`AS OF TIMESTAMP` | 9.2（18-4、18-6） |
+| `VERSIONS BETWEEN`、`MODEL`、`CONNECT BY NOCYCLE`、`CONNECT_BY_ROOT` | 10.1（19-6、19-10、9-3、4-6） |
+| `LOG ERRORS` | 10.2（17-44） |
+| `PIVOT`、`UNPIVOT`、`SKIP LOCKED` | 11.1（19-7、19-13） |
+| 再帰的な `WITH`：問合せの名前の後の列のリスト | 11.2（19-5） |
+| `WITH FUNCTION` と `PROCEDURE`、`LATERAL`、`CROSS APPLY`、`OUTER APPLY`、問合せの中の `OFFSET` と `FETCH FIRST` か `NEXT`、`MATCH_RECOGNIZE`、`IS JSON`、`JSON_TABLE` | 12.1（19-17、19-22、19-32、19-41、19-44、6-21、7-154） |
+| `WINDOW` | 20（xxxii ページ） |
+| `GRAPH_TABLE`、`FROM` のない `SELECT`、`UPDATE` と `DELETE` の `FROM` か `USING`、`RETURNING` の中の `OLD` と `NEW`、`GROUP BY ALL` | 23 |
+| `QUALIFY` | 26 |
+| 条件としての `REGEXP_LIKE` | 10.1（xxxix ページ、6-27） |
+| `LISTAGG ... WITHIN GROUP` | 11.2（5-136） |
+| `FROM` の中の `CONTAINERS`、条件としての `JSON_EXISTS` と `JSON_TEXTCONTAINS`、独自の句を持つ `JSON_VALUE` と `JSON_QUERY` | 12.1（19-6、19-9、6-24、6-27、7-162、7-147） |
+| 分析ビューの `HIERARCHIES`、`LISTAGG` の `ON OVERFLOW`、独自の句を持つ `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT`、`JSON_OBJECTAGG` | 12.2（19-43、7-191、7-153 から 7-159） |
+| `FROM` の中の `SHARDS`、`FROM` の中の `ANALYTIC VIEW`、`OVER (HIERARCHY ...)`、条件としての `JSON_EQUAL` | 18（xxxii ページ、19-47、19-41、19-43、5-4、6-26） |
+| 独自の句を持つ `JSON_MERGEPATCH`、`JSON_SERIALIZE`、`JSON_TRANSFORM` | 19（第 7 章 151、165、177 ページ、E96310-34） |
+| 独自の句を持つ `JSON_SCALAR` | 20（7-176） |
+| 条件としての `TRUE`、`FALSE`、名前、ホスト変数（`BOOLEAN`）、`USING` を持つ `VECTOR_EMBEDDING`、`<->`、`<=>`、`<#>` | 23（ii ページ、第 2 章 34 ページ、第 7 章 490 ページ、第 4 章 2 ページ） |
+
+プリコンパイラの `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）は行制限句ではなく、分析ビューの `QUALIFY(...)`（12.2）は 26 の `QUALIFY` ではありません。文法は表の後のフラッシュバック句（`AS OF`、`VERSIONS BETWEEN`）と結合のパーティションを受け付けるので、どちらも別名とはしません。`CONNECT BY` の `PRIOR`、`INSERT ALL` と `GROUP BY ALL` の `ALL`、`UPDATE` と `DELETE` の結合の `FROM` か `USING` は名前ではないので、PL/SQL の予約語として報告しません。
+
+ここで検査しないとしていた残りは、2026-12-19 に各リリースの SQL Reference で判定しました（テスト `oracle_sql_of_pro_cobol`）。
+
+報告するもの（この構文を持つ名前はないため）：
+
+- 独自の句を持つ関数の呼出し：括弧の中で値の直後に来る語、または文字列の直前に来る語。たとえば `JSON_VALUE(D, '$.a' RETURNING NUMBER)`。利用者の関数は `name ( [DISTINCT | ALL] expr, ... )` で、これを持てません（user_defined_function::=、SQL Reference 9.2 の 6-222）。
+- 条件としての `REGEXP_LIKE`、`JSON_EXISTS`、`JSON_TEXTCONTAINS`、`JSON_EQUAL` の呼出し。23 より前は利用者の関数は条件になれません："Oracle SQL does not support calling of functions with boolean parameters or returns"（9.2 の 6-222）。
+- 単独で条件になる `TRUE`、`FALSE`、名前、ホスト変数。たとえば `WHERE TRUE` や `CASE WHEN :X THEN`。23 より前は値は条件になれません。
+- `FROM` の表としての `CONTAINERS(...)` と `SHARDS(...)`、`HIERARCHIES (...)`、`ANALYTIC VIEW (...)`、`OVER (HIERARCHY ...)`。それぞれのリリースより前の表参照とウィンドウにはこの形がありません。
+
+報告しないもの（名前でありうるため。プリコンパイラは受け付け、データベースが判断します）：
+
+- 括弧の中が式だけの呼出し。たとえば `REGEXP_SUBSTR(A, 'x')`、`JSON_VALUE(D, '$.a')`、`VECTOR_DISTANCE(A, B, COSINE)`。利用者の関数も同じ構文で、"anywhere SQL functions can appear"（9.2 の 6-222）。
+- `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`（10.1）、値としての `TRUE` と `FALSE`（23）。それより前のリリースの予約語にはどれもないので（9.2 の付録 C、C-1 から C-4）、列や引数のない関数でありえます（Name Precedence、9.2 の 6-224）。
+- 23 からは、条件としての任意の関数の呼出し。関数が `BOOLEAN` を返せるためです。
+
+まだ検査しないもの：
+
+- SQL マクロ（19）。関数の宣言で、これらの文の構文ではありません。
+- 別名か位置による `GROUP BY`（23）。構文は前のリリースと同じです。
+- 独自の句を持つ Oracle のほかの関数（XML の関数、`EXTRACT` など）。上の表にまだリリースがありません（todo.md）。
 
 ### 一つのソースのプログラム
 
@@ -380,9 +618,27 @@ INSERT、UPDATE、DELETE の表は副問合せでもよく（G E-23、E-40、E-6
 
 ### Pro*COBOL の SQLCA と回答
 
-MODE=ORACLE と ANSI13 では、状態は SQLCA にあり、SQLCA は SQL 文の有効範囲になければなりません（G 2-7、2-20。8.0.5 から 26 までの各版の Programmer's Guide で同じ）。自分の `SQLCODE` だけで SQLCA のないプログラムは拒否されます。別のことをほのめかすのは 8-9 だけ（「if you have explicitly declared SQLCODE and not included SQLCA」）で、それは SQLGLM の話です。NESTED=YES（既定）では、`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL なので、自分のものを持たない入れ子のプログラムにもあります（2-17、14-23）。プログラムが自分で宣言したものは書かれたとおりで、NESTED=NO ではどれも GLOBAL ではありません。`EXEC SQL INCLUDE SQLCA.ANX` は EXTERNAL の SQLCA を与えます（2-20）。この名前のファイルは `SQLCA.cpy` より先に見つかります。
+MODE=ORACLE と ANSI13 では、状態は SQLCA にあり、SQLCA は SQL 文の有効範囲になければなりません（G 2-7、2-20。8.0.5 から 26 までの各版の Programmer's Guide で同じ）。自分の `SQLCODE` だけで SQLCA のないプログラムは拒否されます。別のことをほのめかすのは 8-9 だけ（「if you have explicitly declared SQLCODE and not included SQLCA」）で、それは SQLGLM の話です。
 
-ORACA=YES では、各文の後に ORACA が埋められます（8-17 から 8-21）。このとき ORACA は文の有効範囲に `EXEC SQL INCLUDE ORACA` によってなければならず（14-24）、なければプログラムは拒否されます。ORASTXTF は文のテキストをいつ保存するかを決めます：0 は保存しない、1 は SQLERROR のとき、2 は SQLERROR か SQLWARNING のとき、3 は常に（8-19）。マニュアルに説明のないほかの値ではプログラムは止まります。テキストは `CALL "SQLGLS"` が返すものと同じで、ORASTXTL がその長さ、ORASTXTC が先頭 70 文字です。CONNECT、FETCH、COMMIT、ROLLBACK は Pro\*COBOL が解析するので、テキストは保存されません（8-20）。EXECUTE IMMEDIATE、PREPARE、EXECUTE、OPEN と、そのほか Oracle に送られる文は保存します。方法 2 と 3 のサンプルは、EXECUTE や OPEN が失敗した後に準備した文のテキストを表示します（9-11 から 9-17）。CLOSE、DESCRIBE などについては Oracle が解析するかどうかをマニュアルが述べていないので、その後のテキストのフィールドは不明になります。ORASFNMC はソースファイルの名前（フォルダーなし）、ORASFNML はその長さ、ORASLNR は `EXEC SQL` が始まる行です（マニュアルでは「at (or near)」、8-20）。カーソル・キャッシュの統計（ORAHOC、ORAMOC、ORACOC、ORANOR、ORANPR、ORANEX）は SQLLIB がデータベースとしたことの結果で、ここにはデータベースがありません。それを設定する COMMIT や ROLLBACK の後（8-20）、これらは不明になります。ORACCHF、ORADBGF、ORAHCHF は SQLLIB に自己検査をさせるだけなので、ここでは何もしません。ORACAID と ORACABC はプログラムの値のままです。SQLLIB がいつ設定するかをマニュアルが述べていないためです。コンパイルしたプログラムではバイトを不明と印せないので、そこでこれらのフィールドを読むプログラムは、そのフィールドが不明になるところで理由を示して止まります。ORACA=YES と NO は下のほかのオプションと同じように指定でき、ソースの `EXEC ORACLE OPTION` にも書けます。その場合はそこからファイルの終わりまで有効です（14-6）。
+- NESTED=YES（既定）では、`EXEC SQL INCLUDE` による SQLCA、ORACA、SQLDA は GLOBAL なので、自分のものを持たない入れ子のプログラムにもあります（2-17、14-23）。
+- プログラムが自分で宣言したものは書かれたとおりで、NESTED=NO ではどれも GLOBAL ではありません。
+- `EXEC SQL INCLUDE SQLCA.ANX` は EXTERNAL の SQLCA を与えます（2-20）。この名前のファイルは `SQLCA.cpy` より先に見つかります。
+
+#### ORACA
+
+ORACA=YES では、各文の後に ORACA が埋められます（8-17 から 8-21）。このとき ORACA は文の有効範囲に `EXEC SQL INCLUDE ORACA` によってなければならず（14-24）、なければプログラムは拒否されます。ORACA=YES と NO は下のほかのオプションと同じように指定でき、ソースの `EXEC ORACLE OPTION` にも書けます。その場合はそこからファイルの終わりまで有効です（14-6）。
+
+- ORASTXTF は文のテキストをいつ保存するかを決めます：0 は保存しない、1 は SQLERROR のとき、2 は SQLERROR か SQLWARNING のとき、3 は常に（8-19）。マニュアルに説明のないほかの値ではプログラムは止まります。
+- テキストは `CALL "SQLGLS"` が返すものと同じで、ORASTXTL がその長さ、ORASTXTC が先頭 70 文字です。
+- CONNECT、FETCH、COMMIT、ROLLBACK は Pro\*COBOL が解析するので、テキストは保存されません（8-20）。EXECUTE IMMEDIATE、PREPARE、EXECUTE、OPEN と、そのほか Oracle に送られる文は保存します。方法 2 と 3 のサンプルは、EXECUTE や OPEN が失敗した後に準備した文のテキストを表示します（9-11 から 9-17）。CLOSE、DESCRIBE などについては Oracle が解析するかどうかをマニュアルが述べていないので、その後のテキストのフィールドは不明になります。
+- ORASFNMC はソースファイルの名前（フォルダーなし）、ORASFNML はその長さ、ORASLNR は `EXEC SQL` が始まる行です（マニュアルでは「at (or near)」、8-20）。
+- カーソル・キャッシュの統計（ORAHOC、ORAMOC、ORACOC、ORANOR、ORANPR、ORANEX）は SQLLIB がデータベースとしたことの結果で、ここにはデータベースがありません。それを設定する COMMIT や ROLLBACK の後（8-20）、これらは不明になります。
+- ORACCHF、ORADBGF、ORAHCHF は SQLLIB に自己検査をさせるだけなので、ここでは何もしません。
+- ORACAID と ORACABC はプログラムの値のままです。SQLLIB がいつ設定するかをマニュアルが述べていないためです。
+
+コンパイルしたプログラムではバイトを不明と印せないので、そこでこれらのフィールドを読むプログラムは、そのフィールドが不明になるところで理由を示して止まります。
+
+#### 警告と切り詰めたテキスト
 
 回答は SQLCA の SQLWARN2 から SQLWARN4 のフラグを設定でき（8-8、8-9）、そのとき SQLWARN0 も設定されます：
 
@@ -393,7 +649,40 @@ rows = [[1500]]
 sqlwarn = [2]          # グループ関数が NULL を無視した
 ```
 
-SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5 から 7 は使われていません。`WHENEVER SQLWARNING` は SQLWARN0 のときも、`sqlcode = 0` でも働きます（8-11）。ホスト変数より長いテキストは切り詰められ、その長さが標識変数に入ります。`PIC N` と `PIC G` ではどちらも文字数で数えます（4-30）。ホスト変数に対して大きすぎる数値は Oracle のエラーで、SQLSTATE 22003、ORA-01438 または ORA-01455 です（4-31、Table 8-4、8-24）。ガイドはどちらかを区別していないので、回答で `sqlcode` と `sqlstate` として与えなければならず、そのような数値のある行は拒否されます。`PIC N` が送るのはその文字です。文字のホスト変数（`PIC X`、`VARCHAR`、そして `EXEC SQL VAR` の CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR、VARCHAR2）への数値はその文字になり、左詰めで空白を詰めます。入りきらなければ、ガイドの例のとおり科学表記にします：123456789 を 6 文字に入れると `1.2E08` です（12.2 の 4-8。Precompilers 1.8 のガイドから 26 まで同じ）。ガイドが示していないものは拒否します：-1 と 1 の間の数の小数点の前に 0 があるか、違いが出るときに省く桁を丸めるか切り捨てるか、3 桁の指数、例の形 `d.dEdd` より短いホスト変数、そして終端文字が長さに入るかもしれない CHARZ と STRING です。`COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3`、`PACKED-DECIMAL` のホスト変数（ガイドはこれらを INTEGER と DECIMAL として宣言します。12.2 の Table 4-6、4-12）より小数の桁が多い数値は、その小数を失います：「digits after the decimal point are truncated」（4-5、4-6）。数字の `DISPLAY` 項目についてはガイドが示していないので拒否します。`rows` の数値とデータベースからの数値は、Oracle の NUMBER と同じく 38 桁まで、指数は -130 から 125 まで持てます（SQL Language Reference 23、2-12）。それを超えるものは拒否します。Pro*COBOL はホスト変数のテキストを NLS_LANG の文字セットで受け取り、`PIC N` のテキストは NLS_NCHAR の文字セットで、NLS_NCHAR が設定されていなければ NLS_LANG の文字セットで受け取ります（12.2、4.9.7、4-33 と 4-34）。記述はそれらを `environment` で与えます。たとえば `environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }` です。`NLS_LANG = false` は設定されていないことを表し、そのとき値は AMERICAN_AMERICA.US7ASCII です（Database Globalization Support Guide 19 と 23、「Choosing a Locale with the NLS_LANG Environment Variable」）。ホスト変数のバイトは、ソースのエンコーディングにかかわらず、その文字セットで読み書きします。ASCII だけのテキストにはどちらも要りません。文字セットは US7ASCII、AL32UTF8、UTF8（U+FFFF を超える文字は拒否）、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE、そして NLS_NCHAR 用の AL16UTF16 です。各言語の既定の文字セットは使わないので、NLS_LANG には文字セットを書かなければなりません。Globalization Support Guide は日本語の文字セットの対応表を示しておらず、JA16SJISTILDE と JA16EUCTILDE が JA16SJIS と JA16EUC と異なるのは波ダッシュとチルダの対応だけだと述べるのみです（23、Table A-4）。そこで Oracle AI Database 26ai Free 23.26.4.0.0 の対応を、すべてのコードと BMP のすべての文字について取得して使います（UTL_I18N で。一部は NLS_LANG を設定した SQL*Plus でも）：JA16SJISTILDE は Windows の Shift_JIS で、NEC と IBM の拡張文字、利用者定義文字（X'F040' から X'F9FC'、U+E000 から U+E757）を持ちます。JA16SJIS も同じですが、X'8160' が U+FF5E ではなく U+301C です。JA16EUC は JIS X 0208、半角カタカナ、JIS X 0212 を持ち、X'A1C1' は U+301C（JA16EUCTILDE では U+FF5E）、X'A1C2' は U+2016、X'A1DD' は U+2212 で、NEC と IBM の行はありません。文字はそのコードになり、いくつかの文字は Oracle と同じく似た文字のコードになります（U+FF5E と U+301C はどちらも X'8160'、U+2016 は X'8161'、U+00A5 は X'5C'、U+00C0 は X'41'）。それ以外の文字は代替文字 X'8148' または X'A1A9' になります。文字でないバイトは U+FFFD になります。次のものは拒否します：Shift_JIS の X'EAA5' から X'EAFC'（その一部に対して Oracle Free は対応ではない文字を返します）と、Oracle Free がそれらのバイトにする文字（U+00EA など）、そしてテキスト末尾の第 1 バイトや、後に続けられないバイトの前の第 1 バイト（Oracle がエラーにするか、試していないもの）です。ここでは `PIC N` は UTF-16 を持つので、その文字セットは AL16UTF16 でなければならず、ほかは拒否します。ホスト変数のために切り詰めるテキストはクライアント文字セットの文字の前で切り、標識変数にはその文字セットのバイト数で長さが入ります。実際の Oracle と同じです（tests/oracle/nls.cbl）。ほかのプリコンパイラでは、UTF-8 以外のエンコーディングで ASCII でないテキストは拒否します。
+- SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5 から 7 は使われていません。
+- `WHENEVER SQLWARNING` は SQLWARN0 のときも、`sqlcode = 0` でも働きます（8-11）。
+- ホスト変数より長いテキストは切り詰められ、その長さが標識変数に入ります。`PIC N` と `PIC G` ではどちらも文字数で数えます（4-30）。
+
+#### 数値
+
+- ホスト変数に対して大きすぎる数値は Oracle のエラーで、SQLSTATE 22003、ORA-01438 または ORA-01455 です（4-31、Table 8-4、8-24）。ガイドはどちらかを区別していないので、回答で `sqlcode` と `sqlstate` として与えなければならず、そのような数値のある行は拒否されます。
+- `PIC N` が送るのはその文字です。
+- 文字のホスト変数（`PIC X`、`VARCHAR`、そして `EXEC SQL VAR` の CHAR、CHARF、LONG、LONG VARCHAR、VARCHAR、VARCHAR2）への数値はその文字になり、左詰めで空白を詰めます。入りきらなければ、ガイドの例のとおり科学表記にします：123456789 を 6 文字に入れると `1.2E08` です（12.2 の 4-8。Precompilers 1.8 のガイドから 26 まで同じ）。
+- `COMP`、`COMP-4`、`COMP-5`、`BINARY`、`COMP-3`、`PACKED-DECIMAL` のホスト変数（ガイドはこれらを INTEGER と DECIMAL として宣言します。12.2 の Table 4-6、4-12）より小数の桁が多い数値は、その小数を失います：「digits after the decimal point are truncated」（4-5、4-6）。
+- `rows` の数値とデータベースからの数値は、Oracle の NUMBER と同じく 38 桁まで、指数は -130 から 125 まで持てます（SQL Language Reference 23、2-12）。それを超えるものは拒否します。
+
+ガイドが示していないものは拒否します：
+
+- 数値を文字にするとき：-1 と 1 の間の数の小数点の前に 0 があるか、違いが出るときに省く桁を丸めるか切り捨てるか、3 桁の指数、例の形 `d.dEdd` より短いホスト変数、そして終端文字が長さに入るかもしれない CHARZ と STRING。
+- 数字の `DISPLAY` 項目の小数の切り捨て。ガイドが示していません。
+
+#### 文字セット
+
+Pro*COBOL はホスト変数のテキストを NLS_LANG の文字セットで受け取り、`PIC N` のテキストは NLS_NCHAR の文字セットで、NLS_NCHAR が設定されていなければ NLS_LANG の文字セットで受け取ります（12.2、4.9.7、4-33 と 4-34）。
+
+- 記述はそれらを `environment` で与えます。たとえば `environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }` です。`NLS_LANG = false` は設定されていないことを表し、そのとき値は AMERICAN_AMERICA.US7ASCII です（Database Globalization Support Guide 19 と 23、「Choosing a Locale with the NLS_LANG Environment Variable」）。
+- ホスト変数のバイトは、ソースのエンコーディングにかかわらず、その文字セットで読み書きします。ASCII だけのテキストにはどちらも要りません。
+- 文字セットは US7ASCII、AL32UTF8、UTF8（U+FFFF を超える文字は拒否）、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE、そして NLS_NCHAR 用の AL16UTF16 です。各言語の既定の文字セットは使わないので、NLS_LANG には文字セットを書かなければなりません。
+- ここでは `PIC N` は UTF-16 を持つので、その文字セットは AL16UTF16 でなければならず、ほかは拒否します。
+- ホスト変数のために切り詰めるテキストはクライアント文字セットの文字の前で切り、標識変数にはその文字セットのバイト数で長さが入ります。実際の Oracle と同じです（tests/oracle/nls.cbl）。
+- ほかのプリコンパイラでは、UTF-8 以外のエンコーディングで ASCII でないテキストは拒否します。
+
+Globalization Support Guide は日本語の文字セットの対応表を示しておらず、JA16SJISTILDE と JA16EUCTILDE が JA16SJIS と JA16EUC と異なるのは波ダッシュとチルダの対応だけだと述べるのみです（23、Table A-4）。そこで Oracle AI Database 26ai Free 23.26.4.0.0 の対応を、すべてのコードと BMP のすべての文字について取得して使います（UTL_I18N で。一部は NLS_LANG を設定した SQL*Plus でも）：
+
+- JA16SJISTILDE は Windows の Shift_JIS で、NEC と IBM の拡張文字、利用者定義文字（X'F040' から X'F9FC'、U+E000 から U+E757）を持ちます。JA16SJIS も同じですが、X'8160' が U+FF5E ではなく U+301C です。
+- JA16EUC は JIS X 0208、半角カタカナ、JIS X 0212 を持ち、X'A1C1' は U+301C（JA16EUCTILDE では U+FF5E）、X'A1C2' は U+2016、X'A1DD' は U+2212 で、NEC と IBM の行はありません。
+- 文字はそのコードになり、いくつかの文字は Oracle と同じく似た文字のコードになります（U+FF5E と U+301C はどちらも X'8160'、U+2016 は X'8161'、U+00A5 は X'5C'、U+00C0 は X'41'）。それ以外の文字は代替文字 X'8148' または X'A1A9' になります。文字でないバイトは U+FFFD になります。
+- 次のものは拒否します：Shift_JIS の X'EAA5' から X'EAFC'（その一部に対して Oracle Free は対応ではない文字を返します）と、Oracle Free がそれらのバイトにする文字（U+00EA など）、そしてテキスト末尾の第 1 バイトや、後に続けられないバイトの前の第 1 バイト（Oracle がエラーにするか、試していないもの）です。
 
 ### Pro*COBOL のオプション
 
@@ -403,7 +692,7 @@ SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5
 |---|---|
 | `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、`SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT と ROLLBACK が WITH HOLD のないカーソルをすべて閉じます（5-11、14-11）。 |
-| `DECLARE_SECTION` | YES：Declare Section の中の項目だけがホスト変数になります（2-15、14-13）。 |
+| `DECLARE_SECTION` | YES：Declare Section の中の項目だけがホスト変数になります（2-15、14-13）。そのため SQL 文の名前はそれらの中だけで探します：Declare Section の外にある同じ名前の項目は、名前をあいまいにせず、ネストしたプログラムで外側のプログラムの GLOBAL 項目を隠すこともありません（2-17、2-18）。いくつかのホスト変数が持つ名前は拒否されます。Pro\*COBOL も PCB-00224 "Ambiguously referenced variable" で拒否します：`GROUP.ITEM` と修飾する必要があります（4-17、4-18。8.0.5 から 26 までのどのガイドも同じ）。デフォルトの NO では、すべての項目が対象です。 |
 | `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
 | `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。MODE=ORACLE のときだけです。 |
@@ -437,17 +726,77 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`、または `user/password` を持つ `CONNECT :USR-PWD` は、プログラムが書いたとおりに接続します。データベースは各文のテキストを受け取り、ホスト変数はバインド変数になります。数値項目は `NUMBER`、それ以外はテキストで、標識が負なら NULL です。データベースが返したものは、答えと同じようにホスト変数、SQLCA、`SQLSTATE` に入ります。エラー `ORA-n` は `SQLCODE` `-n` になり、そのメッセージを持ち、`SQLSTATE` は Programmer's Guide の表 8-4 によります。
 
 - `OPEN` は問合せを実行しますが、行は取り出しません。その後の各 `FETCH` が自分の行を取り出します。そのため、ある行のエラーはその行の `FETCH` で返り、選択リストの `NEXTVAL` は取り出された行についてだけ評価されます。`SQLERRD(3)` はそれまでに取り出した行数です。
+- `SCROLL` を宣言したカーソルは OCI のスクロール可能カーソルです（Pro\*COBOL Programmer's Guide 23、5.6.1.3）。
+  - `FIRST`、`PRIOR`、`NEXT`、`LAST`、`CURRENT`、`ABSOLUTE n`、`RELATIVE n` 付きの `FETCH` は、カーソルをその行へ移動してその行を取り出します。行番号は 1 から始まり、`CURRENT` は `RELATIVE 0` です（OCI Programmer's Guide 19c の「About Using Scrollable Cursors in OCI」、OCIStmtFetch2）。`BEFORE` と `AFTER` は Db2 のもので、拒否します。
+  - 行を取り出さない `FETCH` は NOT FOUND です：+1403、MODE=ANSI、ANSI14、ANSI13 では +100。Oracle Database Free は `ABSOLUTE 0` と `ABSOLUTE -1` にも NOT FOUND を返します。
+  - `SQLERRD(3)` は `OPEN` 以来そのカーソルが取り出した最大の行番号です（同じ実行時ライブラリの Pro\*C/C++ Programmer's Guide 19c、8.4.4）。
+  - 行を越える `FETCH` の後のカーソルの位置は、応答でもデータベースでも拒否します。どのマニュアルも述べていないからです。ODPI-C を通して Oracle Free は、5 行を越える `NEXT` の後、`CURRENT` に NOT FOUND、`PRIOR` に 4 行目を返しましたが、それは ODPI-C 自身の数え方（`dpiStmt_scroll`）で、Oracle のものではありません。調べたが記述がなかったもの：OCI Programmer's Guide 19c の `OCIStmtFetch2`、Pro\*C/C++ Programmer's Guide 19c の 6.6.1.3、8.4.4、Pro\*COBOL Programmer's Guide 8.1.5 から 26 の 23、5.6.1.3。位置に依存しない `FETCH`（`FIRST`、`LAST`、`ABSOLUTE`）はそのまま行います。
+  - テスト：apps/cobaltite-cli/tests/oracle/scroll.cbl と oracle-refused/scroll-beyond.cbl。
+- 行を一つも処理しない文：
+  - 行を一つも処理しない `UPDATE` と `DELETE` は NOT FOUND です：+1403、MODE=ANSI、ANSI14、ANSI13 では +100（G 8-7、8-15）。静的 SQL でも動的 SQL でも同じです。
+  - 行を一つも挿入しない `INSERT` は、MODE=ANSI、ANSI14、ANSI13 では +100（8-7）、MODE=ORACLE では正常終了です。
+  - 行を一つも処理しない `MERGE` は正常終了です。マニュアルに `MERGE` はありません。
+- `RETURNING` または `RETURN ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` は、データベースが返す値を `INTO` のホスト変数に入れます。`SELECT ... INTO` が行を受け取るのと同じです（G 5-7、E-24、E-42、E-65）。
+  - NULL は標識変数を -1 にします。
+  - 行がなければホスト変数はそのままで、`UPDATE` と `DELETE` は NOT FOUND です。
+  - 2 行以上は、応答でもデータベースでも拒否します。そのとき表でないホスト変数が何を受け取るかは、サーバーではなく Pro*COBOL の実行時ライブラリ SQLLIB が決めます：サーバーはすべての行を返し、ODPI-C はエラーなしにすべてを受け取ります。調べたが記述がなかったもの：
+    - Programmer's Guide 8.1.5 から 26 の「DML Returning Clause」（10.2 の 5-7、23 の 5.3.3）。8.0.5 には RETURNING がありません。
+    - 付録 E の DELETE、INSERT、UPDATE（10.2 の E-24、E-42、E-65）。
+    - SQL Language Reference 23 の returning_clause。複数行ではバインド配列を使います。
+    - 同じ実行時ライブラリの Pro*C/C++ Programmer's Guide：19c（6.4）と 23ai の「The DML Returning Clause」。複数行について述べているのは ANSI 動的 SQL だけです。8.0、8.1.5、9.2、19c の「Host Arrays」。
+    - SELECT_ERROR、SQL-02112、ORA-01422（Pro*COBOL と Pro*C の Guide、Error Messages 8.0.5 から 21）：どれも `SELECT ... INTO` だけについてです。
+    - Programmer's Guide to the Oracle Precompilers 1.8 と Pro*COBOL Supplement 1.8：RETURNING がありません。
+    - OCI Programmer's Guide 9.2 と 19c の「Array Interface for DML RETURNING Statements」：1 行のバッファが複数行を受けると OCI_SUCCESS_WITH_INFO で、DML は完了しています。SQLLIB がそれを伝えるか、ホスト変数にどの行が残るかは、どのページも述べていません。
+- `CURRENT OF` はカーソルが最後に取り出した行です（G 4-6、5-12）。
+  - `CURRENT OF` が指すカーソルに `FOR UPDATE` がなければ、Pro*COBOL と同じく付け加えます（3-16）。その問合せは各行の ROWID も一緒に返します。
+  - `COMMIT` や `ROLLBACK` の後の `FOR UPDATE` カーソルからの `FETCH` は、データベースが返すものです：ORA-01002「fetch out of sequence」（3-16）。
+  - 開いていないカーソルや現在の行がないカーソルへの `CURRENT OF` は、SQL-02118「Invalid row for a WHERE CURRENT OF operation」、SQLSTATE 24000 で、行を変更しません。まだ `FETCH` していないか、直前の `FETCH` で行が見つからなかったとき、カーソルに現在の行はありません。マニュアルは「results in an error and processes no rows」とだけ述べています（5-12）。コードは Database Error Messages、SQLSTATE は Table 8-4 によります。
+  - 複数の表のカーソル（結合、表の並び、`UNION`）への `CURRENT OF` は、応答でもデータベースでも許されません：「You cannot use the CURRENT OF clause with a cursor declared with a join」（5-12）。テスト：apps/cobaltite-cli/tests/oracle-refused。
 - `SELECT ... INTO` は受け取れる数より 1 行多く取り出します。0 行なら「見つからない」、2 行なら `-2112` と `21000`（表 8-4 の SQL-02112）、`SELECT_ERROR=NO` なら最初の行です。
-- PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。
-- `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
+- PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
+- `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
 
-まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、`RETURNING`、`CALL ... INTO`、`FOR UPDATE`、`CURRENT OF`、スクロール可能カーソルと `NEXT` 以外の `FETCH`、`FORCE` と `COMMENT`、NULL を返すブロック、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
 
-インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。
+インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 
 ### OpenESQL
 
-`sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。ソースに指令 `SQL` があるときも同じです。その既定が `DBMAN=ODBC` だからです（Visual COBOL 11.0 の HRDBRHSQLO0H）。組み込みの `SQLCA` にはやはり `sql = "openesql"` が要ります。そのオプションのうち文の結果を変えるのは、`CHECKSINGLETON`、`NOCHECKSINGLETON`、`ANSI92ENTRY`（下記）と、`COMMIT` と `ROLLBACK` の後もカーソルを開いたままにする `CLOSE_ON_COMMIT=NO` と `CLOSE_ON_ROLLBACK=NO` です（GUID-A6D23CA1、GUID-773F494B）。ただし `ANSI92ENTRY` は `WITH HOLD` でないカーソルを閉じます（HRDBRHSQLO05）。開いているカーソルの `OPEN` は、それを閉じてからもう一度開き、`CHECKDUPCURSOR` があれば記述を見ずに -19516 と `24000` を返します。ただし `ANSI92ENTRY` があるときは、そのとき何が起こるかをページが述べていないため拒否します（HRDBRHSQLO0A）。`PIC X` のホスト変数は最初の NUL までが送られ、`ALLOWNULLCHAR` があれば全体が送られます（HRDBRHSQLO04）。`CURSORCASE` があればカーソル名は書いたとおりに大文字と小文字を区別し、なければ区別しません（HRDBRHSQLO0F）。`BEHAVIOR` は、`SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD` のいずれとも宣言していないカーソルがスクロールするかを決めます。既定の `OPTIMIZED` と `MAINFRAME` では `FOR UPDATE` でなければ読み取り専用、`ANSI` では `FOR READ ONLY`（または `DECLARE` の `READ ONLY`）でなければ更新可能です。読み取り専用のカーソルは前にしか進まず、更新可能なものは `KEYSET` か `DYNAMIC` でスクロールします（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。`BEHAVIOR` と `TARGETDB` の後では、そのプリミティブ指令 `DEF_CURSOR`、`RO_CURSOR`、`UPD_CURSOR` がこれを変え、事前取り込み、並行性、分離のためのものはここでは何も変えません。それらより前に書いたものは、その後でしか動作しないため拒否します（RHDBRHSQLO09F008）。`BEHAVIOR=UNOPTIMIZED` は、以前の製品の動作（`COMMIT` の後の `FETCH` を含む）に戻すとページが述べながら、そのとき `COMMIT` がどのカーソルを閉じるかも、`FOR READ ONLY` のカーソルがスクロールするかも述べていないので拒否します（GUID-643BE97C、GUID-F83D3B45）。次のものはここでは何も変えません：`DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（スレッドは 1 つ）、トレース（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）、コンパイルのためだけのもの（`CHECK`、`FIPSFLAG`、`DB`、`PASS`、それにプリコンパイラが SQLDA をホスト変数とみなさないようにするだけの `USER-SQLDA`。GUID-80529280）。`PICXBINDING` も同じです。`PIC X` のホスト変数が送るものの末尾の空白か、空白だけのものに空の文字列を送るかを変えるだけで、答えはこれらを区別しないからです（Oracle がそれを NULL として保存するのはデータベースの動作です）。ただし `ALLOWNULLCHAR` があるときは `PICXBINDING=DEFAULT` だけを受け付けます（GUID-B62C5427）。OpenESQL 自身が付ける `FOR READ ONLY` を残すか除くかだけの `TARGETDB`（HRDBRHSQLO12）と、ODBC に渡す数値の文字列の小数点である `DECDEL`（答えは数値を値で比べるため。HRDBRHSQLO0I）、プリコンパイラが COBES0125 と COBES0112 を報告するかを決めるだけの `ARRAYCHECK` と `NOARRAYCHECK` も同じです。表でないホスト変数にインジケーターの表を使うと、プリコンパイラはこれらを誤って出すことがあります（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）。そのとき集団項目は、BKDBDBEDB2S011 のとおり順にインジケーターを得ます。`DBMAN=JDBC` は JVM COBOL 用なので、`AUTOCOMMIT` は各文の後のコミットでカーソルが閉じるかをページが述べていないので拒否します。`NIST` は、ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないので拒否します（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、2026-12-17 の検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。`TARGETDB=MSSQLSERVER` は、そのとき既定の `BEHAVIOR=OPTIMIZED` で `AUTOFETCH` が有効になり、そのページは `OPEN` のエラーが次の `FETCH` まで延期されることを、一か所では UNIX だけとし、もう一か所ではそう限っていないので拒否します（HRDBRHSQLO07）。`ODBCV3` は、SQLCODE と SQLSTATE が変わることがあるとページが述べながらどれが変わるかを述べておらず、OpenESQL 自身は `02000`、`21000`、`24000` を返し、`ANSI92ENTRY` のページでは `ODBCV3` がその `24000` の 1 つを `07005` に変えるので拒否します（HRDBRHSQLO0U、HRDBRHSQLO05）。ほかのオプションは後述の `ERRORMAP` の後にあります。その答えは上の表のとおりです。
+`sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。ソースに指令 `SQL` があるときも同じです。その既定が `DBMAN=ODBC` だからです（Visual COBOL 11.0 の HRDBRHSQLO0H）。組み込みの `SQLCA` にはやはり `sql = "openesql"` が要ります。
+
+#### 文の結果を変えるオプション
+
+- `CHECKSINGLETON`、`NOCHECKSINGLETON`、`ANSI92ENTRY`（下記）。
+- `CLOSE_ON_COMMIT=NO` と `CLOSE_ON_ROLLBACK=NO` は `COMMIT` と `ROLLBACK` の後もカーソルを開いたままにします（GUID-A6D23CA1、GUID-773F494B）。ただし `ANSI92ENTRY` は `WITH HOLD` でないカーソルを閉じます（HRDBRHSQLO05）。
+- 開いているカーソルの `OPEN` は、それを閉じてからもう一度開き、`CHECKDUPCURSOR` があれば記述を見ずに -19516 と `24000` を返します。ただし `ANSI92ENTRY` があるときは、そのとき何が起こるかをページが述べていないため拒否します（HRDBRHSQLO0A）。
+- `PIC X` のホスト変数は最初の NUL までが送られ、`ALLOWNULLCHAR` があれば全体が送られます（HRDBRHSQLO04）。
+- `CURSORCASE` があればカーソル名は書いたとおりに大文字と小文字を区別し、なければ区別しません（HRDBRHSQLO0F）。
+- `BEHAVIOR` は、`SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD` のいずれとも宣言していないカーソルがスクロールするかを決めます。既定の `OPTIMIZED` と `MAINFRAME` では `FOR UPDATE` でなければ読み取り専用、`ANSI` では `FOR READ ONLY`（または `DECLARE` の `READ ONLY`）でなければ更新可能です。読み取り専用のカーソルは前にしか進まず、更新可能なものは `KEYSET` か `DYNAMIC` でスクロールします（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。
+- `BEHAVIOR` と `TARGETDB` の後では、そのプリミティブ指令 `DEF_CURSOR`、`RO_CURSOR`、`UPD_CURSOR` がこれを変え、事前取り込み、並行性、分離のためのものはここでは何も変えません。それらより前に書いたものは、その後でしか動作しないため拒否します（RHDBRHSQLO09F008）。
+
+#### ここでは何も変えないオプション
+
+- `DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（スレッドは 1 つ）、トレース（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）。
+- コンパイルのためだけのもの：`CHECK`、`FIPSFLAG`、`DB`、`PASS`、それにプリコンパイラが SQLDA をホスト変数とみなさないようにするだけの `USER-SQLDA`（GUID-80529280）。
+- `PICXBINDING`。`PIC X` のホスト変数が送るものの末尾の空白か、空白だけのものに空の文字列を送るかを変えるだけで、答えはこれらを区別しないからです（Oracle がそれを NULL として保存するのはデータベースの動作です）。ただし `ALLOWNULLCHAR` があるときは `PICXBINDING=DEFAULT` だけを受け付けます（GUID-B62C5427）。
+- OpenESQL 自身が付ける `FOR READ ONLY` を残すか除くかだけの `TARGETDB`（HRDBRHSQLO12）。
+- ODBC に渡す数値の文字列の小数点である `DECDEL`（答えは数値を値で比べるため。HRDBRHSQLO0I）。
+- プリコンパイラが COBES0125 と COBES0112 を報告するかを決めるだけの `ARRAYCHECK` と `NOARRAYCHECK`。表でないホスト変数にインジケーターの表を使うと、プリコンパイラはこれらを誤って出すことがあります（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）。そのとき集団項目は、BKDBDBEDB2S011 のとおり順にインジケーターを得ます。
+
+#### 拒否するオプション
+
+- `BEHAVIOR=UNOPTIMIZED`。以前の製品の動作（`COMMIT` の後の `FETCH` を含む）に戻すとページが述べながら、そのとき `COMMIT` がどのカーソルを閉じるかも、`FOR READ ONLY` のカーソルがスクロールするかも述べていないからです（GUID-643BE97C、GUID-F83D3B45）。
+- `DBMAN=JDBC`。JVM COBOL 用だからです。
+- `AUTOCOMMIT`。各文の後のコミットでカーソルが閉じるかをページが述べていないからです。
+- `NIST`。ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないからです（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、2026-12-17 の検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。
+- `TARGETDB=MSSQLSERVER`。そのとき既定の `BEHAVIOR=OPTIMIZED` で `AUTOFETCH` が有効になり、そのページは `OPEN` のエラーが次の `FETCH` まで延期されることを、一か所では UNIX だけとし、もう一か所ではそう限っていないからです（HRDBRHSQLO07）。
+- `ODBCV3`。SQLCODE と SQLSTATE が変わることがあるとページが述べながらどれが変わるかを述べておらず、OpenESQL 自身は `02000`、`21000`、`24000` を返し、`ANSI92ENTRY` のページでは `ODBCV3` がその `24000` の 1 つを `07005` に変えるからです（HRDBRHSQLO0U、HRDBRHSQLO05）。
+
+ほかのオプションは後述の `ERRORMAP` の後にあります。
+
+#### 回答
+
+その答えは上の表のとおりです。
 
 | 文 | 必要なもの |
 | --- | --- |
@@ -466,18 +815,88 @@ rows = [[0]]
 sets = { DEPT = "SALES" }
 ```
 
-ストアド プロシージャは複数の結果セットを返せます（GUID-B5756FC8、BKDBDBESQLS017）。`rows` が最初のもの、`result-sets = [[["C"]], []]` がその後のもので、それぞれ行のリストです。ある結果セットの最後の行の後、`FETCH` は `GET NEXT RESULT SET` が次の結果セットを使えるようにする（0 を返す）まで 100 を返します。次がなければ 100 と `02000` を返します。その前の `AT` は拒否します。ページは、それがないときにカーソルのデータベースで実行することしか述べていないからです。
+ストアド プロシージャは複数の結果セットを返せます（GUID-B5756FC8、BKDBDBESQLS017）：
 
-データベースの日付、時刻、タイムスタンプは、ISO 8601 の形で `{ date = "2026-12-07" }`、`{ time = "13:05:09" }`、`{ timestamp = "2026-12-07 13:05:09.123456" }` と書き、行と `with` で使えます。OpenESQL だけのもので、得られるのは `PIC X` のホスト変数だけです。既定では書いたとおりに得ます。`DATE`（`USA` は mm/dd/yyyy、`EUR` は dd.mm.yyyy）と `DATEDELIM` が日付を、`TIME`（`ISO` と `EUR` は hh.mm.ss、`USA` は hh:mm AM または PM）と `TIMEDELIM` が時刻を、`TSTAMPSEP` がタイムスタンプの日付と時刻の間の文字を変えます。`TSTAMPSEP='-'` では yyyy-mm-dd-hh.mm.ss です。小数部の桁数はプラットフォームによるので、セルのとおりにします（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）。`TIME=USA` は午前 1 時より前の時刻を拒否します。ページは 00:00 AM を特例としながら、そのような時刻を 12 とするか 00 とするかを述べていないからです。`DETECTDATE`（`CLIENT` または `PICX`）があると、送る `PIC X` のホスト変数にこれらの形の日付、時刻、タイムスタンプがあれば ISO 8601 の形で送り、`with` はその形に対するものです。`TIME=USA` では分を省略でき、AM と PM は大文字でも小文字でもよく、前に空白が要ります（HRDBRHSQLO0J）。`DETECTDATE=SQLTYPE` は `SQLTYPE` のホスト変数だけのもので、それらはもうこれに依存しません。`DETECTDATE=SERVER` は、どのホスト変数が日付や時刻の列に対応するかをデータベースに尋ねるので拒否します。
+- `rows` が最初のもの、`result-sets = [[["C"]], []]` がその後のもので、それぞれ行のリストです。
+- ある結果セットの最後の行の後、`FETCH` は `GET NEXT RESULT SET` が次の結果セットを使えるようにする（0 を返す）まで 100 を返します。次がなければ 100 と `02000` を返します。
+- その前の `AT` は拒否します。ページは、それがないときにカーソルのデータベースで実行することしか述べていないからです。
 
-`ERRORMAP=NAME` があると、0 以外の SQLCODE か `00000` 以外の SQLSTATE で終わった文は、その SQLCODE、SQLSTATE、メッセージを `error-maps` のエラー マップ `NAME` から得ます。名前は書いたとおりに大文字と小文字を区別します（GUID-E6B632EE、GUID-7736738D）。レコードは .emap ファイルのもので、それぞれ 1 つの文字列です：SQLCODE、SQLSTATE、メッセージが含むべき部分、新しい SQLCODE、新しい SQLSTATE、そしてあれば新しいメッセージ。0 と `00000` はどの SQLCODE と SQLSTATE にも、空のメッセージ部分はどのメッセージにも当てはまります。含むべき部分は大文字と小文字を区別して探し、一重引用符か二重引用符で囲んだ値はコンマを含むことができ、空白も保ちます。文に当てはまる最初のレコードを使います。新しいメッセージが `~` ならメッセージは空白になり `SQLERRML` は 0、なければ元のメッセージのままです。`WHENEVER` は新しい SQLCODE を見ます。含むべき部分としての `~` は、ページが `~` をメッセージの変わる先としてしか述べていないので拒否します。`SET ERRORMAP` も拒否します。
+それぞれ `;` を後に付けた複数の問い合わせのカーソルは、問い合わせごとに結果セットを返します（GUID-F76DC9CA）。その `statement` は `"SELECT A FROM T; SELECT B FROM U;"` のように問い合わせ全体の文字列です。その `OPEN` の答えでは、最初の結果セットを `rows` に、ほかを `result-sets` に書きます。
+
+#### 日付と時刻
+
+データベースの日付、時刻、タイムスタンプは、ISO 8601 の形で `{ date = "2026-12-07" }`、`{ time = "13:05:09" }`、`{ timestamp = "2026-12-07 13:05:09.123456" }` と書き、行と `with` で使えます。OpenESQL だけのもので、得られるのは `PIC X` のホスト変数だけです。既定では書いたとおりに得ます（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）：
+
+- `DATE`（`USA` は mm/dd/yyyy、`EUR` は dd.mm.yyyy）と `DATEDELIM` が日付を変えます。
+- `TIME`（`ISO` と `EUR` は hh.mm.ss、`USA` は hh:mm AM または PM）と `TIMEDELIM` が時刻を変えます。`TIME=USA` は午前 1 時より前の時刻を拒否します。ページは 00:00 AM を特例としながら、そのような時刻を 12 とするか 00 とするかを述べていないからです。
+- `TSTAMPSEP` がタイムスタンプの日付と時刻の間の文字を変えます。`TSTAMPSEP='-'` では yyyy-mm-dd-hh.mm.ss です。小数部の桁数はプラットフォームによるので、セルのとおりにします。
+
+`DETECTDATE`（`CLIENT` または `PICX`）があると、送る `PIC X` のホスト変数にこれらの形の日付、時刻、タイムスタンプがあれば ISO 8601 の形で送り、`with` はその形に対するものです。`TIME=USA` では分を省略でき、AM と PM は大文字でも小文字でもよく、前に空白が要ります（HRDBRHSQLO0J）。
+
+- `DETECTDATE=SQLTYPE` は `SQLTYPE` のホスト変数だけのもので、それらはもうこれに依存しません。
+- `DETECTDATE=SERVER` は、どのホスト変数が日付や時刻の列に対応するかをデータベースに尋ねるので拒否します。
+
+#### エラー マップ
+
+`ERRORMAP=NAME` があると、0 以外の SQLCODE か `00000` 以外の SQLSTATE で終わった文は、その SQLCODE、SQLSTATE、メッセージを `error-maps` のエラー マップ `NAME` から得ます。名前は書いたとおりに大文字と小文字を区別します（GUID-E6B632EE、GUID-7736738D）。`WHENEVER` は新しい SQLCODE を見ます。
+
+- レコードは .emap ファイルのもので、それぞれ 1 つの文字列です：SQLCODE、SQLSTATE、メッセージが含むべき部分、新しい SQLCODE、新しい SQLSTATE、そしてあれば新しいメッセージ。
+- 0 と `00000` はどの SQLCODE と SQLSTATE にも、空のメッセージ部分はどのメッセージにも当てはまります。含むべき部分は大文字と小文字を区別して探し、一重引用符か二重引用符で囲んだ値はコンマを含むことができ、空白も保ちます。
+- 文に当てはまる最初のレコードを使います。新しいメッセージが `~` ならメッセージは空白になり `SQLERRML` は 0、なければ元のメッセージのままです。
+- 拒否するもの：含むべき部分としての `~`（ページが `~` をメッセージの変わる先としてしか述べていないので）と `SET ERRORMAP`。
 
 ```toml
 [error-maps]
 PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique constraint violation"]
 ```
 
-ほかのオプション（HRDBRHSQLO03）：`PICXBINARY` があると、`PIC X` のホスト変数はバイナリ列（`{ hex = "..." }`）のバイトをそのまま、その長さだけ得ます。ない場合（既定）は、そのとき何を得るかをページが述べていないので拒否します。ただし `SQL TYPE IS BINARY(n)` の項目はそれを得ます（GUID-4C913416）。`TESTSQLSTATE` があると、`WHENEVER` はその例のとおり SQLSTATE のクラスで判断します：01 は `SQLWARNING`、00、01、02 以外は `SQLERROR` です。そのときエラーの答えには `sqlstate` が要り、`CONTINUE` 以外の `WHENEVER NOT FOUND` は、例にそのコードがないので拒否します（GUID-299C4668）。`GEN-HV-FROM-GROUP` があると、`FETCH` か単一行 `SELECT` の `INTO` の後の、集団項目を含む集団項目は、その基本項目を順に並べたものです。ないとき、またほかの場所では、プリコンパイラが COBES0103 を出すので拒否します（GUID-244188B3）。次のものはここでは何も変えません：文を SQL Server のストアド プロシージャにする `ACCESS` と `BIND`（GUID-1C2B755B、GUID-ABD2838D）。プリコンパイラが認識できない `SELECT` をサーバーに渡す `ALLOWSERVERSELECT`（答えは書いたとおりの文に対するものなので。GUID-800C6712）。既定の `CONCAT=33` と `NOT=172`。`DESCRIBEDTCHAR`、`DESCRIBEDTREC`、`DESCRIBEVARCHAR49`、`DESCRIBEVARCHARPICX`（`columns` の `type` は `DESCRIBE` が入れる SQLTYPE そのものなので。GUID-158F8CE2、GUID-D9FDAD96、GUID-AE7E4012、GUID-56744C9F）。`ESQLVERSION=1.0`、`3.0`（既定）、`3.1`（`SET CONCURRENCY` と `SET SCROLLOPTION` の既定を変えるのは 2.0 だけで（HRDBRHESQL0V、HRDBRHESQL0Y）、3.1 は詳しいメッセージを出すだけなので。HRDBRHSQLO0K）。プリコンパイラが作るコードだけにかかわる `GEN-CC2`、`GEN-CLASS-VAR`、`IGNORE-NESTED`、`JIT`、`PRE`、`OPTPER`（GUID-0891C8D3、GUID-8D21CEC7、HRDBRHSQLO0O、HRDBRHSQLO16、HRDBRHSQLO0X、GUID-5F42D98C）。コンパイル時の `CHECK` のための `IGNORESCHEMAERRORS`（GUID-5F8603A6）。プログラムが異常終了したときにデータベースを保護する `INIT=PROT`（HRDBRHSQLO0P）。SQL Server が結果セットを送る方法と ODBC の配列バインドである `MARS`、`PARAMARRAY`、`RESULTARRAY`（HRDBRHSQLO17、HRDBRHSQLO0V、HRDBRHSQLO10）。既定の `ODBCVER=20`（GUID-0D50DB78）。メモリとロックの `OPTIMIZECURSORS=YES`（GUID-9800783A）。指すオプションそのものである `OPTION=`（GUID-B3314EA8）。データベースのメッセージ中のホスト変数名である `QUALFIX`（GUID-A06C691A）。文は `RETURN-CODE` を変えないので `SAVE-RETURN-CODE`（GUID-9EF40673）。既定の `TRANSACTION=LOCAL`（GUID-89019343）。ODBC のカーソル ライブラリの `USECURLIB`（HRDBRHSQLO15）。そして PostgreSQL と MySQL が位置指定の `UPDATE` と `DELETE` に必要とするものである `WHERECURRENT`（GUID-DC52546D）。拒否するもの：ほかのコードの `CONCAT` と `NOT`（そのとき文字が文の中で何になるかをページが述べておらず、`CONCAT` のページは `|` に 33、つまり `!` を挙げているので。HRDBRHSQLO0C、HRDBRHSQLO0S）。`AUTOCOMMIT` を設定する `ESQLVERSION=2.0`。SQL-INIT-FLAG の PICTURE も値もどのページも述べていない `GEN-INIT-FLAG`（HRDBRHSQLO0N）。作る SQLCA が、プログラムが定義していても `SQLCODE` と `SQLSTATE` を定義するとページが述べ、それはエラー COBES0003 である `GEN-SQLCA`（GUID-F3AFCCF2、HRDBRHSQLE01）。最初に接続する `INIT`（失敗したときにプログラムが何を得るかをページが述べていないので）。`DBMAN=JDBC` だけの `JNDI` と `JNDIENC`（GUID-32A34C25）。`ODBCV3` と同じく `ODBCVER=30` と `38`。Visual COBOL 3.0 より前の動作にする `OPTIMIZECURSORS=NO`。ページが名前を挙げるだけの `OPTION=OPTIMIZESPCURSORS`。そのとき `RETURN-CODE` が何を得るかをページが述べていない `NOSAVE-RETURN-CODE`。答えにない SQL Server の情報メッセージを書く `SPDISPLAY`（GUID-542FD1FD）。分散トランザクション マネージャーを使う `TRANSACTION=GLOBAL` と `MIXED`、`AUTOCOMMIT` のようにコミットする `AUTO`。そして Enterprise Server リージョンの XAR の接続である `XAID`（GUID-61CB4D2C）。OpenESQL にないオプションは拒否します。
+#### ほかのオプション
+
+ほかのオプション（HRDBRHSQLO03）。OpenESQL にないオプションは拒否します。
+
+受け付けるものと、ここでの動作：
+
+- `PICXBINARY` があると、`PIC X` のホスト変数はバイナリ列（`{ hex = "..." }`）のバイトをそのまま、その長さだけ得ます。ない場合（既定）は、そのとき何を得るかをページが述べていないので拒否します。ただし `SQL TYPE IS BINARY(n)` の項目はそれを得ます（GUID-4C913416）。
+- `TESTSQLSTATE` があると、`WHENEVER` はその例のとおり SQLSTATE のクラスで判断します：01 は `SQLWARNING`、00、01、02 以外は `SQLERROR` です。そのときエラーの答えには `sqlstate` が要り、`CONTINUE` 以外の `WHENEVER NOT FOUND` は、例にそのコードがないので拒否します（GUID-299C4668）。
+- `GEN-HV-FROM-GROUP` があると、`FETCH` か単一行 `SELECT` の `INTO` の後の、集団項目を含む集団項目は、その基本項目を順に並べたものです。ないとき、またほかの場所では、プリコンパイラが COBES0103 を出すので拒否します（GUID-244188B3）。
+
+次のものはここでは何も変えません：
+
+- 文を SQL Server のストアド プロシージャにする `ACCESS` と `BIND`（GUID-1C2B755B、GUID-ABD2838D）。
+- プリコンパイラが認識できない `SELECT` をサーバーに渡す `ALLOWSERVERSELECT`（答えは書いたとおりの文に対するものなので。GUID-800C6712）。
+- 既定の `CONCAT=33` と `NOT=172`。
+- `DESCRIBEDTCHAR`、`DESCRIBEDTREC`、`DESCRIBEVARCHAR49`、`DESCRIBEVARCHARPICX`（`columns` の `type` は `DESCRIBE` が入れる SQLTYPE そのものなので。GUID-158F8CE2、GUID-D9FDAD96、GUID-AE7E4012、GUID-56744C9F）。
+- `ESQLVERSION=1.0`、`3.0`（既定）、`3.1`（`SET CONCURRENCY` と `SET SCROLLOPTION` の既定を変えるのは 2.0 だけで（HRDBRHESQL0V、HRDBRHESQL0Y）、3.1 は詳しいメッセージを出すだけなので。HRDBRHSQLO0K）。
+- プリコンパイラが作るコードだけにかかわる `GEN-CC2`、`GEN-CLASS-VAR`、`IGNORE-NESTED`、`JIT`、`PRE`、`OPTPER`（GUID-0891C8D3、GUID-8D21CEC7、HRDBRHSQLO0O、HRDBRHSQLO16、HRDBRHSQLO0X、GUID-5F42D98C）。
+- コンパイル時の `CHECK` のための `IGNORESCHEMAERRORS`（GUID-5F8603A6）。
+- プログラムが異常終了したときにデータベースを保護する `INIT=PROT`（HRDBRHSQLO0P）。
+- SQL Server が結果セットを送る方法と ODBC の配列バインドである `MARS`、`PARAMARRAY`、`RESULTARRAY`（HRDBRHSQLO17、HRDBRHSQLO0V、HRDBRHSQLO10）。
+- 既定の `ODBCVER=20`（GUID-0D50DB78）。
+- メモリとロックの `OPTIMIZECURSORS=YES`（GUID-9800783A）。
+- 指すオプションそのものである `OPTION=`（GUID-B3314EA8）。
+- データベースのメッセージ中のホスト変数名である `QUALFIX`（GUID-A06C691A）。
+- 文は `RETURN-CODE` を変えないので `SAVE-RETURN-CODE`（GUID-9EF40673）。
+- 既定の `TRANSACTION=LOCAL`（GUID-89019343）。
+- ODBC のカーソル ライブラリの `USECURLIB`（HRDBRHSQLO15）。
+- PostgreSQL と MySQL が位置指定の `UPDATE` と `DELETE` に必要とするものである `WHERECURRENT`（GUID-DC52546D）。
+
+拒否するもの：
+
+- ほかのコードの `CONCAT` と `NOT`（そのとき文字が文の中で何になるかをページが述べておらず、`CONCAT` のページは `|` に 33、つまり `!` を挙げているので。HRDBRHSQLO0C、HRDBRHSQLO0S）。
+- `AUTOCOMMIT` を設定する `ESQLVERSION=2.0`。
+- SQL-INIT-FLAG の PICTURE も値もどのページも述べていない `GEN-INIT-FLAG`（HRDBRHSQLO0N）。
+- 作る SQLCA が、プログラムが定義していても `SQLCODE` と `SQLSTATE` を定義するとページが述べ、それはエラー COBES0003 である `GEN-SQLCA`（GUID-F3AFCCF2、HRDBRHSQLE01）。
+- 最初に接続する `INIT`（失敗したときにプログラムが何を得るかをページが述べていないので）。
+- `DBMAN=JDBC` だけの `JNDI` と `JNDIENC`（GUID-32A34C25）。
+- `ODBCV3` と同じく `ODBCVER=30` と `38`。
+- Visual COBOL 3.0 より前の動作にする `OPTIMIZECURSORS=NO`。
+- ページが名前を挙げるだけの `OPTION=OPTIMIZESPCURSORS`。
+- そのとき `RETURN-CODE` が何を得るかをページが述べていない `NOSAVE-RETURN-CODE`。
+- 答えにない SQL Server の情報メッセージを書く `SPDISPLAY`（GUID-542FD1FD）。
+- 分散トランザクション マネージャーを使う `TRANSACTION=GLOBAL` と `MIXED`、`AUTOCOMMIT` のようにコミットする `AUTO`。
+- Enterprise Server リージョンの XAR の接続である `XAID`（GUID-61CB4D2C）。
+
+#### OpenESQL が Db2 と異なる点
 
 `OPEN` の行は各 `FETCH` 文が得る行です。開いている間の行の変更を見せる `KEYSET` や `DYNAMIC` のカーソルでも同じです。OpenESQL が Db2 と異なる点：
 
@@ -519,7 +938,17 @@ PROGRAM PROG
 
 Pro*COBOL の PL/SQL ブロック（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）では、`EXECUTE IMMEDIATE` の表も、テキストが次のいずれかであれば、プログラム自体が示す表に含まれます：リテラル；ホスト変数で、`EXEC SQL EXECUTE IMMEDIATE :TXT` と同様に、プログラムが入れ得たテキストを持つもの；またはブロックの変数で、宣言の中か `:=` でリテラルだけを与えられ、ほかの所、たとえば `INTO` の後や引数として現れないもの。ほかのテキスト、たとえば `||` でつないだものは、不明な SQL です。
 
-このようなブロックは構造を解析します（PL/SQL Language Reference 23、第 13 章）：宣言（値を持つ変数と定数、カーソル、プロシージャとファンクション、そしてそのままの TYPE、SUBTYPE、PRAGMA）、文（`:=`、IF、CASE、LOOP、WHILE と FOR、EXIT と CONTINUE、入れ子のブロック、呼出し、OPEN、FETCH と CLOSE、INTO、USING、RETURNING 付きの `EXECUTE IMMEDIATE`、RETURN、RAISE、GOTO、NULL、ラベル、SQL の文）と例外ハンドラ。式は解析しません：分かるのはそのホスト変数、括弧、括弧の中の問合せだけです。ブロックが読むだけのホスト変数は、たとえば条件や問合せの WHERE の中のものは、ブロックの後も同じです。ブロックが変更し得るもの、たとえば `:=` や `INTO` の対象、引数（プロシージャが変更できる）、USING のバインド、カーソル変数は、プログラムが別のものを入れるまでブロックの後では不明です。ストアド・プロシージャのホスト変数もすべてそうです。構造が分からないブロック、たとえば条件に CASE 式があるもの、どれにも当たらずそれらの語を含む文があるもの、この一覧になく自身の文を持つ PL/SQL の文があるものは、以前のとおりに扱います：分かるのは SQL の文とホスト変数で、どのホスト変数も変更され得ます。PL/SQL を解析するのはこのためだけです：実行はせず、そのエラーも報告しません。
+このようなブロックは構造を解析します（PL/SQL Language Reference 23、第 13 章）。PL/SQL を解析するのはこのためだけです：実行はせず、そのエラーも報告しません。
+
+- 解析するもの：宣言（値を持つ変数と定数、カーソル、プロシージャとファンクション、そしてそのままの TYPE、SUBTYPE、PRAGMA）、文（`:=`、IF、CASE、LOOP、WHILE と FOR、EXIT と CONTINUE、入れ子のブロック、呼出し、OPEN、FETCH と CLOSE、INTO、USING、RETURNING 付きの `EXECUTE IMMEDIATE`、RETURN、RAISE、GOTO、NULL、ラベル、SQL の文）と例外ハンドラ。
+- 式は解析しません：分かるのはそのホスト変数、括弧、括弧の中の問合せだけです。
+
+ブロックがホスト変数にすること：
+
+- ブロックが読むだけのホスト変数は、たとえば条件や問合せの WHERE の中のものは、ブロックの後も同じです。
+- ブロックが変更し得るもの、たとえば `:=` や `INTO` の対象、引数（プロシージャが変更できる）、USING のバインド、カーソル変数は、プログラムが別のものを入れるまでブロックの後では不明です。ストアド・プロシージャのホスト変数もすべてそうです。
+
+構造が分からないブロックは、以前のとおりに扱います：分かるのは SQL の文とホスト変数で、どのホスト変数も変更され得ます。そのようなブロックとは、条件に CASE 式があるもの、どれにも当たらずそれらの語を含む文があるもの、この一覧になく自身の文を持つ PL/SQL の文があるものです。
 
 Pro*COBOL（`--sql oracle`）では、`SCOTT.EMP@REMOTE.EXAMPLE.COM` のように、後ろの `@` がデータベースリンクを指定する表またはプロシージャは、`SCOTT.EMP through the database link REMOTE.EXAMPLE.COM` と示されます。ほかのデータベースでは `@` は名前の一部です。
 Pro*COBOL では、`AT` とデータベースは、答えの対象となる文の前に書きます：`AT REMOTE DELETE FROM T1` には `statement = "AT REMOTE DELETE ..."` が必要です。`DELETE ...` の答えはデフォルトのデータベースのためのものだからです。`AT :DB-NAME` なら `"AT :DB-NAME DELETE ..."` と書き、`with = { DB-NAME = "ORACLE1" }` でデータベースを区別します。カーソルの `OPEN` にはその `DECLARE` の `AT` が、`PREPARE`、`EXECUTE`、`DESCRIBE` にはその文の `DECLARE STATEMENT` の `AT` が付きます。`COMMIT` と `ROLLBACK` が閉じるのは、同じデータベースのカーソルだけです。表は `EMP at the database REMOTE` と表示されます。
@@ -540,7 +969,7 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 ```
 
-`DIRECTIVES"file"`、`DIR"file"`、`USE"file"` は、その場所で指令ファイルを読ませます。ファイルはプロジェクトのフォルダ（コマンドラインでは現在のフォルダ）、次に環境変数 `COBDIR` のフォルダで探します。拡張子のない名前は、まず `.dir` を試します。
+`DIRECTIVES"file"`、`DIR"file"`、`USE"file"` は、その場所で指令ファイルを読ませます。ファイルはプロジェクトのフォルダ（コマンドラインでは現在のフォルダ）、次に環境変数 `COBDIR` のフォルダで探します。拡張子のない名前は、まず `.dir` を試します。フォルダが分からないとき、たとえば外部からの指令なしに解析をライブラリとして呼ぶときは、これらを拒否します（HRCDRHCDIR74、HRCDRHCDIR2R。cobaltite-rules のテスト `micro_focus_rest_of_the_list`）。
 
 指令は Micro Focus のマニュアル（Visual COBOL 8.0 の GUID-BC811861）の順序で効きます。後ろのものが前のものを上書きします。
 

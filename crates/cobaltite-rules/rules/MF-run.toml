@@ -220,6 +220,13 @@ debug-subjects = "all"
 # NOCOMS85 (HRCDRHCDIRB7). With COMS85 older versions had the module of COBOL 85, so "standard"
 # then. Visual COBOL 8.0 tells that it is not supported any more (COBCH1895).
 communication = "none"
+# The run-time configuration file which COBCONFIG names, or else $COBDIR/etc/cobconfig on UNIX (14.2 of cyconf,
+# Server Express 4.0 SP2) and $COBDIR\cobopt.cfg on Windows (3.5.3 of fhname, Net Express 3.1): the run-time
+# tuners of ランタイム チューナーのリスト (HRRTRHRTCF02 of Enterprise Developer 11.0) and, on UNIX, environment
+# variables (HRRTRHRTCF01). A tuner which would change what the run gives in a way which is not done, or which its
+# page leaves open, is refused unless it has its default; one which changes only the speed, the memory or what is
+# outside the program takes any value (src/configuration.rs of cobaltite-runtime).
+configuration = "micro-focus"
 # As in COBOL 85, but with NORWHARDPAGE, the default, a page ends with empty lines up to PAGE LIMIT
 # in place of a form feed (HRCDRHCDIR5T). As there is no form feed, nothing is printed before the
 # first page.
@@ -343,6 +350,7 @@ tables = "by-sequence"
 "run.debug-item" = "manual"
 "run.debug-subjects" = "manual"
 "run.communication" = "manual"
+"run.configuration" = "manual"
 "run.files.assigned-name" = "assumed"
 "run.files.variable-contents" = "manual"
 "run.files.length-of-record" = "manual"

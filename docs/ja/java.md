@@ -25,87 +25,192 @@
 
 ## 決めたこと
 
+### 数値と算術
+
 - **数値**は、その値の範囲によって `int`、`long`、`BigDecimal` になります。テキストは末尾の空白なしで保持します。
-- **`COMP-1` と `COMP-2`** は、GnuCOBOL の規則により `float` と `double` です。Java は各結果を丸めてしまうので、それらから計算するものは全桁を持つ `BigDecimal` です（`Cobol.exact`）。収まらない部分は `Cobol.toDouble` が切り捨てます。そのような数値が小数点以下を何桁持つかはプログラムしか知らないので、それを必要とする商は `Cobol.quotient` であり、その構成要素は `setScale` で小数桁を得ます（`Translator::exact`）。`Cobol.compareFloating` は、わずかに異なっていても等しいとみなす二つのデータ項目またはリテラルのためのものです。文字としては、それらは数値のバイトです（`stored.rs` の `Format`）。Micro Focus では `DISPLAY` はそれらを指数付きで、8 桁と 18 桁で表示します。たとえば `-.12500000E-01` です（`Cobol.showWithExponent`）。Micro Focus では、それらによる計算と比較を IR が拒否します。どのように行われるかを示すマニュアルがないためです（[semantic-rules.md](../semantic-rules.md)）。したがってそれらは転記され、表示され、集団項目の中で使われるだけです。
+- **`COMP-1` と `COMP-2`** は、GnuCOBOL の規則により `float` と `double` です。
+  - Java は各結果を丸めてしまうので、それらから計算するものは全桁を持つ `BigDecimal` です（`Cobol.exact`）。収まらない部分は `Cobol.toDouble` が切り捨てます。
+  - そのような数値が小数点以下を何桁持つかはプログラムしか知らないので、それを必要とする商は `Cobol.quotient` であり、その構成要素は `setScale` で小数桁を得ます（`Translator::exact`）。
+  - `Cobol.compareFloating` は、わずかに異なっていても等しいとみなす二つのデータ項目またはリテラルのためのものです。
+  - 文字としては、それらは数値のバイトです（`stored.rs` の `Format`）。
+  - Micro Focus では `DISPLAY` はそれらを指数付きで、8 桁と 18 桁で表示します。たとえば `-.12500000E-01` です（`Cobol.showWithExponent`）。
+  - Micro Focus では、それらによる計算と比較を IR が拒否します。どのように行われるかを示すマニュアルがないためです（[semantic-rules.md](../semantic-rules.md)）。したがってそれらは転記され、表示され、集団項目の中で使われるだけです。
 - **IBM の浮動小数点**は 16 進であり、`HexFloat`（`hexadecimal.rs`）です。式の中の何かが浮動小数点である場合、または結果を受け取るデータ項目が浮動小数点である場合、IBM と同じく、式全体を浮動小数点で計算します。`SQRT` などの関数も同様です。両者とも最も近い数値に丸めるので、桁はインタプリタが持つものと同じです。IBM でサイズエラーになる箇所には `HexFloat.SizeError` があり、プログラムを終了させるか、`ON SIZE ERROR` のために捕捉されます。`HexFloat` は作られたもとのバイトを保持します。集団項目の `MOVE` は、どの結果も持たないバイトを与えうるからです。
 - **厳密な結果を持たない関数**（`SQRT` など）は `Functions.java` にあり、インタプリタが GnuCOBOL について持つ桁を使います：最大 96 桁で、`elementary.rs` と同じように計算します。`HexFloat` も同じ級数を使い、自分の桁に丸めます。
 - **べき乗**で指数が整数リテラルでないものは、GnuCOBOL では `Functions.power` です。整数の指数では全桁を、それ以外では関数の桁を使います。`exact.rs` と同じです。負の数の小数を含むべき乗は `Functions.NoPower` であり、ゼロ除算と同じように捕捉されます。`ON SIZE ERROR` がある場合、文は `try` の中にあります（`compute_parts_checked`）。0 の 0 乗は 1 として格納しますが、そこではやはりサイズエラーです：そのとき `Functions.power` は `Functions.zeroPower` を設定し、文は事前にそれを false にします。
-- **添字 ALL** はすべての出現のストリームで、関数のために配列にします（`functions.rs` の `every`）。IBM では、合計の各段階は、最大桁数（30）から引数の小数桁を除いた桁数より多くの整数桁を持ちません。インタプリタと同じです。合計や範囲がそれより多くの桁を持ちうる場合、`HexFloat.limitedSum` と `HexFloat.limited` が `HexFloat.SizeError` を投げるので、`ON SIZE ERROR` は `try` の中にあります。IBM では、それ以外の引数はほかの場所と同じく、各段階の桁で計算します。IBM が関数を浮動小数点で計算する場合（浮動小数点のデータ項目や、`MEAN` などの場合）、それは `HexFloat[]` です（`hexadecimal.rs` の `every_hexadecimal`、`all_arguments`）。
+- **添字 ALL** はすべての出現のストリームで、関数のために配列にします（`functions.rs` の `every`）。
+  - IBM では、合計の各段階は、最大桁数（30）から引数の小数桁を除いた桁数より多くの整数桁を持ちません。インタプリタと同じです。合計や範囲がそれより多くの桁を持ちうる場合、`HexFloat.limitedSum` と `HexFloat.limited` が `HexFloat.SizeError` を投げるので、`ON SIZE ERROR` は `try` の中にあります。
+  - IBM では、それ以外の引数はほかの場所と同じく、各段階の桁で計算します。
+  - IBM が関数を浮動小数点で計算する場合（浮動小数点のデータ項目や、`MEAN` などの場合）、それは `HexFloat[]` です（`hexadecimal.rs` の `every_hexadecimal`、`all_arguments`）。
 - **数値を返す関数の DISPLAY** は、GnuCOBOL と同じように `Cobol.shownComputed` で表示します：それを収める余地のある 2 進数の桁、または必要なだけの桁です。`MAX`、`MIN`、`MEDIAN` は、それが該当する引数を表示します。添字 ALL が表すものも同様です：`shown_arguments` は、各引数について `DISPLAY` が示すものの `String[]` を作り、そこでは出現の経路がデータ項目の代わりになります（`occurrence`）。`MEDIAN` がそうなるのは引数の数が奇数の場合だけで、同じ値の最初のものです（`Functions.shownMedian`）。
 - **RANDOM** はインタプリタと同じ数を返します。1 回の実行のすべてのプログラムは一つの状態から進み、その状態は最初 0 です。文ごとにちょうど 1 回呼び出されます。`DISPLAY` が `MAX` や `MIN` の引数を示し、その中に `RANDOM` がある場合、まず位置を計算し、その後状態を戻して、表示するもののために引数を再び計算します。インタプリタと同じです（`Functions.pickedAgain`）。
+- **コンパイラの規則**は、それが問題になる箇所で `self.ir.rules` として問い合わせます。
+  - 厳密な算術（GnuCOBOL）では、商は受け取り側が必要とする小数桁を持ち、除数が 100 のようなリテラルの場合は全桁を持ちます。そこからほかのものを計算する場合、商は 38 桁の小数を持ち、被除数が除数より多くの小数桁を持つ場合はさらに多く持ちます（`decimals_of`）。それが `NUMVAL` などの関数の結果に依存する場合は、浮動小数点の場合と同じく、プログラムが調べます。
+    - そこでは何も変えないゼロ除算は `if` になります。さらに、プログラムを終了させうる関数、時間のかかる関数、または `RANDOM` がある場合は、事前に何も検査できません：そのときは `Functions.DivisionByZero` になり、捕捉されます（`unless_any_is_zero`）。
+    - `MOD` と `REM` の 0 は、`ON SIZE ERROR` があっても、そこでプログラムを終了させます。
+  - Micro Focus では、各結果は商も含めて 40 桁に切り詰められ（`Cobol.forty`、`Cobol.fortyQuotient`）、その `COMP-5` と `COMP-X` は数値の最後のバイトを符号ごと保持します（`stored_as`）。`ON SIZE ERROR` は PICTURE で判断します。
+    - `BINARY(n)`、`COMP-5(n)`、`COMP-X` は IR が格納するとおりに宣言します（`number_of_item`）。
+    - べき乗は正確に計算してから 40 桁に切り詰め、指数が負なら 1 をそれで割ります（`Functions.fortyPower`）。0 の 0 以下のべき乗は `Functions.NoPower` で、サイズエラーとして捕捉されます。
+- **受け取り側が複数ある桁あふれ**は `boolean sizeError` を設定し、最後にそれで `ON SIZE ERROR` を選びます。収まらない受け取り側や、それ自身の除算がゼロ除算になる受け取り側はそのままで、ほかは格納されます。`ADD` と `SUBTRACT CORRESPONDING` は各組でこのフラグを共有します。`ROUNDED` か `ON SIZE ERROR` のある `DIVIDE ... REMAINDER` は 2 回除算します。剰余は丸めていない商のものだからです。商が桁あふれした後も剰余を格納するのは GnuCOBOL だけです（`divide_by_store`）。`P` のある PICTURE では、その数字だけを検査して格納し、数字編集項目では PICTURE の小数点より前の桁数で検査します（`checked_value`）。
+- **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。`Cobol.edit` はまだ自分で PICTURE を読みます。
+
+### 制御の流れ
+
 - **PERFORM と GO TO：** 実行（PERFORM）されるだけの段落はメソッドです。単なる早期リターンでないジャンプがある場合、メソッドは次の段落を返し、ループがそれで続きます。
 - **戻る前に再び実行される PERFORM** は、Java では GnuCOBOL での動作と同じことをします。インタプリタは Enterprise COBOL と同じように動作します。注記（`AGAIN`）がそれを知らせます。
+- **AFTER のある PERFORM WITH TEST AFTER VARYING** は `while (true)` で、最後に最も内側の項目から検査し、`continue` で続けます（`perform_varying_after`）。
+- **`SEARCH`** は、インタプリタと同じく（`cobaltite-ir/src/searching.rs`）`while (true)` のループです。索引が開始時の出現回数を超えると `AT END`、各 `WHEN` を順に調べ、そのあと索引と `VARYING` の項目が進みます。`SEARCH ALL` は `low` と `high` で表の残りをキーごとに半分にします。`WHEN` の中の `EXIT PERFORM` はラベルでインラインの `PERFORM` を抜けます。
+- **ALTER** は、変える `GO TO` のある段落のフィールドに段落の定数を入れます。フィールドが `null` なら最初の行き先です。`GO TO` はそれが `null` でなければほかのジャンプと同じくそれを返し、名前のない `GO TO` はそれまで何もしません（`procedures.rs`）。
+  - 規則が独立セグメントを新しくする場合（IBM、Micro Focus、規格）、そのような `GO TO` が独立セグメントにあれば、フィールド `segment` に制御のあるセグメントを持ちます（なければ 0）。
+  - 50 以上のセグメントの各段落は、制御がほかのセグメントから（`PERFORM`、`GO TO`、前のセグメントの終わりから）入ってきたときにその `GO TO` を新しくし、自分の番号を入れます。ほかの段落は 0 を入れます。
+  - 実行したものから戻った制御は、インタプリタと同じく、新しくせずにそのセグメントに戻ります。
+- 呼び出されたプログラムの中の **STOP RUN** は例外 `StopRun` です。`GOBACK` は `return`、または実行中の段落の中にある場合は例外 `GoBack` です。
+- **実行時エラー** はインタープリターと同じくどこで起きたかを伝え、標準エラーに `<ファイル>:<行>:<桁>: <テキスト>` を出して、プログラムはコード 3 で終わります。各クラスにはフィールド `COBOL_LINES` があり、Java ソースの行ごとに、その翻訳元の COBOL 文の位置を与えます（ファイル名は `cobaltite java` に与えたもの、コピーブックはプログラムのフォルダーからの相対パス）。`main` が例外を捕らえ、`Cobol.failed` がその中で翻訳されたクラスの最初のフレームを探します。
+
+### プログラムと呼び出し
+
 - **CALL：** 呼び出されるクラスは一つのオブジェクト `program` を持ちます。呼び出しの間でデータを保持するからです。パラメータはそのフィールドです：呼び出し側はそれを設定し、`run()` を呼び出し、そこで変更されうるものを取り戻します。それはコピーですが、ほかの何からも見えない間は記憶域そのものと同じです。
 - **記憶域を共有するパラメータ：** 同じ記憶域が二度渡される場合、または呼び出されるプログラムにとって GLOBAL でもある場合で、その一方がそれを変更するとき、両方を `Cobol.Area` にし、パラメータは `shareWith` でもう一方の場所を得ます。
 - **ゾーン形式の数を持つパラメータ**（単独でもグループの中でも）は `Cobol.Area` です。プログラムが呼ばれるとき実引数に数が入っているとは限らず、`BY CONTENT` のコピーはその一部しか埋めないこともあるためです。そのバイトはプログラムがパラメータを読む所でだけ読まれるので、数でない数はそこで `run.invalid-zoned` によりプログラムを終わらせます。インタプリタと同じです。
-- **入れ子のプログラム**は内部クラスで、それを囲むプログラムの中に一つのオブジェクトを持ちます。そのため、囲むプログラムと同じように GLOBAL データをフィールドとして使います。ソース単位の中で同じ名前を二度使うことはありません。ただし `run` と `closeFiles` は除きます。
-- **Micro Focus のネイティブ OO COBOL**（`objects.rs`）：クラスは Java のクラスで、その唯一のオブジェクト `program` がクラスの WORKING-STORAGE を持ち、その `KIND` が実行時ライブラリの `Cobol.Objects` に、オブジェクトの作り方とメソッドを伝えます。CLASS-OBJECT 段落は内部クラス `Factory`、OBJECT 段落は `Instance` です。インタプリタと同じく、各オブジェクトと各クラスオブジェクトは、その階層の各クラスについて一つずつ持ちます。メソッドはこれらの内部クラスで、呼び出しのたびにその新しいオブジェクトになるので、メソッドは自分自身を呼び出せます。オブジェクト参照は `long` で、オブジェクトの 1 からの番号、ないときは 0 です。そのため "hash" はインタプリタと同じ値を返します。`INVOKE` は `Cobol.Objects` にメソッドを尋ね、Base、Behavior、NilObject、CharacterArray、ByteArray、コレクションの Dictionary、IdentityDictionary、Bag、Array、OrderedCollection、ValueSet、IdentitySet、それに Association と組み込みクラスのメソッドもそこで、cobaltite-runtime のクラスライブラリと同じように、同じメッセージで実行されます。引数としての CLASS-CONTROL のクラスは、`Cobol.Objects.libraryClass` が与えるローカル変数です。クラスライブラリのメソッドは `Cobol.Area` の中で引数を読み、`RETURNING` の後の項目に文字を入れるので、`INVOKE` の各データ項目は `Cobol.Area` を持ちます。その名前を持ちうるメソッドは、プログラムと同じように呼ばれます。`doesNotUnderstand` は引数なしで、`Cobol.Objects.understanding` と `understood` の間で呼ばれ、それらが "whatdidntIUnderstand" のためにメッセージを保ちます。メソッドの WORKING-STORAGE はそのすべての呼び出しが共有し（OOCTRL(-W)）、そのクラスの静的フィールドです。-W のときのオブジェクトやクラスオブジェクトの WORKING-STORAGE も、そのすべてのオブジェクトが共有する静的フィールドです。クラスの `PROCEDURE DIVISION` はその `KIND` の `initialize` で、最初のメッセージの前に、継承元のクラスのものから実行されます。`WITH DATA` で継承するクラスの段落は、もう一方のクラスの段落を拡張し、コピーされた項目はそのクラスのフィールドです。クラス拡張は、拡張するクラスを `extended` とする `KIND` を持ち、そのクラスは `extensions` にそれを挙げます。その名前をリテラルまたは項目で `CALL` すると `Cobol.Objects` に登録され、以後クラスのメソッドの後にそのメソッドが探されます。登録の前にそのメソッドが呼ばれたとき、またはクラスが拡張と合わせて同じ名前のメソッドを二つ持つときは、インタプリタと同じエラーになります。そのメソッドの呼び出しは、オブジェクトのために作られた拡張の新しい `Factory` または `Instance` の中で行われます。拡張は自分のデータを持ちませんが、`WITH DATA` のときは拡張するクラスのデータを指します。その中の `SUPER` はそのクラスです。拒否するもの：`WITH DATA` で継承する集団項目・表・再定義、クラス拡張の `PROCEDURE DIVISION`（IR も拒否します）、データに集団項目や表を持つオブジェクトの "copy"（実行時）、同じ段落の中で名前が大文字小文字だけ異なる二つのメソッド。SortedCollection、Callback、entryCallback、ExceptionManager は COBOL で書かれたメソッドを実行します：ソートメソッドと "lessThanOrEqual"（opfwcl、rhclex05）、Callback のメソッド（clcalb05）、entryCallback のプログラム（clentr08）、例外ハンドラ（clexpt06、20.2）。そのときメソッドやプログラムは `Cobol.Objects.Entered` を実装し、実行時ライブラリはそれを通じて引数を渡して呼び出します。オブジェクト参照の引数は、それを読み書きする方法を持ちます。Callback がそのアドレスを保持するからです。`INVOKE` が設定する `Cobol.Objects.entries` は、entryCallback が呼び出せるプログラムを、そのプログラムが探すとおりに与えます。クラスライブラリのメソッドへのリテラルの引数は、BY CONTENT がコピーするとおり、それ自身の `Cobol.Area` に入ります。実行時に拒否するもの：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。メソッドはその `RETURNING` を共有することになります。`INVOKE` の `ON EXCEPTION` は Micro Focus の一般形式にはなく（HRLHLHPDF90D）、IR が拒否します。それを持つほかのマニュアルは見つかりませんでした。調べたのは amc.rocketsoftware.co.jp の Server Express 4.0 SP2 のマニュアルで（`lrpdf9` と `lrooxt` はなく、`opclap` は Base の `doesNotUnderstand` が例外を起こすとだけ述べています）、検索語は "Micro Focus COBOL INVOKE statement "ON EXCEPTION" object oriented" です。IBM のオブジェクト指向 COBOL は拒否します。z/OS ではそのクラスは Java のクラスで、メソッドはシグネチャで区別され、それらのための Java コードはそのクラスに合わせて書く必要があるからです。
-- **CANCEL** は新しいオブジェクトを作ります。プログラムのファイルは、その前に `closeFiles()` で閉じます。名前がデータ項目にある場合は、`CALL` と同じく `switch` です。
-- **複数のデータ項目への MOVE** は、それぞれについて転記するものを取り直します。そのうちの一つを設定することでそれが変わりうる場合は拒否します。
 - **データ項目にある名前の CALL** は、パラメータが合い、すでに活動中であることがありえない、与えられたすべてのプログラムに対する `switch` です。注記がそれらの名前を挙げます。IBM では、データ項目は、このプログラムの中のプログラムをその名前で、ほかのプログラムの中にないプログラムをそのモジュールの名前で見つけます。後者は `Cobol.calledName` によります。両者が同じ場合、`Cobol.calledApart` がモジュールの名前の前に `/` を付け、`switch` のうち他のプログラムの中にないプログラムの `case` のラベルもそうします。
 - **IBM のリテラルと NODYNAM による CALL**：プログラムのクラスは、プログラムが存在する間、どのように呼び出されたかを `calledDynamically` に保持します。そのようにも動的にも呼び出されるプログラムは二重に存在することになるので、それが起きた時点で拒否します。
-- **LOCAL-STORAGE** は、`run()` が最初に `startLocalStorage()` で設定するフィールドです。
-- **再帰的なプログラム**もオブジェクトは一つです。実行中でありうるプログラムの `CALL` は、実行中の呼び出しが自分のものとして持つものを `saveFrame()` で保持します：LOCAL-STORAGE と、`DECLARE` およびパラメータ付きの節の項目（`startLocalStorage()` が作ったオブジェクト）、パラメータと RETURNING の後の項目（集団項目や領域はその文字）、LINKAGE のレコードの場所、ループのカウンタです。呼び出しの後、返されたものをローカル変数に取り、`restoreFrame()` でフレームを戻してから、呼び出し側の項目に格納します。それがフレームの項目である場合があるからです（`recursion.rs`）。中のプログラムはそれぞれオブジェクトを一つ持ちます。インタプリタがそれらに記憶域を一つしか持たないためです。ポインタを使うもの、または節の `BY REFERENCE` のパラメータを持つものの呼び出しは拒否します。インタプリタがそのようなフレームにアドレスを与えないためです。
-- Micro Focus の**パラメータ付きの節**は、ほかの節と同じくメソッドです。パラメータ、RETURNING の項目、DECLARE の項目はフィールドです。PERFORM（関数としての節も）は、引数をローカル変数に計算し、節のフィールドを別のローカル変数に保持し、パラメータを設定してメソッドを呼び、フィールドを元に戻します。そのため節は自分自身を実行できます（`sections.rs`）。`BY REFERENCE` のパラメータは、引数（これも領域です）の記憶域を共有する `Cobol.Area` で、フレームが戻されるまでそうなので、節が引数の名前で変えたものも見えます。`BY CONTENT` は写します。制御がそのような節に入ると `IllegalStateException` を投げます。
-- **ALTER** は、変える `GO TO` のある段落のフィールドに段落の定数を入れます。フィールドが `null` なら最初の行き先です。`GO TO` はそれが `null` でなければほかのジャンプと同じくそれを返し、名前のない `GO TO` はそれまで何もしません（`procedures.rs`）。規則が独立セグメントを新しくする場合（IBM、Micro Focus、規格）、そのような `GO TO` が独立セグメントにあれば、フィールド `segment` に制御のあるセグメントを持ちます（なければ 0）。50 以上のセグメントの各段落は、制御がほかのセグメントから（`PERFORM`、`GO TO`、前のセグメントの終わりから）入ってきたときにその `GO TO` を新しくし、自分の番号を入れます。ほかの段落は 0 を入れます。実行したものから戻った制御は、インタプリタと同じく、新しくせずにそのセグメントに戻ります。
-- **ポインタ**は `long` の数値で、インタプリタが与えるアドレスです（`pointers.rs`、`Cobol.Addresses`）。記憶域のひとまとまり（レコード）は、プログラムが初めてそのアドレスを求めたときにアドレスを得ます：0x10000 から始まり、前のものの終わりを 16 に切り上げた後さらに 16 バイト空けた位置です。そのため同じプログラムは Java でも `cobaltite run` と同じアドレスを表示します。プログラムがアドレスを取るレコードと、ポインタが指すレコードは `Cobol.Area` です。`LINKAGE SECTION` のレコードは `Cobol.Area.unset` で始まり、`pointTo` がそのアドレスの記憶域を見つけます。インタプリタと同じく、そこに収まる必要はありません：使われる部分だけがそこにあればよいので、部分参照の部分は単独で読み書きします。どの記憶域のものでもないアドレスや、なくなった記憶域のアドレスは、使われたところでプログラムを終わらせます。`DISPLAY` は GnuCOBOL では `0x` と 16 桁の 16 進数字を、ほかでは 10 桁の数字を表示します。アドレスは符号なしの数として比べ、`SET UP BY` と `DOWN BY` は加算で、Micro Focus ではレコードの中だけです。集団項目やバイトで持つレコードの中では、ポインタは規則のバイト順でアドレスのバイトを持ち、4 バイトのポインタにアドレスが収まらなければプログラムが終わります。`CANCEL` の後、および呼び出しの後の `LOCAL-STORAGE` では、`forgetStorage()` と `forgetLocalStorage()` がその記憶域のアドレスを忘れます。プログラムがアドレスを使うパラメータは引数のある場所にあります：呼び出す側が引数のアドレスを求め（そのため引数のレコードは `Cobol.Area` です）、パラメータは `run()` の前にレコードの順に `pointTo` でそれを得ます。インタプリタがプログラムの開始時にするのと同じです。そのためプログラムがそこに入れたものは呼び出し側ですぐに見え、ない引数は `NULL` になり（IBM ではアドレスのない引数でプログラムが終わります）、パラメータへの `SET ADDRESS OF` はプログラムが見る場所を変えるだけです。それに渡す `BY CONTENT` や `BY VALUE` の写しは、自分のアドレスを持つ新しい `Cobol.Area` で、`run()` の後で忘れられます。アドレスが使われるパラメータに渡すだけのパラメータは、引数と、それがある記憶域のひとまとまりと一緒に共有し（`Cobol.shareWith(parameter, area, first, size)`）、`Cobol.addressShared` がそのひとまとまりからアドレスを与えます。アドレスが使われるパラメータ付きの節のパラメータも同じで、その `BY CONTENT` の写しは引数ごとの `Cobol.copyAt` で、インタプリタと同じく毎回同じ記憶域です。拒否するもの：ポインタが指すレコードをそのようなパラメータに渡していくこと（どの記憶域にあるかわからないため）。`ALLOCATE` は新しい記憶域（ゼロ、または `INITIALIZED` が入れるもの）を、自分のアドレスを持つ `Cobol.Area` として与えます。インタプリタと同じく 2 のべき乗のバイトを確保し、全部で 2^30 バイトまでで、空きがなければポインタは `NULL` になります。`FREE` はそのアドレスを忘れ、ポインタを `NULL` にします。`ALLOCATE` が与えたのではないアドレスではプログラムが終わりますが、GnuCOBOL では何も起きません。ポインタが指すレコードの中の引数はパラメータと共有するので、その記憶域が解放されると呼ばれたプログラムでもなくなります。`SET ... TO ENTRY` は同じ数からプログラムにアドレスを与え（毎回同じ）、アドレスからプログラムへの表に記録し、ポインタによる `CALL` はそこでプログラムを見つけます。`CANCEL` はそれを無効にしますが、GnuCOBOL では無効にしません。ほかのプログラムの中のプログラムはアドレスを持たず拒否し、未知の名前も拒否します（GnuCOBOL では `NULL`）。
-
-  インタプリタがアドレスを与える箇所（`crates/cobaltite-interp/src`）と、Java で与える箇所：
-
-  | 箇所 | インタプリタ | Java |
-  | --- | --- | --- |
-  | 項目の `ADDRESS OF`：`SET`、比較、`INITIALIZE ... REPLACING DATA-POINTER`、`CALL ... ADDRESS OF` | `pointers.rs` の `address`、`address_at` | `pointers.rs` の `pointer_value` が作る `Cobol.address`、`Cobol.addressIn` |
-  | プログラムがアドレスを使うパラメータ、プログラムの開始時 | `pointers.rs` の `tell_addresses` | `calls.rs` の `tell_addresses`：`run()` の前の `pointTo` |
-  | `GOBACK` と `EXIT PROGRAM` の `GIVING ADDRESS OF`（Micro Focus） | `address` | `calls.rs` の `give_back` |
-  | `ALLOCATE` | `pointers.rs` の `new_storage` | `pointers.rs` の `allocate` が作る `Cobol.Addresses.allocate` |
-  | `SET ... TO ENTRY`、プログラムの `ADDRESS OF` | `pointers.rs` の `address_of_program` | `calls.rs` の `program_address` が作る `Cobol.Addresses.ofProgram` |
-  | Pro*COBOL の `CALL "SQLADR"` | `sql.rs` | ✘ Java に `EXEC SQL` はない |
-  | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java に `EXEC CICS` はない |
-  | DL/I の PCB | `dli.rs` | ✘ Java に `EXEC DLI` はない |
-- 呼び出されたプログラムの中の **STOP RUN** は例外 `StopRun` です。`GOBACK` は `return`、または実行中の段落の中にある場合は例外 `GoBack` です。
-- **実行時エラー** はインタープリターと同じくどこで起きたかを伝え、標準エラーに `<ファイル>:<行>:<桁>: <テキスト>` を出して、プログラムはコード 3 で終わります。各クラスにはフィールド `COBOL_LINES` があり、Java ソースの行ごとに、その翻訳元の COBOL 文の位置を与えます（ファイル名は `cobaltite java` に与えたもの、コピーブックはプログラムのフォルダーからの相対パス）。`main` が例外を捕らえ、`Cobol.failed` がその中で翻訳されたクラスの最初のフレームを探します。
 - **ON EXCEPTION** は注記とともに省きます：プログラムはすべて揃っているからです。
+- **CANCEL** は新しいオブジェクトを作ります。プログラムのファイルは、その前に `closeFiles()` で閉じます。名前がデータ項目にある場合は、`CALL` と同じく `switch` です。
+- **入れ子のプログラム**は内部クラスで、それを囲むプログラムの中に一つのオブジェクトを持ちます。そのため、囲むプログラムと同じように GLOBAL データをフィールドとして使います。ソース単位の中で同じ名前を二度使うことはありません。ただし `run` と `closeFiles` は除きます。
+- **LOCAL-STORAGE** は、`run()` が最初に `startLocalStorage()` で設定するフィールドです。
+- **再帰的なプログラム**もオブジェクトは一つです。
+  - 実行中でありうるプログラムの `CALL` は、実行中の呼び出しが自分のものとして持つものを `saveFrame()` で保持します：LOCAL-STORAGE と、`DECLARE` およびパラメータ付きの節の項目（`startLocalStorage()` が作ったオブジェクト）、パラメータと RETURNING の後の項目（集団項目や領域はその文字）、LINKAGE のレコードの場所、ループのカウンタです。
+  - 呼び出しの後、返されたものをローカル変数に取り、`restoreFrame()` でフレームを戻してから、呼び出し側の項目に格納します。それがフレームの項目である場合があるからです（`recursion.rs`）。
+  - 中のプログラムはそれぞれオブジェクトを一つ持ちます。インタプリタがそれらに記憶域を一つしか持たないためです。
+  - ポインタを使うもの、または節の `BY REFERENCE` のパラメータを持つものの呼び出しは拒否します。インタプリタがそのようなフレームにアドレスを与えないためです。
+- Micro Focus の**パラメータ付きの節**は、ほかの節と同じくメソッドです。パラメータ、RETURNING の項目、DECLARE の項目はフィールドです。PERFORM（関数としての節も）は、引数をローカル変数に計算し、節のフィールドを別のローカル変数に保持し、パラメータを設定してメソッドを呼び、フィールドを元に戻します。そのため節は自分自身を実行できます（`sections.rs`）。`BY REFERENCE` のパラメータは、引数（これも領域です）の記憶域を共有する `Cobol.Area` で、フレームが戻されるまでそうなので、節が引数の名前で変えたものも見えます。`BY CONTENT` は写します。制御がそのような節に入ると `IllegalStateException` を投げます。
 - **RETURN-CODE** は、あるプログラムとその中のプログラムで一つのフィールドです。それ以外では、いずれかのプログラムがそれを使う場合、各呼び出しの後に引き渡されます。GnuCOBOL の規則では、見出しに `RETURNING` のないプログラムの `CALL ... RETURNING` は、そのフィールドを項目に転記し、呼び出す側のものは変わりません。
-- **Micro Focus のシステム領域：** 見出しに `RETURNING` がなく、`GOBACK` か `EXIT PROGRAM` の後に `GIVING` があるプログラムは、与えた数を `givenArea` に保持し、`systemArea()` はそれを、なければそのプログラムの RETURN-CODE を返します。呼び出しの後、`GIVING` か `RETURNING` の後の項目がそれを受け取り、なければ呼び出した側の RETURN-CODE が受け取ります。最初に実行されるプログラムはそれを `System.exit` に渡します。`COMP-5` の整数はその値として、ほかの項目はそのバイトとして与えます。`givenArea` はそれを領域の大きさの `COMP-5` と同じように持ちます。`GIVING ADDRESS OF` はアドレスを与えます。`givenKind` は、インタプリタと同じ区別で、与えたものの型と用途を示します：`CALL` の `GIVING` の後の項目は同じでなければならず、違えばプログラムは終わり、同じならそのバイトを受け取ります（`calls.rs` の `area_kind`）。RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。
+- **Micro Focus のシステム領域：** 見出しに `RETURNING` がなく、`GOBACK` か `EXIT PROGRAM` の後に `GIVING` があるプログラムは、与えた数を `givenArea` に保持し、`systemArea()` はそれを、なければそのプログラムの RETURN-CODE を返します。
+  - 呼び出しの後、`GIVING` か `RETURNING` の後の項目がそれを受け取り、なければ呼び出した側の RETURN-CODE が受け取ります。最初に実行されるプログラムはそれを `System.exit` に渡します。
+  - `COMP-5` の整数はその値として、ほかの項目はそのバイトとして与えます。`givenArea` はそれを領域の大きさの `COMP-5` と同じように持ちます。`GIVING ADDRESS OF` はアドレスを与えます。
+  - `givenKind` は、インタプリタと同じ区別で、与えたものの型と用途を示します：`CALL` の `GIVING` の後の項目は同じでなければならず、違えばプログラムは終わり、同じならそのバイトを受け取ります（`calls.rs` の `area_kind`）。
+  - RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。
+- **スイッチ**は `CobolSwitches.on` で、インタプリタで一回の実行のすべてのプログラムが共有するのと同じく、すべてのプログラムが共有します。スイッチを使うプログラムがあるときだけ作られる独立したクラスで、初期値は `cobaltite java --switches` が与えます。ネイティブコードが `compile --switches` の値を持つのと同じです。`SET` で変わります。
+
+### Micro Focus のネイティブ OO COBOL
+
+**Micro Focus のネイティブ OO COBOL**（`objects.rs`）：クラスは Java のクラスで、その唯一のオブジェクト `program` がクラスの WORKING-STORAGE を持ち、その `KIND` が実行時ライブラリの `Cobol.Objects` に、オブジェクトの作り方とメソッドを伝えます。
+
+- CLASS-OBJECT 段落は内部クラス `Factory`、OBJECT 段落は `Instance` です。インタプリタと同じく、各オブジェクトと各クラスオブジェクトは、その階層の各クラスについて一つずつ持ちます。
+- メソッドはこれらの内部クラスで、呼び出しのたびにその新しいオブジェクトになるので、メソッドは自分自身を呼び出せます。
+- オブジェクト参照は `long` で、オブジェクトの 1 からの番号、ないときは 0 です。そのため "hash" はインタプリタと同じ値を返します。
+- `INVOKE` は `Cobol.Objects` にメソッドを尋ね、Base、Behavior、NilObject、CharacterArray、ByteArray、コレクションの Dictionary、IdentityDictionary、Bag、Array、OrderedCollection、ValueSet、IdentitySet、それに Association と組み込みクラスのメソッドもそこで、cobaltite-runtime のクラスライブラリと同じように、同じメッセージで実行されます。
+  - 引数としての CLASS-CONTROL のクラスは、`Cobol.Objects.libraryClass` が与えるローカル変数です。
+  - クラスライブラリのメソッドは `Cobol.Area` の中で引数を読み、`RETURNING` の後の項目に文字を入れるので、`INVOKE` の各データ項目は `Cobol.Area` を持ちます。
+  - クラスライブラリのメソッドへのリテラルの引数は、BY CONTENT がコピーするとおり、それ自身の `Cobol.Area` に入ります。
+  - その名前を持ちうるメソッドは、プログラムと同じように呼ばれます。`doesNotUnderstand` は引数なしで、`Cobol.Objects.understanding` と `understood` の間で呼ばれ、それらが "whatdidntIUnderstand" のためにメッセージを保ちます。
+- メソッドの WORKING-STORAGE はそのすべての呼び出しが共有し（OOCTRL(-W)）、そのクラスの静的フィールドです。-W のときのオブジェクトやクラスオブジェクトの WORKING-STORAGE も、そのすべてのオブジェクトが共有する静的フィールドです。
+- クラスの `PROCEDURE DIVISION` はその `KIND` の `initialize` で、最初のメッセージの前に、継承元のクラスのものから実行されます。
+- `WITH DATA` で継承するクラスの段落は、もう一方のクラスの段落を拡張し、コピーされた項目はそのクラスのフィールドです。
+- クラス拡張は、拡張するクラスを `extended` とする `KIND` を持ち、そのクラスは `extensions` にそれを挙げます。
+  - その名前をリテラルまたは項目で `CALL` すると `Cobol.Objects` に登録され、以後クラスのメソッドの後にそのメソッドが探されます。登録の前にそのメソッドが呼ばれたとき、またはクラスが拡張と合わせて同じ名前のメソッドを二つ持つときは、インタプリタと同じエラーになります。
+  - そのメソッドの呼び出しは、オブジェクトのために作られた拡張の新しい `Factory` または `Instance` の中で行われます。拡張は自分のデータを持ちませんが、`WITH DATA` のときは拡張するクラスのデータを指します。
+  - その中の `SUPER` はそのクラスです。
+- SortedCollection、Callback、entryCallback、ExceptionManager は COBOL で書かれたメソッドを実行します：ソートメソッドと "lessThanOrEqual"（opfwcl、rhclex05）、Callback のメソッド（clcalb05）、entryCallback のプログラム（clentr08）、例外ハンドラ（clexpt06、20.2）。
+  - そのときメソッドやプログラムは `Cobol.Objects.Entered` を実装し、実行時ライブラリはそれを通じて引数を渡して呼び出します。
+  - オブジェクト参照の引数は、それを読み書きする方法を持ちます。Callback がそのアドレスを保持するからです。
+  - `INVOKE` が設定する `Cobol.Objects.entries` は、entryCallback が呼び出せるプログラムを、そのプログラムが探すとおりに与えます。
+
+拒否するもの：
+
+- `WITH DATA` で継承する集団項目・表・再定義
+- クラス拡張の `PROCEDURE DIVISION`（IR も拒否します）
+- データに集団項目や表を持つオブジェクトの "copy"（実行時）
+- 同じ段落の中で名前が大文字小文字だけ異なる二つのメソッド
+- 実行時に：Callback または entryCallback の "invoke" の `RETURNING` の後の、オブジェクト参照でないデータ項目。メソッドはその `RETURNING` を共有することになります。
+- `INVOKE` の `ON EXCEPTION`：Micro Focus の一般形式にはなく（HRLHLHPDF90D）、IR が拒否します。それを持つほかのマニュアルは見つかりませんでした。調べたのは amc.rocketsoftware.co.jp の Server Express 4.0 SP2 のマニュアルで（`lrpdf9` と `lrooxt` はなく、`opclap` は Base の `doesNotUnderstand` が例外を起こすとだけ述べています）、検索語は "Micro Focus COBOL INVOKE statement "ON EXCEPTION" object oriented" です。
+- IBM のオブジェクト指向 COBOL。z/OS ではそのクラスは Java のクラスで、メソッドはシグネチャで区別され、それらのための Java コードはそのクラスに合わせて書く必要があるからです。
+
+### ポインタ
+
+**ポインタ**は `long` の数値で、インタプリタが与えるアドレスです（`pointers.rs`、`Cobol.Addresses`）。
+
+- 記憶域のひとまとまり（レコード）は、プログラムが初めてそのアドレスを求めたときにアドレスを得ます：0x10000 から始まり、前のものの終わりを 16 に切り上げた後さらに 16 バイト空けた位置です。そのため同じプログラムは Java でも `cobaltite run` と同じアドレスを表示します。
+- プログラムがアドレスを取るレコードと、ポインタが指すレコードは `Cobol.Area` です。`LINKAGE SECTION` のレコードは `Cobol.Area.unset` で始まり、`pointTo` がそのアドレスの記憶域を見つけます。インタプリタと同じく、そこに収まる必要はありません：使われる部分だけがそこにあればよいので、部分参照の部分は単独で読み書きします。
+- どの記憶域のものでもないアドレスや、なくなった記憶域のアドレスは、使われたところでプログラムを終わらせます。
+- `DISPLAY` は GnuCOBOL では `0x` と 16 桁の 16 進数字を、ほかでは 10 桁の数字を表示します。アドレスは符号なしの数として比べ、`SET UP BY` と `DOWN BY` は加算で、Micro Focus ではレコードの中だけです。
+- 集団項目やバイトで持つレコードの中では、ポインタは規則のバイト順でアドレスのバイトを持ち、4 バイトのポインタにアドレスが収まらなければプログラムが終わります。
+- `CANCEL` の後、および呼び出しの後の `LOCAL-STORAGE` では、`forgetStorage()` と `forgetLocalStorage()` がその記憶域のアドレスを忘れます。
+- プログラムがアドレスを使うパラメータは引数のある場所にあります：呼び出す側が引数のアドレスを求め（そのため引数のレコードは `Cobol.Area` です）、パラメータは `run()` の前にレコードの順に `pointTo` でそれを得ます。インタプリタがプログラムの開始時にするのと同じです。
+  - そのためプログラムがそこに入れたものは呼び出し側ですぐに見え、ない引数は `NULL` になり（IBM ではアドレスのない引数でプログラムが終わります）、パラメータへの `SET ADDRESS OF` はプログラムが見る場所を変えるだけです。
+  - それに渡す `BY CONTENT` や `BY VALUE` の写しは、自分のアドレスを持つ新しい `Cobol.Area` で、`run()` の後で忘れられます。
+- アドレスが使われるパラメータに渡すだけのパラメータは、引数と、それがある記憶域のひとまとまりと一緒に共有し（`Cobol.shareWith(parameter, area, first, size)`）、`Cobol.addressShared` がそのひとまとまりからアドレスを与えます。
+  - アドレスが使われるパラメータ付きの節のパラメータも同じで、その `BY CONTENT` の写しは引数ごとの `Cobol.copyAt` で、インタプリタと同じく毎回同じ記憶域です。
+  - 拒否するもの：ポインタが指すレコードをそのようなパラメータに渡していくこと（どの記憶域にあるかわからないため）。
+- `ALLOCATE` は新しい記憶域（ゼロ、または `INITIALIZED` が入れるもの）を、自分のアドレスを持つ `Cobol.Area` として与えます。インタプリタと同じく 2 のべき乗のバイトを確保し、全部で 2^30 バイトまでで、空きがなければポインタは `NULL` になります。
+- `FREE` はそのアドレスを忘れ、ポインタを `NULL` にします。`ALLOCATE` が与えたのではないアドレスではプログラムが終わりますが、GnuCOBOL では何も起きません。ポインタが指すレコードの中の引数はパラメータと共有するので、その記憶域が解放されると呼ばれたプログラムでもなくなります。
+- `SET ... TO ENTRY` は同じ数からプログラムにアドレスを与え（毎回同じ）、アドレスからプログラムへの表に記録し、ポインタによる `CALL` はそこでプログラムを見つけます。`CANCEL` はそれを無効にしますが、GnuCOBOL では無効にしません。ほかのプログラムの中のプログラムはアドレスを持たず拒否し、未知の名前も拒否します（GnuCOBOL では `NULL`）。
+
+インタプリタがアドレスを与える箇所（`crates/cobaltite-interp/src`）と、Java で与える箇所：
+
+| 箇所 | インタプリタ | Java |
+| --- | --- | --- |
+| 項目の `ADDRESS OF`：`SET`、比較、`INITIALIZE ... REPLACING DATA-POINTER`、`CALL ... ADDRESS OF` | `pointers.rs` の `address`、`address_at` | `pointers.rs` の `pointer_value` が作る `Cobol.address`、`Cobol.addressIn` |
+| プログラムがアドレスを使うパラメータ、プログラムの開始時 | `pointers.rs` の `tell_addresses` | `calls.rs` の `tell_addresses`：`run()` の前の `pointTo` |
+| `GOBACK` と `EXIT PROGRAM` の `GIVING ADDRESS OF`（Micro Focus） | `address` | `calls.rs` の `give_back` |
+| `ALLOCATE` | `pointers.rs` の `new_storage` | `pointers.rs` の `allocate` が作る `Cobol.Addresses.allocate` |
+| `SET ... TO ENTRY`、プログラムの `ADDRESS OF` | `pointers.rs` の `address_of_program` | `calls.rs` の `program_address` が作る `Cobol.Addresses.ofProgram` |
+| Pro*COBOL の `CALL "SQLADR"` | `sql.rs` | ✘ Java に `EXEC SQL` はない |
+| `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java に `EXEC CICS` はない |
+| DL/I の PCB | `dli.rs` | ✘ Java に `EXEC DLI` はない |
+
+### データと記憶域
+
+- **複数の見方をされる記憶域**は、文字を持つ `Cobol.Area` です（`areas.rs`）：ファイルの複数のレコード、複数のデータ項目が使われる `REDEFINES`、`RENAMES`、そして `IS NUMERIC` の場合や集団項目への `MOVE HIGH-VALUES` の後のように、数値でないことがありうる数値項目です。各記述は、そのデータ項目を取得・設定するメソッドを持つクラスです。それ以外のデータはすべてフィールドのままで、片側しか使われない `REDEFINES` もそうです。
+- **`VALUE` のないデータ**の初期値は、インタプリタが与えるバイトです：IBM では `LOW-VALUES`、GnuCOBOL では規則 `initialized` が入れるもの。テキストはその文字で、たとえば `"\000".repeat(8)` です。
+  - バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、プログラムが使う前に必ず設定するなら、フィールドのままです。これは Java が変数の確実な代入を調べるのと同じ方法で調べます（`assigned.rs`）。`PERFORM` の後で未設定でありうるのは、`PERFORM` の前と手続きの終わりの両方で未設定でありうるものだけなので、プログラムの最初に一度実行された段落は後の `PERFORM` に影響しません。
+  - 値だけで使われる数値（算術、数値の比較、数値への `MOVE` にだけ現れるもの、`only_by_value`）は常にフィールドで、初期値はインタプリタが `Number::get` でそのバイトから読む値です。プログラムが最初からやり直すときも同じです。
+  - そうでなければ `Cobol.Area` に入り、理由を述べるコメントが付きます：ある経路で設定される前に使われうる、またはそれがわからない。
+  - occurrence が 64 個以下の表は、添字がすべて数値のところで一つずつ調べます。
+  - それより大きい表の中、`REDEFINES`、`GLOBAL`、`EXTERNAL` を持つもの、`CALL` に渡されるもの、行の `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、ファイル、またはその集団項目やその一部への、数値を全体に格納するのではない書き込みで変更されるもの、ポインタや `ALTER` のあるプログラムの数値項目がそうです。
+  - `BINARY`、`COMP-5`、浮動小数点はどのバイトでも数値なので、フィールドのままです。
+- `MOVE`（ゾーン 10 進数への `ZERO` の `MOVE` は除く）、`ACCEPT`、`STRING`、`UNSTRING`、`INSPECT` によって任意の文字を受け取る集団項目の中の**数値**と、プログラムが読み込むレコードの中の数値は、インタプリタと同じく文字を保持するように、`Cobol.Area` に入ります（`areas.rs` の `items_with_any_characters`）。数値は使われるときにだけ調べます。ゾーン 10 進数はその文字として表示・転記され（`xxxText()`）、集団項目から数値への `MOVE` はそこに文字を入れます（`setXxxText`）。それ以外の箇所、たとえば入れ子のプログラムが読み込むレコードでは、そのような数値の中の空白は 0 になり、数字でないそれ以外の文字はプログラムを終了させます。それぞれに注記があります。
+- **OCCURS DEPENDING ON を持つ集団項目**は、常に表全体を持ちます。集団項目が全体として使われる箇所で、そのテキストだけを `substring` で切り詰めます。`INITIALIZE` は、出現数を引数とするメソッドです。
+- **Micro Focus の `USAGE NCHAR` と `JAPANESE`** は、英数字項目と同じく、そのバイトを持つフィールドです。それらを単独で使うものはすべて IR が拒否するので、それらを使うのはそれらを含む集団項目だけです（`data.rs` の `is_text`）。
+- **複数のデータ項目への MOVE** は、それぞれについて転記するものを取り直します。そのうちの一つを設定することでそれが変わりうる場合は拒否します。
+- **REPLACING のある INITIALIZE**（`BY` の後がリテラル）と、編集項目の INITIALIZE は、IR が持つバイトをそれが覆う各項目に入れます（`initialize_replacing`）。バイトで持つ集団項目では、その領域に直接入れます。`BY` の後が項目の場合は、IR の `MOVE` です。
+- Micro Focus の **FASTINIT**：IR は `INITIALIZE` の前に、表の最初の要素の `FILLER` 項目をほかの要素に写します。このときレコードは `Cobol.Area` で、これらの写しはその文字の写しです（`fast_copy`）。
+- **`PROGRAM COLLATING SEQUENCE`** はフィールド `collation` で、各文字の位置と各位置の最初の文字を持つ `Cobol.Order` です。文字の比較はこれを使い（`collation.compare(a, b)`）、文字の `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` も同様です。`run.ord-and-char` が `by-sequence` なら `ORD` と `CHAR` も使います。`SORT` や `MERGE` のキーは文の順序、なければプログラムの順序を取ります。
+- **WHEN-COMPILED** は `cobaltite run` と同じくプログラムが開始された時刻です：`Cobol.STARTED` で、`Cobol` が読み込まれた時刻を取ります。プロパティ `cobaltite.clock` はテストのためにその時計を固定します。
+- **日付と時刻**は `Cobol.clock` から来るので、テストで設定できます。
+
+### 文字列
+
+- **STRING** はテキストの和で、`Cobol.insert` でその受け取り側に入れます。直前の行が受け取り側、または `INSPECT TALLYING` のカウンタをクリアするだけの場合、文自身がそれを設定します（`take_clearing`）。最初のデータ項目の後で、受け取り側からも何かを取るものは拒否します。
+- **UNSTRING** は、オブジェクト `Cobol.Pieces` から断片を取り出します。**INSPECT** は、どの指定もほかの指定から何かを奪わない場合は `String.replace`、`Cobol.count` などを使い、それ以外では `Cobol.tally` と `Cobol.replacing` を使います。
+- **INSPECT** は、符号付きの数値では符号を除いた数字を、インタプリタと同じく数えます（`inspected`）。そのような数値の `REPLACING` と `CONVERTING` は拒否されます。IBM では負の数はゼロになっても符号を保ちますが、Java の数値はそれを持てないからです。
+- 大きくなりすぎた**カウンタとポインタ**は、`Cobol.counted` でプログラムを終了させます。
+
+### ファイルと報告書
+
 - **ファイル：** `read()` は終わりで null を返します。Micro Focus の `FDCLEAR` では、各 `write` の後（失敗したものも）、レコード領域は `DEFAULTBYTE` のバイトになります。キーを持つファイルでは `INVALID KEY`、`NOT INVALID KEY` と宣言部分の前です（`clear_record`）。`WRITE ... FROM` と `READ ... INTO` でしか使われないレコードはフィールドを持ちません。
 - **RECORD VARYING ... DEPENDING ON：** `length()` は読み込んだものの長さを返し、`withLength(n)` は `write` の前に来ます。書き出すのは、COBOL と同じくレコード領域の先頭部分なので、複数の長さのレコードは `Cobol.Area` です。
 - **キーを持つファイル**は `KeyedFile`（`keyed.rs`）で、キーを指示されてから何をするかを指示されます：`c.at(id).find()`。`try` 付きのメソッドは、COBOL が `INVALID KEY` を持つ箇所で false を返します。`try` なしのメソッドはプログラムを終了させるか、`FILE STATUS` を設定するだけです。`READ PREVIOUS`（`readPrevious()`）は、インタプリタと同じく、読み込みの現在位置から進みます。`KeyedFile.Reading` はインタプリタの状態をそのまま写しています。`UNLOCK` は `FILE STATUS` を設定するだけです。
 - **ファイルの規則**は、インタプリタと同じく、それぞれ独立に従います：`asGnuCobol()` は GnuCOBOL の状態コード（`files.status`）、`counted()`、`varying()` または `headed(...)` はレコードの前の長さ（`files.length-of-record`）、`ofMicroFocus()` は行（`files.line-sequential`）、`over(...)` と相対ファイルの `keepsRest()` は領域の残り（`files.rest-of-area`）です。そのため規格は、IBM の状態コードと GnuCOBOL の長さと領域を併せ持てます。
 - `LOCK`、`NO REWIND`、`REEL` または `UNIT` を伴う **`CLOSE`** は `closeWithLock()`、`closeNoRewind()` または `closeReel()`、`OPEN … NO REWIND` は `noRewind()` です。状態コードはインタプリタと同じです：`LOCK` で閉じたファイルを再び開くと 38、テープでないファイルは 07 になります。
-- **`SAME RECORD AREA`**：これを共有するファイルのレコードは一つの `Cobol.Area` にあり、大きさは最大のレコードです。小さいレコードはその一部です。`SORT` ファイルのレコードも同じです。`SELECT` の順序にかかわらず、領域は最初に記述されたレコードの前で宣言します。
-- **`PROGRAM COLLATING SEQUENCE`** はフィールド `collation` で、各文字の位置と各位置の最初の文字を持つ `Cobol.Order` です。文字の比較はこれを使い（`collation.compare(a, b)`）、文字の `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` も同様です。`run.ord-and-char` が `by-sequence` なら `ORD` と `CHAR` も使います。`SORT` や `MERGE` のキーは文の順序、なければプログラムの順序を取ります。
-- **`SEARCH`** は、インタプリタと同じく（`cobaltite-ir/src/searching.rs`）`while (true)` のループです。索引が開始時の出現回数を超えると `AT END`、各 `WHEN` を順に調べ、そのあと索引と `VARYING` の項目が進みます。`SEARCH ALL` は `low` と `high` で表の残りをキーごとに半分にします。`WHEN` の中の `EXIT PERFORM` はラベルでインラインの `PERFORM` を抜けます。
-- **スイッチ**は `CobolSwitches.on` で、インタプリタで一回の実行のすべてのプログラムが共有するのと同じく、すべてのプログラムが共有します。スイッチを使うプログラムがあるときだけ作られる独立したクラスで、初期値は `cobaltite java --switches` が与えます。ネイティブコードが `compile --switches` の値を持つのと同じです。`SET` で変わります。
-- **`LINAGE`**：`OPEN` と `WRITE` の前に毎回、ファイルはその時点の句の値 `f.paged(lines, footing, top, bottom)` を受け取り、ランタイムの `write_on_page` と同じくページと `LINAGE-COUNTER`（`f.linageCounter()`）を自分で持ちます。`END-OF-PAGE` 付きの `WRITE` はその後に `f.isAtEndOfPage()` を調べ、エラーがなくページの終わりに達しなかった `WRITE` のあとに `NOT END-OF-PAGE` が来ます。
-- **`EXTERNAL`** のレコードは領域で、その記憶域は `Cobol.external(record, name, size, program, canBeShorter)` が与えます。最初のプログラムがバイト 0 で作り、ほかのプログラムは長さが許す限り同じものを受け取ります。`EXTERNAL` ファイルは一つの `CobolFile` で、`CobolFile.external(name, () -> ...)` が最初のプログラムのために作ります。各プログラムはそれでも自分の `FILE STATUS` を設定し、自分の宣言部分を持ちます。
-- **ファイルのエラーの宣言部分**は、クラス `CobolFile.Declarative` のフィールドで、その節を実行します。文は、プログラムがそのファイルのために持つ宣言部分をファイルに指示します：`f.declaring(errors).openInput()`。`f.declare()` はそのとき必要なもの、つまりファイルを開いたモードに対する最初のものを実行します。実行した場合、文の残りは省かれます：`if (!f.declare()) { ... }`。`unexpected()` は、文にそのための指定がないので、ファイルの終わりや無効なキーがエラーであることを示します。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものは、そのプログラムのクラスのフィールドで、そのクラスはこのプログラムのクラスを囲んでいます：`Outer.this.errUse`。
 - **名前がデータ項目にあるファイル**は、開く前に毎回名前を指示されます：`f.named(path).openInput()`。
 - **OPTIONAL ファイル**はそのことを指示されます（`optional()`）。存在しないファイルは、入力ではレコードを持たず、それ以外では作られます。インタプリタと同じです。そのとき `OPEN` の状態は "05" です。`OUTPUT` については GnuCOBOL の行順ファイルの場合だけです。cobc と同じく、ディレクトリがない GnuCOBOL の I-O ファイル（順ファイルまたは相対ファイル）と、I-O で開いた行順ファイルは作られません：それらはレコードを持たず、`REWRITE` は "43"、相対ファイルへの `WRITE` は "24" を返します。GnuCOBOL では、存在しないファイルに対するキーによる最初の `READ` は終わりを知らせます。
 - **レコード領域の残り**は、短いレコードを読み込んだとき、GnuCOBOL の規則により元のままです。そのため `read()` の前に `over(area.text())` がそこにあるものを知らせます。`READ ... INTO` は読み込んだものだけを受け取ります（`whole(text)`）。相対ファイルでは、レコードの長さとともに領域全体を保持します。
-- **報告書**（`reports.rs`）：IR は報告書の文を他の操作から作り、どの項目にも属さない場所（`ReportStorage`）を使います。LINE-COUNTER、PAGE-COUNTER、SUM のカウンタ、コントロールについて分かっていることはフィールドです。印刷される各行は `Cobol.Area` で、その項目は領域の項目と同じようにメソッドを持ちます。IR の各ルーチン（グループを印刷するものなど）はメソッドです。制御が戻る場合、そのブロックはループ内の `switch` の case になり、そうでなければ順に並びます。`CobolFile.print` と `printPage` は、インタプリタと同じように行を印刷し、次のページに進みます。
-- **SORT** は `CobolSort`（`sorting.rs`）で、メモリ上のリストです。各キーは、レコードのテキストから自分の部分を取り出す比較子です。ゾーン形式の数はインタプリタと同じ読み方で読みます（`Cobol.fromZoned`）。文字が数字でないときも同じで、規則 `run.invalid-zoned` により、GnuCOBOL では各文字の最後の 4 ビットを取り、その他ではプログラムが終わります（Micro Focus ではエラー 163）。プログラムの main メソッドがこの規則に従って `Cobol.readsLowBits` と `Cobol.stopsWith163` を設定します。レコードの長さが異なる場合、各レコードは自分に属する末尾の空白を保持しますが、GnuCOBOL の規則（`asGnuCobol`）では、すべて領域と同じ長さです。
-- **複数の見方をされる記憶域**は、文字を持つ `Cobol.Area` です（`areas.rs`）：ファイルの複数のレコード、複数のデータ項目が使われる `REDEFINES`、`RENAMES`、そして `IS NUMERIC` の場合や集団項目への `MOVE HIGH-VALUES` の後のように、数値でないことがありうる数値項目です。各記述は、そのデータ項目を取得・設定するメソッドを持つクラスです。それ以外のデータはすべてフィールドのままで、片側しか使われない `REDEFINES` もそうです。
-- **`VALUE` のないデータ**の初期値は、インタプリタが与えるバイトです：IBM では `LOW-VALUES`、GnuCOBOL では規則 `initialized` が入れるもの。テキストはその文字で、たとえば `"\000".repeat(8)` です。バイトが数値でない `DISPLAY` または `COMP-3` の数値項目は、プログラムが使う前に必ず設定するなら、フィールドのままです。これは Java が変数の確実な代入を調べるのと同じ方法で調べます（`assigned.rs`）。`PERFORM` の後で未設定でありうるのは、`PERFORM` の前と手続きの終わりの両方で未設定でありうるものだけなので、プログラムの最初に一度実行された段落は後の `PERFORM` に影響しません。値だけで使われる数値（算術、数値の比較、数値への `MOVE` にだけ現れるもの、`only_by_value`）は常にフィールドで、初期値はインタプリタが `Number::get` でそのバイトから読む値です。プログラムが最初からやり直すときも同じです。そうでなければ `Cobol.Area` に入り、理由を述べるコメントが付きます：ある経路で設定される前に使われうる、またはそれがわからない。occurrence が 64 個以下の表は、添字がすべて数値のところで一つずつ調べます。それより大きい表の中、`REDEFINES`、`GLOBAL`、`EXTERNAL` を持つもの、`CALL` に渡されるもの、行の `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、ファイル、またはその集団項目やその一部への、数値を全体に格納するのではない書き込みで変更されるもの、ポインタや `ALTER` のあるプログラムの数値項目がそうです。`BINARY`、`COMP-5`、浮動小数点はどのバイトでも数値なので、フィールドのままです。
-- **OCCURS DEPENDING ON を持つ集団項目**は、常に表全体を持ちます。集団項目が全体として使われる箇所で、そのテキストだけを `substring` で切り詰めます。`INITIALIZE` は、出現数を引数とするメソッドです。
-- **Micro Focus の `USAGE NCHAR` と `JAPANESE`** は、英数字項目と同じく、そのバイトを持つフィールドです。それらを単独で使うものはすべて IR が拒否するので、それらを使うのはそれらを含む集団項目だけです（`data.rs` の `is_text`）。
-- **STRING** はテキストの和で、`Cobol.insert` でその受け取り側に入れます。直前の行が受け取り側、または `INSPECT TALLYING` のカウンタをクリアするだけの場合、文自身がそれを設定します（`take_clearing`）。最初のデータ項目の後で、受け取り側からも何かを取るものは拒否します。
-- **UNSTRING** は、オブジェクト `Cobol.Pieces` から断片を取り出します。**INSPECT** は、どの指定もほかの指定から何かを奪わない場合は `String.replace`、`Cobol.count` などを使い、それ以外では `Cobol.tally` と `Cobol.replacing` を使います。
-- 大きくなりすぎた**カウンタとポインタ**は、`Cobol.counted` でプログラムを終了させます。
-- **コンパイラの規則**は、それが問題になる箇所で `self.ir.rules` として問い合わせます。厳密な算術（GnuCOBOL）では、商は受け取り側が必要とする小数桁を持ち、除数が 100 のようなリテラルの場合は全桁を持ちます。そこからほかのものを計算する場合、商は 38 桁の小数を持ち、被除数が除数より多くの小数桁を持つ場合はさらに多く持ちます（`decimals_of`）。それが `NUMVAL` などの関数の結果に依存する場合は、浮動小数点の場合と同じく、プログラムが調べます。そこでは何も変えないゼロ除算は `if` になります。さらに、プログラムを終了させうる関数、時間のかかる関数、または `RANDOM` がある場合は、事前に何も検査できません：そのときは `Functions.DivisionByZero` になり、捕捉されます（`unless_any_is_zero`）。`MOD` と `REM` の 0 は、`ON SIZE ERROR` があっても、そこでプログラムを終了させます。Micro Focus では、各結果は商も含めて 40 桁に切り詰められ（`Cobol.forty`、`Cobol.fortyQuotient`）、その `COMP-5` と `COMP-X` は数値の最後のバイトを符号ごと保持します（`stored_as`）。`ON SIZE ERROR` は PICTURE で判断します。`BINARY(n)`、`COMP-5(n)`、`COMP-X` は IR が格納するとおりに宣言します（`number_of_item`）。べき乗は正確に計算してから 40 桁に切り詰め、指数が負なら 1 をそれで割ります（`Functions.fortyPower`）。0 の 0 以下のべき乗は `Functions.NoPower` で、サイズエラーとして捕捉されます。
-- **受け取り側が複数ある桁あふれ**は `boolean sizeError` を設定し、最後にそれで `ON SIZE ERROR` を選びます。収まらない受け取り側や、それ自身の除算がゼロ除算になる受け取り側はそのままで、ほかは格納されます。`ADD` と `SUBTRACT CORRESPONDING` は各組でこのフラグを共有します。`ROUNDED` か `ON SIZE ERROR` のある `DIVIDE ... REMAINDER` は 2 回除算します。剰余は丸めていない商のものだからです。商が桁あふれした後も剰余を格納するのは GnuCOBOL だけです（`divide_by_store`）。`P` のある PICTURE では、その数字だけを検査して格納し、数字編集項目では PICTURE の小数点より前の桁数で検査します（`checked_value`）。
-- **数字編集項目から数値への `MOVE`** は `Cobol.deEdit` で、インタプリタの `Editing::number` の移植です。`Editing::symbol_codes` が与える PICTURE の記号を受け取るので、PICTURE はインタプリタのランタイムで一度だけ読まれます（`de_edited`）。`Cobol.edit` はまだ自分で PICTURE を読みます。
-- **REPLACING のある INITIALIZE**（`BY` の後がリテラル）と、編集項目の INITIALIZE は、IR が持つバイトをそれが覆う各項目に入れます（`initialize_replacing`）。バイトで持つ集団項目では、その領域に直接入れます。`BY` の後が項目の場合は、IR の `MOVE` です。
-- Micro Focus の **FASTINIT**：IR は `INITIALIZE` の前に、表の最初の要素の `FILLER` 項目をほかの要素に写します。このときレコードは `Cobol.Area` で、これらの写しはその文字の写しです（`fast_copy`）。
-- **AFTER のある PERFORM WITH TEST AFTER VARYING** は `while (true)` で、最後に最も内側の項目から検査し、`continue` で続けます（`perform_varying_after`）。
-- **INSPECT** は、符号付きの数値では符号を除いた数字を、インタプリタと同じく数えます（`inspected`）。そのような数値の `REPLACING` と `CONVERTING` は拒否されます。IBM では負の数はゼロになっても符号を保ちますが、Java の数値はそれを持てないからです。
-- **WHEN-COMPILED** は `cobaltite run` と同じくプログラムが開始された時刻です：`Cobol.STARTED` で、`Cobol` が読み込まれた時刻を取ります。プロパティ `cobaltite.clock` はテストのためにその時計を固定します。
 - ファイルの終わりにある**完全でない固定長レコード**は、GnuCOBOL の規則によりプログラムを終了させます（`onlyWhole`）：領域の残りが元のままになり、そのために各 `READ` がそれを見なければならなくなるからです。
 - IBM で、短いレコードの後に **READ が未定義のまま残したバイト**は、インタプリタがプログラムを終了させる箇所で、`cobaltite_ir::undefined` の規則によりプログラムを終了させます（`undefined.rs`）。そのようなファイルのレコードは領域であり、`Cobol` は領域の未定義バイトを保持します：`READ` の後の `Cobol.readTo`、文が使うものに対する `Cobol.used`（文の開始時に検査します）、条件の中の `Cobol.defined`、`WRITE` と `REWRITE` の前の `checking`、そしてインタプリタが追跡しない文（`ACCEPT` など）の開始時の `Cobol.forget` です。領域に入れたものはもう未定義ではありません。そのようなデータ項目の一部への `MOVE` は、その部分だけに入れます。
-- **日付と時刻**は `Cobol.clock` から来るので、テストで設定できます。
-- `MOVE`（ゾーン 10 進数への `ZERO` の `MOVE` は除く）、`ACCEPT`、`STRING`、`UNSTRING`、`INSPECT` によって任意の文字を受け取る集団項目の中の**数値**と、プログラムが読み込むレコードの中の数値は、インタプリタと同じく文字を保持するように、`Cobol.Area` に入ります（`areas.rs` の `items_with_any_characters`）。数値は使われるときにだけ調べます。ゾーン 10 進数はその文字として表示・転記され（`xxxText()`）、集団項目から数値への `MOVE` はそこに文字を入れます（`setXxxText`）。それ以外の箇所、たとえば入れ子のプログラムが読み込むレコードでは、そのような数値の中の空白は 0 になり、数字でないそれ以外の文字はプログラムを終了させます。それぞれに注記があります。
+- **`SAME RECORD AREA`**：これを共有するファイルのレコードは一つの `Cobol.Area` にあり、大きさは最大のレコードです。小さいレコードはその一部です。`SORT` ファイルのレコードも同じです。`SELECT` の順序にかかわらず、領域は最初に記述されたレコードの前で宣言します。
+- **`EXTERNAL`** のレコードは領域で、その記憶域は `Cobol.external(record, name, size, program, canBeShorter)` が与えます。最初のプログラムがバイト 0 で作り、ほかのプログラムは長さが許す限り同じものを受け取ります。`EXTERNAL` ファイルは一つの `CobolFile` で、`CobolFile.external(name, () -> ...)` が最初のプログラムのために作ります。各プログラムはそれでも自分の `FILE STATUS` を設定し、自分の宣言部分を持ちます。
+- **`LINAGE`**：`OPEN` と `WRITE` の前に毎回、ファイルはその時点の句の値 `f.paged(lines, footing, top, bottom)` を受け取り、ランタイムの `write_on_page` と同じくページと `LINAGE-COUNTER`（`f.linageCounter()`）を自分で持ちます。`END-OF-PAGE` 付きの `WRITE` はその後に `f.isAtEndOfPage()` を調べ、エラーがなくページの終わりに達しなかった `WRITE` のあとに `NOT END-OF-PAGE` が来ます。
+- **ファイルのエラーの宣言部分**は、クラス `CobolFile.Declarative` のフィールドで、その節を実行します。文は、プログラムがそのファイルのために持つ宣言部分をファイルに指示します：`f.declaring(errors).openInput()`。`f.declare()` はそのとき必要なもの、つまりファイルを開いたモードに対する最初のものを実行します。実行した場合、文の残りは省かれます：`if (!f.declare()) { ... }`。`unexpected()` は、文にそのための指定がないので、ファイルの終わりや無効なキーがエラーであることを示します。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものは、そのプログラムのクラスのフィールドで、そのクラスはこのプログラムのクラスを囲んでいます：`Outer.this.errUse`。
+- **SORT** は `CobolSort`（`sorting.rs`）で、メモリ上のリストです。各キーは、レコードのテキストから自分の部分を取り出す比較子です。ゾーン形式の数はインタプリタと同じ読み方で読みます（`Cobol.fromZoned`）。文字が数字でないときも同じで、規則 `run.invalid-zoned` により、GnuCOBOL では各文字の最後の 4 ビットを取り、その他ではプログラムが終わります（Micro Focus ではエラー 163）。プログラムの main メソッドがこの規則に従って `Cobol.readsLowBits` と `Cobol.stopsWith163` を設定します。レコードの長さが異なる場合、各レコードは自分に属する末尾の空白を保持しますが、GnuCOBOL の規則（`asGnuCobol`）では、すべて領域と同じ長さです。
+- **報告書**（`reports.rs`）：IR は報告書の文を他の操作から作り、どの項目にも属さない場所（`ReportStorage`）を使います。LINE-COUNTER、PAGE-COUNTER、SUM のカウンタ、コントロールについて分かっていることはフィールドです。印刷される各行は `Cobol.Area` で、その項目は領域の項目と同じようにメソッドを持ちます。IR の各ルーチン（グループを印刷するものなど）はメソッドです。制御が戻る場合、そのブロックはループ内の `switch` の case になり、そうでなければ順に並びます。`CobolFile.print` と `printPage` は、インタプリタと同じように行を印刷し、次のページに進みます。
 
 ## テスト
 
-`programs.rs`、`files_and_calls.rs`、`nested_and_shared.rs`、`keyed_and_sorted.rs` は機能ごとのプログラムを持ち、クラス全体をテキストとして比較することもします。`hexadecimal.rs` は IBM の浮動小数点用、`gnucobol.rs` は GnuCOBOL の規則用のものを持ち、ランダムなプログラムも、拒否されなければそれらで比較します。`random.rs` は、ランダムなデータ、文字列、制御の流れ、レコード、複数の記述や長さを持つレコード、入れ子のプログラム、レコードの長さが異なるファイル、キーを持つファイルを使うプログラムを作ります。`COBALTITE_FUZZ` はその数、`COBALTITE_SEED` は開始点です。これらには JDK（17 以降）が必要です。`COBALTITE_COBC` に `cobc` のパスを指定すると、注記 `AGAIN` を持つプログラムを GnuCOBOL と比較します。指定しなければそれらは省きます。
+- `programs.rs`、`files_and_calls.rs`、`nested_and_shared.rs`、`keyed_and_sorted.rs` は機能ごとのプログラムを持ち、クラス全体をテキストとして比較することもします。
+- `hexadecimal.rs` は IBM の浮動小数点用、`gnucobol.rs` は GnuCOBOL の規則用のものを持ち、ランダムなプログラムも、拒否されなければそれらで比較します。
+- `random.rs` は、ランダムなデータ、文字列、制御の流れ、レコード、複数の記述や長さを持つレコード、入れ子のプログラム、レコードの長さが異なるファイル、キーを持つファイルを使うプログラムを作ります。`COBALTITE_FUZZ` はその数、`COBALTITE_SEED` は開始点です。
+
+これらには JDK（17 以降）が必要です。`COBALTITE_COBC` に `cobc` のパスを指定すると、注記 `AGAIN` を持つプログラムを GnuCOBOL と比較します。指定しなければそれらは省きます。
 
 `COBALTITE_NIST_JAVA=1` を指定すると、`apps/cobaltite-cli/tests/nist.rs` は COBOL 85 テストスイートのプログラムも変換し、その報告を `cobaltite run` のものと比較します。そのファイルの冒頭を参照してください。

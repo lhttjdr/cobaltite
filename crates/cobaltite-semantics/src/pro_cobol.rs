@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::oracle::OracleOptions;
 
@@ -83,6 +84,46 @@ pub(crate) fn check_declare_sections(model: &mut Model, options: &OracleOptions)
             stack.extend(node.children().into_iter().rev());
         }
     }
+}
+
+/// Why a statement of SQL with `q'...'` or `nq'...'` is refused, with or without strict mode.
+pub const Q_QUOTES: &str = "not supported: q'...' and nq'...' in EXEC SQL. \
+     No guide says how the precompiler reads them: they are not in the Programmer's Guides of Pro*COBOL \
+     1.8 and 8.0.5 to 26 (PDF and HTML, English and Japanese), their release notes and Getting Started, \
+     nor in the Pro*C/C++ Programmer's Guide 19, searched for q'[, q'{, q'(, q'<, q'!, nq', \
+     \"quoting mechanism\" and \"alternative quoting\". \
+     PL/SQL has them from 10.1 (2-6 of the PL/SQL User's Guide and Reference 10.1).";
+
+/// The statements of SQL with a literal `q'...'` or `nq'...'`: Q or NQ right before a quote. The
+/// tokens of a COBOL source split such a literal at each quote of the text in it, so what follows
+/// is not to be relied on; the statement is refused, not read. Those of a nested program are its own.
+pub(crate) fn refuse_q_quotes(model: &mut Model) {
+    let programs: HashSet<*const Tree> = model.programs.iter().map(|p| Rc::as_ptr(&p.node)).collect();
+    for p in &mut model.programs {
+        let mut found = Vec::new();
+        let mut stack = vec![p.node.clone()];
+        while let Some(node) = stack.pop() {
+            if !Rc::ptr_eq(&node, &p.node) && programs.contains(&Rc::as_ptr(&node)) {
+                continue;
+            }
+            if node.is_node_named("execSQLStatement") {
+                if node.tokens().windows(2).any(|w| is_q_quote(&w[0], &w[1])) {
+                    found.push(node);
+                }
+                continue;
+            }
+            stack.extend(node.children().into_iter().rev());
+        }
+        p.refused.extend(found.into_iter().map(|n| (n, Q_QUOTES.to_string())));
+    }
+}
+
+/// Whether a word Q or NQ is right before a string in apostrophes, with nothing between.
+fn is_q_quote(word: &TokenRef, string: &TokenRef) -> bool {
+    matches!(word.text().to_ascii_uppercase().as_str(), "Q" | "NQ")
+        && string.has_tag(Tag::STRING)
+        && string.text().starts_with('\'')
+        && i32::try_from(word.len()).is_ok_and(|n| word.start().position_in_file + n == string.start().position_in_file)
 }
 
 /// The paragraphs which each SQL statement can go to after it because of a WHENEVER, by the

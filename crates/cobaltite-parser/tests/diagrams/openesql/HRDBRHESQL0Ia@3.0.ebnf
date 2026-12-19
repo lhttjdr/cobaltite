@@ -1,0 +1,10 @@
+id: HRDBRHESQL0Ia
+page: HRDBRHESQL0I FETCH, of Visual COBOL and Enterprise Developer 3.0
+versions: 3.0
+place: procedure
+note: without AT, which 4.0 adds; the diagram ends in `END EXEC`, as the later pages
+---
+EXEC SQL [ FOR :host_integer ] FETCH [ PREVIOUS | LAST | PRIOR | FIRST | NEXT ] cursor_name
+  [ USING DESCRIPTOR :sqlda_struct
+  | INTO { :hvar | :hvar ~ :ivar | :hvar [ INDICATOR ] :ivar } [ "," { :hvar | :hvar ~ :ivar | :hvar [ INDICATOR ] :ivar } ] ...
+  ] END-EXEC

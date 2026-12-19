@@ -1,0 +1,11 @@
+id: HRDBRHESQL33a
+page: HRDBRHESQL33 BIND CONNECTION, of Enterprise Developer 2.1 to 2.3 and the English pages of Enterprise Developer 7.0 and 8.0
+versions: 2.1-2.3 7.0-8.0
+place: procedure
+note: EXEC ADO, of 埋め込み ADO 文 (the parent of the page): ADO.NET, for .NET only
+known: EXEC ADO BIND CONNECTION TO :ID3 WITH TRANSACTION :ID1 END-EXEC | MF+OpenESQL accepted | EXEC ADO is of ADO.NET, for .NET; strict mode reports it for native code, whose OpenESQL has DBMAN=ODBC (open_esql.rs)
+known: EXEC ADO BIND CONNECTION CONN1 TO :ID3 WITH TRANSACTION :ID1 END-EXEC | MF+OpenESQL accepted | EXEC ADO is of ADO.NET, for .NET; strict mode reports it for native code, whose OpenESQL has DBMAN=ODBC (open_esql.rs)
+known: EXEC ADO BIND CONNECTION :ID2 TO :ID3 WITH TRANSACTION :ID1 END-EXEC | MF+OpenESQL accepted | EXEC ADO is of ADO.NET, for .NET; strict mode reports it for native code, whose OpenESQL has DBMAN=ODBC (open_esql.rs)
+known: EXEC ADO BIND CONNECTION TO :ID3 WITH TRAN :ID1 END-EXEC | MF+OpenESQL accepted | EXEC ADO is of ADO.NET, for .NET; strict mode reports it for native code, whose OpenESQL has DBMAN=ODBC (open_esql.rs)
+---
+EXEC ADO BIND CONNECTION [ connection_name | :conn_name_hv ] TO :conn_obj_hv WITH { TRANSACTION | TRAN } :tran_obj_hv END-EXEC

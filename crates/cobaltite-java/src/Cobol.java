@@ -916,6 +916,20 @@ final class Cobol {
     // -- ACCEPT, and the date and time --------------------------------------
 
     /**
+     * [MF] JVM COBOL takes its run-time tuners from the Java properties file which COBCONFIGJVM names, not from the
+     * configuration file of COBCONFIG, which is for native COBOL (HRRTRHRTCF01). No page tells the names of those
+     * properties, so a run with COBCONFIGJVM is refused.
+     */
+    static void configurationOfJvm() {
+        String file = System.getenv("COBCONFIGJVM");
+        if (file != null && !file.isEmpty()) {
+            System.err.println("not supported: COBCONFIGJVM names " + file + ", the Java properties file of the run-time tuners of JVM COBOL"
+                    + " (HRRTRHRTCF01), and no page tells the names of its properties");
+            System.exit(3);
+        }
+    }
+
+    /**
      * The clock of CURRENT-DATE and ACCEPT FROM DATE. The property cobaltite.clock, such as
      * {@code 2024-02-29T06:34:05.060Z,-03:30}, makes it a fixed one, already for STARTED.
      */

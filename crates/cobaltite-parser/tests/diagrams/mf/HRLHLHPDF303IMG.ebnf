@@ -1,6 +1,6 @@
 id: HRLHLHPDF303IMG
 page: HRLHLHPDF401 ファイル記述項の骨組み, 書き方 3 (相対ファイルおよび索引ファイル)
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

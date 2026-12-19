@@ -114,6 +114,11 @@ pub struct Program {
     /// RM of Micro Focus, but not RM"ANSI": EXIT PROGRAM, when it goes back to the program which called this
     /// one, closes the files which this one has open (HRLHLHDRMF01U912). With EXTERNAL files it is refused.
     pub exit_closes_files: bool,
+    /// SWITCH-TYPE"1" of Micro Focus: the switches it sets and tests are its own, see
+    /// [`Settings::own_switches`](cobaltite_rules::options::Settings::own_switches).
+    pub own_switches: bool,
+    /// A LINE SEQUENTIAL file can be opened I-O: GnuCOBOL, and Micro Focus without NOREWRITE-LS (HRCDRHCDIR5Q).
+    pub rewrites_lines: bool,
     /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F, HRRTRHRTCF05): as the first program of the run it gets
     /// the command line as its one parameter, the length in two bytes and then the text, as `parm` of a
     /// description of the input. Called by another program it is as without.
@@ -202,6 +207,8 @@ pub struct Program {
     /// The places of its reports, which no item has.
     pub report_storage: ReportStorage,
     pub rules: Rules,
+    /// Whether the platform of its rules is Windows, or UNIX; `None` if it is not known.
+    pub windows: Option<bool>,
     /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
     /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,

@@ -1,0 +1,8 @@
+id: HRDBRHESQL0Ka
+page: HRDBRHESQL0K INSERT
+versions: 2.1-12.0
+place: procedure
+flagged: EXEC SQL FOR 2 INSERT INTO TB1 VALUES (1) END-EXEC | the pages of FOR have :host_integer
+---
+EXEC SQL [ FOR :host_integer ] [ AT db_name ] INSERT [ INTO ] { table_name | view_name }
+  [ "(" column_list ")" ] VALUES "(" constant_expression [ "," constant_expression ] ... ")" END-EXEC

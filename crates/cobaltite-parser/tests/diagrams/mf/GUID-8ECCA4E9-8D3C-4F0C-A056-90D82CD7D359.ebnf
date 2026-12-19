@@ -1,6 +1,6 @@
 id: GUID-8ECCA4E9-8D3C-4F0C-A056-90D82CD7D359
 page: HRLHLHCOMP02 COPY 文, 書き方 2 (日立の構文)
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: working-storage
 template: {}.
 note: the page has no line of icons. text-name needs a copybook, as one of 01 W1 PIC X. The statement ends with a period (syntax rules for all formats). PREFIXING puts word-3 before, SUFFIXING word-4 after the data names of the copybook (general rules of format 2); the drawing lets either word follow either keyword.

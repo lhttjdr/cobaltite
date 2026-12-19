@@ -1,0 +1,257 @@
+# 探した記録
+
+[English](../evidence.md) · [简体中文](../zh/evidence.md) · 日本語
+
+文書がページやマニュアルを手に入らないとしているところについて、どこを探したかの記録をこのファイルに残します：試したフォルダー、ミラー、URL、その応答、日付です。結論は [compatibility.md](compatibility.md) と [compatibility-notes.md](compatibility-notes.md) にあり、ここの各節は、それが属する段落からリンクしています。
+
+<a id="mf-pointer-dereferencing"></a>
+
+## Micro Focus：Pointer Dereferencing（10.0）
+
+ページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）はどこでも読めません（2026-12-17）。結論：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
+
+- `reference/micro-focus/` の 55 のフォルダーにも、Visual COBOL と Enterprise Developer 10.0、11.0 の日本語ヘルプ全体の目次（`toc.tsv`）にもありません。
+- amc の VC100、VC110、ED100、ED110 は 404 です。
+- microfocus.com（www、www なし、origin-www、パス vc100、vc110、ed100）は 404 か 444 で、自動取得には 403 です。
+- 10252761.microfocus.com はもう名前解決できません。
+- Wayback Machine には 39 の URL のどれも保存がありません。
+- docs.rocketsoftware.com にもページはありません。
+- archive.today はキャプチャを求めるので試していません。
+
+<a id="mf-reserved-words-13-15"></a>
+
+## Micro Focus：レベル 13 から 15 の予約語の表
+
+Net Express 6.0 SP1、5.1 WrapPack 5、Studio Enterprise Edition 6.0、Visual COBOL R1 の表は見つかりませんでした。結論：[compatibility-notes.md、注 5](compatibility-notes.md#note-5)。
+
+2026-12-17 に探した場所：
+
+- microfocus.com：`documentation/` の `net-express/nx60`、`nx60sp1`、`nx60sp2`、`nx51ws02` から `nx51ws06`、`server-express/sx51`、`sx51ws05`、`sx60`、`sx60sp1`、`studio-enterprise-edition/see60`、`visual-cobol/vcr1`、`vcr2`、`reuze/51`、`60`、`60sv` の `lhares01.htm` は 404。
+- Wayback Machine：`supportline.microfocus.com/documentation/books/` の `nx51ws02` から `nx51ws06`、`nx60`、`nx60sp1`、`nx60sp2`、`sx51ws02`、`sx51ws05`、`sx60`、`sx60sp1`、`se60`、`see60`、`studio60`、`vcr1` から `vcr3`、`vc20` から `vc22`、`ed20`、`ed21`、`mx31` から `mx40` の `lhares01.htm` と `HRLHLHARES01.html` はなく、ほかのページはある infocenter `com.microfocus.eclipse.infocenter.studee60ux` にもありません。
+- amc：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23` のみ。
+
+2026-12-18 に次も調べましたが、何も見つかりませんでした：
+
+- docs.rocketsoftware.com にある 7.0 から 12.0 の 44 冊の「Resolving conflicts between reserved keywords and data item names」のトピック。これらはガイドの一覧を載せる（Visual COBOL の本）か、一覧がない（Enterprise Developer の本）かです。
+- docs.rocketsoftware.com には 7.0 より前の本がなく（map の一覧）、9.0 より後の日本語の本もありません。
+- amc は `VC20` から `VC23`、`VC22U1`、`VC22U2`、`VCR3`、`VCR4`、`VC2010`、`VC2010R4`、`VC110U1`、`NX60SP1`、`NE60SP1`、`SX60SP1`、`SEE60SP1`、および `VC120`、`VC12`、`ED120`、`ED12` に 404 を返します。
+- Wayback Machine では、microfocus.com/documentation の下の予約語のページは Net Express 3.0 と 3.1、Server Express 1.0 と 2.0 のものだけです。`supportline.microfocus.com/documentation/books/nx60/` には `lhares01` がなく（`lha` のページは `lhacha01` だけ）、`nx60sp1`、`sx60`、`sx60sp1`、`nx51ws05`、`sx51ws05` には `lh` のページがまったくありません。
+- Studio Enterprise Edition 6.0 SP1 と SP2 のヘルプファイル（`SEWin60SP1.chm` など）は 5 MiB で切れていて、言語リファレンスの前で終わっています。
+- 6.0 SP1 の `MF` 指令（その HRCDRHCDIR4E）のレベルは 12 までです。
+- microfocus.com はドキュメントのページを opentext.com に転送します。
+
+<a id="mf-reserved-words-server-express"></a>
+
+## Micro Focus：Server Express 4.0 と 5.1 の予約語の表
+
+サービスパックなしの Server Express 4.0 と 5.1 にはここでは表がありません（2026-12-17）。結論：[compatibility-notes.md、注 5](compatibility-notes.md#note-5)。
+
+- Wayback Machine には supportline にも microfocus.com にも `sx40`、`sx40sp1`、`sx51`、`sx51ws02` の `lrares.htm` や `lhares01.htm` がありません。
+- amc では、`SE40SP0`、`SE40GA`、`SE51WS2`、`SE60`、`SE60SP1`、`NE50`、`NE51`、`NE60`、`NX60`、`SEE60`、`VCR1` から `VCR4`、`ED20` の下の `lhares01.htm`、`SE40`、`SE51`、`SE60` の `books/` の下の同じファイル、`SE60`、`VCR1`、`ED20` の `html/` の下の `HRLHLHARES01.html` はいずれも 404 です。
+- 応答するのは `SE40`（4.0 SP1）、`SE50`、`SE51` だけで、注 5 に挙げた表です。
+
+<a id="mf-reserved-words-10-11"></a>
+
+## Micro Focus：10.0 と 11.0 のその年の英語の予約語の表
+
+10.0 と 11.0 のその年の英語の表は見つかりませんでした（2026-12-18）。結論：[compatibility-notes.md、注 5](compatibility-notes.md#note-5)。
+
+- Wayback Machine では microfocus.com の `vc100` に予約語表のページがなく、`vc110` と `ed110` には何もありません。
+- 10.0 のヘルプファイルは 5 MiB で切れていて、言語リファレンスの前で終わっています。
+- docs.rocketsoftware.com は中身のないページだけで、その API に以前の版はありません。
+
+
+<a id="mf-oo-invoke-on-exception"></a>
+
+## Micro Focus：INVOKE の ON EXCEPTION
+
+`INVOKE` の `ON EXCEPTION` は、調べた Micro Focus の形式のどれにもありません。結論：[compatibility.md](compatibility.md#micro-focus-のオブジェクト指向-cobol)。
+
+- Object COBOL 4.1 と Net Express 3.x、4.0 の図、Net Express 5.0 のマニュアルは入手できませんでした。
+
+<a id="mf-oo-nilobject-storingobjects"></a>
+
+## Micro Focus：NilObject の storingObjects
+
+NilObject に対して `storingObjects`（clnill0b）が何を返すかを述べるページはありません（2026-12-17）。結論：[compatibility.md](compatibility.md#micro-focus-のオブジェクト指向-cobol)。
+
+- Server Express 2.0 のページも同じです。
+- ここにあるほかの本は、クラスのページ以外でこのメソッドに触れていません。
+- ウェブ検索と Wayback Machine（2026-12-17）でも、ほかの版は見つかりませんでした。
+
+<a id="mf-oo-filename"></a>
+
+## Micro Focus：ほかの版の Filename のページ
+
+ほかの版の Filename のページも、それ以上を述べていません。結論：[compatibility.md](compatibility.md#micro-focus-のオブジェクト指向-cobol)。
+
+- Server Express 2.0 にも `withLengthValue` と `withName` 以外は同じページがあります。
+- Server Express 2.2（books/clflnm*）、5.0、5.1 のページは amc のサイトにあり（www.amc.rocketsoftware.co.jp/manuals/SE22、SE50、SE51）、一字一句同じです。
+
+<a id="mf-oo-dictionary-order"></a>
+
+## Micro Focus：Dictionary の項目の順序
+
+Dictionary の項目の順序を述べるページはありません。結論：[compatibility.md](compatibility.md#micro-focus-のオブジェクト指向-cobol)。
+
+順序、または順序によらない使い方を探して調べたもの：
+
+- Server Express 2.0、4.0 SP2、5.0、5.1 のこのクラスのページ（cldict00、cldict03、cldict0c、cldict0e、cldict0k、cldict0m、cldict0n、cldict11、clcoll0i、clvalu00 は一字一句同じ）。
+- オブジェクト指向プログラミングガイドの "Collection Frameworks" とコレクションのチュートリアル（opfwcl、opcolu）。チュートリアルは三つの口座の辞書に `do` を送りますが、順序は述べていません。
+
+<a id="mf-functions-level-9"></a>
+
+## Micro Focus：レベル 9 の組み込み関数
+
+HP が MPE/iX 5.0 のために再印刷した言語リファレンスを見つける前に調べたもの（2026-12-17）。結論：[compatibility.md](compatibility.md#プログラムの実行)。
+
+- ここにある本（Server Express 4.0 SP2、Object COBOL 4.1、DG/UX 向け COBOL 4.0.5 の変更記録。その V3.1 と V3.2 の節は関数を挙げず、それらの版の Getting Started の本を参照している）。
+- amc.rocketsoftware.co.jp のマニュアルと、Wayback Machine でのそのサイト全体（Net Express 4.0 と Server Express 2.2 より古いものはない）。
+- archive.org。"Micro Focus COBOL for DOS, Windows and OS/2"（1993）は借りることしかできず、本文は示されない。
+- Microsoft COBOL 4.5 と 5.0 のディスク。
+- dos-help.soulsphere.org の Microsoft COBOL 5.0 のヘルプはレベル 8。
+- bitsavers に Micro Focus のフォルダーはない。
+
+<a id="hitachi-functions"></a>
+
+## Hitachi：標準仕様編と関数の名前
+
+「COBOL2002 言語 標準仕様編」は見つからず、挙げられた以外の関数を名前で示すマニュアルもない。結論：[compatibility.md](compatibility.md#プログラムの実行)、`HITACHI` の関数。
+
+標準仕様編を探した（2026-12-17）：
+
+- itpfdoc.hitachi.co.jp の 3021-3-604（-00 から -70）、3020-3-D44（A0 から Z0 と 10 から 60）および 4010-1J-804（-10 から -30）の PDF にはどれもなかった。
+- ユーザーズガイド（3020-3-D62）と使用の手引（3000-3-D08、3021-3-602-30 と -40）の関数のページ。
+- NDL Search には「COBOL2002解説」だけがあり、CiNii Books には何もない。
+
+関数の名前をもう一度探した（2026-12-18）：
+
+- 使用の手引 手引編 3021-3-602-50。
+- itpfdoc.hitachi.co.jp の HTML マニュアル、使用の手引 操作編（3021-3-603-40）、操作ガイド（3021-3-601-60）、Cosminexus連携機能ガイド（3021-3-606-50）の全ページ。
+- 3021-3-604（-00 から -80）と 3020-3-D44 の HTML 版、どちらにもない。
+- Hitachi の ISO 規格のページ（`function_iso.html`）は 2014 年の `TRIM` だけを挙げる。
+- これら以外の関数は挙げられていない。
+
+もう一度探した（2026-12-18）：
+
+- ここにある拡張仕様編の古い版（3020-3-D45-Q0、01-02 から 03-05 向け、および 3021-3-605-40 と -50）と使用の手引 3021-3-602-30 の全文：ほかの名前はない（25.5.5 の `NCHARPOS` はデータ項目）。
+
+<a id="invalid-zoned-search-terms"></a>
+
+## IBM と Micro Focus：文字が数字でない数
+
+IBM と Micro Focus がそのような数をどう扱うかを、2026-12-17 にウェブで調べた検索語。見つかったこと：[compatibility.md](compatibility.md#文字が数字でない数)。
+
+- "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"
+- "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"
+- "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"
+- "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"
+- "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"
+- "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"
+- "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"
+- "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
+- "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
+
+<a id="mf-xml-extensions"></a>
+
+## Micro Focus：XML 拡張のコピーブック
+
+`lixmlall.cpy`、`lixmlrpl.cpy`、`lixmldef.cpy` の本文も xmlif のエントリ ポイントも何も示されない。結論：[compatibility.md](compatibility.md#xml-と-json)。
+
+2026-12-17 に調べた：
+
+- 手元のマニュアル。
+- ウェブ（"lixmlrpl.cpy" "XML EXPORT FILE" REPLACE CALL; PREXML numeric data trailing spaces）。
+- extend ACUCOBOL-GT 9.2.5 のページ "COPY Files Simplify Coding"（プログラムには拒否する）。
+- RM/COBOL のガイド。
+
+<a id="mf-xml-four-points"></a>
+
+## Micro Focus：XML の四つの未決点
+
+Micro Focus の `XML PARSE` と `XML GENERATE` の四つの未決点（ネイティブ コードでの `XMLSS` の参照、`hex.` 要素の文字の大文字小文字、空の要素、受取り項目が各国語でないときの宣言と `xml` で始まる名前）を決めるものは何もない。結論：[compatibility.md](compatibility.md#micro-focus-の-xml)。
+
+四つの点を 2026-12-17 にウェブで調べた：
+
+- `Micro Focus XMLPARSE XMLSS native code entity reference "ATTRIBUTE-CHARACTER" OR "CONTENT-CHARACTERS" "&amp;" event` と `Visual COBOL XMLSS native "XMLPARSE" "COMPAT" "XMLSS" difference entity reference content characters Micro Focus documentation` は Micro Focus の PL/I のページ、IBM のページと GUID-958A71F1 だけを見つけた。英語では microfocus.com の Visual COBOL 6.0（ここでは 403）、amc.rocketsoftware.co.jp の Enterprise Developer 5.0 で、参照は `XMLSS` とマネージ COBOL でつないである。検索の要約は `XMLSS` または JVM と言っていたが、ページは `XMLSS` と JVM（Visual COBOL 11.0）またはマネージ COBOL（Enterprise Developer 5.0）と言っている。
+- `Visual COBOL "XML GENERATE" "hex." element name hexadecimal uppercase lowercase invalid character` は Visual COBOL 5.0 の HRLHLHPDFC0G と IBM を見つけた。
+- `Micro Focus Visual COBOL "XML GENERATE" empty element spaces "XML-DECLARATION" alphanumeric receiver encoding` は Rocket コミュニティのスレッド（`reference/micro-focus/web/rocket-community-407.html`、Micro Focus の KB 33370）で、空白だけの項目についてのもので、一つの空白を持つ要素を与える。空の要素については述べていない。そして Visual COBOL 4.0 の "XML considerations"（GUID-FC9A4AF5）は XML 拡張についてのもので、この構文ではない。
+- `Rocket Software Visual COBOL XML GENERATE element name beginning "xml" underscore prefix community knowledge base` と `Micro Focus "XML GENERATE" "WITH ATTRIBUTES" all subordinate items attributes element self-closing "/>" Visual COBOL` は Micro Focus のものを何も見つけなかった。
+
+2026-12-17 にもう一度、答えなしで調べた：
+
+- Enterprise Developer と Visual COBOL 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3 の同じページ（amc.rocketsoftware.co.jp の ED21 から ED23、`reference/micro-focus` にもある）。3.0 から 11.0 の語はあるが、ページ `GUID-958A71F1` はない。
+- Net Express 5.1 WS1 と 6.0、Server Express 5.1 と 6.0。Wayback Machine には少数のページしかなく、`XML GENERATE` と `XML PARSE` のページはない。
+- ウェブで `"XML GENERATE" Micro Focus "hex." element output example community` と `Micro Focus COBOL "XML PARSE" XMLSS "&amp;" entity reference CONTENT-CHARACTERS native knowledge base`。上のページ、IBM（終了タグの `hex.` についての APAR PM71757、IBM だけ）、Micro Focus ではないガイドを見つけた。
+- microfocus.com の Enterprise Developer 7.0 のページはこのようなクライアントを拒否する（444）。ここではそれを日本語版で読んだ。
+
+<a id="mf-copy-formats-icons"></a>
+
+## Micro Focus：COPY の形式 2 から 4 の方言アイコン
+
+形式 2 から 4 の `COPY` の枠もアイコンも見つかりませんでした。結論：[compatibility.md](compatibility.md#ソース中のオプション)。
+
+ここにあるマニュアルのほかに調べたもの（2026-12-17）：
+
+- ウェブで、"Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" と "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive"。
+- 見つけた microfocus.com のページはスクリプトで埋められるもので、ダウンロードしても何も表示しません。
+- Wayback Machine はオフラインでした。
+
+<a id="mf-directives-13-15"></a>
+
+## Micro Focus：レベル 13 から 15 の指令の一覧
+
+レベル 13 から 15（Net Express 5.1 WS2 から 6.0 SP1、Visual COBOL R1）の指令の一覧は見つかりませんでした。結論：[compatibility.md](compatibility.md#ソース中のオプション)。
+
+Wayback Machine で（その CDX、2026-12-17）：
+
+- `sx50` と `sx40sp2` には `cy…` ページがありますが、`cyadir.htm` はありません。
+- `sx40` と `sx60` は目次のみ（`cytocc.htm`、および `sx40` の `cypubb.htm`）。
+- `nx31`、`nx40`、`nx51`、`nx60`、`sx40sp1` には何もありません。
+- supportline.microfocus.com の `nx50` と `sx51` は "Temporarily Offline" と回答しました。
+
+<a id="mf-ms-web-search"></a>
+
+## Micro Focus：指令 MS
+
+`UPDATE` のない数値項目、`FROM` と `TO` の併用、`BACK` と `FORE`、あるいは `COMP-0` を変えるものについては何も見つかりませんでした。結論：[compatibility.md](compatibility.md#ソース中のオプション)、指令 `MS`。
+
+2026-12-17 にウェブで調べた：
+
+- `Micro Focus "MS" directive ACCEPT numeric field without UPDATE spaces initial display "Microsoft COBOL"`（Visual COBOL 2.3 から 6.0 の HRLHLHDMSO01U909、Reuze 6.0 の lhdmso01、Mainframe Express 2.5 の atamso、いずれも同じ語）。
+- `Micro Focus ACCEPTREFRESH screen section field FROM and TO "USING" ACCEPT directive`（2.3 から 4.0 の HRCDRHCDIR10 と Reuze の rhcdir10、`USING` と `TO` だけ）。
+- `COBOL "DISPLAY" "WITH BACK" "FORE" color Microsoft COBOL OR "Micro Focus" screen BACK FORE phrase`（`BACKGROUND-COLOR` と `FOREGROUND-COLOR` だけで、Micro Focus、ACUCOBOL-GT、isCOBOL のもの）。
+- `Micro Focus "COMP-0" "S9(5)" OR "S9(4)" "Microsoft COBOL" USAGE two-byte signed binary MS directive`（3.0 から 9.0 の HRLHLHDMSO01U906、`S9(4)`）。
+- 変わったものはありません。
+
+<a id="mf-noans85-iso2002"></a>
+
+## Micro Focus：NOANS85 と ISO2002 のファイル状態
+
+`NOANS85` と `ISO2002` が与えるファイル状態を述べるページはありません。結論：[compatibility.md](compatibility.md#ソース中のオプション)。
+
+2026-12-17 にもう一度調べ、これ以上のものは見つかりませんでした：
+
+- Server Express 4.0 SP2（fhscod、emfsta、fhfsta）、1.0 と 2.0、および Object COBOL 4.1 の状態の表。ANSI'74 の列は 14 と 30 以降で空です。
+- Net Express 5.0 の VS COBOL II の章（lhdvsc01）。コードを挙げるだけです。
+- ウェブ（microfocus.com、Rocket コミュニティ）。`NOANS85` を "ANSI'74" と "file status" とともに、`ISO2002` を `RETURNING` と "file status" とともに検索しました。
+
+<a id="mf-refused-directives-web"></a>
+
+## Micro Focus：本の説明が足りないために拒否する指令
+
+2026-12-17 に、`COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD`、`BS2000`、`SWITCH-TYPE"3"`、`ARITHMETIC"OSVS"`、`PERFORM-TYPE"MVS"`、`RTNCODE-TYPE`、`DPC-IN-DATA` をウェブで検索しました。見つかったことと結論：[compatibility.md](compatibility.md#ソース中のオプション)。
+
+探した場所：
+
+- Rocket の日本語マニュアル、amc.rocketsoftware.co.jp（Visual COBOL と Enterprise Developer 11.0、ファイル処理とメッセージの本も）。
+- microfocus.com の古いマニュアル（REUZE Developer 6.0d、検索で見つかった Visual COBOL 2.3 から 9.0 のページで、そのサーバはプログラムを拒否する。Object COBOL 4.2 と 4.1.30 は今は 404 を返し、Wayback Machine にもない）。
+- Rocket コミュニティ（community.rocketsoftware.com、Micro Focus の古いナレッジ ベースがある）、および Micro Focus のコミュニティ。
+
+検索した語：
+
+- 各指令を "Micro Focus" と "directive" とともに。
+- `hoststat`、`CONVERTSTATUS`、"record area allocated at OPEN"。
+- `INDD` を `ACCEPT`、`SYSIN`、"end of file" とともに。
+- `SWITCH-TYPE` を `BS2000`、`TSW`、`USW` とともに。
+- `ARITHMETIC"OSVS"` を "intermediate results" とともに。

@@ -1,0 +1,7 @@
+id: HRDBRHESQL0Ba
+page: HRDBRHESQL0B DELETE (検索)
+versions: 4.0-12.0
+place: procedure
+---
+EXEC SQL [ FOR :host_integer ] [ AT db_name ] DELETE [ FROM ] { table_name | view_name }
+  [ WHERE search_conditions ] END-EXEC

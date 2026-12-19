@@ -314,8 +314,9 @@ fn currency_signs() {
     assert_eq!(sized("CURRENCY SIGN IS \"$\"", "$,$$9.99"), Some(8));
     assert_eq!(sized("CURRENCY SIGN IS \"W\"", "WW9"), Some(3));
     assert_eq!(sized("CURRENCY SIGN IS \"#\" WITH PICTURE SYMBOL \"#\"", "##9"), Some(3));
-    // Editing would only put in the symbol, and not EUR, see `currency_signs.rs` in cobaltite-interp.
-    assert_eq!(sized("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"#\"", "##9"), None);
+    // The first # adds the three characters of EUR (p. 210 of the Language Reference of Enterprise COBOL 6.4).
+    assert_eq!(sized("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"#\"", "##9"), Some(5));
+    assert_eq!(sized("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"#\"", "Z9"), Some(2));
     assert_eq!(sized("DECIMAL-POINT IS COMMA", "\\\\\\9"), Some(4));
 }
 

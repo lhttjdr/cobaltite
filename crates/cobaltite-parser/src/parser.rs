@@ -174,6 +174,8 @@ pub struct ParseResults {
     /// Problems met while preprocessing (e.g. missing copybooks). These do
     /// not affect the outcome; Java only logged them.
     pub preprocessing_problems: Vec<String>,
+    /// See [`cobaltite_core::parse::Parse::reads`].
+    pub reads: u64,
     pub time: Duration,
 }
 
@@ -501,9 +503,8 @@ impl CobolParser {
             parse.messages().error(None, problem);
         }
         // Lines of which it is not known what they are: a program with them is not executed.
-        let mut unclear: Vec<String> =
-            parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default();
-        unclear.extend(parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default());
+        let unclear: Vec<String> =
+            parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
         for problem in unclear {
             if self.executing {
                 accepts = false;
@@ -511,6 +512,10 @@ impl CobolParser {
             } else {
                 parse.messages().warn(None, problem);
             }
+        }
+        // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
+        if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
+            parse.messages().warn(None, cut);
         }
 
         let mut dialect_uses = Vec::new();
@@ -576,6 +581,7 @@ impl CobolParser {
             preprocessing_problems.extend(replace.problems().iter().cloned());
         }
 
+        let reads = parse.reads();
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
         if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
             dialect.drop_ignored_exec(tree);
@@ -613,6 +619,7 @@ impl CobolParser {
             preprocessed_directives,
             sql_includes,
             preprocessing_problems,
+            reads,
             time: Duration::ZERO,
         }
     }

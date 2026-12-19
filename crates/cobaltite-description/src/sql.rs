@@ -24,6 +24,7 @@ mod nls;
 mod variables;
 #[cfg(feature = "oracle")]
 mod oracle;
+mod interpreted;
 mod to_database;
 
 /// The storage of programs, as the interpreter or compiled programs have it.
@@ -146,6 +147,8 @@ pub struct Session<P = ()> {
     executed: bool,
     /// The database of `[database]` of the description of the input, once a statement is for it.
     database: Option<Box<dyn database::Database>>,
+    /// With it: the ROWID of the row which each cursor of CURRENT OF fetched last, as a text.
+    current_rows: HashMap<(usize, String), String>,
 }
 
 /// What a runtime context of Pro*COBOL has of a [`Session`].
@@ -180,6 +183,7 @@ impl<P> Default for Session<P> {
             threads: false,
             executed: false,
             database: None,
+            current_rows: HashMap::new(),
             last_message: None,
             last_statement: None,
         }
@@ -1371,6 +1375,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.before_commit(s)?;
             }
         }
+        // Only the database tells whether it executes this; an answer cannot stand for it.
+        if let (Some(why), None) = (&s.for_the_database, &self.description.database) {
+            return wrong(format!("not supported without a database: {}, as {why}, of which the manual tells nothing, so only the database of [database] decides", short(&s.text)));
+        }
         let mut result = self.answered(s, other.as_deref(), &values)?;
         if let Some(why) = s.refused_by_database.as_ref().filter(|_| result.ending.code >= 0) {
             let code = result.ending.code;
@@ -1695,10 +1703,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return Ok(Result2 { ending: Ending { code: -19516, state: Some("24000".into()), ..Ending::default() }, ..Result2::default() });
             }
         }
+        // "You cannot use the CURRENT OF clause with a cursor declared with a join", as its ROWID
+        // is not of one table (Pro*COBOL Programmer's Guide 10.2, 5-12).
+        if matches!(s.action, SqlAction::Open { .. }) && s.oracle.is_some() && self.cursor().current_of {
+            if let Some(Err(why)) = other.map(to_database::of_one_table) {
+                return wrong(format!("{why}: {}", short(&s.text)));
+            }
+        }
         let from_database: Answer;
         let answer = match description.database {
-            None => self.answer(s, other, values),
-            Some(_) => match self.from_database(s, other, values) {
+            None if !self.for_the_interpreter(s, other) => self.answer(s, other, values),
+            _ => match self.from_database(s, other, values) {
                 Ok(a) => {
                     from_database = a;
                     Ok(&from_database)
@@ -1798,6 +1813,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 };
                 let c = self.cursor();
                 let may_count = c.scrolls && c.counts_rows != Some(false);
+                let scrolls = c.scrolls;
                 if let Ok(a) = answer {
                     let mut result = match n {
                         _ if s.into.is_empty() && s.into_ansi.is_none() && s.into_oracle.is_none() => match a.rows {
@@ -1807,15 +1823,37 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => single_row(s, a, description)?,
                         Some(n) => several_rows(s, a, n as usize, description)?,
                     };
+                    if scrolls && s.oracle.is_some() && a.line == 0 {
+                        // Where the database says that the cursor is; after a FETCH beyond its rows
+                        // not known (`beyond_rows`).
+                        if let Some(o) = self.session.open.get_mut(&key) {
+                            match a.ending.rows {
+                                Some(p) => o.at = vec![At::row(p as i64)],
+                                None if result.ending.code == not_found(description, s) => o.at.clear(),
+                                None => {}
+                            }
+                        }
+                    }
                     if (n.is_some() || s.oracle.is_some()) && (!s.into.is_empty() || s.into_ansi.is_some() || s.into_oracle.is_some()) && !is_rowset && result.ending.code >= 0 {
                         // That of Oracle and HiRDB is for all which were fetched so far; with
                         // Pro*COBOL also without tables (Pro*COBOL Programmer's Guide 10.2, 8-6).
                         let open = self.session.open.get_mut(&key);
+                        let at = a.ending.rows.filter(|_| scrolls && s.oracle.is_some());
                         let all = open.map_or(result.rows.len(), |o| {
-                            o.fetched += result.rows.len();
+                            // A scrollable cursor of Pro*COBOL with a database: the largest number of a row
+                            // which it processed (Pro*C/C++ Programmer's Guide 19c, 8.4.4); the database tells
+                            // the number of the row where it is now.
+                            match at {
+                                Some(at) => o.fetched = o.fetched.max(at as usize),
+                                None => o.fetched += result.rows.len(),
+                            }
                             o.fetched
                         });
                         result.count = Some(all);
+                        if at.is_some() {
+                            // It is where the cursor is, not SQLERRD(3).
+                            result.ending.rows = None;
+                        }
                     }
                     if may_count {
                         let why = format!("whether Db2 tells the rows of the cursor {name} in SQLERRD(1) and SQLERRD(2) after this FETCH is not known, as it has its own answer in the description of the input: {}", short(&s.text));
@@ -1830,6 +1868,44 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         "whether the cursor {name} is still open after {by} depends on the database: the description of the input needs an answer for {}",
                         s.text
                     )),
+                    // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by the OCI
+                    // which its runtime uses, as the guide points there: rows are numbered from 1,
+                    // CURRENT is RELATIVE 0, and a FETCH which does not get its row is NOT FOUND, OER(1403)
+                    // (OCI Programmer's Guide 19c, "About Using Scrollable Cursors in OCI" and
+                    // OCIStmtFetch2). SQLERRD(3) is the largest number of a row which it processed (Pro*C/C++
+                    // Programmer's Guide 19c, 8.4.4, of the same runtime). Where it is after a FETCH beyond
+                    // its rows, none of them tells.
+                    Some(open) if s.oracle.is_some() && scrolls => {
+                        if n.is_some() {
+                            return wrong(format!("not supported yet: host tables with a scrollable cursor of Pro*COBOL: {}", short(&s.text)));
+                        }
+                        let here = open.at.first().map(|at| at.last);
+                        let total = open.rows.len() as i64;
+                        let row = match (start, here) {
+                            (Start::First, _) => 1,
+                            (Start::Last, _) => total,
+                            (Start::Absolute(k), _) => k,
+                            (Start::Before | Start::After, _) => {
+                                return wrong(format!("not supported: FETCH BEFORE and AFTER, which are of Db2 and not of Pro*COBOL (Programmer's Guide 23, 5.6.1.3): {}", short(&s.text)));
+                            }
+                            (_, None) => {
+                                return wrong(format!("{}: the description of the input needs an answer for {}", beyond_rows(name), short(&s.text)));
+                            }
+                            (Start::Next, Some(p)) => p + 1,
+                            (Start::Prior, Some(p)) => p - 1,
+                            (Start::Current, Some(p)) => p,
+                            (Start::Relative(k), Some(p)) => p + k,
+                        };
+                        let (rows, ending) = if (1..=total).contains(&row) {
+                            open.at = vec![At::row(row)];
+                            open.fetched = open.fetched.max(row as usize);
+                            (vec![open.rows[row as usize - 1].clone()], Ending::default())
+                        } else {
+                            open.at.clear();
+                            (Vec::new(), Ending { code: not_found(description, s), ..Ending::default() })
+                        };
+                        Ok(Result2 { rows, ending, count: Some(open.fetched), ..Result2::default() })
+                    }
                     Some(open) => {
                         let total = open.rows.len() as i64;
                         let all = open.at.iter().map(|&at| fetched(at, start, n, total)).collect::<Result<Vec<_>, _>>();
@@ -1934,8 +2010,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.rows.is_some() && s.into.is_empty() {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
                 }
-                if !a.sets.is_empty() {
-                    self.set_by_call(s, a)?;
+                if !a.sets.is_empty() && !self.set_by_call(s, a)? {
+                    return self.null_without_indicator(s);
                 }
                 self.open_variables(s, a)?;
                 if s.into.is_empty() {
@@ -1950,8 +2026,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.rows.is_some() {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but a block of PL/SQL gives its values back with `sets`: {}", a.line, short(&s.text)));
                 }
-                if !a.sets.is_empty() {
-                    self.set_by_dynamic_call(s, other.unwrap_or_default(), a)?;
+                if !a.sets.is_empty() && !self.set_by_dynamic_call(s, other.unwrap_or_default(), a)? {
+                    return self.null_without_indicator(s);
                 }
                 only(&a.ending)
             }
@@ -1981,6 +2057,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// Finds the next answer for a statement, by its text or by the one which
     /// it executes, and by what is in its host variables.
+    /// Without a database, a block of PL/SQL of Pro*COBOL for which the description of the input
+    /// has no answer, nor other-sql, is executed by the interpreter of PL/SQL (input.md, "PL/SQL
+    /// without Oracle"); an answer for it comes first.
+    fn for_the_interpreter(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
+        let block = match s.action {
+            SqlAction::Call => is_plsql_block(&s.text),
+            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => other.is_some_and(is_plsql_block),
+            _ => false,
+        };
+        let answered = |text: &str| self.description.sql.iter().any(|a| a.fits(&words(text)));
+        block && s.oracle.is_some() && self.description.other_sql.is_none() && !answered(&s.text) && !other.is_some_and(answered)
+    }
+
     fn answer(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<&'a Answer> {
         find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values)
     }
@@ -3178,8 +3267,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.give(name.to_string(), p, value)
     }
 
-    /// What a stored procedure sets.
-    fn set_by_call(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<()> {
+    /// What a stored procedure sets. `false` if a NULL ends it with ORA-01405, see
+    /// [`Executing::give_back`].
+    fn set_by_call(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<bool> {
         // A CALL of OpenESQL with tables is for each of their rows, so its answer can set the elements
         // of those rows, as "NAMES(2)" (ストアド プロシージャおよび結果セットの操作, BKDBDBESQLS017 of
         // Visual COBOL 11.0).
@@ -3187,6 +3277,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (Some(_), Some(_)) => Some(self.row_count(s, None)?),
             _ => None,
         };
+        let mut given = Vec::new();
         for (item, value) in &a.sets {
             let is_it = |h: &&Host<M::Place>| h.name.trim_start_matches(':').eq_ignore_ascii_case(item.text.trim_start_matches(':'));
             let element = |h: &&Host<M::Place>| h.occurs.is_some() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name) && item.groups.is_empty();
@@ -3194,11 +3285,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if *i == 0 || *i > n {
                     return wrong(format!("this cannot set {}, as the CALL is for the rows 1 to {n}: {}", item.text, short(&s.text)));
                 }
-                let h = h.occurrence(*i);
-                self.set_host(&h, value)?;
-                if let Some(ind) = &h.indicator {
-                    self.set_place(ind, &Value::Number(Decimal::new(0, 0)))?;
-                }
+                given.push((h.occurrence(*i), value.clone()));
                 continue;
             }
             let Some(h) = s.uses.iter().find(is_it) else {
@@ -3208,21 +3295,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
             }
-            if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
-                continue;
-            }
-            self.set_host(h, value)?;
-            if let Some(i) = &h.indicator {
-                self.set_place(i, &Value::Number(Decimal::new(0, 0)))?;
-            }
+            given.push((h.clone(), value.clone()));
         }
-        Ok(())
+        self.give_back(s, &given)
     }
 
     /// What a block of PL/SQL of dynamic SQL gives back through USING: a name is that of a
-    /// host variable of USING, or the placeholder of the text which it stands for.
-    fn set_by_dynamic_call(&mut self, s: &Sql<M::Place>, text: &str, a: &Answer) -> Done<()> {
+    /// host variable of USING, or the placeholder of the text which it stands for. `false` as
+    /// with [`Executing::set_by_call`].
+    fn set_by_dynamic_call(&mut self, s: &Sql<M::Place>, text: &str, a: &Answer) -> Done<bool> {
         let (inputs, _, _) = binds(text);
+        let mut given = Vec::new();
         for (item, value) in &a.sets {
             let wanted = item.text.trim_start_matches(':');
             let by_name = s.uses.iter().find(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(wanted));
@@ -3237,7 +3320,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
             }
-            // A locator of a LOB, or a ROWID, as in `set_by_call` (13-7).
+            given.push((h.clone(), value.clone()));
+        }
+        self.give_back(s, &given)
+    }
+
+    /// Puts what a CALL or a block of PL/SQL gives back into its host variables, and 0 into their
+    /// indicators; a locator of a LOB, or a ROWID, as `put_handle_value` does (13-7). A NULL
+    /// leaves the host variable and sets its indicator to -1 (Pro*COBOL Programmer's Guide 10.2,
+    /// 6-2). Without an indicator it is ORA-01405 whatever UNSAFE_NULL is (14-30): `false`, and
+    /// the host variables which get NULL are left, as with FETCH. The manual does not tell what
+    /// the others get then, so none is set, and they are not known.
+    fn give_back(&mut self, s: &Sql<M::Place>, given: &[(Host<M::Place>, Option<Value>)]) -> Done<bool> {
+        if given.iter().any(|(_, v)| v.is_none()) && s.oracle.is_none() {
+            return wrong(format!("not supported: {{ null = true }} in `sets`, which is for Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 6-2): {}", short(&s.text)));
+        }
+        if given.iter().any(|(h, v)| v.is_none() && h.indicator.is_none()) {
+            let why = "what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)";
+            for (h, _) in given.iter().filter(|(_, v)| v.is_some()) {
+                match &h.value {
+                    HostValue::Item(p) => self.m.not_known(p, why)?,
+                    HostValue::Varying { length, text } => {
+                        self.m.not_known(length, why)?;
+                        self.m.not_known(text, why)?;
+                    }
+                }
+            }
+            return Ok(false);
+        }
+        for (h, value) in given {
+            let Some(value) = value else {
+                if self.put_handle_value(s, h, &Cell::Null)? {
+                    continue;
+                }
+                let i = h.indicator.as_ref().expect("a NULL without an indicator is ORA-01405");
+                self.set_place(i, &Value::Number(Decimal::new(-1, 0)))?;
+                continue;
+            };
             if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
                 continue;
             }
@@ -3246,7 +3365,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.set_place(i, &Value::Number(Decimal::new(0, 0)))?;
             }
         }
-        Ok(())
+        Ok(true)
     }
 
     // -- the communications area ---------------------------------------------
@@ -3468,6 +3587,10 @@ fn single_row<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Resu
                 }
             };
             Ok(Result2 { rows: vec![first.clone()], ending, ..Result2::default() })
+        }
+        // RETURNING ... INTO of more rows than one, with the answers as with a database.
+        Some([_, _, ..]) if s.oracle.is_some() && words(&s.text).first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE"].contains(&w.as_str())) => {
+            wrong(format!("{RETURNING_ROWS}: {}", short(&s.text)))
         }
         Some(all) => match selected_anyway(s, a, 1)? {
             Some(first) => Ok(Result2 { rows: first.to_vec(), ending, ..Result2::default() }),
@@ -4706,4 +4829,26 @@ mod tests {
         assert_eq!(cut("1.5", Repr::Packed, 2), Ok((15, 1)));
         assert!(without_decimals(d("1.25"), &number(Repr::Zoned(SignPlace::Trailing), 1)).is_err());
     }
+}
+
+/// RETURNING ... INTO of more rows than one into host variables which are not tables. The server
+/// returns each row (into bind arrays, SQL Language Reference 23, returning_clause; ODPI-C gets them
+/// all, with no error), and what the host variables get then is of SQLLIB, which no Pro*COBOL
+/// Programmer's Guide tells: 8.0.5 has no RETURNING; 8.1.5 to 26 were checked, "DML Returning
+/// Clause" (10.2, 5-7; 23, 5.3.3) and DELETE, INSERT and UPDATE of Appendix E (10.2, E-24, E-42,
+/// E-65). Nor do the Pro*C/C++ guides of the same runtime (DML Returning Clause of 19c and 23ai, Host
+/// Arrays of 8.0 to 19c), where SELECT_ERROR and SQL-02112 are for SELECT only; OCI (9.2, 19c, "Array
+/// Interface for DML RETURNING Statements") gives OCI_SUCCESS_WITH_INFO for it, but not what SQLLIB
+/// makes of that. The full list: docs/input.md.
+pub(crate) const RETURNING_ROWS: &str = "not supported: RETURNING of more than one row into host variables which are not tables, as no Pro*COBOL Programmer's Guide (8.1.5 to 26; 10.2, 5-7, E-24, E-42, E-65) tells what they get then";
+
+/// Where a scrollable cursor of Pro*COBOL is after a FETCH which does not get its row: OCI gives
+/// OER(1403) (OCI Programmer's Guide 19c, OCIStmtFetch2) and tells no more; nor do the Pro*C/C++
+/// Programmer's Guide 19c (6.6.1.3, 8.4.4) and the Pro*COBOL Programmer's Guide 23 (5.6.1.3).
+/// With a database it is not Oracle's either: ODPI-C, by which Cobaltite reaches it, keeps its own
+/// count of the rows, which such a FETCH leaves as it was, and makes NEXT, PRIOR, CURRENT and
+/// RELATIVE from that count (dpiStmt_scroll), so that Oracle Free gave NOT FOUND for CURRENT and
+/// then row 4 for PRIOR after a NEXT beyond the 5 rows.
+pub(crate) fn beyond_rows(name: &str) -> String {
+    format!("not supported: where the cursor {name} is after a FETCH beyond its rows, which no guide tells (OCI Programmer's Guide 19c, OCIStmtFetch2; Pro*C/C++ Programmer's Guide 19c, 6.6.1.3; Pro*COBOL Programmer's Guide 23, 5.6.1.3)")
 }

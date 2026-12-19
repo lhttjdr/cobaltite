@@ -1,6 +1,6 @@
 id: HRLHLHPDF736IMG
 page: HRLHLHPDF710 NUMVAL
-versions: 3.0-11.0
+versions: 3.0-12.0
 image: 3.0 | lrpdf736
 image: 4.0 | lrpdf736
 check: numval | the argument of NUMVAL with the sign after the number (HRLHLHPDF710)

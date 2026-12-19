@@ -1,0 +1,9 @@
+id: HRDBRHESQL0Ha
+page: HRDBRHESQL0H EXECUTE IMMEDIATE
+versions: 2.1-12.0
+place: procedure
+note: Enterprise Developer 2.1 to 4.0 and the Japanese pages of Visual COBOL 3.0 and 4.0 name `:host_integer` `:row_count`, the same syntax
+flagged: EXEC SQL EXECUTE IMMEDIATE 'DELETE FROM TB1' END-EXEC | HRDBRHESQL0H has :stmt_hvar alone
+flagged: EXEC SQL EXECUTE IMMEDIATE DELETE FROM TB1 END-EXEC | HRDBRHESQL0H has :stmt_hvar alone
+---
+EXEC SQL [ FOR :host_integer ] EXECUTE IMMEDIATE :stmt_hvar END-EXEC

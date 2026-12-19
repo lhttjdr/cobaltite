@@ -44,13 +44,16 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let is_short = options.rules.storage.address == Some(4);
         model.sqlca = if is_short { crate::AddedSqlca::ThirtyTwo } else { crate::AddedSqlca::SixtyFour };
     }
+    // Pro*COBOL with DECLARE_SECTION=YES: the items of each program which can be host variables.
+    let declared: Option<Vec<HashSet<ItemId>>> =
+        (options.pro_cobol && options.oracle.declare_section).then(|| model.programs.iter().map(crate::pro_cobol::in_declare_section).collect());
     for id in 0..model.programs.len() {
         let unit = model.programs[id].node.clone();
         let items = &model.programs[id].items;
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, entries, in_type: None, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, entries, in_type: None, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported };
         r.walk(&unit, Place::default());
         let (references, issues) = (r.references, r.issues);
         let p = &mut model.programs[id];
@@ -87,6 +90,11 @@ struct Resolver<'a> {
     hirdb: bool,
     /// Whether the SQL is for Pro*COBOL.
     pro_cobol: bool,
+    /// Pro*COBOL with DECLARE_SECTION=YES: by program, the items in a Declare Section, which are
+    /// the only ones it takes as host variables.
+    declared: Option<&'a [HashSet<ItemId>]>,
+    /// At a host variable of an SQL statement.
+    in_host_name: bool,
     /// The items by their node.
     entries: HashMap<*const Tree, ItemId>,
     /// The TYPEDEF whose description we are in.
@@ -144,7 +152,9 @@ impl Resolver<'_> {
                             let name = n.name.unwrap_or_else(|| name_of(&n.node));
                             // Text in HTML can look like a variable.
                             if !c.is_node_named("execHTMLStatement") || !self.candidates(&name, &[]).is_empty() {
+                                self.in_host_name = c.is_node_named("execSQLStatement");
                                 self.named(name, &n.node, &n.qualifiers, None);
+                                self.in_host_name = false;
                             }
                         }
                     }
@@ -378,7 +388,7 @@ impl Resolver<'_> {
         }
         // The function, even if an item has the name, as cobc 3.2 does with -fintrinsics.
         let is_function = wanted.is_empty() && self.rules.provided.is_intrinsic_without_function(&name);
-        let mut found = if is_function { Vec::new() } else { self.candidates(&name, &wanted) };
+        let mut found = if is_function { Vec::new() } else { self.host_candidates(&name, &wanted) };
         if let (true, Some(table)) = (found.len() > 1, key_of) {
             let own: Vec<Target> = found.iter().copied().filter(|t| self.is_in_table(*t, table)).collect();
             if own.len() == 1 {
@@ -548,9 +558,32 @@ impl Resolver<'_> {
         }
     }
 
+    /// The candidates for a name, which for a host variable of Pro*COBOL with DECLARE_SECTION=YES
+    /// are only the items in a Declare Section: "Pro*COBOL will not recognize host variables unless
+    /// they are declared inside a Declare Section", so an item of the same name outside one neither
+    /// makes the name ambiguous nor hides a global one of a containing program (Pro*COBOL
+    /// Programmer's Guide 10.2, 2-17 and 2-18; 12.2, 2-19 and 2-20). Without any, the name is
+    /// resolved as in COBOL, and refused as not in a Declare Section by
+    /// `pro_cobol::check_declare_sections`.
+    fn host_candidates(&self, name: &str, qualifiers: &[String]) -> Vec<Target> {
+        if let Some(declared) = self.declared.filter(|_| self.in_host_name) {
+            let is_declared = |t: &Target| self.item_of(*t).is_some_and(|i| declared[t.program].contains(&i));
+            let found = self.candidates_where(name, qualifiers, &is_declared);
+            if !found.is_empty() {
+                return found;
+            }
+        }
+        self.candidates(name, qualifiers)
+    }
+
     /// Definitions with this name and these qualifiers; from the innermost
     /// program which has any.
     fn candidates(&self, name: &str, qualifiers: &[String]) -> Vec<Target> {
+        self.candidates_where(name, qualifiers, &|_| true)
+    }
+
+    /// Those of [`Self::candidates`] which are `kept`.
+    fn candidates_where(&self, name: &str, qualifiers: &[String], kept: &dyn Fn(&Target) -> bool) -> Vec<Target> {
         let mut program = Some(self.id);
         while let Some(id) = program {
             let p = &self.model.programs[id];
@@ -562,6 +595,7 @@ impl Resolver<'_> {
                 .map(|&definition| Target { program: id, definition })
                 .filter(|t| id == self.id || p.is_global(t.definition))
                 .filter(|t| qualifies(&self.chain(*t), qualifiers))
+                .filter(|t| kept(t))
                 .collect();
             // [MF] What a block declares is only known in it, and goes before others there.
             let record = |t: &Target| self.item_of(*t).map(|i| p.record_of(i)).filter(|&r| p.items[r].section == Section::Block);
@@ -723,6 +757,16 @@ impl Resolver<'_> {
         let what = match &outcome {
             Outcome::Undefined if procedure => Some(format!("there is no section or paragraph {full}")),
             Outcome::Undefined => Some(format!("{full} is not defined")),
+            // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL
+            // Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19); its message PCB-00224
+            // (Error Messages 9.2 to 11.2).
+            Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name => Some(format!(
+                "{full} is ambiguous: it has {} definitions; Pro*COBOL refuses it with PCB-00224 \"Ambiguously referenced variable\", \
+                 and asks to qualify it as GROUP.ITEM (Pro*COBOL Programmer's Guide 10.2, 4-17 and 4-18). It runs if it is \
+                 qualified, as :GROUP.{name} (OF and IN are not allowed in SQL statements, 4-18), or if only one of them is in \
+                 a Declare Section, with DECLARE_SECTION=YES or MODE=ANSI (2-15, 2-18)",
+                t.len()
+            )),
             Outcome::Ambiguous(t) => Some(format!("{full} is ambiguous: it has {} definitions", t.len())),
             _ => None,
         };

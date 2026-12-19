@@ -233,7 +233,7 @@ fn call_specifications() {
 
 /// The pragmas of chapter 14: AUTONOMOUS_TRANSACTION (p. 11), COVERAGE (p. 46), DEPRECATE (p. 57),
 /// EXCEPTION_INIT (p. 72), INLINE (p. 115), RESTRICT_REFERENCES (p. 150), SERIALLY_REUSABLE
-/// (p. 164), SUPPRESS_WARNING_6009 (p. 180) and UDF (p. 187).
+/// (p. 164), SUPPRESSES_WARNING_6009 (p. 180) and UDF (p. 187).
 #[test]
 fn pragmas() {
     let r = block(
@@ -242,14 +242,13 @@ fn pragmas() {
            E EXCEPTION;
            PRAGMA EXCEPTION_INIT(E, -60);
            PRAGMA SERIALLY_REUSABLE;
-           PRAGMA DEPRECATE;
            PRAGMA DEPRECATE (F, 'Use G');
            FUNCTION F RETURN NUMBER;
            PRAGMA RESTRICT_REFERENCES (F, WNDS, RNPS);
            PRAGMA RESTRICT_REFERENCES (DEFAULT, TRUST);
            PRAGMA INLINE (F, 'YES');
            PRAGMA UDF;
-           PRAGMA SUPPRESS_WARNING_6009 (F);
+           PRAGMA SUPPRESSES_WARNING_6009 (F);
          BEGIN
            PRAGMA COVERAGE ('NOT_FEASIBLE_START');
            NULL;
@@ -258,12 +257,27 @@ fn pragmas() {
     assert_eq!(nodes(&r, "autonomousTransaction"), ["AUTONOMOUS_TRANSACTION"]);
     assert_eq!(nodes(&r, "exceptionInit"), ["EXCEPTION_INIT(E, -60)"]);
     assert_eq!(nodes(&r, "seriallyReusable"), ["SERIALLY_REUSABLE"]);
-    assert_eq!(count(&r, "deprecate"), 2);
+    assert_eq!(nodes(&r, "deprecate"), ["DEPRECATE (F, 'Use G')"]);
     assert_eq!(count(&r, "restrictReferences"), 2);
     assert_eq!(nodes(&r, "inline"), ["INLINE (F, 'YES')"]);
     assert_eq!(nodes(&r, "udf"), ["UDF"]);
-    assert_eq!(nodes(&r, "suppressWarning6009"), ["SUPPRESS_WARNING_6009 (F)"]);
+    assert_eq!(nodes(&r, "suppressesWarning6009"), ["SUPPRESSES_WARNING_6009 (F)"]);
     assert_eq!(nodes(&r, "coverage"), ["COVERAGE ('NOT_FEASIBLE_START')"]);
+}
+
+/// DEPRECATE has its parentheses always (deprecate_pragma, 13-56 of the Language Reference 12.2; p. 58 of
+/// 26), and SUPPRESSES_WARNING_6009 is spelt so in 20 to 26 (14-183 of 20, 14-177 of 21, p. 180 of 26),
+/// never SUPPRESS_WARNING_6009: neither is a pragma. PRAGMA is a keyword, not a reserved word
+/// (Table D-2 of 26), so `PRAGMA DEPRECATE;` is a variable PRAGMA of a type DEPRECATE.
+#[test]
+fn pragmas_as_the_books_have_them() {
+    for wrong in ["PRAGMA DEPRECATE;", "PRAGMA SUPPRESS_WARNING_6009 (F);"] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL EXECUTE DECLARE {wrong} BEGIN NULL; END; END-EXEC.\n    STOP RUN.\n"
+        );
+        let r = free(&source);
+        assert_eq!(nodes(&r, "plsqlPragma"), Vec::<String>::new(), "{wrong}");
+    }
 }
 
 /// Assignment Statement (p. 8) to variables, fields, elements of collections and host variables
@@ -345,9 +359,9 @@ fn loops() {
     assert_eq!(nodes(&r, "plsqlContinue"), ["CONTINUE WHEN I = 2;", "CONTINUE OUTER WHEN I = 3;"]);
 }
 
-/// Iterator (p. 119) of 21c: more than one control, BY, WHILE and WHEN, REPEAT, VALUES OF,
-/// INDICES OF and PAIRS OF, MUTABLE, a type of the iterand, two iterands, and a query run by
-/// EXECUTE IMMEDIATE.
+/// Iterator (p. 119), of 20 ("PL/SQL Extended Iterators", 1.1.1 of its Language Reference) and
+/// 21: more than one control, BY, WHILE and WHEN, REPEAT, VALUES OF, INDICES OF and PAIRS OF,
+/// MUTABLE, a type of the iterand, two iterands, and a query run by EXECUTE IMMEDIATE.
 #[test]
 fn iterators() {
     let r = block(
@@ -569,4 +583,180 @@ fn text_which_is_no_block() {
     let mut s = Vec::new();
     skipped(r.tree.as_ref().unwrap(), &mut s);
     assert_eq!(s, ["BEGIN", "FROB", ";", ";", "END"]);
+}
+
+/// "INSERT Statement Extensions" (p. 118) and "UPDATE Statement Extensions" (p. 188): VALUES record
+/// and SET ROW = record, with WHERE CURRENT OF; with a list of values it is the INSERT of SQL.
+#[test]
+fn records_in_insert_and_update() {
+    let r = block(
+        "BEGIN
+           INSERT INTO T VALUES R;
+           INSERT INTO T X VALUES R;
+           UPDATE T SET ROW = R WHERE K = 1;
+           UPDATE T SET ROW = R WHERE CURRENT OF C;
+           INSERT INTO T VALUES (1, 2);
+         END;",
+    );
+    assert_eq!(nodes(&r, "plsqlInsertRecord"), ["INSERT INTO T VALUES R", "INSERT INTO T X VALUES R"]);
+    assert_eq!(nodes(&r, "plsqlUpdateRow"), ["UPDATE T SET ROW = R WHERE K = 1", "UPDATE T SET ROW = R WHERE CURRENT OF C"]);
+    assert_eq!(count(&r, "insertStatement"), 1);
+}
+
+/// The MULTISET operators on nested tables ("Assigning Set Operation Results to Nested Table
+/// Variables", ch. 6, p. 24 of LR 26).
+#[test]
+fn multiset_operators() {
+    let r = block(
+        "BEGIN
+           A := B MULTISET UNION C;
+           A := B MULTISET INTERSECT DISTINCT C MULTISET EXCEPT ALL D;
+         END;",
+    );
+    assert_eq!(nodes(&r, "multiset"), ["MULTISET UNION C", "MULTISET INTERSECT DISTINCT C", "MULTISET EXCEPT ALL D"]);
+}
+
+/// Conditional compilation (ch. 3, pp. 55 and 56 of LR 26): selection directives among the
+/// declarations and among the statements, an error directive, and inquiry directives as values.
+#[test]
+fn conditional_compilation() {
+    let r = block(
+        "DECLARE
+           $IF $$DEBUG $THEN D BOOLEAN := TRUE; $ELSE D BOOLEAN := FALSE; $END
+         BEGIN
+           $IF DBMS_DB_VERSION.VER_LE_10 $THEN NULL;
+           $ELSIF $$PLSQL_LINE > 1 $THEN X := $$PLSQL_UNIT;
+           $ELSE $ERROR 'not supported: ' || $$PLSQL_UNIT $END
+           $END
+         END;",
+    );
+    assert_eq!(count(&r, "plsqlItemSelection"), 1);
+    assert_eq!(count(&r, "plsqlSelection"), 1);
+    assert_eq!(nodes(&r, "plsqlErrorDirective"), ["$ERROR 'not supported: ' || $$PLSQL_UNIT $END"]);
+    assert_eq!(nodes(&r, "inquiryDirective"), ["$$DEBUG", "$$PLSQL_LINE", "$$PLSQL_UNIT", "$$PLSQL_UNIT"]);
+}
+
+/// Static expressions as lengths, precisions and scales ("Static Expressions", 2-49 of the
+/// Language Reference 12.2); literals stay literals.
+#[test]
+fn static_expressions_as_sizes() {
+    let r = block(
+        "DECLARE
+           N CONSTANT PLS_INTEGER := 10;
+           S VARCHAR2(N * 2);
+           D NUMBER(N, 2);
+           T TIMESTAMP(N) WITH TIME ZONE;
+           V VARCHAR2(10 CHAR);
+           W NUMBER(7, -2);
+         BEGIN NULL; END;",
+    );
+    assert_eq!(nodes(&r, "staticExpression"), ["N * 2", "N", "N"]);
+}
+
+/// "VECTOR Data Type" (ch. 4, p. 14 of LR 26): dimension, format and storage, each may be *.
+#[test]
+fn vectors() {
+    let r = block(
+        "DECLARE
+           V1 VECTOR;
+           V2 VECTOR(3, FLOAT32);
+           V3 VECTOR(*, INT8);
+           V4 VECTOR(*, *, SPARSE);
+         BEGIN NULL; END;",
+    );
+    assert_eq!(nodes(&r, "vector"), ["VECTOR(3, FLOAT32)", "VECTOR(*, INT8)", "VECTOR(*, *, SPARSE)"]);
+}
+
+/// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
+/// of its own; it takes nothing which this grammar does not: each block of its cases which it
+/// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`
+/// here, as a host variable of COBOL is no number.
+#[test]
+fn what_the_interpreter_parses_is_a_block_here() {
+    use cobaltite_plsql::cases::Expect;
+    use cobaltite_plsql::parser::{parse, Unparsed};
+    use cobaltite_plsql::reserved::plsql_reserved;
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases");
+    let mut checked = 0;
+    for file in std::fs::read_dir(folder).unwrap().flatten().map(|e| e.path()) {
+        for case in cobaltite_plsql::cases::read(&std::fs::read_to_string(&file).unwrap()).unwrap() {
+            if matches!(parse(&case.block, plsql_reserved("26").0), Err(Unparsed::Syntax { .. } | Unparsed::NotYet { .. })) {
+                continue;
+            }
+            // A block which does not compile, ORA-06550, is wrong for both, though the grammar
+            // may see it sooner, as NOT NULL without := (Scalar Variable Declaration, LR 26).
+            if matches!(case.expect, Expect::Error { code: 6550, .. } | Expect::Refused(_)) {
+                continue;
+            }
+            // A literal over two lines is no literal of a line of COBOL, which this test puts the
+            // block in; such a block comes to the interpreter as the text of dynamic SQL.
+            let over_lines = cobaltite_plsql::lexer::tokens(&case.block)
+                .unwrap()
+                .iter()
+                .any(|t| matches!(&t.kind, cobaltite_plsql::lexer::Kind::Text { value, .. } if value.contains('\n')));
+            if over_lines {
+                continue;
+            }
+            let (mut text, mut quote) = (String::new(), None);
+            let mut chars = case.block.chars().peekable();
+            while let Some(c) = chars.next() {
+                text.push(c);
+                match (quote, c) {
+                    (None, '\'' | '"') => quote = Some(c),
+                    (Some(q), _) if q == c => quote = None,
+                    (None, ':') if chars.peek().is_some_and(char::is_ascii_digit) => text.push('H'),
+                    _ => {}
+                }
+            }
+            block(&text);
+            checked += 1;
+        }
+    }
+    assert!(checked > 0);
+}
+
+/// A line with `$` in column 1 of free format between EXEC SQL and END-EXEC is no directive of
+/// Micro Focus where Pro*COBOL precompiles the program: it "accepts the host program as input,
+/// translates the embedded SQL statements" and "generates a source program that you can compile"
+/// (Pro*COBOL Programmer's Guide 10.2, "What is the Pro*COBOL Precompiler?", p. 1-1; the same for
+/// COBSQL, BKDBDBCSQL of Enterprise Developer 2.2). So `$IF`, `$ELSE` and `$END` there are of PL/SQL,
+/// its conditional compilation (PL/SQL User's Guide 10.2, p. 2-31), and stay in the block. Outside
+/// the blocks they are of Micro Focus, also with Pro*COBOL. Without it, with OpenESQL or no
+/// precompiler, the compiler takes them, as before: the pages of OpenESQL show `$IF` only outside
+/// EXEC SQL (HRDBRHESQL0C, HRDBRHESQL18 of Visual COBOL 11.0) and do not tell of it inside.
+#[test]
+fn dollar_lines_in_blocks_of_pro_cobol() {
+    use cobaltite_grammars::dialects::Dialect;
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL EXECUTE\n    BEGIN\n\
+                  $IF DBMS_DB_VERSION.VER_LE_10 $THEN\n    NULL;\n$ELSE\n    COMMIT;\n$END\n    END;\n    END-EXEC.\n\
+                  $IF X DEFINED\n    DISPLAY 'X'.\n$END\n    STOP RUN.\n";
+    let parse = |pro_cobol: Option<&str>| {
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(pro_cobol).unwrap();
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), ..Default::default() };
+        GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
+    };
+    let pro = parse(Some(cobaltite_grammars::pro_cobol::LATEST));
+    let block = nodes(&pro, "execSQLStatement");
+    assert_eq!(block.len(), 1, "{block:?}");
+    for line in ["$IF DBMS_DB_VERSION.VER_LE_10 $THEN", "NULL;", "$ELSE", "COMMIT;", "$END END;"] {
+        assert!(block[0].contains(line), "{line}: {block:?}");
+    }
+    // Micro Focus has $IF X DEFINED after END-EXEC, and X is not defined.
+    assert_eq!(nodes(&pro, "displayStatement"), [""; 0]);
+    // Without Pro*COBOL, the directive phase still takes $ELSE and $END in column 1 of the block
+    // as directives of Micro Focus; with it, none of the block is a directive.
+    let directive_words = |r: &ParseResults| -> Vec<String> {
+        r.tree
+            .as_ref()
+            .unwrap()
+            .tokens()
+            .into_iter()
+            .filter(|t| t.has_tag(cobaltite_core::data::Tag::COMPILER_DIRECTIVE))
+            .map(|t| t.text().to_string())
+            .collect()
+    };
+    let mf = directive_words(&parse(None));
+    assert!(mf.iter().any(|w| w.eq_ignore_ascii_case("ELSE")) || mf.iter().any(|w| w.contains("ELSE")), "{mf:?}");
+    let pro = directive_words(&pro);
+    assert!(!pro.iter().any(|w| w.contains("ELSE")), "{pro:?}");
 }

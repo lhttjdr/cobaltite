@@ -1,6 +1,6 @@
 id: HRLHLHXMLS01IMG
 page: HRLHLHXMLS01 XML 構文 - SELECT 句
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: source
 template: $SET PREPROCESS(PREXML) ENDP
 template: IDENTIFICATION DIVISION.

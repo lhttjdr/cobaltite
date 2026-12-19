@@ -1270,6 +1270,16 @@ impl Lowerer<'_> {
             self.fill_last_page(r, node);
         }
         self.run_group(r, Type::ReportFooting, node);
+        // TERMPAGE of Micro Focus, the default: the last page of a report with PAGE is filled with empty lines up to
+        // its last line (HRCDRHCDIR6Y), as a page is before the next one (NORWHARDPAGE, HRCDRHCDIR5T).
+        if self.rules.fills_report_pages() && self.program.settings.flags.term_page {
+            if let Some(limits) = r.limits {
+                let page = limits.page;
+                self.when(is(of(&r.printed), Relation::Less, page), node, |l| {
+                    l.empty_lines(r, difference(number(page), of(&r.printed)), node);
+                });
+            }
+        }
         for c in &r.controls {
             self.copy(&c.now, &c.place, node);
         }

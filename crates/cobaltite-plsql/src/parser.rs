@@ -1,0 +1,646 @@
+//! The syntax of a block, by the diagrams of LR 23, ch. 14 ("Block", "Assignment Statement",
+//! "Scalar Variable Declaration", "Constant Declaration", "NULL Statement", "Expression"), and the
+//! precedence of the operators of Table 3-3 (3-30). What a later unit does is not parsed yet: it is
+//! [`Unparsed::NotYet`], which is refused, so that nothing is taken which SQL.kg does not take.
+
+use crate::ast::*;
+use crate::lexer::{tokens, Kind, Token};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unparsed {
+    /// A syntax error, as Oracle reports it: PLS-n and its message, where it is.
+    Syntax { at: Pos, pls: u32, message: String },
+    /// What this interpreter does not do yet.
+    NotYet { at: Pos, what: String },
+}
+
+/// The words which begin a statement of a later unit, and what it is.
+const LATER_STATEMENTS: &[(&str, &str)] = &[
+    ("IF", "the IF statement"),
+    ("CASE", "the CASE statement"),
+    ("LOOP", "the basic LOOP statement"),
+    ("WHILE", "the WHILE LOOP statement"),
+    ("FOR", "the FOR LOOP statement"),
+    ("FORALL", "the FORALL statement"),
+    ("EXIT", "the EXIT statement"),
+    ("CONTINUE", "the CONTINUE statement"),
+    ("GOTO", "the GOTO statement"),
+    ("RAISE", "the RAISE statement"),
+    ("RETURN", "the RETURN statement"),
+    ("PIPE", "the PIPE ROW statement"),
+    ("OPEN", "the OPEN statement"),
+    ("FETCH", "the FETCH statement"),
+    ("CLOSE", "the CLOSE statement"),
+    ("EXECUTE", "the EXECUTE IMMEDIATE statement"),
+    ("SELECT", "the SELECT INTO statement"),
+    ("WITH", "the SELECT INTO statement"),
+    ("INSERT", "statements of SQL"),
+    ("UPDATE", "statements of SQL"),
+    ("DELETE", "statements of SQL"),
+    ("MERGE", "statements of SQL"),
+    ("LOCK", "statements of SQL"),
+    ("COMMIT", "statements of SQL"),
+    ("ROLLBACK", "statements of SQL"),
+    ("SAVEPOINT", "statements of SQL"),
+    ("SET", "statements of SQL"),
+];
+
+/// The words which begin a declaration of a later unit.
+const LATER_DECLARATIONS: &[(&str, &str)] = &[
+    ("TYPE", "type definitions"),
+    ("SUBTYPE", "subtypes"),
+    ("CURSOR", "cursors"),
+    ("PROCEDURE", "procedures"),
+    ("FUNCTION", "functions"),
+    ("PRAGMA", "pragmas"),
+];
+
+struct Parser<'v> {
+    tokens: Vec<Token>,
+    at: usize,
+    reserved: &'v [&'v str],
+}
+
+type Parsed<T> = Result<T, Unparsed>;
+
+/// The text of a token as Oracle names it in PLS-00103.
+fn shown(k: &Kind) -> String {
+    match k {
+        Kind::Word(w) => w.clone(),
+        Kind::Quoted(w) => format!("\"{w}\""),
+        Kind::Number(n) => n.clone(),
+        Kind::Text { value, .. } => format!("'{}'", value.replace('\'', "''")),
+        Kind::Bind(b) => format!(":{b}"),
+        Kind::Symbol(s) => s.to_string(),
+        Kind::End => "end-of-file".into(),
+    }
+}
+
+impl<'v> Parser<'v> {
+    fn peek(&self) -> &Token {
+        &self.tokens[self.at]
+    }
+
+    fn peek_at(&self, n: usize) -> &Kind {
+        &self.tokens[(self.at + n).min(self.tokens.len() - 1)].kind
+    }
+
+    fn bump(&mut self) -> Token {
+        let t = self.tokens[self.at].clone();
+        if self.at + 1 < self.tokens.len() {
+            self.at += 1;
+        }
+        t
+    }
+
+    fn is_word(&self, w: &str) -> bool {
+        matches!(&self.peek().kind, Kind::Word(x) if x == w)
+    }
+
+    fn is_symbol(&self, s: &str) -> bool {
+        self.peek().kind == Kind::Symbol(match_symbol(s))
+    }
+
+    fn eat_word(&mut self, w: &str) -> bool {
+        let yes = self.is_word(w);
+        if yes {
+            self.bump();
+        }
+        yes
+    }
+
+    fn eat_symbol(&mut self, s: &str) -> bool {
+        let yes = self.is_symbol(s);
+        if yes {
+            self.bump();
+        }
+        yes
+    }
+
+    /// PLS-00103 at the next token.
+    fn unexpected<T>(&self, expecting: &str) -> Parsed<T> {
+        let t = self.peek();
+        Err(Unparsed::Syntax {
+            at: t.at,
+            pls: 103,
+            message: format!("Encountered the symbol \"{}\" when expecting one of the following:\n\n   {expecting}", shown(&t.kind)),
+        })
+    }
+
+    fn word(&mut self, w: &str) -> Parsed<()> {
+        if self.eat_word(w) {
+            Ok(())
+        } else {
+            self.unexpected(&w.to_lowercase())
+        }
+    }
+
+    fn symbol(&mut self, s: &str) -> Parsed<()> {
+        if self.eat_symbol(s) {
+            Ok(())
+        } else {
+            self.unexpected(s)
+        }
+    }
+
+    fn not_yet<T>(&self, what: &str) -> Parsed<T> {
+        Err(Unparsed::NotYet { at: self.peek().at, what: what.into() })
+    }
+
+    /// An identifier: ordinary, which is no reserved word, or quoted (3-7, 3-8).
+    fn name(&mut self) -> Parsed<Name> {
+        let t = self.peek().clone();
+        match t.kind {
+            Kind::Word(w) if !self.reserved.contains(&w.as_str()) => {
+                self.bump();
+                Ok(Name { text: w, at: t.at })
+            }
+            Kind::Quoted(w) => {
+                self.bump();
+                Ok(Name { text: w, at: t.at })
+            }
+            _ => self.unexpected("<an identifier> <a double-quoted delimited-identifier>"),
+        }
+    }
+
+    fn is_name(&self) -> bool {
+        match &self.peek().kind {
+            Kind::Word(w) => !self.reserved.contains(&w.as_str()),
+            Kind::Quoted(_) => true,
+            _ => false,
+        }
+    }
+
+    /// plsql_block: labels, the declare section and the body.
+    fn block(&mut self, labels: Vec<Name>) -> Parsed<Block> {
+        let at = self.peek().at;
+        let mut declarations = Vec::new();
+        if self.eat_word("DECLARE") {
+            while !self.is_word("BEGIN") {
+                declarations.push(self.declaration()?);
+            }
+        }
+        self.word("BEGIN")?;
+        let body = self.statements(&["EXCEPTION", "END"])?;
+        if self.is_word("EXCEPTION") {
+            return self.not_yet("handlers of exceptions");
+        }
+        self.word("END")?;
+        // END may be followed by the label of the block (ch. 14, "Block").
+        if self.is_name() {
+            self.name()?;
+        }
+        Ok(Block { labels, declarations, body, at })
+    }
+
+    /// Statements until one of these words.
+    fn statements(&mut self, until: &[&str]) -> Parsed<Vec<Statement>> {
+        let mut out = Vec::new();
+        loop {
+            if until.iter().any(|w| self.is_word(w)) {
+                if out.is_empty() {
+                    // A body has at least one statement (ch. 14, "Block": body).
+                    return self.unexpected("begin case declare exit for goto if loop mod null pragma raise return select update while with <an identifier>");
+                }
+                return Ok(out);
+            }
+            out.push(self.statement()?);
+        }
+    }
+
+    fn declaration(&mut self) -> Parsed<Declaration> {
+        if let Kind::Word(w) = &self.peek().kind {
+            if let Some((_, what)) = LATER_DECLARATIONS.iter().find(|(x, _)| x == w) {
+                return self.not_yet(what);
+            }
+        }
+        let name = self.name()?;
+        let constant = self.eat_word("CONSTANT");
+        if self.is_word("EXCEPTION") {
+            return self.not_yet("exceptions");
+        }
+        let data_type = self.data_type()?;
+        let not_null = if self.eat_word("NOT") {
+            self.word("NULL")?;
+            true
+        } else {
+            false
+        };
+        let value = if self.eat_symbol(":=") || self.eat_word("DEFAULT") { Some(self.expression()?) } else { None };
+        self.symbol(";")?;
+        Ok(Declaration::Variable { name, data_type, constant, not_null, value })
+    }
+
+    /// A data type: a name, with its size, or precision and scale, in parentheses.
+    fn data_type(&mut self) -> Parsed<DataType> {
+        let at = self.peek().at;
+        let first = match &self.peek().kind {
+            // DATE, CHAR and others are reserved words, and names of types as well.
+            Kind::Word(w) => {
+                let w = w.clone();
+                self.bump();
+                Name { text: w, at }
+            }
+            _ => self.name()?,
+        };
+        let mut name = vec![first];
+        while self.eat_symbol(".") {
+            name.push(self.name()?);
+        }
+        if self.is_symbol("%") {
+            return self.not_yet("%TYPE and %ROWTYPE");
+        }
+        let mut sizes = Vec::new();
+        let mut semantics = None;
+        if self.eat_symbol("(") {
+            loop {
+                let negative = self.eat_symbol("-");
+                match self.bump().kind {
+                    Kind::Number(n) => sizes.push(Size { text: if negative { format!("-{n}") } else { n } }),
+                    Kind::Symbol("*") if !negative => sizes.push(Size { text: "*".into() }),
+                    _ => {
+                        self.at -= 1;
+                        return self.unexpected("<an integer>");
+                    }
+                }
+                if !self.eat_symbol(",") {
+                    break;
+                }
+            }
+            if self.is_word("CHAR") || self.is_word("BYTE") {
+                if let Kind::Word(w) = self.bump().kind {
+                    semantics = Some(w);
+                }
+            }
+            self.symbol(")")?;
+        }
+        // Types of more than one word: DOUBLE PRECISION, LONG RAW, TIMESTAMP WITH TIME ZONE,
+        // INTERVAL ... TO ..., CHARACTER VARYING and the others of appendix E.
+        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT"].contains(&w.as_str())) {
+            return self.not_yet("data types of more than one word");
+        }
+        Ok(DataType { name, sizes, semantics, at })
+    }
+
+    fn statement(&mut self) -> Parsed<Statement> {
+        let mut labels = Vec::new();
+        while self.eat_symbol("<<") {
+            labels.push(self.name()?);
+            self.symbol(">>")?;
+        }
+        let at = self.peek().at;
+        let kind = match &self.peek().kind {
+            Kind::Word(w) if w == "NULL" => {
+                self.bump();
+                StatementKind::Null
+            }
+            Kind::Word(w) if w == "BEGIN" || w == "DECLARE" => StatementKind::Block(self.block(Vec::new())?),
+            Kind::Word(w) => {
+                if let Some((_, what)) = LATER_STATEMENTS.iter().find(|(x, _)| x == w) {
+                    return self.not_yet(what);
+                }
+                self.assignment_or_call()?
+            }
+            Kind::Bind(_) | Kind::Quoted(_) => self.assignment_or_call()?,
+            _ => return self.unexpected("begin case declare exit for goto if loop mod null pragma raise return select update while with <an identifier>"),
+        };
+        self.symbol(";")?;
+        Ok(Statement { labels, kind, at })
+    }
+
+    fn assignment_or_call(&mut self) -> Parsed<StatementKind> {
+        let target = self.primary()?;
+        if self.eat_symbol(":=") {
+            let value = self.expression()?;
+            return Ok(StatementKind::Assign { target, value });
+        }
+        if matches!(target.kind, ExprKind::Name(_) | ExprKind::Call { .. }) && self.is_symbol(";") {
+            return Err(Unparsed::NotYet { at: target.at, what: "calls of procedures".into() });
+        }
+        self.unexpected(":= . ( @ % ;")
+    }
+
+    // Expressions, by Table 3-3, from the lowest precedence.
+
+    pub fn expression(&mut self) -> Parsed<Expr> {
+        let mut left = self.and()?;
+        while self.is_word("OR") {
+            self.bump();
+            let right = self.and()?;
+            left = binary(Binary::Or, left, right);
+        }
+        Ok(left)
+    }
+
+    fn and(&mut self) -> Parsed<Expr> {
+        let mut left = self.not()?;
+        while self.is_word("AND") {
+            self.bump();
+            let right = self.not()?;
+            left = binary(Binary::And, left, right);
+        }
+        Ok(left)
+    }
+
+    fn not(&mut self) -> Parsed<Expr> {
+        if self.is_word("NOT") {
+            let at = self.bump().at;
+            let value = self.not()?;
+            return Ok(Expr { kind: ExprKind::Unary(Unary::Not, Box::new(value)), at });
+        }
+        self.comparison()
+    }
+
+    fn comparison(&mut self) -> Parsed<Expr> {
+        let left = self.additive()?;
+        const OPERATORS: &[(&str, Binary)] = &[
+            ("=", Binary::Equal),
+            ("<>", Binary::NotEqual),
+            ("!=", Binary::NotEqual),
+            ("~=", Binary::NotEqual),
+            ("^=", Binary::NotEqual),
+            ("<", Binary::Less),
+            (">", Binary::Greater),
+            ("<=", Binary::LessEqual),
+            (">=", Binary::GreaterEqual),
+        ];
+        if let Kind::Symbol(s) = self.peek().kind {
+            if let Some((_, op)) = OPERATORS.iter().find(|(x, _)| *x == s) {
+                self.bump();
+                let right = self.additive()?;
+                return Ok(binary(*op, left, right));
+            }
+        }
+        if self.is_word("IS") {
+            self.bump();
+            let not = self.eat_word("NOT");
+            self.word("NULL")?;
+            let at = left.at;
+            return Ok(Expr { kind: ExprKind::IsNull { value: Box::new(left), not }, at });
+        }
+        for w in ["LIKE", "BETWEEN", "IN"] {
+            if self.is_word(w) || self.is_word("NOT") && self.peek_at(1) == &Kind::Word(w.into()) {
+                return self.not_yet(&format!("{w} in expressions"));
+            }
+        }
+        Ok(left)
+    }
+
+    fn additive(&mut self) -> Parsed<Expr> {
+        let mut left = self.multiplicative()?;
+        loop {
+            let op = match self.peek().kind {
+                Kind::Symbol("+") => Binary::Plus,
+                Kind::Symbol("-") => Binary::Minus,
+                Kind::Symbol("||") => Binary::Concat,
+                _ => return Ok(left),
+            };
+            self.bump();
+            let right = self.multiplicative()?;
+            left = binary(op, left, right);
+        }
+    }
+
+    fn multiplicative(&mut self) -> Parsed<Expr> {
+        let mut left = self.signed()?;
+        loop {
+            let op = match self.peek().kind {
+                Kind::Symbol("*") => Binary::Times,
+                Kind::Symbol("/") => Binary::Divide,
+                _ if self.is_word("MOD") => return self.not_yet("MOD"),
+                _ => return Ok(left),
+            };
+            self.bump();
+            let right = self.signed()?;
+            left = binary(op, left, right);
+        }
+    }
+
+    /// Identity and negation, below exponentiation: -2**2 is -(2**2).
+    fn signed(&mut self) -> Parsed<Expr> {
+        let op = match self.peek().kind {
+            Kind::Symbol("+") => Unary::Plus,
+            Kind::Symbol("-") => Unary::Minus,
+            _ => return self.power(),
+        };
+        let at = self.bump().at;
+        let value = self.signed()?;
+        Ok(Expr { kind: ExprKind::Unary(op, Box::new(value)), at })
+    }
+
+    fn power(&mut self) -> Parsed<Expr> {
+        let left = self.primary()?;
+        if self.eat_symbol("**") {
+            let right = self.signed_power()?;
+            return Ok(binary(Binary::Power, left, right));
+        }
+        Ok(left)
+    }
+
+    /// The exponent of **, which may have a sign.
+    fn signed_power(&mut self) -> Parsed<Expr> {
+        let op = match self.peek().kind {
+            Kind::Symbol("+") => Unary::Plus,
+            Kind::Symbol("-") => Unary::Minus,
+            _ => return self.power(),
+        };
+        let at = self.bump().at;
+        let value = self.signed_power()?;
+        Ok(Expr { kind: ExprKind::Unary(op, Box::new(value)), at })
+    }
+
+    fn primary(&mut self) -> Parsed<Expr> {
+        let t = self.peek().clone();
+        let at = t.at;
+        let kind = match t.kind {
+            Kind::Number(n) => {
+                self.bump();
+                ExprKind::Number(n)
+            }
+            Kind::Text { national: true, .. } => return self.not_yet("national character literals"),
+            // Oracle takes them (2-62 of the SQL Language Reference 26), but the grammar of blocks
+            // of the compiler does not have them yet (docs/todo.md, item 41 of Pro*COBOL).
+            Kind::Text { alternative: true, .. } => return self.not_yet("the alternative quoting mechanism, q'...', which the grammar of blocks does not have yet"),
+            Kind::Text { value, .. } => {
+                self.bump();
+                ExprKind::Text(value)
+            }
+            Kind::Bind(b) => {
+                self.bump();
+                ExprKind::Bind(b)
+            }
+            Kind::Symbol("(") => {
+                self.bump();
+                let e = self.expression()?;
+                self.symbol(")")?;
+                return Ok(e);
+            }
+            Kind::Word(w) if w == "NULL" => {
+                self.bump();
+                ExprKind::Null
+            }
+            Kind::Word(w) if w == "TRUE" || w == "FALSE" => {
+                self.bump();
+                ExprKind::Boolean(w == "TRUE")
+            }
+            Kind::Word(w) if w == "CASE" => return self.not_yet("CASE expressions"),
+            Kind::Word(w) if w == "SQL" => return self.not_yet("the attributes of SQL cursors"),
+            Kind::Word(_) | Kind::Quoted(_) => {
+                let mut name = vec![self.name()?];
+                while self.eat_symbol(".") {
+                    name.push(self.name()?);
+                }
+                if self.is_symbol("%") {
+                    return self.not_yet("attributes");
+                }
+                if self.is_symbol("@") {
+                    return self.not_yet("database links");
+                }
+                if self.eat_symbol("(") {
+                    let mut arguments = Vec::new();
+                    if !self.eat_symbol(")") {
+                        loop {
+                            if matches!(self.peek_at(1), Kind::Symbol("=>")) {
+                                return self.not_yet("named arguments");
+                            }
+                            arguments.push(self.expression()?);
+                            if !self.eat_symbol(",") {
+                                break;
+                            }
+                        }
+                        self.symbol(")")?;
+                    }
+                    ExprKind::Call { name, arguments }
+                } else {
+                    ExprKind::Name(name)
+                }
+            }
+            _ => return self.unexpected("( - + case mod new not null <an identifier> <a double-quoted delimited-identifier> <a bind variable>"),
+        };
+        Ok(Expr { kind, at })
+    }
+}
+
+fn binary(op: Binary, left: Expr, right: Expr) -> Expr {
+    let at = left.at;
+    Expr { kind: ExprKind::Binary(op, Box::new(left), Box::new(right)), at }
+}
+
+/// The &'static str of a symbol, for comparing with [`Kind::Symbol`].
+fn match_symbol(s: &str) -> &'static str {
+    const ALL: &[&str] = &[
+        "**", ":=", "=>", "||", "..", "<<", ">>", "<>", "!=", "~=", "^=", "<=", ">=", "+", "%", ".", "/", "(", ")", ":", ",", "*", "=",
+        "<", ">", "@", ";", "-",
+    ];
+    ALL.iter().find(|x| **x == s).copied().unwrap_or("")
+}
+
+/// A block of PL/SQL, which is all of the text, with or without the semicolon after END. The
+/// reserved words are those of the release.
+pub fn parse(text: &str, reserved: &[&str]) -> Result<Block, Unparsed> {
+    let tokens = tokens(text).map_err(|u| Unparsed::Syntax { at: u.at, pls: u.pls, message: u.message })?;
+    let mut p = Parser { tokens, at: 0, reserved };
+    let mut labels = Vec::new();
+    while p.eat_symbol("<<") {
+        labels.push(p.name()?);
+        p.symbol(">>")?;
+    }
+    if !p.is_word("BEGIN") && !p.is_word("DECLARE") {
+        return p.unexpected("begin declare");
+    }
+    let block = p.block(labels)?;
+    p.eat_symbol(";");
+    if p.peek().kind != Kind::End {
+        return p.unexpected("end-of-file");
+    }
+    Ok(block)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::reserved::plsql_reserved;
+
+    fn block(t: &str) -> Block {
+        parse(t, plsql_reserved("23").0).unwrap_or_else(|e| panic!("{t}: {e:?}"))
+    }
+
+    fn expr(t: &str) -> Expr {
+        let b = block(&format!("BEGIN :1 := {t}; END;"));
+        match &b.body[0].kind {
+            StatementKind::Assign { value, .. } => value.clone(),
+            k => panic!("{k:?}"),
+        }
+    }
+
+    /// A tree of an expression, to compare them: (a op b).
+    fn tree(e: &Expr) -> String {
+        match &e.kind {
+            ExprKind::Number(n) => n.clone(),
+            ExprKind::Name(n) => n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."),
+            ExprKind::Unary(op, v) => format!("({op:?} {})", tree(v)),
+            ExprKind::Binary(op, a, b) => format!("({} {op:?} {})", tree(a), tree(b)),
+            ExprKind::IsNull { value, not } => format!("({} IS{} NULL)", tree(value), if *not { " NOT" } else { "" }),
+            k => format!("{k:?}"),
+        }
+    }
+
+    /// Table 3-3 (LR 23, 3-30): ** before identity and negation, before * and /, before +, - and
+    /// ||, before comparisons, before NOT, before AND, before OR.
+    #[test]
+    fn precedence_of_table_3_3() {
+        assert_eq!(tree(&expr("1+2**2")), "(1 Plus (2 Power 2))");
+        assert_eq!(tree(&expr("-2**2")), "(Minus (2 Power 2))");
+        assert_eq!(tree(&expr("2**-1")), "(2 Power (Minus 1))");
+        assert_eq!(tree(&expr("a+b*c")), "(A Plus (B Times C))");
+        assert_eq!(tree(&expr("a-b-c")), "((A Minus B) Minus C)");
+        assert_eq!(tree(&expr("a||b+c")), "((A Concat B) Plus C)");
+        assert_eq!(tree(&expr("a or b and not c = d")), "(A Or (B And (Not (C Equal D))))");
+        assert_eq!(tree(&expr("a+1 is not null")), "((A Plus 1) IS NOT NULL)");
+        assert_eq!(tree(&expr("(1+2)**2")), "((1 Plus 2) Power 2)");
+    }
+
+    /// Block (ch. 14): labels, declarations, the body, END with the label.
+    #[test]
+    fn blocks() {
+        let b = block("<<outer>> DECLARE x NUMBER(5,2) NOT NULL := 1; c CONSTANT VARCHAR2(10 CHAR) DEFAULT 'a'; BEGIN NULL; BEGIN x := 2; END; END outer;");
+        assert_eq!(b.labels[0].text, "OUTER");
+        assert_eq!(b.declarations.len(), 2);
+        assert_eq!(b.body.len(), 2);
+        match &b.declarations[1] {
+            Declaration::Variable { constant, data_type, .. } => {
+                assert!(constant);
+                assert_eq!(data_type.semantics.as_deref(), Some("CHAR"));
+            }
+        }
+        // Without the semicolon at the end, as Pro*COBOL has it.
+        block("BEGIN NULL; END");
+    }
+
+    /// A body has a statement at least; a reserved word is no name (3-7).
+    #[test]
+    fn syntax_errors() {
+        let e = parse("BEGIN END;", plsql_reserved("23").0).unwrap_err();
+        assert!(matches!(&e, Unparsed::Syntax { pls: 103, message, .. } if message.starts_with("Encountered the symbol \"END\"")), "{e:?}");
+        let e = parse("DECLARE table NUMBER; BEGIN NULL; END;", plsql_reserved("23").0).unwrap_err();
+        assert!(matches!(&e, Unparsed::Syntax { pls: 103, .. }), "{e:?}");
+        let e = parse("BEGIN NULL; END; x", plsql_reserved("23").0).unwrap_err();
+        assert!(matches!(&e, Unparsed::Syntax { pls: 103, .. }), "{e:?}");
+    }
+
+    /// What a later unit does is refused, not taken.
+    #[test]
+    fn later_units_are_refused() {
+        for t in [
+            "BEGIN IF 1 = 1 THEN NULL; END IF; END;",
+            "DECLARE TYPE t IS RECORD (a NUMBER); BEGIN NULL; END;",
+            "DECLARE e EXCEPTION; BEGIN NULL; END;",
+            "BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; END;",
+            "BEGIN p(1); END;",
+            "BEGIN :1 := CASE WHEN 1 = 1 THEN 1 END; END;",
+            "DECLARE x TIMESTAMP WITH TIME ZONE; BEGIN NULL; END;",
+        ] {
+            assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
+        }
+    }
+}

@@ -29,6 +29,11 @@ final class KeyedFile extends CobolFile {
     /** What a file starts with which has the orders of its records for the alternate keys. */
     private static final String ORDERS = "cobaltite indexed file 1\n" + "\0".repeat(7);
 
+    @Override
+    boolean isKeyed() {
+        return true;
+    }
+
     /** So that a wrong number does not fill the disk. */
     private static final long LARGEST_NUMBER = 100_000_000;
 
@@ -224,8 +229,8 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
-    KeyedFile mappedByMicroFocus(boolean external, Boolean windows, boolean item) {
-        super.mappedByMicroFocus(external, windows, item);
+    KeyedFile mappedByMicroFocus(boolean external, Boolean windows, boolean item, MappingVersion version, boolean subpaths) {
+        super.mappedByMicroFocus(external, windows, item, version, subpaths);
         return this;
     }
 

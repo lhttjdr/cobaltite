@@ -1,0 +1,7 @@
+id: BKDBDBESQLS027a
+page: BKDBDBESQLS027 PERSIST, of Visual COBOL and Enterprise Developer 3.0
+versions: 3.0
+place: procedure
+note: without AT, which 4.0 adds
+---
+EXEC SQL PERSIST cursor_name TO xml_destination END-EXEC

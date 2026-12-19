@@ -1551,6 +1551,10 @@ impl Lowerer<'_> {
     }
 
     fn alter(&mut self, s: &Rc<Tree>) -> Result<()> {
+        // NOALTER of Micro Focus: "specify NOALTER if the program has no ALTER", and nothing more (HRCDRHCDIR16).
+        if !self.program.settings.flags.alter {
+            return error(s, "not supported: ALTER with NOALTER, whose page tells only that the program then has none (HRCDRHCDIR16)");
+        }
         for a in nodes(s) {
             let names = a.children_named("procedureName");
             let [from, to] = names.as_slice() else { return unsupported(s) };

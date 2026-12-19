@@ -1,0 +1,14 @@
+id: HRDBRHESQL0Ta
+page: HRDBRHESQL0T SELECT INTO
+versions: 2.1-12.0
+place: procedure
+note: select_options has the FROM clause: "シングルトン SELECT には FROM 句を含める必要があります"
+name: select_options | FROM TB1
+flagged: EXEC SQL FOR :ID1 SELECT COL1 FROM TB1 END-EXEC | FOR is of SELECT INTO (HRDBRHESQL0T)
+known: EXEC SQL SELECT INTO :ID1 FROM TB1 END-EXEC | MF+OpenESQL accepted | the diagram draws select_list as optional; select_list is "データの取得対象のテーブル部分" and no SQL has SELECT without it
+known: EXEC SQL FOR :ID1 SELECT INTO :ID1 FROM TB1 END-EXEC | MF+OpenESQL accepted | as above, select_list
+known: EXEC SQL AT DB1 SELECT INTO :ID1 FROM TB1 END-EXEC | MF+OpenESQL accepted | as above, select_list
+known: EXEC SQL SELECT INTO :ID1 , :ID1 FROM TB1 END-EXEC | MF+OpenESQL accepted | as above, select_list
+---
+EXEC SQL [ FOR :host_integer ] [ AT db_name ] SELECT [ select_list ] INTO :hvar [ "," :hvar ] ...
+  select_options END-EXEC

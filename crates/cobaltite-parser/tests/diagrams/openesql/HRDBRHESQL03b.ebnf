@@ -1,6 +1,6 @@
 id: HRDBRHESQL03b
 page: HRDBRHESQL03 BEGIN TRAN, format 2
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 ---
 EXEC SQL BEGIN TRANSACTION [ transaction_name ] END-EXEC

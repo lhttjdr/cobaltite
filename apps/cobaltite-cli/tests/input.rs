@@ -619,3 +619,37 @@ fn literals_in_the_encoding_of_the_source() {
     let messages = String::from_utf8_lossy(&out.stderr);
     assert!(out.status.code() != Some(0) && messages.contains("the literal has bytes which are no character of UTF-8"), "{messages}");
 }
+
+/// An END-EXEC past column 72 of a fixed-format line: the remark names the ways out, and they work:
+/// `format` of a project, and SOURCEFORMAT of Micro Focus in the `directives` of a project and on
+/// the command line (HRCDRHCDIR63). `--format` may not say another format than these directives.
+#[test]
+fn end_exec_past_column_72_and_the_format_of_a_project() {
+    let p = Place::new("cut-72");
+    let cut = format!("{:<70}END-EXEC", "           EXEC SQL DELETE FROM CUSTOMER WHERE ID = 1");
+    p.write(
+        "cut.cbl",
+        &format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CUT.\n       PROCEDURE DIVISION.\n{cut}\n           STOP RUN.\n"),
+    );
+    let (code, _, messages) = p.run(&["ir", "cut.cbl"]);
+    assert_ne!(code, 0, "{messages}");
+    assert!(messages.contains("line 4: END-EXEC goes on past column 72"), "{messages}");
+    assert!(messages.contains("format = \"variable\" in [source] of a cobaltite.toml"), "{messages}");
+    assert!(messages.contains("--directives, directives in [source] of a cobaltite.toml, or cobol.dir."), "{messages}");
+
+    let read = |arguments: &[&str]| {
+        let (code, out, messages) = p.run(arguments);
+        assert_eq!(code, 0, "{messages}");
+        assert!(out.contains("sql DELETE FROM CUSTOMER WHERE ID = 1"), "{out}");
+        assert!(!messages.contains("column 72"), "{messages}");
+    };
+    read(&["ir", "--dialect", "MF", "--directives", "SOURCEFORMAT\"VARIABLE\"", "cut.cbl"]);
+    read(&["ir", "--format", "VARIABLE", "--dialect", "MF", "--directives", "SOURCEFORMAT\"VARIABLE\"", "cut.cbl"]);
+    let (code, _, messages) = p.run(&["ir", "--format", "FREE", "--dialect", "MF", "--directives", "SOURCEFORMAT\"VARIABLE\"", "cut.cbl"]);
+    assert!(code != 0 && messages.contains("--format FREE and SOURCEFORMAT\"VARIABLE\" of the directives from outside the source disagree."), "{messages}");
+
+    p.write("cobaltite.toml", "[source]\nformat = \"variable\"\n");
+    read(&["ir", "--project", ".", "cut.cbl"]);
+    p.write("cobaltite.toml", "[source]\ndialect = \"mf\"\ndirectives = ['SOURCEFORMAT\"VARIABLE\"']\n");
+    read(&["ir", "--project", ".", "cut.cbl"]);
+}

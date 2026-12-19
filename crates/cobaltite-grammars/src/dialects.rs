@@ -42,7 +42,7 @@ use std::rc::Rc;
 use std::sync::Mutex;
 
 use cobaltite_cobol::{Extensions, FirstFolder, NameCase};
-use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, Tabs};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, SourceFormat, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -913,6 +913,29 @@ impl Dialect {
         by_acu("LOCALSOURCEFORMAT", &text, before)
     }
 
+    /// The format of a source before its own directives: for Micro Focus as SOURCEFORMAT in the
+    /// directives from outside the source sets it, also through DIALECT, which sets FIXED for
+    /// some (HRCDRHCDIR63: the directive can be given anywhere, on the command line too, whose
+    /// default is FIXED). `None` where they do not set it, and for other dialects.
+    pub fn source_format(&self) -> Option<SourceFormat> {
+        if self.name != "MF" {
+            return None;
+        }
+        self.outside?.outside.iter().fold(None, |format, t| source_format_by(t, format))
+    }
+
+    /// The format which a `$SET` of Micro Focus sets, if any: by SOURCEFORMAT, anywhere
+    /// (HRCDRHCDIR63), and by DIALECT, whose directives set SOURCEFORMAT"FIXED" for all but ACU, RM,
+    /// SAA1 and SAA2 (HRCDRHCDIR2P), in their order. DIALECT is only allowed in a `$SET` before
+    /// the first line of COBOL code ("$SET: Initial" on its page; the meaning of Initial in cyadir
+    /// of Object COBOL 4.1 and Server Express 2.0); elsewhere the options refuse it, and so the
+    /// program, as they do a format which is not read here, such as TERMINAL.
+    pub fn source_format_after(&self, directive: &Rc<Tree>) -> Option<SourceFormat> {
+        let text = set_text(directive)?;
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        source_format_by(&text, None)
+    }
+
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
     /// (GUID-4B78F3D5), EOF-1A on Windows and NOEOF-1A on UNIX, the defaults (GUID-F58A04C3), not known
     /// if the platform is not, and SOURCETABSTOP"8", the default of the command line (HRCDRHCDIRCE), as
@@ -950,7 +973,12 @@ impl Dialect {
     pub fn with_formats(self, directives: CompilerDirectives) -> CompilerDirectives {
         // And DEFINE of Micro Focus, in `$SET` and from outside the source (GUID-57C303C9).
         let outside = self.outside.map(|o| o.outside.iter().flat_map(|t| defines_of(t)).collect::<Vec<_>>()).unwrap_or_default();
+        let directives = match self.name {
+            "MF" => directives.with_format_directives(move |directive| self.source_format_after(directive)),
+            _ => directives,
+        };
         directives
+            .with_precompiled_blocks(self.pro_cobol.is_some())
             .with_parameters(self.name == "MF", &outside)
             .with_local_formats(self.has_local_formats())
             .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
@@ -1996,6 +2024,33 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
     }
 }
 
+/// The format after directives with this text after `SET`, when it was this before. A format
+/// which is not read here, as TERMINAL, changes nothing: the options refuse it.
+fn source_format_by(text: &str, before: Option<SourceFormat>) -> Option<SourceFormat> {
+    let parts = set_parts(text);
+    let mut format = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        match (name.replace('-', "").as_str(), parts.get(i + 1)) {
+            ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => {
+                if let Some(f) = SourceFormat::from_name(f) {
+                    format = Some(f);
+                }
+            }
+            ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
+                    format = source_format_by(directives, format);
+                }
+            }
+            _ => {}
+        }
+    }
+    format
+}
 /// Whether a directive which ACU sets, ACU-UNDERSCORE or ACUCOMMENT, by its name without hyphens,
 /// holds after directives with this text after `SET`, when it did or did not before.
 fn characters_by(text: &str, before: Characters) -> Characters {

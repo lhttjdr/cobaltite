@@ -1,6 +1,6 @@
 id: HRLHLHPDFC03IMG
 page: HRLHLHPDFB05 REWRITE 文, 書き方 3 (相対ファイルおよび索引ファイル)
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: procedure
 template: {}.
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM RELATIVE KEY IS ID1.

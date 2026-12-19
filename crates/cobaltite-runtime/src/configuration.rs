@@ -1,0 +1,898 @@
+//! The run-time configuration file of Micro Focus: run-time tuners and, on UNIX, environment variables (ランタイム
+//! 構成チューナー - 概要, HRRTRHRTCF01 of Enterprise Developer 11.0). It is read when the run starts, for programs
+//! whose rules have `run.configuration = "micro-focus"`.
+//!
+//! The file is the one which COBCONFIG names; without COBCONFIG, `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf,
+//! Server Express 4.0 SP2) and `$COBDIR\cobopt.cfg` on Windows (3.5.3 of fhname, Net Express 3.1), as the pages of
+//! 11.0 name no other. One which is not there is no error (HRRTRHRTCF01; 14.2 of cyconf).
+//!
+//! Of the 53 tuners of 11.0 (ランタイム チューナーのリスト, HRRTRHRTCF02), those which tell what the run gives are
+//! done: `cobconfig_error_report`, `environment_mapper`, the date and the time (`current_year` to `current_second`,
+//! `datewarp_dynamic`, `timewarp_dynamic`), `device_name_detection`, `filename_quote_char`, `filename_escape_char`,
+//! `command_line_accept` (see [`FirstInput`]) and `mainframe_floating_point`, with the environment variable
+//! MAINFRAME_FLOATING_POINT which wins over it (see [`floating_point`]). Of the other 38, 27 change only the speed,
+//! the memory, traces, dumps, a debugger or what is outside the program, and take any value which their pages allow;
+//! `core_on_error` takes those which do not end the process with the files open; 10 are taken only with their
+//! defaults, as their pages leave open what another value gives, or it is not done (see [`OTHERS`]).
+
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use crate::functions::Now;
+
+/// What the configuration file sets, and what is taken without one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Configuration {
+    /// `environment_mapper` (HRRTRHRTCF06).
+    pub mapper: bool,
+    /// `filename_quote_char` (HRRTRHRTCF11).
+    pub quote: char,
+    /// `filename_escape_char` (HRRTRHRTCF12); none for the default, NUL.
+    pub escape: Option<char>,
+    pub warp: Warp,
+    /// What `setenv` sets, in order: these win over the environment (HRRTRHRTCF01; 14.2 of cyconf).
+    pub environment: Vec<(String, String)>,
+    /// `device_name_detection` (HRRTRHRTCF1S): names of devices are devices, see [`crate::files::micro_focus_device`].
+    pub device_names: bool,
+    /// `mainframe_floating_point` (HRRTRHRTCF1I), which MAINFRAME_FLOATING_POINT overrides: see [`floating_point`].
+    /// `command_line_accept` (HRRTRHRTCF0R): see [`FirstInput`].
+    pub command_line_accept: bool,
+    pub mainframe_floats: bool,
+}
+
+impl Default for Configuration {
+    fn default() -> Configuration {
+        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), device_names: true, mainframe_floats: false, command_line_accept: false }
+    }
+}
+
+/// The date and the time which ACCEPT FROM DATE, DAY, DAY-OF-WEEK and TIME, CURRENT-DATE, FORMATTED-CURRENT-DATE
+/// and SECONDS-PAST-MIDNIGHT get (`current_day`, HRRTRHRTCF0T, and the others): what is set takes the place of what
+/// the clock has, and the rest is the clock's. With `datewarp_dynamic` (HRRTRHRTCF1D) or `timewarp_dynamic`
+/// (HRRTRHRTCF1N) what is set is where a clock starts when the run does, which then goes on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Warp {
+    pub year: Option<i32>,
+    pub month: Option<u32>,
+    pub day: Option<u32>,
+    pub hour: Option<u32>,
+    pub minute: Option<u32>,
+    pub second: Option<u32>,
+    pub dates_go_on: bool,
+    pub times_go_on: bool,
+    /// How far the clock which goes on is from that of the computer, once the run has started.
+    pub ahead: Option<i64>,
+}
+
+impl Warp {
+    fn sets_date(&self) -> bool {
+        self.year.is_some() || self.month.is_some() || self.day.is_some()
+    }
+
+    fn sets_time(&self) -> bool {
+        self.hour.is_some() || self.minute.is_some() || self.second.is_some()
+    }
+
+    fn goes_on(&self) -> bool {
+        self.dates_go_on && self.sets_date() || self.times_go_on && self.sets_time()
+    }
+
+    /// The moment, with what is set in place of what the computer has, if that is a date.
+    fn set_in(&self, now: Now) -> Option<chrono::NaiveDateTime> {
+        let date = chrono::NaiveDate::from_ymd_opt(self.year.unwrap_or(now.year), self.month.unwrap_or(now.month), self.day.unwrap_or(now.day))?;
+        let time = chrono::NaiveTime::from_hms_opt(self.hour.unwrap_or(now.hour), self.minute.unwrap_or(now.minute), self.second.unwrap_or(now.second))?;
+        Some(date.and_time(time))
+    }
+
+    /// Where the clock which goes on starts, from the computer's when the run starts. What is set and does not go on
+    /// has to be a date whatever the computer's date is, as no page tells what the program gets otherwise, such as
+    /// with `current_day` 31 alone in April.
+    fn started(mut self, now: Now) -> Result<Warp, String> {
+        let not_supported = |why: &str| Err(format!("not supported: the run-time tuners {why}"));
+        if !self.goes_on() {
+            // Every day of a leap year, of one which is not and of a century which is not.
+            let days = [2000, 2001, 1900].into_iter().flat_map(|year| (1..=366).filter_map(move |d| chrono::NaiveDate::from_yo_opt(year, d)));
+            for day in days {
+                use chrono::Datelike;
+                let clock = Now { year: day.year(), month: day.month(), day: day.day(), ..now };
+                if self.set_in(clock).is_none() {
+                    return not_supported(&format!(
+                        "current_year, current_month and current_day give no date when the computer's is {day}, and no page \
+                         tells what the program gets then (HRRTRHRTCF0T, HRRTRHRTCF0U, HRRTRHRTCF0V)"
+                    ));
+                }
+            }
+            return Ok(self);
+        }
+        if self.sets_date() && self.sets_time() && self.dates_go_on != self.times_go_on {
+            return not_supported(
+                "set the date and the time, and only one of them goes on (datewarp_dynamic, HRRTRHRTCF1D; timewarp_dynamic, \
+                 HRRTRHRTCF1N): no page tells how a date which goes on and a time which does not, or the other way, go \
+                 together",
+            );
+        }
+        let Some(start) = self.set_in(now) else {
+            return not_supported("current_year, current_month and current_day give no date (HRRTRHRTCF0T)");
+        };
+        self.ahead = Some((start - naive(now)).num_seconds());
+        Ok(self)
+    }
+
+    /// The date and the time which the program gets, when the computer's are `now`.
+    pub fn apply(&self, now: Now) -> Now {
+        let moment = match self.ahead {
+            Some(seconds) => naive(now) + chrono::Duration::seconds(seconds),
+            // Checked when the run started.
+            None => match self.set_in(now) {
+                Some(moment) if self.sets_date() || self.sets_time() => moment,
+                _ => return now,
+            },
+        };
+        use chrono::{Datelike, Timelike};
+        Now {
+            year: moment.year(),
+            month: moment.month(),
+            day: moment.day(),
+            hour: moment.hour(),
+            minute: moment.minute(),
+            second: moment.second(),
+            ..now
+        }
+    }
+}
+
+fn naive(now: Now) -> chrono::NaiveDateTime {
+    chrono::NaiveDate::from_ymd_opt(now.year, now.month, now.day)
+        .and_then(|d| d.and_hms_opt(now.hour, now.minute, now.second))
+        .unwrap_or_default()
+}
+
+/// The default of a tuner which is taken only with it (the pages of HRRTRHRTCF02).
+#[derive(Clone, Copy)]
+enum Default_ {
+    Boolean(bool),
+    /// By platform: Windows, then UNIX.
+    BooleanOn(bool, bool),
+    /// Its default is not a value which can be written, such as the width of the console.
+    None,
+}
+
+/// The kind of value of a tuner (the syntax on its page).
+#[derive(Clone, Copy)]
+enum Value {
+    Boolean,
+    /// From, to.
+    Number(i64, i64),
+    /// One of these numbers.
+    Choice(&'static [i64]),
+    /// A path or a command in double quotes.
+    Text,
+    /// The flags of `memory_strategy` (HRRTRHRTCF0O).
+    MemoryStrategy,
+}
+
+/// What is done with a tuner of 11.0 which is not in [`DONE`].
+#[derive(Clone, Copy)]
+enum Taken {
+    /// Any value which its page allows: by its page it changes only the speed, the memory, what is traced, logged or
+    /// dumped, a debugger, or what is outside the program (the operating system, Java, a GUI window of runw, AMODE
+    /// programs, which the directive AMODE makes and which are refused), not what the run gives.
+    Any(Value),
+    /// The values which change nothing that the run gives; the others are refused, with why.
+    Some(Value, &'static [i64], &'static str),
+    /// Only its default: another value changes what the run gives in a way which its page leaves open, or which is
+    /// not done; why.
+    Default(Default_, &'static str),
+}
+
+/// Each tuner of 11.0 which is not done, its page, and what is done with it. Decided on 2026-12-19 by its page in
+/// Enterprise Developer 11.0.
+const OTHERS: &[(&str, &str, Taken)] = &[
+    ("acu_library", "GUID-DD639017", Taken::Default(Default_::Boolean(false), "the values which aculibs then gives F-ERRNO and the other external items come from filesys.def and the file system, which no page lists")),
+    ("ansi_input_mode", "HRRTRHRTCF03", Taken::Default(Default_::Boolean(false), "which characters the ANSI and the OEM character sets have depends on the code pages of Windows, which the page does not name")),
+    ("arguments_are_initial", "HRRTRHRTCF0P", Taken::Default(Default_::Boolean(false), "it tells apart a run by a trigger (run, cobrun) and one by an executable, and a run here is neither")),
+    ("command_line_linkage", "HRRTRHRTCF05", Taken::Default(Default_::BooleanOn(false, true), "it works only in a linked executable, and the page does not tell what a run which is not one gets; the directive COMMAND-LINE-LINKAGE is done")),
+    ("core_filename", "HRRTRHRTCF1U", Taken::Any(Value::Text)),
+    // 1 and 2 (and 129, 130) end the process at once, without the run-time system closing the files: "データ ファイ
+    // ルが破損されることがあります", which tells nothing of what is in them then. 3 and 131 go on.
+    ("core_on_error", "HRRTRHRTCF0M", Taken::Some(Value::Choice(&[0, 1, 2, 3, 129, 130, 131]), &[0, 3, 131], "a core file at 1, 2, 129 or 130 ends the process without the files being closed, which the page says can damage them, without telling how")),
+    ("dbcs_text_enable_clip", "GUID-348A29A9", Taken::Any(Value::Boolean)),
+    ("debug_on_error", "HRRTRHRTCF0W", Taken::Any(Value::Number(0, 1))),
+    ("debugger_command", "HRRTRHRTCF0X", Taken::Any(Value::Text)),
+    // "プログラムの動作については、論理キャンセルでも物理キャンセルでも変わりはありません".
+    ("default_cancel_mode", "HRRTRHRTCF0Y", Taken::Any(Value::Number(0, 2))),
+    ("dynamic_dictionary_limit", "HRRTRHRTCF10", Taken::Any(Value::Number(0, i64::MAX))),
+    ("entry_point_mapper", "HRRTRHRTCF1E", Taken::Default(Default_::Boolean(false), "its page does not tell where the names which it maps come from")),
+    // These two count only with the entry point mapper.
+    ("entry_point_mapper_alias_exists_error", "HRRTRHRTCF1P", Taken::Any(Value::Boolean)),
+    ("entry_point_mapper_search_order", "HRRTRHRTCF1F", Taken::Any(Value::Number(0, 1))),
+    ("error_on_duplicate_entry_point", "HRRTRHRTCF1T", Taken::Default(Default_::Boolean(false), "RTS 119 comes when a program is loaded, and the page does not tell when that is in a run")),
+    ("intra_process_record_locking", "HRRTRHRTCF0S", Taken::Default(Default_::Boolean(true), "the operating system then decides how a file which is open more than once in the process is shared and locked, which the page does not tell")),
+    ("keisen_white", "GUID-16C13212", Taken::Any(Value::Boolean)),
+    // How the locks are put in the files, for other processes; only with FILEMAXSIZE=4.
+    ("lock_mode", "HRRTRHRTCF0C", Taken::Any(Value::Number(0, 3))),
+    ("memory_free_check_size", "HRRTRHRTCF0N", Taken::Any(Value::Number(0, i64::MAX))),
+    ("memory_strategy", "HRRTRHRTCF0O", Taken::Any(Value::MemoryStrategy)),
+    ("mfpm_access_cancelled_data", "HRRTRHRTCF1J", Taken::Any(Value::Boolean)),
+    ("mfpm_external_data31", "HRRTRHRTCF1K", Taken::Any(Value::Boolean)),
+    // mfpm_logging(option) = TRUE or FALSE.
+    ("mfpm_logging", "HRRTRHRTCF1L", Taken::Any(Value::Boolean)),
+    ("no_mfredir", "HRRTRHRTCF1Q", Taken::Any(Value::Boolean)),
+    ("os_error_log", "HRRTRHRTCF1R", Taken::Any(Value::Boolean)),
+    // Through the spooler of Windows or to the port: where the lines go, not what they are.
+    ("printer_redirection", "HRRTRHRTCF0E", Taken::Any(Value::Boolean)),
+    ("profile_behavior", "HRRTRHRTCF16", Taken::Any(Value::Number(0, 3))),
+    ("putenv_interface", "GUID-9725BA66", Taken::Any(Value::Boolean)),
+    ("reduce_java_signals", "GUID-CB638058", Taken::Any(Value::Boolean)),
+    ("remote_64bit_access", "GUID-ECF9AC56", Taken::Any(Value::Boolean)),
+    ("screen_cols", "HRRTRHRTCF0F", Taken::Default(Default_::None, "the screen here is the terminal's, or that of the description of the input, and the page does not tell what 0 is or what happens when the console cannot have that size")),
+    ("screen_lines", "HRRTRHRTCF0G", Taken::Default(Default_::None, "the screen here is the terminal's, or that of the description of the input, and the page does not tell what 0 is or what happens when the console cannot have that size")),
+    ("shared_memory_segment_size", "HRRTRHRTCF18", Taken::Any(Value::Number(8192, i64::MAX))),
+    // signal_regime(sig) = 0, 1 or 2, or signal_regime=1 for all.
+    ("signal_regime", "HRRTRHRTCF0J", Taken::Any(Value::Number(0, 2))),
+    ("stackdump_filename", "GUID-416FFB20", Taken::Any(Value::Text)),
+    ("stackdump_on_error", "GUID-01F265AD", Taken::Any(Value::Number(0, 1))),
+    ("strict_file_locking", "GUID-0DC41FD2", Taken::Default(Default_::Boolean(true), "the earlier locking and sharing which FALSE gives back are not told of")),
+    // "プログラムの動作については、論理キャンセルでも物理キャンセルでも変わりはありません".
+    ("subsystem_cancel_mode", "GUID-F8CFC95F", Taken::Any(Value::Number(0, 2))),
+];
+
+/// Whether `n` is a combination of the flags of `memory_strategy` which its page allows: byte check, free memory
+/// check, reuse and validation freely, compatibility only with validation (HRRTRHRTCF0O).
+fn memory_strategy(n: i64) -> Option<bool> {
+    const VALIDATION: i64 = 0x8 | 0x10 | 0x2000_0000 | 0x8000_0000;
+    const OTHERS: i64 = 0x1 | 0x2 | 0x4;
+    const COMPATIBILITY: i64 = 0x4000_0000;
+    if n < 0 || n & !(VALIDATION | OTHERS | COMPATIBILITY) != 0 {
+        return None;
+    }
+    Some(n & COMPATIBILITY == 0 || n & OTHERS == 0)
+}
+
+/// The tuners which are done, each with its page.
+const DONE: &[(&str, &str)] = &[
+    ("cobconfig_error_report", "HRRTRHRTCF04"),
+    ("command_line_accept", "HRRTRHRTCF0R"),
+    ("current_day", "HRRTRHRTCF0T"),
+    ("current_hour", "HRRTRHRTCF1A"),
+    ("current_minute", "HRRTRHRTCF1B"),
+    ("current_month", "HRRTRHRTCF0U"),
+    ("current_second", "HRRTRHRTCF1C"),
+    ("current_year", "HRRTRHRTCF0V"),
+    ("datewarp_dynamic", "HRRTRHRTCF1D"),
+    ("device_name_detection", "HRRTRHRTCF1S"),
+    ("environment_mapper", "HRRTRHRTCF06"),
+    ("filename_escape_char", "HRRTRHRTCF12"),
+    ("filename_quote_char", "HRRTRHRTCF11"),
+    ("mainframe_floating_point", "HRRTRHRTCF1I"),
+    ("timewarp_dynamic", "HRRTRHRTCF1N"),
+];
+
+/// A number: with a 0 before it octal, with 0x hexadecimal (14.3 of cyconf).
+fn number(value: &str) -> Option<i64> {
+    match value {
+        _ if value.starts_with("0x") || value.starts_with("0X") => i64::from_str_radix(&value[2..], 16).ok(),
+        _ if value.len() > 1 && value.starts_with('0') => i64::from_str_radix(&value[1..], 8).ok(),
+        _ => value.parse().ok(),
+    }
+}
+
+fn boolean(value: &str) -> Option<bool> {
+    match value {
+        "TRUE" => Some(true),
+        "FALSE" => Some(false),
+        _ => None,
+    }
+}
+
+/// A character in double or single quotes (HRRTRHRTCF11, HRRTRHRTCF12); `\0` is NUL, the default of the second.
+fn character(value: &str) -> Option<char> {
+    let inner = value.strip_prefix('"').and_then(|v| v.strip_suffix('"')).or_else(|| value.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')))?;
+    match inner {
+        "\\0" => Some('\0'),
+        _ => {
+            let mut chars = inner.chars();
+            chars.next().filter(|_| chars.next().is_none())
+        }
+    }
+}
+
+/// The file, and its text: `None` if there is none.
+pub fn file(
+    windows: Option<bool>,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    read: &dyn Fn(&Path) -> std::io::Result<String>,
+) -> Result<Option<(PathBuf, String)>, String> {
+    let path = match found("COBCONFIG") {
+        Some(path) => PathBuf::from(path),
+        None => {
+            let Some(folder) = found("COBDIR").map(|f| f.to_string_lossy().into_owned()) else { return Ok(None) };
+            let (windows_file, unix_file) = (PathBuf::from(format!("{folder}\\cobopt.cfg")), Path::new(&folder).join("etc").join("cobconfig"));
+            match windows {
+                Some(true) if folder.contains(';') => {
+                    return Err(format!(
+                        "not supported: COBDIR has several paths, {folder}, and no page tells in which of them the run-time \
+                         configuration file is (3.5.3 of fhname, Net Express 3.1)"
+                    ))
+                }
+                Some(true) => windows_file,
+                Some(false) => unix_file,
+                // Only where there is one does the platform matter.
+                None => match [windows_file, unix_file].into_iter().find(|f| read(f).is_ok()) {
+                    None => return Ok(None),
+                    Some(f) => {
+                        return Err(format!(
+                            "not supported: COBCONFIG is not set, and the run-time configuration file is then \
+                             $COBDIR/etc/cobconfig on UNIX (14.2 of cyconf, Server Express 4.0 SP2) and $COBDIR\\cobopt.cfg \
+                             on Windows (3.5.3 of fhname, Net Express 3.1); there is {}, and the platform is not known: {}",
+                            f.display(),
+                            cobaltite_rules::Platform::HOW_TO_SET
+                        ))
+                    }
+                },
+            }
+        }
+    };
+    match read(&path) {
+        Ok(text) => Ok(Some((path, text))),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("the run-time configuration file {} cannot be read: {e}", path.display())),
+    }
+}
+
+/// The configuration which the text of the file `path` sets. A line which is wrong stops the run (COBRT079,
+/// HRERRHRERR1T), unless `cobconfig_error_report` was set to FALSE before it, when it is left out (HRRTRHRTCF04: "エラ
+/// ーは報告しません"). A name which is no tuner is not told of either ("変数名が不明、または変数のつづりに誤りがある場合、
+/// その実行時調整可能変数の名前は報告されません", cobconfig_error_report in 14.4 of cyconf).
+pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Configuration, String> {
+    let mut c = Configuration::default();
+    let mut warp = Warp::default();
+    let mut reports = true;
+    for line in text.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let wrong = |why: String| format!("error 079 (COBRT079, HRERRHRERR1T): the line {line:?} of {} {why} (HRRTRHRTCF01S001)", path.display());
+        match parse_line(line, windows, &mut c, &mut warp, &mut reports) {
+            Ok(()) => {}
+            Err(Line::Wrong(why)) if reports => return Err(wrong(why)),
+            Err(Line::Wrong(_)) => {}
+            Err(Line::Refused(why)) => return Err(format!("not supported: the line {line:?} of {}, {why}", path.display())),
+        }
+    }
+    c.warp = warp;
+    Ok(c)
+}
+
+enum Line {
+    /// What COBRT079 tells of.
+    Wrong(String),
+    /// What is not done here.
+    Refused(String),
+}
+
+fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &mut Warp, reports: &mut bool) -> Result<(), Line> {
+    let wrong = |why: &str| Err(Line::Wrong(why.into()));
+    if line.chars().count() > 80 {
+        return wrong("is longer than 80 characters");
+    }
+    let (word, rest) = line.split_once(char::is_whitespace).map_or((line, ""), |(w, r)| (w, r.trim()));
+    match word {
+        "set" => {}
+        "setenv" => {
+            let Some((name, value)) = rest.split_once(char::is_whitespace) else { return wrong("has no value") };
+            return match windows {
+                Some(false) => {
+                    c.environment.push((name.to_string(), value.trim().to_string()));
+                    Ok(())
+                }
+                Some(true) => Err(Line::Refused(
+                    "which sets an environment variable: the configuration file sets them only on UNIX (HRRTRHRTCF01)".into(),
+                )),
+                None => Err(Line::Refused(format!(
+                    "which sets an environment variable: the configuration file sets them only on UNIX (HRRTRHRTCF01), and \
+                     the platform is not known: {}",
+                    cobaltite_rules::Platform::HOW_TO_SET
+                ))),
+            };
+        }
+        _ => return wrong("is neither set nor setenv"),
+    }
+    let Some((name, value)) = rest.split_once('=') else { return wrong("has no =") };
+    let (name, value) = (name.trim(), value.trim());
+    // signal_regime(sig) = integer, sig from 1 (HRRTRHRTCF0J); mfpm_logging(option) = TRUE or FALSE, option 0 to 2
+    // (HRRTRHRTCF1L).
+    let argument = |of: &str| name.strip_prefix(of).and_then(|a| a.strip_prefix('(')).and_then(|a| a.strip_suffix(')')).map(|a| number(a.trim()));
+    let tuner = match (argument("signal_regime"), argument("mfpm_logging")) {
+        (Some(Some(sig)), _) if sig >= 1 => "signal_regime",
+        (_, Some(Some(0..=2))) => "mfpm_logging",
+        (Some(_), _) | (_, Some(_)) => return wrong(&format!("gives {name}, whose number in parentheses its page does not allow (HRRTRHRTCF0J, HRRTRHRTCF1L)")),
+        // Without one, signal_regime=1 for all signals.
+        _ if name == "signal_regime" && value != "1" => return wrong(&format!("gives signal_regime {value}, which without a signal can only be 1 (HRRTRHRTCF0J)")),
+        _ if name == "mfpm_logging" => return wrong("gives mfpm_logging without its option in parentheses (HRRTRHRTCF1L)"),
+        _ => name,
+    };
+    let all = || DONE.iter().copied().chain(OTHERS.iter().map(|(n, p, _)| (*n, *p)));
+    let Some((_, page)) = all().find(|(n, _)| *n == tuner) else {
+        if all().any(|(n, _)| n.eq_ignore_ascii_case(tuner)) {
+            return Err(Line::Refused(format!("which names the tuner {tuner} in other letters, and no page tells whether the case counts")));
+        }
+        return Ok(());
+    };
+    let flag = |value: &str| boolean(value).ok_or_else(|| Line::Wrong(format!("gives {tuner} neither TRUE nor FALSE ({page})")));
+    let within = |low: i64, high: i64| match number(value) {
+        Some(n) if (low..=high).contains(&n) => Ok(n),
+        _ => Err(Line::Wrong(format!("gives {tuner} {value}, not a number from {low} to {high} ({page})"))),
+    };
+    match tuner {
+        "cobconfig_error_report" => *reports = flag(value)?,
+        "device_name_detection" => c.device_names = flag(value)?,
+        "command_line_accept" => c.command_line_accept = flag(value)?,
+        "mainframe_floating_point" => c.mainframe_floats = flag(value)?,
+        "environment_mapper" => {
+            c.mapper = flag(value)?;
+            // "The External File Mapper is not available on UNIX systems" (fhname of Object COBOL 4.1, 2.2.3.2); MFEXTMAP
+            // is only among the environment variables of Windows (HRENRHENVV01), not those of UNIX (BKCYCYAENV).
+            match (c.mapper, windows) {
+                (false, _) | (true, Some(true)) => {}
+                (true, Some(false)) => {
+                    return Err(Line::Refused("which turns on the external file mapper, which is not on UNIX (fhname of Object \
+                                              COBOL 4.1, 2.2.3.2; HRENRHENVV01, BKCYCYAENV)"
+                        .into()))
+                }
+                (true, None) => {
+                    return Err(Line::Refused(format!(
+                        "which turns on the external file mapper, which is only on Windows (fhname of Object COBOL 4.1, \
+                         2.2.3.2; HRENRHENVV01), and the platform is not known: {}",
+                        cobaltite_rules::Platform::HOW_TO_SET
+                    )))
+                }
+            }
+        }
+        "datewarp_dynamic" => warp.dates_go_on = flag(value)?,
+        "timewarp_dynamic" => warp.times_go_on = flag(value)?,
+        "current_year" => warp.year = Some(within(1, 9999)? as i32),
+        "current_month" => warp.month = Some(within(1, 12)? as u32),
+        "current_day" => warp.day = Some(within(1, 31)? as u32),
+        "current_hour" => warp.hour = Some(within(0, 23)? as u32),
+        "current_minute" => warp.minute = Some(within(0, 59)? as u32),
+        "current_second" => warp.second = Some(within(0, 59)? as u32),
+        "filename_quote_char" | "filename_escape_char" => {
+            let Some(ch) = character(value) else {
+                return wrong(&format!("gives {tuner} {value}, not one character in quotes ({page})"));
+            };
+            if tuner == "filename_quote_char" {
+                if ch == '\0' {
+                    return Err(Line::Refused(format!("which makes NUL the quote of file names, which {page} does not tell of")));
+                }
+                c.quote = ch;
+            } else {
+                c.escape = Some(ch).filter(|ch| *ch != '\0');
+            }
+        }
+        _ => {
+            let Some(&(_, _, taken)) = OTHERS.iter().find(|(n, _, _)| *n == tuner) else { unreachable!("{tuner} is a tuner") };
+            // A value of the kind which the page gives: its number, if it is one.
+            let checked = |kind: Value| -> Result<Option<i64>, Line> {
+                match kind {
+                    Value::Boolean => flag(value).map(|_| None),
+                    Value::Number(low, high) => within(low, high).map(Some),
+                    Value::Choice(all) => match number(value) {
+                        Some(n) if all.contains(&n) => Ok(Some(n)),
+                        _ => Err(Line::Wrong(format!("gives {tuner} {value}, which is none of {all:?} ({page})"))),
+                    },
+                    Value::Text if value.len() >= 2 && value.starts_with('"') && value.ends_with('"') => Ok(None),
+                    Value::Text => Err(Line::Wrong(format!("gives {tuner} {value}, which is not in double quotes ({page})"))),
+                    Value::MemoryStrategy => match number(value).map(|n| (n, memory_strategy(n))) {
+                        Some((n, Some(true))) => Ok(Some(n)),
+                        Some((_, Some(false))) => Err(Line::Refused(format!(
+                            "which combines the compatibility strategy of {tuner} with others than validation, which its page \
+                             does not allow, and does not tell what the run does then ({page})"
+                        ))),
+                        _ => Err(Line::Wrong(format!("gives {tuner} {value}, which is not a combination of its flags ({page})"))),
+                    },
+                }
+            };
+            match taken {
+                Taken::Any(kind) => {
+                    checked(kind)?;
+                }
+                Taken::Some(kind, allowed, why) => {
+                    let n = checked(kind)?;
+                    if n.is_some_and(|n| !allowed.contains(&n)) {
+                        return Err(Line::Refused(format!("which sets the run-time tuner {tuner} to {value}: {why} ({page})")));
+                    }
+                    // "パラメーター 129、130、および 131 は、Windows プラットフォームにのみ適用されます" (HRRTRHRTCF0M).
+                    if tuner == "core_on_error" && n.is_some_and(|n| n > 128) && windows != Some(true) {
+                        return Err(Line::Refused(format!("which sets {tuner} to {value}, which is only for Windows ({page})")));
+                    }
+                }
+                Taken::Default(default, why) => {
+                    let is_default = match (default, windows) {
+                        (Default_::Boolean(d), _) => flag(value)? == d,
+                        (Default_::BooleanOn(w, _), Some(true)) => flag(value)? == w,
+                        (Default_::BooleanOn(_, u), Some(false)) => flag(value)? == u,
+                        (Default_::BooleanOn(..), None) => {
+                            return Err(Line::Refused(format!(
+                                "which sets {tuner}, whose default is not the same on Windows and on UNIX ({page}), and the \
+                                 platform is not known: {}",
+                                cobaltite_rules::Platform::HOW_TO_SET
+                            )))
+                        }
+                        (Default_::None, _) => false,
+                    };
+                    if !is_default {
+                        return Err(Line::Refused(format!("which sets the run-time tuner {tuner} to other than its default: {why} ({page})")));
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// [`file`] and [`parse`], with what the run starts with: the date and the time of the computer then.
+pub fn load(
+    windows: Option<bool>,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+    read: &dyn Fn(&Path) -> std::io::Result<String>,
+    now: Now,
+) -> Result<Configuration, String> {
+    let Some((path, text)) = file(windows, found, read)? else {
+        let c = Configuration::default();
+        floating_point(&c, found)?;
+        return Ok(c);
+    };
+    let mut c = parse(&text, &path, windows)?;
+    c.warp = c.warp.started(now)?;
+    floating_point(&c, found)?;
+    Ok(c)
+}
+
+/// The format of COMP-1 and COMP-2: IEEE, which the rules of Micro Focus give them when the program is lowered
+/// (NONATIVE-FLOATING-POINT, the default, HRCDRHCDIRBD), unless the environment variable MAINFRAME_FLOATING_POINT, or
+/// without it the tuner `mainframe_floating_point`, asks for the hexadecimal format of IBM ("環境変数の設定はチューナ
+/// ーの設定よりも優先されます", HRRTRHRTCF1I; HCOMCMFLTPRUNNING). The variable is `true` for that, and any other value
+/// is IEEE ("MAINFRAME_FLOATING_POINT を「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります",
+/// HCOMCMFLTPS007; HCOMCMFLTPS006; cyaenv of Server Express 4.0 SP2); what `setenv` of the file sets wins over the
+/// environment (HRRTRHRTCF01). The hexadecimal format is refused: the pages give its range (HCOMCMFLTPS010) and that
+/// the results are "IBMメインフレームと互換性のある" (cyaenv), but not how the run computes with it, nor what DISPLAY
+/// shows of such an item, and here the format is fixed when the program is lowered.
+fn floating_point(c: &Configuration, found: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Result<(), String> {
+    const NAME: &str = "MAINFRAME_FLOATING_POINT";
+    let why = "COMP-1 and COMP-2 would be in the hexadecimal format of IBM, and no page tells how the run computes with \
+               them then, nor what DISPLAY shows of them (HCOMCMFLTPEVAR, HCOMCMFLTPS010, cyaenv of Server Express 4.0 \
+               SP2)";
+    let set = c.environment.iter().rev().find(|(n, _)| n == NAME).map(|(_, v)| v.clone()).or_else(|| found(NAME).map(|v| v.to_string_lossy().into_owned()));
+    match set.as_deref() {
+        Some("true") => Err(format!("not supported: the environment variable {NAME} is true: {why}")),
+        Some(v) if v.trim().eq_ignore_ascii_case("true") => Err(format!(
+            "not supported: the environment variable {NAME} is {v:?}, and the pages tell only that true gives the \
+             hexadecimal format and that any other value is false (HCOMCMFLTPS006, HCOMCMFLTPS007), not whether \
+             other letters or spaces make another value"
+        )),
+        Some(_) => Ok(()),
+        None if c.mainframe_floats => Err(format!(
+            "not supported: the run-time tuner mainframe_floating_point is TRUE, and {NAME}, which would win over it, is \
+             not set (HRRTRHRTCF1I): {why}"
+        )),
+        None => Ok(()),
+    }
+}
+
+static STARTED: OnceLock<Configuration> = OnceLock::new();
+
+/// Reads the configuration when the run starts, once, and sets the environment variables which it has. A
+/// configuration which is wrong, or not supported, stops the run before its first statement.
+pub fn start(windows: Option<bool>) -> Result<(), String> {
+    if STARTED.get().is_some() {
+        return Ok(());
+    }
+    let found = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
+    let c = load(windows, &found, &|p| std::fs::read_to_string(p), crate::functions::computer_now())?;
+    for (name, value) in &c.environment {
+        // SAFETY: the run has not started, so nothing else of it reads the environment yet.
+        unsafe { std::env::set_var(name, value) };
+    }
+    let _ = STARTED.set(c);
+    Ok(())
+}
+
+/// The configuration which the run started with, or that without a file.
+pub fn current() -> Configuration {
+    STARTED.get().cloned().unwrap_or_default()
+}
+
+/// What takes the command line with `command_line_accept` TRUE (HRRTRHRTCF0R).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Taker {
+    /// ACCEPT from the console, the standard input, by this program of the run.
+    Accept { program: usize },
+    /// READ of this file, in this opening of it, on the standard input.
+    Read { file: usize, opening: u64 },
+}
+
+/// `command_line_accept` (HRRTRHRTCF0R; command_line_accept in 14.4 of cyconf, Server Express 4.0 SP2): with TRUE
+/// "最初の ACCEPT または READ from STDIN で、コマンド ラインからの入力が受け取られます", and those after it the input
+/// (Server Express 4.0 SP2 adds that programs which convert3 or convert5 made want it). How is told by Passing the Command Line of the COBOL User Guide of Micro Focus COBOL for UNIX (MPE/iX
+/// 5.0): "The first ACCEPT data-name [FROM CONSOLE] executed in a program behaves in the same way as ACCEPT data-name
+/// FROM COMMAND-LINE. Subsequent ACCEPT...FROM CONSOLE statements read the standard input. A LINE SEQUENTIAL file
+/// named :CI: or stdin reads standard input, except for the first read, which returns the command line into the input
+/// buffer." The pages agree on the first which takes it, and on those after it of the same program or the same
+/// opening of the file, which read the input. They do not agree, or do not tell, when an ACCEPT of another program,
+/// or a READ, comes after an ACCEPT has taken it, or an ACCEPT or a READ of another opening after a READ: "executed in
+/// a program" and "the first read" of the file give the command line again, "最初の ACCEPT または READ from STDIN" of
+/// 11.0 does not. Those are refused, as is the first READ of a file on the standard input which is not line
+/// sequential, of which only line sequential files are told.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FirstInput {
+    taken: Option<Taker>,
+}
+
+impl FirstInput {
+    /// Whether the run started with `command_line_accept` TRUE.
+    pub fn is_on() -> bool {
+        STARTED.get().is_some_and(|c| c.command_line_accept)
+    }
+
+    /// Whether `who`, which would read the standard input, takes the command line in its place, with the tuner `on`.
+    /// `lines`: a READ is of a line sequential file.
+    pub fn takes_command_line(&mut self, on: bool, who: Taker, lines: bool) -> Result<bool, String> {
+        if !on {
+            return Ok(false);
+        }
+        let refused = |why: &str| {
+            Err(format!(
+                "not supported: with command_line_accept TRUE (HRRTRHRTCF0R), {why}, and the pages do not agree on whether \
+                 it gets the command line or the standard input (\"executed in a program\", \"the first read\" in \
+                 Passing the Command Line of Micro Focus COBOL for UNIX, MPE/iX 5.0; \"最初の ACCEPT または READ from STDIN\" in \
+                 HRRTRHRTCF0R)"
+            ))
+        };
+        match (self.taken, who) {
+            (None, Taker::Read { .. }) if !lines => Err(
+                "not supported: with command_line_accept TRUE (HRRTRHRTCF0R), the first READ of a file on the standard \
+                 input which is not line sequential: the pages tell only of one which is (Passing the Command Line of \
+                 Micro Focus COBOL for UNIX, MPE/iX 5.0)"
+                    .into(),
+            ),
+            (None, _) => {
+                self.taken = Some(who);
+                Ok(true)
+            }
+            (Some(taken), _) if taken == who => Ok(false),
+            (Some(Taker::Accept { .. }), Taker::Accept { .. }) => refused("an ACCEPT of another program than that whose ACCEPT took the command line"),
+            (Some(Taker::Accept { .. }), Taker::Read { .. }) => refused("a READ of the standard input after an ACCEPT took the command line"),
+            (Some(Taker::Read { .. }), Taker::Accept { .. }) => refused("an ACCEPT after a READ of the standard input took the command line"),
+            (Some(Taker::Read { .. }), Taker::Read { .. }) => {
+                refused("a READ of the standard input by another file, or another opening of it, than that whose READ took the command line")
+            }
+        }
+    }
+}
+
+/// The first ACCEPT with `command_line_accept` TRUE "behaves in the same way as ACCEPT data-name FROM COMMAND-LINE"
+/// (Passing the Command Line, Micro Focus COBOL for UNIX, MPE/iX 5.0), which takes only an alphanumeric item: why
+/// one into `name`, which is not, is refused.
+pub fn not_alphanumeric(name: &str) -> String {
+    format!(
+        "not supported: with command_line_accept TRUE (HRRTRHRTCF0R) the first ACCEPT behaves as ACCEPT FROM COMMAND-LINE, \
+         which takes only an alphanumeric item, and {name} is not one"
+    )
+}
+
+/// The warp of the date and the time of the run, if it has started with one.
+pub fn warp() -> Option<Warp> {
+    STARTED.get().map(|c| c.warp).filter(|w| *w != Warp::default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(year: i32, month: u32, day: u32, hour: u32, minute: u32, second: u32) -> Now {
+        Now { year, month, day, hour, minute, second, hundredths: 42, offset_minutes: 0 }
+    }
+
+    /// The lines of the file (HRRTRHRTCF01S001; numbers as 14.3 of cyconf has them) and the tuners of HRRTRHRTCF02.
+    #[test]
+    fn tuners_of_the_configuration_file() {
+        let p = Path::new("c.cfg");
+        let unix = Some(false);
+        let text = "# c\n\nset environment_mapper=FALSE\nset filename_quote_char='|'\nset  filename_escape_char = \"^\"\n\
+                    setenv dd_X /tmp/x\nset bll_cell_address_check=TRUE\nset lock_mode=2\nset command_line_linkage=TRUE\n\
+                    set memory_strategy=0x1\nset core_on_error=00\nset signal_regime(15)=0\n";
+        let c = parse(text, p, unix).unwrap();
+        assert_eq!((c.quote, c.escape, c.mapper), ('|', Some('^'), false));
+        // device_name_detection, TRUE by default (HRRTRHRTCF1S).
+        assert!(c.device_names);
+        assert!(!parse("set device_name_detection=FALSE", p, unix).unwrap().device_names);
+        // setenv, on UNIX (HRRTRHRTCF01; 14.3 of cyconf).
+        assert_eq!(c.environment, vec![("dd_X".to_string(), "/tmp/x".to_string())]);
+        let refused = |text: &str, windows| matches!(parse(text, p, windows), Err(r) if r.starts_with("not supported"));
+        let wrong = |text: &str| matches!(parse(text, p, unix), Err(r) if r.contains("COBRT079"));
+        // Tuners which change only the speed, memory, traces, dumps, a debugger or the environment: any value which
+        // their pages allow.
+        let ok = |text: &str| parse(text, p, unix).is_ok();
+        for text in [
+            "set lock_mode=1", "set lock_mode=3", "set signal_regime(15)=2", "set signal_regime=1", "set default_cancel_mode=0",
+            "set subsystem_cancel_mode=2", "set dynamic_dictionary_limit=1000000", "set memory_free_check_size=5",
+            "set memory_strategy=0x80000007", "set memory_strategy=0x40000008", "set shared_memory_segment_size=8192",
+            "set mfpm_logging(2)=TRUE", "set no_mfredir=TRUE", "set os_error_log=TRUE", "set printer_redirection=TRUE",
+            "set profile_behavior=3", "set putenv_interface=TRUE", "set reduce_java_signals=FALSE",
+            "set remote_64bit_access=TRUE", "set debug_on_error=1", "set debugger_command=\"cobanim mixedlangdebug\"",
+            "set core_filename=\"/tmp/core.%p\"", "set core_on_error=3", "set stackdump_on_error=1",
+            "set stackdump_filename=\"s.%p\"", "set keisen_white=TRUE", "set dbcs_text_enable_clip=TRUE",
+            "set entry_point_mapper_search_order=1",
+            "set entry_point_mapper_alias_exists_error=FALSE", "set mfpm_access_cancelled_data=TRUE", "set mfpm_external_data31=TRUE",
+        ] {
+            assert!(ok(text), "{text}");
+        }
+        // Values which their pages do not allow (COBRT079), and what a page leaves open.
+        for text in [
+            "set signal_regime(0)=0", "set signal_regime=0", "set signal_regime(15)=3", "set mfpm_logging=TRUE", "set mfpm_logging(3)=TRUE",
+            "set shared_memory_segment_size=8191", "set memory_strategy=0x100", "set core_on_error=4", "set debugger_command=cobanim",
+            "set profile_behavior=4",
+        ] {
+            assert!(wrong(text), "{text}");
+        }
+        assert!(refused("set memory_strategy=0x40000001", unix));
+        // core_on_error 1 and 2 end the process without closing the files; 129 to 131 are for Windows (HRRTRHRTCF0M).
+        assert!(refused("set core_on_error=2", unix));
+        assert!(refused("set core_on_error=131", unix));
+        assert!(parse("set core_on_error=131", p, Some(true)).is_ok());
+        assert!(refused("set core_on_error=130", Some(true)));
+        // Only their defaults, by platform where it differs (HRRTRHRTCF05), or none with no default which can be written
+        // (HRRTRHRTCF0F).
+        assert!(refused("set command_line_linkage=TRUE", None));
+        assert!(refused("set command_line_linkage=TRUE", Some(true)));
+        assert!(ok("set strict_file_locking=TRUE"));
+        for tuner in [
+            "acu_library=TRUE", "ansi_input_mode=TRUE", "arguments_are_initial=TRUE", "entry_point_mapper=TRUE",
+            "error_on_duplicate_entry_point=TRUE", "intra_process_record_locking=FALSE", "screen_cols=80",
+            "screen_lines=25", "strict_file_locking=FALSE",
+        ] {
+            assert!(refused(&format!("set {tuner}"), unix), "{tuner}");
+        }
+        // COBRT079 (HRERRHRERR1T): the line, the value, the kind of value.
+        assert!(wrong("set current_day=32"));
+        assert!(wrong("set environment_mapper=yes"));
+        assert!(wrong("set filename_quote_char=ab"));
+        assert!(wrong("sett x=1"));
+        assert!(wrong("set lock_mode"));
+        assert!(wrong(&format!("set lock_mode=2 {}", "#".repeat(80))));
+        assert!(wrong("set lock_mode=08"));
+        // cobconfig_error_report FALSE leaves out what is wrong after it (HRRTRHRTCF04).
+        assert!(wrong("set current_day=32\nset cobconfig_error_report=FALSE"));
+        assert!(parse("set cobconfig_error_report=FALSE\nset current_day=32\nset current_day=5", p, unix).is_ok_and(|c| c.warp.day == Some(5)));
+        // setenv only on UNIX; the mapper only on Windows; a tuner in other letters.
+        assert!(refused("setenv a b", Some(true)));
+        assert!(refused("setenv a b", None));
+        assert!(refused("set environment_mapper=TRUE", unix));
+        assert!(refused("set environment_mapper=TRUE", None));
+        assert!(parse("set environment_mapper=TRUE", p, Some(true)).is_ok_and(|c| c.mapper));
+        assert!(refused("set Environment_Mapper=TRUE", Some(true)));
+    }
+
+    /// command_line_accept (HRRTRHRTCF0R): the first ACCEPT or READ from the standard input takes the command line,
+    /// those after it of the same program or opening the input (Passing the Command Line, Micro Focus COBOL for UNIX,
+    /// MPE/iX 5.0); where the pages do not agree, refused.
+    #[test]
+    fn command_line_accept() {
+        assert!(parse("set command_line_accept=TRUE", Path::new("c"), Some(false)).is_ok_and(|c| c.command_line_accept));
+        assert!(!Configuration::default().command_line_accept);
+        let (a, b) = (Taker::Accept { program: 0 }, Taker::Accept { program: 1 });
+        let (r, r2, s) = (Taker::Read { file: 0, opening: 1 }, Taker::Read { file: 0, opening: 2 }, Taker::Read { file: 1, opening: 1 });
+        let refused = |r: Result<bool, String>| matches!(r, Err(e) if e.starts_with("not supported") && e.contains("HRRTRHRTCF0R"));
+        // FALSE, the default: the input.
+        let mut first = FirstInput::default();
+        assert_eq!(first.takes_command_line(false, a, false), Ok(false));
+        assert_eq!(first.takes_command_line(false, r, false), Ok(false));
+        // The first ACCEPT, then those of the same program.
+        let mut first = FirstInput::default();
+        assert_eq!(first.takes_command_line(true, a, false), Ok(true));
+        assert_eq!(first.takes_command_line(true, a, false), Ok(false));
+        assert!(refused(first.takes_command_line(true, b, false)));
+        assert!(refused(first.takes_command_line(true, r, true)));
+        // The first READ of a line sequential file, then those of the same opening.
+        let mut first = FirstInput::default();
+        assert_eq!(first.takes_command_line(true, r, true), Ok(true));
+        assert_eq!(first.takes_command_line(true, r, true), Ok(false));
+        assert!(refused(first.takes_command_line(true, r2, true)));
+        assert!(refused(first.takes_command_line(true, s, true)));
+        assert!(refused(first.takes_command_line(true, a, false)));
+        // A file which is not line sequential.
+        assert!(refused(FirstInput::default().takes_command_line(true, r, false)));
+    }
+
+    /// mainframe_floating_point (HRRTRHRTCF1I) and the environment variable MAINFRAME_FLOATING_POINT, which wins over it
+    /// (HRRTRHRTCF1I, HCOMCMFLTPRUNNING): `true` asks for the hexadecimal format of IBM, which is refused, as no page
+    /// tells how the run computes with it (HCOMCMFLTPEVAR, HCOMCMFLTPS010); any other value is IEEE (HCOMCMFLTPS006,
+    /// HCOMCMFLTPS007), which the rules of Micro Focus give (HRCDRHCDIRBD); `setenv` of the file wins over the
+    /// environment (HRRTRHRTCF01).
+    #[test]
+    fn mainframe_floating_point() {
+        let read = |p: &Path| match p.to_str() {
+            Some("on") => Ok("set mainframe_floating_point=TRUE".to_string()),
+            Some("off") => Ok("set mainframe_floating_point=FALSE".to_string()),
+            Some("setenv") => Ok("set mainframe_floating_point=TRUE\nsetenv MAINFRAME_FLOATING_POINT false".to_string()),
+            Some("setenv-true") => Ok("setenv MAINFRAME_FLOATING_POINT true".to_string()),
+            _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+        };
+        let run = |file: Option<&'static str>, variable: Option<&'static str>| {
+            let found = move |n: &str| match n {
+                "COBCONFIG" => file.map(Into::into),
+                "MAINFRAME_FLOATING_POINT" => variable.map(Into::into),
+                _ => None,
+            };
+            load(Some(false), &found, &read, at(2026, 12, 19, 10, 0, 0))
+        };
+        let refused = |r: Result<Configuration, String>, page: &str| matches!(r, Err(e) if e.starts_with("not supported") && e.contains(page));
+        assert!(parse("set mainframe_floating_point=TRUE", Path::new("c"), Some(false)).is_ok_and(|c| c.mainframe_floats));
+        // The defaults: FALSE, and no variable.
+        assert!(run(None, None).is_ok_and(|c| !c.mainframe_floats));
+        assert!(run(Some("off"), None).is_ok());
+        // The tuner TRUE, with no variable to win over it.
+        assert!(refused(run(Some("on"), None), "HRRTRHRTCF1I"));
+        // The variable wins over the tuner, either way.
+        assert!(run(Some("on"), Some("false")).is_ok());
+        assert!(run(Some("on"), Some("no")).is_ok());
+        assert!(refused(run(Some("off"), Some("true")), "HCOMCMFLTPEVAR"));
+        assert!(refused(run(None, Some("true")), "HCOMCMFLTPS010"));
+        // true in other letters: no page tells whether it is true.
+        assert!(refused(run(None, Some("TRUE")), "HCOMCMFLTPS007"));
+        assert!(refused(run(None, Some("True")), "HCOMCMFLTPS006"));
+        // setenv of the file wins over the environment.
+        assert!(run(Some("setenv"), Some("true")).is_ok());
+        assert!(refused(run(Some("setenv-true"), Some("false")), "HCOMCMFLTPEVAR"));
+    }
+
+    /// COBCONFIG, or else $COBDIR/etc/cobconfig on UNIX (14.2 of cyconf) and $COBDIR\cobopt.cfg on Windows (3.5.3 of
+    /// fhname of Net Express 3.1); one which is not there is no error (HRRTRHRTCF01).
+    #[test]
+    fn where_the_file_is() {
+        let read = |p: &Path| match p.to_str() {
+            Some("/cob/etc/cobconfig" | "c:\\cob\\cobopt.cfg" | "mine") => Ok("set lock_mode=2".to_string()),
+            Some("locked") => Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied)),
+            _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+        };
+        let env = |pairs: &'static [(&'static str, &'static str)]| move |n: &str| pairs.iter().find(|(k, _)| *k == n).map(|(_, v)| (*v).into());
+        let path = |windows, pairs| file(windows, &env(pairs), &read).map(|f| f.map(|(p, _)| p.display().to_string()));
+        assert_eq!(path(Some(false), &[("COBCONFIG", "mine"), ("COBDIR", "/cob")]), Ok(Some("mine".into())));
+        assert_eq!(path(Some(false), &[("COBCONFIG", "gone")]), Ok(None));
+        assert!(path(Some(false), &[("COBCONFIG", "locked")]).is_err());
+        assert_eq!(path(Some(false), &[("COBDIR", "/cob")]), Ok(Some("/cob/etc/cobconfig".into())));
+        assert_eq!(path(Some(true), &[("COBDIR", "c:\\cob")]), Ok(Some("c:\\cob\\cobopt.cfg".into())));
+        assert!(path(Some(true), &[("COBDIR", "c:\\a;c:\\cob")]).is_err());
+        assert_eq!(path(None, &[("COBDIR", "/elsewhere")]), Ok(None));
+        assert!(matches!(path(None, &[("COBDIR", "/cob")]), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        assert_eq!(path(Some(false), &[]), Ok(None));
+    }
+
+    /// current_year to current_second, datewarp_dynamic and timewarp_dynamic (HRRTRHRTCF0T, HRRTRHRTCF1A, HRRTRHRTCF1D,
+    /// HRRTRHRTCF1N): what is set, with the rest from the clock, or a clock which starts there.
+    #[test]
+    fn date_and_time_of_the_configuration() {
+        let p = Path::new("c.cfg");
+        let warp = |text: &str, start: Now| parse(text, p, Some(false)).and_then(|c| c.warp.started(start));
+        let start = at(2026, 12, 19, 10, 0, 0);
+        let w = warp("set current_year=1999\nset current_month=12\nset current_day=31", start).unwrap();
+        assert_eq!(w.apply(at(2026, 12, 20, 11, 5, 6)), at(1999, 12, 31, 11, 5, 6));
+        let w = warp("set current_hour=23\nset current_minute=59\nset current_second=58", start).unwrap();
+        assert_eq!(w.apply(at(2026, 12, 20, 11, 5, 6)), at(2026, 12, 20, 23, 59, 58));
+        // Going on from where it is set, from when the run starts.
+        let w = warp("set current_hour=23\nset current_minute=59\nset current_second=50\nset timewarp_dynamic=TRUE", start).unwrap();
+        assert_eq!(w.apply(at(2026, 12, 19, 10, 0, 20)), at(2026, 12, 20, 0, 0, 10));
+        let w = warp("set current_year=2000\nset current_month=2\nset current_day=28\nset datewarp_dynamic=TRUE", start).unwrap();
+        assert_eq!(w.apply(at(2026, 12, 20, 10, 0, 0)), at(2000, 2, 29, 10, 0, 0));
+        // Not a date with every clock; a date which goes on and a time which does not.
+        assert!(matches!(warp("set current_day=31", start), Err(r) if r.contains("no date")));
+        assert!(warp("set current_day=28", start).is_ok());
+        assert!(matches!(warp("set current_month=2\nset current_day=29", start), Err(r) if r.contains("no date")));
+        assert!(warp("set current_year=2000\nset current_month=2\nset current_day=29", start).is_ok());
+        assert!(matches!(warp("set current_day=1\nset current_hour=1\nset datewarp_dynamic=TRUE", start), Err(r) if r.contains("HRRTRHRTCF1N")));
+        // A clock which goes on, without what it starts from: none.
+        assert_eq!(warp("set datewarp_dynamic=TRUE", start).unwrap().apply(start), start);
+    }
+}

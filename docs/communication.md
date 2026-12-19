@@ -1,23 +1,23 @@
 # Messages: the communication module
 
-`cobaltite run` with `--dialect GC` or `--dialect ISO:1985` executes the communication module of COBOL 85: `CD` entries,
-`RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE` and `ACCEPT ... MESSAGE COUNT`. Later standards do
-not have it. cobc 3.2 compiles these statements, but they do nothing there, so that is not
-followed. The compiler of IBM does not have them, and they are refused for `--dialect IBM`. This is the
-rule `run.communication`.
+`cobaltite run` with `--dialect GC` or `--dialect ISO:1985` executes the communication module of COBOL 85: `CD` entries, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE` and `ACCEPT ... MESSAGE COUNT`. This is the rule `run.communication`.
 
-Micro Focus has the module up to level 12 (`--dialect MF:12` and lower, or `syntax = "MF:12"` in the rules): that of the
-standard of 1974 always, and with the directive `COMS85` what the standard of 1985 added to it, which the chapter of the module
-in the Language Reference - Additional Topics marks ANS85 (atcomm of Server Express 4.0 SP2, in Japanese; cyadir): `CD` for
-`I-O`, `I-O TERMINAL` of `ENABLE` and `DISABLE`, `WITH DATA` and `END-RECEIVE` of `RECEIVE`, `REPLACING LINE` of `SEND`, and
-`PURGE`. The chapter tells what the standard tells, so it is executed in the same way. Object COBOL 4.1 and Net Express 3.0
-say that Communication is supported (lrpdf1); the introductions of later versions leave it out, but Server Express 4.0 SP2,
-of level 12, still has the chapter and `COMS85`. The chapter leaves how the module works at run time to the COBOL System Reference, which no copy here has; the books of Server Express 4.0 SP2 on www.amc.rocketsoftware.co.jp (`srpubb.htm`, `srindx.htm`, `sxpubb.htm`: Run-time Configuration) and the local books of all versions (searched for COMS85, "message control system", 通信管理システム) have nothing more. So the message control system of Cobaltite stands in for it, as for the standard. From level 13 on `COMS85` is refused, as the compiler does not
-support the module (COBCH1895), and Visual COBOL 8.0 has no such directive any more. A rule file with
-`communication = "standard"` is for other programs which need it.
+- Later standards do not have it.
+- cobc 3.2 compiles these statements, but they do nothing there, so that is not followed.
+- The compiler of IBM does not have them, and they are refused for `--dialect IBM`.
 
-Programs with a `CD` need a message control system (MCS), which has queues with messages. Here it is
-a part of Cobaltite, the crate `cobaltite-mcs`.
+Micro Focus has the module up to level 12 (`--dialect MF:12` and lower, or `syntax = "MF:12"` in the rules):
+
+- that of the standard of 1974 always,
+- and with the directive `COMS85` what the standard of 1985 added to it, which the chapter of the module in the Language Reference - Additional Topics marks ANS85 (atcomm of Server Express 4.0 SP2, in Japanese; cyadir): `CD` for `I-O`, `I-O TERMINAL` of `ENABLE` and `DISABLE`, `WITH DATA` and `END-RECEIVE` of `RECEIVE`, `REPLACING LINE` of `SEND`, and `PURGE`.
+
+The chapter tells what the standard tells, so it is executed in the same way.
+
+- Object COBOL 4.1 and Net Express 3.0 say that Communication is supported (lrpdf1); the introductions of later versions leave it out, but Server Express 4.0 SP2, of level 12, still has the chapter and `COMS85`.
+- At run time, the message control system of Cobaltite stands in, as for the standard. The chapter leaves how the module works at run time to the COBOL System Reference, which no copy here has; the books of Server Express 4.0 SP2 on www.amc.rocketsoftware.co.jp (`srpubb.htm`, `srindx.htm`, `sxpubb.htm`: Run-time Configuration) and the local books of all versions (searched for COMS85, "message control system", 通信管理システム) have nothing more.
+- From level 13 on `COMS85` is refused, as the compiler does not support the module (COBCH1895), and Visual COBOL 8.0 has no such directive any more. A rule file with `communication = "standard"` is for other programs which need it.
+
+Programs with a `CD` need a message control system (MCS), which has queues with messages. Here it is a part of Cobaltite, the crate `cobaltite-mcs`.
 
 ## What there is
 
@@ -52,21 +52,19 @@ queue = ["ORDERS", "WEST"]    # they arrive in a queue
 source = "T1"                 # as if they were from this terminal; without it no source is known
 ```
 
-Names have at most 12 characters, and keys 10. Without `key` any key is accepted, and without
-`enabled` it is enabled. A key which is not known is an error. Keys are never shown in messages.
+Names have at most 12 characters, and keys 10. Without `key` any key is accepted, and without `enabled` it is enabled. A key which is not known is an error. Keys are never shown in messages.
 
 ## Running a program
 
-`cobaltite run --dialect GC --mcs mcs.toml PROG.cbl` has the queues for this run only. They are empty at the start, and
-files of destinations start anew. Messages are there if the program sends them to a destination with a `queue`, or if a
-[description of the input](input.md#messages) has them. `--started-by ORDERS/EAST` is for a `CD` with
-`INITIAL INPUT`: the names of the queue with the message which the program was started for.
-`--started-by-terminal T1` is the same for `INITIAL I-O`.
+`cobaltite run --dialect GC --mcs mcs.toml PROG.cbl` has the queues for this run only. They are empty at the start, and files of destinations start anew.
+
+- Messages are there if the program sends them to a destination with a `queue`, or if a [description of the input](input.md#messages) has them.
+- `--started-by ORDERS/EAST` is for a `CD` with `INITIAL INPUT`: the names of the queue with the message which the program was started for.
+- `--started-by-terminal T1` is the same for `INITIAL I-O`.
 
 After the program, it is reported which messages nobody got.
 
-A `RECEIVE` without `NO DATA` waits for a message. If nobody else can send one, as it is in such a run, the program ends
-with an error instead.
+A `RECEIVE` without `NO DATA` waits for a message. If nobody else can send one, as it is in such a run, the program ends with an error instead.
 
 ## Several programs at the same time
 
@@ -78,43 +76,38 @@ cobaltite mcs send --queue ORDERS/EAST --source T1 "ONE ORDER"  # somebody at a 
 cobaltite mcs receive --destination REPLIES --wait              # and another one reads what is sent
 ```
 
-`--mcs` takes a host with a port, or else a file. Now a `RECEIVE` really waits until there is a message, or Ctrl+C
-ends the program. Messages have the time of the computer of the service. The number of the port is our choice.
+`--mcs` takes a host with a port, or else a file. Now a `RECEIVE` really waits until there is a message, or Ctrl+C ends the program. Messages have the time of the computer of the service. The number of the port is our choice.
 
-`mcs send` puts one message in, with a segment for each text. Without any text each line of the standard input is a message.
-`--ends-group` ends a group. `--terminal T1` in place of `--queue` is for a program with a `CD FOR I-O`. `mcs receive`
-shows messages as the lines of a device do, with `--width` characters. Without `--wait` it shows those which are there.
-The address is the one above unless `--mcs` gives another one.
+- `mcs send` puts one message in, with a segment for each text. Without any text each line of the standard input is a message.
+- `--ends-group` ends a group.
+- `--terminal T1` in place of `--queue` is for a program with a `CD FOR I-O`.
+- `mcs receive` shows messages as the lines of a device do, with `--width` characters. Without `--wait` it shows those which are there.
+- The address is the one above unless `--mcs` gives another one.
 
 ### Messages are kept
 
-The service writes each change to a journal before it answers. That is `mcs.toml.journal` next to the configuration, or what
-`--journal` says. Started again, it has all complete messages which nobody has received, also after a crash.
-What is enabled is as the configuration says again. The files of destinations go on where they ended.
+The service writes each change to a journal before it answers. That is `mcs.toml.journal` next to the configuration, or what `--journal` says. Started again, it has all complete messages which nobody has received, also after a crash. What is enabled is as the configuration says again. The files of destinations go on where they ended.
 
-If the service stopped while it wrote, the last entry is not complete. It is left out, and that is reported: nobody had got
-an answer for it. If anything else in the journal is damaged, or the configuration does not have a queue any more which
-has messages in the journal, the service does not start. Only one service at a time can use a journal, which the file
-`mcs.toml.journal.lock` is for. If the journal cannot be written, the service ends.
+- If the service stopped while it wrote, the last entry is not complete. It is left out, and that is reported: nobody had got an answer for it.
+- If anything else in the journal is damaged, or the configuration does not have a queue any more which has messages in the journal, the service does not start.
+- Only one service at a time can use a journal, which the file `mcs.toml.journal.lock` is for.
+- If the journal cannot be written, the service ends.
 
-A message is given to one program, and to that only once. If that ends at the moment when it gets it, or before it has received all
-of it, the message is lost.
+A message is given to one program, and to that only once. If that ends at the moment when it gets it, or before it has received all of it, the message is lost.
 
 ### Who can connect
 
-Only programs on the same computer, as the service listens on 127.0.0.1. `--listen 0.0.0.0:7585` lets others in the network
-connect. **The connection is not encrypted, and nobody has to identify himself**: whoever can connect can read and send
-messages, and sees keys which others send. Use that only in a network where you trust everybody. The keys of `ENABLE` and
-`DISABLE` protect only what these do, as the standard wants it. They are neither shown nor in the journal.
+Only programs on the same computer, as the service listens on 127.0.0.1. `--listen 0.0.0.0:7585` lets others in the network connect.
+
+**The connection is not encrypted, and nobody has to identify himself**: whoever can connect can read and send messages, and sees keys which others send. Use that only in a network where you trust everybody.
+
+The keys of `ENABLE` and `DISABLE` protect only what these do, as the standard wants it. They are neither shown nor in the journal.
 
 ### The protocol
 
-It is for TCP. Everything sent has its length in front, in four bytes, the highest one first, and is at most 4 MiB
-long. Both sides begin with the text `COBALTITE-MCS` and a byte with the version, which is 1. Then the program sends a
-request, gets its answer, and so on. Up to 1000 can be connected. The end of a connection is the end of a run unit.
+It is for TCP. Everything sent has its length in front, in four bytes, the highest one first, and is at most 4 MiB long. Both sides begin with the text `COBALTITE-MCS` and a byte with the version, which is 1. Then the program sends a request, gets its answer, and so on. Up to 1000 can be connected. The end of a connection is the end of a run unit.
 
-Numbers have one byte, or four where nothing else is said. Texts and lists have their length in front, and yes and no are 1 and 0.
-A queue is four texts. What can be different things starts with a byte which tells which one it is:
+Numbers have one byte, or four where nothing else is said. Texts and lists have their length in front, and yes and no are 1 and 0. A queue is four texts. What can be different things starts with a byte which tells which one it is:
 
 | | |
 | --- | --- |
@@ -127,17 +120,14 @@ A queue is four texts. What can be different things starts with a byte which tel
 | Answer | 1, status in one byte, list of error keys, and data; or 0 and the text of an error, which ends the connection |
 | Data | 0 nothing · 1 no message · 2 received: queue, date, time, source, text, end key in one byte · 3 count · 4 a whole message: source, date, time, list of segments with their positions, ends a group? · 5 the text why it was refused |
 
-The journal has the same form for messages, after a line with its name. Each entry has its length, a CRC-32 of what it has, and a
-CRC-32 of these eight bytes.
+The journal has the same form for messages, after a line with its name. Each entry has its length, a CRC-32 of what it has, and a CRC-32 of these eight bytes.
 
 ## The rules
 
-They are those of the standard, as the chapter "Communication Module" of the *Object COBOL 4.1 Language
-Reference* of Micro Focus describes them: the areas of the three kinds of `CD`, and the values of
-`STATUS KEY`, `ERROR KEY` and `END KEY`. They were checked with the programs CM101M to CM105M, CM201M and CM202M of the
-COBOL 85 test suite. There was no other implementation to compare with. The
-[text of the standard](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf) has this in part XIV; it
-was only found later, and not everything here was compared with it yet.
+They are those of the standard, as the chapter "Communication Module" of the *Object COBOL 4.1 Language Reference* of Micro Focus describes them: the areas of the three kinds of `CD`, and the values of `STATUS KEY`, `ERROR KEY` and `END KEY`.
+
+- They were checked with the programs CM101M to CM105M, CM201M and CM202M of the COBOL 85 test suite. There was no other implementation to compare with.
+- The [text of the standard](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf) has this in part XIV; it was only found later, and not everything here was compared with it yet.
 
 The standard leaves much to the implementor, and that manual does not tell everything. This is what we chose:
 
@@ -159,15 +149,16 @@ The standard leaves much to the implementor, and that manual does not tell every
 | `ADVANCING` | 0 to 9999 lines; another number ends the program with an error |
 | `USE FOR DEBUGGING ON` a `CD` | the section is performed after each statement with the `CD`, but not after a `RECEIVE` which goes on with `NO DATA`. `DEBUG-CONTENTS` is the area of the `CD` after the statement (DB205A expects that) |
 
-The first record after a `CD` can have `VALUE`s. The description of a `CD FOR OUTPUT` with a `DESTINATION TABLE` has 10
-characters and 13 for each destination, and a record with another length is an error.
+The first record after a `CD` can have `VALUE`s. The description of a `CD FOR OUTPUT` with a `DESTINATION TABLE` has 10 characters and 13 for each destination, and a record with another length is an error.
 
 ### Files for destinations
 
-Lines are ended before or after the text as `ADVANCING` says, and by one line before it if there is none. So
-the first line is empty in most cases. `PAGE` is a line end and a form feed. A text which is longer than a line goes on
-in the next one. Text on a line which has some already is written over it, and spaces leave what is there. With
-`REPLACING LINE` the line is cleared first.
+Lines are ended before or after the text as `ADVANCING` says, and by one line before it if there is none. So the first line is empty in most cases.
+
+- `PAGE` is a line end and a form feed.
+- A text which is longer than a line goes on in the next one.
+- Text on a line which has some already is written over it, and spaces leave what is there.
+- With `REPLACING LINE` the line is cleared first.
 
 ### What is not there
 

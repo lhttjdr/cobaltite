@@ -6,7 +6,8 @@
 //! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
 //! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`. `<name>.sources`
 //! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
-//! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs.
+//! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs and
+//! `{programs}` this folder of the programs.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -34,7 +35,7 @@ fn words(name: &str, extension: &str) -> Vec<String> {
 fn environment(name: &str, folder: &Path) -> Vec<(String, String)> {
     let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.env"))).unwrap_or_default();
     let at = folder.display().to_string().replace('\\', "/");
-    text.lines().filter_map(|l| l.split_once('=')).map(|(n, v)| (n.to_string(), v.replace('@', &at))).collect()
+    text.lines().filter_map(|l| l.split_once('=')).map(|(n, v)| (n.to_string(), v.replace('@', &at).replace("{programs}", PROGRAMS))).collect()
 }
 
 fn args(name: &str) -> Vec<String> {
@@ -252,6 +253,32 @@ fn what_is_not_supported_is_reported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Pro*COBOL: a block of PL/SQL which gives back NULL for a host variable without an indicator
+/// ends with ORA-01405 (G 14-30), and the manual does not tell what its other host variables get
+/// then. The interpreter marks them as not known; a compiled program, which cannot, refuses the
+/// block (input.md, "A block of PL/SQL, or CALL, which gives back NULL").
+#[test]
+fn a_block_which_gives_back_null_without_an_indicator_and_more() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("null-block-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("nulls.cbl");
+    let program_text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. NULBLK.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 SQLCA.\n          05 SQLCAID PIC X(8).\n          05 SQLCABC PIC S9(9) COMP-5.\n          05 SQLCODE PIC S9(9) COMP-5.\n          05 SQLERRM.\n             49 SQLERRML PIC S9(4) COMP-5.\n             49 SQLERRMC PIC X(70).\n          05 SQLERRP PIC X(8).\n          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.\n          05 SQLWARN PIC X(8).\n          05 SQLEXT PIC X(8).\n       01 C PIC S9(5)V99.\n       01 N PIC S9(4).\n       PROCEDURE DIVISION.\n           MOVE 0 TO C N.\n           EXEC SQL EXECUTE BEGIN :C := NULL; :N := 8; END; END-EXEC.\n           DISPLAY SQLCODE.\n           STOP RUN.\n";
+    fs::write(&source, program_text).unwrap();
+    let input = work.join("nulls.toml");
+    fs::write(&input, "format = 1\n[[sql]]\nstatement = \"EXECUTE BEGIN :C := NULL; ...\"\nsqlcode = 0\nsets = { C = { null = true }, N = 8 }\n").unwrap();
+    let program = work.join("nulls");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(o.status.success(), "{}", shown(&o));
+    let o = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).output().unwrap();
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(!o.status.success() && errors.contains("not supported in a compiled program: N would not be known, as it comes from what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405"), "{}", shown(&o));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The libraries which `compile` links a program with are those which rustc tells that the
 /// runtime needs, as a static library: a new version of Rust can need others. On Windows rustc
 /// also tells `/defaultlib:msvcrt`, for the C runtime, which the linker gets from the runtime
@@ -293,3 +320,28 @@ fn the_libraries_are_those_which_the_runtime_needs() {
     assert_eq!((given, given_frameworks, others), (needed, frameworks, Vec::new()), "cobaltite_cli::link::LIBRARIES and FRAMEWORKS are not what rustc tells: {told}");
 }
 
+/// SWITCH-TYPE"1" of Micro Focus (HRCDRHCDIR6V): each program has its own switches, which the switches of the run
+/// are not, so SET of a switch is refused where there is more than one program.
+#[test]
+fn switches_of_each_program_are_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("switches-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("switches.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. SW1.", "ENVIRONMENT DIVISION.", "CONFIGURATION SECTION.",
+        "SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.", "PROCEDURE DIVISION.", "    SET S1 TO ON", "    CALL \"SW2\"",
+        "    STOP RUN.", "END PROGRAM SW1.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. SW2.", "PROCEDURE DIVISION.",
+        "    EXIT PROGRAM.", "END PROGRAM SW2."];
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let program = work.join("switches");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    let expected = "not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program";
+    assert!(errors.contains(expected), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
