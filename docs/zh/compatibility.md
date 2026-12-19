@@ -151,16 +151,16 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
-| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
-| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
-| | 10.1、10.2 | 手册 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
-| | 11.1、11.2 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
-| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
-| | 18、19 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
-| | 20、21 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
-| | 23 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
-| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
+| | 10.1、10.2 | 手册 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| | 11.1、11.2 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
+| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 18、19 | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 20、21 | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
+| | 23 | 10.2 的手册；部分内容依据本版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
+| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
 
 ¹⁴ 语法和执行的内容依据 10.2 的 Programmer's Guide，文档中引用的页码（G）出自此书。在它不清楚或没有说明的地方，查阅了其他版本，[input.md](input.md) 和 [todo.md](../todo.md) 在各处写明了查过哪些：例如伪类型、`WHENEVER ... DO CALL`，以及依据 26 的语法图的 `COMMIT ... RELEASE`。Precompilers 1.8 只在这类地方查阅。
 
@@ -183,9 +183,9 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 没有 `--sql oracle` 时，无论哪种方言都报告伪类型。
 - 从 11.1 起，没有 COMMON_PARSER=YES（默认为 NO；11.1 版指南 2-8、14-13）时会报告连接以及 SQL99 新增的形式，该选项由 `precompiler-options` 和 `--precompiler-option` 给出。
 - 11.1 之前的 COMMON_PARSER 以及写在 EXEC ORACLE OPTION 中的 COMMON_PARSER（那里不能写）会被拒绝（测试 `options_of_pro_cobol_in_strict_mode`）。
-- 按决定不报告，因为预编译器接受它们、由数据库判断（[input.md](input.md#procobol-中-oracle-自己的-sql)）：
+- ✔：本注释中已没有待做的内容。按决定不报告的，是无法与名字或用户函数区分的写法；预编译器接受它们，由数据库判断（[input.md](input.md#procobol-中-oracle-自己的-sql)）：
   - 括号中只有表达式的函数调用，可能是用户自己的函数；
-  - 作为值的 `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE` 和 `FALSE`，可能是名字；
+  - 10.1 之前的 `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`，以及 23 之前作为值的 `TRUE` 和 `FALSE`，可能是名字；
   - 按别名或位置的 `GROUP BY`（23），其语法（名字或常量）与旧发行版相同；
   - SQL 宏的调用，与任何函数的调用相同。它的声明，即程序嵌入的 `CREATE FUNCTION` 中的 `SQL_MACRO`，会被报告（19；带 `SCALAR` 或 `TABLE` 的为 21）。
 - 其他 SQL/JSON 函数和条件，如 `JSON_TABLE` 和 `IS JSON`，连同每个子句，按首次出现的发行版报告。在 PL/SQL 块中，还报告该版本的 PL/SQL Language Reference 禁止在表达式中使用的内容（12.2 的 2-46 到 21 的 3-46；[compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)）。
