@@ -540,7 +540,7 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 ```
 
-`DIRECTIVES"file"`、`DIR"file"` 和 `USE"file"` 在其所在之处读入一个指令文件。文件先在项目文件夹中找（命令行时为当前文件夹），再到环境变量 `COBDIR` 的文件夹中找；名字没有扩展名时先试 `.dir`。
+`DIRECTIVES"file"`、`DIR"file"` 和 `USE"file"` 在其所在之处读入一个指令文件。文件先在项目文件夹中找（命令行时为当前文件夹），再到环境变量 `COBDIR` 的文件夹中找；名字没有扩展名时先试 `.dir`。不知道文件夹时，例如没有外部指令而把分析作为库调用时，它们会被拒绝（HRCDRHCDIR74、HRCDRHCDIR2R；cobaltite-rules 中的测试 `micro_focus_rest_of_the_list`）。
 
 指令按 Micro Focus 手册（Visual COBOL 8.0 的 GUID-BC811861）的顺序生效，后面的覆盖前面的：
 

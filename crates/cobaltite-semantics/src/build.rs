@@ -325,11 +325,21 @@ impl Program {
         if self.pictures.currency == pictures(&self.settings).currency {
             self.pictures.currency.clear();
         }
+        // For IBM "D" and "d" are different currency symbols (p. 129-130), and pictures are read here in
+        // upper case.
+        if let Some(&other) = self.pictures.currency.iter().find(|&&s| family == "IBM" && s != c && s.eq_ignore_ascii_case(&c)) {
+            let at = symbol.as_ref().unwrap_or(&sign);
+            return self.issue(Certainty::Sure, at, format!(
+                "not supported: the currency symbols \"{other}\" and \"{c}\", which differ only in case (the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4), as pictures are read here in upper case"
+            ));
+        }
         self.pictures.currency.push(c);
-        // Editing puts in the symbol, which is only right where it is the currency string.
-        // cobc 3.2 puts in the symbol as well: "EUR" WITH PICTURE SYMBOL "@" edits 5 as " @5.00" in @@9.99.
-        if value != c.to_string() && family != "GC" {
-            self.pictures.unsupported_currency.push((c, value));
+        // Editing puts in the currency string where the symbol is, which pictures have in upper case, so
+        // also a symbol in lower case without PICTURE SYMBOL, as "f", is put in as it is. cobc 3.2 puts in the
+        // symbol instead: "EUR" WITH PICTURE SYMBOL "@" edits 5 as " @5.00" in @@9.99, which GnuCOBOL
+        // follows.
+        if value != c.to_ascii_uppercase().to_string() && family != "GC" {
+            self.pictures.currency_strings.push((c, value));
         }
     }
 

@@ -1186,7 +1186,13 @@ impl<'a> Translator<'a> {
         let i = &self.program.items[item];
         let picture = i.picture.as_ref()?;
         let comma = self.program.pictures.decimal_point_is_comma;
-        let numeric = || Editing::numeric(&picture.text, picture.digits, picture.scale, comma, i.blank_when_zero).ok();
+        let numeric = || {
+            let e = Editing::numeric(&picture.text, picture.digits, picture.scale, comma, i.blank_when_zero).ok()?;
+            Some(match self.program.pictures.currency_string(&picture.text) {
+                Some((symbol, string)) => e.with_currency_string(symbol, string.as_bytes()),
+                None => e,
+            })
+        };
         let (editing, source) = match picture.category {
             Category::NumericEdited => (numeric()?, Figurative::Zero),
             Category::Numeric if i.blank_when_zero => (numeric()?, Figurative::Zero),

@@ -1150,7 +1150,9 @@ cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 `DIRECTIVES"file"`, `DIR"file"` and `USE"file"` read a file of directives where they are. A
 file is looked for in the folder of the project (on the command line: the current folder)
 and then in the folder of the environment variable `COBDIR`; a name without an extension is
-tried with `.dir` first.
+tried with `.dir` first. Where no folder is known, as when the analysis is called as a library without
+directives from outside, they are refused (HRCDRHCDIR74, HRCDRHCDIR2R; the test `micro_focus_rest_of_the_list` in
+cobaltite-rules).
 
 The directives count in the order of the manual of Micro Focus (GUID-BC811861 of Visual
 COBOL 8.0), and what comes later overrides what comes before it:
