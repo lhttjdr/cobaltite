@@ -95,3 +95,29 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 - MOD(n, 0) は n。MOD の符号は n に従います。
 - NUMBER(p,s)：SQL Language Reference 23 の表 2-2 のように 0 から遠い方へ四捨五入し、丸めた値が 10^(p-s) 以上なら ORA-06502 number precision too large。
 - PLS_INTEGER：+、-、* は 32 ビットで行い、オーバーフローは ORA-01426。/ と ** の結果は NUMBER、MOD の結果は整数。PLS_INTEGER の範囲に収まる整数リテラルは PLS_INTEGER。NUMBER から PLS_INTEGER への変換は 0 から遠い方へ四捨五入し、範囲外は ORA-01426。SIMPLE_INTEGER は巻き戻り、NOT NULL（PLS-00218、NULL の代入は PLS-00382）。NATURAL、POSITIVE、SIGNTYPE は範囲外で ORA-06502（LR 23 第 4 章 表 4-3）。
+
+<a id="plsql-datetime"></a>
+
+## PL/SQL：Oracle Database Free 23.26 での日時と期間
+
+インタープリターは SQL Language Reference 23（2-18 から 2-23、2-66 から 2-72）に従います。PL/SQL が違う動きをするところと、どのページも書いていないところは、Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-19）。ケースは crates/cobaltite-plsql/tests/cases/datetime.toml にあります。
+
+- **PL/SQL の期間リテラルは SQL より少ない。**
+  - DAY TO は DAY TO SECOND だけです。`DAY TO HOUR` と `DAY TO MINUTE` は PLS-00103 で、SECOND を期待しています。
+  - DAY TO SECOND が受け付けるのは `D H:M:S[.f]` だけで、`'4 5'` と `'5:12:10'` は PLS-00166 です。
+  - `HOUR TO MINUTE`、`HOUR TO SECOND`、`MINUTE TO SECOND` は表 2-15 のどの値でも PLS-00166 だったので、インタープリターは拒否します。
+  - リテラルには精度を付けられません：`INTERVAL '123' YEAR(3)` は括弧のところで PLS-00103 です。各フィールドは 9 桁までです。
+- **リテラル。**
+  - DATE は時刻を持たず、TIMESTAMP は時刻が必須です（PLS-00166）。
+  - フィールドは 1 桁でも 2 桁でも構いません（`DATE '2024-1-3'`）。
+  - PLS-00166 は DATE、TIMESTAMP、INTERVAL の語の位置で報告されます。
+- **演算。**
+  - DATE に足す日数は、最も近い秒へ 0 から遠い方へ丸められます。
+  - DATE − DATE は秒数を 86400 で割った NUMBER です。
+  - INTERVAL の前の符号は PLS-00306 です。
+  - 演算の PLS-00306 は左の被演算子の位置、比較のものは演算子の位置で報告されます。
+- **1582-10-15 より前の日付はユリウス暦で数えられます。** `DATE '1582-10-15' - 1` は 1582-10-04 で、`DATE '1582-10-10'` も受け付けられます。SQL Language Reference 23 は、ANSI の日付リテラルはグレゴリオ暦でなければならないとしか書いていません（2-66）。インタープリターはこれらの日付を拒否します。
+- **まだしていないので拒否するもの：**
+  - 秒の小数を持つ期間を DATE に足すこと。
+  - INTERVAL を NUMBER で乗除した結果が月やナノ秒の整数にならないもの。丸め方を書いたページがないためです。
+- **文の順序で決まる ORA-06502。** 一つのブロックで `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND` の後に `Y / 7 = INTERVAL '2' MONTH`（Y は 1-2 の INTERVAL YEAR TO MONTH）を実行すると ORA-06502 になります。どちらも単独では TRUE で、順序を逆にしても TRUE です。この振る舞いを書いたマニュアルはありません。インタープリターは TRUE を返し、ケースでは二つを分けて確かめています。

@@ -159,7 +159,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     apps/cobaltite-cli/tests/oracle. About as large as the SQL of the interpreter.
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
-    item 37). Units 1 to 4 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
+    item 37). Units 1 to 5 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
     (labels, declarations, assignments, NULL), Oracle NUMBER (read/write, 40 base-100 digits),
     compile-time checks and run-time of these with Oracle 26ai messages (Help line), the shared cases
     in crates/cobaltite-plsql/tests/cases/*.toml checked against Oracle Free 23.26, `[database] plsql =

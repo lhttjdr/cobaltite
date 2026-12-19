@@ -95,3 +95,29 @@ Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual
 - MOD(n, 0) is n; MOD has the sign of n.
 - NUMBER(p,s): rounded half away from zero, as Table 2-2 of the SQL Language Reference 23; ORA-06502, number precision too large, when the rounded value is 10^(p-s) or more.
 - PLS_INTEGER: +, -, * in 32 bits, ORA-01426 on overflow; / and ** are NUMBER; MOD is an integer; an integer literal in the range of PLS_INTEGER is a PLS_INTEGER; NUMBER to PLS_INTEGER rounds half away from zero, ORA-01426 out of range; SIMPLE_INTEGER wraps around and is NOT NULL (PLS-00218, PLS-00382 for NULL); NATURAL, POSITIVE and SIGNTYPE check their ranges with ORA-06502 (Table 4-3 of LR 23, ch. 4).
+
+<a id="plsql-datetime"></a>
+
+## PL/SQL: datetimes and intervals on Oracle Database Free 23.26
+
+The interpreter follows the SQL Language Reference 23 (2-18 to 2-23, 2-66 to 2-72); what PL/SQL does differently, or what no page tells, was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-19). The cases are in crates/cobaltite-plsql/tests/cases/datetime.toml.
+
+- **Interval literals of PL/SQL are fewer than those of SQL.**
+  - DAY TO SECOND is the only DAY TO; `DAY TO HOUR` and `DAY TO MINUTE` are PLS-00103, expecting SECOND.
+  - DAY TO SECOND takes `D H:M:S[.f]` only; `'4 5'` and `'5:12:10'` are PLS-00166.
+  - `HOUR TO MINUTE`, `HOUR TO SECOND` and `MINUTE TO SECOND` were PLS-00166 with every value of Table 2-15, so the interpreter refuses them.
+  - A literal has no precision: `INTERVAL '123' YEAR(3)` is PLS-00103 at the parenthesis. Its fields take up to 9 digits.
+- **Literals.**
+  - DATE takes no time and TIMESTAMP must have one (PLS-00166).
+  - Fields of one or two digits are taken (`DATE '2024-1-3'`).
+  - PLS-00166 is reported where DATE, TIMESTAMP or INTERVAL is.
+- **Arithmetic.**
+  - A number of days added to a DATE is rounded to the nearest second, half away from zero.
+  - DATE − DATE is the seconds divided by 86400, as a NUMBER.
+  - A sign before an INTERVAL is PLS-00306.
+  - PLS-00306 of arithmetic is reported at the left operand, that of a comparison at the operator.
+- **Dates before 1582-10-15 are counted in the Julian calendar.** `DATE '1582-10-15' - 1` is 1582-10-04, and `DATE '1582-10-10'` is taken. The SQL Language Reference 23 says only that an ANSI date literal must use the Gregorian calendar (2-66). The interpreter refuses these dates.
+- **Not done yet, and refused:**
+  - DATE plus an interval with a fraction of a second.
+  - INTERVAL * or / NUMBER whose result is no whole number of months or nanoseconds, as no page tells how it is rounded.
+- **An ORA-06502 which depends on the order of statements.** In one block, `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND` followed by `Y / 7 = INTERVAL '2' MONTH` (Y an INTERVAL YEAR TO MONTH of 1-2) raises ORA-06502. Each alone gives TRUE, and so does the other order. No manual tells this; the interpreter gives TRUE, and the cases test the two apart.
