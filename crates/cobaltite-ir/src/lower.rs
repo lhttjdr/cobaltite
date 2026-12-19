@@ -1755,6 +1755,14 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// Editing where the currency symbol of `picture` stands for a currency string of PICTURE SYMBOL.
+    pub fn with_currency_string(&self, editing: Editing, picture: &str) -> Editing {
+        match self.program.pictures.currency_string(picture) {
+            Some((symbol, string)) => editing.with_currency_string(symbol, string.as_bytes()),
+            None => editing,
+        }
+    }
+
     /// What an item with a picture holds, or why that is not supported.
     pub fn kind_by_picture(
         &self,
@@ -1764,8 +1772,9 @@ impl<'a> Lowerer<'a> {
         justified: bool,
     ) -> std::result::Result<Kind, String> {
         let comma = self.program.pictures.decimal_point_is_comma;
-        let numeric =
-            || Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(Kind::Edited);
+        let numeric = || {
+            Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(|e| Kind::Edited(self.with_currency_string(e, &picture.text)))
+        };
         Ok(match picture.category {
             Category::Numeric if picture.digits > self.rules.max_digits => {
                 return Err(format!("has more than {} digits", self.rules.max_digits));

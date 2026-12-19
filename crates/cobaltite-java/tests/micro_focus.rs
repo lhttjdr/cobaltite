@@ -649,6 +649,22 @@ fn command_line_linkage() {
     assert!(errors.iter().any(|e| e == expected), "{errors:?}");
 }
 
+/// A currency string which is not its symbol (HRLHLHPDF205, HRLHLHPDF40G), as "EUR" WITH PICTURE SYMBOL "@" or a
+/// symbol in lower case, which the interpreter puts in (`currency_strings` in `currency_signs.rs` of
+/// cobaltite-interp), while the editing of Java puts in the symbol of the picture, in upper case.
+#[test]
+fn currency_strings() {
+    let expected = "not supported in Java: a currency sign which is not its symbol in upper case, as \"EUR\" WITH PICTURE SYMBOL \"@\" or \"f\"";
+    for clause in ["CURRENCY SIGN IS 'EUR' WITH PICTURE SYMBOL '@'", "CURRENCY SIGN IS 'f'"] {
+        let program = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. CS.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{clause}.\n\
+             PROCEDURE DIVISION.\nSTOP RUN.\n"
+        );
+        let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == expected), "{clause}: {errors:?}");
+    }
+}
+
 /// DECLARE"1" (GUID-7A717371): an item of DECLARE keeps what it has from one PERFORM of its section to the next.
 #[test]
 fn declare_directive() {
