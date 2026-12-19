@@ -1,0 +1,119 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORASCROLL.
+      * Pro*COBOL with a database: scrollable cursors, FETCH FIRST,
+      * LAST, PRIOR, CURRENT, ABSOLUTE and RELATIVE, the rows beyond
+      * the ends, and SQLERRD(3), the largest number of a row which
+      * was processed (Pro*COBOL Programmer's Guide 23, 5.6.1.3;
+      * Pro*C/C++ Programmer's Guide 19c, 8.4.4). The same with the
+      * answers of scroll.toml.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+             10 SQLWARN1 PIC X.
+             10 SQLWARN2 PIC X.
+             10 SQLWARN3 PIC X.
+             10 SQLWARN4 PIC X.
+             10 SQLWARN5 PIC X.
+             10 SQLWARN6 PIC X.
+             10 SQLWARN7 PIC X.
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(10) VALUE "COBALTITE".
+       01 PWD PIC X(10) VALUE "COBALTITE".
+       01 V PIC S9(4).
+       01 K PIC S9(4).
+       01 HOW PIC X(12).
+       01 SHOWN-N PIC -(8)9.
+       01 SHOWN-V PIC -(3)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE
+             BEGIN
+               EXECUTE IMMEDIATE 'DROP TABLE CBL_SCR';
+             EXCEPTION WHEN OTHERS THEN NULL;
+             END;
+           END-EXEC.
+           EXEC SQL CREATE TABLE CBL_SCR (V NUMBER(4)) END-EXEC.
+           MOVE 10 TO V.
+           PERFORM 5 TIMES
+             EXEC SQL INSERT INTO CBL_SCR VALUES (:V) END-EXEC
+             ADD 10 TO V
+           END-PERFORM.
+           EXEC SQL COMMIT END-EXEC.
+      * Rows 1 to 5: 10, 20, 30, 40 and 50.
+           EXEC SQL DECLARE C1 SCROLL CURSOR FOR
+             SELECT V FROM CBL_SCR ORDER BY V END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH FIRST C1 INTO :V END-EXEC.
+           MOVE "FIRST" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH NEXT C1 INTO :V END-EXEC.
+           MOVE "NEXT" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH LAST C1 INTO :V END-EXEC.
+           MOVE "LAST" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH PRIOR C1 INTO :V END-EXEC.
+           MOVE "PRIOR" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH CURRENT C1 INTO :V END-EXEC.
+           MOVE "CURRENT" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH ABSOLUTE 2 C1 INTO :V END-EXEC.
+           MOVE "ABSOLUTE 2" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH RELATIVE 2 C1 INTO :V END-EXEC.
+           MOVE "RELATIVE 2" TO HOW. PERFORM SHOW-ROW.
+           MOVE -3 TO K.
+           EXEC SQL FETCH RELATIVE :K C1 INTO :V END-EXEC.
+           MOVE "RELATIVE -3" TO HOW. PERFORM SHOW-ROW.
+      * Beyond the first row: NOT FOUND.
+           EXEC SQL FETCH PRIOR C1 INTO :V END-EXEC.
+           MOVE "PRIOR" TO HOW. PERFORM SHOW-ROW.
+      * Those which do not depend on where the cursor is.
+           EXEC SQL FETCH ABSOLUTE 6 C1 INTO :V END-EXEC.
+           MOVE "ABSOLUTE 6" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH ABSOLUTE 0 C1 INTO :V END-EXEC.
+           MOVE "ABSOLUTE 0" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH ABSOLUTE -1 C1 INTO :V END-EXEC.
+           MOVE "ABSOLUTE -1" TO HOW. PERFORM SHOW-ROW.
+           MOVE 3 TO K.
+           EXEC SQL FETCH ABSOLUTE :K C1 INTO :V END-EXEC.
+           MOVE "ABSOLUTE 3" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH RELATIVE 5 C1 INTO :V END-EXEC.
+           MOVE "RELATIVE 5" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH LAST C1 INTO :V END-EXEC.
+           MOVE "LAST" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL CLOSE C1 END-EXEC.
+      * Opened again, SQLERRD(3) starts again.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH ABSOLUTE 4 C1 INTO :V END-EXEC.
+           MOVE "ABSOLUTE 4" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH NEXT C1 INTO :V END-EXEC.
+           MOVE "NEXT" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH NEXT C1 INTO :V END-EXEC.
+           MOVE "NEXT" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL CLOSE C1 END-EXEC.
+      * No rows: FIRST and LAST are NOT FOUND too.
+           EXEC SQL DECLARE C3 SCROLL CURSOR FOR
+             SELECT V FROM CBL_SCR WHERE V > 100 END-EXEC.
+           EXEC SQL OPEN C3 END-EXEC.
+           EXEC SQL FETCH FIRST C3 INTO :V END-EXEC.
+           MOVE "FIRST" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL FETCH LAST C3 INTO :V END-EXEC.
+           MOVE "LAST" TO HOW. PERFORM SHOW-ROW.
+           EXEC SQL CLOSE C3 END-EXEC.
+           EXEC SQL DROP TABLE CBL_SCR END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.
+       SHOW-ROW.
+           MOVE SQLCODE TO SHOWN-N.
+           IF SQLCODE = 0
+             MOVE V TO SHOWN-V
+             DISPLAY HOW " ROW " SHOWN-V " ROWS " SQLERRD(3)
+           ELSE
+             DISPLAY HOW " SQLCODE" SHOWN-N " ROWS " SQLERRD(3)
+           END-IF.

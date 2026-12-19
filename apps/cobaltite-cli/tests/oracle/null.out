@@ -1,0 +1,8 @@
+SQLCODE        0
+SQLCODE        0
+IND-1 N        8 COMM    12.50
+IND 0 COMM     3.25
+SQLCODE    -1405
+ORA-01405: The fetched column returned a NULL value.
+SQLCODE        0
+IND-1

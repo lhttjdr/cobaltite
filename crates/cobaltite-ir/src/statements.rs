@@ -328,7 +328,8 @@ impl Lowerer<'_> {
             }
             "stopStatement" => match parts(&s).as_slice() {
                 [_, Part::Node(n)] if n.is_node_named("literal") => {
-                    let text = match self.operand(n)? {
+                    // [MF] Also a DBCS literal, shown as it is (HRLHLHDBCS18, HRLHLHDBCS01S014).
+                    let text = match self.operand_or_dbcs_literal(n)?.0 {
                         // As it is written.
                         Operand::Number(..) => Operand::Text(text_of(n).bytes().map(cobaltite_runtime::charset::local).collect()),
                         Operand::Figurative(Figurative::All(_) | Figurative::AllNational(_)) | Operand::National(_) => {
@@ -444,7 +445,7 @@ impl Lowerer<'_> {
     /// so is a DBCS literal moved to another item, which the page does not mix.
     fn check_micro_focus_dbcs_move(&self, from: &Operand, place: &Place, node: &Tree) -> Result<bool> {
         let is_literal = self.moved_dbcs_literal.get();
-        if !matches!(*place.kind, Kind::Dbcs(Some(_))) && from.dbcs_space().is_none() && !is_literal {
+        if !matches!(*place.kind, Kind::Dbcs(Some(_), _)) && from.dbcs_space().is_none() && !is_literal {
             return Ok(false);
         }
         let size = |o: &Operand| match o {
@@ -454,16 +455,16 @@ impl Lowerer<'_> {
         };
         let is_group = place.part.is_none() && place.item.is_some_and(|i| self.owner(place).program.items[i].is_group());
         match (&*place.kind, from) {
-            (Kind::Dbcs(None), _) => Ok(false),
-            (Kind::Dbcs(Some(_)), Operand::Item(p)) if matches!(*p.kind, Kind::Dbcs(Some(_)) | Kind::Text | Kind::RightText) => {
+            (Kind::Dbcs(None, _), _) => Ok(false),
+            (Kind::Dbcs(Some(_), _), Operand::Item(p)) if matches!(*p.kind, Kind::Dbcs(Some(_), _) | Kind::Text | Kind::RightText) => {
                 if size(from).is_some_and(|n| n < place.size && (place.size - n) % 2 != 0) && place.has_fixed_length() {
                     return error(node, format!("not supported: moving {} to {}, which would be padded with half a DBCS space", p.name, place.name));
                 }
                 Ok(true)
             }
-            (Kind::Dbcs(Some(_)), Operand::Text(_) | Operand::Figurative(Figurative::All(_))) if is_literal => Ok(true),
-            (Kind::Dbcs(Some(_)), Operand::Figurative(Figurative::Space)) => Ok(true),
-            (Kind::Dbcs(Some(_)), _) => error(node, format!("this cannot be moved to {}, which is of class DBCS: only an item of class DBCS, an alphanumeric or alphabetic item, a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)", place.name)),
+            (Kind::Dbcs(Some(_), _), Operand::Text(_) | Operand::Figurative(Figurative::All(_))) if is_literal => Ok(true),
+            (Kind::Dbcs(Some(_), _), Operand::Figurative(Figurative::Space)) => Ok(true),
+            (Kind::Dbcs(Some(_), _), _) => error(node, format!("this cannot be moved to {}, which is of class DBCS: only an item of class DBCS, an alphanumeric or alphabetic item, a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)", place.name)),
             _ if is_literal => error(node, format!("not supported: moving a DBCS literal to {}, which is not of class DBCS, as the page does not mix them (HRLHLHDBCS16)", place.name)),
             // To a group, as any MOVE to one, see `move_to`.
             (Kind::Text, Operand::Item(_)) if is_group => Ok(false),
@@ -543,7 +544,7 @@ impl Lowerer<'_> {
             Kind::Text | Kind::RightText => p.clone(),
             _ => Place { kind: Rc::new(Kind::Text), ..p.clone() },
         };
-        let is_wide = |k: &Kind| k.is_national() || matches!(k, Kind::Dbcs(_));
+        let is_wide = |k: &Kind| k.is_national() || matches!(k, Kind::Dbcs(..));
         let is_signed_zoned = |p: &Place| crate::conditions::is_zoned(p) && matches!(&*p.kind, Kind::Number(n) if n.signed);
         let from_group = matches!(&from, Operand::Item(p) if is_group(self, p));
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
@@ -582,7 +583,7 @@ impl Lowerer<'_> {
             if place.kind.is_national() {
                 self.check_characters(&from, &node)?;
             }
-            if let (Kind::Dbcs(None), Operand::Item(p)) = (&*place.kind, &from) {
+            if let (Kind::Dbcs(None, _), Operand::Item(p)) = (&*place.kind, &from) {
                 if place.part.is_none() && p.part.is_none() && p.size < place.size {
                     let text = "as it is not known which spaces DBCS items have";
                     return error(&node, format!("not supported: moving the shorter {} to {}, {text}", p.name, place.name));
@@ -664,7 +665,7 @@ impl Lowerer<'_> {
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
             let place = self.conditional_variable(target, i)?;
             // [MF] A DBCS literal or SPACE to an item of class DBCS, see `named_condition`.
-            if matches!(*place.kind, Kind::Dbcs(Some(_))) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
+            if matches!(*place.kind, Kind::Dbcs(Some(_), _)) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
                 self.add(Operation::Move { from: first.low, to: vec![place] }, s);
                 return Ok(());
             }
@@ -1550,6 +1551,10 @@ impl Lowerer<'_> {
     }
 
     fn alter(&mut self, s: &Rc<Tree>) -> Result<()> {
+        // NOALTER of Micro Focus: "specify NOALTER if the program has no ALTER", and nothing more (HRCDRHCDIR16).
+        if !self.program.settings.flags.alter {
+            return error(s, "not supported: ALTER with NOALTER, whose page tells only that the program then has none (HRCDRHCDIR16)");
+        }
         for a in nodes(s) {
             let names = a.children_named("procedureName");
             let [from, to] = names.as_slice() else { return unsupported(s) };
@@ -1707,8 +1712,8 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
     if matches!(kind, Kind::Pointer(_)) || matches!(from, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
         return error(node, format!("this cannot be moved to {name}, as one of the two is a pointer"));
     }
-    if matches!(kind, Kind::Dbcs(_)) || from.is_dbcs() {
-        return match matches!(kind, Kind::Dbcs(_)) && from.is_dbcs() {
+    if matches!(kind, Kind::Dbcs(..)) || from.is_dbcs() {
+        return match matches!(kind, Kind::Dbcs(..)) && from.is_dbcs() {
             true => Ok(()),
             false => error(node, format!("not supported: this MOVE to {name}, as the code page of DBCS characters is not known")),
         };

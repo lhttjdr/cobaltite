@@ -1,0 +1,7 @@
+id: HRDBRHESQL0Ra
+page: HRDBRHESQL0R ROLLBACK, of Visual COBOL and Enterprise Developer 3.0
+versions: 3.0
+place: procedure
+note: without AT, which 4.0 adds
+---
+EXEC SQL ROLLBACK [ WORK | TRAN | TRANSACTION ] [ RELEASE | TO [ SAVEPOINT ] name ] END-EXEC

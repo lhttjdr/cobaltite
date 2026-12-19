@@ -1,6 +1,6 @@
 id: HRLHLHPDFB11IMG
 page: HRLHLHPDFB03 RELEASE 文
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: procedure
 template: {}.
 note: the record is that of FN1, which the test declares with FD; a sort file is what the rules ask for (HRLHLHPDFB03), which the parser does not check.

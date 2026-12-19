@@ -64,6 +64,29 @@ fn directives_from_outside() {
     let _ = std::fs::remove_dir_all(&folder);
 }
 
+
+/// SOURCEFORMAT counts when the source is read; of its formats FIXED, FREE, VARIABLE and TERMINAL
+/// (HRCDRHCDIR63) TERMINAL is not read here, so it is refused, in `$SET` and from outside the source,
+/// rather than the source being read in another format.
+#[test]
+fn source_formats_which_are_not_read() {
+    let a = program("A", "01 B PIC 9.", "DISPLAY B");
+    let with = |outside: &[&str], source: &str| {
+        let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
+        let directives = std::sync::Arc::new(Directives::gather(&std::env::temp_dir(), None, &lines).unwrap());
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        let m = analyze(&results.tree.unwrap(), Options { directives, ..Options::of(Dialect::MicroFocus) });
+        m.programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    let refused = "as only the formats FIXED, FREE and VARIABLE are read here (HRCDRHCDIR63)";
+    for told in [with(&["SOURCEFORMAT\"TERMINAL\""], &a), with(&[], &format!("      $SET SOURCEFORMAT\"TERMINAL\"\n{a}"))] {
+        assert!(told.iter().any(|t| t.contains("SOURCEFORMAT\"TERMINAL\"") && t.contains(refused)), "{told:?}");
+    }
+    for told in [with(&["SOURCEFORMAT\"VARIABLE\""], &a), with(&["SOURCEFORMAT(free)"], &a), with(&[], &format!("      $SET SOURCEFORMAT\"FIXED\"\n{a}"))] {
+        assert!(!told.iter().any(|t| t.contains("SOURCEFORMAT")), "{told:?}");
+    }
+}
 /// It is not certain that this matters.
 #[test]
 fn what_is_not_supported() {

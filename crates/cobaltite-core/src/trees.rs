@@ -1,8 +1,9 @@
 //! Syntax trees (`koopa.core.trees`).
 
 use std::any::Any;
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::fmt;
+use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
 
 use crate::data::{Access, Data, Mark, NodeName, Position, Tag, TokenRef};
@@ -16,6 +17,7 @@ pub struct Tree {
     parent: RefCell<Weak<Tree>>,
     child_index: Cell<isize>,
     is_applied: Cell<bool>,
+    copybook: OnceCell<Box<PathBuf>>,
     access: Cell<Option<Access>>,
 }
 
@@ -27,6 +29,7 @@ impl Tree {
             parent: RefCell::new(Weak::new()),
             child_index: Cell::new(-1),
             is_applied: Cell::new(false),
+            copybook: OnceCell::new(),
             access: Cell::new(None),
         })
     }
@@ -41,6 +44,17 @@ impl Tree {
     /// missing, or without preprocessing.
     pub fn is_applied(&self) -> bool {
         self.is_applied.get()
+    }
+
+    /// Notes the file which the preprocessor took for this COPY statement, so that what is
+    /// told about the statement names the file which the text after it came from.
+    pub fn set_copybook(&self, file: &Path) {
+        _ = self.copybook.set(Box::new(file.to_path_buf()));
+    }
+
+    /// The file which the preprocessor took for this COPY statement, if it took one.
+    pub fn copybook(&self) -> Option<&Path> {
+        self.copybook.get().map(|f| f.as_path())
     }
 
     pub fn data(&self) -> &Data {

@@ -1,6 +1,11 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/cobaltite-cli", "apps/cobaltite-gui/src-tauri", "apps/cobaltite-lsp"]
+# A copy of the crate oracle with scrollable cursors: vendor/oracle/README.cobaltite.md.
+exclude = ["vendor/oracle"]
+
+[patch.crates-io]
+oracle = { path = "vendor/oracle" }
 
 [workspace.package]
 version = "0.1.0"

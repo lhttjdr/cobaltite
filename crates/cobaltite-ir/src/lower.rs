@@ -9,7 +9,7 @@ use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
-use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, DbcsForm, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
 
@@ -244,7 +244,7 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
         }
     }
     if errors.is_empty() && agree_on_files(&mut out) {
-        errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]), p.rules.has_gnucobol_statuses || p.rules.lines_of_micro_focus)));
+        errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]), p.rewrites_lines)));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
@@ -475,8 +475,22 @@ fn program<'a>(
         l.fail(e);
         SqlArea::default()
     });
-    for e in wrong_files(&l.blocks, |f| l.files[f].as_ref(), l.rules.has_gnucobol_statuses || l.rules.lines_of_micro_focus) {
+    for e in wrong_files(&l.blocks, |f| l.files[f].as_ref(), rewrites_lines(&l.rules, &l.program.settings)) {
         l.fail(e);
+    }
+    // NOQUAL and NOQUALPROC of Micro Focus: the source has no qualified names, or no qualified procedure names
+    // (HRCDRHCDIR5B, 5C); what one does then the pages do not tell.
+    let flags = l.program.settings.flags;
+    for r in l.program.references.iter().filter(|r| !r.qualifiers.is_empty()) {
+        let is_procedure = matches!(r.outcome, Outcome::Resolved(Target { definition: Definition::Procedure(_), .. }));
+        let directive = match (flags.qual, flags.qual_proc) {
+            (false, _) => "NOQUAL",
+            (true, false) if is_procedure => "NOQUALPROC",
+            _ => continue,
+        };
+        let name = std::iter::once(&r.name).chain(&r.qualifiers).cloned().collect::<Vec<_>>().join(" OF ");
+        let text = format!("not supported: the qualified name {name}, with {directive}, whose page tells only that the source then has none (HRCDRHCDIR5B, 5C)");
+        l.fail(Error { position: position(&r.node), text });
     }
     if !l.errors.is_empty() {
         return Err(std::mem::take(&mut l.errors));
@@ -513,6 +527,8 @@ fn program<'a>(
         is_recursive,
         calls_statically: p.settings.calls_statically(),
         exit_closes_files: p.settings.rm == Some(false),
+        own_switches: p.settings.own_switches,
+        rewrites_lines: rewrites_lines(&l.rules, &p.settings),
         command_line_linkage: p.settings.command_line_linkage,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
@@ -914,9 +930,12 @@ impl<'a> Lowerer<'a> {
                 _ => (Area::Own, self.size),
             };
             let Some(layout) = item.layout else {
-                let picture = item.node.descendant(&["pictureClause", "pictureString"]).map(|p| upper(&p));
-                let text = match picture {
-                    Some(p) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8"),
+                let string = item.node.descendant(&["pictureClause", "pictureString"]);
+                // Why its picture is not understood.
+                let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
+                let text = match (string.map(|p| upper(&p)), why) {
+                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8"),
+                    (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ => format!("the length of {name} is not known"),
                 };
                 self.fail(Error { position: position(&item.node), text });
@@ -1116,7 +1135,7 @@ impl<'a> Lowerer<'a> {
             ref u if self.pointer_usage(u).is_some() => self.everywhere(i, vec![0; size]),
             _ => match self.kind_of(i) {
                 Ok(k) if k.numeric_editing().is_some() && !self.program.settings.osvs => self.everywhere(i, vec![charset::local(b' '); size]),
-                Ok(Kind::Dbcs(_)) => {
+                Ok(Kind::Dbcs(..)) => {
                     let name = item.name.clone().unwrap_or_default();
                     Err(Error { position: position(&item.node), text: format!("not supported: {name}, a DBCS item without a VALUE with INIT-BY-TYPE, as its page does not tell what such items have (GUID-FC6FFD2F)") })
                 }
@@ -1237,7 +1256,7 @@ impl<'a> Lowerer<'a> {
             _ => {}
         }
         // [MF] An item of class DBCS has a DBCS literal (HRLHLHDBCS0X).
-        let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_))).then_some(false));
+        let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_), _)).then_some(false));
         let lowered = (|| -> Result<Operand> { Ok(match (self.floating_literal(one), &*kind) {
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
             (Some(_), _) if self.rules.is_limited() => {
@@ -1261,10 +1280,11 @@ impl<'a> Lowerer<'a> {
                 Some((*kind).clone())
             }
             Kind::Floating(_) => return error(&clause, "a number needs a numeric VALUE"),
-            Kind::Dbcs(None) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
-            Kind::Dbcs(Some(_)) => match &literal {
-                Operand::Text(_) if is_dbcs_literal => Some((*kind).clone()),
-                Operand::Figurative(Figurative::Space) => Some((*kind).clone()),
+            Kind::Dbcs(None, _) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
+            // Not edited, nor put to the right.
+            Kind::Dbcs(Some(space), _) => match &literal {
+                Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
+                Operand::Figurative(Figurative::Space) => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
                 _ => return error(&clause, "an item of class DBCS needs a DBCS literal or SPACE as its VALUE (HRLHLHDBCS0X, HRLHLHDBCS01U777)"),
             },
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) => {
@@ -1563,7 +1583,7 @@ impl<'a> Lowerer<'a> {
         let what = match &kind {
             _ if !self.is_ebcdic() => None,
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
-            Kind::Dbcs(_) => Some("DBCS items"),
+            Kind::Dbcs(..) => Some("DBCS items"),
             _ => None,
         };
         match what {
@@ -1752,6 +1772,14 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// Editing where the currency symbol of `picture` stands for a currency string of PICTURE SYMBOL.
+    pub fn with_currency_string(&self, editing: Editing, picture: &str) -> Editing {
+        match self.program.pictures.currency_string(picture) {
+            Some((symbol, string)) => editing.with_currency_string(symbol, string.as_bytes()),
+            None => editing,
+        }
+    }
+
     /// What an item with a picture holds, or why that is not supported.
     pub fn kind_by_picture(
         &self,
@@ -1761,8 +1789,11 @@ impl<'a> Lowerer<'a> {
         justified: bool,
     ) -> std::result::Result<Kind, String> {
         let comma = self.program.pictures.decimal_point_is_comma;
-        let numeric =
-            || Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(Kind::Edited);
+        // NOBWZSTAR of Micro Focus: BLANK WHEN ZERO does not count for a picture with `*` (HRCDRHCDIR1L).
+        let blank_when_zero = blank_when_zero && (self.program.settings.flags.bwz_star || !picture.text.contains('*'));
+        let numeric = || {
+            Editing::numeric(&picture.text, picture.digits, picture.scale, comma, blank_when_zero).map(|e| Kind::Edited(self.with_currency_string(e, &picture.text)))
+        };
         Ok(match picture.category {
             Category::Numeric if picture.digits > self.rules.max_digits => {
                 return Err(format!("has more than {} digits", self.rules.max_digits));
@@ -1989,4 +2020,9 @@ pub(crate) fn source_of(operand: &Operand) -> Source<'_> {
         Operand::Number(n, digits) => Source::Literal(*n, *digits),
         Operand::Figurative(f) => Source::Figurative(f),
     }
+}
+
+/// A LINE SEQUENTIAL file can be opened I-O, see `Program::rewrites_lines`.
+fn rewrites_lines(rules: &Rules, settings: &cobaltite_rules::options::Settings) -> bool {
+    rules.has_gnucobol_statuses || rules.lines_of_micro_focus && settings.flags.rewrite_ls
 }

@@ -61,6 +61,7 @@ impl CobolProject for BasicCobolProject {
         _text_name: &str,
         _library_name: Option<&str>,
         _source_file: Option<&Path>,
+        _first: crate::copybooks::FirstFolder,
         _extensions: &crate::copybooks::Extensions,
     ) -> Result<Option<PathBuf>, String> {
         Ok(None)

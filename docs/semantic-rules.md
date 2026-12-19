@@ -383,6 +383,8 @@ all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 extend. What each rule means is told in
 [run.rs](../crates/cobaltite-rules/src/run.rs).
 
+### Options in the source
+
 Options in the source, such as `CBL TRUNC(BIN)`, change the rules of the program they are for, see
 [options.rs](../crates/cobaltite-rules/src/options.rs). They win over all rule files, and the evidence of the rule is then that of the
 option. [This is what they do](compatibility.md#options-in-the-source). These values are for options of IBM, and can also be
@@ -393,29 +395,37 @@ in a file:
 - `integer-dates = "lilian"`: the day 1 of functions is 15 October 1582, and not 1 January 1601, for `INTDATE(LILIAN)`.
 - `quote = "apostrophe"`: what the figurative constant `QUOTE` is, for `APOST`.
 
+### The COBOL 85 standard
+
 [ISO1985](../crates/cobaltite-rules/rules/ISO1985.toml) is for `--dialect ISO:1985`, the COBOL 85
-standard. It has what the standard tells, with the page of each rule in
-[its text](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf), and where that leaves something
-to compilers it extends `GC`, with `open` as evidence. The amendment for functions is not in that text. This is not the same as `cobc -std=cobol85`. By the programs of `probe` that
-has only three of the rules in `run` otherwise than cobc by default: `independent-segments`, which then is as in
-the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
-[still fail with it](todo.md#the-cobol-85-test-suite).
+standard.
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 60 of the 63, most from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 3 are not known, and the file
-says why, as for `display-numbers`, which is known only in part. Each rule, known or not, is pinned by a test:
-the programs of `crates/cobaltite-rules/probe` are executed with these rules and have to give their values, or be
-refused where they are not known, and `every_rule_of_micro_focus_is_tested` in
-`crates/cobaltite-interp/tests/micro_focus_probes.rs` fails for a rule without a probe or a test, with its page or
-what was checked. Few programs depend on these. They are refused, with the
-name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
+- It has what the standard tells, with the page of each rule in
+  [its text](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf), and where that leaves
+  something to compilers it extends `GC`, with `open` as evidence.
+- The amendment for functions is not in that text.
+- This is not the same as `cobc -std=cobol85`. By the programs of `probe` that has only three of the
+  rules in `run` otherwise than cobc by default: `independent-segments`, which then is as in the
+  standard, `data-without-value` and `files.assigned-name`.
+- Four tests of the COBOL 85 test suite [still fail with it](todo.md#the-cobol-85-test-suite).
 
-What is still not known for Micro Focus, after all the manuals here were searched (the Japanese Language References of
-Visual COBOL and Enterprise Developer 3.0 to 11.0; Net Express 3.0, 3.1 and 4.0, and 5.0 with
-its statements; Server Express 1.0, 2.0 with its Programmer's Guide, File Handling and Error
-Messages, 2.2 SP1, all of 4.0 SP2 (Language Reference, Programmer's Guide, File Handling, Error Messages and the directives), and 5.0; Object COBOL 4.1 with its Programmer's Guide, and 4.1.20 for UNIX;
-COBOL for UNIX on HP MPE/iX 5.0; the pages here of Net Express 5.1 and 6.0, Server Express 5.1 and 6.0, Enterprise Developer 2.1,
-REUZE Developer 6.0 and Studio Enterprise Edition 6.0 for UNIX. Mainframe Express is not here):
+### Micro Focus
+
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 60 of the 63, most
+from the manuals of Visual COBOL 8.0 and with its default directives.
+
+- Each tells the page where it is.
+- The other 3 are not known, and the file says why, as for `display-numbers`, which is known only
+  in part. Few programs depend on these. They are refused, with the name of the rule, and all
+  others are executed.
+- Each rule, known or not, is pinned by a test: the programs of `crates/cobaltite-rules/probe` are
+  executed with these rules and have to give their values, or be refused where they are not known,
+  and `every_rule_of_micro_focus_is_tested` in `crates/cobaltite-interp/tests/micro_focus_probes.rs`
+  fails for a rule without a probe or a test, with its page or what was checked.
+
+There are no such rules for Fujitsu and Hitachi.
+
+What is still not known for Micro Focus, after all the manuals here were searched:
 
 - Whether a program in another one has its own `SORT-RETURN` (`sort.sort-return`). Only `JSON-CODE` and `JSON-STATUS`
   are told to be `GLOBAL` in the outermost program (HRLHLHCLANU020).
@@ -429,16 +439,30 @@ REUZE Developer 6.0 and Studio Enterprise Edition 6.0 for UNIX. Mainframe Expres
   of Object COBOL 4.1, 1.4, and the User Guide of HP MPE/iX), with 2 digits in the exponent only (1.3 of the Programmer's Guide of Server Express 2.0), and the result of an operation in floating point is
   always rounded (Net Express 4.0, lrpdf6), but not with which precision the operations are done.
 
-Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at the end is
-concluded from the separate sign, and so done.
+Programs which depend on these are refused. That positive numbers of USAGE `DISPLAY` have a `+` at
+the end is concluded from the separate sign, and so done.
+
+The manuals searched:
+
+- the Japanese Language References of Visual COBOL and Enterprise Developer 3.0 to 11.0;
+- Net Express 3.0, 3.1 and 4.0, and 5.0 with its statements;
+- Server Express 1.0, 2.0 with its Programmer's Guide, File Handling and Error Messages, 2.2 SP1,
+  all of 4.0 SP2 (Language Reference, Programmer's Guide, File Handling, Error Messages and the
+  directives), and 5.0;
+- Object COBOL 4.1 with its Programmer's Guide, and 4.1.20 for UNIX;
+- COBOL for UNIX on HP MPE/iX 5.0;
+- the pages here of Net Express 5.1 and 6.0, Server Express 5.1 and 6.0, Enterprise Developer 2.1,
+  REUZE Developer 6.0 and Studio Enterprise Edition 6.0 for UNIX.
+
+Mainframe Express is not here.
 
 Twelve rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
 - `files.length-of-record = "micro-focus"`: files with records of different lengths have headers of their own.
-- `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files. `"by-records"`:
-  as `"all-records"`, but `RECORD CONTAINS` with one number does not give records which are described with different
-  lengths the same one (`RECMODE"OSVS"`, HRCDRHCDIR5H).
+- `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files.
+  - `"by-records"`: as `"all-records"`, but `RECORD CONTAINS` with one number does not give records
+    which are described with different lengths the same one (`RECMODE"OSVS"`, HRCDRHCDIR5H).
 - `files.advancing-names = "as-after-1"`: `ADVANCING` with `C01` to `C12`, `S01` to `S05` or `CSP` acts as
   `AFTER ADVANCING 1 LINE`, also where the statement says `BEFORE`, as on DOS, Windows and OS/2 of Object
   COBOL 4.1 (its Programmer's Guide, `prdevc.htm`).
@@ -448,27 +472,36 @@ Twelve rules have values which are only for Micro Focus:
   feed, and nothing comes before the first one.
 - `comp-5 = "wraps"`, for `COMP-5` and `COMP-X`: they get negative numbers as the complement of two, even if the
   picture has no sign, and whether there is a size error is by the digits of the picture.
-- `comp-5-moves = "as-others"`: a `MOVE` to a `COMP-5` item stores the number as other statements do. `TRUNC"ACU"` makes
-  it `"picture"`: the number is cut to the digits of the picture, in decimal, see
-  [compatibility](compatibility.md#options-in-the-source). The others have `"as-others"` too.
+- `comp-5-moves = "as-others"`: a `MOVE` to a `COMP-5` item stores the number as other statements do.
+  - `TRUNC"ACU"` makes it `"picture"`: the number is cut to the digits of the picture, in decimal,
+    see [compatibility](compatibility.md#options-in-the-source).
+  - The others have `"as-others"` too.
 - `screens = "micro-focus"`: `ACCEPT` and `DISPLAY` for places on the screen, and the `SCREEN SECTION`.
   See [what is known of them](compatibility.md#the-screen-of-micro-focus).
 - `environment = "micro-focus"`: [the command line and the environment](compatibility.md#the-command-line-and-the-environment).
-- `files.line-sequential = "micro-focus"`: `LINE SEQUENTIAL` files as with its default run-time switches, which put a NUL
-  before each control character; tabs which are read become spaces; and such files can be opened `I-O`, see
-  [compatibility](compatibility.md#line-sequential-files-of-micro-focus). The others have `as-bytes`: control
-  characters are data, as the manual of IBM tells.
-- `files.missing-for-update = "created"`: `OPEN I-O` and `EXTEND` take a file which is neither `OPTIONAL` nor `NOT OPTIONAL`
-  as `OPTIONAL`, and make it with the status 05 if it is not there, as the default directive `OPTIONAL-FILE` has it.
-  `NOOPTIONAL-FILE` gives `"error-for-i-o"`: then `I-O` gives 35, and `EXTEND` of such a file is refused, as the manual
-  makes the file in `OPEN` but the directive tells otherwise. The others have `"error"`, 35 for both.
-- `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers. There is no decimal point. Binary numbers have
-  a sign in front if they can have one, also a `+`, and those of USAGE `DISPLAY` have it at the end: `12345-`. `COMP` has the digits of its picture, and `COMP-5` one more:
-  512 in a `PIC S9(9)` is `+000000512` or `+0000000512`. `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.
-  `PIC X(n) COMP-5` has the digits of the integer item which the USAGE clause makes it the same as, "2, 4, 7, 9, 12,
-  14, 16 or 18 decimal digit positions" for 1 to 8 bytes (lrpdf4 of Net Express 3.0 to 4.0, HRLHLHPDF40Q), so
-  `PIC X(4) COMP-5` shows 10 digits, as `PIC 9(9) COMP-5` does. These digits are only for `DISPLAY`: the item holds all that its
-  bytes hold, as a PIC X COMP-X item gets the statuses 254 and 255 (pracon of Server Express 2.0).
+- `files.line-sequential = "micro-focus"`: `LINE SEQUENTIAL` files as with its default run-time
+  switches, which put a NUL before each control character; tabs which are read become spaces; and
+  such files can be opened `I-O`, see
+  [compatibility](compatibility.md#line-sequential-files-of-micro-focus).
+  - The others have `as-bytes`: control characters are data, as the manual of IBM tells.
+- `files.missing-for-update = "created"`: `OPEN I-O` and `EXTEND` take a file which is neither
+  `OPTIONAL` nor `NOT OPTIONAL` as `OPTIONAL`, and make it with the status 05 if it is not there, as
+  the default directive `OPTIONAL-FILE` has it.
+  - `NOOPTIONAL-FILE` gives `"error-for-i-o"`: then `I-O` gives 35, and `EXTEND` of such a file is
+    refused, as the manual makes the file in `OPEN` but the directive tells otherwise.
+  - The others have `"error"`, 35 for both.
+- `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers.
+  - There is no decimal point.
+  - Binary numbers have a sign in front if they can have one, also a `+`, and those of USAGE
+    `DISPLAY` have it at the end: `12345-`.
+  - `COMP` has the digits of its picture, and `COMP-5` one more: 512 in a `PIC S9(9)` is
+    `+000000512` or `+0000000512`.
+  - `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.
+  - `PIC X(n) COMP-5` has the digits of the integer item which the USAGE clause makes it the same
+    as, "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (lrpdf4 of Net
+    Express 3.0 to 4.0, HRLHLHPDF40Q), so `PIC X(4) COMP-5` shows 10 digits, as `PIC 9(9) COMP-5`
+    does. These digits are only for `DISPLAY`: the item holds all that its bytes hold, as a PIC X
+    COMP-X item gets the statuses 254 and 255 (pracon of Server Express 2.0).
 
 The manual only tells of the last, and that the sign is a separate one. The rest was seen in the vendor's forum, and [MF-run](../crates/cobaltite-rules/rules/MF-run.toml)
 says where. What is shown of `COMP-3` with a sign, and of `COMP-X`, is still not known. Programs
@@ -486,25 +519,41 @@ display-comp-5 = "as-described"
 
 Up to level 12 (`syntax = "MF:12"`) the communication module is there without it; for a program of a later level which needs it, add `communication = "standard"`.
 
-`dbcs-environment` tells whether the run is in a double-byte environment, which is the system's and not the
-compiler's: `isDBCSEnvironment` of Base "Answer true if we are in a DBCS environment otherwise return false"
-(clbase14), which base.cbl of Personal COBOL for Windows 1.1 asks `CBL_GET_OS_INFO`, and on UNIX the locale is
-`LANG`, with its codepage (cyaenv of Server Express 4.0 SP2). All dialects have `"system"`: then
-`isDBCSEnvironment` and `DBCSCharacterArray` are refused, and the message names the rule. With
-`dbcs-environment = false`, `isDBCSEnvironment` answers false, and `DBCSCharacterArray` is still refused: "It is
-illegal to create instances of DBCSCharacterArray in a single-byte environment" (cldbar00), and no page tells what
-follows. With `true`, it answers true; `DBCSCharacterArray` is refused all the same, as a character has one byte or
-two (cldbar0l, cldbar0i) by the code set of the locale, such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01),
-which no page of the class library names, and Personal COBOL 1.1 has no source of `DBCSCharacterArray`.
-Where the class library of Personal COBOL 1.1 does otherwise in a double-byte environment, as picx.cbl of
-cobolpicx and chararry.cbl of `CharacterArray` do by `dbcsEnvironmentStatus`, `false` executes the single-byte way,
-`true` refuses it, and `"system"` executes it only where the bytes it reads have none of x"80" or more, which are
-single-byte in every code set, see [cobolpicx](compatibility.md#object-oriented-cobol-of-micro-focus).
+### The double-byte environment of Micro Focus
+
+`dbcs-environment` tells whether the run is in a double-byte environment, which is the system's and
+not the compiler's: `isDBCSEnvironment` of Base "Answer true if we are in a DBCS environment
+otherwise return false" (clbase14), which base.cbl of Personal COBOL for Windows 1.1 asks
+`CBL_GET_OS_INFO`, and on UNIX the locale is `LANG`, with its codepage (cyaenv of Server Express
+4.0 SP2).
+
+- All dialects have `"system"`: then `isDBCSEnvironment` and `DBCSCharacterArray` are refused, and
+  the message names the rule.
+- With `dbcs-environment = false`, `isDBCSEnvironment` answers false, and `DBCSCharacterArray` is
+  still refused: "It is illegal to create instances of DBCSCharacterArray in a single-byte
+  environment" (cldbar00), and no page tells what follows.
+- With `true`, it answers true; `DBCSCharacterArray` is refused all the same, as a character has
+  one byte or two (cldbar0l, cldbar0i) by the code set of the locale, such as Shift-JIS or EUC in
+  Japanese (cyswit, lhedbc01), which no page of the class library names, and Personal COBOL 1.1
+  has no source of `DBCSCharacterArray`.
+
+Where the class library of Personal COBOL 1.1 does otherwise in a double-byte environment, as
+picx.cbl of cobolpicx and chararry.cbl of `CharacterArray` do by `dbcsEnvironmentStatus`:
+
+- `false` executes the single-byte way;
+- `true` refuses it;
+- `"system"` executes it only where the bytes it reads have none of x"80" or more, which are
+  single-byte in every code set, see [cobolpicx](compatibility.md#object-oriented-cobol-of-micro-focus).
+
+### The screen of GnuCOBOL
 
 `screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with
-[tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol). `GC+IBM` and
-`GC+MF` have `screens = "not-supported"`, as cobc shows other things with `-std=ibm` and `-std=mf` and these were not
-looked into.
+[tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol).
+
+`GC+IBM` and `GC+MF` have `screens = "not-supported"`, as cobc shows other things with `-std=ibm`
+and `-std=mf` and these were not looked into.
+
+### Limits of the rules
 
 - Programs are only executed if all rules are known which they depend on, and the message names
   those which are missing. For 12 of the rules it is found out whether a program does, see

@@ -1,6 +1,6 @@
 id: HRLHLHRWRI25IMG
 page: HRLHLHRWRI17 GENERATE 文 (報告書作成機能)
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 ---
 GENERATE { data-name-1 | report-name-1 }

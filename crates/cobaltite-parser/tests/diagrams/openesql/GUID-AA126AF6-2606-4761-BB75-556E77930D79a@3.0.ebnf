@@ -1,0 +1,12 @@
+id: GUID-AA126AF6-2606-4761-BB75-556E77930D79a
+page: GUID-AA126AF6-2606-4761-BB75-556E77930D79 SET host_variable, of Visual COBOL and Enterprise Developer 3.0
+versions: 3.0
+place: procedure
+note: without AT, which 4.0 adds
+note: the diagram ends in `END EXEC`, END-EXEC elsewhere. It draws `=` after the host variable, which the example `set :myhostvar option date EUR` of the page does not have with OPTION; the page also allows `=` between an option and its parameter. CURRENT DATABASE is drawn with an empty optional part, which the page does not explain; it is left out
+---
+EXEC SQL SET :host_variable
+  { "=" { CURRENT CONNECTION | CURRENT DATABASE }
+  | [ "=" ] OPTION { { DATE | TIME } [ "=" ] { USA | EUR | JIS | ODBC | EXTERNAL | ISO | DEFAULT }
+                   | { DATEDELIM | TIMEDELIM | TSTAMPSEP } [ "=" ] char
+                   | DETECTDATE [ "=" ] { CLIENT | SERVER | OFF } } } END-EXEC

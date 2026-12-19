@@ -1,0 +1,7 @@
+id: HRDBRHESQL0Na
+page: HRDBRHESQL0N QUERY ODBC, format 1
+versions: 2.1-12.0
+place: procedure
+---
+EXEC SQL QUERY ODBC { COLUMN | COLUMNS } [ QUALIFIER qualifier_name ] [ OWNER owner_name ]
+  [ TABLENAME table_name ] [ COLUMNNAME column_name ] END-EXEC

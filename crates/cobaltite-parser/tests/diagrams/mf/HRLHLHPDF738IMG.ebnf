@@ -1,6 +1,6 @@
 id: HRLHLHPDF738IMG
 page: HRLHLHPDF711 NUMVAL-C
-versions: 3.0-11.0
+versions: 3.0-12.0
 image: 3.0 | lrpdf738
 image: 4.0 | lrpdf738
 check: numval-c | the argument of NUMVAL-C, a string at run time, with cs the currency sign, here `$` as argument-2 gives it; commas only before the point (HRLHLHPDF711)

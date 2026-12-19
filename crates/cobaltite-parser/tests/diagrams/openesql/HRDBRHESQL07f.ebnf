@@ -1,6 +1,6 @@
 id: HRDBRHESQL07f
 page: HRDBRHESQL07 CONNECT, format 6
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 ---
 EXEC SQL CONNECT USING input_connection [ AS db_name ] [ WITH [ NO ] PROMPT ]

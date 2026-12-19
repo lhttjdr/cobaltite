@@ -1,0 +1,256 @@
+# 查找记录
+
+[English](../evidence.md) · 简体中文 · [日本語](../ja/evidence.md)
+
+文档中说某个页面或手册找不到时，这个文件保存查找的记录：查过的文件夹、镜像和 URL，它们的回应，以及查找的时间。结论在 [compatibility.md](compatibility.md) 和 [compatibility-notes.md](compatibility-notes.md) 中；这里的每一节都由它所属的段落链接过来。
+
+<a id="mf-pointer-dereferencing"></a>
+
+## Micro Focus：Pointer Dereferencing（10.0）
+
+该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）哪里都读不到（2026-12-17）。结论：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
+
+- `reference/micro-focus/` 的 55 个文件夹里都没有，Visual COBOL 和 Enterprise Developer 10.0、11.0 整个日文帮助的目录（`toc.tsv`）里也没有。
+- amc 的 VC100、VC110、ED100、ED110 返回 404。
+- microfocus.com（www、不带 www 和 origin-www，路径 vc100、vc110、ed100）返回 404 或 444，自动抓取返回 403。
+- 10252761.microfocus.com 已无法解析。
+- Wayback Machine 对 39 个 URL 都没有存档。
+- docs.rocketsoftware.com 没有该页面。
+- archive.today 要求验证码，未尝试。
+
+<a id="mf-reserved-words-13-15"></a>
+
+## Micro Focus：级别 13 至 15 的保留字表
+
+找不到 Net Express 6.0 SP1、5.1 WrapPack 5、Studio Enterprise Edition 6.0 或 Visual COBOL R1 的表。结论：[compatibility-notes.md，注 5](compatibility-notes.md#note-5)。
+
+2026-12-17 查找过：
+
+- microfocus.com：`documentation/` 下的 `net-express/nx60`、`nx60sp1`、`nx60sp2`、`nx51ws02` 至 `nx51ws06`、`server-express/sx51`、`sx51ws05`、`sx60`、`sx60sp1`、`studio-enterprise-edition/see60`、`visual-cobol/vcr1`、`vcr2`、`reuze/51`、`60`、`60sv` 的 `lhares01.htm` 都返回 404。
+- Wayback Machine：`supportline.microfocus.com/documentation/books/` 下的 `nx51ws02` 至 `nx51ws06`、`nx60`、`nx60sp1`、`nx60sp2`、`sx51ws02`、`sx51ws05`、`sx60`、`sx60sp1`、`se60`、`see60`、`studio60`、`vcr1` 至 `vcr3`、`vc20` 至 `vc22`、`ed20`、`ed21`、`mx31` 至 `mx40` 的 `lhares01.htm` 和 `HRLHLHARES01.html` 都没有，其他页面都在的 infocenter `com.microfocus.eclipse.infocenter.studee60ux` 中也没有。
+- amc：只有 `ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`。
+
+2026-12-18 又查了以下各处，都没有找到：
+
+- docs.rocketsoftware.com 上 7.0 至 12.0 共 44 本书的「Resolving conflicts between reserved keywords and data item names」主题，它们给出指南的列表（Visual COBOL 的书）或者没有列表（Enterprise Developer 的书）。
+- docs.rocketsoftware.com 没有 7.0 以前的书（其 map 列表），9.0 以后也没有日文的书。
+- amc 对 `VC20` 至 `VC23`、`VC22U1`、`VC22U2`、`VCR3`、`VCR4`、`VC2010`、`VC2010R4`、`VC110U1`、`NX60SP1`、`NE60SP1`、`SX60SP1`、`SEE60SP1` 以及 `VC120`、`VC12`、`ED120`、`ED12` 返回 404。
+- 在 Wayback Machine 中，microfocus.com/documentation 下的保留字页面只有 Net Express 3.0 和 3.1 以及 Server Express 1.0 和 2.0 的。`supportline.microfocus.com/documentation/books/nx60/` 没有 `lhares01`（其 `lha` 页面只有 `lhacha01`）；`nx60sp1`、`sx60`、`sx60sp1`、`nx51ws05` 和 `sx51ws05` 完全没有 `lh` 页面。
+- Studio Enterprise Edition 6.0 SP1 和 SP2 的帮助文件（`SEWin60SP1.chm` 等）在 5 MiB 处被截断，在语言参考之前。
+- 6.0 SP1 中 `MF` 指令（其 HRCDRHCDIR4E）的级别只到 12。
+- microfocus.com 把文档页面转到 opentext.com。
+
+<a id="mf-reserved-words-server-express"></a>
+
+## Micro Focus：Server Express 4.0 和 5.1 的保留字表
+
+不带服务包的 Server Express 4.0 和 5.1 在这里没有表（2026-12-17）。结论：[compatibility-notes.md，注 5](compatibility-notes.md#note-5)。
+
+- Wayback Machine 在 supportline 和 microfocus.com 上都没有 `sx40`、`sx40sp1`、`sx51` 或 `sx51ws02` 的 `lrares.htm` 或 `lhares01.htm`。
+- amc 上，`SE40SP0`、`SE40GA`、`SE51WS2`、`SE60`、`SE60SP1`、`NE50`、`NE51`、`NE60`、`NX60`、`SEE60`、`VCR1` 到 `VCR4` 和 `ED20` 下的 `lhares01.htm`，`SE40`、`SE51`、`SE60` 的 `books/` 下的同名文件，以及 `SE60`、`VCR1`、`ED20` 的 `html/` 下的 `HRLHLHARES01.html` 都返回 404。
+- 只有 `SE40`（4.0 SP1）、`SE50` 和 `SE51` 有，即注 5 中说的那些表。
+
+<a id="mf-reserved-words-10-11"></a>
+
+## Micro Focus：10.0 和 11.0 当年的英文保留字表
+
+没有找到 10.0 或 11.0 当年的英文表（2026-12-18）。结论：[compatibility-notes.md，注 5](compatibility-notes.md#note-5)。
+
+- Wayback Machine 中 microfocus.com 的 `vc100` 没有保留字表的页面，`vc110` 和 `ed110` 什么都没有。
+- 10.0 的帮助文件在 5 MiB 处被截断，在语言参考之前。
+- docs.rocketsoftware.com 只有空页面，其 API 也没有更早的版本。
+
+<a id="mf-functions-level-9"></a>
+
+## Micro Focus：级别 9 的内部函数
+
+找到 HP 为 MPE/iX 5.0 重印的语言参考之前查过的来源（2026-12-17）。结论：[compatibility.md](compatibility.md#执行程序)。
+
+- 这里的手册（Server Express 4.0 SP2、Object COBOL 4.1、DG/UX 版 COBOL 4.0.5 的变更说明，其中 V3.1 和 V3.2 的部分没有提到函数，只指向这两个版本的 Getting Started）。
+- amc.rocketsoftware.co.jp 的手册，以及 Wayback Machine 中该网站的全部内容（没有早于 Net Express 4.0 和 Server Express 2.2 的）。
+- archive.org，其中“Micro Focus COBOL for DOS, Windows and OS/2”（1993）只能借阅，不提供文本。
+- Microsoft COBOL 4.5 和 5.0 的磁盘。
+- dos-help.soulsphere.org 上 Microsoft COBOL 5.0 的帮助，它是级别 8。
+- bitsavers，没有 Micro Focus 的文件夹。
+
+<a id="hitachi-functions"></a>
+
+## Hitachi：標準仕様編和函数名
+
+没有找到《COBOL2002 言語 標準仕様編》，也没有手册提到列出的以外的函数。结论：[compatibility.md](compatibility.md#执行程序)，`HITACHI` 的函数。
+
+为找標準仕様編查过的地方（2026-12-17）：
+
+- itpfdoc.hitachi.co.jp 上 3021-3-604（版次 -00 到 -70）、3020-3-D44（版次 A0 到 Z0 和 10 到 60）和 4010-1J-804（-10 到 -30）的 PDF，都没有。
+- ユーザーズガイド（3020-3-D62）和使用の手引（3000-3-D08、3021-3-602-30 和 -40）中关于函数的页面。
+- NDL Search，只有《COBOL2002解説》；CiNii Books，没有。
+
+为找函数名再查过的地方（2026-12-18）：
+
+- 使用の手引 手引編 3021-3-602-50。
+- itpfdoc.hitachi.co.jp 上的 HTML 手册，使用の手引 操作編（3021-3-603-40）、操作ガイド（3021-3-601-60）和 Cosminexus連携機能ガイド（3021-3-606-50）的全部页面。
+- 3021-3-604（-00 到 -80）和 3020-3-D44 的 HTML 版，都没有。
+- 日立关于 ISO 标准的页面（`function_iso.html`），只提到 2014 的 `TRIM`。
+- 它们没有提到上面以外的函数。
+
+又查了一次（2026-12-18）：
+
+- 这里的拡張仕様編旧版（3020-3-D45-Q0，对应 01-02 至 03-05，以及 3021-3-605-40 和 -50）和使用の手引 3021-3-602-30 的全部文字：没有别的名称（25.5.5 中的 `NCHARPOS` 是数据项）。
+
+<a id="invalid-zoned-search-terms"></a>
+
+## IBM 和 Micro Focus：字符不是数字的数
+
+2026-12-17 在网上查找 IBM 和 Micro Focus 如何处理这类数时用的检索词。找到的内容：[compatibility.md](compatibility.md#字符不是数字的数)。
+
+- "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"
+- "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"
+- "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"
+- "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"
+- "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"
+- "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"
+- "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"
+- "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
+- "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
+
+<a id="mf-xml-extensions"></a>
+
+## Micro Focus：XML 扩展的副本
+
+没有资料给出 `lixmlall.cpy`、`lixmlrpl.cpy` 和 `lixmldef.cpy` 的文本或 xmlif 的入口点。结论：[compatibility.md](compatibility.md#xml-和-json)。
+
+2026-12-17 搜索过：
+
+- 本地手册。
+- 网络（"lixmlrpl.cpy" "XML EXPORT FILE" REPLACE CALL；PREXML numeric data trailing spaces）。
+- extend ACUCOBOL-GT 9.2.5 的页面 "COPY Files Simplify Coding"（拒绝程序访问）。
+- RM/COBOL 的指南。
+
+<a id="mf-xml-four-points"></a>
+
+## Micro Focus：XML 的四个未决点
+
+没有资料能解决 Micro Focus 的 `XML PARSE` 和 `XML GENERATE` 的四个未决点（原生代码中 `XMLSS` 的引用；`hex.` 元素中字母的大小写；空元素；接收项不是 national 时的声明，以及以 `xml` 开头的名字）。结论：[compatibility.md](compatibility.md#micro-focus-的-xml)。
+
+这四点在网上搜索过（2026-12-17）：
+
+- `Micro Focus XMLPARSE XMLSS native code entity reference "ATTRIBUTE-CHARACTER" OR "CONTENT-CHARACTERS" "&amp;" event` 和 `Visual COBOL XMLSS native "XMLPARSE" "COMPAT" "XMLSS" difference entity reference content characters Micro Focus documentation` 只找到 Micro Focus 的 PL/I 页面、IBM 的页面，以及又一次 GUID-958A71F1：microfocus.com 上 Visual COBOL 6.0 的英文页（这里返回 403）和 amc.rocketsoftware.co.jp 上 Enterprise Developer 5.0 的页面，后者说引用在 `XMLSS` 加托管 COBOL 时与文本合并。搜索的摘要说的是 `XMLSS` 或 JVM，但页面写的是 `XMLSS` 并且 JVM（Visual COBOL 11.0）或托管 COBOL（Enterprise Developer 5.0）。
+- `Visual COBOL "XML GENERATE" "hex." element name hexadecimal uppercase lowercase invalid character` 找到 Visual COBOL 5.0 的 HRLHLHPDFC0G 和 IBM 的页面。
+- `Micro Focus Visual COBOL "XML GENERATE" empty element spaces "XML-DECLARATION" alphanumeric receiver encoding` 找到 Rocket 社区的一个帖子（`reference/micro-focus/web/rocket-community-407.html`，Micro Focus 的 KB 33370），讲的是值为空格的数据项生成含一个空格的元素，而不是什么都没有的元素；还找到 Visual COBOL 4.0 的“XML considerations”（GUID-FC9A4AF5），讲的是 XML Extensions，不是这一语法。
+- `Rocket Software Visual COBOL XML GENERATE element name beginning "xml" underscore prefix community knowledge base` 和 `Micro Focus "XML GENERATE" "WITH ATTRIBUTES" all subordinate items attributes element self-closing "/>" Visual COBOL` 没有找到 Micro Focus 的内容。
+
+2026-12-17 又查了一次，同样没有答案：
+
+- Enterprise Developer 和 Visual COBOL 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3 的同样页面（amc.rocketsoftware.co.jp 上的 ED21 到 ED23，`reference/micro-focus` 中也有），文字与 3.0 到 11.0 相同，没有 `GUID-958A71F1` 页面。
+- Net Express 5.1 WS1 和 6.0、Server Express 5.1 和 6.0，Wayback Machine 中只有少数页面，没有 `XML GENERATE` 或 `XML PARSE` 的。
+- 网上的 `"XML GENERATE" Micro Focus "hex." element output example community` 和 `Micro Focus COBOL "XML PARSE" XMLSS "&amp;" entity reference CONTENT-CHARACTERS native knowledge base` 只找到上述页面、IBM 的页面（APAR PM71757，关于结束标记中的 `hex.`，只涉及 IBM）以及不是 Micro Focus 的指南。
+- microfocus.com 上 Enterprise Developer 7.0 的页面拒绝这样的客户端（444）；这里读的是它的日文版。
+
+<a id="mf-copy-formats-icons"></a>
+
+## Micro Focus：COPY 格式 2 至 4 的方言图标
+
+没有找到格式 2 至 4 的 `COPY` 的框或图标。结论：[compatibility.md](compatibility.md#源程序中的选项)。
+
+除这里的手册以外还查过的（2026-12-17）：
+
+- 网上，检索词 "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" 和 "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive"。
+- microfocus.com 上找到的页面由脚本填充，下载时什么也不显示。
+- Wayback Machine 当时离线。
+
+<a id="mf-directives-13-15"></a>
+
+## Micro Focus：级别 13 至 15 的指令列表
+
+没有找到级别 13 至 15（Net Express 5.1 WS2 至 6.0 SP1、Visual COBOL R1）的指令列表。结论：[compatibility.md](compatibility.md#源程序中的选项)。
+
+在 Wayback Machine 中（其 CDX，2026-12-17）：
+
+- `sx50` 和 `sx40sp2` 有 `cy…` 页面，但没有 `cyadir.htm`。
+- `sx40` 和 `sx60` 只有目录（`cytocc.htm`，以及 `sx40` 的 `cypubb.htm`）。
+- `nx31`、`nx40`、`nx51`、`nx60` 和 `sx40sp1` 都没有。
+- supportline.microfocus.com 的 `nx50` 和 `sx51` 回答 "Temporarily Offline"。
+
+<a id="mf-oo-invoke-on-exception"></a>
+
+## Micro Focus：INVOKE 的 ON EXCEPTION
+
+查过的 Micro Focus 的全部格式中都没有 `INVOKE` 的 `ON EXCEPTION`。结论：[compatibility.md](compatibility.md#micro-focus-的面向对象-cobol)。
+
+- Object COBOL 4.1 和 Net Express 3.x、4.0 的图，以及 Net Express 5.0 的书都得不到。
+
+<a id="mf-oo-nilobject-storingobjects"></a>
+
+## Micro Focus：NilObject 的 storingObjects
+
+没有页面说明 NilObject（clnill0b）的 `storingObjects` 返回什么（2026-12-17）。结论：[compatibility.md](compatibility.md#micro-focus-的面向对象-cobol)。
+
+- Server Express 2.0 有同样的页面。
+- 这里其他的书在类页面以外没有提到这个方法。
+- 网上检索和 Wayback Machine（2026-12-17）没有找到别的副本。
+
+<a id="mf-oo-filename"></a>
+
+## Micro Focus：其他版本中 Filename 的页面
+
+其他版本的 Filename 页面没有说明更多内容。结论：[compatibility.md](compatibility.md#micro-focus-的面向对象-cobol)。
+
+- Server Express 2.0 的页面相同，但没有 `withLengthValue` 和 `withName` 的那两页。
+- Server Express 2.2（books/clflnm*）、5.0 和 5.1 的页面在 amc 网站上（www.amc.rocketsoftware.co.jp/manuals/SE22、SE50、SE51），逐字相同。
+
+<a id="mf-oo-dictionary-order"></a>
+
+## Micro Focus：Dictionary 的条目顺序
+
+没有页面说明 Dictionary 的条目顺序。结论：[compatibility.md](compatibility.md#micro-focus-的面向对象-cobol)。
+
+为找到顺序或不依赖顺序的用法而查过的：
+
+- Server Express 2.0、4.0 SP2、5.0 和 5.1 中该类的页面（cldict00、cldict03、cldict0c、cldict0e、cldict0k、cldict0m、cldict0n、cldict11、clcoll0i 和 clvalu00 逐字相同）。
+- 面向对象编程指南中的 "Collection Frameworks" 和集合教程（opfwcl、opcolu），其中的三账户字典发送 `do`，没有说明顺序。
+
+<a id="mf-ms-web-search"></a>
+
+## Micro Focus：指令 MS
+
+关于没有 `UPDATE` 的数值字段、`FROM` 和 `TO` 同时使用、`BACK` 和 `FORE`，或改变 `COMP-0` 的东西，都没有找到。结论：[compatibility.md](compatibility.md#源程序中的选项)，指令 `MS`。
+
+2026-12-17 在网上查过：
+
+- `Micro Focus "MS" directive ACCEPT numeric field without UPDATE spaces initial display "Microsoft COBOL"`（Visual COBOL 2.3 至 6.0 的 HRLHLHDMSO01U909、Reuze 6.0 的 lhdmso01、Mainframe Express 2.5 的 atamso，用词都相同）。
+- `Micro Focus ACCEPTREFRESH screen section field FROM and TO "USING" ACCEPT directive`（2.3 至 4.0 的 HRCDRHCDIR10 和 Reuze 的 rhcdir10，只有 `USING` 和 `TO`）。
+- `COBOL "DISPLAY" "WITH BACK" "FORE" color Microsoft COBOL OR "Micro Focus" screen BACK FORE phrase`（只有 `BACKGROUND-COLOR` 和 `FOREGROUND-COLOR`，属于 Micro Focus、ACUCOBOL-GT 和 isCOBOL）。
+- `Micro Focus "COMP-0" "S9(5)" OR "S9(4)" "Microsoft COBOL" USAGE two-byte signed binary MS directive`（3.0 至 9.0 的 HRLHLHDMSO01U906，`S9(4)`）。
+- 没有改变什么。
+
+<a id="mf-noans85-iso2002"></a>
+
+## Micro Focus：NOANS85 和 ISO2002 的文件状态
+
+没有页面描述 `NOANS85` 和 `ISO2002` 给出的文件状态。结论：[compatibility.md](compatibility.md#源程序中的选项)。
+
+2026-12-17 又查了一次，没有更多发现：
+
+- Server Express 4.0 SP2（fhscod、emfsta、fhfsta）、1.0 和 2.0 以及 Object COBOL 4.1 的状态表，其中 ANSI'74 一列在 14 以及从 30 起是空的。
+- Net Express 5.0 中关于 VS COBOL II 的一章（lhdvsc01），只列出了代码。
+- 网上（microfocus.com、Rocket 社区），检索 `NOANS85` 搭配 "ANSI'74" 和 "file status"，以及 `ISO2002` 搭配 `RETURNING` 和 "file status"。
+
+<a id="mf-refused-directives-web"></a>
+
+## Micro Focus：因书里说得不够而拒绝的指令
+
+2026-12-17 在网上检索了 `COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD`、`BS2000`、`SWITCH-TYPE"3"`、`ARITHMETIC"OSVS"`、`PERFORM-TYPE"MVS"`、`RTNCODE-TYPE` 和 `DPC-IN-DATA`。找到的内容和结论：[compatibility.md](compatibility.md#源程序中的选项)。
+
+查找的地方：
+
+- Rocket 的日文手册，amc.rocketsoftware.co.jp（Visual COBOL 和 Enterprise Developer 11.0，也包括文件处理和消息的书）。
+- microfocus.com 上的旧手册（REUZE Developer 6.0d；检索找到的 Visual COBOL 2.3 至 9.0 页面，其服务器拒绝程序；Object COBOL 4.2 和 4.1.30，现在回答 404，Wayback Machine 也没有）。
+- Rocket 社区（community.rocketsoftware.com，旧的 Micro Focus 知识库在那里），和 Micro Focus 的社区。
+
+检索的词：
+
+- 每个指令搭配 "Micro Focus" 和 "directive"。
+- `hoststat`、`CONVERTSTATUS`、"record area allocated at OPEN"。
+- `INDD` 搭配 `ACCEPT`、`SYSIN` 和 "end of file"。
+- `SWITCH-TYPE` 搭配 `BS2000`、`TSW` 和 `USW`。
+- `ARITHMETIC"OSVS"` 搭配 "intermediate results"。

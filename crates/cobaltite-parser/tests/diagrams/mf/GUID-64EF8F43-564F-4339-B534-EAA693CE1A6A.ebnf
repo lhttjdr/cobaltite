@@ -1,6 +1,6 @@
 id: GUID-64EF8F43-564F-4339-B534-EAA693CE1A6A
 page: GUID-5706A65A-A7EE-4F32-AC56-FFCD36C7A3B4 BIT-TO-CHAR
-versions: 6.0-11.0
+versions: 6.0-12.0
 place: procedure
 template: DISPLAY {}.
 icons: ENT MF | the line of icons of GUID-5706A65A

@@ -146,18 +146,40 @@ const ACUCOBOL: Book = Book {
     by_level: false,
 };
 
-/// The embedded SQL of OpenESQL, the statements of its reference in Visual COBOL 11.0
-/// (HRDBRHESQL02 to HRDBRHESQL43 in `reference/micro-focus/visual-cobol-11.0-ja`), drawn as text
-/// in railroad diagrams. They are checked with strict mode of Micro Focus and `--sql openesql`
+/// The embedded SQL of OpenESQL, the statements of 埋め込み SQL 文 in Visual COBOL 11.0 and the
+/// diagrams of the other versions which differ (`<id>@<versions>.ebnf`)
+/// (HRDBRHESQL25: HRDBRHESQL02 to HRDBRHESQL43 and the pages of lists/openesql/others.tsv, in
+/// `reference/micro-focus/visual-cobol-11.0-ja`), drawn as text in syntax diagrams; `flagged:`
+/// gives what strict mode reports beyond them. They are checked with strict mode of Micro Focus and `--sql openesql`
 /// (the level `MF+OpenESQL`, which [`parse`] reads); the pages have no FLAG.
 const OPEN_ESQL: Book = Book {
     title: "OpenESQL",
     dir: "openesql",
     lists: "lists/openesql",
-    versions: &[("11.0", "MF+OpenESQL")],
+    // The versions of Enterprise Developer (2.1 to 12.0) and Visual COBOL (3.0 to 12.0), whose pages
+    // of 埋め込み SQL 文 are those of `reference/micro-focus`, in Japanese and English; a version is
+    // both products of its number. All are one level: strict mode does not know the version of
+    // OpenESQL, and takes what any of them draws, but what needs PROCOB, .NET or DIALECT=MAINFRAME.
+    versions: &[
+        ("2.1", "MF+OpenESQL"),
+        ("2.2", "MF+OpenESQL"),
+        ("2.3", "MF+OpenESQL"),
+        ("3.0", "MF+OpenESQL"),
+        ("4.0", "MF+OpenESQL"),
+        ("5.0", "MF+OpenESQL"),
+        ("6.0", "MF+OpenESQL"),
+        ("7.0", "MF+OpenESQL"),
+        ("8.0", "MF+OpenESQL"),
+        ("9.0", "MF+OpenESQL"),
+        ("10.0", "MF+OpenESQL"),
+        ("11.0", "MF+OpenESQL"),
+        ("12.0", "MF+OpenESQL"),
+    ],
     flags: &[],
-    // The railroad diagrams of the statement pages of 11.0 (lists/openesql).
-    all: 46,
+    // The diagrams of the statements (lists/openesql): 50 of HRDBRHESQL pages and 12 of the other
+    // pages of 埋め込み SQL 文 (HRDBRHESQL25) of Visual COBOL 11.0, and 3 which only Enterprise
+    // Developer has (lists/openesql/enterprise-developer.tsv).
+    all: 65,
     older: &[],
     label: false,
     by_level: false,
@@ -165,7 +187,9 @@ const OPEN_ESQL: Book = Book {
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
 /// (`LANGLEVEL`, HRCDRHCDIR4E of 11.0; the dialect of the grammar has levels up to 22, and
-/// takes the later ones as `MF`).
+/// takes the later ones as `MF`). 12.0 adds no level. A spec has 12.0 where the image of
+/// 11.0 has the same bytes in the English pages of 12.0 and 11.0, and the same size in the
+/// Japanese pages of 11.0, which the specs transcribe (docs/todo.md for the others).
 const VERSIONS: &[(&str, &str)] = &[
     ("3.0", "MF:19"),
     ("4.0", "MF:19"),
@@ -176,6 +200,7 @@ const VERSIONS: &[(&str, &str)] = &[
     ("9.0", "MF:22"),
     ("10.0", "MF"),
     ("11.0", "MF"),
+    ("12.0", "MF"),
 ];
 
 /// The icons which each dialect of `FLAG` has (`ICON_DIALECTS` of the grammars, HRLHLHNOTN).
@@ -246,6 +271,10 @@ struct Spec {
     check: Option<String>,
     /// `wrong: text | why`: strings which the diagram does not make, which the check refuses.
     wrong: Vec<String>,
+    /// `flagged: sentence | why`: a sentence which the diagram does not make, nor any other page
+    /// (why names them), but which the grammar takes; strict mode at each level of the spec
+    /// reports it, and the program stays valid.
+    flagged: Vec<String>,
     diagram: Element,
 }
 
@@ -376,6 +405,16 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
                 assert!(!why.trim().is_empty(), "{name}: wrong needs a reason: {w}");
                 let text = text.trim();
                 text.strip_prefix('"').and_then(|t| t.strip_suffix('"')).unwrap_or(text).to_string()
+            })
+            .collect(),
+        flagged: fields
+            .get("flagged")
+            .into_iter()
+            .flatten()
+            .map(|f| {
+                let (text, why) = f.rsplit_once('|').unwrap_or_else(|| panic!("{name}: flagged needs `sentence | why`"));
+                assert!(!why.trim().is_empty(), "{name}: flagged needs a reason: {f}");
+                text.trim().to_string()
             })
             .collect(),
         diagram,
@@ -736,8 +775,24 @@ impl Sentence {
 /// What a name of the diagram is written as. Unknown names fail, so that each kind is chosen.
 /// A spec of OpenESQL, whose names are of SQL.
 fn of_open_esql(spec: &str) -> bool {
-    spec.starts_with("HRDBRHESQL")
+    // The statements of 埋め込み SQL 文 (HRDBRHESQL25): HRDBRHESQL pages, and those of lists/openesql/others.
+    spec.starts_with("HRDBRHESQL") || spec.starts_with("BKDBDBESQLS") || (spec.starts_with("GUID-") && OPEN_ESQL_OTHERS.iter().any(|p| spec.starts_with(p)))
 }
+
+/// The pages of the statements of OpenESQL which are no HRDBRHESQL pages (lists/openesql/others.tsv).
+const OPEN_ESQL_OTHERS: &[&str] = &[
+    "GUID-39A10776-1CF9-498F-8FD0-200901420695",
+    "GUID-441E95BE-12A2-4563-8E3A-7474D97ED878",
+    "GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858",
+    "GUID-55F0285A-D7F9-4903-886C-9C3CE3437E41",
+    "GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0",
+    "GUID-AA126AF6-2606-4761-BB75-556E77930D79",
+    "GUID-B5756FC8-94C3-4853-AE01-E970C5D90AB4",
+    "GUID-D663F827-68E1-4293-962E-4A5ADD8CFDCC",
+    "GUID-C41FBEED-1A2A-44FE-88FE-AFED7944B7EE",
+    "GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41",
+    "GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0",
+];
 
 fn name_for(name: &str, spec: &str) -> String {
     let (kind, n) = match name.rsplit_once('-') {
@@ -761,6 +816,42 @@ fn name_for(name: &str, spec: &str) -> String {
         "password" if of_open_esql(spec) => "'P1'".into(),
         "output_connection" if of_open_esql(spec) => ":ID3".into(),
         "input_connection" if of_open_esql(spec) => "'DSN=DS1'".into(),
+        // The other statements of OpenESQL, as their pages describe the names; what goes to the
+        // driver (a query, a condition, a list of columns) is one short piece of SQL.
+        ":param_hvar" | ":conn_name_hv" | ":hvar2" | ":sqlda" if of_open_esql(spec) => ":ID2".into(),
+        ":conn_obj_hv" if of_open_esql(spec) => ":ID3".into(),
+        // ALLOCATE CURSOR and ASSOCIATE LOCATORS (GUID-9AF327F1, GUID-CD58633C), format 2 of CALL
+        // (HRDBRHESQL04) and the ADO statements of Enterprise Developer 2.1 to 2.3 (HRDBRHESQL33).
+        ":tran_obj_hv" | ":rs_locator_variable" if of_open_esql(spec) => ":ID1".into(),
+        "parm_list" if of_open_esql(spec) => ":ID2".into(),
+        "function_name" if of_open_esql(spec) => "F1".into(),
+        "procedure-name" if of_open_esql(spec) => "P1".into(),
+        ":hvar1" | ":host_variable" if of_open_esql(spec) => ":ID1".into(),
+        "stored_procedure_name" if of_open_esql(spec) => "P1".into(),
+        "keyword" if of_open_esql(spec) => "PARM1".into(),
+        "constant" if of_open_esql(spec) => "'K1'".into(),
+        "stored_procedure_call_statement" if of_open_esql(spec) => "CALL P1".into(),
+        "prepared_stmt_name" | "stmt_name" | "statement_name" if of_open_esql(spec) => "S1".into(),
+        "n" if of_open_esql(spec) => "10".into(),
+        "column_list" if of_open_esql(spec) => "COL1, COL2".into(),
+        "result-set-generating-dml-statement" if of_open_esql(spec) => "DELETE FROM TB1 OUTPUT DELETED.COL1".into(),
+        "view_name" if of_open_esql(spec) => "V1".into(),
+        "search_conditions" | "column_expression" if of_open_esql(spec) => "COL1 = 1".into(),
+        "filename" if of_open_esql(spec) => "CB1".into(),
+        "constant_expression" | "condition" if of_open_esql(spec) => "1".into(),
+        "qualifier_name" if of_open_esql(spec) => "Q1".into(),
+        "owner_name" if of_open_esql(spec) => "O1".into(),
+        "column_name" | "select_list" if of_open_esql(spec) => "COL1".into(),
+        "datatype_name" if of_open_esql(spec) => "DT1".into(),
+        "tabletype_name" if of_open_esql(spec) => "'TABLE'".into(),
+        "table_list" if of_open_esql(spec) => "TB1".into(),
+        "select_options" if of_open_esql(spec) => "WHERE COL1 = 1".into(),
+        "value" if of_open_esql(spec) => "5".into(),
+        "char" if of_open_esql(spec) => "'/'".into(),
+        "label" | "stmt_label" if of_open_esql(spec) => "PN1".into(),
+        "connection_name" if of_open_esql(spec) => "CONN1".into(),
+        "xml_destination" if of_open_esql(spec) => "'F1.XML'".into(),
+        "map-file-prefix" if of_open_esql(spec) => "MAP1".into(),
         "identifier" => format!("ID{n}"),
         "data-name" => format!("DN{n}"),
         "literal" | "alphanumeric-literal" | "nonnumeric-literal" => format!("\"LIT{n}\""),
@@ -1631,6 +1722,18 @@ fn check(book: &'static Book) {
                     (false, Some(k)) => known_used[k] = true,
                     (false, None) => failures.push(format!("{} ({}): `{text}`: not {what}: {said}", spec.file, spec.id)),
                     (true, Some(_)) => failures.push(format!("{} ({}): `{text}`: {what} now, which `known:` says it is not", spec.file, spec.id)),
+                }
+            }
+        }
+        // What the grammar takes beyond the diagram and every other page: strict mode reports it.
+        for text in &spec.flagged {
+            count += 1;
+            for level in levels(spec) {
+                let r = parse(&program(spec, text, None), level);
+                let c = complaints(&r);
+                // Reported, not skipped: what the grammar skips it does not take.
+                if !r.valid || c.is_empty() || c.iter().any(|m| m.starts_with("skipped")) {
+                    failures.push(format!("{} ({}): `{text}`: not {level} flagged: {}", spec.file, spec.id, c.join("; ")));
                 }
             }
         }

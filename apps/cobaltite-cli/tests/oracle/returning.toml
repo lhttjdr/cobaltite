@@ -1,0 +1,31 @@
+format = 1
+# What Oracle Database Free gave to returning.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_RT VALUES ..."
+rows = [[7369, "SMITH", 1600.00]]
+row-count = 1
+
+# NULL with an indicator.
+[[sql]]
+statement = "UPDATE CBL_RT SET SAL = SAL + 100 ..."
+rows = [[900.00, { null = true }]]
+row-count = 1
+
+# No rows: NOT FOUND (G 8-7).
+[[sql]]
+statement = "UPDATE CBL_RT SET SAL = SAL + 1 ..."
+sqlcode = 1403
+row-count = 0
+
+# UPDATE without WHERE (5-7).
+[[sql]]
+statement = "UPDATE CBL_RT SET COMM = 50 ..."
+rows = [[950.00]]
+row-count = 1
+
+[[sql]]
+statement = "DELETE FROM CBL_RT ..."
+rows = [["SMITH"]]
+row-count = 1

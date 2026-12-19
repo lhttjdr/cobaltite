@@ -1,6 +1,6 @@
 id: HRLHLHDSNI01IMG
 page: HRLHLHDSNI01U936 VALUE 句 (Siemens BS2000 COBOL), 書き方 4
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: source
 template: $SET BS2000
 template: IDENTIFICATION DIVISION.

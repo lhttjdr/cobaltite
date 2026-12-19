@@ -287,6 +287,8 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 63 の規則です。二つのファイル [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../crates/cobaltite-rules/src/run.rs) にあります。
 
+### ソース中のオプション
+
 `CBL TRUNC(BIN)` のようなソース中のオプションは、それが対象とするプログラムの規則を変更します。[options.rs](../../crates/cobaltite-rules/src/options.rs) を参照してください。それらはすべての規則ファイルより優先され、そのときの規則の根拠はそのオプションのものになります。[それらが何をするかはこちらです](compatibility.md#ソース中のオプション)。次の値は IBM のオプションのためのもので、ファイルに書くこともできます：
 
 - `arithmetic = "limited-31"`：`limited` と同じですが 31 桁です。`ARITH(EXTEND)` のためのものです。これと一緒に `max-digits` は 31 にすべきです。
@@ -294,11 +296,26 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `integer-dates = "lilian"`：関数の 1 日目は 1601 年 1 月 1 日ではなく 1582 年 10 月 15 日です。`INTDATE(LILIAN)` のためのものです。
 - `quote = "apostrophe"`：表意定数 `QUOTE` が何であるか。`APOST` のためのものです。
 
-[ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) は `--dialect ISO:1985`、つまり COBOL 85 規格のためのものです。規格が述べることを、各規則について[その本文](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)のページとともに持ち、規格が何かをコンパイラに委ねている箇所では `GC` を拡張し、根拠は `open` です。関数の追補はその本文にはありません。これは `cobc -std=cobol85` と同じではありません。`probe` のプログラムによれば、そちらは `run` の規則のうち三つだけが cobc の既定と異なります：`independent-segments`（そのときは規格どおり）、`data-without-value`、`files.assigned-name` です。COBOL 85 のテストスイートのうち 4 つのテストは、[これを使ってもまだ失敗します](../todo.md#the-cobol-85-test-suite)。
+### COBOL 85 規格
 
-[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、63 のうち 60 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。それぞれがその記載ページを示します。残りの 3 つはわかっておらず、ファイルにその理由があります。`display-numbers` も一部しかわかっていません。わかっているかどうかにかかわらず、どの規則もテストで固定されています：`crates/cobaltite-rules/probe` のプログラムをこれらの規則で実行し、その値を出すか、わかっていないものなら拒否されなければなりません。`crates/cobaltite-interp/tests/micro_focus_probes.rs` の `every_rule_of_micro_focus_is_tested` は、プローブもテストもない規則があると失敗し、それぞれに記載ページか調べた内容があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。Fujitsu と Hitachi にはそのような規則はありません。
+[ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) は `--dialect ISO:1985`、つまり COBOL 85 規格のためのものです。
 
-ここにあるすべてのマニュアル（Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語の言語リファレンス、Net Express 3.0、3.1、4.0 と、文を含む 5.0、Server Express 1.0、Programmer's Guide・File Handling・Error Messages を含む 2.0、2.2 SP1、4.0 SP2 のすべて（言語リファレンス、Programmer's Guide、File Handling、Error Messages、指令）、5.0、Object COBOL 4.1 とその Programmer's Guide、UNIX 版 4.1.20、HP MPE/iX の COBOL for UNIX 5.0、ここにある Net Express 5.1 と 6.0、Server Express 5.1 と 6.0、Enterprise Developer 2.1、REUZE Developer 6.0、UNIX 版 Studio Enterprise Edition 6.0 のページ。Mainframe Express はここにありません）を調べても、Micro Focus についてまだわからないもの：
+- 規格が述べることを、各規則について[その本文](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)のページとともに持ち、規格が何かをコンパイラに委ねている箇所では `GC` を拡張し、根拠は `open` です。
+- 関数の追補はその本文にはありません。
+- これは `cobc -std=cobol85` と同じではありません。`probe` のプログラムによれば、そちらは `run` の規則のうち三つだけが cobc の既定と異なります：`independent-segments`（そのときは規格どおり）、`data-without-value`、`files.assigned-name` です。
+- COBOL 85 のテストスイートのうち 4 つのテストは、[これを使ってもまだ失敗します](../todo.md#the-cobol-85-test-suite)。
+
+### Micro Focus
+
+[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、63 のうち 60 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。
+
+- それぞれがその記載ページを示します。
+- 残りの 3 つはわかっておらず、ファイルにその理由があります。一部しかわかっていない `display-numbers` についても、ファイルに理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。
+- わかっているかどうかにかかわらず、どの規則もテストで固定されています：`crates/cobaltite-rules/probe` のプログラムをこれらの規則で実行し、その値を出すか、わかっていないものなら拒否されなければなりません。`crates/cobaltite-interp/tests/micro_focus_probes.rs` の `every_rule_of_micro_focus_is_tested` は、プローブもテストもない規則があると失敗し、それぞれに記載ページか調べた内容があります。
+
+Fujitsu と Hitachi にはそのような規則はありません。
+
+ここにあるすべてのマニュアルを調べても、Micro Focus についてまだわからないもの：
 
 - 別のプログラムの中のプログラムが自分の `SORT-RETURN` を持つかどうか（`sort.sort-return`）。最も外側のプログラムで `GLOBAL` とされるのは `JSON-CODE` と `JSON-STATUS` だけです（HRLHLHCLANU020）。
 - ファイルを閉じたとき、`INPUT`、`OUTPUT`、`I-O`、`EXTEND` の宣言がどのファイルのためのものか（`files.declaratives-after-close`、HRLHLHPDFC0C）。そのため、外側のプログラムの宣言を探す順序（`files.first-declarative`）もわかりません。これは `USE BEFORE REPORTING` についてしか述べられていません（HRLHLHRWRI1C）。
@@ -307,21 +324,43 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 これらに依存するプログラムは拒否されます。USAGE `DISPLAY` の正の数の末尾に `+` が付くことは、分離した符号から推論したもので、そのとおりに行います。
 
+調べたマニュアル：
+
+- Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語の言語リファレンス
+- Net Express 3.0、3.1、4.0 と、文を含む 5.0
+- Server Express 1.0、Programmer's Guide・File Handling・Error Messages を含む 2.0、2.2 SP1、4.0 SP2 のすべて（言語リファレンス、Programmer's Guide、File Handling、Error Messages、指令）、5.0
+- Object COBOL 4.1 とその Programmer's Guide、UNIX 版 4.1.20
+- HP MPE/iX の COBOL for UNIX 5.0
+- ここにある Net Express 5.1 と 6.0、Server Express 5.1 と 6.0、Enterprise Developer 2.1、REUZE Developer 6.0、UNIX 版 Studio Enterprise Edition 6.0 のページ
+
+Mainframe Express はここにありません。
+
 12 個の規則は、Micro Focus だけのための値を持ちます：
 
 - `arithmetic = "40-digits"`：40 桁の 10 進浮動小数点で計算します。
 - `files.length-of-record = "micro-focus"`：長さの異なるレコードを持つファイルは独自のヘッダを持ちます。
-- `files.record-contains = "fixed"`：そのようなファイルを作るのは `RECORD VARYING` と `RECORDING MODE V` だけです。`"by-records"`：`"all-records"` と同じですが、数が 1 つの `RECORD CONTAINS` は、異なる長さで記述されたレコードを同じ長さにしません（`RECMODE"OSVS"`、HRCDRHCDIR5H）。
+- `files.record-contains = "fixed"`：そのようなファイルを作るのは `RECORD VARYING` と `RECORDING MODE V` だけです。
+  - `"by-records"`：`"all-records"` と同じですが、数が 1 つの `RECORD CONTAINS` は、異なる長さで記述されたレコードを同じ長さにしません（`RECMODE"OSVS"`、HRCDRHCDIR5H）。
 - `files.advancing-names = "as-after-1"`：`C01` から `C12`、`S01` から `S05`、`CSP` を付けた `ADVANCING` は、文が `BEFORE` と述べていても `AFTER ADVANCING 1 LINE` として働きます。Object COBOL 4.1 の DOS、Windows、OS/2 での動作です（そのプログラマーズ ガイド `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` のファイルは、編成にかかわらず、すべての記憶域を、したがってそのレコードを共有します。
 - `reports = "micro-focus"`：COBOL 85 と同じですが、ページは改ページの代わりに `PAGE LIMIT` までの空行で終わり、最初のページの前には何も来ません。
 - `comp-5 = "wraps"`（`COMP-5` と `COMP-X` 用）：PICTURE に符号がなくても負の数を 2 の補数として受け取り、サイズエラーがあるかどうかは PICTURE の桁によります。
-- `comp-5-moves = "as-others"`：`COMP-5` 項目への `MOVE` は、他の文と同じように数を格納します。`TRUNC"ACU"` はこれを `"picture"` にします：数は 10 進でピクチャの桁数に切り捨てられます。[互換性](compatibility.md#ソース中のオプション)を参照。他の方言も `"as-others"` です。
+- `comp-5-moves = "as-others"`：`COMP-5` 項目への `MOVE` は、他の文と同じように数を格納します。
+  - `TRUNC"ACU"` はこれを `"picture"` にします：数は 10 進でピクチャの桁数に切り捨てられます。[互換性](compatibility.md#ソース中のオプション)を参照。
+  - 他の方言も `"as-others"` です。
 - `screens = "micro-focus"`：画面上の位置に対する `ACCEPT` と `DISPLAY`、および `SCREEN SECTION`。[それらについてわかっていること](compatibility.md#micro-focus-の画面)を参照してください。
 - `environment = "micro-focus"`：[コマンドラインと環境](compatibility.md#コマンドラインと環境)。
-- `files.line-sequential = "micro-focus"`：既定の実行時スイッチのときの `LINE SEQUENTIAL` ファイル。各制御文字の前に NUL を置きます；読まれたタブは空白になります；そのようなファイルは `I-O` で開くことができます。[compatibility](compatibility.md#micro-focus-の-line-sequential-ファイル) を参照してください。それ以外は `as-bytes` を持ちます：IBM のマニュアルが述べるとおり、制御文字はデータです。
-- `files.missing-for-update = "created"`：`OPEN I-O` と `EXTEND` は、`OPTIONAL` でも `NOT OPTIONAL` でもないファイルを `OPTIONAL` として扱い、存在しなければ状態 05 で作ります。既定の指令 `OPTIONAL-FILE` のとおりです。`NOOPTIONAL-FILE` では `"error-for-i-o"` になります。このとき `I-O` は 35 になり、そのようなファイルの `EXTEND` は拒否します。マニュアルは `OPEN` でファイルを作るとしていますが、指令は別のことを述べているからです。ほかは `"error"` で、どちらも 35 です。
-- `display-numbers = "micro-focus"`：`DISPLAY` が数値について何を表示するか。小数点はありません。2 進数は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ちます：`12345-`。`COMP` はその PICTURE の桁数を、`COMP-5` はそれより 1 つ多い桁数を持ちます：`PIC S9(9)` の 512 は `+000000512` または `+0000000512` です。`COMP-1` と `COMP-2` は指数を持ちます：` .15000000E 01`。`PIC X(n) COMP-5` は、USAGE 句がそれと同じとする整数項目の桁数を持ち、1 から 8 バイトでそれぞれ "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" です（Net Express 3.0 から 4.0 の lrpdf4、HRLHLHPDF40Q）。したがって `PIC X(4) COMP-5` は `PIC 9(9) COMP-5` と同じく 10 桁を表示します。この桁数は `DISPLAY` にだけ使います：PIC X COMP-X の項目は状態 254 と 255 を受け取るので（Server Express 2.0 の pracon）、項目はそのバイトが保持できるすべての値を保持します。
+- `files.line-sequential = "micro-focus"`：既定の実行時スイッチのときの `LINE SEQUENTIAL` ファイル。各制御文字の前に NUL を置きます；読まれたタブは空白になります；そのようなファイルは `I-O` で開くことができます。[compatibility](compatibility.md#micro-focus-の-line-sequential-ファイル) を参照してください。
+  - それ以外は `as-bytes` を持ちます：IBM のマニュアルが述べるとおり、制御文字はデータです。
+- `files.missing-for-update = "created"`：`OPEN I-O` と `EXTEND` は、`OPTIONAL` でも `NOT OPTIONAL` でもないファイルを `OPTIONAL` として扱い、存在しなければ状態 05 で作ります。既定の指令 `OPTIONAL-FILE` のとおりです。
+  - `NOOPTIONAL-FILE` では `"error-for-i-o"` になります。このとき `I-O` は 35 になり、そのようなファイルの `EXTEND` は拒否します。マニュアルは `OPEN` でファイルを作るとしていますが、指令は別のことを述べているからです。
+  - ほかは `"error"` で、どちらも 35 です。
+- `display-numbers = "micro-focus"`：`DISPLAY` が数値について何を表示するか。
+  - 小数点はありません。
+  - 2 進数は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ちます：`12345-`。
+  - `COMP` はその PICTURE の桁数を、`COMP-5` はそれより 1 つ多い桁数を持ちます：`PIC S9(9)` の 512 は `+000000512` または `+0000000512` です。
+  - `COMP-1` と `COMP-2` は指数を持ちます：` .15000000E 01`。
+  - `PIC X(n) COMP-5` は、USAGE 句がそれと同じとする整数項目の桁数を持ち、1 から 8 バイトでそれぞれ "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" です（Net Express 3.0 から 4.0 の lrpdf4、HRLHLHPDF40Q）。したがって `PIC X(4) COMP-5` は `PIC 9(9) COMP-5` と同じく 10 桁を表示します。この桁数は `DISPLAY` にだけ使います：PIC X COMP-X の項目は状態 254 と 255 を受け取るので（Server Express 2.0 の pracon）、項目はそのバイトが保持できるすべての値を保持します。
 
 マニュアルが述べているのは最後のものと、符号が独立していることだけです。残りはベンダーのフォーラムで見られたもので、[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) にその場所があります。符号付きの `COMP-3` と `COMP-X` について何が表示されるかはまだわかっていません。これらや、`-1.5` のような定数の `DISPLAY` を持つプログラムは拒否されます。それらも実行するには、何を表示するかを指定します：
 
@@ -337,9 +376,27 @@ display-comp-5 = "as-described"
 
 レベル 12 まで（`syntax = "MF:12"`）は、これがなくても通信モジュールがあります。それより後のレベルでこれを必要とするプログラムでは、`communication = "standard"` を追加します。
 
-`dbcs-environment` は、実行が 2 バイト環境にあるかどうかを示します。これはコンパイラではなくシステムが決めます：Base の `isDBCSEnvironment` は "Answer true if we are in a DBCS environment otherwise return false" で（clbase14）、Personal COBOL for Windows 1.1 の base.cbl はそれを `CBL_GET_OS_INFO` に問い合わせます。UNIX ではロケールが `LANG` とそのコードページです（Server Express 4.0 SP2 の cyaenv）。すべての方言は `"system"` です：そのとき `isDBCSEnvironment` と `DBCSCharacterArray` は拒否され、メッセージはこの規則の名前を示します。`dbcs-environment = false` では、`isDBCSEnvironment` は false を返し、`DBCSCharacterArray` はやはり拒否されます："It is illegal to create instances of DBCSCharacterArray in a single-byte environment"（cldbar00）で、その後どうなるかはどのページも述べていません。`true` では true を返します。`DBCSCharacterArray` は同じく拒否されます。文字は 1 バイトか 2 バイトで（cldbar0l、cldbar0i）、それはロケールの文字集合、たとえば日本語の Shift-JIS や EUC（cyswit、lhedbc01）によりますが、クラスライブラリのページはそれを示しておらず、Personal COBOL 1.1 には `DBCSCharacterArray` のソースがないからです。Personal COBOL 1.1 のクラスライブラリが 2 バイト環境で別のことをするところ、たとえば cobolpicx の picx.cbl や `CharacterArray` の chararry.cbl が `dbcsEnvironmentStatus` によってするところは、`false` では 1 バイトのやり方を実行し、`true` では拒否し、`"system"` では読むバイトがどれも x"80" 未満のときだけ実行します。そのようなバイトはどの文字集合でも 1 バイトです。[cobolpicx](compatibility.md#micro-focus-のオブジェクト指向-cobol) を参照してください。
+### Micro Focus の 2 バイト環境
 
-`screens = "gnucobol"` は GC-run にあります：cobc 3.2 が表示するとおりの画面で、[tools/screens](../../tools/screens/README.md) を使って端末で測定しました。[それについてわかっていること](compatibility.md#gnucobol-の画面)を参照してください。`GC+IBM` と `GC+MF` は `screens = "not-supported"` を持ちます。cobc は `-std=ibm` と `-std=mf` では別のものを表示し、それらは調べていないためです。
+`dbcs-environment` は、実行が 2 バイト環境にあるかどうかを示します。これはコンパイラではなくシステムが決めます：Base の `isDBCSEnvironment` は "Answer true if we are in a DBCS environment otherwise return false" で（clbase14）、Personal COBOL for Windows 1.1 の base.cbl はそれを `CBL_GET_OS_INFO` に問い合わせます。UNIX ではロケールが `LANG` とそのコードページです（Server Express 4.0 SP2 の cyaenv）。
+
+- すべての方言は `"system"` です：そのとき `isDBCSEnvironment` と `DBCSCharacterArray` は拒否され、メッセージはこの規則の名前を示します。
+- `dbcs-environment = false` では、`isDBCSEnvironment` は false を返し、`DBCSCharacterArray` はやはり拒否されます："It is illegal to create instances of DBCSCharacterArray in a single-byte environment"（cldbar00）で、その後どうなるかはどのページも述べていません。
+- `true` では true を返します。`DBCSCharacterArray` は同じく拒否されます。文字は 1 バイトか 2 バイトで（cldbar0l、cldbar0i）、それはロケールの文字集合、たとえば日本語の Shift-JIS や EUC（cyswit、lhedbc01）によりますが、クラスライブラリのページはそれを示しておらず、Personal COBOL 1.1 には `DBCSCharacterArray` のソースがないからです。
+
+Personal COBOL 1.1 のクラスライブラリが 2 バイト環境で別のことをするところ、たとえば cobolpicx の picx.cbl や `CharacterArray` の chararry.cbl が `dbcsEnvironmentStatus` によってするところは：
+
+- `false` では 1 バイトのやり方を実行します。
+- `true` では拒否します。
+- `"system"` では読むバイトがどれも x"80" 未満のときだけ実行します。そのようなバイトはどの文字集合でも 1 バイトです。[cobolpicx](compatibility.md#micro-focus-のオブジェクト指向-cobol) を参照してください。
+
+### GnuCOBOL の画面
+
+`screens = "gnucobol"` は GC-run にあります：cobc 3.2 が表示するとおりの画面で、[tools/screens](../../tools/screens/README.md) を使って端末で測定しました。[それについてわかっていること](compatibility.md#gnucobol-の画面)を参照してください。
+
+`GC+IBM` と `GC+MF` は `screens = "not-supported"` を持ちます。cobc は `-std=ibm` と `-std=mf` では別のものを表示し、それらは調べていないためです。
+
+### 規則の限界
 
 - プログラムが実行されるのは、それが依存するすべての規則がわかっている場合だけで、メッセージは欠けているものを挙げます。12 の規則については、プログラムがそれに依存するかどうかを調べます。`Run::for_programs` を参照してください。すべてのプログラムがそれ以外の規則に依存します。
 - コンパイラと比較したのは `GC-run` 全体だけです。規則のほかの組み合わせも可能ですが、一度も試されたことのないものもあるかもしれません。

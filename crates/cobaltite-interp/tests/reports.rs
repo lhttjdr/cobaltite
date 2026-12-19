@@ -288,3 +288,22 @@ fn refused_reports() {
     gnucobol(PAGE, "01 D TYPE DE LINE PLUS 1 NEXT GROUP 5.@D ", "not supported: ");
     gnucobol(PAGE, &format!("{DETAIL}01 TYPE PF LINE PLUS 1.@PF"), "not supported: ");
 }
+
+/// TERMPAGE, the default of Micro Focus: after TERMINATE the last page is filled with empty lines up to its last line
+/// (HRCDRHCDIR6Y), as a page is before the next one; with NOTERMPAGE it is not.
+#[test]
+fn last_page_of_micro_focus() {
+    let groups = format!("01 TYPE PH LINE 1.@PH{DETAIL}");
+    let report = report(PAGE, &groups, "PERFORM G 2 TIMES.");
+    let printed = |set: &str| {
+        let file = std::env::temp_dir().join(format!("cobaltite-termpage-{}-{}", std::process::id(), set.len()));
+        let text = format!("{set}{}", report.source(&file.display().to_string()));
+        let programs = lowered(&text, Dialect::MicroFocus).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
+        run(&programs, &mut Vec::new(), &mut Vec::new()).unwrap();
+        let bytes = std::fs::read(&file).unwrap_or_default();
+        let _ = std::fs::remove_file(&file);
+        String::from_utf8(bytes).unwrap().replace('\n', "/")
+    };
+    assert_eq!(printed(""), "PH 01 1 11//D  03 1 11/D  04 1 11///////");
+    assert_eq!(printed("$SET NOTERMPAGE\n"), "PH 01 1 11//D  03 1 11/D  04 1 11/");
+}

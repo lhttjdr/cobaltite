@@ -3188,3 +3188,121 @@ fn assign_to_dynamic() {
     assert_eq!(String::from_utf8(out).unwrap(), "255\n00\n");
     assert_eq!(read(&made).as_deref(), Some(&b"new"[..]));
 }
+
+/// STRING (HRLHLHPDFC07): identifier-3 "must represent an elementary alphanumeric data item without
+/// editing symbols or the JUSTIFIED clause". No version under reference/micro-focus and no icon allows
+/// a numeric receiving item, nor does a directive (compatibility-notes.md, Note 22), so it is refused,
+/// with OSVS and VSC2 too.
+#[test]
+fn string_into_a_number_is_refused() {
+    let data = "01 X PIC X(4) VALUE 'AB'.\n01 N PIC 9(4) VALUE 0.";
+    let procedure = "    STRING X DELIMITED BY SPACE INTO N\n    DISPLAY N";
+    for set in ["", "OSVS", "VSC2"] {
+        let errors = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("N cannot be the target of STRING")), "{set}: {errors:?}");
+    }
+}
+
+/// The relation condition (HRLHLHPDF60A) allows in parentheses only a nonnumeric literal, under OSVS and
+/// VSC2 and never MF; an identifier in parentheses is an arithmetic expression, whose identifiers "must
+/// represent either numeric elementary items or numeric literals" (HRLHLPDF603), and parentheses enclose
+/// only subscripts, arguments, reference modifiers, arithmetic expressions and conditions
+/// (HRLHLHCLANU904). No version, icon or directive allows an alphanumeric item there (Note 22).
+#[test]
+fn alphanumeric_items_in_parentheses_are_refused() {
+    let data = "01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(4) VALUE 'AB'.\n01 R.\n    05 A PIC X VALUE 'A'.\n    05 B PIC X VALUE 'B'.";
+    let cases = [
+        ("    IF (X) NOT = (Y) DISPLAY 'NE' END-IF", "X is not a number"),
+        ("    IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF", "A OF R is not a number"),
+    ];
+    for set in ["", "OSVS", "VSC2"] {
+        for (procedure, expected) in cases {
+            let errors = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(expected)), "{set}: {procedure}: {errors:?}");
+        }
+    }
+}
+
+/// A nonnumeric literal in parentheses on either side of a relation condition (HRLHLHPDF60A, boxed
+/// OSVS VSC2) is compared as the literal, with and without OSVS.
+#[test]
+fn literals_in_parentheses_are_compared() {
+    let data = "01 X PIC X(4) VALUE 'A'.";
+    let procedure = "    IF X = ('A') DISPLAY 'EQ' END-IF\n    IF ('A') = X DISPLAY 'EQ' END-IF\n    IF ('B') NOT = X DISPLAY 'NE' END-IF";
+    for set in ["", "OSVS"] {
+        assert_eq!(shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None)), "EQ\nEQ\nNE\n", "{set}");
+    }
+}
+
+/// The source of `switches_of_each_program`: A sets no switch and calls B twice, B shows its switch and sets it,
+/// A shows its own, sets it, cancels B and calls it again.
+const SWITCHES: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. A.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+    SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.\nPROCEDURE DIVISION.\n    CALL 'B'\n    CALL 'B'\n\
+    IF S1-ON DISPLAY 'A ON' ELSE DISPLAY 'A OFF' END-IF\n    SET S1 TO ON\n    CANCEL 'B'\n    CALL 'B'\n    STOP RUN.\n\
+    END PROGRAM A.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. B.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+    SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.\nPROCEDURE DIVISION.\n\
+    IF S1-ON DISPLAY 'B ON' ELSE DISPLAY 'B OFF' END-IF\n    SET S1 TO ON\n    EXIT PROGRAM.\nEND PROGRAM B.\n";
+
+/// SWITCH-TYPE"1", the default (HRCDRHCDIR6V): each program has its own switches. B starts with them as the run
+/// did, not as A set them; what B sets it has at its next call, until a CANCEL; A does not see it.
+#[test]
+fn switches_of_each_program() {
+    assert_eq!(shown(lowered_source(SWITCHES)), "B OFF\nB ON\nA OFF\nB OFF\n");
+}
+
+/// NOALTER (HRCDRHCDIR16): "specify NOALTER if the program has no ALTER"; one is refused, as the page tells nothing
+/// more.
+#[test]
+fn no_alter() {
+    let procedure = "P1. GO TO P2.\nP2. ALTER P1 TO PROCEED TO P3. GO TO P1.\nP3. DISPLAY 'P3'.";
+    assert_eq!(shown(lowered_as(&fixed("", "01 X PIC X.", procedure), SourceFormat::FIXED, None)), "P3\n");
+    let errors = lowered_as(&fixed("NOALTER", "01 X PIC X.", procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("ALTER with NOALTER") && e.contains("(HRCDRHCDIR16)")), "{errors:?}");
+}
+
+/// NOBWZSTAR (HRCDRHCDIR1L): BLANK WHEN ZERO does not count for a picture with `*`.
+#[test]
+fn no_bwz_star() {
+    let data = "01 E PIC **9 BLANK WHEN ZERO.\n01 F PIC ZZ9 BLANK WHEN ZERO.";
+    let procedure = "MOVE 0 TO E F DISPLAY '[' E '][' F ']'";
+    assert_eq!(shown(lowered_as(&fixed("", data, procedure), SourceFormat::FIXED, None)), "[   ][   ]\n");
+    assert_eq!(shown(lowered_as(&fixed("NOBWZSTAR", data, procedure), SourceFormat::FIXED, None)), "[**0][   ]\n");
+}
+
+/// NOIOCONV (HRCDRHCDIR3U): READ INTO and WRITE FROM are moves of groups, not moves by the rules of MOVE.
+#[test]
+fn no_io_conv() {
+    let program = |set: &str, path: &std::path::Path| {
+        let lines = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC 9(4).\nWORKING-STORAGE SECTION.\n\
+             01 N PIC 9(6) VALUE 12.\n01 M PIC 9(6).\nPROCEDURE DIVISION.\n    OPEN OUTPUT F WRITE R FROM N CLOSE F\n\
+                 OPEN INPUT F READ F INTO M DISPLAY R '[' M ']' CLOSE F\n    STOP RUN.",
+            path.display()
+        );
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    for (set, wanted) in [("", "0012[000012]\n"), ("NOIOCONV", "0000[0000  ]\n")] {
+        let path = std::env::temp_dir().join(format!("cobaltite-ioconv-{}-{}", std::process::id(), set.len()));
+        let out = shown(lowered_as(&program(set, &path), SourceFormat::FIXED, None));
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(out, wanted, "{set}");
+    }
+}
+
+/// NOQUAL and NOQUALPROC (HRCDRHCDIR5B, 5C): the source has no qualified names, or no qualified procedure names; one
+/// is refused, as the pages tell nothing more.
+#[test]
+fn no_qualified_names() {
+    let data = "01 G.\n    03 X PIC X VALUE 'A'.";
+    let procedure = "S1 SECTION.\nP1. DISPLAY X OF G PERFORM P2 OF S1.\nP2. DISPLAY 'B'.";
+    let run_with = |set: &str| lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None);
+    assert_eq!(shown(run_with("")), "A\nB\n");
+    let errors = run_with("NOQUAL").map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the qualified name X OF G, with NOQUAL")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains("the qualified name P2 OF S1, with NOQUAL")), "{errors:?}");
+    let errors = run_with("NOQUALPROC").map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the qualified name P2 OF S1, with NOQUALPROC")), "{errors:?}");
+    assert!(!errors.iter().any(|e| e.contains("X OF G")), "{errors:?}");
+}

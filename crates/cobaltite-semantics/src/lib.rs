@@ -695,6 +695,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     if options.pro_cobol {
         pro_cobol::check_declare_sections(&mut model, &options.oracle);
+        pro_cobol::refuse_q_quotes(&mut model);
         pro_cobol::warn_of_mixed_values(&mut model);
     }
     uses::analyze(&mut model, options);

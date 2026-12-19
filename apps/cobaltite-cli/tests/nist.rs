@@ -36,6 +36,13 @@
 //! literal makes the program a part of the one which calls it, which CANCEL does not make
 //! anew, and which CALL with an item does not find.
 //!
+//! SM207A copies ALTLB from the libraries LIB1 and LIB2 (`COPY ALTLB OF LIB1`, `IN LIB2`), which
+//! the suite has as ALTLB.CPY and ALTL1.CPY; they are put in the folders `LIB1` and `LIB2` of the
+//! sources. Each command gets the environment variables `LIB1` and `LIB2` with these folders,
+//! as IBM takes a library-name in the z/OS UNIX shell as an environment variable which names its
+//! folder, and an error if it is not set (p. 440 of the Programming Guide of Enterprise COBOL
+//! 6.4); see [`libraries`]. The other dialects take the folder of that name under `-I`.
+//!
 //! OBNC1M needs an operator, who lets it go on after each message of STOP with a literal, and
 //! ends it when a message asks for that. [`Operator`] does this.
 //!
@@ -284,6 +291,15 @@ fn suite_folder() -> PathBuf {
     folders.find(|d| d.is_dir()).expect("cannot find the Java koopa project; set KOOPA_JAVA")
 }
 
+/// The libraries of `COPY ALTLB OF LIB1` and `IN LIB2` (SM207A), as environment variables which
+/// name their folders, as IBM takes them in the z/OS UNIX shell ("If library-name is a
+/// user-defined word, it is treated as an environment variable": the COPY statement under
+/// "Compiling in the z/OS UNIX shell", p. 440 of the Programming Guide of Enterprise COBOL 6.4).
+/// The other dialects take the folder of the name under the copybook paths.
+fn libraries(sources: &Path) -> [(&'static str, PathBuf); 2] {
+    ["LIB1", "LIB2"].map(|library| (library, sources.join(library)))
+}
+
 impl Suite {
     fn extract(work: &Path, dialect: &'static str) -> Suite {
         let sources = work.join("sources");
@@ -378,6 +394,7 @@ impl Suite {
             }
             let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
                 .arg("java")
+                .envs(libraries(&self.sources))
                 .args(["--switches", switches(self.dialect)])
                 .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
                 .arg(&self.sources)
@@ -422,6 +439,7 @@ impl Suite {
             let executable = file(program, "bin");
             let o = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
                 .arg("compile")
+                .envs(libraries(&self.sources))
                 .args(options)
                 .args(["--switches", switches])
                 .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
@@ -457,6 +475,7 @@ impl Suite {
             false => command.args(["run", "--switches", switches(self.dialect)]),
         };
         let mut child = command
+            .envs(libraries(&self.sources))
             .args(["--dialect", if self.dialect == "ISO1985" { "ISO:1985" } else { self.dialect }, "--preprocess", "-I"])
             .arg(&self.sources)
             .arg(source(program))

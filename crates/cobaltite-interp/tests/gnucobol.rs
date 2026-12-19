@@ -1894,9 +1894,18 @@ fn currency_signs_for_functions() {
             let errors = lowered(&with_clause(clause, "'F5'"), dialect).map(|_| ()).unwrap_err();
             assert!(errors.iter().all(|e| e.contains(why)), "{errors:?}");
         };
-        refused("CURRENCY SIGN IS 'EUR' PICTURE SYMBOL 'E'", "PICTURE SYMBOL");
-        refused("CURRENCY 'F' CURRENCY 'G'", "more than one");
+        if dialect == Dialect::GnuCobol {
+            refused("CURRENCY SIGN IS 'EUR' PICTURE SYMBOL '@'", "PICTURE SYMBOL");
+        }
+        refused("CURRENCY 'F' CURRENCY 'H'", "more than one");
     }
+    // Without argument-2 and with PICTURE SYMBOL, which cobc does not tell: IBM takes the symbol ("the
+    // currency symbol specified for the program", NUMVAL-C, p. 607 of the Language Reference of Enterprise
+    // COBOL 6.4), Micro Focus the currency string (HRLHLHPDF711).
+    let eur = "CURRENCY SIGN IS 'EUR' PICTURE SYMBOL '@'";
+    assert_eq!(outcome(&with_clause(eur, "'@5'"), Dialect::Ibm, b""), "+00005.00 00\n");
+    assert_eq!(outcome(&with_clause(eur, "'EUR5'"), Dialect::Ibm, b""), "NUMVAL cannot get a number from \"EUR5\"");
+    assert_eq!(outcome(&with_clause(eur, "'EUR5'"), Dialect::MicroFocus, b""), "+00005.00 00\n");
 }
 
 /// A program which calls another one.

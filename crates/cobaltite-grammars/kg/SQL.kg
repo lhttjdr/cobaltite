@@ -89,6 +89,7 @@ def sqlStatement =
     | getHandleStatement
     | bindConnectionStatement
     | unbindConnectionStatement
+    | persistStatement
     )
 end
 
@@ -272,7 +273,12 @@ def declareCursorStatement =
     [returnability]
     [positioning]                                    # [IBM DB2 SQL Statements]
 
-    FOR queryExpression
+    FOR ( queryExpression ) %upto { ( %notnested ';' | eof ) }
+
+    # OpenESQL: several queries, each followed by ";", the last one too or not, each of which
+    # gives a result set (OpenESQL カーソルおよび結果セットの操作, GUID-F76DC9CA, and DECLARE CURSOR,
+    # HRDBRHESQL08, of Visual COBOL 11.0).
+    [ moreQueries: ( ';' [ ( queryExpression ) %upto { ( %notnested ';' | eof ) } ] )+ ]
 
     [unknown: --> eof]
 
@@ -615,7 +621,7 @@ end
 def set =
       SET
       [ assignment (',' assignment)* ]
-      [ unknown: --> (WHERE | OUTPUT | eof) ]
+      [ unknown: --> (WHERE | OUTPUT | RETURNING | RETURN | eof) ]
 
     # column = value expression; a complex right-hand side keeps its
     # recognised prefix and falls back to water
@@ -633,7 +639,7 @@ def set =
                 | rowValues [unknown: _+]
                 | unknown: _+
                 )
-              ) %upto { %notnested (',' | WHERE | OUTPUT) } )
+              ) %upto { %notnested (',' | WHERE | OUTPUT | RETURNING | RETURN) } )   # [Pro*COBOL 5-7]
         )
 
       # A single column, or a parenthesised list of columns for the Db2
@@ -1027,19 +1033,25 @@ def setStatement =
   end
 
   where def hostAssignment =
-      hostParameterSpecification '='
-      ( openEsqlInformation (%at (',' | eof))
-      | extendedValueExpression [unknown: --> (',' | eof)]
-      | unknown: --> (',' | eof)
+      hostParameterSpecification
+      ( '='
+        ( openEsqlInformation (%at (',' | eof))
+        | extendedValueExpression [unknown: --> (',' | eof)]
+        | unknown: --> (',' | eof)
+        )
+      # OpenESQL: OPTION without =, as the example `set :myhostvar option date EUR` of SET
+      # host_variable of Visual COBOL 11.0 has it.
+      | (%at OPTION) openEsqlInformation (%at (',' | eof))
       )
   end
 
   # OpenESQL: the name of the current connection, the kind of its database, or the value of an
-  # option (SET host_variable of Visual COBOL 11.0).
+  # option (SET host_variable of Visual COBOL 11.0); the value of DATEDELIM, TIMEDELIM and
+  # TSTAMPSEP is a character.
   where def openEsqlInformation =
       ( CURRENT CONNECTION
       | CURRENT DATABASE
-      | OPTION identifier [ ['='] identifier ]
+      | OPTION identifier [ ['='] ( stringLiteral | identifier ) ]
       )
   end
 
@@ -1136,7 +1148,9 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #                 | function_declaration | procedure_declaration } ...
   where def plsqlItem =
       (%not (BEGIN | END))
-      ( plsqlPragma
+      ( plsqlItemSelection
+      | plsqlErrorDirective
+      | plsqlPragma
       | plsqlTypeDefinition
       | plsqlSubtypeDefinition
       | plsqlCursorDeclaration
@@ -1160,6 +1174,31 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       | plsqlProcedureDeclaration
       | plsqlProcedureDefinition
       )
+  end
+
+  # Conditional compilation ("Conditional Compilation", pages 55 and 56 of chapter 3 of the
+  # Language Reference 26; 2-31 of the User's Guide 10.2). Its text "can be anything, but
+  # typically, it is either a statement ... or an error directive": here statements among the
+  # statements and declarations among the declarations, not text elsewhere.
+  # $IF boolean_static_expression $THEN text [ $ELSIF boolean_static_expression $THEN text ]...
+  # [ $ELSE text ] $END
+  where def plsqlSelection =
+      '$' ++ IF plsqlExpression '$' ++ 'THEN' plsqlStatement*
+      ( '$' ++ ELSIF plsqlExpression '$' ++ 'THEN' plsqlStatement* )*
+      [ '$' ++ ELSE plsqlStatement* ]
+      '$' ++ END
+  end
+
+  where def plsqlItemSelection =
+      '$' ++ IF plsqlExpression '$' ++ 'THEN' plsqlItem*
+      ( '$' ++ ELSIF plsqlExpression '$' ++ 'THEN' plsqlItem* )*
+      [ '$' ++ ELSE plsqlItem* ]
+      '$' ++ END
+  end
+
+  # $ERROR varchar2_static_expression $END
+  where def plsqlErrorDirective =
+      '$' ++ 'ERROR' plsqlExpression '$' ++ END
   end
 
   # type_definition ::= { collection_type_definition | record_type_definition
@@ -1275,12 +1314,13 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       # RESTRICT_REFERENCES ( { subprogram | method | DEFAULT } , { RNDS | WNDS | RNPS | WNPS | TRUST } ... )
       | restrictReferences: RESTRICT_REFERENCES '(' ( DEFAULT | identifier )
           ( ',' ( 'RNDS' | 'WNDS' | 'RNPS' | 'WNPS' | 'TRUST' ) )+ ')'
-      # DEPRECATE ( pls_identifier [, character_literal] )
-      | deprecate: 'DEPRECATE' [ '(' identifier [ ',' stringLiteral ] ')' ]
+      # DEPRECATE ( pls_identifier [, character_literal] ): the parentheses are not optional (13-56 of the
+      # Language Reference 12.2; page 58 of chapter 14 of 26).
+      | deprecate: 'DEPRECATE' '(' identifier [ ',' stringLiteral ] ')'
       # COVERAGE ( 'NOT_FEASIBLE' | 'NOT_FEASIBLE_START' | 'NOT_FEASIBLE_END' )
       | coverage: 'COVERAGE' '(' stringLiteral ')'
-      # SUPPRESS_WARNING_6009 ( pls_identifier )
-      | suppressWarning6009: SUPPRESS_WARNING_6009 '(' identifier ')'
+      # SUPPRESSES_WARNING_6009 ( pls_identifier ), so spelt in 20 to 26 (page 180 of chapter 14 of 26)
+      | suppressesWarning6009: SUPPRESSES_WARNING_6009 '(' identifier ')'
       ) ';'
   end
 
@@ -1418,14 +1458,28 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   where def plsqlScalarType =
       ( 'DOUBLE' 'PRECISION'
       | 'LONG' 'RAW'
-      | ( TIMESTAMP [ '(' numericLiteral ')' ] ( WITH [ 'LOCAL' ] TIME 'ZONE' ) )
-      | INTERVAL ( YEAR [ '(' numericLiteral ')' ] TO MONTH
-                 | DAY [ '(' numericLiteral ')' ] TO SECOND [ '(' numericLiteral ')' ] )
-      | ( CHARACTER | CHAR ) VARYING '(' numericLiteral ')'
-      | NATIONAL ( CHARACTER | CHAR ) [ VARYING ] '(' numericLiteral ')'
-      | identifier '(' ( numericLiteral | '*' ) [ ( CHAR | 'BYTE' ) ] [ ',' [ '-' ] numericLiteral ] ')'
+      | ( TIMESTAMP [ '(' plsqlSize ')' ] ( WITH [ 'LOCAL' ] TIME 'ZONE' ) )
+      | INTERVAL ( YEAR [ '(' plsqlSize ')' ] TO MONTH
+                 | DAY [ '(' plsqlSize ')' ] TO SECOND [ '(' plsqlSize ')' ] )
+      | ( CHARACTER | CHAR ) VARYING '(' plsqlSize ')'
+      | NATIONAL ( CHARACTER | CHAR ) [ VARYING ] '(' plsqlSize ')'
+      # VECTOR [ ( { dimension | * } [ , { FLOAT64 | FLOAT32 | INT8 | BINARY | * } [ , { DENSE | SPARSE } ] ] ) ]
+      # ("VECTOR Data Type", page 14 of chapter 4 of the Language Reference 26; 4-15 of 23).
+      | vector: 'VECTOR' '(' ( numericLiteral | '*' )
+          [ ',' ( 'FLOAT64' | 'FLOAT32' | 'INT8' | 'BINARY' | '*' ) [ ',' ( 'DENSE' | 'SPARSE' ) ] ] ')'
+      | identifier '(' ( plsqlSize | '*' ) [ ( CHAR | 'BYTE' ) ]
+        [ ',' ( [ '-' ] numericLiteral (%at ')') | staticExpression: plsqlSimpleExpression ) ] ')'
         [ CHARACTER SET ( identifier | ANY ++ '_' ++ 'CS' ) [ '%' ++ 'CHARSET' ] ]
       )
+
+    # A length, precision or scale: a literal, or from 12.2 a static expression ("Static
+    # Expressions", 2-49 of the Language Reference 12.2: lengths of string types, scale and
+    # precision of NUMBER, precisions of intervals and timestamps).
+    where def plsqlSize =
+        ( numericLiteral (%at ( ')' | ',' | CHAR | 'BYTE' ))
+        | staticExpression: plsqlSimpleExpression
+        )
+    end
   end
 
   # statement ::= [ << label >> [ << label >> ] ...] { assignment_statement | basic_loop_statement
@@ -1440,6 +1494,8 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       # COVERAGE and INLINE go among the statements too ("COVERAGE Pragma", p. 46; "INLINE
       # Pragma", p. 115).
       ( plsqlPragma
+      | plsqlSelection
+      | plsqlErrorDirective
       | plsqlBlock
       | plsqlIf
       | plsqlCase
@@ -1712,8 +1768,14 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # numeric_expression ::= numeric_subexpression [ { + | - | * | / } numeric_subexpression ]...;
   # character_expression with ||; date_expression with + and -.
+  # The MULTISET operators of SQL on nested tables, nt1 MULTISET UNION [ ALL | DISTINCT ] nt2
+  # ("Assigning Set Operation Results to Nested Table Variables", page 24 of chapter 6 of the
+  # Language Reference 26; 5-13 of the User's Guide 10.1).
   where def plsqlSimpleExpression =
-      plsqlTerm ( ( '+' | '-' | '|' ++ '|' ) plsqlTerm )*
+      plsqlTerm
+      ( ( '+' | '-' | '|' ++ '|' ) plsqlTerm
+      | multiset: 'MULTISET' ( 'UNION' | 'INTERSECT' | 'EXCEPT' ) [ 'ALL' | 'DISTINCT' ] plsqlTerm
+      )*
   end
 
   where def plsqlTerm =
@@ -1731,8 +1793,11 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       plsqlPrimary [ '*' ++ '*' plsqlFactor ]
   end
 
+  # An inquiry directive, $$name, "can appear anywhere that a variable or literal of its type can
+  # appear" (page 56 of chapter 3 of the Language Reference 26).
   where def plsqlPrimary =
-      ( plsqlCaseExpression
+      ( inquiryDirective: '$' ++ '$' ++ identifier
+      | plsqlCaseExpression
       | plsqlLiteral
       | hostParameterSpecification
       | plsqlSqlAttribute
@@ -1844,6 +1909,8 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
             <{ leftBracketTrigraph } { rightBracketTrigraph }>
           ( ( selectStatement
             | withSelectStatement
+            | plsqlInsertRecord
+            | plsqlUpdateRow
             | insertStatement
             | updateStatement
             | deleteStatement
@@ -1854,6 +1921,20 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
             | savepointStatement
             ) %upto { %notnested (';' | ')') } )
       )
+  end
+
+  # "INSERT Statement Extensions" (page 118 of chapter 14 of the Language Reference 26):
+  # insert_into_clause ::= INTO dml_expression_clause [ t_alias ]; values_clause ::= VALUES record.
+  where def plsqlInsertRecord =
+      INSERT INTO tableName [ (%not VALUES) identifier ] VALUES plsqlName [ returningClause ]
+  end
+
+  # "UPDATE Statement Extensions" (page 188): update_set_clause ::= SET ROW = record, and
+  # WHERE CURRENT OF a cursor or a condition.
+  where def plsqlUpdateRow =
+      UPDATE tableName [ (%not SET) identifier ] SET ROW '=' plsqlName
+      [ WHERE ( CURRENT OF plsqlName | searchCondition ) ]
+      [ returningClause ]
   end
 end
 
@@ -2019,6 +2100,12 @@ end
 
 def unbindConnectionStatement =
     UNBIND CONNECTION [ (%not eof) connectionName ]
+end
+
+# OpenESQL: saves what the SELECT of a cursor defines as an XML file, at an identifier, a host
+# variable or a literal (PERSIST of Visual COBOL 11.0, BKDBDBESQLS027).
+def persistStatement =
+    PERSIST cursorName TO ( hostParameterSpecification | stringLiteral | identifier )
 end
 
 # Db2 result-set processing Asscociate:
@@ -2193,7 +2280,7 @@ def describeStatement =
     DESCRIBE
     ( describeOracle
     | CURSOR cursorName describeInto                 # [OpenESQL DESCRIBE format 2]
-    | [ INPUT | OUTPUT ] cobolWord ( describeInto | describeUsing )
+    | [ INPUT | OUTPUT ] describedName ( describeInto | describeUsing )
     )
     [unknown: --> eof]
 
@@ -2201,9 +2288,15 @@ def describeStatement =
   # DESCRIBE BIND VARIABLES FOR statement INTO bind-descriptor,
   # DESCRIBE SELECT LIST FOR statement INTO select-descriptor.
   where def describeOracle =
-      ( BIND VARIABLES FOR cobolWord INTO descriptorName
-      | SELECT LIST FOR cobolWord INTO descriptorName
+      ( BIND VARIABLES FOR describedName INTO descriptorName
+      | SELECT LIST FOR describedName INTO descriptorName
       )
+  end
+
+  # The name of the prepared statement, a node of its own, so that what checks the names of
+  # statements (the keywords of OpenESQL, HRDBRHESQL14) sees it. It is a COBOL word.
+  where hiding def describedName =
+      statementName: ( identifier: ( regularIdentifier: cobolWord ) )
   end
 
   where def describeInto =
@@ -3179,9 +3272,28 @@ end
 
 def tableReference =
     ( derivedTable | tableName )
+    [ flashbackQuery ]
     [ [AS] (%not reservedAfterTableReference) correlationName ]
+    [ queryPartition ]
+
+  # [Oracle SELECT] flashback_query_clause, before the alias (SQL Reference 9.2, 18-6; 10.1, 19-6).
+  where def flashbackQuery =
+      ( VERSIONS BETWEEN ( SCN | TIMESTAMP )
+        ( MINVALUE | extendedValueExpression ) AND ( MAXVALUE | extendedValueExpression )
+      | AS OF ( SCN | TIMESTAMP ) extendedValueExpression
+      )
+  end
 
   where def correlationName =  identifier  end
+
+  # [Oracle SELECT] The partitioned outer join: query_partition_clause of a table of a join
+  # (SQL Reference 10.1, 19-4; SQL Language Reference 26, SELECT).
+  where def queryPartition =
+      PARTITION BY
+      ( '(' extendedValueExpression (',' extendedValueExpression)* ')'
+      | extendedValueExpression (',' extendedValueExpression)*
+      )
+  end
 
   # A derived table: a parenthesised subquery in the FROM clause..
   where def derivedTable =  subquery  end
@@ -3193,7 +3305,7 @@ def tableReference =
       | WHERE | GROUP | HAVING | ORDER | FETCH | WINDOW
       | FOR | WITH
       | UNION | EXCEPT | MINUS | INTERSECT
-      | START WITH | CONNECT BY                       # [Oracle SELECT]
+      | START WITH | CONNECT BY | PARTITION BY        # [Oracle SELECT]
       | OPTIMIZE | QUERYNO                            # [IBM DB2 SQL Statements]
       | INTO                                         # [OpenESQL SET OPTION]
       )

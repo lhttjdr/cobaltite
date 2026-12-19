@@ -28,8 +28,15 @@ pub struct ParserConfig {
     /// Expand COPY, REPLACE and EXEC SQL INCLUDE statements.
     pub preprocessing: bool,
     /// Where to look for copybooks (after the folder of the file being
-    /// parsed). Must be folders.
+    /// parsed, or [`ParserConfig::working_folder`]). Must be folders.
     pub copybook_paths: Vec<PathBuf>,
+    /// The folder which the compiler would have as its current one, where some dialects look
+    /// for copybooks first (see [`cobaltite_cobol::FirstFolder`]); `None` for the current folder
+    /// of this process.
+    pub working_folder: Option<PathBuf>,
+    /// The extensions of copybooks which the project or the command line set; GnuCOBOL tries
+    /// them as those of `-ext` (see [`Dialect::copy_extensions_with`]). Empty unless set.
+    pub copy_extensions_first: Vec<String>,
     /// Variables for conditional compilation, as `NAME` or `NAME=value`.
     pub defines: Vec<String>,
     /// Tab length, as a number of spaces (at least 1). The default is 8, as it
@@ -60,6 +67,8 @@ impl Default for ParserConfig {
             format: SourceFormat::FIXED,
             preprocessing: false,
             copybook_paths: Vec::new(),
+            working_folder: None,
+            copy_extensions_first: Vec::new(),
             defines: Vec::new(),
             tab_length: 8,
             tab_stops: TabStops::new(),
@@ -165,6 +174,8 @@ pub struct ParseResults {
     /// Problems met while preprocessing (e.g. missing copybooks). These do
     /// not affect the outcome; Java only logged them.
     pub preprocessing_problems: Vec<String>,
+    /// See [`cobaltite_core::parse::Parse::reads`].
+    pub reads: u64,
     pub time: Duration,
 }
 
@@ -292,6 +303,8 @@ impl CobolParser {
         // Those which were given come after, so that they win.
         let predefined = config.dialect.map(|d| d.predefined(config.target)).unwrap_or_default();
         project.set_defines(predefined.into_iter().chain(config.defines).collect());
+        project.set_working_folder(config.working_folder);
+        project.set_explicit_copybook_extensions(config.copy_extensions_first);
         for path in config.copybook_paths {
             project.add_copybook_path(path).map_err(ConfigError)?;
         }
@@ -490,9 +503,8 @@ impl CobolParser {
             parse.messages().error(None, problem);
         }
         // Lines of which it is not known what they are: a program with them is not executed.
-        let mut unclear: Vec<String> =
-            parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default();
-        unclear.extend(parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default());
+        let unclear: Vec<String> =
+            parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
         for problem in unclear {
             if self.executing {
                 accepts = false;
@@ -500,6 +512,10 @@ impl CobolParser {
             } else {
                 parse.messages().warn(None, problem);
             }
+        }
+        // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
+        if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
+            parse.messages().warn(None, cut);
         }
 
         let mut dialect_uses = Vec::new();
@@ -565,6 +581,7 @@ impl CobolParser {
             preprocessing_problems.extend(replace.problems().iter().cloned());
         }
 
+        let reads = parse.reads();
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
         if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
             dialect.drop_ignored_exec(tree);
@@ -602,6 +619,7 @@ impl CobolParser {
             preprocessed_directives,
             sql_includes,
             preprocessing_problems,
+            reads,
             time: Duration::ZERO,
         }
     }

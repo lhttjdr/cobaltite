@@ -1,0 +1,9 @@
+[package]
+name = "cobaltite-plsql"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "An interpreter of the blocks of PL/SQL of Pro*COBOL, by the PL/SQL Language Reference"
+
+[dependencies]
+toml_edit = "0.25"

@@ -59,7 +59,7 @@ pub const LAST_SWITCH: u8 = 36;
 
 pub use collation::Collation;
 pub use decimal::{Decimal, Form, MAX_DIGITS};
-pub use edit::Editing;
+pub use edit::{expanded as expanded_picture, Editing};
 pub use elementary::Elementary;
 pub use exact::{Arithmetic, Exact};
 pub use forty::Forty;
@@ -72,6 +72,18 @@ pub use number::{is_little, set_invalid_zoned, InvalidZoned, Number, Repr, SignP
 pub use pointer::Pointer;
 
 use std::fmt;
+
+/// How a MOVE fills an item of DBCS characters.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum DbcsForm {
+    /// From the left.
+    Left,
+    /// JUSTIFIED RIGHT (HRLHLHDBCS0S).
+    Right,
+    /// DBCS-edited: for each character, whether it is a `B`, where a DBCS space is put in, or
+    /// else a `G` or `N` (HRLHLHDBCS0T).
+    Edited(Vec<bool>),
+}
 
 /// How the bytes of an item are to be understood.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -92,8 +104,8 @@ pub enum Kind {
     /// National-edited, or numeric-edited with USAGE NATIONAL.
     NationalEdited(Editing),
     /// Characters of two bytes, with the space of two bytes of their code page if it is known
-    /// (Micro Focus, HRLHLHDBCS01S008), otherwise `None` (IBM).
-    Dbcs(Option<[u8; 2]>),
+    /// (Micro Focus, HRLHLHDBCS01S008), otherwise `None` (IBM), and how a MOVE fills it.
+    Dbcs(Option<[u8; 2]>, DbcsForm),
     /// USAGE POINTER and the like.
     Pointer(Pointer),
     /// USAGE OBJECT REFERENCE: which object it refers to, as a number, or 0 for none.
@@ -105,7 +117,7 @@ impl Kind {
     /// and those of class DBCS, whose counts and pointers are in DBCS characters (HRLHLHDBCS15,
     /// HRLHLHDBCS19, HRLHLHDBCS1A).
     pub fn is_wide(&self) -> bool {
-        self.is_national() || matches!(self, Kind::Dbcs(_))
+        self.is_national() || matches!(self, Kind::Dbcs(..))
     }
 
     /// Whether it has characters in UTF-16, also those of a number.

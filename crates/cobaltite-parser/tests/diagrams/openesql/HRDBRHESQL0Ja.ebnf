@@ -1,0 +1,6 @@
+id: HRDBRHESQL0Ja
+page: HRDBRHESQL0J INCLUDE
+versions: 2.1-12.0
+place: working-storage
+---
+EXEC SQL INCLUDE { SQLCA | SQLDA | filename } END-EXEC

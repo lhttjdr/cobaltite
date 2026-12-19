@@ -1,6 +1,6 @@
 id: HRLHLHPDF333IMG
 page: HRLHLHPDF40F OCCURS 句, format 3
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: working-storage
 template: 01 X1 PIC X {}.
 known: OCCURS ANY 3 | refused | the rules of HRLHLHPDF40F: with ANY, every dimension is ANY

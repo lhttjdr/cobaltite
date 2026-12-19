@@ -1,6 +1,6 @@
 id: GUID-895E0A58-709C-4944-BAC6-21F9AAEE2596
 page: HRLHLHPDF509 CONTROL 句 / 一般規則
-versions: 5.0-11.0
+versions: 5.0-12.0
 check: control | what the item of identifier-1 of the CONTROL clause holds when ACCEPT or DISPLAY uses it, a string at run time; identifier-2 is the name of a colour, BLACK to WHITE (HRLHLHPDF509)
 name: identifier-2 | BLUE
 known: ECHO | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/compatibility-notes.md, CONTROL)

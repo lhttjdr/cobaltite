@@ -1584,6 +1584,35 @@ fn flags_of_micro_focus() {
     assert!(texts.iter().any(|t| t == "END-IF: Micro Focus with FLAG\"OSVS\" and FLAGAS\"S\" does not take this if statement, as OSVS does not have it."), "{texts:?}");
 }
 
+/// "A nonnumeric literal can be enclosed in parentheses" in a relation condition, boxed OSVS VSC2 and
+/// not MF (HRLHLHPDF60A, of every version: compatibility-notes.md, Note 22), on either side, as the rule
+/// names none. It needs no word, so it is there without a directive (HRLHLHNOTN); FLAG reports it
+/// only for the dialects which have neither icon: ANS85 and ISO2002. COBOL370, OS390 and ENTCOBOL
+/// have all that is boxed VSC2 (HRLHLHNOTN), and MF every icon.
+#[test]
+fn literals_in_parentheses_in_relations() {
+    let with = |set: &str, statement: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 X PIC X(4).\nPROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n"
+        );
+        let r = parse(&source, "MF");
+        assert!(!skipped_statement(r.tree.as_ref().unwrap()), "{set}{statement}");
+        objections(&source, "MF")
+    };
+    for statement in ["IF X = ('A') DISPLAY X.", "IF ('A') = X DISPLAY X.", "IF ('A') NOT = ('B') DISPLAY X."] {
+        assert_eq!(with("", statement), [""; 0], "{statement}");
+        for flag in ["OSVS", "VSC2", "COBOL370", "OS390", "ENTCOBOL", "MF"] {
+            assert_eq!(with(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), statement), [""; 0], "{flag}: {statement}");
+        }
+        for flag in ["ANS85", "ISO2002"] {
+            assert!(!with(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), statement).is_empty(), "{flag}: {statement}");
+        }
+    }
+    // Two objects in parentheses are an abbreviated combined condition, which all have.
+    assert_eq!(with("$SET FLAG\"ANS85\" FLAGAS\"S\"\n", "IF X = ('A' OR 'B') DISPLAY X."), [""; 0]);
+}
+
 /// FLAG of the other dialects which have icons on the boxes of the Language Reference (HRLHLHNOTN
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
@@ -4178,6 +4207,11 @@ fn versions_of_pro_cobol() {
     one("8.0.5", "01 L SQL-BLOB.", "SELECT A INTO :L FROM T", "the LOB pseudotypes", "8.1.5");
     one("8.0.5", "01 L SQL-CONTEXT.", "SELECT A INTO :L FROM T", "SQL-CONTEXT", "8.1.5");
     none("8.0.5", "01 L SQL-CURSOR.", "SELECT A INTO :L FROM T");
+    // WITH HOLD: "Starting with Pro*COBOL 8.0" (8-5 of the guide 8.0.5); the Precompilers 1.8 have no
+    // HOLD. Of the precompiler, so not needing COMMON_PARSER (14-13 of the guide 11.1).
+    one("1.8", x, "DECLARE C CURSOR WITH HOLD FOR SELECT A FROM T", "WITH HOLD of DECLARE CURSOR", "8.0.5");
+    none("8.0.5", x, "DECLARE C CURSOR WITH HOLD FOR SELECT A FROM T");
+    none("26", x, "DECLARE C CURSOR WITH HOLD FOR SELECT A FROM T");
     one("8.1.5", x, "ENABLE THREADS", "ENABLE THREADS", "8.1.6");
     none("8.1.6", x, "ENABLE THREADS");
     one("10.2", x, "DECLARE C SCROLL CURSOR FOR SELECT A FROM T", "scrollable cursors", "11.1");
@@ -4190,7 +4224,8 @@ fn versions_of_pro_cobol() {
     // The joins of SQL99 came with 11.1 ("SQL99 Syntax Support", 2-8 of its guide), not in PL/SQL.
     one("10.2", x, "SELECT A INTO :X FROM T JOIN U ON T.K = U.K", "the joins of SQL99", "11.1");
     one("10.2", x, "DECLARE C CURSOR FOR SELECT A FROM T LEFT OUTER JOIN U ON T.K = U.K", "the joins of SQL99", "11.1");
-    none("11.1", x, "SELECT A INTO :X FROM T JOIN U ON T.K = U.K");
+    // From 11.1 on with COMMON_PARSER=YES: see options_of_pro_cobol_in_strict_mode.
+    assert!(at("11.1", x, "SELECT A INTO :X FROM T JOIN U ON T.K = U.K")[0].contains("only with COMMON_PARSER=YES"));
     none("10.2", x, "SELECT A INTO :X FROM T, U WHERE T.K = U.K");
     // BOOLEAN of VAR came with 23 ("New Features in Pro*COBOL Release 23c", 1-2, and 5.4 of its guide).
     one("21", x, "VAR X IS BOOLEAN", "BOOLEAN of VAR", "23");
@@ -4254,6 +4289,148 @@ fn versions_of_pro_cobol() {
         assert!(found.len() == 1 && found[0].starts_with(bulk), "{sql}: {found:?}");
     }
     none("26", x, "SELECT A BULK INTO :X FROM T");
+    // What the PL/SQL Language Reference 26 says cannot be in an anonymous block, as that of EXEC SQL
+    // EXECUTE is (6.8 and E.23 of the guide 26), in any version; pages of its chapter 14 unless named.
+    let block = |declare: &str| format!("EXECUTE DECLARE {declare} BEGIN NULL; END;");
+    let refused = |version: &str, declare: &str, what: &str, page: &str| {
+        let found = at(version, x, &block(declare));
+        let expected = format!("A block of PL/SQL of Pro*COBOL is an anonymous block, and it cannot have {what} (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(page), "{version}: {declare}: {found:?}");
+    };
+    let function = |properties: &str| format!("FUNCTION F RETURN NUMBER {properties} IS BEGIN RETURN 1; END;");
+    // "You cannot specify PIPELINED for a nested function or a SQL macro", page 137.
+    refused("26", &function("PIPELINED"), "PIPELINED", "page 137)");
+    // "... the parallel_enable_clause for a nested function or SQL macro", page 134.
+    refused("26", &function("PARALLEL_ENABLE"), "PARALLEL_ENABLE", "page 134)");
+    // "RESULT_CACHE is disallowed on function in an anonymous block", page 153; so in any version.
+    refused("26", &function("RESULT_CACHE RELIES_ON (T)"), "RESULT_CACHE", "page 153)");
+    refused("11.1", &function("RESULT_CACHE"), "RESULT_CACHE", "page 153)");
+    // "The properties cannot appear in nested subprograms": "Subprogram Properties", page 3 of
+    // chapter 9; page 141 of chapter 14.
+    let properties = "ACCESSIBLE BY, DEFAULT COLLATION or AUTHID";
+    refused("26", "PROCEDURE P AUTHID DEFINER IS BEGIN NULL; END;", properties, "page 3 of chapter 9; page 141)");
+    refused("26", "PROCEDURE P DEFAULT COLLATION USING_NLS_COMP IS BEGIN NULL; END;", properties, "page 141)");
+    refused("26", &function("ACCESSIBLE BY (PROCEDURE Q)"), properties, "page 141)");
+    // call_spec: "They cannot appear inside PL/SQL blocks", page 26.
+    refused("26", "PROCEDURE P AS LANGUAGE C NAME \"p\" LIBRARY L;", "a call specification, LANGUAGE, MLE or EXTERNAL", "page 26)");
+    refused("26", "FUNCTION F RETURN NUMBER AS LANGUAGE JAVA NAME 'C.f() return int';", "a call specification, LANGUAGE, MLE or EXTERNAL", "page 26)");
+    // DEPRECATE: "may only appear in the declaration sections of a package specification, an object
+    // specification, a top level procedure, or a top level function", page 58.
+    refused("26", "PRAGMA DEPRECATE (F, 'Use G');", "PRAGMA DEPRECATE", "page 58)");
+    // RESTRICT_REFERENCES: "can appear only in a package specification or ADT specification", page 151.
+    refused("26", "PRAGMA RESTRICT_REFERENCES (F, WNDS);", "PRAGMA RESTRICT_REFERENCES", "page 151)");
+    // SERIALLY_REUSABLE is of the specification and body of a package, page 164.
+    refused("26", "PRAGMA SERIALLY_REUSABLE;", "PRAGMA SERIALLY_REUSABLE", "page 164)");
+    // SUPPRESSES_WARNING_6009: "applies to standalone subprograms, packaged subprograms and to the
+    // methods in an Abstract Data Type definition", page 180.
+    refused("26", "PRAGMA SUPPRESSES_WARNING_6009 (F);", "PRAGMA SUPPRESSES_WARNING_6009", "page 180)");
+    // AUTONOMOUS_TRANSACTION: a schema-level block or a nested subprogram may be autonomous (page 11),
+    // and "A nested PL/SQL block cannot be autonomous" (Example 7-45, page 56 of chapter 7).
+    none("26", x, "EXECUTE DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;");
+    none("26", x, "EXECUTE DECLARE PROCEDURE P IS PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END; BEGIN P; END;");
+    let nested = at("26", x, "EXECUTE BEGIN DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END; END;");
+    assert!(
+        nested.len() == 1 && nested[0].contains("cannot have PRAGMA AUTONOMOUS_TRANSACTION in a block in it (") && nested[0].contains("page 56 of chapter 7"),
+        "{nested:?}"
+    );
+    // No such rule for DETERMINISTIC, UDF, INLINE, COVERAGE and EXCEPTION_INIT.
+    none("26", x, &block("E EXCEPTION; PRAGMA EXCEPTION_INIT (E, -60); FUNCTION F RETURN NUMBER DETERMINISTIC IS PRAGMA UDF; BEGIN RETURN 1; END;"));
+    none("26", x, "EXECUTE BEGIN PRAGMA INLINE (P, 'YES'); PRAGMA COVERAGE ('NOT_FEASIBLE'); NULL; END;");
+    // What came with a release of PL/SQL: reported in the version before, not in its own, with its
+    // page; by the "What's New" of each book, the User's Guide and Reference to 10.2 ("UG"), the
+    // Language Reference from 11.1 ("LR").
+    let came = |before: &str, sql: &str, what: &str, since: &str, page: &str| {
+        let found = at(before, x, sql);
+        let expected = format!("Pro*COBOL {before} does not have {what}, which came with {since} (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(page), "{before}: {sql}: {found:?}");
+        none(since, x, sql);
+    };
+    let v = "DECLARE TYPE N IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; V N;";
+    // 8.1.5: 11-58, 10-5, 4-32, 4-34, 4-36, 5-63 and 5-53 of the UG 8.1.5.
+    came("8.0.5", "EXECUTE BEGIN EXECUTE IMMEDIATE 'DELETE FROM T'; END;", "EXECUTE IMMEDIATE", "8.1.5", "11-58 of");
+    let cursor = "DECLARE TYPE R IS REF CURSOR; C R;";
+    came("8.0.5", &format!("EXECUTE {cursor} BEGIN OPEN C FOR 'SELECT A FROM T'; END;"), "OPEN ... FOR a dynamic string", "8.1.5", "10-5 and 11-119");
+    none("8.0.5", x, &format!("EXECUTE {cursor} BEGIN OPEN C FOR SELECT A FROM T; END;"));
+    came("8.0.5", &format!("EXECUTE {v} BEGIN FORALL I IN 1..10 DELETE FROM T WHERE A = V(I); END;"), "FORALL", "8.1.5", "4-32 of");
+    came("8.0.5", &format!("EXECUTE {v} BEGIN SELECT A BULK COLLECT INTO V FROM T; END;"), "BULK COLLECT", "8.1.5", "4-34 of");
+    came("8.0.5", "EXECUTE BEGIN X := SQL%BULK_ROWCOUNT(1); END;", "SQL%BULK_ROWCOUNT", "8.1.5", "4-36 of");
+    came("8.0.5", "EXECUTE DECLARE PROCEDURE P (A IN OUT NOCOPY NUMBER) IS BEGIN NULL; END; BEGIN NULL; END;", "NOCOPY", "8.1.5", "5-63 of");
+    came("8.0.5", "EXECUTE DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;", "PRAGMA AUTONOMOUS_TRANSACTION", "8.1.5", "5-53 of");
+    // 8.1.6: 11-61 (not in the diagram on 11-58 of 8.1.5), 4-39 and 7-6 of the UG 8.1.6. Of more than
+    // one, that which came first after the version.
+    let returning = "EXECUTE BEGIN EXECUTE IMMEDIATE 'DELETE FROM T RETURNING A INTO :1' RETURNING INTO X; END;";
+    came("8.1.5", returning, "RETURNING INTO of EXECUTE IMMEDIATE", "8.1.6", "11-61 of");
+    assert!(at("8.0.5", x, returning)[0].starts_with("Pro*COBOL 8.0.5 does not have EXECUTE IMMEDIATE, which came with 8.1.5 ("));
+    came("8.1.5", &format!("EXECUTE {v} CURSOR C IS SELECT A FROM T; BEGIN FETCH C BULK COLLECT INTO V LIMIT 10; END;"), "LIMIT of FETCH", "8.1.6", "4-39 of");
+    came("8.1.5", "EXECUTE DECLARE FUNCTION F RETURN NUMBER DETERMINISTIC IS BEGIN RETURN 1; END; BEGIN NULL; END;", "DETERMINISTIC", "8.1.6", "7-6 of");
+    // 9.0: the UG 9.0.1, "What's New", pp. xxxi to xxxv.
+    came("8.1.7", "EXECUTE BEGIN CASE X WHEN 1 THEN NULL; ELSE NULL; END CASE; END;", "the CASE statement", "9.0", "4-5 and 13-18");
+    came("8.1.7", "EXECUTE BEGIN X := CASE WHEN Y > 1 THEN 1 ELSE 2 END; END;", "CASE expressions", "9.0", "2-31 of");
+    came("8.1.7", "EXECUTE DECLARE D TIMESTAMP(3) WITH TIME ZONE; BEGIN NULL; END;", "TIMESTAMP and INTERVAL", "9.0", "3-15 of");
+    came("8.1.7", "EXECUTE DECLARE D INTERVAL DAY TO SECOND; BEGIN NULL; END;", "TIMESTAMP and INTERVAL", "9.0", "3-15 of");
+    came("8.1.7", "EXECUTE BEGIN X := DATE '1998-12-25'; END;", "the literals of dates, timestamps and intervals", "9.0", "2-9 of");
+    came("8.1.7", "EXECUTE BEGIN X := EXTRACT(YEAR FROM D); END;", "EXTRACT", "9.0", "3-21 of");
+    came("8.1.7", "EXECUTE DECLARE S VARCHAR2(10 CHAR); BEGIN NULL; END;", "CHAR and BYTE after the size", "9.0", "3-5 and 3-9");
+    none("8.0.5", x, "EXECUTE DECLARE S VARCHAR2(10); BEGIN NULL; END;");
+    came("8.1.7", "EXECUTE BEGIN PIPE ROW (X); END;", "PIPE ROW", "9.0", "8-35 of");
+    came("8.1.7", &format!("EXECUTE {v} BEGIN FORALL I IN 1..10 SAVE EXCEPTIONS DELETE FROM T WHERE A = V(I); END;"), "SAVE EXCEPTIONS", "9.0", "5-38 of");
+    came("8.1.7", "EXECUTE BEGIN X := SQL%BULK_EXCEPTIONS.COUNT; END;", "SQL%BULK_EXCEPTIONS", "9.0", "5-38 of");
+    came("8.1.7", &format!("EXECUTE {v} BEGIN EXECUTE IMMEDIATE 'SELECT A FROM T' BULK COLLECT INTO V; END;"), "BULK COLLECT of EXECUTE IMMEDIATE", "9.0", "11-12 of");
+    let merge = "EXECUTE BEGIN MERGE INTO T USING U ON (T.K = U.K) WHEN MATCHED THEN UPDATE SET T.A = U.A; END;";
+    came("8.1.7", merge, "MERGE in a block of PL/SQL", "9.0", "13-117 of");
+    // 9.2: 5-4 and 5-8, and "What's New", p. xxxi, of the UG 9.2.
+    came("9.0", "EXECUTE DECLARE TYPE A IS TABLE OF NUMBER INDEX BY VARCHAR2(64); BEGIN NULL; END;", "INDEX BY PLS_INTEGER and VARCHAR2", "9.2", "5-4 and 5-8");
+    none("8.0.5", x, "EXECUTE DECLARE TYPE A IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; BEGIN NULL; END;");
+    came("9.0", "EXECUTE BEGIN X := TREAT(Y AS T); END;", "TREAT", "9.2", "p. xxxi");
+    // 10.1: 11-8, 3-3 and 5-16 of the UG 10.1.
+    came("9.2", &format!("EXECUTE {v} BEGIN FORALL I IN INDICES OF V DELETE FROM T WHERE A = V(I); END;"), "INDICES OF and VALUES OF of FORALL", "10.1", "11-8 of");
+    came("9.2", "EXECUTE DECLARE F BINARY_FLOAT; BEGIN NULL; END;", "BINARY_FLOAT and BINARY_DOUBLE", "10.1", "3-3 of");
+    came("9.2", "EXECUTE BEGIN X := 2.07F; END;", "the literals of BINARY_FLOAT and BINARY_DOUBLE, as 2.07f", "10.1", "3-3 of");
+    none("9.2", x, "EXECUTE BEGIN X := 1.5E-3; END;");
+    let sets = "IS EMPTY, IS A SET, MEMBER OF and SUBMULTISET";
+    came("9.2", "EXECUTE BEGIN B := V IS A SET; END;", sets, "10.1", "5-16 of");
+    came("9.2", "EXECUTE BEGIN B := 4 MEMBER OF V; END;", sets, "10.1", "5-16 of");
+    // 11.1: 13-31, 13-73 and 3-3 of the LR 11.1.
+    came("10.2", "EXECUTE BEGIN LOOP CONTINUE; END LOOP; END;", "CONTINUE", "11.1", "13-31 of");
+    came("10.2", "EXECUTE BEGIN PRAGMA INLINE (P, 'YES'); P; END;", "PRAGMA INLINE", "11.1", "13-73 of");
+    came("10.2", "EXECUTE DECLARE N SIMPLE_INTEGER := 0; BEGIN NULL; END;", "SIMPLE_INTEGER, SIMPLE_FLOAT and SIMPLE_DOUBLE", "11.1", "3-3 of");
+    // 12.1 and 12.2: 13-115 of the LR 12.1, 13-46 of 12.2.
+    came("11.2", "EXECUTE DECLARE FUNCTION F RETURN NUMBER IS PRAGMA UDF; BEGIN RETURN 1; END; BEGIN NULL; END;", "PRAGMA UDF", "12.1", "13-115 of");
+    came("12.1", "EXECUTE BEGIN PRAGMA COVERAGE ('NOT_FEASIBLE'); NULL; END;", "PRAGMA COVERAGE", "12.2", "13-46 of");
+    // 18: indexed_choice_list, 5-18 of the LR 18; a named argument of a call is older.
+    came("12.2", "EXECUTE BEGIN V := N(1 => 'a'); END;", "indexed choices of qualified expressions, as v(1 => x)", "18", "5-18 of");
+    none("8.0.5", x, "EXECUTE BEGIN P(A => 1); END;");
+    // 20: 1.1.1 and 1.1.2 of the LR 20; its diagrams of iterators are those of 21, line by line.
+    let iterators = "the extended iterators of FOR";
+    for form in ["I IN 1..10 BY 2", "I IN 1, REPEAT I * 2 WHILE I < 100", "K, V IN PAIRS OF L", "I IN VALUES OF L", "I IN 1..10 WHEN MOD(I, 2) = 0", "I PLS_INTEGER IN 1..3", "I IN 1..3, 5..7", "R IN (EXECUTE IMMEDIATE 'SELECT A FROM T')"] {
+        came("19", &format!("EXECUTE BEGIN FOR {form} LOOP NULL; END LOOP; END;"), iterators, "20", "1.1.1 of");
+    }
+    for form in ["I IN REVERSE 1..10", "R IN (SELECT A FROM T)", "R IN C", "R IN C(1)"] {
+        none("8.0.5", x, &format!("EXECUTE BEGIN FOR {form} LOOP NULL; END LOOP; END;"));
+    }
+    came("19", "EXECUTE BEGIN V := N(FOR I IN 1..3 => I); END;", "iterator choices of qualified expressions", "20", "1.1.2 of");
+    // 21: others_choice, 6-18 and 14-144 of the LR 21.
+    came("20", "EXECUTE BEGIN V := N(1, OTHERS => 0); END;", "OTHERS => of qualified expressions", "21", "6-18 and 14-144");
+    // 23: "Extended CASE Controls", 1-4, and 3-44 of the LR 23.
+    let extended = "lists of values and dangling predicates after WHEN";
+    came("21", "EXECUTE BEGIN CASE X WHEN 1, 2 THEN NULL; ELSE NULL; END CASE; END;", extended, "23", "1-4, and 3-44");
+    came("21", "EXECUTE BEGIN Y := CASE X WHEN > 5 THEN 1 ELSE 0 END; END;", extended, "23", "1-4, and 3-44");
+    // The rules of todo item 41: 5-61 and 5-62 of the UG 9.2, 5-13 of 10.1, 2-31 of 10.2, 2-49 of
+    // the LR 12.2, 4-15 of 23.
+    let records = "INSERT ... VALUES record and UPDATE ... SET ROW = record";
+    came("9.0", "EXECUTE BEGIN INSERT INTO T VALUES R; END;", records, "9.2", "5-61 and 5-62");
+    came("9.0", "EXECUTE BEGIN UPDATE T SET ROW = R WHERE K = 1; END;", records, "9.2", "5-61 and 5-62");
+    came("9.2", "EXECUTE BEGIN A := B MULTISET UNION C; END;", "MULTISET UNION, INTERSECT and EXCEPT", "10.1", "5-13 of");
+    let conditional = "conditional compilation, $IF, $ERROR and $$name";
+    came("10.1", "EXECUTE BEGIN $IF X $THEN NULL; $END END;", conditional, "10.2", "2-31 of");
+    came("10.1", "EXECUTE BEGIN X := $$PLSQL_LINE; END;", conditional, "10.2", "2-31 of");
+    came("10.1", "EXECUTE BEGIN $ERROR 'no' $END END;", conditional, "10.2", "2-31 of");
+    // On a line of its own, indented. In column 1 the directive stage of Micro Focus takes $IF as its
+    // own, before EXEC SQL is known: open, in item 41 of todo.md.
+    came("10.1", "EXECUTE BEGIN\n   $IF X $THEN NULL;\n   $END\nEND;", conditional, "10.2", "2-31 of");
+    came("12.1", "EXECUTE DECLARE S VARCHAR2(N * 2); BEGIN NULL; END;", "static expressions as sizes, as VARCHAR2(n * 2)", "12.2", "2-49");
+    came("21", "EXECUTE DECLARE V VECTOR(3, FLOAT32); BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
+    came("21", "EXECUTE DECLARE V VECTOR; BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));
@@ -4349,6 +4526,368 @@ fn reserved_words_of_pro_cobol() {
     assert!(old.len() == 1 && old[0].contains("(with SQLCHECK=SYNTAX, its default: 7-35 of the Programmer's Guide 8.0.5"), "{old:?}");
 }
 
+/// The options of Pro*COBOL which strict mode follows, from outside the sources (`precompiler-options`,
+/// `--precompiler-option`) and, for SQLCHECK, in the program from where it is on (14-6 of the
+/// Programmer's Guide 10.2). SQLCHECK=NONE, which 1.8 and 8.0.5 have, checks no syntax, so no reserved
+/// words (`SQLCHECK={SEMANTICS|FULL|SYNTAX|LIMITED|NONE}`, 7-35 of the guide 8.0.5); from 8.1.5 on it
+/// is not a value (14-28 of 10.2, the same in 8.1.5, 9.0 and 26); in the program it cannot be higher
+/// than from outside (7-35 of 8.0.5; 14-28 of 10.2). COMMON_PARSER came with 11.1, NO by default, and
+/// the syntax of SQL99 needs YES (14-13 and "SQL99 Syntax Support", 2-8 of the guide 11.1).
+#[test]
+fn options_of_pro_cobol_in_strict_mode() {
+    let at = |version: &str, options: &[&str], statements: &str| -> Result<Vec<String>, String> {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
+        let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()])?);
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).", statements);
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        Ok(r.warnings.iter().map(|w| w.text.clone()).collect())
+    };
+    let mode = "EXEC SQL UPDATE T SET MODE = 1 END-EXEC.";
+    let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC. {mode}");
+    let reserved = "MODE: a reserved word of PL/SQL";
+    let one = |found: Result<Vec<String>, String>, start: &str| {
+        let found = found.unwrap();
+        assert!(found.len() == 1 && found[0].starts_with(start), "{start}: {found:?}");
+    };
+    one(at("8.0.5", &[], mode), reserved);
+    assert_eq!(at("8.0.5", &["SQLCHECK=NONE"], mode), Ok(vec![]));
+    assert_eq!(at("1.8", &["sqlcheck=none"], mode), Ok(vec![]));
+    one(at("8.0.5", &["SQLCHECK=LIMITED"], mode), reserved);
+    let semantics = at("8.0.5", &["SQLCHECK=FULL"], mode).unwrap();
+    assert!(semantics.len() == 1 && semantics[0].contains("(with SQLCHECK=SEMANTICS: 7-35 of the Programmer's Guide 8.0.5"), "{semantics:?}");
+    // In the program, from there on, and no higher than from outside.
+    assert_eq!(at("8.0.5", &[], &option("SQLCHECK=NONE")), Ok(vec![]));
+    one(at("8.0.5", &[], &format!("{mode} {}", option("SQLCHECK=NONE"))), reserved);
+    let higher = at("8.0.5", &["SQLCHECK=NONE"], &option("SQLCHECK=SYNTAX")).unwrap();
+    assert!(higher.len() == 1 && higher[0].starts_with("SQLCHECK=SYNTAX in the program cannot be higher than SQLCHECK from outside it"), "{higher:?}");
+    // NONE is not of 8.1.5 and later.
+    assert!(at("8.1.5", &["SQLCHECK=NONE"], mode).unwrap_err().starts_with("SQLCHECK=NONE is not of Pro*COBOL 8.1.5"));
+    let inline = at("10.2", &[], &option("SQLCHECK=NONE")).unwrap();
+    assert!(inline.len() == 2 && inline.iter().any(|w| w.starts_with("SQLCHECK=NONE is not of Pro*COBOL 10.2")), "{inline:?}");
+    assert!(inline.iter().any(|w| w.starts_with(reserved)), "{inline:?}");
+    assert!(at("10.2", &["SQLCHECK=MOST"], mode).unwrap_err().starts_with("SQLCHECK=MOST is not SEMANTICS, FULL, SYNTAX or LIMITED"));
+    // COMMON_PARSER, and the joins of SQL99.
+    let join = "EXEC SQL SELECT A INTO :X FROM T JOIN U ON T.K = U.K END-EXEC.";
+    one(at("26", &[], join), "Pro*COBOL 26 takes the joins of SQL99 only with COMMON_PARSER=YES, whose default is NO (14-13");
+    one(at("11.1", &["COMMON_PARSER=NO"], join), "Pro*COBOL 11.1 takes the joins of SQL99 only with COMMON_PARSER=YES");
+    assert_eq!(at("11.1", &["COMMON_PARSER=YES"], join), Ok(vec![]));
+    assert_eq!(at("26", &["common_parser=yes"], join), Ok(vec![]));
+    assert!(at("10.2", &["COMMON_PARSER=YES"], join).unwrap_err().starts_with("Pro*COBOL 10.2 has no option COMMON_PARSER, which came with 11.1"));
+    assert!(at("26", &["COMMON_PARSER=MAYBE"], join).unwrap_err().contains("is not YES or NO"));
+}
+
+/// In SQL Pro*COBOL takes quotation marks for names, and apostrophes for strings ("Delimiters",
+/// 2-10 of the Programmer's Guide 10.2): a name in quotation marks where the grammar has a string,
+/// as in the list of a SELECT, is checked for the 30 bytes before 12.2 and the 128 from it, as other
+/// names; not a string in apostrophes, nor the subprogram of WHENEVER ... DO CALL (8-13).
+#[test]
+fn names_in_quotation_marks_of_pro_cobol() {
+    let at = |version: &str, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(40).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let long = "A_COLUMN_WITH_A_NAME_OF_31_BYTE";
+    assert_eq!(long.len(), 31);
+    let found = at("12.1", &format!("SELECT \"{long}\" INTO :X FROM T"));
+    let expected = format!("Pro*COBOL 12.1 takes names of database objects of up to 30 bytes, and {long} has 31 (");
+    assert!(found.len() == 1 && found[0].starts_with(&expected), "{found:?}");
+    assert_eq!(at("12.2", &format!("SELECT \"{long}\" INTO :X FROM T")), Vec::<String>::new());
+    assert_eq!(at("12.1", &format!("SELECT A INTO :X FROM T WHERE B = '{long}'")), Vec::<String>::new());
+    assert_eq!(at("12.1", &format!("SELECT \"{}\" INTO :X FROM T", &long[..30])), Vec::<String>::new());
+    assert_eq!(at("12.1", &format!("WHENEVER SQLERROR DO CALL \"{long}\"")), Vec::<String>::new());
+}
+
+/// The forms of SQL99 in the SQL of the database: each is reported before the release whose SQL
+/// Reference first has it, as the SQL of a version of Pro*COBOL is that of the SQL Reference of its
+/// release, and from 11.1 on without COMMON_PARSER=YES if it is new in SQL99 (Core SQL:1999 in
+/// Tables B-1 and B-2 of the SQL Reference 9.0.1, B-3 to B-7; 14-13 and "SQL99 Syntax Support", 2-8
+/// of the Programmer's Guide 11.1). The pages are in the module forms of pro_cobol.
+#[test]
+fn forms_of_sql99_of_pro_cobol() {
+    let mut failures: Vec<String> = Vec::new();
+    macro_rules! check {
+        ($c:expr, $($m:tt)*) => {
+            if !$c {
+                failures.push(format!($($m)*));
+            }
+        };
+    }
+    let at = |version: &str, options: &[&str], sql: &str| -> Vec<String> {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
+        let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()]).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    // The statement, its feature, the version before the first which has it, that version, and
+    // whether it is new in SQL99.
+    let forms: &[(&str, &str, &str, &str, bool)] = &[
+        ("SELECT TRIM(A) INTO :X FROM T", "E021-09", "8.0.5", "8.1.5", false),
+        ("DECLARE C CURSOR FOR SELECT A FROM T EXCEPT SELECT B FROM U", "E071-03, F302", "19", "20", false),
+        ("DECLARE C CURSOR FOR SELECT A FROM T INTERSECT ALL SELECT B FROM U", "E071-03, F302", "19", "20", false),
+        ("SELECT A INTO :X FROM T WHERE D = DATE '2000-01-01'", "F051", "8.1.7", "9.0", true),
+        ("SELECT CURRENT_DATE INTO :X FROM DUAL", "F051", "8.1.7", "9.0", true),
+        ("SELECT A INTO :X FROM T WHERE D > SYSDATE - INTERVAL '1' DAY", "F052", "8.1.5", "8.1.6", false),
+        ("SELECT CAST(A AS VARCHAR2(10)) INTO :X FROM T", "F201", "8.0.5", "8.1.5", true),
+        ("INSERT INTO T VALUES (DEFAULT, 1)", "F221", "8.1.7", "9.0", true),
+        ("UPDATE T SET A = DEFAULT WHERE B = 1", "F221", "8.1.7", "9.0", true),
+        ("SELECT CASE WHEN A > 1 THEN 1 ELSE 0 END INTO :X FROM T", "F261", "8.1.5", "8.1.6", true),
+        ("SELECT CASE A WHEN 1 THEN 1 END INTO :X FROM T", "F261", "8.1.7", "9.0", true),
+        ("SELECT NULLIF(A, 1) INTO :X FROM T", "F261", "8.1.7", "9.0", false),
+        ("SELECT D AT TIME ZONE 'UTC' INTO :X FROM T", "F411", "8.1.7", "9.0", false),
+        ("SELECT (SELECT MAX(A) FROM U) INTO :X FROM T", "F471", "8.1.7", "9.0", true),
+        ("INSERT INTO T VALUES ((SELECT MAX(A) FROM U), 1)", "F471", "8.1.6", "8.1.7", true),
+        (
+            "MERGE INTO T USING U ON (T.A = U.A) WHEN MATCHED THEN UPDATE SET B = 1 WHEN NOT MATCHED THEN INSERT (A) VALUES (1)",
+            "F312",
+            "8.1.7",
+            "9.0",
+            false,
+        ),
+        ("MERGE INTO T USING U ON (T.A = U.A) WHEN MATCHED THEN UPDATE SET B = 1", "F312", "9.2", "10.1", false),
+        ("SELECT A INTO :X FROM T WHERE B IS TRUE", "F571", "21", "23", false),
+        ("SELECT A INTO :X FROM ONLY (V)", "S111", "8.1.7", "9.0", false),
+        ("SELECT A INTO :X FROM T WHERE B IS OF (E_T)", "S151", "8.1.7", "9.0", false),
+        ("SELECT TREAT(A AS E_T) INTO :X FROM T", "S161", "8.1.7", "9.0", false),
+        ("DECLARE C CURSOR FOR WITH Q AS (SELECT A FROM T) SELECT A FROM Q", "T121, T122", "8.1.7", "9.0", false),
+        ("DECLARE C CURSOR FOR SELECT A, SUM(B) FROM T GROUP BY ROLLUP (A)", "T431", "8.0.5", "8.1.5", true),
+        ("DECLARE C CURSOR FOR SELECT A, SUM(B) FROM T GROUP BY GROUPING SETS ((A), ())", "T431, T432", "8.1.7", "9.0", true),
+        ("SELECT RANK() OVER (ORDER BY A) INTO :X FROM T", "T611", "8.1.5", "8.1.6", true),
+        ("SELECT CUME_DIST(1) WITHIN GROUP (ORDER BY A) INTO :X FROM T", "T612", "8.1.7", "9.0", true),
+        ("SELECT WIDTH_BUCKET(A, 1, 10, 5) INTO :X FROM T", "T612", "8.1.7", "9.0", false),
+        ("SELECT A INTO :X FROM T WHERE B = N'X'", "F421", "1.8", "8.0.5", false),
+    ];
+    for &(sql, id, before, since, sql99) in forms {
+        let found = at(before, &[], sql);
+        let came = format!("which came with {since}, as the SQL of each version is that of the SQL Reference of its release ({id}: ");
+        check!(found.len() == 1 && found[0].starts_with(&format!("Pro*COBOL {before} does not have ")) && found[0].contains(&came), "{sql} at {before}: {found:?}");
+        let found = at(since, &[], sql);
+        check!(found.is_empty(), "{sql} at {since}: {found:?}");
+        let without = at("26", &[], sql);
+        if sql99 {
+            let only = format!("which SQL99 added ({id}), only with COMMON_PARSER=YES, whose default is NO (14-13");
+            check!(without.len() == 1 && without[0].contains(&only), "{sql} at 26: {without:?}");
+            let with = at("26", &["COMMON_PARSER=YES"], sql);
+            check!(with.is_empty(), "{sql} at 26 with COMMON_PARSER=YES: {with:?}");
+        } else {
+            check!(without.is_empty(), "{sql} at 26: {without:?}");
+        }
+    }
+    // What no release has.
+    for (sql, id) in [
+        ("SELECT SUBSTRING(A FROM 1 FOR 2) INTO :X FROM T", "E021-06"),
+        ("SELECT POSITION('A' IN B) INTO :X FROM T", "E021-11"),
+        ("SELECT A INTO :X FROM T AS Q", "E051-08"),
+        ("UPDATE T AS Q SET A = 1", "E051-08"),
+    ] {
+        for version in ["1.8", "11.1", "26"] {
+            let options: &[&str] = if version == "1.8" { &[] } else { &["COMMON_PARSER=YES"] };
+            let found = at(version, options, sql);
+            check!(found.len() == 1 && found[0].starts_with("Oracle does not take ") && found[0].contains(&format!(" in SQL ({id}: ")), "{sql} at {version}: {found:?}");
+        }
+    }
+    // F403, the partitioned outer join ("What's New", p. xxxvi, and 19-4 of the SQL Reference 10.1):
+    // a join, which is reported before 11.1, and from it without COMMON_PARSER=YES, so it is not
+    // reported again; PARTITION there is not a name, so not a reserved word of PL/SQL.
+    for partitioned in [
+        "DECLARE C CURSOR FOR SELECT T.A FROM T PARTITION BY (T.B) RIGHT OUTER JOIN U ON (T.K = U.K)",
+        "SELECT T.A INTO :X FROM T LEFT OUTER JOIN U PARTITION BY U.B, U.C ON (T.K = U.K)",
+    ] {
+        for version in ["9.2", "10.1"] {
+            let found = at(version, &[], partitioned);
+            check!(found.len() == 1 && found[0].contains("the joins of SQL99"), "{partitioned} at {version}: {found:?}");
+        }
+        let found = at("26", &["COMMON_PARSER=YES"], partitioned);
+        check!(found.is_empty(), "{partitioned} at 26: {found:?}");
+    }
+    // Not that of the analytic functions (8.1.6).
+    let found = at("8.1.6", &[], "SELECT SUM(A) OVER (PARTITION BY B) INTO :X FROM T");
+    check!(found.is_empty(), "OVER (PARTITION BY) at 8.1.6: {found:?}");
+    // Not the forms of SQL92: a subquery after IN or in SET, an alias without AS, UNION, SUBSTR.
+    // And what the Oracle8 SQL Reference 8.0 has already: T641, SET (column, ...) = (subquery_2) of
+    // UPDATE, 4-543; F591, a subquery "in the FROM clause", 4-532; F281, LIKE of a pattern which is a
+    // value, 3-8; T631, IN of an expr_list, 3-91; T441 and T621, ABS, CEIL, EXP, FLOOR, LN, MOD,
+    // POWER and SQRT, 3-18 to 3-24; F831, FOR UPDATE with ORDER BY, which "FOR UPDATE Clause", 4-503,
+    // does not exclude; F441 and F801, COUNT of an expression and with DISTINCT; F481, IS NULL.
+    for sql in [
+        "SELECT A INTO :X FROM T Q WHERE B IN (SELECT C FROM U)",
+        "UPDATE T SET A = (SELECT MAX(B) FROM U)",
+        "DECLARE C CURSOR FOR SELECT A FROM T UNION ALL SELECT B FROM U MINUS SELECT C FROM V",
+        "SELECT SUBSTR(A, 1, 2) INTO :X FROM T",
+        "UPDATE T SET (A, B) = (SELECT C, D FROM U)",
+        "SELECT A INTO :X FROM (SELECT A FROM T) Q",
+        "SELECT A INTO :X FROM T WHERE B LIKE C ESCAPE '!'",
+        "SELECT A INTO :X FROM T WHERE B IN (1)",
+        "SELECT ABS(A) + CEIL(A) + EXP(A) + FLOOR(A) + LN(A) + MOD(A, 2) + POWER(A, 2) + SQRT(A) INTO :X FROM T",
+        "DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A FOR UPDATE",
+        "SELECT COUNT(A) + COUNT(DISTINCT B) INTO :X FROM T",
+        "SELECT A INTO :X FROM T WHERE B IS NULL",
+    ] {
+        let found = at("1.8", &[], sql);
+        check!(found.is_empty(), "{sql}: {found:?}");
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// Oracle's own SQL in the statements of Pro*COBOL: each form is reported before the first release
+/// whose SQL Reference has it, as the SQL of a version of Pro*COBOL is that of the SQL Reference of
+/// its release. The pages are in the module forms of pro_cobol: "What's New" (to 11.2), "Changes in
+/// This Release" (from 12.1) and the syntax diagrams of the statements.
+#[test]
+fn oracle_sql_of_pro_cobol() {
+    let mut failures: Vec<String> = Vec::new();
+    let at = |version: &str, sql: &str| -> Vec<String> {
+        // From 11.1 on with COMMON_PARSER=YES, so that the forms of SQL99 in these statements are not reported.
+        let options: Vec<String> = if ["1.8", "8.0.5", "8.1.5", "8.1.6", "8.1.7", "9.0", "9.2", "10.1", "10.2"].contains(&version) { vec![] } else { vec!["COMMON_PARSER=YES".to_string()] };
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
+        let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()]).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    // The statement, the form, the release before the first which has it, and that release.
+    let forms: &[(&str, &str, &str, &str)] = &[
+        ("SELECT A INTO :X FROM T SAMPLE (10)", "SAMPLE", "8.0.5", "8.1.5"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T START WITH B IS NULL CONNECT BY PRIOR A = B ORDER SIBLINGS BY A", "ORDER SIBLINGS BY", "8.1.7", "9.0"),
+        ("INSERT ALL INTO T (A) VALUES (B) INTO U (A) VALUES (B) SELECT B FROM V", "the multitable INSERT", "8.1.7", "9.0"),
+        ("SELECT A INTO :X FROM T AS OF SCN :X WHERE B = 1", "the flashback query", "9.0", "9.2"),
+        ("SELECT A INTO :X FROM T VERSIONS BETWEEN SCN 1 AND 2", "the versions query", "9.2", "10.1"),
+        ("DECLARE C CURSOR FOR SELECT A, S FROM T MODEL DIMENSION BY (A) MEASURES (B S) RULES (S[1] = 0)", "MODEL", "9.2", "10.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T CONNECT BY NOCYCLE PRIOR A = B", "CONNECT BY NOCYCLE", "9.2", "10.1"),
+        ("DECLARE C CURSOR FOR SELECT CONNECT_BY_ROOT A FROM T CONNECT BY PRIOR A = B", "CONNECT_BY_ROOT", "9.2", "10.1"),
+        ("INSERT INTO T (A) VALUES (1) LOG ERRORS INTO E ('X') REJECT LIMIT 10", "LOG ERRORS", "10.1", "10.2"),
+        ("DECLARE C CURSOR FOR SELECT * FROM T PIVOT (SUM(A) FOR B IN (1, 2))", "PIVOT and UNPIVOT", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR SELECT * FROM T UNPIVOT (A FOR B IN (C, D))", "PIVOT and UNPIVOT", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T FOR UPDATE SKIP LOCKED", "SKIP LOCKED", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR WITH Q (A) AS (SELECT B FROM T) SELECT A FROM Q", "the recursive WITH", "11.1", "11.2"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T, LATERAL (SELECT B FROM U WHERE U.K = T.K)", "LATERAL", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T CROSS APPLY (SELECT B FROM U WHERE U.K = T.K)", "CROSS APPLY and OUTER APPLY", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A FETCH FIRST 5 ROWS ONLY", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A OFFSET 5 ROWS", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT * FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X+) DEFINE X AS A > 0)", "MATCH_RECOGNIZE", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS JSON", "IS JSON", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT J.A FROM T, JSON_TABLE(T.D, '$' COLUMNS (A NUMBER PATH '$.a')) J", "JSON_TABLE", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A, SUM(B) OVER W FROM T WINDOW W AS (ORDER BY A)", "the WINDOW clause", "19", "20"),
+        ("DECLARE C CURSOR FOR SELECT * FROM GRAPH_TABLE (G MATCH (P) COLUMNS (P.A AS A))", "GRAPH_TABLE", "21", "23"),
+        ("SELECT 1 INTO :X", "SELECT without FROM", "21", "23"),
+        ("UPDATE T SET A = U.A FROM U WHERE T.K = U.K", "FROM or USING of UPDATE and DELETE", "21", "23"),
+        ("DELETE FROM T FROM U WHERE T.K = U.K", "FROM or USING of UPDATE and DELETE", "21", "23"),
+        ("UPDATE T SET A = 1 RETURNING OLD A INTO :X", "OLD and NEW in RETURNING", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A, COUNT(*) FROM T GROUP BY ALL", "GROUP BY ALL", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T QUALIFY B = 1", "QUALIFY", "23", "26"),
+        // The rest of todo #35 (2026-12-19): what has a syntax of its own.
+        ("SELECT A INTO :X FROM T WHERE REGEXP_LIKE(B, '^A')", "REGEXP_LIKE", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B = 1 AND NOT REGEXP_LIKE(B, '^A', 'i')", "REGEXP_LIKE", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE JSON_EXISTS(B, '$.a')", "JSON_EXISTS", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T WHERE JSON_TEXTCONTAINS(B, '$.a', 'x')", "JSON_TEXTCONTAINS", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T WHERE JSON_EQUAL(B, C)", "JSON_EQUAL", "12.2", "18"),
+        ("SELECT LISTAGG(A, ',') WITHIN GROUP (ORDER BY A) INTO :X FROM T", "LISTAGG ... WITHIN GROUP", "11.1", "11.2"),
+        ("SELECT LISTAGG(A, ',' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY A) INTO :X FROM T", "ON OVERFLOW of LISTAGG", "12.1", "12.2"),
+        ("SELECT JSON_VALUE(B, '$.a' RETURNING NUMBER) INTO :X FROM T", "JSON_VALUE with its clauses", "11.2", "12.1"),
+        ("SELECT JSON_QUERY(B, '$.a' WITH WRAPPER) INTO :X FROM T", "JSON_QUERY with its clauses", "11.2", "12.1"),
+        ("SELECT JSON_OBJECT('a' VALUE A) INTO :X FROM T", "JSON_OBJECT with its clauses", "12.1", "12.2"),
+        ("SELECT JSON_ARRAYAGG(A ORDER BY A) INTO :X FROM T", "JSON_ARRAYAGG with its clauses", "12.1", "12.2"),
+        ("SELECT JSON_SERIALIZE(B RETURNING VARCHAR2 PRETTY) INTO :X FROM T", "JSON_SERIALIZE with its clauses", "18", "19"),
+        ("UPDATE T SET B = JSON_TRANSFORM(B, SET '$.a' = 1)", "JSON_TRANSFORM with its clauses", "18", "19"),
+        ("SELECT JSON_SCALAR(A RETURNING JSON) INTO :X FROM T", "JSON_SCALAR with its clauses", "19", "20"),
+        ("SELECT VECTOR_EMBEDDING(M USING A AS DATA) INTO :X FROM T", "VECTOR_EMBEDDING with USING", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY B <-> :X", "the vector distance operators", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A FROM CONTAINERS(T) WHERE CON_ID = 1", "CONTAINERS", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM U, CONTAINERS(T)", "CONTAINERS", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM SHARDS(T)", "SHARDS", "12.2", "18"),
+        ("DECLARE C CURSOR FOR SELECT A FROM V HIERARCHIES (D.H)", "HIERARCHIES of an analytic view", "12.1", "12.2"),
+        ("DECLARE C CURSOR FOR SELECT A FROM V HIERARCHIES (H) WHERE H.LEVEL_NAME = 'Y'", "HIERARCHIES of an analytic view", "12.1", "12.2"),
+        ("DECLARE C CURSOR FOR SELECT A FROM ANALYTIC VIEW (USING V HIERARCHIES (H))", "ANALYTIC VIEW in FROM", "12.2", "18"),
+        ("DECLARE C CURSOR FOR SELECT LAG(A) OVER (HIERARCHY H OFFSET 1) FROM V HIERARCHIES (H)", "OVER (HIERARCHY ...) of the analytic views", "12.2", "18"),
+        ("SELECT A INTO :X FROM T WHERE TRUE", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+        ("SELECT A INTO :X FROM T WHERE B = 1 AND FALSE", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+        ("SELECT A INTO :X FROM T WHERE B OR C = 1", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT CASE WHEN :X THEN 1 END FROM T", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+    ];
+    for &(sql, what, before, since) in forms {
+        let found = at(before, sql);
+        let expected = format!("Pro*COBOL {before} does not have {what}");
+        let came = format!(", which came with {since}, as the SQL of each version is that of the SQL Reference of its release (");
+        if !(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(&came)) {
+            failures.push(format!("{sql} at {before}: {found:?}"));
+        }
+        let found = at(since, sql);
+        if !found.is_empty() {
+            failures.push(format!("{sql} at {since}: {found:?}"));
+        }
+    }
+    // Not these forms: the FETCH of the precompiler, a subquery in DELETE and UPDATE, the QUALIFY
+    // function of the analytic views (12.2).
+    for sql in [
+        "FETCH NEXT C INTO :X",
+        "FETCH NEXT ROWSET FROM C FOR 10 ROWS INTO :X",
+        "DELETE FROM T WHERE A IN (SELECT B FROM U)",
+        "UPDATE T SET A = (SELECT B FROM U) RETURNING A INTO :X",
+        "DECLARE C CURSOR FOR SELECT A FROM T WHERE QUALIFY(A, B) = 1",
+    ] {
+        let found = at("19", sql);
+        if !found.is_empty() {
+            failures.push(format!("{sql} at 19: {found:?}"));
+        }
+    }
+    // Not reported, as they may be names (2026-12-19): calls with only expressions, which a function of
+    // the user has the same (user_defined_function::= and "User-Defined Functions", 6-222 to 6-224 of
+    // the SQL Reference 9.2); CONNECT_BY_ISLEAF and CONNECT_BY_ISCYCLE (10.1) and TRUE and FALSE as
+    // values (23), which no list of reserved words before has (Appendix C, C-1 to C-4 of the SQL
+    // Reference 9.2), so a column or a function without parameters (Name Precedence, 6-224); and a
+    // call with a name of its own as a condition, from 23 on, where a function can give a BOOLEAN.
+    // The precompiler takes them; the database tells whether the name is there.
+    for (version, sql) in [
+        ("9.2", "SELECT REGEXP_SUBSTR(A, 'x') INTO :X FROM T WHERE REGEXP_INSTR(A, 'x') > 0"),
+        ("9.2", "SELECT REGEXP_LIKE(A, 'x') INTO :X FROM T"),
+        ("11.1", "SELECT LISTAGG(A, ',') INTO :X FROM T"),
+        ("11.2", "SELECT JSON_VALUE(B, '$.a') INTO :X FROM T"),
+        ("12.1", "SELECT JSON_OBJECT('a', A) INTO :X FROM T WHERE JSON_ARRAY(A, B) IS NOT NULL"),
+        ("21", "SELECT VECTOR_DISTANCE(A, B, COSINE) INTO :X FROM T"),
+        ("9.2", "DECLARE C CURSOR FOR SELECT A, CONNECT_BY_ISLEAF, CONNECT_BY_ISCYCLE FROM T CONNECT BY PRIOR A = B"),
+        ("21", "UPDATE T SET A = TRUE WHERE B = FALSE"),
+        ("21", "INSERT INTO T (A) VALUES (TRUE)"),
+        ("23", "SELECT A INTO :X FROM T WHERE F(A) AND B"),
+        ("11.2", "SELECT A INTO :X FROM T WHERE B BETWEEN 1 AND C"),
+        ("11.2", "SELECT A INTO :X FROM CONTAINERS WHERE B = CONTAINERS(1)"),
+        ("11.2", "DECLARE C CURSOR FOR SELECT A FROM T START WITH B IS NULL CONNECT BY NOCYCLE PRIOR A = B"),
+        ("11.2", "DELETE FROM T WHERE CURRENT OF C"),
+    ] {
+        let found = at(version, sql);
+        if !found.is_empty() {
+            failures.push(format!("{sql} at {version}: {found:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The list of reserved words of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference,
+/// A89856-01) breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the Wayback
+/// Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE, from
+/// UID to ZONE, are in the lists of 8.1.6 and 9.2 both, so they are reserved in 9.0 too.
+#[test]
+fn reserved_words_of_plsql_9_0_1_after_type() {
+    let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some("9.0")).unwrap());
+    let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+    let source = program("01 X PIC X(10).", "EXEC SQL SELECT A INTO :X FROM ZONE END-EXEC.");
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    let found: Vec<String> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    let expected = "ZONE: a reserved word of PL/SQL (appendix F of the PL/SQL User's Guide and Reference 9.0.1)";
+    assert!(found.len() == 1 && found[0].starts_with(expected), "{found:?}");
+}
+
 /// OpenESQL: its keywords "cannot be used in the program for other purposes" (BKDBDBESQLS010 of
 /// Visual COBOL 11.0); the list is that of HRDBRHESQL14, the words OpenESQL recognizes (130) and
 /// those which the ODBC specification reserves (239), the same in 6.0, 10.0 and 11.0. With
@@ -4382,6 +4921,9 @@ fn reserved_words_of_open_esql() {
     keyword("DECLARE CURSORTYPE CURSOR FOR SELECT A FROM T", "CURSORTYPE");
     keyword("PREPARE QUERY FROM :X", "QUERY");
     keyword("EXECUTE QUERY", "QUERY");
+    // The name of DESCRIBE, in both of its formats (HRDBRHESQL0C).
+    keyword("DESCRIBE QUERY INTO :X", "QUERY");
+    keyword("DESCRIBE SELECT LIST FOR QUERY INTO :X", "QUERY");
     keyword("SELECT A INTO :X FROM FETCHBUFFER", "FETCHBUFFER");
     odbc("SELECT A INTO :X FROM DOMAIN", "DOMAIN");
     odbc("UPDATE T SET ASSERTION = 1", "ASSERTION");
@@ -4392,4 +4934,107 @@ fn reserved_words_of_open_esql() {
     none("01 HENV PIC S9(9) COMP-5.", "GET HENV INTO :HENV");
     // Without OpenESQL, nothing.
     assert_eq!(at(false, x, "SELECT A INTO :X FROM DOMAIN"), Vec::<String>::new());
+}
+
+/// OpenESQL: with `--strict` and `--sql openesql` what the grammar takes beyond the syntax
+/// diagrams of the statements of 埋め込み SQL 文 (HRDBRHESQL25 of Visual COBOL 11.0) is reported,
+/// where no other of those pages has it; the samples of each page are in the `flagged:` lines of
+/// tests/diagrams/openesql. Here: what is said, and that the SQL which goes to the driver, as
+/// CREATE TABLE, is not checked, nor anything without OpenESQL.
+#[test]
+fn syntax_of_open_esql() {
+    let at = |open_esql: bool, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).\n01 Y PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    assert_eq!(at(true, "FETCH ABSOLUTE 2 C1 INTO :X"), ["ABSOLUTE 2: OpenESQL does not take this (HRDBRHESQL0I of Visual COBOL 11.0)."]);
+    assert_eq!(at(true, "AT DB1 OPEN C1"), [format!(
+        "AT in this statement: OpenESQL does not take this ({} of Visual COBOL 11.0).",
+        "HRDBRHESQL05, HRDBRHESQL06, HRDBRHESQL08, HRDBRHESQL0A, HRDBRHESQL0B, HRDBRHESQL0I, HRDBRHESQL0K, \
+         HRDBRHESQL0R, HRDBRHESQL0S, HRDBRHESQL0T, HRDBRHESQL10, HRDBRHESQL11, GUID-39A10776-1CF9-498F-8FD0-200901420695, \
+         GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0, GUID-AA126AF6-2606-4761-BB75-556E77930D79, \
+         GUID-B5756FC8-94C3-4853-AE01-E970C5D90AB4 and BKDBDBESQLS027"
+    )]);
+    // FROM :hvar after INTO :sqlda (HRDBRHESQL0M).
+    assert_eq!(at(true, "PREPARE S1 INTO :Y FROM :X"), Vec::<String>::new());
+    assert_eq!(at(true, "PREPARE S1 INTO :Y FROM 'SELECT A FROM T'"), ["FROM what is not a host variable: OpenESQL does not take this (HRDBRHESQL0M of Visual COBOL 11.0)."]);
+    // What goes to the driver.
+    assert_eq!(at(true, "CREATE TABLE T (A CHAR(1))"), Vec::<String>::new());
+    assert_eq!(at(true, "DELETE FROM T WHERE A = 1"), Vec::<String>::new());
+    // Without OpenESQL.
+    assert_eq!(at(false, "FETCH ABSOLUTE 2 C1 INTO :X"), Vec::<String>::new());
+}
+
+/// The statements of other precompilers in OpenESQL (open_esql.rs, `elsewhere`): what only the
+/// directive PROCOB takes, which needs DBMAN=ADO, for .NET (GUID-3492935C of Enterprise Developer
+/// 7.0); ALLOCATE CURSOR and ASSOCIATE LOCATORS, only with DIALECT=MAINFRAME (GUID-9AF327F1,
+/// GUID-CD58633C of Enterprise Developer 11.0); what no page has; and DECLARE TABLE and SELECT
+/// where the preprocessor does not take them (COBES0115, HRDBRHSQLE0O; COBES0114, HRDBRHSQLE0N).
+#[test]
+fn other_precompilers_in_open_esql() {
+    let at = |open_esql: bool, data: &str, statements: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program(&format!("01 X PIC X(10).\n01 Y PIC X(10).\n{data}"), statements);
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let one = |sql: &str, starts: &str, page: &str| {
+        let said = at(true, "", &format!("EXEC SQL {sql} END-EXEC."));
+        assert!(said.len() == 1 && said[0].starts_with(starts) && said[0].contains(page), "{sql}: {said:?}");
+        assert_eq!(at(false, "", &format!("EXEC SQL {sql} END-EXEC.")), Vec::<String>::new(), "{sql} without OpenESQL");
+    };
+    let procob = "GUID-3492935C-7CBE-4055-A831-B2892E9EB056";
+    one("VAR X IS STRING(10)", "VAR: OpenESQL takes this only with the directive PROCOB", procob);
+    one("EXECUTE BEGIN NULL; END;", "a block of PL/SQL: OpenESQL takes this only with the directive PROCOB", procob);
+    one("INSERT INTO T (A) VALUES ('A') RETURNING A INTO :X", "RETURNING: OpenESQL takes this only with the directive PROCOB", procob);
+    one("FETCH C1 INTO X", "X, a host variable without its colon", procob);
+    one("SELECT A INTO Y FROM T", "Y, a host variable without its colon", procob);
+    one("CALL F1 (:X) INTO :Y", "INTO: OpenESQL takes this only with the directive PROCOB", procob);
+    one("ALLOCATE C1 CURSOR FOR RESULT SET :X", "ALLOCATE CURSOR (GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41", "DIALECT=MAINFRAME");
+    one("ASSOCIATE LOCATORS (:X) WITH PROCEDURE P1", "ASSOCIATE LOCATORS (GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0", "DIALECT=MAINFRAME");
+    for (sql, what) in [
+        ("TYPE X IS VARCHAR(10)", "TYPE"),
+        ("ARRAYLEN X (Y)", "ARRAYLEN"),
+        ("CONTEXT ALLOCATE :X", "CONTEXT"),
+        ("ENABLE THREADS", "ENABLE THREADS"),
+        ("ALLOCATE DESCRIPTOR 'D1'", "ALLOCATE DESCRIPTOR"),
+        ("DEALLOCATE DESCRIPTOR 'D1'", "DEALLOCATE DESCRIPTOR"),
+        ("GET DESCRIPTOR 'D1' :X = COUNT", "GET DESCRIPTOR"),
+        ("SET DESCRIPTOR 'D1' COUNT = 1", "SET DESCRIPTOR"),
+        ("LOB CLOSE :X", "LOB"),
+        ("ALLOCATE :X", "ALLOCATE"),
+        ("FREE :X", "FREE"),
+    ] {
+        one(sql, &format!("{what}: no page of OpenESQL has this statement"), "Enterprise Developer 2.3 to 12.0");
+    }
+    // WITH RETURN, for SQL CLR stored procedures with DIALECT=MAINFRAME (HRDBRHESQL08 of Enterprise
+    // Developer 7.0 to 10.0), and EXEC ADO of ADO.NET (GUID-85E9CEC5 of Enterprise Developer 7.0).
+    one("DECLARE C1 CURSOR WITH RETURN FOR SELECT A FROM T", "WITH RETURN: OpenESQL takes this only in a SQL CLR stored procedure", "HRDBRHESQL08 of Enterprise Developer 7.0 to 10.0");
+    let ado = "EXEC ADO UNBIND CONNECTION END-EXEC.";
+    let said = at(true, "", ado);
+    assert!(said.len() == 1 && said[0].starts_with("EXEC ADO: the embedded ADO statements are of ADO.NET") && said[0].contains("GUID-85E9CEC5"), "{said:?}");
+    assert_eq!(at(false, "", ado), Vec::<String>::new());
+    // SQL of the database goes to the driver, whose reference gives it (EXEC SQL 文, GUID-442862E5):
+    // LOCK TABLE is in the SQL reference of XDB (HRQRRHSQLX3N), not of OpenESQL.
+    assert_eq!(at(true, "", "EXEC SQL LOCK TABLE T IN SHARE MODE END-EXEC."), Vec::<String>::new());
+    // DECLARE TABLE in working-storage, as MDCLGEN writes it, and SELECT in the procedure division.
+    let table = "EXEC SQL DECLARE T TABLE (A CHAR(1)) END-EXEC.";
+    assert_eq!(at(true, table, ""), Vec::<String>::new());
+    let said = at(true, "", table);
+    assert!(said.len() == 1 && said[0].starts_with("DECLARE TABLE in the procedure division") && said[0].contains("HRDBRHSQLE0O"), "{said:?}");
+    assert_eq!(at(true, "", "EXEC SQL SELECT A INTO :Y FROM T END-EXEC."), Vec::<String>::new());
+    let said = at(true, "EXEC SQL SELECT A INTO :Y FROM T END-EXEC.", "");
+    assert!(said.len() == 1 && said[0].starts_with("SELECT outside the procedure division") && said[0].contains("HRDBRHSQLE0N"), "{said:?}");
+    // Several queries in DECLARE CURSOR, each followed by ";", the last one too or not, are of the
+    // native OpenESQL as well, not only of SQL CLR (GUID-F76DC9CA-C828-4E5F-AB0D-74D3E6675862, and the
+    // text of HRDBRHESQL08, of Visual COBOL 11.0).
+    for queries in ["SELECT A FROM T; SELECT B FROM T;", "SELECT A FROM T WHERE A = :X ; SELECT B FROM T FOR READ ONLY"] {
+        assert_eq!(at(true, "", &format!("EXEC SQL DECLARE C1 CURSOR FOR {queries} END-EXEC.")), Vec::<String>::new(), "{queries}");
+    }
 }

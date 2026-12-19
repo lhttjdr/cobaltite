@@ -1,0 +1,6 @@
+id: HRDBRHESQL26a
+page: HRDBRHESQL26 GET HDBC
+versions: 2.1-12.0
+place: procedure
+---
+EXEC SQL GET HDBC INTO :hvar END-EXEC

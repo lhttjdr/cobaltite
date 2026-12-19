@@ -45,7 +45,7 @@ impl Kept {
     /// The entry of the job, and the run in which it was indexed, if nothing changed for it since.
     pub fn take(&mut self, job: &IndexJob, tool: &str) -> Option<(FileIndex, u64)> {
         let (key, entry, run) = self.files.remove(&job.file)?;
-        (key_of(job, &entry.read, tool).as_deref() == Some(key.as_str())).then_some((entry, run))
+        (key_of(job, &entry.read, tool, &self.path).as_deref() == Some(key.as_str())).then_some((entry, run))
     }
 
     /// Keeps the entries, those indexed in this run and those taken from before; writes them
@@ -53,7 +53,7 @@ impl Kept {
     pub fn save(&self, entries: &[(IndexJob, FileIndex, u64)], tool: &str) -> std::io::Result<()> {
         let mut files = serde_json::Map::new();
         for (job, entry, run) in entries {
-            let Some(key) = key_of(job, &entry.read, tool) else { continue };
+            let Some(key) = key_of(job, &entry.read, tool, &self.path) else { continue };
             files.insert(job.file.clone(), json!({ "key": key, "indexed_in": run, "entry": entry }));
         }
         let text = json!({ "form": FORM, "runs": self.runs + 1, "files": files }).to_string();
@@ -94,8 +94,12 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 /// The key of a job: a hash of all which what is found in the file depends on. `None` if
-/// the file cannot be read, so that it is not kept.
-pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str) -> Option<String> {
+/// the file cannot be read, so that it is not kept. `kept` is where the index is kept: it is
+/// left out of the listing of a folder which has it, as it is no copybook, and it is written
+/// after the keys are taken, so that it would change them on every run. Such a folder is
+/// listed where it is the current folder of the compiler, as the project root is for IBM,
+/// which looks there first.
+pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Option<String> {
     let mut h = Sha256::new();
     let mut part = |tag: &str, bytes: &[u8]| {
         h.update(tag.as_bytes());
@@ -113,9 +117,10 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str) -> Option<String> {
     let current = std::env::current_dir().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
     part("current", current.as_bytes());
     let grammars = (!job.settings.grammar_dir.is_empty()).then(|| PathBuf::from(&job.settings.grammar_dir));
+    let kept = std::path::absolute(kept).unwrap_or_else(|_| kept.to_path_buf());
     for folder in read.folders.iter().map(PathBuf::from).chain(grammars.clone()) {
         part("folder", folder.to_string_lossy().as_bytes());
-        part("listing", listing(&folder).as_bytes());
+        part("listing", listing(&folder, &kept).as_bytes());
     }
     let in_grammars = grammars.iter().flat_map(|g| std::fs::read_dir(g).into_iter().flatten().flatten().map(|e| e.path()));
     for file in read.files.iter().map(PathBuf::from).chain(in_grammars) {
@@ -128,11 +133,19 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str) -> Option<String> {
     Some(hex(&h.finalize()))
 }
 
-/// The names in a folder, in order; another text if it is not there.
-fn listing(folder: &Path) -> String {
+/// The names in a folder, in order, but not that of the file or folder in it which has
+/// `kept`; another text if it is not there.
+fn listing(folder: &Path, kept: &Path) -> String {
+    let absolute = std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf());
+    let skipped = kept.strip_prefix(&absolute).ok().and_then(|rest| rest.components().next()).map(|c| c.as_os_str().to_os_string());
     match std::fs::read_dir(folder) {
         Ok(entries) => {
-            let mut names: Vec<String> = entries.flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+            let mut names: Vec<String> = entries
+                .flatten()
+                .map(|e| e.file_name())
+                .filter(|name| Some(name) != skipped.as_ref())
+                .map(|name| name.to_string_lossy().into_owned())
+                .collect();
             names.sort();
             names.join("\0")
         }

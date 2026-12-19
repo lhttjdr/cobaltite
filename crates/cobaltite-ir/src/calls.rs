@@ -353,7 +353,7 @@ impl Lowerer<'_> {
             // Only IBM has them.
             Kind::National | Kind::RightNational => p.size == 2 && !self.program.items[item].is_group(),
             Kind::Pointer(_) | Kind::Object => true,
-            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(_) => false,
+            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(..) => false,
         };
         if is_right {
             return Ok(p);
@@ -376,8 +376,15 @@ impl Lowerer<'_> {
 
     /// The name of a program to call.
     pub fn name_of_program(&self, node: &Rc<Tree>) -> Result<Operand> {
-        let name = if matches!(node.name(), Some("alphanumericLiteral" | "alphanumeric")) { self.literal(node)? } else { self.operand(node)? };
-        match name {
+        // [MF] A DBCS literal is a name of its characters (HRLHLHDBCS12, HRLHLHDBCS13).
+        let name = self.name_with_dbcs(node, || {
+            if matches!(node.name(), Some("alphanumericLiteral" | "alphanumeric")) { self.literal(node) } else { self.operand(node) }
+        });
+        match name? {
+            Operand::Item(p) if matches!(&*p.kind, Kind::Dbcs(..)) => error(
+                node,
+                format!("not supported: the name of a program in {}, which is of class DBCS, as HRLHLHDBCS12 does not tell whether the DBCS spaces after it are part of it", p.name),
+            ),
             Operand::Item(p) if !matches!(&*p.kind, Kind::Text) => {
                 error(node, format!("{} cannot have the name of a program", p.name))
             }
@@ -388,7 +395,7 @@ impl Lowerer<'_> {
             // A literal is the name itself, in ASCII as on the system; an item is converted when
             // the program runs (prnals 8.11 of Server Express 2.0).
             Operand::Text(t) if self.is_ebcdic() => Ok(Operand::Text(t.iter().map(|b| cobaltite_runtime::charset::to_ascii(*b)).collect())),
-            Operand::Item(_) | Operand::Text(_) => Ok(name),
+            name @ (Operand::Item(_) | Operand::Text(_)) => Ok(name),
             _ => unsupported(node),
         }
     }
@@ -610,7 +617,8 @@ impl Lowerer<'_> {
             return self.value_argument(node, size, s);
         }
         let is_length = self.length_of(node).is_some();
-        let value = self.value(node)?;
+        // [MF] A DBCS literal as an alphanumeric one (HRLHLHDBCS01S014): its bytes.
+        let value = self.value_or_dbcs_literal(node)?.0;
         if let Some(at) = self.as_address(&value) {
             return self.passed_pointer(node, at, by == By::Reference, s);
         }

@@ -5864,8 +5864,11 @@ end
 # EXEC SQL support. ------------------------------------------------------------
 # This is supported by a separate grammar.
 
+# Not without its END-EXEC, which the end needs anyway: without the look ahead a statement which has
+# none, as when it is past column 72, is read up to the end of the source, at each EXEC SQL.
 def execSQLStatement = %except(ISO)
     (EXEC | EXECUTE) SQL 
+      %at (--> END-EXEC)
       [sql::sqlStatement %before { END-EXEC }] 
       [unknown: --> END-EXEC]
     (`end : END-EXEC)
@@ -5876,6 +5879,7 @@ end
 
 def execCICSStatement = %except(ISO)
     (EXEC | EXECUTE) CICS
+      %at (--> END-EXEC)
       [cics::cicsStatement %before { END-EXEC }] 
       [unknown: --> END-EXEC]
     (`end : END-EXEC)
@@ -5885,6 +5889,7 @@ end
 
 def execDLIStatement = %except(ISO)
     (EXEC | EXECUTE) DLI
+    %at (--> END-EXEC)
     [dliStatement %before { END-EXEC }]
     [unknown: --> END-EXEC]
     (`end : END-EXEC)
@@ -5965,6 +5970,7 @@ end
 
 def execTextDataStatement =
     (EXEC | EXECUTE) textName
+    %at (--> END-EXEC)
     [text: ((%not END-EXEC) _)+]
     (`end : END-EXEC)
 end
@@ -8948,6 +8954,10 @@ private def relationOperand =
     | %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) addressOf
     | identifier  (%not moreArithmeticOp)
     | literal     (%not moreArithmeticOp)
+    # [MF] "A nonnumeric literal can be enclosed in parentheses", boxed OSVS VSC2, on either side
+    # (HRLHLHPDF60A); without a directive, as it needs no word (HRLHLHNOTN). An identifier in
+    # parentheses stays an arithmetic expression.
+    | %except(ICONOSVS ICONVSC2) '(' (%at alphanumericLiteral) literal ')' (%not moreArithmeticOp)
     | arithmeticExpression
     )
 end

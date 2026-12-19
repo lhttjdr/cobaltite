@@ -33,9 +33,31 @@ pub struct Editing {
     blank_when_zero: bool,
     /// As it is written, for those which translate the program.
     picture: String,
+    /// The currency symbol of the picture and the currency string of PICTURE SYMBOL which it stands for,
+    /// in ASCII, where that is not the symbol itself.
+    #[serde(default)]
+    currency: Option<(u8, Vec<u8>)>,
 }
 
 impl Editing {
+    /// The same, where the currency symbol `symbol` of its picture stands for `string`, a currency string
+    /// of PICTURE SYMBOL in ASCII. The first occurrence of the symbol adds the characters of the string to
+    /// the size of the item, and each other one adds one; editing puts in the string where the symbol puts
+    /// in itself (the CURRENCY SIGN clause and "Fixed insertion editing" and "Floating insertion editing" in
+    /// the Language Reference of Enterprise COBOL 6.4, p. 129-130 and 221-223; HRLHLHPDF205, HRLHLHPDF40G).
+    pub fn with_currency_string(mut self, symbol: char, string: &[u8]) -> Editing {
+        let is_it = |c: u8| c.eq_ignore_ascii_case(&(symbol as u8));
+        if symbol.is_ascii() && self.symbols.iter().any(|s| matches!(*s, Symbol::Fixed(c) | Symbol::Floating(c) if is_it(c))) {
+            self.currency = Some((symbol as u8, string.to_vec()));
+        }
+        self
+    }
+
+    /// The currency string which the currency symbol of its picture stands for, if it is not the symbol.
+    pub fn currency_string(&self) -> Option<&[u8]> {
+        self.currency.as_ref().map(|(_, s)| s.as_slice())
+    }
+
     pub fn blank_when_zero(&self) -> bool {
         self.blank_when_zero
     }
@@ -78,7 +100,7 @@ impl Editing {
                 c => Symbol::Fixed(c as u8),
             });
         }
-        Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero, picture: picture.to_string() })
+        Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero, picture: picture.to_string(), currency: None })
     }
 
     /// For the picture of an alphanumeric-edited item, or a national-edited one.
@@ -92,7 +114,7 @@ impl Editing {
                 _ => Err(format!("unexpected {c} in the edited picture {picture}")),
             })
             .collect::<Result<_, _>>()?;
-        Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false, picture: picture.to_string() })
+        Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false, picture: picture.to_string(), currency: None })
     }
 
     /// The symbols, for code which checks or makes edited characters as this
@@ -175,6 +197,21 @@ impl Editing {
             let ascii = charset::ascii_view(bytes);
             return charset::as_ascii(|| self.number(&ascii));
         }
+        let Some((symbol, string)) = &self.currency else { return self.number_by_symbols(bytes) };
+        // The currency string back to its symbol, as editing put it in; where there is none, the item is zero,
+        // and the positions which the string adds are spaces or asterisks, as `edit_number` makes them.
+        let found = bytes.windows(string.len().max(1)).position(|w| w == string.as_slice());
+        let extra = string.len().saturating_sub(1);
+        let is_filled = |c: &u8| *c == b' ' || *c == self.zero_fill();
+        let bytes = match found {
+            Some(i) => [&bytes[..i], &[*symbol][..], &bytes[i + string.len()..]].concat(),
+            None if bytes.len() >= extra && bytes[..extra].iter().all(is_filled) => bytes[extra..].to_vec(),
+            None => return Err(Fault::NotNumeric),
+        };
+        self.number_by_symbols(&bytes)
+    }
+
+    fn number_by_symbols(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
         let fill = if self.symbols.contains(&Symbol::Suppress(b'*')) { b'*' } else { b' ' };
         let is_zero = |c: &u8| *c == fill || fill == b'*' && self.symbols.contains(&Symbol::Point(*c));
         if bytes.iter().all(|&c| c == b' ') || !self.symbols.contains(&Symbol::Place) && bytes.iter().all(is_zero) {
@@ -269,6 +306,24 @@ impl Editing {
         if charset::ebcdic() {
             return charset::from_ascii_view(&charset::as_ascii(|| self.edit_number(number)));
         }
+        let out = self.edit_by_symbols(number);
+        let Some((symbol, string)) = &self.currency else { return out };
+        // The string where the symbol went, which is the first one there (CR and DB are after it). Without
+        // it the value is zero and the item is all spaces, or all asterisks but the decimal point where `*`
+        // stands for every digit (p. 224 of the Language Reference of Enterprise COBOL 6.4, HRLHLHPDF40G),
+        // so the positions which the string adds are that too.
+        match out.iter().position(|c| c.eq_ignore_ascii_case(symbol)) {
+            Some(i) => [&out[..i], string, &out[i + 1..]].concat(),
+            None => [vec![self.zero_fill(); string.len().saturating_sub(1)], out].concat(),
+        }
+    }
+
+    /// What an item without its currency symbol, as zero, is filled with.
+    fn zero_fill(&self) -> u8 {
+        if !self.blank_when_zero && self.symbols.contains(&Symbol::Suppress(b'*')) { b'*' } else { b' ' }
+    }
+
+    fn edit_by_symbols(&self, number: Decimal) -> Vec<u8> {
         let value = number.rescaled(self.scale, false).abs() % num_bigint::BigInt::from(10).pow(self.digits);
         let digits = format!("{value:0>width$}", width = self.digits as usize).into_bytes();
         let zero = value.is_zero();
@@ -388,7 +443,7 @@ fn has_valid_scaling(all: &[char], point: char, is_repeated: &dyn Fn(char) -> bo
 }
 
 /// `Z(3)9` as `ZZZ9`.
-fn expanded(picture: &str) -> Result<Vec<char>, String> {
+pub fn expanded(picture: &str) -> Result<Vec<char>, String> {
     let mut out: Vec<char> = Vec::new();
     let mut rest = picture.chars();
     while let Some(c) = rest.next() {

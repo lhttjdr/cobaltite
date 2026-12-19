@@ -7,7 +7,7 @@ use num_traits::{Signed, ToPrimitive};
 
 use crate::charset;
 use crate::national::{narrow, national, national_figurative, widen};
-use crate::{Collation, Decimal, Exact, Fault, Kind, Number, Signs, Repr, SignPlace};
+use crate::{Collation, DbcsForm, Decimal, Exact, Fault, Kind, Number, Signs, Repr, SignPlace};
 
 /// As many of them as are needed.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -168,27 +168,49 @@ pub fn move_to(kind: &Kind, target: &mut [u8], source: Source) -> Result<(), Fau
         }
         // The bytes are moved as they are, and padded with DBCS spaces (HRLHLHDBCS16). SPACE is the
         // only figurative constant which is a DBCS literal (HRLHLHDBCS01U777).
-        Kind::Dbcs(space) => match (source, space) {
-            (Source::Figurative(Figurative::Space), Some(space)) => fill_dbcs(target, *space)?,
-            // ALL with a DBCS literal (HRLHLHDBCS01S012), repeated in whole characters.
-            (Source::Figurative(f @ Figurative::All(t)), Some(_)) if !t.is_empty() && t.len() % 2 == 0 => {
-                if target.len() % 2 != 0 {
-                    return Err(Fault::DbcsHalfSpace);
+        Kind::Dbcs(space, form) => {
+            // The positions of characters: all of them, or the G and N of an edited item.
+            let length = match form {
+                DbcsForm::Edited(b) => 2 * b.iter().filter(|&&b| !b).count(),
+                _ => target.len(),
+            };
+            let mut data = vec![0; length];
+            match (source, space) {
+                (Source::Figurative(Figurative::Space), Some(space)) => fill_dbcs(&mut data, *space)?,
+                // ALL with a DBCS literal (HRLHLHDBCS01S012), repeated in whole characters.
+                (Source::Figurative(f @ Figurative::All(t)), Some(_)) if !t.is_empty() && t.len() % 2 == 0 => {
+                    if length % 2 != 0 {
+                        return Err(Fault::DbcsHalfSpace);
+                    }
+                    data.copy_from_slice(&figurative_bytes(f, length));
                 }
-                target.copy_from_slice(&figurative_bytes(f, target.len()));
-            }
-            (Source::Figurative(_), _) => return Err(Fault::DbcsSpace),
-            _ => {
-                let text = source.characters(target.len())?;
-                let n = text.len().min(target.len());
-                match space {
-                    Some(space) => fill_dbcs(&mut target[n..], *space)?,
-                    None if n < target.len() => return Err(Fault::DbcsSpace),
-                    None => {}
+                (Source::Figurative(_), _) => return Err(Fault::DbcsSpace),
+                _ => {
+                    let text = source.characters(length)?;
+                    let n = text.len().min(length);
+                    let spaces = length - n;
+                    // JUSTIFIED: on the right, cut on the left (HRLHLHDBCS0S).
+                    let (pad, at, from) = if *form == DbcsForm::Right { (0..spaces, spaces, text.len() - n) } else { (n..length, 0, 0) };
+                    match space {
+                        Some(space) => fill_dbcs(&mut data[pad], *space)?,
+                        None if spaces > 0 => return Err(Fault::DbcsSpace),
+                        None => {}
+                    }
+                    data[at..at + n].copy_from_slice(&text[from..from + n]);
                 }
-                target[..n].copy_from_slice(&text[..n]);
             }
-        },
+            match (form, space) {
+                // A B is a DBCS space (HRLHLHDBCS0T).
+                (DbcsForm::Edited(b), Some(space)) => {
+                    let mut characters = data.chunks_exact(2);
+                    for (c, &is_b) in target.chunks_exact_mut(2).zip(b) {
+                        c.copy_from_slice(if is_b { space } else { characters.next().expect("a character for each G") });
+                    }
+                }
+                (DbcsForm::Edited(_), None) => return Err(Fault::DbcsSpace),
+                _ => target.copy_from_slice(&data),
+            }
+        }
         Kind::Pointer(p) => match source {
             Source::Item(Kind::Pointer(q), bytes) if p.put(target, q.get(bytes)) => {}
             _ => return Err(Fault::NotPointer),
@@ -219,6 +241,13 @@ fn compare_dbcs(a: Source, b: Source, space: [u8; 2]) -> Result<Ordering, Fault>
                 let mut t = vec![0; other];
                 fill_dbcs(&mut t, space)?;
                 Ok(t)
+            }
+            // ALL with a DBCS literal (HRLHLHDBCS01S012): as long as the other, in whole characters.
+            Source::Figurative(f @ Figurative::All(t)) if !t.is_empty() && t.len() % 2 == 0 => {
+                if other % 2 != 0 {
+                    return Err(Fault::DbcsHalfSpace);
+                }
+                Ok(figurative_bytes(f, other))
             }
             Source::Figurative(_) => Err(Fault::DbcsSpace),
             s => Ok(s.characters(other)?.into_owned()),
@@ -266,10 +295,10 @@ pub fn compare(a: Source, b: Source, collation: Option<&Collation>) -> Result<Or
     if a.is_national() || b.is_national() {
         return compare_national(a, b);
     }
-    if let Some(space) = [a, b].iter().find_map(|s| if let Source::Item(Kind::Dbcs(Some(space)), _) = s { Some(*space) } else { None }) {
+    if let Some(space) = [a, b].iter().find_map(|s| if let Source::Item(Kind::Dbcs(Some(space), _), _) = s { Some(*space) } else { None }) {
         return compare_dbcs(a, b, space);
     }
-    if let (Source::Item(Kind::Dbcs(None), a), Source::Item(Kind::Dbcs(None), b)) = (a, b) {
+    if let (Source::Item(Kind::Dbcs(None, _), a), Source::Item(Kind::Dbcs(None, _), b)) = (a, b) {
         return if a.len() == b.len() { Ok(a.cmp(b)) } else { Err(Fault::DbcsSpace) };
     }
     let (a, b) = match (a, b) {
