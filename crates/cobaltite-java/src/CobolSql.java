@@ -5031,7 +5031,7 @@ final class CobolSql {
                     }
                     default -> {
                         CobolDescription.Value v = asCharacters(s, h, cell.value);
-                        CobolDescription.Pair<CobolDescription.Value, Long> cut = fitted(s, h, v, occurrence != null);
+                        CobolDescription.Pair<CobolDescription.Value, Long> cut = fitted(s, h, v, occurrence != null, false);
                         if (cut != null) {
                             setHost(h, cut.first);
                             truncated = true;
@@ -5059,7 +5059,7 @@ final class CobolSql {
         }
 
         /** `Executing::fitted`: for Pro*COBOL, a text longer than its host variable: as much as fits, and how long it is. */
-        CobolDescription.Pair<CobolDescription.Value, Long> fitted(Sql s, Host h, CobolDescription.Value value, boolean isTable) {
+        CobolDescription.Pair<CobolDescription.Value, Long> fitted(Sql s, Host h, CobolDescription.Value value, boolean isTable, boolean fromBlock) {
             if (!value.isText()) {
                 return null;
             }
@@ -5094,6 +5094,13 @@ final class CobolSql {
                 return null;
             }
             String unit = national ? "characters" : "bytes";
+            // A block cuts it with no exception, and its indicator gets the length (Pro*COBOL Programmer's Guide 26, 6.1.3.2 and
+            // 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19); none tells whether SQLWARN1 and SQLSTATE 01004 tell it then.
+            if (fromBlock) {
+                throw wrong("not supported: the block gives " + debug(t) + " to " + h.name + ", which has " + size + " " + unit + ": the Pro*COBOL Programmer's Guide (26, 6.1.3.2 "
+                        + "and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, "
+                        + "but not whether SQLWARN and SQLSTATE 01004 tell it: " + shortly(s.text));
+            }
             if (h.indicator == null && isTable && !o.dbms.equals("Native")) {
                 throw wrong("not supported: the description of the input has " + debug(t) + " for " + h.name + ", which has " + size + " " + unit + " and no indicator: with DBMS=V7 "
                         + "or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4 that a truncation is no error, while that of 8.0.5 says on "
@@ -5482,6 +5489,9 @@ final class CobolSql {
                 }
                 if (putHandleValue(s, h, CobolDescription.Cell.value(value))) {
                     continue;
+                }
+                if (s.oracle != null) {
+                    fitted(s, h, value, false, true);
                 }
                 setHost(h, value);
                 if (h.indicator != null) {
