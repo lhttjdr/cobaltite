@@ -3291,6 +3291,8 @@ fn what_is_only_of_open_esql_is_refused() {
     of("DESCRIBE CURSOR C1 INTO :SQLDA", "DESCRIBE CURSOR");
     of("DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T", "how the cursor scrolls, or its concurrency");
     of("DECLARE C1 CURSOR FOR CALL P", "a cursor of a stored procedure, of QUERY ODBC or of OUTPUT");
+    // GUID-F76DC9CA-C828-4E5F-AB0D-74D3E6675862 of Visual COBOL 11.0.
+    of("DECLARE C1 CURSOR FOR SELECT A FROM T; SELECT B FROM T", "a cursor of several queries separated by \";\"");
     of("WHENEVER SQLERROR PERFORM P", "PERFORM without DO in WHENEVER");
 }
 
@@ -3377,6 +3379,21 @@ fn result_sets_of_open_esql() {
     let toml = answer("CALL P(:N)", "rows = [[\"A\"]]");
     let procedure = "SQL{DECLARE C1 CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1} SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE SQLSTATE.";
     check_open_esql(&toml, procedure, "+000000010002000\n");
+}
+
+/// A cursor of several queries, each followed by ";", gives a result set for each: FETCH reads the
+/// first, and GET NEXT RESULT SET makes the next one available (OpenESQL カーソルおよび結果セットの操作,
+/// GUID-F76DC9CA-C828-4E5F-AB0D-74D3E6675862, and DECLARE CURSOR, HRDBRHESQL08, of Visual COBOL 11.0).
+/// They are one statement of the description, whose answer of OPEN has the result sets after the
+/// first in `result-sets`.
+#[test]
+fn cursor_of_several_queries_of_open_esql() {
+    let toml = answer("SELECT NAME FROM T WHERE N = :N; SELECT NAME FROM U;", "rows = [[\"A\"]]\nresult-sets = [[[\"C\"]]]");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM T WHERE N = :N; SELECT NAME FROM U;} MOVE 1 TO N. SQL{OPEN C1}
+        SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE \" \" NAME. SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE. SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE \" \" NAME.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE. SQL{CLOSE C1}.";
+    check_open_esql(&toml, procedure, "+0000000000 A    \n+0000000100\n+0000000000\n+0000000000 C    \n+0000000100\n");
 }
 
 /// CALL with tables calls the procedure as if once for each of their rows, all of them, or as many as FOR

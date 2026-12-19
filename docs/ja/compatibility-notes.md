@@ -1027,7 +1027,16 @@ OpenESQL のバージョンを厳密モードに伝えるものがないため�
 - 2.1〜2.3 と Enterprise Developer 7.0・8.0 の英語ページの `EXEC ADO`（`BIND`・`GET`・`UNBIND CONNECTION`）。これは ADO.NET です（Enterprise Developer 7.0 の GUID-85E9CEC5）。
 - `DECLARE CURSOR` と `CLOSE` の `WITH RETURN`。.NET プログラムである SQL CLR ストアド プロシージャの中だけのものです（Enterprise Developer 7.0〜10.0 と Visual COBOL 12.0 の英語ページの HRDBRHESQL08 と HRDBRHESQL05）。
 
-そこには、複数の結果セットのために `;` で区切った複数の問い合わせを書く `DECLARE CURSOR` も描かれています。文法は 1 つの問い合わせしか受け付けないため、拒否します（`HRDBRHESQL08a@7.0-10.0,12.0` の `known:`）。
+1 つの `DECLARE CURSOR` に、それぞれ `;` を後に付けた複数の問い合わせを書けます。問い合わせごとに結果セットが 1 つできます（テスト `cursor_of_several_queries_of_open_esql` と `other_precompilers_in_open_esql`）。
+
+- SQL CLR だけのものではなく、ネイティブの OpenESQL のものです。Visual COBOL 11.0 でも、標準の OpenESQL プログラムで書けます：
+  - HRDBRHESQL08（DECLARE CURSOR）の本文；
+  - GUID-F76DC9CA（OpenESQL カーソルおよび結果セットの操作）の例。
+- 構文図に描かれているのは、Enterprise Developer 7.0〜10.0 と Visual COBOL 12.0 の英語のページだけです。
+- 最後の問い合わせの後の `;` は省略できます。GUID-F76DC9CA の例には付いています。
+- `FETCH` は最初の結果セットを読み、`GET NEXT RESULT SET` で次の結果セットに移ります。
+- 問い合わせ全体で、入力の記述の 1 つの文になります。その `OPEN` の応答の `result-sets` に、2 番目以降の結果セットを書きます。
+- `sql = "openesql"` がなければ、OpenESQL のものとして拒否します。
 
 ### ほかのプリコンパイラの文
 
