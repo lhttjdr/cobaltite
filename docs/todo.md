@@ -28,10 +28,6 @@ Their local patches (A), which they offer as pull requests with tests:
 
 - A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
   "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
-  - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
-    BKFHFHNAMEU002, xyn1742952235418); SX 2.0 and NX 3.1 fhname.htm 3.3 map only the first. The later manual
-    is followed; whether 11.0 changed the behaviour or only the wording is not told.
-  - `.` written as `_` in the variable name (OC 4.1 fhname.htm 2.3): not in the 11.0 page, not done.
   - The case of the word of `ASSIGN TO EXTERNAL`: taken in upper case, as the word is in the source, for
     `dd_`; no page tells whether MF keeps the case as written.
   - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
