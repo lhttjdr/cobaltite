@@ -193,6 +193,26 @@ pub fn stored(table: &Table, found: Found, row: usize) -> Table {
     table
 }
 
+/// [MF] "add" of valueset.cbl and of dictinry.cbl: it grows the table first when seven tenths of
+/// its capacity is not more than its entries, to (capacity + 5) * 2 places, adding the entries
+/// again in the order of their places; then "findElement" sends "hash" to the element which it
+/// adds and "equal" to each element in the places which it probes, from the place of its hash
+/// until one says true or a place is empty; if a place is empty it stores it there. `keys` gets
+/// the new element at its end; the row of that element, or `None` if an equal one was there.
+pub fn inserted<H: Host + ?Sized>(h: &H, method: &str, table: &mut Table, keys: &mut Vec<usize>, element: usize, of_associations: bool, by: &str) -> Result<Option<usize>, H::Error> {
+    if table.is_full(keys.len()) {
+        *table = grown(h, method, table, keys, of_associations, by)?;
+    }
+    let found = find_key(h, method, table, keys, element, by)?;
+    if found.row.is_some() {
+        return Ok(None);
+    }
+    storable(h, method, table, keys, element, by)?;
+    *table = stored(table, found, keys.len());
+    keys.push(element);
+    Ok(Some(keys.len() - 1))
+}
+
 /// [MF] How "add" of the entries again compares a key with the key in a place: of one "ofValues"
 /// "equalbyLengthValue" of the Association template sends "equal" to the key which it adds, of
 /// one "ofAssociations" "equal" of the association in the place to its key (associtn.cbl).

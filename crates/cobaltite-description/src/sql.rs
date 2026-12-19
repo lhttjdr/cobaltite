@@ -3279,9 +3279,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn set_by_call(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<bool> {
         // A CALL of OpenESQL with tables is for each of their rows, so its answer can set the elements
         // of those rows, as "NAMES(2)" (ストアド プロシージャおよび結果セットの操作, BKDBDBESQLS017 of
-        // Visual COBOL 11.0).
+        // Visual COBOL 11.0). A block of PL/SQL of Pro*COBOL binds host tables to PL/SQL tables,
+        // also OUT and IN OUT (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-12, sample 9 on 6-18),
+        // so its answer sets their elements too.
+        let open_esql = s.open_esql.is_some();
         let rows = match (&s.open_esql, &s.rows) {
             (Some(_), Some(_)) => Some(self.row_count(s, None)?),
+            (None, Some(_)) if s.oracle.is_some() => Some(self.row_count(s, None)?),
             _ => None,
         };
         let mut given = Vec::new();
@@ -3290,7 +3294,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let element = |h: &&Host<M::Place>| h.occurs.is_some() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name) && item.groups.is_empty();
             if let (Some(n), [i], Some(h)) = (rows, &item.subscripts[..], s.uses.iter().find(element)) {
                 if *i == 0 || *i > n {
-                    return wrong(format!("this cannot set {}, as the CALL is for the rows 1 to {n}: {}", item.text, short(&s.text)));
+                    let what = if open_esql { format!("as the CALL is for the rows 1 to {n}") } else { format!("as {n} elements of the host table are passed to the block (Pro*COBOL Programmer's Guide 10.2, 6-11, 6-12)") };
+                    return wrong(format!("this cannot set {}, {what}: {}", item.text, short(&s.text)));
                 }
                 given.push((h.occurrence(*i), value.clone()));
                 continue;
@@ -3299,7 +3304,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return wrong(format!("this cannot set {}, as it is not one of its host variables: {}", item.text, short(&s.text)));
             };
             if h.occurs.is_some() {
-                let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
+                let why = "an answer sets the elements of a host table of a block, as \"NAMES(1)\" (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-12), not the table itself";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
             }
             given.push((h.clone(), value.clone()));
@@ -3312,8 +3317,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// with [`Executing::set_by_call`].
     fn set_by_dynamic_call(&mut self, s: &Sql<M::Place>, text: &str, a: &Answer) -> Done<bool> {
         let (inputs, _, _) = binds(text);
+        // A block with host tables, of ARRAYLEN ... EXECUTE (Pro*COBOL Programmer's Guide 10.2,
+        // 6-13): its answer sets the elements of the host tables.
+        let rows = match &s.rows {
+            Some(_) if s.oracle.is_some() => Some(self.row_count(s, None)?),
+            _ => None,
+        };
         let mut given = Vec::new();
         for (item, value) in &a.sets {
+            let element = |h: &&Host<M::Place>| h.occurs.is_some() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name) && item.groups.is_empty();
+            if let (Some(n), [i], Some(h)) = (rows, &item.subscripts[..], s.uses.iter().find(element)) {
+                if *i == 0 || *i > n {
+                    return wrong(format!("this cannot set {}, as {n} elements of the host table are passed to the block (Pro*COBOL Programmer's Guide 10.2, 6-11, 6-13): {}", item.text, short(&s.text)));
+                }
+                given.push((h.occurrence(*i), value.clone()));
+                continue;
+            }
             let wanted = item.text.trim_start_matches(':');
             let by_name = s.uses.iter().find(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(wanted));
             let by_placeholder = || {
@@ -3324,7 +3343,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return wrong(format!("this cannot set {}, as it is not one of its host variables: {}", item.text, short(&s.text)));
             };
             if h.occurs.is_some() {
-                let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
+                let why = "an answer sets the elements of a host table of a block, as \"INTTAB(1)\" (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13), not the table itself";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
             }
             given.push((h.clone(), value.clone()));
@@ -4351,6 +4370,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if matches!(entry.data, Some(AnsiData::Ref(_))) {
                         return wrong(format!("not supported: {what}, as the item has REF DATA, which has the value in its host variable already (Pro*COBOL Programmer's Guide 10.2, 10-6)"));
                     }
+                    if entry.data.is_none() {
+                        // The value which the FETCH kept in the item, by its TYPE and LENGTH, goes
+                        // into the host variable of GET as into any host variable (10-4, 10-12):
+                        // characters left-justified, numbers as characters for a PIC X, cut with
+                        // SQLWARN1 if they do not fit (Sample Program 12 gets a column of LENGTH 10
+                        // into a PIC X(80), 10-24, 10-25).
+                        let v = self.as_characters(s, host, value)?;
+                        match self.fitted(s, host, &v, false)? {
+                            Some((cut, _)) => {
+                                self.set_host(host, &cut)?;
+                                self.truncated = true;
+                            }
+                            None => self.set_host(host, &v)?,
+                        }
+                        return Ok(None);
+                    }
                     let host = &self.ansi_typed(o, entry.kind, host);
                     self.ansi_external(o, what, host, entry)?;
                     self.set_host(host, value)?;
@@ -4387,6 +4422,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // With TYPE_CODE=ANSI an Oracle type is the negative of its code (10-3).
         let code = kind.map(|c| if o.type_code_ansi { -c } else { c });
         let external = match code {
+            // NUMBER (2) is PIC X(n) in Table 11-2 on 11-12: its bytes are the internal format of
+            // Oracle (4-7), as with EXEC SQL VAR ... IS NUMBER.
+            Some(2) => ExternalType::Number,
             Some(9) => ExternalType::Varchar,
             Some(15) => ExternalType::Varraw,
             Some(23) => ExternalType::Raw,
@@ -4449,8 +4487,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             },
             (_, Some(c)) => {
                 let c = if o.type_code_ansi { c.checked_neg().unwrap_or(0) } else { c };
+                // VARCHAR2 (1) for a PIC X(n) with any MODE: Table 11-2 on 11-12 tells which COBOL
+                // datatype goes with a code ("PIC X(n) when MODE=ANSI" is the one which is VARCHAR2
+                // without anything else), not which codes may be set; "you must set the type to be
+                // the external type of your host variable" (10-12), and Sample Program 12, with
+                // DYNAMIC=ANSI only, sets 1 for a PIC X(80) (10-22 to 10-25), as the samples of Method 4
+                // do (11-16). The same in the guides of 8.1.5 to 26.
                 match c {
-                    1 if o.mode != Mode::Ansi && o.picx != Picx::Varchar2 => return no("VARCHAR2 (1) is for PIC X(n) when MODE=ANSI (Table 11-2 on page 11-12)".into()),
                     1 | 8 | 11 | 96 if is_text => c,
                     3 if is_binary => 3,
                     7 if is_packed => 7,
@@ -4461,7 +4504,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     7 => return no("DECIMAL (7) is for COMP-3".into()),
                     4 => return no("FLOAT (4) is for COMP-1 or COMP-2".into()),
                     91 => return no("DISPLAY (91) is for a number with a sign of its own before it".into()),
-                    2 => return no("NUMBER (2) has the internal format of Oracle, which no COBOL datatype has (page 4-7)".into()),
+                    2 => return no("NUMBER (2) is for PIC X(n), which holds its bytes (Table 11-2 on page 11-12, 4-7)".into()),
                     5 | 97 => return no(format!("the Oracle type {c} is for an EXEC SQL VAR statement only (Table 11-2 on page 11-12)")),
                     9 | 15 | 23 | 24 | 94 | 95 => return no(format!("the Oracle type {c} is for the bytes of PIC X(n) (4-6 to 4-8)")),
                     6 | 12 => return no(format!("the Oracle type {c} has the internal format of Oracle, which no COBOL datatype has (Table 4-3 on 4-4)")),
@@ -4599,10 +4642,32 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let mut kinds = Vec::new();
             for (j, entry) in area.items.iter().enumerate() {
                 let what = format!("the DATA of VALUE {} of the descriptor {}", j + 1, key.1);
+                // Without DATA the value stays in the item, by its TYPE and LENGTH, set or from
+                // DESCRIBE OUTPUT, for GET DESCRIPTOR: "If there are output values in your
+                // statement, set them before doing a FETCH" and "After the FETCH of the output
+                // descriptor, use GET DESCRIPTOR to access the returned data" (Pro*COBOL Programmer's
+                // Guide 10.2, 10-4); ANSI value semantics "makes a copy", which only REF DATA does
+                // not (10-5). Sample Program 12 sets only TYPE and LENGTH before its FETCH (10-24).
                 let Some(host) = entry.data.as_ref().map(|d| match d {
                     AnsiData::Value(h, _) | AnsiData::Ref(h) => h,
                 }) else {
-                    return Err(ansi_not_set(&what));
+                    let (Some(c), Some(l)) = (entry.kind, entry.length) else {
+                        return wrong(format!("not supported: {what}, as neither DATA nor TYPE and LENGTH are set, which the FETCH needs (Pro*COBOL Programmer's Guide 10.2, 10-4)"));
+                    };
+                    // The Oracle code, for RETURNED_LENGTH: with TYPE_CODE=ANSI the negative of
+                    // one, and CHARACTER VARYING (12) is VARCHAR2 (10-3).
+                    let code = match (o.type_code_ansi, c) {
+                        (true, 12) => 1,
+                        (true, c) if c < 0 => -c,
+                        (true, _) => 96,
+                        (false, c) => c,
+                    };
+                    kinds.push((code, usize::try_from(l).unwrap_or(0)));
+                    match array {
+                        Some(a) => entry.fits(a, &what)?,
+                        None => entry.fits(1, &what)?,
+                    }
+                    continue;
                 };
                 let host = &self.ansi_typed(o, entry.kind, host);
                 kinds.push(self.ansi_external(o, &what, &host.occurrence(1), entry)?);

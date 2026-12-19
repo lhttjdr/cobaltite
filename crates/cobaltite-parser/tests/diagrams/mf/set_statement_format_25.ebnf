@@ -6,4 +6,4 @@ template: {}.
 icons: MF | ROCKET, the mark of Micro Focus, on the frame of format 25
 before: flagged | SET SIZE OF ... UP BY and DOWN BY are new in 12.0: the pages of 11.0 (English, with the same bytes for every other format of SET) do not have format 25
 ---
-<MF: SET SIZE OF identifier-27 { UP | DOWN } BY { identifier-28 | integer-9 }>
+<MF: SET SIZE [ OF ] identifier-27 { UP | DOWN } BY { identifier-28 | integer-9 }>

@@ -1,6 +1,6 @@
 id: HRLHLHPDF206IMG
 page: HRLHLHPDF209 ファイル管理記述項, format 1 (sequential)
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdf206
 # as the bytes of 4.0 and 5.0, with READ ONLY in SHARING
 place: file-control

@@ -1,6 +1,6 @@
 id: HRLHLHPDF330IMG
 page: HRLHLHPDF301 一般記述
-versions: 3.0-4.0
+versions: 2.1-4.0
 image: 3.0 | lrcpro03
 image: 4.0 | lrcpro03
 # lrcpro03 has the same bytes in Enterprise Developer and Visual COBOL 3.0 and 4.0. It still draws the communication

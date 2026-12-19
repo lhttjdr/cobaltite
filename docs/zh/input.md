@@ -278,7 +278,7 @@ rows = [["SMITH"]]
 
 - `EXECUTE ... USING` 中有一个宿主表带 `ARRAYLEN ... EXECUTE` 时，其中每个宿主变量都必须是这样的表或标量，否则程序有错，因为 Pro*COBOL 在预编译时报错（6-13）。
 - PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中的宿主表整体传入，或按 ARRAYLEN 所说的元素个数传入，块只执行一次（6-11、6-12）：`with` 给出各元素，写作 `NAMES(1)`。
-- 手册中这样的表只作输入，所以用 `sets` 设置它的回答会被拒绝。
+- 块或它调用的过程也可以把这样的表作为 OUT 或 IN OUT 交回，如 Sample Program 9（6-10、6-18 到 6-21）：`sets` 给出其元素，写作 `"NAMES(2)" = "X"`，没有给出的元素保持原值。`sets` 不能给出表本身，也不能给出超出传入范围的元素。
 
 交回 NULL 的 PL/SQL 块或 `CALL`，在 `sets` 中写 `{ null = true }`，例如 `sets = { COMM = { null = true } }`。有 `[database]` 时也一样。
 
@@ -429,11 +429,16 @@ columns = [
 
 - VARCHAR（9）和 VARRAW（15）在数据前有 2 字节的长度字段；
 - LONG VARCHAR（94）和 LONG VARRAW（95）有 4 字节的；
-- RAW（23）和 LONG RAW（24）则是原样的字节。
+- RAW（23）和 LONG RAW（24）则是原样的字节；
+- NUMBER（2）是 Oracle 内部格式的字节（4-7），与 `EXEC SQL VAR ... IS NUMBER` 相同：Table 11-2 给它的是 `PIC X(n)`。
+
+VARCHAR2（1）在任何 MODE 下都可用于 `PIC X(n)`。Table 11-2 说的是每个代码对应哪种 COBOL 数据类型（“PIC X(n) when MODE=ANSI”是本身就是 VARCHAR2 的那种），而不是可以设置哪些代码：“you must set the type to be the external type of your host variable”（10-12）。Sample Program 12 只用 DYNAMIC=ANSI，对 `PIC X(80)` 设置 1（10-22 到 10-25），Method 4 的示例也转换成 1（11-16）。8.1.5 到 26 的各版指南表格和示例相同；8.0.5 没有 ANSI 动态 SQL。
+
+输出项在 `FETCH` 之前只需要 TYPE 和 LENGTH，可以设置，也可以来自 `DESCRIBE OUTPUT`。没有 DATA 时，`FETCH` 按 TYPE 和 LENGTH 把每个值保存在项中，`GET DESCRIPTOR ... DATA` 像放入任何宿主变量一样把它复制到自己的宿主变量：对 `PIC X` 数字变成字符，放不下时截断并设置 `SQLWARN1`。指南说输出要“before doing a FETCH”设置，并且“After the FETCH of the output descriptor, use GET DESCRIPTOR to access the returned data”（10-4）；ANSI 的值语义“makes a copy”，只有 `REF DATA` 不是这样（10-5）。Sample Program 12 就是这样做的（10-24、10-25），8.1.5 到 26 的各版指南都一样。
 
 以下内容会被拒绝，因为手册没有说明：
 
-- NUMBER（2）、VARNUM（6）和 DATE（12），它们的 Oracle 内部格式没有对应的 COBOL 数据类型（Table 4-3，4-4）；以及 ANSI 类型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE 和 CHARACTER VARYING，因为手册没有说它们对应哪种 COBOL 数据类型；
+- VARNUM（6）和 DATE（12），它们的 Oracle 内部格式没有对应的 COBOL 数据类型（Table 4-3，4-4）；以及 ANSI 类型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE 和 CHARACTER VARYING，因为手册没有说它们对应哪种 COBOL 数据类型；
 - `TYPE_CODE=ANSI` 时没有值的 LENGTH（手册中没有默认长度）；VARCHAR2（1）和 LONG（8）以外的 RETURNED_LENGTH，因为它「对定长字符类型未定义」（10-12、10-19）；`PIC S9(9) COMP` 的 RETURNED_LENGTH，10-4 不允许而 10-6 的示例用了它；
 - 运行时错误是什么：分配已分配的描述符、释放未分配的描述符（10-10、10-11），n 大于 COUNT 的 SET VALUE n，COUNT 不等于绑定变量个数的描述符用于 OPEN 或 EXECUTE，语句有绑定变量却没有 USING 的 OPEN（10-18），以及不大于 0 的项号（10-11）。Table 8-4 有「07008 invalid descriptor count」和「07009 invalid descriptor index」，但没有说哪些语句给出它们。
   - 查过 8.1.5 到 26 各版 Programmer's Guide（第 10 章、附录 E、Table 8-4）、Release Notes 12.1 到 23、Getting Started 8.1.6 到 10.2、Pro\*COBOL Supplement 和 Pro\*C/C++ Programmer's Guide 1.8，以及 SQL Language Reference 19、23 和 26；
@@ -810,8 +815,14 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 行数比表的元素少但不为零时，用数据库会被拒绝，因为没有手册说明 Pro\*COBOL 此时给出什么；应答必须给出 `sqlcode`。`FETCH` 此时为 NOT FOUND（7-6）。查过而没有说明的：Pro\*COBOL Programmer's Guide 8.1.5 到 26 的“Selecting into Tables”（10.2，7-5）；Pro\*C/C++ Programmer's Guide 19c，8.4；OCI Programmer's Guide 19c 的 `OCIStmtExecute`。
   - SQL-02112 之后 `SQLERRD(3)` 的值没有测试：用应答和用数据库都不设置它，7-6 只说到在某一行出错的情况。
 - 测试：tests/oracle/tables 和 oracle-refused/select-fewer。
+- PL/SQL 块中的宿主表绑定到块所调用过程的 PL/SQL 表（`INDEX BY BINARY_INTEGER`），可以是 IN、IN OUT 或 OUT，块只执行一次（6-10 到 6-12）。
+  - 传入全部元素，或 `ARRAYLEN` 所说的个数（6-12）。
+  - 块执行后，宿主表得到 PL/SQL 表中现有的那么多元素，之后的元素保持原值。Oracle Free 对 Sample Program 9（6-18 到 6-21）就是这样：最后一批 1 行留下了前一批的 2 行。
+  - 数值宿主表是 NUMBER 的表。`PIC X` 的宿主表是 CHARF，“can only be mapped to PL/SQL tables of type CHAR”，`PICX=VARCHAR2` 时是 VARCHAR2（6-11，Table 6-1）。默认设置下对 VARCHAR2 的表，Oracle Free 给出 ORA-06550 和 PLS-00418 “array bind type must match PL/SQL table row type”。
+  - 动态 SQL 在有 `ARRAYLEN ... EXECUTE` 时这样绑定（6-13）。没有它时块“will be executed multiple times”，每个元素执行一次；这一点尚未实现，会被拒绝。
+  - 测试：tests/oracle/calldemo（按 Sample Program 9 的说明用 `PICX=VARCHAR2`）和 calldemo-charf。
 
-尚未支持、以原因拒绝的：描述符和 `DESCRIBE`、PL/SQL 块中以及上述以外语句中的宿主表、句柄。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：描述符和 `DESCRIBE`、上述以外语句中的宿主表以及没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表、句柄。Java 还不能用数据库执行 SQL。
 
 程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
 
@@ -821,7 +832,7 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 9：作为 PL/SQL 块 OUT 参数的宿主表，指南自己的 CALLDEMO 包就把它们传回（6.9；单元 10）；
   - 10：Oracle 动态 SQL 方法 4 的 SQLDA（单元 11）；
   - 11：游标变量，即句柄（单元 12）；
-  - 12：ANSI 动态 SQL 的描述符（单元 11）；该示例还用 TYPE 1 配 `PIC X(80)` 且只有 DYNAMIC=ANSI，并在没有 SET DATA 的 FETCH 之后 GET DATA，这两者目前都被拒绝（11-12 的表 11-2；10-13）；
+  - 12：用数据库时 ANSI 动态 SQL 的描述符（单元 11）。它对 `PIC X(80)` 只用 DYNAMIC=ANSI 设置 TYPE 1，以及在没有 SET DATA 的 FETCH 之后 GET DATA，用应答时现在都已支持（见上面的“ANSI 动态 SQL”）；
   - ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2：运行时上下文（单元 9），以及被拒绝的 Micro Focus 线程的 `START`。
 - 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
 

@@ -1140,17 +1140,25 @@ fn blocks_of_pl_sql() {
     assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x".to_string())), (":N".to_string(), Some("7".to_string()))]);
     let local = "SQL{EXECUTE DECLARE V NUMBER; BEGIN SELECT PRICE INTO V FROM CUST; END;}. DISPLAY SQLCODE.";
     assert_eq!(run("other-sql = { sqlcode = -6550 }", local).0, ("-0000006550\n".to_string(), Ok(0)));
-    // A host table goes to the block whole, which is executed once; it is not set (G 6-11).
+    // A host table goes to the block whole, which is executed once (G 6-11); a table which a
+    // PL/SQL table gives back sets its elements, as "NAMES(2)" (6-10 to 6-12, sample 9 on 6-18).
     let tables = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2) MOVE 'c' TO NAMES(3) MOVE 2 TO N.
-        SQL{EXECUTE BEGIN pkg.load(:NAMES, :N); END;}. DISPLAY SQLCODE.";
+        SQL{EXECUTE BEGIN pkg.load(:NAMES, :N); END;}. DISPLAY NAMES(1) NAMES(2) NAMES(3) SQLCODE.";
     let toml = answer("EXECUTE BEGIN pkg.load(...", "with = { 'NAMES(1)' = 'a', 'NAMES(3)' = 'c', N = 2 }\nsqlcode = 0");
     let (shown, d) = run(&toml, tables);
-    assert_eq!(shown, ("+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(shown, ("a  b  c  +0000000000\n".to_string(), Ok(0)));
     let names: Vec<_> = d.statements()[0].values.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names, [":NAMES(1)", ":NAMES(2)", ":NAMES(3)", ":N"]);
+    let toml = answer("EXECUTE BEGIN pkg.load(...", "sqlcode = 0\n[sql.sets]\n\"NAMES(2)\" = 'zz'");
+    let (shown, _) = run(&toml, tables);
+    assert_eq!(shown, ("a  zz c  +0000000000\n".to_string(), Ok(0)));
+    // Not the table itself, nor an element which is not passed.
     let toml = answer("EXECUTE BEGIN pkg.load(...", "sqlcode = 0\n[sql.sets]\nNAMES = 'z'");
     let (shown, _) = run(&toml, tables);
-    assert!(shown.1.as_ref().is_err_and(|e| e.contains("only as input of PL/SQL")), "{shown:?}");
+    assert!(shown.1.as_ref().is_err_and(|e| e.contains("not the table itself")), "{shown:?}");
+    let toml = answer("EXECUTE BEGIN pkg.load(...", "sqlcode = 0\n[sql.sets]\n\"NAMES(4)\" = 'z'");
+    let (shown, _) = run(&toml, tables);
+    assert!(shown.1.as_ref().is_err_and(|e| e.contains("as 3 elements of the host table are passed to the block")), "{shown:?}");
 }
 
 /// Pro*COBOL without a database: a block of PL/SQL which has no answer, nor other-sql, is executed
@@ -2975,6 +2983,54 @@ fn ansi_types_of_bytes() {
         SQL{OPEN c}. SQL{SET DESCRIPTOR 'out' COUNT = 1}. SQL{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T9, REF DATA = :VO}.
         SQL{FETCH c INTO DESCRIPTOR 'out'}. DISPLAY '[' VO(3:3) ']' SQLCODE.";
     assert_eq!(run(toml, fetch), ("[abc]+000000000\n".to_string(), Ok(0)));
+    // NUMBER (2) for a PIC X(n): its bytes are the internal format of Oracle (Table 11-2 on 11-12,
+    // 4-7), as with EXEC SQL VAR ... IS NUMBER: 7 is C1 08.
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT X FROM T'\nrows = [[7]]\n";
+    let number = "01 T2 PIC S9(9) COMP VALUE 2. 01 NB PIC X(2).";
+    let fetch = "MOVE 'SELECT X FROM T' TO DYN. SQL{ALLOCATE DESCRIPTOR 'out'}. SQL{PREPARE s FROM :DYN}. SQL{DECLARE c CURSOR FOR s}.
+        SQL{OPEN c}. SQL{SET DESCRIPTOR 'out' COUNT = 1}. SQL{SET DESCRIPTOR 'out' VALUE 1 TYPE = :T2, REF DATA = :NB}.
+        SQL{FETCH c INTO DESCRIPTOR 'out'}. IF NB = X\"C108\" DISPLAY 'C108' END-IF.".replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+    let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\n{number}\nPROCEDURE DIVISION.\n{fetch}\n");
+    let (out, result, _) = outcome_with(toml, &program, options);
+    assert_eq!((out.as_str(), result), ("C108\n", Ok(0)));
+}
+
+/// ANSI dynamic SQL of Pro*COBOL as Sample Program 12 does it, with DYNAMIC=ANSI only (Pro*COBOL
+/// Programmer's Guide 10.2, 10-22 to 10-25; the same in the guides of 8.1.5 to 26): TYPE 1, VARCHAR2,
+/// for a PIC X(80), whatever MODE is, as "you must set the type to be the external type of your host
+/// variable" (10-12; Table 11-2 on 11-12 tells only which COBOL type goes with a code); and before the
+/// FETCH only TYPE and LENGTH, so that the FETCH keeps each value in the item and GET DESCRIPTOR DATA
+/// copies it into its host variable (10-4, 10-5), a number as characters.
+#[test]
+fn ansi_dynamic_sql_of_sample_12() {
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP.
+        01 DYN PIC X(40) VALUE \"SELECT ENAME, SAL FROM EMP\".
+        01 SDSC PIC X(6) VALUE \"SELDSC\". 01 SELCNT PIC S9(9) COMP. 01 SEL-INDEX PIC S9(9) COMP.
+        01 SELDATA PIC X(80). 01 SELTYP PIC S9(4) COMP. 01 SELLEN PIC S9(4) COMP. 01 SELIND PIC S9(4) COMP.";
+    let procedure = "SQL{ALLOCATE DESCRIPTOR :SDSC}. SQL{PREPARE S1 FROM :DYN}. SQL{DECLARE C1 CURSOR FOR S1}. SQL{OPEN C1}.
+        SQL{DESCRIBE OUTPUT S1 USING DESCRIPTOR :SDSC}. SQL{GET DESCRIPTOR :SDSC :SELCNT = COUNT}.
+        PERFORM VARYING SEL-INDEX FROM 1 BY 1 UNTIL SEL-INDEX > SELCNT
+          SQL{GET DESCRIPTOR :SDSC VALUE :SEL-INDEX :SELTYP = TYPE, :SELLEN = LENGTH}
+          IF SELTYP = 2 MOVE 10 TO SELLEN END-IF
+          MOVE 1 TO SELTYP
+          SQL{SET DESCRIPTOR :SDSC VALUE :SEL-INDEX TYPE = :SELTYP, LENGTH = :SELLEN}
+        END-PERFORM.
+        SQL{FETCH C1 INTO DESCRIPTOR :SDSC}.
+        PERFORM VARYING SEL-INDEX FROM 1 BY 1 UNTIL SEL-INDEX > SELCNT
+          MOVE SPACES TO SELDATA
+          SQL{GET DESCRIPTOR :SDSC VALUE :SEL-INDEX :SELDATA = DATA, :SELIND = INDICATOR, :SELLEN = LENGTH}
+          DISPLAY '[' SELDATA(1:SELLEN) ']' SELIND
+        END-PERFORM."
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+    let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'SELECT ENAME, SAL FROM EMP'\nrows = [['SMITH', 800]]\n\
+        [[sql]]\nstatement = 'DESCRIBE OUTPUT S1 ...'\ncolumns = [{ name = 'ENAME', oracle-type = 1, oracle-length = 10, nullable = 1 }, { name = 'SAL', oracle-type = 2, oracle-length = 22, precision = 7, scale = 2, nullable = 1 }]\n";
+    let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string()]]).unwrap());
+    let (out, result, _) = outcome_with(toml, &program, options);
+    assert_eq!(result, Ok(0), "{out}");
+    assert_eq!(out, "[SMITH     ]+0000\n[800       ]+0000\n");
 }
 
 /// Pro*COBOL: SQL-CURSOR, SQL-CONTEXT, SQL-ROWID, SQL-BLOB, SQL-CLOB, SQL-NCLOB and SQL-BFILE

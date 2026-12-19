@@ -104,7 +104,8 @@ reserved words of its own is a version (`MF:NE4.0`); a level stands for its late
 
 For Micro Focus, the grammar follows the Language References here: for 3.0 to 11.0 every diagram is compared
 with the grammar and transcribed into specs which the test `diagrams_of_micro_focus` checks; before 3.0 it
-stays "in part", as books are missing. Which books, and what each diagram changed:
+stays "in part": their Language References are here in part, and their diagrams are images only, none
+transcribed yet. Which books are here or missing, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
 The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%, 2026-12-18), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
@@ -113,9 +114,10 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 
 ⁴ ✔ for 3.0 to 11.0 (levels 19 to 24): strict mode goes by each level, which the tests of the diagrams
 check. Each level must take the syntax of the diagrams of its versions and report what came later, by the
-versions of the specifications and the lists of changes. ◐ before 3.0, where some Language References are
-missing and the levels go by the reserved words, the lists of changes and some marks of the grammar, and for
-12.0, whose English Language Reference is compared in part. Details: [compatibility-notes.md](compatibility-notes.md#note-4).
+versions of the specifications and the lists of changes. ◐ before 3.0, where Language References are here in
+part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and
+some marks of the grammar, and for 12.0, whose English Language Reference is compared in part. Details:
+[compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
 words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D
@@ -1210,11 +1212,13 @@ What each level has:
   and 5.1 WS1 and Server Express 5.1 (level 12; the entries "... Function" of their contents, `lhtocc.htm` and `lrtocc.htm`).
 - Visual COBOL 12.0 is of level 24 ("11.0 or later", `LANGLEVEL` of its Directives), and its 87 functions (the topics "The
   ... Function" of "Definitions of Functions") are those of 8.0, `CONTENT-OF` among them.
-- Levels 13 to 15 (Net Express 5.1 WS2
-  to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E), whose books are not here, are taken to have the 56 of the levels before and
-  after them: of Net Express 6.0 only the first page of the chapter is here (`lhpdf790.htm`), without the list, and on
-  2026-12-18 its pages on microfocus.com were gone (404) and the Wayback Machine was offline. A function which came after
-  level 12, as `TRIM`, is refused at these levels as one whose presence is not known, not as one which they do not have.
+- Levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E) are taken to have the 56 of the
+  levels before and after them, as no list of their functions was found. A function which came after level 12, as
+  `TRIM`, is refused at these levels as one whose presence is not known, not as one which they do not have.
+  - The help of Studio Enterprise Edition 6.0 SP1 for UNIX, cut by the archive, fits this: its directory names 56
+    function pages with the codes of Enterprise Developer 2.1, and the 23 pages still whole (ABS to INTEGER-PART) have
+    their names. Its function table (`HRLHLHPDF795`) is lost, and its page of MFLEVEL lists levels up to 12 only.
+  - Search record: [evidence.md](evidence.md#mf-functions-13-15).
 - Object COBOL 4.1 (level
   10, its default) has 53 of the 56, all but `YEAR-TO-YYYY`, `DATE-TO-YYYYMMDD` and `DAY-TO-YYYYDDD` (section 11.9
   of `lrpdf7.htm`). Level 10 has the 53 of Object COBOL 4.1, as a level has the
@@ -2451,7 +2455,7 @@ Also refused of Dictionary:
 - `display` and `displayKeysAndData` of a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null;
 - `removeAllAssociations` of two dictionaries "ofValues" of the same templates, as whether they are compatible depends on the class of Association they were made with;
 - `deepFinalizeWithDepth` of a depth of 0, or of 2 or more with an element which is a collection;
-- data of a class which has an "equal" or "hash" of its own: only the places of the keys send such methods (above), and the comparisons of data and of the elements of a Bag or a ValueSet refuse them; an Array or OrderedCollection sends "equal" ([Methods of Collection](#methods-of-collection));
+- data of a class which has an "equal" or "hash" of its own: only the places of the keys send such methods (above), and the comparisons of data refuse them; the other collections send "equal" ([Methods of Collection](#methods-of-collection));
 - a CharacterArray compared with an object of another class.
 
 #### SystemDictionary, SymbolTable and CobolComp5Association
@@ -2478,18 +2482,27 @@ CobolComp5Association (`CobolComp5Association is class "compasoc"`, clcmpa00), w
 
 A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`, `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
 
-Of Bag, refused: `remove` of an element which it does not have, which the page does not tell; null elements; and elements of a class which has an "equal" or "hash" of its own. Its `copy` (clbagg04) and its iterators (clbagg05) are executed, see [Methods of Collection](#methods-of-collection) and [Iterators of collections](#iterators-of-collections).
+Of Bag, refused: `remove` of an element which it does not have, which the page does not tell; and null elements. Its `copy` (clbagg04) and its iterators (clbagg05) are executed, see [Methods of Collection](#methods-of-collection) and [Iterators of collections](#iterators-of-collections).
 
 A ValueSet (`ValueSet is class "valueset"`, clvalu00) "ofReferences", in which "Duplicates are not allowed", compared by "equal" as above, and an IdentitySet (`IdentitySet is class "iset"`, cliset00), which "compares object references instead of values":
 
-- `add`, `includes`, `occurrencesOf` (one or zero, clvalu0b), `remove` without `RETURNING` (an exception when it is not there, clvalu0f), `size`, `hash` (the size, clcoll0o), `isEmpty`, `capacity` while it has not grown, `grow`, `copy` (shallow, clvalu05), `concat` and `minus` with a Bag, Array, OrderedCollection or set (clvalu04, clvalu0a) and `finalize`;
-- "equal" is sent only to elements of the same hash, which here is that of Base, "based on object handles", or of CharacterArray, "calculated from its contents" (clchar0x), so equal elements have the same hash;
+- `add`, `includes`, `occurrencesOf` (one or zero, clvalu0b), `remove` without `RETURNING` (an exception when it is not there, clvalu0f), `size`, `hash` (the size, clcoll0o), `isEmpty`, `capacity`, `grow`, `copy` (shallow, clvalu05), `concat` and `minus` with a Bag, Array, OrderedCollection or set (clvalu04, clvalu0a) and `finalize`;
+- "equal" is sent only to elements in the places which "findElement" probes from the place of the hash (below);
 - an element equal to one there is not added, also by `concat`: "If you attempt to add a duplicate element, it is ignored" (clvalu01 of Server Express 1.0, as the copy of 2.0 lacks the pages `add`, `do` and `includes` of ValueSet); the class page settles the tutorial, which tells both that it "will cause an exception" and that it "will not be added a second time" (opcolu).
 
 Refused:
 
 - `remove` lists no returning parameter but says it returns the element, so `RETURNING` with it is refused;
 - `minus` with a collection which compares otherwise is refused too, as no page tells which comparison is used.
+
+A ValueSet and a Bag find their elements by places, as valueset.cbl and bag.cbl do, so an element with an "equal" and a "hash" written in COBOL is executed (test `micro_focus_collections_send_equal`):
+
+- a ValueSet sends "hash" to the element it looks for, starts at the remainder by its capacity, and sends "equal" to the element in each place until one says true or a place is empty ("findElement" of valueset.cbl);
+- `add` grows it first when seven tenths of the capacity is not more than its size, to (capacity + 5) × 2 places, adding the elements again in the order of their places; `grow` does the same, and `capacity` then gives the new size;
+- `remove` empties the place, and the elements after it are put in their places again ("fixCollisionsFrom");
+- a Bag keeps a Dictionary of its elements and their counts (bag.cbl), so `add`, `occurrencesOf` and `remove` look for the element in it, twice where bag.cbl asks "includesKey" and then "associationAt" or "at".
+
+An element with an "equal" of its own but the "hash" of Base, the object handle, is refused, as no page tells its places. An IdentitySet compares object references and sends neither.
 
 #### Arrays and OrderedCollections
 
@@ -2616,7 +2629,7 @@ A collection sends "equal" to the element which it holds, with the one which it 
 - `occurrencesOf`, `copyWithOut` and `replaceAll`: to each element once;
 - `indexOfSubCollection` and `copyReplaceAll`: at each position, to each element of the subcollection until one says false.
 
-So do the interpreter and native code; the Java translation still refuses such elements. They do not hash, so "hash" is not sent. A Bag, a ValueSet and the data of a Dictionary still refuse elements with an "equal" or "hash" of their own: they store non-ordered elements, and which of them get "equal", and in which order, depends on that order.
+So do the interpreter, native code and the Java translation. They do not hash, so "hash" is not sent. A Bag and a ValueSet hash ([Bags and sets](#bags-and-sets)); the data of a Dictionary still refuse elements with an "equal" or "hash" of their own, as which of them get "equal", and in which order, depends on the order of its entries.
 
 Refused:
 
@@ -2798,7 +2811,9 @@ Refused, as no page tells:
 - `getAddress` (clintr05);
 - an argument which is not an instance of an intrinsic class where one is taken;
 - the other methods of the intrinsic classes;
-- `AS OBJECT`, of which the manual of Object COBOL tells nothing.
+- the object views of identifiers other than `AS OBJECT`, of which the manual of Object COBOL tells nothing.
+
+`INVOKE item AS OBJECT` (HRLHLHPDF922IMG) invokes the method on the object to which the object reference in the item refers, as `INVOKE` of an object reference does. The class library of Personal COBOL 1.1 uses it for the elements of collections "ofReferences", which have no template (associtn.cbl, dictinry.cbl, collectn.cbl). Test: `micro_focus_invoke_as_object`.
 
 ##### Intrinsic data in a double-byte environment
 
@@ -4701,7 +4716,7 @@ For Micro Focus these are also:
 | Other intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 | Items after a table with `OCCURS DEPENDING ON`, and tables with one in them | ✘ |
-| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers. Not yet: `[database]` through JDBC, the SQLDA and descriptors, LOBs, NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
+| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the SQLDA of Db2 and of Oracle Method 4, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers. Not yet: `[database]` through JDBC, the descriptors of ANSI dynamic SQL, LOBs, NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
 
 ²⁸ Pointers in Java:
 

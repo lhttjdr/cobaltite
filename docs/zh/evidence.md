@@ -8,14 +8,14 @@
 
 ## Micro Focus：Pointer Dereferencing（10.0）
 
-该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）哪里都读不到（2026-12-17）。结论：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
+该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）当时没有找到（2026-12-17）。docs.rocketsoftware.com 后来加入的 11.0 和 12.0 英文页面有同样的页面：Pointer Dereferencing（WoWFAJ7zUmUivFsBpzWUHQ，6fVuN8Enwj7ZJXsKAYELdw）和 Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A，qqNOPpe~Z704NBM_GMmKGw），于 2026-12-18 读取；10.0 的页面仍然找不到。结论：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 - `reference/micro-focus/` 的 55 个文件夹里都没有，Visual COBOL 和 Enterprise Developer 10.0、11.0 整个日文帮助的目录（`toc.tsv`）里也没有。
 - amc 的 VC100、VC110、ED100、ED110 返回 404。
 - microfocus.com（www、不带 www 和 origin-www，路径 vc100、vc110、ed100）返回 404 或 444，自动抓取返回 403。
 - 10252761.microfocus.com 已无法解析。
 - Wayback Machine 对 39 个 URL 都没有存档。
-- docs.rocketsoftware.com 没有该页面。
+- docs.rocketsoftware.com 在 2026-12-17 没有该页面。
 - archive.today 要求验证码，未尝试。
 
 <a id="mf-reserved-words-13-15"></a>
@@ -72,6 +72,36 @@
 - Microsoft COBOL 4.5 和 5.0 的磁盘。
 - dos-help.soulsphere.org 上 Microsoft COBOL 5.0 的帮助，它是级别 8。
 - bitsavers，没有 Micro Focus 的文件夹。
+
+<a id="mf-functions-13-15"></a>
+
+## Micro Focus：级别 13 到 15 的内部函数
+
+没有找到级别 13 到 15（Net Express 5.1 WrapPack 2 到 6.0 SP1、Visual COBOL R1）的内部函数列表（2026-12-20）。结论：[compatibility.md](compatibility.md#执行程序)，这些级别仍按级别 12 和 16 都有的 56 个函数处理。
+
+找到的内容，在 `reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`：
+
+- Studio Enterprise Edition 6.0 SP1 for UNIX 的帮助（`SEUX60SP1.chm`），被 Wayback Machine 截断在 13,365,040 字节中的 5 MiB 处。
+- 它的函数表（`HRLHLHPDF795`）、前面的页（`790` 到 `794`）、目录和索引在截断中失去了文本。
+- 它有 23 个函数页完整：`HRLHLHPDF701`（ABS）到 `70N`（INTEGER-PART），代码和名称与 Enterprise Developer 2.1 相同。
+- 它的目录列出 56 个函数页，`HRLHLHPDF701` 到 `71K`，与 Enterprise Developer 2.1 相同。
+- 它的 MF、MFLEVEL 页（`HRCDRHCDIR4E`）只列出级别 1 到 12，默认 `MF"12"`，所以这本书没有说它属于级别 13 及以上。
+
+因此那里没有与这 56 个函数相矛盾的内容，但它不是一个列表。
+
+查过但没有找到：
+
+- Wayback Machine，`supportline.microfocus.com/documentation/books/nx60/`：31 个地址，语言参考只有 `lhpdf790.htm` 和这里已有的页；没有 `lhpdf795.htm`。
+- Wayback Machine，`…/books/nx51ws02/`：5 个地址，没有语言参考；`nx60sp1`、`nx51ws05`：没有。
+- Wayback Machine，`www.microfocus.com/documentation/net-express/`：5.1 WrapPack 1 之后只有 `nx51ws02`（数据库连接器）、`update14` 和 `update16`（索引页）。
+- Wayback Machine，`www.microfocus.com/documentation/visual-cobol/`：`vcob2010`、`vcob2010_r3`、`vcob2010_r4` 是索引页；R2 的页面链接到 supportline 上作为 Eclipse jar 的 Visual COBOL 1.0 帮助，没有被存档。
+- Wayback Machine，`documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.`：`visualcobol.vs`（Visual COBOL for Visual Studio 2.2，有 `HRLHLHPDF795`）、`studee60ux`（Studio Enterprise Edition 6.0：函数页只有 `HRLHLHPDF709`，CURRENT-DATE，已在 `studio-enterprise-edition-6.0-unix/` 中；没有函数表）、`vc2010eo.redirect`（指向 Studio Enterprise Edition 6.0 SP2 WS2 的页面）。
+- Wayback Machine，`www.microfocus.com/documentation/studio-enterprise-edition/`：6.0 SP1 WS1、SP2 WS1 和 SP2 WrapPack 2 HF11 的 CHM 都在 5 MiB 处截断，丢失了同样的页；6.0 SP2 的在 1 MiB 处截断。
+- docs-be.rocketsoftware.com：Micro Focus 的书只从 Net Express 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 开始；试过的更晚的 Net Express 和 Visual COBOL R1 的 bundle 返回 404。
+- amc.rocketsoftware.co.jp/manuals/：`NE60`、`NE51WP2`、`NE51WS2`、`NX51WS2`、`NX51WS02`、`NX51WS01`、`NE51WS1`、`NE51WS01`、`NX60`、`NX60Y`、`NX60SP1`、`VCR1`、`VC10R1` 返回 404；`NE50`、`NE51` 返回 403。
+- archive.org 搜索“Net Express”、“Visual COBOL”、“Server Express”：没有这些版本的手册。
+- 这里的 Cumulative Changes from Net Express to Visual COBOL for Visual Studio（10.0）从 Visual COBOL 2.0 开始。
+- 搜索引擎（Bing、DuckDuckGo、Brave）搜索 `lhpdf795`：没有结果，或要求验证码。
 
 <a id="hitachi-functions"></a>
 
@@ -329,3 +359,33 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - DATE 加上带秒小数的间隔。
   - INTERVAL 乘除 NUMBER 后不是整月或整纳秒的结果，因为没有手册写怎样舍入。
 - **一个取决于语句顺序的 ORA-06502。** 同一个块里，先执行 `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND`，再执行 `Y / 7 = INTERVAL '2' MONTH`（Y 是值为 1-2 的 INTERVAL YEAR TO MONTH），会报 ORA-06502。两句单独执行都得 TRUE，顺序反过来也得 TRUE。没有手册写这种行为；解释器给出 TRUE，用例把两句分开测试。
+
+## PL/SQL：Oracle Database Free 23.26 上的转换与格式模型
+
+解释器遵循 SQL Language Reference 23：Implicit Data Conversion（2-59 至 2-61）、格式模型的 Table 2-16 至 2-18（2-84 至 2-101），以及第 7 章的 TO_CHAR、TO_NUMBER、TO_DATE 和 TO_TIMESTAMP。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/convert.toml 和 datefmt.toml。
+
+- **会话设置取 Oracle Database Free 新会话的值。**
+  - NLS_DATE_FORMAT 为 `DD-MON-RR`，NLS_TIMESTAMP_FORMAT 为 `DD-MON-RR HH.MI.SSXFF AM`。
+  - 数字字符为 `.,`，货币符号为 `$`。
+  - 语言和日期语言为 AMERICAN，日历为 GREGORIAN。
+- **实测与手册不同之处。**
+  - 不带格式的 NUMBER 的 TO_CHAR 以定点写出最多 100 个字符，而不是 Table 2-16 中 TM9 的 64 个；超过时写成 100 个字符的科学记数形式。
+  - Table 2-17 只显示一个空格，实际结果中格式的每个数字位和符号位各占一个空格。例如 `TO_CHAR(0, '99.99')` 为 `'   .00'`。
+- **数字格式。**
+  - 带 L 而无 NLS 参数时，结果右对齐到格式长度加 10。
+  - 带 NLS 参数时，去掉前导空格。
+  - EEEE 宽度固定；指数的第三位占去第一个空格：`TO_CHAR(1E+123, '9.9EEEE')` 为 `' 1.0E+123'`。
+  - PR 在负数两侧写 `<` 和 `>`，正数后写一个空格。
+- **带格式的 TO_NUMBER** 要求文本与格式完全一致。`' 1234.5'` 和 `'1234.5'` 配 `'9,999.99'` 都是不带细节的 ORA-06502。
+- **日期时间格式。**
+  - 在 PL/SQL 中，不带位数的 FF 写出 9 位，TIMESTAMP(6) 变量也是如此（其值已舍入到 6 位）。
+  - 带 FX 时，RR 恰好取两位数字。
+  - 不带 FX 时，TO_DATE 跳过空格，也接受少于元素位数的数字：`'31-JAN-2'` 配 `DD-MON-RR` 为 2002-01-31。
+- **隐式转换。**
+  - `||` 把 NUMBER 写成文本（`12 || 'a'` 为 `'12a'`）。
+  - 与 DATE 比较的文本按 `DD-MON-RR` 读取。
+  - `'1,000' + 1` 和 `'1 2' + 1` 是 ORA-06502“character to number conversion error”。
+- **拒绝，因为没有手册写 Oracle 的做法：**
+  - TO_DATE 中的 YY，以及文本中缺少年或月（两者都取当前日期的值）。
+  - AMERICAN 以外的 NLS_DATE_LANGUAGE。
+- **Oracle 客户端的文本绑定变量。** cobaltite-description 把文本绑定为 VARCHAR2(32767)。Oracle 对这种绑定拒绝 `:1 := DATE '2024-01-01'`，报 PLS-00382，大概是因为超过 4000 字节的绑定被当作 LONG。因此用例先把日期时间赋给 VARCHAR2 变量。

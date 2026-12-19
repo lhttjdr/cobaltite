@@ -262,6 +262,15 @@ impl Resolver<'_> {
                     }
                     continue;
                 }
+                // [MF] DATA AT pointer, pointer AS typedef :: name, pointer :: DATA: refused, the
+                // pointer is resolved; what is at its address is no item of the program.
+                "pointerDereference" => {
+                    self.refuse_dereference(&c);
+                    if let Some(pointer) = c.child_named("dataName") {
+                        self.data(&pointer, &[], None);
+                    }
+                    continue;
+                }
                 "alphabetName" => {
                     self.provided = Some(Provided::Alphabet);
                     self.data(&c, &[], None);
@@ -319,8 +328,7 @@ impl Resolver<'_> {
 
     /// [MF] `P1::X`, the X at the address in the pointer P1, which the release notes of 10.0 name
     /// with `DATA ... AT` ("improvements have been made in the ability to dereference pointers"):
-    /// refused, as the page which gives its syntax and meaning, Pointer Dereferencing
-    /// (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), is nowhere to be read. A
+    /// refused, see `refuse_dereference`. A
     /// name before `::` which is a pointer is this, not a qualifier (format 5 of
     /// HRLHLHCLANU045F001 of 9.0), as a pointer has no items; nor is one which is an object, whose
     /// members managed COBOL names so. That format came with 9.0 and is reported before level 22.
@@ -350,13 +358,20 @@ impl Resolver<'_> {
             self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
         }
         if pointer {
-            let text = format!(
-                "not supported: {}, the dereferencing of a pointer, as the page which gives its syntax and meaning, Pointer Dereferencing (GUID-EFD3A9F2 of Visual COBOL 10.0), is nowhere to be read; the release notes of 10.0 only name it",
-                text_of(node)
-            );
-            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            self.refuse_dereference(node);
         }
         pointer
+    }
+
+    /// [MF] Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of the English pages of Visual COBOL
+    /// 12.0, WoWFAJ7zUmUivFsBpzWUHQ of 11.0, GUID-EFD3A9F2 of 10.0): read and parsed, not executed,
+    /// as the storage at the address, of the typedef, is not yet made.
+    fn refuse_dereference(&mut self, node: &Rc<Tree>) {
+        let text = format!(
+            "not supported: {}, the dereferencing of a pointer (Pointer Dereferencing, 6fVuN8Enwj7ZJXsKAYELdw of Visual COBOL 12.0, GUID-EFD3A9F2 of 10.0), which is parsed but not yet executed",
+            text_of(node)
+        );
+        self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
     }
 
     // -- data names ----------------------------------------------------------

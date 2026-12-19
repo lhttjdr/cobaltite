@@ -124,6 +124,40 @@ impl DateTime {
         DateTime { days: days_from_civil(y, m, d), nanos }
     }
 
+    /// The Julian day number of Oracle's TO_CHAR(d, 'J') (measured: 1582-10-04 is 2299160, the
+    /// year 1 is 1721424, -4712-01-01 is 1).
+    pub fn julian_day(&self) -> i64 {
+        self.days + JDN_1970
+    }
+
+    /// From a Julian day number (TO_DATE with 'J').
+    pub fn from_julian_day(jdn: i64) -> DateTime {
+        DateTime { days: jdn - JDN_1970, nanos: 0 }
+    }
+
+    /// The year, month and day in the calendar of that day.
+    pub fn ymd(&self) -> (i64, u32, u32) {
+        civil_from_days(self.days)
+    }
+
+    /// Day of the week, 0 for Sunday.
+    pub fn weekday(&self) -> u32 {
+        // 1970-01-01 was a Thursday.
+        (self.days + 4).rem_euclid(7) as u32
+    }
+
+    /// Day of the year, from 1.
+    pub fn day_of_year(&self) -> u32 {
+        let (y, _, _) = self.ymd();
+        (self.days - days_from_civil(y, 1, 1) + 1) as u32
+    }
+
+    /// Hour, minute, second and nanoseconds of the day.
+    pub fn hmsn(&self) -> (u32, u32, u32, i64) {
+        let secs = (self.nanos / NANOS_PER_SECOND as i64) as u32;
+        (secs / 3600, secs / 60 % 60, secs % 60, self.nanos % NANOS_PER_SECOND as i64)
+    }
+
     /// Nanoseconds from 1970-01-01 00:00:00.
     pub fn instant(&self) -> i128 {
         self.days as i128 * NANOS_PER_DAY + self.nanos as i128

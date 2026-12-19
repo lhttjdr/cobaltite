@@ -16,13 +16,20 @@
 
 对 Micro Focus，语法依据的是这里有的语言参考（见最后一列）中读过的部分：带图标的 586 个方言框，以及语法所引用的规则。3.0 到 11.0 的全部语法图都已与语法对照（见下文），所以它们的语法依据手册；3.0 之前仍是“部分”。这些行的格子为什么是 ◐，见注 ⁴ 到 ⁶。
 
-3.0 到 11.0 不缺书：日文的完整语言参考都在。缺少的书（截至 2026-12-17）：
+3.0 到 11.0 不缺书：日文的完整语言参考都在。12.0 有英文的语言参考（`visual-cobol-12.0-en`，935 个主题）。
 
-- `MF:1` 到 `MF:10`：Object COBOL 4.1 之前的所有语言参考，包括 COBOL 3.2。
-- Server Express 1.0：它的语言参考；这里没有资料说明它的级别（HRCDRHCDIR4E 把 Server Express 4.0 至 5.1 列为 12）。
-- `MF:12`：Net Express 5.1 的语言参考，以及 Server Express 4.0（SP2 除外）、5.0 和 5.1 的语言参考（只有部分页面）。Net Express 5.0 的语言参考在，418 页。
-- `MF:13` 到 `MF:15`：Net Express 5.1 加 WrapPack、6.0（有部分页面）和 Visual COBOL R1 的语言参考。
-- `MF:16` 到 `MF:18`：Visual COBOL R3 和 2.x 的语言参考，但有英文的 Enterprise Developer 2.1（426 页）和日文的 Enterprise Developer 2.2 的保留字，后者的完整语言参考在 amc 网站上（`ED22`），尚未下载。
+2026-12-19 核对的 3.0 之前的语言参考。它们的语法图都是 GIF 图片或扫描件，不是 3.0 以后的文本形式；也还没有转写成规格：
+
+- `MF:1`：LEVEL II COBOL，语言参考有两份扫描件（`level-ii-cobol/`：1984 年 2 月，1985 年 5 月）。图中的 OCR 文本是乱的。
+- `MF:2` 到 `MF:9`：这里没有语言参考，查过的档案中也没有（见 `reference/` 的 README）。只有级别 1 到 10 的保留字，来自 HP MPE/iX 5.0 重印的 COBOL for UNIX 语言参考（`cobol-for-unix-hp-mpeix-5.0/`，只有几页）。
+- `MF:OC4.1`（级别 10）：`object-cobol-4.1/` 有语言参考各章（37 页），520 张图中有 210 张；`object-cobol-developer-suite-4.1.40/` 27 页，521 张中有 134 张；`object-cobol-4.1.20-unix/` 18 页，315 张中有 1 张；`object-cobol-developer-suite-4.2/` 7 页。
+- `MF:NE3.0`、`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`（级别 11）：`net-express-3.0/` 27 页，525 张图都没有；`net-express-3.1/` 28 页，389 张中有 50 张；`server-express-2.0/` 28 页，390 张中有 68 张；`server-express-2.2-sp1/` 27 页，389 张都没有；`server-express-2.2-ja/` 完整的语言参考（118 页，544 张图）。
+- `MF:NE4.0`、`MF:NE5.0`、`MF:NE5.1`、`MF:SX4.0SP1`、`MF:SX4.0SP2`、`MF:SX5.0`（级别 12）：`net-express-4.0/` 26 页，378 张图中有 3 张；`net-express-5.0/` 418 页，图不在；`net-express-5.0-ja/lrpubb.pdf`（日文，222 页）；`net-express-5.1-wp1/` 完整的语言参考（832 页，图是指向 Rocket 网站的链接）；`server-express-4.0-sp1/` 完整的语言参考（395 页），页面引用的语法图都在；`server-express-4.0-sp1-ja/` 日文的完整版本（119 页，432 张图，缺 9 张）；`server-express-4.0-sp2/` 有英文和日文（`classic/lr…`）；`server-express-5.0/` 406 页，454 张图中有 3 张；`server-express-5.0-ja/` 和 `server-express-5.1-ja/` 是日文的完整版本（各 287 页、512 张图）；`server-express-5.1-wp2/` 完整的语言参考（832 页，图是链接）。
+- `MF:SX1.0`（这里的资料都没说它的级别）：`server-express-1.0/` 有 22 页语言参考，340 张图都没有。Server Express 2.0.11 SP1：27 页，389 张中有 112 张。
+- `MF:13` 到 `MF:15`：这里没有语言参考，查过的档案中也没有。
+- `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`（级别 16 到 18）：日文的完整语言参考（436、436、428、425、425 页），以及英文的 Enterprise Developer 2.1（886 个文件）。3.0 的 592 个语法图规格中，有 267 个在五个版本中的图片字节与 3.0 完全相同，16 个是另一张图，其余的在 2.x 没有的页面上，或者 2.x 页面引用了但没有的图。
+
+所以 3.0 之前的 Syntax 格子仍为 ◐（“部分”），它们的严格模式也仍为 ◐：`diagrams_of_micro_focus` 的语法图从 3.0 开始。要把 3.0 之前的版本加进去，需要它的每个语法图都写成规格，并给它没有的语法图写 `before:`；目前一个也没有转写。
 
 ### 语法图如何检查
 
@@ -413,7 +420,11 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 从级别 22 起：`::` 限定（9.0，第 37 页；Cumulative Changes 10.0，第 22 页），即 9.0 的 HRLHLHCLANU045F001 的格式 5 `data-name-2 :: data-name-1`，最外层的名字在前，读作 `data-name-1 OF data-name-2`。10.0 和 11.0 的该页面不再画这个格式，但从 22 起一直接受，因为没有变更列表说去掉了它，而 10.0 的 release notes 仍提到 `::`（测试 `qualification_with_colons`）。
 
-不支持：用 `DATA ... AT` 与 `::` 的指针解引用（10.0，第 32 页）。给出其语法和语义的页面哪里都读不到，10.0 的 release notes 只提到它的名字（「improvements have been made in the ability to dereference pointers」，所以 10.0 之前就有）。该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）于 2026-12-17 查找过（查找记录见 [evidence.md](evidence.md#mf-pointer-dereferencing)）。没有规则这样读 `DATA ... AT`，它由解析器或分析拒绝；指针 P1 的 `P1::X` 由分析拒绝（测试 `pointer_dereferencing_is_refused`）。
+指针解引用（10.0，第 32 页）可以解析，分析拒绝它，因为还不执行（测试 `pointer_dereferencing_is_refused`）。它的页面在 11.0 和 12.0 的英文页面中：Pointer Dereferencing（11.0 的 WoWFAJ7zUmUivFsBpzWUHQ，12.0 的 6fVuN8Enwj7ZJXsKAYELdw）和 Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A，qqNOPpe~Z704NBM_GMmKGw）。10.0 的页面 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 和 GUID-306D5973-D080-423C-BF41-DB8904EA732E 找不到（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
+
+- 写法 1，`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`：`pointer-1 :: name` 与限定写法 5 的词相同，由分析判断出指针；`AS` 和 `DATA` 由规则 `pointerDereference` 读取。
+- 写法 2，`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`：`DATA AT` 可以解析。`AT` 前是名字的不行，因为 DISPLAY 和 ACCEPT 的 `AT` 跟在操作数后面：示例中的 `display array1(2) at p1` 两种读法都成立（docs/todo.md）。
+
 
 <a id="ibm-diagrams"></a>
 
@@ -664,8 +675,23 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
 - 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](#micro-focus-diagrams)列出的其他语法，还有 10.0 和 11.0 没有页面的参数化节）在级别 23 和 24（`MF:10.0`、`MF:11.0`、`MF`）上报告：由语法的 `MF<23` 标记，或作为跳过的文本。
-- 3.0 之前有些语言参考缺失（见下文）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。12.0 也为 ◐：见[下文](#micro-focus-12)。
+- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。12.0 也为 ◐：见[下文](#micro-focus-12)。它的英文语言参考只比较了一部分，467 个规格带有 12.0，而 12.0 有 41 个语法图与其规格不同（32 个在语法上，9 个只在方框上；`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- Enterprise Developer 2.1 到 2.3（级别 16 到 18）是语法图书中的“部分”版本，只检查了一部分（见下文）。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 到 2.3（部分）
+
+Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3（级别 16、16、17、18、18）作为“部分”版本放进了语法图书（`crates/cobaltite-parser/tests/diagrams.rs` 中 `MICRO_FOCUS` 的 `partial`）。它们的 Strict 和 Syntax 格子仍为 ◐。
+
+- 一个规格只有在它转写的 3.0 图片在该版本文件夹（`reference/micro-focus/enterprise-developer-<v>-ja`）中有相同字节时，才写上该版本。2.1、2.2、2.2 Update 1 是 658 个图族中的 317 个，2.2 Update 2 是 327 个，2.3 是 328 个（2026-12-19）；测试会打印这些数字。
+- 这些版本的级别必须接受这些规格的每个句子，并报告更晚版本在其外画出的语法。
+- 级别 19（3.0 的级别）的 `known:` 行对这些级别同样成立，因为图片相同（543 项检查）。
+- 3.0 到 12.0 的检查与之前相同：`by_level` 和 `before:` 从 3.0（第一个非部分版本）开始。所以 2.x 没有的图族暂时不需要 `before:`，而为 3.0 写的 `before:`（例如 XML GENERATE 的 `SUPPRESS`，它随级别 18 出现）暂时不用于 16 和 17。
+- 有 19 个图族，在更晚版本里画出了 3.0 图片没有的语法，而语法在 16 到 18 也接受它（`PARTIAL_OPEN`）：3.0 和 4.0 同为级别 19，所以语法中没有区分它的标记。它们在 16 到 18 的检查要等这样的标记。
+- 其余的要等读图：2.x 的其他图是重画过的 GIF（如 `HRLHLHCLAN03IMG` 对应的 `lrclan03.gif`），或在 2.x 文件夹中没有的页面上。
+- 这里没有 2.x 的 JVM COBOL 参考（只下载了“COBOL 言語リファレンス”节点），所以它的语法图（81 个带 `flag: none` 的图族）不属于这项检查。
 
 <a id="micro-focus-12"></a>
 
@@ -676,7 +702,7 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 其英文语言参考与 11.0 的比较方法（按 571 张图各自的 `data-hash`）：
 
 - 556 张与 11.0 字节相同；6 张是新的，5 张有改动，2 张已去掉。
-- 起初有 432 个规格的版本加上了 12.0：12.0 的图与 11.0 相同，且与规格所转写的日文图大小相同。现在另有 35 个（见下文）。
+- 467 个规格的版本加上了 12.0：432 个是 12.0 的图与 11.0 相同、且与规格所转写的日文图大小相同的，35 个是大小不同的 82 张图中语法与其规格相同的（见下文）。
 - 新增和改动的 11 个语法图有 12.0 的规格（`@12.0`；名字是新的 7 张图在 `lists/b12.tsv` 中）。
 
 语法在级别 24 接受、在其之前的级别报告的：
@@ -696,10 +722,20 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 - 12.0 标为 ENT 而 11.0 没有的语法（过程部首部的 `OPTIONAL`、`CALL` 的 `OMITTED`、`::`、`TYPE TO`、`VOLATILE`），在级别 24 上 `FLAG"ENTCOBOL"` 依从 12.0；画出它们的 11.0 规格在 `known:` 行中列出这些句子。
 - 12.0 在 `CALL` 中框为 ROCKET 的 `LENGTH OF` 之后的字面量，在所有级别都属于方言 MF（HRLHLHCLANU020），`FLAG` 会报告它。
 
+11.0 和 12.0 的英文页面有而 11.0 日文页面没有的 18 个语法图，也有了 11.0 和 12.0 的规格（`lists/b12.tsv`）。语法从中接受的：
+
+- JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING），由 release notes 定出版本（8.0、10.0、11.0）；indicating 短语中不带 `IN identifier` 的 `literal AND literal` 从级别 24 起；
+- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从级别 24 起；release notes 没有给出版本；
+- PIC N DYNAMIC 的 `SET SIZE OF`（11.0），`OF` 可省；
+- FUNCTION-ID 的 `ENTRY-NAME` 和 `ENTRY-INTERFACE` 从级别 23 起（10.0，CC 第 32 页），按英文页面的框标为 ENT；
+- 连接表达式格式 2 的 `&`，标为 NET 和 JVM；
+- 指针解引用从级别 23 起，由分析拒绝（见上文“指针解引用”）。
+
+MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较，其词句语法本已接受；它们的 `known:` 行写明 `FLAG` 不报告的句子。
+
 尚待对照（docs/todo.md）：
 
-- 11.0 英文页面有而日文页面没有的 18 个语法图：JSON PARSE 及其短语、指针的 `::` 和 `DATA ... AT`、MOVE 格式 3、`SET SIZE OF ... TO`、OCCURS 格式 4 等；
-- 2026-12-19 把 12.0 中与 11.0 日文图大小不同的 82 张图逐张与其规格对照：2 张是标注说明页的示例，4 张属于上面 11 个新增和改动的语法图，35 张与规格语法一致（ROCKET 代替 MF；现在共 467 个规格带有 12.0），41 张不同（32 张语法差异，9 张仅方框差异），列在 `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`。这 35 份中有 4 份把图像未加下划线的词写成了必选词，是从 3.0 起的转录笔误（条件名的 `WHEN SET TO FALSE`、PICTURE 的 `IS`、call prototype 的 `IS EXTERNAL`），现在改为可选。
+- 12.0 中与 11.0 日文图大小不同的 82 张图已于 2026-12-19 与其规格对照：2 张是 HRLHLHNOTN 的示例；4 张是上面改动的图；35 张语法与其规格相同，现已加上 12.0（其中 4 个规格自 3.0 起把图中不划线的词写成了必需，已改正）；41 张与规格不同，仍需按 11.0 英文和 12.0 转写：32 张在语法上，9 张只在方框上（`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
 
 ### 依据变更列表
 

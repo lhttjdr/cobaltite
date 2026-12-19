@@ -2,7 +2,7 @@
 //! rest is done as with the answers of a description of the input: one for each statement, and
 //! for each FETCH the rows which it fetched.
 
-use super::database::{bound, state_of_ora, Answered, Bind, Database, Failed, Scroll};
+use super::database::{bound, state_of_ora, Answered, Bind, Bound, Database, Failed, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
 
@@ -40,8 +40,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             && s.uses.iter().all(|h| h.occurs.is_none())
             && !s.into.is_empty()
             && s.into.iter().all(|h| h.occurs.is_some());
-        // Those of SELECT INTO, which gets as many rows as they have (7-5), and of INSERT, UPDATE,
-        // DELETE and MERGE, which are executed once for all their elements (7-9 to 7-12).
+        // Those of SELECT INTO, which gets as many rows as they have (7-5), of INSERT, UPDATE,
+        // DELETE and MERGE, which are executed once for all their elements (7-9 to 7-12), and of
+        // blocks of PL/SQL, which bind them to PL/SQL tables (6-10 to 6-13).
         let has_tables = s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
         let dml = |t: &str| words(t).first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let selects_tables = matches!(s.action, SqlAction::Execute)
@@ -55,8 +56,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 SqlAction::ExecutePrepared { .. } => other.is_some_and(dml),
                 _ => false,
             };
-        if has_tables && !fetches_tables && !selects_tables && !changes_tables {
-            return refuse("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE and MERGE");
+        // A block of PL/SQL: CALL, EXECUTE of one, or dynamic SQL which executes one.
+        let call_text = match &s.action {
+            SqlAction::Call => Some(match words(&s.text).first().map(String::as_str) {
+                Some("EXECUTE") => s.text.splitn(2, ' ').nth(1).unwrap_or_default().to_string(),
+                _ => s.text.clone(),
+            }),
+            _ => None,
+        };
+        let block = call_text.as_deref().is_some_and(is_plsql_block)
+            || matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. }) && other.is_some_and(is_plsql_block);
+        let block_tables = block && has_tables;
+        // Dynamic SQL binds host tables to PL/SQL tables only with ARRAYLEN ... EXECUTE; without
+        // it "the PL/SQL block will be executed multiple times", once for each element (6-13).
+        let dynamic_block = matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. });
+        if block_tables && dynamic_block && s.uses.iter().any(|h| h.occurs.is_some() && !h.arraylen.as_ref().is_some_and(|a| a.execute)) {
+            return refuse("a block of dynamic SQL with host tables without ARRAYLEN ... EXECUTE, which is executed once for each element (Pro*COBOL Programmer's Guide 10.2, 6-13)");
+        }
+        if has_tables && !fetches_tables && !selects_tables && !changes_tables && !block_tables {
+            return refuse("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL");
         }
         // The rows of INSERT, UPDATE, DELETE and MERGE with tables: as many as `answered` took the
         // values of, one for each element; a scalar is the same in each (7-10).
@@ -66,6 +84,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // How many rows SELECT INTO tables can take: the smallest table (7-5, 7-7).
         let select_rows = match selects_tables {
+            true => Some(self.row_count(s, None)? as usize),
+            false => None,
+        };
+        // The elements of each host table of a block of PL/SQL: all those of the shortest table,
+        // or the dimension of ARRAYLEN (6-11, 6-12).
+        let block_rows = match block_tables {
             true => Some(self.row_count(s, None)? as usize),
             false => None,
         };
@@ -93,11 +117,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (SqlAction::Open { .. }, Some(Query::Text { uses, .. })) if s.uses.is_empty() => uses.iter().collect(),
             _ => s.uses.iter().collect(),
         };
-        // For each row, the binds of the host variables: a table has a value for each row, in its
-        // order, and a scalar one for all.
-        let rows_of_binds: Vec<Vec<Bind>> = {
-            let n = table_rows.unwrap_or(1);
-            let each = |h: &Host<M::Place>| if table_rows.is_some() && h.occurs.is_some() { n } else { 1 };
+        // The binds of each host variable: one value for a scalar, and for a host table one for
+        // each element which is used (7-5, 7-10, 6-11).
+        let table_n = table_rows.or(block_rows);
+        let columns: Vec<Vec<Bind>> = {
+            let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
             if hosts.iter().map(|h| each(h)).sum::<usize>() != values.len() {
                 return refuse("host variables which are not one for one with their values");
             }
@@ -108,9 +132,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 columns.push(values[at..at + k].iter().map(|(_, v)| Bind { value: v.clone(), number: self.is_number(h) }).collect::<Vec<_>>());
                 at += k;
             }
-            (0..n).map(|r| columns.iter().map(|c| c[if c.len() == 1 { 0 } else { r }].clone()).collect()).collect()
+            columns
         };
-        let binds: Vec<Bind> = rows_of_binds[0].clone();
+        let binds: Vec<Bind> = columns.iter().map(|c| c[0].clone()).collect();
+        // The type of each host table of a block (6-11, Table 6-1): a PIC X one is CHARF, or
+        // VARCHAR2 with PICX=VARCHAR2, and with EXEC SQL VAR VARCHAR2 too.
+        let varchar2 = s.oracle.is_some_and(|o| o.picx == Picx::Varchar2);
+        let kinds: Vec<TableKind> = hosts
+            .iter()
+            .map(|h| match () {
+                _ if self.is_number(h) => TableKind::Number,
+                _ if varchar2 || h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Varchar2)) => TableKind::Varchar2,
+                _ => TableKind::Char,
+            })
+            .collect();
+        // For INSERT, UPDATE, DELETE and MERGE with tables, one row of binds for each element.
+        let rows_of_binds: Vec<Vec<Bind>> = match table_rows {
+            Some(n) => (0..n).map(|r| columns.iter().map(|c| c[if c.len() == 1 { 0 } else { r }].clone()).collect()).collect(),
+            None => Vec::new(),
+        };
         // The text for the database, and for each of its bind variables which host variable it is.
         // Those of a static statement go by their names; those of dynamic SQL by their places, one
         // for each host variable of USING.
@@ -323,6 +363,49 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // A block of PL/SQL, or CALL, which gives back the values of its host variables. CALL
             // is the CALL of SQL, as it is (G E-9): with INTO, the value which the function returns
             // is one more bind variable, and the row which `returned` puts into it.
+            // A block of PL/SQL with host tables, which the database binds to PL/SQL tables
+            // (G 6-10 to 6-13): the elements of each host table are those of its PL/SQL table in
+            // and out, and the PL/SQL table gives back as many as it has after the block.
+            SqlAction::Call if block_rows.is_some() => {
+                let raw = call_text.expect("it is a block of PL/SQL");
+                let (mut t, names) = bound(&raw).or_else(wrong)?;
+                let returns = match s.into.as_slice() {
+                    [] => None,
+                    [one] => Some(one),
+                    _ => return refuse("CALL ... INTO with more than one host variable"),
+                };
+                let is = |h: &Host<M::Place>, n: &str| h.name.trim_start_matches(':').eq_ignore_ascii_case(n);
+                let mut places = Vec::new();
+                for n in &names {
+                    match hosts.iter().position(|h| is(h, n)) {
+                        Some(i) => places.push(Some(i)),
+                        None if returns.is_some_and(|h| is(h, n)) => places.push(None),
+                        None => return wrong(format!("not supported with a database yet: host variables which are not those of the statement: {text}")),
+                    }
+                }
+                if returns.is_some() {
+                    t = format!("{} INTO :{}", t.trim_end(), places.len() + 1);
+                    places.push(None);
+                }
+                let mut given: Vec<Bound> = places.iter().map(|p| match p {
+                    Some(i) if hosts[*i].occurs.is_some() => Bound::Table { kind: kinds[*i], elements: columns[*i].iter().map(|b| b.value.clone()).collect() },
+                    Some(i) => Bound::One(binds[*i].clone()),
+                    None => Bound::One(Bind { value: None, number: returns_number }),
+                }).collect();
+                match db.execute_block(&t, &mut given) {
+                    Err(e) => Err(e),
+                    Ok(_) => {
+                        let sets = table_sets(&places, &given, &hosts)?;
+                        let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
+                            None => None,
+                            Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
+                            Some(Bound::One(Bind { value: Some(v), number })) => Some(vec![vec![Cell::Value(value_of(v, *number).or_else(wrong)?)]]),
+                            Some(Bound::Table { .. }) => return refuse("CALL ... INTO which returns a host table"),
+                        };
+                        Ok(Answer::of_database(row, sets, Ending::default()))
+                    }
+                }
+            }
             SqlAction::Call => {
                 let t = match first {
                     "EXECUTE" => s.text.splitn(2, ' ').nth(1).unwrap_or_default().to_string(),
@@ -374,6 +457,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if table_rows.is_some() {
                     let first = words(&t).into_iter().next().unwrap_or_default();
                     return finish(many(&mut **db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
+                }
+                if block_rows.is_some() {
+                    // The host variables of USING, one for each bind variable of the block, the
+                    // host tables as PL/SQL tables (G 6-10 to 6-13, 9-21).
+                    let places: Vec<Option<usize>> = at.iter().map(|&i| Some(i)).collect();
+                    let mut given: Vec<Bound> = at.iter().map(|&i| match hosts[i].occurs {
+                        Some(_) => Bound::Table { kind: kinds[i], elements: columns[i].iter().map(|b| b.value.clone()).collect() },
+                        None => Bound::One(binds[i].clone()),
+                    }).collect();
+                    return match db.execute_block(&t, &mut given) {
+                        Err(e) => finish(Err(e), &text),
+                        Ok(_) => Ok(Answer::of_database(None, table_sets(&places, &given, &hosts)?, Ending::default())),
+                    };
                 }
                 let mut given = chosen(&at);
                 match db.execute(&t, &mut given) {
@@ -565,6 +661,43 @@ fn changed(first: &str, n: u64, not_found: i32, mode: Option<Mode>) -> Answer {
 fn item_name(host: &str) -> ItemName {
     let text = host.trim_start_matches(':').to_string();
     ItemName { name: text.to_uppercase(), text, groups: Vec::new(), subscripts: Vec::new() }
+}
+
+/// The name of element `n` (from 1) of a host table, as an answer writes it: `"EMP-NAME(1)"`.
+fn item_name_at(host: &str, n: u64) -> ItemName {
+    let one = item_name(host);
+    ItemName { text: format!("{}({n})", one.text), name: one.name, groups: one.groups, subscripts: vec![n] }
+}
+
+/// What a block of PL/SQL with host tables gave back, for its host variables: one item for a
+/// scalar, and for a host table an item for each element which its PL/SQL table has after the
+/// block, as `"EMP-NAME(1)"`. A host table of the block which is not bound to a parameter keeps
+/// its elements, as none comes back.
+fn table_sets<P>(places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) -> Done<Vec<(ItemName, Option<Value>)>> {
+    let mut sets = Vec::new();
+    for (p, b) in places.iter().zip(given) {
+        let Some(i) = p else { continue };
+        let host = hosts[*i].name.as_str();
+        match b {
+            Bound::One(b) => {
+                let value = match &b.value {
+                    None => None,
+                    Some(v) => Some(value_of(v, b.number).or_else(wrong)?),
+                };
+                sets.push((item_name(host), value));
+            }
+            Bound::Table { kind, elements } => {
+                for (j, e) in elements.iter().enumerate() {
+                    let value = match e {
+                        None => None,
+                        Some(v) => Some(value_of(v, *kind == TableKind::Number).or_else(wrong)?),
+                    };
+                    sets.push((item_name_at(host, j as u64 + 1), value));
+                }
+            }
+        }
+    }
+    Ok(sets)
 }
 
 fn value_of(text: &str, number: bool) -> Result<Value, String> {

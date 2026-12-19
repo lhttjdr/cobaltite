@@ -1,0 +1,1450 @@
+//! Conversions between NUMBER, text and datetimes which PL/SQL does by itself (SQL Language
+//! Reference 23, "Implicit Data Conversion", 2-59 to 2-61) and those of TO_CHAR, TO_NUMBER,
+//! TO_DATE and TO_TIMESTAMP (chapter 7), with the number and datetime format models of chapter 2
+//! ("Format Models", 2-82 to 2-101). The session is that of Oracle Database Free 23.26.4 with its
+//! default settings: the numeric characters ".,", the currency "$", the date format DD-MON-RR and
+//! the timestamp format DD-MON-RR HH.MI.SSXFF AM, as the cases check.
+
+use crate::datetime::{days_from_civil, days_in_month, DateTime, Interval, NANOS_PER_SECOND};
+use crate::number::Number;
+
+/// Why a conversion is not one which this does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Lost {
+    /// ORA-06502 "PL/SQL: value or conversion error", with the detail after the colon when there
+    /// is one.
+    Value(Option<&'static str>),
+    /// An ORA error with the message of Oracle Database Free 23.26.
+    Ora(i32, &'static str),
+    /// What is not done yet.
+    NotYet(String),
+}
+
+pub type Converted<T> = Result<T, Lost>;
+
+fn number_error() -> Lost {
+    Lost::Value(Some("character to number conversion error"))
+}
+
+fn invalid_number_format() -> Lost {
+    Lost::Ora(1481, "ORA-01481: invalid number format model")
+}
+
+fn bad_date_format() -> Lost {
+    Lost::Ora(1821, "ORA-01821: date format not recognized")
+}
+
+fn literal_does_not_match() -> Lost {
+    Lost::Ora(1861, "ORA-01861: literal does not match format string")
+}
+
+/// The characters and the format of the session which conversions use.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Nls {
+    pub decimal: char,
+    pub group: char,
+    pub currency: String,
+}
+
+impl Default for Nls {
+    fn default() -> Nls {
+        Nls { decimal: '.', group: ',', currency: "$".into() }
+    }
+}
+
+pub const DEFAULT_DATE_FORMAT: &str = "DD-MON-RR";
+pub const DEFAULT_TIMESTAMP_FORMAT: &str = "DD-MON-RR HH.MI.SSXFF AM";
+
+/// `'nlsparam'` of TO_CHAR and TO_NUMBER: `NLS_NUMERIC_CHARACTERS = 'dg'`, `NLS_CURRENCY =
+/// 'text'`, and for datetimes `NLS_DATE_LANGUAGE = AMERICAN` (SQL Language Reference 23, TO_CHAR
+/// (number), p. 431). A name which is not one of these is ORA-06502, as measured; one which this
+/// does not do yet is refused.
+pub fn nls_params(text: &str, datetime: bool) -> Converted<Nls> {
+    let mut nls = Nls::default();
+    let mut rest = text.trim();
+    while !rest.is_empty() {
+        let Some(eq) = rest.find('=') else { return Err(Lost::Value(None)) };
+        let name = rest[..eq].trim().to_ascii_uppercase();
+        let after = rest[eq + 1..].trim_start();
+        // The value is in single quotes, with two of them for one inside, or without them up to
+        // a blank (measured: 'NLS_CURRENCY=EUR' and 'NLS_CURRENCY=''EUR''' are the same).
+        let mut value = String::new();
+        if after.starts_with('\'') {
+            let mut chars = after[1..].chars();
+            let mut closed = false;
+            while let Some(c) = chars.next() {
+                if c == '\'' {
+                    if chars.as_str().starts_with('\'') {
+                        value.push('\'');
+                        chars.next();
+                    } else {
+                        closed = true;
+                        break;
+                    }
+                } else {
+                    value.push(c);
+                }
+            }
+            if !closed {
+                return Err(Lost::Value(None));
+            }
+            rest = chars.as_str().trim_start();
+        } else {
+            let end = after.find(char::is_whitespace).unwrap_or(after.len());
+            value = after[..end].to_string();
+            rest = after[end..].trim_start();
+        }
+        match name.as_str() {
+            "NLS_NUMERIC_CHARACTERS" if !datetime => {
+                let v: Vec<char> = value.chars().collect();
+                if v.len() != 2 || v[0] == v[1] {
+                    return Err(Lost::Value(None));
+                }
+                nls.decimal = v[0];
+                nls.group = v[1];
+            }
+            "NLS_CURRENCY" if !datetime => nls.currency = value,
+            "NLS_DATE_LANGUAGE" if datetime => {
+                if !value.eq_ignore_ascii_case("AMERICAN") {
+                    return Err(Lost::NotYet(format!("the date language {value}, as only AMERICAN is done")));
+                }
+            }
+            // Accepted for the C format element; NLS_DUAL_CURRENCY is not a parameter of this
+            // function (measured: ORA-06502).
+            "NLS_ISO_CURRENCY" if !datetime => {}
+            "NLS_DUAL_CURRENCY" if !datetime => return Err(Lost::Value(None)),
+            _ => return Err(Lost::Value(None)),
+        }
+    }
+    Ok(nls)
+}
+
+// -- NUMBER and text by themselves -----------------------------------------------------------
+
+/// A text as a NUMBER by itself: implicit conversion, and TO_NUMBER without a format (measured:
+/// blanks may be around; a sign must touch the digits, '- 3' is an error; '.5' and '5.' are
+/// numbers; an exponent with E or e; the decimal character of the session; no group separators).
+pub fn parse_number(s: &str, nls: &Nls) -> Converted<Number> {
+    let t = s.trim_matches([' ', '\t', '\n', '\r']);
+    if t.is_empty() {
+        return Err(number_error());
+    }
+    let (negative, t) = match t.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, t.strip_prefix('+').unwrap_or(t)),
+    };
+    let (mantissa, exponent): (&str, i64) = match t.find(['e', 'E']) {
+        Some(i) => {
+            let e = &t[i + 1..];
+            let (neg, digits) = match e.strip_prefix('-') {
+                Some(d) => (true, d),
+                None => (false, e.strip_prefix('+').unwrap_or(e)),
+            };
+            if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(number_error());
+            }
+            match digits.parse::<i64>() {
+                Ok(v) => (&t[..i], if neg { -v } else { v }),
+                Err(_) => return Err(Lost::Ora(1426, "ORA-01426: numeric overflow")),
+            }
+        }
+        None => (t, 0),
+    };
+    let (mut before, mut after) = (Vec::new(), Vec::new());
+    let mut seen_decimal = false;
+    for c in mantissa.chars() {
+        if c == nls.decimal && !seen_decimal {
+            seen_decimal = true;
+        } else if c.is_ascii_digit() {
+            if seen_decimal {
+                after.push(c as u8 - b'0');
+            } else {
+                before.push(c as u8 - b'0');
+            }
+        } else {
+            return Err(number_error());
+        }
+    }
+    if before.is_empty() && after.is_empty() {
+        return Err(number_error());
+    }
+    let point = before.len() as i64 + exponent;
+    before.extend(after);
+    Number::from_decimal_rounded(negative, &before, point).map_err(|_| Lost::Ora(1426, "ORA-01426: numeric overflow"))
+}
+
+/// A NUMBER as TO_CHAR without a format writes it. Table 2-16 (TM9) says "fixed notation unless
+/// the output exceeds 64 characters"; Oracle Database Free 23.26.4 does it up to 100 characters,
+/// and from there a form of 100 characters in scientific notation with zeros after its digits
+/// (measured: 1e99 is fixed with 100 characters and 1e100 is '1.000...E+100').
+pub fn format_number_default(n: &Number) -> String {
+    let plain = n.plain();
+    if plain.chars().count() <= 100 {
+        return plain;
+    }
+    let (d, point) = n.decimal();
+    let e = point - 1;
+    let sign = if n.is_negative() { "-" } else { "" };
+    let exponent = format!("E{e:+04}");
+    let mantissa_digits = 100 - sign.len() - 1 - exponent.chars().count();
+    let mut out = String::from(sign);
+    out.push(char::from(b'0' + d[0]));
+    out.push('.');
+    for i in 1..mantissa_digits {
+        out.push(d.get(i).map_or('0', |&x| char::from(b'0' + x)));
+    }
+    out.push_str(&exponent);
+    out
+}
+
+// -- number format models --------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum NTok {
+    Nine,
+    Zero,
+    Dec(char),
+    Group,
+    Dollar,
+    Local,
+    B,
+    S,
+    Mi,
+    Pr,
+    V,
+    Eeee,
+    Roman(bool),
+    Hex,
+    Tm,
+}
+
+fn number_tokens(fmt: &str) -> Converted<Vec<(NTok, bool)>> {
+    let cs: Vec<char> = fmt.chars().collect();
+    let u = |i: usize| cs.get(i).map(|c| c.to_ascii_uppercase());
+    let mut out = Vec::new();
+    let mut fm = false;
+    let mut i = 0;
+    while i < cs.len() {
+        let n = cs.len() - i;
+        if n >= 2 && u(i) == Some('F') && u(i + 1) == Some('M') {
+            fm = !fm;
+            i += 2;
+            continue;
+        }
+        if n >= 4 && (0..4).all(|k| u(i + k) == Some('E')) {
+            out.push((NTok::Eeee, fm));
+            i += 4;
+            continue;
+        }
+        if n >= 2 && u(i) == Some('M') && u(i + 1) == Some('I') {
+            out.push((NTok::Mi, fm));
+            i += 2;
+            continue;
+        }
+        if n >= 2 && u(i) == Some('P') && u(i + 1) == Some('R') {
+            out.push((NTok::Pr, fm));
+            i += 2;
+            continue;
+        }
+        if n >= 2 && u(i) == Some('R') && u(i + 1) == Some('N') {
+            out.push((NTok::Roman(cs[i].is_ascii_uppercase()), fm));
+            i += 2;
+            continue;
+        }
+        if n >= 2 && u(i) == Some('T') && u(i + 1) == Some('M') {
+            if n >= 3 && cs[i + 2] == '9' {
+                out.push((NTok::Tm, fm));
+                i += 3;
+                continue;
+            }
+            if n >= 3 && u(i + 2) == Some('E') {
+                return Err(Lost::NotYet("the TME number format element".into()));
+            }
+            out.push((NTok::Tm, fm));
+            i += 2;
+            continue;
+        }
+        let tok = match u(i).unwrap_or(' ') {
+            'S' => NTok::S,
+            'B' => NTok::B,
+            'L' => NTok::Local,
+            '$' => NTok::Dollar,
+            '9' => NTok::Nine,
+            '0' => NTok::Zero,
+            '.' => NTok::Dec('.'),
+            'D' => NTok::Dec('\0'),
+            ',' => NTok::Group,
+            'G' => NTok::Group,
+            'V' => NTok::V,
+            'X' => NTok::Hex,
+            'C' => return Err(Lost::NotYet("the C number format element".into())),
+            'U' => return Err(Lost::NotYet("the U number format element".into())),
+            _ => return Err(invalid_number_format()),
+        };
+        out.push((tok, fm));
+        i += 1;
+    }
+    Ok(out)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum IItem {
+    Nine,
+    Zero,
+    Group,
+    Dollar,
+    Local,
+    B,
+}
+
+struct Layout {
+    int: Vec<IItem>,
+    int_slots: usize,
+    frac: Vec<bool>,
+    decimal: Option<char>,
+    sign_lead: Option<char>,
+    sign_trail: Option<char>,
+}
+
+fn layout(toks: &[(NTok, bool)], nls: &Nls) -> Converted<Layout> {
+    let (mut first, mut last) = (0, toks.len());
+    let mut sign_lead = None;
+    let mut sign_trail = None;
+    let mut signs = 0;
+    if first < last && toks[first].0 == NTok::S {
+        sign_lead = Some('+');
+        first += 1;
+        signs += 1;
+    }
+    if last > first && toks[last - 1].0 == NTok::S {
+        sign_trail = Some('+');
+        last -= 1;
+        signs += 1;
+    }
+    if last > first && toks[last - 1].0 == NTok::Mi {
+        sign_trail = Some('-');
+        last -= 1;
+        signs += 1;
+    }
+    if last > first && toks[last - 1].0 == NTok::Pr {
+        sign_lead = Some('<');
+        sign_trail = Some('>');
+        last -= 1;
+        signs += 1;
+    }
+    if signs > 1 {
+        return Err(invalid_number_format());
+    }
+    let mut int = Vec::new();
+    let mut frac = Vec::new();
+    let mut decimal = None;
+    let mut in_frac = false;
+    for &(t, _) in &toks[first..last] {
+        match t {
+            NTok::Dec(c) => {
+                if in_frac {
+                    return Err(invalid_number_format());
+                }
+                in_frac = true;
+                decimal = Some(if c == '\0' { nls.decimal } else { c });
+            }
+            NTok::Nine | NTok::Zero => {
+                if in_frac {
+                    frac.push(t == NTok::Zero);
+                } else {
+                    int.push(if t == NTok::Nine { IItem::Nine } else { IItem::Zero });
+                }
+            }
+            NTok::Group => {
+                if in_frac {
+                    return Err(invalid_number_format());
+                }
+                int.push(IItem::Group);
+            }
+            NTok::Dollar => {
+                if in_frac {
+                    return Err(invalid_number_format());
+                }
+                int.push(IItem::Dollar);
+            }
+            NTok::Local => {
+                if in_frac {
+                    return Err(invalid_number_format());
+                }
+                int.push(IItem::Local);
+            }
+            NTok::B => {
+                if in_frac {
+                    return Err(invalid_number_format());
+                }
+                int.push(IItem::B);
+            }
+            _ => return Err(invalid_number_format()),
+        }
+    }
+    if matches!(int.first(), Some(IItem::Group)) {
+        return Err(invalid_number_format());
+    }
+    let int_slots = int.iter().filter(|i| matches!(i, IItem::Nine | IItem::Zero)).count();
+    if int_slots == 0 {
+        return Err(invalid_number_format());
+    }
+    Ok(Layout { int, int_slots, frac, decimal, sign_lead, sign_trail })
+}
+
+/// TO_CHAR(number) with a format model (Table 2-16, p. 84 to 92). `explicit_nls` is whether the
+/// call gave 'nlsparam', which removes the blanks before the number (measured on Oracle Database
+/// Free 23.26.4, docs/evidence.md).
+pub fn format_number(n: &Number, fmt: &str, nls: &Nls, explicit_nls: bool) -> Converted<String> {
+    let toks = number_tokens(fmt)?;
+    let fmt_len = fmt.chars().count();
+    let out = if toks.is_empty() || (toks.len() == 1 && toks[0].0 == NTok::Tm) {
+        format_number_default(n)
+    } else if toks.iter().any(|t| t.0 == NTok::Eeee) {
+        format_scientific(n, &toks, nls)?
+    } else if let Some((pos, &(NTok::Roman(upper), _))) = toks.iter().enumerate().find(|(_, (t, _))| matches!(t, NTok::Roman(_))) {
+        let fm = toks[pos].1;
+        if toks.len() != 1 {
+            return Err(invalid_number_format());
+        }
+        let r = match n.round_scale(0).as_integer() {
+            Some(v) if (1..=3999).contains(&v) => roman(v as u32, upper),
+            _ => return Err(Lost::NotYet("an RN number which is no integer from 1 to 3999".into())),
+        };
+        if fm { r } else { format!("{r:>15}") }
+    } else if toks.iter().all(|t| t.0 == NTok::Hex) {
+        let count = toks.len();
+        let fm = toks[0].1;
+        let upper = fmt.chars().next().is_some_and(|c| c.is_ascii_uppercase());
+        let v = match n.round_scale(0).as_integer() {
+            Some(v) if v >= 0 => v as u64,
+            _ => return Err(Lost::NotYet("a negative number or no integer in a hexadecimal format".into())),
+        };
+        let text = if upper { format!("{v:X}") } else { format!("{v:x}") };
+        if text.len() > count {
+            "#".repeat(count + 1)
+        } else if fm {
+            text
+        } else {
+            format!(" {text:>width$}", width = count)
+        }
+    } else if let Some(v) = toks.iter().position(|t| t.0 == NTok::V) {
+        // V: the value times 10^n, n the number of 9s after it, without a decimal point.
+        let k = toks[v + 1..].iter().take_while(|t| t.0 == NTok::Nine).count();
+        if k != toks.len() - v - 1 {
+            return Err(invalid_number_format());
+        }
+        let factor = Number::parse(&format!("1e{k}")).ok_or_else(|| Lost::Ora(1426, "ORA-01426: numeric overflow"))?;
+        let scaled = n.mul(&factor).map_err(|_| Lost::Ora(1426, "ORA-01426: numeric overflow"))?;
+        // The 9s after V become integer digits after those before it.
+        let mut t2: Vec<(NTok, bool)> = toks[..v].to_vec();
+        t2.extend(toks[v + 1..].iter().copied());
+        format_plain(&scaled, &t2, fmt_len, nls, explicit_nls)?
+    } else {
+        format_plain(n, &toks, fmt_len, nls, explicit_nls)?
+    };
+    Ok(if explicit_nls { out.trim_start_matches(' ').to_string() } else { out })
+}
+
+fn roman(v: u32, upper: bool) -> String {
+    let table: &[(u32, &str)] = &[
+        (1000, "M"),
+        (900, "CM"),
+        (500, "D"),
+        (400, "CD"),
+        (100, "C"),
+        (90, "XC"),
+        (50, "L"),
+        (40, "XL"),
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    ];
+    let mut n = v;
+    let mut out = String::new();
+    for &(value, sym) in table {
+        while n >= value {
+            out.push_str(sym);
+            n -= value;
+        }
+    }
+    if upper { out } else { out.to_lowercase() }
+}
+
+fn format_plain(n: &Number, toks: &[(NTok, bool)], fmt_len: usize, nls: &Nls, explicit_nls: bool) -> Converted<String> {
+    let fm = toks.first().is_some_and(|t| t.1);
+    let l = layout(toks, nls)?;
+    let has_local = l.int.iter().any(|i| *i == IItem::Local);
+    let has_b = l.int.iter().any(|i| *i == IItem::B);
+    // Without FM the blanks before the number are there (and a blank for a positive sign), but
+    // not: with 'nlsparam' (measured: TO_CHAR(12, '9999', 'NLS_NUMERIC_CHARACTERS=''.,''') is
+    // '12'), nor with L and no 'nlsparam', where the number is put at the right of a field ten
+    // characters wider (measured: TO_CHAR(1234.5, 'L9999.99') is ten blanks and '$1234.50',
+    // while with 'NLS_CURRENCY=''$''' it is '$1234.50'; docs/evidence.md).
+    let suppress_leading = fm || explicit_nls || has_local;
+    // B: the blank for the sign goes too (measured: TO_CHAR(0.5, 'B90.99') is '  0.50', six characters).
+    let suppress_sign = suppress_leading || has_b;
+    let negative = n.is_negative();
+    let abs = if negative { n.negated() } else { n.clone() };
+    let frac_slots = l.frac.len();
+    let rounded = abs.round_scale(frac_slots as i32);
+    let is_zero = rounded.is_zero();
+    let has_zero_slot = l.int.iter().any(|i| *i == IItem::Zero);
+    if is_zero && has_b {
+        return Ok(" ".repeat(fmt_len));
+    }
+    let (d, point) = if is_zero { (Vec::new(), 0i64) } else { rounded.decimal() };
+    let mut int_digits = String::new();
+    if !is_zero && point > 0 {
+        for i in 0..point as usize {
+            int_digits.push(d.get(i).map_or('0', |&x| char::from(b'0' + x)));
+        }
+    }
+    if int_digits.len() > l.int_slots {
+        return Ok("#".repeat(fmt_len + 1));
+    }
+    let mut frac_digits = String::new();
+    if is_zero {
+        frac_digits = "0".repeat(frac_slots);
+    } else {
+        for i in 0..frac_slots {
+            let idx = point + i as i64;
+            frac_digits.push(if idx >= 0 { d.get(idx as usize).map_or('0', |&x| char::from(b'0' + x)) } else { '0' });
+        }
+    }
+    let mut zone = String::new();
+    let mut printed = false;
+    let mut seen = 0;
+    for &item in &l.int {
+        match item {
+            IItem::Nine | IItem::Zero => {
+                let from_right = l.int_slots - seen - 1;
+                seen += 1;
+                let ch = if from_right < int_digits.len() {
+                    int_digits.as_bytes()[int_digits.len() - 1 - from_right] as char
+                } else if is_zero {
+                    match item {
+                        IItem::Zero => '0',
+                        _ if l.decimal.is_none() && from_right == 0 && !has_zero_slot => '0',
+                        _ => ' ',
+                    }
+                } else {
+                    match item {
+                        IItem::Zero => '0',
+                        _ => ' ',
+                    }
+                };
+                if ch != ' ' {
+                    printed = true;
+                }
+                if !(suppress_leading && ch == ' ') {
+                    zone.push(ch);
+                }
+            }
+            IItem::Group => {
+                if printed {
+                    zone.push(nls.group);
+                } else if !suppress_leading {
+                    zone.push(' ');
+                }
+            }
+            IItem::Dollar => zone.push('$'),
+            IItem::Local => zone.push_str(&nls.currency),
+            IItem::B => {
+                if !suppress_leading {
+                    zone.push(' ');
+                }
+            }
+        }
+    }
+    let mut frac = frac_digits;
+    let mut slots = l.frac.clone();
+    if fm {
+        while let Some(&zero_slot) = slots.last() {
+            if !zero_slot && frac.ends_with('0') {
+                frac.pop();
+                slots.pop();
+            } else {
+                break;
+            }
+        }
+    }
+    if fm && is_zero && zone.is_empty() {
+        zone.push('0');
+    }
+    let mut body = zone;
+    if let Some(c) = l.decimal {
+        body.push(c);
+    }
+    body.push_str(&frac);
+    // The sign: a leading one goes where the first non-blank character of the number is, after
+    // the blanks of leading 9s (measured: TO_CHAR(-0.4, '9.9') is ' -.4').
+    let prefix: String = if let Some(c) = l.sign_lead {
+        if c == '<' {
+            if negative {
+                "<".into()
+            } else if fm {
+                String::new()
+            } else {
+                " ".into()
+            }
+        } else if negative {
+            "-".into()
+        } else {
+            "+".into()
+        }
+    } else if l.sign_trail.is_some() {
+        // MI, PR and a trailing S have their own signs.
+        String::new()
+    } else if negative {
+        "-".into()
+    } else if suppress_sign {
+        String::new()
+    } else {
+        " ".into()
+    };
+    if !prefix.is_empty() {
+        let idx = body.find(|c: char| c != ' ').unwrap_or(body.len());
+        body.insert_str(idx, &prefix);
+    }
+    if has_local && !explicit_nls && !fm {
+        let width = fmt_len + 10;
+        let len = body.chars().count();
+        if len < width {
+            body = " ".repeat(width - len) + &body;
+        }
+    }
+    if let Some(c) = l.sign_trail {
+        // MI: '-' or a blank; PR: '>' or a blank; a trailing S: '-' or '+'. FM drops the blank.
+        let suffix: String = match (c, negative) {
+            ('+', true) => "-".into(),
+            ('+', false) => "+".into(),
+            (c, true) => c.to_string(),
+            (_, false) if fm => String::new(),
+            (_, false) => " ".into(),
+        };
+        body.push_str(&suffix);
+    }
+    Ok(body)
+}
+
+/// `9.9EEEE` and the like: one digit before the decimal point, the fractional digits of the
+/// format, and E with the sign and at least two digits of the exponent. Without FM a blank comes
+/// first, then the sign (a blank for a positive number, or + with S), as measured: TO_CHAR(123.456,
+/// '9.9EEEE') is '  1.2E+02', TO_CHAR(-123.456, '9.9EEEE') is ' -1.2E+02', TO_CHAR(123.456,
+/// 'FM9.9EEEE') is '1.2E+02'; the digits of the integer part of the format do not change it.
+fn format_scientific(n: &Number, toks: &[(NTok, bool)], nls: &Nls) -> Converted<String> {
+    let e_pos = toks.iter().position(|t| t.0 == NTok::Eeee).unwrap_or(0);
+    let mant_toks: Vec<(NTok, bool)> = toks[..e_pos].to_vec();
+    let fm = toks.first().is_some_and(|t| t.1);
+    let l = layout(&mant_toks, nls)?;
+    let frac_slots = l.frac.len();
+    let negative = n.is_negative();
+    let abs = if negative { n.negated() } else { n.clone() };
+    let ten = Number::parse("10").expect("10");
+    let (exp10, mant) = if abs.is_zero() {
+        (0i64, Number::from_decimal_rounded(false, &[], 0).map_err(|_| Lost::Ora(1426, "ORA-01426: numeric overflow"))?)
+    } else {
+        let (d, point) = abs.decimal();
+        let mut e = point - 1;
+        let m = Number::from_decimal_rounded(false, &d, 1).map_err(|_| Lost::Ora(1426, "ORA-01426: numeric overflow"))?;
+        let r = m.round_scale(frac_slots as i32);
+        let (_, rp) = r.decimal();
+        let mut mant = r;
+        if !mant.is_zero() && rp > 1 {
+            if let Ok(v) = mant.div(&ten) {
+                mant = v;
+                e += 1;
+            }
+        }
+        (e, mant)
+    };
+    let (d, point) = if mant.is_zero() { (Vec::new(), 0i64) } else { mant.decimal() };
+    let digit = |i: i64| -> char {
+        if i >= 0 && (i as usize) < d.len() {
+            char::from(b'0' + d[i as usize])
+        } else if i == 0 && d.is_empty() {
+            '0'
+        } else {
+            '0'
+        }
+    };
+    let _ = point;
+    let mut out = String::new();
+    // The width is fixed: a third digit of the exponent takes the place of the first blank
+    // (measured: TO_CHAR(1E+123, '9.9EEEE') is ' 1.0E+123').
+    if !fm && exp10.abs() < 100 {
+        out.push(' ');
+    }
+    let signed = l.sign_lead.is_some();
+    if negative {
+        out.push('-');
+    } else if signed {
+        out.push('+');
+    } else if !fm {
+        out.push(' ');
+    }
+    out.push(digit(0));
+    if l.decimal.is_some() {
+        out.push(l.decimal.unwrap_or('.'));
+        for i in 1..=frac_slots as i64 {
+            out.push(digit(i));
+        }
+    }
+    out.push_str(&format!("E{exp10:+03}"));
+    Ok(out)
+}
+
+/// TO_NUMBER(text, fmt): the text against the layout of the format (measured: the text must
+/// follow the format in its blanks, group separators and decimal point exactly; ' 1234.5' with
+/// '9,999.99' is an error, and so is '1234.5').
+pub fn parse_number_format(s: &str, fmt: &str, nls: &Nls) -> Converted<Number> {
+    let toks = number_tokens(fmt)?;
+    if toks.len() == 1 && toks[0].0 == NTok::Tm {
+        return parse_number(s, nls);
+    }
+    if toks.iter().any(|t| matches!(t.0, NTok::Eeee | NTok::Roman(_) | NTok::Hex | NTok::V)) {
+        return Err(Lost::NotYet("this number format model in TO_NUMBER".into()));
+    }
+    let fm = toks.first().is_some_and(|t| t.1);
+    let l = layout(&toks, nls)?;
+    let chars: Vec<char> = s.chars().collect();
+    let mut at = 0usize;
+    let mut negative = false;
+    let mut digits = String::new();
+    let mut frac_used: i64 = 0;
+    if l.sign_lead.is_some() {
+        match chars.get(at) {
+            Some('-') => {
+                negative = true;
+                at += 1;
+            }
+            Some('+') => at += 1,
+            _ => return Err(Lost::Value(None)),
+        }
+    } else if chars.get(at) == Some(&'-') {
+        negative = true;
+        at += 1;
+    }
+    for &item in &l.int {
+        match item {
+            IItem::Nine | IItem::Zero => match chars.get(at) {
+                Some(c) if c.is_ascii_digit() => {
+                    digits.push(*c);
+                    at += 1;
+                }
+                Some(' ') if !fm => at += 1,
+                _ => return Err(Lost::Value(None)),
+            },
+            IItem::Group => match chars.get(at) {
+                Some(c) if *c == nls.group => at += 1,
+                _ => return Err(Lost::Value(None)),
+            },
+            IItem::Dollar => match chars.get(at) {
+                Some('$') => at += 1,
+                _ => return Err(Lost::Value(None)),
+            },
+            IItem::Local => {
+                for c in nls.currency.chars() {
+                    if chars.get(at) != Some(&c) {
+                        return Err(Lost::Value(None));
+                    }
+                    at += 1;
+                }
+            }
+            IItem::B => {
+                if chars.get(at) == Some(&' ') {
+                    at += 1;
+                }
+            }
+        }
+    }
+    if let Some(dec) = l.decimal {
+        if chars.get(at) == Some(&dec) {
+            at += 1;
+        }
+    }
+    // The fraction of the text may be shorter than the format (measured: '1,234.5' with
+    // '9,999.99' is 1234.5).
+    for _ in &l.frac {
+        match chars.get(at) {
+            Some(c) if c.is_ascii_digit() => {
+                digits.push(*c);
+                frac_used += 1;
+                at += 1;
+            }
+            _ => break,
+        }
+    }
+    if let Some(c) = l.sign_trail {
+        match chars.get(at) {
+            Some('-') if c == '-' || c == '+' => {
+                negative = true;
+                at += 1;
+            }
+            Some('+') if c == '+' => at += 1,
+            Some('>') if c == '>' && negative => at += 1,
+            Some(' ') if (c == '-' || c == '>') && !fm => at += 1,
+            None if c == '-' || (c == '>' && !negative) => {}
+            _ => return Err(Lost::Value(None)),
+        }
+    }
+    while at < chars.len() && chars[at] == ' ' {
+        at += 1;
+    }
+    if at != chars.len() || digits.is_empty() {
+        return Err(Lost::Value(None));
+    }
+    let decimal: Vec<u8> = digits.bytes().map(|b| b - b'0').collect();
+    let point = (digits.len() as i64 - frac_used).max(0);
+    Number::from_decimal_rounded(negative, &decimal, point).map_err(|_| Lost::Ora(1426, "ORA-01426: numeric overflow"))
+}
+
+// -- datetime format models ------------------------------------------------------------------
+
+const MONTHS: [&str; 12] = [
+    "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER",
+];
+const DAYS: [&str; 7] = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Case {
+    Upper,
+    Lower,
+    Title,
+}
+
+fn cased(word: &str, case: Case) -> String {
+    match case {
+        Case::Upper => word.to_ascii_uppercase(),
+        Case::Lower => word.to_ascii_lowercase(),
+        Case::Title => {
+            let mut it = word.chars();
+            match it.next() {
+                Some(c) => c.to_ascii_uppercase().to_string() + &it.as_str().to_ascii_lowercase(),
+                None => String::new(),
+            }
+        }
+    }
+}
+
+fn case_of(text: &str) -> Case {
+    let letters: Vec<char> = text.chars().filter(|c| c.is_ascii_alphabetic()).collect();
+    if letters.iter().all(|c| c.is_ascii_uppercase()) {
+        Case::Upper
+    } else if letters.iter().all(|c| c.is_ascii_lowercase()) {
+        Case::Lower
+    } else {
+        Case::Title
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DElem {
+    Yyyy,
+    Yy,
+    Rr,
+    Rrrr,
+    Mm,
+    Mon,
+    Month,
+    Dd,
+    Ddd,
+    D,
+    Day,
+    Dy,
+    Hh,
+    Hh12,
+    Hh24,
+    Mi,
+    Ss,
+    Sssss,
+    /// FF with the number of digits (0 for none given: the precision of the value).
+    Ff(usize),
+    /// AM, PM, A.M. or P.M.; `dotted` for the two with periods.
+    Meridian(bool),
+    /// X: the decimal character of the session.
+    DecimalChar,
+    J,
+    Q,
+}
+
+#[derive(Clone, Debug)]
+enum DItem {
+    Elem(DElem, Case, bool /* fm */),
+    Literal(String),
+}
+
+struct DateFormat {
+    items: Vec<DItem>,
+    fx: bool,
+}
+
+fn datetime_tokens(fmt: &str) -> Converted<DateFormat> {
+    let cs: Vec<char> = fmt.chars().collect();
+    let up = |i: usize| cs.get(i).map(|c| c.to_ascii_uppercase());
+    let mut items = Vec::new();
+    let mut fm = false;
+    let mut fx = false;
+    let mut i = 0;
+    while i < cs.len() {
+        let c = cs[i];
+        if c == '"' {
+            let mut j = i + 1;
+            let mut text = String::new();
+            while j < cs.len() && cs[j] != '"' {
+                text.push(cs[j]);
+                j += 1;
+            }
+            if j >= cs.len() {
+                return Err(bad_date_format());
+            }
+            items.push(DItem::Literal(text));
+            i = j + 1;
+            continue;
+        }
+        if !c.is_ascii_alphabetic() {
+            items.push(DItem::Literal(c.to_string()));
+            i += 1;
+            continue;
+        }
+        if up(i) == Some('F') && up(i + 1) == Some('M') {
+            fm = !fm;
+            i += 2;
+            continue;
+        }
+        if up(i) == Some('F') && up(i + 1) == Some('X') {
+            fx = true;
+            i += 2;
+            continue;
+        }
+        // FF with its digits, before the other elements: FF1 to FF9, or FF.
+        if up(i) == Some('F') && up(i + 1) == Some('F') {
+            let mut len = 2;
+            let mut digits = 0;
+            if let Some(d) = cs.get(i + 2).filter(|c| c.is_ascii_digit()) {
+                let v = *d as usize - '0' as usize;
+                if v == 0 {
+                    return Err(bad_date_format());
+                }
+                digits = v;
+                len = 3;
+            }
+            let text: String = cs[i..i + len].iter().collect();
+            items.push(DItem::Elem(DElem::Ff(digits), case_of(&text), fm));
+            i += len;
+            continue;
+        }
+        // Elements, the longest first.
+        let candidates: &[(&str, Option<DElem>)] = &[
+            ("A.M.", Some(DElem::Meridian(true))),
+            ("P.M.", Some(DElem::Meridian(true))),
+            ("SYYYY", None),
+            ("RRRR", Some(DElem::Rrrr)),
+            ("MONTH", Some(DElem::Month)),
+            ("SSSSS", Some(DElem::Sssss)),
+            ("YEAR", None),
+            ("SYEAR", None),
+            ("Y,YYY", None),
+            ("SY,YYY", None),
+            ("HH24", Some(DElem::Hh24)),
+            ("HH12", Some(DElem::Hh12)),
+            ("IYYY", None),
+            ("YYYY", Some(DElem::Yyyy)),
+            ("DDD", Some(DElem::Ddd)),
+            ("DAY", Some(DElem::Day)),
+            ("TZH", None),
+            ("TZM", None),
+            ("TZD", None),
+            ("TZR", None),
+            ("A.D.", None),
+            ("B.C.", None),
+            ("MON", Some(DElem::Mon)),
+            ("IYY", None),
+            ("YYY", None),
+            ("HH", Some(DElem::Hh)),
+            ("MI", Some(DElem::Mi)),
+            ("SS", Some(DElem::Ss)),
+            ("AM", Some(DElem::Meridian(false))),
+            ("PM", Some(DElem::Meridian(false))),
+            ("AD", None),
+            ("BC", None),
+            ("RM", None),
+            ("IW", None),
+            ("CC", None),
+            ("WW", None),
+            ("DL", None),
+            ("DS", None),
+            ("TS", None),
+            ("YY", Some(DElem::Yy)),
+            ("RR", Some(DElem::Rr)),
+            ("MM", Some(DElem::Mm)),
+            ("DD", Some(DElem::Dd)),
+            ("DY", Some(DElem::Dy)),
+            ("SYY", None),
+            ("J", Some(DElem::J)),
+            ("Q", Some(DElem::Q)),
+            ("D", Some(DElem::D)),
+            ("W", None),
+            ("I", None),
+            ("Y", None),
+            ("E", None),
+            ("S", None),
+            ("X", Some(DElem::DecimalChar)),
+        ];
+        let mut matched = None;
+        for &(name, elem) in candidates {
+            let chars: Vec<char> = name.chars().collect();
+            if i + chars.len() <= cs.len() && chars.iter().enumerate().all(|(k, &nc)| cs[i + k].to_ascii_uppercase() == nc.to_ascii_uppercase()) {
+                // A shorter name must not leave a letter of a longer word: handled by the order.
+                matched = Some((name, elem));
+                break;
+            }
+        }
+        match matched {
+            Some((name, Some(elem))) => {
+                let len = name.chars().count();
+                let text: String = cs[i..i + len].iter().collect();
+                items.push(DItem::Elem(elem, case_of(&text), fm));
+                i += len;
+            }
+            Some((name, None)) => return Err(Lost::NotYet(format!("the datetime format element {name}"))),
+            None => return Err(bad_date_format()),
+        }
+    }
+    Ok(DateFormat { items, fx })
+}
+
+/// A datetime as a format model writes it (Table 2-18, p. 93 to 101). `fraction` is `None` for a
+/// DATE, which has no FF, and for a TIMESTAMP the digits which FF without a number writes: "the
+/// precision specified for the datetime data type" (Table 2-18, FF), 9 for a literal (measured).
+pub fn format_datetime(dt: &DateTime, fmt: &str, fraction: Option<u32>, nls: &Nls) -> Converted<String> {
+    let f = datetime_tokens(fmt)?;
+    let (y, mo, d) = dt.ymd();
+    let (hh, mi, ss, nanos) = dt.hmsn();
+    let mut out = String::new();
+    for item in &f.items {
+        match item {
+            DItem::Literal(t) => out.push_str(t),
+            DItem::Elem(elem, case, fm) => {
+                let num = |v: i64, width: usize, fm: bool| -> String {
+                    if fm {
+                        v.to_string()
+                    } else {
+                        format!("{v:0width$}")
+                    }
+                };
+                match elem {
+                    DElem::Yyyy | DElem::Rrrr => out.push_str(&num(y, 4, *fm && false)),
+                    DElem::Yy | DElem::Rr => out.push_str(&format!("{:02}", y.rem_euclid(100))),
+                    DElem::Mm => out.push_str(&num(mo as i64, 2, *fm)),
+                    DElem::Mon => out.push_str(&cased(&MONTHS[mo as usize - 1][..3], *case)),
+                    DElem::Month => {
+                        let name = cased(MONTHS[mo as usize - 1], *case);
+                        out.push_str(&name);
+                        if !fm {
+                            for _ in name.len()..9 {
+                                out.push(' ');
+                            }
+                        }
+                    }
+                    DElem::Dd => out.push_str(&num(d as i64, 2, *fm)),
+                    DElem::Ddd => out.push_str(&num(dt.day_of_year() as i64, 3, *fm)),
+                    DElem::D => out.push_str(&num(dt.weekday() as i64 + 1, 1, true)),
+                    DElem::Day => {
+                        let name = cased(DAYS[dt.weekday() as usize], *case);
+                        out.push_str(&name);
+                        if !fm {
+                            for _ in name.len()..9 {
+                                out.push(' ');
+                            }
+                        }
+                    }
+                    DElem::Dy => out.push_str(&cased(&DAYS[dt.weekday() as usize][..3], *case)),
+                    DElem::Hh | DElem::Hh12 => {
+                        let h = if hh % 12 == 0 { 12 } else { hh % 12 };
+                        out.push_str(&num(h as i64, 2, *fm));
+                    }
+                    DElem::Hh24 => out.push_str(&num(hh as i64, 2, *fm)),
+                    DElem::Mi => out.push_str(&num(mi as i64, 2, *fm)),
+                    DElem::Ss => out.push_str(&num(ss as i64, 2, *fm)),
+                    DElem::Sssss => out.push_str(&num((hh * 3600 + mi * 60 + ss) as i64, 5, *fm)),
+                    DElem::Ff(digits) => {
+                        let Some(own) = fraction else { return Err(bad_date_format()) };
+                        let n = if *digits == 0 { own as usize } else { *digits };
+                        let s = format!("{nanos:09}");
+                        out.push_str(&s[..n.min(9)]);
+                    }
+                    DElem::Meridian(dotted) => {
+                        let pm = hh >= 12;
+                        let word = match (pm, *dotted) {
+                            (false, false) => "AM",
+                            (true, false) => "PM",
+                            (false, true) => "A.M.",
+                            (true, true) => "P.M.",
+                        };
+                        out.push_str(&cased(word, *case));
+                    }
+                    DElem::DecimalChar => out.push(nls.decimal),
+                    DElem::J => out.push_str(&format!("{}", dt.julian_day())),
+                    DElem::Q => out.push_str(&(((mo - 1) / 3 + 1).to_string())),
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// A text as a datetime by a format model (TO_DATE and TO_TIMESTAMP, and the conversion of a text
+/// compared with a DATE).
+pub fn parse_datetime(text: &str, fmt: &str, nls: &Nls) -> Converted<DateTime> {
+    let f = datetime_tokens(fmt)?;
+    let chars: Vec<char> = text.chars().collect();
+    let mut at = 0usize;
+    let mut year: Option<i64> = None;
+    let mut rr_two: Option<i64> = None;
+    let mut month: Option<u32> = None;
+    let mut day: Option<u32> = None;
+    let mut doy: Option<u32> = None;
+    let mut hour24: Option<u32> = None;
+    let mut hour12: Option<u32> = None;
+    let mut pm: Option<bool> = None;
+    let mut minute = 0u32;
+    let mut second = 0u32;
+    let mut nanos = 0i64;
+    let mut sssss: Option<u32> = None;
+    let mut jdn: Option<i64> = None;
+    let skip_blanks = |at: &mut usize| {
+        if !f.fx {
+            while *at < chars.len() && chars[*at] == ' ' {
+                *at += 1;
+            }
+        }
+    };
+    // Digits: from 1 to `most`, or exactly `most` with FX; 0 if none appear when `optional`.
+    let read_num = |at: &mut usize, most: usize, optional: bool| -> Converted<Option<i64>> {
+        skip_blanks(at);
+        if f.fx {
+            let mut v = 0i64;
+            for _ in 0..most {
+                match chars.get(*at) {
+                    Some(c) if c.is_ascii_digit() => {
+                        v = v * 10 + (*c as i64 - '0' as i64);
+                        *at += 1;
+                    }
+                    _ => {
+                        return if optional {
+                            Ok(None)
+                        } else {
+                            Err(Lost::Ora(1862, "ORA-01862: the numeric value does not match the length of the format item"))
+                        };
+                    }
+                }
+            }
+            return Ok(Some(v));
+        }
+        let mut v = 0i64;
+        let mut count = 0;
+        while count < most {
+            match chars.get(*at) {
+                Some(c) if c.is_ascii_digit() => {
+                    v = v * 10 + (*c as i64 - '0' as i64);
+                    *at += 1;
+                    count += 1;
+                }
+                _ => break,
+            }
+        }
+        if count == 0 {
+            if *at >= chars.len() {
+                return Err(Lost::Ora(1840, "ORA-01840: input value not long enough for date format"));
+            }
+            if optional {
+                return Ok(None);
+            }
+            return Err(literal_does_not_match());
+        }
+        Ok(Some(v))
+    };
+    for item in &f.items {
+        // When the input is used up, the time elements left take their defaults (measured:
+        // TO_DATE('2024-01-31', 'YYYY-MM-DD HH24:MI:SS') is midnight); any other element missing
+        // is ORA-01840.
+        let exhausted = {
+            let mut probe = at;
+            skip_blanks(&mut probe);
+            probe >= chars.len()
+        };
+        if exhausted {
+            match item {
+                DItem::Literal(_) => continue,
+                DItem::Elem(DElem::Hh | DElem::Hh12 | DElem::Hh24 | DElem::Mi | DElem::Ss | DElem::Sssss | DElem::Ff(_) | DElem::Meridian(_) | DElem::DecimalChar, _, _) => continue,
+                _ => return Err(Lost::Ora(1840, "ORA-01840: input value not long enough for date format")),
+            }
+        }
+        match item {
+            DItem::Literal(t) => {
+                // Without FX, blanks before a literal are skipped (measured: '31 -JAN-24' is a
+                // date with DD-MON-RR), and a blank in the format takes any blanks of the input
+                // (TO_DATE('31-JAN-24 10.20.30 AM', 'DD-MON-RR HH.MI.SS AM')). With FX they
+                // must match one for one.
+                for c in t.chars() {
+                    if !f.fx && c == ' ' {
+                        while at < chars.len() && chars[at] == ' ' {
+                            at += 1;
+                        }
+                        continue;
+                    }
+                    skip_blanks(&mut at);
+                    match chars.get(at) {
+                        Some(&x) if x == c => at += 1,
+                        Some(_) => return Err(literal_does_not_match()),
+                        None => return Err(Lost::Ora(1840, "ORA-01840: input value not long enough for date format")),
+                    }
+                }
+            }
+            DItem::Elem(elem, case, _) => match elem {
+                DElem::Yyyy => year = Some(read_num(&mut at, 4, false)?.unwrap_or(0)),
+                DElem::Rrrr => rr_two = Some(read_num(&mut at, 4, false)?.unwrap_or(0)),
+                DElem::Rr => {
+                    // With FX, RR takes exactly two digits (measured: '31-JAN-24' with
+                    // 'FXDD-MON-RR' is 2024-01-31).
+                    let start = at;
+                    let v = read_num(&mut at, if f.fx { 2 } else { 4 }, false)?.unwrap_or(0);
+                    if at - start <= 2 {
+                        rr_two = Some(v);
+                    } else {
+                        year = Some(v);
+                    }
+                }
+                DElem::Yy => return Err(Lost::NotYet("YY in TO_DATE, whose century is that of the current year".into())),
+                DElem::Mm => month = Some(read_num(&mut at, 2, false)?.unwrap_or(0) as u32),
+                DElem::Mon | DElem::Month => {
+                    skip_blanks(&mut at);
+                    let rest: String = chars[at..].iter().collect();
+                    let rest_up = rest.to_ascii_uppercase();
+                    let full = *elem == DElem::Month;
+                    let mut found = None;
+                    for (i, name) in MONTHS.iter().enumerate() {
+                        let n = if full { *name } else { &name[..3] };
+                        let ok = if f.fx {
+                            // With FX the case must be that of the format.
+                            chars[at..].iter().take(n.len()).collect::<String>() == cased(n, *case)
+                        } else {
+                            rest_up.starts_with(n)
+                        };
+                        if ok {
+                            found = Some((i, n.len()));
+                            break;
+                        }
+                    }
+                    match found {
+                        Some((i, len)) => {
+                            month = Some(i as u32 + 1);
+                            at += len;
+                        }
+                        None => return Err(Lost::Ora(1843, "ORA-01843: An invalid month was specified.")),
+                    }
+                }
+                DElem::Dd => day = Some(read_num(&mut at, 2, false)?.unwrap_or(0) as u32),
+                DElem::Ddd => {
+                    let v = read_num(&mut at, 3, false)?.unwrap_or(0) as u32;
+                    if !(1..=366).contains(&v) {
+                        return Err(Lost::Ora(1847, "ORA-01847: day of month must be between 1 and last day of month"));
+                    }
+                    doy = Some(v);
+                }
+                DElem::Day | DElem::Dy => {
+                    skip_blanks(&mut at);
+                    let rest: String = chars[at..].iter().collect();
+                    let rest_up = rest.to_ascii_uppercase();
+                    let n = if *elem == DElem::Day { 0 } else { 3 };
+                    let mut len = 0;
+                    for (i, name) in DAYS.iter().enumerate() {
+                        if rest_up.starts_with(&name[..n]) && rest_up.starts_with(&name[..3]) {
+                            len = if n == 0 { name.len() } else { 3 };
+                            let _ = i;
+                            break;
+                        }
+                    }
+                    if len == 0 {
+                        return Err(literal_does_not_match());
+                    }
+                    at += len;
+                }
+                DElem::D | DElem::Q => return Err(Lost::NotYet("this element in TO_DATE".into())),
+                DElem::Hh | DElem::Hh12 => {
+                    let v = read_num(&mut at, 2, false)?.unwrap_or(0) as u32;
+                    if !(1..=12).contains(&v) {
+                        return Err(Lost::Ora(1854, "ORA-01854: julian date must be between 1 and 5373484"));
+                    }
+                    hour12 = Some(v);
+                }
+                DElem::Hh24 => {
+                    let v = read_num(&mut at, 2, false)?.unwrap_or(0) as u32;
+                    if v > 23 {
+                        return Err(Lost::Ora(1854, "ORA-01854: julian date must be between 1 and 5373484"));
+                    }
+                    hour24 = Some(v);
+                }
+                DElem::Mi => minute = read_num(&mut at, 2, false)?.unwrap_or(0) as u32,
+                DElem::Ss => second = read_num(&mut at, 2, false)?.unwrap_or(0) as u32,
+                DElem::Sssss => sssss = Some(read_num(&mut at, 5, false)?.unwrap_or(0) as u32),
+                DElem::Ff(digits) => {
+                    skip_blanks(&mut at);
+                    let n = if *digits == 0 { if f.fx { 9 } else { 9 } } else { *digits };
+                    let mut v = 0i64;
+                    let mut count = 0;
+                    while count < n {
+                        match chars.get(at) {
+                            Some(c) if c.is_ascii_digit() => {
+                                v = v * 10 + (*c as i64 - '0' as i64);
+                                at += 1;
+                                count += 1;
+                            }
+                            _ => break,
+                        }
+                    }
+                    if count == 0 {
+                        return Err(literal_does_not_match());
+                    }
+                    while count < 9 {
+                        v *= 10;
+                        count += 1;
+                    }
+                    nanos = v;
+                }
+                DElem::Meridian(_) => {
+                    skip_blanks(&mut at);
+                    let rest: String = chars[at..].iter().collect();
+                    let rest_up = rest.to_ascii_uppercase();
+                    let (val, len) = if rest_up.starts_with("A.M.") || rest_up.starts_with("P.M.") {
+                        (rest_up.starts_with("P"), 4)
+                    } else if rest_up.starts_with("AM") || rest_up.starts_with("PM") {
+                        (rest_up.starts_with("P"), 2)
+                    } else {
+                        return Err(literal_does_not_match());
+                    };
+                    pm = Some(val);
+                    at += len;
+                }
+                DElem::DecimalChar => {
+                    skip_blanks(&mut at);
+                    if chars.get(at) != Some(&nls.decimal) {
+                        return Err(literal_does_not_match());
+                    }
+                    at += 1;
+                }
+                DElem::J => jdn = Some(read_num(&mut at, 7, false)?.unwrap_or(0)),
+            },
+        }
+    }
+    if !f.fx {
+        while at < chars.len() && chars[at] == ' ' {
+            at += 1;
+        }
+    }
+    if at < chars.len() {
+        return Err(Lost::Ora(1830, "ORA-01830: Date format picture ends before converting entire input string."));
+    }
+    let (y, mo, d) = if let Some(j) = jdn {
+        DateTime::from_julian_day(j).ymd()
+    } else {
+        let y = match (year, rr_two) {
+            (Some(y), _) => y,
+            (None, Some(v)) if v >= 100 => v,
+            (None, Some(v)) if v < 100 => {
+                if v < 50 {
+                    2000 + v
+                } else {
+                    1900 + v
+                }
+            }
+            _ => return Err(Lost::NotYet("a date without a year in TO_DATE, whose year is that of the current date".into())),
+        };
+        if y == 0 || y > 9999 {
+            return Err(Lost::Ora(1841, "ORA-01841: (full) year must be between -4713 and +9999, and not be 0"));
+        }
+        let (mo, d) = if let Some(doy) = doy {
+            let start = days_from_civil(y, 1, 1);
+            let (yy, mm, dd) = DateTime { days: start + doy as i64 - 1, nanos: 0 }.ymd();
+            if yy != y {
+                return Err(Lost::Ora(1847, "ORA-01847: day of month must be between 1 and last day of month"));
+            }
+            (mm, dd)
+        } else {
+            match month {
+                Some(m) if (1..=12).contains(&m) => {
+                    let d = day.unwrap_or(1);
+                    if d == 0 || d > 31 {
+                        return Err(Lost::Ora(1847, "ORA-01847: day of month must be between 1 and last day of month"));
+                    }
+                    if d > days_in_month(y, m) {
+                        return Err(Lost::Ora(1839, "ORA-01839: date not valid for month specified"));
+                    }
+                    (m, d)
+                }
+                Some(_) => return Err(Lost::Ora(1843, "ORA-01843: An invalid month was specified.")),
+                None => return Err(Lost::NotYet("a date without a month in TO_DATE, whose month is that of the current date".into())),
+            }
+        };
+        return finish(y, mo, d, hour24, hour12, pm, minute, second, nanos, sssss);
+    };
+    finish(y, mo, d, hour24, hour12, pm, minute, second, nanos, sssss)
+}
+
+fn finish(
+    y: i64,
+    mo: u32,
+    d: u32,
+    hour24: Option<u32>,
+    hour12: Option<u32>,
+    pm: Option<bool>,
+    minute: u32,
+    second: u32,
+    nanos: i64,
+    sssss: Option<u32>,
+) -> Converted<DateTime> {
+    let hour = match (hour24, hour12) {
+        (Some(h), _) => h,
+        (None, Some(h)) => match pm {
+            Some(false) => h % 12,
+            Some(true) => (h % 12) + 12,
+            None => h,
+        },
+        (None, None) => 0,
+    };
+    let (h, mi, s) = match sssss {
+        Some(t) => (t / 3600, t / 60 % 60, t % 60),
+        None => (hour.min(23), minute.min(59), second.min(59)),
+    };
+    let days = days_from_civil(y, mo, d);
+    let dt = DateTime { days, nanos: (h as i64 * 3600 + mi as i64 * 60 + s as i64) * NANOS_PER_SECOND as i64 + nanos };
+    dt.checked().map_err(|e| match e {
+        crate::datetime::Outside::Year => Lost::Ora(1841, "ORA-01841: (full) year must be between -4713 and +9999, and not be 0"),
+        crate::datetime::Outside::BeforeChrist => Lost::NotYet("dates before Christ".into()),
+    })
+}
+
+/// An INTERVAL as TO_CHAR without a format writes it (measured: '+000000001-02',
+/// '+000000004 05:12:10.222000000', negative with the sign in front of the fields).
+pub fn format_interval(iv: Interval) -> String {
+    match iv {
+        Interval::YearMonth(m) => {
+            let sign = if m < 0 { '-' } else { '+' };
+            let a = m.unsigned_abs();
+            format!("{sign}{:09}-{:02}", a / 12, a % 12)
+        }
+        Interval::DaySecond(n) => {
+            let sign = if n < 0 { '-' } else { '+' };
+            let a = n.unsigned_abs();
+            let day = a / crate::datetime::NANOS_PER_DAY as u128;
+            let rest = a % crate::datetime::NANOS_PER_DAY as u128;
+            let secs = (rest / NANOS_PER_SECOND as u128) as u32;
+            let frac = rest % NANOS_PER_SECOND as u128;
+            format!("{sign}{day:09} {:02}:{:02}:{:02}.{frac:09}", secs / 3600, secs / 60 % 60, secs % 60)
+        }
+    }
+}

@@ -16,13 +16,20 @@
 
 Micro Focus では、文法はここにある言語リファレンス（最後の列を参照）のうち読んだ部分に従っています。アイコン付きの 586 の方言の枠と、文法が引用している規則です。3.0 から 11.0 はすべての構文図を文法と突き合わせた（下記）ので、その構文はマニュアルによります。3.0 より前は「一部」のままです。これらの行の欄が ◐ である理由は注 ⁴ から ⁶ にあります。
 
-3.0 から 11.0 には足りない本はありません。日本語の言語リファレンスが全部あります。足りない本（2026-12-17 時点）：
+3.0 から 11.0 には足りない本はありません。日本語の言語リファレンスが全部あります。12.0 には英語の言語リファレンスがあります（`visual-cobol-12.0-en`、935 トピック）。
 
-- `MF:1` から `MF:10`：Object COBOL 4.1 より前のすべての言語リファレンス（COBOL 3.2 を含む）。
-- Server Express 1.0：その言語リファレンス。ここのどの資料もそのレベルを挙げていません（HRCDRHCDIR4E は Server Express 4.0 から 5.1 を 12 としています）。
-- `MF:12`：Net Express 5.1 の言語リファレンスと、一部のページしかない Server Express 4.0（SP2 を除く）、5.0、5.1 の残り。Net Express 5.0 の言語リファレンスはあります（418 ページ）。
-- `MF:13` から `MF:15`：WrapPack 付きの Net Express 5.1、6.0（一部のページはあります）、Visual COBOL R1 の言語リファレンス。
-- `MF:16` から `MF:18`：Visual COBOL R3 と 2.x の言語リファレンス。ただし英語の Enterprise Developer 2.1（426 ページ）と、日本語の Enterprise Developer 2.2 の予約語はあります。後者の言語リファレンス全体は amc のサイト（`ED22`）にあり、まだダウンロードしていません。
+2026-12-19 に確認した 3.0 より前の言語リファレンス。どの版でも構文図は GIF 画像かスキャンで、3.0 以降のようなテキストではなく、仕様への書き写しもまだありません：
+
+- `MF:1`：LEVEL II COBOL、言語リファレンスのスキャン 2 冊（`level-ii-cobol/`：1984 年 2 月、1985 年 5 月）。図の OCR テキストは崩れています。
+- `MF:2` から `MF:9`：言語リファレンスはここにも、調べたアーカイブにもありません（`reference/` の README を参照）。あるのはレベル 1 から 10 の予約語だけで、HP MPE/iX 5.0 向けに再版された COBOL for UNIX の言語リファレンス（`cobol-for-unix-hp-mpeix-5.0/`、数ページ）によります。
+- `MF:OC4.1`（レベル 10）：`object-cobol-4.1/` に言語リファレンスの各章（37 ページ）と、520 枚の図のうち 210 枚；`object-cobol-developer-suite-4.1.40/` 27 ページ、521 枚のうち 134 枚；`object-cobol-4.1.20-unix/` 18 ページ、315 枚のうち 1 枚；`object-cobol-developer-suite-4.2/` 7 ページ。
+- `MF:NE3.0`、`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`（レベル 11）：`net-express-3.0/` 27 ページ、525 枚の図はどれもなし；`net-express-3.1/` 28 ページ、389 枚のうち 50 枚；`server-express-2.0/` 28 ページ、390 枚のうち 68 枚；`server-express-2.2-sp1/` 27 ページ、389 枚はどれもなし；`server-express-2.2-ja/` 言語リファレンス全体（118 ページ、544 枚の図）。
+- `MF:NE4.0`、`MF:NE5.0`、`MF:NE5.1`、`MF:SX4.0SP1`、`MF:SX4.0SP2`、`MF:SX5.0`（レベル 12）：`net-express-4.0/` 26 ページ、378 枚の図のうち 3 枚；`net-express-5.0/` 418 ページ、図はなし；`net-express-5.0-ja/lrpubb.pdf`（日本語、222 ページ）；`net-express-5.1-wp1/` 言語リファレンス全体（832 ページ、図は Rocket のサイトへのリンク）；`server-express-4.0-sp1/` 言語リファレンス全体（395 ページ）、ページが参照する構文図はすべてあり；`server-express-4.0-sp1-ja/` 日本語の全体（119 ページ、432 枚の図、うち 9 枚なし）；`server-express-4.0-sp2/` 英語と日本語（`classic/lr…`）；`server-express-5.0/` 406 ページ、454 枚の図のうち 3 枚；`server-express-5.0-ja/` と `server-express-5.1-ja/` は日本語の全体（各 287 ページ、512 枚の図）；`server-express-5.1-wp2/` 言語リファレンス全体（832 ページ、図はリンク）。
+- `MF:SX1.0`（そのレベルを述べた資料はここにありません）：`server-express-1.0/` に言語リファレンス 22 ページ、340 枚の図はどれもなし。Server Express 2.0.11 SP1：27 ページ、389 枚のうち 112 枚。
+- `MF:13` から `MF:15`：言語リファレンスはここにも、調べたアーカイブにもありません。
+- `MF:2.1`、`MF:2.2`、`MF:2.2U1`、`MF:2.2U2`、`MF:2.3`（レベル 16 から 18）：日本語の言語リファレンス全体（436、436、428、425、425 ページ）と、英語の Enterprise Developer 2.1（886 ファイル）。3.0 の図の仕様 592 個のうち、267 個は五つの版すべてで 3.0 と同じ画像のバイト列、16 個は別の画像、残りは 2.x にないページか、2.x のページが参照するのにない画像です。
+
+したがって 3.0 より前の Syntax のセルは ◐（「一部」）のままで、その厳格モードも ◐ のままです：`diagrams_of_micro_focus` の図は 3.0 から始まります。3.0 より前の版を加えるには、その版の図をすべて仕様に書き写し、その版にない図に `before:` を付ける必要があります。まだ一つも書き写していません。
 
 ### 構文図の突き合わせ方
 
@@ -413,7 +420,11 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 
 レベル 22 から：`::` による修飾（9.0、37 ページ。Cumulative Changes 10.0、22 ページ）。9.0 の HRLHLHCLANU045F001 の書き方 5 `data-name-2 :: data-name-1` で、最も外側の名前が先に来て、`data-name-1 OF data-name-2` と読みます。10.0 と 11.0 のこのページにはこの書き方がもうありませんが、それを取り除いたとする変更一覧はなく、10.0 のリリースノートも `::` を挙げているので、22 からずっと受け付けます（テスト `qualification_with_colons`）。
 
-サポートしないもの：`DATA ... AT` と `::` によるポインターの参照（10.0、32 ページ）。その構文と意味を示すページがどこでも読めず、10.0 のリリースノートは名前を挙げるだけだからです（「improvements have been made in the ability to dereference pointers」とあり、10.0 より前からあったことになります）。そのページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）は 2026-12-17 に探しました（探した記録は [evidence.md](evidence.md#mf-pointer-dereferencing)）。`DATA ... AT` はそう読む規則がないのでパーサーか解析が、ポインター P1 の `P1::X` は解析が拒否します（テスト `pointer_dereferencing_is_refused`）。
+ポインターの参照（10.0、32 ページ）は構文解析し、まだ実行しないので解析が拒否します（テスト `pointer_dereferencing_is_refused`）。そのページは 11.0 と 12.0 の英語のページにあります：Pointer Dereferencing（11.0 の WoWFAJ7zUmUivFsBpzWUHQ、12.0 の 6fVuN8Enwj7ZJXsKAYELdw）と Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A、qqNOPpe~Z704NBM_GMmKGw）。10.0 のページ GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 と GUID-306D5973-D080-423C-BF41-DB8904EA732E は手に入りません（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
+
+- 書き方 1、`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`：`pointer-1 :: name` は修飾の書き方 5 と同じ語で、ポインターであることは解析が見分けます。`AS` と `DATA` は規則 `pointerDereference` が読みます。
+- 書き方 2、`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`：`DATA AT` は構文解析します。`AT` の前が名前のものはしません。DISPLAY と ACCEPT の `AT` は被演算子の後に来るからです。例の `display array1(2) at p1` はどちらにも読めます（docs/todo.md）。
+
 
 <a id="ibm-diagrams"></a>
 
@@ -664,8 +675,23 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 
 - `::` による修飾（9.0）は、構文解析ではなく解析が報告します（`crates/cobaltite-interp/tests/micro_focus.rs` の `qualification_with_colons`）。
 - 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](#micro-focus-diagrams)に挙げるほかの構文、および 10.0 と 11.0 にページのないパラメーター化セクション）は、レベル 23 と 24（`MF:10.0`、`MF:11.0`、`MF`）で報告します：文法の印 `MF<23` によるか、読み飛ばしたテキストとしてです。
-- 3.0 より前は言語リファレンスの一部がありません（下を参照）。レベル 19 より前は予約語、変更一覧（下を参照）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです。12.0 も ◐ です：[下](#micro-focus-12) を参照。
+- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです。12.0 も ◐ です：[下](#micro-focus-12) を参照。その英語の言語リファレンスは一部だけ突き合わせてあり、467 個の仕様が 12.0 を持ち、12.0 の 41 個の図は仕様と異なります（32 個は構文、9 個は枠だけです。`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- Enterprise Developer 2.1 から 2.3（レベル 16 から 18）は構文図の本の「一部」の版で、一部だけ確かめています（下記）。
 - すべてのレベルで：`FLAG"BS2000"`、`"MVS"`、`"SAA"` を `FLAGAS"S"` または `"E"` と使うと、それを表すアイコンがないため拒否し、`FLAGCD` も拒否します。
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 から 2.3（一部）
+
+Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3（レベル 16、16、17、18、18）は、構文図の本に「一部」の版として入っています（`crates/cobaltite-parser/tests/diagrams.rs` の `MICRO_FOCUS` の `partial`）。その Strict と Syntax のセルは ◐ のままです。
+
+- 仕様がこれらの版を名指すのは、書き写した 3.0 の画像が、その版のフォルダー（`reference/micro-focus/enterprise-developer-<v>-ja`）に同じバイト列である場合だけです。2.1、2.2、2.2 Update 1 では 658 の図族のうち 317、2.2 Update 2 では 327、2.3 では 328 です（2026-12-19）。テストがこの数を出力します。
+- これらの版のレベルは、その仕様の各文を受け付け、後の版がそれを超えて描く構文を報告しなければなりません。
+- レベル 19（3.0 のレベル）の `known:` 行は、画像が同じなので、これらのレベルにも当てはまります（543 の確認）。
+- 3.0 から 12.0 の確認は以前と同じです：`by_level` と `before:` は、一部でない最初の版である 3.0 から始まります。したがって 2.x にない図族にはまだ `before:` が要らず、3.0 向けに書いた `before:`（たとえばレベル 18 で入った XML GENERATE の `SUPPRESS`）は、まだ 16 と 17 には適用しません。
+- 19 の図族は、3.0 の画像にない構文を後の版で描き、文法はそれを 16 から 18 でも受け付けます（`PARTIAL_OPEN`）。3.0 と 4.0 はともにレベル 19 なので、文法にそれを区別する印がありません。16 から 18 でのそれらの確認は、そうした印ができるまで待ちます。
+- 残りは画像を読むのを待ちます：2.x のほかの図は描き直された GIF（`HRLHLHCLAN03IMG` に対する `lrclan03.gif` など）か、2.x のフォルダーにないページにあります。
+- 2.x の JVM COBOL リファレンスはここにありません（取得したのは「COBOL 言語リファレンス」の節点だけです）。したがってその構文図（`flag: none` の 81 図族）はこの確認に含みません。
 
 <a id="micro-focus-12"></a>
 
@@ -676,7 +702,7 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 英語の言語リファレンスを 11.0 のものと比べた方法（571 の画像それぞれの `data-hash` による）：
 
 - 556 は 11.0 とバイト単位で同じです。6 は新しく、5 は変わり、2 はなくなりました。
-- 当初 432 の仕様の版に 12.0 を加えました。12.0 の画像が 11.0 と同じで、仕様が書き写した日本語の画像と同じ大きさのものです。いまは 35 が加わりました（下を参照）。
+- 467 の仕様の版に 12.0 を加えました。432 は 12.0 の画像が 11.0 と同じで、仕様が書き写した日本語の画像と同じ大きさのもの、35 は大きさの違う 82 の画像のうち構文がその仕様と同じものです（下を参照）。
 - 新しい図と変わった図の 11 には 12.0 の仕様があります（`@12.0`。新しい名前の 7 つの画像は `lists/b12.tsv`）。
 
 文法がレベル 24 で受け付け、それより前のレベルで報告するもの：
@@ -696,10 +722,20 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 - 11.0 にない ENT の印を 12.0 が付けた構文（手続き部の見出しの `OPTIONAL`、`CALL` の `OMITTED`、`::`、`TYPE TO`、`VOLATILE`）では、`FLAG"ENTCOBOL"` はレベル 24 で 12.0 に従います。それを描く 11.0 の仕様は、その文を `known:` 行に挙げています。
 - 12.0 が `CALL` で ROCKET の枠に入れた `LENGTH OF` の後のリテラルは、すべてのレベルで方言 MF のものです（HRLHLHCLANU020）。`FLAG` はそれを報告します。
 
+11.0 と 12.0 の英語のページにあって 11.0 の日本語のページにない 18 の構文図にも、11.0 と 12.0 の仕様があります（`lists/b12.tsv`）。文法がそこから受け付けるもの：
+
+- JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING）。バージョンはリリースノートによります（8.0、10.0、11.0）。indicating 指定の `IN identifier` のない `literal AND literal` はレベル 24 から。
+- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）はレベル 24 から。リリースノートにバージョンはありません。
+- PIC N DYNAMIC の `SET SIZE OF`（11.0）。`OF` は省略できます。
+- FUNCTION-ID の `ENTRY-NAME` と `ENTRY-INTERFACE` はレベル 23 から（10.0、CC 32 ページ）。英語のページの枠のとおり ENT の印を付けます。
+- 連結式の書き方 2 の `&`。NET と JVM の印を付けます。
+- ポインターの参照はレベル 23 から。解析が拒否します（上の「ポインターの参照」）。
+
+MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、手続きポインターの比較は、文法がすでに受け付ける語です。その `known:` 行に `FLAG` が報告しない文を書いています。
+
 まだ突き合わせていないもの（docs/todo.md）：
 
-- 11.0 の英語のページにあって日本語のページにない 18 の構文図：JSON PARSE とその指定、ポインターの `::` と `DATA ... AT`、MOVE の書き方 3、`SET SIZE OF ... TO`、OCCURS の書き方 4 など。
-- 大きさが 11.0 の日本語の画像と違う 12.0 の 82 の画像を 2026-12-19 に仕様と突き合わせました：2 つは表記の説明のページの例、4 つは上の 11 の新しい図と変わった図、35 は仕様と同じ構文（MF の代わりに ROCKET。いまは 467 の仕様が 12.0 を持ちます）、41 は異なります（32 は構文、9 は枠だけ）。異なるものは `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv` に挙げています。35 のうち 4 つの仕様は、画像で下線のない語を必須の語として書いていました（3.0 からの書き写しの誤り：条件名の `WHEN SET TO FALSE`、PICTURE の `IS`、呼び出し用プロトタイプの `IS EXTERNAL`）。いまは省略できます。
+- 大きさが 11.0 の日本語の画像と違う 12.0 の 82 の画像を 2026-12-19 に仕様と突き合わせました：2 つは HRLHLHNOTN の例、4 つは上の変更された図、35 は構文が仕様と同じで 12.0 を加えました（うち 4 つの仕様は画像が下線を引かない語を 3.0 から必須としていたもので、直しました）。41 は仕様と異なり、11.0（英語）と 12.0 で書き写す必要があります：32 は構文、9 は枠だけ（`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
 
 ### 変更一覧による
 

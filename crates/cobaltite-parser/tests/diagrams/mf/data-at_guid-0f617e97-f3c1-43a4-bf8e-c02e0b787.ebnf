@@ -1,0 +1,13 @@
+id: data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787
+page: Pointer Dereferencing, format 2, of the English pages of Visual COBOL 11.0 (WoWFAJ7zUmUivFsBpzWUHQ) and 12.0 (6fVuN8Enwj7ZJXsKAYELdw)
+versions: 11.0-12.0
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 T2 TYPEDEF. 05 TC2 PIC X. 01 T3 TYPEDEF. 05 TC3 PIC X. 01 PTR2 USAGE POINTER.
+icons: MF | ROCKET, the mark of Micro Focus, on the page
+note: 10.0 named it, GUID-EFD3A9F2 of 10.0 not to be had ("improvements have been made in the ability to dereference pointers using both the DATA...AT and :: (colon-colon) syntax", Cumulative Changes 12.0, p. 32). DATA AT is the rule pointerDereference; a name before AT is not read so, as DISPLAY and ACCEPT have AT after an operand (DISPLAY array1(2) AT p1 of Pointer Examples, qqNOPpe~Z704NBM_GMmKGw of 12.0, is either); the todo item of pointer dereferencing.
+before: flagged | came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)
+known: T2 AT PTR2 | refused | a name before AT is not read as a dereference, as the AT of DISPLAY and ACCEPT follows an operand (the todo item of pointer dereferencing)
+known: TC2 AT PTR2 | refused | the same
+---
+<MF: { DATA | typedef-name-2 | typedef-component-2 } AT pointer-2 [ AS typedef-name-3 ]>

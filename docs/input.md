@@ -352,7 +352,9 @@ Where they are reported:
 
 - When a host table of `EXECUTE ... USING` has `ARRAYLEN ... EXECUTE`, each host variable there has to be such a table or a scalar, else the program is in error, as Pro*COBOL gives an error when it precompiles (6-13).
 - A host table in a block of PL/SQL (`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`) is passed whole, or as many elements as ARRAYLEN says, and the block is executed once (6-11, 6-12): `with` gives the elements, as `NAMES(1)`.
-- The manual has such tables only as input, so an answer which sets one with `sets` is refused.
+- A block, or a procedure it calls, can also give such a table back, OUT or IN OUT, as Sample Program 9 does
+  (6-10, 6-18 to 6-21): `sets` gives its elements, as `"NAMES(2)" = "X"`, and those it does not give keep their
+  values. `sets` cannot give the table itself, nor an element beyond those passed.
 
 A block of PL/SQL, or `CALL`, which gives back NULL has `{ null = true }` in `sets`, as `sets = { COMM = { null = true } }`. It is the same with `[database]`.
 
@@ -571,11 +573,26 @@ The DATA of an item is converted by its TYPE as the codes of Table 11-2 (11-12) 
 
 - VARCHAR (9) and VARRAW (15) have a length field of two bytes before the data;
 - LONG VARCHAR (94) and LONG VARRAW (95) one of four;
-- RAW (23) and LONG RAW (24) are the bytes as they are.
+- RAW (23) and LONG RAW (24) are the bytes as they are;
+- NUMBER (2) is the bytes of the internal format of Oracle (4-7), as with `EXEC SQL VAR ... IS NUMBER`: Table
+  11-2 gives it `PIC X(n)`.
+
+VARCHAR2 (1) is for a `PIC X(n)` with any MODE. Table 11-2 tells which COBOL datatype goes with a code ("PIC X(n)
+when MODE=ANSI" is the one which is VARCHAR2 by itself), not which codes may be set: "you must set the type to be
+the external type of your host variable" (10-12). Sample Program 12 sets 1 for a `PIC X(80)` with DYNAMIC=ANSI only
+(10-22 to 10-25), and the samples of Method 4 coerce to 1 (11-16). The guides of 8.1.5 to 26 have the same table
+and samples; 8.0.5 has no ANSI dynamic SQL.
+
+An output item needs only TYPE and LENGTH before the `FETCH`, set or from `DESCRIBE OUTPUT`. Without DATA the
+`FETCH` keeps each value in the item, by its TYPE and LENGTH, and `GET DESCRIPTOR ... DATA` copies it into its
+host variable, as into any host variable: a number as characters for a `PIC X`, and cut with `SQLWARN1` if it does
+not fit. The guide says to set the outputs "before doing a FETCH", and "After the FETCH of the output descriptor,
+use GET DESCRIPTOR to access the returned data" (10-4); ANSI value semantics "makes a copy", which only `REF DATA`
+does not (10-5). Sample Program 12 does this (10-24, 10-25), in all the guides of 8.1.5 to 26.
 
 What is refused, as the manuals do not tell it:
 
-- NUMBER (2), VARNUM (6) and DATE (12), whose internal formats of Oracle no COBOL datatype has (Table 4-3 on 4-4),
+- VARNUM (6) and DATE (12), whose internal formats of Oracle no COBOL datatype has (Table 4-3 on 4-4),
   and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING, as the manual does not
   say which COBOL datatypes they are for;
 - LENGTH without a value with TYPE_CODE=ANSI (the default lengths are not in the manual); RETURNED_LENGTH for
@@ -1155,9 +1172,23 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   - What `SQLERRD(3)` has after SQL-02112 is not tested: nothing sets it then, with answers as with a
     database, and 7-6 tells only of an error at a row.
 - Tests: tests/oracle/tables and oracle-refused/select-fewer.
+- A host table in a block of PL/SQL is bound to a PL/SQL table (`INDEX BY BINARY_INTEGER`) of the procedure
+  which the block calls, IN, IN OUT or OUT, and the block is executed once (6-10 to 6-12).
+  - All its elements are passed, or as many as `ARRAYLEN` says (6-12).
+  - After the block, the host table gets as many elements as the PL/SQL table has; the elements after them
+    keep their values. Oracle Free gave this for Sample Program 9 (6-18 to 6-21): its last batch of 1 row left
+    the 2 rows of the batch before.
+  - A numeric host table is a table of NUMBER. A `PIC X` one is CHARF, which "can only be mapped to PL/SQL
+    tables of type CHAR", or VARCHAR2 with `PICX=VARCHAR2` (6-11, Table 6-1). Against a table of VARCHAR2 with
+    the default, Oracle Free gives ORA-06550 with PLS-00418, "array bind type must match PL/SQL table row
+    type".
+  - Dynamic SQL binds them so with `ARRAYLEN ... EXECUTE` (6-13). Without it the block "will be executed
+    multiple times", once for each element; that is not done yet, and refused.
+  - Tests: tests/oracle/calldemo (with `PICX=VARCHAR2`, as Sample Program 9 says) and calldemo-charf.
 
-Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables in blocks of PL/SQL and in other
-statements than these, handles. Java does not execute SQL with a database yet.
+Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables in other statements than these
+and in blocks of dynamic SQL without `ARRAYLEN ... EXECUTE`, handles. Java does not execute SQL with a database
+yet.
 
 The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
 tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
@@ -1169,9 +1200,9 @@ tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as
     (6.9; unit 10);
   - 10: the SQLDA of Oracle dynamic SQL Method 4 (unit 11);
   - 11: a cursor variable, which is a handle (unit 12);
-  - 12: the descriptors of ANSI dynamic SQL (unit 11), where the sample also has TYPE 1 with `PIC X(80)` and
-    only DYNAMIC=ANSI, and GET of DATA after a FETCH without SET of DATA, both of which are refused now (Table
-    11-2 on 11-12; 10-13);
+  - 12: the descriptors of ANSI dynamic SQL with a database (unit 11). Its TYPE 1 with `PIC X(80)` and only
+    DYNAMIC=ANSI, and its GET of DATA after a FETCH without SET of DATA, are taken now, with answers (see
+    "ANSI dynamic SQL" above);
   - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
     thread of Micro Focus, which is refused.
 - Not run: Sample Program 5, an Oracle Forms user exit (13-9 of the 8.0.5 guide, 12-9 of 8.1.5; later guides

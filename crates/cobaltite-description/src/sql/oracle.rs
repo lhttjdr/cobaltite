@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use oracle::sql_type::{OracleType, ToSql};
 use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row};
 
-use super::database::{Answered, Bind, Database, Failed, Scroll};
+use super::database::{Answered, Bind, Bound, Database, Failed, Scroll, TableKind};
 use crate::{Cell, Value};
 
 pub struct Oracle {
@@ -115,6 +115,38 @@ impl Database for Oracle {
         if statement.is_plsql() {
             for (i, b) in binds.iter_mut().enumerate() {
                 b.value = statement.bind_value(i + 1).map_err(failed)?;
+            }
+        }
+        statement.row_count().map_err(failed)
+    }
+
+    fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
+        let c = self.connection()?;
+        let mut statement = c.statement(text).build().map_err(failed)?;
+        for (i, b) in binds.iter().enumerate() {
+            match b {
+                Bound::One(b) => {
+                    let (v, t) = bound(b);
+                    statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
+                }
+                Bound::Table { kind, elements } => {
+                    let values: Vec<Option<&str>> = elements.iter().map(|e| e.as_deref()).collect();
+                    // Sizes below the 32767 bytes of a variable which is not a dynamic bind, with
+                    // up to 4 bytes for a character.
+                    let t = match kind {
+                        TableKind::Number => OracleType::Number(0, 0),
+                        TableKind::Char => OracleType::Char(2000),
+                        TableKind::Varchar2 => OracleType::Varchar2(8000),
+                    };
+                    statement.bind_array(i + 1, &values, &t).map_err(failed)?;
+                }
+            }
+        }
+        statement.execute(&[]).map_err(failed)?;
+        for (i, b) in binds.iter_mut().enumerate() {
+            match b {
+                Bound::One(b) => b.value = statement.bind_value(i + 1).map_err(failed)?,
+                Bound::Table { elements, .. } => *elements = statement.array_value(i + 1).map_err(failed)?,
             }
         }
         statement.row_count().map_err(failed)

@@ -90,13 +90,13 @@
 
 ³ 其余部分属于常识，因此警告比应有的要少。
 
-对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前因为缺书仍是“部分”。缺哪些书、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
+对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前仍是“部分”：它们的语言参考只有一部分，而且语法图都只是图片，还没有转写。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#ibm-diagrams)。
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams)。
 
-⁴ 3.0 至 11.0（级别 19 至 24）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：有些语言参考缺失，这些级别依据保留字、变更列表和语法的部分标记；12.0 也为 ◐，其英文语言参考只对照了一部分。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
+⁴ 3.0 至 11.0（级别 19 至 24）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记；12.0 也为 ◐，其英文语言参考只对照了一部分。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
 ⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；10.0 至 12.0 采用其语言参考的英文表，因为 amc 上 10.0 和 11.0 的表就是 8.0 的表。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
@@ -732,7 +732,9 @@ IBM 某版本没有的函数：
 - 9.0 增加了 `CONTENT-OF`，10.0 和 11.0 的手册没有它，12.0 的又有。
 - Visual COBOL 和 Enterprise Developer 2.1 到 2.3（级别 16 到 18）也有这 56 个（amc.rocketsoftware.co.jp 上 ED21、ED22、ED22U1、ED22U2 和 ED23 的 HRLHLHPDF795），Net Express 5.0、5.0 WS3 和 5.1 WS1 以及 Server Express 5.1（级别 12；其目录 `lhtocc.htm` 和 `lrtocc.htm` 中的“... Function”条目）也一样。
 - Visual COBOL 12.0 属于级别 24（其 Directives 中 `LANGLEVEL` 的“11.0 or later”），它的 87 个函数（“Definitions of Functions”下的“The ... Function”主题）就是 8.0 的那些，`CONTENT-OF` 也在其中。
-- 级别 13 到 15（Net Express 5.1 WS2 到 6.0 SP1、Visual COBOL R1，HRCDRHCDIR4E）的手册不在这里，按其前后级别都有的 56 个函数处理：Net Express 6.0 这里只有该章的第一页（`lhpdf790.htm`），没有列表；2026-12-18 时它在 microfocus.com 上的页面已不存在（404），Wayback Machine 也暂停服务。级别 12 之后才有的函数（例如 `TRIM`）在这些级别被拒绝时，理由是无法确定有没有，而不是说这些级别没有它。
+- 级别 13 到 15（Net Express 5.1 WS2 到 6.0 SP1、Visual COBOL R1，HRCDRHCDIR4E）按其前后级别都有的 56 个函数处理，因为没有找到它们的函数列表。级别 12 之后才有的函数（例如 `TRIM`）在这些级别被拒绝时，理由是无法确定有没有，而不是说这些级别没有它。
+  - 被存档截断的 Studio Enterprise Edition 6.0 SP1 for UNIX 帮助与此相符：其目录列出 56 个函数页，代码与 Enterprise Developer 2.1 相同，仍完整的 23 页（ABS 到 INTEGER-PART）名称也相同。其函数表（`HRLHLHPDF795`）已丢失，其 MFLEVEL 页只列到级别 12。
+  - 查找记录：[evidence.md](evidence.md#mf-functions-13-15)。
 - Object COBOL 4.1（级别 10，它的默认值）有这 56 个中的 53 个，只缺 `YEAR-TO-YYYY`、`DATE-TO-YYYYMMDD` 和 `DAY-TO-YYYYDDD`（`lrpdf7.htm` 的 11.9 节）。级别 10 有 Object COBOL 4.1 的 53 个，因为一个级别具有其所有产品的函数。
 - 级别 9（COBOL 3.1、COBOL Workbench 3.1）也有 1989 年 Addendum 的 42 个；其余 11 个在级别 9 被拒绝（见下文）。
 - 级别 7 和 8 有 1989 年 Addendum 的 42 个函数，其余 11 个被拒绝：Microsoft COBOL 4.5（级别 7，“MF(7)”）完全支持它们（其第一张磁盘的 README.DOC，“Intrinsic Functions”）；Microsoft COBOL 5.0 的帮助默认 `MF "8"`（cobol2.hlp 的主题 MF），列出的正是这 42 个（cobol1.hlp 的主题“Intrinsic Functions”）。
@@ -1644,7 +1646,7 @@ Dictionary 还拒绝：
 - 键或数据不是 CharacterArray、ByteArray、cobolpicx 数据或 null 时的 `display` 和 `displayKeysAndData`；
 - 两个模板相同的 "ofValues" 字典之间的 `removeAllAssociations`，因为它们是否兼容取决于生成它们的 Association 类；
 - 深度为 0，或深度为 2 或以上且有元素是集合时的 `deepFinalizeWithDepth`；
-- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较以及 Bag 和 ValueSet 元素的比较都拒绝它们；Array 和 OrderedCollection 会发送 "equal"（[Collection 的方法](#collection-的方法)）；
+- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较拒绝它们；其他集合会发送 "equal"（[Collection 的方法](#collection-的方法)）；
 - CharacterArray 与其他类的对象的比较。
 
 #### SystemDictionary、SymbolTable 和 CobolComp5Association
@@ -1671,18 +1673,27 @@ CobolComp5Association（`CobolComp5Association is class "compasoc"`，clcmpa00�
 
 Bag（`Bag is class "bag"`，clbagg00）的 "ofReferences"，即 "a collection which stores non-ordered elements"，如上用 "equal" 比较：`add`、`addwithOccurrences`、`includes`、`occurrencesOf`、对已有元素的 `remove`、`size`、`isEmpty`、`isIndexed`（0）和 `finalize`。
 
-Bag 的以下内容被拒绝：对没有的元素执行 `remove`，页面没有说明；null 元素；以及其类自己定义了 "equal" 或 "hash" 的元素。它的 `copy`（clbagg04）和迭代器（clbagg05）会执行，见 [Collection 的方法](#collection-的方法) 和 [集合的迭代器](#集合的迭代器)。
+Bag 的以下内容被拒绝：对没有的元素执行 `remove`，页面没有说明；以及 null 元素。它的 `copy`（clbagg04）和迭代器（clbagg05）会执行，见 [Collection 的方法](#collection-的方法) 和 [集合的迭代器](#集合的迭代器)。
 
 ValueSet（`ValueSet is class "valueset"`，clvalu00）的 "ofReferences"，其中 "Duplicates are not allowed"，如上用 "equal" 比较；以及 IdentitySet（`IdentitySet is class "iset"`，cliset00），它 "compares object references instead of values"：
 
-- `add`、`includes`、`occurrencesOf`（1 或 0，clvalu0b）、不带 `RETURNING` 的 `remove`（没有该元素时引发异常，clvalu0f）、`size`、`hash`（即大小，clcoll0o）、`isEmpty`、尚未增长时的 `capacity`、`grow`、`copy`（浅复制，clvalu05）、以 Bag、Array、OrderedCollection 或集合为参数的 `concat` 和 `minus`（clvalu04、clvalu0a）以及 `finalize`；
-- "equal" 只发给 hash 相同的元素；这里的 hash 是 Base 的（"based on object handles"）或 CharacterArray 的（"calculated from its contents"，clchar0x），所以相等的元素 hash 相同；
+- `add`、`includes`、`occurrencesOf`（1 或 0，clvalu0b）、不带 `RETURNING` 的 `remove`（没有该元素时引发异常，clvalu0f）、`size`、`hash`（即大小，clcoll0o）、`isEmpty`、`capacity`、`grow`、`copy`（浅复制，clvalu05）、以 Bag、Array、OrderedCollection 或集合为参数的 `concat` 和 `minus`（clvalu04、clvalu0a）以及 `finalize`；
+- "equal" 只发给 "findElement" 从 hash 的位置起探查到的位置中的元素（见下）；
 - 与已有元素相等的元素不会被加入，`concat` 也一样："If you attempt to add a duplicate element, it is ignored"（Server Express 1.0 的 clvalu01；2.0 的副本缺少 ValueSet 的 `add`、`do` 和 `includes` 页面）。教程既说它 "will cause an exception"，又说它 "will not be added a second time"（opcolu），以类页面为准。
 
 拒绝：
 
 - `remove` 没有列出返回参数，却说它返回该元素，所以带 `RETURNING` 会被拒绝；
 - 以比较方式不同的集合为参数的 `minus` 也会被拒绝，因为没有页面说明用哪种比较。
+
+ValueSet 和 Bag 像 valueset.cbl 和 bag.cbl 那样按位置查找元素，所以带有用 COBOL 写的 "equal" 和 "hash" 的元素会被执行（测试 `micro_focus_collections_send_equal`）：
+
+- ValueSet 向要找的元素发送 "hash"，从它除以容量的余数处开始，并向每个位置的元素发送 "equal"，直到有一个返回 true 或遇到空位置（valueset.cbl 的 "findElement"）；
+- `add` 在容量的十分之七不大于其大小时先扩大到 (容量 + 5) × 2 个位置，按位置顺序重新加入各元素；`grow` 也一样，之后 `capacity` 返回新的大小；
+- `remove` 清空该位置，其后的元素重新放到各自的位置（"fixCollisionsFrom"）；
+- Bag 保存一个由元素及其计数构成的 Dictionary（bag.cbl），所以 `add`、`occurrencesOf` 和 `remove` 在其中查找元素；bag.cbl 先问 "includesKey" 再问 "associationAt" 或 "at" 的地方查找两次。
+
+自己定义了 "equal" 但 "hash" 是 Base 的（对象句柄）的元素会被拒绝，因为没有页面说明它的位置。IdentitySet 比较对象引用，两者都不发送。
 
 #### Array 和 OrderedCollection
 
@@ -1809,7 +1820,7 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection �
 - `occurrencesOf`、`copyWithOut` 和 `replaceAll`：每个元素一次；
 - `indexOfSubCollection` 和 `copyReplaceAll`：在每个位置，依次发给子集合的元素，直到有一个返回 false。
 
-解释器和本机代码如此；Java 翻译仍拒绝这样的元素。它们不做散列，所以不发送 "hash"。Bag、ValueSet 和 Dictionary 的数据仍然拒绝自己定义了 "equal" 或 "hash" 的元素：它们存放无序的元素，哪些元素收到 "equal"、按什么顺序，取决于这个顺序。
+解释器、本机代码和 Java 翻译都如此。它们不做散列，所以不发送 "hash"。Bag 和 ValueSet 做散列（[Bag 和集合](#bag-和集合)）；Dictionary 的数据仍然拒绝自己定义了 "equal" 或 "hash" 的元素，因为哪些元素收到 "equal"、按什么顺序，取决于其条目的顺序。
 
 拒绝：
 
@@ -1991,7 +2002,9 @@ PicXToObject（`PicXToObject is class "picxtoob"`）是 Association 的 "newClas
 - `getAddress`（clintr05）；
 - 应取实例之处不是固有类实例的参数；
 - 固有类的其他方法；
-- `AS OBJECT`，Object COBOL 的手册对它没有说明。
+- `AS OBJECT` 以外的标识符对象视图，Object COBOL 的手册对它们没有说明。
+
+`INVOKE item AS OBJECT`（HRLHLHPDF922IMG）对数据项中对象引用所指的对象调用方法，与对对象引用的 `INVOKE` 相同。Personal COBOL 1.1 的类库用它处理没有模板的 "ofReferences" 集合的元素（associtn.cbl、dictinry.cbl、collectn.cbl）。测试：`micro_focus_invoke_as_object`。
 
 ##### 双字节环境中的固有数据
 
@@ -3111,7 +3124,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | 其他内部函数 | ✘ |
 | 作为整体使用的组项的 `OCCURS DEPENDING ON` | ◐ 只在数据项不带符号时 |
 | 带 `OCCURS DEPENDING ON` 的表之后的数据项，以及内含这种表的表 | ✘ |
-| `EXEC SQL` | ◐ 使用输入描述，与 `run --input` 相同，不使用数据库：宿主变量和指示符、SQLCA 和 SQLSTATE、`WHENEVER`、单行语句、游标、动态 SQL、SQLLIB 的例程，以及大多数 Pro*COBOL 和 OpenESQL 的回答。尚未支持：通过 JDBC 的 `[database]`、SQLDA 和描述符、LOB、NLS 和 national 项，以及 `crates/cobaltite-java/tests/sql.rs` 的 `NOT_YET` 中列出的其余内容。规则是第二套实现，纯 Java（`CobolSql.java`）；与解释器共享的测试使两者保持一致（[java.md](java.md#exec-sql)） |
+| `EXEC SQL` | ◐ 使用输入描述，与 `run --input` 相同，不使用数据库：宿主变量和指示符、SQLCA 和 SQLSTATE、`WHENEVER`、单行语句、游标、动态 SQL、Db2 和 Oracle 方式 4 的 SQLDA、SQLLIB 的例程，以及大多数 Pro*COBOL 和 OpenESQL 的回答。尚未支持：通过 JDBC 的 `[database]`、ANSI 动态 SQL 的描述符、LOB、NLS 和 national 项，以及 `crates/cobaltite-java/tests/sql.rs` 的 `NOT_YET` 中列出的其余内容。规则是第二套实现，纯 Java（`CobolSql.java`）；与解释器共享的测试使两者保持一致（[java.md](java.md#exec-sql)） |
 
 有两件事在 COBOL 中未作定义，可能与 `cobaltite run` 不同：没有 `VALUE` 的数据项中有什么，以及在返回之前再次被执行的 `PERFORM`。对于后者会有一条注释说明。
 

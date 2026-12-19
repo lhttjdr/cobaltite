@@ -2674,24 +2674,27 @@ fn directives_up_to_level_12() {
 
 /// Pointer dereferencing with `DATA ... AT` and `::`, which the release notes of 10.0 name
 /// ("improvements have been made in the ability to dereference pointers", Cumulative Changes 12.0,
-/// p. 32): refused, `DATA ... AT` by the parser or the analysis, as no rule reads it so, and `P1::X`
-/// by the analysis, as the page which gives their syntax and meaning, Pointer Dereferencing
-/// (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its examples
-/// (GUID-306D5973-D080-423C-BF41-DB8904EA732E) are nowhere to be read (compatibility-notes.md).
+/// p. 32): parsed, by the two formats of Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of the
+/// English pages of Visual COBOL 12.0, WoWFAJ7zUmUivFsBpzWUHQ of 11.0, GUID-EFD3A9F2 of 10.0), with
+/// the forms of Pointer Examples (qqNOPpe~Z704NBM_GMmKGw of 12.0, TXACSCyXTfcHj4Y~n1B~~A of 11.0,
+/// GUID-306D5973-D080-423C-BF41-DB8904EA732E of 10.0), and refused by the analysis, as
+/// they are not yet executed.
 #[test]
 fn pointer_dereferencing_is_refused() {
-    for procedure in ["MOVE P1::BUFF1 TO S.", "MOVE DATA BUFF1 AT P1 TO S.", "MOVE DATA BUFF1(1:2) AT P1 TO S."] {
+    for procedure in [
+        "MOVE P1::BUFF1 TO S.",
+        "MOVE DATA AT P1 TO S.",
+        "MOVE DATA(1:2) AT P1 TO S.",
+        "MOVE DATA AT P1 AS T1 TO S.",
+        "MOVE P1::DATA(1:2) TO S.",
+        "MOVE P1 AS T1::C1 TO S.",
+    ] {
         let source = format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P1 POINTER.\n01 S PIC X(8).\n\
-             LINKAGE SECTION.\n01 BUFF1 PIC X(8).\nPROCEDURE DIVISION.\n{procedure}\n"
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T1 TYPEDEF.\n 05 C1 PIC X(8).\n\
+             01 P1 POINTER.\n01 S PIC X(8).\nLINKAGE SECTION.\n01 BUFF1 PIC X(8).\nPROCEDURE DIVISION.\n{procedure}\n"
         );
-        let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
-        if procedure.contains("::") {
-            let errors = lowered_source(&source).unwrap_err();
-            assert!(errors.iter().any(|e| e.contains("GUID-EFD3A9F2")), "{errors:?}");
-        } else if results.valid {
-            assert!(lowered_source(&source).is_err(), "{procedure}");
-        }
+        let errors = lowered_source(&source).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("GUID-EFD3A9F2") && e.contains("6fVuN8Enwj7ZJXsKAYELdw")), "{procedure}: {errors:?}");
     }
 }
 

@@ -639,6 +639,25 @@ final class CobolSql {
         boolean binaryFloats;
     }
 
+    /** `OracleSqlda`: the SQLDA of Oracle dynamic SQL Method 4. */
+    static final class OracleSqlda {
+        Place room;
+        Place found;
+        long dimension;
+        Place value;
+        Place fmt;
+        Place vlen;
+        Place fmtLen;
+        Place kind;
+        Place indicator;
+        Place name;
+        Place nameMax;
+        Place nameLen;
+        Place indicatorName;
+        Place indicatorNameMax;
+        Place indicatorNameLen;
+    }
+
     /** `OracleOptions` */
     static final class OracleOptions {
         String mode = "Oracle";
@@ -687,10 +706,10 @@ final class CobolSql {
         boolean describesAnsiIsInput;
         Object usingAnsi;
         Object intoAnsi;
-        Object describesOracle;
+        OracleSqlda describesOracle;
         boolean describesOracleIsBind;
-        Object usingOracle;
-        Object intoOracle;
+        OracleSqlda usingOracle;
+        OracleSqlda intoOracle;
         Host context;
         String sourceFile;
         int sourceLine;
@@ -965,6 +984,27 @@ final class CobolSql {
             return n;
         }
 
+        OracleSqlda oracleSqlda(Object o) {
+            Map<String, Object> m = object(o);
+            OracleSqlda d = new OracleSqlda();
+            d.room = place(m.get("room"));
+            d.found = place(m.get("found"));
+            d.dimension = integer(m.get("dimension"));
+            d.value = place(m.get("value"));
+            d.fmt = place(m.get("fmt"));
+            d.vlen = place(m.get("vlen"));
+            d.fmtLen = place(m.get("fmt_len"));
+            d.kind = place(m.get("kind"));
+            d.indicator = place(m.get("indicator"));
+            d.name = place(m.get("name"));
+            d.nameMax = place(m.get("name_max"));
+            d.nameLen = place(m.get("name_len"));
+            d.indicatorName = place(m.get("indicator_name"));
+            d.indicatorNameMax = place(m.get("indicator_name_max"));
+            d.indicatorNameLen = place(m.get("indicator_name_len"));
+            return d;
+        }
+
         Descriptor descriptor(Object o) {
             Map<String, Object> m = object(o);
             Descriptor d = new Descriptor();
@@ -1078,11 +1118,11 @@ final class CobolSql {
             s.usingAnsi = m.get("using_ansi");
             s.intoAnsi = m.get("into_ansi");
             if (m.get("describes_oracle") != null) {
-                s.describesOracle = list(m.get("describes_oracle")).get(0);
+                s.describesOracle = oracleSqlda(list(m.get("describes_oracle")).get(0));
                 s.describesOracleIsBind = bool(list(m.get("describes_oracle")).get(1));
             }
-            s.usingOracle = m.get("using_oracle");
-            s.intoOracle = m.get("into_oracle");
+            s.usingOracle = m.get("using_oracle") == null ? null : oracleSqlda(m.get("using_oracle"));
+            s.intoOracle = m.get("into_oracle") == null ? null : oracleSqlda(m.get("into_oracle"));
             s.context = host(m.get("context"));
             if (m.get("source") != null) {
                 List<Object> f = list(m.get("source"));
@@ -2995,7 +3035,7 @@ final class CobolSql {
                 ansiDescribe(s);
             }
             if (s.describesOracle != null && code >= 0) {
-                oracleDescribe(s);
+                oracleDescribe(s, other == null ? "" : other, result.columns);
             }
             mapErrors(s, result.ending);
             tell(result, what, s);
@@ -4048,21 +4088,507 @@ final class CobolSql {
             }
         }
 
-        // -- the SQLDA of Oracle dynamic SQL Method 4 (sql.rs 2365-2715): not in Java yet ---------------------
+        // -- the SQLDA of Oracle dynamic SQL Method 4 ----------------------------------------------------------
 
-        /** `Executing::oracle_describe` */
-        void oracleDescribe(Sql s) {
-            throw notYet("DESCRIBE with an SQLDA of Oracle dynamic SQL Method 4: " + shortly(s.text));
+        /** `Executing::sqlda_value`: a number of the SQLDA of Oracle dynamic SQL Method 4, as an integer. */
+        BigInteger sqldaValue(Place p) {
+            BigInteger n = CobolDescription.toInteger(number(p));
+            if (n == null) {
+                throw wrong(m.name(p) + " is not an integer");
+            }
+            return n;
         }
 
-        /** `Executing::oracle_values` */
+        /** `Executing::sqlda_number`: the same, as the long which users of it want. */
+        long sqldaNumber(Place p) {
+            BigInteger n = sqldaValue(p);
+            if (n.compareTo(BigInteger.valueOf(Long.MIN_VALUE)) < 0 || n.compareTo(BigInteger.valueOf(Long.MAX_VALUE)) > 0) {
+                throw wrong(m.name(p) + " is too large");
+            }
+            return n.longValue();
+        }
+
+        /** `Executing::sqlda_room`: SQLDNUM, which has to be from 0 to the occurrences of the table of the SQLDA (Pro*COBOL Programmer's Guide 11-5). */
+        long sqldaRoom(OracleSqlda d) {
+            long room = sqldaNumber(d.room);
+            if (room < 0 || room > d.dimension) {
+                throw wrong("SQLDNUM is " + room + ", but it has to be from 0 to " + d.dimension + ", the number of occurrences of the table of the SQLDA (Pro*COBOL Programmer's Guide 11-5)");
+            }
+            return room;
+        }
+
+        /** `Executing::sqlda_put_name`: the name of the `j`th item into the buffer whose address is in `address`, which has `max` bytes, and its length (11-6, 11-9, 11-10). */
+        void sqldaPutName(Place address, Place max, Place length, long j, String name, String what) {
+            long most = sqldaNumber(max.occurrence(j));
+            long addr = sqldaNumber(address.occurrence(j));
+            if (most < 0) {
+                throw wrong(what + ": the length of its buffer is " + most);
+            }
+            byte[] bytes0 = name.getBytes(StandardCharsets.UTF_8);
+            if (bytes0.length > most) {
+                throw wrong("not supported: " + what + " is " + bytes0.length + " bytes, but its buffer has " + most + ": the manual does not tell what DESCRIBE puts there when the name is longer (Pro*COBOL Programmer's Guide 11-9)");
+            }
+            if (addr == 0) {
+                throw wrong(what + ": the address of its buffer is 0, and CALL \"SQLADR\" has not set it (Pro*COBOL Programmer's Guide 11-10)");
+            }
+            Place p = m.atNumberAddress(addr, (int) most, textKind(), what);
+            byte[] bytes = m.rawBytes(p);
+            System.arraycopy(bytes0, 0, bytes, 0, bytes0.length);
+            m.write(p, bytes);
+            setPlace(length.occurrence(j), whole(bytes0.length));
+        }
+
+        /** `Executing::method4_format`: the precision and scale of the conversion format string of item `j` of the SQLDA `d` of Method 4, "PP.+SS or PP.-SS", if SELDFMTL(j) or BNDDFMTL(j) is not zero (11-7, 11-8). Null if none. */
+        int[] method4Format(OracleSqlda d, long j, String prefix, int code) {
+            if (code != 7) {
+                return null;
+            }
+            long n = sqldaNumber(d.fmtLen.occurrence(j));
+            if (n == 0) {
+                return null;
+            }
+            String what = "the conversion format of " + prefix + "DFMT(" + j + ")";
+            long at = sqldaNumber(d.fmt.occurrence(j));
+            if (at <= 0) {
+                throw wrong(what + " has no address: CALL \"SQLADR\" has to set it (Pro*COBOL Programmer's Guide 11-7)");
+            }
+            if (n > Integer.MAX_VALUE) {
+                throw wrong(prefix + "DFMTL(" + j + ") is " + n);
+            }
+            Place p = m.atNumberAddress(at, (int) n, textKind(), what);
+            String text = lossy(m.bytes(p)).trim();
+            int dot = text.indexOf('.');
+            int[] parsed = null;
+            if (dot > 0 && dot + 1 < text.length()) {
+                char sign = text.charAt(dot + 1);
+                if (sign == '+' || sign == '-') {
+                    try {
+                        long pres = Long.parseLong(text.substring(0, dot));
+                        long sc = Long.parseLong(text.substring(dot + 2));
+                        if (pres >= 0 && pres <= 0xFFFFFFFFL && sc >= Integer.MIN_VALUE && sc <= Integer.MAX_VALUE && !(sign == '-' && sc == Integer.MIN_VALUE)) {
+                            parsed = new int[] {(int) pres, (int) (sign == '-' ? -sc : sc)};
+                        }
+                    } catch (NumberFormatException e) {
+                        parsed = null;
+                    }
+                }
+            }
+            if (parsed == null) {
+                throw wrong(what + " is " + debug(text) + ", which is not PP.+SS or PP.-SS (Pro*COBOL Programmer's Guide 11-7)");
+            }
+            return parsed;
+        }
+
+        /** `method4_type` of sql.rs: the external datatype of a buffer of Oracle dynamic SQL Method 4, with the kind of its `len` bytes (Table 11-2 on 11-12). */
+        static CobolDescription.Pair<External, CobolDescription.Kind> method4Type(int code, int len, String field, int[] format) {
+            switch (code) {
+                case 7 -> {
+                    if (format == null) {
+                        throw wrong("not supported: the external datatype 7 (DECIMAL) in " + field + " without a conversion format string, which gives its precision and scale (Pro*COBOL Programmer's Guide 11-7, 11-8)");
+                    }
+                    int precision = format[0];
+                    int scale = format[1];
+                    if (scale < 0 || scale > precision || precision < 1 || precision > 38) {
+                        throw wrong(String.format(Locale.ROOT, "not supported: the format %02d.%+03d of %s, which is no PIC S9(n)V9(m) COMP-3 (Pro*COBOL Programmer's Guide 11-7, 11-12)", precision, scale, field));
+                    }
+                    if (len != precision / 2 + 1) {
+                        throw wrong(field + ": a packed decimal of " + precision + " digits has " + (precision / 2 + 1) + " bytes, not " + len);
+                    }
+                    External e = new External();
+                    e.kind = ExternalType.DECIMAL;
+                    e.precision = (long) precision;
+                    e.scale = (long) scale;
+                    CobolDescription.Kind k = new CobolDescription.Kind(CobolDescription.Kind.Is.NUMBER,
+                            new CobolDescription.NumberKind("Packed", null, false, precision, scale, true, "Ascii"), null, false);
+                    return new CobolDescription.Pair<>(e, k);
+                }
+                case 2 -> {
+                    return textExternal(ExternalType.NUMBER);
+                }
+                case 6 -> {
+                    return textExternal(ExternalType.VARNUM);
+                }
+                case 9 -> {
+                    return textExternal(ExternalType.VARCHAR);
+                }
+                case 11 -> {
+                    return textExternal(ExternalType.ROWID);
+                }
+                case 12 -> {
+                    return textExternal(ExternalType.DATE);
+                }
+                case 15 -> {
+                    return textExternal(ExternalType.VARRAW);
+                }
+                case 23 -> {
+                    return textExternal(ExternalType.RAW);
+                }
+                case 24 -> {
+                    return textExternal(ExternalType.LONG_RAW);
+                }
+                case 94 -> {
+                    return textExternal(ExternalType.LONG_VARCHAR);
+                }
+                case 95 -> {
+                    return textExternal(ExternalType.LONG_VARRAW);
+                }
+                case 4 -> {
+                    String floating;
+                    if (len == 4) {
+                        floating = "Short";
+                    } else if (len == 8) {
+                        floating = "Long";
+                    } else {
+                        throw wrong("not supported: " + field + " is " + len + " for the external datatype 4 (FLOAT), which is COMP-1 or COMP-2: 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)");
+                    }
+                    External e = new External();
+                    e.kind = ExternalType.FLOAT;
+                    return new CobolDescription.Pair<>(e, new CobolDescription.Kind(CobolDescription.Kind.Is.FLOATING, null, floating, false));
+                }
+                case 5, 97 -> throw wrong("not supported: the external datatype " + code + " in " + field + ", which is \"for use in an EXEC SQL VAR statement only\" (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)");
+                case 68 -> throw wrong("not supported: the external datatype 68 (UNSIGNED) in " + field + ", which Table 11-2 on 11-12 has as \"not supported\"");
+                case 91 -> throw wrong("not supported: the external datatype 91 (DISPLAY) in " + field + ": its scale is not in the SQLDA of Method 4, whose conversion format strings are only for packed decimals (Pro*COBOL Programmer's Guide 11-7, 11-12)");
+                default -> throw wrong("not supported: the external datatype " + code + " in " + field + " (Pro*COBOL Programmer's Guide, Table 11-2 on 11-12)");
+            }
+        }
+
+        private static CobolDescription.Pair<External, CobolDescription.Kind> textExternal(ExternalType kind) {
+            External e = new External();
+            e.kind = kind;
+            return new CobolDescription.Pair<>(e, textKind());
+        }
+
+        /** `oracle_binds` of sql.rs: the placeholders of a dynamic SQL statement for Oracle dynamic SQL Method 4, with the name of their indicator if any (Pro*COBOL Programmer's Guide 11-9); and whether it has RETURNING ... INTO, which Method 4 does not support (11-1). */
+        static CobolDescription.Pair<List<CobolDescription.Pair<String, String>>, Boolean> oracleBinds(String text) {
+            char[] b = text.toCharArray();
+            List<CobolDescription.Pair<String, String>> inputs = new ArrayList<>();
+            boolean strange = false;
+            boolean returning = false;
+            int depth = 0;
+            int i = 0;
+            while (i < b.length) {
+                char c = b[i];
+                if (c == '\'' || c == '"') {
+                    char quote = c;
+                    i++;
+                    while (i < b.length) {
+                        if (b[i] == quote) {
+                            if (i + 1 < b.length && b[i + 1] == quote) {
+                                i += 2;
+                                continue;
+                            }
+                            i++;
+                            break;
+                        }
+                        i++;
+                    }
+                } else if (c == '-' && i + 1 < b.length && b[i + 1] == '-') {
+                    while (i < b.length && b[i] != '\n') {
+                        i++;
+                    }
+                } else if (c == '/' && i + 1 < b.length && b[i + 1] == '*') {
+                    i += 2;
+                    while (i + 1 < b.length && !(b[i] == '*' && b[i + 1] == '/')) {
+                        i++;
+                    }
+                    i += 2;
+                } else if (c == '(') {
+                    depth++;
+                    i++;
+                } else if (c == ')') {
+                    depth = Math.max(0, depth - 1);
+                    i++;
+                } else if (c == ':' && i + 1 < b.length && oracleIsNameStart(b[i + 1])) {
+                    CobolDescription.Pair<String, Integer> n = oracleNameFrom(b, i + 1);
+                    String name = n.first;
+                    int end = n.second;
+                    if (returning) {
+                        strange = true;
+                    } else {
+                        // An indicator right after the name, without a space, is not another placeholder.
+                        String indicator = null;
+                        if (end < b.length && b[end] == ':' && end + 1 < b.length && oracleIsNameStart(b[end + 1])) {
+                            CobolDescription.Pair<String, Integer> ind = oracleNameFrom(b, end + 1);
+                            indicator = ind.first;
+                            end = ind.second;
+                        }
+                        inputs.add(new CobolDescription.Pair<>(name, indicator));
+                    }
+                    i = end;
+                } else if (c == '?') {
+                    if (returning) {
+                        strange = true;
+                    } else {
+                        inputs.add(new CobolDescription.Pair<>("?", null));
+                    }
+                    i++;
+                } else if (c < 128 && (Character.isLetter(c) || c == '_')) {
+                    int end = i;
+                    while (end < b.length && b[end] < 128 && (Character.isLetterOrDigit(b[end]) || b[end] == '_')) {
+                        end++;
+                    }
+                    String word = new String(b, i, end - i).toUpperCase(Locale.ROOT);
+                    if (depth == 0 && (word.equals("RETURNING") || word.equals("RETURN"))) {
+                        returning = true;
+                    }
+                    i = end;
+                } else {
+                    i++;
+                }
+            }
+            return new CobolDescription.Pair<>(inputs, strange);
+        }
+
+        private static boolean oracleIsNameStart(char c) {
+            return c < 128 && (Character.isLetter(c) || c == '_' || c == '$' || c == '#');
+        }
+
+        private static boolean oracleIsWord(char c) {
+            return c < 128 && (Character.isLetterOrDigit(c) || c == '_' || c == '$' || c == '#' || c == '-');
+        }
+
+        private static CobolDescription.Pair<String, Integer> oracleNameFrom(char[] b, int from) {
+            int end = from;
+            while (end < b.length && oracleIsWord(b[end])) {
+                end++;
+            }
+            String name = new String(b, from, end - from);
+            int len = name.length();
+            while (len > 0 && name.charAt(len - 1) == '-') {
+                len--;
+            }
+            return new CobolDescription.Pair<>(name.substring(0, len), end);
+        }
+
+        /** `Executing::oracle_describe`: what DESCRIBE puts into the SQLDA of Oracle dynamic SQL Method 4 (Pro*COBOL Programmer's Guide 11-4 to 11-10, 11-19 to 11-27). */
+        void oracleDescribe(Sql s, String text, List<CobolDescription.Column> columns) {
+            OracleSqlda d = s.describesOracle;
+            long room = sqldaRoom(d);
+            if (s.describesOracleIsBind) {
+                CobolDescription.Pair<List<CobolDescription.Pair<String, String>>, Boolean> b = oracleBinds(text);
+                List<CobolDescription.Pair<String, String>> names = b.first;
+                if (b.second) {
+                    throw wrong("not supported: DESCRIBE BIND VARIABLES FOR " + shortly(text) + ": Oracle dynamic SQL Method 4 does not support DML RETURNING (Pro*COBOL Programmer's Guide 11-1)");
+                }
+                long found = names.size();
+                setPlace(d.found, whole(found > room ? -found : found));
+                for (int i = 0; i < names.size() && i < room; i++) {
+                    long j = i + 1;
+                    CobolDescription.Pair<String, String> name = names.get(i);
+                    sqldaPutName(d.name, d.nameMax, d.nameLen, j, name.first, "the name of a bind variable");
+                    // "DESCRIBE BIND VARIABLES sets the table of datatype codes to zeros" (11-11).
+                    setPlace(d.kind.occurrence(j), whole(0));
+                    if (d.indicatorName != null && d.indicatorNameMax != null && d.indicatorNameLen != null) {
+                        if (name.second != null) {
+                            sqldaPutName(d.indicatorName, d.indicatorNameMax, d.indicatorNameLen, j, name.second, "the name of an indicator variable");
+                        } else {
+                            setPlace(d.indicatorNameLen.occurrence(j), whole(0));
+                        }
+                    }
+                }
+                return;
+            }
+            if (columns == null) {
+                throw wrong("the description of the input needs an answer with `columns` for " + shortly(s.text));
+            }
+            int found = columns.size();
+            setPlace(d.found, whole(found > room ? -found : found));
+            for (int i = 0; i < columns.size() && i < room; i++) {
+                long j = i + 1;
+                CobolDescription.Column c = columns.get(i);
+                CobolDescription.OracleColumn o = c.oracle;
+                if (o == null) {
+                    throw wrong("the description of the input needs `oracle-type` and `oracle-length` for the column " + c.name + " of " + shortly(s.text)
+                            + ", which DESCRIBE SELECT LIST puts into the SQLDA (Pro*COBOL Programmer's Guide 11-11, Table 11-1)");
+                }
+                if (o.nullable == null) {
+                    throw wrong("the description of the input needs `nullable` for the column " + c.name + " of " + shortly(s.text)
+                            + ", which DESCRIBE SELECT LIST puts in the high bit of SELDVTYP (Pro*COBOL Programmer's Guide 11-15)");
+                }
+                sqldaPutName(d.name, d.nameMax, d.nameLen, j, c.name, "the name of a select-list item");
+                int code = o.kind & 0x7FFF;
+                int typed = o.nullable != 0 ? code | 0x8000 : code;
+                setPlace(d.kind.occurrence(j), whole((short) typed));
+                long length;
+                if (o.kind == 2) {
+                    if (o.precision == null || o.scale == null) {
+                        throw wrong("the description of the input needs `precision` and `scale` for the NUMBER column " + c.name + " of " + shortly(s.text)
+                                + ", which DESCRIBE SELECT LIST puts into SELDVLN for SQLPRC (Pro*COBOL Programmer's Guide 11-7, 11-14)");
+                    }
+                    length = ((o.precision & 0xFF) << 8) | (o.scale & 0xFF);
+                } else {
+                    length = o.length;
+                }
+                setPlace(d.vlen.occurrence(j), whole(length));
+            }
+        }
+
+        /** `Executing::oracle_values`: the bind values which the SQLDA `d` addresses, for OPEN or EXECUTE of the prepared statement `text` (Pro*COBOL Programmer's Guide 11-6, 11-7, 11-11 to 11-13). */
         List<CobolDescription.Pair<String, String>> oracleValues(Sql s, String text, Long rows) {
-            throw notYet("USING DESCRIPTOR with an SQLDA of Oracle dynamic SQL Method 4: " + shortly(s.text));
+            OracleSqlda d = s.usingOracle;
+            long room = sqldaRoom(d);
+            CobolDescription.Pair<List<CobolDescription.Pair<String, String>>, Boolean> b = oracleBinds(text);
+            List<CobolDescription.Pair<String, String>> names = b.first;
+            if (b.second) {
+                throw wrong("not supported: " + shortly(text) + " has RETURNING ... INTO: Oracle dynamic SQL Method 4 does not support DML RETURNING (Pro*COBOL Programmer's Guide 11-1)");
+            }
+            if (names.size() != room) {
+                throw wrong("not supported: " + shortly(text) + " has " + names.size() + " bind variables, but SQLDNUM is " + room
+                        + ": the manual does not tell what happens then (Pro*COBOL Programmer's Guide 11-5, 11-6)");
+            }
+            long elements = rows == null ? 1 : rows;
+            List<CobolDescription.Pair<String, String>> out = new ArrayList<>();
+            for (long j = 1; j <= room; j++) {
+                String name = names.get((int) (j - 1)).first;
+                int code = (int) (sqldaValue(d.kind.occurrence(j)).longValue() & 0x7FFF);
+                long len = sqldaNumber(d.vlen.occurrence(j));
+                if (len < 0) {
+                    throw wrong("BNDDVLN(" + j + ") is " + len);
+                }
+                long addr = sqldaNumber(d.value.occurrence(j));
+                long indAddr = sqldaNumber(d.indicator.occurrence(j));
+                for (long n = 1; n <= elements; n++) {
+                    String shown = rows != null ? ":" + name + "(" + n + ")" : ":" + name;
+                    long at = addr + (n - 1) * len;
+                    long indAt = indAddr == 0 ? 0 : indAddr + (n - 1) * 4;
+                    boolean isNull = false;
+                    if (indAt != 0) {
+                        Place p = m.atNumberAddress(indAt, 4, wholeBinary(9), "the indicator of a bind variable");
+                        isNull = sqldaValue(p).compareTo(BigInteger.valueOf(-1)) == 0;
+                    }
+                    String value;
+                    if (isNull) {
+                        value = null;
+                    } else {
+                        String what = "the data buffer of the bind variable " + name;
+                        if (at <= 0) {
+                            throw wrong(what + " has no address in BNDDV(" + j + "): CALL \"SQLADR\" has to set it (Pro*COBOL Programmer's Guide 11-6)");
+                        }
+                        value = switch (code) {
+                            // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96) (Table 11-2 on 11-12).
+                            case 1, 8, 96 -> {
+                                Place p = m.atNumberAddress(at, (int) len, textKind(), what);
+                                yield hostText(new HostValue(p, null, null));
+                            }
+                            case 3 -> {
+                                int size = (int) len;
+                                int digits;
+                                switch (size) {
+                                    case 2 -> digits = 4;
+                                    case 4 -> digits = 9;
+                                    case 8 -> digits = 18;
+                                    default -> throw wrong("not supported: BNDDVLN(" + j + ") is " + len + " for the external datatype 3 (INTEGER), which has to be the size of PIC S9(n) COMP: 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)");
+                                }
+                                Place p = m.atNumberAddress(at, size, wholeBinary(digits), what);
+                                yield CobolDescription.written(number(p));
+                            }
+                            default -> {
+                                CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "BNDDVTYP(" + j + ")", method4Format(d, j, "BND", code));
+                                Place p = m.atNumberAddress(at, (int) len, t.second, what);
+                                Host h = new Host();
+                                h.name = name;
+                                h.value = new HostValue(p, null, null);
+                                h.external = t.first;
+                                String v = hostValue(h);
+                                yield v == null ? "" : v;
+                            }
+                        };
+                    }
+                    out.add(new CobolDescription.Pair<>(shown, value));
+                }
+            }
+            return out;
         }
 
-        /** `Executing::oracle_put_row` */
+        /** `Executing::oracle_put_row`: puts a row into the buffers which the SQLDA `d` of Oracle dynamic SQL Method 4 addresses, for FETCH (Pro*COBOL Programmer's Guide 11-6 to 11-9, 11-27, 11-28). */
         boolean oraclePutRow(Sql s, Long occurrence, List<CobolDescription.Cell> row) {
-            throw notYet("FETCH ... USING DESCRIPTOR with an SQLDA of Oracle dynamic SQL Method 4: " + shortly(s.text));
+            OracleSqlda d = s.intoOracle;
+            long room = sqldaRoom(d);
+            if (row.size() != room) {
+                throw wrong("a row in the description of the input has " + row.size() + " values, but SQLDNUM is " + room + ": " + shortly(s.text));
+            }
+            long nRow = occurrence == null ? 1 : occurrence;
+            for (long j = 1; j <= room; j++) {
+                CobolDescription.Cell cell = row.get((int) (j - 1));
+                String what = "select-list item " + j;
+                int bits = sqldaValue(d.kind.occurrence(j)).intValue() & 0xFFFF;
+                if ((bits & 0x8000) != 0) {
+                    throw wrong("not supported: SELDVTYP(" + j + ") has the high-order bit of the NULL status set, which SQLNUL has to clear before a FETCH (Pro*COBOL Programmer's Guide 11-8, 11-15)");
+                }
+                int code = bits & 0x7FFF;
+                long len = sqldaNumber(d.vlen.occurrence(j));
+                if (len < 0) {
+                    throw wrong("SELDVLN(" + j + ") is " + len);
+                }
+                long addr = sqldaNumber(d.value.occurrence(j));
+                long indAddr = sqldaNumber(d.indicator.occurrence(j));
+                long at = addr + (nRow - 1) * len;
+                long indAt = indAddr == 0 ? 0 : indAddr + (nRow - 1) * 4;
+                BigInteger truncated = null;
+                if (cell.is == CobolDescription.Cell.Is.VALUE) {
+                    CobolDescription.Value value = cell.value;
+                    if (at <= 0) {
+                        throw wrong(what + " has no address in SELDV(" + j + "): CALL \"SQLADR\" has to set it (Pro*COBOL Programmer's Guide 11-6)");
+                    }
+                    switch (code) {
+                        // The external datatypes which are characters: VARCHAR2 (1), LONG (8) and CHARF (96). "Oracle, using the lengths stored
+                        // in SELDVLN, left-justifies CHAR or VARCHAR2 data, and right-justifies NUMBER data" (11-28).
+                        case 1, 8, 96 -> {
+                            String text;
+                            boolean right;
+                            if (value.isText()) {
+                                text = value.text;
+                                right = false;
+                            } else if (value.isNumber()) {
+                                text = CobolDescription.written(value.number);
+                                right = true;
+                            } else {
+                                throw wrong("not supported: bytes for " + what + ", which is of the external datatype " + code + " (Pro*COBOL Programmer's Guide 11-12)");
+                            }
+                            int size = (int) len;
+                            CobolDescription.Pair<String, Integer> cut = cutText(text, size, what);
+                            byte[] tail = hostBytes(cut.first, what);
+                            byte[] bytes = new byte[size];
+                            Arrays.fill(bytes, (byte) ' ');
+                            if (right) {
+                                System.arraycopy(tail, 0, bytes, size - tail.length, tail.length);
+                            } else {
+                                System.arraycopy(tail, 0, bytes, 0, tail.length);
+                            }
+                            if (cut.second > size) {
+                                truncated = BigInteger.valueOf(cut.second);
+                            }
+                            Place p = m.atNumberAddress(at, size, textKind(), what);
+                            m.write(p, bytes);
+                        }
+                        case 3 -> {
+                            int size = (int) len;
+                            int digits;
+                            switch (size) {
+                                case 2 -> digits = 4;
+                                case 4 -> digits = 9;
+                                case 8 -> digits = 18;
+                                default -> throw wrong("not supported: SELDVLN(" + j + ") is " + len + " for the external datatype 3 (INTEGER), which has to be the size of PIC S9(n) COMP: 2, 4 or 8 bytes (Pro*COBOL Programmer's Guide 11-12)");
+                            }
+                            Place p = m.atNumberAddress(at, size, wholeBinary(digits), what);
+                            give(what, p, value);
+                        }
+                        default -> {
+                            CobolDescription.Pair<External, CobolDescription.Kind> t = method4Type(code, (int) len, "SELDVTYP(" + j + ")", method4Format(d, j, "SEL", code));
+                            Place p = m.atNumberAddress(at, (int) len, t.second, what);
+                            setExternalHost(what, p, t.first, value);
+                        }
+                    }
+                }
+                if (indAt != 0) {
+                    long v = cell.is == CobolDescription.Cell.Is.NULL ? -1 : truncated == null ? 0 : truncated.longValue();
+                    Place p = m.atNumberAddress(indAt, 4, wholeBinary(9), "the indicator of " + what);
+                    setPlace(p, whole(v));
+                } else if (cell.is == CobolDescription.Cell.Is.NULL) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /**

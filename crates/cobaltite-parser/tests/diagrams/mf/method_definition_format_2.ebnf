@@ -1,0 +1,15 @@
+id: method_definition_format_2
+page: Compilation Groups, method definition format 2, of the English pages of Visual COBOL 11.0 (x4djAaCMq5YtlgJAcp8q~Q) and 12.0 (_cdi6HjLoEw9PYM6Cg2uvA)
+versions: 11.0-12.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+icons: NET | the mark .NET on the frame of format 2
+note: format 2 of the method definition of HRLHLHPDZ116IMG of the Japanese pages of 3.0 to 11.0 (HRLHLHPDF101), drawn in an image of its own.
+before: accepted | the Japanese pages of 3.0 to 11.0 draw the same format 2 in HRLHLHPDZ116IMG (HRLHLHPDF101)
+---
+<NET: [ { ID | IDENTIFICATION } DIVISION "." ]
+  OPERATOR-ID "." { "=" | "<>" | ">" | ">=" | "<" | "<=" | "+" | "-" | "*" | "/" | B-AND | B-OR | B-XOR | IMPLICIT | EXPLICIT } "."
+  [ environment-division ] [ data-division ] [ procedure-division ]
+  END OPERATOR ".">

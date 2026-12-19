@@ -171,7 +171,7 @@ enum Kind {
     Array,
     Ordered { is_sorted: bool },
     Bag,
-    Set { identity: bool, capacity: Option<usize> },
+    Set { identity: bool },
     /// A Dictionary or IdentityDictionary, "ofValues", whose elements here are the keys, or
     /// "ofAssociations", whose elements are the associations.
     Dictionary { associations: bool, identity: bool },
@@ -183,8 +183,15 @@ fn elements_of(library: &Library) -> Option<(Vec<Option<usize>>, Kind, Option<Te
     match library {
         Library::Array { elements, values } => Some((elements.clone(), Kind::Array, *values)),
         Library::Ordered { elements, values, sorted, .. } => Some((elements.iter().map(|&e| Some(e)).collect(), Kind::Ordered { is_sorted: sorted.is_some() }, *values)),
-        Library::Bag { elements, values } => Some((elements.iter().map(|&e| Some(e)).collect(), Kind::Bag, *values)),
-        Library::Set { elements, capacity, identity, values } => Some((elements.iter().map(|&e| Some(e)).collect(), Kind::Set { identity: *identity, capacity: *capacity }, *values)),
+        Library::Bag { elements, counts, values, .. } => {
+            // Each element as many times as it holds it, as "do" passes them.
+            let mut expanded = Vec::new();
+            for (&e, &c) in elements.iter().zip(counts.iter()) {
+                expanded.extend(std::iter::repeat(Some(e)).take(c.max(0) as usize));
+            }
+            Some((expanded, Kind::Bag, *values))
+        }
+        Library::Set { elements, identity, values, .. } => Some((elements.iter().map(|&e| Some(e)).collect(), Kind::Set { identity: *identity }, *values)),
         Library::Dictionary { entries, identity, .. } => Some((entries.iter().map(|&(k, _)| Some(k)).collect(), Kind::Dictionary { associations: false, identity: *identity }, None)),
         Library::Associations { pairs, identity, .. } => Some((pairs.iter().map(|&p| Some(p)).collect(), Kind::Dictionary { associations: true, identity: *identity }, None)),
         _ => None,
@@ -673,21 +680,26 @@ impl Iteration {
                         give_copy(h, name, Species::Ordered { capacity: len, is_sorted }, kept, len, values)
                     }
                     Kind::Bag => {
-                        let made = h.new_library(Library::Bag { elements: kept.into_iter().map(|e| e.expect("an element")).collect(), values }, false);
+                        // "select" and "reject" of collectn.cbl: "copyEmpty" of the size of this
+                        // one, then "add" of each element which it keeps.
+                        let mut made_elements = Vec::new();
+                        let mut counts = Vec::new();
+                        let mut table = super::Table::new(len);
+                        for e in kept.into_iter().map(|e| e.expect("an element")) {
+                            super::bag_add(&*h, name, &mut table, &mut made_elements, &mut counts, e, 1, "a Bag")?;
+                        }
+                        let made = h.new_library(Library::Bag { elements: made_elements, counts, values, table }, false);
                         h.give_object(name, Some(made))
                     }
-                    Kind::Set { identity, capacity } => {
+                    Kind::Set { identity } => {
                         // "add" of an element which is there leaves the set as it is.
+                        let which = if identity { "an IdentitySet" } else { "a ValueSet" };
                         let mut members: Vec<usize> = Vec::new();
-                        {
-                            let equal = equality_in(&*h, name, identity, values);
-                            for e in kept.into_iter().flatten() {
-                                if first_of(&members, Some(e), &equal)?.is_none() {
-                                    members.push(e);
-                                }
-                            }
+                        let mut table = super::Table::new(len);
+                        for e in kept.into_iter().flatten() {
+                            super::set_insert(&*h, name, &mut table, &mut members, e, identity, which)?;
                         }
-                        let made = h.new_library(Library::Set { elements: members, capacity, identity, values }, false);
+                        let made = h.new_library(Library::Set { elements: members, identity, values, table }, false);
                         h.give_object(name, Some(made))
                     }
                 }

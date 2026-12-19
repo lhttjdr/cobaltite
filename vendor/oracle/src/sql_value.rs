@@ -148,6 +148,9 @@ pub struct SqlValue<'a> {
     native_type: NativeType,
     oratype: Option<OracleType>,
     pub(crate) array_size: u32,
+    /// It is an array bound to a PL/SQL table (`Statement::bind_array`): the `isArray` flag of
+    /// `dpiConn_newVar`.
+    is_array: bool,
     pub(crate) buffer_row_index: BufferRowIndex,
     keep_bytes: Vec<u8>,
     keep_dpiobj: DpiObject,
@@ -168,6 +171,7 @@ impl SqlValue<'_> {
             native_type: NativeType::Int64,
             oratype: None,
             array_size,
+            is_array: false,
             buffer_row_index: BufferRowIndex::Owned(0),
             keep_bytes: Vec::new(),
             keep_dpiobj: DpiObject::null(),
@@ -182,6 +186,20 @@ impl SqlValue<'_> {
         array_size: u32,
     ) -> SqlValue<'static> {
         SqlValue::new(conn, LobBindType::Locator, query_params, array_size)
+    }
+
+    /// A variable of `size` elements, as an array of `oratype`, to bind to a PL/SQL table
+    /// (`Statement::bind_array`).
+    pub(crate) fn for_array_bind(
+        conn: Conn,
+        query_params: QueryParams,
+        oratype: &OracleType,
+        size: u32,
+    ) -> Result<SqlValue<'static>> {
+        let mut val = SqlValue::new(conn, LobBindType::Locator, query_params, size);
+        val.is_array = true;
+        val.init_handle(oratype)?;
+        Ok(val)
     }
 
     pub(crate) fn for_column(
@@ -222,6 +240,7 @@ impl SqlValue<'_> {
             native_type: param.native_type,
             oratype: Some(oratype.clone()),
             array_size: 0,
+            is_array: false,
             buffer_row_index: BufferRowIndex::Owned(0),
             keep_bytes: Vec::new(),
             keep_dpiobj: DpiObject::null(),
@@ -292,7 +311,7 @@ impl SqlValue<'_> {
                 self.array_size,
                 param.size,
                 param.size_is_byte,
-                0,
+                if self.is_array { 1 } else { 0 },
                 object_type_handle,
                 &mut handle,
                 &mut data,
@@ -310,6 +329,36 @@ impl SqlValue<'_> {
             }
         }
         Ok(true)
+    }
+
+    /// Sets element `pos` (from 0) of an array bound to a PL/SQL table, `None` for NULL.
+    pub(crate) fn set_array_element(&mut self, pos: u32, value: Option<&str>) -> Result<()> {
+        self.buffer_row_index = BufferRowIndex::Owned(pos);
+        match value {
+            None => self.set_null(),
+            Some(v) => self.set_string_unchecked(v),
+        }
+    }
+
+    /// Tells OCI how many elements of the array are bound (`dpiVar_setNumElementsInArray`):
+    /// for an array bound to a PL/SQL table, the number of elements of the table.
+    pub(crate) fn set_array_len(&self, len: u32) -> Result<()> {
+        chkerr!(self.ctxt(), dpiVar_setNumElementsInArray(self.handle()?, len));
+        Ok(())
+    }
+
+    /// The elements which the PL/SQL table bound as an array has after `execute`, as many as
+    /// OCI returned (`dpiVar_getNumElementsInArray`), each `None` for NULL.
+    pub(crate) fn array_elements(&mut self) -> Result<Vec<Option<String>>> {
+        let mut n: u32 = 0;
+        chkerr!(self.ctxt(), dpiVar_getNumElementsInArray(self.handle()?, &mut n));
+        let mut out = Vec::with_capacity(n as usize);
+        for i in 0..n {
+            self.buffer_row_index = BufferRowIndex::Owned(i);
+            out.push(if self.is_null()? { None } else { Some(self.get::<String>()?) });
+        }
+        self.buffer_row_index = BufferRowIndex::Owned(0);
+        Ok(out)
     }
 
     pub(crate) fn fix_internal_data(&mut self) -> Result<()> {
@@ -905,6 +954,7 @@ impl SqlValue<'_> {
                 native_type: self.native_type.clone(),
                 oratype: self.oratype.clone(),
                 array_size: self.array_size,
+                is_array: self.is_array,
                 buffer_row_index: BufferRowIndex::Owned(self.buffer_row_index()),
                 keep_bytes: Vec::new(),
                 keep_dpiobj: DpiObject::null(),
@@ -1375,6 +1425,7 @@ impl SqlValue<'_> {
             native_type: self.native_type.clone(),
             oratype: self.oratype.clone(),
             array_size: self.array_size,
+            is_array: self.is_array,
             buffer_row_index: BufferRowIndex::Owned(0),
             keep_bytes: Vec::new(),
             keep_dpiobj: DpiObject::null(),

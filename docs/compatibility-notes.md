@@ -23,13 +23,20 @@ its own is a version (`MF:NE4.0`), and a level with products stands for the late
 
 For Micro Focus, the grammar follows the Language References which are here (see the last column) where they were read: the 586 boxes of dialects, with their icons, and the rules which the grammar cites. For 3.0 to 11.0 every diagram is compared with the grammar (below), so their syntax is after the manual; before 3.0 it stays "in part". Why the cells of these rows are ◐, the notes ⁴ to ⁶ tell.
 
-For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. Missing books (as of 2026-12-17):
+For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is here. 12.0 has its Language Reference in English (`visual-cobol-12.0-en`, 935 topics).
 
-- `MF:1` to `MF:10`: every Language Reference before Object COBOL 4.1, COBOL 3.2 included.
-- Server Express 1.0: its Language Reference; no source here names its level (HRCDRHCDIR4E puts Server Express 4.0 to 5.1 at 12).
-- `MF:12`: those of Net Express 5.1 and of Server Express 4.0 (but SP2), 5.0 and 5.1 but some pages. That of Net Express 5.0 is here, 418 pages.
-- `MF:13` to `MF:15`: those of Net Express 5.1 with WrapPacks, 6.0 (some pages are here) and Visual COBOL R1.
-- `MF:16` to `MF:18`: those of Visual COBOL R3 and 2.x, but Enterprise Developer 2.1 in English (426 pages) and the reserved words of Enterprise Developer 2.2 in Japanese, whose whole Language Reference is on the site of amc (`ED22`) and not yet downloaded.
+The Language References before 3.0, checked on 2026-12-19. In all of them the syntax diagrams are GIF images or scans, not text as in 3.0 on; none is transcribed into specifications yet:
+
+- `MF:1`: LEVEL II COBOL, the Language Reference in two scans (`level-ii-cobol/`: February 1984, May 1985). The OCR text of the diagrams is garbled.
+- `MF:2` to `MF:9`: no Language Reference here, nor found in the archives searched (see the README of `reference/`). Only the reserved words of levels 1 to 10, from the HP MPE/iX 5.0 reprint of COBOL for UNIX (`cobol-for-unix-hp-mpeix-5.0/`, a few pages).
+- `MF:OC4.1` (level 10): `object-cobol-4.1/` has the chapters of the Language Reference (37 pages), with 210 of the 520 diagram images; `object-cobol-developer-suite-4.1.40/` 27 pages and 134 of 521 images; `object-cobol-4.1.20-unix/` 18 pages and 1 of 315; `object-cobol-developer-suite-4.2/` 7 pages.
+- `MF:NE3.0`, `MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2` (level 11): `net-express-3.0/` 27 pages and none of the 525 images; `net-express-3.1/` 28 pages and 50 of 389; `server-express-2.0/` 28 pages and 68 of 390; `server-express-2.2-sp1/` 27 pages and none of the 389; `server-express-2.2-ja/` the whole Language Reference (118 pages, 544 pictures).
+- `MF:NE4.0`, `MF:NE5.0`, `MF:NE5.1`, `MF:SX4.0SP1`, `MF:SX4.0SP2`, `MF:SX5.0` (level 12): `net-express-4.0/` 26 pages and 3 of 378 images; `net-express-5.0/` 418 pages, the images not here; `net-express-5.0-ja/lrpubb.pdf` (Japanese, 222 pages); `net-express-5.1-wp1/` the whole Language Reference (832 pages, the images as links to Rocket's site); `server-express-4.0-sp1/` the whole Language Reference (395 pages) with the diagram images its pages refer to; `server-express-4.0-sp1-ja/` the whole one in Japanese (119 pages, 432 pictures, 9 missing); `server-express-4.0-sp2/` in English and in Japanese (`classic/lr…`); `server-express-5.0/` 406 pages and 3 of 454 images; `server-express-5.0-ja/` and `server-express-5.1-ja/` the whole ones in Japanese (287 pages and 512 pictures each); `server-express-5.1-wp2/` the whole Language Reference (832 pages, the images as links).
+- `MF:SX1.0` (its level no manual here names): `server-express-1.0/` 22 pages of the Language Reference and none of its 340 images. Server Express 2.0.11 SP1: 27 pages and 112 of 389 images.
+- `MF:13` to `MF:15`: no Language Reference here, nor found in the archives searched.
+- `MF:2.1`, `MF:2.2`, `MF:2.2U1`, `MF:2.2U2`, `MF:2.3` (levels 16 to 18): the whole Language Reference in Japanese (436, 436, 428, 425 and 425 pages), and Enterprise Developer 2.1 in English (886 files). Of the 592 specifications of diagrams of 3.0, 267 have in all five the same image bytes as 3.0, 16 another image, and the rest are on pages which 2.x does not have or images which it names but are not here.
+
+So the Syntax cells before 3.0 stay ◐ "in part", and strict mode stays ◐ for them: the diagrams of `diagrams_of_micro_focus` begin at 3.0. Adding a version before 3.0 needs each of its diagrams in a specification, with `before:` for the diagrams which it does not have; none is transcribed yet.
 
 ### How the diagrams are checked
 
@@ -420,7 +427,11 @@ Test: `micro_focus_managed_by_level`.
 
 From level 22: `::` qualification (9.0, p. 37; Cumulative Changes 10.0, p. 22), format 5 of HRLHLHCLANU045F001 of 9.0, `data-name-2 :: data-name-1`, the outermost name first, read as `data-name-1 OF data-name-2`. The page of 10.0 and 11.0 no longer draws this format, but it stays from 22 on, as no list of changes removes it and the release notes of 10.0 still name `::` (test `qualification_with_colons`).
 
-Not supported: pointer dereferencing with `DATA ... AT` and `::` (10.0, p. 32). The pages which give its syntax and meaning are nowhere to be read, and the release notes of 10.0 only name it ("improvements have been made in the ability to dereference pointers", so it was there before 10.0). The page, Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) were searched for on 2026-12-17 (search record in [evidence.md](evidence.md#mf-pointer-dereferencing)). `DATA ... AT`, which no rule reads so, is refused by the parser or the analysis, `P1::X` with a pointer P1 by the analysis (test `pointer_dereferencing_is_refused`).
+Pointer dereferencing (10.0, p. 32) is parsed, and the analysis refuses it, as it is not yet executed (test `pointer_dereferencing_is_refused`). Its pages are in the English pages of 11.0 and 12.0: Pointer Dereferencing (WoWFAJ7zUmUivFsBpzWUHQ of 11.0, 6fVuN8Enwj7ZJXsKAYELdw of 12.0) and Pointer Examples (TXACSCyXTfcHj4Y~n1B~~A, qqNOPpe~Z704NBM_GMmKGw). The pages of 10.0, GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 and GUID-306D5973-D080-423C-BF41-DB8904EA732E, are not to be had ([evidence.md](evidence.md#mf-pointer-dereferencing)).
+
+- Format 1, `pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`: `pointer-1 :: name` has the words of qualification format 5, and the analysis tells the pointer; `AS` and `DATA` are read by the rule `pointerDereference`.
+- Format 2, `{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`: `DATA AT` is parsed. A name before `AT` is not, as the `AT` of DISPLAY and ACCEPT follows an operand: `display array1(2) at p1` of the examples reads both ways (docs/todo.md).
+
 
 <a id="ibm-diagrams"></a>
 
@@ -671,8 +682,23 @@ Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
 - What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
-- Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12).
+- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12). Its English Language Reference is compared in part, 467 of its specifications have 12.0, and 41 diagrams of 12.0 differ from their specifications (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
+- Enterprise Developer 2.1 to 2.3 (levels 16 to 18) are partial versions of the book of diagrams, checked in part (below).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 to 2.3, in part
+
+Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3 (levels 16, 16, 17, 18 and 18) are in the book of diagrams as partial versions (`partial` of `MICRO_FOCUS` in `crates/cobaltite-parser/tests/diagrams.rs`). Their Strict and Syntax cells stay ◐.
+
+- A spec names one of them where the image of 3.0 which it transcribes has the same bytes in the folder of that version (`reference/micro-focus/enterprise-developer-<v>-ja`). That is so for 317 of the 658 families in 2.1, 2.2 and 2.2 Update 1, 327 in 2.2 Update 2 and 328 in 2.3 (2026-12-19); the test prints these counts.
+- Their levels must take each sentence of those specs, and report what a later version draws beyond them.
+- A `known:` line at level 19, the level of 3.0, holds for these levels too, as the image is the same (543 checks).
+- The checks of 3.0 to 12.0 are as before: `by_level` and `before:` start at 3.0, the first version which is not partial. So a family which 2.x lacks needs no `before:` yet, and the `before:` lines written for 3.0 (as `SUPPRESS` of XML GENERATE, which came with level 18) are not applied to 16 and 17 yet.
+- 19 families draw in a later version syntax which the grammar takes at 16 to 18, where the image of 3.0 does not have it (`PARTIAL_OPEN`): 3.0 and 4.0 share level 19, so no mark of the grammar tells it apart. Their checks at 16 to 18 wait for such marks.
+- The rest waits for the images to be read: the others of 2.x are redrawn GIFs (as `lrclan03.gif` for `HRLHLHCLAN03IMG`) or on pages which the 2.x folders do not have.
+- The JVM COBOL reference of 2.x is not here (only the node "COBOL 言語リファレンス" was fetched), so its diagrams (81 families with `flag: none`) are not part of this check.
 
 <a id="micro-focus-12"></a>
 
@@ -683,7 +709,7 @@ Other cases:
 How its English Language Reference was compared with that of 11.0, by the `data-hash` of each of its 571 images:
 
 - 556 have the same bytes as in 11.0; 6 are new, 5 changed and 2 gone.
-- 432 specifications had 12.0 in their versions at first: those whose image of 12.0 is that of 11.0 and has the size of the Japanese image which the specification transcribes. 35 more have it now (below).
+- 467 specifications have 12.0 in their versions: 432 whose image of 12.0 is that of 11.0 and has the size of the Japanese image which the specification transcribes, and 35 of the 82 images of another size which have the syntax of their specification (below).
 - The 11 new and changed diagrams have specifications of 12.0 (`@12.0`, and `lists/b12.tsv` for the 7 images with new names).
 
 What the grammar takes from them at level 24, and reports before it:
@@ -703,10 +729,20 @@ What else changed:
 - Where 12.0 marks syntax ENT which 11.0 does not (`OPTIONAL` of the procedure division header, `OMITTED` of `CALL`, `::`, `TYPE TO`, `VOLATILE`), `FLAG"ENTCOBOL"` follows 12.0 at level 24; the specifications of 11.0 which draw them name those sentences in `known:` lines.
 - A literal after `LENGTH OF`, which 12.0 boxes ROCKET in `CALL`, is of the dialect MF at every level (HRLHLHCLANU020), and `FLAG` reports it.
 
+The 18 diagrams which the English pages of 11.0 and 12.0 have and the Japanese pages of 11.0 do not have specifications of 11.0 and 12.0 too (`lists/b12.tsv`). What the grammar takes from them:
+
+- JSON PARSE (ENCODING, IGNORING, INDICATING, `NAME OF ... IS OMITTED`, CONVERTING), dated by the release notes (8.0, 10.0, 11.0); `literal AND literal` of the indicating phrase without `IN identifier` from level 24;
+- `OCCURS ... COUNT IN data-name` (OCCURS format 4) from level 24; the release notes do not date it;
+- `SET SIZE OF` of PIC N DYNAMIC (11.0), `OF` optional;
+- `ENTRY-NAME` and `ENTRY-INTERFACE` of FUNCTION-ID from level 23 (10.0, CC p. 32), marked ENT as the English pages box them;
+- format 2 of the concatenation expression, `&`, marked NET and JVM;
+- pointer dereferencing from level 23, which the analysis refuses (above, "Pointer dereferencing").
+
+MOVE format 3, method definition format 2, qualification format 5 and the comparison of procedure pointers have the words of syntax which the grammar already takes; their `known:` lines name what `FLAG` does not report.
+
 Still to compare (docs/todo.md):
 
-- 18 diagrams which the English pages of 11.0 have and the Japanese ones do not: JSON PARSE and its phrases, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS format 4, and others;
-- 82 images of 12.0 whose size is not that of the Japanese image of 11.0 were compared with their specifications on 2026-12-19: 2 are examples of the notation page, 4 belong to the 11 new and changed diagrams, 35 have the syntax of their specification (ROCKET for MF; 467 specifications have 12.0 now), and 41 differ (32 in syntax, 9 in boxes only), listed in `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`. In 4 of the 35, words which the images do not underline were written as required, a slip of the transcription since 3.0 (`WHEN SET TO FALSE` of condition-names, `IS` of PICTURE, `IS EXTERNAL` of the call prototype), and are optional now.
+- 82 images of 12.0 whose size is not that of the Japanese image of 11.0, compared with their specs on 2026-12-19: 2 are examples of HRLHLHNOTN; 4 are the changed diagrams above; 35 have the syntax of their spec and have 12.0 now (in 4 specs a word which the images do not underline was required since 3.0, corrected); 41 differ, still to transcribe with 11.0 (English) and 12.0: 32 in syntax, 9 in boxes only (`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
 
 ### By the lists of changes
 
