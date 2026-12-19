@@ -832,6 +832,10 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 拒绝：传给块的游标变量仍然打开时，因为它也会作为 IN 传入，这一点尚未实现。先关闭它，就像 Sample Program 11 那样。
   - 与没有数据库时一样拒绝：动态 SQL 中的游标变量（6-27）。
   - 测试：tests/oracle/curvar（Sample Program 11 及其 `OPEN_CUR`，然后是块中的 `OPEN :cv FOR`）和 oracle-refused/curvar-open。
+- 通用 ROWID（`SQL-ROWID`）就是数据库为 ROWID 给出的文本。`SELECT ROWID INTO` 和 PL/SQL 块设置它，`WHERE ROWID = :rid` 把它送回，由数据库转换（4-25、4-26）。
+  - 堆表的物理 ROWID 和索引组织表的逻辑 ROWID 都可以。
+  - 块把它作为 `VARCHAR2(4000)` 绑定，因为“a ROWID requires from 18 to 4000 bytes”（4-14 的 Table 4-7，注 6）。更长的 `VARCHAR2` 在块的 SQL 中是 `CLOB`，Oracle Free 23 对把 ROWID 放进它给出 ORA-00932。
+  - 测试：tests/oracle/rowid（静态 SQL、块，以及 `USING` 中带 ROWID 的动态 SQL 块）。
 - ANSI 动态 SQL 的描述符和方法 4 的 SQLDA 用数据库时与用应答时一样工作。
   - `DESCRIBE INPUT` 和 `DESCRIBE BIND VARIABLES` 与没有数据库时一样，从语句文本取名字。
   - `DESCRIBE OUTPUT` 和 `DESCRIBE SELECT LIST` 请数据库描述查询而不执行它（OCI 的 describe only）。
@@ -854,7 +858,7 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 测试：tests/oracle-refused/describe-rowid 和 typecode-ansi。
 - 编译后的程序把 `SET DESCRIPTOR` 给出的项（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）按其地址保留，供之后的语句使用（10-4、10-5）。测试：tests/compile/sql-ansi-descriptors-ibm。
 
-尚未支持、以原因拒绝的：上述以外语句中的宿主表和没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表，以及 LOB、ROWID 和运行时上下文的句柄。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：上述以外语句中的宿主表和没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表，以及 LOB 和运行时上下文的句柄。Java 还不能用数据库执行 SQL。
 
 程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
 

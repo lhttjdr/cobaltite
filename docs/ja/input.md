@@ -832,6 +832,10 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
   - 拒否するもの：まだ開いているカーソル変数を渡されたブロック。IN としても渡すことになり、それはまだ実装していないためです。Sample Program 11 のように、先に閉じてください。
   - データベースがないときと同じく拒否するもの：動的 SQL のカーソル変数（6-27）。
   - テスト：tests/oracle/curvar（Sample Program 11 とその `OPEN_CUR`、次にブロックの中の `OPEN :cv FOR`）と oracle-refused/curvar-open。
+- ユニバーサル ROWID（`SQL-ROWID`）は、データベースが ROWID として返すテキストです。`SELECT ROWID INTO` と PL/SQL ブロックがそれを設定し、`WHERE ROWID = :rid` がそれを送り返し、データベースが変換します（4-25、4-26）。
+  - ヒープ表の物理 ROWID でも、索引構成表の論理 ROWID でも動きます。
+  - ブロックはそれを `VARCHAR2(4000)` としてバインドします。「a ROWID requires from 18 to 4000 bytes」だからです（4-14 の Table 4-7、注 6）。それより長い `VARCHAR2` はブロックの SQL では `CLOB` で、Oracle Free 23 は ROWID をそこに入れると ORA-00932 を返します。
+  - テスト：tests/oracle/rowid（静的 SQL、ブロック、`USING` に ROWID のある動的 SQL のブロック）。
 - ANSI 動的 SQL の記述子と方法 4 の SQLDA は、データベースがあるときも応答のときと同じように動きます。
   - `DESCRIBE INPUT` と `DESCRIBE BIND VARIABLES` は、データベースがないときと同じく文のテキストから名前を取ります。
   - `DESCRIBE OUTPUT` と `DESCRIBE SELECT LIST` は、問合せを実行せずにデータベースに記述させます（OCI の describe only）。
@@ -854,7 +858,7 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
   - テスト：tests/oracle-refused/describe-rowid と typecode-ansi。
 - コンパイルしたプログラムは、`SET DESCRIPTOR` が与えた項目（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）をそのアドレスで保ち、後の文で使います（10-4、10-5）。テスト：tests/compile/sql-ansi-descriptors-ibm。
 
-まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表と `ARRAYLEN ... EXECUTE` のない動的 SQL のブロックのホスト表、そして LOB、ROWID、実行時コンテキストのハンドル。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表と `ARRAYLEN ... EXECUTE` のない動的 SQL のブロックのホスト表、そして LOB と実行時コンテキストのハンドル。Java はまだデータベースで SQL を実行しません。
 
 プログラマーズ・ガイド（12.1 と 12.2）のサンプル・プログラムを、`run` で Oracle Database Free に対して実行しました。SCOTT/TIGER でログオンするので、スキーマ SCOTT に 2.8 の EMP 表と DEPT 表とその行があります：
 

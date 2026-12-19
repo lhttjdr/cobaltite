@@ -1204,6 +1204,13 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   - Refused as without a database: a cursor variable in dynamic SQL (6-27).
   - Tests: tests/oracle/curvar (Sample Program 11 with its `OPEN_CUR`, then `OPEN :cv FOR` in the block) and
     oracle-refused/curvar-open.
+- A universal ROWID (`SQL-ROWID`) is the text which the database gives for a ROWID. `SELECT ROWID INTO` and a
+  block of PL/SQL set it, and `WHERE ROWID = :rid` sends it back, which the database converts (4-25, 4-26).
+  - It works for a physical ROWID of a heap table and for a logical one of an index-organized table.
+  - A block binds it as `VARCHAR2(4000)`, as "a ROWID requires from 18 to 4000 bytes" (Table 4-7 on 4-14,
+    note 6). A longer `VARCHAR2` is a `CLOB` in the SQL of a block, and Oracle Free 23 gives ORA-00932 for a
+    ROWID into it.
+  - Test: tests/oracle/rowid (static SQL, a block, and a block of dynamic SQL with the ROWID in `USING`).
 - The descriptors of ANSI dynamic SQL and the SQLDA of Method 4 work with a database as with answers.
   - `DESCRIBE INPUT` and `DESCRIBE BIND VARIABLES` take the names from the text, as without one.
   - `DESCRIBE OUTPUT` and `DESCRIBE SELECT LIST` ask the database to describe the query without executing it
@@ -1243,7 +1250,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
 Not yet, and refused with the reason: host tables in other statements than these and in blocks of dynamic SQL
-without `ARRAYLEN ... EXECUTE`, and the handles of LOBs, ROWIDs and runtime contexts. Java does not execute SQL
+without `ARRAYLEN ... EXECUTE`, and the handles of LOBs and runtime contexts. Java does not execute SQL
 with a database yet.
 
 The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
