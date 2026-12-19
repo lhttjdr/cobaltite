@@ -1,0 +1,15 @@
+id: GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a
+page: GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858 GET DIAGNOSTICS
+versions: 3.0-12.0
+place: procedure
+note: the diagram has DB2_ROW_NUMER, which the parameters of the page name DB2_ROW_NUMBER; hvar2 is drawn only before DB2_RETURNED_SQLCODE, as the left end of the branches of the items of a condition
+flagged: EXEC SQL GET DIAGNOSTICS END-EXEC | the page has an item
+flagged: EXEC SQL GET DIAGNOSTICS :ID1 = RETURNED_SQLCODE END-EXEC | RETURNED_SQLCODE is an item of a condition
+flagged: EXEC SQL GET DIAGNOSTICS CONDITION 1 :ID2 = ROW_COUNT END-EXEC | ROW_COUNT is an item of the statement
+---
+EXEC SQL GET [ CURRENT ] DIAGNOSTICS
+  { :hvar1 "=" { ROW_COUNT | NUMBER } [ "," :hvar1 "=" { ROW_COUNT | NUMBER } ] ...
+  | CONDITION condition :hvar2 "=" { DB2_RETURNED_SQLCODE | RETURNED_SQLCODE | RETURNED_SQLSTATE | MESSAGE_TEXT
+      | DB2_ROW_NUMBER | ROW_NUMBER | COLUMN_NUMBER }
+    [ "," :hvar2 "=" { DB2_RETURNED_SQLCODE | RETURNED_SQLCODE | RETURNED_SQLSTATE | MESSAGE_TEXT
+      | DB2_ROW_NUMBER | ROW_NUMBER | COLUMN_NUMBER } ] ... } END-EXEC

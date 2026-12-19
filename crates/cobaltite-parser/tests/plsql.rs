@@ -233,7 +233,7 @@ fn call_specifications() {
 
 /// The pragmas of chapter 14: AUTONOMOUS_TRANSACTION (p. 11), COVERAGE (p. 46), DEPRECATE (p. 57),
 /// EXCEPTION_INIT (p. 72), INLINE (p. 115), RESTRICT_REFERENCES (p. 150), SERIALLY_REUSABLE
-/// (p. 164), SUPPRESS_WARNING_6009 (p. 180) and UDF (p. 187).
+/// (p. 164), SUPPRESSES_WARNING_6009 (p. 180) and UDF (p. 187).
 #[test]
 fn pragmas() {
     let r = block(
@@ -242,14 +242,13 @@ fn pragmas() {
            E EXCEPTION;
            PRAGMA EXCEPTION_INIT(E, -60);
            PRAGMA SERIALLY_REUSABLE;
-           PRAGMA DEPRECATE;
            PRAGMA DEPRECATE (F, 'Use G');
            FUNCTION F RETURN NUMBER;
            PRAGMA RESTRICT_REFERENCES (F, WNDS, RNPS);
            PRAGMA RESTRICT_REFERENCES (DEFAULT, TRUST);
            PRAGMA INLINE (F, 'YES');
            PRAGMA UDF;
-           PRAGMA SUPPRESS_WARNING_6009 (F);
+           PRAGMA SUPPRESSES_WARNING_6009 (F);
          BEGIN
            PRAGMA COVERAGE ('NOT_FEASIBLE_START');
            NULL;
@@ -258,12 +257,27 @@ fn pragmas() {
     assert_eq!(nodes(&r, "autonomousTransaction"), ["AUTONOMOUS_TRANSACTION"]);
     assert_eq!(nodes(&r, "exceptionInit"), ["EXCEPTION_INIT(E, -60)"]);
     assert_eq!(nodes(&r, "seriallyReusable"), ["SERIALLY_REUSABLE"]);
-    assert_eq!(count(&r, "deprecate"), 2);
+    assert_eq!(nodes(&r, "deprecate"), ["DEPRECATE (F, 'Use G')"]);
     assert_eq!(count(&r, "restrictReferences"), 2);
     assert_eq!(nodes(&r, "inline"), ["INLINE (F, 'YES')"]);
     assert_eq!(nodes(&r, "udf"), ["UDF"]);
-    assert_eq!(nodes(&r, "suppressWarning6009"), ["SUPPRESS_WARNING_6009 (F)"]);
+    assert_eq!(nodes(&r, "suppressesWarning6009"), ["SUPPRESSES_WARNING_6009 (F)"]);
     assert_eq!(nodes(&r, "coverage"), ["COVERAGE ('NOT_FEASIBLE_START')"]);
+}
+
+/// DEPRECATE has its parentheses always (deprecate_pragma, 13-56 of the Language Reference 12.2; p. 58 of
+/// 26), and SUPPRESSES_WARNING_6009 is spelt so in 20 to 26 (14-183 of 20, 14-177 of 21, p. 180 of 26),
+/// never SUPPRESS_WARNING_6009: neither is a pragma. PRAGMA is a keyword, not a reserved word
+/// (Table D-2 of 26), so `PRAGMA DEPRECATE;` is a variable PRAGMA of a type DEPRECATE.
+#[test]
+fn pragmas_as_the_books_have_them() {
+    for wrong in ["PRAGMA DEPRECATE;", "PRAGMA SUPPRESS_WARNING_6009 (F);"] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL EXECUTE DECLARE {wrong} BEGIN NULL; END; END-EXEC.\n    STOP RUN.\n"
+        );
+        let r = free(&source);
+        assert_eq!(nodes(&r, "plsqlPragma"), Vec::<String>::new(), "{wrong}");
+    }
 }
 
 /// Assignment Statement (p. 8) to variables, fields, elements of collections and host variables
@@ -345,9 +359,9 @@ fn loops() {
     assert_eq!(nodes(&r, "plsqlContinue"), ["CONTINUE WHEN I = 2;", "CONTINUE OUTER WHEN I = 3;"]);
 }
 
-/// Iterator (p. 119) of 21c: more than one control, BY, WHILE and WHEN, REPEAT, VALUES OF,
-/// INDICES OF and PAIRS OF, MUTABLE, a type of the iterand, two iterands, and a query run by
-/// EXECUTE IMMEDIATE.
+/// Iterator (p. 119), of 20 ("PL/SQL Extended Iterators", 1.1.1 of its Language Reference) and
+/// 21: more than one control, BY, WHILE and WHEN, REPEAT, VALUES OF, INDICES OF and PAIRS OF,
+/// MUTABLE, a type of the iterand, two iterands, and a query run by EXECUTE IMMEDIATE.
 #[test]
 fn iterators() {
     let r = block(

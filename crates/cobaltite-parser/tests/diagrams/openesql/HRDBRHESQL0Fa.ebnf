@@ -1,0 +1,11 @@
+id: HRDBRHESQL0Fa
+page: HRDBRHESQL0F EXECSP
+versions: 2.1-12.0
+place: procedure
+note: Enterprise Developer 2.1 to 2.3 name `:host_integer` `:row_count`, the same syntax
+note: the diagram draws `:result_hvar` without `=`; the example writes `EXECSP :myResult = myFunction`. A parameter is "[keyword=]:param_hvar [OUT | OUTPUT]" or a constant (the parameters of the page); the diagram draws the list in parentheses, which no example of the page has, so they are left out
+---
+EXEC SQL [ FOR :host_integer ] EXECSP [ :result_hvar "=" ] stored_procedure_name
+  [ { [ keyword "=" ] :param_hvar [ OUT | OUTPUT ] | constant }
+    [ "," { [ keyword "=" ] :param_hvar [ OUT | OUTPUT ] | constant } ] ... ]
+  [ WITH RECOMPILE ] END-EXEC

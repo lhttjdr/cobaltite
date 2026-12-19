@@ -797,6 +797,10 @@ impl Translator<'_> {
         if rule == cobaltite_runtime::InvalidZoned::Error163 {
             out.push("        Cobol.stopsWith163 = true;".into());
         }
+        // [MF] What JVM COBOL has in place of the run-time configuration file of native COBOL (HRRTRHRTCF01).
+        if self.ir.rules.reads_configuration {
+            out.push("        Cobol.configurationOfJvm();".into());
+        }
         let class = &self.class;
         let has_files = self.has_files();
         let gives = crate::calls::gives(self.ir);

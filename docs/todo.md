@@ -36,45 +36,20 @@ Their local patches (A), which they offer as pull requests with tests:
     `dd_`; no page tells whether MF keeps the case as written.
   - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
     what is left, so it is refused.
-  - COBDATA and Mfextmap: done (compatibility.md). Open: the other tuners of the COBCONFIG file are not read
-    (only `environment_mapper`); where the configuration file is when COBCONFIG is not set (11.0 silent; SX:
-    `$COBDIR/etc/cobconfig`, NX: `$COBDIR\cobopt.cfg`), so no file is read then; the mapper against the
+  - COBDATA, Mfextmap and the run-time configuration (COBCONFIG and its default location, the 53 tuners of
+    HRRTRHRTCF02, `setenv`, quotes on every platform): done (compatibility.md). Open: the mapper against the
     environment with other values, and names matching only in another case (no page tells which wins: refused);
     MFEXTMAP and COBDIR with several paths (refused); options such as `(printer)` after the physical name
     (refused); the subpaths which COBDATA gives with the RM and ACU dialects (HRENRHENVV01) are not done; the
     11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
-  - On UNIX, a name in quotes, and the value of a data item with spaces without quotes: checked once more on
-    2026-12-19 in ED 11.0 (BKFHFHNAMES002, 004, 005, HRRTRHRTCF11 `filename_quote_char`, HRCLRHCALL0A),
-    SX 4.0 SP2 cyaenv and OC 4.1: BKFHFHNAMES005 tells of quotes only on Windows, and no page tells what a value
-    with spaces is without them; both are refused. A literal with spaces is kept (BKFHFHNAMES004).
-
-Gaps they found (B):
-
-- B4. Programs refused by the front end, which the vendor's compiler accepts:
-  a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
-  with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
-  Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source (fixed).
-  Check of 2026-12-19, in all versions under reference/micro-focus:
-  - STRING into a numeric DISPLAY item: does not hold by the manuals. Every version says identifier-3 "must
-    represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause", with no
-    icon. Where it is: LEVEL II COBOL Feb 1984 p. 3-97 and May 1985 p. 3-113 (as identifier-7); lrpdfc.htm of
-    OC 4.1, NX 3.0 to 4.0 and SX 1.0 to 2.2; lhpdfc07.htm of NX 5.0, SX 4.0 SP1 and 5.0; HRLHLHPDFC07 of ED 2.1 en
-    and of ED/VC 3.0 to 11.0 ja; VC 11.0 en 5Zs5YF7AJpmroA3MZnRVTg and VC 12.0 en hTLo1dF188xJCHq_aJW34Q.
-    The only icons on the receiving item are [ANS85] for no reference modification, [MF][OS390] for reference
-    modification, and [MF][ENT] in VC 11/12 en for NATIONAL or UTF-8 when all three match. No icon allows a
-    numeric item, and no directive page covers this. The vendor's compiler accepting it is not in the manuals,
-    so it stays refused.
-  - `(A OF REC) NOT = (B OF X)` with alphanumeric items: does not hold. Relation Condition (HRLHLHPDF60A, from
-    ED 2.1; lrpdf6.htm and lhpdf60a.htm before it, from OC 4.1) allows "A nonnumeric literal can be enclosed in
-    parentheses" only under [OSVS][VSC2], never [MF]; the same page marks "THEN may be used instead of THAN"
-    [MF][OSVS]. An identifier in parentheses is an arithmetic expression, whose identifiers "must represent
-    either numeric elementary items or numeric literals" (HRLHLPDF603). Separators (HRLHLHCLANU904) allow
-    parentheses only around subscripts, function arguments, reference modifiers, arithmetic expressions and
-    conditions. LEVEL II COBOL (Feb 1984 pp. 3-37, 3-39) has no rule for literals in parentheses. So no version
-    allows an alphanumeric identifier in parentheses, and it stays refused.
-  - NUL then X'1A' at the end of the source: fixed (compatibility.md, `EOF-1A`). A source of Micro Focus which
-    ends in a plain X'1A' is now refused when executing if `platform` is not set in the rules, as EOF-1A is the
-    default only on Windows.
+  - Tuners, checked on 2026-12-19 in ED 11.0 HRRTRHRTCF01 to HRRTRHRTCF1U and the GUID pages of HRRTRHRTCF02, SX
+    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 38 not done is decided in compatibility.md,
+    and `device_name_detection` with the device names, `mainframe_floating_point` with MAINFRAME_FLOATING_POINT
+    and `command_line_accept` are done there. The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
+    not told (refused); a date which is not one in some month, and a warp in part dynamic, are not told of
+    (refused). The value of a data
+    item with spaces without quotes is still refused: no page tells what it is (BKFHFHNAMES002, 004, 005,
+    HRCLRHCALL0A, SX 4.0 SP2 cyaenv, OC 4.1). A literal with spaces is kept (BKFHFHNAMES004).
 
 From a comparison with their own tools (C), to look at:
 
@@ -142,11 +117,11 @@ Names of tables:
 
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
-35. Strict mode by version (◐, note ¹⁵), what is left: the syntax of SQL99 other than joins, which the
-    11.1 guide leaves to "all SQL99 features that are supported by Oracle database" (2-8); and the rest of the SQL of the database itself (the column types of `DECLARE TABLE` are
-    checked, note 18), as the datetime literals of 9.0 (A-2 of its guide: OCIInterval and OCIDateTime, no
-    syntax of Pro\*COBOL) and the JSON of 26 (4.1.3: it "cannot" be used "directly", only as text or a
-    CLOB).
+35. Strict mode by version (◐, note ¹⁵), what is left of Oracle's own SQL (input.md#oracles-own-sql-in-procobol):
+    the calls of functions by release (regular expressions, `LISTAGG`, the JSON and vector functions), which
+    need the names of the functions of the user to be told apart; `CONTAINERS` (12.1), `SHARDS` (18), the
+    analytic views (12.2, 18); `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF` (10.1) and `TRUE` and `FALSE` (23) as
+    values, which are names before.
 37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Three statements stay refused,
     as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
     CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
@@ -155,11 +130,18 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     Reference of 19, 23 and 26); a subquery as the table of INSERT, UPDATE and DELETE beyond one table,
     names of columns and WHERE (the SQL Language Reference 23, CREATE VIEW: it depends on the keys of the
     database).
-    With a database (decided 2026-12-18; [input.md](input.md#a-database-for-procobol)): the statements it still refuses;
-    then Java with JDBC; then, as the second step, an interpreter of PL/SQL of our own by the PL/SQL Language Reference of
-    each version, which gives its SQL to the same `Database` and is checked against Oracle Database Free (a
-    difference is its defect, settled by the manual page). IvorySQL PL/iSQL and orafce only for its structure, not as
-    evidence of what PL/SQL does.
+    With a database (decided 2026-12-18; [input.md](input.md#a-database-for-procobol)), plan of 2026-12-19:
+    `DO CALL` without quotes stays refused, as the database cannot tell what the name is; tables in
+    `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts
+    into the tables. Each unit is a commit with tests in apps/cobaltite-cli/tests/oracle naming the manual
+    page, in this order (units 1, a subquery as the table which the compiler cannot judge, 2, `FORCE`
+    and `COMMENT`, 3, a block which gives back NULL, 4, `CALL ... INTO`, and 5, `FOR UPDATE` and `CURRENT OF`, are done:
+    input.md), what `from_database`
+    (crates/cobaltite-description/src/sql/to_database.rs) still refuses:
+    (6) `RETURNING`; (7) scrollable cursors and `FETCH` other
+    than `NEXT`; (8) columns of dates, times and LOBs; (9) `AT` and runtime contexts; later the large
+    ones: (10) host tables, (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles and `EXEC SQL VAR`.
+    Java is item 39, the interpreter of PL/SQL item 40.
 
 38. PL/SQL blocks by version: the grammar follows the diagrams of chapter 14 of the PL/SQL Language
     Reference 26 (tests/plsql.rs), but strict mode does not yet report, with `--sql oracle:V`, what each
@@ -167,6 +149,34 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     9.2, 10.1, 11.1, 11.2, 12.1, 12.2, 18, 19, 21 and 26 (img_text on docs.oracle.com; 10.2 not found yet)
     and the User's Guides of 8.0.5 to 9.0 (PDFs in reference/oracle), then add `later_plsql` next to
     `later_sql` in crates/cobaltite-grammars/src/pro_cobol.rs, each with a test naming its page.
+
+39. Java: EXEC SQL (answers, then JDBC). The translation to Java has no `EXEC SQL` at all
+    ([java.md](java.md)), so programs of Pro\*COBOL and OpenESQL are refused there. First the statements
+    with the answers of a description of the input, as `cobaltite run` does them: host variables and
+    indicators, the SQLCA and `SQLSTATE`, `WHENEVER`, cursors and dynamic SQL, by one implementation of the
+    rules for both, not a copy. Then `[database]` through JDBC, giving the database the same texts with bind
+    variables as the ODPI-C path, checked against Oracle Database Free with the programs of
+    apps/cobaltite-cli/tests/oracle. About as large as the SQL of the interpreter.
+
+40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
+    item 37). Only the grammar (crates/cobaltite-parser/tests/plsql.rs) and the reserved words by version
+    exist. Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
+    BOOLEAN, PLS_INTEGER) with their conversions and NULL; control statements; exceptions with `SQLCODE` and
+    `SQLERRM`; cursors and cursor variables; records and collections; subprograms and packages; dynamic SQL,
+    `BULK COLLECT` and `FORALL`; the functions of SQL in expressions; the packages of Oracle which programs
+    use (`DBMS_OUTPUT` first). Its SQL goes to the same `Database`, and it is checked against Oracle
+    Database Free: a difference is its defect, settled by the manual page. IvorySQL PL/iSQL and orafce only
+    for its structure, not as evidence of what PL/SQL does. Without a database it runs anonymous blocks
+    only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
+    three: weeks.
+
+41. PL/SQL which the grammar of blocks does not have, by the release which brought it: 9.2 `INSERT ...
+    VALUES record` and `UPDATE ... SET ROW = record` (5-61, 5-62 of the User's Guide 9.2); 10.1 `q'...'` and
+    `nq'...'` literals (2-6 of 10.1) and `MULTISET UNION`, `INTERSECT` and `EXCEPT` (5-13); 10.2 conditional
+    compilation, `$IF`, `$ERROR` and `$$name` (2-30); 12.2 static expressions as sizes, as `VARCHAR2(c)`
+    ("Static Expressions", 2-49 of the Language Reference 12.2), and the clauses of the JSON functions in
+    expressions (2-46); 23 and 26 `VECTOR(n, INT8 | FLOAT32 | BINARY, DENSE | SPARSE)` (4-15 of 23, chapter 4
+    p. 15 of 26).
 
 ## Versions of dialects
 
@@ -244,6 +254,17 @@ Still open:
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
   and were not looked into.
 
+## Case of the names of copybooks
+
+Names of copybooks are compared without case for all dialects. cobc 3.2.0 on Linux does not:
+`COPY X` does not find `x.cpy` there (run on 2026-12-19 on the EC2 build machine, `cobc -E -I
+../lib T.cbl` in the folder of `T.cbl`), while on Windows the file system matches without case.
+For GnuCOBOL, `COPY X` should find only files of the name in that case where the platform of the
+rules (see [semantic-rules.md](semantic-rules.md)) is UNIX, and match without case on Windows, so that
+tests can pin both on any host. Before touching Micro Focus and IBM, look for what their pages say
+of the case of the names they look up; where they are silent, leave them and write down what was
+looked at.
+
 ## Data of GnuCOBOL's test suite
 
 `cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the
@@ -261,6 +282,8 @@ test suite of GnuCOBOL 3.2 which cobc compiles (counted on 2026-12-15, at 773f92
 Reserved words of GnuCOBOL, still open: `REMOVE` is refused, as cobc 3.2 crashes with it;
 `-freserved-words` with a file of one's own is refused. A second directive on the line of one
 is refused, as cobc does, but not where it is in a branch of `>>IF` which is not compiled.
+
+A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC ff9.99` or `FF9.99`): cobc 3.2 refuses it with "invalid PICTURE character 'F'" with `-std=default`, `ibm` and `mf` (measured 2026-12-19), while `GC` takes it, as pictures are read in upper case.
 
 ## Calls
 
@@ -625,17 +648,10 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   of 12.0 with that of 11.0; then put 12.0 in the versions of the book, write the specs of the new and changed
   diagrams, make the counts of the test say so, and give 12.0 its Strict cell (note ⁴, which still says that 12.0
   has release notes only).
-- OpenESQL (Visual COBOL 11.0, the table of precompilers of compatibility.md): Strict mode and Reserved words are ✘.
-  Done: with `--strict` and `--sql openesql` its keywords (HRDBRHESQL14: 130 of OpenESQL, 239 of ODBC; BKDBDBESQLS010)
-  are reported as names of cursors, of statements of PREPARE and EXECUTE, and of database objects, not as host
-  variables (`crates/cobaltite-grammars/src/open_esql.rs`, test `reserved_words_of_open_esql`). Open:
-  - The name of DESCRIBE s INTO, a token of `describeStatement` (the private rule cobolWord), is not reported yet.
-  - Strict mode: report what the grammar takes in the statements which OpenESQL processes itself beyond the formats
-    of their pages (COBES0105), as FETCH with SENSITIVE, ABSOLUTE, RELATIVE, ROWSET or FROM, and DECLARE CURSOR with
-    ASENSITIVE, NO SCROLL or WITH RETURN (HRDBRHESQL0I, HRDBRHESQL08); the syntax of each page is to be compared with
-    SQL.kg, statement by statement. Other SQL is not checked: it goes to the ODBC driver (HRDBRHESQL0K,
-    HRDBRHESQL11), and only SQL(CHECK) sends it to the database when compiling (HRDBRHSQLO09; NOCHECK is the default).
-  - Then the docs (compatibility.md, note ¹⁹, en, zh, ja) and the two cells.
+- OpenESQL: several queries separated by `;` in `DECLARE CURSOR`, for several result sets, which a program
+  reads with `GET NEXT RESULT SET` (HRDBRHESQL08 of the English pages of Enterprise Developer 7.0 to 10.0 and Visual
+  COBOL 12.0; not in Visual COBOL 11.0). The grammar takes one query and skips the rest, which strict mode reports
+  (`known:` of `crates/cobaltite-parser/tests/diagrams/openesql/HRDBRHESQL08a@7.0-10.0,12.0.ebnf`).
 
 ## Execute more of COBOL
 

@@ -1,0 +1,8 @@
+id: HRDBRHESQL10a
+page: HRDBRHESQL10 UPDATE (位置指定)
+versions: 2.1-12.0
+place: procedure
+note: Enterprise Developer 2.1 to 3.0 and the Japanese page of Visual COBOL 3.0 name `:host_integer` `:row_count`, the same syntax
+---
+EXEC SQL [ FOR :host_integer ] [ AT db_name ] UPDATE table_name SET column_expression [ "," column_expression ] ...
+  WHERE CURRENT OF cursor_name END-EXEC

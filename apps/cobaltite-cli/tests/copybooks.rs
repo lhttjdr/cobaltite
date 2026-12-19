@@ -26,7 +26,12 @@ impl Drop for Folder {
 }
 
 fn run(options: &[&str], file: &Path) -> (String, String, Option<i32>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(options).arg(file).output().unwrap();
+    run_in(&std::env::current_dir().unwrap(), options, file)
+}
+
+/// As [`run`], from this folder.
+fn run_in(folder: &Path, options: &[&str], file: &Path) -> (String, String, Option<i32>) {
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(options).arg(file).output().unwrap();
     let text = |bytes| String::from_utf8(bytes).unwrap();
     (text(out.stdout), text(out.stderr), out.status.code())
 }
@@ -72,15 +77,91 @@ fn instead_of_missing_ones() {
 fn those_of_the_project_come_first() {
     let own = "       01  SQLCA.\n           05 SQLCODE PIC S9(9) COMP.\n";
     let aid = "       01  DFHAID.\n           05 DFHENTER PIC XX.\n";
-    // Next to the program, or in a folder for copybooks.
+    // Next to the program, or in a folder for copybooks. IBM, the default, looks in the current
+    // folder first, not in that of the program ("Copy member search order", rlcdscopc), so the
+    // first is run from there.
     for place in ["src", "copy"] {
         let files = [("src/MENU.cbl", PROGRAM), (&format!("{place}/SQLCA.cpy"), own), (&format!("{place}/DFHAID.cpy"), aid)];
         let f = Folder::new(place, &files);
         let copies = f.0.join("copy");
         std::fs::create_dir_all(&copies).unwrap();
         let options = ["layout", "--preprocess", "--sql", "db2", "-I", copies.to_str().unwrap()];
-        let (layout, messages, _) = run(&options, &f.0.join("src/MENU.cbl"));
+        let (layout, messages, _) = run_in(&f.0.join(place), &options, &f.0.join("src/MENU.cbl"));
         assert_eq!(messages, "");
         assert!(layout.contains("SQLCODE") && !layout.contains("SQLERRM") && !layout.contains("DFHCLEAR"), "{place}: {layout}");
+        // From elsewhere, the built-in DFHAID is taken for that next to the program, and it says
+        // so. EXEC SQL INCLUDE of Db2 still looks next to the program.
+        if place == "src" {
+            let (layout, messages, _) = run_in(&f.0, &options, &f.0.join("src/MENU.cbl"));
+            let next = f.0.join("src").join("DFHAID.cpy");
+            assert!(messages.contains(&format!("{} is next to the program, but is not taken", next.display())), "{messages}");
+            assert!(layout.contains("SQLCODE") && layout.contains("DFHCLEAR"), "{layout}");
+            assert!(messages.contains("Copybook DFHAID: the built-in") && messages.contains("rlcdscopc"), "{messages}");
+        }
     }
+}
+
+/// `COPY X OF LIB` of IBM in the z/OS UNIX shell: a user-defined word as library-name "is treated
+/// as an environment variable. The value of the environment variable is used as the path", with
+/// "multiple path names delimited by colon" (the separator of the platform here); a literal "is
+/// treated as the actual path, relative or absolute"; the folders of -I and SYSLIB are only for
+/// "COPY statements in which you have not coded an explicit library-name"; and "If the
+/// environment variable is not set, an error occurs" (the COPY statement under "Compiling in the
+/// z/OS UNIX shell", p. 440, and "library-name", p. 283, of the Programming Guide of Enterprise
+/// COBOL 6.4).
+#[test]
+fn ibm_library_from_the_environment() {
+    let program = |copy: &str| {
+        format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LIBS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       {copy}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")
+    };
+    let item = |name: &str| format!("       01  {name} PIC X.\n");
+    let f = Folder::new(
+        "library",
+        &[
+            ("one/B.cpy", &item("ONE-B")),
+            ("two/A.cpy", &item("TWO-A")),
+            ("two/B.cpy", &item("TWO-B")),
+            ("copy/A.cpy", &item("COPY-A")),
+            ("work/A.cpy", &item("WORK-A")),
+            ("work/lib/A.cpy", &item("LIT-A")),
+            ("work/MYLIB/A.cpy", &item("UNDER-A")),
+        ],
+    );
+    let work = f.0.join("work");
+    let libs = std::env::join_paths([f.0.join("one"), f.0.join("two")]).unwrap();
+    let layout = |copy: &str, library: Option<&std::ffi::OsStr>| {
+        f.write("work/LIBS.cbl", &program(copy));
+        let copies = f.0.join("copy");
+        let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        command.current_dir(&work).args(["layout", "--preprocess", "-I", copies.to_str().unwrap()]).arg(work.join("LIBS.cbl"));
+        match library {
+            Some(value) => command.env("MYLIB", value),
+            None => command.env_remove("MYLIB"),
+        };
+        let out = command.output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap())
+    };
+    // The folders of the variable in order, not the current folder, -I, or MYLIB under them.
+    let (text, messages) = layout("COPY A OF MYLIB.", Some(&libs));
+    assert!(text.contains("TWO-A") && messages.is_empty(), "{text}{messages}");
+    let (text, _) = layout("COPY B OF MYLIB.", Some(&libs));
+    assert!(text.contains("ONE-B") && !text.contains("TWO-B"), "{text}");
+    // In lower case, folded to the name of the variable.
+    let (text, _) = layout("COPY A OF mylib.", Some(&libs));
+    assert!(text.contains("TWO-A"), "{text}");
+    // A literal: the path, from the current folder.
+    let (text, messages) = layout("COPY A OF \"lib\".", None);
+    assert!(text.contains("LIT-A") && messages.is_empty(), "{text}{messages}");
+    // Not set: an error, not the folder MYLIB.
+    let (text, messages) = layout("COPY A OF MYLIB.", None);
+    assert!(!text.contains("UNDER-A"), "{text}");
+    assert!(messages.contains("COPY A, library MYLIB: the environment variable MYLIB") && messages.contains("p. 440"), "{messages}");
+    // Missing in the library: its name in the message, and no "null" where there is none.
+    let (_, messages) = layout("COPY C OF MYLIB.", Some(&libs));
+    assert!(messages.trim_end().ends_with("preprocessing: Missing copybook C in MYLIB"), "{messages}");
+    let (_, messages) = layout("COPY C.", Some(&libs));
+    assert!(messages.trim_end().ends_with("preprocessing: Missing copybook C"), "{messages}");
+    // Without a library as before: the current folder first.
+    let (text, _) = layout("COPY A.", Some(&libs));
+    assert!(text.contains("WORK-A"), "{text}");
 }

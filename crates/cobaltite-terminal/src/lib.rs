@@ -10,7 +10,8 @@ use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
-use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, ExitStatus, MasterPty, PtySize};
+#[cfg(unix)]
+mod unix;
 
 /// What may wait to be shown. Then the program has to wait, so one which
 /// displays without end cannot fill up the memory.
@@ -22,10 +23,18 @@ pub struct Size {
     pub rows: u16,
 }
 
-impl From<Size> for PtySize {
-    fn from(s: Size) -> PtySize {
-        // Some programs, and ConPTY, cannot do with nothing.
-        PtySize { cols: s.columns.max(1), rows: s.rows.max(1), pixel_width: 0, pixel_height: 0 }
+impl Size {
+    /// Some programs, and ConPTY, cannot do with nothing.
+    fn at_least_one(self) -> Size {
+        Size { columns: self.columns.max(1), rows: self.rows.max(1) }
+    }
+}
+
+#[cfg(not(unix))]
+impl From<Size> for portable_pty::PtySize {
+    fn from(s: Size) -> portable_pty::PtySize {
+        let s = s.at_least_one();
+        portable_pty::PtySize { cols: s.columns, rows: s.rows, pixel_width: 0, pixel_height: 0 }
     }
 }
 
@@ -86,19 +95,57 @@ fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// What belongs to the pseudoterminal; gone once the program has ended.
 struct Open {
-    master: Box<dyn MasterPty + Send>,
+    resize: Box<dyn Fn(Size) -> io::Result<()> + Send>,
     writer: Box<dyn Write + Send>,
+}
+
+/// A program which was started in a pseudoterminal.
+struct Started {
+    reader: Box<dyn Read + Send>,
+    open: Open,
+    /// Waits until it has ended, and tells how.
+    wait: Box<dyn FnOnce() -> End + Send>,
+    kill: Box<dyn FnMut() + Send + Sync>,
 }
 
 /// A program in its terminal. Dropping this stops it.
 pub struct Terminal {
     shared: Arc<Shared>,
     open: Arc<Mutex<Option<Open>>>,
-    killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
+    killer: Mutex<Box<dyn FnMut() + Send + Sync>>,
 }
 
-fn failed(e: impl std::fmt::Display) -> io::Error {
-    io::Error::other(e.to_string())
+/// ConPTY. Elsewhere the pseudoterminal is opened here ([`unix`]): portable-pty marks its
+/// descriptors to be closed in other programs only after it has opened them, and a program
+/// which another thread starts in between gets them, so the output, and with it
+/// [`Event::Ended`], waits until that program has ended too.
+#[cfg(not(unix))]
+fn started(command: Command, size: Size) -> io::Result<Started> {
+    use portable_pty::{native_pty_system, CommandBuilder};
+    fn failed(e: impl std::fmt::Display) -> io::Error {
+        io::Error::other(e.to_string())
+    }
+    let pair = native_pty_system().openpty(size.into()).map_err(failed)?;
+    let mut builder = CommandBuilder::new(&command.program);
+    builder.args(&command.arguments);
+    builder.cwd(&command.folder);
+    builder.env("TERM", "xterm-256color");
+    let mut child = pair.slave.spawn_command(builder).map_err(failed)?;
+    // The output does not end as long as this is open.
+    drop(pair.slave);
+    let mut killer = child.clone_killer();
+    let reader = pair.master.try_clone_reader().map_err(failed)?;
+    let writer = pair.master.take_writer().map_err(failed)?;
+    let master = pair.master;
+    Ok(Started {
+        reader,
+        open: Open { resize: Box::new(move |s| master.resize(s.into()).map_err(failed)), writer },
+        wait: Box::new(move || match child.wait() {
+            Ok(s) => end(&s),
+            Err(e) => End::Broken(e.to_string()),
+        }),
+        kill: Box::new(move || drop(killer.kill())),
+    })
 }
 
 impl Terminal {
@@ -107,18 +154,11 @@ impl Terminal {
     pub fn start(command: Command, size: Size, mut on_event: impl FnMut(Event) + Send + 'static) -> io::Result<Terminal> {
         #[cfg(windows)]
         heed_ctrl_c();
-        let pair = native_pty_system().openpty(size.into()).map_err(failed)?;
-        let mut builder = CommandBuilder::new(&command.program);
-        builder.args(&command.arguments);
-        builder.cwd(&command.folder);
-        builder.env("TERM", "xterm-256color");
-        let mut child = pair.slave.spawn_command(builder).map_err(failed)?;
-        // The output does not end as long as this is open.
-        drop(pair.slave);
-        let killer = child.clone_killer();
-        let mut reader = pair.master.try_clone_reader().map_err(failed)?;
-        let writer = pair.master.take_writer().map_err(failed)?;
-        let open = Arc::new(Mutex::new(Some(Open { master: pair.master, writer })));
+        #[cfg(unix)]
+        let Started { mut reader, open, wait, kill } = unix::started(command, size)?;
+        #[cfg(not(unix))]
+        let Started { mut reader, open, wait, kill } = started(command, size)?;
+        let open = Arc::new(Mutex::new(Some(open)));
         let shared = Arc::new(Shared::default());
 
         let (flow, terminal) = (shared.clone(), open.clone());
@@ -149,20 +189,16 @@ impl Terminal {
                 drop(f);
                 on_event(Event::Output(output));
             });
-            let status = child.wait();
+            let end = wait();
             // ConPTY tells the rest, and then ends the output.
             let last = locked(&terminal).take();
             drop(last);
             let _ = output.join();
             let Ok(mut on_event) = shown.join() else { return };
             let stopped = locked(&flow.flow).stopped;
-            on_event(Event::Ended(match status {
-                _ if stopped => End::Stopped,
-                Ok(s) => end(&s),
-                Err(e) => End::Broken(e.to_string()),
-            }));
+            on_event(Event::Ended(if stopped { End::Stopped } else { end }));
         });
-        Ok(Terminal { shared, open, killer: Mutex::new(killer) })
+        Ok(Terminal { shared, open, killer: Mutex::new(kill) })
     }
 
     /// Gives it what was typed. Does nothing if the program has ended.
@@ -175,7 +211,7 @@ impl Terminal {
 
     pub fn resize(&self, size: Size) -> io::Result<()> {
         match &*locked(&self.open) {
-            Some(open) => open.master.resize(size.into()).map_err(failed),
+            Some(open) => (open.resize)(size),
             None => Ok(()),
         }
     }
@@ -193,7 +229,7 @@ impl Terminal {
         self.shared.changed.notify_all();
         // If it has ended, its number can be that of another one by now.
         if locked(&self.open).is_some() {
-            let _ = locked(&self.killer).kill();
+            (&mut *locked(&self.killer))();
         }
     }
 }
@@ -217,7 +253,8 @@ fn heed_ctrl_c() {
     unsafe { SetConsoleCtrlHandler(None, 0) };
 }
 
-fn end(status: &ExitStatus) -> End {
+#[cfg(not(unix))]
+fn end(status: &portable_pty::ExitStatus) -> End {
     /// `STATUS_CONTROL_C_EXIT`
     const CTRL_C: u32 = 0xC000_013A;
     match status.signal() {

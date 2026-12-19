@@ -151,6 +151,8 @@ pub struct Ctx {
     /// them and to the environment, and the operands of the next `cbl_outside`.
     arguments: Vec<String>,
     changed: cobaltite_runtime::outside::Changed,
+    /// [MF] What took the command line with `command_line_accept` (HRRTRHRTCF0R).
+    first_input: cobaltite_runtime::configuration::FirstInput,
     given: Vec<Vec<u8>>,
     /// Which programs were called once, and for each EXTERNAL record and file what the first
     /// program which has it made: the size, and which description.
@@ -214,6 +216,12 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     }
     cobaltite_runtime::charset::set(if meta.programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
     cobaltite_runtime::set_invalid_zoned(meta.programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
+    // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
+    if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
+        if let Err(e) = cobaltite_runtime::configuration::start(first.windows) {
+            end_before(&e);
+        }
+    }
     // As `cobaltite run` does.
     let stdout = io::stdout();
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
@@ -269,6 +277,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         sticky: (0..count).map(|_| Vec::new()).collect(),
         arguments,
         changed: Default::default(),
+        first_input: Default::default(),
         given: Vec::new(),
         loaded: vec![false; count],
         first_records: vec![None; records],
@@ -377,6 +386,10 @@ impl Ctx {
         for (c, f) in self.files.iter_mut().zip(&self.meta.files) {
             if c.opened.is_open() && c.opened.close() != files::OK {
                 result = result.and(Err(io::Error::other(files::not_closed_text(&f.name))));
+            }
+            if let Some((device, bytes)) = c.opened.take_output() {
+                let to = if device == files::Device::Error { &mut self.errors } else { &mut self.out };
+                result = result.and(to.write_all(&bytes));
             }
         }
         result.and(self.close_retired())
@@ -1124,6 +1137,22 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
     if ctx.uses_screen(program) && ctx.has_screens_of_gnucobol(program) {
         return ctx.accept_plain(program, kind, ptr, len, name);
     }
+    if cobaltite_runtime::configuration::FirstInput::is_on() {
+        let who = cobaltite_runtime::configuration::Taker::Accept { program: program as usize };
+        match ctx.first_input.takes_command_line(true, who, false) {
+            Ok(false) => {}
+            Ok(true) if !matches!(ctx.kind(kind), Kind::Text | Kind::RightText) => {
+                let text = cobaltite_runtime::configuration::not_alphanumeric(ctx.text(name));
+                ctx.fail(&text)
+            }
+            Ok(true) => {
+                ctx.check_arguments();
+                let line = ctx.changed.line(&ctx.arguments);
+                return ctx.put_outside(kind, ptr, len, name, &line);
+            }
+            Err(text) => ctx.fail(&text),
+        }
+    }
     // What was displayed before can be a question.
     if let Err(e) = ctx.out.flush() {
         ctx.fail(&e.to_string());
@@ -1266,20 +1295,58 @@ impl Ctx {
         self.reached(Some(areas), areas.record, 0, &areas.record_reach).0
     }
 
-    /// Where the file is, or the status of OPEN if it cannot be found out, as `located` of the interpreter.
-    fn located(&mut self, file: u32, areas: &Areas) -> Result<PathBuf, files::Status> {
+    /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out, as
+    /// `located` of the interpreter.
+    fn located(&mut self, file: u32, areas: &Areas) -> Result<Result<PathBuf, files::Device>, files::Status> {
         let name = self.assigned_name(areas);
         let mapping = self.meta.files[file as usize].mapping;
         match self.described_file(&name).map_or_else(|| files::assigned_path(&name, mapping, |n| self.changed.variable(n)), Ok) {
-            Ok(path) => Ok(path),
+            Ok(path) => Ok(Ok(path)),
+            Err(files::Unlocated::Device(device)) => Ok(Err(device)),
             Err(files::Unlocated::Status(status)) => Err(status),
             Err(files::Unlocated::Refused(why)) => self.fail(&why),
         }
     }
 
+    /// OPEN on a device of Micro Focus; the run ends if it cannot be.
+    fn open_device(&mut self, file: u32, device: files::Device, mode: OpenMode) -> Status {
+        let name = self.meta.files[file as usize].name.clone();
+        match self.files[file as usize].open_device(&name, device, mode) {
+            Ok(status) => status,
+            Err(why) => self.fail(&why),
+        }
+    }
+
+    /// What a file wrote to a device, to where DISPLAY writes, or DISPLAY UPON SYSERR for the standard error.
+    fn pass_output(&mut self, file: u32) {
+        let Some((device, bytes)) = self.files[file as usize].opened.take_output() else { return };
+        let to = if device == files::Device::Error { &mut self.errors } else { &mut self.out };
+        if let Err(e) = to.write_all(&bytes) {
+            self.fail(&e.to_string());
+        }
+    }
+
+    /// Before READ of a file on the standard input: its next record from what ACCEPT reads, or the command line for
+    /// `command_line_accept` (HRRTRHRTCF0R).
+    fn feed(&mut self, file: u32) {
+        let line = match cobaltite_runtime::configuration::FirstInput::is_on() {
+            true => {
+                self.check_arguments();
+                Some(self.changed.line(&self.arguments))
+            }
+            false => None,
+        };
+        if let Err(e) = self.files[file as usize].opened.feed_first(&mut *self.input, &mut self.first_input, file as usize, line.as_deref()) {
+            self.fail(&e);
+        }
+    }
+
     /// Where the file is, for messages: the name it is assigned to if that cannot be found out.
     fn path(&mut self, file: u32, areas: &Areas) -> PathBuf {
-        self.located(file, areas).unwrap_or_else(|_| self.assigned_name(areas).into())
+        match self.located(file, areas) {
+            Ok(Ok(path)) => path,
+            _ => self.assigned_name(areas).into(),
+        }
     }
 
     fn assigned_name(&mut self, areas: &Areas) -> String {
@@ -1293,6 +1360,7 @@ impl Ctx {
 
     /// As `done` of the interpreter.
     fn done(&mut self, what: &str, file: u32, areas: &Areas, status: Status, handled: bool) {
+        self.pass_output(file);
         let modes = self.meta.declaratives[areas.declaratives as usize].iter().map(|&m| mode_of(m));
         let done = match connection::done(status, handled, modes, self.files[file as usize].mode) {
             Ok(done) => done,
@@ -1436,7 +1504,8 @@ pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas,
     let path = ctx.located(file, areas);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
     let status = match path {
-        Ok(path) => ctx.files[file as usize].open(&path, mode),
+        Ok(Ok(path)) => ctx.files[file as usize].open(&path, mode),
+        Ok(Err(device)) => ctx.open_device(file, device, mode),
         Err(status) => status,
     };
     if status[0] == b'0' && ctx.meta.files[file as usize].has_linage {
@@ -1517,6 +1586,7 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     };
     let area = bytes_mut(at, size as u64);
     let mut record = area.to_vec();
+    ctx.feed(file);
     let (status, length, number) = ctx.files[file as usize].opened.read(&mut record, by, number);
     ctx.undefined.read = None;
     // Otherwise the record stays as it is.
@@ -1973,12 +2043,13 @@ impl Ctx {
     fn sort_open(&mut self, file: u32, areas: &Areas, mode: OpenMode, sort_return: &Item) -> bool {
         self.check_print(file, "SORT with", false);
         let path = self.located(file, areas);
-        let c = &mut self.files[file as usize];
         let status = match path {
-            _ if c.is_locked => *b"38",
-            Ok(path) => c.opened.open(&path, mode),
+            _ if self.files[file as usize].is_locked => *b"38",
+            Ok(Ok(path)) => self.files[file as usize].opened.open(&path, mode),
+            Ok(Err(device)) => self.open_device(file, device, mode),
             Err(status) => status,
         };
+        self.pass_output(file);
         if status[0] != b'0' && self.rules_of(file).sorts_without_files {
             self.set_sort_return(sort_return, sorting::FAILED);
             return false;
@@ -2016,6 +2087,7 @@ pub unsafe extern "C" fn cbl_sort_using(ctx: *mut Ctx, file: u32, from: u32, are
     let mut last: Option<Vec<u8>> = None;
     loop {
         let mut record = vec![cobaltite_runtime::charset::local(b' '); lengths.size];
+        ctx.feed(from);
         let (status, length, _) = ctx.files[from as usize].opened.read_next(&mut record);
         if status == files::AT_END {
             break;
@@ -2054,12 +2126,14 @@ pub unsafe extern "C" fn cbl_sort_giving(ctx: *mut Ctx, file: u32, to: u32, area
     for (i, record) in records.iter().enumerate() {
         let given = (areas.length.is_there() && whole).then(|| ctx.integer_of(Some(areas), &areas.length));
         let status = sorting::give(&mut ctx.files[to as usize].opened, record, i, &lengths, given);
+        ctx.pass_output(to);
         ctx.sort_file_done("writing", to, areas, status);
     }
     if let Some(work) = ctx.work(file) {
         work.put_back(records);
     }
     let status = ctx.files[to as usize].opened.close();
+    ctx.pass_output(to);
     ctx.sort_file_done("closing", to, areas, status);
 }
 

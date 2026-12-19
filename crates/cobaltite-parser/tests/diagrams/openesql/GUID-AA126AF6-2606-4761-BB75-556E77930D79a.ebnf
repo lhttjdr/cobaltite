@@ -1,0 +1,14 @@
+id: GUID-AA126AF6-2606-4761-BB75-556E77930D79a
+page: GUID-AA126AF6-2606-4761-BB75-556E77930D79 SET host_variable
+versions: 4.0-12.0
+place: procedure
+note: the diagram ends in `END EXEC`, END-EXEC elsewhere. It draws `=` after the host variable, which the example `set :myhostvar option date EUR` of the page does not have with OPTION; the page also allows `=` between an option and its parameter. CURRENT DATABASE is drawn with an empty optional part, which the page does not explain; it is left out
+flagged: EXEC SQL SET :ID1 = :ID2 END-EXEC | Db2; the page has CURRENT CONNECTION, CURRENT DATABASE and OPTION
+flagged: EXEC SQL SET :ID1 = CURRENT CONNECTION, :ID2 = CURRENT DATABASE END-EXEC | the page has one host variable
+flagged: EXEC SQL SET :ID1 OPTION QUERYTIME END-EXEC | QUERYTIME is of SET OPTION (HRDBRHESQL0X), not of this page
+---
+EXEC SQL [ AT db_name ] SET :host_variable
+  { "=" { CURRENT CONNECTION | CURRENT DATABASE }
+  | [ "=" ] OPTION { { DATE | TIME } [ "=" ] { USA | EUR | JIS | ODBC | EXTERNAL | ISO | DEFAULT }
+                   | { DATEDELIM | TIMEDELIM | TSTAMPSEP } [ "=" ] char
+                   | DETECTDATE [ "=" ] { CLIENT | SERVER | OFF } } } END-EXEC

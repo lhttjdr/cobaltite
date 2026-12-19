@@ -71,6 +71,10 @@ pub struct Sql<P> {
     /// cobaltite-ir).
     #[serde(default)]
     pub refused_by_database: Option<String>,
+    /// Why the manual does not tell whether the database executes it, which only the database
+    /// of `[database]` decides: without one it is refused (see `target_subquery` of cobaltite-ir).
+    #[serde(default)]
+    pub for_the_database: Option<String>,
     /// The encoding of the source, which `--encoding` gives, when it is not UTF-8: that of the
     /// literals in storage, but not known to be that in which the database client takes the text
     /// of host variables (for Pro*COBOL that of NLS_LANG or NLS_NCHAR, 12.2, 4-33, 4-34).
@@ -718,6 +722,7 @@ impl<P> Sql<P> {
             context: self.context.as_ref().map(|h| h.map(f)),
             source: self.source.clone(),
             refused_by_database: self.refused_by_database.clone(),
+            for_the_database: self.for_the_database.clone(),
             encoding: self.encoding.clone(),
         }
     }

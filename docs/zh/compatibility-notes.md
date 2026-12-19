@@ -143,9 +143,11 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 用 `--sql oracle:V` 时，严格模式对引入之前的版本报告以下内容（依据各版指南中嵌入式 SQL 语句的附录及其「What's New」）：
 
 - 1.8（Precompilers 1.8，附录 F）和 8.0.5（表 F-1，F-2 和 F-3）的 23 条语句相同；游标变量的 `ALLOCATE` 从 1.7 开始（Pro\*COBOL 1.8 Supplement）。
+- 8.0.5：`DECLARE CURSOR` 的 `WITH HOLD`（“Starting with Pro\*COBOL 8.0”，8.0.5 版指南 8-5；Precompilers 1.8 没有 `HOLD`）。
 - 8.1.5：`CALL`，`CONTEXT ALLOCATE`、`FREE` 和 `USE`，ANSI 动态 SQL 的描述符（`ALLOCATE`、`DEALLOCATE`、`GET` 和 `SET DESCRIPTOR`，以及用字面量、宿主变量或在 `SQL` 之后命名的描述符），`FREE` 和 LOB 语句（8.1.5 版指南的附录 F，F-1 至 F-4）；随没有单独指南的 8.1.3 而来的 LOB 伪类型、`SQL-ROWID`、`RETURNING` 和 `IN SYSDBA MODE`（9.2 版指南第 xl、xli 页）；`WHENEVER ... DO CALL`（第 xxxix 页）；`SQL-CONTEXT`（8.1.5 版指南 4-35）。Oracle 描述符即 COBOL 数据项，如 `USING DESCRIPTOR BIND-DSC`，8.0.5 也有（其指南 11-29）。
 - 8.1.6：`ENABLE THREADS`（9.2 版指南第 xxxviii 页）。
-- 11.1：可滚动游标，即 `SCROLL` 和 `FETCH` 的方向（11.2 版指南 5-14），以及 Db2 的数组语法，即 `INSERT` 的 `FOR :n ROWS` 和 `FETCH` 的 `ROWSET`（表 7-3，7-19）；COMMON_PARSER=YES 时 `SELECT`、`INSERT`、`DELETE`、`UPDATE` 和 `DECLARE CURSOR` 中的 SQL99 语法（11.1 版指南 2-8 和 14-13），指南只点名了其中的连接：PL/SQL 之外的 `JOIN`。
+- 11.1：可滚动游标，即 `SCROLL` 和 `FETCH` 的方向（11.2 版指南 5-14），以及 Db2 的数组语法，即 `INSERT` 的 `FOR :n ROWS` 和 `FETCH` 的 `ROWSET`（表 7-3，7-19）；COMMON_PARSER=YES 时 `SELECT`、`INSERT`、`DELETE`、`UPDATE` 和 `DECLARE CURSOR` 中的 SQL99 语法（11.1 版指南 2-8 和 14-13），指南只点名了其中的连接：PL/SQL 之外的 `JOIN`。SQL99 的其他形式按各版本的 SQL Reference 报告，从 11.1 起没有 COMMON_PARSER=YES 时也报告 SQL99 新增的那些（[input.md](input.md#procobol-的-sql-中的-sql99)）。
+- 这些语句中 Oracle 自己的 SQL，按各发行版的 SQL Reference：`SAMPLE`（8.1.5），`ORDER SIBLINGS BY` 和 `INSERT ALL`（9.0），`AS OF`（9.2），`VERSIONS BETWEEN`、`MODEL`、`NOCYCLE` 和 `CONNECT_BY_ROOT`（10.1），`LOG ERRORS`（10.2），`PIVOT`、`UNPIVOT` 和 `SKIP LOCKED`（11.1），递归 `WITH`（11.2），`LATERAL`、`APPLY`、`FETCH FIRST`、`MATCH_RECOGNIZE`、`IS JSON` 和 `JSON_TABLE`（12.1），`WINDOW`（20），`GRAPH_TABLE`、没有 `FROM` 的 `SELECT`、`UPDATE` 和 `DELETE` 的连接、`RETURNING` 中的 `OLD` 和 `NEW` 以及 `GROUP BY ALL`（23），`QUALIFY`（26）（[input.md](input.md#procobol-中-oracle-自己的-sql)）。
 - 12.2：数据库对象的名字最长 128 字节，之前为 30 字节（12.2 版指南「Changes in This Release」第 xxviii 页；Release Notes 12.2 第 1 页）。宿主变量以及游标和语句的名字「can be any length」，只有前 30 个字符（游标为 31 个）有效（10.2 版 2-5、6-22）。
 - 23：`EXEC SQL VAR` 的 `BOOLEAN`（23 版指南「New Features in Pro\*COBOL Release 23c」1-2 和 5.4）。
 - 23.6：`REQUEST BEGIN` 和 `REQUEST END`（26 版指南「Changes in Pro\*COBOL」和 5.10）。
@@ -177,8 +179,43 @@ Trusted Oracle 的伪列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide 表 3-
 
 对这些做了网上搜索（2026-12-17）："OpenESQL FETCH PREVIOUS PRIOR difference Micro Focus embedded SQL"（英文页面用的是同样的词；Informix 把它们当作同义词，但那不是 OpenESQL 的手册）、"OpenESQL "SET AUTOCOMMIT ON" cursor closed commit Micro Focus"（找到 Visual COBOL 的 CLOSE_ON_COMMIT 和 AUTOCOMMIT 指令；另一产品 Ingres 在 CLOSE 时提交），以及 "Micro Focus OpenESQL CALL "FOR :host_integer" stored procedure host arrays"（存储过程的页面，现已放入 reference）。对手册未说明之处做了网上搜索（2026-12-17），搜索词为 "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" 和 "Micro Focus OpenESQL "SET :host_variable" "OPTION" DATEDELIM embedded SQL"：结果显示 microfocus.com 上 Visual COBOL 3.0 和 6.0 的英文页面有同样带 `TABLETYPE` 的示例；关于 `SET :H = OPTION` 后的值是什么意思，以及不带引号的 `DATEDELIM` 字符，没有找到说明，后者不接受。
 
+有 `--strict` 和 `sql = "openesql"` 时，这些语句按其语法图检查：HRDBRHESQL 页面的 50 个，以及 埋め込み SQL 文 下其他页面的 12 个（`SAVEPOINT`、`SAVE TRANSACTION`、`RELEASE SAVEPOINT`、`RESET CONNECTION`、`GET DIAGNOSTICS`、`DECLARE STATEMENT`、`INTO`、`SET host_variable`、`GET NEXT RESULT SET`、`SYNCPOINT`、`PERSIST` 和 `SET ERRORMAP`），每个都在 `crates/cobaltite-parser/tests/diagrams/openesql` 中转写一次（测试 `diagrams_of_open_esql`）。语法图生成的每个句子都被接受；为此在语法中加入了 `PERSIST` 和不带 `=` 的 `SET :H OPTION`（SET host_variable 的示例）。语法接受而语法图没有、其他这些页面也没有的内容会被报告：页面没有画出 `FOR` 的语句上的 `FOR`（`OPEN`、定位 `DELETE`、`DECLARE CURSOR` 中的语句，即 HRDBRHESQL04 的"FOR 句を使用しないでください"）、带数字的 `FOR`、页面没有画出 `AT` 的语句上的 `AT`、带宿主变量的 `AT`（HRDBRHESQL09）或 `FOR` 之前的 `AT`，以及在 OpenESQL 自己处理的语句中其他预编译器才有的内容：`DECLARE CURSOR` 和 `FETCH` 中 Db2 的选项、游标变量、`OPEN`、`CALL` 和 `EXECUTE` 的 `INTO`、ANSI 动态 SQL、`WHENEVER ... STOP`、`DO` 和 `GO TO`、`COMMIT HOLD`、`COMMENT` 和 `FORCE`、Pro\*COBOL 的 `CONNECT` 的选项、寄存器的 `SET`（HRDBRHESQL0H：数据库的 `SET` 要通过 `EXECUTE IMMEDIATE`），以及页面没有的 `SET OPTION` 选项和 `GET DIAGNOSTICS` 项目。规格中的 `flagged:` 行是示例，并注明页面。交给驱动程序的 SQL 不检查：查询、条件、`INSERT` 的值，以及没有页面的语句，例如 `CREATE TABLE`。语法图的画法与页面的意思不同时，规格在 `note` 中说明：`CALL` 和 `EXECSP` 的 `:result_hvar` 没有画 `=`、`DECLARE CURSOR` 的 `OPTIMIZE FOR n ROWS` 被画成第四种查询、`SET OPTION` 的值；SELECT INTO 的 `select_list` 被画成可选，实际是必需的（HRDBRHESQL0Ta 的 `known:`）。OpenESQL 的关键字（HRDBRHESQL14：自身的 130 个，ODBC 的 239 个；BKDBDBESQLS010）作为游标名、预处理语句名（`PREPARE`、`EXECUTE` 和 `DESCRIBE` 的）以及数据库对象名时会被报告（测试 `reserved_words_of_open_esql`）。
+
+其他版本的页面已与 11.0 比较：`reference/micro-focus` 中 Visual COBOL 3.0 到 12.0 和 Enterprise Developer 2.1 到 12.0 的日文和英文页面，按每条语句的页面比较；一个版本指该编号的两个产品。每个语法图都写明画法相同的版本，不同的语法图各有自己的规格 `<id>@<versions>.ebnf`（22 个；连同只有 Enterprise Developer 才有的 3 条语句 `ALLOCATE CURSOR`、`ASSOCIATE LOCATORS` 和 `CALL` 的格式 2，共 87 个规格）。4.0 之前大多数语句没有 `AT`；2.1 到 2.3 的 `SET OPTION` 只有 `QUERYTIME`、`LOGINTIME`、`APPLICATION` 和 `HOST`，`FETCH` 没有指示变量，`ROLLBACK` 没有 `TO SAVEPOINT`；`SET TRACELEVEL` 到 6.0 为止只到 4；2.2 和 2.3 的 `GET DIAGNOSTICS` 项目较少；2.1 到 2.3 把 `:host_integer` 叫作 `:row_count`，语法相同；Visual COBOL 3.0 和 11.0 的英文页面没有日文页面中的 `DATASET`。由于没有任何东西告诉严格模式 OpenESQL 的版本，所有版本是同一级别：任何版本画出的都接受，需要本机代码所没有的东西的则报告：2.1 到 2.3 以及 Enterprise Developer 7.0 和 8.0 英文页面的 `EXEC ADO`（`BIND`、`GET` 和 `UNBIND CONNECTION`）属于 ADO.NET（Enterprise Developer 7.0 的 GUID-85E9CEC5）；`DECLARE CURSOR` 和 `CLOSE` 的 `WITH RETURN` 只用于 SQL CLR 存储过程，即 .NET 程序（Enterprise Developer 7.0 到 10.0 和 Visual COBOL 12.0 英文页面的 HRDBRHESQL08 和 HRDBRHESQL05）。那里还画出了 `DECLARE CURSOR` 中用 `;` 分隔、为多个结果集而写的多个查询；语法只接受一个查询，因此拒绝（`HRDBRHESQL08a@7.0-10.0,12.0` 的 `known:`）。
+
+其他预编译器的语句也会被报告（测试 `other_precompilers_in_open_esql`）。`VAR`、PL/SQL 块、`INSERT`、`UPDATE` 和 `DELETE` 中的 `RETURNING`、`FETCH` 和 `SELECT INTO` 中不带冒号的宿主变量，以及 `CALL function_name (...) INTO :result_hvar`（Enterprise Developer 7.0 到 10.0 和 Visual COBOL 12.0 中 CALL 的格式 2，"the Pro*COBOL syntax for calling database functions"），只有在指令 PROCOB 下才被接受；PROCOB 需要 `DBMAN=ADO`，只适用于 .NET 应用程序（Enterprise Developer 7.0 的 GUID-3492935C，8.0 到 10.0 和 Visual COBOL 12.0 相同），而 Visual COBOL 11.0 的指令（HRDBRHSQLO03）中没有 PROCOB。`ALLOCATE CURSOR` 和 `ASSOCIATE LOCATORS`（Enterprise Developer 11.0 的 GUID-9AF327F1 和 GUID-CD58633C）用于以 `DBMAN=ODBC` 和 `DIALECT=MAINFRAME` 编译的 SQL CLR 存储过程的客户端，Visual COBOL 11.0 没有这个选项。`DECLARE TABLE` 在 MDCLGEN 写入它的工作存储节中被接受，在过程部中被报告（COBES0115，HRDBRHSQLE0O）；过程部之外的 `SELECT` 被报告（COBES0114，HRDBRHSQLE0N）。`TYPE`、`ARRAYLEN`、`CONTEXT`、`ENABLE THREADS`、宿主变量的 `ALLOCATE` 和 `FREE`、`ALLOCATE`、`DEALLOCATE`、`GET` 和 `SET DESCRIPTOR`，以及 LOB 语句，没有任何页面提到，并照此报告。查找范围：`reference/micro-focus` 中 Visual COBOL 3.0 到 12.0 和 Enterprise Developer 2.3 到 12.0 的日文和英文全部页面，以及 Net Express 和 Server Express；其中包括 埋め込み SQL 文（HRDBRHESQL25）、EXEC SQL 文（GUID-442862E5）、关键字（HRDBRHESQL14）、指令（HRDBRHSQLO03 及其后的页面）和预处理器的消息（COBES）。只有 PROCOB 的页面提到 `EXEC SQL VAR`；`SQL-CURSOR` 只是保留字（HRLHLHARES04），`LOCK TABLE` 在 XDB 的 SQL 参考（HRQRRHSQLX3N）中，不属于 OpenESQL。
+
 <a id="note-21"></a>
 
 ## 注 21：Micro Focus 的 `SYNCHRONIZED`
 
 默认（`NOIBMCOMP`）时该子句仅起说明作用（HRLHLHPDF40N）；使用 `IBMCOMP` 时，`COMP` 和 `COMP-5` 按其大小对齐（HRLHLHCLANU936、938）。不确定、没有偏移的：`IBMCOMP` 下带 `SYNC` 的 `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2` 和 `OBJECT REFERENCE`（HRLHLHCLANU944、945 没有给出填充字节数）；`MFSYNC` 下带 `SYNC` 的二进制数据项（HRCDRHCDIR83）；`ACUSYNC` 或 `DIALECT"ACU"` 下所有可对齐的数据项（GUID-363C40C7）。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_is_uncertain` 和 `micro_focus_acusync_is_uncertain`，以及 `crates/cobaltite-interp/tests/micro_focus.rs` 中的 `synchronized_items`。
+
+<a id="note-22"></a>
+
+## 注 22：`STRING` 送入数字项，以及关系条件中括号里的数据项（B4）
+
+两者都仍然拒绝。2026-12-19 查了 `reference/micro-focus` 下全部 86 个文件夹，英文和日文，按文字也按页面 ID，并看了每个方言图标（alt 文字、GIF 文件 `dialov.gif`，或注释 `<!--DIAL TYPE=OV-->`）。`STRING` 的规则在每个版本都一样：identifier-3 "must represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause"（一意名-3は、基本英数字データ項目とする。編集記号またはJUSTIFIED句を伴っていてはならない），没有图标。接收项上仅有的图标是：`[ANS85]`，不可部分引用；`[MF]` 或 `[MF][OS390]`，可部分引用；`[ENT][MF]`，动态长度项（ED 和 VC 7.0 起，日文）；`[Rocket][Enterprise COBOL for z/OS]`，三者一致时可为 NATIONAL 或 UTF-8（VC 11.0 和 12.0，英文）。关系条件只有 "A nonnumeric literal can be enclosed in parentheses"（文字定数はかっこで囲むことができる），总在 OS/VS COBOL 和 VS COBOL II 之下，从不在 `[MF]` 下。括号里的标识符是算术表达式，其操作数须为数字（HRLHLPDF603）；括号只用于下标、函数参数、部分引用、算术表达式和条件（HRLHLHCLANU904）。
+
+| 文件夹 | `STRING` 的规则 | 关系条件 | 括号中常量上的图标 |
+|---|---|---|---|
+| LEVEL II COBOL（1984 年 2 月、1985 年 5 月） | 第 3-97 和 3-113 页，作 identifier-7 | 第 3-37 和 3-39 页：无括号中的常量 | 无 |
+| OC 4.1、OC 4.1.20 UNIX、OCDS 4.1.40、NX 3.0、3.1、4.0、SX 1.0、2.0、2.0.11 SP1、2.2 SP1、MFE 2.5 SP1 | lrpdfc.htm | lrpdf6.htm | `dialov.gif`（OSVS 和 VSC2） |
+| SX 2.2 ja、SX 4.0 SP1 ja、SX 4.0 SP2（classic） | lrpdfc.htm | lrpdf6.htm | `dialov.gif` |
+| MFE 3.0 | lrpdfc.htm、lhpdfc07.htm | lrpdf6.htm、lhpdf60a.htm | `dialov.gif`；`[OSVS][VSC2]` |
+| NX 5.0、NX 5.1 WP1、SX 4.0 SP1、SX 4.0 SP2、SX 5.0、SX 5.1 WP2 | lhpdfc07.htm | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 5.0 ja、SX 5.1 ja | lhpdfc07.htm | lhpdf607.htm | `dialov.gif` |
+| NX 5.0 ja | 不在 lrpubb.pdf 中，该卷不含语句 | lrpubb.pdf，PDF 第 129 页 | 图片，不在文字层中 |
+| NX 5.0 WS3、SX 5.1 | 此处没有该页 | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 4.0 | 此处没有该页 | lrpdf6.htm | `dialov.gif` |
+| OCDS 4.2、Studio EE 6.0 UNIX | lrpdfc.htm；HRLHLHPDFC07 | 此处没有该页 | |
+| ED 2.1 en | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| ED 2.1、2.2、2.2 U1、2.2 U2、2.3 ja | HRLHLHPDFC07 | HRLHLHDPF608（条件式） | `dialov.gif` |
+| ED 3.0 至 11.0 ja、VC 3.0 至 11.0 ja | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| VC 11.0 en、VC 12.0 en | 5Zs5YF7AJpmroA3MZnRVTg；hTLo1dF188xJCHq_aJW34Q | QIxrHjnntjA2fe1C1WBuqw；vhwR3haDc2wyc8Tsy9uNTA | `[OS/VS COBOL][VS COBOL II]` |
+
+55 个文件夹至少有两页之一。其余 31 个两页都没有：没有 Language Reference（`boxes`、COBOL 4.0.5 DG/UX、`community`、Dialog System、OC 4.1.10 DG/UX、`other-books`、Personal COBOL 1.1、SX 1.1、REUZE 6.0SV、`web`；ED 7.0 至 12.0 en 和 VC 2.0、3.0、5.0 至 10.0 en，只有别的书），或只有它的其他一些页（COBOL for UNIX HP MPE/iX 5.0、MFE 2.0、NX 5.1 WS1、NX 6.0、REUZE 6.0D、SX 6.0、VC 9.0 en UNIX）。
+
+没有指令允许这两种写法。`DIALECT`、`OSVS`、`VSC2`、`ENTCOBOL`、`COBOL370`、`ANS85`、`MF`、`OS390`、`COMP` 和 `IBMCOMP` 的页面（所有文件夹中共 137 处）都没有谈到 `STRING`、括号或关系条件。`DIALECT"ENTCOBOL"` 设置 `NOOSVS` 和 `NOVSC2`（HRCDRHCDIRB5），但这些指令只保留字（HRLHLHNOTN），所以在这里什么也不改变。JVM 和 .NET COBOL 的表达式（GUID-CF8F85BD，VC 3.0 至 11.0 ja）允许 `(expression)`，但那里的关系是两个算术表达式之间的，其操作数须为数字或定义了该运算符的类型，而且它们不是本机代码。
+
+Cobaltite 的处理：`STRING` 送入数字项，以及关系条件中括号里的字母数字项，在降级（lowering）时拒绝，无指令、`OSVS` 和 `VSC2` 下都一样（`crates/cobaltite-interp/tests/micro_focus.rs` 中的测试 `string_into_a_number_is_refused` 和 `alphanumeric_items_in_parentheses_are_refused`）。括号中的非数字常量在关系的两边都接受，因为规则没有限定位置；无指令也接受，因为它不需要保留字（HRLHLHNOTN）。`FLAG` 加 `FLAGAS"S"` 或 `"E"` 时，`ANS85` 和 `ISO2002` 报告它，因为它们没有该框的任何图标；`OSVS`、`VSC2`、`MF` 不报告，`COBOL370`、`OS390`、`ENTCOBOL` 也不报告，因为它们包含所有标有 VSC2 的内容（HRLHLHNOTN）。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `literals_in_parentheses_in_relations`，以及 `crates/cobaltite-interp/tests/micro_focus.rs` 中的 `literals_in_parentheses_are_compared`。括号中有两个对象时，如 `X = ('A' OR 'B')`，是缩写组合条件，所有方言都有。

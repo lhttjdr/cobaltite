@@ -1,0 +1,7 @@
+id: HRDBRHESQL06a
+page: HRDBRHESQL06 COMMIT, of Enterprise Developer 2.1 to 3.0 and Visual COBOL 3.0
+versions: 2.1-3.0
+place: procedure
+note: without AT, which 4.0 adds
+---
+EXEC SQL COMMIT [ WORK | TRAN | TRANSACTION ] [ RELEASE ] END-EXEC

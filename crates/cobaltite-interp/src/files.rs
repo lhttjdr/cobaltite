@@ -74,10 +74,33 @@ impl<'a> Machine<'a> {
 
     /// Of the program which a file is in.
     fn home(&mut self, id: FileId) -> &mut Connector<'a> {
+        let i = self.home_at(id);
+        &mut self.files[i]
+    }
+
+    /// Where [`Machine::home`] is among the connectors.
+    fn home_at(&self, id: FileId) -> usize {
         let (up, id) = self.programs[self.current.program].files[id].outer.unwrap_or((0, id));
         let program = self.outer(up);
-        let i = self.loaded[program].as_ref().expect("it and those around it were called").files[id];
-        &mut self.files[i]
+        self.loaded[program].as_ref().expect("it and those around it were called").files[id]
+    }
+
+    /// What a file wrote to a device, to where DISPLAY writes, or DISPLAY UPON SYSERR for the standard error.
+    pub(crate) fn pass_output(&mut self, id: FileId) -> Result1<()> {
+        let i = self.home_at(id);
+        pass(self.files[i].connection.opened.take_output(), &mut *self.out, &mut *self.errors)?;
+        Ok(())
+    }
+
+    /// Before READ of a file on the standard input: its next record from what ACCEPT reads, or the command line for
+    /// `command_line_accept` (HRRTRHRTCF0R).
+    pub(crate) fn feed(&mut self, id: FileId) -> Result1<()> {
+        let i = self.home_at(id);
+        let line = match cobaltite_runtime::configuration::FirstInput::is_on() {
+            true => Some(self.changed.line(self.all_arguments()?)),
+            false => None,
+        };
+        self.files[i].connection.opened.feed_first(&mut *self.input, &mut self.first_input, i, line.as_deref()).map_err(Problem::Text)
     }
 
     pub(crate) fn file(&mut self, id: FileId) -> &mut Opened {
@@ -120,8 +143,9 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// Where the file is, or the status of OPEN if it cannot be found out (see `assigned_path`).
-    pub(crate) fn located(&self, file: &File) -> Result1<Result<PathBuf, Status>> {
+    /// Where the file is, a path or a device of Micro Focus, or the status of OPEN if it cannot be found out (see
+    /// `assigned_path`).
+    pub(crate) fn located(&self, file: &File) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
         let name = self.characters(&file.assigned, 1)?;
         // The name is in the characters of the run unit (8.11.1 of prnals).
         let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
@@ -132,7 +156,8 @@ impl<'a> Machine<'a> {
             None => None,
         };
         match described.map_or_else(|| path(name, file.mapping, |n| self.changed.variable(n)), Ok) {
-            Ok(path) => Ok(Ok(path)),
+            Ok(path) => Ok(Ok(Ok(path))),
+            Err(cobaltite_runtime::files::Unlocated::Device(device)) => Ok(Ok(Err(device))),
             Err(cobaltite_runtime::files::Unlocated::Status(status)) => Ok(Err(status)),
             Err(cobaltite_runtime::files::Unlocated::Refused(why)) => Err(Problem::Text(why)),
         }
@@ -141,8 +166,8 @@ impl<'a> Machine<'a> {
     /// Where the file is, for messages: the name it is assigned to if that cannot be found out.
     pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
         match self.located(file)? {
-            Ok(path) => Ok(path),
-            Err(_) => {
+            Ok(Ok(path)) => Ok(path),
+            _ => {
                 let name = self.characters(&file.assigned, 1)?;
                 let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
                 Ok(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0']).into())
@@ -164,6 +189,7 @@ impl<'a> Machine<'a> {
     }
 
     pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
+        self.pass_output(id)?;
         let file = &self.programs[self.current.program].files[id];
         let mode = self.home(id).connection.mode;
         let done = connection::done(status, handled, file.declaratives.iter().map(|d: &Declarative| d.mode), mode);
@@ -192,7 +218,11 @@ impl<'a> Machine<'a> {
         let path = self.located(&self.programs[self.current.program].files[id])?;
         self.check_print(id, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend))?;
         let mut status = match path {
-            Ok(path) => self.home(id).connection.open(&path, mode),
+            Ok(Ok(path)) => self.home(id).connection.open(&path, mode),
+            Ok(Err(device)) => {
+                let programs = self.programs;
+                self.open_device(id, &programs[self.current.program].files[id].name, device, mode)?
+            }
             Err(status) => status,
         };
         if status[0] == b'0' {
@@ -232,6 +262,11 @@ impl<'a> Machine<'a> {
         self.set_integer(&l.counter, line as i128)
     }
 
+    /// OPEN on a device of Micro Focus, or why it cannot be.
+    pub(crate) fn open_device(&mut self, id: FileId, name: &str, device: files::Device, mode: OpenMode) -> Result1<Status> {
+        self.home(id).connection.open_device(name, device, mode).map_err(Problem::Text)
+    }
+
     pub(crate) fn open_file(&mut self, id: FileId, path: &std::path::Path, mode: OpenMode) -> Status {
         let c = &mut self.home(id).connection;
         if c.is_locked { *b"38" } else { c.opened.open(path, mode) }
@@ -254,6 +289,7 @@ impl<'a> Machine<'a> {
             Reading::Key(_) | Reading::Previous => self.record_number(id)?,
             Reading::Next => None,
         };
+        self.feed(id)?;
         let (status, length, number) = self.file(id).read(&mut record, by, number);
         // Otherwise the record stays as it is.
         if status[0] == b'0' {
@@ -427,17 +463,31 @@ impl<'a> Machine<'a> {
         let own = own.filter(|&&f| closes_externals || self.files[f].file.external.is_none()).copied().collect::<Vec<_>>();
         // A lock does not last longer than they do.
         own.iter().for_each(|&f| self.files[f].connection.is_locked = false);
-        own.into_iter().map(|f| close(&mut self.files[f])).fold(Ok(()), Result::and)
+        let (out, errors) = (&mut *self.out, &mut *self.errors);
+        own.into_iter().map(|f| close(&mut self.files[f], out, errors)).fold(Ok(()), Result::and)
     }
 
     pub(crate) fn close_all(&mut self) -> io::Result<()> {
-        self.files.iter_mut().map(close).fold(Ok(()), Result::and)
+        let (out, errors) = (&mut *self.out, &mut *self.errors);
+        let closed = self.files.iter_mut().map(|c| close(c, out, errors)).fold(Ok(()), Result::and);
+        closed.and_then(|_| out.flush()).and_then(|_| errors.flush())
     }
 }
 
-fn close(c: &mut Connector) -> io::Result<()> {
-    match c.connection.opened.is_open() && c.connection.opened.close() != files::OK {
+/// Closes it, if it is open, and passes on what it wrote to a device.
+fn close(c: &mut Connector, out: &mut dyn io::Write, errors: &mut dyn io::Write) -> io::Result<()> {
+    let closed = match c.connection.opened.is_open() && c.connection.opened.close() != files::OK {
         true => Err(io::Error::other(files::not_closed_text(&c.file.name))),
         false => Ok(()),
+    };
+    closed.and(pass(c.connection.opened.take_output(), out, errors))
+}
+
+/// See [`Machine::pass_output`].
+fn pass(taken: Option<(files::Device, Vec<u8>)>, out: &mut dyn io::Write, errors: &mut dyn io::Write) -> io::Result<()> {
+    match taken {
+        Some((files::Device::Error, bytes)) => errors.write_all(&bytes),
+        Some((_, bytes)) => out.write_all(&bytes),
+        None => Ok(()),
     }
 }

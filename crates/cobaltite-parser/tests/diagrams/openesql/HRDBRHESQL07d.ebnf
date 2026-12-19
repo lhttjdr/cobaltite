@@ -1,6 +1,6 @@
 id: HRDBRHESQL07d
 page: HRDBRHESQL07 CONNECT, format 4
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 name: name | CURRENT
 note: "name には、CURRENT、DEFAULT または ALL を指定できます" (the parameters of the page)

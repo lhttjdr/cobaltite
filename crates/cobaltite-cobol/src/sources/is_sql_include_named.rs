@@ -1,7 +1,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use crate::copybooks::{first_listed, Extensions};
+use crate::copybooks::{first_listed, only_in_copybook_paths, Extensions, FirstFolder};
 use crate::files::CobolFiles;
 use crate::util::{self, eq_ignore_case, extension_of, name_of, FilenameFilter};
 
@@ -68,6 +68,16 @@ pub fn locate_sql_include_file(
     source_file: Option<&Path>,
     copybook_paths: Option<&[PathBuf]>,
 ) -> Option<PathBuf> {
+    locate_sql_include_from(text_name, source_file, source_file.and_then(Path::parent), copybook_paths)
+}
+
+/// As [`locate_sql_include_file`], with `start` in place of the folder of the source file.
+fn locate_sql_include_from(
+    text_name: &str,
+    source_file: Option<&Path>,
+    start: Option<&Path>,
+    copybook_paths: Option<&[PathBuf]>,
+) -> Option<PathBuf> {
     // A file with just this name comes first: `SQLCA.ANX` of Pro*COBOL is another file than
     // `SQLCA.cpy` (Pro*COBOL Programmer's Guide 10.2, 2-20).
     let exact = util::and(vec![util::exclude(source_file), Box::new(IsExactlyNamed(text_name.to_string()))]);
@@ -75,8 +85,8 @@ pub fn locate_sql_include_file(
 
     // The folders keep their order; within one the exact name comes first.
     let mut folders = Vec::new();
-    if let Some(source) = source_file {
-        folders.push(util::offset_path(None, source.parent()));
+    if start.is_some() {
+        folders.push(util::offset_path(None, start));
     }
     if let Some(paths) = copybook_paths {
         folders.extend(util::offset_paths(None, paths).into_iter().map(|p| vec![p]));
@@ -93,30 +103,55 @@ pub fn locate_sql_include_file(
 
 /// As [`locate_sql_include_file`], with the extensions tried in this order for a name without
 /// one: Pro*COBOL tries its default extension first ([`Extensions::First`]), OpenESQL of Micro
-/// Focus those of COPY, as its INCLUDE "is the same as the COBOL COPY" (HRDBRHESQL0J). An error
-/// if the order is not known and matters.
+/// Focus those of COPY, as its INCLUDE "is the same as the COBOL COPY" (HRDBRHESQL0J). `first`
+/// comes before the copybook paths, as for [`crate::locate_in_order`]: Pro*COBOL "searches
+/// first in the current directory" (the INCLUDE option of its guide, 8.0.5 to 26). An error if
+/// the order is not known and matters.
 pub fn locate_sql_include_in_order(
     text_name: &str,
     source_file: Option<&Path>,
+    first: FirstFolder,
+    working: Option<&Path>,
+    copybook_paths: Option<&[PathBuf]>,
+    extensions: &Extensions,
+) -> Result<Option<PathBuf>, String> {
+    let from = |start: Option<&Path>, paths: Option<&[PathBuf]>| include_from(text_name, source_file, start, paths, extensions);
+    match first {
+        FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths),
+        FirstFolder::Working => from(working, copybook_paths),
+        FirstFolder::OnlyWorking => match from(working, None)? {
+            Some(found) => Ok(Some(found)),
+            None => match from(working, copybook_paths)? {
+                Some(found) => Err(only_in_copybook_paths(working, &found)),
+                None => Ok(None),
+            },
+        },
+    }
+}
+
+/// [`locate_sql_include_in_order`] from `start`.
+fn include_from(
+    text_name: &str,
+    source_file: Option<&Path>,
+    start: Option<&Path>,
     copybook_paths: Option<&[PathBuf]>,
     extensions: &Extensions,
 ) -> Result<Option<PathBuf>, String> {
     if *extensions == Extensions::Any || !extension_of(text_name).is_empty() {
-        return Ok(locate_sql_include_file(text_name, source_file, copybook_paths));
+        return Ok(locate_sql_include_from(text_name, source_file, start, copybook_paths));
     }
     let mut folders = Vec::new();
-    if let Some(source) = source_file {
-        folders.extend(util::offset_path(None, source.parent()));
-    }
+    folders.extend(util::offset_path(None, start));
     if let Some(paths) = copybook_paths {
         folders.extend(util::offset_paths(None, paths));
     }
     let only = |listed: &[String]| first_listed(&folders, text_name, listed, source_file);
     match extensions {
         Extensions::Any => unreachable!("see above"),
-        Extensions::First(first) => Ok(only(first)?.or_else(|| locate_sql_include_file(text_name, source_file, copybook_paths))),
+        Extensions::First(first) => Ok(only(first)?.or_else(|| locate_sql_include_from(text_name, source_file, start, copybook_paths))),
         Extensions::Only(listed) => only(listed),
         Extensions::EitherOf { windows, unix } => crate::copybooks::either(only, windows, unix),
+        Extensions::InEachFolder(listed) => Ok(crate::copybooks::in_each_folder(&folders, text_name, listed, source_file)),
     }
 }
 

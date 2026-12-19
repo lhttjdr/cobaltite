@@ -5,7 +5,7 @@ use std::fmt;
 use std::rc::Rc;
 
 use cobaltite_cobol::sources::{locate_sql_include_file, locate_sql_include_in_order, ReplacementData, Replacing, ReplacingPhrase};
-use cobaltite_cobol::{locate_in_order, CobolProject, CopybookPaths, Copybooks, Extensions, ParserKind, StandardCobolProject};
+use cobaltite_cobol::{locate_in_order, CobolProject, CopybookPaths, Copybooks, Extensions, FirstFolder, ParserKind, StandardCobolProject};
 use cobaltite_core::sources::{ListSource, Source};
 use cobaltite_core::{Data, Position, Token};
 
@@ -28,7 +28,7 @@ fn extensions_in_order() {
     let paths = [lib.clone()];
     let list = |l: &[&str]| l.iter().map(|e| e.to_string()).collect::<Vec<_>>();
     let (windows, unix) = (Extensions::Only(list(&["CBL", "CPY"])), Extensions::Only(list(&["", "CBL", "CPY"])));
-    let locate = |name: &str, e: &Extensions| locate_in_order(name, None, Some(&prog), &paths, e);
+    let locate = |name: &str, e: &Extensions| locate_in_order(name, None, Some(&prog), FirstFolder::OfSource, None, &paths, e);
     assert_eq!(locate("BOTH", &windows), Ok(Some(lib.join("BOTH.cbl"))));
     assert_eq!(locate("BARE", &windows), Ok(Some(lib.join("BARE.cpy"))));
     assert_eq!(locate("BARE", &unix), Ok(Some(lib.join("BARE"))));
@@ -47,7 +47,7 @@ fn extensions_in_order() {
 
     // EXEC SQL INCLUDE: the folder of the program first, then the copybook folders; Pro*COBOL
     // its default extension first in all of them, then any.
-    let include = |name: &str, e: &Extensions| locate_sql_include_in_order(name, Some(&prog), Some(&paths), e);
+    let include = |name: &str, e: &Extensions| locate_sql_include_in_order(name, Some(&prog), FirstFolder::OfSource, None, Some(&paths), e);
     let pro_cobol = Extensions::First(list(&["cob"]));
     assert_eq!(include("INC", &Extensions::Any), Ok(Some(src.join("INC.cpy"))));
     assert_eq!(include("INC", &pro_cobol), Ok(Some(lib.join("INC.cob"))));
@@ -59,6 +59,51 @@ fn extensions_in_order() {
     assert!(locate("INC", &windows).unwrap_err().contains("HHBUCHCOMP0D"));
     assert_eq!(locate("INC", &Extensions::Only(list(&["CPY"]))), Ok(Some(src.join("INC.cpy"))));
     assert!(include("BARE", &either).is_err());
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// The folder before the copybook paths. IBM under z/OS UNIX takes the current one, then -I and
+/// SYSLIB ("Copy member search order" of Enterprise COBOL 6.1 and 6.2), so does EXEC SQL
+/// INCLUDE of Pro*COBOL ("searches first in the current directory", the INCLUDE option of its
+/// guide, 8.0.5 to 26) and COPYSEARCH"RM-EXPANDED" of Micro Focus; COPYSEARCH"RM" takes only
+/// the current one, and the page does not tell whether the copybook paths come after it
+/// (GUID-FBE3DF53).
+#[test]
+fn first_folder() {
+    let root = std::env::temp_dir().join(format!("cobaltite-cobol-first-{}", std::process::id()));
+    let (src, work, lib) = (root.join("src"), root.join("work"), root.join("lib"));
+    for (folder, names) in [(&src, &["PROG.cbl", "X.cpy"][..]), (&work, &["X.cpy", "W.cpy"]), (&lib, &["X.cpy", "L.cpy"])] {
+        std::fs::create_dir_all(folder).unwrap();
+        for name in names {
+            std::fs::write(folder.join(name), "").unwrap();
+        }
+    }
+    let prog = src.join("PROG.cbl");
+    let paths = [lib.clone()];
+    let cpy = Extensions::Only(vec!["CPY".to_string()]);
+    let locate = |name: &str, first: FirstFolder, e: &Extensions| locate_in_order(name, None, Some(&prog), first, Some(&work), &paths, e);
+    for e in [&Extensions::Any, &cpy] {
+        assert_eq!(locate("X", FirstFolder::OfSource, e), Ok(Some(src.join("X.cpy"))));
+        assert_eq!(locate("X", FirstFolder::Working, e), Ok(Some(work.join("X.cpy"))));
+        assert_eq!(locate("L", FirstFolder::Working, e), Ok(Some(lib.join("L.cpy"))));
+        assert_eq!(locate("X", FirstFolder::OnlyWorking, e), Ok(Some(work.join("X.cpy"))));
+        assert_eq!(locate("W", FirstFolder::OnlyWorking, e), Ok(Some(work.join("W.cpy"))));
+        let why = locate("L", FirstFolder::OnlyWorking, e).unwrap_err();
+        assert!(why.contains("COPYSEARCH\"RM\"") && why.contains("GUID-FBE3DF53"), "{why}");
+        assert_eq!(locate("NONE", FirstFolder::OnlyWorking, e), Ok(None));
+    }
+    let include = |name: &str, first: FirstFolder| {
+        locate_sql_include_in_order(name, Some(&prog), first, Some(&work), Some(&paths), &Extensions::First(vec!["cob".to_string()]))
+    };
+    assert_eq!(include("X", FirstFolder::Working), Ok(Some(work.join("X.cpy"))));
+    assert_eq!(include("X", FirstFolder::OfSource), Ok(Some(src.join("X.cpy"))));
+    assert!(include("L", FirstFolder::OnlyWorking).unwrap_err().contains("GUID-FBE3DF53"));
+    // The current folder of this process, unless the project sets another.
+    let mut project = StandardCobolProject::new();
+    assert_eq!(project.working_folder(), std::env::current_dir().ok());
+    project.set_working_folder(Some(work.clone()));
+    assert_eq!(project.working_folder(), Some(work.clone()));
 
     let _ = std::fs::remove_dir_all(&root);
 }

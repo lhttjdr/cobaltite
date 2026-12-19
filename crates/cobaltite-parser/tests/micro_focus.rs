@@ -355,9 +355,9 @@ fn copy_names_cut() {
     assert_eq!(found("$SET DIALECT\"OSVS\" SOURCEFORMAT\"FREE\"", "COPY LONGNAMEBOOK.").0, a);
     assert_eq!(found("$SET TRUNCCOPY\"8\"", "COPY \"LONGNAME\".").0, a);
     // Not cut without it, or after NOTRUNCCOPY.
-    assert_eq!(found("", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK in null"]);
-    assert_eq!(found("$SET DIALECT\"OSVS\" SOURCEFORMAT\"FREE\" NOTRUNCCOPY", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK in null"]);
-    assert_eq!(found("$SET TRUNCCOPY\"9\"", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEB in null"]);
+    assert_eq!(found("", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK"]);
+    assert_eq!(found("$SET DIALECT\"OSVS\" SOURCEFORMAT\"FREE\" NOTRUNCCOPY", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEBOOK"]);
+    assert_eq!(found("$SET TRUNCCOPY\"9\"", "COPY LONGNAMEBOOK.").1, ["Missing copybook LONGNAMEB"]);
     assert_eq!(
         found("$SET TRUNCCOPY\"8\"", "COPY \"LONGNAMEBOOK\".").1,
         ["not supported: COPY \"LONGNAMEBOOK\" with TRUNCCOPY, as the manual does not tell whether a literal, with its folder and extension, is cut"]

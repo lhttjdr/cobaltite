@@ -256,6 +256,8 @@ appendix of embedded SQL statements, and its "What's New"):
 
 - 1.8 (Precompilers 1.8, appendix F) and 8.0.5 (Table F-1, F-2 and F-3) have the same 23 statements;
   `ALLOCATE` of a cursor variable came with 1.7 (Pro\*COBOL 1.8 Supplement).
+- 8.0.5: `WITH HOLD` of `DECLARE CURSOR` ("Starting with Pro\*COBOL 8.0", 8-5 of the 8.0.5 guide; the
+  Precompilers 1.8 have no `HOLD`).
 - 8.1.5: `CALL`, `CONTEXT ALLOCATE`, `FREE` and `USE`, the descriptors of ANSI dynamic SQL (`ALLOCATE`,
   `DEALLOCATE`, `GET` and `SET DESCRIPTOR`, and a descriptor named by a literal, a host variable or after
   `SQL`), `FREE` and the LOB statements (appendix F of the 8.1.5 guide, F-1 to F-4); with 8.1.3, which has no
@@ -266,7 +268,15 @@ appendix of embedded SQL statements, and its "What's New"):
 - 11.1: scrollable cursors, `SCROLL` and the orientations of `FETCH` (5-14 of the 11.2 guide), and the
   array syntax of Db2, `FOR :n ROWS` of `INSERT` and `ROWSET` of `FETCH` (Table 7-3, 7-19); the syntax of
   SQL99 in `SELECT`, `INSERT`, `DELETE`, `UPDATE` and `DECLARE CURSOR` with COMMON_PARSER=YES (2-8 and
-  14-13 of the 11.1 guide), of which the guide names only the joins: a `JOIN` outside PL/SQL.
+  14-13 of the 11.1 guide), of which the guide names only the joins: a `JOIN` outside PL/SQL. The other
+  forms of SQL99 are reported by the SQL Reference of each release, and from 11.1 without
+  COMMON_PARSER=YES those new in SQL99 ([input.md](input.md#sql99-in-the-sql-of-procobol)).
+- Oracle's own SQL in these statements, by the SQL Reference of each release: `SAMPLE` (8.1.5),
+  `ORDER SIBLINGS BY` and `INSERT ALL` (9.0), `AS OF` (9.2), `VERSIONS BETWEEN`, `MODEL`, `NOCYCLE` and
+  `CONNECT_BY_ROOT` (10.1), `LOG ERRORS` (10.2), `PIVOT`, `UNPIVOT` and `SKIP LOCKED` (11.1), the recursive
+  `WITH` (11.2), `LATERAL`, `APPLY`, `FETCH FIRST`, `MATCH_RECOGNIZE`, `IS JSON` and `JSON_TABLE` (12.1),
+  `WINDOW` (20), `GRAPH_TABLE`, `SELECT` without `FROM`, the joins of `UPDATE` and `DELETE`, `OLD` and `NEW`
+  in `RETURNING` and `GROUP BY ALL` (23), `QUALIFY` (26) ([input.md](input.md#oracles-own-sql-in-procobol)).
 - 12.2: names of database objects of up to 128 bytes, before it 30 ("Changes in This Release" of the
   12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names of cursors and
   statements "can be any length", of which the first 30 (31 for cursors) count (2-5, 6-22 of 10.2).
@@ -364,6 +374,63 @@ open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenES
 Visual COBOL 3.0 and 6.0 on microfocus.com; nothing was found on what `SET :H = OPTION` with a value means, nor on the character
 of `DATEDELIM` without quotes, which is not taken.
 
+With `--strict` and `sql = "openesql"` the statements are checked against their syntax diagrams: the 50 of the
+HRDBRHESQL pages and the 12 of the other pages under 埋め込み SQL 文 (`SAVEPOINT`, `SAVE TRANSACTION`, `RELEASE
+SAVEPOINT`, `RESET CONNECTION`, `GET DIAGNOSTICS`, `DECLARE STATEMENT`, `INTO`, `SET host_variable`, `GET NEXT
+RESULT SET`, `SYNCPOINT`, `PERSIST` and `SET ERRORMAP`), each transcribed once in
+`crates/cobaltite-parser/tests/diagrams/openesql` (the test `diagrams_of_open_esql`). Each sentence which a diagram
+makes is taken; for this `PERSIST` and `SET :H OPTION` without `=` (the example of SET host_variable) were added to
+the grammar. What the grammar takes beyond the diagrams, where no other of these pages has it either, is reported:
+`FOR` where the page does not draw it (`OPEN`, the positioned `DELETE`, a statement in `DECLARE CURSOR`, which
+"FOR 句を使用しないでください" of HRDBRHESQL04), `FOR` with a number, `AT` where the page does not draw it, `AT`
+with a host variable (HRDBRHESQL09) or before `FOR`, and, in the statements which OpenESQL processes itself, what
+other precompilers have: the options of Db2 in `DECLARE CURSOR` and `FETCH`, cursor variables, `INTO` of `OPEN`,
+`CALL` and `EXECUTE`, ANSI dynamic SQL, `WHENEVER ... STOP`, `DO` and `GO TO`, `COMMIT HOLD`, `COMMENT` and
+`FORCE`, the options of `CONNECT` of Pro\*COBOL, a `SET` of a register (HRDBRHESQL0H: the `SET` of a database
+goes through `EXECUTE IMMEDIATE`), and options of `SET OPTION` and items of `GET DIAGNOSTICS` which the pages do
+not have. The `flagged:` lines of the specs are the samples, with the pages. SQL which goes to the driver is not
+checked: the query, a condition, the values of `INSERT`, and a statement which no page has, as `CREATE TABLE`.
+Where a diagram is drawn otherwise than its page means, the spec says so in its `note`: `:result_hvar` of `CALL`
+and `EXECSP` without `=`, `OPTIMIZE FOR n ROWS` of `DECLARE CURSOR` drawn as a fourth query, the value of `SET
+OPTION`; `select_list` of SELECT INTO, drawn as optional, is required (`known:` of HRDBRHESQL0Ta). The keywords of
+OpenESQL (HRDBRHESQL14: 130 of its own, 239 of ODBC; BKDBDBESQLS010) are reported as names of cursors, of prepared
+statements (of `PREPARE`, `EXECUTE` and `DESCRIBE`) and of database objects (the test `reserved_words_of_open_esql`).
+
+The pages of the other versions are compared with those of 11.0: Visual COBOL 3.0 to 12.0 and Enterprise Developer
+2.1 to 12.0 in `reference/micro-focus`, in Japanese and English, by the page of each statement; a version is both
+products of its number. Each diagram has the versions in which it is drawn the same way, and one which differs has
+its own spec, `<id>@<versions>.ebnf` (22 of them; 87 specs in all, with the 3 statements which only Enterprise
+Developer has: `ALLOCATE CURSOR`, `ASSOCIATE LOCATORS`, and format 2 of `CALL`). Before 4.0 most statements have no
+`AT`; 2.1 to 2.3 have only `QUERYTIME`, `LOGINTIME`, `APPLICATION` and `HOST` in `SET OPTION`, `FETCH` without
+indicator variables and `ROLLBACK` without `TO SAVEPOINT`; `SET TRACELEVEL` goes up to 4 until 6.0; `GET
+DIAGNOSTICS` of 2.2 and 2.3 has fewer items; 2.1 to 2.3 name `:host_integer` `:row_count`, the same syntax; the
+English pages of Visual COBOL 3.0 and 11.0 have no `DATASET`, which the Japanese ones have. All versions are one
+level, as nothing tells strict mode the version of OpenESQL: it takes what any of them draws, and reports what needs
+what native code does not have: `EXEC ADO` of 2.1 to 2.3 and of the English pages of Enterprise Developer 7.0 and
+8.0 (`BIND`, `GET` and `UNBIND CONNECTION`), which is ADO.NET (GUID-85E9CEC5 of Enterprise Developer 7.0); `WITH
+RETURN` of `DECLARE CURSOR` and `CLOSE`, only in SQL CLR stored procedures, .NET programs (HRDBRHESQL08 and
+HRDBRHESQL05 of the English pages of Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0). Several queries
+separated by `;` in `DECLARE CURSOR`, for several result sets, are drawn there too; the grammar takes one query, so
+they are refused (`known:` of `HRDBRHESQL08a@7.0-10.0,12.0`).
+
+The statements of other precompilers are reported as well (the test `other_precompilers_in_open_esql`). `VAR`, blocks
+of PL/SQL, `RETURNING` in `INSERT`, `UPDATE` and `DELETE`, host variables without a colon in `FETCH` and `SELECT
+INTO`, and `CALL function_name (...) INTO :result_hvar` (format 2 of CALL in Enterprise Developer 7.0 to 10.0 and
+Visual COBOL 12.0, "the Pro*COBOL syntax for calling database functions") are taken only with the directive PROCOB,
+which needs `DBMAN=ADO` and applies to .NET applications only (GUID-3492935C of Enterprise Developer 7.0, the same in
+8.0 to 10.0 and Visual COBOL 12.0); the directives of Visual COBOL 11.0 (HRDBRHSQLO03) have no PROCOB. `ALLOCATE
+CURSOR` and `ASSOCIATE LOCATORS` (GUID-9AF327F1 and GUID-CD58633C of Enterprise Developer 11.0) are for clients of SQL
+CLR stored procedures compiled with `DBMAN=ODBC` and `DIALECT=MAINFRAME`, an option which Visual COBOL 11.0 does not
+have. `DECLARE TABLE` is taken in working-storage, where MDCLGEN writes it, and reported in the procedure division
+(COBES0115, HRDBRHSQLE0O); `SELECT` outside the procedure division is reported (COBES0114, HRDBRHSQLE0N). No page
+has `TYPE`, `ARRAYLEN`, `CONTEXT`, `ENABLE THREADS`, `ALLOCATE` and `FREE` of a host variable, `ALLOCATE`,
+`DEALLOCATE`, `GET` and `SET DESCRIPTOR`, or the LOB statements, and they are reported so. Searched for them: every
+page of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.3 to 12.0 in `reference/micro-focus`, in Japanese and
+English, and of Net Express and Server Express; among them 埋め込み SQL 文 (HRDBRHESQL25), EXEC SQL 文
+(GUID-442862E5), the keywords (HRDBRHESQL14), the directives (HRDBRHSQLO03 and the pages after it) and the messages
+of the preprocessor (COBES). Only the pages of PROCOB name `EXEC SQL VAR`; `SQL-CURSOR` is only a reserved word
+(HRLHLHARES04), and `LOCK TABLE` is in the SQL reference of XDB (HRQRRHSQLX3N), not in OpenESQL.
+
 <a id="note-21"></a>
 
 ## Note 21: `SYNCHRONIZED` with Micro Focus
@@ -375,3 +442,60 @@ and 945 give no count of padding bytes); binary items with `SYNC` under `MFSYNC`
 item under `ACUSYNC` or `DIALECT"ACU"` (GUID-363C40C7). Tests: `micro_focus_sync_is_documentary_by_default`,
 `micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_is_uncertain` and `micro_focus_acusync_is_uncertain` in
 `crates/cobaltite-semantics/tests/model.rs`, and `synchronized_items` in `crates/cobaltite-interp/tests/micro_focus.rs`.
+
+<a id="note-22"></a>
+
+## Note 22: `STRING` into a numeric item, and items in parentheses in a relation (B4)
+
+Both stay refused. All 86 folders under `reference/micro-focus` were checked on 2026-12-19, English and Japanese, by
+the text and the page IDs, with every dialect icon (as alt text, as the GIF, `dialov.gif`, or as the comment
+`<!--DIAL TYPE=OV-->`). The rule for `STRING` is the same in every version: identifier-3 "must represent an
+elementary alphanumeric data item without editing symbols or the JUSTIFIED clause" (一意名-3は、基本英数字データ項目とする。
+編集記号またはJUSTIFIED句を伴っていてはならない), with no icon. The only icons on the receiving item are `[ANS85]`, no
+reference modification; `[MF]` or `[MF][OS390]`, reference modification; `[ENT][MF]`, a dynamic-length item (ED and
+VC 7.0 and later, Japanese); and `[Rocket][Enterprise COBOL for z/OS]`, NATIONAL or UTF-8 when all three operands
+match (VC 11.0 and 12.0, English). The relation condition has only "A nonnumeric literal can be enclosed in
+parentheses" (文字定数はかっこで囲むことができる), always under OS/VS COBOL and VS COBOL II and never `[MF]`. An
+identifier in parentheses is an arithmetic expression, whose operands have to be numeric (HRLHLPDF603), and
+parentheses enclose only subscripts, function arguments, reference modifiers, arithmetic expressions and
+conditions (HRLHLHCLANU904).
+
+| Folders | Rule of `STRING` | Relation condition | Icon on the literal in parentheses |
+|---|---|---|---|
+| LEVEL II COBOL (Feb 1984, May 1985) | pp. 3-97 and 3-113, as identifier-7 | pp. 3-37 and 3-39: no literal in parentheses | none |
+| OC 4.1, OC 4.1.20 UNIX, OCDS 4.1.40, NX 3.0, 3.1, 4.0, SX 1.0, 2.0, 2.0.11 SP1, 2.2 SP1, MFE 2.5 SP1 | lrpdfc.htm | lrpdf6.htm | `dialov.gif` (OSVS and VSC2) |
+| SX 2.2 ja, SX 4.0 SP1 ja, SX 4.0 SP2 (classic) | lrpdfc.htm | lrpdf6.htm | `dialov.gif` |
+| MFE 3.0 | lrpdfc.htm, lhpdfc07.htm | lrpdf6.htm, lhpdf60a.htm | `dialov.gif`; `[OSVS][VSC2]` |
+| NX 5.0, NX 5.1 WP1, SX 4.0 SP1, SX 4.0 SP2, SX 5.0, SX 5.1 WP2 | lhpdfc07.htm | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 5.0 ja, SX 5.1 ja | lhpdfc07.htm | lhpdf607.htm | `dialov.gif` |
+| NX 5.0 ja | not in lrpubb.pdf, the volume without the statements | lrpubb.pdf, PDF page 129 | a picture, not in the text layer |
+| NX 5.0 WS3, SX 5.1 | not among the pages here | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 4.0 | not among the pages here | lrpdf6.htm | `dialov.gif` |
+| OCDS 4.2, Studio EE 6.0 UNIX | lrpdfc.htm; HRLHLHPDFC07 | not among the pages here | |
+| ED 2.1 en | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| ED 2.1, 2.2, 2.2 U1, 2.2 U2, 2.3 ja | HRLHLHPDFC07 | HRLHLHDPF608 (条件式) | `dialov.gif` |
+| ED 3.0 to 11.0 ja, VC 3.0 to 11.0 ja | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| VC 11.0 en, VC 12.0 en | 5Zs5YF7AJpmroA3MZnRVTg; hTLo1dF188xJCHq_aJW34Q | QIxrHjnntjA2fe1C1WBuqw; vhwR3haDc2wyc8Tsy9uNTA | `[OS/VS COBOL][VS COBOL II]` |
+
+55 folders have at least one of the two pages. The other 31 have neither: there is no Language Reference
+(`boxes`, COBOL 4.0.5 DG/UX, `community`, Dialog System, OC 4.1.10 DG/UX, `other-books`, Personal COBOL 1.1, SX 1.1,
+REUZE 6.0SV, `web`; ED 7.0 to 12.0 en and VC 2.0, 3.0 and 5.0 to 10.0 en, which have other books), or only some
+other pages of it (COBOL for UNIX HP MPE/iX 5.0, MFE 2.0, NX 5.1 WS1, NX 6.0, REUZE 6.0D, SX 6.0, VC 9.0 en UNIX).
+
+No directive allows either form. The pages of `DIALECT`, `OSVS`, `VSC2`, `ENTCOBOL`, `COBOL370`, `ANS85`, `MF`,
+`OS390`, `COMP` and `IBMCOMP` (137 places in all the folders) say nothing about `STRING`, parentheses or relation
+conditions. `DIALECT"ENTCOBOL"` sets `NOOSVS` and `NOVSC2` (HRCDRHCDIRB5), but these directives only reserve
+words (HRLHLHNOTN), so they change nothing here. The expressions of JVM and .NET COBOL (GUID-CF8F85BD, VC 3.0 to 11.0
+ja) allow `(expression)`, but a relation there is between two arithmetic expressions, whose operands are numeric
+or of a type with that operator, and they are not native code.
+
+What Cobaltite does: `STRING` into a numeric item and an alphanumeric item in parentheses in a relation are
+refused when the program is lowered, with no directive, with `OSVS` and with `VSC2` (tests
+`string_into_a_number_is_refused` and `alphanumeric_items_in_parentheses_are_refused` in
+`crates/cobaltite-interp/tests/micro_focus.rs`). A nonnumeric literal in parentheses is taken on either side
+of the relation, as the rule names no side, and without a directive, as it needs no word (HRLHLHNOTN).
+`FLAG` with `FLAGAS"S"` or `"E"` reports it for `ANS85` and `ISO2002`, which have neither icon of its box;
+not for `OSVS`, `VSC2` and `MF`, nor for `COBOL370`, `OS390` and `ENTCOBOL`, which have all that is boxed
+VSC2 (HRLHLHNOTN). Tests: `literals_in_parentheses_in_relations` in `crates/cobaltite-parser/tests/dialects.rs`
+and `literals_in_parentheses_are_compared` in `crates/cobaltite-interp/tests/micro_focus.rs`. Two objects in
+parentheses, as `X = ('A' OR 'B')`, are an abbreviated combined condition, which all dialects have.

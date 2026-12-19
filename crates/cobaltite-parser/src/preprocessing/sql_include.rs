@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_cobol::sources::locate_sql_include_in_order;
 use cobaltite_cobol::util::eq_ignore_case;
-use cobaltite_cobol::CobolProject;
+use cobaltite_cobol::{is_built_in, next_to_the_program, CobolProject, FirstFolder};
 use cobaltite_core::data::DialectUse;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
@@ -207,17 +207,40 @@ impl SqlInclude {
 
         let file = self.current_file();
         let extensions = self.dialect.map_or_else(Default::default, |d| d.sql_include_extensions());
-        let include_file = match locate_sql_include_in_order(&text_name, file.as_deref(), self.project.copybook_paths(), &extensions) {
+        let first = self.dialect.map_or_else(Default::default, |d| d.sql_include_first_folder());
+        let working = self.project.working_folder();
+        let include_file = match locate_sql_include_in_order(&text_name, file.as_deref(), first, working.as_deref(), self.project.copybook_paths(), &extensions) {
             Ok(found) => found,
             Err(why) => {
                 self.problems.push(format!("EXEC SQL INCLUDE {text_name}: {why}"));
                 return false;
             }
         };
+        // Where the dialect does not look next to the program but a file of the name is there: the
+        // folders which were looked in, why that file is not taken, and how to get it.
+        let beside = || -> Option<String> {
+            if first == FirstFolder::OfSource {
+                return None;
+            }
+            let paths = self.project.copybook_paths();
+            let beside = locate_sql_include_in_order(&text_name, file.as_deref(), FirstFolder::OfSource, None, paths, &extensions).ok()??;
+            if beside.parent() != file.as_deref().and_then(std::path::Path::parent) {
+                return None;
+            }
+            let why = self.dialect?.working_folder_why(true);
+            Some(next_to_the_program(&beside, first, working.as_deref(), paths.unwrap_or_default(), why))
+        };
         let Some(include_file) = include_file else {
-            self.problems.push(format!("Missing SQL include file {}", text_name));
+            let hint = beside().unwrap_or_default();
+            self.problems.push(format!("Missing SQL include file {text_name}{hint}"));
             return false;
         };
+        // A built-in one stands in for that of the project, which the dialect does not look for there.
+        if is_built_in(&include_file) {
+            if let Some(hint) = beside() {
+                self.problems.push(format!("EXEC SQL INCLUDE {text_name}: the built-in {} is taken{hint}", include_file.display()));
+            }
+        }
 
         if is_being_expanded(sql_include, &include_file) {
             self.problems.push(format!("Recursive inclusion of SQL include file {}", include_file.display()));

@@ -59,15 +59,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         };
         let chosen = |at: &[usize]| -> Vec<Bind> { at.iter().map(|&i| binds[i].clone()).collect() };
-        // What a block of PL/SQL gave back, for the host variables.
-        let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Value)>> {
+        // What a block of PL/SQL gave back, for the host variables: NULL is `None` (6-2, 14-30).
+        let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
             let mut sets = Vec::new();
             for (&i, after) in at.iter().zip(given) {
-                match &after.value {
-                    None if binds[i].value.is_none() => {}
-                    None => return wrong(format!("not supported with a database yet: a block of PL/SQL which gives back NULL: {}", short(&s.text))),
-                    Some(v) => sets.push((item_name(&hosts[i].name), value_of(v, after.number).or_else(wrong)?)),
-                }
+                let value = match &after.value {
+                    None => None,
+                    Some(v) => Some(value_of(v, after.number).or_else(wrong)?),
+                };
+                sets.push((item_name(&hosts[i].name), value));
             }
             Ok(sets)
         };
@@ -79,6 +79,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let is_open = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_none()));
         let select_error = s.oracle.is_none_or(|o| o.select_error);
         let declared = self.program.cursor;
+        let returns_number = s.into.first().is_some_and(|h| self.is_number(h));
+        // A cursor FOR UPDATE which COMMIT or ROLLBACK closed: the database tells what its FETCH
+        // is, "a Fetch out of Sequence error" (G 3-16).
+        let ended_for_update = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_some() && o.for_update));
+        let source = self.program.source;
+        let nothing_found = not_found(self.description, s);
+        let mode = s.oracle.map(|o| o.mode);
         let db = self.session.database.as_mut().expect("it is opened");
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
@@ -100,13 +107,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 db.connect(&user, &password, using.as_deref()).map(|()| done(None))
             }
             SqlAction::Execute if first == "COMMIT" || first == "ROLLBACK" => {
-                if has("FORCE") || has("COMMENT") {
-                    return refuse("FORCE and COMMENT");
-                }
-                if has("TO") {
-                    // ROLLBACK TO SAVEPOINT, which the database knows.
-                    let (t, _) = to_bind(&s.text)?;
-                    db.execute(&t, &mut []).map(|_| done(None))
+                if has("TO") || has("FORCE") || has("COMMENT") {
+                    // ROLLBACK TO SAVEPOINT, COMMIT COMMENT, and COMMIT and ROLLBACK FORCE of an
+                    // in-doubt distributed transaction, which the database executes as they are
+                    // (G E-11, E-56). RELEASE is not of the database: it comes only after COMMENT
+                    // (E-11; not with TO and FORCE, E-56), and then disconnects after the commit.
+                    let text = s.text.trim_end();
+                    let release = has("RELEASE") && text.get(text.len().saturating_sub(7)..).is_some_and(|w| w.eq_ignore_ascii_case("RELEASE"));
+                    let text = if release { text[..text.len() - 7].trim_end() } else { text };
+                    let (t, _) = to_bind(text)?;
+                    db.execute(&t, &mut []).and_then(|_| if release { db.disconnect() } else { Ok(()) }).map(|()| done(None))
                 } else {
                     let ended = if first == "COMMIT" { db.commit() } else { db.rollback() };
                     ended.and_then(|()| if has("RELEASE") { db.disconnect() } else { Ok(()) }).map(|()| done(None))
@@ -132,25 +142,71 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 })
             }
             SqlAction::Execute => {
-                let (t, at) = to_bind(&s.text)?;
-                let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
-                db.execute(&t, &mut chosen(&at)).map(|n| done(changes.then_some(n)))
-            }
-            // A block of PL/SQL, or CALL, which gives back the values of its host variables.
-            SqlAction::Call => {
-                if !s.into.is_empty() {
-                    return refuse("CALL ... INTO");
+                let (mut t, at) = to_bind(&s.text)?;
+                let mut given = chosen(&at);
+                // CURRENT OF is the row which the cursor fetched last (G 4-6, 5-12): the ROWID
+                // which its FETCH got. "If no fetch has been done or if the cursor is not open,
+                // the CURRENT OF clause results in an error and processes no rows" (5-12): that
+                // of SQLLIB, SQL-02118 "Invalid row for a WHERE CURRENT OF operation" (Database
+                // Error Messages; a FETCH which found no row leaves none either), SQLSTATE 24000
+                // (Table 8-4).
+                if let Some((from, to, name)) = current_of(&t) {
+                    let open = self.session.open.iter().find(|(k, o)| k.0 == source && k.1.eq_ignore_ascii_case(&name) && o.ended_by.is_none());
+                    let Some(rowid) = open.and_then(|(k, _)| self.session.current_rows.get(k)) else {
+                        let message = Some("SQL-02118: Invalid row for a WHERE CURRENT OF operation".into());
+                        return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2118, state: Some("24000".into()), message, ..Ending::default() }));
+                    };
+                    t = format!("{}ROWID = CHARTOROWID(:{}){}", &t[..from], given.len() + 1, &t[to..]);
+                    given.push(Bind { value: Some(rowid.clone()), number: false });
                 }
+                let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
+                db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { done(None) })
+            }
+            // A block of PL/SQL, or CALL, which gives back the values of its host variables. CALL
+            // is the CALL of SQL, as it is (G E-9): with INTO, the value which the function returns
+            // is one more bind variable, and the row which `returned` puts into it.
+            SqlAction::Call => {
                 let t = match first {
                     "EXECUTE" => s.text.splitn(2, ' ').nth(1).unwrap_or_default().to_string(),
-                    "CALL" => format!("BEGIN {}; END;", s.text.splitn(2, ' ').nth(1).unwrap_or_default()),
                     _ => s.text.clone(),
                 };
-                let (t, at) = to_bind(&t)?;
-                let mut given = chosen(&at);
+                let (mut t, names) = bound(&t).or_else(wrong)?;
+                let returns = match s.into.as_slice() {
+                    [] => None,
+                    [one] => Some(one),
+                    _ => return refuse("CALL ... INTO with more than one host variable"),
+                };
+                // For each bind variable, which host variable of the statement it is; `None` for
+                // that of INTO.
+                let is = |h: &Host<M::Place>, n: &str| h.name.trim_start_matches(':').eq_ignore_ascii_case(n);
+                let mut places = Vec::new();
+                for n in &names {
+                    match hosts.iter().position(|h| is(h, n)) {
+                        Some(i) => places.push(Some(i)),
+                        None if returns.is_some_and(|h| is(h, n)) => places.push(None),
+                        None => return wrong(format!("not supported with a database yet: host variables which are not those of the statement: {text}")),
+                    }
+                }
+                // `bound` takes INTO away, as that of a query; here it is one more bind variable.
+                if returns.is_some() {
+                    t = format!("{} INTO :{}", t.trim_end(), places.len() + 1);
+                    places.push(None);
+                }
+                let mut given: Vec<Bind> = places.iter().map(|p| match p {
+                    Some(i) => binds[*i].clone(),
+                    None => Bind { value: None, number: returns_number },
+                }).collect();
                 match db.execute(&t, &mut given) {
                     Err(e) => Err(e),
-                    Ok(_) => Ok(Answer::of_database(None, sets(&at, &given)?, Ending::default())),
+                    Ok(_) => {
+                        let (at, back): (Vec<usize>, Vec<Bind>) = places.iter().zip(&given).filter_map(|(p, b)| Some(((*p)?, b.clone()))).unzip();
+                        let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
+                            None => None,
+                            Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
+                            Some(Bind { value: Some(v), number }) => Some(vec![vec![Cell::Value(value_of(v, *number).or_else(wrong)?)]]),
+                        };
+                        Ok(Answer::of_database(row, sets(&at, &back)?, Ending::default()))
+                    }
                 }
             }
             // It is parsed when it is executed.
@@ -162,20 +218,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Err(e) => Err(e),
                     Ok(n) if !is_plsql_block(&t) => {
                         let first = words(&t).into_iter().next().unwrap_or_default();
-                        Ok(done(["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first.as_str()).then_some(n)))
+                        Ok(match ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first.as_str()) {
+                            true => changed(&first, n, nothing_found, mode),
+                            false => done(None),
+                        })
                     }
                     Ok(_) => Ok(Answer::of_database(None, sets(&at, &given)?, Ending::default())),
                 }
             }
             SqlAction::Open { .. } => {
                 let c = declared.expect("the statement is for a cursor");
-                let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
-                if c.current_of || other.is_some_and(is_for_update) || c.scrolls {
-                    return refuse("FOR UPDATE, CURRENT OF and scrollable cursors");
+                if c.scrolls {
+                    return refuse("scrollable cursors");
                 }
-                let (t, at) = to_bind(other.unwrap_or_default())?;
+                let (mut t, at) = to_bind(other.unwrap_or_default())?;
+                // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-16); each row brings its ROWID,
+                // which the FETCH keeps for CURRENT OF.
+                if c.current_of {
+                    t = match with_rowid(&t) {
+                        Ok(t) => t,
+                        Err(why) => return wrong(format!("{why}: {text}")),
+                    };
+                }
                 let cursor = cursor.expect("it is a cursor");
                 let _ = db.close(&cursor);
+                if let Some(k) = &key {
+                    self.session.current_rows.remove(k);
+                }
                 db.open(&cursor, &t, &chosen(&at)).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
             }
             SqlAction::Fetch { from, .. } => {
@@ -183,17 +252,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return refuse("FETCH other than NEXT");
                 }
                 let cursor = cursor.expect("it is a cursor");
-                if !is_open {
+                let fetched = if !is_open && !ended_for_update {
                     // Not opened, or closed by COMMIT or ROLLBACK as the options of the precompiler
                     // have it (see `closes_cursors`).
                     let _ = db.close(&cursor);
                     Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() })
                 } else {
-                    db.fetch(&cursor, 1).map(|rows| Answer::of_database(Some(rows), Vec::new(), Ending::default()))
-                }
+                    db.fetch(&cursor, 1)
+                };
+                let current_of = declared.is_some_and(|c| c.current_of);
+                fetched.map(|mut rows| {
+                    if current_of {
+                        let k = key.clone().expect("it is a cursor");
+                        match rows.first_mut().and_then(Vec::pop) {
+                            Some(Cell::Value(Value::Text(rowid))) => self.session.current_rows.insert(k, rowid),
+                            _ => self.session.current_rows.remove(&k),
+                        };
+                    }
+                    Answer::of_database(Some(rows), Vec::new(), Ending::default())
+                })
             }
             SqlAction::Close { .. } => {
                 let cursor = cursor.expect("it is a cursor");
+                if let Some(k) = &key {
+                    self.session.current_rows.remove(k);
+                }
                 db.close(&cursor).map(|()| done(None))
             }
             _ => return refuse("this statement"),
@@ -222,6 +305,24 @@ fn done(rows: Option<u64>) -> Answer {
     Answer::of_database(None, Vec::new(), Ending { rows, ..Ending::default() })
 }
 
+/// It ended well, with the rows which INSERT, UPDATE, DELETE or MERGE changed, `first` the first
+/// word of its text. UPDATE and DELETE of no rows are NOT FOUND, as "Oracle9i cannot find a row
+/// that meets your WHERE-clause search condition" (Pro*COBOL Programmer's Guide 10.2, 8-7), "the
+/// DELETE statement sets the NOT FOUND condition, because no rows meet the search condition" (8-15);
+/// INSERT of no rows is +100 with MODE=ANSI, ANSI14 or ANSI13 (8-7), and so with MODE=ORACLE not.
+/// MERGE of no rows: the manual does not tell it (it has no MERGE), and it ends well.
+fn changed(first: &str, n: u64, not_found: i32, mode: Option<Mode>) -> Answer {
+    let mut a = done(Some(n));
+    if n == 0 {
+        match first {
+            "UPDATE" | "DELETE" => a.ending.code = not_found,
+            "INSERT" if mode.is_some_and(|m| m != Mode::Oracle) => a.ending.code = 100,
+            _ => {}
+        }
+    }
+    a
+}
+
 fn item_name(host: &str) -> ItemName {
     let text = host.trim_start_matches(':').to_string();
     ItemName { name: text.to_uppercase(), text, groups: Vec::new(), subscripts: Vec::new() }
@@ -232,4 +333,74 @@ fn value_of(text: &str, number: bool) -> Result<Value, String> {
         return Ok(Value::Text(text.to_string()));
     }
     super::database::oracle_number(text).map(Value::Number).ok_or_else(|| format!("the number {text} which a block of PL/SQL gave back is no NUMBER of Oracle (SQL Language Reference 23, 2-12)"))
+}
+
+/// The words of a text outside quotes, with where each is and how deep in parentheses, and
+/// where the commas outside parentheses are.
+fn words_at(text: &str) -> (Vec<(usize, usize, String)>, Vec<usize>) {
+    let (mut words, mut commas) = (Vec::new(), Vec::new());
+    let (mut depth, mut quote, mut start) = (0usize, None::<char>, None::<usize>);
+    let is_word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '$' | '#');
+    for (i, c) in text.char_indices().chain([(text.len(), ' ')]) {
+        if let Some(q) = quote {
+            if c == q {
+                quote = None;
+            }
+            continue;
+        }
+        if is_word(c) {
+            start.get_or_insert(i);
+            continue;
+        }
+        if let Some(s) = start.take() {
+            if depth == 0 {
+                words.push((s, i, text[s..i].to_ascii_uppercase()));
+            }
+        }
+        match c {
+            '\'' | '"' => quote = Some(c),
+            '(' => depth += 1,
+            ')' => depth = depth.saturating_sub(1),
+            ',' if depth == 0 => commas.push(i),
+            _ => {}
+        }
+    }
+    (words, commas)
+}
+
+/// The query of a cursor of CURRENT OF, with FOR UPDATE, which Pro*COBOL adds (G 3-16), and with
+/// the ROWID of each row as its last column. It is for one table ([`of_one_table`]).
+fn with_rowid(query: &str) -> Result<String, String> {
+    of_one_table(query)?;
+    let (words, _) = words_at(query);
+    let Some(&(at, _, _)) = words.iter().find(|w| w.2 == "FROM") else {
+        return Err("not supported with a database yet: CURRENT OF a cursor whose query has no FROM".into());
+    };
+    let for_update = words.windows(2).any(|w| w[0].2 == "FOR" && w[1].2 == "UPDATE");
+    let more = if for_update { "" } else { " FOR UPDATE" };
+    Ok(format!("{}, ROWIDTOCHAR(ROWID) {}{more}", query[..at].trim_end(), query[at..].trim_end()))
+}
+
+/// Whether the query of a cursor of CURRENT OF is of one table: "You cannot use the CURRENT OF
+/// clause with a cursor declared with a join since internally, the CURRENT OF mechanism uses the
+/// ROWID pseudocolumn and there is no way to specify which table the ROWID relates to" (Pro*COBOL
+/// Programmer's Guide 10.2, 5-12). A list of tables after FROM is a join too, and so are UNION,
+/// INTERSECT, MINUS and EXCEPT, whose rows have no one table either.
+pub(super) fn of_one_table(query: &str) -> Result<(), String> {
+    let (words, commas) = words_at(query);
+    let ends = ["WHERE", "GROUP", "ORDER", "FOR", "CONNECT", "START", "HAVING", "MODEL", "WINDOW", "FETCH", "OFFSET"];
+    let Some(from) = words.iter().position(|w| w.2 == "FROM") else { return Ok(()) };
+    let end = words[from + 1..].iter().position(|w| ends.contains(&w.2.as_str())).map_or(query.len(), |i| words[from + 1 + i].0);
+    let (at, _, _) = words[from];
+    let several = commas.iter().any(|&c| c > at && c < end) || words.iter().any(|w| ["JOIN", "UNION", "INTERSECT", "MINUS", "EXCEPT"].contains(&w.2.as_str()));
+    match several {
+        true => Err("not allowed: CURRENT OF a cursor of more than one table, as its ROWID is not of one table (Pro*COBOL Programmer's Guide 10.2, 5-12)".into()),
+        false => Ok(()),
+    }
+}
+
+/// Where `CURRENT OF name` is in a text, and the name.
+fn current_of(text: &str) -> Option<(usize, usize, String)> {
+    let (words, _) = words_at(text);
+    words.windows(3).find(|w| w[0].2 == "CURRENT" && w[1].2 == "OF").map(|w| (w[0].0, w[2].1, w[2].2.clone()))
 }

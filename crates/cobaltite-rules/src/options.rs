@@ -2376,7 +2376,7 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
 const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("NOACCEPTREFRESH", ""), ("NOACTUALPARAMS", ""), ("NOAMODE", ""), ("NOASSIGNPRINTER", ""), ("NOAUTOLOCK", ""), ("NOBS2000", ""), ("BWZSTAR", ""),
     ("NOCALLRECOVERY", ""), ("CANCEL", ""), ("NOCMPR2", ""), ("COBOLDIR", ""), ("NODB2", ""), ("NOEXECSQLFLAG", ""), ("NOHOSTRW", ""), ("NOXMLGEN", ""), ("NOCOMP", ""), ("COMP", "BINARY"), ("COMP6", "2"),
-    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("COPYSEARCH", "MF"), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
+    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
     ("NODIRECTIVESINCOMMENTS", ""), ("NOFASTCALL", ""), ("NOFASTLINK", ""), ("FASTSORT", ""), ("FCD3", ""), ("NOFCDREG", ""),
     ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
@@ -2971,9 +2971,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // defaults (GUID-958A71F1, HRCDRHCDIRC9); COMPAT and NOPRESERVECASE are refused.
         ("XMLPARSE", Some("XMLSS")) => Effect::None,
         ("PRESERVECASE", _) if is_plain => Effect::None,
-        // Where copybooks are looked for, from the folder of the source or the current one
-        // (GUID-FBE3DF53 of Visual COBOL 11.0), is told by the paths of the project here, as for
-        // COPYPATH; nor is a name of a source given without its extension (HRCDRHCDIR4X).
+        // Where copybooks are looked for first, the folder of the source or the current one
+        // (GUID-FBE3DF53 of Visual COBOL 11.0), is done by the dialect of the grammars, as COPYEXT
+        // is. No name of a source is given without its extension (HRCDRHCDIR4X).
         ("COPYSEARCH", Some("MF" | "RM" | "RM-EXPANDED")) | ("OSEXT", Some(_)) => Effect::None,
         // `-INC` and `++INCLUDE` are not read (they need LIBRARIAN and PANVALET, which are
         // refused), so neither how a period in their names is taken (GUID-EDF17D22) nor whether
@@ -3034,10 +3034,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // INSPECT (HRCDRHCDIR4S; these statements are refused for DBCS items), and AMODE (HRCDRHCDIR9F).
         ("TRUNCINC" | "PRINTEXT" | "DISPSIGN" | "NLSCURRENCYLENGTH" | "DATA", Some(_)) | ("NOTRUNCINC" | "NOPRINTEXT", None) => Effect::None,
         ("SHAREOUTDD" | "NOSHAREOUTDD" | "OLDSTRMIX" | "NOOLDSTRMIX", None) => Effect::None,
-        // The internal ones which cannot be in the source (HRCDRHCDIR78 to 7A, 48), and directives in a file
-        // (HRCDRHCDIR74).
+        // The internal ones which cannot be in the source (HRCDRHCDIR78 to 7A, 48). The files of directives of USE,
+        // DIRECTIVES and DIR (HRCDRHCDIR74, 2R) are read in their place by `Directives::expand`, in the folder of
+        // the project and in COBDIR (docs/input.md); they come here only where no folder is known.
         ("WB" | "WB2" | "WB3" | "LNKALIGN", _) => Refused("as its page does not let it be set in the source"),
-        ("USE", _) => Refused("as directives are not read from a file here (HRCDRHCDIR74)"),
+        ("USE" | "DIRECTIVES" | "DIR", _) => Refused("as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
         // Files.
         ("CALLSORT", _) => Refused("as SORT and MERGE are done here, not by a program of the user (HRCDRHCDIR1P)"),
         ("DATACOMPRESS" | "KEYCOMPRESS", Some(_)) => Refused("as files are not compressed here (HRCDRHCDIR2E, 40)"),
@@ -3049,7 +3050,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The source.
         ("ACTUALPARAMS", _) => Refused("as parameterized classes are not supported here (HRCDRHCDIR11)"),
         ("DIRECTIVESINCOMMENTS", _) if is_plain => Refused("as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
-        ("JAPANESE" | "NCHAR", _) => Refused("as PIC N of double-byte characters and Japanese names are not supported here (HRCDRHCDIR8V, 4J)"),
+        // PIC N of double-byte characters is supported with DBCS, which excludes these (HRCDRHCDIR2I, 8V, 4J).
+        ("JAPANESE" | "NCHAR", _) => Refused("as with it MOVE turns characters of one byte into those of two bytes which match them, and no manual has that table (HRLHLHEDBC01, HRLHLHEDBC0Y; HRCDRHCDIR8V, 4J); PIC N of double-byte characters is supported with DBCS instead"),
         ("LIBRARIAN", _) => Refused("as -INC is not read here (HRCDRHCDIR8W)"),
         ("PANVALET", _) => Refused("as ++INCLUDE is not read here (HRCDRHCDIR93)"),
         ("OLDCOPY", _) if is_plain => Refused("as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
@@ -3925,6 +3927,7 @@ mod tests {
             assert!(refused(none).is_empty() && set(none).does_same(&plain), "{none}: {:?}", refused(none));
         }
         let managed = "as it is for programs compiled to .NET or JVM code, which this is not";
+        let nchar = "as with it MOVE turns characters of one byte into those of two bytes which match them, and no manual has that table (HRLHLHEDBC01, HRLHLHEDBC0Y; HRCDRHCDIR8V, 4J); PIC N of double-byte characters is supported with DBCS instead";
         for (wrong, why) in [
             ("ILGEN", managed),
             ("ILEXPONENTIATION\"FLOAT\"", managed),
@@ -3933,7 +3936,9 @@ mod tests {
             ("MANAGED-FNC-PARAM-BY\"REFERENCE\"", managed),
             ("WB", "as its page does not let it be set in the source"),
             ("LNKALIGN", "as its page does not let it be set in the source"),
-            ("USE\"my.dir\"", "as directives are not read from a file here (HRCDRHCDIR74)"),
+            ("USE\"my.dir\"", "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
+            ("DIRECTIVES\"my.dir\"", "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
+            ("DIR\"my.dir\"", "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"),
             ("CALLSORT\"MYSORT\"", "as SORT and MERGE are done here, not by a program of the user (HRCDRHCDIR1P)"),
             ("DATACOMPRESS\"1\"", "as files are not compressed here (HRCDRHCDIR2E, 40)"),
             ("KEYCOMPRESS\"7\"", "as files are not compressed here (HRCDRHCDIR2E, 40)"),
@@ -3944,8 +3949,8 @@ mod tests {
             ("FCDREG", "as the FCD and the key definition block of a file are not kept here (HRCDRHCDIR34)"),
             ("ACTUAL-PARAMS\"P1\"", "as parameterized classes are not supported here (HRCDRHCDIR11)"),
             ("DIRECTIVES-IN-COMMENTS", "as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
-            ("NCHAR\"2\"", "as PIC N of double-byte characters and Japanese names are not supported here (HRCDRHCDIR8V, 4J)"),
-            ("JAPANESE", "as PIC N of double-byte characters and Japanese names are not supported here (HRCDRHCDIR8V, 4J)"),
+            ("NCHAR\"2\"", nchar),
+            ("JAPANESE", nchar),
             ("LIBRARIAN\"1\"", "as -INC is not read here (HRCDRHCDIR8W)"),
             ("PANVALET", "as ++INCLUDE is not read here (HRCDRHCDIR93)"),
             ("OLDCOPY", "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),

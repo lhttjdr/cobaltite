@@ -151,11 +151,23 @@ fn index_kept_between_runs() {
     std::fs::write(root.join("copy/CUST.cpy"), "01 CUST-REC.\n   05 CUST-ID PIC 9(4).\n   05 CUST-NAME PIC X(30).\n").unwrap();
     find(&root, &["callers", "ORDERS"]);
     assert_eq!(indexed_again(&root), ["BILLING.cbl", "MAIN.cbl"]);
-    // One which comes first, next to the sources: those which looked there.
-    std::fs::write(root.join("src/CUST.cpy"), "01 CUST-REC.\n   05 CUST-ID PIC 9(4).\n   05 CUST-NAME PIC X(20).\n").unwrap();
+    // One next to the sources, where IBM, the dialect of the project, does not look: it looks in the
+    // current folder, the project root, then in the copybook paths ("Copy member search order",
+    // rlcdscopc of Enterprise COBOL 6.1). Only TOTALS, whose GONE is missing, and BILLING, whose SQLCA
+    // is the built-in one, looked there, to tell whether a file next to the program is not taken; the
+    // others still copy copy/CUST.cpy.
+    let cust = "01 CUST-REC.\n   05 CUST-ID PIC 9(4).\n   05 CUST-NAME PIC X(20).\n";
+    std::fs::write(root.join("src/CUST.cpy"), cust).unwrap();
+    let copies = find(&root, &["copies", "CUST"]);
+    assert_eq!(indexed_again(&root), ["BILLING.cbl", "TOTALS.cbl"]);
+    assert!(copies.contains("CUST,copy/CUST.cpy,src/MAIN.cbl") && !copies.contains("src/CUST.cpy"), "{copies}");
+    // One which comes first, in the project root: those which looked there. The index, kept in the
+    // root too, is not taken as a change of it.
+    std::fs::remove_file(root.join("src/CUST.cpy")).unwrap();
+    std::fs::write(root.join("CUST.cpy"), cust).unwrap();
     let copies = find(&root, &["copies", "CUST"]);
     assert_eq!(indexed_again(&root), ["BILLING.cbl", "MAIN.cbl", "TOTALS.cbl"]);
-    assert!(copies.contains("CUST,src/CUST.cpy,src/MAIN.cbl") && !copies.contains("copy/CUST.cpy"), "{copies}");
+    assert!(copies.contains("CUST,CUST.cpy,src/MAIN.cbl") && !copies.contains("copy/CUST.cpy"), "{copies}");
     // One which was missing is there now. BILLING looked in that folder for SQLCA, which could have been
     // the new file, so it is indexed again too; MAIN found CUST before it got there.
     std::fs::write(root.join("copy/GONE.cpy"), "01 GONE-REC PIC X.\n").unwrap();
