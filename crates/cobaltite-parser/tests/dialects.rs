@@ -4523,3 +4523,60 @@ fn syntax_of_open_esql() {
     // Without OpenESQL.
     assert_eq!(at(false, "FETCH ABSOLUTE 2 C1 INTO :X"), Vec::<String>::new());
 }
+
+/// The statements of other precompilers in OpenESQL (open_esql.rs, `elsewhere`): what only the
+/// directive PROCOB takes, which needs DBMAN=ADO, for .NET (GUID-3492935C of Enterprise Developer
+/// 7.0); ALLOCATE CURSOR and ASSOCIATE LOCATORS, only with DIALECT=MAINFRAME (GUID-9AF327F1,
+/// GUID-CD58633C of Enterprise Developer 11.0); what no page has; and DECLARE TABLE and SELECT
+/// where the preprocessor does not take them (COBES0115, HRDBRHSQLE0O; COBES0114, HRDBRHSQLE0N).
+#[test]
+fn other_precompilers_in_open_esql() {
+    let at = |open_esql: bool, data: &str, statements: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program(&format!("01 X PIC X(10).\n01 Y PIC X(10).\n{data}"), statements);
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let one = |sql: &str, starts: &str, page: &str| {
+        let said = at(true, "", &format!("EXEC SQL {sql} END-EXEC."));
+        assert!(said.len() == 1 && said[0].starts_with(starts) && said[0].contains(page), "{sql}: {said:?}");
+        assert_eq!(at(false, "", &format!("EXEC SQL {sql} END-EXEC.")), Vec::<String>::new(), "{sql} without OpenESQL");
+    };
+    let procob = "GUID-3492935C-7CBE-4055-A831-B2892E9EB056";
+    one("VAR X IS STRING(10)", "VAR: OpenESQL takes this only with the directive PROCOB", procob);
+    one("EXECUTE BEGIN NULL; END;", "a block of PL/SQL: OpenESQL takes this only with the directive PROCOB", procob);
+    one("INSERT INTO T (A) VALUES ('A') RETURNING A INTO :X", "RETURNING: OpenESQL takes this only with the directive PROCOB", procob);
+    one("FETCH C1 INTO X", "X, a host variable without its colon", procob);
+    one("SELECT A INTO Y FROM T", "Y, a host variable without its colon", procob);
+    one("CALL F1 (:X) INTO :Y", "INTO: OpenESQL takes this only with the directive PROCOB", procob);
+    one("ALLOCATE C1 CURSOR FOR RESULT SET :X", "ALLOCATE CURSOR (GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41", "DIALECT=MAINFRAME");
+    one("ASSOCIATE LOCATORS (:X) WITH PROCEDURE P1", "ASSOCIATE LOCATORS (GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0", "DIALECT=MAINFRAME");
+    for (sql, what) in [
+        ("TYPE X IS VARCHAR(10)", "TYPE"),
+        ("ARRAYLEN X (Y)", "ARRAYLEN"),
+        ("CONTEXT ALLOCATE :X", "CONTEXT"),
+        ("ENABLE THREADS", "ENABLE THREADS"),
+        ("ALLOCATE DESCRIPTOR 'D1'", "ALLOCATE DESCRIPTOR"),
+        ("DEALLOCATE DESCRIPTOR 'D1'", "DEALLOCATE DESCRIPTOR"),
+        ("GET DESCRIPTOR 'D1' :X = COUNT", "GET DESCRIPTOR"),
+        ("SET DESCRIPTOR 'D1' COUNT = 1", "SET DESCRIPTOR"),
+        ("LOB CLOSE :X", "LOB"),
+        ("ALLOCATE :X", "ALLOCATE"),
+        ("FREE :X", "FREE"),
+    ] {
+        one(sql, &format!("{what}: no page of OpenESQL has this statement"), "Enterprise Developer 2.3 to 12.0");
+    }
+    // SQL of the database goes to the driver, whose reference gives it (EXEC SQL 文, GUID-442862E5):
+    // LOCK TABLE is in the SQL reference of XDB (HRQRRHSQLX3N), not of OpenESQL.
+    assert_eq!(at(true, "", "EXEC SQL LOCK TABLE T IN SHARE MODE END-EXEC."), Vec::<String>::new());
+    // DECLARE TABLE in working-storage, as MDCLGEN writes it, and SELECT in the procedure division.
+    let table = "EXEC SQL DECLARE T TABLE (A CHAR(1)) END-EXEC.";
+    assert_eq!(at(true, table, ""), Vec::<String>::new());
+    let said = at(true, "", table);
+    assert!(said.len() == 1 && said[0].starts_with("DECLARE TABLE in the procedure division") && said[0].contains("HRDBRHSQLE0O"), "{said:?}");
+    assert_eq!(at(true, "", "EXEC SQL SELECT A INTO :Y FROM T END-EXEC."), Vec::<String>::new());
+    let said = at(true, "EXEC SQL SELECT A INTO :Y FROM T END-EXEC.", "");
+    assert!(said.len() == 1 && said[0].starts_with("SELECT outside the procedure division") && said[0].contains("HRDBRHSQLE0N"), "{said:?}");
+}

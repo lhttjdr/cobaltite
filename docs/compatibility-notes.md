@@ -387,6 +387,24 @@ OpenESQL (HRDBRHESQL14: 130 of its own, 239 of ODBC; BKDBDBESQLS010) are reporte
 statements (of `PREPARE`, `EXECUTE` and `DESCRIBE`) and of database objects (the test `reserved_words_of_open_esql`).
 The pages of the other versions are not compared yet.
 
+The statements of other precompilers are reported as well (the test `other_precompilers_in_open_esql`). `VAR`, blocks
+of PL/SQL, `RETURNING` in `INSERT`, `UPDATE` and `DELETE`, host variables without a colon in `FETCH` and `SELECT
+INTO`, and `CALL function_name (...) INTO :result_hvar` (format 2 of CALL in Enterprise Developer 7.0 to 10.0 and
+Visual COBOL 12.0, "the Pro*COBOL syntax for calling database functions") are taken only with the directive PROCOB,
+which needs `DBMAN=ADO` and applies to .NET applications only (GUID-3492935C of Enterprise Developer 7.0, the same in
+8.0 to 10.0 and Visual COBOL 12.0); the directives of Visual COBOL 11.0 (HRDBRHSQLO03) have no PROCOB. `ALLOCATE
+CURSOR` and `ASSOCIATE LOCATORS` (GUID-9AF327F1 and GUID-CD58633C of Enterprise Developer 11.0) are for clients of SQL
+CLR stored procedures compiled with `DBMAN=ODBC` and `DIALECT=MAINFRAME`, an option which Visual COBOL 11.0 does not
+have. `DECLARE TABLE` is taken in working-storage, where MDCLGEN writes it, and reported in the procedure division
+(COBES0115, HRDBRHSQLE0O); `SELECT` outside the procedure division is reported (COBES0114, HRDBRHSQLE0N). No page
+has `TYPE`, `ARRAYLEN`, `CONTEXT`, `ENABLE THREADS`, `ALLOCATE` and `FREE` of a host variable, `ALLOCATE`,
+`DEALLOCATE`, `GET` and `SET DESCRIPTOR`, or the LOB statements, and they are reported so. Searched for them: every
+page of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.3 to 12.0 in `reference/micro-focus`, in Japanese and
+English, and of Net Express and Server Express; among them 埋め込み SQL 文 (HRDBRHESQL25), EXEC SQL 文
+(GUID-442862E5), the keywords (HRDBRHESQL14), the directives (HRDBRHSQLO03 and the pages after it) and the messages
+of the preprocessor (COBES). Only the pages of PROCOB name `EXEC SQL VAR`; `SQL-CURSOR` is only a reserved word
+(HRLHLHARES04), and `LOCK TABLE` is in the SQL reference of XDB (HRQRRHSQLX3N), not in OpenESQL.
+
 <a id="note-21"></a>
 
 ## Note 21: `SYNCHRONIZED` with Micro Focus
