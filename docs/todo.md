@@ -160,25 +160,13 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
-    ones: (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles, and `EXEC SQL VAR` for sending RAW,
-    ROWID, NUMBER, VARNUM, DATE and BOOLEAN. Unit 10, host tables, is done: in `FETCH` (d66ea9089), `SELECT
-    INTO`, `INSERT`, `UPDATE`, `DELETE`, `MERGE` and blocks of PL/SQL (Sample Program 9), and `FETCH` into
-    `EXEC SQL VAR` host variables. Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
+    ones: (12) handles, and `EXEC SQL VAR` for sending RAW, ROWID, NUMBER, VARNUM, DATE and BOOLEAN. Units 10,
+    host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
+    (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
     which nothing sets now; a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,
     executed once for each element (G 6-13); host tables in a block by the interpreter of PL/SQL (item 40);
-    `CREATE PACKAGE BODY`, which the grammar does not take (input.md).
-    Where it stops (2026-12-20, paused for the token budget): unit 11 part 1 is done (0f2f55ae4: TYPE 1
-    for PIC X with any MODE, GET DATA after a FETCH without SET DATA, NUMBER (2) for PIC X, as Sample
-    Program 12 has them). Left of unit 11, part 2, descriptors and the SQLDA with a database: in
-    `from_database`, take `describes_ansi`, `using_ansi`, `into_ansi`, `describes_oracle`, `using_oracle`
-    and `into_oracle`; the values which `answered` takes from the descriptor (`ansi_values`,
-    `oracle_values`) are the binds, a NUMBER or a text by the TYPE of the item or SQLDVTYP; DESCRIBE OUTPUT
-    and SELECT LIST take their columns from the database, which needs a `Database::describe` (OCI describe
-    only, `DPI_MODE_EXEC_DESCRIBE_ONLY`, which the vendored crate does not offer yet), with the codes of
-    Table 11-1 (only VARCHAR2 1, NUMBER 2, LONG 8, ROWID 11, DATE 12, RAW 23, LONG RAW 24 and CHAR 96, in
-    the guides of 10.2 to 26; other column types refused); DESCRIBE INPUT and BIND VARIABLES need no
-    database; FOR n with a descriptor refused at first. Tests: Sample Programs 10 and 12 against Oracle
-    Free. Then unit 12.
+    `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
+    `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL

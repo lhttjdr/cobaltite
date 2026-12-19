@@ -52,6 +52,24 @@ pub enum TableKind {
     Varchar2,
 }
 
+/// A column of the select list of a query, as the database describes it without executing the
+/// query (OCI Developer's Guide 19c, Table 8-13, "Attributes of Columns of Tables or Views").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Described {
+    pub name: String,
+    /// The internal datatype of Pro*COBOL Programmer's Guide 10.2, Table 11-1 on 11-11.
+    pub code: i32,
+    /// The maximum size in bytes, OCI_ATTR_DATA_SIZE: of strings and raws, and 22 for a NUMBER;
+    /// 0 for the others, of which Table 8-13 does not tell it.
+    pub size: i64,
+    /// Of a NUMBER, as the database gives them: a precision of 0 for one without a precision
+    /// (OCI_ATTR_PRECISION, OCI_ATTR_SCALE).
+    pub precision: Option<i64>,
+    pub scale: Option<i64>,
+    /// Whether it can be NULL (OCI_ATTR_IS_NULL).
+    pub nullable: bool,
+}
+
 /// What executes the statements, one after the other, in a transaction until COMMIT or
 /// ROLLBACK. `cursor` is the name of a cursor, unique in the run.
 ///
@@ -85,6 +103,9 @@ pub trait Database {
     /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
     /// [`Database::scroll`] fetches in any order.
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()>;
+    /// The columns of the select list of `text`, which is not executed and whose bind variables
+    /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
+    fn describe(&mut self, text: &str) -> Answered<Vec<Described>>;
     /// The row of a scrollable cursor where `to` moves it, and its number, counted from 1; `None`
     /// when there is none there.
     fn scroll(&mut self, cursor: &str, to: Scroll) -> Answered<Option<(Vec<Cell>, u64)>>;

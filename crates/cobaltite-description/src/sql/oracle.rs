@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use oracle::sql_type::{OracleType, ToSql};
 use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row};
 
-use super::database::{Answered, Bind, Bound, Database, Failed, Scroll, TableKind};
+use super::database::{Answered, Bind, Bound, Database, Described, Failed, Scroll, TableKind};
 use crate::{Cell, Value};
 
 pub struct Oracle {
@@ -230,6 +230,43 @@ impl Database for Oracle {
         let rows = statement.into_result_set(&params).map_err(failed)?;
         self.cursors.insert(cursor.to_string(), (self.current.clone(), rows));
         Ok(())
+    }
+
+    fn describe(&mut self, text: &str) -> Answered<Vec<Described>> {
+        let c = self.connection()?;
+        let mut statement = c.statement(text).build().map_err(failed)?;
+        let columns = statement.describe_only().map_err(failed)?;
+        let mut out = Vec::new();
+        for (i, column) in columns.iter().enumerate() {
+            let t = column.oracle_type();
+            // The codes of Table 11-1 (Pro*COBOL Programmer's Guide 10.2, 11-11; the same in the
+            // guides of 10.2 to 26), and the size which OCI gives: in bytes for strings and raws, and
+            // 22 for a NUMBER (OCI Developer's Guide 19c, Table 8-13, OCI_ATTR_DATA_SIZE).
+            let (code, size, precision, scale) = match *t {
+                OracleType::Varchar2(n) => (1, n as i64, None, None),
+                OracleType::Number(p, s) => (2, 22, Some(p as i64), Some(s as i64)),
+                OracleType::Long => (8, 0, None, None),
+                OracleType::Rowid => (11, 0, None, None),
+                OracleType::Date => (12, 0, None, None),
+                OracleType::Raw(n) => (23, n as i64, None, None),
+                OracleType::LongRaw => (24, 0, None, None),
+                OracleType::Char(n) => (96, n as i64, None, None),
+                // A FLOAT is a NUMBER whose scale is -127 (Table 8-13), for which SQLPRC and SQLPR2
+                // give different precisions (Pro*COBOL Programmer's Guide 10.2, 11-14, Table 11-4).
+                OracleType::Float(_) => {
+                    return Err(Failed::Refused(format!("not supported with a database yet: DESCRIBE of the column {} of the type FLOAT, whose precision SQLPRC and SQLPR2 give differently (Pro*COBOL Programmer's Guide 10.2, 11-14)", i + 1)));
+                }
+                // NCHAR and NVARCHAR2 have their LENGTH in characters (10-12).
+                OracleType::NChar(_) | OracleType::NVarchar2(_) => {
+                    return Err(Failed::Refused(format!("not supported with a database yet: DESCRIBE of the column {} of the type {t}", i + 1)));
+                }
+                _ => {
+                    return Err(Failed::Refused(format!("not supported: DESCRIBE of the column {} of the type {t}, which is not one of the internal datatypes of Table 11-1 (Pro*COBOL Programmer's Guide 10.2, 11-11; the same in the guides of 10.2 to 26)", i + 1)));
+                }
+            };
+            out.push(Described { name: column.name().to_string(), code, size, precision, scale, nullable: column.nullable() });
+        }
+        Ok(out)
     }
 
     fn scroll(&mut self, cursor: &str, to: Scroll) -> Answered<Option<(Vec<Cell>, u64)>> {

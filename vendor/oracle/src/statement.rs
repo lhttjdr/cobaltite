@@ -854,6 +854,20 @@ impl Statement {
         self.exec_named(params, false, "execute_named")
     }
 
+    /// Describes the select list of the statement without executing it and without its bind
+    /// values: the mode `DPI_MODE_EXEC_DESCRIBE_ONLY` of `dpiStmt_execute`. No columns for a
+    /// statement which is not a query. (Added for Cobaltite.)
+    pub fn describe_only(&mut self) -> Result<Vec<ColumnInfo>> {
+        let mut num_query_columns = 0;
+        chkerr!(
+            self.ctxt(),
+            dpiStmt_execute(self.handle(), DPI_MODE_EXEC_DESCRIBE_ONLY, &mut num_query_columns)
+        );
+        (0..num_query_columns as usize)
+            .map(|i| ColumnInfo::new(&self.stmt, i))
+            .collect()
+    }
+
     fn check_stmt_type(&self, must_be_query: bool, method_name: &str) -> Result<()> {
         if must_be_query {
             if self.statement_type == StatementType::Select {

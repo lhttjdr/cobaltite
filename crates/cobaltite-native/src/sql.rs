@@ -169,6 +169,28 @@ impl Memory for Storage<'_> {
         Ok(Spot::At { ptr: range.start, size, kind, name: name.to_string(), step: None })
     }
 
+    fn lasting(&self, p: &Spot, occurs: Option<u64>) -> Result<Spot, Wrong> {
+        // A place of this statement is by its number in it, which is another place in the
+        // next: the place at its address stays, as the storage of the program does not move.
+        let Spot::Given { index, occurrence } = p else { return Ok(p.clone()) };
+        let (kind, name) = (self.kind(p).clone(), self.name(p).to_string());
+        match (occurrence, occurs) {
+            // A table, whose elements are one after the other.
+            (None, Some(count)) => {
+                let (first, size) = self.located(*index, Some(1), false);
+                let stride = match count {
+                    0 | 1 => size as usize,
+                    _ => self.located(*index, Some(2), false).0 as usize - first as usize,
+                };
+                Ok(Spot::At { ptr: first as usize, size: size as usize, kind, name, step: Some((stride, count, 1)) })
+            }
+            _ => {
+                let (ptr, size) = self.find(p)?;
+                Ok(Spot::At { ptr: ptr as usize, size, kind, name, step: None })
+            }
+        }
+    }
+
     fn part_of(&self, p: &Spot, offset: usize, size: usize, kind: Kind) -> Spot {
         match p {
             Spot::At { ptr, name, step, .. } => Spot::At { ptr: ptr + offset, size, kind, name: name.clone(), step: *step },

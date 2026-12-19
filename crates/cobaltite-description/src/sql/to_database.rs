@@ -27,10 +27,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Some(SqlText::Host(_)) => &values[..values.len().saturating_sub(1)],
             _ => values,
         };
-        let descriptors = [s.describes.is_some(), s.through.is_some(), s.describes_ansi.is_some(), s.using_ansi.is_some(), s.into_ansi.is_some()];
-        let sqldas = [s.describes_oracle.is_some(), s.using_oracle.is_some(), s.into_oracle.is_some()];
-        if descriptors.into_iter().chain(sqldas).any(|x| x) {
-            return refuse("descriptors and DESCRIBE");
+        // The SQLDA of Db2 is not of Pro*COBOL.
+        if s.describes.is_some() || s.through.is_some() {
+            return refuse("an SQLDA of Db2");
+        }
+        // The descriptors of ANSI dynamic SQL and the SQLDA of Oracle dynamic SQL Method 4.
+        let described = [s.describes_ansi.is_some(), s.using_ansi.is_some(), s.into_ansi.is_some(), s.describes_oracle.is_some(), s.using_oracle.is_some(), s.into_oracle.is_some()];
+        let by_descriptor = described.into_iter().any(|x| x);
+        if by_descriptor && s.rows.is_some() {
+            return refuse("FOR with a descriptor or an SQLDA");
+        }
+        if (s.into_ansi.is_some() || s.into_oracle.is_some()) && !matches!(s.action, SqlAction::Fetch { .. }) {
+            return refuse("INTO a descriptor or an SQLDA other than that of FETCH");
+        }
+        // With TYPE_CODE=ANSI the code of a column is that of ANSI "when ANSI type exists"
+        // (Pro*COBOL Programmer's Guide 10.2, Table 10-3 on 10-9; Table 10-1 on 10-3, Table 10-4
+        // on 10-12), but no guide tells which one a NUMBER, a CHAR or a DATE column gets (the
+        // guides of 10.2 to 26; Pro*C/C++ Programmer's Guide 19c, 14.2, 14.4, 14.5.3).
+        if s.describes_ansi.as_ref().is_some_and(|(_, is_input)| !is_input) && s.oracle.is_some_and(|o| o.type_code_ansi) {
+            return refuse("DESCRIBE OUTPUT with TYPE_CODE=ANSI, as no guide tells which ANSI code a NUMBER, a CHAR or a DATE column gets (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-9, 10-12)");
         }
         if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some()) {
             return refuse("handles");
@@ -120,7 +135,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The binds of each host variable: one value for a scalar, and for a host table one for
         // each element which is used (7-5, 7-10, 6-11).
         let table_n = table_rows.or(block_rows);
-        let columns: Vec<Vec<Bind>> = {
+        // The values of USING DESCRIPTOR and of an SQLDA, which `answered` took from it, one for
+        // each bind variable of the statement (10-18, 11-6).
+        let numbers_given = match (&s.using_ansi, &s.using_oracle) {
+            (Some(d), _) => Some(self.ansi_numbers(s.oracle.unwrap_or_default(), d)?),
+            (_, Some(d)) => Some(self.oracle_numbers(d)?),
+            _ => None,
+        };
+        if numbers_given.is_some() && block {
+            return refuse("a block of PL/SQL with a descriptor or an SQLDA");
+        }
+        let columns: Vec<Vec<Bind>> = if let Some(numbers) = &numbers_given {
+            if numbers.len() != values.len() {
+                return refuse("a descriptor whose items are not one for one with their values");
+            }
+            values.iter().zip(numbers).map(|((_, v), &number)| vec![Bind { value: v.clone(), number }]).collect()
+        } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
             if hosts.iter().map(|h| each(h)).sum::<usize>() != values.len() {
                 return refuse("host variables which are not one for one with their values");
@@ -159,7 +189,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let to_bind = |text: &str| -> Done<(String, Vec<usize>)> {
             let (t, names) = bound(text).or_else(wrong)?;
             let at: Option<Vec<usize>> = match is_dynamic {
-                true => (names.len() == hosts.len()).then(|| (0..names.len()).collect()),
+                true => (names.len() == binds.len()).then(|| (0..names.len()).collect()),
                 false => names.iter().map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect(),
             };
             match at {
@@ -230,6 +260,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let into_numbers: Vec<bool> = s.into.iter().map(|h| self.is_number(h)).collect();
         // A FETCH into tables gets as many rows as the smallest of them has, or ARRAYLEN says.
         let rows_wanted = if fetches_tables { self.row_count(s, None)? as usize } else { 1 };
+        let into_ansi = s.into_ansi.is_some();
         let db = self.session.database.as_mut().expect("it is opened");
         db.at(&connection);
         let answered: Answered<Answer> = match &s.action {
@@ -552,7 +583,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // The number of the row, for SQLERRD(3).
                     let at = position.and_then(|at| i32::try_from(at).ok());
                     // Fewer rows than the tables have: the last batch, with NOT FOUND (G 7-7, 8-6).
-                    let code = if fetches_tables && rows.len() < rows_wanted { nothing_found } else { 0 };
+                    // And INTO a descriptor of ANSI after the last row, which `answered` takes as rows for
+                    // tables (FOR of 10-19): "no data found" (G 11-27, as with Method 4).
+                    let ended = fetches_tables && rows.len() < rows_wanted || into_ansi && rows.is_empty();
+                    let code = if ended { nothing_found } else { 0 };
                     Answer::of_database(Some(rows), Vec::new(), Ending { code, rows: at, ..Ending::default() })
                 })
             }
@@ -563,9 +597,87 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 db.close(&cursor).map(|()| done(None))
             }
+            // DESCRIBE INPUT and DESCRIBE BIND VARIABLES tell what the text of the statement has,
+            // which needs no database (10-15, 11-11).
+            SqlAction::Describe { .. } if s.describes_ansi.as_ref().is_some_and(|(_, is_input)| *is_input) || s.describes_oracle.as_ref().is_some_and(|(_, is_bind)| *is_bind) => Ok(done(None)),
+            // DESCRIBE OUTPUT and DESCRIBE SELECT LIST: the columns as the database describes the
+            // query, which it does not execute (11-25).
+            SqlAction::Describe { .. } => {
+                let (t, _) = bound(other.unwrap_or_default()).or_else(wrong)?;
+                let described = match db.describe(&t) {
+                    Ok(d) => d,
+                    Err(e) => return finish(Err(e), &text),
+                };
+                let mut columns = Vec::new();
+                for d in described {
+                    let length = match d.code {
+                        // VARCHAR2, CHAR and RAW: the maximum length in bytes (11-6, 10-12), and a
+                        // NUMBER the 22 bytes which OCI describes it with (OCI Developer's Guide
+                        // 19c, Table 8-13).
+                        1 | 2 | 23 | 96 => d.size,
+                        // A DATE is "fixed at 7 bytes" (Pro*COBOL Programmer's Guide 10.2, Table 4-1
+                        // on 4-2).
+                        12 => 7,
+                        // LONG, ROWID and LONG RAW: no guide tells their LENGTH or SELDVLN (10-12,
+                        // 11-6, 11-7, Table 4-1 on 4-2), nor OCI_ATTR_DATA_SIZE (Table 8-13).
+                        code => return refuse(&format!("DESCRIBE of the column {} of the internal datatype {code}, whose length no guide tells (Pro*COBOL Programmer's Guide 10.2, 10-12, 11-6, 4-2)", d.name)),
+                    };
+                    // INTERNAL_LENGTH "has the same value as the length member of the Oracle
+                    // descriptor area" (10-13): that of a NUMBER has its precision and scale in its
+                    // two low bytes (11-7).
+                    let internal_length = match (d.code, d.precision, d.scale) {
+                        (2, Some(p), Some(s)) => ((p & 0xFF) << 8) | (s & 0xFF),
+                        _ => length,
+                    };
+                    // NATIONAL_CHARACTER: 1 for a character column, 0 for the others (10-13).
+                    let national = i64::from(matches!(d.code, 1 | 96));
+                    let oracle = crate::OracleColumn {
+                        kind: d.code,
+                        length,
+                        precision: d.precision,
+                        scale: d.scale,
+                        nullable: Some(i64::from(d.nullable)),
+                        octet_length: Some(length),
+                        internal_length: Some(internal_length),
+                        // Which name it is, no guide tells (10-13).
+                        character_set: None,
+                        national: Some(national),
+                    };
+                    columns.push(crate::Column { name: d.name, kind: 0, length: 0, ccsid: None, oracle: Some(oracle) });
+                }
+                let mut a = Answer::of_database(None, Vec::new(), Ending::default());
+                a.columns = Some(columns);
+                Ok(a)
+            }
             _ => return refuse("this statement"),
         };
         finish(answered, &text)
+    }
+
+    /// For each item of the descriptor `d` which USING gives the values of, whether its value is
+    /// sent as a NUMBER, by the external datatype of the item (see [`sent_as_number`]).
+    fn ansi_numbers(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>) -> Done<Vec<bool>> {
+        let key = self.ansi_key(d)?;
+        let Some(area) = self.session.descriptors.get(&key) else { return wrong(format!("the descriptor {} is not allocated", key.1)) };
+        let mut out = Vec::new();
+        for (i, entry) in area.items.iter().enumerate() {
+            let what = format!("the DATA of VALUE {} of the descriptor {}", i + 1, key.1);
+            let Some(AnsiData::Value(host, _) | AnsiData::Ref(host)) = &entry.data else { return Err(ansi_not_set(&what)) };
+            let host = self.ansi_typed(o, entry.kind, host);
+            let (code, _) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
+            out.push(sent_as_number(code, &what)?);
+        }
+        Ok(out)
+    }
+
+    /// The same for the bind variables of the SQLDA `d` of Method 4, by BNDDVTYP.
+    fn oracle_numbers(&self, d: &OracleSqlda<M::Place>) -> Done<Vec<bool>> {
+        let mut out = Vec::new();
+        for j in 1..=self.sqlda_room(d)? {
+            let code = (self.sqlda_value(&d.kind.occurrence(j))? & 0x7FFF) as i32;
+            out.push(sent_as_number(code, &format!("the bind variable {j} of the SQLDA, of BNDDVTYP({j})"))?);
+        }
+        Ok(out)
     }
 
     fn is_number(&self, h: &Host<M::Place>) -> bool {
@@ -573,6 +685,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HostValue::Item(p) => matches!(self.m.kind(p), Kind::Number(_) | Kind::Floating(_)),
             HostValue::Varying { .. } => false,
         }
+    }
+}
+
+/// Whether a value of the external datatype `code` (Pro*COBOL Programmer's Guide 10.2, Table 11-2
+/// on 11-12) is sent to the database as a NUMBER, or as a text: the numbers NUMBER, INTEGER,
+/// FLOAT, VARNUM, DECIMAL and DISPLAY, which are made a number, and the characters VARCHAR2,
+/// STRING, LONG, VARCHAR, LONG VARCHAR, CHARF and CHARZ. ROWID, DATE, the raws and the others are
+/// not sent as they are: see the refusal of them for EXEC SQL VAR in `from_database`.
+fn sent_as_number(code: i32, what: &str) -> Done<bool> {
+    match code {
+        2 | 3 | 4 | 6 | 7 | 91 => Ok(true),
+        1 | 5 | 8 | 9 | 94 | 96 | 97 => Ok(false),
+        _ => wrong(format!("not supported with a database yet: {what}, of the external datatype {code}, which is sent as its bytes")),
     }
 }
 

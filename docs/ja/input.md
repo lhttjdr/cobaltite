@@ -821,18 +821,38 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
   - 数値のホスト表は NUMBER の表です。`PIC X` のものは CHARF で、「can only be mapped to PL/SQL tables of type CHAR」、`PICX=VARCHAR2` なら VARCHAR2 です（6-11、Table 6-1）。既定のまま VARCHAR2 の表に渡すと、Oracle Free は ORA-06550 と PLS-00418「array bind type must match PL/SQL table row type」を返します。
   - 動的 SQL は `ARRAYLEN ... EXECUTE` があるときにこのようにバインドします（6-13）。ないときはブロックが「will be executed multiple times」、要素ごとに実行されます。これはまだ実装しておらず、拒否します。
   - テスト：tests/oracle/calldemo（Sample Program 9 の指示どおり `PICX=VARCHAR2`）と calldemo-charf。
+- ANSI 動的 SQL の記述子と方法 4 の SQLDA は、データベースがあるときも応答のときと同じように動きます。
+  - `DESCRIBE INPUT` と `DESCRIBE BIND VARIABLES` は、データベースがないときと同じく文のテキストから名前を取ります。
+  - `DESCRIBE OUTPUT` と `DESCRIBE SELECT LIST` は、問合せを実行せずにデータベースに記述させます（OCI の describe only）。
+  - `USING DESCRIPTOR` は項目やバッファの値を、その外部データ型に従って NUMBER かテキストとして送ります（11-12 の Table 11-2）。
+  - `FETCH ... INTO DESCRIPTOR` と `FETCH ... USING DESCRIPTOR` は行を取り、最後の行の後は NOT FOUND です（11-27）。
+  - テスト：tests/oracle/ansidyn（Sample Program 12、10-21 から 10-25）と method4（Sample Program 10 に、`INTEGER` のバインドによる `UPDATE` を加えたもの）。
+- `DESCRIBE` が列ごとに与えるもの（データベースから）：
+  - TYPE：11-11 の Table 11-1 のコード。10.2 から 26 のガイドで同じです：`VARCHAR2` 1、`NUMBER` 2、`DATE` 12、`RAW` 23、`CHAR` 96。
+  - LENGTH と OCTET_LENGTH：`VARCHAR2`、`CHAR`、`RAW` はバイト単位の最大長です（11-6、10-12）。`NUMBER` は 22 で、OCI がそれで記述する長さです（OCI Developer's Guide 19c、Table 8-13、`OCI_ATTR_DATA_SIZE`）。`DATE` は 7、「fixed at 7 bytes」です（4-2 の Table 4-1）。
+  - `NUMBER` の PRECISION と SCALE はデータベースが与えるとおりです：精度のないものに Oracle Free は 0 と -127 を与えました。`SELDVLN` はそれを下位 2 バイトに持ち（11-7）、INTERNAL_LENGTH はそれと同じ値です（10-13）。
+  - NULLABLE と `SELDVTYP` の NULL ビット（11-15）はデータベースのとおりです。NATIONAL_CHARACTER は `VARCHAR2` と `CHAR` が 1、ほかは 0 です（10-13）。
+  - CHARACTER_SET_NAME は設定しません。どの名前になるかをどのガイドも書いていないためです（10-13）。その GET は拒否します。
+- データベースがあるときに拒否するもの（それぞれ調べたページを記します）：
+  - `LONG`、`ROWID`、`LONG RAW` の `DESCRIBE`：その長さをどのガイドも書いておらず（10-12、11-6、11-7、4-2 の Table 4-1）、OCI も書いていません（Table 8-13）。
+  - `FLOAT`：SQLPRC と SQLPR2 で精度が違います（11-14、Table 11-4）。
+  - `NCHAR` と `NVARCHAR2`：まだ実装していません。
+  - Table 11-1 にない型。`TIMESTAMP`、`CLOB`、`BINARY_FLOAT` など。
+  - `TYPE_CODE=ANSI` での `DESCRIBE OUTPUT`：コードは「when ANSI type exists」なら ANSI のものですが（10-9 の Table 10-3）、`NUMBER`、`CHAR`、`DATE` の列がどれになるかをどのガイドも書いていません。調べたもの：Pro\*COBOL Programmer's Guide 10.2 から 26（10-3、10-9、10-12）、Pro\*C/C++ Programmer's Guide 19c（14.2、14.4、14.5.3）。
+  - 記述子や SQLDA のある `FOR`、それらのある PL/SQL ブロック、バイトとして送られる `ROWID`、`DATE`、raw 系の値。
+  - テスト：tests/oracle-refused/describe-rowid と typecode-ansi。
+- コンパイルしたプログラムは、`SET DESCRIPTOR` が与えた項目（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）をそのアドレスで保ち、後の文で使います（10-4、10-5）。テスト：tests/compile/sql-ansi-descriptors-ibm。
 
-まだ対応しておらず、理由とともに拒否するもの：記述子と `DESCRIBE`、上記以外の文のホスト表と `ARRAYLEN ... EXECUTE` のない動的 SQL のブロックのホスト表、ハンドル。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表と `ARRAYLEN ... EXECUTE` のない動的 SQL のブロックのホスト表、ハンドル。Java はまだデータベースで SQL を実行しません。
 
 プログラマーズ・ガイド（12.1 と 12.2）のサンプル・プログラムを、`run` で Oracle Database Free に対して実行しました。SCOTT/TIGER でログオンするので、スキーマ SCOTT に 2.8 の EMP 表と DEPT 表とその行があります：
 
 - Oracle と同じ：サンプル・プログラム 1、2、3、6、7、8、14。
+- 今は受け付けるもの（tests/oracle/method4 と ansidyn がそれと同じことをするため）：10 と 12。文と値は端末から読みます。SCOTT の表ではまだ実行していません。
 - todo.md の 37 項を待つもの（データベースがあるとき、これらが必要とするものを拒否しています）：
   - 4：`INSERT` が送る `EXEC SQL VAR ... IS LONG RAW`（ユニット 12）。
   - 9：PL/SQL ブロックの OUT パラメータとしてのホスト表。ガイド自身の CALLDEMO パッケージがそれを返します（6.9。ユニット 10）。
-  - 10：Oracle 動的 SQL 方法 4 の SQLDA（ユニット 11）。
   - 11：カーソル変数、つまりハンドル（ユニット 12）。
-  - 12：データベースを使うときの ANSI 動的 SQL の記述子（ユニット 11）。`PIC X(80)` に DYNAMIC=ANSI だけで TYPE 1 を設定することと、DATA の SET のない FETCH の後の DATA の GET は、応答では今は受け付けます（上の「ANSI 動的 SQL」）。
   - ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2：実行時コンテキスト（ユニット 9）と、拒否する Micro Focus のスレッドの `START`。
 - 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
 

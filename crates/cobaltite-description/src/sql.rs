@@ -66,6 +66,15 @@ pub trait Memory {
     /// The first of `count` places of `size` bytes, one after the other from the start of a
     /// place which [`Memory::at_address`] gave: [`Occurrence::occurrence`] gives the others.
     fn table(&self, p: &Self::Place, count: u64, size: usize, kind: Kind) -> Self::Place;
+    /// The same place, which stays it after this statement, for what a descriptor of ANSI
+    /// dynamic SQL keeps of SET DESCRIPTOR until a later statement uses it (Pro*COBOL
+    /// Programmer's Guide 10.2, 10-4, 10-5). `occurs`: the number of elements, if it is a table
+    /// whose [`Occurrence::occurrence`] gives them. Those of the interpreter stay; a compiled
+    /// program has the places of each statement by their number in it.
+    fn lasting(&self, p: &Self::Place, occurs: Option<u64>) -> Result<Self::Place, Wrong> {
+        let _ = occurs;
+        Ok(p.clone())
+    }
 }
 
 /// What the host-variable arrays of an SQLDA are for. See "Field descriptions of an occurrence
@@ -4198,6 +4207,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     /// What SET DESCRIPTOR sets.
+    /// The host variable, with places which stay after this statement: see [`Memory::lasting`].
+    fn lasting_host(&self, h: &Host<M::Place>) -> Done<Host<M::Place>> {
+        let lasting = |p: &M::Place| self.m.lasting(p, h.occurs);
+        let value = match &h.value {
+            HostValue::Item(p) => HostValue::Item(lasting(p)?),
+            HostValue::Varying { length, text } => HostValue::Varying { length: lasting(length)?, text: lasting(text)? },
+        };
+        let indicator = h.indicator.as_ref().map(lasting).transpose()?;
+        Ok(Host { value, indicator, ..h.clone() })
+    }
+
     fn ansi_set(&mut self, o: OracleOptions, key: &(Option<usize>, String), area: &mut AnsiArea<M::Place>, set: &AnsiSet<M::Place>) -> Done<()> {
         match set {
             AnsiSet::Count(number) => {
@@ -4221,6 +4241,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let count = array.unwrap_or(1) as u64;
                 let entry = &mut area.items[(n - 1) as usize];
                 for (item, is_ref, host) in items {
+                    // DATA, INDICATOR and RETURNED_LENGTH are kept for later statements.
+                    let host = &self.lasting_host(host)?;
                     match item {
                         AnsiItem::Type => entry.kind = Some(self.ansi_host_number(host)? as i32),
                         AnsiItem::Length => entry.length = Some(self.ansi_host_number(host)?),

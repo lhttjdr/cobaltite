@@ -119,7 +119,7 @@ const REFUSED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-refused
 
 /// What is refused with the database, as the manual does not tell what it does: each program in
 /// `tests/oracle-refused` ends with a message which has the text of `<name>.why` in it, with
-/// `run` and compiled.
+/// `run` and compiled, with the options of `<name>.args` if there is one.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
 fn refused_with_the_database() {
@@ -134,9 +134,11 @@ fn refused_with_the_database() {
         let why = fs::read_to_string(Path::new(REFUSED).join(format!("{name}.why"))).unwrap();
         let why = why.trim();
         let database = with_database(&work, name, false);
-        let ran = cobaltite().arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).current_dir(&work).output().unwrap();
+        // `<name>.args` for the options which cannot be in the program, such as TYPE_CODE (G 10-9).
+        let more: Vec<String> = fs::read_to_string(Path::new(REFUSED).join(format!("{name}.args"))).unwrap_or_default().split_whitespace().map(String::from).collect();
+        let ran = cobaltite().arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).args(&more).arg(&source).current_dir(&work).output().unwrap();
         let program = work.join(name);
-        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle"]).args(&more).arg(&source).arg("-o").arg(&program).output().unwrap();
         if !compiled.status.success() {
             wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
             continue;

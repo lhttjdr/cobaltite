@@ -1,0 +1,52 @@
+format = 1
+# What Oracle Database Free gave to method4.cbl, as answers: it does the same with them. The
+# columns are those which DESCRIBE SELECT LIST got from the database. DESCRIBE BIND VARIABLES
+# takes an answer of its statement too, in the order of the statements.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_M4 ..."
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "SELECT ENAME, EMPNO, COMM FROM CBL_M4 WHERE COMM < :BONUS ORDER BY EMPNO"
+sqlcode = 0
+
+[[sql]]
+statement = "SELECT ENAME, EMPNO, COMM FROM CBL_M4 WHERE COMM < :BONUS ORDER BY EMPNO"
+rows = [["ALLEN", 7499, 300], ["TURNER", 7844, 0]]
+
+[[sql]]
+statement = "SELECT ENAME, EMPNO, COMM FROM CBL_M4 WHERE COMM < :BONUS ORDER BY EMPNO"
+columns = [
+  { name = "ENAME", oracle-type = 1, oracle-length = 10, nullable = 1 },
+  { name = "EMPNO", oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 },
+  { name = "COMM", oracle-type = 2, oracle-length = 22, precision = 7, scale = 2, nullable = 1 },
+]
+
+[[sql]]
+statement = "UPDATE CBL_M4 SET COMM = :C WHERE EMPNO = :E"
+sqlcode = 0
+
+[[sql]]
+statement = "UPDATE CBL_M4 SET COMM = :C WHERE EMPNO = :E"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT ENAME, EMPNO, COMM FROM CBL_M4 WHERE COMM < :BONUS ORDER BY EMPNO"
+sqlcode = 0
+
+[[sql]]
+statement = "SELECT ENAME, EMPNO, COMM FROM CBL_M4 WHERE COMM < :BONUS ORDER BY EMPNO"
+rows = [["ALLEN", 7499, 250], ["TURNER", 7844, 0]]
+
+[[sql]]
+statement = "SELECT ENAME, EMPNO, COMM FROM CBL_M4 WHERE COMM < :BONUS ORDER BY EMPNO"
+columns = [
+  { name = "ENAME", oracle-type = 1, oracle-length = 10, nullable = 1 },
+  { name = "EMPNO", oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 },
+  { name = "COMM", oracle-type = 2, oracle-length = 22, precision = 7, scale = 2, nullable = 1 },
+]

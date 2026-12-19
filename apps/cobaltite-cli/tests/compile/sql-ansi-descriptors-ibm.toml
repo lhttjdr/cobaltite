@@ -1,0 +1,33 @@
+format = 1
+# What Oracle Database Free gave to ansidyn.cbl (tests/oracle), as answers: it does the same with them. The
+# columns are those which DESCRIBE OUTPUT got from the database. DESCRIBE INPUT takes an answer
+# of its statement too, before the OPEN.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_AD ..."
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "SELECT ENAME, SAL, HIREDATE, JOB, BONUS, EMPNO FROM CBL_AD WHERE SAL > :MINSAL ORDER BY EMPNO"
+sqlcode = 0
+
+[[sql]]
+statement = "SELECT ENAME, SAL, HIREDATE, JOB, BONUS, EMPNO FROM CBL_AD WHERE SAL > :MINSAL ORDER BY EMPNO"
+rows = [
+  ["ALLEN", 1600, "20-FEB-81", "SALESMAN ", 300, 7499],
+  ["WARD", 1250.5, "22-FEB-81", "SALESMAN ", 500, 7521],
+]
+
+[[sql]]
+statement = "DESCRIBE OUTPUT S1 ..."
+columns = [
+  { name = "ENAME", oracle-type = 1, oracle-length = 10, octet-length = 10, internal-length = 10, nullable = 1, national-character = 1 },
+  { name = "SAL", oracle-type = 2, oracle-length = 22, octet-length = 22, internal-length = 1794, precision = 7, scale = 2, nullable = 1, national-character = 0 },
+  { name = "HIREDATE", oracle-type = 12, oracle-length = 7, octet-length = 7, internal-length = 7, nullable = 1, national-character = 0 },
+  { name = "JOB", oracle-type = 96, oracle-length = 9, octet-length = 9, internal-length = 9, nullable = 1, national-character = 1 },
+  { name = "BONUS", oracle-type = 2, oracle-length = 22, octet-length = 22, internal-length = 129, precision = 0, scale = -127, nullable = 1, national-character = 0 },
+  { name = "EMPNO", oracle-type = 2, oracle-length = 22, octet-length = 22, internal-length = 1024, precision = 4, scale = 0, nullable = 0, national-character = 0 },
+]
