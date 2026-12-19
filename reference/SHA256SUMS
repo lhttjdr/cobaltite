@@ -637,6 +637,7 @@
 02cd29eb2962cbfe4f90259804982eb50ed6a191cb5ed09f69d5109bb2d48ea2 *./micro-focus/visual-cobol-7.0-ja/HRLHLHPDF904.html
 02cd29eb2962cbfe4f90259804982eb50ed6a191cb5ed09f69d5109bb2d48ea2 *./micro-focus/visual-cobol-9.0-ja/HRLHLHPDF904.html
 02cdc228876bcc80f0257d33923572d6a7d046c19870baf259dcbe5ac9f129d4 *./micro-focus/visual-cobol-10.0-en/cis1743377754279.html
+02cf01f641c043bfa77a7b94cc8edbfa383786dcad24c8224b99b5f83d54421c *./micro-focus/personal-cobol-1.1/copybooks/keybevnt.cpy
 02d232e08fb31b2c7ced86c7964292b7a6fb2f275acf480fbcd1d8b4d82ac310 *./micro-focus/enterprise-developer-7.0-en/BKDBDBDTYPS005.html
 02d2409f78e8f2f394b6a55fb4bc0d1d633a09a38e8aa9c6a73d194bb589f044 *./micro-focus/server-express-5.0/rhsqlx1a.htm
 02d8cf51114250dee82473d597d289db5d18966ea2b0fe9baad24a9e446c365b *./micro-focus/server-express-2.2-ja/lrinxyu.htm
@@ -6272,6 +6273,7 @@
 173929ec66cc8cda1862cda15a5367a23af4a46d7292074fb17658603cbbf90a *./micro-focus/visual-cobol-10.0-en/jqi1743377770557.html
 1739fe98253cd3f099afc75162c4b322196468d16a288dfcf32782f7e933265f *./micro-focus/net-express-4.0/dbcurs.htm
 173a7d3230d836f73ee8532251eba022b8951ee4a6158d8a2a61c8fd7d9d38d0 *./micro-focus/visual-cobol-8.0-ja/HRLHLHCLANU038.html
+173b3be63407c5865e8a5d424c7fd9e8c4d5f59c2bb576a540cb1b23082bb0ed *./micro-focus/personal-cobol-1.1/copybooks/p2glistb.cpy
 173fb1e6e690d24418acd13ae2b1982d006d5e7572111680e20665afa5097495 *./micro-focus/enterprise-developer-5.0-ja/HRLHLHSEGM01S009.html
 173fb1e6e690d24418acd13ae2b1982d006d5e7572111680e20665afa5097495 *./micro-focus/visual-cobol-5.0-ja/HRLHLHSEGM01S009.html
 1740ffe45c6e3ff2eaf5e51b7f0ff2735c38f0f951f8c78a63dc1f409d50078d *./micro-focus/enterprise-developer-9.0-en/cvq1743705272142.html
@@ -8529,6 +8531,7 @@
 1f77e64ee10e1b3d86d99b4222ff0499c46fd1e1777bcc709760858a0b4a4dfa *./micro-focus/visual-cobol-5.0-ja/HRDBRHCSQL0B.html
 1f7e363051f92be06846a2501e75e6bec715ba4bcffc8ea0182251cda312aec1 *./micro-focus/visual-cobol-11.0-ja/HRCDRHCDIR1Z.html
 1f7e363051f92be06846a2501e75e6bec715ba4bcffc8ea0182251cda312aec1 *./micro-focus/visual-cobol-8.0-ja/HRCDRHCDIR1Z.html
+1f8038e72a55eb5bc3fee10b05f3546ea4f443dd4c3700ef9fec10670493cc05 *./micro-focus/personal-cobol-1.1/copybooks/p2.cpy
 1f80e518ed35d4f4c03c0ed63f8d9ae00872568b727ded949c3746f7cb895b1b *./micro-focus/enterprise-developer-4.0-ja/GUID-372D091C-AA4F-4949-B9CE-6F452BD60F9C.html
 1f827f9f732d9e22c173bfc7fee59613cbd64ba61142689dcd9c7ece9f8104ae *./micro-focus/enterprise-developer-3.0-ja/HRLHLHDRMF01U919.html
 1f87b5c37d21f2bf784def29ea79b73009a5eaba33ecdece333ba770acd7ffce *./micro-focus/visual-cobol-11.0-en/ZVYx38hMtMR02BafKbzSEg.html
@@ -8773,6 +8776,7 @@
 200f26cbc41ce4aa823ed199e992c28562aeb351967d00d20d99e4121254d57b *aprww6MgMXSu1OS3IfoMOg.html
 201038baeb79139d3e87bc691defb97ffad75d88964f6a363894d7c052a81d3f *./micro-focus/enterprise-developer-5.0-ja/BKDBDBDTYPS005.html
 2015af5b7afe56b8bdf3069a33f977a79311a5152a98889decd3af78942e80f1 *./micro-focus/enterprise-developer-11.0-ja/HRRHCAPISS0W.html
+2015b166a21496ef9e5b4d65a320788131698399c5c6fe63ba93240b4a62e0dd *./micro-focus/personal-cobol-1.1/copybooks/mousevnt.cpy
 2016dede7d9de9c5331aea79399d6a8a78bbf1fe2c913a3e1bcc1cdefe653812 *./rm-cobol/rm-cobol-12.07-supplement.pdf
 20190e40c92b26659ecd40edc21067e9d621cd4b39c64565c1f66a66d202d76b *./micro-focus/enterprise-developer-10.0-en/smo1743377760522.html
 201c107adc469e3ecb09118e01ccd16194fb284f0a56419cdaffd946a06a8265 *./micro-focus/visual-cobol-11.0-en/_KH0WctiSckRqfbIq7CIMg.html
@@ -9309,6 +9313,8 @@
 21c774223bf804c48e21ec2aa3d7d8697d2bffa42780c69a0f2335f390ff2963 *./micro-focus/visual-cobol-10.0-en/okz1743377754096.html
 21d09849aea8cc432e37fc423e014a5430f8e08a0f9cd04a535d17de403910f0 *./micro-focus/object-cobol-4.1/lrasyn53.gif
 21d241831e212a4943f2e04d979e6c810d5573755705e364859212b8e509d026 *./micro-focus/net-express-5.1-wp1/lhcomp0s.htm
+21d2de6c70f9bad16edc64961266b19c4c9b50ce263b01ad305ca02657879bdc *./micro-focus/personal-cobol-1.1/copybooks/p2emgr.cpy
+21d2de6c70f9bad16edc64961266b19c4c9b50ce263b01ad305ca02657879bdc *./micro-focus/personal-cobol-1.1/copybooks/p2event.cpy
 21d6b36f977f1826ce91d53c20041756cc39a3f06a3a5386f5551a24f9be3fce *./micro-focus/enterprise-developer-12.0-en/juj1742952539286.html
 21d72ca28ff8e5bed7d9973c55ccc4610820e66978e541ca58b0d82ee40ad876 *./micro-focus/enterprise-developer-10.0-ja/GUID-0891C8D3-7890-40C2-B2BA-FE0F24AAD5FE.html
 21d72ca28ff8e5bed7d9973c55ccc4610820e66978e541ca58b0d82ee40ad876 *./micro-focus/enterprise-developer-11.0-ja/GUID-0891C8D3-7890-40C2-B2BA-FE0F24AAD5FE.html
@@ -10901,6 +10907,7 @@
 270058094c5c6d4fbaeba29a030eaba7e878c0207cc63a69e31e13f8b5b72aaf *./micro-focus/enterprise-developer-2.3-ja/HRDBRHSQLO0G.html
 2700f444efbdd19b6fa7a6bc18351af8b92681d7fe78c5a61643aa0f501385f9 *./oracle/plsql-img-text-12.2/procedure_properties.html
 2701a908453320a0a4e9e3df4676d0431c388d8d53516a26eaac9f00d313aa44 *./oracle/plsql-img-text-20/alter_function.html
+2703e5012900518ab27284596aaebbb581af01e1bf5ee809e511b52bfd029b0a *./micro-focus/personal-cobol-1.1/copybooks/p2glitem.cpy
 2704256e7ac3a874e703c7732727e6eb871a3a1af5ef14de73db3a4cd7b60ebb *./micro-focus/enterprise-developer-4.0-ja/HRDBRHSQLE0U.html
 2704c6237f72982f49d0a2ca06eb21a7dddbdc6e893c18e082429b3948c0b6fa *./micro-focus/enterprise-developer-8.0-en/HRDBRHESQL39.html
 2705942e8bf38edfa8b298429198ba6d232ea00768adb2883c5439babbbb0a04 *./micro-focus/enterprise-developer-10.0-ja/GUID-EBBAE910-5DB3-494B-BD0E-C2F479A60A6C-low.png
@@ -14688,6 +14695,7 @@
 345ab991079ef70d99fd8480132b6fc8a68881d4edac70bd516e9d23ff988fc7 *./micro-focus/enterprise-developer-3.0-ja/HRLHLHCPRO01U968.html
 345ab991079ef70d99fd8480132b6fc8a68881d4edac70bd516e9d23ff988fc7 *./micro-focus/visual-cobol-3.0-ja/HRLHLHCPRO01U968.html
 345ab991079ef70d99fd8480132b6fc8a68881d4edac70bd516e9d23ff988fc7 *./micro-focus/visual-cobol-4.0-ja/HRLHLHCPRO01U968.html
+3460722b81229812e359a45db8e8d87d1135e05c39460e60cfe7b84771106145 *./micro-focus/personal-cobol-1.1/copybooks/p2t.cpy
 346208cb90720b9f1fb1575be860138673956b2a6314fc42fee968aac575ff50 *./micro-focus/enterprise-developer-10.0-ja/HRLHLHPDF805IMG-low.png
 346208cb90720b9f1fb1575be860138673956b2a6314fc42fee968aac575ff50 *./micro-focus/enterprise-developer-11.0-ja/HRLHLHPDF805IMG-low.png
 346208cb90720b9f1fb1575be860138673956b2a6314fc42fee968aac575ff50 *./micro-focus/enterprise-developer-4.0-ja/HRLHLHPDF805IMG-low.png
@@ -18357,6 +18365,7 @@
 42617c9037c721652a63344e0bdb0175c5b9e354e9e0be7ec516157dbb62624b *./micro-focus/enterprise-developer-8.0-en/GUID-6D2D71A5-3DE8-4C12-A734-263E5A8E2830.html
 42622caeb7250279666aacdb99c2eee563d10acc29afca06c760dfcb830e1420 *./micro-focus/enterprise-developer-3.0-ja/BKCGCGDGSCS005.html
 42626dd86404c1a645875b40a8ff38d3b610a41b82046999166cdd0ce335b722 *./micro-focus/enterprise-developer-2.1-en/HRLHLHCPRO01U958.html
+4262f4f1ee2edff737516d1a0d91f8c51bf7d71ef1350466b72798c24093c04c *./micro-focus/personal-cobol-1.1/copybooks/c2.cpy
 42654aea8c7029e9346bf9f0b0cc26ac3256c4503167f60623f0f0281b1d0516 *./micro-focus/enterprise-developer-11.0-ja/HRRTRHRTCF0Y.html
 4265788d693d568e385a67eba5be84a3e07fc6d2404190600914912aed22b4f1 *./micro-focus/visual-cobol-5.0-ja/GUID-45ED334F-9C05-48B3-8663-3FEC9F97885F.html
 426582d8ec795ce5c55e1c0d1d3b26126427e6eeb1df73a201527d75c64e3bb7 *./micro-focus/enterprise-developer-10.0-en/nbq1743377769007.html
@@ -20752,6 +20761,7 @@
 4adf48d2a2f20ab33ac955b2a17ad49809ae94d73b9d7cfc089ef619e1452949 *./micro-focus/enterprise-developer-2.2-u2-ja/HRLHLHDMSO01U913.html
 4ae34ee7ca1297c0238351af60ca5e3256128d3405c79c90f1d94e191702a764 *./micro-focus/visual-cobol-8.0-ja/HRLHLHDSNI01U935.html
 4ae384e19dc2219b85997f8f22132fcf80a4ccb3566382f265dc4e7ff0092ebf *./micro-focus/enterprise-developer-2.1-en/HRLHLHPDF902.html
+4ae58b39911c795ce36af2b7b36bd9320c3c6abdcfe0d9d6701da5e603890a56 *./micro-focus/personal-cobol-1.1/copybooks/ooguierr.cpy
 4ae604b3845ee8210fdb61ab12ff16ecfb7c992d0a8b7d4fa88aad20b53c7140 *./oracle/plsql-img-text-18/system_trigger.html
 4ae6b991351842773c8c3260b9c179a40e3d8a07787a826e288bed83885c8968 *./oracle/plsql-img-text-11.1/trigger_body.htm
 4ae6e880050f1795a634fc3c1b1dc1cb4f9a69eecdbd9018ae4f9652b0d4af5c *./micro-focus/server-express-5.0/rhsqxs03.htm
@@ -22149,6 +22159,7 @@
 4ff0060656add9307ebdb5ad2c2644352ae710dc6cd97184902cab9ed5b2da18 *./micro-focus/visual-cobol-8.0-ja/HRLHLHPDF712.html
 4ff26d09bbe260ccdf5a9d0345e3eee103329c4ba1a2c065bae2d0858f5f760a *./oracle/plsql-img-text-9.0/numeric_subexpression.htm
 4ff3d436cfbcffbf37744a966178a212c45f1e4a5021499984bd86ac104acfe5 *./micro-focus/enterprise-developer-2.1-en/HRLHLHCPRO01U048.html
+4ff419236d3ce3756cf743c2f14cea5b5ff64fccfafacb1d0857a26962981306 *./micro-focus/personal-cobol-1.1/copybooks/p2gscrll.cpy
 4ffbc25602587e113d3ee248c11a4deb338c8c4768207c5d0c8b64aaed8abce6 *./micro-focus/enterprise-developer-11.0-en/pbn1742952540382.html
 4ffde72f71af37676c426df474ac0a79009d25a1dc844867ce0acb28e2870791 *./oracle/pro-cobol-11.1-programmers-guide.pdf
 5000b7dcbf0234c72ff3d60b4aa45fd18b8814ceb2bbae6ece039f2ac631d2b7 *./micro-focus/enterprise-developer-4.0-ja/HRLHLHXMLS04.html
@@ -26759,6 +26770,7 @@
 5fa6338965f6f05c829809dbdfdefd3d2ad80633781fb740cdf83faa6777d453 *./micro-focus/server-express-4.0-sp1/lhpdf808.gif
 5fa682e6508fdc9fd4e3d0586cba6c0b8780d0caadb40d48d11662b4810e2a6c *./micro-focus/enterprise-developer-2.1-en/HRLHLHPDF60N.html
 5fad8810b7883bcec169de2114e1ff5b2fa05ceb831cd798bc5d69abbe234306 *./micro-focus/visual-cobol-8.0-ja/GUID-FFC2F800-AB92-4E3A-89BF-7078E064C3B3.html
+5fae6820de39a74fdc6f98522464faa7ef4c0c2bbcdcb7b171c49457247fee71 *./micro-focus/personal-cobol-1.1/copybooks/p2gbuttn.cpy
 5fb273b37e7f1ebc298cc47b76e63b123ec367cd945cc83e49dd3dcd27e3533a *./micro-focus/enterprise-developer-11.0-en/ibk1742952485065.html
 5fb67ef48f6e04ee7892cb0e5f54bbecbdaad9adb8ec2911c5a1c2c77a8cd574 *./micro-focus/server-express-5.1-wp2/rhdb2o0s.htm
 5fb701ed4c6f778825751b20ec69224740660bae008221a86bc7fb2543e81faf *./oracle/plsql-img-text-20/pred_clause_seq.html
@@ -41542,6 +41554,7 @@
 95f99c4bde2e58578db77cae20ab956fee33e2037350c98f3ab8aeacc99cbc96 *./micro-focus/server-express-5.0-ja/lrpdf307.gif
 95f99c4bde2e58578db77cae20ab956fee33e2037350c98f3ab8aeacc99cbc96 *./micro-focus/server-express-5.1-ja/lrpdf307.gif
 95fc8d1a7597cd0539ee2e8a9b7401a961586d3201191e33d42052bafd8a26e6 *./micro-focus/visual-cobol-4.0-ja/GUID-89019343-E987-4A31-A011-FE196367927F.html
+95fcf95527d8799ea09a47c718483524f14dcf09164587233f3b5c105db6d3fe *./micro-focus/personal-cobol-1.1/copybooks/p2p.cpy
 95fd83908d2e900239fd4a3899315cafe1bbb357f2316c2144051915eb2312da *./oracle/plsql-img-text-20/drop_library.html
 95fe5646b18def8124d347c8a60472a88354ef34ab9cd650bea1067ac8ee1c48 *./micro-focus/server-express-5.0-ja/lhcomp01.htm
 95fe6cf26adf06b5ab0354d847a55532bb732671a44ffb867b4f5263a4266635 *./micro-focus/enterprise-developer-10.0-ja/HRDBRHESQL0B.html
@@ -49580,6 +49593,7 @@ b424f8015da0598dd293573a066d010f3bd473f7661dcc0cc08c9ce6e4f4b6be *./micro-focus/
 b427c90d821703f39270531536666a7282895a0a41310120918830cf0c664e19 *./micro-focus/enterprise-developer-2.1-ja/HRLHLHPDF40O.html
 b427c90d821703f39270531536666a7282895a0a41310120918830cf0c664e19 *./micro-focus/enterprise-developer-2.2-ja/HRLHLHPDF40O.html
 b42b1df7360a6b25eb2f22c86fe7884e274731d59d3e1795762ae1c733d25a5e *./micro-focus/visual-cobol-8.0-ja/GUID-20D09CBE-E1B1-48EC-8229-D829C32699C1.html
+b42cd6d83e8897552862be5929e456721cb1c1f2f578062bb096369ca3235d9e *./micro-focus/personal-cobol-1.1/copybooks/winevnt.cpy
 b42eb20545c77face25800121773250d257c4ed76ca8311bbce68c77220dd7dc *./micro-focus/server-express-2.2-ja/lrinxnu.htm
 b42eb20545c77face25800121773250d257c4ed76ca8311bbce68c77220dd7dc *./micro-focus/server-express-4.0-sp1-ja/lrinxnu.htm
 b42f6b85674ecece4e6a630e4b7797ee21c4371130c30a059e43ed03b449ba01 *./oracle/pro-cobol-11.2-programmers-guide-ja/img/opena.gif
@@ -50294,6 +50308,7 @@ b6771bccc7783023ad78e56e2df90b4b9581f782a8b112ada4960feb218f0217 *./micro-focus/
 b6771bccc7783023ad78e56e2df90b4b9581f782a8b112ada4960feb218f0217 *./micro-focus/enterprise-developer-2.2-ja/GUID-02D488EC-36E0-426B-80D8-87665A4081B9.html
 b6771bccc7783023ad78e56e2df90b4b9581f782a8b112ada4960feb218f0217 *./micro-focus/enterprise-developer-2.2-u1-ja/GUID-02D488EC-36E0-426B-80D8-87665A4081B9.html
 b6795c18c74cab4cee24526139d96d8fa99711e3b529d0ae3e1e4db990391b08 *./micro-focus/visual-cobol-6.0-ja/GUID-54161CCB-2E3A-48D4-95BB-CDFB4E93930D.html
+b67971ed0b7fd4a6e9909bb610d9170000b91e451119f5790dd4db631d66e9ef *./micro-focus/personal-cobol-1.1/copybooks/p2f.cpy
 b67ac0b4b3b1347a6b95c97a63477cc12e2eb771921a3b3813d57890c4023fbe *./micro-focus/enterprise-developer-6.0-ja/HRLHLHPDF709.html
 b67baf11e704c94f0eb81539b73c67aa7af1edac7f0f1ce4db0c93ba92da51d2 *./micro-focus/object-cobol-4.1/fhfile.htm
 b6830b40f83a7ece5af302a0657622af7cf3255c36c3c54c981c350930d2b823 *./micro-focus/enterprise-developer-2.1-en/HRLHLHCPRO01U916.html
@@ -60513,6 +60528,7 @@ da594ad490287c5f0583b59f838dcca9fe90e22fbb32ac41a285e00e6eda9b56 *./micro-focus/
 da5cf1f7b6d678955b0ad349b5e21b12509e5847b4e1b71fda03e736e2a93147 *./micro-focus/visual-cobol-8.0-ja/HRLHLHDEBU01S001.html
 da5e12b494ec4a3196db2821b5005383e71b4d8bc82de1c75c2990620578751a *./micro-focus/enterprise-developer-5.0-ja/GUID-33A19C6A-418E-40DE-8100-09FD2C30A772.html
 da5e12b494ec4a3196db2821b5005383e71b4d8bc82de1c75c2990620578751a *./micro-focus/visual-cobol-5.0-ja/GUID-33A19C6A-418E-40DE-8100-09FD2C30A772.html
+da5e4a7ac3ff2fbe4778e507319716c9819c5c30669f9a7cc753cd3fade9b025 *./micro-focus/personal-cobol-1.1/copybooks/p2cevent.cpy
 da63329788a839da1e14dac2437223cfa312b0316382aa7b5a288d48aeb1b2ec *./micro-focus/server-express-5.1-wp2/lhpdf50i.htm
 da6a66d50e9121edf0dba36f7d19f845499ede8626f4e5bb4e75750cecb1f465 *./micro-focus/visual-cobol-7.0-en/GUID-F9C99B2F-AE0F-4657-A963-C753469709A5.html
 da6b9068cee6d635748cb7dee29ed5f67b8036df200e4f819f4f1685d4e61ea8 *./micro-focus/visual-cobol-9.0-en/uxe1743705315591.html
@@ -65739,6 +65755,7 @@ ed69dd1facda1d3da948d9bdcb7782ea7fcad459db6ac08b489b5ca88ee95600 *./micro-focus/
 ed72175d23cadb73186059aed086a0632abedd77187c8ba8524942ebba6fbcaf *./micro-focus/enterprise-developer-2.2-u1-ja/HRLHLHPDF80C.html
 ed72175d23cadb73186059aed086a0632abedd77187c8ba8524942ebba6fbcaf *./micro-focus/enterprise-developer-2.2-u2-ja/HRLHLHPDF80C.html
 ed72175d23cadb73186059aed086a0632abedd77187c8ba8524942ebba6fbcaf *./micro-focus/enterprise-developer-2.3-ja/HRLHLHPDF80C.html
+ed74d2c8602bde8bc13e85d5c5b1a8fc368570f8b414d9082c0491fc691221b9 *./micro-focus/personal-cobol-1.1/copybooks/p2v.cpy
 ed76abb6b9c11d47e7ac96dadecb1fa97f0ea60b4281e7abbc87b21a85d3a9c3 *./micro-focus/enterprise-developer-3.0-ja/HRDBRHESQL0A.html
 ed76abb6b9c11d47e7ac96dadecb1fa97f0ea60b4281e7abbc87b21a85d3a9c3 *./micro-focus/visual-cobol-3.0-ja/HRDBRHESQL0A.html
 ed7c74f5a11782b901e8b8c57fb55e6e876be8e67632b5ba8307d789be5f372e *./micro-focus/visual-cobol-11.0-en/guj1742952543923.html
