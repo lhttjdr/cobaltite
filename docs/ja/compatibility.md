@@ -1625,7 +1625,7 @@ Dictionary のうち、ほかに拒否するもの：
 - キーかデータが CharacterArray、ByteArray、cobolpicx のデータ、null のどれでもない `display` と `displayKeysAndData`。
 - 同じテンプレートの "ofValues" の二つの辞書の `removeAllAssociations`。互換かどうかはそれらを作った Association のクラスによるからです。
 - 深さ 0、または深さ 2 以上でコレクションの要素がある `deepFinalizeWithDepth`。
-- 自分の "equal" や "hash" を持つクラスのデータ。そのようなメソッドを送るのはキーの位置だけで（上を参照）、データの比較と Bag、ValueSet の要素の比較はそれを拒否します。Array と OrderedCollection は "equal" を送ります（[Collection のメソッド](#collection-のメソッド)）。
+- 自分の "equal" や "hash" を持つクラスのデータ。そのようなメソッドを送るのはキーの位置だけで（上を参照）、データの比較はそれを拒否します。ほかのコレクションは "equal" を送ります（[Collection のメソッド](#collection-のメソッド)）。
 - CharacterArray と別のクラスのオブジェクトとの比較。
 
 #### SystemDictionary、SymbolTable、CobolComp5Association
@@ -1652,18 +1652,27 @@ CobolComp5Association（`CobolComp5Association is class "compasoc"`、clcmpa00�
 
 Bag（`Bag is class "bag"`、clbagg00）の "ofReferences"、つまり "a collection which stores non-ordered elements"。上と同じく "equal" で比べます：`add`、`addwithOccurrences`、`includes`、`occurrencesOf`、持っている要素の `remove`、`size`、`isEmpty`、`isIndexed`（0）、`finalize`。
 
-Bag のうち拒否するもの：持たない要素の `remove`（ページが述べていません）、null の要素、自分の "equal" や "hash" を持つクラスの要素。その `copy`（clbagg04）とイテレータ（clbagg05）は実行します。[Collection のメソッド](#collection-のメソッド)と[コレクションのイテレータ](#コレクションのイテレータ)を参照してください。
+Bag のうち拒否するもの：持たない要素の `remove`（ページが述べていません）、null の要素。その `copy`（clbagg04）とイテレータ（clbagg05）は実行します。[Collection のメソッド](#collection-のメソッド)と[コレクションのイテレータ](#コレクションのイテレータ)を参照してください。
 
 ValueSet（`ValueSet is class "valueset"`、clvalu00）の "ofReferences"。"Duplicates are not allowed" で、上と同じく "equal" で比べます。IdentitySet（`IdentitySet is class "iset"`、cliset00）は "compares object references instead of values"：
 
-- `add`、`includes`、`occurrencesOf`（1 か 0、clvalu0b）、`RETURNING` なしの `remove`（ないときは例外、clvalu0f）、`size`、`hash`（大きさ、clcoll0o）、`isEmpty`、まだ大きくなっていないときの `capacity`、`grow`、`copy`（浅いコピー、clvalu05）、Bag、Array、OrderedCollection または集合との `concat` と `minus`（clvalu04、clvalu0a）、`finalize`。
-- "equal" は hash が同じ要素にだけ送られます。ここでの hash は Base のもの（"based on object handles"）か CharacterArray のもの（"calculated from its contents"、clchar0x）なので、等しい要素は hash も同じです。
+- `add`、`includes`、`occurrencesOf`（1 か 0、clvalu0b）、`RETURNING` なしの `remove`（ないときは例外、clvalu0f）、`size`、`hash`（大きさ、clcoll0o）、`isEmpty`、`capacity`、`grow`、`copy`（浅いコピー、clvalu05）、Bag、Array、OrderedCollection または集合との `concat` と `minus`（clvalu04、clvalu0a）、`finalize`。
+- "equal" は、"findElement" が hash の位置から探す位置の要素にだけ送られます（下を参照）。
 - すでにある要素と等しい要素は加えられません。`concat` でも同じです："If you attempt to add a duplicate element, it is ignored"（Server Express 1.0 の clvalu01。2.0 の写しには ValueSet の `add`、`do`、`includes` のページがありません）。チュートリアルは "will cause an exception" とも "will not be added a second time" とも言っていますが（opcolu）、クラスのページに従います。
 
 拒否するもの：
 
 - `remove` は戻り値のパラメータを挙げていないのに要素を返すと言うので、`RETURNING` 付きは拒否されます。
 - 比べ方の違うコレクションとの `minus` も拒否されます。どちらの比べ方を使うか、どのページにもないからです。
+
+ValueSet と Bag は valueset.cbl と bag.cbl のとおり位置で要素を探すので、COBOL で書かれた "equal" と "hash" を持つ要素は実行します（テスト `micro_focus_collections_send_equal`）：
+
+- ValueSet は探す要素に "hash" を送り、容量で割った余りの位置から始めて、各位置の要素に "equal" を送ります。どれかが true を返すか空の位置に来るまでです（valueset.cbl の "findElement"）。
+- `add` は、容量の 10 分の 7 が大きさ以下のとき、まず (容量 + 5) × 2 の位置に大きくし、要素を位置の順に入れ直します。`grow` も同じで、その後の `capacity` は新しい大きさを返します。
+- `remove` はその位置を空にし、後ろの要素をそれぞれの位置に入れ直します（"fixCollisionsFrom"）。
+- Bag は要素とその数の Dictionary を持つので（bag.cbl）、`add`、`occurrencesOf`、`remove` はその中で要素を探します。bag.cbl が "includesKey" の後に "associationAt" や "at" を送るところでは 2 回探します。
+
+自分の "equal" を持ち、"hash" は Base のもの（オブジェクトハンドル）である要素は拒否します。その位置はどのページにもないからです。IdentitySet はオブジェクト参照を比べ、どちらも送りません。
 
 #### Array と OrderedCollection
 
@@ -1790,7 +1799,7 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection、SortedCollection が�
 - `occurrencesOf`、`copyWithOut`、`replaceAll`：各要素に 1 回ずつ。
 - `indexOfSubCollection` と `copyReplaceAll`：各位置で、部分コレクションの要素に順に、どれかが false を返すまで。
 
-インタプリタとネイティブ・コードはこのとおりです。Java への変換は、まだこのような要素を拒否します。これらはハッシュを使わないので、"hash" は送りません。Bag、ValueSet、Dictionary のデータは、自分の "equal" や "hash" を持つ要素を引き続き拒否します。順序のない要素を格納するので、どの要素に "equal" をどの順序で送るかがその順序で決まるからです。
+インタプリタとネイティブ・コードはこのとおりです。Java への変換は、まだこのような要素を拒否します。これらはハッシュを使わないので、"hash" は送りません。Bag と ValueSet はハッシュを使います（[Bag と集合](#bag-と集合)）。Dictionary のデータは、自分の "equal" や "hash" を持つ要素を引き続き拒否します。どの要素に "equal" をどの順序で送るかが、そのエントリの順序で決まるからです。
 
 拒否するもの：
 

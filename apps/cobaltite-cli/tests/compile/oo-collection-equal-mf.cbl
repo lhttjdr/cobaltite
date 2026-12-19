@@ -10,14 +10,17 @@
       * (clcoll0p) until one is true, "occurrencesOf" (clseqn0r) to
       * each, "lastIndexOf" (clseqn0p) backwards, "remove" (cldyar0l)
       * from the first; of an Array (clarry00) the same; and an
-      * Association whose key is an object (associtn.cbl).
+      * Association whose key is an object (associtn.cbl); and a
+      * ValueSet and a Bag, which hash (clvalu00, clbagg00).
        ENVIRONMENT DIVISION.
        OBJECT SECTION.
        CLASS-CONTROL.
            Item IS CLASS "item"
            Association IS CLASS "associtn"
            OrderedCollection IS CLASS "ordrdcll"
-           Array IS CLASS "array".
+           Array IS CLASS "array"
+           Bag IS CLASS "bag"
+           ValueSet IS CLASS "valueset".
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 S OBJECT REFERENCE.
@@ -80,6 +83,36 @@
            MOVE 4 TO V
            INVOKE A "equalbyLengthValue" USING V K3 RETURNING R
            DISPLAY R
+      * A ValueSet sends "hash" and then "equal" in the places which
+      * "findElement" probes, grows at seven tenths, and puts the
+      * elements after a removed one in their places again
+      * (valueset.cbl); a Bag keeps them in a Dictionary of the
+      * elements and their counts (bag.cbl).
+           INVOKE ValueSet "ofReferences" USING N RETURNING S
+           INVOKE S "add" USING K4
+           INVOKE S "add" USING K1
+           INVOKE S "add" USING K3
+           INVOKE S "includes" USING K3 RETURNING R
+           DISPLAY R
+           INVOKE S "add" USING K2
+           INVOKE S "remove" USING K3
+           INVOKE S "size" RETURNING V
+           MOVE V TO W
+           DISPLAY W
+           INVOKE S "capacity" RETURNING V
+           MOVE V TO W
+           DISPLAY W
+           INVOKE Bag "ofReferences" USING N RETURNING S
+           INVOKE S "add" USING K4
+           INVOKE S "add" USING K1
+           INVOKE S "add" USING K3
+           INVOKE S "occurrencesOf" USING K3 RETURNING V
+           MOVE V TO W
+           DISPLAY W
+           INVOKE S "remove" USING K3
+           INVOKE S "size" RETURNING V
+           MOVE V TO W
+           DISPLAY W
            STOP RUN.
        END PROGRAM SHOP.
        CLASS-ID. Item INHERITS FROM Base.

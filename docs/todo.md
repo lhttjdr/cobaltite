@@ -84,11 +84,9 @@ Pro*COBOL from the references is executed yet.
 3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
    container on the machine of the merge test.
 4. Elements with an "equal" or "hash" of their own. Done in the interpreter and native code: an Array, an
-   OrderedCollection and a SortedCollection send "equal" as collectn.cbl, sequence.cbl and dynarray.cbl do (see
-   compatibility.md, Methods of Collection). Left:
-   - a Bag and a ValueSet: "hash" and then "equal" by the places of their tables, as bag.cbl (a Dictionary of the
-     elements and their counts) and valueset.cbl do, as `hashing` does for the keys of a Dictionary;
-   - the same in Java (Cobol.java), with the tests of the compiled programs.
+   OrderedCollection and a SortedCollection send "equal" as collectn.cbl, sequence.cbl and dynarray.cbl do; a
+   ValueSet and a Bag find their elements by places as valueset.cbl and bag.cbl do (compatibility.md, Methods of
+   Collection and Bags and sets). Left: the same in Java (Cobol.java), with the tests of the compiled programs.
 
 ## Pro*COBOL
 

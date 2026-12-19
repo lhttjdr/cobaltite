@@ -7724,6 +7724,11 @@ final class Cobol {
                 givesNothing("add", gives, given);
                 long o = elementIn("add", which, e, s.values);
                 int before = elements.size();
+                // "add" of valueset.cbl grows it first when seven tenths of the capacity is not more than its size, to
+                // (capacity + 5) * 2, as `hashing::inserted` of cobaltite-runtime; an IdentitySet keeps no places.
+                if (!s.identity && s.capacity != null && s.capacity * 7 / 10 <= elements.size()) {
+                    s.capacity = (s.capacity + 5) * 2;
+                }
                 addedToSet(elements, o, "add", s.identity, s.values);
                 if (elements.size() == before) {
                     forget(o);
@@ -7773,10 +7778,10 @@ final class Cobol {
                 return giveInteger("capacity", gives, given, s.capacity);
             }
             if (name.equalsIgnoreCase("grow")) {
-                // (clvalu08)
+                // (clvalu08): to (capacity + 5) * 2 places (valueset.cbl).
                 noArguments("grow", arguments);
                 givesNothing("grow", gives, given);
-                s.capacity = null;
+                s.capacity = s.capacity == null ? null : (s.capacity + 5) * 2;
                 return null;
             }
             boolean isCopy = name.equalsIgnoreCase("copy");
