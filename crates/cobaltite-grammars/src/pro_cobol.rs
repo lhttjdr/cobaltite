@@ -373,6 +373,22 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
             }
             continue;
         }
+        // In SQL a text in quotation marks is a name, and one in apostrophes a string ("Delimiters", 2-10
+        // of the Programmer's Guide 10.2): so one where the grammar has a string, as in the list of a
+        // SELECT, has the length of a name. Not the subprogram of WHENEVER ... DO CALL (8-13).
+        if in_sql && !not_of_objects && node.is_node_named("stringLiteral") && !in_do_call(&node) {
+            let text = node.program_text();
+            let text = text.trim();
+            let name = text.strip_prefix('"').and_then(|t| t.strip_suffix('"')).unwrap_or_default();
+            if let Some(token) = node.start_token().filter(|_| name.len() > longest) {
+                let say = format!(
+                    "Pro*COBOL {version} takes names of database objects of up to {longest} bytes, and {name} has {} ({of_longest}).",
+                    name.len()
+                );
+                out.push((token, say));
+            }
+            continue;
+        }
         let later = if in_sql { later_sql(&node) } else { None };
         let later = later.or_else(|| {
             node.is_node_named("usageOperand").then(|| later_usage(&node.program_text().trim().to_uppercase())).flatten()
@@ -426,6 +442,11 @@ pub fn pseudotypes(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
         todo.extend(node.children().into_iter().rev().filter(|c| c.is_node()));
     }
     out
+}
+
+/// Whether the node is in WHENEVER ... DO CALL, whose subprogram may be in quotation marks.
+fn in_do_call(node: &Rc<Tree>) -> bool {
+    std::iter::successors(node.parent(), |t| t.parent()).any(|t| t.is_node_named("doCall"))
 }
 
 /// Whether the node is in a block of PL/SQL, which the database parses.

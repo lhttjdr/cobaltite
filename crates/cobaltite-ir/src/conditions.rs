@@ -188,11 +188,11 @@ impl Lowerer<'_> {
         // and KANJI ask the operating system which characters are valid, and JAPANESE only names double-byte
         // Japanese and single-byte katakana (HRLHLHDBCS0ZU903).
         match *place.kind {
-            Kind::Dbcs(Some(_)) => {
+            Kind::Dbcs(Some(_), _) => {
                 let why = "as the operating system tells which characters are valid for DBCS and KANJI, and the page does not tell which are for JAPANESE (HRLHLHDBCS0ZU903)";
                 return error(node, format!("not supported: a class condition for {}, which has DBCS characters, {why}", place.name));
             }
-            Kind::Dbcs(None) => return error(node, format!("not supported: a class condition for {}, which has DBCS characters", place.name)),
+            Kind::Dbcs(None, _) => return error(node, format!("not supported: a class condition for {}, which has DBCS characters", place.name)),
             _ => {}
         }
         if let Some(name) = class.child_named("name") {
@@ -224,7 +224,7 @@ impl Lowerer<'_> {
     /// Whether the item has one of the values of a level 88.
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
         let place = self.conditional_variable(name, condition)?;
-        let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_)));
+        let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), _));
         let item = Value::Operand(Operand::Item(place));
         let mut out: Option<Condition> = None;
         for v in self.condition_values(condition)? {

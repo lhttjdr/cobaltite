@@ -1057,7 +1057,7 @@ impl<'a> Lowerer<'a> {
         }
         match owner.kind_of(id)? {
             Kind::Floating(_) if self.rules.is_exact() => no("as cobc 3.2 cannot write COMP-1 and COMP-2"),
-            Kind::Dbcs(_) => no("as the code page of DBCS characters is not known"),
+            Kind::Dbcs(..) => no("as the code page of DBCS characters is not known"),
             // As the Language Reference of IBM says. Those with REDEFINES are passed over before.
             Kind::Pointer(_) => error(&item.node, format!("{} is a pointer, which cannot be in XML or JSON", root.name(id))),
             _ => Ok(()),

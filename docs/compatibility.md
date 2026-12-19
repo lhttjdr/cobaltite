@@ -204,7 +204,9 @@ clauses and pseudotypes which the appendix of embedded SQL statements of each gu
 features name, the joins of SQL99 (11.1), `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6),
 the built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
 which first has each (`MLSLABEL` only up to 8.0.5), and names of database objects longer than 30 bytes
-before 12.2, 128 from it. `--sql oracle` alone is 26.
+before 12.2, 128 from it, also one in quotation marks where the grammar takes a string, as in the list of a
+SELECT ("Delimiters", 2-10 of the guide 10.2; not the subprogram of `WHENEVER ... DO CALL`, 8-13; test
+`names_in_quotation_marks_of_pro_cobol`). `--sql oracle` alone is 26.
 Without `--sql oracle` the pseudotypes are reported, whatever the dialect. From 11.1 on a join is reported without COMMON_PARSER=YES, whose default is NO (2-8, 14-13 of the
 guide 11.1), as `precompiler-options` and `--precompiler-option` give it; COMMON_PARSER is refused before
 11.1, and in EXEC ORACLE OPTION, where it cannot be (test `options_of_pro_cobol_in_strict_mode`).
@@ -753,9 +755,16 @@ Still refused: the class conditions `DBCS`, `KANJI` and `JAPANESE`, which call t
 (HRLHLHDBCS0ZU903); `ACCEPT` into a DBCS item, whose padding the page does not tell (HRLHLHDBCS11); DBCS literals
 with `DBCSSOSI` (HRCDRHCDIR8M); DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them
 (GUID-FC6FFD2F); `NODBCS` and `DBCS"1"`, which no page describes. A `PROGRAM-ID` of DBCS characters is taken as other names
-are (HRLHLHDBCS0L). Not done yet, and refused, though the pages allow them: names of programs of DBCS characters
-in `CALL` and `CANCEL` (HRLHLHDBCS12, HRLHLHDBCS13) and of files in `ASSIGN` (HRLHLHDBCS0Q); DBCS literals as arguments of functions; `JUSTIFIED` DBCS
-items (HRLHLHDBCS0S); DBCS edited items, `PIC G` with `B` (HRLHLHDBCS0T) (tests in `micro_focus_dbcs.rs`).
+are (HRLHLHDBCS0L). As MF no longer forbids them, a DBCS literal is the name of a program in `CALL` and `CANCEL`
+(HRLHLHDBCS12, HRLHLHDBCS13) and of a file in `ASSIGN` (HRLHLHDBCS0Q): the name of its characters, as an
+alphanumeric literal of them is; the name in an item of class DBCS is refused, as the page does not tell whether its
+DBCS spaces at the end belong to it. `JUSTIFIED` DBCS items are filled from the right and cut on the left
+(HRLHLHDBCS0S). `PIC G` with `B` is DBCS-edited, each `B` a DBCS space put in (HRLHLHDBCS0T); such an item cannot
+be `JUSTIFIED`, nor the receiving item of `STRING` or `UNSTRING`, and `B` with `N` is refused, as the page only has
+`G` and `B`. `LENGTH` and `BYTE-LENGTH` take DBCS literals (HRLHLHDBCS01S014) and items, in bytes, as for items of
+any class but national (HRLHLHPDF70O); IBM excludes DBCS items from `LENGTH` (p. 583 of its Language Reference of 6.4).
+Other functions do not take DBCS literals, as their pages do not tell whether they take the characters by one byte or
+by two, as `REVERSE` and `UPPER-CASE` would have to (tests in `micro_focus_dbcs.rs`).
 
 Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, take two
 bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
