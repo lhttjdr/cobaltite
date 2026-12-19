@@ -323,7 +323,7 @@ In SQL it is the reserved words of PL/SQL which Pro\*COBOL refuses as names: it 
 Strict mode with `--sql oracle` reports them with the list of the PL/SQL of the same release:
 
 - appendix E or F of the PL/SQL User's Guide and Reference 2.3 (for 1.8), 8.0, 8.1.5, 8.1.6 (8.1.6 and 8.1.7), 9.0.1 and 9.2 (9.2 and 10.1), and Table D-1 of 10.2;
-- the PL/SQL Language Reference 11.1 and 11.2 to 26 (85 words, the same in all of them).
+- Table D-1 of the PL/SQL Language Reference 11.1 and 11.2 to 26 (85 words, the same in all of them).
 
 The list of 9.0.1 breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the Wayback Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE are in the lists of 8.1.6 and 9.2 both, so they are taken for 9.0 too. That of 2.3 is an image.
 
