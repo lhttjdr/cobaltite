@@ -1,6 +1,7 @@
 id: GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116
 page: GUID-EA039140-85C3-4F53-83E8-7493B3BF1AFE JSON GENERATE 文, phrase-1
-versions: 8.0-11.0
+versions: 8.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 place: procedure
 template: JSON GENERATE ID1 FROM ID2 CONVERTING {}
 also: working-storage | 01 ID6 PIC X. 88 CN1 VALUE "Y".

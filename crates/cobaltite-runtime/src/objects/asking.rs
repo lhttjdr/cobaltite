@@ -87,4 +87,24 @@ pub const ASKING: &[&str] = &[
     "removeKey",
     // Of a collection, which sends "copy" to its elements (collectn.cbl).
     "deepCopy",
+    // Of an Array, an OrderedCollection and a SortedCollection, which send "equal" to the
+    // elements which they hold (collectn.cbl, sequence.cbl, dynarray.cbl), and of an Association
+    // whose key is an object (associtn.cbl).
+    "addAfter",
+    "addBefore",
+    "after",
+    "before",
+    "copyReplaceAll",
+    "copyWithOut",
+    "equalbyLengthValue",
+    "firstIndexOf",
+    "includes",
+    "indexOf",
+    "indexOfSubCollection",
+    "isat",
+    "lastIndexOf",
+    "occurrencesOf",
+    "remove",
+    "removeAll",
+    "replaceAll",
 ];

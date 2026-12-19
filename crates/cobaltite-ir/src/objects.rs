@@ -46,7 +46,9 @@ pub enum Unit {
     /// `with_data` tells that it inherits from its parent, or extends a class, WITH DATA: its
     /// data begins with a copy of the definitions of that of the other class, and so has the
     /// same place in each object (11.3.2.1, 11.3.2.2).
-    Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool, with_data: bool },
+    /// `is_abstract` tells that the class is ABSTRACT, of which no instance can be made (17.2 of lrooxt
+    /// in Object COBOL 4.1).
+    Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool, with_data: bool, is_abstract: bool },
     /// The data of the factory of a class, of which there is one. The methods in it are factory
     /// methods.
     Factory,
@@ -317,7 +319,7 @@ impl<'a> Lowerer<'a> {
         if !is_known {
             return error(parent, format!("{parent_word} is not a class in the REPOSITORY paragraph"));
         }
-        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word, extends: None, initializes: false, with_data: false })
+        Ok(Unit::Class { name: self.java_name(&word, &heading)?, parent: self.java_name(&parent_word, parent)?, word, extends: None, initializes: false, with_data: false, is_abstract: false })
     }
 
     /// [MF] A class: the file of its own, and that of the class it inherits from, if it does
@@ -326,12 +328,22 @@ impl<'a> Lowerer<'a> {
     /// methods to the class it extends, and so to all classes which inherit from it (17.3).
     fn class_of_micro_focus(&self, heading: &Rc<Tree>) -> Result<Unit> {
         let (mut name, mut parents, mut is_inherits, mut is_data) = (None, Vec::new(), false, false);
+        let (mut is_abstract, mut is_is) = (false, false);
         let (mut is_extend, mut extended, mut is_with, mut with_data) = (false, None, false, false);
         for p in parts(heading) {
             match p {
                 Part::Word(w) if w == "CLASS-ID" && name.is_none() => {}
                 Part::Word(w) if w == "DATA" && name.is_some() && !is_inherits && !is_extend => is_data = true,
                 Part::Word(w) if w == "IS" && is_data => {}
+                // "The ABSTRACT clause indicates that class-name-1 is an abstract class. You cannot
+                // create an instance of an abstract class" (17.2 Class Definition of lrooxt in Object
+                // COBOL 4.1).
+                Part::Word(w) if w == "IS" && name.is_some() && !is_inherits && !is_extend => is_is = true,
+                Part::Word(w) if is_is && w == "ABSTRACT" => {
+                    is_abstract = true;
+                    is_is = false;
+                }
+                Part::Word(_) if is_is => return error(heading, format!("not supported: {}", text_of(heading))),
                 Part::Word(w) if is_data && ["PROTECTED", "PRIVATE", "RESTRICTED"].contains(&w.as_str()) => is_data = false,
                 Part::Word(w) if w == "INHERITS" && name.is_some() && !is_inherits && !is_extend => is_inherits = true,
                 Part::Word(w) if w == "FROM" && is_inherits && parents.is_empty() => {}
@@ -374,7 +386,7 @@ impl<'a> Lowerer<'a> {
         if is_with && !with_data {
             return unsupported(heading);
         }
-        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word, extends, initializes, with_data })
+        Ok(Unit::Class { name: self.file_of_class(&word, &name)?, parent, word, extends, initializes, with_data, is_abstract })
     }
 
     /// A method, after its header and its data.

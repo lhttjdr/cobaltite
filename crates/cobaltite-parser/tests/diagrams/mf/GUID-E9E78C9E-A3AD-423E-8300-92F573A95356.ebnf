@@ -1,6 +1,7 @@
 id: GUID-E9E78C9E-A3AD-423E-8300-92F573A95356
 page: HRLHLHPDF80D DISPLAY 文, format 1
-versions: 2.1-11.0
+versions: 2.1-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 image: 3.0 | lrpdf820
 place: procedure
 template: {}.

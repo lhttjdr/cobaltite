@@ -830,6 +830,7 @@ impl<'a> Machine<'a> {
             // (11.6.3).
             "new" => {
                 no_arguments(method)?;
+                self.not_abstract(class, method)?;
                 let made = self.new_object(Some(class))?;
                 self.give_object(method, invoke, Some(made))?;
             }
@@ -957,6 +958,7 @@ impl<'a> Machine<'a> {
             // SP2), as "new" of Behavior.
             "basicnew" => {
                 no_arguments(method)?;
+                self.not_abstract(class, method)?;
                 let made = self.new_object(Some(class))?;
                 self.give_object(method, invoke, Some(made))?;
             }
@@ -1163,6 +1165,17 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] An object reference, see `give_object` of the class library in cobaltite-runtime.
+    /// [MF] "The ABSTRACT clause indicates that class-name-1 is an abstract class. You cannot create
+    /// an instance of an abstract class" (17.2 Class Definition of lrooxt in Object COBOL 4.1): the
+    /// class library raises the exception 23, "Did not create instance" (behavior.cbl, oocobol.err
+    /// of Personal COBOL 1.1).
+    fn not_abstract(&mut self, class: usize, method: &str) -> Result1<()> {
+        if matches!(&self.programs[class].unit, Unit::Class { is_abstract: true, .. }) {
+            return raised(format!("{method:?} of the abstract class {}, as \"You cannot create an instance of an abstract class\" (17.2 Class Definition of lrooxt in Object COBOL 4.1)", self.class_name(class)));
+        }
+        Ok(())
+    }
+
     fn give_object(&mut self, method: &str, invoke: &Invoke, object: Option<usize>) -> Result1<()> {
         Call { m: self, invoke }.give_object(method, object)
     }

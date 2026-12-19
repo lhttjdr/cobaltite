@@ -8,6 +8,7 @@ image: 5.0 | HRLHLHPDF309IMG
 place: working-storage
 template: 01 X1 PIC X(4).
 template: {}.
+note: WHEN, SET, TO and IS are not underlined in HRLHLHPDF309IMG; the spec wrote WHEN SET TO as required words before 2026-12-19.
 ---
 88 condition-name { VALUE [ IS ] | VALUES [ ARE ] } { literal-2 [ { THROUGH | THRU } literal-3 ] } ...
-  <ISO2002 MF: [ WHEN SET TO FALSE [ IS ] literal-4 ]>
+  <ISO2002 MF: [ [ WHEN ] [ SET ] [ TO ] FALSE [ IS ] literal-4 ]>

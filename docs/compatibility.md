@@ -115,8 +115,8 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 ⁴ ✔ for 3.0 to 11.0 (levels 19 to 24): strict mode goes by each level, which the tests of the diagrams
 check. Each level must take the syntax of the diagrams of its versions and report what came later, by the
 versions of the specifications and the lists of changes. ◐ before 3.0, where Language References are here in
-part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and some
-marks of the grammar, and for 12.0, whose English Language Reference is compared in part. Details:
+part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and
+some marks of the grammar, and for 12.0, whose English Language Reference is compared in part. Details:
 [compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
@@ -2453,7 +2453,7 @@ Also refused of Dictionary:
 - `display` and `displayKeysAndData` of a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null;
 - `removeAllAssociations` of two dictionaries "ofValues" of the same templates, as whether they are compatible depends on the class of Association they were made with;
 - `deepFinalizeWithDepth` of a depth of 0, or of 2 or more with an element which is a collection;
-- data of a class which has an "equal" or "hash" of its own: only the places of the keys send such methods (above), and the comparisons of data and of the elements of the other collections refuse them;
+- data of a class which has an "equal" or "hash" of its own: only the places of the keys send such methods (above), and the comparisons of data and of the elements of a Bag or a ValueSet refuse them; an Array or OrderedCollection sends "equal" ([Methods of Collection](#methods-of-collection));
 - a CharacterArray compared with an object of another class.
 
 #### SystemDictionary, SymbolTable and CobolComp5Association
@@ -2610,6 +2610,15 @@ The methods of Collection which a Bag, a ValueSet, an IdentitySet, an Array, an 
 - also `copy` of a Bag (clbagg04), `atNoGC` of an OrderedCollection, which does what `at` does (cldyar05), and of an Array `grow`, to twice ten more than its size (clseqn0j), and `remove`, which raises an exception (clseqn0v).
 
 Where the pages are silent, as collectn.cbl, sequence.cbl and bag.cbl of Personal COBOL for Windows 1.1 have them.
+
+A collection sends "equal" to the element which it holds, with the one which it is given, and an "equal" written in COBOL is executed ("invoke anelement2 as object "equal" using anelement", isat of collectn.cbl and dynarray.cbl; OO Programming with Object COBOL 7.1; clbase0t). An Array, an OrderedCollection and a SortedCollection send it as many times, and in the order, of their source (test `micro_focus_collections_send_equal`):
+
+- `includes`, `firstIndexOf`, `indexOf`, `remove`, `after`, `before`, `addAfter` and `addBefore`: from the first element until one says true;
+- `lastIndexOf`: from the last backwards until one says true;
+- `occurrencesOf`, `copyWithOut` and `replaceAll`: to each element once;
+- `indexOfSubCollection` and `copyReplaceAll`: at each position, to each element of the subcollection until one says false.
+
+So do the interpreter and native code; the Java translation still refuses such elements. They do not hash, so "hash" is not sent. A Bag, a ValueSet and the data of a Dictionary still refuse elements with an "equal" or "hash" of their own: they store non-ordered elements, and which of them get "equal", and in which order, depends on that order.
 
 Refused:
 

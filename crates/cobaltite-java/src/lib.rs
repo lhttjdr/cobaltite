@@ -121,8 +121,9 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
         (uses(|c| c.uses_sort), "CobolSort", SORT),
-        (uses(|c| c.uses_floats), "HexFloat", FLOATS),
-        (uses(|c| c.uses_functions || c.uses_floats), "Functions", FUNCTIONS),
+        // CobolDescription puts numbers into hexadecimal floating point too, which needs Functions.
+        (uses(|c| c.uses_floats || c.uses_sql), "HexFloat", FLOATS),
+        (uses(|c| c.uses_functions || c.uses_floats || c.uses_sql), "Functions", FUNCTIONS),
         (uses(|c| c.uses_unit_test), "CobolUnit", UNIT_TEST),
     ];
     all.into_iter().filter(|a| a.0).map(|(_, name, source)| (name, source)).collect()
@@ -642,7 +643,9 @@ impl<'a> Translator<'a> {
         if !lines.is_empty() {
             lines.push(String::new());
         }
-        let (uses_floats, uses_functions, uses_sql) = (uses("HexFloat"), uses("Functions."), uses("CobolSql."));
+        // A host variable of the hexadecimal floating point of IBM, which EXEC SQL names in its JSON, is one too.
+        let uses_floats = uses("HexFloat") || body.iter().any(|l| l.contains("HexadecimalShort") || l.contains("HexadecimalLong"));
+        let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql."));
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));

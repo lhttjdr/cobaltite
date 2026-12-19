@@ -1,6 +1,7 @@
 id: HRLHLHPDF816IMG
 page: HRLHLHPDF809 COMPUTE 文, format 1 (arithmetic)
-versions: 5.0-11.0
+versions: 5.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 place: procedure
 template: {}.
 note: [ ROUNDED ] is drawn in a box of MF, though ROUNDED is in the standard of 1974; written as drawn.

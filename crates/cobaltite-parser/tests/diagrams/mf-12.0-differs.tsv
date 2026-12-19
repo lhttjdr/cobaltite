@@ -1,0 +1,43 @@
+# Visual COBOL 12.0 (English pages, docs.rocketsoftware.com, 2026-12-18): the images of a spec whose size differs from the Japanese image of 11.0, and whose syntax or boxes differ from the spec. Each has the bytes of the English image of 11.0, so the English pages of 11.0 already differ. The spec keeps the Japanese 11.0; 12.0 is to be transcribed. First reading, 2026-12-19: check each image when transcribing it.
+# image	page	kind	difference
+GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493	7A6BlEpmwqreZvI6BpDx7Q	box	SET LENGTH OF (format 22) has no box: the spec boxes it MF ENT
+GUID-1C3D56C7-59CB-41A6-9335-69B1A7C964D0	rV95L2FJUz7GN7_ar0enCA	syntax	PERFORM format 1: UNTIL { condition-1 | EXIT }, EXIT alone boxed ROCKET ENT (the spec boxes UNTIL EXIT MF); the first UNTIL of VARYING takes EXIT too
+GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B	c5QoBj_4bdumT3bAkhSRiA	syntax	USAGE: POINTER [ TO typedef-name-1 ] (TO boxed ROCKET); CONDITION-VALUE boxed ROCKET alone, no longer with DECIMAL under NET JVM
+GUID-2E962680-1B04-479D-9509-82295C9EFFF4	_cdi6HjLoEw9PYM6Cg2uvA	syntax	compilation group: no outer [ ] (one unit at least) and no ISO2002 MF box on it; program-definition boxed ROCKET ISO2002
+GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE	rV95L2FJUz7GN7_ar0enCA	syntax	PERFORM format 3 (managed): VARYING AUTO local-name and string-literal; KEY and VALUE one of two { }, not {| |}; a new VARYING local-name FROM BY UNTIL; USING with identifier-10, AUTO and a list of local-name AS = expression
+GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E	wOX1hrMSbYDFP_~vidyE9w	syntax	ALLOCATE: [ LOC integer-1 ] before RETURNING
+GUID-77BEC52C-017B-4C27-BAFB-F13709B9ACD3	rV95L2FJUz7GN7_ar0enCA	syntax	PERFORM format 2: UNTIL { condition-1 | EXIT } as in format 1 (GUID-1C3D56C7)
+GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A	7A6BlEpmwqreZvI6BpDx7Q	syntax	SET format 20: condition-name-4 as receiving item (ROCKET); conditional-expression-1 as sending item
+GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41	t62PrCl8FDmbM3_1MLt2iA	box	VALUE format 3 (constant-expression) has no box: the spec boxes it MF
+GUID-A3722925-09A7-4B1C-9373-55AABE97BB72	l8RJrWAtJ05zDkS0UEN6gg	box	DYNAMIC LENGTH has no box: the spec boxes it MF ENT
+GUID-A39F9673-A55C-4072-9436-7756E53215BA	nAvcVc2Zj5NoLBO1rRkdHg	syntax	procedure division header format 3: USING only (no GIVING first); [ AS type-name-1 ] and [ custom-attribute-clause ] apart; BY VALUE [ = default-expression ]; BY OUTPUT data-name-5 [ AS type-name-1 ]; AS optional after RETURNING
+GUID-AA225442-024F-49F4-8C6F-224FAE927D1E	YuKTobADyX2JDJ3G7eo8Mw	syntax	FREE: ADDRESS OF data-name-2 (ROCKET)
+GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD	ccpYjUSQmiayy~Vdo1pZIg	syntax	METHOD-ID: { ASYNC | ASYNC-VALUE | ASYNC-VOID } boxed NET; one access modifier, no ellipsis
+GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B	2inaLAVoO1L_yBsPTybfyw	box	identification division: ID boxed ROCKET only, without OSVS VSC2
+GUID-B76959B4-E1C8-4EA7-A6B3-356F01AD0826	t62PrCl8FDmbM3_1MLt2iA	syntax	constant-expression: operators **, TRUE | 1, FALSE | 0, B-AND, B-OR, B-XOR, B-NOT
+GUID-BCF10108-9F8F-4AB3-9319-A4DAF8B5C90E	i0RPJHPk5317qoLmYj6K8A	box	REPOSITORY format 1: [ AS literal-5 ] boxed ROCKET ISO2002
+GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58	chu~8xUivOLFsJtvUbJ~Rg	syntax	FILE-CONTROL format 2 redrawn: no MF XOPEN box; [ NOT OPTIONAL ] with NOT boxed; device list optional, DISK FROM data-name-1; LINE boxed; LOCK MODE before RECORD DELIMITER, boxed ISO2002 ROCKET XOPEN; FILE STATUS [ data-name-3 ] VSC2; no PASSWORD; SHARING boxed ISO2002
+GUID-D782A2EF-7CAE-40A4-A060-3E5BF4FADCB1	fCbQqq49K5A6wf57mMTTUg	syntax	CREATE (managed): [ as type-specifier ]
+GUID-F772A985-2BEE-4F53-9B90-5384D821CE4B	2prjlXpG0nTcJoO4_EB~Cg	syntax	DECLARE: AS type-specifier is required
+HRLHLHPDF302IMG	J91wQtJ7yx99d_VRGC735Q	box	file control entry, format 1: no MF XOPEN box around the whole format
+HRLHLHPDF313IMG	Mfqq6pMbMQ1ZrR6Raq8fuA	syntax	CODE-SET: IS underlined, so required
+HRLHLHPDF316IMG	XduCeq2wyIoCNo60PxgS0A	syntax	EXTERNAL clause: F after AS or BY, before literal-1, underlined
+HRLHLHPDF414IMG	t62PrCl8FDmbM3_1MLt2iA	syntax	VALUE format 1: { literal-1 | arithmetic-expression-1 }, the expression boxed ROCKET
+HRLHLHPDF420IMG	t62PrCl8FDmbM3_1MLt2iA	box	VALUE format 4 (FROM ... TO) has no box: the spec boxes it ISO2002 MF
+HRLHLHPDF503IMG	hAL4fGS~3dOgIxtE67TAAA	syntax	BACKGROUND-COLOR: IS integer-1 only, no identifier-1 (FOREGROUND-COLOR, HRLHLHPDF512IMG, keeps it)
+HRLHLHPDF901IMG	GQH1BBHH6I~gnP8hKL_d3Q	syntax	ENTRY format 1: no period at the end
+HRLHLHPDF922IMG	O6T9GiIBxUGKKtTFZGn2UQ	syntax	INVOKE: the USING group once, { [ BY REFERENCE ] ... | BY CONTENT ... | BY VALUE ... } ..., so a later group may leave out BY REFERENCE; the spec draws a second group with REFERENCE required
+HRLHLHPDFC05IMG	rPcZpFmIS1ZM_y2RNa34iA	syntax	SEARCH format 1: END-SEARCH (ANS85) without brackets
+HRLHLHPDFC06IMG	rPcZpFmIS1ZM_y2RNa34iA	syntax	SEARCH format 2: END-SEARCH (ANS85) without brackets
+HRLHLHPDFC46IMG	uOJ3n6NT2ytpw1v8DtuUGA	syntax	WAIT format 1: RETURNING INTO identifier-1 only (no pointer-1); no MF box around the format
+HRLHLHPDFC47IMG	uOJ3n6NT2ytpw1v8DtuUGA	box	WAIT format 2: no MF box
+HRLHLHPDFC48IMG	oL8VYb6hkFH1kUTwEN2dBQ	syntax	XML PARSE: PROCESSING PROCEDURE without brackets, so required
+HRLHLHPDFC49IMG	LrNmIPuroB1cJ7hTMHqSIg	syntax	XML GENERATE: SUPPRESS identifier-8 [ when-phrase ], where the spec has identifier-8-when-phrase
+HRLHLHPDFX06IMG	~fgbAO6znzxBVHgEgoXnOg	syntax	PROGRAM-ID format 2: IS {| COMMON | { INITIAL | RECURSIVE } |} PROGRAM, COMMON and INITIAL boxed ANS85 each, PROGRAM underlined
+HRLHLHPDZ112IMG	_cdi6HjLoEw9PYM6Cg2uvA	box	no MF box around the format; ID boxed ROCKET
+HRLHLHPDZ114IMG	_cdi6HjLoEw9PYM6Cg2uvA	syntax	CLASS-ID: a period after [ IS FINAL ]; AS not underlined; no period in the IMPLEMENTS of OBJECT; no ISO2002 MF box
+HRLHLHPDZ115IMG	_cdi6HjLoEw9PYM6Cg2uvA	syntax	INTERFACE-ID: a period after [ AS literal-1 ]; AS not underlined; no ISO2002 MF box
+HRLHLHPDZ116IMG	_cdi6HjLoEw9PYM6Cg2uvA	syntax	METHOD-ID: format 1 only (OPERATOR-ID gone from the image); GET and SET not underlined; no ISO2002 MF box
+HRLHLHPDZ117IMG	_cdi6HjLoEw9PYM6Cg2uvA	syntax	FUNCTION-ID: AS not underlined; user-function-name-1; no ISO2002 MF box
+HRLHLHPDZ118IMG	_cdi6HjLoEw9PYM6Cg2uvA	syntax	AS not underlined; no ISO2002 MF box
+HRLHLHPDZ119IMG	_cdi6HjLoEw9PYM6Cg2uvA	syntax	AS not underlined; no ISO2002 MF box

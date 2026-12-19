@@ -77,11 +77,12 @@ Pro*COBOL from the references is executed yet.
    committed expected results, skipped where the guide is not there.
 3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
    container on the machine of the merge test.
-4. Defect: `are_equal_in` in `crates/cobaltite-runtime/src/objects.rs` refuses elements with their own "equal" or
-   "hash" as "methods written in COBOL are not executed from the class library". Since cf555b53 the library executes
-   them (keys of a Dictionary). The manual says a collection sends "equal" (OO Programming with Object COBOL 7.1;
-   clbase0t, clbase0x; collectn.cbl and valueset.cbl of Personal COBOL 1.1), so `includes`, `occurrencesOf`, `remove`,
-   `keyAtData` and the others are to send it. No test pins the refusal.
+4. Elements with an "equal" or "hash" of their own. Done in the interpreter and native code: an Array, an
+   OrderedCollection and a SortedCollection send "equal" as collectn.cbl, sequence.cbl and dynarray.cbl do (see
+   compatibility.md, Methods of Collection). Left:
+   - a Bag and a ValueSet: "hash" and then "equal" by the places of their tables, as bag.cbl (a Dictionary of the
+     elements and their counts) and valueset.cbl do, as `hashing` does for the keys of a Dictionary;
+   - the same in Java (Cobol.java), with the tests of the compiled programs.
 
 ## Pro*COBOL
 
@@ -189,9 +190,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-21): units 1 and 2 are done, unit 3 is begun; 84 of the 103 shared tests run in Java.
-    - The other 19 are in `NOT_YET`, by what they need:
-      - an SQLDA of Db2 with addresses (2), and that of Oracle Method 4 (3);
+    Where it stands (2026-12-21): units 1 and 2 are done, unit 3 is begun; 86 of the 103 shared tests run in Java.
+    - The other 17 are in `NOT_YET`, by what they need:
+      - the SQLDA of Oracle Method 4 (3);
       - characters other than ASCII, and national items (4);
       - the descriptors of ANSI dynamic SQL (3);
       - the statements of LOBs (4);
@@ -712,7 +713,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   their pages and images in compatibility-notes.md#micro-focus-diagrams. Levels 2 to 9 and 13 to 15 have none
   here or in the archives searched (README of reference/). All diagrams before 3.0 are images (GIF, or the
   scans of LEVEL II COBOL), none is transcribed.
-- Syntax diagrams of 12.0, which `MF` is now: strict mode stays ◐ for 12.0 until these are compared (note 4 of
+- Syntax diagrams of 12.0, which `MF` is now: 467 specs have it, and strict mode stays ◐ for 12.0 until these are compared (note 4 of
   compatibility-notes.md, "Visual COBOL 12.0", tells what is done).
   - The English pages of 11.0 are newer than the Japanese ones, so these 18 images need specs, with 11.0 and 12.0:
     JSON PARSE (ENCODING, IGNORING, INDICATING, NAME OF ... IS OMITTED, CONVERTING) and its phrases, the
@@ -720,11 +721,24 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
     format 4, qualification format 5, FUNCTION-ID definition and prototype, method definition format 2,
     concat-expression-2 and the comparison of object references. The release notes of 11.0 date some of them
     (JSON NULL; SET SIZE of PIC N DYNAMIC).
-  - 82 images of 12.0 have another size than the Japanese image of 11.0: each is to be compared with its spec,
-    for syntax which the spec does not have. They are the images whose `data-ft-asset-display-name` names a
-    spec ID (`_hrlhlh...img`, `_guid-...`) and whose PNG or GIF size differs from `<id>-low.*` of
-    `reference/micro-focus/enterprise-developer-11.0-ja`.
-  - The script of the comparison is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
+  - 82 images have another size than the Japanese image of 11.0. They were compared with their specs on 2026-12-19,
+    and each has the bytes of the English image of 11.0, so the English pages of 11.0 differ in the same way:
+    - 2 are examples of the notation page (HRLHLHNOTN), drawn smaller; nothing to do.
+    - 4 belong to the changes of 12.0 above (CALL format 1, the procedure division header format 1, ULENGTH,
+      the data description entry skeleton).
+    - 35 have the syntax of their spec, ROCKET for MF; they have 12.0 now. In 4 of those specs, words which the
+      images do not underline were required, a slip of the transcription since 3.0: `WHEN SET TO FALSE` of
+      condition-names (HRLHLHPDF415IMG, GUID-EF1A710F), `IS` of PICTURE (GUID-9DDB723C) and `IS EXTERNAL` of the
+      call prototype (HRLHLHPDFX08IMG); they are optional now.
+    - 41 differ, still to transcribe with 11.0 (English) and 12.0: 32 in syntax (e.g. `VALUE` with an
+      arithmetic expression, `UNTIL EXIT` of PERFORM, `B-AND` and the other operators of constant expressions,
+      `ALLOCATE ... LOC`, `FREE ADDRESS OF`, METHOD-ID `ASYNC`, the FILE-CONTROL entry format 2 redrawn) and 9
+      in boxes only (a box removed, as around `VALUE ... FROM` and `WAIT FOR`, or icons changed). The list,
+      with what differs, is `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv` (a first reading:
+      check each image when transcribing it).
+  - Then give 12.0 its Strict cell (note ⁴: 12.0 stays ◐ until its diagrams which differ are transcribed).
+  - The work files of this comparison (image tables, the mapping to spec IDs) were in a scratch folder; the
+    script is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
 
 ## Execute more of COBOL
 

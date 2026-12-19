@@ -2173,10 +2173,34 @@ pub fn object_of<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) ->
 /// [MF] Whether two objects are equal for a collection, which "sends one object the "equal"
 /// message, passing it the other as a parameter" (7.1): with "equal" of Base, which
 /// "simply compares the object references" (17.2.1), of the NilObject (clnill06) and of
-/// CharacterArray (clchar0l). An "equal" or "hash" which a class has of its own is not
-/// executed from a collection.
+/// CharacterArray (clchar0l). `a` is the one which is sent "equal", with `b`: the element which
+/// the collection holds, with the one which it is given, as "invoke anelement2 as object "equal"
+/// using anelement" of "isat" (collectn.cbl, dynarray.cbl and valueset.cbl of Personal COBOL for
+/// Windows 1.1); an "equal" which its class has of its own is executed.
 pub fn are_equal<O: Host + ?Sized>(h: &O, method: &str, a: Option<usize>, b: Option<usize>) -> Result<bool, O::Error> {
     are_equal_in(h, method, a, b, None)
+}
+
+/// [MF] Whether two elements of a collection which "stores non-ordered elements" are equal, as
+/// `are_equal_in`, where it compares one with more than one of its elements: a Bag, a ValueSet,
+/// the data of a Dictionary (clbagg00, clvalu00, cldict00). Which of them it sends "equal" to,
+/// and in which order, depends on the order of its elements, which no page tells (see
+/// `UNSEEN_ORDER`); a Bag and a ValueSet also send "hash" first (bag.cbl, valueset.cbl). So an
+/// object with an "equal" or a "hash" of its own is not executed here.
+pub fn are_equal_unordered_in<O: Host + ?Sized>(h: &O, method: &str, a: Option<usize>, b: Option<usize>, values: Option<Template>) -> Result<bool, O::Error> {
+    for o in [a, b].into_iter().flatten() {
+        if h.library(o).is_some() {
+            continue;
+        }
+        for own in ["equal", "hash"] {
+            if let Some(class) = h.own_method(o, own)? {
+                return wrong(format!(
+                    "not supported: {method:?} of a collection which stores non-ordered elements, with an object of {class}, which has a method {own:?} of its own: which elements it is sent to, and in which order, depends on the order of the elements, {UNSEEN_ORDER}"
+                ));
+            }
+        }
+    }
+    are_equal_in(h, method, a, b, values)
 }
 
 /// [MF] Whether two elements of a collection are equal, as `are_equal`; `values`, the template
@@ -2187,6 +2211,14 @@ pub fn are_equal<O: Host + ?Sized>(h: &O, method: &str, a: Option<usize>, b: Opt
 /// an instance, of intrnsic.cbl, does too, which for cobolpicx asks DBCSCharacterArray in a
 /// double-byte environment (picx.cbl, line 123; see `dbcs_branch`), of the data of either.
 pub fn are_equal_in<O: Host + ?Sized>(h: &O, method: &str, a: Option<usize>, b: Option<usize>, values: Option<Template>) -> Result<bool, O::Error> {
+    // "invoke anelement2 as object "equal" using anelement" (isat of collectn.cbl, dynarray.cbl
+    // and valueset.cbl): of the class of `a`, if it has one of its own, whatever `b` is; else of
+    // the class library, as below.
+    if let Some(r) = a.filter(|&r| h.library(r).is_none()) {
+        if h.own_method(r, "equal")?.is_some() {
+            return h.ask_flag(Ask::new(r, "equal", vec![Passed::Object(b)], Takes::Flag, &format!("{method:?} of a collection")));
+        }
+    }
     // Intrinsic data of one template, of the same length and type: their bytes, which for
     // binary data of one length are equal exactly when the numbers are.
     let value = |o: Option<usize>| match o.map(|o| h.library(o)) {
@@ -2236,13 +2268,6 @@ pub fn are_equal_in<O: Host + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
     let is_collection = |o: Option<usize>| matches!(o.map(|o| h.library(o)), Some(Some(Library::Dictionary { .. } | Library::Associations { .. } | Library::Names { system: false, .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. })));
     if is_collection(a) || is_collection(b) {
         return wrong(format!("not supported: {method:?} of a collection with an element which is a collection, whose \"equal\" is not executed from another collection"));
-    }
-    for o in [a, b].into_iter().flatten() {
-        for own in ["equal", "hash"] {
-            if let Some(class) = h.own_method(o, own)? {
-                return wrong(format!("not supported: {method:?} of a collection with an object of {class}, which has a method {own:?} of its own: methods written in COBOL are not executed from the class library"));
-            }
-        }
     }
     Ok(a == b)
 }
@@ -2367,7 +2392,7 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         let d = part_in(h, name, value, data)?;
         let mut count = 0;
         for (_, e) in &rows {
-            if are_equal(h, name, *e, d)? {
+            if are_equal_unordered_in(h, name, *e, d, None)? {
                 count += 1;
             }
         }
@@ -2388,7 +2413,7 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         let d = part_in(h, name, value, data)?;
         let mut found = Vec::new();
         for (k, e) in &rows {
-            if if by_identity { *e == d } else { are_equal(h, name, *e, d)? } {
+            if if by_identity { *e == d } else { are_equal_unordered_in(h, name, *e, d, None)? } {
                 found.push(*k);
             }
         }
@@ -3110,7 +3135,7 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
     let count = |this: &H, m: &str, e: usize, all: &[usize]| -> Result<i32, H::Error> {
         let mut n = 0;
         for &o in all {
-            if are_equal_in(this, m, Some(o), Some(e), values)? {
+            if are_equal_unordered_in(this, m, Some(o), Some(e), values)? {
                 n += 1;
             }
         }
@@ -3150,7 +3175,7 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         let o = element_in(h, name, "a Bag", e, values)?;
         let mut found = None;
         for (i, &k) in elements.iter().enumerate() {
-            if are_equal_in(h, "remove", Some(k), Some(o), values)? {
+            if are_equal_unordered_in(h, "remove", Some(k), Some(o), values)? {
                 found = Some(i);
                 break;
             }
@@ -3324,13 +3349,14 @@ fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, th
         let [e, from, to] = arguments else { return wrong(format!("the method {name:?} has three parameters")) };
         let range = range_in(h, name, the, from, to, all.len())?;
         let o = element_in(h, name, which, e, values)?;
+        // "perform varying i from thissize by -1 until i < fromindex" (lastIndexOf of
+        // sequence.cbl), stopping at the first which is equal, as "firstIndexOf" does going on.
+        let order: Vec<usize> = if is("lastIndexOf") { range.rev().collect() } else { range.collect() };
         let mut found = None;
-        for k in range {
+        for k in order {
             if same(h, all[k], o)? {
                 found = Some(k);
-                if !is("lastIndexOf") {
-                    break;
-                }
+                break;
             }
         }
         h.forget(o);
@@ -3732,6 +3758,8 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
             members_for_set(h, name, which, c, values)?.0
         };
         let is_bag = matches!(library, Library::Bag { .. });
+        // An OrderedCollection sends "remove", which looks in the order of its elements (dynarray.cbl).
+        let is_ordered = matches!(library, Library::Ordered { .. });
         let mut library = library;
         match &mut library {
             Library::Array { .. } if !members.is_empty() && is("addAll") => return raised("elements cannot be added to an Array with \"add\", which \"addAll\" sends".into()),
@@ -3746,7 +3774,19 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
             }
             Library::Bag { elements, .. } | Library::Ordered { elements, .. } | Library::Set { elements, .. } => {
                 for m in members {
-                    let found = position_of(h, name, elements, m, values)?;
+                    let found = match is_ordered {
+                        true => position_of(h, name, elements, m, values)?,
+                        false => {
+                            let mut found = None;
+                            for (i, &k) in elements.iter().enumerate() {
+                                if are_equal_unordered_in(h, name, Some(k), Some(m), values)? {
+                                    found = Some(i);
+                                    break;
+                                }
+                            }
+                            found
+                        }
+                    };
                     match (found, is_bag) {
                         (Some(i), _) => drop(elements.remove(i)),
                         (None, true) => return wrong(format!("not supported: \"removeAll\" of a Bag which does not have an element of {}, as the class library reference does not tell what \"remove\" does then", h.name_of(c))),
@@ -3934,7 +3974,12 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let all = stored(name, &elements)?;
         let o = element_in(h, name, "an Array", e, values)?;
-        let n = count_of(h, name, &all, o, values)?;
+        // "includes" of collectn.cbl sends "isAt" from the first until one is true; "occurrencesOf"
+        // of sequence.cbl, "firstIndexOf" after each one found, so to each element once.
+        let n = match is("includes") {
+            true => i32::from(position_of(h, name, &all, o, values)?.is_some()),
+            false => count_of(h, name, &all, o, values)?,
+        };
         h.forget(o);
         if is("includes") {
             h.give_boolean("includes", n > 0, "PIC 99 COMP-5")?;
@@ -4177,7 +4222,11 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         // this collection includes anElement" (clcoll0p, clcoll0u).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let o = element_in(h, name, which, e, values)?;
-        let n = count_of(h, name, &elements, o, values)?;
+        // As of an Array: "includes" stops at the first which is equal (collectn.cbl).
+        let n = match is("includes") {
+            true => i32::from(position_of(h, name, &elements, o, values)?.is_some()),
+            false => count_of(h, name, &elements, o, values)?,
+        };
         h.forget(o);
         if is("includes") {
             h.give_boolean("includes", n > 0, "PIC 99 COMP-5")?;
@@ -4273,7 +4322,7 @@ pub fn equality_in<'s, O: Host + ?Sized>(h: &'s O, method: &'s str, identity: bo
             (Some(x), Some(y)) => Ok(x == y),
             _ => Ok(a == b),
         },
-        false => are_equal_in(h, method, a, b, values).map_err(O::error_text),
+        false => are_equal_unordered_in(h, method, a, b, values).map_err(O::error_text),
     })
 }
 

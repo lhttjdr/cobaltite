@@ -1,6 +1,7 @@
 id: GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349
 page: HRLHLHPDF90B INITIALIZE 文
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 place: procedure
 template: {}.
 icons: ANS85 | the line of icons of HRLHLHPDF90B

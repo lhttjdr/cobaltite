@@ -678,7 +678,7 @@ Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
 - What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
-- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12).
+- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12). Its English Language Reference is compared in part, 467 of its specifications have 12.0, and 41 diagrams of 12.0 differ from their specifications (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
 - Enterprise Developer 2.1 to 2.3 (levels 16 to 18) are partial versions of the book of diagrams, checked in part (below).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
 
@@ -705,7 +705,7 @@ Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3 (levels 16, 16
 How its English Language Reference was compared with that of 11.0, by the `data-hash` of each of its 571 images:
 
 - 556 have the same bytes as in 11.0; 6 are new, 5 changed and 2 gone.
-- 432 specifications have 12.0 in their versions: those whose image of 12.0 is that of 11.0 and has the size of the Japanese image which the specification transcribes.
+- 467 specifications have 12.0 in their versions: 432 whose image of 12.0 is that of 11.0 and has the size of the Japanese image which the specification transcribes, and 35 of the 82 images of another size which have the syntax of their specification (below).
 - The 11 new and changed diagrams have specifications of 12.0 (`@12.0`, and `lists/b12.tsv` for the 7 images with new names).
 
 What the grammar takes from them at level 24, and reports before it:
@@ -728,7 +728,7 @@ What else changed:
 Still to compare (docs/todo.md):
 
 - 18 diagrams which the English pages of 11.0 have and the Japanese ones do not: JSON PARSE and its phrases, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS format 4, and others;
-- 82 images of 12.0 whose size is not that of the Japanese image of 11.0, each against its specification.
+- 82 images of 12.0 whose size is not that of the Japanese image of 11.0, compared with their specs on 2026-12-19: 2 are examples of HRLHLHNOTN; 4 are the changed diagrams above; 35 have the syntax of their spec and have 12.0 now (in 4 specs a word which the images do not underline was required since 3.0, corrected); 41 differ, still to transcribe with 11.0 (English) and 12.0: 32 in syntax, 9 in boxes only (`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
 
 ### By the lists of changes
 
