@@ -1025,6 +1025,44 @@ impl Statement {
         self.bind_values[pos].set(value)
     }
 
+    /// Binds a host array to a PL/SQL table parameter (`INDEX BY BINARY_INTEGER`), as
+    /// Pro*COBOL binds a host table to a block of PL/SQL (Pro*COBOL Programmer's Guide 10.2,
+    /// 6-10 to 6-13). `values` are the elements of the array, as texts, `None` for NULL, and all
+    /// of them are bound as `oratype`, such as NUMBER, CHAR or VARCHAR2; its size has to be less
+    /// than 32767 bytes, so that the variable is not a dynamic bind.
+    pub fn bind_array<I>(&mut self, bindidx: I, values: &[Option<&str>], oratype: &OracleType) -> Result<()>
+    where
+        I: BindIndex,
+    {
+        let pos = bindidx.idx(self)?;
+        let mut val = SqlValue::for_array_bind(
+            self.conn().clone(),
+            self.stmt.query_params.clone(),
+            oratype,
+            values.len() as u32,
+        )?;
+        for (i, value) in values.iter().enumerate() {
+            val.set_array_element(i as u32, *value)?;
+        }
+        val.set_array_len(values.len() as u32)?;
+        chkerr!(
+            self.ctxt(),
+            bindidx.bind(self.handle(), val.handle()?)
+        );
+        self.bind_values[pos] = val;
+        Ok(())
+    }
+
+    /// The elements of the PL/SQL table bound by [`Statement::bind_array`] after `execute`:
+    /// as many as the block gave back, `None` for NULL.
+    pub fn array_value<I>(&mut self, bindidx: I) -> Result<Vec<Option<String>>>
+    where
+        I: BindIndex,
+    {
+        let pos = bindidx.idx(self)?;
+        self.bind_values[pos].array_elements()
+    }
+
     /// Gets a bind value in the statement.
     ///
     /// The position starts from one when the bind index type is `usize`.

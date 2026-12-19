@@ -278,7 +278,7 @@ rows = [["SMITH"]]
 
 - `EXECUTE ... USING` 中有一个宿主表带 `ARRAYLEN ... EXECUTE` 时，其中每个宿主变量都必须是这样的表或标量，否则程序有错，因为 Pro*COBOL 在预编译时报错（6-13）。
 - PL/SQL 块（`EXEC SQL EXECUTE BEGIN ... END; END-EXEC`）中的宿主表整体传入，或按 ARRAYLEN 所说的元素个数传入，块只执行一次（6-11、6-12）：`with` 给出各元素，写作 `NAMES(1)`。
-- 手册中这样的表只作输入，所以用 `sets` 设置它的回答会被拒绝。
+- 块或它调用的过程也可以把这样的表作为 OUT 或 IN OUT 交回，如 Sample Program 9（6-10、6-18 到 6-21）：`sets` 给出其元素，写作 `"NAMES(2)" = "X"`，没有给出的元素保持原值。`sets` 不能给出表本身，也不能给出超出传入范围的元素。
 
 交回 NULL 的 PL/SQL 块或 `CALL`，在 `sets` 中写 `{ null = true }`，例如 `sets = { COMM = { null = true } }`。有 `[database]` 时也一样。
 
@@ -810,8 +810,14 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 行数比表的元素少但不为零时，用数据库会被拒绝，因为没有手册说明 Pro\*COBOL 此时给出什么；应答必须给出 `sqlcode`。`FETCH` 此时为 NOT FOUND（7-6）。查过而没有说明的：Pro\*COBOL Programmer's Guide 8.1.5 到 26 的“Selecting into Tables”（10.2，7-5）；Pro\*C/C++ Programmer's Guide 19c，8.4；OCI Programmer's Guide 19c 的 `OCIStmtExecute`。
   - SQL-02112 之后 `SQLERRD(3)` 的值没有测试：用应答和用数据库都不设置它，7-6 只说到在某一行出错的情况。
 - 测试：tests/oracle/tables 和 oracle-refused/select-fewer。
+- PL/SQL 块中的宿主表绑定到块所调用过程的 PL/SQL 表（`INDEX BY BINARY_INTEGER`），可以是 IN、IN OUT 或 OUT，块只执行一次（6-10 到 6-12）。
+  - 传入全部元素，或 `ARRAYLEN` 所说的个数（6-12）。
+  - 块执行后，宿主表得到 PL/SQL 表中现有的那么多元素，之后的元素保持原值。Oracle Free 对 Sample Program 9（6-18 到 6-21）就是这样：最后一批 1 行留下了前一批的 2 行。
+  - 数值宿主表是 NUMBER 的表。`PIC X` 的宿主表是 CHARF，“can only be mapped to PL/SQL tables of type CHAR”，`PICX=VARCHAR2` 时是 VARCHAR2（6-11，Table 6-1）。默认设置下对 VARCHAR2 的表，Oracle Free 给出 ORA-06550 和 PLS-00418 “array bind type must match PL/SQL table row type”。
+  - 动态 SQL 在有 `ARRAYLEN ... EXECUTE` 时这样绑定（6-13）。没有它时块“will be executed multiple times”，每个元素执行一次；这一点尚未实现，会被拒绝。
+  - 测试：tests/oracle/calldemo（按 Sample Program 9 的说明用 `PICX=VARCHAR2`）和 calldemo-charf。
 
-尚未支持、以原因拒绝的：描述符和 `DESCRIBE`、PL/SQL 块中以及上述以外语句中的宿主表、句柄。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：描述符和 `DESCRIBE`、上述以外语句中的宿主表以及没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表、句柄。Java 还不能用数据库执行 SQL。
 
 程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
 

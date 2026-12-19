@@ -158,12 +158,13 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
-    ones: (10) host tables in blocks of PL/SQL, such as a host table as an OUT parameter
-    (sample 9, CALLDEMO.GET_EMPLOYEES, G 6-24ff.), (11) descriptors, `DESCRIBE` and the SQLDA, (12)
-    handles, and `EXEC SQL VAR` for sending RAW, ROWID, NUMBER, VARNUM, DATE and BOOLEAN. Host tables in
-    `FETCH` (d66ea9089), `SELECT INTO`, `INSERT`, `UPDATE`, `DELETE` and `MERGE` are done, and `FETCH` into
+    ones: (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles, and `EXEC SQL VAR` for sending RAW,
+    ROWID, NUMBER, VARNUM, DATE and BOOLEAN. Unit 10, host tables, is done: in `FETCH` (d66ea9089), `SELECT
+    INTO`, `INSERT`, `UPDATE`, `DELETE`, `MERGE` and blocks of PL/SQL (Sample Program 9), and `FETCH` into
     `EXEC SQL VAR` host variables. Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
-    which nothing sets now (input.md).
+    which nothing sets now; a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,
+    executed once for each element (G 6-13); host tables in a block by the interpreter of PL/SQL (item 40);
+    `CREATE PACKAGE BODY`, which the grammar does not take (input.md).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
