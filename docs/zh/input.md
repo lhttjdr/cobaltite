@@ -734,6 +734,18 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 
 尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、`FETCH` 以外的宿主表、句柄，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
 
+程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
+
+- 与 Oracle 相同：示例程序 1、2、3、6、7、8 和 14。
+- 等待 todo.md 第 37 项（它在有数据库时拒绝这些程序所需的内容）：
+  - 4：`INSERT` 发送的 `EXEC SQL VAR ... IS LONG RAW`（单元 12）；
+  - 9：作为 PL/SQL 块 OUT 参数的宿主表，指南自己的 CALLDEMO 包就把它们传回（6.9；单元 10）；
+  - 10：Oracle 动态 SQL 方法 4 的 SQLDA（单元 11）；
+  - 11：游标变量，即句柄（单元 12）；
+  - 12：ANSI 动态 SQL 的描述符（单元 11）；该示例还用 TYPE 1 配 `PIC X(80)` 且只有 DYNAMIC=ANSI，并在没有 SET DATA 的 FETCH 之后 GET DATA，这两者目前都被拒绝（11-12 的表 11-2；10-13）；
+  - ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2：运行时上下文（单元 9），以及被拒绝的 Micro Focus 线程的 `START`。
+- 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
+
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。
 
 ### OpenESQL
