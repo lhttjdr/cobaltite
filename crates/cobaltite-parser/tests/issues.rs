@@ -748,6 +748,74 @@ fn gnucobol_copybook_extensions() {
     assert_eq!(run("V", &["copy"]), one("MAIN-V-COPY"));
 }
 
+/// GnuCOBOL compares the names of copybooks with those of files by the platform of the rules,
+/// not the computer the tests run on: in their case on UNIX, as cobc 3.2.0 did on Linux on
+/// 2026-12-19 (`cobc -E T.cbl` with X.cpy, y.cpy, Z.CPY and z.cpy in its folder: COPY x and
+/// COPY Y were not found, COPY z took z.cpy); without case on Windows, whose file system
+/// matches so. Where the platform is not known, both have to give the same file. No two files
+/// here differ only in case, so that this holds on any file system.
+#[test]
+fn gnucobol_copybook_names_by_platform() {
+    use cobaltite_grammars::dialects::Platform;
+    let dir = Folder::new("gnucobol-case", &[]);
+    let (main, lib) = (dir.path().join("main"), dir.path().join("lib"));
+    for (folder, files) in [
+        (&main, &[("X.cpy", "MAIN-X"), ("y.cpy", "MAIN-Y"), ("w.CPY", "MAIN-W"), ("v.cpy", "MAIN-V"), ("U.cpy", "MAIN-U")][..]),
+        (&lib, &[("V.cpy", "LIB-V")]),
+    ] {
+        std::fs::create_dir_all(folder).unwrap();
+        for (name, item) in files {
+            std::fs::write(folder.join(name), format!("       01 {item} PIC X.\n")).unwrap();
+        }
+    }
+    let run = |platform: Option<Platform>, statement: &str| {
+        let program = main.join("MAIN.cbl");
+        std::fs::write(&program, format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
+        let config = ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![lib.clone()],
+            working_folder: Some(main.clone()),
+            dialect: Some(Dialect { platform, ..cobaltite_parser::Dialect::from_name("GC").unwrap() }),
+            ..Default::default()
+        };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(&program).unwrap());
+        (entries(&r), r.preprocessing_problems)
+    };
+    let one = |item: &str| (vec![format!("01 {item} PIC X.")], Vec::<String>::new());
+    let missing = |platform: Option<Platform>, statement: &str| {
+        let (entries, problems) = run(platform, statement);
+        assert_eq!(entries, Vec::<String>::new(), "{statement}");
+        assert!(problems.iter().any(|p| p.starts_with("Missing copybook")), "{statement}: {problems:?}");
+    };
+    let (unix, windows) = (Some(Platform::Unix), Some(Platform::Windows));
+    // UNIX: the whole name in its case, the extension too.
+    assert_eq!(run(unix, "COPY X."), one("MAIN-X"));
+    missing(unix, "COPY x.");
+    missing(unix, "COPY Y.");
+    missing(unix, "COPY W.");
+    missing(unix, "COPY \"X.CPY\".");
+    assert_eq!(run(unix, "COPY \"y.cpy\"."), one("MAIN-Y"));
+    // The next folder has it in that case.
+    assert_eq!(run(unix, "COPY V."), one("LIB-V"));
+    // Windows: without case.
+    assert_eq!(run(windows, "COPY x."), one("MAIN-X"));
+    assert_eq!(run(windows, "COPY Y."), one("MAIN-Y"));
+    assert_eq!(run(windows, "COPY W."), one("MAIN-W"));
+    assert_eq!(run(windows, "COPY \"X.CPY\"."), one("MAIN-X"));
+    assert_eq!(run(windows, "COPY V."), one("MAIN-V"));
+    // Not known: the same file either way, else an error which names both.
+    assert_eq!(run(None, "COPY U."), one("MAIN-U"));
+    let (_, problems) = run(None, "COPY V.");
+    let expected = format!(
+        "COPY V: the platform is not known (platform in the rules), and GnuCOBOL takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
+        main.join("v.cpy").display(),
+        lib.join("V.cpy").display()
+    );
+    assert!(problems.contains(&expected), "{problems:?}");
+    let (_, problems) = run(None, "COPY Y.");
+    assert!(problems.iter().any(|p| p.starts_with("COPY Y: the platform is not known") && p.contains("none on UNIX")), "{problems:?}");
+}
+
 #[test]
 fn issue_55_exec_sql_include() {
     let dir = Folder::new("sql", &[("TAB.CPY", "01 TAB-REC PIC X.\n")]);

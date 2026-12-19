@@ -360,7 +360,16 @@ GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 - cobc 3.2.0，2026-12-19，Linux 和 Windows：在 `T.cbl` 所在的文件夹中运行 `cobc -E [-ext inc] -I ../lib T.cbl`，副本放在该文件夹和 `../lib` 中。
 - 指南给出相同的扩展名和相同的顺序，但把名字本身放在最后：OpenCOBOL 1.1 Programmers Guide 的 7.1.8 "Locating Copybooks at Compilation Time"；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"。
 - 对 `-ext` 只说 "Add default file extension"（GnuCOBOL 3.2 手册的 2.1.8）。
-- 这里比较名字时不区分大小写，所以 `.CPY` 和 `.cpy` 找到的是同一个文件。两者都存在时按指南的顺序，cobc 3.2.0 在 Linux 上也是这个顺序。
+- 在 Linux 上，cobc 3.2.0 也与指南一样先试 `.CPY` 再试 `.cpy`。
+
+**名字的大小写。** GnuCOBOL 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
+
+- `platform = "unix"`：整个名字区分大小写，扩展名也是。`COPY x` 找不到 `X.cpy`。
+- `platform = "windows"`：不区分大小写，与那里的文件系统相同。
+- 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。
+- 依据：cobc 3.2.0，Linux，2026-12-19，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
+
+其他方言比较名字时不区分大小写。
 
 **库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样指明文件夹，只查找这些文件夹。没有指明任何文件夹时，这个 `COPY` 就是错误。
 

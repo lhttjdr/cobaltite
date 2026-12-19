@@ -360,7 +360,16 @@ GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作�
 - cobc 3.2.0、2026-12-19、Linux と Windows：`T.cbl` のあるフォルダーで `cobc -E [-ext inc] -I ../lib T.cbl` を実行し、コピーブックはそのフォルダーと `../lib` に置きました。
 - ガイドは同じ拡張子を同じ順序で挙げますが、名前そのものを最後に置きます：OpenCOBOL 1.1 Programmers Guide の 7.1.8 "Locating Copybooks at Compilation Time"、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
 - `-ext` については "Add default file extension" とだけ書いています（GnuCOBOL 3.2 マニュアルの 2.1.8）。
-- ここでは名前を大文字と小文字を区別せずに比べるため、`.CPY` と `.cpy` は同じファイルを見つけます。両方がある場合はガイドの順序に従い、cobc 3.2.0 も Linux でその順序でした。
+- Linux でも cobc 3.2.0 はガイドと同じく `.CPY` を `.cpy` より先に試しました。
+
+**名前の大文字と小文字。** GnuCOBOL はコピーブックの名前とファイル名を、Cobaltite を実行するコンピューターではなく、規則のプラットフォーム（`platform`、[semantic-rules.md](semantic-rules.md) を参照）によって比べます。
+
+- `platform = "unix"`：名前全体を大文字と小文字を区別して比べます。拡張子も同じです。`COPY x` は `X.cpy` を見つけません。
+- `platform = "windows"`：大文字と小文字を区別しません。そこのファイル システムと同じです。
+- プラットフォームなし：両方の比べ方が同じファイルを見つける必要があり、異なればその `COPY` はエラーで、メッセージは両方を示します。
+- 根拠：cobc 3.2.0、Linux、2026-12-19、`X.cpy`、`y.cpy`、`Z.CPY`、`z.cpy` のあるフォルダーで `cobc -E T.cbl` を実行したところ、`COPY x` と `COPY Y` は見つからず、`COPY z` は `z.cpy` を取りました。
+
+その他の方言は名前を大文字と小文字を区別せずに比べます。
 
 **ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じくフォルダーを示し、探すのはそのフォルダーだけです。フォルダーを示さなければ、その `COPY` はエラーです。
 

@@ -41,7 +41,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::{Extensions, FirstFolder};
+use cobaltite_cobol::{Extensions, FirstFolder, NameCase};
 use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
@@ -1142,13 +1142,22 @@ impl Dialect {
     /// last, and say nothing of `-ext` but "Add default file extension" (7.1.8 "Locating
     /// Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4 "Locating
     /// Copybooks" of the GnuCOBOL Programmer's Guide, 3.1; 2.1.8 of the GnuCOBOL 3.2 manual);
-    /// what cobc 3.2 does wins, as for executing. Names are compared without case here, so the
-    /// order of ".CPY" and ".cpy" is that of the guides, which cobc 3.2.0 kept on Linux.
+    /// what cobc 3.2 does wins, as for executing. Names are compared by the platform of the rules,
+    /// not the computer this runs on: in their case on UNIX, as cobc 3.2.0 did on Linux on
+    /// 2026-12-19 (`cobc -E T.cbl` with X.cpy, y.cpy, Z.CPY and z.cpy: COPY x and COPY Y were
+    /// not found, COPY z took z.cpy), without case on Windows; where the platform is not known,
+    /// both have to give the same file (see `gnucobol_copybook_names_by_platform` of the parser
+    /// tests).
     pub fn copy_extensions_with(&self, explicit: &[String]) -> Extensions {
         if self.name == "GC" {
             let defaults = ["CPY", "CBL", "COB", "cpy", "cbl", "cob"].map(String::from);
             let explicit = explicit.iter().map(|e| e.trim().trim_start_matches('.').to_string());
-            return Extensions::InEachFolder(std::iter::once(String::new()).chain(explicit).chain(defaults).collect());
+            let case = match self.platform {
+                Some(Platform::Unix) => NameCase::Exact,
+                Some(Platform::Windows) => NameCase::Ignored,
+                None => NameCase::EitherOf,
+            };
+            return Extensions::InEachFolder(std::iter::once(String::new()).chain(explicit).chain(defaults).collect(), case);
         }
         if self.name != "MF" {
             return Extensions::Any;

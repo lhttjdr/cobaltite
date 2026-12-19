@@ -173,15 +173,29 @@ pub enum Extensions {
     /// COPYEXT of Micro Focus by default where the platform is not known: those of Windows and
     /// of UNIX, which have to give the same file.
     EitherOf { windows: Vec<String>, unix: Vec<String> },
-    /// Only these, in this order, `""` for none, all in one folder before the next: those of
-    /// GnuCOBOL (see `Dialect::copy_extensions_with` of cobaltite-grammars).
-    InEachFolder(Vec<String>),
+    /// Only these, in this order, `""` for none, all in one folder before the next, the names
+    /// compared as the case says: those of GnuCOBOL (see `Dialect::copy_extensions_with` of
+    /// cobaltite-grammars). A name with an extension too, which `""` takes first.
+    InEachFolder(Vec<String>, NameCase),
+}
+
+/// How the names of files are compared with that of a copybook.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum NameCase {
+    /// Without case, as on Windows.
+    #[default]
+    Ignored,
+    /// In their case, as on UNIX.
+    Exact,
+    /// The platform is not known: both have to give the same file.
+    EitherOf,
 }
 
 impl Extensions {
-    /// Whether this name is looked for in the order: it has no extension.
+    /// Whether this name is looked for in the order: it has no extension, or the order says
+    /// how names compare.
     fn applies_to(&self, text_name: &str) -> bool {
-        *self != Extensions::Any && cobaltite_core::util::extension(text_name).is_empty()
+        matches!(self, Extensions::InEachFolder(..)) || *self != Extensions::Any && cobaltite_core::util::extension(text_name).is_empty()
     }
 }
 
@@ -230,9 +244,37 @@ pub(crate) fn first_listed(folders: &[PathBuf], text_name: &str, extensions: &[S
 }
 
 /// The first file of the name with one of the extensions, in the first folder which has one
-/// (see [`Extensions::InEachFolder`]).
-pub(crate) fn in_each_folder(folders: &[PathBuf], text_name: &str, extensions: &[String], source_file: Option<&Path>) -> Option<PathBuf> {
-    folders.iter().find_map(|f| extensions.iter().find_map(|e| named(f, text_name, e, source_file)))
+/// (see [`Extensions::InEachFolder`]), the names compared as `case` says. An error where the
+/// platform is not known and it matters: cobc 3.2.0 on Linux compares the whole name in its
+/// case (2026-12-19, `cobc -E T.cbl` with X.cpy, y.cpy, Z.CPY and z.cpy: COPY x and COPY Y
+/// were not found, COPY z took z.cpy), while names on Windows match without case.
+pub(crate) fn in_each_folder(folders: &[PathBuf], text_name: &str, extensions: &[String], source_file: Option<&Path>, case: NameCase) -> Result<Option<PathBuf>, String> {
+    let found = |exact: bool| folders.iter().find_map(|f| extensions.iter().find_map(|e| named_in_case(f, text_name, e, source_file, exact)));
+    match case {
+        NameCase::Ignored => Ok(found(false)),
+        NameCase::Exact => Ok(found(true)),
+        NameCase::EitherOf => {
+            let (on_windows, on_unix) = (found(false), found(true));
+            if on_windows == on_unix {
+                return Ok(on_windows);
+            }
+            Err(format!(
+                "the platform is not known (platform in the rules), and GnuCOBOL takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
+                shown(&on_windows),
+                shown(&on_unix)
+            ))
+        }
+    }
+}
+
+/// As [`named`], the name in its case where `exact`.
+fn named_in_case(folder: &Path, text_name: &str, extension: &str, source_file: Option<&Path>, exact: bool) -> Option<PathBuf> {
+    if !exact {
+        return named(folder, text_name, extension, source_file);
+    }
+    let name = if extension.is_empty() { text_name.to_string() } else { format!("{text_name}.{extension}") };
+    let filter = util::and(vec![util::exclude(source_file), Box::new(move |_: &Path, n: &str| n == name)]);
+    util::find(std::slice::from_ref(&folder.to_path_buf()), &*filter, &util::first)
 }
 
 fn shown(found: &Option<PathBuf>) -> String {
@@ -378,7 +420,7 @@ fn locate_from(
         Extensions::Any => unreachable!("see applies_to"),
         Extensions::Only(listed) => only(listed),
         Extensions::EitherOf { windows, unix } => either(only, windows, unix),
-        Extensions::InEachFolder(listed) => Ok(in_each_folder(&folders, unquoted, listed, source_file).or_else(|| util::find(&paths, &*built_in, &util::first))),
+        Extensions::InEachFolder(listed, case) => Ok(in_each_folder(&folders, unquoted, listed, source_file, *case)?.or_else(|| util::find(&paths, &*built_in, &util::first))),
         Extensions::First(first) => match first_listed(&folders, unquoted, first, source_file)? {
             Some(found) => Ok(Some(found)),
             None => Ok(locate_by_name_from(text_name, library_name, source_file, start, copybook_paths)),
