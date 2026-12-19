@@ -52,14 +52,24 @@ pub struct PictureSettings {
     /// other forms, as `9(3)E+99`.
     pub floating_form: bool,
     /// Currency symbols of PICTURE SYMBOL with the currency string which they stand for, where
-    /// that is not the symbol itself. Editing only puts in the symbol, so pictures with them are
-    /// refused.
-    pub unsupported_currency: Vec<(char, String)>,
+    /// that is not the symbol itself. The first occurrence of such a symbol in a picture adds the
+    /// characters of the string to the size of the item (p. 210 of the Language Reference of
+    /// Enterprise COBOL 6.4, HRLHLHPDF40G).
+    pub currency_strings: Vec<(char, String)>,
+}
+
+impl PictureSettings {
+    /// The currency symbol of `picture` with the currency string of PICTURE SYMBOL which it stands for, if
+    /// that is not the symbol itself.
+    pub fn currency_string(&self, picture: &str) -> Option<(char, &str)> {
+        let upper = picture.to_uppercase();
+        self.currency_strings.iter().find(|(s, _)| upper.contains(s.to_ascii_uppercase())).map(|(s, v)| (*s, v.as_str()))
+    }
 }
 
 impl Default for PictureSettings {
     fn default() -> PictureSettings {
-        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'], numeric_sign: None, floating_form: false, unsupported_currency: Vec::new() }
+        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'], numeric_sign: None, floating_form: false, currency_strings: Vec::new() }
     }
 }
 
@@ -70,11 +80,6 @@ impl Picture {
     pub fn parse(text: &str, settings: &PictureSettings) -> Result<Picture, String> {
         let text: String = text.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_uppercase();
         let currency = |c: char| settings.currency.iter().any(|s| s.to_ascii_uppercase() == c);
-        if let Some((symbol, value)) = settings.unsupported_currency.iter().find(|(s, _)| text.contains(s.to_ascii_uppercase())) {
-            return Err(format!(
-                "not supported: the picture {text}, as its currency symbol {symbol} stands for {value:?} by PICTURE SYMBOL, and editing only puts in the symbol"
-            ));
-        }
         let (point, comma) = if settings.decimal_point_is_comma { (',', '.') } else { ('.', ',') };
 
         // (symbol, repetitions). CR and DB become the symbols 'C' and 'D'.
@@ -140,7 +145,12 @@ impl Picture {
         let mut p = Picture { text: text.clone(), category, positions: 0, digits: 0, scale: 0, signed: false, variable };
         let positions: usize =
             runs.iter().map(|&(c, n)| match c { 'S' | 'V' | 'P' => 0, 'C' | 'D' => 2 * n, _ => n }).sum();
-        p.positions = positions as u32;
+        // The currency string goes where the first currency symbol is.
+        if let Some((_, s)) = settings.currency_string(&text).filter(|(_, s)| currency_count > 0 && !s.is_ascii()) {
+            return Err(format!("not supported: the picture {text}, whose currency string {s:?} has characters not in ASCII, in which numbers are edited here"));
+        }
+        let string = settings.currency_string(&text).filter(|_| currency_count > 0).map_or(0, |(_, s)| s.chars().count().saturating_sub(1));
+        p.positions = (positions + string) as u32;
 
         if matches!(category, Category::Numeric | Category::NumericEdited | Category::ExternalFloat) {
             p.signed = has('S') || has('+') || has('-') || has('C') || has('D');

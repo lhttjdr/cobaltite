@@ -1021,13 +1021,14 @@ class CobolFile {
         return Path.of(place());
     }
 
-    /** How to tell the platform, as `Platform::HOW_TO_SET` of cobaltite-rules. */
     /** As `SPACES_IN_ITEMS` of cobaltite-runtime. */
     private static final String SPACES_IN_ITEMS = "the value of a data item with spaces in it, not in quotes: a literal keeps them (BKFHFHNAMES004), but"
-            + " BKFHFHNAMES005 says that such a name in a data item has to be in quotes, on Windows, and no page tells what it is"
+            + " a name with spaces has to be in quotes (HRRTRHRTCF11, HRRTRHRTCF12, BKFHFHNAMES005), and no page tells what it is"
             + " without them (HRCLRHCALL0A, BKFHFHNAMES002)";
-    // The external file mapper is for native COBOL only (HRRTRHRTCF06), so it is not used here.
+    // The run-time configuration file (COBCONFIG) is for native COBOL; JVM COBOL has COBCONFIGJVM (HRRTRHRTCF01). So
+    // the external file mapper (HRRTRHRTCF06) is not used here, and names have the default quote, ", and no escape.
 
+    /** How to tell the platform, as `Platform::HOW_TO_SET` of cobaltite-rules. */
     private static final String HOW_TO_SET =
             "set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml";
 
@@ -1062,31 +1063,42 @@ class CobolFile {
         return first == null ? mapped : first;
     }
 
-    /** As `micro_focus_path` of cobaltite-runtime. */
-    private String microFocusPlace() {
-        if (fromItem && !assigned.startsWith("\"") && assigned.contains(" ")) {
+    /**
+     * As `literal_name` of cobaltite-runtime: in quotes, what is in them, two of them being one (filename_quote_char,
+     * HRRTRHRTCF11; BKFHFHNAMES005).
+     */
+    private String literalName() {
+        if (assigned.startsWith("\"")) {
+            StringBuilder inner = new StringBuilder();
+            for (int i = 1; i < assigned.length(); i++) {
+                char c = assigned.charAt(i);
+                if (c != '"') {
+                    inner.append(c);
+                } else if (i + 1 < assigned.length() && assigned.charAt(i + 1) == '"') {
+                    inner.append('"');
+                    i++;
+                } else if (i + 1 == assigned.length()) {
+                    return inner.toString();
+                } else {
+                    break;
+                }
+            }
+            throw new IllegalStateException("not supported: the file " + assigned + ", whose quotes, \", do not enclose it (HRRTRHRTCF11, BKFHFHNAMES005)");
+        }
+        if (fromItem && assigned.contains(" ")) {
             throw new IllegalStateException("not supported: the file " + assigned + ", " + SPACES_IN_ITEMS);
         }
-        if (assigned.startsWith("\"")) {
-            String inner = assigned.length() > 1 && assigned.endsWith("\"") ? assigned.substring(1, assigned.length() - 1) : null;
-            String refused = "not supported: the file " + assigned + ", ";
-            if (onWindows == null) {
-                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and the platform is"
-                        + " not known: " + HOW_TO_SET);
-            }
-            if (!onWindows) {
-                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and this is UNIX (nor does filename_quote_char, HRRTRHRTCF11, name a platform)");
-            }
-            if (inner == null || inner.contains("\"")) {
-                throw new IllegalStateException(refused + "whose quotes do not enclose it (BKFHFHNAMES005)");
-            }
-            return microFocusMapped(inner, '\\');
-        }
+        return assigned;
+    }
+
+    /** As `micro_focus_path` of cobaltite-runtime. */
+    private String microFocusPlace() {
+        String name = literalName();
         if (onWindows != null) {
-            return microFocusMapped(assigned, onWindows ? '\\' : '/');
+            return microFocusMapped(name, onWindows ? '\\' : '/');
         }
-        String windows = microFocusMapped(assigned, '\\');
-        String unix = microFocusMapped(assigned, '/');
+        String windows = microFocusMapped(name, '\\');
+        String unix = microFocusMapped(name, '/');
         if (!windows.equals(unix)) {
             throw new IllegalStateException("not supported: the file " + assigned + ", which is " + windows + " on Windows and " + unix
                     + " on UNIX, as the separator of the elements of its name is \\ on Windows and / on UNIX (BKFHFHNAMEU002), and the"

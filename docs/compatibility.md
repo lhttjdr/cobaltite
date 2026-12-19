@@ -201,18 +201,23 @@ points.
 ¹⁵ With `--strict`, `--sql oracle:V` (`pro-cobol = "V"` in a `cobaltite.toml`) reports what came after
 version V, with the page which says so (the test `versions_of_pro_cobol` of the parser): the statements,
 clauses and pseudotypes which the appendix of embedded SQL statements of each guide and its lists of new
-features name, the joins of SQL99 (11.1), `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6),
+features name, `WITH HOLD` of `DECLARE CURSOR` (8.0.5), the joins of SQL99 (11.1), the forms of SQL99 of
+the appendix "Oracle and Standard SQL" of the SQL Language Reference 11.1 by the SQL Reference of the
+release which first has each, and `SUBSTRING`, `POSITION` and `AS` before the alias of a table in all
+([input.md](input.md#sql99-in-the-sql-of-procobol); test `forms_of_sql99_of_pro_cobol`), Oracle's own SQL in
+the same statements, from `SAMPLE` (8.1.5) to `QUALIFY` (26), by the SQL Reference of the release which first
+has it ([input.md](input.md#oracles-own-sql-in-procobol); test `oracle_sql_of_pro_cobol`), `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6),
 the built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
 which first has each (`MLSLABEL` only up to 8.0.5), and names of database objects longer than 30 bytes
 before 12.2, 128 from it, also one in quotation marks where the grammar takes a string, as in the list of a
 SELECT ("Delimiters", 2-10 of the guide 10.2; not the subprogram of `WHENEVER ... DO CALL`, 8-13; test
 `names_in_quotation_marks_of_pro_cobol`). `--sql oracle` alone is 26.
-Without `--sql oracle` the pseudotypes are reported, whatever the dialect. From 11.1 on a join is reported without COMMON_PARSER=YES, whose default is NO (2-8, 14-13 of the
+Without `--sql oracle` the pseudotypes are reported, whatever the dialect. From 11.1 on a join, and a form new in SQL99, is reported without COMMON_PARSER=YES, whose default is NO (2-8, 14-13 of the
 guide 11.1), as `precompiler-options` and `--precompiler-option` give it; COMMON_PARSER is refused before
 11.1, and in EXEC ORACLE OPTION, where it cannot be (test `options_of_pro_cobol_in_strict_mode`).
-◐: not checked are the rest of the syntax of SQL99, which the guide of 11.1 leaves to the database, and
-the rest of the SQL of the database itself, such as the
-datetime literals of 9.0 and the JSON functions, which have no syntax of the precompiler. SQL which the grammar does not know is skipped
+◐: not checked are the calls of functions by release, such as the JSON functions other than `IS JSON` and
+`JSON_TABLE`, which have no syntax of the precompiler and may be functions of the user, and the few forms
+which input.md lists. SQL which the grammar does not know is skipped
 and reported, as for other precompilers. What came with which version:
 [compatibility-notes.md](compatibility-notes.md#note-18).
 
@@ -527,6 +532,44 @@ remember and the limiters in their order, and putting back what they were left w
 gave the same trees, but took longer: only 22% of the matches at six levels were found
 again, as in the others what the balancers remember or the order of the limiters is not
 the same (939 µs a line at six levels, 495 for 2,000 lines of SQL). So it is not done.
+
+A statement of `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or another `EXEC` without its
+`END-EXEC`, as when the `END-EXEC` is past column 72 in fixed format, was read up to the
+end of the source at each such statement, so the time grew with the square of their
+number: 500, 1,000 and 2,000 paragraphs each with an `UPDATE` without `END-EXEC` took
+10.6, 35.9 and 138.9 s (`parse_speed time unterminated`). Now an `EXEC` statement first
+looks ahead for its `END-EXEC`, which it needs anyway, and the parser remembers where a
+look for a keyword or a literal, with no limits and without asking the balancers, did
+not find it before the end of the source, as long as nothing in the source was changed
+since: they take 0.21, 0.45 and 0.88 s. The trees, tokens and messages did not change
+(the tests, the golden files in full, and `parse_speed dump` of such programs before
+and after), with two exceptions, both from the SQL rules no longer being tried on a
+statement which cannot end. Where the program is understood, the rules of the furthest
+match (`final_rule_stack`) are those around the statement, not the SQL rules of the
+first `EXEC` without `END-EXEC`, which read up to the end of the source, and the place
+(`final_position`) is the last token which the program matched, not what those rules
+read after it, such as the end of the last line. Where such a statement leaves a program
+not understood, the error "Incomplete parse" is for the same reason at the last word the
+rules around the statement took, as `RUN` of a last `STOP RUN.`, with these rules, not
+at the period after it with the SQL rules (test `place_of_a_statement_without_end_exec`).
+The test `statements_without_end_exec_take_linear_time` in
+`crates/cobaltite-parser/tests/speed.rs` counts what the parser reads, so it does not
+depend on how busy the machine is; it fails without this (it took 4.7 s for 100
+paragraphs, 79.4 s for 400).
+
+In fixed format, columns 73 to 80 are the identification area, not program text. Where
+an `END-EXEC` goes on past column 72, or is all past it, its statement has no end; the
+source may be meant for a compiler which reads longer lines. A remark then says so, once
+for the source, with the first such line, how many there are and how many lines have
+text past column 72, and names the three ways to tell Cobaltite which work: `--format
+VARIABLE`, `format = "variable"` in `[source]` of a `cobaltite.toml`, or `$SET
+SOURCEFORMAT"VARIABLE"` at the start of the source. `SOURCEFORMAT` in the directives
+from outside the source (`--directives`, `directives` of a `cobaltite.toml`) does not
+change how the source is read, so these are not named (tests
+`remark_on_end_exec_cut_at_column_72` and `end_exec_past_column_72_and_the_format_of_a_project`).
+Other words are not looked at, as in many
+programs a word ends in column 72 and the sequence number begins at once
+(`TIME-RECEIVEDCM1034.2` in CM103M of the COBOL 85 test suite). It is only a remark: the source is read as before.
 
 ## Executing programs
 
@@ -902,7 +945,7 @@ Letters of it have to be in the same case. cobc 3.2 gets a number from most text
 have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only
 knows the first character of the sign. Neither is followed.
 
-The literal of `CURRENCY SIGN` can be any alphanumeric literal, so also a hexadecimal one: `X"40"` is `@`, as it is for cobc 3.2. Without `PICTURE SYMBOL` it has to be one character, and with it the symbol is the literal of `PICTURE SYMBOL`. The characters which each compiler excludes are refused: for IBM those of the clause on p. 129-130 of the Language Reference of Enterprise COBOL 6.4, for Micro Focus those of HRLHLHPDF205 for the dialect MF (`C` and `R` are allowed, `E`, `N` and `G` are not, and a symbol in lower case is the one in upper case), for GnuCOBOL those which cobc 3.2 refuses (as IBM, but `G` and `U` are allowed). The currency string of `PICTURE SYMBOL` must not have digits or `+ - . ,` (and `*` for Micro Focus and GnuCOBOL), and for Micro Focus it has at most 32 bytes. Where that string is not the symbol, as `"EUR" WITH PICTURE SYMBOL "U"`, a picture with the symbol is refused for IBM and Micro Focus, as editing only puts in the symbol; cobc 3.2 does that too, so for GnuCOBOL it is followed (the test `currency_signs` in cobaltite-interp).
+The literal of `CURRENCY SIGN` can be any alphanumeric literal, so also a hexadecimal one: `X"40"` is `@`, as it is for cobc 3.2. Without `PICTURE SYMBOL` it has to be one character, and with it the symbol is the literal of `PICTURE SYMBOL`. The characters which each compiler excludes are refused: for IBM those of the clause on p. 129-130 of the Language Reference of Enterprise COBOL 6.4, for Micro Focus those of HRLHLHPDF205 for the dialect MF (`C` and `R` are allowed, `E`, `N` and `G` are not, and a symbol in lower case is the one in upper case), for GnuCOBOL those which cobc 3.2 refuses (as IBM, but `G` and `U` are allowed). The currency string of `PICTURE SYMBOL` must not have digits or `+ - . ,` (and `*` for Micro Focus and GnuCOBOL), and for Micro Focus it has at most 32 bytes. Where that string is not the symbol, as `"EUR" WITH PICTURE SYMBOL "@"`, the first occurrence of the symbol in a picture adds the characters of the string to the size of the item and each other one adds one, and editing puts in the string where the symbol would go, by fixed or floating insertion; moving from the item takes it off again (p. 210 and 221-223 of the Language Reference of Enterprise COBOL 6.4, HRLHLHPDF40G). Where zero makes the item all spaces or all asterisks (`BLANK WHEN ZERO`, or `Z` or `*` for every digit, p. 224), so are the positions which the string adds. A symbol in lower case without `PICTURE SYMBOL`, as `"f"`, is put in as it is written, for IBM and Micro Focus; for IBM `"F"` and `"f"` are different symbols (p. 129-130), and two which differ only in case are refused, as pictures are read here in upper case (the test `symbols_in_lower_case`). cobc 3.2 puts in only the symbol, which is followed for GnuCOBOL. Without its second argument, `NUMVAL-C` takes the currency string for Micro Focus (HRLHLHPDF711) and "the currency symbol specified for the program" for IBM (p. 607); for GnuCOBOL, which does not tell, it is refused. Refused as well: a currency string with characters not in ASCII, in which numbers are edited here, and the Java backend, whose editing has the symbol for itself (the test `currency_signs` in cobaltite-interp).
 
 Where the sign of the argument of `NUMVAL-F` and `TEST-NUMVAL-F` can be, the rule `run.numval-f-sign` decides. For IBM and Micro Focus it is `"before"`: their pages draw the sign only before the number (p. 609 of SC27-8713-03; GUID-5166B535 and GUID-65449310), so `1.5-` and `12CR` are not numbers there, and `TEST-NUMVAL-F` gives the position of the sign. For GnuCOBOL it is `"before-or-after"`, measured with cobc 3.2 (`PROBE63`, with `-std=default`, `ibm` and `mf`): without an exponent the sign can come after the number, also as `CR` or `DB`, as for `NUMVAL`. The COBOL 85 standard has no `NUMVAL-F`; `ISO1985` has `"before"`, as IBM.
 
@@ -3336,9 +3379,12 @@ the rules tell (`platform = "windows"` or `"unix"`), not the computer the progra
 name which the two would map apart is not opened and the program stops, saying why. Not supported, and refused
 when they come: `$$` and a Fileshare server, a value with `;`, which gives several paths (BKFHFHNAMES009), a value
 which begins with `<`, `>` or `|`, which is a pipe (BKFHFHNAMES012), and an element with `$` at the end of a name
-with a separator which no variable maps, as the page does not tell what is left then. On Windows a name with
-spaces is in quotes, which are not part of it (Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005); the page
-tells of them only for Windows, so elsewhere, and when the platform is not known, a name in quotes is refused.
+with a separator which no variable maps, as the page does not tell what is left then. A name with spaces is in quotes,
+which are not part of it (Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005), on every platform: the quote is
+the tuner `filename_quote_char`, `"` by default, and two of them stand for one (HRRTRHRTCF11, which names no
+platform). With the tuner `filename_escape_char` the character after it is part of the name as it is, and the
+escape is not (HRRTRHRTCF12); an escape before `$`, `\` or `/`, or at the end, is refused, as no page tells what
+the mapping does with it. Both are set in the run-time configuration (see below).
 
 `ASSIGN TO DYNAMIC data-item` takes the name of the file from the item when the file is opened (HRLHLHPDF209;
 BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
@@ -3362,9 +3408,8 @@ the native code and Java do the same.
 
 The extended file mapper, Mfextmap (BKFHFHNAMEU003 and BKFHFHNAMES016 to BKFHFHNAMES019 of Enterprise Developer
 11.0, with the example HHFLCHNAME04; Visual COBOL has no such pages), is read when the run-time configuration file
-which COBCONFIG names has `set environment_mapper=TRUE` (HRRTRHRTCF06; the default is FALSE). That file is read
-as HRRTRHRTCF01S001 tells: `set name=value`, `#` comments and blank lines, lines of at most 80 characters, and
-anything else stops the program, as COBRT079 does (HRERRHRERR1T). `mfextmap.dat` is looked for in the directory
+has `set environment_mapper=TRUE` (HRRTRHRTCF06; the default is FALSE; see the run-time configuration below).
+`mfextmap.dat` is looked for in the directory
 of MFEXTMAP when it is set, else in the current directory and then in COBDIR; without it the environment alone
 counts. Each of its lines is an assigned name and then the physical name, in quotes when it has spaces, and in the
 mapping above its names count as environment variables. The tuner is for native COBOL only (HRRTRHRTCF06), so the
@@ -3372,18 +3417,85 @@ interpreter and the native code read the mapper and Java does not. Refused, sayi
 MFEXTMAP is among the environment variables of Windows (HRENRHENVV01) and not of UNIX (BKCYCYAENV), and Object
 COBOL 4.1 says it is not there on UNIX, and on a platform which is not known; a name which `mfextmap.dat` and the
 environment give with other values, or which matches only in another case, as no page tells which wins; options
-after the physical name, such as `(printer)`, which no page describes; `setenv` and a tuner written in another
-case in the configuration file; a COBCONFIG which cannot be read; and MFEXTMAP or COBDIR with several paths.
-Other tuners of the file are not read yet. The test `external_file_mapper` of `cobaltite-runtime` pins it.
+after the physical name, such as `(printer)`, which no page describes; and MFEXTMAP with several paths. The test
+`external_file_mapper` of `cobaltite-runtime` pins it.
 
 A literal name keeps its spaces, as the compiler puts it in quotes (BKFHFHNAMES004). The value of a data item
 with spaces in it, not in quotes, is refused when the file is opened: BKFHFHNAMES005 says that on Windows such a
 name has to be in quotes, and no page of 11.0 or before tells what it is without them (read: BKFHFHNAMES002,
 BKFHFHNAMES005, HRRTRHRTCF11 `filename_quote_char`, cyaenv of Server Express 4.0 SP2, and HRCLRHCALL0A, where a
-name ends at its first space, but that is the name of a program). Quotes on UNIX stay refused, as above: only
-the Windows example has them (BKFHFHNAMES005), and HRRTRHRTCF11 names no platform. The test
-`filename_mapping_of_micro_focus` of `cobaltite-runtime` pins it; the interpreter, the native code and Java do
-the same.
+name ends at its first space, but that is the name of a program). The value is in quotes on UNIX too: only the
+Windows example of BKFHFHNAMES005 has them, but HRRTRHRTCF11 names no platform, and they were refused before
+for that example alone. The tests `filename_mapping_of_micro_focus` and `quotes_and_escapes_of_the_configuration`
+of `cobaltite-runtime` pin it; the interpreter, the native code and Java do the same, Java with the default quote,
+as it reads no configuration (below).
+
+### The run-time configuration of Micro Focus
+
+The run-time configuration file is read when the run starts, before the first statement, by the rule
+`run.configuration = "micro-focus"` (HRRTRHRTCF01 of Enterprise Developer 11.0). COBCONFIG names it; without
+COBCONFIG it is `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf, Server Express 4.0 SP2) and `$COBDIR\cobopt.cfg`
+on Windows (3.5.3 of fhname, Net Express 3.1); where the platform is not known, the run is refused only if one of
+the two is there. A file which is not there is no error (HRRTRHRTCF01). Its lines are as HRRTRHRTCF01S001 tells:
+`set tuner=value`, `setenv name value`, `#` comments and blank lines, at most 80 characters; a number with a
+leading 0 is octal and with `0x` hexadecimal (14.3 of cyconf). A line which is wrong, or a value out of the range
+of its tuner, stops the run, as COBRT079 does (HRERRHRERR1T), unless `cobconfig_error_report` was set to FALSE
+before it, when the line is left out (HRRTRHRTCF04). A name which is no tuner is not told of (14.4 of cyconf);
+a tuner written in other letters is refused, as no page tells whether the case counts. `setenv` sets the variable
+for the run, over the environment, on UNIX (HRRTRHRTCF01); on Windows, and where the platform is not known, it is
+refused.
+
+Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done by their pages:
+
+| Tuner | Page | What it does |
+| --- | --- | --- |
+| `cobconfig_error_report` | HRRTRHRTCF04 | FALSE: wrong lines after it are left out |
+| `current_year`, `current_month`, `current_day` | HRRTRHRTCF0V, HRRTRHRTCF0U, HRRTRHRTCF0T | the date which `ACCEPT` and the functions get; the others stay those of the computer |
+| `current_hour`, `current_minute`, `current_second` | HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C | the same for the time |
+| `datewarp_dynamic`, `timewarp_dynamic` | HRRTRHRTCF1D, HRRTRHRTCF1N | TRUE: the date or the time goes on from what is set, as the clock does |
+| `environment_mapper` | HRRTRHRTCF06 | the external file mapper, above; Windows only |
+| `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above |
+
+A date which is not one, such as `current_day=31` with a month of 30 days, or a date or time set in part
+dynamically and in part not, is refused, as the pages do not tell what then. Each of the other 41 tuners was decided
+by its page (2026-12-19). Those which by their pages change only the speed, the memory, what is traced, logged or
+dumped, a debugger, or what is outside the program take any value which their pages allow, and a value which their
+syntax does not allow stops the run with COBRT079:
+
+| Tuners | Pages | Why nothing that the run gives changes |
+| --- | --- | --- |
+| `default_cancel_mode`, `subsystem_cancel_mode` | HRRTRHRTCF0Y, GUID-F8CFC95F | "プログラムの動作については、論理キャンセルでも物理キャンセルでも変わりはありません" |
+| `dynamic_dictionary_limit`, `memory_free_check_size`, `memory_strategy`, `shared_memory_segment_size` (from 8192) | HRRTRHRTCF10, HRRTRHRTCF0N, HRRTRHRTCF0O, HRRTRHRTCF18 | memory, and checks of memory which a program here cannot damage; `memory_strategy` takes only the combinations which its page allows |
+| `core_filename`, `stackdump_on_error`, `stackdump_filename`, `debug_on_error`, `debugger_command`, `profile_behavior`, `mfpm_logging(option)`, `os_error_log` | HRRTRHRTCF1U, GUID-01F265AD, GUID-416FFB20, HRRTRHRTCF0W, HRRTRHRTCF0X, HRRTRHRTCF16, HRRTRHRTCF1L, HRRTRHRTCF1R | dumps, a debugger, the profiler, traces and the event log of Windows |
+| `signal_regime(sig)`, `signal_regime=1`, `reduce_java_signals`, `putenv_interface`, `no_mfredir`, `remote_64bit_access` | HRRTRHRTCF0J, GUID-CB638058, GUID-9725BA66, HRRTRHRTCF1Q, GUID-ECF9AC56 | signals from outside, the options of the JVM, the function which sets the environment, the search for _MFREDIR, remote file systems |
+| `lock_mode`, `printer_redirection` | HRRTRHRTCF0C, HRRTRHRTCF0E | how locks are put in the files for other processes, only with FILEMAXSIZE=4; whether printed lines go through the spooler of Windows |
+| `keisen_white`, `dbcs_text_enable_clip` | GUID-16C13212, GUID-348A29A9 | colours and pixels in a GUI window of Windows |
+| `mfpm_access_cancelled_data`, `mfpm_external_data31`, `entry_point_mapper_alias_exists_error`, `entry_point_mapper_search_order` | HRRTRHRTCF1J, HRRTRHRTCF1K, HRRTRHRTCF1P, HRRTRHRTCF1F | they count only for AMODE programs, which the directive AMODE makes and which are refused, or with the entry point mapper, which is refused below |
+| `device_name_detection` | HRRTRHRTCF1S | FALSE: names such as `NUL` and `LPT1` are files, as they are here; TRUE, the default, makes them devices, which is not done |
+
+`core_on_error` takes 0 and 3, and 131 on Windows: at 1, 2, 129 and 130 the process ends after the core file
+without the files being closed, which "データ ファイルが破損されることがあります" says can damage them, without
+telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken only with their defaults:
+
+| Tuner | Page | Why another value is refused |
+| --- | --- | --- |
+| `acu_library` | GUID-DD639017 | what aculibs then gives F-ERRNO and the other external items comes from filesys.def and the file system, which no page lists |
+| `ansi_input_mode` | HRRTRHRTCF03 | which characters the ANSI and OEM sets have depends on the code pages of Windows, which the page does not name |
+| `arguments_are_initial` | HRRTRHRTCF0P | it tells apart a run by a trigger (`run`, `cobrun`) and one by an executable, and a run here is neither |
+| `command_line_accept` | HRRTRHRTCF0R | the page does not tell what text of the command line the first ACCEPT gets, nor how a READ of a record from STDIN takes it |
+| `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Its default is FALSE on Windows and TRUE on UNIX, so it is refused where the platform is not known |
+| `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from |
+| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is |
+| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of |
+| `mainframe_floating_point` | HRRTRHRTCF1I | COMP-1 and COMP-2 are binary or hexadecimal by the rules when the program is lowered, and the environment variable MAINFRAME_FLOATING_POINT, which wins over the tuner, is not read either |
+| `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written |
+| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of | The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
+file whose keys no page lists (HRRTRHRTCF01), so Java refuses the run when COBCONFIGJVM is set. The tests
+`tuners_of_the_configuration_file`, `where_the_file_is` and `date_and_time_of_the_configuration` of
+`cobaltite-runtime`, `run_time_configuration` of `cobaltite-interp` and `configuration_of_jvm_cobol` of
+`cobaltite-java` pin it; the native code does the same as
+the interpreter.
+
 ### What can be executed
 
 | | State |

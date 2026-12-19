@@ -1501,6 +1501,68 @@ fn precompiler_options() {
     assert!(text.contains("UNSAFE_NULL=YES (Pro*COBOL Programmer's Guide 10.2, 5-4)"), "{text}");
 }
 
+/// A host variable whose name several records have. "Elementary names need not be unique because
+/// you can qualify them" as GROUP.ITEM, and "Qualify elementary names to avoid ambiguity"
+/// (Pro*COBOL Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19; the same in every Guide
+/// from 8.0.5 to 26; Pro*COBOL 1.8 Supplement, chapter 1: "you must qualify HOUR and MINUTE").
+/// Pro*COBOL refuses the name with PCB-00224 "Ambiguously referenced variable" (Error Messages 9.2,
+/// 10.1, 10.2, 11.1 and 11.2). With DECLARE_SECTION=YES only items in a Declare Section are host
+/// variables, so those outside one do not count (10.2, 2-15, 2-17 and 2-18; 12.2, 2-19 and 2-20).
+#[test]
+fn unqualified_host_names() {
+    let options = |given: &[&str]| {
+        let given: Vec<String> = given.iter().map(|s| s.to_string()).collect();
+        Some(OracleOptions::of(&[&given]).unwrap())
+    };
+    let records = |inside: &str| {
+        let all = [("REC-A", 'a'), ("REC-B", 'b'), ("REC-C", 'c')].map(|(r, v)| format!("01 {r}. 05 N1 PIC 9 VALUE 0. 05 N2 PIC X VALUE '{v}'."));
+        let (declared, rest): (Vec<String>, Vec<String>) = all.into_iter().partition(|r| inside.split(' ').any(|i| r.starts_with(&format!("01 {i}."))));
+        format!("{SQLCA}\nEXEC SQL BEGIN DECLARE SECTION END-EXEC.\n{}\nEXEC SQL END DECLARE SECTION END-EXEC.\n{}", declared.join("\n"), rest.join("\n"))
+    };
+    let program = |data: &str, procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let run = |given: &[&str], toml: &str, text: &str| {
+        let (out, result, _) = outcome_with(toml, text, options(given));
+        (out, result)
+    };
+    let why = |given: &[&str], text: &str| lowered_with(text, options(given)).unwrap_err().join("\n");
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let inserted = "other-sql = { sqlcode = 0 }\n";
+    let insert = "SQL{INSERT INTO T1 (A, B) VALUES (:N1, :N2)}. DISPLAY SQLCODE.";
+    let pcb = "N1 is ambiguous: it has 3 definitions; Pro*COBOL refuses it with PCB-00224 \"Ambiguously referenced variable\", and asks to qualify it as GROUP.ITEM";
+
+    // DECLARE_SECTION=NO, the default with MODE=ORACLE: all three records count.
+    let text = why(&[], &program(&records("REC-A"), insert));
+    assert!(text.contains(pcb), "{text}");
+    assert!(text.contains("It runs if it is qualified, as :GROUP.N1 (OF and IN are not allowed in SQL statements, 4-18), or if only one of them is in a Declare Section, with DECLARE_SECTION=YES or MODE=ANSI"), "{text}");
+    let qualified = "SQL{INSERT INTO T1 (A, B) VALUES (:REC-B.N1, :REC-B.N2)}. DISPLAY SQLCODE.";
+    assert_eq!(run(&[], inserted, &program(&records("REC-A"), qualified)), ok("+0000000000\n"));
+    // DECLARE_SECTION=YES: only the record in the Declare Section.
+    let yes = ["DECLARE_SECTION=YES"];
+    assert_eq!(run(&yes, inserted, &program(&records("REC-A"), insert)), ok("+0000000000\n"));
+    let select = "SQL{SELECT A, B INTO :N1, :N2 FROM T1}. DISPLAY N1 OF REC-A N2 OF REC-A N1 OF REC-B N2 OF REC-B N1 OF REC-C N2 OF REC-C.";
+    let row = answer("SELECT A, B INTO ... FROM T1", "rows = [[7, 'x']]");
+    assert_eq!(run(&yes, &row, &program(&records("REC-B"), select)), ok("0a7x0c\n"));
+    // Two in the Declare Section, which are ambiguous again.
+    let text = why(&yes, &program(&records("REC-A REC-C"), insert));
+    assert!(text.contains("N1 is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224"), "{text}");
+
+    // The nested program of 2-17: its own VAR1 goes before the global ones with DECLARE_SECTION=NO;
+    // with YES it is not a host variable, and the two global ones are ambiguous (2-18).
+    let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAINPROG.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 SQLCA GLOBAL. 05 SQLCODE PIC S9(9) COMP.\n\
+        EXEC SQL BEGIN DECLARE SECTION END-EXEC.\n01 REC1 GLOBAL. 05 VAR1 PIC X(10). 05 VAR2 PIC X(10). 01 VAR1 PIC X(10) GLOBAL.\n\
+        EXEC SQL END DECLARE SECTION END-EXEC.\nPROCEDURE DIVISION.\nCALL 'NESTEDPROG'. STOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. NESTEDPROG.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 VAR1 PIC S9(4).\n\
+        PROCEDURE DIVISION.\nEXEC SQL SELECT X INTO :VAR1 FROM T1 END-EXEC.\nEXEC SQL SELECT X INTO :REC1.VAR1 FROM T2 END-EXEC.\n\
+        DISPLAY VAR1 '/' VAR1 OF REC1 '/'.\nEND PROGRAM NESTEDPROG.\nEND PROGRAM MAINPROG.\n";
+    let rows = format!("{}{}", answer("SELECT X INTO ... FROM T1", "rows = [[5]]"), answer("SELECT X INTO ... FROM T2", "rows = [['abc']]"));
+    assert_eq!(run(&[], &rows, nested), ok("+0005/abc       /\n"));
+    let text = why(&yes, nested);
+    assert!(text.contains("VAR1 is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224"), "{text}");
+}
+
 /// ANSI dynamic SQL of Pro*COBOL (G chapter 10): descriptors which the session keeps.
 #[test]
 fn ansi_dynamic_sql() {
@@ -1821,10 +1883,6 @@ fn subquery_as_the_table() {
     assert_eq!(run("SQL{INSERT INTO (SELECT * FROM U) VALUES (:N)}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
     assert_eq!(run("SQL{DELETE FROM (SELECT A FROM T WHERE B IN (SELECT B FROM U))}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
 
-    let refused = |procedure: &str, expected: &str| {
-        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
-    };
     // What the database refuses: an error is the answer, and none other.
     let error = "other-sql = { sqlcode = -1732 }";
     for (query, why) in [
@@ -1859,10 +1917,22 @@ fn subquery_as_the_table() {
         assert_eq!(run(&format!("SQL{{{statement}}}. DISPLAY SQLCODE.")).0, ("+0000000000\n".to_string(), Ok(0)), "{statement}");
         assert_eq!(with(error, &format!("SQL{{{statement}}}. DISPLAY SQLCODE.")).0, ("-0000001732\n".to_string(), Ok(0)), "{statement}");
     }
-    refused("SQL{DELETE FROM (SELECT A FROM T FOR UPDATE)}.", "as the subquery of its table has updatability, of which the notes on updatable views tell nothing");
-    refused("SQL{DELETE FROM (SELECT A FROM T FOR READ ONLY)}.", "as the subquery of its table has updatability");
-    refused("SQL{DELETE FROM (SELECT A FROM T WITH READ ONLY)}.", "as the subquery of its table");
-    refused("SQL{DELETE FROM (SELECT A FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0))}.", "as the subquery of its table");
+    // What the notes on updatable views do not tell: only the database decides (with one, see
+    // apps/cobaltite-cli/tests/oracle/subquery.cbl), and without one it is refused when executed,
+    // whatever the answer is.
+    for (statement, why) in [
+        ("DELETE FROM (SELECT A FROM T FOR UPDATE)", "has updatability, of which the notes on updatable views tell nothing"),
+        ("DELETE FROM (SELECT A FROM T FOR READ ONLY)", "has updatability"),
+        ("DELETE FROM (SELECT A FROM T WITH READ ONLY)", "has "),
+        ("DELETE FROM (SELECT A FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0))", "has "),
+    ] {
+        for answer in ["other-sql = { sqlcode = 0 }", error] {
+            let ((_, result), _) = with(answer, &format!("SQL{{{statement}}}."));
+            let message = result.unwrap_err();
+            let expected = format!("not supported without a database: {statement}, as the subquery of its table {why}");
+            assert!(message.starts_with(&expected) && message.contains("only the database of [database] decides"), "{message}");
+        }
+    }
     let errors = lowered(&source("SQL{DELETE FROM (SELECT A FROM T)}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
 }

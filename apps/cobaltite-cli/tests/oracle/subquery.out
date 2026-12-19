@@ -1,0 +1,15 @@
+SQLCODE        0 ROWS 0000000000
+SQLCODE     -907 ROWS 0000000000
+ORA-00907: missing right parenthesis
+Help: https://docs.oracle.com/err
+SQLCODE     -907 ROWS 0000000000
+ORA-00907: missing right parenthesis
+Help: https://docs.oracle.com/err
+SQLCODE   -42399 ROWS 0000000000
+ORA-42399: cannot perform a DML operation on a read-only view
+Help: ht
+SQLCODE    -1732 ROWS 0000000000
+ORA-01732: data manipulation operation not legal on this view
+Help: ht
+COUNT        3
+SQLCODE        0 ROWS 0000000000

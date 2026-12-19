@@ -177,6 +177,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.quote", "micro_focus", "quote_of_micro_focus", "HRCDRHCDIRB7, HRCDRHCDIR5E; cyadir of Server Express 4.0 SP2"),
     ("run.integer-dates", "micro_focus", "integer_dates", "INTDATE\"ANSI\" (HRCDRHCDIR3S)"),
     ("run.communication", "micro_focus", "no_communication", "NOCOMS85 (HRCDRHCDIRB7), COBCH1895"),
+    ("run.configuration", "micro_focus", "run_time_configuration", "HRRTRHRTCF01, HRRTRHRTCF02, HRRTRHRTCF04, HRERRHRERR1T; 14.2 of cyconf, Server Express 4.0 SP2"),
     ("run.files.line-sequential", "micro_focus", "lines_of_micro_focus", "HRRTRHRTSW0N, BKFHFHORGSS005, HRLHLHPDFA07"),
 ];
 

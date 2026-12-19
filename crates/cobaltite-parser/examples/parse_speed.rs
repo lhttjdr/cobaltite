@@ -7,6 +7,9 @@
 //!   `time sql` parses to files in that folder, for `digest`;
 //! - `parse_speed time sql` parses made up programs with SQL: more statements,
 //!   more conditions in one `WHERE`, and subqueries nested deeper;
+//! - `parse_speed generate-unterminated PARAGRAPHS` writes such a program, see below;
+//! - `parse_speed time unterminated` parses made up programs whose `EXEC SQL`
+//!   statements have no `END-EXEC`;
 //! - `parse_speed time [FILE]..` parses these files, or else made up programs
 //!   of several sizes, and prints how long it took, also after a small change;
 //! - `parse_speed digest PATH..` prints a digest of everything which comes out
@@ -35,7 +38,7 @@ mod made_up_sql;
 
 use dump::dump;
 use made_up::generate;
-use made_up_sql::{generate_long_where, generate_nested, generate_sql, generate_sql_paragraph};
+use made_up_sql::{generate_long_where, generate_nested, generate_sql, generate_sql_paragraph, generate_unterminated};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -49,6 +52,7 @@ fn main() {
             }
         }
         ["generate-sql", lines] => print!("{}", generate_sql(lines.parse().expect("a number of lines"))),
+        ["generate-unterminated", paragraphs] => print!("{}", generate_unterminated(paragraphs.parse().expect("a number of paragraphs"))),
         ["time", "sql"] => {
             let grammars = grammars();
             for n in 0..4 {
@@ -62,6 +66,12 @@ fn main() {
             }
             for depth in [1, 2, 3, 4, 5, 6] {
                 time(&grammars, &format!("{depth} nested subqueries"), &generate_nested(depth));
+            }
+        }
+        ["time", "unterminated"] => {
+            let grammars = grammars();
+            for paragraphs in [250, 500, 1_000, 2_000] {
+                time(&grammars, &format!("{paragraphs} statements without END-EXEC"), &generate_unterminated(paragraphs));
             }
         }
         ["time", files @ ..] => {

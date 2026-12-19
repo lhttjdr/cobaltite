@@ -51,6 +51,7 @@ binary = "picture"
 # The communication module: the communication description entry (LRM pp. 151-152), and ACCEPT
 # MESSAGE COUNT, DISABLE, ENABLE, PURGE, RECEIVE and SEND in chapter 6.
 communication = "standard"
+configuration = "none"
 # The remainder is the dividend less the product of the quotient in identifier-3 and the divisor
 # (LRM p. 316).
 remainder = "stored-quotient"
@@ -139,6 +140,7 @@ return-after-end = "error"
 "run.max-digits" = "manual"
 "run.binary" = "manual"
 "run.communication" = "manual"
+"run.configuration" = "manual"
 "run.remainder" = "manual"
 "run.separate-signs-without-value" = "manual"
 "run.comp-5-moves" = "manual"

@@ -227,6 +227,10 @@ impl Parser for GrammarParser {
                 parse.messages().warn(None, problem);
             }
         }
+        // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
+        if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
+            parse.messages().warn(None, cut);
+        }
         parse.done();
 
         if !accepted && parse.messages().errors.is_empty() {

@@ -165,6 +165,8 @@ pub struct ParseResults {
     /// Problems met while preprocessing (e.g. missing copybooks). These do
     /// not affect the outcome; Java only logged them.
     pub preprocessing_problems: Vec<String>,
+    /// See [`cobaltite_core::parse::Parse::reads`].
+    pub reads: u64,
     pub time: Duration,
 }
 
@@ -501,6 +503,10 @@ impl CobolParser {
                 parse.messages().warn(None, problem);
             }
         }
+        // Statements which may be cut at column 72: a remark only, see `ProgramArea::cut_lines`.
+        if let Some(cut) = parse.source_mut().find_source::<ProgramArea>().and_then(|a| a.cut_lines()) {
+            parse.messages().warn(None, cut);
+        }
 
         let mut dialect_uses = Vec::new();
         // The trees of what is parsed on its own, whose words strict mode may name.
@@ -565,6 +571,7 @@ impl CobolParser {
             preprocessing_problems.extend(replace.problems().iter().cloned());
         }
 
+        let reads = parse.reads();
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
         if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
             dialect.drop_ignored_exec(tree);
@@ -602,6 +609,7 @@ impl CobolParser {
             preprocessed_directives,
             sql_includes,
             preprocessing_problems,
+            reads,
             time: Duration::ZERO,
         }
     }

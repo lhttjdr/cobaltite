@@ -100,13 +100,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 db.connect(&user, &password, using.as_deref()).map(|()| done(None))
             }
             SqlAction::Execute if first == "COMMIT" || first == "ROLLBACK" => {
-                if has("FORCE") || has("COMMENT") {
-                    return refuse("FORCE and COMMENT");
-                }
-                if has("TO") {
-                    // ROLLBACK TO SAVEPOINT, which the database knows.
-                    let (t, _) = to_bind(&s.text)?;
-                    db.execute(&t, &mut []).map(|_| done(None))
+                if has("TO") || has("FORCE") || has("COMMENT") {
+                    // ROLLBACK TO SAVEPOINT, COMMIT COMMENT, and COMMIT and ROLLBACK FORCE of an
+                    // in-doubt distributed transaction, which the database executes as they are
+                    // (G E-11, E-56). RELEASE is not of the database: it comes only after COMMENT
+                    // (E-11; not with TO and FORCE, E-56), and then disconnects after the commit.
+                    let text = s.text.trim_end();
+                    let release = has("RELEASE") && text.get(text.len().saturating_sub(7)..).is_some_and(|w| w.eq_ignore_ascii_case("RELEASE"));
+                    let text = if release { text[..text.len() - 7].trim_end() } else { text };
+                    let (t, _) = to_bind(text)?;
+                    db.execute(&t, &mut []).and_then(|_| if release { db.disconnect() } else { Ok(()) }).map(|()| done(None))
                 } else {
                     let ended = if first == "COMMIT" { db.commit() } else { db.rollback() };
                     ended.and_then(|()| if has("RELEASE") { db.disconnect() } else { Ok(()) }).map(|()| done(None))

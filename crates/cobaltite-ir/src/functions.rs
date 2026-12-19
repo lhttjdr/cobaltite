@@ -857,6 +857,14 @@ impl Lowerer<'_> {
         day
     }
 
+    /// The characters of the literal of the part `which` (`sign` or `symbol`) of a CURRENCY SIGN clause.
+    fn sign_literal(&self, clause: &Rc<Tree>, which: &str, node: &Rc<Tree>) -> Result<Vec<u8>> {
+        match part(&part(clause, which)?, "literal").and_then(|l| self.literal(&l))? {
+            Operand::Text(t) => Ok(t),
+            _ => unsupported(node),
+        }
+    }
+
     /// What NUMVAL-C takes for the currency sign if it is not told.
     fn currency_sign(&self, node: &Rc<Tree>) -> Result<Operand> {
         let mut clauses = Vec::new();
@@ -868,13 +876,15 @@ impl Lowerer<'_> {
         let sign = match clauses.as_slice() {
             // In the characters of the program, as a literal is.
             [] => self.alphanumeric_bytes_of(&self.program.settings.currency.unwrap_or('$').to_string(), node)?,
+            // With PICTURE SYMBOL: for Micro Focus the currency string of the program (HRLHLHPDF711), for IBM
+            // "the currency symbol specified for the program" (NUMVAL-C in the Language Reference of
+            // Enterprise COBOL 6.4, p. 607). Others do not tell.
+            [clause] if clause.has_child("symbol") && self.is_micro_focus() => self.sign_literal(clause, "sign", node)?,
+            [clause] if clause.has_child("symbol") && self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM") => self.sign_literal(clause, "symbol", node)?,
             [clause] if clause.has_child("symbol") => {
-                return error(node, "not supported: the currency sign of a program with PICTURE SYMBOL, if the function has no argument for it");
+                return error(node, "not supported: the currency sign of a program with PICTURE SYMBOL, if the function has no argument for it, as the manual does not tell whether it is the currency string or the symbol");
             }
-            [clause] => match part(&part(clause, "sign")?, "literal").and_then(|l| self.literal(&l))? {
-                Operand::Text(t) => t,
-                _ => return unsupported(clause),
-            },
+            [clause] => self.sign_literal(clause, "sign", node)?,
             _ => return error(node, "the function needs a currency sign, as the program has more than one"),
         };
         Ok(Operand::Text(sign))

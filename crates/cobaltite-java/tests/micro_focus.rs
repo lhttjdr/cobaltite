@@ -649,6 +649,22 @@ fn command_line_linkage() {
     assert!(errors.iter().any(|e| e == expected), "{errors:?}");
 }
 
+/// A currency string which is not its symbol (HRLHLHPDF205, HRLHLHPDF40G), as "EUR" WITH PICTURE SYMBOL "@" or a
+/// symbol in lower case, which the interpreter puts in (`currency_strings` in `currency_signs.rs` of
+/// cobaltite-interp), while the editing of Java puts in the symbol of the picture, in upper case.
+#[test]
+fn currency_strings() {
+    let expected = "not supported in Java: a currency sign which is not its symbol in upper case, as \"EUR\" WITH PICTURE SYMBOL \"@\" or \"f\"";
+    for clause in ["CURRENCY SIGN IS 'EUR' WITH PICTURE SYMBOL '@'", "CURRENCY SIGN IS 'f'"] {
+        let program = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. CS.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n{clause}.\n\
+             PROCEDURE DIVISION.\nSTOP RUN.\n"
+        );
+        let errors = translated_together(&[program], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == expected), "{clause}: {errors:?}");
+    }
+}
+
 /// DECLARE"1" (GUID-7A717371): an item of DECLARE keeps what it has from one PERFORM of its section to the next.
 #[test]
 fn declare_directive() {
@@ -749,4 +765,22 @@ fn assign_to_dynamic() {
     let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
     rules.platform = Some(cobaltite_semantics::Platform::Unix);
     common::with_rules(rules, || check_groups_by("mf-dynamic", &[group], &[], Dialect::MicroFocus));
+}
+
+/// JVM COBOL reads its run-time tuners from the Java properties file of COBCONFIGJVM, not from the configuration
+/// file of COBCONFIG, which is for native COBOL (HRRTRHRTCF01); no page lists the names of those properties, so a
+/// run with COBCONFIGJVM is refused before the program starts, and COBCONFIG is not read.
+#[test]
+fn configuration_of_jvm_cobol() {
+    let group = vec![source("JVMCFG", "", "DISPLAY 'ran' STOP RUN.")];
+    let (ended, failures) = common::java_run_with("mf-cobconfigjvm", &[group.clone()], Dialect::MicroFocus, &[("COBCONFIGJVM", "jvm.properties")]);
+    assert!(!ended, "{failures}");
+    assert!(failures.contains("not supported: COBCONFIGJVM names jvm.properties") && failures.contains("HRRTRHRTCF01"), "{failures}");
+    // A COBCONFIG which would stop native COBOL with COBRT079 (HRERRHRERR1T) is not read.
+    let wrong = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-cobconfig", std::process::id()));
+    std::fs::write(&wrong, "set current_month=13\n").unwrap();
+    let env = [("COBCONFIG", wrong.to_str().unwrap()), ("COBCONFIGJVM", "")];
+    let (ended, failures) = common::java_run_with("mf-cobconfig", &[group], Dialect::MicroFocus, &env);
+    let _ = std::fs::remove_file(&wrong);
+    assert!(ended, "{failures}");
 }
