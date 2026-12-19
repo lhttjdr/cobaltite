@@ -923,12 +923,16 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   (SQL-02112 of Table 8-4), or with `SELECT_ERROR=NO` the first.
 - A block of PL/SQL (`EXECUTE BEGIN ... END; END-EXEC`) and `CALL` give back what they assign to their host
   variables; in the block a host variable is one bind variable wherever it is.
-- `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction and the connection. Dynamic SQL of methods 1 to 3
-  is executed as well; `PREPARE` only keeps the text, which the database parses when it is executed.
+- `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction and the connection. `COMMIT COMMENT 'text'`, also
+  with `RELEASE`, `ROLLBACK TO SAVEPOINT`, and `COMMIT` and `ROLLBACK FORCE`, which end an in-doubt
+  distributed transaction and leave the current one (G E-11, E-56), are given to the database as they are. Oracle
+  Database Free 23 gives ORA-00922 to `FORCE 'text', integer`, which its SQL Language Reference 23 has
+  (COMMIT, FORCE Clause). Dynamic SQL of methods 1 to 3 is executed as well; `PREPARE` only keeps the
+  text, which the database parses when it is executed.
 
 Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
 handles and `EXEC SQL VAR`, `RETURNING`, `CALL ... INTO`, `FOR UPDATE`, `CURRENT OF`, scrollable cursors and
-`FETCH` other than `NEXT`, `FORCE` and `COMMENT`, a block which gives back NULL, and columns of dates, times
+`FETCH` other than `NEXT`, a block which gives back NULL, and columns of dates, times
 and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they

@@ -1,0 +1,43 @@
+format = 1
+# What Oracle Database Free gave to commit.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_TX VALUES (1)"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "INSERT INTO CBL_TX VALUES (2)"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "INSERT INTO CBL_TX VALUES (3)"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO :N FROM CBL_TX"
+rows = [[1]]
+repeat = true
+
+[[sql]]
+statement = "COMMIT FORCE '1.2.3'"
+sqlcode = -2058
+sqlstate = "42000"
+message = "ORA-02058: no prepared transaction found with ID 1.2.3\nHelp: https://docs.oracle.com/error-help/db/ora-02058/"
+
+# The SQL Language Reference 23 has FORCE string [, integer] (COMMIT), which Oracle Database
+# Free 23 does not take.
+[[sql]]
+statement = "COMMIT FORCE '1.2.3', 12345"
+sqlcode = -922
+sqlstate = "42000"
+message = "ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/error-help/db/ora-00922/"
+
+[[sql]]
+statement = "ROLLBACK WORK FORCE '1.2.3'"
+sqlcode = -2058
+sqlstate = "42000"
+message = "ORA-02058: no prepared transaction found with ID 1.2.3\nHelp: https://docs.oracle.com/error-help/db/ora-02058/"
