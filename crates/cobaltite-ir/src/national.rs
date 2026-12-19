@@ -163,7 +163,7 @@ impl Lowerer<'_> {
                 no(format!("has more than {} digits", self.rules.max_digits))
             }
             Category::NumericEdited | Category::Numeric if item.blank_when_zero || picture.category == Category::NumericEdited => {
-                edited(Editing::numeric(&picture.text, picture.digits, picture.scale, comma, item.blank_when_zero))
+                edited(Editing::numeric(&picture.text, picture.digits, picture.scale, comma, item.blank_when_zero).map(|e| self.with_currency_string(e, &picture.text)))
             }
             Category::Numeric => {
                 let place = match item.sign {

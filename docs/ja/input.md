@@ -368,6 +368,49 @@ INSERT、UPDATE、DELETE の表は副問合せでもよく（G E-23、E-40、E-6
 
 23 の BOOLEAN 列は、答えでは `true` か `false` と書きます。`PIC 9` は 1 か 0 を、`PIC X` は「a true or false value」を得ます（23 のガイド 5.4。表 4-3 は `PIC 9(1)` と `PIC X(5)` を挙げる）。これは BOOLEAN から CHAR(n) への CAST と同じく、`TRUE` か `FALSE` の後に空白を補ったものです。`PIC X` が短すぎると止まります。そのとき CAST はエラーだからです（SQL Language Reference 23、Boolean Data Type）。`VAR` のほかの外部データ型には拒否します。記述子も同じで、ガイドは C の記述子の BOOLEAN しか述べていません（9.18）。`EXEC SQL VAR ... IS BOOLEAN` のホスト変数は、"TRUE"、"true"、0 以外の整数を TRUE、"FALSE"、"false"、0 を FALSE として渡し、ほかの値では止まります（4.1.2.24）。表 4-2 は BOOLEAN に長さもコードも与えていないので、`BOOLEAN(n)` と方法 4 の BOOLEAN は拒否します。答えの `with` の `true` と `false` は、データベースが受け取るとおりにテキストと照合します。SQL Language Reference 23 の表 2-6 のリテラル（`true`、`yes`、`on`、`1`、`t`、`y` とその反対）を大文字小文字を問わず、そして数値です。
 
+### Pro*COBOL の SQL における SQL99
+
+Pro\*COBOL のあるバージョンの SQL は、同じリリースの SQL Reference の SQL です。SQL Language Reference 11.1 の付録「Oracle and Standard SQL」（表 B-1 から B-6：Core SQL:2003 と SQL/Foundation:2003 のオプション機能）のうち、構文が `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` かカーソルの問合せにある 41 の機能を、SQL Reference 8.0 から 26（`reference/oracle`）で調べました。`--strict` と `--sql oracle:V` では、ある形を最初に持つリリースより前の V でその形を報告します。11.1 からは、それが SQL99 で加わったものなら、COMMON_PARSER=YES がないときにも報告します（11.1 のガイドの「SQL99 Syntax Support」、2-8 と 14-13）。SQL99 で加わったものとは、SQL Reference 9.0.1 の表 B-1 か B-2（Core SQL:1999、B-3 から B-7）にあり、SQL Reference 8.0 と 8.1.5 が SQL92 について述べるもの（Entry SQL と、8.1.5 の表 B-1、B-2）になく、関数の呼出しではない独自の構文を持つものです。テストはパーサーの `forms_of_sql99_of_pro_cobol` で、各形のページは `crates/cobaltite-grammars/src/pro_cobol/forms.rs` にあります。
+
+| 機能 | 形 | 最初のリリース | SQL99 で追加 |
+| --- | --- | --- | --- |
+| E021-09 | `TRIM` | 8.1.5 | いいえ：SQL92 Transitional 7 |
+| E071-03、F302 | `EXCEPT`、`INTERSECT ALL`、`MINUS ALL` | 20 | いいえ |
+| F051 | `DATE` と `TIMESTAMP` のリテラル、`CURRENT_DATE`、`CURRENT_TIMESTAMP`、`LOCALTIMESTAMP` | 9.0 | はい |
+| F052 | 期間のリテラル | 8.1.6 | いいえ：Core SQL:1999 ではない |
+| F201 | 組込み型への `CAST`（8.0 はコレクション型へのみ、3-84） | 8.1.5 | はい |
+| F221 | `INSERT` と `UPDATE` の値としての `DEFAULT` | 9.0 | はい |
+| F261 | 検索 `CASE` 8.1.6、単純 `CASE` 9.0、`NULLIF` と `COALESCE` 9.0 | 8.1.6、9.0 | はい。`NULLIF` と `COALESCE` は関数の呼出しなのでいいえ |
+| F312 | `MERGE`。`WHEN MATCHED` と `WHEN NOT MATCHED` の一方だけ、または `DELETE` 付きは 10.1 | 9.0、10.1 | いいえ |
+| F411 | `AT TIME ZONE`、`AT LOCAL` | 9.0 | いいえ |
+| F421 | `N'text'` | 8.0.5 | いいえ：SQL92 Intermediate 42 |
+| F471 | `VALUES` の中のスカラー副問合せ 8.1.7、式として 9.0 | 8.1.7、9.0 | はい |
+| F571 | `IS TRUE`、`IS FALSE` | 23 | いいえ |
+| S111 | `ONLY` | 9.0 | いいえ |
+| S151 | `IS OF` | 9.0 | いいえ |
+| S161 | `TREAT` | 9.0 | いいえ |
+| T121、T122 | `WITH` | 9.0 | いいえ |
+| T431、T432 | `ROLLUP` と `CUBE` 8.1.5、`GROUPING SETS` 9.0 | 8.1.5、9.0 | はい |
+| T611 | `OVER` | 8.1.6 | はい |
+| T612 | `WITHIN GROUP` 9.0、`WIDTH_BUCKET` 9.0（9.0.1 の表 B-2 の T612.b） | 9.0 | `WITHIN GROUP` ははい。`WIDTH_BUCKET` は関数なのでいいえ |
+
+どのリリースにもないので、すべてのバージョンで報告するもの：E021-06、`SUBSTRING (... FROM ...)`（`SUBSTR` のみ）と E021-11、`POSITION (... IN ...)`（`INSTR` のみ）：11.1 の表 B-2、B-5、9.0.1 から 26 も同じ。E051-08、`FROM` の中と `UPDATE`、`DELETE`、`MERGE` の表の後の、表の別名の前の `AS`（表 B-6 の F312 と F591 の例外でもある）：8.0 から 26 の `table_reference` には `t_alias` の前の `AS` がない。
+
+E121-17、`DECLARE CURSOR` の `WITH HOLD` はプリコンパイラのもので、`FOR` の前にあり、COMMON_PARSER が扱うカーソルの本体ではありません。文と同じく 8.0.5 より前で報告します（「Starting with Pro\*COBOL 8.0」、8.0.5 のガイド 8-5。Precompilers 1.8 には `HOLD` がない。テスト `versions_of_pro_cobol`）。
+
+結合、つまり F041、F401、F402（`USING`）と F403（10.1 のパーティション化された外部結合、結合の中の `PARTITION BY`：その SQL Reference の「What's New」xxxvi ページと 19-4）は SQL99 の結合として報告します（compatibility.md の注 ¹⁵）：10.1 より後の 11.1 より前で、11.1 からは COMMON_PARSER=YES がなければ報告します。
+
+Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持たないので報告しないもの：
+
+- T641、`UPDATE` の `SET (column, ...) = (subquery)`（構文図、4-543）。
+- F591、`FROM` の中の副問合せ（4-532）。
+- F281、パターンが値である `LIKE` と `ESCAPE`（3-8）。
+- T631、要素が一つの `IN` のリスト：`expr_list`（3-91）。
+- T441 と T621：`ABS`、`CEIL`、`EXP`、`FLOOR`、`LN`、`MOD`、`POWER`、`SQRT`（3-18 から 3-24）。SQL:2003 の T621 の `WIDTH_BUCKET` は 9.0.1 では T612.b で、上の表にある。
+- F831、`ORDER BY` 付きの `FOR UPDATE`：「FOR UPDATE Clause」（4-503）は一緒に「cannot be used with」ものを挙げ、そこに `ORDER BY` はない。記述がないだけなので報告しない。
+- F441、F442、F801、式の集合関数、`DISTINCT` 付きと外部参照付きのもの。F481、`IS NULL`（8.1.5 の表 B-1 の SQL92 Intermediate 48）。F561、完全な値式。F555、秒の小数部は 9.0 の日時の型とリテラルにだけあり、F051 と `DECLARE TABLE` で報告する。どれも独自の構文を持たない。
+- E021-04 と E021-05、`CHARACTER_LENGTH` と `OCTET_LENGTH`。Oracle では `LENGTH` と `LENGTHB` がそれにあたる（9.0.1 と 11.1 の表 B-2）。関数の呼出しで、利用者の関数であることもある。
+
 ### 一つのソースのプログラム
 
 カーソルと準備された文は、同じソースファイル中のすべてのプログラムで使え、カーソルの宣言はその中で 1 回しかできません。3 つのプリコンパイラの文書がいずれもそう述べています。`DECLARE` を持つプログラムとは別のプログラムでの `OPEN` は、問い合わせがホスト変数を持つ場合、拒否します。そこでどのホスト変数を指すのかが述べられていないからです。ただし `OPEN` が `USING` を持つ場合は除きます。そのホスト変数は、Db2 の SQL Reference の `DECLARE CURSOR` と同じく、問い合わせのホスト変数の値を一対一で与えます。エントリでは、ホスト変数は引き続き問い合わせ中の名前で書きます。
@@ -403,7 +446,7 @@ SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5
 |---|---|
 | `MODE` | ORACLE、ANSI、ANSI14 または ANSI13（ISO、ISO14、ISO13 も可）。ほかのオプションを設定します（Table 14-1）。ANSI と ANSI14 では、状態変数が `SQLCODE`、`SQLSTATE`、SQLCA のどれになるかは、どれをどこで宣言したかにより Table 8-5（8-28）のとおりです。そこでサポートされない組み合わせは拒否されます。ANSI では、開いているカーソルは再び開かれず（5-11）、標識変数なしでテキストが切り詰められてもエラーになりません（5-5）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT と ROLLBACK が WITH HOLD のないカーソルをすべて閉じます（5-11、14-11）。 |
-| `DECLARE_SECTION` | YES：Declare Section の中の項目だけがホスト変数になります（2-15、14-13）。 |
+| `DECLARE_SECTION` | YES：Declare Section の中の項目だけがホスト変数になります（2-15、14-13）。そのため SQL 文の名前はそれらの中だけで探します：Declare Section の外にある同じ名前の項目は、名前をあいまいにせず、ネストしたプログラムで外側のプログラムの GLOBAL 項目を隠すこともありません（2-17、2-18）。いくつかのホスト変数が持つ名前は拒否されます。Pro\*COBOL も PCB-00224 "Ambiguously referenced variable" で拒否します：`GROUP.ITEM` と修飾する必要があります（4-17、4-18。8.0.5 から 26 までのどのガイドも同じ）。デフォルトの NO では、すべての項目が対象です。 |
 | `END_OF_FETCH` | 100 または 1403：行がないときの `SQLCODE`（14-14）。記述の `not-found` が優先されます。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：ANSI 動的 SQL の記述子のため（10-9）。 |
 | `UNSAFE_NULL` | YES：標識変数がないとき、NULL はホスト変数をそのままにし、その内容は以後不明になります（5-4、14-30）。MODE=ORACLE のときだけです。 |
@@ -540,7 +583,7 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 ```
 
-`DIRECTIVES"file"`、`DIR"file"`、`USE"file"` は、その場所で指令ファイルを読ませます。ファイルはプロジェクトのフォルダ（コマンドラインでは現在のフォルダ）、次に環境変数 `COBDIR` のフォルダで探します。拡張子のない名前は、まず `.dir` を試します。
+`DIRECTIVES"file"`、`DIR"file"`、`USE"file"` は、その場所で指令ファイルを読ませます。ファイルはプロジェクトのフォルダ（コマンドラインでは現在のフォルダ）、次に環境変数 `COBDIR` のフォルダで探します。拡張子のない名前は、まず `.dir` を試します。フォルダが分からないとき、たとえば外部からの指令なしに解析をライブラリとして呼ぶときは、これらを拒否します（HRCDRHCDIR74、HRCDRHCDIR2R。cobaltite-rules のテスト `micro_focus_rest_of_the_list`）。
 
 指令は Micro Focus のマニュアル（Visual COBOL 8.0 の GUID-BC811861）の順序で効きます。後ろのものが前のものを上書きします。
 

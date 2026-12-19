@@ -201,18 +201,20 @@ points.
 ¹⁵ With `--strict`, `--sql oracle:V` (`pro-cobol = "V"` in a `cobaltite.toml`) reports what came after
 version V, with the page which says so (the test `versions_of_pro_cobol` of the parser): the statements,
 clauses and pseudotypes which the appendix of embedded SQL statements of each guide and its lists of new
-features name, the joins of SQL99 (11.1), `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6),
+features name, `WITH HOLD` of `DECLARE CURSOR` (8.0.5), the joins of SQL99 (11.1), the forms of SQL99 of
+the appendix "Oracle and Standard SQL" of the SQL Language Reference 11.1 by the SQL Reference of the
+release which first has each, and `SUBSTRING`, `POSITION` and `AS` before the alias of a table in all
+([input.md](input.md#sql99-in-the-sql-of-procobol); test `forms_of_sql99_of_pro_cobol`), `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6),
 the built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
 which first has each (`MLSLABEL` only up to 8.0.5), and names of database objects longer than 30 bytes
 before 12.2, 128 from it, also one in quotation marks where the grammar takes a string, as in the list of a
 SELECT ("Delimiters", 2-10 of the guide 10.2; not the subprogram of `WHENEVER ... DO CALL`, 8-13; test
 `names_in_quotation_marks_of_pro_cobol`). `--sql oracle` alone is 26.
-Without `--sql oracle` the pseudotypes are reported, whatever the dialect. From 11.1 on a join is reported without COMMON_PARSER=YES, whose default is NO (2-8, 14-13 of the
+Without `--sql oracle` the pseudotypes are reported, whatever the dialect. From 11.1 on a join, and a form new in SQL99, is reported without COMMON_PARSER=YES, whose default is NO (2-8, 14-13 of the
 guide 11.1), as `precompiler-options` and `--precompiler-option` give it; COMMON_PARSER is refused before
 11.1, and in EXEC ORACLE OPTION, where it cannot be (test `options_of_pro_cobol_in_strict_mode`).
-◐: not checked are the rest of the syntax of SQL99, which the guide of 11.1 leaves to the database, and
-the rest of the SQL of the database itself, such as the
-datetime literals of 9.0 and the JSON functions, which have no syntax of the precompiler. SQL which the grammar does not know is skipped
+◐: not checked is the SQL of the database itself beyond Standard SQL, such as the JSON functions,
+which have no syntax of the precompiler. SQL which the grammar does not know is skipped
 and reported, as for other precompilers. What came with which version:
 [compatibility-notes.md](compatibility-notes.md#note-18).
 
@@ -902,7 +904,7 @@ Letters of it have to be in the same case. cobc 3.2 gets a number from most text
 have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only
 knows the first character of the sign. Neither is followed.
 
-The literal of `CURRENCY SIGN` can be any alphanumeric literal, so also a hexadecimal one: `X"40"` is `@`, as it is for cobc 3.2. Without `PICTURE SYMBOL` it has to be one character, and with it the symbol is the literal of `PICTURE SYMBOL`. The characters which each compiler excludes are refused: for IBM those of the clause on p. 129-130 of the Language Reference of Enterprise COBOL 6.4, for Micro Focus those of HRLHLHPDF205 for the dialect MF (`C` and `R` are allowed, `E`, `N` and `G` are not, and a symbol in lower case is the one in upper case), for GnuCOBOL those which cobc 3.2 refuses (as IBM, but `G` and `U` are allowed). The currency string of `PICTURE SYMBOL` must not have digits or `+ - . ,` (and `*` for Micro Focus and GnuCOBOL), and for Micro Focus it has at most 32 bytes. Where that string is not the symbol, as `"EUR" WITH PICTURE SYMBOL "U"`, a picture with the symbol is refused for IBM and Micro Focus, as editing only puts in the symbol; cobc 3.2 does that too, so for GnuCOBOL it is followed (the test `currency_signs` in cobaltite-interp).
+The literal of `CURRENCY SIGN` can be any alphanumeric literal, so also a hexadecimal one: `X"40"` is `@`, as it is for cobc 3.2. Without `PICTURE SYMBOL` it has to be one character, and with it the symbol is the literal of `PICTURE SYMBOL`. The characters which each compiler excludes are refused: for IBM those of the clause on p. 129-130 of the Language Reference of Enterprise COBOL 6.4, for Micro Focus those of HRLHLHPDF205 for the dialect MF (`C` and `R` are allowed, `E`, `N` and `G` are not, and a symbol in lower case is the one in upper case), for GnuCOBOL those which cobc 3.2 refuses (as IBM, but `G` and `U` are allowed). The currency string of `PICTURE SYMBOL` must not have digits or `+ - . ,` (and `*` for Micro Focus and GnuCOBOL), and for Micro Focus it has at most 32 bytes. Where that string is not the symbol, as `"EUR" WITH PICTURE SYMBOL "@"`, the first occurrence of the symbol in a picture adds the characters of the string to the size of the item and each other one adds one, and editing puts in the string where the symbol would go, by fixed or floating insertion; moving from the item takes it off again (p. 210 and 221-223 of the Language Reference of Enterprise COBOL 6.4, HRLHLHPDF40G). Where zero makes the item all spaces or all asterisks (`BLANK WHEN ZERO`, or `Z` or `*` for every digit, p. 224), so are the positions which the string adds. A symbol in lower case without `PICTURE SYMBOL`, as `"f"`, is put in as it is written, for IBM and Micro Focus; for IBM `"F"` and `"f"` are different symbols (p. 129-130), and two which differ only in case are refused, as pictures are read here in upper case (the test `symbols_in_lower_case`). cobc 3.2 puts in only the symbol, which is followed for GnuCOBOL. Without its second argument, `NUMVAL-C` takes the currency string for Micro Focus (HRLHLHPDF711) and "the currency symbol specified for the program" for IBM (p. 607); for GnuCOBOL, which does not tell, it is refused. Refused as well: a currency string with characters not in ASCII, in which numbers are edited here, and the Java backend, whose editing has the symbol for itself (the test `currency_signs` in cobaltite-interp).
 
 Where the sign of the argument of `NUMVAL-F` and `TEST-NUMVAL-F` can be, the rule `run.numval-f-sign` decides. For IBM and Micro Focus it is `"before"`: their pages draw the sign only before the number (p. 609 of SC27-8713-03; GUID-5166B535 and GUID-65449310), so `1.5-` and `12CR` are not numbers there, and `TEST-NUMVAL-F` gives the position of the sign. For GnuCOBOL it is `"before-or-after"`, measured with cobc 3.2 (`PROBE63`, with `-std=default`, `ibm` and `mf`): without an exponent the sign can come after the number, also as `CR` or `DB`, as for `NUMVAL`. The COBOL 85 standard has no `NUMVAL-F`; `ISO1985` has `"before"`, as IBM.
 

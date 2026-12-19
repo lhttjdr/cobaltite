@@ -4178,6 +4178,11 @@ fn versions_of_pro_cobol() {
     one("8.0.5", "01 L SQL-BLOB.", "SELECT A INTO :L FROM T", "the LOB pseudotypes", "8.1.5");
     one("8.0.5", "01 L SQL-CONTEXT.", "SELECT A INTO :L FROM T", "SQL-CONTEXT", "8.1.5");
     none("8.0.5", "01 L SQL-CURSOR.", "SELECT A INTO :L FROM T");
+    // WITH HOLD: "Starting with Pro*COBOL 8.0" (8-5 of the guide 8.0.5); the Precompilers 1.8 have no
+    // HOLD. Of the precompiler, so not needing COMMON_PARSER (14-13 of the guide 11.1).
+    one("1.8", x, "DECLARE C CURSOR WITH HOLD FOR SELECT A FROM T", "WITH HOLD of DECLARE CURSOR", "8.0.5");
+    none("8.0.5", x, "DECLARE C CURSOR WITH HOLD FOR SELECT A FROM T");
+    none("26", x, "DECLARE C CURSOR WITH HOLD FOR SELECT A FROM T");
     one("8.1.5", x, "ENABLE THREADS", "ENABLE THREADS", "8.1.6");
     none("8.1.6", x, "ENABLE THREADS");
     one("10.2", x, "DECLARE C SCROLL CURSOR FOR SELECT A FROM T", "scrollable cursors", "11.1");
@@ -4426,6 +4431,141 @@ fn names_in_quotation_marks_of_pro_cobol() {
     assert_eq!(at("12.1", &format!("SELECT A INTO :X FROM T WHERE B = '{long}'")), Vec::<String>::new());
     assert_eq!(at("12.1", &format!("SELECT \"{}\" INTO :X FROM T", &long[..30])), Vec::<String>::new());
     assert_eq!(at("12.1", &format!("WHENEVER SQLERROR DO CALL \"{long}\"")), Vec::<String>::new());
+}
+
+/// The forms of SQL99 in the SQL of the database: each is reported before the release whose SQL
+/// Reference first has it, as the SQL of a version of Pro*COBOL is that of the SQL Reference of its
+/// release, and from 11.1 on without COMMON_PARSER=YES if it is new in SQL99 (Core SQL:1999 in
+/// Tables B-1 and B-2 of the SQL Reference 9.0.1, B-3 to B-7; 14-13 and "SQL99 Syntax Support", 2-8
+/// of the Programmer's Guide 11.1). The pages are in the module forms of pro_cobol.
+#[test]
+fn forms_of_sql99_of_pro_cobol() {
+    let mut failures: Vec<String> = Vec::new();
+    macro_rules! check {
+        ($c:expr, $($m:tt)*) => {
+            if !$c {
+                failures.push(format!($($m)*));
+            }
+        };
+    }
+    let at = |version: &str, options: &[&str], sql: &str| -> Vec<String> {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
+        let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()]).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    // The statement, its feature, the version before the first which has it, that version, and
+    // whether it is new in SQL99.
+    let forms: &[(&str, &str, &str, &str, bool)] = &[
+        ("SELECT TRIM(A) INTO :X FROM T", "E021-09", "8.0.5", "8.1.5", false),
+        ("DECLARE C CURSOR FOR SELECT A FROM T EXCEPT SELECT B FROM U", "E071-03, F302", "19", "20", false),
+        ("DECLARE C CURSOR FOR SELECT A FROM T INTERSECT ALL SELECT B FROM U", "E071-03, F302", "19", "20", false),
+        ("SELECT A INTO :X FROM T WHERE D = DATE '2000-01-01'", "F051", "8.1.7", "9.0", true),
+        ("SELECT CURRENT_DATE INTO :X FROM DUAL", "F051", "8.1.7", "9.0", true),
+        ("SELECT A INTO :X FROM T WHERE D > SYSDATE - INTERVAL '1' DAY", "F052", "8.1.5", "8.1.6", false),
+        ("SELECT CAST(A AS VARCHAR2(10)) INTO :X FROM T", "F201", "8.0.5", "8.1.5", true),
+        ("INSERT INTO T VALUES (DEFAULT, 1)", "F221", "8.1.7", "9.0", true),
+        ("UPDATE T SET A = DEFAULT WHERE B = 1", "F221", "8.1.7", "9.0", true),
+        ("SELECT CASE WHEN A > 1 THEN 1 ELSE 0 END INTO :X FROM T", "F261", "8.1.5", "8.1.6", true),
+        ("SELECT CASE A WHEN 1 THEN 1 END INTO :X FROM T", "F261", "8.1.7", "9.0", true),
+        ("SELECT NULLIF(A, 1) INTO :X FROM T", "F261", "8.1.7", "9.0", false),
+        ("SELECT D AT TIME ZONE 'UTC' INTO :X FROM T", "F411", "8.1.7", "9.0", false),
+        ("SELECT (SELECT MAX(A) FROM U) INTO :X FROM T", "F471", "8.1.7", "9.0", true),
+        ("INSERT INTO T VALUES ((SELECT MAX(A) FROM U), 1)", "F471", "8.1.6", "8.1.7", true),
+        (
+            "MERGE INTO T USING U ON (T.A = U.A) WHEN MATCHED THEN UPDATE SET B = 1 WHEN NOT MATCHED THEN INSERT (A) VALUES (1)",
+            "F312",
+            "8.1.7",
+            "9.0",
+            false,
+        ),
+        ("MERGE INTO T USING U ON (T.A = U.A) WHEN MATCHED THEN UPDATE SET B = 1", "F312", "9.2", "10.1", false),
+        ("SELECT A INTO :X FROM T WHERE B IS TRUE", "F571", "21", "23", false),
+        ("SELECT A INTO :X FROM ONLY (V)", "S111", "8.1.7", "9.0", false),
+        ("SELECT A INTO :X FROM T WHERE B IS OF (E_T)", "S151", "8.1.7", "9.0", false),
+        ("SELECT TREAT(A AS E_T) INTO :X FROM T", "S161", "8.1.7", "9.0", false),
+        ("DECLARE C CURSOR FOR WITH Q AS (SELECT A FROM T) SELECT A FROM Q", "T121, T122", "8.1.7", "9.0", false),
+        ("DECLARE C CURSOR FOR SELECT A, SUM(B) FROM T GROUP BY ROLLUP (A)", "T431", "8.0.5", "8.1.5", true),
+        ("DECLARE C CURSOR FOR SELECT A, SUM(B) FROM T GROUP BY GROUPING SETS ((A), ())", "T431, T432", "8.1.7", "9.0", true),
+        ("SELECT RANK() OVER (ORDER BY A) INTO :X FROM T", "T611", "8.1.5", "8.1.6", true),
+        ("SELECT CUME_DIST(1) WITHIN GROUP (ORDER BY A) INTO :X FROM T", "T612", "8.1.7", "9.0", true),
+        ("SELECT WIDTH_BUCKET(A, 1, 10, 5) INTO :X FROM T", "T612", "8.1.7", "9.0", false),
+        ("SELECT A INTO :X FROM T WHERE B = N'X'", "F421", "1.8", "8.0.5", false),
+    ];
+    for &(sql, id, before, since, sql99) in forms {
+        let found = at(before, &[], sql);
+        let came = format!("which came with {since}, as the SQL of each version is that of the SQL Reference of its release ({id}: ");
+        check!(found.len() == 1 && found[0].starts_with(&format!("Pro*COBOL {before} does not have ")) && found[0].contains(&came), "{sql} at {before}: {found:?}");
+        let found = at(since, &[], sql);
+        check!(found.is_empty(), "{sql} at {since}: {found:?}");
+        let without = at("26", &[], sql);
+        if sql99 {
+            let only = format!("which SQL99 added ({id}), only with COMMON_PARSER=YES, whose default is NO (14-13");
+            check!(without.len() == 1 && without[0].contains(&only), "{sql} at 26: {without:?}");
+            let with = at("26", &["COMMON_PARSER=YES"], sql);
+            check!(with.is_empty(), "{sql} at 26 with COMMON_PARSER=YES: {with:?}");
+        } else {
+            check!(without.is_empty(), "{sql} at 26: {without:?}");
+        }
+    }
+    // What no release has.
+    for (sql, id) in [
+        ("SELECT SUBSTRING(A FROM 1 FOR 2) INTO :X FROM T", "E021-06"),
+        ("SELECT POSITION('A' IN B) INTO :X FROM T", "E021-11"),
+        ("SELECT A INTO :X FROM T AS Q", "E051-08"),
+        ("UPDATE T AS Q SET A = 1", "E051-08"),
+    ] {
+        for version in ["1.8", "11.1", "26"] {
+            let options: &[&str] = if version == "1.8" { &[] } else { &["COMMON_PARSER=YES"] };
+            let found = at(version, options, sql);
+            check!(found.len() == 1 && found[0].starts_with("Oracle does not take ") && found[0].contains(&format!(" in SQL ({id}: ")), "{sql} at {version}: {found:?}");
+        }
+    }
+    // F403, the partitioned outer join ("What's New", p. xxxvi, and 19-4 of the SQL Reference 10.1):
+    // a join, which is reported before 11.1, and from it without COMMON_PARSER=YES, so it is not
+    // reported again; PARTITION there is not a name, so not a reserved word of PL/SQL.
+    for partitioned in [
+        "DECLARE C CURSOR FOR SELECT T.A FROM T PARTITION BY (T.B) RIGHT OUTER JOIN U ON (T.K = U.K)",
+        "SELECT T.A INTO :X FROM T LEFT OUTER JOIN U PARTITION BY U.B, U.C ON (T.K = U.K)",
+    ] {
+        for version in ["9.2", "10.1"] {
+            let found = at(version, &[], partitioned);
+            check!(found.len() == 1 && found[0].contains("the joins of SQL99"), "{partitioned} at {version}: {found:?}");
+        }
+        let found = at("26", &["COMMON_PARSER=YES"], partitioned);
+        check!(found.is_empty(), "{partitioned} at 26: {found:?}");
+    }
+    // Not that of the analytic functions (8.1.6).
+    let found = at("8.1.6", &[], "SELECT SUM(A) OVER (PARTITION BY B) INTO :X FROM T");
+    check!(found.is_empty(), "OVER (PARTITION BY) at 8.1.6: {found:?}");
+    // Not the forms of SQL92: a subquery after IN or in SET, an alias without AS, UNION, SUBSTR.
+    // And what the Oracle8 SQL Reference 8.0 has already: T641, SET (column, ...) = (subquery_2) of
+    // UPDATE, 4-543; F591, a subquery "in the FROM clause", 4-532; F281, LIKE of a pattern which is a
+    // value, 3-8; T631, IN of an expr_list, 3-91; T441 and T621, ABS, CEIL, EXP, FLOOR, LN, MOD,
+    // POWER and SQRT, 3-18 to 3-24; F831, FOR UPDATE with ORDER BY, which "FOR UPDATE Clause", 4-503,
+    // does not exclude; F441 and F801, COUNT of an expression and with DISTINCT; F481, IS NULL.
+    for sql in [
+        "SELECT A INTO :X FROM T Q WHERE B IN (SELECT C FROM U)",
+        "UPDATE T SET A = (SELECT MAX(B) FROM U)",
+        "DECLARE C CURSOR FOR SELECT A FROM T UNION ALL SELECT B FROM U MINUS SELECT C FROM V",
+        "SELECT SUBSTR(A, 1, 2) INTO :X FROM T",
+        "UPDATE T SET (A, B) = (SELECT C, D FROM U)",
+        "SELECT A INTO :X FROM (SELECT A FROM T) Q",
+        "SELECT A INTO :X FROM T WHERE B LIKE C ESCAPE '!'",
+        "SELECT A INTO :X FROM T WHERE B IN (1)",
+        "SELECT ABS(A) + CEIL(A) + EXP(A) + FLOOR(A) + LN(A) + MOD(A, 2) + POWER(A, 2) + SQRT(A) INTO :X FROM T",
+        "DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A FOR UPDATE",
+        "SELECT COUNT(A) + COUNT(DISTINCT B) INTO :X FROM T",
+        "SELECT A INTO :X FROM T WHERE B IS NULL",
+    ] {
+        let found = at("1.8", &[], sql);
+        check!(found.is_empty(), "{sql}: {found:?}");
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 /// The list of reserved words of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference,

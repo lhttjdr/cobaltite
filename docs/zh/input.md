@@ -369,6 +369,49 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 
 23 的 BOOLEAN 列在回答中写作 `true` 或 `false`。`PIC 9` 得到 1 或 0，`PIC X` 得到“a true or false value”（23 版指南 5.4；表 4-3 列出 `PIC 9(1)` 和 `PIC X(5)`），即 `TRUE` 或 `FALSE` 后补空格，与 BOOLEAN 到 CHAR(n) 的 CAST 一样；`PIC X` 太短时会停止，因为此时 CAST 是错误（SQL Language Reference 23，Boolean Data Type）。`VAR` 的其他外部数据类型对它会被拒绝，描述符也是，因为指南只讲了 C 的描述符的 BOOLEAN（9.18）。`EXEC SQL VAR ... IS BOOLEAN` 的宿主变量把 "TRUE"、"true" 和非 0 整数给作 TRUE，把 "FALSE"、"false" 和 0 给作 FALSE；其他值会停止（4.1.2.24）。表 4-2 没有给 BOOLEAN 长度和代码，所以 `BOOLEAN(n)` 和方法 4 中的 BOOLEAN 会被拒绝。回答的 `with` 中，`true` 和 `false` 按数据库的接受方式匹配文本：SQL Language Reference 23 表 2-6 的字面量（`true`、`yes`、`on`、`1`、`t`、`y` 及其对应值），不分大小写，以及数字。
 
+### Pro*COBOL 的 SQL 中的 SQL99
+
+Pro\*COBOL 某个版本的 SQL 就是同一发行版的 SQL Reference 中的 SQL。在 SQL Reference 8.0 至 26（`reference/oracle`）中检查了 SQL Language Reference 11.1 附录“Oracle and Standard SQL”（表 B-1 至 B-6：Core SQL:2003 和 SQL/Foundation:2003 的可选特性）中语法位于 `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` 或游标查询中的 41 个特性。用 `--strict` 和 `--sql oracle:V` 时，在最早有某个形式的发行版之前的 V 中报告该形式。从 11.1 起，如果它是 SQL99 新增的，没有 COMMON_PARSER=YES 时也报告（11.1 版指南“SQL99 Syntax Support”，2-8 和 14-13）。SQL99 新增的是指：在 SQL Reference 9.0.1 的表 B-1 或 B-2 中（Core SQL:1999，B-3 至 B-7），不在 SQL Reference 8.0 和 8.1.5 关于 SQL92 的说明中（Entry SQL，以及 8.1.5 的表 B-1，B-2），并且有自己的语法，而不是函数调用。测试是解析器的 `forms_of_sql99_of_pro_cobol`；各形式的页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 中。
+
+| 特性 | 形式 | 最早的发行版 | SQL99 新增 |
+| --- | --- | --- | --- |
+| E021-09 | `TRIM` | 8.1.5 | 否：SQL92 Transitional 7 |
+| E071-03、F302 | `EXCEPT`、`INTERSECT ALL`、`MINUS ALL` | 20 | 否 |
+| F051 | `DATE` 和 `TIMESTAMP` 字面量；`CURRENT_DATE`、`CURRENT_TIMESTAMP`、`LOCALTIMESTAMP` | 9.0 | 是 |
+| F052 | 间隔字面量 | 8.1.6 | 否：不是 Core SQL:1999 |
+| F201 | 转换为内置类型的 `CAST`（8.0 只能转换为集合类型，3-84） | 8.1.5 | 是 |
+| F221 | 作为 `INSERT` 和 `UPDATE` 的值的 `DEFAULT` | 9.0 | 是 |
+| F261 | 搜索型 `CASE` 8.1.6；简单 `CASE` 9.0；`NULLIF` 和 `COALESCE` 9.0 | 8.1.6、9.0 | 是；`NULLIF` 和 `COALESCE` 否，因为是函数调用 |
+| F312 | `MERGE`；只有 `WHEN MATCHED` 和 `WHEN NOT MATCHED` 之一，或带 `DELETE`，10.1 | 9.0、10.1 | 否 |
+| F411 | `AT TIME ZONE`、`AT LOCAL` | 9.0 | 否 |
+| F421 | `N'text'` | 8.0.5 | 否：SQL92 Intermediate 42 |
+| F471 | `VALUES` 中的标量子查询 8.1.7，作为表达式 9.0 | 8.1.7、9.0 | 是 |
+| F571 | `IS TRUE`、`IS FALSE` | 23 | 否 |
+| S111 | `ONLY` | 9.0 | 否 |
+| S151 | `IS OF` | 9.0 | 否 |
+| S161 | `TREAT` | 9.0 | 否 |
+| T121、T122 | `WITH` | 9.0 | 否 |
+| T431、T432 | `ROLLUP` 和 `CUBE` 8.1.5；`GROUPING SETS` 9.0 | 8.1.5、9.0 | 是 |
+| T611 | `OVER` | 8.1.6 | 是 |
+| T612 | `WITHIN GROUP` 9.0；`WIDTH_BUCKET` 9.0（9.0.1 表 B-2 中的 T612.b） | 9.0 | `WITHIN GROUP` 是；`WIDTH_BUCKET` 否，是函数 |
+
+任何发行版都没有，所以在所有版本中报告：E021-06，`SUBSTRING (... FROM ...)`（只有 `SUBSTR`），以及 E021-11，`POSITION (... IN ...)`（只有 `INSTR`）：11.1 的表 B-2，B-5，9.0.1 至 26 相同；E051-08，`FROM` 中以及 `UPDATE`、`DELETE` 和 `MERGE` 的表之后、表别名前的 `AS`（也是表 B-6 中 F312 和 F591 的例外）：8.0 至 26 的 `table_reference` 中 `t_alias` 前没有 `AS`。
+
+E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` 之前，因此不属于 COMMON_PARSER 所管的游标体：它与语句一起在 8.0.5 之前报告（“Starting with Pro\*COBOL 8.0”，8.0.5 版指南 8-5；Precompilers 1.8 没有 `HOLD`；测试 `versions_of_pro_cobol`）。
+
+连接，即 F041、F401、F402（`USING`）和 F403（10.1 的分区外连接，即连接中的 `PARTITION BY`：其 SQL Reference 的“What's New”第 xxxvi 页和 19-4），作为 SQL99 的连接报告（compatibility.md 的注 ¹⁵）：在 10.1 之后的 11.1 之前报告，从 11.1 起没有 COMMON_PARSER=YES 时报告。
+
+不报告的，因为 Oracle8 SQL Reference 8.0 已经有了，或者没有自己的语法：
+
+- T641，`UPDATE` 的 `SET (column, ...) = (subquery)`（语法图，4-543）。
+- F591，`FROM` 中的子查询（4-532）。
+- F281，模式为值的 `LIKE`，以及 `ESCAPE`（3-8）。
+- T631，只有一个元素的 `IN` 列表：`expr_list`（3-91）。
+- T441 和 T621：`ABS`、`CEIL`、`EXP`、`FLOOR`、`LN`、`MOD`、`POWER`、`SQRT`（3-18 至 3-24）；SQL:2003 中 T621 的 `WIDTH_BUCKET` 在 9.0.1 中是 T612.b，见上。
+- F831，带 `ORDER BY` 的 `FOR UPDATE`：“FOR UPDATE Clause”（4-503）列出了它“cannot be used with”的结构，其中没有 `ORDER BY`。只是没有说明，所以不报告。
+- F441、F442 和 F801，表达式的集函数、带 `DISTINCT` 的和带外部引用的；F481，`IS NULL`（8.1.5 表 B-1 中的 SQL92 Intermediate 48）；F561，完整的值表达式；F555，秒的小数部分，只在 9.0 的日期时间类型和字面量中，作为 F051 和在 `DECLARE TABLE` 中报告：都没有自己的语法。
+- E021-04 和 E021-05，`CHARACTER_LENGTH` 和 `OCTET_LENGTH`，Oracle 用 `LENGTH` 和 `LENGTHB` 代替（9.0.1 和 11.1 的表 B-2）：是函数调用，可能是用户自己的函数。
+
 ### 同一源文件的程序
 
 游标和已准备的语句可以由同一源文件中的所有程序使用，并且一个游标在其中只能声明一次。三种预编译器的文档都这样说明。如果查询带有宿主变量，在 `DECLARE` 所在程序以外的程序中执行 `OPEN` 会被拒绝（报错），因为没有说明此时指的是哪些宿主变量，除非 `OPEN` 带有 `USING`。`USING` 的宿主变量按一一对应给出查询中宿主变量的值，与 Db2 SQL Reference 中的 `DECLARE CURSOR` 相同；在条目中它们仍使用查询中的名字。
@@ -404,7 +447,7 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 |---|---|
 | `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、`SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT 和 ROLLBACK 关闭所有没有 WITH HOLD 的游标（5-11、14-11）。 |
-| `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。 |
+| `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。因此 SQL 语句中的名字只在这些数据项中查找：Declare Section 之外的同名数据项既不会使它有歧义，在嵌套程序中也不会遮蔽外层程序的 GLOBAL 数据项（2-17、2-18）。几个宿主变量共有的名字会被拒绝，Pro\*COBOL 也以 PCB-00224 "Ambiguously referenced variable" 拒绝它：必须写成 `GROUP.ITEM` 加以限定（4-17、4-18；8.0.5 到 26 的各版指南都相同）。默认值 NO 时，所有数据项都算。 |
 | `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
 | `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |
@@ -541,7 +584,7 @@ directives = ['DIALECT"OSVS"', 'USE"proj"']
 cobaltite check --dialect MF --directives 'DIALECT"OSVS" USE"proj"' PROG.cbl
 ```
 
-`DIRECTIVES"file"`、`DIR"file"` 和 `USE"file"` 在其所在之处读入一个指令文件。文件先在项目文件夹中找（命令行时为当前文件夹），再到环境变量 `COBDIR` 的文件夹中找；名字没有扩展名时先试 `.dir`。
+`DIRECTIVES"file"`、`DIR"file"` 和 `USE"file"` 在其所在之处读入一个指令文件。文件先在项目文件夹中找（命令行时为当前文件夹），再到环境变量 `COBDIR` 的文件夹中找；名字没有扩展名时先试 `.dir`。不知道文件夹时，例如没有外部指令而把分析作为库调用时，它们会被拒绝（HRCDRHCDIR74、HRCDRHCDIR2R；cobaltite-rules 中的测试 `micro_focus_rest_of_the_list`）。
 
 指令按 Micro Focus 手册（Visual COBOL 8.0 的 GUID-BC811861）的顺序生效，后面的覆盖前面的：
 
