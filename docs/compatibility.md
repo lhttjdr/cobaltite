@@ -334,7 +334,7 @@ Runs are refused, as `P64` sets `RTNCODE-SIZE"8"`. Tests: `micro_focus_64_bits` 
   dialects and versions for strict mode.
 
 Programs are executed by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85 standard only, see
-[below](#executing-programs). For Micro Focus 54 of the 57 rules are known. Programs which depend on
+[below](#executing-programs). For Micro Focus 60 of the 63 rules are known. Programs which depend on
 the others are refused, and a rule file can [add them](semantic-rules.md#run-time-rules).
 
 ### Numeric literals as arguments of CALL
