@@ -2330,12 +2330,12 @@ const MF_WITHOUT_EFFECT: &[&str] = &[
 /// 9EC23537, C3288F92, D6F1AAF8, E7281B1E, EB14ED6E and F244F86F; for the JVM ones GUID-1DEEB8CC, 49876D96, A042F670 and
 /// 8161C854; GUID-3D585817 for MANAGED-FNC-PARAM-BY.
 const MF_MANAGED: &[&str] = &[
-    "ILARRAYPROPERTY", "ILASSEMBLY", "ILCLR", "ILCOMPANY", "ILCONDITIONPARAM", "ILCOPYRIGHT", "ILCULTURE", "ILCUTPREFIX",
+    "DOTNET", "ILARRAYPROPERTY", "ILASSEMBLY", "ILCLR", "ILCOMPANY", "ILCONDITIONPARAM", "ILCOPYRIGHT", "ILCULTURE", "ILCUTPREFIX",
     "ILDELAYSIGN", "ILDESCRIPTION", "ILDOC", "ILDYNCALL", "ILEXPONENTIATION", "ILEXPOSEALPHA", "ILEXPOSEGROUP", "ILFILEVERSION",
     "ILGEN", "ILICON", "ILINCREMENTALBUILD", "ILKEYFILE", "ILKEYNAME", "ILMAIN", "ILMANIFEST", "ILNAMESPACE", "ILNATIVE",
     "ILNATIVERESOURCE", "ILNORMALIZENAMES", "ILOPTIMIZEDATA", "ILOUTPUT", "ILPARAMS", "ILPINVOKE", "ILPRODUCT",
     "ILPRODUCTVERSION", "ILREF", "ILRESOURCE", "ILSHOWPERFORMOVERLAP", "ILSMARTLINKAGE", "ILSMARTNEST", "ILSMARTRESTRICT",
-    "ILSMARTSERIAL", "ILSMARTTRIM", "ILSOURCE", "ILSTACKSIZE", "ILSTRINGLOAD", "ILTARGET", "ILTITLE", "ILTRADEMARK", "ILUSING",
+    "ILSMARTSERIAL", "ILSMARTTRIM", "ILSOURCE", "ILSTACKSIZE", "ILSTATIC", "ILSTRINGLOAD", "ILTARGET", "ILTITLE", "ILTRADEMARK", "ILUSING",
     "ILVERIFY", "ILVERSION", "JVMCLASSPATH", "JVMDECIMAL", "JVMGEN", "JVMTARGET", "MANAGEDFNCPARAMBY",
 ];
 
@@ -2611,6 +2611,12 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("SSRANGE", Some("3")) => Refused("as a reference modification could have the length 0"),
         ("SSRANGE" | "NOSSRANGE", _) => Effect::None,
         ("CALLFH", _) if is_plain => Effect::None,
+        // HRCDRHCDIR1N: without a name the handler is EXTFH, the default; ACUFH "is not supported".
+        ("CALLFH", Some("EXTFH")) => Effect::None,
+        ("CALLFH", Some("ACUFH")) => Refused("as its page says that it is not supported (HRCDRHCDIR1N)"),
+        ("CALLFH", Some(_)) => Refused("as files are handled here, not by a file handler which the program calls (HRCDRHCDIR1N)"),
+        ("AMODE", Some("24" | "31" | "64")) => Refused("as pointers are not kept in the formats of the mainframe here (HRCDRHCDIR9E)"),
+        ("COMP", Some("DISPLAY" | "PACKED" | "UNPACKED")) => Refused("as COMP items are binary here for Micro Focus (HRCDRHCDIR1Z)"),
         ("SQL", _) => open_esql(s),
         ("NOSQL", _) if is_plain => Effect::OpenEsql(None),
         // The pages INITPTR and FASTINIT: both are on by default, and DIALECT"MF" sets FASTINIT.

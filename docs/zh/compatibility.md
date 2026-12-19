@@ -842,6 +842,91 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 
 Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP08）：参数放在引号或括号中，两者相同，放在括号中时不能有空格；指令名前可以加 `/`，例如 `/NOTRUNC`，其他方言不认这种写法；固定格式和可变格式中 `$SET` 的 `$` 在第 7 列；`$SET` 行不能以句点结尾。`CONSTANT name` 接受括号中的 0 或正整数，或引号中的字符。`DEFINE name` 接受括号中带可选符号的整数、`TRUE` 或 `FALSE`，或引号中的字符（GUID-57C303C9），并把值交给 `>>DEFINE name AS PARAMETER`，值可以来自 `$SET`，也可以来自源程序之外的指令；这时 `TRUE` 和 `FALSE` 即 `B'1'` 和 `B'0'`。名字写在 `CONSTANT` 或 `DEFINE` 自己的括号中、没有名字、值既不在括号中也不在引号中，都会被拒绝。页面列出但这里没有规则实现的值，会连同理由一起拒绝：`SEQUENTIAL"ADVANCING"` 和 `"ANSI"`（HRCDRHCDIR5X 对这类文件只给了名字）。Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的列在 todo.md 中。
 
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，157 个接受，47 个部分拒绝，73 个整个拒绝。每个被拒绝的形式都给出原因，只有下面列出的 21 个形式例外，它们这里还没有规则。
+
+测试方法：
+
+- 每个指令都用 `cobaltite check --dialect MF --directives "…"` 在一个小程序上跑过，也放进 `$SET` 跑过，两种方式结果相同。
+- 测试的形式有：不带值的形式、`NO` 形式、一个典型值，以及页面参数中列出的每个值，共 800 个形式。
+- `crates/cobaltite-rules/tests/mf_directives.rs` 每个指令一行，写明页 ID、结论、被拒绝的形式和被接受的形式。
+
+整个拒绝（除 `NO` 形式外的所有形式）：
+
+- 33 个用于 .NET 和 JVM 代码，Cobaltite 不生成这种代码：`DOTNET`、`ILSTATIC` 和另外 31 个 `IL…` 指令。
+- 另外 40 个，原因见本节或 `options.rs` 的测试：
+
+| 指令 | 页 | 指令 | 页 |
+|---|---|---|---|
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
+| `AMODE` | HRCDRHCDIR9E | `JAPANESE` | HRCDRHCDIR8V |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `LIBRARIAN` | HRCDRHCDIR8W |
+| `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NATIVE-FLOATING-POINT` | HRCDRHCDIRBD |
+| `CMPR2` | HRCDRHCDIR8K | `NCHAR` | HRCDRHCDIR4J |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `NLS` | HRCDRHCDIR4L |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `ODOOSVS` | HRCDRHCDIR8Z |
+| `DB2` | HRCDRHCDIR7Z | `OLDCOPY` | HRCDRHCDIR90 |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DG` | HRCDRHCDIR2O | `OUTDD` | HRCDRHCDIR4Z |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PANVALET` | HRCDRHCDIR93 |
+| `FASTCALL` | HRCDRHCDIR30 | `PCOMP` | HRCDRHCDIRC1 |
+| `FCDREG` | HRCDRHCDIR34 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `HOSTARITHMETIC` | HRCDRHCDIR8C | `RWHARDPAGE` | HRCDRHCDIR5T |
+| `HOSTFD` | HRCDRHCDIR8S | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `INDD` | HRCDRHCDIR3O | `USE` | HRCDRHCDIR74 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB` | HRCDRHCDIR78 |
+| `ISO2002` | HRCDRHCDIR3V | `WB2` | HRCDRHCDIR79 |
+| `IXNLSKEY` | HRCDRHCDIR3W | `WB3` | HRCDRHCDIR7A |
+
+部分拒绝（某些值，或默认开启的指令的 `NO` 形式）：
+
+| 指令 | 页 | 拒绝的形式 |
+|---|---|---|
+| `ALPHASTART` | HRCDRHCDIR15 | 不带值 |
+| `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
+| `ARITHMETIC` | HRCDRHCDIR1A | `"OSVS"` |
+| `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、用户自己的处理程序 |
+| `CALLSORT` | HRCDRHCDIR1P | 不带值 |
+| `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`、`"ILZERO"` |
+| `COMP` | HRCDRHCDIR1Z | 不带值、`"DISPLAY"`、`"PACKED"`、`"UNPACKED"` |
+| `CURRENT-DATE` | HRCDRHCDIR2C | 不带值、`"DDMMYY"` |
+| `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
+| `DBCS` | HRCDRHCDIR2I | 不带值 |
+| `DBSPACE` | HRCDRHCDIR2J | `"MIXED"` |
+| `DE-EDIT` | HRCDRHCDIR2K | 不带值、`"1"`、`"3"` |
+| `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"21"` |
+| `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"1"`、`"3"` 到 `"6"`、`"8"` 到 `"21"` |
+| `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
+| `LINKALIAS` | HRCDRHCDIR0Z | 不带值、`"PARAMDISJOINT"`、`"NONE"` |
+| `LITVAL-SIZE` | HRCDRHCDIR47 | 不带值、`"8"` |
+| `LOCKTYPE` | HRCDRHCDIR4A | 不带值、`"1"` |
+| `OOCTRL` | HRCDRHCDIR4U | `-F` |
+| `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
+| `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`、`"NORMAL"`、`"REQUIRED"` |
+| `RM` | HRCDRHCDIR5R | `"BEEP"` |
+| `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
+| `SSRANGE` | HRCDRHCDIR6Q | `"3"` |
+| `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
+| `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`、`"3"` |
+| `SYMBSTART` | HRCDRHCDIR6W | 不带值、`"0"` |
+| `XOPEN` | HRCDRHCDIR7E | `"1"`，其页面上没有这个级别 |
+| 另外 18 个 | | 只有 `NO` 形式，见下一个列表 |
+
+没有给出原因就拒绝，因为这里还没有规则（todo.md 中列为待办）：
+
+- 默认开启的指令的 `NO` 形式：`NOALTER`（HRCDRHCDIR16）、`NOBWZSTAR`（1L）、`NOCANCEL`（CF）、`NOCANCELLBR`（1Q）、`NOCHECKDIV`（1U）、`NOCOBOLDIR`（1Y）、`NOCONVSPACE`（26）、`NOCSI`（2A）、`NODETECT-LOCK`（2N）、`NOFASTSORT`（32）、`NOFCD3`（8P）、`NOIOCONV`（3U）、`NOKEYCHECK`（3Z）、`NOPARAMCOUNTCHECK`（51）、`NOPRESERVECASE`（C9）、`NOQUAL`（5B）、`NOQUALPROC`（5C）、`NOREWRITE-LS`（5Q）、`NOTERMPAGE`（6Y）。
+- 不带值的 `COMP`（HRCDRHCDIR1Z）。
+- `SWITCH-TYPE"2"`，即 ISO 2002 中由运行单元共享的开关（HRCDRHCDIR6V）。
+
+另有 51 个页面不允许的形式被拒绝，也不给原因，这是正确的。例如：缺少必需值的指令，如 `ARITHMETIC` 或 `DIALECT`；页面上没有的值，如 `MFSYNC"1"` 或 `RTNCODE-SIZE"8"`。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` 和 `REMOVE` 不带单词时，命令报错终止。
+
+这次测试带来的修改：
+
+- 默认值 `CALLFH"EXTFH"` 原先被拒绝，现在与不带值的 `CALLFH` 一样被接受。
+- 默认值 `NOILSTATIC` 和 `NODOTNET` 原先被拒绝，现在被接受；`ILSTATIC` 和 `DOTNET` 与其他 `IL…` 指令一样，以用于 .NET 和 JVM 代码为由拒绝。
+- 以下形式现在给出原因：`CALLFH` 的其他值，`AMODE"24"`、`"31"` 和 `"64"`，以及 `COMP"DISPLAY"`、`"PACKED"` 和 `"UNPACKED"`。
+
 严格模式下，`FLAG"OSVS"`、`FLAG"DOSVS"` 或 `FLAG"VSC2"` 加上 `FLAGAS"S"` 或 `"E"`（`DIALECT"OSVS"`、`"DOSVS"` 和 `"VSC21"` 到 `"VSC24"` 也会设置它们）会报告手册标为其他方言的语法，例如对 OS/VS COBOL 而言的 `EVALUATE` 或 `CALL` 的 `BY VALUE`（HRLHLHNOTN），范围是全部四个部、报表编写器、内部函数，以及 `COPY` 和 `REPLACE` 的 `LEADING` 与 `TRAILING`；省略的部分（如环境部）也会报告。省略的部分在它前面的词处报告（如缺少的句点），或在源程序的第一个词处报告。检查的是放入了拷贝簿的源程序，所以在 `COPY` 之前省略的标题，除非拷贝簿里有，否则会被报告；只有找不到拷贝簿时才无法得知，这时报告的是缺少的拷贝簿。`FLAG"ANS85"`、`"COBOL370"`、`"OS390"`、`"ENTCOBOL"`、`"ISO2002"` 和 `"MF"` 加上 `FLAGAS"S"` 或 `"E"` 按框上的图标报告（HRLHLHNOTN）：ANS85 有带图标 `ANS85` 的部分；COBOL370 有这些以及 `VSC2` 和 `COB370`，OS390 再加 `OS390`，ENTCOBOL 再加 `ENT`；ISO2002 有 `ANS85` 和 `ISO2002`；MF 全有，因为“只为自己的 COBOL 环境开发时可以使用任何功能”（Net Express 4.0 的 lrfrnt），所以框里的东西它都不报告。`FLAG"ANS74"` 报告框里的一切，因为没有框的是 1974 年标准的。FLAG 页面也列出的 `FLAG"BS2000"`、`"MVS"` 和 `"SAA"`（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR39，两版相同）什么都不报告：没有代表它们的图标，手册也没说它们标记什么。因此 `UNEQUAL` 除 MF 外都报告，`CALL` 的 `BY VALUE` 对 ANS85 和 ISO2002 报告，`SET ... TO FALSE` 对 ANS85、COBOL370 和 OS390 报告。语法里每个标记都带有其框的图标，或其页面上方图标行的图标；有些是在其他版本里找到的（行内 `PERFORM` 在 Object COBOL 4.1 中有框，`END-UNSTRING` 在 HRLHLHPDFC0B 的语法图中）。有 4 个标记没有图标，所以它们所标的内容对这些方言不报告：数据描述项的 `VOLATILE` 和 `INITIALIZE ONLY`（任何版本都没有框），以及 `END-DELETE`（两个标记，只有一条规则带图标 `ANS85`）；查过的是 Enterprise Developer 和 Visual COBOL 3.0 到 11.0、Net Express 3.0 到 4.0、Server Express 1.0 到 5.0 以及 Object COBOL 4.1。原先语法里没有单独部分对应的框，现在都有了自己的部分，带着框的图标：`COPY` 中命名拷贝簿或库的字面量（`OSVS`、`VSC2`、`XOPEN`、`MF`）和 `SUPPRESS`（`OSVS`、`VSC2`、`MF`）；`BLANK WHEN` 的 `ZEROS` 和 `ZEROES`（GUID-BAE7479C、HRLHLHPDF404）；带 `DEPENDING` 而没有下界的 `OCCURS`，以及重复的 `INDEXED BY`；`COMP-5` 和 `COMPUTATIONAL-5`（GUID-2A637728）；`GOBACK`（HRLHLHPDF912IMG，14 个版本中是同一张图；`GIVING` 只有 `MF`）；过程部或节中第一个段落之前的语句（还有 `ISO2002`）；所有单位的 `ID` 标题（HRLHLHPDFX01）；以及 `ACCEPT ... FROM` 或 `DISPLAY ... UPON` 之后代替助记名的功能名，即 `SPECIAL-NAMES` 没有定义的名字，由于语法把两者当作同一个名字，这根据程序其他部分判断（`OSVS`、`VSC2`、`MF`）。这些都带 `OSVS`、`VSC2` 和 `MF`，所以对 ANS85 和 ISO2002 报告，第一个段落之前的语句只对 ANS85 报告。`COMP` 和 `COMPUTATIONAL` 与 `COMP-5` 在同一个框里，但 1974 年和 1985 年的标准都有它们，所以把这个框看作错误，它们不加标记。过程部标题中的 `RETURNING` 也不加标记：它的框（GUID-429DB6B2，有它的 18 个版本中是同一张图）上的图标读作 `RM`、`ENTCOBOL`、`VSC2`、`OSVS`、`OS390` 和 `MVS`，不是图例中的图标。省略配置节、`SOURCE-COMPUTER` 或 `OBJECT-COMPUTER`，或者省略它们的条目，框为 `ANS85` `OSVS`（GUID-D063F048、HRLHLHPDF203IMG、HRLHLHDEBU01IMG）；`IF` 条件后的 `THEN` 框为 `OSVS` `ANS85`（GUID-49AC93D0）。这些方言都有 `ANS85`，所以只有 `FLAG"ANS74"` 报告它们。不带过程名、等待 `ALTER` 的 `GO TO` 也一样：它的框带 `ANS85`、`OSVS`、`VSC2`、`COB370` 和 `ENT`（HRLHLHPDF913IMG）。1974 年标准也有这种写法，但 FLAG 按框来报告，而记法把不属于该标准的都放进框里。`reference/micro-focus/boxes/boxes.all.tsv` 的 953 行中，`marked.tsv` 的 586 行就是全部的框；其余 367 行是 13 张不是语法的图和 353 张图（354 行）没有框，2026-12-17 已逐张重看。其中 48 个当时没有标记的框，上面三处现在有了标记，其余的此前已加上，或者是本节写明不需要标记的。`DECLARATIVES` 之后不在节中的语句和段落带 `ISO2002`、`OSVS`、`VSC2` 和 `MF`（HRLHLHPDF601），所以对 ANS85 报告，位置是 `END DECLARATIVES` 的句点。省略标题的说明节带 `OSVS` 和 `VSC2`（HRLHLHRWRI23）；Micro Focus 可以使用任何功能，所以接受它，对 ANS85 和 ISO2002 在 `USE` 前面的句点处报告。下面根据程序其他部分判断的内容，对这些方言也按各自框的图标报告：作为下标的算术表达式（`ISO2002`、`MF`；没有 `REPOSITORY` 段落时——它只有 `ISO2002`——带括号的名字是表）、索引名之后的数据名（`MF`）、`READ`（`ISO2002`、`MF`）和 `START`（`MF`）中的拆分键、`CALL` 中的过程指针（`MF`、`COB370`）、顺序文件的 `NOT INVALID KEY` 和 `END-WRITE`（`MF`）、行顺序文件（`MF`、`XOPEN`）、相对文件或索引文件的 `RECORDING MODE`（`MF`）、排序文件的 `EXTERNAL`、`DYNAMIC` 和 `FILE STATUS`（`MF`），以及报表文件的 `RECORDING MODE`、`DATA RECORDS` 和 `LABEL` 中的数据名（`OSVS`；`OSVS` 和 `MF`；`OSVS`）。已被报告的语法里面的内容不再重复报告。数据名的相对下标带 `ANS85`（GUID-651DDF89），这些方言都有。程序或其他单位的 `ID`（代替 `IDENTIFICATION`）只对 ANS85 和 ISO2002 报告：它的框带 `OSVS`、`VSC2` 和 `MF`（HRLHLHPDZ113IMG、GUID-B2F1DD02、HRLHLHPDFX01）。`ACCEPT ... FROM` 之后的 `COMMAND-LINE`、`ARGUMENT-NUMBER` 和 `ARGUMENT-VALUE` 对 OSVS、DOSVS 和 VSC2 报告，图标为 `MF` 和 `XOPEN`：那里功能名的框带 `OSVS`、`VSC2` 和 `MF`，但这些名字不在 OS/VS COBOL 和 VS COBOL II 的功能名表中（HRLHLHPDF205），关于它们的规则带 `MF` 和 `XOPEN`（HRLHLHPDF801）。`DISPLAY ... UPON` 之后的 `ARGUMENT-NUMBER`、`COMMAND-LINE`、`ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE` 也是这样，它们的规则带 `MF`，或带 `MF` 和 `XOPEN`（HRLHLHPDF80D）。文件描述项的 `THREAD-LOCAL` 是 `MF`，因为它自己的页面（HRLHLHPDF40O）、书写格式 3 和相关规则都是 `MF`，尽管书写格式 1 的语法图标的是 `ANS85`（所有版本都是同一张图）。Micro Focus 在 `OSVS`、`DOSVS` 或 `VSC2` 下也接受框（在记录键之后）没有放置的位置上的 `PASSWORD`，因为在那里它是注释（HRLHLHPDF209）。`FLAG"SAA"`、`"MVS"` 和 `"BS2000"` 没有图标，也没有手册列出 `FLAG"XOPEN"`，所以它们加上 `FLAGAS"S"` 或 `"E"` 会被拒绝。`FLAGSTD` 报告不属于 1985 年标准指定级别和可选模块的语法，加上 `O` 时还报告其废弃元素（HRCDRHCDIR3E）；只要它的报告不是错误，就不改变任何东西，`DIALECT"ANS85"` 就是这样，它同时设定 `NOFLAGAS`。加上 `FLAGAS"S"` 或 `"E"` 并选高级子集 `FLAGSTD"H"` 时，它按取自标准本身的标记（ANSI X3.23-1985 各模块的元素表和附录 C 的废弃元素列表）报告：没有 `R` 时的报表编写器；没有 `D1` 时的调试模块，没有 `D2` 时其第 2 级的 `USE FOR DEBUGGING ON ALL REFERENCES OF`；没有 `S1` 时的段号，没有 `S2` 时的 `SEGMENT-LIMIT`；有 `O` 时的废弃元素（`AUTHOR` 到 `SECURITY` 各段落、`MEMORY SIZE`、`RERUN`、`MULTIPLE FILE TAPE`、`LABEL RECORDS`、`VALUE OF`、`DATA RECORDS`、`ALTER`、`ENTER`、没有过程名的 `GO TO`、`REVERSED`、带字面量的 `STOP`，以及分段模块和调试模块）；还有不属于标准、手册标框而没有 ANS85 图标的语法，例如第一个段落之前的语句或源文件中的第二个程序。Micro Focus 到 12 级为止有通信模块（参见 [communication.md](communication.md)）；没有 `C1` 时报告其元素，没有 `C2` 时报告第 2 级的元素，例如 `ENABLE`、`DISABLE`、`PURGE` 和 `RECEIVE SEGMENT`，有 `O` 时报告 `ENABLE` 和 `DISABLE` 的 `KEY` 短语。不是语法中的语法的废弃元素不报告：双字符替换、用于数值项的 `ALL` 字面量、调试行和 `DEBUG-ITEM`。选中级子集 `FLAGSTD"I"` 时，它还报告必需模块的第 2 级元素：算术表达式，条件之间的 `AND`、`OR` 和 `NOT`，符号条件，限定，引用修改，表意常量和字面量前的 `ALL`，66 级和 88 级条目，带 `DEPENDING` 或 `KEY` 的 `OCCURS`，`ACCEPT FROM`、`COMPUTE`、`CORRESPONDING`、`DISPLAY UPON` 和 `WITH NO ADVANCING`、`DIVIDE REMAINDER`、`EVALUATE`、`INITIALIZE`、`INSPECT CONVERTING`、`PERFORM VARYING` 和 `WITH TEST`、`SEARCH`、设为 `TRUE` 的 `SET`、`STRING`、`UNSTRING`；嵌套程序、`END PROGRAM`、`COMMON`、`INITIAL`、`EXTERNAL`、`GLOBAL`、调用标识符的 `CALL`、`BY REFERENCE`、`BY CONTENT`、`ON OVERFLOW`、`ON EXCEPTION`、`CANCEL`；`OPTIONAL`、`RESERVE`、`PADDING`、`RECORD DELIMITER`、动态存取、替换键、`SAME RECORD AREA`、`LINAGE` 和 `LINAGE-COUNTER`、带范围的 `BLOCK` 和 `RECORD VARYING`、带 `NO REWIND`、`LOCK` 或 `REMOVAL` 的 `CLOSE` 和 `OPEN`、`OPEN EXTEND`、`READ NEXT`、`READ KEY`、`START`、针对多个文件或 `EXTEND` 的 `USE`、带助记名或 `END-OF-PAGE` 的 `WRITE`；以及带库名或 `REPLACING` 的 `COPY` 和 `REPLACE`。属于多个模块的元素，例如在顺序、相对和索引 I-O 中为第 2 级、在排序合并中为第 1 级的 `RECORD VARYING`，只在字符串一个都没有选时才报告，因为语法不知道文件的组织。只限制数量或含义的第 1 级规则不报告：三层下标、`INSPECT` 各短语只有一个操作数、`ACCEPT` 和 `DISPLAY` 只传送一次、`MOVE` 的反编辑、嵌套的 `REDEFINES`、`IF` 中只有无条件语句，以及单词的续行。选最小子集 `FLAGSTD"M"` 时，除第 2 级元素外，它还报告只属于该子集缺少的模块的语法：相对 I-O 和索引 I-O 的 `ORGANIZATION RELATIVE` 和 `INDEXED`、`RELATIVE KEY`、`RECORD KEY`、随机存取、`DELETE` 和 `INVALID KEY`；排序合并的排序合并文件描述、`SAME SORT AREA`、`SORT`、`MERGE`、`RELEASE` 和 `RETURN`；以及源文本处理的 `COPY`；不是 `M`、`I`、`H` 之一加上每个可选模块至多一个级别和 `O` 的字符串会被拒绝。`FLAGMIG` 只给出警告（HRCDRHCDIR8Q）。`FLAGCD` 报告与 `FLAG` 的方言冲突的指令设定，Object COBOL 4.1 和 Server Express 1.0 到 4.0 SP2（级别 12 及以下）的指令手册中有它，Reuze 6.0d 的手册和 Enterprise Developer、Visual COBOL 5.0 到 11.0 的目录中没有；各级别如何处理见下文。`COPY` 的格式 2 到 4 是日立和富士通的语法，Enterprise Developer 和 Visual COBOL 从 5.0 起才有（HRLHLHCOMP02），任何版本中都没有框和图标，所以 `FLAG` 的方言都不报告它们；3.0 和 4.0、Net Express 3.0 到 4.0、Server Express 2.0 到 4.0 和 Object COBOL 4.1 只有格式 1。除了这里的手册，还查过（2026-12-17）：在网上搜索 "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" 和 "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive"；搜到的 microfocus.com 页面由脚本填充，下载下来没有内容，Wayback Machine 当时无法访问。
 
 Micro Focus 某一级别有哪些指令，取自其手册。`LANGLEVEL`（Visual COBOL 11.0 的 HRCDRHCDIR4E）列出了各级别的产品：12 是 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1，13 至 18 是 Net Express 5.1 WS2 至 Visual COBOL 和 Enterprise Developer 2.2 Update 2，19 是它们的 3.0 和 4.0，20 是 5.0，21 是 6.0 和 7.0，22 是 8.0 和 9.0，23 是 10.0，24 是 11.0。级别 12 及以下用 Object COBOL 4.1 和 Server Express 1.0、2.0、2.2 SP1、4.0 SP2 的指令手册（cyadir，按每个指令的标题，共 317 个名字）；级别 20 至 24 用这些版本的 Visual COBOL 和 Enterprise Developer 的目录（`mf-toc.html`），级别 24 还用其指令页面。一个级别具有其任一产品所具有的。使用低于 24 的 `--dialect MF:n` 时，直接给出的指令（在 `$SET` 中或来自源程序之外）如果该级别的手册中没有，就会被拒绝，理由中写明是哪些手册。有 212 个指令并非所有手册都有（`crates/cobaltite-rules/src/options.rs` 中的 `MF_LEVELS`），例如从 6.0（级别 21）起才有的 `DPC-IN-DATA`，以及级别 12 及以下的手册中都没有的 `INITPTR`、`ACU` 和 `RTNCODE-TYPE`。级别 16 至 19 用 amc.rocketsoftware.co.jp 上的指令列表（HRCDRHCDIR0W）：16 用 Enterprise Developer 2.1 和 2.2 的，17 用 2.2 Update 1 的，18 用 2.2 Update 2 和 2.3 的，19 用 Visual COBOL 和 Enterprise Developer 3.0、4.0 的（`MF_LEVELS_16_TO_19`，2026-12-17）。这些列表漏掉了一些指令，例如 2.2 Update 1 及以前的所有 IL 指令和 4.0 的 `DISPSIGN`，所以如果某个指令自己的页面（其在 Visual COBOL 11.0 中的 ID）在其中某个产品的站点上存在，它也算作该级别的指令；有这种 ID 的 101 个指令都这样查过。如果更改列表（Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0）说某个指令是在晚于有列表的那个产品中新增的，就从那个产品算起：`NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从级别 18 的 2.3 Update 2 起（第 72 页）。因此 `ILPARAMS` 在 16 被拒绝、在 17 不被拒绝，`EOF-1A` 在 17 被拒绝、在 18 不被拒绝，`DISPSIGN` 在 18 被拒绝、在 19 不被拒绝；级别 12 及以下手册中的 `TRUNCALLNAME` 在 2.1 至 2.3 的列表中有，在 3.0 和 4.0 的列表中没有。级别 13 至 15（Net Express 5.1 WS2 至 6.0 SP1、Visual COBOL R1）的指令列表这里没有：这里的 Net Express 3.0 至 6.0 和 Server Express 4.0 至 6.0 的手册中都没有，只有级别 12 的 Server Express 4.0 SP2 有；Wayback Machine（其 CDX，2026-12-17）中 `sx50` 和 `sx40sp2` 有 `cy…` 页但没有 `cyadir.htm`，`sx40` 和 `sx60` 只有目录（`cytocc.htm`，`sx40` 还有 `cypubb.htm`），`nx31`、`nx40`、`nx51`、`nx60` 和 `sx40sp1` 没有，supportline.microfocus.com 的 `nx50` 和 `sx51` 则返回 "Temporarily Offline"。所以这三个级别的指令是从两头推定的：如果级别 12 及以下的手册和级别 16 的列表都有某个指令，就认为它存在，否则拒绝，拒绝理由中写明这是推定。`DIALECT` 等所设置的指令不这样检查，因为它们的列表取自 11.0 的页面。级别 24 和不带级别时，指令就是这些页面上的，页面本身说明哪些不支持。`MF` 和 `MFLEVEL` 是 `LANGLEVEL` 的旧名字，仍然可以使用。

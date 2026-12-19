@@ -842,6 +842,91 @@ Micro Focus では、指令はソースの外からも来ます。順序はそ�
 
 Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUCHCOMP08）：パラメータは引用符か括弧に入れ、どちらも同じです。括弧の中には空白を入れられません。指令名の前に `/` を付けられ（例：`/NOTRUNC`）、ほかの方言ではこれは解されません。固定形式と可変形式では `$SET` の `$` は 7 桁目です。`$SET` の行はピリオドで終われません。`CONSTANT name` は括弧に入れた 0 か正の整数、または引用符に入れた文字を取ります。`DEFINE name` は括弧に入れた符号付きでもよい整数、`TRUE` か `FALSE`、または引用符に入れた文字を取り（GUID-57C303C9）、その値を `>>DEFINE name AS PARAMETER` に与えます。値は `$SET` からでも、ソースの外の指令からでも来ます。このとき `TRUE` と `FALSE` は `B'1'` と `B'0'` です。`CONSTANT` や `DEFINE` 自身の括弧に名前を書いたもの、名前がないもの、値が括弧にも引用符にも入っていないものは拒否します。ページに挙がっていても、ここにそれを行う規則がない値は、理由を付けて拒否します：`SEQUENTIAL"ADVANCING"` と `"ANSI"`（HRCDRHCDIR5X はそのようなファイルの名前しか述べていません）。Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
 
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、157 個は受け付け、47 個は一部を拒否、73 個は全体を拒否します。拒否される形式にはすべて理由が付きます。例外は下に挙げる 21 個の形式で、これらにはまだ規則がありません。
+
+テストの方法：
+
+- 各指令を小さなプログラムに対して `cobaltite check --dialect MF --directives "…"` で与え、`$SET` でも与えました。どちらも結果は同じでした。
+- テストした形式は、値なしの形式、`NO` 形式、典型的な値 1 つ、およびページのパラメーターに挙げられたすべての値で、合計 800 個です。
+- `crates/cobaltite-rules/tests/mf_directives.rs` には指令ごとに 1 行あり、ページ ID、結論、拒否される形式、受け付ける形式を記しています。
+
+全体を拒否（`NO` 形式以外のすべて）：
+
+- 33 個は .NET と JVM のコード用で、Cobaltite はこれを生成しません：`DOTNET`、`ILSTATIC` とほか 31 個の `IL…` 指令。
+- ほかの 40 個。理由はこの節または `options.rs` のテストにあります：
+
+| 指令 | ページ | 指令 | ページ |
+|---|---|---|---|
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
+| `AMODE` | HRCDRHCDIR9E | `JAPANESE` | HRCDRHCDIR8V |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `LIBRARIAN` | HRCDRHCDIR8W |
+| `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NATIVE-FLOATING-POINT` | HRCDRHCDIRBD |
+| `CMPR2` | HRCDRHCDIR8K | `NCHAR` | HRCDRHCDIR4J |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `NLS` | HRCDRHCDIR4L |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `ODOOSVS` | HRCDRHCDIR8Z |
+| `DB2` | HRCDRHCDIR7Z | `OLDCOPY` | HRCDRHCDIR90 |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DG` | HRCDRHCDIR2O | `OUTDD` | HRCDRHCDIR4Z |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PANVALET` | HRCDRHCDIR93 |
+| `FASTCALL` | HRCDRHCDIR30 | `PCOMP` | HRCDRHCDIRC1 |
+| `FCDREG` | HRCDRHCDIR34 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `HOSTARITHMETIC` | HRCDRHCDIR8C | `RWHARDPAGE` | HRCDRHCDIR5T |
+| `HOSTFD` | HRCDRHCDIR8S | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `INDD` | HRCDRHCDIR3O | `USE` | HRCDRHCDIR74 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB` | HRCDRHCDIR78 |
+| `ISO2002` | HRCDRHCDIR3V | `WB2` | HRCDRHCDIR79 |
+| `IXNLSKEY` | HRCDRHCDIR3W | `WB3` | HRCDRHCDIR7A |
+
+一部を拒否（一部の値、またはデフォルトでオンの指令の `NO` 形式）：
+
+| 指令 | ページ | 拒否する形式 |
+|---|---|---|
+| `ALPHASTART` | HRCDRHCDIR15 | 値なし |
+| `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
+| `ARITHMETIC` | HRCDRHCDIR1A | `"OSVS"` |
+| `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、ユーザー独自のハンドラー |
+| `CALLSORT` | HRCDRHCDIR1P | 値なし |
+| `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`、`"ILZERO"` |
+| `COMP` | HRCDRHCDIR1Z | 値なし、`"DISPLAY"`、`"PACKED"`、`"UNPACKED"` |
+| `CURRENT-DATE` | HRCDRHCDIR2C | 値なし、`"DDMMYY"` |
+| `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
+| `DBCS` | HRCDRHCDIR2I | 値なし |
+| `DBSPACE` | HRCDRHCDIR2J | `"MIXED"` |
+| `DE-EDIT` | HRCDRHCDIR2K | 値なし、`"1"`、`"3"` |
+| `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` ～ `"6"`、`"8"` ～ `"21"` |
+| `IDXFORMAT` | HRCDRHCDIR3N | 値なし、`"1"`、`"3"` ～ `"6"`、`"8"` ～ `"21"` |
+| `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
+| `LINKALIAS` | HRCDRHCDIR0Z | 値なし、`"PARAMDISJOINT"`、`"NONE"` |
+| `LITVAL-SIZE` | HRCDRHCDIR47 | 値なし、`"8"` |
+| `LOCKTYPE` | HRCDRHCDIR4A | 値なし、`"1"` |
+| `OOCTRL` | HRCDRHCDIR4U | `-F` |
+| `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
+| `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`、`"NORMAL"`、`"REQUIRED"` |
+| `RM` | HRCDRHCDIR5R | `"BEEP"` |
+| `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
+| `SSRANGE` | HRCDRHCDIR6Q | `"3"` |
+| `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
+| `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`、`"3"` |
+| `SYMBSTART` | HRCDRHCDIR6W | 値なし、`"0"` |
+| `XOPEN` | HRCDRHCDIR7E | `"1"`（ページにないレベル） |
+| ほか 18 個 | | `NO` 形式のみ、次のリストを参照 |
+
+理由なしで拒否。ここにまだ規則がないためです（todo.md に未解決として記載）：
+
+- デフォルトでオンの指令の `NO` 形式：`NOALTER`（HRCDRHCDIR16）、`NOBWZSTAR`（1L）、`NOCANCEL`（CF）、`NOCANCELLBR`（1Q）、`NOCHECKDIV`（1U）、`NOCOBOLDIR`（1Y）、`NOCONVSPACE`（26）、`NOCSI`（2A）、`NODETECT-LOCK`（2N）、`NOFASTSORT`（32）、`NOFCD3`（8P）、`NOIOCONV`（3U）、`NOKEYCHECK`（3Z）、`NOPARAMCOUNTCHECK`（51）、`NOPRESERVECASE`（C9）、`NOQUAL`（5B）、`NOQUALPROC`（5C）、`NOREWRITE-LS`（5Q）、`NOTERMPAGE`（6Y）。
+- 値なしの `COMP`（HRCDRHCDIR1Z）。
+- `SWITCH-TYPE"2"`。ISO 2002 の、実行単位で共有されるスイッチです（HRCDRHCDIR6V）。
+
+ページが許さない 51 個の形式も理由なしで拒否されますが、これは正しい動作です。例：必要な値のない指令（`ARITHMETIC`、`DIALECT` など）、ページにない値（`MFSYNC"1"`、`RTNCODE-SIZE"8"` など）。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は語がないとコマンドがエラーで終わります。
+
+このテストで変えたこと：
+
+- デフォルトの `CALLFH"EXTFH"` は拒否されていましたが、値なしの `CALLFH` と同じく受け付けるようになりました。
+- デフォルトの `NOILSTATIC` と `NODOTNET` は拒否されていましたが、受け付けるようになりました。`ILSTATIC` と `DOTNET` は、ほかの `IL…` 指令と同じく .NET と JVM のコード用として拒否します。
+- 次の形式に理由が付くようになりました：`CALLFH` のほかの値、`AMODE"24"`、`"31"`、`"64"`、`COMP"DISPLAY"`、`"PACKED"`、`"UNPACKED"`。
+
 厳格モードでは、`FLAG"OSVS"`、`FLAG"DOSVS"` または `FLAG"VSC2"` と `FLAGAS"S"` または `"E"`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"` もこれらを設定します）は、マニュアルがほかの方言のものとして囲む構文を、四つの部すべて、報告書作成機能、組み込み関数、`COPY` と `REPLACE` の `LEADING` と `TRAILING` で報告します。たとえば OS/VS COBOL に対する `EVALUATE` や `CALL` の `BY VALUE` です（HRLHLHNOTN）。省略されたもの（環境部など）も報告します。省略されたものはその前の語（欠けている終止符など）、またはソースの最初の語で報告します。検査するのはコピーブックを展開したソースなので、`COPY` の前で省略された見出しは、コピーブックにもなければ報告されます。コピーブックが見つからない場合だけはわからず、そのときは見つからないコピーブックが報告されます。`FLAG"ANS85"`、`"COBOL370"`、`"OS390"`、`"ENTCOBOL"`、`"ISO2002"`、`"MF"` と `FLAGAS"S"` または `"E"` は、枠のアイコンによって報告します（HRLHLHNOTN）。ANS85 はアイコン `ANS85` のものを持ち、COBOL370 はそれに `VSC2` と `COB370`、OS390 はさらに `OS390`、ENTCOBOL はさらに `ENT` を持ちます。ISO2002 は `ANS85` と `ISO2002` を持ちます。MF はすべてを持ちます。「自分の COBOL 環境専用に開発する場合はどの機能も使える」（Net Express 4.0 の lrfrnt）からで、枠のものは何も報告しません。`FLAG"ANS74"` は枠のものをすべて報告します。枠のないものは 1974 年の規格のものだからです。FLAG のページが挙げる `FLAG"BS2000"`、`"MVS"`、`"SAA"`（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR39、両版同じ）は何も報告しません。これらを表す記号がなく、何にフラグを付けるかもマニュアルにないからです。そのため `UNEQUAL` は MF 以外のすべてで、`CALL` の `BY VALUE` は ANS85 と ISO2002 で、`SET ... TO FALSE` は ANS85、COBOL370、OS390 で報告されます。文法の各マークには枠のアイコン、またはページ上のアイコンだけの行のアイコンがあります。いくつかはほかの版で見つかりました（インライン `PERFORM` は Object COBOL 4.1 で枠付き、`END-UNSTRING` は HRLHLHPDFC0B の構文図）。4 つのマークにはアイコンがなく、それが付いたものはこれらでは報告しません。データ記述項の `VOLATILE` と `INITIALIZE ONLY`（どの版でも枠がない）、`END-DELETE`（2 つのマーク。規則の 1 つだけにアイコン `ANS85` がある）です。調べたのは Enterprise Developer と Visual COBOL 3.0 から 11.0、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1 です。文法にそれだけの部分がなかった枠にも、今は枠のアイコン付きで自分の部分があります。`COPY` でコピーブックやライブラリーを指定する定数（`OSVS`、`VSC2`、`XOPEN`、`MF`）と `SUPPRESS`（`OSVS`、`VSC2`、`MF`）、`BLANK WHEN` の `ZEROS` と `ZEROES`（GUID-BAE7479C、HRLHLHPDF404）、`DEPENDING` があって下限のない `OCCURS` と、繰り返した `INDEXED BY`、`COMP-5` と `COMPUTATIONAL-5`（GUID-2A637728）、`GOBACK`（HRLHLHPDF912IMG。14 の版で同じ画像。`GIVING` は `MF` だけ）、手続き部や節の最初の段落より前の文（`ISO2002` も）、すべての単位の `ID` 見出し（HRLHLHPDFX01）、`ACCEPT ... FROM` と `DISPLAY ... UPON` の後で呼び名の代わりに書いた機能名です。最後のものは `SPECIAL-NAMES` が定義しない名前のことで、文法は両方を同じ名前として受け取るので、プログラムのほかの部分から判断します（`OSVS`、`VSC2`、`MF`）。どれも `OSVS`、`VSC2`、`MF` を持つので、ANS85 と ISO2002 で報告し、最初の段落より前の文は ANS85 だけで報告します。`COMP` と `COMPUTATIONAL` は `COMP-5` と同じ枠にありますが、1974 年と 1985 年の規格にあるので、その枠は誤りとみなしてマークを付けません。手続き部の見出しの `RETURNING` にもマークがありません。その枠（GUID-429DB6B2。それがある 18 の版すべてで同じ画像）のアイコンは `RM`、`ENTCOBOL`、`VSC2`、`OSVS`、`OS390`、`MVS` と読め、凡例のアイコンではないからです。構成節、`SOURCE-COMPUTER`、`OBJECT-COMPUTER` やその記述項の省略は `ANS85` `OSVS` の枠（GUID-D063F048、HRLHLHPDF203IMG、HRLHLHDEBU01IMG）、`IF` の条件の後の `THEN` は `OSVS` `ANS85` の枠（GUID-49AC93D0）です。どの方言にも `ANS85` があるので、これらを報告するのは `FLAG"ANS74"` だけです。手続き名のない、`ALTER` を待つ `GO TO` も同じで、その枠は `ANS85`、`OSVS`、`VSC2`、`COB370`、`ENT` です（HRLHLHPDF913IMG）。1974 年の規格にもこの形はありますが、FLAG は枠に従い、表記ではその規格にないものがすべて枠に入ります。`reference/micro-focus/boxes/boxes.all.tsv` の 953 行のうち、`marked.tsv` の 586 行がすべての枠で、残りの 367 行は構文でない図 13 枚と、枠のない図 353 枚（354 行）です。2026-12-17 にすべて見直しました。そこでマークのなかった 48 の枠のうち、上の三つには今はマークがあり、ほかはそれ以前に付いたか、この節でいらないと書いたものです。`DECLARATIVES` の後で節に入っていない文と段落は `ISO2002`、`OSVS`、`VSC2`、`MF` です（HRLHLHPDF601）。そのため ANS85 で、`END DECLARATIVES` の終止符の位置で報告します。見出しのない宣言節は `OSVS` と `VSC2` です（HRLHLHRWRI23）。Micro Focus はどの機能も使えるので受け付け、ANS85 と ISO2002 で `USE` の前の終止符の位置で報告します。下のプログラムのほかの部分からわかるものも、それぞれの枠のアイコンによってこれらで報告します。添え字としての算術式（`ISO2002`、`MF`。`ISO2002` だけを持つ `REPOSITORY` 段落がなければ、かっこ付きの名前は表）、指標名の後のデータ名（`MF`）、`READ`（`ISO2002`、`MF`）と `START`（`MF`）の分割キー、`CALL` の手続きポインター（`MF`、`COB370`）、順ファイルの `NOT INVALID KEY` と `END-WRITE`（`MF`）、行順ファイル（`MF`、`XOPEN`）、相対ファイルと索引ファイルの `RECORDING MODE`（`MF`）、整列ファイルの `EXTERNAL`、`DYNAMIC`、`FILE STATUS`（`MF`）、報告書ファイルの `RECORDING MODE`、`DATA RECORDS`、`LABEL` のデータ名（`OSVS`、`OSVS` と `MF`、`OSVS`）です。すでに報告した構文の中にあるものは繰り返しません。データ名の相対添え字は `ANS85`（GUID-651DDF89）で、どれにもあります。プログラムやほかの単位の `ID`（`IDENTIFICATION` の代わり）は ANS85 と ISO2002 だけで報告します。その枠には `OSVS`、`VSC2`、`MF` があります（HRLHLHPDZ113IMG、GUID-B2F1DD02、HRLHLHPDFX01）。`ACCEPT ... FROM` の後の `COMMAND-LINE`、`ARGUMENT-NUMBER`、`ARGUMENT-VALUE` は OSVS、DOSVS、VSC2 で報告し、アイコンは `MF` と `XOPEN` です。そこの機能名の枠には `OSVS`、`VSC2`、`MF` がありますが、これらの名前は OS/VS COBOL と VS COBOL II の機能名の表になく（HRLHLHPDF205）、それらの規則には `MF` と `XOPEN` があります（HRLHLHPDF801）。`DISPLAY ... UPON` の後の `ARGUMENT-NUMBER`、`COMMAND-LINE`、`ENVIRONMENT-NAME`、`ENVIRONMENT-VALUE` も同じで、規則には `MF`、または `MF` と `XOPEN` があります（HRLHLHPDF80D）。ファイル記述項の `THREAD-LOCAL` は `MF` です。句のページ（HRLHLHPDF40O）、書き方 3、規則がそうなっているからで、書き方 1 の構文図だけが `ANS85` です（どの版でも同じ画像）。Micro Focus は `OSVS`、`DOSVS`、`VSC2` のもとで、枠（レコードキーの後）にない位置の `PASSWORD` も受け付けます。そこでは注記になるからです（HRLHLHPDF209）。`FLAG"SAA"`、`"MVS"`、`"BS2000"` にはアイコンがなく、`FLAG"XOPEN"` はどのマニュアルにもないので、これらを `FLAGAS"S"` または `"E"` と使うと拒否されます。`FLAGSTD` は 1985 年の規格の指定したレベルとオプション モジュールにない構文を、`O` があれば廃止された言語要素も報告します（HRCDRHCDIR3E）。その報告がエラーでない限り何も変えません。`NOFLAGAS` とともにこれを設定する `DIALECT"ANS85"` がそうです。`FLAGAS"S"` または `"E"` と高水準サブセット `FLAGSTD"H"` では、規格そのものから取ったマーク（ANSI X3.23-1985 の各モジュールの要素表と付録 C の廃止要素の一覧）により、`R` がなければ報告書作成機能を、`D1` がなければデバッグ モジュールを、`D2` がなければその水準 2 の `USE FOR DEBUGGING ON ALL REFERENCES OF` を、`S1` がなければセグメント番号を、`S2` がなければ `SEGMENT-LIMIT` を、`O` があれば廃止要素（`AUTHOR` から `SECURITY` までの段落、`MEMORY SIZE`、`RERUN`、`MULTIPLE FILE TAPE`、`LABEL RECORDS`、`VALUE OF`、`DATA RECORDS`、`ALTER`、`ENTER`、手続き名のない `GO TO`、`REVERSED`、定数付きの `STOP`、およびセグメント化モジュールとデバッグ モジュール）を、そして規格にない構文、すなわちマニュアルが ANS85 のアイコンなしで囲む構文（最初の段落より前の文やソース中の二つ目のプログラムなど）を報告します。Micro Focus はレベル 12 まで通信モジュールを持ちます（[communication.md](communication.md) を参照）。`C1` がなければその要素を、`C2` がなければ `ENABLE`、`DISABLE`、`PURGE`、`RECEIVE SEGMENT` などの水準 2 の要素を、`O` があれば `ENABLE` と `DISABLE` の `KEY` 指定を報告します。文法の構文でない廃止要素は報告しません：二重文字の置換、数字項目に対する `ALL` 定数、デバッグ行、`DEBUG-ITEM` です。中水準サブセット `FLAGSTD"I"` では、必須モジュールの水準 2 の要素も報告します：算術式、条件の間の `AND`、`OR`、`NOT`、符号条件、修飾、部分参照、表意定数と定数の前の `ALL`、レベル 66 と 88 の記述項、`DEPENDING` または `KEY` 付きの `OCCURS`、`ACCEPT FROM`、`COMPUTE`、`CORRESPONDING`、`DISPLAY UPON` と `WITH NO ADVANCING`、`DIVIDE REMAINDER`、`EVALUATE`、`INITIALIZE`、`INSPECT CONVERTING`、`PERFORM VARYING` と `WITH TEST`、`SEARCH`、`TRUE` にする `SET`、`STRING`、`UNSTRING`、入れ子のプログラム、`END PROGRAM`、`COMMON`、`INITIAL`、`EXTERNAL`、`GLOBAL`、一意名による `CALL`、`BY REFERENCE`、`BY CONTENT`、`ON OVERFLOW`、`ON EXCEPTION`、`CANCEL`、`OPTIONAL`、`RESERVE`、`PADDING`、`RECORD DELIMITER`、動的呼出し法、副レコードキー、`SAME RECORD AREA`、`LINAGE` と `LINAGE-COUNTER`、範囲付きの `BLOCK` と `RECORD VARYING`、`NO REWIND`、`LOCK`、`REMOVAL` 付きの `CLOSE` と `OPEN`、`OPEN EXTEND`、`READ NEXT`、`READ KEY`、`START`、複数のファイルまたは `EXTEND` に対する `USE`、呼び名または `END-OF-PAGE` 付きの `WRITE`、そして登録集名または `REPLACING` 付きの `COPY` と `REPLACE` です。複数のモジュールに属する要素、たとえば順編成・相対・索引 I-O では水準 2、整列併合では水準 1 の `RECORD VARYING` は、文字列がそのどれも含まないときだけ報告します。文法はファイルの編成を知らないからです。数や意味を制限するだけの水準 1 の規則は報告しません：3 段までの添字、`INSPECT` の各指定の作用対象が一つであること、`ACCEPT` と `DISPLAY` の転記が 1 回であること、`MOVE` の編集解除、入れ子の `REDEFINES`、`IF` 中の無条件文だけ、語の継続です。最小水準サブセット `FLAGSTD"M"` では、水準 2 の要素のほかに、そのサブセットにないモジュールだけの構文も報告します：相対 I-O と索引 I-O の `ORGANIZATION RELATIVE` と `INDEXED`、`RELATIVE KEY`、`RECORD KEY`、乱呼出し法、`DELETE`、`INVALID KEY`、整列併合の整列併合用ファイル記述項、`SAME SORT AREA`、`SORT`、`MERGE`、`RELEASE`、`RETURN`、そして原始文操作の `COPY` です。`M`、`I`、`H` のどれか一つに、各オプション モジュールの水準を高々一つと `O` を加えたものでない文字列は拒否されます。`FLAGMIG` は警告だけを出します（HRCDRHCDIR8Q）。`FLAGCD` は `FLAG` の方言と衝突する指令の設定を報告するもので、Object COBOL 4.1 と Server Express 1.0 から 4.0 SP2（レベル 12 まで）の指令の本にはありますが、Reuze 6.0d の本と Enterprise Developer、Visual COBOL 5.0 から 11.0 の目次にはありません。各レベルでどう扱うかは後で述べます。`COPY` の書き方 2 から 4 は日立と富士通の構文で、Enterprise Developer と Visual COBOL では 5.0 からあります（HRLHLHCOMP02）。どの版でも枠もアイコンもないので、`FLAG` のどの方言も報告しません。3.0 と 4.0、Net Express 3.0 から 4.0、Server Express 2.0 から 4.0、Object COBOL 4.1 には書き方 1 だけがあります。ここのマニュアルのほかに調べたもの（2026-12-17）：ウェブで "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" と "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive" を検索しました。見つかった microfocus.com のページはスクリプトで中身を入れるもので、ダウンロードしても何も表示されず、Wayback Machine は停止中でした。
 
 Micro Focus のあるレベルにどの指令があるかは、その手引きから取ります。`LANGLEVEL`（Visual COBOL 11.0 の HRCDRHCDIR4E）は各レベルの製品を挙げています：12 は Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1、13 から 18 は Net Express 5.1 WS2 から Visual COBOL と Enterprise Developer 2.2 Update 2、19 はその 3.0 と 4.0、20 は 5.0、21 は 6.0 と 7.0、22 は 8.0 と 9.0、23 は 10.0、24 は 11.0 です。レベル 12 までは Object COBOL 4.1 と Server Express 1.0、2.0、2.2 SP1、4.0 SP2 の指令の手引き（cyadir。各指令の見出しによる 317 の名前）、レベル 20 から 24 はそれらの版の Visual COBOL と Enterprise Developer の目次（`mf-toc.html`）、24 ではその指令のページも使います。あるレベルには、その製品のどれかにあるものがあるとします。24 より下の `--dialect MF:n` では、`$SET` やソースの外から直接与えた指令がそのレベルの手引きになければ拒否し、理由にその手引きを書きます。すべての手引きにあるわけではない指令は 212 あります（`crates/cobaltite-rules/src/options.rs` の `MF_LEVELS`）。たとえば 6.0（レベル 21）からの `DPC-IN-DATA`、レベル 12 までのどの手引きにもない `INITPTR`、`ACU`、`RTNCODE-TYPE` です。レベル 16 から 19 には amc.rocketsoftware.co.jp にある指令の一覧（HRCDRHCDIR0W）を使います：16 は Enterprise Developer 2.1 と 2.2、17 は 2.2 Update 1、18 は 2.2 Update 2 と 2.3、19 は Visual COBOL と Enterprise Developer 3.0 と 4.0 のものです（`MF_LEVELS_16_TO_19`、2026-12-17）。これらの一覧には抜けている指令があります。たとえば 2.2 Update 1 までの IL 指令すべてと、4.0 の `DISPSIGN` です。そのため、指令自身のページ（Visual COBOL 11.0 でのその ID）がこれらの製品のどれかのサイトにあれば、その製品のレベルの指令とします。そのような ID のある 101 の指令をこうして調べました。変更点の一覧（Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0）が、一覧のある製品より後の製品で新しく加わったとする指令は、その製品から数えます：`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ` はレベル 18 の 2.3 Update 2 からです（p. 72）。したがって `ILPARAMS` は 16 では拒否し 17 では拒否せず、`EOF-1A` は 17 では拒否し 18 では拒否せず、`DISPSIGN` は 18 では拒否し 19 では拒否しません。レベル 12 までの手引きにある `TRUNCALLNAME` は、2.1 から 2.3 の一覧にはあり、3.0 と 4.0 の一覧にはありません。レベル 13 から 15（Net Express 5.1 WS2 から 6.0 SP1、Visual COBOL R1）の指令の一覧はここにありません：ここにある Net Express 3.0 から 6.0 と Server Express 4.0 から 6.0 の手引きにはなく、あるのはレベル 12 の Server Express 4.0 SP2 だけです。Wayback Machine（その CDX、2026-12-17）では `sx50` と `sx40sp2` に `cy…` のページはあっても `cyadir.htm` はなく、`sx40` と `sx60` には目次（`cytocc.htm`、`sx40` には `cypubb.htm` も）だけ、`nx31`、`nx40`、`nx51`、`nx60`、`sx40sp1` にはなく、supportline.microfocus.com の `nx50` と `sx51` には "Temporarily Offline" が返りました。そのため、この三つのレベルの指令は両端から推定します：レベル 12 までの手引きとレベル 16 の一覧の両方にある指令はあるものとし、それ以外は拒否し、その理由に推定であることを書きます。`DIALECT` などが設定する指令は、その一覧が 11.0 のページのものなので、このようには調べません。レベル 24 とレベルなしでは、指令はこれらのページのもので、サポートしないものはページ自身が述べています。`MF` と `MFLEVEL` は `LANGLEVEL` の旧名で、今も使えます。
