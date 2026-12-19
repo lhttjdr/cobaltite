@@ -770,7 +770,10 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
 - `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
 
-まだ対応しておらず、理由とともに拒否するもの：記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`。Java はまだデータベースで SQL を実行しません。
+- `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。文が送る `VAR` のホスト変数はそのテキストか数値です。そこでの `RAW`、`ROWID`、`NUMBER`、`VARNUM`、`DATE`、`BOOLEAN` は、そのバイトがデータベースの受け取るものではないため拒否します。
+- ホスト表への `FETCH` は、表の要素数か `ARRAYLEN` が示す数の行を得ます。行が少ない最後のバッチは NOT FOUND で終わり、`SQLERRD(3)` はそれまでのすべての行を数えます（G 7-4 から 7-7）。テスト：tests/oracle/fetchvar。
+
+まだ対応しておらず、理由とともに拒否するもの：記述子と `DESCRIBE`、`FETCH` 以外のホスト表、ハンドル。Java はまだデータベースで SQL を実行しません。
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 

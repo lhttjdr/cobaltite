@@ -1099,8 +1099,14 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   (COMMIT, FORCE Clause). Dynamic SQL of methods 1 to 3 is executed as well; `PREPARE` only keeps the
   text, which the database parses when it is executed.
 
-Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables, handles and `EXEC SQL VAR`.
-Java does not execute SQL with a database yet.
+- `FETCH` into host variables of `EXEC SQL VAR`: what it gets goes through the external datatype, as with an
+  answer (G 4-34 to 4-38). What a statement sends of `VAR` is its text or number; `RAW`, `ROWID`, `NUMBER`,
+  `VARNUM`, `DATE` and `BOOLEAN` there are refused, as their bytes are not what the database takes.
+- `FETCH` into host tables gets as many rows as they have, or `ARRAYLEN` says; the last batch, with fewer rows,
+  ends with NOT FOUND, and `SQLERRD(3)` counts all rows so far (G 7-4 to 7-7). Test: tests/oracle/fetchvar.
+
+Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables other than those of `FETCH`,
+handles. Java does not execute SQL with a database yet.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of

@@ -1722,6 +1722,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     from_database = a;
                     Ok(&from_database)
                 }
+                // With a database what it refuses is refused: the rows which an OPEN left in the
+                // session are none, and a FETCH would else get NOT FOUND from them.
+                Err(e) if description.database.is_some() => return Err(e),
                 Err(e) => Err(e),
             },
         };

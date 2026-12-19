@@ -1,0 +1,17 @@
+format = 1
+# What Oracle Database Free gave to fetchvar.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_FV VALUES (:EMPNO, :ENAME, :SALARY)"
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "SELECT ENAME, SAL FROM CBL_FV ORDER BY EMPNO"
+rows = [["SMITH", 800.50], ["ALLEN", 1600.00], ["WARD", -1250.25]]
+
+[[sql]]
+statement = "SELECT EMPNO, ENAME, SAL FROM CBL_FV ORDER BY EMPNO"
+rows = [[7369, "SMITH", 800.50], [7499, "ALLEN", 1600.00], [7521, "WARD", -1250.25]]
