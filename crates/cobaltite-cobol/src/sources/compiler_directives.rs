@@ -76,6 +76,18 @@ pub struct CompilerDirectives {
     /// Reference, p. 686). So only cards and blank lines come before it, from the start of the source or
     /// an END PROGRAM; elsewhere CBL and PROCESS are words, as `PROCESS SECTION.` of a program has it.
     cards: bool,
+    /// Where the lines are, as a precompiler which runs before the compiler sees them, if there
+    /// is one: see [`CompilerDirectives::with_precompiled_blocks`].
+    precompiled: Option<Exec>,
+}
+
+/// Where a line is, as for the blocks of `EXEC` which a precompiler takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Exec {
+    /// Between `EXEC SQL` (or ORACLE, TOOLS, IAF) and `END-EXEC`.
+    inside: bool,
+    /// After an `EXEC` which ended a line: the next word tells whether a block starts.
+    after_exec: bool,
 }
 
 /// What the characters of a source are after a directive, when they were so before.
@@ -100,7 +112,18 @@ impl CompilerDirectives {
             format_directives: None,
             character_directives: None,
             cards: true,
+            precompiled: None,
         }
+    }
+
+    /// Whether the blocks from `EXEC SQL`, `EXEC ORACLE`, `EXEC TOOLS` and `EXEC IAF` to
+    /// `END-EXEC` are a precompiler's, which runs before the compiler: Pro*COBOL. The lines in
+    /// them are then never directives of the compiler, as a PL/SQL `$IF` in column 1 of free
+    /// format (Pro*COBOL Programmer's Guide; the program "must be processed by the precompiler of
+    /// Oracle before it is compiled by the COBOL compiler", BKDBDBCSQL of Enterprise Developer
+    /// 2.2). Its own `$IF`, `$SET` and the others stay those of the compiler outside them.
+    pub fn with_precompiled_blocks(self, yes: bool) -> CompilerDirectives {
+        CompilerDirectives { precompiled: yes.then(Exec::default), ..self }
     }
 
     /// Whether a continued literal ends at the end of its line at first, and after each
@@ -227,7 +250,13 @@ impl CompilerDirectives {
 
         // Check if it contains a compiler directive. A CBL or PROCESS card is one only where it may
         // stand (see `cards`).
-        let directive = (self.parser)(&line, self.format);
+        // In a block of the precompiler, which has taken it before the compiler reads, no line is
+        // a directive. The precompiler sees all lines, also those which a directive leaves out.
+        let in_block = self.precompiled.is_some_and(|e| e.inside);
+        let directive = if in_block { None } else { (self.parser)(&line, self.format) };
+        if let (Some(exec), None) = (self.precompiled, &directive) {
+            self.precompiled = Some(exec_after(&line, self.format, exec));
+        }
         let card = directive.as_ref().is_some_and(|d| d.tree.descendant(&["ibm", "process"]).is_some());
         let directive = directive.filter(|_| !card || self.cards);
         self.cards = cards_after(&line, card && self.cards, self.cards);
@@ -417,6 +446,61 @@ fn cards_after(line: &[Data], card: bool, before: bool) -> bool {
         return before;
     }
     words.windows(2).any(|w| w[0] == "END" && w[1] == "PROGRAM")
+}
+
+/// Where the line after this one is, as for the blocks of a precompiler, when this one was at
+/// `before`: by the words `EXEC SQL`, `EXEC ORACLE`, `EXEC TOOLS`, `EXEC IAF` and `END-EXEC` of
+/// its program text, not those in literals, in comment lines or after `*>`.
+fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
+    let text: Vec<char> = line
+        .iter()
+        .filter_map(|d| d.as_token())
+        .filter(|t| !t.has_tag(Tag::END_OF_LINE))
+        .flat_map(|t| t.text().chars().collect::<Vec<_>>())
+        .collect();
+    let (indicator, program) = match format {
+        SourceFormat::FREE => (text.first().copied(), &text[..]),
+        SourceFormat::TANDEM => (text.first().copied(), text.get(1..).unwrap_or(&[])),
+        SourceFormat::FIXED => (text.get(6).copied(), text.get(7..text.len().min(72)).unwrap_or(&[])),
+        SourceFormat::VARIABLE => (text.get(6).copied(), text.get(7..).unwrap_or(&[])),
+    };
+    if indicator.is_some_and(|c| c == '*' || c == '/') {
+        return before;
+    }
+    let mut exec = before;
+    let mut i = 0;
+    while i < program.len() {
+        let c = program[i];
+        if c == '\'' || c == '"' {
+            i += 1;
+            while i < program.len() && program[i] != c {
+                i += 1;
+            }
+            i += 1;
+            continue;
+        }
+        if c == '*' && program.get(i + 1) == Some(&'>') {
+            break;
+        }
+        if c.is_alphanumeric() || c == '-' || c == '_' {
+            let start = i;
+            while i < program.len() && (program[i].is_alphanumeric() || program[i] == '-' || program[i] == '_') {
+                i += 1;
+            }
+            let word = program[start..i].iter().collect::<String>().to_ascii_uppercase();
+            if exec.after_exec {
+                exec.after_exec = false;
+                exec.inside = matches!(word.as_str(), "SQL" | "ORACLE" | "TOOLS" | "IAF");
+            } else if !exec.inside && word == "EXEC" {
+                exec.after_exec = true;
+            } else if exec.inside && word == "END-EXEC" {
+                exec.inside = false;
+            }
+            continue;
+        }
+        i += 1;
+    }
+    exec
 }
 
 fn retag(node: &Rc<Tree>, tags: &[Tag]) {
