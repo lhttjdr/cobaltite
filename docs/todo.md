@@ -173,6 +173,13 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     9.2, 10.1, 11.1, 11.2, 12.1, 12.2, 18, 19, 21 and 26 (img_text on docs.oracle.com; 10.2 not found yet)
     and the User's Guides of 8.0.5 to 9.0 (PDFs in reference/oracle), then add `later_plsql` next to
     `later_sql` in crates/cobaltite-grammars/src/pro_cobol.rs, each with a test naming its page.
+39. PL/SQL which the grammar of blocks does not have, by the release which brought it: 9.2 `INSERT ...
+    VALUES record` and `UPDATE ... SET ROW = record` (5-61, 5-62 of the User's Guide 9.2); 10.1 `q'...'` and
+    `nq'...'` literals (2-6 of 10.1) and `MULTISET UNION`, `INTERSECT` and `EXCEPT` (5-13); 10.2 conditional
+    compilation, `$IF`, `$ERROR` and `$$name` (2-30); 12.2 static expressions as sizes, as `VARCHAR2(c)`
+    ("Static Expressions", 2-49 of the Language Reference 12.2), and the clauses of the JSON functions in
+    expressions (2-46); 23 and 26 `VECTOR(n, INT8 | FLOAT32 | BINARY, DENSE | SPARSE)` (4-15 of 23, chapter 4
+    p. 15 of 26).
 
 ## Versions of dialects
 
@@ -267,6 +274,8 @@ test suite of GnuCOBOL 3.2 which cobc compiles (counted on 2026-12-15, at 773f92
 Reserved words of GnuCOBOL, still open: `REMOVE` is refused, as cobc 3.2 crashes with it;
 `-freserved-words` with a file of one's own is refused. A second directive on the line of one
 is refused, as cobc does, but not where it is in a branch of `>>IF` which is not compiled.
+
+A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC ff9.99` or `FF9.99`): cobc 3.2 refuses it with "invalid PICTURE character 'F'" with `-std=default`, `ibm` and `mf` (measured 2026-12-19), while `GC` takes it, as pictures are read in upper case.
 
 ## Calls
 

@@ -4255,6 +4255,53 @@ fn versions_of_pro_cobol() {
         assert!(found.len() == 1 && found[0].starts_with(bulk), "{sql}: {found:?}");
     }
     none("26", x, "SELECT A BULK INTO :X FROM T");
+    // What the PL/SQL Language Reference 26 says cannot be in an anonymous block, as that of EXEC SQL
+    // EXECUTE is (6.8 and E.23 of the guide 26), in any version; pages of its chapter 14 unless named.
+    let block = |declare: &str| format!("EXECUTE DECLARE {declare} BEGIN NULL; END;");
+    let refused = |version: &str, declare: &str, what: &str, page: &str| {
+        let found = at(version, x, &block(declare));
+        let expected = format!("A block of PL/SQL of Pro*COBOL is an anonymous block, and it cannot have {what} (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(page), "{version}: {declare}: {found:?}");
+    };
+    let function = |properties: &str| format!("FUNCTION F RETURN NUMBER {properties} IS BEGIN RETURN 1; END;");
+    // "You cannot specify PIPELINED for a nested function or a SQL macro", page 137.
+    refused("26", &function("PIPELINED"), "PIPELINED", "page 137)");
+    // "... the parallel_enable_clause for a nested function or SQL macro", page 134.
+    refused("26", &function("PARALLEL_ENABLE"), "PARALLEL_ENABLE", "page 134)");
+    // "RESULT_CACHE is disallowed on function in an anonymous block", page 153; so in any version.
+    refused("26", &function("RESULT_CACHE RELIES_ON (T)"), "RESULT_CACHE", "page 153)");
+    refused("11.1", &function("RESULT_CACHE"), "RESULT_CACHE", "page 153)");
+    // "The properties cannot appear in nested subprograms": "Subprogram Properties", page 3 of
+    // chapter 9; page 141 of chapter 14.
+    let properties = "ACCESSIBLE BY, DEFAULT COLLATION or AUTHID";
+    refused("26", "PROCEDURE P AUTHID DEFINER IS BEGIN NULL; END;", properties, "page 3 of chapter 9; page 141)");
+    refused("26", "PROCEDURE P DEFAULT COLLATION USING_NLS_COMP IS BEGIN NULL; END;", properties, "page 141)");
+    refused("26", &function("ACCESSIBLE BY (PROCEDURE Q)"), properties, "page 141)");
+    // call_spec: "They cannot appear inside PL/SQL blocks", page 26.
+    refused("26", "PROCEDURE P AS LANGUAGE C NAME \"p\" LIBRARY L;", "a call specification, LANGUAGE, MLE or EXTERNAL", "page 26)");
+    refused("26", "FUNCTION F RETURN NUMBER AS LANGUAGE JAVA NAME 'C.f() return int';", "a call specification, LANGUAGE, MLE or EXTERNAL", "page 26)");
+    // DEPRECATE: "may only appear in the declaration sections of a package specification, an object
+    // specification, a top level procedure, or a top level function", page 58.
+    refused("26", "PRAGMA DEPRECATE (F, 'Use G');", "PRAGMA DEPRECATE", "page 58)");
+    // RESTRICT_REFERENCES: "can appear only in a package specification or ADT specification", page 151.
+    refused("26", "PRAGMA RESTRICT_REFERENCES (F, WNDS);", "PRAGMA RESTRICT_REFERENCES", "page 151)");
+    // SERIALLY_REUSABLE is of the specification and body of a package, page 164.
+    refused("26", "PRAGMA SERIALLY_REUSABLE;", "PRAGMA SERIALLY_REUSABLE", "page 164)");
+    // SUPPRESSES_WARNING_6009: "applies to standalone subprograms, packaged subprograms and to the
+    // methods in an Abstract Data Type definition", page 180.
+    refused("26", "PRAGMA SUPPRESSES_WARNING_6009 (F);", "PRAGMA SUPPRESSES_WARNING_6009", "page 180)");
+    // AUTONOMOUS_TRANSACTION: a schema-level block or a nested subprogram may be autonomous (page 11),
+    // and "A nested PL/SQL block cannot be autonomous" (Example 7-45, page 56 of chapter 7).
+    none("26", x, "EXECUTE DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;");
+    none("26", x, "EXECUTE DECLARE PROCEDURE P IS PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END; BEGIN P; END;");
+    let nested = at("26", x, "EXECUTE BEGIN DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END; END;");
+    assert!(
+        nested.len() == 1 && nested[0].contains("cannot have PRAGMA AUTONOMOUS_TRANSACTION in a block in it (") && nested[0].contains("page 56 of chapter 7"),
+        "{nested:?}"
+    );
+    // No such rule for DETERMINISTIC, UDF, INLINE, COVERAGE and EXCEPTION_INIT.
+    none("26", x, &block("E EXCEPTION; PRAGMA EXCEPTION_INIT (E, -60); FUNCTION F RETURN NUMBER DETERMINISTIC IS PRAGMA UDF; BEGIN RETURN 1; END;"));
+    none("26", x, "EXECUTE BEGIN PRAGMA INLINE (P, 'YES'); PRAGMA COVERAGE ('NOT_FEASIBLE'); NULL; END;");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));

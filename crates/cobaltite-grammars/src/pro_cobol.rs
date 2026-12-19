@@ -389,6 +389,12 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
             }
             continue;
         }
+        if let Some(why) = if in_plsql { not_in_block(&node) } else { None } {
+            if let Some(token) = node.start_token() {
+                out.push((token, format!("A block of PL/SQL of Pro*COBOL is an anonymous block, and it cannot have {why}.")));
+            }
+            continue;
+        }
         let later = if in_sql { later_sql(&node) } else { None };
         let later = later.or_else(|| {
             node.is_node_named("usageOperand").then(|| later_usage(&node.program_text().trim().to_uppercase())).flatten()
@@ -442,6 +448,51 @@ pub fn pseudotypes(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
         todo.extend(node.children().into_iter().rev().filter(|c| c.is_node()));
     }
     out
+}
+
+/// What the PL/SQL Language Reference 26 says cannot be in an anonymous block, as the block of
+/// EXEC SQL EXECUTE is ("Unlike anonymous blocks, PL/SQL subprograms ...", 6.8, and E.23 of the
+/// Programmer's Guide 26), whose subprograms are all nested; reported in any version. The pages are
+/// those of chapter 14 unless another is named. The rules of Pro*COBOL for such blocks (chapter 6 of its guide) are of
+/// host and indicator variables only. UDF, INLINE, COVERAGE and EXCEPTION_INIT have no such rule.
+fn not_in_block(node: &Rc<Tree>) -> Option<&'static str> {
+    match node.name()? {
+        "pipelined" => Some("PIPELINED (\"You cannot specify PIPELINED for a nested function or a SQL macro\", page 137)"),
+        "parallelEnable" => Some(
+            "PARALLEL_ENABLE (\"You cannot specify the parallel_enable_clause for a nested function or SQL macro\", page 134)",
+        ),
+        "resultCache" => Some("RESULT_CACHE (\"RESULT_CACHE is disallowed on function in an anonymous block\", page 153)"),
+        "accessibleBy" | "defaultCollation" | "invokerRights" => Some(
+            "ACCESSIBLE BY, DEFAULT COLLATION or AUTHID (\"The properties cannot appear in nested subprograms\", \"Subprogram Properties\", page 3 of chapter 9; page 141)",
+        ),
+        "plsqlCallSpecification" => Some(
+            "a call specification, LANGUAGE, MLE or EXTERNAL (\"They cannot appear inside PL/SQL blocks\", page 26)",
+        ),
+        "deprecate" => Some(
+            "PRAGMA DEPRECATE (it \"may only appear in the declaration sections of a package specification, an object specification, a top level procedure, or a top level function\", page 58)",
+        ),
+        "restrictReferences" => Some(
+            "PRAGMA RESTRICT_REFERENCES (\"This pragma can appear only in a package specification or ADT specification\", page 151)",
+        ),
+        "seriallyReusable" => Some(
+            "PRAGMA SERIALLY_REUSABLE (it \"can appear in the declare_section of the specification of a bodiless package, or in both the specification and body of a package\", page 164)",
+        ),
+        "suppressesWarning6009" => Some(
+            "PRAGMA SUPPRESSES_WARNING_6009 (it \"applies to standalone subprograms, packaged subprograms and to the methods in an Abstract Data Type definition\", page 180)",
+        ),
+        "autonomousTransaction" if in_nested_block(node) => Some(
+            "PRAGMA AUTONOMOUS_TRANSACTION in a block in it (\"A nested PL/SQL block cannot be autonomous\", Example 7-45, page 56 of chapter 7; page 11)",
+        ),
+        _ => None,
+    }
+}
+
+/// Whether the declarations of the node are those of a block in another, not of the block of
+/// EXEC SQL EXECUTE or of a subprogram.
+fn in_nested_block(node: &Rc<Tree>) -> bool {
+    std::iter::successors(node.parent(), |t| t.parent())
+        .find(|t| t.is_node_named("plsqlBlock") || t.is_node_named("plsqlSubprogramBody"))
+        .is_some_and(|t| t.is_node_named("plsqlBlock") && !t.parent().is_some_and(|p| p.is_node_named("plsqlBlockStatement")))
 }
 
 /// Whether the node is in WHENEVER ... DO CALL, whose subprogram may be in quotation marks.
