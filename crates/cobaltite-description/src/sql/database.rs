@@ -32,7 +32,15 @@ pub enum Scroll {
 
 /// What executes the statements, one after the other, in a transaction until COMMIT or
 /// ROLLBACK. `cursor` is the name of a cursor, unique in the run.
+///
+/// A program can have several connections at the same time, each with its own transaction: the
+/// default one and one for each name of AT, in each runtime context (Pro*COBOL Programmer's Guide
+/// 10.2, 3-3 to 3-6, 12-7). [`Database::at`] chooses the one which the statements after it are
+/// for; a cursor stays with the connection where it was opened.
 pub trait Database {
+    /// The connection of the statements from now on, by a name which tells its runtime context
+    /// and its name of AT apart.
+    fn at(&mut self, connection: &str);
     /// CONNECT: at `using`, or at the default database if it is `None`.
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()>;
     /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it

@@ -1024,6 +1024,31 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
     Pro\*COBOL Programmer's Guide 8.1.5 to 26, 23, 5.6.1.3. A `FETCH` which does not depend on the position
     (`FIRST`, `LAST`, `ABSOLUTE`) goes on.
   - Tests: apps/cobaltite-cli/tests/oracle/scroll.cbl and oracle-refused/scroll-beyond.cbl.
+- A column of a date, a time, an interval, a LOB, RAW or BOOLEAN goes into a character host variable as the
+  database converts it, as Pro\*COBOL makes it convert for a character host variable:
+  - `DATE`, `TIMESTAMP`, `TIMESTAMP WITH TIME ZONE` and the intervals are texts in the formats of the
+    session: `NLS_DATE_FORMAT`, `NLS_TIMESTAMP_FORMAT` and `NLS_TIMESTAMP_TZ_FORMAT` (Pro\*COBOL
+    Programmer's Guide 10.2, 4-36, "Explicit Control Over DATE String Format"; 23, 4.12). A character host
+    variable in a `DATE` column is converted by the database too, with the same format (10.2, 4-36).
+  - A `CLOB` or `NCLOB` is its whole text (SQL Language Reference 23, Table 2-9), cut to its host variable as
+    any text is, with its length in the indicator (G 4-19); Oracle Free gave 5000 for one of 5000 characters.
+  - `RAW` and `LONG RAW` become hexadecimal characters, as `RAWTOHEX` gives them (Pro\*COBOL Programmer's
+    Guide 23, 4.13.5).
+  - A `BLOB` has no conversion to characters (Table 2-9): the database gives ORA-00932.
+  - A `BOOLEAN` of Oracle 23 goes into a `PIC 9` as 1 or 0, and into a `PIC X` as `TRUE` or `FALSE` (23, 5.4).
+  - Tests: apps/cobaltite-cli/tests/oracle/datetime.cbl.
+- Each connection is a session of its own, with its own transaction and NLS settings: the default one, and
+  one for each name of `AT`, in each runtime context (G 3-3 to 3-6, 12-7).
+  - `AT name CONNECT ...`, `CONNECT ... AT name USING ...` and `AT :host` connect and use the connection of
+    that name (3-3 to 3-5, E-12); the host variable of `AT` names it and is no bind variable.
+  - `OPEN`, `FETCH` and `CLOSE` are at the connection of the `DECLARE` of their cursor (3-5).
+  - `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction of their own connection; `RELEASE` ends that
+    connection only.
+  - A statement at a connection which is not there, or no more, gets ORA-01012 "not logged on", as one
+    before the first `CONNECT` does.
+  - After `CONTEXT USE :c` the statements are at the connections of that runtime context, and a cursor of
+    one context is not one of another (12-7).
+  - Tests: apps/cobaltite-cli/tests/oracle/at.cbl.
 - Statements which change no rows:
   - `UPDATE` and `DELETE` of no rows are NOT FOUND: +1403, or +100 with MODE=ANSI, ANSI14 or ANSI13
     (G 8-7, 8-15). This holds for static and dynamic SQL.
@@ -1074,8 +1099,8 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   (COMMIT, FORCE Clause). Dynamic SQL of methods 1 to 3 is executed as well; `PREPARE` only keeps the
   text, which the database parses when it is executed.
 
-Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
-handles and `EXEC SQL VAR`, and columns of dates, times and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
+Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables, handles and `EXEC SQL VAR`.
+Java does not execute SQL with a database yet.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
