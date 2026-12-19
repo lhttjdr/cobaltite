@@ -143,6 +143,14 @@ fn source_format_from_outside_the_source() {
     assert!(!is_cut(None, None, &[&format!("DIALECT\"ENTCOBOL\" {variable}")], ""));
     // $SET comes after them all.
     assert!(!is_cut(None, None, &["SOURCEFORMAT\"FIXED\""], "      $SET SOURCEFORMAT\"VARIABLE\"\n"));
+    // DIALECT in $SET too, where it is allowed, before the first line of COBOL code ("$SET:
+    // Initial", HRCDRHCDIR2P): that of ANS85 sets FIXED (HRCDRHCDIRB0), in its order with
+    // SOURCEFORMAT; that of ACU sets no format (GUID-04C1CFF2). Later the options refuse it.
+    assert!(is_cut(None, None, &[variable], "      $SET DIALECT\"ANS85\"\n"));
+    assert!(is_cut(None, None, &[variable], "      $SET SOURCEFORMAT\"VARIABLE\" DIALECT\"ANS85\"\n"));
+    assert!(!is_cut(None, None, &[variable], "      $SET DIALECT\"ANS85\" SOURCEFORMAT\"VARIABLE\"\n"));
+    assert!(!is_cut(None, None, &[], "      $SET DIALECT\"ANS85\" SOURCEFORMAT(VARIABLE)\n"));
+    assert!(!is_cut(None, None, &[variable], "      $SET DIALECT\"ACU\"\n"));
     if cfg!(unix) {
         assert!(!is_cut(None, Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &[], ""));
         // cobopt comes after cobol.dir, and before the command line.

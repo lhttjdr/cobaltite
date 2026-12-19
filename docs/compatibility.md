@@ -2504,14 +2504,26 @@ For Micro Focus, directives also come from outside the source, in the order of i
 COBOL 8.0): first `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`), then what
 `--directives` gives, as in `--directives 'IBMCOMP USE"proj"'`, or `directives` in `[source]` of a `cobaltite.toml`, as in
 `directives = ["IBMCOMP", 'USE"proj"']`, then `$SET`. These are only for the dialect of Micro Focus; with another
-one they are refused. `SOURCEFORMAT` among them sets the format the source is read in, also through `DIALECT`, which sets
-FIXED for all but ACU, SAA1 and SAA2 (HRCDRHCDIR2P; HRCDRHCDIR63 names ENTCOBOL, and that the directive can be given anywhere); it comes after
-`--format` or `format` of a `cobaltite.toml`, and on the command line `--format` may not name another format than
-these directives. Of its formats FIXED, FREE, VARIABLE and TERMINAL, TERMINAL is not read here and is refused, in
-`$SET` too, rather than reading the source in another format (tests `source_format_from_outside_the_source`,
-`source_formats_which_are_not_read`). In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
+one they are refused. How they set the format is told below. In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
 of directives where they are: one or more on a line, `&` at the start of a line for a comment, found in the current
 folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read. Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0). `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
+
+**The format of a source of Micro Focus.** `SOURCEFORMAT` and `DIALECT` set the format the source is read in,
+from outside the source and in `$SET`.
+
+- Order: `--format` or `format` of a `cobaltite.toml` first, then the directives in the order above, `$SET` last.
+- `SOURCEFORMAT` can be given anywhere (HRCDRHCDIR63).
+- `DIALECT` sets FIXED for all dialects but ACU, RM, SAA1 and SAA2 (HRCDRHCDIR2P; RM: GUID-FFB75D4D; HRCDRHCDIR63 names ENTCOBOL).
+  On one line it counts in its order with `SOURCEFORMAT`.
+- `$SET DIALECT` is allowed only before the first line of COBOL code, and refused later, even where it would
+  change no setting:
+  - its page has "$SET: Initial" (HRCDRHCDIR2P);
+  - "Initial" means "only allowed on a $SET statement before the first line of COBOL code" (cyadir of Object
+    COBOL 4.1 and Server Express 2.0).
+- On the command line, `--format` may not name another format than these directives.
+- TERMINAL is not read here. It is refused, also in `$SET`, rather than reading the source in another format.
+
+Tests: `source_format_from_outside_the_source`, `source_formats_which_are_not_read`, `micro_focus_dialects`.
 
 How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visual COBOL 11.0): a parameter is in quotes or in parentheses, which are the same, and in parentheses it cannot have spaces; a `/` may come before the name of a directive, as in `/NOTRUNC`, which for other dialects is not understood; the `$` of `$SET` is in column 7 in fixed and variable format; and a line of `$SET` cannot end with a period. `CONSTANT name` takes 0 or a positive integer in parentheses, or characters in quotes. `DEFINE name` takes an integer with an optional sign, `TRUE` or `FALSE` in parentheses, or characters in quotes (GUID-57C303C9), and gives `>>DEFINE name AS PARAMETER` its value, from `$SET` or from the directives outside the source; `TRUE` and `FALSE` are then `B'1'` and `B'0'`. A name in the parentheses of `CONSTANT` or `DEFINE` itself, no name, or a value without parentheses or quotes is refused. Values which their pages list but which no rule here does are refused with the reason: `SEQUENTIAL"ADVANCING"` and `"ANSI"` (HRCDRHCDIR5X tells no more of such files than their names). Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
