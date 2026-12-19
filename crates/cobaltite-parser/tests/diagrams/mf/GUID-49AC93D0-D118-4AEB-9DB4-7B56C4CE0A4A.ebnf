@@ -1,6 +1,7 @@
 id: GUID-49AC93D0-D118-4AEB-9DB4-7B56C4CE0A4A
 page: HRLHLHPDF90A IF 文
-versions: 6.0-11.0
+versions: 6.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 place: procedure
 template: {}.
 note: THEN is not underlined, and boxed OSVS ANS85.

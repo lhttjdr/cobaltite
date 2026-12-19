@@ -3021,7 +3021,8 @@ def valueClause =
     
     (
       # table
-      ( ( (%not (THROUGH | THRU)) literal)+
+      # FALSE is no literal here: it starts the WHEN SET TO FALSE clause (HRLHLHPDF415IMG), boxed ISO2002 MF.
+      ( ( (%not (THROUGH | THRU | FALSE)) literal)+
         (%except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) FROM '(' (subscript)+ ')')
         [ TO '(' (subscript)+ ')' ] 
       )+

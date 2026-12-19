@@ -1,6 +1,7 @@
 id: HRLHLHPDF210IMG
 page: HRLHLHPDF209 ファイル管理記述項, format 5 (sort and merge files)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 image: 3.0 | lrpdf210
 image: 4.0 | HRLHLHPDF210IMG
 image: 5.0 | HRLHLHPDF210IMG

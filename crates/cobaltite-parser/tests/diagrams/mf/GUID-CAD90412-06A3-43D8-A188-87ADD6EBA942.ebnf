@@ -1,6 +1,7 @@
 id: GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942
 page: HRLHLHPDFC03 SET 文, 書き方 21 (データ設定)
-versions: 4.0-11.0
+versions: 4.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 place: procedure
 template: {}.
 icons: NET JVM | the line of icons before format 21

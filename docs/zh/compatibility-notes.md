@@ -23,7 +23,7 @@
 - `MF:12`：Net Express 5.1 的语言参考，以及 Server Express 4.0（SP2 除外）、5.0 和 5.1 的语言参考（只有部分页面）。Net Express 5.0 的语言参考在，418 页。
 - `MF:13` 到 `MF:15`：Net Express 5.1 加 WrapPack、6.0（有部分页面）和 Visual COBOL R1 的语言参考。
 - `MF:16` 到 `MF:18`：Visual COBOL R3 和 2.x 的语言参考，但有英文的 Enterprise Developer 2.1（426 页）和日文的 Enterprise Developer 2.2 的保留字，后者的完整语言参考在 amc 网站上（`ED22`），尚未下载。
-- 12.0：它的语言参考（只有发行说明）。
+- 12.0：它的英文语言参考（docs.rocketsoftware.com），部分内容与 11.0 不同；见注 4。
 
 ### 语法图如何检查
 
@@ -664,7 +664,7 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
 - 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](#micro-focus-diagrams)列出的其他语法，还有 10.0 和 11.0 没有页面的参数化节）在级别 23 和 24（`MF:10.0`、`MF:11.0`、`MF`）上报告：由语法的 `MF<23` 标记，或作为跳过的文本。
-- 3.0 之前有些语言参考缺失（见下文）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐；只有发行说明的 12.0 也是如此。
+- 3.0 之前有些语言参考缺失（见下文）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。12.0 也是 ◐：它的英文语言参考只比较了一部分，467 个规格带有 12.0，而 12.0 有 41 个语法图与其规格不同（32 个在语法上，9 个只在方框上；`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
 
 ### 依据变更列表

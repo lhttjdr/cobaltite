@@ -7,5 +7,6 @@ image: 5.0 | HRLHLHPDF324IMG
 # without BYTE-LENGTH, which 6.0 adds
 place: working-storage
 template: 01 X1 {}.
+note: IS is not underlined in HRLHLHPDF324IMG; the spec wrote it as a required word before 2026-12-19.
 ---
-{ PICTURE | PIC } IS character-string
+{ PICTURE | PIC } [ IS ] character-string

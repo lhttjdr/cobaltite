@@ -708,9 +708,9 @@ tests is to give; until then those cells stay ◐.
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 
 - Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level; before 3.0
-  Language References are missing, and 12.0 has release notes only. Search the other manuals for them.
+  Language References are missing, and 12.0 is compared in part. Search the other manuals for them.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
-- Syntax diagrams of 12.0, which `MF` is now: 12.0 is in the versions of the book, and 432 specs have it. The rest
+- Syntax diagrams of 12.0, which `MF` is now: 12.0 is in the versions of the book, and 467 specs have it. The rest
   is open.
   - How it was compared: the 571 images of `reference/micro-focus/visual-cobol-12.0-en` against those of
     `visual-cobol-11.0-en`, by `data-hash`. 556 have the same bytes; 6 are new, 5 changed and 2 gone.
@@ -728,9 +728,22 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
     format 4, qualification format 5, FUNCTION-ID definition and prototype, method definition format 2,
     concat-expression-2 and the comparison of object references. The release notes of 11.0 date some of them
     (JSON NULL; SET SIZE of PIC N DYNAMIC).
-  - 82 images have another size than the Japanese image of 11.0: each is to be compared with its spec, for
-    syntax which the spec does not have.
-  - Then give 12.0 its Strict cell (note ⁴, which still says that 12.0 has release notes only).
+  - 82 images have another size than the Japanese image of 11.0. They were compared with their specs on 2026-12-19,
+    and each has the bytes of the English image of 11.0, so the English pages of 11.0 differ in the same way:
+    - 2 are examples of the notation page (HRLHLHNOTN), drawn smaller; nothing to do.
+    - 4 belong to the changes of 12.0 above (CALL format 1, the procedure division header format 1, ULENGTH,
+      the data description entry skeleton).
+    - 35 have the syntax of their spec, ROCKET for MF; they have 12.0 now. In 4 of those specs, words which the
+      images do not underline were required, a slip of the transcription since 3.0: `WHEN SET TO FALSE` of
+      condition-names (HRLHLHPDF415IMG, GUID-EF1A710F), `IS` of PICTURE (GUID-9DDB723C) and `IS EXTERNAL` of the
+      call prototype (HRLHLHPDFX08IMG); they are optional now.
+    - 41 differ, still to transcribe with 11.0 (English) and 12.0: 32 in syntax (e.g. `VALUE` with an
+      arithmetic expression, `UNTIL EXIT` of PERFORM, `B-AND` and the other operators of constant expressions,
+      `ALLOCATE ... LOC`, `FREE ADDRESS OF`, METHOD-ID `ASYNC`, the FILE-CONTROL entry format 2 redrawn) and 9
+      in boxes only (a box removed, as around `VALUE ... FROM` and `WAIT FOR`, or icons changed). The list,
+      with what differs, is `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv` (a first reading:
+      check each image when transcribing it).
+  - Then give 12.0 its Strict cell (note ⁴: 12.0 stays ◐ until its diagrams which differ are transcribed).
   - The work files of this comparison (image tables, the mapping to spec IDs) were in a scratch folder; the
     script is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
 - OpenESQL of the other versions: strict mode (note ¹⁹ of compatibility.md) checks the statements by the pages of

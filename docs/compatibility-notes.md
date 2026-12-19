@@ -30,7 +30,7 @@ For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is 
 - `MF:12`: those of Net Express 5.1 and of Server Express 4.0 (but SP2), 5.0 and 5.1 but some pages. That of Net Express 5.0 is here, 418 pages.
 - `MF:13` to `MF:15`: those of Net Express 5.1 with WrapPacks, 6.0 (some pages are here) and Visual COBOL R1.
 - `MF:16` to `MF:18`: those of Visual COBOL R3 and 2.x, but Enterprise Developer 2.1 in English (426 pages) and the reserved words of Enterprise Developer 2.2 in Japanese, whose whole Language Reference is on the site of amc (`ED22`) and not yet downloaded.
-- 12.0: its Language Reference (only the release notes are here).
+- 12.0: its English Language Reference (docs.rocketsoftware.com), which differs from that of 11.0 in part; see note 4.
 
 ### How the diagrams are checked
 
@@ -671,7 +671,7 @@ Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
 - What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
-- Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them, as it does for 12.0, of which there are only release notes.
+- Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: its English Language Reference is compared in part, 467 of its specifications have 12.0, and 41 diagrams of 12.0 differ from their specifications (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
 
 ### By the lists of changes
