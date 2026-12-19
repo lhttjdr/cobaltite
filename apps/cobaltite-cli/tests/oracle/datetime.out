@@ -1,0 +1,21 @@
+SQLCODE        0
+D   [19-DEC-26                     ]
+TS  [19-DEC-26 01.05.09.123 PM     ]
+TZ  [19-DEC-26 01.05.09.123000 PM +09:00     ]
+IYM [+02-03    ]
+IDS [+04 05:06:07.800000           ]
+C   [a clob                        ]
+NC  [a nclob                       ]
+R   [0102      ]
+BO  [TRUE      ]
+BO-N 0001
+SHORT [a clo] HI 0006 CODE        0 WARN[W]
+LONG [xxxxx] HI 5000 CODE        0 WARN[W]
+LR  [ABCD      ]
+D2  [2026-12-19 00:00:00           ]
+TS2 [2026-12-19 13:05:09.123       ]
+TZ2 [2026-12-19 13:05:09.123 +09:00          ]
+D3  [2026-12-20 08:00:00           ]
+SQLCODE     -932
+ORA-00932: expression is of data type BLOB, which is incompatible with
+SQLCODE        0

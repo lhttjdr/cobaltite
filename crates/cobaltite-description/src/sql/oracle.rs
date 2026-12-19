@@ -55,12 +55,21 @@ fn cell(row: &Row, i: usize) -> Answered<Cell> {
                 None => Err(Failed::Refused(format!("the number {text} of the column {} of a row is no NUMBER of Oracle (SQL Language Reference 23, 2-12)", i + 1))),
             }
         }
-        OracleType::Varchar2(_) | OracleType::NVarchar2(_) | OracleType::Char(_) | OracleType::NChar(_) | OracleType::Long | OracleType::Rowid => {
-            Ok(Cell::Value(Value::Text(v.get().map_err(failed)?)))
-        }
-        OracleType::Raw(_) | OracleType::LongRaw => Ok(Cell::Value(Value::Bytes(v.get().map_err(failed)?))),
-        // A DATE and the others become a text by the formats of NLS of the session, which are not
-        // done here yet.
+        // A CLOB and an NCLOB come whole, as the crate fetches them as LONG: their text, which is cut
+        // to its host variable as any text is (4-19).
+        OracleType::Varchar2(_)
+        | OracleType::NVarchar2(_)
+        | OracleType::Char(_)
+        | OracleType::NChar(_)
+        | OracleType::Long
+        | OracleType::Rowid
+        | OracleType::CLOB
+        | OracleType::NCLOB => Ok(Cell::Value(Value::Text(v.get().map_err(failed)?))),
+        // TRUE or FALSE of Oracle 23, which a PIC 9 or a PIC X host variable gets (Pro*COBOL
+        // Programmer's Guide 23, 5.4).
+        OracleType::Boolean => Ok(Cell::Boolean(v.get().map_err(failed)?)),
+        // Dates, times, intervals, RAW and BLOB are defined as texts (`open`), so that the database
+        // converts them as it does for a character host variable; these are the rest.
         other => Err(Failed::Refused(format!("not supported with a database yet: the column {} of the type {other}; TO_CHAR makes it a text", i + 1))),
     }
 }
@@ -116,6 +125,25 @@ impl Database for Oracle {
         if scrollable {
             builder.scrollable();
         }
+        // A date, a time, an interval, RAW or a BLOB into a character host variable: Oracle
+        // converts it to characters, a DATE and the others with the NLS formats of the session
+        // (Pro*COBOL Programmer's Guide 10.2, 4-36, "Explicit Control Over DATE String Format";
+        // 23, 4.12), RAW and LONG RAW as hexadecimal characters (23, 4.13.5). Defining the columns
+        // as texts makes the database do that conversion; a BLOB has none to characters (SQL
+        // Language Reference 23, Table 2-9), so the database refuses it. LONG RAW is defined as
+        // LONG, whose buffer grows with it, as it can be longer than a VARCHAR2.
+        builder.define(|_, t| match t {
+            OracleType::Date
+            | OracleType::Timestamp(_)
+            | OracleType::TimestampTZ(_)
+            | OracleType::TimestampLTZ(_)
+            | OracleType::IntervalDS(..)
+            | OracleType::IntervalYM(_)
+            | OracleType::BLOB
+            | OracleType::Raw(_) => Some(OracleType::Varchar2(4000)),
+            OracleType::LongRaw => Some(OracleType::Long),
+            _ => None,
+        });
         let statement = builder.build().map_err(failed)?;
         let values: Vec<_> = binds.iter().map(bound).collect();
         let pairs: Vec<(&Option<&str>, &OracleType)> = values.iter().map(|(v, t)| (v, t)).collect();
