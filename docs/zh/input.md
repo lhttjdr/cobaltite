@@ -506,11 +506,12 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
 
 - `OPEN` 执行查询但不取任何行；之后每个 `FETCH` 取自己的那一行。因此某一行的错误随该行的 `FETCH` 出现，选择列表中的 `NEXTVAL` 只对取到的行求值。`SQLERRD(3)` 计到目前为止取到的行数。
+- `CURRENT OF` 所指的游标如果没有 `FOR UPDATE`，就像 Pro*COBOL 那样加上（G 3-16）；`UPDATE` 或 `DELETE ... WHERE CURRENT OF` 针对它最后取到的那一行（4-6、5-12）：它的查询把每一行的 ROWID 一起带回。`COMMIT` 或 `ROLLBACK` 之后从 `FOR UPDATE` 游标 `FETCH`，结果由数据库给出，即 ORA-01002 “fetch out of sequence”（3-16）。对未打开的游标，或没有当前行的游标（还没有 `FETCH`，或上一次 `FETCH` 没有取到行）使用 `CURRENT OF`，“results in an error and processes no rows”（5-12）：SQL-02118 “Invalid row for a WHERE CURRENT OF operation”（Database Error Messages），SQLSTATE 24000（Table 8-4）。对多表游标（连接、表的列表或 `UNION`）使用 `CURRENT OF` 是不允许的，用应答时和用数据库时都一样：“You cannot use the CURRENT OF clause with a cursor declared with a join”，因为它的 ROWID 不属于某一个表（5-12；apps/cobaltite-cli/tests/oracle-refused）。
 - `SELECT ... INTO` 比它能接收的多取一行：没有行为"未找到"，两行为 `-2112` 和 `21000`（表 8-4 的 SQL-02112），`SELECT_ERROR=NO` 时取第一行。
 - PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
 - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
 
-尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`、`RETURNING`、`FOR UPDATE`、`CURRENT OF`、可滚动游标和 `NEXT` 以外的 `FETCH`，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`、`RETURNING`、可滚动游标和 `NEXT` 以外的 `FETCH`，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。
 
