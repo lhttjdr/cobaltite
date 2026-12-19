@@ -127,6 +127,10 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - -0001-12-31（儒略日 1721057）到 0001-01-01（1721424）之间，儒略日跳了 367。
   - 公元前年份中，-4-02-29 有效，但 -1-02-29、-5-02-29、-4712-02-29 无效。
   - `DATE '-4712-01-01'` 是儒略日 1；再减一天报 ORA-01841；`DATE '-4713-01-01'` 和 `DATE '0000-01-01'` 报 PLS-00166。
+  - 查过、都没有讲到这些的资料（2026-12-19）：
+    - SQL Language Reference 12.2、19、21、23、26：Using Julian Days、表 2-4（年份“-4712 to 9999 (excluding year 0)”）、DATE Data Type（“January 1, 4712 BC, to December 31, 9999 AD”）。其中的注只说 Oracle 的儒略日用天文纪年，公元前 4713 年记为 -4712。
+    - Globalization Support Guide（reference/oracle/dl-nls：Setting Up 19 和 23、Locale Data 附录）：只讲各种历法系统，默认是公历；没有讲公元前日期和历法切换。
+    - 旧版 SQL 参考和外部数据类型手册里的 DATE：7 个字节，依次存世纪、年、月、日、时、分、秒（docs.oracle.com：8.1.7 Concepts “Built-In Datatypes”，11.1 SQL Reference “Datatypes”）。Database Concepts 不在 reference/ 里。
 - **还没做，目前拒绝：**
   - DATE 加上带秒小数的间隔。
   - INTERVAL 乘除 NUMBER 后不是整月或整纳秒的结果，因为没有手册写怎样舍入。

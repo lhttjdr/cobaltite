@@ -127,6 +127,10 @@ The interpreter follows the SQL Language Reference 23 (2-18 to 2-23, 2-66 to 2-7
   - Between -0001-12-31 (Julian day 1721057) and 0001-01-01 (1721424) the Julian days jump by 367.
   - In BC years, -4-02-29 is a date but -1-02-29, -5-02-29 and -4712-02-29 are not.
   - `DATE '-4712-01-01'` is Julian day 1; one day less is ORA-01841, and `DATE '-4713-01-01'` and `DATE '0000-01-01'` are PLS-00166.
+  - Searched, with nothing that tells this (2026-12-19):
+    - SQL Language Reference 12.2, 19, 21, 23 and 26: Using Julian Days, Table 2-4 (the year "-4712 to 9999 (excluding year 0)"), DATE Data Type ("January 1, 4712 BC, to December 31, 9999 AD"). Their note says only that Oracle's Julian days use the astronomical year, in which 4713 BC is -4712.
+    - Globalization Support Guide (reference/oracle/dl-nls: Setting Up 19 and 23, Locale Data appendix): calendar systems, Gregorian the default; nothing on BC dates or the change of calendar.
+    - The DATE of the older SQL references and of the external data types: 7 bytes of century, year, month, day, hour, minute and second (docs.oracle.com, 8.1.7 Concepts "Built-In Datatypes", 11.1 SQL Reference "Datatypes"). Database Concepts is not in reference/.
 - **Not done yet, and refused:**
   - DATE plus an interval with a fraction of a second.
   - INTERVAL * or / NUMBER whose result is no whole number of months or nanoseconds, as no page tells how it is rounded.
