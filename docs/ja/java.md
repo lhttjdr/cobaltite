@@ -40,7 +40,7 @@
 - 入力の記述は、環境変数 `COBALTITE_INPUT` が示すファイル（コンパイルされたプログラムと同じ）、またはシステム・プロパティ `cobaltite.input` が示すファイルです。それがないと、`EXEC SQL` を含むプログラムは開始前に終わります。`run` と同じです。
 - 各文は IR から作る `CobolSql.Statement` 定数です。実行すると、生成されたコードが各ホスト変数の `Cobol.Area` を `CobolSql` に渡し、`CobolSql` がプログラムと同じようにそのバイトを読み書きします。
 - 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
-- Java ではまだのもの：方式 4 の SQLDA と ANSI 動的 SQL の記述子、SQLLIB のルーチン、LOB の文、NLS と national 項目、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および JDBC による `[database]`（[todo.md](../todo.md#to-do)）。
+- Java ではまだのもの：方式 4 の SQLDA と ANSI 動的 SQL の記述子、LOB の文、NLS と national 項目、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および JDBC による `[database]`（[todo.md](../todo.md#to-do)）。
 
 ### 数値と算術
 
@@ -172,7 +172,7 @@
 | `GOBACK` と `EXIT PROGRAM` の `GIVING ADDRESS OF`（Micro Focus） | `address` | `calls.rs` の `give_back` |
 | `ALLOCATE` | `pointers.rs` の `new_storage` | `pointers.rs` の `allocate` が作る `Cobol.Addresses.allocate` |
 | `SET ... TO ENTRY`、プログラムの `ADDRESS OF` | `pointers.rs` の `address_of_program` | `calls.rs` の `program_address` が作る `Cobol.Addresses.ofProgram` |
-| Pro*COBOL の `CALL "SQLADR"` | `sql.rs` | ◐ Java には `EXEC SQL` がある（`CobolSql.java`）が、SQLLIB のルーチンはまだない |
+| Pro*COBOL の `CALL "SQLADR"` | `sql.rs` | `sql.rs` の `sqllib`：引数の `Cobol.address` を `CobolSql.sqllib` に渡す |
 | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java に `EXEC CICS` はない |
 | DL/I の PCB | `dli.rs` | ✘ Java に `EXEC DLI` はない |
 

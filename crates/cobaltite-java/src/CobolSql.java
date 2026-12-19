@@ -1220,6 +1220,97 @@ final class CobolSql {
         throw new IllegalArgumentException("no place " + which);
     }
 
+    // -- the routines of SQLLIB ---------------------------------------------------------------------------------
+
+    /** The arguments of a CALL of a routine of SQLLIB, as the places of a statement. */
+    static final class Routine {
+        List<Place> places;
+    }
+
+    /** A `Routine` from its JSON, which the translation makes. */
+    static Routine routine(String json) {
+        Map<String, Object> o = object(Json.read(json));
+        Routine out = new Routine();
+        out.places = new ArrayList<>();
+        int i = 0;
+        for (Object p : list(o.get("places"))) {
+            Map<String, Object> m = object(p);
+            out.places.add(new Place(i++, 0, (String) m.get("name"), kindOf(m.get("kind"))));
+        }
+        return out;
+    }
+
+    /**
+     * `call_oracle` of the interpreter (cobaltite-interp/src/sql.rs): CALL of a routine of the SQLLIB of Pro*COBOL,
+     * SQLADR, SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 11-10, 11-14, 11-15), and SQLGLM and SQLGLS (8-9,
+     * 8-16). `address` is that of the first argument, for SQLADR.
+     */
+    static void sqllib(String routine, Routine r, long address, Places places) {
+        int count = routine.equals("SQLADR") ? 2 : 3;
+        List<Place> args = r.places;
+        if (args.size() != count) {
+            throw wrong("CALL \"" + routine + "\" needs " + count + " arguments, not " + args.size());
+        }
+        CobolDescription.Description description = CobolDescription.given() ? CobolDescription.description() : new CobolDescription.Description();
+        Executing x = new Executing(new Memory(places), description, SESSION, given == null ? new int[description.sql.size()] : given, null);
+        switch (routine) {
+            // "A call to SQLADR stores the address of BUFFER in ADDRESS."
+            case "SQLADR" -> x.sqllibPut(args.get(1), BigInteger.valueOf(address));
+            // "VALUE-TYPE ... TYPE-CODE: ... with the high-order bit cleared. NULL-STATUS: ... 1 means that the column allows NULLs."
+            case "SQLNUL" -> {
+                int bits = x.sqllibArgument(args.get(0), "VALUE-TYPE").intValue() & 0xFFFF;
+                x.sqllibPut(args.get(1), BigInteger.valueOf(bits & 0x7FFF));
+                x.sqllibPut(args.get(2), BigInteger.valueOf((bits & 0x8000) != 0 ? 1 : 0));
+            }
+            // "LENGTH: ... The scale and precision of the value are stored in the low and next-higher bytes." For the
+            // datatypes of Table 11-4 on 11-15, whose scale is -127, SQLPRC gives zero and SQLPR2 what the table has.
+            case "SQLPRC", "SQLPR2" -> {
+                BigInteger len = x.sqllibArgument(args.get(0), "LENGTH");
+                long precision = len.shiftRight(8).and(BigInteger.valueOf(0xFF)).longValue();
+                long scale = (byte) len.and(BigInteger.valueOf(0xFF)).intValue();
+                boolean floating = scale == -127;
+                if (routine.equals("SQLPRC") && floating) {
+                    precision = 0;
+                    scale = 0;
+                }
+                x.sqllibPut(args.get(1), BigInteger.valueOf(precision));
+                x.sqllibPut(args.get(2), BigInteger.valueOf(scale));
+            }
+            default -> {
+                if (SESSION.unknown != null) {
+                    throw wrong("CALL \"" + routine + "\" gives what is not known, as it comes from " + SESSION.unknown);
+                }
+                if (routine.equals("SQLGLM")) {
+                    // "MSG-TEXT ... blank-pads to the end of this field", MSG-LENGTH "the actual length" (8-9, 8-10).
+                    BigInteger max = x.sqllibArgument(args.get(1), "MAX-SIZE");
+                    int size = x.m.rawBytes(args.get(0)).length;
+                    String message = SESSION.lastMessage == null ? "" : SESSION.lastMessage;
+                    int limit = max.signum() < 0 ? 0 : (int) Math.min(Math.min(max.min(BigInteger.valueOf(Integer.MAX_VALUE)).longValue(), size), 512);
+                    String text = prefixBytes(message, limit);
+                    x.sqllibPutText(args.get(0), text, "SQLGLM");
+                    x.sqllibPut(args.get(2), BigInteger.valueOf(text.getBytes(StandardCharsets.UTF_8).length));
+                } else {
+                    // "SQLSTM ... blank padded ... STMLEN returns the actual number of bytes ... SQLFC ... the SQL function
+                    // code" (8-16, 8-17).
+                    BigInteger in = x.sqllibArgument(args.get(1), "STMLEN");
+                    int size = x.m.rawBytes(args.get(0)).length;
+                    CobolDescription.Kind.Is is = args.get(0).kind.is;
+                    boolean valid = (is == CobolDescription.Kind.Is.TEXT || is == CobolDescription.Kind.Is.RIGHT_TEXT) && in.signum() >= 0
+                            && in.compareTo(BigInteger.valueOf(size)) <= 0;
+                    String text = "";
+                    int code = 0;
+                    if (valid && SESSION.lastStatement != null) {
+                        text = prefixBytes(SESSION.lastStatement, in.intValue());
+                        code = SESSION.lastStatementCode;
+                    }
+                    x.sqllibPutText(args.get(0), text, "SQLGLS");
+                    x.sqllibPut(args.get(1), BigInteger.valueOf(text.getBytes(StandardCharsets.UTF_8).length));
+                    x.sqllibPut(args.get(2), BigInteger.valueOf(code));
+                }
+            }
+        }
+    }
+
     /** A subscript of a host table: the area of `first`, the first occurrence, in occurrence `n`, checked as the interpreter checks it. */
     static Cobol.Area occurrence(Cobol.Area first, long n, long stride, long max, String name) {
         if (n < 1 || n > max) {
@@ -2995,6 +3086,29 @@ final class CobolSql {
             } catch (CobolDescription.Fault f) {
                 throw wrong(notANumber(m.name(p), bytes));
             }
+        }
+
+        /** `oracle_argument` of the interpreter: the integer in an argument of a routine of SQLLIB. */
+        BigInteger sqllibArgument(Place p, String what) {
+            BigInteger n = m.kind(p).is == CobolDescription.Kind.Is.NUMBER ? CobolDescription.toInteger(number(p)) : null;
+            if (n == null) {
+                throw wrong(what + " " + m.name(p) + " is not an integer");
+            }
+            return n;
+        }
+
+        /** `oracle_put` of the interpreter: puts an integer into an argument of a routine of SQLLIB. */
+        void sqllibPut(Place p, BigInteger n) {
+            give(m.name(p), p, CobolDescription.Value.number(new BigDecimal(n)));
+        }
+
+        /** `oracle_put_text` of the interpreter: puts a text into an argument of a routine of SQLLIB. */
+        void sqllibPutText(Place p, String text, String what) {
+            CobolDescription.Kind.Is is = m.kind(p).is;
+            if (is != CobolDescription.Kind.Is.TEXT && is != CobolDescription.Kind.Is.RIGHT_TEXT) {
+                throw wrong("CALL \"" + what + "\": " + m.name(p) + " is not PIC X");
+            }
+            give(m.name(p), p, CobolDescription.Value.text(text));
         }
 
         /** `Executing::sql_number`: an integer in an SQL statement. */

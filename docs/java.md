@@ -64,9 +64,9 @@ interpreter decides what is right, and the tests compare with it.
   those bytes as the program does.
 - Bytes whose value is not known, as with `UNSAFE_NULL=YES` or the statistics of the ORACA, end
   the program where they are read, as in the interpreter.
-- Not yet in Java: the SQLDA of Method 4 and the descriptors of ANSI dynamic SQL, the routines of
-  SQLLIB, the statements of LOBs, NLS and national items, bytes of parameters which the
-  description does not have, the blocks of the PL/SQL interpreter, and `[database]` through JDBC
+- Not yet in Java: the SQLDA of Method 4 and the descriptors of ANSI dynamic SQL, the statements of
+  LOBs, NLS and national items, bytes of parameters which the description does not have,
+  the blocks of the PL/SQL interpreter, and `[database]` through JDBC
   ([todo.md](todo.md#to-do)).
 
 ### Numbers and arithmetic
@@ -382,7 +382,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 | `GIVING ADDRESS OF` of `GOBACK` and `EXIT PROGRAM` (Micro Focus) | `address` | `give_back` in `calls.rs` |
 | `ALLOCATE` | `new_storage` in `pointers.rs` | `Cobol.Addresses.allocate` from `allocate` in `pointers.rs` |
 | `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | `Cobol.Addresses.ofProgram` from `program_address` in `calls.rs` |
-| `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | ◐ Java has `EXEC SQL` (`CobolSql.java`), but not the routines of SQLLIB |
+| `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | `sqllib` in `sql.rs`: `Cobol.address` of the argument, for `CobolSql.sqllib` |
 | `EXEC CICS ADDRESS`, `GETMAIN`, `DFHCOMMAREA` | `cics.rs` | ✘ Java has no `EXEC CICS` |
 | The PCB of DL/I | `dli.rs` | ✘ Java has no `EXEC DLI` |
 
