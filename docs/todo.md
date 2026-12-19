@@ -258,14 +258,27 @@ Still open:
 
 ## Case of the names of copybooks
 
-Names of copybooks are compared without case for all dialects. cobc 3.2.0 on Linux does not:
-`COPY X` does not find `x.cpy` there (run on 2026-12-19 on the EC2 build machine, `cobc -E -I
-../lib T.cbl` in the folder of `T.cbl`), while on Windows the file system matches without case.
-For GnuCOBOL, `COPY X` should find only files of the name in that case where the platform of the
-rules (see [semantic-rules.md](semantic-rules.md)) is UNIX, and match without case on Windows, so that
-tests can pin both on any host. Before touching Micro Focus and IBM, look for what their pages say
-of the case of the names they look up; where they are silent, leave them and write down what was
-looked at.
+Names of copybooks are compared without case for all dialects. GnuCOBOL, Micro Focus and IBM
+each say otherwise for UNIX, so each gets its own change, decided by the platform of the rules
+(see [semantic-rules.md](semantic-rules.md)), not by the host, so that tests can pin both.
+
+- GnuCOBOL: the whole file name in its case where the platform is UNIX, without case on Windows;
+  with no platform, both have to give the same file, else an error.
+  - cobc 3.2.0 on Linux, 2026-12-19, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and `z.cpy`:
+    `COPY x` and `COPY Y` are not found, `COPY z` takes `z.cpy`.
+- Micro Focus: `FOLD-COPY-NAME"UPPER"` or `"LOWER"`, by default `NOFOLD-COPY-NAME`, folds the
+  names of texts and libraries, words and literals (HRCDRHCDIR3G). The `DIALECT` sets of the
+  mainframe dialects include `FOLDCOPYNAME"UPPER"` (options.rs).
+  - Names match in their case on UNIX: COPYEXT tells to set "both upper and lower case
+    extensions" for programs from the mainframe, "UNIX only" (HRCDRHCDIR27).
+- IBM, in the z/OS UNIX shell (Enterprise COBOL 6.4 Programming Guide):
+  - "User-defined words are folded to uppercase. Literals are not folded. Because UNIX is case
+    sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"
+    (p. 440).
+  - The extensions in this order, in place of any extension: `text-name.cpy`, `.CPY`, `.cbl`,
+    `.CBL`, `.cob`, `.COB`, then `text-name` (p. 440).
+  - A text-name which is a word is first an environment variable whose value is the file
+    (p. 440; "text-name", p. 283).
 
 ## Data of GnuCOBOL's test suite
 

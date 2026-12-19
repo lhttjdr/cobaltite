@@ -336,15 +336,45 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | --- | --- |
 | IBM（既定） | プログラムのフォルダーではなく、コンパイラのカレント フォルダー：プロジェクト（`cobaltite.toml`）ではプロジェクトのフォルダー（`cobol.dir` と同じ）、それ以外は Cobaltite を実行するフォルダー（Enterprise COBOL 6.1 と 6.2 の "Copy member search order"、rlcdscopc；4.2 の Programming Guide、SC23-8529-01、283、288、364 ページ："1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable"） |
 | Micro Focus | メイン ソース プログラムのフォルダー。コピーブックがコピーするコピーブックでも同じです（HHBUCHCOMP0D；Server Express 4.0 SP2 のコンパイラの章の 6.6.1「検索順序」）。`COPYSEARCH"RM-EXPANDED"` ではカレント フォルダー、次にコピーブックのパス。`COPYSEARCH"RM"`（`DIALECT"RM"` が設定します）ではカレント フォルダーだけを探します。コピーブックのパスにしかないコピーブックは拒否します。`"RM"` がそこを探すかどうかがページに書かれていないためです（GUID-FBE3DF53） |
-| GnuCOBOL | プログラムのフォルダー："the folder in which the program being compiled resides"（その Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"） |
+| GnuCOBOL | コンパイラのカレント フォルダー、次に `-I`。プログラムのフォルダーではありません。cobc 3.2 の実際の動作に従います（下の "GnuCOBOL：最初に探すフォルダー" を参照） |
 | その他の方言 | これまでどおりプログラムのフォルダー |
 | Pro\*COBOL の `EXEC SQL INCLUDE` | カレント フォルダー：Pro\*COBOL は "searches first in the current directory, then in the directory specified by INCLUDE"（そのガイド 8.0.5 から 26 の INCLUDE オプション）。`COPY` はコンパイラのものです。OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じように探します |
 
-**既定の方言 IBM では、プログラムの横にあるコピーブックは、そのフォルダーから Cobaltite を実行するか、そのフォルダーがコピーブックのパスの 1 つである場合にだけ見つかります。** これは変更点です。以前はすべての方言でプログラムのフォルダーを最初に探していました。コピーブックが見つからないか、同じ名前の組み込みのコピーブックを取ったときに、プログラムの横に同じ名前のファイルがあれば、メッセージは探したフォルダー、そのファイルを取らなかった理由、取る方法を示します：そのフォルダーから Cobaltite を実行する、そのフォルダーをコピーブックのパスに加える（`-I`）、またはプログラムのフォルダーを探す方言を選ぶ（`--dialect`）。
+**既定の方言 IBM と GnuCOBOL では、プログラムの横にあるコピーブックは、そのフォルダーから Cobaltite を実行するか、そのフォルダーがコピーブックのパスの 1 つである場合にだけ見つかります。**
 
-**拡張子。** 拡張子のない名前について、GnuCOBOL は名前そのものを最初に試し、次にプロジェクトの `[copybooks] extensions` で設定した拡張子（`-ext` の拡張子）、それから `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob` の順に試します。1 つのフォルダーですべて試してから次のフォルダーに進み、ほかの拡張子は取りません。これは cobc 3.2.0 の実際の動作です：2026-12-19 に `T.cbl` のあるフォルダーで `cobc -E [-ext inc] -I ../lib T.cbl` を実行し、コピーブックはそのフォルダーと `../lib` に置きました。Windows でも Linux でも同じでした。ガイドは同じ拡張子を同じ順序で挙げますが、名前そのものを最後に置き、`-ext` については "Add default file extension" とだけ書いています（OpenCOBOL 1.1 Programmers Guide の 7.1.8 "Locating Copybooks at Compilation Time"；GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"；GnuCOBOL 3.2 マニュアルの 2.1.8）。両者が異なる点は、プログラムの実行と同じく cobc 3.2 の動作に従います。ここでは名前を大文字と小文字を区別せずに比べるため、`.CPY` と `.cpy` は同じファイルを見つけます。両方がある場合はガイドの順序に従い、cobc 3.2.0 も Linux でその順序でした。`extensions` を設定しないプロジェクトでは、コピーブックの拡張子は `cpy` と `copy` ですが、`-ext` にはなりません：GnuCOBOL は `X.copy` を取りません。Micro Focus は `COPYEXT` の拡張子を試します（HRCDRHCDIR27）。その他の方言は、書かれたとおりの名前を取り、次にコピーブックの任意の拡張子を取ります。
+- これは変更点です。以前はすべての方言でプログラムのフォルダーを最初に探していました。
+- コピーブックが見つからないか、同じ名前の組み込みのコピーブックを取ったときに、プログラムの横に同じ名前のファイルがあれば、メッセージは探したフォルダーと、そのファイルを取らなかった理由を示します。
+- 取る方法も示します：そのフォルダーから Cobaltite を実行する、そのフォルダーをコピーブックのパスに加える（`-I`）、またはプログラムのフォルダーを探す方言を選ぶ（`--dialect`）。
 
-**ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じく環境変数で、変数名は大文字、その値はライブラリのフォルダーです。複数のフォルダーは `PATH` と同じように区切ります（`:`、Windows では `;`）。リテラル `COPY X OF "lib"` はそのフォルダー自体で、カレント フォルダーからの相対パスです。探すのはこれらのフォルダーだけで、コピーブックのパスは探しません。コピーブックのパスは "COPY statements in which you have not coded an explicit library-name" のためのものだからです。変数が設定されていなければ、その `COPY` はエラーです："If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide の 440 ページ "Compiling in the z/OS UNIX shell" の COPY 文、および 283 ページの "library-name"）。その他の方言では、ライブラリは探す各フォルダーの下にある同じ名前のフォルダーです。
+**GnuCOBOL：最初に探すフォルダー。** Cobaltite は cobc 3.2 の実際の動作に従い、ガイドとは異なります。プログラムの実行と同じく、GnuCOBOL ではこれが基準です。
+
+- cobc 3.2.0、2026-12-19、Linux と Windows：`main` の 1 つ上のフォルダーで `cobc -E -I lib main/T.cbl` を実行したところ、`T.cbl` の横のコピーブックは見つからず、カレント フォルダーのものが見つかりました。
+- ガイドは "the folder in which the program being compiled resides" としています：OpenCOBOL 1.1 Programmers Guide の 7.1.8、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
+
+**拡張子。** 拡張子のない名前について、各方言は次の順に試します：
+
+- GnuCOBOL：名前そのもの、次にプロジェクトの `[copybooks] extensions` で設定した拡張子（`-ext` の拡張子）、それから `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`。1 つのフォルダーですべて試してから次のフォルダーに進み、ほかの拡張子は取りません。
+- Micro Focus：`COPYEXT` の拡張子（HRCDRHCDIR27）。
+- その他の方言：書かれたとおりの名前、次にコピーブックの任意の拡張子。
+
+`extensions` を設定しないプロジェクトでは、コピーブックの拡張子は `cpy` と `copy` ですが、`-ext` にはなりません：GnuCOBOL は `X.copy` を取りません。
+
+GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作に従います：
+
+- cobc 3.2.0、2026-12-19、Linux と Windows：`T.cbl` のあるフォルダーで `cobc -E [-ext inc] -I ../lib T.cbl` を実行し、コピーブックはそのフォルダーと `../lib` に置きました。
+- ガイドは同じ拡張子を同じ順序で挙げますが、名前そのものを最後に置きます：OpenCOBOL 1.1 Programmers Guide の 7.1.8 "Locating Copybooks at Compilation Time"、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
+- `-ext` については "Add default file extension" とだけ書いています（GnuCOBOL 3.2 マニュアルの 2.1.8）。
+- ここでは名前を大文字と小文字を区別せずに比べるため、`.CPY` と `.cpy` は同じファイルを見つけます。両方がある場合はガイドの順序に従い、cobc 3.2.0 も Linux でその順序でした。
+
+**ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じくフォルダーを示し、探すのはそのフォルダーだけです。フォルダーを示さなければ、その `COPY` はエラーです。
+
+- 語は環境変数で、変数名は大文字です。その値はライブラリのフォルダーで、複数なら `PATH` と同じように区切ります（`:`、Windows では `;`）。
+- リテラル `COPY X OF "lib"` はそのフォルダー自体で、カレント フォルダーからの相対パスです。
+- コピーブックのパスは探しません：それは "COPY statements in which you have not coded an explicit library-name" のためのものです。
+- 変数が設定されていなければエラーです："If the environment variable is not set, an error occurs"。
+- 出典：Enterprise COBOL 6.4 Programming Guide の 440 ページ "Compiling in the z/OS UNIX shell" の COPY 文、および 283 ページの "library-name"。
+
+その他の方言では、ライブラリは探す各フォルダーの下にある同じ名前のフォルダーです。
 
 ## プログラムの実行
 

@@ -1205,11 +1205,15 @@ impl Dialect {
     /// Enterprise COBOL 6.1 and 6.2; Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and
     /// 364). Micro Focus takes that of the main source program ("Copybook search order",
     /// HHBUCHCOMP0D), or the current one with COPYSEARCH"RM" and "RM-EXPANDED" (GUID-FBE3DF53).
-    /// GnuCOBOL takes that of the program (10.1.4 "Locating Copybooks" of its Programmer's Guide,
-    /// 3.1), and so do the others, as before.
+    /// GnuCOBOL takes the current one, then -I: so cobc 3.2.0 did on 2026-12-19, run as `cobc -E -I
+    /// lib main/T.cbl` from the folder above main, on Linux and on Windows, where it did not find
+    /// a copybook next to T.cbl but found one in the current folder. Its guides say "The folder in
+    /// which the program being compiled resides" (7.1.8 of the OpenCOBOL 1.1 Programmers Guide;
+    /// 10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1); what cobc 3.2 does wins.
+    /// The others take that of the program, as before.
     pub fn copy_first_folder(&self) -> FirstFolder {
         match (self.name, self.word_directives.copy_search) {
-            ("IBM", _) => FirstFolder::Working,
+            ("IBM" | "GC", _) => FirstFolder::Working,
             ("MF", Some("RM")) => FirstFolder::OnlyWorking,
             ("MF", Some("RM-EXPANDED")) => FirstFolder::Working,
             _ => FirstFolder::OfSource,
@@ -1241,6 +1245,7 @@ impl Dialect {
         match (include, self.pro_cobol, self.name) {
             (true, Some(_), _) => "Pro*COBOL \"searches first in the current directory\", then in the folders of INCLUDE, not in that of the program (the INCLUDE option of its guide, 8.0.5 to 26)",
             (_, _, "IBM") => "IBM looks in the current folder, then in the copybook paths (-I, SYSLIB), not in that of the program (\"Copy member search order\", rlcdscopc; Programming Guide of 4.2, SC23-8529-01, p. 283)",
+            (_, _, "GC") => "cobc 3.2 looks in the current folder, then in the copybook paths (-I), not in that of the program, unlike its guides (\"Locating Copybooks\" of the Programmer's Guide)",
             _ => "with COPYSEARCH\"RM\" and \"RM-EXPANDED\" Micro Focus looks in the current folder, not in that of the source (GUID-FBE3DF53)",
         }
     }
