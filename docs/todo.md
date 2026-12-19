@@ -87,8 +87,6 @@ Pro*COBOL from the references is executed yet.
    them (keys of a Dictionary). The manual says a collection sends "equal" (OO Programming with Object COBOL 7.1;
    clbase0t, clbase0x; collectn.cbl and valueset.cbl of Personal COBOL 1.1), so `includes`, `occurrencesOf`, `remove`,
    `keyAtData` and the others are to send it. No test pins the refusal.
-5. Defect: the Java test `pointers` `allocate_and_free` fails now and then under load ("address is that of storage
-   which is gone", batch 80); it passes alone. Find the cause.
 
 ## Pro*COBOL
 
