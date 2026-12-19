@@ -15,8 +15,6 @@ use std::sync::OnceLock;
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
-    ("descriptors", "an SQLDA of Db2 whose SQLDATA and SQLIND are addresses is not in the Java runtime yet"),
-    ("descriptors_with_arrays", "an SQLDA of Db2 whose SQLDATA and SQLIND are addresses is not in the Java runtime yet"),
     ("oracle_method_4", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
     ("oracle_method_4_execute", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
     ("oracle_method_4_fetch_for", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
@@ -43,7 +41,7 @@ fn runtime() -> &'static Path {
         let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-runtime-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut files = Vec::new();
-        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION)] {
+        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION), ("HexFloat", cobaltite_java::FLOATS), ("Functions", cobaltite_java::FUNCTIONS)] {
             files.push(format!("{name}.java"));
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
@@ -97,7 +95,7 @@ fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&s
         std::fs::write(folder.join(file), &c.source).unwrap();
     }
     for (runtime_class, source) in cobaltite_java::runtime(&classes) {
-        if !["Cobol", "CobolSql", "CobolDescription"].contains(&runtime_class) {
+        if !["Cobol", "CobolSql", "CobolDescription", "HexFloat", "Functions"].contains(&runtime_class) {
             std::fs::write(folder.join(format!("{runtime_class}.java")), source).unwrap();
         }
     }

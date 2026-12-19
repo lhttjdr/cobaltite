@@ -2264,7 +2264,24 @@ final class CobolDescription {
             return;
         }
         if (kind.is == Kind.Is.FLOATING) {
-            throw new CobolSql.Wrong("not supported in Java yet: a number of the description of the input into " + name + ", which is COMP-1 or COMP-2");
+            // `move_to(kind, target, Source::Literal(n, 1))`: `Floating::put`, which rounds towards zero for COMP-1 and
+            // COMP-2, and gives the nearest number for the hexadecimal floating point of IBM.
+            String text;
+            try {
+                text = switch (kind.floating) {
+                    case "Short" -> Cobol.comp1(Cobol.toFloat(n));
+                    case "Long" -> Cobol.comp2(Cobol.toDouble(n));
+                    case "HexadecimalShort" -> HexFloat.shortOf(n).comp1();
+                    case "HexadecimalLong" -> HexFloat.of(n).comp2();
+                    default -> throw new IllegalStateException("it is floating point");
+                };
+            } catch (ArithmeticException e) {
+                throw new Fault(e.getMessage());
+            }
+            for (int i = 0; i < size; i++) {
+                target[i] = (byte) text.charAt(i);
+            }
+            return;
         }
         throw wrong(name + " needs a text, not a number");
     }

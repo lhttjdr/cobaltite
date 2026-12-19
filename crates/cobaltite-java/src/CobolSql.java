@@ -388,17 +388,41 @@ final class CobolSql {
         final long occurrence;
         final String name;
         final CobolDescription.Kind kind;
+        /**
+         * A place at an address, which `Memory::at_address` gives: its storage, the first one of `count` places `stride`
+         * bytes apart if it is a table (`Memory::table`). Null for the places of the class.
+         */
+        final Cobol.Area direct;
+        final int stride;
+        final long count;
 
         Place(int which, long occurrence, String name, CobolDescription.Kind kind) {
+            this(which, occurrence, name, kind, null, 0, 0);
+        }
+
+        private Place(int which, long occurrence, String name, CobolDescription.Kind kind, Cobol.Area direct, int stride, long count) {
             this.which = which;
             this.occurrence = occurrence;
             this.name = name;
             this.kind = kind;
+            this.direct = direct;
+            this.stride = stride;
+            this.count = count;
+        }
+
+        /** A place at an address. */
+        static Place at(Cobol.Area area, String name, CobolDescription.Kind kind) {
+            return new Place(-1, 0, name, kind, area, 0, 0);
+        }
+
+        /** The first of `count` places at an address. */
+        static Place table(Cobol.Area first, String name, CobolDescription.Kind kind, int stride, long count) {
+            return new Place(-1, 0, name, kind, first, stride, count);
         }
 
         /** `Occurrence::occurrence` */
         Place occurrence(long n) {
-            return new Place(which, n, name, kind);
+            return new Place(which, n, name, kind, direct, stride, count);
         }
     }
 
@@ -1150,7 +1174,48 @@ final class CobolSql {
         }
 
         private Cobol.Area area(Place p) {
+            if (p.direct != null) {
+                return p.occurrence == 0 ? p.direct : occurrence(p.direct, p.occurrence, p.stride, p.count, p.name);
+            }
             return places.at(p.which, p.occurrence);
+        }
+
+        /** `Memory::at_address`: the place with so many bytes at the address which the pointer at `pointer` has. */
+        Place atAddress(Place pointer, int size, CobolDescription.Kind kind, String name) {
+            byte[] bytes = bytes(pointer);
+            long address = 0;
+            for (int i = 0; i < bytes.length; i++) {
+                int b = bytes[pointer.kind.isLittle ? bytes.length - 1 - i : i] & 0xFF;
+                address = address << 8 | b;
+            }
+            return atNumberAddress(address, size, kind, name);
+        }
+
+        /** `Memory::at_number_address`: as `place_at` of the interpreter, with the messages of `storage_at`. */
+        Place atNumberAddress(long address, int size, CobolDescription.Kind kind, String name) {
+            if (address == 0) {
+                throw wrong(name + " is used, but it has no address");
+            }
+            Cobol.Addresses.Piece piece = Cobol.Addresses.at(address);
+            if (piece == null) {
+                throw wrong(name + " is used, but its address is not that of any storage, or of storage which is gone");
+            }
+            int offset = (int) (address - piece.first());
+            int there = piece.size() - offset;
+            if (there < size) {
+                throw wrong(name + " has " + size + " bytes, but there are only " + there + " from its address on");
+            }
+            return Place.at(piece.root().part(piece.start() + offset + 1, size), name, kind);
+        }
+
+        /** `Memory::part_of` */
+        Place partOf(Place p, int offset, int size, CobolDescription.Kind kind) {
+            return Place.at(area(p).part(offset + 1, size), p.name, kind);
+        }
+
+        /** `Memory::table` */
+        Place table(Place p, long count, int size, CobolDescription.Kind kind) {
+            return Place.table(area(p).part(1, size), p.name, kind, size, count);
         }
 
         /** `Memory::bytes` */
@@ -4000,9 +4065,141 @@ final class CobolSql {
             throw notYet("FETCH ... USING DESCRIPTOR with an SQLDA of Oracle dynamic SQL Method 4: " + shortly(s.text));
         }
 
-        /** `Executing::in_sqlda`: the host variables of an SQLDA of Db2, at the addresses which it has. */
+        /**
+         * `Executing::in_sqlda`: the host variables which an SQLDA of Db2 describes for OPEN, EXECUTE or FETCH, at the
+         * addresses in SQLDATA and SQLIND ("Field descriptions of an occurrence of a base SQLVAR" in the SQL Reference of
+         * Db2 for z/OS). `arrays` is None, First, All or Counted, as `Arrays`.
+         */
         List<Host> inSqlda(Descriptor d, String arrays) {
-            throw notYet("USING DESCRIPTOR with an SQLDA of Db2, whose SQLDATA and SQLIND are addresses");
+            BigInteger r = CobolDescription.toInteger(number(d.room));
+            BigInteger c = CobolDescription.toInteger(number(d.count));
+            long room = r == null ? -1 : r.longValue();
+            long count = c == null ? -1 : c.longValue();
+            if (count < 0 || count > room) {
+                throw wrong("SQLD is " + count + ", but it has to be from 0 to SQLN, which is " + room);
+            }
+            // SQLD has one more, for the number of rows (EXECUTE).
+            if (arrays.equals("Counted")) {
+                if (count < 1) {
+                    throw wrong("SQLD is 0, but with FOR n ROWS the last SQLVAR is for the number of rows");
+                }
+                int[] f = flag(d, count);
+                if (f == null || f[0] != 0x0002) {
+                    throw wrong("SQLVAR(" + count + ") is for the number of rows of FOR n ROWS, so its SQLNAME has to have the flag X'0002'");
+                }
+            }
+            long values = arrays.equals("Counted") ? count - 1 : count;
+            Place data = d.data[0];
+            Place indicators = d.data[1];
+            List<Host> out = new ArrayList<>();
+            for (long n = 1; n <= values; n++) {
+                String name = "SQLVAR(" + n + ")";
+                BigInteger t = CobolDescription.toInteger(number(d.kind.occurrence(n)));
+                BigInteger l = CobolDescription.toInteger(number(d.size.occurrence(n)));
+                long sqltype = t == null ? -1 : t.longValue();
+                long length = l == null ? -1 : l.longValue();
+                int precision = (int) (length >> 8);
+                int scale = (int) (length & 0xFF);
+                CobolDescription.Kind kind;
+                int size;
+                boolean varying = false;
+                long code = sqltype & ~1L;
+                if (code == 452 && length > 0) {
+                    kind = textKind();
+                    size = (int) length;
+                } else if (code == 448 && length >= 1 && length <= 255 || code == 456 && length > 255) {
+                    kind = textKind();
+                    size = (int) length;
+                    varying = true;
+                } else if (code == 500) {
+                    kind = wholeBinary(4);
+                    size = 2;
+                } else if (code == 496) {
+                    kind = wholeBinary(9);
+                    size = 4;
+                } else if (code == 492) {
+                    kind = wholeBinary(18);
+                    size = 8;
+                } else if (code == 484 || code == 504) {
+                    if (precision < 1 || precision > 31 || scale > precision) {
+                        throw wrong("SQLLEN of " + name + " has the precision " + precision + " and the scale " + scale);
+                    }
+                    String repr = code == 484 ? "Packed" : "Zoned";
+                    String place = code == 484 ? null : "Leading";
+                    kind = new CobolDescription.Kind(CobolDescription.Kind.Is.NUMBER, new CobolDescription.NumberKind(repr, place, false, precision, scale, true, "Ascii"), null, false);
+                    size = code == 484 ? precision / 2 + 1 : precision + 1;
+                } else if (code == 480 && (length == 4 || length == 8)) {
+                    String floating = d.binaryFloats ? (length == 4 ? "Short" : "Long") : (length == 4 ? "HexadecimalShort" : "HexadecimalLong");
+                    kind = new CobolDescription.Kind(CobolDescription.Kind.Is.FLOATING, null, floating, false);
+                    size = (int) length;
+                } else if (code == 452 || code == 448 || code == 456 || code == 480) {
+                    throw wrong("SQLLEN of " + name + " is " + length);
+                } else {
+                    throw wrong("not supported: SQLTYPE " + code + " in " + name);
+                }
+                int[] f = flag(d, n);
+                Long elements;
+                if (f == null || f[0] == 0x0000) {
+                    if (arrays.equals("All")) {
+                        throw wrong(name + " is not a host-variable array, which a FETCH of a rowset needs: the flag in its SQLNAME is not X'0001'");
+                    }
+                    elements = null;
+                } else if (f[0] == 0x0001) {
+                    if (f[1] < 1) {
+                        throw wrong(name + " is a host-variable array of " + f[1] + " elements, but it needs at least 1");
+                    }
+                    if (arrays.equals("None")) {
+                        throw wrong(name + " is a host-variable array, which only a FETCH, or an EXECUTE with FOR n ROWS, can have");
+                    }
+                    elements = arrays.equals("First") ? null : Long.valueOf(f[1]);
+                } else {
+                    throw wrong(String.format(Locale.ROOT, "not supported: the flag X'%04X' in the SQLNAME of %s", f[0], name));
+                }
+                Place pointer = data.occurrence(n);
+                HostValue value;
+                if (!varying) {
+                    value = new HostValue(sqldaPlace(pointer, size, kind, name, elements), null, null);
+                } else {
+                    Place all = sqldaPlace(pointer, size + 2, textKind(), name, elements);
+                    value = new HostValue(null, m.partOf(all, 0, 2, wholeBinary(4)), m.partOf(all, 2, size, textKind()));
+                }
+                Place indicator = sqltype % 2 == 0 ? null : sqldaPlace(indicators.occurrence(n), 2, wholeBinary(4), "the indicator of " + name, elements);
+                Host h = new Host();
+                h.name = name;
+                h.value = value;
+                h.indicator = indicator;
+                h.occurs = elements;
+                out.add(h);
+            }
+            return out;
+        }
+
+        /** The first element of an SQLVAR, at the address of `pointer`, and those after it. */
+        private Place sqldaPlace(Place pointer, int size, CobolDescription.Kind kind, String name, Long elements) {
+            if (elements == null) {
+                return m.atAddress(pointer, size, kind, name);
+            }
+            Place all = m.atAddress(pointer, size * (int) (long) elements, textKind(), name);
+            return m.table(all, elements, size, kind);
+        }
+
+        /** `Executing::flag`: the flag in bytes 5 and 6 of the SQLNAME of SQLVAR `n`, and the number in bytes 7 and 8. */
+        int[] flag(Descriptor d, long n) {
+            HostValue v = d.name.occurrence(n);
+            byte[] bytes = m.bytes(v.text);
+            BigInteger length = CobolDescription.toInteger(number(v.length));
+            if (length == null || length.intValue() != 8 || length.bitLength() > 31 || bytes.length < 8 || bytes[0] != 0 || bytes[1] != 0) {
+                return null;
+            }
+            return new int[] {(bytes[4] & 0xFF) << 8 | bytes[5] & 0xFF, (short) ((bytes[6] & 0xFF) << 8 | bytes[7] & 0xFF)};
+        }
+
+        private static CobolDescription.Kind textKind() {
+            return new CobolDescription.Kind(CobolDescription.Kind.Is.TEXT, null, null, false);
+        }
+
+        private static CobolDescription.Kind wholeBinary(int digits) {
+            return new CobolDescription.Kind(CobolDescription.Kind.Is.NUMBER, new CobolDescription.NumberKind("WholeBinary", null, false, digits, 0, true, "Ascii"), null, false);
         }
 
         /** `Executing::put_row`: puts a row into the host variables; false if Pro*COBOL stops at a NULL without an indicator. */
