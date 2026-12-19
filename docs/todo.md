@@ -156,7 +156,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses:
     (8) columns of dates, times and LOBs; (9) `AT` and runtime contexts; later the large
-    ones: (10) host tables, (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles and `EXEC SQL VAR`.
+    ones: (10) host tables other than those of `FETCH` (FETCH into tables and into `EXEC SQL VAR` are done,
+    tests/oracle/fetchvar), (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles.
     Java is item 39, the interpreter of PL/SQL item 40.
 
 38. PL/SQL blocks by version. Done on branch plsql-versions: what an anonymous block cannot have, and
