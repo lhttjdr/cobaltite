@@ -147,9 +147,9 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL（Micro Focus） | Visual COBOL 11.0 | 手册 ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ 需 `sql = "openesql"` 或指令 `SQL` | ✔ 埋め込み SQL 文，日文 HTML（[参考资料](../../reference/README.md)） |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0；语法图为 Visual COBOL 3.0 到 12.0 和 Enterprise Developer 2.1 到 12.0 | 手册 ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ 需 `sql = "openesql"` 或指令 `SQL` | ✔ 埋め込み SQL 文，日文 HTML（[参考资料](../../reference/README.md)） |
 
-¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都按其页面的格式和示例解析（测试 `openesql`）；有 `--strict` 时按其 62 个语法图检查，其关键字不能作为 SQL 中的名称（测试 `diagrams_of_open_esql`）。`VAR`、`ARRAYLEN` 等其他预编译器的语句会被报告（测试 `other_precompilers_in_open_esql`）。有 `sql = "openesql"` 或指令 `SQL` 时，这些语句用描述中的回答执行；页面没有说明的被拒绝。详情：[compatibility-notes.md](compatibility-notes.md#note-19)。
+¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都按其页面的格式和示例解析（测试 `openesql`）；有 `--strict` 时按其所有版本的语法图（87 个规格）检查，其关键字不能作为 SQL 中的名称（测试 `diagrams_of_open_esql`）。`VAR`、`ARRAYLEN` 等其他预编译器的语句会被报告（测试 `other_precompilers_in_open_esql`）。有 `sql = "openesql"` 或指令 `SQL` 时，这些语句用描述中的回答执行；页面没有说明的被拒绝。详情：[compatibility-notes.md](compatibility-notes.md#note-19)。
 
 ### 不做比较的编译器
 

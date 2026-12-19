@@ -1,0 +1,8 @@
+id: HRDBRHESQL0Ia
+page: HRDBRHESQL0I FETCH, of Enterprise Developer 2.1 to 2.3
+versions: 2.1-2.3
+place: procedure
+note: without AT and the indicator variables, which 3.0 and 4.0 add
+---
+EXEC SQL [ FOR :host_integer ] FETCH [ PREVIOUS | LAST | PRIOR | FIRST | NEXT ] cursor_name
+  [ USING DESCRIPTOR :sqlda_struct | INTO :hvar [ "," :hvar ] ... ] END-EXEC

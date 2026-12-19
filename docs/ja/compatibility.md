@@ -147,9 +147,9 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL（Micro Focus） | Visual COBOL 11.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0。構文図は Visual COBOL 3.0〜12.0 と Enterprise Developer 2.1〜12.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
 
-¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があれば 62 個の構文図と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-19)。
+¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があればすべてのバージョンの構文図（87 個の仕様）と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-19)。
 
 ### 比較していないコンパイラ
 

@@ -1,0 +1,7 @@
+id: GUID-39A10776-1CF9-498F-8FD0-200901420695b
+page: GUID-39A10776-1CF9-498F-8FD0-200901420695 SAVE TRANSACTION, of Enterprise Developer 2.2 to 3.0 and Visual COBOL 3.0
+versions: 2.2-3.0
+place: procedure
+note: without AT, which 4.0 adds
+---
+EXEC SQL SAVE { TRANSACTION | TRAN } name END-EXEC

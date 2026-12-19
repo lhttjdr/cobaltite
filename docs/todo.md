@@ -631,10 +631,10 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   of 12.0 with that of 11.0; then put 12.0 in the versions of the book, write the specs of the new and changed
   diagrams, make the counts of the test say so, and give 12.0 its Strict cell (note ⁴, which still says that 12.0
   has release notes only).
-- OpenESQL of the other versions: strict mode (note ¹⁹ of compatibility.md) checks the statements by the pages of
-  Visual COBOL 11.0 (`crates/cobaltite-parser/tests/diagrams/openesql`). Compare the pages of 埋め込み SQL 文 of the
-  other versions in `reference/micro-focus` with those of 11.0, and give a diagram which differs its own spec
-  (`<id>@<versions>.ebnf`), with the versions in the book `OPEN_ESQL` of `tests/diagrams.rs`.
+- OpenESQL: several queries separated by `;` in `DECLARE CURSOR`, for several result sets, which a program
+  reads with `GET NEXT RESULT SET` (HRDBRHESQL08 of the English pages of Enterprise Developer 7.0 to 10.0 and Visual
+  COBOL 12.0; not in Visual COBOL 11.0). The grammar takes one query and skips the rest, which strict mode reports
+  (`known:` of `crates/cobaltite-parser/tests/diagrams/openesql/HRDBRHESQL08a@7.0-10.0,12.0.ebnf`).
 
 ## Execute more of COBOL
 

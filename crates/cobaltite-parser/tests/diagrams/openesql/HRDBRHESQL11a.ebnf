@@ -1,6 +1,6 @@
 id: HRDBRHESQL11a
 page: HRDBRHESQL11 UPDATE (検索)
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 ---
 EXEC SQL [ FOR :host_integer ] [ AT db_name ] UPDATE { table_name | view_name }

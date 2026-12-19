@@ -1,6 +1,6 @@
 id: HRDBRHESQL08b
 page: HRDBRHESQL08 DECLARE CURSOR, format 2
-versions: 11.0
+versions: 3.0-12.0
 place: procedure
 note: format 2 is drawn in a plain pre, not in a railroad block; SQL Server only
 ---

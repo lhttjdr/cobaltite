@@ -1,8 +1,8 @@
 id: HRDBRHESQL05a
 page: HRDBRHESQL05 CLOSE
-versions: 11.0
+versions: 4.0-12.0
 place: procedure
-note: the diagram has an empty optional part after cursor_name, which the page does not explain; it is left out
+note: the diagram has an empty optional part after cursor_name, which the page does not explain; it is left out. The English pages of Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0 draw WITH RETURN there (HRDBRHESQL05a@7.0-10.0,12.0)
 flagged: EXEC SQL CLOSE :ID1 END-EXEC | a cursor variable of Pro*COBOL; HRDBRHESQL05 has cursor_name
 ---
 EXEC SQL [ AT db_name ] CLOSE cursor_name END-EXEC

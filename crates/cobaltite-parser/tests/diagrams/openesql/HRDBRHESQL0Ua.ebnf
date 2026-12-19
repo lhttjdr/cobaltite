@@ -1,6 +1,6 @@
 id: HRDBRHESQL0Ua
 page: HRDBRHESQL0U SET AUTOCOMMIT
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 flagged: EXEC SQL AT DB1 SET AUTOCOMMIT ON END-EXEC | HRDBRHESQL0U has no AT
 ---

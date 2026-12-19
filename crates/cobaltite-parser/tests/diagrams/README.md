@@ -169,7 +169,7 @@ transcribed; where the lists name them they are `missing` rows, and they are not
 
 ## OpenESQL
 
-`openesql/` has the syntax diagrams of the statements of OpenESQL in Visual COBOL 11.0, those of
+`openesql/` has the syntax diagrams of the statements of OpenESQL in Visual COBOL 11.0 (and the other versions, below), those of
 埋め込み SQL 文 (HRDBRHESQL25, `reference/micro-focus/visual-cobol-11.0-ja`). The pages draw them as
 text, most in `<pre class="pre codeblock railroad">`, some in a plain `<pre>` (format 2 of DECLARE
 CURSOR, BIND, GET and UNBIND CONNECTION). They are checked by the test `diagrams_of_open_esql` at
@@ -189,3 +189,13 @@ the level `MF+OpenESQL`: strict mode of Micro Focus with the embedded SQL of Ope
   0P and 0Q, the result sets of QUERY ODBC, are `not-syntax`. `lists/openesql/others.tsv` lists
   the 12 of the other pages under 埋め込み SQL 文: the GUID pages, PERSIST (BKDBDBESQLS027), and
   SET ERRORMAP, which mf-toc puts under it though HRDBRHESQL25 does not link it.
+  `lists/openesql/enterprise-developer.tsv` lists the 3 which only Enterprise Developer has:
+  ALLOCATE CURSOR, ASSOCIATE LOCATORS (GUID-9AF327F1, GUID-CD58633C) and format 2 of CALL.
+- The versions are those of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 in
+  `reference/micro-focus`, Japanese and English; a version is both products of its number. Each
+  spec has the versions whose page draws the diagram the same way, compared by the page of the
+  statement, not by the index, which some sets do not link; a diagram which differs is
+  `<id>@<versions>.ebnf`, with `,` between ranges in the name, as `HRDBRHESQL08a@7.0-10.0,12.0`.
+  A version can be in two specs of a diagram where the Japanese and English pages or the two
+  products differ. All versions are the one level `MF+OpenESQL`; what a version draws which
+  strict mode reports (EXEC ADO, WITH RETURN, PROCOB, DIALECT=MAINFRAME) is `known:`, with why.
