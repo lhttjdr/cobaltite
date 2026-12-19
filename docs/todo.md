@@ -266,6 +266,17 @@ Still open:
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
   and were not looked into.
 
+## Case of the names of copybooks
+
+Names of copybooks are compared without case for all dialects. cobc 3.2.0 on Linux does not:
+`COPY X` does not find `x.cpy` there (run on 2026-12-19 on the EC2 build machine, `cobc -E -I
+../lib T.cbl` in the folder of `T.cbl`), while on Windows the file system matches without case.
+For GnuCOBOL, `COPY X` should find only files of the name in that case where the platform of the
+rules (see [semantic-rules.md](semantic-rules.md)) is UNIX, and match without case on Windows, so that
+tests can pin both on any host. Before touching Micro Focus and IBM, look for what their pages say
+of the case of the names they look up; where they are silent, leave them and write down what was
+looked at.
+
 ## Data of GnuCOBOL's test suite
 
 `cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the

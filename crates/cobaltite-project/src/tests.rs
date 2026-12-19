@@ -404,3 +404,27 @@ fn programs_which_are_called() {
     let unknown = w.unknown_calls(&[path("MAIN.cbl"), path("a/ONE.cbl")]);
     assert_eq!(unknown.iter().map(|(f, _)| f.as_str()).collect::<Vec<_>>(), [path("MAIN.cbl")]);
 }
+
+/// The extensions of copybooks are set or not: only a list which is set is that of `-ext` of
+/// GnuCOBOL, which cobc 3.2.0 tries before its own (see `gnucobol_copybook_extensions` of the
+/// parser tests). Without one, those of the default are taken, but not as `-ext`, so that
+/// GnuCOBOL does not take X.copy, as cobc 3.2.0 does not. A new project leaves them unset.
+#[test]
+fn copybook_extensions_set_or_not() {
+    let p = Project::new(Path::new("x"), Config::parse("[copybooks]\nexpand = true\n").unwrap()).unwrap();
+    let s = p.settings_for(Path::new("x/A.cbl"));
+    assert_eq!(s.copybook_extensions, None);
+    assert_eq!(s.copybook_extensions_or_default(), ["cpy", "copy"]);
+    let p = Project::new(Path::new("x"), Config::parse("[copybooks]\nextensions = [\"inc\"]\n").unwrap()).unwrap();
+    assert_eq!(p.settings_for(Path::new("x/A.cbl")).copybook_extensions, Some(vec!["inc".to_string()]));
+    let detected = crate::detect::detect(Path::new("none-such-folder"));
+    assert_eq!(detected.config.copybooks.extensions, None);
+    assert!(detected.text.contains("# extensions = [\"cpy\", \"copy\"]"), "{}", detected.text);
+    // Set and unset again.
+    let mut c = Config::parse("[copybooks]\npaths = []\n").unwrap();
+    c.copybooks.extensions = Some(vec!["inc".into()]);
+    let text = update("[copybooks]\npaths = []\n", &c).unwrap();
+    assert_eq!(text, "[copybooks]\npaths = []\nextensions = [\"inc\"]\n");
+    c.copybooks.extensions = None;
+    assert_eq!(update(&text, &c).unwrap(), "[copybooks]\npaths = []\n");
+}

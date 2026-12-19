@@ -40,6 +40,8 @@ pub struct ParseOptions {
     pub working_folder: Option<PathBuf>,
     /// Extensions which make a file a copybook, also when looking one up.
     pub copybook_extensions: Vec<String>,
+    /// See [`cobaltite_parser::ParserConfig::copy_extensions_first`].
+    pub copy_extensions_first: Vec<String>,
     /// Warn about what this dialect does not have.
     pub strict: Option<Dialect>,
     /// The dialect of the file, see [`Dialect::names`].
@@ -295,6 +297,7 @@ impl Parser for PreprocessingParser {
             preprocessing: true,
             copybook_paths: opts.copybook_paths.clone(),
             working_folder: opts.working_folder.clone(),
+            copy_extensions_first: opts.copy_extensions_first.clone(),
             tab_length: opts.tab_length,
             tab_stops: opts.tab_stops.clone(),
             build_trees: true,

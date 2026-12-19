@@ -342,6 +342,8 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 **使用默认方言 IBM 时，只有从程序所在的文件夹运行 Cobaltite，或者该文件夹是副本路径之一，才能找到程序旁边的副本。** 这是一项变更：以前所有方言都先查程序的文件夹。如果找不到某个副本，或者取了同名的内置副本，而程序旁边有同名文件，消息会列出查找过的文件夹，说明为什么没有取那个文件，以及如何取到它：从那个文件夹运行 Cobaltite，把该文件夹加入副本路径（`-I`），或者选择一个查找程序文件夹的方言（`--dialect`）。
 
+**扩展名。** 对于没有扩展名的名字，GnuCOBOL 先取名字本身，再依次尝试项目的 `[copybooks] extensions` 设定的扩展名（即 `-ext` 的扩展名），然后是 `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。这是 cobc 3.2.0 的实际行为：2026-12-19 在 `T.cbl` 所在的文件夹中运行 `cobc -E [-ext inc] -I ../lib T.cbl`，副本放在该文件夹和 `../lib` 中，在 Windows 和 Linux 上都是如此。它的指南给出相同的扩展名和相同的顺序，但把名字本身放在最后，对 `-ext` 只说 "Add default file extension"（OpenCOBOL 1.1 Programmers Guide 的 7.1.8 "Locating Copybooks at Compilation Time"；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"；GnuCOBOL 3.2 手册的 2.1.8）。两者不同之处，按 cobc 3.2 的实际行为，与执行程序时一样。这里比较名字时不区分大小写，所以 `.CPY` 和 `.cpy` 找到的是同一个文件；两者都存在时按指南的顺序，cobc 3.2.0 在 Linux 上也是这个顺序。项目没有设定 `extensions` 时，副本的扩展名是 `cpy` 和 `copy`，但它们不算 `-ext`：GnuCOBOL 不取 `X.copy`。Micro Focus 尝试 `COPYEXT` 中的扩展名（HRCDRHCDIR27）。其他方言先取写出的名字，再取任何副本扩展名。
+
 **库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样，是一个环境变量，变量名为大写，其值是库的文件夹，也可以是多个，分隔方式与 `PATH` 相同（`:`；Windows 上为 `;`）；字面量 `COPY X OF "lib"` 就是该文件夹本身，相对于当前文件夹。只查找这些文件夹，不查副本路径，因为副本路径只用于 "COPY statements in which you have not coded an explicit library-name"。如果该变量没有设定，这个 `COPY` 就是错误，因为 "If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide 第 440 页 "Compiling in the z/OS UNIX shell" 下的 COPY 语句，以及第 283 页的 "library-name"）。其他方言中，库是每个被查找的文件夹下与库同名的文件夹。
 
 ## 执行程序
