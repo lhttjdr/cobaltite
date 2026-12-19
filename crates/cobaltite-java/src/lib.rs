@@ -121,8 +121,9 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
         (uses(|c| c.uses_sort), "CobolSort", SORT),
-        (uses(|c| c.uses_floats), "HexFloat", FLOATS),
-        (uses(|c| c.uses_functions || c.uses_floats), "Functions", FUNCTIONS),
+        // CobolDescription puts numbers into hexadecimal floating point too, which needs Functions.
+        (uses(|c| c.uses_floats || c.uses_sql), "HexFloat", FLOATS),
+        (uses(|c| c.uses_functions || c.uses_floats || c.uses_sql), "Functions", FUNCTIONS),
         (uses(|c| c.uses_unit_test), "CobolUnit", UNIT_TEST),
     ];
     all.into_iter().filter(|a| a.0).map(|(_, name, source)| (name, source)).collect()
