@@ -18,22 +18,30 @@ use crate::trees::Tree;
 /// character, to the columns to the left of the next one.
 pub type ColumnRule = Rc<dyn Fn(i32, char) -> i32>;
 
-/// A position in a resource. All counters are 1-based, and counted in
-/// characters (not bytes). See also [`Position::column`].
-#[derive(Clone, Debug)]
-pub struct Position {
+/// Where positions are: the resource, and the columns of the line if these differ from the
+/// positions of their characters. Shared in an `Rc` by the positions which are there; without it a
+/// `Position` takes 48 bytes, with it 24.
+#[derive(Debug)]
+struct Place {
     resource: Option<Rc<str>>,
-    pub position_in_file: i32,
-    pub linenumber: i32,
-    pub position_in_line: i32,
     /// The columns of the characters of the line. Only there if these differ
     /// from their positions.
     columns: Option<Rc<[i32]>>,
 }
 
+/// A position in a resource. All counters are 1-based, and counted in
+/// characters (not bytes). See also [`Position::column`].
+#[derive(Clone, Debug)]
+pub struct Position {
+    place: Option<Rc<Place>>,
+    pub position_in_file: i32,
+    pub linenumber: i32,
+    pub position_in_line: i32,
+}
+
 impl Position {
     pub const fn zero() -> Position {
-        Position { resource: None, position_in_file: 0, linenumber: 0, position_in_line: 0, columns: None }
+        Position { place: None, position_in_file: 0, linenumber: 0, position_in_line: 0 }
     }
 
     pub fn new(
@@ -42,7 +50,8 @@ impl Position {
         linenumber: i32,
         position_in_line: i32,
     ) -> Position {
-        Position { resource, position_in_file, linenumber, position_in_line, columns: None }
+        let place = resource.map(|resource| Rc::new(Place { resource: Some(resource), columns: None }));
+        Position { place, position_in_file, linenumber, position_in_line }
     }
 
     /// The column, from 1, at which the character shows. Unlike
@@ -50,37 +59,51 @@ impl Position {
     /// counts as being in the first of its columns.
     pub fn column(&self) -> i32 {
         let column = |c: &Rc<[i32]>| c.get(usize::try_from(self.position_in_line - 1).ok()?).copied();
-        self.columns.as_ref().and_then(column).unwrap_or(self.position_in_line)
+        self.place.as_ref().and_then(|p| p.columns.as_ref()).and_then(column).unwrap_or(self.position_in_line)
     }
 
-    pub(crate) fn with_columns(mut self, columns: &Option<Rc<[i32]>>) -> Position {
-        self.columns = columns.clone();
+    pub(crate) fn with_columns(self, columns: &Option<Rc<[i32]>>) -> Position {
+        if columns.is_none() && self.place.as_ref().is_none_or(|p| p.columns.is_none()) {
+            return self;
+        }
+        let resource = self.resource().cloned();
+        let place = if resource.is_none() && columns.is_none() {
+            None
+        } else {
+            Some(Rc::new(Place { resource, columns: columns.clone() }))
+        };
+        Position { place, ..self }
+    }
+
+    /// The same position, in the same place as this one: used when many positions are given the
+    /// same columns, as the characters of a line with tabs are.
+    fn with_place(mut self, place: &Rc<Place>) -> Position {
+        self.place = Some(place.clone());
         self
     }
 
     pub fn resource_name(&self) -> Option<&str> {
-        self.resource.as_deref()
+        self.resource().map(|r| &**r)
     }
 
     pub fn resource(&self) -> Option<&Rc<str>> {
-        self.resource.as_ref()
+        self.place.as_ref().and_then(|p| p.resource.as_ref())
     }
 
     pub fn offset_by(&self, offset: i32) -> Position {
         Position {
-            resource: self.resource.clone(),
+            place: self.place.clone(),
             position_in_file: self.position_in_file + offset,
             linenumber: self.linenumber,
             position_in_line: self.position_in_line + offset,
-            columns: self.columns.clone(),
         }
     }
 }
 
 impl PartialEq for Position {
     fn eq(&self, other: &Self) -> bool {
-        if let Some(r) = &self.resource {
-            if other.resource.as_deref() != Some(&**r) {
+        if let Some(r) = self.resource() {
+            if other.resource_name() != Some(&**r) {
                 return false;
             }
         }
@@ -96,7 +119,7 @@ impl PartialOrd for Position {
 
 impl fmt::Display for Position {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let prefix = self.resource.as_deref().map(crate::util::file_name).unwrap_or("");
+        let prefix = self.resource_name().map(crate::util::file_name).unwrap_or("");
         write!(f, "{}:{}:{}", prefix, self.linenumber, self.position_in_line)
     }
 }
@@ -726,8 +749,8 @@ pub mod tokens {
             was_padded = padded;
             column += width as i32;
         }
-        let columns: Option<Rc<[i32]>> = Some(Rc::from(columns));
-        let ranges: Vec<Range> = ranges.into_iter().map(|r| Range::new(r.start.with_columns(&columns), r.end.with_columns(&columns))).collect();
+        let columns = Rc::new(Place { resource: line.start().resource().cloned(), columns: Some(Rc::from(columns)) });
+        let ranges: Vec<Range> = ranges.into_iter().map(|r| Range::new(r.start.with_place(&columns), r.end.with_place(&columns))).collect();
         Token::from_parts(text, Rc::from(ranges), line.tags(), line.replaced().cloned())
     }
 
@@ -1023,6 +1046,14 @@ mod tests {
         assert!(d.same(&d.clone()) && !d.same(&Data::custom(Note(7))));
         assert_eq!(d.identity(), d.clone().identity());
         assert_eq!(d.to_string(), "Note(7)");
+    }
+
+    /// A range is in every token: 2 positions, each 24 bytes, not 48 as with the resource and the
+    /// columns in the position itself.
+    #[test]
+    fn position_is_small() {
+        assert!(std::mem::size_of::<Position>() <= 24, "{}", std::mem::size_of::<Position>());
+        assert!(std::mem::size_of::<Range>() <= 48, "{}", std::mem::size_of::<Range>());
     }
 
     /// `LAND` and `WATER` are set on the token itself by `with_island`, as `WaterTagger` does, so
