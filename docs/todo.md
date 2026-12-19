@@ -103,7 +103,12 @@ Gaps they found (B):
     4.1.10 DG/UX, other-books, Personal COBOL 1.1, SX 1.1, REUZE 6.0SV, web, ED 7.0 to 12.0 en, VC 2.0, 3.0 and 5.0 to
     10.0 en; other pages only in COBOL for UNIX HP MPE/iX 5.0, MFE 2.0, NX 5.1 WS1, NX 6.0, REUZE 6.0D, SX 6.0 and VC
     9.0 en UNIX. No version differs in what it allows.
-  - Still open: no test pins either refusal with its page (HRLHLPDF603 is pending in manual_pages_exempt.tsv).
+  - Pinned by `string_into_a_number_is_refused` and `alphanumeric_items_in_parentheses_are_refused` in
+    crates/cobaltite-interp/tests/micro_focus.rs (refused when lowered, also with OSVS and VSC2).
+  - Still open: a nonnumeric literal in parentheses. `IF X = ('A')` is taken without OSVS or VSC2 and strict mode
+    does not object (as for `= TO`, the reading of HRLHLHNOTN: these directives only reserve words), and
+    `IF ('A') = X` is not understood even with OSVS. Whether the literal form needs OSVS/VSC2 and is refused
+    under DIALECT"ENTCOBOL" (HRCDRHCDIRB5) is to be decided before any change.
   - NUL then X'1A' at the end of the source: fixed (compatibility.md, `EOF-1A`). A source of Micro Focus which
     ends in a plain X'1A' is now refused when executing if `platform` is not set in the rules, as EOF-1A is the
     default only on Windows.
