@@ -59,3 +59,56 @@
 - Wayback Machine 中 microfocus.com 的 `vc100` 没有保留字表的页面，`vc110` 和 `ed110` 什么都没有。
 - 10.0 的帮助文件在 5 MiB 处被截断，在语言参考之前。
 - docs.rocketsoftware.com 只有空页面，其 API 也没有更早的版本。
+
+<a id="mf-functions-level-9"></a>
+
+## Micro Focus：级别 9 的内部函数
+
+找到 HP 为 MPE/iX 5.0 重印的语言参考之前查过的来源（2026-12-17）。结论：[compatibility.md](compatibility.md#执行程序)。
+
+- 这里的手册（Server Express 4.0 SP2、Object COBOL 4.1、DG/UX 版 COBOL 4.0.5 的变更说明，其中 V3.1 和 V3.2 的部分没有提到函数，只指向这两个版本的 Getting Started）。
+- amc.rocketsoftware.co.jp 的手册，以及 Wayback Machine 中该网站的全部内容（没有早于 Net Express 4.0 和 Server Express 2.2 的）。
+- archive.org，其中“Micro Focus COBOL for DOS, Windows and OS/2”（1993）只能借阅，不提供文本。
+- Microsoft COBOL 4.5 和 5.0 的磁盘。
+- dos-help.soulsphere.org 上 Microsoft COBOL 5.0 的帮助，它是级别 8。
+- bitsavers，没有 Micro Focus 的文件夹。
+
+<a id="hitachi-functions"></a>
+
+## Hitachi：標準仕様編和函数名
+
+没有找到《COBOL2002 言語 標準仕様編》，也没有手册提到列出的以外的函数。结论：[compatibility.md](compatibility.md#执行程序)，`HITACHI` 的函数。
+
+为找標準仕様編查过的地方（2026-12-17）：
+
+- itpfdoc.hitachi.co.jp 上 3021-3-604（版次 -00 到 -70）、3020-3-D44（版次 A0 到 Z0 和 10 到 60）和 4010-1J-804（-10 到 -30）的 PDF，都没有。
+- ユーザーズガイド（3020-3-D62）和使用の手引（3000-3-D08、3021-3-602-30 和 -40）中关于函数的页面。
+- NDL Search，只有《COBOL2002解説》；CiNii Books，没有。
+
+为找函数名再查过的地方（2026-12-18）：
+
+- 使用の手引 手引編 3021-3-602-50。
+- itpfdoc.hitachi.co.jp 上的 HTML 手册，使用の手引 操作編（3021-3-603-40）、操作ガイド（3021-3-601-60）和 Cosminexus連携機能ガイド（3021-3-606-50）的全部页面。
+- 3021-3-604（-00 到 -80）和 3020-3-D44 的 HTML 版，都没有。
+- 日立关于 ISO 标准的页面（`function_iso.html`），只提到 2014 的 `TRIM`。
+- 它们没有提到上面以外的函数。
+
+又查了一次（2026-12-18）：
+
+- 这里的拡張仕様編旧版（3020-3-D45-Q0，对应 01-02 至 03-05，以及 3021-3-605-40 和 -50）和使用の手引 3021-3-602-30 的全部文字：没有别的名称（25.5.5 中的 `NCHARPOS` 是数据项）。
+
+<a id="invalid-zoned-search-terms"></a>
+
+## IBM 和 Micro Focus：字符不是数字的数
+
+2026-12-17 在网上查找 IBM 和 Micro Focus 如何处理这类数时用的检索词。找到的内容：[compatibility.md](compatibility.md#字符不是数字的数)。
+
+- "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"
+- "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"
+- "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"
+- "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"
+- "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"
+- "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"
+- "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"
+- "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"
+- "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"
