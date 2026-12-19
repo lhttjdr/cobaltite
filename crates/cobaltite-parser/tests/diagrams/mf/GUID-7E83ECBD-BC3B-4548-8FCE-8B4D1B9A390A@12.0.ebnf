@@ -1,0 +1,13 @@
+id: GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A
+page: HRLHLHPDFC03 SET 文, 書き方 20 (CONDITION-VALUE 設定), as the English pages of Visual COBOL 11.0 and 12.0 draw it (7A6BlEpmwqreZvI6BpDx7Q)
+versions: 11.0 12.0
+place: procedure
+also: working-storage | 01 ID16 CONDITION-VALUE. 01 ID17 CONDITION-VALUE. 01 CV1 PIC 9. 88 CN3 VALUE 1. 88 CN4 VALUE 2.
+template: {}.
+icons: MF NET JVM | the line of icons before format 20 on the 12.0 page, ROCKET, NET and JVM, where 11.0 in Japanese has NET and JVM
+note: 12.0 (and the English pages of 11.0) takes condition-name-4 as a receiving item, boxed ROCKET, and condition-name-3 and conditional-expression-1 as sending items (the names are the other way round in 11.0 in Japanese).
+name: condition-name-4 | CN3
+name: condition-name-3 | CN4
+---
+SET { identifier-16 | <MF: condition-name-4> } ... { TO | "=" }
+  { identifier-17 | condition-name-3 | conditional-expression-1 | TRUE | FALSE }

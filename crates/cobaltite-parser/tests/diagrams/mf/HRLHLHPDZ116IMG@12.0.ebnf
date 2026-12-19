@@ -1,0 +1,14 @@
+id: HRLHLHPDZ116IMG
+page: HRLHLHPDF101 翻訳群, method-definition, format 1, as the English pages of Visual COBOL 11.0 and 12.0 draw it (_cdi6HjLoEw9PYM6Cg2uvA)
+versions: 11.0 12.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+icons: ISO2002 MF | the line of icons before "Format 1" on the 12.0 page, ROCKET and ISO 2002, which takes the place of the box of format 1 of 11.0 in Japanese
+note: 12.0 (and the English pages of 11.0) draws format 1 only: format 2, OPERATOR-ID, is not in the image. GET and SET are in italics, not underlined; they are taken as the words, as in 11.0 in Japanese.
+---
+[ { <MF: ID> | IDENTIFICATION } DIVISION "." ]
+METHOD-ID "." { method-name-1 [ AS literal-1 ] | { GET | SET } PROPERTY property-name-1 } [ OVERRIDE ]
+[ environment-division ] [ data-division ] [ procedure-division ]
+END METHOD [ method-name-1 ] "."

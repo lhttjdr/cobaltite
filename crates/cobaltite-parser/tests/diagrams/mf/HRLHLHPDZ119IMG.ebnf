@@ -1,6 +1,7 @@
 id: HRLHLHPDZ119IMG
 page: HRLHLHPDF101 翻訳群, program-prototype
-versions: 2.1-3.0 5.0-11.0
+versions: 2.1-3.0 5.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax: the line of icons before "Where program-prototype is", ROCKET ISO2002, in place of the box; AS is not underlined there, where the other formats of the page underline it, taken as a slip
 image: 3.0 | lrpdf119
 place: source
 template: {}

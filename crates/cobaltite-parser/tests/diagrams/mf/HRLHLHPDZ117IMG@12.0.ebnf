@@ -1,0 +1,14 @@
+id: HRLHLHPDZ117IMG
+page: HRLHLHPDF101 翻訳群, function-prototype, as the English pages of Visual COBOL 11.0 and 12.0 draw it (_cdi6HjLoEw9PYM6Cg2uvA)
+versions: 11.0 12.0
+place: source
+template: {}
+icons: ISO2002 MF | the line of icons before "Where function-prototype is" on the 12.0 page, ROCKET and ISO 2002, which takes the place of the box of the whole format of 11.0 in Japanese
+note: 12.0 (and the English pages of 11.0) names the function user-function-name-1 after FUNCTION-ID and function-prototype-name-1 after END FUNCTION; they are the same name, written function-prototype-name-1 as in 11.0. IS is not underlined. AS is not underlined either, where the other formats of the page and 11.0 underline it, so it is taken as required.
+---
+[ { <MF: ID> | IDENTIFICATION } DIVISION "." ]
+FUNCTION-ID "." function-prototype-name-1 [ AS literal-1 ] [ IS ] PROTOTYPE "."
+[ environment-division ]
+[ data-division ]
+[ procedure-division ]
+END FUNCTION function-prototype-name-1 "."

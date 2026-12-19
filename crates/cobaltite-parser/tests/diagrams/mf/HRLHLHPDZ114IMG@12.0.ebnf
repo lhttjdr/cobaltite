@@ -1,0 +1,52 @@
+id: HRLHLHPDZ114IMG
+page: HRLHLHPDF101 翻訳群, class-definition, as the English pages of Visual COBOL 11.0 and 12.0 draw it (_cdi6HjLoEw9PYM6Cg2uvA)
+versions: 11.0 12.0
+place: source
+template: {}
+icons: ISO2002 MF | the line of icons before "Where class-definition is" on the 12.0 page, ROCKET and ISO 2002, which takes the place of the box of the whole format of 11.0 in Japanese
+note: 12.0 (and the English pages of 11.0) draws the IMPLEMENTS of OBJECT without a period; FROM is not underlined. 12.0 also draws a period at the end of the first line, after [ IS FINAL ] or [ AS literal-1 ]; a header without INHERITS and USING would then end in two periods, so it is taken as a slip and written with the one period of 11.0. AS is not underlined in 12.0, where the other formats of the page and 11.0 underline it, so it is taken as required.
+known: CLASS-ID . CLS1 USING PAR1 . END CLASS CLS1 . | FLAG"ISO2002" not flagged | USING is boxed NET and JVM in CLASSIDID2010IMG, and the grammar follows that page; this drawing has only the box of the whole format
+known: CLASS-ID . CLS1 USING PAR1 PAR1 . END CLASS CLS1 . | FLAG"ISO2002" not flagged | USING is boxed NET and JVM in CLASSIDID2010IMG, and the grammar follows that page; this drawing has only the box of the whole format
+known: CLASS-ID . CLS1 . STATIC . END FACTORY . END CLASS CLS1 . | MF accepted | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . STATIC . END FACTORY . END CLASS CLS1 . | FLAG"ANS74" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . STATIC . END FACTORY . END CLASS CLS1 . | FLAG"ANS85" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . STATIC . END FACTORY . END CLASS CLS1 . | FLAG"COBOL370" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . STATIC . END FACTORY . END CLASS CLS1 . | FLAG"OS390" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . STATIC . END FACTORY . END CLASS CLS1 . | FLAG"ENTCOBOL" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . STATIC . END FACTORY . END CLASS CLS1 . | FLAG"ISO2002" not flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | MF accepted | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"ANS74" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"ANS85" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"COBOL370" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"OS390" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"ENTCOBOL" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"ISO2002" not flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 END OBJECT . END CLASS CLS1 . | MF:16 flagged | the grammar takes IMPLEMENTS of OBJECT without its period at every level, as 12.0 draws it, though the Japanese images of 3.0 to 11.0 end it with one
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 END OBJECT . END CLASS CLS1 . | MF:17 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 END OBJECT . END CLASS CLS1 . | MF:18 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 END OBJECT . END CLASS CLS1 . | MF:19 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 END OBJECT . END CLASS CLS1 . | MF:20 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 END OBJECT . END CLASS CLS1 . | MF:21 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 END OBJECT . END CLASS CLS1 . | MF:22 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 IF2 END OBJECT . END CLASS CLS1 . | MF:16 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 IF2 END OBJECT . END CLASS CLS1 . | MF:17 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 IF2 END OBJECT . END CLASS CLS1 . | MF:18 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 IF2 END OBJECT . END CLASS CLS1 . | MF:19 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 IF2 END OBJECT . END CLASS CLS1 . | MF:20 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 IF2 END OBJECT . END CLASS CLS1 . | MF:21 flagged | the same
+known: CLASS-ID . CLS1 . OBJECT . IMPLEMENTS IF2 IF2 END OBJECT . END CLASS CLS1 . | MF:22 flagged | the same
+---
+[ { <MF: ID> | IDENTIFICATION } DIVISION "." ]
+CLASS-ID "." class-name-1 [ AS literal-1 ] [ IS FINAL ]
+  [ INHERITS [ FROM ] class-name-2 ]
+  [ USING { parameter-name-1 } ... ] "."
+[ environment-division ]
+[ [ { <MF: ID> | IDENTIFICATION } DIVISION "." ]
+  { FACTORY | STATIC } "." [ IMPLEMENTS { interface-name-1 } ... "." ]
+  [ environment-division ] [ data-division ] [ procedure-division ]
+  END { FACTORY | STATIC } "." ]
+[ [ { <MF: ID> | IDENTIFICATION } DIVISION "." ]
+  OBJECT "." [ IMPLEMENTS { interface-name-2 } ... ]
+  [ environment-division ] [ data-division ] [ procedure-division ]
+  END OBJECT "." ]
+END CLASS class-name-1 "."
