@@ -413,7 +413,11 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 
 レベル 22 から：`::` による修飾（9.0、37 ページ。Cumulative Changes 10.0、22 ページ）。9.0 の HRLHLHCLANU045F001 の書き方 5 `data-name-2 :: data-name-1` で、最も外側の名前が先に来て、`data-name-1 OF data-name-2` と読みます。10.0 と 11.0 のこのページにはこの書き方がもうありませんが、それを取り除いたとする変更一覧はなく、10.0 のリリースノートも `::` を挙げているので、22 からずっと受け付けます（テスト `qualification_with_colons`）。
 
-サポートしないもの：`DATA ... AT` と `::` によるポインターの参照（10.0、32 ページ）。その構文と意味を示すページがどこでも読めず、10.0 のリリースノートは名前を挙げるだけだからです（「improvements have been made in the ability to dereference pointers」とあり、10.0 より前からあったことになります）。そのページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）は 2026-12-17 に探しました（探した記録は [evidence.md](evidence.md#mf-pointer-dereferencing)）。`DATA ... AT` はそう読む規則がないのでパーサーか解析が、ポインター P1 の `P1::X` は解析が拒否します（テスト `pointer_dereferencing_is_refused`）。
+ポインターの参照（10.0、32 ページ）は構文解析し、まだ実行しないので解析が拒否します（テスト `pointer_dereferencing_is_refused`）。そのページは 11.0 と 12.0 の英語のページにあります：Pointer Dereferencing（11.0 の WoWFAJ7zUmUivFsBpzWUHQ、12.0 の 6fVuN8Enwj7ZJXsKAYELdw）と Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A、qqNOPpe~Z704NBM_GMmKGw）。10.0 のページ GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 と GUID-306D5973-D080-423C-BF41-DB8904EA732E は手に入りません（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
+
+- 書き方 1、`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`：`pointer-1 :: name` は修飾の書き方 5 と同じ語で、ポインターであることは解析が見分けます。`AS` と `DATA` は規則 `pointerDereference` が読みます。
+- 書き方 2、`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`：`DATA AT` は構文解析します。`AT` の前が名前のものはしません。DISPLAY と ACCEPT の `AT` は被演算子の後に来るからです。例の `display array1(2) at p1` はどちらにも読めます（docs/todo.md）。
+
 
 <a id="ibm-diagrams"></a>
 
@@ -696,9 +700,19 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 - 11.0 にない ENT の印を 12.0 が付けた構文（手続き部の見出しの `OPTIONAL`、`CALL` の `OMITTED`、`::`、`TYPE TO`、`VOLATILE`）では、`FLAG"ENTCOBOL"` はレベル 24 で 12.0 に従います。それを描く 11.0 の仕様は、その文を `known:` 行に挙げています。
 - 12.0 が `CALL` で ROCKET の枠に入れた `LENGTH OF` の後のリテラルは、すべてのレベルで方言 MF のものです（HRLHLHCLANU020）。`FLAG` はそれを報告します。
 
+11.0 と 12.0 の英語のページにあって 11.0 の日本語のページにない 18 の構文図にも、11.0 と 12.0 の仕様があります（`lists/b12.tsv`）。文法がそこから受け付けるもの：
+
+- JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING）。バージョンはリリースノートによります（8.0、10.0、11.0）。indicating 指定の `IN identifier` のない `literal AND literal` はレベル 24 から。
+- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）はレベル 24 から。リリースノートにバージョンはありません。
+- PIC N DYNAMIC の `SET SIZE OF`（11.0）。`OF` は省略できます。
+- FUNCTION-ID の `ENTRY-NAME` と `ENTRY-INTERFACE` はレベル 23 から（10.0、CC 32 ページ）。英語のページの枠のとおり ENT の印を付けます。
+- 連結式の書き方 2 の `&`。NET と JVM の印を付けます。
+- ポインターの参照はレベル 23 から。解析が拒否します（上の「ポインターの参照」）。
+
+MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、手続きポインターの比較は、文法がすでに受け付ける語です。その `known:` 行に `FLAG` が報告しない文を書いています。
+
 まだ突き合わせていないもの（docs/todo.md）：
 
-- 11.0 の英語のページにあって日本語のページにない 18 の構文図：JSON PARSE とその指定、ポインターの `::` と `DATA ... AT`、MOVE の書き方 3、`SET SIZE OF ... TO`、OCCURS の書き方 4 など。
 - 大きさが 11.0 の日本語の画像と違う 12.0 の 82 の画像。それぞれをその仕様と突き合わせます。
 
 ### 変更一覧による

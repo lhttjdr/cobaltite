@@ -1,0 +1,10 @@
+id: concat-expression-2
+page: Concatenation Expressions, format 2, of the English pages of Visual COBOL 11.0 (itKA~rvhgBayQH6TNwoqNw) and 12.0 (Br7jRs6Obyt80MqOHldhNQ)
+versions: 11.0-12.0
+place: procedure
+template: SET ID9 TO {}.
+icons: NET JVM | the line of icons before format 2
+note: format 2 is for JVM COBOL compilations: the operands may be of any type (Syntax Rules Format 2). The concatenation-expression of the JVM COBOL reference of 3.0 to 11.0 (GUID-1178AD23, of GUID-CF8F85BD) has the same words.
+before: accepted | the JVM COBOL reference of 3.0 to 11.0 has the concatenation expression of any operands (GUID-1178AD23 of GUID-CF8F85BD)
+---
+<NET JVM: { identifier-1 | concatenation-expression-1 } "&" identifier-2>

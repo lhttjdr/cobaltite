@@ -1,0 +1,9 @@
+id: ignoring-phrase-1_guid-747d3026-f133-407c-8bd8
+page: JSON PARSE Statement, ignoring-phrase-1, of the English pages of Visual COBOL 11.0 (rO5PKRtYxXpyRfrc_2cbqw) and 12.0 (5REaL_eZtlBY1RU2381z3w)
+versions: 11.0-12.0
+place: procedure
+template: JSON PARSE ID1 INTO ID2 IGNORING {}.
+icons: ENT MF | the line of icons of the page
+before: flagged | JSON NULL came with 11.0, level 24 (What's New of the release notes of Visual COBOL 11.0 for Eclipse: "They now also have NULL support (see the INDICATING and IGNORING phrases, and extension of the CONVERTING phrase.)"); the Japanese page of 11.0 (GUID-680B224B) does not draw the phrase
+---
+[ JSON ] NULL FOR { ALL | identifier-8 }

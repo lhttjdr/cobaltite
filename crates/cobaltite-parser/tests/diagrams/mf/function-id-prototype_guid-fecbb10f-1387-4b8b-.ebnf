@@ -1,0 +1,58 @@
+id: function-id-prototype_guid-fecbb10f-1387-4b8b-
+page: The Function-ID Paragraph, format 2 (prototype), of the English pages of Visual COBOL 11.0 (pGuK4yNfxUV0fMzdUZq4Cw) and 12.0 (JrYtsZRwwNWhagbXKWHN8Q)
+versions: 11.0-12.0
+place: source
+template: {}.
+template: PROCEDURE DIVISION.
+template: END FUNCTION F1.
+icons: ISO2002 MF ENT | the line of icons of the page, ROCKET, ENT and ISO2002
+note: format 2 of HRLHLHPDFX17IMG of the Japanese pages of 5.0 to 11.0 (HRLHLHPDFX08), with the ENTRY-INTERFACE and ENTRY-NAME clauses, which are documentary only (General Rules). IS is not underlined before PROTOTYPE, as in HRLHLHPDFX17IMG.
+before: accepted | the Japanese pages of 5.0 to 11.0 draw the paragraph without the clauses (HRLHLHPDFX17IMG); the clauses came with 10.0, level 23 (Cumulative Changes 12.0, p. 32), which the known lines name
+known: FUNCTION-ID F1 PROTOTYPE | FLAG"ENTCOBOL" not flagged | the English pages of 11.0 and 12.0 put the paragraph under ENT, as user-defined functions came for Enterprise COBOL 6.4 with 9.0 (Cumulative Changes 12.0, p. 37); the grammar marks the source unit ISO2002 MF, by the Japanese pages (HRLHLHPDFX08, HRLHLHPDF101); the 82 redrawn images of 12.0 are compared separately (docs/todo.md)
+known: FUNCTION-ID F1 AS "LIT1" PROTOTYPE | FLAG"ENTCOBOL" not flagged | the same
+known: FUNCTION-ID F1 IS PROTOTYPE | FLAG"ENTCOBOL" not flagged | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE STATIC | MF:19 accepted | ENTRY-INTERFACE and ENTRY-NAME came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE STATIC | MF:20 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE STATIC | MF:21 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE STATIC | MF:22 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE STATIC | FLAG"ENTCOBOL" not flagged | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE IS STATIC | MF:19 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE IS STATIC | MF:20 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE IS STATIC | MF:21 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE IS STATIC | MF:22 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE IS STATIC | FLAG"ENTCOBOL" not flagged | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DYNAMIC | MF:19 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DYNAMIC | MF:20 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DYNAMIC | MF:21 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DYNAMIC | MF:22 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DYNAMIC | FLAG"ENTCOBOL" not flagged | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DLL | MF:19 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DLL | MF:20 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DLL | MF:21 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DLL | MF:22 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-INTERFACE DLL | FLAG"ENTCOBOL" not flagged | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME COMPAT | MF:19 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME COMPAT | MF:20 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME COMPAT | MF:21 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME COMPAT | MF:22 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME COMPAT | FLAG"ENTCOBOL" not flagged | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME IS COMPAT | MF:19 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME IS COMPAT | MF:20 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME IS COMPAT | MF:21 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME IS COMPAT | MF:22 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME IS COMPAT | FLAG"ENTCOBOL" not flagged | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGUPPER | MF:19 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGUPPER | MF:20 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGUPPER | MF:21 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGUPPER | MF:22 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGUPPER | FLAG"ENTCOBOL" not flagged | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGMIXED | MF:19 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGMIXED | MF:20 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGMIXED | MF:21 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGMIXED | MF:22 accepted | the same
+known: FUNCTION-ID F1 PROTOTYPE ENTRY-NAME LONGMIXED | FLAG"ENTCOBOL" not flagged | the same
+
+---
+FUNCTION-ID function-prototype-name-1 [ AS literal-1 ] [ IS ] PROTOTYPE
+<ENT: [ ENTRY-INTERFACE [ IS ] { STATIC | DYNAMIC | DLL } ]>
+<ENT: [ ENTRY-NAME [ IS ] { COMPAT | LONGUPPER | LONGMIXED } ]>

@@ -413,7 +413,11 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 从级别 22 起：`::` 限定（9.0，第 37 页；Cumulative Changes 10.0，第 22 页），即 9.0 的 HRLHLHCLANU045F001 的格式 5 `data-name-2 :: data-name-1`，最外层的名字在前，读作 `data-name-1 OF data-name-2`。10.0 和 11.0 的该页面不再画这个格式，但从 22 起一直接受，因为没有变更列表说去掉了它，而 10.0 的 release notes 仍提到 `::`（测试 `qualification_with_colons`）。
 
-不支持：用 `DATA ... AT` 与 `::` 的指针解引用（10.0，第 32 页）。给出其语法和语义的页面哪里都读不到，10.0 的 release notes 只提到它的名字（「improvements have been made in the ability to dereference pointers」，所以 10.0 之前就有）。该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）于 2026-12-17 查找过（查找记录见 [evidence.md](evidence.md#mf-pointer-dereferencing)）。没有规则这样读 `DATA ... AT`，它由解析器或分析拒绝；指针 P1 的 `P1::X` 由分析拒绝（测试 `pointer_dereferencing_is_refused`）。
+指针解引用（10.0，第 32 页）可以解析，分析拒绝它，因为还不执行（测试 `pointer_dereferencing_is_refused`）。它的页面在 11.0 和 12.0 的英文页面中：Pointer Dereferencing（11.0 的 WoWFAJ7zUmUivFsBpzWUHQ，12.0 的 6fVuN8Enwj7ZJXsKAYELdw）和 Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A，qqNOPpe~Z704NBM_GMmKGw）。10.0 的页面 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 和 GUID-306D5973-D080-423C-BF41-DB8904EA732E 找不到（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
+
+- 写法 1，`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`：`pointer-1 :: name` 与限定写法 5 的词相同，由分析判断出指针；`AS` 和 `DATA` 由规则 `pointerDereference` 读取。
+- 写法 2，`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`：`DATA AT` 可以解析。`AT` 前是名字的不行，因为 DISPLAY 和 ACCEPT 的 `AT` 跟在操作数后面：示例中的 `display array1(2) at p1` 两种读法都成立（docs/todo.md）。
+
 
 <a id="ibm-diagrams"></a>
 
@@ -696,9 +700,19 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 - 12.0 标为 ENT 而 11.0 没有的语法（过程部首部的 `OPTIONAL`、`CALL` 的 `OMITTED`、`::`、`TYPE TO`、`VOLATILE`），在级别 24 上 `FLAG"ENTCOBOL"` 依从 12.0；画出它们的 11.0 规格在 `known:` 行中列出这些句子。
 - 12.0 在 `CALL` 中框为 ROCKET 的 `LENGTH OF` 之后的字面量，在所有级别都属于方言 MF（HRLHLHCLANU020），`FLAG` 会报告它。
 
+11.0 和 12.0 的英文页面有而 11.0 日文页面没有的 18 个语法图，也有了 11.0 和 12.0 的规格（`lists/b12.tsv`）。语法从中接受的：
+
+- JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING），由 release notes 定出版本（8.0、10.0、11.0）；indicating 短语中不带 `IN identifier` 的 `literal AND literal` 从级别 24 起；
+- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从级别 24 起；release notes 没有给出版本；
+- PIC N DYNAMIC 的 `SET SIZE OF`（11.0），`OF` 可省；
+- FUNCTION-ID 的 `ENTRY-NAME` 和 `ENTRY-INTERFACE` 从级别 23 起（10.0，CC 第 32 页），按英文页面的框标为 ENT；
+- 连接表达式格式 2 的 `&`，标为 NET 和 JVM；
+- 指针解引用从级别 23 起，由分析拒绝（见上文“指针解引用”）。
+
+MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较，其词句语法本已接受；它们的 `known:` 行写明 `FLAG` 不报告的句子。
+
 尚待对照（docs/todo.md）：
 
-- 11.0 英文页面有而日文页面没有的 18 个语法图：JSON PARSE 及其短语、指针的 `::` 和 `DATA ... AT`、MOVE 格式 3、`SET SIZE OF ... TO`、OCCURS 格式 4 等；
 - 12.0 中与 11.0 日文图大小不同的 82 张图，需逐张与其规格对照。
 
 ### 依据变更列表

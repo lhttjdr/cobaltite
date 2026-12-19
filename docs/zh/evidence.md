@@ -8,14 +8,14 @@
 
 ## Micro Focus：Pointer Dereferencing（10.0）
 
-该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）哪里都读不到（2026-12-17）。结论：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
+该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）当时没有找到（2026-12-17）。docs.rocketsoftware.com 后来加入的 11.0 和 12.0 英文页面有同样的页面：Pointer Dereferencing（WoWFAJ7zUmUivFsBpzWUHQ，6fVuN8Enwj7ZJXsKAYELdw）和 Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A，qqNOPpe~Z704NBM_GMmKGw），于 2026-12-18 读取；10.0 的页面仍然找不到。结论：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 - `reference/micro-focus/` 的 55 个文件夹里都没有，Visual COBOL 和 Enterprise Developer 10.0、11.0 整个日文帮助的目录（`toc.tsv`）里也没有。
 - amc 的 VC100、VC110、ED100、ED110 返回 404。
 - microfocus.com（www、不带 www 和 origin-www，路径 vc100、vc110、ed100）返回 404 或 444，自动抓取返回 403。
 - 10252761.microfocus.com 已无法解析。
 - Wayback Machine 对 39 个 URL 都没有存档。
-- docs.rocketsoftware.com 没有该页面。
+- docs.rocketsoftware.com 在 2026-12-17 没有该页面。
 - archive.today 要求验证码，未尝试。
 
 <a id="mf-reserved-words-13-15"></a>
