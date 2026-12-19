@@ -2977,3 +2977,14 @@ fn alphanumeric_items_in_parentheses_are_refused() {
         }
     }
 }
+
+/// A nonnumeric literal in parentheses on either side of a relation condition (HRLHLHPDF60A, boxed
+/// OSVS VSC2) is compared as the literal, with and without OSVS.
+#[test]
+fn literals_in_parentheses_are_compared() {
+    let data = "01 X PIC X(4) VALUE 'A'.";
+    let procedure = "    IF X = ('A') DISPLAY 'EQ' END-IF\n    IF ('A') = X DISPLAY 'EQ' END-IF\n    IF ('B') NOT = X DISPLAY 'NE' END-IF";
+    for set in ["", "OSVS"] {
+        assert_eq!(shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None)), "EQ\nEQ\nNE\n", "{set}");
+    }
+}
