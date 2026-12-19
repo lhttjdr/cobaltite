@@ -190,9 +190,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-21): units 1 and 2 are done, unit 3 is begun; 84 of the 103 shared tests run in Java.
-    - The other 19 are in `NOT_YET`, by what they need:
-      - an SQLDA of Db2 with addresses (2), and that of Oracle Method 4 (3);
+    Where it stands (2026-12-21): units 1 and 2 are done, unit 3 is begun; 86 of the 103 shared tests run in Java.
+    - The other 17 are in `NOT_YET`, by what they need:
+      - the SQLDA of Oracle Method 4 (3);
       - characters other than ASCII, and national items (4);
       - the descriptors of ANSI dynamic SQL (3);
       - the statements of LOBs (4);
