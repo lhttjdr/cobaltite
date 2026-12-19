@@ -678,7 +678,7 @@ Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
 - What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
-- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them 12.0 is ◐ too: [below](#micro-focus-12). Its English Language Reference is compared in part, 467 of its specifications have 12.0, and 41 diagrams of 12.0 differ from their specifications (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
+- Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12). Its English Language Reference is compared in part, 467 of its specifications have 12.0, and 41 diagrams of 12.0 differ from their specifications (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
 
 <a id="micro-focus-12"></a>
