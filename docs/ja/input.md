@@ -760,6 +760,26 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 
+### PL/SQL インタープリター
+
+PL/SQL のブロックは、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）で実行することもできます。データベースがないとき、Pro\*COBOL のブロックに回答がなく `other-sql` もなければ、インタープリターが実行します。回答があればそちらが先です。`[database]` があるときは `plsql = "interpreter"` が同じことをし、ほかの文はデータベースへ行きます。既定の `plsql = "database"` ではブロックをデータベースに渡します。
+
+- インタープリターは Oracle AI Database 26ai Free（23.26.4）と照らして確かめてあり、Pro\*COBOL 23 と 26 のブロックだけを実行します。
+- まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- エラーのメッセージはリリース 26 の文面で、`Help:` 行を含みます（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+
+インタープリターのケース（Oracle Database も同じものを実行します）は `crates/cobaltite-plsql/tests/cases/*.toml` にあり、二つ目の実装も実行できます。各 `[[case]]` が持つのは：
+
+| キー | 意味 |
+|---|---|
+| `name`、`manual` | 何を示すか、マニュアルのリリースとページ |
+| `block` | ブロックの本文。バインド変数 `:1`、`:2` …… は最初に現れる順 |
+| `binds` | バインド変数ごとに一つ、その順：`type = "number"` か `"text"`、`value` はテキスト、NULL なら省く |
+| `gives` | ブロックの後のバインド変数の値：`{ value = "..." }`、NULL は `{}` |
+| `error`、`message` | ORA 番号とメッセージの各行。`...` で終わる行は行頭、最後の行 `...` はその後に任意の行があることを表す |
+| `refused` | `not supported yet` メッセージの一部。Oracle Database は実行しない |
+| `oracle = false` | マニュアルが決めていて Oracle Database Free 23.26.4 が違う動きをするケース。Oracle Database は実行しない |
+
 ### OpenESQL
 
 `sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。ソースに指令 `SQL` があるときも同じです。その既定が `DBMAN=ODBC` だからです（Visual COBOL 11.0 の HRDBRHSQLO0H）。組み込みの `SQLCA` にはやはり `sql = "openesql"` が要ります。

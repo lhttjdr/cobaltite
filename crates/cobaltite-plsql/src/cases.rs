@@ -22,6 +22,8 @@
 //!   of the line, and a last line `...` stands for any lines after the others.
 //! - `refused`: what the interpreter refuses, which a part of its message is; Oracle Database does
 //!   not run these cases.
+//! - `oracle = false`: a case which the manual tells, and which Oracle Database Free 23.26.4 does
+//!   otherwise (docs/evidence.md); Oracle Database does not run it.
 
 use toml_edit::{DocumentMut, Item, Table, Value};
 
@@ -35,6 +37,9 @@ pub struct Case {
     pub block: String,
     pub binds: Vec<Bind>,
     pub expect: Expect,
+    /// `oracle = false`: the case is by the manual, which Oracle Database Free 23.26.4 does
+    /// not do (docs/evidence.md); Oracle does not run it.
+    pub oracle: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -55,13 +60,14 @@ pub fn read(source: &str) -> Result<Vec<Case>, String> {
     let mut out = Vec::new();
     for t in cases {
         for key in t.iter().map(|(k, _)| k) {
-            if !["name", "manual", "block", "binds", "gives", "error", "message", "refused"].contains(&key) {
+            if !["name", "manual", "block", "binds", "gives", "error", "message", "refused", "oracle"].contains(&key) {
                 return Err(format!("the key {key} of a case is not known"));
             }
         }
         let name = t.get("name").and_then(Item::as_str).ok_or("a case without a name")?.to_string();
         let manual = text(t, "manual", &name)?;
         let block = text(t, "block", &name)?;
+        let oracle = t.get("oracle").and_then(Item::as_bool).unwrap_or(true);
         let mut binds = Vec::new();
         if let Some(list) = t.get("binds") {
             let list = list.as_array().ok_or_else(|| format!("the binds of {name} are no list"))?;
@@ -108,7 +114,7 @@ pub fn read(source: &str) -> Result<Vec<Case>, String> {
             (None, None, Some(r)) => Expect::Refused(r.as_str().ok_or_else(|| format!("refused of {name} is no text"))?.to_string()),
             _ => return Err(format!("the case {name} needs one of gives, error and refused")),
         };
-        out.push(Case { name, manual, block, binds, expect });
+        out.push(Case { name, manual, block, binds, expect, oracle });
     }
     Ok(out)
 }

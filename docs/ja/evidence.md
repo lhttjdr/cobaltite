@@ -255,3 +255,38 @@ Wayback Machine で（その CDX、2026-12-17）：
 - `INDD` を `ACCEPT`、`SYSIN`、"end of file" とともに。
 - `SWITCH-TYPE` を `BS2000`、`TSW`、`USW` とともに。
 - `ARITHMETIC"OSVS"` を "intermediate results" とともに。
+
+## PL/SQL：NUMBER の演算と Oracle Database Free 23.26 のエラー
+
+Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれていない、または書かれているのと違う振る舞いがあります。インタープリターはマニュアルに従い、マニュアルが黙っているところでは実測に従います。マニュアルが決めていて Oracle が違う動きをするケースには `oracle = false` を付けています（crates/cobaltite-plsql/tests/cases/number.toml）。
+
+### すべてのエラーにある `Help:` 行
+
+- エラーメッセージの末尾には必ず `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/` の行があり、NNNNN はメッセージの最初の ORA 番号です。ODPI-C が返すメッセージに含まれ、先頭 70 バイトが届くなら SQLERRMC にも入ります（apps/cobaltite-cli/tests/oracle/plsql.cbl）。
+- 確認したもの：PL/SQL Language Reference 23 第 3 章と第 12 章、Pro*COBOL Programmer's Guide 26（docs.oracle.com/en/error-help/db/ へのリンクだけ）、Database Reference 26 の `ERROR_MESSAGE_DETAILS`（付け加えるのは値の詳細で、ORA-01722 に対する ORA-03302 のようなもので、この行ではありません）。この行を説明するマニュアルはありません。
+- Free 23.26.4 で `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` を試しましたが、この行は消えませんでした（2026-12-19）。
+- インタープリターはリリース 26 でこの行を書きます。メッセージの文面はすべて 26 のものです。
+
+### 絶対値 1.0 × 10^126 以上の結果
+
+- マニュアル：「If you specify an arithmetic expression whose value has an absolute value greater than or equal to 1.0 x 10^126, then Oracle returns an error」（SQL Language Reference 23、NUMBER Data Type、2-12。SQL Language Reference 26 も同じ。SQL Language Reference 21、NUMBER Data Type）。PL/SQL Language Reference 21・23・26 は違うことを言っていません：NUMBER Data Types、Arithmetic Operators、PLS_INTEGER and BINARY_INTEGER Data Types のどこにもこの範囲のことはありません。
+- Free 23.26.4 での実測（2026-12-19）：
+  - SQL：`SELECT 1e125*1e125 INTO X FROM dual` は ORA-01426 numeric overflow になります。
+  - PL/SQL のローカル変数ではエラーになりません：`X := 1e125; Y := 100; X := X*Y;`、`9e125 + 9e125`、`1e125 / 1e-5` はそのまま続き、例外ハンドラーも動きません。1e126 以上になった値を演算に使うと結果がおかしくなります：`(1e125*10)/1e125` は 10 ではなく 1e126、`1e125*10.001` は 1e126 です。
+  - ちょうど 1e126 は 1e125*10 の結果として得られます。しかしリテラル 1e126 はコンパイル時に PLS-00569 numeric overflow or underflow になり、指数が負の 1e-131 は 0 です。
+- 決定（2026-12-19）：絶対値 1.0 × 10^126 以上の結果はマニュアルと SQL に合わせて ORA-01426 numeric overflow とします。ちょうど 1e126 は許します。そう書いたケースは `oracle = false` です。
+
+### `**` のオーバーフローと小数指数
+
+- 実測：オーバーフローする `X ** E`（2**1000、10**127、10**126）、`0**-1`、`(-1)**0.5` は ORA-06502 PL/SQL: value or conversion error です。`2**-1` と `2**2**3` はコンパイルできません（PLS-00103）：指数の位置には primary しか置けません。
+- 小数指数は exp と ln で計算され、最下位桁まで正しく丸められません：2**0.5 は 1.41421356237309504880168872420969807855（2 の平方根は ...7857）、4**0.5 は 1.999...99、9**0.5 は 3.000...01 です。アルゴリズムを書いたマニュアルはないので、インタープリターは今のところ小数指数を拒否します。
+- 整数指数は二乗法で行い、積のたびに 100 進 20 桁に丸めます。
+
+### 実測だけが根拠の規則
+
+- 100 進 20 桁（10 進 40 桁）に、0 から遠い方へ四捨五入：1/3、2/3、1 + 5e-39 = 1.000...01、1 + 4.9e-39 = 1。積は先頭の 20 桁（100 進）を残します（123456789012345678901234567890123456789 * 12345）。
+- アンダーフローは 0：1e-130/10 は 0。
+- MOD(n, 0) は n。MOD の符号は n に従います。
+- NUMBER(p,s)：SQL Language Reference 23 の表 2-2 のように 0 から遠い方へ四捨五入し、丸めた値が 10^(p-s) 以上なら ORA-06502 number precision too large。
+- PLS_INTEGER：+、-、* は 32 ビットで行い、オーバーフローは ORA-01426。/ と ** の結果は NUMBER、MOD の結果は整数。PLS_INTEGER の範囲に収まる整数リテラルは PLS_INTEGER。NUMBER から PLS_INTEGER への変換は 0 から遠い方へ四捨五入し、範囲外は ORA-01426。SIMPLE_INTEGER は巻き戻り、NOT NULL（PLS-00218、NULL の代入は PLS-00382）。NATURAL、POSITIVE、SIGNTYPE は範囲外で ORA-06502（LR 23 第 4 章 表 4-3）。
+

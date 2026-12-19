@@ -1083,6 +1083,33 @@ run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs 
 each does the same. A program without answers is of what only the database decides, and is refused without
 it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run.
 
+### The interpreter of PL/SQL
+
+A block of PL/SQL can also be executed by Cobaltite's own interpreter (crates/cobaltite-plsql) instead of
+the database. Without a database, a block of Pro\*COBOL which has no answer in the description of the
+input, nor `other-sql`, is executed by it; an answer, when there is one, comes first. With `[database]`,
+`plsql = "interpreter"` does the same while the other statements still go to the database; the default,
+`plsql = "database"`, gives the blocks to the database.
+
+- The interpreter is checked against Oracle AI Database 26ai Free (23.26.4), and runs blocks of Pro\*COBOL
+  23 and 26 only.
+- What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
+  is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
+- A message of an error is that of release 26, with the `Help:` line ([evidence.md](evidence.md#plsql-number-arithmetic)).
+
+The cases of the interpreter, which Oracle Database runs as well, are in
+`crates/cobaltite-plsql/tests/cases/*.toml`; a second implementation can run them too. Each `[[case]]` has:
+
+| key | meaning |
+|---|---|
+| `name`, `manual` | what it shows, and the release and page of the manual |
+| `block` | the text of the block, with bind variables `:1`, `:2` ... in the order of their first places |
+| `binds` | one for each bind variable, in that order: `type = "number"` or `"text"`, `value` as text, left out for NULL |
+| `gives` | what the bind variables are after the block: `{ value = "..." }`, `{}` for NULL |
+| `error`, `message` | the ORA code, and the lines of its message; a line ending in `...` is the beginning of a line, and a last line `...` stands for any lines after |
+| `refused` | a part of the `not supported yet` message; Oracle Database does not run the case |
+| `oracle = false` | a case which the manual decides and Oracle Database Free 23.26.4 does otherwise; Oracle Database does not run it |
+
 ### OpenESQL
 
 With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the precompiler of Micro Focus, are executed as well. So they are with the directive `SQL` in the source, as `DBMAN=ODBC` is its default (HRDBRHSQLO0H of Visual COBOL 11.0); the built-in `SQLCA` still needs `sql = "openesql"`.

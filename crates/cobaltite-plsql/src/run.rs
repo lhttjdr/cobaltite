@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use crate::ast::*;
 use crate::lexer::{tokens, Kind};
-use crate::number::Number;
+use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, Unparsed};
 use crate::reserved::plsql_reserved;
 use crate::value::{Family, Type, Value};
@@ -35,6 +35,7 @@ struct Compiled {
     then: Then,
 }
 
+#[derive(Clone)]
 enum Then {
     Nothing,
     /// "PL/SQL: Statement ignored" where the statement begins.
@@ -66,6 +67,11 @@ fn value_error(detail: Option<&str>, at: Pos) -> Stop {
         None => "ORA-06502: PL/SQL: value or conversion error".to_string(),
     };
     Stop::Raised(Raised { code: 6502, message, at })
+}
+
+/// An exception with its ORA code and message.
+fn raised(code: i32, message: &str, at: Pos) -> Stop {
+    Stop::Raised(Raised { code, message: message.into(), at })
 }
 
 fn not_yet(what: &str) -> Stop {
@@ -142,19 +148,45 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
     let [name] = t.name.as_slice() else { return Err(not_yet("types of packages and schemas")) };
     let size = |i: usize| -> Option<&str> { t.sizes.get(i).map(|s| s.text.as_str()) };
     match name.text.as_str() {
-        "NUMBER" => {
+        "NUMBER" | "INTEGER" | "INT" | "SMALLINT" | "DECIMAL" | "DEC" | "NUMERIC" => {
+            // INTEGER, INT and SMALLINT are NUMBER(38,0) in PL/SQL; DECIMAL, DEC and NUMERIC
+            // are NUMBER with their precision and scale (LR 23, ch. 4, NUMBER Data Types).
+            let fixed = matches!(name.text.as_str(), "INTEGER" | "INT" | "SMALLINT");
+            if fixed && !t.sizes.is_empty() {
+                return Err(not_yet("INTEGER with a size"));
+            }
             if t.semantics.is_some() || t.sizes.len() > 2 {
                 return Err(not_yet("this NUMBER"));
             }
             let precision = match size(0) {
+                None if fixed => Some(38),
                 None | Some("*") => None,
                 Some(p) => Some(p.parse::<u32>().map_err(|_| not_yet("this precision of NUMBER"))?),
             };
             let scale = match size(1) {
+                None if fixed || precision.is_some() && !matches!(name.text.as_str(), "NUMBER") => Some(0),
                 None => None,
                 Some(s) => Some(s.parse::<i32>().map_err(|_| not_yet("this scale of NUMBER"))?),
             };
             Ok(Type::Number { precision, scale })
+        }
+        "PLS_INTEGER" | "BINARY_INTEGER" | "SIMPLE_INTEGER" | "NATURAL" | "NATURALN" | "POSITIVE" | "POSITIVEN" | "SIGNTYPE" => {
+            if !t.sizes.is_empty() || t.semantics.is_some() {
+                return Err(not_yet("this integer type with a size"));
+            }
+            // PLS_INTEGER and BINARY_INTEGER; SIMPLE_INTEGER wraps; the subtypes have a range,
+            // and the N ones are NOT NULL (LR 23, ch. 4, "PLS_INTEGER and BINARY_INTEGER Data
+            // Types", "Predefined Subtypes of PLS_INTEGER Data Type", Table 4-3).
+            let (wrap, min, max, not_null) = match name.text.as_str() {
+                "SIMPLE_INTEGER" => (true, i32::MIN, i32::MAX, true),
+                "NATURAL" => (false, 0, i32::MAX, false),
+                "NATURALN" => (false, 0, i32::MAX, true),
+                "POSITIVE" => (false, 1, i32::MAX, false),
+                "POSITIVEN" => (false, 1, i32::MAX, true),
+                "SIGNTYPE" => (false, -1, 1, false),
+                _ => (false, i32::MIN, i32::MAX, false),
+            };
+            Ok(Type::Integer { wrap, min, max, not_null })
         }
         "VARCHAR2" => {
             let (Some(s), 1) = (size(0), t.sizes.len()) else { return Err(not_yet("VARCHAR2 without a size")) };
@@ -181,7 +213,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } => Some(Family::Boolean),
         ExprKind::Unary(_, _) => Some(Family::Number),
         ExprKind::Binary(op, _, _) => Some(match op {
-            Binary::Power | Binary::Times | Binary::Divide | Binary::Plus | Binary::Minus => Family::Number,
+            Binary::Power | Binary::Times | Binary::Divide | Binary::Plus | Binary::Minus | Binary::Modulo => Family::Number,
             Binary::Concat => Family::Text,
             _ => Family::Boolean,
         }),
@@ -232,7 +264,11 @@ impl Checker<'_, '_> {
                 self.terminated = true;
                 break;
             }
-            if *not_null && value.is_none() {
+            // The type was checked before the compilation; an unknown one is refused then.
+            let data_type = data_type(t).unwrap_or(Type::Boolean);
+            // NOT NULL by the declaration, or by the type, as SIMPLE_INTEGER and NATURALN.
+            let not_null = *not_null || data_type.not_null();
+            if not_null && value.is_none() {
                 self.errors.push(Compiled { at: t.at, pls: 218, message: "a variable declared NOT NULL must have an initialization assignment".into(), then: Then::Nothing });
             }
             if let Some(v) = value {
@@ -242,10 +278,18 @@ impl Checker<'_, '_> {
                     self.terminated = true;
                     break;
                 }
+                self.constants(v, Then::Terminated);
+                // NULL, which fits no type, into a NOT NULL variable (measured: SIMPLE_INTEGER := NULL).
+                if not_null && family_of(self.m, v).is_none() {
+                    self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: Then::Terminated });
+                    self.terminated = true;
+                    break;
+                }
+                if self.errors.last().is_some_and(|e| e.pls == 569) {
+                    self.terminated = true;
+                }
             }
-            // The type was checked before the compilation; an unknown one is refused then.
-            let data_type = data_type(t).unwrap_or(Type::Boolean);
-            self.m.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: Value::Null, constant: *constant, not_null: *not_null });
+            self.m.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: Value::Null, constant: *constant, not_null });
         }
         for s in &b.body {
             if self.terminated {
@@ -254,6 +298,32 @@ impl Checker<'_, '_> {
             self.statement(s);
         }
         self.m.frames.pop();
+    }
+
+    /// Numeric literals of 1.0 x 10^126 or more: PLS-00569, "numeric overflow or underflow",
+    /// at compile time (measured: `X := 1e126`, `-1e126`, and in a declaration). Constant
+    /// arithmetic is not worked out at compile time (measured: `1e125 * 1e125` compiles, and
+    /// its overflow is ORA-06502 of `**` or ORA-01426 by the manual when it runs).
+    fn constants(&mut self, e: &Expr, then: Then) {
+        match &e.kind {
+            ExprKind::Number(n) => {
+                if Number::parse(n).is_some_and(|v| v.literal_out_of_range()) {
+                    self.errors.push(Compiled { at: e.at, pls: 569, message: "numeric overflow or underflow".into(), then: then.clone() });
+                }
+            }
+            ExprKind::Unary(_, v) => self.constants(v, then),
+            ExprKind::Binary(_, a, b) => {
+                self.constants(a, then.clone());
+                self.constants(b, then);
+            }
+            ExprKind::Call { arguments, .. } => {
+                for a in arguments {
+                    self.constants(a, then.clone());
+                }
+            }
+            ExprKind::IsNull { value, .. } => self.constants(value, then),
+            _ => {}
+        }
     }
 
     fn statement(&mut self, s: &Statement) {
@@ -266,6 +336,7 @@ impl Checker<'_, '_> {
                     self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
                     return;
                 }
+                self.constants(value, Then::StatementIgnored(s.at));
                 if let ExprKind::Name(n) = &target.kind {
                     let v = self.m.variable(self.m.find(n).unwrap());
                     if v.constant {
@@ -274,13 +345,88 @@ impl Checker<'_, '_> {
                         return;
                     }
                 }
-                if let (Some(to), Some(from)) = (family_of(self.m, target), family_of(self.m, value)) {
-                    if !assignable(from, to) {
-                        self.errors.push(Compiled { at: value.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
+                let (to, from) = (family_of(self.m, target), family_of(self.m, value));
+                let not_null = match &target.kind {
+                    ExprKind::Name(n) => self.m.find(n).is_some_and(|p| self.m.variable(p).not_null),
+                    _ => false,
+                };
+                if to.is_some_and(|to| from.is_some_and(|from| !assignable(from, to))) || not_null && from.is_none() {
+                    self.errors.push(Compiled { at: value.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
+                }
+            }
+        }
+    }
+}
+
+/// Arithmetic on two values which are not NULL: of PLS_INTEGERs with the hardware integers
+/// (measured: 2147483647 + 1 is ORA-01426; SIMPLE_INTEGER wraps), of NUMBERs as Oracle keeps
+/// them; with a NUMBER it is NUMBER. `/` is always NUMBER, and `**` too (measured: 7 / 2 is
+/// 3.5 for PLS_INTEGERs, and 2 ** -1 is 0.5); MOD of two integers is an integer.
+fn arithmetic(op: Binary, x: Value, y: Value, at: Pos) -> Done<Value> {
+    use Value::{Integer as Int, Number as Num};
+    match (x, y) {
+        (Int(a, wa), Int(b, wb)) if matches!(op, Binary::Plus | Binary::Minus | Binary::Times | Binary::Modulo) => {
+            let wrap = wa || wb;
+            match op {
+                Binary::Modulo => {
+                    let r = if b == 0 { a } else { a.checked_rem(b).unwrap_or(0) };
+                    Ok(Int(r, wrap))
+                }
+                _ => {
+                    let r: i64 = match op {
+                        Binary::Plus => a as i64 + b as i64,
+                        Binary::Minus => a as i64 - b as i64,
+                        _ => a as i64 * b as i64,
+                    };
+                    if wrap {
+                        Ok(Int(r as i32, true))
+                    } else if (i32::MIN as i64..=i32::MAX as i64).contains(&r) {
+                        Ok(Int(r as i32, false))
+                    } else {
+                        Err(raised(1426, "ORA-01426: numeric overflow", at))
                     }
                 }
             }
         }
+        (x, y) => {
+            let to_number = |v: Value| -> Done<Number> {
+                match v {
+                    Num(n) => Ok(n),
+                    Int(i, _) => Ok(Number::from_i32(i)),
+                    _ => Err(not_yet("arithmetic on operands which are not both numeric (implicit conversions)")),
+                }
+            };
+            let (a, b) = (to_number(x)?, to_number(y)?);
+            let r = match op {
+                Binary::Plus => a.add(&b),
+                Binary::Minus => a.sub(&b),
+                Binary::Times => a.mul(&b),
+                Binary::Divide => a.div(&b),
+                Binary::Modulo => a.modulo(&b),
+                // An overflow of ** is ORA-06502, not ORA-01426 (measured: 10**127).
+                Binary::Power => a.pow(&b).map_err(|e| if e == Arithmetic::Overflow { Arithmetic::Invalid } else { e }),
+                _ => unreachable!(),
+            };
+            match r {
+                Ok(n) => Ok(Num(n)),
+                Err(Arithmetic::Overflow) => Err(raised(1426, "ORA-01426: numeric overflow", at)),
+                Err(Arithmetic::DivideByZero) => Err(raised(1476, "ORA-01476: divisor is equal to zero", at)),
+                Err(Arithmetic::Invalid) => Err(value_error(None, at)),
+                Err(Arithmetic::FractionalExponent) => Err(not_yet("** with an exponent which is no integer (Oracle computes it by exp and ln; docs/evidence.md)")),
+            }
+        }
+    }
+}
+
+/// A NUMBER as a PLS_INTEGER: rounded half away from zero; out of the range of PLS_INTEGER is
+/// ORA-01426 (measured: NUMBER 2147483648, 1e20, and 2147483647 + 1.5 into PLS_INTEGER).
+fn to_pls_integer(n: &Number, wrap: bool, at: Pos) -> Done<i32> {
+    if wrap {
+        return Ok(n.wrapping_i32());
+    }
+    match n.round_scale(0).as_integer() {
+        Some(v) if (i32::MIN as i64..=i32::MAX as i64).contains(&v) => Ok(v as i32),
+        _ => Err(raised(1426, "ORA-01426: numeric overflow", at)),
     }
 }
 
@@ -290,8 +436,32 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         return if not_null { Err(value_error(None, at)) } else { Ok(v) };
     }
     match (to, v) {
+        // A subtype checks its range after the PLS_INTEGER arithmetic: SIGNTYPE 1 + 1 is 2, then
+        // ORA-06502 (measured).
+        (Type::Integer { wrap, min, max, .. }, v) => {
+            let i = match v {
+                Value::Integer(i, _) => i,
+                Value::Number(n) => to_pls_integer(&n, *wrap, at)?,
+                Value::Text(_) => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
+                _ => return Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
+            };
+            if !wrap && (i < *min || i > *max) {
+                return Err(value_error(None, at));
+            }
+            Ok(Value::Integer(i, *wrap))
+        }
+        (Type::Number { .. }, Value::Integer(i, _)) => fitted(Value::Number(Number::from_i32(i)), to, not_null, at),
+        (Type::Varchar2 { .. }, Value::Integer(..)) => Err(not_yet("conversions between NUMBER and VARCHAR2")),
         (Type::Number { precision: None, scale: None }, v @ Value::Number(_)) => Ok(v),
-        (Type::Number { .. }, Value::Number(_)) => Err(not_yet("NUMBER with a precision or scale")),
+        (Type::Number { precision, scale }, Value::Number(n)) => {
+            let scale = scale.unwrap_or(0);
+            let r = n.round_scale(scale);
+            let precision = precision.unwrap_or(38);
+            if !r.fits(precision, scale) {
+                return Err(value_error(Some("number precision too large"), at));
+            }
+            Ok(Value::Number(r))
+        }
         (Type::Varchar2 { size, .. }, Value::Text(t)) => {
             if !t.is_ascii() {
                 return Err(not_yet("characters other than ASCII"));
@@ -314,7 +484,14 @@ impl Machine<'_> {
                 if n.ends_with(['f', 'F', 'd', 'D']) {
                     return Err(not_yet("BINARY_FLOAT and BINARY_DOUBLE"));
                 }
-                Value::Number(Number::parse(n).ok_or_else(|| not_yet("numeric literals of more than 40 digits or out of the range of NUMBER"))?)
+                let v = Number::parse(n).ok_or_else(|| not_yet("numeric literals of more than 40 digits"))?;
+                // An integer literal which is a PLS_INTEGER is one (measured: PLS_INTEGER
+                // 2147483647 + 1 is ORA-01426, and + 0.5 or + 10.0 is a NUMBER).
+                if n.bytes().all(|b| b.is_ascii_digit()) && v.as_integer().is_some_and(|i| i <= i32::MAX as i64) {
+                    Value::Integer(v.as_integer().unwrap_or_default() as i32, false)
+                } else {
+                    Value::Number(if v.literal_underflow() { Number::ZERO } else { v })
+                }
             }
             ExprKind::Text(t) => Value::text(t.clone()),
             ExprKind::Boolean(b) => Value::Boolean(*b),
@@ -323,16 +500,47 @@ impl Machine<'_> {
             ExprKind::Bind(b) => self.variable(self.bind(b)).value.clone(),
             ExprKind::IsNull { value, not } => Value::Boolean((self.value(value)? == Value::Null) != *not),
             ExprKind::Unary(Unary::Plus, v) => match self.value(v)? {
-                v @ (Value::Number(_) | Value::Null) => v,
+                v @ (Value::Integer(..) | Value::Number(_) | Value::Null) => v,
                 _ => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
             },
             ExprKind::Unary(Unary::Minus, v) => match self.value(v)? {
-                Value::Number(n) => Value::Number(-n),
+                Value::Number(n) => Value::Number(n.negated()),
+                // -(-2147483648) is ORA-01426 (measured); SIMPLE_INTEGER wraps around.
+                Value::Integer(i, wrap) => {
+                    if wrap {
+                        Value::Integer(i.wrapping_neg(), true)
+                    } else {
+                        Value::Integer(i.checked_neg().ok_or_else(|| raised(1426, "ORA-01426: numeric overflow", e.at))?, false)
+                    }
+                }
                 Value::Null => Value::Null,
                 _ => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
             },
             ExprKind::Unary(Unary::Not, _) => return Err(not_yet("NOT")),
-            ExprKind::Binary(op, _, _) => return Err(not_yet(&format!("the operator {op:?}"))),
+            ExprKind::Binary(op, a, b) => {
+                let (x, y) = (self.value(a)?, self.value(b)?);
+                match op {
+                    Binary::Concat => match (x, y) {
+                        (Value::Null, v) | (v, Value::Null) => v,
+                        (Value::Text(a), Value::Text(b)) => Value::text(format!("{a}{b}")),
+                        _ => return Err(not_yet("|| with operands which are not both text")),
+                    },
+                    Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide | Binary::Modulo | Binary::Power => {
+                        if x == Value::Null || y == Value::Null {
+                            return Ok(Value::Null);
+                        }
+                        arithmetic(*op, x, y, e.at)?
+                    }
+                    _ => return Err(not_yet(&format!("the operator {op:?}"))),
+                }
+            }
+            ExprKind::Call { name, arguments } if name.len() == 1 && name[0].text == "MOD" && arguments.len() == 2 => {
+                let (x, y) = (self.value(&arguments[0])?, self.value(&arguments[1])?);
+                if x == Value::Null || y == Value::Null {
+                    return Ok(Value::Null);
+                }
+                arithmetic(Binary::Modulo, x, y, e.at)?
+            }
             ExprKind::Call { .. } => return Err(not_yet("calls of functions")),
         })
     }
@@ -356,11 +564,12 @@ impl Machine<'_> {
         for d in &b.declarations {
             let Declaration::Variable { name, data_type: t, constant, not_null, value } = d;
             let data_type = data_type(t)?;
+            let not_null = *not_null || data_type.not_null();
             let v = match value {
-                Some(e) => fitted(self.value(e)?, &data_type, *not_null, name.at)?,
+                Some(e) => fitted(self.value(e)?, &data_type, not_null, name.at)?,
                 None => Value::Null,
             };
-            self.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null: *not_null });
+            self.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null });
         }
         for s in &b.body {
             self.statement(s)?;
@@ -499,6 +708,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
         b.value = match &v.value {
             Value::Null => None,
             Value::Number(n) => Some(n.client_text()),
+            Value::Integer(i, _) => Some(i.to_string()),
             Value::Text(t) => Some(t.clone()),
             Value::Boolean(_) => return Err(Failed::Refused("a BOOLEAN in a bind variable".into())),
         };

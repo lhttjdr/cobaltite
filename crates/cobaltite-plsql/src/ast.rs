@@ -78,6 +78,7 @@ pub enum Unary {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Binary {
     Power,
+    Modulo,
     Times,
     Divide,
     Plus,

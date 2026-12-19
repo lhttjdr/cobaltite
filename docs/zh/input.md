@@ -760,6 +760,26 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。
 
+### PL/SQL 解释器
+
+PL/SQL 块也可以由 Cobaltite 自己的解释器（crates/cobaltite-plsql）执行，不交给数据库。没有数据库时，Pro\*COBOL 的块在描述输入里既没有 answer、也没有 `other-sql` 时由它执行；有 answer 时先用 answer。有 `[database]` 时，`plsql = "interpreter"` 起同样的作用，其他语句仍交给数据库；默认值 `plsql = "database"` 把块交给数据库。
+
+- 解释器对照 Oracle AI Database 26ai Free（23.26.4）检查，只运行 Pro\*COBOL 23 和 26 的块。
+- 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+
+解释器的用例（Oracle Database 也跑同一批）在 `crates/cobaltite-plsql/tests/cases/*.toml`；第二份实现也可以跑。每个 `[[case]]` 有：
+
+| 键 | 含义 |
+|---|---|
+| `name`、`manual` | 演示什么，以及手册的版本和页码 |
+| `block` | 块的文本，绑定变量 `:1`、`:2`…… 按首次出现的顺序编号 |
+| `binds` | 每个绑定变量一项，按上述顺序：`type = "number"` 或 `"text"`，`value` 为文本，NULL 省略 |
+| `gives` | 块执行后各绑定变量的值：`{ value = "..." }`，NULL 为 `{}` |
+| `error`、`message` | ORA 码和消息各行；以 `...` 结尾的行表示行首，最后一行 `...` 表示后面还有任意多行 |
+| `refused` | `not supported yet` 消息的一部分；Oracle Database 不跑这个用例 |
+| `oracle = false` | 手册有结论而 Oracle Database Free 23.26.4 做得不同的用例；Oracle Database 不跑它 |
+
 ### OpenESQL
 
 设置 `sql = "openesql"`（`--sql openesql`）后，Micro Focus 的预编译器 OpenESQL 的语句也会执行。源程序中有指令 `SQL` 时也一样，因为其默认是 `DBMAN=ODBC`（Visual COBOL 11.0 的 HRDBRHSQLO0H）；内置的 `SQLCA` 仍需 `sql = "openesql"`。

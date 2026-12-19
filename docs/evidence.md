@@ -258,3 +258,38 @@ The words searched:
 - `INDD` with `ACCEPT`, `SYSIN` and "end of file".
 - `SWITCH-TYPE` with `BS2000`, `TSW` and `USW`.
 - `ARITHMETIC"OSVS"` with "intermediate results".
+
+## PL/SQL: the arithmetic of NUMBER and the errors of Oracle Database Free 23.26
+
+Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual tells. The interpreter follows the manual, and where the manual is silent the measurement; a case which the manual decides and Oracle does otherwise has `oracle = false` (crates/cobaltite-plsql/tests/cases/number.toml).
+
+### The `Help:` line of every error
+
+- Every message of an error ends with `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/`, NNNNN its first ORA code. It is in the message of ODPI-C, and in SQLERRMC when the first 70 bytes reach it (apps/cobaltite-cli/tests/oracle/plsql.cbl).
+- Checked: PL/SQL Language Reference 23, ch. 3 and ch. 12; Pro*COBOL Programmer's Guide 26 (only links to docs.oracle.com/en/error-help/db/); Database Reference 26, `ERROR_MESSAGE_DETAILS` (that parameter adds details of the values, as ORA-03302 for ORA-01722, and not this line). No manual describes the line.
+- `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` did not remove it on Free 23.26.4 (tried 2026-12-19).
+- The interpreter writes the line for release 26; all its messages are those of 26.
+
+### A result of 1.0 x 10^126 or more
+
+- The manual: "If you specify an arithmetic expression whose value has an absolute value greater than or equal to 1.0 x 10^126, then Oracle returns an error" (SQL Language Reference 23, NUMBER Data Type, 2-12; SQL Language Reference 26, the same; SQL Language Reference 21, NUMBER Data Type). The PL/SQL Language Reference 21, 23 and 26 say nothing different: nothing of that range in NUMBER Data Types, Arithmetic Operators or PLS_INTEGER and BINARY_INTEGER Data Types.
+- Measured on Free 23.26.4 (2026-12-19):
+  - SQL: `SELECT 1e125*1e125 INTO X FROM dual` raises ORA-01426, numeric overflow.
+  - PL/SQL with local variables raises nothing: `X := 1e125; Y := 100; X := X*Y;`, `9e125 + 9e125`, `1e125 / 1e-5` go on, and an exception handler does not run. Once a value is 1e126 or more, arithmetic with it gives wrong values: `(1e125*10)/1e125` is 1e126, not 10, and `1e125*10.001` is 1e126.
+  - Exactly 1e126 is a result of 1e125*10; the literal 1e126 is PLS-00569, numeric overflow or underflow, at compile time, and 1e131 with a minus exponent is zero.
+- Decision (2026-12-19): a result of 1.0 x 10^126 or more is ORA-01426, numeric overflow, as the manual and SQL say; exactly 1e126 is allowed. The cases which say so are `oracle = false`.
+
+### `**`: overflow and a fractional exponent
+
+- Measured: `X ** E` which overflows (2**1000, 10**127, 10**126), `0**-1` and `(-1)**0.5` raise ORA-06502, PL/SQL: value or conversion error. `2**-1` and `2**2**3` do not compile (PLS-00103): the exponent is a primary.
+- A fractional exponent is computed by exp and ln and is not rounded to the nearest digit: 2**0.5 is 1.41421356237309504880168872420969807855 (the square root of 2 is ...7857), 4**0.5 is 1.999...99, 9**0.5 is 3.000...01. No manual tells the algorithm, so the interpreter refuses a fractional exponent for now.
+- An integer exponent is done by squaring, each product rounded to 20 digits of base 100.
+
+### Rules which are measured only
+
+- Rounded to 20 digits of base 100 (40 decimal digits), half away from zero: 1/3, 2/3, 1 + 5e-39 is 1.000...01 and 1 + 4.9e-39 is 1; a product keeps the 20 first digits of base 100 (123456789012345678901234567890123456789 * 12345).
+- Underflow is zero: 1e-130/10 is 0.
+- MOD(n, 0) is n; MOD has the sign of n.
+- NUMBER(p,s): rounded half away from zero, as Table 2-2 of the SQL Language Reference 23; ORA-06502, number precision too large, when the rounded value is 10^(p-s) or more.
+- PLS_INTEGER: +, -, * in 32 bits, ORA-01426 on overflow; / and ** are NUMBER; MOD is an integer; an integer literal in the range of PLS_INTEGER is a PLS_INTEGER; NUMBER to PLS_INTEGER rounds half away from zero, ORA-01426 out of range; SIMPLE_INTEGER wraps around and is NOT NULL (PLS-00218, PLS-00382 for NULL); NATURAL, POSITIVE and SIGNTYPE check their ranges with ORA-06502 (Table 4-3 of LR 23, ch. 4).
+
