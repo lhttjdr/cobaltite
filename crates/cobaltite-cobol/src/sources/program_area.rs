@@ -120,8 +120,9 @@ impl ProgramArea {
     /// and Server Express 2.0). A tab is one too, where NO-SOURCETABSTOP keeps it as one character;
     /// with SOURCETABSTOP, the default, it has become spaces before the first column is looked at
     /// (see [`crate::sources::SourceCharacters`]), so the line is program text. No page tells this
-    /// order; the evidence is that SOURCETABSTOP expands tabs at compile time, for code which they
-    /// would otherwise not start in column 8 (GUID-52F3D647), see the test
+    /// order outright; the evidence is that tabs as expanded by SOURCETABSTOP decide whether code
+    /// starts in columns one to seven or in column eight ("Building the project" of Upgrading to
+    /// Visual COBOL for Visual Studio 10.0, p. 15, GUID-66D06BD6; GUID-52F3D647), see the test
     /// `control_characters_by_sequence_numbers`.
     pub fn with_comments_by_sequence_numbers(self, yes: bool) -> ProgramArea {
         ProgramArea { star_in_sequence: yes, ..self }

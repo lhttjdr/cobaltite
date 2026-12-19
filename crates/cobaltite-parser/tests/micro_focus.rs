@@ -172,13 +172,17 @@ fn comments_by_sequence_numbers_set() {
 /// (HRLHLHINTR01U905 and HRLHLHCPRO01U979 of Visual COBOL 8.0, lrintr of Net Express 3.1). A tab
 /// is one where NO-SOURCETABSTOP keeps it as one character; with SOURCETABSTOP, the default, it is
 /// spaces up to its stop before the first column is looked at, so the line is program text
-/// (HRCDRHCDIRCE). No page tells that order; the evidence is indirect. Sources of Net Express, whose
-/// tabs are 8 columns, may fail to compile in the IDE, whose tabs are 4, as code in them then does not
-/// start in column 8; SOURCETABSTOP(n) fixes this, n being the spaces a tab becomes "at compile time"
-/// (GUID-52F3D647 of Visual COBOL 3.0 for Eclipse, in Japanese, which advises SOURCETABSTOP"8").
-/// The same is reported of GUID-66D06BD6, "Building the project", of Visual COBOL and Enterprise
-/// Developer 3.0 to 12.0 (for Visual Studio), and of rhcdirce of Net Express 5.1 WP1, which expands
-/// tabs "when it is parsed by the checker"; neither is in reference/, nor was found on the mirror. Checked
+/// (HRCDRHCDIRCE). No page tells that order in so many words; the evidence is indirect. "Building
+/// the project" of Upgrading to Visual COBOL for Visual Studio 10.0 (Upgrading_to_VC_for_VS_100.pdf,
+/// p. 15; the same text in Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0,
+/// Cumulative_changes_NX_to_VC_for_VS.pdf, pp. 148-149; its HTML page is GUID-66D06BD6): "while a
+/// COBOL tab is eight characters long, the IDE's tab is four characters long, and lines of code might
+/// be starting in the sequence number and indicator areas section (columns one to seven) of the
+/// program instead of from column eight", fixed by SOURCETABSTOP(n), "the number of space characters
+/// by which to expand tab characters during compilation". So where code lands among the areas is
+/// decided by the tabs as expanded. GUID-52F3D647 of Visual COBOL 3.0 for Eclipse, in Japanese, says
+/// the same and advises SOURCETABSTOP"8"; rhcdirce of Net Express 5.1 WP1, which expands tabs "when
+/// it is parsed by the checker", is reported, not in reference/. Checked
 /// and silent on it: HRLHLHINTR01U903, HRLHLHINTR01U904, HRLHLHINTR01U906, HRLHLHINTR01U907,
 /// HRLHLHINTR01U008, HRLHLHINTR01U999, HRLHLHCPRO01U065, HRLHLHCPRO01U066, HRLHLHCPRO01U070,
 /// HRLHLHCPRO01U981, HRLHLHCPRO01U989, MFCOMMENT (HRCDRHCDIR4F), SEQCHK (HRCDRHCDIR5W), RESEQ (HRCDRHCDIR5O),

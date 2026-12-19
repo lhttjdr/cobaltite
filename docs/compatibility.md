@@ -3205,11 +3205,15 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   HRLHLHCPRO01U979 of Visual COBOL 8.0, and in `lrintr` and `lrcpro` of Net Express 3.0 to 4.0 and Server Express
   2.0). A tab there is put to its stop first by `SOURCETABSTOP` (HRCDRHCDIRCE), the default, so the line is
   program text, which starts at that stop; with `NO-SOURCETABSTOP` it stays one character below the space, and
-  the line is a comment line. No page tells this order. The evidence is indirect: sources of Net Express, whose
-  tabs are 8 columns, may fail to compile in the IDE, whose tabs are 4, as their code does not start in column 8,
-  and `SOURCETABSTOP(n)` fixes this, n being the spaces a tab becomes at compile time (GUID-52F3D647 of Visual
-  COBOL 3.0 for Eclipse, in Japanese; the same is reported of GUID-66D06BD6 for Visual Studio and of `rhcdirce`
-  of Net Express 5.1 WP1, "when it is parsed by the checker", which are not in reference/). Checked and silent on
+  the line is a comment line. No page states this order outright. The evidence is indirect: "Building the
+  project" of Upgrading to Visual COBOL for Visual Studio 10.0 (Upgrading_to_VC_for_VS_100.pdf, p. 15; the same
+  text in Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0, pp. 148-149; GUID-66D06BD6
+  is its HTML page) says that as a COBOL tab is eight characters and the IDE's four, "lines of code might be
+  starting in the sequence number and indicator areas section (columns one to seven) of the program instead of
+  from column eight", and that `SOURCETABSTOP(n)` fixes this, n being "the number of space characters by which to
+  expand tab characters during compilation". So the areas are told after the tabs are expanded. GUID-52F3D647 of
+  Visual COBOL 3.0 for Eclipse, in Japanese, says the same; `rhcdirce` of Net Express 5.1 WP1, "when it is parsed
+  by the checker", is reported and not in reference/. Checked and silent on
   the order: HRLHLHINTR01U903, U904, U906, U907, U008 and U999, HRLHLHCPRO01U065, U066, U070, U981 and U989,
   `MFCOMMENT`, `SEQCHK` (HRCDRHCDIR5W), `RESEQ` (HRCDRHCDIR5O), `SOURCEFORMAT` (HRCDRHCDIR63) and the
   compatibility guides of Server Express 4.0 SP2. Other dialects are not changed by this (test
