@@ -64,7 +64,8 @@ From a comparison with their own tools (C), to look at:
      `parse_speed generate-copies` and `time copies` added.
   2. Compact positions in `Range`/`Position` (each now about 48 B, with a resource and columns). Needs golden full.
   3. Slimmer leaves of the tree: waits for the results of 1, 2 and 4.
-  4. `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all`.
+  4. Done: `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all` (the `Vec`
+     of the source gives back its spare room). Peak heap 656.6 MB → 633.8 MB (RSS 709.9 MB → 688.4 MB).
 
   The time of 3 to 17 s, over 120 s for 443 KB, was from `EXEC` statements without `END-EXEC`: fixed, now linear
   (see compatibility.md).

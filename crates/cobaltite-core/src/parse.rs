@@ -634,7 +634,14 @@ impl<'g> Parse<'g> {
     }
 
     fn read_all(&mut self) -> Vec<Data> {
-        std::iter::from_fn(|| self.source.next()).collect()
+        // The source gives no size: a `Vec` grown as the source gives gives back its spare room at
+        // the end, so it is as large as what is read.
+        let mut items = Vec::new();
+        while let Some(data) = self.source.next() {
+            items.push(data);
+        }
+        items.shrink_to_fit();
+        items
     }
 
     /// Keeps what comes of matching the units, for [`Parse::take_kept`], and uses
