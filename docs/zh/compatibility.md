@@ -732,7 +732,9 @@ IBM 某版本没有的函数：
 - 9.0 增加了 `CONTENT-OF`，10.0 和 11.0 的手册没有它，12.0 的又有。
 - Visual COBOL 和 Enterprise Developer 2.1 到 2.3（级别 16 到 18）也有这 56 个（amc.rocketsoftware.co.jp 上 ED21、ED22、ED22U1、ED22U2 和 ED23 的 HRLHLHPDF795），Net Express 5.0、5.0 WS3 和 5.1 WS1 以及 Server Express 5.1（级别 12；其目录 `lhtocc.htm` 和 `lrtocc.htm` 中的“... Function”条目）也一样。
 - Visual COBOL 12.0 属于级别 24（其 Directives 中 `LANGLEVEL` 的“11.0 or later”），它的 87 个函数（“Definitions of Functions”下的“The ... Function”主题）就是 8.0 的那些，`CONTENT-OF` 也在其中。
-- 级别 13 到 15（Net Express 5.1 WS2 到 6.0 SP1、Visual COBOL R1，HRCDRHCDIR4E）的手册不在这里，按其前后级别都有的 56 个函数处理：Net Express 6.0 这里只有该章的第一页（`lhpdf790.htm`），没有列表；2026-12-18 时它在 microfocus.com 上的页面已不存在（404），Wayback Machine 也暂停服务。级别 12 之后才有的函数（例如 `TRIM`）在这些级别被拒绝时，理由是无法确定有没有，而不是说这些级别没有它。
+- 级别 13 到 15（Net Express 5.1 WS2 到 6.0 SP1、Visual COBOL R1，HRCDRHCDIR4E）按其前后级别都有的 56 个函数处理，因为没有找到它们的函数列表。级别 12 之后才有的函数（例如 `TRIM`）在这些级别被拒绝时，理由是无法确定有没有，而不是说这些级别没有它。
+  - 被存档截断的 Studio Enterprise Edition 6.0 SP1 for UNIX 帮助与此相符：其目录列出 56 个函数页，代码与 Enterprise Developer 2.1 相同，仍完整的 23 页（ABS 到 INTEGER-PART）名称也相同。其函数表（`HRLHLHPDF795`）已丢失，其 MFLEVEL 页只列到级别 12。
+  - 查找记录：[evidence.md](evidence.md#mf-functions-13-15)。
 - Object COBOL 4.1（级别 10，它的默认值）有这 56 个中的 53 个，只缺 `YEAR-TO-YYYY`、`DATE-TO-YYYYMMDD` 和 `DAY-TO-YYYYDDD`（`lrpdf7.htm` 的 11.9 节）。级别 10 有 Object COBOL 4.1 的 53 个，因为一个级别具有其所有产品的函数。
 - 级别 9（COBOL 3.1、COBOL Workbench 3.1）也有 1989 年 Addendum 的 42 个；其余 11 个在级别 9 被拒绝（见下文）。
 - 级别 7 和 8 有 1989 年 Addendum 的 42 个函数，其余 11 个被拒绝：Microsoft COBOL 4.5（级别 7，“MF(7)”）完全支持它们（其第一张磁盘的 README.DOC，“Intrinsic Functions”）；Microsoft COBOL 5.0 的帮助默认 `MF "8"`（cobol2.hlp 的主题 MF），列出的正是这 42 个（cobol1.hlp 的主题“Intrinsic Functions”）。

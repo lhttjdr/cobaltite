@@ -77,6 +77,36 @@ Searched before the Language Reference which HP reprinted for MPE/iX 5.0 was fou
 - The help of Microsoft COBOL 5.0 on dos-help.soulsphere.org, which is level 8.
 - bitsavers, which has no Micro Focus folder.
 
+<a id="mf-functions-13-15"></a>
+
+## Micro Focus: intrinsic functions of levels 13 to 15
+
+No list of the intrinsic functions of levels 13 to 15 (Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1) was found (2026-12-20). Conclusion: [compatibility.md](compatibility.md#executing-programs), where these levels keep the 56 of levels 12 and 16.
+
+What was found, in `reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`:
+
+- The help of Studio Enterprise Edition 6.0 SP1 for UNIX (`SEUX60SP1.chm`), cut by the Wayback Machine at 5 MiB of 13,365,040 bytes.
+- Its function table (`HRLHLHPDF795`), the pages before it (`790` to `794`), its contents and its index lost their text in the cut.
+- 23 of its function pages are whole, `HRLHLHPDF701` (ABS) to `70N` (INTEGER-PART), with the codes and names of Enterprise Developer 2.1.
+- Its directory names 56 function pages, `HRLHLHPDF701` to `71K`, as Enterprise Developer 2.1 does.
+- Its page of MF, MFLEVEL (`HRCDRHCDIR4E`) lists levels 1 to 12 only, with the default `MF"12"`, so the book does not say that it is of a level from 13 on.
+
+So nothing there contradicts the 56, but it is not a list.
+
+Searched and not found:
+
+- Wayback Machine, `supportline.microfocus.com/documentation/books/nx60/`: 31 addresses, of the Language Reference only `lhpdf790.htm` and pages already here; no `lhpdf795.htm`.
+- Wayback Machine, `…/books/nx51ws02/`: 5 addresses, none of the Language Reference; `nx60sp1`, `nx51ws05`: none.
+- Wayback Machine, `www.microfocus.com/documentation/net-express/`: after 5.1 WrapPack 1 only `nx51ws02` (database connectors), `update14` and `update16` (index pages).
+- Wayback Machine, `www.microfocus.com/documentation/visual-cobol/`: `vcob2010`, `vcob2010_r3`, `vcob2010_r4` are index pages; the R2 page links the help of Visual COBOL 1.0 as an Eclipse jar on supportline, which was not captured.
+- Wayback Machine, `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.`: the sets `visualcobol.vs` (Visual COBOL for Visual Studio 2.2, which has `HRLHLHPDF795`), `studee60ux` (Studio Enterprise Edition 6.0: of the function pages only `HRLHLHPDF709`, CURRENT-DATE, already in `studio-enterprise-edition-6.0-unix/`; no function table), `vc2010eo.redirect` (a page which points to Studio Enterprise Edition 6.0 SP2 WS2).
+- Wayback Machine, `www.microfocus.com/documentation/studio-enterprise-edition/`: the CHMs of 6.0 SP1 WS1, SP2 WS1 and SP2 WrapPack 2 HF11 are cut at 5 MiB and lost the same pages; that of 6.0 SP2 is cut at 1 MiB.
+- docs-be.rocketsoftware.com: Micro Focus books only from Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2 on; the bundles tried for later Net Express and Visual COBOL R1 answer 404.
+- amc.rocketsoftware.co.jp/manuals/: `NE60`, `NE51WP2`, `NE51WS2`, `NX51WS2`, `NX51WS02`, `NX51WS01`, `NE51WS1`, `NE51WS01`, `NX60`, `NX60Y`, `NX60SP1`, `VCR1`, `VC10R1` answer 404; `NE50`, `NE51` 403.
+- archive.org search: "Net Express", "Visual COBOL", "Server Express": no manual of these versions.
+- The Cumulative Changes from Net Express to Visual COBOL for Visual Studio (10.0, here) start with Visual COBOL 2.0.
+- Search engines (Bing, DuckDuckGo, Brave) for `lhpdf795`: no result, or a captcha.
+
 <a id="hitachi-functions"></a>
 
 ## Hitachi: 標準仕様編 and the names of functions
