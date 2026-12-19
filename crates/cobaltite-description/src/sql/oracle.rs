@@ -51,10 +51,17 @@ fn failed(e: oracle::Error) -> Failed {
     }
 }
 
+/// The characters of a text bind variable. The client sizes a VARCHAR2 in characters of up to 4
+/// bytes, and PL/SQL takes a bind of more than 32767 bytes as a LONG, into which a DATE is
+/// PLS-00382 (measured on Oracle Free 23.26.4: 8191 takes one, 8192 not). It takes 4 x 8191 =
+/// 32764 bytes, and a longer value is ORA-06502. A value longer than its host variable is dealt
+/// with when it is given back (`Executing::fitted`; Pro*COBOL Programmer's Guide 26, 6.1.3.2).
+const TEXT_BIND: u32 = 8191;
+
 /// The value of a bind variable: a text, or a NUMBER made from it, of the type which a block of
 /// PL/SQL can also give back.
 fn bound(b: &Bind) -> (Option<&str>, OracleType) {
-    let t = if b.number { OracleType::Number(0, 0) } else { OracleType::Varchar2(32767) };
+    let t = if b.number { OracleType::Number(0, 0) } else { OracleType::Varchar2(TEXT_BIND) };
     (b.value.as_deref(), t)
 }
 

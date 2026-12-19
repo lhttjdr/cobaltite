@@ -2955,7 +2955,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     0
                 }
                 Cell::Value(v) => match self.as_characters(s, h, v)? {
-                    v => match self.fitted(s, h, &v, occurrence.is_some())? {
+                    v => match self.fitted(s, h, &v, occurrence.is_some(), false)? {
                     Some((cut, length)) => {
                         self.set_host(h, &cut)?;
                         self.truncated = true;
@@ -2991,7 +2991,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// it as fits, and how long it is, which the indicator gets (Pro*COBOL Programmer's Guide
     /// 10.2, 4-4, 4-19, 8-9). Without an indicator the manual does not agree with itself.
     /// `is_table`: it is an element of a host table, which has rows of its own.
-    fn fitted(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, value: &Value, is_table: bool) -> Done<Option<(Value, i128)>> {
+    fn fitted(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, value: &Value, is_table: bool, from_block: bool) -> Done<Option<(Value, i128)>> {
         let Value::Text(t) = value else { return Ok(None) };
         // These have their own format, not the text (G 4-4, 4-6, 4-8).
         if h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Date | ExternalType::Number | ExternalType::Varnum)) {
@@ -3022,6 +3022,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return Ok(None);
         }
         let unit = if national { "characters" } else { "bytes" };
+        // A block cuts it with no exception, and its indicator gets the length (Pro*COBOL Programmer's
+        // Guide 26, 6.1.3.2 and 6.5.2; the same in those of 8.0.5, 10.2, 12.2 and 19). None of them
+        // tells whether SQLWARN1 and SQLSTATE 01004 tell it then, as they do for a column.
+        if from_block {
+            return wrong(format!(
+                "not supported: the block gives {t:?} to {}, which has {size} {unit}: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 \
+                 and 6.5.2; 8.0.5, 10.2, 12.2, 19) tells that it is cut with no exception and that the indicator gets its length, \
+                 but not whether SQLWARN and SQLSTATE 01004 tell it: {}",
+                h.name,
+                short(&s.text)
+            ));
+        }
         // With DBMS=V7 or V8 that is no error (7-4); the Guide of 8.0.5 says that a host table without
         // an indicator table stops with ORA-01406 then (10-6).
         if h.indicator.is_none() && is_table && o.dbms != Dbms::Native {
@@ -3385,6 +3397,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
             if self.put_handle_value(s, h, &Cell::Value(value.clone()))? {
                 continue;
+            }
+            if s.oracle.is_some() {
+                self.fitted(s, h, value, false, true)?;
             }
             self.set_host(h, value)?;
             if let Some(i) = &h.indicator {
@@ -4377,7 +4392,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // SQLWARN1 if they do not fit (Sample Program 12 gets a column of LENGTH 10
                         // into a PIC X(80), 10-24, 10-25).
                         let v = self.as_characters(s, host, value)?;
-                        match self.fitted(s, host, &v, false)? {
+                        match self.fitted(s, host, &v, false, false)? {
                             Some((cut, _)) => {
                                 self.set_host(host, &cut)?;
                                 self.truncated = true;
@@ -4723,7 +4738,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                             if let Some(AnsiData::Ref(h)) = &entry.data {
                                 let h = self.ansi_typed(o, entry.kind, h).occurrence(at);
-                                let indicated = match self.fitted(s, &h, v, array.is_some())? {
+                                let indicated = match self.fitted(s, &h, v, array.is_some(), false)? {
                                     Some((cut, length)) => {
                                         self.set_host(&h, &cut)?;
                                         self.truncated = true;

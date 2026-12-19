@@ -222,9 +222,9 @@ error = 6550
 message = ["ORA-06550: line 1, column 62:", "PLS-00306: wrong number or types of arguments in call to '='", "ORA-06550: line 1, column 44:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
 
 [[case]]
-name = "a DATE, a TIMESTAMP or an interval into a VARCHAR2 is written in its default format"
+name = "a DATE, a TIMESTAMP or an interval into a text bind variable is written in its default format"
 manual = "SQL LR 23, ch. 4, Implicit Data Conversion; measured on Oracle Free 23.26.4"
-block = "DECLARE V VARCHAR2(40); BEGIN V := DATE '2024-01-01'; :1 := V; V := TIMESTAMP '2024-01-01 10:20:30.5'; :2 := V; V := INTERVAL '1-2' YEAR TO MONTH; :3 := V; V := INTERVAL '1' DAY; :4 := V; END;"
+block = "BEGIN :1 := DATE '2024-01-01'; :2 := TIMESTAMP '2024-01-01 10:20:30.5'; :3 := INTERVAL '1-2' YEAR TO MONTH; :4 := INTERVAL '1' DAY; END;"
 binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
 gives = [{ value = "01-JAN-24" }, { value = "01-JAN-24 10.20.30.500000000 AM" }, { value = "+000000001-02" }, { value = "+000000001 00:00:00.000000000" }]
 
@@ -298,3 +298,12 @@ manual = "SQL LR 23, Table 2-4 (excluding year 0)"
 block = "DECLARE D DATE; BEGIN D := DATE '0000-01-01'; END;"
 error = 6550
 message = ["ORA-06550: line 1, column 28:", "PLS-00166: bad format for date, time, timestamp or interval literal", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+
+[[case]]
+name = "a text bind variable takes 32764 bytes, and a longer value is ORA-06502"
+manual = "measured on Oracle Free 23.26.4: the client binds 8191 characters of up to 4 bytes, as PL/SQL takes a bind of more than 32767 bytes as a LONG"
+block = "DECLARE A1 VARCHAR2(1) := 'a'; A2 VARCHAR2(2) := A1 || A1; A4 VARCHAR2(4) := A2 || A2; A8 VARCHAR2(8) := A4 || A4; A16 VARCHAR2(16) := A8 || A8; A32 VARCHAR2(32) := A16 || A16; A64 VARCHAR2(64) := A32 || A32; A128 VARCHAR2(128) := A64 || A64; A256 VARCHAR2(256) := A128 || A128; A512 VARCHAR2(512) := A256 || A256; A1024 VARCHAR2(1024) := A512 || A512; A2048 VARCHAR2(2048) := A1024 || A1024; A4096 VARCHAR2(4096) := A2048 || A2048; A8192 VARCHAR2(8192) := A4096 || A4096; A16384 VARCHAR2(16384) := A8192 || A8192; V VARCHAR2(32767); BEGIN V := A16384 || A8192 || A4096 || A2048 || A1024 || A512 || A256 || A128 || A64 || A32 || A16 || A8 || A4; :1 := V; V := V || 'a'; :2 := V; END;"
+binds = [{ type = "text" }, { type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
