@@ -59,6 +59,27 @@ From a comparison with their own tools (C), to look at:
   found where time grew faster than the size (see compatibility.md; the files themselves were not seen);
   other made-up programs of that size took 2 to 3 s.
 
+## Executing whole programs of the references (2026-12-19)
+
+`run` is tested on the NIST suite and on small programs written for one page each. No whole program of Micro Focus or
+Pro*COBOL from the references is executed yet.
+
+1. The 76 sources of the Personal COBOL 1.1 class library (`reference/micro-focus/personal-cobol-1.1`): compile and
+   execute them as Micro Focus OO programs with `run`, with the expected results in tests. Today they are only cited as
+   evidence.
+2. The sample programs of the Pro*COBOL Programmer's Guide (Sample Programs 1 to 14, ORACON): execute them with `run`
+   against Oracle Free. Their text is the vendor's, so it stays outside the repository: the tests and the expected
+   results are committed, the programs are taken from the local guide.
+3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
+   container on the machine of the merge test.
+4. Defect: `are_equal_in` in `crates/cobaltite-runtime/src/objects.rs` refuses elements with their own "equal" or
+   "hash" as "methods written in COBOL are not executed from the class library". Since cf555b53 the library executes
+   them (keys of a Dictionary). The manual says a collection sends "equal" (OO Programming with Object COBOL 7.1;
+   clbase0t, clbase0x; collectn.cbl and valueset.cbl of Personal COBOL 1.1), so `includes`, `occurrencesOf`, `remove`,
+   `keyAtData` and the others are to send it. No test pins the refusal.
+5. Defect: the Java test `pointers` `allocate_and_free` fails now and then under load ("address is that of storage
+   which is gone", batch 80); it passes alone. Find the cause.
+
 ## Pro*COBOL
 
 Checked on 2026-12-16 against the Pro*COBOL 10.2 Programmer's Guide ("G", pages as in its footers), with the 10.1 Guide,
