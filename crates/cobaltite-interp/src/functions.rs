@@ -246,6 +246,16 @@ impl Machine<'_> {
             return self.accept_plain(to);
         }
         let range = self.range(to)?;
+        if matches!(from, Input::Line | Input::Records) && cobaltite_runtime::configuration::FirstInput::is_on() {
+            let program = cobaltite_runtime::configuration::Taker::Accept { program: self.current.program };
+            if self.first_input.takes_command_line(true, program, false).map_err(Problem::Text)? {
+                if !matches!(&*to.kind, cobaltite_runtime::Kind::Text | cobaltite_runtime::Kind::RightText) {
+                    return Err(Problem::Text(cobaltite_runtime::configuration::not_alphanumeric(&to.name)));
+                }
+                let line = self.changed.line(self.all_arguments()?);
+                return self.put_converted(to, range, &line);
+            }
+        }
         if matches!(from, Input::Line | Input::Records) {
             // What was displayed before can be a question.
             self.out.flush()?;

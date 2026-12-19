@@ -3560,6 +3560,7 @@ Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done
 | Tuner | Page | What it does |
 | --- | --- | --- |
 | `cobconfig_error_report` | HRRTRHRTCF04 | FALSE: wrong lines after it are left out |
+| `command_line_accept` | HRRTRHRTCF0R | TRUE: the first ACCEPT behaves as ACCEPT FROM COMMAND-LINE, and the first READ of a line sequential file on the standard input gets the command line; those after it read the input (Passing the Command Line, Micro Focus COBOL for UNIX, MPE/iX 5.0). What the pages do not agree on is refused: an ACCEPT of another program, or a READ, after an ACCEPT took it; an ACCEPT, or a READ of another file or opening, after a READ took it; a first ACCEPT into an item which is not alphanumeric; a first READ of a file which is not line sequential |
 | `current_year`, `current_month`, `current_day` | HRRTRHRTCF0V, HRRTRHRTCF0U, HRRTRHRTCF0T | the date which `ACCEPT` and the functions get; the others stay those of the computer |
 | `current_hour`, `current_minute`, `current_second` | HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C | the same for the time |
 | `datewarp_dynamic`, `timewarp_dynamic` | HRRTRHRTCF1D, HRRTRHRTCF1N | TRUE: the date or the time goes on from what is set, as the clock does |
@@ -3568,7 +3569,25 @@ Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done
 | `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above |
 
 A date which is not one, such as `current_day=31` with a month of 30 days, or a date or time set in part
-dynamically and in part not, is refused, as the pages do not tell what then. Each of the other 40 tuners was decided
+dynamically and in part not, is refused, as the pages do not tell what then.
+
+`mainframe_floating_point` (HRRTRHRTCF1I, FALSE by default, native COBOL only) and the environment variable
+`MAINFRAME_FLOATING_POINT`, which wins over it ("環境変数の設定はチューナーの設定よりも優先されます"; HCOMCMFLTPRUNNING),
+choose the format of COMP-1 and COMP-2: `true` the hexadecimal format of IBM, any other value IEEE
+("「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります", HCOMCMFLTPS006, HCOMCMFLTPS007; cyaenv
+of Server Express 4.0 SP2). IEEE is what the rules of Micro Focus give (NONATIVE-FLOATING-POINT, the default,
+HRCDRHCDIRBD), so the tuner FALSE, and a variable other than `true`, are taken. A `setenv` in the configuration
+file wins over the environment. The hexadecimal format is refused when the run starts, from the variable `true`,
+or from the tuner TRUE when the variable is not set. The pages give its range (HCOMCMFLTPS010) and say that the
+results are "IBMメインフレームと互換性のある" (cyaenv), but they do not tell how the run computes with it, nor what
+DISPLAY shows of such an item; here the format is fixed when the program is lowered. `TRUE`, `True` and other
+spellings of `true` are refused, as the pages do not tell whether they count as `true`. In JVM COBOL the
+directive MAINFRAME-FLOATING-POINT chooses the format instead (GUID-1A961A27). Checked on 2026-12-19:
+HRRTRHRTCF1I, HRCDRHCDIRBD, GUID-1A961A27, HRENRHENVV01, BKCYCYAENV, HCOMCMFLPT, HCOMCMFLTPUSING, HCOMCMFLTPS002,
+HCOMCMFLTPRUNNING, HCOMCMFLTPEVAR, HCOMCMFLTPS005 to HCOMCMFLTPS008, HCOMCMFLTPS010 (Enterprise Developer 11.0)
+and cyaenv of Server Express 4.0 SP2.
+
+Each of the other 38 tuners was decided
 by its page (2026-12-19). Those which by their pages change only the speed, the memory, what is traced, logged or
 dumped, a debugger, or what is outside the program take any value which their pages allow, and a value which their
 syntax does not allow stops the run with COBRT079:
@@ -3592,12 +3611,10 @@ telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken onl
 | `acu_library` | GUID-DD639017 | what aculibs then gives F-ERRNO and the other external items comes from filesys.def and the file system, which no page lists |
 | `ansi_input_mode` | HRRTRHRTCF03 | which characters the ANSI and OEM sets have depends on the code pages of Windows, which the page does not name |
 | `arguments_are_initial` | HRRTRHRTCF0P | it tells apart a run by a trigger (`run`, `cobrun`) and one by an executable, and a run here is neither |
-| `command_line_accept` | HRRTRHRTCF0R | the page does not tell what text of the command line the first ACCEPT gets, nor how a READ of a record from STDIN takes it |
 | `command_line_linkage` | HRRTRHRTCF05 | it works only in a linked executable; the directive COMMAND-LINE-LINKAGE is done. Its default is FALSE on Windows and TRUE on UNIX, so it is refused where the platform is not known |
 | `entry_point_mapper` | HRRTRHRTCF1E | the page does not tell where the names which it maps come from |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 comes when a program is loaded, and the page does not tell when that is |
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of |
-| `mainframe_floating_point` | HRRTRHRTCF1I | COMP-1 and COMP-2 are binary or hexadecimal by the rules when the program is lowered, and the environment variable MAINFRAME_FLOATING_POINT, which wins over the tuner, is not read either |
 | `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written |
 | `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of |
 
