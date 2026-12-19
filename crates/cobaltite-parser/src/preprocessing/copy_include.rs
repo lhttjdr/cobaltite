@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_cobol::sources::ReplacementData;
 use cobaltite_cobol::util::eq_ignore_case;
-use cobaltite_cobol::{is_built_in, next_to_the_program, CobolProject, FirstFolder};
+use cobaltite_cobol::{is_built_in, library_folders, locate_in_library, next_to_the_program, CobolProject, FirstFolder};
 use cobaltite_core::data::DialectUse;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
@@ -293,7 +293,23 @@ impl CopyInclude {
         let extensions = self.dialect.map_or_else(Default::default, |d| d.copy_extensions());
         // The folder of the main source or the current one, by the dialect.
         let first = self.dialect.map_or_else(Default::default, |d| d.copy_first_folder());
-        let locate = |library: Option<&str>| self.project.locate_copybook_in_order(&text_name, library, file.as_deref(), first, &extensions);
+        // IBM: the folders of the library from its environment variable, or its literal.
+        let in_library = match &library_name {
+            Some(library) if self.dialect.is_some_and(|d| d.copy_library_from_environment()) => {
+                match library_folders(library, self.project.working_folder().as_deref()) {
+                    Ok(folders) => Some(folders),
+                    Err(why) => {
+                        self.problems.push(format!("COPY {text_name}, library {library}: {why}"));
+                        return false;
+                    }
+                }
+            }
+            _ => None,
+        };
+        let locate = |library: Option<&str>| match (&in_library, library) {
+            (Some(folders), Some(_)) => locate_in_library(&text_name, file.as_deref(), folders, &extensions),
+            _ => self.project.locate_copybook_in_order(&text_name, library, file.as_deref(), first, &extensions),
+        };
         let mut found = locate(library_name.as_deref());
         if matches!(found, Ok(None)) && self.ignores_missing_libraries {
             if let Some(library) = &library_name {
@@ -310,10 +326,12 @@ impl CopyInclude {
                 return false;
             }
         };
-        let beside = || self.next_to_the_program(&text_name, library_name.as_deref(), file.as_deref(), first, &extensions);
+        // Not for a library: its folders are those which are looked in.
+        let beside = || in_library.is_none().then(|| self.next_to_the_program(&text_name, library_name.as_deref(), file.as_deref(), first, &extensions)).flatten();
         let Some(copybook) = found else {
             let hint = beside().unwrap_or_default();
-            self.problems.push(format!("Missing copybook {} in {}{hint}", text_name, library_name.as_deref().unwrap_or("null")));
+            let library = library_name.as_deref().map(|l| format!(" in {l}")).unwrap_or_default();
+            self.problems.push(format!("Missing copybook {text_name}{library}{hint}"));
             return false;
         };
         // A built-in one stands in for that of the project, which the dialect does not look for there.
@@ -393,6 +411,7 @@ impl CopyInclude {
         }
 
         copy.set_applied();
+        copy.set_copybook(&copybook);
         self.handled.push(copy.clone());
         true
     }

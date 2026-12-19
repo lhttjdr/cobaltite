@@ -670,7 +670,7 @@ fn copybooks_from_the_current_folder_of_the_compiler() {
     // were looked in, why the file next to the program is not taken, and how to get it.
     let (_, problems) = run(ibm, "", "COPY Y.");
     let [problem] = &problems[..] else { panic!("{problems:?}") };
-    let looked = format!("Missing copybook Y in null; looked in {}, {}.", work.display(), lib.display());
+    let looked = format!("Missing copybook Y; looked in {}, {}.", work.display(), lib.display());
     assert!(problem.starts_with(&looked), "{problem}");
     for part in [
         &format!("{} is next to the program, but is not taken, as IBM looks in the current folder", main.join("Y.cpy").display()),
@@ -683,7 +683,7 @@ fn copybooks_from_the_current_folder_of_the_compiler() {
     let (_, problems) = run(pro_cobol, "", "EXEC SQL INCLUDE Y END-EXEC.");
     assert!(problems.iter().any(|p| p.starts_with("Missing SQL include file Y; looked in") && p.contains("the INCLUDE option of its guide")), "{problems:?}");
     let (_, problems) = run(mf, "COPYSEARCH\"RM\"", "COPY Y.");
-    assert!(problems.iter().any(|p| p.starts_with(&format!("Missing copybook Y in null; looked in {}.", work.display())) && p.contains("GUID-FBE3DF53")), "{problems:?}");
+    assert!(problems.iter().any(|p| p.starts_with(&format!("Missing copybook Y; looked in {}.", work.display())) && p.contains("GUID-FBE3DF53")), "{problems:?}");
     // Not where the dialect looks next to the program anyway.
     assert_eq!(found(gc, "", "COPY Y."), ["01 MAIN-Y PIC X."]);
 }
@@ -1183,10 +1183,16 @@ fn copybooks_which_are_not_in_their_library() {
     let r = parse(&source, config(Some("GC")));
     assert_eq!(r.preprocessing_problems, ["Copybook BOOK not found in library SUB, which is ignored", "Copybook BOOK not found in library NONE, which is ignored"]);
     assert_eq!(entries(&r).iter().filter(|e| e.contains('A')).count(), 2, "{:?}", entries(&r));
-    for dialect in [None, Some("IBM")] {
-        let r = parse(&source, config(dialect));
-        assert_eq!(r.preprocessing_problems.len(), 2, "{dialect:?}");
-        assert!(r.preprocessing_problems.iter().all(|p| p.starts_with("Missing copybook BOOK")), "{:?}", r.preprocessing_problems);
+    let r = parse(&source, config(None));
+    assert_eq!(r.preprocessing_problems.len(), 2);
+    assert!(r.preprocessing_problems.iter().all(|p| p.starts_with("Missing copybook BOOK")), "{:?}", r.preprocessing_problems);
+    // IBM in the z/OS UNIX shell: the library is an environment variable, and "If the
+    // environment variable is not set, an error occurs" (p. 440 of the Programming Guide of
+    // Enterprise COBOL 6.4); SUB and NONE are not set here.
+    let r = parse(&source, config(Some("IBM")));
+    assert_eq!(r.preprocessing_problems.len(), 2);
+    for (problem, library) in r.preprocessing_problems.iter().zip(["SUB", "NONE"]) {
+        assert!(problem.starts_with(&format!("COPY BOOK, library {library}: the environment variable {library}")) && problem.contains("p. 440"), "{problem}");
     }
     // Not found anywhere.
     let r = parse(&data("COPY OTHER IN SUB."), config(Some("GC")));

@@ -142,7 +142,7 @@ fn rules_of(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
 }
 
 /// The dialect of the grammars whose syntax the settings ask for.
-fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, ApiError> {
+pub(crate) fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, ApiError> {
     let name = match &*settings.syntax {
         "" => {
             let rules = rules(settings)?;
@@ -262,7 +262,7 @@ impl Session {
         let accepted = outcome.accepted;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
         let mut c = convert::convert(outcome, path, mode, settings, outside, oracle, is_shown);
-        index::place_missing_copybooks(&c.retained, settings, &mut c.messages);
+        index::place_missing_copybooks(&c.retained, settings, &mut c.messages)?;
         let result = ParseResult {
             parse_id: 0,
             file: path.to_string(),

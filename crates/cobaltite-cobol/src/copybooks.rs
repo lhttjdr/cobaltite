@@ -273,6 +273,39 @@ pub fn locate_in_order(
     }
 }
 
+/// The folders of the library of `COPY X OF LIB` where IBM compiles in the z/OS UNIX shell: a
+/// literal "is treated as the actual path, relative or absolute"; a user-defined word, folded to
+/// upper case, as an environment variable whose value is the path, or "multiple path names
+/// delimited by colon", the separator of the platform; "If the environment variable is not set,
+/// an error occurs" (the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and
+/// "library-name", p. 283, of the Programming Guide of Enterprise COBOL 6.4). Relative paths
+/// from `working`, the current folder of the compiler.
+pub fn library_folders(library_name: &str, working: Option<&Path>) -> Result<Vec<PathBuf>, String> {
+    let from_working = |p: PathBuf| match working {
+        Some(w) if p.is_relative() => w.join(p),
+        _ => p,
+    };
+    if is_literal(library_name) {
+        return Ok(vec![from_working(PathBuf::from(unquote(library_name)))]);
+    }
+    let variable = library_name.to_uppercase();
+    cobaltite_core::inputs::variable(&variable);
+    match std::env::var_os(&variable) {
+        Some(value) => Ok(std::env::split_paths(&value).filter(|p| !p.as_os_str().is_empty()).map(from_working).collect()),
+        None => Err(format!(
+            "the environment variable {variable}, which names the folders of the library, is not set (\"If the environment variable is not set, an error occurs\": the COPY statement under \"Compiling in the z/OS UNIX shell\", p. 440 of the Programming Guide of Enterprise COBOL 6.4)"
+        )),
+    }
+}
+
+/// As [`locate_in_order`], only in these folders: those of a library ([`library_folders`]),
+/// where the copybook paths, -I and SYSLIB, are not looked in, as they are only "for COPY
+/// statements in which you have not coded an explicit library-name" (p. 283 of the Programming
+/// Guide of Enterprise COBOL 6.4).
+pub fn locate_in_library(text_name: &str, source_file: Option<&Path>, folders: &[PathBuf], extensions: &Extensions) -> Result<Option<PathBuf>, String> {
+    locate_from(text_name, None, source_file, None, folders, extensions)
+}
+
 /// Whether the file is one of the built-in copybooks.
 pub fn is_built_in(file: &Path) -> bool {
     file.parent().is_some_and(cobaltite_copybooks::is_built_in)

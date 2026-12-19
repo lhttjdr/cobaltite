@@ -1168,6 +1168,14 @@ impl Dialect {
         }
     }
 
+    /// Whether the library of `COPY X OF LIB` is an environment variable which names its folders,
+    /// or a literal which is one, as for IBM in the z/OS UNIX shell (see
+    /// [`cobaltite_cobol::library_folders`]). Else the library is a folder under each folder which
+    /// is looked in.
+    pub fn copy_library_from_environment(&self) -> bool {
+        self.name == "IBM"
+    }
+
     /// The same for `EXEC SQL INCLUDE`: Pro*COBOL "searches first in the current directory, then
     /// in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26); the
     /// INCLUDE of OpenESQL as COPY (HRDBRHESQL0J). Others as before.

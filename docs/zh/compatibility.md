@@ -338,6 +338,8 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 **使用默认方言 IBM 时，只有从程序所在的文件夹运行 Cobaltite，或者该文件夹是副本路径之一，才能找到程序旁边的副本。** 这是一项变更：以前所有方言都先查程序的文件夹。如果找不到某个副本，或者取了同名的内置副本，而程序旁边有同名文件，消息会列出查找过的文件夹，说明为什么没有取那个文件，以及如何取到它：从那个文件夹运行 Cobaltite，把该文件夹加入副本路径（`-I`），或者选择一个查找程序文件夹的方言（`--dialect`）。
 
+**库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样，是一个环境变量，变量名为大写，其值是库的文件夹，也可以是多个，分隔方式与 `PATH` 相同（`:`；Windows 上为 `;`）；字面量 `COPY X OF "lib"` 就是该文件夹本身，相对于当前文件夹。只查找这些文件夹，不查副本路径，因为副本路径只用于 "COPY statements in which you have not coded an explicit library-name"。如果该变量没有设定，这个 `COPY` 就是错误，因为 "If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide 第 440 页 "Compiling in the z/OS UNIX shell" 下的 COPY 语句，以及第 283 页的 "library-name"）。其他方言中，库是每个被查找的文件夹下与库同名的文件夹。
+
 ## 执行程序
 
 `cobaltite run` 会拒绝（报错）含有任何不支持内容的程序。它遵循 `--dialect IBM`（默认）、`--dialect MF`、`--dialect GC` 或 `--dialect ISO:1985` 的规则，拒绝其他方言。`--dialect RM` 有 RM/COBOL 的存储规则，以及 63 条执行规则中取自其手册的 36 条（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）；其余规则（如中间结果保留多少位）手册未说明，因此其程序仍会被拒绝，并给出这些规则的名称。IBM 和 Micro Focus 的规则来自其手册；GnuCOBOL 的规则是 cobc 3.2 在默认配置下的行为。关于标准，参见[上文](#方言和版本)的 ¹¹。IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止，`USING` 或 `GIVING` 的文件无法读取或写入时也是如此。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。

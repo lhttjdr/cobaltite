@@ -550,6 +550,16 @@ tells why that file is not taken, and how to get it: run Cobaltite from that fol
 folder to the copybook paths (`-I`), or choose a dialect which looks in the folder of the program
 (`--dialect`).
 
+**Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) is, as in the z/OS UNIX
+shell, an environment variable, its name in upper case, whose value is the folder of the library,
+or several, separated as in `PATH` (`:`; `;` on Windows); a literal, `COPY X OF "lib"`, is the
+folder itself, relative to the current folder. Only these folders are looked in, not the copybook
+paths, which are for "COPY statements in which you have not coded an explicit library-name".
+If the variable is not set, the `COPY` is an error, as "If the environment variable is not set,
+an error occurs" (the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and
+"library-name", p. 283, of the Programming Guide of Enterprise COBOL 6.4). For the other
+dialects the library is a folder of its name under each folder which is looked in.
+
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the

@@ -338,6 +338,8 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 
 **既定の方言 IBM では、プログラムの横にあるコピーブックは、そのフォルダーから Cobaltite を実行するか、そのフォルダーがコピーブックのパスの 1 つである場合にだけ見つかります。** これは変更点です。以前はすべての方言でプログラムのフォルダーを最初に探していました。コピーブックが見つからないか、同じ名前の組み込みのコピーブックを取ったときに、プログラムの横に同じ名前のファイルがあれば、メッセージは探したフォルダー、そのファイルを取らなかった理由、取る方法を示します：そのフォルダーから Cobaltite を実行する、そのフォルダーをコピーブックのパスに加える（`-I`）、またはプログラムのフォルダーを探す方言を選ぶ（`--dialect`）。
 
+**ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じく環境変数で、変数名は大文字、その値はライブラリのフォルダーです。複数のフォルダーは `PATH` と同じように区切ります（`:`、Windows では `;`）。リテラル `COPY X OF "lib"` はそのフォルダー自体で、カレント フォルダーからの相対パスです。探すのはこれらのフォルダーだけで、コピーブックのパスは探しません。コピーブックのパスは "COPY statements in which you have not coded an explicit library-name" のためのものだからです。変数が設定されていなければ、その `COPY` はエラーです："If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide の 440 ページ "Compiling in the z/OS UNIX shell" の COPY 文、および 283 ページの "library-name"）。その他の方言では、ライブラリは探す各フォルダーの下にある同じ名前のフォルダーです。
+
 ## プログラムの実行
 
 `cobaltite run` は、サポートしていないものを含むプログラムを拒否（エラーに）します。既定の `--dialect IBM`、`--dialect MF`、`--dialect GC`、`--dialect ISO:1985` の規則に従い、その他の方言は拒否します。`--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については[前述](#方言とバージョン)の ¹¹ を参照してください。IBM と GnuCOBOL が異なる点は [run.rs](../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
