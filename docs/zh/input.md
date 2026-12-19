@@ -404,7 +404,7 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 |---|---|
 | `MODE` | ORACLE、ANSI、ANSI14 或 ANSI13（也可写 ISO、ISO14、ISO13），设定其余选项（Table 14-1）。ANSI 和 ANSI14 时，状态变量是 `SQLCODE`、`SQLSTATE` 还是 SQLCA，取决于声明了哪些、声明在哪里，按 Table 8-5（8-28）；它不支持的组合会被拒绝。ANSI 时已打开的游标不会再次打开（5-11），没有指示变量时截断文本不算错误（5-5）。 |
 | `CLOSE_ON_COMMIT` | YES：COMMIT 和 ROLLBACK 关闭所有没有 WITH HOLD 的游标（5-11、14-11）。 |
-| `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。 |
+| `DECLARE_SECTION` | YES：只有 Declare Section 中的数据项才是宿主变量（2-15、14-13）。因此 SQL 语句中的名字只在这些数据项中查找：Declare Section 之外的同名数据项既不会使它有歧义，在嵌套程序中也不会遮蔽外层程序的 GLOBAL 数据项（2-17、2-18）。几个宿主变量共有的名字会被拒绝，Pro\*COBOL 也以 PCB-00224 "Ambiguously referenced variable" 拒绝它：必须写成 `GROUP.ITEM` 加以限定（4-17、4-18；8.0.5 到 26 的各版指南都相同）。默认值 NO 时，所有数据项都算。 |
 | `END_OF_FETCH` | 100 或 1403：没有行时的 `SQLCODE`（14-14）。描述中的 `not-found` 优先。 |
 | `DYNAMIC`、`TYPE_CODE` | ANSI：用于 ANSI 动态 SQL 的描述符（10-9）。 |
 | `UNSAFE_NULL` | YES：没有指示变量时，NULL 使宿主变量保持原样，其内容随后视为未知（5-4、14-30）。只能与 MODE=ORACLE 一起用。 |

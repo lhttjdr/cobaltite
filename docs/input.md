@@ -859,7 +859,7 @@ any, they are those of MODE=ORACLE.
 |---|---|
 | `MODE` | ORACLE, ANSI, ANSI14 or ANSI13 (also ISO, ISO14, ISO13) sets the others (Table 14-1). With ANSI and ANSI14 the status variables are `SQLCODE`, `SQLSTATE` or the SQLCA, by which of them are declared, and where, as Table 8-5 says (8-28); what it does not support is refused. With ANSI an open cursor is not opened again (5-11), and a text cut without an indicator is no error (5-5). |
 | `CLOSE_ON_COMMIT` | YES: COMMIT and ROLLBACK close all cursors without WITH HOLD (5-11, 14-11). |
-| `DECLARE_SECTION` | YES: only items in a Declare Section are host variables (2-15, 14-13). |
+| `DECLARE_SECTION` | YES: only items in a Declare Section are host variables (2-15, 14-13). So a name in an SQL statement is looked for only among those: an item of the same name outside one neither makes it ambiguous nor, in a nested program, hides a GLOBAL one of the program around it (2-17, 2-18). A name which several host variables have is refused, as Pro\*COBOL refuses it with PCB-00224 "Ambiguously referenced variable": it has to be qualified as `GROUP.ITEM` (4-17, 4-18; the same in every Guide from 8.0.5 to 26). With NO, the default, all items count. |
 | `END_OF_FETCH` | 100 or 1403: the `SQLCODE` when there is no row (14-14). `not-found` of the description wins. |
 | `DYNAMIC`, `TYPE_CODE` | ANSI: for the descriptors of ANSI dynamic SQL (10-9). |
 | `UNSAFE_NULL` | YES: a NULL without an indicator leaves the host variable as it was, which is then not known (5-4, 14-30). Only with MODE=ORACLE. |
