@@ -633,6 +633,33 @@ fn tables_and_scalars_in_values_of_pro_cobol() {
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
 }
 
+/// `q'...'` and `nq'...'` in EXEC SQL are refused for Pro*COBOL, whatever its release: no guide of
+/// Pro*COBOL (1.8, 8.0.5 to 26, with their release notes and Getting Started) nor the Pro*C/C++
+/// Programmer's Guide 19 says how the precompiler reads them, while PL/SQL has them from 10.1 (2-6 of
+/// the PL/SQL User's Guide and Reference 10.1). The tokens are those of COBOL, which split such a literal
+/// at each quote in it; only Q or NQ right before a string is looked at, so other SQL and other
+/// dialects of embedded SQL are as before.
+#[test]
+fn q_quotes_of_pro_cobol() {
+    let why = "not supported: q'...' and nq'...' in EXEC SQL. No guide says how the precompiler reads them: \
+               they are not in the Programmer's Guides of Pro*COBOL 1.8 and 8.0.5 to 26";
+    let none: &[String] = &[];
+    let release = |r: u16| Some(OracleOptions::of(&[none]).and_then(|o| o.for_release(&[none], r)).unwrap());
+    for sql in ["SELECT A INTO :NAME FROM T WHERE B = q'[x]'", "SELECT A INTO :NAME FROM T WHERE B = NQ'<it''s>'", "INSERT INTO T VALUES (Q'!a!')"] {
+        let text = source(&format!("SQL{{{sql}}}."));
+        for oracle in [Some(OracleOptions::default()), release(1010), release(2600)] {
+            let errors = lowered_with(&text, oracle).map(|p| p[0].to_string()).unwrap_err();
+            assert!(errors.iter().any(|e| e.starts_with(why) && e.ends_with("(2-6 of the PL/SQL User's Guide and Reference 10.1).")), "{sql}: {errors:?}");
+        }
+        // Not for the SQL of other precompilers.
+        assert!(lowered(&text).is_ok(), "{sql}");
+    }
+    // Q apart from the string is a name.
+    for sql in ["SELECT Q || 'x' INTO :NAME FROM T", "SELECT A INTO :NAME FROM T WHERE B = 'q'", "SELECT A INTO :NAME FROM T Q WHERE Q.B = 'x'"] {
+        assert!(lowered_with(&source(&format!("SQL{{{sql}}}.")), Some(OracleOptions::default())).is_ok(), "{sql}");
+    }
+}
+
 #[test]
 fn answers_by_values() {
     let one = |with: &str, name: &str| answer("SELECT NAME INTO ... WHERE N = :N", &format!("with = {{ {with} }}\nrepeat = true\nrows = [['{name}']]"));
