@@ -693,9 +693,18 @@ tests is to give; until then those cells stay ◐.
 
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 
-- Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level; before 3.0
-  Language References are missing, and 12.0 is compared in part. Search the other manuals for them.
-- Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
+- Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level. Before 3.0
+  the Language References here are in part and their diagrams are images only; none is transcribed (list and
+  counts of 2026-12-19: compatibility-notes.md#micro-focus-diagrams). Next: read the diagram images and
+  transcribe them into `mf/*.ebnf` with their versions in `VERSIONS` of tests/diagrams.rs, and `before:` for
+  the diagrams a version does not have. The whole Language Reference with its images is here for Server
+  Express 4.0 SP1, Enterprise Developer 2.1 to 2.3 (of the 592 specs of 3.0, 267 have the same image bytes in
+  all five) and others. 12.0 has its Language Reference in English now; the strict mode is still from the
+  release notes only.
+- Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with
+  their pages and images in compatibility-notes.md#micro-focus-diagrams. Levels 2 to 9 and 13 to 15 have none
+  here or in the archives searched (README of reference/). All diagrams before 3.0 are images (GIF, or the
+  scans of LEVEL II COBOL), none is transcribed.
 - Syntax diagrams of 12.0, which `MF` is now: 467 specs have it, and strict mode stays ◐ for 12.0 until these are compared (note 4 of
   compatibility-notes.md, "Visual COBOL 12.0", tells what is done).
   - The English pages of 11.0 are newer than the Japanese ones, so these 18 images need specs, with 11.0 and 12.0:
