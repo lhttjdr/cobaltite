@@ -399,9 +399,20 @@ level, as nothing tells strict mode the version of OpenESQL: it takes what any o
 what native code does not have: `EXEC ADO` of 2.1 to 2.3 and of the English pages of Enterprise Developer 7.0 and
 8.0 (`BIND`, `GET` and `UNBIND CONNECTION`), which is ADO.NET (GUID-85E9CEC5 of Enterprise Developer 7.0); `WITH
 RETURN` of `DECLARE CURSOR` and `CLOSE`, only in SQL CLR stored procedures, .NET programs (HRDBRHESQL08 and
-HRDBRHESQL05 of the English pages of Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0). Several queries
-separated by `;` in `DECLARE CURSOR`, for several result sets, are drawn there too; the grammar takes one query, so
-they are refused (`known:` of `HRDBRHESQL08a@7.0-10.0,12.0`).
+HRDBRHESQL05 of the English pages of Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0).
+
+Several queries in one `DECLARE CURSOR`, each followed by `;`, are taken, with a result set for each (the tests
+`cursor_of_several_queries_of_open_esql` and `other_precompilers_in_open_esql`).
+
+- They are native OpenESQL, not SQL CLR only. Visual COBOL 11.0 has them for standard OpenESQL programs too:
+  - the text of HRDBRHESQL08 (DECLARE CURSOR);
+  - the example of GUID-F76DC9CA (OpenESQL カーソルおよび結果セットの操作).
+- The diagram draws them only in the English pages of Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0.
+- The `;` after the last query may be left out. The example of GUID-F76DC9CA has it.
+- `FETCH` reads the first result set; `GET NEXT RESULT SET` makes the next one available.
+- The queries are one statement of the description. The answer of its `OPEN` has the later result sets in
+  `result-sets`.
+- Without `sql = "openesql"` they are refused, as being of OpenESQL.
 
 The statements of other precompilers are reported as well (the test `other_precompilers_in_open_esql`). `VAR`, blocks
 of PL/SQL, `RETURNING` in `INSERT`, `UPDATE` and `DELETE`, host variables without a colon in `FETCH` and `SELECT

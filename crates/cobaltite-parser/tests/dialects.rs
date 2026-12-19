@@ -4586,4 +4586,10 @@ fn other_precompilers_in_open_esql() {
     assert_eq!(at(true, "", "EXEC SQL SELECT A INTO :Y FROM T END-EXEC."), Vec::<String>::new());
     let said = at(true, "EXEC SQL SELECT A INTO :Y FROM T END-EXEC.", "");
     assert!(said.len() == 1 && said[0].starts_with("SELECT outside the procedure division") && said[0].contains("HRDBRHSQLE0N"), "{said:?}");
+    // Several queries in DECLARE CURSOR, each followed by ";", the last one too or not, are of the
+    // native OpenESQL as well, not only of SQL CLR (GUID-F76DC9CA-C828-4E5F-AB0D-74D3E6675862, and the
+    // text of HRDBRHESQL08, of Visual COBOL 11.0).
+    for queries in ["SELECT A FROM T; SELECT B FROM T;", "SELECT A FROM T WHERE A = :X ; SELECT B FROM T FOR READ ONLY"] {
+        assert_eq!(at(true, "", &format!("EXEC SQL DECLARE C1 CURSOR FOR {queries} END-EXEC.")), Vec::<String>::new(), "{queries}");
+    }
 }

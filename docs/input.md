@@ -995,6 +995,10 @@ A stored procedure can give several result sets (GUID-B5756FC8, BKDBDBESQLS017):
 until `GET NEXT RESULT SET` makes the next one available, with 0; when there is none it gives 100 and `02000`.
 `AT` before it is refused, as the page tells only that without it the statement is at the database of the cursor.
 
+A cursor of several queries, each followed by `;`, gives a result set for each (GUID-F76DC9CA). Its `statement` is the
+whole text of the queries, as `"SELECT A FROM T; SELECT B FROM U;"`; the answer of its `OPEN` has the first result
+set in `rows`, and the others in `result-sets`.
+
 A date, a time or a timestamp of the database is `{ date = "2026-12-07" }`, `{ time = "13:05:09" }` or
 `{ timestamp = "2026-12-07 13:05:09.123456" }`, as ISO 8601 has it, in rows and in `with`; it is only for OpenESQL, and
 only a `PIC X` host variable gets one. By default it gets it as written; `DATE` (`USA` mm/dd/yyyy, `EUR` dd.mm.yyyy) and

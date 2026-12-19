@@ -469,6 +469,8 @@ sets = { DEPT = "SALES" }
 
 存储过程可以给出多个结果集（GUID-B5756FC8、BKDBDBESQLS017）：`rows` 是第一个，`result-sets = [[["C"]], []]` 是其后的各个结果集，每个都是行的列表。一个结果集的最后一行之后，`FETCH` 一直给出 100，直到 `GET NEXT RESULT SET` 使下一个结果集可用并给出 0；没有下一个时它给出 100 和 `02000`。其前的 `AT` 被拒绝，因为页面只说明没有它时语句在游标的数据库执行。
 
+由多个查询组成、每个后面跟 `;` 的游标，每个查询给出一个结果集（GUID-F76DC9CA）。它的 `statement` 是全部查询的文本，如 `"SELECT A FROM T; SELECT B FROM U;"`；其 `OPEN` 的答案中，第一个结果集写在 `rows` 中，其余的写在 `result-sets` 中。
+
 数据库的日期、时间或时间戳写作 `{ date = "2026-12-07" }`、`{ time = "13:05:09" }` 或 `{ timestamp = "2026-12-07 13:05:09.123456" }`，按 ISO 8601 的形式，可用于行和 `with` 中；它只用于 OpenESQL，并且只有 `PIC X` 宿主变量能得到它。默认按原样得到；`DATE`（`USA` 为 mm/dd/yyyy，`EUR` 为 dd.mm.yyyy）和 `DATEDELIM` 改变日期，`TIME`（`ISO` 和 `EUR` 为 hh.mm.ss，`USA` 为 hh:mm AM 或 PM）和 `TIMEDELIM` 改变时间，`TSTAMPSEP` 改变时间戳中日期与时间之间的字符，`TSTAMPSEP='-'` 时为 yyyy-mm-dd-hh.mm.ss；小数部分与单元格中的相同，因为其位数取决于平台（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）。`TIME=USA` 拒绝凌晨 1 点之前的时间，因为其页面把 00:00 AM 当作特例，却没有说明这样的时间写作 12 还是 00。带 `DETECTDATE`（`CLIENT` 或 `PICX`）时，发送的 `PIC X` 宿主变量中这些形式的日期、时间或时间戳按 ISO 8601 的形式发送，`with` 针对的就是这个形式；`TIME=USA` 时分钟可以省略，AM 和 PM 大小写均可，前面要有空格（HRDBRHSQLO0J）。`DETECTDATE=SQLTYPE` 只用于 `SQLTYPE` 宿主变量，而它们已不再依赖于它；`DETECTDATE=SERVER` 被拒绝，因为它要向数据库询问哪些宿主变量对应日期和时间的列。
 
 带 `ERRORMAP=NAME` 时，以 0 以外的 SQLCODE 或 `00000` 以外的 SQLSTATE 结束的语句，其 SQLCODE、SQLSTATE 和消息取自 `error-maps` 中的错误映射 `NAME`，其名字按书写区分大小写（GUID-E6B632EE、GUID-7736738D）。记录与 .emap 文件中的相同，每条是一个文本：SQLCODE、SQLSTATE、消息须含有的部分、新的 SQLCODE、新的 SQLSTATE，以及可有可无的新消息。0 和 `00000` 适用于任何 SQLCODE 和 SQLSTATE，消息部分为空时适用于任何消息；须含有的部分区分大小写查找，单引号或双引号中的值可以含逗号，并保留其空格。取第一条适用于该语句的记录；新消息为 `~` 时消息变为空格，`SQLERRML` 为 0，没有新消息时保留原消息。`WHENEVER` 看的是新的 SQLCODE。把 `~` 用作消息须含有的部分被拒绝，因为页面只把 `~` 说成消息变成的样子；`SET ERRORMAP` 也被拒绝。
