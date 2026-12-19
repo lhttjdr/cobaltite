@@ -15,13 +15,11 @@ use std::sync::OnceLock;
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
-    // BINARY with more than 4 digits (run.binary = "bytes"), which the SQLDA of Pro*COBOL has.
-    ("descriptors", "BINARY items of more than 4 digits are refused in Java"),
-    ("descriptors_with_arrays", "BINARY items of more than 4 digits are refused in Java"),
-    ("describing", "BINARY items of more than 4 digits are refused in Java"),
-    ("oracle_method_4", "BINARY items of more than 4 digits are refused in Java"),
-    ("oracle_method_4_execute", "BINARY items of more than 4 digits are refused in Java"),
-    ("oracle_method_4_fetch_for", "BINARY items of more than 4 digits are refused in Java"),
+    ("descriptors", "an SQLDA of Db2 whose SQLDATA and SQLIND are addresses is not in the Java runtime yet"),
+    ("descriptors_with_arrays", "an SQLDA of Db2 whose SQLDATA and SQLIND are addresses is not in the Java runtime yet"),
+    ("oracle_method_4", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
+    ("oracle_method_4_execute", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
+    ("oracle_method_4_fetch_for", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
     ("literals_in_the_encoding_of_the_source", "characters other than ASCII in data are refused in Java"),
     ("host_text_in_the_character_set_of_the_client", "characters other than ASCII in data are refused in Java"),
     ("var_and_arraylen_of_pro_cobol", "characters other than ASCII in data are refused in Java"),

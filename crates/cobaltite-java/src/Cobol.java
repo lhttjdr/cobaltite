@@ -1681,10 +1681,9 @@ final class Cobol {
         return fromBinary(text, picture, binarySize(picture));
     }
 
+    /** What the bytes hold, also beyond the digits of the picture, as `Number::get` of cobaltite-runtime reads them. */
     static BigDecimal fromBinary(String text, String picture, int size) {
-        BigDecimal value = fromBytes(text, picture, size);
-        checked(value.unscaledValue().abs(), expand(picture.replace("S", "")).replace("V", "").length());
-        return value;
+        return fromBytes(text, picture, size);
     }
 
     /** COMP-5: the same with the lowest byte first, and no limit but the number of bytes. */
