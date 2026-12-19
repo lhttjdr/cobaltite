@@ -25,3 +25,4 @@ occurs-clause-format-4_guid-6c1d6850-e8dc-4144	bydc4iedN5~W13byVI1Hnw	The OCCURS
 qualiformat5_guid-5ca233fe-e0e8-4269-8261-1c3e	rdKjEpNx2UUJISRjn3bDAA	Uniqueness of Reference / qualification format 5	syntax	11.0 12.0
 coloncolonpointers_guid-d7476b0f-919b-4771-b36	6fVuN8Enwj7ZJXsKAYELdw	Pointer Dereferencing / format 1	syntax	11.0 12.0
 data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787	6fVuN8Enwj7ZJXsKAYELdw	Pointer Dereferencing / format 2	syntax	11.0 12.0
+move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d	bBo6axTYuIzaqkZiP20YOA	MOVE Statement (JVM COBOL) / format 2	syntax	12.0

@@ -938,15 +938,17 @@ fn types_of_micro_focus() {
     assert_eq!(objections(&class("CLASS-ID C1 FINAL PUBLIC.", method), "MF"), [""; 0]);
     assert_ne!(objections(&class("CLASS-ID C1 IS SEALED.", method), "MF"), [""; 0]);
     assert_ne!(objections(&class("CLASS-ID C1 OVERLOAD.", method), "MF"), [""; 0]);
-    let condition = |not: &str| {
+    let condition = |not: &str, dialect: &str| {
         let body = format!(
             "METHOD-ID M1.\nDATA DIVISION. WORKING-STORAGE SECTION. 01 O OBJECT REFERENCE.\n\
              PROCEDURE DIVISION.\nIF O IS {not}INSTANCE OF C1 CONTINUE END-IF.\nGOBACK.\nEND METHOD."
         );
-        objections(&class("CLASS-ID C1.", &body), "MF")
+        objections(&class("CLASS-ID C1.", &body), dialect)
     };
-    assert_eq!(condition(""), [""; 0]);
-    assert_ne!(condition("NOT "), [""; 0]);
+    assert_eq!(condition("", "MF"), [""; 0]);
+    // NOT INSTANCE OF from level 24: the JVM COBOL reference of 12.0 draws it (GUID-F5B0C316).
+    assert_eq!(condition("NOT ", "MF"), [""; 0]);
+    assert_ne!(condition("NOT ", "MF:22"), [""; 0]);
 }
 
 /// Syntax which needs words that only the directives OSVS, DOSVS and VSC2 reserve: Micro
