@@ -699,13 +699,24 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`、または `user/password` を持つ `CONNECT :USR-PWD` は、プログラムが書いたとおりに接続します。データベースは各文のテキストを受け取り、ホスト変数はバインド変数になります。数値項目は `NUMBER`、それ以外はテキストで、標識が負なら NULL です。データベースが返したものは、答えと同じようにホスト変数、SQLCA、`SQLSTATE` に入ります。エラー `ORA-n` は `SQLCODE` `-n` になり、そのメッセージを持ち、`SQLSTATE` は Programmer's Guide の表 8-4 によります。
 
 - `OPEN` は問合せを実行しますが、行は取り出しません。その後の各 `FETCH` が自分の行を取り出します。そのため、ある行のエラーはその行の `FETCH` で返り、選択リストの `NEXTVAL` は取り出された行についてだけ評価されます。`SQLERRD(3)` はそれまでに取り出した行数です。
-- 行を一つも処理しない `UPDATE` と `DELETE` は NOT FOUND、つまり +1403、MODE=ANSI、ANSI14、ANSI13 では +100 です（G 8-7、8-15）。静的でも動的でも同じです。行を一つも挿入しない `INSERT` は MODE=ANSI、ANSI14、ANSI13 では +100（8-7）、MODE=ORACLE では正常終了です。行を一つも処理しない `MERGE` は正常終了です。マニュアルに `MERGE` がないからです。
-- `CURRENT OF` が指すカーソルに `FOR UPDATE` がなければ、Pro*COBOL と同じく付け加えます（G 3-16）。`UPDATE` や `DELETE ... WHERE CURRENT OF` は、そのカーソルが最後に取り出した行に対するものです（4-6、5-12）。その問合せは各行の ROWID も一緒に返します。`COMMIT` や `ROLLBACK` の後の `FOR UPDATE` カーソルからの `FETCH` は、データベースが返すもの、つまり ORA-01002「fetch out of sequence」です（3-16）。開いていないカーソルや、現在の行がないカーソル（まだ `FETCH` していない、または直前の `FETCH` で行が見つからなかった）への `CURRENT OF` は、「results in an error and processes no rows」です（5-12）：SQL-02118「Invalid row for a WHERE CURRENT OF operation」（Database Error Messages）、SQLSTATE 24000（Table 8-4）。複数の表のカーソル（結合、表の並び、`UNION`）への `CURRENT OF` は、応答でもデータベースでも許されません：「You cannot use the CURRENT OF clause with a cursor declared with a join」、その ROWID が一つの表のものではないからです（5-12；apps/cobaltite-cli/tests/oracle-refused）。
+- 行を一つも処理しない文：
+  - 行を一つも処理しない `UPDATE` と `DELETE` は NOT FOUND です：+1403、MODE=ANSI、ANSI14、ANSI13 では +100（G 8-7、8-15）。静的 SQL でも動的 SQL でも同じです。
+  - 行を一つも挿入しない `INSERT` は、MODE=ANSI、ANSI14、ANSI13 では +100（8-7）、MODE=ORACLE では正常終了です。
+  - 行を一つも処理しない `MERGE` は正常終了です。マニュアルに `MERGE` はありません。
+- `RETURNING` または `RETURN ... INTO` 付きの `INSERT`、`UPDATE`、`DELETE` は、データベースが返す値を `INTO` のホスト変数に入れます。`SELECT ... INTO` が行を受け取るのと同じです（G 5-7、E-24、E-42、E-65）。
+  - NULL は標識変数を -1 にします。
+  - 行がなければホスト変数はそのままで、`UPDATE` と `DELETE` は NOT FOUND です。
+  - 2 行以上は拒否します。各値はバインド配列に入るはずで（SQL Language Reference 23、returning_clause）、表でないホスト変数がそのとき何を受け取るかを Guide は述べていません。
+- `CURRENT OF` はカーソルが最後に取り出した行です（G 4-6、5-12）。
+  - `CURRENT OF` が指すカーソルに `FOR UPDATE` がなければ、Pro*COBOL と同じく付け加えます（3-16）。その問合せは各行の ROWID も一緒に返します。
+  - `COMMIT` や `ROLLBACK` の後の `FOR UPDATE` カーソルからの `FETCH` は、データベースが返すものです：ORA-01002「fetch out of sequence」（3-16）。
+  - 開いていないカーソルや現在の行がないカーソルへの `CURRENT OF` は、SQL-02118「Invalid row for a WHERE CURRENT OF operation」、SQLSTATE 24000 で、行を変更しません。まだ `FETCH` していないか、直前の `FETCH` で行が見つからなかったとき、カーソルに現在の行はありません。マニュアルは「results in an error and processes no rows」とだけ述べています（5-12）。コードは Database Error Messages、SQLSTATE は Table 8-4 によります。
+  - 複数の表のカーソル（結合、表の並び、`UNION`）への `CURRENT OF` は、応答でもデータベースでも許されません：「You cannot use the CURRENT OF clause with a cursor declared with a join」（5-12）。テスト：apps/cobaltite-cli/tests/oracle-refused。
 - `SELECT ... INTO` は受け取れる数より 1 行多く取り出します。0 行なら「見つからない」、2 行なら `-2112` と `21000`（表 8-4 の SQL-02112）、`SELECT_ERROR=NO` なら最初の行です。
 - PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
 - `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
 
-まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、`RETURNING`、スクロール可能カーソルと `NEXT` 以外の `FETCH`、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、スクロール可能カーソルと `NEXT` 以外の `FETCH`、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 

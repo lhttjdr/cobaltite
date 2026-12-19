@@ -44,6 +44,10 @@ pub trait Database {
     /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it
     /// gives back. The rows which it changed, for SQLERRD(3).
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64>;
+    /// INSERT, UPDATE or DELETE with RETURNING ... INTO, whose bind variables are `binds` and
+    /// then one for each host variable of INTO, `true` for a NUMBER: the rows which it changed,
+    /// and for each of them what it returned, NULL as `None`.
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
     /// Opens a cursor for a query, and fetches nothing yet.
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind]) -> Answered<()>;
     /// The next `n` rows of an open cursor, each fetched when it is wanted; fewer when there are

@@ -616,7 +616,7 @@ end
 def set =
       SET
       [ assignment (',' assignment)* ]
-      [ unknown: --> (WHERE | OUTPUT | eof) ]
+      [ unknown: --> (WHERE | OUTPUT | RETURNING | RETURN | eof) ]
 
     # column = value expression; a complex right-hand side keeps its
     # recognised prefix and falls back to water
@@ -634,7 +634,7 @@ def set =
                 | rowValues [unknown: _+]
                 | unknown: _+
                 )
-              ) %upto { %notnested (',' | WHERE | OUTPUT) } )
+              ) %upto { %notnested (',' | WHERE | OUTPUT | RETURNING | RETURN) } )   # [Pro*COBOL 5-7]
         )
 
       # A single column, or a parenthesised list of columns for the Db2
