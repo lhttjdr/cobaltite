@@ -1223,6 +1223,25 @@ fn blocks_which_give_back_null() {
     assert!(wrong.contains("NAME can be { null = true }, but not { null = false }"), "{wrong}");
 }
 
+/// Pro*COBOL: a block which gives a host variable a text longer than it. The Pro*COBOL
+/// Programmer's Guide tells that it is cut with no exception and that the indicator gets its
+/// length (26, 6.1.3.2 and 6.5.2; 8.0.5, 10.2, 12.2 and 19 the same), but not whether SQLWARN and
+/// SQLSTATE 01004 tell it, so it is refused; from an answer and from the interpreter alike.
+#[test]
+fn blocks_which_give_back_a_text_too_long() {
+    let run = |toml: &str, procedure: &str| outcome_for(toml, &source(procedure), true);
+    let block = "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I.";
+    let why = "the block gives \"abcdef\" to :NAME, which has 5 bytes: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 and 6.5.2";
+    let toml = answer("EXECUTE BEGIN :NAME:I := 'abcdef'; END;", "sqlcode = 0\nsets = { NAME = 'abcdef' }");
+    let (_, result, _) = run(&toml, block);
+    assert!(result.as_ref().is_err_and(|e| e.contains(why)), "{result:?}");
+    let (_, result, _) = run("", block);
+    assert!(result.as_ref().is_err_and(|e| e.contains(why)), "{result:?}");
+    // One which fits is no truncation.
+    let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
+    assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
+}
+
 /// A host variable in START WITH of Oracle (G E-60) is one of the statement.
 #[test]
 fn start_with() {

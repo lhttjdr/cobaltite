@@ -392,4 +392,10 @@ The interpreter follows the SQL Language Reference 23: Implicit Data Conversion 
 - **Refused, as no page tells what Oracle does:**
   - YY in TO_DATE, and a year or month missing from the text, both of which take those of the current date.
   - An NLS_DATE_LANGUAGE other than AMERICAN.
-- **A text bind variable of the Oracle client.** cobaltite-description binds a text as VARCHAR2(32767). Oracle refuses `:1 := DATE '2024-01-01'` into such a bind with PLS-00382, presumably because a bind longer than 4000 bytes is a LONG. The cases therefore assign a datetime to a VARCHAR2 variable first.
+- **Text bind variables on the database path.** These are now bound as VARCHAR2(8191).
+  - The client sizes a VARCHAR2 bind in characters of up to 4 bytes, so a bind of n takes 4n bytes (measured: a bind of 5 took 20 characters, and 21 were ORA-06502).
+  - PL/SQL takes a bind of more than 32767 bytes as a LONG, into which a DATE is PLS-00382. 8191 takes a DATE; 8192 does not.
+  - So a text bind takes 32764 bytes, and a longer value is ORA-06502. The interpreter binds a VARCHAR2 of 32764 bytes to match.
+- **A block which gives a host variable a longer text is refused.**
+  - The Pro*COBOL Programmer's Guide says it is cut with no exception, and the indicator gets its length (26, 6.1.3.2 and 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19).
+  - None of these says whether SQLWARN1 and SQLSTATE 01004 report it, as they do for a column (SQLCA, and the SQLSTATE table of 26).

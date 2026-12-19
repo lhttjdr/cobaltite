@@ -1521,8 +1521,11 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
             };
             (Type::Number { precision: None, scale: None }, value)
         } else {
-            // A text bind variable is a VARCHAR2 of 32767 bytes, as Pro*COBOL binds it.
-            (Type::Varchar2 { size: 32767, chars: false }, b.value.clone().map_or(Value::Null, Value::text))
+            // A text bind variable is a VARCHAR2 of 32764 bytes, as the database path binds it: 8191
+            // characters of up to 4 bytes (measured: 8192 are a LONG for PL/SQL, see
+            // cobaltite-description sql/oracle.rs). A value longer than its host variable is dealt
+            // with there (Pro*COBOL Programmer's Guide 26, 6.1.3.2).
+            (Type::Varchar2 { size: 32764, chars: false }, b.value.clone().map_or(Value::Null, Value::text))
         };
         vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false });
     }
