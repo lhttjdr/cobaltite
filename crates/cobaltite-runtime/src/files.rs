@@ -1498,7 +1498,7 @@ mod tests {
             "dd_pipe" => Some("> lp".into()),
             _ => None,
         };
-        let unix = Mapping::MicroFocus { external: false, windows: Some(false), item: false, version: MappingVersion::EveryElement };
+        let unix = Mapping::MicroFocus { external: false, windows: Some(false), item: false, version: MappingVersion::EveryElement, subpaths: false };
         let on = |name: &str, mapping| assigned_path(name, mapping, values);
         assert_eq!(on("dir/file1", unix), Ok("d2/file1".into()));
         assert_eq!(on("$dir/file1", unix), Ok("d2/file1".into()));
@@ -1516,13 +1516,13 @@ mod tests {
         assert_eq!(on("F", unix), Ok("small".into()));
         assert_eq!(on("G", unix), Ok("large".into()));
         assert_eq!(on("H", unix), Ok("H".into()));
-        assert_eq!(on("H", Mapping::MicroFocus { external: true, windows: Some(false), item: false, version: MappingVersion::EveryElement }), Ok("bare".into()));
+        assert_eq!(on("H", Mapping::MicroFocus { external: true, windows: Some(false), item: false, version: MappingVersion::EveryElement, subpaths: false }), Ok("bare".into()));
         // On Windows the separator is \.
-        let windows = Mapping::MicroFocus { external: false, windows: Some(true), item: false, version: MappingVersion::EveryElement };
+        let windows = Mapping::MicroFocus { external: false, windows: Some(true), item: false, version: MappingVersion::EveryElement, subpaths: false };
         assert_eq!(on("dir\\file1", windows), Ok("d2\\file1".into()));
         assert_eq!(on("dir/file1", windows), Ok("dir/file1".into()));
         // Without the platform, only where both give the same.
-        let unknown = Mapping::MicroFocus { external: false, windows: None, item: false, version: MappingVersion::EveryElement };
+        let unknown = Mapping::MicroFocus { external: false, windows: None, item: false, version: MappingVersion::EveryElement, subpaths: false };
         assert_eq!(on("file2", unknown), Ok("d2".into()));
         assert_eq!(on("x/y", unknown), Ok("x/y".into()));
         assert!(matches!(on("dir/file1", unknown), Err(Unlocated::Refused(r)) if r.contains("platform is not known") && r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
@@ -1541,7 +1541,7 @@ mod tests {
         assert_eq!(on("\"a b\"", unknown), Ok("a b".into()));
         // Spaces: a literal keeps them (BKFHFHNAMES004); the value of a data item with them, not in quotes, is
         // refused, as it has to be in them and no page tells what it is otherwise (HRRTRHRTCF11, HRCLRHCALL0A).
-        let item = |windows| Mapping::MicroFocus { external: false, windows, item: true, version: MappingVersion::EveryElement };
+        let item = |windows| Mapping::MicroFocus { external: false, windows, item: true, version: MappingVersion::EveryElement, subpaths: false };
         assert_eq!(on("a b", unix), Ok("a b".into()));
         assert!(matches!(on("a b", item(Some(false))), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES004") && r.contains("HRRTRHRTCF11")));
         assert!(matches!(on("a b", item(Some(true))), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES004")));
@@ -1572,7 +1572,8 @@ mod tests {
     fn cobdata() {
         let with = |cobdata: &'static str| move |name: &str| (name == "COBDATA").then(|| cobdata.into());
         let readable = |p: &std::path::Path| p == std::path::Path::new("/b/f") || p == std::path::Path::new("g");
-        let on = |name: &str, cobdata: &'static str, windows| with_cobdata(name, name.into(), windows, &with(cobdata), &readable);
+        let on = |name: &str, cobdata: &'static str, windows| with_cobdata(name, name.into(), windows, false, &with(cobdata), &readable);
+        let acu = |name: &str, cobdata: &'static str, windows| with_cobdata(name, name.into(), windows, true, &with(cobdata), &readable);
         let unix = Some(false);
         assert_eq!(on("f", "/a:/b", unix), Ok("/b/f".into()));
         assert_eq!(on("h", "/a:/b", unix), Ok("/a/h".into()));
@@ -1584,7 +1585,16 @@ mod tests {
         assert!(matches!(on("-f", "/a", unix), Err(Unlocated::Refused(r)) if r.contains("cyaenv")));
         assert!(matches!(on("f", "/a", None), Err(Unlocated::Refused(r)) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
         let unset = |_: &str| None;
-        assert_eq!(with_cobdata("f", "f".into(), None, &unset, &readable), Ok("f".into()));
+        assert_eq!(with_cobdata("f", "f".into(), None, false, &unset, &readable), Ok("f".into()));
+        // DIALECT"ACU": a sub-path in the locations too (HRENRHENVV01); one from the root is refused.
+        assert_eq!(acu("d/f", "/a:/b", unix), Ok("/a/d/f".into()));
+        assert_eq!(acu("e/f", "/b", unix), Ok("/b/e/f".into()));
+        assert_eq!(acu("d\\f", "c:\\a", Some(true)), Ok("c:\\a\\d\\f".into()));
+        assert_eq!(acu("f", "/a", unix), Ok("/a/f".into()));
+        assert!(matches!(acu("/d/f", "/a", unix), Err(Unlocated::Refused(r)) if r.contains("root")));
+        assert!(matches!(acu("c:\\f", "c:\\a", Some(true)), Err(Unlocated::Refused(r)) if r.contains("root")));
+        assert!(acu("d/f", "/a", None).is_err());
+        assert_eq!(with_cobdata("d/f", "d/f".into(), unix, true, &unset, &readable), Ok("d/f".into()));
     }
 
     /// The external file mapper (BKFHFHNAMEU003, BKFHFHNAMES016 to 018, HHFLCHNAME04), which environment_mapper TRUE
@@ -1602,7 +1612,7 @@ mod tests {
         let windows = Some(true);
         let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
         let at = |name: &str, external, c: &crate::configuration::Configuration, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
-            micro_focus_path_on(name, external, windows, false, MappingVersion::EveryElement, c, found, &files, &readable)
+            micro_focus_path_on(name, external, windows, false, MappingVersion::EveryElement, false, c, found, &files, &readable)
         };
         let none = env(&[]);
         assert_eq!(at("bigdata", true, &mapper, &none), Ok("c:\\big\\bigdata.dat".into()));
@@ -1721,7 +1731,7 @@ mod tests {
         let found = |name: &str| (name == "dd_REPORT").then(|| ":CO:".into());
         let nothing = |_: &std::path::Path| None;
         let never = |_: &std::path::Path| false;
-        let at = |name: &str, c: &crate::configuration::Configuration| micro_focus_path_on(name, false, unix, false, MappingVersion::EveryElement, c, &found, &nothing, &never);
+        let at = |name: &str, c: &crate::configuration::Configuration| micro_focus_path_on(name, false, unix, false, MappingVersion::EveryElement, false, c, &found, &nothing, &never);
         assert_eq!(at("REPORT", &c), Err(Unlocated::Device(Device::Output)));
         assert_eq!(at("stderr", &c), Err(Unlocated::Device(Device::Error)));
         let off = crate::configuration::Configuration { device_names: false, ..Default::default() };
@@ -1834,8 +1844,9 @@ pub enum Mapping {
     /// mapped by itself. `windows`: whether the separator of the elements is that of Windows, `\`, or that of
     /// UNIX, `/`; `None` if the platform is not known.
     /// `item`: the name is the value of a data item, not a literal. `version`: which procedure the version of Micro
-    /// Focus has, see [`MappingVersion`].
-    MicroFocus { external: bool, windows: Option<bool>, item: bool, version: MappingVersion },
+    /// Focus has, see [`MappingVersion`]. `subpaths`: the program is compiled with DIALECT"ACU", so that a name with
+    /// a sub-path is looked for in the locations of COBDATA too (HRENRHENVV01), see [`with_cobdata`].
+    MicroFocus { external: bool, windows: Option<bool>, item: bool, version: MappingVersion, subpaths: bool },
 }
 
 /// Why a file cannot be found: the status of OPEN, or what is not supported.
@@ -1987,7 +1998,9 @@ pub fn assigned_path(
 ) -> Result<std::path::PathBuf, Unlocated> {
     let found = |name: &str| value(name).filter(|v| !v.is_empty());
     let allocated = match mapping {
-        Mapping::MicroFocus { external, windows, item, version } => return micro_focus_path(assigned, external, windows, item, version, &found),
+        Mapping::MicroFocus { external, windows, item, version, subpaths } => {
+            return micro_focus_path(assigned, external, windows, item, version, subpaths, &found)
+        },
         Mapping::ByName => None,
         Mapping::Allocated(kind) => Some(kind),
     };
@@ -2019,11 +2032,12 @@ fn micro_focus_path(
     windows: Option<bool>,
     item: bool,
     version: MappingVersion,
+    subpaths: bool,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let read = |p: &std::path::Path| std::fs::read_to_string(p).ok();
     let readable = |p: &std::path::Path| std::fs::File::open(p).is_ok();
-    micro_focus_path_on(name, external, windows, item, version, &crate::configuration::current(), found, &read, &readable)
+    micro_focus_path_on(name, external, windows, item, version, subpaths, &crate::configuration::current(), found, &read, &readable)
 }
 
 /// Why the value of a data item with spaces in it, and not in quotes, is refused. A literal with spaces is the name
@@ -2044,6 +2058,7 @@ fn micro_focus_path_on(
     windows: Option<bool>,
     item: bool,
     version: MappingVersion,
+    subpaths: bool,
     c: &crate::configuration::Configuration,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&std::path::Path) -> Option<String>,
@@ -2092,7 +2107,7 @@ fn micro_focus_path_on(
             return Err(Unlocated::Device(device));
         }
     }
-    with_cobdata(name, mapped, windows, found, readable)
+    with_cobdata(name, mapped, windows, subpaths, found, readable)
 }
 
 /// The name as it is meant, without its quotes and escapes. In the quotes of `filename_quote_char`, `"` unless the
@@ -2206,21 +2221,38 @@ fn mapper_entries(text: &str) -> Result<Vec<(String, String)>, String> {
 /// empty location is the current directory; a file which is not found or cannot be read is looked for in the
 /// next location, and one which is in none is made in the first. A name which begins with `-`, which that page
 /// says COBDATA does not map, nor `dd_`, which the page of 11.0 does not tell, is refused while COBDATA is set.
+/// With DIALECT"ACU" (`subpaths`), a name with a sub-path is looked for in the locations as well: "RM/COBOL または
+/// ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てでサブパスを使用できますが、各ファイル処理システムの
+/// 関連する DIALECT 値または IDXFORMAT 値を使用してコンパイルする必要があります" (HRENRHENVV01 of Enterprise Developer
+/// and Visual COBOL 3.0 to 11.0). DIALECT"RM" and an IDXFORMAT other than "0" are refused by the compiler, so this
+/// is DIALECT"ACU" alone. A name from the root, `/` or `\` first or a drive, is refused then, as the page does not
+/// tell whether it is put after a location.
 /// `readable` tells whether a file is there to be read.
 fn with_cobdata(
     name: &str,
     mapped: std::path::PathBuf,
     windows: Option<bool>,
+    subpaths: bool,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     readable: &dyn Fn(&std::path::Path) -> bool,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let Some(locations) = found("COBDATA") else { return Ok(mapped) };
     let locations = locations.to_string_lossy().into_owned();
     let text = mapped.to_string_lossy().into_owned();
-    if text.contains(['\\', '/']) {
-        return Ok(mapped);
-    }
     let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+    if text.contains(['\\', '/']) {
+        if !subpaths {
+            return Ok(mapped);
+        }
+        if text.starts_with(['\\', '/']) || (windows != Some(false) && text.chars().nth(1) == Some(':')) {
+            return refused(
+                "which begins at the root, while COBDATA is set and the program is compiled with DIALECT\"ACU\": with it \
+                 a sub-path is looked for in the locations of COBDATA, and the page does not tell whether this is \
+                 (HRENRHENVV01)"
+                    .into(),
+            );
+        }
+    }
     if text.starts_with('-') {
         return refused(
             "which begins with -, while COBDATA is set: the environment variables of Server Express 4.0 SP2 (cyaenv) \

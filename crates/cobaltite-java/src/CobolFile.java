@@ -1269,16 +1269,20 @@ class CobolFile {
      * By the rule run.files.variable-contents of Micro Focus, as `Mapping::MicroFocus` of cobaltite-runtime: each
      * element of the name is mapped (BKFHFHNAMEU002). `windows` is null if the platform is not known.
      */
-    CobolFile mappedByMicroFocus(boolean external, Boolean windows, boolean item, MappingVersion version) {
+    CobolFile mappedByMicroFocus(boolean external, Boolean windows, boolean item, MappingVersion version, boolean subpaths) {
         microFocus = true;
         mappedExternally = external;
         onWindows = windows;
         fromItem = item;
         mappingVersion = version;
+        cobdataSubpaths = subpaths;
         return this;
     }
 
     private MappingVersion mappingVersion = MappingVersion.EveryElement;
+
+    /** Compiled with DIALECT"ACU": a sub-path is looked for in the locations of COBDATA too (HRENRHENVV01). */
+    private boolean cobdataSubpaths;
 
     /** One procedure of filename mapping, as `Procedure` of cobaltite-runtime. */
     record Procedure(boolean everyElement, boolean upper, boolean periods, boolean objectCobol) {
@@ -1355,10 +1359,21 @@ class CobolFile {
     /** As `with_cobdata` of cobaltite-runtime: COBDATA (HRENRHENVV01; cyaenv of Server Express 4.0 SP2). */
     private String withCobdata(String mapped) {
         String locations = setVariable("COBDATA");
-        if (locations == null || mapped.contains("\\") || mapped.contains("/")) {
+        if (locations == null) {
             return mapped;
         }
         String refused = "not supported: the file " + assigned + ", ";
+        if (mapped.contains("\\") || mapped.contains("/")) {
+            if (!cobdataSubpaths) {
+                return mapped;
+            }
+            boolean drive = !Boolean.FALSE.equals(onWindows) && mapped.length() > 1 && mapped.charAt(1) == ':';
+            if (mapped.startsWith("\\") || mapped.startsWith("/") || drive) {
+                throw new IllegalStateException(refused + "which begins at the root, while COBDATA is set and the program is compiled with"
+                        + " DIALECT\"ACU\": with it a sub-path is looked for in the locations of COBDATA, and the page does not tell whether"
+                        + " this is (HRENRHENVV01)");
+            }
+        }
         if (mapped.startsWith("-")) {
             throw new IllegalStateException(refused + "which begins with -, while COBDATA is set: the environment variables of Server Express 4.0 SP2"
                     + " (cyaenv) say that neither dd_ nor COBDATA map such a name, and those of 11.0 (HRENRHENVV01) and BKFHFHNAMEU002 do"

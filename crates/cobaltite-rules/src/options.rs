@@ -174,6 +174,9 @@ pub struct Settings {
     /// ACU of Micro Focus, which DIALECT"ACU" sets: the syntax of ACUCOBOL-GT, where it means
     /// something else than for Micro Focus (GUID-338E190E, GUID-E09B1605).
     pub acu: bool,
+    /// The dialect which DIALECT of Micro Focus set last, as named in [`MF_DIALECTS`]; empty without one. With
+    /// DIALECT"ACU" a name with a sub-path is looked for in the locations of COBDATA (HRENRHENVV01).
+    pub mf_dialect: &'static str,
     /// DISPLAY"CRT" of Micro Focus, which DIALECT"ACU" and DIALECT"RM" set: a DISPLAY without UPON is
     /// as with UPON CRT (GUID-4A9B6F3D). DISPLAY"CONSOLE", its default, sets it back.
     pub displays_on_crt: bool,
@@ -726,6 +729,7 @@ impl Settings {
             report_line: 256,
             rm: None,
             sign_before_rm: None,
+            mf_dialect: "",
             sequential_lines: false,
             sequential_advancing: false,
             native_ebcdic: false,
@@ -1056,6 +1060,8 @@ impl Settings {
                     }
                 }
                 if let Effect::Dialect(dialect, _) = effect {
+                    // DIALECT"MF" sets the defaults again, so it is as none.
+                    self.mf_dialect = if dialect == "MF" { "" } else { dialect };
                     if eight_byte_procedure_pointers(dialect, self.rules.mf_level()) {
                         let eight = rules(&[("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")]);
                         if let Err(why) = self.take(s, eight, family, Place::BeforeAll) {

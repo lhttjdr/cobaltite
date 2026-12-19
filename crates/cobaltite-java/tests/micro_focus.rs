@@ -784,6 +784,38 @@ fn assign_to_dynamic() {
     common::with_rules(rules, || check_groups_by("mf-dynamic", &[group], &[], Dialect::MicroFocus));
 }
 
+/// COBDATA with DIALECT"ACU" in Java, as `with_cobdata` of cobaltite-runtime: a name with a sub-path is looked for in
+/// the locations of COBDATA too ("RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てで
+/// サブパスを使用できます", HRENRHENVV01), and one from the root is refused; without the dialect a sub-path is not.
+#[test]
+fn cobdata_subpaths() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-cobdata", std::process::id()));
+    std::fs::create_dir_all(dir.join("d")).unwrap();
+    std::fs::write(dir.join("d").join("in.txt"), "abc\n").unwrap();
+    let program = |name: &str, dialect: &str, to: &str| {
+        let select = format!("SELECT F ASSIGN TO '{to}' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.");
+        let procedure = "OPEN INPUT F IF S = '00' READ F CLOSE F ELSE MOVE 9 TO RETURN-CODE END-IF STOP RUN.";
+        vec![format!("{dialect}{}", with_files(name, &select, "FD F.\n01 R PIC X(3).", "01 S PIC XX.", procedure))]
+    };
+    let env = [("COBDATA", dir.to_str().unwrap())];
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    let acu = "$SET DIALECT\"ACU\"\n$SET SIGN\"ASCII\"\n";
+    let (found, failures) = common::with_rules(rules.clone(), || {
+        common::java_run_with("mf-cobdata-acu", &[program("CDACU", acu, "d/in.txt")], Dialect::MicroFocus, &env)
+    });
+    assert!(found, "{failures}");
+    let (found, _) = common::with_rules(rules.clone(), || {
+        common::java_run_with("mf-cobdata-mf", &[program("CDMF", "", "d/in.txt")], Dialect::MicroFocus, &env)
+    });
+    assert!(!found);
+    let (_, failures) = common::with_rules(rules, || {
+        common::java_run_with("mf-cobdata-root", &[program("CDROOT", acu, "/d/in.txt")], Dialect::MicroFocus, &env)
+    });
+    assert!(failures.contains("begins at the root") && failures.contains("HRENRHENVV01"), "{failures}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// JVM COBOL reads its run-time tuners from the Java properties file of COBCONFIGJVM, not from the configuration
 /// file of COBCONFIG, which is for native COBOL (HRRTRHRTCF01); no page lists the names of those properties, so a
 /// run with COBCONFIGJVM is refused before the program starts, and COBCONFIG is not read.
