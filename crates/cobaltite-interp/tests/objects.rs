@@ -463,6 +463,40 @@ fn micro_focus_classes() {
     mf_check(statements, " 0000010.00\n 0000020.00\n0002\n0002\n0003\n");
 }
 
+/// [MF] IS ABSTRACT: "The ABSTRACT clause indicates that class-name-1 is an abstract class. You
+/// cannot create an instance of an abstract class" (17.2 Class Definition of lrooxt in Object
+/// COBOL 4.1, the same in Net Express 3.0 to 4.0 and Server Express 2.0 and 2.2 SP1). As the class
+/// library, it raises the exception 23, "Did not create instance" (behavior.cbl, oocobol.err of
+/// Personal COBOL 1.1).
+#[test]
+fn micro_focus_abstract_class() {
+    let class = |abstract_: bool| {
+        format!(
+            "CLASS-ID. Account {}INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\n\
+             OBJECT.\nOBJECT-STORAGE SECTION.\n01 Own PIC 9(4) VALUE 0.\n{}END OBJECT.\nEND CLASS Account.\n",
+            if abstract_ { "IS ABSTRACT " } else { "" },
+            mf_method("fine", "", "", "CONTINUE"),
+        )
+    };
+    let client = |control: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n{control}\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let account = "    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".";
+    let create = client(account, "INVOKE Account \"new\" RETURNING A\nDISPLAY \"made\"");
+    assert_eq!(outcome_in(&[&create, &class(false)], Dialect::MicroFocus), "made\n");
+    assert_eq!(
+        outcome_in(&[&create, &class(true)], Dialect::MicroFocus),
+        "\"new\" of the abstract class account, as \"You cannot create an instance of an abstract class\" (17.2 Class Definition of lrooxt in Object COBOL 4.1), so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    // A class which inherits from the abstract class can have instances.
+    let child = "CLASS-ID. Savings INHERITS FROM Account.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Savings IS CLASS \"savings\"\n    Account IS CLASS \"account\".\nOBJECT.\nEND OBJECT.\nEND CLASS Savings.\n";
+    let child_client = client("    Savings IS CLASS \"savings\"\n    Account IS CLASS \"account\".", "INVOKE Savings \"new\" RETURNING A\nDISPLAY \"made\"");
+    assert_eq!(outcome_in(&[&child_client, child, &class(true)], Dialect::MicroFocus), "made\n");
+}
+
 /// [MF] The class body of OOCTRL(-N), format 2 of 17.4 "Class-body" (lrooxt of Object COBOL 4.1, the
 /// same in Net Express 3.0 to 4.0 and Server Express 2.0 and 2.2 SP1), as the class library of
 /// Personal COBOL 1.1 has it: the class data in the Object-Storage Section of the class body, and
