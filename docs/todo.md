@@ -697,17 +697,15 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   of 12.0 with that of 11.0; then put 12.0 in the versions of the book, write the specs of the new and changed
   diagrams, make the counts of the test say so, and give 12.0 its Strict cell (note ⁴, which still says that 12.0
   has release notes only).
-- OpenESQL (Visual COBOL 11.0, the table of precompilers of compatibility.md): Strict mode and Reserved words are ✘.
-  Done: with `--strict` and `--sql openesql` its keywords (HRDBRHESQL14: 130 of OpenESQL, 239 of ODBC; BKDBDBESQLS010)
-  are reported as names of cursors, of statements of PREPARE and EXECUTE, and of database objects, not as host
-  variables (`crates/cobaltite-grammars/src/open_esql.rs`, test `reserved_words_of_open_esql`). Open:
-  - The name of DESCRIBE s INTO, a token of `describeStatement` (the private rule cobolWord), is not reported yet.
-  - Strict mode: report what the grammar takes in the statements which OpenESQL processes itself beyond the formats
-    of their pages (COBES0105), as FETCH with SENSITIVE, ABSOLUTE, RELATIVE, ROWSET or FROM, and DECLARE CURSOR with
-    ASENSITIVE, NO SCROLL or WITH RETURN (HRDBRHESQL0I, HRDBRHESQL08); the syntax of each page is to be compared with
-    SQL.kg, statement by statement. Other SQL is not checked: it goes to the ODBC driver (HRDBRHESQL0K,
-    HRDBRHESQL11), and only SQL(CHECK) sends it to the database when compiling (HRDBRHSQLO09; NOCHECK is the default).
-  - Then the docs (compatibility.md, note ¹⁹, en, zh, ja) and the two cells.
+- OpenESQL of the other versions: strict mode (note ¹⁹ of compatibility.md) checks the statements by the pages of
+  Visual COBOL 11.0 (`crates/cobaltite-parser/tests/diagrams/openesql`). Compare the pages of 埋め込み SQL 文 of the
+  other versions in `reference/micro-focus` with those of 11.0, and give a diagram which differs its own spec
+  (`<id>@<versions>.ebnf`), with the versions in the book `OPEN_ESQL` of `tests/diagrams.rs`.
+- OpenESQL and the embedded statements of other precompilers: in strict mode `VAR`, `TYPE`, `ARRAYLEN`, `CONTEXT`,
+  `ENABLE THREADS`, `ALLOCATE`, `GET` and `SET DESCRIPTOR`, the LOB statements, blocks of PL/SQL and `DECLARE TABLE`
+  are not reported. No page of OpenESQL says whether it passes them to the driver as other SQL: HRDBRHESQL25 says
+  that standard SQL goes there, and EXEC SQL 文 (GUID-442862E5) points to the SQL references of the vendors.
+  Checked: HRDBRHESQL25, GUID-442862E5, HRDBRHESQL14. Next: the Database Access guide (BKDBDB pages) of 11.0.
 
 ## Execute more of COBOL
 

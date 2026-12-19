@@ -374,6 +374,29 @@ open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenES
 Visual COBOL 3.0 and 6.0 on microfocus.com; nothing was found on what `SET :H = OPTION` with a value means, nor on the character
 of `DATEDELIM` without quotes, which is not taken.
 
+With `--strict` and `sql = "openesql"` the statements are checked against their syntax diagrams: the 50 of the
+HRDBRHESQL pages and the 12 of the other pages under 埋め込み SQL 文 (`SAVEPOINT`, `SAVE TRANSACTION`, `RELEASE
+SAVEPOINT`, `RESET CONNECTION`, `GET DIAGNOSTICS`, `DECLARE STATEMENT`, `INTO`, `SET host_variable`, `GET NEXT
+RESULT SET`, `SYNCPOINT`, `PERSIST` and `SET ERRORMAP`), each transcribed once in
+`crates/cobaltite-parser/tests/diagrams/openesql` (the test `diagrams_of_open_esql`). Each sentence which a diagram
+makes is taken; for this `PERSIST` and `SET :H OPTION` without `=` (the example of SET host_variable) were added to
+the grammar. What the grammar takes beyond the diagrams, where no other of these pages has it either, is reported:
+`FOR` where the page does not draw it (`OPEN`, the positioned `DELETE`, a statement in `DECLARE CURSOR`, which
+"FOR 句を使用しないでください" of HRDBRHESQL04), `FOR` with a number, `AT` where the page does not draw it, `AT`
+with a host variable (HRDBRHESQL09) or before `FOR`, and, in the statements which OpenESQL processes itself, what
+other precompilers have: the options of Db2 in `DECLARE CURSOR` and `FETCH`, cursor variables, `INTO` of `OPEN`,
+`CALL` and `EXECUTE`, ANSI dynamic SQL, `WHENEVER ... STOP`, `DO` and `GO TO`, `COMMIT HOLD`, `COMMENT` and
+`FORCE`, the options of `CONNECT` of Pro\*COBOL, a `SET` of a register (HRDBRHESQL0H: the `SET` of a database
+goes through `EXECUTE IMMEDIATE`), and options of `SET OPTION` and items of `GET DIAGNOSTICS` which the pages do
+not have. The `flagged:` lines of the specs are the samples, with the pages. SQL which goes to the driver is not
+checked: the query, a condition, the values of `INSERT`, and a statement which no page has, as `CREATE TABLE`.
+Where a diagram is drawn otherwise than its page means, the spec says so in its `note`: `:result_hvar` of `CALL`
+and `EXECSP` without `=`, `OPTIMIZE FOR n ROWS` of `DECLARE CURSOR` drawn as a fourth query, the value of `SET
+OPTION`; `select_list` of SELECT INTO, drawn as optional, is required (`known:` of HRDBRHESQL0Ta). The keywords of
+OpenESQL (HRDBRHESQL14: 130 of its own, 239 of ODBC; BKDBDBESQLS010) are reported as names of cursors, of prepared
+statements (of `PREPARE`, `EXECUTE` and `DESCRIBE`) and of database objects (the test `reserved_words_of_open_esql`).
+The pages of the other versions are not compared yet.
+
 <a id="note-21"></a>
 
 ## Note 21: `SYNCHRONIZED` with Micro Focus

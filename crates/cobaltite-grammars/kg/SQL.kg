@@ -89,6 +89,7 @@ def sqlStatement =
     | getHandleStatement
     | bindConnectionStatement
     | unbindConnectionStatement
+    | persistStatement
     )
 end
 
@@ -1027,19 +1028,25 @@ def setStatement =
   end
 
   where def hostAssignment =
-      hostParameterSpecification '='
-      ( openEsqlInformation (%at (',' | eof))
-      | extendedValueExpression [unknown: --> (',' | eof)]
-      | unknown: --> (',' | eof)
+      hostParameterSpecification
+      ( '='
+        ( openEsqlInformation (%at (',' | eof))
+        | extendedValueExpression [unknown: --> (',' | eof)]
+        | unknown: --> (',' | eof)
+        )
+      # OpenESQL: OPTION without =, as the example `set :myhostvar option date EUR` of SET
+      # host_variable of Visual COBOL 11.0 has it.
+      | (%at OPTION) openEsqlInformation (%at (',' | eof))
       )
   end
 
   # OpenESQL: the name of the current connection, the kind of its database, or the value of an
-  # option (SET host_variable of Visual COBOL 11.0).
+  # option (SET host_variable of Visual COBOL 11.0); the value of DATEDELIM, TIMEDELIM and
+  # TSTAMPSEP is a character.
   where def openEsqlInformation =
       ( CURRENT CONNECTION
       | CURRENT DATABASE
-      | OPTION identifier [ ['='] identifier ]
+      | OPTION identifier [ ['='] ( stringLiteral | identifier ) ]
       )
   end
 
@@ -2021,6 +2028,12 @@ def unbindConnectionStatement =
     UNBIND CONNECTION [ (%not eof) connectionName ]
 end
 
+# OpenESQL: saves what the SELECT of a cursor defines as an XML file, at an identifier, a host
+# variable or a literal (PERSIST of Visual COBOL 11.0, BKDBDBESQLS027).
+def persistStatement =
+    PERSIST cursorName TO ( hostParameterSpecification | stringLiteral | identifier )
+end
+
 # Db2 result-set processing Asscociate:
 # e.g. ASSOCIATE [RESULT SET] LOCATOR(S) (...) WITH PROCEDURE ...
 def associateLocatorsStatement =                     # [IBM DB2 SQL Statements]
@@ -2193,7 +2206,7 @@ def describeStatement =
     DESCRIBE
     ( describeOracle
     | CURSOR cursorName describeInto                 # [OpenESQL DESCRIBE format 2]
-    | [ INPUT | OUTPUT ] cobolWord ( describeInto | describeUsing )
+    | [ INPUT | OUTPUT ] describedName ( describeInto | describeUsing )
     )
     [unknown: --> eof]
 
@@ -2201,9 +2214,15 @@ def describeStatement =
   # DESCRIBE BIND VARIABLES FOR statement INTO bind-descriptor,
   # DESCRIBE SELECT LIST FOR statement INTO select-descriptor.
   where def describeOracle =
-      ( BIND VARIABLES FOR cobolWord INTO descriptorName
-      | SELECT LIST FOR cobolWord INTO descriptorName
+      ( BIND VARIABLES FOR describedName INTO descriptorName
+      | SELECT LIST FOR describedName INTO descriptorName
       )
+  end
+
+  # The name of the prepared statement, a node of its own, so that what checks the names of
+  # statements (the keywords of OpenESQL, HRDBRHESQL14) sees it. It is a COBOL word.
+  where hiding def describedName =
+      statementName: ( identifier: ( regularIdentifier: cobolWord ) )
   end
 
   where def describeInto =

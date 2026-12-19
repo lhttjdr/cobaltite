@@ -4691,6 +4691,9 @@ fn reserved_words_of_open_esql() {
     keyword("DECLARE CURSORTYPE CURSOR FOR SELECT A FROM T", "CURSORTYPE");
     keyword("PREPARE QUERY FROM :X", "QUERY");
     keyword("EXECUTE QUERY", "QUERY");
+    // The name of DESCRIBE, in both of its formats (HRDBRHESQL0C).
+    keyword("DESCRIBE QUERY INTO :X", "QUERY");
+    keyword("DESCRIBE SELECT LIST FOR QUERY INTO :X", "QUERY");
     keyword("SELECT A INTO :X FROM FETCHBUFFER", "FETCHBUFFER");
     odbc("SELECT A INTO :X FROM DOMAIN", "DOMAIN");
     odbc("UPDATE T SET ASSERTION = 1", "ASSERTION");
@@ -4701,4 +4704,37 @@ fn reserved_words_of_open_esql() {
     none("01 HENV PIC S9(9) COMP-5.", "GET HENV INTO :HENV");
     // Without OpenESQL, nothing.
     assert_eq!(at(false, x, "SELECT A INTO :X FROM DOMAIN"), Vec::<String>::new());
+}
+
+/// OpenESQL: with `--strict` and `--sql openesql` what the grammar takes beyond the syntax
+/// diagrams of the statements of 埋め込み SQL 文 (HRDBRHESQL25 of Visual COBOL 11.0) is reported,
+/// where no other of those pages has it; the samples of each page are in the `flagged:` lines of
+/// tests/diagrams/openesql. Here: what is said, and that the SQL which goes to the driver, as
+/// CREATE TABLE, is not checked, nor anything without OpenESQL.
+#[test]
+fn syntax_of_open_esql() {
+    let at = |open_esql: bool, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).\n01 Y PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    assert_eq!(at(true, "FETCH ABSOLUTE 2 C1 INTO :X"), ["ABSOLUTE 2: OpenESQL does not take this (HRDBRHESQL0I of Visual COBOL 11.0)."]);
+    assert_eq!(at(true, "AT DB1 OPEN C1"), [format!(
+        "AT in this statement: OpenESQL does not take this ({} of Visual COBOL 11.0).",
+        "HRDBRHESQL05, HRDBRHESQL06, HRDBRHESQL08, HRDBRHESQL0A, HRDBRHESQL0B, HRDBRHESQL0I, HRDBRHESQL0K, \
+         HRDBRHESQL0R, HRDBRHESQL0S, HRDBRHESQL0T, HRDBRHESQL10, HRDBRHESQL11, GUID-39A10776-1CF9-498F-8FD0-200901420695, \
+         GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0, GUID-AA126AF6-2606-4761-BB75-556E77930D79, \
+         GUID-B5756FC8-94C3-4853-AE01-E970C5D90AB4 and BKDBDBESQLS027"
+    )]);
+    // FROM :hvar after INTO :sqlda (HRDBRHESQL0M).
+    assert_eq!(at(true, "PREPARE S1 INTO :Y FROM :X"), Vec::<String>::new());
+    assert_eq!(at(true, "PREPARE S1 INTO :Y FROM 'SELECT A FROM T'"), ["FROM what is not a host variable: OpenESQL does not take this (HRDBRHESQL0M of Visual COBOL 11.0)."]);
+    // What goes to the driver.
+    assert_eq!(at(true, "CREATE TABLE T (A CHAR(1))"), Vec::<String>::new());
+    assert_eq!(at(true, "DELETE FROM T WHERE A = 1"), Vec::<String>::new());
+    // Without OpenESQL.
+    assert_eq!(at(false, "FETCH ABSOLUTE 2 C1 INTO :X"), Vec::<String>::new());
 }

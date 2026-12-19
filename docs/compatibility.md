@@ -249,10 +249,11 @@ parsed whatever `--sql` says.
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁹ | ✘ | ✘ | ✔ ¹⁹ with `sql = "openesql"` or the directive `SQL` | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
+| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ with `sql = "openesql"` or the directive `SQL` | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
 
 ¹⁹ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed with the formats and examples of its pages (test
-`openesql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
+`openesql`), and with `--strict` checked against their 62 syntax diagrams, their keywords reserved as names in SQL
+(test `diagrams_of_open_esql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
 description; what the pages leave open is refused. Details:
 [compatibility-notes.md](compatibility-notes.md#note-19).
 

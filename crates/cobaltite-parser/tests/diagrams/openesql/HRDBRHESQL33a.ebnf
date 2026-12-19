@@ -1,0 +1,7 @@
+id: HRDBRHESQL33a
+page: HRDBRHESQL33 BIND CONNECTION
+versions: 11.0
+place: procedure
+note: drawn in a plain pre, not in a railroad block
+---
+EXEC SQL BIND CONNECTION [ connection_name | :conn_name_hv ] TO :conn_obj_hv END-EXEC

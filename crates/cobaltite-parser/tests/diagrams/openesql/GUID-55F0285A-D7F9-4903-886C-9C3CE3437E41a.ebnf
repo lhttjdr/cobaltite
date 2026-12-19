@@ -1,0 +1,7 @@
+id: GUID-55F0285A-D7F9-4903-886C-9C3CE3437E41a
+page: GUID-55F0285A-D7F9-4903-886C-9C3CE3437E41 DECLARE STATEMENT
+versions: 11.0
+place: procedure
+note: "OpenESQL プリプロセッサはこれを受け入れますが、処理はしません"
+---
+EXEC SQL DECLARE statement_name STATEMENT END-EXEC

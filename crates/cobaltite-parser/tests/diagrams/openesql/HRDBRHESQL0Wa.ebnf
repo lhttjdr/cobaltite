@@ -1,0 +1,6 @@
+id: HRDBRHESQL0Wa
+page: HRDBRHESQL0W SET CONNECTION
+versions: 11.0
+place: procedure
+---
+EXEC SQL SET CONNECTION { name | DEFAULT } END-EXEC

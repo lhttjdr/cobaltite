@@ -1,0 +1,8 @@
+id: HRDBRHESQL0Nc
+page: HRDBRHESQL0N QUERY ODBC, format 3
+versions: 11.0
+place: procedure
+note: the example of the page writes TABLETYPE 'TABLE,VIEW' where the diagram has TYPE
+---
+EXEC SQL QUERY ODBC { TABLE | TABLES } [ QUALIFIER qualifier_name ] [ OWNER owner_name ]
+  [ TABLENAME table_name ] [ TYPE tabletype_name ] END-EXEC
