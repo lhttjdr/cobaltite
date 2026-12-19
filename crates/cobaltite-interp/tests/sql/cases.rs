@@ -1703,6 +1703,50 @@ fn unqualified_host_names() {
     assert!(text.contains("VAR1 is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224"), "{text}");
 }
 
+/// ANSI dynamic SQL as Sample Program 12 of the guide writes it (G 10-23): the descriptor and the
+/// number of a VALUE in host variables without indicators, so that `GET DESCRIPTOR :D :N = COUNT`
+/// and `VALUE :I :H = NAME` are not a host variable with its indicator ("{:desc_nam | string}",
+/// "VALUE item_number", 10-12 to 10-14); NAME into a VARCHAR, a character string; and
+/// RETURNED_LENGTH, one word.
+#[test]
+fn ansi_dynamic_sql_with_host_variables() {
+    // MODE=ANSI has DECLARE_SECTION=YES (2-15).
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5).
+        EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+        01 DYN-STATEMENT PIC X(30) VALUE \"SELECT ENAME FROM EMP\".
+        01 DSC PIC X(10) VALUE \"OUT\". 01 I PIC S9(9) COMP VALUE 1.
+        01 CNT PIC S9(9) COMP. 01 TYP PIC S9(9) COMP.
+        01 SELNAME PIC X(30) VARYING.
+        01 VC-TYP PIC S9(9) COMP VALUE 1. 01 VC-LEN PIC S9(9) COMP VALUE 10.
+        01 ENAME-DAT PIC X(10). 01 RLEN PIC S9(4) COMP.
+        EXEC SQL END DECLARE SECTION END-EXEC.";
+    let procedure = "SQL{ALLOCATE DESCRIPTOR :DSC}.
+        SQL{PREPARE s FROM :DYN-STATEMENT}.
+        SQL{DECLARE c CURSOR FOR s}.
+        SQL{OPEN c}.
+        SQL{DESCRIBE OUTPUT s USING DESCRIPTOR :DSC}.
+        SQL{GET DESCRIPTOR :DSC :CNT = COUNT}. DISPLAY CNT.
+        SQL{GET DESCRIPTOR :DSC VALUE :I
+            :SELNAME = NAME, :TYP = TYPE}. DISPLAY SELNAME-LEN. DISPLAY SELNAME-ARR(1:SELNAME-LEN). DISPLAY TYP.
+        SQL{SET DESCRIPTOR :DSC VALUE :I TYPE = :VC-TYP, LENGTH = :VC-LEN, DATA = :ENAME-DAT}.
+        SQL{FETCH c INTO DESCRIPTOR :DSC}.
+        SQL{GET DESCRIPTOR :DSC VALUE :I
+            :ENAME-DAT = DATA, :RLEN = RETURNED_LENGTH}. DISPLAY ENAME-DAT. DISPLAY RLEN.
+        SQL{CLOSE c}.
+        SQL{DEALLOCATE DESCRIPTOR :DSC}."
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+    let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'SELECT ENAME FROM EMP'\nrows = [['SMITH']]\n\
+        [[sql]]\nstatement = 'DESCRIBE OUTPUT S ...'\ncolumns = [{ name = 'ENAME', oracle-type = 1, oracle-length = 10, nullable = 1 }]\n";
+    // MODE=ANSI, so that VARCHAR2 (1) is for PIC X(n) (Table 11-2 on 11-12).
+    let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string(), "MODE=ANSI".to_string()]]).unwrap());
+    let (out, result, _) = outcome_with(toml, &program, options);
+    assert_eq!(result, Ok(0), "{out}");
+    assert_eq!(out, "+000000001\n+0005\nENAME\n+000000001\nSMITH     \n+0005\n");
+}
+
 /// ANSI dynamic SQL of Pro*COBOL (G chapter 10): descriptors which the session keeps.
 #[test]
 fn ansi_dynamic_sql() {

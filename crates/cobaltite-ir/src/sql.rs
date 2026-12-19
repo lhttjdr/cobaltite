@@ -916,8 +916,8 @@ impl Lowerer<'_> {
     /// The number of a VALUE: an integer, or a host variable which has one.
     fn ansi_number(&self, value: &Rc<Tree>) -> Result<SqlNumber> {
         let item = part(value, "item")?;
-        if item.has_child("hostParameterSpecification") {
-            return Ok(SqlNumber::Host(self.ansi_number_host(&item, "the number of a VALUE", &[4, 9], false)?));
+        if let Some(spec) = item.child_named("hostParameterSpecification") {
+            return Ok(SqlNumber::Host(self.ansi_number_host(&spec, "the number of a VALUE", &[4, 9], false)?));
         }
         text_of(&item).trim().parse::<i64>().map(SqlNumber::Constant).map_err(|_| Error { position: crate::syntax::position(&item), text: format!("{} is not an integer", text_of(&item)) })
     }
@@ -930,8 +930,11 @@ impl Lowerer<'_> {
             AnsiItem::Data => self.ansi_item_host(&spec, what, is_table),
             AnsiItem::Name | AnsiItem::CharacterSetName => {
                 let host = self.ansi_item_host(&spec, what, is_table)?;
+                // A VARCHAR is one too, as Sample Program 12 has SELNAME (Pro*COBOL Programmer's
+                // Guide 10.2, 10-23).
                 match &host.value {
                     HostValue::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText) => Ok(host),
+                    HostValue::Varying { .. } => Ok(host),
                     _ => error(&spec, format!("not supported: {what} in {}, as it must be a character string", text_of(&spec))),
                 }
             }
