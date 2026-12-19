@@ -1,6 +1,6 @@
 id: GUID-D063F048-2CC6-4F06-BEFE-25492E76F30E
 page: HRLHLHPDF202 構成節
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdf201
 # without CONSTRAINTS, CLASS-ATTRIBUTES and ASSEMBLY-ATTRIBUTES
 place: source

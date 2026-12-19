@@ -55,6 +55,17 @@ The levels are those of `LANGLEVEL` (HRCDRHCDIR4E of 11.0): 3.0 and 4.0 are 19, 
 and 7.0 are 21, 8.0 and 9.0 are 22. 10.0 and 11.0 (23 and 24) are checked as `MF`, as the grammar
 has no later level than 22.
 
+Enterprise Developer 2.1, 2.2, 2.2U1, 2.2U2 and 2.3 (levels 16, 16, 17, 18, 18) are partial
+versions of the book (`partial` in `tests/diagrams.rs`):
+
+- A spec names one only where the image of 3.0 which it transcribes has the same bytes in the folder
+  of that version (`reference/micro-focus/enterprise-developer-<v>-ja`).
+- Only those specs check them. `by_level` and `before:` start at 3.0, the first version which is not
+  partial, so a diagram which a partial version lacks needs no `before:` yet.
+- A `known:` line of level 19 covers the same check at their levels.
+- `PARTIAL_OPEN` lists the diagrams whose later syntax their levels are not yet checked to report.
+- The test prints, for each, how many families name it.
+
 ## Diagram
 
 After `---`, the diagram, written the way it is drawn (HRLHLHNOTN):

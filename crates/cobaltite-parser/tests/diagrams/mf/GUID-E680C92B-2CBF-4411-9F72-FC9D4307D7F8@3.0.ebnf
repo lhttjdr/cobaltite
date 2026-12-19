@@ -1,6 +1,6 @@
 id: GUID-E680C92B-2CBF-4411-9F72-FC9D4307D7F8
 page: HRLHLHPDF205 特殊名段落
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdf204
 # no PICTURE SYMBOL after CURRENCY and no XML-SCHEMA; NUMERIC SIGN is TRAILING SEPARATE only; SYMBOLIC without CHARACTER of MF (the drawing writes CHATACTERS); CURSOR and CRT STATUS are boxed XOPEN inside the box of MF of CONSOLE IS CRT
 place: source

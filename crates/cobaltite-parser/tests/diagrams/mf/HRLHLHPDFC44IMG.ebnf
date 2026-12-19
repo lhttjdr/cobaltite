@@ -1,6 +1,6 @@
 id: HRLHLHPDFC44IMG
 page: HRLHLHPDFC03 SET 文, 書き方 14 (ミューテックス ポインターの値)
-versions: 3.0-12.0
+versions: 2.1-12.0
 image: 3.0 | lrpdfc44
 place: procedure
 also: working-storage | 01 MX1 USAGE MUTEX-POINTER.

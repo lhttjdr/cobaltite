@@ -1,6 +1,6 @@
 id: GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD
 page: HRLHLHPDFX06 メソッド名段落
-versions: 3.0-4.0
+versions: 2.1-4.0
 image: 3.0 | lrpdf109
 image: 4.0 | lrpdf109
 # no SYNC, STATIC, EXTENSION or USING; REDEFINE without a box; CUSTOM-ATTRIBUTE in place of the attribute clause

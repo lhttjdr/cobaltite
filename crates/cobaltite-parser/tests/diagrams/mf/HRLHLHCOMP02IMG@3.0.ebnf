@@ -1,6 +1,6 @@
 id: HRLHLHCOMP02IMG
 page: HRLHLHCOMP02 COPY 文
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrcomp02
 # library-name-literal is boxed OSVS VSC2 MF, without XOPEN; the drawing is cut at its right edge, after the ellipsis, where 11.0 has the period
 place: source

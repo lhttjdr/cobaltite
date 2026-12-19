@@ -1,6 +1,6 @@
 id: HRLHLHPDFC39IMG
 page: HRLHLHPDFC03 SET 文, 書き方 13 (モニター ポインターのアドレス)
-versions: 3.0-12.0
+versions: 2.1-12.0
 image: 3.0 | lrpdfc39
 place: procedure
 also: working-storage | 01 MP1 USAGE MONITOR-POINTER. 01 MP2 USAGE MONITOR-POINTER.
