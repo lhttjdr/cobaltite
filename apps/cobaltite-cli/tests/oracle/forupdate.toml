@@ -31,6 +31,23 @@ statement = "UPDATE CBL_FU SET SAL = 0 WHERE CURRENT OF C2"
 sqlcode = 0
 row-count = 1
 
+# CURRENT OF a cursor which is not open, and of one which has fetched no row (G 5-12).
+[[sql]]
+statement = "UPDATE CBL_FU SET SAL = 1 WHERE CURRENT OF C2"
+sqlcode = -2118
+sqlstate = "24000"
+message = "SQL-02118: Invalid row for a WHERE CURRENT OF operation"
+
+[[sql]]
+statement = "SELECT EMPNO FROM CBL_FU WHERE EMPNO = 7521"
+rows = [[7521]]
+
+[[sql]]
+statement = "DELETE FROM CBL_FU WHERE CURRENT OF C2"
+sqlcode = -2118
+sqlstate = "24000"
+message = "SQL-02118: Invalid row for a WHERE CURRENT OF operation"
+
 [[sql]]
 statement = "SELECT COUNT(*), SUM(SAL) INTO :N, :SAL FROM CBL_FU"
 rows = [[2, 900.00]]

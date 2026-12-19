@@ -1,1 +1,1 @@
-CURRENT OF a cursor of more than one table, as the manual does not tell which ROWID is its row
+not allowed: CURRENT OF a cursor of more than one table, as its ROWID is not of one table (Pro*COBOL Programmer's Guide 10.2, 5-12)

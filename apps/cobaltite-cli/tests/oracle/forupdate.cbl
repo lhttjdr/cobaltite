@@ -71,6 +71,15 @@
            END-EXEC.
            PERFORM SHOW-CODE.
            EXEC SQL CLOSE C2 END-EXEC.
+      * CURRENT OF a cursor which is not open, and of one which has
+      * fetched no row: an error, and no row is changed (G 5-12).
+           EXEC SQL UPDATE CBL_FU SET SAL = 1 WHERE CURRENT OF C2
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           EXEC SQL OPEN C2 END-EXEC.
+           EXEC SQL DELETE FROM CBL_FU WHERE CURRENT OF C2 END-EXEC.
+           PERFORM SHOW-CODE.
+           EXEC SQL CLOSE C2 END-EXEC.
            EXEC SQL COMMIT END-EXEC.
            EXEC SQL SELECT COUNT(*), SUM(SAL) INTO :N, :SAL FROM CBL_FU
            END-EXEC.

@@ -143,14 +143,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let (mut t, at) = to_bind(&s.text)?;
                 let mut given = chosen(&at);
                 // CURRENT OF is the row which the cursor fetched last (G 4-6, 5-12): the ROWID
-                // which its FETCH got.
+                // which its FETCH got. "If no fetch has been done or if the cursor is not open,
+                // the CURRENT OF clause results in an error and processes no rows" (5-12): that
+                // of SQLLIB, SQL-02118 "Invalid row for a WHERE CURRENT OF operation" (Database
+                // Error Messages; a FETCH which found no row leaves none either), SQLSTATE 24000
+                // (Table 8-4).
                 if let Some((from, to, name)) = current_of(&t) {
                     let open = self.session.open.iter().find(|(k, o)| k.0 == source && k.1.eq_ignore_ascii_case(&name) && o.ended_by.is_none());
-                    let Some((k, _)) = open else {
-                        return refuse("CURRENT OF a cursor which is not open, of which the manual does not tell what happens");
-                    };
-                    let Some(rowid) = self.session.current_rows.get(k) else {
-                        return refuse("CURRENT OF a cursor which has fetched no row, of which the manual does not tell what happens");
+                    let Some(rowid) = open.and_then(|(k, _)| self.session.current_rows.get(k)) else {
+                        let message = Some("SQL-02118: Invalid row for a WHERE CURRENT OF operation".into());
+                        return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2118, state: Some("24000".into()), message, ..Ending::default() }));
                     };
                     t = format!("{}ROWID = CHARTOROWID(:{}){}", &t[..from], given.len() + 1, &t[to..]);
                     given.push(Bind { value: Some(rowid.clone()), number: false });
@@ -230,7 +232,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if c.current_of {
                     t = match with_rowid(&t) {
                         Ok(t) => t,
-                        Err(why) => return refuse(&why),
+                        Err(why) => return wrong(format!("{why}: {text}")),
                     };
                 }
                 let cursor = cursor.expect("it is a cursor");
@@ -344,23 +346,34 @@ fn words_at(text: &str) -> (Vec<(usize, usize, String)>, Vec<usize>) {
 }
 
 /// The query of a cursor of CURRENT OF, with FOR UPDATE, which Pro*COBOL adds (G 3-16), and with
-/// the ROWID of each row as its last column. It is for one table: "You cannot use FOR UPDATE with
-/// multiple tables" (3-16), and which table's ROWID it would be, the manual does not tell.
+/// the ROWID of each row as its last column. It is for one table ([`of_one_table`]).
 fn with_rowid(query: &str) -> Result<String, String> {
-    let (words, commas) = words_at(query);
-    let ends = ["WHERE", "GROUP", "ORDER", "FOR", "CONNECT", "START", "HAVING", "MODEL", "WINDOW", "FETCH", "OFFSET"];
-    let Some(from) = words.iter().position(|w| w.2 == "FROM") else {
-        return Err("CURRENT OF a cursor whose query has no FROM".into());
+    of_one_table(query)?;
+    let (words, _) = words_at(query);
+    let Some(&(at, _, _)) = words.iter().find(|w| w.2 == "FROM") else {
+        return Err("not supported with a database yet: CURRENT OF a cursor whose query has no FROM".into());
     };
-    let end = words[from + 1..].iter().position(|w| ends.contains(&w.2.as_str())).map_or(query.len(), |i| words[from + 1 + i].0);
-    let (at, _, _) = words[from];
-    let several = commas.iter().any(|&c| c > at && c < end) || words.iter().any(|w| ["JOIN", "UNION", "INTERSECT", "MINUS", "EXCEPT"].contains(&w.2.as_str()));
-    if several {
-        return Err("CURRENT OF a cursor of more than one table, as the manual does not tell which ROWID is its row".into());
-    }
     let for_update = words.windows(2).any(|w| w[0].2 == "FOR" && w[1].2 == "UPDATE");
     let more = if for_update { "" } else { " FOR UPDATE" };
     Ok(format!("{}, ROWIDTOCHAR(ROWID) {}{more}", query[..at].trim_end(), query[at..].trim_end()))
+}
+
+/// Whether the query of a cursor of CURRENT OF is of one table: "You cannot use the CURRENT OF
+/// clause with a cursor declared with a join since internally, the CURRENT OF mechanism uses the
+/// ROWID pseudocolumn and there is no way to specify which table the ROWID relates to" (Pro*COBOL
+/// Programmer's Guide 10.2, 5-12). A list of tables after FROM is a join too, and so are UNION,
+/// INTERSECT, MINUS and EXCEPT, whose rows have no one table either.
+pub(super) fn of_one_table(query: &str) -> Result<(), String> {
+    let (words, commas) = words_at(query);
+    let ends = ["WHERE", "GROUP", "ORDER", "FOR", "CONNECT", "START", "HAVING", "MODEL", "WINDOW", "FETCH", "OFFSET"];
+    let Some(from) = words.iter().position(|w| w.2 == "FROM") else { return Ok(()) };
+    let end = words[from + 1..].iter().position(|w| ends.contains(&w.2.as_str())).map_or(query.len(), |i| words[from + 1 + i].0);
+    let (at, _, _) = words[from];
+    let several = commas.iter().any(|&c| c > at && c < end) || words.iter().any(|w| ["JOIN", "UNION", "INTERSECT", "MINUS", "EXCEPT"].contains(&w.2.as_str()));
+    match several {
+        true => Err("not allowed: CURRENT OF a cursor of more than one table, as its ROWID is not of one table (Pro*COBOL Programmer's Guide 10.2, 5-12)".into()),
+        false => Ok(()),
+    }
 }
 
 /// Where `CURRENT OF name` is in a text, and the name.

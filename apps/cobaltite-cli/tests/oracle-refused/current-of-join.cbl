@@ -1,7 +1,7 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ORACOFJ.
       * Pro*COBOL with a database, refused:
-      * CURRENT OF a cursor of two tables (G 3-16).
+      * CURRENT OF a cursor of two tables (G 5-12).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

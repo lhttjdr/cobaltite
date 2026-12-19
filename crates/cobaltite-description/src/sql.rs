@@ -1702,6 +1702,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return Ok(Result2 { ending: Ending { code: -19516, state: Some("24000".into()), ..Ending::default() }, ..Result2::default() });
             }
         }
+        // "You cannot use the CURRENT OF clause with a cursor declared with a join", as its ROWID
+        // is not of one table (Pro*COBOL Programmer's Guide 10.2, 5-12).
+        if matches!(s.action, SqlAction::Open { .. }) && s.oracle.is_some() && self.cursor().current_of {
+            if let Some(Err(why)) = other.map(to_database::of_one_table) {
+                return wrong(format!("{why}: {}", short(&s.text)));
+            }
+        }
         let from_database: Answer;
         let answer = match description.database {
             None => self.answer(s, other, values),
