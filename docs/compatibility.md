@@ -4692,7 +4692,7 @@ For Micro Focus these are also:
 | Other intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 | Items after a table with `OCCURS DEPENDING ON`, and tables with one in them | ✘ |
-| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers. Not yet: `[database]` through JDBC, the SQLDA and descriptors, LOBs, NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
+| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the SQLDA of Db2 and of Oracle Method 4, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers. Not yet: `[database]` through JDBC, the descriptors of ANSI dynamic SQL, LOBs, NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
 
 ²⁸ Pointers in Java:
 

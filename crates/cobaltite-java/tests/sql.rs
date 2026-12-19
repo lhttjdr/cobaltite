@@ -15,9 +15,8 @@ use std::sync::OnceLock;
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
-    ("oracle_method_4", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
-    ("oracle_method_4_execute", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
-    ("oracle_method_4_fetch_for", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
+    // Its Method 4 runs in Java; its last program compares bytes of X'80' or more, which Java refuses in data.
+    ("oracle_method_4", "characters other than ASCII in data are refused in Java"),
     ("literals_in_the_encoding_of_the_source", "characters other than ASCII in data are refused in Java"),
     ("host_text_in_the_character_set_of_the_client", "characters other than ASCII in data are refused in Java"),
     ("var_and_arraylen_of_pro_cobol", "characters other than ASCII in data are refused in Java"),

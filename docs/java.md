@@ -64,7 +64,7 @@ interpreter decides what is right, and the tests compare with it.
   those bytes as the program does.
 - Bytes whose value is not known, as with `UNSAFE_NULL=YES` or the statistics of the ORACA, end
   the program where they are read, as in the interpreter.
-- Not yet in Java: the SQLDA of Method 4 and the descriptors of ANSI dynamic SQL, the statements of
+- Not yet in Java: the descriptors of ANSI dynamic SQL, the statements of
   LOBs, NLS and national items, bytes of parameters which the description does not have,
   the blocks of the PL/SQL interpreter, and `[database]` through JDBC
   ([todo.md](todo.md#to-do)).

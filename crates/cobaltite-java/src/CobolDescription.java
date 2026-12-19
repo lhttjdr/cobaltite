@@ -1146,8 +1146,25 @@ final class CobolDescription {
             return Value.number(new BigDecimal(i.value));
         }
         if (value instanceof TomlFloat f) {
-            BigDecimal n = parseDecimal(f.text.replace("_", ""));
-            return n == null ? null : Value.number(n);
+            // `display_repr` of the parsed document is the f64 as Rust writes it: the shortest digits
+            // which give it back, and `.0` after a whole number (toml_writer, WriteTomlValue for f64).
+            double d;
+            try {
+                d = Double.parseDouble(f.text.replace("_", ""));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+            if (Double.isNaN(d) || Double.isInfinite(d)) {
+                return null;
+            }
+            BigDecimal n = d == 0 ? BigDecimal.ZERO : new BigDecimal(Double.toString(Math.abs(d))).stripTrailingZeros();
+            if (n.scale() <= 0) {
+                n = n.setScale(1);
+            }
+            if (n.precision() > 38) {
+                return null;
+            }
+            return Value.number(d < 0 || d == 0 && 1 / d < 0 ? n.negate() : n);
         }
         if (value instanceof TomlTable t && t.inline && t.map.size() == 1 && t.map.get("hex") instanceof String hex) {
             if (hex.isEmpty() || hex.length() % 2 != 0) {

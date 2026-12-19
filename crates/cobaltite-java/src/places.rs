@@ -137,11 +137,22 @@ impl Translator<'_> {
             return Ok((n + offset).to_string());
         }
         let n = self.integer_by(base, is_once)?;
-        Ok(match offset {
+        let code = match offset {
             0 => n.code,
             1.. => format!("{} + {offset}", n.at(ADDITIVE)),
             _ => format!("{} - {}", n.at(ADDITIVE), -offset),
-        })
+        };
+        // In the lambda of EXEC SQL the subscript can be read only if it is effectively final: it is
+        // kept in a local of its own, declared before the lambda (`sql_indices`).
+        if let Some(all) = &mut self.sql_indices {
+            if let Some((name, _)) = all.iter().find(|(_, e)| *e == code) {
+                return Ok(name.clone());
+            }
+            let name = self.method.names.add("sqlIndex");
+            all.push((name.clone(), code));
+            return Ok(name);
+        }
+        Ok(code)
     }
 
     /// For a subscript or a position, which is an `int`.

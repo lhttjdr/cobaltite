@@ -103,9 +103,20 @@ impl<'a> Translator<'a> {
             Some(a) if routine == "SQLADR" => self.pointer_value(&cobaltite_ir::Address::Of(a.place.clone()))?,
             _ => "0L".into(),
         };
-        let mut cases = Vec::new();
-        for (which, a) in given.iter().enumerate() {
-            cases.push(format!("case {which} -> {};", self.sql_place(&a.place)?));
+        let outer = self.sql_indices.take();
+        self.sql_indices = Some(Vec::new());
+        let cases: Vec<String> = given
+            .iter()
+            .enumerate()
+            .map(|(which, a)| {
+                let place = self.sql_place(&a.place);
+                place.map(|p| format!("case {which} -> {p};"))
+            })
+            .collect::<Result<Vec<String>>>()?;
+        let captured = self.sql_indices.take().unwrap_or_default();
+        self.sql_indices = outer;
+        for (local, expr) in &captured {
+            self.method.line(format!("final int {local} = {expr};"));
         }
         self.method.open(&format!("CobolSql.sqllib({}, {name}, {address}, (which, occurrence) -> switch (which)", quoted(routine.as_bytes())));
         for c in cases {
@@ -203,9 +214,20 @@ impl<'a> Translator<'a> {
         let json = serde_json::to_string(&Statement { source: self.world.models[self.id], statement, cursor, declared, area, uses, places: all }).expect("it is made of what serde writes");
         let name = format!("SQL_{}", self.sql_statements.len() + 1);
         self.sql_statements.push(format!("    /** EXEC SQL {} */\n    private static final CobolSql.Statement {name} = CobolSql.statement({});", s.text.replace("*/", "* /"), quoted(json.as_bytes())));
-        let mut cases = Vec::new();
-        for (which, p) in places.iter().enumerate() {
-            cases.push(format!("case {which} -> {};", self.sql_place(p)?));
+        let outer = self.sql_indices.take();
+        self.sql_indices = Some(Vec::new());
+        let cases: Vec<String> = places
+            .iter()
+            .enumerate()
+            .map(|(which, p)| {
+                let place = self.sql_place(p);
+                place.map(|code| format!("case {which} -> {code};"))
+            })
+            .collect::<Result<Vec<String>>>()?;
+        let captured = self.sql_indices.take().unwrap_or_default();
+        self.sql_indices = outer;
+        for (local, expr) in &captured {
+            self.method.line(format!("final int {local} = {expr};"));
         }
         self.method.open(&format!("CobolSql.execute({name}, (which, occurrence) -> switch (which)"));
         for c in cases {
