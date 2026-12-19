@@ -26,16 +26,6 @@ the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) ho
 
 Their local patches (A), which they offer as pull requests with tests:
 
-- A1. A first line with a tab is refused (`program_area.rs`). Better: honour `SOURCETABSTOP` (see the directives).
-  Second check (2026-12-19): the manuals are silent, so the refusal stays. A control character below the space in
-  column 1 makes a comment line (HRLHLHINTR01U905, with MFCOMMENT), and a tab is X'09'. SOURCETABSTOP
-  (HRCDRHCDIRCE, the same text in Visual COBOL and Enterprise Developer 5.0 to 12.0, Japanese and English) only
-  says that tabs go to their stops, and NO-SOURCETABSTOP that a tab stays one character. No page says whether the
-  tabs are expanded before column 1 is looked at. Checked as well: Fixed Format and Free Format
-  (HRLHLHINTR01U904, U008), SOURCEFORMAT (HRCDRHCDIR63), MFCOMMENT, the compatibility guides of Server Express
-  4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
-  and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
-  other columns already follow SOURCETABSTOP.
 - A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
   "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
   - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",

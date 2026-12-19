@@ -31,8 +31,6 @@ pub struct ProgramArea {
     pipe_comments: bool,
     /// See [`ProgramArea::with_pipe_directives`].
     pipe_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
-    /// Lines of which it is not known whether they are comments, see [`ProgramArea::problems`].
-    problems: Vec<String>,
     /// See [`ProgramArea::cut_lines`].
     cut: Cut,
 }
@@ -111,7 +109,6 @@ impl ProgramArea {
             comment_directives: None,
             pipe_comments: false,
             pipe_directives: None,
-            problems: Vec::new(),
             cut: Cut::default(),
         }
     }
@@ -120,17 +117,15 @@ impl ProgramArea {
     /// with the directive MFCOMMENT of Micro Focus, which is on by default. So is one with a
     /// control character there, below the space in ASCII (the sequence number in HRLHLHINTR01U905
     /// and HRLHLHCPRO01U979 of Visual COBOL 8.0, and in lrintr and lrcpro of Net Express 3.0 to 4.0
-    /// and Server Express 2.0), but for a tab, see [`ProgramArea::problems`].
+    /// and Server Express 2.0). A tab is one too, where NO-SOURCETABSTOP keeps it as one character;
+    /// with SOURCETABSTOP, the default, it has become spaces before the first column is looked at
+    /// (see [`crate::sources::SourceCharacters`]), so the line is program text. No page tells this
+    /// order outright; the evidence is that tabs as expanded by SOURCETABSTOP decide whether code
+    /// starts in columns one to seven or in column eight ("Building the project" of Upgrading to
+    /// Visual COBOL for Visual Studio 10.0, p. 15, GUID-66D06BD6; GUID-52F3D647), see the test
+    /// `control_characters_by_sequence_numbers`.
     pub fn with_comments_by_sequence_numbers(self, yes: bool) -> ProgramArea {
         ProgramArea { star_in_sequence: yes, ..self }
-    }
-
-    /// The lines which have a tab in their first column where a control character there makes a
-    /// comment line: the compiler puts tabs to their stops (SOURCETABSTOP, HRCDRHCDIRCE of Visual
-    /// COBOL 8.0), and no page tells whether it does so before it looks at the first column. Such a
-    /// line is taken as program text.
-    pub fn problems(&self) -> &[String] {
-        &self.problems
     }
 
     /// In fixed format the program text ends at column 72, and columns 73 to 80 are the
@@ -261,9 +256,6 @@ impl ProgramArea {
     /// The token need not start the line: it may also be what follows a
     /// directive. Areas are set by the position on the line.
     fn tokenize_line(&mut self, line: &TokenRef) {
-        // A tab in the first column which SOURCETABSTOP padded with spaces, see [`ProgramArea::problems`].
-        let padded_tab_first = line.has_tag(Tag::TAB_IN_FIRST_COLUMN);
-        let line = &if padded_tab_first { line.without_tags(&[Tag::TAB_IN_FIRST_COLUMN]) } else { line.clone() };
         let text = line.text();
         if text.is_empty() {
             // No text. Shouldn't really happen; but better safe than sorry.
@@ -318,14 +310,8 @@ impl ProgramArea {
                 self.extract(line, -offset, indicator_from, Tag::SEQUENCE_NUMBER_AREA, format);
                 let indicator = self.extract(line, indicator_from, text_from, Tag::INDICATOR_AREA, format);
                 let first = text.chars().next().filter(|_| self.star_in_sequence && offset == 0 && format != SourceFormat::TANDEM);
-                let is_starred = matches!(first, Some(c) if c == '*' || (c < ' ' && c != '\t'));
-                if first == Some('\t') || (first.is_some() && padded_tab_first) {
-                    let file = line.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
-                    self.problems.push(format!(
-                        "{file}line {}: not supported: a tab in the first column, as it is not known whether Micro Focus takes the line for a comment",
-                        line.start().linenumber
-                    ));
-                }
+                // A tab too, below the space, where it was kept as one character: see [`ProgramArea::with_comments_by_sequence_numbers`].
+                let is_starred = matches!(first, Some(c) if c == '*' || c < ' ');
                 let line_is_comment =
                     is_starred || indicator.and_then(|i| i.char_at(0)).is_some_and(|c| indicates_comment(c) || (c == '|' && self.pipe_comments));
                 let area = if line_is_comment { Tag::COMMENT } else { Tag::PROGRAM_TEXT_AREA };
