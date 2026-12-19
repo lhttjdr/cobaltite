@@ -83,12 +83,12 @@ pub fn define(b: &mut GrammarsBuilder) -> Gid {
             "sequence"
         ],
     );
-    // `ISO`, or some of its versions: `ISO<2002`, `IBM>=6.1`.
+    // `ISO`, or some of its versions: `ISO<2002`, `IBM>=6.1`, `MF=23` (that one alone).
     def(
         "dialect",
         els![
             all_uppercase(els!["word"]),
-            optional(els![noskip(els![one_of(els!["==<==", all(els!["==>==", "====="])]), "version"])])
+            optional(els![noskip(els![one_of(els!["==<==", all(els!["==>==", "====="]), "====="]), "version"])])
         ],
     );
     def("version", els![one_of(els![all(els!["number", optional(els![noskip(els!["==.==", "number"])])]), "word"])]);

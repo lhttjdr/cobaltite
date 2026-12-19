@@ -728,11 +728,8 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       condition-names (HRLHLHPDF415IMG, GUID-EF1A710F), `IS` of PICTURE (GUID-9DDB723C) and `IS EXTERNAL` of the
       call prototype (HRLHLHPDFX08IMG); they are optional now.
     - 41 differ (32 in syntax, 9 in boxes only), listed in `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`.
-      25 are done (2026-12-20): 8 have 12.0 (the box moved into the line of icons, or only a period gone), 17 have
+      28 are done (2026-12-20): 8 have 12.0 (the box moved into the line of icons, or only a period gone), 20 have
       a spec `<id>@12.0` with the versions 11.0 and 12.0. Still open:
-      - PERFORM formats 1, 2 and 3 (GUID-1C3D56C7, GUID-77BEC52C, GUID-4FAFD785): 12.0 draws again what 9.0 had and
-        10.0 left out (AUTO, a literal after THROUGH, UNTIL EXIT after BY of VARYING, USING with several declarations),
-        so these are to be taken at level 24 and reported at 23 alone; and UNTIL EXIT is boxed ENT. Begun, not tested.
       - 13 which session koopa-rs-34 took: USAGE, the compilation group, SET format 20, the procedure division
         header format 3, METHOD-ID, constant-expression, FILE-CONTROL format 2, and HRLHLHPDZ114IMG to Z119IMG.
   - Then give 12.0 its Strict cell (note ⁴: 12.0 stays ◐ until its diagrams which differ are transcribed).

@@ -2392,12 +2392,14 @@ enum Range {
     All,
     Before(&'static str),
     Since(&'static str),
+    /// `MF=23`: that version alone, for syntax which one version left out and a later one has again.
+    At(&'static str),
 }
 
 impl Term {
     /// `None` if there is no such dialect, directive or version.
     fn new(text: &str) -> Option<Term> {
-        let at = text.find(['<', '>']).unwrap_or(text.len());
+        let at = text.find(['<', '>', '=']).unwrap_or(text.len());
         let (name, range) = text.split_at(at);
         let (name, flag) = match name.strip_prefix("FLAG") {
             Some(n) => (n, true),
@@ -2433,6 +2435,7 @@ impl Term {
         let range = match range.strip_prefix('<') {
             Some(v) => Range::Before(version(v)?),
             None if range.is_empty() => Range::All,
+            None if range.starts_with('=') => Range::At(version(&range[1..])?),
             None => Range::Since(version(range.strip_prefix(">=")?)?),
         };
         Some(Term { dialect, range, directive, flag, icon: None, std: None })
@@ -2445,6 +2448,7 @@ impl Term {
             Range::All => true,
             Range::Before(v) => own < d.age(v),
             Range::Since(v) => own >= d.age(v),
+            Range::At(v) => own == d.age(v),
         };
         self.icon.filter(|_| at)
     }
@@ -2477,6 +2481,7 @@ impl Term {
                     Range::All => true,
                     Range::Before(v) => l < number(v),
                     Range::Since(v) => l >= number(v),
+                    Range::At(v) => l == number(v),
                 });
         }
         let own = d.version.and_then(|v| d.age(v));
@@ -2485,6 +2490,7 @@ impl Term {
                 Range::All => true,
                 Range::Before(v) => own < d.age(v),
                 Range::Since(v) => own >= d.age(v),
+                Range::At(v) => own == d.age(v),
             }
     }
 
@@ -2496,6 +2502,7 @@ impl Term {
             Range::All => self.dialect.title.into(),
             Range::Before(v) => format!("{} before {}", self.dialect.title, v),
             Range::Since(v) => format!("{} from {}", self.dialect.title, v),
+            Range::At(v) => format!("{} {}", self.dialect.title, v),
         }
     }
 
@@ -2524,6 +2531,7 @@ impl Term {
             Range::All => &levels[..],
             Range::Before(v) => &levels[..at(v)],
             Range::Since(v) => &levels[at(v)..],
+            Range::At(v) => &levels[at(v)..=at(v)],
         };
         chosen.iter().map(|l| format!("{name}\"{l}\"")).collect::<Vec<_>>().join(" or ")
     }

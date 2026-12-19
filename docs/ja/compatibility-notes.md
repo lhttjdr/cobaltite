@@ -347,7 +347,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 - 型、`STATIC`、アクセス修飾子、属性を持つレベル 78（GUID-AD6B1202、GUID-F371F594）。
 - 式：型のない、または `SIZE` のある `TABLE OF`、名前付き引数の前の `PARAM`/`PARAMETER` とプロパティ初期化子の前の `PROP`/`PROPERTY`、`NAME OF TYPE ...`（メンバーだけの `NAME OF` は修飾されたデータ名のまま）、`CONTAINS`、`AWAIT` と `INVOKE AWAIT`（NET）、`RUN` と `METHOD`（GUID-CF8F85BD）。
 
-Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AUTO`、`THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）。10.0 と 11.0 はこれらを報告し（`MF<23`）、パラメーター化セクション全体も報告します（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 と 11.0 にはこれらのページがありません）。テスト：`micro_focus_by_the_jvm_cobol_reference`。
+Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AUTO`、`THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）。PERFORM の指定は 11.0 と 12.0 の英語のページがまた描いているので（GUID-4FAFD785、GUID-1C3D56C7）、レベル 24 では受け付け、レベル 23（10.0）だけが報告します（印 `MF<23 MF>=24` と `MF=23`）。BY の指定は 23 と 24 で報告し（`MF<23`）、パラメーター化セクション全体も報告します（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 と 11.0 にはこれらのページがありません）。テスト：`micro_focus_by_the_jvm_cobol_reference`。
 
 - `IF` の `OTHERWISE`（GUID-59F456BD）は `OSVS`、`DOSVS`、`VSC2"1"`、`"2"` がなければ取りません：これらだけがこの語を予約し（HRLHLHARES01U005、マネージ COBOL は予約しません）、語を必要とする構文はその語が予約されている場合にだけあるからです（HRLHLHNOTN）。
 - ブール項目の `COMPUTE`（HRLHLHPDF809 の書き方 2）は、算術式のブール演算子ですでに取り入れられていました。
@@ -674,7 +674,7 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 ほかの場合：
 
 - `::` による修飾（9.0）は、構文解析ではなく解析が報告します（`crates/cobaltite-interp/tests/micro_focus.rs` の `qualification_with_colons`）。
-- 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](#micro-focus-diagrams)に挙げるほかの構文、および 10.0 と 11.0 にページのないパラメーター化セクション）は、レベル 23 と 24（`MF:10.0`、`MF:11.0`、`MF`）で報告します：文法の印 `MF<23` によるか、読み飛ばしたテキストとしてです。
+- 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](#micro-focus-diagrams)に挙げるほかの構文、および 10.0 と 11.0 にページのないパラメーター化セクション）は、レベル 23 と 24（`MF:10.0`、`MF:11.0`、`MF`）で報告します：文法の印 `MF<23` によるか、読み飛ばしたテキストとしてです。ただし 11.0 と 12.0 の英語のページがまた描いている PERFORM の指定は、レベル 23 だけで報告します（印 `MF<23 MF>=24` と `MF=23`。`=` は一つのレベルだけの印です）。
 - 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです。12.0 も ◐ です：[下](#micro-focus-12) を参照。その英語の言語リファレンスは一部だけ突き合わせてあり、467 個の仕様が 12.0 を持ち、12.0 の 41 個の図は仕様と異なります（32 個は構文、9 個は枠だけです。`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
 - Enterprise Developer 2.1 から 2.3（レベル 16 から 18）は構文図の本の「一部」の版で、一部だけ確かめています（下記）。
 - すべてのレベルで：`FLAG"BS2000"`、`"MVS"`、`"SAA"` を `FLAGAS"S"` または `"E"` と使うと、それを表すアイコンがないため拒否し、`FLAGCD` も拒否します。
