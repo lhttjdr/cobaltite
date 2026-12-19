@@ -1,6 +1,7 @@
 id: HRLHLHPDF519IMG
 page: HRLHLHPDF50I LINE 句
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 image: 3.0 | lrpdf519
 place: screen
 template: 01 S1.

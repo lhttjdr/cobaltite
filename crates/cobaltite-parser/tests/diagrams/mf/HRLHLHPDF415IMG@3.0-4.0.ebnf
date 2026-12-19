@@ -7,6 +7,7 @@ image: 4.0 | lrpdf415
 place: working-storage
 template: 01 X1 PIC X(4).
 template: 88 CN1 {}.
+note: WHEN, SET, TO and IS are not underlined in lrpdf415; the spec wrote WHEN SET TO as required words before 2026-12-19.
 ---
 { VALUE [ IS ] | VALUES [ ARE ] } { literal-2 [ { THROUGH | THRU } literal-3 ] } ...
-  <MF: [ WHEN SET TO FALSE [ IS ] literal-4 ]>
+  <MF: [ [ WHEN ] [ SET ] [ TO ] FALSE [ IS ] literal-4 ]>

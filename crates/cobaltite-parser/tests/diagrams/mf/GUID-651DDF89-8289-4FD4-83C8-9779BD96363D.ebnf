@@ -1,6 +1,7 @@
 id: GUID-651DDF89-8289-4FD4-83C8-9779BD96363D
 page: HRLHLHCLANU045F002 添え字付け
-versions: 7.0-11.0
+versions: 7.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 G1. 05 DN1 PIC 9 OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE 1.

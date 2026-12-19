@@ -1,6 +1,7 @@
 id: HRLHLHPDF322IMG
 page: HRLHLHPDF40F OCCURS 句, format 1
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 place: working-storage
 template: 01 G1.
 template: 05 X1 {}.
