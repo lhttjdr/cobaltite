@@ -1122,12 +1122,14 @@ fn notes_with_quotes() {
 /// note with a quote on its line is expanded.
 #[test]
 fn copy_after_a_note_with_a_quote() {
+    use cobaltite_grammars::dialects::Platform;
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
     let source = "      $SET OSVS\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
                   \x20      PROCEDURE DIVISION.\n       FIRST-ONE.\n\
                   \x20          DISPLAY 'X'. NOTE DON'T. COPY NOTED.\n\
                   \x20          STOP RUN.\n";
-    let strict = Dialect::from_name("MF");
+    // NOTED.CPY is in upper case: on Windows the default COPYEXT takes it (HRCDRHCDIR27).
+    let strict = Dialect::from_name("MF").map(|d| Dialect { platform: Some(Platform::Windows), ..d });
     let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder], strict, dialect: strict, ..Default::default() };
     let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
     assert!(r.valid, "{:?}", r.errors);
@@ -2288,13 +2290,15 @@ fn flags_of_micro_focus_on_arithmetic_subscripts() {
 /// could have it.
 #[test]
 fn headers_left_out_before_copy() {
+    use cobaltite_grammars::dialects::Platform;
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
     let with = |copy: &str| {
         let source = format!(
             "      $SET FLAG\"VSC2\" FLAGAS\"S\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
              \x20      COPY {copy}.\n       PROCEDURE DIVISION.\n       MAIN.\n           STOP RUN.\n"
         );
-        let strict = Dialect::from_name("MF");
+        // The copybooks are in upper case: on Windows the default COPYEXT takes them (HRCDRHCDIR27).
+        let strict = Dialect::from_name("MF").map(|d| Dialect { platform: Some(Platform::Windows), ..d });
         let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
         assert!(r.valid, "{:?}", r.errors);
@@ -4346,6 +4350,16 @@ fn versions_of_pro_cobol() {
         none(since, x, sql);
     };
     let v = "DECLARE TYPE N IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; V N;";
+    // 8.0, over the PL/SQL 2.3 of 1.8 (appendix A of the UG 8.0): nested tables and VARRAYs (4-5), the
+    // LOB types (2-19), NCHAR and NVARCHAR2 (2-17). The tables of 2.3, INDEX BY BINARY_INTEGER, with
+    // their attributes ("PL/SQL Tables", chapter 4 of the UG 2.3), are in 1.8.
+    came("1.8", "EXECUTE DECLARE TYPE N IS TABLE OF NUMBER; BEGIN NULL; END;", "nested tables and VARRAYs", "8.0.5", "4-5 of");
+    came("1.8", "EXECUTE DECLARE TYPE A IS VARRAY(10) OF NUMBER; BEGIN NULL; END;", "nested tables and VARRAYs", "8.0.5", "4-5 of");
+    came("1.8", "EXECUTE DECLARE D CLOB; BEGIN NULL; END;", "the LOB types", "8.0.5", "2-19 of");
+    came("1.8", "EXECUTE DECLARE F BFILE; BEGIN NULL; END;", "the LOB types", "8.0.5", "2-19 of");
+    came("1.8", "EXECUTE DECLARE S NCHAR(10); BEGIN NULL; END;", "NCHAR and NVARCHAR2", "8.0.5", "2-17 of");
+    came("1.8", "EXECUTE DECLARE S NVARCHAR2(10); BEGIN NULL; END;", "NCHAR and NVARCHAR2", "8.0.5", "2-17 of");
+    none("1.8", x, &format!("EXECUTE {v} BEGIN V(1) := 1; IF V.EXISTS(1) AND V.COUNT > 0 THEN V.DELETE(1); END IF; END;"));
     // 8.1.5: 11-58, 10-5, 4-32, 4-34, 4-36, 5-63 and 5-53 of the UG 8.1.5.
     came("8.0.5", "EXECUTE BEGIN EXECUTE IMMEDIATE 'DELETE FROM T'; END;", "EXECUTE IMMEDIATE", "8.1.5", "11-58 of");
     let cursor = "DECLARE TYPE R IS REF CURSOR; C R;";
@@ -4431,6 +4445,46 @@ fn versions_of_pro_cobol() {
     came("12.1", "EXECUTE DECLARE S VARCHAR2(N * 2); BEGIN NULL; END;", "static expressions as sizes, as VARCHAR2(n * 2)", "12.2", "2-49");
     came("21", "EXECUTE DECLARE V VECTOR(3, FLOAT32); BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
     came("21", "EXECUTE DECLARE V VECTOR; BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
+    // The SQL/JSON functions JSON_VALUE, JSON_QUERY and JSON_EXISTS: 12.1 (json_value::=, 7-162;
+    // json_query::=, 7-147; json_exists_condition::=, 6-24 of the SQL Language Reference 12.1), and
+    // each clause from the release whose diagram has it. In a block of PL/SQL they are from 12.2
+    // ("Support for SQL JSON operators in PL/SQL", p. xxxix of the PL/SQL Language Reference 12.2).
+    let jv = |rest: &str| format!("SELECT JSON_VALUE(A, '$.a'{rest}) INTO :X FROM T");
+    let jq = |rest: &str| format!("SELECT JSON_QUERY(A, '$.a'{rest}) INTO :X FROM T");
+    let je = |rest: &str| format!("SELECT A INTO :X FROM T WHERE JSON_EXISTS(A, '$.a'{rest})");
+    // The functions themselves in SQL, of 12.1, are forms of SQL (oracle_sql_of_pro_cobol): JSON_VALUE
+    // and JSON_QUERY with a clause, JSON_EXISTS as a condition. In PL/SQL, of 12.2, only with a clause:
+    // called with two expressions each may be a function of the user, which may give a BOOLEAN.
+    came("12.1", "EXECUTE BEGIN X := JSON_VALUE(A, '$.a' RETURNING NUMBER); END;", "JSON_VALUE", "12.2", "p. xxxix");
+    came("12.1", "EXECUTE BEGIN X := JSON_QUERY(A, '$.a' WITH WRAPPER); END;", "JSON_QUERY", "12.2", "p. xxxix");
+    came("12.1", "EXECUTE BEGIN IF JSON_EXISTS(A FORMAT JSON, '$.a') THEN NULL; END IF; END;", "JSON_EXISTS", "12.2", "p. xxxix");
+    none("12.1", x, "EXECUTE BEGIN X := JSON_VALUE(A, '$.a'); IF JSON_EXISTS(A, '$.a') THEN X := JSON_QUERY(A, '$.a'); END IF; END;");
+    none("11.2", x, &jv(""));
+    none("11.2", x, &jq(""));
+    came("12.1", &jv(" ERROR ON EMPTY"), "ON EMPTY of JSON_VALUE", "12.2", "7-176 of the SQL Language Reference 12.2");
+    came("12.1", &jv(" RETURNING DATE"), "the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "7-176 of the SQL Language Reference 12.2");
+    came("12.1", &jv(" RETURNING TIMESTAMP WITH TIME ZONE"), "the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "7-176 of");
+    came("12.1", &jv(" RETURNING SDO_GEOMETRY"), "the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "7-176 of");
+    came("12.1", &jq(" ERROR ON EMPTY"), "ON EMPTY of JSON_QUERY", "12.2", "7-161 of the SQL Language Reference 12.2");
+    came("12.1", &jq(" EMPTY ARRAY ON ERROR"), "EMPTY ARRAY and EMPTY OBJECT of JSON_QUERY", "12.2", "7-161 of");
+    came("12.1", &je(" PASSING Y AS \"Y\""), "PASSING of JSON_EXISTS", "12.2", "6-33 of the SQL Language Reference 12.2");
+    came("12.2", &jv(" RETURNING CLOB"), "the CLOB return type of JSON_VALUE", "18", "7-173 of the SQL Language Reference 18c");
+    came("12.2", &jv(" RETURNING VARCHAR2(10 TRUNCATE)"), "TRUNCATE in the size of VARCHAR2", "18", "7-173 of");
+    came("12.2", &jq(" RETURNING CLOB"), "the CLOB and BLOB return types of JSON_QUERY", "18", "7-158 of the SQL Language Reference 18c");
+    came("18", &jv(" RETURNING T.GEO"), "the return type of an object instance of JSON_VALUE", "19", "180 of the SQL Language Reference 19c");
+    came("18", &jv(" IGNORE ON MISMATCH"), "ON MISMATCH of JSON_VALUE", "19", "180 of");
+    came("18", &je(" FALSE ON EMPTY"), "ON EMPTY of JSON_EXISTS", "19", "26 of the SQL Language Reference 19c");
+    came("19", &jq(" DISALLOW SCALARS"), "ALLOW SCALARS and DISALLOW SCALARS of JSON_QUERY", "20", "7-170 of the SQL Language Reference 20c");
+    came("19", &jv(" RETURNING DATE TRUNCATE TIME"), "TRUNCATE TIME and PRESERVE TIME of the DATE return type of JSON_VALUE", "20", "7-193 of the SQL Language Reference 20c");
+    came("20", &jv(" RETURNING ALLOW BOOLEAN TO NUMBER"), "ALLOW BOOLEAN TO NUMBER and DISALLOW BOOLEAN TO NUMBER of JSON_VALUE", "21", "7-190 of the SQL Language Reference 21c");
+    came("20", &jv(" RETURNING VARCHAR2(10) TRUNCATE"), "TRUNCATE after the size of VARCHAR2", "21", "7-190 of");
+    came("19", &jq(" ERROR ON MISMATCH"), "ON MISMATCH of JSON_QUERY", "21", "7-167 of the SQL Language Reference 21c");
+    came("20", &jv(" RETURNING BOOLEAN"), "the BOOLEAN return type of JSON_VALUE", "23", "229 of the SQL Language Reference 23ai");
+    came("20", &jv(" TYPE ( STRICT )"), "TYPE ( STRICT | LAX )", "23", "229 of");
+    came("21", &jq(" KEEP QUOTES"), "( KEEP | OMIT ) QUOTES", "23", "195 of the SQL Language Reference 23ai");
+    came("21", &jq(" PASSING Y AS \"Y\""), "PASSING of JSON_QUERY", "23", "195 of");
+    came("21", &jq(" RETURNING JSON"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
+    came("21", &jq(" RETURNING VECTOR"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));

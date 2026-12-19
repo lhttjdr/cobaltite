@@ -108,6 +108,18 @@ pub enum ExprKind {
     /// A name with arguments: a function, or an element of a collection.
     Call { name: Vec<Name>, arguments: Vec<Expr> },
     Unary(Unary, Box<Expr>),
-    Binary(Binary, Box<Expr>, Box<Expr>),
+    Binary { op: Binary, left: Box<Expr>, right: Box<Expr>, op_at: Pos },
+    /// CASE [selector] WHEN when THEN result ... [ELSE result] END (LR 23, CASE Expression).
+    Case { selector: Option<Box<Expr>>, whens: Vec<(Expr, Expr)>, otherwise: Option<Box<Expr>> },
     IsNull { value: Box<Expr>, not: bool },
+    /// value BETWEEN low AND high, and NOT BETWEEN.
+    Between { value: Box<Expr>, low: Box<Expr>, high: Box<Expr>, not: bool },
+    /// value LIKE pattern [ESCAPE escape], and NOT LIKE.
+    Like { value: Box<Expr>, pattern: Box<Expr>, escape: Option<Box<Expr>>, not: bool },
+    /// value IN (list), and NOT IN.
+    In { value: Box<Expr>, list: Vec<Expr>, not: bool },
+    /// A DATE literal, or a TIMESTAMP literal with `timestamp`.
+    Datetime { value: crate::datetime::DateTime, timestamp: bool },
+    /// An INTERVAL literal.
+    Interval(crate::datetime::Interval),
 }

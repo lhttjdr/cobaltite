@@ -60,11 +60,23 @@ pub enum LobBindType {
     Bytes,
 }
 
+/// Chooses the type a column is fetched as, given its position (from 1) and its type.
+/// See [`StatementBuilder::define`].
+#[derive(Clone)]
+pub(crate) struct ColumnDefine(Arc<dyn Fn(u32, &OracleType) -> Option<OracleType> + Send + Sync>);
+
+impl fmt::Debug for ColumnDefine {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("ColumnDefine")
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct QueryParams {
     pub fetch_array_size: u32,
     pub prefetch_rows: Option<u32>,
     pub lob_bind_type: LobBindType,
+    pub(crate) define: Option<ColumnDefine>,
 }
 
 impl QueryParams {
@@ -73,6 +85,7 @@ impl QueryParams {
             fetch_array_size: DPI_DEFAULT_FETCH_ARRAY_SIZE,
             prefetch_rows: None,
             lob_bind_type: LobBindType::Bytes,
+            define: None,
         }
     }
 }
@@ -145,6 +158,19 @@ impl<'conn, 'sql> StatementBuilder<'conn, 'sql> {
     /// [`ResultSet::scroll`] fetches in any order.
     pub fn scrollable(&mut self) -> &mut StatementBuilder<'conn, 'sql> {
         self.scrollable = true;
+        self
+    }
+
+    /// Chooses the type which each column of the result is fetched as. `define` is called
+    /// with the position of the column, from 1, and its type in the database, when the
+    /// statement is executed. `Some(t)` defines the column as `t`, so that the database
+    /// converts its value to `t`, as it does for a host variable of that type; `None`
+    /// keeps its own type, which is the default.
+    pub fn define<F>(&mut self, define: F) -> &mut StatementBuilder<'conn, 'sql>
+    where
+        F: Fn(u32, &OracleType) -> Option<OracleType> + Send + Sync + 'static,
+    {
+        self.query_params.define = Some(ColumnDefine(Arc::new(define)));
         self
     }
 
@@ -416,11 +442,16 @@ impl Stmt {
 
         for i in 0..num_cols {
             let info = ColumnInfo::new(self, i)?;
+            let defined = self
+                .query_params
+                .define
+                .as_ref()
+                .and_then(|define| (define.0)((i + 1) as u32, info.oracle_type()));
             let val = SqlValue::for_column(
                 self.conn.clone(),
                 self.query_params.clone(),
                 self.shared_buffer_row_index.clone(),
-                info.oracle_type(),
+                defined.as_ref().unwrap_or_else(|| info.oracle_type()),
                 self.handle(),
                 (i + 1) as u32,
             )?;

@@ -1,0 +1,244 @@
+# DATE, TIMESTAMP, INTERVAL YEAR TO MONTH and INTERVAL DAY TO SECOND (SQL Language Reference 23,
+# "Datetime and Interval Data Types", 2-18 to 2-21; "Datetime/Interval Arithmetic" and Table 2-5,
+# 2-22 to 2-23; "Datetime Literals" and "Interval Literals", 2-66 to 2-72). A datetime is seen
+# through comparisons and DATE - DATE, as its conversion to a text is of a later unit. Values are
+# those of Oracle AI Database 26ai Free 23.26.4.
+
+[[case]]
+name = "DATE + a number of days, to the nearest second, half away from zero"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, 2-22 (a number is a number of days)"
+block = """DECLARE D DATE := DATE '2024-01-31';
+BEGIN
+  :1 := CASE WHEN D + 1 = DATE '2024-02-01' THEN 1 ELSE 0 END;
+  :2 := CASE WHEN D + 1/3 = TIMESTAMP '2024-01-31 08:00:00' THEN 1 ELSE 0 END;
+  :3 := CASE WHEN D + 0.5/86400 = TIMESTAMP '2024-01-31 00:00:01' THEN 1 ELSE 0 END;
+  :4 := CASE WHEN D + 0.4/86400 = D THEN 1 ELSE 0 END;
+  :5 := CASE WHEN D - 1.5 = TIMESTAMP '2024-01-29 12:00:00' THEN 1 ELSE 0 END;
+  :6 := CASE WHEN D + 2.5/86400 = TIMESTAMP '2024-01-31 00:00:03' THEN 1 ELSE 0 END;
+  :7 := CASE WHEN D - 0.5/86400 = TIMESTAMP '2024-01-30 23:59:59' THEN 1 ELSE 0 END;
+  :8 := CASE WHEN 1 + D = DATE '2024-02-01' THEN 1 ELSE 0 END;
+END;"""
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "DATE - DATE is a NUMBER of days"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, Table 2-5"
+block = "DECLARE A DATE := DATE '2024-03-01'; B DATE := DATE '2024-02-01'; C DATE := A + 1/86400; BEGIN :1 := A - B; :2 := C - A; :3 := B - A; :4 := (A + 1/3) - A; :5 := DATE '2000-03-01' - DATE '2000-02-28'; :6 := DATE '1900-03-01' - DATE '1900-02-28'; :7 := DATE '2024-01-01' - DATE '1583-01-01'; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "29" }, { value = "0.00001157407407407407407407407407407407407407" }, { value = "-29" }, { value = "0.3333333333333333333333333333333333333333" }, { value = "2" }, { value = "1" }, { value = "161072" }]
+
+[[case]]
+name = "a TIMESTAMP into a DATE loses the fraction of its second"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, 2-22 (the fractional seconds value is lost)"
+block = "DECLARE D DATE; BEGIN D := TIMESTAMP '2024-01-31 10:20:30.9'; :1 := CASE WHEN D = TIMESTAMP '2024-01-31 10:20:30' THEN 1 ELSE 0 END; :2 := CASE WHEN TIMESTAMP '2024-01-31 10:20:30.9' + 1 = DATE '2024-02-01' + 37230/86400 THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }]
+
+[[case]]
+name = "TIMESTAMP(p) rounds the fraction of its second, half away from zero"
+manual = "SQL LR 23, TIMESTAMP Data Type, 2-19 (fractional_seconds_precision)"
+block = "DECLARE T3 TIMESTAMP(3) := TIMESTAMP '2024-01-31 10:20:30.1235'; T0 TIMESTAMP(0) := TIMESTAMP '2024-12-31 23:59:59.5'; T TIMESTAMP := TIMESTAMP '2024-01-31 10:20:30.123456789'; BEGIN :1 := CASE WHEN T3 = TIMESTAMP '2024-01-31 10:20:30.124' THEN 1 ELSE 0 END; :2 := CASE WHEN T0 = DATE '2025-01-01' THEN 1 ELSE 0 END; :3 := CASE WHEN T = TIMESTAMP '2024-01-31 10:20:30.123457' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "TIMESTAMP - TIMESTAMP and DATE - TIMESTAMP are INTERVAL DAY TO SECOND"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, Table 2-5"
+block = "DECLARE T TIMESTAMP := TIMESTAMP '2024-01-31 10:20:30.5'; BEGIN :1 := CASE WHEN T - TIMESTAMP '2024-01-30 10:20:30' = INTERVAL '1 0:0:0.5' DAY TO SECOND THEN 1 ELSE 0 END; :2 := CASE WHEN DATE '2024-01-31' - TIMESTAMP '2024-01-30 00:00:00' = INTERVAL '1' DAY THEN 1 ELSE 0 END; :3 := CASE WHEN T + INTERVAL '1' DAY = TIMESTAMP '2024-02-01 10:20:30.5' THEN 1 ELSE 0 END; :4 := CASE WHEN T - 1 = DATE '2024-01-30' + 37230/86400 THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "DATE and INTERVAL YEAR TO MONTH: months are added, the day staying"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, 2-22, 2-23"
+block = "DECLARE D DATE := DATE '2024-01-30'; Y INTERVAL YEAR TO MONTH := INTERVAL '1-2' YEAR TO MONTH; BEGIN :1 := CASE WHEN D + Y = DATE '2025-03-30' THEN 1 ELSE 0 END; :2 := CASE WHEN D - Y = DATE '2022-11-30' THEN 1 ELSE 0 END; :3 := CASE WHEN DATE '2024-02-29' + INTERVAL '4' YEAR = DATE '2028-02-29' THEN 1 ELSE 0 END; :4 := CASE WHEN DATE '2024-01-01' + INTERVAL '1-2' YEAR TO MONTH + 1 = DATE '2025-03-02' THEN 1 ELSE 0 END; :5 := CASE WHEN Y + D = DATE '2025-03-30' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "a month which has not the day is ORA-01839"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, 2-22 (September 31 is not a valid date)"
+block = "DECLARE D DATE := DATE '2024-01-31'; BEGIN D := D + INTERVAL '1' MONTH; END;"
+error = 1839
+message = ["ORA-01839: date not valid for month specified", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01839/"]
+
+[[case]]
+name = "DATE and INTERVAL DAY TO SECOND"
+manual = "SQL LR 23, Datetime/Interval Arithmetic, Table 2-5"
+block = "DECLARE D DATE := DATE '2024-01-30'; S INTERVAL DAY TO SECOND := INTERVAL '4 5:12:10' DAY TO SECOND; BEGIN :1 := CASE WHEN D + S = TIMESTAMP '2024-02-03 05:12:10' THEN 1 ELSE 0 END; :2 := CASE WHEN INTERVAL '1' DAY + D = DATE '2024-01-31' THEN 1 ELSE 0 END; :3 := CASE WHEN D - S = TIMESTAMP '2024-01-25 18:47:50' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "the arithmetic of intervals"
+manual = "SQL LR 23, Interval Literals, 2-70 (INTERVAL '5-3' YEAR TO MONTH + INTERVAL '20' MONTH); Table 2-5"
+block = "DECLARE Y INTERVAL YEAR TO MONTH := INTERVAL '1-2' YEAR TO MONTH; S INTERVAL DAY TO SECOND := INTERVAL '4 5:12:10' DAY TO SECOND; BEGIN :1 := CASE WHEN INTERVAL '5-3' YEAR TO MONTH + INTERVAL '20' MONTH = INTERVAL '6-11' YEAR TO MONTH THEN 1 ELSE 0 END; :2 := CASE WHEN S * 2 = INTERVAL '8 10:24:20' DAY TO SECOND THEN 1 ELSE 0 END; :3 := CASE WHEN 2 * Y = INTERVAL '2-4' YEAR TO MONTH THEN 1 ELSE 0 END; :4 := CASE WHEN Y * 1.5 = INTERVAL '21' MONTH THEN 1 ELSE 0 END; :5 := CASE WHEN Y / 7 = INTERVAL '2' MONTH THEN 1 ELSE 0 END; :6 := CASE WHEN S / 2 = INTERVAL '2 2:36:5' DAY TO SECOND THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "a negative INTERVAL DAY TO SECOND from a subtraction"
+manual = "SQL LR 23, Table 2-5; on its own, as Oracle Free 23.26.4 fails a later Y / 7 after it (docs/evidence.md)"
+block = "DECLARE S INTERVAL DAY TO SECOND := INTERVAL '4 5:12:10' DAY TO SECOND; BEGIN :1 := CASE WHEN S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+
+[[case]]
+name = "interval literals of one field may exceed the next field"
+manual = "SQL LR 23, Interval Literals, Table 2-14 and Table 2-15"
+block = "BEGIN :1 := CASE WHEN INTERVAL '25' HOUR = INTERVAL '1 1:0:0' DAY TO SECOND THEN 1 ELSE 0 END; :2 := CASE WHEN INTERVAL '75' MINUTE = INTERVAL '0 1:15:0' DAY TO SECOND THEN 1 ELSE 0 END; :3 := CASE WHEN INTERVAL '75.5' SECOND = INTERVAL '0 0:1:15.5' DAY TO SECOND THEN 1 ELSE 0 END; :4 := CASE WHEN INTERVAL '50' MONTH = INTERVAL '4-2' YEAR TO MONTH THEN 1 ELSE 0 END; :5 := CASE WHEN INTERVAL '1' YEAR = INTERVAL '12' MONTH THEN 1 ELSE 0 END; :6 := CASE WHEN INTERVAL '1' DAY = INTERVAL '24' HOUR THEN 1 ELSE 0 END; :7 := CASE WHEN INTERVAL '-1-2' YEAR TO MONTH = INTERVAL '0' MONTH - INTERVAL '14' MONTH THEN 1 ELSE 0 END; :8 := CASE WHEN INTERVAL '+4' DAY = INTERVAL '96' HOUR THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "comparisons of datetimes and NULL"
+manual = "SQL LR 23, Datetime Comparisons; LR 23, BOOLEAN Comparisons, 3-39"
+block = "DECLARE D DATE := DATE '2024-01-31'; E DATE; BEGIN :1 := CASE WHEN D = TIMESTAMP '2024-01-31 00:00:00' THEN 1 ELSE 0 END; :2 := CASE WHEN D < TIMESTAMP '2024-01-31 00:00:00.1' THEN 1 ELSE 0 END; :3 := CASE WHEN D > DATE '2024-01-30' THEN 1 ELSE 0 END; :4 := CASE WHEN (D + NULL) IS NULL THEN 1 ELSE 0 END; :5 := CASE WHEN D BETWEEN DATE '2024-01-01' AND DATE '2024-12-31' THEN 1 ELSE 0 END; :6 := CASE WHEN (E - D) IS NULL THEN 1 ELSE 0 END; :7 := CASE WHEN D IN (DATE '2024-01-30', DATE '2024-01-31') THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "intervals rounded to the fraction of the variable, half away from zero"
+manual = "SQL LR 23, INTERVAL DAY TO SECOND Data Type, 2-20"
+block = "DECLARE S INTERVAL DAY TO SECOND(0) := INTERVAL '1.5' SECOND; S2 INTERVAL DAY TO SECOND(0) := INTERVAL '2.5' SECOND; S3 INTERVAL DAY TO SECOND := INTERVAL '0.0000005' SECOND; S4 INTERVAL DAY(3) TO SECOND(2) := INTERVAL '400 1:2:3.456' DAY TO SECOND; BEGIN :1 := CASE WHEN S = INTERVAL '2' SECOND THEN 1 ELSE 0 END; :2 := CASE WHEN S2 = INTERVAL '3' SECOND THEN 1 ELSE 0 END; :3 := CASE WHEN S3 = INTERVAL '0.000001' SECOND THEN 1 ELSE 0 END; :4 := CASE WHEN S4 = INTERVAL '400 1:2:3.46' DAY TO SECOND THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "too many years for INTERVAL YEAR TO MONTH, whose precision is 2"
+manual = "SQL LR 23, INTERVAL YEAR TO MONTH Data Type, 2-20"
+block = "DECLARE Y INTERVAL YEAR TO MONTH; BEGIN Y := INTERVAL '123' YEAR; END;"
+error = 1873
+message = ["ORA-01873: the leading precision of the interval is too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01873/"]
+
+[[case]]
+name = "too many days for INTERVAL DAY TO SECOND, whose precision is 2"
+manual = "SQL LR 23, INTERVAL DAY TO SECOND Data Type, 2-20"
+block = "DECLARE S INTERVAL DAY TO SECOND; BEGIN S := INTERVAL '400' DAY; END;"
+error = 1873
+message = ["ORA-01873: the leading precision of the interval is too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01873/"]
+
+[[case]]
+name = "after 9999-12-31 is ORA-01841"
+manual = "SQL LR 23, Table 2-4 (the year from -4712 to 9999)"
+block = "DECLARE D DATE := DATE '9999-12-31'; BEGIN D := D + 1; END;"
+error = 1841
+message = ["ORA-01841: (full) year must be between -4713 and +9999, and not be 0", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01841/"]
+
+[[case]]
+name = "a date which is not one is PLS-00166"
+manual = "SQL LR 23, Date Literals, 2-66"
+block = "DECLARE D DATE := DATE '2024-02-30'; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 19:", "PLS-00166: bad format for date, time, timestamp or interval literal", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a DATE literal has no time"
+manual = "SQL LR 23, Date Literals, 2-66 (no time portion)"
+block = "DECLARE D DATE; BEGIN D := DATE '2024-01-31 10:20:30'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00166: bad format for date, time, timestamp or interval literal", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a TIMESTAMP literal has its time"
+manual = "SQL LR 23, TIMESTAMP Literals, 2-67"
+block = "DECLARE T TIMESTAMP; BEGIN T := TIMESTAMP '2024-01-31'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 33:", "PLS-00166: bad format for date, time, timestamp or interval literal", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "the hour of a TIMESTAMP literal is below 24"
+manual = "SQL LR 23, Table 2-4 (HOUR 00 to 23)"
+block = "DECLARE T TIMESTAMP; BEGIN T := TIMESTAMP '2024-01-31 24:00:00'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 33:", "PLS-00166: bad format for date, time, timestamp or interval literal", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an interval literal of PL/SQL has no precision"
+manual = "SQL LR 23, Interval Literals, 2-69; measured on Oracle Free 23.26"
+block = "DECLARE Y INTERVAL YEAR(3) TO MONTH; BEGIN Y := INTERVAL '123' YEAR(3); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 68:", "PLS-00103: Encountered the symbol \"(\" when expecting one of the following:", "..."]
+
+[[case]]
+name = "DAY TO HOUR is no interval literal of PL/SQL"
+manual = "SQL LR 23, Interval Literals, Table 2-15; measured on Oracle Free 23.26"
+block = "BEGIN :1 := CASE WHEN INTERVAL '1 2' DAY TO HOUR IS NULL THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 45:", "PLS-00103: Encountered the symbol \"HOUR\" when expecting one of the following:", "..."]
+
+[[case]]
+name = "DAY TO SECOND is D H:M:S"
+manual = "SQL LR 23, Interval Literals, 2-71; measured on Oracle Free 23.26"
+block = "BEGIN :1 := CASE WHEN INTERVAL '4 5' DAY TO SECOND IS NULL THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 23:", "PLS-00166: bad format for date, time, timestamp or interval literal", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "YEAR TO MONTH with 12 months"
+manual = "SQL LR 23, Interval Literals, 2-69 (the month from 0 to 11)"
+block = "DECLARE Y INTERVAL YEAR TO MONTH; BEGIN Y := INTERVAL '1-12' YEAR TO MONTH; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00166: bad format for date, time, timestamp or interval literal", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "DATE + DATE is no operation"
+manual = "SQL LR 23, Table 2-5 Matrix of Datetime Arithmetic"
+block = "DECLARE D DATE := DATE '2024-01-01'; BEGIN D := D + D; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 49:", "PLS-00306: wrong number or types of arguments in call to '+'", "ORA-06550: line 1, column 44:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a DATE is not multiplied"
+manual = "SQL LR 23, Table 2-5 Matrix of Datetime Arithmetic"
+block = "DECLARE D DATE := DATE '2024-01-01'; BEGIN :1 := D * 2; END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 50:", "PLS-00306: wrong number or types of arguments in call to '*'", "ORA-06550: line 1, column 44:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an INTERVAL is no NUMBER"
+manual = "LR 23, ch. 4, Implicit Data Conversion"
+block = "DECLARE S INTERVAL DAY TO SECOND := INTERVAL '1' SECOND; N NUMBER; BEGIN N := S; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 79:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 74:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a DATE is no NUMBER, nor a NUMBER a DATE"
+manual = "LR 23, ch. 4, Implicit Data Conversion"
+block = "DECLARE D DATE; N NUMBER := 1; BEGIN D := N; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 43:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 38:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a DATE is not compared with a NUMBER"
+manual = "SQL LR 23, Datetime Comparisons; LR 23, Table 3-5"
+block = "DECLARE D DATE := DATE '2024-01-01'; BEGIN :1 := CASE WHEN D = 1 THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 62:", "PLS-00306: wrong number or types of arguments in call to '='", "ORA-06550: line 1, column 44:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a date before 1582-10-15 is refused, as Oracle counts it in the Julian calendar"
+manual = "SQL LR 23, Using Julian Days, 2-18; measured: DATE '1582-10-15' - 1 is 1582-10-04"
+block = "DECLARE D DATE := DATE '1582-10-15'; BEGIN :1 := D - DATE '1582-10-04'; END;"
+binds = [{ type = "number" }]
+refused = "dates before 1582-10-15"
+
+[[case]]
+name = "a datetime into a bind variable, which is a conversion to a text, is refused"
+manual = "LR 23, ch. 4, Implicit Data Conversion"
+block = "BEGIN :1 := DATE '2024-01-01'; END;"
+binds = [{ type = "text" }]
+refused = "conversions between texts and datetimes"
+
+[[case]]
+name = "an interval has no sign before it"
+manual = "SQL LR 23, Table 2-5; measured on Oracle Free 23.26"
+block = "BEGIN :1 := CASE WHEN -INTERVAL '1' DAY IS NULL THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 23:", "PLS-00306: wrong number or types of arguments in call to '-'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

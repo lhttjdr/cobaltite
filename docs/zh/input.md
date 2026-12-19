@@ -507,6 +507,12 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 
 - 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
 - `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
+- 含有 `q'...'` 或 `nq'...'`（Oracle 自带引号的字面量）的语句，无论是否使用 `--strict`。Pro\*COBOL 的指南都没有说明预编译器如何读它们，而 COBOL 的记号在这种字面量中的每个引号处断开，所以其后直到 `END-EXEC` 的内容都不可靠。PL/SQL 从 10.1 起有它们（PL/SQL User's Guide and Reference 10.1 的 2-6）。查找过、没有找到：
+  - Pro\*COBOL 1.8 和 8.0.5 到 26 的 Programmer's Guide（PDF 和 HTML，英文和日文），及其 Release Notes 和 Getting Started；
+  - Pro\*C/C++ Programmer's Guide 19；
+  - 查找的是 `q'[`、`q'{`、`q'(`、`q'<`、`q'!`、`nq'`、"quoting mechanism" 和 "alternative quoting"。
+
+  只看紧接在单引号字符串前的 Q 或 NQ；其他方言和其他预编译器的记号不变（解释器的测试 `q_quotes_of_pro_cobol`）。
 
 ### Pro*COBOL 的 REQUEST BEGIN、REQUEST END 和 BOOLEAN
 
@@ -726,6 +732,20 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
 
 - `OPEN` 执行查询但不取任何行；之后每个 `FETCH` 取自己的那一行。因此某一行的错误随该行的 `FETCH` 出现，选择列表中的 `NEXTVAL` 只对取到的行求值。`SQLERRD(3)` 计到目前为止取到的行数。
+- 日期、时间、间隔、LOB、RAW 和 BOOLEAN 列进入字符宿主变量时，由数据库转换，与 Pro\*COBOL 对字符宿主变量所做的转换相同：
+  - `DATE`、`TIMESTAMP`、`TIMESTAMP WITH TIME ZONE` 和间隔是会话格式的文本：`NLS_DATE_FORMAT`、`NLS_TIMESTAMP_FORMAT` 和 `NLS_TIMESTAMP_TZ_FORMAT`（Pro\*COBOL Programmer's Guide 10.2 的 4-36“Explicit Control Over DATE String Format”，23 的 4.12）。字符宿主变量写入 `DATE` 列时也由数据库用同一格式转换（10.2，4-36）。
+  - `CLOB` 和 `NCLOB` 是其全部文本（SQL Language Reference 23，Table 2-9），像任何文本一样按宿主变量截断，指示变量得到其长度（G 4-19）；5000 个字符的 CLOB，Oracle Free 给出 5000。
+  - `RAW` 和 `LONG RAW` 转换为十六进制字符，与 `RAWTOHEX` 相同（Pro\*COBOL Programmer's Guide 23，4.13.5）。
+  - `BLOB` 不能转换为字符（Table 2-9）：数据库给出 ORA-00932。
+  - Oracle 23 的 `BOOLEAN` 进入 `PIC 9` 为 1 或 0，进入 `PIC X` 为 `TRUE` 或 `FALSE`（23，5.4）。
+  - 测试：apps/cobaltite-cli/tests/oracle/datetime.cbl。
+- 每个连接是一个独立的会话，有自己的事务和 NLS 设置：默认连接，以及每个运行时上下文中每个 `AT` 名字的连接（G 3-3 至 3-6、12-7）。
+  - `AT name CONNECT ...`、`CONNECT ... AT name USING ...` 和 `AT :host` 连接并使用该名字的连接（3-3 至 3-5、E-12）；`AT` 的宿主变量给出名字，不是绑定变量。
+  - `OPEN`、`FETCH` 和 `CLOSE` 在其游标的 `DECLARE` 所在的连接上执行（3-5）。
+  - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束自己连接的事务；`RELEASE` 只结束那个连接。
+  - 在不存在或已结束的连接上执行的语句得到 ORA-01012 “not logged on”，与第一个 `CONNECT` 之前的语句相同。
+  - `CONTEXT USE :c` 之后的语句使用该运行时上下文的连接，一个上下文的游标不是另一个上下文的游标（12-7）。
+  - 测试：apps/cobaltite-cli/tests/oracle/at.cbl。
 - 声明了 `SCROLL` 的游标是 OCI 的可滚动游标（Pro\*COBOL Programmer's Guide 23，5.6.1.3）。
   - `FETCH` 的 `FIRST`、`PRIOR`、`NEXT`、`LAST`、`CURRENT`、`ABSOLUTE n` 和 `RELATIVE n` 把游标移到某一行并取出该行。行号从 1 开始，`CURRENT` 就是 `RELATIVE 0`（OCI Programmer's Guide 19c 的“About Using Scrollable Cursors in OCI”、OCIStmtFetch2）。`BEFORE` 和 `AFTER` 是 Db2 的，被拒绝。
   - 没有取到行的 `FETCH` 为 NOT FOUND：+1403，MODE=ANSI、ANSI14 或 ANSI13 时为 +100。Oracle Database Free 对 `ABSOLUTE 0` 和 `ABSOLUTE -1` 也给出 NOT FOUND。
@@ -756,7 +776,10 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 - PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
 - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
 
-尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
+- `FETCH` 到 `EXEC SQL VAR` 的宿主变量：得到的值与回答时一样，经过外部数据类型（G 4-34 到 4-38）。语句发送的 `VAR` 宿主变量是其文本或数值；其中 `RAW`、`ROWID`、`NUMBER`、`VARNUM`、`DATE` 和 `BOOLEAN` 被拒绝，因为它们的字节不是数据库所接受的。
+- `FETCH` 到宿主表时，取得的行数等于表的元素数，或 `ARRAYLEN` 所说的数；最后一批行数较少，以 NOT FOUND 结束，`SQLERRD(3)` 计入至今的全部行（G 7-4 到 7-7）。测试：tests/oracle/fetchvar。
+
+尚未支持、以原因拒绝的：描述符和 `DESCRIBE`、`FETCH` 以外的宿主表、句柄。Java 还不能用数据库执行 SQL。
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。
 

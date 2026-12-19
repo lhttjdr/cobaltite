@@ -507,6 +507,12 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 
 - 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文と例で（8.0.5 には DO CALL がありません）、11.1 と 26 の日本語版も同じ（「二重引用符で囲むことが必要な場合があります」）です。12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。引用符のない名前が何かを述べたものはありません。
 - `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版（8.0.5 には RETURNING がありません）も、FOR 句とホスト表の章（G 7-12、26 の日本語版も）も、EXECUTE の `INTO DESCRIPTOR` が RETURNING を実装する ANSI 動的 SQL の表（26 の「Using Tables for Bulk Operations」）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
+- `q'...'` や `nq'...'`（独自の引用符を持つ Oracle のリテラル）を含む文。`--strict` の有無にかかわらず拒否します。Pro\*COBOL のどのガイドも、プリコンパイラがこれをどう読むかを述べていません。COBOL の字句はこのリテラルをその中の引用符ごとに切るので、その後ろ `END-EXEC` までの内容は当てになりません。PL/SQL には 10.1 からあります（PL/SQL User's Guide and Reference 10.1 の 2-6）。探して見つからなかった範囲：
+  - Pro\*COBOL 1.8 と 8.0.5 から 26 までの Programmer's Guide（PDF と HTML、英語と日本語）、その Release Notes と Getting Started。
+  - Pro\*C/C++ Programmer's Guide 19。
+  - 探した語は `q'[`、`q'{`、`q'(`、`q'<`、`q'!`、`nq'`、"quoting mechanism"、"alternative quoting"。
+
+  見るのは、アポストロフィの文字列の直前の Q か NQ だけです。ほかの方言やほかのプリコンパイラの字句は変わりません（インタプリタのテスト `q_quotes_of_pro_cobol`）。
 
 ### Pro*COBOL の REQUEST BEGIN、REQUEST END と BOOLEAN
 
@@ -726,6 +732,20 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`、または `user/password` を持つ `CONNECT :USR-PWD` は、プログラムが書いたとおりに接続します。データベースは各文のテキストを受け取り、ホスト変数はバインド変数になります。数値項目は `NUMBER`、それ以外はテキストで、標識が負なら NULL です。データベースが返したものは、答えと同じようにホスト変数、SQLCA、`SQLSTATE` に入ります。エラー `ORA-n` は `SQLCODE` `-n` になり、そのメッセージを持ち、`SQLSTATE` は Programmer's Guide の表 8-4 によります。
 
 - `OPEN` は問合せを実行しますが、行は取り出しません。その後の各 `FETCH` が自分の行を取り出します。そのため、ある行のエラーはその行の `FETCH` で返り、選択リストの `NEXTVAL` は取り出された行についてだけ評価されます。`SQLERRD(3)` はそれまでに取り出した行数です。
+- 日付・時刻・間隔・LOB・RAW・BOOLEAN の列は、文字ホスト変数に入るときにデータベースが変換します。Pro\*COBOL が文字ホスト変数に対して行う変換と同じです：
+  - `DATE`、`TIMESTAMP`、`TIMESTAMP WITH TIME ZONE`、間隔は、セッションの形式のテキストです：`NLS_DATE_FORMAT`、`NLS_TIMESTAMP_FORMAT`、`NLS_TIMESTAMP_TZ_FORMAT`（Pro\*COBOL Programmer's Guide 10.2 の 4-36「Explicit Control Over DATE String Format」、23 の 4.12）。文字ホスト変数を `DATE` 列に入れるときも、データベースが同じ形式で変換します（10.2、4-36）。
+  - `CLOB` と `NCLOB` はそのテキスト全体です（SQL Language Reference 23、Table 2-9）。ほかのテキストと同じくホスト変数に合わせて切られ、標識変数にはその長さが入ります（G 4-19）。5000 文字の CLOB に Oracle Free は 5000 を返しました。
+  - `RAW` と `LONG RAW` は 16 進の文字になります。`RAWTOHEX` が返すものと同じです（Pro\*COBOL Programmer's Guide 23、4.13.5）。
+  - `BLOB` には文字への変換がなく（Table 2-9）、データベースは ORA-00932 を返します。
+  - Oracle 23 の `BOOLEAN` は `PIC 9` には 1 か 0、`PIC X` には `TRUE` か `FALSE` になります（23、5.4）。
+  - テスト：apps/cobaltite-cli/tests/oracle/datetime.cbl。
+- 各接続はそれぞれのセッションで、トランザクションと NLS の設定を別に持ちます：既定の接続と、各実行時コンテキストでの `AT` の名前ごとの接続です（G 3-3 から 3-6、12-7）。
+  - `AT name CONNECT ...`、`CONNECT ... AT name USING ...`、`AT :host` は、その名前の接続に接続し、それを使います（3-3 から 3-5、E-12）。`AT` のホスト変数は名前を与えるもので、バインド変数ではありません。
+  - `OPEN`、`FETCH`、`CLOSE` は、そのカーソルの `DECLARE` の接続で実行します（3-5）。
+  - `COMMIT`、`ROLLBACK`、`RELEASE` は自分の接続のトランザクションを終えます。`RELEASE` はその接続だけを終えます。
+  - ない接続や終わった接続での文は、最初の `CONNECT` の前の文と同じく ORA-01012「not logged on」になります。
+  - `CONTEXT USE :c` の後の文はその実行時コンテキストの接続を使い、あるコンテキストのカーソルは別のコンテキストのものではありません（12-7）。
+  - テスト：apps/cobaltite-cli/tests/oracle/at.cbl。
 - `SCROLL` を宣言したカーソルは OCI のスクロール可能カーソルです（Pro\*COBOL Programmer's Guide 23、5.6.1.3）。
   - `FIRST`、`PRIOR`、`NEXT`、`LAST`、`CURRENT`、`ABSOLUTE n`、`RELATIVE n` 付きの `FETCH` は、カーソルをその行へ移動してその行を取り出します。行番号は 1 から始まり、`CURRENT` は `RELATIVE 0` です（OCI Programmer's Guide 19c の「About Using Scrollable Cursors in OCI」、OCIStmtFetch2）。`BEFORE` と `AFTER` は Db2 のもので、拒否します。
   - 行を取り出さない `FETCH` は NOT FOUND です：+1403、MODE=ANSI、ANSI14、ANSI13 では +100。Oracle Database Free は `ABSOLUTE 0` と `ABSOLUTE -1` にも NOT FOUND を返します。
@@ -756,7 +776,10 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
 - `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
 
-まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
+- `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。文が送る `VAR` のホスト変数はそのテキストか数値です。そこでの `RAW`、`ROWID`、`NUMBER`、`VARNUM`、`DATE`、`BOOLEAN` は、そのバイトがデータベースの受け取るものではないため拒否します。
+- ホスト表への `FETCH` は、表の要素数か `ARRAYLEN` が示す数の行を得ます。行が少ない最後のバッチは NOT FOUND で終わり、`SQLERRD(3)` はそれまでのすべての行を数えます（G 7-4 から 7-7）。テスト：tests/oracle/fetchvar。
+
+まだ対応しておらず、理由とともに拒否するもの：記述子と `DESCRIBE`、`FETCH` 以外のホスト表、ハンドル。Java はまだデータベースで SQL を実行しません。
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 

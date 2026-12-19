@@ -2313,8 +2313,15 @@ final class Cobol {
         private boolean gone;
         private final int size;
 
+        /** Storage of so many characters, all spaces. */
         Area(int size) {
             this(size, "");
+        }
+
+        /** Storage of so many characters, all zeros: as ALLOCATE gives it, without a copy of them. */
+        private Area(char[] zeros) {
+            this.all = zeros;
+            this.size = zeros.length;
         }
 
         Area(int size, String text) {
@@ -2565,7 +2572,7 @@ final class Cobol {
                 return 0;
             }
             allocated += kept;
-            long address = give(new Area(size, String.valueOf(new char[size])), 0, size);
+            long address = give(new Area(new char[size]), 0, size);
             blocks.put(address, kept);
             return address;
         }

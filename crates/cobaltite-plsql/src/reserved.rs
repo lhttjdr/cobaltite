@@ -10,8 +10,8 @@
 //! Identifiers", 3-7).
 
 /// The reserved words of PL/SQL of the release of a version of Pro*COBOL or of Oracle, and where
-/// the list is. 20, which has no PL/SQL Language Reference, has that of 19 and 21, which are the
-/// same.
+/// the list is. Table D-1 of 11.2 to 26 has the same 85 words, also that of 20 (D-1 of the PL/SQL
+/// Language Reference 20c, F15010-01, a preview release).
 pub fn plsql_reserved(version: &str) -> (&'static [&'static str], &'static str) {
     match version {
         "1.8" => (PLSQL_7_3, "appendix E of the PL/SQL User's Guide and Reference 2.3, of Oracle 7.3"),

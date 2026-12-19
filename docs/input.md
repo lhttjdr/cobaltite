@@ -707,6 +707,18 @@ Pro\*COBOL 10.2 Programmer's Guide.
   SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
   26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
   bind arrays".
+- A statement with `q'...'` or `nq'...'`, the literals of Oracle with a quote of their own, with or
+  without `--strict`. No guide of Pro\*COBOL says how the precompiler reads them, and the tokens of
+  COBOL split such a literal at each quote in it, so what follows it, up to `END-EXEC`, cannot be
+  relied on. PL/SQL has them from 10.1 (2-6 of the PL/SQL User's Guide and Reference 10.1). Searched,
+  without a find:
+  - the Programmer's Guides of Pro\*COBOL 1.8 and 8.0.5 to 26 (PDF and HTML, English and Japanese),
+    their Release Notes and Getting Started;
+  - the Pro\*C/C++ Programmer's Guide 19;
+  - for `q'[`, `q'{`, `q'(`, `q'<`, `q'!`, `nq'`, "quoting mechanism" and "alternative quoting".
+
+  Only Q or NQ right before a string in apostrophes is looked at; the tokens of other dialects and
+  other precompilers are as before (test `q_quotes_of_pro_cobol` of the interpreter).
 
 ### REQUEST BEGIN, REQUEST END and BOOLEAN of Pro*COBOL
 
@@ -1024,6 +1036,31 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
     Pro\*COBOL Programmer's Guide 8.1.5 to 26, 23, 5.6.1.3. A `FETCH` which does not depend on the position
     (`FIRST`, `LAST`, `ABSOLUTE`) goes on.
   - Tests: apps/cobaltite-cli/tests/oracle/scroll.cbl and oracle-refused/scroll-beyond.cbl.
+- A column of a date, a time, an interval, a LOB, RAW or BOOLEAN goes into a character host variable as the
+  database converts it, as Pro\*COBOL makes it convert for a character host variable:
+  - `DATE`, `TIMESTAMP`, `TIMESTAMP WITH TIME ZONE` and the intervals are texts in the formats of the
+    session: `NLS_DATE_FORMAT`, `NLS_TIMESTAMP_FORMAT` and `NLS_TIMESTAMP_TZ_FORMAT` (Pro\*COBOL
+    Programmer's Guide 10.2, 4-36, "Explicit Control Over DATE String Format"; 23, 4.12). A character host
+    variable in a `DATE` column is converted by the database too, with the same format (10.2, 4-36).
+  - A `CLOB` or `NCLOB` is its whole text (SQL Language Reference 23, Table 2-9), cut to its host variable as
+    any text is, with its length in the indicator (G 4-19); Oracle Free gave 5000 for one of 5000 characters.
+  - `RAW` and `LONG RAW` become hexadecimal characters, as `RAWTOHEX` gives them (Pro\*COBOL Programmer's
+    Guide 23, 4.13.5).
+  - A `BLOB` has no conversion to characters (Table 2-9): the database gives ORA-00932.
+  - A `BOOLEAN` of Oracle 23 goes into a `PIC 9` as 1 or 0, and into a `PIC X` as `TRUE` or `FALSE` (23, 5.4).
+  - Tests: apps/cobaltite-cli/tests/oracle/datetime.cbl.
+- Each connection is a session of its own, with its own transaction and NLS settings: the default one, and
+  one for each name of `AT`, in each runtime context (G 3-3 to 3-6, 12-7).
+  - `AT name CONNECT ...`, `CONNECT ... AT name USING ...` and `AT :host` connect and use the connection of
+    that name (3-3 to 3-5, E-12); the host variable of `AT` names it and is no bind variable.
+  - `OPEN`, `FETCH` and `CLOSE` are at the connection of the `DECLARE` of their cursor (3-5).
+  - `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction of their own connection; `RELEASE` ends that
+    connection only.
+  - A statement at a connection which is not there, or no more, gets ORA-01012 "not logged on", as one
+    before the first `CONNECT` does.
+  - After `CONTEXT USE :c` the statements are at the connections of that runtime context, and a cursor of
+    one context is not one of another (12-7).
+  - Tests: apps/cobaltite-cli/tests/oracle/at.cbl.
 - Statements which change no rows:
   - `UPDATE` and `DELETE` of no rows are NOT FOUND: +1403, or +100 with MODE=ANSI, ANSI14 or ANSI13
     (G 8-7, 8-15). This holds for static and dynamic SQL.
@@ -1074,8 +1111,14 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   (COMMIT, FORCE Clause). Dynamic SQL of methods 1 to 3 is executed as well; `PREPARE` only keeps the
   text, which the database parses when it is executed.
 
-Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
-handles and `EXEC SQL VAR`, and columns of dates, times and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
+- `FETCH` into host variables of `EXEC SQL VAR`: what it gets goes through the external datatype, as with an
+  answer (G 4-34 to 4-38). What a statement sends of `VAR` is its text or number; `RAW`, `ROWID`, `NUMBER`,
+  `VARNUM`, `DATE` and `BOOLEAN` there are refused, as their bytes are not what the database takes.
+- `FETCH` into host tables gets as many rows as they have, or `ARRAYLEN` says; the last batch, with fewer rows,
+  ends with NOT FOUND, and `SQLERRD(3)` counts all rows so far (G 7-4 to 7-7). Test: tests/oracle/fetchvar.
+
+Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables other than those of `FETCH`,
+handles. Java does not execute SQL with a database yet.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of

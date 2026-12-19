@@ -289,3 +289,29 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - NUMBER(p,s)：四舍五入远离零，同 SQL Language Reference 23 表 2-2；舍入后 ≥ 10^(p-s) 时报 ORA-06502 number precision too large。
 - PLS_INTEGER：+、-、* 在 32 位内，溢出报 ORA-01426；/ 和 ** 结果为 NUMBER；MOD 结果为整数；范围内的整数字面量是 PLS_INTEGER；NUMBER 转 PLS_INTEGER 四舍五入远离零，越界报 ORA-01426；SIMPLE_INTEGER 回绕且非空（PLS-00218，赋 NULL 报 PLS-00382）；NATURAL、POSITIVE、SIGNTYPE 越界报 ORA-06502（LR 23 第 4 章表 4-3）。
 
+
+<a id="plsql-datetime"></a>
+
+## PL/SQL：Oracle Database Free 23.26 上的日期时间和间隔
+
+解释器以 SQL Language Reference 23（2-18 至 2-23，2-66 至 2-72）为准；PL/SQL 做法不同的地方，以及手册没写的地方，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-19）。用例在 crates/cobaltite-plsql/tests/cases/datetime.toml。
+
+- **PL/SQL 的间隔字面量比 SQL 少。**
+  - DAY TO 只有 DAY TO SECOND；`DAY TO HOUR` 和 `DAY TO MINUTE` 报 PLS-00103，期待 SECOND。
+  - DAY TO SECOND 只接受 `D H:M:S[.f]`；`'4 5'` 和 `'5:12:10'` 报 PLS-00166。
+  - `HOUR TO MINUTE`、`HOUR TO SECOND`、`MINUTE TO SECOND` 用表 2-15 的每个值都报 PLS-00166，所以解释器拒绝它们。
+  - 字面量不带精度：`INTERVAL '123' YEAR(3)` 在括号处报 PLS-00103。各字段最多 9 位数字。
+- **字面量。**
+  - DATE 不带时间，TIMESTAMP 必须带时间（PLS-00166）。
+  - 字段可以是一位或两位数字（`DATE '2024-1-3'`）。
+  - PLS-00166 报在 DATE、TIMESTAMP 或 INTERVAL 一词的位置。
+- **运算。**
+  - DATE 加上的天数舍入到最近的秒，四舍五入远离零。
+  - DATE − DATE 是秒数除以 86400，类型为 NUMBER。
+  - INTERVAL 前加正负号报 PLS-00306。
+  - 运算的 PLS-00306 报在左操作数处，比较的报在运算符处。
+- **1582-10-15 以前的日期按儒略历计算。** `DATE '1582-10-15' - 1` 是 1582-10-04，`DATE '1582-10-10'` 也被接受。SQL Language Reference 23 只说 ANSI 日期字面量必须用公历（2-66）。解释器拒绝这些日期。
+- **还没做，目前拒绝：**
+  - DATE 加上带秒小数的间隔。
+  - INTERVAL 乘除 NUMBER 后不是整月或整纳秒的结果，因为没有手册写怎样舍入。
+- **一个取决于语句顺序的 ORA-06502。** 同一个块里，先执行 `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND`，再执行 `Y / 7 = INTERVAL '2' MONTH`（Y 是值为 1-2 的 INTERVAL YEAR TO MONTH），会报 ORA-06502。两句单独执行都得 TRUE，顺序反过来也得 TRUE。没有手册写这种行为；解释器给出 TRUE，用例把两句分开测试。

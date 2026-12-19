@@ -17,16 +17,41 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_none() {
             return refuse("a database is only for Pro*COBOL");
         }
-        if self.at.is_some() || s.context.is_some() {
-            return refuse("AT and runtime contexts");
-        }
+        // The host variable of AT has the name of the connection, and is no bind variable: the value
+        // which it has is last (see `answered`).
+        let at_host = match &s.action {
+            SqlAction::Open { .. } => self.program.cursor.and_then(|c| c.at.as_ref()),
+            _ => s.at.as_ref(),
+        };
+        let values = match at_host {
+            Some(SqlText::Host(_)) => &values[..values.len().saturating_sub(1)],
+            _ => values,
+        };
         let descriptors = [s.describes.is_some(), s.through.is_some(), s.describes_ansi.is_some(), s.using_ansi.is_some(), s.into_ansi.is_some()];
         let sqldas = [s.describes_oracle.is_some(), s.using_oracle.is_some(), s.into_oracle.is_some()];
         if descriptors.into_iter().chain(sqldas).any(|x| x) {
             return refuse("descriptors and DESCRIBE");
         }
-        if s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() || h.handle.is_some() || h.external.is_some()) {
-            return refuse("host tables, handles and EXEC SQL VAR");
+        if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some()) {
+            return refuse("handles");
+        }
+        // Host tables: those of FETCH, which gets as many rows as they have, are done (G 7-4, 7-7).
+        let fetches_tables = matches!(s.action, SqlAction::Fetch { is_rowset: false, .. })
+            && s.uses.iter().all(|h| h.occurs.is_none())
+            && !s.into.is_empty()
+            && s.into.iter().all(|h| h.occurs.is_some());
+        if !fetches_tables && (s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some())) {
+            return refuse("host tables other than those of FETCH");
+        }
+        // EXEC SQL VAR: what INTO gets goes through the external datatype as with an answer
+        // (G 4-34 to 4-38). What is sent is its text or its number, which is what the database
+        // takes of the characters and numbers of DISPLAY, DECIMAL and the others; not the bytes
+        // of RAW, ROWID, NUMBER, VARNUM and DATE, nor a BOOLEAN.
+        let sent_as_it_is = |e: &External| {
+            !(e.kind.is_raw() || matches!(e.kind, ExternalType::Rowid | ExternalType::Number | ExternalType::Varnum | ExternalType::Date | ExternalType::Boolean))
+        };
+        if s.uses.iter().any(|h| h.external.as_ref().is_some_and(|e| !sent_as_it_is(e))) {
+            return refuse("EXEC SQL VAR of RAW, ROWID, NUMBER, VARNUM, DATE or BOOLEAN for what a statement sends");
         }
         if self.session.database.is_none() {
             let release = s.oracle.map_or(0, |o| o.release);
@@ -79,8 +104,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let w = words(&s.text);
         let first = w.first().map_or("", String::as_str);
         let has = |word: &str| w.iter().any(|x| x == word);
+        // The connection: the default one, or that of the name of AT, in the runtime context of
+        // CONTEXT USE, each of which has its own (Pro*COBOL Programmer's Guide 10.2, 3-3 to 3-6,
+        // 12-7). AT of CONNECT is before it or after the user (3-3, 3-4, E-12); OPEN, FETCH and
+        // CLOSE are at that of the DECLARE of their cursor (3-5), which is `self.at` for OPEN and
+        // the connection of the cursor for FETCH and CLOSE.
+        let named = match (&self.at, first == "CONNECT") {
+            (Some((_, name)), _) => Some(name.to_uppercase()),
+            (None, true) => match connect_at(&s.text) {
+                None => None,
+                Some(Named::Literal(name)) => Some(name.to_uppercase()),
+                Some(Named::Host(name)) => {
+                    let at = hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(&name));
+                    match at.and_then(|i| binds[i].value.as_deref()) {
+                        Some(v) => Some(v.trim().to_uppercase()),
+                        None => return wrong(format!("the database of AT :{name} is NULL: {text}")),
+                    }
+                }
+            },
+            (None, false) => None,
+        };
+        let context = self.context.map_or(String::new(), |c| c.to_string());
+        let connection = format!("{context}@{}", named.unwrap_or_default());
+        // A cursor is one in each runtime context (12-7).
         let key = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }).then(|| self.cursor_key());
-        let cursor = key.as_ref().map(|(source, name)| format!("{source} {name}"));
+        let cursor = key.as_ref().map(|(source, name)| format!("{context} {source} {name}"));
         let is_open = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_none()));
         let select_error = s.oracle.is_none_or(|o| o.select_error);
         // A scrollable cursor after a FETCH beyond its rows, which is nowhere that is known.
@@ -99,7 +147,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let nothing_found = not_found(self.description, s);
         let mode = s.oracle.map(|o| o.mode);
         let into_numbers: Vec<bool> = s.into.iter().map(|h| self.is_number(h)).collect();
+        // A FETCH into tables gets as many rows as the smallest of them has, or ARRAYLEN says.
+        let rows_wanted = if fetches_tables { self.row_count(s, None)? as usize } else { 1 };
         let db = self.session.database.as_mut().expect("it is opened");
+        db.at(&connection);
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
                 if has("ALTER") {
@@ -325,7 +376,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => Vec::new(),
                     })
                 } else {
-                    db.fetch(&cursor, 1)
+                    db.fetch(&cursor, rows_wanted)
                 };
                 let current_of = declared.is_some_and(|c| c.current_of);
                 fetched.map(|mut rows| {
@@ -338,7 +389,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     // The number of the row, for SQLERRD(3).
                     let at = position.and_then(|at| i32::try_from(at).ok());
-                    Answer::of_database(Some(rows), Vec::new(), Ending { rows: at, ..Ending::default() })
+                    // Fewer rows than the tables have: the last batch, with NOT FOUND (G 7-7, 8-6).
+                    let code = if fetches_tables && rows.len() < rows_wanted { nothing_found } else { 0 };
+                    Answer::of_database(Some(rows), Vec::new(), Ending { code, rows: at, ..Ending::default() })
                 })
             }
             SqlAction::Close { .. } => {
@@ -472,4 +525,71 @@ pub(super) fn of_one_table(query: &str) -> Result<(), String> {
 fn current_of(text: &str) -> Option<(usize, usize, String)> {
     let (words, _) = words_at(text);
     words.windows(3).find(|w| w[0].2 == "CURRENT" && w[1].2 == "OF").map(|w| (w[0].0, w[2].1, w[2].2.clone()))
+}
+
+/// The name of AT in a CONNECT.
+#[derive(Debug, PartialEq, Eq)]
+enum Named {
+    Literal(String),
+    /// The name of a host variable, without its colon.
+    Host(String),
+}
+
+/// AT of CONNECT after the user and the password, `CONNECT ... AT { name | :host } USING ...`
+/// (Pro*COBOL Programmer's Guide 10.2, 3-4, 3-5, E-12); `None` without it.
+fn connect_at(text: &str) -> Option<Named> {
+    let chars: Vec<char> = text.chars().collect();
+    let is_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | '-' | '$' | '#');
+    let mut i = 0;
+    while i < chars.len() {
+        match chars[i] {
+            // A literal, which has no AT.
+            q @ ('\'' | '"') => {
+                i += 1;
+                while i < chars.len() && chars[i] != q {
+                    i += 1;
+                }
+                i += 1;
+            }
+            c if is_name(c) || c == ':' => {
+                let start = i;
+                i += 1;
+                while i < chars.len() && is_name(chars[i]) {
+                    i += 1;
+                }
+                let word: String = chars[start..i].iter().collect();
+                if !word.eq_ignore_ascii_case("AT") {
+                    continue;
+                }
+                while chars.get(i).is_some_and(|c| c.is_whitespace()) {
+                    i += 1;
+                }
+                let host = chars.get(i) == Some(&':');
+                let from = if host { i + 1 } else { i };
+                let end = from + chars[from..].iter().take_while(|&&c| is_name(c)).count();
+                let name: String = chars[from..end].iter().collect();
+                return Some(if host { Named::Host(name) } else { Named::Literal(name) });
+            }
+            _ => i += 1,
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// CONNECT with AT after the user, by a name or a host variable (Pro*COBOL Programmer's Guide
+    /// 10.2, 3-4, 3-5, E-12).
+    #[test]
+    fn at_of_connect() {
+        let named = |n: &str| Some(Named::Literal(n.to_string()));
+        assert_eq!(connect_at("CONNECT :USERNAME IDENTIFIED BY :PASSWORD AT DBNAME USING :DB-STRING"), named("DBNAME"));
+        assert_eq!(connect_at("CONNECT :USERNAME IDENTIFIED BY :PASSWORD AT :DB-NAME USING :DB-STRING"), Some(Named::Host("DB-NAME".into())));
+        assert_eq!(connect_at("connect :USR-PWD at Db1 using :S"), named("Db1"));
+        // A host variable whose name has AT in it is no AT.
+        assert_eq!(connect_at("CONNECT :AT-USER IDENTIFIED BY :PWD-AT USING :S"), None);
+        assert_eq!(connect_at("CONNECT :USR-PWD"), None);
+    }
 }

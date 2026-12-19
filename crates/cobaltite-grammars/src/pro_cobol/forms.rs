@@ -108,24 +108,28 @@ const LISTAGG: Form = oracle("LISTAGG ... WITHIN GROUP", "11.2", "\"LISTAGG\", 5
 const ON_OVERFLOW: Form = oracle("ON OVERFLOW of LISTAGG", "12.2", "listagg_overflow_clause of \"LISTAGG\", 7-191 of the SQL Language Reference 12.2");
 const DISTANCE: Form = oracle("the vector distance operators <->, <=> and <#>", "23", "\"VECTOR_DISTANCE\", page 485 of chapter 7, and page 2 of chapter 4 of the SQL Language Reference 23ai");
 
+// JSON_VALUE, JSON_QUERY and JSON_EXISTS have rules of the grammar (jsonValue, jsonQuery and
+// jsonExists of SQL.kg), which pro_cobol.rs reports with these, as the others of [`CONDITIONS`] and
+// [`KEYWORDED`]: JSON_VALUE and JSON_QUERY with a clause, and JSON_EXISTS as a condition.
+pub(super) const JSON_VALUE: Form = oracle("JSON_VALUE with its clauses", "12.1", "\"JSON_VALUE\", 7-162 of the SQL Language Reference 12.1");
+pub(super) const JSON_QUERY: Form = oracle("JSON_QUERY with its clauses", "12.1", "\"JSON_QUERY\", 7-147 of the SQL Language Reference 12.1");
+pub(super) const JSON_EXISTS: Form = oracle("JSON_EXISTS", "12.1", "\"JSON_EXISTS Condition\", 6-24 of the SQL Language Reference 12.1");
+
 /// The conditions of Oracle with the syntax of a call: before 23 no function of the user can be a
 /// condition, as "Oracle SQL does not support calling of functions with boolean parameters or
 /// returns" (6-222 of the SQL Reference 9.2).
 const CONDITIONS: &[Form] = &[
     oracle("REGEXP_LIKE", "10.1", "\"What's New\", p. xxxix, and \"REGEXP_LIKE\", 6-27 of the SQL Reference 10.1"),
-    oracle("JSON_EXISTS", "12.1", "\"JSON_EXISTS Condition\", 6-24 of the SQL Language Reference 12.1"),
     oracle("JSON_TEXTCONTAINS", "12.1", "\"JSON_TEXTCONTAINS Condition\", 6-27 of the SQL Language Reference 12.1"),
     oracle("JSON_EQUAL", "18", "\"JSON_EQUAL Condition\", 6-26 of the SQL Language Reference 18"),
 ];
 
 /// The functions of Oracle whose calls can have more than a list of expressions, as a word after a
-/// value (`JSON_VALUE(D, '$.a' RETURNING NUMBER)`), or a word before a string (`JSON_TRANSFORM(D, SET
+/// value (`JSON_ARRAY(A NULL ON NULL)`), or a word before a string (`JSON_TRANSFORM(D, SET
 /// '$.a' = 1)`), which a function of the user, `name ( [DISTINCT | ALL] expr, ... )`, cannot have
 /// (user_defined_function::=, 6-222 of the SQL Reference 9.2). Called as such, they may be functions
 /// of the user, so they are not reported then.
 const KEYWORDED: &[Form] = &[
-    oracle("JSON_VALUE with its clauses", "12.1", "\"JSON_VALUE\", 7-162 of the SQL Language Reference 12.1"),
-    oracle("JSON_QUERY with its clauses", "12.1", "\"JSON_QUERY\", 7-147 of the SQL Language Reference 12.1"),
     oracle("JSON_ARRAY with its clauses", "12.2", "\"JSON_ARRAY\", 7-153 of the SQL Language Reference 12.2"),
     oracle("JSON_ARRAYAGG with its clauses", "12.2", "\"JSON_ARRAYAGG\", 7-154 of the SQL Language Reference 12.2"),
     oracle("JSON_OBJECT with its clauses", "12.2", "\"JSON_OBJECT\", 7-157 of the SQL Language Reference 12.2"),

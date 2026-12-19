@@ -171,6 +171,8 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - SQL99 的连接（11.1）。
 - SQL Language Reference 11.1 附录“Oracle and Standard SQL”中的 SQL99 形式（按最早有该形式的版本的 SQL Reference），以及在所有版本中的 `SUBSTRING`、`POSITION` 和表别名前的 `AS`（[input.md](input.md#procobol-的-sql-中的-sql99)；测试 `forms_of_sql99_of_pro_cobol`）。
 - 同样语句中 Oracle 自己的 SQL，从 `SAMPLE`（8.1.5）到 `QUALIFY`（26），以及 `REGEXP_LIKE`（10.1）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、带自身子句的 JSON 函数和 `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析视图（12.2、18）和 `BOOLEAN`、`VECTOR_EMBEDDING` 及向量距离运算符（23），按最早有该形式的版本的 SQL Reference（[input.md](input.md#procobol-中-oracle-自己的-sql)；测试 `oracle_sql_of_pro_cobol`）。
+- `JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS` 的每个子句，按最早有该子句的版本的 SQL Language Reference，从 12.1 到 23；在 PL/SQL 块中从 12.2 起。
+- PL/SQL 块中各 PL/SQL 版本新增的内容，从 8.0（嵌套表、`VARRAY`、LOB 类型）到 23（`CASE` 中的值列表、`VECTOR`），以及在每个版本中匿名块不能有的内容，如 `PIPELINED` 或 `PRAGMA SERIALLY_REUSABLE`（[compatibility-notes.md](compatibility-notes.md#blocks-of-plsql-by-version)）。
 - `VAR` 的 `BOOLEAN`（23），`REQUEST BEGIN` 和 `REQUEST END`（23.6）。
 - `DECLARE TABLE` 各列中 Oracle 的内置数据类型（按最早有该类型的版本的 SQL Reference；`MLSLABEL` 只到 8.0.5）。
 - 数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告，语法取作字符串之处（如 SELECT 的列表）写在双引号中的名字也一样（10.2 版指南“Delimiters”，2-10；`WHENEVER ... DO CALL` 的子程序除外，8-13；测试 `names_in_quotation_marks_of_pro_cobol`）。
@@ -486,7 +488,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 **扩展名。** 对于没有扩展名的名字，各方言按以下顺序尝试：
 
 - GnuCOBOL：先取名字本身，再取项目的 `[copybooks] extensions` 设定的扩展名（即 `-ext` 的扩展名），然后是 `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。
-- Micro Focus：`COPYEXT` 中的扩展名（HRCDRHCDIR27）。
+- Micro Focus：`COPYEXT` 中的扩展名（HRCDRHCDIR27）；默认在 Windows 上是 `cbl,CPY`，在 UNIX 上是 `,cbl,cpy`。
 - 其他方言：先取写出的名字，再取任何副本扩展名。
 
 项目没有设定 `extensions` 时，副本的扩展名是 `cpy` 和 `copy`，但它们不算 `-ext`：GnuCOBOL 不取 `X.copy`。
@@ -498,14 +500,26 @@ GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 - 对 `-ext` 只说 "Add default file extension"（GnuCOBOL 3.2 手册的 2.1.8）。
 - 在 Linux 上，cobc 3.2.0 也与指南一样先试 `.CPY` 再试 `.cpy`。
 
-**名字的大小写。** GnuCOBOL 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
+**名字的大小写。** GnuCOBOL 和 Micro Focus 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
 
-- `platform = "unix"`：整个名字区分大小写，扩展名也是。`COPY x` 找不到 `X.cpy`。
+- `platform = "unix"`：整个名字区分大小写，扩展名也是。默认情况下 `COPY x` 找不到 `X.cpy`；使用 Micro Focus 时，除非 `COPYEXT` 列出，`COPY X` 也找不到 `X.CPY`。
 - `platform = "windows"`：不区分大小写，与那里的文件系统相同。
 - 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。
-- 依据：cobc 3.2.0，Linux，2026-12-19，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
+- 其他方言比较名字时不区分大小写。
 
-其他方言比较名字时不区分大小写。
+GnuCOBOL 的依据：
+
+- cobc 3.2.0，Linux，2026-12-19，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
+
+Micro Focus 的依据：
+
+- COPYEXT 说，对于从大型机迁移来的程序，要设定"大写的和小写的扩展名"，"仅限 UNIX"（Visual COBOL 11.0 的 HRCDRHCDIR27），所以在 UNIX 上名字区分大小写。
+- 它在 UNIX 上的默认值是 `,cbl,cpy`，即小写的扩展名（HRCDRHCDIR27；Server Express 4.0 SP2 的 cyadir）。
+
+**FOLD-COPY-NAME。** 使用 Micro Focus 时，`FOLD-COPY-NAME"UPPER"` 或 `"LOWER"` 在查找之前把副本名和库名转换成该大小写，无论写成单词还是字面量；默认是 `NOFOLD-COPY-NAME`（Visual COBOL 11.0 的 HRCDRHCDIR3G；Server Express 4.0 SP2 的 cyadir）。
+
+- 不带连字符的 `FOLDCOPYNAME` 也可以。
+- 大型机方言的 `DIALECT` 设定 `FOLDCOPYNAME"UPPER"`；`DIALECT"MF"` 设定 `NOFOLDCOPYNAME`（HRCDRHCDIRB0 起；HRCDRHCDIRB7）。
 
 **库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样指明文件夹，只查找这些文件夹。没有指明任何文件夹时，这个 `COPY` 就是错误。
 
@@ -2819,8 +2833,9 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 
 扩展文件映射器 Mfextmap（Enterprise Developer 11.0 的 BKFHFHNAMEU003、BKFHFHNAMES016 至 BKFHFHNAMES019，示例 HHFLCHNAME04；Visual COBOL 没有这些页面）在运行时配置含有 `set environment_mapper=TRUE` 时读取（HRRTRHRTCF06；默认为 FALSE；运行时配置见下文）。
 
-- 设置了 MFEXTMAP 时在其目录中查找 `mfextmap.dat`，否则先在当前目录、再在 COBDIR 中查找；没有该文件时只看环境变量。
-- 它的每一行是一个分配名，后面是物理名，含空格时放在引号中；在上述映射中，它的名字算作环境变量。
+- 在哪里找 `mfextmap.dat`（BKFHFHNAMES017）：设置了 MFEXTMAP 时，在它的每个目录中找，第一个有该文件的目录给出条目；都没有时只看环境变量。没有 MFEXTMAP 时：先当前目录，再 COBDIR 的每个目录。
+- 多条路径：MFEXTMAP 和 COBDIR 都可以有多条（"Both MFEXTMAP and COBDIR can have multiple paths defined"，BKFHFHNAMES017 和 Net Express 5.1 fhname 的 Mapper File Location），用 `;` 分隔，即 Windows 上 COBDIR 的形式（`[;] path-name [; path-name ] ...`，Object COBOL 4.1 的 prwrit 1.12）。空路径是当前目录。
+- 它的每一行是一个分配名，后面是物理名，含空格时放在引号中（BKFHFHNAMES016）；在上述映射中，它的名字算作环境变量。
 - 该调节项只用于原生 COBOL（HRRTRHRTCF06），所以解释器和原生代码读取映射器，Java 不读取。
 
 会被拒绝并说明理由的有：
@@ -2828,7 +2843,6 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 - UNIX 上的映射器，因为 MFEXTMAP 只出现在 Windows 的环境变量中（HRENRHENVV01），不在 UNIX 的环境变量中（BKCYCYAENV），Object COBOL 4.1 也说 UNIX 上没有它；平台未知时的映射器。
 - `mfextmap.dat` 和环境变量给出不同值的名字，或者只有大小写不同才匹配的名字，因为没有页面说明哪个优先。
 - 物理名后面的选项，例如 `(printer)`，没有页面说明。
-- 含多条路径的 MFEXTMAP。
 
 `cobaltite-runtime` 的测试 `external_file_mapper` 固定了这些行为。
 
@@ -2838,6 +2852,13 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 - 在 UNIX 上值也可以放在引号中：虽然只有 BKFHFHNAMES005 的 Windows 示例有引号，但 HRRTRHRTCF11 没有指明平台；以前仅凭该示例而拒绝了它们。
 
 `cobaltite-runtime` 的测试 `filename_mapping_of_micro_focus` 和 `quotes_and_escapes_of_the_configuration` 固定了这些行为；解释器、原生代码和 Java 都这样做，Java 使用默认的引号，因为它不读取配置（见下文）。
+
+查过而没有说明的（2026-12-19）：Server Express 1.0 至 5.1、Net Express 3.0 至 5.1 WrapPack 1 和 Server Express 5.1 WrapPack 2 的 fhname，Object COBOL 4.1（fhname 2.3 和 2.3.5，pradva 2.4，prwrit 1.12），Enterprise Developer 3.0 至 11.0（BKFHFHNAMEU002、BKFHFHNAMES016 至 BKFHFHNAMES019、HRLHLHPDF209、HRLHLHCLANU005、HRRTRHRTCF06），Enterprise Developer 11.0 的英文 File Handling 页面，Server Express 4.0 SP2 的 cyaenv 和 cyconf，以及 Personal COBOL 1.1（1996）的示例和 `oocobol.err`：
+
+- `ASSIGN TO EXTERNAL` 的字用于 `dd_` 时的大小写：HRLHLHCLANU005 说 COBOL 字中小写等于大写，没有常量时外部名转为大写，但没有列出 external-file-reference；没有页面说明 `dd_` 得到的大小写。Cobaltite 按大写取这个字。
+- 带分隔符的名字的最后一个元素以 `$` 开头且没有变量映射它：各 fhname 都说该元素与 "the first slash" 一起去掉，而没有说明它是最后一个元素时剩下什么。
+- 映射器与环境变量给出不同值，以及仅大小写不同才匹配的名字：fhname 的 Mapper File Location 和 BKFHFHNAMES017 说没有文件时只看环境变量，BKFHFHNAMEU002 把映射器的条目叫作扩展环境变量，但没有页面说明两者都有这个名字时哪个优先。
+- 物理名后面的选项：BKFHFHNAMES016 和 Net Express 5.1 fhname 的 Mapper File Structure 给出 `myfile "my file name(printer)"` 作为文件处理器选项的位置，但这些版本的页面都没有说明有哪些选项、各做什么。
 
 ### Micro Focus 的设备名
 

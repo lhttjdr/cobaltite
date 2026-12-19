@@ -11,11 +11,15 @@ use crate::targets::Target;
 
 /// A node in a syntax tree. A tree node holds either a node marker
 /// ([`Data::Start`]), a token, or a water marker ([`Data::InWater`]).
+///
+/// A tree is made for each token, so it is kept small: 80 bytes (test `tree_is_small`).
 pub struct Tree {
     data: Data,
     children: RefCell<Vec<Rc<Tree>>>,
-    parent: RefCell<Weak<Tree>>,
-    child_index: Cell<isize>,
+    /// A `Cell`, not a `RefCell`: see [`Tree::parent`].
+    parent: Cell<Weak<Tree>>,
+    /// Beside `is_applied` and `access`, in one word.
+    child_index: Cell<i32>,
     is_applied: Cell<bool>,
     copybook: OnceCell<Box<PathBuf>>,
     access: Cell<Option<Access>>,
@@ -26,7 +30,7 @@ impl Tree {
         Rc::new(Tree {
             data,
             children: RefCell::new(Vec::new()),
-            parent: RefCell::new(Weak::new()),
+            parent: Cell::new(Weak::new()),
             child_index: Cell::new(-1),
             is_applied: Cell::new(false),
             copybook: OnceCell::new(),
@@ -116,17 +120,17 @@ impl Tree {
 
     pub fn add_child(self: &Rc<Self>, child: Rc<Tree>) {
         let mut children = self.children.borrow_mut();
-        child.child_index.set(children.len() as isize);
-        *child.parent.borrow_mut() = Rc::downgrade(self);
+        child.child_index.set(index_of(children.len()));
+        child.parent.set(Rc::downgrade(self));
         children.push(child);
     }
 
     pub fn insert_child(self: &Rc<Self>, index: usize, child: Rc<Tree>) {
         let mut children = self.children.borrow_mut();
-        *child.parent.borrow_mut() = Rc::downgrade(self);
+        child.parent.set(Rc::downgrade(self));
         children.insert(index, child);
         for (i, c) in children.iter().enumerate().skip(index) {
-            c.child_index.set(i as isize);
+            c.child_index.set(index_of(i));
         }
     }
 
@@ -134,9 +138,9 @@ impl Tree {
         let mut children = self.children.borrow_mut();
         let child = children.remove(index);
         child.child_index.set(-1);
-        *child.parent.borrow_mut() = Weak::new();
+        child.parent.set(Weak::new());
         for (i, c) in children.iter().enumerate().skip(index) {
-            c.child_index.set(i as isize);
+            c.child_index.set(index_of(i));
         }
         child
     }
@@ -164,11 +168,15 @@ impl Tree {
     }
 
     pub fn parent(&self) -> Option<Rc<Tree>> {
-        self.parent.borrow().upgrade()
+        // Taken out and put back: a `Weak` is not `Copy`, and nothing runs in between.
+        let parent = self.parent.take();
+        let up = parent.upgrade();
+        self.parent.set(parent);
+        up
     }
 
     pub fn child_index(&self) -> isize {
-        self.child_index.get()
+        self.child_index.get() as isize
     }
 
     pub fn root(self: &Rc<Self>) -> Rc<Tree> {
@@ -415,6 +423,9 @@ impl TreeBuilder {
 
     fn up(&mut self) {
         let tree = self.parts.pop().expect("unbalanced tree markers");
+        // The node is done: no more children come to it. Its list gives back the room it took for
+        // the children it never got (a `Vec` grown by pushing takes up to twice the size).
+        tree.children.borrow_mut().shrink_to_fit();
         if self.parts.is_empty() {
             self.trees.push(tree);
         }
@@ -514,5 +525,44 @@ impl crate::sources::Source for TreeSource {
 
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
+    }
+}
+
+/// The place of a child among the children of its node. A node with more than `i32::MAX`
+/// children does not fit in memory as trees here are.
+fn index_of(i: usize) -> i32 {
+    i32::try_from(i).expect("fewer children than i32::MAX")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::{Position, Token};
+
+    /// One tree is made for each token, so its size is most of what a tree takes: 80 bytes, not
+    /// the 96 it took with the parent in a `RefCell` and the place among the children in an `isize`.
+    #[test]
+    fn tree_is_small() {
+        assert!(std::mem::size_of::<Tree>() <= 80, "{}", std::mem::size_of::<Tree>());
+    }
+
+    /// The parent, and the place among the children, are kept as before, also after a child is
+    /// put in front of others or taken away.
+    #[test]
+    fn parent_and_place() {
+        let p = Position::new(None, 1, 1, 1);
+        let leaf = |s: &str| Tree::new(Data::Token(Token::new(s, p.clone(), p.clone(), &[])));
+        let root = Tree::new(Data::InWater);
+        let (a, b, c) = (leaf("a"), leaf("b"), leaf("c"));
+        root.add_child(a.clone());
+        root.add_child(c.clone());
+        root.insert_child(1, b.clone());
+        assert_eq!((a.child_index(), b.child_index(), c.child_index()), (0, 1, 2));
+        assert!(b.parent().is_some_and(|r| Rc::ptr_eq(&r, &root)));
+        assert!(b.parent().is_some(), "parent() leaves it in place");
+        let gone = root.remove_child(0);
+        assert!(Rc::ptr_eq(&gone, &a) && a.parent().is_none() && a.child_index() == -1);
+        assert_eq!((b.child_index(), c.child_index()), (0, 1));
+        assert!(root.parent().is_none());
     }
 }

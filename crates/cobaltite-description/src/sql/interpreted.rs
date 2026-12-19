@@ -40,6 +40,13 @@ impl Interpreted {
 }
 
 impl Database for Interpreted {
+    /// The connection is that of the database of `[database]`; without one, only blocks without SQL run here, so there is none to choose.
+    fn at(&mut self, connection: &str) {
+        if let Some(inner) = self.inner.as_mut() {
+            inner.at(connection);
+        }
+    }
+
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
         self.inner()?.connect(user, password, using)
     }

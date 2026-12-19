@@ -26,26 +26,6 @@ the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) ho
 
 Their local patches (A), which they offer as pull requests with tests:
 
-- A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
-  "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
-  - The case of the word of `ASSIGN TO EXTERNAL`: taken in upper case, as the word is in the source, for
-    `dd_`; no page tells whether MF keeps the case as written.
-  - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
-    what is left, so it is refused.
-  - COBDATA, Mfextmap and the run-time configuration (COBCONFIG and its default location, the 53 tuners of
-    HRRTRHRTCF02, `setenv`, quotes on every platform): done (compatibility.md). Open: the mapper against the
-    environment with other values, and names matching only in another case (no page tells which wins: refused);
-    MFEXTMAP and COBDIR with several paths (refused); options such as `(printer)` after the physical name
-    (refused); the 11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
-  - Tuners, checked on 2026-12-19 in ED 11.0 HRRTRHRTCF01 to HRRTRHRTCF1U and the GUID pages of HRRTRHRTCF02, SX
-    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 38 not done is decided in compatibility.md,
-    and `device_name_detection` with the device names, `mainframe_floating_point` with MAINFRAME_FLOATING_POINT
-    and `command_line_accept` are done there. The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
-    not told (refused); a date which is not one in some month, and a warp in part dynamic, are not told of
-    (refused). The value of a data
-    item with spaces without quotes is still refused: no page tells what it is (BKFHFHNAMES002, 004, 005,
-    HRCLRHCALL0A, SX 4.0 SP2 cyaenv, OC 4.1). A literal with spaces is kept (BKFHFHNAMES004).
-
 From a comparison with their own tools (C), to look at:
 
 - C6. Memory: about 1.1 KB for each word after COPY (200 copies of a 150-line copybook, 578,000 words: 625 MB).
@@ -62,9 +42,20 @@ From a comparison with their own tools (C), to look at:
   1. Done: LAND and WATER without copying the token, in a `Cell` on it, as `skipped` is (`Token::with_island` in
      `data.rs`). Peak heap 717.3 MB → 656.6 MB (RSS 775.6 MB → 709.9 MB; heaptrack peak RSS 824.5 MB → 755.5 MB).
      `parse_speed generate-copies` and `time copies` added.
-  2. Compact positions in `Range`/`Position` (each now about 48 B, with a resource and columns). Needs golden full.
-  3. Slimmer leaves of the tree: waits for the results of 1, 2 and 4.
-  4. `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all`.
+  2. Done: compact positions; a `Position` is 24 B, not 48, as the file and the columns of the line are
+     in a shared `Rc<Place>` (the columns only where they differ, for tabs). Peak heap 633.8 MB → 564.5 MB
+     (RSS 688.4 MB → 625.0 MB). Golden full passed (test `position_is_small`).
+  3. Done: slimmer leaves; a `Tree`, one for each token, is 80 B, not 96: the parent in a `Cell`, not a
+     `RefCell`, and the place among the children an `i32` beside the two flags. Peak heap 564.5 MB → 537.4 MB
+     (RSS 625.0 MB → 598.5 MB). Golden full passed (tests `tree_is_small`, `parent_and_place`).
+  4. Done: `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all` (the `Vec`
+     of the source gives back its spare room). Peak heap 656.6 MB → 633.8 MB (RSS 709.9 MB → 688.4 MB).
+
+  After all four: peak heap 717.3 MB → 537.4 MB (−25%), RSS 775.6 MB → 598.5 MB, about 0.93 KB a word.
+
+  Next, first: measure the peak on a program of real size, the size of the programs of the project of the
+  feedback, not 200 copies of one copybook. Go on only if that does not fit. The largest part left then is the
+  tokens of the lines, split and joined (`subtoken`, `from_parts`).
 
   The time of 3 to 17 s, over 120 s for 443 KB, was from `EXEC` statements without `END-EXEC`: fixed, now linear
   (see compatibility.md).
@@ -87,8 +78,6 @@ Pro*COBOL from the references is executed yet.
    them (keys of a Dictionary). The manual says a collection sends "equal" (OO Programming with Object COBOL 7.1;
    clbase0t, clbase0x; collectn.cbl and valueset.cbl of Personal COBOL 1.1), so `includes`, `occurrencesOf`, `remove`,
    `keyAtData` and the others are to send it. No test pins the refusal.
-5. Defect: the Java test `pointers` `allocate_and_free` fails now and then under load ("address is that of storage
-   which is gone", batch 80); it passes alone. Find the cause.
 
 ## Pro*COBOL
 
@@ -169,23 +158,16 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts
     into the tables. Each unit is a commit with tests in apps/cobaltite-cli/tests/oracle naming the manual
     page, in this order (units 1, a subquery as the table which the compiler cannot judge, 2, `FORCE`
-    and `COMMENT`, 3, a block which gives back NULL, 4, `CALL ... INTO`, 5, `FOR UPDATE` and `CURRENT OF`, 6, `RETURNING`, and 7, scrollable cursors and `FETCH` other
-    than `NEXT` (with the crate `oracle` 0.6.3 vendored in vendor/oracle for `dpiStmt_scroll`), are done:
+    and `COMMENT`, 3, a block which gives back NULL, 4, `CALL ... INTO`, 5, `FOR UPDATE` and `CURRENT OF`, 6, `RETURNING`, 7, scrollable cursors and `FETCH` other
+    than `NEXT` (with the crate `oracle` 0.6.3 vendored in vendor/oracle for `dpiStmt_scroll`), and 8,
+    columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
-    (crates/cobaltite-description/src/sql/to_database.rs) still refuses:
-    (8) columns of dates, times and LOBs; (9) `AT` and runtime contexts; later the large
-    ones: (10) host tables, (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles and `EXEC SQL VAR`.
+    (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
+    ones: (10) host tables other than in `FETCH`, such as a host table as an OUT parameter of PL/SQL
+    (sample 9, CALLDEMO.GET_EMPLOYEES, G 6-24ff.), (11) descriptors, `DESCRIBE` and the SQLDA, (12)
+    handles, and `EXEC SQL VAR` for sending RAW, ROWID, NUMBER, VARNUM, DATE and BOOLEAN. `FETCH` into
+    host tables and into `EXEC SQL VAR` host variables are done (d66ea9089).
     Java is item 39, the interpreter of PL/SQL item 40.
-
-38. PL/SQL blocks by version. Done on branch plsql-versions: what an anonymous block cannot have, and
-    `later_plsql` in crates/cobaltite-grammars/src/pro_cobol.rs (8.1.5 to 23, each with a test naming its
-    page). Left:
-    - the docs (en/zh/ja) and the version table of compatibility.md;
-    - compare the PL/SQL User's Guide 2.3 (reference/oracle/plsql-users-guide-2.3, for Pro\*COBOL 1.8)
-      with the additions of 8.0.5;
-    - the comment at `plsql_reserved` says 20 has no PL/SQL Language Reference, which is wrong
-      (docs.oracle.com/cd/F32587_01/lnpls): check its Table D-1;
-    - then move items 38 and 41 into the docs.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
     get a second implementation in the Java runtime (`CobolSql.java`, `CobolDescription.java`).
@@ -220,7 +202,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
       - the blocks of the interpreter of PL/SQL, #40 (1).
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
-    item 37). Units 1 to 3 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
+    item 37). Units 1 to 5 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
     (labels, declarations, assignments, NULL), Oracle NUMBER (read/write, 40 base-100 digits),
     compile-time checks and run-time of these with Oracle 26ai messages (Help line), the shared cases
     in crates/cobaltite-plsql/tests/cases/*.toml checked against Oracle Free 23.26, `[database] plsql =
@@ -241,18 +223,15 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
     three: weeks.
 
-41. PL/SQL which the grammar of blocks does not have yet. Of the seven rules of this item, one is
-    left, and one case of conditional compilation (`q'...'` is refused in every mode, as no guide of
-    Pro\*COBOL says how it is read: crates/cobaltite-semantics/src/pro_cobol.rs, `Q_QUOTES`):
-    - 12.2 the clauses of the JSON functions in expressions (2-46 of the Language Reference 12.2), by
-      the SQL Language Reference 12.2, one rule in SQL.kg for SQL and PL/SQL; changes of later releases
-      by version. JSON_VALUE, JSON_QUERY and JSON_EXISTS first, then JSON_TABLE and the others; 2-46
-      forbids JSON_ARRAYAGG, JSON_OBJECTAGG, JSON_TABLE and JSON_TEXTCONTAINS in PL/SQL expressions.
-      The img_text pages of the JSON diagrams of the SQL Language Reference (12.1 to 26) are not in
-      reference/oracle yet.
-    - Micro Focus: `$IF` of PL/SQL in column 1 of a block is taken as a directive of Micro Focus, as
-      the directive stage comes before EXEC SQL is known. Pro\*COBOL precompiles first, so for it the
-      line is PL/SQL. Indented, it is PL/SQL here too. 由 1f 处理 (session koopa-rs-1f).
+41. PL/SQL which the grammar of blocks does not have yet: the other SQL/JSON functions. Done are the
+    refusal of `q'...'` (input.md) and the rules of JSON_VALUE, JSON_QUERY and JSON_EXISTS
+    (compatibility-notes.md, note 18). Left:
+    - The other SQL/JSON functions and conditions: JSON_TABLE, JSON_OBJECT, JSON_ARRAY, JSON_ARRAYAGG,
+      JSON_OBJECTAGG, JSON_SERIALIZE, JSON_TRANSFORM, IS JSON, JSON_EQUAL, JSON_TEXTCONTAINS, by the
+      diagrams in reference/oracle/sql-img-text-12.1 to 26. In PL/SQL expressions, report what 2-46 of the
+      PL/SQL Language Reference 12.2 forbids: JSON_ARRAYAGG, JSON_OBJAGG (JSON_OBJECTAGG from 18),
+      JSON_TABLE and JSON_TEXTCONTAINS; 18 adds JSON_EQUAL, 21 JSON_DATAGUIDE, JSON_MERGEPATCH and
+      JSON_TRANSFORM (3-46 of 21).
 
 ## Versions of dialects
 
@@ -332,17 +311,12 @@ Still open:
 
 ## Case of the names of copybooks
 
-Micro Focus and IBM compare the names of copybooks without case here, but their pages say
-otherwise for UNIX. Decide by the platform of the rules (see [semantic-rules.md](semantic-rules.md)),
-not by the host, so that tests can pin both, as for GnuCOBOL (see compatibility.md, "Case of
-names").
+IBM compares the names of copybooks without case here and takes any extension of them; in the
+z/OS UNIX shell its guide says otherwise. Decide by the platform of the rules (see
+[semantic-rules.md](semantic-rules.md)), as for GnuCOBOL and Micro Focus (see compatibility.md,
+"Case of names").
 
-- Micro Focus: `FOLD-COPY-NAME"UPPER"` or `"LOWER"`, by default `NOFOLD-COPY-NAME`, folds the
-  names of texts and libraries, words and literals (HRCDRHCDIR3G). The `DIALECT` sets of the
-  mainframe dialects include `FOLDCOPYNAME"UPPER"` (options.rs).
-  - Names match in their case on UNIX: COPYEXT tells to set "both upper and lower case
-    extensions" for programs from the mainframe, "UNIX only" (HRCDRHCDIR27).
-- IBM, in the z/OS UNIX shell (Enterprise COBOL 6.4 Programming Guide):
+- IBM, Enterprise COBOL 6.4 Programming Guide:
   - "User-defined words are folded to uppercase. Literals are not folded. Because UNIX is case
     sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"
     (p. 440).
@@ -416,6 +390,16 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 - Always parsed again are the sentences with tokens which `REPLACING` puts in more than
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
+- A red-green tree, for parsing again while the user types, decided only when that is the goal (2026-12-19).
+  - What it is: a "green" tree holds the content and the width of each node, not where it is; a "red" tree
+    over it gives the positions when asked. After a change only the path to the change is built again, the
+    rest is used as it is (Roslyn of C#, `rowan` of rust-analyzer).
+  - With hash-consing, equal subtrees are one, as the same copybook in many programs of a project.
+  - Memory alone is no reason for it: within one program a copybook is mostly copied once, and with
+    `REPLACING` the copies differ; the leaves are already 80 bytes (C6 of the feedback, (c)2 and (c)3); and the
+    largest part left, the tokens and `ProgramArea`, is not in the tree. First measure as C6 says.
+  - Cost: the API of the tree, the XPath queries, finding a node by position in the language server, and
+    the output of `kept` and the golden files would all change.
 
 ## Coverage and debugging
 

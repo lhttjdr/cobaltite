@@ -11,18 +11,35 @@ use crate::{Cell, Value};
 
 pub struct Oracle {
     default: Option<String>,
-    connection: Option<Connection>,
-    cursors: HashMap<String, ResultSet<'static, Row>>,
+    /// The connections, each a session of its own, by their names (see [`Database::at`]).
+    connections: HashMap<String, Connection>,
+    /// That of the statements now.
+    current: String,
+    /// The open cursors, with the name of the connection where each was opened.
+    cursors: HashMap<String, (String, ResultSet<'static, Row>)>,
 }
 
 impl Oracle {
     pub fn new(default: Option<String>) -> Oracle {
-        Oracle { default, connection: None, cursors: HashMap::new() }
+        Oracle { default, connections: HashMap::new(), current: String::new(), cursors: HashMap::new() }
     }
 
     fn connection(&self) -> Answered<&Connection> {
         // As the database says when a statement is executed without a connection.
-        self.connection.as_ref().ok_or_else(|| Failed::Database { code: 1012, message: "ORA-01012: not logged on".into() })
+        self.connections.get(&self.current).ok_or_else(|| Failed::Database { code: 1012, message: "ORA-01012: not logged on".into() })
+    }
+
+    fn cursor(&mut self, cursor: &str) -> Answered<&mut ResultSet<'static, Row>> {
+        match self.cursors.get_mut(cursor) {
+            Some((_, rows)) => Ok(rows),
+            None => Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() }),
+        }
+    }
+
+    /// Those of the connection now, which end with it.
+    fn forget_cursors(&mut self) {
+        let current = &self.current;
+        self.cursors.retain(|_, (at, _)| at != current);
     }
 }
 
@@ -55,21 +72,35 @@ fn cell(row: &Row, i: usize) -> Answered<Cell> {
                 None => Err(Failed::Refused(format!("the number {text} of the column {} of a row is no NUMBER of Oracle (SQL Language Reference 23, 2-12)", i + 1))),
             }
         }
-        OracleType::Varchar2(_) | OracleType::NVarchar2(_) | OracleType::Char(_) | OracleType::NChar(_) | OracleType::Long | OracleType::Rowid => {
-            Ok(Cell::Value(Value::Text(v.get().map_err(failed)?)))
-        }
-        OracleType::Raw(_) | OracleType::LongRaw => Ok(Cell::Value(Value::Bytes(v.get().map_err(failed)?))),
-        // A DATE and the others become a text by the formats of NLS of the session, which are not
-        // done here yet.
+        // A CLOB and an NCLOB come whole, as the crate fetches them as LONG: their text, which is cut
+        // to its host variable as any text is (4-19).
+        OracleType::Varchar2(_)
+        | OracleType::NVarchar2(_)
+        | OracleType::Char(_)
+        | OracleType::NChar(_)
+        | OracleType::Long
+        | OracleType::Rowid
+        | OracleType::CLOB
+        | OracleType::NCLOB => Ok(Cell::Value(Value::Text(v.get().map_err(failed)?))),
+        // TRUE or FALSE of Oracle 23, which a PIC 9 or a PIC X host variable gets (Pro*COBOL
+        // Programmer's Guide 23, 5.4).
+        OracleType::Boolean => Ok(Cell::Boolean(v.get().map_err(failed)?)),
+        // Dates, times, intervals, RAW and BLOB are defined as texts (`open`), so that the database
+        // converts them as it does for a character host variable; these are the rest.
         other => Err(Failed::Refused(format!("not supported with a database yet: the column {} of the type {other}; TO_CHAR makes it a text", i + 1))),
     }
 }
 
 impl Database for Oracle {
+    fn at(&mut self, connection: &str) {
+        connection.clone_into(&mut self.current);
+    }
+
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
-        let at = using.or(self.default.as_deref()).unwrap_or_default();
-        self.cursors.clear();
-        self.connection = Some(Connection::connect(user, password, at).map_err(failed)?);
+        let at = using.or(self.default.as_deref()).unwrap_or_default().to_string();
+        self.forget_cursors();
+        let c = Connection::connect(user, password, &at).map_err(failed)?;
+        self.connections.insert(self.current.clone(), c);
         Ok(())
     }
 
@@ -116,19 +147,36 @@ impl Database for Oracle {
         if scrollable {
             builder.scrollable();
         }
+        // A date, a time, an interval, RAW or a BLOB into a character host variable: Oracle
+        // converts it to characters, a DATE and the others with the NLS formats of the session
+        // (Pro*COBOL Programmer's Guide 10.2, 4-36, "Explicit Control Over DATE String Format";
+        // 23, 4.12), RAW and LONG RAW as hexadecimal characters (23, 4.13.5). Defining the columns
+        // as texts makes the database do that conversion; a BLOB has none to characters (SQL
+        // Language Reference 23, Table 2-9), so the database refuses it. LONG RAW is defined as
+        // LONG, whose buffer grows with it, as it can be longer than a VARCHAR2.
+        builder.define(|_, t| match t {
+            OracleType::Date
+            | OracleType::Timestamp(_)
+            | OracleType::TimestampTZ(_)
+            | OracleType::TimestampLTZ(_)
+            | OracleType::IntervalDS(..)
+            | OracleType::IntervalYM(_)
+            | OracleType::BLOB
+            | OracleType::Raw(_) => Some(OracleType::Varchar2(4000)),
+            OracleType::LongRaw => Some(OracleType::Long),
+            _ => None,
+        });
         let statement = builder.build().map_err(failed)?;
         let values: Vec<_> = binds.iter().map(bound).collect();
         let pairs: Vec<(&Option<&str>, &OracleType)> = values.iter().map(|(v, t)| (v, t)).collect();
         let params: Vec<&dyn ToSql> = pairs.iter().map(|p| p as &dyn ToSql).collect();
         let rows = statement.into_result_set(&params).map_err(failed)?;
-        self.cursors.insert(cursor.to_string(), rows);
+        self.cursors.insert(cursor.to_string(), (self.current.clone(), rows));
         Ok(())
     }
 
     fn scroll(&mut self, cursor: &str, to: Scroll) -> Answered<Option<(Vec<Cell>, u64)>> {
-        let Some(rows) = self.cursors.get_mut(cursor) else {
-            return Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() });
-        };
+        let rows = self.cursor(cursor)?;
         let offset = |n: i64| i32::try_from(n).map_err(|_| Failed::Refused(format!("not supported: the row {n}, beyond those which OCI can number")));
         // CURRENT is RELATIVE 0 (OCI Programmer's Guide 19c, OCIStmtFetch2).
         let mode = match to {
@@ -154,9 +202,7 @@ impl Database for Oracle {
     }
 
     fn fetch(&mut self, cursor: &str, n: usize) -> Answered<Vec<Vec<Cell>>> {
-        let Some(rows) = self.cursors.get_mut(cursor) else {
-            return Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() });
-        };
+        let rows = self.cursor(cursor)?;
         let mut out = Vec::new();
         while out.len() < n {
             match rows.next() {
@@ -185,8 +231,8 @@ impl Database for Oracle {
     }
 
     fn disconnect(&mut self) -> Answered<()> {
-        self.cursors.clear();
-        match self.connection.take() {
+        self.forget_cursors();
+        match self.connections.remove(&self.current) {
             Some(c) => c.close().map_err(failed),
             None => Ok(()),
         }
