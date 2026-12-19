@@ -202,7 +202,10 @@ interpreter decides what is right, and the tests compare with it.
   interpreter. Refused: a record where a pointer says passed on to such a parameter, as it is not known which storage
   it is in. `ALLOCATE` gives new storage, with zeros or
   what `INITIALIZED` puts there, as a `Cobol.Area` with an address of its own; as in the interpreter a power of 2 is
-  kept for it, of at most 2^30 bytes in all, and without room the pointer gets `NULL`. `FREE` forgets its addresses and
+  kept for it, of at most 2^30 bytes in all, and without room the pointer gets `NULL`. Its characters are one array
+  of Java `char`, made with zeros directly and never copied, so the most (2^30 characters) takes 2 GiB of the heap.
+  Before, zeros were made as a `String` in the middle, three arrays of that size at once (6 GiB), and the Java process
+  of the test which allocates the most was ended by the system under memory pressure (batch 80; todo item 5). `FREE` forgets its addresses and
   makes the pointer `NULL`; an address which `ALLOCATE` did not give ends the program, but for GnuCOBOL nothing happens.
   An argument in a record where a pointer says is shared with the parameter, so that it is gone for the program called
   when that storage is freed. `SET ... TO ENTRY` gives a program an address from the same numbers, the same each time,
