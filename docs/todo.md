@@ -53,10 +53,9 @@ Their local patches (A), which they offer as pull requests with tests:
     (refused); the subpaths which COBDATA gives with the RM and ACU dialects (HRENRHENVV01) are not done; the
     11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
   - Tuners, checked on 2026-12-19 in ED 11.0 HRRTRHRTCF01 to HRRTRHRTCF1U and the GUID pages of HRRTRHRTCF02, SX
-    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 41 not done is decided in compatibility.md.
-    Open: device names (`NUL`, `LPT1`, `:CO` ... of HRRTRHRTCF1S) are opened as files, while
-    `device_name_detection=TRUE`, the default, makes them devices; `mainframe_floating_point` and the environment
-    variable MAINFRAME_FLOATING_POINT, which wins over it (HRRTRHRTCF1I, HRCDRHCDIRBD), are not read, so a run
+    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 40 not done is decided in compatibility.md,
+    and `device_name_detection` with the device names is done there. Open: `mainframe_floating_point` and the
+    environment variable MAINFRAME_FLOATING_POINT, which wins over it (HRRTRHRTCF1I, HRCDRHCDIRBD), are not read, so a run
     with either is binary; `command_line_accept` waits for a page which tells what text the first ACCEPT gets.
     The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
     not told (refused); a date which is not one in some month, and a warp in part dynamic, are not told of

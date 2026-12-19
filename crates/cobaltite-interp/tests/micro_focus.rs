@@ -2810,6 +2810,51 @@ fn configuration_run() {
     println!("[[{shown}]]");
 }
 
+/// `device_name_detection` (HRRTRHRTCF1S): TRUE, the default, makes stdout the standard output; FALSE makes it a file
+/// of that name. Each configuration is read by a run of its own, [`device_detection_run`].
+#[test]
+fn device_name_detection() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-devices", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |text: &str| {
+        let file = dir.join("cobconfig");
+        std::fs::write(&file, text).unwrap();
+        let _ = std::fs::remove_file(dir.join("stdout"));
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "device_detection_run", "--ignored", "--nocapture", "--test-threads=1"])
+            .current_dir(&dir)
+            .env("COBCONFIG", &file)
+            .env_remove("COBDIR")
+            .env_remove("dd_stdout")
+            .env_remove("DD_stdout")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.replace("\r\n", "\n"));
+        let written = std::fs::read_to_string(dir.join("stdout")).ok().map(|s| s.replace("\r\n", "\n"));
+        (shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr))), written)
+    };
+    assert_eq!(run(""), ("dev\nshown".to_string(), None));
+    assert_eq!(run("set device_name_detection=TRUE\n"), ("dev\nshown".to_string(), None));
+    assert_eq!(run("set device_name_detection=FALSE\n"), ("shown".to_string(), Some("dev\n".to_string())));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The run of [`device_name_detection`]: between `[[` and `]]` what the program writes to the standard output.
+#[test]
+#[ignore]
+fn device_detection_run() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                  SELECT F ASSIGN TO 'stdout' ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
+                  01 A PIC X(3).\nPROCEDURE DIVISION.\nOPEN OUTPUT F WRITE A FROM 'dev' CLOSE F DISPLAY 'shown'.\n";
+    let mut out = Vec::new();
+    let shown = match run(&lowered_on(source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()) {
+        Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
+        Err(e) => e.to_string(),
+    };
+    println!("[[{shown}]]");
+}
+
 /// Free format with the rules of Micro Focus on a platform (`platform` of the rules).
 fn lowered_on(source: &str, platform: Option<cobaltite_rules::Platform>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
@@ -2871,6 +2916,104 @@ fn variables_hold_paths_for_micro_focus() {
     let shown = shown(lowered_on(source, None));
     assert!(shown.contains("not supported: the file MFVARDIR/x, which is MFVARDIR/x on Windows and"), "{shown}");
     assert!(shown.contains(cobaltite_rules::Platform::HOW_TO_SET), "{shown}");
+}
+
+/// A program with files of `select` and `fd`, run on a platform with `input`: what it writes to the standard output,
+/// and to the standard error, or the error which stops it, after the output.
+fn on_devices(platform: Option<cobaltite_rules::Platform>, select: &str, fd: &str, procedure: &str, input: &str) -> (String, String) {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}\n\
+         DATA DIVISION.\nFILE SECTION.\n{fd}\nWORKING-STORAGE SECTION.\n01 A PIC X(5).\n01 S PIC XX.\nPROCEDURE DIVISION.\n{procedure}\n"
+    );
+    let programs = lowered_on(&source, platform).unwrap();
+    let (mut out, mut errors) = (Vec::new(), Vec::new());
+    let mut input = input.as_bytes();
+    let world = cobaltite_interp::World {
+        input: &mut input,
+        out: &mut out,
+        errors: &mut errors,
+        now: &cobaltite_interp::now,
+        switches: Vec::new(),
+        arguments: Vec::new(),
+        debugging: false,
+        mcs: None,
+        described: None,
+        terminal: None,
+    };
+    if let Err(Failure::Program { text, .. }) = cobaltite_interp::run_in(&programs, world) {
+        out.extend(text.bytes());
+    }
+    let text = |bytes: Vec<u8>| String::from_utf8(bytes).unwrap().replace("\r\n", "\n");
+    (text(out), text(errors))
+}
+
+/// Device names of Micro Focus, with `device_name_detection` TRUE, its default (HRRTRHRTCF1S). On UNIX :CI: and stdin
+/// are the standard input, :CO: and stdout the standard output, :CE: and stderr the standard error, in their case
+/// (15.2.1 of prdevc, Server Express 4.0 SP2); on Windows also RDR, :CO, ERR, CON for the console, NUL and :BB to
+/// discard, in any case (Table 14-1 of prdevc, Object COBOL 4.1; デバイス名の割り当て, BKFHFHNAMES011). Sequential and
+/// line sequential files can be on them (16.2.2 of prdevc). Records are read from what ACCEPT reads, a line at a
+/// time, so that ACCEPT gets the next one, and written in order with what DISPLAY writes. Printers and ports are
+/// refused, as no page tells what they do.
+#[test]
+fn devices_of_micro_focus() {
+    let unix = Some(cobaltite_rules::Platform::Unix);
+    let windows = Some(cobaltite_rules::Platform::Windows);
+    let lines = |name: &str, file: &str| format!("SELECT {file} ASSIGN TO '{name}' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.");
+    let select = [lines(":CI:", "I"), lines("stdout", "O"), lines(":CE:", "E")].join("\n");
+    let fd = "FD I.\n01 R PIC X(5).\nFD O.\n01 P PIC X(5).\nFD E.\n01 T PIC X(5).";
+    let procedure = "OPEN INPUT I OUTPUT O E READ I ACCEPT A DISPLAY 'D1' WRITE P FROM R DISPLAY A WRITE T FROM 'err'\n\
+                     READ I AT END DISPLAY 'END' END-READ CLOSE I O E DISPLAY S.";
+    assert_eq!(on_devices(unix, &select, fd, procedure, "abc\ndef\n"), ("D1\nabc\ndef  \nEND\n00\n".into(), "err\n".into()));
+    // The same names in another case are refused on UNIX, as 11.0 names them for no platform (HRRTRHRTCF1S).
+    let (shown, _) = on_devices(unix, &lines("STDOUT", "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O.", "");
+    assert!(shown.starts_with("not supported: the file STDOUT, a device by device_name_detection (HRRTRHRTCF1S)"), "{shown}");
+    // LPT1 is a file on UNIX, as PRINTER has it (15.2.3 of prdevc; BKCGCGRMCIS002F004): OPEN INPUT of one not there.
+    let (shown, _) = on_devices(unix, &lines("LPT1", "O"), "FD O.\n01 P PIC X(5).", "OPEN INPUT O DISPLAY S.", "");
+    assert_eq!(shown, "35\n");
+    // Windows: in any case, CON by the mode, NUL discards.
+    let select = [lines("con", "I"), lines("CON:", "O"), lines("err:", "E"), lines("nul", "N")].join("\n");
+    let fd = "FD I.\n01 R PIC X(5).\nFD O.\n01 P PIC X(5).\nFD E.\n01 T PIC X(5).\nFD N.\n01 Q PIC X(5).";
+    let procedure = "OPEN INPUT I OUTPUT O E N READ I WRITE P FROM R WRITE Q FROM 'gone' WRITE T FROM 'e' CLOSE I O E N.";
+    assert_eq!(on_devices(windows, &select, fd, procedure, "xy\n"), ("xy\n".into(), "e\n".into()));
+    for (name, page) in [("LPT1", "printer"), ("prn", "printer"), ("COM1:", "communications port"), ("AUX", "communications port"), ("PUN", "auxiliary")] {
+        let (shown, _) = on_devices(windows, &lines(name, "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O.", "");
+        assert!(shown.starts_with(&format!("not supported: the file {name}, ")) && shown.contains(page), "{shown}");
+    }
+    // Records of the same length, as they are; on the standard input as many bytes as the record has.
+    let select = "SELECT I ASSIGN TO ':CI:' FILE STATUS S.\nSELECT O ASSIGN TO ':CO:' FILE STATUS S.";
+    let fd = "FD I.\n01 R PIC X(3).\nFD O.\n01 P PIC X(3).";
+    let procedure = "OPEN INPUT I OUTPUT O READ I WRITE P FROM R READ I WRITE P FROM R CLOSE I O.";
+    assert_eq!(on_devices(unix, select, fd, procedure, "abcdef"), ("abcdef".into(), String::new()));
+    // What no page tells: I-O, reading the output, files which are not sequential, and headers of records.
+    let refused = |select: &str, fd: &str, procedure: &str, what: &str| {
+        let (shown, _) = on_devices(windows, select, fd, procedure, "");
+        assert!(shown.starts_with("not supported: the file F, ") && shown.contains(what), "{shown}");
+    };
+    refused(&lines("CON", "F"), "FD F.\n01 P PIC X(5).", "OPEN I-O F.", "OPEN I-O of a device");
+    refused(&lines(":CO:", "F"), "FD F.\n01 P PIC X(5).", "OPEN INPUT F.", "reading the standard output");
+    refused(&lines("NUL", "F"), "FD F.\n01 P PIC X(5).", "OPEN INPUT F.", "reading NUL");
+    refused(&lines(":CI:", "F"), "FD F.\n01 P PIC X(5).", "OPEN OUTPUT F.", "writing the standard input");
+    refused(
+        "SELECT F ASSIGN TO ':CO:' ORGANIZATION INDEXED RECORD KEY P FILE STATUS S.",
+        "FD F.\n01 P PIC X(5).",
+        "OPEN OUTPUT F.",
+        "relative or indexed",
+    );
+    refused(
+        "SELECT F ASSIGN TO ':CO:' ORGANIZATION SEQUENTIAL FILE STATUS S.",
+        "FD F RECORD VARYING FROM 1 TO 5.\n01 P PIC X(5).",
+        "OPEN OUTPUT F.",
+        "varying length",
+    );
+    // Where the platform is not known, a name which means something else on the other is refused.
+    let (shown, _) = on_devices(None, &lines("NUL", "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O.", "");
+    assert!(shown.contains(cobaltite_rules::Platform::HOW_TO_SET), "{shown}");
+    let (shown, _) = on_devices(None, &lines(":CO:", "O"), "FD O.\n01 P PIC X(5).", "OPEN OUTPUT O WRITE P FROM 'same' CLOSE O.", "");
+    assert_eq!(shown, "same\n");
+    // SORT: USING the standard input, GIVING the standard output.
+    let select = format!("{}\n{}\nSELECT W ASSIGN TO 'work'.", lines(":CI:", "I"), lines(":CO:", "O"));
+    let fd = "FD I.\n01 R PIC X(5).\nFD O.\n01 P PIC X(5).\nSD W.\n01 K PIC X(5).";
+    assert_eq!(on_devices(unix, &select, fd, "SORT W ON ASCENDING KEY K USING I GIVING O.", "b\nc\na\n").0, "a\nb\nc\n");
 }
 
 /// `__windows` and `__unix`, which Micro Focus defines by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K of
