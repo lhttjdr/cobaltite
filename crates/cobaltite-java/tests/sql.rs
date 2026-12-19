@@ -32,6 +32,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("a_database_for_pro_cobol", "[database] of the description comes with JDBC"),
     ("text_known_in_part", "bytes of a parameter which the description does not have are not tracked through MOVEs in Java"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    ("blocks_of_pl_sql", "host tables set by a block of PL/SQL (`sets` of table elements, #37 unit 10) are not in the Java runtime yet"),
 ];
 
 /// Where the runtime is compiled.
