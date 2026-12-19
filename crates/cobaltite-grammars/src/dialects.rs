@@ -176,10 +176,22 @@ pub struct WordDirectives {
     /// first, the folder of the source or the current one (GUID-FBE3DF53). `None` for its default,
     /// "MF"; DIALECT"RM" sets "RM".
     pub copy_search: Option<&'static str>,
+    /// FOLD-COPY-NAME: converts the text and library names of COPY, words or literals, to this
+    /// case before it looks for the copybook (HRCDRHCDIR3G; cyadir of Server Express 4.0 SP2).
+    /// `None` for NOFOLD-COPY-NAME, its default; the DIALECT sets of the mainframe dialects have
+    /// FOLDCOPYNAME"UPPER".
+    pub fold_copy_name: Option<FoldCase>,
     /// COMS85: the syntax which the standard of 1985 added to the communication module, which
     /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
     /// Server Express 4.0 SP2; cyadir).
     pub coms85: bool,
+}
+
+/// The case to which FOLD-COPY-NAME of Micro Focus converts the names of copybooks.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FoldCase {
+    Upper,
+    Lower,
 }
 
 /// The dialects which FLAG takes (cyadir of Object COBOL 4.1; HRCDRHCDIRB3, B5, B6 and B9 of
@@ -288,9 +300,12 @@ impl std::fmt::Display for Standard85 {
 /// The icons of HRLHLHNOTN; ROCKET is written MF.
 const ICONS: &[&str] = &["ANS85", "OSVS", "VSC2", "COB370", "OS390", "ENT", "XOPEN", "ISO2002", "MF", "NET", "JVM"];
 
-/// The defaults of COPYEXT (HRCDRHCDIR27 of Visual COBOL 11.0).
+/// The defaults of COPYEXT (HRCDRHCDIR27 of Visual COBOL 11.0: "cbl,CPY" on Windows, ",cbl,cpy"
+/// on UNIX, the latter also in cyadir of Server Express 4.0 SP2). On UNIX names match in their
+/// case, which is why programs from the mainframe need "both upper and lower case extensions"
+/// there.
 const WINDOWS_COPYEXT: &str = "CBL,CPY";
-const UNIX_COPYEXT: &str = ",CBL,CPY";
+const UNIX_COPYEXT: &str = ",cbl,cpy";
 
 /// Text kept for as long as the program runs, once for each.
 fn interned(text: &str) -> &'static str {
@@ -357,6 +372,7 @@ impl WordDirectives {
         copy_names: None,
         copy_extensions: None,
         copy_search: None,
+        fold_copy_name: None,
         coms85: false,
     };
 
@@ -480,8 +496,14 @@ impl WordDirectives {
                 ("NOTRUNCCOPY", _) => self.copy_names = None,
                 ("COPYEXT", Some(extensions)) => self.copy_extensions = Some(interned(extensions)),
                 ("COPYSEARCH", Some(search)) => self.copy_search = Some(interned(&search.to_ascii_uppercase())),
+                // FOLD-COPY-NAME"UPPER" or "LOWER"; "FOLDCOPYNAME without the hyphens is recognized
+                // too" (HRCDRHCDIR3G). Its default is NOFOLD-COPY-NAME.
+                ("FOLDCOPYNAME" | "FOLD-COPY-NAME", Some(case)) if case.eq_ignore_ascii_case("UPPER") => self.fold_copy_name = Some(FoldCase::Upper),
+                ("FOLDCOPYNAME" | "FOLD-COPY-NAME", Some(case)) if case.eq_ignore_ascii_case("LOWER") => self.fold_copy_name = Some(FoldCase::Lower),
+                ("NOFOLDCOPYNAME" | "NOFOLD-COPY-NAME", _) => self.fold_copy_name = None,
                 ("DIALECT", Some(dialect)) => {
-                    self = match dialect {
+                    let dialect = dialect.to_ascii_uppercase();
+                    self = match dialect.as_str() {
                         // Its page does not have FLAG (HRCDRHCDIRB7). DIALECT"ROCKET" is its name since 11.0.
                         // Its page leaves MVS, ISO2002 and BS2000 as they are.
                         "MF" | "ROCKET" => WordDirectives {
@@ -498,13 +520,18 @@ impl WordDirectives {
                             None => self,
                         },
                     };
-                    // COPYEXT is not a word directive, but each page of DIALECT sets it (HRCDRHCDIR2P),
-                    // "cbl,CPY," for MF (HRCDRHCDIRB7).
-                    if let Some(extensions) = cobaltite_rules::options::micro_focus_dialect(dialect).and_then(|all| WordDirectives::NONE.set(all).copy_extensions) {
-                        self.copy_extensions = Some(extensions);
+                    // COPYEXT and FOLD-COPY-NAME are not word directives, but each page of DIALECT
+                    // sets them (HRCDRHCDIR2P): COPYEXT"cbl,CPY," for MF (HRCDRHCDIRB7); the
+                    // mainframe dialects FOLDCOPYNAME"UPPER", MF NOFOLDCOPYNAME (HRCDRHCDIRB0 and on).
+                    if let Some(all) = cobaltite_rules::options::micro_focus_dialect(&dialect) {
+                        let options = WordDirectives::NONE.set(all);
+                        if let Some(extensions) = options.copy_extensions {
+                            self.copy_extensions = Some(extensions);
+                        }
+                        self.fold_copy_name = options.fold_copy_name;
                     }
                     // So does DIALECT"RM" set COPYSEARCH"RM" (GUID-FBE3DF53), though it is refused itself.
-                    if dialect.eq_ignore_ascii_case("RM") {
+                    if dialect == "RM" {
                         self.copy_search = Some("RM");
                     }
                 }
@@ -1163,11 +1190,28 @@ impl Dialect {
             return Extensions::Any;
         }
         let list = |text: &str| text.split(',').map(|e| e.trim().to_string()).collect::<Vec<_>>();
+        // Names are compared in their case on UNIX, where COPYEXT tells to set "both upper and
+        // lower case extensions" for programs from the mainframe "(UNIX only)", and without case
+        // on Windows (HRCDRHCDIR27); where the platform is not known, both have to give the same
+        // file. Not the computer this runs on.
         match (self.word_directives.copy_extensions, self.platform) {
-            (Some(text), _) => Extensions::Only(list(text)),
-            (None, Some(Platform::Windows)) => Extensions::Only(list(WINDOWS_COPYEXT)),
-            (None, Some(Platform::Unix)) => Extensions::Only(list(UNIX_COPYEXT)),
+            (Some(text), Some(Platform::Windows)) => Extensions::Only(list(text), NameCase::Ignored),
+            (Some(text), Some(Platform::Unix)) => Extensions::Only(list(text), NameCase::Exact),
+            (Some(text), None) => Extensions::EitherOf { windows: list(text), unix: list(text) },
+            (None, Some(Platform::Windows)) => Extensions::Only(list(WINDOWS_COPYEXT), NameCase::Ignored),
+            (None, Some(Platform::Unix)) => Extensions::Only(list(UNIX_COPYEXT), NameCase::Exact),
             (None, None) => Extensions::EitherOf { windows: list(WINDOWS_COPYEXT), unix: list(UNIX_COPYEXT) },
+        }
+    }
+
+    /// The name of a copybook, or of its library, as FOLD-COPY-NAME of Micro Focus has it looked
+    /// for: converted to upper or lower case, whether it is a word or a literal; as written
+    /// without it (HRCDRHCDIR3G; cyadir of Server Express 4.0 SP2).
+    pub fn fold_copy_name(&self, name: &str) -> String {
+        match self.word_directives.fold_copy_name {
+            Some(FoldCase::Upper) => name.to_uppercase(),
+            Some(FoldCase::Lower) => name.to_lowercase(),
+            None => name.to_string(),
         }
     }
 
@@ -1329,7 +1373,15 @@ impl Dialect {
     /// cannot be the word of an `ADDSYN` or `OVERRIDE`.
     pub fn set_words(&self, text: &str, words: &mut BTreeMap<String, Word>) -> Vec<String> {
         let mut problems = Vec::new();
-        let parts = set_parts(text);
+        // The reserved words are kept in upper case, whatever the case in the quotes.
+        let parts: Vec<SetPart> = set_parts(text)
+            .into_iter()
+            .map(|p| match p {
+                SetPart::Text(t) => SetPart::Text(t.to_ascii_uppercase()),
+                SetPart::Parenthesized(t) => SetPart::Parenthesized(t.to_ascii_uppercase()),
+                other => other,
+            })
+            .collect();
         let is_reserved = |w: &str, words: &BTreeMap<String, Word>| match words.get(w) {
             Some(Word::NotReserved) => false,
             Some(_) => true,
@@ -1932,7 +1984,7 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
             // ALTCOMMENT is its name since Visual COBOL 11.0.
             ("MFCOMMENT" | "ALTCOMMENT", _) => *is = true,
             ("NOMFCOMMENT" | "NOALTCOMMENT", _) => *is = false,
-            ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => *is_free = f == "FREE",
+            ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => *is_free = f.eq_ignore_ascii_case("FREE"),
             // A dialect which is not known is refused by the semantic analysis.
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
                 if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
@@ -2016,8 +2068,8 @@ fn alpha_lit_cont(text: &str, before: bool) -> bool {
             continue;
         }
         match parts.get(i + 1) {
-            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v == "CR" => is = true,
-            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v == "MARGIN" => is = false,
+            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v.eq_ignore_ascii_case("CR") => is = true,
+            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v.eq_ignore_ascii_case("MARGIN") => is = false,
             _ => {}
         }
     }
@@ -2052,9 +2104,9 @@ fn by_switch(directive: &str, text: &str, before: bool) -> bool {
 enum SetPart {
     /// In upper case.
     Name(String),
-    /// Between quotes, in upper case.
+    /// Between quotes, as written: the extensions of COPYEXT tell their case on UNIX (HRCDRHCDIR27).
     Text(String),
-    /// Between parentheses, in upper case.
+    /// Between parentheses, as written.
     Parenthesized(String),
     Equals,
     /// Something else.
@@ -2131,7 +2183,7 @@ fn set_parts(text: &str) -> Vec<SetPart> {
             while i < chars.len() && chars[i] != c {
                 i += 1;
             }
-            parts.push(SetPart::Text(chars[start + 1..i].iter().collect::<String>().trim().to_uppercase()));
+            parts.push(SetPart::Text(chars[start + 1..i].iter().collect::<String>().trim().to_string()));
             i += 1;
         } else if c.is_alphanumeric() {
             while i < chars.len() && (chars[i].is_alphanumeric() || matches!(chars[i], '-' | '_')) {
@@ -2149,7 +2201,7 @@ fn set_parts(text: &str) -> Vec<SetPart> {
                 i += 1;
             }
             let end = if depth == 0 { i - 1 } else { i };
-            parts.push(SetPart::Parenthesized(chars[start + 1..end].iter().collect::<String>().trim().to_uppercase()));
+            parts.push(SetPart::Parenthesized(chars[start + 1..end].iter().collect::<String>().trim().to_string()));
         } else {
             parts.push(SetPart::Other);
         }

@@ -1,7 +1,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use crate::copybooks::{first_listed, only_in_copybook_paths, Extensions, FirstFolder};
+use crate::copybooks::{first_listed, only_in_copybook_paths, Extensions, FirstFolder, NameCase};
 use crate::files::CobolFiles;
 use crate::util::{self, eq_ignore_case, extension_of, name_of, FilenameFilter};
 
@@ -21,23 +21,33 @@ const SQL_INCLUDE_EXTENSIONS: [&str; 5] = [
 #[derive(Clone, Debug)]
 pub struct IsSqlIncludeNamed {
     file_name: String,
+    exact: bool,
 }
 
 impl IsSqlIncludeNamed {
     pub fn new(file_name: impl Into<String>) -> IsSqlIncludeNamed {
-        IsSqlIncludeNamed { file_name: file_name.into() }
+        IsSqlIncludeNamed { file_name: file_name.into(), exact: false }
+    }
+
+    /// The same, names compared as `case` says.
+    fn in_case(file_name: impl Into<String>, case: NameCase) -> IsSqlIncludeNamed {
+        IsSqlIncludeNamed { file_name: file_name.into(), exact: case == NameCase::Exact }
+    }
+
+    fn same(&self, a: &str, b: &str) -> bool {
+        if self.exact { a == b } else { eq_ignore_case(a, b) }
     }
 }
 
 impl FilenameFilter for IsSqlIncludeNamed {
     fn accept(&self, _dir: &Path, name: &str) -> bool {
-        // Exact match (ignoring case).
-        if eq_ignore_case(&self.file_name, name) {
+        // Exact match, or ignoring case.
+        if self.same(&self.file_name, name) {
             return true;
         }
 
         // Base names (without extension) must match.
-        if !eq_ignore_case(name_of(&self.file_name), name_of(name)) {
+        if !self.same(name_of(&self.file_name), name_of(name)) {
             return false;
         }
 
@@ -68,20 +78,22 @@ pub fn locate_sql_include_file(
     source_file: Option<&Path>,
     copybook_paths: Option<&[PathBuf]>,
 ) -> Option<PathBuf> {
-    locate_sql_include_from(text_name, source_file, source_file.and_then(Path::parent), copybook_paths)
+    locate_sql_include_from(text_name, source_file, source_file.and_then(Path::parent), copybook_paths, NameCase::Ignored)
 }
 
-/// As [`locate_sql_include_file`], with `start` in place of the folder of the source file.
+/// As [`locate_sql_include_file`], with `start` in place of the folder of the source file, and
+/// the names compared as `case` says.
 fn locate_sql_include_from(
     text_name: &str,
     source_file: Option<&Path>,
     start: Option<&Path>,
     copybook_paths: Option<&[PathBuf]>,
+    case: NameCase,
 ) -> Option<PathBuf> {
     // A file with just this name comes first: `SQLCA.ANX` of Pro*COBOL is another file than
     // `SQLCA.cpy` (Pro*COBOL Programmer's Guide 10.2, 2-20).
-    let exact = util::and(vec![util::exclude(source_file), Box::new(IsExactlyNamed(text_name.to_string()))]);
-    let named = util::and(vec![util::exclude(source_file), Box::new(IsSqlIncludeNamed::new(text_name))]);
+    let exact = util::and(vec![util::exclude(source_file), Box::new(IsExactlyNamed(text_name.to_string(), case))]);
+    let named = util::and(vec![util::exclude(source_file), Box::new(IsSqlIncludeNamed::in_case(text_name, case))]);
 
     // The folders keep their order; within one the exact name comes first.
     let mut folders = Vec::new();
@@ -137,30 +149,38 @@ fn include_from(
     copybook_paths: Option<&[PathBuf]>,
     extensions: &Extensions,
 ) -> Result<Option<PathBuf>, String> {
-    if *extensions == Extensions::Any || !extension_of(text_name).is_empty() {
-        return Ok(locate_sql_include_from(text_name, source_file, start, copybook_paths));
+    let with_case = |case: NameCase| locate_sql_include_from(text_name, source_file, start, copybook_paths, case);
+    if *extensions == Extensions::Any {
+        return Ok(with_case(NameCase::Ignored));
+    }
+    if !extension_of(text_name).is_empty() {
+        return match extensions {
+            Extensions::Only(_, case) => Ok(with_case(*case)),
+            Extensions::EitherOf { .. } => crate::copybooks::either(Ok(with_case(NameCase::Ignored)), Ok(with_case(NameCase::Exact))),
+            _ => Ok(with_case(NameCase::Ignored)),
+        };
     }
     let mut folders = Vec::new();
     folders.extend(util::offset_path(None, start));
     if let Some(paths) = copybook_paths {
         folders.extend(util::offset_paths(None, paths));
     }
-    let only = |listed: &[String]| first_listed(&folders, text_name, listed, source_file);
+    let only = |listed: &[String], case: NameCase| first_listed(&folders, text_name, listed, source_file, case);
     match extensions {
         Extensions::Any => unreachable!("see above"),
-        Extensions::First(first) => Ok(only(first)?.or_else(|| locate_sql_include_from(text_name, source_file, start, copybook_paths))),
-        Extensions::Only(listed) => only(listed),
-        Extensions::EitherOf { windows, unix } => crate::copybooks::either(only, windows, unix),
+        Extensions::First(first) => Ok(only(first, NameCase::Ignored)?.or_else(|| with_case(NameCase::Ignored))),
+        Extensions::Only(listed, case) => only(listed, *case),
+        Extensions::EitherOf { windows, unix } => crate::copybooks::either(only(windows, NameCase::Ignored), only(unix, NameCase::Exact)),
         Extensions::InEachFolder(listed, case) => crate::copybooks::in_each_folder(&folders, text_name, listed, source_file, *case),
     }
 }
 
-/// A file with this name, but for the case.
-struct IsExactlyNamed(String);
+/// A file with this name, in the case which `case` gives.
+struct IsExactlyNamed(String, NameCase);
 
 impl FilenameFilter for IsExactlyNamed {
     fn accept(&self, _dir: &Path, name: &str) -> bool {
-        eq_ignore_case(&self.0, name)
+        if self.1 == NameCase::Exact { self.0 == name } else { eq_ignore_case(&self.0, name) }
     }
 }
 

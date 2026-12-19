@@ -1122,12 +1122,14 @@ fn notes_with_quotes() {
 /// note with a quote on its line is expanded.
 #[test]
 fn copy_after_a_note_with_a_quote() {
+    use cobaltite_grammars::dialects::Platform;
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
     let source = "      $SET OSVS\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
                   \x20      PROCEDURE DIVISION.\n       FIRST-ONE.\n\
                   \x20          DISPLAY 'X'. NOTE DON'T. COPY NOTED.\n\
                   \x20          STOP RUN.\n";
-    let strict = Dialect::from_name("MF");
+    // NOTED.CPY is in upper case: on Windows the default COPYEXT takes it (HRCDRHCDIR27).
+    let strict = Dialect::from_name("MF").map(|d| Dialect { platform: Some(Platform::Windows), ..d });
     let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder], strict, dialect: strict, ..Default::default() };
     let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
     assert!(r.valid, "{:?}", r.errors);
@@ -2259,13 +2261,15 @@ fn flags_of_micro_focus_on_arithmetic_subscripts() {
 /// could have it.
 #[test]
 fn headers_left_out_before_copy() {
+    use cobaltite_grammars::dialects::Platform;
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
     let with = |copy: &str| {
         let source = format!(
             "      $SET FLAG\"VSC2\" FLAGAS\"S\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
              \x20      COPY {copy}.\n       PROCEDURE DIVISION.\n       MAIN.\n           STOP RUN.\n"
         );
-        let strict = Dialect::from_name("MF");
+        // The copybooks are in upper case: on Windows the default COPYEXT takes them (HRCDRHCDIR27).
+        let strict = Dialect::from_name("MF").map(|d| Dialect { platform: Some(Platform::Windows), ..d });
         let config = ParserConfig { preprocessing: true, copybook_paths: vec![folder.clone()], strict, dialect: strict, ..Default::default() };
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
         assert!(r.valid, "{:?}", r.errors);

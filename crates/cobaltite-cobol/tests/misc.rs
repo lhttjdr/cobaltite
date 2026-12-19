@@ -5,16 +5,17 @@ use std::fmt;
 use std::rc::Rc;
 
 use cobaltite_cobol::sources::{locate_sql_include_file, locate_sql_include_in_order, ReplacementData, Replacing, ReplacingPhrase};
-use cobaltite_cobol::{locate_in_order, CobolProject, CopybookPaths, Copybooks, Extensions, FirstFolder, ParserKind, StandardCobolProject};
+use cobaltite_cobol::{locate_in_order, CobolProject, CopybookPaths, Copybooks, Extensions, FirstFolder, NameCase, ParserKind, StandardCobolProject};
 use cobaltite_core::sources::{ListSource, Source};
 use cobaltite_core::{Data, Position, Token};
 
 /// The order of the extensions for a name without one. Micro Focus tries those of COPYEXT in
 /// turn, and only these (HRCDRHCDIR27 of Visual COBOL 11.0): by default "cbl,CPY" on Windows and
-/// ",cbl,cpy" on UNIX, which have to give the same file if the platform is not known. A name
-/// with an extension is that of its file. Pro*COBOL tries its default extension first, "usually
-/// COB" (2.3.3.1 "Filename Extensions" of its guide, 12.2 and 23), in each folder in the order
-/// of 2.3.3.2 "Search Paths".
+/// ",cbl,cpy" on UNIX, names compared without case on Windows and in their case on UNIX ("both
+/// upper and lower case extensions ... (UNIX only)"), which have to give the same file if the
+/// platform is not known. A name with an extension is that of its file. Pro*COBOL tries its
+/// default extension first, "usually COB" (2.3.3.1 "Filename Extensions" of its guide, 12.2 and
+/// 23), in each folder in the order of 2.3.3.2 "Search Paths".
 #[test]
 fn extensions_in_order() {
     let root = std::env::temp_dir().join(format!("cobaltite-cobol-order-{}", std::process::id()));
@@ -27,7 +28,7 @@ fn extensions_in_order() {
     }
     let paths = [lib.clone()];
     let list = |l: &[&str]| l.iter().map(|e| e.to_string()).collect::<Vec<_>>();
-    let (windows, unix) = (Extensions::Only(list(&["CBL", "CPY"])), Extensions::Only(list(&["", "CBL", "CPY"])));
+    let (windows, unix) = (Extensions::Only(list(&["CBL", "CPY"]), NameCase::Ignored), Extensions::Only(list(&["", "cbl", "cpy"]), NameCase::Exact));
     let locate = |name: &str, e: &Extensions| locate_in_order(name, None, Some(&prog), FirstFolder::OfSource, None, &paths, e);
     assert_eq!(locate("BOTH", &windows), Ok(Some(lib.join("BOTH.cbl"))));
     assert_eq!(locate("BARE", &windows), Ok(Some(lib.join("BARE.cpy"))));
@@ -35,9 +36,9 @@ fn extensions_in_order() {
     assert_eq!(locate("ALONE", &windows), Ok(None));
     assert_eq!(locate("OTHER", &unix), Ok(None));
     assert_eq!(locate("OTHER.cob", &windows), Ok(Some(lib.join("OTHER.cob"))));
-    assert_eq!(locate("BARE", &Extensions::Only(list(&["CPY", ""]))), Ok(Some(lib.join("BARE.cpy"))));
+    assert_eq!(locate("BARE", &Extensions::Only(list(&["CPY", ""]), NameCase::Ignored)), Ok(Some(lib.join("BARE.cpy"))));
     // The platform is not known: only where it matters.
-    let either = Extensions::EitherOf { windows: list(&["CBL", "CPY"]), unix: list(&["", "CBL", "CPY"]) };
+    let either = Extensions::EitherOf { windows: list(&["CBL", "CPY"]), unix: list(&["", "cbl", "cpy"]) };
     assert_eq!(locate("BOTH", &either), Ok(Some(lib.join("BOTH.cbl"))));
     let why = locate("BARE", &either).unwrap_err();
     assert!(why.contains("the platform is not known") && why.contains("BARE.cpy on Windows"), "{why}");
@@ -57,7 +58,7 @@ fn extensions_in_order() {
     let why = include("INC", &windows).unwrap_err();
     assert!(why.contains("INC.cpy and ") && why.contains("INC.cbl are both candidates"), "{why}");
     assert!(locate("INC", &windows).unwrap_err().contains("HHBUCHCOMP0D"));
-    assert_eq!(locate("INC", &Extensions::Only(list(&["CPY"]))), Ok(Some(src.join("INC.cpy"))));
+    assert_eq!(locate("INC", &Extensions::Only(list(&["CPY"]), NameCase::Ignored)), Ok(Some(src.join("INC.cpy"))));
     assert!(include("BARE", &either).is_err());
 
     let _ = std::fs::remove_dir_all(&root);
@@ -81,7 +82,7 @@ fn first_folder() {
     }
     let prog = src.join("PROG.cbl");
     let paths = [lib.clone()];
-    let cpy = Extensions::Only(vec!["CPY".to_string()]);
+    let cpy = Extensions::Only(vec!["CPY".to_string()], NameCase::Ignored);
     let locate = |name: &str, first: FirstFolder, e: &Extensions| locate_in_order(name, None, Some(&prog), first, Some(&work), &paths, e);
     for e in [&Extensions::Any, &cpy] {
         assert_eq!(locate("X", FirstFolder::OfSource, e), Ok(Some(src.join("X.cpy"))));

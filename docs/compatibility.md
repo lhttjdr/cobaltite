@@ -567,7 +567,8 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 - GnuCOBOL: the name as it is, then the extensions which `[copybooks] extensions` of the project
   sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`, `.cpy`, `.cbl`, `.cob`; all of them in one
   folder before the next, and no other extension.
-- Micro Focus: those of `COPYEXT` (HRCDRHCDIR27).
+- Micro Focus: those of `COPYEXT` (HRCDRHCDIR27), by default `cbl,CPY` on Windows and `,cbl,cpy`
+  on UNIX.
 - The others: the name as written, then any extension of copybooks.
 
 A project which does not set `extensions` has `cpy` and `copy` as those of copybooks, but not as
@@ -583,18 +584,36 @@ The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
 - Of `-ext` they say only "Add default file extension" (2.1.8 of the GnuCOBOL 3.2 manual).
 - On Linux, cobc 3.2.0 also tries `.CPY` before `.cpy`, as the guides do.
 
-**Case of names.** GnuCOBOL compares the name of a copybook with those of files by the platform of
-the rules (`platform`, see [semantic-rules.md](semantic-rules.md)), not by the computer Cobaltite
-runs on.
+**Case of names.** GnuCOBOL and Micro Focus compare the name of a copybook with those of files by
+the platform of the rules (`platform`, see [semantic-rules.md](semantic-rules.md)), not by the
+computer Cobaltite runs on.
 
-- `platform = "unix"`: the whole name in its case, the extension too. `COPY x` does not find
-  `X.cpy`.
+- `platform = "unix"`: the whole name in its case, the extension too. By default `COPY x` does
+  not find `X.cpy`, and with Micro Focus `COPY X` does not find `X.CPY` unless `COPYEXT` lists it.
 - `platform = "windows"`: without case, as the file system matches there.
 - No platform: both have to give the same file, else the `COPY` is an error which names both.
-- Evidence: cobc 3.2.0 on Linux, 2026-12-19, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and
-  `z.cpy` in its folder: `COPY x` and `COPY Y` were not found, `COPY z` took `z.cpy`.
+- The other dialects compare names without case.
 
-The other dialects compare names without case.
+Evidence for GnuCOBOL:
+
+- cobc 3.2.0 on Linux, 2026-12-19, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and `z.cpy` in
+  its folder: `COPY x` and `COPY Y` were not found, `COPY z` took `z.cpy`.
+
+Evidence for Micro Focus:
+
+- COPYEXT tells to set "both upper and lower case extensions" for programs from the mainframe,
+  "(UNIX only)" (HRCDRHCDIR27 of Visual COBOL 11.0), so names on UNIX match in their case.
+- Its default on UNIX is `,cbl,cpy`, the lower case extensions (HRCDRHCDIR27; cyadir of Server
+  Express 4.0 SP2).
+
+**FOLD-COPY-NAME.** With Micro Focus, `FOLD-COPY-NAME"UPPER"` or `"LOWER"` converts the names of
+copybooks, and of their libraries, to that case before it looks for them, whether they are written
+as words or as literals; the default is `NOFOLD-COPY-NAME` (HRCDRHCDIR3G of Visual COBOL 11.0;
+cyadir of Server Express 4.0 SP2).
+
+- `FOLDCOPYNAME` without the hyphens is accepted too.
+- The `DIALECT` sets of the mainframe dialects set `FOLDCOPYNAME"UPPER"`; `DIALECT"MF"` sets
+  `NOFOLDCOPYNAME` (HRCDRHCDIRB0 and on; HRCDRHCDIRB7).
 
 **Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) names folders as in the
 z/OS UNIX shell, and only these are looked in. If it names none, the `COPY` is an error.
