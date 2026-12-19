@@ -3049,7 +3049,7 @@ def jsonValue =
 
   # RETURNING JSON_value_return_type [ ASCII ].
   where def jsonValueReturning =
-      [ RETURNING jsonValueType ] [ jsonAscii: 'ASCII' ]
+      ( RETURNING jsonValueType [ jsonAscii: 'ASCII' ] | jsonAscii: 'ASCII' )
   end
 
   where def jsonValueType =

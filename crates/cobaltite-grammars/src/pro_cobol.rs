@@ -210,10 +210,8 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
         // The SQL/JSON functions JSON_VALUE, JSON_QUERY and JSON_EXISTS, and each part of them, as the
         // diagrams of the SQL Language Reference of each release have it (json_value::= and the pages
         // of its clauses 7-162 of 12.1 to 266 of 26; json_query::= 7-147 of 12.1 to 229 of 26;
-        // json_exists_condition::= 6-24 of 12.1 to 34 of 26). In a block of PL/SQL they are of 12.2.
-        "jsonValue" => later("JSON_VALUE", "12.1", "\"JSON_VALUE\", 7-162 of the SQL Language Reference 12.1"),
-        "jsonQuery" => later("JSON_QUERY", "12.1", "\"JSON_QUERY\", 7-147 of the SQL Language Reference 12.1"),
-        "jsonExists" => later("JSON_EXISTS", "12.1", "\"JSON_EXISTS Condition\", 6-24 of the SQL Language Reference 12.1"),
+        // json_exists_condition::= 6-24 of 12.1 to 34 of 26). The functions themselves, of 12.1, are
+        // reported as forms of SQL (json_form); in a block of PL/SQL they are of 12.2 (later_plsql).
         "jsonValueOnEmpty" => later("ON EMPTY of JSON_VALUE", "12.2", "\"JSON_VALUE\", 7-176 of the SQL Language Reference 12.2"),
         "jsonQueryOnEmpty" => later("ON EMPTY of JSON_QUERY", "12.2", "\"JSON_QUERY\", 7-161 of the SQL Language Reference 12.2"),
         "jsonEmptyOf" => {
@@ -279,13 +277,30 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
 /// first after it. By the "What's New" of each book, and its first page in the book of its release:
 /// the PL/SQL User's Guide and Reference to 10.2, the PL/SQL Language Reference from 11.1. What
 /// cannot be told from what came before is not reported: `typemark(expr)` and `typemark()` of 21
-/// are calls, a single expression after IN of 20 is a cursor or an expression.
+/// are calls, a single expression after IN of 20 is a cursor or an expression, and the methods
+/// EXTEND, TRIM and LIMIT of 8.0 may be fields of a record (the tables of PL/SQL 2.3, of Pro*COBOL
+/// 1.8, have EXISTS, COUNT, FIRST, LAST, PRIOR, NEXT and DELETE: "Using PL/SQL Table Attributes" of
+/// chapter 4 of its User's Guide and Reference; a nested table or VARRAY of a block is declared, and
+/// so reported, in it).
 fn later_plsql(node: &Rc<Tree>, at: usize) -> Option<Later> {
     let mut all: Vec<Later> = Vec::new();
     let mut add = |what, since, page| all.push(Later { what, since, page });
     let text = node.program_text().trim().to_uppercase();
     let first = text.split(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or_default().to_string();
+    let word = node.start_token().map(|t| t.text().to_uppercase()).unwrap_or_default();
     match node.name()? {
+        // 8.0 (appendix A, "New Features", of the PL/SQL User's Guide and Reference 8.0): nested tables
+        // and VARRAYs (4-5), the LOB types (2-19), NCHAR and NVARCHAR2 (2-17). PL/SQL 2.3, of Pro*COBOL
+        // 1.8, has only the tables INDEX BY BINARY_INTEGER ("PL/SQL Tables", chapter 4 of its guide).
+        "plsqlNestedTableType" | "plsqlVarrayType" => {
+            add("nested tables and VARRAYs", "8.0.5", "\"Defining and Declaring Collections\", 4-5 of the PL/SQL User's Guide and Reference 8.0")
+        }
+        "plsqlDatatype" if text == word && matches!(word.as_str(), "BLOB" | "CLOB" | "NCLOB" | "BFILE") => {
+            add("the LOB types", "8.0.5", "\"LOB Types\", 2-19 of the PL/SQL User's Guide and Reference 8.0")
+        }
+        "plsqlDatatype" if matches!(first.as_str(), "NCHAR" | "NVARCHAR2" | "NATIONAL") => {
+            add("NCHAR and NVARCHAR2", "8.0.5", "\"NLS Character Types\", 2-17 of the PL/SQL User's Guide and Reference 8.0")
+        }
         "plsqlExecuteImmediate" => {
             add("EXECUTE IMMEDIATE", "8.1.5", "11-58 of the PL/SQL User's Guide and Reference 8.1.5");
             if has_word(node, &["RETURNING", "RETURN"]) {
@@ -402,7 +417,9 @@ fn later_plsql(node: &Rc<Tree>, at: usize) -> Option<Later> {
         // The SQL/JSON functions are SQL operators in PL/SQL from 12.2, not 12.1 ("Support for SQL
         // JSON operators in PL/SQL", p. xxxix of the PL/SQL Language Reference 12.2). JSON_ARRAYAGG,
         // JSON_OBJECTAGG (JSON_OBJAGG in 12.2), JSON_TABLE and JSON_TEXTCONTAINS are not there (2-46).
-        "jsonValue" | "jsonQuery" | "jsonExists" => add(
+        // Only with a clause: called as a list of expressions each may be a function of the user,
+        // which in PL/SQL may also give a BOOLEAN.
+        "jsonValue" | "jsonQuery" | "jsonExists" if has_json_clause(node) => add(
             match node.name().unwrap_or_default() {
                 "jsonValue" => "JSON_VALUE",
                 "jsonQuery" => "JSON_QUERY",
@@ -414,6 +431,29 @@ fn later_plsql(node: &Rc<Tree>, at: usize) -> Option<Later> {
         _ => {}
     }
     all.into_iter().find(|l| index(l.since) > at)
+}
+
+/// Whether a call of JSON_VALUE, JSON_QUERY or JSON_EXISTS has more than its two expressions: FORMAT
+/// JSON or a clause, which a function of the user cannot have (user_defined_function::=, 6-222 of the
+/// SQL Reference 9.2).
+fn has_json_clause(node: &Rc<Tree>) -> bool {
+    node.children().iter().filter(|c| c.is_node()).any(|c| match c.name() {
+        Some("jsonInput") => c.child_named("jsonFormat").is_some(),
+        Some("jsonPath") => false,
+        _ => true,
+    })
+}
+
+/// The form of SQL of a call of JSON_VALUE, JSON_QUERY or JSON_EXISTS outside PL/SQL, as the forms of
+/// the other SQL/JSON functions: JSON_VALUE and JSON_QUERY with a clause, JSON_EXISTS as a condition,
+/// where no function of the user can be before 23 (forms::CONDITIONS).
+fn json_form(node: &Rc<Tree>) -> Option<&'static forms::Form> {
+    match node.name()? {
+        "jsonValue" if has_json_clause(node) => Some(&forms::JSON_VALUE),
+        "jsonQuery" if has_json_clause(node) => Some(&forms::JSON_QUERY),
+        "jsonExists" => Some(&forms::JSON_EXISTS),
+        _ => None,
+    }
 }
 
 /// Whether one of the nodes is in the node.
@@ -570,6 +610,13 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
         }
         if in_sql && !in_plsql && forms::is_table_as(&node) {
             out.extend(node.start_token().and_then(|t| of_form(&forms::TABLE_AS, version, options).map(|say| (t, say))));
+        }
+        // What is in a function which the version does not have is not reported again.
+        if let Some(form) = json_form(&node).filter(|_| in_sql && !in_plsql) {
+            if let Some(say) = of_form(form, version, options) {
+                out.extend(node.start_token().map(|t| (t, say)));
+                continue;
+            }
         }
         if let Some((name, value)) = oracle_option(&node) {
             match (name.as_str(), sqlcheck(&value, version)) {

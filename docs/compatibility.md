@@ -227,6 +227,12 @@ What is reported:
   SQL Reference of the release which first has each, and `SUBSTRING`, `POSITION` and `AS` before the alias
   of a table in all ([input.md](input.md#sql99-in-the-sql-of-procobol); test `forms_of_sql99_of_pro_cobol`).
 - Oracle's own SQL in the same statements, from `SAMPLE` (8.1.5) to `QUALIFY` (26), and also `REGEXP_LIKE` (10.1), `LISTAGG` (11.2), `CONTAINERS` (12.1), the JSON functions with clauses and `JSON_EQUAL` (12.1, 12.2, 18, 19, 20), `SHARDS` (18), the analytic views (12.2, 18) and `BOOLEAN`, `VECTOR_EMBEDDING` and the vector distance operators (23), by the SQL Reference of the release which first has each ([input.md](input.md#oracles-own-sql-in-procobol); test `oracle_sql_of_pro_cobol`).
+- `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` with each of their clauses, by the release whose SQL
+  Language Reference first has it, from 12.1 to 23; in blocks of PL/SQL from 12.2.
+- In blocks of PL/SQL, what each release of PL/SQL added, from 8.0 (nested tables, VARRAYs, the LOB
+  types) to 23 (lists of values in `CASE`, `VECTOR`), and in every version what an anonymous block
+  cannot have, as `PIPELINED` or `PRAGMA SERIALLY_REUSABLE`
+  ([compatibility-notes.md](compatibility-notes.md#blocks-of-plsql-by-version)).
 - `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6).
 - The built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
   which first has each (`MLSLABEL` only up to 8.0.5).

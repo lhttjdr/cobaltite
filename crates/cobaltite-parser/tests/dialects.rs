@@ -4350,6 +4350,16 @@ fn versions_of_pro_cobol() {
         none(since, x, sql);
     };
     let v = "DECLARE TYPE N IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; V N;";
+    // 8.0, over the PL/SQL 2.3 of 1.8 (appendix A of the UG 8.0): nested tables and VARRAYs (4-5), the
+    // LOB types (2-19), NCHAR and NVARCHAR2 (2-17). The tables of 2.3, INDEX BY BINARY_INTEGER, with
+    // their attributes ("PL/SQL Tables", chapter 4 of the UG 2.3), are in 1.8.
+    came("1.8", "EXECUTE DECLARE TYPE N IS TABLE OF NUMBER; BEGIN NULL; END;", "nested tables and VARRAYs", "8.0.5", "4-5 of");
+    came("1.8", "EXECUTE DECLARE TYPE A IS VARRAY(10) OF NUMBER; BEGIN NULL; END;", "nested tables and VARRAYs", "8.0.5", "4-5 of");
+    came("1.8", "EXECUTE DECLARE D CLOB; BEGIN NULL; END;", "the LOB types", "8.0.5", "2-19 of");
+    came("1.8", "EXECUTE DECLARE F BFILE; BEGIN NULL; END;", "the LOB types", "8.0.5", "2-19 of");
+    came("1.8", "EXECUTE DECLARE S NCHAR(10); BEGIN NULL; END;", "NCHAR and NVARCHAR2", "8.0.5", "2-17 of");
+    came("1.8", "EXECUTE DECLARE S NVARCHAR2(10); BEGIN NULL; END;", "NCHAR and NVARCHAR2", "8.0.5", "2-17 of");
+    none("1.8", x, &format!("EXECUTE {v} BEGIN V(1) := 1; IF V.EXISTS(1) AND V.COUNT > 0 THEN V.DELETE(1); END IF; END;"));
     // 8.1.5: 11-58, 10-5, 4-32, 4-34, 4-36, 5-63 and 5-53 of the UG 8.1.5.
     came("8.0.5", "EXECUTE BEGIN EXECUTE IMMEDIATE 'DELETE FROM T'; END;", "EXECUTE IMMEDIATE", "8.1.5", "11-58 of");
     let cursor = "DECLARE TYPE R IS REF CURSOR; C R;";
@@ -4442,12 +4452,15 @@ fn versions_of_pro_cobol() {
     let jv = |rest: &str| format!("SELECT JSON_VALUE(A, '$.a'{rest}) INTO :X FROM T");
     let jq = |rest: &str| format!("SELECT JSON_QUERY(A, '$.a'{rest}) INTO :X FROM T");
     let je = |rest: &str| format!("SELECT A INTO :X FROM T WHERE JSON_EXISTS(A, '$.a'{rest})");
-    came("11.2", &jv(""), "JSON_VALUE", "12.1", "7-162 of the SQL Language Reference 12.1");
-    came("11.2", &jq(""), "JSON_QUERY", "12.1", "7-147 of the SQL Language Reference 12.1");
-    came("11.2", &je(""), "JSON_EXISTS", "12.1", "6-24 of the SQL Language Reference 12.1");
-    came("12.1", "EXECUTE BEGIN X := JSON_VALUE(A, '$.a'); END;", "JSON_VALUE", "12.2", "p. xxxix");
-    came("12.1", "EXECUTE BEGIN X := JSON_QUERY(A, '$.a'); END;", "JSON_QUERY", "12.2", "p. xxxix");
-    came("12.1", "EXECUTE BEGIN IF JSON_EXISTS(A, '$.a') THEN NULL; END IF; END;", "JSON_EXISTS", "12.2", "p. xxxix");
+    // The functions themselves in SQL, of 12.1, are forms of SQL (oracle_sql_of_pro_cobol): JSON_VALUE
+    // and JSON_QUERY with a clause, JSON_EXISTS as a condition. In PL/SQL, of 12.2, only with a clause:
+    // called with two expressions each may be a function of the user, which may give a BOOLEAN.
+    came("12.1", "EXECUTE BEGIN X := JSON_VALUE(A, '$.a' RETURNING NUMBER); END;", "JSON_VALUE", "12.2", "p. xxxix");
+    came("12.1", "EXECUTE BEGIN X := JSON_QUERY(A, '$.a' WITH WRAPPER); END;", "JSON_QUERY", "12.2", "p. xxxix");
+    came("12.1", "EXECUTE BEGIN IF JSON_EXISTS(A FORMAT JSON, '$.a') THEN NULL; END IF; END;", "JSON_EXISTS", "12.2", "p. xxxix");
+    none("12.1", x, "EXECUTE BEGIN X := JSON_VALUE(A, '$.a'); IF JSON_EXISTS(A, '$.a') THEN X := JSON_QUERY(A, '$.a'); END IF; END;");
+    none("11.2", x, &jv(""));
+    none("11.2", x, &jq(""));
     came("12.1", &jv(" ERROR ON EMPTY"), "ON EMPTY of JSON_VALUE", "12.2", "7-176 of the SQL Language Reference 12.2");
     came("12.1", &jv(" RETURNING DATE"), "the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "7-176 of the SQL Language Reference 12.2");
     came("12.1", &jv(" RETURNING TIMESTAMP WITH TIME ZONE"), "the DATE, TIMESTAMP and SDO_GEOMETRY return types of JSON_VALUE", "12.2", "7-176 of");

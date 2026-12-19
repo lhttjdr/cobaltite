@@ -693,6 +693,8 @@ fn json_functions() {
     assert_eq!(count(&r, "jsonExists"), 1);
     assert_eq!(nodes(&r, "jsonTime"), ["TRUNCATE TIME"]);
     assert_eq!(nodes(&r, "jsonTypeMode"), ["TYPE ( STRICT )", "TYPE ( LAX )", "TYPE ( LAX )", "TYPE ( STRICT )"]);
+}
+
 /// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
 /// of its own; it takes nothing which this grammar does not: each block of its cases which it
 /// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`

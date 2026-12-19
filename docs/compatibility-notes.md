@@ -974,6 +974,83 @@ not have it. `BULK COLLECT` before `INTO` is reported in any version outside PL/
 The statements of 9.0 to 23 are the same as those before (appendix E of each guide). Where the
 precompiler is not that of Oracle, its pseudotypes are reported, whatever the dialect.
 
+### The clauses of JSON_VALUE, JSON_QUERY and JSON_EXISTS
+
+The three functions have rules of the grammar, so each clause is reported by the SQL Language
+Reference of the release that first has it. The functions themselves came with 12.1 (7-162, 7-147,
+6-24 of its SQL Language Reference). `JSON_VALUE` and `JSON_QUERY` are reported only with a clause, as a
+plain call may be a function of the user (test `oracle_sql_of_pro_cobol`).
+
+- 12.2: `ON EMPTY` of `JSON_VALUE` and `JSON_QUERY`, `EMPTY ARRAY` and `EMPTY OBJECT`, `PASSING` of
+  `JSON_EXISTS`, the `DATE`, `TIMESTAMP` and `SDO_GEOMETRY` return types (7-176, 7-161, 6-33).
+- 18: the `CLOB` return type of `JSON_VALUE`, `CLOB` and `BLOB` of `JSON_QUERY`, `TRUNCATE` in the size
+  of `VARCHAR2` (7-173, 7-158).
+- 19: an object type as return type and `ON MISMATCH` of `JSON_VALUE`, `ON EMPTY` of `JSON_EXISTS`
+  (pages 180 and 26 of the 19c book).
+- 20: `ALLOW` and `DISALLOW SCALARS`, `TRUNCATE TIME` and `PRESERVE TIME` (7-170, 7-193 of 20c).
+- 21: `ALLOW` and `DISALLOW BOOLEAN TO NUMBER`, `TRUNCATE` after the size, `ON MISMATCH` of
+  `JSON_QUERY` (7-190, 7-167).
+- 23: `TYPE (STRICT | LAX)`, `KEEP` and `OMIT QUOTES`, the `BOOLEAN` return type of `JSON_VALUE`, the
+  `JSON` and `VECTOR` return types and `PASSING` of `JSON_QUERY` (pages 229 and 195 of 23ai).
+
+The other SQL/JSON functions are still reported by the form of their call
+([input.md](input.md#oracles-own-sql-in-procobol)).
+
+<a id="blocks-of-plsql-by-version"></a>
+
+### Blocks of PL/SQL by version
+
+In a block of `EXEC SQL EXECUTE`, strict mode reports what came with a later release of PL/SQL, and in
+every version what an anonymous block cannot have (test `versions_of_pro_cobol`). The pages are those of
+the "What's New" or the chapter of each book: the PL/SQL User's Guide and Reference to 10.2, the PL/SQL
+Language Reference from 11.1.
+
+Not in an anonymous block, in any version (PL/SQL Language Reference 26, chapter 14 unless another is
+named; the subprograms of the block of `EXECUTE` are all nested):
+
+- `PIPELINED` (page 137), `PARALLEL_ENABLE` (134), `RESULT_CACHE` (153).
+- `ACCESSIBLE BY`, `DEFAULT COLLATION` and `AUTHID` (page 3 of chapter 9; 141).
+- A call specification, `LANGUAGE`, `MLE` or `EXTERNAL` (page 26).
+- `PRAGMA DEPRECATE` (58), `RESTRICT_REFERENCES` (151), `SERIALLY_REUSABLE` (164),
+  `SUPPRESSES_WARNING_6009` (180).
+- `PRAGMA AUTONOMOUS_TRANSACTION` in a nested block (Example 7-45, page 56 of chapter 7); in the block
+  itself or a nested subprogram it is allowed (page 11).
+
+What came with each release, reported in the versions before it:
+
+- 8.0: nested tables and `VARRAY` (4-5), the LOB types (2-19), `NCHAR` and `NVARCHAR2` (2-17). PL/SQL 2.3,
+  of Pro\*COBOL 1.8, has only the tables `INDEX BY BINARY_INTEGER`.
+- 8.1.5: `EXECUTE IMMEDIATE` (11-58), `OPEN FOR` a string (10-5), `FORALL` (4-32), `BULK COLLECT` (4-34),
+  `SQL%BULK_ROWCOUNT` (4-36), `NOCOPY` (5-63), `PRAGMA AUTONOMOUS_TRANSACTION` (5-53).
+- 8.1.6: `RETURNING INTO` of `EXECUTE IMMEDIATE` (11-61), `LIMIT` of `FETCH` (4-39), `DETERMINISTIC`
+  (7-6).
+- 9.0: `CASE` statements and expressions (4-5, 2-31), `TIMESTAMP` and `INTERVAL` (3-15), the datetime
+  literals (2-9), `EXTRACT` (3-21), `CHAR` and `BYTE` after the size (3-5), `PIPE ROW` (8-35),
+  `SAVE EXCEPTIONS` and `SQL%BULK_EXCEPTIONS` (5-38), `BULK COLLECT` of `EXECUTE IMMEDIATE` (11-12),
+  `MERGE` (13-117).
+- 9.2: `INDEX BY PLS_INTEGER` and `VARCHAR2` (5-4, 5-8), `TREAT` (p. xxxi), records in `INSERT` and
+  `UPDATE` (5-61, 5-62).
+- 10.1: `INDICES OF` and `VALUES OF` (11-8), `BINARY_FLOAT` and `BINARY_DOUBLE` and their literals (3-3),
+  the comparisons of collections (5-16), `MULTISET UNION`, `INTERSECT` and `EXCEPT` (5-13).
+- 10.2: conditional compilation, `$IF`, `$ERROR` and `$$name` (2-31).
+- 11.1: `CONTINUE` (13-31), `PRAGMA INLINE` (13-73), `SIMPLE_INTEGER`, `SIMPLE_FLOAT` and
+  `SIMPLE_DOUBLE` (3-3).
+- 12.1: `PRAGMA UDF` (13-115).
+- 12.2: `PRAGMA COVERAGE` (13-46), static expressions as sizes (2-49), and `JSON_VALUE`, `JSON_QUERY` and
+  `JSON_EXISTS` with a clause, which are SQL operators in PL/SQL from 12.2 (p. xxxix, 2-46).
+- 18: indexed choices of qualified expressions (5-18).
+- 20: iterator choices of qualified expressions and the extended iterators of `FOR` (1.1.2, 1.1.1).
+- 21: `OTHERS =>` of qualified expressions (6-18).
+- 23: lists of values and dangling predicates after `WHEN` (1-4, 3-44), `VECTOR` (4-15).
+
+Not reported, as the text cannot tell them from what came before:
+
+- The methods `EXTEND`, `TRIM` and `LIMIT` (8.0): they may be fields of a record. The tables of 2.3 have
+  `EXISTS`, `COUNT`, `FIRST`, `LAST`, `PRIOR`, `NEXT` and `DELETE`, and a nested table or `VARRAY` of a
+  block is declared, and so reported, in it.
+- `typemark(expr)` and `typemark()` (21): they are calls.
+- A single expression after `IN` (20): it is a cursor or an expression.
+
 <a id="note-19"></a>
 
 ## Note 19: OpenESQL
