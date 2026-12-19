@@ -245,7 +245,7 @@ impl Translator<'_> {
     }
 
     /// Whether some PERFORM comes back from the end of one of these units.
-    fn comes_back(&self, mut units: std::ops::Range<usize>) -> bool {
+    pub(crate) fn comes_back(&self, mut units: std::ops::Range<usize>) -> bool {
         units.any(|u| self.performed.iter().any(|r| r.1 == u))
     }
 
@@ -329,6 +329,25 @@ impl Translator<'_> {
                         Ok(Jump::Return) => out.returns = true,
                         Ok(Jump::To(t)) if !self.ends_there(t) => out.jumps = true,
                         _ => {}
+                    }
+                }
+                out
+            }
+            // WHENEVER ... GO TO: a branch to a paragraph, which can go elsewhere as a GO TO does.
+            "execSQLStatement" => {
+                let mut out = Flow::default();
+                for end in self.ends.get(&key(&position(s))).into_iter().flatten() {
+                    let cobaltite_ir::End::Branch { condition: cobaltite_ir::Condition::Sql(_), yes, .. } = end else { continue };
+                    let Some(p) = self.ir.procedure_starts.iter().position(|&b| b == *yes) else { continue };
+                    let to = self.span(p).0;
+                    if to == unit {
+                        continue;
+                    }
+                    let is_next = to > unit && self.units[unit + 1..to].iter().all(|u| u.is_empty);
+                    if is_next && !self.comes_back(unit..to) {
+                        out.returns = true;
+                    } else if !self.ends_there(to) {
+                        out.jumps = true;
                     }
                 }
                 out
@@ -811,6 +830,13 @@ impl Translator<'_> {
         };
         // What it does, which a run-time error ends.
         let start = out.len();
+        // As a native run: with EXEC SQL in any program it ends before the first one starts if
+        // there is no description of the input, which has the answers.
+        let is_sql = |o: &cobaltite_ir::Operation| matches!(o, cobaltite_ir::Operation::Sql(_));
+        let all = self.world.all.iter().flat_map(|(_, l)| &l.blocks).flat_map(|b| &b.operations);
+        if all.map(|(o, _)| o).any(is_sql) {
+            out.push("        CobolSql.needsDescription();".into());
+        }
         if !stops && !self.uses_return_code && !has_files && !gives {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start);

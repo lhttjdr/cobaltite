@@ -224,6 +224,14 @@ impl Translator<'_> {
         for r in pointed {
             self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
+        // EXEC SQL reads and sets the bytes of its host variables (`sql.rs`), also those of the
+        // programs in this one which are its data (GLOBAL).
+        let mut sql_items: Vec<ItemId> = self.programs_below().into_iter().flat_map(|(_, l)| crate::sql::sql_records(self.program, l)).filter(|&i| self.program.has(i)).collect();
+        sql_items.sort_unstable();
+        sql_items.dedup();
+        for r in sql_items {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+        }
         // A parameter BY REFERENCE of a parameterized section is the storage of its argument
         // (`sections.rs`).
         for r in self.shared_by_sections() {

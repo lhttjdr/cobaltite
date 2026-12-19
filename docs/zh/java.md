@@ -9,7 +9,7 @@
 - Java 代码是给人阅读和维护的。它不是运行 COBOL 的手段：那是 `cobaltite run` 的用途。
 - 段落成为方法，组项成为类，88 级成为方法 `isXxx()`，注释被保留。COBOL 使代码难看的地方，只有那一处难看。
 - 程序决不会默默地做出不同的行为。能加注释的地方就加一条注释；不支持的内容以错误拒绝，决不粗略地翻译。
-- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）和 `Functions.java`（`SQRT`、`RANDOM` 等）。
+- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）和 `Functions.java`（`SQRT`、`RANDOM` 等）；含 `EXEC SQL` 的程序还需要 `CobolSql.java` 和 `CobolDescription.java`。
 
 ## 各部分从哪里来
 
@@ -24,6 +24,22 @@
 5. 写出声明和类。
 
 ## 决定
+
+### EXEC SQL
+
+- `EXEC SQL` 保持纯 Java：不用 JNI，也不用本机库。
+- EXEC SQL 的规则有两套实现：
+  - Rust 中的 `cobaltite_description::sql`，供 `cobaltite run` 和编译后的程序使用；
+  - Java 中的 `CobolSql.java` 和 `CobolDescription.java`。
+- Java 的那套逐个方法跟随 Rust 的实现，注释中写有 Rust 的方法名（`Memory::bytes` 等），错误文本以及输入描述所记录的文本也相同。
+- 共享的测试使两者保持一致：
+  - `crates/cobaltite-interp/tests/sql/cases.rs` 保存 EXEC SQL 的测试，每个测试都对应手册的页面；
+  - `crates/cobaltite-java/tests/sql.rs` 包含该文件：每个测试先用解释器运行，然后把程序翻译成 Java 再运行；
+  - 显示的内容、运行以何种原因结束，以及描述为每条语句记录的（语句文本、动态语句、宿主变量的值和 SQLCODE），都必须逐字节相同。
+- Java 尚未运行的测试放在 `crates/cobaltite-java/tests/sql.rs` 的 `NOT_YET` 中，并写明原因；`not_yet_are_tests` 检查每个名字都是 `cases.rs` 中的测试。
+- 每条语句是由 IR 生成的 `CobolSql.Statement` 常量。执行时，生成的代码把每个宿主变量的 `Cobol.Area` 交给 `CobolSql`，`CobolSql` 像程序那样读写这些字节。
+- 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
+- Java 尚未支持：方式 4 的 SQLDA 和 ANSI 动态 SQL 的描述符、SQLLIB 的例程、LOB 语句、NLS 和 national 项、描述中没有的参数所占的字节、PL/SQL 解释器执行的块，以及通过 JDBC 的 `[database]`（[todo.md](../todo.md#to-do)）。
 
 ### 数字和算术
 
@@ -155,7 +171,7 @@
 | `GOBACK` 和 `EXIT PROGRAM` 的 `GIVING ADDRESS OF`（Micro Focus） | `address` | `calls.rs` 的 `give_back` |
 | `ALLOCATE` | `pointers.rs` 的 `new_storage` | `pointers.rs` 的 `allocate` 生成的 `Cobol.Addresses.allocate` |
 | `SET ... TO ENTRY`、程序的 `ADDRESS OF` | `pointers.rs` 的 `address_of_program` | `calls.rs` 的 `program_address` 生成的 `Cobol.Addresses.ofProgram` |
-| Pro*COBOL 的 `CALL "SQLADR"` | `sql.rs` | ✘ Java 没有 `EXEC SQL` |
+| Pro*COBOL 的 `CALL "SQLADR"` | `sql.rs` | ◐ Java 有 `EXEC SQL`（`CobolSql.java`），但还没有 SQLLIB 的例程 |
 | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java 没有 `EXEC CICS` |
 | DL/I 的 PCB | `dli.rs` | ✘ Java 没有 `EXEC DLI` |
 

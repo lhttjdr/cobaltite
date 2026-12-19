@@ -53,15 +53,20 @@ impl Occurrence for Place {
 /// The host variables of the query of a cursor which an OPEN of program `id` opens, where
 /// the cursor is declared: in that program, or in another of the same source.
 pub fn declared_uses(programs: &[Program], id: usize, cursor: usize) -> Option<&[Host]> {
-    let c = &programs[id].cursors[cursor];
+    let source = programs[id].source;
+    declared_uses_among(programs.iter().filter(|p| p.source == source), &programs[id], cursor)
+}
+
+/// The same, with the programs of the source of `program`.
+pub fn declared_uses_among<'p>(source: impl Iterator<Item = &'p Program>, program: &'p Program, cursor: usize) -> Option<&'p [Host]> {
+    let c = &program.cursors[cursor];
     if !c.is_foreign {
         return match &c.query {
             Query::Text { uses, .. } => Some(uses),
             Query::Prepared(_) => None,
         };
     }
-    let source = programs[id].source;
-    programs.iter().filter(|p| p.source == source).flat_map(|p| &p.cursors).find_map(|d| match &d.query {
+    source.flat_map(|p| &p.cursors).find_map(|d| match &d.query {
         Query::Text { uses, .. } if d.name == c.name && !d.is_foreign => Some(&uses[..]),
         _ => None,
     })
