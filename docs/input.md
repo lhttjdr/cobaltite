@@ -928,6 +928,12 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
   comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
   fetched. `SQLERRD(3)` counts the rows fetched so far.
+- A cursor which `CURRENT OF` names gets `FOR UPDATE` if it has none, as Pro*COBOL adds it (G 3-16), and
+  `UPDATE` or `DELETE ... WHERE CURRENT OF` is for the row which it fetched last (4-6, 5-12): its query
+  brings the ROWID of each row with it. A `FETCH` from a cursor `FOR UPDATE` after `COMMIT` or `ROLLBACK`
+  is what the database gives, ORA-01002 "fetch out of sequence" (3-16). Refused, as the manual does not
+  tell what they do: `CURRENT OF` a cursor of more than one table, one which is not open, and one which
+  has fetched no row (apps/cobaltite-cli/tests/oracle-refused).
 - `SELECT ... INTO` fetches one row more than it takes: none is "not found", two are `-2112` with `21000`
   (SQL-02112 of Table 8-4), or with `SELECT_ERROR=NO` the first.
 - A block of PL/SQL (`EXECUTE BEGIN ... END; END-EXEC`) and `CALL` give back what they assign to their host
@@ -942,7 +948,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   text, which the database parses when it is executed.
 
 Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
-handles and `EXEC SQL VAR`, `RETURNING`, `FOR UPDATE`, `CURRENT OF`, scrollable cursors and
+handles and `EXEC SQL VAR`, `RETURNING`, scrollable cursors and
 `FETCH` other than `NEXT`, and columns of dates, times
 and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
 

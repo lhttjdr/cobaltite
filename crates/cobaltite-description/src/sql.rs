@@ -146,6 +146,8 @@ pub struct Session<P = ()> {
     executed: bool,
     /// The database of `[database]` of the description of the input, once a statement is for it.
     database: Option<Box<dyn database::Database>>,
+    /// With it: the ROWID of the row which each cursor of CURRENT OF fetched last, as a text.
+    current_rows: HashMap<(usize, String), String>,
 }
 
 /// What a runtime context of Pro*COBOL has of a [`Session`].
@@ -180,6 +182,7 @@ impl<P> Default for Session<P> {
             threads: false,
             executed: false,
             database: None,
+            current_rows: HashMap::new(),
             last_message: None,
             last_statement: None,
         }

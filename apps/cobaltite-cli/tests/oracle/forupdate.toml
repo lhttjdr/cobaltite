@@ -1,0 +1,51 @@
+format = 1
+# What Oracle Database Free gave to forupdate.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_FU VALUES ..."
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "SELECT EMPNO, SAL FROM CBL_FU ORDER BY EMPNO FOR UPDATE OF SAL"
+rows = [[7369, 800.00], [7499, 1600.00]]
+
+[[sql]]
+statement = "UPDATE CBL_FU SET SAL = SAL + 100 WHERE CURRENT OF C1"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "DELETE FROM CBL_FU WHERE CURRENT OF C1"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT EMPNO FROM CBL_FU WHERE EMPNO = 7521"
+rows = [[7521]]
+
+[[sql]]
+statement = "UPDATE CBL_FU SET SAL = 0 WHERE CURRENT OF C2"
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT COUNT(*), SUM(SAL) INTO :N, :SAL FROM CBL_FU"
+rows = [[2, 900.00]]
+
+[[sql]]
+statement = "SELECT EMPNO FROM CBL_FU ORDER BY EMPNO FOR UPDATE"
+rows = []
+
+[[sql]]
+statement = "FETCH C3 INTO :EMPNO"
+rows = [[7369]]
+
+# COMMIT closes a cursor FOR UPDATE (G 3-16).
+[[sql]]
+statement = "FETCH C3 INTO :EMPNO"
+sqlcode = -1002
+sqlstate = "24000"
+message = "ORA-01002: fetch out of sequence\nHelp: https://docs.oracle.com/error-help/db/ora-01002/"
