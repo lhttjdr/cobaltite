@@ -1189,24 +1189,58 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   - Dynamic SQL binds them so with `ARRAYLEN ... EXECUTE` (6-13). Without it the block "will be executed
     multiple times", once for each element; that is not done yet, and refused.
   - Tests: tests/oracle/calldemo (with `PICX=VARCHAR2`, as Sample Program 9 says) and calldemo-charf.
+- The descriptors of ANSI dynamic SQL and the SQLDA of Method 4 work with a database as with answers.
+  - `DESCRIBE INPUT` and `DESCRIBE BIND VARIABLES` take the names from the text, as without one.
+  - `DESCRIBE OUTPUT` and `DESCRIBE SELECT LIST` ask the database to describe the query without executing it
+    (OCI describe only).
+  - `USING DESCRIPTOR` sends the values of the items or buffers, as a NUMBER or a text by their external
+    datatype (Table 11-2 on 11-12).
+  - `FETCH ... INTO DESCRIPTOR` and `FETCH ... USING DESCRIPTOR` get the rows, and NOT FOUND after the last one
+    (11-27).
+  - Tests: tests/oracle/ansidyn (Sample Program 12, 10-21 to 10-25) and method4 (Sample Program 10, with an
+    `UPDATE` of `INTEGER` binds).
+- What `DESCRIBE` gives for each column, from the database:
+  - TYPE: the code of Table 11-1 on 11-11, as the guides of 10.2 to 26 have it: `VARCHAR2` 1, `NUMBER` 2,
+    `DATE` 12, `RAW` 23 and `CHAR` 96.
+  - LENGTH and OCTET_LENGTH: the maximum length in bytes for `VARCHAR2`, `CHAR` and `RAW` (11-6, 10-12).
+    A `NUMBER` has 22, which OCI describes it with (OCI Developer's Guide 19c, Table 8-13, `OCI_ATTR_DATA_SIZE`).
+    A `DATE` has 7, "fixed at 7 bytes" (Table 4-1 on 4-2).
+  - PRECISION and SCALE of a `NUMBER` as the database gives them: Oracle Free gave 0 and -127 for one
+    without a precision.
+    `SELDVLN` has them in its two low bytes (11-7), and INTERNAL_LENGTH has the same value as it (10-13).
+  - NULLABLE and the NULL bit of `SELDVTYP` (11-15) as the database tells; NATIONAL_CHARACTER 1 for
+    `VARCHAR2` and `CHAR`, 0 for the others (10-13).
+  - CHARACTER_SET_NAME is not set, as no guide tells which name it has (10-13); GET of it is refused.
+- Refused with a database, each with the pages checked:
+  - `DESCRIBE` of `LONG`, `ROWID` and `LONG RAW`, whose length no guide tells (10-12, 11-6, 11-7, Table 4-1 on
+    4-2), nor OCI (Table 8-13).
+  - `FLOAT`, for which SQLPRC and SQLPR2 give different precisions (11-14, Table 11-4).
+  - `NCHAR` and `NVARCHAR2`, not done yet.
+  - The types which are not in Table 11-1, such as `TIMESTAMP`, `CLOB` and `BINARY_FLOAT`.
+  - `DESCRIBE OUTPUT` with `TYPE_CODE=ANSI`: the code is that of ANSI "when ANSI type exists" (Table 10-3 on
+    10-9), but no guide tells which one a `NUMBER`, a `CHAR` or a `DATE` column gets. Checked: Pro\*COBOL
+    Programmer's Guide 10.2 to 26 (10-3, 10-9, 10-12); Pro\*C/C++ Programmer's Guide 19c (14.2, 14.4,
+    14.5.3).
+  - `FOR` with a descriptor or an SQLDA, a block of PL/SQL with one, and values of `ROWID`, `DATE` and the
+    raws, which are sent as their bytes.
+  - Tests: tests/oracle-refused/describe-rowid and typecode-ansi.
+- A compiled program keeps the items which `SET DESCRIPTOR` gives (`DATA`, `INDICATOR`, `RETURNED_LENGTH`)
+  at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
-Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables in other statements than these
-and in blocks of dynamic SQL without `ARRAYLEN ... EXECUTE`, handles. Java does not execute SQL with a database
-yet.
+Not yet, and refused with the reason: host tables in other statements than these and in blocks of dynamic SQL
+without `ARRAYLEN ... EXECUTE`, handles. Java does not execute SQL with a database yet.
 
 The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
 tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
 
 - The same as Oracle: Sample Programs 1, 2, 3, 6, 7, 8 and 14.
+- Taken now, as tests/oracle/method4 and ansidyn do what they do: 10 and 12, which read their statement and
+  values from the terminal; not run yet with the tables of SCOTT.
 - Waiting for item 37 of todo.md, which refuses what they need with a database:
   - 4: `EXEC SQL VAR ... IS LONG RAW` in what `INSERT` sends (unit 12);
   - 9: host tables as OUT parameters of a block of PL/SQL, which the guide's own CALLDEMO package passes back
     (6.9; unit 10);
-  - 10: the SQLDA of Oracle dynamic SQL Method 4 (unit 11);
   - 11: a cursor variable, which is a handle (unit 12);
-  - 12: the descriptors of ANSI dynamic SQL with a database (unit 11). Its TYPE 1 with `PIC X(80)` and only
-    DYNAMIC=ANSI, and its GET of DATA after a FETCH without SET of DATA, are taken now, with answers (see
-    "ANSI dynamic SQL" above);
   - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
     thread of Micro Focus, which is refused.
 - Not run: Sample Program 5, an Oracle Forms user exit (13-9 of the 8.0.5 guide, 12-9 of 8.1.5; later guides

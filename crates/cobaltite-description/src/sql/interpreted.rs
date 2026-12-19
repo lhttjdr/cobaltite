@@ -5,7 +5,7 @@
 
 use cobaltite_plsql::{NoSql, Options};
 
-use super::database::{Answered, Bind, Bound, Database, Failed, Scroll};
+use super::database::{Answered, Bind, Bound, Database, Described, Failed, Scroll};
 
 pub struct Interpreted {
     /// The database of `[database]`, if there is one.
@@ -73,6 +73,11 @@ impl Database for Interpreted {
 
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.inner()?.returning(text, binds, into)
+    }
+
+    fn describe(&mut self, text: &str) -> Answered<Vec<Described>> {
+        // A query is the database's to describe.
+        self.inner()?.describe(text)
     }
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()> {

@@ -823,18 +823,38 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 数值宿主表是 NUMBER 的表。`PIC X` 的宿主表是 CHARF，“can only be mapped to PL/SQL tables of type CHAR”，`PICX=VARCHAR2` 时是 VARCHAR2（6-11，Table 6-1）。默认设置下对 VARCHAR2 的表，Oracle Free 给出 ORA-06550 和 PLS-00418 “array bind type must match PL/SQL table row type”。
   - 动态 SQL 在有 `ARRAYLEN ... EXECUTE` 时这样绑定（6-13）。没有它时块“will be executed multiple times”，每个元素执行一次；这一点尚未实现，会被拒绝。
   - 测试：tests/oracle/calldemo（按 Sample Program 9 的说明用 `PICX=VARCHAR2`）和 calldemo-charf。
+- ANSI 动态 SQL 的描述符和方法 4 的 SQLDA 用数据库时与用应答时一样工作。
+  - `DESCRIBE INPUT` 和 `DESCRIBE BIND VARIABLES` 与没有数据库时一样，从语句文本取名字。
+  - `DESCRIBE OUTPUT` 和 `DESCRIBE SELECT LIST` 请数据库描述查询而不执行它（OCI 的 describe only）。
+  - `USING DESCRIPTOR` 发送各项或缓冲区的值，按其外部数据类型作为 NUMBER 或文本（11-12 的 Table 11-2）。
+  - `FETCH ... INTO DESCRIPTOR` 和 `FETCH ... USING DESCRIPTOR` 取行，最后一行之后为 NOT FOUND（11-27）。
+  - 测试：tests/oracle/ansidyn（Sample Program 12，10-21 至 10-25）和 method4（Sample Program 10，加上用 `INTEGER` 绑定的 `UPDATE`）。
+- `DESCRIBE` 为每列给出的内容，来自数据库：
+  - TYPE：11-11 的 Table 11-1 的代码，10.2 至 26 版指南相同：`VARCHAR2` 1、`NUMBER` 2、`DATE` 12、`RAW` 23、`CHAR` 96。
+  - LENGTH 和 OCTET_LENGTH：`VARCHAR2`、`CHAR`、`RAW` 为以字节计的最大长度（11-6、10-12）。`NUMBER` 为 22，即 OCI 描述它的长度（OCI Developer's Guide 19c，Table 8-13，`OCI_ATTR_DATA_SIZE`）。`DATE` 为 7，“fixed at 7 bytes”（4-2 的 Table 4-1）。
+  - `NUMBER` 的 PRECISION 和 SCALE 照数据库所给：没有精度的，Oracle Free 给出 0 和 -127。`SELDVLN` 的低两个字节放它们（11-7），INTERNAL_LENGTH 与它的值相同（10-13）。
+  - NULLABLE 和 `SELDVTYP` 的 NULL 位（11-15）照数据库所给；NATIONAL_CHARACTER 对 `VARCHAR2` 和 `CHAR` 为 1，其他为 0（10-13）。
+  - CHARACTER_SET_NAME 不设置，因为没有指南说明它是哪个名字（10-13）；对它的 GET 会被拒绝。
+- 用数据库时拒绝的，各自写明查过的页：
+  - `LONG`、`ROWID`、`LONG RAW` 的 `DESCRIBE`：没有指南说明其长度（10-12、11-6、11-7、4-2 的 Table 4-1），OCI 也没有（Table 8-13）。
+  - `FLOAT`：SQLPRC 和 SQLPR2 给出的精度不同（11-14，Table 11-4）。
+  - `NCHAR` 和 `NVARCHAR2`：尚未实现。
+  - 不在 Table 11-1 中的类型，如 `TIMESTAMP`、`CLOB`、`BINARY_FLOAT`。
+  - `TYPE_CODE=ANSI` 时的 `DESCRIBE OUTPUT`：代码“when ANSI type exists”时为 ANSI 的（10-9 的 Table 10-3），但没有指南说明 `NUMBER`、`CHAR`、`DATE` 列得到哪一个。查过：Pro\*COBOL Programmer's Guide 10.2 至 26（10-3、10-9、10-12）；Pro\*C/C++ Programmer's Guide 19c（14.2、14.4、14.5.3）。
+  - 带描述符或 SQLDA 的 `FOR`、带它们的 PL/SQL 块，以及按字节发送的 `ROWID`、`DATE` 和 raw 类的值。
+  - 测试：tests/oracle-refused/describe-rowid 和 typecode-ansi。
+- 编译后的程序把 `SET DESCRIPTOR` 给出的项（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）按其地址保留，供之后的语句使用（10-4、10-5）。测试：tests/compile/sql-ansi-descriptors-ibm。
 
-尚未支持、以原因拒绝的：描述符和 `DESCRIBE`、上述以外语句中的宿主表以及没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表、句柄。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：上述以外语句中的宿主表以及没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表、句柄。Java 还不能用数据库执行 SQL。
 
 程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
 
 - 与 Oracle 相同：示例程序 1、2、3、6、7、8 和 14。
+- 现在已支持，因为 tests/oracle/method4 和 ansidyn 做了它们所做的：10 和 12，它们从终端读语句和值；尚未用 SCOTT 的表运行。
 - 等待 todo.md 第 37 项（它在有数据库时拒绝这些程序所需的内容）：
   - 4：`INSERT` 发送的 `EXEC SQL VAR ... IS LONG RAW`（单元 12）；
   - 9：作为 PL/SQL 块 OUT 参数的宿主表，指南自己的 CALLDEMO 包就把它们传回（6.9；单元 10）；
-  - 10：Oracle 动态 SQL 方法 4 的 SQLDA（单元 11）；
   - 11：游标变量，即句柄（单元 12）；
-  - 12：用数据库时 ANSI 动态 SQL 的描述符（单元 11）。它对 `PIC X(80)` 只用 DYNAMIC=ANSI 设置 TYPE 1，以及在没有 SET DATA 的 FETCH 之后 GET DATA，用应答时现在都已支持（见上面的“ANSI 动态 SQL”）；
   - ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2：运行时上下文（单元 9），以及被拒绝的 Micro Focus 线程的 `START`。
 - 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
 

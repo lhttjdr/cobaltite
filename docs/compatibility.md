@@ -290,7 +290,8 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
 - Queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the SQLCA and ORACA and the
   [options](input.md#options-of-procobol) are executed with the answers of the description.
 - Or with an Oracle Database: CONNECT, queries and cursors fetched row by row, DML, COMMIT and ROLLBACK,
-  blocks of PL/SQL and dynamic SQL of methods 1 to 3, in the interpreter and compiled programs
+  blocks of PL/SQL, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
+  interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
 - ◐: PL/SQL runs by its answer only, and some statements are
   [refused](input.md#statements-of-procobol-which-are-refused).
