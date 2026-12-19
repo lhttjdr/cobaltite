@@ -1,6 +1,6 @@
 id: HRDBRHESQL0La
 page: HRDBRHESQL0L OPEN
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 flagged: EXEC SQL FOR :ID1 OPEN C1 END-EXEC | Pro*COBOL; HRDBRHESQL0L has no FOR
 flagged: EXEC SQL OPEN C1 INTO :ID1 END-EXEC | Pro*COBOL; not in HRDBRHESQL0L

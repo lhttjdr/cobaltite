@@ -146,7 +146,8 @@ const ACUCOBOL: Book = Book {
     by_level: false,
 };
 
-/// The embedded SQL of OpenESQL, the statements of 埋め込み SQL 文 in Visual COBOL 11.0
+/// The embedded SQL of OpenESQL, the statements of 埋め込み SQL 文 in Visual COBOL 11.0 and the
+/// diagrams of the other versions which differ (`<id>@<versions>.ebnf`)
 /// (HRDBRHESQL25: HRDBRHESQL02 to HRDBRHESQL43 and the pages of lists/openesql/others.tsv, in
 /// `reference/micro-focus/visual-cobol-11.0-ja`), drawn as text in syntax diagrams; `flagged:`
 /// gives what strict mode reports beyond them. They are checked with strict mode of Micro Focus and `--sql openesql`
@@ -155,11 +156,30 @@ const OPEN_ESQL: Book = Book {
     title: "OpenESQL",
     dir: "openesql",
     lists: "lists/openesql",
-    versions: &[("11.0", "MF+OpenESQL")],
+    // The versions of Enterprise Developer (2.1 to 12.0) and Visual COBOL (3.0 to 12.0), whose pages
+    // of 埋め込み SQL 文 are those of `reference/micro-focus`, in Japanese and English; a version is
+    // both products of its number. All are one level: strict mode does not know the version of
+    // OpenESQL, and takes what any of them draws, but what needs PROCOB, .NET or DIALECT=MAINFRAME.
+    versions: &[
+        ("2.1", "MF+OpenESQL"),
+        ("2.2", "MF+OpenESQL"),
+        ("2.3", "MF+OpenESQL"),
+        ("3.0", "MF+OpenESQL"),
+        ("4.0", "MF+OpenESQL"),
+        ("5.0", "MF+OpenESQL"),
+        ("6.0", "MF+OpenESQL"),
+        ("7.0", "MF+OpenESQL"),
+        ("8.0", "MF+OpenESQL"),
+        ("9.0", "MF+OpenESQL"),
+        ("10.0", "MF+OpenESQL"),
+        ("11.0", "MF+OpenESQL"),
+        ("12.0", "MF+OpenESQL"),
+    ],
     flags: &[],
-    // The diagrams of the statements of 11.0 (lists/openesql): 50 of HRDBRHESQL pages, 12 of
-    // the other pages of 埋め込み SQL 文 (HRDBRHESQL25).
-    all: 62,
+    // The diagrams of the statements (lists/openesql): 50 of HRDBRHESQL pages and 12 of the other
+    // pages of 埋め込み SQL 文 (HRDBRHESQL25) of Visual COBOL 11.0, and 3 which only Enterprise
+    // Developer has (lists/openesql/enterprise-developer.tsv).
+    all: 65,
     older: &[],
     label: false,
     by_level: false,
@@ -767,6 +787,8 @@ const OPEN_ESQL_OTHERS: &[&str] = &[
     "GUID-B5756FC8-94C3-4853-AE01-E970C5D90AB4",
     "GUID-D663F827-68E1-4293-962E-4A5ADD8CFDCC",
     "GUID-C41FBEED-1A2A-44FE-88FE-AFED7944B7EE",
+    "GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41",
+    "GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0",
 ];
 
 fn name_for(name: &str, spec: &str) -> String {
@@ -795,6 +817,12 @@ fn name_for(name: &str, spec: &str) -> String {
         // driver (a query, a condition, a list of columns) is one short piece of SQL.
         ":param_hvar" | ":conn_name_hv" | ":hvar2" | ":sqlda" if of_open_esql(spec) => ":ID2".into(),
         ":conn_obj_hv" if of_open_esql(spec) => ":ID3".into(),
+        // ALLOCATE CURSOR and ASSOCIATE LOCATORS (GUID-9AF327F1, GUID-CD58633C), format 2 of CALL
+        // (HRDBRHESQL04) and the ADO statements of Enterprise Developer 2.1 to 2.3 (HRDBRHESQL33).
+        ":tran_obj_hv" | ":rs_locator_variable" if of_open_esql(spec) => ":ID1".into(),
+        "parm_list" if of_open_esql(spec) => ":ID2".into(),
+        "function_name" if of_open_esql(spec) => "F1".into(),
+        "procedure-name" if of_open_esql(spec) => "P1".into(),
         ":hvar1" | ":host_variable" if of_open_esql(spec) => ":ID1".into(),
         "stored_procedure_name" if of_open_esql(spec) => "P1".into(),
         "keyword" if of_open_esql(spec) => "PARM1".into(),

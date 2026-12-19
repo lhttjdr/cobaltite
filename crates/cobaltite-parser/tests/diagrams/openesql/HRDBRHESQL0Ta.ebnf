@@ -1,6 +1,6 @@
 id: HRDBRHESQL0Ta
 page: HRDBRHESQL0T SELECT INTO
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 note: select_options has the FROM clause: "シングルトン SELECT には FROM 句を含める必要があります"
 name: select_options | FROM TB1

@@ -1,6 +1,6 @@
 id: HRDBRHESQL06a
 page: HRDBRHESQL06 COMMIT
-versions: 11.0
+versions: 4.0-12.0
 place: procedure
 flagged: EXEC SQL COMMIT HOLD END-EXEC | not in HRDBRHESQL06
 flagged: EXEC SQL COMMIT COMMENT 'X1' END-EXEC | Pro*COBOL; not in HRDBRHESQL06

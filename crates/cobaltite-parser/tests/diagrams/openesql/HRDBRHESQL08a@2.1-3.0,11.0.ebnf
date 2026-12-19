@@ -1,0 +1,12 @@
+id: HRDBRHESQL08a
+page: HRDBRHESQL08 DECLARE CURSOR, format 1, of Enterprise Developer 2.1 to 2.3 and the English pages of Visual COBOL 3.0 and 11.0
+versions: 2.1-3.0 11.0
+place: procedure
+note: without DATASET, which the Japanese pages of 3.0 and later have
+name: select_stmt | SELECT COL1 FROM TB1
+---
+EXEC SQL [ AT db_name ] DECLARE cursor_name [ SENSITIVE | INSENSITIVE ]
+  [ FORWARD | KEYSET | DYNAMIC | STATIC | SCROLL ]
+  [ LOCK | LOCKCC | OPTIMISTIC | OPTCC | OPTCCVAL | READ ONLY | READONLY | FASTFORWARD | FAST FORWARD ]
+  CURSOR [ WITH HOLD ] FOR { select_stmt | stored_procedure_call_statement | prepared_stmt_name }
+  [ OPTIMIZE FOR n ROWS ] [ FOR READ ONLY | FOR UPDATE [ OF column_list ] ] END-EXEC

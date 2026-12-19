@@ -1,6 +1,6 @@
 id: HRDBRHESQL0Nb
 page: HRDBRHESQL0N QUERY ODBC, format 2
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 ---
 EXEC SQL QUERY ODBC { DATATYPE | DATATYPES }

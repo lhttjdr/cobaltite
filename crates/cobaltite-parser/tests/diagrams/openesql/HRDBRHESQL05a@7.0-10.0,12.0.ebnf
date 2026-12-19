@@ -1,0 +1,8 @@
+id: HRDBRHESQL05a
+page: HRDBRHESQL05 CLOSE, of the English pages of Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0
+versions: 7.0-10.0 12.0
+place: procedure
+note: "You can specify WITH RETURN in a SQL CLR stored procedure not compiled with DIALECT=MAINFRAME"; a SQL CLR stored procedure is a .NET program of Enterprise Developer for Visual Studio
+known: EXEC SQL CLOSE C1 WITH RETURN END-EXEC | MF+OpenESQL accepted | only in a SQL CLR stored procedure, a .NET program; the grammar has no WITH RETURN in CLOSE, and skips it
+---
+EXEC SQL [ AT db_name ] CLOSE cursor_name [ WITH RETURN ] END-EXEC

@@ -1,6 +1,6 @@
 id: HRDBRHESQL02a
 page: HRDBRHESQL02 BEGIN DECLARE SECTION
-versions: 11.0
+versions: 2.1-12.0
 place: working-storage
 template: {}
 template: 01 HV1 PIC X.

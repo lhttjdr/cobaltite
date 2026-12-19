@@ -228,6 +228,18 @@ pub fn beyond_the_pages(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
                 }
             }
         }
+        // EXEC ADO, the embedded ADO statements of Enterprise Developer 2.1 to 2.3 and of the
+        // English pages of 7.0 and 8.0 (BIND, GET and UNBIND CONNECTION, HRDBRHESQL33,
+        // HRDBRHESQL3D, HRDBRHESQL3Y), whose objects are of ADO.NET; "Available when the Mode
+        // OpenESQL Assistant Option is set to ADO.NET" (GUID-85E9CEC5 of Enterprise Developer 7.0).
+        if node.is_node_named("execTextDataStatement") && node.child_named("textName").is_some_and(|n| text(&n) == "ADO") {
+            if let Some(t) = node.start_token() {
+                out.push((t, format!(
+                    "EXEC ADO: the embedded ADO statements are of ADO.NET (HRDBRHESQL33 of Enterprise Developer 2.3, \
+                     GUID-85E9CEC5-EE5F-48E5-BD95-D111546351BA of Enterprise Developer 7.0), for .NET; {NATIVE}."
+                )));
+            }
+        }
         if node.is_node_named("sqlStatement") {
             statement(&node, &mut out);
             placed(&node, in_procedure, &mut out);
@@ -261,6 +273,9 @@ const NO_PAGES: &[(&str, &str)] = &[
 /// 10.0 and Visual COBOL 12.0, and not in the directives of Visual COBOL 11.0, HRDBRHSQLO03).
 const PROCOB: &str = "OpenESQL takes this only with the directive PROCOB, which needs DBMAN=ADO and is for .NET only \
                       (GUID-3492935C-7CBE-4055-A831-B2892E9EB056 of Enterprise Developer 7.0; HRDBRHSQLO03 of Visual COBOL 11.0 has no PROCOB)";
+
+/// What OpenESQL of native code has: DBMAN=ODBC, its default, of the options of HRDBRHSQLO03.
+const NATIVE: &str = "OpenESQL of native code has DBMAN=ODBC (HRDBRHSQLO03 of Visual COBOL 11.0)";
 
 /// The statements which OpenESQL takes only with PROCOB: "Accepts Oracle EXEC SQL VAR
 /// statements", "Supports anonymous PL/SQL block invocations".
@@ -378,7 +393,19 @@ fn statement(sql: &Rc<Tree>, out: &mut Vec<(TokenRef, String)>) {
             }
             for n in ["returnability", "positioning"] {
                 if let Some(c) = s.child_named(n) {
-                    put(out, c.start_token(), &text(&c), pages);
+                    if text(&c) == "WITH RETURN" {
+                        // "You can specify WITH RETURN in a SQL CLR stored procedure compiled with the
+                        // HCOSS DIALECT=MAINFRAME directive" (HRDBRHESQL08 of the English pages of
+                        // Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0).
+                        if let Some(t) = c.start_token() {
+                            out.push((t, format!(
+                                "WITH RETURN: OpenESQL takes this only in a SQL CLR stored procedure, a .NET program, compiled with \
+                                 DIALECT=MAINFRAME (HRDBRHESQL08 of Enterprise Developer 7.0 to 10.0); {NATIVE}."
+                            )));
+                        }
+                    } else {
+                        put(out, c.start_token(), &text(&c), pages);
+                    }
                 }
             }
             // "DECLARE CURSOR 文の一部である場合は、FOR 句を使用しないでください" (CALL, EXECSP,

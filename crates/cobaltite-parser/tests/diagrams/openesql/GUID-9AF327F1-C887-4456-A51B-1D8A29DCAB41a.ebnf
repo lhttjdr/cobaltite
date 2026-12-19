@@ -1,0 +1,8 @@
+id: GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41a
+page: GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41 ALLOCATE CURSOR, of Enterprise Developer
+versions: 2.1-12.0
+place: procedure
+note: "結果セットを返し DBMAN=ODBC および DIALECT=MAINFRAME でコンパイルされる SQL CLR ストアド プロシージャを呼び出すクライアント アプリケーションでサポートされます"; the diagram has no CURSOR after cursor_name, which the example of the page has: `allocate c1 cursor for result set :rsl`
+known: EXEC SQL ALLOCATE C1 FOR RESULT SET :ID1 END-EXEC | MF+OpenESQL accepted | DBMAN=ODBC and DIALECT=MAINFRAME, for clients of SQL CLR stored procedures; Visual COBOL 11.0 has no DIALECT=MAINFRAME (HRDBRHSQLO03), so strict mode reports it (open_esql.rs, MAINFRAME_STATEMENTS); the grammar takes ALLOCATE C1 CURSOR, as the example of the page and Db2 write it, and skips the diagram's form without CURSOR
+---
+EXEC SQL ALLOCATE cursor_name FOR RESULT SET :rs_locator_variable END-EXEC

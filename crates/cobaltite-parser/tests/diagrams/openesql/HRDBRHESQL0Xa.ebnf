@@ -1,6 +1,6 @@
 id: HRDBRHESQL0Xa
 page: HRDBRHESQL0X SET OPTION
-versions: 11.0
+versions: 3.0-12.0
 place: procedure
 note: the diagram draws `value` after all the options; DATE to DETECTDATE have their parameter in the second column, and the example `set option date EUR` has no value after it, so value is that of QUERYTIME, LOGINTIME, APPLICATION and HOST. "任意で、オプションとパラメーターの間に等号 (=) を配置することもできます" (the comment of the page)
 flagged: EXEC SQL SET OPTION NOSUCH 1 END-EXEC | not an option of HRDBRHESQL0X
