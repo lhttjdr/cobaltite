@@ -256,6 +256,8 @@ appendix of embedded SQL statements, and its "What's New"):
 
 - 1.8 (Precompilers 1.8, appendix F) and 8.0.5 (Table F-1, F-2 and F-3) have the same 23 statements;
   `ALLOCATE` of a cursor variable came with 1.7 (Pro\*COBOL 1.8 Supplement).
+- 8.0.5: `WITH HOLD` of `DECLARE CURSOR` ("Starting with Pro\*COBOL 8.0", 8-5 of the 8.0.5 guide; the
+  Precompilers 1.8 have no `HOLD`).
 - 8.1.5: `CALL`, `CONTEXT ALLOCATE`, `FREE` and `USE`, the descriptors of ANSI dynamic SQL (`ALLOCATE`,
   `DEALLOCATE`, `GET` and `SET DESCRIPTOR`, and a descriptor named by a literal, a host variable or after
   `SQL`), `FREE` and the LOB statements (appendix F of the 8.1.5 guide, F-1 to F-4); with 8.1.3, which has no
@@ -266,7 +268,9 @@ appendix of embedded SQL statements, and its "What's New"):
 - 11.1: scrollable cursors, `SCROLL` and the orientations of `FETCH` (5-14 of the 11.2 guide), and the
   array syntax of Db2, `FOR :n ROWS` of `INSERT` and `ROWSET` of `FETCH` (Table 7-3, 7-19); the syntax of
   SQL99 in `SELECT`, `INSERT`, `DELETE`, `UPDATE` and `DECLARE CURSOR` with COMMON_PARSER=YES (2-8 and
-  14-13 of the 11.1 guide), of which the guide names only the joins: a `JOIN` outside PL/SQL.
+  14-13 of the 11.1 guide), of which the guide names only the joins: a `JOIN` outside PL/SQL. The other
+  forms of SQL99 are reported by the SQL Reference of each release, and from 11.1 without
+  COMMON_PARSER=YES those new in SQL99 ([input.md](input.md#sql99-in-the-sql-of-procobol)).
 - 12.2: names of database objects of up to 128 bytes, before it 30 ("Changes in This Release" of the
   12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names of cursors and
   statements "can be any length", of which the first 30 (31 for cursors) count (2-5, 6-22 of 10.2).
