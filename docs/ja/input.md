@@ -804,7 +804,12 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
 - `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
 
-- `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。文が送る `VAR` のホスト変数はそのテキストか数値です。そこでの `RAW`、`ROWID`、`NUMBER`、`VARNUM`、`DATE`、`BOOLEAN` は、そのバイトがデータベースの受け取るものではないため拒否します。
+- `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。カーソルの問合せのホスト変数も同じです。
+- 文が送る `VAR` のホスト変数はそのテキストか数値です。
+  - `NUMBER` と `VARNUM` は、そのバイトが表す数を送ります（4-7、4-8、4-38 の Table 4-13）。
+  - `RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` は、そのバイトの 16 進文字を送ります。データベースは RAW が要るところではそれを同じ RAW にし、文字が要るところでは RAW はその同じ文字です（SQL Language Reference 23、「Implicit Data Conversion」）。Oracle Free は `RAW`、`LONG RAW`、`VARCHAR2` の列と、`RAW` の列との `WHERE` でこのとおりになりました。
+  - 拒否するもの：まだバイトを送らない `ROWID`、`DATE`、`BOOLEAN`。また PL/SQL ブロックの raw 系は、文字が返ってくるため拒否します。
+  - テスト：tests/oracle/varsend と oracle-refused/var-date。
 - ホスト表への `FETCH` は、表の要素数か `ARRAYLEN` が示す数の行を得ます。行が少ない最後のバッチは NOT FOUND で終わり、`SQLERRD(3)` はそれまでのすべての行を数えます（G 7-4 から 7-7）。テスト：tests/oracle/fetchvar。
 - ホスト表を使う `INSERT`、`UPDATE`、`DELETE`、`MERGE`（動的 SQL の `USING` のホスト表も）は、すべての要素か `FOR :n` が示す要素について 1 回だけ実行します（G 7-9 から 7-12）。
   - `SQLERRD(3)` は全要素で処理した行数の合計です。エラーはその行で止まり、そのとき `SQLERRD(3)` はその前までの行数です（7-6）。2 行目でキーが重複すると、Oracle Free は 1 を返しました。
@@ -848,9 +853,8 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 プログラマーズ・ガイド（12.1 と 12.2）のサンプル・プログラムを、`run` で Oracle Database Free に対して実行しました。SCOTT/TIGER でログオンするので、スキーマ SCOTT に 2.8 の EMP 表と DEPT 表とその行があります：
 
 - Oracle と同じ：サンプル・プログラム 1、2、3、6、7、8、14。
-- 今は受け付けるもの（tests/oracle/method4 と ansidyn がそれと同じことをするため）：10 と 12。文と値は端末から読みます。SCOTT の表ではまだ実行していません。
+- 今は受け付けるもの（tests/oracle/method4、ansidyn、varsend がそれと同じことをするため）：10 と 12（文と値は端末から読みます）、および 4（その LONG RAW は varsend と同じように送ります）。SCOTT の表ではまだ実行していません。
 - todo.md の 37 項を待つもの（データベースがあるとき、これらが必要とするものを拒否しています）：
-  - 4：`INSERT` が送る `EXEC SQL VAR ... IS LONG RAW`（ユニット 12）。
   - 9：PL/SQL ブロックの OUT パラメータとしてのホスト表。ガイド自身の CALLDEMO パッケージがそれを返します（6.9。ユニット 10）。
   - 11：カーソル変数、つまりハンドル（ユニット 12）。
   - ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2：実行時コンテキスト（ユニット 9）と、拒否する Micro Focus のスレッドの `START`。

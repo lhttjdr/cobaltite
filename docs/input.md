@@ -1152,8 +1152,16 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   text, which the database parses when it is executed.
 
 - `FETCH` into host variables of `EXEC SQL VAR`: what it gets goes through the external datatype, as with an
-  answer (G 4-34 to 4-38). What a statement sends of `VAR` is its text or number; `RAW`, `ROWID`, `NUMBER`,
-  `VARNUM`, `DATE` and `BOOLEAN` there are refused, as their bytes are not what the database takes.
+  answer (G 4-34 to 4-38). This also holds for the host variables of the query of a cursor.
+- What a statement sends of `VAR` is its text or number.
+  - `NUMBER` and `VARNUM` send the number which their bytes are (4-7, 4-8, Table 4-13 on 4-38).
+  - `RAW`, `LONG RAW`, `VARRAW` and `LONG VARRAW` send the hexadecimal characters of their bytes. The database
+    makes them the same RAW where it wants one, and RAW is the same characters where it wants characters (SQL
+    Language Reference 23, "Implicit Data Conversion"). Oracle Free gave this for a `RAW`, a `LONG RAW` and a
+    `VARCHAR2` column, and for `WHERE` with a `RAW` column.
+  - Refused: `ROWID`, `DATE` and `BOOLEAN`, whose bytes are not sent yet, and the raws in a block of PL/SQL,
+    which would give back characters.
+  - Tests: tests/oracle/varsend and oracle-refused/var-date.
 - `FETCH` into host tables gets as many rows as they have, or `ARRAYLEN` says; the last batch, with fewer rows,
   ends with NOT FOUND, and `SQLERRD(3)` counts all rows so far (G 7-4 to 7-7). Test: tests/oracle/fetchvar.
 - `INSERT`, `UPDATE`, `DELETE` and `MERGE` with host tables, also of `USING` in dynamic SQL, are one execution
@@ -1230,10 +1238,10 @@ The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` ag
 tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
 
 - The same as Oracle: Sample Programs 1, 2, 3, 6, 7, 8 and 14.
-- Taken now, as tests/oracle/method4 and ansidyn do what they do: 10 and 12, which read their statement and
-  values from the terminal; not run yet with the tables of SCOTT.
+- Taken now, as tests/oracle/method4, ansidyn and varsend do what they do: 10 and 12, which read their
+  statement and values from the terminal, and 4, whose LONG RAW is sent as varsend sends it; not run yet
+  with the tables of SCOTT.
 - Waiting for item 37 of todo.md, which refuses what they need with a database:
-  - 4: `EXEC SQL VAR ... IS LONG RAW` in what `INSERT` sends (unit 12);
   - 9: host tables as OUT parameters of a block of PL/SQL, which the guide's own CALLDEMO package passes back
     (6.9; unit 10);
   - 11: a cursor variable, which is a handle (unit 12);

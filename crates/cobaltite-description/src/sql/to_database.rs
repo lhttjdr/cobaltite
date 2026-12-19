@@ -110,13 +110,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // EXEC SQL VAR: what INTO gets goes through the external datatype as with an answer
         // (G 4-34 to 4-38). What is sent is its text or its number, which is what the database
-        // takes of the characters and numbers of DISPLAY, DECIMAL and the others; not the bytes
-        // of RAW, ROWID, NUMBER, VARNUM and DATE, nor a BOOLEAN.
-        let sent_as_it_is = |e: &External| {
-            !(e.kind.is_raw() || matches!(e.kind, ExternalType::Rowid | ExternalType::Number | ExternalType::Varnum | ExternalType::Date | ExternalType::Boolean))
-        };
+        // takes of the characters and numbers of DISPLAY, DECIMAL and the others, and of the
+        // bytes of NUMBER and VARNUM, which are a number (4-7, 4-8); RAW, LONG RAW, VARRAW and
+        // LONG VARRAW as the hexadecimal characters of their bytes, which the database makes the
+        // same RAW where it wants one, and the same characters where it wants characters (SQL
+        // Language Reference 23, "Implicit Data Conversion", RAW and character data). Not yet the
+        // bytes of ROWID and DATE, nor a BOOLEAN.
+        let sent_as_it_is = |e: &External| !matches!(e.kind, ExternalType::Rowid | ExternalType::Date | ExternalType::Boolean);
         if s.uses.iter().any(|h| h.external.as_ref().is_some_and(|e| !sent_as_it_is(e))) {
-            return refuse("EXEC SQL VAR of RAW, ROWID, NUMBER, VARNUM, DATE or BOOLEAN for what a statement sends");
+            return refuse("EXEC SQL VAR of ROWID, DATE or BOOLEAN for what a statement sends");
+        }
+        // What a block gives back to a RAW host variable would be the hexadecimal characters.
+        if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
+            return refuse("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL");
         }
         if self.session.database.is_none() {
             let release = s.oracle.map_or(0, |o| o.release);
@@ -159,7 +165,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let mut columns = Vec::new();
             for h in &hosts {
                 let k = each(h);
-                columns.push(values[at..at + k].iter().map(|(_, v)| Bind { value: v.clone(), number: self.is_number(h) }).collect::<Vec<_>>());
+                let number = self.is_number(h) || h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Number | ExternalType::Varnum));
+                let mut column = Vec::new();
+                for (j, (_, v)) in values[at..at + k].iter().enumerate() {
+                    let value = match (&h.external, v) {
+                        (Some(e), Some(_)) if e.kind.is_raw() => {
+                            let one = if k > 1 { h.occurrence(j as u64 + 1) } else { (*h).clone() };
+                            let (data, _) = self.external_data(&one, e)?;
+                            Some(data.iter().map(|b| format!("{b:02X}")).collect())
+                        }
+                        _ => v.clone(),
+                    };
+                    column.push(Bind { value, number });
+                }
+                columns.push(column);
                 at += k;
             }
             columns

@@ -804,7 +804,12 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 - PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。`CALL` 就是 SQL 的 CALL，原样交给数据库（G E-9），所以不存在的名字得到 ORA-06576；带 `INTO` 时，函数返回的值像查询的一行那样放进它的宿主变量，NULL 也一样（6-16）。
 - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。`COMMIT COMMENT 'text'`（也可以带 `RELEASE`）、`ROLLBACK TO SAVEPOINT`，以及结束一个存疑分布式事务、不影响当前事务的 `COMMIT` 和 `ROLLBACK FORCE`（G E-11、E-56），原样交给数据库。SQL Language Reference 23（COMMIT 的 FORCE Clause）有 `FORCE 'text', integer`，但 Oracle Database Free 23 对它给出 ORA-00922。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
 
-- `FETCH` 到 `EXEC SQL VAR` 的宿主变量：得到的值与回答时一样，经过外部数据类型（G 4-34 到 4-38）。语句发送的 `VAR` 宿主变量是其文本或数值；其中 `RAW`、`ROWID`、`NUMBER`、`VARNUM`、`DATE` 和 `BOOLEAN` 被拒绝，因为它们的字节不是数据库所接受的。
+- `FETCH` 到 `EXEC SQL VAR` 的宿主变量：得到的值与回答时一样，经过外部数据类型（G 4-34 到 4-38）。游标查询中的宿主变量也是如此。
+- 语句发送的 `VAR` 宿主变量是其文本或数值。
+  - `NUMBER` 和 `VARNUM` 发送其字节所表示的数（4-7、4-8，4-38 的 Table 4-13）。
+  - `RAW`、`LONG RAW`、`VARRAW` 和 `LONG VARRAW` 发送其字节的十六进制字符。数据库在需要 RAW 的地方把它们变成同样的 RAW，在需要字符的地方 RAW 也就是这些字符（SQL Language Reference 23，“Implicit Data Conversion”）。Oracle Free 对 `RAW`、`LONG RAW`、`VARCHAR2` 列以及带 `RAW` 列的 `WHERE` 都给出了这样的结果。
+  - 拒绝：`ROWID`、`DATE` 和 `BOOLEAN`，其字节尚未发送；以及 PL/SQL 块中的 raw 类，因为块会还回字符。
+  - 测试：tests/oracle/varsend 和 oracle-refused/var-date。
 - `FETCH` 到宿主表时，取得的行数等于表的元素数，或 `ARRAYLEN` 所说的数；最后一批行数较少，以 NOT FOUND 结束，`SQLERRD(3)` 计入至今的全部行（G 7-4 到 7-7）。测试：tests/oracle/fetchvar。
 - 带宿主表的 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE`（动态 SQL 中 `USING` 的宿主表也一样）对全部元素或 `FOR :n` 所说的元素只执行一次（G 7-9 到 7-12）。
   - `SQLERRD(3)` 是全部元素一共处理的行数。错误在其所在的行停下，此时 `SQLERRD(3)` 是它之前的行数（7-6）：第二行主键重复时，Oracle Free 给出 1。
@@ -848,9 +853,8 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
 
 - 与 Oracle 相同：示例程序 1、2、3、6、7、8 和 14。
-- 现在已支持，因为 tests/oracle/method4 和 ansidyn 做了它们所做的：10 和 12，它们从终端读语句和值；尚未用 SCOTT 的表运行。
+- 现在已支持，因为 tests/oracle/method4、ansidyn 和 varsend 做了它们所做的：10 和 12，它们从终端读语句和值；以及 4，它的 LONG RAW 与 varsend 一样发送；尚未用 SCOTT 的表运行。
 - 等待 todo.md 第 37 项（它在有数据库时拒绝这些程序所需的内容）：
-  - 4：`INSERT` 发送的 `EXEC SQL VAR ... IS LONG RAW`（单元 12）；
   - 9：作为 PL/SQL 块 OUT 参数的宿主表，指南自己的 CALLDEMO 包就把它们传回（6.9；单元 10）；
   - 11：游标变量，即句柄（单元 12）；
   - ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2：运行时上下文（单元 9），以及被拒绝的 Micro Focus 线程的 `START`。
