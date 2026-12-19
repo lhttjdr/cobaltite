@@ -145,3 +145,112 @@
 - Net Express 5.1 WS1 和 6.0、Server Express 5.1 和 6.0，Wayback Machine 中只有少数页面，没有 `XML GENERATE` 或 `XML PARSE` 的。
 - 网上的 `"XML GENERATE" Micro Focus "hex." element output example community` 和 `Micro Focus COBOL "XML PARSE" XMLSS "&amp;" entity reference CONTENT-CHARACTERS native knowledge base` 只找到上述页面、IBM 的页面（APAR PM71757，关于结束标记中的 `hex.`，只涉及 IBM）以及不是 Micro Focus 的指南。
 - microfocus.com 上 Enterprise Developer 7.0 的页面拒绝这样的客户端（444）；这里读的是它的日文版。
+
+<a id="mf-copy-formats-icons"></a>
+
+## Micro Focus：COPY 格式 2 至 4 的方言图标
+
+没有找到格式 2 至 4 的 `COPY` 的框或图标。结论：[compatibility.md](compatibility.md#源程序中的选项)。
+
+除这里的手册以外还查过的（2026-12-17）：
+
+- 网上，检索词 "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" 和 "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive"。
+- microfocus.com 上找到的页面由脚本填充，下载时什么也不显示。
+- Wayback Machine 当时离线。
+
+<a id="mf-directives-13-15"></a>
+
+## Micro Focus：级别 13 至 15 的指令列表
+
+没有找到级别 13 至 15（Net Express 5.1 WS2 至 6.0 SP1、Visual COBOL R1）的指令列表。结论：[compatibility.md](compatibility.md#源程序中的选项)。
+
+在 Wayback Machine 中（其 CDX，2026-12-17）：
+
+- `sx50` 和 `sx40sp2` 有 `cy…` 页面，但没有 `cyadir.htm`。
+- `sx40` 和 `sx60` 只有目录（`cytocc.htm`，以及 `sx40` 的 `cypubb.htm`）。
+- `nx31`、`nx40`、`nx51`、`nx60` 和 `sx40sp1` 都没有。
+- supportline.microfocus.com 的 `nx50` 和 `sx51` 回答 "Temporarily Offline"。
+
+<a id="mf-oo-invoke-on-exception"></a>
+
+## Micro Focus：INVOKE 的 ON EXCEPTION
+
+查过的 Micro Focus 的全部格式中都没有 `INVOKE` 的 `ON EXCEPTION`。结论：[compatibility.md](compatibility.md#micro-focus-的面向对象-cobol)。
+
+- Object COBOL 4.1 和 Net Express 3.x、4.0 的图，以及 Net Express 5.0 的书都得不到。
+
+<a id="mf-oo-nilobject-storingobjects"></a>
+
+## Micro Focus：NilObject 的 storingObjects
+
+没有页面说明 NilObject（clnill0b）的 `storingObjects` 返回什么（2026-12-17）。结论：[compatibility.md](compatibility.md#micro-focus-的面向对象-cobol)。
+
+- Server Express 2.0 有同样的页面。
+- 这里其他的书在类页面以外没有提到这个方法。
+- 网上检索和 Wayback Machine（2026-12-17）没有找到别的副本。
+
+<a id="mf-oo-filename"></a>
+
+## Micro Focus：其他版本中 Filename 的页面
+
+其他版本的 Filename 页面没有说明更多内容。结论：[compatibility.md](compatibility.md#micro-focus-的面向对象-cobol)。
+
+- Server Express 2.0 的页面相同，但没有 `withLengthValue` 和 `withName` 的那两页。
+- Server Express 2.2（books/clflnm*）、5.0 和 5.1 的页面在 amc 网站上（www.amc.rocketsoftware.co.jp/manuals/SE22、SE50、SE51），逐字相同。
+
+<a id="mf-oo-dictionary-order"></a>
+
+## Micro Focus：Dictionary 的条目顺序
+
+没有页面说明 Dictionary 的条目顺序。结论：[compatibility.md](compatibility.md#micro-focus-的面向对象-cobol)。
+
+为找到顺序或不依赖顺序的用法而查过的：
+
+- Server Express 2.0、4.0 SP2、5.0 和 5.1 中该类的页面（cldict00、cldict03、cldict0c、cldict0e、cldict0k、cldict0m、cldict0n、cldict11、clcoll0i 和 clvalu00 逐字相同）。
+- 面向对象编程指南中的 "Collection Frameworks" 和集合教程（opfwcl、opcolu），其中的三账户字典发送 `do`，没有说明顺序。
+
+<a id="mf-ms-web-search"></a>
+
+## Micro Focus：指令 MS
+
+关于没有 `UPDATE` 的数值字段、`FROM` 和 `TO` 同时使用、`BACK` 和 `FORE`，或改变 `COMP-0` 的东西，都没有找到。结论：[compatibility.md](compatibility.md#源程序中的选项)，指令 `MS`。
+
+2026-12-17 在网上查过：
+
+- `Micro Focus "MS" directive ACCEPT numeric field without UPDATE spaces initial display "Microsoft COBOL"`（Visual COBOL 2.3 至 6.0 的 HRLHLHDMSO01U909、Reuze 6.0 的 lhdmso01、Mainframe Express 2.5 的 atamso，用词都相同）。
+- `Micro Focus ACCEPTREFRESH screen section field FROM and TO "USING" ACCEPT directive`（2.3 至 4.0 的 HRCDRHCDIR10 和 Reuze 的 rhcdir10，只有 `USING` 和 `TO`）。
+- `COBOL "DISPLAY" "WITH BACK" "FORE" color Microsoft COBOL OR "Micro Focus" screen BACK FORE phrase`（只有 `BACKGROUND-COLOR` 和 `FOREGROUND-COLOR`，属于 Micro Focus、ACUCOBOL-GT 和 isCOBOL）。
+- `Micro Focus "COMP-0" "S9(5)" OR "S9(4)" "Microsoft COBOL" USAGE two-byte signed binary MS directive`（3.0 至 9.0 的 HRLHLHDMSO01U906，`S9(4)`）。
+- 没有改变什么。
+
+<a id="mf-noans85-iso2002"></a>
+
+## Micro Focus：NOANS85 和 ISO2002 的文件状态
+
+没有页面描述 `NOANS85` 和 `ISO2002` 给出的文件状态。结论：[compatibility.md](compatibility.md#源程序中的选项)。
+
+2026-12-17 又查了一次，没有更多发现：
+
+- Server Express 4.0 SP2（fhscod、emfsta、fhfsta）、1.0 和 2.0 以及 Object COBOL 4.1 的状态表，其中 ANSI'74 一列在 14 以及从 30 起是空的。
+- Net Express 5.0 中关于 VS COBOL II 的一章（lhdvsc01），只列出了代码。
+- 网上（microfocus.com、Rocket 社区），检索 `NOANS85` 搭配 "ANSI'74" 和 "file status"，以及 `ISO2002` 搭配 `RETURNING` 和 "file status"。
+
+<a id="mf-refused-directives-web"></a>
+
+## Micro Focus：因书里说得不够而拒绝的指令
+
+2026-12-17 在网上检索了 `COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD`、`BS2000`、`SWITCH-TYPE"3"`、`ARITHMETIC"OSVS"`、`PERFORM-TYPE"MVS"`、`RTNCODE-TYPE` 和 `DPC-IN-DATA`。找到的内容和结论：[compatibility.md](compatibility.md#源程序中的选项)。
+
+查找的地方：
+
+- Rocket 的日文手册，amc.rocketsoftware.co.jp（Visual COBOL 和 Enterprise Developer 11.0，也包括文件处理和消息的书）。
+- microfocus.com 上的旧手册（REUZE Developer 6.0d；检索找到的 Visual COBOL 2.3 至 9.0 页面，其服务器拒绝程序；Object COBOL 4.2 和 4.1.30，现在回答 404，Wayback Machine 也没有）。
+- Rocket 社区（community.rocketsoftware.com，旧的 Micro Focus 知识库在那里），和 Micro Focus 的社区。
+
+检索的词：
+
+- 每个指令搭配 "Micro Focus" 和 "directive"。
+- `hoststat`、`CONVERTSTATUS`、"record area allocated at OPEN"。
+- `INDD` 搭配 `ACCEPT`、`SYSIN` 和 "end of file"。
+- `SWITCH-TYPE` 搭配 `BS2000`、`TSW` 和 `USW`。
+- `ARITHMETIC"OSVS"` 搭配 "intermediate results"。

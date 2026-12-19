@@ -507,8 +507,6 @@ break as a space). Both put a half-width space between Chinese or Japanese chara
 letters, digits or inline code (`Micro Focus の画面`, `Micro Focus 的屏幕`, `3 つ`), and none next
 to full-width punctuation.
 
-- evidence.md: docs/zh/evidence.md lacks the Chinese translations of the search records under `mf-copy-formats-icons`, `mf-directives-13-15`, `mf-ms-web-search`, `mf-noans85-iso2002`, `mf-oo-dictionary-order`, `mf-oo-filename`, `mf-oo-invoke-on-exception`, `mf-oo-nilobject-storingobjects` and `mf-refused-directives-web`; docs/ja/evidence.md lacks those of `hitachi-functions`, `invalid-zoned-search-terms`, `mf-functions-level-9`, `mf-xml-extensions`, `mf-xml-four-points`, `mf-copy-formats-icons`, `mf-directives-13-15`, `mf-ms-web-search`, `mf-noans85-iso2002`, `mf-refused-directives-web` (the four `mf-oo-*` are translated). zh and ja compatibility.md already link to them (2026-12-19).
-
 ## Building and testing
 
 Builds and tests run only on EC2, so `Cargo.lock` changes there and not in the commits: from
