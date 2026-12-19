@@ -173,6 +173,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - 同じ文の中の Oracle 独自の SQL、`SAMPLE`（8.1.5）から `QUALIFY`（26）まで、および `REGEXP_LIKE`（10.1）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、独自の句を持つ JSON の関数と `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析ビュー（12.2、18）、`BOOLEAN`、`VECTOR_EMBEDDING`、ベクトルの距離演算子（23）（それぞれを最初に持つリリースの SQL Reference による。[input.md](input.md#procobol-における-oracle-独自の-sql)。テスト `oracle_sql_of_pro_cobol`）。
 - `JSON_VALUE`、`JSON_QUERY`、`JSON_EXISTS` の各句（それぞれを最初に持つリリースの SQL Language Reference による。12.1 から 23 まで。PL/SQL のブロックでは 12.2 から）。
 - PL/SQL のブロックでは、各リリースの PL/SQL で入ったもの、8.0（ネストした表、`VARRAY`、LOB 型）から 23（`CASE` の値のリスト、`VECTOR`）まで。また、どのバージョンでも無名ブロックに書けないもの、`PIPELINED` や `PRAGMA SERIALLY_REUSABLE` など（[compatibility-notes.md](compatibility-notes.md#blocks-of-plsql-by-version)）。
+- SQL Language Reference 26 の第 7 章で独自の句を持つほかの関数。たとえば `EXTRACT`（9.0）、XML の関数（9.2 から 11.1）、データ マイニング関数（10.2 から 12.2）、`IGNORE NULLS` と `RESPECT NULLS`（10.1、11.2）、`ON CONVERSION ERROR`（12.2）、`GRAPHQL`（26）。規則は同じです（同じテスト）。
 - `VAR` の `BOOLEAN`（23）、`REQUEST BEGIN` と `REQUEST END`（23.6）。
 - `DECLARE TABLE` の列の Oracle の組込みデータ型（それぞれを最初に持つリリースの SQL Reference による。`MLSLABEL` は 8.0.5 まで）。
 - 12.2 より前は 30 バイト、12.2 からは 128 バイトを超えるデータベース・オブジェクトの名前。文法が文字列とする箇所（SELECT のリストなど）で二重引用符に囲まれた名前も同じです（10.2 のガイドの「Delimiters」、2-10。`WHENEVER ... DO CALL` のサブプログラムは除く、8-13。テスト `names_in_quotation_marks_of_pro_cobol`）。
@@ -182,7 +183,12 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - `--sql oracle` がなければ、方言にかかわらず疑似型を報告します。
 - 11.1 からは、COMMON_PARSER=YES（既定は NO。11.1 のガイド 2-8、14-13）がなければ結合と SQL99 で加わった形を報告します。このオプションは `precompiler-options` と `--precompiler-option` で与えます。
 - 11.1 より前の COMMON_PARSER と、EXEC ORACLE OPTION の中の COMMON_PARSER（そこには書けない）は拒否します（テスト `options_of_pro_cobol_in_strict_mode`）。
-- ◐：Oracle 独自の SQL でまだ検査しないものは、独自の句を持つほかの関数（XML の関数、`EXTRACT` など）、別名か位置による `GROUP BY`（23）、SQL マクロ（19）です。括弧の中が式だけの関数の呼出し（利用者の関数であることもある）と、値としての `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE`、`FALSE`（名前でありうる）も検査しません（[input.md](input.md#procobol-における-oracle-独自の-sql)）。
+- 決定により報告しないもの。プリコンパイラが受け付け、データベースが判断するためです（[input.md](input.md#procobol-における-oracle-独自の-sql)）：
+  - 括弧の中が式だけの関数の呼出し。利用者の関数であることもあります。
+  - 値としての `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE`、`FALSE`。名前でありえます。
+  - 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。
+  - SQL マクロの呼出し。ほかの関数の呼出しと同じです。その宣言、つまりプログラムが埋め込む `CREATE FUNCTION` の `SQL_MACRO` は報告します（19。`SCALAR` か `TABLE` を伴うものは 21）。
+- ◐：`JSON_VALUE`、`JSON_QUERY`、`JSON_EXISTS` 以外の SQL/JSON 関数は、最初のリリースによって関数全体として報告し、句ごとにはまだ報告しません。また PL/SQL のブロックで、PL/SQL Language Reference 12.2 の 2-46（と 21 の 3-46）が式の中で禁じるもの、たとえば `JSON_TABLE` もまだ報告しません（[todo.md](todo.md) の 41）。
 - 文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。
 
 各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。

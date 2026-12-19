@@ -107,6 +107,30 @@ const BOOLEAN: Form = oracle("TRUE, FALSE, a name or a host variable as a condit
 const LISTAGG: Form = oracle("LISTAGG ... WITHIN GROUP", "11.2", "\"LISTAGG\", 5-136 of the SQL Language Reference 11.2");
 const ON_OVERFLOW: Form = oracle("ON OVERFLOW of LISTAGG", "12.2", "listagg_overflow_clause of \"LISTAGG\", 7-191 of the SQL Language Reference 12.2");
 const DISTANCE: Form = oracle("the vector distance operators <->, <=> and <#>", "23", "\"VECTOR_DISTANCE\", page 485 of chapter 7, and page 2 of chapter 4 of the SQL Language Reference 23ai");
+const KEEP: Form = oracle("KEEP (DENSE_RANK FIRST or LAST ...)", "9.0", "\"FIRST\", 6-59 of the SQL Reference 9.0.1");
+const IGNORE_NULLS: Form = oracle("IGNORE NULLS in FIRST_VALUE and LAST_VALUE", "10.1", "\"FIRST_VALUE\", 7-79, and \"LAST_VALUE\" of the SQL Reference 10.1");
+const RESPECT_NULLS: Form = oracle(
+    "RESPECT NULLS and IGNORE NULLS after the arguments, in LAG and LEAD, and FROM FIRST or LAST of NTH_VALUE",
+    "11.2",
+    "\"FIRST_VALUE\", 5-103, \"LAG\", 5-124, and \"NTH_VALUE\", 5-167 of the SQL Language Reference 11.2",
+);
+const CONVERSION: Form = oracle(
+    "DEFAULT ... ON CONVERSION ERROR, and a format in CAST",
+    "12.2",
+    "\"Changes in This Release\", p. xxxvi, and \"CAST\", 7-51 of the SQL Language Reference 12.2",
+);
+const MINING_OVER: Form = oracle(
+    "the analytic syntax of the data mining functions (OVER)",
+    "12.1",
+    "\"Changes in This Release\", p. xxxiii, and \"CLUSTER_ID\", 7-50 of the SQL Language Reference 12.1",
+);
+
+/// The functions of data mining, whose analytic syntax (with OVER) came with 12.1 ("Changes in This
+/// Release", p. xxxiii of the SQL Language Reference 12.1).
+const MINING: &[&str] = &[
+    "CLUSTER_DETAILS", "CLUSTER_DISTANCE", "CLUSTER_ID", "CLUSTER_PROBABILITY", "CLUSTER_SET", "FEATURE_DETAILS", "FEATURE_ID",
+    "FEATURE_SET", "FEATURE_VALUE", "PREDICTION", "PREDICTION_COST", "PREDICTION_DETAILS", "PREDICTION_PROBABILITY", "PREDICTION_SET",
+];
 
 // JSON_VALUE, JSON_QUERY and JSON_EXISTS have rules of the grammar (jsonValue, jsonQuery and
 // jsonExists of SQL.kg), which pro_cobol.rs reports with these, as the others of [`CONDITIONS`] and
@@ -122,6 +146,7 @@ const CONDITIONS: &[Form] = &[
     oracle("REGEXP_LIKE", "10.1", "\"What's New\", p. xxxix, and \"REGEXP_LIKE\", 6-27 of the SQL Reference 10.1"),
     oracle("JSON_TEXTCONTAINS", "12.1", "\"JSON_TEXTCONTAINS Condition\", 6-27 of the SQL Language Reference 12.1"),
     oracle("JSON_EQUAL", "18", "\"JSON_EQUAL Condition\", 6-26 of the SQL Language Reference 18"),
+    oracle("XMLEXISTS", "11.1", "\"XMLEXISTS\", 5-344 of the SQL Language Reference 11.1"),
 ];
 
 /// The functions of Oracle whose calls can have more than a list of expressions, as a word after a
@@ -139,6 +164,49 @@ const KEYWORDED: &[Form] = &[
     oracle("JSON_TRANSFORM with its clauses", "19", "\"JSON_TRANSFORM\", page 177 of chapter 7 of the SQL Language Reference 19 (E96310-34)"),
     oracle("JSON_SCALAR with its clauses", "20", "\"JSON_SCALAR\", 7-176 of the SQL Language Reference 20c"),
     oracle("VECTOR_EMBEDDING with USING", "23", "\"VECTOR_EMBEDDING\", page 490 of chapter 7 of the SQL Language Reference 23ai"),
+    // The functions with clauses of their own in chapter 7 of the SQL Language
+    // Reference 26, each by the first release whose SQL Reference has it with its clauses.
+    oracle("TRANSLATE ... USING", "8.0.5", "\"TRANSLATE ... USING\", 3-48 of the Oracle8 SQL Reference 8.0"),
+    oracle("CHR ... USING NCHAR_CS", "8.0.5", "\"CHR\", 3-25 of the Oracle8 SQL Reference 8.0"),
+    oracle("EXTRACT (datetime) with its clauses", "9.0", "\"EXTRACT (datetime)\", 6-57 of the SQL Reference 9.0.1"),
+    oracle("XMLAGG with its clauses", "9.2", "\"XMLAGG\", 6-210 of the SQL Reference 9.2"),
+    oracle("XMLCOLATTVAL with its clauses", "9.2", "\"XMLCOLATTVAL\", 6-212 of the SQL Reference 9.2"),
+    oracle("XMLELEMENT with its clauses", "9.2", "\"XMLELEMENT\", 6-214 of the SQL Reference 9.2"),
+    oracle("XMLATTRIBUTES with its clauses", "9.2", "XML_attributes_clause of \"XMLELEMENT\", 6-214 of the SQL Reference 9.2"),
+    oracle("XMLFOREST with its clauses", "9.2", "\"XMLFOREST\", 6-217 of the SQL Reference 9.2"),
+    oracle("PREDICTION with its clauses", "10.2", "\"PREDICTION\", 5-120 of the SQL Reference 10.2"),
+    oracle("PREDICTION_COST with its clauses", "10.2", "\"PREDICTION_COST\", 5-122 of the SQL Reference 10.2"),
+    oracle("PREDICTION_DETAILS with its clauses", "10.2", "\"PREDICTION_DETAILS\", 5-123 of the SQL Reference 10.2"),
+    oracle("PREDICTION_PROBABILITY with its clauses", "10.2", "\"PREDICTION_PROBABILITY\", 5-124 of the SQL Reference 10.2"),
+    oracle("PREDICTION_SET with its clauses", "10.2", "\"PREDICTION_SET\", 5-126 of the SQL Reference 10.2"),
+    oracle("CLUSTER_ID with its clauses", "10.2", "\"CLUSTER_ID\", 5-29 of the SQL Reference 10.2"),
+    oracle("CLUSTER_PROBABILITY with its clauses", "10.2", "\"CLUSTER_PROBABILITY\", 5-30 of the SQL Reference 10.2"),
+    oracle("CLUSTER_SET with its clauses", "10.2", "\"CLUSTER_SET\", 5-32 of the SQL Reference 10.2"),
+    oracle("FEATURE_ID with its clauses", "10.2", "\"FEATURE_ID\", 5-63 of the SQL Reference 10.2"),
+    oracle("FEATURE_SET with its clauses", "10.2", "\"FEATURE_SET\", 5-65 of the SQL Reference 10.2"),
+    oracle("FEATURE_VALUE with its clauses", "10.2", "\"FEATURE_VALUE\", 5-67 of the SQL Reference 10.2"),
+    oracle("XMLPARSE with its clauses", "10.2", "\"XMLPARSE\", 5-227 of the SQL Reference 10.2"),
+    oracle("XMLPI with its clauses", "10.2", "\"XMLPI\", 5-228 of the SQL Reference 10.2"),
+    oracle("XMLQUERY with its clauses", "10.2", "\"XMLQUERY\", 5-228 of the SQL Reference 10.2"),
+    oracle("XMLROOT with its clauses", "10.2", "\"XMLROOT\", 5-230 of the SQL Reference 10.2"),
+    oracle("XMLSERIALIZE with its clauses", "10.2", "\"XMLSERIALIZE\", 5-232 of the SQL Reference 10.2"),
+    oracle("XMLTABLE with its clauses", "10.2", "\"XMLTABLE\", 5-232 of the SQL Reference 10.2"),
+    oracle("COLLECT with its clauses", "11.1", "\"COLLECT\", 5-49 of the SQL Language Reference 11.1"),
+    oracle("PREDICTION_BOUNDS with its clauses", "11.1", "\"PREDICTION_BOUNDS\", 5-179 of the SQL Language Reference 11.1"),
+    oracle("XMLCAST with its clauses", "11.1", "\"XMLCAST\", 5-334 of the SQL Language Reference 11.1"),
+    oracle("CLUSTER_DETAILS with its clauses", "12.1", "\"CLUSTER_DETAILS\", 7-44 of the SQL Language Reference 12.1"),
+    oracle("CLUSTER_DISTANCE with its clauses", "12.1", "\"CLUSTER_DISTANCE\", 7-48 of the SQL Language Reference 12.1"),
+    oracle("FEATURE_DETAILS with its clauses", "12.1", "\"FEATURE_DETAILS\", 7-111 of the SQL Language Reference 12.1"),
+    oracle("APPROX_MEDIAN with its clauses", "12.2", "\"APPROX_MEDIAN\", 7-30 of the SQL Language Reference 12.2"),
+    oracle("APPROX_PERCENTILE with its clauses", "12.2", "\"APPROX_PERCENTILE\", 7-33 of the SQL Language Reference 12.2"),
+    oracle("FEATURE_COMPARE with its clauses", "12.2", "\"FEATURE_COMPARE\", 7-119 of the SQL Language Reference 12.2"),
+    oracle("VALIDATE_CONVERSION with its clauses", "12.2", "\"VALIDATE_CONVERSION\", 7-395 of the SQL Language Reference 12.2"),
+    oracle("APPROX_RANK with its clauses", "18", "\"APPROX_RANK\", 7-40 of the SQL Language Reference 18"),
+    oracle("FROM_VECTOR with its clauses", "23", "\"FROM_VECTOR\", page 168 of chapter 7 of the SQL Language Reference 23ai"),
+    oracle("TIME_BUCKET with its clauses", "23", "\"TIME_BUCKET (datetime)\", page 412 of chapter 7 of the SQL Language Reference 23ai"),
+    oracle("VECTOR_CHUNKS with its clauses", "23", "\"VECTOR_CHUNKS\", page 477 of chapter 7 of the SQL Language Reference 23ai"),
+    oracle("VECTOR_SERIALIZE with its clauses", "23", "\"VECTOR_SERIALIZE\", page 493 of chapter 7 of the SQL Language Reference 23ai"),
+    oracle("GRAPHQL with its clauses", "26", "\"GRAPHQL Table Function\", page 194 of chapter 7 of the SQL Language Reference 26ai"),
 ];
 
 /// The name of a form of [`CONDITIONS`] or [`KEYWORDED`]: its first word.
@@ -269,7 +337,9 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
         false
     };
     // Whether the parentheses at i, of a call, hold more than a list of expressions: a word right after
-    // a value, or a word right before a string, out of deeper parentheses and of CASE ... END.
+    // a value, or a word right before a string, out of deeper parentheses and of CASE ... END. A name in
+    // double quotes is a word too, as that after NAME of XMLELEMENT and XMLPI.
+    let quoted = |w: &str| w.len() > 1 && w.starts_with('"') && w.ends_with('"');
     let keyworded = |i: usize| {
         let mut depth = 0;
         let mut cases = 0;
@@ -282,10 +352,14 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
                 ")" => depth -= 1,
                 "CASE" => cases += 1,
                 "END" if cases > 0 => cases -= 1,
-                _ if depth > 0 || cases > 0 || !is_name(w) || w.starts_with(':') => {}
+                _ if depth > 0 || cases > 0 || !(is_name(w) || quoted(w)) || w.starts_with(':') => {}
                 _ => {
                     let before = if j > start { word(j - 1) } else { "(" };
-                    let value = before == ")" || before.starts_with('\'') || (is_name(before) && !matches!(before, "DISTINCT" | "ALL" | "UNIQUE" | "NOT" | "PRIOR" | "DATE" | "TIMESTAMP" | "INTERVAL"));
+                    let value = before == ")"
+                        || before.starts_with('\'')
+                        || quoted(before)
+                        || before.starts_with(|c: char| c.is_ascii_digit())
+                        || (is_name(before) && !matches!(before, "DISTINCT" | "ALL" | "UNIQUE" | "NOT" | "PRIOR" | "DATE" | "TIMESTAMP" | "INTERVAL"));
                     let interval = j >= start + 2 && word(j - 2) == "INTERVAL";
                     let string = word(j + 1).starts_with('\'') && !matches!(w, "DATE" | "TIMESTAMP" | "INTERVAL");
                     return (value && !interval) || string;
@@ -294,6 +368,34 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             false
         })
     };
+    // The opening parenthesis of the one which closes at j.
+    let opening = |j: usize| {
+        let mut depth = 0;
+        for k in (0..=j).rev() {
+            match word(k) {
+                ")" => depth += 1,
+                "(" if depth == 1 => return Some(k),
+                "(" => depth -= 1,
+                _ => {}
+            }
+        }
+        None
+    };
+    // The name of the call whose parentheses are around i, out of deeper ones.
+    let call_around = |i: usize| {
+        let mut depth = 0;
+        for k in (0..i).rev() {
+            match word(k) {
+                ")" => depth += 1,
+                "(" if depth == 0 => return if k > 0 { word(k - 1) } else { "" },
+                "(" => depth -= 1,
+                _ => {}
+            }
+        }
+        ""
+    };
+    // The name of the call which ends with the parenthesis at j.
+    let call_ending = |j: usize| opening(j).filter(|&k| k > 0).map_or("", |k| word(k - 1));
     let mut places = vec![Place::Other];
     for i in 0..l.len() {
         let here = |f: &'static Form| (l[i].token.clone(), f);
@@ -323,6 +425,10 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
                     out.push(here(&NO_FROM));
                 }
             }
+            // FROM FIRST or LAST of NTH_VALUE, not the FROM of the query.
+            "FROM" if i > 0 && word(i - 1) == ")" && matches!(word(i + 1), "FIRST" | "LAST") && call_ending(i - 1) == "NTH_VALUE" => {
+                out.push(here(&RESPECT_NULLS))
+            }
             "FROM" | "INTO" if place == Place::SelectList => *places.last_mut().unwrap() = Place::Other,
             "(" => {
                 let subquery = matches!(word(i + 1), "SELECT" | "WITH");
@@ -348,7 +454,7 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             "CAST" if word(i + 1) == "(" => {
                 let r = inside(i + 1);
                 let mut depth = 0;
-                let to_built_in = r.into_iter().any(|j| {
+                let to_built_in = r.clone().any(|j| {
                     match word(j) {
                         "(" => depth += 1,
                         ")" => depth -= 1,
@@ -360,7 +466,27 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
                 if to_built_in {
                     out.push(here(&CAST));
                 }
+                // A format after the type (12.2): a comma out of deeper parentheses after AS.
+                let mut depth = 0;
+                let mut after_as = false;
+                let formatted = r.into_iter().any(|j| {
+                    match word(j) {
+                        "(" => depth += 1,
+                        ")" => depth -= 1,
+                        "AS" if depth == 0 => after_as = true,
+                        "," if depth == 0 && after_as => return true,
+                        _ => {}
+                    }
+                    false
+                });
+                if formatted {
+                    out.push(here(&CONVERSION));
+                }
             }
+            "ON" if word(i + 1) == "CONVERSION" && word(i + 2) == "ERROR" => out.push(here(&CONVERSION)),
+            "KEEP" if word(i + 1) == "(" && word(i + 2) == "DENSE_RANK" => out.push(here(&KEEP)),
+            "IGNORE" if word(i + 1) == "NULLS" && matches!(call_around(i), "FIRST_VALUE" | "LAST_VALUE") => out.push(here(&IGNORE_NULLS)),
+            "IGNORE" | "RESPECT" if word(i + 1) == "NULLS" => out.push(here(&RESPECT_NULLS)),
             "DEFAULT"
                 if matches!(first, "INSERT" | "UPDATE" | "MERGE")
                     && i > 0
@@ -446,7 +572,12 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
                 out.push(here(&OVER));
                 out.push(here(&OVER_HIERARCHY));
             }
-            "OVER" if word(i + 1) == "(" => out.push(here(&OVER)),
+            "OVER" if word(i + 1) == "(" => {
+                out.push(here(&OVER));
+                if i > 0 && word(i - 1) == ")" && MINING.contains(&call_ending(i - 1)) {
+                    out.push(here(&MINING_OVER));
+                }
+            }
             "WITHIN" if word(i + 1) == "GROUP" => out.push(here(&WITHIN_GROUP)),
             "WIDTH_BUCKET" if word(i + 1) == "(" => out.push(here(&WIDTH_BUCKET)),
             w if w.starts_with("N'") => out.push(here(&NATIONAL)),
@@ -509,7 +640,7 @@ fn conditions(l: &[Lexeme]) -> Vec<(TokenRef, &'static Form)> {
             "WITH" => i > 0 && word(i - 1) == "START",
             "BY" => i > 0 && word(i - 1) == "CONNECT",
             "NOCYCLE" => i > 1 && word(i - 1) == "BY" && word(i - 2) == "CONNECT",
-            "ON" => joins && !matches!(word(i + 1), "ERROR" | "EMPTY" | "OVERFLOW" | "NULL" | "MISMATCH"),
+            "ON" => joins && !matches!(word(i + 1), "ERROR" | "EMPTY" | "OVERFLOW" | "NULL" | "MISMATCH" | "CONVERSION"),
             "(" => i > 0 && starts(word, i - 1, joins, of_between),
             _ => false,
         }
@@ -543,7 +674,8 @@ fn conditions(l: &[Lexeme]) -> Vec<(TokenRef, &'static Form)> {
 /// The words of an SQL statement which the grammar may take as names but are not: DATE, TIMESTAMP
 /// and INTERVAL which begin a literal, DEFAULT as a value of INSERT and UPDATE, and AT TIME ZONE and
 /// AT LOCAL; PRIOR of CONNECT BY, ALL of INSERT ALL and GROUP BY ALL, and FROM and USING of
-/// UPDATE and DELETE which join (23ai), and VIEW of ANALYTIC VIEW (18).
+/// UPDATE and DELETE which join (23ai), and VIEW of ANALYTIC VIEW (18); the field of EXTRACT (9.0),
+/// ASC and DESC after ORDER BY in the parentheses of a call, and INTO of the data mining functions (12.1).
 pub(super) fn not_names(statement: &Rc<Tree>) -> Vec<TokenRef> {
     let l = lexemes(statement);
     let word = |i: usize| l.get(i).map(|x| x.text.as_str()).unwrap_or("");
@@ -562,8 +694,39 @@ pub(super) fn not_names(statement: &Rc<Tree>) -> Vec<TokenRef> {
             depth == 0
         }
     };
+    // The field of EXTRACT (datetime) before FROM (6-57 of the SQL Reference 9.0.1).
+    let field = |i: usize| {
+        i >= 2
+            && word(i - 2) == "EXTRACT"
+            && word(i - 1) == "("
+            && word(i + 1) == "FROM"
+            && matches!(
+                word(i),
+                "YEAR" | "MONTH" | "DAY" | "HOUR" | "MINUTE" | "SECOND" | "TIMEZONE_HOUR" | "TIMEZONE_MINUTE" | "TIMEZONE_REGION" | "TIMEZONE_ABBR"
+            )
+    };
+    // ASC and DESC after ORDER BY in the parentheses of a call, as of APPROX_RANK (18), not of a subquery.
+    let order = |i: usize| {
+        matches!(word(i), "ASC" | "DESC") && {
+            let mut depth = 0;
+            let mut ordered = false;
+            for k in (0..i).rev() {
+                match word(k) {
+                    ")" => depth += 1,
+                    "(" if depth == 0 => return ordered && k > 0 && is_name(word(k - 1)) && !matches!(word(k + 1), "SELECT" | "WITH"),
+                    "(" => depth -= 1,
+                    "ORDER" if depth == 0 => ordered = true,
+                    _ => {}
+                }
+            }
+            false
+        }
+    };
+    // INTO n of the analytic syntax of the data mining functions (12.1).
+    let mining_into = |i: usize| word(i) == "INTO" && i >= 2 && word(i - 1) == "(" && MINING.contains(&word(i - 2));
     let words = (0..l.len()).flat_map(|i| match () {
         _ if literal(i) => i..i + 1,
+        _ if field(i) || order(i) || mining_into(i) => i..i + 1,
         _ if time_zone(i) && word(i + 1) == "LOCAL" => i..i + 2,
         _ if time_zone(i) => i..(i + 3).min(l.len()),
         _ if hierarchical && word(i) == "PRIOR" => i..i + 1,

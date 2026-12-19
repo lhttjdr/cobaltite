@@ -265,7 +265,22 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
         "tableReferenceList" if is_sql99_join(node) => {
             later("the joins of SQL99", "11.1", "\"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1")
         }
-        "requestStatement" => later("REQUEST BEGIN and REQUEST END", "26", "from 23.6: \"Changes in Pro*COBOL\" and 5.10 of the Programmer's Guide 26"),
+        // A program can embed CREATE FUNCTION ("Creating Stored Subprograms", 6-16 of the Programmer's
+        // Guide 19, and the same in 8.0.5 to 26), whose sql_macro_clause makes a SQL macro: SQL_MACRO
+        // from 19, with (SCALAR) or (TABLE) from 21. The grammar takes the rest of CREATE as it is.
+        "createStatement" if sql_macro(node).is_some() => match sql_macro(node) {
+            Some(true) => later(
+                "SQL_MACRO (SCALAR) and SQL_MACRO (TABLE) of CREATE FUNCTION",
+                "21",
+                "\"SQL_MACRO Clause\", 14-166 of the PL/SQL Language Reference 21c",
+            ),
+            _ => later(
+                "SQL_MACRO of CREATE FUNCTION (SQL macros)",
+                "19",
+                "\"SQL_MACRO Clause\", page 154 of chapter 13 of the PL/SQL Language Reference 19 (E96448-09)",
+            ),
+        },
+        "requestStatement" => later("REQUEST BEGIN and REQUEST END", "26","from 23.6: \"Changes in Pro*COBOL\" and 5.10 of the Programmer's Guide 26"),
         "scrollability" => later("scrollable cursors", "11.1", OF_11_1),
         "fetchOrientation" => later("FETCH FIRST, PRIOR, NEXT, LAST, CURRENT, RELATIVE and ABSOLUTE", "11.1", "5-14 of the Programmer's Guide 11.2"),
         "rowsetClause" | "fetchFor" | "insertRows" => later("the array syntax of Db2", "11.1", "Table 7-3 on 7-19 of the Programmer's Guide 11.2"),
@@ -536,6 +551,20 @@ fn is_ansi_descriptor(node: &Rc<Tree>) -> bool {
         all[..at].iter().rev().take_while(|c| !c.is_node()).filter_map(|c| c.token().map(|t| t.text().to_uppercase())).collect::<Vec<_>>()
     });
     named || before.unwrap_or_default().iter().any(|w| matches!(w.as_str(), "SQL" | "GLOBAL" | "LOCAL"))
+}
+
+/// Of CREATE [OR REPLACE] FUNCTION with SQL_MACRO: whether a parenthesis follows SQL_MACRO (the
+/// SCALAR or TABLE of 21); `None` without it.
+fn sql_macro(node: &Rc<Tree>) -> Option<bool> {
+    let text = node.program_text().to_uppercase();
+    let words: Vec<&str> = text.split(|c: char| !(c.is_alphanumeric() || c == '_')).filter(|w| !w.is_empty()).collect();
+    let function = matches!(words.as_slice(), ["CREATE", "FUNCTION", ..] | ["CREATE", "OR", "REPLACE", "FUNCTION", ..]);
+    let at = text.find("SQL_MACRO").filter(|&i| {
+        let before = text[..i].chars().next_back();
+        let after = text[i + "SQL_MACRO".len()..].chars().next();
+        !before.is_some_and(|c| c.is_alphanumeric() || c == '_') && !after.is_some_and(|c| c.is_alphanumeric() || c == '_')
+    })?;
+    function.then(|| text[at + "SQL_MACRO".len()..].trim_start().starts_with('('))
 }
 
 /// Whether one of these words is directly in the node.

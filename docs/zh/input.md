@@ -606,11 +606,34 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 - `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`（10.1），以及作为值的 `TRUE` 和 `FALSE`（23）。它们都不在之前各发行版的保留字中（9.2 的附录 C，C-1 至 C-4），所以都可以是列或没有参数的函数（Name Precedence，9.2 的 6-224）。
 - 从 23 起，作为条件的任何函数调用，因为那时函数可以返回 `BOOLEAN`。
 
-仍不检查：
+SQL Language Reference 26 第 7 章中其他带有自身子句的函数也同样报告，按其 SQL Reference 首次带有这些子句的发行版（2026-12-19；同一测试，页码在 `forms.rs` 中）。只有表达式的调用不报告，同上。
 
-- SQL 宏（19），它们是函数的声明，不是这些语句的语法。
-- 按别名或位置的 `GROUP BY`（23），其语法与旧发行版相同。
-- Oracle 其他带有自身子句的函数（XML 函数、`EXTRACT` 等），上表中还没有它们的发行版（todo.md）。
+| 函数或子句 | 首个发行版 |
+| --- | --- |
+| `TRANSLATE ... USING`、`CHR ... USING NCHAR_CS` | 8.0.5（Oracle8 SQL Reference 8.0 的 3-48、3-25） |
+| `EXTRACT (datetime)`，如 `EXTRACT(YEAR FROM D)`；`KEEP (DENSE_RANK FIRST ...)` | 9.0（6-57；6-59） |
+| `XMLAGG`、`XMLCOLATTVAL`、`XMLELEMENT` 及其 `XMLATTRIBUTES`、`XMLFOREST` | 9.2（6-210 至 6-217） |
+| `FIRST_VALUE` 和 `LAST_VALUE` 括号中的 `IGNORE NULLS` | 10.1（7-79） |
+| 带 `USING` 的 `PREDICTION`、`PREDICTION_COST`、`PREDICTION_DETAILS`、`PREDICTION_PROBABILITY`、`PREDICTION_SET`、`CLUSTER_ID`、`CLUSTER_PROBABILITY`、`CLUSTER_SET`、`FEATURE_ID`、`FEATURE_SET`、`FEATURE_VALUE`；`XMLPARSE`、`XMLPI`、`XMLQUERY`、`XMLROOT`、`XMLSERIALIZE`、`XMLTABLE` | 10.2（5-29 至 5-126；5-227 至 5-232） |
+| `COLLECT ... ORDER BY`、`PREDICTION_BOUNDS`、`XMLCAST`；作为条件的 `XMLEXISTS` | 11.1（5-49、5-179、5-334；5-344） |
+| `RESPECT NULLS`，参数之后或 `LAG`、`LEAD` 中的 `IGNORE NULLS`；`NTH_VALUE` 的 `FROM FIRST` 或 `LAST` | 11.2（5-103、5-124、5-167） |
+| `CLUSTER_DETAILS`、`CLUSTER_DISTANCE`、`FEATURE_DETAILS`；带 `OVER` 的数据挖掘函数 | 12.1（7-44、7-48、7-111；p. xxxiii） |
+| `DEFAULT ... ON CONVERSION ERROR` 和 `CAST` 中的格式；`VALIDATE_CONVERSION`、`APPROX_MEDIAN`、`APPROX_PERCENTILE`（`DETERMINISTIC`）、`FEATURE_COMPARE` | 12.2（p. xxxvi、7-51；7-395、7-30、7-33、7-119） |
+| 带 `PARTITION BY` 和 `ORDER BY` 的 `APPROX_RANK` | 18（7-40） |
+| `FROM_VECTOR`、`VECTOR_SERIALIZE`（`RETURNING`）、`VECTOR_CHUNKS`、`TIME_BUCKET`（`ON OVERFLOW`） | 23（第 7 章第 168、493、477 和 412 页） |
+| 带 `PASSING` 的 `GRAPHQL` | 26（第 7 章第 194 页） |
+
+该章的其他函数括号中只有表达式或字符串，如 `DATEADD (DAY, 1, D)` 和 `CALENDAR_YEAR (D)`（26）。这些子句中被语法当作名字的词，即 `EXTRACT` 的字段、调用中 `ORDER BY` 之后的 `ASC` 和 `DESC`、数据挖掘函数的 `INTO`，不作为 PL/SQL 保留字报告。
+
+SQL 宏（19）由 `SQL_MACRO` 声明，它 "can appear in the following SQL statement: CREATE FUNCTION Statement"（"SQL_MACRO Clause"，PL/SQL Language Reference 19 第 13 章第 154 页，E96448-09）。程序可以嵌入 `CREATE FUNCTION`（"Creating Stored Subprograms"，Programmer's Guide 19 的 6-16，8.0.5 至 26 相同），因此在那里：
+
+- 19 之前报告 `SQL_MACRO`；
+- 21 之前报告 `SQL_MACRO (SCALAR)` 和 `SQL_MACRO (TABLE)`，带或不带 `TYPE =>`（PL/SQL Language Reference 21c 的 14-166）；
+- 宏的调用不报告，因为它与任何函数的调用相同：在 `FROM` 中（表宏），或从 21 起在其他函数可以出现的地方（标量宏）。
+
+以下也按决定不报告：
+
+- 按别名或位置的 `GROUP BY`（23）。其语法（名字或常量）与旧发行版相同；23 之前由数据库判断名字，常量作为值；从 23 起，位置只在参数 `group_by_position_enabled` 为 true 时才算，默认为 false（SQL Language Reference 23ai 的 "Changes in This Release" p. ii，以及第 19 章 SELECT 的 "Restrictions on the GROUP BY Clause"）。
 
 ### 同一源文件的程序
 

@@ -173,6 +173,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 同样语句中 Oracle 自己的 SQL，从 `SAMPLE`（8.1.5）到 `QUALIFY`（26），以及 `REGEXP_LIKE`（10.1）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、带自身子句的 JSON 函数和 `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析视图（12.2、18）和 `BOOLEAN`、`VECTOR_EMBEDDING` 及向量距离运算符（23），按最早有该形式的版本的 SQL Reference（[input.md](input.md#procobol-中-oracle-自己的-sql)；测试 `oracle_sql_of_pro_cobol`）。
 - `JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS` 的每个子句，按最早有该子句的版本的 SQL Language Reference，从 12.1 到 23；在 PL/SQL 块中从 12.2 起。
 - PL/SQL 块中各 PL/SQL 版本新增的内容，从 8.0（嵌套表、`VARRAY`、LOB 类型）到 23（`CASE` 中的值列表、`VECTOR`），以及在每个版本中匿名块不能有的内容，如 `PIPELINED` 或 `PRAGMA SERIALLY_REUSABLE`（[compatibility-notes.md](compatibility-notes.md#blocks-of-plsql-by-version)）。
+- SQL Language Reference 26 第 7 章中其他带有自身子句的函数，如 `EXTRACT`（9.0）、XML 函数（9.2 至 11.1）、数据挖掘函数（10.2 至 12.2）、`IGNORE NULLS` 和 `RESPECT NULLS`（10.1、11.2）、`ON CONVERSION ERROR`（12.2）和 `GRAPHQL`（26），规则相同（同一测试）。
 - `VAR` 的 `BOOLEAN`（23），`REQUEST BEGIN` 和 `REQUEST END`（23.6）。
 - `DECLARE TABLE` 各列中 Oracle 的内置数据类型（按最早有该类型的版本的 SQL Reference；`MLSLABEL` 只到 8.0.5）。
 - 数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告，语法取作字符串之处（如 SELECT 的列表）写在双引号中的名字也一样（10.2 版指南“Delimiters”，2-10；`WHENEVER ... DO CALL` 的子程序除外，8-13；测试 `names_in_quotation_marks_of_pro_cobol`）。
@@ -182,7 +183,12 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 没有 `--sql oracle` 时，无论哪种方言都报告伪类型。
 - 从 11.1 起，没有 COMMON_PARSER=YES（默认为 NO；11.1 版指南 2-8、14-13）时会报告连接以及 SQL99 新增的形式，该选项由 `precompiler-options` 和 `--precompiler-option` 给出。
 - 11.1 之前的 COMMON_PARSER 以及写在 EXEC ORACLE OPTION 中的 COMMON_PARSER（那里不能写）会被拒绝（测试 `options_of_pro_cobol_in_strict_mode`）。
-- ◐：Oracle 自己的 SQL 中其余不检查的内容：带有自身子句的其他函数（XML 函数、`EXTRACT` 等）、按别名或位置的 `GROUP BY`（23）和 SQL 宏（19）；也不检查括号中只有表达式的函数调用（可能是用户自己的函数），以及作为值的 `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE` 和 `FALSE`（可能是名字；[input.md](input.md#procobol-中-oracle-自己的-sql)）。
+- 按决定不报告，因为预编译器接受它们、由数据库判断（[input.md](input.md#procobol-中-oracle-自己的-sql)）：
+  - 括号中只有表达式的函数调用，可能是用户自己的函数；
+  - 作为值的 `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE` 和 `FALSE`，可能是名字；
+  - 按别名或位置的 `GROUP BY`（23），其语法（名字或常量）与旧发行版相同；
+  - SQL 宏的调用，与任何函数的调用相同。它的声明，即程序嵌入的 `CREATE FUNCTION` 中的 `SQL_MACRO`，会被报告（19；带 `SCALAR` 或 `TABLE` 的为 21）。
+- ◐：`JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS` 以外的 SQL/JSON 函数按其首个发行版整体报告，还没有按各子句各自的发行版报告；PL/SQL 块中 PL/SQL Language Reference 12.2 的 2-46（以及 21 的 3-46）禁止在表达式中使用的内容，如 `JSON_TABLE`，也还没有报告（[todo.md](todo.md) 第 41 项）。
 - 语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。
 
 各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。

@@ -4841,7 +4841,7 @@ fn oracle_sql_of_pro_cobol() {
         ("UPDATE T SET A = 1 RETURNING OLD A INTO :X", "OLD and NEW in RETURNING", "21", "23"),
         ("DECLARE C CURSOR FOR SELECT A, COUNT(*) FROM T GROUP BY ALL", "GROUP BY ALL", "21", "23"),
         ("DECLARE C CURSOR FOR SELECT A FROM T QUALIFY B = 1", "QUALIFY", "23", "26"),
-        // The rest of todo #35 (2026-12-19): what has a syntax of its own.
+        // What has a syntax of its own (2026-12-19).
         ("SELECT A INTO :X FROM T WHERE REGEXP_LIKE(B, '^A')", "REGEXP_LIKE", "9.2", "10.1"),
         ("SELECT A INTO :X FROM T WHERE B = 1 AND NOT REGEXP_LIKE(B, '^A', 'i')", "REGEXP_LIKE", "9.2", "10.1"),
         ("SELECT A INTO :X FROM T WHERE JSON_EXISTS(B, '$.a')", "JSON_EXISTS", "11.2", "12.1"),
@@ -4869,12 +4869,66 @@ fn oracle_sql_of_pro_cobol() {
         ("SELECT A INTO :X FROM T WHERE B = 1 AND FALSE", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
         ("SELECT A INTO :X FROM T WHERE B OR C = 1", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
         ("DECLARE C CURSOR FOR SELECT CASE WHEN :X THEN 1 END FROM T", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+        // The functions with clauses of their own in chapter 7 of the SQL Language Reference 26
+        // (2026-12-19), each before the first release whose SQL Reference has it with them.
+        ("SELECT TRANSLATE(A USING NCHAR_CS) INTO :X FROM T", "TRANSLATE ... USING", "1.8", "8.0.5"),
+        ("SELECT CHR(65 USING NCHAR_CS) INTO :X FROM T", "CHR ... USING NCHAR_CS", "1.8", "8.0.5"),
+        ("SELECT EXTRACT(YEAR FROM B) INTO :X FROM T", "EXTRACT (datetime) with its clauses", "8.1.7", "9.0"),
+        ("SELECT MIN(A) KEEP (DENSE_RANK FIRST ORDER BY B) INTO :X FROM T", "KEEP (DENSE_RANK FIRST or LAST ...)", "8.1.7", "9.0"),
+        ("SELECT XMLAGG(A ORDER BY B) INTO :X FROM T", "XMLAGG with its clauses", "9.0", "9.2"),
+        ("SELECT XMLCOLATTVAL(A AS \"x\") INTO :X FROM T", "XMLCOLATTVAL with its clauses", "9.0", "9.2"),
+        ("SELECT XMLELEMENT(NAME \"x\", A) INTO :X FROM T", "XMLELEMENT with its clauses", "9.0", "9.2"),
+        ("SELECT XMLFOREST(A AS \"x\", B) INTO :X FROM T", "XMLFOREST with its clauses", "9.0", "9.2"),
+        ("DECLARE C CURSOR FOR SELECT FIRST_VALUE(A IGNORE NULLS) OVER (ORDER BY B) FROM T", "IGNORE NULLS in FIRST_VALUE and LAST_VALUE", "9.2", "10.1"),
+        ("SELECT PREDICTION(M USING *) INTO :X FROM T", "PREDICTION with its clauses", "10.1", "10.2"),
+        ("SELECT CLUSTER_ID(M USING A, B) INTO :X FROM T", "CLUSTER_ID with its clauses", "10.1", "10.2"),
+        ("SELECT FEATURE_VALUE(M, 1 USING *) INTO :X FROM T", "FEATURE_VALUE with its clauses", "10.1", "10.2"),
+        ("SELECT XMLPARSE(DOCUMENT '<a/>') INTO :X FROM T", "XMLPARSE with its clauses", "10.1", "10.2"),
+        ("SELECT XMLSERIALIZE(CONTENT A AS CLOB) INTO :X FROM T", "XMLSERIALIZE with its clauses", "10.1", "10.2"),
+        ("SELECT XMLQUERY('/a' PASSING A RETURNING CONTENT) INTO :X FROM T", "XMLQUERY with its clauses", "10.1", "10.2"),
+        ("DECLARE C CURSOR FOR SELECT X.B FROM T, XMLTABLE('/a' PASSING T.D COLUMNS B NUMBER PATH 'b') X", "XMLTABLE with its clauses", "10.1", "10.2"),
+        ("SELECT COLLECT(A ORDER BY B) INTO :X FROM T", "COLLECT with its clauses", "10.2", "11.1"),
+        ("SELECT XMLCAST(A AS NUMBER) INTO :X FROM T", "XMLCAST with its clauses", "10.2", "11.1"),
+        ("SELECT A INTO :X FROM T WHERE XMLEXISTS('/a' PASSING B)", "XMLEXISTS", "10.2", "11.1"),
+        ("SELECT PREDICTION_BOUNDS(M USING *) INTO :X FROM T", "PREDICTION_BOUNDS with its clauses", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR SELECT LAG(A IGNORE NULLS) OVER (ORDER BY B) FROM T", "RESPECT NULLS and IGNORE NULLS", "11.1", "11.2"),
+        ("DECLARE C CURSOR FOR SELECT FIRST_VALUE(A) RESPECT NULLS OVER (ORDER BY B) FROM T", "RESPECT NULLS and IGNORE NULLS", "11.1", "11.2"),
+        ("DECLARE C CURSOR FOR SELECT NTH_VALUE(A, 2) FROM LAST OVER (ORDER BY B) FROM T", "RESPECT NULLS and IGNORE NULLS", "11.1", "11.2"),
+        ("SELECT CLUSTER_DETAILS(M USING *) INTO :X FROM T", "CLUSTER_DETAILS with its clauses", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT CLUSTER_ID(INTO 3 USING *) OVER () FROM T", "the analytic syntax of the data mining functions", "11.2", "12.1"),
+        ("SELECT TO_NUMBER(A DEFAULT 0 ON CONVERSION ERROR) INTO :X FROM T", "DEFAULT ... ON CONVERSION ERROR", "12.1", "12.2"),
+        ("SELECT CAST(A AS DATE, 'YYYYMMDD') INTO :X FROM T", "DEFAULT ... ON CONVERSION ERROR", "12.1", "12.2"),
+        ("SELECT VALIDATE_CONVERSION(A AS NUMBER) INTO :X FROM T", "VALIDATE_CONVERSION with its clauses", "12.1", "12.2"),
+        ("SELECT APPROX_MEDIAN(A DETERMINISTIC) INTO :X FROM T", "APPROX_MEDIAN with its clauses", "12.1", "12.2"),
+        ("SELECT FEATURE_COMPARE(M USING 'a' AND USING 'b') INTO :X FROM T", "FEATURE_COMPARE with its clauses", "12.1", "12.2"),
+        ("DECLARE C CURSOR FOR SELECT B, APPROX_RANK(PARTITION BY B ORDER BY APPROX_SUM(A) DESC) FROM T GROUP BY B", "APPROX_RANK with its clauses", "12.2", "18"),
+        ("SELECT FROM_VECTOR(V RETURNING CLOB) INTO :X FROM T", "FROM_VECTOR with its clauses", "21", "23"),
+        ("SELECT VECTOR_SERIALIZE(V RETURNING CLOB) INTO :X FROM T", "VECTOR_SERIALIZE with its clauses", "21", "23"),
+        ("SELECT TIME_BUCKET(D, 'P1Y', E ON OVERFLOW ERROR) INTO :X FROM T", "TIME_BUCKET with its clauses", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT * FROM GRAPHQL('q' PASSING A)", "GRAPHQL with its clauses", "23", "26"),
     ];
     for &(sql, what, before, since) in forms {
         let found = at(before, sql);
         let expected = format!("Pro*COBOL {before} does not have {what}");
         let came = format!(", which came with {since}, as the SQL of each version is that of the SQL Reference of its release (");
         if !(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(&came)) {
+            failures.push(format!("{sql} at {before}: {found:?}"));
+        }
+        let found = at(since, sql);
+        if !found.is_empty() {
+            failures.push(format!("{sql} at {since}: {found:?}"));
+        }
+    }
+    // The SQL macros, in the CREATE FUNCTION which a program can embed ("Creating Stored
+    // Subprograms", 6-16 of the Programmer's Guide 19): SQL_MACRO (page 154 of chapter 13 of the
+    // PL/SQL Language Reference 19), with SCALAR or TABLE (14-166 of 21).
+    for (sql, what, before, since) in [
+        ("CREATE FUNCTION F RETURN VARCHAR2 SQL_MACRO IS BEGIN RETURN 'SELECT 1 FROM DUAL'; END;", "SQL_MACRO of CREATE FUNCTION", "18", "19"),
+        ("CREATE OR REPLACE FUNCTION F RETURN VARCHAR2 SQL_MACRO(SCALAR) IS BEGIN RETURN '1'; END;", "SQL_MACRO (SCALAR) and SQL_MACRO (TABLE)", "20", "21"),
+    ] {
+        let found = at(before, sql);
+        let expected = format!("Pro*COBOL {before} does not have {what}");
+        if !(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(&format!("which came with {since} (\"SQL_MACRO Clause\""))) {
             failures.push(format!("{sql} at {before}: {found:?}"));
         }
         let found = at(since, sql);
@@ -4918,6 +4972,21 @@ fn oracle_sql_of_pro_cobol() {
         ("11.2", "SELECT A INTO :X FROM CONTAINERS WHERE B = CONTAINERS(1)"),
         ("11.2", "DECLARE C CURSOR FOR SELECT A FROM T START WITH B IS NULL CONNECT BY NOCYCLE PRIOR A = B"),
         ("11.2", "DELETE FROM T WHERE CURRENT OF C"),
+        // The same functions with only expressions, which a function of the user can be.
+        ("8.1.7", "SELECT EXTRACT(A, '/a') + TRANSLATE(A, 'a', 'b') + CHR(65) INTO :X FROM T"),
+        ("9.0", "SELECT XMLELEMENT(A, B) INTO :X FROM T"),
+        ("10.2", "SELECT COLLECT(A) INTO :X FROM T"),
+        ("9.0", "DECLARE C CURSOR FOR SELECT FIRST_VALUE(A) OVER (ORDER BY B) FROM T"),
+        ("11.1", "DECLARE C CURSOR FOR SELECT FIRST_VALUE(A IGNORE NULLS) OVER (ORDER BY B) FROM T"),
+        // A table named FIRST after the call of a function.
+        ("11.1", "SELECT MAX(A) INTO :X FROM FIRST"),
+        ("12.1", "SELECT CAST(A AS DATE) INTO :X FROM T"),
+        // GROUP BY by an alias or a position (23): the syntax of the older releases, a name or a
+        // constant, which the database judges; by position only with group_by_position_enabled
+        // ("Changes in This Release", p. ii, and "Restrictions on the GROUP BY Clause" of SELECT of the
+        // SQL Language Reference 23ai).
+        ("8.0.5", "DECLARE C CURSOR FOR SELECT A AS K, COUNT(*) FROM T GROUP BY K"),
+        ("8.0.5", "DECLARE C CURSOR FOR SELECT A, COUNT(*) FROM T GROUP BY 1"),
     ] {
         let found = at(version, sql);
         if !found.is_empty() {

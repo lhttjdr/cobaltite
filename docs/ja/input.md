@@ -606,11 +606,34 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`（10.1）、値としての `TRUE` と `FALSE`（23）。それより前のリリースの予約語にはどれもないので（9.2 の付録 C、C-1 から C-4）、列や引数のない関数でありえます（Name Precedence、9.2 の 6-224）。
 - 23 からは、条件としての任意の関数の呼出し。関数が `BOOLEAN` を返せるためです。
 
-まだ検査しないもの：
+SQL Language Reference 26 の第 7 章で独自の句を持つほかの関数も、同じように報告します。その句とともに初めて SQL Reference に載ったリリースによります（2026-12-19。同じテスト、ページは `forms.rs`）。式だけの呼出しは、上と同じく報告しません。
 
-- SQL マクロ（19）。関数の宣言で、これらの文の構文ではありません。
-- 別名か位置による `GROUP BY`（23）。構文は前のリリースと同じです。
-- 独自の句を持つ Oracle のほかの関数（XML の関数、`EXTRACT` など）。上の表にまだリリースがありません（todo.md）。
+| 関数または句 | 最初のリリース |
+| --- | --- |
+| `TRANSLATE ... USING`、`CHR ... USING NCHAR_CS` | 8.0.5（Oracle8 SQL Reference 8.0 の 3-48、3-25） |
+| `EXTRACT (datetime)`、たとえば `EXTRACT(YEAR FROM D)`。`KEEP (DENSE_RANK FIRST ...)` | 9.0（6-57。6-59） |
+| `XMLAGG`、`XMLCOLATTVAL`、`XMLELEMENT` とその `XMLATTRIBUTES`、`XMLFOREST` | 9.2（6-210 から 6-217） |
+| `FIRST_VALUE` と `LAST_VALUE` の括弧の中の `IGNORE NULLS` | 10.1（7-79） |
+| `USING` を持つ `PREDICTION`、`PREDICTION_COST`、`PREDICTION_DETAILS`、`PREDICTION_PROBABILITY`、`PREDICTION_SET`、`CLUSTER_ID`、`CLUSTER_PROBABILITY`、`CLUSTER_SET`、`FEATURE_ID`、`FEATURE_SET`、`FEATURE_VALUE`。`XMLPARSE`、`XMLPI`、`XMLQUERY`、`XMLROOT`、`XMLSERIALIZE`、`XMLTABLE` | 10.2（5-29 から 5-126。5-227 から 5-232） |
+| `COLLECT ... ORDER BY`、`PREDICTION_BOUNDS`、`XMLCAST`。条件としての `XMLEXISTS` | 11.1（5-49、5-179、5-334。5-344） |
+| `RESPECT NULLS`、引数の後または `LAG` と `LEAD` の中の `IGNORE NULLS`。`NTH_VALUE` の `FROM FIRST` または `LAST` | 11.2（5-103、5-124、5-167） |
+| `CLUSTER_DETAILS`、`CLUSTER_DISTANCE`、`FEATURE_DETAILS`。`OVER` を持つデータ マイニング関数 | 12.1（7-44、7-48、7-111。p. xxxiii） |
+| `DEFAULT ... ON CONVERSION ERROR` と `CAST` の書式。`VALIDATE_CONVERSION`、`APPROX_MEDIAN`、`APPROX_PERCENTILE`（`DETERMINISTIC`）、`FEATURE_COMPARE` | 12.2（p. xxxvi、7-51。7-395、7-30、7-33、7-119） |
+| `PARTITION BY` と `ORDER BY` を持つ `APPROX_RANK` | 18（7-40） |
+| `FROM_VECTOR`、`VECTOR_SERIALIZE`（`RETURNING`）、`VECTOR_CHUNKS`、`TIME_BUCKET`（`ON OVERFLOW`） | 23（第 7 章の 168、493、477、412 ページ） |
+| `PASSING` を持つ `GRAPHQL` | 26（第 7 章の 194 ページ） |
+
+この章のほかの関数は、括弧の中が式か文字列だけです。たとえば `DATEADD (DAY, 1, D)` と `CALENDAR_YEAR (D)`（26）。これらの句の語のうち文法が名前とするもの、つまり `EXTRACT` のフィールド、呼出しの中の `ORDER BY` の後の `ASC` と `DESC`、データ マイニング関数の `INTO` は、PL/SQL の予約語として報告しません。
+
+SQL マクロ（19）は `SQL_MACRO` で宣言します。この句は "can appear in the following SQL statement: CREATE FUNCTION Statement" です（"SQL_MACRO Clause"、PL/SQL Language Reference 19 の第 13 章 154 ページ、E96448-09）。プログラムは `CREATE FUNCTION` を埋め込めるので（"Creating Stored Subprograms"、Programmer's Guide 19 の 6-16。8.0.5 から 26 も同じ）、そこでは次のようにします。
+
+- `SQL_MACRO` は 19 より前に報告します。
+- `SQL_MACRO (SCALAR)` と `SQL_MACRO (TABLE)` は、`TYPE =>` の有無にかかわらず 21 より前に報告します（PL/SQL Language Reference 21c の 14-166）。
+- マクロの呼出しは報告しません。ほかの関数の呼出しと同じだからです。`FROM` の中で（表マクロ）、または 21 からはほかの関数が書ける所で（スカラー マクロ）。
+
+次も決定により報告しません：
+
+- 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。23 より前はデータベースが名前を判断し、定数を値とします。23 からは、位置はパラメータ `group_by_position_enabled` が true のときだけ数えられ、デフォルトは false です（SQL Language Reference 23ai の "Changes in This Release" p. ii と、第 19 章 SELECT の "Restrictions on the GROUP BY Clause"）。
 
 ### 一つのソースのプログラム
 
