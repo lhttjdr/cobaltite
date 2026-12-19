@@ -631,16 +631,10 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
-Directives refused without a reason, as no rule here does them yet (live test of 2026-12-19, compatibility.md
-"Options in the source"; `crates/cobaltite-rules/tests/mf_directives.rs`). For each: do it, or refuse it with the
-reason from its page.
+`CONVSPACE`, the default of Micro Focus, is taken but not done (HRCDRHCDIR26; cyadir of Server Express 2.0):
 
-- The `NO` forms of directives on by default: `NOALTER`, `NOBWZSTAR`, `NOCANCEL`, `NOCANCELLBR`, `NOCHECKDIV`,
-  `NOCOBOLDIR`, `NOCONVSPACE`, `NOCSI`, `NODETECT-LOCK`, `NOFASTSORT`, `NOFCD3`, `NOIOCONV`, `NOKEYCHECK`,
-  `NOPARAMCOUNTCHECK`, `NOPRESERVECASE`, `NOQUAL`, `NOQUALPROC`, `NOREWRITE-LS`, `NOTERMPAGE`.
-- `COMP` without a value: COMP items overflow in a way which is not ANSI (HRCDRHCDIR1Z).
-- `SWITCH-TYPE"2"`: switches shared by the run unit (HRCDRHCDIR6V). The run-time system keeps one set of switches
-  for the whole run, which looks like "2", not like the default "1" (a set for each program). Check which one it does.
+- With `NODBSPACE` it should turn double-byte spaces in the source into single-byte spaces. They stay as they are.
+- `NOCONVSPACE`, which keeps them, is what is done now.
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to

@@ -320,6 +320,11 @@ impl<'a> Translator<'a> {
                 }
             }
             Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
+            // [MF] SWITCH-TYPE"1": with more than one program a switch which one sets is its own, which the
+            // switches of all programs together here are not (HRCDRHCDIR6V).
+            Operation::Switch { .. } if self.ir.own_switches && self.world.all.len() > 1 => {
+                return self.no("SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program");
+            }
             Operation::Switch { number, on } => {
                 self.switches.insert(*number);
                 self.method.line(format!("CobolSwitches.on[{number}] = {on};"));

@@ -173,7 +173,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new() };
     m.set_switches(switches);
     // [MF] A run starts with the system exception handler of the class library.
     cobaltite_runtime::objects::set_own_system_handler(false);
@@ -238,6 +238,8 @@ struct Loaded {
     /// With STICKY-PERFORM, the PERFORMs which had not come back when it did, see
     /// [`cobaltite_runtime::performs`].
     sticky: Vec<Performed>,
+    /// Its own switches, with [`Program::own_switches`](cobaltite_ir::Program::own_switches).
+    switches: [Option<bool>; LAST_SWITCH as usize + 1],
 }
 
 /// A program which is executed, and has not come back yet.
@@ -302,6 +304,8 @@ struct Machine<'a> {
     now: &'a dyn Fn() -> Now,
     /// `None` if nothing tells what one is.
     switches: [Option<bool>; LAST_SWITCH as usize + 1],
+    /// The switches as the run started, which a program with switches of its own starts with.
+    first_switches: [Option<bool>; LAST_SWITCH as usize + 1],
     /// `None` if nothing tells it.
     debugging: Option<bool>,
     /// Control just came back from what was performed, or from a SORT. This leaves an
@@ -502,12 +506,14 @@ impl<'a> Machine<'a> {
     fn load_data(&mut self, id: usize) -> Result1<usize> {
         let programs = self.programs;
         let p = &programs[id];
+        let first_switches = self.first_switches;
         match &mut self.loaded[id] {
             Some(l) => {
                 let base = l.base;
                 if std::mem::take(&mut l.is_cancelled) {
                     l.altered.clear();
                     l.sticky.clear();
+                    l.switches = first_switches;
                     for &f in &l.files {
                         self.files[f].renew(&p.rules);
                     }
@@ -527,7 +533,7 @@ impl<'a> Machine<'a> {
                 // This tells if an EXTERNAL file is not described as before.
                 let files = p.files.iter().map(|f| self.connector(id, f)).collect::<Result1<_>>()?;
                 let externals = p.externals.iter().map(|e| self.external(p, e)).collect::<Result1<_>>()?;
-                self.loaded[id] = Some(Loaded { base, files, externals, altered: HashMap::new(), is_cancelled: false, spare: Vec::new(), sticky: Vec::new() });
+                self.loaded[id] = Some(Loaded { base, files, externals, altered: HashMap::new(), is_cancelled: false, spare: Vec::new(), sticky: Vec::new(), switches: first_switches });
                 Ok(base)
             }
         }
@@ -1262,7 +1268,7 @@ impl<'a> Machine<'a> {
             Operation::Free { pointer } => self.free(pointer)?,
             Operation::Unlock { file, open_needed } => self.unlock(*file, *open_needed)?,
             Operation::ForgetException => self.forget_exception(),
-            Operation::Switch { number, on } => self.switches[*number as usize] = Some(*on),
+            Operation::Switch { number, on } => *self.switch_of_program(*number) = Some(*on),
             Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
