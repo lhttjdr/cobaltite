@@ -329,3 +329,33 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - DATE 加上带秒小数的间隔。
   - INTERVAL 乘除 NUMBER 后不是整月或整纳秒的结果，因为没有手册写怎样舍入。
 - **一个取决于语句顺序的 ORA-06502。** 同一个块里，先执行 `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND`，再执行 `Y / 7 = INTERVAL '2' MONTH`（Y 是值为 1-2 的 INTERVAL YEAR TO MONTH），会报 ORA-06502。两句单独执行都得 TRUE，顺序反过来也得 TRUE。没有手册写这种行为；解释器给出 TRUE，用例把两句分开测试。
+
+## PL/SQL：Oracle Database Free 23.26 上的转换与格式模型
+
+解释器遵循 SQL Language Reference 23：Implicit Data Conversion（2-59 至 2-61）、格式模型的 Table 2-16 至 2-18（2-84 至 2-101），以及第 7 章的 TO_CHAR、TO_NUMBER、TO_DATE 和 TO_TIMESTAMP。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/convert.toml 和 datefmt.toml。
+
+- **会话设置取 Oracle Database Free 新会话的值。**
+  - NLS_DATE_FORMAT 为 `DD-MON-RR`，NLS_TIMESTAMP_FORMAT 为 `DD-MON-RR HH.MI.SSXFF AM`。
+  - 数字字符为 `.,`，货币符号为 `$`。
+  - 语言和日期语言为 AMERICAN，日历为 GREGORIAN。
+- **实测与手册不同之处。**
+  - 不带格式的 NUMBER 的 TO_CHAR 以定点写出最多 100 个字符，而不是 Table 2-16 中 TM9 的 64 个；超过时写成 100 个字符的科学记数形式。
+  - Table 2-17 只显示一个空格，实际结果中格式的每个数字位和符号位各占一个空格。例如 `TO_CHAR(0, '99.99')` 为 `'   .00'`。
+- **数字格式。**
+  - 带 L 而无 NLS 参数时，结果右对齐到格式长度加 10。
+  - 带 NLS 参数时，去掉前导空格。
+  - EEEE 宽度固定；指数的第三位占去第一个空格：`TO_CHAR(1E+123, '9.9EEEE')` 为 `' 1.0E+123'`。
+  - PR 在负数两侧写 `<` 和 `>`，正数后写一个空格。
+- **带格式的 TO_NUMBER** 要求文本与格式完全一致。`' 1234.5'` 和 `'1234.5'` 配 `'9,999.99'` 都是不带细节的 ORA-06502。
+- **日期时间格式。**
+  - 在 PL/SQL 中，不带位数的 FF 写出 9 位，TIMESTAMP(6) 变量也是如此（其值已舍入到 6 位）。
+  - 带 FX 时，RR 恰好取两位数字。
+  - 不带 FX 时，TO_DATE 跳过空格，也接受少于元素位数的数字：`'31-JAN-2'` 配 `DD-MON-RR` 为 2002-01-31。
+- **隐式转换。**
+  - `||` 把 NUMBER 写成文本（`12 || 'a'` 为 `'12a'`）。
+  - 与 DATE 比较的文本按 `DD-MON-RR` 读取。
+  - `'1,000' + 1` 和 `'1 2' + 1` 是 ORA-06502“character to number conversion error”。
+- **拒绝，因为没有手册写 Oracle 的做法：**
+  - TO_DATE 中的 YY，以及文本中缺少年或月（两者都取当前日期的值）。
+  - AMERICAN 以外的 NLS_DATE_LANGUAGE。
+- **Oracle 客户端的文本绑定变量。** cobaltite-description 把文本绑定为 VARCHAR2(32767)。Oracle 对这种绑定拒绝 `:1 := DATE '2024-01-01'`，报 PLS-00382，大概是因为超过 4000 字节的绑定被当作 LONG。因此用例先把日期时间赋给 VARCHAR2 变量。

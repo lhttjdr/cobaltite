@@ -90,7 +90,7 @@ impl Value {
             Value::Number(_) | Value::Integer(..) => Some(Family::Number),
             Value::Text(_) | Value::Char(_) => Some(Family::Text),
             Value::Boolean(_) => Some(Family::Boolean),
-            Value::Date(_) | Value::Timestamp(_) => Some(Family::Datetime),
+            Value::Date(_) | Value::Timestamp(..) => Some(Family::Datetime),
             Value::YearMonth(_) => Some(Family::YearMonth),
             Value::DaySecond(_) => Some(Family::DaySecond),
         }
