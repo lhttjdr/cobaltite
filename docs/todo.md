@@ -49,10 +49,23 @@ Their local patches (A), which they offer as pull requests with tests:
 From a comparison with their own tools (C), to look at:
 
 - C6. Memory: about 1.1 KB for each word after COPY (200 copies of a 150-line copybook, 578,000 words: 625 MB).
-  Where it goes is to be measured (heaptrack or dhat), and a change of structure proposed before it is built. The
-  time of 3 to 17 s, over 120 s for 443 KB, was probably from `EXEC` statements without `END-EXEC`, the only case
-  found where time grew faster than the size (see compatibility.md; the files themselves were not seen);
-  other made-up programs of that size took 2 to 3 s.
+  Measured with heaptrack on EC2 (release build, `cobaltite check --preprocess`): peak heap 704 MB, RSS 751 MB.
+  Where it goes:
+  - leaves of the tree (`TreeBuilder::leaf`, `add_child`): about 190 MB;
+  - splitting lines into tokens (`subtoken`, `from_parts`) and `ProgramArea`: about 265 MB;
+  - `WaterTagger`, which copies every token to tag it LAND or WATER (`with_tag_set`): 116 MB;
+  - `holding_push`: 24 MB; the `Vec`s of `read_all`: about 48 MB.
+
+  Agreed steps, each its own commit, with the peak measured before and after:
+  1. LAND and WATER without copying the token, as a `Cell` on it, as `skipped` is. Add `parse_speed
+     generate-copies` (the program above: a copybook of 150 lines, about 19 words each, copied 200 times) to the
+     same commit.
+  2. Compact positions in `Range`/`Position` (each now about 48 B, with a resource and columns). Needs golden full.
+  3. Slimmer leaves of the tree: waits for the results of 1, 2 and 4.
+  4. `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all`.
+
+  The time of 3 to 17 s, over 120 s for 443 KB, was from `EXEC` statements without `END-EXEC`: fixed, now linear
+  (see compatibility.md).
 
 ## Executing whole programs of the references (2026-12-19)
 
@@ -133,11 +146,14 @@ Names of tables:
 
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
-35. Strict mode by version (◐, note ¹⁵), what is left of Oracle's own SQL (input.md#oracles-own-sql-in-procobol):
-    the calls of functions by release (regular expressions, `LISTAGG`, the JSON and vector functions), which
-    need the names of the functions of the user to be told apart; `CONTAINERS` (12.1), `SHARDS` (18), the
-    analytic views (12.2, 18); `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF` (10.1) and `TRUE` and `FALSE` (23) as
-    values, which are names before.
+35. Strict mode by version (◐, note ¹⁵), what is left of Oracle's own SQL (input.md#oracles-own-sql-in-procobol),
+    after the list of 2026-12-19 (forms.rs, tests of oracle_sql_of_pro_cobol):
+    the functions with clauses of their own other than those listed (the XML functions, `EXTRACT` and the like), by
+    release; the SQL macros (19), which are declarations of functions; `GROUP BY` by an alias or position (23),
+    whose syntax is that of the older releases. Not reported by decision, as they may be names: calls of functions
+    with only expressions (they may be functions of the user), `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`
+    (10.1) and `TRUE` and `FALSE` (23) as values.
+
 37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Three statements stay refused,
     as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
     CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
@@ -631,16 +647,10 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
-Directives refused without a reason, as no rule here does them yet (live test of 2026-12-19, compatibility.md
-"Options in the source"; `crates/cobaltite-rules/tests/mf_directives.rs`). For each: do it, or refuse it with the
-reason from its page.
+`CONVSPACE`, the default of Micro Focus, is taken but not done (HRCDRHCDIR26; cyadir of Server Express 2.0):
 
-- The `NO` forms of directives on by default: `NOALTER`, `NOBWZSTAR`, `NOCANCEL`, `NOCANCELLBR`, `NOCHECKDIV`,
-  `NOCOBOLDIR`, `NOCONVSPACE`, `NOCSI`, `NODETECT-LOCK`, `NOFASTSORT`, `NOFCD3`, `NOIOCONV`, `NOKEYCHECK`,
-  `NOPARAMCOUNTCHECK`, `NOPRESERVECASE`, `NOQUAL`, `NOQUALPROC`, `NOREWRITE-LS`, `NOTERMPAGE`.
-- `COMP` without a value: COMP items overflow in a way which is not ANSI (HRCDRHCDIR1Z).
-- `SWITCH-TYPE"2"`: switches shared by the run unit (HRCDRHCDIR6V). The run-time system keeps one set of switches
-  for the whole run, which looks like "2", not like the default "1" (a set for each program). Check which one it does.
+- With `NODBSPACE` it should turn double-byte spaces in the source into single-byte spaces. They stay as they are.
+- `NOCONVSPACE`, which keeps them, is what is done now.
 
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to

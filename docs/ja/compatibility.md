@@ -170,7 +170,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - `DECLARE CURSOR` の `WITH HOLD`（8.0.5）。
 - SQL99 の結合（11.1）。
 - SQL Language Reference 11.1 の付録「Oracle and Standard SQL」の SQL99 の形（それぞれを最初に持つリリースの SQL Reference による）、すべてのバージョンでの `SUBSTRING`、`POSITION` と表の別名の前の `AS`（[input.md](input.md#procobol-の-sql-における-sql99)。テスト `forms_of_sql99_of_pro_cobol`）。
-- 同じ文の中の Oracle 独自の SQL、`SAMPLE`（8.1.5）から `QUALIFY`（26）まで（それぞれを最初に持つリリースの SQL Reference による。[input.md](input.md#procobol-における-oracle-独自の-sql)。テスト `oracle_sql_of_pro_cobol`）。
+- 同じ文の中の Oracle 独自の SQL、`SAMPLE`（8.1.5）から `QUALIFY`（26）まで、および `REGEXP_LIKE`（10.1）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、独自の句を持つ JSON の関数と `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析ビュー（12.2、18）、`BOOLEAN`、`VECTOR_EMBEDDING`、ベクトルの距離演算子（23）（それぞれを最初に持つリリースの SQL Reference による。[input.md](input.md#procobol-における-oracle-独自の-sql)。テスト `oracle_sql_of_pro_cobol`）。
 - `VAR` の `BOOLEAN`（23）、`REQUEST BEGIN` と `REQUEST END`（23.6）。
 - `DECLARE TABLE` の列の Oracle の組込みデータ型（それぞれを最初に持つリリースの SQL Reference による。`MLSLABEL` は 8.0.5 まで）。
 - 12.2 より前は 30 バイト、12.2 からは 128 バイトを超えるデータベース・オブジェクトの名前。文法が文字列とする箇所（SELECT のリストなど）で二重引用符に囲まれた名前も同じです（10.2 のガイドの「Delimiters」、2-10。`WHENEVER ... DO CALL` のサブプログラムは除く、8-13。テスト `names_in_quotation_marks_of_pro_cobol`）。
@@ -180,7 +180,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - `--sql oracle` がなければ、方言にかかわらず疑似型を報告します。
 - 11.1 からは、COMMON_PARSER=YES（既定は NO。11.1 のガイド 2-8、14-13）がなければ結合と SQL99 で加わった形を報告します。このオプションは `precompiler-options` と `--precompiler-option` で与えます。
 - 11.1 より前の COMMON_PARSER と、EXEC ORACLE OPTION の中の COMMON_PARSER（そこには書けない）は拒否します（テスト `options_of_pro_cobol_in_strict_mode`）。
-- ◐：リリースごとの関数の呼出し、たとえば `IS JSON` と `JSON_TABLE` 以外の JSON の関数（プリコンパイラの構文がなく、利用者の関数であることもある）と、input.md が挙げるいくつかの形は検査しません。
+- ◐：Oracle 独自の SQL でまだ検査しないものは、独自の句を持つほかの関数（XML の関数、`EXTRACT` など）、別名か位置による `GROUP BY`（23）、SQL マクロ（19）です。括弧の中が式だけの関数の呼出し（利用者の関数であることもある）と、値としての `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE`、`FALSE`（名前でありうる）も検査しません（[input.md](input.md#procobol-における-oracle-独自の-sql)）。
 - 文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。
 
 各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。
@@ -388,6 +388,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | `PREFIXING`、`SUFFIXING`、`JOINING` 付きの `COPY` | ◐ Micro Focus のマニュアル（Visual COBOL 11.0 の HRLHLHCOMP02）による。コンパイラとは比べていない ²³ |
 | Pro\*COBOL の条件付きプリコンパイル：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ それぞれが 1 行に単独で書かれていれば指令として扱います ²⁴ |
+| Pro\*COBOL のとき、`EXEC SQL` ... `END-EXEC` の中で 1 桁目が `$` の行（PL/SQL の `$IF` など） | ✔ そのブロックの一部で、Micro Focus の指令ではありません。Pro\*COBOL はコンパイラがプログラムを読む前にブロックを処理するためです（Pro\*COBOL Programmer's Guide 10.2、1-1 ページ）。ブロックの外、および OpenESQL を使うかプリコンパイラを使わないときは、これまでどおり指令です。OpenESQL のページはブロック内について述べていません（テスト `dollar_lines_in_blocks_of_pro_cobol`） |
 | `EXEC SQL` | ◐ 一般的な文；それ以外は読み飛ばす ²⁵ |
 | `EXEC CICS` | ✔ コマンドとそのオプション；EIB のフィールド |
 | `EXEC DLI` | ✔ |
@@ -2120,7 +2121,7 @@ Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUC
 
 Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
 
-**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、157 個は受け付け、47 個は一部を拒否、73 個は全体を拒否します。拒否される形式にはすべて理由が付きます。例外は下に挙げる 21 個の形式で、これらにはまだ規則がありません。
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、167 個は受け付け、37 個は一部を拒否、73 個は全体を拒否します。拒否される形式にはすべて理由が付きます。理由なしで拒否されるのは、ページが許さない形式だけです（下記参照）。
 
 テストの方法：
 
@@ -2188,14 +2189,38 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`、`"3"` |
 | `SYMBSTART` | HRCDRHCDIR6W | 値なし、`"0"` |
+| `SOURCEFORMAT` | HRCDRHCDIR63 | 値なし、`"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`（ページにないレベル） |
-| ほか 18 個 | | `NO` 形式のみ、次のリストを参照 |
+| ほか 7 個 | | `NO` 形式のみ、次のリストを参照 |
 
-理由なしで拒否。ここにまだ規則がないためです（todo.md に未解決として記載）：
+デフォルトでオンの指令の `NO` 形式と値なしの `COMP` は、ページに従って 1 つずつ判定しました（2026-12-19）：
 
-- デフォルトでオンの指令の `NO` 形式：`NOALTER`（HRCDRHCDIR16）、`NOBWZSTAR`（1L）、`NOCANCEL`（CF）、`NOCANCELLBR`（1Q）、`NOCHECKDIV`（1U）、`NOCOBOLDIR`（1Y）、`NOCONVSPACE`（26）、`NOCSI`（2A）、`NODETECT-LOCK`（2N）、`NOFASTSORT`（32）、`NOFCD3`（8P）、`NOIOCONV`（3U）、`NOKEYCHECK`（3Z）、`NOPARAMCOUNTCHECK`（51）、`NOPRESERVECASE`（C9）、`NOQUAL`（5B）、`NOQUALPROC`（5C）、`NOREWRITE-LS`（5Q）、`NOTERMPAGE`（6Y）。
-- 値なしの `COMP`（HRCDRHCDIR1Z）。
-- `SWITCH-TYPE"2"`。ISO 2002 の、実行単位で共有されるスイッチです（HRCDRHCDIR6V）。
+- 受け付けて実装：
+  - `NOALTER`（HRCDRHCDIR16）：`ALTER` を拒否します。ページはプログラムにそれがないとしか書いていないためです。
+  - `NOBWZSTAR`（1L）：PICTURE に `*` があるとき、`BLANK WHEN ZERO` は効きません。
+  - `NOIOCONV`（3U）：`READ INTO` と `WRITE FROM` は集団項目として転記します。
+  - `NOQUAL` と `NOQUALPROC`（5B、5C）：修飾された名前、または修飾された手続き名を拒否します。ページはソースにそれがないとしか書いていないためです。
+  - `NOTERMPAGE`（6Y）：報告書の最後のページを埋めません（下の TERMPAGE を参照）。
+  - `NOREWRITE-LS`（5Q）：行順ファイルの `OPEN I-O` を拒否します。ページが `$SET` での指定を認めないため、ソースの外からだけ受け付けます。
+  - `NOCOBOLDIR`（1Y）：`cobol.dir` を読みません。同じ理由で、ソースの外からだけ受け付けます。
+- 受け付けるが効果なし（求める動作がここでの動作と同じため）：
+  - `NOCANCELLBR`（1Q）：`COPYLBR` のときだけ効きますが、ここでは `.lbr` ライブラリを読みません。
+  - `NODETECT-LOCK`（2N）：ここでは他のプログラムのレコードロックは見えません。
+  - `NOCONVSPACE`（26）：ソースの 2 バイト空白はそのままです。デフォルトの `CONVSPACE` は `NODBSPACE` のとき 1 バイト空白に変えるはずですが、まだ実装していません（todo.md）。
+- 拒否（ページにある理由付き）：
+  - `NOCANCEL`（CF）：Micro Focus 用に予約されています。
+  - `NOCSI`、`NOFASTSORT`、`NOFCD3`（2A、32、8P）：COBOL システム用に予約されています。
+  - `NOCHECKDIV`（1U）：動作が予測できません。
+  - `NOPARAMCOUNTCHECK`（51）：パラメーターの数が違う呼び出しがどうなるか、ページに書かれていません。
+  - `NOPRESERVECASE`（C9）：外部名が大文字・小文字のどちらになるか、ページに書かれていません。
+  - `NOKEYCHECK`（3Z）：ここでは索引ファイルのキーをオープン時に検査します。
+  - 値なしの `COMP`（1Z）：数が収まらないとき COMP 項目がどうなるか、ページに書かれていません。
+
+**報告書の最後のページ（TERMPAGE、HRCDRHCDIR6Y）。** デフォルトの `TERMPAGE` のとおり、`TERMINATE` は最後のページを `PAGE LIMIT` まで空行で埋めるようになりました。
+
+- 以前は最後のページを埋めておらず、デフォルトとしては誤りでした。
+- `NOTERMPAGE` では埋めません。
+- `crates/cobaltite-interp/tests/reports.rs`（`last_page_of_micro_focus`）で両方をテストしています。
 
 ページが許さない 51 個の形式も理由なしで拒否されますが、これは正しい動作です。例：必要な値のない指令（`ARITHMETIC`、`DIALECT` など）、ページにない値（`MFSYNC"1"`、`RTNCODE-SIZE"8"` など）。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は語がないとコマンドがエラーで終わります。
 
@@ -2204,6 +2229,14 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - デフォルトの `CALLFH"EXTFH"` は拒否されていましたが、値なしの `CALLFH` と同じく受け付けるようになりました。
 - デフォルトの `NOILSTATIC` と `NODOTNET` は拒否されていましたが、受け付けるようになりました。`ILSTATIC` と `DOTNET` は、ほかの `IL…` 指令と同じく .NET と JVM のコード用として拒否します。
 - 次の形式に理由が付くようになりました：`CALLFH` のほかの値、`AMODE"24"`、`"31"`、`"64"`、`COMP"DISPLAY"`、`"PACKED"`、`"UNPACKED"`。
+
+**プログラムごとのスイッチ（SWITCH-TYPE、HRCDRHCDIR6V）。** Micro Focus では、デフォルトの SWITCH-TYPE"1" のとおり、各プログラムが自分のスイッチを持ちます：
+
+- 最初に呼ばれたときと `CANCEL` の後、スイッチは実行開始時の状態です。
+- 設定したスイッチは次の呼び出しまで保たれ、ほかのプログラムからは見えません。
+- `SWITCH-TYPE"2"`（ISO 2002）は拒否します。プログラムが終わったとき共有のスイッチの何が失われるかをページが書いていないためです。`"3"`（BS2000）も拒否します。
+- `run` はこのとおり実行します。`java` と `compile` は実行全体で 1 組のスイッチしか持たないため、プログラムが複数ある実行ではスイッチの `SET` を拒否します。
+- ほかの方言は従来どおり実行全体で 1 組です。
 
 #### Micro Focus の FLAG と枠のアイコン
 

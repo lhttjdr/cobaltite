@@ -237,6 +237,7 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
         _ if s.has_child("prompt") || s.has_child("connectReturning") => clause("WITH PROMPT and RETURNING of CONNECT"),
         _ if name == "describeStatement" && s.has_child("cursorName") => clause("DESCRIBE CURSOR"),
         _ if s.has_child("cursorScrolling") || s.has_child("cursorConcurrency") => clause("how the cursor scrolls, or its concurrency"),
+        _ if s.has_child("moreQueries") => clause("a cursor of several queries separated by \";\""),
         _ if s.child_named("queryExpression").is_some_and(|q| {
             ["callStatement", "execspStatement", "queryOdbcStatement", "insertStatement", "updateStatement", "deleteStatement"].iter().any(|n| q.has_child(n))
         }) =>
@@ -1737,10 +1738,20 @@ impl Lowerer<'_> {
             None => {
                 let (mut uses, mut into) = (Vec::new(), Vec::new());
                 self.hosts(&query, false, &mut uses, &mut into)?;
+                // Several queries of OpenESQL are one text, whose result sets after the first the
+                // answer of OPEN has (GUID-F76DC9CA of Visual COBOL 11.0).
+                let more = d.child_named("moreQueries");
+                if let Some(more) = &more {
+                    self.hosts(more, false, &mut uses, &mut into)?;
+                }
                 if uses.iter().any(|h| h.occurs.is_some()) {
                     return error(d, format!("not supported: the cursor {name}, as it has tables"));
                 }
-                Query::Text { text: text_of(&query), uses }
+                let text = match &more {
+                    Some(more) => format!("{} {}", text_of(&query), text_of(more)),
+                    None => text_of(&query),
+                };
+                Query::Text { text, uses }
             }
         };
         let at = match (at_of(d), &query) {

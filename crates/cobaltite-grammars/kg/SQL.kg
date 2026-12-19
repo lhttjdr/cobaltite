@@ -273,7 +273,12 @@ def declareCursorStatement =
     [returnability]
     [positioning]                                    # [IBM DB2 SQL Statements]
 
-    FOR queryExpression
+    FOR ( queryExpression ) %upto { ( %notnested ';' | eof ) }
+
+    # OpenESQL: several queries, each followed by ";", the last one too or not, each of which
+    # gives a result set (OpenESQL カーソルおよび結果セットの操作, GUID-F76DC9CA, and DECLARE CURSOR,
+    # HRDBRHESQL08, of Visual COBOL 11.0).
+    [ moreQueries: ( ';' [ ( queryExpression ) %upto { ( %notnested ';' | eof ) } ] )+ ]
 
     [unknown: --> eof]
 

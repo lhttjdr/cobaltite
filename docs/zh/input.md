@@ -574,10 +574,37 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | `WINDOW` | 20（第 xxxii 页） |
 | `GRAPH_TABLE`；没有 `FROM` 的 `SELECT`；`UPDATE` 和 `DELETE` 的 `FROM` 或 `USING`；`RETURNING` 中的 `OLD` 和 `NEW`；`GROUP BY ALL` | 23 |
 | `QUALIFY` | 26 |
+| 作为条件的 `REGEXP_LIKE` | 10.1（第 xxxix 页，6-27） |
+| `LISTAGG ... WITHIN GROUP` | 11.2（5-136） |
+| `FROM` 中的 `CONTAINERS`；作为条件的 `JSON_EXISTS` 和 `JSON_TEXTCONTAINS`；带自身子句的 `JSON_VALUE` 和 `JSON_QUERY` | 12.1（19-6、19-9；6-24、6-27；7-162、7-147） |
+| 分析视图的 `HIERARCHIES`；`LISTAGG` 的 `ON OVERFLOW`；带自身子句的 `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT` 和 `JSON_OBJECTAGG` | 12.2（19-43；7-191；7-153 至 7-159） |
+| `FROM` 中的 `SHARDS`；`FROM` 中的 `ANALYTIC VIEW`；`OVER (HIERARCHY ...)`；作为条件的 `JSON_EQUAL` | 18（第 xxxii 页，19-47；19-41、19-43；5-4；6-26） |
+| 带自身子句的 `JSON_MERGEPATCH`、`JSON_SERIALIZE` 和 `JSON_TRANSFORM` | 19（第 7 章第 151、165、177 页，E96310-34） |
+| 带自身子句的 `JSON_SCALAR` | 20（7-176） |
+| 作为条件的 `TRUE`、`FALSE`、名字或宿主变量（`BOOLEAN`）；带 `USING` 的 `VECTOR_EMBEDDING`；`<->`、`<=>` 和 `<#>` | 23（第 ii 页，第 2 章第 34 页；第 7 章第 490 页；第 4 章第 2 页） |
 
 预编译器的 `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）不是行限制子句，分析视图的 `QUALIFY(...)`（12.2）也不是 26 的 `QUALIFY`。语法在表之后接受闪回子句（`AS OF`、`VERSIONS BETWEEN`）和连接的分区，所以它们都不会被当作别名；`CONNECT BY` 的 `PRIOR`、`INSERT ALL` 和 `GROUP BY ALL` 的 `ALL`，以及 `UPDATE` 和 `DELETE` 连接用的 `FROM` 或 `USING` 不是名字，所以不会作为 PL/SQL 保留字报告。
 
-不检查的：函数调用（正则表达式、`LISTAGG`、`IS JSON` 和 `JSON_TABLE` 以外的 JSON 函数、向量函数），因为函数可能是用户自己的；SQL 宏（19），它们是函数声明；`CONTAINERS`（12.1）和 `SHARDS`（18）；分析视图和层次结构（12.2、18）；伪列 `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`（10.1），在此之前它们是名字；按别名或位置的 `GROUP BY`（23），其语法与旧发行版相同；以及作为值的 `TRUE` 和 `FALSE`（23），在此之前它们可以是名字。
+这里原先列为不检查的其余各项，已于 2026-12-19 按各发行版的 SQL Reference 判定（测试 `oracle_sql_of_pro_cobol`）。
+
+报告，因为没有哪个名字有这种语法：
+
+- 带有自身子句的函数调用：括号中紧跟在值后面的单词，或紧挨在字符串前面的单词，如 `JSON_VALUE(D, '$.a' RETURNING NUMBER)`。用户函数的形式是 `name ( [DISTINCT | ALL] expr, ... )`，不能有这些（user_defined_function::=，SQL Reference 9.2 的 6-222）。
+- 作为条件的 `REGEXP_LIKE`、`JSON_EXISTS`、`JSON_TEXTCONTAINS` 或 `JSON_EQUAL` 调用。23 之前用户函数不能作为条件："Oracle SQL does not support calling of functions with boolean parameters or returns"（9.2 的 6-222）。
+- 单独作为条件的 `TRUE`、`FALSE`、名字或宿主变量，如 `WHERE TRUE` 或 `CASE WHEN :X THEN`：23 之前没有值能作为条件。
+- 作为 `FROM` 中的表的 `CONTAINERS(...)` 和 `SHARDS(...)`，以及 `HIERARCHIES (...)`、`ANALYTIC VIEW (...)` 和 `OVER (HIERARCHY ...)`：在各自的发行版之前，表引用和窗口都没有这种形式。
+
+不报告，因为它们可能是名字；预编译器接受它们，由数据库判断：
+
+- 括号中只有表达式的调用，如 `REGEXP_SUBSTR(A, 'x')`、`JSON_VALUE(D, '$.a')` 或 `VECTOR_DISTANCE(A, B, COSINE)`。用户函数的语法相同，"anywhere SQL functions can appear"（9.2 的 6-222）。
+- `CONNECT_BY_ISCYCLE` 和 `CONNECT_BY_ISLEAF`（10.1），以及作为值的 `TRUE` 和 `FALSE`（23）。它们都不在之前各发行版的保留字中（9.2 的附录 C，C-1 至 C-4），所以都可以是列或没有参数的函数（Name Precedence，9.2 的 6-224）。
+- 从 23 起，作为条件的任何函数调用，因为那时函数可以返回 `BOOLEAN`。
+
+仍不检查：
+
+- SQL 宏（19），它们是函数的声明，不是这些语句的语法。
+- 按别名或位置的 `GROUP BY`（23），其语法与旧发行版相同。
+- Oracle 其他带有自身子句的函数（XML 函数、`EXTRACT` 等），上表中还没有它们的发行版（todo.md）。
 
 ### 同一源文件的程序
 
@@ -793,6 +820,8 @@ sets = { DEPT = "SALES" }
 - `rows` 是第一个，`result-sets = [[["C"]], []]` 是其后的各个结果集，每个都是行的列表。
 - 一个结果集的最后一行之后，`FETCH` 一直给出 100，直到 `GET NEXT RESULT SET` 使下一个结果集可用并给出 0；没有下一个时它给出 100 和 `02000`。
 - 其前的 `AT` 被拒绝，因为页面只说明没有它时语句在游标的数据库执行。
+
+由多个查询组成、每个后面跟 `;` 的游标，每个查询给出一个结果集（GUID-F76DC9CA）。它的 `statement` 是全部查询的文本，如 `"SELECT A FROM T; SELECT B FROM U;"`；其 `OPEN` 的答案中，第一个结果集写在 `rows` 中，其余的写在 `result-sets` 中。
 
 #### 日期和时间
 

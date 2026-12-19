@@ -226,8 +226,7 @@ What is reported:
 - The forms of SQL99 of the appendix "Oracle and Standard SQL" of the SQL Language Reference 11.1, by the
   SQL Reference of the release which first has each, and `SUBSTRING`, `POSITION` and `AS` before the alias
   of a table in all ([input.md](input.md#sql99-in-the-sql-of-procobol); test `forms_of_sql99_of_pro_cobol`).
-- Oracle's own SQL in the same statements, from `SAMPLE` (8.1.5) to `QUALIFY` (26), by the SQL Reference of
-  the release which first has it ([input.md](input.md#oracles-own-sql-in-procobol); test `oracle_sql_of_pro_cobol`).
+- Oracle's own SQL in the same statements, from `SAMPLE` (8.1.5) to `QUALIFY` (26), and also `REGEXP_LIKE` (10.1), `LISTAGG` (11.2), `CONTAINERS` (12.1), the JSON functions with clauses and `JSON_EQUAL` (12.1, 12.2, 18, 19, 20), `SHARDS` (18), the analytic views (12.2, 18) and `BOOLEAN`, `VECTOR_EMBEDDING` and the vector distance operators (23), by the SQL Reference of the release which first has each ([input.md](input.md#oracles-own-sql-in-procobol); test `oracle_sql_of_pro_cobol`).
 - `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6).
 - The built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
   which first has each (`MLSLABEL` only up to 8.0.5).
@@ -242,9 +241,11 @@ Also:
   (2-8, 14-13 of the guide 11.1), as `precompiler-options` and `--precompiler-option` give it.
 - COMMON_PARSER is refused before 11.1, and in EXEC ORACLE OPTION, where it cannot be (test
   `options_of_pro_cobol_in_strict_mode`).
-- ◐: not checked are the calls of functions by release, such as the JSON functions other than `IS JSON` and
-  `JSON_TABLE`, which have no syntax of the precompiler and may be functions of the user, and the few forms
-  which input.md lists.
+- ◐: the rest of Oracle's own SQL is not checked: its other functions with clauses of their own (the XML
+  functions, `EXTRACT` and the like), `GROUP BY` by an alias or position (23) and the SQL macros (19); nor
+  the calls of functions with only expressions in their parentheses, which may be functions of the user,
+  and `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`, `TRUE` and `FALSE` as values, which may be names
+  ([input.md](input.md#oracles-own-sql-in-procobol)).
 - SQL which the grammar does not know is skipped and reported, as for other precompilers.
 
 What came with which version: [compatibility-notes.md](compatibility-notes.md#note-18).
@@ -544,6 +545,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
 | `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler ²³ |
 | Conditional precompilation of Pro\*COBOL: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` | ◐ each on a line of its own, as a directive ²⁴ |
+| Lines with `$` in column 1 inside `EXEC SQL` ... `END-EXEC`, as `$IF` of PL/SQL, with Pro\*COBOL | ✔ part of the block, not directives of Micro Focus, as Pro\*COBOL takes the block before the compiler reads the program (Pro\*COBOL Programmer's Guide 10.2, p. 1-1). Outside the blocks, and with OpenESQL or no precompiler, they are directives as before; the pages of OpenESQL are silent on them inside a block (test `dollar_lines_in_blocks_of_pro_cobol`) |
 | `EXEC SQL` | ◐ common statements; the rest is skipped ²⁵ |
 | `EXEC CICS` | ✔ commands and their options; EIB fields |
 | `EXEC DLI` | ✔ |
@@ -2913,7 +2915,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 157 are accepted, 47 are refused in part and 73 are refused whole. Every refused form gives a reason, except the 21 forms listed below, which have no rule yet.
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 167 are accepted, 37 are refused in part and 73 are refused whole. Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -2981,14 +2983,38 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`, `"3"` |
 | `SYMBSTART` | HRCDRHCDIR6W | without a value, `"0"` |
+| `SOURCEFORMAT` | HRCDRHCDIR63 | without a value, `"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`, which is no level of its page |
-| 18 more | | their `NO` form only, see the next list |
+| 7 more | | their `NO` form only, see the next list |
 
-Refused without a reason, as no rule here does them yet (open in todo.md):
+The `NO` forms of directives on by default, and `COMP` without a value, each decided by its page (2026-12-19):
 
-- `NO` forms of directives which are on by default: `NOALTER` (HRCDRHCDIR16), `NOBWZSTAR` (1L), `NOCANCEL` (CF), `NOCANCELLBR` (1Q), `NOCHECKDIV` (1U), `NOCOBOLDIR` (1Y), `NOCONVSPACE` (26), `NOCSI` (2A), `NODETECT-LOCK` (2N), `NOFASTSORT` (32), `NOFCD3` (8P), `NOIOCONV` (3U), `NOKEYCHECK` (3Z), `NOPARAMCOUNTCHECK` (51), `NOPRESERVECASE` (C9), `NOQUAL` (5B), `NOQUALPROC` (5C), `NOREWRITE-LS` (5Q), `NOTERMPAGE` (6Y).
-- `COMP` without a value (HRCDRHCDIR1Z).
-- `SWITCH-TYPE"2"`, the switches of ISO 2002 shared by the run unit (HRCDRHCDIR6V).
+- Accepted and done:
+  - `NOALTER` (HRCDRHCDIR16): `ALTER` is refused, as the page tells only that the program has none.
+  - `NOBWZSTAR` (1L): `BLANK WHEN ZERO` does not count for a picture with `*`.
+  - `NOIOCONV` (3U): `READ INTO` and `WRITE FROM` move as a group is moved.
+  - `NOQUAL` and `NOQUALPROC` (5B, 5C): a qualified name, or a qualified procedure name, is refused, as the pages tell only that the source has none.
+  - `NOTERMPAGE` (6Y): the last page of a report is not filled (see TERMPAGE below).
+  - `NOREWRITE-LS` (5Q): `OPEN I-O` of a line sequential file is refused. It is taken only from outside the source, as its page does not let it be in `$SET`.
+  - `NOCOBOLDIR` (1Y): `cobol.dir` is not read. It is taken only from outside the source, for the same reason.
+- Accepted with no effect, as what they ask for is what is done here:
+  - `NOCANCELLBR` (1Q): it counts only with `COPYLBR`, and `.lbr` libraries are not read.
+  - `NODETECT-LOCK` (2N): the record locks of other programs are not seen here.
+  - `NOCONVSPACE` (26): double-byte spaces in the source stay as they are. `CONVSPACE`, the default, should turn them into single-byte spaces with `NODBSPACE`; that is not done yet (todo.md).
+- Refused, with the reason from the page:
+  - `NOCANCEL` (CF): reserved for the use of Micro Focus.
+  - `NOCSI`, `NOFASTSORT` and `NOFCD3` (2A, 32, 8P): reserved for the COBOL system.
+  - `NOCHECKDIV` (1U): what it does cannot be predicted.
+  - `NOPARAMCOUNTCHECK` (51): the page does not tell what a call with another number of parameters does.
+  - `NOPRESERVECASE` (C9): the page does not tell in which case the external names are.
+  - `NOKEYCHECK` (3Z): the keys of an indexed file are checked when it is opened here.
+  - `COMP` without a value (1Z): the page does not tell what COMP items do when a number does not fit.
+
+**Last page of a report (TERMPAGE, HRCDRHCDIR6Y).** `TERMINATE` now fills the last page with empty lines up to `PAGE LIMIT`, as `TERMPAGE`, the default, has it.
+
+- Before, the last page was not filled, which was wrong for the default.
+- `NOTERMPAGE` leaves it as it is.
+- `crates/cobaltite-interp/tests/reports.rs` (`last_page_of_micro_focus`) has both.
 
 Also refused without a reason, correctly, are 51 forms which the pages do not allow. Examples: a directive without the value it needs, as `ARITHMETIC` or `DIALECT`; and values which are not on the page, as `MFSYNC"1"` or `RTNCODE-SIZE"8"`. `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` without their words stop the command with an error.
 
@@ -2997,6 +3023,14 @@ Changed by this test:
 - `CALLFH"EXTFH"`, the default, was refused; it is now accepted, as `CALLFH` without a value is.
 - `NOILSTATIC` and `NODOTNET`, the defaults, were refused; they are now accepted, and `ILSTATIC` and `DOTNET` are refused for .NET and JVM code, as the other `IL…` directives are.
 - These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"DISPLAY"`, `"PACKED"` and `"UNPACKED"`.
+
+**Switches of each program (SWITCH-TYPE, HRCDRHCDIR6V).** With Micro Focus each program has switches of its own, as SWITCH-TYPE"1", the default, has it:
+
+- A program starts with the switches as the run started, at its first call and after a `CANCEL`.
+- What it sets it keeps for its next call; other programs do not see it.
+- `SWITCH-TYPE"2"` (ISO 2002) is refused: its page does not tell what is lost of the shared switches when a program ends. `"3"` (BS2000) is refused too.
+- `run` does this. `java` and `compile` keep one set for the run, so they refuse `SET` of a switch where a run has more than one program.
+- Other dialects keep one set of switches for the run, as before.
 
 #### FLAG of Micro Focus and the icons of the boxes
 

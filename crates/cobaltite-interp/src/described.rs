@@ -150,6 +150,7 @@ impl Machine<'_> {
         };
         let all = given.into_iter().chain(std::iter::repeat(false));
         self.switches.iter_mut().zip(all).for_each(|(s, on)| *s = Some(on));
+        self.first_switches = self.switches;
     }
 
     /// Whether USE FOR DEBUGGING is in effect.
@@ -164,9 +165,21 @@ impl Machine<'_> {
     }
 
     pub(crate) fn switch(&self, number: u8) -> Result1<bool> {
-        self.switches[number as usize].ok_or_else(|| {
+        let switch = match self.programs[self.current.program].own_switches {
+            true => self.loaded[self.current.program].as_ref().expect("it was called").switches[number as usize],
+            false => self.switches[number as usize],
+        };
+        switch.ok_or_else(|| {
             Problem::Text(format!("the program needs switch {number}, but there are no `switches` in the description of the input"))
         })
+    }
+
+    /// The switch which SET changes: that of the program, if it has its own, or that of all.
+    pub(crate) fn switch_of_program(&mut self, number: u8) -> &mut Option<bool> {
+        match self.programs[self.current.program].own_switches {
+            true => &mut self.loaded[self.current.program].as_mut().expect("it was called").switches[number as usize],
+            false => &mut self.switches[number as usize],
+        }
     }
 
     /// What ACCEPT gets. `None` if it reads the standard input.

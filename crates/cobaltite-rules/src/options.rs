@@ -228,6 +228,8 @@ pub struct Settings {
     /// (GUID-BD48A3B0). The parser takes them out, see `Dialect::drop_ignored_exec` in
     /// cobaltite-grammars; here it only counts as a change.
     pub ignores_exec: bool,
+    /// Directives of Micro Focus which are on by default, and what their NO forms change: see [`Flag`].
+    pub flags: Flags,
     /// SOURCE-ENCODING of Micro Focus: the encoding of the source, ANSI by default, which a byte
     /// order mark makes UTF (GUID-8D8BB85B). The source is read as the project tells here.
     pub source_encoding: Encoding,
@@ -263,6 +265,10 @@ pub struct Settings {
     pub restricts_go_to: bool,
     /// OLDNEXTSENTENCE of Micro Focus: NEXT SENTENCE does what CONTINUE does (HRCDRHCDIR4Q).
     pub next_sentence_continues: bool,
+    /// SWITCH-TYPE"1" of Micro Focus, its default: each program has switches of its own. They are as the run
+    /// started when it is first called and after a CANCEL, and what it does to them is kept for its next
+    /// call; what other programs do to theirs it does not see (HRCDRHCDIR6V). Otherwise all programs share them.
+    pub own_switches: bool,
     /// ALPHASTART of Micro Focus: the number of the first character in the order of the computer, which the
     /// numbers in an ALPHABET clause count from, 1 (the default, as the standard has it) or 0 (HRCDRHCDIR15).
     pub alphabet_start: u8,
@@ -496,8 +502,64 @@ impl Family {
     }
 }
 
+/// Directives of Micro Focus which are on by default, whose NO forms change what a program does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Flags {
+    /// ALTER: with NOALTER the program has no ALTER, and one is refused, as the page tells nothing else (HRCDRHCDIR16).
+    pub alter: bool,
+    /// BWZSTAR: BLANK WHEN ZERO counts for items with `*` in the picture; with NOBWZSTAR it does not (HRCDRHCDIR1L).
+    pub bwz_star: bool,
+    /// IOCONV: READ INTO and WRITE FROM move as MOVE does; with NOIOCONV as a move of groups (HRCDRHCDIR3U).
+    pub io_conv: bool,
+    /// QUAL: with NOQUAL the source has no qualified names, and one is refused (HRCDRHCDIR5B).
+    pub qual: bool,
+    /// QUALPROC: with NOQUALPROC it has no qualified procedure names, and one is refused (HRCDRHCDIR5C).
+    pub qual_proc: bool,
+    /// REWRITE-LS: REWRITE of a LINE SEQUENTIAL file; with NOREWRITE-LS OPEN I-O of one is refused (HRCDRHCDIR5Q; cyadir of
+    /// Server Express 2.0: "Allows REWRITE statements on line sequential files").
+    pub rewrite_ls: bool,
+    /// TERMPAGE: the last page of a report with PAGE is filled with empty lines up to its last line (HRCDRHCDIR6Y).
+    pub term_page: bool,
+}
+
+impl Default for Flags {
+    fn default() -> Flags {
+        Flags { alter: true, bwz_star: true, io_conv: true, qual: true, qual_proc: true, rewrite_ls: true, term_page: true }
+    }
+}
+
+/// One of [`Flags`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Flag {
+    Alter,
+    BwzStar,
+    IoConv,
+    Qual,
+    QualProc,
+    RewriteLs,
+    TermPage,
+}
+
+impl Flags {
+    fn set(&mut self, flag: Flag, on: bool) {
+        *match flag {
+            Flag::Alter => &mut self.alter,
+            Flag::BwzStar => &mut self.bwz_star,
+            Flag::IoConv => &mut self.io_conv,
+            Flag::Qual => &mut self.qual,
+            Flag::QualProc => &mut self.qual_proc,
+            Flag::RewriteLs => &mut self.rewrite_ls,
+            Flag::TermPage => &mut self.term_page,
+        } = on;
+    }
+}
+
 enum Effect {
     None,
+    /// One of [`Flags`], on or off.
+    OnOff(Flag, bool),
+    /// Taken only from outside the source; the text is why not in it.
+    OnlyOutside(&'static str),
     /// Keys of rules, and values in TOML.
     Rules(Vec<(&'static str, &'static str)>, Evidence),
     Initial(bool),
@@ -662,6 +724,7 @@ impl Settings {
         // QUALIFY(COMPAT) is the default of IBM ("QUALIFY" in the Programming Guide of 6.4).
         // VLR(STANDARD) is its default.
         let checks_varying = (Family::of(&rules) == Some(Family::Ibm)).then_some(false);
+        // FASTINIT and SWITCH-TYPE"1" are the defaults of Micro Focus (HRCDRHCDIR6V).
         let fast_init = Family::of(&rules) == Some(Family::MicroFocus);
         let keeps_links = fast_init.then_some(false);
         // IDENTIFIERLEN"128" is the default of Micro Focus (GUID-E0DE015B).
@@ -722,6 +785,7 @@ impl Settings {
             record_words: false,
             traces: false,
             ignores_exec: false,
+            flags: Flags::default(),
             source_encoding: Encoding::Ansi,
             runtime_encoding: None,
             source_unknown: false,
@@ -736,6 +800,7 @@ impl Settings {
             exit_program_goes_back: false,
             restricts_go_to: false,
             next_sentence_continues: false,
+            own_switches: fast_init,
             alphabet_start: 1,
             old_blank_line: false,
             external_indexes: false,
@@ -1017,6 +1082,13 @@ impl Settings {
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
             Effect::IgnoreExec(ignores) => self.ignores_exec = ignores,
+            // HRCDRHCDIR5Q: REWRITE-LS cannot be in $SET.
+            Effect::OnOff(Flag::RewriteLs, _) if place != Place::Outside => {
+                return Err(refused(&format!("the option {}", s.text), "in the source, as its page does not let it be in $SET (HRCDRHCDIR5Q)"));
+            }
+            Effect::OnOff(flag, on) => self.flags.set(flag, on),
+            Effect::OnlyOutside(why) if place != Place::Outside => return Err(refused(&format!("the option {}", s.text), why)),
+            Effect::OnlyOutside(_) => {}
             Effect::SourceEncoding(_) if place != Place::Outside => {
                 return Err(refused(&format!("the option {}", s.text), "in the source, as it can only be given outside it (GUID-8D8BB85B)"));
             }
@@ -2395,6 +2467,25 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
 
 /// From the pages on each directive in the manual of Visual COBOL 8.0. Their names are in
 /// rules/MF-run.toml.
+/// A directive of [`Flags`], or its NO form, and whether it is on.
+fn flag_of(name: &str) -> Option<(Flag, bool)> {
+    let (bare, on) = match name.strip_prefix("NO") {
+        Some(bare) => (bare, false),
+        None => (name, true),
+    };
+    let flag = match bare {
+        "ALTER" => Flag::Alter,
+        "BWZSTAR" => Flag::BwzStar,
+        "IOCONV" => Flag::IoConv,
+        "QUAL" => Flag::Qual,
+        "QUALPROC" => Flag::QualProc,
+        "REWRITELS" => Flag::RewriteLs,
+        "TERMPAGE" => Flag::TermPage,
+        _ => return None,
+    };
+    Some((flag, on))
+}
+
 fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     // A parameter in parentheses is the same as one in quotes, unless a page says otherwise
     // (HRCDRHCDIR0X of Visual COBOL 11.0), but cannot have spaces (HHBUCHCOMP08). The pages of OpenESQL
@@ -2409,6 +2500,29 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     };
     let is_plain = s.arguments.is_empty();
     match (name.as_str(), s.argument()) {
+        // Directives on by default, and their NO forms, which change what a program does: see `Flags`.
+        (flag, None) if flag_of(flag).is_some() => {
+            let (flag, on) = flag_of(flag).expect("it is one");
+            Effect::OnOff(flag, on)
+        }
+        // The NO forms of directives which this does not do (the pages of Visual COBOL 11.0).
+        ("NOCANCEL", None) => Refused("as its page says that it is reserved for the use of Micro Focus (HRCDRHCDIRCF)"),
+        ("NOCSI" | "NOFASTSORT" | "NOFCD3", None) => Refused("as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)"),
+        ("NOCHECKDIV", None) => Refused("as its page says that what it does cannot be predicted (HRCDRHCDIR1U)"),
+        ("NOPARAMCOUNTCHECK", None) => Refused("as its page does not tell what a program does which is called with another number of parameters than it has (HRCDRHCDIR51)"),
+        ("NOPRESERVECASE", None) => Refused("as its page does not tell in which case the external names then are (HRCDRHCDIRC9)"),
+        ("NOKEYCHECK", None) => Refused("as the keys of an indexed file are checked when it is opened here (HRCDRHCDIR3Z)"),
+        ("COMP", None) => Refused("as its page does not tell what COMP items do when a number does not fit (HRCDRHCDIR1Z)"),
+        // HRCDRHCDIR1Y: cobol.dir is read, or not, where the directives are gathered (`directives.rs`); not in $SET.
+        ("COBOLDIR" | "NOCOBOLDIR", None) => Effect::OnlyOutside("in the source, as its page does not let it be in $SET (HRCDRHCDIR1Y)"),
+        // HRCDRHCDIR1Q: only with COPYLBR, as .lbr libraries are not read here.
+        ("NOCANCELLBR", None) => Effect::None,
+        // HRCDRHCDIR2N: READ gets 9/068 for a record which another program locked, which never happens here, as
+        // the locks of others are not seen (see compatibility.md).
+        ("NODETECTLOCK", None) => Effect::None,
+        // HRCDRHCDIR26: with NOCONVSPACE double-byte spaces in the source stay as they are, which is what is done here.
+        // CONVSPACE, the default, turns them into single-byte spaces with NODBSPACE, which is not done yet (todo.md).
+        ("NOCONVSPACE", None) => Effect::None,
         ("QUOTE", _) if is_plain => rule("run.quote", "\"quotation-mark\""),
         ("APOST", _) if is_plain => rule("run.quote", "\"apostrophe\""),
         ("ARITHMETIC", Some("MF" | "ROCKET" | "ISO2002" | "ANSI")) => rules(&[("run.arithmetic", "\"40-digits\""), ("run.max-digits", "38")]),
@@ -2473,6 +2587,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("BS2000", _) if is_plain => Refused("as its page tells only that it changes certain features of the compiler, not which (HRCDRHCDIR1K)"),
         // SWITCH-TYPE"3" is for the switches TSW-n and USW-n of BS2000 COBOL, with an add-on of BS2000
         // for the run-time system (HRCDRHCDIR6V).
+        // SWITCH-TYPE"2", the switches of ISO 2002, which all programs of the run unit share: but "if A ends
+        // before B is called, what A changed is lost", and the page does not tell what that is.
+        ("SWITCHTYPE", Some("2")) => Refused("as its page does not tell what is lost of the switches which all programs share when a program ends (HRCDRHCDIR6V)"),
         ("SWITCHTYPE", Some("3")) => Refused("as it needs the add-on of BS2000 for the run-time system"),
         // GUID-A34A0AD2 of Visual COBOL 11.0 (and Enterprise Developer 11.0), which no copy here had until
         // it was fetched on 2026-12-17: RETURN-CODE is COMP, the default, or COMP-5, in native COBOL only.
@@ -3361,7 +3478,7 @@ mod tests {
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
         let defaults = Line::Set("TERMPAGE LITVAL-SIZE\"4\" COMP\"BINARY\" NOCOMP NATIVE\"ASCII\" NOOLDBLANKLINE".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
-        for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\""] {
+        for wrong in ["NOCSI", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
@@ -4166,6 +4283,33 @@ mod tests {
         // HRCDRHCDIR8B: the byte order of national items, which are refused for Micro Focus.
         assert_eq!(mf("UNICODE\"PORTABLE\" UNICODE\"NATIVE\""), [""; 0]);
         refused("UNICODE\"UTF8\"", "");
+        // HRCDRHCDIR6V: SWITCH-TYPE"1", the default, gives each program its own switches; "2" is refused.
+        assert!(set("SWITCH-TYPE\"1\"").own_switches && !Settings::new(Rules::of(Dialect::Ibm)).own_switches);
+        refused("SWITCH-TYPE\"2\"", "when a program ends (HRCDRHCDIR6V)");
+        // The NO forms (HRCDRHCDIR16, 1L, 3U, 5B, 5C, 5Q, 6Y): on by default, off by their NO forms.
+        let flags = set("NOALTER NOBWZSTAR NOIOCONV NOQUAL NOQUALPROC NOTERMPAGE").flags;
+        assert!(!flags.alter && !flags.bwz_star && !flags.io_conv && !flags.qual && !flags.qual_proc && !flags.term_page && flags.rewrite_ls);
+        assert_eq!(set("NOALTER ALTER").flags, Flags::default());
+        let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+        assert_eq!(s.apply(&Line::Set("NOREWRITE-LS".into()), Place::Outside), [""; 0]);
+        assert!(!s.flags.rewrite_ls);
+        refused("NOREWRITE-LS", "as its page does not let it be in $SET (HRCDRHCDIR5Q)");
+        refused("NOCOBOLDIR", "as its page does not let it be in $SET (HRCDRHCDIR1Y)");
+        for (line, why) in [
+            ("NOCANCEL", "reserved for the use of Micro Focus (HRCDRHCDIRCF)"),
+            ("NOCSI", "(HRCDRHCDIR2A, 32, 8P)"),
+            ("NOFASTSORT", "(HRCDRHCDIR2A, 32, 8P)"),
+            ("NOFCD3", "(HRCDRHCDIR2A, 32, 8P)"),
+            ("NOCHECKDIV", "cannot be predicted (HRCDRHCDIR1U)"),
+            ("NOPARAMCOUNTCHECK", "(HRCDRHCDIR51)"),
+            ("NOPRESERVECASE", "(HRCDRHCDIRC9)"),
+            ("NOKEYCHECK", "(HRCDRHCDIR3Z)"),
+            ("COMP", "(HRCDRHCDIR1Z)"),
+        ] {
+            refused(line, why);
+        }
+        // HRCDRHCDIR1Q, 2N, 26: what these NO forms do is done here already.
+        set("NOCANCELLBR NODETECT-LOCK NOCONVSPACE");
         // HRCDRHCDIR8Q: FLAGMIG gives warnings only.
         assert_eq!(mf("FLAGMIG NOFLAGMIG"), [""; 0]);
         // HRCDRHCDIR94: PROGID-COMMENT, a comment entry after the program name, which the grammar does.

@@ -170,7 +170,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - `DECLARE CURSOR` 的 `WITH HOLD`（8.0.5）。
 - SQL99 的连接（11.1）。
 - SQL Language Reference 11.1 附录“Oracle and Standard SQL”中的 SQL99 形式（按最早有该形式的版本的 SQL Reference），以及在所有版本中的 `SUBSTRING`、`POSITION` 和表别名前的 `AS`（[input.md](input.md#procobol-的-sql-中的-sql99)；测试 `forms_of_sql99_of_pro_cobol`）。
-- 同样语句中 Oracle 自己的 SQL，从 `SAMPLE`（8.1.5）到 `QUALIFY`（26），按最早有该形式的版本的 SQL Reference（[input.md](input.md#procobol-中-oracle-自己的-sql)；测试 `oracle_sql_of_pro_cobol`）。
+- 同样语句中 Oracle 自己的 SQL，从 `SAMPLE`（8.1.5）到 `QUALIFY`（26），以及 `REGEXP_LIKE`（10.1）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、带自身子句的 JSON 函数和 `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析视图（12.2、18）和 `BOOLEAN`、`VECTOR_EMBEDDING` 及向量距离运算符（23），按最早有该形式的版本的 SQL Reference（[input.md](input.md#procobol-中-oracle-自己的-sql)；测试 `oracle_sql_of_pro_cobol`）。
 - `VAR` 的 `BOOLEAN`（23），`REQUEST BEGIN` 和 `REQUEST END`（23.6）。
 - `DECLARE TABLE` 各列中 Oracle 的内置数据类型（按最早有该类型的版本的 SQL Reference；`MLSLABEL` 只到 8.0.5）。
 - 数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告，语法取作字符串之处（如 SELECT 的列表）写在双引号中的名字也一样（10.2 版指南“Delimiters”，2-10；`WHENEVER ... DO CALL` 的子程序除外，8-13；测试 `names_in_quotation_marks_of_pro_cobol`）。
@@ -180,7 +180,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 没有 `--sql oracle` 时，无论哪种方言都报告伪类型。
 - 从 11.1 起，没有 COMMON_PARSER=YES（默认为 NO；11.1 版指南 2-8、14-13）时会报告连接以及 SQL99 新增的形式，该选项由 `precompiler-options` 和 `--precompiler-option` 给出。
 - 11.1 之前的 COMMON_PARSER 以及写在 EXEC ORACLE OPTION 中的 COMMON_PARSER（那里不能写）会被拒绝（测试 `options_of_pro_cobol_in_strict_mode`）。
-- ◐：不检查的是按发行版区分的函数调用，例如 `IS JSON` 和 `JSON_TABLE` 以外的 JSON 函数，它们没有预编译器的语法，并且可能是用户自己的函数，以及 input.md 列出的少数形式。
+- ◐：Oracle 自己的 SQL 中其余不检查的内容：带有自身子句的其他函数（XML 函数、`EXTRACT` 等）、按别名或位置的 `GROUP BY`（23）和 SQL 宏（19）；也不检查括号中只有表达式的函数调用（可能是用户自己的函数），以及作为值的 `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE` 和 `FALSE`（可能是名字；[input.md](input.md#procobol-中-oracle-自己的-sql)）。
 - 语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。
 
 各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
@@ -388,6 +388,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
 | 带 `PREFIXING`、`SUFFIXING` 和 `JOINING` 的 `COPY` | ◐ 依据 Micro Focus 的手册（Visual COBOL 11.0 的 HRLHLHCOMP02），没有与编译器比较过 ²³ |
 | Pro\*COBOL 的条件预编译：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ 每条独占一行时作为指令处理 ²⁴ |
+| 使用 Pro\*COBOL 时，`EXEC SQL` ... `END-EXEC` 中第 1 列为 `$` 的行，例如 PL/SQL 的 `$IF` | ✔ 属于该块，不是 Micro Focus 的指令，因为 Pro\*COBOL 在编译器读入程序之前就处理了该块（Pro\*COBOL Programmer's Guide 10.2 第 1-1 页）。在块外，以及使用 OpenESQL 或不使用预编译器时，它们照旧是指令；OpenESQL 的页面没有说块内的情况（测试 `dollar_lines_in_blocks_of_pro_cobol`） |
 | `EXEC SQL` | ◐ 常用语句；其余被跳过 ²⁵ |
 | `EXEC CICS` | ✔ 命令及其选项；EIB 字段 |
 | `EXEC DLI` | ✔ |
@@ -2120,7 +2121,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的列在 todo.md 中。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，157 个接受，47 个部分拒绝，73 个整个拒绝。每个被拒绝的形式都给出原因，只有下面列出的 21 个形式例外，它们这里还没有规则。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，167 个接受，37 个部分拒绝，73 个整个拒绝。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -2188,14 +2189,38 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`、`"3"` |
 | `SYMBSTART` | HRCDRHCDIR6W | 不带值、`"0"` |
+| `SOURCEFORMAT` | HRCDRHCDIR63 | 不带值、`"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`，其页面上没有这个级别 |
-| 另外 18 个 | | 只有 `NO` 形式，见下一个列表 |
+| 另外 7 个 | | 只有 `NO` 形式，见下一个列表 |
 
-没有给出原因就拒绝，因为这里还没有规则（todo.md 中列为待办）：
+默认开启的指令的 `NO` 形式，以及不带值的 `COMP`，逐个按页面判定（2026-12-19）：
 
-- 默认开启的指令的 `NO` 形式：`NOALTER`（HRCDRHCDIR16）、`NOBWZSTAR`（1L）、`NOCANCEL`（CF）、`NOCANCELLBR`（1Q）、`NOCHECKDIV`（1U）、`NOCOBOLDIR`（1Y）、`NOCONVSPACE`（26）、`NOCSI`（2A）、`NODETECT-LOCK`（2N）、`NOFASTSORT`（32）、`NOFCD3`（8P）、`NOIOCONV`（3U）、`NOKEYCHECK`（3Z）、`NOPARAMCOUNTCHECK`（51）、`NOPRESERVECASE`（C9）、`NOQUAL`（5B）、`NOQUALPROC`（5C）、`NOREWRITE-LS`（5Q）、`NOTERMPAGE`（6Y）。
-- 不带值的 `COMP`（HRCDRHCDIR1Z）。
-- `SWITCH-TYPE"2"`，即 ISO 2002 中由运行单元共享的开关（HRCDRHCDIR6V）。
+- 接受并实现：
+  - `NOALTER`（HRCDRHCDIR16）：拒绝 `ALTER`，因为页面只说程序中没有它。
+  - `NOBWZSTAR`（1L）：图像中有 `*` 时，`BLANK WHEN ZERO` 不起作用。
+  - `NOIOCONV`（3U）：`READ INTO` 和 `WRITE FROM` 按组项传送。
+  - `NOQUAL` 和 `NOQUALPROC`（5B、5C）：拒绝限定名或限定的过程名，因为页面只说源程序中没有它们。
+  - `NOTERMPAGE`（6Y）：报表的最后一页不填充（见下文 TERMPAGE）。
+  - `NOREWRITE-LS`（5Q）：拒绝对行顺序文件的 `OPEN I-O`。只能从源程序外给出，因为页面不允许它出现在 `$SET` 中。
+  - `NOCOBOLDIR`（1Y）：不读 `cobol.dir`。同样只能从源程序外给出。
+- 接受但不起作用，因为它们要求的正是这里的做法：
+  - `NOCANCELLBR`（1Q）：只在 `COPYLBR` 下起作用，而这里不读 `.lbr` 库。
+  - `NODETECT-LOCK`（2N）：这里看不到其他程序的记录锁。
+  - `NOCONVSPACE`（26）：源程序中的双字节空格保持原样。默认的 `CONVSPACE` 在 `NODBSPACE` 下应把它们变成单字节空格；这还没有做（todo.md）。
+- 拒绝，并给出页面上的原因：
+  - `NOCANCEL`（CF）：保留给 Micro Focus 使用。
+  - `NOCSI`、`NOFASTSORT` 和 `NOFCD3`（2A、32、8P）：保留给 COBOL 系统使用。
+  - `NOCHECKDIV`（1U）：其行为无法预测。
+  - `NOPARAMCOUNTCHECK`（51）：页面没有说明参数个数不同的调用会怎样。
+  - `NOPRESERVECASE`（C9）：页面没有说明外部名称是什么大小写。
+  - `NOKEYCHECK`（3Z）：这里在打开索引文件时检查其键。
+  - 不带值的 `COMP`（1Z）：页面没有说明数放不下时 COMP 数据项会怎样。
+
+**报表的最后一页（TERMPAGE，HRCDRHCDIR6Y）。** 按默认的 `TERMPAGE`，`TERMINATE` 现在用空行把最后一页填到 `PAGE LIMIT`。
+
+- 以前最后一页不填充，对默认值来说是错的。
+- `NOTERMPAGE` 下不填充。
+- `crates/cobaltite-interp/tests/reports.rs`（`last_page_of_micro_focus`）测试了两者。
 
 另有 51 个页面不允许的形式被拒绝，也不给原因，这是正确的。例如：缺少必需值的指令，如 `ARITHMETIC` 或 `DIALECT`；页面上没有的值，如 `MFSYNC"1"` 或 `RTNCODE-SIZE"8"`。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` 和 `REMOVE` 不带单词时，命令报错终止。
 
@@ -2204,6 +2229,14 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - 默认值 `CALLFH"EXTFH"` 原先被拒绝，现在与不带值的 `CALLFH` 一样被接受。
 - 默认值 `NOILSTATIC` 和 `NODOTNET` 原先被拒绝，现在被接受；`ILSTATIC` 和 `DOTNET` 与其他 `IL…` 指令一样，以用于 .NET 和 JVM 代码为由拒绝。
 - 以下形式现在给出原因：`CALLFH` 的其他值，`AMODE"24"`、`"31"` 和 `"64"`，以及 `COMP"DISPLAY"`、`"PACKED"` 和 `"UNPACKED"`。
+
+**每个程序自己的开关（SWITCH-TYPE，HRCDRHCDIR6V）。** Micro Focus 下每个程序有自己的开关，这是默认值 SWITCH-TYPE"1" 的行为：
+
+- 程序第一次被调用时以及 `CANCEL` 之后，开关与运行开始时相同。
+- 程序设置的开关保留到它下一次被调用；其他程序看不到。
+- `SWITCH-TYPE"2"`（ISO 2002）被拒绝：页面没有说明程序结束时共享的开关会丢失什么。`"3"`（BS2000）也被拒绝。
+- `run` 照此执行。`java` 和 `compile` 整个运行只有一组开关，所以运行中有多个程序时拒绝对开关的 `SET`。
+- 其他方言仍然整个运行共用一组开关。
 
 #### Micro Focus 的 FLAG 和框的图标
 
