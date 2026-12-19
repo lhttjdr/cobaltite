@@ -1605,6 +1605,7 @@ mod tests {
         let files = |p: &std::path::Path| match p.to_str()? {
             "mfextmap.dat" => Some("bigdata c:\\big\\bigdata.dat\ndd_spaced  \"c:\\my file.dat\"\n".into()),
             "m/mfextmap.dat" | "m\\mfextmap.dat" => Some("printed \"my file(printer)\"\n".into()),
+            "n/mfextmap.dat" | "n\\mfextmap.dat" => Some("second c:\\second.dat\n".into()),
             _ => None,
         };
         let readable = |p: &std::path::Path| files(p).is_some();
@@ -1628,7 +1629,34 @@ mod tests {
         assert!(matches!(at("printed", true, &mapper, &env(&[("MFEXTMAP", "m")])), Err(Unlocated::Refused(r)) if r.contains("options")));
         // MFEXTMAP without the file there: the environment alone.
         assert_eq!(at("x", true, &mapper, &env(&[("MFEXTMAP", "none"), ("x", "y")])), Ok("y".into()));
-        assert!(matches!(at("x", true, &mapper, &env(&[("MFEXTMAP", "a;b")])), Err(Unlocated::Refused(r)) if r.contains("several paths")));
+        // MFEXTMAP with several paths, apart by `;` (BKFHFHNAMES017; 1.12 of prwrit, Object COBOL 4.1): the first
+        // one with mfextmap.dat is used; a leading `;` is the current directory; in none, the environment alone.
+        assert!(matches!(at("printed", true, &mapper, &env(&[("MFEXTMAP", "none;m")])), Err(Unlocated::Refused(r))
+            if r.contains("options") && (r.contains("m/mfextmap.dat") || r.contains("m\\mfextmap.dat"))));
+        assert!(matches!(at("printed", true, &mapper, &env(&[("MFEXTMAP", "m;none")])), Err(Unlocated::Refused(r)) if r.contains("options")));
+        assert_eq!(at("second", true, &mapper, &env(&[("MFEXTMAP", "none;n")])), Ok("c:\\second.dat".into()));
+        assert_eq!(at("second", true, &mapper, &env(&[("MFEXTMAP", "n;none")])), Ok("c:\\second.dat".into()));
+        assert_eq!(at("bigdata", true, &mapper, &env(&[("MFEXTMAP", "none;n")])), Ok("bigdata".into()));
+        assert_eq!(at("bigdata", true, &mapper, &env(&[("MFEXTMAP", ";none")])), Ok("c:\\big\\bigdata.dat".into()));
+        // The current directory, before a leading `;`, is the first path.
+        assert_eq!(at("second", true, &mapper, &env(&[("MFEXTMAP", ";n")])), Ok("second".into()));
+        assert_eq!(at("x", true, &mapper, &env(&[("MFEXTMAP", "none;none2"), ("x", "y")])), Ok("y".into()));
+        // COBDIR with several paths, after the current directory, which has no mfextmap.dat here.
+        let files2 = |p: &std::path::Path| match p.to_str()? {
+            "c1/mfextmap.dat" | "c1\\mfextmap.dat" => Some("one c:\\one.dat\n".into()),
+            "c2/mfextmap.dat" | "c2\\mfextmap.dat" => Some("two c:\\two.dat\n".into()),
+            _ => None,
+        };
+        let readable2 = |p: &std::path::Path| files2(p).is_some();
+        let at2 = |name: &str, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
+            micro_focus_path_on(name, true, windows, false, MappingVersion::EveryElement, false, &mapper, found, &files2, &readable2)
+        };
+        // The first mfextmap.dat along the paths is the one used.
+        assert_eq!(at2("one", &env(&[("COBDIR", "c1;c2")])), Ok("c:\\one.dat".into()));
+        assert_eq!(at2("two", &env(&[("COBDIR", "c1;c2")])), Ok("two".into()));
+        assert_eq!(at2("one", &env(&[("COBDIR", "c2;c1")])), Ok("one".into()));
+        assert_eq!(at2("two", &env(&[("COBDIR", "none;c2;c1")])), Ok("c:\\two.dat".into()));
+        assert_eq!(at2("two", &env(&[("COBDIR", "none;c2"), ("MFEXTMAP", "none;c1")])), Ok("two".into()));
     }
 
     /// The procedure of filename mapping by the version (see [`MappingVersion`]): every element in BKFHFHNAMEU002 of
@@ -2161,24 +2189,25 @@ fn literal_name(name: &str, item: bool, c: &crate::configuration::Configuration)
 /// (外部ファイル マッパー, BKFHFHNAMEU003, BKFHFHNAMES016 to BKFHFHNAMES019 of Enterprise Developer 11.0): they are
 /// Micro Focus extended environment variables, which the filename mapping looks up as others (BKFHFHNAMEU002). The
 /// file `mfextmap.dat` is in the folder of MFEXTMAP if it is set, else in the current one or that of COBDIR
-/// (BKFHFHNAMES017); without it the environment alone counts.
+/// (BKFHFHNAMES017); without it the environment alone counts. MFEXTMAP and COBDIR can each have several paths
+/// (BKFHFHNAMES017; 3.5.2 of fhname, Net Express 3.1; 2.2.3.2.2 of fhname, Object COBOL 4.1), apart by `;` as the
+/// paths of COBDIR are on Windows ("[;] path-name [; path-name ] ...", 1.12 of prwrit, Object COBOL 4.1; the mapper
+/// is there alone, see `configuration::parse`), and the first folder with the file is used. An empty path is the
+/// current directory, as a leading `;` is there.
 fn external_mapper(
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&std::path::Path) -> Option<String>,
     readable: &dyn Fn(&std::path::Path) -> bool,
 ) -> Result<Option<Vec<(String, String)>>, String> {
-    let folder = |variable: &str| -> Result<Option<std::path::PathBuf>, String> {
-        match found(variable).map(|v| v.to_string_lossy().into_owned()) {
-            Some(v) if v.contains(';') => Err(format!(
-                "as {variable} has several paths, {v}, for mfextmap.dat, and no page tells how they are apart (BKFHFHNAMES017)"
-            )),
-            Some(v) => Ok(Some(std::path::PathBuf::from(v).join("mfextmap.dat"))),
-            None => Ok(None),
-        }
+    // The paths of `variable`, apart by `;`, each with `mfextmap.dat`; an empty one is the current directory.
+    let files = |variable: &str| -> Vec<std::path::PathBuf> {
+        found(variable)
+            .map(|v| v.to_string_lossy().split(';').map(|folder| std::path::PathBuf::from(folder).join("mfextmap.dat")).collect())
+            .unwrap_or_default()
     };
-    let file = match folder("MFEXTMAP")? {
-        Some(file) => Some(file).filter(|f| readable(f)),
-        None => [Some(std::path::PathBuf::from("mfextmap.dat")), folder("COBDIR")?].into_iter().flatten().find(|f| readable(f)),
+    let file = match found("MFEXTMAP") {
+        Some(_) => files("MFEXTMAP").into_iter().find(|f| readable(f)),
+        None => std::iter::once(std::path::PathBuf::from("mfextmap.dat")).chain(files("COBDIR")).find(|f| readable(f)),
     };
     let Some(file) = file else { return Ok(None) };
     let text = read(&file).ok_or_else(|| format!("as {} cannot be read", file.display()))?;

@@ -36,26 +36,6 @@ Their local patches (A), which they offer as pull requests with tests:
   4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
   and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
   other columns already follow SOURCETABSTOP.
-- A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
-  "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
-  - The case of the word of `ASSIGN TO EXTERNAL`: taken in upper case, as the word is in the source, for
-    `dd_`; no page tells whether MF keeps the case as written.
-  - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
-    what is left, so it is refused.
-  - COBDATA, Mfextmap and the run-time configuration (COBCONFIG and its default location, the 53 tuners of
-    HRRTRHRTCF02, `setenv`, quotes on every platform): done (compatibility.md). Open: the mapper against the
-    environment with other values, and names matching only in another case (no page tells which wins: refused);
-    MFEXTMAP and COBDIR with several paths (refused); options such as `(printer)` after the physical name
-    (refused); the 11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
-  - Tuners, checked on 2026-12-19 in ED 11.0 HRRTRHRTCF01 to HRRTRHRTCF1U and the GUID pages of HRRTRHRTCF02, SX
-    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 38 not done is decided in compatibility.md,
-    and `device_name_detection` with the device names, `mainframe_floating_point` with MAINFRAME_FLOATING_POINT
-    and `command_line_accept` are done there. The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
-    not told (refused); a date which is not one in some month, and a warp in part dynamic, are not told of
-    (refused). The value of a data
-    item with spaces without quotes is still refused: no page tells what it is (BKFHFHNAMES002, 004, 005,
-    HRCLRHCALL0A, SX 4.0 SP2 cyaenv, OC 4.1). A literal with spaces is kept (BKFHFHNAMES004).
-
 Gaps they found (B):
 
 - B4. Programs refused by the front end, which the vendor's compiler accepts:

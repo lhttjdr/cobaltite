@@ -1054,9 +1054,23 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 - 拒否するもの：ルートからの名前（`/` か `\` で始まるもの、Windows ではドライブ付きのもの）。場所の後に付けるかどうかをページが述べていないためです。
 - テスト：`cobaltite-runtime` の `cobdata`、`cobaltite-java` の `cobdata_subpaths`、`cobaltite-cli` のコンパイル テストの `cobdata-acu-mf`（インタープリターとネイティブ・コード）。
 
-拡張ファイル マッパー Mfextmap（Enterprise Developer 11.0 の BKFHFHNAMEU003、BKFHFHNAMES016 から BKFHFHNAMES019、例 HHFLCHNAME04。Visual COBOL にはこれらのページはありません）は、実行時構成に `set environment_mapper=TRUE` があるときに読みます（HRRTRHRTCF06。デフォルトは FALSE。実行時構成は下記）。`mfextmap.dat` は、MFEXTMAP が設定されていればそのディレクトリで、なければカレント ディレクトリ、次に COBDIR で探します。ファイルがなければ環境変数だけを見ます。各行は割り当て名と物理名で、物理名に空白があれば引用符で囲みます。上のマップでは、その名前を環境変数として扱います。このチューナーはネイティブ COBOL だけのもの（HRRTRHRTCF06）なので、インタープリターとネイティブ・コードはマッパーを読み、Java は読みません。理由を示して拒否するもの：UNIX でのマッパー（MFEXTMAP は Windows の環境変数（HRENRHENVV01）にだけあり、UNIX の環境変数（BKCYCYAENV）にはなく、Object COBOL 4.1 も UNIX にはないとしています）、プラットフォームがわからないときのマッパー、`mfextmap.dat` と環境変数とで値が異なる名前、または大文字小文字の違いでだけ一致する名前（どちらが優先かをどのページも述べていないため）、物理名の後ろのオプション、たとえば `(printer)`（どのページも説明していないため）、複数パスを持つ MFEXTMAP です。`cobaltite-runtime` のテスト `external_file_mapper` がこれを固定します。
+拡張ファイル マッパー Mfextmap は、実行時構成に `set environment_mapper=TRUE` があるとき、テキスト ファイル `mfextmap.dat` でファイル名をマップします（Enterprise Developer 11.0 の BKFHFHNAMEU003 と BKFHFHNAMES016 から BKFHFHNAMES019、例 HHFLCHNAME04。HRRTRHRTCF06。デフォルトは FALSE。実行時構成は下記。Visual COBOL にはこれらのページはありません）。
+
+- `mfextmap.dat` を探す場所（BKFHFHNAMES017）：MFEXTMAP が設定されていればその各ディレクトリで探し、ファイルがある最初のディレクトリの内容を使います。どこにもなければ環境変数だけを見ます。MFEXTMAP がなければ、カレント ディレクトリ、次に COBDIR の各ディレクトリです。
+- 複数のパス：MFEXTMAP と COBDIR はどちらも複数のパスを持てます。区切りは `;` です（"Both MFEXTMAP and COBDIR can have multiple paths defined"、BKFHFHNAMES017 と Net Express 5.1 の fhname の Mapper File Location。形式は `[;] path-name [; path-name ] ...`、Object COBOL 4.1 の prwrit 1.12）。空のパスと、先頭の `;` の前の空の部分はカレント ディレクトリです。
+- 各行は割り当て名と物理名で、物理名に空白があれば引用符で囲みます（BKFHFHNAMES016）。上のマップでは、その名前を環境変数として扱います。
+- 読むもの：インタープリターとネイティブ・コード。Java は読みません。このチューナーはネイティブ COBOL だけのものだからです（HRRTRHRTCF06）。
+- 理由を示して拒否するもの：UNIX での、またはプラットフォームがわからないときのマッパー（MFEXTMAP は Windows の環境変数（HRENRHENVV01）にだけあり、UNIX の環境変数（BKCYCYAENV）にはなく、Object COBOL 4.1 も UNIX にはないとしています）。`mfextmap.dat` と環境変数とで値が異なる名前、または大文字小文字の違いでだけ一致する名前。物理名の後ろのオプション、たとえば `(printer)`。
+- テスト：`cobaltite-runtime` の `external_file_mapper`。
 
 定数の名前は空白を保ちます。コンパイラが引用符で囲むためです（BKFHFHNAMES004）。データ項目の値が空白を含み、引用符で囲まれていないときは、ファイルを開くときに拒否します。BKFHFHNAMES005 は、Windows ではそのような名前を引用符で囲む必要があるとし、11.0 以前のどのページも、囲まないときに何になるかを述べていないためです（調べたもの：BKFHFHNAMES002、BKFHFHNAMES005、HRRTRHRTCF11 `filename_quote_char`、Server Express 4.0 SP2 の cyaenv、そして HRCLRHCALL0A。後者では名前は最初の空白で終わりますが、それはプログラム名です）。UNIX でも値を引用符で囲めます。引用符があるのは BKFHFHNAMES005 の Windows の例だけですが、HRRTRHRTCF11 はプラットフォームを示しておらず、以前はその例だけを根拠に拒否していました。`cobaltite-runtime` のテスト `filename_mapping_of_micro_focus` と `quotes_and_escapes_of_the_configuration` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。Java は構成を読まないので（下記）、デフォルトの引用符を使います。
+
+調べて何も述べていなかったもの（2026-12-19）：Server Express 1.0 から 5.1、Net Express 3.0 から 5.1 WrapPack 1、Server Express 5.1 WrapPack 2 の fhname、Object COBOL 4.1（fhname 2.3、2.3.5、pradva 2.4、prwrit 1.12）、Enterprise Developer 3.0 から 11.0（BKFHFHNAMEU002、BKFHFHNAMES016 から BKFHFHNAMES019、HRLHLHPDF209、HRLHLHCLANU005、HRRTRHRTCF06）、Enterprise Developer 11.0 の英語 File Handling ページ、Server Express 4.0 SP2 の cyaenv と cyconf、Personal COBOL 1.1（1996）のサンプルと `oocobol.err`：
+
+- `dd_` に渡す `ASSIGN TO EXTERNAL` の語の大文字小文字：HRLHLHCLANU005 は COBOL の語では小文字を大文字と等しいものとし、定数のない外部名は大文字に畳むとしていますが、external-file-reference は挙げていません。`dd_` が受け取る大文字小文字を述べるページはありません。Cobaltite はこの語を大文字として扱います。
+- 区切り文字を含む名前の最後の要素が `$` で始まり、どの変数もマップしない場合：各 fhname はその要素を "together with the first slash" 取り除くと述べるだけで、最後の要素のときに何が残るかは述べていません。
+- マッパーと環境変数とで値が異なる場合、および大文字小文字の違いでだけ一致する名前：fhname の Mapper File Location と BKFHFHNAMES017 は、ファイルがなければ環境変数だけを見ると述べ、BKFHFHNAMEU002 はマッパーの項目を拡張環境変数と呼びますが、両方にその名前があるときどちらが優先するかは述べていません。
+- 物理名の後ろのオプション：BKFHFHNAMES016 と Net Express 5.1 の fhname の Mapper File Structure は、ファイル ハンドラー オプションの置き場所として `myfile "my file name(printer)"` を示しますが、これらのバージョンのどのページも、どんなオプションがあり何をするかを述べていません。
 
 ### Micro Focus のデバイス名
 
