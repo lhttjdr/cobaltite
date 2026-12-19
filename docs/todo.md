@@ -198,12 +198,16 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-19): unit 1 is begun, but not compiled, tested or committed.
-    - The work is left uncommitted in the worktree koopa-rs-java-exec-sql (branch java-exec-sql).
-    - Written there: the translator emits `EXEC SQL` (crates/cobaltite-java/src/sql.rs), and the
-      harness crates/cobaltite-java/tests/sql.rs runs the shared cases in Java.
-    - Begun there, by a sub-agent stopped at the usage limit: `CobolSql.java` and `CobolDescription.java`.
-    - Next: build it on EC2 with 0 warnings, merge java-exec-sql-merge in, then commit unit 1.
+    Where it stands (2026-12-21): units 1 and 2 are done, unit 3 is begun; 81 of the 103 shared tests run in Java.
+    - The other 22 are in `NOT_YET`, by what they need:
+      - BINARY of more than 4 digits, which the SQLDA has (6 tests);
+      - the routines of SQLLIB (2);
+      - characters other than ASCII, and national items (4);
+      - the descriptors of ANSI dynamic SQL (3);
+      - the statements of LOBs (4);
+      - `[database]` through JDBC, unit 4 (1);
+      - bytes of a parameter which the description does not have, through a MOVE (1);
+      - the blocks of the interpreter of PL/SQL, #40 (1).
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
     item 37). Units 1 to 4 (‚óê, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks

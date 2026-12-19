@@ -14,7 +14,7 @@ For those who change `crates/cobaltite-java`. What is supported is in
 - There is as little runtime as possible: `Cobol.java`, and those of
   `CobolFile.java`, `KeyedFile.java` (indexed and relative files), `CobolSort.java`,
   `HexFloat.java` (floating point of IBM) and `Functions.java` (`SQRT`, `RANDOM` and the like) which the
-  programs need.
+  programs need; programs with `EXEC SQL` also need `CobolSql.java` and `CobolDescription.java`.
 
 ## Where things come from
 
@@ -37,6 +37,37 @@ interpreter decides what is right, and the tests compare with it.
 5. The declarations and the classes are written.
 
 ## Decisions
+
+### EXEC SQL
+
+- `EXEC SQL` stays pure Java: no JNI and no native library.
+- The rules of EXEC SQL have two implementations:
+  - `cobaltite_description::sql` in Rust, which `cobaltite run` and compiled programs use;
+  - `CobolSql.java` with `CobolDescription.java` in Java.
+- The Java one follows the Rust method for method, with the Rust names in comments (`Memory::bytes`
+  and the like), and the same texts of errors and of what a description of the input records.
+- The shared tests keep the two the same:
+  - `crates/cobaltite-interp/tests/sql/cases.rs` holds the tests of EXEC SQL, pinned to the
+    pages of the manuals;
+  - `crates/cobaltite-java/tests/sql.rs` includes that file: each test runs with the interpreter,
+    then its program is translated and run as Java;
+  - what is displayed, why the run ends, and what the description records for each statement
+    (its text, the dynamic statement, the values of host variables and SQLCODE) have to be the
+    same byte for byte.
+- A test which Java does not run yet is in `NOT_YET` of `crates/cobaltite-java/tests/sql.rs`,
+  with why; `not_yet_are_tests` checks that each name is one of `cases.rs`.
+- The description of the input is the file which the environment variable `COBALTITE_INPUT` names, as for
+  a compiled program, or the system property `cobaltite.input`. Without one a program with `EXEC SQL` ends
+  before it starts, as `run` does.
+- A statement is a `CobolSql.Statement` constant made from the IR. Where it runs, the generated
+  code gives `CobolSql` the `Cobol.Area` of each host variable, and `CobolSql` reads and writes
+  those bytes as the program does.
+- Bytes whose value is not known, as with `UNSAFE_NULL=YES` or the statistics of the ORACA, end
+  the program where they are read, as in the interpreter.
+- Not yet in Java: the SQLDA of Method 4 and the descriptors of ANSI dynamic SQL, the routines of
+  SQLLIB, the statements of LOBs, NLS and national items, bytes of parameters which the
+  description does not have, the blocks of the PL/SQL interpreter, and `[database]` through JDBC
+  ([todo.md](todo.md#to-do)).
 
 ### Numbers and arithmetic
 
@@ -351,7 +382,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 | `GIVING ADDRESS OF` of `GOBACK` and `EXIT PROGRAM` (Micro Focus) | `address` | `give_back` in `calls.rs` |
 | `ALLOCATE` | `new_storage` in `pointers.rs` | `Cobol.Addresses.allocate` from `allocate` in `pointers.rs` |
 | `SET ... TO ENTRY`, `ADDRESS OF` a program | `address_of_program` in `pointers.rs` | `Cobol.Addresses.ofProgram` from `program_address` in `calls.rs` |
-| `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | ✘ Java has no `EXEC SQL` |
+| `CALL "SQLADR"` of Pro*COBOL | `sql.rs` | ◐ Java has `EXEC SQL` (`CobolSql.java`), but not the routines of SQLLIB |
 | `EXEC CICS ADDRESS`, `GETMAIN`, `DFHCOMMAREA` | `cics.rs` | ✘ Java has no `EXEC CICS` |
 | The PCB of DL/I | `dli.rs` | ✘ Java has no `EXEC DLI` |
 

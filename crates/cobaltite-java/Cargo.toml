@@ -10,7 +10,14 @@ cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-ir = { path = "../cobaltite-ir" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 cobaltite-semantics = { path = "../cobaltite-semantics" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [dev-dependencies]
 cobaltite-interp = { path = "../cobaltite-interp" }
 cobaltite-parser = { path = "../cobaltite-parser" }
+cobaltite-rules = { path = "../cobaltite-rules" }
+
+[features]
+# The tests of EXEC SQL, which are those of the interpreter, look at whether it has Oracle.
+oracle = ["cobaltite-interp/oracle"]

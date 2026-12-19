@@ -2129,6 +2129,91 @@ final class Cobol {
     /** Forgets all undefined bytes. */
     static void forget() {
         undefined.clear();
+        unknown.clear();
+    }
+
+    /**
+     * Bytes whose value is not known, as `cobaltite_runtime::unknown`: what EXEC SQL leaves when the
+     * description of the input tells only part of a statement, or leaves a host variable as it is with
+     * UNSAFE_NULL or sets the statistics of the ORACA which only the database knows. What uses them ends
+     * the program, as in the interpreter.
+     */
+    private record Unknown(char[] all, int from, int to, String why, String name) {}
+
+    private static final List<Unknown> unknown = new ArrayList<>();
+
+    /** The bytes of `area` are not known: `why` says where that comes from. */
+    static void unknownMark(Area area, String why, String name) {
+        int from = area.offset();
+        int to = from + area.size;
+        char[] all = area.root();
+        unknownKnows(all, from, to);
+        unknown.add(new Unknown(all, from, to, why, name));
+    }
+
+    /** The parts of `area` which are not known, each as {from, to} from its start. */
+    static List<int[]> unknownRanges(Area area) {
+        int base = area.offset();
+        List<int[]> out = new ArrayList<>();
+        for (Unknown u : unknown) {
+            if (u.all == area.root() && u.from < base + area.size && base < u.to) {
+                out.add(new int[] {Math.max(u.from, base) - base, Math.min(u.to, base + area.size) - base});
+            }
+        }
+        out.sort((a, b) -> Integer.compare(a[0], b[0]));
+        return out;
+    }
+
+    /** Why `area` is not known, if it is not. */
+    static String unknownWhy(Area area) {
+        int from = area.offset();
+        int to = from + area.size;
+        for (Unknown u : unknown) {
+            if (u.all == area.root() && u.from < to && from < u.to) {
+                return u.why;
+            }
+        }
+        return null;
+    }
+
+    /** `cobaltite_runtime::unknown::text`. */
+    static String unknownText(String name, String why) {
+        return name + " is used, but what is in it is not known, as it comes from " + why;
+    }
+
+    /** Ends the program if `area` is not known, as reading it does. */
+    static void checkUnknown(Area area) {
+        for (Unknown u : unknown) {
+            int from = area.offset();
+            if (u.all == area.root() && u.from < from + area.size && from < u.to) {
+                throw new IllegalStateException(unknownText(u.name, u.why));
+            }
+        }
+    }
+
+    private static void unknownKnows(char[] all, int from, int to) {
+        if (unknown.isEmpty()) {
+            return;
+        }
+        List<Unknown> rest = new ArrayList<>();
+        for (Unknown u : unknown) {
+            if (u.all != all) {
+                rest.add(u);
+                continue;
+            }
+            if (u.from < Math.min(from, u.to)) {
+                rest.add(new Unknown(all, u.from, Math.min(from, u.to), u.why, u.name));
+            }
+            if (Math.max(to, u.from) < u.to) {
+                rest.add(new Unknown(all, Math.max(to, u.from), u.to, u.why, u.name));
+            }
+        }
+        unknown.clear();
+        unknown.addAll(rest);
+    }
+
+    private static void unknownClearKnown(char[] all, int from, int to) {
+        unknownKnows(all, from, to);
     }
 
     /** After a READ which gave a record of `length` characters to this area. */
@@ -2146,6 +2231,7 @@ final class Cobol {
     }
 
     private static void defines(char[] all, int from, int to) {
+        unknownKnows(all, from, to);
         if (undefined.isEmpty()) {
             return;
         }
@@ -2337,6 +2423,11 @@ final class Cobol {
             return new Area(this, position, size);
         }
 
+        /** The same size, `by` bytes further on in the storage which it is in: an occurrence of a host table of EXEC SQL. */
+        final Area shifted(int by) {
+            return new Area(rootArea(), offset() + by + 1, size);
+        }
+
         /** The storage which it is in. */
         private char[] root() {
             Area a = this;
@@ -2357,6 +2448,17 @@ final class Cobol {
 
         /** All of it. */
         final String text() {
+            int at = 0;
+            Area a = this;
+            for (; a.of != null; a = a.of) {
+                at += a.start;
+            }
+            checkUnknown(this);
+            return new String(storage(a).all, at, size);
+        }
+
+        /** All of it, also what is not known, as the interpreter reads the text of a dynamic statement. */
+        final String rawText() {
             int at = 0;
             Area a = this;
             for (; a.of != null; a = a.of) {

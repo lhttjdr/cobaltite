@@ -25,9 +25,27 @@ fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobal
     cobaltite_ir::lower(&model_with(source, oracle), options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
-/// The description of the input of the tests, which has `toml` after its format.
-fn description(toml: &str) -> Description {
-    Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).unwrap()
+/// The text of the description of the input of the tests, which has `toml` after its format.
+fn description(toml: &str) -> String {
+    format!("format = 1\n{toml}")
+}
+
+/// Runs the programs of `models` together with the interpreter, with the description of the
+/// input whose text is `description` if there is one, as `cobaltite run` does: what they display,
+/// and why the run ended early, with what the description recorded of the statements.
+fn interpreted(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>) -> (String, Result<i32, String>, Option<Described>) {
+    use cobaltite_interp::{run_in, Failure, World};
+    let lowered = models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8 }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>())));
+    let programs = cobaltite_ir::join(lowered.collect());
+    let mut d = description.map(|text| Described::recording(Description::parse(text, "in.toml", Path::new("")).unwrap()));
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: d.as_mut(), terminal: None };
+    let result = run_in(&programs, world).map_err(|e| match e {
+        Failure::Program { text, .. } | Failure::Input(text) => text,
+        e => panic!("{e}"),
+    });
+    (String::from_utf8(out).unwrap(), result, d)
 }
 
 /// The model of a source, as [`lowered_with`] lowers it.

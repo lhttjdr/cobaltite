@@ -52,6 +52,8 @@ impl<'a> Call<'a> {
 #[derive(Default)]
 pub(crate) struct World<'a> {
     pub all: Vec<(&'a Program, &'a ir::Program)>,
+    /// Which of the sources which are translated together each is of, from 0.
+    pub models: Vec<usize>,
     /// The program which contains each, if there is one.
     pub parents: Vec<Option<usize>>,
     pub classes: Vec<String>,
@@ -290,7 +292,10 @@ fn reached_from(i: usize, direct: &[BTreeSet<usize>]) -> BTreeSet<usize> {
 impl<'a> Translator<'a> {
     /// Whether it is for other programs to call, and not one to start with.
     pub fn is_called(&self) -> bool {
-        self.world.is_called(self.id) || !self.ir.parameters.is_empty() || self.ir.returning.is_some() || self.program.parent.is_some()
+        // The first program of the run, with parameters which nobody calls, is still what runs:
+        // `cobaltite run` starts it as its main program.
+        let is_main = self.id == 0 && !self.world.is_called(self.id);
+        self.world.is_called(self.id) || (!is_main && (!self.ir.parameters.is_empty() || self.ir.returning.is_some())) || self.program.parent.is_some()
             // [MF] The PROCEDURE DIVISION of a class, which `Cobol.Objects` executes.
             || matches!(self.ir.unit, ir::Unit::Class { .. })
     }
@@ -427,6 +432,44 @@ impl<'a> Translator<'a> {
         self.called_as(id, !self.ir.calls_statically);
         self.call_one(id, &call)?;
         Ok(self.phrase(body(s, "notOnException").as_ref()))
+    }
+
+    /// WHENEVER ... DO CALL of Pro*COBOL: the CALL which ends the block of the statement, with
+    /// what it does BY CONTENT in the operations of the block before it.
+    pub(crate) fn call_action(&mut self, action: &'a ir::Block, end: &'a End) -> Result<()> {
+        let End::Call { program, arguments, returning, .. } = end else { return self.no("WHENEVER ... DO CALL") };
+        let copies: Vec<(&'a Place, &'a Operand)> = action
+            .operations
+            .iter()
+            .filter_map(|(o, _)| match o {
+                Operation::Move { from, to } => to.first().map(|to| (to, from)),
+                _ => None,
+            })
+            .collect();
+        let addresses: Vec<(&'a Place, &'a ir::Address)> = action
+            .operations
+            .iter()
+            .filter_map(|(o, _)| match o {
+                Operation::Point { to, at } if to.len() == 1 => to.first().map(|to| (to, at)),
+                _ => None,
+            })
+            .collect();
+        let call = Call { copies, addresses, arguments, returning: returning.as_ref() };
+        let Operand::Text(called) = program else { return self.no("WHENEVER ... DO CALL of a program whose name is in an item") };
+        let Some(id) = self.world.find(self.id, called, !self.ir.calls_statically) else {
+            let name = String::from_utf8_lossy(called);
+            return self.no(format!("CALL of {}, which is not among the given programs", name.trim()));
+        };
+        let name = &self.world.names[id];
+        let needed = self.needed(id);
+        if arguments.len() < needed {
+            return self.no(format!("CALL of {name} with {} of the {needed} items which it uses", arguments.len()));
+        }
+        if !self.is_as_in_header(id, &call) {
+            return self.no(format!("CALL of {name} with BY VALUE or RETURNING where its header has something else"));
+        }
+        self.called_as(id, !self.ir.calls_statically);
+        self.call_one(id, &call)
     }
 
     /// [MF] A CALL of an entry point of an ENTRY statement, which `find_entry` found as the
