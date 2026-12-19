@@ -4386,6 +4386,22 @@ fn versions_of_pro_cobol() {
     let extended = "lists of values and dangling predicates after WHEN";
     came("21", "EXECUTE BEGIN CASE X WHEN 1, 2 THEN NULL; ELSE NULL; END CASE; END;", extended, "23", "1-4, and 3-44");
     came("21", "EXECUTE BEGIN Y := CASE X WHEN > 5 THEN 1 ELSE 0 END; END;", extended, "23", "1-4, and 3-44");
+    // The rules of todo item 41: 5-61 and 5-62 of the UG 9.2, 5-13 of 10.1, 2-31 of 10.2, 2-49 of
+    // the LR 12.2, 4-15 of 23.
+    let records = "INSERT ... VALUES record and UPDATE ... SET ROW = record";
+    came("9.0", "EXECUTE BEGIN INSERT INTO T VALUES R; END;", records, "9.2", "5-61 and 5-62");
+    came("9.0", "EXECUTE BEGIN UPDATE T SET ROW = R WHERE K = 1; END;", records, "9.2", "5-61 and 5-62");
+    came("9.2", "EXECUTE BEGIN A := B MULTISET UNION C; END;", "MULTISET UNION, INTERSECT and EXCEPT", "10.1", "5-13 of");
+    let conditional = "conditional compilation, $IF, $ERROR and $$name";
+    came("10.1", "EXECUTE BEGIN $IF X $THEN NULL; $END END;", conditional, "10.2", "2-31 of");
+    came("10.1", "EXECUTE BEGIN X := $$PLSQL_LINE; END;", conditional, "10.2", "2-31 of");
+    came("10.1", "EXECUTE BEGIN $ERROR 'no' $END END;", conditional, "10.2", "2-31 of");
+    // On a line of its own, indented. In column 1 the directive stage of Micro Focus takes $IF as its
+    // own, before EXEC SQL is known: open, in item 41 of todo.md.
+    came("10.1", "EXECUTE BEGIN\n   $IF X $THEN NULL;\n   $END\nEND;", conditional, "10.2", "2-31 of");
+    came("12.1", "EXECUTE DECLARE S VARCHAR2(N * 2); BEGIN NULL; END;", "static expressions as sizes, as VARCHAR2(n * 2)", "12.2", "2-49");
+    came("21", "EXECUTE DECLARE V VECTOR(3, FLOAT32); BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
+    came("21", "EXECUTE DECLARE V VECTOR; BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));

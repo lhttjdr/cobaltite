@@ -240,13 +240,15 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
     three: weeks.
 
-41. PL/SQL which the grammar of blocks does not have, by the release which brought it: 9.2 `INSERT ...
-    VALUES record` and `UPDATE ... SET ROW = record` (5-61, 5-62 of the User's Guide 9.2); 10.1 `q'...'` and
-    `nq'...'` literals (2-6 of 10.1) and `MULTISET UNION`, `INTERSECT` and `EXCEPT` (5-13); 10.2 conditional
-    compilation, `$IF`, `$ERROR` and `$$name` (2-30); 12.2 static expressions as sizes, as `VARCHAR2(c)`
-    ("Static Expressions", 2-49 of the Language Reference 12.2), and the clauses of the JSON functions in
-    expressions (2-46); 23 and 26 `VECTOR(n, INT8 | FLOAT32 | BINARY, DENSE | SPARSE)` (4-15 of 23, chapter 4
-    p. 15 of 26).
+41. PL/SQL which the grammar of blocks does not have yet. Of the seven rules of this item, two are
+    left, and one case of conditional compilation:
+    - 10.1 `q'...'` and `nq'...'` literals (2-6 of the User's Guide 10.1). The tokenizer of all dialects
+      splits strings at each quote, so this needs it; first what the guides of Pro\*COBOL say of them.
+    - 12.2 the clauses of the JSON functions in expressions (2-46 of the Language Reference 12.2), by
+      the SQL Language Reference 12.2, one rule for SQL and PL/SQL.
+    - Micro Focus: `$IF` of PL/SQL in column 1 of a block is taken as a directive of Micro Focus, as
+      the directive stage comes before EXEC SQL is known. Pro\*COBOL precompiles first, so for it the
+      line is PL/SQL. Indented, it is PL/SQL here too.
 
 ## Versions of dialects
 

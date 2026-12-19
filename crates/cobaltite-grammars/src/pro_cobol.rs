@@ -305,6 +305,26 @@ fn later_plsql(node: &Rc<Tree>, at: usize) -> Option<Later> {
         "plsqlComparisonTail" if has_word(node, &["EMPTY", "SET", "MEMBER", "SUBMULTISET"]) => {
             add("IS EMPTY, IS A SET, MEMBER OF and SUBMULTISET", "10.1", "\"Comparing Collections\", 5-16 of the PL/SQL User's Guide and Reference 10.1")
         }
+        "plsqlInsertRecord" | "plsqlUpdateRow" => add(
+            "INSERT ... VALUES record and UPDATE ... SET ROW = record",
+            "9.2",
+            "\"Inserting PL/SQL Records into the Database\" and \"Updating the Database with PL/SQL Record Values\", 5-61 and 5-62 of the PL/SQL User's Guide and Reference 9.2",
+        ),
+        "multiset" => add("MULTISET UNION, INTERSECT and EXCEPT", "10.1", "\"Assigning Collections\", 5-13 of the PL/SQL User's Guide and Reference 10.1"),
+        "plsqlSelection" | "plsqlItemSelection" | "plsqlErrorDirective" | "inquiryDirective" => add(
+            "conditional compilation, $IF, $ERROR and $$name",
+            "10.2",
+            "\"Conditional Compilation\", 2-31 of the PL/SQL User's Guide and Reference 10.2",
+        ),
+        "staticExpression" => add(
+            "static expressions as sizes, as VARCHAR2(n * 2)",
+            "12.2",
+            "\"Static Expressions\", 2-49, and \"PL/SQL Expressions Enhancements\", p. xxxix, of the PL/SQL Language Reference 12.2",
+        ),
+        "vector" => add("the VECTOR data type", "23", "\"VECTOR Data Type\", 4-15 of the PL/SQL Language Reference 23"),
+        "plsqlDatatype" if first == "VECTOR" && text == "VECTOR" => {
+            add("the VECTOR data type", "23", "\"VECTOR Data Type\", 4-15 of the PL/SQL Language Reference 23")
+        }
         "plsqlContinue" => add("CONTINUE", "11.1", "13-31 of the PL/SQL Language Reference 11.1"),
         "inline" => add("PRAGMA INLINE", "11.1", "13-73 of the PL/SQL Language Reference 11.1"),
         "udf" => add("PRAGMA UDF", "12.1", "13-115 of the PL/SQL Language Reference 12.1"),
