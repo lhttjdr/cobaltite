@@ -1951,7 +1951,9 @@ PicXToObject（`PicXToObject is class "picxtoob"`）是 Association 的 "newClas
 - `getAddress`（clintr05）；
 - 应取实例之处不是固有类实例的参数；
 - 固有类的其他方法；
-- `AS OBJECT`，Object COBOL 的手册对它没有说明。
+- `AS OBJECT` 以外的标识符对象视图，Object COBOL 的手册对它们没有说明。
+
+`INVOKE item AS OBJECT`（HRLHLHPDF922IMG）对数据项中对象引用所指的对象调用方法，与对对象引用的 `INVOKE` 相同。Personal COBOL 1.1 的类库用它处理没有模板的 "ofReferences" 集合的元素（associtn.cbl、dictinry.cbl、collectn.cbl）。测试：`micro_focus_invoke_as_object`。
 
 ##### 双字节环境中的固有数据
 

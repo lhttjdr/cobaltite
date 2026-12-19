@@ -9,7 +9,7 @@ use cobaltite_semantics::{Definition, ProgramId, Target};
 
 use crate::lower::Lowerer;
 use crate::rules::most_digits;
-use crate::syntax::{error, nodes, only, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{error, nodes, only, only_of, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -41,6 +41,16 @@ impl Lowerer<'_> {
         let (mut node, mut modifier) = (node.clone(), None);
         loop {
             match node.name().unwrap_or_default() {
+                "identifier" if node.has_child("objectView") => {
+                    // An object view AS OBJECT (HRLHLHPDF922IMG), which INVOKE uses for data which
+                    // holds an object reference, is not a part of the name.
+                    let view = node.child_named("objectView").expect("it has one");
+                    let words: Vec<String> = text_of(&view).split_whitespace().map(|w| w.to_uppercase()).collect();
+                    if words != ["AS", "OBJECT"] {
+                        return unsupported(&node);
+                    }
+                    node = only_of(&node, |c| !c.is_node_named("objectView"))?;
+                }
                 "identifier" | "conditionName" => node = only(&node)?,
                 "identifier_format2" => {
                     let inner = nodes(&node);

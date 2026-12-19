@@ -81,6 +81,15 @@ pub(crate) fn only(node: &Tree) -> Result<Rc<Tree>> {
     }
 }
 
+/// As [`only`], of the children which `keep` accepts.
+pub(crate) fn only_of(node: &Tree, keep: impl Fn(&Rc<Tree>) -> bool) -> Result<Rc<Tree>> {
+    let kept: Vec<Rc<Tree>> = nodes(node).into_iter().filter(|c| keep(c)).collect();
+    match kept.as_slice() {
+        [one] => Ok(one.clone()),
+        _ => unsupported(node),
+    }
+}
+
 pub(crate) fn upper(node: &Tree) -> String {
     text_of(node).to_uppercase()
 }
