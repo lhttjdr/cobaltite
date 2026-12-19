@@ -3632,6 +3632,19 @@ separator of the locations goes by it. The tests `variables_hold_paths_for_micro
 `cobaltite-runtime` and `filename_mapping` and `assign_to_dynamic` of `cobaltite-java` pin it. The interpreter,
 the native code and Java do the same.
 
+With `DIALECT"ACU"`, a name with a sub-path is looked for in the locations of COBDATA as well, as a name without
+one is: "Users modernizing RM/COBOL or ACUCOBOL-GT legacy code can use a sub-path in the file assignment, but only
+by compiling with the relevant DIALECT or IDXFORMAT values" (HRENRHENVV01 of Enterprise Developer and Visual COBOL
+3.0 to 11.0).
+
+- So `d/in.txt` with `COBDATA=/a:/b` is `/a/d/in.txt` or `/b/d/in.txt`, the first that can be read.
+- Only `DIALECT"ACU"` does it here: `DIALECT"RM"` and an `IDXFORMAT` other than `"0"` are refused when compiled, and
+  the `ACU` directive alone is not DIALECT.
+- Refused: a name from the root (`/` or `\` first, or a drive on Windows), as the page does not tell whether it
+  is put after a location.
+- Tests: `cobdata` of `cobaltite-runtime`, `cobdata_subpaths` of `cobaltite-java`, and `cobdata-acu-mf` of the
+  compile tests of `cobaltite-cli` (the interpreter and native code).
+
 The extended file mapper, Mfextmap (BKFHFHNAMEU003 and BKFHFHNAMES016 to BKFHFHNAMES019 of Enterprise Developer
 11.0, with the example HHFLCHNAME04; Visual COBOL has no such pages), is read when the run-time configuration file
 has `set environment_mapper=TRUE` (HRRTRHRTCF06; the default is FALSE; see the run-time configuration below).

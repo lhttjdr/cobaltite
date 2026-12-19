@@ -36,8 +36,7 @@ Their local patches (A), which they offer as pull requests with tests:
     HRRTRHRTCF02, `setenv`, quotes on every platform): done (compatibility.md). Open: the mapper against the
     environment with other values, and names matching only in another case (no page tells which wins: refused);
     MFEXTMAP and COBDIR with several paths (refused); options such as `(printer)` after the physical name
-    (refused); the subpaths which COBDATA gives with the RM and ACU dialects (HRENRHENVV01) are not done; the
-    11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
+    (refused); the 11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
   - Tuners, checked on 2026-12-19 in ED 11.0 HRRTRHRTCF01 to HRRTRHRTCF1U and the GUID pages of HRRTRHRTCF02, SX
     4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 38 not done is decided in compatibility.md,
     and `device_name_detection` with the device names, `mainframe_floating_point` with MAINFRAME_FLOATING_POINT
