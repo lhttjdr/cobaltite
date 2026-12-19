@@ -1,0 +1,4 @@
+SQLCODE    -6550
+ORA-06550: line 1, column 122:
+PLS-00418: array bind type must match P
+A         B         

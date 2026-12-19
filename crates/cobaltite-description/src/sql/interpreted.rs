@@ -5,7 +5,7 @@
 
 use cobaltite_plsql::{NoSql, Options};
 
-use super::database::{Answered, Bind, Database, Failed, Scroll};
+use super::database::{Answered, Bind, Bound, Database, Failed, Scroll};
 
 pub struct Interpreted {
     /// The database of `[database]`, if there is one.
@@ -57,6 +57,11 @@ impl Database for Interpreted {
             return cobaltite_plsql::run(text, binds, &mut NoSql, &self.options);
         }
         self.inner()?.execute(text, binds)
+    }
+
+    fn execute_block(&mut self, _text: &str, _binds: &mut [Bound]) -> Answered<u64> {
+        // `cobaltite_plsql::run` binds only scalars.
+        Err(Failed::Refused("not supported yet in PL/SQL: a block which a host table is passed to, as the interpreter of PL/SQL has no host tables".into()))
     }
 
     fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {

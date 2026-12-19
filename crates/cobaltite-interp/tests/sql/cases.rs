@@ -1122,17 +1122,25 @@ fn blocks_of_pl_sql() {
     assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("x".to_string())), (":N".to_string(), Some("7".to_string()))]);
     let local = "SQL{EXECUTE DECLARE V NUMBER; BEGIN SELECT PRICE INTO V FROM CUST; END;}. DISPLAY SQLCODE.";
     assert_eq!(run("other-sql = { sqlcode = -6550 }", local).0, ("-0000006550\n".to_string(), Ok(0)));
-    // A host table goes to the block whole, which is executed once; it is not set (G 6-11).
+    // A host table goes to the block whole, which is executed once (G 6-11); a table which a
+    // PL/SQL table gives back sets its elements, as "NAMES(2)" (6-10 to 6-12, sample 9 on 6-18).
     let tables = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2) MOVE 'c' TO NAMES(3) MOVE 2 TO N.
-        SQL{EXECUTE BEGIN pkg.load(:NAMES, :N); END;}. DISPLAY SQLCODE.";
+        SQL{EXECUTE BEGIN pkg.load(:NAMES, :N); END;}. DISPLAY NAMES(1) NAMES(2) NAMES(3) SQLCODE.";
     let toml = answer("EXECUTE BEGIN pkg.load(...", "with = { 'NAMES(1)' = 'a', 'NAMES(3)' = 'c', N = 2 }\nsqlcode = 0");
     let (shown, d) = run(&toml, tables);
-    assert_eq!(shown, ("+0000000000\n".to_string(), Ok(0)));
+    assert_eq!(shown, ("a  b  c  +0000000000\n".to_string(), Ok(0)));
     let names: Vec<_> = d.statements()[0].values.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names, [":NAMES(1)", ":NAMES(2)", ":NAMES(3)", ":N"]);
+    let toml = answer("EXECUTE BEGIN pkg.load(...", "sqlcode = 0\n[sql.sets]\n\"NAMES(2)\" = 'zz'");
+    let (shown, _) = run(&toml, tables);
+    assert_eq!(shown, ("a  zz c  +0000000000\n".to_string(), Ok(0)));
+    // Not the table itself, nor an element which is not passed.
     let toml = answer("EXECUTE BEGIN pkg.load(...", "sqlcode = 0\n[sql.sets]\nNAMES = 'z'");
     let (shown, _) = run(&toml, tables);
-    assert!(shown.1.as_ref().is_err_and(|e| e.contains("only as input of PL/SQL")), "{shown:?}");
+    assert!(shown.1.as_ref().is_err_and(|e| e.contains("not the table itself")), "{shown:?}");
+    let toml = answer("EXECUTE BEGIN pkg.load(...", "sqlcode = 0\n[sql.sets]\n\"NAMES(4)\" = 'z'");
+    let (shown, _) = run(&toml, tables);
+    assert!(shown.1.as_ref().is_err_and(|e| e.contains("as 3 elements of the host table are passed to the block")), "{shown:?}");
 }
 
 /// Pro*COBOL without a database: a block of PL/SQL which has no answer, nor other-sql, is executed

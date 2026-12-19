@@ -43,6 +43,13 @@ else changes.
   row at a time is the number of the row fetched last (ODPI-C sets it from the current position of OCI).
 - `Batch::row_count()` (`src/batch.rs`): the rows which the last execution processed, all of them
   together (`dpiStmt_getRowCount`), also after one which stopped at an error.
+- `Statement::bind_array` and `Statement::array_value` (`src/statement.rs`): bind a host array
+  of texts (all of it, `None` for NULL), as a given type such as NUMBER, CHAR or VARCHAR2, to a
+  PL/SQL table parameter
+  (`INDEX BY BINARY_INTEGER`), with `dpiConn_newVar`'s `isArray` flag and
+  `dpiVar_setNumElementsInArray`, and read back the elements which the block left
+  (`dpiVar_getNumElementsInArray`). `SqlValue` keeps the flag in `is_array` and sets the
+  element at `buffer_row_index`.
 - `StatementBuilder::define` (`src/statement.rs`): a function which chooses the type each column is
   defined as, with the position of the column and the type which the database gives it. The database
   then converts the value to that type, as it does for a host variable of that type; `Stmt::init_row`

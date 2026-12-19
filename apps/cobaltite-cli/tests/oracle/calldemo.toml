@@ -1,0 +1,42 @@
+format = 1
+# What Oracle Database Free gave to calldemo.cbl, as answers: it does the same with them. A host
+# table which a PL/SQL table gives back sets its elements, as many as the PL/SQL table has.
+other-sql = { sqlcode = 0 }
+
+# The first batch: 3 rows.
+[[sql]]
+statement = "EXECUTE BEGIN CBL_CALLDEMO.GET_EMPLOYEES ..."
+sqlcode = 0
+[sql.sets]
+NUM-RET = 3
+DONE-FLAG = 0
+"EMP-NAME(1)" = "ADAMS"
+"EMP-NAME(2)" = "JONES"
+"EMP-NAME(3)" = "SCOTT"
+"SALARY(1)" = 1100
+"SALARY(2)" = 2975
+"SALARY(3)" = 3000
+
+# The last batch: 1 row, and done; the elements after it are not given back.
+[[sql]]
+statement = "EXECUTE BEGIN CBL_CALLDEMO.GET_EMPLOYEES ..."
+sqlcode = 0
+[sql.sets]
+NUM-RET = 1
+DONE-FLAG = 1
+"EMP-NAME(1)" = "SMITH"
+"SALARY(1)" = 800
+
+[[sql]]
+statement = "EXECUTE BEGIN CBL_CALLDEMO.RAISE ..."
+sqlcode = 0
+[sql.sets]
+"SALARY(1)" = 100
+"SALARY(2)" = 400
+"SALARY(3)" = 300
+
+[[sql]]
+statement = "EXECUTE BEGIN CBL_CALLDEMO.TOTAL ..."
+sqlcode = 0
+[sql.sets]
+TOTAL = 800

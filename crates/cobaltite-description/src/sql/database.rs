@@ -30,6 +30,28 @@ pub enum Scroll {
     Relative(i64),
 }
 
+/// A bind variable of a block of PL/SQL with host tables: one host variable, or a host table
+/// bound to a PL/SQL table parameter (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Bound {
+    /// One host variable, as a [`Bind`].
+    One(Bind),
+    /// A host table: one value for each element which is passed, `None` for NULL, of the type
+    /// which Pro*COBOL binds it as.
+    Table { kind: TableKind, elements: Vec<Option<String>> },
+}
+
+/// The type which Pro*COBOL binds a host table to PL/SQL as: a numeric one as a NUMBER, and a
+/// `PIC X` one as its external datatype, CHARF by default and VARCHAR2 with PICX=VARCHAR2, which
+/// "can only be mapped to PL/SQL tables of type CHAR" and VARCHAR2 (Pro*COBOL Programmer's Guide
+/// 10.2, 6-11, Table 6-1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TableKind {
+    Number,
+    Char,
+    Varchar2,
+}
+
 /// What executes the statements, one after the other, in a transaction until COMMIT or
 /// ROLLBACK. `cursor` is the name of a cursor, unique in the run.
 ///
@@ -46,6 +68,11 @@ pub trait Database {
     /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it
     /// gives back. The rows which it changed, for SQLERRD(3).
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64>;
+    /// A block of PL/SQL, or CALL, with host tables: one [`Bound`] for each bind variable of
+    /// `text`, in order. They are bound to PL/SQL tables of `INDEX BY BINARY_INTEGER` (Pro*COBOL
+    /// Programmer's Guide 10.2, 6-10 to 6-13), and the block changes each table to the elements
+    /// which the PL/SQL table has after it. The rows which it changed (SQLERRD(3)): 1 for a block.
+    fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64>;
     /// INSERT, UPDATE, DELETE or MERGE with host tables: one execution for all `rows`, each with
     /// the binds of one element of the tables (Pro*COBOL Programmer's Guide 10.2, 7-9 to 7-12).
     /// The rows which it processed, also when it stopped at an error, which is then the second

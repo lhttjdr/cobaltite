@@ -3279,9 +3279,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn set_by_call(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<bool> {
         // A CALL of OpenESQL with tables is for each of their rows, so its answer can set the elements
         // of those rows, as "NAMES(2)" (ストアド プロシージャおよび結果セットの操作, BKDBDBESQLS017 of
-        // Visual COBOL 11.0).
+        // Visual COBOL 11.0). A block of PL/SQL of Pro*COBOL binds host tables to PL/SQL tables,
+        // also OUT and IN OUT (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-12, sample 9 on 6-18),
+        // so its answer sets their elements too.
+        let open_esql = s.open_esql.is_some();
         let rows = match (&s.open_esql, &s.rows) {
             (Some(_), Some(_)) => Some(self.row_count(s, None)?),
+            (None, Some(_)) if s.oracle.is_some() => Some(self.row_count(s, None)?),
             _ => None,
         };
         let mut given = Vec::new();
@@ -3290,7 +3294,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let element = |h: &&Host<M::Place>| h.occurs.is_some() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name) && item.groups.is_empty();
             if let (Some(n), [i], Some(h)) = (rows, &item.subscripts[..], s.uses.iter().find(element)) {
                 if *i == 0 || *i > n {
-                    return wrong(format!("this cannot set {}, as the CALL is for the rows 1 to {n}: {}", item.text, short(&s.text)));
+                    let what = if open_esql { format!("as the CALL is for the rows 1 to {n}") } else { format!("as {n} elements of the host table are passed to the block (Pro*COBOL Programmer's Guide 10.2, 6-11, 6-12)") };
+                    return wrong(format!("this cannot set {}, {what}: {}", item.text, short(&s.text)));
                 }
                 given.push((h.occurrence(*i), value.clone()));
                 continue;
@@ -3299,7 +3304,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return wrong(format!("this cannot set {}, as it is not one of its host variables: {}", item.text, short(&s.text)));
             };
             if h.occurs.is_some() {
-                let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
+                let why = "an answer sets the elements of a host table of a block, as \"NAMES(1)\" (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-12), not the table itself";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
             }
             given.push((h.clone(), value.clone()));
@@ -3312,8 +3317,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// with [`Executing::set_by_call`].
     fn set_by_dynamic_call(&mut self, s: &Sql<M::Place>, text: &str, a: &Answer) -> Done<bool> {
         let (inputs, _, _) = binds(text);
+        // A block with host tables, of ARRAYLEN ... EXECUTE (Pro*COBOL Programmer's Guide 10.2,
+        // 6-13): its answer sets the elements of the host tables.
+        let rows = match &s.rows {
+            Some(_) if s.oracle.is_some() => Some(self.row_count(s, None)?),
+            _ => None,
+        };
         let mut given = Vec::new();
         for (item, value) in &a.sets {
+            let element = |h: &&Host<M::Place>| h.occurs.is_some() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name) && item.groups.is_empty();
+            if let (Some(n), [i], Some(h)) = (rows, &item.subscripts[..], s.uses.iter().find(element)) {
+                if *i == 0 || *i > n {
+                    return wrong(format!("this cannot set {}, as {n} elements of the host table are passed to the block (Pro*COBOL Programmer's Guide 10.2, 6-11, 6-13): {}", item.text, short(&s.text)));
+                }
+                given.push((h.occurrence(*i), value.clone()));
+                continue;
+            }
             let wanted = item.text.trim_start_matches(':');
             let by_name = s.uses.iter().find(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(wanted));
             let by_placeholder = || {
@@ -3324,7 +3343,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return wrong(format!("this cannot set {}, as it is not one of its host variables: {}", item.text, short(&s.text)));
             };
             if h.occurs.is_some() {
-                let why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
+                let why = "an answer sets the elements of a host table of a block, as \"INTTAB(1)\" (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13), not the table itself";
                 return wrong(format!("not supported: an answer which sets the host table {}, as {why}: {}", item.text, short(&s.text)));
             }
             given.push((h.clone(), value.clone()));

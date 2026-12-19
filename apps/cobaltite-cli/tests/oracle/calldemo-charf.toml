@@ -1,0 +1,9 @@
+format = 1
+# What Oracle Database Free gave to calldemo-charf.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "EXECUTE DECLARE TYPE T IS TABLE OF VARCHAR2(10) ..."
+sqlcode = -6550
+sqlstate = "65000"
+message = "ORA-06550: line 1, column 122:\nPLS-00418: array bind type must match PL/SQL table row type\nORA-06550: line 1, column 120:\nPL/SQL: Statement ignored\nHelp: https://docs.oracle.com/error-help/db/ora-06550/"
