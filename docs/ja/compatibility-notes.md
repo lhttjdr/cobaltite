@@ -182,3 +182,30 @@ Trusted Oracle の擬似列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide の
 ## 注 21：Micro Focus の `SYNCHRONIZED`
 
 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます（HRLHLHCLANU936、938）。不確かでオフセットなしとなるもの：`IBMCOMP` で `SYNC` 付きの `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2`、`OBJECT REFERENCE`（HRLHLHCLANU944、945 は埋め草のバイト数を示しません）、`MFSYNC` で `SYNC` 付きの 2 進項目（HRCDRHCDIR83）、`ACUSYNC` または `DIALECT"ACU"` での整列可能なすべての項目（GUID-363C40C7）。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_is_uncertain`、`micro_focus_acusync_is_uncertain`、および `crates/cobaltite-interp/tests/micro_focus.rs` の `synchronized_items`。
+
+<a id="note-22"></a>
+
+## 注 22：数字項目への `STRING` と、比較条件のかっこ内のデータ項目（B4）
+
+どちらも拒否のままである。2026-12-19 に `reference/micro-focus` の 86 フォルダすべてを、英語と日本語で、文言とページ ID の両方で調べ、方言アイコンもすべて見た（alt テキスト、GIF の `dialov.gif`、コメント `<!--DIAL TYPE=OV-->`）。`STRING` の規則はどの版でも同じで、identifier-3 "must represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause"（一意名-3は、基本英数字データ項目とする。編集記号またはJUSTIFIED句を伴っていてはならない）であり、アイコンはない。受け取り側項目にあるアイコンは次だけである：`[ANS85]` 部分参照不可、`[MF]` または `[MF][OS390]` 部分参照可、`[ENT][MF]` 動的長項目（ED と VC 7.0 以降、日本語）、`[Rocket][Enterprise COBOL for z/OS]` 3 つが一致すれば NATIONAL または UTF-8（VC 11.0 と 12.0、英語）。比較条件には "A nonnumeric literal can be enclosed in parentheses"（文字定数はかっこで囲むことができる）しかなく、常に OS/VS COBOL と VS COBOL II の下にあり、`[MF]` の下にはない。かっこ内の一意名は算術式であり、その作用対象は数字でなければならない（HRLHLPDF603）。かっこは添字、関数の引数、部分参照、算術式、条件にしか使えない（HRLHLHCLANU904）。
+
+| フォルダ | `STRING` の規則 | 比較条件 | かっこ内の定数のアイコン |
+|---|---|---|---|
+| LEVEL II COBOL（1984 年 2 月、1985 年 5 月） | p. 3-97 と 3-113、identifier-7 として | p. 3-37 と 3-39：かっこ内の定数なし | なし |
+| OC 4.1、OC 4.1.20 UNIX、OCDS 4.1.40、NX 3.0、3.1、4.0、SX 1.0、2.0、2.0.11 SP1、2.2 SP1、MFE 2.5 SP1 | lrpdfc.htm | lrpdf6.htm | `dialov.gif`（OSVS と VSC2） |
+| SX 2.2 ja、SX 4.0 SP1 ja、SX 4.0 SP2（classic） | lrpdfc.htm | lrpdf6.htm | `dialov.gif` |
+| MFE 3.0 | lrpdfc.htm、lhpdfc07.htm | lrpdf6.htm、lhpdf60a.htm | `dialov.gif`、`[OSVS][VSC2]` |
+| NX 5.0、NX 5.1 WP1、SX 4.0 SP1、SX 4.0 SP2、SX 5.0、SX 5.1 WP2 | lhpdfc07.htm | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 5.0 ja、SX 5.1 ja | lhpdfc07.htm | lhpdf607.htm | `dialov.gif` |
+| NX 5.0 ja | lrpubb.pdf にない（文を含まない巻） | lrpubb.pdf、PDF の 129 ページ | 画像で、テキスト層にない |
+| NX 5.0 WS3、SX 5.1 | ここにそのページがない | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 4.0 | ここにそのページがない | lrpdf6.htm | `dialov.gif` |
+| OCDS 4.2、Studio EE 6.0 UNIX | lrpdfc.htm、HRLHLHPDFC07 | ここにそのページがない | |
+| ED 2.1 en | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| ED 2.1、2.2、2.2 U1、2.2 U2、2.3 ja | HRLHLHPDFC07 | HRLHLHDPF608（条件式） | `dialov.gif` |
+| ED 3.0〜11.0 ja、VC 3.0〜11.0 ja | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| VC 11.0 en、VC 12.0 en | 5Zs5YF7AJpmroA3MZnRVTg、hTLo1dF188xJCHq_aJW34Q | QIxrHjnntjA2fe1C1WBuqw、vhwR3haDc2wyc8Tsy9uNTA | `[OS/VS COBOL][VS COBOL II]` |
+
+55 フォルダには 2 つのページの少なくとも一方がある。残りの 31 フォルダにはどちらもない：言語リファレンスがない（`boxes`、COBOL 4.0.5 DG/UX、`community`、Dialog System、OC 4.1.10 DG/UX、`other-books`、Personal COBOL 1.1、SX 1.1、REUZE 6.0SV、`web`；ED 7.0〜12.0 en と VC 2.0、3.0、5.0〜10.0 en は別の本だけ）、またはその別のページだけがある（COBOL for UNIX HP MPE/iX 5.0、MFE 2.0、NX 5.1 WS1、NX 6.0、REUZE 6.0D、SX 6.0、VC 9.0 en UNIX）。
+
+どちらの書き方を認める指令もない。`DIALECT`、`OSVS`、`VSC2`、`ENTCOBOL`、`COBOL370`、`ANS85`、`MF`、`OS390`、`COMP`、`IBMCOMP` のページ（全フォルダで 137 か所）は、`STRING`、かっこ、比較条件について何も言っていない。`OSVS` と `VSC2` が認めるのは定数だけであり、`DIALECT"ENTCOBOL"` は `NOOSVS` と `NOVSC2` を設定する（HRCDRHCDIRB5）ので、その下では定数も認められない。JVM COBOL と .NET COBOL の式（GUID-CF8F85BD、VC 3.0〜11.0 ja）は `(expression)` を認めるが、そこでの比較は 2 つの算術式の間であり、作用対象は数字かその演算子を持つ型であり、ネイティブコードではない。

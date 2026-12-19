@@ -375,3 +375,49 @@ and 945 give no count of padding bytes); binary items with `SYNC` under `MFSYNC`
 item under `ACUSYNC` or `DIALECT"ACU"` (GUID-363C40C7). Tests: `micro_focus_sync_is_documentary_by_default`,
 `micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_is_uncertain` and `micro_focus_acusync_is_uncertain` in
 `crates/cobaltite-semantics/tests/model.rs`, and `synchronized_items` in `crates/cobaltite-interp/tests/micro_focus.rs`.
+
+<a id="note-22"></a>
+
+## Note 22: `STRING` into a numeric item, and items in parentheses in a relation (B4)
+
+Both stay refused. All 86 folders under `reference/micro-focus` were checked on 2026-12-19, English and Japanese, by
+the text and the page IDs, with every dialect icon (as alt text, as the GIF, `dialov.gif`, or as the comment
+`<!--DIAL TYPE=OV-->`). The rule for `STRING` is the same in every version: identifier-3 "must represent an
+elementary alphanumeric data item without editing symbols or the JUSTIFIED clause" (一意名-3は、基本英数字データ項目とする。
+編集記号またはJUSTIFIED句を伴っていてはならない), with no icon. The only icons on the receiving item are `[ANS85]`, no
+reference modification; `[MF]` or `[MF][OS390]`, reference modification; `[ENT][MF]`, a dynamic-length item (ED and
+VC 7.0 and later, Japanese); and `[Rocket][Enterprise COBOL for z/OS]`, NATIONAL or UTF-8 when all three operands
+match (VC 11.0 and 12.0, English). The relation condition has only "A nonnumeric literal can be enclosed in
+parentheses" (文字定数はかっこで囲むことができる), always under OS/VS COBOL and VS COBOL II and never `[MF]`. An
+identifier in parentheses is an arithmetic expression, whose operands have to be numeric (HRLHLPDF603), and
+parentheses enclose only subscripts, function arguments, reference modifiers, arithmetic expressions and
+conditions (HRLHLHCLANU904).
+
+| Folders | Rule of `STRING` | Relation condition | Icon on the literal in parentheses |
+|---|---|---|---|
+| LEVEL II COBOL (Feb 1984, May 1985) | pp. 3-97 and 3-113, as identifier-7 | pp. 3-37 and 3-39: no literal in parentheses | none |
+| OC 4.1, OC 4.1.20 UNIX, OCDS 4.1.40, NX 3.0, 3.1, 4.0, SX 1.0, 2.0, 2.0.11 SP1, 2.2 SP1, MFE 2.5 SP1 | lrpdfc.htm | lrpdf6.htm | `dialov.gif` (OSVS and VSC2) |
+| SX 2.2 ja, SX 4.0 SP1 ja, SX 4.0 SP2 (classic) | lrpdfc.htm | lrpdf6.htm | `dialov.gif` |
+| MFE 3.0 | lrpdfc.htm, lhpdfc07.htm | lrpdf6.htm, lhpdf60a.htm | `dialov.gif`; `[OSVS][VSC2]` |
+| NX 5.0, NX 5.1 WP1, SX 4.0 SP1, SX 4.0 SP2, SX 5.0, SX 5.1 WP2 | lhpdfc07.htm | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 5.0 ja, SX 5.1 ja | lhpdfc07.htm | lhpdf607.htm | `dialov.gif` |
+| NX 5.0 ja | not in lrpubb.pdf, the volume without the statements | lrpubb.pdf, PDF page 129 | a picture, not in the text layer |
+| NX 5.0 WS3, SX 5.1 | not among the pages here | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 4.0 | not among the pages here | lrpdf6.htm | `dialov.gif` |
+| OCDS 4.2, Studio EE 6.0 UNIX | lrpdfc.htm; HRLHLHPDFC07 | not among the pages here | |
+| ED 2.1 en | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| ED 2.1, 2.2, 2.2 U1, 2.2 U2, 2.3 ja | HRLHLHPDFC07 | HRLHLHDPF608 (条件式) | `dialov.gif` |
+| ED 3.0 to 11.0 ja, VC 3.0 to 11.0 ja | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| VC 11.0 en, VC 12.0 en | 5Zs5YF7AJpmroA3MZnRVTg; hTLo1dF188xJCHq_aJW34Q | QIxrHjnntjA2fe1C1WBuqw; vhwR3haDc2wyc8Tsy9uNTA | `[OS/VS COBOL][VS COBOL II]` |
+
+55 folders have at least one of the two pages. The other 31 have neither: there is no Language Reference
+(`boxes`, COBOL 4.0.5 DG/UX, `community`, Dialog System, OC 4.1.10 DG/UX, `other-books`, Personal COBOL 1.1, SX 1.1,
+REUZE 6.0SV, `web`; ED 7.0 to 12.0 en and VC 2.0, 3.0 and 5.0 to 10.0 en, which have other books), or only some
+other pages of it (COBOL for UNIX HP MPE/iX 5.0, MFE 2.0, NX 5.1 WS1, NX 6.0, REUZE 6.0D, SX 6.0, VC 9.0 en UNIX).
+
+No directive allows either form. The pages of `DIALECT`, `OSVS`, `VSC2`, `ENTCOBOL`, `COBOL370`, `ANS85`, `MF`,
+`OS390`, `COMP` and `IBMCOMP` (137 places in all the folders) say nothing about `STRING`, parentheses or relation
+conditions. `OSVS` and `VSC2` only allow the literal, and `DIALECT"ENTCOBOL"` sets `NOOSVS` and `NOVSC2`
+(HRCDRHCDIRB5), so under it not even that. The expressions of JVM and .NET COBOL (GUID-CF8F85BD, VC 3.0 to 11.0
+ja) allow `(expression)`, but a relation there is between two arithmetic expressions, whose operands are numeric
+or of a type with that operator, and they are not native code.

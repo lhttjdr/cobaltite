@@ -64,24 +64,40 @@ Gaps they found (B):
   a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
   Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source (fixed).
-  Check of 2026-12-19, in all versions under reference/micro-focus:
+  Check of 2026-12-19, in all 86 folders under reference/micro-focus (55 with one of the pages or both; table,
+  icons and directives in compatibility-notes.md, Note 22):
   - STRING into a numeric DISPLAY item: does not hold by the manuals. Every version says identifier-3 "must
-    represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause", with no
-    icon. Where it is: LEVEL II COBOL Feb 1984 p. 3-97 and May 1985 p. 3-113 (as identifier-7); lrpdfc.htm of
-    OC 4.1, NX 3.0 to 4.0 and SX 1.0 to 2.2; lhpdfc07.htm of NX 5.0, SX 4.0 SP1 and 5.0; HRLHLHPDFC07 of ED 2.1 en
-    and of ED/VC 3.0 to 11.0 ja; VC 11.0 en 5Zs5YF7AJpmroA3MZnRVTg and VC 12.0 en hTLo1dF188xJCHq_aJW34Q.
-    The only icons on the receiving item are [ANS85] for no reference modification, [MF][OS390] for reference
-    modification, and [MF][ENT] in VC 11/12 en for NATIONAL or UTF-8 when all three match. No icon allows a
-    numeric item, and no directive page covers this. The vendor's compiler accepting it is not in the manuals,
-    so it stays refused.
-  - `(A OF REC) NOT = (B OF X)` with alphanumeric items: does not hold. Relation Condition (HRLHLHPDF60A, from
-    ED 2.1; lrpdf6.htm and lhpdf60a.htm before it, from OC 4.1) allows "A nonnumeric literal can be enclosed in
-    parentheses" only under [OSVS][VSC2], never [MF]; the same page marks "THEN may be used instead of THAN"
-    [MF][OSVS]. An identifier in parentheses is an arithmetic expression, whose identifiers "must represent
-    either numeric elementary items or numeric literals" (HRLHLPDF603). Separators (HRLHLHCLANU904) allow
-    parentheses only around subscripts, function arguments, reference modifiers, arithmetic expressions and
-    conditions. LEVEL II COBOL (Feb 1984 pp. 3-37, 3-39) has no rule for literals in parentheses. So no version
-    allows an alphanumeric identifier in parentheses, and it stays refused.
+    represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause" (編集記号または
+    JUSTIFIED句を伴っていてはならない), with no icon: LEVEL II COBOL Feb 1984 p. 3-97 and May 1985 p. 3-113 (as
+    identifier-7); lrpdfc.htm of OC 4.1, 4.1.20 UNIX, OCDS 4.1.40 and 4.2, NX 3.0 to 4.0, MFE 2.5 SP1 and 3.0, SX
+    1.0 to 2.2 SP1, SX 2.2 ja, 4.0 SP1 ja and 4.0 SP2 classic; lhpdfc07.htm of NX 5.0, 5.1 WP1, MFE 3.0, SX 4.0 SP1,
+    5.0, 5.0 ja, 5.1 ja and 5.1 WP2; HRLHLHPDFC07 of ED 2.1 en, ED 2.1 to 11.0 ja, VC 3.0 to 11.0 ja and Studio EE
+    6.0 UNIX; VC 11.0 en 5Zs5YF7AJpmroA3MZnRVTg and 12.0 en hTLo1dF188xJCHq_aJW34Q. Not in NX 5.0 ja (its
+    lrpubb.pdf is the volume without the statements), NX 5.0 WS3, SX 4.0 and SX 5.1 (other pages only). The only
+    icons on the receiving item are [ANS85] for no reference modification, [MF] or [MF][OS390] for reference
+    modification, [ENT][MF] for a dynamic-length item (ED/VC 7.0 ja and later) and [Rocket][ENT] in VC 11/12 en for
+    NATIONAL or UTF-8 when all three match. No icon allows a numeric item, and no directive page covers this. The
+    vendor's compiler accepting it is not in the manuals, so it stays refused.
+  - `(A OF REC) NOT = (B OF X)` with alphanumeric items: does not hold. The relation condition allows only "A
+    nonnumeric literal can be enclosed in parentheses" (文字定数はかっこで囲むことができる), in every version under
+    OS/VS COBOL and VS COBOL II and never [MF]: lrpdf6.htm (DIAL TYPE=OV, dialov.gif) of OC 4.1 to SX 4.0 SP2,
+    lhpdf60a.htm ([OSVS][VSC2]) of MFE 3.0 to SX 5.1 WP2, lhpdf607.htm of SX 5.0 and 5.1 ja, HRLHLHDPF608 (条件式) of
+    ED 2.1 to 2.3 ja, HRLHLHPDF60A of ED 2.1 en and ED/VC 3.0 to 11.0 ja, VC 11.0 en QIxrHjnntjA2fe1C1WBuqw and 12.0
+    en vhwR3haDc2wyc8Tsy9uNTA, NX 5.0 ja lrpubb.pdf PDF page 129 (icon is a picture). Not in OCDS 4.2 and Studio EE
+    6.0. No icon allows an identifier. An identifier in parentheses is an arithmetic expression, whose identifiers
+    "must represent either numeric elementary items or numeric literals" (HRLHLPDF603), and separators
+    (HRLHLHCLANU904) allow parentheses only around subscripts, function arguments, reference modifiers, arithmetic
+    expressions and conditions. LEVEL II COBOL (Feb 1984 pp. 3-37, 3-39) has no rule for literals in parentheses.
+    So no version allows an alphanumeric identifier in parentheses, and it stays refused.
+  - Directives: the pages of DIALECT, OSVS, VSC2, ENTCOBOL, COBOL370, ANS85, MF, OS390, COMP and IBMCOMP (137
+    places) say nothing of either form. DIALECT"ENTCOBOL" sets NOOSVS and NOVSC2 (HRCDRHCDIRB5), so under it not even
+    the literal is allowed. The JVM/.NET expressions (GUID-CF8F85BD, VC 3.0 to 11.0 ja) allow `(expression)`, but a
+    relation there is between arithmetic expressions and is not native code.
+  - Without either page (31): no Language Reference in boxes, COBOL 4.0.5 DG/UX, community, Dialog System, OC
+    4.1.10 DG/UX, other-books, Personal COBOL 1.1, SX 1.1, REUZE 6.0SV, web, ED 7.0 to 12.0 en, VC 2.0, 3.0 and 5.0 to
+    10.0 en; other pages only in COBOL for UNIX HP MPE/iX 5.0, MFE 2.0, NX 5.1 WS1, NX 6.0, REUZE 6.0D, SX 6.0 and VC
+    9.0 en UNIX. No version differs in what it allows.
+  - Still open: no test pins either refusal with its page (HRLHLPDF603 is pending in manual_pages_exempt.tsv).
   - NUL then X'1A' at the end of the source: fixed (compatibility.md, `EOF-1A`). A source of Micro Focus which
     ends in a plain X'1A' is now refused when executing if `platform` is not set in the rules, as EOF-1A is the
     default only on Windows.
