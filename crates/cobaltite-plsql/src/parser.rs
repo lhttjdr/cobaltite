@@ -407,7 +407,7 @@ impl<'v> Parser<'v> {
             let op = match self.peek().kind {
                 Kind::Symbol("*") => Binary::Times,
                 Kind::Symbol("/") => Binary::Divide,
-                _ if self.is_word("MOD") => return self.not_yet("MOD"),
+                _ if self.is_word("MOD") => Binary::Modulo,
                 _ => return Ok(left),
             };
             self.bump();
@@ -428,25 +428,18 @@ impl<'v> Parser<'v> {
         Ok(Expr { kind: ExprKind::Unary(op, Box::new(value)), at })
     }
 
-    fn power(&mut self) -> Parsed<Expr> {
+fn power(&mut self) -> Parsed<Expr> {
+        // `**` takes a primary after it, which may be in parentheses: 2**-1 and 2**2**3 are
+        // errors of Oracle (PLS-00103, measured; 2**(-1) and 2**(2**3) are not).
         let left = self.primary()?;
         if self.eat_symbol("**") {
-            let right = self.signed_power()?;
+            if !self.is_symbol("(") && matches!(self.peek().kind, Kind::Symbol("-" | "+" | "**")) {
+                return self.unexpected("( case mod new null <an identifier> <a double-quoted delimited-identifier> <a bind variable>");
+            }
+            let right = self.primary()?;
             return Ok(binary(Binary::Power, left, right));
         }
         Ok(left)
-    }
-
-    /// The exponent of **, which may have a sign.
-    fn signed_power(&mut self) -> Parsed<Expr> {
-        let op = match self.peek().kind {
-            Kind::Symbol("+") => Unary::Plus,
-            Kind::Symbol("-") => Unary::Minus,
-            _ => return self.power(),
-        };
-        let at = self.bump().at;
-        let value = self.signed_power()?;
-        Ok(Expr { kind: ExprKind::Unary(op, Box::new(value)), at })
     }
 
     fn primary(&mut self) -> Parsed<Expr> {
@@ -591,7 +584,12 @@ mod tests {
     fn precedence_of_table_3_3() {
         assert_eq!(tree(&expr("1+2**2")), "(1 Plus (2 Power 2))");
         assert_eq!(tree(&expr("-2**2")), "(Minus (2 Power 2))");
-        assert_eq!(tree(&expr("2**-1")), "(2 Power (Minus 1))");
+        assert_eq!(tree(&expr("2**(-1)")), "(2 Power (Minus 1))");
+        assert_eq!(tree(&expr("a mod b * c")), "((A Modulo B) Times C)");
+        // The exponent of ** is a primary: 2**-1 and 2**2**3 are errors of Oracle.
+        for bad in ["BEGIN :1 := 2**-1; END;", "BEGIN :1 := 2**2**3; END;"] {
+            assert!(matches!(parse(bad, plsql_reserved("23").0), Err(Unparsed::Syntax { pls: 103, .. })), "{bad}");
+        }
         assert_eq!(tree(&expr("a+b*c")), "(A Plus (B Times C))");
         assert_eq!(tree(&expr("a-b-c")), "((A Minus B) Minus C)");
         assert_eq!(tree(&expr("a||b+c")), "((A Concat B) Plus C)");

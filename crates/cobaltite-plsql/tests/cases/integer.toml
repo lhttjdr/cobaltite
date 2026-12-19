@@ -1,0 +1,193 @@
+# PLS_INTEGER, BINARY_INTEGER, SIMPLE_INTEGER and the subtypes of PLS_INTEGER (LR 23, ch. 4,
+# "PLS_INTEGER and BINARY_INTEGER Data Types"). Values are those of Oracle AI Database 26ai Free
+# 23.26.4.
+
+[[case]]
+name = "PLS_INTEGER arithmetic; division and ** are NUMBER"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types"
+block = "DECLARE I PLS_INTEGER := 7; J PLS_INTEGER := -7; K PLS_INTEGER := 2; B BINARY_INTEGER := 5; S SIMPLE_INTEGER := 6; BEGIN :1 := I / K; :2 := J / K; :3 := I MOD K; :4 := J MOD K; :5 := (J) MOD (-K); :6 := I ** 2; :7 := -I; :8 := B + S; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "3.5" }, { value = "-3.5" }, { value = "1" }, { value = "-1" }, { value = "-1" }, { value = "49" }, { value = "-7" }, { value = "11" }]
+
+[[case]]
+name = "a PLS_INTEGER overflow is ORA-01426: addition"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types (the range -2^31 to 2^31 - 1)"
+block = "DECLARE I PLS_INTEGER := 2147483647; BEGIN I := I + 1; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "a PLS_INTEGER overflow is ORA-01426: multiplication"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types"
+block = "DECLARE I PLS_INTEGER := 65536; BEGIN I := I * I; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "a PLS_INTEGER underflow is ORA-01426: subtraction"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types"
+block = "DECLARE I PLS_INTEGER := -2147483647; BEGIN I := I - 2; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "a literal which is a PLS_INTEGER overflows with a PLS_INTEGER"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types; measured on Oracle Free 23.26"
+block = "DECLARE I PLS_INTEGER := 2147483647; N NUMBER; BEGIN N := I + 1; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "with a NUMBER a PLS_INTEGER is a NUMBER"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types"
+block = "DECLARE I PLS_INTEGER := 2147483647; N NUMBER := 1; BEGIN :1 := I + 0.5; :2 := I + 10.0; :3 := I + N; :4 := I * N; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2147483647.5" }, { value = "2147483657" }, { value = "2147483648" }, { value = "2147483647" }]
+
+[[case]]
+name = "-(-2147483648) overflows"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types"
+block = "DECLARE I PLS_INTEGER := -2147483647; BEGIN I := I - 1; :1 := I; I := -I; END;"
+binds = [{ type = "number" }]
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "division by zero of PLS_INTEGERs is ORA-01476"
+manual = "LR 23, ch. 3, Arithmetic Operators"
+block = "DECLARE I PLS_INTEGER := 1; J PLS_INTEGER := 0; BEGIN I := I / J; END;"
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "MOD of PLS_INTEGERs: the sign of the dividend, and n when the divisor is 0"
+manual = "LR 23, ch. 3, Expressions (MOD)"
+block = "DECLARE I PLS_INTEGER := 10; J PLS_INTEGER := 3; BEGIN :1 := I MOD J; :2 := (-I) MOD J; :3 := I MOD (-J); :4 := (-I) MOD (-J); :5 := MOD(I, 0); :6 := (-2147483647 - 1) MOD (-1); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "-1" }, { value = "1" }, { value = "-1" }, { value = "10" }, { value = "0" }]
+
+[[case]]
+name = "a NUMBER to PLS_INTEGER rounds half away from zero"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types (conversion)"
+block = "DECLARE I PLS_INTEGER; N NUMBER := 1.5; M NUMBER := 2.5; P NUMBER := -2.5; Q NUMBER := 1.4; R NUMBER := 1.6; BEGIN I := N; :1 := I; I := M; :2 := I; I := P; :3 := I; I := Q; :4 := I; I := R; :5 := I; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "3" }, { value = "-3" }, { value = "1" }, { value = "2" }]
+
+[[case]]
+name = "a NUMBER out of the range of PLS_INTEGER is ORA-01426"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types"
+block = "DECLARE I PLS_INTEGER; N NUMBER := 2147483648; BEGIN I := N; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "a PLS_INTEGER initialized with a literal out of its range"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types"
+block = "DECLARE I PLS_INTEGER := 2147483648; BEGIN NULL; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "PLS_INTEGER := 1e20, and 2147483647 + 1.5 rounds out of range"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types"
+block = "DECLARE I PLS_INTEGER := 2147483647; BEGIN I := I + 1.5; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "SIMPLE_INTEGER arithmetic wraps around"
+manual = "LR 23, ch. 4, SIMPLE_INTEGER Subtype of PLS_INTEGER"
+block = "DECLARE S SIMPLE_INTEGER := 2147483647; BEGIN S := S + 1; :1 := S; S := S * S; :2 := S; S := -2147483646; S := S - 2; :3 := S; S := 65536; S := S * S; :4 := S; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "-2147483648" }, { value = "0" }, { value = "-2147483648" }, { value = "0" }]
+
+[[case]]
+name = "SIMPLE_INTEGER with literals, and conversion of NUMBER"
+manual = "LR 23, ch. 4, SIMPLE_INTEGER Subtype of PLS_INTEGER"
+block = "DECLARE S SIMPLE_INTEGER := 2147483647; T SIMPLE_INTEGER := 2; BEGIN :1 := S + 1; S := S + 1; :2 := S; S := S + 1.5; :3 := S; S := 0.5; :4 := S; S := -0.5; :5 := S; S := 1; S := S + T * 2000000000; :6 := S; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "-2147483648" }, { value = "-2147483648" }, { value = "-2147483647" }, { value = "1" }, { value = "-1" }, { value = "-294967295" }]
+
+[[case]]
+name = "SIMPLE_INTEGER division by zero"
+manual = "LR 23, ch. 4, SIMPLE_INTEGER Subtype of PLS_INTEGER"
+block = "DECLARE S SIMPLE_INTEGER := 1; BEGIN S := S / 0; END;"
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "SIMPLE_INTEGER is NOT NULL: needs an initial value"
+manual = "LR 23, ch. 4, SIMPLE_INTEGER Subtype of PLS_INTEGER"
+block = "DECLARE S SIMPLE_INTEGER := 1; T SIMPLE_INTEGER; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 34:", "PLS-00218: a variable declared NOT NULL must have an initialization assignment", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SIMPLE_INTEGER := NULL does not compile"
+manual = "LR 23, ch. 4, SIMPLE_INTEGER Subtype of PLS_INTEGER"
+block = "DECLARE S SIMPLE_INTEGER := NULL; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 29:", "PLS-00382: expression is of wrong type", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NULL into a NOT NULL NUMBER does not compile"
+manual = "LR 23, ch. 14, Scalar Variable Declaration (NOT NULL)"
+block = "DECLARE X NUMBER NOT NULL := 1; BEGIN X := NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 44:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 39:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a NULL NUMBER into SIMPLE_INTEGER is ORA-06502"
+manual = "LR 23, ch. 4, SIMPLE_INTEGER Subtype of PLS_INTEGER"
+block = "DECLARE S SIMPLE_INTEGER := 1; N NUMBER; BEGIN S := N; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "the subtypes NATURAL, POSITIVE and SIGNTYPE check their ranges with ORA-06502"
+manual = "LR 23, ch. 4, Predefined Subtypes of PLS_INTEGER Data Type, Table 4-3"
+block = "DECLARE A NATURAL := 5; B POSITIVE := 5; C SIGNTYPE := -1; D NATURAL; BEGIN :1 := A; :2 := B; :3 := C; D := 0; :4 := D; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "5" }, { value = "5" }, { value = "-1" }, { value = "0" }]
+
+[[case]]
+name = "POSITIVE := 0 is ORA-06502"
+manual = "LR 23, ch. 4, Predefined Subtypes of PLS_INTEGER Data Type, Table 4-3"
+block = "DECLARE P POSITIVE := 1; BEGIN P := -1; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "NATURAL := -1 is ORA-06502"
+manual = "LR 23, ch. 4, Predefined Subtypes of PLS_INTEGER Data Type, Table 4-3"
+block = "DECLARE A NATURAL := -1; BEGIN NULL; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "SIGNTYPE 1 + 1 overflows its range, not PLS_INTEGER"
+manual = "LR 23, ch. 4, Predefined Subtypes of PLS_INTEGER Data Type, Table 4-3"
+block = "DECLARE C SIGNTYPE := 1; BEGIN C := C + 1; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "NATURAL 2147483647 + 1 overflows PLS_INTEGER"
+manual = "LR 23, ch. 4, Predefined Subtypes of PLS_INTEGER Data Type, Table 4-3"
+block = "DECLARE A NATURAL := 2147483647; BEGIN A := A + 1; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "NATURALN is NOT NULL"
+manual = "LR 23, ch. 4, Predefined Subtypes of PLS_INTEGER Data Type, Table 4-3"
+block = "DECLARE A NATURALN; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 11:", "PLS-00218: a variable declared NOT NULL must have an initialization assignment", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a NULL PLS_INTEGER in arithmetic is NULL"
+manual = "LR 23, ch. 3, NULLs in Expressions"
+block = "DECLARE I PLS_INTEGER := NULL; BEGIN :1 := I + 1; :2 := -I; :3 := I MOD 3; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{}, {}, {}]

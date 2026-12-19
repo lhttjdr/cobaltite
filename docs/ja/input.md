@@ -515,6 +515,26 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 
+### PL/SQL インタープリター
+
+PL/SQL のブロックは、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）で実行することもできます。データベースがないとき、Pro\*COBOL のブロックに回答がなく `other-sql` もなければ、インタープリターが実行します。回答があればそちらが先です。`[database]` があるときは `plsql = "interpreter"` が同じことをし、ほかの文はデータベースへ行きます。既定の `plsql = "database"` ではブロックをデータベースに渡します。
+
+- インタープリターは Oracle AI Database 26ai Free（23.26.4）と照らして確かめてあり、Pro\*COBOL 23 と 26 のブロックだけを実行します。
+- まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- エラーのメッセージはリリース 26 の文面で、`Help:` 行を含みます（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+
+インタープリターのケース（Oracle Database も同じものを実行します）は `crates/cobaltite-plsql/tests/cases/*.toml` にあり、二つ目の実装も実行できます。各 `[[case]]` が持つのは：
+
+| キー | 意味 |
+|---|---|
+| `name`、`manual` | 何を示すか、マニュアルのリリースとページ |
+| `block` | ブロックの本文。バインド変数 `:1`、`:2` …… は最初に現れる順 |
+| `binds` | バインド変数ごとに一つ、その順：`type = "number"` か `"text"`、`value` はテキスト、NULL なら省く |
+| `gives` | ブロックの後のバインド変数の値：`{ value = "..." }`、NULL は `{}` |
+| `error`、`message` | ORA 番号とメッセージの各行。`...` で終わる行は行頭、最後の行 `...` はその後に任意の行があることを表す |
+| `refused` | `not supported yet` メッセージの一部。Oracle Database は実行しない |
+| `oracle = false` | マニュアルが決めていて Oracle Database Free 23.26.4 が違う動きをするケース。Oracle Database は実行しない |
+
 ### OpenESQL
 
 `sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。ソースに指令 `SQL` があるときも同じです。その既定が `DBMAN=ODBC` だからです（Visual COBOL 11.0 の HRDBRHSQLO0H）。組み込みの `SQLCA` にはやはり `sql = "openesql"` が要ります。そのオプションのうち文の結果を変えるのは、`CHECKSINGLETON`、`NOCHECKSINGLETON`、`ANSI92ENTRY`（下記）と、`COMMIT` と `ROLLBACK` の後もカーソルを開いたままにする `CLOSE_ON_COMMIT=NO` と `CLOSE_ON_ROLLBACK=NO` です（GUID-A6D23CA1、GUID-773F494B）。ただし `ANSI92ENTRY` は `WITH HOLD` でないカーソルを閉じます（HRDBRHSQLO05）。開いているカーソルの `OPEN` は、それを閉じてからもう一度開き、`CHECKDUPCURSOR` があれば記述を見ずに -19516 と `24000` を返します。ただし `ANSI92ENTRY` があるときは、そのとき何が起こるかをページが述べていないため拒否します（HRDBRHSQLO0A）。`PIC X` のホスト変数は最初の NUL までが送られ、`ALLOWNULLCHAR` があれば全体が送られます（HRDBRHSQLO04）。`CURSORCASE` があればカーソル名は書いたとおりに大文字と小文字を区別し、なければ区別しません（HRDBRHSQLO0F）。`BEHAVIOR` は、`SCROLL`、`KEYSET`、`DYNAMIC`、`STATIC`、`FORWARD` のいずれとも宣言していないカーソルがスクロールするかを決めます。既定の `OPTIMIZED` と `MAINFRAME` では `FOR UPDATE` でなければ読み取り専用、`ANSI` では `FOR READ ONLY`（または `DECLARE` の `READ ONLY`）でなければ更新可能です。読み取り専用のカーソルは前にしか進まず、更新可能なものは `KEYSET` か `DYNAMIC` でスクロールします（HRDBRHSQLO08、GUID-F656FCDD、GUID-0B03FC41）。`BEHAVIOR` と `TARGETDB` の後では、そのプリミティブ指令 `DEF_CURSOR`、`RO_CURSOR`、`UPD_CURSOR` がこれを変え、事前取り込み、並行性、分離のためのものはここでは何も変えません。それらより前に書いたものは、その後でしか動作しないため拒否します（RHDBRHSQLO09F008）。`BEHAVIOR=UNOPTIMIZED` は、以前の製品の動作（`COMMIT` の後の `FETCH` を含む）に戻すとページが述べながら、そのとき `COMMIT` がどのカーソルを閉じるかも、`FOR READ ONLY` のカーソルがスクロールするかも述べていないので拒否します（GUID-643BE97C、GUID-F83D3B45）。次のものはここでは何も変えません：`DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（スレッドは 1 つ）、トレース（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）、コンパイルのためだけのもの（`CHECK`、`FIPSFLAG`、`DB`、`PASS`、それにプリコンパイラが SQLDA をホスト変数とみなさないようにするだけの `USER-SQLDA`。GUID-80529280）。`PICXBINDING` も同じです。`PIC X` のホスト変数が送るものの末尾の空白か、空白だけのものに空の文字列を送るかを変えるだけで、答えはこれらを区別しないからです（Oracle がそれを NULL として保存するのはデータベースの動作です）。ただし `ALLOWNULLCHAR` があるときは `PICXBINDING=DEFAULT` だけを受け付けます（GUID-B62C5427）。OpenESQL 自身が付ける `FOR READ ONLY` を残すか除くかだけの `TARGETDB`（HRDBRHSQLO12）と、ODBC に渡す数値の文字列の小数点である `DECDEL`（答えは数値を値で比べるため。HRDBRHSQLO0I）、プリコンパイラが COBES0125 と COBES0112 を報告するかを決めるだけの `ARRAYCHECK` と `NOARRAYCHECK` も同じです。表でないホスト変数にインジケーターの表を使うと、プリコンパイラはこれらを誤って出すことがあります（GUID-3970CF2B、GUID-5C18BD3D、HRDBRHSQLE0L）。そのとき集団項目は、BKDBDBEDB2S011 のとおり順にインジケーターを得ます。`DBMAN=JDBC` は JVM COBOL 用なので、`AUTOCOMMIT` は各文の後のコミットでカーソルが閉じるかをページが述べていないので拒否します。`NIST` は、ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないので拒否します（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、2026-12-17 の検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。`TARGETDB=MSSQLSERVER` は、そのとき既定の `BEHAVIOR=OPTIMIZED` で `AUTOFETCH` が有効になり、そのページは `OPEN` のエラーが次の `FETCH` まで延期されることを、一か所では UNIX だけとし、もう一か所ではそう限っていないので拒否します（HRDBRHSQLO07）。`ODBCV3` は、SQLCODE と SQLSTATE が変わることがあるとページが述べながらどれが変わるかを述べておらず、OpenESQL 自身は `02000`、`21000`、`24000` を返し、`ANSI92ENTRY` のページでは `ODBCV3` がその `24000` の 1 つを `07005` に変えるので拒否します（HRDBRHSQLO0U、HRDBRHSQLO05）。ほかのオプションは後述の `ERRORMAP` の後にあります。その答えは上の表のとおりです。

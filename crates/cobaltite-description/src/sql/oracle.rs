@@ -165,7 +165,7 @@ mod plsql_cases {
         let mut count = 0;
         for file in &files {
             for case in read(&fs::read_to_string(file).unwrap()).unwrap() {
-                if matches!(case.expect, Expect::Refused(_)) {
+                if !case.oracle || matches!(case.expect, Expect::Refused(_)) {
                     continue;
                 }
                 count += 1;
