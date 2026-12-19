@@ -1013,6 +1013,12 @@ OpenESQL 的关键字（HRDBRHESQL14：自身的 130 个，ODBC 的 239 个；BK
 
 其他版本的页面已与 11.0 比较：`reference/micro-focus` 中 Visual COBOL 3.0 到 12.0 和 Enterprise Developer 2.1 到 12.0 的日文和英文页面，按每条语句的页面比较；一个版本指该编号的两个产品。每个语法图都写明画法相同的版本，不同的语法图各有自己的规格 `<id>@<versions>.ebnf`（22 个；连同只有 Enterprise Developer 才有的 3 条语句 `ALLOCATE CURSOR`、`ASSOCIATE LOCATORS` 和 `CALL` 的格式 2，共 87 个规格）。
 
+2026-12-19 的核对：
+
+- Enterprise Developer 2.2 的 update 1 和 update 2 的每个语法图都与 2.2 相同（页面只在 HTML 头部、正文语言和示例的引号上不同）。
+- `PERSIST`（BKDBDBESQLS027）：Enterprise Developer 2.1 到 2.3 在“构文は次のとおりです”（The syntax is:）之后用一行给出 `PERSIST cursor_name TO xml_destination`，即 3.0 的语句，没有 `AT`；其规格现为 `BKDBDBESQLS027a@2.1-3.0`。
+- 有的页面把主变量写作 `:row_count`、有的写作 `:host_integer`（HRDBRHESQL0F、0G、0H、10），或者画的线长一个字符（HRDBRHESQL11），语法相同，只用一个规格。
+
 各版本的差异：
 
 - 4.0 之前大多数语句没有 `AT`。

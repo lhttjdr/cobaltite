@@ -1013,6 +1013,12 @@ OpenESQL のキーワード（HRDBRHESQL14：自身の 130 個と ODBC の 239 �
 
 ほかのバージョンのページを 11.0 と比較しました：`reference/micro-focus` の Visual COBOL 3.0〜12.0 と Enterprise Developer 2.1〜12.0 の日本語と英語を、文ごとのページで比べています。バージョンは、その番号の両製品を指します。各構文図には同じように描かれているバージョンを書き、違う構文図にはそれぞれの仕様 `<id>@<versions>.ebnf` を設けました（22 個。Enterprise Developer にだけある 3 つの文、`ALLOCATE CURSOR`、`ASSOCIATE LOCATORS`、`CALL` の形式 2 を含めて全部で 87 個の仕様）。
 
+2026-12-19 の確認：
+
+- Enterprise Developer 2.2 の update 1 と update 2 は、すべての構文図を 2.2 と同じに描いています（ページの違いは HTML のヘッダー、本文の言語、例の引用符だけです）。
+- `PERSIST`（BKDBDBESQLS027）：Enterprise Developer 2.1〜2.3 は「構文は次のとおりです」（The syntax is:）の後に 1 行で `PERSIST cursor_name TO xml_destination` と書いています。`AT` のない 3.0 の文と同じで、仕様は `BKDBDBESQLS027a@2.1-3.0` になりました。
+- ホスト変数を `:row_count` と書くページと `:host_integer` と書くページ（HRDBRHESQL0F、0G、0H、10）、線が 1 文字長いページ（HRDBRHESQL11）は、構文が同じなので仕様は 1 つです。
+
 バージョンによる違い：
 
 - 4.0 より前はほとんどの文に `AT` がありません。

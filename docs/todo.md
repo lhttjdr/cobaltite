@@ -743,15 +743,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   - Then give 12.0 its Strict cell (note ⁴, which still says that 12.0 has release notes only).
   - The work files of this comparison (image tables, the mapping to spec IDs) were in a scratch folder; the
     script is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
-- OpenESQL of the other versions: strict mode (note ¹⁹ of compatibility.md) checks the statements by the pages of
-  Visual COBOL 11.0 (`crates/cobaltite-parser/tests/diagrams/openesql`). Compare the pages of 埋め込み SQL 文 of the
-  other versions in `reference/micro-focus` with those of 11.0, and give a diagram which differs its own spec
-  (`<id>@<versions>.ebnf`), with the versions in the book `OPEN_ESQL` of `tests/diagrams.rs`.
-- OpenESQL and the embedded statements of other precompilers: in strict mode `VAR`, `TYPE`, `ARRAYLEN`, `CONTEXT`,
-  `ENABLE THREADS`, `ALLOCATE`, `GET` and `SET DESCRIPTOR`, the LOB statements, blocks of PL/SQL and `DECLARE TABLE`
-  are not reported. No page of OpenESQL says whether it passes them to the driver as other SQL: HRDBRHESQL25 says
-  that standard SQL goes there, and EXEC SQL 文 (GUID-442862E5) points to the SQL references of the vendors.
-  Checked: HRDBRHESQL25, GUID-442862E5, HRDBRHESQL14. Next: the Database Access guide (BKDBDB pages) of 11.0.
 
 ## Execute more of COBOL
 
