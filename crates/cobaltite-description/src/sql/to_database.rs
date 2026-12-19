@@ -17,9 +17,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_none() {
             return refuse("a database is only for Pro*COBOL");
         }
-        if self.at.is_some() || s.context.is_some() {
-            return refuse("AT and runtime contexts");
-        }
+        // The host variable of AT has the name of the connection, and is no bind variable: the value
+        // which it has is last (see `answered`).
+        let at_host = match &s.action {
+            SqlAction::Open { .. } => self.program.cursor.and_then(|c| c.at.as_ref()),
+            _ => s.at.as_ref(),
+        };
+        let values = match at_host {
+            Some(SqlText::Host(_)) => &values[..values.len().saturating_sub(1)],
+            _ => values,
+        };
         let descriptors = [s.describes.is_some(), s.through.is_some(), s.describes_ansi.is_some(), s.using_ansi.is_some(), s.into_ansi.is_some()];
         let sqldas = [s.describes_oracle.is_some(), s.using_oracle.is_some(), s.into_oracle.is_some()];
         if descriptors.into_iter().chain(sqldas).any(|x| x) {
@@ -74,8 +81,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let w = words(&s.text);
         let first = w.first().map_or("", String::as_str);
         let has = |word: &str| w.iter().any(|x| x == word);
+        // The connection: the default one, or that of the name of AT, in the runtime context of
+        // CONTEXT USE, each of which has its own (Pro*COBOL Programmer's Guide 10.2, 3-3 to 3-6,
+        // 12-7). AT of CONNECT is before it or after the user (3-3, 3-4, E-12); OPEN, FETCH and
+        // CLOSE are at that of the DECLARE of their cursor (3-5), which is `self.at` for OPEN and
+        // the connection of the cursor for FETCH and CLOSE.
+        let named = match (&self.at, first == "CONNECT") {
+            (Some((_, name)), _) => Some(name.to_uppercase()),
+            (None, true) => match connect_at(&s.text) {
+                None => None,
+                Some(Named::Literal(name)) => Some(name.to_uppercase()),
+                Some(Named::Host(name)) => {
+                    let at = hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(&name));
+                    match at.and_then(|i| binds[i].value.as_deref()) {
+                        Some(v) => Some(v.trim().to_uppercase()),
+                        None => return wrong(format!("the database of AT :{name} is NULL: {text}")),
+                    }
+                }
+            },
+            (None, false) => None,
+        };
+        let context = self.context.map_or(String::new(), |c| c.to_string());
+        let connection = format!("{context}@{}", named.unwrap_or_default());
+        // A cursor is one in each runtime context (12-7).
         let key = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }).then(|| self.cursor_key());
-        let cursor = key.as_ref().map(|(source, name)| format!("{source} {name}"));
+        let cursor = key.as_ref().map(|(source, name)| format!("{context} {source} {name}"));
         let is_open = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_none()));
         let select_error = s.oracle.is_none_or(|o| o.select_error);
         // A scrollable cursor after a FETCH beyond its rows, which is nowhere that is known.
@@ -95,6 +125,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mode = s.oracle.map(|o| o.mode);
         let into_numbers: Vec<bool> = s.into.iter().map(|h| self.is_number(h)).collect();
         let db = self.session.database.as_mut().expect("it is opened");
+        db.at(&connection);
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
                 if has("ALTER") {
@@ -467,4 +498,71 @@ pub(super) fn of_one_table(query: &str) -> Result<(), String> {
 fn current_of(text: &str) -> Option<(usize, usize, String)> {
     let (words, _) = words_at(text);
     words.windows(3).find(|w| w[0].2 == "CURRENT" && w[1].2 == "OF").map(|w| (w[0].0, w[2].1, w[2].2.clone()))
+}
+
+/// The name of AT in a CONNECT.
+#[derive(Debug, PartialEq, Eq)]
+enum Named {
+    Literal(String),
+    /// The name of a host variable, without its colon.
+    Host(String),
+}
+
+/// AT of CONNECT after the user and the password, `CONNECT ... AT { name | :host } USING ...`
+/// (Pro*COBOL Programmer's Guide 10.2, 3-4, 3-5, E-12); `None` without it.
+fn connect_at(text: &str) -> Option<Named> {
+    let chars: Vec<char> = text.chars().collect();
+    let is_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | '-' | '$' | '#');
+    let mut i = 0;
+    while i < chars.len() {
+        match chars[i] {
+            // A literal, which has no AT.
+            q @ ('\'' | '"') => {
+                i += 1;
+                while i < chars.len() && chars[i] != q {
+                    i += 1;
+                }
+                i += 1;
+            }
+            c if is_name(c) || c == ':' => {
+                let start = i;
+                i += 1;
+                while i < chars.len() && is_name(chars[i]) {
+                    i += 1;
+                }
+                let word: String = chars[start..i].iter().collect();
+                if !word.eq_ignore_ascii_case("AT") {
+                    continue;
+                }
+                while chars.get(i).is_some_and(|c| c.is_whitespace()) {
+                    i += 1;
+                }
+                let host = chars.get(i) == Some(&':');
+                let from = if host { i + 1 } else { i };
+                let end = from + chars[from..].iter().take_while(|&&c| is_name(c)).count();
+                let name: String = chars[from..end].iter().collect();
+                return Some(if host { Named::Host(name) } else { Named::Literal(name) });
+            }
+            _ => i += 1,
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// CONNECT with AT after the user, by a name or a host variable (Pro*COBOL Programmer's Guide
+    /// 10.2, 3-4, 3-5, E-12).
+    #[test]
+    fn at_of_connect() {
+        let named = |n: &str| Some(Named::Literal(n.to_string()));
+        assert_eq!(connect_at("CONNECT :USERNAME IDENTIFIED BY :PASSWORD AT DBNAME USING :DB-STRING"), named("DBNAME"));
+        assert_eq!(connect_at("CONNECT :USERNAME IDENTIFIED BY :PASSWORD AT :DB-NAME USING :DB-STRING"), Some(Named::Host("DB-NAME".into())));
+        assert_eq!(connect_at("connect :USR-PWD at Db1 using :S"), named("Db1"));
+        // A host variable whose name has AT in it is no AT.
+        assert_eq!(connect_at("CONNECT :AT-USER IDENTIFIED BY :PWD-AT USING :S"), None);
+        assert_eq!(connect_at("CONNECT :USR-PWD"), None);
+    }
 }

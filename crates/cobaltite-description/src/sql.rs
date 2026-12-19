@@ -950,7 +950,7 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, encoding: s.encoding.clone(), oracle: s.oracle.is_some() };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, encoding: s.encoding.clone(), oracle: s.oracle.is_some() };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -969,6 +969,8 @@ struct Executing<'a, 'b, M: Memory> {
     /// The database of Pro*COBOL at which it is executed: AT as it is written, which an answer
     /// is for, and the name of the database.
     at: Option<(String, String)>,
+    /// The runtime context of Pro*COBOL which CONTEXT USE gives, by its handle, if there is one.
+    context: Option<u64>,
     /// For Pro*COBOL: a text was cut to fit its host variable, see [`Executing::fitted`].
     truncated: bool,
     /// The text which the statement had Oracle parse, as CALL "SQLGLS" gives it, if it did.
@@ -1122,7 +1124,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let mut state = self.session.contexts.remove(&handle).unwrap_or_default();
         self.session.swap_context(&mut state);
+        self.context = Some(handle);
         let result = self.sql(s);
+        self.context = None;
         self.session.swap_context(&mut state);
         self.session.contexts.insert(handle, state);
         result

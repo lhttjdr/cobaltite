@@ -1,0 +1,61 @@
+format = 1
+# What Oracle Database Free gave to at.cbl, as answers: it does the same with them. Each answer
+# without `repeat` is for one execution, in their order.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_AT VALUES (:N)"
+sqlcode = 0
+row-count = 1
+repeat = true
+
+# At the default connection: before the COMMIT, after the RELEASE of DB1, in the runtime
+# context, and at the default one again.
+[[sql]]
+statement = "SELECT COUNT(*) INTO :N FROM CBL_AT"
+rows = [[1]]
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO :N FROM CBL_AT"
+rows = [[1]]
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO :N FROM CBL_AT"
+rows = [[2]]
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO :N FROM CBL_AT"
+rows = [[1]]
+
+# At DB1: before the COMMIT of the default connection, after it, and after its RELEASE.
+[[sql]]
+statement = "AT DB1 SELECT COUNT(*) INTO :N FROM CBL_AT"
+rows = [[0]]
+
+[[sql]]
+statement = "AT DB1 SELECT COUNT(*) INTO :N FROM CBL_AT"
+rows = [[1]]
+
+[[sql]]
+statement = "AT DB1 SELECT COUNT(*) INTO :N FROM CBL_AT"
+sqlcode = -1012
+message = "ORA-01012: not logged on"
+
+[[sql]]
+statement = "AT DB1 SELECT DATE '2026-12-19' INTO :D FROM DUAL"
+rows = [["2026"]]
+
+[[sql]]
+statement = "SELECT DATE '2026-12-19' INTO :D FROM DUAL"
+rows = [["19-DEC-26"]]
+
+[[sql]]
+statement = "AT :DBN SELECT N FROM CBL_AT"
+with = { DBN = "DB1" }
+rows = [[1]]
+
+[[sql]]
+statement = "AT :DBN SELECT COUNT(*) INTO :N FROM CBL_AT"
+with = { DBN = "DB2" }
+sqlcode = -1012
+message = "ORA-01012: not logged on"

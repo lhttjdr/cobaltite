@@ -137,11 +137,13 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     page, in this order (units 1, a subquery as the table which the compiler cannot judge, 2, `FORCE`
     and `COMMENT`, 3, a block which gives back NULL, 4, `CALL ... INTO`, 5, `FOR UPDATE` and `CURRENT OF`, 6, `RETURNING`, 7, scrollable cursors and `FETCH` other
     than `NEXT` (with the crate `oracle` 0.6.3 vendored in vendor/oracle for `dpiStmt_scroll`), and 8,
-    columns of dates, times, intervals, LOBs, RAW and BOOLEAN, are done:
+    columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
-    (crates/cobaltite-description/src/sql/to_database.rs) still refuses:
-    (9) `AT` and runtime contexts; later the large
-    ones: (10) host tables, (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles and `EXEC SQL VAR`.
+    (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
+    ones: (10) host tables other than in `FETCH`, such as a host table as an OUT parameter of PL/SQL
+    (sample 9, CALLDEMO.GET_EMPLOYEES, G 6-24ff.), (11) descriptors, `DESCRIBE` and the SQLDA, (12)
+    handles, and `EXEC SQL VAR` for sending RAW, ROWID, NUMBER, VARNUM, DATE and BOOLEAN. `FETCH` into
+    host tables and into `EXEC SQL VAR` host variables are done (d66ea9089).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 38. PL/SQL blocks by version: the grammar follows the diagrams of chapter 14 of the PL/SQL Language
