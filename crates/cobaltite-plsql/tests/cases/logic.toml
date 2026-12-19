@@ -1,0 +1,104 @@
+# BOOLEAN, the three-valued logic and the comparison operators (LR 23, ch. 3: Logical Operators
+# Table 3-4, 3-32; IS [NOT] NULL, Relational Operators Table 3-5, 3-38 to 3-39; LIKE, BETWEEN, IN,
+# 3-33 to 3-37; Value Comparisons, 4-24; CASE Expression, ch. 14). Values are those of Oracle AI
+# Database 26ai Free 23.26.4. The result of a condition is seen through CASE ... THEN 1 ELSE 0.
+
+[[case]]
+name = "logical operators: AND, OR and NOT with TRUE, FALSE and NULL"
+manual = "LR 23, Table 3-4 Logical Truth Table, 3-32"
+block = "DECLARE B BOOLEAN; BEGIN :1 := CASE WHEN B AND FALSE THEN 1 ELSE 0 END; :2 := CASE WHEN (B AND FALSE) IS NULL THEN 1 ELSE 0 END; :3 := CASE WHEN (B AND TRUE) THEN 1 ELSE 0 END; :4 := CASE WHEN (B AND TRUE) IS NULL THEN 1 ELSE 0 END; :5 := CASE WHEN (B OR TRUE) THEN 1 ELSE 0 END; :6 := CASE WHEN (B OR FALSE) IS NULL THEN 1 ELSE 0 END; :7 := CASE WHEN (NOT B) IS NULL THEN 1 ELSE 0 END; :8 := CASE WHEN B THEN 1 ELSE 0 END; :9 := CASE WHEN (TRUE AND FALSE) THEN 1 ELSE 0 END; :10 := CASE WHEN NOT TRUE THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "0" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "0" }, { value = "0" }, { value = "0" }]
+
+[[case]]
+name = "AND and OR stop when the left side decides"
+manual = "LR 23, Short-Circuit Evaluation, 2-26"
+block = "BEGIN :1 := CASE WHEN FALSE AND (1/0 = 1) THEN 1 ELSE 0 END; :2 := CASE WHEN TRUE OR (1/0 = 1) THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "1" }]
+
+[[case]]
+name = "the left side is evaluated first"
+manual = "LR 23, Short-Circuit Evaluation, 2-26"
+block = "BEGIN :1 := CASE WHEN (1/0 = 1) AND FALSE THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "the NULL literal in AND and OR: NULL AND FALSE is FALSE, NULL OR TRUE is TRUE"
+manual = "LR 23, Table 3-4 Logical Truth Table, 3-32"
+block = "BEGIN :1 := CASE WHEN NULL AND FALSE THEN 1 ELSE 0 END; :2 := CASE WHEN (NULL AND FALSE) IS NULL THEN 1 ELSE 0 END; :3 := CASE WHEN NULL OR TRUE THEN 1 ELSE 0 END; :4 := CASE WHEN NOT (NULL AND FALSE) IS NULL THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "0" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "TRUE = 1 is no comparison"
+manual = "LR 23, Table 3-5 Relational Operators, 3-38"
+block = "BEGIN :1 := CASE WHEN TRUE = 1 THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00306: wrong number or types of arguments in call to '='", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "BOOLEAN comparisons: TRUE is greater than FALSE; NULL gives NULL"
+manual = "LR 23, BOOLEAN Comparisons, 3-39"
+block = "DECLARE B BOOLEAN := TRUE; BEGIN :1 := CASE WHEN B = TRUE THEN 1 ELSE 0 END; :2 := CASE WHEN B = NULL THEN 1 ELSE 0 END; :3 := CASE WHEN (B = NULL) IS NULL THEN 1 ELSE 0 END; :4 := CASE WHEN B THEN 1 ELSE 0 END; :5 := CASE WHEN NOT B THEN 1 ELSE 0 END; :6 := CASE WHEN TRUE > FALSE THEN 1 ELSE 0 END; :7 := CASE WHEN TRUE < FALSE THEN 1 ELSE 0 END; :8 := CASE WHEN FALSE < TRUE THEN 1 ELSE 0 END; :9 := CASE WHEN TRUE <> FALSE THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "0" }, { value = "1" }, { value = "0" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "relational operators on numbers"
+manual = "LR 23, Arithmetic Comparisons, Example 3-43, 3-39"
+block = "BEGIN :1 := CASE WHEN 2 + 2 = 4 THEN 1 ELSE 0 END; :2 := CASE WHEN 2 + 2 <> 4 THEN 1 ELSE 0 END; :3 := CASE WHEN 2 + 2 != 4 THEN 1 ELSE 0 END; :4 := CASE WHEN 2 + 2 ~= 4 THEN 1 ELSE 0 END; :5 := CASE WHEN 2 + 2 ^= 4 THEN 1 ELSE 0 END; :6 := CASE WHEN 1 < 2 THEN 1 ELSE 0 END; :7 := CASE WHEN 1 > 2 THEN 1 ELSE 0 END; :8 := CASE WHEN 1 <= 2 THEN 1 ELSE 0 END; :9 := CASE WHEN 1 >= 1 THEN 1 ELSE 0 END; :10 := CASE WHEN 0.1 + 0.2 = 0.3 THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "0" }, { value = "0" }, { value = "0" }, { value = "1" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "a comparison with NULL is NULL"
+manual = "LR 23, BOOLEAN Comparisons, 3-39; IS [NOT] NULL Operator, 3-38"
+block = "BEGIN :1 := CASE WHEN NULL = 1 THEN 1 ELSE 0 END; :2 := CASE WHEN (NULL = 1) IS NULL THEN 1 ELSE 0 END; :3 := CASE WHEN NULL <> 1 THEN 1 ELSE 0 END; :4 := CASE WHEN NULL < 1 THEN 1 ELSE 0 END; :5 := CASE WHEN (1 = NULL) IS NOT NULL THEN 1 ELSE 0 END; :6 := CASE WHEN 1 IS NOT NULL THEN 1 ELSE 0 END; :7 := CASE WHEN '' IS NULL THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "1" }, { value = "0" }, { value = "0" }, { value = "0" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "character comparisons: blank-padded for CHAR and literals, nonpadded with a VARCHAR2"
+manual = "LR 23, Value Comparisons, 4-24; Character Comparisons, 3-39; SQL LR 23, Text Literals, 2-62"
+block = "DECLARE V VARCHAR2(5) := 'ab  '; C CHAR(5) := 'ab'; C3 CHAR(3) := 'ab'; W VARCHAR2(5) := 'ab'; BEGIN :1 := CASE WHEN V = 'ab' THEN 1 ELSE 0 END; :2 := CASE WHEN C = 'ab' THEN 1 ELSE 0 END; :3 := CASE WHEN 'ab ' = 'ab' THEN 1 ELSE 0 END; :4 := CASE WHEN C = W THEN 1 ELSE 0 END; :5 := CASE WHEN C3 = C THEN 1 ELSE 0 END; :6 := CASE WHEN W = :13 THEN 1 ELSE 0 END; :7 := CASE WHEN (:14 = 'ab') THEN 1 ELSE 0 END; :8 := CASE WHEN 'ab' < 'ab ' THEN 1 ELSE 0 END; :9 := CASE WHEN 'B' < 'a' THEN 1 ELSE 0 END; :10 := CASE WHEN 'Kathy' > 'Kathryn' THEN 1 ELSE 0 END; :11 := CASE WHEN 'b' > 'a' THEN 1 ELSE 0 END; :12 := CASE WHEN 'ab' = 'ab' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "text", value = "ab" }, { type = "number" }, { type = "text", value = "ab  " }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "0" }, { value = "1" }, { value = "1" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "ab" }, { value = "0" }, { value = "ab  " }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "BETWEEN"
+manual = "LR 23, BETWEEN Operator, 3-35"
+block = "BEGIN :1 := CASE WHEN 5 BETWEEN 1 AND 10 THEN 1 ELSE 0 END; :2 := CASE WHEN 5 NOT BETWEEN 1 AND 10 THEN 1 ELSE 0 END; :3 := CASE WHEN 5 BETWEEN 10 AND 1 THEN 1 ELSE 0 END; :4 := CASE WHEN (NULL BETWEEN 1 AND 10) IS NULL THEN 1 ELSE 0 END; :5 := CASE WHEN (2 BETWEEN 1 AND NULL) IS NULL THEN 1 ELSE 0 END; :6 := CASE WHEN (0 BETWEEN 1 AND NULL) THEN 1 ELSE 0 END; :7 := CASE WHEN 1 BETWEEN 0.5 AND 2 THEN 1 ELSE 0 END; :8 := CASE WHEN 'b' BETWEEN 'a' AND 'c' THEN 1 ELSE 0 END; :9 := CASE WHEN 5 BETWEEN 1 AND 10 THEN 1 ELSE 0 END; :10 := CASE WHEN 10 BETWEEN 1 AND 10 THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "0" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "IN and NOT IN"
+manual = "LR 23, IN Operator, 3-36"
+block = "BEGIN :1 := CASE WHEN 2 IN (1,2,3) THEN 1 ELSE 0 END; :2 := CASE WHEN (2 IN (1, NULL)) IS NULL THEN 1 ELSE 0 END; :3 := CASE WHEN 2 NOT IN (1,3) THEN 1 ELSE 0 END; :4 := CASE WHEN 1 IN (1, NULL) THEN 1 ELSE 0 END; :5 := CASE WHEN (2 NOT IN (1, NULL)) IS NULL THEN 1 ELSE 0 END; :6 := CASE WHEN 'a' IN ('A', 'a') THEN 1 ELSE 0 END; :7 := CASE WHEN 4 IN (1,2,3) THEN 1 ELSE 0 END; :8 := CASE WHEN 5 NOT IN (1,2,3) THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "0" }, { value = "1" }]
+
+[[case]]
+name = "LIKE, with % and _ and ESCAPE"
+manual = "LR 23, LIKE Operator, 3-33"
+block = "BEGIN :1 := CASE WHEN 'abc' LIKE 'a%' THEN 1 ELSE 0 END; :2 := CASE WHEN 'abc' LIKE 'a_c' THEN 1 ELSE 0 END; :3 := CASE WHEN 'abc' LIKE 'A%' THEN 1 ELSE 0 END; :4 := CASE WHEN 'a%c' LIKE 'a!%c' ESCAPE '!' THEN 1 ELSE 0 END; :5 := CASE WHEN ('abc' LIKE NULL) IS NULL THEN 1 ELSE 0 END; :6 := CASE WHEN 'abc' LIKE 'a' THEN 1 ELSE 0 END; :7 := CASE WHEN '' LIKE '%' THEN 1 ELSE 0 END; :8 := CASE WHEN 'ab' LIKE 'ab%' THEN 1 ELSE 0 END; :9 := CASE WHEN 'a_c' LIKE 'a_c' THEN 1 ELSE 0 END; :10 := CASE WHEN 'axc' LIKE 'a_c' THEN 1 ELSE 0 END; :11 := CASE WHEN 'a%c' LIKE 'a%c' THEN 1 ELSE 0 END; :12 := CASE WHEN 'abc' NOT LIKE 'd%' THEN 1 ELSE 0 END; :13 := CASE WHEN 'a!c' LIKE 'a!!c' ESCAPE '!' THEN 1 ELSE 0 END; :14 := CASE WHEN 'a_c' LIKE 'a!_c' ESCAPE '!' THEN 1 ELSE 0 END; :15 := CASE WHEN 'aXc' LIKE 'a!_c' ESCAPE '!' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "0" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "0" }]
+
+[[case]]
+name = "a CHAR keeps its blanks for LIKE"
+manual = "LR 23, How Blank-Padding Works, 4-24"
+block = "DECLARE C CHAR(3) := 'a'; V VARCHAR2(3) := 'a'; BEGIN :1 := CASE WHEN C = 'a' THEN 1 ELSE 0 END; :2 := CASE WHEN V = 'a' THEN 1 ELSE 0 END; :3 := CASE WHEN 'a ' LIKE 'a%' THEN 1 ELSE 0 END; :4 := CASE WHEN C LIKE 'a%' THEN 1 ELSE 0 END; :5 := CASE WHEN C LIKE 'a  ' THEN 1 ELSE 0 END; :6 := CASE WHEN C LIKE 'a_' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "0" }]
+
+[[case]]
+name = "simple CASE and searched CASE expressions"
+manual = "LR 23, ch. 14, CASE Expression"
+block = "BEGIN :1 := CASE 2 WHEN 1 THEN 'a' WHEN 2 THEN 'b' ELSE 'c' END; :2 := CASE 3 WHEN 1 THEN 'a' END; :3 := CASE NULL WHEN NULL THEN 'a' ELSE 'b' END; :4 := CASE WHEN 1 = 0 THEN 'a' WHEN 2 = 2 THEN 'b' ELSE 'c' END; :5 := CASE 2 WHEN 2.0 THEN 'same' ELSE 'other' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "b" }, {}, { value = "b" }, { value = "b" }, { value = "same" }]

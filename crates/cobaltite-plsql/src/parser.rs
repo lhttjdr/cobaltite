@@ -326,9 +326,9 @@ impl<'v> Parser<'v> {
     pub fn expression(&mut self) -> Parsed<Expr> {
         let mut left = self.and()?;
         while self.is_word("OR") {
-            self.bump();
+            let op_at = self.bump().at;
             let right = self.and()?;
-            left = binary(Binary::Or, left, right);
+            left = binary(Binary::Or, left, right, op_at);
         }
         Ok(left)
     }
@@ -336,9 +336,9 @@ impl<'v> Parser<'v> {
     fn and(&mut self) -> Parsed<Expr> {
         let mut left = self.not()?;
         while self.is_word("AND") {
-            self.bump();
+            let op_at = self.bump().at;
             let right = self.not()?;
-            left = binary(Binary::And, left, right);
+            left = binary(Binary::And, left, right, op_at);
         }
         Ok(left)
     }
@@ -367,9 +367,9 @@ impl<'v> Parser<'v> {
         ];
         if let Kind::Symbol(s) = self.peek().kind {
             if let Some((_, op)) = OPERATORS.iter().find(|(x, _)| *x == s) {
-                self.bump();
+                let op_at = self.bump().at;
                 let right = self.additive()?;
-                return Ok(binary(*op, left, right));
+                return Ok(binary(*op, left, right, op_at));
             }
         }
         if self.is_word("IS") {
@@ -379,10 +379,40 @@ impl<'v> Parser<'v> {
             let at = left.at;
             return Ok(Expr { kind: ExprKind::IsNull { value: Box::new(left), not }, at });
         }
-        for w in ["LIKE", "BETWEEN", "IN"] {
-            if self.is_word(w) || self.is_word("NOT") && self.peek_at(1) == &Kind::Word(w.into()) {
-                return self.not_yet(&format!("{w} in expressions"));
+        // LIKE, BETWEEN and IN, with NOT before them (LR 23, 3-33 to 3-37).
+        let at = left.at;
+        let mut not = false;
+        if self.is_word("NOT")
+            && matches!(self.peek_at(1), Kind::Word(w) if ["LIKE", "BETWEEN", "IN"].contains(&w.as_str()))
+        {
+            self.bump();
+            not = true;
+        }
+        if self.eat_word("LIKE") {
+            let pattern = self.additive()?;
+            let escape = if self.eat_word("ESCAPE") { Some(Box::new(self.additive()?)) } else { None };
+            return Ok(Expr { kind: ExprKind::Like { value: Box::new(left), pattern: Box::new(pattern), escape, not }, at });
+        }
+        if self.eat_word("BETWEEN") {
+            let low = self.additive()?;
+            self.word("AND")?;
+            let high = self.additive()?;
+            return Ok(Expr { kind: ExprKind::Between { value: Box::new(left), low: Box::new(low), high: Box::new(high), not }, at });
+        }
+        if self.eat_word("IN") {
+            if !self.is_symbol("(") {
+                return self.not_yet("IN with a collection or a subquery");
             }
+            self.bump();
+            let mut list = Vec::new();
+            loop {
+                list.push(self.expression()?);
+                if !self.eat_symbol(",") {
+                    break;
+                }
+            }
+            self.symbol(")")?;
+            return Ok(Expr { kind: ExprKind::In { value: Box::new(left), list, not }, at });
         }
         Ok(left)
     }
@@ -390,6 +420,7 @@ impl<'v> Parser<'v> {
     fn additive(&mut self) -> Parsed<Expr> {
         let mut left = self.multiplicative()?;
         loop {
+            let op_at = self.peek().at;
             let op = match self.peek().kind {
                 Kind::Symbol("+") => Binary::Plus,
                 Kind::Symbol("-") => Binary::Minus,
@@ -398,13 +429,14 @@ impl<'v> Parser<'v> {
             };
             self.bump();
             let right = self.multiplicative()?;
-            left = binary(op, left, right);
+            left = binary(op, left, right, op_at);
         }
     }
 
     fn multiplicative(&mut self) -> Parsed<Expr> {
         let mut left = self.signed()?;
         loop {
+            let op_at = self.peek().at;
             let op = match self.peek().kind {
                 Kind::Symbol("*") => Binary::Times,
                 Kind::Symbol("/") => Binary::Divide,
@@ -413,7 +445,7 @@ impl<'v> Parser<'v> {
             };
             self.bump();
             let right = self.signed()?;
-            left = binary(op, left, right);
+            left = binary(op, left, right, op_at);
         }
     }
 
@@ -433,14 +465,35 @@ fn power(&mut self) -> Parsed<Expr> {
         // `**` takes a primary after it, which may be in parentheses: 2**-1 and 2**2**3 are
         // errors of Oracle (PLS-00103, measured; 2**(-1) and 2**(2**3) are not).
         let left = self.primary()?;
-        if self.eat_symbol("**") {
+        if self.is_symbol("**") {
+            let op_at = self.bump().at;
             if !self.is_symbol("(") && matches!(self.peek().kind, Kind::Symbol("-" | "+" | "**")) {
                 return self.unexpected("( case mod new null <an identifier> <a double-quoted delimited-identifier> <a bind variable>");
             }
             let right = self.primary()?;
-            return Ok(binary(Binary::Power, left, right));
+            return Ok(binary(Binary::Power, left, right, op_at));
         }
         Ok(left)
+    }
+
+    /// searched_case_expression and simple_case_expression (LR 23, ch. 14, CASE Expression):
+    /// CASE [selector] WHEN when THEN result ... [ELSE result] END.
+    fn case_expression(&mut self) -> Parsed<Expr> {
+        let at = self.bump().at;
+        let selector = if self.is_word("WHEN") { None } else { Some(Box::new(self.expression()?)) };
+        let mut whens = Vec::new();
+        while self.eat_word("WHEN") {
+            let when = self.expression()?;
+            self.word("THEN")?;
+            let result = self.expression()?;
+            whens.push((when, result));
+        }
+        if whens.is_empty() {
+            return self.unexpected("when");
+        }
+        let otherwise = if self.eat_word("ELSE") { Some(Box::new(self.expression()?)) } else { None };
+        self.word("END")?;
+        Ok(Expr { kind: ExprKind::Case { selector, whens, otherwise }, at })
     }
 
     fn primary(&mut self) -> Parsed<Expr> {
@@ -477,7 +530,7 @@ fn power(&mut self) -> Parsed<Expr> {
                 self.bump();
                 ExprKind::Boolean(w == "TRUE")
             }
-            Kind::Word(w) if w == "CASE" => return self.not_yet("CASE expressions"),
+            Kind::Word(w) if w == "CASE" => return self.case_expression(),
             Kind::Word(w) if w == "SQL" => return self.not_yet("the attributes of SQL cursors"),
             Kind::Word(_) | Kind::Quoted(_) => {
                 let mut name = vec![self.name()?];
@@ -515,9 +568,9 @@ fn power(&mut self) -> Parsed<Expr> {
     }
 }
 
-fn binary(op: Binary, left: Expr, right: Expr) -> Expr {
+fn binary(op: Binary, left: Expr, right: Expr, op_at: Pos) -> Expr {
     let at = left.at;
-    Expr { kind: ExprKind::Binary(op, Box::new(left), Box::new(right)), at }
+    Expr { kind: ExprKind::Binary { op, left: Box::new(left), right: Box::new(right), op_at }, at }
 }
 
 /// The &'static str of a symbol, for comparing with [`Kind::Symbol`].
@@ -573,7 +626,7 @@ mod tests {
             ExprKind::Number(n) => n.clone(),
             ExprKind::Name(n) => n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."),
             ExprKind::Unary(op, v) => format!("({op:?} {})", tree(v)),
-            ExprKind::Binary(op, a, b) => format!("({} {op:?} {})", tree(a), tree(b)),
+            ExprKind::Binary { op, left: a, right: b, .. } => format!("({} {op:?} {})", tree(a), tree(b)),
             ExprKind::IsNull { value, not } => format!("({} IS{} NULL)", tree(value), if *not { " NOT" } else { "" }),
             k => format!("{k:?}"),
         }
@@ -636,7 +689,6 @@ mod tests {
             "DECLARE e EXCEPTION; BEGIN NULL; END;",
             "BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; END;",
             "BEGIN p(1); END;",
-            "BEGIN :1 := CASE WHEN 1 = 1 THEN 1 END; END;",
             "DECLARE x TIMESTAMP WITH TIME ZONE; BEGIN NULL; END;",
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");

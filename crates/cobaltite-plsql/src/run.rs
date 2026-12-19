@@ -227,10 +227,10 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Null => None,
         ExprKind::Name(n) => m.find(n).map(|p| m.variable(p).data_type.family()),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
-        ExprKind::Call { .. } => None,
-        ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } => Some(Family::Boolean),
+        ExprKind::Call { .. } | ExprKind::Case { .. } => None,
+        ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } | ExprKind::Between { .. } | ExprKind::Like { .. } | ExprKind::In { .. } => Some(Family::Boolean),
         ExprKind::Unary(_, _) => Some(Family::Number),
-        ExprKind::Binary(op, _, _) => Some(match op {
+        ExprKind::Binary { op, .. } => Some(match op {
             Binary::Power | Binary::Times | Binary::Divide | Binary::Plus | Binary::Minus | Binary::Modulo => Family::Number,
             Binary::Concat => Family::Text,
             _ => Family::Boolean,
@@ -259,7 +259,11 @@ impl Checker<'_, '_> {
         match &e.kind {
             ExprKind::Name(n) if self.m.find(n).is_none() => Some(&n[0]),
             ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.undeclared(v),
-            ExprKind::Binary(_, a, b) => self.undeclared(a).or_else(|| self.undeclared(b)),
+            ExprKind::Between { value, low, high, .. } => self.undeclared(value).or_else(|| self.undeclared(low)).or_else(|| self.undeclared(high)),
+            ExprKind::Like { value, pattern, escape, .. } => self.undeclared(value).or_else(|| self.undeclared(pattern)).or_else(|| escape.as_deref().and_then(|x| self.undeclared(x))),
+            ExprKind::In { value, list, .. } => self.undeclared(value).or_else(|| list.iter().find_map(|x| self.undeclared(x))),
+            ExprKind::Binary { left: a, right: b, .. } => self.undeclared(a).or_else(|| self.undeclared(b)),
+            ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.undeclared(x)).or_else(|| whens.iter().find_map(|(w, r)| self.undeclared(w).or_else(|| self.undeclared(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.undeclared(x))),
             ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.undeclared(a)),
             _ => None,
         }
@@ -297,6 +301,7 @@ impl Checker<'_, '_> {
                     break;
                 }
                 self.constants(v, Then::Terminated);
+                self.op_types(v, Then::Terminated);
                 // NULL, which fits no type, into a NOT NULL variable (measured: SIMPLE_INTEGER := NULL).
                 if not_null && family_of(self.m, v).is_none() {
                     self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: Then::Terminated });
@@ -330,9 +335,21 @@ impl Checker<'_, '_> {
                 }
             }
             ExprKind::Unary(_, v) => self.constants(v, then),
-            ExprKind::Binary(_, a, b) => {
+            ExprKind::Binary { left: a, right: b, .. } => {
                 self.constants(a, then.clone());
                 self.constants(b, then);
+            }
+            ExprKind::Case { selector, whens, otherwise } => {
+                if let Some(x) = selector {
+                    self.constants(x, then.clone());
+                }
+                for (w, r) in whens {
+                    self.constants(w, then.clone());
+                    self.constants(r, then.clone());
+                }
+                if let Some(x) = otherwise {
+                    self.constants(x, then);
+                }
             }
             ExprKind::Call { arguments, .. } => {
                 for a in arguments {
@@ -340,6 +357,135 @@ impl Checker<'_, '_> {
                 }
             }
             ExprKind::IsNull { value, .. } => self.constants(value, then),
+            ExprKind::Between { value, low, high, .. } => {
+                self.constants(value, then.clone());
+                self.constants(low, then.clone());
+                self.constants(high, then);
+            }
+            ExprKind::Like { value, pattern, escape, .. } => {
+                self.constants(value, then.clone());
+                self.constants(pattern, then.clone());
+                if let Some(x) = escape {
+                    self.constants(x, then);
+                }
+            }
+            ExprKind::In { value, list, .. } => {
+                self.constants(value, then.clone());
+                for x in list {
+                    self.constants(x, then.clone());
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The types of the operands of operators, where the compiler knows them: PLS-00306 for
+    /// BOOLEAN where a number or text is wanted or the reverse (measured: TRUE = 1, 1 + TRUE).
+    /// The NULL literal fits any of them (measured: NULL AND FALSE is FALSE).
+    fn op_types(&mut self, e: &Expr, then: Then) {
+        match &e.kind {
+            ExprKind::Binary { op, left, right, op_at } => {
+                let (lf, rf) = (family_of(self.m, left), family_of(self.m, right));
+                let name = match op {
+                    Binary::Plus => "+",
+                    Binary::Minus => "-",
+                    Binary::Times => "*",
+                    Binary::Divide => "/",
+                    Binary::Power => "**",
+                    Binary::Modulo => "MOD",
+                    Binary::Concat => "||",
+                    Binary::Equal => "=",
+                    Binary::NotEqual => "<>",
+                    Binary::Less => "<",
+                    Binary::Greater => ">",
+                    Binary::LessEqual => "<=",
+                    Binary::GreaterEqual => ">=",
+                    Binary::And => "AND",
+                    Binary::Or => "OR",
+                };
+                let wrong = match op {
+                    Binary::And | Binary::Or => lf.is_some_and(|f| f != Family::Boolean) || rf.is_some_and(|f| f != Family::Boolean),
+                    Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual => {
+                        matches!((lf, rf), (Some(Family::Boolean), Some(f)) if f != Family::Boolean)
+                            || matches!((lf, rf), (Some(f), Some(Family::Boolean)) if f != Family::Boolean)
+                    }
+                    Binary::Concat => false,
+                    _ => matches!((lf, rf), (Some(Family::Boolean), _) | (_, Some(Family::Boolean))),
+                };
+                if wrong {
+                    self.errors.push(Compiled { at: *op_at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then: then.clone() });
+                }
+            }
+            ExprKind::Unary(op @ (Unary::Not | Unary::Plus | Unary::Minus), v) => {
+                let f = family_of(self.m, v);
+                let name = match op {
+                    Unary::Not => "NOT",
+                    Unary::Plus => "+",
+                    Unary::Minus => "-",
+                };
+                let wrong = match op {
+                    Unary::Not => f.is_some_and(|f| f != Family::Boolean),
+                    _ => f == Some(Family::Boolean),
+                };
+                if wrong {
+                    self.errors.push(Compiled { at: e.at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then: then.clone() });
+                }
+                self.op_types(v, then);
+            }
+            ExprKind::IsNull { value, .. } => self.op_types(value, then),
+            ExprKind::Between { value, low, high, .. } => {
+                let fs = [family_of(self.m, value), family_of(self.m, low), family_of(self.m, high)];
+                if fs.contains(&Some(Family::Boolean)) && fs.iter().any(|f| *f != Some(Family::Boolean)) {
+                    self.errors.push(Compiled { at: e.at, pls: 306, message: "wrong number or types of arguments in call to 'BETWEEN'".into(), then: then.clone() });
+                }
+                self.op_types(value, then.clone());
+                self.op_types(low, then.clone());
+                self.op_types(high, then);
+            }
+            ExprKind::In { value, list, .. } => {
+                let f = family_of(self.m, value);
+                for x in list {
+                    let g = family_of(self.m, x);
+                    if matches!((f, g), (Some(Family::Boolean), Some(h)) | (Some(h), Some(Family::Boolean)) if h != Family::Boolean) {
+                        self.errors.push(Compiled { at: e.at, pls: 306, message: "wrong number or types of arguments in call to 'IN'".into(), then: then.clone() });
+                        break;
+                    }
+                }
+                self.op_types(value, then.clone());
+                for x in list {
+                    self.op_types(x, then.clone());
+                }
+            }
+            ExprKind::Like { value, pattern, escape, .. } => {
+                self.op_types(value, then.clone());
+                self.op_types(pattern, then.clone());
+                if let Some(x) = escape {
+                    self.op_types(x, then);
+                }
+            }
+            ExprKind::Call { arguments, .. } => {
+                for a in arguments {
+                    self.op_types(a, then.clone());
+                }
+            }
+            ExprKind::Case { selector, whens, otherwise } => {
+                if let Some(x) = selector {
+                    self.op_types(x, then.clone());
+                }
+                for (w, r) in whens {
+                    if selector.is_none() {
+                        let f = family_of(self.m, w);
+                        if f.is_some_and(|f| f != Family::Boolean) {
+                            self.errors.push(Compiled { at: w.at, pls: 382, message: "expression is of wrong type".into(), then: then.clone() });
+                        }
+                    }
+                    self.op_types(w, then.clone());
+                    self.op_types(r, then.clone());
+                }
+                if let Some(x) = otherwise {
+                    self.op_types(x, then);
+                }
+            }
             _ => {}
         }
     }
@@ -355,6 +501,7 @@ impl Checker<'_, '_> {
                     return;
                 }
                 self.constants(value, Then::StatementIgnored(s.at));
+                self.op_types(value, Then::StatementIgnored(s.at));
                 if let ExprKind::Name(n) = &target.kind {
                     let v = self.m.variable(self.m.find(n).unwrap());
                     if v.constant {
@@ -448,6 +595,105 @@ fn to_pls_integer(n: &Number, wrap: bool, at: Pos) -> Done<i32> {
     }
 }
 
+/// A truth value of three-valued logic: `None` is NULL, which a NOT turns into itself.
+fn boolean(value: Option<bool>, not: bool) -> Value {
+    match value.map(|b| b != not) {
+        Some(b) => Value::Boolean(b),
+        None => Value::Null,
+    }
+}
+
+/// The order of two values which are not NULL, or why it is not done yet.
+fn order(x: &Value, y: &Value) -> Done<std::cmp::Ordering> {
+    use std::cmp::Ordering;
+    Ok(match (x, y) {
+        (Value::Number(a), Value::Number(b)) => a.cmp(b),
+        (Value::Number(a), Value::Integer(b, _)) => a.cmp(&Number::from_i32(*b)),
+        (Value::Integer(a, _), Value::Number(b)) => Number::from_i32(*a).cmp(b),
+        (Value::Integer(a, _), Value::Integer(b, _)) => a.cmp(b),
+        // TRUE is greater than FALSE (LR 23, BOOLEAN Comparisons, 3-39).
+        (Value::Boolean(a), Value::Boolean(b)) => a.cmp(b),
+        (x, y) if x.text_of().is_some() && y.text_of().is_some() => {
+            let (a, b) = (x.text_of().unwrap_or_default(), y.text_of().unwrap_or_default());
+            // Blank-padded when both are CHAR, which text literals are; nonpadded when one is
+            // a VARCHAR2 (LR 23, Value Comparisons, 4-24; SQL Language Reference 23, Text
+            // Literals, 2-62). The order is that of the binary values (LR 23, Character
+            // Comparisons, 3-39).
+            if matches!(x, Value::Char(_)) && matches!(y, Value::Char(_)) {
+                let n = a.len().max(b.len());
+                let byte = |s: &str, i: usize| s.as_bytes().get(i).copied().unwrap_or(b' ');
+                (0..n).map(|i| byte(a, i).cmp(&byte(b, i))).find(|o| *o != Ordering::Equal).unwrap_or(Ordering::Equal)
+            } else {
+                a.as_bytes().cmp(b.as_bytes())
+            }
+        }
+        _ => return Err(not_yet("a comparison between values which are not of one family (implicit conversions)")),
+    })
+}
+
+/// A comparison of two values: TRUE, FALSE, or NULL when one is NULL ("Any comparison with NULL
+/// returns NULL", LR 23, BOOLEAN Comparisons, 3-39).
+fn compare(op: Binary, x: &Value, y: &Value, _at: Pos) -> Done<Value> {
+    if x.is_null_like() || y.is_null_like() {
+        return Ok(Value::Null);
+    }
+    let o = order(x, y)?;
+    use std::cmp::Ordering::*;
+    Ok(Value::Boolean(match op {
+        Binary::Equal => o == Equal,
+        Binary::NotEqual => o != Equal,
+        Binary::Less => o == Less,
+        Binary::Greater => o == Greater,
+        Binary::LessEqual => o != Greater,
+        Binary::GreaterEqual => o != Less,
+        _ => return Err(Stop::Refused("a comparison operator which is not one".into())),
+    }))
+}
+
+/// LIKE: `%` is any characters, `_` one character, and the escape character before either is
+/// that character itself (LR 23, LIKE Operator, 3-33). Case-sensitive.
+fn like(text: &str, pattern: &str, escape: Option<char>) -> bool {
+    enum Token {
+        Any,
+        One,
+        Literal(char),
+    }
+    let mut tokens = Vec::new();
+    let p: Vec<char> = pattern.chars().collect();
+    let mut i = 0;
+    while i < p.len() {
+        let c = p[i];
+        if escape == Some(c) && i + 1 < p.len() {
+            tokens.push(Token::Literal(p[i + 1]));
+            i += 2;
+            continue;
+        }
+        tokens.push(match c {
+            '%' if escape != Some(c) => Token::Any,
+            '_' => Token::One,
+            _ => Token::Literal(c),
+        });
+        i += 1;
+    }
+    let t: Vec<char> = text.chars().collect();
+    let (n, m) = (t.len(), tokens.len());
+    let mut dp = vec![vec![false; m + 1]; n + 1];
+    dp[0][0] = true;
+    for j in 1..=m {
+        dp[0][j] = matches!(tokens[j - 1], Token::Any) && dp[0][j - 1];
+    }
+    for i in 1..=n {
+        for j in 1..=m {
+            dp[i][j] = match tokens[j - 1] {
+                Token::Any => dp[i][j - 1] || dp[i - 1][j],
+                Token::One => dp[i - 1][j - 1],
+                Token::Literal(c) => dp[i - 1][j - 1] && t[i - 1] == c,
+            };
+        }
+    }
+    dp[n][m]
+}
+
 /// A text for a variable of this size in bytes or characters, or ORA-06502 "character string buffer
 /// too small" (LR 23, 4-22).
 fn check_text(t: &str, size: u32, at: Pos) -> Done<()> {
@@ -467,8 +713,9 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             return Err(value_error(None, at));
         }
         // CHAR(5) := '' is five spaces, where CHAR(5) := NULL is NULL (measured).
-        if let (Type::Char { size, .. }, Value::Text(s)) = (to, &v) {
-            if s.is_empty() {
+        if let Type::Char { size, .. } = to {
+            let empty = matches!(&v, Value::Text(s) | Value::Char(s) if s.is_empty());
+            if empty {
                 return Ok(Value::Char(" ".repeat(*size as usize)));
             }
         }
@@ -538,7 +785,9 @@ impl Machine<'_> {
                     Value::Number(if v.literal_underflow() { Number::ZERO } else { v })
                 }
             }
-            ExprKind::Text(t) => Value::Text(t.clone()),
+            // A text literal is a CHAR for comparisons (SQL Language Reference 23, Text Literals,
+            // 2-62): blank-padded against another CHAR, and not against a VARCHAR2.
+            ExprKind::Text(t) => Value::Char(t.clone()),
             ExprKind::Boolean(b) => Value::Boolean(*b),
             ExprKind::Null => Value::Null,
             ExprKind::Name(n) => self.variable(self.find(n).ok_or_else(|| Stop::Refused("a name which is not declared".into()))?).value.clone(),
@@ -562,27 +811,136 @@ impl Machine<'_> {
                 v if v.is_null_like() => Value::Null,
                 _ => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
             },
-            ExprKind::Unary(Unary::Not, _) => return Err(not_yet("NOT")),
-            ExprKind::Binary(op, a, b) => {
-                let (x, y) = (self.value(a)?, self.value(b)?);
-                match op {
-                    // NULL is the empty text here; a CHAR keeps its blanks, and the result is a
-                    // VARCHAR2 (measured: 'x' || CHAR(5) 'ab' is 'xab   ', '' || '' is NULL).
-                    Binary::Concat => {
-                        let left = if x.is_null_like() { Some("") } else { x.text_of() };
-                        let right = if y.is_null_like() { Some("") } else { y.text_of() };
-                        match (left, right) {
-                            (Some(a), Some(b)) => Value::text(format!("{a}{b}")),
-                            _ => return Err(not_yet("|| with operands which are not both text")),
+            ExprKind::Unary(Unary::Not, v) => match self.truth(&self.value(v)?, e.at)? {
+                Some(b) => Value::Boolean(!b),
+                None => Value::Null,
+            },
+            ExprKind::Binary { op, left: a, right: b, .. } => match op {
+                // Table 3-4 of LR 23 (3-32): TRUE AND anything is that anything, FALSE AND
+                // anything is FALSE; TRUE OR anything is TRUE, FALSE OR anything is that
+                // anything; NULL with anything else is NULL. AND and OR stop when the left
+                // side decides (measured: FALSE AND (1/0 = 1) does not divide by zero).
+                Binary::And | Binary::Or => {
+                    let is_and = *op == Binary::And;
+                    let left = self.truth(&self.value(a)?, e.at)?;
+                    if left == Some(!is_and) {
+                        return Ok(Value::Boolean(!is_and));
+                    }
+                    let right = self.truth(&self.value(b)?, e.at)?;
+                    if right == Some(!is_and) {
+                        return Ok(Value::Boolean(!is_and));
+                    }
+                    if left == Some(is_and) && right == Some(is_and) {
+                        return Ok(Value::Boolean(is_and));
+                    }
+                    Value::Null
+                }
+                // NULL is the empty text here; a CHAR keeps its blanks, and the result is a
+                // VARCHAR2 (measured: 'x' || CHAR(5) 'ab' is 'xab   ', '' || '' is NULL).
+                Binary::Concat => {
+                    let (x, y) = (self.value(a)?, self.value(b)?);
+                    let left = if x.is_null_like() { Some("") } else { x.text_of() };
+                    let right = if y.is_null_like() { Some("") } else { y.text_of() };
+                    match (left, right) {
+                        (Some(a), Some(b)) => Value::text(format!("{a}{b}")),
+                        _ => return Err(not_yet("|| with operands which are not both text")),
+                    }
+                }
+                Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide | Binary::Modulo | Binary::Power => {
+                    let (x, y) = (self.value(a)?, self.value(b)?);
+                    if x.is_null_like() || y.is_null_like() {
+                        return Ok(Value::Null);
+                    }
+                    arithmetic(*op, x, y, e.at)?
+                }
+                Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual => {
+                    let (x, y) = (self.value(a)?, self.value(b)?);
+                    compare(*op, &x, &y, e.at)?
+                }
+            },
+            // a BETWEEN b AND c is a >= b AND a <= c (LR 23, BETWEEN Operator, 3-35);
+            // NULL of any of them gives NULL, as the truth table does.
+            ExprKind::Between { value, low, high, not } => {
+                let v = self.value(value)?;
+                let (lo, hi) = (self.value(low)?, self.value(high)?);
+                let ge = compare(Binary::GreaterEqual, &v, &lo, e.at)?;
+                let le = compare(Binary::LessEqual, &v, &hi, e.at)?;
+                let result = match (&ge, &le) {
+                    (Value::Boolean(false), _) | (_, Value::Boolean(false)) => Some(false),
+                    (Value::Boolean(true), Value::Boolean(true)) => Some(true),
+                    _ => None,
+                };
+                boolean(result, *not)
+            }
+            ExprKind::Like { value, pattern, escape, not } => {
+                let v = self.value(value)?;
+                let p = self.value(pattern)?;
+                let esc = match escape {
+                    Some(x) => match self.value(x)? {
+                        x if x.is_null_like() => return Ok(Value::Null),
+                        x => match x.text_of().map(|s| s.chars().collect::<Vec<_>>()) {
+                            Some(c) if c.len() == 1 => Some(c[0]),
+                            _ => return Err(not_yet("ESCAPE which is not one character")),
+                        },
+                    },
+                    None => None,
+                };
+                if v.is_null_like() || p.is_null_like() {
+                    return Ok(Value::Null);
+                }
+                match (v.text_of(), p.text_of()) {
+                    (Some(t), Some(pat)) => boolean(Some(like(t, pat, esc)), *not),
+                    _ => return Err(not_yet("LIKE on operands which are not text")),
+                }
+            }
+            // x IN (a, b, c) is x = a OR x = b OR x = c (LR 23, IN Operator, 3-36).
+            ExprKind::In { value, list, not } => {
+                let v = self.value(value)?;
+                let mut result = Some(false);
+                for x in list {
+                    let y = self.value(x)?;
+                    match compare(Binary::Equal, &v, &y, e.at)? {
+                        Value::Boolean(true) => {
+                            result = Some(true);
+                            break;
+                        }
+                        Value::Null => result = None,
+                        _ => {}
+                    }
+                }
+                boolean(result, *not)
+            }
+            // CASE Expression (LR 23, ch. 14): the WHENs in order; the selector is evaluated once,
+            // and a WHEN which is TRUE gives its result; NULL is not TRUE.
+            ExprKind::Case { selector, whens, otherwise } => {
+                let mut chosen: Option<&Expr> = None;
+                match selector {
+                    Some(sel) => {
+                        let s = self.value(sel)?;
+                        for (when, result) in whens {
+                            let w = self.value(when)?;
+                            if compare(Binary::Equal, &s, &w, when.at)? == Value::Boolean(true) {
+                                chosen = Some(result);
+                                break;
+                            }
                         }
                     }
-                    Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide | Binary::Modulo | Binary::Power => {
-                        if x.is_null_like() || y.is_null_like() {
-                            return Ok(Value::Null);
+                    None => {
+                        for (when, result) in whens {
+                            let cond = self.value(when)?;
+                            if self.truth(&cond, when.at)? == Some(true) {
+                                chosen = Some(result);
+                                break;
+                            }
                         }
-                        arithmetic(*op, x, y, e.at)?
                     }
-                    _ => return Err(not_yet(&format!("the operator {op:?}"))),
+                }
+                match chosen {
+                    Some(r) => self.value(r)?,
+                    None => match otherwise {
+                        Some(r) => self.value(r)?,
+                        None => Value::Null,
+                    },
                 }
             }
             ExprKind::Call { name, arguments } if name.len() == 1 && name[0].text == "MOD" && arguments.len() == 2 => {
@@ -594,6 +952,15 @@ impl Machine<'_> {
             }
             ExprKind::Call { .. } => return Err(not_yet("calls of functions")),
         })
+    }
+
+    /// TRUE, FALSE, or None for NULL of a value where a condition is wanted.
+    fn truth(&self, v: &Value, _at: Pos) -> Done<Option<bool>> {
+        match v {
+            Value::Boolean(b) => Ok(Some(*b)),
+            v if v.is_null_like() => Ok(None),
+            _ => Err(not_yet("a value which is not BOOLEAN where a condition is")),
+        }
     }
 
     fn place(&self, target: &Expr) -> Done<Place> {
@@ -617,7 +984,10 @@ impl Machine<'_> {
             let data_type = data_type(t)?;
             let not_null = *not_null || data_type.not_null();
             let v = match value {
-                Some(e) => fitted(self.value(e)?, &data_type, not_null, name.at)?,
+                Some(e) => fitted(self.value(e)?, &data_type, not_null, name.at).map_err(|err| match err {
+                    Stop::Refused(why) => Stop::Refused(format!("{why} (line {}, column {})", name.at.line, name.at.column)),
+                    other => other,
+                })?,
                 None => Value::Null,
             };
             self.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null });
@@ -629,6 +999,14 @@ impl Machine<'_> {
     }
 
     fn statement(&mut self, s: &Statement) -> Done<()> {
+        // A refusal tells where it was, which the cases of the interpreter show.
+        self.statement_at(s).map_err(|e| match e {
+            Stop::Refused(why) => Stop::Refused(format!("{why} (line {}, column {})", s.at.line, s.at.column)),
+            other => other,
+        })
+    }
+
+    fn statement_at(&mut self, s: &Statement) -> Done<()> {
         match &s.kind {
             StatementKind::Null => Ok(()),
             StatementKind::Block(b) => self.block(b),

@@ -71,7 +71,7 @@ impl Value {
 
     /// NULL, or the empty literal '', which is NULL in every context but a CHAR.
     pub fn is_null_like(&self) -> bool {
-        matches!(self, Value::Null) || matches!(self, Value::Text(s) if s.is_empty())
+        matches!(self, Value::Null) || matches!(self, Value::Text(s) | Value::Char(s) if s.is_empty())
     }
 
     /// The text of a value which is of the TEXT family.
