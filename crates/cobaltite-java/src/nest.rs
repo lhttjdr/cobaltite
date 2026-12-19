@@ -291,6 +291,15 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
             End::Leave { .. } | End::Stop | End::Debug { .. } => {}
         }
     }
+    let mut shift = |p: &Place| {
+        let mut q = p.clone();
+        f(&mut q);
+        q
+    };
+    for c in &mut p.cursors {
+        *c = c.map(&mut shift);
+    }
+    p.sql_area = p.sql_area.map(&mut shift);
 }
 
 fn operation(o: &mut Operation, f: Change) {
@@ -368,9 +377,14 @@ fn operation(o: &mut Operation, f: Change) {
         Operation::Start { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } => {}
         Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. } => {}
         Operation::Return { .. } => {}
-        // Not supported: they are refused when their statements are translated, and
-        // a program with a CD before that.
-        Operation::Sql(_) => {}
+        Operation::Sql(s) => {
+            let mapped = s.map(&mut |p| {
+                let mut q = p.clone();
+                f(&mut q);
+                q
+            });
+            **s = mapped;
+        }
         Operation::Point { to, at } => {
             to.iter_mut().for_each(|p| place(p, f));
             address(at, f);

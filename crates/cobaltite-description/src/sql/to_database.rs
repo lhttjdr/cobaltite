@@ -2,7 +2,7 @@
 //! rest is done as with the answers of a description of the input: one for each statement, and
 //! for each FETCH the rows which it fetched.
 
-use super::database::{bound, state_of_ora, Answered, Bind, Failed, Scroll};
+use super::database::{bound, state_of_ora, Answered, Bind, Database, Failed, Scroll};
 use super::*;
 use crate::ItemName;
 
@@ -35,14 +35,40 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some()) {
             return refuse("handles");
         }
-        // Host tables: those of FETCH, which gets as many rows as they have, are done (G 7-4, 7-7).
+        // Host tables: those of FETCH, which gets as many rows as they have, are done (G 7-5, 7-6).
         let fetches_tables = matches!(s.action, SqlAction::Fetch { is_rowset: false, .. })
             && s.uses.iter().all(|h| h.occurs.is_none())
             && !s.into.is_empty()
             && s.into.iter().all(|h| h.occurs.is_some());
-        if !fetches_tables && (s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some())) {
-            return refuse("host tables other than those of FETCH");
+        // Those of SELECT INTO, which gets as many rows as they have (7-5), and of INSERT, UPDATE,
+        // DELETE and MERGE, which are executed once for all their elements (7-9 to 7-12).
+        let has_tables = s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
+        let dml = |t: &str| words(t).first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
+        let selects_tables = matches!(s.action, SqlAction::Execute)
+            && !s.into.is_empty()
+            && s.into.iter().all(|h| h.occurs.is_some())
+            && s.uses.iter().all(|h| h.occurs.is_none())
+            && words(&s.text).first().is_some_and(|w| w == "SELECT");
+        let changes_tables = s.into.is_empty()
+            && match &s.action {
+                SqlAction::Execute => dml(without_for(&s.text)),
+                SqlAction::ExecutePrepared { .. } => other.is_some_and(dml),
+                _ => false,
+            };
+        if has_tables && !fetches_tables && !selects_tables && !changes_tables {
+            return refuse("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE and MERGE");
         }
+        // The rows of INSERT, UPDATE, DELETE and MERGE with tables: as many as `answered` took the
+        // values of, one for each element; a scalar is the same in each (7-10).
+        let table_rows = match changes_tables && has_tables {
+            true => Some(self.row_count(s, None)? as usize),
+            false => None,
+        };
+        // How many rows SELECT INTO tables can take: the smallest table (7-5, 7-7).
+        let select_rows = match selects_tables {
+            true => Some(self.row_count(s, None)? as usize),
+            false => None,
+        };
         // EXEC SQL VAR: what INTO gets goes through the external datatype as with an answer
         // (G 4-34 to 4-38). What is sent is its text or its number, which is what the database
         // takes of the characters and numbers of DISPLAY, DECIMAL and the others; not the bytes
@@ -67,10 +93,24 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (SqlAction::Open { .. }, Some(Query::Text { uses, .. })) if s.uses.is_empty() => uses.iter().collect(),
             _ => s.uses.iter().collect(),
         };
-        if hosts.len() != values.len() {
-            return refuse("host variables which are not one for one with their values");
-        }
-        let binds: Vec<Bind> = hosts.iter().zip(values).map(|(h, (_, v))| Bind { value: v.clone(), number: self.is_number(h) }).collect();
+        // For each row, the binds of the host variables: a table has a value for each row, in its
+        // order, and a scalar one for all.
+        let rows_of_binds: Vec<Vec<Bind>> = {
+            let n = table_rows.unwrap_or(1);
+            let each = |h: &Host<M::Place>| if table_rows.is_some() && h.occurs.is_some() { n } else { 1 };
+            if hosts.iter().map(|h| each(h)).sum::<usize>() != values.len() {
+                return refuse("host variables which are not one for one with their values");
+            }
+            let mut at = 0;
+            let mut columns = Vec::new();
+            for h in &hosts {
+                let k = each(h);
+                columns.push(values[at..at + k].iter().map(|(_, v)| Bind { value: v.clone(), number: self.is_number(h) }).collect::<Vec<_>>());
+                at += k;
+            }
+            (0..n).map(|r| columns.iter().map(|c| c[if c.len() == 1 { 0 } else { r }].clone()).collect()).collect()
+        };
+        let binds: Vec<Bind> = rows_of_binds[0].clone();
         // The text for the database, and for each of its bind variables which host variable it is.
         // Those of a static statement go by their names; those of dynamic SQL by their places, one
         // for each host variable of USING.
@@ -89,6 +129,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         };
         let chosen = |at: &[usize]| -> Vec<Bind> { at.iter().map(|&i| binds[i].clone()).collect() };
+        let chosen_rows = |at: &[usize]| -> Vec<Vec<Bind>> { rows_of_binds.iter().map(|r| at.iter().map(|&i| r[i].clone()).collect()).collect() };
         // What a block of PL/SQL gave back, for the host variables: NULL is `None` (6-2, 14-30).
         let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
             let mut sets = Vec::new();
@@ -223,22 +264,35 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     };
                 }
                 let (t, at) = to_bind(&s.text)?;
-                // One more row than it can take, to tell whether there are too many.
-                let rows = db.open(SELECTED, &t, &chosen(&at), false).and_then(|()| db.fetch(SELECTED, 2));
+                // As many rows as it can take, a row or as many as the smallest table has (7-5), and
+                // one more, to tell whether there are too many.
+                let most = select_rows.unwrap_or(1);
+                let rows = db.open(SELECTED, &t, &chosen(&at), false).and_then(|()| db.fetch(SELECTED, most + 1));
                 let _ = db.close(SELECTED);
-                rows.map(|mut rows| match rows.len() {
-                    0 | 1 => Answer::of_database(Some(rows), Vec::new(), Ending::default()),
-                    // SELECT_ERROR=NO: the row which the database gave first (14-40).
+                let rows = match rows {
+                    Ok(rows) => rows,
+                    Err(e) => return finish(Err(e), &text),
+                };
+                match rows.len() {
+                    // Without tables: no row is NOT FOUND, which `answered` makes of no rows.
+                    0 if select_rows.is_none() => Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default())),
+                    // No row is NOT FOUND, with tables as without them.
+                    0 if select_rows.is_some() => Ok(Answer::of_database(Some(rows), Vec::new(), Ending { code: nothing_found, ..Ending::default() })),
+                    n if n <= most && (n == most || select_rows.is_none()) => Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default())),
+                    // Fewer rows than the tables have: what SQLLIB gives then no guide tells.
+                    n if n < most => return wrong(format!("{}: {text}", fewer_rows(n, most))),
+                    // SELECT_ERROR=NO: the rows which the database gave first (14-40).
                     _ if !select_error => {
-                        rows.truncate(1);
-                        Answer::of_database(Some(rows), Vec::new(), Ending::default())
+                        let mut rows = rows;
+                        rows.truncate(most);
+                        Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default()))
                     }
-                    // SQL-02112, SQLSTATE 21000 (Table 8-4; SELECT_ERROR, 14-40).
-                    _ => Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() }),
-                })
+                    // SQL-02112, SQLSTATE 21000 (Table 8-4; SELECT_ERROR, 14-40; 7-5).
+                    _ => Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() })),
+                }
             }
             SqlAction::Execute => {
-                let (mut t, at) = to_bind(&s.text)?;
+                let (mut t, at) = to_bind(without_for(&s.text))?;
                 let mut given = chosen(&at);
                 // CURRENT OF is the row which the cursor fetched last (G 4-6, 5-12): the ROWID
                 // which its FETCH got. "If no fetch has been done or if the cursor is not open,
@@ -246,6 +300,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // of SQLLIB, SQL-02118 "Invalid row for a WHERE CURRENT OF operation" (Database
                 // Error Messages; a FETCH which found no row leaves none either), SQLSTATE 24000
                 // (Table 8-4).
+                if table_rows.is_some() {
+                    // "You cannot use host tables with the CURRENT OF clause" (7-5).
+                    if current_of(&t).is_some() {
+                        return wrong(format!("not allowed: host tables with CURRENT OF (Pro*COBOL Programmer's Guide 10.2, 7-5): {text}"));
+                    }
+                    let first = words(&t).into_iter().next().unwrap_or_default();
+                    return finish(many(&mut **db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
+                }
                 if let Some((from, to, name)) = current_of(&t) {
                     let open = self.session.open.iter().find(|(k, o)| k.0 == source && k.1.eq_ignore_ascii_case(&name) && o.ended_by.is_none());
                     let Some(rowid) = open.and_then(|(k, _)| self.session.current_rows.get(k)) else {
@@ -309,6 +371,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Prepare { .. } => Ok(done(None)),
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => {
                 let (t, at) = to_bind(other.unwrap_or_default())?;
+                if table_rows.is_some() {
+                    let first = words(&t).into_iter().next().unwrap_or_default();
+                    return finish(many(&mut **db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
+                }
                 let mut given = chosen(&at);
                 match db.execute(&t, &mut given) {
                     Err(e) => Err(e),
@@ -403,14 +469,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             _ => return refuse("this statement"),
         };
-        match answered {
-            Ok(a) => Ok(a),
-            Err(Failed::Refused(why)) => wrong(format!("{why}: {text}")),
-            Err(Failed::Database { code, message }) => {
-                let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
-                Ok(Answer::of_database(None, Vec::new(), ending))
-            }
-        }
+        finish(answered, &text)
     }
 
     fn is_number(&self, h: &Host<M::Place>) -> bool {
@@ -425,6 +484,64 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 fn done(rows: Option<u64>) -> Answer {
     let rows = rows.map(|n| i32::try_from(n).unwrap_or(i32::MAX));
     Answer::of_database(None, Vec::new(), Ending { rows, ..Ending::default() })
+}
+
+/// The text of a statement without `FOR :n` or `FOR n` before it, which tells how many elements
+/// of its tables it is for (Pro*COBOL Programmer's Guide 10.2, 7-12) and is not for the
+/// database.
+fn without_for(text: &str) -> &str {
+    let t = text.trim_start();
+    let Some(rest) = t.get(..3).filter(|w| w.eq_ignore_ascii_case("FOR")).map(|_| &t[3..]) else { return text };
+    if !rest.starts_with(char::is_whitespace) {
+        return text;
+    }
+    let rest = rest.trim_start();
+    let end = rest.char_indices().skip(1).find(|&(_, c)| !(c.is_alphanumeric() || matches!(c, '-' | '_' | '$' | '#'))).map_or(rest.len(), |(i, _)| i);
+    match rest.starts_with(':') || rest.starts_with(|c: char| c.is_ascii_digit()) {
+        true => rest[end..].trim_start(),
+        false => text,
+    }
+}
+
+/// What the database gave, as an answer: an error of the database is its SQLCODE, SQLSTATE and
+/// message; one which is not supported stops the run.
+fn finish(answered: Answered<Answer>, text: &str) -> Done<Answer> {
+    match answered {
+        Ok(a) => Ok(a),
+        Err(Failed::Refused(why)) => wrong(format!("{why}: {text}")),
+        Err(Failed::Database { code, message }) => {
+            let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
+            Ok(Answer::of_database(None, Vec::new(), ending))
+        }
+    }
+}
+
+/// SELECT INTO host tables which found fewer rows than the smallest table has, but some. FETCH
+/// then is NOT FOUND, "The end of the active set is reached" (Pro*COBOL Programmer's Guide 10.2,
+/// 7-6; Pro*C/C++ Programmer's Guide 19c, 8.4.3); for SELECT INTO no guide tells what SQLLIB
+/// gives, and the answers ask for its `sqlcode` too (see `several_rows`).
+fn fewer_rows(n: usize, most: usize) -> String {
+    format!(
+        "not supported: SELECT INTO host tables of {most} rows which finds {n}, as no guide tells what Pro*COBOL gives then \
+         (Pro*COBOL Programmer's Guide 8.1.5 to 26, \"Selecting into Tables\", 10.2, 7-5; Pro*C/C++ Programmer's Guide \
+         19c, 8.4; OCI Programmer's Guide 19c, OCIStmtExecute)"
+    )
+}
+
+/// INSERT, UPDATE, DELETE or MERGE with host tables, executed once for all `rows` (Pro*COBOL
+/// Programmer's Guide 10.2, 7-9 to 7-12): SQLERRD(3) has the rows which it processed, also those
+/// before the row which stopped it with an error, as "Processing stops at the row that caused the
+/// error, so SQLERRD(3) gives the number of rows processed successfully" (7-6).
+fn many(db: &mut dyn Database, t: &str, rows: &[Vec<Bind>], first: &str, not_found: i32, mode: Option<Mode>) -> Answered<Answer> {
+    let (n, done) = db.execute_many(t, rows);
+    match done {
+        Ok(()) => Ok(changed(first, n, not_found, mode)),
+        Err(Failed::Database { code, message }) => {
+            let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), rows: i32::try_from(n).ok(), ..Ending::default() };
+            Ok(Answer::of_database(None, Vec::new(), ending))
+        }
+        Err(e) => Err(e),
+    }
 }
 
 /// It ended well, with the rows which INSERT, UPDATE, DELETE or MERGE changed, `first` the first
@@ -591,5 +708,16 @@ mod tests {
         // A host variable whose name has AT in it is no AT.
         assert_eq!(connect_at("CONNECT :AT-USER IDENTIFIED BY :PWD-AT USING :S"), None);
         assert_eq!(connect_at("CONNECT :USR-PWD"), None);
+    }
+
+    /// FOR of a statement with host tables is not for the database (Pro*COBOL Programmer's Guide
+    /// 10.2, 7-12).
+    #[test]
+    fn for_of_host_tables() {
+        assert_eq!(without_for("FOR :N INSERT INTO T VALUES (:A)"), "INSERT INTO T VALUES (:A)");
+        assert_eq!(without_for("for :ROW-COUNT delete from T where K = :K"), "delete from T where K = :K");
+        assert_eq!(without_for("FOR 3 UPDATE T SET A = :A"), "UPDATE T SET A = :A");
+        assert_eq!(without_for("INSERT INTO FORMS VALUES (:A)"), "INSERT INTO FORMS VALUES (:A)");
+        assert_eq!(without_for("FORALL"), "FORALL");
     }
 }

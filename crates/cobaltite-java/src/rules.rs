@@ -55,8 +55,22 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
     if rules.precision == Precision::Limited31 {
         add(&start, "computing", "arithmetic", "limited-31");
     }
+    // The SQLDA of Db2 and of Oracle Method 4 is read and set by EXEC SQL with all the bits of its
+    // binary words (`number` and `place` in sql.rs of cobaltite-ir), which `CobolSql` does too; with
+    // BINARY cut to its picture the program itself sees those items as any other.
+    let mut of_sql: Vec<*const ir::Place> = Vec::new();
+    if rules.cuts_binaries {
+        let mut add = |q: &ir::Place| of_sql.push(q as *const ir::Place);
+        for (o, _) in p.blocks.iter().flat_map(|b| &b.operations) {
+            if let Operation::Sql(s) = o {
+                s.each_place(&mut add);
+            }
+        }
+        p.cursors.iter().for_each(|c| c.each_place(&mut add));
+    }
     for place in crate::data::places(p) {
-        if matches!(&*place.kind, Kind::Number(n) if n.repr == Repr::WholeBinary) {
+        let is_of_sql = of_sql.contains(&(place as *const ir::Place));
+        if matches!(&*place.kind, Kind::Number(n) if n.repr == Repr::WholeBinary) && !is_of_sql {
             add(&start, &place.name, "binary", "bytes");
         }
         if matches!(&*place.kind, Kind::Floating(_)) && !has_floats(rules) && !has_hexadecimal_floats(rules) {

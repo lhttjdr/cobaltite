@@ -71,6 +71,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 ### 進み具合
 
 - 11.0：書き写したもの、628 のうち 628（100%、2026-12-17）、テストの出力どおり。
+- 12.0：`lists/b12.tsv` の 7 つの画像を加えて 635 のうち 635（2026-12-19）。まだ突き合わせていないものは [注 4](#micro-focus-12) にあります。
 - Visual COBOL と Enterprise Developer 3.0 から 10.0 だけにある構文図（一覧は `lists/old.tsv`、そのうち構文は 338）も、それぞれの版とともに書き写し、仕様が各レベルの構文を示すようにしました：338 のうち 338（100%、2026-12-17）、テストの出力どおり。そのうち 5 は 11.0 の同じ図と同じく `run-time` です：3.0 と 4.0 の `NUMVAL` と `NUMVAL-C` の引数（lrpdf735、lrpdf736、lrpdf738、lrpdf739）は 11.0 のものと同じで、`CONTROL` 句の項目（lrpdf510）は 5.0 以降より語が少なく、色は整数だけです。
 - 1 回目に数えた 442 の図は突き合わせ終わりました。
 
@@ -670,8 +671,42 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 
 - `::` による修飾（9.0）は、構文解析ではなく解析が報告します（`crates/cobaltite-interp/tests/micro_focus.rs` の `qualification_with_colons`）。
 - 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](#micro-focus-diagrams)に挙げるほかの構文、および 10.0 と 11.0 にページのないパラメーター化セクション）は、レベル 23 と 24（`MF:10.0`、`MF:11.0`、`MF`）で報告します：文法の印 `MF<23` によるか、読み飛ばしたテキストとしてです。
-- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです。リリースノートしかない 12.0 も同じです。
+- 3.0 ããåã®è¨èªãªãã¡ã¬ã³ã¹ã¯ä¸é¨ãããªããæ§æå³ããã¹ã¦ç»åã§ãï¼[ä¸è¨](#micro-focus-diagrams)ãåç§ï¼ãã¬ãã« 19 ããåã¯äºç´èªãå¤æ´ä¸è¦§ï¼ä¸è¨ï¼ãææ³ã®å°ã«å¾ããå³æ ¼ã¢ã¼ãã¯ãããã®ã¬ãã«ã§ã¯ â ã®ã¾ã¾ã§ãã12.0 ã â ã§ãï¼[ä¸](#micro-focus-12) ãåç§ã
 - すべてのレベルで：`FLAG"BS2000"`、`"MVS"`、`"SAA"` を `FLAGAS"S"` または `"E"` と使うと、それを表すアイコンがないため拒否し、`FLAGCD` も拒否します。
+
+<a id="micro-focus-12"></a>
+
+### Visual COBOL 12.0
+
+12.0 のレベルは 11.0 と同じ 24 なので、厳格モードは両者を区別できず、そのレベルではどちらかが描くものを受け付けます。構文図の一部をまだ突き合わせていないため、◐ のままです。
+
+英語の言語リファレンスを 11.0 のものと比べた方法（571 の画像それぞれの `data-hash` による）：
+
+- 556 は 11.0 とバイト単位で同じです。6 は新しく、5 は変わり、2 はなくなりました。
+- 432 の仕様の版に 12.0 を加えました。12.0 の画像が 11.0 と同じで、仕様が書き写した日本語の画像と同じ大きさのものです。
+- 新しい図と変わった図の 11 には 12.0 の仕様があります（`@12.0`。新しい名前の 7 つの画像は `lists/b12.tsv`）。
+
+文法がレベル 24 で受け付け、それより前のレベルで報告するもの：
+
+- SET の書き方 24 と 25：`UP BY` と `DOWN BY` を伴う `SET LENGTH OF` と `SET SIZE OF`。
+- 制御リテラル：エスケープ シーケンスを含む `C"..."` または `c'...'`。
+- `ENTRY` の書き方 2 の作用対象の後の `CONSTANT`。
+- `CALL` の作用対象の後の `AS FIXED LENGTH`。
+- argument-2 と argument-3 を伴う `ULENGTH`。
+- JSON GENERATE の `COUNT BYTES IN` と `COUNT CHARACTERS IN`。
+
+ほかに変わったもの：
+
+- JSON GENERATE と JSON PARSE の `INDICATING`、`IGNORING`、JSON `NULL` は、これまで Micro Focus では拒否していましたが、レベル 24 から受け付けます。11.0 で入り（11.0 のリリースノートの「They now also have NULL support」）、11.0 と 12.0 の英語のページが描いています。
+- 12.0 の修飾の書き方 6 は 9.0 の書き方 5 の `::` と同じで、ENT の印も付きます。
+- GROUP-USAGE は、6.0 から 11.0 の日本語のページと同じに描かれています。
+- 11.0 にない ENT の印を 12.0 が付けた構文（手続き部の見出しの `OPTIONAL`、`CALL` の `OMITTED`、`::`、`TYPE TO`、`VOLATILE`）では、`FLAG"ENTCOBOL"` はレベル 24 で 12.0 に従います。それを描く 11.0 の仕様は、その文を `known:` 行に挙げています。
+- 12.0 が `CALL` で ROCKET の枠に入れた `LENGTH OF` の後のリテラルは、すべてのレベルで方言 MF のものです（HRLHLHCLANU020）。`FLAG` はそれを報告します。
+
+まだ突き合わせていないもの（docs/todo.md）：
+
+- 11.0 の英語のページにあって日本語のページにない 18 の構文図：JSON PARSE とその指定、ポインターの `::` と `DATA ... AT`、MOVE の書き方 3、`SET SIZE OF ... TO`、OCCURS の書き方 4 など。
+- 大きさが 11.0 の日本語の画像と違う 12.0 の 82 の画像。それぞれをその仕様と突き合わせます。
 
 ### 変更一覧による
 
@@ -931,6 +966,56 @@ Trusted Oracle の擬似列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide の
 
 9.0 から 23 までの文はそれ以前と同じです（各版のガイドの付録 E）。プリコンパイラが Oracle のものでなければ、方言にかかわらずその疑似型を報告します。
 
+### JSON_VALUE、JSON_QUERY、JSON_EXISTS の句
+
+この 3 つの関数には文法の規則があるので、各句はそれを最初に載せたリリースの SQL Language Reference によって報告します。関数そのものは 12.1 で入りました（その SQL Language Reference の 7-162、7-147、6-24）。`JSON_VALUE` と `JSON_QUERY` は句があるときだけ報告します。句のない呼出しはユーザー関数かもしれないからです（テスト `oracle_sql_of_pro_cobol`）。
+
+- 12.2：`JSON_VALUE` と `JSON_QUERY` の `ON EMPTY`、`EMPTY ARRAY` と `EMPTY OBJECT`、`JSON_EXISTS` の `PASSING`、戻り型 `DATE`、`TIMESTAMP`、`SDO_GEOMETRY`（7-176、7-161、6-33）。
+- 18：`JSON_VALUE` の戻り型 `CLOB`、`JSON_QUERY` の `CLOB` と `BLOB`、`VARCHAR2` のサイズ中の `TRUNCATE`（7-173、7-158）。
+- 19：`JSON_VALUE` のオブジェクト型の戻り値と `ON MISMATCH`、`JSON_EXISTS` の `ON EMPTY`（19c の 180 ページと 26 ページ）。
+- 20：`ALLOW` と `DISALLOW SCALARS`、`TRUNCATE TIME` と `PRESERVE TIME`（20c の 7-170、7-193）。
+- 21：`ALLOW` と `DISALLOW BOOLEAN TO NUMBER`、サイズの後の `TRUNCATE`、`JSON_QUERY` の `ON MISMATCH`（7-190、7-167）。
+- 23：`TYPE (STRICT | LAX)`、`KEEP` と `OMIT QUOTES`、`JSON_VALUE` の戻り型 `BOOLEAN`、`JSON_QUERY` の戻り型 `JSON` と `VECTOR` および `PASSING`（23ai の 229 ページと 195 ページ）。
+
+ほかの SQL/JSON 関数は、引き続き呼出しの形で報告します（[input.md](input.md#procobol-における-oracle-独自の-sql)）。
+
+<a id="blocks-of-plsql-by-version"></a>
+
+### バージョンごとの PL/SQL ブロック
+
+`EXEC SQL EXECUTE` のブロックでは、厳格モードは後のリリースの PL/SQL で入ったものを報告し、どのバージョンでも無名ブロックに書けないものを報告します（テスト `versions_of_pro_cobol`）。ページは各書の「What's New」または本文のもので、10.2 までは PL/SQL User's Guide and Reference、11.1 からは PL/SQL Language Reference です。
+
+どのバージョンでも無名ブロックに書けないもの（PL/SQL Language Reference 26、断りがなければ第 14 章。`EXECUTE` のブロックのサブプログラムはすべてネストしたものです）：
+
+- `PIPELINED`（137 ページ）、`PARALLEL_ENABLE`（134）、`RESULT_CACHE`（153）。
+- `ACCESSIBLE BY`、`DEFAULT COLLATION`、`AUTHID`（第 9 章 3 ページ、141）。
+- コール仕様、`LANGUAGE`、`MLE`、`EXTERNAL`（26 ページ）。
+- `PRAGMA DEPRECATE`（58）、`RESTRICT_REFERENCES`（151）、`SERIALLY_REUSABLE`（164）、`SUPPRESSES_WARNING_6009`（180）。
+- ネストしたブロックの `PRAGMA AUTONOMOUS_TRANSACTION`（第 7 章 56 ページ、Example 7-45）。ブロック自身やネストしたサブプログラムでは書けます（11 ページ）。
+
+各リリースで入ったもの。それより前のバージョンで報告します：
+
+- 8.0：ネストした表と `VARRAY`（4-5）、LOB 型（2-19）、`NCHAR` と `NVARCHAR2`（2-17）。Pro\*COBOL 1.8 の PL/SQL 2.3 には `INDEX BY BINARY_INTEGER` の表しかありません。
+- 8.1.5：`EXECUTE IMMEDIATE`（11-58）、文字列に対する `OPEN FOR`（10-5）、`FORALL`（4-32）、`BULK COLLECT`（4-34）、`SQL%BULK_ROWCOUNT`（4-36）、`NOCOPY`（5-63）、`PRAGMA AUTONOMOUS_TRANSACTION`（5-53）。
+- 8.1.6：`EXECUTE IMMEDIATE` の `RETURNING INTO`（11-61）、`FETCH` の `LIMIT`（4-39）、`DETERMINISTIC`（7-6）。
+- 9.0：`CASE` 文と式（4-5、2-31）、`TIMESTAMP` と `INTERVAL`（3-15）、日時リテラル（2-9）、`EXTRACT`（3-21）、サイズの後の `CHAR` と `BYTE`（3-5）、`PIPE ROW`（8-35）、`SAVE EXCEPTIONS` と `SQL%BULK_EXCEPTIONS`（5-38）、`EXECUTE IMMEDIATE` の `BULK COLLECT`（11-12）、`MERGE`（13-117）。
+- 9.2：`INDEX BY PLS_INTEGER` と `VARCHAR2`（5-4、5-8）、`TREAT`（p. xxxi）、`INSERT` と `UPDATE` のレコード（5-61、5-62）。
+- 10.1：`INDICES OF` と `VALUES OF`（11-8）、`BINARY_FLOAT`、`BINARY_DOUBLE` とそのリテラル（3-3）、コレクションの比較（5-16）、`MULTISET UNION`、`INTERSECT`、`EXCEPT`（5-13）。
+- 10.2：条件付きコンパイル、`$IF`、`$ERROR`、`$$name`（2-31）。
+- 11.1：`CONTINUE`（13-31）、`PRAGMA INLINE`（13-73）、`SIMPLE_INTEGER`、`SIMPLE_FLOAT`、`SIMPLE_DOUBLE`（3-3）。
+- 12.1：`PRAGMA UDF`（13-115）。
+- 12.2：`PRAGMA COVERAGE`（13-46）、サイズとしての静的式（2-49）、句のある `JSON_VALUE`、`JSON_QUERY`、`JSON_EXISTS`。これらが PL/SQL の SQL 演算子になったのは 12.2 からです（p. xxxix、2-46）。
+- 18：修飾式のインデックス選択（5-18）。
+- 20：修飾式のイテレータ選択と `FOR` の拡張イテレータ（1.1.2、1.1.1）。
+- 21：修飾式の `OTHERS =>`（6-18）。
+- 23：`WHEN` の後の値のリストと宙づり述語（1-4、3-44）、`VECTOR`（4-15）。
+
+報告しないもの。テキストからはそれ以前の形と区別できないためです：
+
+- メソッド `EXTEND`、`TRIM`、`LIMIT`（8.0）：レコードのフィールドかもしれません。2.3 の表には `EXISTS`、`COUNT`、`FIRST`、`LAST`、`PRIOR`、`NEXT`、`DELETE` があり、ブロックのネストした表や `VARRAY` はブロック内で宣言されるので、宣言で報告されます。
+- `typemark(expr)` と `typemark()`（21）：呼出しです。
+- `IN` の後の単一の式（20）：カーソルか式です。
+
 <a id="note-19"></a>
 
 ## 注 19：OpenESQL
@@ -1018,6 +1103,12 @@ OpenESQL のキーワード（HRDBRHESQL14：自身の 130 個と ODBC の 239 �
 ### ほかのバージョン
 
 ほかのバージョンのページを 11.0 と比較しました：`reference/micro-focus` の Visual COBOL 3.0〜12.0 と Enterprise Developer 2.1〜12.0 の日本語と英語を、文ごとのページで比べています。バージョンは、その番号の両製品を指します。各構文図には同じように描かれているバージョンを書き、違う構文図にはそれぞれの仕様 `<id>@<versions>.ebnf` を設けました（22 個。Enterprise Developer にだけある 3 つの文、`ALLOCATE CURSOR`、`ASSOCIATE LOCATORS`、`CALL` の形式 2 を含めて全部で 87 個の仕様）。
+
+2026-12-19 の確認：
+
+- Enterprise Developer 2.2 の update 1 と update 2 は、すべての構文図を 2.2 と同じに描いています（ページの違いは HTML のヘッダー、本文の言語、例の引用符だけです）。
+- `PERSIST`（BKDBDBESQLS027）：Enterprise Developer 2.1〜2.3 は「構文は次のとおりです」（The syntax is:）の後に 1 行で `PERSIST cursor_name TO xml_destination` と書いています。`AT` のない 3.0 の文と同じで、仕様は `BKDBDBESQLS027a@2.1-3.0` になりました。
+- ホスト変数を `:row_count` と書くページと `:host_integer` と書くページ（HRDBRHESQL0F、0G、0H、10）、線が 1 文字長いページ（HRDBRHESQL11）は、構文が同じなので仕様は 1 つです。
 
 バージョンによる違い：
 

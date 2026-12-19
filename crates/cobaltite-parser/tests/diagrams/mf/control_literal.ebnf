@@ -1,0 +1,12 @@
+id: control_literal
+page: Control Literals, of the English pages of Visual COBOL 12.0 (8kfo6_Dgq24rHRNIhKKfRg)
+versions: 12.0
+place: procedure
+template: DISPLAY {}.
+icons: MF | the mark ROCKET over the page
+before: flagged | control literals are new in 12.0: the English pages of 11.0 have no page of them
+note: a control literal is one word, C or c with the quotes and the string, which may hold the escape sequences of Table 1 (\t, \0 and the others); the names stand for the two forms drawn.
+name: upper-form | C"A\tB"
+name: lower-form | c'A\0B'
+---
+{ upper-form | lower-form }

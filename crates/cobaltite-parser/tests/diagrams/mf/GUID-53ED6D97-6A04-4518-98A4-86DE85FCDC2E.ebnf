@@ -12,6 +12,8 @@ known: CALL ID1 USING BY VALUE ID8 ID8 | FLAG"ENTCOBOL" flagged | the box MF COB
 known: CALL ID1 USING BY REFERENCE ID4 BY VALUE ID8 ID8 | FLAG"COBOL370" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN
 known: CALL ID1 USING BY REFERENCE ID4 BY VALUE ID8 ID8 | FLAG"OS390" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN
 known: CALL ID1 USING BY REFERENCE ID4 BY VALUE ID8 ID8 | FLAG"ENTCOBOL" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN
+known: CALL ID1 USING BY REFERENCE OMITTED | FLAG"ENTCOBOL" flagged | 12.0 boxes OMITTED ENT as well (GUID-53ED6D97@12.0), whose level is that of 11.0, and FLAG at that level follows the later drawing
+known: CALL ID1 USING BY REFERENCE ID4 OMITTED | FLAG"ENTCOBOL" flagged | the same
 ---
 CALL <MF: [ mnemonic-name ]> { identifier-1 | literal-1 | <MF COB370: procedure-pointer-1> }
 [ USING { BY REFERENCE { identifier-4 | <MF: literal-3> | <VSC2 MF: ADDRESS OF identifier-5> | <MF: OMITTED> } ...

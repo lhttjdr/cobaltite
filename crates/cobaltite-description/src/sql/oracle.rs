@@ -120,6 +120,31 @@ impl Database for Oracle {
         statement.row_count().map_err(failed)
     }
 
+    fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
+        let c = match self.connection() {
+            Ok(c) => c,
+            Err(e) => return (0, Err(e)),
+        };
+        // One more than the rows, so that appending the last does not execute it already.
+        let mut batch = match c.batch(text, rows.len() + 1).build() {
+            Ok(b) => b,
+            Err(e) => return (0, Err(failed(e))),
+        };
+        for row in rows {
+            let values: Vec<_> = row.iter().map(bound).collect();
+            let pairs: Vec<(&Option<&str>, &OracleType)> = values.iter().map(|(v, t)| (v, t)).collect();
+            let params: Vec<&dyn ToSql> = pairs.iter().map(|p| p as &dyn ToSql).collect();
+            if let Err(e) = batch.append_row(&params) {
+                return (0, Err(failed(e)));
+            }
+        }
+        let done = batch.execute().map_err(failed);
+        match batch.row_count() {
+            Ok(n) => (n, done),
+            Err(e) => (0, done.and(Err(failed(e)))),
+        }
+    }
+
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         let c = self.connection()?;
         let mut statement = c.statement(text).build().map_err(failed)?;

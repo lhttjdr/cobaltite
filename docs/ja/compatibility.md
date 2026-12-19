@@ -56,7 +56,7 @@
 | | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
 | | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../reference/README.md) を参照 |
 | | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../reference/README.md) を参照 |
-| | 12.0（`MF:12.0`、`MF:24`。`MF`） | リリースノート、11.0 と同じ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷（一部）、11.0 の予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ⁸、その 275 の[構文図](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
 | | 9.0 から 10.2 | リリースノート；8.1.3 と同じ（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](dialect-versions.md)。10.1.1 と 10.2.1 のものは見つからない |
@@ -96,7 +96,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 「COBOL2002 言語 拡張仕様編」04-70（3021-3-605-60）の形式も同じ方法で書き写し、テスト `diagrams_of_hitachi` が照合します。書き写したもの：348 のうち 348（100%、2026-12-18）、1 章から 25 章。この本は拡張仕様だけを載せています。標準の部分「COBOL2002 言語 標準仕様編」は CD-ROM でしか発行されず手に入らないので、その形式は数えません。方法と、文法がそこから取り入れたものは [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams) を参照してください。
 
-⁴ 3.0 から 11.0（レベル 19 から 24）は ✔ です。厳格モードはレベルごとに分かれ、構文図のテストがそれを確かめます。各レベルはその版の構文図の構文を受け付け、後から入った構文を、仕様の版と変更一覧に従って報告しなければなりません。3.0 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従うため ◐ です。リリースノートしかない 12.0 も ◐ です。詳細：[compatibility-notes.md](compatibility-notes.md#note-4)。
+⁴ 3.0 から 11.0（レベル 19 から 24）は ✔ です。厳格モードはレベルごとに分かれ、構文図のテストがそれを確かめます。各レベルはその版の構文図の構文を受け付け、後から入った構文を、仕様の版と変更一覧に従って報告しなければなりません。3.0 より前は言語リファレンスが一部しかなく、構文図もすべて画像なので、レベルは予約語、変更一覧、文法の一部の印に従うため ◐ です。英語の言語リファレンスを一部だけ突き合わせた 12.0 も ◐ です。詳細：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
 ⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。10.0 から 12.0 はその言語リファレンスの英語の表を使います。amc の 10.0 と 11.0 の表は 8.0 のものだからです。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
@@ -171,6 +171,9 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - SQL99 の結合（11.1）。
 - SQL Language Reference 11.1 の付録「Oracle and Standard SQL」の SQL99 の形（それぞれを最初に持つリリースの SQL Reference による）、すべてのバージョンでの `SUBSTRING`、`POSITION` と表の別名の前の `AS`（[input.md](input.md#procobol-の-sql-における-sql99)。テスト `forms_of_sql99_of_pro_cobol`）。
 - 同じ文の中の Oracle 独自の SQL、`SAMPLE`（8.1.5）から `QUALIFY`（26）まで、および `REGEXP_LIKE`（10.1）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、独自の句を持つ JSON の関数と `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析ビュー（12.2、18）、`BOOLEAN`、`VECTOR_EMBEDDING`、ベクトルの距離演算子（23）（それぞれを最初に持つリリースの SQL Reference による。[input.md](input.md#procobol-における-oracle-独自の-sql)。テスト `oracle_sql_of_pro_cobol`）。
+- `JSON_VALUE`、`JSON_QUERY`、`JSON_EXISTS` の各句（それぞれを最初に持つリリースの SQL Language Reference による。12.1 から 23 まで。PL/SQL のブロックでは 12.2 から）。
+- PL/SQL のブロックでは、各リリースの PL/SQL で入ったもの、8.0（ネストした表、`VARRAY`、LOB 型）から 23（`CASE` の値のリスト、`VECTOR`）まで。また、どのバージョンでも無名ブロックに書けないもの、`PIPELINED` や `PRAGMA SERIALLY_REUSABLE` など（[compatibility-notes.md](compatibility-notes.md#blocks-of-plsql-by-version)）。
+- SQL Language Reference 26 の第 7 章で独自の句を持つほかの関数。たとえば `EXTRACT`（9.0）、XML の関数（9.2 から 11.1）、データ マイニング関数（10.2 から 12.2）、`IGNORE NULLS` と `RESPECT NULLS`（10.1、11.2）、`ON CONVERSION ERROR`（12.2）、`GRAPHQL`（26）。規則は同じです（同じテスト）。
 - `VAR` の `BOOLEAN`（23）、`REQUEST BEGIN` と `REQUEST END`（23.6）。
 - `DECLARE TABLE` の列の Oracle の組込みデータ型（それぞれを最初に持つリリースの SQL Reference による。`MLSLABEL` は 8.0.5 まで）。
 - 12.2 より前は 30 バイト、12.2 からは 128 バイトを超えるデータベース・オブジェクトの名前。文法が文字列とする箇所（SELECT のリストなど）で二重引用符に囲まれた名前も同じです（10.2 のガイドの「Delimiters」、2-10。`WHENEVER ... DO CALL` のサブプログラムは除く、8-13。テスト `names_in_quotation_marks_of_pro_cobol`）。
@@ -180,7 +183,12 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - `--sql oracle` がなければ、方言にかかわらず疑似型を報告します。
 - 11.1 からは、COMMON_PARSER=YES（既定は NO。11.1 のガイド 2-8、14-13）がなければ結合と SQL99 で加わった形を報告します。このオプションは `precompiler-options` と `--precompiler-option` で与えます。
 - 11.1 より前の COMMON_PARSER と、EXEC ORACLE OPTION の中の COMMON_PARSER（そこには書けない）は拒否します（テスト `options_of_pro_cobol_in_strict_mode`）。
-- ◐：Oracle 独自の SQL でまだ検査しないものは、独自の句を持つほかの関数（XML の関数、`EXTRACT` など）、別名か位置による `GROUP BY`（23）、SQL マクロ（19）です。括弧の中が式だけの関数の呼出し（利用者の関数であることもある）と、値としての `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE`、`FALSE`（名前でありうる）も検査しません（[input.md](input.md#procobol-における-oracle-独自の-sql)）。
+- 決定により報告しないもの。プリコンパイラが受け付け、データベースが判断するためです（[input.md](input.md#procobol-における-oracle-独自の-sql)）：
+  - 括弧の中が式だけの関数の呼出し。利用者の関数であることもあります。
+  - 値としての `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE`、`FALSE`。名前でありえます。
+  - 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。
+  - SQL マクロの呼出し。ほかの関数の呼出しと同じです。その宣言、つまりプログラムが埋め込む `CREATE FUNCTION` の `SQL_MACRO` は報告します（19。`SCALAR` か `TABLE` を伴うものは 21）。
+- ◐：`JSON_VALUE`、`JSON_QUERY`、`JSON_EXISTS` 以外の SQL/JSON 関数は、最初のリリースによって関数全体として報告し、句ごとにはまだ報告しません。また PL/SQL のブロックで、PL/SQL Language Reference 12.2 の 2-46（と 21 の 3-46）が式の中で禁じるもの、たとえば `JSON_TABLE` もまだ報告しません（[todo.md](todo.md) の 41）。
 - 文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。
 
 各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。
@@ -486,6 +494,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 **拡張子。** 拡張子のない名前について、各方言は次の順に試します：
 
 - GnuCOBOL：名前そのもの、次にプロジェクトの `[copybooks] extensions` で設定した拡張子（`-ext` の拡張子）、それから `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`。1 つのフォルダーですべて試してから次のフォルダーに進み、ほかの拡張子は取りません。
+- IBM：語では `.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`、最後に名前そのもの。1 つのフォルダーですべて試してから次のフォルダーに進み、ほかの拡張子は取りません。リテラルはファイル名そのもので、拡張子は試しません（下の "IBM：コピーブックの名前" を参照）。
 - Micro Focus：`COPYEXT` の拡張子（HRCDRHCDIR27）。既定では Windows では `cbl,CPY`、UNIX では `,cbl,cpy`。
 - その他の方言：書かれたとおりの名前、次にコピーブックの任意の拡張子。
 
@@ -498,12 +507,14 @@ GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作�
 - `-ext` については "Add default file extension" とだけ書いています（GnuCOBOL 3.2 マニュアルの 2.1.8）。
 - Linux でも cobc 3.2.0 はガイドと同じく `.CPY` を `.cpy` より先に試しました。
 
-**名前の大文字と小文字。** GnuCOBOL と Micro Focus はコピーブックの名前とファイル名を、Cobaltite を実行するコンピューターではなく、規則のプラットフォーム（`platform`、[semantic-rules.md](semantic-rules.md) を参照）によって比べます。
+**名前の大文字と小文字。** GnuCOBOL、Micro Focus と IBM はコピーブックの名前とファイル名を、Cobaltite を実行するコンピューターではなく、規則のプラットフォーム（`platform`、[semantic-rules.md](semantic-rules.md) を参照）によって比べます。
 
 - `platform = "unix"`：名前全体を大文字と小文字を区別して比べます。拡張子も同じです。既定では `COPY x` は `X.cpy` を見つけず、Micro Focus では `COPYEXT` に挙げがない限り `COPY X` も `X.CPY` を見つけません。
 - `platform = "windows"`：大文字と小文字を区別しません。そこのファイル システムと同じです。
 - プラットフォームなし：両方の比べ方が同じファイルを見つける必要があり、異なればその `COPY` はエラーで、メッセージは両方を示します。
 - その他の方言は名前を大文字と小文字を区別せずに比べます。
+
+IBM は z/OS UNIX シェルについて自らこう述べています："Because UNIX is case sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"（Enterprise COBOL 6.4 Programming Guide の 440 ページ）。
 
 GnuCOBOL の根拠：
 
@@ -518,6 +529,14 @@ Micro Focus の根拠：
 
 - ハイフンなしの `FOLDCOPYNAME` も使えます。
 - メインフレーム方言の `DIALECT` は `FOLDCOPYNAME"UPPER"` を設定し、`DIALECT"MF"` は `NOFOLDCOPYNAME` を設定します（HRCDRHCDIRB0 以降；HRCDRHCDIRB7）。
+
+**IBM：コピーブックの名前。** IBM は z/OS UNIX シェルと同じくコピーブックを探します：語は大文字に変換し、リテラルは書かれたとおりです。
+
+- "User-defined words are folded to uppercase. Literals are not folded."
+- リテラルは "is used directly: as a file-name, a relative path name, or an absolute path name" なので、`COPY "MyInc"` はファイル `MyInc` だけを探します。
+- 語に "an environment variable of that name is defined" なら、その値をファイル名とし、拡張子は試しません。ライブラリがあれば両者をつなげて `MYLIB/値` とします。
+- それ以外の語は "searched for under the following names, in this order"：`.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`、最後に名前そのもの。プロジェクトのコピーブックの拡張子は数えません：`COPY X` は `X.copy` や `X.inc` を取りません。
+- 出典：Enterprise COBOL 6.4 Programming Guide の 440 ページ "Compiling in the z/OS UNIX shell" の COPY 文、および 283 ページの "text-name"。その Language Reference の "Copy member search order" は、これらの名前を "a z/OS UNIX directory" で試すので、1 つのフォルダーを終えてから次に進みます。
 
 **ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じくフォルダーを示し、探すのはそのフォルダーだけです。フォルダーを示さなければ、その `COPY` はエラーです。
 
@@ -3105,6 +3124,7 @@ Micro Focus では次のものも含みます：
 | その他の組込み関数 | ✘ |
 | 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 項目が符号を持たない場合のみ |
 | `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ |
+| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。未対応：JDBC による `[database]`、SQLDA と記述子、LOB、NLS と national 項目、および `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げる残り。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
 
 ²⁸ Java でのポインタ：
 

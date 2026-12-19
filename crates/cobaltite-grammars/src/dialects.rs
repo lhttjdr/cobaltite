@@ -305,6 +305,10 @@ const ICONS: &[&str] = &["ANS85", "OSVS", "VSC2", "COB370", "OS390", "ENT", "XOP
 /// case, which is why programs from the mainframe need "both upper and lower case extensions"
 /// there.
 const WINDOWS_COPYEXT: &str = "CBL,CPY";
+
+/// The names which IBM tries for a copybook named by a word in the z/OS UNIX shell, in this
+/// order, `""` for the name itself (p. 440 of the Programming Guide of Enterprise COBOL 6.4).
+const IBM_COPY_EXTENSIONS: [&str; 7] = ["cpy", "CPY", "cbl", "CBL", "cob", "COB", ""];
 const UNIX_COPYEXT: &str = ",cbl,cpy";
 
 /// Text kept for as long as the program runs, once for each.
@@ -1207,12 +1211,10 @@ impl Dialect {
         if self.name == "GC" {
             let defaults = ["CPY", "CBL", "COB", "cpy", "cbl", "cob"].map(String::from);
             let explicit = explicit.iter().map(|e| e.trim().trim_start_matches('.').to_string());
-            let case = match self.platform {
-                Some(Platform::Unix) => NameCase::Exact,
-                Some(Platform::Windows) => NameCase::Ignored,
-                None => NameCase::EitherOf,
-            };
-            return Extensions::InEachFolder(std::iter::once(String::new()).chain(explicit).chain(defaults).collect(), case);
+            return Extensions::InEachFolder(std::iter::once(String::new()).chain(explicit).chain(defaults).collect(), self.name_case());
+        }
+        if self.name == "IBM" {
+            return Extensions::InEachFolder(IBM_COPY_EXTENSIONS.iter().map(|e| e.to_string()).collect(), self.name_case());
         }
         if self.name != "MF" {
             return Extensions::Any;
@@ -1229,6 +1231,51 @@ impl Dialect {
             (None, Some(Platform::Windows)) => Extensions::Only(list(WINDOWS_COPYEXT), NameCase::Ignored),
             (None, Some(Platform::Unix)) => Extensions::Only(list(UNIX_COPYEXT), NameCase::Exact),
             (None, None) => Extensions::EitherOf { windows: list(WINDOWS_COPYEXT), unix: list(UNIX_COPYEXT) },
+        }
+    }
+
+    /// How the names of copybooks are compared with those of files, by the platform of the rules,
+    /// not the computer this runs on: in their case on UNIX, without case on Windows; where the
+    /// platform is not known, both have to give the same file.
+    fn name_case(&self) -> NameCase {
+        match self.platform {
+            Some(Platform::Unix) => NameCase::Exact,
+            Some(Platform::Windows) => NameCase::Ignored,
+            None => NameCase::EitherOf,
+        }
+    }
+
+    /// The name which COPY looks for, as written in the statement (a word, or a literal with its
+    /// quotes), and the order of its extensions. With IBM in the z/OS UNIX shell (Programming
+    /// Guide of Enterprise COBOL 6.4, p. 440, "Compiling in the z/OS UNIX shell"; the same text is
+    /// in the Programming Guide of 4.2, SC23-8529-01):
+    /// - "User-defined words are folded to uppercase. Literals are not folded. Because UNIX is
+    ///   case sensitive, if your file-name is lowercase or mixed case, you must specify it as a
+    ///   literal."
+    /// - A literal "is used directly: as a file-name, a relative path name, or an absolute path
+    ///   name", so with no extension.
+    /// - A word for which "an environment variable of that name is defined" names the file by its
+    ///   value ("text-name", p. 283), with no extension either.
+    /// - Otherwise the names text-name.cpy, .CPY, .cbl, .CBL, .cob, .COB and text-name, "in this
+    ///   order", in each folder ("Copy member search order" of the Language Reference of 6.4:
+    ///   "When the compiler searches for a copy member in a z/OS UNIX directory ... with the
+    ///   following extensions").
+    ///
+    /// Micro Focus folds the name by FOLD-COPY-NAME (see [`Dialect::fold_copy_name`]); the
+    /// others look for it as written. A name from an environment variable is given as a literal.
+    pub fn copy_lookup(&self, text_name: &str, explicit: &[String]) -> (String, Extensions) {
+        if self.name != "IBM" {
+            return (self.fold_copy_name(text_name), self.copy_extensions_with(explicit));
+        }
+        let exactly = Extensions::InEachFolder(vec![String::new()], self.name_case());
+        if text_name.starts_with(['"', '\'']) {
+            return (text_name.to_string(), exactly);
+        }
+        let word = text_name.to_uppercase();
+        cobaltite_core::inputs::variable(&word);
+        match std::env::var(&word) {
+            Ok(file) => (format!("\"{file}\""), exactly),
+            _ => (word, self.copy_extensions_with(explicit)),
         }
     }
 

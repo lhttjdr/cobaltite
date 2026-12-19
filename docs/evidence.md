@@ -293,3 +293,43 @@ Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual
 - NUMBER(p,s): rounded half away from zero, as Table 2-2 of the SQL Language Reference 23; ORA-06502, number precision too large, when the rounded value is 10^(p-s) or more.
 - PLS_INTEGER: +, -, * in 32 bits, ORA-01426 on overflow; / and ** are NUMBER; MOD is an integer; an integer literal in the range of PLS_INTEGER is a PLS_INTEGER; NUMBER to PLS_INTEGER rounds half away from zero, ORA-01426 out of range; SIMPLE_INTEGER wraps around and is NOT NULL (PLS-00218, PLS-00382 for NULL); NATURAL, POSITIVE and SIGNTYPE check their ranges with ORA-06502 (Table 4-3 of LR 23, ch. 4).
 
+
+<a id="plsql-datetime"></a>
+
+## PL/SQL: datetimes and intervals on Oracle Database Free 23.26
+
+The interpreter follows the SQL Language Reference 23 (2-18 to 2-23, 2-66 to 2-72); what PL/SQL does differently, or what no page tells, was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-19). The cases are in crates/cobaltite-plsql/tests/cases/datetime.toml.
+
+- **Interval literals of PL/SQL are fewer than those of SQL.**
+  - DAY TO SECOND is the only DAY TO; `DAY TO HOUR` and `DAY TO MINUTE` are PLS-00103, expecting SECOND.
+  - DAY TO SECOND takes `D H:M:S[.f]` only; `'4 5'` and `'5:12:10'` are PLS-00166.
+  - `HOUR TO MINUTE`, `HOUR TO SECOND` and `MINUTE TO SECOND` were PLS-00166 with every value of Table 2-15, so the interpreter refuses them.
+  - A literal has no precision: `INTERVAL '123' YEAR(3)` is PLS-00103 at the parenthesis. Its fields take up to 9 digits.
+- **Literals.**
+  - DATE takes no time and TIMESTAMP must have one (PLS-00166).
+  - Fields of one or two digits are taken (`DATE '2024-1-3'`).
+  - PLS-00166 is reported where DATE, TIMESTAMP or INTERVAL is.
+- **Arithmetic.**
+  - A number of days added to a DATE is rounded to the nearest second, half away from zero.
+  - DATE − DATE is the seconds divided by 86400, as a NUMBER.
+  - A sign before an INTERVAL is PLS-00306.
+  - PLS-00306 of arithmetic is reported at the left operand, that of a comparison at the operator.
+- **The Julian calendar before 1582-10-15.** The SQL Language Reference 23 tells only that an ANSI date literal "must use the Gregorian calendar" (Date Literals, 2-66) and that Oracle's Julian days count from 4712 BC (Using Julian Days, 2-18). Measured with `TO_CHAR(d, 'J')`:
+  - 1582-10-04 is Julian day 2299160 and 1582-10-15 is 2299161, so `DATE '1582-10-04' + 1` is 1582-10-15.
+  - 1500-02-29 and 1000-02-29 are dates (every fourth year is a leap year before 1582), and 1700-02-29 is not.
+  - The days 1582-10-05 to 1582-10-14, in neither calendar, are 1582-10-15 as literals, as TIMESTAMP literals and through `TO_DATE`.
+  - Added months keep them as they are, with the Julian day of other days: 1582-09-10 + 1 month is 1582-10-10 with Julian day 2299166, which is that of 1582-10-20. The interpreter keeps a count of days and refuses this.
+- **Years before Christ are refused, because Oracle is not the same with itself about them.**
+  - `DATE '-0001-01-01' + 365` is 0001-01-01, but `DATE '0001-01-01' - 365` is -0001-01-02.
+  - `DATE '0001-01-01' - 366` and `- 731` are the same date, with Julian day 1720693.
+  - Between -0001-12-31 (Julian day 1721057) and 0001-01-01 (1721424) the Julian days jump by 367.
+  - In BC years, -4-02-29 is a date but -1-02-29, -5-02-29 and -4712-02-29 are not.
+  - `DATE '-4712-01-01'` is Julian day 1; one day less is ORA-01841, and `DATE '-4713-01-01'` and `DATE '0000-01-01'` are PLS-00166.
+  - Searched, with nothing that tells this (2026-12-19):
+    - SQL Language Reference 12.2, 19, 21, 23 and 26: Using Julian Days, Table 2-4 (the year "-4712 to 9999 (excluding year 0)"), DATE Data Type ("January 1, 4712 BC, to December 31, 9999 AD"). Their note says only that Oracle's Julian days use the astronomical year, in which 4713 BC is -4712.
+    - Globalization Support Guide (reference/oracle/dl-nls: Setting Up 19 and 23, Locale Data appendix): calendar systems, Gregorian the default; nothing on BC dates or the change of calendar.
+    - The DATE of the older SQL references and of the external data types: 7 bytes of century, year, month, day, hour, minute and second (docs.oracle.com, 8.1.7 Concepts "Built-In Datatypes", 11.1 SQL Reference "Datatypes"). Database Concepts is not in reference/.
+- **Not done yet, and refused:**
+  - DATE plus an interval with a fraction of a second.
+  - INTERVAL * or / NUMBER whose result is no whole number of months or nanoseconds, as no page tells how it is rounded.
+- **An ORA-06502 which depends on the order of statements.** In one block, `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND` followed by `Y / 7 = INTERVAL '2' MONTH` (Y an INTERVAL YEAR TO MONTH of 1-2) raises ORA-06502. Each alone gives TRUE, and so does the other order. No manual tells this; the interpreter gives TRUE, and the cases test the two apart.

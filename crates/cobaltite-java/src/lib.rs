@@ -39,6 +39,7 @@ mod sharing;
 mod sections;
 mod searching;
 mod sorting;
+mod sql;
 mod statements;
 mod stored;
 mod strings;
@@ -103,10 +104,19 @@ pub const FLOATS: &str = include_str!("HexFloat.java");
 /// The source of the class `Functions`, for those which have no exact result.
 pub const FUNCTIONS: &str = include_str!("Functions.java");
 
+/// The source of the class `CobolSql`, for EXEC SQL: the rules of `cobaltite_description::sql` in
+/// Java, see `sql.rs`.
+pub const SQL: &str = include_str!("CobolSql.java");
+
+/// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
+pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
     let all = [
+        (uses(|c| c.uses_sql), "CobolSql", SQL),
+        (uses(|c| c.uses_sql), "CobolDescription", DESCRIPTION),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
@@ -138,6 +148,8 @@ pub struct Class {
     pub uses_functions: bool,
     /// Whether [`UNIT_TEST`] is needed: of the driver of a test suite.
     pub uses_unit_test: bool,
+    /// Whether [`SQL`] and [`DESCRIPTION`] are needed.
+    pub uses_sql: bool,
 }
 
 /// Makes a class from each program of some source files, which can call each
@@ -171,6 +183,8 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     let mut programs = Vec::new();
     // The source file of each program.
     let mut sources = Vec::new();
+    // And which source it is of.
+    let mut models_of = Vec::new();
     for (k, (m, l)) in models.iter().zip(&mut lowered).enumerate() {
         // Its editing takes the picture, in which the symbol, in upper case, stands for itself.
         for p in m.programs.iter().filter(|p| !p.pictures.currency_strings.is_empty()) {
@@ -195,6 +209,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         let first = programs.len();
         programs.extend(nest::programs(m, l, first));
         sources.resize(programs.len(), options.files.get(k).cloned().unwrap_or_default());
+        models_of.resize(programs.len(), k);
     }
     let lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
     for (program, lowered) in programs.iter().zip(&lowered) {
@@ -262,6 +277,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     }
 
     let mut world = calls::World::of(programs.iter().zip(&lowered).collect())?;
+    world.models = models_of;
     if options.unit_test {
         world.called_by_runner();
     }
@@ -389,6 +405,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
         uses_floats: false,
         uses_functions: false,
         uses_unit_test: false,
+        uses_sql: false,
     }
 }
 
@@ -455,6 +472,8 @@ struct Translator<'a> {
     temporary_writes: HashMap<usize, Vec<&'a ir::Operation>>,
     /// The fields which count for PERFORM ... TIMES, with their types.
     counters: Vec<(&'static str, String)>,
+    /// The constants of the EXEC SQL statements, see `sql.rs`.
+    sql_statements: Vec<String>,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
     /// The decimals it is computed with, see [`numbers::decimals_of`].
@@ -552,6 +571,7 @@ impl<'a> Translator<'a> {
             temporaries: HashMap::new(),
             temporary_writes,
             counters: Vec::new(),
+            sql_statements: Vec::new(),
             value: None,
             value_decimals: None,
             value_is_exact: false,
@@ -622,7 +642,7 @@ impl<'a> Translator<'a> {
         if !lines.is_empty() {
             lines.push(String::new());
         }
-        let (uses_floats, uses_functions) = (uses("HexFloat"), uses("Functions."));
+        let (uses_floats, uses_functions, uses_sql) = (uses("HexFloat"), uses("Functions."), uses("CobolSql."));
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
@@ -639,6 +659,7 @@ impl<'a> Translator<'a> {
             uses_floats,
             uses_functions,
             uses_unit_test: false,
+            uses_sql,
             notes,
             name: self.class,
         }
