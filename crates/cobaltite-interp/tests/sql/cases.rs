@@ -25,9 +25,27 @@ fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobal
     cobaltite_ir::lower(&model_with(source, oracle), options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
-/// The description of the input of the tests, which has `toml` after its format.
-fn description(toml: &str) -> Description {
-    Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).unwrap()
+/// The text of the description of the input of the tests, which has `toml` after its format.
+fn description(toml: &str) -> String {
+    format!("format = 1\n{toml}")
+}
+
+/// Runs the programs of `models` together with the interpreter, with the description of the
+/// input whose text is `description` if there is one, as `cobaltite run` does: what they display,
+/// and why the run ended early, with what the description recorded of the statements.
+fn interpreted(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>) -> (String, Result<i32, String>, Option<Described>) {
+    use cobaltite_interp::{run_in, Failure, World};
+    let lowered = models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8 }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>())));
+    let programs = cobaltite_ir::join(lowered.collect());
+    let mut d = description.map(|text| Described::recording(Description::parse(text, "in.toml", Path::new("")).unwrap()));
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: d.as_mut(), terminal: None };
+    let result = run_in(&programs, world).map_err(|e| match e {
+        Failure::Program { text, .. } | Failure::Input(text) => text,
+        e => panic!("{e}"),
+    });
+    (String::from_utf8(out).unwrap(), result, d)
 }
 
 /// The model of a source, as [`lowered_with`] lowers it.
@@ -1709,6 +1727,50 @@ fn unqualified_host_names() {
     assert_eq!(run(&[], &rows, nested), ok("+0005/abc       /\n"));
     let text = why(&yes, nested);
     assert!(text.contains("VAR1 is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224"), "{text}");
+}
+
+/// ANSI dynamic SQL as Sample Program 12 of the guide writes it (G 10-23): the descriptor and the
+/// number of a VALUE in host variables without indicators, so that `GET DESCRIPTOR :D :N = COUNT`
+/// and `VALUE :I :H = NAME` are not a host variable with its indicator ("{:desc_nam | string}",
+/// "VALUE item_number", 10-12 to 10-14); NAME into a VARCHAR, a character string; and
+/// RETURNED_LENGTH, one word.
+#[test]
+fn ansi_dynamic_sql_with_host_variables() {
+    // MODE=ANSI has DECLARE_SECTION=YES (2-15).
+    let data = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP. 01 SQLSTATE PIC X(5).
+        EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+        01 DYN-STATEMENT PIC X(30) VALUE \"SELECT ENAME FROM EMP\".
+        01 DSC PIC X(10) VALUE \"OUT\". 01 I PIC S9(9) COMP VALUE 1.
+        01 CNT PIC S9(9) COMP. 01 TYP PIC S9(9) COMP.
+        01 SELNAME PIC X(30) VARYING.
+        01 VC-TYP PIC S9(9) COMP VALUE 1. 01 VC-LEN PIC S9(9) COMP VALUE 10.
+        01 ENAME-DAT PIC X(10). 01 RLEN PIC S9(4) COMP.
+        EXEC SQL END DECLARE SECTION END-EXEC.";
+    let procedure = "SQL{ALLOCATE DESCRIPTOR :DSC}.
+        SQL{PREPARE s FROM :DYN-STATEMENT}.
+        SQL{DECLARE c CURSOR FOR s}.
+        SQL{OPEN c}.
+        SQL{DESCRIBE OUTPUT s USING DESCRIPTOR :DSC}.
+        SQL{GET DESCRIPTOR :DSC :CNT = COUNT}. DISPLAY CNT.
+        SQL{GET DESCRIPTOR :DSC VALUE :I
+            :SELNAME = NAME, :TYP = TYPE}. DISPLAY SELNAME-LEN. DISPLAY SELNAME-ARR(1:SELNAME-LEN). DISPLAY TYP.
+        SQL{SET DESCRIPTOR :DSC VALUE :I TYPE = :VC-TYP, LENGTH = :VC-LEN, DATA = :ENAME-DAT}.
+        SQL{FETCH c INTO DESCRIPTOR :DSC}.
+        SQL{GET DESCRIPTOR :DSC VALUE :I
+            :ENAME-DAT = DATA, :RLEN = RETURNED_LENGTH}. DISPLAY ENAME-DAT. DISPLAY RLEN.
+        SQL{CLOSE c}.
+        SQL{DEALLOCATE DESCRIPTOR :DSC}."
+        .replace("SQL{", "EXEC SQL ")
+        .replace('}', " END-EXEC");
+    let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n");
+    let toml = "other-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'SELECT ENAME FROM EMP'\nrows = [['SMITH']]\n\
+        [[sql]]\nstatement = 'DESCRIBE OUTPUT S ...'\ncolumns = [{ name = 'ENAME', oracle-type = 1, oracle-length = 10, nullable = 1 }]\n";
+    // MODE=ANSI, so that VARCHAR2 (1) is for PIC X(n) (Table 11-2 on 11-12).
+    let options = Some(OracleOptions::of(&[&["DYNAMIC=ANSI".to_string(), "MODE=ANSI".to_string()]]).unwrap());
+    let (out, result, _) = outcome_with(toml, &program, options);
+    assert_eq!(result, Ok(0), "{out}");
+    assert_eq!(out, "+000000001\n+0005\nENAME\n+000000001\nSMITH     \n+0005\n");
 }
 
 /// ANSI dynamic SQL of Pro*COBOL (G chapter 10): descriptors which the session keeps.

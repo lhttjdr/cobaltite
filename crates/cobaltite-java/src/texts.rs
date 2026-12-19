@@ -733,7 +733,8 @@ impl Translator<'_> {
                 };
                 Test::relation(self.path(a)?, if negated { Relation::NotEqual } else { Relation::Equal }, &other)
             }
-            Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Fail(_) => return self.no("this condition"),
+            Condition::Sql(outcome) => Test::simple(self.sql_ended(*outcome), negated),
+            Condition::Failed | Condition::Succeeded | Condition::Fail(_) => return self.no("this condition"),
             Condition::Like(..) => return self.no("the LIKE condition of RM/COBOL"),
         })
     }

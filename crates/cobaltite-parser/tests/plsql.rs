@@ -667,6 +667,34 @@ fn vectors() {
     assert_eq!(nodes(&r, "vector"), ["VECTOR(3, FLOAT32)", "VECTOR(*, INT8)", "VECTOR(*, *, SPARSE)"]);
 }
 
+/// The SQL/JSON functions in PL/SQL expressions, whose syntax is that of the SQL Language
+/// Reference 26: json_value::= (p. 266), json_query::= (p. 229) and json_exists_condition::= (p.
+/// 34), with the clauses of the earlier releases merged in them. PL/SQL has them from 12.2 ("SQL
+/// Functions in PL/SQL Expressions", 2-46 of LR 12.2).
+#[test]
+fn json_functions() {
+    let r = block(
+        "BEGIN
+           X := JSON_VALUE(DOC, '$.a' RETURNING VARCHAR2(10 CHAR) ERROR ON ERROR DEFAULT 'X' ON EMPTY IGNORE ON MISMATCH (MISSING DATA) TYPE ( STRICT ));
+           X := JSON_VALUE(DOC FORMAT JSON, '$.a' RETURNING NUMBER(10, 2) DEFAULT 0 ON ERROR NULL ON EMPTY ERROR ON MISMATCH ( TYPE ERROR ) TYPE ( LAX ));
+           X := JSON_VALUE(DOC, '$.a' RETURNING CLOB ASCII);
+           X := JSON_VALUE(DOC, '$.a' RETURNING DATE TRUNCATE TIME);
+           X := JSON_VALUE(DOC, '$.a' RETURNING BOOLEAN);
+           X := JSON_VALUE(DOC, '$.a' RETURNING ALLOW BOOLEAN TO NUMBER);
+           X := JSON_VALUE(DOC, '$.a' RETURNING SDO_GEOMETRY);
+           X := JSON_VALUE(DOC, '$.a' RETURNING T.GEO USING CASE_SENSITIVE MAPPING);
+           X := JSON_QUERY(DOC, '$.a' RETURNING CLOB PRETTY ASCII WITHOUT ARRAY WRAPPER ERROR ON ERROR NULL ON EMPTY);
+           X := JSON_QUERY(DOC, '$.a' PASSING N AS \"N\" RETURNING VECTOR DISALLOW SCALARS WITH CONDITIONAL ARRAY WRAPPER KEEP QUOTES ON SCALAR STRING EMPTY ARRAY ON ERROR EMPTY OBJECT ON EMPTY ERROR ON MISMATCH TYPE ( LAX ));
+           IF JSON_EXISTS(DOC, '$.a' PASSING N AS \"N\" TRUE ON ERROR TYPE ( STRICT ) FALSE ON EMPTY) THEN NULL; END IF;
+         END;",
+    );
+    assert_eq!(count(&r, "jsonValue"), 8);
+    assert_eq!(count(&r, "jsonQuery"), 2);
+    assert_eq!(count(&r, "jsonExists"), 1);
+    assert_eq!(nodes(&r, "jsonTime"), ["TRUNCATE TIME"]);
+    assert_eq!(nodes(&r, "jsonTypeMode"), ["TYPE ( STRICT )", "TYPE ( LAX )", "TYPE ( LAX )", "TYPE ( STRICT )"]);
+}
+
 /// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
 /// of its own; it takes nothing which this grammar does not: each block of its cases which it
 /// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`

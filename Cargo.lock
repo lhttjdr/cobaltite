@@ -716,8 +716,11 @@ dependencies = [
  "cobaltite-interp",
  "cobaltite-ir",
  "cobaltite-parser",
+ "cobaltite-rules",
  "cobaltite-runtime",
  "cobaltite-semantics",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

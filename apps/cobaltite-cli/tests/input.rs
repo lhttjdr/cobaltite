@@ -105,9 +105,28 @@ fn sql() {
     let (code, out, messages) = p.run(&["run", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"]);
     assert_eq!((code, out.as_str()), (3, ""));
     assert!(messages.contains("q.cob:11:5: EXEC SQL is only executed with a description of the input"), "{messages}");
-    // Not translated.
-    let (code, _, messages) = p.run(&["java", "--format", "FREE", "--preprocess", "--sql", "db2", "q.cob"]);
-    assert!(code == 1 && messages.contains("not supported"), "{messages}");
+    // Translated to Java, whose runtime has the same rules of EXEC SQL (docs/java.md, "EXEC SQL"):
+    // with the description it does what `run` does, and without one it ends as `run` ends.
+    let (code, _, messages) = p.run(&["java", "--format", "FREE", "--preprocess", "--sql", "db2", "-o", "java", "q.cob"]);
+    assert_eq!(code, 0, "{messages}");
+    let folder = p.0.join("java");
+    let sources: Vec<PathBuf> = std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).collect();
+    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let java = |input: Option<&str>| {
+        let mut c = Command::new("java");
+        c.arg("-cp").arg(&folder).arg("Q").current_dir(&p.0).env_remove("COBALTITE_INPUT");
+        if let Some(file) = input {
+            c.env("COBALTITE_INPUT", file);
+        }
+        let out = c.output().expect("java has to be on the PATH");
+        let text = |b: Vec<u8>| String::from_utf8(b).unwrap().replace("\r\n", "\n");
+        (out.status.code().unwrap(), text(out.stdout), text(out.stderr))
+    };
+    assert_eq!(java(Some("in.toml")), (0, "CLEARED T24     \n".into(), String::new()));
+    let (code, out, messages) = java(None);
+    assert_eq!((code, out.as_str()), (3, ""));
+    assert!(messages.contains("EXEC SQL is only executed with a description of the input"), "{messages}");
 }
 
 /// There is no COPY or INCLUDE for the SQLCA, which is the same one in all programs.

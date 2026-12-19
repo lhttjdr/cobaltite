@@ -64,7 +64,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
 | | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
-| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | release notes; as 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷ (in part), reserved words of 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ⁸, its 275 [diagrams](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](compatibility-notes.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](dialect-versions.md); not found: 10.1.1, 10.2.1 |
@@ -104,7 +104,8 @@ reserved words of its own is a version (`MF:NE4.0`); a level stands for its late
 
 For Micro Focus, the grammar follows the Language References here: for 3.0 to 11.0 every diagram is compared
 with the grammar and transcribed into specs which the test `diagrams_of_micro_focus` checks; before 3.0 it
-stays "in part", as books are missing. Which books, and what each diagram changed:
+stays "in part": their Language References are here in part, and their diagrams are images only, none
+transcribed yet. Which books are here or missing, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
 The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%, 2026-12-18), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
@@ -113,9 +114,10 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 
 ⁴ ✔ for 3.0 to 11.0 (levels 19 to 24): strict mode goes by each level, which the tests of the diagrams
 check. Each level must take the syntax of the diagrams of its versions and report what came later, by the
-versions of the specifications and the lists of changes. ◐ before 3.0, where some Language References are
-missing and the levels go by the reserved words, the lists of changes and some marks of the grammar, and for
-12.0, of which there are only release notes. Details: [compatibility-notes.md](compatibility-notes.md#note-4).
+versions of the specifications and the lists of changes. ◐ before 3.0, where Language References are here in
+part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and
+some marks of the grammar, and for 12.0, whose English Language Reference is compared in part. Details:
+[compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
 words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D
@@ -227,6 +229,16 @@ What is reported:
   SQL Reference of the release which first has each, and `SUBSTRING`, `POSITION` and `AS` before the alias
   of a table in all ([input.md](input.md#sql99-in-the-sql-of-procobol); test `forms_of_sql99_of_pro_cobol`).
 - Oracle's own SQL in the same statements, from `SAMPLE` (8.1.5) to `QUALIFY` (26), and also `REGEXP_LIKE` (10.1), `LISTAGG` (11.2), `CONTAINERS` (12.1), the JSON functions with clauses and `JSON_EQUAL` (12.1, 12.2, 18, 19, 20), `SHARDS` (18), the analytic views (12.2, 18) and `BOOLEAN`, `VECTOR_EMBEDDING` and the vector distance operators (23), by the SQL Reference of the release which first has each ([input.md](input.md#oracles-own-sql-in-procobol); test `oracle_sql_of_pro_cobol`).
+- `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` with each of their clauses, by the release whose SQL
+  Language Reference first has it, from 12.1 to 23; in blocks of PL/SQL from 12.2.
+- In blocks of PL/SQL, what each release of PL/SQL added, from 8.0 (nested tables, VARRAYs, the LOB
+  types) to 23 (lists of values in `CASE`, `VECTOR`), and in every version what an anonymous block
+  cannot have, as `PIPELINED` or `PRAGMA SERIALLY_REUSABLE`
+  ([compatibility-notes.md](compatibility-notes.md#blocks-of-plsql-by-version)).
+- Every other function of chapter 7 of the SQL Language Reference 26 with clauses of its own, as `EXTRACT`
+  (9.0), the XML functions (9.2 to 11.1), the data mining functions (10.2 to 12.2), `IGNORE NULLS` and
+  `RESPECT NULLS` (10.1, 11.2), `ON CONVERSION ERROR` (12.2) and `GRAPHQL` (26), by the same rule (same
+  test).
 - `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6).
 - The built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
   which first has each (`MLSLABEL` only up to 8.0.5).
@@ -241,11 +253,18 @@ Also:
   (2-8, 14-13 of the guide 11.1), as `precompiler-options` and `--precompiler-option` give it.
 - COMMON_PARSER is refused before 11.1, and in EXEC ORACLE OPTION, where it cannot be (test
   `options_of_pro_cobol_in_strict_mode`).
-- ◐: the rest of Oracle's own SQL is not checked: its other functions with clauses of their own (the XML
-  functions, `EXTRACT` and the like), `GROUP BY` by an alias or position (23) and the SQL macros (19); nor
-  the calls of functions with only expressions in their parentheses, which may be functions of the user,
-  and `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`, `TRUE` and `FALSE` as values, which may be names
-  ([input.md](input.md#oracles-own-sql-in-procobol)).
+- Not reported, by decision, as the precompiler takes them and the database judges them
+  ([input.md](input.md#oracles-own-sql-in-procobol)):
+  - calls of functions with only expressions in their parentheses, which may be functions of the user;
+  - `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`, `TRUE` and `FALSE` as values, which may be names;
+  - `GROUP BY` by an alias or a position (23), whose syntax, a name or a constant, is that of the older
+    releases;
+  - the call of a SQL macro, which is that of any function. Its declaration, `SQL_MACRO` in a `CREATE
+    FUNCTION` which the program embeds, is reported (19, and with `SCALAR` or `TABLE` 21).
+- ◐: the SQL/JSON functions other than `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` are reported as a whole
+  by their first release, not yet each of their clauses by its own; and in blocks of PL/SQL what 2-46 of the
+  PL/SQL Language Reference 12.2 (and 3-46 of 21) forbids in expressions, as `JSON_TABLE`, is not reported
+  yet ([todo.md](todo.md), item 41).
 - SQL which the grammar does not know is skipped and reported, as for other precompilers.
 
 What came with which version: [compatibility-notes.md](compatibility-notes.md#note-18).
@@ -729,6 +748,9 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 - GnuCOBOL: the name as it is, then the extensions which `[copybooks] extensions` of the project
   sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`, `.cpy`, `.cbl`, `.cob`; all of them in one
   folder before the next, and no other extension.
+- IBM: for a word, `.cpy`, `.CPY`, `.cbl`, `.CBL`, `.cob`, `.COB`, then the name as it is, all of
+  them in one folder before the next, and no other extension; a literal is the name of the file,
+  with no extension tried (see "IBM: the names of copybooks" below).
 - Micro Focus: those of `COPYEXT` (HRCDRHCDIR27), by default `cbl,CPY` on Windows and `,cbl,cpy`
   on UNIX.
 - The others: the name as written, then any extension of copybooks.
@@ -746,7 +768,7 @@ The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
 - Of `-ext` they say only "Add default file extension" (2.1.8 of the GnuCOBOL 3.2 manual).
 - On Linux, cobc 3.2.0 also tries `.CPY` before `.cpy`, as the guides do.
 
-**Case of names.** GnuCOBOL and Micro Focus compare the name of a copybook with those of files by
+**Case of names.** GnuCOBOL, Micro Focus and IBM compare the name of a copybook with those of files by
 the platform of the rules (`platform`, see [semantic-rules.md](semantic-rules.md)), not by the
 computer Cobaltite runs on.
 
@@ -755,6 +777,10 @@ computer Cobaltite runs on.
 - `platform = "windows"`: without case, as the file system matches there.
 - No platform: both have to give the same file, else the `COPY` is an error which names both.
 - The other dialects compare names without case.
+
+IBM in the z/OS UNIX shell says so itself: "Because UNIX is case sensitive, if your file-name is
+lowercase or mixed case, you must specify it as a literal" (p. 440 of the Programming Guide of
+Enterprise COBOL 6.4).
 
 Evidence for GnuCOBOL:
 
@@ -776,6 +802,22 @@ cyadir of Server Express 4.0 SP2).
 - `FOLDCOPYNAME` without the hyphens is accepted too.
 - The `DIALECT` sets of the mainframe dialects set `FOLDCOPYNAME"UPPER"`; `DIALECT"MF"` sets
   `NOFOLDCOPYNAME` (HRCDRHCDIRB0 and on; HRCDRHCDIRB7).
+
+**IBM: the names of copybooks.** IBM looks for a copybook as in the z/OS UNIX shell: a word in upper
+case, a literal as written.
+
+- "User-defined words are folded to uppercase. Literals are not folded."
+- A literal "is used directly: as a file-name, a relative path name, or an absolute path name",
+  so `COPY "MyInc"` finds only the file `MyInc`.
+- A word for which "an environment variable of that name is defined" names the file by its
+  value, with no extension; with a library the two are put together, as `MYLIB/value`.
+- Otherwise a word is "searched for under the following names, in this order": `.cpy`, `.CPY`,
+  `.cbl`, `.CBL`, `.cob`, `.COB`, then the name itself. The extensions of copybooks of the project
+  do not count: `COPY X` does not take `X.copy` or `X.inc`.
+- Sources: the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and "text-name",
+  p. 283, of the Programming Guide of Enterprise COBOL 6.4; "Copy member search order" of its
+  Language Reference, which tries these names "in a z/OS UNIX directory", so in one folder before
+  the next.
 
 **Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) names folders as in the
 z/OS UNIX shell, and only these are looked in. If it names none, the `COPY` is an error.
@@ -2411,7 +2453,7 @@ Also refused of Dictionary:
 - `display` and `displayKeysAndData` of a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null;
 - `removeAllAssociations` of two dictionaries "ofValues" of the same templates, as whether they are compatible depends on the class of Association they were made with;
 - `deepFinalizeWithDepth` of a depth of 0, or of 2 or more with an element which is a collection;
-- data of a class which has an "equal" or "hash" of its own: only the places of the keys send such methods (above), and the comparisons of data and of the elements of the other collections refuse them;
+- data of a class which has an "equal" or "hash" of its own: only the places of the keys send such methods (above), and the comparisons of data and of the elements of a Bag or a ValueSet refuse them; an Array or OrderedCollection sends "equal" ([Methods of Collection](#methods-of-collection));
 - a CharacterArray compared with an object of another class.
 
 #### SystemDictionary, SymbolTable and CobolComp5Association
@@ -2568,6 +2610,15 @@ The methods of Collection which a Bag, a ValueSet, an IdentitySet, an Array, an 
 - also `copy` of a Bag (clbagg04), `atNoGC` of an OrderedCollection, which does what `at` does (cldyar05), and of an Array `grow`, to twice ten more than its size (clseqn0j), and `remove`, which raises an exception (clseqn0v).
 
 Where the pages are silent, as collectn.cbl, sequence.cbl and bag.cbl of Personal COBOL for Windows 1.1 have them.
+
+A collection sends "equal" to the element which it holds, with the one which it is given, and an "equal" written in COBOL is executed ("invoke anelement2 as object "equal" using anelement", isat of collectn.cbl and dynarray.cbl; OO Programming with Object COBOL 7.1; clbase0t). An Array, an OrderedCollection and a SortedCollection send it as many times, and in the order, of their source (test `micro_focus_collections_send_equal`):
+
+- `includes`, `firstIndexOf`, `indexOf`, `remove`, `after`, `before`, `addAfter` and `addBefore`: from the first element until one says true;
+- `lastIndexOf`: from the last backwards until one says true;
+- `occurrencesOf`, `copyWithOut` and `replaceAll`: to each element once;
+- `indexOfSubCollection` and `copyReplaceAll`: at each position, to each element of the subcollection until one says false.
+
+So do the interpreter and native code; the Java translation still refuses such elements. They do not hash, so "hash" is not sent. A Bag, a ValueSet and the data of a Dictionary still refuse elements with an "equal" or "hash" of their own: they store non-ordered elements, and which of them get "equal", and in which order, depends on that order.
 
 Refused:
 
@@ -4652,6 +4703,7 @@ For Micro Focus these are also:
 | Other intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 | Items after a table with `OCCURS DEPENDING ON`, and tables with one in them | ✘ |
+| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers. Not yet: `[database]` through JDBC, the SQLDA and descriptors, LOBs, NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
 
 ²⁸ Pointers in Java:
 

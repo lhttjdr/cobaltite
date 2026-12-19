@@ -426,7 +426,7 @@ fn program<'a>(
     let unit = match unit {
         None => Ok(Unit::Program),
         Some("class") => l.class_unit(),
-        Some("factory") => l.objects_allowed(&p.node).map(|_| Unit::Factory),
+        Some("factory") => l.objects_allowed(&p.node).and_then(|_| l.class_body_format(&p.node)).map(|_| Unit::Factory),
         Some("object") => l.objects_allowed(&p.node).map(|_| Unit::Object),
         _ => l.method_unit(&by_value, &returning),
     };
@@ -555,6 +555,7 @@ fn program<'a>(
         entry: 0,
         entries: std::mem::take(&mut l.entries),
         procedures: std::mem::take(&mut l.procedures),
+        procedure_starts: std::mem::take(&mut l.starts),
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
         buckets: buckets(p),

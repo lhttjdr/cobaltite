@@ -1,11 +1,16 @@
 id: HRLHLHPDF415IMG
 page: HRLHLHPDF40R VALUE 句, format 2
-versions: 5.0-11.0
+versions: 5.0-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 place: working-storage
 template: 01 X1 PIC X(4).
 template: 88 CN1 {}.
-known: VALUE "LIT2" WHEN SET TO FALSE "LIT4" | FLAG"ENTCOBOL" flagged | GUID-EF1A710F, the skeleton of the entry of a condition-name, boxes WHEN SET TO FALSE MF ENT ISO2002
-known: VALUE "LIT2" WHEN SET TO FALSE IS "LIT4" | FLAG"ENTCOBOL" flagged | the same
+known: VALUE "LIT2" FALSE "LIT4" | FLAG"ENTCOBOL" flagged | GUID-EF1A710F, the skeleton of the entry of a condition-name, boxes WHEN SET TO FALSE MF ENT ISO2002
+known: VALUE "LIT2" WHEN FALSE "LIT4" | FLAG"ENTCOBOL" flagged | the same
+known: VALUE "LIT2" SET FALSE "LIT4" | FLAG"ENTCOBOL" flagged | the same
+known: VALUE "LIT2" TO FALSE "LIT4" | FLAG"ENTCOBOL" flagged | the same
+known: VALUE "LIT2" FALSE IS "LIT4" | FLAG"ENTCOBOL" flagged | the same
+note: WHEN, SET, TO and IS are not underlined (5.0 to 12.0); the spec wrote WHEN SET TO as required words before 2026-12-19.
 ---
 { VALUE [ IS ] | VALUES [ ARE ] } { literal-2 [ { THROUGH | THRU } literal-3 ] } ...
-  <ISO2002 MF: [ WHEN SET TO FALSE [ IS ] literal-4 ]>
+  <ISO2002 MF: [ [ WHEN ] [ SET ] [ TO ] FALSE [ IS ] literal-4 ]>

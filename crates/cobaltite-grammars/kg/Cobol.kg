@@ -2743,11 +2743,11 @@ private def dataDescriptionEntry_format1 =
       # (GUID-BAE7479C) or the clause PROPERTY, PUBLIC, PRIVATE or PROTECTED can come first.
       # [IBM] DATE FORMAT starts the clause of 4.2 (dateFormatClause), not an entry named DATE.
       # * Hitachi: the data name may be left out before ADDRESSED [BY] address-name (15.3.1, p. 309).
-      | (%not (('VOLATILE' .) | ('DATE' 'FORMAT') | %only(HITACHI) ('ADDRESSED' [BY] justAName) | clauseStartReserved)) dataName
+      | (%not (('VOLATILE' .) | (DYNAMIC .) | ('DATE' 'FORMAT') | %only(HITACHI) ('ADDRESSED' [BY] justAName) | clauseStartReserved)) dataName
       | %except(IBM ISO<2002) CURSOR       # If it is not reserved, it is a name like any other.
       | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
       # Words which start a clause, but not all dialects reserve them: FORMAT, SCREEN.
-      | (%not (clauseOfOneWord | (clauseStartReserved .))) anyDataName (%at (PIC | PICTURE | . | REDEFINES | OCCURS))
+      | (%not (clauseOfOneWord | (clauseStartReserved .) | (DYNAMIC .))) anyDataName (%at (PIC | PICTURE | . | REDEFINES | OCCURS))
       | dataName: (cobolWord: ('FLOAT' | 'DOUBLE' | 'HANDLE')) (%at (PIC | PICTURE))
       )
     | omittedDataName
@@ -2799,7 +2799,7 @@ private def dataDescriptionEntry_format1 =
     | printingPositionClause           # * Fujitsu
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) threadLocalClause
     | linkageAccessModeClause          # HP NonStop
-    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2) volatileClause                   # [IBM Enterprise COBOL for z/OS 6.4]
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT>=24) volatileClause       # [IBM Enterprise COBOL for z/OS 6.4]; [MF] boxed ENT in the skeleton of 12.0
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) byteLengthClause                 # [IBM Enterprise COBOL for z/OS 6.4]
     | likeClause                       # [IBM ILE COBOL]
     | indicatorClause                  # [IBM ILE COBOL]
@@ -3021,7 +3021,8 @@ def valueClause =
     
     (
       # table
-      ( ( (%not (THROUGH | THRU)) literal)+
+      # FALSE is no literal here: it starts the WHEN SET TO FALSE clause (HRLHLHPDF415IMG), boxed ISO2002 MF.
+      ( ( (%not (THROUGH | THRU | FALSE)) literal)+
         (%except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) FROM '(' (subscript)+ ')')
         [ TO '(' (subscript)+ ')' ] 
       )+
@@ -3643,8 +3644,12 @@ end
 # Micro Focus: a type of .NET or JVM in managed COBOL (not ISO's type-name). Only the managed
 # reference has it (TYPE type-name of simple-type-specifier, GUID-40C97453); the COBOL language
 # reference of Enterprise Developer 11.0 has no TYPE clause, so it is NET JVM for FLAG.
-def typeNameTypeClause = %except(IBM TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
-    TYPE [TO | OF] typeName
+# [MF] The data description entry skeleton of the English pages of Visual COBOL 12.0 draws TYPE TO
+# type-name-1 for native code too, boxed ENT (datadescentryskeleton_guid-bae7479c); level 24.
+def typeNameTypeClause = %except(IBM TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2)
+    ( %except(ICONNET ICONJVM ICONENT>=24) TYPE TO typeName
+    | %except(ICONNET ICONJVM) TYPE [OF] typeName
+    )
 end
 
 def underlineClause =
@@ -3898,7 +3903,9 @@ def procedureDivision =
           [%only(GC) UNSIGNED]                     # [GNU Cobol 2.0]
           [%only(GC) sizeIs]                       # [GNU Cobol 2.0]
 
-          [%except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) optional: OPTIONAL] value
+          # [MF] The English pages of Visual COBOL 12.0 box OPTIONAL ENT as well (format 1 of the
+          # procedure division header); the level is that of 11.0, and FLAG follows the later drawing.
+          [%except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF ICONENT>=24) optional: OPTIONAL] value
 
           [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DELIMITED [BY SIZE]]          # [MF - Procedure Division Header]
 
@@ -5008,7 +5015,9 @@ def callStatement =
 
     # [IBM] The fixed-phrase of an argument BY REFERENCE or BY CONTENT (CALL statement, p. 318 of
     # SC27-8713-03; also in the Language Reference of 6.3).
-    where def fixedLength = %only(IBM>=6.3) 'AS' 'FIXED' LENGTH integer  end
+    # [MF] After an operand BY REFERENCE or BY CONTENT, boxed ROCKET ENT, in the English pages of
+    # Visual COBOL 12.0 (format 1 of CALL), whose level is that of 11.0.
+    where def fixedLength = %only(IBM>=6.3 MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'AS' 'FIXED' LENGTH integer  end
 
     where def modifier =
         (
@@ -5033,7 +5042,7 @@ def callStatement =
         ( %except(ISO<2002 FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) addressOf    # [IBM Cobol zOS 4.2], CALL statement
         | %except(ISO) lengthOf                        # [IBM Cobol zOS 4.2], CALL statement
         | lengthOfLiteral
-        | %except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) omitted: OMITTED
+        | %except(ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONENT>=24) omitted: OMITTED     # [MF] boxed ENT too in 12.0 (format 1 of CALL), level 24
         | identifier (%not (moreArithmeticOp | '&'))
         | literal    (%not moreArithmeticOp)
         | %except(ISO<2002) arithmeticExpression
@@ -5714,6 +5723,10 @@ def entryStatement = %except(TANDEM RM ISO ICONOSVS ICONVSC2 ICONMF)    # [MF] t
             ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ANY
             | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DELIMITED [[BY] SIZE]]   # BY is not underlined (HRLHLHPDF902IMG)
             )
+            # [MF] CONSTANT after an operand BY REFERENCE of format 2: new in the English pages of
+            # Visual COBOL 12.0 (ENTRY Statement), whose level is that of 11.0. Which of BY REFERENCE
+            # and BY VALUE an operand is, is not known here, so it is taken after either.
+            [%only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) CONSTANT]
           )+
           [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) REPEATED [integer TO integer]]
         ]
@@ -7145,6 +7158,12 @@ private def setOther =
         )
         [objectView]                                     # [MF managed COBOL]
       )
+    # [MF] Formats 24 and 25, SET LENGTH OF and SET SIZE OF an item UP or DOWN BY: new in the
+    # English pages of Visual COBOL 12.0 (SET Statement), boxed ROCKET, whose level is that of 11.0.
+    | %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (LENGTH | 'SIZE') OF identifier
+      ( up:   UP    BY (identifier | integer)
+      | down: DOWN  BY (identifier | integer)
+      )
     # [MF] HRLHLHPDFC11IMG of HRLHLHPDFC03 of Enterprise Developer 11.0: ADDRESS OF
     # identifier-2 before UP or DOWN BY is Micro Focus.
     | ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) addressOf
@@ -7643,12 +7662,18 @@ end
 # it is quoted here, as that leaves it free for use as a name.
 def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF)
     'JSON' 'GENERATE' identifier FROM identifier
-    [COUNT [IN] identifier]
-    # Micro Focus has no INDICATING or JSON NULL (GUID-EA039140, GUID-B0078DBA). ENCODING came
-    # with 10.0 (Cumulative Changes 12.0, p. 32), although the pages of 10.0 and 11.0 do not draw it.
+    # [MF] COUNT BYTES IN and COUNT CHARACTERS IN, where 11.0 has COUNT IN: new in the English pages of
+    # Visual COBOL 12.0 (JSON GENERATE), whose level is that of 11.0.
+    [ %only(MF>=24) COUNT 'BYTES' [IN] identifier ]
+    [ COUNT [ %only(MF>=24) 'CHARACTERS' ] [IN] identifier ]
+    # [MF] INDICATING and JSON NULL came with 11.0, level 24: "They now also have NULL support (see the
+    # INDICATING and IGNORING phrases, and extension of the CONVERTING phrase.)" (What's New of the
+    # release notes of Visual COBOL 11.0 for Eclipse); the English pages of 11.0 and 12.0 draw them,
+    # the Japanese pages of 11.0 (GUID-EA039140, GUID-B0078DBA) do not. ENCODING came with 10.0
+    # (Cumulative Changes 12.0, p. 32); the English pages of 11.0 and 12.0 draw it, its literal an unsigned integer.
     # [IBM] The Language References of 6.1 to 6.3 have none of them; 6.4 has them (p. 370-371 of
     # SC27-8713-03).
-    ![ %except(MF IBM<6.4) INDICATING indicating (ALSO indicating)*
+    ![ %except(MF<24 IBM<6.4) INDICATING indicating (ALSO indicating)*
      | %except(MF<23 IBM<6.4) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (suppression)+
@@ -7677,7 +7702,7 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO 
 
   where def converting =
       ( identifier [TO] ['JSON'] ('BOOLEAN' | 'BOOL') [USING] (identifier | literal)
-      | %except(MF IBM<6.4) identifier [TO] ['JSON'] NULL [USING] (figurativeConstant | identifier | literal)
+      | %except(MF<24 IBM<6.4) identifier [TO] ['JSON'] NULL [USING] (figurativeConstant | identifier | literal)
       )
   end
 end
@@ -7688,7 +7713,7 @@ def jsonEncoding =
     # [IBM] "If FROM CODEPAGE was specified, the CCSID of the CODEPAGE compiler option is assumed"
     # (JSON GENERATE, p. 373, and JSON PARSE, p. 383, of SC27-8713-03). [MF] 10.0 took "The ENCODING
     # phrase of the JSON-GENERATE and JSON-PARSE statements" for compatibility with IBM 6.4
-    # (Cumulative Changes 12.0, p. 32); the pages of 10.0 and 11.0 do not draw it.
+    # (Cumulative Changes 12.0, p. 32); the Japanese pages of 10.0 and 11.0 do not draw it.
     | %only(IBM MF) FROM CODEPAGE
     )
 end
@@ -7698,8 +7723,8 @@ def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO FLA
     [[WITH] 'DETAIL']
     # [IBM] IGNORING, INDICATING, ENCODING and JSON NULL are not in the Language References of 6.2
     # and 6.3; 6.4 has them (p. 383-384 of SC27-8713-03).
-    ![ %except(MF IBM<6.4) IGNORING ignoring (ALSO ignoring)*
-     | %except(MF IBM<6.4) INDICATING indicating (ALSO indicating)*
+    ![ %except(MF<24 IBM<6.4) IGNORING ignoring (ALSO ignoring)*
+     | %except(MF<24 IBM<6.4) INDICATING indicating (ALSO indicating)*
      | %except(MF<23 IBM<6.4) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (identifier)+
@@ -7730,7 +7755,7 @@ def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO FLA
         | identifier
         | literal
         )
-      | %except(MF IBM<6.4) NULL [USING] (figurativeConstant | identifier | literal)
+      | %except(MF<24 IBM<6.4) NULL [USING] (figurativeConstant | identifier | literal)
       )
   end
 end
@@ -8119,9 +8144,15 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         )
       ) '(' argument ((',')* argument)* ')'
 
+    | # [MF] ULENGTH with the starting byte and the byte length of a substring, argument-2 and
+      # argument-3: new in the English pages of Visual COBOL 12.0 (ULENGTH, poAmwAgp0UbxvkTMPn_7QA),
+      # whose level is that of 11.0, which draws argument-1 alone (GUID-089C6A29).
+      ( functionName : %except(IBM<5.1 MF<18 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'ULENGTH' )
+      '(' argument [ %except(MF<24) (',')* argument [ (',')* argument ] ] ')'
+
     | # Of IBM, but others may have them, too.
       ( functionName :
-        ( %except(IBM<5.1 MF<18 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) ('ULENGTH' | 'UPOS' | 'USUBSTR' | 'USUPPLEMENTARY' | 'UVALID' | 'UWIDTH')
+        ( %except(IBM<5.1 MF<18 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) ('UPOS' | 'USUBSTR' | 'USUPPLEMENTARY' | 'UVALID' | 'UWIDTH')
         | %except(IBM<6.2 MF<21 ILE TANDEM FUJITSU ISO<2002)
           ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) ('BIT-OF' | 'BIT-TO-CHAR' | 'HEX-OF' | 'HEX-TO-CHAR')
           # The pages of these four have the line of icons ISO2002, ENT and MF at the top, as ABS has
@@ -9058,7 +9089,7 @@ end
 
 private def justAName =
     (%not hexadecimalLiteral)
-    (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC' | 'ND' | 'G') ++ (@STRING _)))
+    (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC' | 'ND' | 'G' | 'C') ++ (@STRING _)))
     (%not verbPhrase)
     ( cobolWord
     | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.
@@ -9109,7 +9140,9 @@ def qualifiedDataName =
     # the access of a member or a dereferencing.
     # [Fujitsu] The same words are its in-line method invocation (12.3.4.2, p. 572 of V12.2), which
     # the analysis refuses where what is before :: is no object.
-    ( %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%at (dataName ':' ++ ':' dataName))
+    # [MF] Marked ENT as well from level 24: format 6 of the English pages of Visual COBOL 12.0, the
+    # same words, under the mark of Enterprise COBOL for z/OS (rdKjEpNx2UUJISRjn3bDAA).
+    ( %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONENT>=24) (%at (dataName ':' ++ ':' dataName))
       (qualifier: (dataName ':' ++ ':')+) dataName (%not ('(' | '[' | ':' ++ ':'))
     | dataName
       ( qualifier ['(' qualifiedSubscript ([','] qualifiedSubscript)* ')']
@@ -9453,7 +9486,9 @@ def addressOf =
     | %except(ISO<2002) ADDRESS [OF | %only(RM) IN] identifier    # [RM] IN as well (SET, p. 406 of the RM/COBOL Language Reference Manual)
     )
 end
-def lengthOf     =  LENGTH      [OF | %only(RM) IN] (identifier | %only(MF RM) literal)  end
+# [MF] A literal after LENGTH OF is of the dialect MF (the LENGTH OF special register, HRLHLHCLANU020
+# of Enterprise Developer 11.0), boxed ROCKET in CALL of the English pages of Visual COBOL 12.0.
+def lengthOf     =  LENGTH      [OF | %only(RM) IN] (identifier | %only(MF RM ICONMF) literal)  end
 def byteLengthOf =  'BYTE-LENGTH' [OF] identifier  end
 
 def constant =

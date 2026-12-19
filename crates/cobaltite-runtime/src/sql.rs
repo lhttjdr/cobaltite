@@ -697,9 +697,14 @@ pub enum SqlOutcome {
 // -- the same with other places ------------------------------------------------------
 
 impl<P> Sql<P> {
+    /// Each of the places of the statement, in the order of the fields.
+    pub fn each_place<'a>(&'a self, f: &mut impl FnMut(&'a P)) {
+        self.map(f);
+    }
+
     /// The same statement with the places which `f` gives for those of this one, in the order
     /// of the fields.
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Sql<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> Sql<Q> {
         Sql {
             text: self.text.clone(),
             action: self.action.map(f),
@@ -729,7 +734,7 @@ impl<P> Sql<P> {
 }
 
 impl<P> OracleSqlda<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> OracleSqlda<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> OracleSqlda<Q> {
         OracleSqlda {
             room: f(&self.room),
             found: f(&self.found),
@@ -751,13 +756,13 @@ impl<P> OracleSqlda<P> {
 }
 
 impl<P> AnsiDescriptor<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> AnsiDescriptor<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> AnsiDescriptor<Q> {
         AnsiDescriptor { global: self.global, name: self.name.map(f) }
     }
 }
 
 impl<P> AnsiSet<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> AnsiSet<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> AnsiSet<Q> {
         match self {
             AnsiSet::Count(n) => AnsiSet::Count(n.map(f)),
             AnsiSet::Value { number, array, items } => AnsiSet::Value {
@@ -770,7 +775,7 @@ impl<P> AnsiSet<P> {
 }
 
 impl<P> AnsiGet<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> AnsiGet<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> AnsiGet<Q> {
         match self {
             AnsiGet::Count(h) => AnsiGet::Count(h.map(f)),
             AnsiGet::Value { number, array, items } => {
@@ -782,7 +787,7 @@ impl<P> AnsiGet<P> {
 
 impl<P> SqlAction<P> {
 
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlAction<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> SqlAction<Q> {
         match self {
             SqlAction::Execute => SqlAction::Execute,
             SqlAction::Call => SqlAction::Call,
@@ -823,7 +828,7 @@ impl<P> SqlAction<P> {
 }
 
 impl<P> FetchFrom<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> FetchFrom<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> FetchFrom<Q> {
         match self {
             FetchFrom::Next => FetchFrom::Next,
             FetchFrom::Prior => FetchFrom::Prior,
@@ -839,7 +844,7 @@ impl<P> FetchFrom<P> {
 }
 
 impl<P> SqlNumber<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlNumber<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> SqlNumber<Q> {
         match self {
             SqlNumber::Constant(n) => SqlNumber::Constant(*n),
             SqlNumber::Host(h) => SqlNumber::Host(h.map(f)),
@@ -848,7 +853,7 @@ impl<P> SqlNumber<P> {
 }
 
 impl<P> Descriptor<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Descriptor<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> Descriptor<Q> {
         Descriptor {
             id: f(&self.id),
             length: f(&self.length),
@@ -865,7 +870,7 @@ impl<P> Descriptor<P> {
 }
 
 impl<P> SqlText<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlText<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> SqlText<Q> {
         match self {
             SqlText::Literal(t) => SqlText::Literal(t.clone()),
             SqlText::Host(h) => SqlText::Host(h.map(f)),
@@ -874,7 +879,7 @@ impl<P> SqlText<P> {
 }
 
 impl<P> Host<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Host<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> Host<Q> {
         Host {
             name: self.name.clone(),
             value: self.value.map(f),
@@ -889,7 +894,7 @@ impl<P> Host<P> {
 }
 
 impl<P> HostValue<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> HostValue<Q> {
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> HostValue<Q> {
         match self {
             HostValue::Item(p) => HostValue::Item(f(p)),
             HostValue::Varying { length, text } => HostValue::Varying { length: f(length), text: f(text) },
@@ -898,7 +903,12 @@ impl<P> HostValue<P> {
 }
 
 impl<P> Cursor<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> Cursor<Q> {
+    /// Each of the places of the cursor, in the order of the fields.
+    pub fn each_place<'a>(&'a self, f: &mut impl FnMut(&'a P)) {
+        self.map(f);
+    }
+
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> Cursor<Q> {
         let query = match &self.query {
             Query::Text { text, uses } => Query::Text { text: text.clone(), uses: uses.iter().map(|h| h.map(f)).collect() },
             Query::Prepared(name) => Query::Prepared(name.clone()),
@@ -910,7 +920,12 @@ impl<P> Cursor<P> {
 }
 
 impl<P> SqlArea<P> {
-    pub fn map<Q>(&self, f: &mut impl FnMut(&P) -> Q) -> SqlArea<Q> {
+    /// Each of the places of the area, in the order of the fields.
+    pub fn each_place<'a>(&'a self, f: &mut impl FnMut(&'a P)) {
+        self.map(f);
+    }
+
+    pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> SqlArea<Q> {
         SqlArea {
             code: self.code.as_ref().map(&mut *f),
             state: self.state.as_ref().map(&mut *f),

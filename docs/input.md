@@ -709,6 +709,18 @@ Pro\*COBOL 10.2 Programmer's Guide.
   SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
   26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
   bind arrays".
+- A statement with `q'...'` or `nq'...'`, the literals of Oracle with a quote of their own, with or
+  without `--strict`. No guide of Pro\*COBOL says how the precompiler reads them, and the tokens of
+  COBOL split such a literal at each quote in it, so what follows it, up to `END-EXEC`, cannot be
+  relied on. PL/SQL has them from 10.1 (2-6 of the PL/SQL User's Guide and Reference 10.1). Searched,
+  without a find:
+  - the Programmer's Guides of Pro\*COBOL 1.8 and 8.0.5 to 26 (PDF and HTML, English and Japanese),
+    their Release Notes and Getting Started;
+  - the Pro\*C/C++ Programmer's Guide 19;
+  - for `q'[`, `q'{`, `q'(`, `q'<`, `q'!`, `nq'`, "quoting mechanism" and "alternative quoting".
+
+  Only Q or NQ right before a string in apostrophes is looked at; the tokens of other dialects and
+  other precompilers are as before (test `q_quotes_of_pro_cobol` of the interpreter).
 
 ### REQUEST BEGIN, REQUEST END and BOOLEAN of Pro*COBOL
 
@@ -847,11 +859,34 @@ Not reported, as they may be names, which the precompiler takes and the database
 - `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), and `TRUE` and `FALSE` as values (23). None is in the reserved words of the releases before (Appendix C, C-1 to C-4 of 9.2), so each can be a column or a function without parameters (Name Precedence, 6-224 of 9.2).
 - From 23 on, a call of any function as a condition, as a function can then give a `BOOLEAN`.
 
-Still not checked:
+The other functions of chapter 7 of the SQL Language Reference 26 with clauses of their own are reported in the same way, by the first release whose SQL Reference has each with its clauses (2026-12-19; same test, pages in `forms.rs`). A call with only expressions is not reported, as above.
 
-- The SQL macros (19), which are declarations of functions, not syntax of these statements.
-- `GROUP BY` by an alias or a position (23), whose syntax is that of the older releases.
-- Other functions of Oracle with clauses of their own (the XML functions, `EXTRACT` and the like), which have no release in the list above yet (todo.md).
+| Function or clause | First release |
+| --- | --- |
+| `TRANSLATE ... USING`, `CHR ... USING NCHAR_CS` | 8.0.5 (3-48, 3-25 of the Oracle8 SQL Reference 8.0) |
+| `EXTRACT (datetime)`, as `EXTRACT(YEAR FROM D)`; `KEEP (DENSE_RANK FIRST ...)` | 9.0 (6-57; 6-59) |
+| `XMLAGG`, `XMLCOLATTVAL`, `XMLELEMENT` and its `XMLATTRIBUTES`, `XMLFOREST` | 9.2 (6-210 to 6-217) |
+| `IGNORE NULLS` in the parentheses of `FIRST_VALUE` and `LAST_VALUE` | 10.1 (7-79) |
+| `PREDICTION`, `PREDICTION_COST`, `PREDICTION_DETAILS`, `PREDICTION_PROBABILITY`, `PREDICTION_SET`, `CLUSTER_ID`, `CLUSTER_PROBABILITY`, `CLUSTER_SET`, `FEATURE_ID`, `FEATURE_SET`, `FEATURE_VALUE` with `USING`; `XMLPARSE`, `XMLPI`, `XMLQUERY`, `XMLROOT`, `XMLSERIALIZE`, `XMLTABLE` | 10.2 (5-29 to 5-126; 5-227 to 5-232) |
+| `COLLECT ... ORDER BY`, `PREDICTION_BOUNDS`, `XMLCAST`; `XMLEXISTS` as a condition | 11.1 (5-49, 5-179, 5-334; 5-344) |
+| `RESPECT NULLS`, and `IGNORE NULLS` after the arguments or in `LAG` and `LEAD`; `FROM FIRST` or `LAST` of `NTH_VALUE` | 11.2 (5-103, 5-124, 5-167) |
+| `CLUSTER_DETAILS`, `CLUSTER_DISTANCE`, `FEATURE_DETAILS`; the data mining functions with `OVER` | 12.1 (7-44, 7-48, 7-111; p. xxxiii) |
+| `DEFAULT ... ON CONVERSION ERROR` and a format in `CAST`; `VALIDATE_CONVERSION`, `APPROX_MEDIAN`, `APPROX_PERCENTILE` (`DETERMINISTIC`), `FEATURE_COMPARE` | 12.2 (p. xxxvi, 7-51; 7-395, 7-30, 7-33, 7-119) |
+| `APPROX_RANK` with `PARTITION BY` and `ORDER BY` | 18 (7-40) |
+| `FROM_VECTOR`, `VECTOR_SERIALIZE` (`RETURNING`), `VECTOR_CHUNKS`, `TIME_BUCKET` (`ON OVERFLOW`) | 23 (pages 168, 493, 477 and 412 of chapter 7) |
+| `GRAPHQL` with `PASSING` | 26 (page 194 of chapter 7) |
+
+The other functions of that chapter have only expressions, or strings, in their parentheses, as `DATEADD (DAY, 1, D)` and `CALENDAR_YEAR (D)` (26). The words of these clauses which the grammar takes as names, the field of `EXTRACT`, `ASC` and `DESC` after `ORDER BY` in a call, and `INTO` of a data mining function, are not reported as reserved words of PL/SQL.
+
+The SQL macros (19) are declared by `SQL_MACRO`, which "can appear in the following SQL statement: CREATE FUNCTION Statement" ("SQL_MACRO Clause", page 154 of chapter 13 of the PL/SQL Language Reference 19, E96448-09). A program can embed `CREATE FUNCTION` ("Creating Stored Subprograms", 6-16 of the Programmer's Guide 19, the same in 8.0.5 to 26), so there:
+
+- `SQL_MACRO` is reported before 19;
+- `SQL_MACRO (SCALAR)` and `SQL_MACRO (TABLE)`, with or without `TYPE =>`, before 21 (14-166 of the PL/SQL Language Reference 21c);
+- the call of a macro is not reported, as it is that of any function, in `FROM` (a table macro) or, from 21, where other functions can be (a scalar macro).
+
+Not reported either, by decision:
+
+- `GROUP BY` by an alias or a position (23). Its syntax, a name or a constant, is that of the older releases; before 23 the database judges the name and takes the constant as a value, and from 23 a position counts only with the parameter `group_by_position_enabled`, which is false by default ("Changes in This Release", p. ii, and "Restrictions on the GROUP BY Clause" of SELECT, chapter 19 of the SQL Language Reference 23ai).
 
 ### Programs of one source
 
@@ -1139,6 +1174,25 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables in other statements than these
 and in blocks of dynamic SQL without `ARRAYLEN ... EXECUTE`, handles. Java does not execute SQL with a database
 yet.
+
+The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
+tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
+
+- The same as Oracle: Sample Programs 1, 2, 3, 6, 7, 8 and 14.
+- Waiting for item 37 of todo.md, which refuses what they need with a database:
+  - 4: `EXEC SQL VAR ... IS LONG RAW` in what `INSERT` sends (unit 12);
+  - 9: host tables as OUT parameters of a block of PL/SQL, which the guide's own CALLDEMO package passes back
+    (6.9; unit 10);
+  - 10: the SQLDA of Oracle dynamic SQL Method 4 (unit 11);
+  - 11: a cursor variable, which is a handle (unit 12);
+  - 12: the descriptors of ANSI dynamic SQL (unit 11), where the sample also has TYPE 1 with `PIC X(80)` and
+    only DYNAMIC=ANSI, and GET of DATA after a FETCH without SET of DATA, both of which are refused now (Table
+    11-2 on 11-12; 10-13);
+  - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
+    thread of Micro Focus, which is refused.
+- Not run: Sample Program 5, an Oracle Forms user exit (13-9 of the 8.0.5 guide, 12-9 of 8.1.5; later guides
+  have no Sample Program 5), and Sample Program 13, of which the guide gives only "See SAMPLE13.PCO in the demo
+  directory" (2.4.1.2 "Nested Program Example", 2-20 of 12.2), no text.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of

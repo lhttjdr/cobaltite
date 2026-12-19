@@ -56,7 +56,7 @@
 | | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
 | | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
-| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 发行说明；同 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷（部分）、11.0 的保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
 | | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明 |
@@ -90,13 +90,13 @@
 
 ³ 其余部分属于常识，因此警告比应有的要少。
 
-对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前因为缺书仍是“部分”。缺哪些书、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
+对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前仍是“部分”：它们的语言参考只有一部分，而且语法图都只是图片，还没有转写。哪些书有或没有、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#ibm-diagrams)。
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams)。
 
-⁴ 3.0 至 11.0（级别 19 至 24）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：有些语言参考缺失，这些级别依据保留字、变更列表和语法的部分标记；12.0 也为 ◐，它只有发行说明。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
+⁴ 3.0 至 11.0（级别 19 至 24）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记；12.0 也为 ◐，其英文语言参考只对照了一部分。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
 ⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；10.0 至 12.0 采用其语言参考的英文表，因为 amc 上 10.0 和 11.0 的表就是 8.0 的表。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
@@ -171,6 +171,9 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - SQL99 的连接（11.1）。
 - SQL Language Reference 11.1 附录“Oracle and Standard SQL”中的 SQL99 形式（按最早有该形式的版本的 SQL Reference），以及在所有版本中的 `SUBSTRING`、`POSITION` 和表别名前的 `AS`（[input.md](input.md#procobol-的-sql-中的-sql99)；测试 `forms_of_sql99_of_pro_cobol`）。
 - 同样语句中 Oracle 自己的 SQL，从 `SAMPLE`（8.1.5）到 `QUALIFY`（26），以及 `REGEXP_LIKE`（10.1）、`LISTAGG`（11.2）、`CONTAINERS`（12.1）、带自身子句的 JSON 函数和 `JSON_EQUAL`（12.1、12.2、18、19、20）、`SHARDS`（18）、分析视图（12.2、18）和 `BOOLEAN`、`VECTOR_EMBEDDING` 及向量距离运算符（23），按最早有该形式的版本的 SQL Reference（[input.md](input.md#procobol-中-oracle-自己的-sql)；测试 `oracle_sql_of_pro_cobol`）。
+- `JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS` 的每个子句，按最早有该子句的版本的 SQL Language Reference，从 12.1 到 23；在 PL/SQL 块中从 12.2 起。
+- PL/SQL 块中各 PL/SQL 版本新增的内容，从 8.0（嵌套表、`VARRAY`、LOB 类型）到 23（`CASE` 中的值列表、`VECTOR`），以及在每个版本中匿名块不能有的内容，如 `PIPELINED` 或 `PRAGMA SERIALLY_REUSABLE`（[compatibility-notes.md](compatibility-notes.md#blocks-of-plsql-by-version)）。
+- SQL Language Reference 26 第 7 章中其他带有自身子句的函数，如 `EXTRACT`（9.0）、XML 函数（9.2 至 11.1）、数据挖掘函数（10.2 至 12.2）、`IGNORE NULLS` 和 `RESPECT NULLS`（10.1、11.2）、`ON CONVERSION ERROR`（12.2）和 `GRAPHQL`（26），规则相同（同一测试）。
 - `VAR` 的 `BOOLEAN`（23），`REQUEST BEGIN` 和 `REQUEST END`（23.6）。
 - `DECLARE TABLE` 各列中 Oracle 的内置数据类型（按最早有该类型的版本的 SQL Reference；`MLSLABEL` 只到 8.0.5）。
 - 数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告，语法取作字符串之处（如 SELECT 的列表）写在双引号中的名字也一样（10.2 版指南“Delimiters”，2-10；`WHENEVER ... DO CALL` 的子程序除外，8-13；测试 `names_in_quotation_marks_of_pro_cobol`）。
@@ -180,7 +183,12 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 没有 `--sql oracle` 时，无论哪种方言都报告伪类型。
 - 从 11.1 起，没有 COMMON_PARSER=YES（默认为 NO；11.1 版指南 2-8、14-13）时会报告连接以及 SQL99 新增的形式，该选项由 `precompiler-options` 和 `--precompiler-option` 给出。
 - 11.1 之前的 COMMON_PARSER 以及写在 EXEC ORACLE OPTION 中的 COMMON_PARSER（那里不能写）会被拒绝（测试 `options_of_pro_cobol_in_strict_mode`）。
-- ◐：Oracle 自己的 SQL 中其余不检查的内容：带有自身子句的其他函数（XML 函数、`EXTRACT` 等）、按别名或位置的 `GROUP BY`（23）和 SQL 宏（19）；也不检查括号中只有表达式的函数调用（可能是用户自己的函数），以及作为值的 `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE` 和 `FALSE`（可能是名字；[input.md](input.md#procobol-中-oracle-自己的-sql)）。
+- 按决定不报告，因为预编译器接受它们、由数据库判断（[input.md](input.md#procobol-中-oracle-自己的-sql)）：
+  - 括号中只有表达式的函数调用，可能是用户自己的函数；
+  - 作为值的 `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE` 和 `FALSE`，可能是名字；
+  - 按别名或位置的 `GROUP BY`（23），其语法（名字或常量）与旧发行版相同；
+  - SQL 宏的调用，与任何函数的调用相同。它的声明，即程序嵌入的 `CREATE FUNCTION` 中的 `SQL_MACRO`，会被报告（19；带 `SCALAR` 或 `TABLE` 的为 21）。
+- ◐：`JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS` 以外的 SQL/JSON 函数按其首个发行版整体报告，还没有按各子句各自的发行版报告；PL/SQL 块中 PL/SQL Language Reference 12.2 的 2-46（以及 21 的 3-46）禁止在表达式中使用的内容，如 `JSON_TABLE`，也还没有报告（[todo.md](todo.md) 第 41 项）。
 - 语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。
 
 各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
@@ -486,6 +494,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 **扩展名。** 对于没有扩展名的名字，各方言按以下顺序尝试：
 
 - GnuCOBOL：先取名字本身，再取项目的 `[copybooks] extensions` 设定的扩展名（即 `-ext` 的扩展名），然后是 `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。
+- IBM：单词依次取 `.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`，最后是名字本身；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。字面量就是文件名，不试扩展名（见下文 "IBM：副本的名字"）。
 - Micro Focus：`COPYEXT` 中的扩展名（HRCDRHCDIR27）；默认在 Windows 上是 `cbl,CPY`，在 UNIX 上是 `,cbl,cpy`。
 - 其他方言：先取写出的名字，再取任何副本扩展名。
 
@@ -498,12 +507,14 @@ GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 - 对 `-ext` 只说 "Add default file extension"（GnuCOBOL 3.2 手册的 2.1.8）。
 - 在 Linux 上，cobc 3.2.0 也与指南一样先试 `.CPY` 再试 `.cpy`。
 
-**名字的大小写。** GnuCOBOL 和 Micro Focus 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
+**名字的大小写。** GnuCOBOL、Micro Focus 和 IBM 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
 
 - `platform = "unix"`：整个名字区分大小写，扩展名也是。默认情况下 `COPY x` 找不到 `X.cpy`；使用 Micro Focus 时，除非 `COPYEXT` 列出，`COPY X` 也找不到 `X.CPY`。
 - `platform = "windows"`：不区分大小写，与那里的文件系统相同。
 - 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。
 - 其他方言比较名字时不区分大小写。
+
+IBM 在 z/OS UNIX shell 中自己也这样说："Because UNIX is case sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"（Enterprise COBOL 6.4 Programming Guide 第 440 页）。
 
 GnuCOBOL 的依据：
 
@@ -518,6 +529,14 @@ Micro Focus 的依据：
 
 - 不带连字符的 `FOLDCOPYNAME` 也可以。
 - 大型机方言的 `DIALECT` 设定 `FOLDCOPYNAME"UPPER"`；`DIALECT"MF"` 设定 `NOFOLDCOPYNAME`（HRCDRHCDIRB0 起；HRCDRHCDIRB7）。
+
+**IBM：副本的名字。** IBM 与在 z/OS UNIX shell 中一样查找副本：单词转换为大写，字面量按原样。
+
+- "User-defined words are folded to uppercase. Literals are not folded."
+- 字面量 "is used directly: as a file-name, a relative path name, or an absolute path name"，所以 `COPY "MyInc"` 只找文件 `MyInc`。
+- 单词若 "an environment variable of that name is defined"，就用该变量的值作为文件名，不试扩展名；有库时两者拼在一起，即 `MYLIB/值`。
+- 否则单词 "searched for under the following names, in this order"：`.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`，最后是名字本身。项目的副本扩展名不起作用：`COPY X` 不取 `X.copy` 或 `X.inc`。
+- 出处：Enterprise COBOL 6.4 Programming Guide 第 440 页 "Compiling in the z/OS UNIX shell" 下的 COPY 语句，以及第 283 页的 "text-name"；其 Language Reference 的 "Copy member search order"，它在 "a z/OS UNIX directory" 中试这些名字，所以一个文件夹试完再查下一个。
 
 **库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样指明文件夹，只查找这些文件夹。没有指明任何文件夹时，这个 `COPY` 就是错误。
 
@@ -1625,7 +1644,7 @@ Dictionary 还拒绝：
 - 键或数据不是 CharacterArray、ByteArray、cobolpicx 数据或 null 时的 `display` 和 `displayKeysAndData`；
 - 两个模板相同的 "ofValues" 字典之间的 `removeAllAssociations`，因为它们是否兼容取决于生成它们的 Association 类；
 - 深度为 0，或深度为 2 或以上且有元素是集合时的 `deepFinalizeWithDepth`；
-- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较以及其他集合元素的比较都拒绝它们；
+- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较以及 Bag 和 ValueSet 元素的比较都拒绝它们；Array 和 OrderedCollection 会发送 "equal"（[Collection 的方法](#collection-的方法)）；
 - CharacterArray 与其他类的对象的比较。
 
 #### SystemDictionary、SymbolTable 和 CobolComp5Association
@@ -1782,6 +1801,15 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection �
 - 另有 Bag 的 `copy`（clbagg04），OrderedCollection 的 `atNoGC`，与 `at` 相同（cldyar05），以及 Array 的 `grow`（变为其大小加 10 的两倍，clseqn0j）和引发异常的 `remove`（clseqn0v）。
 
 页面没有说明之处，按 Personal COBOL for Windows 1.1 的 collectn.cbl、sequence.cbl 和 bag.cbl 执行。
+
+集合把 "equal" 发给它持有的元素，参数是传给它的那个；用 COBOL 写的 "equal" 会被执行（collectn.cbl 和 dynarray.cbl 的 isat 中的 "invoke anelement2 as object "equal" using anelement"；OO Programming with Object COBOL 7.1；clbase0t）。Array、OrderedCollection 和 SortedCollection 发送它的次数和顺序都与其源码相同（测试 `micro_focus_collections_send_equal`）：
+
+- `includes`、`firstIndexOf`、`indexOf`、`remove`、`after`、`before`、`addAfter` 和 `addBefore`：从第一个元素起，直到有一个返回 true；
+- `lastIndexOf`：从最后一个向前，直到有一个返回 true；
+- `occurrencesOf`、`copyWithOut` 和 `replaceAll`：每个元素一次；
+- `indexOfSubCollection` 和 `copyReplaceAll`：在每个位置，依次发给子集合的元素，直到有一个返回 false。
+
+解释器和本机代码如此；Java 翻译仍拒绝这样的元素。它们不做散列，所以不发送 "hash"。Bag、ValueSet 和 Dictionary 的数据仍然拒绝自己定义了 "equal" 或 "hash" 的元素：它们存放无序的元素，哪些元素收到 "equal"、按什么顺序，取决于这个顺序。
 
 拒绝：
 
@@ -3083,6 +3111,7 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | 其他内部函数 | ✘ |
 | 作为整体使用的组项的 `OCCURS DEPENDING ON` | ◐ 只在数据项不带符号时 |
 | 带 `OCCURS DEPENDING ON` 的表之后的数据项，以及内含这种表的表 | ✘ |
+| `EXEC SQL` | ◐ 使用输入描述，与 `run --input` 相同，不使用数据库：宿主变量和指示符、SQLCA 和 SQLSTATE、`WHENEVER`、单行语句、游标、动态 SQL、SQLLIB 的例程，以及大多数 Pro*COBOL 和 OpenESQL 的回答。尚未支持：通过 JDBC 的 `[database]`、SQLDA 和描述符、LOB、NLS 和 national 项，以及 `crates/cobaltite-java/tests/sql.rs` 的 `NOT_YET` 中列出的其余内容。规则是第二套实现，纯 Java（`CobolSql.java`）；与解释器共享的测试使两者保持一致（[java.md](java.md#exec-sql)） |
 
 有两件事在 COBOL 中未作定义，可能与 `cobaltite run` 不同：没有 `VALUE` 的数据项中有什么，以及在返回之前再次被执行的 `PERFORM`。对于后者会有一条注释说明。
 
