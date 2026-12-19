@@ -80,7 +80,7 @@ fn guess_encoding(bytes: &[u8]) -> &'static str {
 pub fn detect(root: &Path) -> Detected {
     let mut config = Config::default();
     let sources = Extensions::new(&config.source.extensions);
-    let copybooks = Extensions::new(&config.copybooks.extensions);
+    let copybooks = Extensions::new(&config.copybooks.extensions_or_default());
     let mut programs = Vec::new();
     let mut copybook_count = 0;
     // Programs: the folders right below the project. Copybooks: each folder
@@ -156,5 +156,5 @@ extensions = ["cbl", "cob", "cobol", "pco"]
 [copybooks]
 expand = true
 paths = []
-extensions = ["cpy", "copy"]
+# extensions = ["cpy", "copy"] # these unless set; GnuCOBOL tries those which are set first, as -ext
 "#;

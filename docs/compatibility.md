@@ -253,7 +253,8 @@ parsed whatever `--sql` says.
 
 ¹⁹ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed with the formats and examples of its pages (test
 `openesql`), and with `--strict` checked against their 62 syntax diagrams, their keywords reserved as names in SQL
-(test `diagrams_of_open_esql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
+(test `diagrams_of_open_esql`); the statements of other precompilers, as `VAR` and `ARRAYLEN`, are reported
+(test `other_precompilers_in_open_esql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
 description; what the pages leave open is refused. Details:
 [compatibility-notes.md](compatibility-notes.md#note-19).
 
@@ -562,12 +563,12 @@ In fixed format, columns 73 to 80 are the identification area, not program text.
 an `END-EXEC` goes on past column 72, or is all past it, its statement has no end; the
 source may be meant for a compiler which reads longer lines. A remark then says so, once
 for the source, with the first such line, how many there are and how many lines have
-text past column 72, and names the three ways to tell Cobaltite which work: `--format
-VARIABLE`, `format = "variable"` in `[source]` of a `cobaltite.toml`, or `$SET
-SOURCEFORMAT"VARIABLE"` at the start of the source. `SOURCEFORMAT` in the directives
-from outside the source (`--directives`, `directives` of a `cobaltite.toml`) does not
-change how the source is read, so these are not named (tests
-`remark_on_end_exec_cut_at_column_72` and `end_exec_past_column_72_and_the_format_of_a_project`).
+text past column 72, and names the ways to tell Cobaltite: `--format VARIABLE`,
+`format = "variable"` in `[source]` of a `cobaltite.toml`, or `SOURCEFORMAT"VARIABLE"`
+as a directive of Micro Focus, in `$SET` at the start of the source or from outside it
+(`--directives`, `directives` in `[source]` of a `cobaltite.toml`, `cobol.dir`), see
+"Options in the source" below (tests `remark_on_end_exec_cut_at_column_72` and
+`end_exec_past_column_72_and_the_format_of_a_project`).
 Other words are not looked at, as in many
 programs a word ends in column 72 and the sequence number begins at once
 (`TIME-RECEIVEDCM1034.2` in CM103M of the COBOL 85 test suite). It is only a remark: the source is read as before.
@@ -593,6 +594,21 @@ built-in one is taken, but a file of its name is next to the program, the messag
 tells why that file is not taken, and how to get it: run Cobaltite from that folder, add the
 folder to the copybook paths (`-I`), or choose a dialect which looks in the folder of the program
 (`--dialect`).
+
+**Extensions.** For a name without one, GnuCOBOL tries the name as it is, then the extensions
+which `[copybooks] extensions` of the project sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`,
+`.cpy`, `.cbl`, `.cob`, all of them in one folder before the next, and no other extension. So
+cobc 3.2.0 did, run on 2026-12-19 as `cobc -E [-ext inc] -I ../lib T.cbl` in the folder of
+`T.cbl`, with copybooks there and in `../lib`, on Windows and on Linux. Its guides give the same
+extensions in the same order, but the name as it is last, and say of `-ext` only "Add default file
+extension" (7.1.8 "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide;
+10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1; 2.1.8 of the GnuCOBOL 3.2
+manual). Where they differ, what cobc 3.2 does is followed, as for executing programs. Names are
+compared without case here, so `.CPY` and `.cpy` find the same file; where both are there, the
+order of the guides holds, which cobc 3.2.0 kept on Linux. A project which does not set
+`extensions` has `cpy` and `copy` as those of copybooks, but not as `-ext`: GnuCOBOL does not take
+`X.copy`. Micro Focus tries those of `COPYEXT` (HRCDRHCDIR27). The others take the name as written,
+then any extension of copybooks.
 
 **Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) is, as in the z/OS UNIX
 shell, an environment variable, its name in upper case, whose value is the folder of the library,
@@ -2542,7 +2558,12 @@ For Micro Focus, directives also come from outside the source, in the order of i
 COBOL 8.0): first `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`), then what
 `--directives` gives, as in `--directives 'IBMCOMP USE"proj"'`, or `directives` in `[source]` of a `cobaltite.toml`, as in
 `directives = ["IBMCOMP", 'USE"proj"']`, then `$SET`. These are only for the dialect of Micro Focus; with another
-one they are refused. In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
+one they are refused. `SOURCEFORMAT` among them sets the format the source is read in, also through `DIALECT`, which sets
+FIXED for all but ACU, SAA1 and SAA2 (HRCDRHCDIR2P; HRCDRHCDIR63 names ENTCOBOL, and that the directive can be given anywhere); it comes after
+`--format` or `format` of a `cobaltite.toml`, and on the command line `--format` may not name another format than
+these directives. Of its formats FIXED, FREE, VARIABLE and TERMINAL, TERMINAL is not read here and is refused, in
+`$SET` too, rather than reading the source in another format (tests `source_format_from_outside_the_source`,
+`source_formats_which_are_not_read`). In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
 of directives where they are: one or more on a line, `&` at the start of a line for a comment, found in the current
 folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read. Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0). `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
 
@@ -3463,6 +3484,49 @@ for that example alone. The tests `filename_mapping_of_micro_focus` and `quotes_
 of `cobaltite-runtime` pin it; the interpreter, the native code and Java do the same, Java with the default quote,
 as it reads no configuration (below).
 
+### Device names of Micro Focus
+
+With `device_name_detection` TRUE, its default (HRRTRHRTCF1S), a file whose name, after the filename mapping, is
+the name of a device is opened on the device; the name can come by the static, the dynamic or the external
+assignment (BKFHFHNAMES011). Which names, on which platform:
+
+| Name | UNIX | Windows | What it is |
+| --- | --- | --- | --- |
+| `:CI:`, `stdin` | ✔ | ✔ | the standard input, which `ACCEPT` reads |
+| `:CI`, `RDR` | refused | ✔ | the same |
+| `:CO:`, `stdout` | ✔ | ✔ | the standard output, which `DISPLAY` writes |
+| `:CO` | refused | ✔ | the same |
+| `:CE:`, `stderr` | ✔ | ✔ | the standard error, which `DISPLAY UPON SYSERR` writes |
+| `ERR`, `ERR:` | refused | ✔ | the same |
+| `CON`, `CON:` | refused | ✔ | the console: the standard input for `OPEN INPUT`, the standard output for `OUTPUT` and `EXTEND` |
+| `NUL`, `:BB` | refused | ✔ | what is written is discarded |
+| `LPT1`, `LPT2` | files | refused | printers |
+| `PRN`, `LST`, `LPT`, `:LP`, `LPT3` and on | refused | refused | printers |
+| `COM1`, `COM2` and on, `AUX` | refused | refused | communications ports |
+| `PUN` | refused | refused | the standard auxiliary stream |
+
+On UNIX the devices are those of Server Express 4.0 SP2, in the case they are in (15.2.1 of prdevc); `LPT1` and
+`LPT2`, which `PRINTER` and `PRINTER-1` are assigned to, are files in the current directory (15.2.3 of prdevc;
+BKCGCGRMCIS002F004). The other names of HRRTRHRTCF1S, which names no platform, and of BKFHFHNAMES011, and the six
+names in another case, are refused there, as no page tells which counts on UNIX. On Windows the names are those of
+the 32-bit run-time system of Object COBOL 4.1 (Table 14-1 of prdevc) and of HRRTRHRTCF1S, in any case, as
+BKFHFHNAMES011 and HHFLCHNAME05 assign `con` and `lpt1:`; a colon may follow `CON`, `PRN`, `LPT1` to `LPT3`, `COM1`
+and `COM2` (BKFHFHNAMES011), and `ERR` (Table 14-1). Printers and ports are refused, as no page tells what is printed
+or sent. Where the platform is not known, a name is refused unless it is the same on both.
+
+Only sequential and line sequential files can be on a device (16.2.2 of prdevc, Object COBOL 4.1): relative and
+indexed files are refused, and so are sequential files with records of varying length, as no page tells whether
+their headers are read and written there. `OPEN I-O` of a device, reading the standard output, the standard error
+or `NUL`, and writing the standard input are refused, as no page tells what they do. A record is read from what
+`ACCEPT` reads, a line for a line sequential file and as many bytes as the longest record for others, so that
+`ACCEPT` gets what comes after it; what is written goes where `DISPLAY` writes, in order with it. `SORT` and `MERGE`
+read and write them the same way with `USING` and `GIVING`. With `device_name_detection` FALSE the names are names of
+files. JVM COBOL uses the file handler of Micro Focus by default (GUID-531C23B5), without the devices `LPT2` and on
+(BKDNDNMIGRS006), and `device_name_detection` is a tuner of native COBOL, so Java takes the names as devices, as the
+default does. The tests `device_names_of_micro_focus` and `files_on_devices` of `cobaltite-runtime`,
+`devices_of_micro_focus` and `device_name_detection` of `cobaltite-interp`, `devices` of `cobaltite-java` and
+`devices-mf` of the compiled programs pin it.
+
 ### The run-time configuration of Micro Focus
 
 The run-time configuration file is read when the run starts, before the first statement, by the rule
@@ -3486,11 +3550,12 @@ Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done
 | `current_year`, `current_month`, `current_day` | HRRTRHRTCF0V, HRRTRHRTCF0U, HRRTRHRTCF0T | the date which `ACCEPT` and the functions get; the others stay those of the computer |
 | `current_hour`, `current_minute`, `current_second` | HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C | the same for the time |
 | `datewarp_dynamic`, `timewarp_dynamic` | HRRTRHRTCF1D, HRRTRHRTCF1N | TRUE: the date or the time goes on from what is set, as the clock does |
+| `device_name_detection` | HRRTRHRTCF1S | TRUE, the default: names of devices are devices (device names, above); FALSE: they are names of files |
 | `environment_mapper` | HRRTRHRTCF06 | the external file mapper, above; Windows only |
 | `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above |
 
 A date which is not one, such as `current_day=31` with a month of 30 days, or a date or time set in part
-dynamically and in part not, is refused, as the pages do not tell what then. Each of the other 41 tuners was decided
+dynamically and in part not, is refused, as the pages do not tell what then. Each of the other 40 tuners was decided
 by its page (2026-12-19). Those which by their pages change only the speed, the memory, what is traced, logged or
 dumped, a debugger, or what is outside the program take any value which their pages allow, and a value which their
 syntax does not allow stops the run with COBRT079:
@@ -3504,7 +3569,6 @@ syntax does not allow stops the run with COBRT079:
 | `lock_mode`, `printer_redirection` | HRRTRHRTCF0C, HRRTRHRTCF0E | how locks are put in the files for other processes, only with FILEMAXSIZE=4; whether printed lines go through the spooler of Windows |
 | `keisen_white`, `dbcs_text_enable_clip` | GUID-16C13212, GUID-348A29A9 | colours and pixels in a GUI window of Windows |
 | `mfpm_access_cancelled_data`, `mfpm_external_data31`, `entry_point_mapper_alias_exists_error`, `entry_point_mapper_search_order` | HRRTRHRTCF1J, HRRTRHRTCF1K, HRRTRHRTCF1P, HRRTRHRTCF1F | they count only for AMODE programs, which the directive AMODE makes and which are refused, or with the entry point mapper, which is refused below |
-| `device_name_detection` | HRRTRHRTCF1S | FALSE: names such as `NUL` and `LPT1` are files, as they are here; TRUE, the default, makes them devices, which is not done |
 
 `core_on_error` takes 0 and 3, and 131 on Windows: at 1, 2, 129 and 130 the process ends after the core file
 without the files being closed, which "データ ファイルが破損されることがあります" says can damage them, without
@@ -3522,7 +3586,9 @@ telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken onl
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of |
 | `mainframe_floating_point` | HRRTRHRTCF1I | COMP-1 and COMP-2 are binary or hexadecimal by the rules when the program is lowered, and the environment variable MAINFRAME_FLOATING_POINT, which wins over the tuner, is not read either |
 | `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written |
-| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of | The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
+| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of |
+
+The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
 file whose keys no page lists (HRRTRHRTCF01), so Java refuses the run when COBCONFIGJVM is set. The tests
 `tuners_of_the_configuration_file`, `where_the_file_is` and `date_and_time_of_the_configuration` of
 `cobaltite-runtime`, `run_time_configuration` of `cobaltite-interp` and `configuration_of_jvm_cobol` of

@@ -1282,12 +1282,13 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       # RESTRICT_REFERENCES ( { subprogram | method | DEFAULT } , { RNDS | WNDS | RNPS | WNPS | TRUST } ... )
       | restrictReferences: RESTRICT_REFERENCES '(' ( DEFAULT | identifier )
           ( ',' ( 'RNDS' | 'WNDS' | 'RNPS' | 'WNPS' | 'TRUST' ) )+ ')'
-      # DEPRECATE ( pls_identifier [, character_literal] )
-      | deprecate: 'DEPRECATE' [ '(' identifier [ ',' stringLiteral ] ')' ]
+      # DEPRECATE ( pls_identifier [, character_literal] ): the parentheses are not optional (13-56 of the
+      # Language Reference 12.2; page 58 of chapter 14 of 26).
+      | deprecate: 'DEPRECATE' '(' identifier [ ',' stringLiteral ] ')'
       # COVERAGE ( 'NOT_FEASIBLE' | 'NOT_FEASIBLE_START' | 'NOT_FEASIBLE_END' )
       | coverage: 'COVERAGE' '(' stringLiteral ')'
-      # SUPPRESS_WARNING_6009 ( pls_identifier )
-      | suppressWarning6009: SUPPRESS_WARNING_6009 '(' identifier ')'
+      # SUPPRESSES_WARNING_6009 ( pls_identifier ), so spelt in 20 to 26 (page 180 of chapter 14 of 26)
+      | suppressesWarning6009: SUPPRESSES_WARNING_6009 '(' identifier ')'
       ) ';'
   end
 

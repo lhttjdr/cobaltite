@@ -688,6 +688,59 @@ fn copybooks_from_the_current_folder_of_the_compiler() {
     assert_eq!(found(gc, "", "COPY Y."), ["01 MAIN-Y PIC X."]);
 }
 
+/// GnuCOBOL tries the name as it is, then the extensions of `-ext` (those which the project
+/// sets), then ".CPY", ".CBL", ".COB", ".cpy", ".cbl", ".cob", all of them in one folder before
+/// the next, and no other extension. So cobc 3.2.0 did on 2026-12-19, run as `cobc -E [-ext inc]
+/// -I ../lib T.cbl` in the folder of T.cbl, with copybooks there and in ../lib, on Windows and
+/// on Linux, for each case below. Its guides give the same extensions in the same order, but the
+/// name as it is last, and say of `-ext` only "Add default file extension" (7.1.8 "Locating
+/// Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4 "Locating
+/// Copybooks" of the GnuCOBOL Programmer's Guide, 3.1; 2.1.8 of the GnuCOBOL 3.2 manual); what
+/// cobc 3.2 does wins.
+#[test]
+fn gnucobol_copybook_extensions() {
+    let dir = Folder::new("gnucobol-extensions", &[]);
+    let (main, lib) = (dir.path().join("main"), dir.path().join("lib"));
+    for (folder, files) in [
+        (&main, &[("A.cob", "MAIN-A-COB"), ("A.cbl", "MAIN-A-CBL"), ("B", "MAIN-B"), ("D", "MAIN-D"), ("D.cpy", "MAIN-D-CPY"), ("E.inc", "MAIN-E-INC"), ("E.cpy", "MAIN-E-CPY"), ("P.inc", "MAIN-P-INC"), ("V.copy", "MAIN-V-COPY")][..]),
+        (&lib, &[("B.cpy", "LIB-B-CPY"), ("P.cpy", "LIB-P-CPY")]),
+    ] {
+        std::fs::create_dir_all(folder).unwrap();
+        for (name, item) in files {
+            std::fs::write(folder.join(name), format!("       01 {item} PIC X.\n")).unwrap();
+        }
+    }
+    let run = |name: &str, ext: &[&str]| {
+        let program = main.join("MAIN.cbl");
+        std::fs::write(&program, format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY {name}.\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
+        let config = ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![lib.clone()],
+            working_folder: Some(main.clone()),
+            copy_extensions_first: ext.iter().map(|e| e.to_string()).collect(),
+            dialect: Some(cobaltite_parser::Dialect::from_name("GC").unwrap()),
+            ..Default::default()
+        };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(&program).unwrap());
+        (entries(&r), r.preprocessing_problems)
+    };
+    let one = |item: &str| (vec![format!("01 {item} PIC X.")], Vec::<String>::new());
+    // .CBL before .COB.
+    assert_eq!(run("A", &[]), one("MAIN-A-CBL"));
+    // The name as it is first, also before .CPY in the same folder.
+    assert_eq!(run("D", &[]), one("MAIN-D"));
+    // One folder before the next: none in that of the program before .cpy in -I.
+    assert_eq!(run("B", &[]), one("MAIN-B"));
+    // -ext before .CPY, and in each folder.
+    assert_eq!(run("E", &[]), one("MAIN-E-CPY"));
+    assert_eq!(run("E", &["inc"]), one("MAIN-E-INC"));
+    assert_eq!(run("P", &[]), one("LIB-P-CPY"));
+    assert_eq!(run("P", &["inc"]), one("MAIN-P-INC"));
+    // No other extension, unless it is set.
+    assert_eq!(run("V", &[]), (Vec::<String>::new(), vec!["Missing copybook V".to_string()]));
+    assert_eq!(run("V", &["copy"]), one("MAIN-V-COPY"));
+}
+
 #[test]
 fn issue_55_exec_sql_include() {
     let dir = Folder::new("sql", &[("TAB.CPY", "01 TAB-REC PIC X.\n")]);

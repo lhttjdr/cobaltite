@@ -149,7 +149,7 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 | --- | --- | --- | --- | --- | --- | --- |
 | OpenESQL（Micro Focus） | Visual COBOL 11.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
 
-¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があれば 62 個の構文図と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-19)。
+¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があれば 62 個の構文図と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-19)。
 
 ### 比較していないコンパイラ
 
@@ -326,7 +326,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 
 `END-EXEC` のない `EXEC SQL`、`EXEC CICS`、`EXEC DLI` などの `EXEC` 文（固定形式で `END-EXEC` が 72 桁目より後にある場合など）は、以前はそのような文ごとにソースの終わりまで読まれていたため、時間がその数の 2 乗で増えていました：`END-EXEC` のない `UPDATE` を 1 つずつ含む段落 500 個、1,000 個、2,000 個でそれぞれ 10.6 s、35.9 s、138.9 s かかりました（`parse_speed time unterminated`）。現在は、`EXEC` 文がまず自分の `END-EXEC`（終わりにどのみち必要なもの）を先読みし、パーサーは、制限なしでバランサーにも尋ねずにキーワードやリテラルを探してソースの終わりまで見つからなかった位置を、それ以降ソースが変更されない限り覚えておきます。現在はそれぞれ 0.21 s、0.45 s、0.88 s です。木、トークン、メッセージは変わっていません（テスト、golden ファイルの全件、およびそのようなプログラムに対する変更前後の `parse_speed dump`）。例外は 2 つで、どちらも終われない文に SQL のルールを試さなくなったためです。プログラムが理解できる場合、最も先まで一致したルール（`final_rule_stack`）は、その文を囲むルールになり、ソースの終わりまで読んでいた最初の `END-EXEC` のない `EXEC` の SQL のルールではなくなります。位置（`final_position`）は、プログラムが一致した最後のトークンになり、それらのルールがその後に読んだもの（最後の行の行末など）ではなくなります。そのような文のためにプログラムが理解できない場合、同じ理由で、エラー「Incomplete parse」はその文を囲むルールが取った最後の語（最後の `STOP RUN.` の `RUN` など）にこれらのルールとともに出て、その後のピリオドに SQL のルールとともに出ることはなくなります（テスト `place_of_a_statement_without_end_exec`）。`crates/cobaltite-parser/tests/speed.rs` のテスト `statements_without_end_exec_take_linear_time` はパーサーが読んだ回数を数えるため、マシンの負荷に左右されません。この変更がなければ失敗します（段落 100 個で 4.7 s、400 個で 79.4 s かかっていました）。
 
-固定形式では、73 桁目から 80 桁目は識別領域で、プログラムテキストではありません。`END-EXEC` が 72 桁目を越えて続くか、すべて 72 桁目より後にあると、その文には終わりがありません。ソースはもっと長い行を読むコンパイラー向けなのかもしれません。そのときは、ソースごとに一度、最初のそのような行、その行数、72 桁目より後にテキストがある行の数を示し、Cobaltite に伝える有効な 3 つの方法を挙げる注意が出ます：`--format VARIABLE`、`cobaltite.toml` の `[source]` の `format = "variable"`、またはソースの先頭の `$SET SOURCEFORMAT"VARIABLE"` です。ソースの外の指令（`--directives`、`cobaltite.toml` の `directives`）の `SOURCEFORMAT` はソースの読み方を変えないため、これらは挙げません（テスト `remark_on_end_exec_cut_at_column_72` と `end_exec_past_column_72_and_the_format_of_a_project`）。ほかの語は見ません。多くのプログラムでは語が 72 桁目で終わり、すぐに一連番号が始まるからです（COBOL 85 テストスイートの CM103M の `TIME-RECEIVEDCM1034.2`）。注意だけで、ソースは以前と同じように読まれます。
+固定形式では、73 桁目から 80 桁目は識別領域で、プログラムテキストではありません。`END-EXEC` が 72 桁目を越えて続くか、すべて 72 桁目より後にあると、その文には終わりがありません。ソースはもっと長い行を読むコンパイラー向けなのかもしれません。そのときは、ソースごとに一度、最初のそのような行、その行数、72 桁目より後にテキストがある行の数を示し、Cobaltite に伝える方法を挙げる注意が出ます：`--format VARIABLE`、`cobaltite.toml` の `[source]` の `format = "variable"`、または Micro Focus の指令としての `SOURCEFORMAT"VARIABLE"` で、ソースの先頭の `$SET` に書くか、ソースの外（`--directives`、`cobaltite.toml` の `[source]` の `directives`、`cobol.dir`）から与えます。後述の「ソース中のオプション」を参照してください（テスト `remark_on_end_exec_cut_at_column_72` と `end_exec_past_column_72_and_the_format_of_a_project`）。ほかの語は見ません。多くのプログラムでは語が 72 桁目で終わり、すぐに一連番号が始まるからです（COBOL 85 テストスイートの CM103M の `TIME-RECEIVEDCM1034.2`）。注意だけで、ソースは以前と同じように読まれます。
 
 ### コピーブックを探す場所
 
@@ -341,6 +341,8 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | Pro\*COBOL の `EXEC SQL INCLUDE` | カレント フォルダー：Pro\*COBOL は "searches first in the current directory, then in the directory specified by INCLUDE"（そのガイド 8.0.5 から 26 の INCLUDE オプション）。`COPY` はコンパイラのものです。OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じように探します |
 
 **既定の方言 IBM では、プログラムの横にあるコピーブックは、そのフォルダーから Cobaltite を実行するか、そのフォルダーがコピーブックのパスの 1 つである場合にだけ見つかります。** これは変更点です。以前はすべての方言でプログラムのフォルダーを最初に探していました。コピーブックが見つからないか、同じ名前の組み込みのコピーブックを取ったときに、プログラムの横に同じ名前のファイルがあれば、メッセージは探したフォルダー、そのファイルを取らなかった理由、取る方法を示します：そのフォルダーから Cobaltite を実行する、そのフォルダーをコピーブックのパスに加える（`-I`）、またはプログラムのフォルダーを探す方言を選ぶ（`--dialect`）。
+
+**拡張子。** 拡張子のない名前について、GnuCOBOL は名前そのものを最初に試し、次にプロジェクトの `[copybooks] extensions` で設定した拡張子（`-ext` の拡張子）、それから `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob` の順に試します。1 つのフォルダーですべて試してから次のフォルダーに進み、ほかの拡張子は取りません。これは cobc 3.2.0 の実際の動作です：2026-12-19 に `T.cbl` のあるフォルダーで `cobc -E [-ext inc] -I ../lib T.cbl` を実行し、コピーブックはそのフォルダーと `../lib` に置きました。Windows でも Linux でも同じでした。ガイドは同じ拡張子を同じ順序で挙げますが、名前そのものを最後に置き、`-ext` については "Add default file extension" とだけ書いています（OpenCOBOL 1.1 Programmers Guide の 7.1.8 "Locating Copybooks at Compilation Time"；GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"；GnuCOBOL 3.2 マニュアルの 2.1.8）。両者が異なる点は、プログラムの実行と同じく cobc 3.2 の動作に従います。ここでは名前を大文字と小文字を区別せずに比べるため、`.CPY` と `.cpy` は同じファイルを見つけます。両方がある場合はガイドの順序に従い、cobc 3.2.0 も Linux でその順序でした。`extensions` を設定しないプロジェクトでは、コピーブックの拡張子は `cpy` と `copy` ですが、`-ext` にはなりません：GnuCOBOL は `X.copy` を取りません。Micro Focus は `COPYEXT` の拡張子を試します（HRCDRHCDIR27）。その他の方言は、書かれたとおりの名前を取り、次にコピーブックの任意の拡張子を取ります。
 
 **ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じく環境変数で、変数名は大文字、その値はライブラリのフォルダーです。複数のフォルダーは `PATH` と同じように区切ります（`:`、Windows では `;`）。リテラル `COPY X OF "lib"` はそのフォルダー自体で、カレント フォルダーからの相対パスです。探すのはこれらのフォルダーだけで、コピーブックのパスは探しません。コピーブックのパスは "COPY statements in which you have not coded an explicit library-name" のためのものだからです。変数が設定されていなければ、その `COPY` はエラーです："If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide の 440 ページ "Compiling in the z/OS UNIX shell" の COPY 文、および 283 ページの "library-name"）。その他の方言では、ライブラリは探す各フォルダーの下にある同じ名前のフォルダーです。
 
@@ -858,7 +860,7 @@ GnuCOBOL についてはこれが cobc 3.2 の動作です。Micro Focus につ�
 
 ソースの中にあるコンパイラのオプションは、それが対象とするプログラムに適用されます。`check`、`layout`、`java` でも同様です：IBM では `CBL` と `PROCESS`、Micro Focus では `$SET`、GnuCOBOL ではこれらと `>>SET` に対して cobc 3.2 が行うことです。これらは `--dialect`、`--rules`、プロジェクトのオプションの後に適用されるので、ソースの指定が優先されます。`CBL` または `PROCESS` のカードは IBM がそれを置く場所でだけ受け付けます："before the IDENTIFICATION DIVISION header of an outermost program"、"before any comment lines or other compiler-directing statements"、カードは続けて（Enterprise COBOL 6.4 Language Reference 第 113 章 PROCESS(CBL) statement、686 ページ）。つまりソースの先頭か `END PROGRAM` の後で、間にあってよいのは空行だけです。それ以外の場所ではこれらの語は名前で、プログラムの `PROCESS SECTION.` がそうです。そのようなカードのない Micro Focus のプログラムでも同じです（テスト `where_cards_are`）。
 
-Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。`cob` のオプションのうち、これらのファイルにある `-C` だけを読み、その文は `$SET` の後と同じです（Visual COBOL 11.0 の HRCDRHCDIR13）：単一引用符、二重引用符、または引用符なしで書けます（Visual COBOL 11.0 の HRCDRHCDIR13、4C、50、BT、8.0 の GUID-5A026D58、Server Express 2.0 の cyadir と prprep）。`-CNOMF` のように文と続けた `-C` はどのマニュアルにもなく、読みません。そこにあるほかのオプションが何を設定するかは述べられていません（Visual COBOL と Enterprise Developer 3.0 の BKCYCYAENV、Net Express 3.0 の fhname にもありません）。
+Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。その中の `SOURCEFORMAT` はソースを読む形式を決め、`DIALECT` もそれを設定します：ACU、SAA1、SAA2 以外はすべて FIXED です（HRCDRHCDIR2P。HRCDRHCDIR63 は ENTCOBOL を挙げ、この指令はどこでも与えられるとしています）。これは `--format` または `cobaltite.toml` の `format` の後に効きます。コマンドラインでは、`--format` にこれらの指令と違う形式を指定することはできません。形式 FIXED、FREE、VARIABLE、TERMINAL のうち、TERMINAL はここでは読めないため、ソースを別の形式で読むのではなく拒否します（`$SET` でも同じです）（テスト `source_format_from_outside_the_source`、`source_formats_which_are_not_read`）。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。`cob` のオプションのうち、これらのファイルにある `-C` だけを読み、その文は `$SET` の後と同じです（Visual COBOL 11.0 の HRCDRHCDIR13）：単一引用符、二重引用符、または引用符なしで書けます（Visual COBOL 11.0 の HRCDRHCDIR13、4C、50、BT、8.0 の GUID-5A026D58、Server Express 2.0 の cyadir と prprep）。`-CNOMF` のように文と続けた `-C` はどのマニュアルにもなく、読みません。そこにあるほかのオプションが何を設定するかは述べられていません（Visual COBOL と Enterprise Developer 3.0 の BKCYCYAENV、Net Express 3.0 の fhname にもありません）。
 
 Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUCHCOMP08）：パラメータは引用符か括弧に入れ、どちらも同じです。括弧の中には空白を入れられません。指令名の前に `/` を付けられ（例：`/NOTRUNC`）、ほかの方言ではこれは解されません。固定形式と可変形式では `$SET` の `$` は 7 桁目です。`$SET` の行はピリオドで終われません。`CONSTANT name` は括弧に入れた 0 か正の整数、または引用符に入れた文字を取ります。`DEFINE name` は括弧に入れた符号付きでもよい整数、`TRUE` か `FALSE`、または引用符に入れた文字を取り（GUID-57C303C9）、その値を `>>DEFINE name AS PARAMETER` に与えます。値は `$SET` からでも、ソースの外の指令からでも来ます。このとき `TRUE` と `FALSE` は `B'1'` と `B'0'` です。`CONSTANT` や `DEFINE` 自身の括弧に名前を書いたもの、名前がないもの、値が括弧にも引用符にも入っていないものは拒否します。ページに挙がっていても、ここにそれを行う規則がない値は、理由を付けて拒否します：`SEQUENTIAL"ADVANCING"` と `"ANSI"`（HRCDRHCDIR5X はそのようなファイルの名前しか述べていません）。Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
 
@@ -1052,6 +1054,29 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 
 定数の名前は空白を保ちます。コンパイラが引用符で囲むためです（BKFHFHNAMES004）。データ項目の値が空白を含み、引用符で囲まれていないときは、ファイルを開くときに拒否します。BKFHFHNAMES005 は、Windows ではそのような名前を引用符で囲む必要があるとし、11.0 以前のどのページも、囲まないときに何になるかを述べていないためです（調べたもの：BKFHFHNAMES002、BKFHFHNAMES005、HRRTRHRTCF11 `filename_quote_char`、Server Express 4.0 SP2 の cyaenv、そして HRCLRHCALL0A。後者では名前は最初の空白で終わりますが、それはプログラム名です）。UNIX でも値を引用符で囲めます。引用符があるのは BKFHFHNAMES005 の Windows の例だけですが、HRRTRHRTCF11 はプラットフォームを示しておらず、以前はその例だけを根拠に拒否していました。`cobaltite-runtime` のテスト `filename_mapping_of_micro_focus` と `quotes_and_escapes_of_the_configuration` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。Java は構成を読まないので（下記）、デフォルトの引用符を使います。
 
+### Micro Focus のデバイス名
+
+`device_name_detection` が TRUE（デフォルト、HRRTRHRTCF1S）のとき、ファイル名マッピングの後の名前がデバイス名であるファイルは、そのデバイス上で開かれます。名前は静的、動的、外部のどの割り当てから来てもかまいません（BKFHFHNAMES011）。どの名前が、どのプラットフォームで：
+
+| 名前 | UNIX | Windows | 何か |
+| --- | --- | --- | --- |
+| `:CI:`、`stdin` | ✔ | ✔ | 標準入力。`ACCEPT` もこれを読む |
+| `:CI`、`RDR` | 拒否 | ✔ | 同上 |
+| `:CO:`、`stdout` | ✔ | ✔ | 標準出力。`DISPLAY` もこれに書く |
+| `:CO` | 拒否 | ✔ | 同上 |
+| `:CE:`、`stderr` | ✔ | ✔ | 標準エラー。`DISPLAY UPON SYSERR` もこれに書く |
+| `ERR`、`ERR:` | 拒否 | ✔ | 同上 |
+| `CON`、`CON:` | 拒否 | ✔ | コンソール：`OPEN INPUT` では標準入力、`OUTPUT` と `EXTEND` では標準出力 |
+| `NUL`、`:BB` | 拒否 | ✔ | 書いたものは捨てられる |
+| `LPT1`、`LPT2` | ファイル | 拒否 | プリンター |
+| `PRN`、`LST`、`LPT`、`:LP`、`LPT3` 以降 | 拒否 | 拒否 | プリンター |
+| `COM1`、`COM2` 以降、`AUX` | 拒否 | 拒否 | 通信ポート |
+| `PUN` | 拒否 | 拒否 | 標準補助ストリーム |
+
+UNIX ではデバイスは Server Express 4.0 SP2 のもので、大文字と小文字は書かれたとおりです（prdevc の 15.2.1）。`PRINTER` と `PRINTER-1` が割り当てられる `LPT1` と `LPT2` は、カレント ディレクトリのファイルです（prdevc の 15.2.3、BKCGCGRMCIS002F004）。HRRTRHRTCF1S（プラットフォームを挙げていない）と BKFHFHNAMES011 のほかの名前、およびこの 6 つの名前のほかの大文字小文字の書き方は、UNIX ではどちらが正しいかを述べるページがないので拒否します。Windows では、名前は Object COBOL 4.1 の 32 ビット ランタイム システムのもの（prdevc の表 14-1）と HRRTRHRTCF1S のもので、大文字と小文字を区別しません。BKFHFHNAMES011 と HHFLCHNAME05 が `con` と `lpt1:` を割り当てているためです。`CON`、`PRN`、`LPT1` から `LPT3`、`COM1`、`COM2` の後にはコロンを付けられ（BKFHFHNAMES011）、`ERR` も同様です（表 14-1）。プリンターとポートは、何がどう印刷または送信されるかを述べるページがないので拒否します。プラットフォームが分からないときは、両方で同じでない名前は拒否します。
+
+デバイス上に置けるのは順ファイルと行順ファイルだけです（Object COBOL 4.1 prdevc の 16.2.2）。相対ファイルと索引ファイルは拒否し、レコード長が可変の順ファイルも、そのヘッダーがそこで読み書きされるかを述べるページがないので拒否します。デバイスの `OPEN I-O`、標準出力・標準エラー・`NUL` の読み取り、標準入力への書き込みは、何をするかを述べるページがないので拒否します。レコードは `ACCEPT` が読む入力から読みます。行順ファイルは 1 行ずつ、ほかのファイルは最も長いレコードのバイト数ずつ読むので、`ACCEPT` はその後に来るものを受け取ります。書いたものは `DISPLAY` が書く先に、その順序どおりに出ます。`SORT` と `MERGE` の `USING` と `GIVING` も同じように読み書きします。`device_name_detection` が FALSE のときは、これらの名前はファイル名です。JVM COBOL はデフォルトで Micro Focus のファイル ハンドラーを使い（GUID-531C23B5）、そこには `LPT2` 以降のデバイスがありません（BKDNDNMIGRS006）。`device_name_detection` はネイティブ COBOL のチューナーなので、Java はデフォルトと同じくこれらの名前をデバイスとして扱います。`cobaltite-runtime` のテスト `device_names_of_micro_focus` と `files_on_devices`、`cobaltite-interp` の `devices_of_micro_focus` と `device_name_detection`、`cobaltite-java` の `devices`、およびコンパイルしたプログラムの `devices-mf` がこれを確かめています。
+
 ### Micro Focus の実行時構成
 
 実行時構成ファイルは、実行の開始時、最初の文の前に、規則 `run.configuration = "micro-focus"` によって読みます（Enterprise Developer 11.0 の HRRTRHRTCF01）。COBCONFIG がファイルを示します。COBCONFIG がなければ、UNIX では `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 の cyconf の 14.2）、Windows では `$COBDIR\cobopt.cfg`（Net Express 3.1 の fhname の 3.5.3）です。プラットフォームがわからないときは、そのどちらかがある場合だけ実行を拒否します。ファイルがないことはエラーではありません（HRRTRHRTCF01）。各行は HRRTRHRTCF01S001 のとおりです：`set tuner=value`、`setenv name value`、`#` のコメントと空行で、1 行は 80 文字までです。0 で始まる数は 8 進数、`0x` で始まる数は 16 進数です（cyconf の 14.3）。誤った行や、チューナーの範囲外の値は、COBRT079 と同じく実行を止めます（HRERRHRERR1T）。ただし、それより前に `cobconfig_error_report` を FALSE にしていれば、その行は飛ばします（HRRTRHRTCF04）。チューナーでない名前は報告しません（cyconf の 14.4）。大文字小文字の異なるチューナーは、大文字小文字を区別するかをどのページも述べていないので拒否します。`setenv` は UNIX で、環境より優先して、その実行の変数を設定します（HRRTRHRTCF01）。Windows とプラットフォームがわからないときは拒否します。
@@ -1064,10 +1089,11 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `current_year`、`current_month`、`current_day` | HRRTRHRTCF0V、HRRTRHRTCF0U、HRRTRHRTCF0T | `ACCEPT` と関数が得る日付。設定しない部分はコンピューターのまま |
 | `current_hour`、`current_minute`、`current_second` | HRRTRHRTCF1A、HRRTRHRTCF1B、HRRTRHRTCF1C | 時刻について同じ |
 | `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日付または時刻は設定した値から時計のように進む |
+| `device_name_detection` | HRRTRHRTCF1S | デフォルトの TRUE：デバイス名はデバイス（上のデバイス名を参照）。FALSE：ファイル名 |
 | `environment_mapper` | HRRTRHRTCF06 | 上の外部ファイル マッパー。Windows だけ |
 | `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上のファイル名の引用符とエスケープ文字 |
 
-日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。ほかの 41 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
+日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。ほかの 40 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
 
 | チューナー | ページ | 実行の結果が変わらない理由 |
 | --- | --- | --- |
@@ -1078,7 +1104,6 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `lock_mode`、`printer_redirection` | HRRTRHRTCF0C、HRRTRHRTCF0E | ほかのプロセスのためにファイルにロックを置く方法（FILEMAXSIZE=4 のときだけ）、印刷行が Windows の印刷スプーラーを通るかどうか |
 | `keisen_white`、`dbcs_text_enable_clip` | GUID-16C13212、GUID-348A29A9 | Windows の GUI ウィンドウでの色とピクセル |
 | `mfpm_access_cancelled_data`、`mfpm_external_data31`、`entry_point_mapper_alias_exists_error`、`entry_point_mapper_search_order` | HRRTRHRTCF1J、HRRTRHRTCF1K、HRRTRHRTCF1P、HRRTRHRTCF1F | AMODE プログラム（AMODE 指令はここでは拒否）か、下で拒否するエントリ ポイント マッパーのときだけ意味を持つ |
-| `device_name_detection` | HRRTRHRTCF1S | FALSE：`NUL` や `LPT1` などの名前はファイルで、ここと同じ。デフォルトの TRUE はそれらをデバイスにしますが、これは実装していません |
 
 `core_on_error` は 0 と 3、Windows では 131 も受け付けます。1、2、129、130 ではコア ファイルの後でファイルを閉じずにプロセスが終わり、ページは「データ ファイルが破損されることがあります」と言うだけで、どうなるかを述べていません。129 から 131 は Windows だけです（HRRTRHRTCF0M）。次のチューナーはデフォルト値だけを受け付けます：
 

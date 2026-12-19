@@ -8,10 +8,11 @@
 //!
 //! Of the 53 tuners of 11.0 (ランタイム チューナーのリスト, HRRTRHRTCF02), those which tell what the run gives are
 //! done: `cobconfig_error_report`, `environment_mapper`, the date and the time (`current_year` to `current_second`,
-//! `datewarp_dynamic`, `timewarp_dynamic`), `filename_quote_char` and `filename_escape_char`. Of the other 41, 28
-//! change only the speed, the memory, traces, dumps, a debugger or what is outside the program, and take any value
-//! which their pages allow; `core_on_error` takes those which do not end the process with the files open; 12 are taken
-//! only with their defaults, as their pages leave open what another value gives, or it is not done (see [`OTHERS`]).
+//! `datewarp_dynamic`, `timewarp_dynamic`), `device_name_detection`, `filename_quote_char` and `filename_escape_char`.
+//! Of the other 40, 27 change only the speed, the memory, traces, dumps, a debugger or what is outside the program,
+//! and take any value which their pages allow; `core_on_error` takes those which do not end the process with the files
+//! open; 12 are taken only with their defaults, as their pages leave open what another value gives, or it is not done
+//! (see [`OTHERS`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -30,11 +31,13 @@ pub struct Configuration {
     pub warp: Warp,
     /// What `setenv` sets, in order: these win over the environment (HRRTRHRTCF01; 14.2 of cyconf).
     pub environment: Vec<(String, String)>,
+    /// `device_name_detection` (HRRTRHRTCF1S): names of devices are devices, see [`crate::files::micro_focus_device`].
+    pub device_names: bool,
 }
 
 impl Default for Configuration {
     fn default() -> Configuration {
-        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new() }
+        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), device_names: true }
     }
 }
 
@@ -194,8 +197,6 @@ const OTHERS: &[(&str, &str, Taken)] = &[
     ("debugger_command", "HRRTRHRTCF0X", Taken::Any(Value::Text)),
     // "プログラムの動作については、論理キャンセルでも物理キャンセルでも変わりはありません".
     ("default_cancel_mode", "HRRTRHRTCF0Y", Taken::Any(Value::Number(0, 2))),
-    // FALSE: the names are names of files, as they are here; TRUE, the default, is not done (see the docs).
-    ("device_name_detection", "HRRTRHRTCF1S", Taken::Any(Value::Boolean)),
     ("dynamic_dictionary_limit", "HRRTRHRTCF10", Taken::Any(Value::Number(0, i64::MAX))),
     ("entry_point_mapper", "HRRTRHRTCF1E", Taken::Default(Default_::Boolean(false), "its page does not tell where the names which it maps come from")),
     // These two count only with the entry point mapper.
@@ -255,6 +256,7 @@ const DONE: &[(&str, &str)] = &[
     ("current_second", "HRRTRHRTCF1C"),
     ("current_year", "HRRTRHRTCF0V"),
     ("datewarp_dynamic", "HRRTRHRTCF1D"),
+    ("device_name_detection", "HRRTRHRTCF1S"),
     ("environment_mapper", "HRRTRHRTCF06"),
     ("filename_escape_char", "HRRTRHRTCF12"),
     ("filename_quote_char", "HRRTRHRTCF11"),
@@ -420,6 +422,7 @@ fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &m
     };
     match tuner {
         "cobconfig_error_report" => *reports = flag(value)?,
+        "device_name_detection" => c.device_names = flag(value)?,
         "environment_mapper" => {
             c.mapper = flag(value)?;
             // "The External File Mapper is not available on UNIX systems" (fhname of Object COBOL 4.1, 2.2.3.2); MFEXTMAP
@@ -581,6 +584,9 @@ mod tests {
                     set memory_strategy=0x1\nset core_on_error=00\nset signal_regime(15)=0\n";
         let c = parse(text, p, unix).unwrap();
         assert_eq!((c.quote, c.escape, c.mapper), ('|', Some('^'), false));
+        // device_name_detection, TRUE by default (HRRTRHRTCF1S).
+        assert!(c.device_names);
+        assert!(!parse("set device_name_detection=FALSE", p, unix).unwrap().device_names);
         // setenv, on UNIX (HRRTRHRTCF01; 14.3 of cyconf).
         assert_eq!(c.environment, vec![("dd_X".to_string(), "/tmp/x".to_string())]);
         let refused = |text: &str, windows| matches!(parse(text, p, windows), Err(r) if r.starts_with("not supported"));
@@ -597,7 +603,7 @@ mod tests {
             "set remote_64bit_access=TRUE", "set debug_on_error=1", "set debugger_command=\"cobanim mixedlangdebug\"",
             "set core_filename=\"/tmp/core.%p\"", "set core_on_error=3", "set stackdump_on_error=1",
             "set stackdump_filename=\"s.%p\"", "set keisen_white=TRUE", "set dbcs_text_enable_clip=TRUE",
-            "set device_name_detection=FALSE", "set entry_point_mapper_search_order=1",
+            "set entry_point_mapper_search_order=1",
             "set entry_point_mapper_alias_exists_error=FALSE", "set mfpm_access_cancelled_data=TRUE", "set mfpm_external_data31=TRUE",
         ] {
             assert!(ok(text), "{text}");

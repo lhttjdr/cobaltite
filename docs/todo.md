@@ -53,10 +53,9 @@ Their local patches (A), which they offer as pull requests with tests:
     (refused); the subpaths which COBDATA gives with the RM and ACU dialects (HRENRHENVV01) are not done; the
     11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
   - Tuners, checked on 2026-12-19 in ED 11.0 HRRTRHRTCF01 to HRRTRHRTCF1U and the GUID pages of HRRTRHRTCF02, SX
-    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 41 not done is decided in compatibility.md.
-    Open: device names (`NUL`, `LPT1`, `:CO` ... of HRRTRHRTCF1S) are opened as files, while
-    `device_name_detection=TRUE`, the default, makes them devices; `mainframe_floating_point` and the environment
-    variable MAINFRAME_FLOATING_POINT, which wins over it (HRRTRHRTCF1I, HRCDRHCDIRBD), are not read, so a run
+    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 40 not done is decided in compatibility.md,
+    and `device_name_detection` with the device names is done there. Open: `mainframe_floating_point` and the
+    environment variable MAINFRAME_FLOATING_POINT, which wins over it (HRRTRHRTCF1I, HRCDRHCDIRBD), are not read, so a run
     with either is binary; `command_line_accept` waits for a page which tells what text the first ACCEPT gets.
     The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
     not told (refused); a date which is not one in some month, and a warp in part dynamic, are not told of
@@ -148,9 +147,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts
     into the tables. Each unit is a commit with tests in apps/cobaltite-cli/tests/oracle naming the manual
     page, in this order (units 1, a subquery as the table which the compiler cannot judge, 2, `FORCE`
-    and `COMMENT`, 3, a block which gives back NULL, and 4, `CALL ... INTO`, are done: input.md), what `from_database`
+    and `COMMENT`, 3, a block which gives back NULL, 4, `CALL ... INTO`, and 5, `FOR UPDATE` and `CURRENT OF`, are done:
+    input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses:
-    (5) `FOR UPDATE` and `CURRENT OF`; (6) `RETURNING`; (7) scrollable cursors and `FETCH` other
+    (6) `RETURNING`; (7) scrollable cursors and `FETCH` other
     than `NEXT`; (8) columns of dates, times and LOBs; (9) `AT` and runtime contexts; later the large
     ones: (10) host tables, (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles and `EXEC SQL VAR`.
     Java is item 39, the interpreter of PL/SQL item 40.
@@ -181,6 +181,14 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     for its structure, not as evidence of what PL/SQL does. Without a database it runs anonymous blocks
     only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
     three: weeks.
+
+41. PL/SQL which the grammar of blocks does not have, by the release which brought it: 9.2 `INSERT ...
+    VALUES record` and `UPDATE ... SET ROW = record` (5-61, 5-62 of the User's Guide 9.2); 10.1 `q'...'` and
+    `nq'...'` literals (2-6 of 10.1) and `MULTISET UNION`, `INTERSECT` and `EXCEPT` (5-13); 10.2 conditional
+    compilation, `$IF`, `$ERROR` and `$$name` (2-30); 12.2 static expressions as sizes, as `VARCHAR2(c)`
+    ("Static Expressions", 2-49 of the Language Reference 12.2), and the clauses of the JSON functions in
+    expressions (2-46); 23 and 26 `VECTOR(n, INT8 | FLOAT32 | BINARY, DENSE | SPARSE)` (4-15 of 23, chapter 4
+    p. 15 of 26).
 
 ## Versions of dialects
 
@@ -258,6 +266,17 @@ Still open:
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
   and were not looked into.
 
+## Case of the names of copybooks
+
+Names of copybooks are compared without case for all dialects. cobc 3.2.0 on Linux does not:
+`COPY X` does not find `x.cpy` there (run on 2026-12-19 on the EC2 build machine, `cobc -E -I
+../lib T.cbl` in the folder of `T.cbl`), while on Windows the file system matches without case.
+For GnuCOBOL, `COPY X` should find only files of the name in that case where the platform of the
+rules (see [semantic-rules.md](semantic-rules.md)) is UNIX, and match without case on Windows, so that
+tests can pin both on any host. Before touching Micro Focus and IBM, look for what their pages say
+of the case of the names they look up; where they are silent, leave them and write down what was
+looked at.
+
 ## Data of GnuCOBOL's test suite
 
 `cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the
@@ -275,6 +294,8 @@ test suite of GnuCOBOL 3.2 which cobc compiles (counted on 2026-12-15, at 773f92
 Reserved words of GnuCOBOL, still open: `REMOVE` is refused, as cobc 3.2 crashes with it;
 `-freserved-words` with a file of one's own is refused. A second directive on the line of one
 is refused, as cobc does, but not where it is in a branch of `>>IF` which is not compiled.
+
+A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC ff9.99` or `FF9.99`): cobc 3.2 refuses it with "invalid PICTURE character 'F'" with `-std=default`, `ibm` and `mf` (measured 2026-12-19), while `GC` takes it, as pictures are read in upper case.
 
 ## Calls
 
@@ -643,11 +664,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   Visual COBOL 11.0 (`crates/cobaltite-parser/tests/diagrams/openesql`). Compare the pages of 埋め込み SQL 文 of the
   other versions in `reference/micro-focus` with those of 11.0, and give a diagram which differs its own spec
   (`<id>@<versions>.ebnf`), with the versions in the book `OPEN_ESQL` of `tests/diagrams.rs`.
-- OpenESQL and the embedded statements of other precompilers: in strict mode `VAR`, `TYPE`, `ARRAYLEN`, `CONTEXT`,
-  `ENABLE THREADS`, `ALLOCATE`, `GET` and `SET DESCRIPTOR`, the LOB statements, blocks of PL/SQL and `DECLARE TABLE`
-  are not reported. No page of OpenESQL says whether it passes them to the driver as other SQL: HRDBRHESQL25 says
-  that standard SQL goes there, and EXEC SQL 文 (GUID-442862E5) points to the SQL references of the vendors.
-  Checked: HRDBRHESQL25, GUID-442862E5, HRDBRHESQL14. Next: the Database Access guide (BKDBDB pages) of 11.0.
 
 ## Execute more of COBOL
 

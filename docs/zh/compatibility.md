@@ -149,7 +149,7 @@ Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`�
 | --- | --- | --- | --- | --- | --- | --- |
 | OpenESQL（Micro Focus） | Visual COBOL 11.0 | 手册 ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ 需 `sql = "openesql"` 或指令 `SQL` | ✔ 埋め込み SQL 文，日文 HTML（[参考资料](../../reference/README.md)） |
 
-¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都按其页面的格式和示例解析（测试 `openesql`）；有 `--strict` 时按其 62 个语法图检查，其关键字不能作为 SQL 中的名称（测试 `diagrams_of_open_esql`）。有 `sql = "openesql"` 或指令 `SQL` 时，这些语句用描述中的回答执行；页面没有说明的被拒绝。详情：[compatibility-notes.md](compatibility-notes.md#note-19)。
+¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都按其页面的格式和示例解析（测试 `openesql`）；有 `--strict` 时按其 62 个语法图检查，其关键字不能作为 SQL 中的名称（测试 `diagrams_of_open_esql`）。`VAR`、`ARRAYLEN` 等其他预编译器的语句会被报告（测试 `other_precompilers_in_open_esql`）。有 `sql = "openesql"` 或指令 `SQL` 时，这些语句用描述中的回答执行；页面没有说明的被拒绝。详情：[compatibility-notes.md](compatibility-notes.md#note-19)。
 
 ### 不做比较的编译器
 
@@ -326,7 +326,7 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 没有 `END-EXEC` 的 `EXEC SQL`、`EXEC CICS`、`EXEC DLI` 或其他 `EXEC` 语句（例如固定格式下 `END-EXEC` 在第 72 列之后），以前每遇到一条都要读到源程序末尾，因此时间随它们数量的平方增长：500、1,000、2,000 个段落、每段一条没有 `END-EXEC` 的 `UPDATE`，分别用时 10.6、35.9、138.9 s（`parse_speed time unterminated`）。现在 `EXEC` 语句先向前查找它的 `END-EXEC`（反正结尾也需要它），而且解析器会记住：在没有限制、也没有询问平衡器的情况下查找一个关键字或字面量，直到源程序末尾都没有找到的位置，只要此后源程序没有被改动。现在分别用时 0.21、0.45、0.88 s。树、token 和消息都没有变化（各项测试、完整的 golden 文件，以及对这类程序修改前后的 `parse_speed dump`），只有两处例外，都是因为不再对无法结束的语句尝试 SQL 规则。程序能被理解时，最远匹配的规则（`final_rule_stack`）是该语句外层的规则，而不再是第一条没有 `END-EXEC` 的 `EXEC`（它一直读到源程序末尾）的 SQL 规则；位置（`final_position`）是程序匹配到的最后一个 token，而不是那些规则在它之后读到的内容（例如最后一行的行尾）。这样的语句使程序无法理解时，出于同样的原因，错误“Incomplete parse”落在该语句外层规则取到的最后一个单词上，例如最后的 `STOP RUN.` 中的 `RUN`，并给出这些规则，而不再落在其后的句点上、给出 SQL 规则（测试 `place_of_a_statement_without_end_exec`）。`crates/cobaltite-parser/tests/speed.rs` 中的测试 `statements_without_end_exec_take_linear_time` 统计解析器读取的次数，因此不受机器负载影响；没有这项修改时它会失败（100 个段落用时 4.7 s，400 个 79.4 s）。
 
-固定格式下，第 73 到 80 列是标识区，不是程序文本。若 `END-EXEC` 越过第 72 列，或整个在第 72 列之后，它所在的语句就没有结尾；源程序可能是为读取更长行的编译器写的。这时会给出一条提示，每个源程序一次，指出第一处这样的行、共有几行、有多少行在第 72 列之后还有文本，并说明告诉 Cobaltite 的三种有效方法：`--format VARIABLE`、`cobaltite.toml` 的 `[source]` 中的 `format = "variable"`，或在源程序开头写 `$SET SOURCEFORMAT"VARIABLE"`。源程序之外的指令（`--directives`、`cobaltite.toml` 的 `directives`）中的 `SOURCEFORMAT` 不会改变源程序的读法，所以不提这些（测试 `remark_on_end_exec_cut_at_column_72` 和 `end_exec_past_column_72_and_the_format_of_a_project`）。其他单词不检查，因为许多程序中单词正好在第 72 列结束，序号紧接着开始（COBOL 85 测试套件 CM103M 中的 `TIME-RECEIVEDCM1034.2`）。这只是提示：源程序仍按原样读取。
+固定格式下，第 73 到 80 列是标识区，不是程序文本。若 `END-EXEC` 越过第 72 列，或整个在第 72 列之后，它所在的语句就没有结尾；源程序可能是为读取更长行的编译器写的。这时会给出一条提示，每个源程序一次，指出第一处这样的行、共有几行、有多少行在第 72 列之后还有文本，并说明告诉 Cobaltite 的方法：`--format VARIABLE`、`cobaltite.toml` 的 `[source]` 中的 `format = "variable"`，或作为 Micro Focus 指令的 `SOURCEFORMAT"VARIABLE"`，写在源程序开头的 `$SET` 中，或来自源程序之外（`--directives`、`cobaltite.toml` 的 `[source]` 中的 `directives`、`cobol.dir`），见下文“源程序中的选项”（测试 `remark_on_end_exec_cut_at_column_72` 和 `end_exec_past_column_72_and_the_format_of_a_project`）。其他单词不检查，因为许多程序中单词正好在第 72 列结束，序号紧接着开始（COBOL 85 测试套件 CM103M 中的 `TIME-RECEIVEDCM1034.2`）。这只是提示：源程序仍按原样读取。
 
 ### 副本在哪里查找
 
@@ -341,6 +341,8 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 | Pro\*COBOL 的 `EXEC SQL INCLUDE` | 当前文件夹：Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE"（其指南 8.0.5 至 26 的 INCLUDE 选项）。`COPY` 由编译器处理。OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 的查找方式相同 |
 
 **使用默认方言 IBM 时，只有从程序所在的文件夹运行 Cobaltite，或者该文件夹是副本路径之一，才能找到程序旁边的副本。** 这是一项变更：以前所有方言都先查程序的文件夹。如果找不到某个副本，或者取了同名的内置副本，而程序旁边有同名文件，消息会列出查找过的文件夹，说明为什么没有取那个文件，以及如何取到它：从那个文件夹运行 Cobaltite，把该文件夹加入副本路径（`-I`），或者选择一个查找程序文件夹的方言（`--dialect`）。
+
+**扩展名。** 对于没有扩展名的名字，GnuCOBOL 先取名字本身，再依次尝试项目的 `[copybooks] extensions` 设定的扩展名（即 `-ext` 的扩展名），然后是 `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。这是 cobc 3.2.0 的实际行为：2026-12-19 在 `T.cbl` 所在的文件夹中运行 `cobc -E [-ext inc] -I ../lib T.cbl`，副本放在该文件夹和 `../lib` 中，在 Windows 和 Linux 上都是如此。它的指南给出相同的扩展名和相同的顺序，但把名字本身放在最后，对 `-ext` 只说 "Add default file extension"（OpenCOBOL 1.1 Programmers Guide 的 7.1.8 "Locating Copybooks at Compilation Time"；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"；GnuCOBOL 3.2 手册的 2.1.8）。两者不同之处，按 cobc 3.2 的实际行为，与执行程序时一样。这里比较名字时不区分大小写，所以 `.CPY` 和 `.cpy` 找到的是同一个文件；两者都存在时按指南的顺序，cobc 3.2.0 在 Linux 上也是这个顺序。项目没有设定 `extensions` 时，副本的扩展名是 `cpy` 和 `copy`，但它们不算 `-ext`：GnuCOBOL 不取 `X.copy`。Micro Focus 尝试 `COPYEXT` 中的扩展名（HRCDRHCDIR27）。其他方言先取写出的名字，再取任何副本扩展名。
 
 **库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样，是一个环境变量，变量名为大写，其值是库的文件夹，也可以是多个，分隔方式与 `PATH` 相同（`:`；Windows 上为 `;`）；字面量 `COPY X OF "lib"` 就是该文件夹本身，相对于当前文件夹。只查找这些文件夹，不查副本路径，因为副本路径只用于 "COPY statements in which you have not coded an explicit library-name"。如果该变量没有设定，这个 `COPY` 就是错误，因为 "If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide 第 440 页 "Compiling in the z/OS UNIX shell" 下的 COPY 语句，以及第 283 页的 "library-name"）。其他方言中，库是每个被查找的文件夹下与库同名的文件夹。
 
@@ -858,7 +860,7 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
 
 源程序中的编译器选项对其所针对的程序有效，在 `check`、`layout` 和 `java` 中也是如此：IBM 的 `CBL` 和 `PROCESS`，Micro Focus 的 `$SET`，以及对 GnuCOBOL 而言 cobc 3.2 对这些和 `>>SET` 的处理。它们在 `--dialect`、`--rules` 和项目选项之后生效，因此以源程序所写的为准。`CBL` 或 `PROCESS` 卡片只在 IBM 放置它的地方被采用："before the IDENTIFICATION DIVISION header of an outermost program"，"before any comment lines or other compiler-directing statements"，一张接一张（Enterprise COBOL 6.4 Language Reference 第 113 章 PROCESS(CBL) statement，第 686 页），也就是源程序开头或 `END PROGRAM` 之后，其间最多只有空行。在其他地方这些词是名字，例如程序中的 `PROCESS SECTION.`，Micro Focus 的程序也是如此，它没有这种卡片（测试 `where_cards_are`）。
 
-对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）：先是 `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读），然后是 `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`，最后是 `$SET`。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。在项目中，当前文件夹即项目的文件夹。`DIRECTIVES`、`DIR` 和 `USE` 在其所在之处读入一个指令文件：一行可有一个或多个指令，行首的 `&` 表示注释；文件先在当前文件夹中找，否则在 `COBDIR` 中找，名字没有扩展名时先试 `.dir`（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项在 `cobol.dir` 与这些之间生效（仅 UNIX）；IDE 项目的 `DIALECT` 不会被读取。`cob` 的选项中只读取这些文件里的 `-C`，其文本与 `$SET` 之后的相同（Visual COBOL 11.0 的 HRCDRHCDIR13）：可以用单引号、双引号或不加引号（Visual COBOL 11.0 的 HRCDRHCDIR13、4C、50 和 BT，8.0 的 GUID-5A026D58，Server Express 2.0 的 cyadir 和 prprep）。像 `-CNOMF` 这样与文本连写的 `-C` 不在任何手册中，不读取；那里的其他选项设置什么没有说明（Visual COBOL 和 Enterprise Developer 3.0 的 BKCYCYAENV、Net Express 3.0 的 fhname 中也没有）。
+对 Micro Focus 而言，指令也可以来自源程序之外，顺序按其手册（Visual COBOL 8.0 的 GUID-BC811861）：先是 `cobol.dir`（在当前文件夹中，否则在 `COBDIR` 的 `etc` 中；`NOCOBOLDIR` 时不读），然后是 `--directives` 给出的，例如 `--directives 'IBMCOMP USE"proj"'`，或 `cobaltite.toml` 中 `[source]` 的 `directives`，例如 `directives = ["IBMCOMP", 'USE"proj"']`，最后是 `$SET`。这些只用于 Micro Focus 方言，用于其他方言时会被拒绝。其中的 `SOURCEFORMAT` 决定源程序的读取格式，`DIALECT` 也会设置它：除 ACU、SAA1 和 SAA2 外都设为 FIXED（HRCDRHCDIR2P；HRCDRHCDIR63 提到 ENTCOBOL，并说明该指令可在任何地方给出）。它在 `--format` 或 `cobaltite.toml` 的 `format` 之后起作用；在命令行上，`--format` 不能指定与这些指令不同的格式。它的格式 FIXED、FREE、VARIABLE 和 TERMINAL 中，TERMINAL 在这里不能读取，因此会被拒绝（`$SET` 中也是），而不是按别的格式读取源程序（测试 `source_format_from_outside_the_source`、`source_formats_which_are_not_read`）。在项目中，当前文件夹即项目的文件夹。`DIRECTIVES`、`DIR` 和 `USE` 在其所在之处读入一个指令文件：一行可有一个或多个指令，行首的 `&` 表示注释；文件先在当前文件夹中找，否则在 `COBDIR` 中找，名字没有扩展名时先试 `.dir`（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项在 `cobol.dir` 与这些之间生效（仅 UNIX）；IDE 项目的 `DIALECT` 不会被读取。`cob` 的选项中只读取这些文件里的 `-C`，其文本与 `$SET` 之后的相同（Visual COBOL 11.0 的 HRCDRHCDIR13）：可以用单引号、双引号或不加引号（Visual COBOL 11.0 的 HRCDRHCDIR13、4C、50 和 BT，8.0 的 GUID-5A026D58，Server Express 2.0 的 cyadir 和 prprep）。像 `-CNOMF` 这样与文本连写的 `-C` 不在任何手册中，不读取；那里的其他选项设置什么没有说明（Visual COBOL 和 Enterprise Developer 3.0 的 BKCYCYAENV、Net Express 3.0 的 fhname 中也没有）。
 
 Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP08）：参数放在引号或括号中，两者相同，放在括号中时不能有空格；指令名前可以加 `/`，例如 `/NOTRUNC`，其他方言不认这种写法；固定格式和可变格式中 `$SET` 的 `$` 在第 7 列；`$SET` 行不能以句点结尾。`CONSTANT name` 接受括号中的 0 或正整数，或引号中的字符。`DEFINE name` 接受括号中带可选符号的整数、`TRUE` 或 `FALSE`，或引号中的字符（GUID-57C303C9），并把值交给 `>>DEFINE name AS PARAMETER`，值可以来自 `$SET`，也可以来自源程序之外的指令；这时 `TRUE` 和 `FALSE` 即 `B'1'` 和 `B'0'`。名字写在 `CONSTANT` 或 `DEFINE` 自己的括号中、没有名字、值既不在括号中也不在引号中，都会被拒绝。页面列出但这里没有规则实现的值，会连同理由一起拒绝：`SEQUENTIAL"ADVANCING"` 和 `"ANSI"`（HRCDRHCDIR5X 对这类文件只给了名字）。Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的列在 todo.md 中。
 
@@ -1052,6 +1054,29 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 
 常量名字保留其中的空格，因为编译器会给它加上引号（BKFHFHNAMES004）。数据项的值含有空格而不在引号中时，打开文件时会被拒绝：BKFHFHNAMES005 说在 Windows 上这样的名字必须放在引号中，而 11.0 及以前的页面都没有说明不加引号时是什么（查阅过：BKFHFHNAMES002、BKFHFHNAMES005、HRRTRHRTCF11 `filename_quote_char`、Server Express 4.0 SP2 的 cyaenv，以及 HRCLRHCALL0A，其中名字在第一个空格处结束，但那是程序名）。在 UNIX 上值也可以放在引号中：虽然只有 BKFHFHNAMES005 的 Windows 示例有引号，但 HRRTRHRTCF11 没有指明平台；以前仅凭该示例而拒绝了它们。`cobaltite-runtime` 的测试 `filename_mapping_of_micro_focus` 和 `quotes_and_escapes_of_the_configuration` 固定了这些行为；解释器、原生代码和 Java 都这样做，Java 使用默认的引号，因为它不读取配置（见下文）。
 
+### Micro Focus 的设备名
+
+`device_name_detection` 为 TRUE（默认值，HRRTRHRTCF1S）时，文件名经过文件名映射后若是设备名，文件就在该设备上打开；名字可以来自静态、动态或外部分配（BKFHFHNAMES011）。哪些名字，在哪个平台上：
+
+| 名字 | UNIX | Windows | 是什么 |
+| --- | --- | --- | --- |
+| `:CI:`、`stdin` | ✔ | ✔ | 标准输入，`ACCEPT` 也读它 |
+| `:CI`、`RDR` | 拒绝 | ✔ | 同上 |
+| `:CO:`、`stdout` | ✔ | ✔ | 标准输出，`DISPLAY` 也写它 |
+| `:CO` | 拒绝 | ✔ | 同上 |
+| `:CE:`、`stderr` | ✔ | ✔ | 标准错误，`DISPLAY UPON SYSERR` 也写它 |
+| `ERR`、`ERR:` | 拒绝 | ✔ | 同上 |
+| `CON`、`CON:` | 拒绝 | ✔ | 控制台：`OPEN INPUT` 时是标准输入，`OUTPUT` 和 `EXTEND` 时是标准输出 |
+| `NUL`、`:BB` | 拒绝 | ✔ | 写入的内容被丢弃 |
+| `LPT1`、`LPT2` | 文件 | 拒绝 | 打印机 |
+| `PRN`、`LST`、`LPT`、`:LP`、`LPT3` 及以后 | 拒绝 | 拒绝 | 打印机 |
+| `COM1`、`COM2` 及以后、`AUX` | 拒绝 | 拒绝 | 通信端口 |
+| `PUN` | 拒绝 | 拒绝 | 标准辅助流 |
+
+在 UNIX 上，设备是 Server Express 4.0 SP2 的那些，大小写须一致（prdevc 的 15.2.1）；`PRINTER` 和 `PRINTER-1` 分配到的 `LPT1` 和 `LPT2` 是当前目录中的文件（prdevc 的 15.2.3；BKCGCGRMCIS002F004）。HRRTRHRTCF1S（没有指明平台）和 BKFHFHNAMES011 的其他名字，以及这 6 个名字的其他大小写写法，在 UNIX 上都会被拒绝，因为没有页面说明在 UNIX 上以哪个为准。在 Windows 上，名字是 Object COBOL 4.1 的 32 位运行时系统的那些（prdevc 的表 14-1）和 HRRTRHRTCF1S 的那些，不分大小写，因为 BKFHFHNAMES011 和 HHFLCHNAME05 分配的是 `con` 和 `lpt1:`；`CON`、`PRN`、`LPT1` 至 `LPT3`、`COM1` 和 `COM2` 后可以带冒号（BKFHFHNAMES011），`ERR` 也可以（表 14-1）。打印机和端口会被拒绝，因为没有页面说明打印或发送什么。平台未知时，名字除非在两个平台上相同，否则会被拒绝。
+
+只有顺序文件和行顺序文件可以在设备上（Object COBOL 4.1 prdevc 的 16.2.2）：相对文件和索引文件会被拒绝，记录长度可变的顺序文件也会被拒绝，因为没有页面说明其头部是否在那里读写。设备的 `OPEN I-O`、读标准输出、标准错误或 `NUL`、写标准输入都会被拒绝，因为没有页面说明它们做什么。记录从 `ACCEPT` 所读的输入中读取：行顺序文件一次一行，其他文件一次读最长记录那么多字节，这样 `ACCEPT` 得到的是其后的内容；写入的内容去往 `DISPLAY` 所写之处，并与之保持顺序。`SORT` 和 `MERGE` 的 `USING` 和 `GIVING` 也同样读写它们。`device_name_detection` 为 FALSE 时，这些名字是文件名。JVM COBOL 默认使用 Micro Focus 的文件处理程序（GUID-531C23B5），其中没有 `LPT2` 及以后的设备（BKDNDNMIGRS006），而 `device_name_detection` 是原生 COBOL 的调节项，因此 Java 像默认值那样把这些名字当作设备。`cobaltite-runtime` 的测试 `device_names_of_micro_focus` 和 `files_on_devices`、`cobaltite-interp` 的 `devices_of_micro_focus` 和 `device_name_detection`、`cobaltite-java` 的 `devices`，以及编译程序的 `devices-mf` 固定了这些行为。
+
 ### Micro Focus 的运行时配置
 
 运行开始时、执行第一条语句之前，按规则 `run.configuration = "micro-focus"` 读取运行时配置文件（Enterprise Developer 11.0 的 HRRTRHRTCF01）。COBCONFIG 指定该文件；没有 COBCONFIG 时，UNIX 上是 `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 cyconf 的 14.2），Windows 上是 `$COBDIR\cobopt.cfg`（Net Express 3.1 fhname 的 3.5.3）；平台未知时，只有这两个文件之一存在才拒绝运行。文件不存在不是错误（HRRTRHRTCF01）。各行按 HRRTRHRTCF01S001：`set tuner=value`、`setenv name value`、`#` 注释和空行，每行最多 80 个字符；以 0 开头的数是八进制，以 `0x` 开头的是十六进制（cyconf 的 14.3）。错误的行，或者超出调节项范围的值，会像 COBRT079 那样使运行停止（HRERRHRERR1T），除非之前已将 `cobconfig_error_report` 设为 FALSE，此时跳过该行（HRRTRHRTCF04）。不是调节项的名字不报告（cyconf 的 14.4）；大小写不同的调节项会被拒绝，因为没有页面说明大小写是否有区别。`setenv` 在 UNIX 上为本次运行设置变量，优先于环境（HRRTRHRTCF01）；在 Windows 上以及平台未知时会被拒绝。
@@ -1064,10 +1089,11 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `current_year`、`current_month`、`current_day` | HRRTRHRTCF0V、HRRTRHRTCF0U、HRRTRHRTCF0T | `ACCEPT` 和函数得到的日期；未设置的部分仍取计算机的 |
 | `current_hour`、`current_minute`、`current_second` | HRRTRHRTCF1A、HRRTRHRTCF1B、HRRTRHRTCF1C | 时间，同上 |
 | `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日期或时间从所设的值起像时钟一样前进 |
+| `device_name_detection` | HRRTRHRTCF1S | 默认的 TRUE：设备名就是设备（见上文的设备名）；FALSE：它们是文件名 |
 | `environment_mapper` | HRRTRHRTCF06 | 上文的外部文件映射器；仅 Windows |
 | `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上文的文件名引号和转义字符 |
 
-不成立的日期，例如月份只有 30 天时的 `current_day=31`，以及部分动态、部分静态设置的日期或时间，会被拒绝，因为页面没有说明此时如何。其余 41 个调节项都按各自的页面逐个做了决定（2026-12-19）。按页面只影响速度、内存、跟踪、日志或转储、调试器，或程序之外的环境的调节项，接受其页面允许的任何值；语法不允许的值会像 COBRT079 那样终止运行：
+不成立的日期，例如月份只有 30 天时的 `current_day=31`，以及部分动态、部分静态设置的日期或时间，会被拒绝，因为页面没有说明此时如何。其余 40 个调节项都按各自的页面逐个做了决定（2026-12-19）。按页面只影响速度、内存、跟踪、日志或转储、调试器，或程序之外的环境的调节项，接受其页面允许的任何值；语法不允许的值会像 COBRT079 那样终止运行：
 
 | 调节项 | 页面 | 为什么运行结果不变 |
 | --- | --- | --- |
@@ -1078,7 +1104,6 @@ HRRTRHRTCF02 的 53 个调节项中，以下会改变 Cobaltite 的结果，按�
 | `lock_mode`、`printer_redirection` | HRRTRHRTCF0C、HRRTRHRTCF0E | 为其他进程在文件中加锁的方式，仅在 FILEMAXSIZE=4 时；打印行是否经过 Windows 的打印后台程序 |
 | `keisen_white`、`dbcs_text_enable_clip` | GUID-16C13212、GUID-348A29A9 | Windows GUI 窗口中的颜色和像素 |
 | `mfpm_access_cancelled_data`、`mfpm_external_data31`、`entry_point_mapper_alias_exists_error`、`entry_point_mapper_search_order` | HRRTRHRTCF1J、HRRTRHRTCF1K、HRRTRHRTCF1P、HRRTRHRTCF1F | 只对 AMODE 程序起作用，而 AMODE 指令在这里被拒绝；或只与入口点映射器一起起作用，而它在下面被拒绝 |
-| `device_name_detection` | HRRTRHRTCF1S | FALSE：`NUL`、`LPT1` 等名字是文件，与这里相同；默认的 TRUE 把它们当作设备，这里没有实现 |
 
 `core_on_error` 接受 0 和 3，在 Windows 上还接受 131：1、2、129 和 130 时，进程在生成核心文件后不关闭文件就结束，页面说"データ ファイルが破損されることがあります"，但没有说怎样损坏；129 到 131 只用于 Windows（HRRTRHRTCF0M）。以下调节项只接受默认值：
 

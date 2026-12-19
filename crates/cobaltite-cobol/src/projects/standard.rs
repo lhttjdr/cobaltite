@@ -14,6 +14,7 @@ pub struct StandardCobolProject {
     copybook_paths: Vec<PathBuf>,
     defines: Vec<String>,
     working_folder: Option<PathBuf>,
+    explicit_copybook_extensions: Vec<String>,
 }
 
 impl StandardCobolProject {
@@ -25,6 +26,12 @@ impl StandardCobolProject {
     /// folder of this process (see [`CobolProject::working_folder`]).
     pub fn set_working_folder(&mut self, folder: Option<PathBuf>) {
         self.working_folder = folder;
+    }
+
+    /// Sets the extensions of copybooks which the project or the command line set (see
+    /// [`CobolProject::explicit_copybook_extensions`]).
+    pub fn set_explicit_copybook_extensions(&mut self, extensions: Vec<String>) {
+        self.explicit_copybook_extensions = extensions;
     }
 
     /// Sets the variables for conditional compilation.
@@ -137,5 +144,9 @@ impl CobolProject for StandardCobolProject {
 
     fn working_folder(&self) -> Option<PathBuf> {
         self.working_folder.clone().or_else(|| std::env::current_dir().ok())
+    }
+
+    fn explicit_copybook_extensions(&self) -> &[String] {
+        &self.explicit_copybook_extensions
     }
 }

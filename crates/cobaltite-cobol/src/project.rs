@@ -47,6 +47,13 @@ pub trait CobolProject {
         std::env::current_dir().ok()
     }
 
+    /// The extensions of copybooks which the project or the command line set, which GnuCOBOL
+    /// tries as those of `-ext` (see `Dialect::copy_extensions_with` of cobaltite-grammars);
+    /// none unless set.
+    fn explicit_copybook_extensions(&self) -> &[String] {
+        &[]
+    }
+
     /// Which grammar rule should be used to parse the file ?
     fn parser_for(&self, file: Option<&Path>) -> ParserKind;
 

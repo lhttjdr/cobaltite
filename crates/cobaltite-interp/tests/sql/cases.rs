@@ -1311,6 +1311,13 @@ fn defaults_of_pro_cobol() {
     assert_eq!(oracle(&open, &with(for_update, "EXECUTE IMMEDIATE 'CREATE TABLE T3 (A INT)'")).1, unknown("CREATE"));
     let current_of = with(plain, "COMMIT").replace("CURRENT OF C2", "CURRENT OF C1");
     assert_eq!(oracle(&open, &current_of).1, unknown("COMMIT"));
+    // "You cannot use the CURRENT OF clause with a cursor declared with a join" (5-12), with the
+    // answers as with a database.
+    for join in ["SELECT NAME FROM CUST, T2", "SELECT NAME FROM CUST JOIN T2 ON A = B", "SELECT NAME FROM CUST UNION SELECT NAME FROM T2"] {
+        let why = oracle(&open, &with(join, "COMMIT").replace("CURRENT OF C2", "CURRENT OF C1")).1.unwrap_err();
+        assert!(why.starts_with("not allowed: CURRENT OF a cursor of more than one table") && why.contains("5-12"), "{why}");
+    }
+    assert_eq!(oracle(&open, &with("SELECT NAME FROM CUST WHERE A IN (SELECT B FROM T2, T3)", "ROLLBACK TO S").replace("CURRENT OF C2", "CURRENT OF C1")), ok("A    \n"));
 
     // A text which is too long is cut, with its length in the indicator and SQLWARN0 and
     // SQLWARN1 set (4-4, 4-19, 8-9); without an indicator the manual does not agree with itself.

@@ -4289,6 +4289,53 @@ fn versions_of_pro_cobol() {
         assert!(found.len() == 1 && found[0].starts_with(bulk), "{sql}: {found:?}");
     }
     none("26", x, "SELECT A BULK INTO :X FROM T");
+    // What the PL/SQL Language Reference 26 says cannot be in an anonymous block, as that of EXEC SQL
+    // EXECUTE is (6.8 and E.23 of the guide 26), in any version; pages of its chapter 14 unless named.
+    let block = |declare: &str| format!("EXECUTE DECLARE {declare} BEGIN NULL; END;");
+    let refused = |version: &str, declare: &str, what: &str, page: &str| {
+        let found = at(version, x, &block(declare));
+        let expected = format!("A block of PL/SQL of Pro*COBOL is an anonymous block, and it cannot have {what} (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(page), "{version}: {declare}: {found:?}");
+    };
+    let function = |properties: &str| format!("FUNCTION F RETURN NUMBER {properties} IS BEGIN RETURN 1; END;");
+    // "You cannot specify PIPELINED for a nested function or a SQL macro", page 137.
+    refused("26", &function("PIPELINED"), "PIPELINED", "page 137)");
+    // "... the parallel_enable_clause for a nested function or SQL macro", page 134.
+    refused("26", &function("PARALLEL_ENABLE"), "PARALLEL_ENABLE", "page 134)");
+    // "RESULT_CACHE is disallowed on function in an anonymous block", page 153; so in any version.
+    refused("26", &function("RESULT_CACHE RELIES_ON (T)"), "RESULT_CACHE", "page 153)");
+    refused("11.1", &function("RESULT_CACHE"), "RESULT_CACHE", "page 153)");
+    // "The properties cannot appear in nested subprograms": "Subprogram Properties", page 3 of
+    // chapter 9; page 141 of chapter 14.
+    let properties = "ACCESSIBLE BY, DEFAULT COLLATION or AUTHID";
+    refused("26", "PROCEDURE P AUTHID DEFINER IS BEGIN NULL; END;", properties, "page 3 of chapter 9; page 141)");
+    refused("26", "PROCEDURE P DEFAULT COLLATION USING_NLS_COMP IS BEGIN NULL; END;", properties, "page 141)");
+    refused("26", &function("ACCESSIBLE BY (PROCEDURE Q)"), properties, "page 141)");
+    // call_spec: "They cannot appear inside PL/SQL blocks", page 26.
+    refused("26", "PROCEDURE P AS LANGUAGE C NAME \"p\" LIBRARY L;", "a call specification, LANGUAGE, MLE or EXTERNAL", "page 26)");
+    refused("26", "FUNCTION F RETURN NUMBER AS LANGUAGE JAVA NAME 'C.f() return int';", "a call specification, LANGUAGE, MLE or EXTERNAL", "page 26)");
+    // DEPRECATE: "may only appear in the declaration sections of a package specification, an object
+    // specification, a top level procedure, or a top level function", page 58.
+    refused("26", "PRAGMA DEPRECATE (F, 'Use G');", "PRAGMA DEPRECATE", "page 58)");
+    // RESTRICT_REFERENCES: "can appear only in a package specification or ADT specification", page 151.
+    refused("26", "PRAGMA RESTRICT_REFERENCES (F, WNDS);", "PRAGMA RESTRICT_REFERENCES", "page 151)");
+    // SERIALLY_REUSABLE is of the specification and body of a package, page 164.
+    refused("26", "PRAGMA SERIALLY_REUSABLE;", "PRAGMA SERIALLY_REUSABLE", "page 164)");
+    // SUPPRESSES_WARNING_6009: "applies to standalone subprograms, packaged subprograms and to the
+    // methods in an Abstract Data Type definition", page 180.
+    refused("26", "PRAGMA SUPPRESSES_WARNING_6009 (F);", "PRAGMA SUPPRESSES_WARNING_6009", "page 180)");
+    // AUTONOMOUS_TRANSACTION: a schema-level block or a nested subprogram may be autonomous (page 11),
+    // and "A nested PL/SQL block cannot be autonomous" (Example 7-45, page 56 of chapter 7).
+    none("26", x, "EXECUTE DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;");
+    none("26", x, "EXECUTE DECLARE PROCEDURE P IS PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END; BEGIN P; END;");
+    let nested = at("26", x, "EXECUTE BEGIN DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END; END;");
+    assert!(
+        nested.len() == 1 && nested[0].contains("cannot have PRAGMA AUTONOMOUS_TRANSACTION in a block in it (") && nested[0].contains("page 56 of chapter 7"),
+        "{nested:?}"
+    );
+    // No such rule for DETERMINISTIC, UDF, INLINE, COVERAGE and EXCEPTION_INIT.
+    none("26", x, &block("E EXCEPTION; PRAGMA EXCEPTION_INIT (E, -60); FUNCTION F RETURN NUMBER DETERMINISTIC IS PRAGMA UDF; BEGIN RETURN 1; END;"));
+    none("26", x, "EXECUTE BEGIN PRAGMA INLINE (P, 'YES'); PRAGMA COVERAGE ('NOT_FEASIBLE'); NULL; END;");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));
@@ -4766,4 +4813,61 @@ fn syntax_of_open_esql() {
     assert_eq!(at(true, "DELETE FROM T WHERE A = 1"), Vec::<String>::new());
     // Without OpenESQL.
     assert_eq!(at(false, "FETCH ABSOLUTE 2 C1 INTO :X"), Vec::<String>::new());
+}
+
+/// The statements of other precompilers in OpenESQL (open_esql.rs, `elsewhere`): what only the
+/// directive PROCOB takes, which needs DBMAN=ADO, for .NET (GUID-3492935C of Enterprise Developer
+/// 7.0); ALLOCATE CURSOR and ASSOCIATE LOCATORS, only with DIALECT=MAINFRAME (GUID-9AF327F1,
+/// GUID-CD58633C of Enterprise Developer 11.0); what no page has; and DECLARE TABLE and SELECT
+/// where the preprocessor does not take them (COBES0115, HRDBRHSQLE0O; COBES0114, HRDBRHSQLE0N).
+#[test]
+fn other_precompilers_in_open_esql() {
+    let at = |open_esql: bool, data: &str, statements: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program(&format!("01 X PIC X(10).\n01 Y PIC X(10).\n{data}"), statements);
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let one = |sql: &str, starts: &str, page: &str| {
+        let said = at(true, "", &format!("EXEC SQL {sql} END-EXEC."));
+        assert!(said.len() == 1 && said[0].starts_with(starts) && said[0].contains(page), "{sql}: {said:?}");
+        assert_eq!(at(false, "", &format!("EXEC SQL {sql} END-EXEC.")), Vec::<String>::new(), "{sql} without OpenESQL");
+    };
+    let procob = "GUID-3492935C-7CBE-4055-A831-B2892E9EB056";
+    one("VAR X IS STRING(10)", "VAR: OpenESQL takes this only with the directive PROCOB", procob);
+    one("EXECUTE BEGIN NULL; END;", "a block of PL/SQL: OpenESQL takes this only with the directive PROCOB", procob);
+    one("INSERT INTO T (A) VALUES ('A') RETURNING A INTO :X", "RETURNING: OpenESQL takes this only with the directive PROCOB", procob);
+    one("FETCH C1 INTO X", "X, a host variable without its colon", procob);
+    one("SELECT A INTO Y FROM T", "Y, a host variable without its colon", procob);
+    one("CALL F1 (:X) INTO :Y", "INTO: OpenESQL takes this only with the directive PROCOB", procob);
+    one("ALLOCATE C1 CURSOR FOR RESULT SET :X", "ALLOCATE CURSOR (GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41", "DIALECT=MAINFRAME");
+    one("ASSOCIATE LOCATORS (:X) WITH PROCEDURE P1", "ASSOCIATE LOCATORS (GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0", "DIALECT=MAINFRAME");
+    for (sql, what) in [
+        ("TYPE X IS VARCHAR(10)", "TYPE"),
+        ("ARRAYLEN X (Y)", "ARRAYLEN"),
+        ("CONTEXT ALLOCATE :X", "CONTEXT"),
+        ("ENABLE THREADS", "ENABLE THREADS"),
+        ("ALLOCATE DESCRIPTOR 'D1'", "ALLOCATE DESCRIPTOR"),
+        ("DEALLOCATE DESCRIPTOR 'D1'", "DEALLOCATE DESCRIPTOR"),
+        ("GET DESCRIPTOR 'D1' :X = COUNT", "GET DESCRIPTOR"),
+        ("SET DESCRIPTOR 'D1' COUNT = 1", "SET DESCRIPTOR"),
+        ("LOB CLOSE :X", "LOB"),
+        ("ALLOCATE :X", "ALLOCATE"),
+        ("FREE :X", "FREE"),
+    ] {
+        one(sql, &format!("{what}: no page of OpenESQL has this statement"), "Enterprise Developer 2.3 to 12.0");
+    }
+    // SQL of the database goes to the driver, whose reference gives it (EXEC SQL 文, GUID-442862E5):
+    // LOCK TABLE is in the SQL reference of XDB (HRQRRHSQLX3N), not of OpenESQL.
+    assert_eq!(at(true, "", "EXEC SQL LOCK TABLE T IN SHARE MODE END-EXEC."), Vec::<String>::new());
+    // DECLARE TABLE in working-storage, as MDCLGEN writes it, and SELECT in the procedure division.
+    let table = "EXEC SQL DECLARE T TABLE (A CHAR(1)) END-EXEC.";
+    assert_eq!(at(true, table, ""), Vec::<String>::new());
+    let said = at(true, "", table);
+    assert!(said.len() == 1 && said[0].starts_with("DECLARE TABLE in the procedure division") && said[0].contains("HRDBRHSQLE0O"), "{said:?}");
+    assert_eq!(at(true, "", "EXEC SQL SELECT A INTO :Y FROM T END-EXEC."), Vec::<String>::new());
+    let said = at(true, "EXEC SQL SELECT A INTO :Y FROM T END-EXEC.", "");
+    assert!(said.len() == 1 && said[0].starts_with("SELECT outside the procedure division") && said[0].contains("HRDBRHSQLE0N"), "{said:?}");
 }

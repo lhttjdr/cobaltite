@@ -96,8 +96,11 @@ pub struct ParserSettings {
     pub copybook_paths: Vec<String>,
     /// Extensions (without dot, case-insensitive) of COBOL source files.
     pub source_extensions: Vec<String>,
-    /// Extensions (without dot, case-insensitive) of copybooks.
-    pub copybook_extensions: Vec<String>,
+    /// Extensions (without dot, case-insensitive) of copybooks, where the project or the command
+    /// line sets them; `None` for [`DEFAULT_COPYBOOK_EXTENSIONS`] (see
+    /// [`ParserSettings::copybook_extensions_or_default`]). Only a list which is set is that of
+    /// `-ext` of GnuCOBOL, which it tries before its own.
+    pub copybook_extensions: Option<Vec<String>>,
     /// Maximum length of a COBOL word for the parser; 0, the default, for none, as the limit
     /// of each dialect is checked after parsing (31 in Java; 63 since ISO 2023).
     pub cobol_word_length: i32,
@@ -159,6 +162,19 @@ pub struct ParserSettings {
     pub transactions: BTreeMap<String, String>,
 }
 
+/// The extensions of copybooks where none are set.
+pub const DEFAULT_COPYBOOK_EXTENSIONS: [&str; 2] = ["cpy", "copy"];
+
+impl ParserSettings {
+    /// The extensions of copybooks: those which are set, else [`DEFAULT_COPYBOOK_EXTENSIONS`].
+    pub fn copybook_extensions_or_default(&self) -> Vec<String> {
+        match &self.copybook_extensions {
+            Some(set) => set.clone(),
+            None => DEFAULT_COPYBOOK_EXTENSIONS.map(String::from).to_vec(),
+        }
+    }
+}
+
 impl Default for ParserSettings {
     fn default() -> Self {
         ParserSettings {
@@ -169,7 +185,7 @@ impl Default for ParserSettings {
                 .iter()
                 .map(|s| s.to_string())
                 .collect(),
-            copybook_extensions: ["cpy", "copy"].iter().map(|s| s.to_string()).collect(),
+            copybook_extensions: None,
             cobol_word_length: 0,
             extended_word_chars_in_copybooks: false,
             extended_word_chars: String::new(),

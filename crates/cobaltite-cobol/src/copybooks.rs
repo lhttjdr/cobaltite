@@ -173,6 +173,9 @@ pub enum Extensions {
     /// COPYEXT of Micro Focus by default where the platform is not known: those of Windows and
     /// of UNIX, which have to give the same file.
     EitherOf { windows: Vec<String>, unix: Vec<String> },
+    /// Only these, in this order, `""` for none, all in one folder before the next: those of
+    /// GnuCOBOL (see `Dialect::copy_extensions_with` of cobaltite-grammars).
+    InEachFolder(Vec<String>),
 }
 
 impl Extensions {
@@ -224,6 +227,12 @@ pub(crate) fn first_listed(folders: &[PathBuf], text_name: &str, extensions: &[S
         shown(&by_folder),
         shown(&by_extension)
     ))
+}
+
+/// The first file of the name with one of the extensions, in the first folder which has one
+/// (see [`Extensions::InEachFolder`]).
+pub(crate) fn in_each_folder(folders: &[PathBuf], text_name: &str, extensions: &[String], source_file: Option<&Path>) -> Option<PathBuf> {
+    folders.iter().find_map(|f| extensions.iter().find_map(|e| named(f, text_name, e, source_file)))
 }
 
 fn shown(found: &Option<PathBuf>) -> String {
@@ -369,6 +378,7 @@ fn locate_from(
         Extensions::Any => unreachable!("see applies_to"),
         Extensions::Only(listed) => only(listed),
         Extensions::EitherOf { windows, unix } => either(only, windows, unix),
+        Extensions::InEachFolder(listed) => Ok(in_each_folder(&folders, unquoted, listed, source_file).or_else(|| util::find(&paths, &*built_in, &util::first))),
         Extensions::First(first) => match first_listed(&folders, unquoted, first, source_file)? {
             Some(found) => Ok(Some(found)),
             None => Ok(locate_by_name_from(text_name, library_name, source_file, start, copybook_paths)),

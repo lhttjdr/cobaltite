@@ -135,8 +135,8 @@ pub fn not_known_text(what: &str, name: &str, why: &str) -> String {
 }
 
 enum Stream {
-    Reader(BufReader<File>),
-    Writer(BufWriter<File>),
+    Reader(BufReader<Handle>),
+    Writer(BufWriter<Handle>),
     Both(File),
     /// For an OPTIONAL file which is not there: it has no records.
     Missing,
@@ -147,7 +147,86 @@ enum Stream {
     Directory,
     /// Lines opened I-O, as GnuCOBOL and Micro Focus have it: they are read, and replaced
     /// where they are.
-    Lines(BufReader<File>),
+    Lines(BufReader<Handle>),
+}
+
+/// A device of Micro Focus which a file can be assigned to, with `device_name_detection` on (HRRTRHRTCF1S): see
+/// [`micro_focus_device`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Device {
+    /// The standard input, which ACCEPT reads too.
+    Input,
+    /// The standard output, which DISPLAY writes too.
+    Output,
+    /// The standard error, which DISPLAY UPON SYSERR writes too.
+    Error,
+    /// CON, the console: "コンソール キーボードまたは画面" (BKFHFHNAMES011), "Input or output depending on context"
+    /// (Table 14-1 of prdevc, Object COBOL 4.1): the standard input for INPUT, the standard output for OUTPUT and
+    /// EXTEND.
+    Console,
+    /// NUL and :BB: "Output discarded" (Table 14-1 of prdevc, Object COBOL 4.1).
+    Null,
+}
+
+/// What a sequential file is open on: a file, or a device, whose bytes the run gives before each READ
+/// ([`SequentialFile::feed`]) and takes after each operation ([`SequentialFile::take_output`]), so that they are in
+/// order with what ACCEPT reads and DISPLAY writes.
+enum Handle {
+    File(File),
+    Device {
+        given: std::collections::VecDeque<u8>,
+        /// How many bytes were read, for the position.
+        read: u64,
+        written: Vec<u8>,
+        discards: bool,
+    },
+}
+
+impl Handle {
+    fn device(discards: bool) -> Handle {
+        Handle::Device { given: Default::default(), read: 0, written: Vec::new(), discards }
+    }
+}
+
+impl Read for Handle {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        match self {
+            Handle::File(f) => f.read(buf),
+            Handle::Device { given, read, .. } => {
+                let n = Read::read(given, buf)?;
+                *read += n as u64;
+                Ok(n)
+            }
+        }
+    }
+}
+
+impl Write for Handle {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        match self {
+            Handle::File(f) => f.write(buf),
+            Handle::Device { discards: true, .. } => Ok(buf.len()),
+            Handle::Device { written, .. } => written.write(buf),
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        match self {
+            Handle::File(f) => f.flush(),
+            Handle::Device { .. } => Ok(()),
+        }
+    }
+}
+
+impl Seek for Handle {
+    /// A device only tells where it is: what was read, or written.
+    fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+        match (self, to) {
+            (Handle::File(f), to) => f.seek(to),
+            (Handle::Device { read, written, .. }, SeekFrom::Current(0)) => Ok(*read + written.len() as u64),
+            (Handle::Device { .. }, _) => Err(io::Error::new(ErrorKind::Unsupported, "a device cannot be positioned")),
+        }
+    }
 }
 
 struct Open {
@@ -210,6 +289,10 @@ pub struct SequentialFile {
     open: Option<Open>,
     /// See [`SequentialFile::with_fits`].
     fits: Option<(usize, usize)>,
+    /// The device it was opened on last, as [`SequentialFile::open_device`] has it.
+    device: Option<Device>,
+    /// What was written to the device and not taken yet when it was closed.
+    left: Vec<u8>,
 }
 
 impl SequentialFile {
@@ -217,7 +300,7 @@ impl SequentialFile {
     /// [`Organization::Counted`] and starts with a longer one does not fit the
     /// program.
     pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
-        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None }
+        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None, device: None, left: Vec::new() }
     }
 
     /// For OPTIONAL: one which is not there is opened as if it had no records,
@@ -249,14 +332,78 @@ impl SequentialFile {
         matches!(self.open, Some(Open { stream: Stream::Missing | Stream::Uncreated, .. }))
     }
 
+    pub fn organization(&self) -> Organization {
+        self.organization
+    }
+
     pub fn is_open(&self) -> bool {
         self.open.is_some()
+    }
+
+    /// OPEN on a device of Micro Focus, which [`device_refused`] allows for this file and mode: CON is the standard
+    /// input or output by the mode.
+    pub fn open_device(&mut self, device: Device, mode: OpenMode) -> Status {
+        if self.open.is_some() {
+            return *b"41";
+        }
+        let device = match (device, mode) {
+            (Device::Console, OpenMode::Input) => Device::Input,
+            (Device::Console, _) => Device::Output,
+            (device, _) => device,
+        };
+        let mut stream = match device {
+            Device::Input => Stream::Reader(BufReader::new(Handle::device(false))),
+            _ => Stream::Writer(BufWriter::new(Handle::device(device == Device::Null))),
+        };
+        if let (Organization::LineAdvancing, Stream::Writer(w)) = (self.organization, &mut stream) {
+            if w.write_all(b"\r").is_err() {
+                return FAILED;
+            }
+        }
+        self.device = Some(device);
+        self.open = Some(Open { is_new: mode != OpenMode::Extend, ..Open::new(stream) });
+        OK
+    }
+
+    /// Before READ of a file on the standard input: the next record from `input`, as it comes, which is a line for
+    /// line sequential files and printers, and so many bytes as the longest record has for others.
+    pub fn feed(&mut self, input: &mut dyn BufRead) -> io::Result<()> {
+        let lines = matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing);
+        let Some(Open { stream: Stream::Reader(r), at_end: false, .. }) = &mut self.open else { return Ok(()) };
+        if self.device != Some(Device::Input) || !r.buffer().is_empty() {
+            return Ok(());
+        }
+        let mut bytes = Vec::new();
+        if lines {
+            input.read_until(b'\n', &mut bytes)?;
+        } else {
+            input.take(self.largest as u64).read_to_end(&mut bytes)?;
+        }
+        if let Handle::Device { given, .. } = r.get_mut() {
+            given.extend(bytes);
+        }
+        Ok(())
+    }
+
+    /// After an operation on a file which was opened on a device: the device, and what was written to it since.
+    pub fn take_output(&mut self) -> Option<(Device, Vec<u8>)> {
+        let device = self.device?;
+        let mut bytes = std::mem::take(&mut self.left);
+        if let Some(Open { stream: Stream::Writer(w), .. }) = &mut self.open {
+            // It only moves the bytes to the device.
+            let _ = w.flush();
+            if let Handle::Device { written, .. } = w.get_mut() {
+                bytes.append(written);
+            }
+        }
+        Some((device, bytes))
     }
 
     pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
         if self.open.is_some() {
             return *b"41";
         }
+        self.device = None;
         if path.as_os_str().is_empty() {
             return without_name(&self.rules);
         }
@@ -333,9 +480,9 @@ impl SequentialFile {
             }
         }
         let mut stream = match mode {
-            OpenMode::Input => Stream::Reader(BufReader::new(file)),
-            OpenMode::Output | OpenMode::Extend => Stream::Writer(BufWriter::new(file)),
-            OpenMode::Both if rewrites_lines => Stream::Lines(BufReader::new(file)),
+            OpenMode::Input => Stream::Reader(BufReader::new(Handle::File(file))),
+            OpenMode::Output | OpenMode::Extend => Stream::Writer(BufWriter::new(Handle::File(file))),
+            OpenMode::Both if rewrites_lines => Stream::Lines(BufReader::new(Handle::File(file))),
             // Records are replaced in place, which lines cannot be but by GnuCOBOL and Micro Focus.
             OpenMode::Both if matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing) => return *b"37",
             OpenMode::Both => Stream::Both(file),
@@ -356,7 +503,11 @@ impl SequentialFile {
         let Some(mut open) = self.open.take() else { return *b"42" };
         let Stream::Writer(w) = &mut open.stream else { return OK };
         let ended = if open.in_line { w.write_all(b"\n") } else { Ok(()) };
-        status(ended.and_then(|_| w.flush()))
+        let flushed = status(ended.and_then(|_| w.flush()));
+        if let Handle::Device { written, .. } = w.get_mut() {
+            self.left.append(written);
+        }
+        flushed
     }
 
     /// Reads the next record into `record`, with spaces after it. Also gives
@@ -548,7 +699,7 @@ impl SequentialFile {
             Organization::Print if advance.is_none() && self.rules.writes_without_line => status(w.write_all(record)),
             Organization::Print => {
                 let (advance, before) = advance.unwrap_or((Advance::Lines(1), false));
-                let moved = |w: &mut BufWriter<File>| match advance {
+                let moved = |w: &mut BufWriter<Handle>| match advance {
                     // Over what is on the line.
                     Advance::Lines(0) => w.write_all(b"\r"),
                     Advance::Lines(n) => (0..n).try_for_each(|_| w.write_all(b"\n")),
@@ -610,7 +761,7 @@ impl SequentialFile {
             _ if !whole => record,
             last => &record[..last.map_or(0, |i| i + 1)],
         };
-        let text = |w: &mut BufWriter<File>| {
+        let text = |w: &mut BufWriter<Handle>| {
             w.write_all(record)?;
             if whole { w.write_all(b"\n") } else { Ok(()) }
         };
@@ -632,7 +783,7 @@ impl SequentialFile {
         };
         let mut is_wrong = false;
         // Where a record ends its line itself there is one less to go.
-        let mut moved = |w: &mut BufWriter<File>| match (to, advance) {
+        let mut moved = |w: &mut BufWriter<Handle>| match (to, advance) {
             (Some(to), _) if whole => lines(w, (to - *line).saturating_sub(1)),
             // Over what is on the line.
             (Some(to), _) if to == *line => w.write_all(b"\r"),
@@ -733,7 +884,7 @@ impl SequentialFile {
 /// As GnuCOBOL does it: the record, without the spaces at its end, replaces the line which was
 /// read last, which took `read` bytes with its end; spaces fill the rest of the line. GnuCOBOL
 /// takes one of the bytes for the end even if the line was cut, or the last one has no end.
-fn rewrite_line(r: &mut BufReader<File>, read: Option<usize>, record: &[u8]) -> Status {
+fn rewrite_line(r: &mut BufReader<Handle>, read: Option<usize>, record: &[u8]) -> Status {
     let Some(read) = read else { return *b"43" };
     let room = read.saturating_sub(1);
     let end = record.iter().rposition(|b| *b != b' ').map_or(0, |i| i + 1);
@@ -780,7 +931,7 @@ fn on_disk(record: &[u8]) -> Vec<u8> {
 /// a multiple of 8. Spaces fill the rest of the record. Gives the length of the line on disk,
 /// without its end; or what is not known, which is a line longer than the record, and any other
 /// control character without a NUL.
-fn line_of_micro_focus(r: &mut BufReader<File>, record: &mut [u8], length: &mut usize) -> io::Result<Option<Result<usize, Status>>> {
+fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mut usize) -> io::Result<Option<Result<usize, Status>>> {
     let (mut n, mut on_disk) = (0, 0);
     let mut put = |b: u8, n: &mut usize| match record.get_mut(*n) {
         Some(at) => {
@@ -827,7 +978,7 @@ fn line_of_micro_focus(r: &mut BufReader<File>, record: &mut [u8], length: &mut 
 
 /// As Micro Focus does it: the record replaces the line which was read last, if it is as long
 /// on disk; 44 if it is longer (HRLHLPDF613U908).
-fn rewrite_line_of_micro_focus(r: &mut BufReader<File>, at: Option<(u64, usize)>, record: &[u8]) -> Status {
+fn rewrite_line_of_micro_focus(r: &mut BufReader<Handle>, at: Option<(u64, usize)>, record: &[u8]) -> Status {
     let Some((start, old)) = at else { return *b"43" };
     let line = on_disk(record);
     match line.len().cmp(&old) {
@@ -845,7 +996,7 @@ fn rewrite_line_of_micro_focus(r: &mut BufReader<File>, at: Option<(u64, usize)>
     }
 }
 
-fn lines(w: &mut BufWriter<File>, n: usize) -> io::Result<()> {
+fn lines(w: &mut BufWriter<Handle>, n: usize) -> io::Result<()> {
     (0..n).try_for_each(|_| w.write_all(b"\n"))
 }
 
@@ -872,7 +1023,7 @@ fn fill(r: &mut dyn Read, bytes: &mut [u8]) -> io::Result<usize> {
 }
 
 /// Reads a line. If it is longer than the record the next one gets the rest.
-fn line(r: &mut BufReader<File>, record: &mut [u8], length: &mut usize) -> io::Result<Option<Status>> {
+fn line(r: &mut BufReader<Handle>, record: &mut [u8], length: &mut usize) -> io::Result<Option<Status>> {
     let mut n = 0;
     let mut any = false;
     loop {
@@ -906,7 +1057,7 @@ fn is_control(b: u8) -> bool {
     b < b' ' && !matches!(b, 0x08 | b'\t' | 0x0C | 0x0F | 0x1B)
 }
 
-fn next_byte(r: &mut BufReader<File>) -> io::Result<Option<u8>> {
+fn next_byte(r: &mut BufReader<Handle>) -> io::Result<Option<u8>> {
     let b = r.fill_buf()?.first().copied();
     r.consume(b.is_some() as usize);
     Ok(b)
@@ -1447,6 +1598,99 @@ mod tests {
         assert!(matches!(at("x", true, &mapper, &env(&[("MFEXTMAP", "a;b")])), Err(Unlocated::Refused(r)) if r.contains("several paths")));
     }
 
+    /// Device names of Micro Focus (device_name_detection, HRRTRHRTCF1S; デバイス名の割り当て, BKFHFHNAMES011; Table
+    /// 14-1 of prdevc, Object COBOL 4.1; 15.2.1 of prdevc, Server Express 4.0 SP2), after the filename mapping.
+    #[test]
+    fn device_names_of_micro_focus() {
+        let (windows, unix) = (Some(true), Some(false));
+        let on = |name: &str, platform| micro_focus_device(name, platform);
+        let refused = |name: &str, platform, page: &str| matches!(on(name, platform), Err(r) if r.starts_with("not supported") && r.contains(page));
+        // UNIX: six names, in their case; LPT1 and LPT2 are files, as PRINTER and PRINTER-1 have them.
+        for (name, device) in [(":CI:", Device::Input), ("stdin", Device::Input), (":CO:", Device::Output), ("stdout", Device::Output), (":CE:", Device::Error), ("stderr", Device::Error)] {
+            assert_eq!(on(name, unix), Ok(Some(device)), "{name}");
+        }
+        assert_eq!(on("LPT1", unix), Ok(None));
+        assert_eq!(on("LPT2", unix), Ok(None));
+        assert_eq!(on("data.txt", unix), Ok(None));
+        for name in ["STDOUT", "NUL", "CON", "con:", "LPT3", "COM1", ":BB", "ERR"] {
+            assert!(refused(name, unix, "15.2.1"), "{name}");
+        }
+        // Windows: in any case, and a colon after some.
+        for (name, device) in [
+            (":CI:", Device::Input), (":ci", Device::Input), ("RDR", Device::Input), ("stdin", Device::Input),
+            (":CO:", Device::Output), (":CO", Device::Output), ("STDOUT", Device::Output),
+            (":CE:", Device::Error), ("ERR", Device::Error), ("err:", Device::Error), ("StdErr", Device::Error),
+            ("con", Device::Console), ("CON:", Device::Console), (":BB", Device::Null), ("nul", Device::Null),
+        ] {
+            assert_eq!(on(name, windows), Ok(Some(device)), "{name}");
+        }
+        for name in ["LPT1", "lpt1:", "PRN", ":LP", "LST", "LPT", "LPT9"] {
+            assert!(refused(name, windows, "printer"), "{name}");
+        }
+        for name in ["COM1", "com2:", "COM3", "AUX"] {
+            assert!(refused(name, windows, "port"), "{name}");
+        }
+        assert!(refused("PUN", windows, "auxiliary"));
+        assert!(refused("NUL:", windows, "colon"));
+        assert_eq!(on("LPT1.TXT", windows), Ok(None));
+        // Not known: the same on both, or refused.
+        assert_eq!(on(":CO:", None), Ok(Some(Device::Output)));
+        assert_eq!(on("stdin", None), Ok(Some(Device::Input)));
+        assert_eq!(on("data.txt", None), Ok(None));
+        assert!(matches!(on("NUL", None), Err(r) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        // After the mapping, and only with device_name_detection on.
+        let c = crate::configuration::Configuration::default();
+        let found = |name: &str| (name == "dd_REPORT").then(|| ":CO:".into());
+        let nothing = |_: &std::path::Path| None;
+        let never = |_: &std::path::Path| false;
+        let at = |name: &str, c: &crate::configuration::Configuration| micro_focus_path_on(name, false, unix, false, c, &found, &nothing, &never);
+        assert_eq!(at("REPORT", &c), Err(Unlocated::Device(Device::Output)));
+        assert_eq!(at("stderr", &c), Err(Unlocated::Device(Device::Error)));
+        let off = crate::configuration::Configuration { device_names: false, ..Default::default() };
+        assert_eq!(at("stderr", &off), Ok("stderr".into()));
+        assert_eq!(at("NUL", &off), Ok("NUL".into()));
+        // Which files can be on a device, in which mode (16.2.2 of prdevc, Object COBOL 4.1).
+        let why = |device, organization, keyed, mode| device_refused("F", device, organization, keyed, mode);
+        assert_eq!(why(Device::Output, Organization::Lines, false, OpenMode::Output), None);
+        assert_eq!(why(Device::Output, Organization::Fixed, false, OpenMode::Extend), None);
+        assert_eq!(why(Device::Input, Organization::Lines, false, OpenMode::Input), None);
+        assert_eq!(why(Device::Console, Organization::Lines, false, OpenMode::Input), None);
+        assert!(why(Device::Output, Organization::Fixed, true, OpenMode::Output).is_some_and(|r| r.contains("relative or indexed")));
+        assert!(why(Device::Output, Organization::Headed, false, OpenMode::Output).is_some_and(|r| r.contains("varying")));
+        assert!(why(Device::Console, Organization::Lines, false, OpenMode::Both).is_some_and(|r| r.contains("I-O")));
+        assert!(why(Device::Input, Organization::Lines, false, OpenMode::Output).is_some());
+        assert!(why(Device::Error, Organization::Lines, false, OpenMode::Input).is_some());
+        assert!(why(Device::Null, Organization::Lines, false, OpenMode::Input).is_some());
+    }
+
+    /// A file on a device: the records read are those which are given, and those written are taken.
+    #[test]
+    fn files_on_devices() {
+        let mut f = SequentialFile::new(Organization::Lines, 5, FileRules::default());
+        assert_eq!(f.open_device(Device::Console, OpenMode::Output), OK);
+        assert_eq!(f.write(b"ab   ", None), OK);
+        assert_eq!(f.take_output(), Some((Device::Output, b"ab\n".to_vec())));
+        assert_eq!(f.write(b"cd   ", None), OK);
+        assert_eq!(f.close(), OK);
+        assert_eq!(f.take_output(), Some((Device::Output, b"cd\n".to_vec())));
+        assert_eq!(f.open_device(Device::Input, OpenMode::Input), OK);
+        let mut input: &[u8] = b"xy\nz";
+        let mut record = [0; 5];
+        f.feed(&mut input).unwrap();
+        assert_eq!(f.read(&mut record), (OK, 2));
+        assert_eq!(&record, b"xy   ");
+        assert_eq!(input, b"z");
+        f.feed(&mut input).unwrap();
+        assert_eq!(f.read(&mut record).0, OK);
+        f.feed(&mut input).unwrap();
+        assert_eq!(f.read(&mut record).0, AT_END);
+        assert_eq!(f.close(), OK);
+        let mut n = SequentialFile::new(Organization::Fixed, 3, FileRules::default());
+        assert_eq!(n.open_device(Device::Null, OpenMode::Output), OK);
+        assert_eq!(n.write(b"abc", None), OK);
+        assert_eq!(n.take_output(), Some((Device::Null, Vec::new())));
+    }
+
     /// The parts of an assignment-name of IBM (p. 142 of SC27-8713-03).
     #[test]
     fn assignment_names_of_ibm() {
@@ -1520,6 +1764,138 @@ pub enum Mapping {
 pub enum Unlocated {
     Status(Status),
     Refused(String),
+    /// It is no file but a device of Micro Focus ([`micro_focus_device`]).
+    Device(Device),
+}
+
+/// The names which `device_name_detection` makes devices (HRRTRHRTCF1S), besides COM<n> and LPT<n>.
+const DETECTED: &[&str] =
+    &[":BB", ":CE", ":CI", ":CO", ":LP", "AUX", "CON", "ERR", "LPT", "LST", "NUL", "PRN", "PUN", "RDR", "STDERR", "STDIN", "STDOUT"];
+
+/// Whether `name`, in any case, is one of [`DETECTED`], or COM or LPT with a number.
+fn is_detected(name: &str) -> bool {
+    let upper = name.to_ascii_uppercase();
+    let numbered = |prefix: &str| {
+        upper.strip_prefix(prefix).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    };
+    DETECTED.contains(&upper.as_str()) || numbered("COM") || numbered("LPT")
+}
+
+/// The device of Micro Focus which a file of this name, after the filename mapping, is on, with `device_name_detection`
+/// on, its default (HRRTRHRTCF1S); `None` for a file. Device names come from the static, the dynamic or the external
+/// assignment of names (デバイス名の割り当て, BKFHFHNAMES011), so the name is the one which the mapping gives. Where
+/// a page tells a name but not what the device does with records, as for printers and ports, it is refused.
+///
+/// On UNIX, as Server Express 4.0 SP2 has them, in the case they are in (15.2.1 of prdevc): `:CI:` and `stdin` are
+/// the standard input, `:CO:` and `stdout` the standard output, `:CE:` and `stderr` the standard error. LPT1 and
+/// LPT2, which PRINTER and PRINTER-1 are assigned to, are files of that name in the current directory (15.2.3 of
+/// prdevc; ディスクへのプリンター出力の書き込み, BKCGCGRMCIS002F004). The other names of HRRTRHRTCF1S, which names no
+/// platform, and of BKFHFHNAMES011, are refused, as that version has no such devices on UNIX.
+///
+/// On Windows, as the 32-bit run-time system of Object COBOL 4.1 has them (Table 14-1 of prdevc) and HRRTRHRTCF1S,
+/// in any case, as BKFHFHNAMES011 assigns "con" and "lpt1:": `:CI:`, `:CI`, `RDR` and `STDIN` are the standard input,
+/// `:CO:`, `:CO` and `STDOUT` the standard output, `:CE:`, `ERR` and `STDERR` the standard error, `CON` the console,
+/// `:BB` and `NUL` discard what is written. A colon may follow CON, PRN, LPT1 to LPT3, COM1 and COM2 (BKFHFHNAMES011),
+/// and ERR (Table 14-1).
+pub fn micro_focus_device(name: &str, windows: Option<bool>) -> Result<Option<Device>, String> {
+    match windows {
+        Some(true) => device_on_windows(name),
+        Some(false) => device_on_unix(name),
+        None => {
+            let (on_windows, on_unix) = (device_on_windows(name), device_on_unix(name));
+            if on_windows != on_unix {
+                return Err(format!(
+                    "not supported: the file {name}, as its name means something else on Windows (Table 14-1 of prdevc, \
+                     Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the \
+                     platform is not known: {}",
+                    cobaltite_rules::Platform::HOW_TO_SET
+                ));
+            }
+            on_windows
+        }
+    }
+}
+
+fn device_on_unix(name: &str) -> Result<Option<Device>, String> {
+    match name {
+        ":CI:" | "stdin" => Ok(Some(Device::Input)),
+        ":CO:" | "stdout" => Ok(Some(Device::Output)),
+        ":CE:" | "stderr" => Ok(Some(Device::Error)),
+        "LPT1" | "LPT2" => Ok(None),
+        _ if is_detected(name.strip_suffix(':').unwrap_or(name)) => Err(format!(
+            "not supported: the file {name}, a device by device_name_detection (HRRTRHRTCF1S), which names no platform, \
+             and by デバイス名の割り当て (BKFHFHNAMES011), while on UNIX the devices are only :CI:, stdin, :CO:, stdout, :CE: \
+             and stderr, in that case (15.2.1 of prdevc, Server Express 4.0 SP2), and LPT1 and LPT2 are files (15.2.3; \
+             BKCGCGRMCIS002F004): no page tells which counts on UNIX"
+        )),
+        _ => Ok(None),
+    }
+}
+
+fn device_on_windows(name: &str) -> Result<Option<Device>, String> {
+    let upper = name.to_ascii_uppercase();
+    let bare = match upper.strip_suffix(':') {
+        Some(b @ ("CON" | "PRN" | "LPT1" | "LPT2" | "LPT3" | "COM1" | "COM2" | "ERR")) => b,
+        _ => upper.as_str(),
+    };
+    let refused = |why: &str| Err(format!("not supported: the file {name}, {why}"));
+    let numbered = |prefix: &str| bare.strip_prefix(prefix).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    match bare {
+        ":CI:" | ":CI" | "RDR" | "STDIN" => Ok(Some(Device::Input)),
+        ":CO:" | ":CO" | "STDOUT" => Ok(Some(Device::Output)),
+        ":CE:" | "ERR" | "STDERR" => Ok(Some(Device::Error)),
+        "CON" => Ok(Some(Device::Console)),
+        ":BB" | "NUL" => Ok(Some(Device::Null)),
+        ":LP" | "LPT" | "LST" | "PRN" => refused(
+            "a printer (Table 14-1 of prdevc, Object COBOL 4.1; HRRTRHRTCF1S; BKFHFHNAMES011), and no page tells what is \
+             printed, nor how",
+        ),
+        _ if numbered("LPT") => refused(
+            "a printer (Table 14-1 of prdevc, Object COBOL 4.1; HRRTRHRTCF1S; BKFHFHNAMES011), and no page tells what is \
+             printed, nor how",
+        ),
+        "AUX" => refused("a communications port (Table 14-2 of prdevc, Object COBOL 4.1; HRRTRHRTCF1S), and no page tells what it sends and receives"),
+        _ if numbered("COM") => refused(
+            "a communications port (BKFHFHNAMES011; HRRTRHRTCF1S), and no page tells what it sends and receives",
+        ),
+        "PUN" => refused("the standard auxiliary stream (Table 14-1 of prdevc, Object COBOL 4.1; HRRTRHRTCF1S), and no page tells what that is"),
+        _ if upper.ends_with(':') && is_detected(bare.trim_end_matches(':')) => refused(
+            "a device name with a colon after it, which only CON, PRN, LPT1 to LPT3, COM1 and COM2 (BKFHFHNAMES011) and ERR \
+             (Table 14-1 of prdevc, Object COBOL 4.1) may have: no page tells what it is",
+        ),
+        _ => Ok(None),
+    }
+}
+
+/// Why a file cannot be opened on a device in this mode, if it cannot. Only sequential and line sequential files
+/// can be on the standard streams (16.2.2 of prdevc, Object COBOL 4.1).
+pub fn device_refused(name: &str, device: Device, organization: Organization, keyed: bool, mode: OpenMode) -> Option<String> {
+    let why = if keyed {
+        "a relative or indexed file on a device: only sequential and line sequential files can be on the standard \
+         streams (16.2.2 of prdevc, Object COBOL 4.1)"
+    } else if matches!(organization, Organization::Headed | Organization::Varying | Organization::Counted) {
+        "a file with records of varying length on a device: no page tells whether the headers of the file and of its \
+         records are read from and written to it (16.2.2 of prdevc, Object COBOL 4.1)"
+    } else {
+        match (device, mode) {
+            (_, OpenMode::Both) => {
+                "OPEN I-O of a device: a device is read or written (Table 14-1 of prdevc, Object COBOL 4.1), and no page \
+                 tells what REWRITE does on one"
+            }
+            (Device::Input, OpenMode::Output | OpenMode::Extend) => {
+                "writing the standard input (Table 14-1 of prdevc, Object COBOL 4.1), which no page tells"
+            }
+            (Device::Output | Device::Error, OpenMode::Input) => {
+                "reading the standard output or error (Table 14-1 of prdevc, Object COBOL 4.1), which no page tells"
+            }
+            (Device::Null, OpenMode::Input) => {
+                "reading NUL or :BB, whose output is discarded (Table 14-1 of prdevc, Object COBOL 4.1): no page tells \
+                 what is read"
+            }
+            _ => return None,
+        }
+    };
+    Some(format!("not supported: the file {name}, {why}"))
 }
 
 /// Where a file is: as the environment variables tell by [`Mapping`]. If there are none it has that name
@@ -1630,6 +2006,11 @@ fn micro_focus_path_on(
             mapped
         }
     };
+    if c.device_names {
+        if let Some(device) = mapped.to_str().map(|m| micro_focus_device(m, windows)).transpose().map_err(Unlocated::Refused)?.flatten() {
+            return Err(Unlocated::Device(device));
+        }
+    }
     with_cobdata(name, mapped, windows, found, readable)
 }
 

@@ -338,7 +338,7 @@ fn preprocessing_expands_copybooks() {
     let r = b.parse_text("a.cbl", text.to_string(), &settings).unwrap();
     assert!(!copied(&r));
     assert!(r.messages.iter().any(|m| m.severity == Severity::Warning), "missing copybook: {:?}", r.messages);
-    settings.copybook_extensions = vec![".inc".into()];
+    settings.copybook_extensions = Some(vec![".inc".into()]);
     let r = b.parse_text("a.cbl", text.to_string(), &settings).unwrap();
     assert!(r.valid_input && copied(&r), "{:?}", r.messages);
     let _ = std::fs::remove_dir_all(&dir);
