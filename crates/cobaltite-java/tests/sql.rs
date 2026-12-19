@@ -38,11 +38,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("a_database_for_pro_cobol", "[database] of the description comes with JDBC"),
     ("text_known_in_part", "bytes of a parameter which the description does not have are not tracked through MOVEs in Java"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
-    ("blocks_which_give_back_null", "NULL in `sets` of a block of PL/SQL, with its indicators, is not in the Java runtime yet"),
-    ("scrolling_of_pro_cobol", "the scrollable cursor of Pro*COBOL without a database, its position and SQLERRD(3), is not in the Java runtime yet"),
-    ("returning_of_pro_cobol", "RETURNING of more than one row into host variables which are not tables is not checked in the Java runtime yet"),
-    ("defaults_of_pro_cobol", "CURRENT OF on a cursor of more than one table is not checked in the Java runtime yet"),
-    ("subquery_as_the_table", "statements which only the database decides (for_the_database) are not in the Java runtime yet"),
 ];
 
 /// Where the runtime is compiled.

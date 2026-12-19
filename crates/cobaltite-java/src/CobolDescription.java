@@ -753,7 +753,7 @@ final class CobolDescription {
                         }
                     }
                 }
-                case "sets" -> a.sets = items(key, item);
+                case "sets" -> a.sets = itemsOrNull(key, item);
                 case "repeat" -> a.repeats = yesOrNo(key, item);
                 default -> {
                     if (!a.ending.set(key, item)) {
@@ -995,6 +995,28 @@ final class CobolDescription {
                 throw problem(e.getKey() + " is not the name of an item, such as A, \"A OF B\" or \"A(1, 2)\"", e.getValue());
             }
             out.add(new Pair<>(name, valueOf(e.getKey(), e.getValue())));
+        }
+        return out;
+    }
+
+    /** `items_or_null`: as `items`, where an item can also get `{ null = true }`, which is null. */
+    private static List<Pair<ItemName, Value>> itemsOrNull(String key, Object item) {
+        List<Pair<ItemName, Value>> out = new ArrayList<>();
+        for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
+            String name = e.getKey();
+            Object value = e.getValue();
+            ItemName nameOf = itemName(name);
+            if (nameOf == null) {
+                throw problem(name + " is not the name of an item, such as A, \"A OF B\" or \"A(1, 2)\"", value);
+            }
+            if (value instanceof TomlTable t && t.inline && t.map.size() == 1 && t.map.containsKey("null")) {
+                if (t.map.get("null") instanceof TomlBool b && b.value) {
+                    out.add(new Pair<>(nameOf, null));
+                    continue;
+                }
+                throw problem(name + " can be { null = true }, but not { null = false }", value);
+            }
+            out.add(new Pair<>(nameOf, valueOf(name, value)));
         }
         return out;
     }

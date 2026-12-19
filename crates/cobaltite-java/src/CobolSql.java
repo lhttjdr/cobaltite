@@ -672,6 +672,8 @@ final class CobolSql {
         int sourceLine;
         boolean hasSource;
         String refusedByDatabase;
+        /** `for_the_database`: why only the database of [database] decides whether it is executed. */
+        String forTheDatabase;
         String encoding;
 
         Sql copy() {
@@ -701,6 +703,7 @@ final class CobolSql {
             s.sourceLine = sourceLine;
             s.hasSource = hasSource;
             s.refusedByDatabase = refusedByDatabase;
+            s.forTheDatabase = forTheDatabase;
             s.encoding = encoding;
             return s;
         }
@@ -1064,6 +1067,7 @@ final class CobolSql {
                 s.hasSource = true;
             }
             s.refusedByDatabase = (String) m.get("refused_by_database");
+            s.forTheDatabase = (String) m.get("for_the_database");
             s.encoding = (String) m.get("encoding");
             return s;
         }
@@ -2759,6 +2763,11 @@ final class CobolSql {
                     beforeCommit(s);
                 }
             }
+            // Only the database tells whether it executes this; an answer cannot stand for it. Java has no [database] yet.
+            if (s.forTheDatabase != null) {
+                throw wrong("not supported without a database: " + shortly(s.text) + ", as " + s.forTheDatabase
+                        + ", of which the manual tells nothing, so only the database of [database] decides");
+            }
             Result2 result = answered(s, other, values);
             if (s.refusedByDatabase != null && result.ending.code >= 0) {
                 int code = result.ending.code;
@@ -3105,6 +3114,14 @@ final class CobolSql {
                     return r;
                 }
             }
+            // "You cannot use the CURRENT OF clause with a cursor declared with a join", as its ROWID is not of one
+            // table (Pro*COBOL Programmer's Guide 10.2, 5-12).
+            if (s.action.is("Open") && s.oracle != null && cursor().currentOf && other != null) {
+                String why = ofOneTable(other);
+                if (why != null) {
+                    throw wrong(why + ": " + shortly(s.text));
+                }
+            }
             CobolDescription.Answer answer = null;
             Wrong error = null;
             try {
@@ -3205,6 +3222,7 @@ final class CobolSql {
                     };
                     Cursor c = cursor();
                     boolean mayCount = c.scrolls && !Boolean.FALSE.equals(c.countsRows);
+                    boolean scrolls = c.scrolls;
                     if (answer != null) {
                         CobolDescription.Answer a = answer;
                         Result2 result;
@@ -3220,14 +3238,25 @@ final class CobolSql {
                         }
                         if ((n != null || s.oracle != null) && (!s.into.isEmpty() || s.intoAnsi != null || s.intoOracle != null) && !isRowset && result.ending.code >= 0) {
                             Open open = session.open.get(key);
+                            // A scrollable cursor of Pro*COBOL: the largest number of a row which it processed (Pro*C/C++
+                            // Programmer's Guide 19c, 8.4.4); the answer tells the number of the row where it is now.
+                            Integer at = scrolls && s.oracle != null ? a.ending.rows : null;
                             int all;
                             if (open == null) {
                                 all = result.rows.size();
                             } else {
-                                open.fetched += result.rows.size();
+                                if (at != null) {
+                                    open.fetched = Math.max(open.fetched, at);
+                                } else {
+                                    open.fetched += result.rows.size();
+                                }
                                 all = open.fetched;
                             }
                             result.count = all;
+                            if (at != null) {
+                                // It is where the cursor is, not SQLERRD(3).
+                                result.ending.rows = null;
+                            }
                         }
                         if (mayCount) {
                             result.hasTotal = true;
@@ -3242,6 +3271,47 @@ final class CobolSql {
                     }
                     if (open.endedBy != null) {
                         throw wrong("whether the cursor " + name + " is still open after " + open.endedBy + " depends on the database: the description of the input needs an answer for " + s.text);
+                    }
+                    // A scrollable cursor of Pro*COBOL (Programmer's Guide 23, 5.6.1.3), by OCI: rows are numbered from 1,
+                    // CURRENT is RELATIVE 0, and a FETCH which does not get its row is NOT FOUND (OCI Programmer's Guide 19c,
+                    // OCIStmtFetch2). SQLERRD(3) is the largest number of a row which it processed (Pro*C/C++ Programmer's Guide
+                    // 19c, 8.4.4). Where it is after a FETCH beyond its rows, none of them tells.
+                    if (s.oracle != null && scrolls) {
+                        if (n != null) {
+                            throw wrong("not supported yet: host tables with a scrollable cursor of Pro*COBOL: " + shortly(s.text));
+                        }
+                        Long here = open.at.isEmpty() ? null : open.at.get(0).last();
+                        long rowsThere = open.rows.size();
+                        long row;
+                        switch (start.kind()) {
+                            case "First" -> row = 1;
+                            case "Last" -> row = rowsThere;
+                            case "Absolute" -> row = start.n();
+                            case "Before", "After" -> throw wrong("not supported: FETCH BEFORE and AFTER, which are of Db2 and not of Pro*COBOL (Programmer's Guide 23, 5.6.1.3): " + shortly(s.text));
+                            default -> {
+                                if (here == null) {
+                                    throw wrong(beyondRows(name) + ": the description of the input needs an answer for " + shortly(s.text));
+                                }
+                                row = switch (start.kind()) {
+                                    case "Next" -> here + 1;
+                                    case "Prior" -> here - 1;
+                                    case "Current" -> here;
+                                    default -> here + start.n();
+                                };
+                            }
+                        }
+                        Result2 r = new Result2();
+                        if (row >= 1 && row <= rowsThere) {
+                            open.at.clear();
+                            open.at.add(At.row(row));
+                            open.fetched = (int) Math.max(open.fetched, row);
+                            r.rows = new ArrayList<>(List.of(open.rows.get((int) row - 1)));
+                        } else {
+                            open.at.clear();
+                            r.ending.code = notFound(description, s);
+                        }
+                        r.count = open.fetched;
+                        return r;
                     }
                     long total = open.rows.size();
                     List<Fetched> all = new ArrayList<>();
@@ -3373,8 +3443,8 @@ final class CobolSql {
                 if (a.rows != null && s.into.isEmpty()) {
                     throw wrong("the answer in line " + a.line + " of the description of the input has rows, but CALL needs `sets`");
                 }
-                if (!a.sets.isEmpty()) {
-                    setByCall(s, a);
+                if (!a.sets.isEmpty() && !setByCall(s, a)) {
+                    return nullWithoutIndicator(s);
                 }
                 openVariables(s, a);
                 if (s.into.isEmpty()) {
@@ -3387,8 +3457,8 @@ final class CobolSql {
                 if (a.rows != null) {
                     throw wrong("the answer in line " + a.line + " of the description of the input has rows, but a block of PL/SQL gives its values back with `sets`: " + shortly(s.text));
                 }
-                if (!a.sets.isEmpty()) {
-                    setByDynamicCall(s, other == null ? "" : other, a);
+                if (!a.sets.isEmpty() && !setByDynamicCall(s, other == null ? "" : other, a)) {
+                    return nullWithoutIndicator(s);
                 }
                 return only(a.ending);
             }
@@ -4209,9 +4279,10 @@ final class CobolSql {
             give(name, p, value);
         }
 
-        /** `Executing::set_by_call`: what a stored procedure sets. */
-        void setByCall(Sql s, CobolDescription.Answer a) {
+        /** `Executing::set_by_call`: what a stored procedure sets. `false` if a NULL ends it with ORA-01405, see `give_back`. */
+        boolean setByCall(Sql s, CobolDescription.Answer a) {
             Long rows = s.openEsql != null && s.rows != null ? Long.valueOf(rowCount(s, null)) : null;
+            List<CobolDescription.Pair<Host, CobolDescription.Value>> given = new ArrayList<>();
             for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> set : a.sets) {
                 CobolDescription.ItemName item = set.first;
                 CobolDescription.Value value = set.second;
@@ -4227,11 +4298,7 @@ final class CobolSql {
                     if (i == 0 || i > rows) {
                         throw wrong("this cannot set " + item.text + ", as the CALL is for the rows 1 to " + rows + ": " + shortly(s.text));
                     }
-                    Host h = element.occurrence(i);
-                    setHost(h, value);
-                    if (h.indicator != null) {
-                        setPlace(h.indicator, whole(0));
-                    }
+                    given.add(new CobolDescription.Pair<>(element.occurrence(i), value));
                     continue;
                 }
                 Host h = null;
@@ -4248,19 +4315,15 @@ final class CobolSql {
                     String why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
                     throw wrong("not supported: an answer which sets the host table " + item.text + ", as " + why + ": " + shortly(s.text));
                 }
-                if (putHandleValue(s, h, CobolDescription.Cell.value(value))) {
-                    continue;
-                }
-                setHost(h, value);
-                if (h.indicator != null) {
-                    setPlace(h.indicator, whole(0));
-                }
+                given.add(new CobolDescription.Pair<>(h, value));
             }
+            return giveBack(s, given);
         }
 
-        /** `Executing::set_by_dynamic_call`: what a block of PL/SQL of dynamic SQL gives back through USING. */
-        void setByDynamicCall(Sql s, String text, CobolDescription.Answer a) {
+        /** `Executing::set_by_dynamic_call`: what a block of PL/SQL of dynamic SQL gives back through USING. `false` as with `setByCall`. */
+        boolean setByDynamicCall(Sql s, String text, CobolDescription.Answer a) {
             List<String> inputs = binds(text).first;
+            List<CobolDescription.Pair<Host, CobolDescription.Value>> given = new ArrayList<>();
             for (CobolDescription.Pair<CobolDescription.ItemName, CobolDescription.Value> set : a.sets) {
                 CobolDescription.ItemName item = set.first;
                 CobolDescription.Value value = set.second;
@@ -4287,6 +4350,52 @@ final class CobolSql {
                     String why = "the manual has host tables only as input of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-11)";
                     throw wrong("not supported: an answer which sets the host table " + item.text + ", as " + why + ": " + shortly(s.text));
                 }
+                given.add(new CobolDescription.Pair<>(h, value));
+            }
+            return giveBack(s, given);
+        }
+
+        /**
+         * `Executing::give_back`: what a CALL or a block of PL/SQL gives back, into its host variables, and 0 into their indicators;
+         * a NULL leaves the host variable and sets its indicator to -1 (Pro*COBOL Programmer's Guide 10.2, 6-2). Without an indicator
+         * it is ORA-01405 (14-30): `false`, and the others are not known.
+         */
+        boolean giveBack(Sql s, List<CobolDescription.Pair<Host, CobolDescription.Value>> given) {
+            boolean anyNull = false;
+            boolean bareNull = false;
+            for (CobolDescription.Pair<Host, CobolDescription.Value> g : given) {
+                anyNull |= g.second == null;
+                bareNull |= g.second == null && g.first.indicator == null;
+            }
+            if (anyNull && s.oracle == null) {
+                throw wrong("not supported: { null = true } in `sets`, which is for Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 6-2): " + shortly(s.text));
+            }
+            if (bareNull) {
+                String why = "what the other host variables of a block get when a NULL for one without an indicator ends it with ORA-01405, which the manual does not tell (Pro*COBOL Programmer's Guide 10.2, 14-30)";
+                for (CobolDescription.Pair<Host, CobolDescription.Value> g : given) {
+                    if (g.second == null) {
+                        continue;
+                    }
+                    Host h = g.first;
+                    if (h.value.isItem()) {
+                        m.notKnown(h.value.item, why);
+                    } else {
+                        m.notKnown(h.value.length, why);
+                        m.notKnown(h.value.text, why);
+                    }
+                }
+                return false;
+            }
+            for (CobolDescription.Pair<Host, CobolDescription.Value> g : given) {
+                Host h = g.first;
+                CobolDescription.Value value = g.second;
+                if (value == null) {
+                    if (putHandleValue(s, h, CobolDescription.Cell.NULL)) {
+                        continue;
+                    }
+                    setPlace(h.indicator, whole(-1));
+                    continue;
+                }
                 if (putHandleValue(s, h, CobolDescription.Cell.value(value))) {
                     continue;
                 }
@@ -4295,7 +4404,9 @@ final class CobolSql {
                     setPlace(h.indicator, whole(0));
                 }
             }
+            return true;
         }
+
 
         // -- the communications area ------------------------------------------------------------------------
 
@@ -4819,6 +4930,93 @@ final class CobolSql {
     }
 
     /** `single_row`: for a statement which has INTO. */
+    /** A word of `wordsAt`: where it starts and ends, and the word in upper case. */
+    record WordAt(int start, int end, String word) {}
+
+    /** `words_at` of to_database.rs: the words of a text outside quotes and parentheses, and the commas outside parentheses. */
+    static CobolDescription.Pair<List<WordAt>, List<Integer>> wordsAt(String text) {
+        List<WordAt> words = new ArrayList<>();
+        List<Integer> commas = new ArrayList<>();
+        int depth = 0;
+        char quote = 0;
+        int start = -1;
+        for (int i = 0; i <= text.length(); i++) {
+            char c = i < text.length() ? text.charAt(i) : ' ';
+            if (quote != 0) {
+                if (c == quote) {
+                    quote = 0;
+                }
+                continue;
+            }
+            if (Character.isLetterOrDigit(c) || c == '_' || c == '$' || c == '#') {
+                if (start < 0) {
+                    start = i;
+                }
+                continue;
+            }
+            if (start >= 0) {
+                if (depth == 0) {
+                    words.add(new WordAt(start, i, text.substring(start, i).toUpperCase(Locale.ROOT)));
+                }
+                start = -1;
+            }
+            switch (c) {
+                case '\'', '"' -> quote = c;
+                case '(' -> depth++;
+                case ')' -> depth = Math.max(0, depth - 1);
+                case ',' -> {
+                    if (depth == 0) {
+                        commas.add(i);
+                    }
+                }
+                default -> {
+                }
+            }
+        }
+        return new CobolDescription.Pair<>(words, commas);
+    }
+
+    /** `of_one_table` of to_database.rs: null if the query of a cursor of CURRENT OF is of one table, else why not. */
+    static String ofOneTable(String query) {
+        CobolDescription.Pair<List<WordAt>, List<Integer>> all = wordsAt(query);
+        List<WordAt> words = all.first;
+        List<String> ends = List.of("WHERE", "GROUP", "ORDER", "FOR", "CONNECT", "START", "HAVING", "MODEL", "WINDOW", "FETCH", "OFFSET");
+        int from = -1;
+        for (int i = 0; i < words.size(); i++) {
+            if (words.get(i).word().equals("FROM")) {
+                from = i;
+                break;
+            }
+        }
+        if (from < 0) {
+            return null;
+        }
+        int end = query.length();
+        for (int i = from + 1; i < words.size(); i++) {
+            if (ends.contains(words.get(i).word())) {
+                end = words.get(i).start();
+                break;
+            }
+        }
+        int at = words.get(from).start();
+        boolean several = false;
+        for (int c : all.second) {
+            several |= c > at && c < end;
+        }
+        for (WordAt w : words) {
+            several |= List.of("JOIN", "UNION", "INTERSECT", "MINUS", "EXCEPT").contains(w.word());
+        }
+        return several ? "not allowed: CURRENT OF a cursor of more than one table, as its ROWID is not of one table (Pro*COBOL Programmer's Guide 10.2, 5-12)" : null;
+    }
+
+    /** `RETURNING_ROWS` */
+    static final String RETURNING_ROWS = "not supported: RETURNING of more than one row into host variables which are not tables, as no Pro*COBOL Programmer's Guide (8.1.5 to 26; 10.2, 5-7, E-24, E-42, E-65) tells what they get then";
+
+    /** `beyond_rows` */
+    static String beyondRows(String name) {
+        return "not supported: where the cursor " + name + " is after a FETCH beyond its rows, which no guide tells (OCI Programmer's Guide 19c, OCIStmtFetch2; Pro*C/C++ Programmer's Guide 19c, 6.6.1.3; Pro*COBOL Programmer's Guide 23, 5.6.1.3)";
+    }
+
     static Result2 singleRow(Sql s, CobolDescription.Answer a, CobolDescription.Description description) {
         CobolDescription.Ending ending = a.ending.copy();
         Result2 r = new Result2();
@@ -4861,6 +5059,10 @@ final class CobolSql {
             r.rows = new ArrayList<>(List.of(a.rows.get(0)));
             r.ending = ending;
             return r;
+        }
+        // RETURNING ... INTO of more rows than one, with the answers as with a database.
+        if (a.rows.size() > 1 && s.oracle != null && !w.isEmpty() && List.of("INSERT", "UPDATE", "DELETE").contains(w.get(0))) {
+            throw wrong(RETURNING_ROWS + ": " + shortly(s.text));
         }
         List<List<CobolDescription.Cell>> first = selectedAnyway(s, a, 1);
         if (first != null) {

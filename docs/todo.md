@@ -209,8 +209,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-21): units 1 and 2 are done; 76 of the 103 shared tests run in Java.
-    - The other 27 are in `NOT_YET`, by what they need:
+    Where it stands (2026-12-21): units 1 and 2 are done, unit 3 is begun; 81 of the 103 shared tests run in Java.
+    - The other 22 are in `NOT_YET`, by what they need:
       - BINARY of more than 4 digits, which the SQLDA has (6 tests);
       - the routines of SQLLIB (2);
       - characters other than ASCII, and national items (4);
@@ -218,9 +218,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
       - the statements of LOBs (4);
       - `[database]` through JDBC, unit 4 (1);
       - bytes of a parameter which the description does not have, through a MOVE (1);
-      - the blocks of the interpreter of PL/SQL, #40 (1);
-      - what came with #37 since: NULL in `sets`, scrollable cursors, RETURNING of several rows,
-        CURRENT OF of a join, statements only the database decides (5).
+      - the blocks of the interpreter of PL/SQL, #40 (1).
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
     item 37). Units 1 to 3 (‚óê, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
