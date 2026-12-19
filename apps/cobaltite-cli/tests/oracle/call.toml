@@ -1,0 +1,27 @@
+format = 1
+# What Oracle Database Free gave to call.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "CALL CBL_ADD(:N, :M)"
+sqlcode = 0
+sets = { M = 15 }
+
+[[sql]]
+statement = "CALL CBL_TWICE(:N, :M) INTO :R"
+rows = [[42]]
+sets = { M = 22 }
+
+[[sql]]
+statement = "CALL CBL_NONE() INTO :R:R-IND"
+rows = [[{ null = true }]]
+
+[[sql]]
+statement = "CALL CBL_NONE() INTO :R"
+rows = [[{ null = true }]]
+
+[[sql]]
+statement = "CALL CBL_NOSUCH(:N)"
+sqlcode = -6576
+sqlstate = "65000"
+message = "ORA-06576: not a valid function or procedure name\nHelp: https://docs.oracle.com/error-help/db/ora-06576/"

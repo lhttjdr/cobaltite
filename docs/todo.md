@@ -166,9 +166,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts
     into the tables. Each unit is a commit with tests in apps/cobaltite-cli/tests/oracle naming the manual
     page, in this order (units 1, a subquery as the table which the compiler cannot judge, 2, `FORCE`
-    and `COMMENT`, and 3, a block which gives back NULL, are done: input.md), what `from_database`
-    (crates/cobaltite-description/src/sql/to_database.rs) still refuses: (4) `CALL ...
-    INTO`; (5) `FOR UPDATE` and `CURRENT OF`; (6) `RETURNING`; (7) scrollable cursors and `FETCH` other
+    and `COMMENT`, 3, a block which gives back NULL, and 4, `CALL ... INTO`, are done: input.md), what `from_database`
+    (crates/cobaltite-description/src/sql/to_database.rs) still refuses:
+    (5) `FOR UPDATE` and `CURRENT OF`; (6) `RETURNING`; (7) scrollable cursors and `FETCH` other
     than `NEXT`; (8) columns of dates, times and LOBs; (9) `AT` and runtime contexts; later the large
     ones: (10) host tables, (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles and `EXEC SQL VAR`.
     Java is item 39, the interpreter of PL/SQL item 40.

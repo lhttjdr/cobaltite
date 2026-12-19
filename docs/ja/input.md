@@ -441,10 +441,10 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 
 - `OPEN` は問合せを実行しますが、行は取り出しません。その後の各 `FETCH` が自分の行を取り出します。そのため、ある行のエラーはその行の `FETCH` で返り、選択リストの `NEXTVAL` は取り出された行についてだけ評価されます。`SQLERRD(3)` はそれまでに取り出した行数です。
 - `SELECT ... INTO` は受け取れる数より 1 行多く取り出します。0 行なら「見つからない」、2 行なら `-2112` と `21000`（表 8-4 の SQL-02112）、`SELECT_ERROR=NO` なら最初の行です。
-- PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。
+- PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
 - `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
 
-まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、`RETURNING`、`CALL ... INTO`、`FOR UPDATE`、`CURRENT OF`、スクロール可能カーソルと `NEXT` 以外の `FETCH`、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、`RETURNING`、`FOR UPDATE`、`CURRENT OF`、スクロール可能カーソルと `NEXT` 以外の `FETCH`、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
 
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 
