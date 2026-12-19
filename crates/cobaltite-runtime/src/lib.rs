@@ -15,6 +15,7 @@ pub mod calls;
 pub mod charset;
 pub mod components;
 pub mod cics;
+pub mod configuration;
 pub mod dli;
 pub mod connection;
 pub mod sorting;

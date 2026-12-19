@@ -46,17 +46,23 @@ Their local patches (A), which they offer as pull requests with tests:
     `dd_`; no page tells whether MF keeps the case as written.
   - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
     what is left, so it is refused.
-  - COBDATA and Mfextmap: done (compatibility.md). Open: the other tuners of the COBCONFIG file are not read
-    (only `environment_mapper`); where the configuration file is when COBCONFIG is not set (11.0 silent; SX:
-    `$COBDIR/etc/cobconfig`, NX: `$COBDIR\cobopt.cfg`), so no file is read then; the mapper against the
+  - COBDATA, Mfextmap and the run-time configuration (COBCONFIG and its default location, the 53 tuners of
+    HRRTRHRTCF02, `setenv`, quotes on every platform): done (compatibility.md). Open: the mapper against the
     environment with other values, and names matching only in another case (no page tells which wins: refused);
     MFEXTMAP and COBDIR with several paths (refused); options such as `(printer)` after the physical name
     (refused); the subpaths which COBDATA gives with the RM and ACU dialects (HRENRHENVV01) are not done; the
     11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
-  - On UNIX, a name in quotes, and the value of a data item with spaces without quotes: checked once more on
-    2026-12-19 in ED 11.0 (BKFHFHNAMES002, 004, 005, HRRTRHRTCF11 `filename_quote_char`, HRCLRHCALL0A),
-    SX 4.0 SP2 cyaenv and OC 4.1: BKFHFHNAMES005 tells of quotes only on Windows, and no page tells what a value
-    with spaces is without them; both are refused. A literal with spaces is kept (BKFHFHNAMES004).
+  - Tuners, checked on 2026-12-19 in ED 11.0 HRRTRHRTCF01 to HRRTRHRTCF1U and the GUID pages of HRRTRHRTCF02, SX
+    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 41 not done is decided in compatibility.md.
+    Open: device names (`NUL`, `LPT1`, `:CO` ... of HRRTRHRTCF1S) are opened as files, while
+    `device_name_detection=TRUE`, the default, makes them devices; `mainframe_floating_point` and the environment
+    variable MAINFRAME_FLOATING_POINT, which wins over it (HRRTRHRTCF1I, HRCDRHCDIRBD), are not read, so a run
+    with either is binary; `command_line_accept` waits for a page which tells what text the first ACCEPT gets.
+    The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
+    not told (refused); a date which is not one in some month, and a warp in part dynamic, are not told of
+    (refused). The value of a data
+    item with spaces without quotes is still refused: no page tells what it is (BKFHFHNAMES002, 004, 005,
+    HRCLRHCALL0A, SX 4.0 SP2 cyaenv, OC 4.1). A literal with spaces is kept (BKFHFHNAMES004).
 
 Gaps they found (B):
 

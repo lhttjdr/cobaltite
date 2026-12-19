@@ -1020,15 +1020,62 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ### ファイルの環境変数：Micro Focus
 
-Micro Focus は、ファイル名（定数、データ項目の内容、または `ASSIGN TO EXTERNAL` の名前）を要素ごとにマップします（規則 `run.files.variable-contents = "micro-focus"`。Enterprise Developer 11.0 の「ファイル名マッピング」BKFHFHNAMEU002、Visual COBOL 11.0 の Filename Mapping、xyn1742952235418 と同じ）。要素は区切り文字の間の部分で、区切り文字は Windows では `\`、UNIX では `/` です。各要素について、前の `$` を除き、環境変数 `dd_` と要素、次に `DD_` と要素を探し（Server Express 4.0 SP2 の mgfile の「Filename Mapping」、例 1 と例 2）、要素だけの変数は `ASSIGN TO EXTERNAL` か `$` があるときだけ探します。見つかった値が要素に代わり、なければ要素はそのままです。ただし、区切り文字を含む名前の中の `$` 付きの要素は、その区切り文字とともに除かれます。したがって `ASSIGN TO "$file1"` は `dd_file1`、次に `file1` の場所にあり、なければ `$file1` です（HHFLCHNAME06）。定数 `"F"` は変数 `F` を使いません。`ASSIGN TO EXTERNAL UT-S-MASTER` の名前は最後のハイフンの後ろ、`MASTER` です（HRLHLHPDF209、BKFHFHNAMES006）。その後ろに何もなければプログラムは実行しません。IBM のオプション `PATH(` と `DSN(` は読みません。区切り文字はプラットフォームのもので、プラットフォームは規則が示します（`platform = "windows"` または `"unix"`）。プログラムを実行するコンピューターではありません。わからないときは、両者でマップの結果が異なる名前は開かず、プログラムは理由を示して止まります。サポートせず、現れたら拒否するもの：`$$` と Fileshare サーバー、`;` を含む値（複数パス、BKFHFHNAMES009）、`<`、`>`、`|` で始まる値（パイプ、BKFHFHNAMES012）、そして区切り文字を含む名前の末尾にあり、どの変数もマップしない `$` 付きの要素です。そのとき何が残るかをページが述べていないためです。Windows では空白を含む名前を引用符で囲み、引用符は名前の一部ではありません（「ファイル名の動的割り当て」BKFHFHNAMES005 の例 2）。ページは Windows についてしか述べていないので、ほかのプラットフォームとプラットフォームがわからないときは、引用符で囲んだ名前を拒否します。
+Micro Focus は、ファイル名（定数、データ項目の内容、または `ASSIGN TO EXTERNAL` の名前）を要素ごとにマップします（規則 `run.files.variable-contents = "micro-focus"`。Enterprise Developer 11.0 の「ファイル名マッピング」BKFHFHNAMEU002、Visual COBOL 11.0 の Filename Mapping、xyn1742952235418 と同じ）。要素は区切り文字の間の部分で、区切り文字は Windows では `\`、UNIX では `/` です。各要素について、前の `$` を除き、環境変数 `dd_` と要素、次に `DD_` と要素を探し（Server Express 4.0 SP2 の mgfile の「Filename Mapping」、例 1 と例 2）、要素だけの変数は `ASSIGN TO EXTERNAL` か `$` があるときだけ探します。見つかった値が要素に代わり、なければ要素はそのままです。ただし、区切り文字を含む名前の中の `$` 付きの要素は、その区切り文字とともに除かれます。したがって `ASSIGN TO "$file1"` は `dd_file1`、次に `file1` の場所にあり、なければ `$file1` です（HHFLCHNAME06）。定数 `"F"` は変数 `F` を使いません。`ASSIGN TO EXTERNAL UT-S-MASTER` の名前は最後のハイフンの後ろ、`MASTER` です（HRLHLHPDF209、BKFHFHNAMES006）。その後ろに何もなければプログラムは実行しません。IBM のオプション `PATH(` と `DSN(` は読みません。区切り文字はプラットフォームのもので、プラットフォームは規則が示します（`platform = "windows"` または `"unix"`）。プログラムを実行するコンピューターではありません。わからないときは、両者でマップの結果が異なる名前は開かず、プログラムは理由を示して止まります。サポートせず、現れたら拒否するもの：`$$` と Fileshare サーバー、`;` を含む値（複数パス、BKFHFHNAMES009）、`<`、`>`、`|` で始まる値（パイプ、BKFHFHNAMES012）、そして区切り文字を含む名前の末尾にあり、どの変数もマップしない `$` 付きの要素です。そのとき何が残るかをページが述べていないためです。空白を含む名前は引用符で囲み、引用符は名前の一部ではありません（「ファイル名の動的割り当て」BKFHFHNAMES005 の例 2）。これはどのプラットフォームでも同じです。引用符はチューナー `filename_quote_char` で、デフォルトは `"` です。二つ続く引用符は一つの引用符を表します（HRRTRHRTCF11。プラットフォームを示していません）。チューナー `filename_escape_char` があれば、その後ろの文字はそのまま名前の一部になり、エスケープ文字自身はなりません（HRRTRHRTCF12）。`$`、`\`、`/` の前のエスケープ文字と末尾のエスケープ文字は拒否します。マップがそれをどう扱うかをどのページも述べていないためです。どちらも実行時構成で設定します（下記）。
 
 `ASSIGN TO DYNAMIC data-item` は、ファイルを開くときにデータ項目からファイル名を取り（HRLHLHPDF209。BKFHFHNAMES005 とその例 HHFLCHNAME02）、ほかのデータ項目の内容と同じくマップします。つまり `dd_` と `DD_` を使い、名前だけの変数は使いません。定数は指定できません（HRLHLHPDF209）。プログラムがデータ項目を宣言していないとき、Micro Focus のコンパイラは PIC X(255) のデータ項目を自動的に作り（BKFHFHNAMES005）、Cobaltite も同じようにします。作業場所節に、VALUE のないレベル 77 のデータ項目を作り、プログラムはそこへ MOVE できます。HRLHLHPDF209（Server Express 4.0 SP2 の lhpdf209、Object COBOL 4.1 の lrpdf2 も）の一文 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" は、同じページ（"the value of literal-1 or data-name-1 ... is the specified file's name"）と BKFHFHNAMES005 に反します。後の二つに従います。
 
 COBDATA はいくつかの場所を示し、区切り文字は Windows では `;`、UNIX では `:` です。上のマップの後で名前に `\` も `/` もないファイルは、これらの場所で探します（Visual COBOL 11.0 の「環境変数」HRENRHENVV01、4.0 から同じ）。そのページが述べていない点は Server Express 4.0 SP2 の COBDATA（cyaenv、付録 A）によります。空の場所はカレント ディレクトリで、ファイルを読める最初の場所を使い、どこにもないファイルは最初の場所に作ります。COBDATA が設定されているとき、`-` で始まる名前は拒否します。そのページは `dd_` も COBDATA もそれをマップしないとし、11.0 のページは述べていないためです。プラットフォームがわからないときは、場所の区切り文字がそれによるので、どの名前も拒否します。`cobaltite-interp` のテスト `variables_hold_paths_for_micro_focus`、`assign_to_dynamic`、`platform_constants_not_known`、`cobaltite-runtime` の `filename_mapping_of_micro_focus` と `cobdata`、`cobaltite-java` の `filename_mapping` と `assign_to_dynamic` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。
 
-拡張ファイル マッパー Mfextmap（Enterprise Developer 11.0 の BKFHFHNAMEU003、BKFHFHNAMES016 から BKFHFHNAMES019、例 HHFLCHNAME04。Visual COBOL にはこれらのページはありません）は、COBCONFIG が示す実行時構成ファイルに `set environment_mapper=TRUE` があるときに読みます（HRRTRHRTCF06。デフォルトは FALSE）。そのファイルは HRRTRHRTCF01S001 のとおりに読みます。`set name=value`、`#` のコメントと空行、1 行は 80 文字までで、それ以外は COBRT079 と同じくプログラムを止めます（HRERRHRERR1T）。`mfextmap.dat` は、MFEXTMAP が設定されていればそのディレクトリで、なければカレント ディレクトリ、次に COBDIR で探します。ファイルがなければ環境変数だけを見ます。各行は割り当て名と物理名で、物理名に空白があれば引用符で囲みます。上のマップでは、その名前を環境変数として扱います。このチューナーはネイティブ COBOL だけのもの（HRRTRHRTCF06）なので、インタープリターとネイティブ・コードはマッパーを読み、Java は読みません。理由を示して拒否するもの：UNIX でのマッパー（MFEXTMAP は Windows の環境変数（HRENRHENVV01）にだけあり、UNIX の環境変数（BKCYCYAENV）にはなく、Object COBOL 4.1 も UNIX にはないとしています）、プラットフォームがわからないときのマッパー、`mfextmap.dat` と環境変数とで値が異なる名前、または大文字小文字の違いでだけ一致する名前（どちらが優先かをどのページも述べていないため）、物理名の後ろのオプション、たとえば `(printer)`（どのページも説明していないため）、構成ファイルの `setenv` と大文字小文字の異なるチューナー、読めない COBCONFIG、複数パスを持つ MFEXTMAP または COBDIR です。ファイルのほかのチューナーはまだ読みません。`cobaltite-runtime` のテスト `external_file_mapper` がこれを固定します。
+拡張ファイル マッパー Mfextmap（Enterprise Developer 11.0 の BKFHFHNAMEU003、BKFHFHNAMES016 から BKFHFHNAMES019、例 HHFLCHNAME04。Visual COBOL にはこれらのページはありません）は、実行時構成に `set environment_mapper=TRUE` があるときに読みます（HRRTRHRTCF06。デフォルトは FALSE。実行時構成は下記）。`mfextmap.dat` は、MFEXTMAP が設定されていればそのディレクトリで、なければカレント ディレクトリ、次に COBDIR で探します。ファイルがなければ環境変数だけを見ます。各行は割り当て名と物理名で、物理名に空白があれば引用符で囲みます。上のマップでは、その名前を環境変数として扱います。このチューナーはネイティブ COBOL だけのもの（HRRTRHRTCF06）なので、インタープリターとネイティブ・コードはマッパーを読み、Java は読みません。理由を示して拒否するもの：UNIX でのマッパー（MFEXTMAP は Windows の環境変数（HRENRHENVV01）にだけあり、UNIX の環境変数（BKCYCYAENV）にはなく、Object COBOL 4.1 も UNIX にはないとしています）、プラットフォームがわからないときのマッパー、`mfextmap.dat` と環境変数とで値が異なる名前、または大文字小文字の違いでだけ一致する名前（どちらが優先かをどのページも述べていないため）、物理名の後ろのオプション、たとえば `(printer)`（どのページも説明していないため）、複数パスを持つ MFEXTMAP です。`cobaltite-runtime` のテスト `external_file_mapper` がこれを固定します。
 
-定数の名前は空白を保ちます。コンパイラが引用符で囲むためです（BKFHFHNAMES004）。データ項目の値が空白を含み、引用符で囲まれていないときは、ファイルを開くときに拒否します。BKFHFHNAMES005 は、Windows ではそのような名前を引用符で囲む必要があるとし、11.0 以前のどのページも、囲まないときに何になるかを述べていないためです（調べたもの：BKFHFHNAMES002、BKFHFHNAMES005、HRRTRHRTCF11 `filename_quote_char`、Server Express 4.0 SP2 の cyaenv、そして HRCLRHCALL0A。後者では名前は最初の空白で終わりますが、それはプログラム名です）。UNIX での引用符は上のとおり拒否したままです。引用符があるのは Windows の例だけで（BKFHFHNAMES005）、HRRTRHRTCF11 はプラットフォームを示していません。`cobaltite-runtime` のテスト `filename_mapping_of_micro_focus` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。
+定数の名前は空白を保ちます。コンパイラが引用符で囲むためです（BKFHFHNAMES004）。データ項目の値が空白を含み、引用符で囲まれていないときは、ファイルを開くときに拒否します。BKFHFHNAMES005 は、Windows ではそのような名前を引用符で囲む必要があるとし、11.0 以前のどのページも、囲まないときに何になるかを述べていないためです（調べたもの：BKFHFHNAMES002、BKFHFHNAMES005、HRRTRHRTCF11 `filename_quote_char`、Server Express 4.0 SP2 の cyaenv、そして HRCLRHCALL0A。後者では名前は最初の空白で終わりますが、それはプログラム名です）。UNIX でも値を引用符で囲めます。引用符があるのは BKFHFHNAMES005 の Windows の例だけですが、HRRTRHRTCF11 はプラットフォームを示しておらず、以前はその例だけを根拠に拒否していました。`cobaltite-runtime` のテスト `filename_mapping_of_micro_focus` と `quotes_and_escapes_of_the_configuration` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。Java は構成を読まないので（下記）、デフォルトの引用符を使います。
+
+### Micro Focus の実行時構成
+
+実行時構成ファイルは、実行の開始時、最初の文の前に、規則 `run.configuration = "micro-focus"` によって読みます（Enterprise Developer 11.0 の HRRTRHRTCF01）。COBCONFIG がファイルを示します。COBCONFIG がなければ、UNIX では `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 の cyconf の 14.2）、Windows では `$COBDIR\cobopt.cfg`（Net Express 3.1 の fhname の 3.5.3）です。プラットフォームがわからないときは、そのどちらかがある場合だけ実行を拒否します。ファイルがないことはエラーではありません（HRRTRHRTCF01）。各行は HRRTRHRTCF01S001 のとおりです：`set tuner=value`、`setenv name value`、`#` のコメントと空行で、1 行は 80 文字までです。0 で始まる数は 8 進数、`0x` で始まる数は 16 進数です（cyconf の 14.3）。誤った行や、チューナーの範囲外の値は、COBRT079 と同じく実行を止めます（HRERRHRERR1T）。ただし、それより前に `cobconfig_error_report` を FALSE にしていれば、その行は飛ばします（HRRTRHRTCF04）。チューナーでない名前は報告しません（cyconf の 14.4）。大文字小文字の異なるチューナーは、大文字小文字を区別するかをどのページも述べていないので拒否します。`setenv` は UNIX で、環境より優先して、その実行の変数を設定します（HRRTRHRTCF01）。Windows とプラットフォームがわからないときは拒否します。
+
+HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の結果を変え、そのページのとおりに実装しています：
+
+| チューナー | ページ | 働き |
+| --- | --- | --- |
+| `cobconfig_error_report` | HRRTRHRTCF04 | FALSE：その後の誤った行を飛ばす |
+| `current_year`、`current_month`、`current_day` | HRRTRHRTCF0V、HRRTRHRTCF0U、HRRTRHRTCF0T | `ACCEPT` と関数が得る日付。設定しない部分はコンピューターのまま |
+| `current_hour`、`current_minute`、`current_second` | HRRTRHRTCF1A、HRRTRHRTCF1B、HRRTRHRTCF1C | 時刻について同じ |
+| `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日付または時刻は設定した値から時計のように進む |
+| `environment_mapper` | HRRTRHRTCF06 | 上の外部ファイル マッパー。Windows だけ |
+| `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上のファイル名の引用符とエスケープ文字 |
+
+日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。ほかの 41 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
+
+| チューナー | ページ | 実行の結果が変わらない理由 |
+| --- | --- | --- |
+| `default_cancel_mode`、`subsystem_cancel_mode` | HRRTRHRTCF0Y、GUID-F8CFC95F | 「プログラムの動作については、論理キャンセルでも物理キャンセルでも変わりはありません」 |
+| `dynamic_dictionary_limit`、`memory_free_check_size`、`memory_strategy`、`shared_memory_segment_size`（8192 から） | HRRTRHRTCF10、HRRTRHRTCF0N、HRRTRHRTCF0O、HRRTRHRTCF18 | メモリーと、ここのプログラムが壊せないメモリーの検査。`memory_strategy` はページが認める組み合わせだけ |
+| `core_filename`、`stackdump_on_error`、`stackdump_filename`、`debug_on_error`、`debugger_command`、`profile_behavior`、`mfpm_logging(option)`、`os_error_log` | HRRTRHRTCF1U、GUID-01F265AD、GUID-416FFB20、HRRTRHRTCF0W、HRRTRHRTCF0X、HRRTRHRTCF16、HRRTRHRTCF1L、HRRTRHRTCF1R | ダンプ、デバッガー、プロファイラー、トレース、Windows のイベント ログ |
+| `signal_regime(sig)`、`signal_regime=1`、`reduce_java_signals`、`putenv_interface`、`no_mfredir`、`remote_64bit_access` | HRRTRHRTCF0J、GUID-CB638058、GUID-9725BA66、HRRTRHRTCF1Q、GUID-ECF9AC56 | 外からのシグナル、JVM のオプション、環境変数を設定する関数、_MFREDIR の検索、リモートのファイル システム |
+| `lock_mode`、`printer_redirection` | HRRTRHRTCF0C、HRRTRHRTCF0E | ほかのプロセスのためにファイルにロックを置く方法（FILEMAXSIZE=4 のときだけ）、印刷行が Windows の印刷スプーラーを通るかどうか |
+| `keisen_white`、`dbcs_text_enable_clip` | GUID-16C13212、GUID-348A29A9 | Windows の GUI ウィンドウでの色とピクセル |
+| `mfpm_access_cancelled_data`、`mfpm_external_data31`、`entry_point_mapper_alias_exists_error`、`entry_point_mapper_search_order` | HRRTRHRTCF1J、HRRTRHRTCF1K、HRRTRHRTCF1P、HRRTRHRTCF1F | AMODE プログラム（AMODE 指令はここでは拒否）か、下で拒否するエントリ ポイント マッパーのときだけ意味を持つ |
+| `device_name_detection` | HRRTRHRTCF1S | FALSE：`NUL` や `LPT1` などの名前はファイルで、ここと同じ。デフォルトの TRUE はそれらをデバイスにしますが、これは実装していません |
+
+`core_on_error` は 0 と 3、Windows では 131 も受け付けます。1、2、129、130 ではコア ファイルの後でファイルを閉じずにプロセスが終わり、ページは「データ ファイルが破損されることがあります」と言うだけで、どうなるかを述べていません。129 から 131 は Windows だけです（HRRTRHRTCF0M）。次のチューナーはデフォルト値だけを受け付けます：
+
+| チューナー | ページ | ほかの値を拒否する理由 |
+| --- | --- | --- |
+| `acu_library` | GUID-DD639017 | そのとき aculibs が F-ERRNO などの外部項目に入れる値は filesys.def とファイル システムによるもので、どのページにもない |
+| `ansi_input_mode` | HRRTRHRTCF03 | ANSI と OEM の文字セットにどの文字があるかは Windows のコード ページによるが、ページはそれを挙げていない |
+| `arguments_are_initial` | HRRTRHRTCF0P | トリガー（`run`、`cobrun`）による実行と実行可能ファイルによる実行を区別するが、ここの実行はどちらでもない |
+| `command_line_accept` | HRRTRHRTCF0R | 最初の ACCEPT がコマンド ラインのどのテキストを受け取るか、STDIN からのレコードの READ がそれをどう受け取るかを、ページは述べていない |
+| `command_line_linkage` | HRRTRHRTCF05 | リンクされた実行可能ファイルでだけ働く。COMMAND-LINE-LINKAGE 指令は実装済み。デフォルトは Windows では FALSE、UNIX では TRUE なので、プラットフォームがわからないときは拒否 |
+| `entry_point_mapper` | HRRTRHRTCF1E | マップする名前がどこから来るかを、ページは述べていない |
+| `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 はプログラムのロード時に起きるが、それがいつかをページは述べていない |
+| `intra_process_record_locking` | HRRTRHRTCF0S | FALSE はプロセス内で二度開いたファイルの共有とロックをオペレーティング システムに任せるが、ページはそれを述べていない |
+| `mainframe_floating_point` | HRRTRHRTCF1I | COMP-1 と COMP-2 はプログラムを下げるときに規則で二進か十六進に決まり、チューナーより優先される環境変数 MAINFRAME_FLOATING_POINT もまだ読んでいない |
+| `screen_cols`、`screen_lines` | HRRTRHRTCF0F、HRRTRHRTCF0G | 画面は端末の画面か入力の記述の画面。0 が何か、コンソールがその大きさにできないときどうなるかを、ページは述べていない。デフォルトは書ける値ではないので、どの値も拒否 |
+| `strict_file_locking` | GUID-0DC41FD2 | FALSE が戻す以前のロックと共有は述べられていない |
+
+この構成はネイティブ COBOL のものです。JVM COBOL は COBCONFIGJVM を読みます。これは Java のプロパティ ファイルで、そのキーを挙げるページはありません（HRRTRHRTCF01）。そのため COBCONFIGJVM が設定されていると Java は実行を拒否します。`cobaltite-runtime` のテスト `tuners_of_the_configuration_file`、`where_the_file_is`、`date_and_time_of_the_configuration` 、`cobaltite-interp` の `run_time_configuration`、`cobaltite-java` の `configuration_of_jvm_cobol` がこれを固定します。ネイティブ・コードはインタープリターと同じです。
+
 ### 実行できるもの
 
 | | 状態 |

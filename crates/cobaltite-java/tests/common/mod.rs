@@ -212,7 +212,8 @@ pub fn check_groups_by(what: &str, groups: &[Vec<String>], files_there: &[(&str,
 /// The same with something else for ACCEPT.
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn check_groups_with(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str) {
-    let Ran { folder, data, classes, out, failures } = run_in_java(what, groups, files_there, dialect, input);
+    let Ran { folder, data, classes, out, failures, ended } = run_in_java(what, groups, files_there, dialect, input, &[]);
+    assert!(ended, "{failures}");
     let with_folder = |s: &String, n: usize| s.replace('@', &data[n].display().to_string().replace('\\', "/"));
     let mut different = Vec::new();
     for (c, g) in classes.iter().zip(groups) {
@@ -260,10 +261,12 @@ struct Ran {
     /// What each displayed, between its name and the end.
     out: String,
     failures: String,
+    /// Whether java ended with 0.
+    ended: bool,
 }
 
 /// Translates the groups, compiles them with the runtime and runs the first program of each.
-fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str) -> Ran {
+fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str, env: &[(&str, &str)]) -> Ran {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
     let data = ["cobol", "java"].map(|n| folder.join(n));
     for d in &data {
@@ -310,18 +313,28 @@ fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]
     let errors = String::from_utf8_lossy(&made.stderr).into_owned() + &String::from_utf8_lossy(&made.stdout);
     assert!(made.status.success(), "in {}:\n{errors}", folder.display());
     let names = classes.iter().map(|c| &c.name);
-    let ran = Command::new("java").args(["-Xss64m", "Runner"]).args(names).current_dir(&folder).output().expect(no_java);
+    let ran = Command::new("java").args(["-Xss64m", "Runner"]).args(names).envs(env.iter().copied()).current_dir(&folder).output().expect(no_java);
     let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
-    assert!(ran.status.success(), "{failures}");
+    let ended = ran.status.success();
     let out: String = ran.stdout.iter().map(|b| *b as char).collect();
-    Ran { folder, data, classes, out, failures }
+    Ran { folder, data, classes, out, failures, ended }
 }
 
 /// What the programs of the groups say in Java of why they failed, each on a line after its name:
 /// for what Java does not do which the interpreter does.
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn java_failures(what: &str, groups: &[Vec<String>], dialect: Dialect) -> String {
-    let ran = run_in_java(what, groups, &[], dialect, INPUT);
+    let ran = run_in_java(what, groups, &[], dialect, INPUT, &[]);
+    assert!(ran.ended, "{}", ran.failures);
     let _ = std::fs::remove_dir_all(&ran.folder);
     ran.failures
+}
+
+/// Runs the programs of the groups in Java with the environment variables `env` besides those of the test: whether
+/// java ended with 0, and what it wrote to standard error.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn java_run_with(what: &str, groups: &[Vec<String>], dialect: Dialect, env: &[(&str, &str)]) -> (bool, String) {
+    let ran = run_in_java(what, groups, &[], dialect, INPUT, env);
+    let _ = std::fs::remove_dir_all(&ran.folder);
+    (ran.ended, ran.failures)
 }

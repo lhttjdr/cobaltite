@@ -548,6 +548,7 @@ fn program<'a>(
         collation: l.order.clone(),
         report_storage: l.report_storage(),
         rules,
+        windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         oracle: l.oracle,
     })
 }

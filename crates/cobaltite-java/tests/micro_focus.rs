@@ -750,3 +750,21 @@ fn assign_to_dynamic() {
     rules.platform = Some(cobaltite_semantics::Platform::Unix);
     common::with_rules(rules, || check_groups_by("mf-dynamic", &[group], &[], Dialect::MicroFocus));
 }
+
+/// JVM COBOL reads its run-time tuners from the Java properties file of COBCONFIGJVM, not from the configuration
+/// file of COBCONFIG, which is for native COBOL (HRRTRHRTCF01); no page lists the names of those properties, so a
+/// run with COBCONFIGJVM is refused before the program starts, and COBCONFIG is not read.
+#[test]
+fn configuration_of_jvm_cobol() {
+    let group = vec![source("JVMCFG", "", "DISPLAY 'ran' STOP RUN.")];
+    let (ended, failures) = common::java_run_with("mf-cobconfigjvm", &[group.clone()], Dialect::MicroFocus, &[("COBCONFIGJVM", "jvm.properties")]);
+    assert!(!ended, "{failures}");
+    assert!(failures.contains("not supported: COBCONFIGJVM names jvm.properties") && failures.contains("HRRTRHRTCF01"), "{failures}");
+    // A COBCONFIG which would stop native COBOL with COBRT079 (HRERRHRERR1T) is not read.
+    let wrong = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-cobconfig", std::process::id()));
+    std::fs::write(&wrong, "set current_month=13\n").unwrap();
+    let env = [("COBCONFIG", wrong.to_str().unwrap()), ("COBCONFIGJVM", "")];
+    let (ended, failures) = common::java_run_with("mf-cobconfig", &[group], Dialect::MicroFocus, &env);
+    let _ = std::fs::remove_file(&wrong);
+    assert!(ended, "{failures}");
+}

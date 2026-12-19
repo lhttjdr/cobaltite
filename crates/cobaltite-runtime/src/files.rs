@@ -1356,20 +1356,39 @@ mod tests {
         assert!(matches!(on("$$server/x", unix), Err(Unlocated::Refused(r)) if r.contains("Fileshare")));
         assert!(matches!(on("many", unix), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES009")));
         assert!(matches!(on("pipe", unix), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES012")));
-        // On Windows a name with spaces is in quotes, which are not part of it (BKFHFHNAMES005, Example 2); the page
-        // tells of them only for Windows.
+        // A name in quotes is what is in them, two of them being one (filename_quote_char, HRRTRHRTCF11, which names
+        // no platform; Example 2 of BKFHFHNAMES005).
         assert_eq!(on("\"spacey  filename.dat\"", windows), Ok("spacey  filename.dat".into()));
         assert_eq!(on("\"dir\\x y\"", windows), Ok("d2\\x y".into()));
         assert!(matches!(on("\"open", windows), Err(Unlocated::Refused(r)) if r.contains("do not enclose")));
-        assert!(matches!(on("\"a b\"", unix), Err(Unlocated::Refused(r)) if r.contains("this is UNIX")));
-        assert!(matches!(on("\"a b\"", unknown), Err(Unlocated::Refused(r)) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        assert!(matches!(on("\"a\"b\"", windows), Err(Unlocated::Refused(r)) if r.contains("do not enclose")));
+        assert_eq!(on("\"a b\"", unix), Ok("a b".into()));
+        assert_eq!(on("\"a \"\"b\"\"\"", unix), Ok("a \"b\"".into()));
+        assert_eq!(on("\"a b\"", unknown), Ok("a b".into()));
         // Spaces: a literal keeps them (BKFHFHNAMES004); the value of a data item with them, not in quotes, is
-        // refused, as no page tells what it is (BKFHFHNAMES005, HRCLRHCALL0A, BKFHFHNAMES002).
+        // refused, as it has to be in them and no page tells what it is otherwise (HRRTRHRTCF11, HRCLRHCALL0A).
         let item = |windows| Mapping::MicroFocus { external: false, windows, item: true };
         assert_eq!(on("a b", unix), Ok("a b".into()));
-        assert!(matches!(on("a b", item(Some(false))), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES004")));
+        assert!(matches!(on("a b", item(Some(false))), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES004") && r.contains("HRRTRHRTCF11")));
         assert!(matches!(on("a b", item(Some(true))), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES004")));
         assert_eq!(on("\"a b\"", item(Some(true))), Ok("a b".into()));
+    }
+
+    /// filename_quote_char (HRRTRHRTCF11) and filename_escape_char (HRRTRHRTCF12) of the run-time configuration.
+    #[test]
+    fn quotes_and_escapes_of_the_configuration() {
+        let c = crate::configuration::Configuration { quote: '\'', escape: Some('^'), ..Default::default() };
+        assert_eq!(literal_name("'a b'", true, &c), Ok("a b".into()));
+        assert_eq!(literal_name("'it''s'", true, &c), Ok("it's".into()));
+        assert_eq!(literal_name("\"a\"", false, &c), Ok("\"a\"".into()));
+        // The escape is not part of the name, and what follows it is taken as it is, a space too.
+        assert_eq!(literal_name("a^ b", true, &c), Ok("a b".into()));
+        assert_eq!(literal_name("a^^b", false, &c), Ok("a^b".into()));
+        assert!(matches!(literal_name("a^", false, &c), Err(r) if r.contains("HRRTRHRTCF12")));
+        assert!(matches!(literal_name("^$x", false, &c), Err(r) if r.contains("BKFHFHNAMEU002")));
+        assert!(matches!(literal_name("a b", true, &c), Err(r) if r.contains("HRRTRHRTCF11")));
+        // Without one, ^ is a character as others.
+        assert_eq!(literal_name("a^b", false, &crate::configuration::Configuration::default()), Ok("a^b".into()));
     }
 
     /// COBDATA (HRENRHENVV01 of Visual COBOL 11.0; what it leaves open from cyaenv of Server Express 4.0 SP2): the
@@ -1394,51 +1413,38 @@ mod tests {
         assert_eq!(with_cobdata("f", "f".into(), None, &unset, &readable), Ok("f".into()));
     }
 
-    /// The external file mapper (BKFHFHNAMEU003, BKFHFHNAMES016 to 018, HHFLCHNAME04): on with environment_mapper
-    /// TRUE in the file of COBCONFIG (HRRTRHRTCF06, HRRTRHRTCF01S001), only on Windows, its entries looked up as
-    /// environment variables (BKFHFHNAMEU002); without its file the environment alone counts (BKFHFHNAMES017).
+    /// The external file mapper (BKFHFHNAMEU003, BKFHFHNAMES016 to 018, HHFLCHNAME04), which environment_mapper TRUE
+    /// turns on (HRRTRHRTCF06; FALSE: BKFHFHNAMES019): its entries are looked up as environment variables
+    /// (BKFHFHNAMEU002); without its file the environment alone counts (BKFHFHNAMES017).
     #[test]
     fn external_file_mapper() {
         let files = |p: &std::path::Path| match p.to_str()? {
-            "on.cfg" => Some("# mapper\nset environment_mapper=TRUE\nset other_tuner = 1\n".into()),
-            "off.cfg" => Some("set environment_mapper = FALSE\n".into()),
-            "env.cfg" => Some("setenv dd_x y\nset environment_mapper=TRUE\n".into()),
-            "case.cfg" => Some("set Environment_Mapper=TRUE\n".into()),
             "mfextmap.dat" => Some("bigdata c:\\big\\bigdata.dat\ndd_spaced  \"c:\\my file.dat\"\n".into()),
             "m/mfextmap.dat" | "m\\mfextmap.dat" => Some("printed \"my file(printer)\"\n".into()),
             _ => None,
         };
         let readable = |p: &std::path::Path| files(p).is_some();
-        let env = |config: &'static str, more: &'static [(&'static str, &'static str)]| {
-            move |name: &str| match name {
-                "COBCONFIG" => Some(config.into()),
-                _ => more.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).into()),
-            }
-        };
+        let env = |more: &'static [(&'static str, &'static str)]| move |name: &str| more.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).into());
         let windows = Some(true);
-        let at = |name: &str, external, platform, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
-            micro_focus_path_on(name, external, platform, found, &files, &readable)
+        let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
+        let at = |name: &str, external, c: &crate::configuration::Configuration, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
+            micro_focus_path_on(name, external, windows, false, c, found, &files, &readable)
         };
-        let on = env("on.cfg", &[]);
-        assert_eq!(at("bigdata", true, windows, &on), Ok("c:\\big\\bigdata.dat".into()));
+        let none = env(&[]);
+        assert_eq!(at("bigdata", true, &mapper, &none), Ok("c:\\big\\bigdata.dat".into()));
         // As an environment variable: the name alone only for EXTERNAL; dd_ for all.
-        assert_eq!(at("bigdata", false, windows, &on), Ok("bigdata".into()));
-        assert_eq!(at("spaced", false, windows, &on), Ok("c:\\my file.dat".into()));
+        assert_eq!(at("bigdata", false, &mapper, &none), Ok("bigdata".into()));
+        assert_eq!(at("spaced", false, &mapper, &none), Ok("c:\\my file.dat".into()));
         // environment_mapper FALSE: no mapper (BKFHFHNAMES019).
-        assert_eq!(at("bigdata", true, windows, &env("off.cfg", &[])), Ok("bigdata".into()));
+        assert_eq!(at("bigdata", true, &Default::default(), &none), Ok("bigdata".into()));
         // The same name in the environment, with another value; in other letters.
-        let both = env("on.cfg", &[("bigdata", "elsewhere")]);
-        assert!(matches!(at("bigdata", true, windows, &both), Err(Unlocated::Refused(r)) if r.contains("which counts")));
-        assert!(matches!(at("BIGDATA", true, windows, &on), Err(Unlocated::Refused(r)) if r.contains("case")));
-        // Not on UNIX; not known; setenv; the case of the tuner; options of the file handler.
-        assert!(matches!(at("bigdata", true, Some(false), &on), Err(Unlocated::Refused(r)) if r.contains("not on UNIX")));
-        assert!(matches!(at("bigdata", true, None, &on), Err(Unlocated::Refused(r)) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
-        assert!(matches!(at("x", true, windows, &env("env.cfg", &[])), Err(Unlocated::Refused(r)) if r.contains("setenv") || r.contains("environment variable")));
-        assert!(matches!(at("x", true, windows, &env("case.cfg", &[])), Err(Unlocated::Refused(r)) if r.contains("other letters")));
-        assert!(matches!(at("printed", true, windows, &env("on.cfg", &[("MFEXTMAP", "m")])), Err(Unlocated::Refused(r)) if r.contains("options")));
+        assert!(matches!(at("bigdata", true, &mapper, &env(&[("bigdata", "elsewhere")])), Err(Unlocated::Refused(r)) if r.contains("which counts")));
+        assert!(matches!(at("BIGDATA", true, &mapper, &none), Err(Unlocated::Refused(r)) if r.contains("case")));
+        // Options of the file handler.
+        assert!(matches!(at("printed", true, &mapper, &env(&[("MFEXTMAP", "m")])), Err(Unlocated::Refused(r)) if r.contains("options")));
         // MFEXTMAP without the file there: the environment alone.
-        assert_eq!(at("x", true, windows, &env("on.cfg", &[("MFEXTMAP", "none"), ("x", "y")])), Ok("y".into()));
-        assert!(matches!(at("x", true, windows, &env("on.cfg", &[("MFEXTMAP", "a;b")])), Err(Unlocated::Refused(r)) if r.contains("several paths")));
+        assert_eq!(at("x", true, &mapper, &env(&[("MFEXTMAP", "none"), ("x", "y")])), Ok("y".into()));
+        assert!(matches!(at("x", true, &mapper, &env(&[("MFEXTMAP", "a;b")])), Err(Unlocated::Refused(r)) if r.contains("several paths")));
     }
 
     /// The parts of an assignment-name of IBM (p. 142 of SC27-8713-03).
@@ -1548,10 +1554,10 @@ pub fn assigned_path(
 }
 
 /// The file of a name by the filename mapping of Micro Focus (BKFHFHNAMEU002 of Enterprise Developer 11.0, the
-/// same as xyn1742952235418 of Visual COBOL 11.0). Where the separator matters and the platform is not known,
-/// it is refused unless both give the same. On Windows a name with spaces is in quotes, which are not part of
-/// it (Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005 of Enterprise Developer 11.0); the page tells of
-/// them only for Windows, so elsewhere a name in quotes is refused. Then COBDATA, see [`with_cobdata`].
+/// same as xyn1742952235418 of Visual COBOL 11.0), with the run-time configuration which the run started with
+/// ([`crate::configuration`]). Where the separator matters and the platform is not known, it is refused unless
+/// both give the same. A name in the quotes of `filename_quote_char` is what is in them (HRRTRHRTCF11; Example 2
+/// of ファイル名の動的割り当て, BKFHFHNAMES005). Then COBDATA, see [`with_cobdata`].
 fn micro_focus_path(
     name: &str,
     external: bool,
@@ -1559,34 +1565,40 @@ fn micro_focus_path(
     item: bool,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<std::path::PathBuf, Unlocated> {
-    if item && !name.starts_with('"') && name.contains(' ') {
-        return Err(Unlocated::Refused(format!("not supported: the file {name}, {}", SPACES_IN_ITEMS)));
-    }
     let read = |p: &std::path::Path| std::fs::read_to_string(p).ok();
     let readable = |p: &std::path::Path| std::fs::File::open(p).is_ok();
-    micro_focus_path_on(name, external, windows, found, &read, &readable)
+    micro_focus_path_on(name, external, windows, item, &crate::configuration::current(), found, &read, &readable)
 }
 
 /// Why the value of a data item with spaces in it, and not in quotes, is refused. A literal with spaces is the name
 /// with them ("ファイル名に空白文字を使用すると、そのファイル名は自動的に引用符で囲まれます", ファイル名の静的割り当て,
-/// BKFHFHNAMES004), but of a data item BKFHFHNAMES005 says that such a name has to be in quotes on Windows, and not
-/// what it is without them, while a name which ends at a space ends at the first one (HRCLRHCALL0A); for UNIX no page
-/// tells (BKFHFHNAMES002 only says that some programs cannot take such names).
+/// BKFHFHNAMES004), but "埋め込み空白文字を含むファイル名は引用符で囲む必要があります" (filename_quote_char, HRRTRHRTCF11,
+/// and filename_escape_char, HRRTRHRTCF12; BKFHFHNAMES005 for Windows), and no page tells what such a name is
+/// without them, while a name which ends at a space ends at the first one (HRCLRHCALL0A).
 const SPACES_IN_ITEMS: &str = "the value of a data item with spaces in it, not in quotes: a literal keeps them (BKFHFHNAMES004), but \
-     BKFHFHNAMES005 says that such a name in a data item has to be in quotes, on Windows, and no page tells what it is \
+     a name with spaces has to be in quotes (HRRTRHRTCF11, HRRTRHRTCF12, BKFHFHNAMES005), and no page tells what it is \
      without them (HRCLRHCALL0A, BKFHFHNAMES002)";
 
-/// [`micro_focus_path`], with files read by `read`, and `readable` telling whether one is there to be read.
+/// [`micro_focus_path`], with the configuration `c`, files read by `read`, and `readable` telling whether one is
+/// there to be read.
+#[allow(clippy::too_many_arguments)]
 fn micro_focus_path_on(
     name: &str,
     external: bool,
     windows: Option<bool>,
+    item: bool,
+    c: &crate::configuration::Configuration,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&std::path::Path) -> Option<String>,
     readable: &dyn Fn(&std::path::Path) -> bool,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
-    let mapper = external_mapper(windows, found, read, readable).map_err(refused)?;
+    let name = &literal_name(name, item, c).map_err(refused)?;
+    let refused = |why: String| Unlocated::Refused(format!("not supported: the file {name}, {why}"));
+    let mapper = match c.mapper {
+        true => external_mapper(found, read, readable).map_err(refused)?,
+        false => None,
+    };
     let mapped = match mapper {
         None => micro_focus_mapped_path(name, external, windows, found)?,
         Some(entries) => {
@@ -1621,73 +1633,63 @@ fn micro_focus_path_on(
     with_cobdata(name, mapped, windows, found, readable)
 }
 
-/// The entries of the external file mapper, Mfextmap, if it is on and its file is there (外部ファイル マッパー,
-/// BKFHFHNAMEU003, BKFHFHNAMES016 to BKFHFHNAMES019 of Enterprise Developer 11.0): they are Micro Focus extended
-/// environment variables, which the filename mapping looks up as others (BKFHFHNAMEU002). It is on with the run-time
-/// tuner `environment_mapper` set to TRUE, FALSE by default and for native COBOL only (HRRTRHRTCF06), in the
-/// configuration file which COBCONFIG names (HRRTRHRTCF00, HRRTRHRTCF01; lines as HRRTRHRTCF01S001 has them). It is
-/// not on UNIX ("The External File Mapper is not available on UNIX systems", fhname of Object COBOL 4.1, 2.2.3.2;
-/// MFEXTMAP is only among the environment variables of Windows, HRENRHENVV01, not those of UNIX, BKCYCYAENV). The
+/// The name as it is meant, without its quotes and escapes. In the quotes of `filename_quote_char`, `"` unless the
+/// configuration has another, it is what is in them, two of them in a row being one ("引用符で囲まれたファイル名の
+/// 中で、2 つの隣接する引用符文字はそのファイル名を抽出する際に一重引用符として解釈されます", HRRTRHRTCF11); this
+/// page names no platform, nor does that of the escape. The escape of `filename_escape_char`, none by default, is
+/// not part of the name, and the character after it is taken as it is (HRRTRHRTCF12); one before `$` or a separator,
+/// whose meaning in the filename mapping no page tells, is refused.
+fn literal_name(name: &str, item: bool, c: &crate::configuration::Configuration) -> Result<String, String> {
+    let quote = c.quote;
+    if let Some(quoted) = name.strip_prefix(quote) {
+        let mut inner = String::new();
+        let mut chars = quoted.chars().peekable();
+        while let Some(ch) = chars.next() {
+            match ch {
+                _ if ch == quote && chars.peek() == Some(&quote) => {
+                    chars.next();
+                    inner.push(quote);
+                }
+                _ if ch == quote && chars.peek().is_none() => return Ok(inner),
+                _ if ch == quote => break,
+                _ => inner.push(ch),
+            }
+        }
+        return Err(format!("whose quotes, {quote}, do not enclose it (HRRTRHRTCF11, BKFHFHNAMES005)"));
+    }
+    let mut out = String::new();
+    let mut chars = name.chars();
+    while let Some(ch) = chars.next() {
+        if Some(ch) == c.escape {
+            match chars.next() {
+                Some(next @ ('$' | '\\' | '/')) => {
+                    return Err(format!(
+                        "with {next} after the escape {ch} (filename_escape_char, HRRTRHRTCF12), and no page tells what the \
+                         filename mapping does with it (BKFHFHNAMEU002)"
+                    ))
+                }
+                Some(next) => out.push(next),
+                None => return Err(format!("which ends with the escape {ch} (HRRTRHRTCF12)")),
+            }
+        } else if ch == ' ' && item {
+            return Err(SPACES_IN_ITEMS.into());
+        } else {
+            out.push(ch);
+        }
+    }
+    Ok(out)
+}
+
+/// The entries of the external file mapper, Mfextmap, which the configuration has turned on, if its file is there
+/// (外部ファイル マッパー, BKFHFHNAMEU003, BKFHFHNAMES016 to BKFHFHNAMES019 of Enterprise Developer 11.0): they are
+/// Micro Focus extended environment variables, which the filename mapping looks up as others (BKFHFHNAMEU002). The
 /// file `mfextmap.dat` is in the folder of MFEXTMAP if it is set, else in the current one or that of COBDIR
-/// (BKFHFHNAMES017); without it the environment alone counts. Other tuners of the file are not looked at here.
+/// (BKFHFHNAMES017); without it the environment alone counts.
 fn external_mapper(
-    windows: Option<bool>,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&std::path::Path) -> Option<String>,
     readable: &dyn Fn(&std::path::Path) -> bool,
 ) -> Result<Option<Vec<(String, String)>>, String> {
-    let Some(config) = found("COBCONFIG") else { return Ok(None) };
-    let config = std::path::PathBuf::from(config);
-    let Some(text) = read(&config) else {
-        return Err(format!("as COBCONFIG names {}, which cannot be read, and no page tells what then", config.display()));
-    };
-    let mut on = false;
-    for line in text.lines() {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let syntax = |why: &str| Err(format!("as the line {line:?} of {} {why} (HRRTRHRTCF01S001; COBRT079, HRERRHRERR1T)", config.display()));
-        if line.chars().count() > 80 {
-            return syntax("is longer than 80 characters");
-        }
-        let (word, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
-        match word {
-            "set" => {
-                let Some((tuner, value)) = rest.split_once('=') else { return syntax("has no =") };
-                let (tuner, value) = (tuner.trim(), value.trim());
-                if tuner == "environment_mapper" {
-                    on = match value {
-                        "TRUE" => true,
-                        "FALSE" => false,
-                        _ => return syntax("gives environment_mapper neither TRUE nor FALSE"),
-                    };
-                } else if tuner.eq_ignore_ascii_case("environment_mapper") {
-                    return syntax("names environment_mapper in other letters, and no page tells whether the case counts");
-                }
-            }
-            "setenv" => return syntax("sets an environment variable, which is not supported here"),
-            _ => return syntax("is neither set nor setenv"),
-        }
-    }
-    if !on {
-        return Ok(None);
-    }
-    match windows {
-        Some(true) => {}
-        Some(false) => {
-            return Err("as COBCONFIG turns on the external file mapper, which is not on UNIX (fhname of Object COBOL 4.1, \
-                        2.2.3.2; HRENRHENVV01)"
-                .into())
-        }
-        None => {
-            return Err(format!(
-                "as COBCONFIG turns on the external file mapper, which is only on Windows (fhname of Object COBOL 4.1, \
-                 2.2.3.2; HRENRHENVV01), and the platform is not known: {}",
-                cobaltite_rules::Platform::HOW_TO_SET
-            ))
-        }
-    }
     let folder = |variable: &str| -> Result<Option<std::path::PathBuf>, String> {
         match found(variable).map(|v| v.to_string_lossy().into_owned()) {
             Some(v) if v.contains(';') => Err(format!(
@@ -1795,21 +1797,6 @@ fn micro_focus_mapped_path(
     windows: Option<bool>,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<std::path::PathBuf, Unlocated> {
-    let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
-    if let Some(quoted) = name.strip_prefix('"') {
-        return match (windows, quoted.strip_suffix('"').filter(|inner| !inner.contains('"'))) {
-            (Some(true), Some(inner)) => micro_focus_mapped(inner, '\\', external, found),
-            (Some(true), None) => refused("whose quotes do not enclose it (BKFHFHNAMES005)".into()),
-            (Some(false), _) => {
-                refused("in quotes, which BKFHFHNAMES005 tells of only on Windows, and this is UNIX (nor does filename_quote_char, HRRTRHRTCF11, name a platform)".into())
-            }
-            (None, _) => refused(format!(
-                "in quotes, which BKFHFHNAMES005 tells of only on Windows, and the platform is \
-                 not known: {}",
-                cobaltite_rules::Platform::HOW_TO_SET
-            )),
-        };
-    }
     let by = |separator| micro_focus_mapped(name, separator, external, found);
     match windows {
         Some(true) => by('\\'),

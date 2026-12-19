@@ -202,6 +202,8 @@ pub struct Program {
     /// The places of its reports, which no item has.
     pub report_storage: ReportStorage,
     pub rules: Rules,
+    /// Whether the platform of its rules is Windows, or UNIX; `None` if it is not known.
+    pub windows: Option<bool>,
     /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
     /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
