@@ -86,6 +86,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let source = self.program.source;
         let nothing_found = not_found(self.description, s);
         let mode = s.oracle.map(|o| o.mode);
+        let into_numbers: Vec<bool> = s.into.iter().map(|h| self.is_number(h)).collect();
         let db = self.session.database.as_mut().expect("it is opened");
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
@@ -124,7 +125,38 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             SqlAction::Execute if !s.into.is_empty() => {
                 if has("RETURNING") || has("RETURN") {
-                    return refuse("RETURNING");
+                    // INSERT, UPDATE or DELETE with RETURNING ... INTO (G 5-7): its host variables
+                    // of INTO are bind variables which get what it returns, as SELECT INTO gets
+                    // its row. For more rows than one each would be a bind array (SQL Language
+                    // Reference 23, returning_clause), and what host variables which are not
+                    // tables get then, the Guide does not tell (5-7, E-24, E-42, E-65).
+                    let (t, at) = to_bind(&s.text)?;
+                    let marks: Vec<String> = (1..=into_numbers.len()).map(|k| format!(":{}", at.len() + k)).collect();
+                    let t = format!("{} INTO {}", t.trim_end(), marks.join(", "));
+                    let (count, rows) = match db.returning(&t, &chosen(&at), &into_numbers) {
+                        Ok(r) => r,
+                        Err(Failed::Database { code, message }) => {
+                            let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
+                            return Ok(Answer::of_database(None, Vec::new(), ending));
+                        }
+                        Err(Failed::Refused(why)) => return wrong(format!("{why}: {text}")),
+                    };
+                    let ending = changed(first, count, nothing_found, mode).ending;
+                    return match rows.as_slice() {
+                        [] if ending.code != 0 => Ok(Answer::of_database(None, Vec::new(), ending)),
+                        [one] => {
+                            let mut row = Vec::new();
+                            for (v, &number) in one.iter().zip(&into_numbers) {
+                                row.push(match v {
+                                    None => Cell::Null,
+                                    Some(v) => Cell::Value(value_of(v, number).or_else(wrong)?),
+                                });
+                            }
+                            Ok(Answer::of_database(Some(vec![row]), Vec::new(), ending))
+                        }
+                        [] => refuse("RETURNING which returned no row, of which the Guide does not tell what happens (5-7, 8-7)"),
+                        _ => refuse("RETURNING of more than one row into host variables which are not tables, of which the Guide does not tell what they get (5-7, E-24, E-42, E-65)"),
+                    };
                 }
                 let (t, at) = to_bind(&s.text)?;
                 // One more row than it can take, to tell whether there are too many.
