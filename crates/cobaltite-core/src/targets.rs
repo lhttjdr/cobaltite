@@ -125,7 +125,7 @@ impl<T: Target> Target for WaterTagger<T> {
             _ => {}
         }
         let data = match data {
-            Data::Token(t) => Data::Token(t.with_tags(&[if self.in_water || self.in_unknown { WATER } else { LAND }])),
+            Data::Token(t) => Data::Token(t.with_island(if self.in_water || self.in_unknown { WATER } else { LAND })),
             d => d,
         };
         self.target.push(data)

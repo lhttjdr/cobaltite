@@ -169,7 +169,9 @@ fn is_alike(a: &Data, b: &Data) -> bool {
 }
 
 fn is_token_alike(a: &TokenRef, b: &TokenRef) -> bool {
-    a.tags() == b.tags()
+    // Not `tags()`: the tokens of a parse before are tagged `LAND` or `WATER` by its
+    // `WaterTagger` while it goes on, as it sets the tag on the shared token itself.
+    a.fixed_tags() == b.fixed_tags()
         && a.text() == b.text()
         && a.start().column() == b.start().column()
         && a.end().column() == b.end().column()
