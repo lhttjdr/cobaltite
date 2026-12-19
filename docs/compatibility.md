@@ -2474,7 +2474,7 @@ folder or else in `COBDIR`, with `.dir` tried first if the name has no extension
 
 How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visual COBOL 11.0): a parameter is in quotes or in parentheses, which are the same, and in parentheses it cannot have spaces; a `/` may come before the name of a directive, as in `/NOTRUNC`, which for other dialects is not understood; the `$` of `$SET` is in column 7 in fixed and variable format; and a line of `$SET` cannot end with a period. `CONSTANT name` takes 0 or a positive integer in parentheses, or characters in quotes. `DEFINE name` takes an integer with an optional sign, `TRUE` or `FALSE` in parentheses, or characters in quotes (GUID-57C303C9), and gives `>>DEFINE name AS PARAMETER` its value, from `$SET` or from the directives outside the source; `TRUE` and `FALSE` are then `B'1'` and `B'0'`. A name in the parentheses of `CONSTANT` or `DEFINE` itself, no name, or a value without parentheses or quotes is refused. Values which their pages list but which no rule here does are refused with the reason: `SEQUENTIAL"ADVANCING"` and `"ANSI"` (HRCDRHCDIR5X tells no more of such files than their names). Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are listed in todo.md.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 168 are accepted, 36 are refused in part and 73 are refused whole. Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 167 are accepted, 37 are refused in part and 73 are refused whole. Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -2542,6 +2542,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
 | `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`, `"3"` |
 | `SYMBSTART` | HRCDRHCDIR6W | without a value, `"0"` |
+| `SOURCEFORMAT` | HRCDRHCDIR63 | without a value, `"TERMINAL"` |
 | `XOPEN` | HRCDRHCDIR7E | `"1"`, which is no level of its page |
 | 7 more | | their `NO` form only, see the next list |
 
