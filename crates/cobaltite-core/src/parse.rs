@@ -457,6 +457,15 @@ pub struct Parse<'g> {
     /// be different the next time.
     asked_stack: Cell<bool>,
     asked_balance: bool,
+    /// Where a skip to a keyword or literal, with no limits, was tried and did not find it
+    /// before the end of the source, by [`Parse::losses`], what it looked for and
+    /// [`Opt::NoSkip`]: the positions from where it started to the end. A skip to it which
+    /// starts in between fails as well, so it does so at once, instead of reading up to the end
+    /// again. Positions only change their meaning when something is lost.
+    skips_failed: FastMap<(usize, P, bool), (usize, usize)>,
+    /// How often something was read from the source, also again after going back: a measure
+    /// of the work, see [`Parse::reads`].
+    reads: u64,
 
     // Units
     units: Vec<bool>,
@@ -564,6 +573,8 @@ impl<'g> Parse<'g> {
             limiters_number: 0,
             asked_stack: Cell::new(false),
             asked_balance: false,
+            skips_failed: FastMap::default(),
+            reads: 0,
             units: Vec::new(),
             newest_generation: 0,
             losses: 0,
@@ -695,6 +706,12 @@ impl<'g> Parse<'g> {
 
     pub fn shared_messages(&self) -> Rc<RefCell<Messages>> {
         self.messages.clone()
+    }
+
+    /// How often something was read from the source, also again after the parser went back:
+    /// grows with the size of the source, unless something is read again and again.
+    pub fn reads(&self) -> u64 {
+        self.reads
     }
 
     pub fn final_position(&self) -> &Position {
@@ -914,6 +931,7 @@ impl<'g> Parse<'g> {
     }
 
     fn read(&mut self) -> Option<Data> {
+        self.reads += 1;
         self.seen = self.seen.max(self.position + 1);
         self.source.next()
     }
@@ -2187,6 +2205,41 @@ impl<'g> Parse<'g> {
     }
 
     fn match_skip_to(&mut self, q: P) -> bool {
+        // Without limits, whether a keyword or literal is at a place depends only on the tokens
+        // there, unless skipping asks the stack or the balancers. Then one which is not found
+        // after one place is not found after a later one either.
+        let plain = matches!(self.grammars.node(q), Node::Keyword { .. } | Node::Literal { .. });
+        let key = (plain && self.limits_key() == Some(0)).then(|| (self.losses, q, self.is_set(Opt::NoSkip)));
+        if let Some(key) = key {
+            if let Some(&(_, to)) = self.skips_failed.get(&key).filter(|&&(from, to)| (from..=to).contains(&self.position)) {
+                // As if it had read up to the end again: what came of it depends on all of that.
+                self.seen = self.seen.max(to + 1);
+                return false;
+            }
+        }
+        let start = self.position;
+        let asked_stack = self.asked_stack.replace(false);
+        let asked_balance = std::mem::take(&mut self.asked_balance);
+        let found = self.skip_to(q);
+        let independent = !self.asked_stack.get() && !self.asked_balance;
+        self.asked_stack.set(self.asked_stack.get() || asked_stack);
+        self.asked_balance |= asked_balance;
+        if let Some(key) = key.filter(|key| !found && independent && key.0 == self.losses) {
+            if self.skips_failed.len() > MOST_FINDINGS {
+                self.skips_failed.clear();
+            }
+            let (from, to) = (start, self.position);
+            let range = match self.skips_failed.get(&key) {
+                // Overlapping ranges have the same end, the end of the source.
+                Some(&(f, t)) if f <= to && from <= t => (f.min(from), t.max(to)),
+                _ => (from, to),
+            };
+            self.skips_failed.insert(key, range);
+        }
+        found
+    }
+
+    fn skip_to(&mut self, q: P) -> bool {
         let mut in_water = false;
         self.bookmark();
         while !self.accepts(q) {
