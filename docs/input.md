@@ -928,19 +928,30 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
   comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
   fetched. `SQLERRD(3)` counts the rows fetched so far.
-- `UPDATE` and `DELETE` of no rows are NOT FOUND, +1403, or +100 with MODE=ANSI, ANSI14 or ANSI13 (G 8-7,
-  8-15), static and dynamic; `INSERT` of no rows is +100 with MODE=ANSI, ANSI14 or ANSI13 (8-7), and ends
-  well with MODE=ORACLE. `MERGE` of no rows ends well, as the manual has no `MERGE`.
-- A cursor which `CURRENT OF` names gets `FOR UPDATE` if it has none, as Pro*COBOL adds it (G 3-16), and
-  `UPDATE` or `DELETE ... WHERE CURRENT OF` is for the row which it fetched last (4-6, 5-12): its query
-  brings the ROWID of each row with it. A `FETCH` from a cursor `FOR UPDATE` after `COMMIT` or `ROLLBACK`
-  is what the database gives, ORA-01002 "fetch out of sequence" (3-16). `CURRENT OF` a cursor which is
-  not open or has no row, as no `FETCH` has been done or the last found none, "results in an error and
-  processes no rows" (5-12): SQL-02118 "Invalid row for a WHERE CURRENT OF operation" (Database Error
-  Messages), SQLSTATE 24000 (Table 8-4). `CURRENT OF` a cursor of more than one table, a join, a list
-  of tables or `UNION`, is not allowed, with the answers as with a database: "You cannot use the
-  CURRENT OF clause with a cursor declared with a join", as its ROWID is not of one table (5-12;
-  apps/cobaltite-cli/tests/oracle-refused).
+- Statements which change no rows:
+  - `UPDATE` and `DELETE` of no rows are NOT FOUND: +1403, or +100 with MODE=ANSI, ANSI14 or ANSI13
+    (G 8-7, 8-15). This holds for static and dynamic SQL.
+  - `INSERT` of no rows is +100 with MODE=ANSI, ANSI14 or ANSI13 (8-7). With MODE=ORACLE it ends well.
+  - `MERGE` of no rows ends well. The manual has no `MERGE`.
+- `INSERT`, `UPDATE` and `DELETE` with `RETURNING` or `RETURN ... INTO` put what the database returns
+  into the host variables of `INTO`, as `SELECT ... INTO` gets its row (G 5-7, E-24, E-42, E-65).
+  - A NULL sets the indicator to -1.
+  - With no rows, the host variables keep their values, and `UPDATE` and `DELETE` are NOT FOUND.
+  - More than one row is refused. Each value would go into a bind array (SQL Language Reference 23,
+    returning_clause), and the Guide does not say what host variables that are not tables get.
+- `CURRENT OF` is the row which the cursor fetched last (G 4-6, 5-12).
+  - A cursor which `CURRENT OF` names gets `FOR UPDATE` if it has none, as Pro*COBOL adds it (3-16).
+    Its query brings the ROWID of each row with it.
+  - A `FETCH` from a cursor `FOR UPDATE` after `COMMIT` or `ROLLBACK` gets what the database gives:
+    ORA-01002 "fetch out of sequence" (3-16).
+  - `CURRENT OF` a cursor which is not open, or which has no current row, is SQL-02118 "Invalid row for
+    a WHERE CURRENT OF operation", SQLSTATE 24000, and changes no rows. The cursor has no current row
+    when no `FETCH` has been done or the last one found nothing. The manual says only that this
+    "results in an error and processes no rows" (5-12); the code is from Database Error Messages, the
+    SQLSTATE from Table 8-4.
+  - `CURRENT OF` a cursor of more than one table (a join, a list of tables, `UNION`) is not allowed,
+    with the answers as with a database: "You cannot use the CURRENT OF clause with a cursor declared
+    with a join" (5-12). Tests: apps/cobaltite-cli/tests/oracle-refused.
 - `SELECT ... INTO` fetches one row more than it takes: none is "not found", two are `-2112` with `21000`
   (SQL-02112 of Table 8-4), or with `SELECT_ERROR=NO` the first.
 - A block of PL/SQL (`EXECUTE BEGIN ... END; END-EXEC`) and `CALL` give back what they assign to their host
@@ -955,7 +966,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   text, which the database parses when it is executed.
 
 Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
-handles and `EXEC SQL VAR`, `RETURNING`, scrollable cursors and
+handles and `EXEC SQL VAR`, scrollable cursors and
 `FETCH` other than `NEXT`, and columns of dates, times
 and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
 

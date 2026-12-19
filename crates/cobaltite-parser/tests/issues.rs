@@ -1250,22 +1250,24 @@ fn whenever_of_pro_cobol() {
 }
 
 /// Pro*COBOL: RETURNING and RETURN after VALUES of INSERT and after WHERE of UPDATE and
-/// DELETE (G 5-7, E-23, E-40, E-64). With a subquery it is not allowed, so it is not parsed.
+/// DELETE, or after SET of UPDATE without WHERE (G 5-7, E-23, E-40, E-64). With a subquery it is
+/// not allowed, so it is not parsed.
 #[test]
 fn returning_of_pro_cobol() {
     let r = free(&code("EXEC SQL INSERT INTO EMP (EMPNO, ENAME) VALUES (:EMPNO, :ENAME) RETURNING EMPNO, ENAME, DEPTNO
             INTO :NEW-EMP-NUMBER, :NEW-EMP-NAME, :DEPT END-EXEC.
         EXEC SQL UPDATE EMP SET SAL = :SAL WHERE EMPNO = :EMPNO RETURNING SAL * 2 INTO :NEW-SAL:IND-SAL END-EXEC.
+        EXEC SQL UPDATE EMP SET SAL = SAL + 1, COMM = 0 RETURN SAL INTO :SAL END-EXEC.
         EXEC SQL DELETE FROM EMP WHERE EMPNO = :EMPNO RETURN ROWID INTO :RID END-EXEC.
         EXEC SQL DELETE FROM EMP WHERE CURRENT OF C1 RETURNING COUNT(*) INTO :N END-EXEC.
         EXEC SQL INSERT INTO EMP SELECT * FROM OLD END-EXEC.
         EXEC SQL INSERT INTO EMP SELECT * FROM OLD RETURNING EMPNO INTO :N END-EXEC"));
     assert_eq!(complaints(&r), Vec::<String>::new());
-    assert_eq!(nodes(&r, "returningClause").len(), 4);
-    assert_eq!(nodes(&r, "returningExpr"), ["EMPNO", "ENAME", "DEPTNO", "SAL * 2", "ROWID", "COUNT(*)"]);
-    assert_eq!(nodes(&r, "returningInto"), ["INTO :NEW-EMP-NUMBER, :NEW-EMP-NAME, :DEPT", "INTO :NEW-SAL:IND-SAL", "INTO :RID", "INTO :N"]);
+    assert_eq!(nodes(&r, "returningClause").len(), 5);
+    assert_eq!(nodes(&r, "returningExpr"), ["EMPNO", "ENAME", "DEPTNO", "SAL * 2", "SAL", "ROWID", "COUNT(*)"]);
+    assert_eq!(nodes(&r, "returningInto"), ["INTO :NEW-EMP-NUMBER, :NEW-EMP-NAME, :DEPT", "INTO :NEW-SAL:IND-SAL", "INTO :SAL", "INTO :RID", "INTO :N"]);
     // The table of INSERT is in the statement itself.
-    assert_eq!(nodes(&r, "targetTable").len(), 3);
+    assert_eq!(nodes(&r, "targetTable").len(), 4);
     // The last one has a host variable in what is not known.
     assert_eq!(nodes(&r, "unknown").iter().filter(|u| !u.is_empty()).count(), 1, "{:?}", nodes(&r, "unknown"));
 }
