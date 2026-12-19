@@ -188,7 +188,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
   - 値としての `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE`、`FALSE`。名前でありえます。
   - 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。
   - SQL マクロの呼出し。ほかの関数の呼出しと同じです。その宣言、つまりプログラムが埋め込む `CREATE FUNCTION` の `SQL_MACRO` は報告します（19。`SCALAR` か `TABLE` を伴うものは 21）。
-- ◐：`JSON_VALUE`、`JSON_QUERY`、`JSON_EXISTS` 以外の SQL/JSON 関数は、最初のリリースによって関数全体として報告し、句ごとにはまだ報告しません。また PL/SQL のブロックで、PL/SQL Language Reference 12.2 の 2-46（と 21 の 3-46）が式の中で禁じるもの、たとえば `JSON_TABLE` もまだ報告しません（[todo.md](todo.md) の 41）。
+- ほかの SQL/JSON 関数と条件（`JSON_TABLE`、`IS JSON` など）は、各句とともに、それが初めて現れるリリースによって報告します。PL/SQL のブロックでは、そのバージョンの PL/SQL Language Reference が式の中で禁じるものも報告します（12.2 の 2-46 から 21 の 3-46。[compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)）。
 - 文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。
 
 各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。

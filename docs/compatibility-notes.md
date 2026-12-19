@@ -1063,8 +1063,82 @@ plain call may be a function of the user (test `oracle_sql_of_pro_cobol`).
 - 23: `TYPE (STRICT | LAX)`, `KEEP` and `OMIT QUOTES`, the `BOOLEAN` return type of `JSON_VALUE`, the
   `JSON` and `VECTOR` return types and `PASSING` of `JSON_QUERY` (pages 229 and 195 of 23ai).
 
-The other SQL/JSON functions are still reported by the form of their call
-([input.md](input.md#oracles-own-sql-in-procobol)).
+### The other SQL/JSON functions
+
+Each of the other SQL/JSON functions and conditions has a rule of the grammar, shared by SQL and by
+blocks of PL/SQL. Each function and each of its clauses is reported by the SQL Language Reference of
+the release whose diagram first has it (reference/oracle/sql-img-text-12.1 to 26; test
+`versions_of_pro_cobol`). A function that is reported is reported once, at its name, and its clauses
+are not reported again.
+
+The functions themselves:
+
+- 12.1: `JSON_TABLE` (7-154), `IS JSON` (6-21) and `JSON_TEXTCONTAINS` (6-27).
+- 12.2: `JSON_ARRAY`, `JSON_ARRAYAGG`, `JSON_DATAGUIDE`, `JSON_OBJECT` and `JSON_OBJECTAGG` (7-153 to 7-159).
+- 18: `JSON_EQUAL` (6-27 of 18c).
+- 19: `JSON_MERGEPATCH`, `JSON_SERIALIZE` and `JSON_TRANSFORM` (pages 151, 165 and 177 of chapter 7, E96310-34).
+- 20: `JSON_SCALAR` (7-176).
+
+A call with only expressions in its parentheses may be a function of the user, so it is reported only
+with a clause, as for `JSON_VALUE` ([input.md](input.md#oracles-own-sql-in-procobol)). `JSON_TABLE`,
+`JSON_OBJECTAGG`, `IS JSON`, `JSON_EQUAL` and `JSON_TEXTCONTAINS` always are, as no call of a user's function has
+their form.
+
+Their clauses:
+
+- 18:
+  - `STRICT` and `WITH UNIQUE KEYS` of `JSON_ARRAY`, `JSON_ARRAYAGG`, `JSON_OBJECT` and `JSON_OBJECTAGG`
+    (7-147 to 7-156 of 18c).
+  - The `CLOB` return type of `JSON_ARRAY` and `JSON_OBJECT`, and the `BLOB` return type.
+  - In `JSON_TABLE`: a column without a type, `TRUNCATE`, a path of dots, `ON EMPTY` of a column other than
+    `EXISTS`, and `NESTED` without `PATH` (7-164, 7-165).
+- 19:
+  - In `JSON_OBJECT`: `*`, the columns of a table (`T.*`) and `key : value`. Also `JSON { ... }`
+    (json_object::=, page 152 of 19c).
+  - `JSON_TABLE` without a path, its `ON EMPTY`, and `ON EMPTY` of an `EXISTS` column (page 166).
+  - The format and flag of `JSON_DATAGUIDE` (page 149).
+- 20:
+  - The `JSON` return type and `WITH TYPENAME`.
+  - `JSON [ ... ]` (7-154 of 20c).
+  - `PASSING` of `JSON_TRANSFORM` (7-190).
+  - `ALLOW` and `DISALLOW SCALARS` of a column of `JSON_TABLE` (7-179).
+- 21:
+  - `ALLOW` and `DISALLOW SCALARS` of `IS JSON` (6-26 of 21c).
+  - `ON MISMATCH` of a column of `JSON_TABLE` (7-176).
+- 23:
+  - `FILTER (WHERE ...)` of `JSON_ARRAYAGG` and `JSON_OBJECTAGG` (pages 182 and 193 of 23ai).
+  - A query in `JSON_ARRAY` (page 179). It is not taken for a scalar subquery of SQL99.
+  - `ORDERED` of `JSON_SERIALIZE` (page 203).
+  - `ON ERROR` and `EMPTY STRING ON NULL` of `JSON_SCALAR` (page 202).
+  - The `BOOLEAN` and `VECTOR` return types of `JSON_TRANSFORM` (page 216).
+  - Its operations other than `REMOVE`, `INSERT`, `REPLACE`, `APPEND`, `SET`, `RENAME` and `KEEP`, which are
+    those of 19 to 21 (operation::=, page 217).
+  - The modifiers of `IS JSON`, its arguments in parentheses and `VALIDATE` (page 30).
+
+In a block of PL/SQL, an SQL/JSON function with a clause is reported as those of PL/SQL: from 12.2 on,
+or from the release of its first clause if that is later.
+
+The PL/SQL Language Reference does not allow some of these functions in an expression of PL/SQL, only in
+its statements of SQL ("SQL Functions in PL/SQL Expressions"). The lists of the versions:
+
+- 12.2 (2-46): `JSON_ARRAYAGG`, `JSON_OBJAGG` (`JSON_OBJECTAGG`), `JSON_TABLE` and `JSON_TEXTCONTAINS`.
+- 18 and 19 (2-47 of 18c): the same and `JSON_EQUAL`.
+- 20 (3-47), 21 (3-46), 23 and 26: `JSON_ARRAYAGG`, `JSON_DATAGUIDE`, `JSON_MERGEPATCH`, `JSON_OBJECTAGG`,
+  `JSON_TABLE`, `JSON_TRANSFORM` and `JSON_TEXTCONTAINS`. `JSON_EQUAL` is no longer in the list.
+
+Strict mode reports such a function in an expression of PL/SQL, outside its statements of SQL, with the
+page of the version:
+
+- `JSON_OBJECTAGG` and `JSON_TABLE` from 12.2.
+- `JSON_ARRAYAGG` from 12.2, with a clause.
+- `JSON_MERGEPATCH` and `JSON_TRANSFORM` from 20, with a clause.
+
+Not reported:
+
+- `JSON_TEXTCONTAINS`, `JSON_EQUAL` and `JSON_DATAGUIDE` in an expression of PL/SQL. Their calls have only
+  expressions, so they may be functions of the user, which in PL/SQL may also give a `BOOLEAN`.
+- A plain call of `JSON_ARRAYAGG`, `JSON_MERGEPATCH` or `JSON_TRANSFORM` there, for the same reason.
+- `JSON(expr)` and `JSON_ID`, whose calls are those of any function.
 
 <a id="blocks-of-plsql-by-version"></a>
 

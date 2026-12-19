@@ -229,16 +229,6 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
     three: weeks.
 
-41. PL/SQL which the grammar of blocks does not have yet: the other SQL/JSON functions. Done are the
-    refusal of `q'...'` (input.md) and the rules of JSON_VALUE, JSON_QUERY and JSON_EXISTS
-    (compatibility-notes.md, note 18). Left:
-    - The other SQL/JSON functions and conditions: JSON_TABLE, JSON_OBJECT, JSON_ARRAY, JSON_ARRAYAGG,
-      JSON_OBJECTAGG, JSON_SERIALIZE, JSON_TRANSFORM, IS JSON, JSON_EQUAL, JSON_TEXTCONTAINS, by the
-      diagrams in reference/oracle/sql-img-text-12.1 to 26. In PL/SQL expressions, report what 2-46 of the
-      PL/SQL Language Reference 12.2 forbids: JSON_ARRAYAGG, JSON_OBJAGG (JSON_OBJECTAGG from 18),
-      JSON_TABLE and JSON_TEXTCONTAINS; 18 adds JSON_EQUAL, 21 JSON_DATAGUIDE, JSON_MERGEPATCH and
-      JSON_TRANSFORM (3-46 of 21).
-
 ## Versions of dialects
 
 How it works and the sources are in [dialect-versions.md](dialect-versions.md).

@@ -261,10 +261,10 @@ Also:
     releases;
   - the call of a SQL macro, which is that of any function. Its declaration, `SQL_MACRO` in a `CREATE
     FUNCTION` which the program embeds, is reported (19, and with `SCALAR` or `TABLE` 21).
-- ◐: the SQL/JSON functions other than `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` are reported as a whole
-  by their first release, not yet each of their clauses by its own; and in blocks of PL/SQL what 2-46 of the
-  PL/SQL Language Reference 12.2 (and 3-46 of 21) forbids in expressions, as `JSON_TABLE`, is not reported
-  yet ([todo.md](todo.md), item 41).
+- The other SQL/JSON functions and conditions, as `JSON_TABLE` and `IS JSON`, are reported with each of
+  their clauses by the release that first has it. In blocks of PL/SQL, also what the PL/SQL Language Reference of the version
+  forbids in expressions (2-46 of 12.2 to 3-46 of 21;
+  [compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)).
 - SQL which the grammar does not know is skipped and reported, as for other precompilers.
 
 What came with which version: [compatibility-notes.md](compatibility-notes.md#note-18).

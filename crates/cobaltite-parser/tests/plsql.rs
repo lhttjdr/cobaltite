@@ -695,6 +695,58 @@ fn json_functions() {
     assert_eq!(nodes(&r, "jsonTypeMode"), ["TYPE ( STRICT )", "TYPE ( LAX )", "TYPE ( LAX )", "TYPE ( STRICT )"]);
 }
 
+/// The other SQL/JSON functions and conditions in PL/SQL expressions, by the diagrams of the SQL
+/// Language Reference 26 (json_object::=, p. 221; json_array::=, p. 213; json_arrayagg::=, p. 216;
+/// json_objectagg::=, p. 227; json_serialize::=, p. 237; json_transform::=, p. 253; json_dataguide::=,
+/// p. 218; json_mergepatch::=, p. 220; json_scalar::=, p. 236; json_table::=, p. 241; IS_JSON_condition,
+/// JSON_EQUAL_condition and JSON_TEXTCONTAINS_condition of chapter 6, pp. 30 to 36).
+#[test]
+fn other_json_functions() {
+    let r = block(
+        "BEGIN
+           X := JSON_OBJECT('a' VALUE A FORMAT JSON, KEY 'b' VALUE B ABSENT ON NULL RETURNING VARCHAR2(100) STRICT WITH UNIQUE KEYS);
+           X := JSON_OBJECT(*);
+           X := JSON_OBJECT('a' : A, T.*);
+           X := JSON_ARRAY(A FORMAT JSON, B NULL ON NULL RETURNING CLOB STRICT);
+           X := JSON_ARRAYAGG(A FORMAT JSON ORDER BY A DESC NULLS LAST ABSENT ON NULL RETURNING JSON STRICT) FILTER (WHERE A > 0);
+           X := JSON_OBJECTAGG(KEY 'a' VALUE A NULL ON NULL RETURNING BLOB WITH UNIQUE KEYS);
+           X := JSON_SERIALIZE(D RETURNING VARCHAR2(10) PRETTY ASCII ORDERED TRUNCATE EMPTY ARRAY ON ERROR);
+           X := JSON_TRANSFORM(D, SET '$.a' = 1, REMOVE '$.b' TYPE (LAX) PASSING N AS \"N\" RETURNING JSON);
+           X := JSON_DATAGUIDE(D, 1, 2);
+           X := JSON_MERGEPATCH(D, P RETURNING CLOB PRETTY ASCII TRUNCATE ERROR ON ERROR);
+           X := JSON_SCALAR(A JSON NULL ON NULL ERROR ON ERROR EMPTY STRING ON NULL);
+           IF D IS NOT JSON FORMAT JSON STRICT DISALLOW SCALARS WITH UNIQUE KEYS THEN NULL; END IF;
+           IF D IS JSON (OBJECT, SCALAR) VALIDATE '{}' THEN NULL; END IF;
+           IF JSON_EQUAL(A, B) AND JSON_TEXTCONTAINS(D, '$.a', 'x') THEN NULL; END IF;
+           X := JSON_TABLE(D, '$' COLUMNS (A NUMBER PATH '$.a', NESTED PATH '$.b' COLUMNS (B FOR ORDINALITY)));
+           IF D IS JSON (STRICT) THEN NULL; END IF;
+           X := JSON {'a' : A, 'b' VALUE JSON [A, B ABSENT ON NULL] RETURNING JSON};
+           SELECT JSON_ARRAY(SELECT A FROM T ORDER BY A RETURNING CLOB) INTO X FROM DUAL;
+         END;",
+    );
+    assert_eq!(count(&r, "jsonConstructor"), 2);
+    assert_eq!(count(&r, "jsonObjectBraces"), 1);
+    assert_eq!(count(&r, "jsonArrayBrackets"), 1);
+    assert_eq!(count(&r, "jsonArrayQuery"), 1);
+    assert_eq!(count(&r, "jsonObject"), 3);
+    assert_eq!(count(&r, "jsonArray"), 2);
+    assert_eq!(count(&r, "jsonArrayagg"), 1);
+    assert_eq!(count(&r, "jsonObjectagg"), 1);
+    assert_eq!(count(&r, "jsonSerialize"), 1);
+    assert_eq!(count(&r, "jsonTransform"), 1);
+    assert_eq!(count(&r, "jsonDataguide"), 1);
+    assert_eq!(count(&r, "jsonMergepatch"), 1);
+    assert_eq!(count(&r, "jsonScalar"), 1);
+    assert_eq!(count(&r, "isJsonTail"), 3);
+    assert_eq!(count(&r, "jsonTable"), 1);
+    assert_eq!(count(&r, "jsonNestedPath"), 1);
+    assert_eq!(nodes(&r, "jsonOperationName"), ["SET", "REMOVE"]);
+    assert_eq!(count(&r, "jsonEqual"), 1);
+    assert_eq!(count(&r, "jsonTextcontains"), 1);
+    assert_eq!(nodes(&r, "jsonFilter"), ["FILTER (WHERE A > 0)"]);
+    assert_eq!(nodes(&r, "jsonIsValidate"), ["VALIDATE '{}'"]);
+}
+
 /// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
 /// of its own; it takes nothing which this grammar does not: each block of its cases which it
 /// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`
@@ -788,3 +840,4 @@ fn dollar_lines_in_blocks_of_pro_cobol() {
     let pro = directive_words(&pro);
     assert!(!pro.iter().any(|w| w.contains("ELSE")), "{pro:?}");
 }
+

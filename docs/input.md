@@ -853,6 +853,10 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `JSON_SCALAR` with its clauses | 20 (7-176) |
 | `TRUE`, `FALSE`, a name or a host variable as a condition (`BOOLEAN`); `VECTOR_EMBEDDING` with `USING`; `<->`, `<=>` and `<#>` | 23 (p. ii, page 34 of chapter 2; page 490 of chapter 7; page 2 of chapter 4) |
 
+The SQL/JSON functions of this table have rules of the grammar; their clauses, each by its own
+release, and what PL/SQL forbids in its expressions are in
+[compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions).
+
 The `FETCH` of the precompiler (`FETCH NEXT C`, `FETCH NEXT ROWSET FROM C FOR n ROWS`) is not the row
 limiting clause, nor `QUALIFY(...)` of the analytic views (12.2) the `QUALIFY` of 26. The grammar takes the
 flashback clause (`AS OF`, `VERSIONS BETWEEN`) and the partition of a join after a table, so neither is

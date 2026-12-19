@@ -188,7 +188,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
   - 作为值的 `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE` 和 `FALSE`，可能是名字；
   - 按别名或位置的 `GROUP BY`（23），其语法（名字或常量）与旧发行版相同；
   - SQL 宏的调用，与任何函数的调用相同。它的声明，即程序嵌入的 `CREATE FUNCTION` 中的 `SQL_MACRO`，会被报告（19；带 `SCALAR` 或 `TABLE` 的为 21）。
-- ◐：`JSON_VALUE`、`JSON_QUERY` 和 `JSON_EXISTS` 以外的 SQL/JSON 函数按其首个发行版整体报告，还没有按各子句各自的发行版报告；PL/SQL 块中 PL/SQL Language Reference 12.2 的 2-46（以及 21 的 3-46）禁止在表达式中使用的内容，如 `JSON_TABLE`，也还没有报告（[todo.md](todo.md) 第 41 项）。
+- 其他 SQL/JSON 函数和条件，如 `JSON_TABLE` 和 `IS JSON`，连同每个子句，按首次出现的发行版报告。在 PL/SQL 块中，还报告该版本的 PL/SQL Language Reference 禁止在表达式中使用的内容（12.2 的 2-46 到 21 的 3-46；[compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)）。
 - 语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。
 
 各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
