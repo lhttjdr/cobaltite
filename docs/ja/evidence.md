@@ -322,6 +322,10 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
   - -0001-12-31（ユリウス日 1721057）から 0001-01-01（1721424）の間でユリウス日が 367 跳びます。
   - 紀元前では -4-02-29 は日付ですが、-1-02-29、-5-02-29、-4712-02-29 は日付ではありません。
   - `DATE '-4712-01-01'` はユリウス日 1 で、さらに 1 日引くと ORA-01841、`DATE '-4713-01-01'` と `DATE '0000-01-01'` は PLS-00166 です。
+  - 調べたが、これを説明しているものはなかった資料（2026-12-19）：
+    - SQL Language Reference 12.2、19、21、23、26：Using Julian Days、表 2-4（年は「-4712 to 9999 (excluding year 0)」）、DATE Data Type（「January 1, 4712 BC, to December 31, 9999 AD」）。その注は、Oracle のユリウス日は天文学的な年の数え方で、紀元前 4713 年を -4712 とする、と言うだけです。
+    - Globalization Support Guide（reference/oracle/dl-nls：Setting Up 19 と 23、Locale Data の付録）：暦法の一覧と、既定がグレゴリオ暦であることだけで、紀元前の日付や暦の切り替えについては何もありません。
+    - 古い SQL リファレンスと外部データ型の DATE：世紀・年・月・日・時・分・秒の 7 バイト（docs.oracle.com：8.1.7 Concepts「Built-In Datatypes」、11.1 SQL Reference「Datatypes」）。Database Concepts は reference/ にありません。
 - **まだしていないので拒否するもの：**
   - 秒の小数を持つ期間を DATE に足すこと。
   - INTERVAL を NUMBER で乗除した結果が月やナノ秒の整数にならないもの。丸め方を書いたページがないためです。

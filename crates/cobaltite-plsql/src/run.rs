@@ -586,7 +586,7 @@ impl Checker<'_, '_> {
 fn outside(e: crate::datetime::Outside, at: Pos) -> Stop {
     match e {
         crate::datetime::Outside::Year => raised(1841, "ORA-01841: (full) year must be between -4713 and +9999, and not be 0", at),
-        crate::datetime::Outside::BeforeChrist => not_yet("dates before Christ, about which Oracle Database Free 23.26 is not the same with itself (docs/evidence.md)"),
+        crate::datetime::Outside::BeforeChrist => not_yet("dates before Christ, about which Oracle Database Free 23.26 is not the same with itself, and which no page explains (SQL Language Reference 12.2 to 26, Using Julian Days and Table 2-4, give only the range from 4712 BC and the astronomical years of the Julian days; docs/evidence.md)"),
     }
 }
 
