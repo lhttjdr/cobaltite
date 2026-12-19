@@ -54,10 +54,23 @@ Their local patches (A), which they offer as pull requests with tests:
 From a comparison with their own tools (C), to look at:
 
 - C6. Memory: about 1.1 KB for each word after COPY (200 copies of a 150-line copybook, 578,000 words: 625 MB).
-  Where it goes is to be measured (heaptrack or dhat), and a change of structure proposed before it is built. The
-  time of 3 to 17 s, over 120 s for 443 KB, was probably from `EXEC` statements without `END-EXEC`, the only case
-  found where time grew faster than the size (see compatibility.md; the files themselves were not seen);
-  other made-up programs of that size took 2 to 3 s.
+  Measured with heaptrack on EC2 (release build, `cobaltite check --preprocess`): peak heap 704 MB, RSS 751 MB.
+  Where it goes:
+  - leaves of the tree (`TreeBuilder::leaf`, `add_child`): about 190 MB;
+  - splitting lines into tokens (`subtoken`, `from_parts`) and `ProgramArea`: about 265 MB;
+  - `WaterTagger`, which copies every token to tag it LAND or WATER (`with_tag_set`): 116 MB;
+  - `holding_push`: 24 MB; the `Vec`s of `read_all`: about 48 MB.
+
+  Agreed steps, each its own commit, with the peak measured before and after:
+  1. LAND and WATER without copying the token, as a `Cell` on it, as `skipped` is. Add `parse_speed
+     generate-copies` (the program above: a copybook of 150 lines, about 19 words each, copied 200 times) to the
+     same commit.
+  2. Compact positions in `Range`/`Position` (each now about 48 B, with a resource and columns). Needs golden full.
+  3. Slimmer leaves of the tree: waits for the results of 1, 2 and 4.
+  4. `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all`.
+
+  The time of 3 to 17 s, over 120 s for 443 KB, was from `EXEC` statements without `END-EXEC`: fixed, now linear
+  (see compatibility.md).
 
 ## Pro*COBOL
 

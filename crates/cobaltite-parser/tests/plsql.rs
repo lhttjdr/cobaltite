@@ -584,3 +584,49 @@ fn text_which_is_no_block() {
     skipped(r.tree.as_ref().unwrap(), &mut s);
     assert_eq!(s, ["BEGIN", "FROB", ";", ";", "END"]);
 }
+
+/// A line with `$` in column 1 of free format between EXEC SQL and END-EXEC is no directive of
+/// Micro Focus where Pro*COBOL precompiles the program: it "accepts the host program as input,
+/// translates the embedded SQL statements" and "generates a source program that you can compile"
+/// (Pro*COBOL Programmer's Guide 10.2, "What is the Pro*COBOL Precompiler?", p. 1-1; the same for
+/// COBSQL, BKDBDBCSQL of Enterprise Developer 2.2). So `$IF`, `$ELSE` and `$END` there are of PL/SQL,
+/// its conditional compilation (PL/SQL User's Guide 10.2, p. 2-31), and stay in the block. Outside
+/// the blocks they are of Micro Focus, also with Pro*COBOL. Without it, with OpenESQL or no
+/// precompiler, the compiler takes them, as before: the pages of OpenESQL show `$IF` only outside
+/// EXEC SQL (HRDBRHESQL0C, HRDBRHESQL18 of Visual COBOL 11.0) and do not tell of it inside.
+#[test]
+fn dollar_lines_in_blocks_of_pro_cobol() {
+    use cobaltite_grammars::dialects::Dialect;
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL EXECUTE\n    BEGIN\n\
+                  $IF DBMS_DB_VERSION.VER_LE_10 $THEN\n    NULL;\n$ELSE\n    COMMIT;\n$END\n    END;\n    END-EXEC.\n\
+                  $IF X DEFINED\n    DISPLAY 'X'.\n$END\n    STOP RUN.\n";
+    let parse = |pro_cobol: Option<&str>| {
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(pro_cobol).unwrap();
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), ..Default::default() };
+        GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
+    };
+    let pro = parse(Some(cobaltite_grammars::pro_cobol::LATEST));
+    let block = nodes(&pro, "execSQLStatement");
+    assert_eq!(block.len(), 1, "{block:?}");
+    for line in ["$IF DBMS_DB_VERSION.VER_LE_10 $THEN", "NULL;", "$ELSE", "COMMIT;", "$END END;"] {
+        assert!(block[0].contains(line), "{line}: {block:?}");
+    }
+    // Micro Focus has $IF X DEFINED after END-EXEC, and X is not defined.
+    assert_eq!(nodes(&pro, "displayStatement"), [""; 0]);
+    // Without Pro*COBOL, the directive phase still takes $ELSE and $END in column 1 of the block
+    // as directives of Micro Focus; with it, none of the block is a directive.
+    let directive_words = |r: &ParseResults| -> Vec<String> {
+        r.tree
+            .as_ref()
+            .unwrap()
+            .tokens()
+            .into_iter()
+            .filter(|t| t.has_tag(cobaltite_core::data::Tag::COMPILER_DIRECTIVE))
+            .map(|t| t.text().to_string())
+            .collect()
+    };
+    let mf = directive_words(&parse(None));
+    assert!(mf.iter().any(|w| w.eq_ignore_ascii_case("ELSE")) || mf.iter().any(|w| w.contains("ELSE")), "{mf:?}");
+    let pro = directive_words(&pro);
+    assert!(!pro.iter().any(|w| w.contains("ELSE")), "{pro:?}");
+}

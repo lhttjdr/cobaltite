@@ -494,6 +494,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
 | `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler. `PREFIXING` and `SUFFIXING` put their words before and after the names after a level number but `FILLER`, after `REDEFINES` but in an entry of level 01, the names and qualifiers after `RENAMES`, and in `OCCURS` the index names and the names and qualifiers after `KEY IS`; other references to these names are not changed. A copybook with `ADDRESS` in it is left out, as the page also names address names, which it does not explain (the English page of Visual COBOL 7.0, kept by the Wayback Machine on 2024-11-11, says "address name" too). The formats have no dialect icon there either, so they are taken where `PREFIXING`, `SUFFIXING`, `JOINING` and `DISJOINING` are reserved: from `MF"13"` with the products whose table has them (3.0 to 11.0, HRLHLHARES01U005), not with 2.3 or earlier, `NOMF` or `DIALECT"OSVS"`; elsewhere the copybook is left out, with a problem (tests `copy_prefixing`, `copy_joining_names` and `copy_formats_need_their_words` in `crates/cobaltite-parser/tests/micro_focus.rs`). `JOINING w AS PREFIX` without `DISJOINING` puts `w-` before the names after a level number and after `REDEFINES` but in an entry of level 01, and `AS SUFFIX` `-w` after them; for Fujitsu only for its descriptors of `XMDLIB` and `XFDLIB`, also in level 01 (NetCOBOL V11.1 Language Reference). With `DISJOINING` it replaces the parts of words up to or from a hyphen. Elsewhere the copybook is left out, with a problem |
 | Conditional precompilation of Pro\*COBOL: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` | ◐ each on a line of its own, as a directive; one over more lines refuses the program, as does any of them where the precompiler is not that of Oracle (`--sql oracle`). A symbol is defined by `EXEC ORACLE DEFINE` or by `-D`, as by `DEFINE=` of the precompiler. Pro\*COBOL defines some symbols itself where it is installed, of which its manual names CMS, MVS, UNIX and VMS: unless defined, these refuse the program. Any other symbol counts as not defined, and a remark names those which did (G 2-18) |
+| Lines with `$` in column 1 inside `EXEC SQL` ... `END-EXEC`, as `$IF` of PL/SQL, with Pro\*COBOL | ✔ part of the block, not directives of Micro Focus, as Pro\*COBOL takes the block before the compiler reads the program (Pro\*COBOL Programmer's Guide 10.2, p. 1-1). Outside the blocks, and with OpenESQL or no precompiler, they are directives as before; the pages of OpenESQL are silent on them inside a block (test `dollar_lines_in_blocks_of_pro_cobol`) |
 | `EXEC SQL` | ◐ common statements; the rest is skipped. Comments `/* ... */`, also the hints of Oracle, are comments, as in its SQL Language Reference: not in the text of a statement; so is `--` up to the end of the line, also a hint `--+`, as 2.2.6 "Comments" of the Pro\*COBOL guide (12.2, 23) has it, but after `END-EXEC`, where it is COBOL. `DELETE` takes a name for its table (`DELETE FROM T A WHERE A.C = :X`), the alias of E.18 "DELETE (Executable Embedded SQL)" of that guide. With `sql = "oracle"` (`--sql oracle`), a name without a colon in the `INTO` of `SELECT` and `FETCH` is a host variable if it is an item, also an item qualified by its group as `GROUP.ITEM` (4.3.2.1 "Group Items as Host Variables" of the guide), as Pro\*COBOL takes it: its FIPS flagger lists this as an extension of Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser (`COMMON_PARSER=YES`) does not take it, and with that option (`--precompiler-option COMMON_PARSER=YES`, see input.md) it is refused; the default is `NO`. Not for other precompilers. The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard files; in them `.cob` first, its default extension of source files, "usually COB" (2.3.3.1 "Filename Extensions" of its guide, 12.2 and 23), then any extension |
 | `EXEC CICS` | ✔ commands and their options; EIB fields |
 | `EXEC DLI` | ✔ |
@@ -3265,25 +3266,30 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   case, as they are without `CASE` anyway. `FOLD-CALL-NAME"LOWER"` puts those of `CALL`, `CANCEL`, `ENTRY` and
   `PROGRAM-ID` in lower case (the rule `run.program-names = "lower-case"`), so a program with it and one without
   do not find each other by name, as on a system whose file names have case. With `CASE` both are refused.
-- `MFCOMMENT` and `NOMFCOMMENT` of Micro Focus (HRCDRHCDIR4F) can be given anywhere: a line with `*` in its first
-  column is a comment line, or not, from there on. `SOURCEFORMAT"FREE"` sets `NOMFCOMMENT`. So is a line with a
-  control character below the space in its first column (the sequence number in HRLHLHINTR01U905 and
-  HRLHLHCPRO01U979 of Visual COBOL 8.0, and in `lrintr` and `lrcpro` of Net Express 3.0 to 4.0 and Server Express
-  2.0). A tab there is put to its stop first by `SOURCETABSTOP` (HRCDRHCDIRCE), the default, so the line is
-  program text, which starts at that stop; with `NO-SOURCETABSTOP` it stays one character below the space, and
-  the line is a comment line. No page states this order outright. The evidence is indirect: "Building the
-  project" of Upgrading to Visual COBOL for Visual Studio 10.0 (Upgrading_to_VC_for_VS_100.pdf, p. 15; the same
-  text in Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0, pp. 148-149; GUID-66D06BD6
-  is its HTML page) says that as a COBOL tab is eight characters and the IDE's four, "lines of code might be
-  starting in the sequence number and indicator areas section (columns one to seven) of the program instead of
-  from column eight", and that `SOURCETABSTOP(n)` fixes this, n being "the number of space characters by which to
-  expand tab characters during compilation". So the areas are told after the tabs are expanded. GUID-52F3D647 of
-  Visual COBOL 3.0 for Eclipse, in Japanese, says the same; `rhcdirce` of Net Express 5.1 WP1, "when it is parsed
-  by the checker", is reported and not in reference/. Checked and silent on
-  the order: HRLHLHINTR01U903, U904, U906, U907, U008 and U999, HRLHLHCPRO01U065, U066, U070, U981 and U989,
-  `MFCOMMENT`, `SEQCHK` (HRCDRHCDIR5W), `RESEQ` (HRCDRHCDIR5O), `SOURCEFORMAT` (HRCDRHCDIR63) and the
-  compatibility guides of Server Express 4.0 SP2. Other dialects are not changed by this (test
-  `control_characters_by_sequence_numbers`).
+- `MFCOMMENT` and `NOMFCOMMENT` of Micro Focus (HRCDRHCDIR4F) can be given anywhere: from there on, a line with `*`
+  in its first column is a comment line, or not. `SOURCEFORMAT"FREE"` sets `NOMFCOMMENT`.
+  - A control character below the space in the first column makes a comment line too (the sequence number in
+    HRLHLHINTR01U905 and HRLHLHCPRO01U979 of Visual COBOL 8.0; `lrintr` and `lrcpro` of Net Express 3.0 to 4.0
+    and Server Express 2.0).
+  - A tab there is first expanded to its stop by `SOURCETABSTOP` (HRCDRHCDIRCE), the default, so the line is
+    program text from that stop.
+  - With `NO-SOURCETABSTOP` the tab stays one character below the space, so the line is a comment line.
+  - Other dialects are not changed (test `control_characters_by_sequence_numbers`).
+
+  No page states this order outright. The evidence is indirect:
+  - "Building the project" of Upgrading to Visual COBOL for Visual Studio 10.0 (p. 15; GUID-66D06BD6 is its HTML
+    page): as a COBOL tab is eight characters and the IDE's four, "lines of code might be starting in the sequence
+    number and indicator areas section (columns one to seven) of the program instead of from column eight", and
+    `SOURCETABSTOP(n)` fixes this. So the areas are told after the tabs are expanded.
+  - The same text is in Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0, pp. 148-149.
+  - GUID-52F3D647 of Visual COBOL 3.0 for Eclipse, in Japanese, says the same.
+  - `rhcdirce` of Net Express 5.1 WP1 ("when it is parsed by the checker") is reported; it is not in reference/.
+
+  Checked and silent on the order:
+  - HRLHLHINTR01U903, U904, U906, U907, U008 and U999;
+  - HRLHLHCPRO01U065, U066, U070, U981 and U989;
+  - `MFCOMMENT`, `SEQCHK` (HRCDRHCDIR5W), `RESEQ` (HRCDRHCDIR5O) and `SOURCEFORMAT` (HRCDRHCDIR63);
+  - the compatibility guides of Server Express 4.0 SP2.
 - `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` of Micro Focus change the reserved words from where they
   stand, in `$SET` or from outside the source (HRCDRHCDIR12, 13, 4C, 50 and 5L of Visual COBOL 11.0, and
   `cyadir.htm` of Server Express 2.0). `ADDRSV "w" ...` reserves one or more words; `REMOVE "w" ...` takes them out
