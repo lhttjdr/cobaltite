@@ -77,11 +77,12 @@ Pro*COBOL from the references is executed yet.
    committed expected results, skipped where the guide is not there.
 3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
    container on the machine of the merge test.
-4. Defect: `are_equal_in` in `crates/cobaltite-runtime/src/objects.rs` refuses elements with their own "equal" or
-   "hash" as "methods written in COBOL are not executed from the class library". Since cf555b53 the library executes
-   them (keys of a Dictionary). The manual says a collection sends "equal" (OO Programming with Object COBOL 7.1;
-   clbase0t, clbase0x; collectn.cbl and valueset.cbl of Personal COBOL 1.1), so `includes`, `occurrencesOf`, `remove`,
-   `keyAtData` and the others are to send it. No test pins the refusal.
+4. Elements with an "equal" or "hash" of their own. Done in the interpreter and native code: an Array, an
+   OrderedCollection and a SortedCollection send "equal" as collectn.cbl, sequence.cbl and dynarray.cbl do (see
+   compatibility.md, Methods of Collection). Left:
+   - a Bag and a ValueSet: "hash" and then "equal" by the places of their tables, as bag.cbl (a Dictionary of the
+     elements and their counts) and valueset.cbl do, as `hashing` does for the keys of a Dictionary;
+   - the same in Java (Cobol.java), with the tests of the compiled programs.
 
 ## Pro*COBOL
 

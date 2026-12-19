@@ -1644,7 +1644,7 @@ Dictionary 还拒绝：
 - 键或数据不是 CharacterArray、ByteArray、cobolpicx 数据或 null 时的 `display` 和 `displayKeysAndData`；
 - 两个模板相同的 "ofValues" 字典之间的 `removeAllAssociations`，因为它们是否兼容取决于生成它们的 Association 类；
 - 深度为 0，或深度为 2 或以上且有元素是集合时的 `deepFinalizeWithDepth`；
-- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较以及其他集合元素的比较都拒绝它们；
+- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较以及 Bag 和 ValueSet 元素的比较都拒绝它们；Array 和 OrderedCollection 会发送 "equal"（[Collection 的方法](#collection-的方法)）；
 - CharacterArray 与其他类的对象的比较。
 
 #### SystemDictionary、SymbolTable 和 CobolComp5Association
@@ -1801,6 +1801,15 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection �
 - 另有 Bag 的 `copy`（clbagg04），OrderedCollection 的 `atNoGC`，与 `at` 相同（cldyar05），以及 Array 的 `grow`（变为其大小加 10 的两倍，clseqn0j）和引发异常的 `remove`（clseqn0v）。
 
 页面没有说明之处，按 Personal COBOL for Windows 1.1 的 collectn.cbl、sequence.cbl 和 bag.cbl 执行。
+
+集合把 "equal" 发给它持有的元素，参数是传给它的那个；用 COBOL 写的 "equal" 会被执行（collectn.cbl 和 dynarray.cbl 的 isat 中的 "invoke anelement2 as object "equal" using anelement"；OO Programming with Object COBOL 7.1；clbase0t）。Array、OrderedCollection 和 SortedCollection 发送它的次数和顺序都与其源码相同（测试 `micro_focus_collections_send_equal`）：
+
+- `includes`、`firstIndexOf`、`indexOf`、`remove`、`after`、`before`、`addAfter` 和 `addBefore`：从第一个元素起，直到有一个返回 true；
+- `lastIndexOf`：从最后一个向前，直到有一个返回 true；
+- `occurrencesOf`、`copyWithOut` 和 `replaceAll`：每个元素一次；
+- `indexOfSubCollection` 和 `copyReplaceAll`：在每个位置，依次发给子集合的元素，直到有一个返回 false。
+
+解释器和本机代码如此；Java 翻译仍拒绝这样的元素。它们不做散列，所以不发送 "hash"。Bag、ValueSet 和 Dictionary 的数据仍然拒绝自己定义了 "equal" 或 "hash" 的元素：它们存放无序的元素，哪些元素收到 "equal"、按什么顺序，取决于这个顺序。
 
 拒绝：
 
