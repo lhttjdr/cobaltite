@@ -1127,8 +1127,29 @@ impl Dialect {
     /// In which order COPY tries the extensions for the name of a copybook without one. Micro Focus
     /// tries those of COPYEXT in turn, by default "cbl,CPY" on Windows and ",cbl,cpy" on UNIX
     /// (HRCDRHCDIR27), so by the platform of the rules; if that is not known, both have to give
-    /// the same file. Others any.
+    /// the same file. GnuCOBOL see [`Dialect::copy_extensions_with`]. Others any.
     pub fn copy_extensions(&self) -> Extensions {
+        self.copy_extensions_with(&[])
+    }
+
+    /// As [`Dialect::copy_extensions`], with the extensions which the project or the command line
+    /// set (`[copybooks] extensions`), which are those of `-ext` for GnuCOBOL. GnuCOBOL tries
+    /// the name as it is, then these, then ".CPY", ".CBL", ".COB", ".cpy", ".cbl", ".cob", all of
+    /// them in one folder before the next, and no other: so cobc 3.2.0 did, run on 2026-12-19
+    /// as `cobc -E [-ext inc] -I ../lib T.cbl` in the folder of T.cbl, with copybooks there
+    /// and in ../lib, on Windows and on Linux (see `gnucobol_copybook_extensions` of the parser
+    /// tests). Its guides give the same extensions in the same order, but the name as it is
+    /// last, and say nothing of `-ext` but "Add default file extension" (7.1.8 "Locating
+    /// Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4 "Locating
+    /// Copybooks" of the GnuCOBOL Programmer's Guide, 3.1; 2.1.8 of the GnuCOBOL 3.2 manual);
+    /// what cobc 3.2 does wins, as for executing. Names are compared without case here, so the
+    /// order of ".CPY" and ".cpy" is that of the guides, which cobc 3.2.0 kept on Linux.
+    pub fn copy_extensions_with(&self, explicit: &[String]) -> Extensions {
+        if self.name == "GC" {
+            let defaults = ["CPY", "CBL", "COB", "cpy", "cbl", "cob"].map(String::from);
+            let explicit = explicit.iter().map(|e| e.trim().trim_start_matches('.').to_string());
+            return Extensions::InEachFolder(std::iter::once(String::new()).chain(explicit).chain(defaults).collect());
+        }
         if self.name != "MF" {
             return Extensions::Any;
         }

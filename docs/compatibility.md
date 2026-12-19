@@ -550,6 +550,21 @@ tells why that file is not taken, and how to get it: run Cobaltite from that fol
 folder to the copybook paths (`-I`), or choose a dialect which looks in the folder of the program
 (`--dialect`).
 
+**Extensions.** For a name without one, GnuCOBOL tries the name as it is, then the extensions
+which `[copybooks] extensions` of the project sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`,
+`.cpy`, `.cbl`, `.cob`, all of them in one folder before the next, and no other extension. So
+cobc 3.2.0 did, run on 2026-12-19 as `cobc -E [-ext inc] -I ../lib T.cbl` in the folder of
+`T.cbl`, with copybooks there and in `../lib`, on Windows and on Linux. Its guides give the same
+extensions in the same order, but the name as it is last, and say of `-ext` only "Add default file
+extension" (7.1.8 "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide;
+10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1; 2.1.8 of the GnuCOBOL 3.2
+manual). Where they differ, what cobc 3.2 does is followed, as for executing programs. Names are
+compared without case here, so `.CPY` and `.cpy` find the same file; where both are there, the
+order of the guides holds, which cobc 3.2.0 kept on Linux. A project which does not set
+`extensions` has `cpy` and `copy` as those of copybooks, but not as `-ext`: GnuCOBOL does not take
+`X.copy`. Micro Focus tries those of `COPYEXT` (HRCDRHCDIR27). The others take the name as written,
+then any extension of copybooks.
+
 **Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) is, as in the z/OS UNIX
 shell, an environment variable, its name in upper case, whose value is the folder of the library,
 or several, separated as in `PATH` (`:`; `;` on Windows); a literal, `COPY X OF "lib"`, is the

@@ -92,7 +92,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     };
     Ok(ParseOptions {
         format,
-        copybook: has_extension(path, &settings.copybook_extensions),
+        copybook: has_extension(path, &settings.copybook_extensions_or_default()),
         tab_length: settings.tab_length.max(1) as i32,
         tab_stops,
         line_endings,
@@ -101,7 +101,8 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         copybook_paths: copybook_paths(settings),
         // Where the compiler would be started, as for cobol.dir.
         working_folder: (!settings.directives_folder.is_empty()).then(|| PathBuf::from(&settings.directives_folder)),
-        copybook_extensions: settings.copybook_extensions.clone(),
+        copybook_extensions: settings.copybook_extensions_or_default(),
+        copy_extensions_first: settings.copybook_extensions.clone().unwrap_or_default(),
         strict: if settings.strict { Some(syntax_of(settings)?) } else { None },
         // Without strict mode it does not have to be known.
         dialect: syntax_of(settings).ok(),

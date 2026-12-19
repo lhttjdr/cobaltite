@@ -322,8 +322,8 @@ fn row(file: &str, settings: &ParserSettings, parsed: Result<(&ParseResult, Vec<
 /// expands them.
 fn set_copybook_extensions(settings: &ParserSettings) {
     if !settings.preprocessing {
-        let extensions: Vec<&str> =
-            settings.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
+        let all = settings.copybook_extensions_or_default();
+        let extensions: Vec<&str> = all.iter().map(|e| e.trim().trim_start_matches('.')).collect();
         cobaltite_cobol::CobolFiles::set_thread_copybook_extensions(Some(&extensions));
     }
 }
