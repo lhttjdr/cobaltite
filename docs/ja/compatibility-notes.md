@@ -988,7 +988,7 @@ Trusted Oracle の擬似列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide の
 
 ### 厳格モード
 
-`--strict` と `sql = "openesql"` があれば、これらの文を構文図と照合します：HRDBRHESQL ページの 50 個と、埋め込み SQL 文 の下のほかのページの 12 個（`SAVEPOINT`、`SAVE TRANSACTION`、`RELEASE SAVEPOINT`、`RESET CONNECTION`、`GET DIAGNOSTICS`、`DECLARE STATEMENT`、`INTO`、`SET host_variable`、`GET NEXT RESULT SET`、`SYNCPOINT`、`PERSIST`、`SET ERRORMAP`）で、それぞれ `crates/cobaltite-parser/tests/diagrams/openesql` に一度ずつ書き写しています（テスト `diagrams_of_open_esql`）。ほかのバージョンのページはまだ比較していません。
+`--strict` と `sql = "openesql"` があれば、これらの文を構文図と照合します：HRDBRHESQL ページの 50 個と、埋め込み SQL 文 の下のほかのページの 12 個（`SAVEPOINT`、`SAVE TRANSACTION`、`RELEASE SAVEPOINT`、`RESET CONNECTION`、`GET DIAGNOSTICS`、`DECLARE STATEMENT`、`INTO`、`SET host_variable`、`GET NEXT RESULT SET`、`SYNCPOINT`、`PERSIST`、`SET ERRORMAP`）で、それぞれ `crates/cobaltite-parser/tests/diagrams/openesql` に一度ずつ書き写しています（テスト `diagrams_of_open_esql`）。
 
 構文図が作る文はすべて受け付けます。そのために `PERSIST` と、`=` のない `SET :H OPTION`（SET host_variable の例）を文法に加えました。
 
@@ -1008,6 +1008,26 @@ Trusted Oracle の擬似列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide の
 - SELECT INTO の `select_list` は省略可能に描かれていますが、必須です（HRDBRHESQL0Ta の `known:`）。
 
 OpenESQL のキーワード（HRDBRHESQL14：自身の 130 個と ODBC の 239 個。BKDBDBESQLS010）は、カーソル、準備された文（`PREPARE`、`EXECUTE`、`DESCRIBE` のもの）、データベース オブジェクトの名前として報告します（テスト `reserved_words_of_open_esql`）。
+
+### ほかのバージョン
+
+ほかのバージョンのページを 11.0 と比較しました：`reference/micro-focus` の Visual COBOL 3.0〜12.0 と Enterprise Developer 2.1〜12.0 の日本語と英語を、文ごとのページで比べています。バージョンは、その番号の両製品を指します。各構文図には同じように描かれているバージョンを書き、違う構文図にはそれぞれの仕様 `<id>@<versions>.ebnf` を設けました（22 個。Enterprise Developer にだけある 3 つの文、`ALLOCATE CURSOR`、`ASSOCIATE LOCATORS`、`CALL` の形式 2 を含めて全部で 87 個の仕様）。
+
+バージョンによる違い：
+
+- 4.0 より前はほとんどの文に `AT` がありません。
+- 2.1〜2.3 では `SET OPTION` に `QUERYTIME`、`LOGINTIME`、`APPLICATION`、`HOST` だけがあり、`FETCH` に標識変数がなく、`ROLLBACK` に `TO SAVEPOINT` がありません。
+- `SET TRACELEVEL` は 6.0 まで 4 までです。
+- 2.2 と 2.3 の `GET DIAGNOSTICS` は項目が少なくなっています。
+- 2.1〜2.3 は `:host_integer` を `:row_count` と呼びます（構文は同じ）。
+- Visual COBOL 3.0 と 11.0 の英語ページには、日本語ページにある `DATASET` がありません。
+
+OpenESQL のバージョンを厳密モードに伝えるものがないため、すべてのバージョンを 1 つのレベルとし、どれかが描くものは受け付けます。ネイティブ コードにないものが必要なものは報告します：
+
+- 2.1〜2.3 と Enterprise Developer 7.0・8.0 の英語ページの `EXEC ADO`（`BIND`・`GET`・`UNBIND CONNECTION`）。これは ADO.NET です（Enterprise Developer 7.0 の GUID-85E9CEC5）。
+- `DECLARE CURSOR` と `CLOSE` の `WITH RETURN`。.NET プログラムである SQL CLR ストアド プロシージャの中だけのものです（Enterprise Developer 7.0〜10.0 と Visual COBOL 12.0 の英語ページの HRDBRHESQL08 と HRDBRHESQL05）。
+
+そこには、複数の結果セットのために `;` で区切った複数の問い合わせを書く `DECLARE CURSOR` も描かれています。文法は 1 つの問い合わせしか受け付けないため、拒否します（`HRDBRHESQL08a@7.0-10.0,12.0` の `known:`）。
 
 ### ほかのプリコンパイラの文
 

@@ -147,9 +147,9 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL（Micro Focus） | Visual COBOL 11.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0。構文図は Visual COBOL 3.0〜12.0 と Enterprise Developer 2.1〜12.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
 
-¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があれば 62 個の構文図と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-19)。
+¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があればすべてのバージョンの構文図（87 個の仕様）と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-19)。
 
 ### 比較していないコンパイラ
 
@@ -981,7 +981,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - Micro Focus の `DPC-IN-DATA`（Visual COBOL 11.0 の GUID-CBAA6E54）：`DECIMAL-POINT IS COMMA` のとき、デフォルトの `"XML"` では `XML GENERATE` が、`"JSON"` では `JSON GENERATE` が、`"ALL"` では両方が、数値の小数点をコンマで書きます。`NODPC-IN-DATA` ではどちらもそうしません。IBM では `JSON GENERATE` はこの句に「かかわらず」ピリオドを書き（Enterprise COBOL 6.4 の Language Reference）、`XML GENERATE` の小数のある数値は拒否したままです。
 - Micro Focus の `NOMF`（HRCDRHCDIR4E）：30 文字を超える名前は拒否されます。そのページは `LANGLEVEL"10"` 以下でデータ名を 30 文字に切り詰めるとしていますが、`NOLANGLEVEL` がどのレベルかは述べていないからです。
 - Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`FOLD-CALL-NAME"LOWER"` は `CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前を小文字にします（規則 `run.program-names = "lower-case"`）。そのため、これがあるプログラムとないプログラムは、ファイル名が大文字と小文字を区別するシステムと同じく、名前で互いを見つけられません。`CASE` とともに指定された場合はどちらも拒否されます。
-- Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。ただしタブは別です：コンパイラはタブをそのタブ位置まで展開しますが（`SOURCETABSTOP`、HRCDRHCDIRCE）、それが 1 桁目を見る前かどうかはどのページにもありません。1 桁目にタブがあるプログラムは実行されず、`check` は警告します。
+- Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。1 桁目のタブは、既定の `SOURCETABSTOP`（HRCDRHCDIRCE）によって先にタブ位置まで展開されるため、その行はプログラムテキストで、そのタブ位置から始まります。`NO-SOURCETABSTOP` のときは、タブは空白より小さい 1 文字のままで、その行はコメント行です。この順序をそのまま述べたページはありません。根拠は間接的です：Upgrading to Visual COBOL for Visual Studio 10.0 の「Building the project」（Upgrading_to_VC_for_VS_100.pdf の 15 ページ。Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0 の 148～149 ページにも同じ文があり、HTML ページは GUID-66D06BD6）によると、COBOL のタブは 8 文字、IDE のタブは 4 文字なので、コード行が 8 桁目ではなく一連番号領域と標識領域（1～7 桁目）から始まることがあり、`SOURCETABSTOP(n)` でそれを直せます。n はコンパイル時にタブを展開する空白文字数です。つまり領域はタブを展開した後で決まります。Visual COBOL 3.0 for Eclipse 日本語版の GUID-52F3D647 も同じ内容です。Net Express 5.1 WP1 の `rhcdirce`（「チェッカーで解析されるとき」）も同じだと報告されていますが、reference/ にはありません。調べたがこの順序について記述がなかったもの：HRLHLHINTR01U903、U904、U906、U907、U008、U999、HRLHLHCPRO01U065、U066、U070、U981、U989、`MFCOMMENT`、`SEQCHK`（HRCDRHCDIR5W）、`RESEQ`（HRCDRHCDIR5O）、`SOURCEFORMAT`（HRCDRHCDIR63）、Server Express 4.0 SP2 の互換性ガイド。ほかの方言は変わりません（テスト `control_characters_by_sequence_numbers`）。
 - Micro Focus の `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は、`$SET` にあってもソースの外から来ても、その位置から予約語を変更します（Visual COBOL 11.0 の HRCDRHCDIR12、13、4C、50、5L、および Server Express 2.0 の `cyadir.htm`）。`ADDRSV "w" ...` は 1 つ以上の語を予約します；`REMOVE "w" ...` はそれらを一覧から外し、名前として使えるようにします。`ADDSYN "r" = "w"` は予約されていない語を予約語 `r` の代わりにします；`OVERRIDE` は 1 組以上についてそうし、その後 `r` は予約語ではなくなります；`MAKESYN "r1" = "r2"` は予約語 `r2` を `r1` の代わりにします。`=` の前後には空白が必要です。予約語でない語には別名を付けられず、予約語を `ADDSYN` や `OVERRIDE` の新しい語にすることもできません；そのような指令は誤りです。これらはコンパイラと比べてはいません。規則の `[names.words]` は Micro Focus にも使えます。
 
 - **効果がない**のは、リスト、メッセージ、速度、プログラムのリンク方法に関するもので、たとえば `LIST`、`MAP`、`OPT` です。これらは [options.rs](../../crates/cobaltite-rules/src/options.rs) の一覧にあります。既定値だけがこちらの動作と一致するもの、たとえば Micro Focus の `NATIVE"ASCII"` もそこにあります。Micro Focus では、これらは `DIALECT"MF"` の設定（HRCDRHCDIRB7）と、Visual COBOL 11.0 のマニュアルにおけるほかの各指令のページに書かれた既定値（`TERMPAGE` や `LITVAL-SIZE"4"` など）です。ただし、それが別の設定に依存しない場合に限ります。
@@ -1086,6 +1086,7 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | チューナー | ページ | 働き |
 | --- | --- | --- |
 | `cobconfig_error_report` | HRRTRHRTCF04 | FALSE：その後の誤った行を飛ばす |
+| `command_line_accept` | HRRTRHRTCF0R | TRUE：最初の ACCEPT は ACCEPT FROM COMMAND-LINE と同じく働き、標準入力上の行順ファイルの最初の READ はコマンド ラインを受け取る。その後のものは入力を読む（Micro Focus COBOL for UNIX の Passing the Command Line、MPE/iX 5.0）。ページの間で食い違うものは拒否する：ACCEPT が取った後の別のプログラムの ACCEPT や READ、READ が取った後の ACCEPT や別のファイルまたは別のオープンの READ、英数字でない項目への最初の ACCEPT、行順でないファイルの最初の READ |
 | `current_year`、`current_month`、`current_day` | HRRTRHRTCF0V、HRRTRHRTCF0U、HRRTRHRTCF0T | `ACCEPT` と関数が得る日付。設定しない部分はコンピューターのまま |
 | `current_hour`、`current_minute`、`current_second` | HRRTRHRTCF1A、HRRTRHRTCF1B、HRRTRHRTCF1C | 時刻について同じ |
 | `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日付または時刻は設定した値から時計のように進む |
@@ -1093,7 +1094,11 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `environment_mapper` | HRRTRHRTCF06 | 上の外部ファイル マッパー。Windows だけ |
 | `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上のファイル名の引用符とエスケープ文字 |
 
-日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。ほかの 40 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
+日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。
+
+`mainframe_floating_point`（HRRTRHRTCF1I、デフォルトは FALSE、ネイティブ COBOL だけ）と、それより優先される環境変数 `MAINFRAME_FLOATING_POINT`（「環境変数の設定はチューナーの設定よりも優先されます」、HCOMCMFLTPRUNNING）は、COMP-1 と COMP-2 の形式を決めます。`true` なら IBM 16 進数形式、それ以外の値なら IEEE です（「「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります」、HCOMCMFLTPS006、HCOMCMFLTPS007。Server Express 4.0 SP2 の cyaenv）。Micro Focus の規則が与えるのは IEEE なので（デフォルトの NONATIVE-FLOATING-POINT、HRCDRHCDIRBD）、チューナーの FALSE と `true` 以外の変数の値は受け付けます。構成ファイルの `setenv` は環境より優先されます。16 進数形式は実行の開始時に拒否します。変数が `true` のとき、または変数が設定されずチューナーが TRUE のときです。ページはその範囲（HCOMCMFLTPS010）と、結果が「IBMメインフレームと互換性のある」こと（cyaenv）を述べますが、実行がそれでどう計算するかも、そのデータ項目を DISPLAY すると何が表示されるかも述べていません。ここでは形式はプログラムを下げるときに決まります。`TRUE`、`True` など `true` の別の書き方は、それが `true` とみなされるかをページが述べていないので拒否します。JVM COBOL では MAINFRAME-FLOATING-POINT 指令が形式を決めます（GUID-1A961A27）。2026-12-19 に確認したもの：HRRTRHRTCF1I、HRCDRHCDIRBD、GUID-1A961A27、HRENRHENVV01、BKCYCYAENV、HCOMCMFLPT、HCOMCMFLTPUSING、HCOMCMFLTPS002、HCOMCMFLTPRUNNING、HCOMCMFLTPEVAR、HCOMCMFLTPS005 から HCOMCMFLTPS008、HCOMCMFLTPS010（Enterprise Developer 11.0）、Server Express 4.0 SP2 の cyaenv。
+
+ほかの 38 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
 
 | チューナー | ページ | 実行の結果が変わらない理由 |
 | --- | --- | --- |
@@ -1112,12 +1117,10 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `acu_library` | GUID-DD639017 | そのとき aculibs が F-ERRNO などの外部項目に入れる値は filesys.def とファイル システムによるもので、どのページにもない |
 | `ansi_input_mode` | HRRTRHRTCF03 | ANSI と OEM の文字セットにどの文字があるかは Windows のコード ページによるが、ページはそれを挙げていない |
 | `arguments_are_initial` | HRRTRHRTCF0P | トリガー（`run`、`cobrun`）による実行と実行可能ファイルによる実行を区別するが、ここの実行はどちらでもない |
-| `command_line_accept` | HRRTRHRTCF0R | 最初の ACCEPT がコマンド ラインのどのテキストを受け取るか、STDIN からのレコードの READ がそれをどう受け取るかを、ページは述べていない |
 | `command_line_linkage` | HRRTRHRTCF05 | リンクされた実行可能ファイルでだけ働く。COMMAND-LINE-LINKAGE 指令は実装済み。デフォルトは Windows では FALSE、UNIX では TRUE なので、プラットフォームがわからないときは拒否 |
 | `entry_point_mapper` | HRRTRHRTCF1E | マップする名前がどこから来るかを、ページは述べていない |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 はプログラムのロード時に起きるが、それがいつかをページは述べていない |
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE はプロセス内で二度開いたファイルの共有とロックをオペレーティング システムに任せるが、ページはそれを述べていない |
-| `mainframe_floating_point` | HRRTRHRTCF1I | COMP-1 と COMP-2 はプログラムを下げるときに規則で二進か十六進に決まり、チューナーより優先される環境変数 MAINFRAME_FLOATING_POINT もまだ読んでいない |
 | `screen_cols`、`screen_lines` | HRRTRHRTCF0F、HRRTRHRTCF0G | 画面は端末の画面か入力の記述の画面。0 が何か、コンソールがその大きさにできないときどうなるかを、ページは述べていない。デフォルトは書ける値ではないので、どの値も拒否 |
 | `strict_file_locking` | GUID-0DC41FD2 | FALSE が戻す以前のロックと共有は述べられていない |
 

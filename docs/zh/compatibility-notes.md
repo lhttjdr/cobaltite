@@ -988,7 +988,7 @@ Trusted Oracle 的伪列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide 表 3-
 
 ### 严格模式
 
-有 `--strict` 和 `sql = "openesql"` 时，这些语句按其语法图检查：HRDBRHESQL 页面的 50 个，以及 埋め込み SQL 文 下其他页面的 12 个（`SAVEPOINT`、`SAVE TRANSACTION`、`RELEASE SAVEPOINT`、`RESET CONNECTION`、`GET DIAGNOSTICS`、`DECLARE STATEMENT`、`INTO`、`SET host_variable`、`GET NEXT RESULT SET`、`SYNCPOINT`、`PERSIST` 和 `SET ERRORMAP`），每个都在 `crates/cobaltite-parser/tests/diagrams/openesql` 中转写一次（测试 `diagrams_of_open_esql`）。其他版本的页面尚未比较。
+有 `--strict` 和 `sql = "openesql"` 时，这些语句按其语法图检查：HRDBRHESQL 页面的 50 个，以及 埋め込み SQL 文 下其他页面的 12 个（`SAVEPOINT`、`SAVE TRANSACTION`、`RELEASE SAVEPOINT`、`RESET CONNECTION`、`GET DIAGNOSTICS`、`DECLARE STATEMENT`、`INTO`、`SET host_variable`、`GET NEXT RESULT SET`、`SYNCPOINT`、`PERSIST` 和 `SET ERRORMAP`），每个都在 `crates/cobaltite-parser/tests/diagrams/openesql` 中转写一次（测试 `diagrams_of_open_esql`）。
 
 语法图生成的每个句子都被接受；为此在语法中加入了 `PERSIST` 和不带 `=` 的 `SET :H OPTION`（SET host_variable 的示例）。
 
@@ -1008,6 +1008,26 @@ Trusted Oracle 的伪列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide 表 3-
 - SELECT INTO 的 `select_list` 被画成可选，实际是必需的（HRDBRHESQL0Ta 的 `known:`）。
 
 OpenESQL 的关键字（HRDBRHESQL14：自身的 130 个，ODBC 的 239 个；BKDBDBESQLS010）作为游标名、预处理语句名（`PREPARE`、`EXECUTE` 和 `DESCRIBE` 的）以及数据库对象名时会被报告（测试 `reserved_words_of_open_esql`）。
+
+### 其他版本
+
+其他版本的页面已与 11.0 比较：`reference/micro-focus` 中 Visual COBOL 3.0 到 12.0 和 Enterprise Developer 2.1 到 12.0 的日文和英文页面，按每条语句的页面比较；一个版本指该编号的两个产品。每个语法图都写明画法相同的版本，不同的语法图各有自己的规格 `<id>@<versions>.ebnf`（22 个；连同只有 Enterprise Developer 才有的 3 条语句 `ALLOCATE CURSOR`、`ASSOCIATE LOCATORS` 和 `CALL` 的格式 2，共 87 个规格）。
+
+各版本的差异：
+
+- 4.0 之前大多数语句没有 `AT`。
+- 2.1 到 2.3 的 `SET OPTION` 只有 `QUERYTIME`、`LOGINTIME`、`APPLICATION` 和 `HOST`，`FETCH` 没有指示变量，`ROLLBACK` 没有 `TO SAVEPOINT`。
+- `SET TRACELEVEL` 到 6.0 为止只到 4。
+- 2.2 和 2.3 的 `GET DIAGNOSTICS` 项目较少。
+- 2.1 到 2.3 把 `:host_integer` 叫作 `:row_count`，语法相同。
+- Visual COBOL 3.0 和 11.0 的英文页面没有日文页面中的 `DATASET`。
+
+由于没有任何东西告诉严格模式 OpenESQL 的版本，所有版本是同一级别：任何版本画出的都接受，需要本机代码所没有的东西的则报告：
+
+- 2.1 到 2.3 以及 Enterprise Developer 7.0 和 8.0 英文页面的 `EXEC ADO`（`BIND`、`GET` 和 `UNBIND CONNECTION`），属于 ADO.NET（Enterprise Developer 7.0 的 GUID-85E9CEC5）；
+- `DECLARE CURSOR` 和 `CLOSE` 的 `WITH RETURN`，只用于 SQL CLR 存储过程，即 .NET 程序（Enterprise Developer 7.0 到 10.0 和 Visual COBOL 12.0 英文页面的 HRDBRHESQL08 和 HRDBRHESQL05）。
+
+那里还画出了 `DECLARE CURSOR` 中用 `;` 分隔、为多个结果集而写的多个查询；语法只接受一个查询，因此拒绝（`HRDBRHESQL08a@7.0-10.0,12.0` 的 `known:`）。
 
 ### 其他预编译器的语句
 

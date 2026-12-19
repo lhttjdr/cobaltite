@@ -1,6 +1,6 @@
 id: HRDBRHESQL0Nc
 page: HRDBRHESQL0N QUERY ODBC, format 3
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 note: the example of the page writes TABLETYPE 'TABLE,VIEW' where the diagram has TYPE
 ---

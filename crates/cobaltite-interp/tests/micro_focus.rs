@@ -2743,33 +2743,41 @@ fn compiled_as_native_code() {
 /// HRRTRHRTCF0T, HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C); `setenv` sets an environment variable on UNIX, which maps
 /// a file (HRRTRHRTCF01S001); a wrong value stops the run with COBRT079 (HRERRHRERR1T), unless
 /// `cobconfig_error_report` is FALSE (HRRTRHRTCF04); a tuner which changes what is not done is refused unless it is
-/// set to its default (`mainframe_floating_point`, HRRTRHRTCF1I); one which changes only the speed or the memory takes
-/// any value (`default_cancel_mode`, HRRTRHRTCF0Y; `memory_strategy`, HRRTRHRTCF0O). Each file is read by a run of
-/// its own, which [`configuration_run`] is, as the configuration is read once when the run starts.
+/// set to its default (`arguments_are_initial`, HRRTRHRTCF0P); one which changes only the speed or the memory takes
+/// any value (`default_cancel_mode`, HRRTRHRTCF0Y; `memory_strategy`, HRRTRHRTCF0O). `mainframe_floating_point`
+/// TRUE asks for the hexadecimal floating point of IBM, which is refused, unless the environment variable
+/// MAINFRAME_FLOATING_POINT, which wins over it, is other than `true` (HRRTRHRTCF1I, HCOMCMFLTPRUNNING,
+/// HCOMCMFLTPS007). Each file is read by a run of its own, which [`configuration_run`] is, as the configuration is
+/// read once when the run starts.
 #[test]
 fn run_time_configuration() {
     let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-configuration", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mapped = dir.join("mapped");
-    let run = |text: &str| {
+    let run_with = |text: &str, floating: Option<&str>| {
         let file = dir.join("cobconfig");
         std::fs::write(&file, text).unwrap();
         let _ = std::fs::remove_file(&mapped);
         let _ = std::fs::remove_file(dir.join("CFGFILE"));
-        let out = std::process::Command::new(std::env::current_exe().unwrap())
+        let mut command = std::process::Command::new(std::env::current_exe().unwrap());
+        command
             .args(["--exact", "configuration_run", "--ignored", "--nocapture", "--test-threads=1"])
             .current_dir(&dir)
             .env("COBCONFIG", &file)
             .env_remove("COBDIR")
             .env_remove("dd_CFGFILE")
             .env_remove("CFGFILE")
-            .output()
-            .unwrap();
+            .env_remove("MAINFRAME_FLOATING_POINT");
+        if let Some(value) = floating {
+            command.env("MAINFRAME_FLOATING_POINT", value);
+        }
+        let out = command.output().unwrap();
         let text = String::from_utf8_lossy(&out.stdout).into_owned();
         let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.to_string());
         let written = if mapped.exists() { "mapped" } else if dir.join("CFGFILE").exists() { "CFGFILE" } else { "none" };
         (shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr))), written)
     };
+    let run = |text: &str| run_with(text, None);
     let date = "set current_year=2001\nset current_month=2\nset current_day=03\nset current_hour=4\nset current_minute=5\nset current_second=6\n";
     assert_eq!(run(date), ("20010203 040506 00".to_string(), "CFGFILE"));
     // A leading 0 makes the number octal (14.3 of cyconf): 010 is 8.
@@ -2781,8 +2789,15 @@ fn run_time_configuration() {
     assert_eq!(run("set cobconfig_error_report=FALSE\nset current_month=13\nset current_year=2001\nset current_day=3\n").0.get(..4), Some("2001"));
     assert_eq!(run("set mainframe_floating_point=FALSE\n").1, "CFGFILE");
     let refused = run("set mainframe_floating_point=TRUE\n").0;
-    assert!(refused.starts_with("not supported: the line \"set mainframe_floating_point=TRUE\""), "{refused}");
+    assert!(refused.starts_with("not supported: the run-time tuner mainframe_floating_point is TRUE"), "{refused}");
     assert!(refused.contains("HRRTRHRTCF1I"), "{refused}");
+    let refused = run("set arguments_are_initial=TRUE\n").0;
+    assert!(refused.starts_with("not supported: the line \"set arguments_are_initial=TRUE\""), "{refused}");
+    // MAINFRAME_FLOATING_POINT wins over the tuner (HRRTRHRTCF1I): any value other than true is IEEE (HCOMCMFLTPS007).
+    assert_eq!(run_with("set mainframe_floating_point=TRUE\n", Some("false")).1, "CFGFILE");
+    let refused = run_with("set mainframe_floating_point=FALSE\n", Some("true")).0;
+    assert!(refused.starts_with("not supported: the environment variable MAINFRAME_FLOATING_POINT is true"), "{refused}");
+    assert!(refused.contains("HCOMCMFLTPEVAR"), "{refused}");
     // One which changes only how CANCEL frees memory, which "プログラムの動作については ... 変わりはありません"
     // (default_cancel_mode, HRRTRHRTCF0Y), with any value which its page allows.
     assert_eq!(run("set default_cancel_mode=0\nset memory_strategy=0x80000001\n").1, "CFGFILE");
@@ -2849,6 +2864,93 @@ fn device_detection_run() {
                   01 A PIC X(3).\nPROCEDURE DIVISION.\nOPEN OUTPUT F WRITE A FROM 'dev' CLOSE F DISPLAY 'shown'.\n";
     let mut out = Vec::new();
     let shown = match run(&lowered_on(source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()) {
+        Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
+        Err(e) => e.to_string(),
+    };
+    println!("[[{shown}]]");
+}
+
+/// `command_line_accept` (HRRTRHRTCF0R) TRUE: the first ACCEPT behaves as ACCEPT FROM COMMAND-LINE and those after it
+/// of the same program read the input; a line sequential file on :CI: gets the command line at its first READ and
+/// the input after it (Passing the Command Line, Micro Focus COBOL for UNIX, MPE/iX 5.0). Where the pages do not
+/// agree it is refused: an ACCEPT of another program, a READ after an ACCEPT has taken the command line, and the other
+/// way. FALSE, the default, reads the input. Each case is a run of its own, [`command_line_accept_run`].
+#[test]
+fn command_line_accept() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-mf-{}-command-line", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |text: &str, case: &str| {
+        let file = dir.join("cobconfig");
+        std::fs::write(&file, text).unwrap();
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "command_line_accept_run", "--ignored", "--nocapture", "--test-threads=1"])
+            .current_dir(&dir)
+            .env("COBCONFIG", &file)
+            .env("COBALTITE_CASE", case)
+            .env_remove("COBDIR")
+            .env_remove("MAINFRAME_FLOATING_POINT")
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        let shown = text.split_once("[[").and_then(|(_, rest)| rest.split_once("]]")).map(|(s, _)| s.replace("\r\n", "\n"));
+        shown.unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr)))
+    };
+    let on = "set command_line_accept=TRUE\n";
+    assert_eq!(run("", "accept"), "in1  |in2");
+    assert_eq!(run("set command_line_accept=FALSE\n", "accept"), "in1  |in2");
+    assert_eq!(run(on, "accept"), "x y  |in1");
+    assert_eq!(run(on, "read"), "x y  |in1");
+    assert_eq!(run("", "read"), "in1  |in2");
+    for (case, why) in [
+        ("numeric", "takes only an alphanumeric item"),
+        ("called", "an ACCEPT of another program"),
+        ("read-accept", "an ACCEPT after a READ"),
+        ("accept-read", "a READ of the standard input after an ACCEPT"),
+    ] {
+        let refused = run(on, case);
+        assert!(refused.contains("not supported: with command_line_accept TRUE (HRRTRHRTCF0R)") && refused.contains(why), "{case}: {refused}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The run of [`command_line_accept`], with the arguments `x` and `y` and the input `in1`, `in2`: between `[[` and
+/// `]]` what the program displays, or the error which stops it.
+#[test]
+#[ignore]
+fn command_line_accept_run() {
+    let case = std::env::var("COBALTITE_CASE").unwrap();
+    let procedure = match case.as_str() {
+        "accept" => "ACCEPT A ACCEPT B",
+        "read" => "OPEN INPUT F READ F INTO A READ F INTO B CLOSE F",
+        "numeric" => "ACCEPT N",
+        "called" => "ACCEPT A CALL 'U'",
+        "read-accept" => "OPEN INPUT F READ F INTO A ACCEPT B",
+        "accept-read" => "ACCEPT A OPEN INPUT F READ F INTO B",
+        _ => unreachable!("{case}"),
+    };
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO ':CI:' ORGANIZATION LINE SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(5).\n\
+         WORKING-STORAGE SECTION.\n01 A PIC X(5).\n01 B PIC X(5).\n01 N PIC 9(3).\nPROCEDURE DIVISION.\n{procedure}\n\
+         DISPLAY A '|' B.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 C PIC X(5).\nPROCEDURE DIVISION.\nACCEPT C.\nEND PROGRAM U.\nEND PROGRAM T.\n"
+    );
+    let programs = lowered_on(&source, Some(cobaltite_rules::Platform::Unix)).unwrap();
+    let (mut out, mut errors) = (Vec::new(), Vec::new());
+    let mut input = "in1\nin2\n".as_bytes();
+    let world = cobaltite_interp::World {
+        input: &mut input,
+        out: &mut out,
+        errors: &mut errors,
+        now: &cobaltite_interp::now,
+        switches: Vec::new(),
+        arguments: vec!["x".into(), "y".into()],
+        debugging: false,
+        mcs: None,
+        described: None,
+        terminal: None,
+    };
+    let shown = match cobaltite_interp::run_in(&programs, world) {
         Ok(_) => String::from_utf8(out).unwrap().trim_end().to_string(),
         Err(e) => e.to_string(),
     };

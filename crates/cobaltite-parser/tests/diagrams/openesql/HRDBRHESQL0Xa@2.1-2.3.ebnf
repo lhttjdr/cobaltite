@@ -1,0 +1,7 @@
+id: HRDBRHESQL0Xa
+page: HRDBRHESQL0X SET OPTION, of Enterprise Developer 2.1 to 2.3
+versions: 2.1-2.3
+place: procedure
+note: QUERYTIME, LOGINTIME, APPLICATION and HOST only; DATE to DETECTDATE, and `=` between an option and its value, come in 3.0
+---
+EXEC SQL SET OPTION { QUERYTIME | LOGINTIME | APPLICATION | HOST } value END-EXEC

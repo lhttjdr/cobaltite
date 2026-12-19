@@ -1,0 +1,7 @@
+id: HRDBRHESQL0Ra
+page: HRDBRHESQL0R ROLLBACK, of Enterprise Developer 2.1 to 2.3
+versions: 2.1-2.3
+place: procedure
+note: without AT and TO SAVEPOINT. WORK is drawn on the main line, but the example of the page is `EXEC SQL ROLLBACK END-EXEC`, so the three are optional, as in the later pages
+---
+EXEC SQL ROLLBACK [ WORK | TRAN | TRANSACTION ] [ RELEASE ] END-EXEC

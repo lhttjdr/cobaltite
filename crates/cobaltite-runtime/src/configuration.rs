@@ -8,11 +8,12 @@
 //!
 //! Of the 53 tuners of 11.0 (ランタイム チューナーのリスト, HRRTRHRTCF02), those which tell what the run gives are
 //! done: `cobconfig_error_report`, `environment_mapper`, the date and the time (`current_year` to `current_second`,
-//! `datewarp_dynamic`, `timewarp_dynamic`), `device_name_detection`, `filename_quote_char` and `filename_escape_char`.
-//! Of the other 40, 27 change only the speed, the memory, traces, dumps, a debugger or what is outside the program,
-//! and take any value which their pages allow; `core_on_error` takes those which do not end the process with the files
-//! open; 12 are taken only with their defaults, as their pages leave open what another value gives, or it is not done
-//! (see [`OTHERS`]).
+//! `datewarp_dynamic`, `timewarp_dynamic`), `device_name_detection`, `filename_quote_char`, `filename_escape_char`,
+//! `command_line_accept` (see [`FirstInput`]) and `mainframe_floating_point`, with the environment variable
+//! MAINFRAME_FLOATING_POINT which wins over it (see [`floating_point`]). Of the other 38, 27 change only the speed,
+//! the memory, traces, dumps, a debugger or what is outside the program, and take any value which their pages allow;
+//! `core_on_error` takes those which do not end the process with the files open; 10 are taken only with their
+//! defaults, as their pages leave open what another value gives, or it is not done (see [`OTHERS`]).
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -33,11 +34,15 @@ pub struct Configuration {
     pub environment: Vec<(String, String)>,
     /// `device_name_detection` (HRRTRHRTCF1S): names of devices are devices, see [`crate::files::micro_focus_device`].
     pub device_names: bool,
+    /// `mainframe_floating_point` (HRRTRHRTCF1I), which MAINFRAME_FLOATING_POINT overrides: see [`floating_point`].
+    /// `command_line_accept` (HRRTRHRTCF0R): see [`FirstInput`].
+    pub command_line_accept: bool,
+    pub mainframe_floats: bool,
 }
 
 impl Default for Configuration {
     fn default() -> Configuration {
-        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), device_names: true }
+        Configuration { mapper: false, quote: '"', escape: None, warp: Warp::default(), environment: Vec::new(), device_names: true, mainframe_floats: false, command_line_accept: false }
     }
 }
 
@@ -186,7 +191,6 @@ const OTHERS: &[(&str, &str, Taken)] = &[
     ("acu_library", "GUID-DD639017", Taken::Default(Default_::Boolean(false), "the values which aculibs then gives F-ERRNO and the other external items come from filesys.def and the file system, which no page lists")),
     ("ansi_input_mode", "HRRTRHRTCF03", Taken::Default(Default_::Boolean(false), "which characters the ANSI and the OEM character sets have depends on the code pages of Windows, which the page does not name")),
     ("arguments_are_initial", "HRRTRHRTCF0P", Taken::Default(Default_::Boolean(false), "it tells apart a run by a trigger (run, cobrun) and one by an executable, and a run here is neither")),
-    ("command_line_accept", "HRRTRHRTCF0R", Taken::Default(Default_::Boolean(false), "the page does not tell what text of the command line the first ACCEPT gets, nor how a READ of a record from STDIN takes it")),
     ("command_line_linkage", "HRRTRHRTCF05", Taken::Default(Default_::BooleanOn(false, true), "it works only in a linked executable, and the page does not tell what a run which is not one gets; the directive COMMAND-LINE-LINKAGE is done")),
     ("core_filename", "HRRTRHRTCF1U", Taken::Any(Value::Text)),
     // 1 and 2 (and 129, 130) end the process at once, without the run-time system closing the files: "データ ファイ
@@ -207,7 +211,6 @@ const OTHERS: &[(&str, &str, Taken)] = &[
     ("keisen_white", "GUID-16C13212", Taken::Any(Value::Boolean)),
     // How the locks are put in the files, for other processes; only with FILEMAXSIZE=4.
     ("lock_mode", "HRRTRHRTCF0C", Taken::Any(Value::Number(0, 3))),
-    ("mainframe_floating_point", "HRRTRHRTCF1I", Taken::Default(Default_::Boolean(false), "COMP-1 and COMP-2 are binary or hexadecimal by the rules when the program is lowered, and the environment variable MAINFRAME_FLOATING_POINT, which wins over the tuner, is not read either")),
     ("memory_free_check_size", "HRRTRHRTCF0N", Taken::Any(Value::Number(0, i64::MAX))),
     ("memory_strategy", "HRRTRHRTCF0O", Taken::Any(Value::MemoryStrategy)),
     ("mfpm_access_cancelled_data", "HRRTRHRTCF1J", Taken::Any(Value::Boolean)),
@@ -249,6 +252,7 @@ fn memory_strategy(n: i64) -> Option<bool> {
 /// The tuners which are done, each with its page.
 const DONE: &[(&str, &str)] = &[
     ("cobconfig_error_report", "HRRTRHRTCF04"),
+    ("command_line_accept", "HRRTRHRTCF0R"),
     ("current_day", "HRRTRHRTCF0T"),
     ("current_hour", "HRRTRHRTCF1A"),
     ("current_minute", "HRRTRHRTCF1B"),
@@ -260,6 +264,7 @@ const DONE: &[(&str, &str)] = &[
     ("environment_mapper", "HRRTRHRTCF06"),
     ("filename_escape_char", "HRRTRHRTCF12"),
     ("filename_quote_char", "HRRTRHRTCF11"),
+    ("mainframe_floating_point", "HRRTRHRTCF1I"),
     ("timewarp_dynamic", "HRRTRHRTCF1N"),
 ];
 
@@ -423,6 +428,8 @@ fn parse_line(line: &str, windows: Option<bool>, c: &mut Configuration, warp: &m
     match tuner {
         "cobconfig_error_report" => *reports = flag(value)?,
         "device_name_detection" => c.device_names = flag(value)?,
+        "command_line_accept" => c.command_line_accept = flag(value)?,
+        "mainframe_floating_point" => c.mainframe_floats = flag(value)?,
         "environment_mapper" => {
             c.mapper = flag(value)?;
             // "The External File Mapper is not available on UNIX systems" (fhname of Object COBOL 4.1, 2.2.3.2); MFEXTMAP
@@ -532,10 +539,46 @@ pub fn load(
     read: &dyn Fn(&Path) -> std::io::Result<String>,
     now: Now,
 ) -> Result<Configuration, String> {
-    let Some((path, text)) = file(windows, found, read)? else { return Ok(Configuration::default()) };
+    let Some((path, text)) = file(windows, found, read)? else {
+        let c = Configuration::default();
+        floating_point(&c, found)?;
+        return Ok(c);
+    };
     let mut c = parse(&text, &path, windows)?;
     c.warp = c.warp.started(now)?;
+    floating_point(&c, found)?;
     Ok(c)
+}
+
+/// The format of COMP-1 and COMP-2: IEEE, which the rules of Micro Focus give them when the program is lowered
+/// (NONATIVE-FLOATING-POINT, the default, HRCDRHCDIRBD), unless the environment variable MAINFRAME_FLOATING_POINT, or
+/// without it the tuner `mainframe_floating_point`, asks for the hexadecimal format of IBM ("環境変数の設定はチューナ
+/// ーの設定よりも優先されます", HRRTRHRTCF1I; HCOMCMFLTPRUNNING). The variable is `true` for that, and any other value
+/// is IEEE ("MAINFRAME_FLOATING_POINT を「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります",
+/// HCOMCMFLTPS007; HCOMCMFLTPS006; cyaenv of Server Express 4.0 SP2); what `setenv` of the file sets wins over the
+/// environment (HRRTRHRTCF01). The hexadecimal format is refused: the pages give its range (HCOMCMFLTPS010) and that
+/// the results are "IBMメインフレームと互換性のある" (cyaenv), but not how the run computes with it, nor what DISPLAY
+/// shows of such an item, and here the format is fixed when the program is lowered.
+fn floating_point(c: &Configuration, found: &dyn Fn(&str) -> Option<std::ffi::OsString>) -> Result<(), String> {
+    const NAME: &str = "MAINFRAME_FLOATING_POINT";
+    let why = "COMP-1 and COMP-2 would be in the hexadecimal format of IBM, and no page tells how the run computes with \
+               them then, nor what DISPLAY shows of them (HCOMCMFLTPEVAR, HCOMCMFLTPS010, cyaenv of Server Express 4.0 \
+               SP2)";
+    let set = c.environment.iter().rev().find(|(n, _)| n == NAME).map(|(_, v)| v.clone()).or_else(|| found(NAME).map(|v| v.to_string_lossy().into_owned()));
+    match set.as_deref() {
+        Some("true") => Err(format!("not supported: the environment variable {NAME} is true: {why}")),
+        Some(v) if v.trim().eq_ignore_ascii_case("true") => Err(format!(
+            "not supported: the environment variable {NAME} is {v:?}, and the pages tell only that true gives the \
+             hexadecimal format and that any other value is false (HCOMCMFLTPS006, HCOMCMFLTPS007), not whether \
+             other letters or spaces make another value"
+        )),
+        Some(_) => Ok(()),
+        None if c.mainframe_floats => Err(format!(
+            "not supported: the run-time tuner mainframe_floating_point is TRUE, and {NAME}, which would win over it, is \
+             not set (HRRTRHRTCF1I): {why}"
+        )),
+        None => Ok(()),
+    }
 }
 
 static STARTED: OnceLock<Configuration> = OnceLock::new();
@@ -559,6 +602,84 @@ pub fn start(windows: Option<bool>) -> Result<(), String> {
 /// The configuration which the run started with, or that without a file.
 pub fn current() -> Configuration {
     STARTED.get().cloned().unwrap_or_default()
+}
+
+/// What takes the command line with `command_line_accept` TRUE (HRRTRHRTCF0R).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Taker {
+    /// ACCEPT from the console, the standard input, by this program of the run.
+    Accept { program: usize },
+    /// READ of this file, in this opening of it, on the standard input.
+    Read { file: usize, opening: u64 },
+}
+
+/// `command_line_accept` (HRRTRHRTCF0R; command_line_accept in 14.4 of cyconf, Server Express 4.0 SP2): with TRUE
+/// "最初の ACCEPT または READ from STDIN で、コマンド ラインからの入力が受け取られます", and those after it the input
+/// (Server Express 4.0 SP2 adds that programs which convert3 or convert5 made want it). How is told by Passing the Command Line of the COBOL User Guide of Micro Focus COBOL for UNIX (MPE/iX
+/// 5.0): "The first ACCEPT data-name [FROM CONSOLE] executed in a program behaves in the same way as ACCEPT data-name
+/// FROM COMMAND-LINE. Subsequent ACCEPT...FROM CONSOLE statements read the standard input. A LINE SEQUENTIAL file
+/// named :CI: or stdin reads standard input, except for the first read, which returns the command line into the input
+/// buffer." The pages agree on the first which takes it, and on those after it of the same program or the same
+/// opening of the file, which read the input. They do not agree, or do not tell, when an ACCEPT of another program,
+/// or a READ, comes after an ACCEPT has taken it, or an ACCEPT or a READ of another opening after a READ: "executed in
+/// a program" and "the first read" of the file give the command line again, "最初の ACCEPT または READ from STDIN" of
+/// 11.0 does not. Those are refused, as is the first READ of a file on the standard input which is not line
+/// sequential, of which only line sequential files are told.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FirstInput {
+    taken: Option<Taker>,
+}
+
+impl FirstInput {
+    /// Whether the run started with `command_line_accept` TRUE.
+    pub fn is_on() -> bool {
+        STARTED.get().is_some_and(|c| c.command_line_accept)
+    }
+
+    /// Whether `who`, which would read the standard input, takes the command line in its place, with the tuner `on`.
+    /// `lines`: a READ is of a line sequential file.
+    pub fn takes_command_line(&mut self, on: bool, who: Taker, lines: bool) -> Result<bool, String> {
+        if !on {
+            return Ok(false);
+        }
+        let refused = |why: &str| {
+            Err(format!(
+                "not supported: with command_line_accept TRUE (HRRTRHRTCF0R), {why}, and the pages do not agree on whether \
+                 it gets the command line or the standard input (\"executed in a program\", \"the first read\" in \
+                 Passing the Command Line of Micro Focus COBOL for UNIX, MPE/iX 5.0; \"最初の ACCEPT または READ from STDIN\" in \
+                 HRRTRHRTCF0R)"
+            ))
+        };
+        match (self.taken, who) {
+            (None, Taker::Read { .. }) if !lines => Err(
+                "not supported: with command_line_accept TRUE (HRRTRHRTCF0R), the first READ of a file on the standard \
+                 input which is not line sequential: the pages tell only of one which is (Passing the Command Line of \
+                 Micro Focus COBOL for UNIX, MPE/iX 5.0)"
+                    .into(),
+            ),
+            (None, _) => {
+                self.taken = Some(who);
+                Ok(true)
+            }
+            (Some(taken), _) if taken == who => Ok(false),
+            (Some(Taker::Accept { .. }), Taker::Accept { .. }) => refused("an ACCEPT of another program than that whose ACCEPT took the command line"),
+            (Some(Taker::Accept { .. }), Taker::Read { .. }) => refused("a READ of the standard input after an ACCEPT took the command line"),
+            (Some(Taker::Read { .. }), Taker::Accept { .. }) => refused("an ACCEPT after a READ of the standard input took the command line"),
+            (Some(Taker::Read { .. }), Taker::Read { .. }) => {
+                refused("a READ of the standard input by another file, or another opening of it, than that whose READ took the command line")
+            }
+        }
+    }
+}
+
+/// The first ACCEPT with `command_line_accept` TRUE "behaves in the same way as ACCEPT data-name FROM COMMAND-LINE"
+/// (Passing the Command Line, Micro Focus COBOL for UNIX, MPE/iX 5.0), which takes only an alphanumeric item: why
+/// one into `name`, which is not, is refused.
+pub fn not_alphanumeric(name: &str) -> String {
+    format!(
+        "not supported: with command_line_accept TRUE (HRRTRHRTCF0R) the first ACCEPT behaves as ACCEPT FROM COMMAND-LINE, \
+         which takes only an alphanumeric item, and {name} is not one"
+    )
 }
 
 /// The warp of the date and the time of the run, if it has started with one.
@@ -628,8 +749,8 @@ mod tests {
         assert!(refused("set command_line_linkage=TRUE", Some(true)));
         assert!(ok("set strict_file_locking=TRUE"));
         for tuner in [
-            "acu_library=TRUE", "ansi_input_mode=TRUE", "arguments_are_initial=TRUE", "command_line_accept=TRUE", "entry_point_mapper=TRUE",
-            "error_on_duplicate_entry_point=TRUE", "intra_process_record_locking=FALSE", "mainframe_floating_point=TRUE", "screen_cols=80",
+            "acu_library=TRUE", "ansi_input_mode=TRUE", "arguments_are_initial=TRUE", "entry_point_mapper=TRUE",
+            "error_on_duplicate_entry_point=TRUE", "intra_process_record_locking=FALSE", "screen_cols=80",
             "screen_lines=25", "strict_file_locking=FALSE",
         ] {
             assert!(refused(&format!("set {tuner}"), unix), "{tuner}");
@@ -652,6 +773,79 @@ mod tests {
         assert!(refused("set environment_mapper=TRUE", None));
         assert!(parse("set environment_mapper=TRUE", p, Some(true)).is_ok_and(|c| c.mapper));
         assert!(refused("set Environment_Mapper=TRUE", Some(true)));
+    }
+
+    /// command_line_accept (HRRTRHRTCF0R): the first ACCEPT or READ from the standard input takes the command line,
+    /// those after it of the same program or opening the input (Passing the Command Line, Micro Focus COBOL for UNIX,
+    /// MPE/iX 5.0); where the pages do not agree, refused.
+    #[test]
+    fn command_line_accept() {
+        assert!(parse("set command_line_accept=TRUE", Path::new("c"), Some(false)).is_ok_and(|c| c.command_line_accept));
+        assert!(!Configuration::default().command_line_accept);
+        let (a, b) = (Taker::Accept { program: 0 }, Taker::Accept { program: 1 });
+        let (r, r2, s) = (Taker::Read { file: 0, opening: 1 }, Taker::Read { file: 0, opening: 2 }, Taker::Read { file: 1, opening: 1 });
+        let refused = |r: Result<bool, String>| matches!(r, Err(e) if e.starts_with("not supported") && e.contains("HRRTRHRTCF0R"));
+        // FALSE, the default: the input.
+        let mut first = FirstInput::default();
+        assert_eq!(first.takes_command_line(false, a, false), Ok(false));
+        assert_eq!(first.takes_command_line(false, r, false), Ok(false));
+        // The first ACCEPT, then those of the same program.
+        let mut first = FirstInput::default();
+        assert_eq!(first.takes_command_line(true, a, false), Ok(true));
+        assert_eq!(first.takes_command_line(true, a, false), Ok(false));
+        assert!(refused(first.takes_command_line(true, b, false)));
+        assert!(refused(first.takes_command_line(true, r, true)));
+        // The first READ of a line sequential file, then those of the same opening.
+        let mut first = FirstInput::default();
+        assert_eq!(first.takes_command_line(true, r, true), Ok(true));
+        assert_eq!(first.takes_command_line(true, r, true), Ok(false));
+        assert!(refused(first.takes_command_line(true, r2, true)));
+        assert!(refused(first.takes_command_line(true, s, true)));
+        assert!(refused(first.takes_command_line(true, a, false)));
+        // A file which is not line sequential.
+        assert!(refused(FirstInput::default().takes_command_line(true, r, false)));
+    }
+
+    /// mainframe_floating_point (HRRTRHRTCF1I) and the environment variable MAINFRAME_FLOATING_POINT, which wins over it
+    /// (HRRTRHRTCF1I, HCOMCMFLTPRUNNING): `true` asks for the hexadecimal format of IBM, which is refused, as no page
+    /// tells how the run computes with it (HCOMCMFLTPEVAR, HCOMCMFLTPS010); any other value is IEEE (HCOMCMFLTPS006,
+    /// HCOMCMFLTPS007), which the rules of Micro Focus give (HRCDRHCDIRBD); `setenv` of the file wins over the
+    /// environment (HRRTRHRTCF01).
+    #[test]
+    fn mainframe_floating_point() {
+        let read = |p: &Path| match p.to_str() {
+            Some("on") => Ok("set mainframe_floating_point=TRUE".to_string()),
+            Some("off") => Ok("set mainframe_floating_point=FALSE".to_string()),
+            Some("setenv") => Ok("set mainframe_floating_point=TRUE\nsetenv MAINFRAME_FLOATING_POINT false".to_string()),
+            Some("setenv-true") => Ok("setenv MAINFRAME_FLOATING_POINT true".to_string()),
+            _ => Err(std::io::Error::from(std::io::ErrorKind::NotFound)),
+        };
+        let run = |file: Option<&'static str>, variable: Option<&'static str>| {
+            let found = move |n: &str| match n {
+                "COBCONFIG" => file.map(Into::into),
+                "MAINFRAME_FLOATING_POINT" => variable.map(Into::into),
+                _ => None,
+            };
+            load(Some(false), &found, &read, at(2026, 12, 19, 10, 0, 0))
+        };
+        let refused = |r: Result<Configuration, String>, page: &str| matches!(r, Err(e) if e.starts_with("not supported") && e.contains(page));
+        assert!(parse("set mainframe_floating_point=TRUE", Path::new("c"), Some(false)).is_ok_and(|c| c.mainframe_floats));
+        // The defaults: FALSE, and no variable.
+        assert!(run(None, None).is_ok_and(|c| !c.mainframe_floats));
+        assert!(run(Some("off"), None).is_ok());
+        // The tuner TRUE, with no variable to win over it.
+        assert!(refused(run(Some("on"), None), "HRRTRHRTCF1I"));
+        // The variable wins over the tuner, either way.
+        assert!(run(Some("on"), Some("false")).is_ok());
+        assert!(run(Some("on"), Some("no")).is_ok());
+        assert!(refused(run(Some("off"), Some("true")), "HCOMCMFLTPEVAR"));
+        assert!(refused(run(None, Some("true")), "HCOMCMFLTPS010"));
+        // true in other letters: no page tells whether it is true.
+        assert!(refused(run(None, Some("TRUE")), "HCOMCMFLTPS007"));
+        assert!(refused(run(None, Some("True")), "HCOMCMFLTPS006"));
+        // setenv of the file wins over the environment.
+        assert!(run(Some("setenv"), Some("true")).is_ok());
+        assert!(refused(run(Some("setenv-true"), Some("false")), "HCOMCMFLTPEVAR"));
     }
 
     /// COBCONFIG, or else $COBDIR/etc/cobconfig on UNIX (14.2 of cyconf) and $COBDIR\cobopt.cfg on Windows (3.5.3 of

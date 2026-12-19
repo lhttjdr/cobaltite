@@ -217,6 +217,151 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
     }
 }
 
+/// What a node of a block of PL/SQL is, if it came after `at`: of what it has, that which came
+/// first after it. By the "What's New" of each book, and its first page in the book of its release:
+/// the PL/SQL User's Guide and Reference to 10.2, the PL/SQL Language Reference from 11.1. What
+/// cannot be told from what came before is not reported: `typemark(expr)` and `typemark()` of 21
+/// are calls, a single expression after IN of 20 is a cursor or an expression.
+fn later_plsql(node: &Rc<Tree>, at: usize) -> Option<Later> {
+    let mut all: Vec<Later> = Vec::new();
+    let mut add = |what, since, page| all.push(Later { what, since, page });
+    let text = node.program_text().trim().to_uppercase();
+    let first = text.split(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or_default().to_string();
+    match node.name()? {
+        "plsqlExecuteImmediate" => {
+            add("EXECUTE IMMEDIATE", "8.1.5", "11-58 of the PL/SQL User's Guide and Reference 8.1.5");
+            if has_word(node, &["RETURNING", "RETURN"]) {
+                add("RETURNING INTO of EXECUTE IMMEDIATE", "8.1.6", "11-61 of the PL/SQL User's Guide and Reference 8.1.6, not in the diagram on 11-58 of 8.1.5");
+            }
+            if has_descendant(node, &["bulkCollect"]) {
+                add("BULK COLLECT of EXECUTE IMMEDIATE", "9.0", "\"Using Bulk Dynamic SQL\", 11-12 of the PL/SQL User's Guide and Reference 9.0.1");
+            }
+        }
+        "plsqlOpenFor" if node.children().iter().any(|c| c.is_node_named("plsqlDynamicText")) => {
+            add("OPEN ... FOR a dynamic string", "8.1.5", "10-5 and 11-119 of the PL/SQL User's Guide and Reference 8.1.5")
+        }
+        "plsqlForall" => {
+            add("FORALL", "8.1.5", "4-32 of the PL/SQL User's Guide and Reference 8.1.5");
+            if has_word(node, &["SAVE"]) {
+                add("SAVE EXCEPTIONS", "9.0", "5-38 of the PL/SQL User's Guide and Reference 9.0.1");
+            }
+            if has_word(node, &["INDICES", "VALUES"]) {
+                add("INDICES OF and VALUES OF of FORALL", "10.1", "11-8 of the PL/SQL User's Guide and Reference 10.1");
+            }
+        }
+        "bulkCollect" => add("BULK COLLECT", "8.1.5", "4-34 of the PL/SQL User's Guide and Reference 8.1.5"),
+        "bulkRowcount" => add("SQL%BULK_ROWCOUNT", "8.1.5", "4-36 of the PL/SQL User's Guide and Reference 8.1.5"),
+        "plsqlParameter" if has_word(node, &["NOCOPY"]) => {
+            add("NOCOPY", "8.1.5", "5-63 of the PL/SQL User's Guide and Reference 8.1.5")
+        }
+        "autonomousTransaction" => {
+            add("PRAGMA AUTONOMOUS_TRANSACTION", "8.1.5", "5-53 of the PL/SQL User's Guide and Reference 8.1.5")
+        }
+        "plsqlFetch" if has_word(node, &["LIMIT"]) => add("LIMIT of FETCH", "8.1.6", "4-39 of the PL/SQL User's Guide and Reference 8.1.6"),
+        "deterministic" => add("DETERMINISTIC", "8.1.6", "7-6 of the PL/SQL User's Guide and Reference 8.1.6"),
+        "plsqlCase" | "plsqlCaseExpression" => {
+            if node.is_node_named("plsqlCase") {
+                add("the CASE statement", "9.0", "4-5 and 13-18 of the PL/SQL User's Guide and Reference 9.0.1");
+            } else {
+                add("CASE expressions", "9.0", "2-31 of the PL/SQL User's Guide and Reference 9.0.1");
+            }
+            let values = node.children().into_iter().filter(|c| c.is_node_named("plsqlSelectorValue")).collect::<Vec<_>>();
+            let whens = node.children().iter().filter(|c| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("WHEN"))).count();
+            if values.len() > whens || values.iter().any(|v| v.children().iter().any(|c| c.is_node_named("danglingPredicate"))) {
+                add("lists of values and dangling predicates after WHEN", "23", "\"Extended CASE Controls\", 1-4, and 3-44 of the PL/SQL Language Reference 23");
+            }
+        }
+        "plsqlDatatype" if first == "TIMESTAMP" || first == "INTERVAL" => {
+            add("TIMESTAMP and INTERVAL", "9.0", "\"Datetime and Interval Types\", 3-15 of the PL/SQL User's Guide and Reference 9.0.1")
+        }
+        "plsqlDatatype" if first == "BINARY_FLOAT" || first == "BINARY_DOUBLE" => {
+            add("BINARY_FLOAT and BINARY_DOUBLE", "10.1", "3-3 of the PL/SQL User's Guide and Reference 10.1")
+        }
+        "plsqlDatatype" if matches!(first.as_str(), "SIMPLE_INTEGER" | "SIMPLE_FLOAT" | "SIMPLE_DOUBLE") => {
+            add("SIMPLE_INTEGER, SIMPLE_FLOAT and SIMPLE_DOUBLE", "11.1", "3-3 of the PL/SQL Language Reference 11.1")
+        }
+        "plsqlScalarType" if size_in_char_or_byte(&text) => {
+            add("CHAR and BYTE after the size", "9.0", "3-5 and 3-9 of the PL/SQL User's Guide and Reference 9.0.1")
+        }
+        "plsqlLiteral" if matches!(first.as_str(), "DATE" | "TIMESTAMP" | "INTERVAL") && text.len() > first.len() => {
+            add("the literals of dates, timestamps and intervals", "9.0", "\"Datetime Literals\", 2-9 of the PL/SQL User's Guide and Reference 9.0.1")
+        }
+        "plsqlNumber" if text.ends_with(['F', 'D']) => {
+            add("the literals of BINARY_FLOAT and BINARY_DOUBLE, as 2.07f", "10.1", "3-3 of the PL/SQL User's Guide and Reference 10.1")
+        }
+        "plsqlSpecialFunction" if first == "EXTRACT" => add("EXTRACT", "9.0", "3-21 of the PL/SQL User's Guide and Reference 9.0.1"),
+        "plsqlSpecialFunction" if first == "TREAT" => {
+            add("TREAT", "9.2", "\"TREAT function for object types\", \"What's New\" of the PL/SQL User's Guide and Reference 9.2, p. xxxi")
+        }
+        "plsqlPipeRow" => add("PIPE ROW", "9.0", "8-35 of the PL/SQL User's Guide and Reference 9.0.1"),
+        "bulkExceptions" => add("SQL%BULK_EXCEPTIONS", "9.0", "5-38 of the PL/SQL User's Guide and Reference 9.0.1"),
+        "mergeStatement" => add("MERGE in a block of PL/SQL", "9.0", "\"MERGE Statement\", 13-117 of the PL/SQL User's Guide and Reference 9.0.1"),
+        "plsqlAssocArrayType" => {
+            let by = node.children().into_iter().filter(|c| c.is_node_named("plsqlDatatype")).last();
+            if by.is_some_and(|b| !b.program_text().trim().eq_ignore_ascii_case("BINARY_INTEGER")) {
+                add("INDEX BY PLS_INTEGER and VARCHAR2", "9.2", "5-4 and 5-8 of the PL/SQL User's Guide and Reference 9.2");
+            }
+        }
+        "plsqlComparisonTail" if has_word(node, &["EMPTY", "SET", "MEMBER", "SUBMULTISET"]) => {
+            add("IS EMPTY, IS A SET, MEMBER OF and SUBMULTISET", "10.1", "\"Comparing Collections\", 5-16 of the PL/SQL User's Guide and Reference 10.1")
+        }
+        "plsqlContinue" => add("CONTINUE", "11.1", "13-31 of the PL/SQL Language Reference 11.1"),
+        "inline" => add("PRAGMA INLINE", "11.1", "13-73 of the PL/SQL Language Reference 11.1"),
+        "udf" => add("PRAGMA UDF", "12.1", "13-115 of the PL/SQL Language Reference 12.1"),
+        "coverage" => add("PRAGMA COVERAGE", "12.2", "13-46 of the PL/SQL Language Reference 12.2"),
+        "named" if !is_name(&node.children().into_iter().find(|c| c.is_node()).map(|c| c.program_text()).unwrap_or_default()) => {
+            add("indexed choices of qualified expressions, as v(1 => x)", "18", "indexed_choice_list ::=, 5-18 of the PL/SQL Language Reference 18")
+        }
+        "iteratorChoice" => {
+            add("iterator choices of qualified expressions", "20", "\"PL/SQL Qualified Expressions Enhancements\", 1.1.2 of the PL/SQL Language Reference 20")
+        }
+        "plsqlIterator" if extended_iterator(node) => add(
+            "the extended iterators of FOR",
+            "20",
+            "\"PL/SQL Extended Iterators\", 1.1.1 of the PL/SQL Language Reference 20, p. 1-1; the same diagrams in 21",
+        ),
+        "others" => add("OTHERS => of qualified expressions", "21", "others_choice ::=, 6-18 and 14-144 of the PL/SQL Language Reference 21"),
+        _ => {}
+    }
+    all.into_iter().find(|l| index(l.since) > at)
+}
+
+/// Whether one of the nodes is in the node.
+fn has_descendant(node: &Rc<Tree>, names: &[&str]) -> bool {
+    node.children().iter().any(|c| c.is_node() && (names.iter().any(|n| c.is_node_named(n)) || has_descendant(c, names)))
+}
+
+/// Whether the size of a type is in characters or bytes, as VARCHAR2(10 CHAR).
+fn size_in_char_or_byte(text: &str) -> bool {
+    text.split_once('(').is_some_and(|(_, size)| {
+        let mut words = size.split_whitespace();
+        words.next().is_some_and(|n| n == "*" || n.chars().all(|c| c.is_ascii_digit()))
+            && words.next().is_some_and(|w| matches!(w.trim_end_matches([')', ',']), "CHAR" | "BYTE"))
+    })
+}
+
+/// Whether a text is a name, which a named argument of a call has before =>.
+fn is_name(text: &str) -> bool {
+    let text = text.trim();
+    (text.starts_with('"') && text.ends_with('"') && text.len() > 1)
+        || text.chars().next().is_some_and(|c| c.is_alphabetic())
+            && text.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '$' | '#'))
+}
+
+/// Whether FOR has what came with 20: two iterands, MUTABLE, IMMUTABLE or a type of an iterand,
+/// more than one control, BY, REPEAT, VALUES OF, INDICES OF, PAIRS OF, a dynamic query, WHILE and WHEN.
+fn extended_iterator(node: &Rc<Tree>) -> bool {
+    let children = node.children();
+    let iterands = children.iter().filter(|c| c.is_node_named("plsqlIterand")).collect::<Vec<_>>();
+    let controls = children.iter().filter(|c| c.is_node_named("plsqlIterationControl")).collect::<Vec<_>>();
+    iterands.len() > 1
+        || iterands.iter().any(|i| i.children().iter().any(|c| c.is_node() && !c.is_node_named("identifier")))
+        || controls.len() > 1
+        || controls.iter().any(|c| {
+            has_descendant(c, &["by", "repeat", "valuesOf", "indicesOf", "pairsOf", "whileClause", "whenClause", "plsqlDynamicSql"])
+        })
+}
+
 /// What a node of the SQL of a program is, if a release before the latest was the last to have it:
 /// what it is, that release, and where the manuals say so.
 fn gone_sql(node: &Rc<Tree>) -> Option<Later> {
@@ -421,6 +566,7 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
             continue;
         }
         let later = if in_sql { later_sql(&node) } else { None };
+        let later = later.or_else(|| if in_plsql { later_plsql(&node, at) } else { None });
         let later = later.or_else(|| {
             node.is_node_named("usageOperand").then(|| later_usage(&node.program_text().trim().to_uppercase())).flatten()
         });

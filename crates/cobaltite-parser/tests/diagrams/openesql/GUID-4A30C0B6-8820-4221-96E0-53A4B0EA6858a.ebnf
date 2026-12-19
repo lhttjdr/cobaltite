@@ -1,6 +1,6 @@
 id: GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a
 page: GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858 GET DIAGNOSTICS
-versions: 11.0
+versions: 3.0-12.0
 place: procedure
 note: the diagram has DB2_ROW_NUMER, which the parameters of the page name DB2_ROW_NUMBER; hvar2 is drawn only before DB2_RETURNED_SQLCODE, as the left end of the branches of the items of a condition
 flagged: EXEC SQL GET DIAGNOSTICS END-EXEC | the page has an item

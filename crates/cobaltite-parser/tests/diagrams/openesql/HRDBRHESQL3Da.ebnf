@@ -1,6 +1,6 @@
 id: HRDBRHESQL3Da
 page: HRDBRHESQL3D GET CONNECTION
-versions: 11.0
+versions: 3.0-12.0
 place: procedure
 note: drawn in a plain pre, not in a railroad block
 ---

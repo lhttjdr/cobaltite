@@ -151,6 +151,8 @@ pub struct Ctx {
     /// them and to the environment, and the operands of the next `cbl_outside`.
     arguments: Vec<String>,
     changed: cobaltite_runtime::outside::Changed,
+    /// [MF] What took the command line with `command_line_accept` (HRRTRHRTCF0R).
+    first_input: cobaltite_runtime::configuration::FirstInput,
     given: Vec<Vec<u8>>,
     /// Which programs were called once, and for each EXTERNAL record and file what the first
     /// program which has it made: the size, and which description.
@@ -275,6 +277,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         sticky: (0..count).map(|_| Vec::new()).collect(),
         arguments,
         changed: Default::default(),
+        first_input: Default::default(),
         given: Vec::new(),
         loaded: vec![false; count],
         first_records: vec![None; records],
@@ -1134,6 +1137,22 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
     if ctx.uses_screen(program) && ctx.has_screens_of_gnucobol(program) {
         return ctx.accept_plain(program, kind, ptr, len, name);
     }
+    if cobaltite_runtime::configuration::FirstInput::is_on() {
+        let who = cobaltite_runtime::configuration::Taker::Accept { program: program as usize };
+        match ctx.first_input.takes_command_line(true, who, false) {
+            Ok(false) => {}
+            Ok(true) if !matches!(ctx.kind(kind), Kind::Text | Kind::RightText) => {
+                let text = cobaltite_runtime::configuration::not_alphanumeric(ctx.text(name));
+                ctx.fail(&text)
+            }
+            Ok(true) => {
+                ctx.check_arguments();
+                let line = ctx.changed.line(&ctx.arguments);
+                return ctx.put_outside(kind, ptr, len, name, &line);
+            }
+            Err(text) => ctx.fail(&text),
+        }
+    }
     // What was displayed before can be a question.
     if let Err(e) = ctx.out.flush() {
         ctx.fail(&e.to_string());
@@ -1307,10 +1326,18 @@ impl Ctx {
         }
     }
 
-    /// Before READ of a file on the standard input: its next record from what ACCEPT reads.
+    /// Before READ of a file on the standard input: its next record from what ACCEPT reads, or the command line for
+    /// `command_line_accept` (HRRTRHRTCF0R).
     fn feed(&mut self, file: u32) {
-        if let Err(e) = self.files[file as usize].opened.feed(&mut *self.input) {
-            self.fail(&e.to_string());
+        let line = match cobaltite_runtime::configuration::FirstInput::is_on() {
+            true => {
+                self.check_arguments();
+                Some(self.changed.line(&self.arguments))
+            }
+            false => None,
+        };
+        if let Err(e) = self.files[file as usize].opened.feed_first(&mut *self.input, &mut self.first_input, file as usize, line.as_deref()) {
+            self.fail(&e);
         }
     }
 

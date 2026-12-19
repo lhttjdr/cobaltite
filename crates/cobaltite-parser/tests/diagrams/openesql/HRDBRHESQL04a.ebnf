@@ -1,7 +1,8 @@
 id: HRDBRHESQL04a
 page: HRDBRHESQL04 CALL
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
+note: Enterprise Developer 2.1 to 2.3 name `:host_integer` `:row_count`, the same syntax
 note: the diagram draws `:result_hvar` before CALL without `=`; each example of the page writes `:myResult = CALL`. A parameter is "[keyword=]:param_hvar [IN | INPUT | INOUT | OUT | OUTPUT]" or a literal (the parameters of the page); a DECLARE CURSOR as parameter, for Oracle 8 and later only, is left out
 flagged: EXEC SQL CALL :ID1 END-EXEC | Db2; HRDBRHESQL04 has stored_procedure_name
 flagged: EXEC SQL CALL P1 INTO :ID1 END-EXEC | format 2 of CALL in Enterprise Developer 7.0 to 10.0, "the Pro*COBOL syntax for calling database functions", which only PROCOB takes (GUID-3492935C of Enterprise Developer 7.0); HRDBRHESQL04 has :result_hvar = CALL

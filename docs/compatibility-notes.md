@@ -1037,7 +1037,7 @@ Searched on the web (2026-12-17) for what the manual leaves open, with "OpenESQL
 
 ### Strict mode
 
-With `--strict` and `sql = "openesql"` the statements are checked against their syntax diagrams: the 50 of the HRDBRHESQL pages and the 12 of the other pages under 埋め込み SQL 文 (`SAVEPOINT`, `SAVE TRANSACTION`, `RELEASE SAVEPOINT`, `RESET CONNECTION`, `GET DIAGNOSTICS`, `DECLARE STATEMENT`, `INTO`, `SET host_variable`, `GET NEXT RESULT SET`, `SYNCPOINT`, `PERSIST` and `SET ERRORMAP`), each transcribed once in `crates/cobaltite-parser/tests/diagrams/openesql` (the test `diagrams_of_open_esql`). The pages of the other versions are not compared yet.
+With `--strict` and `sql = "openesql"` the statements are checked against their syntax diagrams: the 50 of the HRDBRHESQL pages and the 12 of the other pages under 埋め込み SQL 文 (`SAVEPOINT`, `SAVE TRANSACTION`, `RELEASE SAVEPOINT`, `RESET CONNECTION`, `GET DIAGNOSTICS`, `DECLARE STATEMENT`, `INTO`, `SET host_variable`, `GET NEXT RESULT SET`, `SYNCPOINT`, `PERSIST` and `SET ERRORMAP`), each transcribed once in `crates/cobaltite-parser/tests/diagrams/openesql` (the test `diagrams_of_open_esql`).
 
 Each sentence which a diagram makes is taken; for this `PERSIST` and `SET :H OPTION` without `=` (the example of SET host_variable) were added to the grammar.
 
@@ -1057,6 +1057,26 @@ Where a diagram is drawn otherwise than its page means, the spec says so in its 
 - `select_list` of SELECT INTO, drawn as optional, is required (`known:` of HRDBRHESQL0Ta).
 
 The keywords of OpenESQL (HRDBRHESQL14: 130 of its own, 239 of ODBC; BKDBDBESQLS010) are reported as names of cursors, of prepared statements (of `PREPARE`, `EXECUTE` and `DESCRIBE`) and of database objects (the test `reserved_words_of_open_esql`).
+
+### The other versions
+
+The pages of the other versions are compared with those of 11.0: Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 in `reference/micro-focus`, in Japanese and English, by the page of each statement; a version is both products of its number. Each diagram has the versions in which it is drawn the same way, and one which differs has its own spec, `<id>@<versions>.ebnf` (22 of them; 87 specs in all, with the 3 statements which only Enterprise Developer has: `ALLOCATE CURSOR`, `ASSOCIATE LOCATORS`, and format 2 of `CALL`).
+
+How the versions differ:
+
+- Before 4.0 most statements have no `AT`.
+- 2.1 to 2.3 have only `QUERYTIME`, `LOGINTIME`, `APPLICATION` and `HOST` in `SET OPTION`, `FETCH` without indicator variables and `ROLLBACK` without `TO SAVEPOINT`.
+- `SET TRACELEVEL` goes up to 4 until 6.0.
+- `GET DIAGNOSTICS` of 2.2 and 2.3 has fewer items.
+- 2.1 to 2.3 name `:host_integer` `:row_count`, the same syntax.
+- The English pages of Visual COBOL 3.0 and 11.0 have no `DATASET`, which the Japanese ones have.
+
+All versions are one level, as nothing tells strict mode the version of OpenESQL: it takes what any of them draws, and reports what needs what native code does not have:
+
+- `EXEC ADO` of 2.1 to 2.3 and of the English pages of Enterprise Developer 7.0 and 8.0 (`BIND`, `GET` and `UNBIND CONNECTION`), which is ADO.NET (GUID-85E9CEC5 of Enterprise Developer 7.0);
+- `WITH RETURN` of `DECLARE CURSOR` and `CLOSE`, only in SQL CLR stored procedures, .NET programs (HRDBRHESQL08 and HRDBRHESQL05 of the English pages of Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0).
+
+Several queries separated by `;` in `DECLARE CURSOR`, for several result sets, are drawn there too; the grammar takes one query, so they are refused (`known:` of `HRDBRHESQL08a@7.0-10.0,12.0`).
 
 ### Statements of other precompilers
 

@@ -92,11 +92,15 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    /// Before READ of a file on the standard input: its next record from what ACCEPT reads.
+    /// Before READ of a file on the standard input: its next record from what ACCEPT reads, or the command line for
+    /// `command_line_accept` (HRRTRHRTCF0R).
     pub(crate) fn feed(&mut self, id: FileId) -> Result1<()> {
         let i = self.home_at(id);
-        self.files[i].connection.opened.feed(&mut *self.input)?;
-        Ok(())
+        let line = match cobaltite_runtime::configuration::FirstInput::is_on() {
+            true => Some(self.changed.line(self.all_arguments()?)),
+            false => None,
+        };
+        self.files[i].connection.opened.feed_first(&mut *self.input, &mut self.first_input, i, line.as_deref()).map_err(Problem::Text)
     }
 
     pub(crate) fn file(&mut self, id: FileId) -> &mut Opened {

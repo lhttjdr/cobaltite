@@ -26,16 +26,6 @@ the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) ho
 
 Their local patches (A), which they offer as pull requests with tests:
 
-- A1. A first line with a tab is refused (`program_area.rs`). Better: honour `SOURCETABSTOP` (see the directives).
-  Second check (2026-12-19): the manuals are silent, so the refusal stays. A control character below the space in
-  column 1 makes a comment line (HRLHLHINTR01U905, with MFCOMMENT), and a tab is X'09'. SOURCETABSTOP
-  (HRCDRHCDIRCE, the same text in Visual COBOL and Enterprise Developer 5.0 to 12.0, Japanese and English) only
-  says that tabs go to their stops, and NO-SOURCETABSTOP that a tab stays one character. No page says whether the
-  tabs are expanded before column 1 is looked at. Checked as well: Fixed Format and Free Format
-  (HRLHLHINTR01U904, U008), SOURCEFORMAT (HRCDRHCDIR63), MFCOMMENT, the compatibility guides of Server Express
-  4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
-  and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
-  other columns already follow SOURCETABSTOP.
 - A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
   "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
   - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
@@ -53,11 +43,9 @@ Their local patches (A), which they offer as pull requests with tests:
     (refused); the subpaths which COBDATA gives with the RM and ACU dialects (HRENRHENVV01) are not done; the
     11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
   - Tuners, checked on 2026-12-19 in ED 11.0 HRRTRHRTCF01 to HRRTRHRTCF1U and the GUID pages of HRRTRHRTCF02, SX
-    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 40 not done is decided in compatibility.md,
-    and `device_name_detection` with the device names is done there. Open: `mainframe_floating_point` and the
-    environment variable MAINFRAME_FLOATING_POINT, which wins over it (HRRTRHRTCF1I, HRCDRHCDIRBD), are not read, so a run
-    with either is binary; `command_line_accept` waits for a page which tells what text the first ACCEPT gets.
-    The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
+    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 38 not done is decided in compatibility.md,
+    and `device_name_detection` with the device names, `mainframe_floating_point` with MAINFRAME_FLOATING_POINT
+    and `command_line_accept` are done there. The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
     not told (refused); a date which is not one in some month, and a warp in part dynamic, are not told of
     (refused). The value of a data
     item with spaces without quotes is still refused: no page tells what it is (BKFHFHNAMES002, 004, 005,
@@ -660,10 +648,10 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   of 12.0 with that of 11.0; then put 12.0 in the versions of the book, write the specs of the new and changed
   diagrams, make the counts of the test say so, and give 12.0 its Strict cell (note ⁴, which still says that 12.0
   has release notes only).
-- OpenESQL of the other versions: strict mode (note ¹⁹ of compatibility.md) checks the statements by the pages of
-  Visual COBOL 11.0 (`crates/cobaltite-parser/tests/diagrams/openesql`). Compare the pages of 埋め込み SQL 文 of the
-  other versions in `reference/micro-focus` with those of 11.0, and give a diagram which differs its own spec
-  (`<id>@<versions>.ebnf`), with the versions in the book `OPEN_ESQL` of `tests/diagrams.rs`.
+- OpenESQL: several queries separated by `;` in `DECLARE CURSOR`, for several result sets, which a program
+  reads with `GET NEXT RESULT SET` (HRDBRHESQL08 of the English pages of Enterprise Developer 7.0 to 10.0 and Visual
+  COBOL 12.0; not in Visual COBOL 11.0). The grammar takes one query and skips the rest, which strict mode reports
+  (`known:` of `crates/cobaltite-parser/tests/diagrams/openesql/HRDBRHESQL08a@7.0-10.0,12.0.ebnf`).
 
 ## Execute more of COBOL
 

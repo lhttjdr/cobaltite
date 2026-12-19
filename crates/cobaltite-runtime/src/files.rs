@@ -293,6 +293,8 @@ pub struct SequentialFile {
     device: Option<Device>,
     /// What was written to the device and not taken yet when it was closed.
     left: Vec<u8>,
+    /// How many times it was opened on a device, which tells one opening from another.
+    openings: u64,
 }
 
 impl SequentialFile {
@@ -300,7 +302,7 @@ impl SequentialFile {
     /// [`Organization::Counted`] and starts with a longer one does not fit the
     /// program.
     pub fn new(organization: Organization, largest: usize, rules: FileRules) -> SequentialFile {
-        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None, device: None, left: Vec::new() }
+        SequentialFile { organization, largest, smallest: 0, rules, is_optional: false, is_optional_for_update: false, open: None, fits: None, device: None, left: Vec::new(), openings: 0 }
     }
 
     /// For OPTIONAL: one which is not there is opened as if it had no records,
@@ -362,7 +364,28 @@ impl SequentialFile {
         }
         self.device = Some(device);
         self.open = Some(Open { is_new: mode != OpenMode::Extend, ..Open::new(stream) });
+        self.openings += 1;
         OK
+    }
+
+    /// Before READ: whether the file is open on the standard input and has nothing of it left to read, with which of
+    /// its openings this is and whether it is line sequential (or a printer), whose records are lines.
+    pub fn waits_for_input(&self) -> Option<(u64, bool)> {
+        let lines = matches!(self.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing);
+        match &self.open {
+            Some(Open { stream: Stream::Reader(r), at_end: false, .. }) if self.device == Some(Device::Input) && r.buffer().is_empty() => Some((self.openings, lines)),
+            _ => None,
+        }
+    }
+
+    /// What the next READ of a file on the standard input takes in place of what the input has: for
+    /// `command_line_accept` (HRRTRHRTCF0R), the command line.
+    pub fn give(&mut self, bytes: &[u8]) {
+        if let Some(Open { stream: Stream::Reader(r), .. }) = &mut self.open {
+            if let Handle::Device { given, .. } = r.get_mut() {
+                given.extend(bytes.iter().copied());
+            }
+        }
     }
 
     /// Before READ of a file on the standard input: the next record from `input`, as it comes, which is a line for
