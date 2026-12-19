@@ -117,10 +117,11 @@ to be had. The lists are by chapter, so that each session transcribes its own:
 | `b4` | part 1, the concepts, and part 3, the additional topics |
 | `b6` | the second count of 11.0: images under other headings than the general format |
 | `jvm` | the JVM COBOL reference (the images of Visual COBOL 8.0, the same bytes as those of 11.0; the managed COBOL reference of 3.0 to 7.0 has most of them) |
-| `old` | what only 3.0 to 10.0 have; not counted in the 628 |
+| `b12` | the images of Visual COBOL 12.0 (English) whose name 11.0 does not have, or which a spec of another name transcribes |
+| `old` | what only 3.0 to 10.0 have; not counted in the 635 |
 
 The test prints, for each list, how many of its diagrams are transcribed, and the total of the
-628 of 11.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.
+635 of 11.0 and 12.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.
 
 ## IBM Enterprise COBOL
 

@@ -64,7 +64,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
 | | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
-| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | release notes; as 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷ (in part), reserved words of 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ⁸, its 275 [diagrams](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](compatibility-notes.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](dialect-versions.md); not found: 10.1.1, 10.2.1 |
@@ -115,7 +115,7 @@ The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are tran
 check. Each level must take the syntax of the diagrams of its versions and report what came later, by the
 versions of the specifications and the lists of changes. ◐ before 3.0, where some Language References are
 missing and the levels go by the reserved words, the lists of changes and some marks of the grammar, and for
-12.0, of which there are only release notes. Details: [compatibility-notes.md](compatibility-notes.md#note-4).
+12.0, whose English Language Reference is compared in part. Details: [compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
 words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D

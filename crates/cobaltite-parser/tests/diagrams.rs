@@ -59,8 +59,9 @@ const MICRO_FOCUS: Book = Book {
     versions: VERSIONS,
     flags: FLAGS,
     // The diagrams of Enterprise Developer 11.0: 544 of its Language Reference and 84 of the JVM
-    // COBOL reference (docs/compatibility.md).
-    all: 628,
+    // COBOL reference (docs/compatibility.md); and the 7 images of Visual COBOL 12.0 whose name 11.0
+    // does not have (lists/b12).
+    all: 635,
     older: &["old"],
     label: true,
     by_level: true,

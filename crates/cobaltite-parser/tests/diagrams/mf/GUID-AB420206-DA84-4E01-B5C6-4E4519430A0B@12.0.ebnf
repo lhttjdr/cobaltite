@@ -1,0 +1,27 @@
+id: GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B
+page: JSON GENERATE Statement, of the English pages of Visual COBOL 12.0
+versions: 12.0
+image: 12.0 | json-generate-statement-mf-cobol_guid-4ce79c7a
+place: procedure
+template: {}.
+icons: ENT MF | the line of icons of the page
+note: 12.0 has COUNT BYTES IN and COUNT CHARACTERS IN where 11.0 has COUNT IN; ENCODING, INDICATING and OMITTED are drawn in 11.0 too (JSON NULL came with 11.0, its release notes). The phrases are those of their own diagrams on the page, one sentence each.
+name: literal-3 | 1208
+name: indicating-phrase-1 | ID9 IS JSON NULL USING "LIT4" IN ID10
+name: when-phrase | WHEN ZERO
+name: generic-suppression-phrase | EVERY NUMERIC WHEN ZERO
+name: converting-phrase | ID8 TO JSON NULL USING ZERO
+known: JSON GENERATE ID1 FROM ID2 NAME OF ID4 IS OMITTED | MF:22 flagged | OMITTED and the WHEN phrases of SUPPRESS came with 8.0, level 22 (Cumulative Changes 12.0, p. 41; GUID-27D6C615 and GUID-DEEDFECB of 8.0 to 12.0), though the general format of the Japanese pages of 8.0 to 11.0 (GUID-AB420206) does not draw them
+known: JSON GENERATE ID1 FROM ID2 NAME OF ID4 IS "LIT1" ID4 IS OMITTED | MF:22 flagged | the same
+known: JSON GENERATE ID1 FROM ID2 SUPPRESS ID5 WHEN ZERO | MF:22 flagged | the same
+known: JSON GENERATE ID1 FROM ID2 SUPPRESS ID5 EVERY NUMERIC WHEN ZERO | MF:22 flagged | the same
+known: JSON GENERATE ID1 FROM ID2 SUPPRESS EVERY NUMERIC WHEN ZERO | MF:22 flagged | the same
+---
+JSON GENERATE identifier-1 FROM identifier-2
+[ COUNT BYTES IN identifier-11 ] [ COUNT CHARACTERS IN identifier-3 ]
+[ ENCODING { identifier-7 | literal-3 | FROM CODEPAGE } ]
+[ INDICATING indicating-phrase-1 { ALSO indicating-phrase-1 } ... ]
+[ NAME OF { identifier-4 IS { literal-1 | OMITTED } } ... ]
+[ SUPPRESS { identifier-5 [ when-phrase ] | generic-suppression-phrase } ... ]
+[ CONVERTING converting-phrase [ { ALSO converting-phrase } ... ] ]
+[ ON EXCEPTION imperative-statement-1 ] [ NOT ON EXCEPTION imperative-statement-2 ] [ END-JSON ]

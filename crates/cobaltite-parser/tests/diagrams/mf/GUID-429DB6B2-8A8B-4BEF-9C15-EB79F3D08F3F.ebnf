@@ -8,6 +8,8 @@ also: linkage | 01 DN1 PIC X. 01 DN2 PIC X. 01 DN4 PIC X.
 note: the box of RETURNING also has the icons RM and MVS, which no FLAG dialect has; its ENTCOBOL is ENT.
 note: BY is not underlined, before REFERENCE or VALUE.
 known: PROCEDURE DIVISION RETURNING DN4 | FLAG"ISO2002" flagged | the rules of HRLHLHDPF602 on RETURNING are marked ISO2002, MF, NET and JVM
+known: PROCEDURE DIVISION USING OPTIONAL DN1 | FLAG"ENTCOBOL" flagged | 12.0 boxes OPTIONAL ENT as well (GUID-429DB6B2@12.0), whose level is that of 11.0, and FLAG at that level follows the later drawing
+known: PROCEDURE DIVISION USING DN1 OPTIONAL DN1 | FLAG"ENTCOBOL" flagged | the same
 ---
 PROCEDURE DIVISION <MF: [ mnemonic-name ]>
 [ { USING | <MF: CHAINING> }

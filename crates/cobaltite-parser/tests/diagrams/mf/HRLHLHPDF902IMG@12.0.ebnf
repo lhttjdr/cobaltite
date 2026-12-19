@@ -1,0 +1,26 @@
+id: HRLHLHPDF902IMG
+page: ENTRY Statement, format 2, of the English pages of Visual COBOL 12.0
+versions: 12.0
+image: 12.0 | ENTRY_statement_format2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P IS EXTERNAL.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES. CALL-CONVENTION 0 IS MN1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 T1 PIC X TYPEDEF. 01 T2 PIC X(4) TYPEDEF. 01 T3 PIC X(4) TYPEDEF.
+template: LINKAGE SECTION.
+template: 01 DN1 PIC X. 01 DN2 PIC X(4). 01 DN3 PIC X(4).
+template: PROCEDURE DIVISION.
+template: {}
+template: END PROGRAM P.
+icons: MF | ROCKET, the mark of Micro Focus, on the frame of format 2
+note: 12.0 adds CONSTANT after each operand BY REFERENCE. As in 11.0 (HRLHLHPDF902), format 2 is only in a call prototype; BY is not underlined before REFERENCE and VALUE; REPEATED is taken as the end of the bracket of USING.
+---
+ENTRY literal-1 [ mnemonic-name ]
+[ USING { [ [ BY ] REFERENCE ] { data-name-1 [ DELIMITED [ [ BY ] SIZE ] ] [ CONSTANT ] | typedef-name-1 [ CONSTANT ] | ANY [ CONSTANT ] } ...
+        | [ BY ] VALUE { data-name-2 | typedef-name-2 | ANY } ... } ...
+  [ REPEATED [ integer-1 TO integer-2 ] ] ]
+[ { GIVING | RETURNING } { data-name-3 | typedef-name-3 } ] "."
