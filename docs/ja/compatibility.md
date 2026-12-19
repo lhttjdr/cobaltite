@@ -1625,7 +1625,7 @@ Dictionary のうち、ほかに拒否するもの：
 - キーかデータが CharacterArray、ByteArray、cobolpicx のデータ、null のどれでもない `display` と `displayKeysAndData`。
 - 同じテンプレートの "ofValues" の二つの辞書の `removeAllAssociations`。互換かどうかはそれらを作った Association のクラスによるからです。
 - 深さ 0、または深さ 2 以上でコレクションの要素がある `deepFinalizeWithDepth`。
-- 自分の "equal" や "hash" を持つクラスのデータ。そのようなメソッドを送るのはキーの位置だけで（上を参照）、データの比較とほかのコレクションの要素の比較はそれを拒否します。
+- 自分の "equal" や "hash" を持つクラスのデータ。そのようなメソッドを送るのはキーの位置だけで（上を参照）、データの比較と Bag、ValueSet の要素の比較はそれを拒否します。Array と OrderedCollection は "equal" を送ります（[Collection のメソッド](#collection-のメソッド)）。
 - CharacterArray と別のクラスのオブジェクトとの比較。
 
 #### SystemDictionary、SymbolTable、CobolComp5Association
@@ -1782,6 +1782,15 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection、SortedCollection が�
 - さらに Bag の `copy`（clbagg04）、`at` と同じことをする OrderedCollection の `atNoGC`（cldyar05）、Array の `grow`（大きさに 10 を足した数の 2 倍になります、clseqn0j）と例外を起こす `remove`（clseqn0v）。
 
 ページにないところは Personal COBOL for Windows 1.1 の collectn.cbl、sequence.cbl、bag.cbl と同じです。
+
+コレクションは、持っている要素に、渡された要素を引数として "equal" を送ります。COBOL で書かれた "equal" は実行します（collectn.cbl と dynarray.cbl の isat の "invoke anelement2 as object "equal" using anelement"、OO Programming with Object COBOL 7.1、clbase0t）。Array、OrderedCollection、SortedCollection は、そのソースと同じ回数、同じ順序で送ります（テスト `micro_focus_collections_send_equal`）：
+
+- `includes`、`firstIndexOf`、`indexOf`、`remove`、`after`、`before`、`addAfter`、`addBefore`：最初の要素から、どれかが true を返すまで。
+- `lastIndexOf`：最後の要素から逆向きに、どれかが true を返すまで。
+- `occurrencesOf`、`copyWithOut`、`replaceAll`：各要素に 1 回ずつ。
+- `indexOfSubCollection` と `copyReplaceAll`：各位置で、部分コレクションの要素に順に、どれかが false を返すまで。
+
+インタプリタとネイティブ・コードはこのとおりです。Java への変換は、まだこのような要素を拒否します。これらはハッシュを使わないので、"hash" は送りません。Bag、ValueSet、Dictionary のデータは、自分の "equal" や "hash" を持つ要素を引き続き拒否します。順序のない要素を格納するので、どの要素に "equal" をどの順序で送るかがその順序で決まるからです。
 
 拒否するもの：
 
