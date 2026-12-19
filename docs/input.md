@@ -1031,7 +1031,9 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - `SELECT ... INTO` fetches one row more than it takes: none is "not found", two are `-2112` with `21000`
   (SQL-02112 of Table 8-4), or with `SELECT_ERROR=NO` the first.
 - A block of PL/SQL (`EXECUTE BEGIN ... END; END-EXEC`) and `CALL` give back what they assign to their host
-  variables; in the block a host variable is one bind variable wherever it is.
+  variables; in the block a host variable is one bind variable wherever it is. `CALL` is the CALL of SQL,
+  as it is (G E-9), so that a name which is not there is ORA-06576; with `INTO` the value which the
+  function returns goes into its host variable as a row of a query does, NULL as well (6-16).
 - `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction and the connection. `COMMIT COMMENT 'text'`, also
   with `RELEASE`, `ROLLBACK TO SAVEPOINT`, and `COMMIT` and `ROLLBACK FORCE`, which end an in-doubt
   distributed transaction and leave the current one (G E-11, E-56), are given to the database as they are. Oracle
@@ -1040,7 +1042,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   text, which the database parses when it is executed.
 
 Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
-handles and `EXEC SQL VAR`, `RETURNING`, `CALL ... INTO`, `FOR UPDATE`, `CURRENT OF`, scrollable cursors and
+handles and `EXEC SQL VAR`, `RETURNING`, `FOR UPDATE`, `CURRENT OF`, scrollable cursors and
 `FETCH` other than `NEXT`, and columns of dates, times
 and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
 
