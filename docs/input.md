@@ -573,11 +573,26 @@ The DATA of an item is converted by its TYPE as the codes of Table 11-2 (11-12) 
 
 - VARCHAR (9) and VARRAW (15) have a length field of two bytes before the data;
 - LONG VARCHAR (94) and LONG VARRAW (95) one of four;
-- RAW (23) and LONG RAW (24) are the bytes as they are.
+- RAW (23) and LONG RAW (24) are the bytes as they are;
+- NUMBER (2) is the bytes of the internal format of Oracle (4-7), as with `EXEC SQL VAR ... IS NUMBER`: Table
+  11-2 gives it `PIC X(n)`.
+
+VARCHAR2 (1) is for a `PIC X(n)` with any MODE. Table 11-2 tells which COBOL datatype goes with a code ("PIC X(n)
+when MODE=ANSI" is the one which is VARCHAR2 by itself), not which codes may be set: "you must set the type to be
+the external type of your host variable" (10-12). Sample Program 12 sets 1 for a `PIC X(80)` with DYNAMIC=ANSI only
+(10-22 to 10-25), and the samples of Method 4 coerce to 1 (11-16). The guides of 8.1.5 to 26 have the same table
+and samples; 8.0.5 has no ANSI dynamic SQL.
+
+An output item needs only TYPE and LENGTH before the `FETCH`, set or from `DESCRIBE OUTPUT`. Without DATA the
+`FETCH` keeps each value in the item, by its TYPE and LENGTH, and `GET DESCRIPTOR ... DATA` copies it into its
+host variable, as into any host variable: a number as characters for a `PIC X`, and cut with `SQLWARN1` if it does
+not fit. The guide says to set the outputs "before doing a FETCH", and "After the FETCH of the output descriptor,
+use GET DESCRIPTOR to access the returned data" (10-4); ANSI value semantics "makes a copy", which only `REF DATA`
+does not (10-5). Sample Program 12 does this (10-24, 10-25), in all the guides of 8.1.5 to 26.
 
 What is refused, as the manuals do not tell it:
 
-- NUMBER (2), VARNUM (6) and DATE (12), whose internal formats of Oracle no COBOL datatype has (Table 4-3 on 4-4),
+- VARNUM (6) and DATE (12), whose internal formats of Oracle no COBOL datatype has (Table 4-3 on 4-4),
   and the ANSI types NUMERIC, SMALLINT, REAL, DOUBLE PRECISION, DATE and CHARACTER VARYING, as the manual does not
   say which COBOL datatypes they are for;
 - LENGTH without a value with TYPE_CODE=ANSI (the default lengths are not in the manual); RETURNED_LENGTH for
@@ -1185,9 +1200,9 @@ tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as
     (6.9; unit 10);
   - 10: the SQLDA of Oracle dynamic SQL Method 4 (unit 11);
   - 11: a cursor variable, which is a handle (unit 12);
-  - 12: the descriptors of ANSI dynamic SQL (unit 11), where the sample also has TYPE 1 with `PIC X(80)` and
-    only DYNAMIC=ANSI, and GET of DATA after a FETCH without SET of DATA, both of which are refused now (Table
-    11-2 on 11-12; 10-13);
+  - 12: the descriptors of ANSI dynamic SQL with a database (unit 11). Its TYPE 1 with `PIC X(80)` and only
+    DYNAMIC=ANSI, and its GET of DATA after a FETCH without SET of DATA, are taken now, with answers (see
+    "ANSI dynamic SQL" above);
   - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
     thread of Micro Focus, which is refused.
 - Not run: Sample Program 5, an Oracle Forms user exit (13-9 of the 8.0.5 guide, 12-9 of 8.1.5; later guides
