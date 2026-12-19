@@ -2629,7 +2629,7 @@ A collection sends "equal" to the element which it holds, with the one which it 
 - `occurrencesOf`, `copyWithOut` and `replaceAll`: to each element once;
 - `indexOfSubCollection` and `copyReplaceAll`: at each position, to each element of the subcollection until one says false.
 
-So do the interpreter and native code; the Java translation still refuses such elements. They do not hash, so "hash" is not sent. A Bag and a ValueSet hash ([Bags and sets](#bags-and-sets)); the data of a Dictionary still refuse elements with an "equal" or "hash" of their own, as which of them get "equal", and in which order, depends on the order of its entries.
+So do the interpreter, native code and the Java translation. They do not hash, so "hash" is not sent. A Bag and a ValueSet hash ([Bags and sets](#bags-and-sets)); the data of a Dictionary still refuse elements with an "equal" or "hash" of their own, as which of them get "equal", and in which order, depends on the order of its entries.
 
 Refused:
 

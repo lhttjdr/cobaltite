@@ -1820,7 +1820,7 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection、SortedCollection が�
 - `occurrencesOf`、`copyWithOut`、`replaceAll`：各要素に 1 回ずつ。
 - `indexOfSubCollection` と `copyReplaceAll`：各位置で、部分コレクションの要素に順に、どれかが false を返すまで。
 
-インタプリタとネイティブ・コードはこのとおりです。Java への変換は、まだこのような要素を拒否します。これらはハッシュを使わないので、"hash" は送りません。Bag と ValueSet はハッシュを使います（[Bag と集合](#bag-と集合)）。Dictionary のデータは、自分の "equal" や "hash" を持つ要素を引き続き拒否します。どの要素に "equal" をどの順序で送るかが、そのエントリの順序で決まるからです。
+インタプリタ、ネイティブ・コード、Java への変換はこのとおりです。これらはハッシュを使わないので、"hash" は送りません。Bag と ValueSet はハッシュを使います（[Bag と集合](#bag-と集合)）。Dictionary のデータは、自分の "equal" や "hash" を持つ要素を引き続き拒否します。どの要素に "equal" をどの順序で送るかが、そのエントリの順序で決まるからです。
 
 拒否するもの：
 
