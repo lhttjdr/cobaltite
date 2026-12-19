@@ -28,7 +28,7 @@ latest version, cannot scroll. The workspace uses it in place of the crate from 
 
 ## What was added
 
-All of it uses `dpiStmt_scroll` and `dpiStmt_define` of ODPI-C, which `odpic-sys` already has; nothing
+All of it uses `dpiStmt_scroll`, `dpiStmt_define` and `dpiStmt_getRowCount` of ODPI-C, which `odpic-sys` already has; nothing
 else changes.
 
 - `StatementBuilder::scrollable()` (`src/statement.rs`): sets the `scrollable` field which the builder
@@ -41,6 +41,8 @@ else changes.
   none. Out of the result set ODPI-C gives its error DPI-1027.
 - `ResultSet::row_count()` (`src/row.rs`): the row count of the statement, which after `scroll` with one
   row at a time is the number of the row fetched last (ODPI-C sets it from the current position of OCI).
+- `Batch::row_count()` (`src/batch.rs`): the rows which the last execution processed, all of them
+  together (`dpiStmt_getRowCount`), also after one which stopped at an error.
 - `StatementBuilder::define` (`src/statement.rs`): a function which chooses the type each column is
   defined as, with the position of the column and the type which the database gives it. The database
   then converts the value to that type, as it does for a host variable of that type; `Stmt::init_row`

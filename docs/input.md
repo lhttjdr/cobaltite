@@ -1104,9 +1104,25 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   `VARNUM`, `DATE` and `BOOLEAN` there are refused, as their bytes are not what the database takes.
 - `FETCH` into host tables gets as many rows as they have, or `ARRAYLEN` says; the last batch, with fewer rows,
   ends with NOT FOUND, and `SQLERRD(3)` counts all rows so far (G 7-4 to 7-7). Test: tests/oracle/fetchvar.
+- `INSERT`, `UPDATE`, `DELETE` and `MERGE` with host tables, also of `USING` in dynamic SQL, are one execution
+  for all elements, or for those of `FOR :n` (G 7-9 to 7-12).
+  - `SQLERRD(3)` has the rows processed, of all elements together. An error stops at its row, and
+    `SQLERRD(3)` then has the rows before it (7-6): Oracle Free gave 1 for a duplicate key in the second row.
+  - `UPDATE` and `DELETE` which find no row for any element are NOT FOUND, as without tables (8-7, 8-15).
+  - Host tables with `CURRENT OF` are not allowed (7-5).
+- `SELECT INTO` host tables gets as many rows as the smallest table has (7-5, 7-7).
+  - No row is NOT FOUND, as without tables. More rows than that are SQL-02112, or with `SELECT_ERROR=NO` the
+    first ones (7-5, 14-40).
+  - Fewer rows than the tables have, but some, are refused with a database, as what Pro\*COBOL gives then no
+    guide tells; an answer has to give its `sqlcode`. `FETCH` is NOT FOUND then (7-6).
+    Checked and silent: Pro\*COBOL Programmer's Guide 8.1.5 to 26, "Selecting into Tables" (10.2, 7-5);
+    Pro\*C/C++ Programmer's Guide 19c, 8.4; OCI Programmer's Guide 19c, `OCIStmtExecute`.
+  - What `SQLERRD(3)` has after SQL-02112 is not tested: nothing sets it then, with answers as with a
+    database, and 7-6 tells only of an error at a row.
+- Tests: tests/oracle/tables and oracle-refused/select-fewer.
 
-Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables other than those of `FETCH`,
-handles. Java does not execute SQL with a database yet.
+Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables in blocks of PL/SQL and in other
+statements than these, handles. Java does not execute SQL with a database yet.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
