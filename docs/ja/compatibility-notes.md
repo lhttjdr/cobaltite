@@ -1006,7 +1006,68 @@ Trusted Oracle の擬似列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide の
 - 21：`ALLOW` と `DISALLOW BOOLEAN TO NUMBER`、サイズの後の `TRUNCATE`、`JSON_QUERY` の `ON MISMATCH`（7-190、7-167）。
 - 23：`TYPE (STRICT | LAX)`、`KEEP` と `OMIT QUOTES`、`JSON_VALUE` の戻り型 `BOOLEAN`、`JSON_QUERY` の戻り型 `JSON` と `VECTOR` および `PASSING`（23ai の 229 ページと 195 ページ）。
 
-ほかの SQL/JSON 関数は、引き続き呼出しの形で報告します（[input.md](input.md#procobol-における-oracle-独自の-sql)）。
+<a id="the-other-sqljson-functions"></a>
+
+### ほかの SQL/JSON 関数
+
+ほかの SQL/JSON 関数と条件にも、それぞれ文法の規則があり、SQL と PL/SQL のブロックで共通です。各関数とその各句は、図に初めて現れるリリースの SQL Language Reference によって報告します（reference/oracle/sql-img-text-12.1 から 26。テスト `versions_of_pro_cobol`）。報告した関数は関数名で一度だけ報告し、その中の句は重ねて報告しません。
+
+関数そのもの：
+
+- 12.1：`JSON_TABLE`（7-154）、`IS JSON`（6-21）、`JSON_TEXTCONTAINS`（6-27）。
+- 12.2：`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_DATAGUIDE`、`JSON_OBJECT`、`JSON_OBJECTAGG`（7-153 から 7-159）。
+- 18：`JSON_EQUAL`（18c の 6-27）。
+- 19：`JSON_MERGEPATCH`、`JSON_SERIALIZE`、`JSON_TRANSFORM`（第 7 章の 151、165、177 ページ、E96310-34）。
+- 20：`JSON_SCALAR`（7-176）。
+
+括弧の中に式だけがある呼出しは利用者の関数かもしれないので、`JSON_VALUE` と同じく句があるときだけ報告します（[input.md](input.md#procobol-における-oracle-独自の-sql)）。`JSON_TABLE`、`JSON_OBJECTAGG`、`IS JSON`、`JSON_EQUAL`、`JSON_TEXTCONTAINS` は常に報告します。利用者の関数の呼出しにはこの形がないからです。
+
+句：
+
+- 18：
+  - `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT`、`JSON_OBJECTAGG` の `STRICT` と `WITH UNIQUE KEYS`（18c の 7-147 から 7-156）。
+  - `JSON_ARRAY` と `JSON_OBJECT` の戻り型 `CLOB`、および戻り型 `BLOB`。
+  - `JSON_TABLE` の中の、型のない列、`TRUNCATE`、ドットのパス、`EXISTS` 以外の列の `ON EMPTY`、`PATH` のない `NESTED`（7-164、7-165）。
+- 19：
+  - `JSON_OBJECT` の `*`、表の列（`T.*`）、`key : value`。および `JSON { ... }`（json_object::=、19c の 152 ページ）。
+  - パスのない `JSON_TABLE`、その `ON EMPTY`、`EXISTS` 列の `ON EMPTY`（166 ページ）。
+  - `JSON_DATAGUIDE` の書式とフラグ（149 ページ）。
+- 20：
+  - 戻り型 `JSON` と `WITH TYPENAME`。
+  - `JSON [ ... ]`（20c の 7-154）。
+  - `JSON_TRANSFORM` の `PASSING`（7-190）。
+  - `JSON_TABLE` の列の `ALLOW` と `DISALLOW SCALARS`（7-179）。
+- 21：
+  - `IS JSON` の `ALLOW` と `DISALLOW SCALARS`（21c の 6-26）。
+  - `JSON_TABLE` の列の `ON MISMATCH`（7-176）。
+- 23：
+  - `JSON_ARRAYAGG` と `JSON_OBJECTAGG` の `FILTER (WHERE ...)`（23ai の 182、193 ページ）。
+  - `JSON_ARRAY` の中の問合せ（179 ページ）。SQL99 のスカラー副問合せとはしません。
+  - `JSON_SERIALIZE` の `ORDERED`（203 ページ）。
+  - `JSON_SCALAR` の `ON ERROR` と `EMPTY STRING ON NULL`（202 ページ）。
+  - `JSON_TRANSFORM` の戻り型 `BOOLEAN` と `VECTOR`（216 ページ）。
+  - `JSON_TRANSFORM` の操作のうち、19 から 21 にある `REMOVE`、`INSERT`、`REPLACE`、`APPEND`、`SET`、`RENAME`、`KEEP` 以外のもの（operation::=、217 ページ）。
+  - `IS JSON` の修飾子、括弧の中の引数、`VALIDATE`（30 ページ）。
+
+PL/SQL のブロックでは、句のある SQL/JSON 関数を PL/SQL のものとして報告します。12.2 から、最初の句のリリースがそれより後ならそのリリースからです。
+
+PL/SQL Language Reference は、これらの関数のいくつかを PL/SQL の式の中では認めず、SQL 文の中でだけ認めます（「SQL Functions in PL/SQL Expressions」）。各バージョンの一覧：
+
+- 12.2（2-46）：`JSON_ARRAYAGG`、`JSON_OBJAGG`（`JSON_OBJECTAGG`）、`JSON_TABLE`、`JSON_TEXTCONTAINS`。
+- 18 と 19（18c の 2-47）：以上と `JSON_EQUAL`。
+- 20（3-47）、21（3-46）、23、26：`JSON_ARRAYAGG`、`JSON_DATAGUIDE`、`JSON_MERGEPATCH`、`JSON_OBJECTAGG`、`JSON_TABLE`、`JSON_TRANSFORM`、`JSON_TEXTCONTAINS`。`JSON_EQUAL` はもう一覧にありません。
+
+strict モードは、PL/SQL の式の中（SQL 文の外）のこうした関数を、そのバージョンのページとともに報告します：
+
+- `JSON_OBJECTAGG` と `JSON_TABLE`：12.2 から。
+- `JSON_ARRAYAGG`：12.2 から、句があるとき。
+- `JSON_MERGEPATCH` と `JSON_TRANSFORM`：20 から、句があるとき。
+
+報告しないもの：
+
+- PL/SQL の式の中の `JSON_TEXTCONTAINS`、`JSON_EQUAL`、`JSON_DATAGUIDE`。呼出しに式しかないので利用者の関数かもしれず、PL/SQL では利用者の関数も `BOOLEAN` を返せます。
+- 同じ理由で、そこでの句のない `JSON_ARRAYAGG`、`JSON_MERGEPATCH`、`JSON_TRANSFORM` の呼出し。
+- `JSON(expr)` と `JSON_ID`。呼出しがどの関数とも同じだからです。
 
 <a id="blocks-of-plsql-by-version"></a>
 

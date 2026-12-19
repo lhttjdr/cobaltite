@@ -151,16 +151,16 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../reference/README.md)） |
-| | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
-| | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
-| | 10.1、10.2 | マニュアル ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
-| | 11.1、11.2 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。日本語版は 11.2 と、11.1 の 8 章 |
-| | 12.1、12.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
-| | 18、19 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
-| | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
-| | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
-| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
+| | 10.1、10.2 | マニュアル ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| | 11.1、11.2 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。日本語版は 11.2 と、11.1 の 8 章 |
+| | 12.1、12.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 18、19 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
+| | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
+| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
 
 ¹⁴ 構文と実行する内容は 10.2 の Programmer's Guide に従い、文書が引くページ（G）はこの本のものです。それが不明確か何も述べていないところでは、ほかの版を読み、[input.md](input.md) と [todo.md](../todo.md) がその箇所ごとにどれを読んだかを記しています：たとえば疑似型、`WHENEVER ... DO CALL`、26 の構文図に従う `COMMIT ... RELEASE` です。Precompilers 1.8 はそうした箇所でだけ読みました。
 
@@ -183,12 +183,12 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - `--sql oracle` がなければ、方言にかかわらず疑似型を報告します。
 - 11.1 からは、COMMON_PARSER=YES（既定は NO。11.1 のガイド 2-8、14-13）がなければ結合と SQL99 で加わった形を報告します。このオプションは `precompiler-options` と `--precompiler-option` で与えます。
 - 11.1 より前の COMMON_PARSER と、EXEC ORACLE OPTION の中の COMMON_PARSER（そこには書けない）は拒否します（テスト `options_of_pro_cobol_in_strict_mode`）。
-- 決定により報告しないもの。プリコンパイラが受け付け、データベースが判断するためです（[input.md](input.md#procobol-における-oracle-独自の-sql)）：
+- ✔：この注で残っている作業はありません。決定により報告しないのは、名前や利用者の関数と区別できない書き方です。プリコンパイラが受け付け、データベースが判断します（[input.md](input.md#procobol-における-oracle-独自の-sql)）：
   - 括弧の中が式だけの関数の呼出し。利用者の関数であることもあります。
-  - 値としての `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE`、`FALSE`。名前でありえます。
+  - 10.1 より前の `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`、23 より前の値としての `TRUE`、`FALSE`。名前でありえます。
   - 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。
   - SQL マクロの呼出し。ほかの関数の呼出しと同じです。その宣言、つまりプログラムが埋め込む `CREATE FUNCTION` の `SQL_MACRO` は報告します（19。`SCALAR` か `TABLE` を伴うものは 21）。
-- ◐：`JSON_VALUE`、`JSON_QUERY`、`JSON_EXISTS` 以外の SQL/JSON 関数は、最初のリリースによって関数全体として報告し、句ごとにはまだ報告しません。また PL/SQL のブロックで、PL/SQL Language Reference 12.2 の 2-46（と 21 の 3-46）が式の中で禁じるもの、たとえば `JSON_TABLE` もまだ報告しません（[todo.md](todo.md) の 41）。
+- ほかの SQL/JSON 関数と条件（`JSON_TABLE`、`IS JSON` など）は、各句とともに、それが初めて現れるリリースによって報告します。PL/SQL のブロックでは、そのバージョンの PL/SQL Language Reference が式の中で禁じるものも報告します（12.2 の 2-46 から 21 の 3-46。[compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)）。
 - 文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。
 
 各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。

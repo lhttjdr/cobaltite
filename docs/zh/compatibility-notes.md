@@ -1006,7 +1006,68 @@ Trusted Oracle 的伪列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide 表 3-
 - 21：`ALLOW` 和 `DISALLOW BOOLEAN TO NUMBER`，长度之后的 `TRUNCATE`，`JSON_QUERY` 的 `ON MISMATCH`（7-190、7-167）。
 - 23：`TYPE (STRICT | LAX)`，`KEEP` 和 `OMIT QUOTES`，`JSON_VALUE` 的返回类型 `BOOLEAN`，`JSON_QUERY` 的返回类型 `JSON` 和 `VECTOR` 以及 `PASSING`（23ai 第 229 页和第 195 页）。
 
-其他 SQL/JSON 函数仍按调用形式报告（[input.md](input.md#procobol-中-oracle-自己的-sql)）。
+<a id="the-other-sqljson-functions"></a>
+
+### 其他 SQL/JSON 函数
+
+其他 SQL/JSON 函数和条件都有各自的语法规则，SQL 和 PL/SQL 块共用。每个函数及其每个子句，按图中首次出现它的发行版的 SQL Language Reference 报告（reference/oracle/sql-img-text-12.1 到 26；测试 `versions_of_pro_cobol`）。被报告的函数只在函数名处报告一次，其中的子句不再重复报告。
+
+函数本身：
+
+- 12.1：`JSON_TABLE`（7-154）、`IS JSON`（6-21）和 `JSON_TEXTCONTAINS`（6-27）。
+- 12.2：`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_DATAGUIDE`、`JSON_OBJECT` 和 `JSON_OBJECTAGG`（7-153 到 7-159）。
+- 18：`JSON_EQUAL`（18c 的 6-27）。
+- 19：`JSON_MERGEPATCH`、`JSON_SERIALIZE` 和 `JSON_TRANSFORM`（第 7 章第 151、165、177 页，E96310-34）。
+- 20：`JSON_SCALAR`（7-176）。
+
+括号中只有表达式的调用可能是用户自己的函数，所以与 `JSON_VALUE` 一样，只有带子句时才报告（[input.md](input.md#procobol-中-oracle-自己的-sql)）。`JSON_TABLE`、`JSON_OBJECTAGG`、`IS JSON`、`JSON_EQUAL` 和 `JSON_TEXTCONTAINS` 总是报告，因为用户函数的调用没有这种形式。
+
+它们的子句：
+
+- 18：
+  - `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT` 和 `JSON_OBJECTAGG` 的 `STRICT` 和 `WITH UNIQUE KEYS`（18c 的 7-147 到 7-156）。
+  - `JSON_ARRAY` 和 `JSON_OBJECT` 的返回类型 `CLOB`，以及返回类型 `BLOB`。
+  - `JSON_TABLE` 中：没有类型的列、`TRUNCATE`、点号路径、`EXISTS` 以外的列的 `ON EMPTY`、不带 `PATH` 的 `NESTED`（7-164、7-165）。
+- 19：
+  - `JSON_OBJECT` 中的 `*`、表的所有列（`T.*`）和 `key : value`，以及 `JSON { ... }`（json_object::=，19c 第 152 页）。
+  - 没有路径的 `JSON_TABLE`、它的 `ON EMPTY`，以及 `EXISTS` 列的 `ON EMPTY`（第 166 页）。
+  - `JSON_DATAGUIDE` 的格式和标志（第 149 页）。
+- 20：
+  - 返回类型 `JSON` 和 `WITH TYPENAME`。
+  - `JSON [ ... ]`（20c 的 7-154）。
+  - `JSON_TRANSFORM` 的 `PASSING`（7-190）。
+  - `JSON_TABLE` 列的 `ALLOW` 和 `DISALLOW SCALARS`（7-179）。
+- 21：
+  - `IS JSON` 的 `ALLOW` 和 `DISALLOW SCALARS`（21c 的 6-26）。
+  - `JSON_TABLE` 列的 `ON MISMATCH`（7-176）。
+- 23：
+  - `JSON_ARRAYAGG` 和 `JSON_OBJECTAGG` 的 `FILTER (WHERE ...)`（23ai 第 182、193 页）。
+  - `JSON_ARRAY` 中的查询（第 179 页），不当作 SQL99 的标量子查询。
+  - `JSON_SERIALIZE` 的 `ORDERED`（第 203 页）。
+  - `JSON_SCALAR` 的 `ON ERROR` 和 `EMPTY STRING ON NULL`（第 202 页）。
+  - `JSON_TRANSFORM` 的返回类型 `BOOLEAN` 和 `VECTOR`（第 216 页）。
+  - `JSON_TRANSFORM` 中 `REMOVE`、`INSERT`、`REPLACE`、`APPEND`、`SET`、`RENAME`、`KEEP`（19 到 21 已有）以外的操作（operation::=，第 217 页）。
+  - `IS JSON` 的修饰符、括号中的参数和 `VALIDATE`（第 30 页）。
+
+在 PL/SQL 块中，带子句的 SQL/JSON 函数按 PL/SQL 的发行版报告：从 12.2 起，若其首个子句的发行版更晚，则从那个发行版起。
+
+PL/SQL Language Reference 不允许其中一些函数出现在 PL/SQL 的表达式中，只允许出现在 SQL 语句中（"SQL Functions in PL/SQL Expressions"）。各版本的列表：
+
+- 12.2（2-46）：`JSON_ARRAYAGG`、`JSON_OBJAGG`（`JSON_OBJECTAGG`）、`JSON_TABLE` 和 `JSON_TEXTCONTAINS`。
+- 18 和 19（18c 的 2-47）：以上各项加 `JSON_EQUAL`。
+- 20（3-47）、21（3-46）、23 和 26：`JSON_ARRAYAGG`、`JSON_DATAGUIDE`、`JSON_MERGEPATCH`、`JSON_OBJECTAGG`、`JSON_TABLE`、`JSON_TRANSFORM` 和 `JSON_TEXTCONTAINS`。`JSON_EQUAL` 不再在列表中。
+
+严格模式在 PL/SQL 表达式中（其 SQL 语句之外）报告这样的函数，并给出该版本的页码：
+
+- `JSON_OBJECTAGG` 和 `JSON_TABLE`，从 12.2 起。
+- `JSON_ARRAYAGG`，从 12.2 起，带子句时。
+- `JSON_MERGEPATCH` 和 `JSON_TRANSFORM`，从 20 起，带子句时。
+
+不报告：
+
+- PL/SQL 表达式中的 `JSON_TEXTCONTAINS`、`JSON_EQUAL` 和 `JSON_DATAGUIDE`。它们的调用中只有表达式，可能是用户自己的函数，而在 PL/SQL 中用户函数也可以返回 `BOOLEAN`。
+- 同样的原因，那里不带子句的 `JSON_ARRAYAGG`、`JSON_MERGEPATCH` 或 `JSON_TRANSFORM` 调用。
+- `JSON(expr)` 和 `JSON_ID`，它们的调用与任何函数相同。
 
 <a id="blocks-of-plsql-by-version"></a>
 

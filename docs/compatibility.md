@@ -200,16 +200,16 @@ each row tells how far that version's programs are understood. The columns are t
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
-| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
-| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
-| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
-| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
-| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
+| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 10.1, 10.2 | manual ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
+| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
+| | 23 | manual of 10.2; this one for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
 
 ¹⁴ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
 (G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
@@ -253,18 +253,20 @@ Also:
   (2-8, 14-13 of the guide 11.1), as `precompiler-options` and `--precompiler-option` give it.
 - COMMON_PARSER is refused before 11.1, and in EXEC ORACLE OPTION, where it cannot be (test
   `options_of_pro_cobol_in_strict_mode`).
-- Not reported, by decision, as the precompiler takes them and the database judges them
+- ✔: nothing of this note is left to do. Not reported, by decision, as they cannot be told from names or
+  functions of the user; the precompiler takes them and the database judges them
   ([input.md](input.md#oracles-own-sql-in-procobol)):
   - calls of functions with only expressions in their parentheses, which may be functions of the user;
-  - `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`, `TRUE` and `FALSE` as values, which may be names;
+  - `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` before 10.1, and `TRUE` and `FALSE` as values before 23,
+    which may be names;
   - `GROUP BY` by an alias or a position (23), whose syntax, a name or a constant, is that of the older
     releases;
   - the call of a SQL macro, which is that of any function. Its declaration, `SQL_MACRO` in a `CREATE
     FUNCTION` which the program embeds, is reported (19, and with `SCALAR` or `TABLE` 21).
-- ◐: the SQL/JSON functions other than `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` are reported as a whole
-  by their first release, not yet each of their clauses by its own; and in blocks of PL/SQL what 2-46 of the
-  PL/SQL Language Reference 12.2 (and 3-46 of 21) forbids in expressions, as `JSON_TABLE`, is not reported
-  yet ([todo.md](todo.md), item 41).
+- The other SQL/JSON functions and conditions, as `JSON_TABLE` and `IS JSON`, are reported with each of
+  their clauses by the release that first has it. In blocks of PL/SQL, also what the PL/SQL Language Reference of the version
+  forbids in expressions (2-46 of 12.2 to 3-46 of 21;
+  [compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)).
 - SQL which the grammar does not know is skipped and reported, as for other precompilers.
 
 What came with which version: [compatibility-notes.md](compatibility-notes.md#note-18).
