@@ -4336,6 +4336,85 @@ fn versions_of_pro_cobol() {
     // No such rule for DETERMINISTIC, UDF, INLINE, COVERAGE and EXCEPTION_INIT.
     none("26", x, &block("E EXCEPTION; PRAGMA EXCEPTION_INIT (E, -60); FUNCTION F RETURN NUMBER DETERMINISTIC IS PRAGMA UDF; BEGIN RETURN 1; END;"));
     none("26", x, "EXECUTE BEGIN PRAGMA INLINE (P, 'YES'); PRAGMA COVERAGE ('NOT_FEASIBLE'); NULL; END;");
+    // What came with a release of PL/SQL: reported in the version before, not in its own, with its
+    // page; by the "What's New" of each book, the User's Guide and Reference to 10.2 ("UG"), the
+    // Language Reference from 11.1 ("LR").
+    let came = |before: &str, sql: &str, what: &str, since: &str, page: &str| {
+        let found = at(before, x, sql);
+        let expected = format!("Pro*COBOL {before} does not have {what}, which came with {since} (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(page), "{before}: {sql}: {found:?}");
+        none(since, x, sql);
+    };
+    let v = "DECLARE TYPE N IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; V N;";
+    // 8.1.5: 11-58, 10-5, 4-32, 4-34, 4-36, 5-63 and 5-53 of the UG 8.1.5.
+    came("8.0.5", "EXECUTE BEGIN EXECUTE IMMEDIATE 'DELETE FROM T'; END;", "EXECUTE IMMEDIATE", "8.1.5", "11-58 of");
+    let cursor = "DECLARE TYPE R IS REF CURSOR; C R;";
+    came("8.0.5", &format!("EXECUTE {cursor} BEGIN OPEN C FOR 'SELECT A FROM T'; END;"), "OPEN ... FOR a dynamic string", "8.1.5", "10-5 and 11-119");
+    none("8.0.5", x, &format!("EXECUTE {cursor} BEGIN OPEN C FOR SELECT A FROM T; END;"));
+    came("8.0.5", &format!("EXECUTE {v} BEGIN FORALL I IN 1..10 DELETE FROM T WHERE A = V(I); END;"), "FORALL", "8.1.5", "4-32 of");
+    came("8.0.5", &format!("EXECUTE {v} BEGIN SELECT A BULK COLLECT INTO V FROM T; END;"), "BULK COLLECT", "8.1.5", "4-34 of");
+    came("8.0.5", "EXECUTE BEGIN X := SQL%BULK_ROWCOUNT(1); END;", "SQL%BULK_ROWCOUNT", "8.1.5", "4-36 of");
+    came("8.0.5", "EXECUTE DECLARE PROCEDURE P (A IN OUT NOCOPY NUMBER) IS BEGIN NULL; END; BEGIN NULL; END;", "NOCOPY", "8.1.5", "5-63 of");
+    came("8.0.5", "EXECUTE DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;", "PRAGMA AUTONOMOUS_TRANSACTION", "8.1.5", "5-53 of");
+    // 8.1.6: 11-61 (not in the diagram on 11-58 of 8.1.5), 4-39 and 7-6 of the UG 8.1.6. Of more than
+    // one, that which came first after the version.
+    let returning = "EXECUTE BEGIN EXECUTE IMMEDIATE 'DELETE FROM T RETURNING A INTO :1' RETURNING INTO X; END;";
+    came("8.1.5", returning, "RETURNING INTO of EXECUTE IMMEDIATE", "8.1.6", "11-61 of");
+    assert!(at("8.0.5", x, returning)[0].starts_with("Pro*COBOL 8.0.5 does not have EXECUTE IMMEDIATE, which came with 8.1.5 ("));
+    came("8.1.5", &format!("EXECUTE {v} CURSOR C IS SELECT A FROM T; BEGIN FETCH C BULK COLLECT INTO V LIMIT 10; END;"), "LIMIT of FETCH", "8.1.6", "4-39 of");
+    came("8.1.5", "EXECUTE DECLARE FUNCTION F RETURN NUMBER DETERMINISTIC IS BEGIN RETURN 1; END; BEGIN NULL; END;", "DETERMINISTIC", "8.1.6", "7-6 of");
+    // 9.0: the UG 9.0.1, "What's New", pp. xxxi to xxxv.
+    came("8.1.7", "EXECUTE BEGIN CASE X WHEN 1 THEN NULL; ELSE NULL; END CASE; END;", "the CASE statement", "9.0", "4-5 and 13-18");
+    came("8.1.7", "EXECUTE BEGIN X := CASE WHEN Y > 1 THEN 1 ELSE 2 END; END;", "CASE expressions", "9.0", "2-31 of");
+    came("8.1.7", "EXECUTE DECLARE D TIMESTAMP(3) WITH TIME ZONE; BEGIN NULL; END;", "TIMESTAMP and INTERVAL", "9.0", "3-15 of");
+    came("8.1.7", "EXECUTE DECLARE D INTERVAL DAY TO SECOND; BEGIN NULL; END;", "TIMESTAMP and INTERVAL", "9.0", "3-15 of");
+    came("8.1.7", "EXECUTE BEGIN X := DATE '1998-12-25'; END;", "the literals of dates, timestamps and intervals", "9.0", "2-9 of");
+    came("8.1.7", "EXECUTE BEGIN X := EXTRACT(YEAR FROM D); END;", "EXTRACT", "9.0", "3-21 of");
+    came("8.1.7", "EXECUTE DECLARE S VARCHAR2(10 CHAR); BEGIN NULL; END;", "CHAR and BYTE after the size", "9.0", "3-5 and 3-9");
+    none("8.0.5", x, "EXECUTE DECLARE S VARCHAR2(10); BEGIN NULL; END;");
+    came("8.1.7", "EXECUTE BEGIN PIPE ROW (X); END;", "PIPE ROW", "9.0", "8-35 of");
+    came("8.1.7", &format!("EXECUTE {v} BEGIN FORALL I IN 1..10 SAVE EXCEPTIONS DELETE FROM T WHERE A = V(I); END;"), "SAVE EXCEPTIONS", "9.0", "5-38 of");
+    came("8.1.7", "EXECUTE BEGIN X := SQL%BULK_EXCEPTIONS.COUNT; END;", "SQL%BULK_EXCEPTIONS", "9.0", "5-38 of");
+    came("8.1.7", &format!("EXECUTE {v} BEGIN EXECUTE IMMEDIATE 'SELECT A FROM T' BULK COLLECT INTO V; END;"), "BULK COLLECT of EXECUTE IMMEDIATE", "9.0", "11-12 of");
+    let merge = "EXECUTE BEGIN MERGE INTO T USING U ON (T.K = U.K) WHEN MATCHED THEN UPDATE SET T.A = U.A; END;";
+    came("8.1.7", merge, "MERGE in a block of PL/SQL", "9.0", "13-117 of");
+    // 9.2: 5-4 and 5-8, and "What's New", p. xxxi, of the UG 9.2.
+    came("9.0", "EXECUTE DECLARE TYPE A IS TABLE OF NUMBER INDEX BY VARCHAR2(64); BEGIN NULL; END;", "INDEX BY PLS_INTEGER and VARCHAR2", "9.2", "5-4 and 5-8");
+    none("8.0.5", x, "EXECUTE DECLARE TYPE A IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; BEGIN NULL; END;");
+    came("9.0", "EXECUTE BEGIN X := TREAT(Y AS T); END;", "TREAT", "9.2", "p. xxxi");
+    // 10.1: 11-8, 3-3 and 5-16 of the UG 10.1.
+    came("9.2", &format!("EXECUTE {v} BEGIN FORALL I IN INDICES OF V DELETE FROM T WHERE A = V(I); END;"), "INDICES OF and VALUES OF of FORALL", "10.1", "11-8 of");
+    came("9.2", "EXECUTE DECLARE F BINARY_FLOAT; BEGIN NULL; END;", "BINARY_FLOAT and BINARY_DOUBLE", "10.1", "3-3 of");
+    came("9.2", "EXECUTE BEGIN X := 2.07F; END;", "the literals of BINARY_FLOAT and BINARY_DOUBLE, as 2.07f", "10.1", "3-3 of");
+    none("9.2", x, "EXECUTE BEGIN X := 1.5E-3; END;");
+    let sets = "IS EMPTY, IS A SET, MEMBER OF and SUBMULTISET";
+    came("9.2", "EXECUTE BEGIN B := V IS A SET; END;", sets, "10.1", "5-16 of");
+    came("9.2", "EXECUTE BEGIN B := 4 MEMBER OF V; END;", sets, "10.1", "5-16 of");
+    // 11.1: 13-31, 13-73 and 3-3 of the LR 11.1.
+    came("10.2", "EXECUTE BEGIN LOOP CONTINUE; END LOOP; END;", "CONTINUE", "11.1", "13-31 of");
+    came("10.2", "EXECUTE BEGIN PRAGMA INLINE (P, 'YES'); P; END;", "PRAGMA INLINE", "11.1", "13-73 of");
+    came("10.2", "EXECUTE DECLARE N SIMPLE_INTEGER := 0; BEGIN NULL; END;", "SIMPLE_INTEGER, SIMPLE_FLOAT and SIMPLE_DOUBLE", "11.1", "3-3 of");
+    // 12.1 and 12.2: 13-115 of the LR 12.1, 13-46 of 12.2.
+    came("11.2", "EXECUTE DECLARE FUNCTION F RETURN NUMBER IS PRAGMA UDF; BEGIN RETURN 1; END; BEGIN NULL; END;", "PRAGMA UDF", "12.1", "13-115 of");
+    came("12.1", "EXECUTE BEGIN PRAGMA COVERAGE ('NOT_FEASIBLE'); NULL; END;", "PRAGMA COVERAGE", "12.2", "13-46 of");
+    // 18: indexed_choice_list, 5-18 of the LR 18; a named argument of a call is older.
+    came("12.2", "EXECUTE BEGIN V := N(1 => 'a'); END;", "indexed choices of qualified expressions, as v(1 => x)", "18", "5-18 of");
+    none("8.0.5", x, "EXECUTE BEGIN P(A => 1); END;");
+    // 20: 1.1.1 and 1.1.2 of the LR 20; its diagrams of iterators are those of 21, line by line.
+    let iterators = "the extended iterators of FOR";
+    for form in ["I IN 1..10 BY 2", "I IN 1, REPEAT I * 2 WHILE I < 100", "K, V IN PAIRS OF L", "I IN VALUES OF L", "I IN 1..10 WHEN MOD(I, 2) = 0", "I PLS_INTEGER IN 1..3", "I IN 1..3, 5..7", "R IN (EXECUTE IMMEDIATE 'SELECT A FROM T')"] {
+        came("19", &format!("EXECUTE BEGIN FOR {form} LOOP NULL; END LOOP; END;"), iterators, "20", "1.1.1 of");
+    }
+    for form in ["I IN REVERSE 1..10", "R IN (SELECT A FROM T)", "R IN C", "R IN C(1)"] {
+        none("8.0.5", x, &format!("EXECUTE BEGIN FOR {form} LOOP NULL; END LOOP; END;"));
+    }
+    came("19", "EXECUTE BEGIN V := N(FOR I IN 1..3 => I); END;", "iterator choices of qualified expressions", "20", "1.1.2 of");
+    // 21: others_choice, 6-18 and 14-144 of the LR 21.
+    came("20", "EXECUTE BEGIN V := N(1, OTHERS => 0); END;", "OTHERS => of qualified expressions", "21", "6-18 and 14-144");
+    // 23: "Extended CASE Controls", 1-4, and 3-44 of the LR 23.
+    let extended = "lists of values and dangling predicates after WHEN";
+    came("21", "EXECUTE BEGIN CASE X WHEN 1, 2 THEN NULL; ELSE NULL; END CASE; END;", extended, "23", "1-4, and 3-44");
+    came("21", "EXECUTE BEGIN Y := CASE X WHEN > 5 THEN 1 ELSE 0 END; END;", extended, "23", "1-4, and 3-44");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));
