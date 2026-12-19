@@ -266,9 +266,10 @@ Pro*COBOL executes for the first element of the tables with a warning (G 7-10); 
 ### Several rows, and not the next one
 
 `FETCH` with `PRIOR`, `FIRST`, `LAST`, `CURRENT`, `BEFORE`, `AFTER`, `ABSOLUTE` and `RELATIVE` needs a
-cursor with `SCROLL`. Where it is after a `FETCH` beyond the ends is as in the SQL Reference of Db2.
-That tells two things about `NEXT` after the last row and `PRIOR` before the first one, so a
-`FETCH` for which it matters needs its own entry then.
+cursor with `SCROLL`. For Pro\*COBOL, with answers as with a database, a scrollable cursor follows OCI
+(under "A database for Pro\*COBOL" below). For the others, where it is after a `FETCH` beyond the ends
+is as in the SQL Reference of Db2. That tells two things about `NEXT` after the last row and `PRIOR`
+before the first one, so a `FETCH` for which it matters needs its own entry then.
 
 | | Db2: `FETCH NEXT ROWSET FROM C FOR :N ROWS INTO ...` | Oracle and HiRDB: `FETCH C INTO ...` with tables |
 | --- | --- | --- |
@@ -928,6 +929,21 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
   comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
   fetched. `SQLERRD(3)` counts the rows fetched so far.
+- A cursor declared `SCROLL` is a scrollable cursor of OCI (Pro\*COBOL Programmer's Guide 23, 5.6.1.3).
+  - `FETCH` `FIRST`, `PRIOR`, `NEXT`, `LAST`, `CURRENT`, `ABSOLUTE n` and `RELATIVE n` move it to a row and
+    fetch that row. Rows are numbered from 1 and `CURRENT` is `RELATIVE 0` (OCI Programmer's Guide 19c,
+    "About Using Scrollable Cursors in OCI", OCIStmtFetch2). `BEFORE` and `AFTER` are of Db2 and refused.
+  - A `FETCH` which gets no row is NOT FOUND: +1403, or +100 with MODE=ANSI, ANSI14 or ANSI13. Oracle
+    Database Free gives that for `ABSOLUTE 0` and `ABSOLUTE -1` too.
+  - `SQLERRD(3)` is the largest number of a row which the cursor fetched since `OPEN` (Pro\*C/C++ Programmer's
+    Guide 19c, 8.4.4, of the same runtime).
+  - After a `FETCH` beyond the rows, where the cursor is is refused, with answers as with a database: no
+    guide tells. Through ODPI-C Oracle Free gave NOT FOUND to `CURRENT` and then row 4 to `PRIOR` after a
+    `NEXT` beyond 5 rows, which is ODPI-C's own count (`dpiStmt_scroll`), not Oracle's. Checked and silent:
+    OCI Programmer's Guide 19c, `OCIStmtFetch2`; Pro\*C/C++ Programmer's Guide 19c, 6.6.1.3, 8.4.4;
+    Pro\*COBOL Programmer's Guide 8.1.5 to 26, 23, 5.6.1.3. A `FETCH` which does not depend on the position
+    (`FIRST`, `LAST`, `ABSOLUTE`) goes on.
+  - Tests: apps/cobaltite-cli/tests/oracle/scroll.cbl and oracle-refused/scroll-beyond.cbl.
 - Statements which change no rows:
   - `UPDATE` and `DELETE` of no rows are NOT FOUND: +1403, or +100 with MODE=ANSI, ANSI14 or ANSI13
     (G 8-7, 8-15). This holds for static and dynamic SQL.
@@ -979,9 +995,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   text, which the database parses when it is executed.
 
 Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
-handles and `EXEC SQL VAR`, scrollable cursors and
-`FETCH` other than `NEXT`, and columns of dates, times
-and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
+handles and `EXEC SQL VAR`, and columns of dates, times and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
 
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of

@@ -25,6 +25,18 @@ pub struct Bind {
     pub number: bool,
 }
 
+/// Where a FETCH moves a scrollable cursor (Pro*COBOL Programmer's Guide 23, 5.6.1.3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scroll {
+    Next,
+    Prior,
+    First,
+    Last,
+    Current,
+    Absolute(i64),
+    Relative(i64),
+}
+
 /// Why a statement failed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Failed {
@@ -48,8 +60,12 @@ pub trait Database {
     /// then one for each host variable of INTO, `true` for a NUMBER: the rows which it changed,
     /// and for each of them what it returned, NULL as `None`.
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
-    /// Opens a cursor for a query, and fetches nothing yet.
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind]) -> Answered<()>;
+    /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
+    /// [`Database::scroll`] fetches in any order.
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()>;
+    /// The row of a scrollable cursor where `to` moves it, and its number, counted from 1; `None`
+    /// when there is none there.
+    fn scroll(&mut self, cursor: &str, to: Scroll) -> Answered<Option<(Vec<Cell>, u64)>>;
     /// The next `n` rows of an open cursor, each fetched when it is wanted; fewer when there are
     /// no more.
     fn fetch(&mut self, cursor: &str, n: usize) -> Answered<Vec<Vec<Cell>>>;
