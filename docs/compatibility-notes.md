@@ -740,9 +740,11 @@ The 18 diagrams which the English pages of 11.0 and 12.0 have and the Japanese p
 
 MOVE format 3, method definition format 2, qualification format 5 and the comparison of procedure pointers have the words of syntax which the grammar already takes; their `known:` lines name what `FLAG` does not report.
 
-Still to compare (docs/todo.md):
+The images of another size:
 
 - 82 images of 12.0 whose size is not that of the Japanese image of 11.0, compared with their specs on 2026-12-19: 2 are examples of HRLHLHNOTN; 4 are the changed diagrams above; 35 have the syntax of their spec and have 12.0 now (in 4 specs a word which the images do not underline was required since 3.0, corrected); 41 differ (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`), transcribed on 2026-12-20: 9 have 12.0, as their box moved into the line of icons over the format or a period is gone; 32 have a spec `<id>@12.0` with the versions 11.0 and 12.0. What they need was added at level 24: VALUE with an arithmetic expression, ** and B-AND, B-OR, B-XOR, B-NOT in constant expressions, POINTER TO typedef-name, ASYNC of METHOD-ID, a conditional expression in SET format 20, and the PERFORM phrases which 9.0 had and 10.0 left out. Where 12.0 draws what is no syntax (an F before the literal of EXTERNAL, TRUE | 1 among the operators, a second period in the class and interface headers), the spec says so and the sentences are refused or written as in 11.0.
+
+Still to compare (docs/todo.md): 113 diagrams of the lists of the newest version whose specifications do not have 12.0 (2026-12-20), as no image of the 12.0 pages was paired with them by its name. 84 are of the JVM COBOL reference (`lists/jvm.tsv`); 29 of the Language Reference, some of which the 12.0 pages have under a name cut short (`file-description-entry-skeleton_hrlhlhpdf301im_...`, `unstring-lr_guid-a38a015f-...`) or another name. Until they are compared, the Strict cell of 12.0 stays ◐.
 
 ### By the lists of changes
 

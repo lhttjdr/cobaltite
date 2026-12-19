@@ -728,7 +728,13 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   - `OCCURS ... COUNT IN` is taken from level 24; the release notes do not date it. Search the manuals of 10.0.
   - Qualification format 5 with subscripts (`DN3(1)::DN4`, rdKjEpNx2UUJISRjn3bDAA) is not resolved by the
     analysis, and `FLAG"ISO2002"` does not report it (spec `qualiformat5_guid-5ca233fe-...`).
-  - Then give 12.0 its Strict cell (note ⁴): the 82 images of another size are done (compatibility-notes.md, "Visual COBOL 12.0"); the 18 diagrams of the English pages of 11.0 are what is left.
+  - 113 diagrams of the newest lists have specs without 12.0 (2026-12-20): no 12.0 image was paired with them by
+    its name. 84 are of the JVM COBOL reference (`lists/jvm.tsv`): find its pages among those of 12.0 (50 pages
+    name JVM COBOL). 29 are of the Language Reference: b6 (20), b1, b2, b3a, b4 (2 each), b3b (1); the 12.0 pages
+    have some under a name cut short (`..._hrlhlhpdf301im_...`) or another (`unstring-lr_guid-a38a015f-...`),
+    others perhaps not at all. Pair each by page and content, compare as the 82, and give 12.0 or an `@12.0` spec.
+  - Then give 12.0 its Strict cell ✔ (note ⁴); the 82 images of another size and the 18 of the English pages of
+    11.0 are done (compatibility-notes.md, "Visual COBOL 12.0").
   - The script of the comparison is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
 
 ## Execute more of COBOL
