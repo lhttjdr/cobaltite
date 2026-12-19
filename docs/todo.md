@@ -301,14 +301,11 @@ Still open:
 
 ## Case of the names of copybooks
 
-Names of copybooks are compared without case for all dialects. GnuCOBOL, Micro Focus and IBM
-each say otherwise for UNIX, so each gets its own change, decided by the platform of the rules
-(see [semantic-rules.md](semantic-rules.md)), not by the host, so that tests can pin both.
+Micro Focus and IBM compare the names of copybooks without case here, but their pages say
+otherwise for UNIX. Decide by the platform of the rules (see [semantic-rules.md](semantic-rules.md)),
+not by the host, so that tests can pin both, as for GnuCOBOL (see compatibility.md, "Case of
+names").
 
-- GnuCOBOL: the whole file name in its case where the platform is UNIX, without case on Windows;
-  with no platform, both have to give the same file, else an error.
-  - cobc 3.2.0 on Linux, 2026-12-19, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and `z.cpy`:
-    `COPY x` and `COPY Y` are not found, `COPY z` takes `z.cpy`.
 - Micro Focus: `FOLD-COPY-NAME"UPPER"` or `"LOWER"`, by default `NOFOLD-COPY-NAME`, folds the
   names of texts and libraries, words and literals (HRCDRHCDIR3G). The `DIALECT` sets of the
   mainframe dialects include `FOLDCOPYNAME"UPPER"` (options.rs).

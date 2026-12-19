@@ -626,8 +626,20 @@ The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
   "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4
   "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1.
 - Of `-ext` they say only "Add default file extension" (2.1.8 of the GnuCOBOL 3.2 manual).
-- Names are compared without case here, so `.CPY` and `.cpy` find the same file. Where both are
-  there, the order of the guides holds, which cobc 3.2.0 kept on Linux.
+- On Linux, cobc 3.2.0 also tries `.CPY` before `.cpy`, as the guides do.
+
+**Case of names.** GnuCOBOL compares the name of a copybook with those of files by the platform of
+the rules (`platform`, see [semantic-rules.md](semantic-rules.md)), not by the computer Cobaltite
+runs on.
+
+- `platform = "unix"`: the whole name in its case, the extension too. `COPY x` does not find
+  `X.cpy`.
+- `platform = "windows"`: without case, as the file system matches there.
+- No platform: both have to give the same file, else the `COPY` is an error which names both.
+- Evidence: cobc 3.2.0 on Linux, 2026-12-19, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and
+  `z.cpy` in its folder: `COPY x` and `COPY Y` were not found, `COPY z` took `z.cpy`.
+
+The other dialects compare names without case.
 
 **Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) names folders as in the
 z/OS UNIX shell, and only these are looked in. If it names none, the `COPY` is an error.
