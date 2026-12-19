@@ -1,6 +1,6 @@
 id: HRLHLHRWRI23IMG
 page: HRLHLHRWRI15 概要 (報告書作成機能), the procedure division
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

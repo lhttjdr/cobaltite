@@ -1,6 +1,6 @@
 id: GUID-DE5C25AD-269B-4FEE-8DD1-AD4534B743AB
 page: GUID-CFCE74C5-ABBD-4461-911B-11A1E85D1D44 動的長基本項目の比較
-versions: 7.0-11.0
+versions: 7.0-12.0
 place: procedure
 template: IF {} DISPLAY "A".
 note: the line of icons of GUID-CFCE74C5, ENT MF, is of the class of the items, dynamic-length, which the words do not show; it is not taken as icons of the sentence.

@@ -1,6 +1,6 @@
 id: GUID-384CA591-7CE3-41AD-B6C2-E04A19A6B7B0
 page: GUID-03D75585-CBD6-4342-8B0D-8589A9BF2D76 UTF-8 定数, format 1
-versions: 6.0-11.0
+versions: 6.0-12.0
 place: procedure
 template: MOVE {} TO ID1.
 icons: ENT MF | the line of icons of GUID-03D75585

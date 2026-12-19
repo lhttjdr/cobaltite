@@ -707,20 +707,38 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
 - Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level; before 3.0
   Language References are missing, and 12.0 has release notes only. Search the other manuals for them.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
-- Syntax diagrams of 12.0, which `MF` is now: its English Language Reference (`reference/micro-focus/visual-cobol-12.0-en`)
-  has 571 diagram images, embedded with their file names and a `data-hash`. About 41 have names which 11.0 does not have,
-  some of them new syntax: SET formats 24 and 25, the control literal, concat-expression-2, ENTRY format 2, method
-  definition format 2, qualification format 6, group usage, phrases of JSON PARSE. The Japanese images of 11.0 differ in
-  bytes from all of them, so the English Language Reference of 11.0 of the same site (docs.rocketsoftware.com, map
-  `OVpiPhSQG8bK1nXYQiBpzg`, 939 topics, 2026-12-18) is in `reference/micro-focus/visual-cobol-11.0-en`, with
-  `toc-language-reference.tsv`; README and SHA256SUMS are still to be updated. Compare the `data-hash` of each image
-  of 12.0 with that of 11.0; then put 12.0 in the versions of the book, write the specs of the new and changed
-  diagrams, make the counts of the test say so, and give 12.0 its Strict cell (note ⁴, which still says that 12.0
-  has release notes only).
-- OpenESQL: several queries separated by `;` in `DECLARE CURSOR`, for several result sets, which a program
-  reads with `GET NEXT RESULT SET` (HRDBRHESQL08 of the English pages of Enterprise Developer 7.0 to 10.0 and Visual
-  COBOL 12.0; not in Visual COBOL 11.0). The grammar takes one query and skips the rest, which strict mode reports
-  (`known:` of `crates/cobaltite-parser/tests/diagrams/openesql/HRDBRHESQL08a@7.0-10.0,12.0.ebnf`).
+- Syntax diagrams of 12.0, which `MF` is now: 12.0 is in the versions of the book, and 432 specs have it. The rest
+  is open.
+  - How it was compared: the 571 images of `reference/micro-focus/visual-cobol-12.0-en` against those of
+    `visual-cobol-11.0-en`, by `data-hash`. 556 have the same bytes; 6 are new, 5 changed and 2 gone.
+  - A spec got 12.0 only where the English image of 12.0 also has the size of the Japanese image of 11.0, which
+    the specs transcribe (432 families).
+  - New in 12.0, still to transcribe: SET formats 24 and 25 (`SET LENGTH OF` and `SET SIZE OF` with `UP BY` and
+    `DOWN BY`), control literals (`C"..."`), qualification format 6 (`::` without subscripts), ENTRY format 2
+    with `CONSTANT` (image `ENTRY_statement_format2`), and GROUP-USAGE redrawn (image `group-usage`).
+  - Changed in 12.0, still to transcribe: CALL format 1 (`AS FIXED LENGTH` after each operand, `OMITTED` boxed
+    ENT), the procedure division header format 1 (icons), ULENGTH (argument-2 and argument-3), JSON GENERATE
+    (`COUNT BYTES IN`, `COUNT CHARACTERS IN`) and the data description entry skeleton (`TYPE TO`).
+  - The English pages of 11.0 are newer than the Japanese ones, so these also need specs, with 11.0 and 12.0: (18 images)
+    JSON PARSE (ENCODING, IGNORING, INDICATING, NAME OF ... IS OMITTED, CONVERTING) and its phrases, the
+    phrases of JSON GENERATE, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS
+    format 4, qualification format 5, FUNCTION-ID definition and prototype, method definition format 2,
+    concat-expression-2 and the comparison of object references. The release notes of 11.0 date some of them
+    (JSON NULL; SET SIZE of PIC N DYNAMIC).
+  - 82 images have another size than the Japanese image of 11.0: each is to be compared with its spec, for
+    syntax which the spec does not have.
+  - Then give 12.0 its Strict cell (note ⁴, which still says that 12.0 has release notes only).
+  - The work files of this comparison (image tables, the mapping to spec IDs) were in a scratch folder; the
+    script is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
+- OpenESQL of the other versions: strict mode (note ¹⁹ of compatibility.md) checks the statements by the pages of
+  Visual COBOL 11.0 (`crates/cobaltite-parser/tests/diagrams/openesql`). Compare the pages of 埋め込み SQL 文 of the
+  other versions in `reference/micro-focus` with those of 11.0, and give a diagram which differs its own spec
+  (`<id>@<versions>.ebnf`), with the versions in the book `OPEN_ESQL` of `tests/diagrams.rs`.
+- OpenESQL and the embedded statements of other precompilers: in strict mode `VAR`, `TYPE`, `ARRAYLEN`, `CONTEXT`,
+  `ENABLE THREADS`, `ALLOCATE`, `GET` and `SET DESCRIPTOR`, the LOB statements, blocks of PL/SQL and `DECLARE TABLE`
+  are not reported. No page of OpenESQL says whether it passes them to the driver as other SQL: HRDBRHESQL25 says
+  that standard SQL goes there, and EXEC SQL 文 (GUID-442862E5) points to the SQL references of the vendors.
+  Checked: HRDBRHESQL25, GUID-442862E5, HRDBRHESQL14. Next: the Database Access guide (BKDBDB pages) of 11.0.
 
 ## Execute more of COBOL
 

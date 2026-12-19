@@ -1,6 +1,6 @@
 id: HRLHLHPDFC36IMG
 page: HRLHLHPDFC03 SET 文, 書き方 10 (イベント ポインターの値)
-versions: 3.0-11.0
+versions: 3.0-12.0
 image: 3.0 | lrpdfc36
 place: procedure
 also: working-storage | 01 EP1 USAGE EVENT-POINTER.

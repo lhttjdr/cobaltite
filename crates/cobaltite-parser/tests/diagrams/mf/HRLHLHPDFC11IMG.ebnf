@@ -1,6 +1,6 @@
 id: HRLHLHPDFC11IMG
 page: HRLHLHPDFC03 SET 文, 書き方 5 (データ ポインター算術)
-versions: 4.0-11.0
+versions: 4.0-12.0
 place: procedure
 also: working-storage | 01 PTR3 USAGE POINTER. 01 ID3 PIC 9.
 template: {}.

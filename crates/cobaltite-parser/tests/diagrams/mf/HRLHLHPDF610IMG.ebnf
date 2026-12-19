@@ -1,6 +1,6 @@
 id: HRLHLHPDF610IMG
 page: HRLHLHPDF60K 正負条件
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 template: IF {} DISPLAY "A".
 ---

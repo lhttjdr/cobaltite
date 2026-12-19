@@ -1,6 +1,6 @@
 id: GUID-30277FCB-100A-4407-9EB1-AE222EE707EB
 page: HRLHLHDBCS0ZU903 字類条件 (DBCS)
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 template: IF {} DISPLAY "A".
 note: the page has no line of icons; the whole diagram is in a box MF. identifier-1 is a DBCS item in the text; the test's ID1 is PIC 9.

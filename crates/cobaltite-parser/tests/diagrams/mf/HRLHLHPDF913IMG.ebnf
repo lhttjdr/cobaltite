@@ -1,6 +1,6 @@
 id: HRLHLHPDF913IMG
 page: HRLHLHPDF909 GO TO 文, format 1
-versions: 5.0-11.0
+versions: 5.0-12.0
 place: procedure
 template: {}.
 note: the first alternative is a box around the bracket: only leaving the name out goes through it, as GO TO without a name is for ALTER. The second, the name alone in a box MF, adds nothing which the first does not have when the name is written.

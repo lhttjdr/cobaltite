@@ -1,6 +1,6 @@
 id: HRLHLHPDF624IMG
 page: HRLHLHPDF60M INSTANCE OF 条件
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 template: IF {} DISPLAY "A".
 icons: MF | the line of icons of HRLHLHPDF60M
