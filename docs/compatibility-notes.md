@@ -1139,6 +1139,12 @@ The keywords of OpenESQL (HRDBRHESQL14: 130 of its own, 239 of ODBC; BKDBDBESQLS
 
 The pages of the other versions are compared with those of 11.0: Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 in `reference/micro-focus`, in Japanese and English, by the page of each statement; a version is both products of its number. Each diagram has the versions in which it is drawn the same way, and one which differs has its own spec, `<id>@<versions>.ebnf` (22 of them; 87 specs in all, with the 3 statements which only Enterprise Developer has: `ALLOCATE CURSOR`, `ASSOCIATE LOCATORS`, and format 2 of `CALL`).
 
+Checked on 2026-12-19:
+
+- Enterprise Developer 2.2 update 1 and update 2 draw every diagram as 2.2 (their pages differ in the HTML header, the language of the text and the quotes of examples).
+- `PERSIST` (BKDBDBESQLS027): Enterprise Developer 2.1 to 2.3 give it as a line after "The syntax is:", `PERSIST cursor_name TO xml_destination`, the statement of 3.0 without `AT`; its spec is now `BKDBDBESQLS027a@2.1-3.0`.
+- Where pages name a host variable `:row_count` and others `:host_integer` (HRDBRHESQL0F, 0G, 0H, 10), or draw a line one character longer (HRDBRHESQL11), the syntax is the same and the spec is one.
+
 How the versions differ:
 
 - Before 4.0 most statements have no `AT`.

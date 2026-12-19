@@ -192,7 +192,8 @@ the level `MF+OpenESQL`: strict mode of Micro Focus with the embedded SQL of Ope
   `lists/openesql/enterprise-developer.tsv` lists the 3 which only Enterprise Developer has:
   ALLOCATE CURSOR, ASSOCIATE LOCATORS (GUID-9AF327F1, GUID-CD58633C) and format 2 of CALL.
 - The versions are those of Visual COBOL 3.0 to 12.0 and Enterprise Developer 2.1 to 12.0 in
-  `reference/micro-focus`, Japanese and English; a version is both products of its number. Each
+  `reference/micro-focus`, Japanese and English; a version is both products of its number. Enterprise
+  Developer 2.2 update 1 and 2 draw them as 2.2. Each
   spec has the versions whose page draws the diagram the same way, compared by the page of the
   statement, not by the index, which some sets do not link; a diagram which differs is
   `<id>@<versions>.ebnf`, with `,` between ranges in the name, as `HRDBRHESQL08a@7.0-10.0,12.0`.
