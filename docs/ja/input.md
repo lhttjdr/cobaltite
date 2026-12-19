@@ -429,11 +429,16 @@ columns = [
 
 - VARCHAR（9）と VARRAW（15）はデータの前に 2 バイトの長さフィールドを持ちます；
 - LONG VARCHAR（94）と LONG VARRAW（95）は 4 バイトのものを持ちます；
-- RAW（23）と LONG RAW（24）はバイトそのままです。
+- RAW（23）と LONG RAW（24）はバイトそのままです；
+- NUMBER（2）は Oracle の内部形式のバイトです（4-7）。`EXEC SQL VAR ... IS NUMBER` と同じで、Table 11-2 はこれに `PIC X(n)` を与えています。
+
+VARCHAR2（1）は、どの MODE でも `PIC X(n)` に使えます。Table 11-2 は各コードにどの COBOL のデータ型が対応するか（「PIC X(n) when MODE=ANSI」はそれだけで VARCHAR2 になるもの）を示すもので、設定できるコードを限るものではありません：「you must set the type to be the external type of your host variable」（10-12）。Sample Program 12 は DYNAMIC=ANSI だけで `PIC X(80)` に 1 を設定し（10-22 から 10-25）、Method 4 のサンプルも 1 に変換します（11-16）。8.1.5 から 26 のガイドは同じ表とサンプルを持ち、8.0.5 には ANSI 動的 SQL がありません。
+
+出力の項目は、`FETCH` の前に TYPE と LENGTH だけがあればよく、設定しても `DESCRIBE OUTPUT` から得てもかまいません。DATA がなければ `FETCH` は各値を TYPE と LENGTH に従って項目に保ち、`GET DESCRIPTOR ... DATA` はそれを、ほかのホスト変数と同じように自分のホスト変数にコピーします。`PIC X` には数値が文字になり、入りきらなければ切られて `SQLWARN1` が立ちます。ガイドは出力を「before doing a FETCH」設定し、「After the FETCH of the output descriptor, use GET DESCRIPTOR to access the returned data」と述べ（10-4）、ANSI の値セマンティクスは「makes a copy」、そうしないのは `REF DATA` だけです（10-5）。Sample Program 12 はこうしており（10-24、10-25）、8.1.5 から 26 のどのガイドも同じです。
 
 次のものは、マニュアルが述べていないので拒否されます：
 
-- NUMBER（2）、VARNUM（6）、DATE（12）。その Oracle の内部形式を持つ COBOL のデータ型はありません（Table 4-3、4-4）。また ANSI の型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE、CHARACTER VARYING。マニュアルがどの COBOL のデータ型に対応するかを述べていないからです；
+- VARNUM（6）、DATE（12）。その Oracle の内部形式を持つ COBOL のデータ型はありません（Table 4-3、4-4）。また ANSI の型 NUMERIC、SMALLINT、REAL、DOUBLE PRECISION、DATE、CHARACTER VARYING。マニュアルがどの COBOL のデータ型に対応するかを述べていないからです；
 - `TYPE_CODE=ANSI` で値のない LENGTH（既定の長さはマニュアルにありません）。VARCHAR2（1）と LONG（8）以外の RETURNED_LENGTH。「固定長文字型では未定義」だからです（10-12、10-19）。`PIC S9(9) COMP` の RETURNED_LENGTH。10-4 は認めず、10-6 の例は使っています；
 - 実行時のエラーが何か：割り当て済みの記述子の ALLOCATE、割り当てていない記述子の DEALLOCATE（10-10、10-11）、COUNT より大きい n の SET VALUE n、COUNT がバインド変数の数と違う記述子での OPEN や EXECUTE、バインド変数のある文で USING のない OPEN（10-18）、0 より大きくない項目番号（10-11）。Table 8-4 には「07008 invalid descriptor count」と「07009 invalid descriptor index」がありますが、どの文がそれを返すかはありません。
   - 8.1.5 から 26 までの Programmer's Guide（第 10 章、付録 E、Table 8-4）、Release Notes 12.1 から 23、Getting Started 8.1.6 から 10.2、Pro\*COBOL Supplement、Pro\*C/C++ Programmer's Guide 1.8、SQL Language Reference 19、23、26 を調べました；
@@ -827,7 +832,7 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
   - 9：PL/SQL ブロックの OUT パラメータとしてのホスト表。ガイド自身の CALLDEMO パッケージがそれを返します（6.9。ユニット 10）。
   - 10：Oracle 動的 SQL 方法 4 の SQLDA（ユニット 11）。
   - 11：カーソル変数、つまりハンドル（ユニット 12）。
-  - 12：ANSI 動的 SQL の記述子（ユニット 11）。このサンプルは TYPE 1 を `PIC X(80)` に DYNAMIC=ANSI だけで使い、DATA の SET のない FETCH の後に DATA を GET しますが、どちらも今は拒否します（11-12 の表 11-2。10-13）。
+  - 12：データベースを使うときの ANSI 動的 SQL の記述子（ユニット 11）。`PIC X(80)` に DYNAMIC=ANSI だけで TYPE 1 を設定することと、DATA の SET のない FETCH の後の DATA の GET は、応答では今は受け付けます（上の「ANSI 動的 SQL」）。
   - ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2：実行時コンテキスト（ユニット 9）と、拒否する Micro Focus のスレッドの `START`。
 - 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
 
