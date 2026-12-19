@@ -255,9 +255,10 @@ impl<'v> Parser<'v> {
         if self.eat_symbol("(") {
             loop {
                 let negative = self.eat_symbol("-");
-                match self.bump().kind {
-                    Kind::Number(n) => sizes.push(Size { text: if negative { format!("-{n}") } else { n } }),
-                    Kind::Symbol("*") if !negative => sizes.push(Size { text: "*".into() }),
+                let t = self.bump();
+                match t.kind {
+                    Kind::Number(n) => sizes.push(Size { text: if negative { format!("-{n}") } else { n }, at: t.at }),
+                    Kind::Symbol("*") if !negative => sizes.push(Size { text: "*".into(), at: t.at }),
                     _ => {
                         self.at -= 1;
                         return self.unexpected("<an integer>");

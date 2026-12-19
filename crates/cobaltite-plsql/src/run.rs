@@ -56,6 +56,8 @@ struct Raised {
 enum Stop {
     Raised(Raised),
     Refused(String),
+    /// An error of the compilation, found before the others: PLS-00215 of a type.
+    Compiled(Compiled),
 }
 
 type Done<T> = Result<T, Stop>;
@@ -188,10 +190,26 @@ fn data_type(t: &DataType) -> Result<Type, Stop> {
             };
             Ok(Type::Integer { wrap, min, max, not_null })
         }
-        "VARCHAR2" => {
-            let (Some(s), 1) = (size(0), t.sizes.len()) else { return Err(not_yet("VARCHAR2 without a size")) };
-            let size = s.parse::<u32>().map_err(|_| not_yet("this size of VARCHAR2"))?;
-            Ok(Type::Varchar2 { size, chars: t.semantics.as_deref() == Some("CHAR") })
+        "VARCHAR2" | "VARCHAR" | "STRING" | "CHAR" | "CHARACTER" => {
+            // VARCHAR and STRING are subtypes of VARCHAR2, CHARACTER of CHAR (LR 23, 4-23); the
+            // length is from 1 to 32767, or PLS-00215 (measured: VARCHAR2(32768), VARCHAR2(0)).
+            let (Some(s), 1) = (size(0), t.sizes.len()) else { return Err(not_yet("this text type without a size")) };
+            let size = match s.parse::<u32>() {
+                Ok(n) if (1..=32767).contains(&n) => n,
+                _ => {
+                    return Err(Stop::Compiled(Compiled {
+                        at: t.sizes[0].at,
+                        pls: 215,
+                        message: "String length constraints must be in range (1 .. 32767)".into(),
+                        then: Then::Nothing,
+                    }))
+                }
+            };
+            let chars = t.semantics.as_deref() == Some("CHAR");
+            Ok(match name.text.as_str() {
+                "CHAR" | "CHARACTER" => Type::Char { size, chars },
+                _ => Type::Varchar2 { size, chars },
+            })
         }
         "BOOLEAN" if t.sizes.is_empty() => Ok(Type::Boolean),
         other => Err(not_yet(&format!("the data type {other}"))),
@@ -430,10 +448,31 @@ fn to_pls_integer(n: &Number, wrap: bool, at: Pos) -> Done<i32> {
     }
 }
 
+/// A text for a variable of this size in bytes or characters, or ORA-06502 "character string buffer
+/// too small" (LR 23, 4-22).
+fn check_text(t: &str, size: u32, at: Pos) -> Done<()> {
+    if !t.is_ascii() {
+        return Err(not_yet("characters other than ASCII"));
+    }
+    if t.len() > size as usize {
+        return Err(value_error(Some("character string buffer too small"), at));
+    }
+    Ok(())
+}
+
 /// What a value becomes in a variable of a type, or the exception for it.
 fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
-    if v == Value::Null {
-        return if not_null { Err(value_error(None, at)) } else { Ok(v) };
+    if v.is_null_like() {
+        if not_null {
+            return Err(value_error(None, at));
+        }
+        // CHAR(5) := '' is five spaces, where CHAR(5) := NULL is NULL (measured).
+        if let (Type::Char { size, .. }, Value::Text(s)) = (to, &v) {
+            if s.is_empty() {
+                return Ok(Value::Char(" ".repeat(*size as usize)));
+            }
+        }
+        return Ok(Value::Null);
     }
     match (to, v) {
         // A subtype checks its range after the PLS_INTEGER arithmetic: SIGNTYPE 1 + 1 is 2, then
@@ -442,7 +481,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             let i = match v {
                 Value::Integer(i, _) => i,
                 Value::Number(n) => to_pls_integer(&n, *wrap, at)?,
-                Value::Text(_) => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
+                Value::Text(_) | Value::Char(_) => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
                 _ => return Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
             };
             if !wrap && (i < *min || i > *max) {
@@ -451,7 +490,7 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             Ok(Value::Integer(i, *wrap))
         }
         (Type::Number { .. }, Value::Integer(i, _)) => fitted(Value::Number(Number::from_i32(i)), to, not_null, at),
-        (Type::Varchar2 { .. }, Value::Integer(..)) => Err(not_yet("conversions between NUMBER and VARCHAR2")),
+        (Type::Varchar2 { .. } | Type::Char { .. }, Value::Integer(..)) => Err(not_yet("conversions between NUMBER and VARCHAR2")),
         (Type::Number { precision: None, scale: None }, v @ Value::Number(_)) => Ok(v),
         (Type::Number { precision, scale }, Value::Number(n)) => {
             let scale = scale.unwrap_or(0);
@@ -462,17 +501,23 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             }
             Ok(Value::Number(r))
         }
-        (Type::Varchar2 { size, .. }, Value::Text(t)) => {
-            if !t.is_ascii() {
-                return Err(not_yet("characters other than ASCII"));
-            }
-            if t.len() > *size as usize {
-                return Err(value_error(Some("character string buffer too small"), at));
-            }
+        // CHAR pads to its length; VARCHAR2 neither pads nor strips (LR 23, 4-24).
+        (Type::Varchar2 { size, .. }, v) if v.text_of().is_some() => {
+            let t = v.text_of().unwrap_or_default().to_string();
+            check_text(&t, *size, at)?;
             Ok(Value::Text(t))
         }
+        (Type::Char { size, .. }, v) if v.text_of().is_some() => {
+            let t = v.text_of().unwrap_or_default().to_string();
+            check_text(&t, *size, at)?;
+            let width = *size as usize;
+            let mut padded = t;
+            padded.push_str(&" ".repeat(width - padded.len()));
+            Ok(Value::Char(padded))
+        }
         (Type::Boolean, v @ Value::Boolean(_)) => Ok(v),
-        (Type::Number { .. }, Value::Text(_)) | (Type::Varchar2 { .. }, Value::Number(_)) => Err(not_yet("conversions between NUMBER and VARCHAR2")),
+        (Type::Number { .. }, v) if v.text_of().is_some() => Err(not_yet("conversions between NUMBER and VARCHAR2")),
+        (Type::Varchar2 { .. } | Type::Char { .. }, Value::Number(_)) => Err(not_yet("conversions between NUMBER and VARCHAR2")),
         _ => Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
     }
 }
@@ -493,14 +538,15 @@ impl Machine<'_> {
                     Value::Number(if v.literal_underflow() { Number::ZERO } else { v })
                 }
             }
-            ExprKind::Text(t) => Value::text(t.clone()),
+            ExprKind::Text(t) => Value::Text(t.clone()),
             ExprKind::Boolean(b) => Value::Boolean(*b),
             ExprKind::Null => Value::Null,
             ExprKind::Name(n) => self.variable(self.find(n).ok_or_else(|| Stop::Refused("a name which is not declared".into()))?).value.clone(),
             ExprKind::Bind(b) => self.variable(self.bind(b)).value.clone(),
-            ExprKind::IsNull { value, not } => Value::Boolean((self.value(value)? == Value::Null) != *not),
+            ExprKind::IsNull { value, not } => Value::Boolean(self.value(value)?.is_null_like() != *not),
             ExprKind::Unary(Unary::Plus, v) => match self.value(v)? {
-                v @ (Value::Integer(..) | Value::Number(_) | Value::Null) => v,
+                v @ (Value::Integer(..) | Value::Number(_)) => v,
+                v if v.is_null_like() => Value::Null,
                 _ => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
             },
             ExprKind::Unary(Unary::Minus, v) => match self.value(v)? {
@@ -513,20 +559,25 @@ impl Machine<'_> {
                         Value::Integer(i.checked_neg().ok_or_else(|| raised(1426, "ORA-01426: numeric overflow", e.at))?, false)
                     }
                 }
-                Value::Null => Value::Null,
+                v if v.is_null_like() => Value::Null,
                 _ => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
             },
             ExprKind::Unary(Unary::Not, _) => return Err(not_yet("NOT")),
             ExprKind::Binary(op, a, b) => {
                 let (x, y) = (self.value(a)?, self.value(b)?);
                 match op {
-                    Binary::Concat => match (x, y) {
-                        (Value::Null, v) | (v, Value::Null) => v,
-                        (Value::Text(a), Value::Text(b)) => Value::text(format!("{a}{b}")),
-                        _ => return Err(not_yet("|| with operands which are not both text")),
-                    },
+                    // NULL is the empty text here; a CHAR keeps its blanks, and the result is a
+                    // VARCHAR2 (measured: 'x' || CHAR(5) 'ab' is 'xab   ', '' || '' is NULL).
+                    Binary::Concat => {
+                        let left = if x.is_null_like() { Some("") } else { x.text_of() };
+                        let right = if y.is_null_like() { Some("") } else { y.text_of() };
+                        match (left, right) {
+                            (Some(a), Some(b)) => Value::text(format!("{a}{b}")),
+                            _ => return Err(not_yet("|| with operands which are not both text")),
+                        }
+                    }
                     Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide | Binary::Modulo | Binary::Power => {
-                        if x == Value::Null || y == Value::Null {
+                        if x.is_null_like() || y.is_null_like() {
                             return Ok(Value::Null);
                         }
                         arithmetic(*op, x, y, e.at)?
@@ -536,7 +587,7 @@ impl Machine<'_> {
             }
             ExprKind::Call { name, arguments } if name.len() == 1 && name[0].text == "MOD" && arguments.len() == 2 => {
                 let (x, y) = (self.value(&arguments[0])?, self.value(&arguments[1])?);
-                if x == Value::Null || y == Value::Null {
+                if x.is_null_like() || y.is_null_like() {
                     return Ok(Value::Null);
                 }
                 arithmetic(Binary::Modulo, x, y, e.at)?
@@ -659,11 +710,13 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
         Err(Unparsed::Syntax { at, pls, message }) => return Err(ora_06550(&[Compiled { at, pls, message, then: Then::Nothing }])),
         Err(Unparsed::NotYet { what, .. }) => return Err(Failed::Refused(format!("not supported yet in PL/SQL: {what}"))),
     };
-    let refused = |s: Stop| match s {
-        Stop::Refused(why) => Failed::Refused(why),
-        Stop::Raised(r) => Failed::Database { code: r.code, message: r.message },
-    };
-    check_types(&block).map_err(refused)?;
+    if let Err(e) = check_types(&block) {
+        return Err(match e {
+            Stop::Compiled(c) => ora_06550(&[c]),
+            Stop::Refused(why) => Failed::Refused(why),
+            Stop::Raised(r) => Failed::Database { code: r.code, message: r.message },
+        });
+    }
     // The bind variables, by their first places.
     let mut names: Vec<String> = Vec::new();
     for t in tokens(text).unwrap_or_default() {
@@ -703,12 +756,14 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
         Err(Stop::Raised(r)) => {
             return Err(Failed::Database { code: r.code, message: format!("{}\nORA-06512: at line {}", r.message, r.at.line) });
         }
+        Err(Stop::Compiled(c)) => return Err(ora_06550(&[c])),
     }
     for (b, v) in binds.iter_mut().zip(&m.binds) {
         b.value = match &v.value {
             Value::Null => None,
             Value::Number(n) => Some(n.client_text()),
             Value::Integer(i, _) => Some(i.to_string()),
+            Value::Char(c) => Some(c.clone()),
             Value::Text(t) => Some(t.clone()),
             Value::Boolean(_) => return Err(Failed::Refused("a BOOLEAN in a bind variable".into())),
         };

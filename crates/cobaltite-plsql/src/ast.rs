@@ -38,6 +38,7 @@ pub struct DataType {
 pub struct Size {
     /// A number, with a sign.
     pub text: String,
+    pub at: Pos,
 }
 
 #[derive(Clone, Debug, PartialEq)]

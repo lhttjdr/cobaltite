@@ -1,0 +1,79 @@
+# VARCHAR2, CHAR and their subtypes (LR 23, ch. 4, "CHAR and VARCHAR2 Variables", 4-21 to 4-24).
+# Values are those of Oracle AI Database 26ai Free 23.26.4.
+
+[[case]]
+name = "CHAR pads with blanks; VARCHAR2 neither pads nor strips"
+manual = "LR 23, ch. 4, How Blank-Padding Works, 4-24; Example 4-18"
+block = "DECLARE C CHAR(10 CHAR) := 'John '; V VARCHAR2(10 CHAR) := 'Chen '; BEGIN :1 := C || '*'; :2 := V || '*'; :3 := C; :4 := V; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "John      *" }, { value = "Chen *" }, { value = "John      " }, { value = "Chen " }]
+
+[[case]]
+name = "a CHAR value keeps its blanks in a VARCHAR2 and in concatenation"
+manual = "LR 23, ch. 4, How Blank-Padding Works, 4-24"
+block = "DECLARE C CHAR(5) := 'ab'; V VARCHAR2(5) := C; D CHAR(10) := C; BEGIN :1 := V; :2 := D; :3 := C || 'x'; :4 := 'x' || C; :5 := C || ''; :6 := 'a' || 'b'; :7 := 'x' || ''; :8 := '' || ''; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "ab   " }, { value = "ab        " }, { value = "ab   x" }, { value = "xab   " }, { value = "ab   " }, { value = "ab" }, { value = "x" }, {}]
+
+[[case]]
+name = "CHAR(5) := '' is five blanks, CHAR(5) := NULL is NULL"
+manual = "LR 23, ch. 4, How Blank-Padding Works, 4-24; measured on Oracle Free 23.26"
+block = "DECLARE A CHAR(5) := ''; B CHAR(5) := NULL; C CHAR(5); D CHAR(5) := ' '; BEGIN :1 := A; :2 := B; :3 := C; :4 := D; C := NULL; :5 := C; :6 := C || 'x'; :7 := A || 'x'; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "     " }, {}, {}, { value = "     " }, {}, { value = "x" }, { value = "     x" }]
+
+[[case]]
+name = "a CHAR value too long for the variable"
+manual = "LR 23, ch. 4, Assigning or Inserting Too-Long Values, 4-22"
+block = "DECLARE C CHAR(3 CHAR); BEGIN C := 'abc '; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "subtypes CHARACTER, VARCHAR and STRING"
+manual = "LR 23, ch. 4, Predefined Subtypes, 4-23"
+block = "DECLARE H CHARACTER(3) := 'z'; F STRING(5) := 'xy'; G VARCHAR(4) := 'pq'; E VARCHAR2(10) := 'ab' || 'cd'; BEGIN :1 := H; :2 := F; :3 := G; :4 := E; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "z  " }, { value = "xy" }, { value = "pq" }, { value = "abcd" }]
+
+[[case]]
+name = "the length of a CHAR is its padded length; BYTE semantics"
+manual = "LR 23, ch. 4, Declaring Variables for Multibyte Characters, 4-23"
+block = "DECLARE C CHAR(5) := 'ab'; V VARCHAR2(5) := 'ab'; B VARCHAR2(3 BYTE) := 'abc'; D CHAR(3 BYTE) := 'abc'; BEGIN :1 := C || ''; :2 := V || ''; :3 := B; :4 := D; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "ab   " }, { value = "ab" }, { value = "abc" }, { value = "abc" }]
+
+[[case]]
+name = "a trailing blank is kept in a VARCHAR2"
+manual = "LR 23, ch. 4, How Blank-Padding Works, 4-24"
+block = "DECLARE V VARCHAR2(5) := 'ab  '; BEGIN :1 := V; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ab  " }]
+
+[[case]]
+name = "concatenating NULLs"
+manual = "LR 23, ch. 3, Concatenation Operator"
+block = "DECLARE S VARCHAR2(10); BEGIN :1 := S || 'x'; :2 := S || S; :3 := 'x' || NULL; :4 := NULL || NULL; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "x" }, {}, { value = "x" }, {}]
+
+[[case]]
+name = "the length constraint is from 1 to 32767: 32768"
+manual = "LR 23, ch. 4, Declaring Variables for Multibyte Characters, 4-23 (32,767 bytes)"
+block = "DECLARE A VARCHAR2(32768); BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 20:", "PLS-00215: String length constraints must be in range (1 .. 32767)", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "the length constraint is from 1 to 32767: 0"
+manual = "LR 23, ch. 4, Declaring Variables for Multibyte Characters, 4-23"
+block = "DECLARE A VARCHAR2(0); BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 20:", "PLS-00215: String length constraints must be in range (1 .. 32767)", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a text too long for its variable in concatenation"
+manual = "LR 23, ch. 4, Assigning or Inserting Too-Long Values, 4-22"
+block = "DECLARE V VARCHAR2(5) := 'a'; BEGIN V := V || V || V || V || V || V; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
