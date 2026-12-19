@@ -679,7 +679,22 @@ Other cases:
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
 - What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
 - Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12). Its English Language Reference is compared in part, 467 of its specifications have 12.0, and 41 diagrams of 12.0 differ from their specifications (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
+- Enterprise Developer 2.1 to 2.3 (levels 16 to 18) are partial versions of the book of diagrams, checked in part (below).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 to 2.3, in part
+
+Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3 (levels 16, 16, 17, 18 and 18) are in the book of diagrams as partial versions (`partial` of `MICRO_FOCUS` in `crates/cobaltite-parser/tests/diagrams.rs`). Their Strict and Syntax cells stay ◐.
+
+- A spec names one of them where the image of 3.0 which it transcribes has the same bytes in the folder of that version (`reference/micro-focus/enterprise-developer-<v>-ja`). That is so for 317 of the 658 families in 2.1, 2.2 and 2.2 Update 1, 327 in 2.2 Update 2 and 328 in 2.3 (2026-12-19); the test prints these counts.
+- Their levels must take each sentence of those specs, and report what a later version draws beyond them.
+- A `known:` line at level 19, the level of 3.0, holds for these levels too, as the image is the same (543 checks).
+- The checks of 3.0 to 12.0 are as before: `by_level` and `before:` start at 3.0, the first version which is not partial. So a family which 2.x lacks needs no `before:` yet, and the `before:` lines written for 3.0 (as `SUPPRESS` of XML GENERATE, which came with level 18) are not applied to 16 and 17 yet.
+- 19 families draw in a later version syntax which the grammar takes at 16 to 18, where the image of 3.0 does not have it (`PARTIAL_OPEN`): 3.0 and 4.0 share level 19, so no mark of the grammar tells it apart. Their checks at 16 to 18 wait for such marks.
+- The rest waits for the images to be read: the others of 2.x are redrawn GIFs (as `lrclan03.gif` for `HRLHLHCLAN03IMG`) or on pages which the 2.x folders do not have.
+- The JVM COBOL reference of 2.x is not here (only the node "COBOL 言語リファレンス" was fetched), so its diagrams (81 families with `flag: none`) are not part of this check.
 
 <a id="micro-focus-12"></a>
 

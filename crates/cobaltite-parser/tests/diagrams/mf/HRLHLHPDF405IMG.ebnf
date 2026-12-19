@@ -1,6 +1,6 @@
 id: HRLHLHPDF405IMG
 page: HRLHLHPDF40J RECORDING MODE 句, format 1
-versions: 3.0-12.0
+versions: 2.1-12.0
 # 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 image: 3.0 | lrpdf405
 image: 4.0 | lrpdf405

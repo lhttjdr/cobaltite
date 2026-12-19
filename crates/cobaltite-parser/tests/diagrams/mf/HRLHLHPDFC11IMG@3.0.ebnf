@@ -1,6 +1,6 @@
 id: HRLHLHPDFC11IMG
 page: HRLHLHPDFC03 SET 文, 書き方 5 (データ ポインター算術)
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdfc11
 # no ADDRESS OF before UP and DOWN; LENGTH OF without parentheses, OF underlined; the whole format in a box of MF
 place: procedure

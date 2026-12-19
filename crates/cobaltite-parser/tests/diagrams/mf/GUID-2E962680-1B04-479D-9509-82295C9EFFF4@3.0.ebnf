@@ -1,6 +1,6 @@
 id: GUID-2E962680-1B04-479D-9509-82295C9EFFF4
 page: HRLHLHPDF101 翻訳群, the compilation group
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdf111
 # the ellipsis is boxed ANS85: more than one unit is what the standard of 1985 has; the last box is .NET, without JVM
 place: source

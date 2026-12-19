@@ -1,6 +1,6 @@
 id: HRLHLHPDF532IMG
 page: HRLHLHPDF50V USAGE 句 - 画面節内
-versions: 3.0 5.0-12.0
+versions: 2.1-3.0 5.0-12.0
 # 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 image: 3.0 | lrpdf532
 place: screen

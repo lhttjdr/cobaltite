@@ -693,13 +693,21 @@ tests is to give; until then those cells stay ◐.
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 
 - Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level. Before 3.0
-  the Language References here are in part and their diagrams are images only; none is transcribed (list and
-  counts of 2026-12-19: compatibility-notes.md#micro-focus-diagrams). Next: read the diagram images and
-  transcribe them into `mf/*.ebnf` with their versions in `VERSIONS` of tests/diagrams.rs, and `before:` for
-  the diagrams a version does not have. The whole Language Reference with its images is here for Server
-  Express 4.0 SP1, Enterprise Developer 2.1 to 2.3 (of the 592 specs of 3.0, 267 have the same image bytes in
-  all five) and others. 12.0 has its Language Reference in English now; the strict mode is still from the
-  release notes only.
+  the Language References here are in part and their diagrams are images only (list and counts of
+  2026-12-19: compatibility-notes.md#micro-focus-diagrams).
+  - Enterprise Developer 2.1 to 2.3 are partial versions of the book (compatibility-notes.md#micro-focus-2x):
+    317 of 658 families in 2.1 to 2.2 Update 1, 327 in 2.2 Update 2, 328 in 2.3. To make them full, in
+    batches:
+    - read the rest of their images (the redrawn GIFs, as `lrclan03.gif`) and give each family its 2.x
+      versions or an `@<versions>` spec;
+    - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
+      2.1; then rewrite the `before:` lines written for 3.0 whose syntax came at 16 to 18 (as `SUPPRESS` of
+      XML GENERATE, level 18; section parameters, 22), as they would apply to 16 and 17;
+    - empty `PARTIAL_OPEN` (19 families) with marks of the grammar for 16 to 18;
+    - the JVM COBOL reference of 2.x is not here (81 families with `flag: none`): fetch it or leave those out
+      with the reason.
+  - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the
+    chapters of Object COBOL 4.1, the same way. Not the scans of LEVEL II COBOL, whose OCR is garbled.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): the Language References here are listed with
   their pages and images in compatibility-notes.md#micro-focus-diagrams. Levels 2 to 9 and 13 to 15 have none
   here or in the archives searched (README of reference/). All diagrams before 3.0 are images (GIF, or the

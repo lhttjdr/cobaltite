@@ -1,6 +1,6 @@
 id: GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58
 page: HRLHLHPDF209 ファイル管理記述項, format 2 (line sequential)
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdf207
 # without RECORD DELIMITER; READ ONLY in SHARING; data-name-1 etc. of the device line in braces
 place: file-control

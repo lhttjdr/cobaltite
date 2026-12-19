@@ -1,6 +1,6 @@
 id: HRLHLHPDFC17IMG
 page: HRLHLHPDFC05 START 文, 書き方 1 (相対ファイル)
-versions: 3.0-12.0
+versions: 2.1-12.0
 image: 3.0 | lrpdfc17
 image: 4.0 | lrpdfc17
 # lrpdfc17 draws IS before each relation, not underlined; NOT before its last <= is not underlined, a slip

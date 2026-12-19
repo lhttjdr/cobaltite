@@ -1,6 +1,6 @@
 id: HRLHLHDMSO02IMG
 page: HRLHLHDMSO01U904 特殊名段落 (Microsoft COBOL)
-versions: 3.0-12.0
+versions: 2.1-12.0
 place: source
 icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
 template: $SET MS"2"

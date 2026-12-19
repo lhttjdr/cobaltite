@@ -50,6 +50,11 @@ struct Book {
     /// before it do with its syntax, as strict mode goes by level (docs/compatibility-notes.md,
     /// note 4).
     by_level: bool,
+    /// Versions of the book which are transcribed in part: only the specs which name them check
+    /// them. The first version which is not partial is where `by_level` and `before:` start, so
+    /// that a diagram which a partial version lacks needs no `before:` yet. A version leaves this
+    /// list once each of its diagrams is in a spec or has `before:`.
+    partial: &'static [&'static str],
 }
 
 const MICRO_FOCUS: Book = Book {
@@ -65,6 +70,12 @@ const MICRO_FOCUS: Book = Book {
     older: &["old"],
     label: true,
     by_level: true,
+    // Enterprise Developer 2.1 to 2.3 (levels 16 to 18): their Language References in Japanese
+    // draw the diagrams as GIF images, many redrawn with other bytes than those of 3.0. A spec
+    // names these versions where the image of 3.0 which it transcribes has the same bytes in the
+    // folder of that version; the others wait for the images to be read (docs/todo.md). The JVM
+    // COBOL reference of 2.x is not here, so its diagrams are not part of this check.
+    partial: &["2.1", "2.2", "2.2U1", "2.2U2", "2.3"],
 };
 
 /// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
@@ -80,6 +91,7 @@ const IBM: Book = Book {
     older: &[],
     label: false,
     by_level: false,
+    partial: &[],
 };
 
 /// The Language References of NetCOBOL in `reference/fujitsu`: COBOL文法書 of V10.2 and V10.5
@@ -96,6 +108,7 @@ const FUJITSU: Book = Book {
     older: &[],
     label: false,
     by_level: false,
+    partial: &[],
 };
 
 /// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
@@ -112,6 +125,7 @@ const RM_COBOL: Book = Book {
     older: &[],
     label: false,
     by_level: false,
+    partial: &[],
 };
 
 /// COBOL2002 言語 拡張仕様編 of Hitachi in `reference/hitachi`, 04-70 (3021-3-605-60). Its
@@ -129,6 +143,7 @@ const HITACHI: Book = Book {
     older: &[],
     label: false,
     by_level: false,
+    partial: &[],
 };
 
 /// The Reference Manual of ACUCOBOL-GT 8.1.3 in `reference/acucobol`. The dialect `ACU` of the
@@ -145,6 +160,7 @@ const ACUCOBOL: Book = Book {
     older: &[],
     label: false,
     by_level: false,
+    partial: &[],
 };
 
 /// The embedded SQL of OpenESQL, the statements of 埋め込み SQL 文 in Visual COBOL 11.0 and the
@@ -184,6 +200,7 @@ const OPEN_ESQL: Book = Book {
     older: &[],
     label: false,
     by_level: false,
+    partial: &[],
 };
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
@@ -192,6 +209,11 @@ const OPEN_ESQL: Book = Book {
 /// 11.0 has the same bytes in the English pages of 12.0 and 11.0, and the same size in the
 /// Japanese pages of 11.0, which the specs transcribe (docs/todo.md for the others).
 const VERSIONS: &[(&str, &str)] = &[
+    ("2.1", "MF:16"),
+    ("2.2", "MF:16"),
+    ("2.2U1", "MF:17"),
+    ("2.2U2", "MF:18"),
+    ("2.3", "MF:18"),
     ("3.0", "MF:19"),
     ("4.0", "MF:19"),
     ("5.0", "MF:20"),
@@ -1606,6 +1628,9 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
             if levels.contains(&level) || made_at_level {
                 continue;
             }
+            if spec.book.partial.contains(&v.as_str()) && PARTIAL_OPEN.contains(&spec.family.as_str()) {
+                continue;
+            }
             let c = complaints(&parse(&program(spec, &text, None), level));
             out.push((format!("{level} flagged"), !c.is_empty(), format!("not in {}; {}", other.file, c.join("; "))));
         }
@@ -1624,7 +1649,9 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
         let taken: Vec<&str> = spec.book.versions.iter().filter(|(v, _)| has(v)).map(|x| x.1).collect();
         let mut done = Vec::new();
         for (v, level) in &spec.book.versions[..first] {
-            if has(v) || taken.contains(&level_of(v)) || done.contains(level) {
+            // A partial version is checked only by the specs which name it: what `before:` says
+            // was written for the first version which is not partial.
+            if spec.book.partial.contains(v) || has(v) || taken.contains(&level_of(v)) || done.contains(level) {
                 continue;
             }
             done.push(*level);
@@ -1687,6 +1714,50 @@ fn diagrams_of_open_esql() {
     check(&OPEN_ESQL);
 }
 
+/// Diagrams of which a later version draws syntax that the image of 3.0 (and so of the partial
+/// versions which have its bytes) does not have, and which the grammar takes at levels 16 to 18:
+/// 3.0 and 4.0 share level 19, so a later variant made at 4.0 never had to be reported at the
+/// level of 3.0, and the grammar has no mark which tells 16 to 18 from 19. The checks that the
+/// partial levels report it are left out until the grammar can tell (docs/todo.md); this list is
+/// to be emptied.
+const PARTIAL_OPEN: &[&str] = &[
+    "GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34",
+    "GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B",
+    "GUID-2C833D31-5AAD-4EFB-B312-A20A2627200E",
+    "GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E",
+    "GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B",
+    "GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A",
+    "GUID-924AD690-08EE-4983-BCAD-D6DE0D989609",
+    "GUID-C49355E8-0466-49FE-89E7-0DB7F2D64B05",
+    "GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58",
+    "GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942",
+    "HRLHLHPDF804IMG",
+    "HRLHLHPDF805IMG",
+    "HRLHLHPDF821IMG",
+    "HRLHLHPDF822IMG",
+    "HRLHLHPDFB06IMG",
+    "HRLHLHPDFB09IMG",
+    "HRLHLHPDFB10IMG",
+    "HRLHLHPDFC11IMG",
+    "HRLHLHPDFC14IMG",
+];
+
+/// The `known:` line which covers a check at the level of a partial version: the same sentence
+/// and outcome at the level of the first version of the book which is not partial. A spec names a
+/// partial version only where its image has the bytes of that version, so the reason of the line
+/// is the same.
+fn carry_known(spec: &Spec, text: &str, what: &str) -> Option<usize> {
+    let book = spec.book;
+    let (level, outcome) = what.split_once(' ')?;
+    let partial_level = book.versions.iter().any(|(v, l)| *l == level && book.partial.contains(v));
+    let full = book.versions.iter().find(|(v, _)| !book.partial.contains(v))?.1;
+    if !partial_level || level == full {
+        return None;
+    }
+    let carried = format!("{full} {outcome}");
+    spec.known.iter().position(|k| k.sentence == text && k.what == carried)
+}
+
 /// Checks the specs of the book, and prints how many of its diagrams are transcribed.
 fn check(book: &'static Book) {
     let specs = specs(book);
@@ -1696,6 +1767,7 @@ fn check(book: &'static Book) {
     }
     let mut failures = Vec::new();
     let mut count = 0;
+    let mut carried_known = 0;
     for spec in &specs {
         if let Some(check) = &spec.check {
             count += check_strings(spec, check, &mut failures);
@@ -1718,6 +1790,15 @@ fn check(book: &'static Book) {
             }
             for (what, ok, said) in outcomes(spec, &s, family) {
                 let known = spec.known.iter().position(|k| k.sentence == text && k.what == what);
+                // A partial version is named by a spec only where its image has the bytes of the
+                // first version which is not partial: a `known:` line of the level of that version
+                // holds for the partial levels too, for the same reason.
+                let carried = known.is_none().then(|| carry_known(spec, &text, &what)).flatten();
+                if let Some(k) = carried {
+                    known_used[k] = true;
+                    carried_known += 1;
+                    continue;
+                }
                 match (ok, known) {
                     (true, None) => {}
                     (false, Some(k)) => known_used[k] = true,
@@ -1783,9 +1864,19 @@ fn check(book: &'static Book) {
         families.keys().filter(|f| !newest.contains(*f)).count(),
         specs.len()
     );
+    // How much of each partial version is transcribed: the families which a spec names it in.
+    for v in book.partial {
+        let has = families.values().filter(|f| f.iter().any(|s| s.versions.iter().any(|x| x == v))).count();
+        println!("{} {v}, transcribed in part: {has} of {} families", book.title, families.len());
+    }
+    if !book.partial.is_empty() {
+        println!("checks of the partial versions which a `known:` line of the first full version covers: {carried_known}");
+        println!("diagrams whose later syntax the partial levels are not yet checked to report (PARTIAL_OPEN): {}", PARTIAL_OPEN.len());
+    }
     // The diagrams which the first version of the book does not have: by `before`, the levels
-    // before them report their syntax or take it.
-    let first = book.versions[0].0;
+    // before them report their syntax or take it. The first version is the first which is not
+    // partial.
+    let first = book.versions.iter().find(|(v, _)| !book.partial.contains(v)).unwrap().0;
     let later: Vec<&str> = families
         .iter()
         .filter(|(_, f)| !f.iter().any(|s| s.versions.iter().chain(s.images.iter().map(|i| &i.0)).any(|v| v == first)))

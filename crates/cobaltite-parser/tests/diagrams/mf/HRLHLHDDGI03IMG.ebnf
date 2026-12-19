@@ -1,6 +1,6 @@
 id: HRLHLHDDGI03IMG
 page: HRLHLHDDGI01U914 CALL 文 (DG I COBOL)
-versions: 3.0-12.0
+versions: 2.1-12.0
 place: source
 template: $SET DG
 template: IDENTIFICATION DIVISION.

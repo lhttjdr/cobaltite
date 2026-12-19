@@ -671,8 +671,23 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
 - 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](#micro-focus-diagrams)列出的其他语法，还有 10.0 和 11.0 没有页面的参数化节）在级别 23 和 24（`MF:10.0`、`MF:11.0`、`MF`）上报告：由语法的 `MF<23` 标记，或作为跳过的文本。
-- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐ 12.0 也为 ◐：见[下文](#micro-focus-12)。它的英文语言参考只比较了一部分，467 个规格带有 12.0，而 12.0 有 41 个语法图与其规格不同（32 个在语法上，9 个只在方框上；`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。12.0 也为 ◐：见[下文](#micro-focus-12)。它的英文语言参考只比较了一部分，467 个规格带有 12.0，而 12.0 有 41 个语法图与其规格不同（32 个在语法上，9 个只在方框上；`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- Enterprise Developer 2.1 到 2.3（级别 16 到 18）是语法图书中的“部分”版本，只检查了一部分（见下文）。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 到 2.3（部分）
+
+Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3（级别 16、16、17、18、18）作为“部分”版本放进了语法图书（`crates/cobaltite-parser/tests/diagrams.rs` 中 `MICRO_FOCUS` 的 `partial`）。它们的 Strict 和 Syntax 格子仍为 ◐。
+
+- 一个规格只有在它转写的 3.0 图片在该版本文件夹（`reference/micro-focus/enterprise-developer-<v>-ja`）中有相同字节时，才写上该版本。2.1、2.2、2.2 Update 1 是 658 个图族中的 317 个，2.2 Update 2 是 327 个，2.3 是 328 个（2026-12-19）；测试会打印这些数字。
+- 这些版本的级别必须接受这些规格的每个句子，并报告更晚版本在其外画出的语法。
+- 级别 19（3.0 的级别）的 `known:` 行对这些级别同样成立，因为图片相同（543 项检查）。
+- 3.0 到 12.0 的检查与之前相同：`by_level` 和 `before:` 从 3.0（第一个非部分版本）开始。所以 2.x 没有的图族暂时不需要 `before:`，而为 3.0 写的 `before:`（例如 XML GENERATE 的 `SUPPRESS`，它随级别 18 出现）暂时不用于 16 和 17。
+- 有 19 个图族，在更晚版本里画出了 3.0 图片没有的语法，而语法在 16 到 18 也接受它（`PARTIAL_OPEN`）：3.0 和 4.0 同为级别 19，所以语法中没有区分它的标记。它们在 16 到 18 的检查要等这样的标记。
+- 其余的要等读图：2.x 的其他图是重画过的 GIF（如 `HRLHLHCLAN03IMG` 对应的 `lrclan03.gif`），或在 2.x 文件夹中没有的页面上。
+- 这里没有 2.x 的 JVM COBOL 参考（只下载了“COBOL 言語リファレンス”节点），所以它的语法图（81 个带 `flag: none` 的图族）不属于这项检查。
 
 <a id="micro-focus-12"></a>
 

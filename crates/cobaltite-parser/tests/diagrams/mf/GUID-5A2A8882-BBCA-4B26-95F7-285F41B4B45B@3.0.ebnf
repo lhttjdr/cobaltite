@@ -1,6 +1,6 @@
 id: GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B
 page: HRLHLHPDFC03 SET 文, 書き方 2 (条件設定)
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdfc09
 # the whole format in a box of ANS85; FALSE in a box of MF, and the ellipsis after the outer brace in a box of MF
 place: procedure

@@ -1,6 +1,6 @@
 id: HRLHLHXMLS09IMG
 page: HRLHLHXMLS09 XML 構文 - OPEN 文
-versions: 3.0-12.0
+versions: 2.1-12.0
 place: source
 template: $SET PREPROCESS(PREXML) ENDP
 template: IDENTIFICATION DIVISION.

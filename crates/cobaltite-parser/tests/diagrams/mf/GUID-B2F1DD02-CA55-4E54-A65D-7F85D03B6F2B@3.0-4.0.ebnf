@@ -1,6 +1,6 @@
 id: GUID-B2F1DD02-CA55-4E54-A65D-7F85D03B6F2B
 page: HRLHLHPDFX01 見出し部 - 概要
-versions: 3.0-4.0
+versions: 2.1-4.0
 image: 3.0 | lrpdf104
 image: 4.0 | lrpdf104
 # delegate-id, enum-id, operator-id and valuetype-id share one box of NET; 5.0 boxes the last three NET and JVM
