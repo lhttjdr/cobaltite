@@ -411,6 +411,28 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 - F441、F442、F801、式の集合関数、`DISTINCT` 付きと外部参照付きのもの。F481、`IS NULL`（8.1.5 の表 B-1 の SQL92 Intermediate 48）。F561、完全な値式。F555、秒の小数部は 9.0 の日時の型とリテラルにだけあり、F051 と `DECLARE TABLE` で報告する。どれも独自の構文を持たない。
 - E021-04 と E021-05、`CHARACTER_LENGTH` と `OCTET_LENGTH`。Oracle では `LENGTH` と `LENGTHB` がそれにあたる（9.0.1 と 11.1 の表 B-2）。関数の呼出しで、利用者の関数であることもある。
 
+### Pro*COBOL における Oracle 独自の SQL
+
+同じ文の中の Oracle 独自の SQL の形も同じように報告します。その形を最初に持つリリースより前で、その SQL Reference の「What's New」（11.2 まで）か「Changes in This Release」（12.1 から）と文の構文図によります（テスト `oracle_sql_of_pro_cobol`。ページは `crates/cobaltite-grammars/src/pro_cobol/forms.rs` にあります）。SQL Reference 8.0 から 26（`reference/oracle`）を語ごとに比べました：
+
+| 形 | 最初のリリース |
+| --- | --- |
+| `SAMPLE` | 8.1.5（`sample_clause`、7-542。8.0 の `SAMPLE` は `ANALYZE` のもの） |
+| `ORDER SIBLINGS BY`、`INSERT ALL` と `INSERT FIRST` | 9.0（17-10、16-56） |
+| `AS OF SCN`、`AS OF TIMESTAMP` | 9.2（18-4、18-6） |
+| `VERSIONS BETWEEN`、`MODEL`、`CONNECT BY NOCYCLE`、`CONNECT_BY_ROOT` | 10.1（19-6、19-10、9-3、4-6） |
+| `LOG ERRORS` | 10.2（17-44） |
+| `PIVOT`、`UNPIVOT`、`SKIP LOCKED` | 11.1（19-7、19-13） |
+| 再帰的な `WITH`：問合せの名前の後の列のリスト | 11.2（19-5） |
+| `WITH FUNCTION` と `PROCEDURE`、`LATERAL`、`CROSS APPLY`、`OUTER APPLY`、問合せの中の `OFFSET` と `FETCH FIRST` か `NEXT`、`MATCH_RECOGNIZE`、`IS JSON`、`JSON_TABLE` | 12.1（19-17、19-22、19-32、19-41、19-44、6-21、7-154） |
+| `WINDOW` | 20（xxxii ページ） |
+| `GRAPH_TABLE`、`FROM` のない `SELECT`、`UPDATE` と `DELETE` の `FROM` か `USING`、`RETURNING` の中の `OLD` と `NEW`、`GROUP BY ALL` | 23 |
+| `QUALIFY` | 26 |
+
+プリコンパイラの `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）は行制限句ではなく、分析ビューの `QUALIFY(...)`（12.2）は 26 の `QUALIFY` ではありません。文法は表の後のフラッシュバック句（`AS OF`、`VERSIONS BETWEEN`）と結合のパーティションを受け付けるので、どちらも別名とはしません。`CONNECT BY` の `PRIOR`、`INSERT ALL` と `GROUP BY ALL` の `ALL`、`UPDATE` と `DELETE` の結合の `FROM` か `USING` は名前ではないので、PL/SQL の予約語として報告しません。
+
+検査しないもの：関数の呼出し（正規表現、`LISTAGG`、`IS JSON` と `JSON_TABLE` 以外の JSON の関数、ベクトルの関数）。関数は利用者のものであることもあるからです。SQL マクロ（19）は関数の宣言です。`CONTAINERS`（12.1）と `SHARDS`（18）、分析ビューと階層（12.2、18）、擬似列 `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`（10.1。それより前は名前）、別名か位置による `GROUP BY`（23。構文は前のリリースと同じ）、値としての `TRUE` と `FALSE`（23。それより前は名前になりうる）。
+
 ### 一つのソースのプログラム
 
 カーソルと準備された文は、同じソースファイル中のすべてのプログラムで使え、カーソルの宣言はその中で 1 回しかできません。3 つのプリコンパイラの文書がいずれもそう述べています。`DECLARE` を持つプログラムとは別のプログラムでの `OPEN` は、問い合わせがホスト変数を持つ場合、拒否します。そこでどのホスト変数を指すのかが述べられていないからです。ただし `OPEN` が `USING` を持つ場合は除きます。そのホスト変数は、Db2 の SQL Reference の `DECLARE CURSOR` と同じく、問い合わせのホスト変数の値を一対一で与えます。エントリでは、ホスト変数は引き続き問い合わせ中の名前で書きます。

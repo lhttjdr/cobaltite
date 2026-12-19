@@ -4568,6 +4568,81 @@ fn forms_of_sql99_of_pro_cobol() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// Oracle's own SQL in the statements of Pro*COBOL: each form is reported before the first release
+/// whose SQL Reference has it, as the SQL of a version of Pro*COBOL is that of the SQL Reference of
+/// its release. The pages are in the module forms of pro_cobol: "What's New" (to 11.2), "Changes in
+/// This Release" (from 12.1) and the syntax diagrams of the statements.
+#[test]
+fn oracle_sql_of_pro_cobol() {
+    let mut failures: Vec<String> = Vec::new();
+    let at = |version: &str, sql: &str| -> Vec<String> {
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
+        let config = ParserConfig { format: SourceFormat::FREE, strict: Some(dialect), ..Default::default() };
+        let source = program("01 X PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    // The statement, the form, the release before the first which has it, and that release.
+    let forms: &[(&str, &str, &str, &str)] = &[
+        ("SELECT A INTO :X FROM T SAMPLE (10)", "SAMPLE", "8.0.5", "8.1.5"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T START WITH B IS NULL CONNECT BY PRIOR A = B ORDER SIBLINGS BY A", "ORDER SIBLINGS BY", "8.1.7", "9.0"),
+        ("INSERT ALL INTO T (A) VALUES (B) INTO U (A) VALUES (B) SELECT B FROM V", "the multitable INSERT", "8.1.7", "9.0"),
+        ("SELECT A INTO :X FROM T AS OF SCN :X WHERE B = 1", "the flashback query", "9.0", "9.2"),
+        ("SELECT A INTO :X FROM T VERSIONS BETWEEN SCN 1 AND 2", "the versions query", "9.2", "10.1"),
+        ("DECLARE C CURSOR FOR SELECT A, S FROM T MODEL DIMENSION BY (A) MEASURES (B S) RULES (S[1] = 0)", "MODEL", "9.2", "10.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T CONNECT BY NOCYCLE PRIOR A = B", "CONNECT BY NOCYCLE", "9.2", "10.1"),
+        ("DECLARE C CURSOR FOR SELECT CONNECT_BY_ROOT A FROM T CONNECT BY PRIOR A = B", "CONNECT_BY_ROOT", "9.2", "10.1"),
+        ("INSERT INTO T (A) VALUES (1) LOG ERRORS INTO E ('X') REJECT LIMIT 10", "LOG ERRORS", "10.1", "10.2"),
+        ("DECLARE C CURSOR FOR SELECT * FROM T PIVOT (SUM(A) FOR B IN (1, 2))", "PIVOT and UNPIVOT", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR SELECT * FROM T UNPIVOT (A FOR B IN (C, D))", "PIVOT and UNPIVOT", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T FOR UPDATE SKIP LOCKED", "SKIP LOCKED", "10.2", "11.1"),
+        ("DECLARE C CURSOR FOR WITH Q (A) AS (SELECT B FROM T) SELECT A FROM Q", "the recursive WITH", "11.1", "11.2"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T, LATERAL (SELECT B FROM U WHERE U.K = T.K)", "LATERAL", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T CROSS APPLY (SELECT B FROM U WHERE U.K = T.K)", "CROSS APPLY and OUTER APPLY", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A FETCH FIRST 5 ROWS ONLY", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY A OFFSET 5 ROWS", "OFFSET and FETCH FIRST or NEXT in a query", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT * FROM T MATCH_RECOGNIZE (ORDER BY A PATTERN (X+) DEFINE X AS A > 0)", "MATCH_RECOGNIZE", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T WHERE B IS JSON", "IS JSON", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT J.A FROM T, JSON_TABLE(T.D, '$' COLUMNS (A NUMBER PATH '$.a')) J", "JSON_TABLE", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A, SUM(B) OVER W FROM T WINDOW W AS (ORDER BY A)", "the WINDOW clause", "19", "20"),
+        ("DECLARE C CURSOR FOR SELECT * FROM GRAPH_TABLE (G MATCH (P) COLUMNS (P.A AS A))", "GRAPH_TABLE", "21", "23"),
+        ("SELECT 1 INTO :X", "SELECT without FROM", "21", "23"),
+        ("UPDATE T SET A = U.A FROM U WHERE T.K = U.K", "FROM or USING of UPDATE and DELETE", "21", "23"),
+        ("DELETE FROM T FROM U WHERE T.K = U.K", "FROM or USING of UPDATE and DELETE", "21", "23"),
+        ("UPDATE T SET A = 1 RETURNING OLD A INTO :X", "OLD and NEW in RETURNING", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A, COUNT(*) FROM T GROUP BY ALL", "GROUP BY ALL", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T QUALIFY B = 1", "QUALIFY", "23", "26"),
+    ];
+    for &(sql, what, before, since) in forms {
+        let found = at(before, sql);
+        let expected = format!("Pro*COBOL {before} does not have {what}");
+        let came = format!(", which came with {since}, as the SQL of each version is that of the SQL Reference of its release (");
+        if !(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(&came)) {
+            failures.push(format!("{sql} at {before}: {found:?}"));
+        }
+        let found = at(since, sql);
+        if !found.is_empty() {
+            failures.push(format!("{sql} at {since}: {found:?}"));
+        }
+    }
+    // Not these forms: the FETCH of the precompiler, a subquery in DELETE and UPDATE, the QUALIFY
+    // function of the analytic views (12.2).
+    for sql in [
+        "FETCH NEXT C INTO :X",
+        "FETCH NEXT ROWSET FROM C FOR 10 ROWS INTO :X",
+        "DELETE FROM T WHERE A IN (SELECT B FROM U)",
+        "UPDATE T SET A = (SELECT B FROM U) RETURNING A INTO :X",
+        "DECLARE C CURSOR FOR SELECT A FROM T WHERE QUALIFY(A, B) = 1",
+    ] {
+        let found = at("19", sql);
+        if !found.is_empty() {
+            failures.push(format!("{sql} at 19: {found:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 /// The list of reserved words of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference,
 /// A89856-01) breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the Wayback
 /// Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE, from

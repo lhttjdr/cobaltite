@@ -803,6 +803,41 @@ Not reported, as the Oracle8 SQL Reference 8.0 has them already, or they have no
 - E021-04 and E021-05, `CHARACTER_LENGTH` and `OCTET_LENGTH`, which Oracle has as `LENGTH` and `LENGTHB`
   (Table B-2 of 9.0.1 and 11.1): a call of a function, which may be one of the user.
 
+### Oracle's own SQL in Pro*COBOL
+
+The forms of Oracle's own SQL in the same statements are reported in the same way, before the first
+release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes in This Release" (from
+12.1) and the syntax diagram of the statement (test `oracle_sql_of_pro_cobol`; the pages are in
+`crates/cobaltite-grammars/src/pro_cobol/forms.rs`). The SQL References were compared for each word
+(`reference/oracle`, 8.0 to 26):
+
+| Form | First release |
+| --- | --- |
+| `SAMPLE` | 8.1.5 (`sample_clause`, 7-542; the `SAMPLE` of 8.0 is that of `ANALYZE`) |
+| `ORDER SIBLINGS BY`; `INSERT ALL` and `INSERT FIRST` | 9.0 (17-10; 16-56) |
+| `AS OF SCN`, `AS OF TIMESTAMP` | 9.2 (18-4, 18-6) |
+| `VERSIONS BETWEEN`; `MODEL`; `CONNECT BY NOCYCLE`; `CONNECT_BY_ROOT` | 10.1 (19-6; 19-10; 9-3; 4-6) |
+| `LOG ERRORS` | 10.2 (17-44) |
+| `PIVOT`, `UNPIVOT`; `SKIP LOCKED` | 11.1 (19-7; 19-13) |
+| the recursive `WITH`: a list of columns after the name of a query | 11.2 (19-5) |
+| `WITH FUNCTION` and `PROCEDURE`; `LATERAL`; `CROSS APPLY`, `OUTER APPLY`; `OFFSET` and `FETCH FIRST` or `NEXT` in a query; `MATCH_RECOGNIZE`; `IS JSON`; `JSON_TABLE` | 12.1 (19-17; 19-22; 19-32; 19-41; 19-44; 6-21; 7-154) |
+| `WINDOW` | 20 (p. xxxii) |
+| `GRAPH_TABLE`; `SELECT` without `FROM`; `FROM` or `USING` of `UPDATE` and `DELETE`; `OLD` and `NEW` in `RETURNING`; `GROUP BY ALL` | 23 |
+| `QUALIFY` | 26 |
+
+The `FETCH` of the precompiler (`FETCH NEXT C`, `FETCH NEXT ROWSET FROM C FOR n ROWS`) is not the row
+limiting clause, nor `QUALIFY(...)` of the analytic views (12.2) the `QUALIFY` of 26. The grammar takes the
+flashback clause (`AS OF`, `VERSIONS BETWEEN`) and the partition of a join after a table, so neither is
+taken for an alias; `PRIOR` of `CONNECT BY`, `ALL` of `INSERT ALL` and `GROUP BY ALL`, and the `FROM` or
+`USING` of a join of `UPDATE` and `DELETE` are not names, so not reported as reserved words of PL/SQL.
+
+Not checked: the calls of functions (regular expressions, `LISTAGG`, the JSON functions other than
+`IS JSON` and `JSON_TABLE`, the vector functions), as a function may be one of the user; the SQL macros
+(19), which are declarations of functions; `CONTAINERS` (12.1) and `SHARDS` (18); the analytic views and
+hierarchies (12.2, 18); the pseudocolumns `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), which are
+names before it; `GROUP BY` by an alias or position (23), whose syntax is that of older releases; and
+`TRUE` and `FALSE` as values (23), which can be names before it.
+
 ### Programs of one source
 
 Cursors and prepared statements can be used by all programs in the same source file, and a

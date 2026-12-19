@@ -3179,8 +3179,17 @@ end
 
 def tableReference =
     ( derivedTable | tableName )
+    [ flashbackQuery ]
     [ [AS] (%not reservedAfterTableReference) correlationName ]
     [ queryPartition ]
+
+  # [Oracle SELECT] flashback_query_clause, before the alias (SQL Reference 9.2, 18-6; 10.1, 19-6).
+  where def flashbackQuery =
+      ( VERSIONS BETWEEN ( SCN | TIMESTAMP )
+        ( MINVALUE | extendedValueExpression ) AND ( MAXVALUE | extendedValueExpression )
+      | AS OF ( SCN | TIMESTAMP ) extendedValueExpression
+      )
+  end
 
   where def correlationName =  identifier  end
 

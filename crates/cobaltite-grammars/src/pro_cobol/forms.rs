@@ -12,6 +12,10 @@
 //!   B-1 of 8.1.5 on B-2), and with a syntax of its own, not the call of a function.
 //!
 //! The features without a form here are in docs/input.md, with what was checked.
+//!
+//! Then Oracle's own SQL in the same statements, with no feature of the standard: each form is
+//! reported before the first release whose SQL Reference has it, by its "What's New" (or "Changes
+//! in This Release") and the syntax diagram of the statement.
 
 use std::rc::Rc;
 
@@ -62,7 +66,38 @@ const GROUPING_SETS: Form = form("T431, T432", "GROUPING SETS", Some("9.0"), "gr
 const OVER: Form = form("T611", "the analytic functions (OVER)", Some("8.1.6"), "\"Analytic Functions\", 4-8 of the SQL Reference 8.1.6", true);
 const WITHIN_GROUP: Form = form("T612", "WITHIN GROUP", Some("9.0"), "CUME_DIST, 6-43 of the SQL Reference 9.0.1", true);
 const NATIONAL: Form = form("F421", "national character literals (N'text')", Some("8.0.5"), "\"Text\", 2-3 of the Oracle8 SQL Reference 8.0", false);
-const WIDTH_BUCKET: Form =form("T612", "WIDTH_BUCKET", Some("9.0"), "\"WIDTH_BUCKET\", 6-198 of the SQL Reference 9.0.1", false);
+const WIDTH_BUCKET: Form = form("T612", "WIDTH_BUCKET", Some("9.0"), "\"WIDTH_BUCKET\", 6-198 of the SQL Reference 9.0.1", false);
+
+/// Oracle's own SQL.
+const fn oracle(what: &'static str, since: &'static str, page: &'static str) -> Form {
+    form("", what, Some(since), page, false)
+}
+const SAMPLE: Form = oracle("SAMPLE", "8.1.5", "sample_clause::= of SELECT, 7-542 of the SQL Reference 8.1.5");
+const SIBLINGS: Form = oracle("ORDER SIBLINGS BY", "9.0", "order_by_clause::= of SELECT, 17-10, and 17-22 of the SQL Reference 9.0.1");
+const INSERT_ALL: Form = oracle("the multitable INSERT (INSERT ALL and INSERT FIRST)", "9.0", "multi_table_insert::= of INSERT, 16-56 of the SQL Reference 9.0.1");
+const FLASHBACK: Form = oracle("the flashback query (AS OF SCN and AS OF TIMESTAMP)", "9.2", "\"What's New\" and flashback_clause::= of SELECT, 18-4 and 18-6 of the SQL Reference 9.2");
+const VERSIONS: Form = oracle("the versions query (VERSIONS BETWEEN)", "10.1", "\"What's New\", p. xxxvi, and flashback_query_clause::= of SELECT, 19-6 of the SQL Reference 10.1");
+const MODEL: Form = oracle("MODEL", "10.1", "\"What's New\", p. xxxvi, and model_clause::= of SELECT, 19-10 of the SQL Reference 10.1");
+const NOCYCLE: Form = oracle("CONNECT BY NOCYCLE", "10.1", "hierarchical_query_clause::=, 9-3 of the SQL Reference 10.1");
+const CONNECT_BY_ROOT: Form = oracle("CONNECT_BY_ROOT", "10.1", "\"Hierarchical Operators\", 4-6 of the SQL Reference 10.1");
+const LOG_ERRORS: Form = oracle("LOG ERRORS", "10.2", "\"What's New\" and error_logging_clause::= of INSERT, 17-44 of the SQL Reference 10.2");
+const PIVOT: Form = oracle("PIVOT and UNPIVOT", "11.1", "\"What's New\" and pivot_clause::= and unpivot_clause::= of SELECT, 19-7 of the SQL Language Reference 11.1");
+const SKIP_LOCKED: Form = oracle("SKIP LOCKED", "11.1", "for_update_clause of SELECT, 19-13 of the SQL Language Reference 11.1");
+const RECURSIVE_WITH: Form = oracle("the recursive WITH (a list of columns after the name of a query)", "11.2", "\"What's New\" and subquery_factoring_clause::= of SELECT, 19-5 of the SQL Language Reference 11.2");
+const WITH_FUNCTION: Form = oracle("FUNCTION and PROCEDURE in WITH", "12.1", "\"Changes in This Release\" and plsql_declarations of SELECT, 19-17 of the SQL Language Reference 12.1");
+const LATERAL: Form = oracle("LATERAL", "12.1", "\"Changes in This Release\" and LATERAL of SELECT, 19-22 of the SQL Language Reference 12.1");
+const APPLY: Form = oracle("CROSS APPLY and OUTER APPLY", "12.1", "\"Changes in This Release\" and cross_outer_apply_clause of SELECT, 19-32 of the SQL Language Reference 12.1");
+const ROW_LIMITING: Form = oracle("OFFSET and FETCH FIRST or NEXT in a query", "12.1", "\"Changes in This Release\" and row_limiting_clause of SELECT, 19-41 of the SQL Language Reference 12.1");
+const MATCH_RECOGNIZE: Form = oracle("MATCH_RECOGNIZE", "12.1", "\"Changes in This Release\" and row_pattern_clause of SELECT, 19-44 of the SQL Language Reference 12.1");
+const IS_JSON: Form = oracle("IS JSON", "12.1", "\"Changes in This Release\" and \"IS JSON Condition\", 6-21 of the SQL Language Reference 12.1");
+const JSON_TABLE: Form = oracle("JSON_TABLE", "12.1", "\"Changes in This Release\" and \"JSON_TABLE\", 7-154 of the SQL Language Reference 12.1");
+const WINDOW: Form = oracle("the WINDOW clause", "20", "\"What's New\", p. xxxii, of the SQL Language Reference 20c: window_clause of SELECT");
+const GRAPH_TABLE: Form = oracle("GRAPH_TABLE", "23", "\"GRAPH_TABLE Operator\", page 18 of chapter 4 of the SQL Language Reference 23ai");
+const NO_FROM: Form = oracle("SELECT without FROM", "23", "\"SELECT Without FROM Clause\", p. iii of \"Changes in This Release\" of the SQL Language Reference 23ai");
+const DIRECT_JOIN: Form = oracle("FROM or USING of UPDATE and DELETE (direct joins)", "23", "from_using_clause::= of DELETE, page 221 of chapter 15, and of UPDATE, page 152 of chapter 19 of the SQL Language Reference 23ai");
+const OLD_NEW: Form = oracle("OLD and NEW in RETURNING", "23", "returning_clause::= of UPDATE, page 154 of chapter 19 of the SQL Language Reference 23ai");
+const GROUP_BY_ALL: Form = oracle("GROUP BY ALL", "23", "group_by_clause of SELECT, page 86 of chapter 19 of the SQL Language Reference 23ai");
+const QUALIFY: Form = oracle("QUALIFY", "26", "qualify_clause::= of SELECT, page 58 of chapter 19 of the SQL Language Reference 26ai");
 
 /// The built-in types of Oracle, after AS of CAST.
 const BUILT_IN: &[&str] = &[
@@ -163,8 +198,31 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
     for i in 0..l.len() {
         let here = |f: &'static Form| (l[i].token.clone(), f);
         let place = *places.last().unwrap_or(&Place::Other);
+        // The word after the parenthesis which closes the one at j.
+        let after = |j: usize| word(inside(j).end + 1);
+        // Whether a word is in the statement after i, out of parentheses, before the end of the
+        // query (a closing parenthesis, or a set operator for a SELECT).
+        let ahead = |i: usize, w: &str, query: bool| {
+            let mut depth = 0;
+            for j in i + 1..l.len() {
+                match word(j) {
+                    "(" => depth += 1,
+                    ")" if depth == 0 => return false,
+                    ")" => depth -= 1,
+                    "UNION" | "INTERSECT" | "MINUS" | "EXCEPT" if query && depth == 0 => return false,
+                    x if depth == 0 && x == w => return true,
+                    _ => {}
+                }
+            }
+            false
+        };
         match word(i) {
-            "SELECT" => *places.last_mut().unwrap() = Place::SelectList,
+            "SELECT" => {
+                *places.last_mut().unwrap() = Place::SelectList;
+                if !ahead(i, "FROM", true) {
+                    out.push(here(&NO_FROM));
+                }
+            }
             "FROM" | "INTO" if place == Place::SelectList => *places.last_mut().unwrap() = Place::Other,
             "(" => {
                 let subquery = matches!(word(i + 1), "SELECT" | "WITH");
@@ -232,6 +290,56 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             "ONLY" if word(i + 1) == "(" => out.push(here(&ONLY)),
             "TREAT" if word(i + 1) == "(" => out.push(here(&TREAT)),
             "WITH" if word(i + 2) == "AS" && word(i + 3) == "(" => out.push(here(&WITH)),
+            "WITH" if word(i + 2) == "(" && after(i + 2) == "AS" => {
+                out.push(here(&WITH));
+                out.push(here(&RECURSIVE_WITH));
+            }
+            // The other queries of WITH, after a comma.
+            "," if word(i + 2) == "(" && after(i + 2) == "AS" && word(inside(i + 2).end + 2) == "(" => out.push(here(&RECURSIVE_WITH)),
+            "WITH" if matches!(word(i + 1), "FUNCTION" | "PROCEDURE") => out.push(here(&WITH_FUNCTION)),
+            "SAMPLE" if matches!(word(i + 1), "(" | "BLOCK") => out.push(here(&SAMPLE)),
+            "ORDER" if word(i + 1) == "SIBLINGS" => out.push(here(&SIBLINGS)),
+            "INSERT" if i == start && matches!(word(i + 1), "ALL" | "FIRST") => out.push(here(&INSERT_ALL)),
+            "AS" if word(i + 1) == "OF" && matches!(word(i + 2), "SCN" | "TIMESTAMP") => out.push(here(&FLASHBACK)),
+            "VERSIONS" if word(i + 1) == "BETWEEN" => out.push(here(&VERSIONS)),
+            "MODEL" if (i + 1..l.len()).any(|j| word(j) == "DIMENSION" && word(j + 1) == "BY") => out.push(here(&MODEL)),
+            "CONNECT" if word(i + 1) == "BY" && word(i + 2) == "NOCYCLE" => out.push(here(&NOCYCLE)),
+            "CONNECT_BY_ROOT" => out.push(here(&CONNECT_BY_ROOT)),
+            "LOG" if word(i + 1) == "ERRORS" => out.push(here(&LOG_ERRORS)),
+            "PIVOT" if matches!(word(i + 1), "(" | "XML") => out.push(here(&PIVOT)),
+            "UNPIVOT" if matches!(word(i + 1), "(" | "INCLUDE" | "EXCLUDE") => out.push(here(&PIVOT)),
+            "SKIP" if word(i + 1) == "LOCKED" => out.push(here(&SKIP_LOCKED)),
+            "LATERAL" if word(i + 1) == "(" => out.push(here(&LATERAL)),
+            "CROSS" | "OUTER" if word(i + 1) == "APPLY" => out.push(here(&APPLY)),
+            // Not the FETCH statement of the precompiler (FETCH NEXT C, FETCH NEXT ROWSET FROM C FOR n
+            // ROWS): FETCH FIRST or NEXT [n [PERCENT]] ROW or ROWS.
+            "FETCH" if i > start && matches!(word(i + 1), "FIRST" | "NEXT") && (i + 2..i + 5).any(|j| matches!(word(j), "ROW" | "ROWS")) => {
+                out.push(here(&ROW_LIMITING))
+            }
+            "OFFSET" if matches!(word(i + 2), "ROW" | "ROWS") => out.push(here(&ROW_LIMITING)),
+            "MATCH_RECOGNIZE" if word(i + 1) == "(" => out.push(here(&MATCH_RECOGNIZE)),
+            "IS" if word(i + 1) == "JSON" || (word(i + 1) == "NOT" && word(i + 2) == "JSON") => out.push(here(&IS_JSON)),
+            "JSON_TABLE" if word(i + 1) == "(" => out.push(here(&JSON_TABLE)),
+            "WINDOW" if word(i + 2) == "AS" && word(i + 3) == "(" => out.push(here(&WINDOW)),
+            "GRAPH_TABLE" if word(i + 1) == "(" => out.push(here(&GRAPH_TABLE)),
+            "UPDATE" | "DELETE" if i == start => {
+                // DELETE [FROM] table: a FROM or USING after it joins (23ai).
+                let from = if word(i + 1) == "FROM" { i + 1 } else { i };
+                if ahead(from, "FROM", false) || ahead(from, "USING", false) {
+                    out.push(here(&DIRECT_JOIN));
+                }
+            }
+            "OLD" | "NEW"
+                if i > 0
+                    && matches!(word(i - 1), "RETURNING" | "RETURN" | ",")
+                    && (0..i).any(|j| matches!(word(j), "RETURNING" | "RETURN"))
+                    && !matches!(word(i + 1), "INTO" | "," | "") =>
+            {
+                out.push(here(&OLD_NEW))
+            }
+            "GROUP" if word(i + 1) == "BY" && word(i + 2) == "ALL" => out.push(here(&GROUP_BY_ALL)),
+            // Not the QUALIFY function of the analytic views (12.2).
+            "QUALIFY" if word(i + 1) != "(" => out.push(here(&QUALIFY)),
             "ROLLUP" | "CUBE" if word(i + 1) == "(" => out.push(here(&ROLLUP)),
             "GROUPING" if word(i + 1) == "SETS" => out.push(here(&GROUPING_SETS)),
             "OVER" if word(i + 1) == "(" => out.push(here(&OVER)),
@@ -246,15 +354,32 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
 
 /// The words of an SQL statement which the grammar may take as names but are not: DATE, TIMESTAMP
 /// and INTERVAL which begin a literal, DEFAULT as a value of INSERT and UPDATE, and AT TIME ZONE and
-/// AT LOCAL.
+/// AT LOCAL; PRIOR of CONNECT BY, ALL of INSERT ALL and GROUP BY ALL, and FROM and USING of
+/// UPDATE and DELETE which join (23ai).
 pub(super) fn not_names(statement: &Rc<Tree>) -> Vec<TokenRef> {
     let l = lexemes(statement);
-    let literal = |i: usize| matches!(l[i].text.as_str(), "DATE" | "TIMESTAMP" | "INTERVAL") && l.get(i + 1).is_some_and(|x| x.text.starts_with('\''));
-    let time_zone = |i: usize| l[i].text == "AT" && matches!(l.get(i + 1).map(|x| x.text.as_str()), Some("TIME" | "LOCAL"));
+    let word = |i: usize| l.get(i).map(|x| x.text.as_str()).unwrap_or("");
+    let start = if word(0) == "AT" { 2 } else { 0 };
+    let literal = |i: usize| matches!(word(i), "DATE" | "TIMESTAMP" | "INTERVAL") && word(i + 1).starts_with('\'');
+    let time_zone = |i: usize| word(i) == "AT" && matches!(word(i + 1), "TIME" | "LOCAL");
+    let hierarchical = (0..l.len()).any(|i| word(i) == "CONNECT" && word(i + 1) == "BY");
+    let all = |i: usize| {
+        word(i) == "ALL" && ((i == start + 1 && word(start) == "INSERT") || (i >= 2 && word(i - 2) == "GROUP" && word(i - 1) == "BY"))
+    };
+    // FROM and USING out of parentheses after the table of UPDATE and DELETE.
+    let joining = |i: usize| {
+        let target = if word(start + 1) == "FROM" { start + 1 } else { start };
+        matches!(word(start), "UPDATE" | "DELETE") && i > target && matches!(word(i), "FROM" | "USING") && {
+            let depth: i32 = (target..i).map(|j| match word(j) { "(" => 1, ")" => -1, _ => 0 }).sum();
+            depth == 0
+        }
+    };
     let words = (0..l.len()).flat_map(|i| match () {
         _ if literal(i) => i..i + 1,
-        _ if time_zone(i) && l[i + 1].text == "LOCAL" => i..i + 2,
+        _ if time_zone(i) && word(i + 1) == "LOCAL" => i..i + 2,
         _ if time_zone(i) => i..(i + 3).min(l.len()),
+        _ if hierarchical && word(i) == "PRIOR" => i..i + 1,
+        _ if all(i) || joining(i) => i..i + 1,
         _ => i..i,
     });
     let defaults = forms(statement).into_iter().filter(|(_, f)| f.id == DEFAULT.id).map(|(t, _)| t);

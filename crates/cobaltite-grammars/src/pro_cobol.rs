@@ -36,7 +36,8 @@
 //! The statements are the same in all the others (appendix E, 9.0 to 23). Not checked: what has no
 //! syntax of the precompiler, but only of the SQL of the database (the datetime types of 9.0, A-2
 //! of its guide, and JSON of 26, which "cannot" be used "directly", 4.1.3), beyond the forms of
-//! SQL99 which the guide leaves to the database (the module `forms`), and a BOOLEAN column of DECLARE TABLE, whose columns of the types of Oracle the grammar does not
+//! SQL99 which the guide leaves to the database and Oracle's own forms in the same statements (the
+//! module `forms`), and a BOOLEAN column of DECLARE TABLE, whose columns of the types of Oracle the grammar does not
 //! take.
 //!
 //! The pseudotypes are reported whatever the version if the precompiler is not that of Oracle.
@@ -454,10 +455,12 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
 /// SQL Reference first has it, and from 11.1 on without COMMON_PARSER=YES if it is new in SQL99.
 fn of_form(form: &forms::Form, version: &str, options: Options) -> Option<String> {
     let (what, id, page) = (form.what, form.id, form.page);
+    // Oracle's own forms have no feature of the standard.
+    let source = if id.is_empty() { page.to_string() } else { format!("{id}: {page}") };
     match form.since {
-        None => Some(format!("Oracle does not take {what} in SQL ({id}: {page}).")),
+        None => Some(format!("Oracle does not take {what} in SQL ({source}).")),
         Some(since) if index(since) > index(version) => Some(format!(
-            "Pro*COBOL {version} does not have {what}, which came with {since}, as the SQL of each version is that of the SQL Reference of its release ({id}: {page})."
+            "Pro*COBOL {version} does not have {what}, which came with {since}, as the SQL of each version is that of the SQL Reference of its release ({source})."
         )),
         _ if form.sql99 && index(version) >= index("11.1") && !options.common_parser => Some(format!(
             "Pro*COBOL {version} takes {what}, which SQL99 added ({id}), only with COMMON_PARSER=YES, whose default is NO (14-13 and \"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1; Core SQL:1999 in Tables B-1 and B-2 of the SQL Reference 9.0.1, B-3 to B-7)."

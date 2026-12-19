@@ -271,6 +271,12 @@ appendix of embedded SQL statements, and its "What's New"):
   14-13 of the 11.1 guide), of which the guide names only the joins: a `JOIN` outside PL/SQL. The other
   forms of SQL99 are reported by the SQL Reference of each release, and from 11.1 without
   COMMON_PARSER=YES those new in SQL99 ([input.md](input.md#sql99-in-the-sql-of-procobol)).
+- Oracle's own SQL in these statements, by the SQL Reference of each release: `SAMPLE` (8.1.5),
+  `ORDER SIBLINGS BY` and `INSERT ALL` (9.0), `AS OF` (9.2), `VERSIONS BETWEEN`, `MODEL`, `NOCYCLE` and
+  `CONNECT_BY_ROOT` (10.1), `LOG ERRORS` (10.2), `PIVOT`, `UNPIVOT` and `SKIP LOCKED` (11.1), the recursive
+  `WITH` (11.2), `LATERAL`, `APPLY`, `FETCH FIRST`, `MATCH_RECOGNIZE`, `IS JSON` and `JSON_TABLE` (12.1),
+  `WINDOW` (20), `GRAPH_TABLE`, `SELECT` without `FROM`, the joins of `UPDATE` and `DELETE`, `OLD` and `NEW`
+  in `RETURNING` and `GROUP BY ALL` (23), `QUALIFY` (26) ([input.md](input.md#oracles-own-sql-in-procobol)).
 - 12.2: names of database objects of up to 128 bytes, before it 30 ("Changes in This Release" of the
   12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names of cursors and
   statements "can be any length", of which the first 30 (31 for cursors) count (2-5, 6-22 of 10.2).
