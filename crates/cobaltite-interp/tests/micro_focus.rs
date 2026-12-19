@@ -2870,3 +2870,37 @@ fn assign_to_dynamic() {
     assert_eq!(String::from_utf8(out).unwrap(), "255\n00\n");
     assert_eq!(read(&made).as_deref(), Some(&b"new"[..]));
 }
+
+/// STRING (HRLHLHPDFC07): identifier-3 "must represent an elementary alphanumeric data item without
+/// editing symbols or the JUSTIFIED clause". No version under reference/micro-focus and no icon allows
+/// a numeric receiving item, nor does a directive (compatibility-notes.md, Note 22), so it is refused,
+/// with OSVS and VSC2 too.
+#[test]
+fn string_into_a_number_is_refused() {
+    let data = "01 X PIC X(4) VALUE 'AB'.\n01 N PIC 9(4) VALUE 0.";
+    let procedure = "    STRING X DELIMITED BY SPACE INTO N\n    DISPLAY N";
+    for set in ["", "OSVS", "VSC2"] {
+        let errors = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("N cannot be the target of STRING")), "{set}: {errors:?}");
+    }
+}
+
+/// The relation condition (HRLHLHPDF60A) allows in parentheses only a nonnumeric literal, under OSVS and
+/// VSC2 and never MF; an identifier in parentheses is an arithmetic expression, whose identifiers "must
+/// represent either numeric elementary items or numeric literals" (HRLHLPDF603), and parentheses enclose
+/// only subscripts, arguments, reference modifiers, arithmetic expressions and conditions
+/// (HRLHLHCLANU904). No version, icon or directive allows an alphanumeric item there (Note 22).
+#[test]
+fn alphanumeric_items_in_parentheses_are_refused() {
+    let data = "01 X PIC X(4) VALUE 'AB'.\n01 Y PIC X(4) VALUE 'AB'.\n01 R.\n    05 A PIC X VALUE 'A'.\n    05 B PIC X VALUE 'B'.";
+    let cases = [
+        ("    IF (X) NOT = (Y) DISPLAY 'NE' END-IF", "X is not a number"),
+        ("    IF (A OF R) NOT = (B OF R) DISPLAY 'NE' END-IF", "A OF R is not a number"),
+    ];
+    for set in ["", "OSVS", "VSC2"] {
+        for (procedure, expected) in cases {
+            let errors = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains(expected)), "{set}: {procedure}: {errors:?}");
+        }
+    }
+}
