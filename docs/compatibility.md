@@ -3325,6 +3325,45 @@ platform). With the tuner `filename_escape_char` the character after it is part 
 escape is not (HRRTRHRTCF12); an escape before `$`, `\` or `/`, or at the end, is refused, as no page tells what
 the mapping does with it. Both are set in the run-time configuration (see below).
 
+The procedure of the mapping is that of the version which the rules give (`syntax = "MF:<version>"`); without a
+version it is that of the last one, as above. The pages of the versions differ in three ways, and each version
+follows its own pages:
+
+- Every element is mapped from Server Express 4.0 SP2 and Net Express 5.0 on (fhname of Server Express 4.0 SP2 and
+  5.0 and of Net Express 5.0; fhname_7 of Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2;
+  BKFHFHNAMEU002 of Enterprise Developer 3.0 to 11.0). Enterprise Developer 2.1 to 2.3, whose pages are not on the
+  mirror, come between versions which map every element, and do the same.
+- Only the first element is mapped in Server Express 1.0, 2.0 and 2.2 and Net Express 3.0, 3.1 and 4.0 (their
+  fhname; for Server Express 2.2 its Japanese page, the only one found). The rest of the name is kept as written.
+- `DD_` is looked for after `dd_` from Server Express 4.0 SP2 on (mgfile of 4.0 SP2, BKFHFHNAMEU002). Each earlier
+  fhname names only `dd_`, without saying that `DD_` is not looked for (Object COBOL 4.1 looks for both), so there
+  a name which only a `DD_` variable maps is refused.
+- `.` in the element is written `_` in the name of the variable in Server Express 1.0 to 2.2 ("you must replace the
+  "." with the underscore character", fhname); not in Net Express, nor from Server Express 4.0 SP2 on.
+
+Object COBOL 4.1 (`MF:OC4.1`, and level 10) has a procedure of its own (2.3 of its fhname):
+
+- only the first element, by `dd_` or `DD_` with `.` written `_`, and with `ASSIGN TO EXTERNAL` by the element
+  alone;
+- a name which starts with the separator, `-` or a digit is not mapped;
+- refused: `$`, of which the page tells nothing; an EXTERNAL name with a hyphen, of which only "the last element
+  of the filename following the final hyphen is significant", not what file it is; and `dd_` and `DD_` both set,
+  to different paths.
+
+Level 11 alone (`MF:11`) is Net Express 3.0 and 3.1 on Windows and Server Express 2.0 and 2.2 on UNIX: the platform
+of the rules tells which.
+
+Where the pages do not tell the version apart, a name is opened only if every procedure that the version can have
+gives the same file; otherwise the program stops, saying which files the procedures give:
+
+- level 12: Net Express 4.0 maps the first element, Server Express 4.0 SP2 every element.
+- Server Express 4.0 SP1 (`MF:SX4.0SP1`): its English File Handling is on no mirror and in no capture of the
+  Wayback Machine. Its Japanese fhname has the same bytes as that of 2.2, and the Japanese pages of Server Express
+  5.0 and 5.1 still say the first element where the English ones say every element, so the Japanese pages after
+  2.2 do not tell the procedure.
+- levels 1 to 9: mapping by `dd_` is there (COBOL 4.0.5 for DG/UX), but no page of its procedure was found, so
+  every procedure above counts.
+
 `ASSIGN TO DYNAMIC data-item` takes the name of the file from the item when the file is opened (HRLHLHPDF209;
 BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
 not by the name alone. A literal is not allowed with it (HRLHLHPDF209). Where the program does not declare the

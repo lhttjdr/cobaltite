@@ -728,6 +728,39 @@ fn filename_mapping() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Filename mapping by the version, the same in Java as in the interpreter: Server Express 2.0 maps only the first
+/// element, and writes `.` as `_` in the name of the variable (fhname of Server Express 2.0); the last version maps
+/// every element and keeps `.` (BKFHFHNAMEU002).
+#[test]
+fn filename_mapping_by_version() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-versions", std::process::id()));
+    std::fs::create_dir_all(dir.join("MFJVSUB")).unwrap();
+    std::fs::create_dir_all(dir.join("mapped")).unwrap();
+    std::fs::write(dir.join("MFJVSUB").join("in.txt"), "sub\n").unwrap();
+    std::fs::write(dir.join("mapped").join("in.txt"), "map\n").unwrap();
+    std::fs::write(dir.join("dot.txt"), "dot\n").unwrap();
+    std::env::set_var("dd_MFJVDIR", &dir);
+    std::env::set_var("dd_MFJVSUB", dir.join("mapped"));
+    std::env::set_var("dd_MFJV_PNT", dir.join("dot.txt"));
+    let names = [("F", "'MFJVDIR/MFJVSUB/in.txt'"), ("G", "'MFJV.PNT'")];
+    let select = names.iter().map(|(f, to)| format!("SELECT {f} ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S.")).collect::<Vec<_>>();
+    let files = names.iter().map(|(f, _)| format!("FD {f}.\n01 R{f} PIC X(3).")).collect::<Vec<_>>();
+    let procedure = names
+        .iter()
+        .map(|(f, _)| format!("OPEN INPUT {f} DISPLAY S IF S = '00' READ {f} DISPLAY R{f} CLOSE {f} END-IF."))
+        .collect::<Vec<_>>()
+        .join(" ")
+        + " STOP RUN.";
+    for (label, syntax) in [("sx20", Some("MF:SX2.0")), ("last", None)] {
+        let group = vec![with_files("VERSIONS", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", &procedure)];
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = Some(cobaltite_semantics::Platform::Unix);
+        rules.syntax = syntax.map(str::to_string);
+        common::with_rules(rules, || check_groups_by(&format!("mf-versions-{label}"), &[group], &[], Dialect::MicroFocus));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Where the platform is not known, the reason tells how to give it, in the words of the interpreter.
 #[test]
 fn platform_named_in_refusals() {

@@ -1498,7 +1498,7 @@ mod tests {
             "dd_pipe" => Some("> lp".into()),
             _ => None,
         };
-        let unix = Mapping::MicroFocus { external: false, windows: Some(false), item: false };
+        let unix = Mapping::MicroFocus { external: false, windows: Some(false), item: false, version: MappingVersion::EveryElement };
         let on = |name: &str, mapping| assigned_path(name, mapping, values);
         assert_eq!(on("dir/file1", unix), Ok("d2/file1".into()));
         assert_eq!(on("$dir/file1", unix), Ok("d2/file1".into()));
@@ -1516,13 +1516,13 @@ mod tests {
         assert_eq!(on("F", unix), Ok("small".into()));
         assert_eq!(on("G", unix), Ok("large".into()));
         assert_eq!(on("H", unix), Ok("H".into()));
-        assert_eq!(on("H", Mapping::MicroFocus { external: true, windows: Some(false), item: false }), Ok("bare".into()));
+        assert_eq!(on("H", Mapping::MicroFocus { external: true, windows: Some(false), item: false, version: MappingVersion::EveryElement }), Ok("bare".into()));
         // On Windows the separator is \.
-        let windows = Mapping::MicroFocus { external: false, windows: Some(true), item: false };
+        let windows = Mapping::MicroFocus { external: false, windows: Some(true), item: false, version: MappingVersion::EveryElement };
         assert_eq!(on("dir\\file1", windows), Ok("d2\\file1".into()));
         assert_eq!(on("dir/file1", windows), Ok("dir/file1".into()));
         // Without the platform, only where both give the same.
-        let unknown = Mapping::MicroFocus { external: false, windows: None, item: false };
+        let unknown = Mapping::MicroFocus { external: false, windows: None, item: false, version: MappingVersion::EveryElement };
         assert_eq!(on("file2", unknown), Ok("d2".into()));
         assert_eq!(on("x/y", unknown), Ok("x/y".into()));
         assert!(matches!(on("dir/file1", unknown), Err(Unlocated::Refused(r)) if r.contains("platform is not known") && r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
@@ -1541,7 +1541,7 @@ mod tests {
         assert_eq!(on("\"a b\"", unknown), Ok("a b".into()));
         // Spaces: a literal keeps them (BKFHFHNAMES004); the value of a data item with them, not in quotes, is
         // refused, as it has to be in them and no page tells what it is otherwise (HRRTRHRTCF11, HRCLRHCALL0A).
-        let item = |windows| Mapping::MicroFocus { external: false, windows, item: true };
+        let item = |windows| Mapping::MicroFocus { external: false, windows, item: true, version: MappingVersion::EveryElement };
         assert_eq!(on("a b", unix), Ok("a b".into()));
         assert!(matches!(on("a b", item(Some(false))), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES004") && r.contains("HRRTRHRTCF11")));
         assert!(matches!(on("a b", item(Some(true))), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES004")));
@@ -1602,7 +1602,7 @@ mod tests {
         let windows = Some(true);
         let mapper = crate::configuration::Configuration { mapper: true, ..Default::default() };
         let at = |name: &str, external, c: &crate::configuration::Configuration, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
-            micro_focus_path_on(name, external, windows, false, c, found, &files, &readable)
+            micro_focus_path_on(name, external, windows, false, MappingVersion::EveryElement, c, found, &files, &readable)
         };
         let none = env(&[]);
         assert_eq!(at("bigdata", true, &mapper, &none), Ok("c:\\big\\bigdata.dat".into()));
@@ -1619,6 +1619,61 @@ mod tests {
         // MFEXTMAP without the file there: the environment alone.
         assert_eq!(at("x", true, &mapper, &env(&[("MFEXTMAP", "none"), ("x", "y")])), Ok("y".into()));
         assert!(matches!(at("x", true, &mapper, &env(&[("MFEXTMAP", "a;b")])), Err(Unlocated::Refused(r)) if r.contains("several paths")));
+    }
+
+    /// The procedure of filename mapping by the version (see [`MappingVersion`]): every element in BKFHFHNAMEU002 of
+    /// Enterprise Developer 3.0 to 11.0 and fhname of Server Express 4.0 SP2 and Net Express 5.0; the first element only
+    /// in fhname of Server Express 2.0, Net Express 3.1 and 4.0; `.` written `_` in fhname of Server Express 2.0; the
+    /// mapping of Object COBOL 4.1 in 2.3 of its fhname. Where the pages of a level do not tell, a name is refused
+    /// if the procedures it can have give different files.
+    #[test]
+    fn mapping_by_version() {
+        use MappingVersion as V;
+        assert_eq!(V::of(None), V::EveryElement);
+        assert_eq!(V::of(Some("OC4.1")), V::ObjectCobol);
+        assert_eq!(V::of(Some("NE3.1")), V::NetExpress);
+        assert_eq!(V::of(Some("NE4.0")), V::NetExpress);
+        assert_eq!(V::of(Some("SX2.0")), V::ServerExpress);
+        assert_eq!(V::of(Some("SX4.0SP1")), V::ServerExpress40Sp1);
+        assert_eq!(V::of(Some("SX4.0SP2")), V::EveryElement);
+        assert_eq!(V::of(Some("NE5.0")), V::EveryElement);
+        assert_eq!(V::of(Some("11")), V::Level11);
+        assert_eq!(V::of(Some("12")), V::Level12);
+        assert_eq!(V::of(Some("10")), V::ObjectCobol);
+        assert_eq!(V::of(Some("5")), V::Older);
+        assert_eq!(V::of(Some("24")), V::EveryElement);
+        let env = |more: &'static [(&'static str, &'static str)]| move |name: &str| more.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).into());
+        let at = |name: &str, windows, external, version, found: &dyn Fn(&str) -> Option<std::ffi::OsString>| {
+            micro_focus_mapped_path(name, external, Some(windows), version, found)
+        };
+        let both = env(&[("dd_A", "x"), ("dd_B", "y")]);
+        // Every element, or the first only.
+        assert_eq!(at("A/B/f", false, false, V::EveryElement, &both), Ok("x/y/f".into()));
+        assert_eq!(at("A/B/f", false, false, V::ServerExpress, &both), Ok("x/B/f".into()));
+        assert_eq!(at("A\\B\\f", true, false, V::NetExpress, &both), Ok("x\\B\\f".into()));
+        // `.` written `_` in Server Express 2.0, not in Net Express nor in the last version.
+        let dotted = env(&[("dd_F_DAT", "u"), ("dd_F.DAT", "d")]);
+        assert_eq!(at("F.DAT", false, false, V::ServerExpress, &dotted), Ok("u".into()));
+        assert_eq!(at("F.DAT", true, false, V::NetExpress, &dotted), Ok("d".into()));
+        assert_eq!(at("F.DAT", false, false, V::EveryElement, &dotted), Ok("d".into()));
+        // DD_ only where the pages have it: Net Express 3.1 has only dd_, and of level 11 the product is not known.
+        let upper = env(&[("DD_G", "g")]);
+        assert_eq!(at("G", false, false, V::EveryElement, &upper), Ok("g".into()));
+        assert!(matches!(at("G", true, false, V::Level11, &upper), Err(Unlocated::Refused(r)) if r.contains("level 11")));
+        assert_eq!(at("H", true, false, V::Level11, &upper), Ok("H".into()));
+        // Level 12: the first element in Net Express 4.0, every element from Server Express 4.0 SP2 on.
+        assert!(matches!(at("A/B/f", false, false, V::Level12, &both), Err(Unlocated::Refused(r)) if r.contains("every element")));
+        assert_eq!(at("A/f", false, false, V::Level12, &both), Ok("x/f".into()));
+        // Object COBOL 4.1 (2.3 of fhname): the first element, dd_ or DD_ with `.` written `_`; not a name starting
+        // with a digit; $ and an EXTERNAL name with a hyphen refused.
+        let oc = env(&[("DD_F_DAT", "o"), ("dd_A", "x"), ("dd_1A", "n")]);
+        assert_eq!(at("F.DAT", false, false, V::ObjectCobol, &oc), Ok("o".into()));
+        assert_eq!(at("A/B", false, false, V::ObjectCobol, &oc), Ok("x/B".into()));
+        assert_eq!(at("1A", false, false, V::ObjectCobol, &oc), Ok("1A".into()));
+        assert!(matches!(at("$A", false, false, V::ObjectCobol, &oc), Err(Unlocated::Refused(r)) if r.contains("2.3 of fhname")));
+        assert!(matches!(at("UT-A", false, true, V::ObjectCobol, &oc), Err(Unlocated::Refused(r)) if r.contains("final")));
+        let clash = env(&[("dd_K", "a"), ("DD_K", "b")]);
+        assert!(matches!(at("K", false, false, V::ObjectCobol, &clash), Err(Unlocated::Refused(r)) if r.contains("both")));
     }
 
     /// Device names of Micro Focus (device_name_detection, HRRTRHRTCF1S; デバイス名の割り当て, BKFHFHNAMES011; Table
@@ -1666,7 +1721,7 @@ mod tests {
         let found = |name: &str| (name == "dd_REPORT").then(|| ":CO:".into());
         let nothing = |_: &std::path::Path| None;
         let never = |_: &std::path::Path| false;
-        let at = |name: &str, c: &crate::configuration::Configuration| micro_focus_path_on(name, false, unix, false, c, &found, &nothing, &never);
+        let at = |name: &str, c: &crate::configuration::Configuration| micro_focus_path_on(name, false, unix, false, MappingVersion::EveryElement, c, &found, &nothing, &never);
         assert_eq!(at("REPORT", &c), Err(Unlocated::Device(Device::Output)));
         assert_eq!(at("stderr", &c), Err(Unlocated::Device(Device::Error)));
         let off = crate::configuration::Configuration { device_names: false, ..Default::default() };
@@ -1778,8 +1833,9 @@ pub enum Mapping {
     /// `external`: the file is ASSIGN TO EXTERNAL, or ASSIGN"EXTERNAL" makes it so, when an element is also
     /// mapped by itself. `windows`: whether the separator of the elements is that of Windows, `\`, or that of
     /// UNIX, `/`; `None` if the platform is not known.
-    /// `item`: the name is the value of a data item, not a literal.
-    MicroFocus { external: bool, windows: Option<bool>, item: bool },
+    /// `item`: the name is the value of a data item, not a literal. `version`: which procedure the version of Micro
+    /// Focus has, see [`MappingVersion`].
+    MicroFocus { external: bool, windows: Option<bool>, item: bool, version: MappingVersion },
 }
 
 /// Why a file cannot be found: the status of OPEN, or what is not supported.
@@ -1931,7 +1987,7 @@ pub fn assigned_path(
 ) -> Result<std::path::PathBuf, Unlocated> {
     let found = |name: &str| value(name).filter(|v| !v.is_empty());
     let allocated = match mapping {
-        Mapping::MicroFocus { external, windows, item } => return micro_focus_path(assigned, external, windows, item, &found),
+        Mapping::MicroFocus { external, windows, item, version } => return micro_focus_path(assigned, external, windows, item, version, &found),
         Mapping::ByName => None,
         Mapping::Allocated(kind) => Some(kind),
     };
@@ -1962,11 +2018,12 @@ fn micro_focus_path(
     external: bool,
     windows: Option<bool>,
     item: bool,
+    version: MappingVersion,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<std::path::PathBuf, Unlocated> {
     let read = |p: &std::path::Path| std::fs::read_to_string(p).ok();
     let readable = |p: &std::path::Path| std::fs::File::open(p).is_ok();
-    micro_focus_path_on(name, external, windows, item, &crate::configuration::current(), found, &read, &readable)
+    micro_focus_path_on(name, external, windows, item, version, &crate::configuration::current(), found, &read, &readable)
 }
 
 /// Why the value of a data item with spaces in it, and not in quotes, is refused. A literal with spaces is the name
@@ -1986,6 +2043,7 @@ fn micro_focus_path_on(
     external: bool,
     windows: Option<bool>,
     item: bool,
+    version: MappingVersion,
     c: &crate::configuration::Configuration,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
     read: &dyn Fn(&std::path::Path) -> Option<String>,
@@ -1999,7 +2057,7 @@ fn micro_focus_path_on(
         false => None,
     };
     let mapped = match mapper {
-        None => micro_focus_mapped_path(name, external, windows, found)?,
+        None => micro_focus_mapped_path(name, external, windows, version, found)?,
         Some(entries) => {
             let conflict = std::cell::RefCell::new(None);
             let with_mapper = |variable: &str| match (entries.iter().find(|(n, _)| n == variable), found(variable)) {
@@ -2022,7 +2080,7 @@ fn micro_focus_path_on(
                     b
                 }
             };
-            let mapped = micro_focus_mapped_path(name, external, windows, &with_mapper)?;
+            let mapped = micro_focus_mapped_path(name, external, windows, version, &with_mapper)?;
             if let Some(why) = conflict.into_inner() {
                 return Err(refused(why));
             }
@@ -2199,9 +2257,30 @@ fn micro_focus_mapped_path(
     name: &str,
     external: bool,
     windows: Option<bool>,
+    version: MappingVersion,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<std::path::PathBuf, Unlocated> {
-    let by = |separator| micro_focus_mapped(name, separator, external, found);
+    let by = |separator| {
+        // The products of a level are for Windows or for UNIX: those of the platform whose separator this is.
+        let procedures = version.procedures(separator == '\\');
+        let mut mapped = Vec::new();
+        for procedure in procedures {
+            mapped.push((*procedure, mapped_by(name, separator, external, *procedure, found)?));
+        }
+        let (first, path) = mapped[0].clone();
+        match mapped.iter().find(|(_, p)| *p != path) {
+            None => Ok(path),
+            Some((other, elsewhere)) => Err(Unlocated::Refused(format!(
+                "not supported: the file {name}, which is {} by {} and {} by {}, and {} does not tell which of them \
+                 the run has",
+                path.display(),
+                first.told(),
+                elsewhere.display(),
+                other.told(),
+                version.told()
+            ))),
+        }
+    };
     match windows {
         Some(true) => by('\\'),
         Some(false) => by('/'),
@@ -2222,17 +2301,213 @@ fn micro_focus_mapped_path(
     }
 }
 
-/// The steps of BKFHFHNAMEU002 for each element of the name, before each `separator`: without a `$` before it,
-/// the element is mapped by the environment variable `dd_` and it, then `DD_` and it (Example 1 of "Filename
-/// Mapping" of mgfile, Server Express 4.0 SP2), then for ASSIGN TO EXTERNAL or a `$` by the element alone. If
-/// none is set the element is as it is, but one with `$` is left out with the separator after it in a name
-/// which has one ("$file1" alone is opened as it is: 強制ファイル名マッピングの例, HHFLCHNAME06).
-fn micro_focus_mapped(
+/// Which procedure of filename mapping a version of Micro Focus has, by the pages of that version. They differ in
+/// three ways:
+///
+/// - Every element of the name is mapped ("This procedure is then repeated for the next element in the filename":
+///   fhname of Server Express 4.0 SP2, 5.0 and 5.1 WrapPack 2, of Net Express 5.0 and 5.1 WrapPack 1, and
+///   BKFHFHNAMEU002 of Enterprise Developer 3.0 to 11.0), or only the first (fhname of Server Express 1.0 and 2.0,
+///   of Net Express 3.0, 3.1 and 4.0, and the Japanese one of Server Express 2.2, which those of 4.0, 5.0 and 5.1 copy).
+/// - `DD_` as well as `dd_` (mgfile of Server Express 4.0 SP2, BKFHFHNAMEU002), or only `dd_` (each fhname).
+/// - `.` written `_` in the name of the variable ("you must replace the "." with the underscore character": fhname
+///   of Server Express 1.0 and 2.0, and 2.3 of Object COBOL 4.1); not in those of Net Express, nor from Server
+///   Express 4.0 SP2 on.
+///
+/// Object COBOL 4.1 has a procedure of its own (2.3 of fhname). A version whose pages do not tell which it has gets
+/// all that it can have, and a name is refused where they give different files.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum MappingVersion {
+    /// Every element, with `dd_` and `DD_`: the last version, level 13 on, Server Express 4.0 SP2 and 5.0, Net
+    /// Express 5.0 and 5.1.
+    #[default]
+    EveryElement,
+    /// Net Express 3.0, 3.1 and 4.0: the first element, `dd_`.
+    NetExpress,
+    /// Server Express 2.0 and 2.2: the first element, `dd_`, `.` written `_`.
+    ServerExpress,
+    /// Level 11 without its product: Net Express 3.0 and 3.1 on Windows, Server Express 2.0 and 2.2 on UNIX.
+    Level11,
+    /// Level 12 without its product: Net Express 4.0 and 5.0 and 5.1 on Windows, Server Express 4.0 SP1, 4.0 SP2
+    /// and 5.0 on UNIX.
+    Level12,
+    /// Server Express 4.0 SP1, whose page is on no mirror: that of 2.2 or that of 4.0 SP2.
+    ServerExpress40Sp1,
+    /// Object COBOL 4.1, level 10 (2.3 of fhname).
+    ObjectCobol,
+    /// Levels 1 to 9, whose pages are not here: any of them.
+    Older,
+}
+
+impl MappingVersion {
+    /// That of `MF:<version>`: `version` is a level, as `12`, or a product, as `NE4.0`; none is the last.
+    pub fn of(version: Option<&str>) -> MappingVersion {
+        let Some(version) = version else { return MappingVersion::EveryElement };
+        match version.to_ascii_uppercase().as_str() {
+            "OC4.1" => MappingVersion::ObjectCobol,
+            "NE3.0" | "NE3.1" | "NE4.0" => MappingVersion::NetExpress,
+            "SX2.0" | "SX2.2" => MappingVersion::ServerExpress,
+            "SX4.0SP1" => MappingVersion::ServerExpress40Sp1,
+            "SX4.0SP2" | "NE5.0" | "SX5.0" | "NE5.1" => MappingVersion::EveryElement,
+            _ => match cobaltite_rules::micro_focus_level(version) {
+                Some(1..=9) => MappingVersion::Older,
+                Some(10) => MappingVersion::ObjectCobol,
+                Some(11) => MappingVersion::Level11,
+                Some(12) => MappingVersion::Level12,
+                _ => MappingVersion::EveryElement,
+            },
+        }
+    }
+
+    /// The procedures which it can have, on Windows or on UNIX.
+    fn procedures(self, windows: bool) -> &'static [Procedure] {
+        use Procedure as P;
+        const EVERY: &[Procedure] = &[P::EVERY];
+        const NET: &[Procedure] = &[P::FIRST, P::FIRST_UPPER];
+        const SERVER: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER];
+        const NET_12: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::EVERY];
+        const SERVER_12: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER, P::EVERY];
+        const OLDER: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::PERIODS, P::PERIODS_UPPER, P::EVERY, P::OBJECT_COBOL];
+        match (self, windows) {
+            (MappingVersion::EveryElement, _) => EVERY,
+            (MappingVersion::NetExpress, _) | (MappingVersion::Level11, true) => NET,
+            (MappingVersion::ServerExpress, _) | (MappingVersion::Level11, false) => SERVER,
+            (MappingVersion::Level12, true) => NET_12,
+            (MappingVersion::Level12, false) | (MappingVersion::ServerExpress40Sp1, _) => SERVER_12,
+            (MappingVersion::ObjectCobol, _) => &[P::OBJECT_COBOL],
+            (MappingVersion::Older, _) => OLDER,
+        }
+    }
+
+    /// Why it does not tell which procedure it has.
+    fn told(self) -> &'static str {
+        match self {
+            MappingVersion::Level11 => "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE3.1)",
+            MappingVersion::Level12 => {
+                "level 12, Net Express 4.0, which maps only the first element, or Server Express 4.0 SP2, 5.0 and Net \
+                 Express 5.0, 5.1, which map every one (name the product, as MF:NE4.0)"
+            }
+            MappingVersion::ServerExpress40Sp1 => "Server Express 4.0 SP1, whose File Handling is on no mirror",
+            MappingVersion::Older => "a level before 10, whose File Handling is not here",
+            _ => "the File Handling of the version",
+        }
+    }
+}
+
+/// One procedure of filename mapping, see [`MappingVersion`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Procedure {
+    every_element: bool,
+    upper: bool,
+    periods: bool,
+    object_cobol: bool,
+}
+
+impl Procedure {
+    const EVERY: Procedure = Procedure { every_element: true, upper: true, periods: false, object_cobol: false };
+    const FIRST: Procedure = Procedure { every_element: false, upper: false, periods: false, object_cobol: false };
+    const FIRST_UPPER: Procedure = Procedure { upper: true, ..Procedure::FIRST };
+    const PERIODS: Procedure = Procedure { periods: true, ..Procedure::FIRST };
+    const PERIODS_UPPER: Procedure = Procedure { upper: true, ..Procedure::PERIODS };
+    const OBJECT_COBOL: Procedure = Procedure { every_element: false, upper: true, periods: true, object_cobol: true };
+
+    fn told(self) -> String {
+        if self.object_cobol {
+            return "the mapping of Object COBOL 4.1 (2.3 of fhname)".into();
+        }
+        let elements = match self.every_element {
+            true => "every element (BKFHFHNAMEU002; fhname of Server Express 4.0 SP2, Net Express 5.0)",
+            false => "the first element only (fhname of Server Express 2.0, Net Express 3.1 and 4.0)",
+        };
+        let upper = match self.upper {
+            true => ", dd_ and DD_ (mgfile of Server Express 4.0 SP2)",
+            false => ", dd_ only",
+        };
+        let periods = if self.periods { ", . written _ in the variable (fhname of Server Express 2.0)" } else { "" };
+        format!("mapping {elements}{upper}{periods}")
+    }
+}
+
+/// The name of the environment variable of `element` by `procedure`.
+fn variable_of(element: &str, procedure: Procedure) -> String {
+    if procedure.periods {
+        element.replace('.', "_")
+    } else {
+        element.to_string()
+    }
+}
+
+/// The value of an environment variable which maps a file, if it can be used.
+fn mapping_value(name: &str, element: &str, value: std::ffi::OsString) -> Result<String, Unlocated> {
+    let v = value.to_string_lossy().into_owned();
+    let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+    if v.contains(';') {
+        return refused(format!("whose environment variable for {element} has several paths, {v} (BKFHFHNAMES009)"));
+    }
+    if v.starts_with(['<', '>', '|']) {
+        return refused(format!("whose environment variable for {element} sets up a pipe, {v} (BKFHFHNAMES012)"));
+    }
+    Ok(v)
+}
+
+/// The mapping of Object COBOL 4.1 (2.3 of fhname): the first element alone, by `dd_` or `DD_` and it with `.`
+/// written `_`, and for ASSIGN TO EXTERNAL by itself ("Filename literals" in the search order of 2.3.2). A name
+/// which starts with the separator, a hyphen or a digit is not mapped. Of `$` the page tells nothing, and of an
+/// external name only that what follows its last hyphen "is significant", not what file it is: those are refused.
+fn object_cobol_mapped(
     name: &str,
     separator: char,
     external: bool,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<std::path::PathBuf, Unlocated> {
+    let refused = |why: &str| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+    if name.starts_with([separator, '-']) || name.starts_with(|c: char| c.is_ascii_digit()) {
+        return Ok(name.into());
+    }
+    if name.split(separator).any(|e| e.starts_with('$')) {
+        return refused("with $, of which the filename mapping of Object COBOL 4.1 tells nothing (2.3 of fhname)");
+    }
+    if external && name.contains('-') {
+        return refused(
+            "assigned to EXTERNAL with a hyphen: of such a name \"only the last element of the filename following the final \
+             hyphen is significant\" in Object COBOL 4.1 (2.3.2 of fhname), which does not tell what file it is",
+        );
+    }
+    let (first, rest) = name.split_once(separator).map_or((name, None), |(f, r)| (f, Some(r)));
+    let variable = first.replace('.', "_");
+    let value = match (found(&format!("dd_{variable}")), found(&format!("DD_{variable}"))) {
+        (Some(a), Some(b)) if a != b => {
+            return refused(&format!(
+                "as dd_{variable} and DD_{variable} are both set, to different paths, and Object COBOL 4.1 recognizes both \
+                 without telling which wins (2.3 of fhname)"
+            ))
+        }
+        (Some(v), _) | (None, Some(v)) => Some(v),
+        (None, None) => external.then(|| found(&variable)).flatten(),
+    };
+    let Some(value) = value else { return Ok(name.into()) };
+    let value = mapping_value(name, first, value)?;
+    Ok(match rest {
+        Some(rest) => format!("{value}{separator}{rest}").into(),
+        None => value.into(),
+    })
+}
+
+/// The steps of a `procedure` for the elements of the name, before each `separator` (BKFHFHNAMEU002): without a
+/// `$` before it, the element is mapped by the environment variable `dd_` and it, then `DD_` and it (Example 1 of
+/// "Filename Mapping" of mgfile, Server Express 4.0 SP2), then for ASSIGN TO EXTERNAL or a `$` by the element
+/// alone. If none is set the element is as it is, but one with `$` is left out with the separator after it in a
+/// name which has one ("$file1" alone is opened as it is: 強制ファイル名マッピングの例, HHFLCHNAME06). A procedure of
+/// the first element only leaves the others as they are.
+fn mapped_by(
+    name: &str,
+    separator: char,
+    external: bool,
+    procedure: Procedure,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+) -> Result<std::path::PathBuf, Unlocated> {
+    if procedure.object_cobol {
+        return object_cobol_mapped(name, separator, external, found);
+    }
     let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
     if name.starts_with("$$") {
         return refused("whose name tells a Fileshare server with $$ (BKFHFHNAMEU002), which is not there".into());
@@ -2241,25 +2516,24 @@ fn micro_focus_mapped(
     let mut path = String::new();
     for (i, element) in elements.iter().enumerate() {
         let is_last = i + 1 == elements.len();
+        if i > 0 && !procedure.every_element {
+            path.push_str(element);
+            if !is_last {
+                path.push(separator);
+            }
+            continue;
+        }
         let (dollar, bare) = element.strip_prefix('$').map_or((false, *element), |b| (true, b));
+        let variable = variable_of(bare, procedure);
         let value = if bare.is_empty() {
             None
         } else {
-            found(&format!("dd_{bare}"))
-                .or_else(|| found(&format!("DD_{bare}")))
-                .or_else(|| (external || dollar).then(|| found(bare)).flatten())
+            found(&format!("dd_{variable}"))
+                .or_else(|| procedure.upper.then(|| found(&format!("DD_{variable}"))).flatten())
+                .or_else(|| (external || dollar).then(|| found(&variable)).flatten())
         };
         let part = match value {
-            Some(v) => {
-                let v = v.to_string_lossy().into_owned();
-                if v.contains(';') {
-                    return refused(format!("whose environment variable for {bare} has several paths, {v} (BKFHFHNAMES009)"));
-                }
-                if v.starts_with(['<', '>', '|']) {
-                    return refused(format!("whose environment variable for {bare} sets up a pipe, {v} (BKFHFHNAMES012)"));
-                }
-                Some(v)
-            }
+            Some(v) => Some(mapping_value(name, bare, v)?),
             None if dollar && elements.len() > 1 && is_last => {
                 return refused(format!(
                     "whose last element {element} has $ and is not mapped: BKFHFHNAMEU002 leaves it out \"together with \
