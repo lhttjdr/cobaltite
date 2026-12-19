@@ -1028,6 +1028,9 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
   comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
   fetched. `SQLERRD(3)` counts the rows fetched so far.
+- `UPDATE` and `DELETE` of no rows are NOT FOUND, +1403, or +100 with MODE=ANSI, ANSI14 or ANSI13 (G 8-7,
+  8-15), static and dynamic; `INSERT` of no rows is +100 with MODE=ANSI, ANSI14 or ANSI13 (8-7), and ends
+  well with MODE=ORACLE. `MERGE` of no rows ends well, as the manual has no `MERGE`.
 - A cursor which `CURRENT OF` names gets `FOR UPDATE` if it has none, as Pro*COBOL adds it (G 3-16), and
   `UPDATE` or `DELETE ... WHERE CURRENT OF` is for the row which it fetched last (4-6, 5-12): its query
   brings the ROWID of each row with it. A `FETCH` from a cursor `FOR UPDATE` after `COMMIT` or `ROLLBACK`
