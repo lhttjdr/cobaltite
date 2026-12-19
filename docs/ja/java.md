@@ -37,6 +37,7 @@
   - `crates/cobaltite-java/tests/sql.rs` はそのファイルをインクルードします：各テストはまずインタプリタで実行され、次にそのプログラムが Java に翻訳されて実行されます；
   - 表示する内容、実行が終わる理由、記述が各文について記録するもの（文のテキスト、動的 SQL 文、ホスト変数の値、SQLCODE）は、バイト単位で同じでなければなりません。
 - Java がまだ実行しないテストは `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に理由とともにあります。`not_yet_are_tests` が、それぞれの名前が `cases.rs` のテストであることを検査します。
+- 入力の記述は、環境変数 `COBALTITE_INPUT` が示すファイル（コンパイルされたプログラムと同じ）、またはシステム・プロパティ `cobaltite.input` が示すファイルです。それがないと、`EXEC SQL` を含むプログラムは開始前に終わります。`run` と同じです。
 - 各文は IR から作る `CobolSql.Statement` 定数です。実行すると、生成されたコードが各ホスト変数の `Cobol.Area` を `CobolSql` に渡し、`CobolSql` がプログラムと同じようにそのバイトを読み書きします。
 - 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
 - Java ではまだのもの：方式 4 の SQLDA と ANSI 動的 SQL の記述子、SQLLIB のルーチン、LOB の文、NLS と national 項目、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および JDBC による `[database]`（[todo.md](../todo.md#to-do)）。

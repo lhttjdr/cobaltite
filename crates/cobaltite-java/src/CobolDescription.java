@@ -580,15 +580,24 @@ final class CobolDescription {
     /** The description which the run has, read once, from the file which cobaltite.input names. */
     private static Description loaded;
 
+    /**
+     * The file of the description of the input: the system property cobaltite.input, or else the environment
+     * variable COBALTITE_INPUT, as a compiled program has it; null if there is none.
+     */
+    private static String path() {
+        String path = System.getProperty("cobaltite.input");
+        return path != null ? path : System.getenv("COBALTITE_INPUT");
+    }
+
     /** Whether a run has a description. */
     static boolean given() {
-        return System.getProperty("cobaltite.input") != null;
+        return path() != null;
     }
 
     /** The description of the run. */
     static Description description() {
         if (loaded == null) {
-            String path = System.getProperty("cobaltite.input");
+            String path = path();
             String text;
             try {
                 text = Files.readString(Path.of(path), StandardCharsets.UTF_8);

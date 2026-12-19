@@ -56,6 +56,9 @@ interpreter decides what is right, and the tests compare with it.
     same byte for byte.
 - A test which Java does not run yet is in `NOT_YET` of `crates/cobaltite-java/tests/sql.rs`,
   with why; `not_yet_are_tests` checks that each name is one of `cases.rs`.
+- The description of the input is the file which the environment variable `COBALTITE_INPUT` names, as for
+  a compiled program, or the system property `cobaltite.input`. Without one a program with `EXEC SQL` ends
+  before it starts, as `run` does.
 - A statement is a `CobolSql.Statement` constant made from the IR. Where it runs, the generated
   code gives `CobolSql` the `Cobol.Area` of each host variable, and `CobolSql` reads and writes
   those bytes as the program does.
