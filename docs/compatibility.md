@@ -253,7 +253,8 @@ parsed whatever `--sql` says.
 
 ¹⁹ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed with the formats and examples of its pages (test
 `openesql`), and with `--strict` checked against their 62 syntax diagrams, their keywords reserved as names in SQL
-(test `diagrams_of_open_esql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
+(test `diagrams_of_open_esql`); the statements of other precompilers, as `VAR` and `ARRAYLEN`, are reported
+(test `other_precompilers_in_open_esql`). With `sql = "openesql"` or the directive `SQL` they are executed with the answers of the
 description; what the pages leave open is refused. Details:
 [compatibility-notes.md](compatibility-notes.md#note-19).
 
