@@ -159,8 +159,18 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     apps/cobaltite-cli/tests/oracle. About as large as the SQL of the interpreter.
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
-    item 37). Only the grammar (crates/cobaltite-parser/tests/plsql.rs) and the reserved words by version
-    exist. Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
+    item 37). Unit 1 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
+    (labels, declarations, assignments, NULL), Oracle NUMBER (read/write, 40 base-100 digits),
+    compile-time checks and run-time of these with Oracle 26ai messages (Help line), the shared cases
+    in crates/cobaltite-plsql/tests/cases/*.toml checked against Oracle Free 23.26, `[database] plsql =
+    "interpreter"`, blocks without an answer by the interpreter without a database (Pro*COBOL 23 and 26
+    only), the cross-check in tests/plsql.rs. Left (units 2 to 21): NUMBER arithmetic and NUMBER(p,s),
+    PLS_INTEGER, VARCHAR2/CHAR semantics, BOOLEAN and conditions, DATE/TIMESTAMP/INTERVAL, conversions,
+    control statements, exceptions with SQLCODE/SQLERRM and the message texts by release, static SQL in
+    blocks, cursors, cursor variables, records, collections, local subprograms, stored subprograms and
+    packages, dynamic SQL, BULK COLLECT and FORALL, SQL functions in expressions, DBMS_OUTPUT and the
+    common packages, docs en/zh/ja (input.md "Cases of PL/SQL", compatibility.md, note ¹⁷) and the
+    Java side (#39). Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
     BOOLEAN, PLS_INTEGER) with their conversions and NULL; control statements; exceptions with `SQLCODE` and
     `SQLERRM`; cursors and cursor variables; records and collections; subprograms and packages; dynamic SQL,
     `BULK COLLECT` and `FORALL`; the functions of SQL in expressions; the packages of Oracle which programs

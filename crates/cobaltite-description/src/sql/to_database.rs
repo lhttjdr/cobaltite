@@ -29,8 +29,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return refuse("host tables, handles and EXEC SQL VAR");
         }
         if self.session.database.is_none() {
-            let d = self.description.database.as_ref().expect("it has a database");
-            self.session.database = Some(database::open(d).or_else(wrong)?);
+            let release = s.oracle.map_or(0, |o| o.release);
+            let opened = match self.description.database.as_ref() {
+                Some(d) => database::open(d, release),
+                // Without one, only the blocks of PL/SQL which have no answer come here.
+                None => interpreted::Interpreted::new(None, release).map(|i| Box::new(i) as Box<dyn database::Database>),
+            };
+            self.session.database = Some(opened.or_else(wrong)?);
         }
         // The host variables of the values, for whether they are numbers.
         let hosts: Vec<&Host<M::Place>> = match (&s.action, self.program.cursor.map(|c| &c.query)) {

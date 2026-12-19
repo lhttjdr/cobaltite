@@ -643,6 +643,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "cobaltite-mcs",
+ "cobaltite-plsql",
  "cobaltite-rules",
  "cobaltite-runtime",
  "encoding_rs",
@@ -657,6 +658,7 @@ dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-kg",
+ "cobaltite-plsql",
  "cobaltite-rules",
  "cobaltite-stage",
 ]
@@ -780,7 +782,15 @@ dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-grammars",
+ "cobaltite-plsql",
  "cobaltite-runtime",
+]
+
+[[package]]
+name = "cobaltite-plsql"
+version = "0.1.0"
+dependencies = [
+ "toml_edit 0.25.21+spec-1.1.0",
 ]
 
 [[package]]

@@ -24,6 +24,7 @@ mod nls;
 mod variables;
 #[cfg(feature = "oracle")]
 mod oracle;
+mod interpreted;
 mod to_database;
 
 /// The storage of programs, as the interpreter or compiled programs have it.
@@ -1711,8 +1712,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let from_database: Answer;
         let answer = match description.database {
-            None => self.answer(s, other, values),
-            Some(_) => match self.from_database(s, other, values) {
+            None if !self.for_the_interpreter(s, other) => self.answer(s, other, values),
+            _ => match self.from_database(s, other, values) {
                 Ok(a) => {
                     from_database = a;
                     Ok(&from_database)
@@ -1995,6 +1996,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// Finds the next answer for a statement, by its text or by the one which
     /// it executes, and by what is in its host variables.
+    /// Without a database, a block of PL/SQL of Pro*COBOL for which the description of the input
+    /// has no answer, nor other-sql, is executed by the interpreter of PL/SQL (input.md, "PL/SQL
+    /// without Oracle"); an answer for it comes first.
+    fn for_the_interpreter(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
+        let block = match s.action {
+            SqlAction::Call => is_plsql_block(&s.text),
+            SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => other.is_some_and(is_plsql_block),
+            _ => false,
+        };
+        let answered = |text: &str| self.description.sql.iter().any(|a| a.fits(&words(text)));
+        block && s.oracle.is_some() && self.description.other_sql.is_none() && !answered(&s.text) && !other.is_some_and(answered)
+    }
+
     fn answer(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<&'a Answer> {
         find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values)
     }

@@ -584,3 +584,51 @@ fn text_which_is_no_block() {
     skipped(r.tree.as_ref().unwrap(), &mut s);
     assert_eq!(s, ["BEGIN", "FROB", ";", ";", "END"]);
 }
+
+/// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
+/// of its own; it takes nothing which this grammar does not: each block of its cases which it
+/// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`
+/// here, as a host variable of COBOL is no number.
+#[test]
+fn what_the_interpreter_parses_is_a_block_here() {
+    use cobaltite_plsql::cases::Expect;
+    use cobaltite_plsql::parser::{parse, Unparsed};
+    use cobaltite_plsql::reserved::plsql_reserved;
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases");
+    let mut checked = 0;
+    for file in std::fs::read_dir(folder).unwrap().flatten().map(|e| e.path()) {
+        for case in cobaltite_plsql::cases::read(&std::fs::read_to_string(&file).unwrap()).unwrap() {
+            if matches!(parse(&case.block, plsql_reserved("26").0), Err(Unparsed::Syntax { .. } | Unparsed::NotYet { .. })) {
+                continue;
+            }
+            // A block which does not compile, ORA-06550, is wrong for both, though the grammar
+            // may see it sooner, as NOT NULL without := (Scalar Variable Declaration, LR 26).
+            if matches!(case.expect, Expect::Error { code: 6550, .. } | Expect::Refused(_)) {
+                continue;
+            }
+            // A literal over two lines is no literal of a line of COBOL, which this test puts the
+            // block in; such a block comes to the interpreter as the text of dynamic SQL.
+            let over_lines = cobaltite_plsql::lexer::tokens(&case.block)
+                .unwrap()
+                .iter()
+                .any(|t| matches!(&t.kind, cobaltite_plsql::lexer::Kind::Text { value, .. } if value.contains('\n')));
+            if over_lines {
+                continue;
+            }
+            let (mut text, mut quote) = (String::new(), None);
+            let mut chars = case.block.chars().peekable();
+            while let Some(c) = chars.next() {
+                text.push(c);
+                match (quote, c) {
+                    (None, '\'' | '"') => quote = Some(c),
+                    (Some(q), _) if q == c => quote = None,
+                    (None, ':') if chars.peek().is_some_and(char::is_ascii_digit) => text.push('H'),
+                    _ => {}
+                }
+            }
+            block(&text);
+            checked += 1;
+        }
+    }
+    assert!(checked > 0);
+}

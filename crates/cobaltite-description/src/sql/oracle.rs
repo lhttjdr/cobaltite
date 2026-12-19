@@ -139,3 +139,44 @@ impl Database for Oracle {
         }
     }
 }
+
+/// The cases of PL/SQL of crates/cobaltite-plsql/tests/cases, run by Oracle Database: what a case
+/// expects is what Oracle does, so that the interpreter, which runs the same cases, does that.
+/// Cases which the interpreter refuses are not for Oracle.
+#[cfg(test)]
+mod plsql_cases {
+    use std::fs;
+    use std::path::Path;
+
+    use cobaltite_plsql::cases::{check, read, Expect};
+
+    use super::*;
+
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn cases_of_plsql_by_oracle() {
+        let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+        let mut db = Oracle::new(Some(at));
+        db.connect("COBALTITE", "COBALTITE", None).unwrap();
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases");
+        let mut files: Vec<_> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml")).collect();
+        files.sort();
+        let mut wrong = Vec::new();
+        let mut count = 0;
+        for file in &files {
+            for case in read(&fs::read_to_string(file).unwrap()).unwrap() {
+                if matches!(case.expect, Expect::Refused(_)) {
+                    continue;
+                }
+                count += 1;
+                let mut binds = case.binds.clone();
+                let result = db.execute(&case.block, &mut binds);
+                if let Err(why) = check(&case, &result, &binds) {
+                    wrong.push(format!("{} / {} ({}): {why}", file.file_name().unwrap().to_string_lossy(), case.name, case.manual));
+                }
+                db.rollback().unwrap();
+            }
+        }
+        assert!(wrong.is_empty(), "Oracle Database does otherwise in {} of {count} cases:\n{}", wrong.len(), wrong.join("\n\n"));
+    }
+}

@@ -1,0 +1,255 @@
+# Blocks, declarations of variables and constants, assignments, and the lexical units of chapter 3
+# of the PL/SQL Language Reference 23 ("LR 23"). Each case is run by the interpreter and by Oracle
+# AI Database 26ai Free, release 23.26 (crates/cobaltite-plsql/src/cases.rs tells the format).
+
+[[case]]
+name = "a numeric literal into a bind variable"
+manual = "LR 23, ch. 14, Assignment Statement; SQL Language Reference 23, 2-64"
+block = "BEGIN :1 := 5; END;"
+binds = [{ type = "number", value = "1" }]
+gives = [{ value = "5" }]
+
+[[case]]
+name = "a number below 1, and a negative one"
+manual = "SQL Language Reference 23, Numeric Literals, 2-64"
+block = "BEGIN :1 := .5; :2 := -0.25; END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "0.5" }, { value = "-0.25" }]
+
+[[case]]
+name = "the largest and the smallest NUMBERs, which the client writes with all their digits"
+manual = "SQL Language Reference 26, NUMBER Data Type (from 1.0 x 10^-130 to below 1.0 x 10^126)"
+block = "BEGIN :1 := 1e125; :2 := 1e-130; :3 := 12345678901234567890123456789012345678e10; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" }, { value = "0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001" }, { value = "123456789012345678901234567890123456780000000000" }]
+
+[[case]]
+name = "a number of 40 digits, as 1/3 has"
+manual = "SQL Language Reference 23, NUMBER Data Type, 2-12"
+block = "BEGIN :1 := .3333333333333333333333333333333333333333; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "0.3333333333333333333333333333333333333333" }]
+
+[[case]]
+name = "bind variables are in the order of their first places, and one is one wherever it is"
+manual = "LR 23, ch. 14, Assignment Statement"
+block = "BEGIN :2 := :1; :3 := :1; END;"
+binds = [{ type = "text" }, { type = "text", value = "abc" }, { type = "text", value = "x" }]
+gives = [{ value = "abc" }, { value = "abc" }, { value = "abc" }]
+
+[[case]]
+name = "a character literal with zero characters is NULL"
+manual = "LR 23, 3-11"
+block = "BEGIN :1 := ''; END;"
+binds = [{ type = "text", value = "x" }]
+gives = [{}]
+
+[[case]]
+name = "character literals: two quotation marks are one"
+manual = "LR 23, 3-12; SQL Language Reference 23, Text Literals, 2-62"
+block = "BEGIN :1 := 'Jackie''s raincoat'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Jackie's raincoat" }]
+
+[[case]]
+name = "the alternative quoting mechanism, which the grammar of blocks does not have yet (todo 41)"
+manual = "SQL Language Reference 23, Text Literals, 2-62"
+block = "BEGIN :1 := q'<'So,' she said, 'It's finished.'>'; END;"
+binds = [{ type = "text" }]
+refused = "the alternative quoting mechanism"
+
+[[case]]
+name = "a string continued on the next line has the line break"
+manual = "LR 23, 3-11"
+block = """BEGIN :1 := 'This
+here.'; END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "This\nhere." }]
+
+[[case]]
+name = "comments of one line and of several"
+manual = "LR 23, Comments, 3-13, 3-14"
+block = """BEGIN -- one
+  /* two
+     lines */ :1 := 1; -- :2 := 2;
+END;"""
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+
+[[case]]
+name = "a quoted identifier which is a valid ordinary one may be written without its quotation marks"
+manual = "LR 23, 3-8, Example 3-1"
+block = "DECLARE \"HELLO\" varchar2(10) := 'hello'; BEGIN :1 := Hello; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "hello" }]
+
+[[case]]
+name = "a quoted identifier is case-sensitive"
+manual = "LR 23, 3-9, Example 3-2"
+block = "DECLARE \"HELLO\" VARCHAR2(10) := 'hello'; BEGIN :1 := \"Hello\"; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = [
+  "ORA-06550: line 1, column 55:",
+  "PLS-00201: identifier 'Hello' must be declared",
+  "ORA-06550: line 1, column 48:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "reserved words as quoted identifiers, which differ by case"
+manual = "LR 23, 3-9, Example 3-3"
+block = """DECLARE
+   "BEGIN" varchar2(15) := 'UPPERCASE';
+   "Begin" varchar2(15) := 'Initial Capital';
+   "begin" varchar2(15) := 'lowercase';
+BEGIN
+   :1 := "BEGIN"; :2 := "Begin"; :3 := "begin";
+END;"""
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "UPPERCASE" }, { value = "Initial Capital" }, { value = "lowercase" }]
+
+[[case]]
+name = "a reserved word is no ordinary identifier"
+manual = "LR 23, 3-7, 3-10, Example 3-4; Table D-1"
+block = "DECLARE table NUMBER; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 9:", "PLS-00103: Encountered the symbol \"TABLE\" when expecting one of the following:", "..."]
+
+[[case]]
+name = "a body has a statement at least"
+manual = "LR 23, ch. 14, Block (body)"
+block = "BEGIN END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00103: Encountered the symbol \"END\" when expecting one of the following:", "..."]
+
+[[case]]
+name = "a name of an outer block, by its label"
+manual = "LR 23, Scope and Visibility of Identifiers, ch. 3"
+block = "<<outer>> DECLARE x NUMBER := 1; BEGIN DECLARE x NUMBER := 2; BEGIN :1 := outer.x; :2 := x; END; END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "2" }]
+
+[[case]]
+name = "a variable without a value is NULL, and NULL statements do nothing"
+manual = "LR 23, ch. 14, Scalar Variable Declaration; NULL Statement"
+block = "DECLARE x NUMBER; BEGIN NULL; :1 := x; END;"
+binds = [{ type = "number", value = "7" }]
+gives = [{}]
+
+[[case]]
+name = "DEFAULT is :="
+manual = "LR 23, ch. 14, Scalar Variable Declaration"
+block = "DECLARE x VARCHAR2(5) DEFAULT 'abc'; c CONSTANT NUMBER := 2; BEGIN :1 := x; :2 := c; END;"
+binds = [{ type = "text" }, { type = "number" }]
+gives = [{ value = "abc" }, { value = "2" }]
+
+[[case]]
+name = "NULL into a variable which is NOT NULL raises VALUE_ERROR"
+manual = "LR 23, ch. 14, Scalar Variable Declaration (NOT NULL); Predefined Exceptions, VALUE_ERROR"
+block = "DECLARE x NUMBER NOT NULL := 1; y NUMBER; BEGIN x := y; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "NOT NULL needs an initial value"
+manual = "LR 23, ch. 14, Scalar Variable Declaration"
+block = "DECLARE x NUMBER NOT NULL; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 11:", "PLS-00218: a variable declared NOT NULL must have an initialization assignment", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a constant needs its value"
+manual = "LR 23, ch. 14, Constant Declaration"
+block = "DECLARE c CONSTANT NUMBER; BEGIN NULL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 9:",
+  "PLS-00322: declaration of a constant 'C' must contain an initialization assignment",
+  "ORA-06550: line 0, column 0:",
+  "PL/SQL: Compilation unit analysis terminated",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "a constant cannot be assigned"
+manual = "LR 23, ch. 14, Constant Declaration"
+block = "DECLARE c CONSTANT NUMBER := 1; BEGIN c := 2; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 39:",
+  "PLS-00363: expression 'C' cannot be used as an assignment target",
+  "ORA-06550: line 1, column 39:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "a text longer than its VARCHAR2"
+manual = "LR 23, ch. 4, VARCHAR2; Predefined Exceptions, VALUE_ERROR"
+block = "DECLARE x VARCHAR2(3); BEGIN x := 'abcd'; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "each name which is not declared, in each statement"
+manual = "LR 23, Scope and Visibility of Identifiers, ch. 3"
+block = """BEGIN y := 1;
+ z := 2; END;"""
+error = 6550
+message = [
+  "ORA-06550: line 1, column 7:",
+  "PLS-00201: identifier 'Y' must be declared",
+  "ORA-06550: line 1, column 7:",
+  "PL/SQL: Statement ignored",
+  "ORA-06550: line 2, column 2:",
+  "PLS-00201: identifier 'Z' must be declared",
+  "ORA-06550: line 2, column 2:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "a name which is not declared in the value of a declaration"
+manual = "LR 23, Scope and Visibility of Identifiers, ch. 3"
+block = "DECLARE x NUMBER := y; BEGIN NULL; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 21:",
+  "PLS-00201: identifier 'Y' must be declared",
+  "ORA-06550: line 0, column 0:",
+  "PL/SQL: Compilation unit analysis terminated",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "a BOOLEAN is not assigned to a NUMBER"
+manual = "LR 23, ch. 4, BOOLEAN Data Type"
+block = "DECLARE x NUMBER := 1; BEGIN x := TRUE; END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 35:",
+  "PLS-00382: expression is of wrong type",
+  "ORA-06550: line 1, column 30:",
+  "PL/SQL: Statement ignored",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "an error at run time is at the line of its statement"
+manual = "LR 23, Unhandled Exceptions, ch. 12"
+block = """DECLARE
+  x VARCHAR2(1);
+BEGIN
+  NULL;
+  x := 'ab';
+END;"""
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 5", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "what a later unit does is refused"
+manual = "LR 23, ch. 14, IF Statement"
+block = "BEGIN IF 1 = 1 THEN NULL; END IF; END;"
+refused = "the IF statement"
