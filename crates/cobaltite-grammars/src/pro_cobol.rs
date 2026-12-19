@@ -14,6 +14,8 @@
 //!   DELETE, and `IN SYSDBA MODE` of CONNECT; with 8.1.5 itself `WHENEVER ... DO CALL` (9.2 guide,
 //!   "What's New", pp. xxxix to xli). SQL-CONTEXT is in the 8.1.5 guide (4-35), although "What's New"
 //!   of 8.1.6 says that it "can now be declared".
+//! - 8.0.5 adds WITH HOLD of DECLARE CURSOR ("Starting with Pro*COBOL 8.0", 8-5 of its guide; the
+//!   Precompilers 1.8 have no HOLD).
 //! - 8.1.6 adds ENABLE THREADS (appendix F of the 8.1.6 guide; 9.2 guide, p. xxxviii).
 //! - 11.1 adds scrollable cursors (`SCROLL`, and FETCH FIRST, PRIOR, NEXT, LAST, CURRENT, RELATIVE and
 //!   ABSOLUTE, 5-14 of the 11.2 guide), the array syntax of Db2 (`FOR :n ROWS` of INSERT, and
@@ -33,8 +35,8 @@
 //!
 //! The statements are the same in all the others (appendix E, 9.0 to 23). Not checked: what has no
 //! syntax of the precompiler, but only of the SQL of the database (the datetime types of 9.0, A-2
-//! of its guide, and JSON of 26, which "cannot" be used "directly", 4.1.3), the rest of the syntax
-//! of SQL99, which the guide leaves to the database, and a BOOLEAN column of DECLARE TABLE, whose columns of the types of Oracle the grammar does not
+//! of its guide, and JSON of 26, which "cannot" be used "directly", 4.1.3), beyond the forms of
+//! SQL99 which the guide leaves to the database (the module `forms`), and a BOOLEAN column of DECLARE TABLE, whose columns of the types of Oracle the grammar does not
 //! take.
 //!
 //! The pseudotypes are reported whatever the version if the precompiler is not that of Oracle.
@@ -48,6 +50,8 @@ use std::rc::Rc;
 
 use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
+
+mod forms;
 
 /// The versions, oldest first. 8.1.7, 12.1 and the others without a guide of their own here are
 /// told apart only by what the guides say came with them.
@@ -177,6 +181,13 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
         "returningClause" => later("RETURNING", "8.1.5", OF_8_1_3),
         "doCall" => later("WHENEVER ... DO CALL", "8.1.5", "\"What's New\" of the Programmer's Guide 9.2, p. xxxix"),
         "connectStatement" if has_word(node, &["SYSDBA", "SYSOPER"]) => later("IN SYSDBA MODE and IN SYSOPER MODE", "8.1.5", OF_8_1_3),
+        // E121-17 of SQL:1999, but of the precompiler, before FOR and so not the body of the cursor
+        // which COMMON_PARSER has (14-13 of the Programmer's Guide 11.1); not in the Precompilers 1.8.
+        "holdability" if has_word(node, &["WITH"]) => later(
+            "WITH HOLD of DECLARE CURSOR",
+            "8.0.5",
+            "\"Starting with Pro*COBOL 8.0\": \"WITH HOLD Clause in DECLARE CURSOR Statements\", 8-5 of the Programmer's Guide 8.0.5",
+        ),
         "enableThreadsStatement" => later("ENABLE THREADS", "8.1.6", "\"What's New\" of the Programmer's Guide 9.2, p. xxxviii"),
         "externalDataType" if node.program_text().trim().eq_ignore_ascii_case("BOOLEAN") => {
             later("BOOLEAN of VAR", "23", "\"New Features in Pro*COBOL Release 23c\" (1-2) and 5.4 of the Programmer's Guide 23")
@@ -320,6 +331,8 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
     // SQLCHECK of EXEC ORACLE OPTION, from where it is on: no higher than that from outside (7-35
     // of the Programmer's Guide 8.0.5; 14-28 of 10.2). The nodes are taken in the order of the source.
     let mut sqlcheck_now = options.sqlcheck;
+    // The words of the statement which the grammar may take as names but are not.
+    let mut literal_words: Vec<TokenRef> = Vec::new();
     let mut out = Vec::new();
     // The node; whether it is in SQL, in a name which is not of an object, in a place of names
     // of objects, and in a block of PL/SQL.
@@ -329,6 +342,16 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
         let not_of_objects = not_of_objects || NOT_OF_OBJECTS.iter().any(|n| node.is_node_named(n));
         let in_place = in_place || NAME_PLACES.iter().any(|n| node.is_node_named(n));
         let in_plsql = in_plsql || node.is_node_named("plsqlBlockStatement");
+        // The forms of SQL99 in the SQL of the database (see the module forms).
+        if in_sql && node.is_node_named("sqlStatement") {
+            literal_words = forms::not_names(&node);
+            for (token, form) in forms::forms(&node) {
+                out.extend(of_form(form, version, options).map(|say| (token, say)));
+            }
+        }
+        if in_sql && !in_plsql && forms::is_table_as(&node) {
+            out.extend(node.start_token().and_then(|t| of_form(&forms::TABLE_AS, version, options).map(|say| (t, say))));
+        }
         if let Some((name, value)) = oracle_option(&node) {
             match (name.as_str(), sqlcheck(&value, version)) {
                 ("SQLCHECK", Ok(level)) if level > options.sqlcheck => out.extend(node.start_token().map(|t| {
@@ -352,7 +375,8 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
             let delimited = node.children().iter().any(|c| c.is_node_named("delimitedIdentifier"));
             let word = name.to_uppercase();
             // With SQLCHECK=NONE of 1.8 and 8.0.5 the precompiler checks no syntax (7-35 of the guide 8.0.5).
-            if in_place && !in_plsql && !delimited && sqlcheck_now != SqlCheck::None && reserved.contains(&word.as_str()) {
+            if in_place && !in_plsql && !delimited && sqlcheck_now != SqlCheck::None && reserved.contains(&word.as_str())
+                && !node.start_token().is_some_and(|t| literal_words.iter().any(|w| Rc::ptr_eq(w, &t))) {
                 if let Some(token) = node.start_token() {
                     let say = format!(
                         "{word}: a reserved word of PL/SQL ({of_reserved}), which Pro*COBOL {version} does not take as a name in SQL unless it is in double quotes ({}).",
@@ -424,6 +448,22 @@ pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(Toke
         }
     }
     out
+}
+
+/// What strict mode says of a form of SQL99 in a version, if anything: before the release whose
+/// SQL Reference first has it, and from 11.1 on without COMMON_PARSER=YES if it is new in SQL99.
+fn of_form(form: &forms::Form, version: &str, options: Options) -> Option<String> {
+    let (what, id, page) = (form.what, form.id, form.page);
+    match form.since {
+        None => Some(format!("Oracle does not take {what} in SQL ({id}: {page}).")),
+        Some(since) if index(since) > index(version) => Some(format!(
+            "Pro*COBOL {version} does not have {what}, which came with {since}, as the SQL of each version is that of the SQL Reference of its release ({id}: {page})."
+        )),
+        _ if form.sql99 && index(version) >= index("11.1") && !options.common_parser => Some(format!(
+            "Pro*COBOL {version} takes {what}, which SQL99 added ({id}), only with COMMON_PARSER=YES, whose default is NO (14-13 and \"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1; Core SQL:1999 in Tables B-1 and B-2 of the SQL Reference 9.0.1, B-3 to B-7)."
+        )),
+        _ => None,
+    }
 }
 
 /// The pseudotypes of Pro*COBOL in a program whose precompiler is not that of Oracle: they are

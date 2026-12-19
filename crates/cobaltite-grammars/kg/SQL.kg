@@ -3180,8 +3180,18 @@ end
 def tableReference =
     ( derivedTable | tableName )
     [ [AS] (%not reservedAfterTableReference) correlationName ]
+    [ queryPartition ]
 
   where def correlationName =  identifier  end
+
+  # [Oracle SELECT] The partitioned outer join: query_partition_clause of a table of a join
+  # (SQL Reference 10.1, 19-4; SQL Language Reference 26, SELECT).
+  where def queryPartition =
+      PARTITION BY
+      ( '(' extendedValueExpression (',' extendedValueExpression)* ')'
+      | extendedValueExpression (',' extendedValueExpression)*
+      )
+  end
 
   # A derived table: a parenthesised subquery in the FROM clause..
   where def derivedTable =  subquery  end
@@ -3193,7 +3203,7 @@ def tableReference =
       | WHERE | GROUP | HAVING | ORDER | FETCH | WINDOW
       | FOR | WITH
       | UNION | EXCEPT | MINUS | INTERSECT
-      | START WITH | CONNECT BY                       # [Oracle SELECT]
+      | START WITH | CONNECT BY | PARTITION BY        # [Oracle SELECT]
       | OPTIMIZE | QUERYNO                            # [IBM DB2 SQL Statements]
       | INTO                                         # [OpenESQL SET OPTION]
       )

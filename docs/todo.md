@@ -157,11 +157,11 @@ Names of tables:
 
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
-35. Strict mode by version (◐, note ¹⁵), what is left: the syntax of SQL99 other than joins, which the
-    11.1 guide leaves to "all SQL99 features that are supported by Oracle database" (2-8); and the rest of the SQL of the database itself (the column types of `DECLARE TABLE` are
-    checked, note 18), as the datetime literals of 9.0 (A-2 of its guide: OCIInterval and OCIDateTime, no
-    syntax of Pro\*COBOL) and the JSON of 26 (4.1.3: it "cannot" be used "directly", only as text or a
-    CLOB).
+35. Strict mode by version (◐, note ¹⁵), what is left: Oracle's own SQL beyond Standard SQL, by the first
+    SQL Reference which has it, as the column types of `DECLARE TABLE` (note 18) and the forms of SQL99
+    (input.md#sql99-in-the-sql-of-procobol): such as the JSON of 26 (4.1.3 of its guide: it "cannot" be
+    used "directly", only as text or a CLOB), the MODEL clause and versions queries of 10.1, and the
+    SQL:2011 and SQL:2016 items such as `FETCH FIRST` and `LATERAL`.
 37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Three statements stay refused,
     as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
     CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of

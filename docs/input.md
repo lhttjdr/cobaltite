@@ -738,6 +738,71 @@ code, so `BOOLEAN(n)` and BOOLEAN in Method 4 are refused. In `with` of an answe
 a text as the database takes it: the literals of Table 2-6 of the SQL Language Reference 23 (`true`,
 `yes`, `on`, `1`, `t`, `y` and the others) in any case, and numbers.
 
+### SQL99 in the SQL of Pro*COBOL
+
+The SQL of a version of Pro\*COBOL is that of the SQL Reference of the same release. With `--strict` and
+`--sql oracle:V` the 41 features of the appendix "Oracle and Standard SQL" of the SQL Language Reference
+11.1 (Tables B-1 to B-6: Core SQL:2003 and the optional features of SQL/Foundation:2003) whose syntax is in
+`SELECT`, `INSERT`, `UPDATE`, `DELETE`, `MERGE` or the query of a cursor were checked in the SQL References
+8.0 to 26 (`reference/oracle`). A form is reported for V before the first release whose SQL Reference has
+it. From 11.1 on it is also reported without COMMON_PARSER=YES ("SQL99 Syntax Support", 2-8, and 14-13 of the
+guide 11.1) if it is new in SQL99: in Table B-1 or B-2 of the SQL Reference 9.0.1 (Core SQL:1999, B-3 to
+B-7), not in what the SQL References 8.0 and 8.1.5 say of SQL92 (Entry SQL, and Table B-1 of 8.1.5 on
+B-2), and with a syntax of its own, not the call of a function. The test is `forms_of_sql99_of_pro_cobol`
+of the parser; the pages of each form are in `crates/cobaltite-grammars/src/pro_cobol/forms.rs`.
+
+| Feature | Form | First release | New in SQL99 |
+| --- | --- | --- | --- |
+| E021-09 | `TRIM` | 8.1.5 | no: SQL92 Transitional 7 |
+| E071-03, F302 | `EXCEPT`, `INTERSECT ALL`, `MINUS ALL` | 20 | no |
+| F051 | `DATE` and `TIMESTAMP` literals; `CURRENT_DATE`, `CURRENT_TIMESTAMP`, `LOCALTIMESTAMP` | 9.0 | yes |
+| F052 | interval literals | 8.1.6 | no: not Core SQL:1999 |
+| F201 | `CAST` to a built-in type (8.0 casts only to a collection type, 3-84) | 8.1.5 | yes |
+| F221 | `DEFAULT` as a value of `INSERT` and `UPDATE` | 9.0 | yes |
+| F261 | searched `CASE` 8.1.6; simple `CASE` 9.0; `NULLIF` and `COALESCE` 9.0 | 8.1.6, 9.0 | yes; `NULLIF` and `COALESCE` no, as calls of functions |
+| F312 | `MERGE`; with one of `WHEN MATCHED` and `WHEN NOT MATCHED`, or with `DELETE`, 10.1 | 9.0, 10.1 | no |
+| F411 | `AT TIME ZONE`, `AT LOCAL` | 9.0 | no |
+| F421 | `N'text'` | 8.0.5 | no: SQL92 Intermediate 42 |
+| F471 | a scalar subquery in `VALUES` 8.1.7, as an expression 9.0 | 8.1.7, 9.0 | yes |
+| F571 | `IS TRUE`, `IS FALSE` | 23 | no |
+| S111 | `ONLY` | 9.0 | no |
+| S151 | `IS OF` | 9.0 | no |
+| S161 | `TREAT` | 9.0 | no |
+| T121, T122 | `WITH` | 9.0 | no |
+| T431, T432 | `ROLLUP` and `CUBE` 8.1.5; `GROUPING SETS` 9.0 | 8.1.5, 9.0 | yes |
+| T611 | `OVER` | 8.1.6 | yes |
+| T612 | `WITHIN GROUP` 9.0; `WIDTH_BUCKET` 9.0 (T612.b in Table B-2 of 9.0.1) | 9.0 | `WITHIN GROUP` yes; `WIDTH_BUCKET` no, a function |
+
+In no release, so reported in all: E021-06, `SUBSTRING (... FROM ...)` (only `SUBSTR`), and E021-11,
+`POSITION (... IN ...)` (only `INSTR`): Table B-2 of 11.1, B-5, and the same in 9.0.1 to 26; E051-08, `AS`
+before the alias of a table, in `FROM` and after the table of `UPDATE`, `DELETE` and `MERGE` (also the
+exceptions of F312 and F591 in Table B-6): no `AS` before `t_alias` in `table_reference` of 8.0 to 26.
+
+E121-17, `WITH HOLD` of `DECLARE CURSOR`, is of the precompiler, before `FOR`, so not of the body of the
+cursor which COMMON_PARSER has: it is reported before 8.0.5 ("Starting with Pro\*COBOL 8.0", 8-5 of the
+guide 8.0.5; no `HOLD` in the Precompilers 1.8), with the statements (test `versions_of_pro_cobol`).
+
+The joins, F041, F401, F402 (`USING`) and F403 (the partitioned outer join, `PARTITION BY` in a join, of 10.1:
+"What's New", p. xxxvi, and 19-4 of its SQL Reference), are reported as the joins of SQL99 (note ¹⁵ of
+compatibility.md): before 11.1, which is after 10.1, and from it without COMMON_PARSER=YES.
+
+Not reported, as the Oracle8 SQL Reference 8.0 has them already, or they have no syntax of their own:
+
+- T641, `SET (column, ...) = (subquery)` of `UPDATE` (diagram, 4-543).
+- F591, a subquery in `FROM` (4-532).
+- F281, `LIKE` with a pattern which is a value, and `ESCAPE` (3-8).
+- T631, `IN` of a list of one: `expr_list` (3-91).
+- T441 and T621: `ABS`, `CEIL`, `EXP`, `FLOOR`, `LN`, `MOD`, `POWER`, `SQRT` (3-18 to 3-24); the
+  `WIDTH_BUCKET` of T621 in SQL:2003 is T612.b in 9.0.1, above.
+- F831, `FOR UPDATE` with `ORDER BY`: "FOR UPDATE Clause" (4-503) lists what it "cannot be used with", and
+  `ORDER BY` is not among them. Silence only, so not reported.
+- F441, F442 and F801, the set functions of an expression, with `DISTINCT` and with outer references;
+  F481, `IS NULL` (SQL92 Intermediate 48 in Table B-1 of 8.1.5); F561, full value expressions; F555, the
+  fractions of seconds, only in the datetime types and literals of 9.0, reported as F051 and in
+  `DECLARE TABLE`: none has a syntax of its own.
+- E021-04 and E021-05, `CHARACTER_LENGTH` and `OCTET_LENGTH`, which Oracle has as `LENGTH` and `LENGTHB`
+  (Table B-2 of 9.0.1 and 11.1): a call of a function, which may be one of the user.
+
 ### Programs of one source
 
 Cursors and prepared statements can be used by all programs in the same source file, and a
