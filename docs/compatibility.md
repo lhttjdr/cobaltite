@@ -3203,8 +3203,17 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   column is a comment line, or not, from there on. `SOURCEFORMAT"FREE"` sets `NOMFCOMMENT`. So is a line with a
   control character below the space in its first column (the sequence number in HRLHLHINTR01U905 and
   HRLHLHCPRO01U979 of Visual COBOL 8.0, and in `lrintr` and `lrcpro` of Net Express 3.0 to 4.0 and Server Express
-  2.0), but for a tab: the compiler puts tabs to their stops (`SOURCETABSTOP`, HRCDRHCDIRCE), and no page tells
-  whether it does so before it looks at the first column. A program with a tab there is not executed; `check` warns.
+  2.0). A tab there is put to its stop first by `SOURCETABSTOP` (HRCDRHCDIRCE), the default, so the line is
+  program text, which starts at that stop; with `NO-SOURCETABSTOP` it stays one character below the space, and
+  the line is a comment line. No page tells this order. The evidence is indirect: sources of Net Express, whose
+  tabs are 8 columns, may fail to compile in the IDE, whose tabs are 4, as their code does not start in column 8,
+  and `SOURCETABSTOP(n)` fixes this, n being the spaces a tab becomes at compile time (GUID-52F3D647 of Visual
+  COBOL 3.0 for Eclipse, in Japanese; the same is reported of GUID-66D06BD6 for Visual Studio and of `rhcdirce`
+  of Net Express 5.1 WP1, "when it is parsed by the checker", which are not in reference/). Checked and silent on
+  the order: HRLHLHINTR01U903, U904, U906, U907, U008 and U999, HRLHLHCPRO01U065, U066, U070, U981 and U989,
+  `MFCOMMENT`, `SEQCHK` (HRCDRHCDIR5W), `RESEQ` (HRCDRHCDIR5O), `SOURCEFORMAT` (HRCDRHCDIR63) and the
+  compatibility guides of Server Express 4.0 SP2. Other dialects are not changed by this (test
+  `control_characters_by_sequence_numbers`).
 - `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` of Micro Focus change the reserved words from where they
   stand, in `$SET` or from outside the source (HRCDRHCDIR12, 13, 4C, 50 and 5L of Visual COBOL 11.0, and
   `cyadir.htm` of Server Express 2.0). `ADDRSV "w" ...` reserves one or more words; `REMOVE "w" ...` takes them out

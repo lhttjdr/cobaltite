@@ -170,8 +170,19 @@ fn comments_by_sequence_numbers_set() {
 
 /// A control character below the space in the first column makes a comment line too, as `*` does
 /// (HRLHLHINTR01U905 and HRLHLHCPRO01U979 of Visual COBOL 8.0, lrintr of Net Express 3.1). A tab
-/// is put to its stop (SOURCETABSTOP), and whether that comes first is not told: such a program
-/// is not executed, and only a warning is given otherwise.
+/// is one where NO-SOURCETABSTOP keeps it as one character; with SOURCETABSTOP, the default, it is
+/// spaces up to its stop before the first column is looked at, so the line is program text
+/// (HRCDRHCDIRCE). No page tells that order; the evidence is indirect. Sources of Net Express, whose
+/// tabs are 8 columns, may fail to compile in the IDE, whose tabs are 4, as code in them then does not
+/// start in column 8; SOURCETABSTOP(n) fixes this, n being the spaces a tab becomes "at compile time"
+/// (GUID-52F3D647 of Visual COBOL 3.0 for Eclipse, in Japanese, which advises SOURCETABSTOP"8").
+/// The same is reported of GUID-66D06BD6, "Building the project", of Visual COBOL and Enterprise
+/// Developer 3.0 to 12.0 (for Visual Studio), and of rhcdirce of Net Express 5.1 WP1, which expands
+/// tabs "when it is parsed by the checker"; neither is in reference/, nor was found on the mirror. Checked
+/// and silent on it: HRLHLHINTR01U903, HRLHLHINTR01U904, HRLHLHINTR01U906, HRLHLHINTR01U907,
+/// HRLHLHINTR01U008, HRLHLHINTR01U999, HRLHLHCPRO01U065, HRLHLHCPRO01U066, HRLHLHCPRO01U070,
+/// HRLHLHCPRO01U981, HRLHLHCPRO01U989, MFCOMMENT (HRCDRHCDIR4F), SEQCHK (HRCDRHCDIR5W), RESEQ (HRCDRHCDIR5O),
+/// SOURCEFORMAT (HRCDRHCDIR63), and the compatibility guides of Server Express 4.0 SP2.
 #[test]
 fn control_characters_by_sequence_numbers() {
     let source = |first: &str| {
@@ -185,18 +196,32 @@ fn control_characters_by_sequence_numbers() {
     assert_eq!(stops("\x0C"), 1);
     assert_eq!(stops("\x01"), 1);
     assert_eq!(stops(" "), 2);
-    let tab = "\t     STOP RUN.\n";
-    let text = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n{tab}");
-    let why = "line 4: not supported: a tab in the first column, as it is not known whether Micro Focus takes the line for a comment";
-    let r = parse(&text, config("MF", SourceFormat::FIXED));
-    assert!(r.valid, "{:?}", r.errors);
-    assert_eq!(r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>(), [why]);
-    let r = parse(&text, ParserConfig { executing: true, ..config("MF", SourceFormat::FIXED) });
-    assert!(!r.valid);
-    assert_eq!(r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>(), [why]);
-    // Not with NOMFCOMMENT, nor for others.
-    let r = parse(&format!("      $SET NOMFCOMMENT\n{text}"), config("MF", SourceFormat::FIXED));
-    assert!(r.warnings.is_empty(), "{:?}", r.warnings);
+
+    // A tab at the start: up to column 9 with SOURCETABSTOP"8", the default, so STOP RUN in
+    // area B; with NO-SOURCETABSTOP a control character in column 1, so a comment line.
+    let program = |set: &str| {
+        format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n\t     STOP RUN.\n           STOP RUN.\n")
+    };
+    let tab_stops = |set: &str, config: ParserConfig| {
+        let r = parse(&program(set), config);
+        assert!(r.valid, "{set:?}: {:?}", r.errors);
+        assert!(r.warnings.is_empty(), "{set:?}: {:?}", r.warnings);
+        count(r.tree.as_ref().unwrap(), "stopStatement")
+    };
+    let mf = || config("MF", SourceFormat::FIXED);
+    assert_eq!(tab_stops("", mf()), 2);
+    assert_eq!(tab_stops("", ParserConfig { executing: true, ..mf() }), 2);
+    assert_eq!(tab_stops("      $SET SOURCETABSTOP\"4\"\n", mf()), 2);
+    assert_eq!(tab_stops("      $SET NOSOURCETABSTOP\n", mf()), 1);
+    assert_eq!(tab_stops("      $SET NO-SOURCETABSTOP\n", ParserConfig { executing: true, ..mf() }), 1);
+    // Without MFCOMMENT the first column is the sequence number area, whatever is in it.
+    assert_eq!(tab_stops("      $SET NOMFCOMMENT\n", mf()), 2);
+    // Other dialects read the line as before: their tabs are not put to stops by SOURCETABSTOP,
+    // and a control character in the first column is no comment.
+    for dialect in ["IBM", "GC"] {
+        let r = parse(&program(""), config(dialect, SourceFormat::FIXED));
+        assert!(r.warnings.iter().all(|w| !w.text.contains("tab")), "{dialect}: {:?}", r.warnings);
+    }
 }
 
 /// `$REGION` and `$END-REGION`, nested, only for the IDE.
