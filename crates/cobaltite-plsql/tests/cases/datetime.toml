@@ -222,11 +222,11 @@ error = 6550
 message = ["ORA-06550: line 1, column 62:", "PLS-00306: wrong number or types of arguments in call to '='", "ORA-06550: line 1, column 44:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
 
 [[case]]
-name = "a datetime into a bind variable, which is a conversion to a text, is refused"
-manual = "LR 23, ch. 4, Implicit Data Conversion"
-block = "BEGIN :1 := DATE '2024-01-01'; END;"
-binds = [{ type = "text" }]
-refused = "conversions between texts and datetimes"
+name = "a DATE, a TIMESTAMP or an interval into a VARCHAR2 is written in its default format"
+manual = "SQL LR 23, ch. 4, Implicit Data Conversion; measured on Oracle Free 23.26.4"
+block = "DECLARE V VARCHAR2(40); BEGIN V := DATE '2024-01-01'; :1 := V; V := TIMESTAMP '2024-01-01 10:20:30.5'; :2 := V; V := INTERVAL '1-2' YEAR TO MONTH; :3 := V; V := INTERVAL '1' DAY; :4 := V; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "01-JAN-24" }, { value = "01-JAN-24 10.20.30.500000000 AM" }, { value = "+000000001-02" }, { value = "+000000001 00:00:00.000000000" }]
 
 [[case]]
 name = "an interval has no sign before it"

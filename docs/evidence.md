@@ -135,3 +135,33 @@ The interpreter follows the SQL Language Reference 23 (2-18 to 2-23, 2-66 to 2-7
   - DATE plus an interval with a fraction of a second.
   - INTERVAL * or / NUMBER whose result is no whole number of months or nanoseconds, as no page tells how it is rounded.
 - **An ORA-06502 which depends on the order of statements.** In one block, `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND` followed by `Y / 7 = INTERVAL '2' MONTH` (Y an INTERVAL YEAR TO MONTH of 1-2) raises ORA-06502. Each alone gives TRUE, and so does the other order. No manual tells this; the interpreter gives TRUE, and the cases test the two apart.
+
+## PL/SQL: conversions and format models on Oracle Database Free 23.26
+
+The interpreter follows the SQL Language Reference 23: Implicit Data Conversion (2-59 to 2-61), Table 2-16 to 2-18 of the format models (2-84 to 2-101), and TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP (chapter 7). What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/convert.toml and datefmt.toml.
+
+- **The session's settings are those of a new session of Oracle Database Free.**
+  - NLS_DATE_FORMAT is `DD-MON-RR`, and NLS_TIMESTAMP_FORMAT is `DD-MON-RR HH.MI.SSXFF AM`.
+  - The numeric characters are `.,`, and the currency is `$`.
+  - The language and the date language are AMERICAN, and the calendar is GREGORIAN.
+- **Where the measurement differs from the manual.**
+  - TO_CHAR of a NUMBER without a format writes up to 100 characters in fixed notation, not the 64 of TM9 that Table 2-16 gives. Beyond that, it writes a 100-character scientific form.
+  - Table 2-17 shows one blank where the result has one for each digit position of the format and one for the sign. For example, `TO_CHAR(0, '99.99')` is `'   .00'`.
+- **Number formats.**
+  - L without an NLS parameter right-aligns the result to the length of the format plus 10.
+  - With an NLS parameter, the leading blanks are removed.
+  - EEEE has a fixed width. A third digit of the exponent takes the place of the first blank: `TO_CHAR(1E+123, '9.9EEEE')` is `' 1.0E+123'`.
+  - PR writes `<` and `>` around a negative number and a blank after a positive one.
+- **TO_NUMBER with a format** wants the text to follow the format exactly. `' 1234.5'` and `'1234.5'` with `'9,999.99'` are ORA-06502 without detail.
+- **Datetime formats.**
+  - FF without digits writes nine digits in PL/SQL, also for a TIMESTAMP(6) variable, whose value is rounded to six.
+  - With FX, RR takes exactly two digits.
+  - Without FX, TO_DATE skips blanks and takes fewer digits than the element has: `'31-JAN-2'` with `DD-MON-RR` is 2002-01-31.
+- **Implicit conversions.**
+  - `||` writes a NUMBER as its text (`12 || 'a'` is `'12a'`).
+  - A text compared with a DATE is read with `DD-MON-RR`.
+  - `'1,000' + 1` and `'1 2' + 1` are ORA-06502 "character to number conversion error".
+- **Refused, as no page tells what Oracle does:**
+  - YY in TO_DATE, and a year or month missing from the text, both of which take those of the current date.
+  - An NLS_DATE_LANGUAGE other than AMERICAN.
+- **A text bind variable of the Oracle client.** cobaltite-description binds a text as VARCHAR2(32767). Oracle refuses `:1 := DATE '2024-01-01'` into such a bind with PLS-00382, presumably because a bind longer than 4000 bytes is a LONG. The cases therefore assign a datetime to a VARCHAR2 variable first.

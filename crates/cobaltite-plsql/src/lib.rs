@@ -15,6 +15,7 @@
 
 pub mod ast;
 pub mod cases;
+pub mod convert;
 pub mod datetime;
 pub mod lexer;
 pub mod number;

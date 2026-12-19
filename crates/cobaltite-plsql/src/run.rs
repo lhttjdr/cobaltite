@@ -7,6 +7,7 @@
 use std::collections::HashMap;
 
 use crate::ast::*;
+use crate::convert::{self, Nls};
 use crate::lexer::{tokens, Kind};
 use crate::datetime::{days_as_seconds, nanos_as_days, DateTime};
 use crate::number::{Arithmetic, Number};
@@ -592,6 +593,8 @@ fn outside(e: crate::datetime::Outside, at: Pos) -> Stop {
 
 fn datetime_value(dt: DateTime, timestamp: bool, at: Pos) -> Done<Value> {
     let dt = dt.checked().map_err(|e| outside(e, at))?;
+    // A TIMESTAMP which no variable holds keeps nine digits of its fraction (measured: TO_CHAR of
+    // a TIMESTAMP literal with FF writes nine).
     Ok(if timestamp { Value::Timestamp(dt) } else { Value::Date(dt) })
 }
 
@@ -617,7 +620,7 @@ fn whole(n: Number, what: &str) -> Done<i128> {
 fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done<Value>> {
     use crate::datetime::NANOS_PER_SECOND;
     use Value::{Date, DaySecond, Timestamp, YearMonth};
-    let is_dt = |v: &Value| matches!(v, Date(_) | Timestamp(_) | YearMonth(_) | DaySecond(_));
+    let is_dt = |v: &Value| matches!(v, Date(_) | Timestamp(..) | YearMonth(_) | DaySecond(_));
     if !is_dt(x) && !is_dt(y) {
         return None;
     }
@@ -640,10 +643,10 @@ fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done
                     crate::datetime::Months::NotInMonth => raised(1839, "ORA-01839: date not valid for month specified", at),
                     crate::datetime::Months::Gap => not_yet("months added into the days 1582-10-05 to 1582-10-14, which Oracle keeps as they are with the Julian day of other days (docs/evidence.md)"),
                 })?;
-                datetime_value(moved, matches!(x, Timestamp(_)) || matches!(y, Timestamp(_)), at)
+                datetime_value(moved, matches!(x, Timestamp(..)) || matches!(y, Timestamp(..)), at)
             }
             (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), DaySecond(n)) | (Binary::Plus, DaySecond(n), Date(d) | Timestamp(d)) => {
-                let timestamp = matches!(x, Timestamp(_)) || matches!(y, Timestamp(_));
+                let timestamp = matches!(x, Timestamp(..)) || matches!(y, Timestamp(..));
                 if !timestamp && n % NANOS_PER_SECOND != 0 {
                     return Err(not_yet("a DATE and an interval with a fraction of a second, whose DATE no page tells"));
                 }
@@ -760,9 +763,45 @@ fn boolean(value: Option<bool>, not: bool) -> Value {
     }
 }
 
-/// The order of two values which are not NULL, or why it is not done yet.
-fn order(x: &Value, y: &Value) -> Done<std::cmp::Ordering> {
+/// A conversion which failed, as the exception of the block.
+fn lost(l: convert::Lost, at: Pos) -> Stop {
+    match l {
+        convert::Lost::Value(Some(detail)) => value_error(Some(detail), at),
+        convert::Lost::Value(None) => value_error(None, at),
+        convert::Lost::Ora(code, message) => raised(code, message, at),
+        convert::Lost::NotYet(what) => not_yet(&what),
+    }
+}
+
+/// A text as the other value's kind, when compared with a NUMBER, a DATE or a TIMESTAMP: "When
+/// comparing a character value with a numeric value, Oracle converts the character data to a
+/// numeric value ... with a DATE value ... to DATE" (SQL Language Reference 23, Implicit Data Type
+/// Conversion Rules, 2-59). `None` if they are not such a pair.
+fn as_other(text: &Value, other: &Value, at: Pos) -> Option<Done<Value>> {
+    let t = text.text_of()?;
+    let nls = Nls::default();
+    match other {
+        Value::Number(_) | Value::Integer(..) => Some(convert::parse_number(t, &nls).map(Value::Number).map_err(|l| lost(l, at))),
+        Value::Date(_) | Value::Timestamp(..) => {
+            Some(convert::parse_datetime(t, convert::DEFAULT_DATE_FORMAT, &nls).map(|d| Value::Date(d.whole_seconds())).map_err(|l| lost(l, at)))
+        }
+        _ => None,
+    }
+}
+
+/// The order of two values which are not NULL, with the implicit conversions of a comparison.
+fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
     use std::cmp::Ordering;
+    if x.text_of().is_some() && !matches!(y, Value::Text(_) | Value::Char(_) | Value::Null) {
+        if let Some(r) = as_other(x, y, at) {
+            return order(&r?, y, at);
+        }
+    }
+    if y.text_of().is_some() && !matches!(x, Value::Text(_) | Value::Char(_) | Value::Null) {
+        if let Some(r) = as_other(y, x, at) {
+            return order(x, &r?, at);
+        }
+    }
     Ok(match (x, y) {
         (Value::Number(a), Value::Number(b)) => a.cmp(b),
         (Value::Number(a), Value::Integer(b, _)) => a.cmp(&Number::from_i32(*b)),
@@ -795,11 +834,11 @@ fn order(x: &Value, y: &Value) -> Done<std::cmp::Ordering> {
 
 /// A comparison of two values: TRUE, FALSE, or NULL when one is NULL ("Any comparison with NULL
 /// returns NULL", LR 23, BOOLEAN Comparisons, 3-39).
-fn compare(op: Binary, x: &Value, y: &Value, _at: Pos) -> Done<Value> {
+fn compare(op: Binary, x: &Value, y: &Value, at: Pos) -> Done<Value> {
     if x.is_null_like() || y.is_null_like() {
         return Ok(Value::Null);
     }
-    let o = order(x, y)?;
+    let o = order(x, y, at)?;
     use std::cmp::Ordering::*;
     Ok(Value::Boolean(match op {
         Binary::Equal => o == Equal,
@@ -869,6 +908,25 @@ fn check_text(t: &str, size: u32, at: Pos) -> Done<()> {
 }
 
 /// What a value becomes in a variable of a type, or the exception for it.
+/// A value which is not NULL as text by the default format of its type: as assignment to a
+/// VARCHAR2 and concatenation convert it ("When making assignments, Oracle converts the value on
+/// the right side ... During concatenation operations, Oracle converts from noncharacter data
+/// types to CHAR", SQL Language Reference 23, 2-59).
+fn as_text(v: &Value, at: Pos) -> Done<String> {
+    let nls = Nls::default();
+    Ok(match v {
+        Value::Text(s) | Value::Char(s) => s.clone(),
+        Value::Number(n) => convert::format_number_default(n),
+        Value::Integer(i, _) => i.to_string(),
+        Value::Date(d) => convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &nls).map_err(|l| lost(l, at))?,
+        Value::Timestamp(d) => convert::format_datetime(d, convert::DEFAULT_TIMESTAMP_FORMAT, Some(9), &nls).map_err(|l| lost(l, at))?,
+        Value::YearMonth(m) => convert::format_interval(crate::datetime::Interval::YearMonth(*m)),
+        Value::DaySecond(n) => convert::format_interval(crate::datetime::Interval::DaySecond(*n)),
+        Value::Null => String::new(),
+        Value::Boolean(_) => return Err(Stop::Refused("a BOOLEAN as text, which the compilation refuses".into())),
+    })
+}
+
 fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
     if v.is_null_like() {
         if not_null {
@@ -883,23 +941,28 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         }
         return Ok(Value::Null);
     }
+    let nls = Nls::default();
     match (to, v) {
         // A subtype checks its range after the PLS_INTEGER arithmetic: SIGNTYPE 1 + 1 is 2, then
         // ORA-06502 (measured).
         (Type::Integer { wrap, min, max, .. }, v) => {
-            let i = match v {
-                Value::Integer(i, _) => i,
-                Value::Number(n) => to_pls_integer(&n, *wrap, at)?,
-                Value::Text(_) | Value::Char(_) => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
+            let (i, from_int) = match &v {
+                Value::Integer(i, _) => (*i, true),
+                Value::Number(n) => (to_pls_integer(n, *wrap, at)?, false),
+                Value::Text(t) | Value::Char(t) => (to_pls_integer(&convert::parse_number(t, &nls).map_err(|l| lost(l, at))?, *wrap, at)?, false),
                 _ => return Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
             };
+            let _ = from_int;
             if !wrap && (i < *min || i > *max) {
                 return Err(value_error(None, at));
             }
             Ok(Value::Integer(i, *wrap))
         }
         (Type::Number { .. }, Value::Integer(i, _)) => fitted(Value::Number(Number::from_i32(i)), to, not_null, at),
-        (Type::Varchar2 { .. } | Type::Char { .. }, Value::Integer(..)) => Err(not_yet("conversions between NUMBER and VARCHAR2")),
+        (Type::Number { .. }, v) if v.text_of().is_some() => {
+            let n = convert::parse_number(v.text_of().unwrap_or_default(), &nls).map_err(|l| lost(l, at))?;
+            fitted(Value::Number(n), to, not_null, at)
+        }
         (Type::Number { precision: None, scale: None }, v @ Value::Number(_)) => Ok(v),
         (Type::Number { precision, scale }, Value::Number(n)) => {
             let scale = scale.unwrap_or(0);
@@ -910,14 +973,27 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             }
             Ok(Value::Number(r))
         }
-        // CHAR pads to its length; VARCHAR2 neither pads nor strips (LR 23, 4-24).
-        (Type::Varchar2 { size, .. }, v) if v.text_of().is_some() => {
-            let t = v.text_of().unwrap_or_default().to_string();
+        // CHAR pads to its length; VARCHAR2 neither pads nor strips (LR 23, 4-24). A NUMBER, a
+        // datetime or an interval becomes a text of its default format first (measured:
+        // V := 12.5 is '12.5'; V := DATE '2024-01-31' is '31-JAN-24'; C CHAR(10) := 12 is '12').
+        (Type::Varchar2 { size, .. }, v) => {
+            let is_text = v.text_of().is_some();
+            let t = as_text(&v, at)?;
+            if !is_text && t.len() > *size as usize {
+                // A value which is converted to a text too long for the variable: ORA-06502
+                // without the detail which a text too long has (measured: VARCHAR2(20) :=
+                // TIMESTAMP '2024-01-31 10:20:30.5').
+                return Err(value_error(None, at));
+            }
             check_text(&t, *size, at)?;
             Ok(Value::Text(t))
         }
-        (Type::Char { size, .. }, v) if v.text_of().is_some() => {
-            let t = v.text_of().unwrap_or_default().to_string();
+        (Type::Char { size, .. }, v) => {
+            let is_text = v.text_of().is_some();
+            let t = as_text(&v, at)?;
+            if !is_text && t.len() > *size as usize {
+                return Err(value_error(None, at));
+            }
             check_text(&t, *size, at)?;
             let width = *size as usize;
             let mut padded = t;
@@ -927,7 +1003,21 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
         (Type::Boolean, v @ Value::Boolean(_)) => Ok(v),
         // A TIMESTAMP into a DATE loses the fraction of its second.
         (Type::Date, Value::Date(d) | Value::Timestamp(d)) => Ok(Value::Date(d.whole_seconds())),
-        (Type::Timestamp { precision }, Value::Date(d) | Value::Timestamp(d)) => datetime_value(d.rounded(*precision), true, at),
+        (Type::Timestamp { precision }, Value::Date(d) | Value::Timestamp(d)) => {
+            let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+            Ok(Value::Timestamp(d))
+        }
+        // With the default date format DD-MON-RR (the session's NLS_DATE_FORMAT), and for a
+        // TIMESTAMP DD-MON-RR HH.MI.SSXFF AM (measured: D := '31-JAN-24').
+        (Type::Date, v) if v.text_of().is_some() => {
+            let d = convert::parse_datetime(v.text_of().unwrap_or_default(), convert::DEFAULT_DATE_FORMAT, &nls).map_err(|l| lost(l, at))?;
+            Ok(Value::Date(d.whole_seconds()))
+        }
+        (Type::Timestamp { precision }, v) if v.text_of().is_some() => {
+            let d = convert::parse_datetime(v.text_of().unwrap_or_default(), convert::DEFAULT_TIMESTAMP_FORMAT, &nls).map_err(|l| lost(l, at))?;
+            let d = d.rounded(*precision).checked().map_err(|e| outside(e, at))?;
+            Ok(Value::Timestamp(d))
+        }
         // Too many years or days for the precision of the variable: ORA-01873 (measured:
         // INTERVAL YEAR TO MONTH := INTERVAL '123' YEAR; SQL Language Reference 23, 2-20).
         (Type::YearMonth { precision }, Value::YearMonth(m)) => {
@@ -943,14 +1033,9 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
             }
             Ok(Value::DaySecond(n))
         }
-        (Type::Date | Type::Timestamp { .. } | Type::YearMonth { .. } | Type::DaySecond { .. }, v) if v.text_of().is_some() => {
-            Err(not_yet("conversions between texts and datetimes or intervals"))
+        (Type::YearMonth { .. } | Type::DaySecond { .. }, v) if v.text_of().is_some() => {
+            Err(not_yet("an interval from a text, whose format is not done yet"))
         }
-        (Type::Varchar2 { .. } | Type::Char { .. }, Value::Date(_) | Value::Timestamp(_) | Value::YearMonth(_) | Value::DaySecond(_)) => {
-            Err(not_yet("conversions between texts and datetimes or intervals"))
-        }
-        (Type::Number { .. }, v) if v.text_of().is_some() => Err(not_yet("conversions between NUMBER and VARCHAR2")),
-        (Type::Varchar2 { .. } | Type::Char { .. }, Value::Number(_)) => Err(not_yet("conversions between NUMBER and VARCHAR2")),
         _ => Err(Stop::Refused("a value of the wrong type, which the compilation lets through".into())),
     }
 }
@@ -984,11 +1069,18 @@ impl Machine<'_> {
             ExprKind::IsNull { value, not } => Value::Boolean(self.value(value)?.is_null_like() != *not),
             ExprKind::Unary(Unary::Plus, v) => match self.value(v)? {
                 v @ (Value::Integer(..) | Value::Number(_)) => v,
+                Value::Text(t) | Value::Char(t) => {
+                    Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?)
+                }
                 v if v.is_null_like() => Value::Null,
-                _ => return Err(not_yet("conversions between NUMBER and VARCHAR2")),
+                _ => return Err(not_yet("unary + of this value")),
             },
             ExprKind::Unary(Unary::Minus, v) => match self.value(v)? {
+                Value::Text(t) | Value::Char(t) => {
+                    Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?.negated())
+                }
                 Value::Number(n) => Value::Number(n.negated()),
+
                 // -(-2147483648) is ORA-01426 (measured); SIMPLE_INTEGER wraps around.
                 Value::Integer(i, wrap) => {
                     if wrap {
@@ -1027,18 +1119,26 @@ impl Machine<'_> {
                 // NULL is the empty text here; a CHAR keeps its blanks, and the result is a
                 // VARCHAR2 (measured: 'x' || CHAR(5) 'ab' is 'xab   ', '' || '' is NULL).
                 Binary::Concat => {
+                    // Each operand in its text form (measured: 12 || 'a' is '12a'); a CHAR keeps its
+                    // blanks; the result is a VARCHAR2.
                     let (x, y) = (self.value(a)?, self.value(b)?);
-                    let left = if x.is_null_like() { Some("") } else { x.text_of() };
-                    let right = if y.is_null_like() { Some("") } else { y.text_of() };
-                    match (left, right) {
-                        (Some(a), Some(b)) => Value::text(format!("{a}{b}")),
-                        _ => return Err(not_yet("|| with operands which are not both text")),
-                    }
+                    let left = if x.is_null_like() { String::new() } else { as_text(&x, e.at)? };
+                    let right = if y.is_null_like() { String::new() } else { as_text(&y, e.at)? };
+                    Value::text(format!("{left}{right}"))
                 }
                 Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide | Binary::Modulo | Binary::Power => {
-                    let (x, y) = (self.value(a)?, self.value(b)?);
+                    let (mut x, mut y) = (self.value(a)?, self.value(b)?);
                     if x.is_null_like() || y.is_null_like() {
                         return Ok(Value::Null);
+                    }
+                    // A text operand of arithmetic is a NUMBER (measured: '12' + 1 is 13, 'abc' + 1
+                    // is a character to number error; DATE - '31-DEC-23' is too).
+                    let nls = Nls::default();
+                    if x.text_of().is_some() {
+                        x = Value::Number(convert::parse_number(x.text_of().unwrap_or_default(), &nls).map_err(|l| lost(l, e.at))?);
+                    }
+                    if y.text_of().is_some() {
+                        y = Value::Number(convert::parse_number(y.text_of().unwrap_or_default(), &nls).map_err(|l| lost(l, e.at))?);
                     }
                     arithmetic(*op, x, y, e.at)?
                 }
@@ -1139,8 +1239,124 @@ impl Machine<'_> {
                 }
                 arithmetic(Binary::Modulo, x, y, e.at)?
             }
+            ExprKind::Call { name, arguments } if name.len() == 1 && ["TO_CHAR", "TO_NUMBER", "TO_DATE", "TO_TIMESTAMP"].contains(&name[0].text.as_str()) => {
+                self.conversion(&name[0].text, arguments, e.at)?
+            }
             ExprKind::Call { .. } => return Err(not_yet("calls of functions")),
         })
+    }
+
+    /// TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP (SQL Language Reference 23, chapter 7, p.
+    /// 426 to 444), with the default formats of the session.
+    fn conversion(&self, name: &str, args: &[Expr], at: Pos) -> Done<Value> {
+        let l = |l: convert::Lost| lost(l, at);
+        if args.is_empty() || args.len() > 3 {
+            return Err(not_yet(&format!("{name} with this many arguments")));
+        }
+        let v = self.value(&args[0])?;
+        let fmt: Option<String> = match args.get(1) {
+            None => None,
+            Some(e) => match self.value(e)? {
+                x if x.is_null_like() => None,
+                x => Some(x.text_of().ok_or_else(|| not_yet(&format!("a format of {name} which is not a text")))?.to_string()),
+            },
+        };
+        let nls_text: Option<String> = match args.get(2) {
+            None => None,
+            Some(e) => match self.value(e)? {
+                x if x.is_null_like() => None,
+                x => Some(x.text_of().ok_or_else(|| not_yet(&format!("an nls parameter of {name} which is not a text")))?.to_string()),
+            },
+        };
+        let explicit_nls = args.len() == 3;
+        match name {
+            "TO_CHAR" => {
+                if v.is_null_like() {
+                    return Ok(Value::Null);
+                }
+                match &v {
+                    Value::Number(n) => {
+                        let nls = match &nls_text {
+                            Some(t) => convert::nls_params(t, false).map_err(l)?,
+                            None => Nls::default(),
+                        };
+                        let s = convert::format_number(n, fmt.as_deref().unwrap_or(""), &nls, explicit_nls).map_err(l)?;
+                        Ok(Value::text(s))
+                    }
+                    Value::Integer(i, _) => {
+                        let nls = match &nls_text {
+                            Some(t) => convert::nls_params(t, false).map_err(l)?,
+                            None => Nls::default(),
+                        };
+                        let s = convert::format_number(&Number::from_i32(*i), fmt.as_deref().unwrap_or(""), &nls, explicit_nls).map_err(l)?;
+                        Ok(Value::text(s))
+                    }
+                    Value::Date(d) => {
+                        let nls = match &nls_text {
+                            Some(t) => convert::nls_params(t, true).map_err(l)?,
+                            None => Nls::default(),
+                        };
+                        let f = fmt.as_deref().unwrap_or(convert::DEFAULT_DATE_FORMAT);
+                        Ok(Value::text(convert::format_datetime(d, f, None, &nls).map_err(l)?))
+                    }
+                    // FF without digits writes nine digits whatever the precision of the variable
+                    // (measured: TO_CHAR of a TIMESTAMP variable, 123456789 rounded, is 123457000).
+                    Value::Timestamp(d) => {
+                        let nls = match &nls_text {
+                            Some(t) => convert::nls_params(t, true).map_err(l)?,
+                            None => Nls::default(),
+                        };
+                        let f = fmt.as_deref().unwrap_or(convert::DEFAULT_TIMESTAMP_FORMAT);
+                        Ok(Value::text(convert::format_datetime(d, f, Some(9), &nls).map_err(l)?))
+                    }
+                    Value::YearMonth(m) if fmt.is_none() && nls_text.is_none() => Ok(Value::text(convert::format_interval(crate::datetime::Interval::YearMonth(*m)))),
+                    Value::DaySecond(n) if fmt.is_none() && nls_text.is_none() => Ok(Value::text(convert::format_interval(crate::datetime::Interval::DaySecond(*n)))),
+                    Value::YearMonth(_) | Value::DaySecond(_) => Err(not_yet("TO_CHAR of an interval with a format")),
+                    Value::Boolean(_) => Err(not_yet("TO_CHAR of a BOOLEAN")),
+                    Value::Text(_) | Value::Char(_) => Err(not_yet("TO_CHAR of a text, which is the function with a size")),
+                    Value::Null => Ok(Value::Null),
+                }
+            }
+            "TO_NUMBER" => {
+                if v.is_null_like() {
+                    return Ok(Value::Null);
+                }
+                let nls = match &nls_text {
+                    Some(t) => convert::nls_params(t, false).map_err(l)?,
+                    None => Nls::default(),
+                };
+                let t = match &v {
+                    Value::Number(n) => return Ok(Value::Number(n.clone())),
+                    Value::Integer(i, _) => return Ok(Value::Number(Number::from_i32(*i))),
+                    v => v.text_of().ok_or_else(|| not_yet("TO_NUMBER of a value which is not a number or a text"))?.to_string(),
+                };
+                let n = match &fmt {
+                    Some(f) => convert::parse_number_format(&t, f, &nls).map_err(l)?,
+                    None => convert::parse_number(&t, &nls).map_err(l)?,
+                };
+                Ok(Value::Number(n))
+            }
+            _ => {
+                if v.is_null_like() {
+                    return Ok(Value::Null);
+                }
+                let nls = match &nls_text {
+                    Some(t) => convert::nls_params(t, true).map_err(l)?,
+                    None => Nls::default(),
+                };
+                let t = v.text_of().ok_or_else(|| not_yet(&format!("{name} of a value which is not a text")))?.to_string();
+                let f = match &fmt {
+                    Some(f) => f.clone(),
+                    None => if name == "TO_DATE" { convert::DEFAULT_DATE_FORMAT } else { convert::DEFAULT_TIMESTAMP_FORMAT }.to_string(),
+                };
+                let d = convert::parse_datetime(&t, &f, &nls).map_err(l)?;
+                if name == "TO_DATE" {
+                    Ok(Value::Date(d.whole_seconds()))
+                } else {
+                    datetime_value(d, true, at)
+                }
+            }
+        }
     }
 
     /// TRUE, FALSE, or None for NULL of a value where a condition is wanted.
@@ -1333,9 +1549,16 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
             Value::Char(c) => Some(c.clone()),
             Value::Text(t) => Some(t.clone()),
             Value::Boolean(_) => return Err(Failed::Refused("a BOOLEAN in a bind variable".into())),
-            Value::Date(_) | Value::Timestamp(_) | Value::YearMonth(_) | Value::DaySecond(_) => {
-                return Err(Failed::Refused("not supported yet in PL/SQL: a DATE, TIMESTAMP or INTERVAL into a bind variable, which is a conversion to a text".into()))
-            }
+            Value::Date(d) => Some(convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &Nls::default()).map_err(|l| match l {
+                convert::Lost::NotYet(w) => Failed::Refused(format!("not supported yet in PL/SQL: {w}")),
+                _ => Failed::Refused("a date into a bind variable".into()),
+            })?),
+            Value::Timestamp(d) => Some(convert::format_datetime(d, convert::DEFAULT_TIMESTAMP_FORMAT, Some(9), &Nls::default()).map_err(|l| match l {
+                convert::Lost::NotYet(w) => Failed::Refused(format!("not supported yet in PL/SQL: {w}")),
+                _ => Failed::Refused("a timestamp into a bind variable".into()),
+            })?),
+            Value::YearMonth(m) => Some(convert::format_interval(crate::datetime::Interval::YearMonth(*m))),
+            Value::DaySecond(n) => Some(convert::format_interval(crate::datetime::Interval::DaySecond(*n))),
         };
     }
     Ok(1)

@@ -135,3 +135,33 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
   - 秒の小数を持つ期間を DATE に足すこと。
   - INTERVAL を NUMBER で乗除した結果が月やナノ秒の整数にならないもの。丸め方を書いたページがないためです。
 - **文の順序で決まる ORA-06502。** 一つのブロックで `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND` の後に `Y / 7 = INTERVAL '2' MONTH`（Y は 1-2 の INTERVAL YEAR TO MONTH）を実行すると ORA-06502 になります。どちらも単独では TRUE で、順序を逆にしても TRUE です。この振る舞いを書いたマニュアルはありません。インタープリターは TRUE を返し、ケースでは二つを分けて確かめています。
+
+## PL/SQL：Oracle Database Free 23.26 での変換と書式モデル
+
+インタープリターは SQL Language Reference 23 の Implicit Data Conversion（2-59 から 2-61）、書式モデルの Table 2-16 から 2-18（2-84 から 2-101）、第 7 章の TO_CHAR、TO_NUMBER、TO_DATE、TO_TIMESTAMP に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/convert.toml と datefmt.toml にあります。
+
+- **セッションの設定は Oracle Database Free の新しいセッションのものです。**
+  - NLS_DATE_FORMAT は `DD-MON-RR`、NLS_TIMESTAMP_FORMAT は `DD-MON-RR HH.MI.SSXFF AM` です。
+  - 数値文字は `.,`、通貨記号は `$` です。
+  - 言語と日付言語は AMERICAN、暦は GREGORIAN です。
+- **実測がマニュアルと異なる点。**
+  - 書式のない NUMBER の TO_CHAR は、Table 2-16 の TM9 の 64 文字ではなく、最大 100 文字の固定小数点で書きます。それを超えると 100 文字の指数形式になります。
+  - Table 2-17 では空白が一つですが、実際の結果では書式の桁位置ごとと符号に一つずつ空白があります。例えば `TO_CHAR(0, '99.99')` は `'   .00'` です。
+- **数値書式。**
+  - NLS パラメータなしの L では、結果を書式の長さ + 10 に右詰めします。
+  - NLS パラメータがあると、先頭の空白を取り除きます。
+  - EEEE の幅は固定です。指数の 3 桁目が先頭の空白の位置を使います：`TO_CHAR(1E+123, '9.9EEEE')` は `' 1.0E+123'` です。
+  - PR は負の数を `<` と `>` で囲み、正の数の後に空白を一つ書きます。
+- **書式つきの TO_NUMBER** は、テキストが書式に正確に従うことを求めます。`' 1234.5'` と `'1234.5'` に `'9,999.99'` は、詳細のない ORA-06502 です。
+- **日時書式。**
+  - PL/SQL では桁数のない FF は 9 桁を書きます。値が 6 桁に丸められた TIMESTAMP(6) 変数でも同じです。
+  - FX があると、RR はちょうど 2 桁を取ります。
+  - FX がなければ、TO_DATE は空白を飛ばし、要素より少ない桁数も受け付けます：`'31-JAN-2'` に `DD-MON-RR` は 2002-01-31 です。
+- **暗黙の変換。**
+  - `||` は NUMBER をテキストとして書きます（`12 || 'a'` は `'12a'`）。
+  - DATE と比べるテキストは `DD-MON-RR` で読みます。
+  - `'1,000' + 1` と `'1 2' + 1` は ORA-06502「character to number conversion error」です。
+- **拒否するもの（Oracle の動作を書いたページがないため）：**
+  - TO_DATE の YY、およびテキストに年や月がない場合。どちらも現在の日付の値を取ります。
+  - AMERICAN 以外の NLS_DATE_LANGUAGE。
+- **Oracle クライアントのテキストのバインド変数。** cobaltite-description はテキストを VARCHAR2(32767) としてバインドします。Oracle はこのバインドへの `:1 := DATE '2024-01-01'` を PLS-00382 で拒否します。4000 バイトを超えるバインドが LONG になるためと思われます。そのためケースでは日時をまず VARCHAR2 変数に代入しています。
