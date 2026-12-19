@@ -313,22 +313,6 @@ Still open:
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
   and were not looked into.
 
-## Case of the names of copybooks
-
-IBM compares the names of copybooks without case here and takes any extension of them; in the
-z/OS UNIX shell its guide says otherwise. Decide by the platform of the rules (see
-[semantic-rules.md](semantic-rules.md)), as for GnuCOBOL and Micro Focus (see compatibility.md,
-"Case of names").
-
-- IBM, Enterprise COBOL 6.4 Programming Guide:
-  - "User-defined words are folded to uppercase. Literals are not folded. Because UNIX is case
-    sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"
-    (p. 440).
-  - The extensions in this order, in place of any extension: `text-name.cpy`, `.CPY`, `.cbl`,
-    `.CBL`, `.cob`, `.COB`, then `text-name` (p. 440).
-  - A text-name which is a word is first an environment variable whose value is the file
-    (p. 440; "text-name", p. 283).
-
 ## Data of GnuCOBOL's test suite
 
 `cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the

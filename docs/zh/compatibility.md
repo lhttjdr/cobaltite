@@ -488,6 +488,7 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 **扩展名。** 对于没有扩展名的名字，各方言按以下顺序尝试：
 
 - GnuCOBOL：先取名字本身，再取项目的 `[copybooks] extensions` 设定的扩展名（即 `-ext` 的扩展名），然后是 `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。
+- IBM：单词依次取 `.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`，最后是名字本身；在一个文件夹中全部试过之后才查下一个文件夹，不取其他扩展名。字面量就是文件名，不试扩展名（见下文 "IBM：副本的名字"）。
 - Micro Focus：`COPYEXT` 中的扩展名（HRCDRHCDIR27）；默认在 Windows 上是 `cbl,CPY`，在 UNIX 上是 `,cbl,cpy`。
 - 其他方言：先取写出的名字，再取任何副本扩展名。
 
@@ -500,12 +501,14 @@ GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 - 对 `-ext` 只说 "Add default file extension"（GnuCOBOL 3.2 手册的 2.1.8）。
 - 在 Linux 上，cobc 3.2.0 也与指南一样先试 `.CPY` 再试 `.cpy`。
 
-**名字的大小写。** GnuCOBOL 和 Micro Focus 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
+**名字的大小写。** GnuCOBOL、Micro Focus 和 IBM 比较副本名与文件名时，按规则的平台（`platform`，见 [semantic-rules.md](semantic-rules.md)），而不是按运行 Cobaltite 的计算机。
 
 - `platform = "unix"`：整个名字区分大小写，扩展名也是。默认情况下 `COPY x` 找不到 `X.cpy`；使用 Micro Focus 时，除非 `COPYEXT` 列出，`COPY X` 也找不到 `X.CPY`。
 - `platform = "windows"`：不区分大小写，与那里的文件系统相同。
 - 没有平台：两种比较方式必须找到同一个文件，否则这个 `COPY` 是错误，消息列出两者。
 - 其他方言比较名字时不区分大小写。
+
+IBM 在 z/OS UNIX shell 中自己也这样说："Because UNIX is case sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"（Enterprise COBOL 6.4 Programming Guide 第 440 页）。
 
 GnuCOBOL 的依据：
 
@@ -520,6 +523,14 @@ Micro Focus 的依据：
 
 - 不带连字符的 `FOLDCOPYNAME` 也可以。
 - 大型机方言的 `DIALECT` 设定 `FOLDCOPYNAME"UPPER"`；`DIALECT"MF"` 设定 `NOFOLDCOPYNAME`（HRCDRHCDIRB0 起；HRCDRHCDIRB7）。
+
+**IBM：副本的名字。** IBM 与在 z/OS UNIX shell 中一样查找副本：单词转换为大写，字面量按原样。
+
+- "User-defined words are folded to uppercase. Literals are not folded."
+- 字面量 "is used directly: as a file-name, a relative path name, or an absolute path name"，所以 `COPY "MyInc"` 只找文件 `MyInc`。
+- 单词若 "an environment variable of that name is defined"，就用该变量的值作为文件名，不试扩展名；有库时两者拼在一起，即 `MYLIB/值`。
+- 否则单词 "searched for under the following names, in this order"：`.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`，最后是名字本身。项目的副本扩展名不起作用：`COPY X` 不取 `X.copy` 或 `X.inc`。
+- 出处：Enterprise COBOL 6.4 Programming Guide 第 440 页 "Compiling in the z/OS UNIX shell" 下的 COPY 语句，以及第 283 页的 "text-name"；其 Language Reference 的 "Copy member search order"，它在 "a z/OS UNIX directory" 中试这些名字，所以一个文件夹试完再查下一个。
 
 **库。** 使用 IBM 时，`COPY X OF LIB`（或 `IN LIB`）的库与在 z/OS UNIX shell 中一样指明文件夹，只查找这些文件夹。没有指明任何文件夹时，这个 `COPY` 就是错误。
 

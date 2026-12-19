@@ -240,11 +240,21 @@ pub enum FirstFolder {
     OnlyWorking,
 }
 
-/// The name with the extension, if it is in the folder, the names compared as `case` says.
+/// The name with the extension, if it is in the folder, the names compared as `case` says. The
+/// name can have folders, relative to the folder or absolute, as a literal of IBM can: "a
+/// file-name, a relative path name, or an absolute path name" (p. 440 of the Programming Guide of
+/// Enterprise COBOL 6.4); only its last part is compared so.
 fn named(folder: &Path, text_name: &str, extension: &str, source_file: Option<&Path>, case: NameCase) -> Option<PathBuf> {
     let name = if extension.is_empty() { text_name.to_string() } else { format!("{text_name}.{extension}") };
-    let filter = util::and(vec![util::exclude(source_file), Box::new(IsNamed(name, case == NameCase::Exact))]);
-    util::find(std::slice::from_ref(&folder.to_path_buf()), &*filter, &util::first)
+    if name.is_empty() {
+        return None;
+    }
+    let full = folder.join(&name);
+    let (Some(within), Some(file)) = (full.parent(), full.file_name()) else { return None };
+    // A folder of the name is not the copybook: `COPY SUB` where the library SUB is a folder.
+    let is_file: Box<dyn FilenameFilter> = Box::new(|dir: &Path, n: &str| dir.join(n).is_file());
+    let filter = util::and(vec![util::exclude(source_file), Box::new(IsNamed(file.to_string_lossy().into_owned(), case == NameCase::Exact)), is_file]);
+    util::find(std::slice::from_ref(&within.to_path_buf()), &*filter, &util::first)
 }
 
 /// The first file of the name with one of the extensions in the folders, the names compared as
@@ -280,7 +290,7 @@ pub(crate) fn in_each_folder(folders: &[PathBuf], text_name: &str, extensions: &
                 return Ok(on_windows);
             }
             Err(format!(
-                "the platform is not known (platform in the rules), and GnuCOBOL takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
+                "the platform is not known (platform in the rules), and the compiler takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
                 shown(&on_windows),
                 shown(&on_unix)
             ))

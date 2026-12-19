@@ -488,6 +488,7 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 **拡張子。** 拡張子のない名前について、各方言は次の順に試します：
 
 - GnuCOBOL：名前そのもの、次にプロジェクトの `[copybooks] extensions` で設定した拡張子（`-ext` の拡張子）、それから `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`。1 つのフォルダーですべて試してから次のフォルダーに進み、ほかの拡張子は取りません。
+- IBM：語では `.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`、最後に名前そのもの。1 つのフォルダーですべて試してから次のフォルダーに進み、ほかの拡張子は取りません。リテラルはファイル名そのもので、拡張子は試しません（下の "IBM：コピーブックの名前" を参照）。
 - Micro Focus：`COPYEXT` の拡張子（HRCDRHCDIR27）。既定では Windows では `cbl,CPY`、UNIX では `,cbl,cpy`。
 - その他の方言：書かれたとおりの名前、次にコピーブックの任意の拡張子。
 
@@ -500,12 +501,14 @@ GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作�
 - `-ext` については "Add default file extension" とだけ書いています（GnuCOBOL 3.2 マニュアルの 2.1.8）。
 - Linux でも cobc 3.2.0 はガイドと同じく `.CPY` を `.cpy` より先に試しました。
 
-**名前の大文字と小文字。** GnuCOBOL と Micro Focus はコピーブックの名前とファイル名を、Cobaltite を実行するコンピューターではなく、規則のプラットフォーム（`platform`、[semantic-rules.md](semantic-rules.md) を参照）によって比べます。
+**名前の大文字と小文字。** GnuCOBOL、Micro Focus と IBM はコピーブックの名前とファイル名を、Cobaltite を実行するコンピューターではなく、規則のプラットフォーム（`platform`、[semantic-rules.md](semantic-rules.md) を参照）によって比べます。
 
 - `platform = "unix"`：名前全体を大文字と小文字を区別して比べます。拡張子も同じです。既定では `COPY x` は `X.cpy` を見つけず、Micro Focus では `COPYEXT` に挙げがない限り `COPY X` も `X.CPY` を見つけません。
 - `platform = "windows"`：大文字と小文字を区別しません。そこのファイル システムと同じです。
 - プラットフォームなし：両方の比べ方が同じファイルを見つける必要があり、異なればその `COPY` はエラーで、メッセージは両方を示します。
 - その他の方言は名前を大文字と小文字を区別せずに比べます。
+
+IBM は z/OS UNIX シェルについて自らこう述べています："Because UNIX is case sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"（Enterprise COBOL 6.4 Programming Guide の 440 ページ）。
 
 GnuCOBOL の根拠：
 
@@ -520,6 +523,14 @@ Micro Focus の根拠：
 
 - ハイフンなしの `FOLDCOPYNAME` も使えます。
 - メインフレーム方言の `DIALECT` は `FOLDCOPYNAME"UPPER"` を設定し、`DIALECT"MF"` は `NOFOLDCOPYNAME` を設定します（HRCDRHCDIRB0 以降；HRCDRHCDIRB7）。
+
+**IBM：コピーブックの名前。** IBM は z/OS UNIX シェルと同じくコピーブックを探します：語は大文字に変換し、リテラルは書かれたとおりです。
+
+- "User-defined words are folded to uppercase. Literals are not folded."
+- リテラルは "is used directly: as a file-name, a relative path name, or an absolute path name" なので、`COPY "MyInc"` はファイル `MyInc` だけを探します。
+- 語に "an environment variable of that name is defined" なら、その値をファイル名とし、拡張子は試しません。ライブラリがあれば両者をつなげて `MYLIB/値` とします。
+- それ以外の語は "searched for under the following names, in this order"：`.cpy`、`.CPY`、`.cbl`、`.CBL`、`.cob`、`.COB`、最後に名前そのもの。プロジェクトのコピーブックの拡張子は数えません：`COPY X` は `X.copy` や `X.inc` を取りません。
+- 出典：Enterprise COBOL 6.4 Programming Guide の 440 ページ "Compiling in the z/OS UNIX shell" の COPY 文、および 283 ページの "text-name"。その Language Reference の "Copy member search order" は、これらの名前を "a z/OS UNIX directory" で試すので、1 つのフォルダーを終えてから次に進みます。
 
 **ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じくフォルダーを示し、探すのはそのフォルダーだけです。フォルダーを示さなければ、その `COPY` はエラーです。
 

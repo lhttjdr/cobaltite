@@ -735,6 +735,9 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 - GnuCOBOL: the name as it is, then the extensions which `[copybooks] extensions` of the project
   sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`, `.cpy`, `.cbl`, `.cob`; all of them in one
   folder before the next, and no other extension.
+- IBM: for a word, `.cpy`, `.CPY`, `.cbl`, `.CBL`, `.cob`, `.COB`, then the name as it is, all of
+  them in one folder before the next, and no other extension; a literal is the name of the file,
+  with no extension tried (see "IBM: the names of copybooks" below).
 - Micro Focus: those of `COPYEXT` (HRCDRHCDIR27), by default `cbl,CPY` on Windows and `,cbl,cpy`
   on UNIX.
 - The others: the name as written, then any extension of copybooks.
@@ -752,7 +755,7 @@ The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
 - Of `-ext` they say only "Add default file extension" (2.1.8 of the GnuCOBOL 3.2 manual).
 - On Linux, cobc 3.2.0 also tries `.CPY` before `.cpy`, as the guides do.
 
-**Case of names.** GnuCOBOL and Micro Focus compare the name of a copybook with those of files by
+**Case of names.** GnuCOBOL, Micro Focus and IBM compare the name of a copybook with those of files by
 the platform of the rules (`platform`, see [semantic-rules.md](semantic-rules.md)), not by the
 computer Cobaltite runs on.
 
@@ -761,6 +764,10 @@ computer Cobaltite runs on.
 - `platform = "windows"`: without case, as the file system matches there.
 - No platform: both have to give the same file, else the `COPY` is an error which names both.
 - The other dialects compare names without case.
+
+IBM in the z/OS UNIX shell says so itself: "Because UNIX is case sensitive, if your file-name is
+lowercase or mixed case, you must specify it as a literal" (p. 440 of the Programming Guide of
+Enterprise COBOL 6.4).
 
 Evidence for GnuCOBOL:
 
@@ -782,6 +789,22 @@ cyadir of Server Express 4.0 SP2).
 - `FOLDCOPYNAME` without the hyphens is accepted too.
 - The `DIALECT` sets of the mainframe dialects set `FOLDCOPYNAME"UPPER"`; `DIALECT"MF"` sets
   `NOFOLDCOPYNAME` (HRCDRHCDIRB0 and on; HRCDRHCDIRB7).
+
+**IBM: the names of copybooks.** IBM looks for a copybook as in the z/OS UNIX shell: a word in upper
+case, a literal as written.
+
+- "User-defined words are folded to uppercase. Literals are not folded."
+- A literal "is used directly: as a file-name, a relative path name, or an absolute path name",
+  so `COPY "MyInc"` finds only the file `MyInc`.
+- A word for which "an environment variable of that name is defined" names the file by its
+  value, with no extension; with a library the two are put together, as `MYLIB/value`.
+- Otherwise a word is "searched for under the following names, in this order": `.cpy`, `.CPY`,
+  `.cbl`, `.CBL`, `.cob`, `.COB`, then the name itself. The extensions of copybooks of the project
+  do not count: `COPY X` does not take `X.copy` or `X.inc`.
+- Sources: the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and "text-name",
+  p. 283, of the Programming Guide of Enterprise COBOL 6.4; "Copy member search order" of its
+  Language Reference, which tries these names "in a z/OS UNIX directory", so in one folder before
+  the next.
 
 **Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) names folders as in the
 z/OS UNIX shell, and only these are looked in. If it names none, the `COPY` is an error.

@@ -153,9 +153,16 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Result<V
             }
             let Some(name) = n.child_named("textName").map(|t| text_of(&t)) else { return };
             let library = n.child_named("libraryName").map(|t| text_of(&t));
-            // FOLD-COPY-NAME of Micro Focus (HRCDRHCDIR3G).
+            // As the preprocessor looks for it: FOLD-COPY-NAME of Micro Focus (HRCDRHCDIR3G), the
+            // names and extensions of IBM, the order of the extensions of the dialect (see
+            // `Dialect::copy_lookup`).
             let fold = |s: &str| dialect.as_ref().map_or_else(|| s.to_string(), |d| d.fold_copy_name(s));
-            let (lookup_name, lookup_library) = (fold(&name), library.as_deref().map(fold));
+            let explicit = settings.copybook_extensions.clone().unwrap_or_default();
+            let (lookup_name, extensions) = match &dialect {
+                Some(d) => d.copy_lookup(&name, &explicit),
+                None => (name.clone(), Extensions::Any),
+            };
+            let lookup_library = library.as_deref().map(fold);
             let at = place(retained, n);
             let source = at.resource.as_deref().map(Path::new);
             let path = match settings.preprocessing {
@@ -164,9 +171,9 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Result<V
                 // set) has none, as with preprocessing.
                 false => match lookup_library.as_deref() {
                     Some(l) if from_environment => {
-                        library_folders(l, working.as_deref()).and_then(|f| locate_in_library(&lookup_name, source, &f, &Extensions::Any)).ok().flatten()
+                        library_folders(l, working.as_deref()).and_then(|f| locate_in_library(&lookup_name, source, &f, &extensions)).ok().flatten()
                     }
-                    _ => locate_in_order(&lookup_name, lookup_library.as_deref(), source, first, working.as_deref(), &paths, &Extensions::Any).ok().flatten(),
+                    _ => locate_in_order(&lookup_name, lookup_library.as_deref(), source, first, working.as_deref(), &paths, &extensions).ok().flatten(),
                 },
             };
             out.push(CopyEntry {

@@ -821,7 +821,7 @@ fn gnucobol_copybook_names_by_platform() {
     assert_eq!(run(None, "COPY U."), one("MAIN-U"));
     let (_, problems) = run(None, "COPY V.");
     let expected = format!(
-        "COPY V: the platform is not known (platform in the rules), and GnuCOBOL takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
+        "COPY V: the platform is not known (platform in the rules), and the compiler takes {} on Windows, where names match without case, and {} on UNIX, where they match in their case",
         main.join("v.cpy").display(),
         lib.join("V.cpy").display()
     );
@@ -966,6 +966,99 @@ fn micro_focus_fold_copy_name() {
     let windows = Dialect { platform: Some(Platform::Windows), ..mf };
     assert_eq!(run(windows, "", "COPY mixed."), one("UPPER-MIXED"));
     assert_eq!(run(windows, "FOLDCOPYNAME\"LOWER\"", "COPY OTHER."), one("LOWER-OTHER"));
+}
+
+/// The names of copybooks of IBM in the z/OS UNIX shell (the COPY statement under "Compiling in
+/// the z/OS UNIX shell", p. 440 of the Programming Guide of Enterprise COBOL 6.4):
+/// - "User-defined words are folded to uppercase. Literals are not folded. Because UNIX is case
+///   sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal."
+/// - A literal "is used directly: as a file-name, a relative path name, or an absolute path name".
+/// - A word is "searched for under the following names, in this order": text-name.cpy, .CPY,
+///   .cbl, .CBL, .cob, .COB, then text-name, and no other; all of them in one folder before the
+///   next ("Copy member search order" of the Language Reference of 6.4: "When the compiler
+///   searches for a copy member in a z/OS UNIX directory ... with the following extensions").
+///
+/// Names are compared by the platform of the rules, not the computer the tests run on: in their
+/// case on UNIX, without case on Windows; where the platform is not known, both have to give the
+/// same file. No two files here differ only in case, so that this holds on any file system. (A
+/// word which names an environment variable: see `ibm_copybook_named_by_the_environment` of the
+/// command line.)
+#[test]
+fn ibm_copybook_names() {
+    use cobaltite_grammars::dialects::Platform;
+    let dir = Folder::new("ibm-names", &[]);
+    let (main, lib) = (dir.path().join("main"), dir.path().join("lib"));
+    for (folder, files) in [
+        (
+            &main,
+            &[
+                ("B.CPY", "B-CPY-UP"), ("B.cbl", "B-CBL"),
+                ("C.cbl", "C-CBL"), ("C", "C-NONE"),
+                ("D.COB", "D-COB-UP"), ("D", "D-NONE"),
+                ("E.CBL", "E-CBL-UP"), ("E.cob", "E-COB"),
+                ("F", "MAIN-F"),
+                ("G.cpy", "G-CPY"),
+                ("m.cpy", "LOWER-M"),
+                ("I.copy", "I-COPY"),
+                ("sub/H.cpy", "SUB-H"),
+            ][..],
+        ),
+        (&lib, &[("F.cpy", "LIB-F"), ("L.cpy", "LIB-L")]),
+    ] {
+        for (name, item) in files {
+            let file = folder.join(name);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, format!("       01 {item} PIC X.\n")).unwrap();
+        }
+    }
+    let run = |platform: Option<Platform>, statement: &str| {
+        let program = main.join("MAIN.cbl");
+        std::fs::write(&program, format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
+        let config = ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![lib.clone()],
+            working_folder: Some(main.clone()),
+            dialect: Some(Dialect { platform, ..cobaltite_parser::Dialect::from_name("IBM").unwrap() }),
+            ..Default::default()
+        };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(&program).unwrap());
+        (entries(&r), r.preprocessing_problems)
+    };
+    let one = |item: &str| (vec![format!("01 {item} PIC X.")], Vec::<String>::new());
+    let missing = |platform: Option<Platform>, statement: &str| {
+        let (entries, problems) = run(platform, statement);
+        assert_eq!(entries, Vec::<String>::new(), "{statement}");
+        assert!(problems.iter().any(|p| p.starts_with("Missing copybook")), "{statement}: {problems:?}");
+    };
+    for platform in [Some(Platform::Unix), Some(Platform::Windows), None] {
+        // In the order of the page: .CPY before .cbl, .cbl before the name itself, .COB before it,
+        // .CBL before .cob.
+        assert_eq!(run(platform, "COPY B."), one("B-CPY-UP"), "{platform:?}");
+        assert_eq!(run(platform, "COPY C."), one("C-CBL"), "{platform:?}");
+        assert_eq!(run(platform, "COPY D."), one("D-COB-UP"), "{platform:?}");
+        assert_eq!(run(platform, "COPY E."), one("E-CBL-UP"), "{platform:?}");
+        // One folder before the next: the name itself in the current folder before F.cpy in -I.
+        assert_eq!(run(platform, "COPY F."), one("MAIN-F"), "{platform:?}");
+        assert_eq!(run(platform, "COPY L."), one("LIB-L"), "{platform:?}");
+        // A word is folded to upper case.
+        assert_eq!(run(platform, "COPY g."), one("G-CPY"), "{platform:?}");
+        // No other extension, though .copy is one of the copybooks of the project.
+        missing(platform, "COPY I.");
+        // A literal as it is, with no extension; a path from the folder.
+        assert_eq!(run(platform, "COPY \"G.cpy\"."), one("G-CPY"), "{platform:?}");
+        missing(platform, "COPY \"G\".");
+        assert_eq!(run(platform, "COPY \"sub/H.cpy\"."), one("SUB-H"), "{platform:?}");
+        // A literal in lower case is how a file in lower case is named.
+        assert_eq!(run(platform, "COPY \"m.cpy\"."), one("LOWER-M"), "{platform:?}");
+    }
+    // A word in lower case is folded, so on UNIX it does not name m.cpy; on Windows it does.
+    missing(Some(Platform::Unix), "COPY m.");
+    assert_eq!(run(Some(Platform::Windows), "COPY m."), one("LOWER-M"));
+    let (_, problems) = run(None, "COPY m.");
+    assert!(problems.iter().any(|p| p.starts_with("COPY m: the platform is not known") && p.contains("none on UNIX")), "{problems:?}");
+    // An absolute path.
+    let absolute = format!("COPY \"{}\".", main.join("sub").join("H.cpy").display());
+    assert_eq!(run(Some(Platform::Windows), &absolute), one("SUB-H"));
 }
 
 #[test]
