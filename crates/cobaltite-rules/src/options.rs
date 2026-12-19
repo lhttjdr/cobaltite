@@ -106,6 +106,12 @@ pub struct Settings {
     /// limited to 31, plus an optional return value" (optrbl of Server Express 4.0 SP2,
     /// HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). Its default is -P.
     pub parameter_types: bool,
+    /// OOCTRL N of Micro Focus: `Some(true)` with +N, by which the class methods are in a CLASS-OBJECT
+    /// paragraph (format 1 of the class body), `Some(false)` with -N, by which they and the class
+    /// data are in the class body itself (format 2; 17.4 "Class-body" of lrooxt in Object COBOL 4.1,
+    /// Net Express 3.0 to 4.0 and Server Express 2.0 and 2.2 SP1). `None` when no OOCTRL gives it: a
+    /// class body is then read in the format which it has, as the two cannot be mistaken.
+    pub class_object_paragraph: Option<bool>,
     /// NATIVE"EBCDIC" of Micro Focus: comparisons are in the order of EBCDIC (HRCDRHCDIR4I).
     /// CHARSET"EBCDIC" sets it at the end (HRCDRHCDIR1T), and then the data is EBCDIC and the
     /// order that of its bytes; otherwise it is not supported.
@@ -572,7 +578,7 @@ enum Effect {
     InitializePointers(bool),
     FastInit(bool),
     /// OOCTRL: W, if it is given, and P, if it is given.
-    ObjectControls(Option<bool>, Option<bool>),
+    ObjectControls(Option<bool>, Option<bool>, Option<bool>),
     DisplayOnCrt(bool),
     IdentifierLength(usize),
     NativeEbcdic(bool),
@@ -750,6 +756,7 @@ impl Settings {
             fast_init,
             object_working_storage: None,
             parameter_types: false,
+            class_object_paragraph: None,
             ms: false,
             open_esql: None,
             error_map: None,
@@ -994,8 +1001,9 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
-            Effect::ObjectControls(w, p) => {
+            Effect::ObjectControls(w, p, n) => {
                 self.object_working_storage = w.or(self.object_working_storage);
+                self.class_object_paragraph = n.or(self.class_object_paragraph);
                 self.parameter_types = p.unwrap_or(self.parameter_types);
             }
             Effect::DisplayOnCrt(is_crt) => self.displays_on_crt = is_crt,
@@ -3237,7 +3245,7 @@ fn object_controls(options: &str) -> Effect {
     if chars.is_empty() || chars.len() % 2 != 0 {
         return Refused("as its options are each + or - and a letter");
     }
-    let (mut working_storage, mut parameter_types) = (None, None);
+    let (mut working_storage, mut parameter_types, mut class_object) = (None, None, None);
     for pair in chars.chunks(2) {
         let on = match pair[0] {
             '+' => true,
@@ -3248,14 +3256,15 @@ fn object_controls(options: &str) -> Effect {
             ('A' | 'L' | 'Q', _) | ('F', true) | ('G', false) => {}
             ('P', p) => parameter_types = Some(p),
             ('W', w) => working_storage = Some(w),
+            ('N', n) => class_object = Some(n),
             ('F', false) => return Refused("as -F leaves the names of the methods which a program invokes in their case, for Java, and no page tells how a method of COBOL is found then"),
             ('G', true) => return Refused("as +G makes class data global to instances, which no page tells more of: not how names are found, nor which copy an object of a subclass reaches"),
             _ => return Refused("as the page has no such option"),
         }
     }
-    match (working_storage, parameter_types) {
-        (None, None) => Effect::None,
-        (w, p) => Effect::ObjectControls(w, p),
+    match (working_storage, parameter_types, class_object) {
+        (None, None, None) => Effect::None,
+        (w, p, n) => Effect::ObjectControls(w, p, n),
     }
 }
 
@@ -3496,6 +3505,11 @@ mod tests {
         assert!(!set("OOCTRL(+P) OOCTRL(-P)").parameter_types);
         assert_eq!(set("OOCTRL(+P) OOCTRL(-W)").object_working_storage, Some(false));
         assert_eq!(set("OOCTRL(+W) OOCTRL(+P)").object_working_storage, Some(true));
+        // OOCTRL N: 17.4 "Class-body", formats 1 (+N) and 2 (-N), of lrooxt in Object COBOL 4.1.
+        assert_eq!(set("OOCTRL(-N)").class_object_paragraph, Some(false));
+        assert_eq!(set("OOCTRL(+N)").class_object_paragraph, Some(true));
+        assert_eq!(set("OOCTRL(+N-N)").class_object_paragraph, Some(false));
+        assert_eq!(set("OOCTRL(+W)").class_object_paragraph, None);
         for (wrong, why) in [
             ("OOCTRL(-F)", "as -F leaves the names of the methods which a program invokes in their case, for Java, and no page tells how a method of COBOL is found then"),
             ("OOCTRL(+G)", "as +G makes class data global to instances, which no page tells more of: not how names are found, nor which copy an object of a subclass reaches"),

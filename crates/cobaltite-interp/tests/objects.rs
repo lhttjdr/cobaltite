@@ -463,6 +463,44 @@ fn micro_focus_classes() {
     mf_check(statements, " 0000010.00\n 0000020.00\n0002\n0002\n0003\n");
 }
 
+/// [MF] The class body of OOCTRL(-N), format 2 of 17.4 "Class-body" (lrooxt of Object COBOL 4.1, the
+/// same in Net Express 3.0 to 4.0 and Server Express 2.0 and 2.2 SP1), as the class library of
+/// Personal COBOL 1.1 has it: the class data in the Object-Storage Section of the class body, and
+/// the class methods after it, before the OBJECT paragraph. "Method-1 is a class method"; data of
+/// the Object-Storage Section "may be referenced from class methods", and that of the
+/// Working-Storage Section "from instance methods and class methods" (17.4).
+#[test]
+fn micro_focus_class_body_of_ooctrl_minus_n() {
+    let class = |set: &str, body: &str| {
+        format!(
+            "{set}CLASS-ID. Account INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Base IS CLASS \"base\".\n\
+             WORKING-STORAGE SECTION.\n01 Shared PIC 9(4) VALUE 0.\n{body}\
+             OBJECT.\nOBJECT-STORAGE SECTION.\n01 Own PIC 9(4) VALUE 0.\n{}{}END OBJECT.\nEND CLASS Account.\n",
+            mf_method("bump", "", "", "ADD 1 TO Own\nADD 1 TO Shared"),
+            mf_method("own", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Own TO L"),
+        )
+    };
+    let format_two = [
+        "OBJECT-STORAGE SECTION.\n01 Made PIC 9(4) VALUE 0.\n".to_string(),
+        mf_method("new", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " RETURNING L", "INVOKE SUPER \"new\" RETURNING L\nADD 1 TO Made"),
+        mf_method("made", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Made TO L"),
+        mf_method("shared", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Shared TO L"),
+    ]
+    .concat();
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING B\n\
+                      INVOKE A \"bump\"\nINVOKE B \"bump\"\nINVOKE B \"bump\"\n\
+                      INVOKE Account \"made\" RETURNING M\nDISPLAY M\nINVOKE Account \"shared\" RETURNING M\nDISPLAY M\n\
+                      INVOKE A \"own\" RETURNING M\nDISPLAY M\nINVOKE B \"own\" RETURNING M\nDISPLAY M";
+    assert_eq!(mf_run(MF_DATA, statements, &class("", &format_two)), "0002\n0003\n0001\n0002\n");
+    assert_eq!(mf_run(MF_DATA, statements, &class("$SET OOCTRL(-N)\n", &format_two)), "0002\n0003\n0001\n0002\n");
+    let mf = Dialect::MicroFocus;
+    let client = mf_client(MF_DATA, statements);
+    refused(&[&client, &class("$SET OOCTRL(+N)\n", &format_two)], mf, "with OOCTRL(+N) the class data and class methods are in a CLASS-OBJECT paragraph, not in the class body (17.4 of lrooxt in Object COBOL 4.1, format 1)");
+    let format_one = format!("CLASS-OBJECT.\n{format_two}END CLASS-OBJECT.\n");
+    assert_eq!(mf_run(MF_DATA, statements, &class("$SET OOCTRL(+N)\n", &format_one)), "0002\n0003\n0001\n0002\n");
+    refused(&[&client, &class("$SET OOCTRL(-N)\n", &format_one)], mf, "with OOCTRL(-N) the class data and class methods are in the class body, not in a CLASS-OBJECT paragraph (17.4 of lrooxt in Object COBOL 4.1, format 2)");
+}
+
 #[test]
 fn micro_focus_base_and_behavior() {
     // "copy" is shallow, "equal" is whether it is the same object, "class" the class object,
