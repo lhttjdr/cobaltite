@@ -1,6 +1,6 @@
 id: HRLHLHCOMP11IMG
 page: HRLHLHCOMP0I ++INCLUDE 文
-versions: 3.0 5.0-11.0
+versions: 3.0 5.0-12.0
 image: 3.0 | lrcomp11
 place: source
 template: IDENTIFICATION DIVISION.

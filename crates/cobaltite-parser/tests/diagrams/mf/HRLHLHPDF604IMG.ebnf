@@ -1,6 +1,6 @@
 id: HRLHLHPDF604IMG
 page: HRLHLHDPF602 手続き部の見出し, format 2
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure-division
 template: {}
 also: special-names | CALL-CONVENTION 0 IS MN1.

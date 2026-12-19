@@ -1,6 +1,6 @@
 id: HRLHLHPDF509IMG
 page: GUID-728852C4-CBF1-45FD-A8E1-5A119743CEDE CONTROL 句 (RM/COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: source
 template: $SET DIALECT"RM"
 template: IDENTIFICATION DIVISION.

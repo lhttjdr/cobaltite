@@ -1,6 +1,6 @@
 id: GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2
 page: HRLHLHPDF60D 指標名および指標データ項目を含む比較 (比較条件)
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 template: IF {} DISPLAY "A".
 ---

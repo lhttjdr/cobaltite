@@ -1,6 +1,6 @@
 id: HRLHLHPDF622IMG
 page: HRLHLHPDF60A 比較条件, 表 1 比較演算子 (等しくない)
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 template: IF ID1 {} ID2 CONTINUE END-IF
 note: one cell of the table of relational operators; it is put between two operands of a relation condition. The two lines are alternatives, in one box of MF; IS is not underlined, and <> is drawn with a space.

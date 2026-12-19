@@ -1,6 +1,6 @@
 id: HRLHLHPDFB08IMG
 page: HRLHLHPDFB02 READ 文, 書き方 3 (相対ファイルおよび索引ファイル)
-versions: 3.0-11.0
+versions: 3.0-12.0
 place: procedure
 template: {}.
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS DYNAMIC RELATIVE KEY IS ID1.
