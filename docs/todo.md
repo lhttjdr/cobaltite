@@ -117,11 +117,14 @@ Names of tables:
 
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
-35. Strict mode by version (◐, note ¹⁵), what is left of Oracle's own SQL (input.md#oracles-own-sql-in-procobol):
-    the calls of functions by release (regular expressions, `LISTAGG`, the JSON and vector functions), which
-    need the names of the functions of the user to be told apart; `CONTAINERS` (12.1), `SHARDS` (18), the
-    analytic views (12.2, 18); `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF` (10.1) and `TRUE` and `FALSE` (23) as
-    values, which are names before.
+35. Strict mode by version (◐, note ¹⁵), what is left of Oracle's own SQL (input.md#oracles-own-sql-in-procobol),
+    after the list of 2026-12-19 (forms.rs, tests of oracle_sql_of_pro_cobol):
+    the functions with clauses of their own other than those listed (the XML functions, `EXTRACT` and the like), by
+    release; the SQL macros (19), which are declarations of functions; `GROUP BY` by an alias or position (23),
+    whose syntax is that of the older releases. Not reported by decision, as they may be names: calls of functions
+    with only expressions (they may be functions of the user), `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`
+    (10.1) and `TRUE` and `FALSE` (23) as values.
+
 37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Three statements stay refused,
     as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
     CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
