@@ -415,6 +415,9 @@ impl TreeBuilder {
 
     fn up(&mut self) {
         let tree = self.parts.pop().expect("unbalanced tree markers");
+        // The node is done: no more children come to it. Its list gives back the room it took for
+        // the children it never got (a `Vec` grown by pushing takes up to twice the size).
+        tree.children.borrow_mut().shrink_to_fit();
         if self.parts.is_empty() {
             self.trees.push(tree);
         }
