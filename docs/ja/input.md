@@ -781,6 +781,18 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 
 まだ対応しておらず、理由とともに拒否するもの：記述子と `DESCRIBE`、`FETCH` 以外のホスト表、ハンドル。Java はまだデータベースで SQL を実行しません。
 
+プログラマーズ・ガイド（12.1 と 12.2）のサンプル・プログラムを、`run` で Oracle Database Free に対して実行しました。SCOTT/TIGER でログオンするので、スキーマ SCOTT に 2.8 の EMP 表と DEPT 表とその行があります：
+
+- Oracle と同じ：サンプル・プログラム 1、2、3、6、7、8、14。
+- todo.md の 37 項を待つもの（データベースがあるとき、これらが必要とするものを拒否しています）：
+  - 4：`INSERT` が送る `EXEC SQL VAR ... IS LONG RAW`（ユニット 12）。
+  - 9：PL/SQL ブロックの OUT パラメータとしてのホスト表。ガイド自身の CALLDEMO パッケージがそれを返します（6.9。ユニット 10）。
+  - 10：Oracle 動的 SQL 方法 4 の SQLDA（ユニット 11）。
+  - 11：カーソル変数、つまりハンドル（ユニット 12）。
+  - 12：ANSI 動的 SQL の記述子（ユニット 11）。このサンプルは TYPE 1 を `PIC X(80)` に DYNAMIC=ANSI だけで使い、DATA の SET のない FETCH の後に DATA を GET しますが、どちらも今は拒否します（11-12 の表 11-2。10-13）。
+  - ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2：実行時コンテキスト（ユニット 9）と、拒否する Micro Focus のスレッドの `START`。
+- 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
+
 インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 
 ### PL/SQL インタープリター

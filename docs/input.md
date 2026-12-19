@@ -1120,6 +1120,25 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 Not yet, and refused with the reason: descriptors and `DESCRIBE`, host tables other than those of `FETCH`,
 handles. Java does not execute SQL with a database yet.
 
+The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
+tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
+
+- The same as Oracle: Sample Programs 1, 2, 3, 6, 7, 8 and 14.
+- Waiting for item 37 of todo.md, which refuses what they need with a database:
+  - 4: `EXEC SQL VAR ... IS LONG RAW` in what `INSERT` sends (unit 12);
+  - 9: host tables as OUT parameters of a block of PL/SQL, which the guide's own CALLDEMO package passes back
+    (6.9; unit 10);
+  - 10: the SQLDA of Oracle dynamic SQL Method 4 (unit 11);
+  - 11: a cursor variable, which is a handle (unit 12);
+  - 12: the descriptors of ANSI dynamic SQL (unit 11), where the sample also has TYPE 1 with `PIC X(80)` and
+    only DYNAMIC=ANSI, and GET of DATA after a FETCH without SET of DATA, both of which are refused now (Table
+    11-2 on 11-12; 10-13);
+  - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
+    thread of Micro Focus, which is refused.
+- Not run: Sample Program 5, an Oracle Forms user exit (13-9 of the 8.0.5 guide, 12-9 of 8.1.5; later guides
+  have no Sample Program 5), and Sample Program 13, of which the guide gives only "See SAMPLE13.PCO in the demo
+  directory" (2.4.1.2 "Nested Program Example", 2-20 of 12.2), no text.
+
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
 `apps/cobaltite-cli/tests/oracle` with it, interpreted and compiled, and with their answers instead of it:

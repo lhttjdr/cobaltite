@@ -71,6 +71,10 @@ Pro*COBOL from the references is executed yet.
 2. The sample programs of the Pro*COBOL Programmer's Guide (Sample Programs 1 to 14, ORACON): execute them with `run`
    against Oracle Free. Their text is the vendor's, so it stays outside the repository: the tests and the expected
    results are committed, the programs are taken from the local guide.
+   Run by hand (2026-12-19; input.md, "A database for Pro\*COBOL"): 1, 2, 3, 6, 7, 8 and 14 do what Oracle does;
+   4, 9, 10, 11, 12 and ORACON wait for units 9 to 12 of item 37; 5 and 13 have no text in the guides. Still
+   open: the test which takes the programs from the local guide (12.1 in Japanese, HTML) and compares them with
+   committed expected results, skipped where the guide is not there.
 3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
    container on the machine of the merge test.
 4. Defect: `are_equal_in` in `crates/cobaltite-runtime/src/objects.rs` refuses elements with their own "equal" or
