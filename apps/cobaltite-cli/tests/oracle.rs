@@ -94,3 +94,40 @@ fn with_the_database_and_with_the_answers() {
     assert!(wrong.is_empty(), "{} of {} programs differ from what they should do:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }
+
+const REFUSED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-refused");
+
+/// What is refused with the database, as the manual does not tell what it does: each program in
+/// `tests/oracle-refused` ends with a message which has the text of `<name>.why` in it, with
+/// `run` and compiled.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn refused_with_the_database() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-refused-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let options = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let mut names: Vec<String> = fs::read_dir(REFUSED).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
+    names.sort();
+    let mut wrong = Vec::new();
+    for name in &names {
+        let source = Path::new(REFUSED).join(format!("{name}.cbl"));
+        let why = fs::read_to_string(Path::new(REFUSED).join(format!("{name}.why"))).unwrap();
+        let why = why.trim();
+        let database = with_database(&work, name);
+        let ran = cobaltite().arg("run").arg("--input").arg(&database).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).current_dir(&work).output().unwrap();
+        let program = work.join(name);
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "ibm", "--sql", "oracle"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        if !compiled.status.success() {
+            wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
+            continue;
+        }
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+        for (how, o) in [("run", &ran), ("compiled", &executed)] {
+            if o.status.success() || !String::from_utf8_lossy(&o.stderr).contains(why) {
+                wrong.push(format!("{name} {how} is not refused with \"{why}\":\n{}", shown(o)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} of {} programs are not refused as they should be:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}

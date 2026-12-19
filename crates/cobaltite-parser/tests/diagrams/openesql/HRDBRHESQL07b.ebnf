@@ -1,6 +1,6 @@
 id: HRDBRHESQL07b
 page: HRDBRHESQL07 CONNECT, format 2
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
 note: `'/'password` is drawn with nothing between them, as `user-.password` of format 1
 flagged: EXEC SQL CONNECT 'U1' IN SYSDBA MODE END-EXEC | Pro*COBOL; not in HRDBRHESQL07

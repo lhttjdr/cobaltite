@@ -784,3 +784,26 @@ fn configuration_of_jvm_cobol() {
     let _ = std::fs::remove_file(&wrong);
     assert!(ended, "{failures}");
 }
+
+/// Files on the devices of Micro Focus, as in the interpreter: JVM COBOL uses the file handler of Micro Focus by
+/// default (GUID-531C23B5), with its device names (HRRTRHRTCF1S; BKDNDNMIGRS006). :CI: is read a record at a time from
+/// what ACCEPT reads, and stdout and :CO: are written in order with DISPLAY (15.2.1 of prdevc, Server Express 4.0
+/// SP2). A printer is refused, and so is a name which means something else on the other platform when it is not
+/// known (Table 14-1 of prdevc, Object COBOL 4.1).
+#[test]
+fn devices() {
+    let select = "SELECT I ASSIGN TO ':CI:' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\n\
+                  SELECT O ASSIGN TO 'stdout' ORGANIZATION LINE SEQUENTIAL FILE STATUS S.\n\
+                  SELECT F ASSIGN TO ':CO:' FILE STATUS S.";
+    let files = "FD I.\n01 R PIC X(10).\nFD O.\n01 P PIC X(10).\nFD F.\n01 Q PIC X(3).";
+    let data = "01 A PIC X(10).\n01 S PIC XX.";
+    let procedure = "OPEN INPUT I OUTPUT O F. READ I. ACCEPT A. DISPLAY 'D1'. WRITE P FROM R. DISPLAY '[' A ']'. \
+                     WRITE Q FROM 'xyz'. DISPLAY ' fixed'. READ I. WRITE P FROM R. \
+                     PERFORM 4 TIMES READ I AT END DISPLAY 'END' NOT AT END DISPLAY R END-READ END-PERFORM. CLOSE I O F. DISPLAY S. STOP RUN.";
+    let group = vec![with_files("DEVICES", select, files, data, procedure)];
+    common::check_groups_with("mf-devices", &[group], &[], Dialect::MicroFocus, "one\ntwo\nthree\nfour\nlast");
+    let select = "SELECT O ASSIGN TO 'LPT1' ORGANIZATION LINE SEQUENTIAL.";
+    let group = vec![with_files("PRINTER", select, "FD O.\n01 P PIC X(5).", "01 X PIC X.", "OPEN OUTPUT O. STOP RUN.")];
+    let failures = common::java_failures("mf-printer", &[group], Dialect::MicroFocus);
+    assert!(failures.contains("not supported: the file LPT1, as its name means something else on Windows"), "{failures}");
+}

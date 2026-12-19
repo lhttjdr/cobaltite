@@ -1,7 +1,8 @@
 id: HRDBRHESQL0Ca
 page: HRDBRHESQL0C DESCRIBE, format 1
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
+note: Enterprise Developer 2.1 to 2.3 draw prepared_stmt_name without the loop around it which the later pages have and do not explain; the same syntax
 flagged: EXEC SQL DESCRIBE INPUT S1 INTO :ID1 END-EXEC | Db2; not in HRDBRHESQL0C
 flagged: EXEC SQL DESCRIBE S1 USING DESCRIPTOR :ID1 END-EXEC | ANSI dynamic SQL of Pro*COBOL; HRDBRHESQL0C has INTO
 flagged: EXEC SQL DESCRIBE S1 INTO :ID1 USING NAMES END-EXEC | Db2; not in HRDBRHESQL0C

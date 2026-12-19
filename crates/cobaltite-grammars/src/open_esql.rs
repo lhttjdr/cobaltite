@@ -14,6 +14,13 @@
 //!   syntax diagrams draw them (the test `diagrams_of_open_esql`), and what the grammar takes
 //!   beyond them, which no other of those pages has either, is reported ([`beyond_the_pages`]):
 //!   where FOR and AT go, and the words of the statements which OpenESQL processes itself.
+//! - The statements of other precompilers are reported ([`elsewhere`]): VAR, blocks of PL/SQL,
+//!   RETURNING and host variables without a colon, which OpenESQL takes only with PROCOB, for
+//!   .NET with DBMAN=ADO; ALLOCATE CURSOR and ASSOCIATE LOCATORS, only for SQL CLR stored
+//!   procedures with DIALECT=MAINFRAME of Enterprise Developer; and those which no page has, as
+//!   TYPE, ARRAYLEN, CONTEXT, the descriptors of ALLOCATE, GET and SET DESCRIPTOR, and LOB.
+//!   DECLARE TABLE is taken outside the procedure division and SELECT inside it (COBES0115,
+//!   COBES0114).
 //! - Other SQL is not checked: INSERT and UPDATE go to the ODBC driver as they are, whose
 //!   documents give their syntax (HRDBRHESQL0K, HRDBRHESQL11), and only with the directive
 //!   SQL(CHECK) is each statement sent to the database when compiling (HRDBRHSQLO09; NOCHECK is
@@ -204,18 +211,119 @@ fn host_variable_after(node: &Rc<Tree>, word: &str) -> bool {
 }
 
 /// What OpenESQL does not take in its statements, with where it is: what the grammar takes
-/// beyond their syntax diagrams (the pages of [`STATEMENTS`]), which no other page has either.
+/// beyond their syntax diagrams (the pages of [`STATEMENTS`]), which no other page has either;
+/// the statements of other precompilers ([`elsewhere`]); and DECLARE TABLE and SELECT where
+/// OpenESQL does not take them.
 pub fn beyond_the_pages(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
     let mut out = Vec::new();
-    let mut todo = vec![tree.clone()];
-    while let Some(node) = todo.pop() {
+    // The node, and whether it is in the procedure division.
+    let mut todo = vec![(tree.clone(), false)];
+    while let Some((node, in_procedure)) = todo.pop() {
+        let in_procedure = in_procedure || node.is_node_named("procedureDivision");
+        if node.is_node_named("execSQLStatement") && !node.has_child("sqlStatement") {
+            // EXEC SQL TYPE of Pro*C, which the grammar does not have: no page of OpenESQL has it.
+            if let Some(u) = node.child_named("unknown").filter(|u| text(u).split(' ').next() == Some("TYPE")) {
+                if let Some(t) = u.start_token() {
+                    out.push((t, format!("TYPE: {NO_PAGE}.")));
+                }
+            }
+        }
+        // EXEC ADO, the embedded ADO statements of Enterprise Developer 2.1 to 2.3 and of the
+        // English pages of 7.0 and 8.0 (BIND, GET and UNBIND CONNECTION, HRDBRHESQL33,
+        // HRDBRHESQL3D, HRDBRHESQL3Y), whose objects are of ADO.NET; "Available when the Mode
+        // OpenESQL Assistant Option is set to ADO.NET" (GUID-85E9CEC5 of Enterprise Developer 7.0).
+        if node.is_node_named("execTextDataStatement") && node.child_named("textName").is_some_and(|n| text(&n) == "ADO") {
+            if let Some(t) = node.start_token() {
+                out.push((t, format!(
+                    "EXEC ADO: the embedded ADO statements are of ADO.NET (HRDBRHESQL33 of Enterprise Developer 2.3, \
+                     GUID-85E9CEC5-EE5F-48E5-BD95-D111546351BA of Enterprise Developer 7.0), for .NET; {NATIVE}."
+                )));
+            }
+        }
         if node.is_node_named("sqlStatement") {
             statement(&node, &mut out);
+            placed(&node, in_procedure, &mut out);
             continue;
         }
-        todo.extend(node.children().into_iter().rev().filter(|c| c.is_node()));
+        todo.extend(node.children().into_iter().rev().filter(|c| c.is_node()).map(|c| (c, in_procedure)));
     }
     out
+}
+
+/// What was searched for the statements which no page of OpenESQL has.
+const NO_PAGE: &str = "no page of OpenESQL has this statement (searched: every page of Visual COBOL 3.0 to 12.0 and \
+                       Enterprise Developer 2.3 to 12.0, in Japanese and English, and of Net Express and Server Express)";
+
+/// The statements of other precompilers which no page of OpenESQL has, by the rule of the grammar.
+const NO_PAGES: &[(&str, &str)] = &[
+    ("arraylenStatement", "ARRAYLEN"),
+    ("contextStatement", "CONTEXT"),
+    ("enableThreadsStatement", "ENABLE THREADS"),
+    ("allocateDescriptorStatement", "ALLOCATE DESCRIPTOR"),
+    ("deallocateDescriptorStatement", "DEALLOCATE DESCRIPTOR"),
+    ("getDescriptorStatement", "GET DESCRIPTOR"),
+    ("setDescriptorStatement", "SET DESCRIPTOR"),
+    ("lobStatement", "LOB"),
+    ("allocateHostStatement", "ALLOCATE"),
+    ("freeHostStatement", "FREE"),
+];
+
+/// What OpenESQL takes only with PROCOB: "Applies to .NET applications only", "To use PROCOB,
+/// you must set DBMAN=ADO" (PROCOB, GUID-3492935C of Enterprise Developer 7.0; the same in 8.0 to
+/// 10.0 and Visual COBOL 12.0, and not in the directives of Visual COBOL 11.0, HRDBRHSQLO03).
+const PROCOB: &str = "OpenESQL takes this only with the directive PROCOB, which needs DBMAN=ADO and is for .NET only \
+                      (GUID-3492935C-7CBE-4055-A831-B2892E9EB056 of Enterprise Developer 7.0; HRDBRHSQLO03 of Visual COBOL 11.0 has no PROCOB)";
+
+/// What OpenESQL of native code has: DBMAN=ODBC, its default, of the options of HRDBRHSQLO03.
+const NATIVE: &str = "OpenESQL of native code has DBMAN=ODBC (HRDBRHSQLO03 of Visual COBOL 11.0)";
+
+/// The statements which OpenESQL takes only with PROCOB: "Accepts Oracle EXEC SQL VAR
+/// statements", "Supports anonymous PL/SQL block invocations".
+const PROCOB_STATEMENTS: &[(&str, &str)] = &[("varStatement", "VAR"), ("plsqlBlockStatement", "a block of PL/SQL")];
+
+/// What OpenESQL takes only in a SQL CLR stored procedure, compiled with DIALECT=MAINFRAME, an
+/// option of Enterprise Developer which Visual COBOL 11.0 does not have (HRDBRHSQLO03): ALLOCATE
+/// CURSOR and ASSOCIATE LOCATORS ("結果セットを返し DBMAN=ODBC および DIALECT=MAINFRAME でコンパイルされる
+/// SQL CLR ストアド プロシージャを呼び出すクライアント アプリケーションでサポートされます").
+const MAINFRAME_STATEMENTS: &[(&str, &str)] = &[
+    ("allocateCursorStatement", "ALLOCATE CURSOR (GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41"),
+    ("associateLocatorsStatement", "ASSOCIATE LOCATORS (GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0"),
+];
+
+/// The statements of other precompilers: by [`NO_PAGES`], [`PROCOB_STATEMENTS`] and
+/// [`MAINFRAME_STATEMENTS`].
+fn elsewhere(s: &Rc<Tree>, out: &mut Vec<(TokenRef, String)>) {
+    if let Some((_, what)) = NO_PAGES.iter().find(|(k, _)| s.is_node_named(k)) {
+        if let Some(t) = s.start_token() {
+            out.push((t, format!("{what}: {NO_PAGE}.")));
+        }
+    }
+    if let Some((_, what)) = PROCOB_STATEMENTS.iter().find(|(k, _)| s.is_node_named(k)) {
+        if let Some(t) = s.start_token() {
+            out.push((t, format!("{what}: {PROCOB}.")));
+        }
+    }
+    if let Some((_, what)) = MAINFRAME_STATEMENTS.iter().find(|(k, _)| s.is_node_named(k)) {
+        if let Some(t) = s.start_token() {
+            out.push((t, format!(
+                "{what} of Enterprise Developer 11.0): OpenESQL takes this only in a client of a SQL CLR stored procedure compiled with \
+                 DBMAN=ODBC and DIALECT=MAINFRAME, an option which HRDBRHSQLO03 of Visual COBOL 11.0 does not have."
+            )));
+        }
+    }
+}
+
+/// Where the statement is: "EXEC SQL DECLARE TABLE などの SQL 文が手続き部に記述されています"
+/// (COBES0115, HRDBRHSQLE0O), "EXEC SQL SELECT などの SQL 文が作業場所節に記述されています"
+/// (COBES0114, HRDBRHSQLE0N).
+fn placed(sql: &Rc<Tree>, in_procedure: bool, out: &mut Vec<(TokenRef, String)>) {
+    let Some(s) = sql.children().into_iter().find(|c| c.is_node() && !c.is_node_named("atDatabase")) else { return };
+    if in_procedure && s.is_node_named("declareTableStatement") {
+        put(out, s.start_token(), "DECLARE TABLE in the procedure division", "COBES0115, HRDBRHSQLE0O");
+    }
+    if !in_procedure && s.is_node_named("selectStatement") {
+        put(out, s.start_token(), "SELECT outside the procedure division", "COBES0114, HRDBRHSQLE0N");
+    }
 }
 
 /// What is said of what OpenESQL does not take.
@@ -228,6 +336,24 @@ fn put(out: &mut Vec<(TokenRef, String)>, token: Option<TokenRef>, what: &str, p
 /// One statement of EXEC SQL: its FOR and AT, and its words, if it is a statement of OpenESQL.
 fn statement(sql: &Rc<Tree>, out: &mut Vec<(TokenRef, String)>) {
     let Some(s) = sql.children().into_iter().find(|c| c.is_node() && !c.is_node_named("atDatabase")) else { return };
+    elsewhere(&s, out);
+    // What only PROCOB takes in INSERT, UPDATE, DELETE, FETCH and SELECT INTO: "Supports
+    // RETURNING clauses in INSERT, UPDATE and DELETE statements", "In SQL FETCH and SELECT INTO
+    // statements, allows host variables to be specified without a colon (:)".
+    if ["insertStatement", "updateStatement", "deleteStatement"].iter().any(|k| s.is_node_named(k)) {
+        if let Some(r) = first(&s, "returningClause") {
+            if let Some(t) = r.start_token() {
+                out.push((t, format!("{}: {PROCOB}.", words(&r).first().map_or("RETURNING", |(w, _)| w.as_str()))));
+            }
+        }
+    }
+    if ["fetchStatement", "selectStatement"].iter().any(|k| s.is_node_named(k)) {
+        if let Some(b) = first(&s, "bareHostParameterSpecification") {
+            if let Some(t) = b.start_token() {
+                out.push((t, format!("{}, a host variable without its colon: {PROCOB}.", text(&b))));
+            }
+        }
+    }
     let Some(&(kind, pages)) = STATEMENTS.iter().find(|(k, _)| s.is_node_named(k)) else { return };
     let positioned = matches!(kind, "deleteStatement" | "updateStatement")
         && s.child_named("where").is_some_and(|w| w.has_child("cursorName"));
@@ -267,7 +393,19 @@ fn statement(sql: &Rc<Tree>, out: &mut Vec<(TokenRef, String)>) {
             }
             for n in ["returnability", "positioning"] {
                 if let Some(c) = s.child_named(n) {
-                    put(out, c.start_token(), &text(&c), pages);
+                    if text(&c) == "WITH RETURN" {
+                        // "You can specify WITH RETURN in a SQL CLR stored procedure compiled with the
+                        // HCOSS DIALECT=MAINFRAME directive" (HRDBRHESQL08 of the English pages of
+                        // Enterprise Developer 7.0 to 10.0 and Visual COBOL 12.0).
+                        if let Some(t) = c.start_token() {
+                            out.push((t, format!(
+                                "WITH RETURN: OpenESQL takes this only in a SQL CLR stored procedure, a .NET program, compiled with \
+                                 DIALECT=MAINFRAME (HRDBRHESQL08 of Enterprise Developer 7.0 to 10.0); {NATIVE}."
+                            )));
+                        }
+                    } else {
+                        put(out, c.start_token(), &text(&c), pages);
+                    }
                 }
             }
             // "DECLARE CURSOR 文の一部である場合は、FOR 句を使用しないでください" (CALL, EXECSP,
@@ -320,7 +458,13 @@ fn statement(sql: &Rc<Tree>, out: &mut Vec<(TokenRef, String)>) {
             if let Some(c) = s.child_named("hostParameterSpecification") {
                 put(out, c.start_token(), "a host variable as the procedure", pages);
             }
-            put(out, node("callInto"), "INTO", pages);
+            // CALL function_name (parm_list) INTO :result_hvar, format 2 of CALL in Enterprise
+            // Developer 7.0 to 10.0 and Visual COBOL 12.0, whose function_name is "A *ProCOBOL
+            // database function": "Supports the Pro*COBOL syntax for calling database functions"
+            // (PROCOB).
+            if let Some(t) = node("callInto") {
+                out.push((t, format!("INTO: {PROCOB}.")));
+            }
             for a in s.children_named("callArgument") {
                 put(out, a.child_named("allColumns").and_then(|c| c.start_token()), "*", pages);
                 if let Some((_, t)) = words(&a).into_iter().find(|(w, _)| w == "AS") {

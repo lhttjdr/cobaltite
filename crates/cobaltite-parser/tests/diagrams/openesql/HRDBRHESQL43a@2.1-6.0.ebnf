@@ -1,0 +1,7 @@
+id: HRDBRHESQL43a
+page: HRDBRHESQL43 SET TRACELEVEL, of Enterprise Developer 2.1 to 6.0 and Visual COBOL 3.0 to 6.0
+versions: 2.1-6.0
+place: procedure
+note: 0 to 4; the English page of Visual COBOL 6.0 already has 5 and 6
+---
+EXEC SQL SET TRACELEVEL { "0" | "1" | "2" | "3" | "4" | OFF | DEFAULT } END-EXEC

@@ -26,16 +26,6 @@ the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) ho
 
 Their local patches (A), which they offer as pull requests with tests:
 
-- A1. A first line with a tab is refused (`program_area.rs`). Better: honour `SOURCETABSTOP` (see the directives).
-  Second check (2026-12-19): the manuals are silent, so the refusal stays. A control character below the space in
-  column 1 makes a comment line (HRLHLHINTR01U905, with MFCOMMENT), and a tab is X'09'. SOURCETABSTOP
-  (HRCDRHCDIRCE, the same text in Visual COBOL and Enterprise Developer 5.0 to 12.0, Japanese and English) only
-  says that tabs go to their stops, and NO-SOURCETABSTOP that a tab stays one character. No page says whether the
-  tabs are expanded before column 1 is looked at. Checked as well: Fixed Format and Free Format
-  (HRLHLHINTR01U904, U008), SOURCEFORMAT (HRCDRHCDIR63), MFCOMMENT, the compatibility guides of Server Express
-  4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
-  and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
-  other columns already follow SOURCETABSTOP.
 - A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
   "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
   - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
@@ -53,12 +43,9 @@ Their local patches (A), which they offer as pull requests with tests:
     (refused); the subpaths which COBDATA gives with the RM and ACU dialects (HRENRHENVV01) are not done; the
     11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
   - Tuners, checked on 2026-12-19 in ED 11.0 HRRTRHRTCF01 to HRRTRHRTCF1U and the GUID pages of HRRTRHRTCF02, SX
-    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 41 not done is decided in compatibility.md.
-    Open: device names (`NUL`, `LPT1`, `:CO` ... of HRRTRHRTCF1S) are opened as files, while
-    `device_name_detection=TRUE`, the default, makes them devices; `mainframe_floating_point` and the environment
-    variable MAINFRAME_FLOATING_POINT, which wins over it (HRRTRHRTCF1I, HRCDRHCDIRBD), are not read, so a run
-    with either is binary; `command_line_accept` waits for a page which tells what text the first ACCEPT gets.
-    The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
+    4.0 SP2 cyconf 14.2 to 14.4 and NX 3.1 fhname 3.5.3; each of the 38 not done is decided in compatibility.md,
+    and `device_name_detection` with the device names, `mainframe_floating_point` with MAINFRAME_FLOATING_POINT
+    and `command_line_accept` are done there. The keys of COBCONFIGJVM are on no page, so Java refuses it; whether a tuner name in other letters counts is
     not told (refused); a date which is not one in some month, and a warp in part dynamic, are not told of
     (refused). The value of a data
     item with spaces without quotes is still refused: no page tells what it is (BKFHFHNAMES002, 004, 005,
@@ -148,9 +135,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts
     into the tables. Each unit is a commit with tests in apps/cobaltite-cli/tests/oracle naming the manual
     page, in this order (units 1, a subquery as the table which the compiler cannot judge, 2, `FORCE`
-    and `COMMENT`, 3, a block which gives back NULL, and 4, `CALL ... INTO`, are done: input.md), what `from_database`
+    and `COMMENT`, 3, a block which gives back NULL, 4, `CALL ... INTO`, 5, `FOR UPDATE` and `CURRENT OF`, and 6, `RETURNING`, are done:
+    input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses:
-    (5) `FOR UPDATE` and `CURRENT OF`; (6) `RETURNING`; (7) scrollable cursors and `FETCH` other
+    (7) scrollable cursors and `FETCH` other
     than `NEXT`; (8) columns of dates, times and LOBs; (9) `AT` and runtime contexts; later the large
     ones: (10) host tables, (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles and `EXEC SQL VAR`.
     Java is item 39, the interpreter of PL/SQL item 40.
@@ -181,6 +169,16 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     for its structure, not as evidence of what PL/SQL does. Without a database it runs anonymous blocks
     only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
     three: weeks.
+
+41. PL/SQL which the grammar of blocks does not have yet. Of the seven rules of this item, two are
+    left, and one case of conditional compilation:
+    - 10.1 `q'...'` and `nq'...'` literals (2-6 of the User's Guide 10.1). The tokenizer of all dialects
+      splits strings at each quote, so this needs it; first what the guides of Pro\*COBOL say of them.
+    - 12.2 the clauses of the JSON functions in expressions (2-46 of the Language Reference 12.2), by
+      the SQL Language Reference 12.2, one rule for SQL and PL/SQL.
+    - Micro Focus: `$IF` of PL/SQL in column 1 of a block is taken as a directive of Micro Focus, as
+      the directive stage comes before EXEC SQL is known. Pro\*COBOL precompiles first, so for it the
+      line is PL/SQL. Indented, it is PL/SQL here too.
 
 ## Versions of dialects
 
@@ -258,6 +256,30 @@ Still open:
 - Screens with these values of `-std` are not as with `-std=default` (`tools/screens/gnucobol-*.out`),
   and were not looked into.
 
+## Case of the names of copybooks
+
+Names of copybooks are compared without case for all dialects. GnuCOBOL, Micro Focus and IBM
+each say otherwise for UNIX, so each gets its own change, decided by the platform of the rules
+(see [semantic-rules.md](semantic-rules.md)), not by the host, so that tests can pin both.
+
+- GnuCOBOL: the whole file name in its case where the platform is UNIX, without case on Windows;
+  with no platform, both have to give the same file, else an error.
+  - cobc 3.2.0 on Linux, 2026-12-19, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and `z.cpy`:
+    `COPY x` and `COPY Y` are not found, `COPY z` takes `z.cpy`.
+- Micro Focus: `FOLD-COPY-NAME"UPPER"` or `"LOWER"`, by default `NOFOLD-COPY-NAME`, folds the
+  names of texts and libraries, words and literals (HRCDRHCDIR3G). The `DIALECT` sets of the
+  mainframe dialects include `FOLDCOPYNAME"UPPER"` (options.rs).
+  - Names match in their case on UNIX: COPYEXT tells to set "both upper and lower case
+    extensions" for programs from the mainframe, "UNIX only" (HRCDRHCDIR27).
+- IBM, in the z/OS UNIX shell (Enterprise COBOL 6.4 Programming Guide):
+  - "User-defined words are folded to uppercase. Literals are not folded. Because UNIX is case
+    sensitive, if your file-name is lowercase or mixed case, you must specify it as a literal"
+    (p. 440).
+  - The extensions in this order, in place of any extension: `text-name.cpy`, `.CPY`, `.cbl`,
+    `.CBL`, `.cob`, `.COB`, then `text-name` (p. 440).
+  - A text-name which is a word is first an environment variable whose value is the file
+    (p. 440; "text-name", p. 283).
+
 ## Data of GnuCOBOL's test suite
 
 `cobaltite check --dialect GC` reports some things in 16 of the 1255 programs of the
@@ -275,6 +297,8 @@ test suite of GnuCOBOL 3.2 which cobc compiles (counted on 2026-12-15, at 773f92
 Reserved words of GnuCOBOL, still open: `REMOVE` is refused, as cobc 3.2 crashes with it;
 `-freserved-words` with a file of one's own is refused. A second directive on the line of one
 is refused, as cobc does, but not where it is in a branch of `>>IF` which is not compiled.
+
+A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC ff9.99` or `FF9.99`): cobc 3.2 refuses it with "invalid PICTURE character 'F'" with `-std=default`, `ibm` and `mf` (measured 2026-12-19), while `GC` takes it, as pictures are read in upper case.
 
 ## Calls
 
@@ -557,6 +581,17 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
+Directives refused without a reason, as no rule here does them yet (live test of 2026-12-19, compatibility.md
+"Options in the source"; `crates/cobaltite-rules/tests/mf_directives.rs`). For each: do it, or refuse it with the
+reason from its page.
+
+- The `NO` forms of directives on by default: `NOALTER`, `NOBWZSTAR`, `NOCANCEL`, `NOCANCELLBR`, `NOCHECKDIV`,
+  `NOCOBOLDIR`, `NOCONVSPACE`, `NOCSI`, `NODETECT-LOCK`, `NOFASTSORT`, `NOFCD3`, `NOIOCONV`, `NOKEYCHECK`,
+  `NOPARAMCOUNTCHECK`, `NOPRESERVECASE`, `NOQUAL`, `NOQUALPROC`, `NOREWRITE-LS`, `NOTERMPAGE`.
+- `COMP` without a value: COMP items overflow in a way which is not ANSI (HRCDRHCDIR1Z).
+- `SWITCH-TYPE"2"`: switches shared by the run unit (HRCDRHCDIR6V). The run-time system keeps one set of switches
+  for the whole run, which looks like "2", not like the default "1" (a set for each program). Check which one it does.
+
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
 numbers which do not fit (HRLHLHPDF40Q of Visual COBOL 5.0 to 11.0, the only page on it; TRUNC, HRCDRHCDIR73, cuts only
@@ -641,7 +676,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   - Changed in 12.0, still to transcribe: CALL format 1 (`AS FIXED LENGTH` after each operand, `OMITTED` boxed
     ENT), the procedure division header format 1 (icons), ULENGTH (argument-2 and argument-3), JSON GENERATE
     (`COUNT BYTES IN`, `COUNT CHARACTERS IN`) and the data description entry skeleton (`TYPE TO`).
-  - The English pages of 11.0 are newer than the Japanese ones, so these also need specs, with 11.0 and 12.0:
+  - The English pages of 11.0 are newer than the Japanese ones, so these also need specs, with 11.0 and 12.0: (18 images)
     JSON PARSE (ENCODING, IGNORING, INDICATING, NAME OF ... IS OMITTED, CONVERTING) and its phrases, the
     phrases of JSON GENERATE, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS
     format 4, qualification format 5, FUNCTION-ID definition and prototype, method definition format 2,

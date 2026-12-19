@@ -1,7 +1,8 @@
 id: HRDBRHESQL0Ga
 page: HRDBRHESQL0G EXECUTE
-versions: 11.0
+versions: 2.1-12.0
 place: procedure
+note: Enterprise Developer 2.1 to 4.0 and the Japanese pages of Visual COBOL 3.0 and 4.0 name `:host_integer` `:row_count`, the same syntax
 flagged: EXEC SQL EXECUTE S1 INTO :ID1 END-EXEC | Db2 and Pro*COBOL; not in HRDBRHESQL0G
 flagged: EXEC SQL EXECUTE S1 USING :ID1 FOR 2 ROWS END-EXEC | Db2; FOR :host_integer goes before EXECUTE (HRDBRHESQL0G)
 ---

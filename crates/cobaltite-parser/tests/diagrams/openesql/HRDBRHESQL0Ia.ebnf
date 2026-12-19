@@ -1,6 +1,6 @@
 id: HRDBRHESQL0Ia
 page: HRDBRHESQL0I FETCH
-versions: 11.0
+versions: 4.0-12.0
 place: procedure
 note: the diagram ends in `END EXEC`, which is END-EXEC in every other diagram and in the examples of the page
 flagged: EXEC SQL FETCH SENSITIVE C1 INTO :ID1 END-EXEC | Db2; HRDBRHESQL0I has no SENSITIVE

@@ -233,7 +233,7 @@ fn call_specifications() {
 
 /// The pragmas of chapter 14: AUTONOMOUS_TRANSACTION (p. 11), COVERAGE (p. 46), DEPRECATE (p. 57),
 /// EXCEPTION_INIT (p. 72), INLINE (p. 115), RESTRICT_REFERENCES (p. 150), SERIALLY_REUSABLE
-/// (p. 164), SUPPRESS_WARNING_6009 (p. 180) and UDF (p. 187).
+/// (p. 164), SUPPRESSES_WARNING_6009 (p. 180) and UDF (p. 187).
 #[test]
 fn pragmas() {
     let r = block(
@@ -242,14 +242,13 @@ fn pragmas() {
            E EXCEPTION;
            PRAGMA EXCEPTION_INIT(E, -60);
            PRAGMA SERIALLY_REUSABLE;
-           PRAGMA DEPRECATE;
            PRAGMA DEPRECATE (F, 'Use G');
            FUNCTION F RETURN NUMBER;
            PRAGMA RESTRICT_REFERENCES (F, WNDS, RNPS);
            PRAGMA RESTRICT_REFERENCES (DEFAULT, TRUST);
            PRAGMA INLINE (F, 'YES');
            PRAGMA UDF;
-           PRAGMA SUPPRESS_WARNING_6009 (F);
+           PRAGMA SUPPRESSES_WARNING_6009 (F);
          BEGIN
            PRAGMA COVERAGE ('NOT_FEASIBLE_START');
            NULL;
@@ -258,12 +257,27 @@ fn pragmas() {
     assert_eq!(nodes(&r, "autonomousTransaction"), ["AUTONOMOUS_TRANSACTION"]);
     assert_eq!(nodes(&r, "exceptionInit"), ["EXCEPTION_INIT(E, -60)"]);
     assert_eq!(nodes(&r, "seriallyReusable"), ["SERIALLY_REUSABLE"]);
-    assert_eq!(count(&r, "deprecate"), 2);
+    assert_eq!(nodes(&r, "deprecate"), ["DEPRECATE (F, 'Use G')"]);
     assert_eq!(count(&r, "restrictReferences"), 2);
     assert_eq!(nodes(&r, "inline"), ["INLINE (F, 'YES')"]);
     assert_eq!(nodes(&r, "udf"), ["UDF"]);
-    assert_eq!(nodes(&r, "suppressWarning6009"), ["SUPPRESS_WARNING_6009 (F)"]);
+    assert_eq!(nodes(&r, "suppressesWarning6009"), ["SUPPRESSES_WARNING_6009 (F)"]);
     assert_eq!(nodes(&r, "coverage"), ["COVERAGE ('NOT_FEASIBLE_START')"]);
+}
+
+/// DEPRECATE has its parentheses always (deprecate_pragma, 13-56 of the Language Reference 12.2; p. 58 of
+/// 26), and SUPPRESSES_WARNING_6009 is spelt so in 20 to 26 (14-183 of 20, 14-177 of 21, p. 180 of 26),
+/// never SUPPRESS_WARNING_6009: neither is a pragma. PRAGMA is a keyword, not a reserved word
+/// (Table D-2 of 26), so `PRAGMA DEPRECATE;` is a variable PRAGMA of a type DEPRECATE.
+#[test]
+fn pragmas_as_the_books_have_them() {
+    for wrong in ["PRAGMA DEPRECATE;", "PRAGMA SUPPRESS_WARNING_6009 (F);"] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL EXECUTE DECLARE {wrong} BEGIN NULL; END; END-EXEC.\n    STOP RUN.\n"
+        );
+        let r = free(&source);
+        assert_eq!(nodes(&r, "plsqlPragma"), Vec::<String>::new(), "{wrong}");
+    }
 }
 
 /// Assignment Statement (p. 8) to variables, fields, elements of collections and host variables
@@ -345,9 +359,9 @@ fn loops() {
     assert_eq!(nodes(&r, "plsqlContinue"), ["CONTINUE WHEN I = 2;", "CONTINUE OUTER WHEN I = 3;"]);
 }
 
-/// Iterator (p. 119) of 21c: more than one control, BY, WHILE and WHEN, REPEAT, VALUES OF,
-/// INDICES OF and PAIRS OF, MUTABLE, a type of the iterand, two iterands, and a query run by
-/// EXECUTE IMMEDIATE.
+/// Iterator (p. 119), of 20 ("PL/SQL Extended Iterators", 1.1.1 of its Language Reference) and
+/// 21: more than one control, BY, WHILE and WHEN, REPEAT, VALUES OF, INDICES OF and PAIRS OF,
+/// MUTABLE, a type of the iterand, two iterands, and a query run by EXECUTE IMMEDIATE.
 #[test]
 fn iterators() {
     let r = block(
@@ -569,4 +583,86 @@ fn text_which_is_no_block() {
     let mut s = Vec::new();
     skipped(r.tree.as_ref().unwrap(), &mut s);
     assert_eq!(s, ["BEGIN", "FROB", ";", ";", "END"]);
+}
+
+/// "INSERT Statement Extensions" (p. 118) and "UPDATE Statement Extensions" (p. 188): VALUES record
+/// and SET ROW = record, with WHERE CURRENT OF; with a list of values it is the INSERT of SQL.
+#[test]
+fn records_in_insert_and_update() {
+    let r = block(
+        "BEGIN
+           INSERT INTO T VALUES R;
+           INSERT INTO T X VALUES R;
+           UPDATE T SET ROW = R WHERE K = 1;
+           UPDATE T SET ROW = R WHERE CURRENT OF C;
+           INSERT INTO T VALUES (1, 2);
+         END;",
+    );
+    assert_eq!(nodes(&r, "plsqlInsertRecord"), ["INSERT INTO T VALUES R", "INSERT INTO T X VALUES R"]);
+    assert_eq!(nodes(&r, "plsqlUpdateRow"), ["UPDATE T SET ROW = R WHERE K = 1", "UPDATE T SET ROW = R WHERE CURRENT OF C"]);
+    assert_eq!(count(&r, "insertStatement"), 1);
+}
+
+/// The MULTISET operators on nested tables ("Assigning Set Operation Results to Nested Table
+/// Variables", ch. 6, p. 24 of LR 26).
+#[test]
+fn multiset_operators() {
+    let r = block(
+        "BEGIN
+           A := B MULTISET UNION C;
+           A := B MULTISET INTERSECT DISTINCT C MULTISET EXCEPT ALL D;
+         END;",
+    );
+    assert_eq!(nodes(&r, "multiset"), ["MULTISET UNION C", "MULTISET INTERSECT DISTINCT C", "MULTISET EXCEPT ALL D"]);
+}
+
+/// Conditional compilation (ch. 3, pp. 55 and 56 of LR 26): selection directives among the
+/// declarations and among the statements, an error directive, and inquiry directives as values.
+#[test]
+fn conditional_compilation() {
+    let r = block(
+        "DECLARE
+           $IF $$DEBUG $THEN D BOOLEAN := TRUE; $ELSE D BOOLEAN := FALSE; $END
+         BEGIN
+           $IF DBMS_DB_VERSION.VER_LE_10 $THEN NULL;
+           $ELSIF $$PLSQL_LINE > 1 $THEN X := $$PLSQL_UNIT;
+           $ELSE $ERROR 'not supported: ' || $$PLSQL_UNIT $END
+           $END
+         END;",
+    );
+    assert_eq!(count(&r, "plsqlItemSelection"), 1);
+    assert_eq!(count(&r, "plsqlSelection"), 1);
+    assert_eq!(nodes(&r, "plsqlErrorDirective"), ["$ERROR 'not supported: ' || $$PLSQL_UNIT $END"]);
+    assert_eq!(nodes(&r, "inquiryDirective"), ["$$DEBUG", "$$PLSQL_LINE", "$$PLSQL_UNIT", "$$PLSQL_UNIT"]);
+}
+
+/// Static expressions as lengths, precisions and scales ("Static Expressions", 2-49 of the
+/// Language Reference 12.2); literals stay literals.
+#[test]
+fn static_expressions_as_sizes() {
+    let r = block(
+        "DECLARE
+           N CONSTANT PLS_INTEGER := 10;
+           S VARCHAR2(N * 2);
+           D NUMBER(N, 2);
+           T TIMESTAMP(N) WITH TIME ZONE;
+           V VARCHAR2(10 CHAR);
+           W NUMBER(7, -2);
+         BEGIN NULL; END;",
+    );
+    assert_eq!(nodes(&r, "staticExpression"), ["N * 2", "N", "N"]);
+}
+
+/// "VECTOR Data Type" (ch. 4, p. 14 of LR 26): dimension, format and storage, each may be *.
+#[test]
+fn vectors() {
+    let r = block(
+        "DECLARE
+           V1 VECTOR;
+           V2 VECTOR(3, FLOAT32);
+           V3 VECTOR(*, INT8);
+           V4 VECTOR(*, *, SPARSE);
+         BEGIN NULL; END;",
+    );
+    assert_eq!(nodes(&r, "vector"), ["VECTOR(3, FLOAT32)", "VECTOR(*, INT8)", "VECTOR(*, *, SPARSE)"]);
 }

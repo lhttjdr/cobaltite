@@ -146,6 +146,8 @@ pub struct Session<P = ()> {
     executed: bool,
     /// The database of `[database]` of the description of the input, once a statement is for it.
     database: Option<Box<dyn database::Database>>,
+    /// With it: the ROWID of the row which each cursor of CURRENT OF fetched last, as a text.
+    current_rows: HashMap<(usize, String), String>,
 }
 
 /// What a runtime context of Pro*COBOL has of a [`Session`].
@@ -180,6 +182,7 @@ impl<P> Default for Session<P> {
             threads: false,
             executed: false,
             database: None,
+            current_rows: HashMap::new(),
             last_message: None,
             last_statement: None,
         }
@@ -1697,6 +1700,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if matches!(s.action, SqlAction::Open { .. }) && s.open_esql.is_some_and(|o| o.check_dup_cursor && !o.ansi92_entry) {
             if let Some(Open { ended_by: None, .. }) = self.session.open.get(&self.cursor_key()) {
                 return Ok(Result2 { ending: Ending { code: -19516, state: Some("24000".into()), ..Ending::default() }, ..Result2::default() });
+            }
+        }
+        // "You cannot use the CURRENT OF clause with a cursor declared with a join", as its ROWID
+        // is not of one table (Pro*COBOL Programmer's Guide 10.2, 5-12).
+        if matches!(s.action, SqlAction::Open { .. }) && s.oracle.is_some() && self.cursor().current_of {
+            if let Some(Err(why)) = other.map(to_database::of_one_table) {
+                return wrong(format!("{why}: {}", short(&s.text)));
             }
         }
         let from_database: Answer;

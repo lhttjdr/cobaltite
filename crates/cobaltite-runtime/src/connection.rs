@@ -94,6 +94,36 @@ impl<S> Opened<S> {
         }
     }
 
+    /// What was written to a device since this was asked last, see [`SequentialFile::take_output`].
+    pub fn take_output(&mut self) -> Option<(files::Device, Vec<u8>)> {
+        match self {
+            Opened::Sequential(f) => f.take_output(),
+            _ => None,
+        }
+    }
+
+    /// Before READ: the next record of a device of input, see [`SequentialFile::feed`].
+    pub fn feed(&mut self, input: &mut dyn std::io::BufRead) -> std::io::Result<()> {
+        match self {
+            Opened::Sequential(f) => f.feed(input),
+            _ => Ok(()),
+        }
+    }
+
+    /// Before READ of the file `file`: the next record of a device of input, or with `command_line_accept`
+    /// (`line`, the command line, when the run started with it) that line if `first` gives it to this READ.
+    pub fn feed_first(&mut self, input: &mut dyn std::io::BufRead, first: &mut crate::configuration::FirstInput, file: usize, line: Option<&[u8]>) -> Result<(), String> {
+        let Opened::Sequential(f) = self else { return Ok(()) };
+        if let (Some(line), Some((opening, lines))) = (line, f.waits_for_input()) {
+            if first.takes_command_line(true, crate::configuration::Taker::Read { file, opening }, lines)? {
+                f.give(line);
+                f.give(b"\n");
+                return Ok(());
+            }
+        }
+        f.feed(input).map_err(|e| e.to_string())
+    }
+
     pub fn is_open(&self) -> bool {
         match self {
             Opened::Sequential(f) => f.is_open(),
@@ -239,6 +269,26 @@ impl<S> Connection<S> {
             self.mode = Some(mode);
         }
         if self.is_locked { *b"38" } else { self.opened.open(path, mode) }
+    }
+
+    /// OPEN on a device of Micro Focus. Why it cannot be, if it cannot, as [`files::device_refused`] tells for a file
+    /// called `name`.
+    pub fn open_device(&mut self, name: &str, device: files::Device, mode: OpenMode) -> Result<Status, String> {
+        let (organization, keyed) = match &self.opened {
+            Opened::Sequential(f) => (f.organization(), false),
+            Opened::Keyed(_) => (Organization::Fixed, true),
+            Opened::Sort(_) => unreachable!("is not opened"),
+        };
+        if let Some(why) = files::device_refused(name, device, organization, keyed, mode) {
+            return Err(why);
+        }
+        if !self.opened.is_open() {
+            self.mode = Some(mode);
+        }
+        Ok(match &mut self.opened {
+            Opened::Sequential(f) if !self.is_locked => f.open_device(device, mode),
+            _ => *b"38",
+        })
     }
 
     /// After the status of OPEN or CLOSE was told.

@@ -1,6 +1,6 @@
 id: HRDBRHESQL0Ea
 page: HRDBRHESQL0E END DECLARE SECTION
-versions: 11.0
+versions: 2.1-12.0
 place: working-storage
 template: EXEC SQL BEGIN DECLARE SECTION END-EXEC
 template: 01 HV1 PIC X.

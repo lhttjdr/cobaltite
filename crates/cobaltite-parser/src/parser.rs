@@ -34,6 +34,9 @@ pub struct ParserConfig {
     /// for copybooks first (see [`cobaltite_cobol::FirstFolder`]); `None` for the current folder
     /// of this process.
     pub working_folder: Option<PathBuf>,
+    /// The extensions of copybooks which the project or the command line set; GnuCOBOL tries
+    /// them as those of `-ext` (see [`Dialect::copy_extensions_with`]). Empty unless set.
+    pub copy_extensions_first: Vec<String>,
     /// Variables for conditional compilation, as `NAME` or `NAME=value`.
     pub defines: Vec<String>,
     /// Tab length, as a number of spaces (at least 1). The default is 8, as it
@@ -65,6 +68,7 @@ impl Default for ParserConfig {
             preprocessing: false,
             copybook_paths: Vec::new(),
             working_folder: None,
+            copy_extensions_first: Vec::new(),
             defines: Vec::new(),
             tab_length: 8,
             tab_stops: TabStops::new(),
@@ -300,6 +304,7 @@ impl CobolParser {
         let predefined = config.dialect.map(|d| d.predefined(config.target)).unwrap_or_default();
         project.set_defines(predefined.into_iter().chain(config.defines).collect());
         project.set_working_folder(config.working_folder);
+        project.set_explicit_copybook_extensions(config.copy_extensions_first);
         for path in config.copybook_paths {
             project.add_copybook_path(path).map_err(ConfigError)?;
         }
@@ -498,9 +503,8 @@ impl CobolParser {
             parse.messages().error(None, problem);
         }
         // Lines of which it is not known what they are: a program with them is not executed.
-        let mut unclear: Vec<String> =
-            parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default();
-        unclear.extend(parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default());
+        let unclear: Vec<String> =
+            parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default();
         for problem in unclear {
             if self.executing {
                 accepts = false;

@@ -290,7 +290,8 @@ impl CopyInclude {
 
         let file = self.current_file();
         // In the order of the extensions of the dialect: COPYEXT of Micro Focus.
-        let extensions = self.dialect.map_or_else(Default::default, |d| d.copy_extensions());
+        // With those which the project sets, as -ext of GnuCOBOL.
+        let extensions = self.dialect.map_or_else(Default::default, |d| d.copy_extensions_with(self.project.explicit_copybook_extensions()));
         // The folder of the main source or the current one, by the dialect.
         let first = self.dialect.map_or_else(Default::default, |d| d.copy_first_folder());
         // IBM: the folders of the library from its environment variable, or its literal.

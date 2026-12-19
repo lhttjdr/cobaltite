@@ -88,6 +88,25 @@ impl Database for Oracle {
         statement.row_count().map_err(failed)
     }
 
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        let c = self.connection()?;
+        let mut statement = c.statement(text).build().map_err(failed)?;
+        for (i, b) in binds.iter().enumerate() {
+            let (v, t) = bound(b);
+            statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
+        }
+        for (j, &number) in into.iter().enumerate() {
+            let t = if number { OracleType::Number(0, 0) } else { OracleType::Varchar2(32767) };
+            statement.bind(binds.len() + j + 1, &t).map_err(failed)?;
+        }
+        statement.execute(&[]).map_err(failed)?;
+        // What each bind variable of INTO got, a value for each row.
+        let columns = (0..into.len()).map(|j| statement.returned_values::<_, Option<String>>(binds.len() + j + 1)).collect::<Result<Vec<_>, _>>().map_err(failed)?;
+        let n = columns.first().map_or(0, Vec::len);
+        let rows = (0..n).map(|r| columns.iter().map(|c| c[r].clone()).collect()).collect();
+        Ok((statement.row_count().map_err(failed)?, rows))
+    }
+
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind]) -> Answered<()> {
         let c = self.connection()?;
         // Each row is fetched when it is wanted: none before, and one at a time.

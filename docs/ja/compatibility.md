@@ -147,9 +147,9 @@ Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql op
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL（Micro Focus） | Visual COBOL 11.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0。構文図は Visual COBOL 3.0〜12.0 と Enterprise Developer 2.1〜12.0 | マニュアル ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ | ✔ ¹⁹ `sql = "openesql"` か指令 `SQL` で | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
 
-¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があれば 62 個の構文図と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-19)。
+¹⁹ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、各ページの書き方と例のとおりに解析します（テスト `openesql`）。`--strict` があればすべてのバージョンの構文図（87 個の仕様）と照合し、そのキーワードを SQL の中の名前として予約します（テスト `diagrams_of_open_esql`）。`VAR` や `ARRAYLEN` のようなほかのプリコンパイラの文は報告します（テスト `other_precompilers_in_open_esql`）。`sql = "openesql"` か指令 `SQL` があれば、これらの文を記述の答えで実行します。ページが述べていないものは拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-19)。
 
 ### 比較していないコンパイラ
 
@@ -326,7 +326,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 
 `END-EXEC` のない `EXEC SQL`、`EXEC CICS`、`EXEC DLI` などの `EXEC` 文（固定形式で `END-EXEC` が 72 桁目より後にある場合など）は、以前はそのような文ごとにソースの終わりまで読まれていたため、時間がその数の 2 乗で増えていました：`END-EXEC` のない `UPDATE` を 1 つずつ含む段落 500 個、1,000 個、2,000 個でそれぞれ 10.6 s、35.9 s、138.9 s かかりました（`parse_speed time unterminated`）。現在は、`EXEC` 文がまず自分の `END-EXEC`（終わりにどのみち必要なもの）を先読みし、パーサーは、制限なしでバランサーにも尋ねずにキーワードやリテラルを探してソースの終わりまで見つからなかった位置を、それ以降ソースが変更されない限り覚えておきます。現在はそれぞれ 0.21 s、0.45 s、0.88 s です。木、トークン、メッセージは変わっていません（テスト、golden ファイルの全件、およびそのようなプログラムに対する変更前後の `parse_speed dump`）。例外は 2 つで、どちらも終われない文に SQL のルールを試さなくなったためです。プログラムが理解できる場合、最も先まで一致したルール（`final_rule_stack`）は、その文を囲むルールになり、ソースの終わりまで読んでいた最初の `END-EXEC` のない `EXEC` の SQL のルールではなくなります。位置（`final_position`）は、プログラムが一致した最後のトークンになり、それらのルールがその後に読んだもの（最後の行の行末など）ではなくなります。そのような文のためにプログラムが理解できない場合、同じ理由で、エラー「Incomplete parse」はその文を囲むルールが取った最後の語（最後の `STOP RUN.` の `RUN` など）にこれらのルールとともに出て、その後のピリオドに SQL のルールとともに出ることはなくなります（テスト `place_of_a_statement_without_end_exec`）。`crates/cobaltite-parser/tests/speed.rs` のテスト `statements_without_end_exec_take_linear_time` はパーサーが読んだ回数を数えるため、マシンの負荷に左右されません。この変更がなければ失敗します（段落 100 個で 4.7 s、400 個で 79.4 s かかっていました）。
 
-固定形式では、73 桁目から 80 桁目は識別領域で、プログラムテキストではありません。`END-EXEC` が 72 桁目を越えて続くか、すべて 72 桁目より後にあると、その文には終わりがありません。ソースはもっと長い行を読むコンパイラー向けなのかもしれません。そのときは、ソースごとに一度、最初のそのような行、その行数、72 桁目より後にテキストがある行の数を示し、Cobaltite に伝える有効な 3 つの方法を挙げる注意が出ます：`--format VARIABLE`、`cobaltite.toml` の `[source]` の `format = "variable"`、またはソースの先頭の `$SET SOURCEFORMAT"VARIABLE"` です。ソースの外の指令（`--directives`、`cobaltite.toml` の `directives`）の `SOURCEFORMAT` はソースの読み方を変えないため、これらは挙げません（テスト `remark_on_end_exec_cut_at_column_72` と `end_exec_past_column_72_and_the_format_of_a_project`）。ほかの語は見ません。多くのプログラムでは語が 72 桁目で終わり、すぐに一連番号が始まるからです（COBOL 85 テストスイートの CM103M の `TIME-RECEIVEDCM1034.2`）。注意だけで、ソースは以前と同じように読まれます。
+固定形式では、73 桁目から 80 桁目は識別領域で、プログラムテキストではありません。`END-EXEC` が 72 桁目を越えて続くか、すべて 72 桁目より後にあると、その文には終わりがありません。ソースはもっと長い行を読むコンパイラー向けなのかもしれません。そのときは、ソースごとに一度、最初のそのような行、その行数、72 桁目より後にテキストがある行の数を示し、Cobaltite に伝える方法を挙げる注意が出ます：`--format VARIABLE`、`cobaltite.toml` の `[source]` の `format = "variable"`、または Micro Focus の指令としての `SOURCEFORMAT"VARIABLE"` で、ソースの先頭の `$SET` に書くか、ソースの外（`--directives`、`cobaltite.toml` の `[source]` の `directives`、`cobol.dir`）から与えます。後述の「ソース中のオプション」を参照してください（テスト `remark_on_end_exec_cut_at_column_72` と `end_exec_past_column_72_and_the_format_of_a_project`）。ほかの語は見ません。多くのプログラムでは語が 72 桁目で終わり、すぐに一連番号が始まるからです（COBOL 85 テストスイートの CM103M の `TIME-RECEIVEDCM1034.2`）。注意だけで、ソースは以前と同じように読まれます。
 
 ### コピーブックを探す場所
 
@@ -336,13 +336,45 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | --- | --- |
 | IBM（既定） | プログラムのフォルダーではなく、コンパイラのカレント フォルダー：プロジェクト（`cobaltite.toml`）ではプロジェクトのフォルダー（`cobol.dir` と同じ）、それ以外は Cobaltite を実行するフォルダー（Enterprise COBOL 6.1 と 6.2 の "Copy member search order"、rlcdscopc；4.2 の Programming Guide、SC23-8529-01、283、288、364 ページ："1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable"） |
 | Micro Focus | メイン ソース プログラムのフォルダー。コピーブックがコピーするコピーブックでも同じです（HHBUCHCOMP0D；Server Express 4.0 SP2 のコンパイラの章の 6.6.1「検索順序」）。`COPYSEARCH"RM-EXPANDED"` ではカレント フォルダー、次にコピーブックのパス。`COPYSEARCH"RM"`（`DIALECT"RM"` が設定します）ではカレント フォルダーだけを探します。コピーブックのパスにしかないコピーブックは拒否します。`"RM"` がそこを探すかどうかがページに書かれていないためです（GUID-FBE3DF53） |
-| GnuCOBOL | プログラムのフォルダー："the folder in which the program being compiled resides"（その Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"） |
+| GnuCOBOL | コンパイラのカレント フォルダー、次に `-I`。プログラムのフォルダーではありません。cobc 3.2 の実際の動作に従います（下の "GnuCOBOL：最初に探すフォルダー" を参照） |
 | その他の方言 | これまでどおりプログラムのフォルダー |
 | Pro\*COBOL の `EXEC SQL INCLUDE` | カレント フォルダー：Pro\*COBOL は "searches first in the current directory, then in the directory specified by INCLUDE"（そのガイド 8.0.5 から 26 の INCLUDE オプション）。`COPY` はコンパイラのものです。OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じように探します |
 
-**既定の方言 IBM では、プログラムの横にあるコピーブックは、そのフォルダーから Cobaltite を実行するか、そのフォルダーがコピーブックのパスの 1 つである場合にだけ見つかります。** これは変更点です。以前はすべての方言でプログラムのフォルダーを最初に探していました。コピーブックが見つからないか、同じ名前の組み込みのコピーブックを取ったときに、プログラムの横に同じ名前のファイルがあれば、メッセージは探したフォルダー、そのファイルを取らなかった理由、取る方法を示します：そのフォルダーから Cobaltite を実行する、そのフォルダーをコピーブックのパスに加える（`-I`）、またはプログラムのフォルダーを探す方言を選ぶ（`--dialect`）。
+**既定の方言 IBM と GnuCOBOL では、プログラムの横にあるコピーブックは、そのフォルダーから Cobaltite を実行するか、そのフォルダーがコピーブックのパスの 1 つである場合にだけ見つかります。**
 
-**ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じく環境変数で、変数名は大文字、その値はライブラリのフォルダーです。複数のフォルダーは `PATH` と同じように区切ります（`:`、Windows では `;`）。リテラル `COPY X OF "lib"` はそのフォルダー自体で、カレント フォルダーからの相対パスです。探すのはこれらのフォルダーだけで、コピーブックのパスは探しません。コピーブックのパスは "COPY statements in which you have not coded an explicit library-name" のためのものだからです。変数が設定されていなければ、その `COPY` はエラーです："If the environment variable is not set, an error occurs"（Enterprise COBOL 6.4 Programming Guide の 440 ページ "Compiling in the z/OS UNIX shell" の COPY 文、および 283 ページの "library-name"）。その他の方言では、ライブラリは探す各フォルダーの下にある同じ名前のフォルダーです。
+- これは変更点です。以前はすべての方言でプログラムのフォルダーを最初に探していました。
+- コピーブックが見つからないか、同じ名前の組み込みのコピーブックを取ったときに、プログラムの横に同じ名前のファイルがあれば、メッセージは探したフォルダーと、そのファイルを取らなかった理由を示します。
+- 取る方法も示します：そのフォルダーから Cobaltite を実行する、そのフォルダーをコピーブックのパスに加える（`-I`）、またはプログラムのフォルダーを探す方言を選ぶ（`--dialect`）。
+
+**GnuCOBOL：最初に探すフォルダー。** Cobaltite は cobc 3.2 の実際の動作に従い、ガイドとは異なります。プログラムの実行と同じく、GnuCOBOL ではこれが基準です。
+
+- cobc 3.2.0、2026-12-19、Linux と Windows：`main` の 1 つ上のフォルダーで `cobc -E -I lib main/T.cbl` を実行したところ、`T.cbl` の横のコピーブックは見つからず、カレント フォルダーのものが見つかりました。
+- ガイドは "the folder in which the program being compiled resides" としています：OpenCOBOL 1.1 Programmers Guide の 7.1.8、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
+
+**拡張子。** 拡張子のない名前について、各方言は次の順に試します：
+
+- GnuCOBOL：名前そのもの、次にプロジェクトの `[copybooks] extensions` で設定した拡張子（`-ext` の拡張子）、それから `.CPY`、`.CBL`、`.COB`、`.cpy`、`.cbl`、`.cob`。1 つのフォルダーですべて試してから次のフォルダーに進み、ほかの拡張子は取りません。
+- Micro Focus：`COPYEXT` の拡張子（HRCDRHCDIR27）。
+- その他の方言：書かれたとおりの名前、次にコピーブックの任意の拡張子。
+
+`extensions` を設定しないプロジェクトでは、コピーブックの拡張子は `cpy` と `copy` ですが、`-ext` にはなりません：GnuCOBOL は `X.copy` を取りません。
+
+GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作に従います：
+
+- cobc 3.2.0、2026-12-19、Linux と Windows：`T.cbl` のあるフォルダーで `cobc -E [-ext inc] -I ../lib T.cbl` を実行し、コピーブックはそのフォルダーと `../lib` に置きました。
+- ガイドは同じ拡張子を同じ順序で挙げますが、名前そのものを最後に置きます：OpenCOBOL 1.1 Programmers Guide の 7.1.8 "Locating Copybooks at Compilation Time"、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
+- `-ext` については "Add default file extension" とだけ書いています（GnuCOBOL 3.2 マニュアルの 2.1.8）。
+- ここでは名前を大文字と小文字を区別せずに比べるため、`.CPY` と `.cpy` は同じファイルを見つけます。両方がある場合はガイドの順序に従い、cobc 3.2.0 も Linux でその順序でした。
+
+**ライブラリ。** IBM では、`COPY X OF LIB`（または `IN LIB`）のライブラリは z/OS UNIX シェルと同じくフォルダーを示し、探すのはそのフォルダーだけです。フォルダーを示さなければ、その `COPY` はエラーです。
+
+- 語は環境変数で、変数名は大文字です。その値はライブラリのフォルダーで、複数なら `PATH` と同じように区切ります（`:`、Windows では `;`）。
+- リテラル `COPY X OF "lib"` はそのフォルダー自体で、カレント フォルダーからの相対パスです。
+- コピーブックのパスは探しません：それは "COPY statements in which you have not coded an explicit library-name" のためのものです。
+- 変数が設定されていなければエラーです："If the environment variable is not set, an error occurs"。
+- 出典：Enterprise COBOL 6.4 Programming Guide の 440 ページ "Compiling in the z/OS UNIX shell" の COPY 文、および 283 ページの "library-name"。
+
+その他の方言では、ライブラリは探す各フォルダーの下にある同じ名前のフォルダーです。
 
 ## プログラムの実行
 
@@ -858,9 +890,107 @@ GnuCOBOL についてはこれが cobc 3.2 の動作です。Micro Focus につ�
 
 ソースの中にあるコンパイラのオプションは、それが対象とするプログラムに適用されます。`check`、`layout`、`java` でも同様です：IBM では `CBL` と `PROCESS`、Micro Focus では `$SET`、GnuCOBOL ではこれらと `>>SET` に対して cobc 3.2 が行うことです。これらは `--dialect`、`--rules`、プロジェクトのオプションの後に適用されるので、ソースの指定が優先されます。`CBL` または `PROCESS` のカードは IBM がそれを置く場所でだけ受け付けます："before the IDENTIFICATION DIVISION header of an outermost program"、"before any comment lines or other compiler-directing statements"、カードは続けて（Enterprise COBOL 6.4 Language Reference 第 113 章 PROCESS(CBL) statement、686 ページ）。つまりソースの先頭か `END PROGRAM` の後で、間にあってよいのは空行だけです。それ以外の場所ではこれらの語は名前で、プログラムの `PROCESS SECTION.` がそうです。そのようなカードのない Micro Focus のプログラムでも同じです（テスト `where_cards_are`）。
 
-Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。`cob` のオプションのうち、これらのファイルにある `-C` だけを読み、その文は `$SET` の後と同じです（Visual COBOL 11.0 の HRCDRHCDIR13）：単一引用符、二重引用符、または引用符なしで書けます（Visual COBOL 11.0 の HRCDRHCDIR13、4C、50、BT、8.0 の GUID-5A026D58、Server Express 2.0 の cyadir と prprep）。`-CNOMF` のように文と続けた `-C` はどのマニュアルにもなく、読みません。そこにあるほかのオプションが何を設定するかは述べられていません（Visual COBOL と Enterprise Developer 3.0 の BKCYCYAENV、Net Express 3.0 の fhname にもありません）。
+Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。これらが形式をどう設定するかは下に述べます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。`cob` のオプションのうち、これらのファイルにある `-C` だけを読み、その文は `$SET` の後と同じです（Visual COBOL 11.0 の HRCDRHCDIR13）：単一引用符、二重引用符、または引用符なしで書けます（Visual COBOL 11.0 の HRCDRHCDIR13、4C、50、BT、8.0 の GUID-5A026D58、Server Express 2.0 の cyadir と prprep）。`-CNOMF` のように文と続けた `-C` はどのマニュアルにもなく、読みません。そこにあるほかのオプションが何を設定するかは述べられていません（Visual COBOL と Enterprise Developer 3.0 の BKCYCYAENV、Net Express 3.0 の fhname にもありません）。
+
+**Micro Focus のソースの形式。**`SOURCEFORMAT` と `DIALECT` は、ソースの外でも `$SET` でも、ソースを読む形式を決めます。
+
+- 順序：まず `--format` または `cobaltite.toml` の `format`、次に上の順序で各指令、最後に `$SET` です。
+- `SOURCEFORMAT` はどこでも与えられます（HRCDRHCDIR63）。
+- `DIALECT` は ACU、RM、SAA1、SAA2 以外はすべて FIXED にします（HRCDRHCDIR2P。RM は GUID-FFB75D4D。HRCDRHCDIR63 は ENTCOBOL を挙げています）。同じ行では `SOURCEFORMAT` と書かれた順に効きます。
+- `$SET DIALECT` は COBOL のコードの第 1 行目の前でだけ許され、それより後では、設定を何も変えない場合でも拒否します：
+  - そのページには「$SET：初期」とあります（HRCDRHCDIR2P）；
+  - 「Initial」は、COBOL のコードの第 1 行目の前の `$SET` 文でのみ使用可能という意味です（Object COBOL 4.1 と Server Express 2.0 の cyadir）。
+- コマンドラインでは、`--format` にこれらの指令と違う形式を指定することはできません。
+- TERMINAL はここでは読めません。ソースを別の形式で読むのではなく、拒否します（`$SET` でも同じです）。
+
+テスト：`source_format_from_outside_the_source`、`source_formats_which_are_not_read`、`micro_focus_dialects`。
 
 Micro Focus の指令の書き方（Visual COBOL 11.0 の HRCDRHCDIR0X と HHBUCHCOMP08）：パラメータは引用符か括弧に入れ、どちらも同じです。括弧の中には空白を入れられません。指令名の前に `/` を付けられ（例：`/NOTRUNC`）、ほかの方言ではこれは解されません。固定形式と可変形式では `$SET` の `$` は 7 桁目です。`$SET` の行はピリオドで終われません。`CONSTANT name` は括弧に入れた 0 か正の整数、または引用符に入れた文字を取ります。`DEFINE name` は括弧に入れた符号付きでもよい整数、`TRUE` か `FALSE`、または引用符に入れた文字を取り（GUID-57C303C9）、その値を `>>DEFINE name AS PARAMETER` に与えます。値は `$SET` からでも、ソースの外の指令からでも来ます。このとき `TRUE` と `FALSE` は `B'1'` と `B'0'` です。`CONSTANT` や `DEFINE` 自身の括弧に名前を書いたもの、名前がないもの、値が括弧にも引用符にも入っていないものは拒否します。ページに挙がっていても、ここにそれを行う規則がない値は、理由を付けて拒否します：`SEQUENTIAL"ADVANCING"` と `"ANSI"`（HRCDRHCDIR5X はそのようなファイルの名前しか述べていません）。Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 376 の名前、430 ページ中 371 ページ、HRCDRHCDIR01）を 1 つずつ、名前、`NO` の形、パラメータの値でここのオプションと照らし合わせました。そのうち 103 には当時（2026-12-17）規則がなく、既定の形が効果なしで受け入れられる場合を除き、未知の指令として拒否していました：62 は .NET と JVM のコード用（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`）で、Cobaltite はそのようなコードを生成しません。残りは 41 で、まだ規則のないものは todo.md に挙げています。
+
+**すべての指令を 1 つずつ実測（2026-12-19）。** Visual COBOL 11.0 日本語マニュアルにページがある 277 個の指令のうち、157 個は受け付け、47 個は一部を拒否、73 個は全体を拒否します。拒否される形式にはすべて理由が付きます。例外は下に挙げる 21 個の形式で、これらにはまだ規則がありません。
+
+テストの方法：
+
+- 各指令を小さなプログラムに対して `cobaltite check --dialect MF --directives "…"` で与え、`$SET` でも与えました。どちらも結果は同じでした。
+- テストした形式は、値なしの形式、`NO` 形式、典型的な値 1 つ、およびページのパラメーターに挙げられたすべての値で、合計 800 個です。
+- `crates/cobaltite-rules/tests/mf_directives.rs` には指令ごとに 1 行あり、ページ ID、結論、拒否される形式、受け付ける形式を記しています。
+
+全体を拒否（`NO` 形式以外のすべて）：
+
+- 33 個は .NET と JVM のコード用で、Cobaltite はこれを生成しません：`DOTNET`、`ILSTATIC` とほか 31 個の `IL…` 指令。
+- ほかの 40 個。理由はこの節または `options.rs` のテストにあります：
+
+| 指令 | ページ | 指令 | ページ |
+|---|---|---|---|
+| `ACTUAL-PARAMS` | HRCDRHCDIR11 | `IXNUMKEY` | HRCDRHCDIR3X |
+| `AMODE` | HRCDRHCDIR9E | `JAPANESE` | HRCDRHCDIR8V |
+| `ASSIGN-PRINTER` | HRCDRHCDIR1E | `LIBRARIAN` | HRCDRHCDIR8W |
+| `BS2000` | HRCDRHCDIR1K | `LNKALIGN` | HRCDRHCDIR48 |
+| `CALL-RECOVERY` | HRCDRHCDIR1M | `NATIVE-FLOATING-POINT` | HRCDRHCDIRBD |
+| `CMPR2` | HRCDRHCDIR8K | `NCHAR` | HRCDRHCDIR4J |
+| `COBFSTATCONV` | HRCDRHCDIR1W | `NLS` | HRCDRHCDIR4L |
+| `DATA-CONTEXT` | HRCDRHCDIR2D | `ODOOSVS` | HRCDRHCDIR8Z |
+| `DB2` | HRCDRHCDIR7Z | `OLDCOPY` | HRCDRHCDIR90 |
+| `DEFAULTCALLS` | HRCDRHCDIR2M | `OLDREADINTO` | HRCDRHCDIR4R |
+| `DG` | HRCDRHCDIR2O | `OUTDD` | HRCDRHCDIR4Z |
+| `DIRECTIVES-IN-COMMENTS` | HRCDRHCDIR2S | `PANVALET` | HRCDRHCDIR93 |
+| `FASTCALL` | HRCDRHCDIR30 | `PCOMP` | HRCDRHCDIRC1 |
+| `FCDREG` | HRCDRHCDIR34 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `HOSTARITHMETIC` | HRCDRHCDIR8C | `RWHARDPAGE` | HRCDRHCDIR5T |
+| `HOSTFD` | HRCDRHCDIR8S | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `INDD` | HRCDRHCDIR3O | `USE` | HRCDRHCDIR74 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB` | HRCDRHCDIR78 |
+| `ISO2002` | HRCDRHCDIR3V | `WB2` | HRCDRHCDIR79 |
+| `IXNLSKEY` | HRCDRHCDIR3W | `WB3` | HRCDRHCDIR7A |
+
+一部を拒否（一部の値、またはデフォルトでオンの指令の `NO` 形式）：
+
+| 指令 | ページ | 拒否する形式 |
+|---|---|---|
+| `ALPHASTART` | HRCDRHCDIR15 | 値なし |
+| `ANS85` | HRCDRHCDIR18 | `NOANS85`、`ANS85"SYNTAX"` |
+| `ARITHMETIC` | HRCDRHCDIR1A | `"OSVS"` |
+| `CALLFH` | HRCDRHCDIR1N | `"ACUFH"`、`"FHREDIR"`、ユーザー独自のハンドラー |
+| `CALLSORT` | HRCDRHCDIR1P | 値なし |
+| `CHECKDIV` | HRCDRHCDIR1U | `NOCHECKDIV`、`"ILZERO"` |
+| `COMP` | HRCDRHCDIR1Z | 値なし、`"DISPLAY"`、`"PACKED"`、`"UNPACKED"` |
+| `CURRENT-DATE` | HRCDRHCDIR2C | 値なし、`"DDMMYY"` |
+| `DATACOMPRESS` | HRCDRHCDIR2E | `"1"`、`"3"` |
+| `DBCS` | HRCDRHCDIR2I | 値なし |
+| `DBSPACE` | HRCDRHCDIR2J | `"MIXED"` |
+| `DE-EDIT` | HRCDRHCDIR2K | 値なし、`"1"`、`"3"` |
+| `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` ～ `"6"`、`"8"` ～ `"21"` |
+| `IDXFORMAT` | HRCDRHCDIR3N | 値なし、`"1"`、`"3"` ～ `"6"`、`"8"` ～ `"21"` |
+| `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
+| `LINKALIAS` | HRCDRHCDIR0Z | 値なし、`"PARAMDISJOINT"`、`"NONE"` |
+| `LITVAL-SIZE` | HRCDRHCDIR47 | 値なし、`"8"` |
+| `LOCKTYPE` | HRCDRHCDIR4A | 値なし、`"1"` |
+| `OOCTRL` | HRCDRHCDIR4U | `-F` |
+| `PERFORM-TYPE` | HRCDRHCDIR53 | `"MVS"` |
+| `PROTOTYPE` | HRCDRHCDIR7K | `"STRICT"`、`"NORMAL"`、`"REQUIRED"` |
+| `RM` | HRCDRHCDIR5R | `"BEEP"` |
+| `SEQUENTIAL` | HRCDRHCDIR5X | `"ANSI"` |
+| `SSRANGE` | HRCDRHCDIR6Q | `"3"` |
+| `STICKY-LINKAGE` | HRCDRHCDIR6S | `"2"` |
+| `SWITCH-TYPE` | HRCDRHCDIR6V | `"2"`、`"3"` |
+| `SYMBSTART` | HRCDRHCDIR6W | 値なし、`"0"` |
+| `XOPEN` | HRCDRHCDIR7E | `"1"`（ページにないレベル） |
+| ほか 18 個 | | `NO` 形式のみ、次のリストを参照 |
+
+理由なしで拒否。ここにまだ規則がないためです（todo.md に未解決として記載）：
+
+- デフォルトでオンの指令の `NO` 形式：`NOALTER`（HRCDRHCDIR16）、`NOBWZSTAR`（1L）、`NOCANCEL`（CF）、`NOCANCELLBR`（1Q）、`NOCHECKDIV`（1U）、`NOCOBOLDIR`（1Y）、`NOCONVSPACE`（26）、`NOCSI`（2A）、`NODETECT-LOCK`（2N）、`NOFASTSORT`（32）、`NOFCD3`（8P）、`NOIOCONV`（3U）、`NOKEYCHECK`（3Z）、`NOPARAMCOUNTCHECK`（51）、`NOPRESERVECASE`（C9）、`NOQUAL`（5B）、`NOQUALPROC`（5C）、`NOREWRITE-LS`（5Q）、`NOTERMPAGE`（6Y）。
+- 値なしの `COMP`（HRCDRHCDIR1Z）。
+- `SWITCH-TYPE"2"`。ISO 2002 の、実行単位で共有されるスイッチです（HRCDRHCDIR6V）。
+
+ページが許さない 51 個の形式も理由なしで拒否されますが、これは正しい動作です。例：必要な値のない指令（`ARITHMETIC`、`DIALECT` など）、ページにない値（`MFSYNC"1"`、`RTNCODE-SIZE"8"` など）。`ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は語がないとコマンドがエラーで終わります。
+
+このテストで変えたこと：
+
+- デフォルトの `CALLFH"EXTFH"` は拒否されていましたが、値なしの `CALLFH` と同じく受け付けるようになりました。
+- デフォルトの `NOILSTATIC` と `NODOTNET` は拒否されていましたが、受け付けるようになりました。`ILSTATIC` と `DOTNET` は、ほかの `IL…` 指令と同じく .NET と JVM のコード用として拒否します。
+- 次の形式に理由が付くようになりました：`CALLFH` のほかの値、`AMODE"24"`、`"31"`、`"64"`、`COMP"DISPLAY"`、`"PACKED"`、`"UNPACKED"`。
 
 厳格モードでは、`FLAG"OSVS"`、`FLAG"DOSVS"` または `FLAG"VSC2"` と `FLAGAS"S"` または `"E"`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"` もこれらを設定します）は、マニュアルがほかの方言のものとして囲む構文を、四つの部すべて、報告書作成機能、組み込み関数、`COPY` と `REPLACE` の `LEADING` と `TRAILING` で報告します。たとえば OS/VS COBOL に対する `EVALUATE` や `CALL` の `BY VALUE` です（HRLHLHNOTN）。省略されたもの（環境部など）も報告します。省略されたものはその前の語（欠けている終止符など）、またはソースの最初の語で報告します。検査するのはコピーブックを展開したソースなので、`COPY` の前で省略された見出しは、コピーブックにもなければ報告されます。コピーブックが見つからない場合だけはわからず、そのときは見つからないコピーブックが報告されます。`FLAG"ANS85"`、`"COBOL370"`、`"OS390"`、`"ENTCOBOL"`、`"ISO2002"`、`"MF"` と `FLAGAS"S"` または `"E"` は、枠のアイコンによって報告します（HRLHLHNOTN）。ANS85 はアイコン `ANS85` のものを持ち、COBOL370 はそれに `VSC2` と `COB370`、OS390 はさらに `OS390`、ENTCOBOL はさらに `ENT` を持ちます。ISO2002 は `ANS85` と `ISO2002` を持ちます。MF はすべてを持ちます。「自分の COBOL 環境専用に開発する場合はどの機能も使える」（Net Express 4.0 の lrfrnt）からで、枠のものは何も報告しません。`FLAG"ANS74"` は枠のものをすべて報告します。枠のないものは 1974 年の規格のものだからです。FLAG のページが挙げる `FLAG"BS2000"`、`"MVS"`、`"SAA"`（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR39、両版同じ）は何も報告しません。これらを表す記号がなく、何にフラグを付けるかもマニュアルにないからです。そのため `UNEQUAL` は MF 以外のすべてで、`CALL` の `BY VALUE` は ANS85 と ISO2002 で、`SET ... TO FALSE` は ANS85、COBOL370、OS390 で報告されます。文法の各マークには枠のアイコン、またはページ上のアイコンだけの行のアイコンがあります。いくつかはほかの版で見つかりました（インライン `PERFORM` は Object COBOL 4.1 で枠付き、`END-UNSTRING` は HRLHLHPDFC0B の構文図）。4 つのマークにはアイコンがなく、それが付いたものはこれらでは報告しません。データ記述項の `VOLATILE` と `INITIALIZE ONLY`（どの版でも枠がない）、`END-DELETE`（2 つのマーク。規則の 1 つだけにアイコン `ANS85` がある）です。調べたのは Enterprise Developer と Visual COBOL 3.0 から 11.0、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1 です。文法にそれだけの部分がなかった枠にも、今は枠のアイコン付きで自分の部分があります。`COPY` でコピーブックやライブラリーを指定する定数（`OSVS`、`VSC2`、`XOPEN`、`MF`）と `SUPPRESS`（`OSVS`、`VSC2`、`MF`）、`BLANK WHEN` の `ZEROS` と `ZEROES`（GUID-BAE7479C、HRLHLHPDF404）、`DEPENDING` があって下限のない `OCCURS` と、繰り返した `INDEXED BY`、`COMP-5` と `COMPUTATIONAL-5`（GUID-2A637728）、`GOBACK`（HRLHLHPDF912IMG。14 の版で同じ画像。`GIVING` は `MF` だけ）、手続き部や節の最初の段落より前の文（`ISO2002` も）、すべての単位の `ID` 見出し（HRLHLHPDFX01）、`ACCEPT ... FROM` と `DISPLAY ... UPON` の後で呼び名の代わりに書いた機能名です。最後のものは `SPECIAL-NAMES` が定義しない名前のことで、文法は両方を同じ名前として受け取るので、プログラムのほかの部分から判断します（`OSVS`、`VSC2`、`MF`）。どれも `OSVS`、`VSC2`、`MF` を持つので、ANS85 と ISO2002 で報告し、最初の段落より前の文は ANS85 だけで報告します。`COMP` と `COMPUTATIONAL` は `COMP-5` と同じ枠にありますが、1974 年と 1985 年の規格にあるので、その枠は誤りとみなしてマークを付けません。手続き部の見出しの `RETURNING` にもマークがありません。その枠（GUID-429DB6B2。それがある 18 の版すべてで同じ画像）のアイコンは `RM`、`ENTCOBOL`、`VSC2`、`OSVS`、`OS390`、`MVS` と読め、凡例のアイコンではないからです。構成節、`SOURCE-COMPUTER`、`OBJECT-COMPUTER` やその記述項の省略は `ANS85` `OSVS` の枠（GUID-D063F048、HRLHLHPDF203IMG、HRLHLHDEBU01IMG）、`IF` の条件の後の `THEN` は `OSVS` `ANS85` の枠（GUID-49AC93D0）です。どの方言にも `ANS85` があるので、これらを報告するのは `FLAG"ANS74"` だけです。手続き名のない、`ALTER` を待つ `GO TO` も同じで、その枠は `ANS85`、`OSVS`、`VSC2`、`COB370`、`ENT` です（HRLHLHPDF913IMG）。1974 年の規格にもこの形はありますが、FLAG は枠に従い、表記ではその規格にないものがすべて枠に入ります。`reference/micro-focus/boxes/boxes.all.tsv` の 953 行のうち、`marked.tsv` の 586 行がすべての枠で、残りの 367 行は構文でない図 13 枚と、枠のない図 353 枚（354 行）です。2026-12-17 にすべて見直しました。そこでマークのなかった 48 の枠のうち、上の三つには今はマークがあり、ほかはそれ以前に付いたか、この節でいらないと書いたものです。`DECLARATIVES` の後で節に入っていない文と段落は `ISO2002`、`OSVS`、`VSC2`、`MF` です（HRLHLHPDF601）。そのため ANS85 で、`END DECLARATIVES` の終止符の位置で報告します。見出しのない宣言節は `OSVS` と `VSC2` です（HRLHLHRWRI23）。Micro Focus はどの機能も使えるので受け付け、ANS85 と ISO2002 で `USE` の前の終止符の位置で報告します。下のプログラムのほかの部分からわかるものも、それぞれの枠のアイコンによってこれらで報告します。添え字としての算術式（`ISO2002`、`MF`。`ISO2002` だけを持つ `REPOSITORY` 段落がなければ、かっこ付きの名前は表）、指標名の後のデータ名（`MF`）、`READ`（`ISO2002`、`MF`）と `START`（`MF`）の分割キー、`CALL` の手続きポインター（`MF`、`COB370`）、順ファイルの `NOT INVALID KEY` と `END-WRITE`（`MF`）、行順ファイル（`MF`、`XOPEN`）、相対ファイルと索引ファイルの `RECORDING MODE`（`MF`）、整列ファイルの `EXTERNAL`、`DYNAMIC`、`FILE STATUS`（`MF`）、報告書ファイルの `RECORDING MODE`、`DATA RECORDS`、`LABEL` のデータ名（`OSVS`、`OSVS` と `MF`、`OSVS`）です。すでに報告した構文の中にあるものは繰り返しません。データ名の相対添え字は `ANS85`（GUID-651DDF89）で、どれにもあります。プログラムやほかの単位の `ID`（`IDENTIFICATION` の代わり）は ANS85 と ISO2002 だけで報告します。その枠には `OSVS`、`VSC2`、`MF` があります（HRLHLHPDZ113IMG、GUID-B2F1DD02、HRLHLHPDFX01）。`ACCEPT ... FROM` の後の `COMMAND-LINE`、`ARGUMENT-NUMBER`、`ARGUMENT-VALUE` は OSVS、DOSVS、VSC2 で報告し、アイコンは `MF` と `XOPEN` です。そこの機能名の枠には `OSVS`、`VSC2`、`MF` がありますが、これらの名前は OS/VS COBOL と VS COBOL II の機能名の表になく（HRLHLHPDF205）、それらの規則には `MF` と `XOPEN` があります（HRLHLHPDF801）。`DISPLAY ... UPON` の後の `ARGUMENT-NUMBER`、`COMMAND-LINE`、`ENVIRONMENT-NAME`、`ENVIRONMENT-VALUE` も同じで、規則には `MF`、または `MF` と `XOPEN` があります（HRLHLHPDF80D）。ファイル記述項の `THREAD-LOCAL` は `MF` です。句のページ（HRLHLHPDF40O）、書き方 3、規則がそうなっているからで、書き方 1 の構文図だけが `ANS85` です（どの版でも同じ画像）。Micro Focus は `OSVS`、`DOSVS`、`VSC2` のもとで、枠（レコードキーの後）にない位置の `PASSWORD` も受け付けます。そこでは注記になるからです（HRLHLHPDF209）。`FLAG"SAA"`、`"MVS"`、`"BS2000"` にはアイコンがなく、`FLAG"XOPEN"` はどのマニュアルにもないので、これらを `FLAGAS"S"` または `"E"` と使うと拒否されます。`FLAGSTD` は 1985 年の規格の指定したレベルとオプション モジュールにない構文を、`O` があれば廃止された言語要素も報告します（HRCDRHCDIR3E）。その報告がエラーでない限り何も変えません。`NOFLAGAS` とともにこれを設定する `DIALECT"ANS85"` がそうです。`FLAGAS"S"` または `"E"` と高水準サブセット `FLAGSTD"H"` では、規格そのものから取ったマーク（ANSI X3.23-1985 の各モジュールの要素表と付録 C の廃止要素の一覧）により、`R` がなければ報告書作成機能を、`D1` がなければデバッグ モジュールを、`D2` がなければその水準 2 の `USE FOR DEBUGGING ON ALL REFERENCES OF` を、`S1` がなければセグメント番号を、`S2` がなければ `SEGMENT-LIMIT` を、`O` があれば廃止要素（`AUTHOR` から `SECURITY` までの段落、`MEMORY SIZE`、`RERUN`、`MULTIPLE FILE TAPE`、`LABEL RECORDS`、`VALUE OF`、`DATA RECORDS`、`ALTER`、`ENTER`、手続き名のない `GO TO`、`REVERSED`、定数付きの `STOP`、およびセグメント化モジュールとデバッグ モジュール）を、そして規格にない構文、すなわちマニュアルが ANS85 のアイコンなしで囲む構文（最初の段落より前の文やソース中の二つ目のプログラムなど）を報告します。Micro Focus はレベル 12 まで通信モジュールを持ちます（[communication.md](communication.md) を参照）。`C1` がなければその要素を、`C2` がなければ `ENABLE`、`DISABLE`、`PURGE`、`RECEIVE SEGMENT` などの水準 2 の要素を、`O` があれば `ENABLE` と `DISABLE` の `KEY` 指定を報告します。文法の構文でない廃止要素は報告しません：二重文字の置換、数字項目に対する `ALL` 定数、デバッグ行、`DEBUG-ITEM` です。中水準サブセット `FLAGSTD"I"` では、必須モジュールの水準 2 の要素も報告します：算術式、条件の間の `AND`、`OR`、`NOT`、符号条件、修飾、部分参照、表意定数と定数の前の `ALL`、レベル 66 と 88 の記述項、`DEPENDING` または `KEY` 付きの `OCCURS`、`ACCEPT FROM`、`COMPUTE`、`CORRESPONDING`、`DISPLAY UPON` と `WITH NO ADVANCING`、`DIVIDE REMAINDER`、`EVALUATE`、`INITIALIZE`、`INSPECT CONVERTING`、`PERFORM VARYING` と `WITH TEST`、`SEARCH`、`TRUE` にする `SET`、`STRING`、`UNSTRING`、入れ子のプログラム、`END PROGRAM`、`COMMON`、`INITIAL`、`EXTERNAL`、`GLOBAL`、一意名による `CALL`、`BY REFERENCE`、`BY CONTENT`、`ON OVERFLOW`、`ON EXCEPTION`、`CANCEL`、`OPTIONAL`、`RESERVE`、`PADDING`、`RECORD DELIMITER`、動的呼出し法、副レコードキー、`SAME RECORD AREA`、`LINAGE` と `LINAGE-COUNTER`、範囲付きの `BLOCK` と `RECORD VARYING`、`NO REWIND`、`LOCK`、`REMOVAL` 付きの `CLOSE` と `OPEN`、`OPEN EXTEND`、`READ NEXT`、`READ KEY`、`START`、複数のファイルまたは `EXTEND` に対する `USE`、呼び名または `END-OF-PAGE` 付きの `WRITE`、そして登録集名または `REPLACING` 付きの `COPY` と `REPLACE` です。複数のモジュールに属する要素、たとえば順編成・相対・索引 I-O では水準 2、整列併合では水準 1 の `RECORD VARYING` は、文字列がそのどれも含まないときだけ報告します。文法はファイルの編成を知らないからです。数や意味を制限するだけの水準 1 の規則は報告しません：3 段までの添字、`INSPECT` の各指定の作用対象が一つであること、`ACCEPT` と `DISPLAY` の転記が 1 回であること、`MOVE` の編集解除、入れ子の `REDEFINES`、`IF` 中の無条件文だけ、語の継続です。最小水準サブセット `FLAGSTD"M"` では、水準 2 の要素のほかに、そのサブセットにないモジュールだけの構文も報告します：相対 I-O と索引 I-O の `ORGANIZATION RELATIVE` と `INDEXED`、`RELATIVE KEY`、`RECORD KEY`、乱呼出し法、`DELETE`、`INVALID KEY`、整列併合の整列併合用ファイル記述項、`SAME SORT AREA`、`SORT`、`MERGE`、`RELEASE`、`RETURN`、そして原始文操作の `COPY` です。`M`、`I`、`H` のどれか一つに、各オプション モジュールの水準を高々一つと `O` を加えたものでない文字列は拒否されます。`FLAGMIG` は警告だけを出します（HRCDRHCDIR8Q）。`FLAGCD` は `FLAG` の方言と衝突する指令の設定を報告するもので、Object COBOL 4.1 と Server Express 1.0 から 4.0 SP2（レベル 12 まで）の指令の本にはありますが、Reuze 6.0d の本と Enterprise Developer、Visual COBOL 5.0 から 11.0 の目次にはありません。各レベルでどう扱うかは後で述べます。`COPY` の書き方 2 から 4 は日立と富士通の構文で、Enterprise Developer と Visual COBOL では 5.0 からあります（HRLHLHCOMP02）。どの版でも枠もアイコンもないので、`FLAG` のどの方言も報告しません。3.0 と 4.0、Net Express 3.0 から 4.0、Server Express 2.0 から 4.0、Object COBOL 4.1 には書き方 1 だけがあります。ここのマニュアルのほかに調べたもの（2026-12-17）：ウェブで "Micro Focus COPY statement PREFIXING Hitachi format 2 dialect icon" と "Micro Focus COBOL COPY DISJOINING JOINING Fujitsu syntax directive" を検索しました。見つかった microfocus.com のページはスクリプトで中身を入れるもので、ダウンロードしても何も表示されず、Wayback Machine は停止中でした。
 
@@ -979,7 +1109,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - Micro Focus の `DPC-IN-DATA`（Visual COBOL 11.0 の GUID-CBAA6E54）：`DECIMAL-POINT IS COMMA` のとき、デフォルトの `"XML"` では `XML GENERATE` が、`"JSON"` では `JSON GENERATE` が、`"ALL"` では両方が、数値の小数点をコンマで書きます。`NODPC-IN-DATA` ではどちらもそうしません。IBM では `JSON GENERATE` はこの句に「かかわらず」ピリオドを書き（Enterprise COBOL 6.4 の Language Reference）、`XML GENERATE` の小数のある数値は拒否したままです。
 - Micro Focus の `NOMF`（HRCDRHCDIR4E）：30 文字を超える名前は拒否されます。そのページは `LANGLEVEL"10"` 以下でデータ名を 30 文字に切り詰めるとしていますが、`NOLANGLEVEL` がどのレベルかは述べていないからです。
 - Micro Focus の `FOLD-CALL-NAME"UPPER"`（HRCDRHCDIR3F）：`CALL` と `CANCEL` が使う名前は大文字になります。`CASE` がない場合にもそうなるからです。`FOLD-CALL-NAME"LOWER"` は `CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前を小文字にします（規則 `run.program-names = "lower-case"`）。そのため、これがあるプログラムとないプログラムは、ファイル名が大文字と小文字を区別するシステムと同じく、名前で互いを見つけられません。`CASE` とともに指定された場合はどちらも拒否されます。
-- Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。ただしタブは別です：コンパイラはタブをそのタブ位置まで展開しますが（`SOURCETABSTOP`、HRCDRHCDIRCE）、それが 1 桁目を見る前かどうかはどのページにもありません。1 桁目にタブがあるプログラムは実行されず、`check` は警告します。
+- Micro Focus の `MFCOMMENT` と `NOMFCOMMENT`（HRCDRHCDIR4F）はどこにでも指定できます：そこ以降、1 桁目が `*` の行はコメント行になるか、ならないかが変わります。`SOURCEFORMAT"FREE"` は `NOMFCOMMENT` を設定します。1 桁目が空白より小さい制御文字の行もコメント行です（Visual COBOL 8.0 の HRLHLHINTR01U905 と HRLHLHCPRO01U979 の一連番号、および Net Express 3.0 から 4.0 と Server Express 2.0 の `lrintr` と `lrcpro`）。1 桁目のタブは、既定の `SOURCETABSTOP`（HRCDRHCDIRCE）によって先にタブ位置まで展開されるため、その行はプログラムテキストで、そのタブ位置から始まります。`NO-SOURCETABSTOP` のときは、タブは空白より小さい 1 文字のままで、その行はコメント行です。この順序をそのまま述べたページはありません。根拠は間接的です：Upgrading to Visual COBOL for Visual Studio 10.0 の「Building the project」（Upgrading_to_VC_for_VS_100.pdf の 15 ページ。Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0 の 148～149 ページにも同じ文があり、HTML ページは GUID-66D06BD6）によると、COBOL のタブは 8 文字、IDE のタブは 4 文字なので、コード行が 8 桁目ではなく一連番号領域と標識領域（1～7 桁目）から始まることがあり、`SOURCETABSTOP(n)` でそれを直せます。n はコンパイル時にタブを展開する空白文字数です。つまり領域はタブを展開した後で決まります。Visual COBOL 3.0 for Eclipse 日本語版の GUID-52F3D647 も同じ内容です。Net Express 5.1 WP1 の `rhcdirce`（「チェッカーで解析されるとき」）も同じだと報告されていますが、reference/ にはありません。調べたがこの順序について記述がなかったもの：HRLHLHINTR01U903、U904、U906、U907、U008、U999、HRLHLHCPRO01U065、U066、U070、U981、U989、`MFCOMMENT`、`SEQCHK`（HRCDRHCDIR5W）、`RESEQ`（HRCDRHCDIR5O）、`SOURCEFORMAT`（HRCDRHCDIR63）、Server Express 4.0 SP2 の互換性ガイド。ほかの方言は変わりません（テスト `control_characters_by_sequence_numbers`）。
 - Micro Focus の `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は、`$SET` にあってもソースの外から来ても、その位置から予約語を変更します（Visual COBOL 11.0 の HRCDRHCDIR12、13、4C、50、5L、および Server Express 2.0 の `cyadir.htm`）。`ADDRSV "w" ...` は 1 つ以上の語を予約します；`REMOVE "w" ...` はそれらを一覧から外し、名前として使えるようにします。`ADDSYN "r" = "w"` は予約されていない語を予約語 `r` の代わりにします；`OVERRIDE` は 1 組以上についてそうし、その後 `r` は予約語ではなくなります；`MAKESYN "r1" = "r2"` は予約語 `r2` を `r1` の代わりにします。`=` の前後には空白が必要です。予約語でない語には別名を付けられず、予約語を `ADDSYN` や `OVERRIDE` の新しい語にすることもできません；そのような指令は誤りです。これらはコンパイラと比べてはいません。規則の `[names.words]` は Micro Focus にも使えます。
 
 - **効果がない**のは、リスト、メッセージ、速度、プログラムのリンク方法に関するもので、たとえば `LIST`、`MAP`、`OPT` です。これらは [options.rs](../../crates/cobaltite-rules/src/options.rs) の一覧にあります。既定値だけがこちらの動作と一致するもの、たとえば Micro Focus の `NATIVE"ASCII"` もそこにあります。Micro Focus では、これらは `DIALECT"MF"` の設定（HRCDRHCDIRB7）と、Visual COBOL 11.0 のマニュアルにおけるほかの各指令のページに書かれた既定値（`TERMPAGE` や `LITVAL-SIZE"4"` など）です。ただし、それが別の設定に依存しない場合に限ります。
@@ -1052,6 +1182,29 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 
 定数の名前は空白を保ちます。コンパイラが引用符で囲むためです（BKFHFHNAMES004）。データ項目の値が空白を含み、引用符で囲まれていないときは、ファイルを開くときに拒否します。BKFHFHNAMES005 は、Windows ではそのような名前を引用符で囲む必要があるとし、11.0 以前のどのページも、囲まないときに何になるかを述べていないためです（調べたもの：BKFHFHNAMES002、BKFHFHNAMES005、HRRTRHRTCF11 `filename_quote_char`、Server Express 4.0 SP2 の cyaenv、そして HRCLRHCALL0A。後者では名前は最初の空白で終わりますが、それはプログラム名です）。UNIX でも値を引用符で囲めます。引用符があるのは BKFHFHNAMES005 の Windows の例だけですが、HRRTRHRTCF11 はプラットフォームを示しておらず、以前はその例だけを根拠に拒否していました。`cobaltite-runtime` のテスト `filename_mapping_of_micro_focus` と `quotes_and_escapes_of_the_configuration` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。Java は構成を読まないので（下記）、デフォルトの引用符を使います。
 
+### Micro Focus のデバイス名
+
+`device_name_detection` が TRUE（デフォルト、HRRTRHRTCF1S）のとき、ファイル名マッピングの後の名前がデバイス名であるファイルは、そのデバイス上で開かれます。名前は静的、動的、外部のどの割り当てから来てもかまいません（BKFHFHNAMES011）。どの名前が、どのプラットフォームで：
+
+| 名前 | UNIX | Windows | 何か |
+| --- | --- | --- | --- |
+| `:CI:`、`stdin` | ✔ | ✔ | 標準入力。`ACCEPT` もこれを読む |
+| `:CI`、`RDR` | 拒否 | ✔ | 同上 |
+| `:CO:`、`stdout` | ✔ | ✔ | 標準出力。`DISPLAY` もこれに書く |
+| `:CO` | 拒否 | ✔ | 同上 |
+| `:CE:`、`stderr` | ✔ | ✔ | 標準エラー。`DISPLAY UPON SYSERR` もこれに書く |
+| `ERR`、`ERR:` | 拒否 | ✔ | 同上 |
+| `CON`、`CON:` | 拒否 | ✔ | コンソール：`OPEN INPUT` では標準入力、`OUTPUT` と `EXTEND` では標準出力 |
+| `NUL`、`:BB` | 拒否 | ✔ | 書いたものは捨てられる |
+| `LPT1`、`LPT2` | ファイル | 拒否 | プリンター |
+| `PRN`、`LST`、`LPT`、`:LP`、`LPT3` 以降 | 拒否 | 拒否 | プリンター |
+| `COM1`、`COM2` 以降、`AUX` | 拒否 | 拒否 | 通信ポート |
+| `PUN` | 拒否 | 拒否 | 標準補助ストリーム |
+
+UNIX ではデバイスは Server Express 4.0 SP2 のもので、大文字と小文字は書かれたとおりです（prdevc の 15.2.1）。`PRINTER` と `PRINTER-1` が割り当てられる `LPT1` と `LPT2` は、カレント ディレクトリのファイルです（prdevc の 15.2.3、BKCGCGRMCIS002F004）。HRRTRHRTCF1S（プラットフォームを挙げていない）と BKFHFHNAMES011 のほかの名前、およびこの 6 つの名前のほかの大文字小文字の書き方は、UNIX ではどちらが正しいかを述べるページがないので拒否します。Windows では、名前は Object COBOL 4.1 の 32 ビット ランタイム システムのもの（prdevc の表 14-1）と HRRTRHRTCF1S のもので、大文字と小文字を区別しません。BKFHFHNAMES011 と HHFLCHNAME05 が `con` と `lpt1:` を割り当てているためです。`CON`、`PRN`、`LPT1` から `LPT3`、`COM1`、`COM2` の後にはコロンを付けられ（BKFHFHNAMES011）、`ERR` も同様です（表 14-1）。プリンターとポートは、何がどう印刷または送信されるかを述べるページがないので拒否します。プラットフォームが分からないときは、両方で同じでない名前は拒否します。
+
+デバイス上に置けるのは順ファイルと行順ファイルだけです（Object COBOL 4.1 prdevc の 16.2.2）。相対ファイルと索引ファイルは拒否し、レコード長が可変の順ファイルも、そのヘッダーがそこで読み書きされるかを述べるページがないので拒否します。デバイスの `OPEN I-O`、標準出力・標準エラー・`NUL` の読み取り、標準入力への書き込みは、何をするかを述べるページがないので拒否します。レコードは `ACCEPT` が読む入力から読みます。行順ファイルは 1 行ずつ、ほかのファイルは最も長いレコードのバイト数ずつ読むので、`ACCEPT` はその後に来るものを受け取ります。書いたものは `DISPLAY` が書く先に、その順序どおりに出ます。`SORT` と `MERGE` の `USING` と `GIVING` も同じように読み書きします。`device_name_detection` が FALSE のときは、これらの名前はファイル名です。JVM COBOL はデフォルトで Micro Focus のファイル ハンドラーを使い（GUID-531C23B5）、そこには `LPT2` 以降のデバイスがありません（BKDNDNMIGRS006）。`device_name_detection` はネイティブ COBOL のチューナーなので、Java はデフォルトと同じくこれらの名前をデバイスとして扱います。`cobaltite-runtime` のテスト `device_names_of_micro_focus` と `files_on_devices`、`cobaltite-interp` の `devices_of_micro_focus` と `device_name_detection`、`cobaltite-java` の `devices`、およびコンパイルしたプログラムの `devices-mf` がこれを確かめています。
+
 ### Micro Focus の実行時構成
 
 実行時構成ファイルは、実行の開始時、最初の文の前に、規則 `run.configuration = "micro-focus"` によって読みます（Enterprise Developer 11.0 の HRRTRHRTCF01）。COBCONFIG がファイルを示します。COBCONFIG がなければ、UNIX では `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 の cyconf の 14.2）、Windows では `$COBDIR\cobopt.cfg`（Net Express 3.1 の fhname の 3.5.3）です。プラットフォームがわからないときは、そのどちらかがある場合だけ実行を拒否します。ファイルがないことはエラーではありません（HRRTRHRTCF01）。各行は HRRTRHRTCF01S001 のとおりです：`set tuner=value`、`setenv name value`、`#` のコメントと空行で、1 行は 80 文字までです。0 で始まる数は 8 進数、`0x` で始まる数は 16 進数です（cyconf の 14.3）。誤った行や、チューナーの範囲外の値は、COBRT079 と同じく実行を止めます（HRERRHRERR1T）。ただし、それより前に `cobconfig_error_report` を FALSE にしていれば、その行は飛ばします（HRRTRHRTCF04）。チューナーでない名前は報告しません（cyconf の 14.4）。大文字小文字の異なるチューナーは、大文字小文字を区別するかをどのページも述べていないので拒否します。`setenv` は UNIX で、環境より優先して、その実行の変数を設定します（HRRTRHRTCF01）。Windows とプラットフォームがわからないときは拒否します。
@@ -1061,13 +1214,19 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | チューナー | ページ | 働き |
 | --- | --- | --- |
 | `cobconfig_error_report` | HRRTRHRTCF04 | FALSE：その後の誤った行を飛ばす |
+| `command_line_accept` | HRRTRHRTCF0R | TRUE：最初の ACCEPT は ACCEPT FROM COMMAND-LINE と同じく働き、標準入力上の行順ファイルの最初の READ はコマンド ラインを受け取る。その後のものは入力を読む（Micro Focus COBOL for UNIX の Passing the Command Line、MPE/iX 5.0）。ページの間で食い違うものは拒否する：ACCEPT が取った後の別のプログラムの ACCEPT や READ、READ が取った後の ACCEPT や別のファイルまたは別のオープンの READ、英数字でない項目への最初の ACCEPT、行順でないファイルの最初の READ |
 | `current_year`、`current_month`、`current_day` | HRRTRHRTCF0V、HRRTRHRTCF0U、HRRTRHRTCF0T | `ACCEPT` と関数が得る日付。設定しない部分はコンピューターのまま |
 | `current_hour`、`current_minute`、`current_second` | HRRTRHRTCF1A、HRRTRHRTCF1B、HRRTRHRTCF1C | 時刻について同じ |
 | `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日付または時刻は設定した値から時計のように進む |
+| `device_name_detection` | HRRTRHRTCF1S | デフォルトの TRUE：デバイス名はデバイス（上のデバイス名を参照）。FALSE：ファイル名 |
 | `environment_mapper` | HRRTRHRTCF06 | 上の外部ファイル マッパー。Windows だけ |
 | `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上のファイル名の引用符とエスケープ文字 |
 
-日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。ほかの 41 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
+日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。
+
+`mainframe_floating_point`（HRRTRHRTCF1I、デフォルトは FALSE、ネイティブ COBOL だけ）と、それより優先される環境変数 `MAINFRAME_FLOATING_POINT`（「環境変数の設定はチューナーの設定よりも優先されます」、HCOMCMFLTPRUNNING）は、COMP-1 と COMP-2 の形式を決めます。`true` なら IBM 16 進数形式、それ以外の値なら IEEE です（「「true」以外に設定した場合は、「false」に設定した場合と同じ効果があります」、HCOMCMFLTPS006、HCOMCMFLTPS007。Server Express 4.0 SP2 の cyaenv）。Micro Focus の規則が与えるのは IEEE なので（デフォルトの NONATIVE-FLOATING-POINT、HRCDRHCDIRBD）、チューナーの FALSE と `true` 以外の変数の値は受け付けます。構成ファイルの `setenv` は環境より優先されます。16 進数形式は実行の開始時に拒否します。変数が `true` のとき、または変数が設定されずチューナーが TRUE のときです。ページはその範囲（HCOMCMFLTPS010）と、結果が「IBMメインフレームと互換性のある」こと（cyaenv）を述べますが、実行がそれでどう計算するかも、そのデータ項目を DISPLAY すると何が表示されるかも述べていません。ここでは形式はプログラムを下げるときに決まります。`TRUE`、`True` など `true` の別の書き方は、それが `true` とみなされるかをページが述べていないので拒否します。JVM COBOL では MAINFRAME-FLOATING-POINT 指令が形式を決めます（GUID-1A961A27）。2026-12-19 に確認したもの：HRRTRHRTCF1I、HRCDRHCDIRBD、GUID-1A961A27、HRENRHENVV01、BKCYCYAENV、HCOMCMFLPT、HCOMCMFLTPUSING、HCOMCMFLTPS002、HCOMCMFLTPRUNNING、HCOMCMFLTPEVAR、HCOMCMFLTPS005 から HCOMCMFLTPS008、HCOMCMFLTPS010（Enterprise Developer 11.0）、Server Express 4.0 SP2 の cyaenv。
+
+ほかの 38 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
 
 | チューナー | ページ | 実行の結果が変わらない理由 |
 | --- | --- | --- |
@@ -1078,7 +1237,6 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `lock_mode`、`printer_redirection` | HRRTRHRTCF0C、HRRTRHRTCF0E | ほかのプロセスのためにファイルにロックを置く方法（FILEMAXSIZE=4 のときだけ）、印刷行が Windows の印刷スプーラーを通るかどうか |
 | `keisen_white`、`dbcs_text_enable_clip` | GUID-16C13212、GUID-348A29A9 | Windows の GUI ウィンドウでの色とピクセル |
 | `mfpm_access_cancelled_data`、`mfpm_external_data31`、`entry_point_mapper_alias_exists_error`、`entry_point_mapper_search_order` | HRRTRHRTCF1J、HRRTRHRTCF1K、HRRTRHRTCF1P、HRRTRHRTCF1F | AMODE プログラム（AMODE 指令はここでは拒否）か、下で拒否するエントリ ポイント マッパーのときだけ意味を持つ |
-| `device_name_detection` | HRRTRHRTCF1S | FALSE：`NUL` や `LPT1` などの名前はファイルで、ここと同じ。デフォルトの TRUE はそれらをデバイスにしますが、これは実装していません |
 
 `core_on_error` は 0 と 3、Windows では 131 も受け付けます。1、2、129、130 ではコア ファイルの後でファイルを閉じずにプロセスが終わり、ページは「データ ファイルが破損されることがあります」と言うだけで、どうなるかを述べていません。129 から 131 は Windows だけです（HRRTRHRTCF0M）。次のチューナーはデフォルト値だけを受け付けます：
 
@@ -1087,12 +1245,10 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `acu_library` | GUID-DD639017 | そのとき aculibs が F-ERRNO などの外部項目に入れる値は filesys.def とファイル システムによるもので、どのページにもない |
 | `ansi_input_mode` | HRRTRHRTCF03 | ANSI と OEM の文字セットにどの文字があるかは Windows のコード ページによるが、ページはそれを挙げていない |
 | `arguments_are_initial` | HRRTRHRTCF0P | トリガー（`run`、`cobrun`）による実行と実行可能ファイルによる実行を区別するが、ここの実行はどちらでもない |
-| `command_line_accept` | HRRTRHRTCF0R | 最初の ACCEPT がコマンド ラインのどのテキストを受け取るか、STDIN からのレコードの READ がそれをどう受け取るかを、ページは述べていない |
 | `command_line_linkage` | HRRTRHRTCF05 | リンクされた実行可能ファイルでだけ働く。COMMAND-LINE-LINKAGE 指令は実装済み。デフォルトは Windows では FALSE、UNIX では TRUE なので、プラットフォームがわからないときは拒否 |
 | `entry_point_mapper` | HRRTRHRTCF1E | マップする名前がどこから来るかを、ページは述べていない |
 | `error_on_duplicate_entry_point` | HRRTRHRTCF1T | RTS 119 はプログラムのロード時に起きるが、それがいつかをページは述べていない |
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE はプロセス内で二度開いたファイルの共有とロックをオペレーティング システムに任せるが、ページはそれを述べていない |
-| `mainframe_floating_point` | HRRTRHRTCF1I | COMP-1 と COMP-2 はプログラムを下げるときに規則で二進か十六進に決まり、チューナーより優先される環境変数 MAINFRAME_FLOATING_POINT もまだ読んでいない |
 | `screen_cols`、`screen_lines` | HRRTRHRTCF0F、HRRTRHRTCF0G | 画面は端末の画面か入力の記述の画面。0 が何か、コンソールがその大きさにできないときどうなるかを、ページは述べていない。デフォルトは書ける値ではないので、どの値も拒否 |
 | `strict_file_locking` | GUID-0DC41FD2 | FALSE が戻す以前のロックと共有は述べられていない |
 

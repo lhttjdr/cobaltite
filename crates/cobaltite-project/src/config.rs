@@ -131,9 +131,19 @@ pub struct Copybooks {
     pub expand: bool,
     /// Folders, searched in this order (after that of the program).
     pub paths: Vec<String>,
-    pub extensions: Vec<String>,
+    /// The extensions of copybooks; not set for [`cobaltite_api::DEFAULT_COPYBOOK_EXTENSIONS`].
+    /// Only a list which is set is that of `-ext` of GnuCOBOL, which it tries first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extensions: Option<Vec<String>>,
     /// Characters allowed in COBOL words in copybooks, besides the usual ones.
     pub extra_word_characters: String,
+}
+
+impl Copybooks {
+    /// The extensions which are set, else [`cobaltite_api::DEFAULT_COPYBOOK_EXTENSIONS`].
+    pub fn extensions_or_default(&self) -> Vec<String> {
+        self.extensions.clone().unwrap_or_else(|| cobaltite_api::DEFAULT_COPYBOOK_EXTENSIONS.map(String::from).to_vec())
+    }
 }
 
 impl Default for Copybooks {
@@ -141,7 +151,7 @@ impl Default for Copybooks {
         Copybooks {
             expand: true,
             paths: Vec::new(),
-            extensions: ParserSettings::default().copybook_extensions,
+            extensions: None,
             extra_word_characters: String::new(),
         }
     }
@@ -297,9 +307,16 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
     let write = |c: &Config| toml_edit::ser::to_document(c).map_err(|e| ConfigError::new(e.to_string()));
     let (before, after) = (write(&old)?, write(config)?);
     for section in ["project", "source", "copybooks", "parser", "cics"] {
+        // By key, as one which is not set (`None`) is not there.
         let was = values(&before, section);
-        for (i, (key, new)) in values(&after, section).into_iter().enumerate() {
-            if same(&was[i].1, &new) {
+        let now = values(&after, section);
+        for (key, _) in was.iter().filter(|(k, _)| !now.iter().any(|(n, _)| n == k)) {
+            if let Some(here) = doc.get_mut(section).and_then(Item::as_table_like_mut) {
+                here.remove(key);
+            }
+        }
+        for (key, new) in now {
+            if was.iter().any(|(k, v)| *k == key && same(v, &new)) {
                 continue;
             }
             let here = doc.entry(section).or_insert_with(|| Item::Table(Table::new()));

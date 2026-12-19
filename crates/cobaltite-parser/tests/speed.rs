@@ -8,7 +8,7 @@ mod made_up_sql;
 use std::rc::Rc;
 
 use cobaltite_core::grammar::Grammars;
-use cobaltite_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat};
+use cobaltite_parser::{CobolParser, Dialect, Directives, ParseResults, ParserConfig, SourceFormat};
 use made_up_sql::generate_unterminated;
 
 fn parse(grammars: &Rc<Grammars>, text: &str) -> ParseResults {
@@ -63,11 +63,11 @@ fn remark_on_end_exec_cut_at_column_72() {
     assert_eq!(said.len(), 1, "{said:?}");
     assert!(said[0].contains("line 7: END-EXEC goes on past column 72 (on 2 lines in all)"), "{said:?}");
     assert!(said[0].contains("so the statement has no end; 3 lines of program text have text past column 72."), "{said:?}");
-    assert!(said[0].ends_with("tell Cobaltite so: --format VARIABLE, format = \"variable\" in [source] of a cobaltite.toml, or $SET SOURCEFORMAT\"VARIABLE\" at the start of the source."), "{said:?}");
+    assert!(said[0].ends_with("tell Cobaltite so: --format VARIABLE, format = \"variable\" in [source] of a cobaltite.toml, or SOURCEFORMAT\"VARIABLE\" as a directive of Micro Focus: $SET at the start of the source, --directives, directives in [source] of a cobaltite.toml, or cobol.dir."), "{said:?}");
 
-    // Two of the ways it names work here: the statements end, and there is no remark (the third,
-    // `format` of a project, in the tests of the command line). SOURCEFORMAT in the directives
-    // from outside the source does not change how it is read, so it is not named.
+    // Two of the ways it names work here: the statements end, and there is no remark. `format` of a
+    // project is in the tests of the command line, the directives from outside the source in
+    // `source_format_from_outside_the_source`.
     let text = program(&[&cut, &id, &past]);
     let variable = ParserConfig { format: SourceFormat::VARIABLE, ..ParserConfig::default() };
     let set = format!("      $SET SOURCEFORMAT\"VARIABLE\"\n{text}");
@@ -98,4 +98,64 @@ fn place_of_a_statement_without_end_exec() {
     let error = r.errors.iter().find(|e| e.text.starts_with("Incomplete parse.")).expect("an error");
     assert_eq!(error.token.as_ref().map(|t| (place(t.start()), t.text().to_string())), Some(((13, 17), "RUN".to_string())));
     assert!(error.text.contains("Last successful match: execSQLStatement < execStatement < statement < sentence < paragraph <"), "{}", error.text);
+}
+
+/// SOURCEFORMAT in the directives of Micro Focus from outside the source sets the format it is read
+/// in (HRCDRHCDIR63: the directive can be given anywhere), in their order (GUID-BC811861 of Visual
+/// COBOL 8.0): `cobol.dir`, then `-C` of `$COBDIR/etc/cobopt` on UNIX, then the command line or a
+/// `cobaltite.toml`, then `$SET`. DIALECT"ENTCOBOL" sets FIXED (HRCDRHCDIR63).
+#[test]
+fn source_format_from_outside_the_source() {
+    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let folder = std::env::temp_dir().join(format!("cobaltite-sourceformat-{}", std::process::id()));
+    let (current, cobdir) = (folder.join("current"), folder.join("cobdir"));
+    std::fs::create_dir_all(&current).unwrap();
+    std::fs::create_dir_all(cobdir.join("etc")).unwrap();
+    let cut = format!("{:<70}END-EXEC", "           EXEC SQL DELETE FROM CUSTOMER WHERE ID = 1");
+    let text = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CUT.\n       PROCEDURE DIVISION.\n{cut}\n           STOP RUN.\n");
+    // Whether the END-EXEC was cut, and so the program not understood.
+    let is_cut = |cobol_dir: Option<&str>, cobopt: Option<&str>, lines: &[&str], set: &str| -> bool {
+        let file = |path: std::path::PathBuf, text: Option<&str>| match text {
+            Some(text) => std::fs::write(path, text).unwrap(),
+            None => drop(std::fs::remove_file(path)),
+        };
+        file(current.join("cobol.dir"), cobol_dir);
+        file(cobdir.join("etc").join("cobopt"), cobopt);
+        let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+        let directives = Directives::gather(&current, Some(&cobdir), &lines).unwrap();
+        let dialect = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
+        let config = ParserConfig { dialect, ..ParserConfig::default() };
+        let r = CobolParser::with_grammars(config, grammars.clone()).unwrap().parse_text(None, &format!("{set}{text}"));
+        let remark = r.warnings.iter().any(|w| w.to_string().contains("END-EXEC goes on past column 72"));
+        assert_eq!(remark, !r.valid, "{:?} {:?}", r.errors, r.warnings);
+        remark
+    };
+    let variable = "SOURCEFORMAT\"VARIABLE\"";
+    assert!(is_cut(None, None, &[], ""));
+    assert!(!is_cut(None, None, &[variable], ""));
+    assert!(!is_cut(None, None, &["SOURCEFORMAT(variable)"], ""));
+    assert!(!is_cut(Some("SOURCEFORMAT\"VARIABLE\"\n"), None, &[], ""));
+    // The command line comes after cobol.dir.
+    assert!(is_cut(Some("SOURCEFORMAT\"VARIABLE\"\n"), None, &["SOURCEFORMAT\"FIXED\""], ""));
+    assert!(!is_cut(Some("SOURCEFORMAT\"FIXED\"\n"), None, &[variable], ""));
+    // DIALECT"ENTCOBOL" sets FIXED, where it is.
+    assert!(is_cut(None, None, &[&format!("{variable} DIALECT\"ENTCOBOL\"")], ""));
+    assert!(!is_cut(None, None, &[&format!("DIALECT\"ENTCOBOL\" {variable}")], ""));
+    // $SET comes after them all.
+    assert!(!is_cut(None, None, &["SOURCEFORMAT\"FIXED\""], "      $SET SOURCEFORMAT\"VARIABLE\"\n"));
+    // DIALECT in $SET too, where it is allowed, before the first line of COBOL code ("$SET:
+    // Initial", HRCDRHCDIR2P): that of ANS85 sets FIXED (HRCDRHCDIRB0), in its order with
+    // SOURCEFORMAT; that of ACU sets no format (GUID-04C1CFF2). Later the options refuse it.
+    assert!(is_cut(None, None, &[variable], "      $SET DIALECT\"ANS85\"\n"));
+    assert!(is_cut(None, None, &[variable], "      $SET SOURCEFORMAT\"VARIABLE\" DIALECT\"ANS85\"\n"));
+    assert!(!is_cut(None, None, &[variable], "      $SET DIALECT\"ANS85\" SOURCEFORMAT\"VARIABLE\"\n"));
+    assert!(!is_cut(None, None, &[], "      $SET DIALECT\"ANS85\" SOURCEFORMAT(VARIABLE)\n"));
+    assert!(!is_cut(None, None, &[variable], "      $SET DIALECT\"ACU\"\n"));
+    if cfg!(unix) {
+        assert!(!is_cut(None, Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &[], ""));
+        // cobopt comes after cobol.dir, and before the command line.
+        assert!(!is_cut(Some("SOURCEFORMAT\"FIXED\"\n"), Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &[], ""));
+        assert!(is_cut(None, Some("-C SOURCEFORMAT\"VARIABLE\"\n"), &["SOURCEFORMAT\"FIXED\""], ""));
+    }
+    let _ = std::fs::remove_dir_all(&folder);
 }

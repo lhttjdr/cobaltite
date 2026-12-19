@@ -118,21 +118,71 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 
 ## 仕組み
 
+#### プログラムと条件
+
 - タスクに EIB は一つです。`LINK` の後、プログラムは再び自分の `EIBCALEN` を持ちます。
 - `LINK` と `XCTL` はそれぞれ、新しい記憶域を持つプログラムを得ます。`CALL` が開始させるプログラムは、CICS なしの場合と同じく記憶域を保持します。そのプログラムも `EXEC CICS` を持つ場合、トランスレータがそれを必要とするので、最初に `DFHEIBLK` と `DFHCOMMAREA` を伴って呼び出さなければなりません。
 - プログラムが処理する条件は、`CBLPSHPOP(ON)` の場合と同じく、それが呼び出すプログラムには及びません。含まれるプログラムが、それを囲むプログラムだけが処理する条件を持つ場合は拒否します。
 - 処理されない条件は、そのアベンドでタスクを終了させます。たとえば `NOTFND` では `AEIM` です。これと `ABEND` は、そのプログラムの、またはそれを `LINK` で開始させたプログラムの `HANDLE ABEND LABEL` に行きます。COBOL 自体のエラー（数値でない数値など）は、CICS なしの場合と同じくプログラムを終了させ、そこには行きません。
-- `HANDLE ABEND PROGRAM` は、そのプログラム（ソースの中にある必要があります）を、それを発行したプログラムのレベルで、そのレベルの COMMAREA とチャネルで実行します。CICS の「How it works: Abend exit code」（dfht2c00140）と「Creating a program-level abend program or routine」（dfhp3mh）のとおりです。出口はプログラムが動く前に非活動化されるので、その中のアベンドは上のレベルの出口に行きます。その `RETURN` は上のレベルの `LINK` の後に戻り、最上位のレベルではタスクを正常に終了させます。
-- `DELAY` は待ちません：記述された時刻が進みます。`TIME` または `UNTIL` があれば、プログラミングガイドの「Expiration times」（dfhp3mq）のとおり、その時刻まで進みます。その時刻は現在時刻の前の午前 0 時より後のものですが、現在時刻の前 6 時間以内（その午前 0 時より前でも）であれば期限切れで、`DELAY` は `EXPIRED` を起こし、プログラムが処理しなければ無視されます。それより前の時刻は翌日のものです。ちょうど 6 時間前の時刻は、ページが「within the previous six hours」としか述べていないため拒否されます。
-- `START` が開始するタスクは、`transactions` がそのトランザクションのプログラムを示し、そのプログラムがソースの中にあれば、現在のタスクが終わった後に実行されます。そうでなければ、`RETURN TRANSID` と同じく書き出されるだけです。CSPG のチェーン要求もトランザクションを開始し（下の BMS を参照）、それはこれらのタスクより先です。一度に実行されるタスクは一つです。次のタスクは、`INTERVAL`、`AFTER`、`TIME`、`AT` で最も早く期限が来るもので、同時に期限が来るものの中では最初に開始されたものです。そのようなタスクをいつどの順で実行するかは API リファレンスが CICS に任せており、この順序は Cobaltite 独自の選択です。記述された時刻は、そのタスクの期限まで進みます。`TIME` と `AT` は `DELAY` と同じく扱われ、期限切れの時刻ではタスクはすぐに開始されます。
-- 各タスクは自分の EIB を持ち、`EIBTRNID` と `EIBTRMID` は `START` のものです。`EIBTASKN`、`EIBAID`、`EIBCPOSN` はわかりません。その `RETRIEVE` は `START` が渡したものを一度受け取り、その後は `ENDDATA` です。`ASSIGN STARTCODE` は `S`、`FROM` があれば `SD` です。タスクは `START` 時点のチャネルのコピーを受け取り、その場合 `RETRIEVE` と `ASSIGN STARTCODE` は拒否されます。`TERMID` があればその `RECEIVE` は次の `input` を受け取り、なければ `SEND` と `RECEIVE` は拒否されます。`SYNCPOINT ROLLBACK` は、それより前に `START PROTECT` が開始したものを取り消します。タスクの終了は同期点です。処理されないアベンドは実行全体を終わらせ、まだ残っていたタスクも実行されません。
-- `CANCEL REQID` は、`START` が開始したタスクを、その `START` がなかったかのように取り除きます。書き出されただけの `START` は、`CANCEL` も書き出すことで取り消されます。その `REQID` を持つ `START` がもうなければ `NOTFND` です。次の場合は拒否されます：`REQID` がない場合（それは `POST` のためのものです）、まだコミットされていない `START PROTECT` の場合（API リファレンスはコミット後に `CANCEL` が取り消すとしか述べていません）、同じ `REQID` を持つ `START` が複数ある場合（API リファレンスは一意であるべきとしています）。
-- `LOAD` は、記述の `load` がそのプログラムについて持つもののコピーを返し、タスクの中での次の `LOAD` は同じコピーを返します。`HOLD` がなければタスクの終了時に解放され、`HOLD` があれば次のタスクはそのときの状態のものを受け取ります。ロードされていないものの `RELEASE` は `INVREQ` で `RESP2` は 6、プログラム自身では 5 です。ソースの中のプログラムの `LOAD` は、そのロードモジュールの内容がわからないため拒否され、`ENTRY` も、その最初のビットがロードされるものの `AMODE` によるため拒否されます。
-- `READQ TS` と `READQ TD` の `SET` は、データを入れた CICS の記憶域を返します。`READQ TS` のものは次の `READQ TS` でなくなり（「valid until the next READQ TS command」）、`READQ TD` のものは一時データキューに対する次のコマンドでなくなります（「retained until another transient data command is executed」）。そのあとでそれを使うプログラムは失敗します。`LENGTH` は長さを受け取ります。`READQ TS` では必要で、`READQ TD` では拒否されます。API リファレンスが `INTO` の場合の `LENGTH` しか示していないためです。`RETRIEVE SET` は、それが指す記憶域がいつまで有効かを述べるものがないため拒否されます。CICS TS 3.1、3.2、4.1、4.2、5.2、5.5、5.6、6.x の API リファレンスの「RETRIEVE」のページは `START` のデータがいつ解放されるかしか述べておらず、3.2、4.1、4.2、5.2 のプログラミングガイド（publibfp.dhe.ibm.com の PDF SC34-6434、6818、6819、7022、7023、7158、7159、7266、7267）にもありません。Web 検索には `"RETRIEVE" "SET" CICS pointer "valid until"`、`"The minimum life of a SET buffer" CICS Transaction Server`、`"EXEC CICS RETRIEVE" SET pointer storage freed released "end of task" OR "syncpoint"` などを使いました。TXSeries 9.1 の INTO and SET のページは「the minimum life of a SET buffer varies from command to command and is documented with each command」としていますが、`RETRIEVE` には書かれていません。
-- `READ` の `SET` は、そのファイルの次の `READ` でなくなり、その `REWRITE`、`DELETE`、`UNLOCK` の後、`UPDATE` があれば `SYNCPOINT` の後にもなくなります（「valid until the next READ command for the same file or until completion of a corresponding REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET」）。`READNEXT` と `READPREV` のものは、そのブラウズで `SET` を持つ次のこれらのコマンドでなくなり、`ENDBR` や `SYNCPOINT` の後にもなくなります。`LENGTH` は長さを受け取り、必要ではありません。
-- プログラムが使えるのは、開始時に渡された現在のチャネル、自分のリンクレベルが作ったチャネル、`DFHTRANSACTION` です。リンクレベルが作ったチャネルはその終了とともになくなります。`LINK` はチャネルそのものを渡すので、呼び出したプログラムはその変更を見ます。`RETURN TRANSID` と `START` はコマンドの下にそのコンテナを書きます。文字のコンテナの CCSID は、最初の `PUT` の `FROMCCSID` か「the CCSID of the region」で、`GET` は `INTOCCSID` かリージョンの CCSID でデータを返します（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。CICS がどの CCSID の間で変換するかは「the z/OS conversion services」（dfhp3_dcprep）によりますが、それは記述にないので、変換が必要なデータは拒否されます。コードページも、その CCSID が記述にないので拒否されます。入る以上のデータを残す `BYTEOFFSET` 付きの `GET CONTAINER` は、API リファレンスが `LENGERR` かどうかを示していないため拒否されます。
-- `GETMAIN` が与えた記憶域は、`FREEMAIN` またはタスクの終了まで、取得したプログラムの後も残ります。長さは CICS と同じく 16 の倍数に切り上げられます。`INITIMG` がなければゼロが入ります（CICS は内容を定めていません）。記憶域の上限は分からないため、領域が足りないかもしれない `GETMAIN` は拒否され、すでに返された記憶域の `FREEMAIN` も拒否されます。
-- `ADDRESS CWA` は `assign` の `CWALENG` バイトを返します。最初はゼロで（システム初期設定パラメータ `WRKAREA`：「initially set to binary zeros」）、CWA は CICS がある限り存在するので、タスクから次のタスクへ保たれます。`ADDRESS TWA` は `TWALENG` バイトを返し、タスクごとに最初はゼロです（「Transaction work area (TWA)」：「initialized to binary zeroes」）。`ADDRESS TCTUA` は記述の `tctua` を返します。TCTUA に最初に何が入っているかを述べる CICS のページがないためです。`TERMID` なしに `START` が開始したタスクには TCTUA がなく、`TERMID` があれば拒否されます。記述には最初のタスクの TCTUA しかないためです。長さが 0 なら API リファレンスの「the null value, X'FF000000'」を返します。
+- `HANDLE ABEND PROGRAM` は、そのプログラム（ソースの中にある必要があります）を、それを発行したプログラムのレベルで、そのレベルの COMMAREA とチャネルで実行します。CICS の「How it works: Abend exit code」（dfht2c00140）と「Creating a program-level abend program or routine」（dfhp3mh）のとおりです。
+  - 出口はプログラムが動く前に非活動化されるので、その中のアベンドは上のレベルの出口に行きます。
+  - その `RETURN` は上のレベルの `LINK` の後に戻り、最上位のレベルではタスクを正常に終了させます。
+
+#### 時刻とタスク
+
+- `DELAY` は待ちません：記述された時刻が進みます。`TIME` または `UNTIL` があれば、プログラミングガイドの「Expiration times」（dfhp3mq）のとおり、その時刻まで進みます。
+  - その時刻は現在時刻の前の午前 0 時より後のものです。
+  - ただし現在時刻の前 6 時間以内（その午前 0 時より前でも）であれば期限切れで、`DELAY` は `EXPIRED` を起こし、プログラムが処理しなければ無視されます。
+  - それより前の時刻は翌日のものです。
+  - ちょうど 6 時間前の時刻は、ページが「within the previous six hours」としか述べていないため拒否されます。
+- `START` が開始するタスクは、`transactions` がそのトランザクションのプログラムを示し、そのプログラムがソースの中にあれば、現在のタスクが終わった後に実行されます。そうでなければ、`RETURN TRANSID` と同じく書き出されるだけです。CSPG のチェーン要求もトランザクションを開始し（下の BMS を参照）、それはこれらのタスクより先です。
+- 一度に実行されるタスクは一つです。次のタスクは、`INTERVAL`、`AFTER`、`TIME`、`AT` で最も早く期限が来るもので、同時に期限が来るものの中では最初に開始されたものです。
+  - そのようなタスクをいつどの順で実行するかは API リファレンスが CICS に任せており、この順序は Cobaltite 独自の選択です。
+  - 記述された時刻は、そのタスクの期限まで進みます。
+  - `TIME` と `AT` は `DELAY` と同じく扱われ、期限切れの時刻ではタスクはすぐに開始されます。
+- 各タスクは自分の EIB を持ち、`EIBTRNID` と `EIBTRMID` は `START` のものです。`EIBTASKN`、`EIBAID`、`EIBCPOSN` はわかりません。
+  - その `RETRIEVE` は `START` が渡したものを一度受け取り、その後は `ENDDATA` です。`ASSIGN STARTCODE` は `S`、`FROM` があれば `SD` です。
+  - タスクは `START` 時点のチャネルのコピーを受け取り、その場合 `RETRIEVE` と `ASSIGN STARTCODE` は拒否されます。
+  - `TERMID` があればその `RECEIVE` は次の `input` を受け取り、なければ `SEND` と `RECEIVE` は拒否されます。
+  - `SYNCPOINT ROLLBACK` は、それより前に `START PROTECT` が開始したものを取り消します。
+  - タスクの終了は同期点です。処理されないアベンドは実行全体を終わらせ、まだ残っていたタスクも実行されません。
+- `CANCEL REQID` は、`START` が開始したタスクを、その `START` がなかったかのように取り除きます。書き出されただけの `START` は、`CANCEL` も書き出すことで取り消されます。その `REQID` を持つ `START` がもうなければ `NOTFND` です。次の場合は拒否されます：
+  - `REQID` がない場合（それは `POST` のためのものです）
+  - まだコミットされていない `START PROTECT` の場合（API リファレンスはコミット後に `CANCEL` が取り消すとしか述べていません）
+  - 同じ `REQID` を持つ `START` が複数ある場合（API リファレンスは一意であるべきとしています）
+
+#### 記憶域とチャネル
+
+- `LOAD` は、記述の `load` がそのプログラムについて持つもののコピーを返し、タスクの中での次の `LOAD` は同じコピーを返します。
+  - `HOLD` がなければタスクの終了時に解放され、`HOLD` があれば次のタスクはそのときの状態のものを受け取ります。
+  - ロードされていないものの `RELEASE` は `INVREQ` で `RESP2` は 6、プログラム自身では 5 です。
+  - ソースの中のプログラムの `LOAD` は、そのロードモジュールの内容がわからないため拒否され、`ENTRY` も、その最初のビットがロードされるものの `AMODE` によるため拒否されます。
+- `READQ TS` と `READQ TD` の `SET` は、データを入れた CICS の記憶域を返します。それがなくなったあとでそれを使うプログラムは失敗します。
+  - `READQ TS` のものは次の `READQ TS` でなくなります（「valid until the next READQ TS command」）。
+  - `READQ TD` のものは一時データキューに対する次のコマンドでなくなります（「retained until another transient data command is executed」）。
+  - `LENGTH` は長さを受け取ります。`READQ TS` では必要で、`READQ TD` では拒否されます。API リファレンスが `INTO` の場合の `LENGTH` しか示していないためです。
+- `RETRIEVE SET` は、それが指す記憶域がいつまで有効かを述べるものがないため拒否されます。
+  - CICS TS 3.1、3.2、4.1、4.2、5.2、5.5、5.6、6.x の API リファレンスの「RETRIEVE」のページは `START` のデータがいつ解放されるかしか述べていません。
+  - 3.2、4.1、4.2、5.2 のプログラミングガイド（publibfp.dhe.ibm.com の PDF SC34-6434、6818、6819、7022、7023、7158、7159、7266、7267）にもありません。
+  - Web 検索で見つかった TXSeries 9.1 の INTO and SET のページ（[調査記録](#search-retrieve-set)）は「the minimum life of a SET buffer varies from command to command and is documented with each command」としていますが、`RETRIEVE` には書かれていません。
+- `READ` の `SET` は、そのファイルの次の `READ` でなくなり、その `REWRITE`、`DELETE`、`UNLOCK` の後、`UPDATE` があれば `SYNCPOINT` の後にもなくなります（「valid until the next READ command for the same file or until completion of a corresponding REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET」）。
+- `READNEXT` と `READPREV` の `SET` は、そのブラウズで `SET` を持つ次のこれらのコマンドでなくなり、`ENDBR` や `SYNCPOINT` の後にもなくなります。`LENGTH` は長さを受け取り、必要ではありません。
+- プログラムが使えるのは、開始時に渡された現在のチャネル、自分のリンクレベルが作ったチャネル、`DFHTRANSACTION` です。リンクレベルが作ったチャネルはその終了とともになくなります。
+  - `LINK` はチャネルそのものを渡すので、呼び出したプログラムはその変更を見ます。`RETURN TRANSID` と `START` はコマンドの下にそのコンテナを書きます。
+  - 文字のコンテナの CCSID は、最初の `PUT` の `FROMCCSID` か「the CCSID of the region」で、`GET` は `INTOCCSID` かリージョンの CCSID でデータを返します（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
+  - CICS がどの CCSID の間で変換するかは「the z/OS conversion services」（dfhp3_dcprep）によりますが、それは記述にないので、変換が必要なデータは拒否されます。コードページも、その CCSID が記述にないので拒否されます。
+  - 入る以上のデータを残す `BYTEOFFSET` 付きの `GET CONTAINER` は、API リファレンスが `LENGERR` かどうかを示していないため拒否されます。
+- `GETMAIN` が与えた記憶域は、`FREEMAIN` またはタスクの終了まで、取得したプログラムの後も残ります。
+  - 長さは CICS と同じく 16 の倍数に切り上げられます。`INITIMG` がなければゼロが入ります（CICS は内容を定めていません）。
+  - 記憶域の上限は分からないため、領域が足りないかもしれない `GETMAIN` は拒否され、すでに返された記憶域の `FREEMAIN` も拒否されます。
+- 作業域：
+  - `ADDRESS CWA` は `assign` の `CWALENG` バイトを返します。最初はゼロで（システム初期設定パラメータ `WRKAREA`：「initially set to binary zeros」）、CWA は CICS がある限り存在するので、タスクから次のタスクへ保たれます。
+  - `ADDRESS TWA` は `TWALENG` バイトを返し、タスクごとに最初はゼロです（「Transaction work area (TWA)」：「initialized to binary zeroes」）。
+  - `ADDRESS TCTUA` は記述の `tctua` を返します。TCTUA に最初に何が入っているかを述べる CICS のページがないためです。`TERMID` なしに `START` が開始したタスクには TCTUA がなく、`TERMID` があれば拒否されます。記述には最初のタスクの TCTUA しかないためです。
+  - 長さが 0 なら API リファレンスの「the null value, X'FF000000'」を返します。
+
+#### 値と文字
+
 - `RESP2` は、その条件について API リファレンスにあるものです。
 - バイトは、プログラムのほかの部分と同じく ASCII または UTF-8 であり、EBCDIC ではありません。そのためファイルはこの順序で、`DFHAID` のキーは 3270 と同じ文字ですが、バイトは異なります。`PF22` と `CLRPARTN` には ASCII のものがありません。
 - 組み込みの登録集は `DFHBMSCA` の値を持ちません。それを使うプログラムには IBM の登録集が必要です。
@@ -141,17 +191,161 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 
 `mapsets` のマップセットのマクロ DFHMSD、DFHMDI、DFHMDF は、BMS と同じように読まれます。Enterprise Developer 11.0 にはそのオペランドのページがなく、ローダー（CASXB）とコンパイラー（BMSCH、BMSCM）のメッセージしかないので、オペランドの意味は IBM の CICS TS のページによります：DFHMSD（dfhp47j）、DFHMDI（dfhp47g）、DFHMDF（dfhp473）、「Writing BMS macros」（dfhp3cf）、「Building the output screen」（dfhp3c3）。
 
-- ソースはアセンブラーの規則どおりです。ラベルは 1 桁目、その後にマクロとオペランドが 71 桁目まで続き、オペランドは引用符の外の最初の空白で終わります。72 桁目のマークは次の行の 16 桁目に続くことを示し、引用符の中のテキストは常にそこから続きます（dfhp3cf）。二重の引用符と `&` は 1 つを表します。注釈は 1 桁目に `*` があります。Micro Focus と同じく、引用符の外の小文字は大文字とし（CASXB0032）、継続行は 2 桁目から 16 桁目のどこで始まってもよく（CASXB0027）、空行は無視し（CASXB0033）、`TITLE`、`EJECT`、`SPACE`、`PRINT` も無視します（CASXB0003）。1 つのファイルにはマップセットが 1 つだけで、`DFHMSD TYPE=FINAL` で終わり（CASXB0002）、これは DFHMDI に書いてもよく（CASXB0058）、そのラベルは別のものでもかまいません（BMSCH1040W、警告のみ）。`LENGTH` より長い `INITIAL` は切り詰めます（BMSCH1083W）。DFHMSD と DFHMDI の両方に `CTRL` があれば DFHMDI のものは無視します（CASXB0049）。ほかのマクロ（`COPY` など）はエラーで、メッセージにあるエラーもエラーです：DFHMSD や DFHMDI にラベルがない、同じ名前のマップやフィールドが 2 つある、マクロの順序が違う、`POS` がマップの外にある。
+#### マップセットのソース
+
+ソースはアセンブラーの規則どおりです。
+
+- ラベルは 1 桁目、その後にマクロとオペランドが 71 桁目まで続き、オペランドは引用符の外の最初の空白で終わります。
+- 72 桁目のマークは次の行の 16 桁目に続くことを示し、引用符の中のテキストは常にそこから続きます（dfhp3cf）。
+- 二重の引用符と `&` は 1 つを表します。
+- 注釈は 1 桁目に `*` があります。
+
+Micro Focus と同じく：
+
+- 引用符の外の小文字は大文字とします（CASXB0032）。
+- 継続行は 2 桁目から 16 桁目のどこで始まってもかまいません（CASXB0027）。
+- 空行は無視し（CASXB0033）、`TITLE`、`EJECT`、`SPACE`、`PRINT` も無視します（CASXB0003）。
+- 1 つのファイルにはマップセットが 1 つだけで、`DFHMSD TYPE=FINAL` で終わり（CASXB0002）、これは DFHMDI に書いてもよく（CASXB0058）、そのラベルは別のものでもかまいません（BMSCH1040W、警告のみ）。
+- `LENGTH` より長い `INITIAL` は切り詰めます（BMSCH1083W）。
+- DFHMSD と DFHMDI の両方に `CTRL` があれば DFHMDI のものは無視します（CASXB0049）。
+
+ほかのマクロ（`COPY` など）はエラーで、メッセージにあるエラーもエラーです：
+
+- DFHMSD や DFHMDI にラベルがない
+- 同じ名前のマップやフィールドが 2 つある
+- マクロの順序が違う
+- `POS` がマップの外にある
+
+#### シンボリックマップとマップの位置
+
 - シンボリックマップは `FROM` のレコードです。12 バイトの TIOA 接頭部（Micro Focus は常に持ちます、CASXB0035）、その後ラベルのある各フィールドとその各 `OCCURS` について、長さ（2 バイト）、属性バイトまたはフラグバイト、`DSATTS` の拡張属性（Micro Focus の順序 C、P、H、V、U、M、T、GUID-F62B3657）、`LENGTH` または `PICIN` と `PICOUT` の長さのデータです。長さの違うレコードはエラーです。
-- マップは `LINE` と `COLUMN` に置かれ、`JUSTIFY=RIGHT` では右端から数え、`JUSTIFY=BOTTOM` では最下部に置かれます（dfhp47g）。それらがなければ 1 行目の 1 桁目です。IBM のページにはそう書かれていませんが、IBM Rational Developer の BMS マップエディターは `COLUMN=1` をデフォルトとして書き、z390 の zCICS も `LINE=1` と `COLUMN=1` とします。`JUSTIFY=LEFT` がデフォルトです（dfhp332）。`POS` はマップ内の属性バイトの位置で、データはその後です。行の終わりを越えるフィールドは次の行に続きます。
-- 画面に書かれるものは dfhp3c3 のとおりです。`ERASE` がなければ画面はそれまでの内容を保ちます。タスクの開始時には消去されています。`ERASEAUP` は保護されていないフィールドをヌルにし、`FRSET`（またはコマンドに書き込み制御文字のオプションがないときの `CTRL=FRSET`）は変更データタグをオフにします。各フィールドの属性バイトは、X'00'、X'80'、X'02'、X'82' でなければプログラムのものです。そうでなければ（`DATAONLY` でないかぎり）`ATTRB` のもので、なければ `ASKIP,NORM` です。データは、最初のバイトがヌルでなければプログラムのものです。そうでなければ（`DATAONLY` でないかぎり）`INITIAL` か `XINIT` を `LENGTH` までヌルで埋めたものです。ラベルのないフィールドは `DATAONLY` がないときだけ送られます。`MAPONLY` はマップだけを送ります。プログラムの属性バイトは、`DFHAID` の文字と同じく、`ASKIP` の `0` のような文字です。3270 の 64 の属性バイトのどれでもないものはエラーです。
+- マップは `LINE` と `COLUMN` に置かれ、`JUSTIFY=RIGHT` では右端から数え、`JUSTIFY=BOTTOM` では最下部に置かれます（dfhp47g）。
+  - それらがなければ 1 行目の 1 桁目です。IBM のページにはそう書かれていませんが、IBM Rational Developer の BMS マップエディターは `COLUMN=1` をデフォルトとして書き、z390 の zCICS も `LINE=1` と `COLUMN=1` とします。
+  - `JUSTIFY=LEFT` がデフォルトです（dfhp332）。
+  - `POS` はマップ内の属性バイトの位置で、データはその後です。行の終わりを越えるフィールドは次の行に続きます。
+
+#### 画面に書かれるもの
+
+画面に書かれるものは dfhp3c3 のとおりです。
+
+- `ERASE` がなければ画面はそれまでの内容を保ちます。タスクの開始時には消去されています。
+- `ERASEAUP` は保護されていないフィールドをヌルにし、`FRSET`（またはコマンドに書き込み制御文字のオプションがないときの `CTRL=FRSET`）は変更データタグをオフにします。
+- 各フィールドの属性バイトは、X'00'、X'80'、X'02'、X'82' でなければプログラムのものです。そうでなければ（`DATAONLY` でないかぎり）`ATTRB` のもので、なければ `ASKIP,NORM` です。
+- データは、最初のバイトがヌルでなければプログラムのものです。そうでなければ（`DATAONLY` でないかぎり）`INITIAL` か `XINIT` を `LENGTH` までヌルで埋めたものです。
+- ラベルのないフィールドは `DATAONLY` がないときだけ送られます。`MAPONLY` はマップだけを送ります。
+- プログラムの属性バイトは、`DFHAID` の文字と同じく、`ASKIP` の `0` のような文字です。3270 の 64 の属性バイトのどれでもないものはエラーです。
 - カーソル：`CURSOR(n)` は 0 から数えます。値のない `CURSOR` は長さが -1 の最初のフィールドです（dfhp326）。そうでなければマップ内で `IC` を持つ最後のフィールド、それもなければ 0 です。
 - フィールドのないマップに `FROM` があり `DATAONLY` がなければ `INVREQ`、画面より幅の広いマップは `INVMPSZ` です（dfhp4_sendmap）。
-- `SEND MAP ACCUM` は論理メッセージを組み立て、そのページは端末に送られます（処理方法 `TERMINAL`）。最初のコマンドがそれを始め、そのすべてのコマンドに `ACCUM` が必要で、なければ `INVREQ` です（APG 5.3「BMS logical messages」）。ページサイズは記述の `page`、つまり PAGESIZE で、なければ 24×80 です（HRMTRHCSDS08）。マップには `SIZE` が必要です（dfhp47g）。マップは dfhp332 のとおりに置かれます。`JUSTIFY=FIRST` は、ページにオーバーフロー処理のヘッダーしかないのでなければ新しいページに移ります。`JUSTIFY=LAST` と `BOTTOM` は収まるかぎり低く置きます。それ以外は `LINE` によります。数値は直前のマップの開始行かそれより下でなければならず（そうでなければ新しいページ）、`NEXT` はすべてのマップより下の最初の行、`SAME` は直前のマップの開始行です。次に `COLUMN` を左から、`JUSTIFY=RIGHT` では右から数えます。数値、`NEXT` はその行で最初の空いた桁、`SAME` は `JUSTIFY` が同じでヘッダーでもトレーラーでもない直前のマップの桁です。そこに収まらないマップは 1 行ずつ下に移ります。置かれたマップは、その上の行と、寄せた側の端からマップの反対側の端までの桁を、使われた最後の行まで占めます。収まらないマップは、`HANDLE CONDITION OVERFLOW` にラベルがあるとき、または `NOFLUSH` と `RESP` か `NOHANDLE` があるときに `OVERFLOW` を起こし、送られません。そのときマップ自身がトレーラーでなければマップセットで最大のトレーラー（`TRAILER=YES`）の分の場所が取っておかれ、オーバーフロー処理はヘッダーでもトレーラーでもないマップまで続きます（dfhp331）。そうでなければそのページが端末に送られ、マップは新しいページに置かれます。ページは、メッセージのどれかのコマンドに `ERASE` があれば消去したうえで、マップが書いた場所が画面に書かれます。カーソルは最後のコマンドの `CURSOR`、なければ `IC` のある最後のフィールドで、`FRSET` と `CTRL` も最後のコマンドのものです（APG 5.3「BMS logical messages」）。送ったコマンドの下に `page` と番号で示されます。`SEND PAGE` は最後のページを送ってメッセージを終えます（dfhp37j）。`SYNCPOINT` はメッセージを終え、その最後のページは失われます（dfhp37j）。ページより幅の広いマップ、またはオーバーフローを受け取るときにページより長いマップは `INVMPSZ` です（dfhp4_sendmap）。
-- コマンドに `PAGING` があると、メッセージのページは代わりに一時記憶域に入り（dfhp4_sendmap）、`SEND PAGE` がメッセージを CSPG のために完成させます（dfhp37j）。記述には `paging` が要ります。`RETAIN` も `RELEASE` もなければ制御が戻り、CSPG に渡すページ数が出力されます。タスクが終わると、端末に ATI があれば CSPG が最初のページを表示し、なければ要求を待ちます（dfhp320、dfha724）。`RELEASE` は最初のページをすぐ送り、リンクレベル 0 の `RETURN` のようにタスクを終えます。`TRANSID` は次の入力のためです。そのあと CSPG が続けます（dfhp320）。`RETAIN` は最初のページをすぐ送り、CSPG のすることをタスクの中で行います（dfhp320）。CSPG は `input` の続く入力を取ります。ENTER で、`retrieve` のコードと `n`、`+n`、`-n`、`N`、`P`、`C`（画面を消してそのページをもう一度）、`L` はページを取り出します（dfha72e）。`purge` のコードと `A`、`B`、`C` はメッセージを消去し、`A` では DFHTP4122 です（dfha72c）。そのあとの取り出しの要求は DFHTP4104、ページなしになり（dfha7p5）、消去やコピーの要求は DFHTP4103、"no pages are currently connected to this terminal" になります。ないページは DFHTP4108 で、"The last valid page displayed is still the current page" です。A、C、L、N、P、Q、`X`、数のどれでもない取り出しの機能は DFHTP4110、数のように始まるのに数でないものは DFHTP4127（"must be a number"）です。A、B、C、H、R のどれでもない消去の機能は DFHTP4111 です。`copy` があるとき、記述の `terminal` 以外の端末へのコピーは DFHTP4112、"The terminal identifier termid is unknown or is not supported" です。記述には端末が一つしかないからです（CICS TS 6.x の DFHTP41xx のメッセージ）。ほかの入力はどれもメッセージを削除します（dfhp322）。タスクのあとでは CSPG はそこで終わり、`RETAIN` ではプログラムが次の `RECEIVE` でそれを受け取ります。`OPERPURGE` があれば消去の要求だけが削除します（dfhp4_sendpage）。CSPG のしたことは `CSPG` または `SEND PAGE RETAIN` の下に、各入力をそのキーとテキストとして表示します。`AUTOPAGE` と `NOAUTOPAGE` は 3270 ディスプレイのためではないので何もしません（dfhp4_sendpage）。メッセージの中で処理方法が変わったとき、また `TRAILER` があるとき（`SEND MAP` だけのメッセージには持てません）、`SEND PAGE` は `INVREQ` を起こします（dfhp4_sendpage）。`PURGE MESSAGE` は組み立て中のメッセージを、一時記憶域のページとともに削除します（dfhp4_purgemessage）。`SYNCPOINT` は上のとおりメッセージを終えます。`REQID` はメッセージのすべてのコマンドで同じ、つまり最初のコマンドのもので、なければ `**` です。違えば `IGREQID` です（dfhp4_sendmap）。
-- チェーン：CICS TS のページが述べていないところは、1991 年の CICS/MVS 2.1.2 のマニュアル、CICS-Supplied Transactions（SC33-0511-1、123–131 ページ）と Messages and Codes（SC33-0514-2、128–131 ページ）に従います。ENTER で `chain` のコードとトランザクション（例：`C/PREC 1043`）を入力すると、`transactions` にそのプログラムがありソースの中にあれば、タスクの終了後にそのトランザクションが `terminal` で開始されます（127 ページ）。`TERMINAL` の出力はすぐに表示され、トランザクションが終わると CSPG は見ていたレベルで続きます（127 ページ）。`RELEASE` か `RETAIN` のある `PAGING` のメッセージはチェーンの新しいレベルになり、どちらもないものはキューに入り、すべてのレベルが終了すると ATI か要求で現れます（127–128 ページ）。低いレベルでのチェーン要求はその上のレベルを消去します（127、129 ページ）。`P/(a)b` はレベル `a` の `b` を取り出し、`a` は `n`、`+n`、`-n`、`P`、`C`、`N`、`L` です（124 ページ）。ないレベルは DFHTP4107、数字で始まるが数字でないものは DFHTP4127 です。`T/C` は現在のレベルとその上を終了し、残った最後のレベルを表示します。`T/H` はベースの上のレベルを終了し、ベースの最後に表示したページを表示します。`T/B` はすべてのレベルを、`T/A` はキューのものも終了します（129–130 ページ）。`T/R` は経路指定のメッセージを終了しますが、`ROUTE` を拒否し CMSG もないためそれはなく、ページをもう一度表示します（130 ページ）。ページの表示中の `P/Q` と番号によるメッセージの指定は DFHTP4116 です。`OPERPURGE` のメッセージがあるときのほかの入力は、タスクの後では DFHTP4114、`SEND PAGE RETAIN` の中では DFHTP4115 です（CICS TS 6.x のメッセージ、SC33-0514-2 129–130 ページ）。チェーンしたトランザクションの `RETAIN` の中では下のレベルを取り出せ、そのレベルが終了するとタスクは続きます。
-- 拒否されるもの：`SET`（BMS がマップのページにどの指令を書くかをどのページも述べていません。ページリストとページバッファは記述があり（5.3 の dfhp32q、HCOMCMDEVEUSET、HCOMCMDEVES019 から ES024）、データの後のページ制御域も（5.4 のデータ域の DFHPGAKS、dfhs3c0078、dfhp32h）、3270 データストリームの指令とバッファアドレスもあります（5.5 の dfhp3az から dfhp3b4、GA23-0059-07）。しかし BMS がどこでバッファアドレスを設定し、いつ SF や SFE を使い、ヌルをどう扱い、カーソルをどこに置くかはありません。ほかに dfhp3ao、dfhp3bz、dfhp3cb、dfhs3c0084、dfhs3c0088、6.x の dfhp4_sendtextmapped、TXSeries 8.2 と CICS TX 10.1 の SEND MAP（`SET` がありません）、CICS/DOS/VS の 3270 Data Stream Device Guide（SC33-0096-2、`ERASEAUP` が EUA になるとだけ述べます）を確認）、`ASSIGN MAPLINE`、`MAPCOLUMN`、`MAPHEIGHT`、`MAPWIDTH`（行と列が 0 から数えるか 1 から数えるかをどのページも述べていません。"the origin of the map (the position of the upper left corner)"（5.3 と 6.x の dfhp333）、"the line on the display that contains the origin of the most recently positioned map"（6.x の ASSIGN、3.2 の SC34-6819-03、5.3 の dfhp4_assign）。ほかに 5.4 の dfhp332、CICS TX 11.1 の ASSIGN、「完全サポート」とだけある HRRHCAPIAA08 を確認）、マップセットのマクロのない `ACCUM` と `PAGING`、`ACCUM` なしの `PAGING`（読んだページは `ACCUM` のときのページしか述べていません）、`TERMINAL` のメッセージの `RETAIN`、`RELEASE`、`OPERPURGE`、`AUTOPAGE`、`NOAUTOPAGE`（dfhp320 は `PAGING` について述べています）、CSPG がどうするかをどのページも述べていないもの：ページを表示する前の `N`、`P`、`C`、`+n`、`-n`、メッセージ識別子（CICS が作り、`P/Q` の表示だけが示します）とその表示（どのページも示さないページです。SC33-0511-1 126 ページ、DFHTP4117）、そのためページを表示する前やすべて消去した後の `P/Q` と `T/R`、`retrieve` の `A` と `X`（`X` は要求でない入力として扱います）、上記以外のレベル、ページを表示する前、`OPERPURGE` のレベルの下（"you will be asked to purge them"）、`RETAIN` の中（"further chaining requests are rejected"）でのチェーン要求（そのメッセージを示すページはありません。127 ページ）、チェーンにレベルがあるときのほかの入力（128 ページは "all pages on levels higher than the current level are deleted" としか述べていません）とキューにメッセージがあるときのほかの入力、チェーンしたトランザクションの中の `RECEIVE`、`RETRIEVE`、`ASSIGN STARTCODE`、TCTUA（127 ページは "parameters required by transaction yyyy" を受け取るとしか述べていません。Application Programmer's Reference SC33-0512-1 と、読めなかった CICS TS の dfha72b も確認しました）、経路指定のメッセージ（`ROUTE` か CMSG が要ります）、端末自身へのコピー（どのページも述べていません）、`ROUTE`（Enterprise Developer はサポートしていません。"ROUTE コマンドはサポートされていません"（HRRHCAPIAR0Q）。CICS TS はそのメッセージをほかの端末に届け、その端末だけへのものは `RTEFAIL` を起こし（dfhp4_route）、そのあとメッセージがどうなるかはどのページも述べていません）、CSPG が最初の `PAGING` のメッセージを表示する前の 2 つ目、メッセージのない `PURGE MESSAGE`（何をするかどのページも述べていません）、マップのメッセージの中の `SEND TEXT ACCUM`、`PRINT`、`ALTERNATE`（記述には DEFSCREEN しかありません）。`ACCUM` なしの `SAME`（ページでその前にマップがないため、dfhp330）。画面の下にはみ出すマップ（`ACCUM` なしで BMS がどうするかを示すページはありません）と、オーバーフローを受け取らないときにページより長いマップ。`GRPNAME`（そのシンボリックマップを示すページは見つかりませんでした。dfhp473、dfhp4b00178「Field groups」、dfhp3bn を確認）。`GINIT`。`DATA=BLOCK`、`FIELDS=NO`、`TERM`、`SUFFIX`。プリンター用の `CTRL`。フィールドに `POS` があるのに `SIZE` のないマップ（`POS` には `SIZE` が必要で（dfhp47g）、Micro Focus はその構成のサイズを与えます（CASXB0046））。
-- そのようなマップセットの `RECEIVE MAP` は、入力の `values` をフィールドのデータの名前（`NAMEI` など、`OCCURS` の一つなら `CODEI(2)` など）で受け取ります。保護されたフィールド（`ATTRB` または画面上の属性による）と、`LENGTH` より多い文字は記述のエラーです。入力されたものは変更データタグをオンにして画面に書かれ、タグがオンのフィールドも、3270 が送るのと同じく画面の内容からヌルを除いたもので送られます（dfhp31g）：`FSET` のあるフィールドと、前に入力されたフィールドです。レコードはまずヌルになり、その後送られた各フィールドについて、送られたものの長さ、フラグバイト、データが入ります。データは `JUSTIFY` のとおり左詰めで空白埋め、または右詰めでゼロ埋めで、`JUSTIFY` がなければ `NUM` のフィールドは右詰めでゼロ埋め、それ以外は左詰めで空白埋めです（dfhp473）。空の値は消去されたフィールドで、そのフラグバイトは DFHBMEOF、X'80' です（dfhp31j）。`CURSLOC=YES` では、入力の `cursor` のあるフィールドが、何も入っていなくても DFHBMCUR、X'02' 付きで送られます（dfhp47g）。`CLEAR` と PA キー、および送られたフィールドがないときは `MAPFAIL` で、そのときレコードは変わりません（dfhp31o）。小文字は大文字に変換されません。それを決める端末とトランザクションは記述にないからです。
+
+#### 論理メッセージ
+
+`SEND MAP ACCUM` は論理メッセージを組み立て、そのページは端末に送られます（処理方法 `TERMINAL`）。最初のコマンドがそれを始め、そのすべてのコマンドに `ACCUM` が必要で、なければ `INVREQ` です（APG 5.3「BMS logical messages」）。ページサイズは記述の `page`、つまり PAGESIZE で、なければ 24×80 です（HRMTRHCSDS08）。マップには `SIZE` が必要です（dfhp47g）。
+
+マップは dfhp332 のとおりに置かれます。
+
+- `JUSTIFY=FIRST` は、ページにオーバーフロー処理のヘッダーしかないのでなければ新しいページに移ります。
+- `JUSTIFY=LAST` と `BOTTOM` は収まるかぎり低く置きます。
+- それ以外は `LINE` によります。数値は直前のマップの開始行かそれより下でなければならず（そうでなければ新しいページ）、`NEXT` はすべてのマップより下の最初の行、`SAME` は直前のマップの開始行です。
+- 次に `COLUMN` を左から、`JUSTIFY=RIGHT` では右から数えます。数値、`NEXT` はその行で最初の空いた桁、`SAME` は `JUSTIFY` が同じでヘッダーでもトレーラーでもない直前のマップの桁です。
+- そこに収まらないマップは 1 行ずつ下に移ります。
+- 置かれたマップは、その上の行と、寄せた側の端からマップの反対側の端までの桁を、使われた最後の行まで占めます。
+
+収まらないマップは、`HANDLE CONDITION OVERFLOW` にラベルがあるとき、または `NOFLUSH` と `RESP` か `NOHANDLE` があるときに `OVERFLOW` を起こし、送られません。そのときマップ自身がトレーラーでなければマップセットで最大のトレーラー（`TRAILER=YES`）の分の場所が取っておかれ、オーバーフロー処理はヘッダーでもトレーラーでもないマップまで続きます（dfhp331）。そうでなければそのページが端末に送られ、マップは新しいページに置かれます。
+
+ページ：
+
+- ページは、メッセージのどれかのコマンドに `ERASE` があれば消去したうえで、マップが書いた場所が画面に書かれます。カーソルは最後のコマンドの `CURSOR`、なければ `IC` のある最後のフィールドで、`FRSET` と `CTRL` も最後のコマンドのものです（APG 5.3「BMS logical messages」）。
+- 送ったコマンドの下に `page` と番号で示されます。
+- `SEND PAGE` は最後のページを送ってメッセージを終えます（dfhp37j）。`SYNCPOINT` はメッセージを終え、その最後のページは失われます（dfhp37j）。
+- ページより幅の広いマップ、またはオーバーフローを受け取るときにページより長いマップは `INVMPSZ` です（dfhp4_sendmap）。
+
+#### ページングと CSPG
+
+コマンドに `PAGING` があると、メッセージのページは代わりに一時記憶域に入り（dfhp4_sendmap）、`SEND PAGE` がメッセージを CSPG のために完成させます（dfhp37j）。記述には `paging` が要ります。
+
+- `RETAIN` も `RELEASE` もなければ制御が戻り、CSPG に渡すページ数が出力されます。タスクが終わると、端末に ATI があれば CSPG が最初のページを表示し、なければ要求を待ちます（dfhp320、dfha724）。
+- `RELEASE` は最初のページをすぐ送り、リンクレベル 0 の `RETURN` のようにタスクを終えます。`TRANSID` は次の入力のためです。そのあと CSPG が続けます（dfhp320）。
+- `RETAIN` は最初のページをすぐ送り、CSPG のすることをタスクの中で行います（dfhp320）。
+
+CSPG は `input` の続く入力を ENTER で取ります。
+
+- `retrieve` のコードと `n`、`+n`、`-n`、`N`、`P`、`C`（画面を消してそのページをもう一度）、`L` はページを取り出します（dfha72e）。
+- `purge` のコードと `A`、`B`、`C` はメッセージを消去し、`A` では DFHTP4122 です（dfha72c）。そのあとの取り出しの要求は DFHTP4104、ページなしになり（dfha7p5）、消去やコピーの要求は DFHTP4103、"no pages are currently connected to this terminal" になります。
+
+誤った要求は CICS TS 6.x の DFHTP41xx のメッセージになります。
+
+- ないページは DFHTP4108 で、"The last valid page displayed is still the current page" です。
+- A、C、L、N、P、Q、`X`、数のどれでもない取り出しの機能は DFHTP4110、数のように始まるのに数でないものは DFHTP4127（"must be a number"）です。
+- A、B、C、H、R のどれでもない消去の機能は DFHTP4111 です。
+- `copy` があるとき、記述の `terminal` 以外の端末へのコピーは DFHTP4112、"The terminal identifier termid is unknown or is not supported" です。記述には端末が一つしかないからです。
+
+ほかの入力はどれもメッセージを削除します（dfhp322）。タスクのあとでは CSPG はそこで終わり、`RETAIN` ではプログラムが次の `RECEIVE` でそれを受け取ります。`OPERPURGE` があれば消去の要求だけが削除します（dfhp4_sendpage）。
+
+- CSPG のしたことは `CSPG` または `SEND PAGE RETAIN` の下に、各入力をそのキーとテキストとして表示します。
+- `AUTOPAGE` と `NOAUTOPAGE` は 3270 ディスプレイのためではないので何もしません（dfhp4_sendpage）。
+- メッセージの中で処理方法が変わったとき、また `TRAILER` があるとき（`SEND MAP` だけのメッセージには持てません）、`SEND PAGE` は `INVREQ` を起こします（dfhp4_sendpage）。
+- `PURGE MESSAGE` は組み立て中のメッセージを、一時記憶域のページとともに削除します（dfhp4_purgemessage）。`SYNCPOINT` は上のとおりメッセージを終えます。
+- `REQID` はメッセージのすべてのコマンドで同じ、つまり最初のコマンドのもので、なければ `**` です。違えば `IGREQID` です（dfhp4_sendmap）。
+
+#### チェーン
+
+チェーンについて CICS TS のページが述べていないところは、1991 年の CICS/MVS 2.1.2 のマニュアル、CICS-Supplied Transactions（SC33-0511-1、123–131 ページ）と Messages and Codes（SC33-0514-2、128–131 ページ）に従います。
+
+- ENTER で `chain` のコードとトランザクション（例：`C/PREC 1043`）を入力すると、`transactions` にそのプログラムがありソースの中にあれば、タスクの終了後にそのトランザクションが `terminal` で開始されます（127 ページ）。
+- `TERMINAL` の出力はすぐに表示され、トランザクションが終わると CSPG は見ていたレベルで続きます（127 ページ）。
+- `RELEASE` か `RETAIN` のある `PAGING` のメッセージはチェーンの新しいレベルになり、どちらもないものはキューに入り、すべてのレベルが終了すると ATI か要求で現れます（127–128 ページ）。
+- 低いレベルでのチェーン要求はその上のレベルを消去します（127、129 ページ）。
+- `P/(a)b` はレベル `a` の `b` を取り出し、`a` は `n`、`+n`、`-n`、`P`、`C`、`N`、`L` です（124 ページ）。ないレベルは DFHTP4107、数字で始まるが数字でないものは DFHTP4127 です。
+- レベルの終了（129–130 ページ）：
+  - `T/C` は現在のレベルとその上を終了し、残った最後のレベルを表示します。
+  - `T/H` はベースの上のレベルを終了し、ベースの最後に表示したページを表示します。
+  - `T/B` はすべてのレベルを、`T/A` はキューのものも終了します。
+- `T/R` は経路指定のメッセージを終了しますが、`ROUTE` を拒否し CMSG もないためそれはなく、ページをもう一度表示します（130 ページ）。
+- ページの表示中の `P/Q` と番号によるメッセージの指定は DFHTP4116 です。`OPERPURGE` のメッセージがあるときのほかの入力は、タスクの後では DFHTP4114、`SEND PAGE RETAIN` の中では DFHTP4115 です（CICS TS 6.x のメッセージ、SC33-0514-2 129–130 ページ）。
+- チェーンしたトランザクションの `RETAIN` の中では下のレベルを取り出せ、そのレベルが終了するとタスクは続きます。
+
+#### BMS で拒否されるもの
+
+- `SET`。BMS がマップのページにどの指令を書くかをどのページも述べていません。
+  - ページリストとページバッファは記述があり（5.3 の dfhp32q、HCOMCMDEVEUSET、HCOMCMDEVES019 から ES024）、データの後のページ制御域も（5.4 のデータ域の DFHPGAKS、dfhs3c0078、dfhp32h）、3270 データストリームの指令とバッファアドレスもあります（5.5 の dfhp3az から dfhp3b4、GA23-0059-07）。
+  - しかし BMS がどこでバッファアドレスを設定し、いつ SF や SFE を使い、ヌルをどう扱い、カーソルをどこに置くかはありません。
+  - ほかに dfhp3ao、dfhp3bz、dfhp3cb、dfhs3c0084、dfhs3c0088、6.x の dfhp4_sendtextmapped、TXSeries 8.2 と CICS TX 10.1 の SEND MAP（`SET` がありません）、CICS/DOS/VS の 3270 Data Stream Device Guide（SC33-0096-2、`ERASEAUP` が EUA になるとだけ述べます）を確認しました。
+- `ASSIGN MAPLINE`、`MAPCOLUMN`、`MAPHEIGHT`、`MAPWIDTH`。行と列が 0 から数えるか 1 から数えるかをどのページも述べていません。
+  - "the origin of the map (the position of the upper left corner)"（5.3 と 6.x の dfhp333）、"the line on the display that contains the origin of the most recently positioned map"（6.x の ASSIGN、3.2 の SC34-6819-03、5.3 の dfhp4_assign）。
+  - ほかに 5.4 の dfhp332、CICS TX 11.1 の ASSIGN、「完全サポート」とだけある HRRHCAPIAA08 を確認しました。
+- マップセットのマクロのない `ACCUM` と `PAGING`。
+- `ACCUM` なしの `PAGING`（読んだページは `ACCUM` のときのページしか述べていません）。
+- `TERMINAL` のメッセージの `RETAIN`、`RELEASE`、`OPERPURGE`、`AUTOPAGE`、`NOAUTOPAGE`（dfhp320 は `PAGING` について述べています）。
+- CSPG がどうするかをどのページも述べていないもの：
+  - ページを表示する前の `N`、`P`、`C`、`+n`、`-n`
+  - メッセージ識別子（CICS が作り、`P/Q` の表示だけが示します）とその表示（どのページも示さないページです。SC33-0511-1 126 ページ、DFHTP4117）、そのためページを表示する前やすべて消去した後の `P/Q` と `T/R`
+  - `retrieve` の `A` と `X`（`X` は要求でない入力として扱います）
+  - 上記以外のレベル
+  - ページを表示する前、`OPERPURGE` のレベルの下（"you will be asked to purge them"）、`RETAIN` の中（"further chaining requests are rejected"）でのチェーン要求（そのメッセージを示すページはありません。127 ページ）
+  - チェーンにレベルがあるときのほかの入力（128 ページは "all pages on levels higher than the current level are deleted" としか述べていません）とキューにメッセージがあるときのほかの入力
+  - チェーンしたトランザクションの中の `RECEIVE`、`RETRIEVE`、`ASSIGN STARTCODE`、TCTUA（127 ページは "parameters required by transaction yyyy" を受け取るとしか述べていません。Application Programmer's Reference SC33-0512-1 と、読めなかった CICS TS の dfha72b も確認しました）
+  - 経路指定のメッセージ（`ROUTE` か CMSG が要ります）
+  - 端末自身へのコピー（どのページも述べていません）
+- `ROUTE`。Enterprise Developer はサポートしていません。"ROUTE コマンドはサポートされていません"（HRRHCAPIAR0Q）。CICS TS はそのメッセージをほかの端末に届け、その端末だけへのものは `RTEFAIL` を起こし（dfhp4_route）、そのあとメッセージがどうなるかはどのページも述べていません。
+- CSPG が最初の `PAGING` のメッセージを表示する前の 2 つ目。
+- メッセージのない `PURGE MESSAGE`（何をするかどのページも述べていません）。
+- マップのメッセージの中の `SEND TEXT ACCUM`、`PRINT`、`ALTERNATE`（記述には DEFSCREEN しかありません）。
+- `ACCUM` なしの `SAME`（ページでその前にマップがないため、dfhp330）。
+- 画面の下にはみ出すマップ（`ACCUM` なしで BMS がどうするかを示すページはありません）と、オーバーフローを受け取らないときにページより長いマップ。
+- `GRPNAME`（そのシンボリックマップを示すページは見つかりませんでした。dfhp473、dfhp4b00178「Field groups」、dfhp3bn を確認）。
+- `GINIT`。`DATA=BLOCK`、`FIELDS=NO`、`TERM`、`SUFFIX`。プリンター用の `CTRL`。
+- フィールドに `POS` があるのに `SIZE` のないマップ（`POS` には `SIZE` が必要で（dfhp47g）、Micro Focus はその構成のサイズを与えます（CASXB0046））。
+
+#### `RECEIVE MAP`
+
+そのようなマップセットの `RECEIVE MAP` は、入力の `values` をフィールドのデータの名前（`NAMEI` など、`OCCURS` の一つなら `CODEI(2)` など）で受け取ります。保護されたフィールド（`ATTRB` または画面上の属性による）と、`LENGTH` より多い文字は記述のエラーです。
+
+- 入力されたものは変更データタグをオンにして画面に書かれ、タグがオンのフィールドも、3270 が送るのと同じく画面の内容からヌルを除いたもので送られます（dfhp31g）：`FSET` のあるフィールドと、前に入力されたフィールドです。
+- レコードはまずヌルになり、その後送られた各フィールドについて、送られたものの長さ、フラグバイト、データが入ります。データは `JUSTIFY` のとおり左詰めで空白埋め、または右詰めでゼロ埋めで、`JUSTIFY` がなければ `NUM` のフィールドは右詰めでゼロ埋め、それ以外は左詰めで空白埋めです（dfhp473）。
+- 空の値は消去されたフィールドで、そのフラグバイトは DFHBMEOF、X'80' です（dfhp31j）。
+- `CURSLOC=YES` では、入力の `cursor` のあるフィールドが、何も入っていなくても DFHBMCUR、X'02' 付きで送られます（dfhp47g）。
+- `CLEAR` と PA キー、および送られたフィールドがないときは `MAPFAIL` で、そのときレコードは変わりません（dfhp31o）。
+- 小文字は大文字に変換されません。それを決める端末とトランザクションは記述にないからです。
 
 ## Micro Focus の Enterprise Developer
 
@@ -164,19 +358,134 @@ Enterprise Developer 11.0 の「CICS サポート」のページ（日本語、[
 | 構文チェック | 検査されたうえで無視される。サポートされるコマンドのオプションにだけ現れ（371 回）、メッセージ COBEC0019I、COBEC1214I、COBEC6007I はそのようなオプションが “is ignored”、“treated as comments” であるとしている |
 | 構文許容 | 受け付けられるが、コマンドは何もしない。サポートされないコマンドのオプションにだけ現れ（620 回）、メッセージ COBEC0016W、COBEC1201E、COBEC1202E、COBEC6003W はそのようなコマンドが “Unsupported Function” の異常終了呼び出しになるか何もしないとしている |
 
+ラベルを説明するページを探した先（ページ ID HRRHCAPIAR01 も試しました）は[調査記録](#search-ed-labels)にあります。Enterprise Developer との比較は一切していません。
+
 Cobaltite のコマンドにとっての意味：
 
 - [上](#コマンド)の表のコマンドはすべて Enterprise Developer がサポートしています。
 - Enterprise Developer が検査するだけのオプション、つまり `GETMAIN` の `BELOW`、`USERDATAKEY`、`CICSDATAKEY`、`READ`、`READNEXT`、`READPREV` の `UNCOMMITTED`、`CONSISTENT`、`REPEATABLE`、`WRITE` と `WRITEQ TS` の `NOSUSPEND` は、ここでも何もしません。タスクは一度に一つで、記憶域はキーや 16 MB 境界で分けられていないためです。
 - Enterprise Developer では `ASSIGN ABDUMP` と `ABPROGRAM` は `x"00"` を、`USERNAME` は空白を返します。ここでは `ASSIGN` のほかのオプションと同じく記述の `assign` から取られます。そのようなプログラムの記述にはこれらの値を書いてください。
-- `TOKEN` 付きの `READ` は更新のための読み取りです。「If you specify TOKEN it implies update」（READ、dfhp4_read）のとおりで、タスクはこうして 1 つのファイルの複数のレコードを保持できます。その `TOKEN` 付きの `REWRITE`、`DELETE`、`UNLOCK` はそのレコードに対するものです。使われていない `TOKEN` は `INVREQ` 47 で、`TOKEN` なしでは `TOKEN` なしの `READ UPDATE` に対するものです（REWRITE dfhp4_rewrite、DELETE dfhp4_delete、UNLOCK dfhp4_unlock）。ページは値が一意であるとしか言わないので、ここでは 1 から数えます。拒否されるのは、タスクがすでに更新のために読んだレコードの `READ UPDATE`、別のファイルのレコードの `TOKEN`、`TOKEN` と `RIDFLD` の両方を持つ `DELETE` で、どれもページは何も言わず、Enterprise Developer は最後のものの構文しか検査しません（HRRHCAPIAD0F）。また `READNEXT` と `READPREV` の `UPDATE` と `TOKEN` も拒否されます。API リファレンス（dfhp4_readnext）は RLS モードでアクセスされるファイルにしかそれらを持ちません。
-- 入力順ファイルのレコードはそのアドレスによります。CICS のどのページもアドレスの数え方を言わないので、アドレスは記述が与えます：「each record is identified by its relative byte address (RBA)」、「After a record has been stored in an ESDS, its RBA remains constant」（dfhp3mk）。そのため、新しいレコードにアドレスが必要になる `WRITE` は拒否されます。Enterprise Developer はこれを完全にサポートしています（HRRHCAPIAW0X）。RIDFLD には `RBA` が、拡張アドレッシングのものには `XRBA` が必要です（dfhp3a8）。ほかのファイルへの `XRBA` は `INVREQ` 59、`DELETE` は `INVREQ` 21 です（READ dfhp4_read、DELETE dfhp4_delete）。`EQUAL` がなければ、ブラウズは相対レコードと同じく RIDFLD 以降の最初のアドレスから始まります。拒否されるのは、アドレスが「can change during the transaction」（dfhp3a8）で記述にもないキー順ファイルの `RBA`、「CICS treats ... as being the top half of 8-byte XRBAs」（dfhp3_esds_upgrade）とされる拡張アドレッシングのファイルの `RBA`、API リファレンスがキー順ファイルにしか持たない、`RBA` 付きの `READ` の `GTEQ`、そして長さを変える `REWRITE` です。「You cannot ... alter their lengths」（dfhp3mk）は条件を言いません。
-- `SPOOLCLOSE` が保持するものは、そのコマンドの後に標準出力に出ます：「In all other cases, the default disposition is KEEP」（SPOOLCLOSE、dfhp4_spoolclose）。ページはトークンが「CICS-allocated」で 8 文字だと言いますが、その中身は言わないので、ここでは数えます。拒否されるのは、`SYNCPOINT`、`RETURN`、タスクの終わりに開いたままのレポート（SPOOLOPEN OUTPUT（dfhp4_spoolopenoutput）は CICS がそれを削除すると言い、SPOOLCLOSE は保持すると言います）、2 つ目の開いたレポート（ページはそれが `SPOLBUSY` かどうかを言いません）、英字か数字以外の `CLASS`（ページはどれが有効かを言いません）です。EIBFN の値は CICS TS for OS/390 のアプリケーションプログラミングリファレンス（SC33-1688-02）の付録 A のものです。
-- 文書はタスクの間存在します。ページは `DOCTOKEN` が 16 バイトだとしか言わないので、ここでは数えます。テンプレートは `#set`、`#echo`、`#include`（最大 32 段、それを超えると `TEMPLATERR`）と `&NAME;` を受け付けますが、HTML コメントの中は置き換えません。`#set` はプログラムがそのシンボルを設定していないときだけ値を与え、テンプレートの最後の `#set` が有効です（CICS TS 5.3 のアプリケーションプログラミングガイド SC34-7403 の「Embedded template commands」「Using symbols in document templates」「Symbols in HTML comments」）。`SET` の値はアンエスケープされ、`+` は空白、`%XX` はそのバイトになります。`DELIMITER` には null、shift-out、shift-in、空白、`+`、`:`、`=`、`%`、`\` は使えません（「Rules for specifying symbols and symbol lists」）。拒否されるのは、`#exec` などほかのテンプレートコマンド、`DATAONLY` なしで `RETRIEVE` が返すもの（その形式は 5.3（SC34-7402-00）と TS for OS/390（SC33-1688-02）の API リファレンス、アプリケーションプログラミングガイド、Enterprise Developer のページ、Web 検索（"DOCUMENT RETRIEVE" DATAONLY format bookmarks）のどれにもありません）、変換が要る `DOCSIZE`、`HOSTCODEPAGE`、`CLNTCODEPAGE`、`CHARACTERSET`、名前が無効なシンボルリストや値のないシンボル（ページは `SYMBOLERR` と `TEMPLATERR` の RESP2 のオフセットがどこから数えるかを言いません）、ブックマーク `TOP`、`FROMDOC` が重複させるブックマーク、ブックマークを含むデータの上への `INSERT` です。EIBFN は CICS TS 5.3 の API リファレンスのものです。
-- CICS Web サポートは HTTP サーバーとしての CICS のもので、リクエストは `cics.web` にあり、最初のタスクが受け取ります。`START` が開始したタスクにはないので、そのコマンドは `INVREQ` 1 です。リクエストのテキストはプログラムの文字で、CICS が LOCALCCSID のコードページで渡すのと同じです。変換のオプションがなければ、本文は「no code page conversion takes place」です（WEB RECEIVE）。送られるものは標準出力に出ます：`WEB response`、ステータスと理由句、プログラムが書いたヘッダー、`MEDIATYPE` の `Content-Type` と `CLOSE` の `Connection: close`（プログラムが書いていなければ）、本文です。既定の `ACTION(EVENTUAL)` ではタスクの終わりに、最後のそうした応答だけが出ます。CICS は Date や Content-Length などほかのヘッダーも加えますが、それは示しません。`STATUSTEXT` がないとき CICS がどの理由句を返すかをページは言わないので、示しません。フォームフィールドとクエリーパラメーターの名前はページのとおり大文字小文字を区別せずに比べ、ヘッダーの名前も RFC 7230 のとおり区別しません。フォームフィールドは GET ではクエリー文字列に、POST では `application/x-www-form-urlencoded` の本文にあります。ほかの型の本文は「The form type is unknown」で、ページのとおり READ では `LENGERR` 153、STARTBROWSE では `INVREQ` 153 です。`WEB RECEIVE TOCONTAINER` のコンテナは、「a type that begins with text/ or a type that contains +xml」（CICS TS 5.4 の「IANA media types and character sets」）か型のないリクエストでは CCSID 819（ISO-8859-1）の CHAR、それ以外では BIT です。構文で省略できる長さ（WRITE HTTPHEADER の `NAMELENGTH` など）はその領域の長さです。「the translator defaults certain lengths」だからです（「LENGTH options in CICS commands」）。`CHUNKEND` のないチャンク応答では、タスクはアベンド AWBP で終わります。EIBFN は CICS TS 5.3 の API リファレンス（SC34-7402-00）のものです。拒否されるのは、HTTP クライアントとしての CICS のものである WEB OPEN、CONVERSE、CLOSE と `SESSTOKEN`、`URIMAP`、`REALM`（サーバーがないため）、コードページの変換（`SRVCONVERT`、`CHARACTERSET`、`CLNTCODEPAGE`、`HOSTCODEPAGE`、CHAR コンテナの ISO-8859-1 以外の文字セット）、`DOCSTATUS`（DOCDELETE と NODOCDELETE が CVDA の一覧にないため。`DOCDELETE` と `NODOCDELETE` は書けます）、multipart/form-data のフォームと GET、POST 以外のメソッドのフォームフィールド、`MAXLENGTH` のない `INTO`（WEB RECEIVE はそれが `INVREQ` 16 だと言いますが、その条件の一覧にはありません）、`IMMEDIATE` の後の 2 つ目の応答（ページは「an error is returned」としか言いません）、トレーラーヘッダー（ページはどれが「not allowed as a trailing header」かを言いません）と `ACTION(EVENTUAL)` の応答の後の WEB WRITE HTTPHEADER、リクエストに 2 回以上あるヘッダーの WEB READ HTTPHEADER、Content-Type のないリクエストでの WEB RECEIVE の `MEDIATYPE`、ページが条件を示さない 0 以下の長さ（READ HTTPHEADER の `NAMELENGTH`、`METHODLENGTH`、`QUERYSTRLEN`、PARSE URL の長さ）、PARSE URL のフラグメント、パスのない URL、ポートのない HTTP と HTTPS 以外のスキームです。調べたのは、5.3 と TS for OS/390 の API リファレンス、5.3 のアプリケーションプログラミングガイド、Enterprise Developer のページ（サポート表のみ）、IBM のページ「CVDAs and numeric values in numeric sequence」（dfha813、5.5）、「IANA media types and character sets」（dfhtl_iana、5.4）、「Code page conversion for CICS as an HTTP server」（dfhtl_cpcserver、5.5）、Web 検索（"DOCDELETE" CVDA numeric value、"text media type" WEB RECEIVE TOCONTAINER）です。
-- ファイル、キュー、`LINK`、`START`、`CANCEL` のコマンドの `SYSID` は、ローカルシステムを指す必要があります。ローカルシステムは、`ASSIGN SYSID` と同じく `cics.assign` の `SYSID` が与えます。そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。ほかのシステムは、それを記述するものがないので拒否されます。`cics.conditions` はそのようなコマンドに `SYSIDERR` を持たせることができます。
+- ファイル、キュー、`LINK`、`START`、`CANCEL` のコマンドの `SYSID` は、ローカルシステムを指す必要があります。ローカルシステムは、`ASSIGN SYSID` と同じく `cics.assign` の `SYSID` が与えます。
+  - そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。
+  - ほかのシステムは、それを記述するものがないので拒否されます。`cics.conditions` はそのようなコマンドに `SYSIDERR` を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
-- Enterprise Developer は、ここで拒否される多くのオプションをサポートしています。たとえばほかのシステムの `SYSID`、`RBA` と `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。またリソースの `INQUIRE` と `SET` などのコマンドもです。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。[todo.md](../todo.md) にあります。
+- Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。[todo.md](../todo.md) にあります。
+  - オプション：たとえばほかのシステムの `SYSID`、`RBA` と `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。
+  - コマンド：リソースの `INQUIRE` と `SET` などです。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
 
-ラベルを説明するページを探した先：docs.rocketsoftware.com と microfocus.com の Enterprise Developer のヘルプ（microfocus.com の英語のページは今では見つからないページに行き着きます）、amc.rocketsoftware.co.jp の Enterprise Developer 3.0、5.0、8.0、10.0、11.0 のページ（3.0 にはラベルがなく、8.0 の英語版は “Full” と “Recognized” を使っています）、そして Web 検索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus`、`docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。このうち二つ目で COBEC のメッセージが見つかりました。Enterprise Developer との比較は一切していません。
+#### `TOKEN` 付きの `READ`
+
+`TOKEN` 付きの `READ` は更新のための読み取りです。「If you specify TOKEN it implies update」（READ、dfhp4_read）のとおりで、タスクはこうして 1 つのファイルの複数のレコードを保持できます。
+
+- その `TOKEN` 付きの `REWRITE`、`DELETE`、`UNLOCK` はそのレコードに対するものです。使われていない `TOKEN` は `INVREQ` 47 で、`TOKEN` なしでは `TOKEN` なしの `READ UPDATE` に対するものです（REWRITE dfhp4_rewrite、DELETE dfhp4_delete、UNLOCK dfhp4_unlock）。
+- ページは値が一意であるとしか言わないので、ここでは 1 から数えます。
+
+拒否されるもの：
+
+- どれもページが何も言わないもの：
+  - タスクがすでに更新のために読んだレコードの `READ UPDATE`
+  - 別のファイルのレコードの `TOKEN`
+  - `TOKEN` と `RIDFLD` の両方を持つ `DELETE`（Enterprise Developer はその構文しか検査しません、HRRHCAPIAD0F）
+- `READNEXT` と `READPREV` の `UPDATE` と `TOKEN`。API リファレンス（dfhp4_readnext）は RLS モードでアクセスされるファイルにしかそれらを持ちません。
+
+#### 入力順ファイル
+
+入力順ファイルのレコードはそのアドレスによります。CICS のどのページもアドレスの数え方を言わないので、アドレスは記述が与えます：「each record is identified by its relative byte address (RBA)」、「After a record has been stored in an ESDS, its RBA remains constant」（dfhp3mk）。
+
+- そのため、新しいレコードにアドレスが必要になる `WRITE` は拒否されます。Enterprise Developer はこれを完全にサポートしています（HRRHCAPIAW0X）。
+- RIDFLD には `RBA` が、拡張アドレッシングのものには `XRBA` が必要です（dfhp3a8）。ほかのファイルへの `XRBA` は `INVREQ` 59、`DELETE` は `INVREQ` 21 です（READ dfhp4_read、DELETE dfhp4_delete）。
+- `EQUAL` がなければ、ブラウズは相対レコードと同じく RIDFLD 以降の最初のアドレスから始まります。
+
+拒否されるもの：
+
+- アドレスが「can change during the transaction」（dfhp3a8）で記述にもないキー順ファイルの `RBA`
+- 「CICS treats ... as being the top half of 8-byte XRBAs」（dfhp3_esds_upgrade）とされる拡張アドレッシングのファイルの `RBA`
+- API リファレンスがキー順ファイルにしか持たない、`RBA` 付きの `READ` の `GTEQ`
+- 長さを変える `REWRITE`。「You cannot ... alter their lengths」（dfhp3mk）は条件を言いません。
+
+#### スプールのレポート
+
+`SPOOLCLOSE` が保持するものは、そのコマンドの後に標準出力に出ます：「In all other cases, the default disposition is KEEP」（SPOOLCLOSE、dfhp4_spoolclose）。ページはトークンが「CICS-allocated」で 8 文字だと言いますが、その中身は言わないので、ここでは数えます。EIBFN の値は CICS TS for OS/390 のアプリケーションプログラミングリファレンス（SC33-1688-02）の付録 A のものです。
+
+拒否されるもの：
+
+- `SYNCPOINT`、`RETURN`、タスクの終わりに開いたままのレポート（SPOOLOPEN OUTPUT（dfhp4_spoolopenoutput）は CICS がそれを削除すると言い、SPOOLCLOSE は保持すると言います）
+- 2 つ目の開いたレポート（ページはそれが `SPOLBUSY` かどうかを言いません）
+- 英字か数字以外の `CLASS`（ページはどれが有効かを言いません）
+
+#### 文書
+
+文書はタスクの間存在します。ページは `DOCTOKEN` が 16 バイトだとしか言わないので、ここでは数えます。EIBFN は CICS TS 5.3 の API リファレンスのものです。
+
+- テンプレートは `#set`、`#echo`、`#include`（最大 32 段、それを超えると `TEMPLATERR`）と `&NAME;` を受け付けますが、HTML コメントの中は置き換えません。`#set` はプログラムがそのシンボルを設定していないときだけ値を与え、テンプレートの最後の `#set` が有効です（CICS TS 5.3 のアプリケーションプログラミングガイド SC34-7403 の「Embedded template commands」「Using symbols in document templates」「Symbols in HTML comments」）。
+- `SET` の値はアンエスケープされ、`+` は空白、`%XX` はそのバイトになります。`DELIMITER` には null、shift-out、shift-in、空白、`+`、`:`、`=`、`%`、`\` は使えません（「Rules for specifying symbols and symbol lists」）。
+
+拒否されるもの：
+
+- `#exec` などほかのテンプレートコマンド
+- `DATAONLY` なしで `RETRIEVE` が返すもの（その形式は 5.3（SC34-7402-00）と TS for OS/390（SC33-1688-02）の API リファレンス、アプリケーションプログラミングガイド、Enterprise Developer のページ、Web 検索（"DOCUMENT RETRIEVE" DATAONLY format bookmarks）のどれにもありません）
+- 変換が要る `DOCSIZE`、`HOSTCODEPAGE`、`CLNTCODEPAGE`、`CHARACTERSET`
+- 名前が無効なシンボルリストや値のないシンボル（ページは `SYMBOLERR` と `TEMPLATERR` の RESP2 のオフセットがどこから数えるかを言いません）
+- ブックマーク `TOP`
+- `FROMDOC` が重複させるブックマーク
+- ブックマークを含むデータの上への `INSERT`
+
+#### CICS Web サポート
+
+CICS Web サポートは HTTP サーバーとしての CICS のもので、リクエストは `cics.web` にあり、最初のタスクが受け取ります。`START` が開始したタスクにはないので、そのコマンドは `INVREQ` 1 です。EIBFN は CICS TS 5.3 の API リファレンス（SC34-7402-00）のものです。
+
+リクエスト：
+
+- リクエストのテキストはプログラムの文字で、CICS が LOCALCCSID のコードページで渡すのと同じです。変換のオプションがなければ、本文は「no code page conversion takes place」です（WEB RECEIVE）。
+- フォームフィールドとクエリーパラメーターの名前はページのとおり大文字小文字を区別せずに比べ、ヘッダーの名前も RFC 7230 のとおり区別しません。
+- フォームフィールドは GET ではクエリー文字列に、POST では `application/x-www-form-urlencoded` の本文にあります。ほかの型の本文は「The form type is unknown」で、ページのとおり READ では `LENGERR` 153、STARTBROWSE では `INVREQ` 153 です。
+- `WEB RECEIVE TOCONTAINER` のコンテナは、「a type that begins with text/ or a type that contains +xml」（CICS TS 5.4 の「IANA media types and character sets」）か型のないリクエストでは CCSID 819（ISO-8859-1）の CHAR、それ以外では BIT です。
+- 構文で省略できる長さ（WRITE HTTPHEADER の `NAMELENGTH` など）はその領域の長さです。「the translator defaults certain lengths」だからです（「LENGTH options in CICS commands」）。
+
+送られるものは標準出力に出ます。既定の `ACTION(EVENTUAL)` ではタスクの終わりに、最後のそうした応答だけが出ます。
+
+- `WEB response`、ステータスと理由句
+- プログラムが書いたヘッダー
+- `MEDIATYPE` の `Content-Type` と `CLOSE` の `Connection: close`（プログラムが書いていなければ）
+- 本文
+
+CICS は Date や Content-Length などほかのヘッダーも加えますが、それは示しません。`STATUSTEXT` がないとき CICS がどの理由句を返すかをページは言わないので、示しません。`CHUNKEND` のないチャンク応答では、タスクはアベンド AWBP で終わります。
+
+拒否されるもの：
+
+- HTTP クライアントとしての CICS のものである WEB OPEN、CONVERSE、CLOSE と `SESSTOKEN`、`URIMAP`、`REALM`（サーバーがないため）
+- コードページの変換（`SRVCONVERT`、`CHARACTERSET`、`CLNTCODEPAGE`、`HOSTCODEPAGE`、CHAR コンテナの ISO-8859-1 以外の文字セット）
+- `DOCSTATUS`（DOCDELETE と NODOCDELETE が CVDA の一覧にないため。`DOCDELETE` と `NODOCDELETE` は書けます）
+- multipart/form-data のフォームと GET、POST 以外のメソッドのフォームフィールド
+- `MAXLENGTH` のない `INTO`（WEB RECEIVE はそれが `INVREQ` 16 だと言いますが、その条件の一覧にはありません）
+- `IMMEDIATE` の後の 2 つ目の応答（ページは「an error is returned」としか言いません）
+- トレーラーヘッダー（ページはどれが「not allowed as a trailing header」かを言いません）と `ACTION(EVENTUAL)` の応答の後の WEB WRITE HTTPHEADER
+- リクエストに 2 回以上あるヘッダーの WEB READ HTTPHEADER
+- Content-Type のないリクエストでの WEB RECEIVE の `MEDIATYPE`
+- ページが条件を示さない 0 以下の長さ（READ HTTPHEADER の `NAMELENGTH`、`METHODLENGTH`、`QUERYSTRLEN`、PARSE URL の長さ）
+- PARSE URL のフラグメント、パスのない URL、ポートのない HTTP と HTTPS 以外のスキーム
+
+調べたもの：
+
+- 5.3 と TS for OS/390 の API リファレンス
+- 5.3 のアプリケーションプログラミングガイド
+- Enterprise Developer のページ（サポート表のみ）
+- IBM のページ「CVDAs and numeric values in numeric sequence」（dfha813、5.5）、「IANA media types and character sets」（dfhtl_iana、5.4）、「Code page conversion for CICS as an HTTP server」（dfhtl_cpcserver、5.5）
+- Web 検索（"DOCDELETE" CVDA numeric value、"text media type" WEB RECEIVE TOCONTAINER）
+
+## 調査記録
+
+<a id="search-retrieve-set"></a>
+#### `RETRIEVE SET` がいつまで有効か
+
+[`RETRIEVE SET`](#記憶域とチャネル) について、Web 検索には `"RETRIEVE" "SET" CICS pointer "valid until"`、`"The minimum life of a SET buffer" CICS Transaction Server`、`"EXEC CICS RETRIEVE" SET pointer storage freed released "end of task" OR "syncpoint"` などを使いました。見つかったのは TXSeries 9.1 の INTO and SET のページで、`RETRIEVE` についてのものではありません。
+
+<a id="search-ed-labels"></a>
+#### Enterprise Developer のラベル
+
+ラベルを説明するページを探した先：
+
+- docs.rocketsoftware.com と microfocus.com の Enterprise Developer のヘルプ（microfocus.com の英語のページは今では見つからないページに行き着きます）
+- amc.rocketsoftware.co.jp の Enterprise Developer 3.0、5.0、8.0、10.0、11.0 のページ（3.0 にはラベルがなく、8.0 の英語版は “Full” と “Recognized” を使っています）
+- Web 検索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus`、`docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。このうち二つ目で COBEC のメッセージが見つかりました。

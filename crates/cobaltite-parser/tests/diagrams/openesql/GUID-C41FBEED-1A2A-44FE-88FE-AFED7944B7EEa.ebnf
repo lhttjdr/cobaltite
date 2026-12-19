@@ -1,6 +1,6 @@
 id: GUID-C41FBEED-1A2A-44FE-88FE-AFED7944B7EEa
 page: GUID-C41FBEED-1A2A-44FE-88FE-AFED7944B7EE SET ERRORMAP
-versions: 11.0
+versions: 7.0-12.0
 place: procedure
 note: the index 埋め込み SQL 文 (HRDBRHESQL25) does not link it; the page is under it in mf-toc
 ---

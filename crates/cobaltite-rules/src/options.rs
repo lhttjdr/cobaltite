@@ -905,6 +905,7 @@ impl Settings {
 
     fn take(&mut self, s: &Setting, effect: Effect, family: Family, place: Place) -> Result<(), String> {
         let before = self.clone();
+        let is_dialect = matches!(effect, Effect::Dialect(..));
         match effect {
             Effect::None => {}
             Effect::Rules(changes, evidence) => {
@@ -1108,6 +1109,13 @@ impl Settings {
             _ => false,
         };
         let is_late = place == Place::InProgram || is_for_all && !matches!(place, Place::Outside | Place::BeforeAll);
+        // DIALECT is refused there even where it changes no setting, as it sets the format, which
+        // the reader would take ("$SET: Initial": only in a $SET before the first line of COBOL
+        // code, HRCDRHCDIR2P; that meaning of Initial is in cyadir of Object COBOL 4.1).
+        if is_late && is_dialect {
+            *self = before;
+            return Err(refused(&format!("the option {}", s.text), "which is not before the first line of COBOL code (HRCDRHCDIR2P)"));
+        }
         if is_late && !is_for_clauses_after(family, s) && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
@@ -1369,13 +1377,19 @@ fn by_set(family: Family) -> Reader {
     match family {
         Family::GnuCobol => gnucobol,
         Family::MicroFocus => micro_focus,
-        Family::Ibm | Family::Standard => |s, _| if counts_elsewhere(s) { Effect::None } else { Refused("as the compiler has no SET directive") },
+        Family::Ibm | Family::Standard => |s, _| source_format(s).unwrap_or(Refused("as the compiler has no SET directive")),
     }
 }
 
-/// Those which count when the source is read.
-fn counts_elsewhere(s: &Setting) -> bool {
-    s.name == "SOURCEFORMAT"
+/// SOURCEFORMAT, which counts when the source is read; `None` for the other directives. Of its
+/// formats, FIXED, FREE, VARIABLE and TERMINAL (HRCDRHCDIR63), TERMINAL is not read here, so it is
+/// refused rather than the source being read in another format.
+fn source_format(s: &Setting) -> Option<Effect> {
+    if s.name.replace('-', "") != "SOURCEFORMAT" {
+        return None;
+    }
+    let is_read = s.argument().is_some_and(|f| ["FIXED", "FREE", "VARIABLE"].iter().any(|k| f.eq_ignore_ascii_case(k)));
+    Some(if is_read { Effect::None } else { Refused("as only the formats FIXED, FREE and VARIABLE are read here (HRCDRHCDIR63)") })
 }
 
 /// Why another directive is refused.
@@ -2330,12 +2344,12 @@ const MF_WITHOUT_EFFECT: &[&str] = &[
 /// 9EC23537, C3288F92, D6F1AAF8, E7281B1E, EB14ED6E and F244F86F; for the JVM ones GUID-1DEEB8CC, 49876D96, A042F670 and
 /// 8161C854; GUID-3D585817 for MANAGED-FNC-PARAM-BY.
 const MF_MANAGED: &[&str] = &[
-    "ILARRAYPROPERTY", "ILASSEMBLY", "ILCLR", "ILCOMPANY", "ILCONDITIONPARAM", "ILCOPYRIGHT", "ILCULTURE", "ILCUTPREFIX",
+    "DOTNET", "ILARRAYPROPERTY", "ILASSEMBLY", "ILCLR", "ILCOMPANY", "ILCONDITIONPARAM", "ILCOPYRIGHT", "ILCULTURE", "ILCUTPREFIX",
     "ILDELAYSIGN", "ILDESCRIPTION", "ILDOC", "ILDYNCALL", "ILEXPONENTIATION", "ILEXPOSEALPHA", "ILEXPOSEGROUP", "ILFILEVERSION",
     "ILGEN", "ILICON", "ILINCREMENTALBUILD", "ILKEYFILE", "ILKEYNAME", "ILMAIN", "ILMANIFEST", "ILNAMESPACE", "ILNATIVE",
     "ILNATIVERESOURCE", "ILNORMALIZENAMES", "ILOPTIMIZEDATA", "ILOUTPUT", "ILPARAMS", "ILPINVOKE", "ILPRODUCT",
     "ILPRODUCTVERSION", "ILREF", "ILRESOURCE", "ILSHOWPERFORMOVERLAP", "ILSMARTLINKAGE", "ILSMARTNEST", "ILSMARTRESTRICT",
-    "ILSMARTSERIAL", "ILSMARTTRIM", "ILSOURCE", "ILSTACKSIZE", "ILSTRINGLOAD", "ILTARGET", "ILTITLE", "ILTRADEMARK", "ILUSING",
+    "ILSMARTSERIAL", "ILSMARTTRIM", "ILSOURCE", "ILSTACKSIZE", "ILSTATIC", "ILSTRINGLOAD", "ILTARGET", "ILTITLE", "ILTRADEMARK", "ILUSING",
     "ILVERIFY", "ILVERSION", "JVMCLASSPATH", "JVMDECIMAL", "JVMGEN", "JVMTARGET", "MANAGEDFNCPARAMBY",
 ];
 
@@ -2611,6 +2625,12 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("SSRANGE", Some("3")) => Refused("as a reference modification could have the length 0"),
         ("SSRANGE" | "NOSSRANGE", _) => Effect::None,
         ("CALLFH", _) if is_plain => Effect::None,
+        // HRCDRHCDIR1N: without a name the handler is EXTFH, the default; ACUFH "is not supported".
+        ("CALLFH", Some("EXTFH")) => Effect::None,
+        ("CALLFH", Some("ACUFH")) => Refused("as its page says that it is not supported (HRCDRHCDIR1N)"),
+        ("CALLFH", Some(_)) => Refused("as files are handled here, not by a file handler which the program calls (HRCDRHCDIR1N)"),
+        ("AMODE", Some("24" | "31" | "64")) => Refused("as pointers are not kept in the formats of the mainframe here (HRCDRHCDIR9E)"),
+        ("COMP", Some("DISPLAY" | "PACKED" | "UNPACKED")) => Refused("as COMP items are binary here for Micro Focus (HRCDRHCDIR1Z)"),
         ("SQL", _) => open_esql(s),
         ("NOSQL", _) if is_plain => Effect::OpenEsql(None),
         // The pages INITPTR and FASTINIT: both are on by default, and DIALECT"MF" sets FASTINIT.
@@ -3063,7 +3083,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("PROTECTLINKAGE", _) if is_plain => Refused("as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
         ("RWHARDPAGE", _) if is_plain => Refused("as the report writer writes the lines to the end of the page here (HRCDRHCDIR5T)"),
         ("SIGNFIXUP", _) if is_plain => Refused("as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
-        _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
+        _ if source_format(s).is_some() => source_format(s).unwrap_or(Effect::None),
+        _ if MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
 }
@@ -3328,8 +3349,9 @@ mod tests {
         assert!(on.initializes_pointers && on.fast_init);
         // What is after CONSTANT is its name and value, not options.
         assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" NOTRUNC").rules.run.cuts_binaries, Some(false));
-        // Nothing changes, so it does not matter where it is.
-        let defaults = Line::Set("DIALECT\"MF\" NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST INITPTR".into());
+        // Nothing changes, so it does not matter where it is. Not so DIALECT"MF", which is only
+        // allowed before the first line of COBOL code (HRCDRHCDIR2P), see `micro_focus_dialects`.
+        let defaults = Line::Set("NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST INITPTR".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
         let defaults = Line::Set("TERMPAGE LITVAL-SIZE\"4\" COMP\"BINARY\" NOCOMP NATIVE\"ASCII\" NOOLDBLANKLINE".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
@@ -3847,7 +3869,14 @@ mod tests {
         s.apply(&Line::Set("DIALECT\"BS2000-OFFLOAD\"".into()), Place::BeforeAll);
         assert_eq!(s, plain);
         let late = refusals(Dialect::MicroFocus, Line::Set("DIALECT\"ANS85\"".into()), Place::BetweenPrograms);
-        assert_eq!(late, ["not supported: the option DIALECT\"ANS85\", which is not before the first program"]);
+        assert_eq!(late, ["not supported: the option DIALECT\"ANS85\", which is not before the first line of COBOL code (HRCDRHCDIR2P)"]);
+        // "$SET: Initial" (HRCDRHCDIR2P): only before the first line of COBOL code, so also where
+        // it changes no setting, as it sets the format; DIALECT"MF" sets SOURCEFORMAT"FIXED".
+        for place in [Place::BetweenPrograms, Place::InProgram] {
+            let late = refusals(Dialect::MicroFocus, Line::Set("DIALECT\"MF\"".into()), place);
+            assert_eq!(late, ["not supported: the option DIALECT\"MF\", which is not before the first line of COBOL code (HRCDRHCDIR2P)"], "{place:?}");
+        }
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set("DIALECT\"MF\"".into()), Place::BeforeAll), [""; 0]);
         // Each list is directives, and each dialect is known once.
         for (i, (dialect, directives)) in MF_DIALECTS.iter().enumerate() {
             assert!(settings(directives).is_ok_and(|all| !all.is_empty()), "{dialect}");

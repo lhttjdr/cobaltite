@@ -4289,6 +4289,148 @@ fn versions_of_pro_cobol() {
         assert!(found.len() == 1 && found[0].starts_with(bulk), "{sql}: {found:?}");
     }
     none("26", x, "SELECT A BULK INTO :X FROM T");
+    // What the PL/SQL Language Reference 26 says cannot be in an anonymous block, as that of EXEC SQL
+    // EXECUTE is (6.8 and E.23 of the guide 26), in any version; pages of its chapter 14 unless named.
+    let block = |declare: &str| format!("EXECUTE DECLARE {declare} BEGIN NULL; END;");
+    let refused = |version: &str, declare: &str, what: &str, page: &str| {
+        let found = at(version, x, &block(declare));
+        let expected = format!("A block of PL/SQL of Pro*COBOL is an anonymous block, and it cannot have {what} (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(page), "{version}: {declare}: {found:?}");
+    };
+    let function = |properties: &str| format!("FUNCTION F RETURN NUMBER {properties} IS BEGIN RETURN 1; END;");
+    // "You cannot specify PIPELINED for a nested function or a SQL macro", page 137.
+    refused("26", &function("PIPELINED"), "PIPELINED", "page 137)");
+    // "... the parallel_enable_clause for a nested function or SQL macro", page 134.
+    refused("26", &function("PARALLEL_ENABLE"), "PARALLEL_ENABLE", "page 134)");
+    // "RESULT_CACHE is disallowed on function in an anonymous block", page 153; so in any version.
+    refused("26", &function("RESULT_CACHE RELIES_ON (T)"), "RESULT_CACHE", "page 153)");
+    refused("11.1", &function("RESULT_CACHE"), "RESULT_CACHE", "page 153)");
+    // "The properties cannot appear in nested subprograms": "Subprogram Properties", page 3 of
+    // chapter 9; page 141 of chapter 14.
+    let properties = "ACCESSIBLE BY, DEFAULT COLLATION or AUTHID";
+    refused("26", "PROCEDURE P AUTHID DEFINER IS BEGIN NULL; END;", properties, "page 3 of chapter 9; page 141)");
+    refused("26", "PROCEDURE P DEFAULT COLLATION USING_NLS_COMP IS BEGIN NULL; END;", properties, "page 141)");
+    refused("26", &function("ACCESSIBLE BY (PROCEDURE Q)"), properties, "page 141)");
+    // call_spec: "They cannot appear inside PL/SQL blocks", page 26.
+    refused("26", "PROCEDURE P AS LANGUAGE C NAME \"p\" LIBRARY L;", "a call specification, LANGUAGE, MLE or EXTERNAL", "page 26)");
+    refused("26", "FUNCTION F RETURN NUMBER AS LANGUAGE JAVA NAME 'C.f() return int';", "a call specification, LANGUAGE, MLE or EXTERNAL", "page 26)");
+    // DEPRECATE: "may only appear in the declaration sections of a package specification, an object
+    // specification, a top level procedure, or a top level function", page 58.
+    refused("26", "PRAGMA DEPRECATE (F, 'Use G');", "PRAGMA DEPRECATE", "page 58)");
+    // RESTRICT_REFERENCES: "can appear only in a package specification or ADT specification", page 151.
+    refused("26", "PRAGMA RESTRICT_REFERENCES (F, WNDS);", "PRAGMA RESTRICT_REFERENCES", "page 151)");
+    // SERIALLY_REUSABLE is of the specification and body of a package, page 164.
+    refused("26", "PRAGMA SERIALLY_REUSABLE;", "PRAGMA SERIALLY_REUSABLE", "page 164)");
+    // SUPPRESSES_WARNING_6009: "applies to standalone subprograms, packaged subprograms and to the
+    // methods in an Abstract Data Type definition", page 180.
+    refused("26", "PRAGMA SUPPRESSES_WARNING_6009 (F);", "PRAGMA SUPPRESSES_WARNING_6009", "page 180)");
+    // AUTONOMOUS_TRANSACTION: a schema-level block or a nested subprogram may be autonomous (page 11),
+    // and "A nested PL/SQL block cannot be autonomous" (Example 7-45, page 56 of chapter 7).
+    none("26", x, "EXECUTE DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;");
+    none("26", x, "EXECUTE DECLARE PROCEDURE P IS PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END; BEGIN P; END;");
+    let nested = at("26", x, "EXECUTE BEGIN DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END; END;");
+    assert!(
+        nested.len() == 1 && nested[0].contains("cannot have PRAGMA AUTONOMOUS_TRANSACTION in a block in it (") && nested[0].contains("page 56 of chapter 7"),
+        "{nested:?}"
+    );
+    // No such rule for DETERMINISTIC, UDF, INLINE, COVERAGE and EXCEPTION_INIT.
+    none("26", x, &block("E EXCEPTION; PRAGMA EXCEPTION_INIT (E, -60); FUNCTION F RETURN NUMBER DETERMINISTIC IS PRAGMA UDF; BEGIN RETURN 1; END;"));
+    none("26", x, "EXECUTE BEGIN PRAGMA INLINE (P, 'YES'); PRAGMA COVERAGE ('NOT_FEASIBLE'); NULL; END;");
+    // What came with a release of PL/SQL: reported in the version before, not in its own, with its
+    // page; by the "What's New" of each book, the User's Guide and Reference to 10.2 ("UG"), the
+    // Language Reference from 11.1 ("LR").
+    let came = |before: &str, sql: &str, what: &str, since: &str, page: &str| {
+        let found = at(before, x, sql);
+        let expected = format!("Pro*COBOL {before} does not have {what}, which came with {since} (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(page), "{before}: {sql}: {found:?}");
+        none(since, x, sql);
+    };
+    let v = "DECLARE TYPE N IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; V N;";
+    // 8.1.5: 11-58, 10-5, 4-32, 4-34, 4-36, 5-63 and 5-53 of the UG 8.1.5.
+    came("8.0.5", "EXECUTE BEGIN EXECUTE IMMEDIATE 'DELETE FROM T'; END;", "EXECUTE IMMEDIATE", "8.1.5", "11-58 of");
+    let cursor = "DECLARE TYPE R IS REF CURSOR; C R;";
+    came("8.0.5", &format!("EXECUTE {cursor} BEGIN OPEN C FOR 'SELECT A FROM T'; END;"), "OPEN ... FOR a dynamic string", "8.1.5", "10-5 and 11-119");
+    none("8.0.5", x, &format!("EXECUTE {cursor} BEGIN OPEN C FOR SELECT A FROM T; END;"));
+    came("8.0.5", &format!("EXECUTE {v} BEGIN FORALL I IN 1..10 DELETE FROM T WHERE A = V(I); END;"), "FORALL", "8.1.5", "4-32 of");
+    came("8.0.5", &format!("EXECUTE {v} BEGIN SELECT A BULK COLLECT INTO V FROM T; END;"), "BULK COLLECT", "8.1.5", "4-34 of");
+    came("8.0.5", "EXECUTE BEGIN X := SQL%BULK_ROWCOUNT(1); END;", "SQL%BULK_ROWCOUNT", "8.1.5", "4-36 of");
+    came("8.0.5", "EXECUTE DECLARE PROCEDURE P (A IN OUT NOCOPY NUMBER) IS BEGIN NULL; END; BEGIN NULL; END;", "NOCOPY", "8.1.5", "5-63 of");
+    came("8.0.5", "EXECUTE DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;", "PRAGMA AUTONOMOUS_TRANSACTION", "8.1.5", "5-53 of");
+    // 8.1.6: 11-61 (not in the diagram on 11-58 of 8.1.5), 4-39 and 7-6 of the UG 8.1.6. Of more than
+    // one, that which came first after the version.
+    let returning = "EXECUTE BEGIN EXECUTE IMMEDIATE 'DELETE FROM T RETURNING A INTO :1' RETURNING INTO X; END;";
+    came("8.1.5", returning, "RETURNING INTO of EXECUTE IMMEDIATE", "8.1.6", "11-61 of");
+    assert!(at("8.0.5", x, returning)[0].starts_with("Pro*COBOL 8.0.5 does not have EXECUTE IMMEDIATE, which came with 8.1.5 ("));
+    came("8.1.5", &format!("EXECUTE {v} CURSOR C IS SELECT A FROM T; BEGIN FETCH C BULK COLLECT INTO V LIMIT 10; END;"), "LIMIT of FETCH", "8.1.6", "4-39 of");
+    came("8.1.5", "EXECUTE DECLARE FUNCTION F RETURN NUMBER DETERMINISTIC IS BEGIN RETURN 1; END; BEGIN NULL; END;", "DETERMINISTIC", "8.1.6", "7-6 of");
+    // 9.0: the UG 9.0.1, "What's New", pp. xxxi to xxxv.
+    came("8.1.7", "EXECUTE BEGIN CASE X WHEN 1 THEN NULL; ELSE NULL; END CASE; END;", "the CASE statement", "9.0", "4-5 and 13-18");
+    came("8.1.7", "EXECUTE BEGIN X := CASE WHEN Y > 1 THEN 1 ELSE 2 END; END;", "CASE expressions", "9.0", "2-31 of");
+    came("8.1.7", "EXECUTE DECLARE D TIMESTAMP(3) WITH TIME ZONE; BEGIN NULL; END;", "TIMESTAMP and INTERVAL", "9.0", "3-15 of");
+    came("8.1.7", "EXECUTE DECLARE D INTERVAL DAY TO SECOND; BEGIN NULL; END;", "TIMESTAMP and INTERVAL", "9.0", "3-15 of");
+    came("8.1.7", "EXECUTE BEGIN X := DATE '1998-12-25'; END;", "the literals of dates, timestamps and intervals", "9.0", "2-9 of");
+    came("8.1.7", "EXECUTE BEGIN X := EXTRACT(YEAR FROM D); END;", "EXTRACT", "9.0", "3-21 of");
+    came("8.1.7", "EXECUTE DECLARE S VARCHAR2(10 CHAR); BEGIN NULL; END;", "CHAR and BYTE after the size", "9.0", "3-5 and 3-9");
+    none("8.0.5", x, "EXECUTE DECLARE S VARCHAR2(10); BEGIN NULL; END;");
+    came("8.1.7", "EXECUTE BEGIN PIPE ROW (X); END;", "PIPE ROW", "9.0", "8-35 of");
+    came("8.1.7", &format!("EXECUTE {v} BEGIN FORALL I IN 1..10 SAVE EXCEPTIONS DELETE FROM T WHERE A = V(I); END;"), "SAVE EXCEPTIONS", "9.0", "5-38 of");
+    came("8.1.7", "EXECUTE BEGIN X := SQL%BULK_EXCEPTIONS.COUNT; END;", "SQL%BULK_EXCEPTIONS", "9.0", "5-38 of");
+    came("8.1.7", &format!("EXECUTE {v} BEGIN EXECUTE IMMEDIATE 'SELECT A FROM T' BULK COLLECT INTO V; END;"), "BULK COLLECT of EXECUTE IMMEDIATE", "9.0", "11-12 of");
+    let merge = "EXECUTE BEGIN MERGE INTO T USING U ON (T.K = U.K) WHEN MATCHED THEN UPDATE SET T.A = U.A; END;";
+    came("8.1.7", merge, "MERGE in a block of PL/SQL", "9.0", "13-117 of");
+    // 9.2: 5-4 and 5-8, and "What's New", p. xxxi, of the UG 9.2.
+    came("9.0", "EXECUTE DECLARE TYPE A IS TABLE OF NUMBER INDEX BY VARCHAR2(64); BEGIN NULL; END;", "INDEX BY PLS_INTEGER and VARCHAR2", "9.2", "5-4 and 5-8");
+    none("8.0.5", x, "EXECUTE DECLARE TYPE A IS TABLE OF NUMBER INDEX BY BINARY_INTEGER; BEGIN NULL; END;");
+    came("9.0", "EXECUTE BEGIN X := TREAT(Y AS T); END;", "TREAT", "9.2", "p. xxxi");
+    // 10.1: 11-8, 3-3 and 5-16 of the UG 10.1.
+    came("9.2", &format!("EXECUTE {v} BEGIN FORALL I IN INDICES OF V DELETE FROM T WHERE A = V(I); END;"), "INDICES OF and VALUES OF of FORALL", "10.1", "11-8 of");
+    came("9.2", "EXECUTE DECLARE F BINARY_FLOAT; BEGIN NULL; END;", "BINARY_FLOAT and BINARY_DOUBLE", "10.1", "3-3 of");
+    came("9.2", "EXECUTE BEGIN X := 2.07F; END;", "the literals of BINARY_FLOAT and BINARY_DOUBLE, as 2.07f", "10.1", "3-3 of");
+    none("9.2", x, "EXECUTE BEGIN X := 1.5E-3; END;");
+    let sets = "IS EMPTY, IS A SET, MEMBER OF and SUBMULTISET";
+    came("9.2", "EXECUTE BEGIN B := V IS A SET; END;", sets, "10.1", "5-16 of");
+    came("9.2", "EXECUTE BEGIN B := 4 MEMBER OF V; END;", sets, "10.1", "5-16 of");
+    // 11.1: 13-31, 13-73 and 3-3 of the LR 11.1.
+    came("10.2", "EXECUTE BEGIN LOOP CONTINUE; END LOOP; END;", "CONTINUE", "11.1", "13-31 of");
+    came("10.2", "EXECUTE BEGIN PRAGMA INLINE (P, 'YES'); P; END;", "PRAGMA INLINE", "11.1", "13-73 of");
+    came("10.2", "EXECUTE DECLARE N SIMPLE_INTEGER := 0; BEGIN NULL; END;", "SIMPLE_INTEGER, SIMPLE_FLOAT and SIMPLE_DOUBLE", "11.1", "3-3 of");
+    // 12.1 and 12.2: 13-115 of the LR 12.1, 13-46 of 12.2.
+    came("11.2", "EXECUTE DECLARE FUNCTION F RETURN NUMBER IS PRAGMA UDF; BEGIN RETURN 1; END; BEGIN NULL; END;", "PRAGMA UDF", "12.1", "13-115 of");
+    came("12.1", "EXECUTE BEGIN PRAGMA COVERAGE ('NOT_FEASIBLE'); NULL; END;", "PRAGMA COVERAGE", "12.2", "13-46 of");
+    // 18: indexed_choice_list, 5-18 of the LR 18; a named argument of a call is older.
+    came("12.2", "EXECUTE BEGIN V := N(1 => 'a'); END;", "indexed choices of qualified expressions, as v(1 => x)", "18", "5-18 of");
+    none("8.0.5", x, "EXECUTE BEGIN P(A => 1); END;");
+    // 20: 1.1.1 and 1.1.2 of the LR 20; its diagrams of iterators are those of 21, line by line.
+    let iterators = "the extended iterators of FOR";
+    for form in ["I IN 1..10 BY 2", "I IN 1, REPEAT I * 2 WHILE I < 100", "K, V IN PAIRS OF L", "I IN VALUES OF L", "I IN 1..10 WHEN MOD(I, 2) = 0", "I PLS_INTEGER IN 1..3", "I IN 1..3, 5..7", "R IN (EXECUTE IMMEDIATE 'SELECT A FROM T')"] {
+        came("19", &format!("EXECUTE BEGIN FOR {form} LOOP NULL; END LOOP; END;"), iterators, "20", "1.1.1 of");
+    }
+    for form in ["I IN REVERSE 1..10", "R IN (SELECT A FROM T)", "R IN C", "R IN C(1)"] {
+        none("8.0.5", x, &format!("EXECUTE BEGIN FOR {form} LOOP NULL; END LOOP; END;"));
+    }
+    came("19", "EXECUTE BEGIN V := N(FOR I IN 1..3 => I); END;", "iterator choices of qualified expressions", "20", "1.1.2 of");
+    // 21: others_choice, 6-18 and 14-144 of the LR 21.
+    came("20", "EXECUTE BEGIN V := N(1, OTHERS => 0); END;", "OTHERS => of qualified expressions", "21", "6-18 and 14-144");
+    // 23: "Extended CASE Controls", 1-4, and 3-44 of the LR 23.
+    let extended = "lists of values and dangling predicates after WHEN";
+    came("21", "EXECUTE BEGIN CASE X WHEN 1, 2 THEN NULL; ELSE NULL; END CASE; END;", extended, "23", "1-4, and 3-44");
+    came("21", "EXECUTE BEGIN Y := CASE X WHEN > 5 THEN 1 ELSE 0 END; END;", extended, "23", "1-4, and 3-44");
+    // The rules of todo item 41: 5-61 and 5-62 of the UG 9.2, 5-13 of 10.1, 2-31 of 10.2, 2-49 of
+    // the LR 12.2, 4-15 of 23.
+    let records = "INSERT ... VALUES record and UPDATE ... SET ROW = record";
+    came("9.0", "EXECUTE BEGIN INSERT INTO T VALUES R; END;", records, "9.2", "5-61 and 5-62");
+    came("9.0", "EXECUTE BEGIN UPDATE T SET ROW = R WHERE K = 1; END;", records, "9.2", "5-61 and 5-62");
+    came("9.2", "EXECUTE BEGIN A := B MULTISET UNION C; END;", "MULTISET UNION, INTERSECT and EXCEPT", "10.1", "5-13 of");
+    let conditional = "conditional compilation, $IF, $ERROR and $$name";
+    came("10.1", "EXECUTE BEGIN $IF X $THEN NULL; $END END;", conditional, "10.2", "2-31 of");
+    came("10.1", "EXECUTE BEGIN X := $$PLSQL_LINE; END;", conditional, "10.2", "2-31 of");
+    came("10.1", "EXECUTE BEGIN $ERROR 'no' $END END;", conditional, "10.2", "2-31 of");
+    // On a line of its own, indented. In column 1 the directive stage of Micro Focus takes $IF as its
+    // own, before EXEC SQL is known: open, in item 41 of todo.md.
+    came("10.1", "EXECUTE BEGIN\n   $IF X $THEN NULL;\n   $END\nEND;", conditional, "10.2", "2-31 of");
+    came("12.1", "EXECUTE DECLARE S VARCHAR2(N * 2); BEGIN NULL; END;", "static expressions as sizes, as VARCHAR2(n * 2)", "12.2", "2-49");
+    came("21", "EXECUTE DECLARE V VECTOR(3, FLOAT32); BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
+    came("21", "EXECUTE DECLARE V VECTOR; BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));
@@ -4766,4 +4908,68 @@ fn syntax_of_open_esql() {
     assert_eq!(at(true, "DELETE FROM T WHERE A = 1"), Vec::<String>::new());
     // Without OpenESQL.
     assert_eq!(at(false, "FETCH ABSOLUTE 2 C1 INTO :X"), Vec::<String>::new());
+}
+
+/// The statements of other precompilers in OpenESQL (open_esql.rs, `elsewhere`): what only the
+/// directive PROCOB takes, which needs DBMAN=ADO, for .NET (GUID-3492935C of Enterprise Developer
+/// 7.0); ALLOCATE CURSOR and ASSOCIATE LOCATORS, only with DIALECT=MAINFRAME (GUID-9AF327F1,
+/// GUID-CD58633C of Enterprise Developer 11.0); what no page has; and DECLARE TABLE and SELECT
+/// where the preprocessor does not take them (COBES0115, HRDBRHSQLE0O; COBES0114, HRDBRHSQLE0N).
+#[test]
+fn other_precompilers_in_open_esql() {
+    let at = |open_esql: bool, data: &str, statements: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_open_esql(open_esql));
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program(&format!("01 X PIC X(10).\n01 Y PIC X(10).\n{data}"), statements);
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let one = |sql: &str, starts: &str, page: &str| {
+        let said = at(true, "", &format!("EXEC SQL {sql} END-EXEC."));
+        assert!(said.len() == 1 && said[0].starts_with(starts) && said[0].contains(page), "{sql}: {said:?}");
+        assert_eq!(at(false, "", &format!("EXEC SQL {sql} END-EXEC.")), Vec::<String>::new(), "{sql} without OpenESQL");
+    };
+    let procob = "GUID-3492935C-7CBE-4055-A831-B2892E9EB056";
+    one("VAR X IS STRING(10)", "VAR: OpenESQL takes this only with the directive PROCOB", procob);
+    one("EXECUTE BEGIN NULL; END;", "a block of PL/SQL: OpenESQL takes this only with the directive PROCOB", procob);
+    one("INSERT INTO T (A) VALUES ('A') RETURNING A INTO :X", "RETURNING: OpenESQL takes this only with the directive PROCOB", procob);
+    one("FETCH C1 INTO X", "X, a host variable without its colon", procob);
+    one("SELECT A INTO Y FROM T", "Y, a host variable without its colon", procob);
+    one("CALL F1 (:X) INTO :Y", "INTO: OpenESQL takes this only with the directive PROCOB", procob);
+    one("ALLOCATE C1 CURSOR FOR RESULT SET :X", "ALLOCATE CURSOR (GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41", "DIALECT=MAINFRAME");
+    one("ASSOCIATE LOCATORS (:X) WITH PROCEDURE P1", "ASSOCIATE LOCATORS (GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0", "DIALECT=MAINFRAME");
+    for (sql, what) in [
+        ("TYPE X IS VARCHAR(10)", "TYPE"),
+        ("ARRAYLEN X (Y)", "ARRAYLEN"),
+        ("CONTEXT ALLOCATE :X", "CONTEXT"),
+        ("ENABLE THREADS", "ENABLE THREADS"),
+        ("ALLOCATE DESCRIPTOR 'D1'", "ALLOCATE DESCRIPTOR"),
+        ("DEALLOCATE DESCRIPTOR 'D1'", "DEALLOCATE DESCRIPTOR"),
+        ("GET DESCRIPTOR 'D1' :X = COUNT", "GET DESCRIPTOR"),
+        ("SET DESCRIPTOR 'D1' COUNT = 1", "SET DESCRIPTOR"),
+        ("LOB CLOSE :X", "LOB"),
+        ("ALLOCATE :X", "ALLOCATE"),
+        ("FREE :X", "FREE"),
+    ] {
+        one(sql, &format!("{what}: no page of OpenESQL has this statement"), "Enterprise Developer 2.3 to 12.0");
+    }
+    // WITH RETURN, for SQL CLR stored procedures with DIALECT=MAINFRAME (HRDBRHESQL08 of Enterprise
+    // Developer 7.0 to 10.0), and EXEC ADO of ADO.NET (GUID-85E9CEC5 of Enterprise Developer 7.0).
+    one("DECLARE C1 CURSOR WITH RETURN FOR SELECT A FROM T", "WITH RETURN: OpenESQL takes this only in a SQL CLR stored procedure", "HRDBRHESQL08 of Enterprise Developer 7.0 to 10.0");
+    let ado = "EXEC ADO UNBIND CONNECTION END-EXEC.";
+    let said = at(true, "", ado);
+    assert!(said.len() == 1 && said[0].starts_with("EXEC ADO: the embedded ADO statements are of ADO.NET") && said[0].contains("GUID-85E9CEC5"), "{said:?}");
+    assert_eq!(at(false, "", ado), Vec::<String>::new());
+    // SQL of the database goes to the driver, whose reference gives it (EXEC SQL 文, GUID-442862E5):
+    // LOCK TABLE is in the SQL reference of XDB (HRQRRHSQLX3N), not of OpenESQL.
+    assert_eq!(at(true, "", "EXEC SQL LOCK TABLE T IN SHARE MODE END-EXEC."), Vec::<String>::new());
+    // DECLARE TABLE in working-storage, as MDCLGEN writes it, and SELECT in the procedure division.
+    let table = "EXEC SQL DECLARE T TABLE (A CHAR(1)) END-EXEC.";
+    assert_eq!(at(true, table, ""), Vec::<String>::new());
+    let said = at(true, "", table);
+    assert!(said.len() == 1 && said[0].starts_with("DECLARE TABLE in the procedure division") && said[0].contains("HRDBRHSQLE0O"), "{said:?}");
+    assert_eq!(at(true, "", "EXEC SQL SELECT A INTO :Y FROM T END-EXEC."), Vec::<String>::new());
+    let said = at(true, "EXEC SQL SELECT A INTO :Y FROM T END-EXEC.", "");
+    assert!(said.len() == 1 && said[0].starts_with("SELECT outside the procedure division") && said[0].contains("HRDBRHSQLE0N"), "{said:?}");
 }
