@@ -586,7 +586,7 @@ impl Checker<'_, '_> {
 fn outside(e: crate::datetime::Outside, at: Pos) -> Stop {
     match e {
         crate::datetime::Outside::Year => raised(1841, "ORA-01841: (full) year must be between -4713 and +9999, and not be 0", at),
-        crate::datetime::Outside::Julian => not_yet("dates before 1582-10-15, which Oracle counts in the Julian calendar"),
+        crate::datetime::Outside::BeforeChrist => not_yet("dates before Christ, about which Oracle Database Free 23.26 is not the same with itself (docs/evidence.md)"),
     }
 }
 
@@ -636,7 +636,10 @@ fn datetime_arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done
             (Binary::Minus, Date(a) | Timestamp(a), Date(b) | Timestamp(b)) => Ok(DaySecond(a.instant() - b.instant())),
             (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), YearMonth(m)) | (Binary::Plus, YearMonth(m), Date(d) | Timestamp(d)) => {
                 let m = if minus { -m } else { *m };
-                let moved = d.plus_months(m).ok_or_else(|| raised(1839, "ORA-01839: date not valid for month specified", at))?;
+                let moved = d.plus_months(m).map_err(|e| match e {
+                    crate::datetime::Months::NotInMonth => raised(1839, "ORA-01839: date not valid for month specified", at),
+                    crate::datetime::Months::Gap => not_yet("months added into the days 1582-10-05 to 1582-10-14, which Oracle keeps as they are with the Julian day of other days (docs/evidence.md)"),
+                })?;
                 datetime_value(moved, matches!(x, Timestamp(_)) || matches!(y, Timestamp(_)), at)
             }
             (Binary::Plus | Binary::Minus, Date(d) | Timestamp(d), DaySecond(n)) | (Binary::Plus, DaySecond(n), Date(d) | Timestamp(d)) => {

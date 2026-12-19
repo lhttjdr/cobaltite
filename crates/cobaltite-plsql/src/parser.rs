@@ -283,6 +283,10 @@ impl<'v> Parser<'v> {
         let Kind::Word(w) = word.kind else { unreachable!() };
         let Kind::Text { value, .. } = self.bump().kind else { unreachable!() };
         let bad = || Unparsed::Syntax { at: word.at, pls: 166, message: "bad format for date, time, timestamp or interval literal".into() };
+        // A year before Christ, which Oracle writes with a minus (measured: DATE '-0001-01-01').
+        if w != "INTERVAL" && value.trim_start().starts_with('-') {
+            return Err(Unparsed::NotYet { at: word.at, what: "dates before Christ, about which Oracle Database Free 23.26 is not the same with itself (docs/evidence.md)".into() });
+        }
         let kind = match w.as_str() {
             "DATE" => ExprKind::Datetime { value: date_literal(&value).ok_or_else(bad)?, timestamp: false },
             "TIMESTAMP" => ExprKind::Datetime { value: timestamp_literal(&value).ok_or_else(bad)?, timestamp: true },

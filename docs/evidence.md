@@ -314,7 +314,17 @@ The interpreter follows the SQL Language Reference 23 (2-18 to 2-23, 2-66 to 2-7
   - DATE − DATE is the seconds divided by 86400, as a NUMBER.
   - A sign before an INTERVAL is PLS-00306.
   - PLS-00306 of arithmetic is reported at the left operand, that of a comparison at the operator.
-- **Dates before 1582-10-15 are counted in the Julian calendar.** `DATE '1582-10-15' - 1` is 1582-10-04, and `DATE '1582-10-10'` is taken. The SQL Language Reference 23 says only that an ANSI date literal must use the Gregorian calendar (2-66). The interpreter refuses these dates.
+- **The Julian calendar before 1582-10-15.** The SQL Language Reference 23 tells only that an ANSI date literal "must use the Gregorian calendar" (Date Literals, 2-66) and that Oracle's Julian days count from 4712 BC (Using Julian Days, 2-18). Measured with `TO_CHAR(d, 'J')`:
+  - 1582-10-04 is Julian day 2299160 and 1582-10-15 is 2299161, so `DATE '1582-10-04' + 1` is 1582-10-15.
+  - 1500-02-29 and 1000-02-29 are dates (every fourth year is a leap year before 1582), and 1700-02-29 is not.
+  - The days 1582-10-05 to 1582-10-14, in neither calendar, are 1582-10-15 as literals, as TIMESTAMP literals and through `TO_DATE`.
+  - Added months keep them as they are, with the Julian day of other days: 1582-09-10 + 1 month is 1582-10-10 with Julian day 2299166, which is that of 1582-10-20. The interpreter keeps a count of days and refuses this.
+- **Years before Christ are refused, because Oracle is not the same with itself about them.**
+  - `DATE '-0001-01-01' + 365` is 0001-01-01, but `DATE '0001-01-01' - 365` is -0001-01-02.
+  - `DATE '0001-01-01' - 366` and `- 731` are the same date, with Julian day 1720693.
+  - Between -0001-12-31 (Julian day 1721057) and 0001-01-01 (1721424) the Julian days jump by 367.
+  - In BC years, -4-02-29 is a date but -1-02-29, -5-02-29 and -4712-02-29 are not.
+  - `DATE '-4712-01-01'` is Julian day 1; one day less is ORA-01841, and `DATE '-4713-01-01'` and `DATE '0000-01-01'` are PLS-00166.
 - **Not done yet, and refused:**
   - DATE plus an interval with a fraction of a second.
   - INTERVAL * or / NUMBER whose result is no whole number of months or nanoseconds, as no page tells how it is rounded.
