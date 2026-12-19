@@ -645,16 +645,8 @@ impl Lowerer<'_> {
                 if describes_ansi.is_none() && describes_oracle.is_none() && (is_input || describes.is_none()) {
                     return unsupported(&s);
                 }
-                // The word is not a node.
-                let all = upper(&s);
-                let rest = all
-                    .trim_start_matches("DESCRIBE ")
-                    .trim_start_matches("BIND VARIABLES FOR ")
-                    .trim_start_matches("SELECT LIST FOR ")
-                    .trim_start_matches("INPUT ")
-                    .trim_start_matches("OUTPUT ");
-                let name = rest.split(" INTO ").next().and_then(|t| t.split(" USING ").next()).unwrap_or_default().replace(' ', "");
-                SqlAction::Describe { name }
+                let Some(name) = below(&s, "statementName") else { return unsupported(&s) };
+                SqlAction::Describe { name: upper(&name).replace(' ', "") }
             }
             "allocateDescriptorStatement" => SqlAction::AllocateDescriptor { name: self.ansi_descriptor(&s)?, most: self.ansi_most(&s)?, array },
             "deallocateDescriptorStatement" => SqlAction::DeallocateDescriptor { name: self.ansi_descriptor(&s)? },

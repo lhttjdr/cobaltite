@@ -3,5 +3,6 @@ page: HRDBRHESQL05 CLOSE
 versions: 11.0
 place: procedure
 note: the diagram has an empty optional part after cursor_name, which the page does not explain; it is left out
+flagged: EXEC SQL CLOSE :ID1 END-EXEC | a cursor variable of Pro*COBOL; HRDBRHESQL05 has cursor_name
 ---
 EXEC SQL [ AT db_name ] CLOSE cursor_name END-EXEC

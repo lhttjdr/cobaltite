@@ -1,0 +1,7 @@
+id: HRDBRHESQL10a
+page: HRDBRHESQL10 UPDATE (位置指定)
+versions: 11.0
+place: procedure
+---
+EXEC SQL [ FOR :host_integer ] [ AT db_name ] UPDATE table_name SET column_expression [ "," column_expression ] ...
+  WHERE CURRENT OF cursor_name END-EXEC

@@ -2,5 +2,6 @@ id: HRDBRHESQL07e
 page: HRDBRHESQL07 CONNECT, format 5
 versions: 11.0
 place: procedure
+flagged: EXEC SQL CONNECT DSN 'DSN=DS1' WITH PROMPT END-EXEC | format 5 of HRDBRHESQL07 has no PROMPT
 ---
 EXEC SQL CONNECT DSN input_connection [ RETURNING output_connection ] END-EXEC

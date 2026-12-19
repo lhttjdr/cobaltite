@@ -2,5 +2,9 @@ id: HRDBRHESQL0La
 page: HRDBRHESQL0L OPEN
 versions: 11.0
 place: procedure
+flagged: EXEC SQL FOR :ID1 OPEN C1 END-EXEC | Pro*COBOL; HRDBRHESQL0L has no FOR
+flagged: EXEC SQL OPEN C1 INTO :ID1 END-EXEC | Pro*COBOL; not in HRDBRHESQL0L
+flagged: EXEC SQL OPEN C1 USING SQL DESCRIPTOR :ID1 END-EXEC | ANSI dynamic SQL of Pro*COBOL; not in HRDBRHESQL0L
+flagged: EXEC SQL AT DB1 OPEN C1 END-EXEC | HRDBRHESQL0L has no AT
 ---
 EXEC SQL OPEN cursor_name [ USING DESCRIPTOR :sqlda_struct | USING :hvar [ "," :hvar ] ... ] END-EXEC
