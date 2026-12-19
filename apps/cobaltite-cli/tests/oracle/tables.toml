@@ -1,0 +1,55 @@
+format = 1
+# What Oracle Database Free gave to tables.cbl, as answers: it does the same with them. Each answer
+# without `repeat` is for one execution, in their order; that of INSERT is also for FOR :N INSERT.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_TB VALUES (:EMPNOS, :NAMES)"
+sqlcode = 0
+row-count = 3
+
+[[sql]]
+statement = "INSERT INTO CBL_TB VALUES (:EMPNOS, :NAMES)"
+sqlcode = 0
+row-count = 2
+
+# The second row has the key of a row which is there already.
+[[sql]]
+statement = "INSERT INTO CBL_TB VALUES (:EMPNOS, :NAMES)"
+sqlcode = -1
+sqlstate = "23000"
+message = "ORA-00001: unique constraint (COBALTITE.CBL_TB_PK) violated on table COBALTITE.CBL_TB columns (EMPNO)"
+row-count = 1
+
+[[sql]]
+statement = "UPDATE CBL_TB SET ENAME = LOWER(ENAME) WHERE EMPNO = :EMPNOS"
+sqlcode = 0
+row-count = 2
+
+[[sql]]
+statement = "UPDATE CBL_TB SET ENAME = 'X' WHERE EMPNO = :EMPNOS"
+sqlcode = 1403
+row-count = 0
+
+[[sql]]
+statement = "INSERT INTO CBL_TB VALUES (:A, :B)"
+sqlcode = 0
+row-count = 3
+
+[[sql]]
+statement = "DELETE FROM CBL_TB WHERE EMPNO = :EMPNOS"
+sqlcode = 0
+row-count = 3
+
+[[sql]]
+statement = "SELECT EMPNO, ENAME INTO ... FROM CBL_TB WHERE EMPNO < 5 ORDER BY EMPNO"
+rows = [[1, "one"], [2, "two"], [3, "THREE"], [4, "FOUR"]]
+
+[[sql]]
+statement = "SELECT EMPNO, ENAME INTO ... FROM CBL_TB"
+sqlcode = -2112
+sqlstate = "21000"
+
+[[sql]]
+statement = "SELECT EMPNO, ENAME INTO ... FROM CBL_TB WHERE EMPNO > 100"
+rows = []
