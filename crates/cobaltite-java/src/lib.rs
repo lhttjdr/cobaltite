@@ -172,6 +172,11 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     // The source file of each program.
     let mut sources = Vec::new();
     for (k, (m, l)) in models.iter().zip(&mut lowered).enumerate() {
+        // Its editing takes the picture, in which the symbol, in upper case, stands for itself.
+        for p in m.programs.iter().filter(|p| !p.pictures.currency_strings.is_empty()) {
+            let text = "not supported in Java: a currency sign which is not its symbol in upper case, as \"EUR\" WITH PICTURE SYMBOL \"@\" or \"f\"";
+            errors.extend(syntax::error::<()>(&p.node, text).err());
+        }
         for p in m.programs.iter().filter(|p| !matches!(p.settings.rules.storage.embedded_sign, None | Some(cobaltite_semantics::EmbeddedSign::Ascii))) {
             let text = "not supported in Java: signs in digits other than those of SIGN\"ASCII\", such as those of IBM (SIGN\"EBCDIC\")";
             errors.extend(syntax::error::<()>(&p.node, text).err());

@@ -160,13 +160,10 @@ pub enum Tag {
     // A continued alphanumeric literal ends at the end of the line, not at the right margin:
     // ALPHA-LIT-CONT"CR" of Micro Focus (GUID-134D0D5E of Visual COBOL 11.0).
     LINE_END_LITERALS,
-    // A line whose first character was a tab, which SOURCETABSTOP of Micro Focus padded with spaces
-    // (HRCDRHCDIRCE of Visual COBOL 11.0).
-    TAB_IN_FIRST_COLUMN,
 }
 
 impl Tag {
-    pub const ALL: [Tag; 24] = [
+    pub const ALL: [Tag; 23] = [
         Tag::PROGRAM_TEXT_AREA,
         Tag::COMMENT,
         Tag::SKIPPED,
@@ -190,7 +187,6 @@ impl Tag {
         Tag::VARIABLE,
         Tag::TANDEM,
         Tag::LINE_END_LITERALS,
-        Tag::TAB_IN_FIRST_COLUMN,
     ];
 
     pub fn name(self) -> &'static str {
@@ -218,7 +214,6 @@ impl Tag {
             Tag::VARIABLE => "VARIABLE",
             Tag::TANDEM => "TANDEM",
             Tag::LINE_END_LITERALS => "LINE_END_LITERALS",
-            Tag::TAB_IN_FIRST_COLUMN => "TAB_IN_FIRST_COLUMN",
         }
     }
 
@@ -627,8 +622,7 @@ pub mod tokens {
     /// The line with each tab padded with spaces to the next stop, every `every` columns from the
     /// first, or with `None` kept as one column: SOURCETABSTOP and NO-SOURCETABSTOP of Micro Focus
     /// (HRCDRHCDIRCE). Each space has the place of its tab, and the columns of the places of the line
-    /// are those which the stops give. A line whose first character is a padded tab gets
-    /// [`Tag::TAB_IN_FIRST_COLUMN`].
+    /// are those which the stops give.
     pub fn with_tab_stops(line: &TokenRef, every: Option<usize>) -> TokenRef {
         let chars: Vec<char> = line.text().chars().collect();
         let places: Vec<Position> = (0..chars.len()).map(|i| subtoken(line, i, i + 1).start().clone()).collect();
@@ -655,9 +649,7 @@ pub mod tokens {
         }
         let columns: Option<Rc<[i32]>> = Some(Rc::from(columns));
         let ranges: Vec<Range> = ranges.into_iter().map(|r| Range::new(r.start.with_columns(&columns), r.end.with_columns(&columns))).collect();
-        let first_is_tab = every.is_some() && chars.first() == Some(&'\t') && places.first().is_some_and(|p| p.position_in_line == 1);
-        let tags = if first_is_tab { line.tags().union(Tags::of(&[Tag::TAB_IN_FIRST_COLUMN])) } else { line.tags() };
-        Token::from_parts(text, Rc::from(ranges), tags, line.replaced().cloned())
+        Token::from_parts(text, Rc::from(ranges), line.tags(), line.replaced().cloned())
     }
 
     pub fn split(token: &TokenRef, cut: usize) -> (Option<TokenRef>, Option<TokenRef>) {

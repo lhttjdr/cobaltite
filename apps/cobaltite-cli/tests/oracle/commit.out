@@ -1,0 +1,14 @@
+SQLCODE        0 ROWS 0000000000
+SQLCODE        0 ROWS 0000000000
+COUNT        1
+SQLCODE    -2058 ROWS 0000000001
+ORA-02058: no prepared transaction found with ID 1.2.3
+Help: https://d
+SQLCODE     -922 ROWS 0000000001
+ORA-00922: missing or invalid option
+Help: https://docs.oracle.com/err
+SQLCODE    -2058 ROWS 0000000001
+ORA-02058: no prepared transaction found with ID 1.2.3
+Help: https://d
+COUNT        1
+SQLCODE        0 ROWS 0000000000

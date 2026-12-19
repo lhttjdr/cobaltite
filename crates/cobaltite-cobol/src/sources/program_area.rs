@@ -31,8 +31,19 @@ pub struct ProgramArea {
     pipe_comments: bool,
     /// See [`ProgramArea::with_pipe_directives`].
     pipe_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
-    /// Lines of which it is not known whether they are comments, see [`ProgramArea::problems`].
-    problems: Vec<String>,
+    /// See [`ProgramArea::cut_lines`].
+    cut: Cut,
+}
+
+/// Lines of program text in fixed format with text past column 72.
+#[derive(Default)]
+struct Cut {
+    /// With an END-EXEC which is not all in columns 8 to 72.
+    end_exec: usize,
+    /// With text past column 72.
+    past: usize,
+    /// The first with such an END-EXEC, as `file: line n`.
+    first: Option<String>,
 }
 
 /// Does the character, found in the indicator area, mark a comment line ?
@@ -98,7 +109,7 @@ impl ProgramArea {
             comment_directives: None,
             pipe_comments: false,
             pipe_directives: None,
-            problems: Vec::new(),
+            cut: Cut::default(),
         }
     }
 
@@ -106,17 +117,59 @@ impl ProgramArea {
     /// with the directive MFCOMMENT of Micro Focus, which is on by default. So is one with a
     /// control character there, below the space in ASCII (the sequence number in HRLHLHINTR01U905
     /// and HRLHLHCPRO01U979 of Visual COBOL 8.0, and in lrintr and lrcpro of Net Express 3.0 to 4.0
-    /// and Server Express 2.0), but for a tab, see [`ProgramArea::problems`].
+    /// and Server Express 2.0). A tab is one too, where NO-SOURCETABSTOP keeps it as one character;
+    /// with SOURCETABSTOP, the default, it has become spaces before the first column is looked at
+    /// (see [`crate::sources::SourceCharacters`]), so the line is program text. No page tells this
+    /// order outright; the evidence is that tabs as expanded by SOURCETABSTOP decide whether code
+    /// starts in columns one to seven or in column eight ("Building the project" of Upgrading to
+    /// Visual COBOL for Visual Studio 10.0, p. 15, GUID-66D06BD6; GUID-52F3D647), see the test
+    /// `control_characters_by_sequence_numbers`.
     pub fn with_comments_by_sequence_numbers(self, yes: bool) -> ProgramArea {
         ProgramArea { star_in_sequence: yes, ..self }
     }
 
-    /// The lines which have a tab in their first column where a control character there makes a
-    /// comment line: the compiler puts tabs to their stops (SOURCETABSTOP, HRCDRHCDIRCE of Visual
-    /// COBOL 8.0), and no page tells whether it does so before it looks at the first column. Such a
-    /// line is taken as program text.
-    pub fn problems(&self) -> &[String] {
-        &self.problems
+    /// In fixed format the program text ends at column 72, and columns 73 to 80 are the
+    /// identification area. An END-EXEC which goes on past column 72 is cut, so its statement has
+    /// no end: the source may be meant for a compiler which reads longer lines. A remark on where
+    /// and how many, with the lines which have text past column 72, and how to tell the format,
+    /// or `None` if no END-EXEC was cut. It changes nothing. Words which only seem to go on past
+    /// column 72 are not taken: in many programs a word ends there and the sequence number begins
+    /// at once (`TIME-RECEIVEDCM1034.2` in CM103M of the COBOL 85 test suite).
+    pub fn cut_lines(&self) -> Option<String> {
+        let first = self.cut.first.as_ref()?;
+        let Cut { end_exec, past, .. } = self.cut;
+        let lines = |n: usize| if n == 1 { "1 line".to_string() } else { format!("{n} lines") };
+        let more = if end_exec > 1 { format!(" (on {} in all)", lines(end_exec)) } else { String::new() };
+        Some(format!(
+            "{first}: END-EXEC goes on past column 72{more}, which fixed format leaves out (columns 73 to 80 are the \
+             identification area), so the statement has no end; {} of program text {} text past column 72. If the \
+             compiler reads longer lines, tell Cobaltite so: --format VARIABLE, format = \"variable\" in [source] of a \
+             cobaltite.toml, or SOURCEFORMAT\"VARIABLE\" as a directive of Micro Focus: $SET at the start of the \
+             source, --directives, directives in [source] of a cobaltite.toml, or cobol.dir.",
+            lines(past),
+            if past == 1 { "has" } else { "have" }
+        ))
+    }
+
+    /// Takes note of a line of program text in fixed format with this identification area.
+    fn note_cut(&mut self, text: Option<&TokenRef>, identification: &TokenRef, line: &TokenRef) {
+        if identification.text().chars().all(char::is_whitespace) {
+            return;
+        }
+        self.cut.past += 1;
+        let text: Vec<char> = text.map(|t| t.text().chars().collect()).unwrap_or_default();
+        let all: Vec<char> = text.iter().copied().chain(identification.text().chars()).map(|c| c.to_ascii_uppercase()).collect();
+        let end_exec: Vec<char> = "END-EXEC".chars().collect();
+        let cut = (0..all.len()).any(|i| {
+            all[i..].starts_with(&end_exec) && i + end_exec.len() > text.len() && (i == 0 || all[i - 1].is_whitespace())
+        });
+        if cut {
+            self.cut.end_exec += 1;
+            if self.cut.first.is_none() {
+                let file = line.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+                self.cut.first = Some(format!("{file}line {}", line.start().linenumber));
+            }
+        }
     }
 
     /// Tabs in one column, whatever the project tells: those of Micro Focus, which are padded with
@@ -203,9 +256,6 @@ impl ProgramArea {
     /// The token need not start the line: it may also be what follows a
     /// directive. Areas are set by the position on the line.
     fn tokenize_line(&mut self, line: &TokenRef) {
-        // A tab in the first column which SOURCETABSTOP padded with spaces, see [`ProgramArea::problems`].
-        let padded_tab_first = line.has_tag(Tag::TAB_IN_FIRST_COLUMN);
-        let line = &if padded_tab_first { line.without_tags(&[Tag::TAB_IN_FIRST_COLUMN]) } else { line.clone() };
         let text = line.text();
         if text.is_empty() {
             // No text. Shouldn't really happen; but better safe than sorry.
@@ -260,20 +310,17 @@ impl ProgramArea {
                 self.extract(line, -offset, indicator_from, Tag::SEQUENCE_NUMBER_AREA, format);
                 let indicator = self.extract(line, indicator_from, text_from, Tag::INDICATOR_AREA, format);
                 let first = text.chars().next().filter(|_| self.star_in_sequence && offset == 0 && format != SourceFormat::TANDEM);
-                let is_starred = matches!(first, Some(c) if c == '*' || (c < ' ' && c != '\t'));
-                if first == Some('\t') || (first.is_some() && padded_tab_first) {
-                    let file = line.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
-                    self.problems.push(format!(
-                        "{file}line {}: not supported: a tab in the first column, as it is not known whether Micro Focus takes the line for a comment",
-                        line.start().linenumber
-                    ));
-                }
+                // A tab too, below the space, where it was kept as one character: see [`ProgramArea::with_comments_by_sequence_numbers`].
+                let is_starred = matches!(first, Some(c) if c == '*' || c < ' ');
                 let line_is_comment =
                     is_starred || indicator.and_then(|i| i.char_at(0)).is_some_and(|c| indicates_comment(c) || (c == '|' && self.pipe_comments));
                 let area = if line_is_comment { Tag::COMMENT } else { Tag::PROGRAM_TEXT_AREA };
                 if format == SourceFormat::FIXED {
-                    self.extract(line, text_from, Some(text_to), area, format);
-                    self.extract(line, text_to, None, Tag::IDENTIFICATION_AREA, format);
+                    let program_text = self.extract(line, text_from, Some(text_to), area, format);
+                    let identification = self.extract(line, text_to, None, Tag::IDENTIFICATION_AREA, format);
+                    if let Some(identification) = identification.filter(|_| !line_is_comment) {
+                        self.note_cut(program_text.as_ref(), &identification, line);
+                    }
                 } else {
                     self.extract(line, text_from, None, area, format);
                 }

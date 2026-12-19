@@ -108,12 +108,17 @@ impl<'a> Machine<'a> {
     }
 
     /// Opens a file of USING or GIVING. `false` if it is left out.
-    fn sort_open(&mut self, id: FileId, path: Result<std::path::PathBuf, files::Status>, mode: OpenMode) -> Result1<bool> {
+    fn sort_open(&mut self, id: FileId, path: Result<Result<std::path::PathBuf, files::Device>, files::Status>, mode: OpenMode) -> Result1<bool> {
         self.check_print(id, "SORT with", false)?;
         let status = match path {
-            Ok(path) => self.open_file(id, &path, mode),
+            Ok(Ok(path)) => self.open_file(id, &path, mode),
+            Ok(Err(device)) => {
+                let name = &self.description(id).name;
+                self.open_device(id, name, device, mode)?
+            }
             Err(status) => status,
         };
+        self.pass_output(id)?;
         if status[0] != b'0' && self.rules().sorts_without_files {
             self.set_sort_return(FAILED)?;
             return Ok(false);
@@ -132,6 +137,7 @@ impl<'a> Machine<'a> {
         let mut last: Option<Vec<u8>> = None;
         loop {
             let mut record = vec![cobaltite_runtime::charset::local(b' '); file.record.size];
+            self.feed(from)?;
             let (status, length, _) = self.file(from).read_next(&mut record);
             if status == files::AT_END {
                 break;
@@ -164,12 +170,14 @@ impl<'a> Machine<'a> {
                 _ => None,
             };
             let status = sorting::give(self.file(to), record, i, &lengths, given);
+            self.pass_output(to)?;
             self.sort_file_done("writing", to, status)?;
         }
         if let Some(s) = self.sort(id) {
             s.put_back(records);
         }
         let status = self.file(to).close();
+        self.pass_output(to)?;
         self.sort_file_done("closing", to, status)
     }
 

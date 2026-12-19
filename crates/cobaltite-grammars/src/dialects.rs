@@ -41,8 +41,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::Extensions;
-use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, Tabs};
+use cobaltite_cobol::{Extensions, FirstFolder};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, SourceFormat, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -172,6 +172,10 @@ pub struct WordDirectives {
     /// upper case and as written, with commas (HRCDRHCDIR27). `None` for its default, which is
     /// another on Windows than on UNIX; DIALECT"RM" sets `,cbl,CBL`.
     pub copy_extensions: Option<&'static str>,
+    /// COPYSEARCH: `"MF"`, `"RM"` or `"RM-EXPANDED"`, in upper case, where a copybook is looked for
+    /// first, the folder of the source or the current one (GUID-FBE3DF53). `None` for its default,
+    /// "MF"; DIALECT"RM" sets "RM".
+    pub copy_search: Option<&'static str>,
     /// COMS85: the syntax which the standard of 1985 added to the communication module, which
     /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
     /// Server Express 4.0 SP2; cyadir).
@@ -352,6 +356,7 @@ impl WordDirectives {
         flag_std: None,
         copy_names: None,
         copy_extensions: None,
+        copy_search: None,
         coms85: false,
     };
 
@@ -474,6 +479,7 @@ impl WordDirectives {
                 ("TRUNCCOPY", Some(length)) => self.copy_names = length.parse().ok().filter(|l| *l >= 8).or(self.copy_names),
                 ("NOTRUNCCOPY", _) => self.copy_names = None,
                 ("COPYEXT", Some(extensions)) => self.copy_extensions = Some(interned(extensions)),
+                ("COPYSEARCH", Some(search)) => self.copy_search = Some(interned(&search.to_ascii_uppercase())),
                 ("DIALECT", Some(dialect)) => {
                     self = match dialect {
                         // Its page does not have FLAG (HRCDRHCDIRB7). DIALECT"ROCKET" is its name since 11.0.
@@ -496,6 +502,10 @@ impl WordDirectives {
                     // "cbl,CPY," for MF (HRCDRHCDIRB7).
                     if let Some(extensions) = cobaltite_rules::options::micro_focus_dialect(dialect).and_then(|all| WordDirectives::NONE.set(all).copy_extensions) {
                         self.copy_extensions = Some(extensions);
+                    }
+                    // So does DIALECT"RM" set COPYSEARCH"RM" (GUID-FBE3DF53), though it is refused itself.
+                    if dialect.eq_ignore_ascii_case("RM") {
+                        self.copy_search = Some("RM");
                     }
                 }
                 _ => {}
@@ -876,6 +886,17 @@ impl Dialect {
         by_acu("LOCALSOURCEFORMAT", &text, before)
     }
 
+    /// The format of a source before its own directives: for Micro Focus as SOURCEFORMAT in the
+    /// directives from outside the source sets it, also through DIALECT, which sets FIXED for
+    /// some (HRCDRHCDIR63: the directive can be given anywhere, on the command line too, whose
+    /// default is FIXED). `None` where they do not set it, and for other dialects.
+    pub fn source_format(&self) -> Option<SourceFormat> {
+        if self.name != "MF" {
+            return None;
+        }
+        self.outside?.outside.iter().fold(None, |format, t| source_format_by(t, format))
+    }
+
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
     /// (GUID-4B78F3D5), EOF-1A on Windows and NOEOF-1A on UNIX, the defaults (GUID-F58A04C3), not known
     /// if the platform is not, and SOURCETABSTOP"8", the default of the command line (HRCDRHCDIRCE), as
@@ -1117,8 +1138,29 @@ impl Dialect {
     /// In which order COPY tries the extensions for the name of a copybook without one. Micro Focus
     /// tries those of COPYEXT in turn, by default "cbl,CPY" on Windows and ",cbl,cpy" on UNIX
     /// (HRCDRHCDIR27), so by the platform of the rules; if that is not known, both have to give
-    /// the same file. Others any.
+    /// the same file. GnuCOBOL see [`Dialect::copy_extensions_with`]. Others any.
     pub fn copy_extensions(&self) -> Extensions {
+        self.copy_extensions_with(&[])
+    }
+
+    /// As [`Dialect::copy_extensions`], with the extensions which the project or the command line
+    /// set (`[copybooks] extensions`), which are those of `-ext` for GnuCOBOL. GnuCOBOL tries
+    /// the name as it is, then these, then ".CPY", ".CBL", ".COB", ".cpy", ".cbl", ".cob", all of
+    /// them in one folder before the next, and no other: so cobc 3.2.0 did, run on 2026-12-19
+    /// as `cobc -E [-ext inc] -I ../lib T.cbl` in the folder of T.cbl, with copybooks there
+    /// and in ../lib, on Windows and on Linux (see `gnucobol_copybook_extensions` of the parser
+    /// tests). Its guides give the same extensions in the same order, but the name as it is
+    /// last, and say nothing of `-ext` but "Add default file extension" (7.1.8 "Locating
+    /// Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4 "Locating
+    /// Copybooks" of the GnuCOBOL Programmer's Guide, 3.1; 2.1.8 of the GnuCOBOL 3.2 manual);
+    /// what cobc 3.2 does wins, as for executing. Names are compared without case here, so the
+    /// order of ".CPY" and ".cpy" is that of the guides, which cobc 3.2.0 kept on Linux.
+    pub fn copy_extensions_with(&self, explicit: &[String]) -> Extensions {
+        if self.name == "GC" {
+            let defaults = ["CPY", "CBL", "COB", "cpy", "cbl", "cob"].map(String::from);
+            let explicit = explicit.iter().map(|e| e.trim().trim_start_matches('.').to_string());
+            return Extensions::InEachFolder(std::iter::once(String::new()).chain(explicit).chain(defaults).collect());
+        }
         if self.name != "MF" {
             return Extensions::Any;
         }
@@ -1139,6 +1181,51 @@ impl Dialect {
             (Some(_), _) => Extensions::First(vec!["cob".to_string()]),
             (None, true) => self.copy_extensions(),
             (None, false) => Extensions::Any,
+        }
+    }
+
+    /// Which folder a copybook is looked for in before the copybook paths. IBM under z/OS UNIX
+    /// takes the current one, then the folders of -I and SYSLIB ("Copy member search order" of
+    /// Enterprise COBOL 6.1 and 6.2; Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and
+    /// 364). Micro Focus takes that of the main source program ("Copybook search order",
+    /// HHBUCHCOMP0D), or the current one with COPYSEARCH"RM" and "RM-EXPANDED" (GUID-FBE3DF53).
+    /// GnuCOBOL takes that of the program (10.1.4 "Locating Copybooks" of its Programmer's Guide,
+    /// 3.1), and so do the others, as before.
+    pub fn copy_first_folder(&self) -> FirstFolder {
+        match (self.name, self.word_directives.copy_search) {
+            ("IBM", _) => FirstFolder::Working,
+            ("MF", Some("RM")) => FirstFolder::OnlyWorking,
+            ("MF", Some("RM-EXPANDED")) => FirstFolder::Working,
+            _ => FirstFolder::OfSource,
+        }
+    }
+
+    /// Whether the library of `COPY X OF LIB` is an environment variable which names its folders,
+    /// or a literal which is one, as for IBM in the z/OS UNIX shell (see
+    /// [`cobaltite_cobol::library_folders`]). Else the library is a folder under each folder which
+    /// is looked in.
+    pub fn copy_library_from_environment(&self) -> bool {
+        self.name == "IBM"
+    }
+
+    /// The same for `EXEC SQL INCLUDE`: Pro*COBOL "searches first in the current directory, then
+    /// in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26); the
+    /// INCLUDE of OpenESQL as COPY (HRDBRHESQL0J). Others as before.
+    pub fn sql_include_first_folder(&self) -> FirstFolder {
+        match (self.pro_cobol, self.open_esql) {
+            (Some(_), _) => FirstFolder::Working,
+            (None, true) => self.copy_first_folder(),
+            (None, false) => FirstFolder::OfSource,
+        }
+    }
+
+    /// Why a file next to the program is not taken where the first folder is the current one
+    /// (see [`Dialect::copy_first_folder`] and [`Dialect::sql_include_first_folder`]).
+    pub fn working_folder_why(&self, include: bool) -> &'static str {
+        match (include, self.pro_cobol, self.name) {
+            (true, Some(_), _) => "Pro*COBOL \"searches first in the current directory\", then in the folders of INCLUDE, not in that of the program (the INCLUDE option of its guide, 8.0.5 to 26)",
+            (_, _, "IBM") => "IBM looks in the current folder, then in the copybook paths (-I, SYSLIB), not in that of the program (\"Copy member search order\", rlcdscopc; Programming Guide of 4.2, SC23-8529-01, p. 283)",
+            _ => "with COPYSEARCH\"RM\" and \"RM-EXPANDED\" Micro Focus looks in the current folder, not in that of the source (GUID-FBE3DF53)",
         }
     }
 
@@ -1854,6 +1941,33 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
     }
 }
 
+/// The format after directives with this text after `SET`, when it was this before. A format
+/// which is not read here, as TERMINAL, changes nothing: the options refuse it.
+fn source_format_by(text: &str, before: Option<SourceFormat>) -> Option<SourceFormat> {
+    let parts = set_parts(text);
+    let mut format = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        match (name.replace('-', "").as_str(), parts.get(i + 1)) {
+            ("SOURCEFORMAT", Some(SetPart::Text(f) | SetPart::Parenthesized(f))) => {
+                if let Some(f) = SourceFormat::from_name(f) {
+                    format = Some(f);
+                }
+            }
+            ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
+                    format = source_format_by(directives, format);
+                }
+            }
+            _ => {}
+        }
+    }
+    format
+}
 /// Whether a directive which ACU sets, ACU-UNDERSCORE or ACUCOMMENT, by its name without hyphens,
 /// holds after directives with this text after `SET`, when it did or did not before.
 fn characters_by(text: &str, before: Characters) -> Characters {

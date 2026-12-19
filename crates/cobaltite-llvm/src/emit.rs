@@ -521,6 +521,7 @@ impl<'a> Gen<'a> {
                 external_files,
                 name: p.name.clone(),
                 rules: p.rules,
+                windows: p.windows,
                 comma_is_point: p.comma_is_point,
                 ebcdic: p.ebcdic,
                 collation: p.collation.as_deref().cloned(),

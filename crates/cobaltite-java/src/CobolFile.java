@@ -496,7 +496,9 @@ class CobolFile {
             done("opening", "38");
         } else {
             Declarative[] all = declaratives;
-            open.run();
+            if (!openedOnDevice(newMode)) {
+                open.run();
+            }
             if (given != null && status.startsWith("0")) {
                 declaratives = all;
                 startPage();
@@ -507,6 +509,267 @@ class CobolFile {
         }
         if (!isOpen() && !hasModes) {
             mode = null;
+        }
+    }
+
+    /** A device of Micro Focus, as `Device` of cobaltite-runtime. */
+    enum Device { INPUT, OUTPUT, ERROR, CONSOLE, NULL }
+
+    /**
+     * As `micro_focus_device` of cobaltite-runtime: the device which a file of this name, after the filename mapping, is
+     * on; null for a file. JVM COBOL uses the file handler of Micro Focus by default (JVM COBOL でのファイル ハンドラーの
+     * 使用, GUID-531C23B5), which has no devices LPT2 and after there (ファイル処理に関する制約事項： JVM COBOL,
+     * BKDNDNMIGRS006); device_name_detection, TRUE by default, is a tuner of native COBOL (HRRTRHRTCF1S), so it is TRUE
+     * here.
+     */
+    static Device microFocusDevice(String name, Boolean windows) {
+        if (windows != null) {
+            return windows ? deviceOnWindows(name) : deviceOnUnix(name);
+        }
+        Object onWindows = deviceOrRefusal(name, true);
+        Object onUnix = deviceOrRefusal(name, false);
+        if (!java.util.Objects.equals(onWindows, onUnix)) {
+            throw new IllegalStateException("not supported: the file " + name + ", as its name means something else on Windows (Table 14-1"
+                    + " of prdevc, Object COBOL 4.1; BKFHFHNAMES011) than on UNIX (15.2.1 of prdevc, Server Express 4.0 SP2), and the"
+                    + " platform is not known: " + HOW_TO_SET);
+        }
+        return deviceOnWindows(name);
+    }
+
+    /** The device, or the text of the refusal. */
+    private static Object deviceOrRefusal(String name, boolean windows) {
+        try {
+            return windows ? deviceOnWindows(name) : deviceOnUnix(name);
+        } catch (IllegalStateException e) {
+            return e.getMessage();
+        }
+    }
+
+    /** As `DETECTED` and `is_detected` of cobaltite-runtime (HRRTRHRTCF1S). */
+    private static boolean isDetected(String name) {
+        String upper = name.toUpperCase(java.util.Locale.ROOT);
+        return Set.of(":BB", ":CE", ":CI", ":CO", ":LP", "AUX", "CON", "ERR", "LPT", "LST", "NUL", "PRN", "PUN", "RDR", "STDERR", "STDIN", "STDOUT")
+                .contains(upper) || upper.matches("(COM|LPT)[0-9]+");
+    }
+
+    private static Device deviceOnUnix(String name) {
+        switch (name) {
+            case ":CI:", "stdin" -> {
+                return Device.INPUT;
+            }
+            case ":CO:", "stdout" -> {
+                return Device.OUTPUT;
+            }
+            case ":CE:", "stderr" -> {
+                return Device.ERROR;
+            }
+            case "LPT1", "LPT2" -> {
+                return null;
+            }
+            default -> {
+                if (isDetected(name.endsWith(":") ? name.substring(0, name.length() - 1) : name)) {
+                    throw new IllegalStateException("not supported: the file " + name + ", a device by device_name_detection (HRRTRHRTCF1S),"
+                            + " which names no platform, and by デバイス名の割り当て (BKFHFHNAMES011), while on UNIX the devices are only :CI:,"
+                            + " stdin, :CO:, stdout, :CE: and stderr, in that case (15.2.1 of prdevc, Server Express 4.0 SP2), and LPT1 and"
+                            + " LPT2 are files (15.2.3; BKCGCGRMCIS002F004): no page tells which counts on UNIX");
+                }
+                return null;
+            }
+        }
+    }
+
+    private static Device deviceOnWindows(String name) {
+        String upper = name.toUpperCase(java.util.Locale.ROOT);
+        String bare = upper;
+        if (upper.endsWith(":") && Set.of("CON", "PRN", "LPT1", "LPT2", "LPT3", "COM1", "COM2", "ERR").contains(upper.substring(0, upper.length() - 1))) {
+            bare = upper.substring(0, upper.length() - 1);
+        }
+        String refused = "not supported: the file " + name + ", ";
+        String printer = refused + "a printer (Table 14-1 of prdevc, Object COBOL 4.1; HRRTRHRTCF1S; BKFHFHNAMES011), and no page tells"
+                + " what is printed, nor how";
+        switch (bare) {
+            case ":CI:", ":CI", "RDR", "STDIN" -> {
+                return Device.INPUT;
+            }
+            case ":CO:", ":CO", "STDOUT" -> {
+                return Device.OUTPUT;
+            }
+            case ":CE:", "ERR", "STDERR" -> {
+                return Device.ERROR;
+            }
+            case "CON" -> {
+                return Device.CONSOLE;
+            }
+            case ":BB", "NUL" -> {
+                return Device.NULL;
+            }
+            case ":LP", "LPT", "LST", "PRN" -> throw new IllegalStateException(printer);
+            case "AUX" -> throw new IllegalStateException(refused + "a communications port (Table 14-2 of prdevc, Object COBOL 4.1;"
+                    + " HRRTRHRTCF1S), and no page tells what it sends and receives");
+            case "PUN" -> throw new IllegalStateException(refused + "the standard auxiliary stream (Table 14-1 of prdevc, Object COBOL"
+                    + " 4.1; HRRTRHRTCF1S), and no page tells what that is");
+            default -> {
+                if (bare.matches("LPT[0-9]+")) {
+                    throw new IllegalStateException(printer);
+                }
+                if (bare.matches("COM[0-9]+")) {
+                    throw new IllegalStateException(refused + "a communications port (BKFHFHNAMES011; HRRTRHRTCF1S), and no page tells"
+                            + " what it sends and receives");
+                }
+                if (upper.endsWith(":") && isDetected(bare.replaceAll(":+$", ""))) {
+                    throw new IllegalStateException(refused + "a device name with a colon after it, which only CON, PRN, LPT1 to LPT3, COM1"
+                            + " and COM2 (BKFHFHNAMES011) and ERR (Table 14-1 of prdevc, Object COBOL 4.1) may have: no page tells what"
+                            + " it is");
+                }
+                return null;
+            }
+        }
+    }
+
+    /** Whether it is a relative or indexed file. */
+    boolean isKeyed() {
+        return false;
+    }
+
+    /** As `device_refused` of cobaltite-runtime. */
+    private String deviceRefused(Device device, OpenMode newMode) {
+        String why;
+        if (isKeyed()) {
+            why = "a relative or indexed file on a device: only sequential and line sequential files can be on the standard streams"
+                    + " (16.2.2 of prdevc, Object COBOL 4.1)";
+        } else if (kind == Kind.HEADED || kind == Kind.VARYING || kind == Kind.COUNTED) {
+            why = "a file with records of varying length on a device: no page tells whether the headers of the file and of its records"
+                    + " are read from and written to it (16.2.2 of prdevc, Object COBOL 4.1)";
+        } else if (newMode == OpenMode.BOTH) {
+            why = "OPEN I-O of a device: a device is read or written (Table 14-1 of prdevc, Object COBOL 4.1), and no page tells what"
+                    + " REWRITE does on one";
+        } else if (device == Device.INPUT && newMode != OpenMode.INPUT) {
+            why = "writing the standard input (Table 14-1 of prdevc, Object COBOL 4.1), which no page tells";
+        } else if ((device == Device.OUTPUT || device == Device.ERROR) && newMode == OpenMode.INPUT) {
+            why = "reading the standard output or error (Table 14-1 of prdevc, Object COBOL 4.1), which no page tells";
+        } else if (device == Device.NULL && newMode == OpenMode.INPUT) {
+            why = "reading NUL or :BB, whose output is discarded (Table 14-1 of prdevc, Object COBOL 4.1): no page tells what is read";
+        } else {
+            return null;
+        }
+        return "not supported: the file " + name + ", " + why;
+    }
+
+    /**
+     * OPEN on a device of Micro Focus, if the file is assigned to one; gives whether it is. The standard input is read a
+     * record at a time, as ACCEPT reads it too; what is written goes where DISPLAY writes, or DISPLAY UPON SYSERR.
+     */
+    private boolean openedOnDevice(OpenMode newMode) {
+        if (!microFocus || isOpen() || assigned.isEmpty()) {
+            return false;
+        }
+        Device device = microFocusDevice(microFocusPlace(), onWindows);
+        if (device == null) {
+            return false;
+        }
+        String refused = deviceRefused(device, newMode);
+        if (refused != null) {
+            throw new IllegalStateException(refused);
+        }
+        if (device == Device.CONSOLE) {
+            device = newMode == OpenMode.INPUT ? Device.INPUT : Device.OUTPUT;
+        }
+        boolean lines = kind == Kind.LINES || kind == Kind.PRINT || kind == Kind.ADVANCING;
+        switch (device) {
+            case INPUT -> input = new BufferedInputStream(new StandardInput(lines, size));
+            case NULL -> output = OutputStream.nullOutputStream();
+            default -> output = new Standard(device == Device.ERROR ? System.err : System.out);
+        }
+        isAtEnd = false;
+        lastRead = -1;
+        position = 0;
+        isInLine = false;
+        isFresh = newMode != OpenMode.EXTEND;
+        isAtTop = true;
+        OPEN.add(this);
+        try {
+            if (output != null) {
+                startLine();
+            }
+            done("opening", "00");
+        } catch (IOException e) {
+            done("opening", "30");
+        }
+        return true;
+    }
+
+    /** The standard input, a record at a time: a line, or so many bytes as the longest record has. */
+    private static final class StandardInput extends InputStream {
+        private final boolean lines;
+        private final int size;
+        /** Of the record which is read now. */
+        private int read;
+
+        StandardInput(boolean lines, int size) {
+            this.lines = lines;
+            this.size = size;
+        }
+
+        @Override
+        public int read() throws IOException {
+            byte[] one = new byte[1];
+            return read(one, 0, 1) < 0 ? -1 : one[0] & 0xFF;
+        }
+
+        @Override
+        public int read(byte[] bytes, int offset, int length) throws IOException {
+            int n = 0;
+            while (n < length) {
+                int c = System.in.read();
+                if (c < 0) {
+                    break;
+                }
+                bytes[offset + n++] = (byte) c;
+                read++;
+                if (lines ? c == '\n' : read == size) {
+                    read = 0;
+                    break;
+                }
+            }
+            return n == 0 && length > 0 ? -1 : n;
+        }
+
+        @Override
+        public int available() {
+            return 0;
+        }
+
+        @Override
+        public void close() {
+        }
+    }
+
+    /** The standard output or error, as DISPLAY writes it: closing the file only flushes it. */
+    private static final class Standard extends OutputStream {
+        private final java.io.PrintStream stream;
+
+        Standard(java.io.PrintStream stream) {
+            this.stream = stream;
+        }
+
+        @Override
+        public void write(int b) {
+            stream.write(b);
+        }
+
+        @Override
+        public void write(byte[] bytes, int offset, int length) {
+            stream.write(bytes, offset, length);
+        }
+
+        @Override
+        public void flush() {
+            stream.flush();
+        }
+
+        @Override
+        public void close() {
+            stream.flush();
         }
     }
 
@@ -1021,13 +1284,14 @@ class CobolFile {
         return Path.of(place());
     }
 
-    /** How to tell the platform, as `Platform::HOW_TO_SET` of cobaltite-rules. */
     /** As `SPACES_IN_ITEMS` of cobaltite-runtime. */
     private static final String SPACES_IN_ITEMS = "the value of a data item with spaces in it, not in quotes: a literal keeps them (BKFHFHNAMES004), but"
-            + " BKFHFHNAMES005 says that such a name in a data item has to be in quotes, on Windows, and no page tells what it is"
+            + " a name with spaces has to be in quotes (HRRTRHRTCF11, HRRTRHRTCF12, BKFHFHNAMES005), and no page tells what it is"
             + " without them (HRCLRHCALL0A, BKFHFHNAMES002)";
-    // The external file mapper is for native COBOL only (HRRTRHRTCF06), so it is not used here.
+    // The run-time configuration file (COBCONFIG) is for native COBOL; JVM COBOL has COBCONFIGJVM (HRRTRHRTCF01). So
+    // the external file mapper (HRRTRHRTCF06) is not used here, and names have the default quote, ", and no escape.
 
+    /** How to tell the platform, as `Platform::HOW_TO_SET` of cobaltite-rules. */
     private static final String HOW_TO_SET =
             "set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml";
 
@@ -1062,31 +1326,42 @@ class CobolFile {
         return first == null ? mapped : first;
     }
 
-    /** As `micro_focus_path` of cobaltite-runtime. */
-    private String microFocusPlace() {
-        if (fromItem && !assigned.startsWith("\"") && assigned.contains(" ")) {
+    /**
+     * As `literal_name` of cobaltite-runtime: in quotes, what is in them, two of them being one (filename_quote_char,
+     * HRRTRHRTCF11; BKFHFHNAMES005).
+     */
+    private String literalName() {
+        if (assigned.startsWith("\"")) {
+            StringBuilder inner = new StringBuilder();
+            for (int i = 1; i < assigned.length(); i++) {
+                char c = assigned.charAt(i);
+                if (c != '"') {
+                    inner.append(c);
+                } else if (i + 1 < assigned.length() && assigned.charAt(i + 1) == '"') {
+                    inner.append('"');
+                    i++;
+                } else if (i + 1 == assigned.length()) {
+                    return inner.toString();
+                } else {
+                    break;
+                }
+            }
+            throw new IllegalStateException("not supported: the file " + assigned + ", whose quotes, \", do not enclose it (HRRTRHRTCF11, BKFHFHNAMES005)");
+        }
+        if (fromItem && assigned.contains(" ")) {
             throw new IllegalStateException("not supported: the file " + assigned + ", " + SPACES_IN_ITEMS);
         }
-        if (assigned.startsWith("\"")) {
-            String inner = assigned.length() > 1 && assigned.endsWith("\"") ? assigned.substring(1, assigned.length() - 1) : null;
-            String refused = "not supported: the file " + assigned + ", ";
-            if (onWindows == null) {
-                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and the platform is"
-                        + " not known: " + HOW_TO_SET);
-            }
-            if (!onWindows) {
-                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and this is UNIX (nor does filename_quote_char, HRRTRHRTCF11, name a platform)");
-            }
-            if (inner == null || inner.contains("\"")) {
-                throw new IllegalStateException(refused + "whose quotes do not enclose it (BKFHFHNAMES005)");
-            }
-            return microFocusMapped(inner, '\\');
-        }
+        return assigned;
+    }
+
+    /** As `micro_focus_path` of cobaltite-runtime. */
+    private String microFocusPlace() {
+        String name = literalName();
         if (onWindows != null) {
-            return microFocusMapped(assigned, onWindows ? '\\' : '/');
+            return microFocusMapped(name, onWindows ? '\\' : '/');
         }
-        String windows = microFocusMapped(assigned, '\\');
-        String unix = microFocusMapped(assigned, '/');
+        String windows = microFocusMapped(name, '\\');
+        String unix = microFocusMapped(name, '/');
         if (!windows.equals(unix)) {
             throw new IllegalStateException("not supported: the file " + assigned + ", which is " + windows + " on Windows and " + unix
                     + " on UNIX, as the separator of the elements of its name is \\ on Windows and / on UNIX (BKFHFHNAMEU002), and the"

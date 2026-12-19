@@ -585,6 +585,19 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
         o.directives = Arc::new(cobaltite_semantics::Directives::gather(&current, cobdir.as_deref(), &directives)?);
         o.syntax = o.syntax.with_outside(&o.directives)?;
+        // SOURCEFORMAT of these is the format of the sources (HRCDRHCDIR63); --format, which Micro
+        // Focus does not have, may not say another.
+        if let Some(format) = o.syntax.source_format() {
+            if o.has_format && format != o.config.format {
+                return Err(format!(
+                    "--format {} and SOURCEFORMAT\"{}\" of the directives from outside the source disagree.",
+                    o.config.format.name(),
+                    format.name()
+                ));
+            }
+            o.config.format = format;
+            o.has_format = true;
+        }
     } else if !directives.is_empty() {
         return Err("--directives is only for Micro Focus.".into());
     }

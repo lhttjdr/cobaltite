@@ -1,0 +1,14 @@
+SQLCODE        0
+SQLCODE        0
+SQLCODE        0
+M       15
+SQLCODE        0
+R       42
+M       22
+SQLCODE        0
+IND-1 R       42
+SQLCODE    -1405
+ORA-01405: The fetched column returned a NULL value.
+SQLCODE    -6576
+ORA-06576: not a valid function or procedure name
+Help: https://docs.o

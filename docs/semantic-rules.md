@@ -377,7 +377,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 62 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 63 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -401,7 +401,7 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 59 of the 62, most from the manuals of Visual
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 60 of the 63, most from the manuals of Visual
 COBOL 8.0 and with its default directives. Each tells the page where it is. The other 3 are not known, and the file
 says why, as for `display-numbers`, which is known only in part. Each rule, known or not, is pinned by a test:
 the programs of `crates/cobaltite-rules/probe` are executed with these rules and have to give their values, or be
@@ -537,7 +537,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](compatibility.md#compilers-whi
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 47 of the 62 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, and the three for Micro Focus, `comp-5`, `comp-5-moves` and `screens`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for 47 of the 63 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

@@ -256,6 +256,8 @@ appendix of embedded SQL statements, and its "What's New"):
 
 - 1.8 (Precompilers 1.8, appendix F) and 8.0.5 (Table F-1, F-2 and F-3) have the same 23 statements;
   `ALLOCATE` of a cursor variable came with 1.7 (Pro\*COBOL 1.8 Supplement).
+- 8.0.5: `WITH HOLD` of `DECLARE CURSOR` ("Starting with Pro\*COBOL 8.0", 8-5 of the 8.0.5 guide; the
+  Precompilers 1.8 have no `HOLD`).
 - 8.1.5: `CALL`, `CONTEXT ALLOCATE`, `FREE` and `USE`, the descriptors of ANSI dynamic SQL (`ALLOCATE`,
   `DEALLOCATE`, `GET` and `SET DESCRIPTOR`, and a descriptor named by a literal, a host variable or after
   `SQL`), `FREE` and the LOB statements (appendix F of the 8.1.5 guide, F-1 to F-4); with 8.1.3, which has no
@@ -266,7 +268,15 @@ appendix of embedded SQL statements, and its "What's New"):
 - 11.1: scrollable cursors, `SCROLL` and the orientations of `FETCH` (5-14 of the 11.2 guide), and the
   array syntax of Db2, `FOR :n ROWS` of `INSERT` and `ROWSET` of `FETCH` (Table 7-3, 7-19); the syntax of
   SQL99 in `SELECT`, `INSERT`, `DELETE`, `UPDATE` and `DECLARE CURSOR` with COMMON_PARSER=YES (2-8 and
-  14-13 of the 11.1 guide), of which the guide names only the joins: a `JOIN` outside PL/SQL.
+  14-13 of the 11.1 guide), of which the guide names only the joins: a `JOIN` outside PL/SQL. The other
+  forms of SQL99 are reported by the SQL Reference of each release, and from 11.1 without
+  COMMON_PARSER=YES those new in SQL99 ([input.md](input.md#sql99-in-the-sql-of-procobol)).
+- Oracle's own SQL in these statements, by the SQL Reference of each release: `SAMPLE` (8.1.5),
+  `ORDER SIBLINGS BY` and `INSERT ALL` (9.0), `AS OF` (9.2), `VERSIONS BETWEEN`, `MODEL`, `NOCYCLE` and
+  `CONNECT_BY_ROOT` (10.1), `LOG ERRORS` (10.2), `PIVOT`, `UNPIVOT` and `SKIP LOCKED` (11.1), the recursive
+  `WITH` (11.2), `LATERAL`, `APPLY`, `FETCH FIRST`, `MATCH_RECOGNIZE`, `IS JSON` and `JSON_TABLE` (12.1),
+  `WINDOW` (20), `GRAPH_TABLE`, `SELECT` without `FROM`, the joins of `UPDATE` and `DELETE`, `OLD` and `NEW`
+  in `RETURNING` and `GROUP BY ALL` (23), `QUALIFY` (26) ([input.md](input.md#oracles-own-sql-in-procobol)).
 - 12.2: names of database objects of up to 128 bytes, before it 30 ("Changes in This Release" of the
   12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names of cursors and
   statements "can be any length", of which the first 30 (31 for cursors) count (2-5, 6-22 of 10.2).
@@ -443,3 +453,60 @@ and 945 give no count of padding bytes); binary items with `SYNC` under `MFSYNC`
 item under `ACUSYNC` or `DIALECT"ACU"` (GUID-363C40C7). Tests: `micro_focus_sync_is_documentary_by_default`,
 `micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_is_uncertain` and `micro_focus_acusync_is_uncertain` in
 `crates/cobaltite-semantics/tests/model.rs`, and `synchronized_items` in `crates/cobaltite-interp/tests/micro_focus.rs`.
+
+<a id="note-22"></a>
+
+## Note 22: `STRING` into a numeric item, and items in parentheses in a relation (B4)
+
+Both stay refused. All 86 folders under `reference/micro-focus` were checked on 2026-12-19, English and Japanese, by
+the text and the page IDs, with every dialect icon (as alt text, as the GIF, `dialov.gif`, or as the comment
+`<!--DIAL TYPE=OV-->`). The rule for `STRING` is the same in every version: identifier-3 "must represent an
+elementary alphanumeric data item without editing symbols or the JUSTIFIED clause" (一意名-3は、基本英数字データ項目とする。
+編集記号またはJUSTIFIED句を伴っていてはならない), with no icon. The only icons on the receiving item are `[ANS85]`, no
+reference modification; `[MF]` or `[MF][OS390]`, reference modification; `[ENT][MF]`, a dynamic-length item (ED and
+VC 7.0 and later, Japanese); and `[Rocket][Enterprise COBOL for z/OS]`, NATIONAL or UTF-8 when all three operands
+match (VC 11.0 and 12.0, English). The relation condition has only "A nonnumeric literal can be enclosed in
+parentheses" (文字定数はかっこで囲むことができる), always under OS/VS COBOL and VS COBOL II and never `[MF]`. An
+identifier in parentheses is an arithmetic expression, whose operands have to be numeric (HRLHLPDF603), and
+parentheses enclose only subscripts, function arguments, reference modifiers, arithmetic expressions and
+conditions (HRLHLHCLANU904).
+
+| Folders | Rule of `STRING` | Relation condition | Icon on the literal in parentheses |
+|---|---|---|---|
+| LEVEL II COBOL (Feb 1984, May 1985) | pp. 3-97 and 3-113, as identifier-7 | pp. 3-37 and 3-39: no literal in parentheses | none |
+| OC 4.1, OC 4.1.20 UNIX, OCDS 4.1.40, NX 3.0, 3.1, 4.0, SX 1.0, 2.0, 2.0.11 SP1, 2.2 SP1, MFE 2.5 SP1 | lrpdfc.htm | lrpdf6.htm | `dialov.gif` (OSVS and VSC2) |
+| SX 2.2 ja, SX 4.0 SP1 ja, SX 4.0 SP2 (classic) | lrpdfc.htm | lrpdf6.htm | `dialov.gif` |
+| MFE 3.0 | lrpdfc.htm, lhpdfc07.htm | lrpdf6.htm, lhpdf60a.htm | `dialov.gif`; `[OSVS][VSC2]` |
+| NX 5.0, NX 5.1 WP1, SX 4.0 SP1, SX 4.0 SP2, SX 5.0, SX 5.1 WP2 | lhpdfc07.htm | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 5.0 ja, SX 5.1 ja | lhpdfc07.htm | lhpdf607.htm | `dialov.gif` |
+| NX 5.0 ja | not in lrpubb.pdf, the volume without the statements | lrpubb.pdf, PDF page 129 | a picture, not in the text layer |
+| NX 5.0 WS3, SX 5.1 | not among the pages here | lhpdf60a.htm | `[OSVS][VSC2]` |
+| SX 4.0 | not among the pages here | lrpdf6.htm | `dialov.gif` |
+| OCDS 4.2, Studio EE 6.0 UNIX | lrpdfc.htm; HRLHLHPDFC07 | not among the pages here | |
+| ED 2.1 en | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| ED 2.1, 2.2, 2.2 U1, 2.2 U2, 2.3 ja | HRLHLHPDFC07 | HRLHLHDPF608 (条件式) | `dialov.gif` |
+| ED 3.0 to 11.0 ja, VC 3.0 to 11.0 ja | HRLHLHPDFC07 | HRLHLHPDF60A | `[OSVS][VSC2]` |
+| VC 11.0 en, VC 12.0 en | 5Zs5YF7AJpmroA3MZnRVTg; hTLo1dF188xJCHq_aJW34Q | QIxrHjnntjA2fe1C1WBuqw; vhwR3haDc2wyc8Tsy9uNTA | `[OS/VS COBOL][VS COBOL II]` |
+
+55 folders have at least one of the two pages. The other 31 have neither: there is no Language Reference
+(`boxes`, COBOL 4.0.5 DG/UX, `community`, Dialog System, OC 4.1.10 DG/UX, `other-books`, Personal COBOL 1.1, SX 1.1,
+REUZE 6.0SV, `web`; ED 7.0 to 12.0 en and VC 2.0, 3.0 and 5.0 to 10.0 en, which have other books), or only some
+other pages of it (COBOL for UNIX HP MPE/iX 5.0, MFE 2.0, NX 5.1 WS1, NX 6.0, REUZE 6.0D, SX 6.0, VC 9.0 en UNIX).
+
+No directive allows either form. The pages of `DIALECT`, `OSVS`, `VSC2`, `ENTCOBOL`, `COBOL370`, `ANS85`, `MF`,
+`OS390`, `COMP` and `IBMCOMP` (137 places in all the folders) say nothing about `STRING`, parentheses or relation
+conditions. `DIALECT"ENTCOBOL"` sets `NOOSVS` and `NOVSC2` (HRCDRHCDIRB5), but these directives only reserve
+words (HRLHLHNOTN), so they change nothing here. The expressions of JVM and .NET COBOL (GUID-CF8F85BD, VC 3.0 to 11.0
+ja) allow `(expression)`, but a relation there is between two arithmetic expressions, whose operands are numeric
+or of a type with that operator, and they are not native code.
+
+What Cobaltite does: `STRING` into a numeric item and an alphanumeric item in parentheses in a relation are
+refused when the program is lowered, with no directive, with `OSVS` and with `VSC2` (tests
+`string_into_a_number_is_refused` and `alphanumeric_items_in_parentheses_are_refused` in
+`crates/cobaltite-interp/tests/micro_focus.rs`). A nonnumeric literal in parentheses is taken on either side
+of the relation, as the rule names no side, and without a directive, as it needs no word (HRLHLHNOTN).
+`FLAG` with `FLAGAS"S"` or `"E"` reports it for `ANS85` and `ISO2002`, which have neither icon of its box;
+not for `OSVS`, `VSC2` and `MF`, nor for `COBOL370`, `OS390` and `ENTCOBOL`, which have all that is boxed
+VSC2 (HRLHLHNOTN). Tests: `literals_in_parentheses_in_relations` in `crates/cobaltite-parser/tests/dialects.rs`
+and `literals_in_parentheses_are_compared` in `crates/cobaltite-interp/tests/micro_focus.rs`. Two objects in
+parentheses, as `X = ('A' OR 'B')`, are an abbreviated combined condition, which all dialects have.

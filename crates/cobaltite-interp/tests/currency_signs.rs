@@ -142,15 +142,65 @@ fn picture_symbols() {
     assert!(lowered(&source(&long.replace(&"Y".repeat(33), &"Y".repeat(32)), "9"), Dialect::MicroFocus).is_ok());
 }
 
-/// A currency string of PICTURE SYMBOL which is not its symbol, as EUR for U: editing puts in only
-/// the symbol, so a picture with it is refused for IBM and Micro Focus. cobc 3.2 puts in the
-/// symbol: "EUR" WITH PICTURE SYMBOL "@" edits 5 in @@9.99 as "[ @5.00]".
+/// A currency string of PICTURE SYMBOL which is not its symbol, as EUR for @: the first occurrence of the
+/// symbol adds the characters of the string to the size of the item, each other one adds one, and editing
+/// puts in the string where the symbol would be, by fixed or floating insertion (p. 129-130, 210 and 221-223
+/// of the Language Reference of Enterprise COBOL 6.4; HRLHLHPDF205 and HRLHLHPDF40G). Moving from the item
+/// takes the string off again. cobc 3.2 puts in the symbol: "EUR" WITH PICTURE SYMBOL "@" edits 5 in @@9.99
+/// as "[ @5.00]", which GnuCOBOL follows.
 #[test]
 fn currency_strings() {
+    let eur = "CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"@\"";
+    let program = |picture: &str, procedure: &str| {
+        source(eur, picture).replace("MOVE 5 TO E\n", &format!("{}\n", procedure.replace('\n', "\n       ")))
+            .replace("01 E PIC", "01 N PIC 9(3)V99.\n       01 L PIC 99.\n       01 E PIC")
+    };
+    let edited = |picture: &str, procedure: &str, dialect: Dialect| {
+        let programs = lowered(&program(picture, procedure), dialect).unwrap_or_else(|e| panic!("{picture}: {e:?}"));
+        let mut out = Vec::new();
+        run(&programs, &mut out, &mut Vec::new()).unwrap();
+        String::from_utf8(out).unwrap()
+    };
     for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
-        refused("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"@\"", "@@9.99", dialect, "stands for \"EUR\" by PICTURE SYMBOL");
+        // Fixed insertion: 3 + 4 characters.
+        let fixed = "MOVE 5 TO E\nMOVE FUNCTION LENGTH(E) TO L\nDISPLAY L";
+        assert_eq!(edited("@9.99", fixed, dialect), "07\n[EUR5.00]\n", "{dialect:?}");
+        // Floating insertion: 3 + 2 for the @, and 4.
+        let floating = "MOVE 5 TO E\nDISPLAY \"[\" E \"]\"\nMOVE 123.45 TO E\nDISPLAY \"[\" E \"]\"\n\
+                        MOVE 0 TO E\nDISPLAY \"[\" E \"]\"\nMOVE FUNCTION LENGTH(E) TO L\nDISPLAY L";
+        assert_eq!(edited("@@@9.99", floating, dialect), "[  EUR5.00]\n[EUR123.45]\n[  EUR0.00]\n09\n[  EUR0.00]\n", "{dialect:?}");
+        // All digits floating: zero is all spaces, as many as the item has.
+        assert_eq!(edited("@@@@", "MOVE 0 TO E", dialect), "[      ]\n", "{dialect:?}");
+        assert_eq!(edited("@@@@", "MOVE 12 TO E", dialect), "[ EUR12]\n", "{dialect:?}");
+        // With CR after it.
+        assert_eq!(edited("@@9.99CR", "MOVE -5 TO E", dialect), "[ EUR5.00CR]\n", "{dialect:?}");
+        // Moved back to a number.
+        let back = "MOVE 12.5 TO E\nMOVE E TO N\nDISPLAY N\nMOVE 0 TO E\nMOVE E TO N\nDISPLAY N\nMOVE 12.5 TO E";
+        assert_eq!(edited("@@@9.99", back, dialect), "01250\n00000\n[ EUR12.50]\n", "{dialect:?}");
+        // With * for every digit, zero is all asterisks but the decimal point, also where the string would
+        // be (p. 224; HRLHLHPDF40G), and back to a number.
+        let stars = "MOVE 0 TO E\nDISPLAY \"[\" E \"]\"\nMOVE E TO N\nDISPLAY N\nMOVE 5 TO E";
+        assert_eq!(edited("@***.**", stars, dialect), "[******.**]\n00000\n[EUR**5.00]\n", "{dialect:?}");
+        // BLANK WHEN ZERO: all spaces.
+        let blank = "MOVE 0 TO E\nDISPLAY \"[\" E \"]\"\nMOVE E TO N\nDISPLAY N\nMOVE 5 TO E";
+        assert_eq!(edited("@Z9.99 BLANK WHEN ZERO", blank, dialect), "[        ]\n00000\n[EUR 5.00]\n", "{dialect:?}");
         // Where no picture has it.
-        assert_eq!(shown("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"@\"", "Z9.99", dialect), "[ 5.00]\n");
+        assert_eq!(shown(eur, "Z9.99", dialect), "[ 5.00]\n");
     }
-    assert_eq!(shown("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"@\"", "@@9.99", Dialect::GnuCobol), "[ @5.00]\n");
+    assert_eq!(shown(eur, "@@9.99", Dialect::GnuCobol), "[ @5.00]\n");
 }
+
+/// A currency symbol in lower case, which IBM and Micro Focus allow (p. 129-130 of the Language Reference of
+/// Enterprise COBOL 6.4; HRLHLHPDF205): without PICTURE SYMBOL it is also the currency string, which editing puts
+/// in as it is. Micro Focus takes the symbol in upper case in a picture as the same symbol; for IBM "D" and "d"
+/// are different symbols, and two which differ only in case are refused, as pictures are read here in upper case.
+#[test]
+fn symbols_in_lower_case() {
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        assert_eq!(shown("CURRENCY SIGN IS \"f\"", "ff9.99", dialect), "[ f5.00]\n", "{dialect:?}");
+        assert_eq!(shown("CURRENCY SIGN IS \"EUR\" WITH PICTURE SYMBOL \"f\"", "f9.99", dialect), "[EUR5.00]\n", "{dialect:?}");
+    }
+    assert_eq!(shown("CURRENCY SIGN IS \"f\"", "FF9.99", Dialect::MicroFocus), "[ f5.00]\n");
+    refused("CURRENCY SIGN IS \"F\" CURRENCY SIGN IS \"f\"", "9", Dialect::Ibm, "\"F\" and \"f\", which differ only in case");
+}
+
