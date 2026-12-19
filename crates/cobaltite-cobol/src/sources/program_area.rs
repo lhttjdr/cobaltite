@@ -33,6 +33,19 @@ pub struct ProgramArea {
     pipe_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
     /// Lines of which it is not known whether they are comments, see [`ProgramArea::problems`].
     problems: Vec<String>,
+    /// See [`ProgramArea::cut_lines`].
+    cut: Cut,
+}
+
+/// Lines of program text in fixed format with text past column 72.
+#[derive(Default)]
+struct Cut {
+    /// With an END-EXEC which is not all in columns 8 to 72.
+    end_exec: usize,
+    /// With text past column 72.
+    past: usize,
+    /// The first with such an END-EXEC, as `file: line n`.
+    first: Option<String>,
 }
 
 /// Does the character, found in the indicator area, mark a comment line ?
@@ -99,6 +112,7 @@ impl ProgramArea {
             pipe_comments: false,
             pipe_directives: None,
             problems: Vec::new(),
+            cut: Cut::default(),
         }
     }
 
@@ -117,6 +131,49 @@ impl ProgramArea {
     /// line is taken as program text.
     pub fn problems(&self) -> &[String] {
         &self.problems
+    }
+
+    /// In fixed format the program text ends at column 72, and columns 73 to 80 are the
+    /// identification area. An END-EXEC which goes on past column 72 is cut, so its statement has
+    /// no end: the source may be meant for a compiler which reads longer lines. A remark on where
+    /// and how many, with the lines which have text past column 72, and how to tell the format,
+    /// or `None` if no END-EXEC was cut. It changes nothing. Words which only seem to go on past
+    /// column 72 are not taken: in many programs a word ends there and the sequence number begins
+    /// at once (`TIME-RECEIVEDCM1034.2` in CM103M of the COBOL 85 test suite).
+    pub fn cut_lines(&self) -> Option<String> {
+        let first = self.cut.first.as_ref()?;
+        let Cut { end_exec, past, .. } = self.cut;
+        let lines = |n: usize| if n == 1 { "1 line".to_string() } else { format!("{n} lines") };
+        let more = if end_exec > 1 { format!(" (on {} in all)", lines(end_exec)) } else { String::new() };
+        Some(format!(
+            "{first}: END-EXEC goes on past column 72{more}, which fixed format leaves out (columns 73 to 80 are the \
+             identification area), so the statement has no end; {} of program text {} text past column 72. If the \
+             compiler reads longer lines, tell Cobaltite so: --format VARIABLE, format = \"variable\" in [source] of a \
+             cobaltite.toml, or $SET SOURCEFORMAT\"VARIABLE\" at the start of the source.",
+            lines(past),
+            if past == 1 { "has" } else { "have" }
+        ))
+    }
+
+    /// Takes note of a line of program text in fixed format with this identification area.
+    fn note_cut(&mut self, text: Option<&TokenRef>, identification: &TokenRef, line: &TokenRef) {
+        if identification.text().chars().all(char::is_whitespace) {
+            return;
+        }
+        self.cut.past += 1;
+        let text: Vec<char> = text.map(|t| t.text().chars().collect()).unwrap_or_default();
+        let all: Vec<char> = text.iter().copied().chain(identification.text().chars()).map(|c| c.to_ascii_uppercase()).collect();
+        let end_exec: Vec<char> = "END-EXEC".chars().collect();
+        let cut = (0..all.len()).any(|i| {
+            all[i..].starts_with(&end_exec) && i + end_exec.len() > text.len() && (i == 0 || all[i - 1].is_whitespace())
+        });
+        if cut {
+            self.cut.end_exec += 1;
+            if self.cut.first.is_none() {
+                let file = line.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+                self.cut.first = Some(format!("{file}line {}", line.start().linenumber));
+            }
+        }
     }
 
     /// Tabs in one column, whatever the project tells: those of Micro Focus, which are padded with
@@ -272,8 +329,11 @@ impl ProgramArea {
                     is_starred || indicator.and_then(|i| i.char_at(0)).is_some_and(|c| indicates_comment(c) || (c == '|' && self.pipe_comments));
                 let area = if line_is_comment { Tag::COMMENT } else { Tag::PROGRAM_TEXT_AREA };
                 if format == SourceFormat::FIXED {
-                    self.extract(line, text_from, Some(text_to), area, format);
-                    self.extract(line, text_to, None, Tag::IDENTIFICATION_AREA, format);
+                    let program_text = self.extract(line, text_from, Some(text_to), area, format);
+                    let identification = self.extract(line, text_to, None, Tag::IDENTIFICATION_AREA, format);
+                    if let Some(identification) = identification.filter(|_| !line_is_comment) {
+                        self.note_cut(program_text.as_ref(), &identification, line);
+                    }
                 } else {
                     self.extract(line, text_from, None, area, format);
                 }

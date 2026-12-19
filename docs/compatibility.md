@@ -528,6 +528,44 @@ gave the same trees, but took longer: only 22% of the matches at six levels were
 again, as in the others what the balancers remember or the order of the limiters is not
 the same (939 µs a line at six levels, 495 for 2,000 lines of SQL). So it is not done.
 
+A statement of `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or another `EXEC` without its
+`END-EXEC`, as when the `END-EXEC` is past column 72 in fixed format, was read up to the
+end of the source at each such statement, so the time grew with the square of their
+number: 500, 1,000 and 2,000 paragraphs each with an `UPDATE` without `END-EXEC` took
+10.6, 35.9 and 138.9 s (`parse_speed time unterminated`). Now an `EXEC` statement first
+looks ahead for its `END-EXEC`, which it needs anyway, and the parser remembers where a
+look for a keyword or a literal, with no limits and without asking the balancers, did
+not find it before the end of the source, as long as nothing in the source was changed
+since: they take 0.21, 0.45 and 0.88 s. The trees, tokens and messages did not change
+(the tests, the golden files in full, and `parse_speed dump` of such programs before
+and after), with two exceptions, both from the SQL rules no longer being tried on a
+statement which cannot end. Where the program is understood, the rules of the furthest
+match (`final_rule_stack`) are those around the statement, not the SQL rules of the
+first `EXEC` without `END-EXEC`, which read up to the end of the source, and the place
+(`final_position`) is the last token which the program matched, not what those rules
+read after it, such as the end of the last line. Where such a statement leaves a program
+not understood, the error "Incomplete parse" is for the same reason at the last word the
+rules around the statement took, as `RUN` of a last `STOP RUN.`, with these rules, not
+at the period after it with the SQL rules (test `place_of_a_statement_without_end_exec`).
+The test `statements_without_end_exec_take_linear_time` in
+`crates/cobaltite-parser/tests/speed.rs` counts what the parser reads, so it does not
+depend on how busy the machine is; it fails without this (it took 4.7 s for 100
+paragraphs, 79.4 s for 400).
+
+In fixed format, columns 73 to 80 are the identification area, not program text. Where
+an `END-EXEC` goes on past column 72, or is all past it, its statement has no end; the
+source may be meant for a compiler which reads longer lines. A remark then says so, once
+for the source, with the first such line, how many there are and how many lines have
+text past column 72, and names the three ways to tell Cobaltite which work: `--format
+VARIABLE`, `format = "variable"` in `[source]` of a `cobaltite.toml`, or `$SET
+SOURCEFORMAT"VARIABLE"` at the start of the source. `SOURCEFORMAT` in the directives
+from outside the source (`--directives`, `directives` of a `cobaltite.toml`) does not
+change how the source is read, so these are not named (tests
+`remark_on_end_exec_cut_at_column_72` and `end_exec_past_column_72_and_the_format_of_a_project`).
+Other words are not looked at, as in many
+programs a word ends in column 72 and the sequence number begins at once
+(`TIME-RECEIVEDCM1034.2` in CM103M of the COBOL 85 test suite). It is only a remark: the source is read as before.
+
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the

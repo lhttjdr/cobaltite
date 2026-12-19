@@ -88,7 +88,11 @@ Gaps they found (B):
 
 From a comparison with their own tools (C), to look at:
 
-- C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
+- C6. Memory: about 1.1 KB for each word after COPY (200 copies of a 150-line copybook, 578,000 words: 625 MB).
+  Where it goes is to be measured (heaptrack or dhat), and a change of structure proposed before it is built. The
+  time of 3 to 17 s, over 120 s for 443 KB, was probably from `EXEC` statements without `END-EXEC`, the only case
+  found where time grew faster than the size (see compatibility.md; the files themselves were not seen);
+  other made-up programs of that size took 2 to 3 s.
 
 ## Pro*COBOL
 
