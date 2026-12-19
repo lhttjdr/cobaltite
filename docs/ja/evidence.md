@@ -396,3 +396,22 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 - **ブロックがホスト変数より長いテキストを返すと拒否します。**
   - Pro*COBOL Programmer's Guide によれば、例外なしで切り詰められ、標識変数には元の長さが入ります（26 の 6.1.3.2 と 6.5.2。8.0.5、10.2、12.2、19 も同じ）。
   - そのとき SQLWARN1 と SQLSTATE 01004 で知らせるかどうかは、どの版にも書かれていません（列については知らせます。26 の SQLCA と SQLSTATE の表）。
+
+## PL/SQL：Oracle Database Free 23.26 での制御文
+
+インタープリターは PL/SQL Language Reference 23 の第 5 章と、第 14 章の IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE、GOTO の構文図に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/control.toml にあります。
+
+- **FOR の境界。**
+  - 一度だけ評価され、ゼロから遠い方向に四捨五入されます：`1.5..3.5` は 2、3、4 です。
+  - NULL の境界は ORA-06502、PLS_INTEGER を超える境界は ORA-01426 です。
+  - BOOLEAN の境界は PLS-00862 で、範囲の先頭の位置で報告されます。
+- **ラベル。**
+  - END LOOP や END CASE の後のラベルは、その文のラベルでなくてもかまいません。
+  - 入れ子の二つのループが同じラベルを持つとき、そのラベルの EXIT や CONTINUE は内側のループに働きます。
+  - PLS-00373（ループのものでないラベル）は、ラベルではなく EXIT の位置で報告されます。
+  - 後に文のないラベルは PLS-00103 で、独自の期待される記号の一覧が出ます。
+- **GOTO。**
+  - IF や CASE の分岐の中のラベルへは PLS-00375 です。このとき "Statement ignored" は、その分岐を始める THEN や ELSE の位置で報告されます。
+  - ループやブロックの中のラベルは外から見えません：PLS-00201。
+  - 二つの文が持つラベルは PLS-00371 です。
+- **未実装で拒否するもの：** 21c が FOR に加えた反復制御（BY、WHEN、WHILE、REPEAT、複数の制御、VALUES OF、INDICES OF、PAIRS OF、反復変数の型）と、第 10 単元のカーソル FOR ループ。

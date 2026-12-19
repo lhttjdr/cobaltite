@@ -60,6 +60,10 @@ enum Stop {
     Refused(String),
     /// An error of the compilation, found before the others: PLS-00215 of a type.
     Compiled(Compiled),
+    /// EXIT, or CONTINUE with `continues`, to the innermost loop or to that of the label.
+    Exit { continues: bool, label: Option<String> },
+    /// GOTO a label, to the sequence which has it.
+    Goto(String),
 }
 
 type Done<T> = Result<T, Stop>;
@@ -303,13 +307,17 @@ fn assignable(from: Family, to: Family) -> bool {
 
 /// The compilation: the names which are not declared, and what may not be assigned. It declares
 /// the variables as it goes, with no values, and takes them away after.
-struct Checker<'m, 's> {
+struct Checker<'m, 's, 'a> {
     m: &'m mut Machine<'s>,
     errors: Vec<Compiled>,
     terminated: bool,
+    /// The labels of the loops which enclose the statement, the innermost last.
+    loops: Vec<Vec<String>>,
+    /// The statements of the sequences which enclose it, the innermost last, for GOTO.
+    sequences: Vec<&'a [Statement]>,
 }
 
-impl Checker<'_, '_> {
+impl<'a> Checker<'_, '_, 'a> {
     /// The first name in an expression which is not declared.
     fn undeclared<'e>(&self, e: &'e Expr) -> Option<&'e Name> {
         match &e.kind {
@@ -325,7 +333,7 @@ impl Checker<'_, '_> {
         }
     }
 
-    fn block(&mut self, b: &Block) {
+    fn block(&mut self, b: &'a Block) {
         self.m.frames.push(Frame { labels: b.labels.iter().map(|l| l.text.clone()).collect(), variables: Vec::new() });
         for d in &b.declarations {
             if self.terminated {
@@ -370,12 +378,7 @@ impl Checker<'_, '_> {
             }
             self.m.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: Value::Null, constant: *constant, not_null });
         }
-        for s in &b.body {
-            if self.terminated {
-                break;
-            }
-            self.statement(s);
-        }
+        self.sequence(&b.body);
         self.m.frames.pop();
     }
 
@@ -550,10 +553,159 @@ impl Checker<'_, '_> {
         }
     }
 
-    fn statement(&mut self, s: &Statement) {
+    fn sequence(&mut self, statements: &'a [Statement]) {
+        self.sequences.push(statements);
+        for s in statements {
+            if self.terminated {
+                break;
+            }
+            self.statement(s);
+        }
+        self.sequences.pop();
+    }
+
+    /// A condition of IF, ELSIF, WHILE, EXIT and CONTINUE, or a WHEN of a searched CASE: a
+    /// BOOLEAN, or PLS-00382 at it (measured: IF 1, WHILE 1, EXIT WHEN 1, CASE WHEN 1).
+    fn condition(&mut self, e: &Expr, statement: Pos) {
+        let ignored = Then::StatementIgnored(statement);
+        if !self.operand(e, statement) {
+            return;
+        }
+        if family_of(self.m, e).is_some_and(|f| f != Family::Boolean) {
+            self.errors.push(Compiled { at: e.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
+        }
+    }
+
+    /// An expression of a statement which is no assignment: `false` if a name in it is not declared.
+    fn operand(&mut self, e: &Expr, statement: Pos) -> bool {
+        let ignored = Then::StatementIgnored(statement);
+        if let Some(n) = self.undeclared(e) {
+            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            return false;
+        }
+        self.constants(e, ignored.clone());
+        self.op_types(e, ignored);
+        true
+    }
+
+    /// The statements of a loop, with the labels of the loop.
+    fn loop_body(&mut self, labels: &[Name], body: &'a Sequence) {
+        self.loops.push(labels.iter().map(|l| l.text.clone()).collect());
+        self.sequence(&body.statements);
+        self.loops.pop();
+    }
+
+    /// GOTO (LR 23, "GOTO Statement"): to a label of a statement of a sequence which encloses it.
+    /// One in a branch of IF or CASE is PLS-00375, with "Statement ignored" at the word which
+    /// begins the branch; one in a loop or a block is not seen, PLS-00201; one which two statements
+    /// have is PLS-00371 (all measured).
+    fn goto(&mut self, label: &Name, statement: Pos) {
+        let ignored = Then::StatementIgnored(statement);
+        let has = |s: &Statement| s.labels.iter().any(|l| l.text == label.text);
+        for seq in self.sequences.iter().rev() {
+            match seq.iter().filter(|s| has(s)).count() {
+                0 => {}
+                1 => return,
+                _ => {
+                    self.errors.push(Compiled { at: label.at, pls: 371, message: format!("at most one declaration for '{}' is permitted", label.text), then: ignored });
+                    return;
+                }
+            }
+        }
+        fn in_branch(statements: &[Statement], label: &str) -> Option<Pos> {
+            for s in statements {
+                let branches: Vec<&Sequence> = match &s.kind {
+                    StatementKind::If { branches, otherwise } => branches.iter().map(|(_, q)| q).chain(otherwise).collect(),
+                    StatementKind::Case { whens, otherwise, .. } => whens.iter().map(|(_, q)| q).chain(otherwise).collect(),
+                    _ => continue,
+                };
+                for q in branches {
+                    if let Some(at) = in_branch(&q.statements, label) {
+                        return Some(at);
+                    }
+                    if q.statements.iter().any(|s| s.labels.iter().any(|l| l.text == label)) {
+                        return Some(q.at);
+                    }
+                }
+            }
+            None
+        }
+        if let Some(at) = self.sequences.iter().rev().find_map(|seq| in_branch(seq, &label.text)) {
+            let message = format!("illegal GOTO statement; this GOTO cannot branch to label '{}'", label.text);
+            self.errors.push(Compiled { at: statement, pls: 375, message, then: Then::StatementIgnored(at) });
+            return;
+        }
+        self.errors.push(Compiled { at: label.at, pls: 201, message: format!("identifier '{}' must be declared", label.text), then: ignored });
+    }
+
+    fn statement(&mut self, s: &'a Statement) {
         match &s.kind {
             StatementKind::Null => {}
             StatementKind::Block(b) => self.block(b),
+            StatementKind::If { branches, otherwise } => {
+                for (condition, body) in branches {
+                    self.condition(condition, s.at);
+                    self.sequence(&body.statements);
+                }
+                if let Some(body) = otherwise {
+                    self.sequence(&body.statements);
+                }
+            }
+            StatementKind::Case { selector, whens, otherwise } => {
+                if let Some(x) = selector {
+                    self.operand(x, s.at);
+                }
+                for (when, body) in whens {
+                    match selector {
+                        Some(_) => {
+                            self.operand(when, s.at);
+                        }
+                        None => self.condition(when, s.at),
+                    }
+                    self.sequence(&body.statements);
+                }
+                if let Some(body) = otherwise {
+                    self.sequence(&body.statements);
+                }
+            }
+            StatementKind::Loop(body) => self.loop_body(&s.labels, body),
+            StatementKind::While { condition, body } => {
+                self.condition(condition, s.at);
+                self.loop_body(&s.labels, body);
+            }
+            StatementKind::For { index, low, high, body, .. } => {
+                for bound in [low, high] {
+                    // Measured: FOR i IN 1..TRUE is PLS-00862 where the range begins.
+                    if self.operand(bound, s.at) && family_of(self.m, bound) == Some(Family::Boolean) {
+                        let message = "The type of the iterand is not compatible with an iteration control.".into();
+                        self.errors.push(Compiled { at: low.at, pls: 862, message, then: Then::StatementIgnored(s.at) });
+                    }
+                }
+                // The index is a PLS_INTEGER of the loop, which may not be assigned (measured:
+                // PLS-00363), and is not seen after it (PLS-00201).
+                let labels = s.labels.iter().map(|l| l.text.clone()).collect();
+                self.m.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)] });
+                self.loop_body(&s.labels, body);
+                self.m.frames.pop();
+            }
+            StatementKind::Exit { label, when, .. } => {
+                let ignored = Then::StatementIgnored(s.at);
+                if self.loops.is_empty() {
+                    self.errors.push(Compiled { at: s.at, pls: 376, message: "illegal EXIT/CONTINUE statement; it must appear inside a loop".into(), then: ignored });
+                    return;
+                }
+                if let Some(l) = label {
+                    if !self.loops.iter().any(|ls| ls.contains(&l.text)) {
+                        let message = format!("EXIT/CONTINUE label '{}' must label a LOOP statement", l.text);
+                        self.errors.push(Compiled { at: s.at, pls: 373, message, then: ignored });
+                        return;
+                    }
+                }
+                if let Some(c) = when {
+                    self.condition(c, s.at);
+                }
+            }
+            StatementKind::Goto(label) => self.goto(label, s.at),
             StatementKind::Assign { target, value } => {
                 let ignored = Then::StatementIgnored(s.at);
                 if let Some(n) = self.undeclared(target).or_else(|| self.undeclared(value)) {
@@ -1397,10 +1549,57 @@ impl Machine<'_> {
             };
             self.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null });
         }
-        for s in &b.body {
-            self.statement(s)?;
+        self.sequence(&b.body)
+    }
+
+    /// The statements in order; a GOTO to the label of one of them goes on from it, and one to
+    /// another label leaves them (LR 23, "GOTO Statement").
+    fn sequence(&mut self, statements: &[Statement]) -> Done<()> {
+        let mut i = 0;
+        while i < statements.len() {
+            match self.statement(&statements[i]) {
+                Err(Stop::Goto(label)) => match statements.iter().position(|s| s.labels.iter().any(|l| l.text == label)) {
+                    Some(j) => i = j,
+                    None => return Err(Stop::Goto(label)),
+                },
+                done => {
+                    done?;
+                    i += 1;
+                }
+            }
         }
         Ok(())
+    }
+
+    /// A condition: TRUE, or not; NULL is not TRUE (LR 23, "IF Statement", "EXIT Statement").
+    fn holds(&mut self, e: &Expr) -> Done<bool> {
+        let v = self.value(e)?;
+        Ok(self.truth(&v, e.at)? == Some(true))
+    }
+
+    /// One pass of the statements of a loop: `false` when an EXIT of it ends the loop. An EXIT or
+    /// CONTINUE without a label is of the innermost loop, one with a label of the innermost loop
+    /// which has it (measured: two loops labeled L, EXIT L ends the inner one).
+    fn pass(&mut self, labels: &[Name], body: &Sequence) -> Done<bool> {
+        match self.sequence(&body.statements) {
+            Err(Stop::Exit { continues, label }) if label.as_ref().is_none_or(|l| labels.iter().any(|x| &x.text == l)) => Ok(continues),
+            done => done.map(|()| true),
+        }
+    }
+
+    /// A bound of FOR: a PLS_INTEGER, rounded (measured: 1.5..3.5 is 2, 3, 4); NULL is ORA-06502,
+    /// and one beyond PLS_INTEGER ORA-01426 (measured: 1..2147483648).
+    fn bound(&mut self, e: &Expr) -> Done<i32> {
+        let v = self.value(e)?;
+        if v.is_null_like() {
+            return Err(value_error(None, e.at));
+        }
+        let n = match fitted(v, &Type::Number { precision: None, scale: None }, false, e.at)? {
+            Value::Number(n) => n,
+            Value::Integer(i, _) => Number::from_i32(i),
+            _ => return Err(not_yet("this bound of a FOR loop")),
+        };
+        n.round_scale(0).as_integer().and_then(|i| i32::try_from(i).ok()).ok_or_else(|| raised(1426, "ORA-01426: numeric overflow", e.at))
     }
 
     fn statement(&mut self, s: &Statement) -> Done<()> {
@@ -1415,6 +1614,83 @@ impl Machine<'_> {
         match &s.kind {
             StatementKind::Null => Ok(()),
             StatementKind::Block(b) => self.block(b),
+            StatementKind::If { branches, otherwise } => {
+                for (condition, body) in branches {
+                    if self.holds(condition)? {
+                        return self.sequence(&body.statements);
+                    }
+                }
+                match otherwise {
+                    Some(body) => self.sequence(&body.statements),
+                    None => Ok(()),
+                }
+            }
+            // CASE Statement: the first WHEN which is TRUE, or whose value is that of the selector,
+            // which is evaluated once; NULL equals nothing (measured: CASE NULL WHEN NULL takes
+            // ELSE); with none and no ELSE, CASE_NOT_FOUND (ORA-06592).
+            StatementKind::Case { selector, whens, otherwise } => {
+                let selected = match selector {
+                    Some(x) => Some(self.value(x)?),
+                    None => None,
+                };
+                for (when, body) in whens {
+                    let taken = match &selected {
+                        Some(v) => {
+                            let w = self.value(when)?;
+                            compare(Binary::Equal, v, &w, when.at)? == Value::Boolean(true)
+                        }
+                        None => self.holds(when)?,
+                    };
+                    if taken {
+                        return self.sequence(&body.statements);
+                    }
+                }
+                match otherwise {
+                    Some(body) => self.sequence(&body.statements),
+                    None => Err(raised(6592, "ORA-06592: CASE not found while executing CASE statement", s.at)),
+                }
+            }
+            StatementKind::Loop(body) => {
+                while self.pass(&s.labels, body)? {}
+                Ok(())
+            }
+            StatementKind::While { condition, body } => {
+                while self.holds(condition)? && self.pass(&s.labels, body)? {}
+                Ok(())
+            }
+            // The bounds are evaluated once, before the first pass (measured: changing the
+            // variable of the upper bound in the loop changes nothing); the index is of the loop,
+            // and hides a variable of its name (LR 23, "FOR LOOP Index").
+            StatementKind::For { index, reverse, low, high, body } => {
+                let (low, high) = (self.bound(low)?, self.bound(high)?);
+                let labels = s.labels.iter().map(|l| l.text.clone()).collect();
+                self.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)] });
+                let mut done = Ok(());
+                let mut i = if *reverse { high as i64 } else { low as i64 };
+                while (low as i64..=high as i64).contains(&i) {
+                    self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i as i32, false);
+                    match self.pass(&s.labels, body) {
+                        Ok(true) => {}
+                        Ok(false) => break,
+                        Err(e) => {
+                            done = Err(e);
+                            break;
+                        }
+                    }
+                    i += if *reverse { -1 } else { 1 };
+                }
+                self.frames.pop();
+                done
+            }
+            StatementKind::Exit { continues, label, when } => {
+                if let Some(c) = when {
+                    if !self.holds(c)? {
+                        return Ok(());
+                    }
+                }
+                Err(Stop::Exit { continues: *continues, label: label.as_ref().map(|l| l.text.clone()) })
+            }
+            StatementKind::Goto(label) => Err(Stop::Goto(label.text.clone())),
             StatementKind::Assign { target, value } => {
                 let p = self.place(target)?;
                 let v = self.value(value)?;
@@ -1434,12 +1710,40 @@ fn check_types(b: &Block) -> Done<()> {
         let Declaration::Variable { data_type: t, .. } = d;
         data_type(t)?;
     }
-    for s in &b.body {
-        if let StatementKind::Block(inner) = &s.kind {
-            check_types(inner)?;
+    check_statements(&b.body)
+}
+
+fn check_statements(statements: &[Statement]) -> Done<()> {
+    for s in statements {
+        match &s.kind {
+            StatementKind::Block(inner) => check_types(inner)?,
+            StatementKind::If { branches, otherwise } => {
+                for (_, q) in branches {
+                    check_statements(&q.statements)?;
+                }
+                if let Some(q) = otherwise {
+                    check_statements(&q.statements)?;
+                }
+            }
+            StatementKind::Case { whens, otherwise, .. } => {
+                for (_, q) in whens {
+                    check_statements(&q.statements)?;
+                }
+                if let Some(q) = otherwise {
+                    check_statements(&q.statements)?;
+                }
+            }
+            StatementKind::Loop(q) | StatementKind::While { body: q, .. } | StatementKind::For { body: q, .. } => check_statements(&q.statements)?,
+            _ => {}
         }
     }
     Ok(())
+}
+
+/// The index of a FOR loop: a PLS_INTEGER which may not be assigned (LR 23, "FOR LOOP Index").
+fn for_index(index: &Name, value: Value) -> Variable {
+    let data_type = Type::Integer { wrap: false, min: i32::MIN, max: i32::MAX, not_null: false };
+    Variable { name: index.text.clone(), data_type, value, constant: true, not_null: false }
 }
 
 fn ora_06550(errors: &[Compiled]) -> Failed {
@@ -1498,6 +1802,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
             Stop::Compiled(c) => ora_06550(&[c]),
             Stop::Refused(why) => Failed::Refused(why),
             Stop::Raised(r) => Failed::Database { code: r.code, message: r.message },
+            Stop::Exit { .. } | Stop::Goto(_) => Failed::Refused("an EXIT, CONTINUE or GOTO in the types of the declarations".into()),
         });
     }
     // The bind variables, by their first places.
@@ -1531,7 +1836,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
     }
     let bind_names = names.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
     let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql };
-    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false };
+    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new() };
     c.block(&block);
     if !c.errors.is_empty() {
         return Err(ora_06550(&c.errors));
@@ -1543,6 +1848,8 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
             return Err(Failed::Database { code: r.code, message: format!("{}\nORA-06512: at line {}", r.message, r.at.line) });
         }
         Err(Stop::Compiled(c)) => return Err(ora_06550(&[c])),
+        // The compilation lets none of these out of their loops and sequences.
+        Err(Stop::Exit { .. } | Stop::Goto(_)) => return Err(Failed::Refused("an EXIT, CONTINUE or GOTO which no loop or label takes".into())),
     }
     for (b, v) in binds.iter_mut().zip(&m.binds) {
         b.value = match &v.value {
