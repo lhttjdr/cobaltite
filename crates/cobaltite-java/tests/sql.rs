@@ -22,8 +22,6 @@ const NOT_YET: &[(&str, &str)] = &[
     ("oracle_method_4", "BINARY items of more than 4 digits are refused in Java"),
     ("oracle_method_4_execute", "BINARY items of more than 4 digits are refused in Java"),
     ("oracle_method_4_fetch_for", "BINARY items of more than 4 digits are refused in Java"),
-    ("oracle_sqlda_routines", "the routines of SQLLIB are not in the Java runtime yet"),
-    ("sqllib_diagnostics_of_pro_cobol", "the routines of SQLLIB are not in the Java runtime yet"),
     ("literals_in_the_encoding_of_the_source", "characters other than ASCII in data are refused in Java"),
     ("host_text_in_the_character_set_of_the_client", "characters other than ASCII in data are refused in Java"),
     ("var_and_arraylen_of_pro_cobol", "characters other than ASCII in data are refused in Java"),

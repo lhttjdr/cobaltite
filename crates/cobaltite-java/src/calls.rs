@@ -415,6 +415,11 @@ impl<'a> Translator<'a> {
                 let reach = self.call_unit_routine(routine, &call)?;
                 return Ok(if matches!(reach, Reach::Yes) { self.phrase(body(s, "notOnException").as_ref()) } else { reach });
             }
+            // A routine of the SQLLIB of Pro*COBOL, as `call_oracle` of the interpreter.
+            if let Some(routine) = crate::sql::sqllib_routine(self.ir, called) {
+                self.sqllib(&routine, arguments)?;
+                return Ok(self.phrase(body(s, "notOnException").as_ref()));
+            }
             let name = String::from_utf8_lossy(called);
             return self.no(format!("CALL of {}, which is not among the given programs", name.trim()));
         };

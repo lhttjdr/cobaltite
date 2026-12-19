@@ -55,6 +55,14 @@ pub(crate) fn sql_records(program: &crate::nest::Program, ir: &cobaltite_ir::Pro
         c.map(&mut |p: &Place| items.extend(p.item));
     }
     ir.sql_area.map(&mut |p: &Place| items.extend(p.item));
+    // The arguments of the routines of SQLLIB, which `CobolSql.sqllib` reads and sets.
+    for b in &ir.blocks {
+        if let End::Call { program: cobaltite_ir::Operand::Text(name), arguments, .. } = &b.end {
+            if sqllib_routine(ir, name).is_some() {
+                items.extend(arguments.iter().filter_map(|a| a.place.item));
+            }
+        }
+    }
     let root = |mut item: ItemId| {
         while let Some(p) = program.items[item].parent {
             item = p;
@@ -67,7 +75,47 @@ pub(crate) fn sql_records(program: &crate::nest::Program, ir: &cobaltite_ir::Pro
     out
 }
 
+/// The routine of the SQLLIB of Pro*COBOL which a CALL of this name is, as `call_oracle` of the
+/// interpreter finds it: SQLADR, SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 10.2,
+/// 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9, 8-16), only in a program of Pro*COBOL.
+pub(crate) fn sqllib_routine(ir: &cobaltite_ir::Program, name: &[u8]) -> Option<String> {
+    let routine = String::from_utf8_lossy(name).trim().to_uppercase();
+    let is_one = ["SQLADR", "SQLPRC", "SQLPR2", "SQLNUL", "SQLGLM", "SQLGLS"].contains(&routine.as_str());
+    (ir.oracle.is_some() && is_one).then_some(routine)
+}
+
+/// What `CobolSql.routine` reads: the arguments of a CALL of SQLLIB.
+#[derive(Serialize)]
+struct Routine<'a> {
+    places: Vec<PlaceOf<'a>>,
+}
+
 impl<'a> Translator<'a> {
+    /// A CALL of a routine of SQLLIB: its arguments, as the places of a statement, and for SQLADR
+    /// the address of the first one.
+    pub(crate) fn sqllib(&mut self, routine: &str, arguments: &'a [cobaltite_ir::Argument]) -> Result<()> {
+        let given: Vec<&cobaltite_ir::Argument> = arguments.iter().filter(|a| !matches!(a.passing, cobaltite_ir::Passing::Omitted)).collect();
+        let places = given.iter().map(|a| PlaceOf { name: &a.place.name, kind: &a.place.kind }).collect();
+        let json = serde_json::to_string(&Routine { places }).expect("it is made of what serde writes");
+        let name = format!("SQLLIB_{}", self.sql_statements.len() + 1);
+        self.sql_statements.push(format!("    /** CALL \"{routine}\" */\n    private static final CobolSql.Routine {name} = CobolSql.routine({});", quoted(json.as_bytes())));
+        let address = match given.first() {
+            Some(a) if routine == "SQLADR" => self.pointer_value(&cobaltite_ir::Address::Of(a.place.clone()))?,
+            _ => "0L".into(),
+        };
+        let mut cases = Vec::new();
+        for (which, a) in given.iter().enumerate() {
+            cases.push(format!("case {which} -> {};", self.sql_place(&a.place)?));
+        }
+        self.method.open(&format!("CobolSql.sqllib({}, {name}, {address}, (which, occurrence) -> switch (which)", quoted(routine.as_bytes())));
+        for c in cases {
+            self.method.line(c);
+        }
+        self.method.line("default -> CobolSql.noPlace(which);");
+        self.method.close(");");
+        Ok(())
+    }
+
     /// EXEC SQL: what it executes, if anything, and then what WHENEVER does for it. Each condition
     /// of WHENEVER is a branch which the IR ends the block of the statement with, whose `yes` is
     /// a block of this statement with the action, or the paragraph of GO TO.
