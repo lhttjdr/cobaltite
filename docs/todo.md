@@ -186,11 +186,18 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     Reference of 19, 23 and 26); a subquery as the table of INSERT, UPDATE and DELETE beyond one table,
     names of columns and WHERE (the SQL Language Reference 23, CREATE VIEW: it depends on the keys of the
     database).
-    With a database (decided 2026-12-18; [input.md](input.md#a-database-for-procobol)): the statements it still refuses;
-    then Java with JDBC; then, as the second step, an interpreter of PL/SQL of our own by the PL/SQL Language Reference of
-    each version, which gives its SQL to the same `Database` and is checked against Oracle Database Free (a
-    difference is its defect, settled by the manual page). IvorySQL PL/iSQL and orafce only for its structure, not as
-    evidence of what PL/SQL does.
+    With a database (decided 2026-12-18; [input.md](input.md#a-database-for-procobol)), plan of 2026-12-19:
+    `DO CALL` without quotes stays refused, as the database cannot tell what the name is; tables in
+    `RETURNING ... INTO` stay refused, as the database tells what Oracle gives back, not what Pro\*COBOL puts
+    into the tables. Each unit is a commit with tests in apps/cobaltite-cli/tests/oracle naming the manual
+    page, in this order: (1) a subquery as the table of INSERT, UPDATE and DELETE which the compiler cannot
+    judge goes to the database, which decides whether its rows can be changed (ORA-01732, ORA-01752); then
+    what `from_database` (crates/cobaltite-description/src/sql/to_database.rs) still refuses: (2) `FORCE`
+    and `COMMENT` of `COMMIT` and `ROLLBACK`; (3) a block of PL/SQL which gives back NULL; (4) `CALL ...
+    INTO`; (5) `FOR UPDATE` and `CURRENT OF`; (6) `RETURNING`; (7) scrollable cursors and `FETCH` other
+    than `NEXT`; (8) columns of dates, times and LOBs; (9) `AT` and runtime contexts; later the large
+    ones: (10) host tables, (11) descriptors, `DESCRIBE` and the SQLDA, (12) handles and `EXEC SQL VAR`.
+    Java is item 39, the interpreter of PL/SQL item 40.
 
 38. PL/SQL blocks by version: the grammar follows the diagrams of chapter 14 of the PL/SQL Language
     Reference 26 (tests/plsql.rs), but strict mode does not yet report, with `--sql oracle:V`, what each
@@ -198,6 +205,26 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     9.2, 10.1, 11.1, 11.2, 12.1, 12.2, 18, 19, 21 and 26 (img_text on docs.oracle.com; 10.2 not found yet)
     and the User's Guides of 8.0.5 to 9.0 (PDFs in reference/oracle), then add `later_plsql` next to
     `later_sql` in crates/cobaltite-grammars/src/pro_cobol.rs, each with a test naming its page.
+
+39. Java: EXEC SQL (answers, then JDBC). The translation to Java has no `EXEC SQL` at all
+    ([java.md](java.md)), so programs of Pro\*COBOL and OpenESQL are refused there. First the statements
+    with the answers of a description of the input, as `cobaltite run` does them: host variables and
+    indicators, the SQLCA and `SQLSTATE`, `WHENEVER`, cursors and dynamic SQL, by one implementation of the
+    rules for both, not a copy. Then `[database]` through JDBC, giving the database the same texts with bind
+    variables as the ODPI-C path, checked against Oracle Database Free with the programs of
+    apps/cobaltite-cli/tests/oracle. About as large as the SQL of the interpreter.
+
+40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
+    item 37). Only the grammar (crates/cobaltite-parser/tests/plsql.rs) and the reserved words by version
+    exist. Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
+    BOOLEAN, PLS_INTEGER) with their conversions and NULL; control statements; exceptions with `SQLCODE` and
+    `SQLERRM`; cursors and cursor variables; records and collections; subprograms and packages; dynamic SQL,
+    `BULK COLLECT` and `FORALL`; the functions of SQL in expressions; the packages of Oracle which programs
+    use (`DBMS_OUTPUT` first). Its SQL goes to the same `Database`, and it is checked against Oracle
+    Database Free: a difference is its defect, settled by the manual page. IvorySQL PL/iSQL and orafce only
+    for its structure, not as evidence of what PL/SQL does. Without a database it runs anonymous blocks
+    only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
+    three: weeks.
 
 ## Versions of dialects
 
