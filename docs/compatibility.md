@@ -556,12 +556,12 @@ In fixed format, columns 73 to 80 are the identification area, not program text.
 an `END-EXEC` goes on past column 72, or is all past it, its statement has no end; the
 source may be meant for a compiler which reads longer lines. A remark then says so, once
 for the source, with the first such line, how many there are and how many lines have
-text past column 72, and names the three ways to tell Cobaltite which work: `--format
-VARIABLE`, `format = "variable"` in `[source]` of a `cobaltite.toml`, or `$SET
-SOURCEFORMAT"VARIABLE"` at the start of the source. `SOURCEFORMAT` in the directives
-from outside the source (`--directives`, `directives` of a `cobaltite.toml`) does not
-change how the source is read, so these are not named (tests
-`remark_on_end_exec_cut_at_column_72` and `end_exec_past_column_72_and_the_format_of_a_project`).
+text past column 72, and names the ways to tell Cobaltite: `--format VARIABLE`,
+`format = "variable"` in `[source]` of a `cobaltite.toml`, or `SOURCEFORMAT"VARIABLE"`
+as a directive of Micro Focus, in `$SET` at the start of the source or from outside it
+(`--directives`, `directives` in `[source]` of a `cobaltite.toml`, `cobol.dir`), see
+"Options in the source" below (tests `remark_on_end_exec_cut_at_column_72` and
+`end_exec_past_column_72_and_the_format_of_a_project`).
 Other words are not looked at, as in many
 programs a word ends in column 72 and the sequence number begins at once
 (`TIME-RECEIVEDCM1034.2` in CM103M of the COBOL 85 test suite). It is only a remark: the source is read as before.
@@ -2504,7 +2504,12 @@ For Micro Focus, directives also come from outside the source, in the order of i
 COBOL 8.0): first `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`), then what
 `--directives` gives, as in `--directives 'IBMCOMP USE"proj"'`, or `directives` in `[source]` of a `cobaltite.toml`, as in
 `directives = ["IBMCOMP", 'USE"proj"']`, then `$SET`. These are only for the dialect of Micro Focus; with another
-one they are refused. In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
+one they are refused. `SOURCEFORMAT` among them sets the format the source is read in, also through `DIALECT`, which sets
+FIXED for all but ACU, SAA1 and SAA2 (HRCDRHCDIR2P; HRCDRHCDIR63 names ENTCOBOL, and that the directive can be given anywhere); it comes after
+`--format` or `format` of a `cobaltite.toml`, and on the command line `--format` may not name another format than
+these directives. Of its formats FIXED, FREE, VARIABLE and TERMINAL, TERMINAL is not read here and is refused, in
+`$SET` too, rather than reading the source in another format (tests `source_format_from_outside_the_source`,
+`source_formats_which_are_not_read`). In a project, the current folder is that of the project. `DIRECTIVES`, `DIR` and `USE` read a file
 of directives where they are: one or more on a line, `&` at the start of a line for a comment, found in the current
 folder or else in `COBDIR`, with `.dir` tried first if the name has no extension (HHBUCHCOMP09, 0A). The options `-C` of `$COBDIR/etc/cobopt` and of `COBOPT` come between `cobol.dir` and these, on UNIX alone; the `DIALECT` of a project of the IDE is not read. Of the options of `cob` only `-C` is taken, as these files have it, with its text as after `$SET` (HRCDRHCDIR13 of Visual COBOL 11.0): in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50 and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0, cyadir and prprep of Server Express 2.0). `-C` joined to its text, as `-CNOMF`, is in no manual and not taken; what other options of `cob` there set is not told (also not in BKCYCYAENV of Visual COBOL and Enterprise Developer 3.0, nor in fhname of Net Express 3.0).
 

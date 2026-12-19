@@ -149,7 +149,8 @@ impl ProgramArea {
             "{first}: END-EXEC goes on past column 72{more}, which fixed format leaves out (columns 73 to 80 are the \
              identification area), so the statement has no end; {} of program text {} text past column 72. If the \
              compiler reads longer lines, tell Cobaltite so: --format VARIABLE, format = \"variable\" in [source] of a \
-             cobaltite.toml, or $SET SOURCEFORMAT\"VARIABLE\" at the start of the source.",
+             cobaltite.toml, or SOURCEFORMAT\"VARIABLE\" as a directive of Micro Focus: $SET at the start of the \
+             source, --directives, directives in [source] of a cobaltite.toml, or cobol.dir.",
             lines(past),
             if past == 1 { "has" } else { "have" }
         ))

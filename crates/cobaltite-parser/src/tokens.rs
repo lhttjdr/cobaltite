@@ -52,8 +52,10 @@ pub fn cobol_tokens(
     let read = SourceCharacters::new(Box::new(input_stack), characters.clone());
 
     // Compiler directives, source format and source listing statements.
+    // The format, unless the directives from outside the source set another.
+    let format = dialect.and_then(|d| d.source_format()).unwrap_or(project.default_format());
     let directives =
-        CompilerDirectives::new(Box::new(read), project.default_format(), directive_parser(grammars.clone()))
+        CompilerDirectives::new(Box::new(read), format, directive_parser(grammars.clone()))
             .with_defines(project.defines())
             .with_not_known(&dialect.map(|d| d.not_known()).unwrap_or_default());
     let directives = match dialect {
