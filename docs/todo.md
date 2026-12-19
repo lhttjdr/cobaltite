@@ -407,6 +407,16 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 - Always parsed again are the sentences with tokens which `REPLACING` puts in more than
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
+- A red-green tree, for parsing again while the user types, decided only when that is the goal (2026-12-19).
+  - What it is: a "green" tree holds the content and the width of each node, not where it is; a "red" tree
+    over it gives the positions when asked. After a change only the path to the change is built again, the
+    rest is used as it is (Roslyn of C#, `rowan` of rust-analyzer).
+  - With hash-consing, equal subtrees are one, as the same copybook in many programs of a project.
+  - Memory alone is no reason for it: within one program a copybook is mostly copied once, and with
+    `REPLACING` the copies differ; the leaves are already 80 bytes (C6 of the feedback, (c)2 and (c)3); and the
+    largest part left, the tokens and `ProgramArea`, is not in the tree. First measure as C6 says.
+  - Cost: the API of the tree, the XPath queries, finding a node by position in the language server, and
+    the output of `kept` and the golden files would all change.
 
 ## Coverage and debugging
 
