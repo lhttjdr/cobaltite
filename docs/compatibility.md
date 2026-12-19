@@ -233,6 +233,10 @@ What is reported:
   types) to 23 (lists of values in `CASE`, `VECTOR`), and in every version what an anonymous block
   cannot have, as `PIPELINED` or `PRAGMA SERIALLY_REUSABLE`
   ([compatibility-notes.md](compatibility-notes.md#blocks-of-plsql-by-version)).
+- Every other function of chapter 7 of the SQL Language Reference 26 with clauses of its own, as `EXTRACT`
+  (9.0), the XML functions (9.2 to 11.1), the data mining functions (10.2 to 12.2), `IGNORE NULLS` and
+  `RESPECT NULLS` (10.1, 11.2), `ON CONVERSION ERROR` (12.2) and `GRAPHQL` (26), by the same rule (same
+  test).
 - `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6).
 - The built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
   which first has each (`MLSLABEL` only up to 8.0.5).
@@ -247,11 +251,18 @@ Also:
   (2-8, 14-13 of the guide 11.1), as `precompiler-options` and `--precompiler-option` give it.
 - COMMON_PARSER is refused before 11.1, and in EXEC ORACLE OPTION, where it cannot be (test
   `options_of_pro_cobol_in_strict_mode`).
-- ◐: the rest of Oracle's own SQL is not checked: its other functions with clauses of their own (the XML
-  functions, `EXTRACT` and the like), `GROUP BY` by an alias or position (23) and the SQL macros (19); nor
-  the calls of functions with only expressions in their parentheses, which may be functions of the user,
-  and `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`, `TRUE` and `FALSE` as values, which may be names
-  ([input.md](input.md#oracles-own-sql-in-procobol)).
+- Not reported, by decision, as the precompiler takes them and the database judges them
+  ([input.md](input.md#oracles-own-sql-in-procobol)):
+  - calls of functions with only expressions in their parentheses, which may be functions of the user;
+  - `CONNECT_BY_ISCYCLE`, `CONNECT_BY_ISLEAF`, `TRUE` and `FALSE` as values, which may be names;
+  - `GROUP BY` by an alias or a position (23), whose syntax, a name or a constant, is that of the older
+    releases;
+  - the call of a SQL macro, which is that of any function. Its declaration, `SQL_MACRO` in a `CREATE
+    FUNCTION` which the program embeds, is reported (19, and with `SCALAR` or `TABLE` 21).
+- ◐: the SQL/JSON functions other than `JSON_VALUE`, `JSON_QUERY` and `JSON_EXISTS` are reported as a whole
+  by their first release, not yet each of their clauses by its own; and in blocks of PL/SQL what 2-46 of the
+  PL/SQL Language Reference 12.2 (and 3-46 of 21) forbids in expressions, as `JSON_TABLE`, is not reported
+  yet ([todo.md](todo.md), item 41).
 - SQL which the grammar does not know is skipped and reported, as for other precompilers.
 
 What came with which version: [compatibility-notes.md](compatibility-notes.md#note-18).

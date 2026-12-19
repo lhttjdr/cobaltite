@@ -857,11 +857,34 @@ Not reported, as they may be names, which the precompiler takes and the database
 - `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), and `TRUE` and `FALSE` as values (23). None is in the reserved words of the releases before (Appendix C, C-1 to C-4 of 9.2), so each can be a column or a function without parameters (Name Precedence, 6-224 of 9.2).
 - From 23 on, a call of any function as a condition, as a function can then give a `BOOLEAN`.
 
-Still not checked:
+The other functions of chapter 7 of the SQL Language Reference 26 with clauses of their own are reported in the same way, by the first release whose SQL Reference has each with its clauses (2026-12-19; same test, pages in `forms.rs`). A call with only expressions is not reported, as above.
 
-- The SQL macros (19), which are declarations of functions, not syntax of these statements.
-- `GROUP BY` by an alias or a position (23), whose syntax is that of the older releases.
-- Other functions of Oracle with clauses of their own (the XML functions, `EXTRACT` and the like), which have no release in the list above yet (todo.md).
+| Function or clause | First release |
+| --- | --- |
+| `TRANSLATE ... USING`, `CHR ... USING NCHAR_CS` | 8.0.5 (3-48, 3-25 of the Oracle8 SQL Reference 8.0) |
+| `EXTRACT (datetime)`, as `EXTRACT(YEAR FROM D)`; `KEEP (DENSE_RANK FIRST ...)` | 9.0 (6-57; 6-59) |
+| `XMLAGG`, `XMLCOLATTVAL`, `XMLELEMENT` and its `XMLATTRIBUTES`, `XMLFOREST` | 9.2 (6-210 to 6-217) |
+| `IGNORE NULLS` in the parentheses of `FIRST_VALUE` and `LAST_VALUE` | 10.1 (7-79) |
+| `PREDICTION`, `PREDICTION_COST`, `PREDICTION_DETAILS`, `PREDICTION_PROBABILITY`, `PREDICTION_SET`, `CLUSTER_ID`, `CLUSTER_PROBABILITY`, `CLUSTER_SET`, `FEATURE_ID`, `FEATURE_SET`, `FEATURE_VALUE` with `USING`; `XMLPARSE`, `XMLPI`, `XMLQUERY`, `XMLROOT`, `XMLSERIALIZE`, `XMLTABLE` | 10.2 (5-29 to 5-126; 5-227 to 5-232) |
+| `COLLECT ... ORDER BY`, `PREDICTION_BOUNDS`, `XMLCAST`; `XMLEXISTS` as a condition | 11.1 (5-49, 5-179, 5-334; 5-344) |
+| `RESPECT NULLS`, and `IGNORE NULLS` after the arguments or in `LAG` and `LEAD`; `FROM FIRST` or `LAST` of `NTH_VALUE` | 11.2 (5-103, 5-124, 5-167) |
+| `CLUSTER_DETAILS`, `CLUSTER_DISTANCE`, `FEATURE_DETAILS`; the data mining functions with `OVER` | 12.1 (7-44, 7-48, 7-111; p. xxxiii) |
+| `DEFAULT ... ON CONVERSION ERROR` and a format in `CAST`; `VALIDATE_CONVERSION`, `APPROX_MEDIAN`, `APPROX_PERCENTILE` (`DETERMINISTIC`), `FEATURE_COMPARE` | 12.2 (p. xxxvi, 7-51; 7-395, 7-30, 7-33, 7-119) |
+| `APPROX_RANK` with `PARTITION BY` and `ORDER BY` | 18 (7-40) |
+| `FROM_VECTOR`, `VECTOR_SERIALIZE` (`RETURNING`), `VECTOR_CHUNKS`, `TIME_BUCKET` (`ON OVERFLOW`) | 23 (pages 168, 493, 477 and 412 of chapter 7) |
+| `GRAPHQL` with `PASSING` | 26 (page 194 of chapter 7) |
+
+The other functions of that chapter have only expressions, or strings, in their parentheses, as `DATEADD (DAY, 1, D)` and `CALENDAR_YEAR (D)` (26). The words of these clauses which the grammar takes as names, the field of `EXTRACT`, `ASC` and `DESC` after `ORDER BY` in a call, and `INTO` of a data mining function, are not reported as reserved words of PL/SQL.
+
+The SQL macros (19) are declared by `SQL_MACRO`, which "can appear in the following SQL statement: CREATE FUNCTION Statement" ("SQL_MACRO Clause", page 154 of chapter 13 of the PL/SQL Language Reference 19, E96448-09). A program can embed `CREATE FUNCTION` ("Creating Stored Subprograms", 6-16 of the Programmer's Guide 19, the same in 8.0.5 to 26), so there:
+
+- `SQL_MACRO` is reported before 19;
+- `SQL_MACRO (SCALAR)` and `SQL_MACRO (TABLE)`, with or without `TYPE =>`, before 21 (14-166 of the PL/SQL Language Reference 21c);
+- the call of a macro is not reported, as it is that of any function, in `FROM` (a table macro) or, from 21, where other functions can be (a scalar macro).
+
+Not reported either, by decision:
+
+- `GROUP BY` by an alias or a position (23). Its syntax, a name or a constant, is that of the older releases; before 23 the database judges the name and takes the constant as a value, and from 23 a position counts only with the parameter `group_by_position_enabled`, which is false by default ("Changes in This Release", p. ii, and "Restrictions on the GROUP BY Clause" of SELECT, chapter 19 of the SQL Language Reference 23ai).
 
 ### Programs of one source
 
