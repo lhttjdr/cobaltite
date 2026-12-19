@@ -4747,8 +4747,11 @@ fn forms_of_sql99_of_pro_cobol() {
 fn oracle_sql_of_pro_cobol() {
     let mut failures: Vec<String> = Vec::new();
     let at = |version: &str, sql: &str| -> Vec<String> {
+        // From 11.1 on with COMMON_PARSER=YES, so that the forms of SQL99 in these statements are not reported.
+        let options: Vec<String> = if ["1.8", "8.0.5", "8.1.5", "8.1.6", "8.1.7", "9.0", "9.2", "10.1", "10.2"].contains(&version) { vec![] } else { vec!["COMMON_PARSER=YES".to_string()] };
         let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
-        let config = ParserConfig { format: SourceFormat::FREE, strict: Some(dialect), ..Default::default() };
+        let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()]).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program("01 X PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
@@ -4784,6 +4787,34 @@ fn oracle_sql_of_pro_cobol() {
         ("UPDATE T SET A = 1 RETURNING OLD A INTO :X", "OLD and NEW in RETURNING", "21", "23"),
         ("DECLARE C CURSOR FOR SELECT A, COUNT(*) FROM T GROUP BY ALL", "GROUP BY ALL", "21", "23"),
         ("DECLARE C CURSOR FOR SELECT A FROM T QUALIFY B = 1", "QUALIFY", "23", "26"),
+        // The rest of todo #35 (2026-12-19): what has a syntax of its own.
+        ("SELECT A INTO :X FROM T WHERE REGEXP_LIKE(B, '^A')", "REGEXP_LIKE", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE B = 1 AND NOT REGEXP_LIKE(B, '^A', 'i')", "REGEXP_LIKE", "9.2", "10.1"),
+        ("SELECT A INTO :X FROM T WHERE JSON_EXISTS(B, '$.a')", "JSON_EXISTS", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T WHERE JSON_TEXTCONTAINS(B, '$.a', 'x')", "JSON_TEXTCONTAINS", "11.2", "12.1"),
+        ("SELECT A INTO :X FROM T WHERE JSON_EQUAL(B, C)", "JSON_EQUAL", "12.2", "18"),
+        ("SELECT LISTAGG(A, ',') WITHIN GROUP (ORDER BY A) INTO :X FROM T", "LISTAGG ... WITHIN GROUP", "11.1", "11.2"),
+        ("SELECT LISTAGG(A, ',' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY A) INTO :X FROM T", "ON OVERFLOW of LISTAGG", "12.1", "12.2"),
+        ("SELECT JSON_VALUE(B, '$.a' RETURNING NUMBER) INTO :X FROM T", "JSON_VALUE with its clauses", "11.2", "12.1"),
+        ("SELECT JSON_QUERY(B, '$.a' WITH WRAPPER) INTO :X FROM T", "JSON_QUERY with its clauses", "11.2", "12.1"),
+        ("SELECT JSON_OBJECT('a' VALUE A) INTO :X FROM T", "JSON_OBJECT with its clauses", "12.1", "12.2"),
+        ("SELECT JSON_ARRAYAGG(A ORDER BY A) INTO :X FROM T", "JSON_ARRAYAGG with its clauses", "12.1", "12.2"),
+        ("SELECT JSON_SERIALIZE(B RETURNING VARCHAR2 PRETTY) INTO :X FROM T", "JSON_SERIALIZE with its clauses", "18", "19"),
+        ("UPDATE T SET B = JSON_TRANSFORM(B, SET '$.a' = 1)", "JSON_TRANSFORM with its clauses", "18", "19"),
+        ("SELECT JSON_SCALAR(A RETURNING JSON) INTO :X FROM T", "JSON_SCALAR with its clauses", "19", "20"),
+        ("SELECT VECTOR_EMBEDDING(M USING A AS DATA) INTO :X FROM T", "VECTOR_EMBEDDING with USING", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY B <-> :X", "the vector distance operators", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT A FROM CONTAINERS(T) WHERE CON_ID = 1", "CONTAINERS", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM U, CONTAINERS(T)", "CONTAINERS", "11.2", "12.1"),
+        ("DECLARE C CURSOR FOR SELECT A FROM SHARDS(T)", "SHARDS", "12.2", "18"),
+        ("DECLARE C CURSOR FOR SELECT A FROM V HIERARCHIES (D.H)", "HIERARCHIES of an analytic view", "12.1", "12.2"),
+        ("DECLARE C CURSOR FOR SELECT A FROM V HIERARCHIES (H) WHERE H.LEVEL_NAME = 'Y'", "HIERARCHIES of an analytic view", "12.1", "12.2"),
+        ("DECLARE C CURSOR FOR SELECT A FROM ANALYTIC VIEW (USING V HIERARCHIES (H))", "ANALYTIC VIEW in FROM", "12.2", "18"),
+        ("DECLARE C CURSOR FOR SELECT LAG(A) OVER (HIERARCHY H OFFSET 1) FROM V HIERARCHIES (H)", "OVER (HIERARCHY ...) of the analytic views", "12.2", "18"),
+        ("SELECT A INTO :X FROM T WHERE TRUE", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+        ("SELECT A INTO :X FROM T WHERE B = 1 AND FALSE", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+        ("SELECT A INTO :X FROM T WHERE B OR C = 1", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
+        ("DECLARE C CURSOR FOR SELECT CASE WHEN :X THEN 1 END FROM T", "TRUE, FALSE, a name or a host variable as a condition", "21", "23"),
     ];
     for &(sql, what, before, since) in forms {
         let found = at(before, sql);
@@ -4809,6 +4840,34 @@ fn oracle_sql_of_pro_cobol() {
         let found = at("19", sql);
         if !found.is_empty() {
             failures.push(format!("{sql} at 19: {found:?}"));
+        }
+    }
+    // Not reported, as they may be names (2026-12-19): calls with only expressions, which a function of
+    // the user has the same (user_defined_function::= and "User-Defined Functions", 6-222 to 6-224 of
+    // the SQL Reference 9.2); CONNECT_BY_ISLEAF and CONNECT_BY_ISCYCLE (10.1) and TRUE and FALSE as
+    // values (23), which no list of reserved words before has (Appendix C, C-1 to C-4 of the SQL
+    // Reference 9.2), so a column or a function without parameters (Name Precedence, 6-224); and a
+    // call with a name of its own as a condition, from 23 on, where a function can give a BOOLEAN.
+    // The precompiler takes them; the database tells whether the name is there.
+    for (version, sql) in [
+        ("9.2", "SELECT REGEXP_SUBSTR(A, 'x') INTO :X FROM T WHERE REGEXP_INSTR(A, 'x') > 0"),
+        ("9.2", "SELECT REGEXP_LIKE(A, 'x') INTO :X FROM T"),
+        ("11.1", "SELECT LISTAGG(A, ',') INTO :X FROM T"),
+        ("11.2", "SELECT JSON_VALUE(B, '$.a') INTO :X FROM T"),
+        ("12.1", "SELECT JSON_OBJECT('a', A) INTO :X FROM T WHERE JSON_ARRAY(A, B) IS NOT NULL"),
+        ("21", "SELECT VECTOR_DISTANCE(A, B, COSINE) INTO :X FROM T"),
+        ("9.2", "DECLARE C CURSOR FOR SELECT A, CONNECT_BY_ISLEAF, CONNECT_BY_ISCYCLE FROM T CONNECT BY PRIOR A = B"),
+        ("21", "UPDATE T SET A = TRUE WHERE B = FALSE"),
+        ("21", "INSERT INTO T (A) VALUES (TRUE)"),
+        ("23", "SELECT A INTO :X FROM T WHERE F(A) AND B"),
+        ("11.2", "SELECT A INTO :X FROM T WHERE B BETWEEN 1 AND C"),
+        ("11.2", "SELECT A INTO :X FROM CONTAINERS WHERE B = CONTAINERS(1)"),
+        ("11.2", "DECLARE C CURSOR FOR SELECT A FROM T START WITH B IS NULL CONNECT BY NOCYCLE PRIOR A = B"),
+        ("11.2", "DELETE FROM T WHERE CURRENT OF C"),
+    ] {
+        let found = at(version, sql);
+        if !found.is_empty() {
+            failures.push(format!("{sql} at {version}: {found:?}"));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

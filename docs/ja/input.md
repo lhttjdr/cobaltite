@@ -574,10 +574,37 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 | `WINDOW` | 20（xxxii ページ） |
 | `GRAPH_TABLE`、`FROM` のない `SELECT`、`UPDATE` と `DELETE` の `FROM` か `USING`、`RETURNING` の中の `OLD` と `NEW`、`GROUP BY ALL` | 23 |
 | `QUALIFY` | 26 |
+| 条件としての `REGEXP_LIKE` | 10.1（xxxix ページ、6-27） |
+| `LISTAGG ... WITHIN GROUP` | 11.2（5-136） |
+| `FROM` の中の `CONTAINERS`、条件としての `JSON_EXISTS` と `JSON_TEXTCONTAINS`、独自の句を持つ `JSON_VALUE` と `JSON_QUERY` | 12.1（19-6、19-9、6-24、6-27、7-162、7-147） |
+| 分析ビューの `HIERARCHIES`、`LISTAGG` の `ON OVERFLOW`、独自の句を持つ `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT`、`JSON_OBJECTAGG` | 12.2（19-43、7-191、7-153 から 7-159） |
+| `FROM` の中の `SHARDS`、`FROM` の中の `ANALYTIC VIEW`、`OVER (HIERARCHY ...)`、条件としての `JSON_EQUAL` | 18（xxxii ページ、19-47、19-41、19-43、5-4、6-26） |
+| 独自の句を持つ `JSON_MERGEPATCH`、`JSON_SERIALIZE`、`JSON_TRANSFORM` | 19（第 7 章 151、165、177 ページ、E96310-34） |
+| 独自の句を持つ `JSON_SCALAR` | 20（7-176） |
+| 条件としての `TRUE`、`FALSE`、名前、ホスト変数（`BOOLEAN`）、`USING` を持つ `VECTOR_EMBEDDING`、`<->`、`<=>`、`<#>` | 23（ii ページ、第 2 章 34 ページ、第 7 章 490 ページ、第 4 章 2 ページ） |
 
 プリコンパイラの `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）は行制限句ではなく、分析ビューの `QUALIFY(...)`（12.2）は 26 の `QUALIFY` ではありません。文法は表の後のフラッシュバック句（`AS OF`、`VERSIONS BETWEEN`）と結合のパーティションを受け付けるので、どちらも別名とはしません。`CONNECT BY` の `PRIOR`、`INSERT ALL` と `GROUP BY ALL` の `ALL`、`UPDATE` と `DELETE` の結合の `FROM` か `USING` は名前ではないので、PL/SQL の予約語として報告しません。
 
-検査しないもの：関数の呼出し（正規表現、`LISTAGG`、`IS JSON` と `JSON_TABLE` 以外の JSON の関数、ベクトルの関数）。関数は利用者のものであることもあるからです。SQL マクロ（19）は関数の宣言です。`CONTAINERS`（12.1）と `SHARDS`（18）、分析ビューと階層（12.2、18）、擬似列 `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`（10.1。それより前は名前）、別名か位置による `GROUP BY`（23。構文は前のリリースと同じ）、値としての `TRUE` と `FALSE`（23。それより前は名前になりうる）。
+ここで検査しないとしていた残りは、2026-12-19 に各リリースの SQL Reference で判定しました（テスト `oracle_sql_of_pro_cobol`）。
+
+報告するもの（この構文を持つ名前はないため）：
+
+- 独自の句を持つ関数の呼出し：括弧の中で値の直後に来る語、または文字列の直前に来る語。たとえば `JSON_VALUE(D, '$.a' RETURNING NUMBER)`。利用者の関数は `name ( [DISTINCT | ALL] expr, ... )` で、これを持てません（user_defined_function::=、SQL Reference 9.2 の 6-222）。
+- 条件としての `REGEXP_LIKE`、`JSON_EXISTS`、`JSON_TEXTCONTAINS`、`JSON_EQUAL` の呼出し。23 より前は利用者の関数は条件になれません："Oracle SQL does not support calling of functions with boolean parameters or returns"（9.2 の 6-222）。
+- 単独で条件になる `TRUE`、`FALSE`、名前、ホスト変数。たとえば `WHERE TRUE` や `CASE WHEN :X THEN`。23 より前は値は条件になれません。
+- `FROM` の表としての `CONTAINERS(...)` と `SHARDS(...)`、`HIERARCHIES (...)`、`ANALYTIC VIEW (...)`、`OVER (HIERARCHY ...)`。それぞれのリリースより前の表参照とウィンドウにはこの形がありません。
+
+報告しないもの（名前でありうるため。プリコンパイラは受け付け、データベースが判断します）：
+
+- 括弧の中が式だけの呼出し。たとえば `REGEXP_SUBSTR(A, 'x')`、`JSON_VALUE(D, '$.a')`、`VECTOR_DISTANCE(A, B, COSINE)`。利用者の関数も同じ構文で、"anywhere SQL functions can appear"（9.2 の 6-222）。
+- `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`（10.1）、値としての `TRUE` と `FALSE`（23）。それより前のリリースの予約語にはどれもないので（9.2 の付録 C、C-1 から C-4）、列や引数のない関数でありえます（Name Precedence、9.2 の 6-224）。
+- 23 からは、条件としての任意の関数の呼出し。関数が `BOOLEAN` を返せるためです。
+
+まだ検査しないもの：
+
+- SQL マクロ（19）。関数の宣言で、これらの文の構文ではありません。
+- 別名か位置による `GROUP BY`（23）。構文は前のリリースと同じです。
+- 独自の句を持つ Oracle のほかの関数（XML の関数、`EXTRACT` など）。上の表にまだリリースがありません（todo.md）。
 
 ### 一つのソースのプログラム
 

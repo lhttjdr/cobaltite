@@ -815,6 +815,14 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `WINDOW` | 20 (p. xxxii) |
 | `GRAPH_TABLE`; `SELECT` without `FROM`; `FROM` or `USING` of `UPDATE` and `DELETE`; `OLD` and `NEW` in `RETURNING`; `GROUP BY ALL` | 23 |
 | `QUALIFY` | 26 |
+| `REGEXP_LIKE` as a condition | 10.1 (p. xxxix, 6-27) |
+| `LISTAGG ... WITHIN GROUP` | 11.2 (5-136) |
+| `CONTAINERS` in `FROM`; `JSON_EXISTS` and `JSON_TEXTCONTAINS` as conditions; `JSON_VALUE` and `JSON_QUERY` with their clauses | 12.1 (19-6, 19-9; 6-24, 6-27; 7-162, 7-147) |
+| `HIERARCHIES` of an analytic view; `ON OVERFLOW` of `LISTAGG`; `JSON_ARRAY`, `JSON_ARRAYAGG`, `JSON_OBJECT` and `JSON_OBJECTAGG` with their clauses | 12.2 (19-43; 7-191; 7-153 to 7-159) |
+| `SHARDS` in `FROM`; `ANALYTIC VIEW` in `FROM`; `OVER (HIERARCHY ...)`; `JSON_EQUAL` as a condition | 18 (p. xxxii, 19-47; 19-41, 19-43; 5-4; 6-26) |
+| `JSON_MERGEPATCH`, `JSON_SERIALIZE` and `JSON_TRANSFORM` with their clauses | 19 (pages 151, 165 and 177 of chapter 7, E96310-34) |
+| `JSON_SCALAR` with its clauses | 20 (7-176) |
+| `TRUE`, `FALSE`, a name or a host variable as a condition (`BOOLEAN`); `VECTOR_EMBEDDING` with `USING`; `<->`, `<=>` and `<#>` | 23 (p. ii, page 34 of chapter 2; page 490 of chapter 7; page 2 of chapter 4) |
 
 The `FETCH` of the precompiler (`FETCH NEXT C`, `FETCH NEXT ROWSET FROM C FOR n ROWS`) is not the row
 limiting clause, nor `QUALIFY(...)` of the analytic views (12.2) the `QUALIFY` of 26. The grammar takes the
@@ -822,12 +830,26 @@ flashback clause (`AS OF`, `VERSIONS BETWEEN`) and the partition of a join after
 taken for an alias; `PRIOR` of `CONNECT BY`, `ALL` of `INSERT ALL` and `GROUP BY ALL`, and the `FROM` or
 `USING` of a join of `UPDATE` and `DELETE` are not names, so not reported as reserved words of PL/SQL.
 
-Not checked: the calls of functions (regular expressions, `LISTAGG`, the JSON functions other than
-`IS JSON` and `JSON_TABLE`, the vector functions), as a function may be one of the user; the SQL macros
-(19), which are declarations of functions; `CONTAINERS` (12.1) and `SHARDS` (18); the analytic views and
-hierarchies (12.2, 18); the pseudocolumns `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), which are
-names before it; `GROUP BY` by an alias or position (23), whose syntax is that of older releases; and
-`TRUE` and `FALSE` as values (23), which can be names before it.
+The rest of what was listed here as not checked was decided on 2026-12-19 by the SQL Reference of each release (test `oracle_sql_of_pro_cobol`).
+
+Reported, as no name has this syntax:
+
+- A call of a function "with its clauses": a word right after a value, or a word right before a string, in its parentheses, as `JSON_VALUE(D, '$.a' RETURNING NUMBER)`. A function of the user is `name ( [DISTINCT | ALL] expr, ... )` and cannot have that (user_defined_function::=, 6-222 of the SQL Reference 9.2).
+- A call of `REGEXP_LIKE`, `JSON_EXISTS`, `JSON_TEXTCONTAINS` or `JSON_EQUAL` as a condition. Before 23 no function of the user can be one: "Oracle SQL does not support calling of functions with boolean parameters or returns" (6-222 of 9.2).
+- `TRUE`, `FALSE`, a name or a host variable alone as a condition, as `WHERE TRUE` or `CASE WHEN :X THEN`: before 23 no value is a condition.
+- `CONTAINERS(...)` and `SHARDS(...)` as a table of `FROM`, `HIERARCHIES (...)`, `ANALYTIC VIEW (...)` and `OVER (HIERARCHY ...)`: before their releases no table reference or window has that form.
+
+Not reported, as they may be names, which the precompiler takes and the database judges:
+
+- Calls with only expressions in their parentheses, as `REGEXP_SUBSTR(A, 'x')`, `JSON_VALUE(D, '$.a')` or `VECTOR_DISTANCE(A, B, COSINE)`. A function of the user has the same syntax, "anywhere SQL functions can appear" (6-222 of 9.2).
+- `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), and `TRUE` and `FALSE` as values (23). None is in the reserved words of the releases before (Appendix C, C-1 to C-4 of 9.2), so each can be a column or a function without parameters (Name Precedence, 6-224 of 9.2).
+- From 23 on, a call of any function as a condition, as a function can then give a `BOOLEAN`.
+
+Still not checked:
+
+- The SQL macros (19), which are declarations of functions, not syntax of these statements.
+- `GROUP BY` by an alias or a position (23), whose syntax is that of the older releases.
+- Other functions of Oracle with clauses of their own (the XML functions, `EXTRACT` and the like), which have no release in the list above yet (todo.md).
 
 ### Programs of one source
 

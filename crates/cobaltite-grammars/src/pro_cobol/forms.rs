@@ -98,6 +98,58 @@ const DIRECT_JOIN: Form = oracle("FROM or USING of UPDATE and DELETE (direct joi
 const OLD_NEW: Form = oracle("OLD and NEW in RETURNING", "23", "returning_clause::= of UPDATE, page 154 of chapter 19 of the SQL Language Reference 23ai");
 const GROUP_BY_ALL: Form = oracle("GROUP BY ALL", "23", "group_by_clause of SELECT, page 86 of chapter 19 of the SQL Language Reference 23ai");
 const QUALIFY: Form = oracle("QUALIFY", "26", "qualify_clause::= of SELECT, page 58 of chapter 19 of the SQL Language Reference 26ai");
+const CONTAINERS: Form = oracle("CONTAINERS", "12.1", "\"Changes in This Release\" and containers_clause::= of table_reference of SELECT, 19-6 and 19-9 of the SQL Language Reference 12.1");
+const SHARDS: Form = oracle("SHARDS", "18", "\"Changes in This Release\", p. xxxii, and shards_clause of SELECT, 19-47 of the SQL Language Reference 18");
+const HIERARCHIES: Form = oracle("HIERARCHIES of an analytic view", "12.2", "query_table_expression::= of SELECT, 19-43 of the SQL Language Reference 12.2");
+const ANALYTIC_VIEW: Form = oracle("ANALYTIC VIEW in FROM (inline analytic views)", "18", "inline_analytic_view of SELECT, 19-41 and 19-43 of the SQL Language Reference 18");
+const OVER_HIERARCHY: Form = oracle("OVER (HIERARCHY ...) of the analytic views", "18", "\"Analytic View Expressions\", 5-4 of the SQL Language Reference 18");
+const BOOLEAN: Form = oracle("TRUE, FALSE, a name or a host variable as a condition (BOOLEAN)", "23", "\"SQL Support for Boolean Data Type\", p. ii of \"Changes in This Release\", and page 34 of chapter 2 of the SQL Language Reference 23ai");
+const LISTAGG: Form = oracle("LISTAGG ... WITHIN GROUP", "11.2", "\"LISTAGG\", 5-136 of the SQL Language Reference 11.2");
+const ON_OVERFLOW: Form = oracle("ON OVERFLOW of LISTAGG", "12.2", "listagg_overflow_clause of \"LISTAGG\", 7-191 of the SQL Language Reference 12.2");
+const DISTANCE: Form = oracle("the vector distance operators <->, <=> and <#>", "23", "\"VECTOR_DISTANCE\", page 485 of chapter 7, and page 2 of chapter 4 of the SQL Language Reference 23ai");
+
+/// The conditions of Oracle with the syntax of a call: before 23 no function of the user can be a
+/// condition, as "Oracle SQL does not support calling of functions with boolean parameters or
+/// returns" (6-222 of the SQL Reference 9.2).
+const CONDITIONS: &[Form] = &[
+    oracle("REGEXP_LIKE", "10.1", "\"What's New\", p. xxxix, and \"REGEXP_LIKE\", 6-27 of the SQL Reference 10.1"),
+    oracle("JSON_EXISTS", "12.1", "\"JSON_EXISTS Condition\", 6-24 of the SQL Language Reference 12.1"),
+    oracle("JSON_TEXTCONTAINS", "12.1", "\"JSON_TEXTCONTAINS Condition\", 6-27 of the SQL Language Reference 12.1"),
+    oracle("JSON_EQUAL", "18", "\"JSON_EQUAL Condition\", 6-26 of the SQL Language Reference 18"),
+];
+
+/// The functions of Oracle whose calls can have more than a list of expressions, as a word after a
+/// value (`JSON_VALUE(D, '$.a' RETURNING NUMBER)`), or a word before a string (`JSON_TRANSFORM(D, SET
+/// '$.a' = 1)`), which a function of the user, `name ( [DISTINCT | ALL] expr, ... )`, cannot have
+/// (user_defined_function::=, 6-222 of the SQL Reference 9.2). Called as such, they may be functions
+/// of the user, so they are not reported then.
+const KEYWORDED: &[Form] = &[
+    oracle("JSON_VALUE with its clauses", "12.1", "\"JSON_VALUE\", 7-162 of the SQL Language Reference 12.1"),
+    oracle("JSON_QUERY with its clauses", "12.1", "\"JSON_QUERY\", 7-147 of the SQL Language Reference 12.1"),
+    oracle("JSON_ARRAY with its clauses", "12.2", "\"JSON_ARRAY\", 7-153 of the SQL Language Reference 12.2"),
+    oracle("JSON_ARRAYAGG with its clauses", "12.2", "\"JSON_ARRAYAGG\", 7-154 of the SQL Language Reference 12.2"),
+    oracle("JSON_OBJECT with its clauses", "12.2", "\"JSON_OBJECT\", 7-157 of the SQL Language Reference 12.2"),
+    oracle("JSON_OBJECTAGG with its clauses", "12.2", "\"JSON_OBJECTAGG\", 7-159 of the SQL Language Reference 12.2"),
+    oracle("JSON_MERGEPATCH with its clauses", "19", "\"JSON_MERGEPATCH\", page 151 of chapter 7 of the SQL Language Reference 19 (E96310-34)"),
+    oracle("JSON_SERIALIZE with its clauses", "19", "\"JSON_SERIALIZE\", page 165 of chapter 7 of the SQL Language Reference 19 (E96310-34)"),
+    oracle("JSON_TRANSFORM with its clauses", "19", "\"JSON_TRANSFORM\", page 177 of chapter 7 of the SQL Language Reference 19 (E96310-34)"),
+    oracle("JSON_SCALAR with its clauses", "20", "\"JSON_SCALAR\", 7-176 of the SQL Language Reference 20c"),
+    oracle("VECTOR_EMBEDDING with USING", "23", "\"VECTOR_EMBEDDING\", page 490 of chapter 7 of the SQL Language Reference 23ai"),
+];
+
+/// The name of a form of [`CONDITIONS`] or [`KEYWORDED`]: its first word.
+fn name_of(form: &Form) -> &'static str {
+    form.what.split(' ').next().unwrap_or("")
+}
+
+/// Whether a lexeme is a name, qualified or not, or a host variable.
+fn is_name(w: &str) -> bool {
+    let w = w.strip_prefix(':').unwrap_or(w);
+    w.split('.').all(|p| {
+        let mut c = p.chars();
+        c.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_') && c.all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '#'))
+    })
+}
 
 /// The built-in types of Oracle, after AS of CAST.
 const BUILT_IN: &[&str] = &[
@@ -194,6 +246,50 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
     // The statement after AT and the name of a database.
     let first = if word(0) == "AT" { word(2) } else { word(0) };
     let start = if word(0) == "AT" { 2 } else { 0 };
+    // Whether the name at i is a table of FROM: after FROM or JOIN, or after a comma of the list of FROM.
+    let in_from = |i: usize| {
+        if i == 0 || !matches!(word(i - 1), "FROM" | "JOIN" | ",") {
+            return false;
+        }
+        let mut depth = 0;
+        for j in (0..i).rev() {
+            match word(j) {
+                ")" => depth += 1,
+                "(" if depth == 0 => return false,
+                "(" => depth -= 1,
+                "FROM" | "JOIN" if depth == 0 => return true,
+                "SELECT" | "WHERE" | "SET" | "VALUES" | "ON" | "GROUP" | "ORDER" | "HAVING" | "INTO" if depth == 0 => return false,
+                _ => {}
+            }
+        }
+        false
+    };
+    // Whether the parentheses at i, of a call, hold more than a list of expressions: a word right after
+    // a value, or a word right before a string, out of deeper parentheses and of CASE ... END.
+    let keyworded = |i: usize| {
+        let mut depth = 0;
+        let mut cases = 0;
+        let r = inside(i);
+        let start = r.start;
+        r.into_iter().any(|j| {
+            let w = word(j);
+            match w {
+                "(" => depth += 1,
+                ")" => depth -= 1,
+                "CASE" => cases += 1,
+                "END" if cases > 0 => cases -= 1,
+                _ if depth > 0 || cases > 0 || !is_name(w) || w.starts_with(':') => {}
+                _ => {
+                    let before = if j > start { word(j - 1) } else { "(" };
+                    let value = before == ")" || before.starts_with('\'') || (is_name(before) && !matches!(before, "DISTINCT" | "ALL" | "UNIQUE" | "NOT" | "PRIOR" | "DATE" | "TIMESTAMP" | "INTERVAL"));
+                    let interval = j >= start + 2 && word(j - 2) == "INTERVAL";
+                    let string = word(j + 1).starts_with('\'') && !matches!(w, "DATE" | "TIMESTAMP" | "INTERVAL");
+                    return (value && !interval) || string;
+                }
+            }
+            false
+        })
+    };
     let mut places = vec![Place::Other];
     for i in 0..l.len() {
         let here = |f: &'static Form| (l[i].token.clone(), f);
@@ -342,11 +438,99 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             "QUALIFY" if word(i + 1) != "(" => out.push(here(&QUALIFY)),
             "ROLLUP" | "CUBE" if word(i + 1) == "(" => out.push(here(&ROLLUP)),
             "GROUPING" if word(i + 1) == "SETS" => out.push(here(&GROUPING_SETS)),
+            "OVER" if word(i + 1) == "(" && word(i + 2) == "HIERARCHY" => {
+                out.push(here(&OVER));
+                out.push(here(&OVER_HIERARCHY));
+            }
             "OVER" if word(i + 1) == "(" => out.push(here(&OVER)),
             "WITHIN" if word(i + 1) == "GROUP" => out.push(here(&WITHIN_GROUP)),
             "WIDTH_BUCKET" if word(i + 1) == "(" => out.push(here(&WIDTH_BUCKET)),
             w if w.starts_with("N'") => out.push(here(&NATIONAL)),
+            "CONTAINERS" if word(i + 1) == "(" && in_from(i) => out.push(here(&CONTAINERS)),
+            "SHARDS" if word(i + 1) == "(" && in_from(i) => out.push(here(&SHARDS)),
+            "HIERARCHIES" if word(i + 1) == "(" => out.push(here(&HIERARCHIES)),
+            "ANALYTIC" if word(i + 1) == "VIEW" && word(i + 2) == "(" => out.push(here(&ANALYTIC_VIEW)),
+            "LISTAGG" if word(i + 1) == "(" && after(i + 1) == "WITHIN" => out.push(here(&LISTAGG)),
+            "ON" if word(i + 1) == "OVERFLOW" => out.push(here(&ON_OVERFLOW)),
+            "<->" | "<=>" | "<#>" => out.push(here(&DISTANCE)),
+            w if word(i + 1) == "(" && KEYWORDED.iter().any(|f| name_of(f) == w) && keyworded(i + 1) => {
+                out.push(here(KEYWORDED.iter().find(|f| name_of(f) == w).expect("is one")))
+            }
             _ => {}
+        }
+    }
+    out.extend(conditions(&l));
+    out
+}
+
+/// The calls of [`CONDITIONS`], and the names, `TRUE`, `FALSE` and host variables, which are a
+/// condition by themselves: after WHERE, HAVING, AND, OR, NOT, WHEN, START WITH, CONNECT BY, the ON of
+/// a join or an opening parenthesis of a condition, and before the end of the condition.
+fn conditions(l: &[Lexeme]) -> Vec<(TokenRef, &'static Form)> {
+    let word = |i: usize| l.get(i).map(|x| x.text.as_str()).unwrap_or("");
+    let joins = (0..l.len()).any(|i| word(i) == "JOIN");
+    // The end of the parentheses at i.
+    let close = |i: usize| {
+        let mut depth = 0;
+        for j in i..l.len() {
+            match word(j) {
+                "(" => depth += 1,
+                ")" if depth == 1 => return j,
+                ")" => depth -= 1,
+                _ => {}
+            }
+        }
+        l.len()
+    };
+    // Whether the AND at i is that of BETWEEN.
+    let of_between = |i: usize| {
+        let mut depth = 0;
+        for j in (0..i).rev() {
+            match word(j) {
+                ")" => depth += 1,
+                "(" if depth == 0 => return false,
+                "(" => depth -= 1,
+                "BETWEEN" if depth == 0 => return true,
+                "AND" | "OR" | "WHERE" | "HAVING" | "WHEN" | "ON" | "THEN" if depth == 0 => return false,
+                _ => {}
+            }
+        }
+        false
+    };
+    fn starts<'a>(word: &dyn Fn(usize) -> &'a str, i: usize, joins: bool, of_between: &dyn Fn(usize) -> bool) -> bool {
+        match word(i) {
+            "WHERE" | "HAVING" | "OR" | "NOT" => true,
+            "AND" => !of_between(i),
+            "WHEN" => !matches!(word(i + 1), "MATCHED" | "NOT"),
+            "WITH" => i > 0 && word(i - 1) == "START",
+            "BY" => i > 0 && word(i - 1) == "CONNECT",
+            "NOCYCLE" => i > 1 && word(i - 1) == "BY" && word(i - 2) == "CONNECT",
+            "ON" => joins && !matches!(word(i + 1), "ERROR" | "EMPTY" | "OVERFLOW" | "NULL" | "MISMATCH"),
+            "(" => i > 0 && starts(word, i - 1, joins, of_between),
+            _ => false,
+        }
+    }
+    let ends = |i: usize| {
+        matches!(
+            word(i),
+            "" | ")" | ";" | "AND" | "OR" | "THEN" | "ORDER" | "GROUP" | "HAVING" | "CONNECT" | "START" | "UNION" | "INTERSECT" | "MINUS"
+                | "EXCEPT" | "FOR" | "RETURNING" | "RETURN" | "LOG" | "WINDOW" | "QUALIFY" | "FETCH" | "OFFSET" | "MODEL" | "DELETE" | "WHEN"
+        )
+    };
+    let mut out = Vec::new();
+    for i in 1..l.len() {
+        if !starts(&word, i - 1, joins, &of_between) {
+            continue;
+        }
+        let w = word(i);
+        if word(i + 1) == "(" {
+            if let Some(form) = CONDITIONS.iter().find(|f| name_of(f) == w) {
+                if ends(close(i + 1) + 1) {
+                    out.push((l[i].token.clone(), form));
+                }
+            }
+        } else if is_name(w) && !matches!(w, "NOT" | "EXISTS" | "PRIOR" | "CURRENT" | "NULL" | "MATCHED" | "NOCYCLE") && ends(i + 1) {
+            out.push((l[i].token.clone(), &BOOLEAN));
         }
     }
     out
@@ -355,7 +539,7 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
 /// The words of an SQL statement which the grammar may take as names but are not: DATE, TIMESTAMP
 /// and INTERVAL which begin a literal, DEFAULT as a value of INSERT and UPDATE, and AT TIME ZONE and
 /// AT LOCAL; PRIOR of CONNECT BY, ALL of INSERT ALL and GROUP BY ALL, and FROM and USING of
-/// UPDATE and DELETE which join (23ai).
+/// UPDATE and DELETE which join (23ai), and VIEW of ANALYTIC VIEW (18).
 pub(super) fn not_names(statement: &Rc<Tree>) -> Vec<TokenRef> {
     let l = lexemes(statement);
     let word = |i: usize| l.get(i).map(|x| x.text.as_str()).unwrap_or("");
@@ -379,6 +563,8 @@ pub(super) fn not_names(statement: &Rc<Tree>) -> Vec<TokenRef> {
         _ if time_zone(i) && word(i + 1) == "LOCAL" => i..i + 2,
         _ if time_zone(i) => i..(i + 3).min(l.len()),
         _ if hierarchical && word(i) == "PRIOR" => i..i + 1,
+        // VIEW of an inline analytic view (18).
+        _ if word(i) == "VIEW" && i > 0 && word(i - 1) == "ANALYTIC" && word(i + 1) == "(" => i..i + 1,
         _ if all(i) || joining(i) => i..i + 1,
         _ => i..i,
     });
