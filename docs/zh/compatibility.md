@@ -1644,7 +1644,7 @@ Dictionary 还拒绝：
 - 键或数据不是 CharacterArray、ByteArray、cobolpicx 数据或 null 时的 `display` 和 `displayKeysAndData`；
 - 两个模板相同的 "ofValues" 字典之间的 `removeAllAssociations`，因为它们是否兼容取决于生成它们的 Association 类；
 - 深度为 0，或深度为 2 或以上且有元素是集合时的 `deepFinalizeWithDepth`；
-- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较以及 Bag 和 ValueSet 元素的比较都拒绝它们；Array 和 OrderedCollection 会发送 "equal"（[Collection 的方法](#collection-的方法)）；
+- 其类自己定义了 "equal" 或 "hash" 的数据：只有键的位置会发送这样的方法（见上），数据的比较拒绝它们；其他集合会发送 "equal"（[Collection 的方法](#collection-的方法)）；
 - CharacterArray 与其他类的对象的比较。
 
 #### SystemDictionary、SymbolTable 和 CobolComp5Association
@@ -1671,18 +1671,27 @@ CobolComp5Association（`CobolComp5Association is class "compasoc"`，clcmpa00�
 
 Bag（`Bag is class "bag"`，clbagg00）的 "ofReferences"，即 "a collection which stores non-ordered elements"，如上用 "equal" 比较：`add`、`addwithOccurrences`、`includes`、`occurrencesOf`、对已有元素的 `remove`、`size`、`isEmpty`、`isIndexed`（0）和 `finalize`。
 
-Bag 的以下内容被拒绝：对没有的元素执行 `remove`，页面没有说明；null 元素；以及其类自己定义了 "equal" 或 "hash" 的元素。它的 `copy`（clbagg04）和迭代器（clbagg05）会执行，见 [Collection 的方法](#collection-的方法) 和 [集合的迭代器](#集合的迭代器)。
+Bag 的以下内容被拒绝：对没有的元素执行 `remove`，页面没有说明；以及 null 元素。它的 `copy`（clbagg04）和迭代器（clbagg05）会执行，见 [Collection 的方法](#collection-的方法) 和 [集合的迭代器](#集合的迭代器)。
 
 ValueSet（`ValueSet is class "valueset"`，clvalu00）的 "ofReferences"，其中 "Duplicates are not allowed"，如上用 "equal" 比较；以及 IdentitySet（`IdentitySet is class "iset"`，cliset00），它 "compares object references instead of values"：
 
-- `add`、`includes`、`occurrencesOf`（1 或 0，clvalu0b）、不带 `RETURNING` 的 `remove`（没有该元素时引发异常，clvalu0f）、`size`、`hash`（即大小，clcoll0o）、`isEmpty`、尚未增长时的 `capacity`、`grow`、`copy`（浅复制，clvalu05）、以 Bag、Array、OrderedCollection 或集合为参数的 `concat` 和 `minus`（clvalu04、clvalu0a）以及 `finalize`；
-- "equal" 只发给 hash 相同的元素；这里的 hash 是 Base 的（"based on object handles"）或 CharacterArray 的（"calculated from its contents"，clchar0x），所以相等的元素 hash 相同；
+- `add`、`includes`、`occurrencesOf`（1 或 0，clvalu0b）、不带 `RETURNING` 的 `remove`（没有该元素时引发异常，clvalu0f）、`size`、`hash`（即大小，clcoll0o）、`isEmpty`、`capacity`、`grow`、`copy`（浅复制，clvalu05）、以 Bag、Array、OrderedCollection 或集合为参数的 `concat` 和 `minus`（clvalu04、clvalu0a）以及 `finalize`；
+- "equal" 只发给 "findElement" 从 hash 的位置起探查到的位置中的元素（见下）；
 - 与已有元素相等的元素不会被加入，`concat` 也一样："If you attempt to add a duplicate element, it is ignored"（Server Express 1.0 的 clvalu01；2.0 的副本缺少 ValueSet 的 `add`、`do` 和 `includes` 页面）。教程既说它 "will cause an exception"，又说它 "will not be added a second time"（opcolu），以类页面为准。
 
 拒绝：
 
 - `remove` 没有列出返回参数，却说它返回该元素，所以带 `RETURNING` 会被拒绝；
 - 以比较方式不同的集合为参数的 `minus` 也会被拒绝，因为没有页面说明用哪种比较。
+
+ValueSet 和 Bag 像 valueset.cbl 和 bag.cbl 那样按位置查找元素，所以带有用 COBOL 写的 "equal" 和 "hash" 的元素会被执行（测试 `micro_focus_collections_send_equal`）：
+
+- ValueSet 向要找的元素发送 "hash"，从它除以容量的余数处开始，并向每个位置的元素发送 "equal"，直到有一个返回 true 或遇到空位置（valueset.cbl 的 "findElement"）；
+- `add` 在容量的十分之七不大于其大小时先扩大到 (容量 + 5) × 2 个位置，按位置顺序重新加入各元素；`grow` 也一样，之后 `capacity` 返回新的大小；
+- `remove` 清空该位置，其后的元素重新放到各自的位置（"fixCollisionsFrom"）；
+- Bag 保存一个由元素及其计数构成的 Dictionary（bag.cbl），所以 `add`、`occurrencesOf` 和 `remove` 在其中查找元素；bag.cbl 先问 "includesKey" 再问 "associationAt" 或 "at" 的地方查找两次。
+
+自己定义了 "equal" 但 "hash" 是 Base 的（对象句柄）的元素会被拒绝，因为没有页面说明它的位置。IdentitySet 比较对象引用，两者都不发送。
 
 #### Array 和 OrderedCollection
 
@@ -1809,7 +1818,7 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection 和 SortedCollection �
 - `occurrencesOf`、`copyWithOut` 和 `replaceAll`：每个元素一次；
 - `indexOfSubCollection` 和 `copyReplaceAll`：在每个位置，依次发给子集合的元素，直到有一个返回 false。
 
-解释器和本机代码如此；Java 翻译仍拒绝这样的元素。它们不做散列，所以不发送 "hash"。Bag、ValueSet 和 Dictionary 的数据仍然拒绝自己定义了 "equal" 或 "hash" 的元素：它们存放无序的元素，哪些元素收到 "equal"、按什么顺序，取决于这个顺序。
+解释器和本机代码如此；Java 翻译仍拒绝这样的元素。它们不做散列，所以不发送 "hash"。Bag 和 ValueSet 做散列（[Bag 和集合](#bag-和集合)）；Dictionary 的数据仍然拒绝自己定义了 "equal" 或 "hash" 的元素，因为哪些元素收到 "equal"、按什么顺序，取决于其条目的顺序。
 
 拒绝：
 

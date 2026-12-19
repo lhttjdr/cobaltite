@@ -2453,7 +2453,7 @@ Also refused of Dictionary:
 - `display` and `displayKeysAndData` of a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null;
 - `removeAllAssociations` of two dictionaries "ofValues" of the same templates, as whether they are compatible depends on the class of Association they were made with;
 - `deepFinalizeWithDepth` of a depth of 0, or of 2 or more with an element which is a collection;
-- data of a class which has an "equal" or "hash" of its own: only the places of the keys send such methods (above), and the comparisons of data and of the elements of a Bag or a ValueSet refuse them; an Array or OrderedCollection sends "equal" ([Methods of Collection](#methods-of-collection));
+- data of a class which has an "equal" or "hash" of its own: only the places of the keys send such methods (above), and the comparisons of data refuse them; the other collections send "equal" ([Methods of Collection](#methods-of-collection));
 - a CharacterArray compared with an object of another class.
 
 #### SystemDictionary, SymbolTable and CobolComp5Association
@@ -2480,18 +2480,27 @@ CobolComp5Association (`CobolComp5Association is class "compasoc"`, clcmpa00), w
 
 A Bag (`Bag is class "bag"`, clbagg00) "ofReferences", "a collection which stores non-ordered elements", compared by "equal" as above: `add`, `addwithOccurrences`, `includes`, `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
 
-Of Bag, refused: `remove` of an element which it does not have, which the page does not tell; null elements; and elements of a class which has an "equal" or "hash" of its own. Its `copy` (clbagg04) and its iterators (clbagg05) are executed, see [Methods of Collection](#methods-of-collection) and [Iterators of collections](#iterators-of-collections).
+Of Bag, refused: `remove` of an element which it does not have, which the page does not tell; and null elements. Its `copy` (clbagg04) and its iterators (clbagg05) are executed, see [Methods of Collection](#methods-of-collection) and [Iterators of collections](#iterators-of-collections).
 
 A ValueSet (`ValueSet is class "valueset"`, clvalu00) "ofReferences", in which "Duplicates are not allowed", compared by "equal" as above, and an IdentitySet (`IdentitySet is class "iset"`, cliset00), which "compares object references instead of values":
 
-- `add`, `includes`, `occurrencesOf` (one or zero, clvalu0b), `remove` without `RETURNING` (an exception when it is not there, clvalu0f), `size`, `hash` (the size, clcoll0o), `isEmpty`, `capacity` while it has not grown, `grow`, `copy` (shallow, clvalu05), `concat` and `minus` with a Bag, Array, OrderedCollection or set (clvalu04, clvalu0a) and `finalize`;
-- "equal" is sent only to elements of the same hash, which here is that of Base, "based on object handles", or of CharacterArray, "calculated from its contents" (clchar0x), so equal elements have the same hash;
+- `add`, `includes`, `occurrencesOf` (one or zero, clvalu0b), `remove` without `RETURNING` (an exception when it is not there, clvalu0f), `size`, `hash` (the size, clcoll0o), `isEmpty`, `capacity`, `grow`, `copy` (shallow, clvalu05), `concat` and `minus` with a Bag, Array, OrderedCollection or set (clvalu04, clvalu0a) and `finalize`;
+- "equal" is sent only to elements in the places which "findElement" probes from the place of the hash (below);
 - an element equal to one there is not added, also by `concat`: "If you attempt to add a duplicate element, it is ignored" (clvalu01 of Server Express 1.0, as the copy of 2.0 lacks the pages `add`, `do` and `includes` of ValueSet); the class page settles the tutorial, which tells both that it "will cause an exception" and that it "will not be added a second time" (opcolu).
 
 Refused:
 
 - `remove` lists no returning parameter but says it returns the element, so `RETURNING` with it is refused;
 - `minus` with a collection which compares otherwise is refused too, as no page tells which comparison is used.
+
+A ValueSet and a Bag find their elements by places, as valueset.cbl and bag.cbl do, so an element with an "equal" and a "hash" written in COBOL is executed (test `micro_focus_collections_send_equal`):
+
+- a ValueSet sends "hash" to the element it looks for, starts at the remainder by its capacity, and sends "equal" to the element in each place until one says true or a place is empty ("findElement" of valueset.cbl);
+- `add` grows it first when seven tenths of the capacity is not more than its size, to (capacity + 5) × 2 places, adding the elements again in the order of their places; `grow` does the same, and `capacity` then gives the new size;
+- `remove` empties the place, and the elements after it are put in their places again ("fixCollisionsFrom");
+- a Bag keeps a Dictionary of its elements and their counts (bag.cbl), so `add`, `occurrencesOf` and `remove` look for the element in it, twice where bag.cbl asks "includesKey" and then "associationAt" or "at".
+
+An element with an "equal" of its own but the "hash" of Base, the object handle, is refused, as no page tells its places. An IdentitySet compares object references and sends neither.
 
 #### Arrays and OrderedCollections
 
@@ -2618,7 +2627,7 @@ A collection sends "equal" to the element which it holds, with the one which it 
 - `occurrencesOf`, `copyWithOut` and `replaceAll`: to each element once;
 - `indexOfSubCollection` and `copyReplaceAll`: at each position, to each element of the subcollection until one says false.
 
-So do the interpreter and native code; the Java translation still refuses such elements. They do not hash, so "hash" is not sent. A Bag, a ValueSet and the data of a Dictionary still refuse elements with an "equal" or "hash" of their own: they store non-ordered elements, and which of them get "equal", and in which order, depends on that order.
+So do the interpreter and native code; the Java translation still refuses such elements. They do not hash, so "hash" is not sent. A Bag and a ValueSet hash ([Bags and sets](#bags-and-sets)); the data of a Dictionary still refuse elements with an "equal" or "hash" of their own, as which of them get "equal", and in which order, depends on the order of its entries.
 
 Refused:
 

@@ -18,7 +18,7 @@
 //! And the class methods "withAll" of those collections and "withAllandSortMethod" of
 //! SortedCollection ([`with_all`]).
 
-use super::{added_to_set, equality_in, members_for_set, object_of, sequence_in, wrong, Ask, Host, Left, Library, Sorted, Takes, Template, Text, ARRAY, BAG, IDENTITY_SET, ORDERED, SHAPE_TEXT, SORTED, VALUE_SET};
+use super::{members_for_set, object_of, sequence_in, wrong, Ask, Host, Left, Library, Sorted, Takes, Template, Text, ARRAY, BAG, IDENTITY_SET, ORDERED, SHAPE_TEXT, SORTED, VALUE_SET};
 
 /// [MF] The names of the methods which [`whole`] executes or refuses.
 pub const WHOLES: &[&str] = &["asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort", "deepCopy", "deepFinalizeWithDepth", "displayKeysAndData"];
@@ -31,7 +31,14 @@ fn collection(library: &Library) -> Option<(Vec<Option<usize>>, Option<Template>
         Library::Array { elements, values } => Some((elements.clone(), *values, "an Array")),
         Library::Ordered { elements, values, sorted: None, .. } => Some((all(elements), *values, "an OrderedCollection")),
         Library::Ordered { elements, values, sorted: Some(_), .. } => Some((all(elements), *values, "a SortedCollection")),
-        Library::Bag { elements, values } => Some((all(elements), *values, "a Bag")),
+        Library::Bag { elements, counts, values, .. } => {
+            // Each element as many times as it holds it, as "do" passes them.
+            let mut expanded = Vec::new();
+            for (&e, &c) in elements.iter().zip(counts.iter()) {
+                expanded.extend(std::iter::repeat(Some(e)).take(c.max(0) as usize));
+            }
+            Some((expanded, *values, "a Bag"))
+        }
         Library::Set { elements, identity: false, values, .. } => Some((all(elements), *values, "a ValueSet")),
         Library::Set { elements, identity: true, values, .. } => Some((all(elements), *values, "an IdentitySet")),
         _ => None,
@@ -188,7 +195,7 @@ fn deep_copy<H: Host>(h: &mut H, library: &Library, elements: &[Option<usize>], 
         Library::Ordered { values: Some(_), sorted: Some(_), .. } => {
             return wrong("not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".into());
         }
-        Library::Set { elements, identity, values: Some(t), .. } => return Ok(Library::Set { elements: elements.clone(), capacity: None, identity: *identity, values: Some(*t) }),
+        Library::Set { elements, identity, values: Some(t), table, .. } => return Ok(Library::Set { elements: elements.clone(), identity: *identity, values: Some(*t), table: table.clone() }),
         Library::Array { values: Some(_), .. } | Library::Ordered { values: Some(_), .. } | Library::Bag { values: Some(_), .. } => return Ok(library.clone()),
         _ => {}
     }
@@ -217,14 +224,27 @@ fn deep_copy<H: Host>(h: &mut H, library: &Library, elements: &[Option<usize>], 
     Ok(match library {
         Library::Array { .. } => Library::Array { elements: copies, values: None },
         Library::Ordered { .. } => Library::Ordered { elements: stored(copies), capacity: elements.len(), values: None, sorted: None },
-        Library::Bag { .. } => Library::Bag { elements: stored(copies), values: None },
-        Library::Set { identity, .. } => {
-            let mut all = Vec::new();
-            let equal = equality_in(h, "deepCopy", *identity, None);
-            for c in stored(copies) {
-                added_to_set(&mut all, c, &equal)?;
+        Library::Bag { .. } => {
+            // "copyEmpty" of the size of this one, then "add" with each copy ("deepcopyBM" of
+            // collectn.cbl), as `bag_add` does.
+            let copies = stored(copies);
+            let mut made_elements = Vec::new();
+            let mut counts = Vec::new();
+            let mut table = super::Table::new(copies.len());
+            for c in copies {
+                super::bag_add(&*h, "deepCopy", &mut table, &mut made_elements, &mut counts, c, 1, "a Bag")?;
             }
-            Library::Set { elements: all, capacity: Some(elements.len()), identity: *identity, values: None }
+            Library::Bag { elements: made_elements, counts, values: None, table }
+        }
+        Library::Set { identity, .. } => {
+            let copies = stored(copies);
+            let which = if *identity { "an IdentitySet" } else { "a ValueSet" };
+            let mut all = Vec::new();
+            let mut table = super::Table::new(copies.len());
+            for c in copies {
+                super::set_insert(&*h, "deepCopy", &mut table, &mut all, c, *identity, which)?;
+            }
+            Library::Set { elements: all, identity: *identity, values: None, table }
         }
         _ => unreachable!("a collection"),
     })
@@ -269,7 +289,7 @@ fn copy_of<H: Host>(h: &mut H, element: usize, asked: &mut impl Iterator<Item = 
     let copy = match h.library(element).cloned() {
         Some(Library::Characters(bytes, Text::CharacterArray)) => Library::Characters(bytes, Text::CharacterArray),
         Some(l @ (Library::Bag { .. } | Library::Filename(_))) => l,
-        Some(Library::Set { elements, identity, values, .. }) => Library::Set { elements, capacity: None, identity, values },
+        Some(Library::Set { elements, identity, values, table, .. }) => Library::Set { elements, identity, values, table },
         Some(_) => unreachable!("`copied` refused it"),
         None if h.own_method(element, "copy")?.is_some() => return Ok(asked.next().expect("its \"copy\" was asked")),
         None => return h.shallow_copy(element),
@@ -353,7 +373,8 @@ pub fn with_all<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &st
         _ => return wrong("the method \"withAll\" has one parameter".into()),
     };
     let (values, size) = match object_of(h, name, c)?.and_then(|o| h.library(o)) {
-        Some(Library::Bag { elements, values } | Library::Set { elements, values, .. } | Library::Ordered { elements, values, .. }) => (*values, elements.len()),
+        Some(Library::Bag { elements, counts, values, .. }) => (*values, counts.iter().zip(elements.iter()).map(|(&c, _)| c.max(0) as usize).sum()),
+        Some(Library::Set { elements, values, .. } | Library::Ordered { elements, values, .. }) => (*values, elements.len()),
         Some(Library::Array { elements, values }) => (*values, elements.len()),
         _ => {
             return wrong(format!(
@@ -372,19 +393,31 @@ pub fn with_all<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &st
                 _ => Library::Ordered { elements: all, capacity: size, values, sorted: None },
             }
         }
-        BAG => Library::Bag { elements: members_for_set(h, name, a, c, values)?.0, values },
+        BAG => {
+            // "withAll" of collectn.cbl: of the size of the collection, then "addAll" with each
+            // element ("add" of bag.cbl).
+            let members = members_for_set(h, name, a, c, values)?.0;
+            let mut elements = Vec::new();
+            let mut counts = Vec::new();
+            let mut table = super::Table::new(size);
+            for m in members {
+                super::bag_add(&*h, name, &mut table, &mut elements, &mut counts, m, 1, "a Bag")?;
+            }
+            Library::Bag { elements, counts, values, table }
+        }
         VALUE_SET | IDENTITY_SET => {
             let identity = class == IDENTITY_SET;
             if identity && values.is_some() {
                 return wrong("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into());
             }
             let members = members_for_set(h, name, a, c, values)?.0;
+            let which = if identity { "an IdentitySet" } else { "a ValueSet" };
             let mut elements = Vec::new();
-            let equal = equality_in(h, name, identity, values);
+            let mut table = super::Table::new(size);
             for m in members {
-                added_to_set(&mut elements, m, &equal)?;
+                super::set_insert(&*h, name, &mut table, &mut elements, m, identity, which)?;
             }
-            Library::Set { elements, capacity: Some(size), identity, values }
+            Library::Set { elements, identity, values, table }
         }
         _ => {
             let method = match sort {

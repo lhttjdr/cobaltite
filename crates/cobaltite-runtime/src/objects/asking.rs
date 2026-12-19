@@ -107,4 +107,14 @@ pub const ASKING: &[&str] = &[
     "remove",
     "removeAll",
     "replaceAll",
+    // Of a ValueSet and a Bag, which send "hash" and "equal" to find the places of their
+    // elements (valueset.cbl, bag.cbl), and of what makes one: "keys" of a Dictionary
+    // (dictinry.cbl), "asBag", "asValueSet" and "withAll" (collectn.cbl).
+    "addwithOccurrences",
+    "asBag",
+    "asValueSet",
+    "concat",
+    "keys",
+    "minus",
+    "withAll",
 ];
