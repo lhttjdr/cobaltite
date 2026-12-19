@@ -538,42 +538,65 @@ first depends on the dialect:
 | --- | --- |
 | IBM, the default | The current folder of the compiler, not that of the program: in a project (`cobaltite.toml`) the folder of the project, as for `cobol.dir`, otherwise the folder Cobaltite runs in ("Copy member search order" of Enterprise COBOL 6.1 and 6.2, rlcdscopc; Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and 364: "1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable") |
 | Micro Focus | The folder of the main source program, also for a copybook which a copybook copies (HHBUCHCOMP0D; 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2). With `COPYSEARCH"RM-EXPANDED"` the current folder, then the copybook paths. With `COPYSEARCH"RM"`, which `DIALECT"RM"` sets, only the current folder; a copybook which only a copybook path has is refused there, as the page does not tell whether `"RM"` looks in them (GUID-FBE3DF53) |
-| GnuCOBOL | The folder of the program: "the folder in which the program being compiled resides" (10.1.4 "Locating Copybooks" of its Programmer's Guide, 3.1) |
+| GnuCOBOL | The current folder of the compiler, then `-I`, not the folder of the program, as cobc 3.2 does (see "GnuCOBOL: the first folder" below) |
 | The others | The folder of the program, as before |
 | `EXEC SQL INCLUDE` of Pro\*COBOL | The current folder: Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26). `COPY` is that of the compiler. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does |
 
-**With IBM, the default dialect, a copybook next to the program is found only when Cobaltite
-runs from that folder, or when the folder is one of the copybook paths.** This changed: the
-folder of the program used to come first for every dialect. Where a copybook is missing, or a
-built-in one is taken, but a file of its name is next to the program, the message names the folders which were looked in,
-tells why that file is not taken, and how to get it: run Cobaltite from that folder, add the
-folder to the copybook paths (`-I`), or choose a dialect which looks in the folder of the program
-(`--dialect`).
+**With IBM, the default dialect, and with GnuCOBOL, a copybook next to the program is found only
+when Cobaltite runs from that folder, or when the folder is one of the copybook paths.**
 
-**Extensions.** For a name without one, GnuCOBOL tries the name as it is, then the extensions
-which `[copybooks] extensions` of the project sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`,
-`.cpy`, `.cbl`, `.cob`, all of them in one folder before the next, and no other extension. So
-cobc 3.2.0 did, run on 2026-12-19 as `cobc -E [-ext inc] -I ../lib T.cbl` in the folder of
-`T.cbl`, with copybooks there and in `../lib`, on Windows and on Linux. Its guides give the same
-extensions in the same order, but the name as it is last, and say of `-ext` only "Add default file
-extension" (7.1.8 "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide;
-10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1; 2.1.8 of the GnuCOBOL 3.2
-manual). Where they differ, what cobc 3.2 does is followed, as for executing programs. Names are
-compared without case here, so `.CPY` and `.cpy` find the same file; where both are there, the
-order of the guides holds, which cobc 3.2.0 kept on Linux. A project which does not set
-`extensions` has `cpy` and `copy` as those of copybooks, but not as `-ext`: GnuCOBOL does not take
-`X.copy`. Micro Focus tries those of `COPYEXT` (HRCDRHCDIR27). The others take the name as written,
-then any extension of copybooks.
+- This changed: the folder of the program used to come first for every dialect.
+- Where a copybook is missing, or a built-in one is taken, but a file of its name is next to the
+  program, the message names the folders which were looked in and tells why that file is not
+  taken.
+- It also tells how to get it: run Cobaltite from that folder, add the folder to the copybook
+  paths (`-I`), or choose a dialect which looks in the folder of the program (`--dialect`).
 
-**Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) is, as in the z/OS UNIX
-shell, an environment variable, its name in upper case, whose value is the folder of the library,
-or several, separated as in `PATH` (`:`; `;` on Windows); a literal, `COPY X OF "lib"`, is the
-folder itself, relative to the current folder. Only these folders are looked in, not the copybook
-paths, which are for "COPY statements in which you have not coded an explicit library-name".
-If the variable is not set, the `COPY` is an error, as "If the environment variable is not set,
-an error occurs" (the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and
-"library-name", p. 283, of the Programming Guide of Enterprise COBOL 6.4). For the other
-dialects the library is a folder of its name under each folder which is looked in.
+**GnuCOBOL: the first folder.** Cobaltite follows what cobc 3.2 does, which differs from its
+guides; for GnuCOBOL that is the baseline, as for executing programs.
+
+- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E -I lib main/T.cbl` from the
+  folder above `main`, it did not find a copybook next to `T.cbl`, but found one in the current
+  folder.
+- The guides say "the folder in which the program being compiled resides": 7.1.8 of the
+  OpenCOBOL 1.1 Programmers Guide; 10.1.4 "Locating Copybooks" of the GnuCOBOL Programmer's
+  Guide, 3.1.
+
+**Extensions.** For a name without one, each dialect tries these, in this order:
+
+- GnuCOBOL: the name as it is, then the extensions which `[copybooks] extensions` of the project
+  sets (those of `-ext`), then `.CPY`, `.CBL`, `.COB`, `.cpy`, `.cbl`, `.cob`; all of them in one
+  folder before the next, and no other extension.
+- Micro Focus: those of `COPYEXT` (HRCDRHCDIR27).
+- The others: the name as written, then any extension of copybooks.
+
+A project which does not set `extensions` has `cpy` and `copy` as those of copybooks, but not as
+`-ext`: GnuCOBOL does not take `X.copy`.
+
+The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
+
+- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E [-ext inc] -I ../lib T.cbl`
+  in the folder of `T.cbl`, with copybooks there and in `../lib`.
+- The guides give the same extensions in the same order, but the name as it is last: 7.1.8
+  "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4
+  "Locating Copybooks" of the GnuCOBOL Programmer's Guide, 3.1.
+- Of `-ext` they say only "Add default file extension" (2.1.8 of the GnuCOBOL 3.2 manual).
+- Names are compared without case here, so `.CPY` and `.cpy` find the same file. Where both are
+  there, the order of the guides holds, which cobc 3.2.0 kept on Linux.
+
+**Libraries.** With IBM, the library of `COPY X OF LIB` (or `IN LIB`) names folders as in the
+z/OS UNIX shell, and only these are looked in. If it names none, the `COPY` is an error.
+
+- A word is an environment variable, its name in upper case. Its value is the folder of the
+  library, or several, separated as in `PATH` (`:`; `;` on Windows).
+- A literal, `COPY X OF "lib"`, is the folder itself, relative to the current folder.
+- The copybook paths are not looked in: they are for "COPY statements in which you have not
+  coded an explicit library-name".
+- An unset variable is an error: "If the environment variable is not set, an error occurs".
+- Source: the COPY statement under "Compiling in the z/OS UNIX shell", p. 440, and
+  "library-name", p. 283, of the Programming Guide of Enterprise COBOL 6.4.
+
+For the other dialects the library is a folder of its name under each folder which is looked in.
 
 ## Executing programs
 
