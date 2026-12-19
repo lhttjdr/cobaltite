@@ -3468,6 +3468,49 @@ for that example alone. The tests `filename_mapping_of_micro_focus` and `quotes_
 of `cobaltite-runtime` pin it; the interpreter, the native code and Java do the same, Java with the default quote,
 as it reads no configuration (below).
 
+### Device names of Micro Focus
+
+With `device_name_detection` TRUE, its default (HRRTRHRTCF1S), a file whose name, after the filename mapping, is
+the name of a device is opened on the device; the name can come by the static, the dynamic or the external
+assignment (BKFHFHNAMES011). Which names, on which platform:
+
+| Name | UNIX | Windows | What it is |
+| --- | --- | --- | --- |
+| `:CI:`, `stdin` | ✔ | ✔ | the standard input, which `ACCEPT` reads |
+| `:CI`, `RDR` | refused | ✔ | the same |
+| `:CO:`, `stdout` | ✔ | ✔ | the standard output, which `DISPLAY` writes |
+| `:CO` | refused | ✔ | the same |
+| `:CE:`, `stderr` | ✔ | ✔ | the standard error, which `DISPLAY UPON SYSERR` writes |
+| `ERR`, `ERR:` | refused | ✔ | the same |
+| `CON`, `CON:` | refused | ✔ | the console: the standard input for `OPEN INPUT`, the standard output for `OUTPUT` and `EXTEND` |
+| `NUL`, `:BB` | refused | ✔ | what is written is discarded |
+| `LPT1`, `LPT2` | files | refused | printers |
+| `PRN`, `LST`, `LPT`, `:LP`, `LPT3` and on | refused | refused | printers |
+| `COM1`, `COM2` and on, `AUX` | refused | refused | communications ports |
+| `PUN` | refused | refused | the standard auxiliary stream |
+
+On UNIX the devices are those of Server Express 4.0 SP2, in the case they are in (15.2.1 of prdevc); `LPT1` and
+`LPT2`, which `PRINTER` and `PRINTER-1` are assigned to, are files in the current directory (15.2.3 of prdevc;
+BKCGCGRMCIS002F004). The other names of HRRTRHRTCF1S, which names no platform, and of BKFHFHNAMES011, and the six
+names in another case, are refused there, as no page tells which counts on UNIX. On Windows the names are those of
+the 32-bit run-time system of Object COBOL 4.1 (Table 14-1 of prdevc) and of HRRTRHRTCF1S, in any case, as
+BKFHFHNAMES011 and HHFLCHNAME05 assign `con` and `lpt1:`; a colon may follow `CON`, `PRN`, `LPT1` to `LPT3`, `COM1`
+and `COM2` (BKFHFHNAMES011), and `ERR` (Table 14-1). Printers and ports are refused, as no page tells what is printed
+or sent. Where the platform is not known, a name is refused unless it is the same on both.
+
+Only sequential and line sequential files can be on a device (16.2.2 of prdevc, Object COBOL 4.1): relative and
+indexed files are refused, and so are sequential files with records of varying length, as no page tells whether
+their headers are read and written there. `OPEN I-O` of a device, reading the standard output, the standard error
+or `NUL`, and writing the standard input are refused, as no page tells what they do. A record is read from what
+`ACCEPT` reads, a line for a line sequential file and as many bytes as the longest record for others, so that
+`ACCEPT` gets what comes after it; what is written goes where `DISPLAY` writes, in order with it. `SORT` and `MERGE`
+read and write them the same way with `USING` and `GIVING`. With `device_name_detection` FALSE the names are names of
+files. JVM COBOL uses the file handler of Micro Focus by default (GUID-531C23B5), without the devices `LPT2` and on
+(BKDNDNMIGRS006), and `device_name_detection` is a tuner of native COBOL, so Java takes the names as devices, as the
+default does. The tests `device_names_of_micro_focus` and `files_on_devices` of `cobaltite-runtime`,
+`devices_of_micro_focus` and `device_name_detection` of `cobaltite-interp`, `devices` of `cobaltite-java` and
+`devices-mf` of the compiled programs pin it.
+
 ### The run-time configuration of Micro Focus
 
 The run-time configuration file is read when the run starts, before the first statement, by the rule
@@ -3491,11 +3534,12 @@ Of the 53 tuners of HRRTRHRTCF02, these change what Cobaltite does, and are done
 | `current_year`, `current_month`, `current_day` | HRRTRHRTCF0V, HRRTRHRTCF0U, HRRTRHRTCF0T | the date which `ACCEPT` and the functions get; the others stay those of the computer |
 | `current_hour`, `current_minute`, `current_second` | HRRTRHRTCF1A, HRRTRHRTCF1B, HRRTRHRTCF1C | the same for the time |
 | `datewarp_dynamic`, `timewarp_dynamic` | HRRTRHRTCF1D, HRRTRHRTCF1N | TRUE: the date or the time goes on from what is set, as the clock does |
+| `device_name_detection` | HRRTRHRTCF1S | TRUE, the default: names of devices are devices (device names, above); FALSE: they are names of files |
 | `environment_mapper` | HRRTRHRTCF06 | the external file mapper, above; Windows only |
 | `filename_quote_char`, `filename_escape_char` | HRRTRHRTCF11, HRRTRHRTCF12 | the quote and the escape of file names, above |
 
 A date which is not one, such as `current_day=31` with a month of 30 days, or a date or time set in part
-dynamically and in part not, is refused, as the pages do not tell what then. Each of the other 41 tuners was decided
+dynamically and in part not, is refused, as the pages do not tell what then. Each of the other 40 tuners was decided
 by its page (2026-12-19). Those which by their pages change only the speed, the memory, what is traced, logged or
 dumped, a debugger, or what is outside the program take any value which their pages allow, and a value which their
 syntax does not allow stops the run with COBRT079:
@@ -3509,7 +3553,6 @@ syntax does not allow stops the run with COBRT079:
 | `lock_mode`, `printer_redirection` | HRRTRHRTCF0C, HRRTRHRTCF0E | how locks are put in the files for other processes, only with FILEMAXSIZE=4; whether printed lines go through the spooler of Windows |
 | `keisen_white`, `dbcs_text_enable_clip` | GUID-16C13212, GUID-348A29A9 | colours and pixels in a GUI window of Windows |
 | `mfpm_access_cancelled_data`, `mfpm_external_data31`, `entry_point_mapper_alias_exists_error`, `entry_point_mapper_search_order` | HRRTRHRTCF1J, HRRTRHRTCF1K, HRRTRHRTCF1P, HRRTRHRTCF1F | they count only for AMODE programs, which the directive AMODE makes and which are refused, or with the entry point mapper, which is refused below |
-| `device_name_detection` | HRRTRHRTCF1S | FALSE: names such as `NUL` and `LPT1` are files, as they are here; TRUE, the default, makes them devices, which is not done |
 
 `core_on_error` takes 0 and 3, and 131 on Windows: at 1, 2, 129 and 130 the process ends after the core file
 without the files being closed, which "データ ファイルが破損されることがあります" says can damage them, without
@@ -3527,7 +3570,9 @@ telling how; 129 to 131 are only for Windows (HRRTRHRTCF0M). These are taken onl
 | `intra_process_record_locking` | HRRTRHRTCF0S | FALSE leaves the sharing and locks of a file open twice in the process to the operating system, which the page does not tell of |
 | `mainframe_floating_point` | HRRTRHRTCF1I | COMP-1 and COMP-2 are binary or hexadecimal by the rules when the program is lowered, and the environment variable MAINFRAME_FLOATING_POINT, which wins over the tuner, is not read either |
 | `screen_cols`, `screen_lines` | HRRTRHRTCF0F, HRRTRHRTCF0G | the screen is the terminal's or that of the description of the input; the pages do not tell what 0 is or what happens when the console cannot have that size. Any value is refused, as the default is not one which can be written |
-| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of | The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
+| `strict_file_locking` | GUID-0DC41FD2 | the earlier locking and sharing which FALSE gives back are not told of |
+
+The configuration is for native COBOL; JVM COBOL reads COBCONFIGJVM, a Java properties
 file whose keys no page lists (HRRTRHRTCF01), so Java refuses the run when COBCONFIGJVM is set. The tests
 `tuners_of_the_configuration_file`, `where_the_file_is` and `date_and_time_of_the_configuration` of
 `cobaltite-runtime`, `run_time_configuration` of `cobaltite-interp` and `configuration_of_jvm_cobol` of

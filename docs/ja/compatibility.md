@@ -1052,6 +1052,29 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 
 定数の名前は空白を保ちます。コンパイラが引用符で囲むためです（BKFHFHNAMES004）。データ項目の値が空白を含み、引用符で囲まれていないときは、ファイルを開くときに拒否します。BKFHFHNAMES005 は、Windows ではそのような名前を引用符で囲む必要があるとし、11.0 以前のどのページも、囲まないときに何になるかを述べていないためです（調べたもの：BKFHFHNAMES002、BKFHFHNAMES005、HRRTRHRTCF11 `filename_quote_char`、Server Express 4.0 SP2 の cyaenv、そして HRCLRHCALL0A。後者では名前は最初の空白で終わりますが、それはプログラム名です）。UNIX でも値を引用符で囲めます。引用符があるのは BKFHFHNAMES005 の Windows の例だけですが、HRRTRHRTCF11 はプラットフォームを示しておらず、以前はその例だけを根拠に拒否していました。`cobaltite-runtime` のテスト `filename_mapping_of_micro_focus` と `quotes_and_escapes_of_the_configuration` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。Java は構成を読まないので（下記）、デフォルトの引用符を使います。
 
+### Micro Focus のデバイス名
+
+`device_name_detection` が TRUE（デフォルト、HRRTRHRTCF1S）のとき、ファイル名マッピングの後の名前がデバイス名であるファイルは、そのデバイス上で開かれます。名前は静的、動的、外部のどの割り当てから来てもかまいません（BKFHFHNAMES011）。どの名前が、どのプラットフォームで：
+
+| 名前 | UNIX | Windows | 何か |
+| --- | --- | --- | --- |
+| `:CI:`、`stdin` | ✔ | ✔ | 標準入力。`ACCEPT` もこれを読む |
+| `:CI`、`RDR` | 拒否 | ✔ | 同上 |
+| `:CO:`、`stdout` | ✔ | ✔ | 標準出力。`DISPLAY` もこれに書く |
+| `:CO` | 拒否 | ✔ | 同上 |
+| `:CE:`、`stderr` | ✔ | ✔ | 標準エラー。`DISPLAY UPON SYSERR` もこれに書く |
+| `ERR`、`ERR:` | 拒否 | ✔ | 同上 |
+| `CON`、`CON:` | 拒否 | ✔ | コンソール：`OPEN INPUT` では標準入力、`OUTPUT` と `EXTEND` では標準出力 |
+| `NUL`、`:BB` | 拒否 | ✔ | 書いたものは捨てられる |
+| `LPT1`、`LPT2` | ファイル | 拒否 | プリンター |
+| `PRN`、`LST`、`LPT`、`:LP`、`LPT3` 以降 | 拒否 | 拒否 | プリンター |
+| `COM1`、`COM2` 以降、`AUX` | 拒否 | 拒否 | 通信ポート |
+| `PUN` | 拒否 | 拒否 | 標準補助ストリーム |
+
+UNIX ではデバイスは Server Express 4.0 SP2 のもので、大文字と小文字は書かれたとおりです（prdevc の 15.2.1）。`PRINTER` と `PRINTER-1` が割り当てられる `LPT1` と `LPT2` は、カレント ディレクトリのファイルです（prdevc の 15.2.3、BKCGCGRMCIS002F004）。HRRTRHRTCF1S（プラットフォームを挙げていない）と BKFHFHNAMES011 のほかの名前、およびこの 6 つの名前のほかの大文字小文字の書き方は、UNIX ではどちらが正しいかを述べるページがないので拒否します。Windows では、名前は Object COBOL 4.1 の 32 ビット ランタイム システムのもの（prdevc の表 14-1）と HRRTRHRTCF1S のもので、大文字と小文字を区別しません。BKFHFHNAMES011 と HHFLCHNAME05 が `con` と `lpt1:` を割り当てているためです。`CON`、`PRN`、`LPT1` から `LPT3`、`COM1`、`COM2` の後にはコロンを付けられ（BKFHFHNAMES011）、`ERR` も同様です（表 14-1）。プリンターとポートは、何がどう印刷または送信されるかを述べるページがないので拒否します。プラットフォームが分からないときは、両方で同じでない名前は拒否します。
+
+デバイス上に置けるのは順ファイルと行順ファイルだけです（Object COBOL 4.1 prdevc の 16.2.2）。相対ファイルと索引ファイルは拒否し、レコード長が可変の順ファイルも、そのヘッダーがそこで読み書きされるかを述べるページがないので拒否します。デバイスの `OPEN I-O`、標準出力・標準エラー・`NUL` の読み取り、標準入力への書き込みは、何をするかを述べるページがないので拒否します。レコードは `ACCEPT` が読む入力から読みます。行順ファイルは 1 行ずつ、ほかのファイルは最も長いレコードのバイト数ずつ読むので、`ACCEPT` はその後に来るものを受け取ります。書いたものは `DISPLAY` が書く先に、その順序どおりに出ます。`SORT` と `MERGE` の `USING` と `GIVING` も同じように読み書きします。`device_name_detection` が FALSE のときは、これらの名前はファイル名です。JVM COBOL はデフォルトで Micro Focus のファイル ハンドラーを使い（GUID-531C23B5）、そこには `LPT2` 以降のデバイスがありません（BKDNDNMIGRS006）。`device_name_detection` はネイティブ COBOL のチューナーなので、Java はデフォルトと同じくこれらの名前をデバイスとして扱います。`cobaltite-runtime` のテスト `device_names_of_micro_focus` と `files_on_devices`、`cobaltite-interp` の `devices_of_micro_focus` と `device_name_detection`、`cobaltite-java` の `devices`、およびコンパイルしたプログラムの `devices-mf` がこれを確かめています。
+
 ### Micro Focus の実行時構成
 
 実行時構成ファイルは、実行の開始時、最初の文の前に、規則 `run.configuration = "micro-focus"` によって読みます（Enterprise Developer 11.0 の HRRTRHRTCF01）。COBCONFIG がファイルを示します。COBCONFIG がなければ、UNIX では `$COBDIR/etc/cobconfig`（Server Express 4.0 SP2 の cyconf の 14.2）、Windows では `$COBDIR\cobopt.cfg`（Net Express 3.1 の fhname の 3.5.3）です。プラットフォームがわからないときは、そのどちらかがある場合だけ実行を拒否します。ファイルがないことはエラーではありません（HRRTRHRTCF01）。各行は HRRTRHRTCF01S001 のとおりです：`set tuner=value`、`setenv name value`、`#` のコメントと空行で、1 行は 80 文字までです。0 で始まる数は 8 進数、`0x` で始まる数は 16 進数です（cyconf の 14.3）。誤った行や、チューナーの範囲外の値は、COBRT079 と同じく実行を止めます（HRERRHRERR1T）。ただし、それより前に `cobconfig_error_report` を FALSE にしていれば、その行は飛ばします（HRRTRHRTCF04）。チューナーでない名前は報告しません（cyconf の 14.4）。大文字小文字の異なるチューナーは、大文字小文字を区別するかをどのページも述べていないので拒否します。`setenv` は UNIX で、環境より優先して、その実行の変数を設定します（HRRTRHRTCF01）。Windows とプラットフォームがわからないときは拒否します。
@@ -1064,10 +1087,11 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `current_year`、`current_month`、`current_day` | HRRTRHRTCF0V、HRRTRHRTCF0U、HRRTRHRTCF0T | `ACCEPT` と関数が得る日付。設定しない部分はコンピューターのまま |
 | `current_hour`、`current_minute`、`current_second` | HRRTRHRTCF1A、HRRTRHRTCF1B、HRRTRHRTCF1C | 時刻について同じ |
 | `datewarp_dynamic`、`timewarp_dynamic` | HRRTRHRTCF1D、HRRTRHRTCF1N | TRUE：日付または時刻は設定した値から時計のように進む |
+| `device_name_detection` | HRRTRHRTCF1S | デフォルトの TRUE：デバイス名はデバイス（上のデバイス名を参照）。FALSE：ファイル名 |
 | `environment_mapper` | HRRTRHRTCF06 | 上の外部ファイル マッパー。Windows だけ |
 | `filename_quote_char`、`filename_escape_char` | HRRTRHRTCF11、HRRTRHRTCF12 | 上のファイル名の引用符とエスケープ文字 |
 
-日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。ほかの 41 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
+日付として成り立たないもの、たとえば 30 日の月での `current_day=31` や、一部を動的に、一部を静的に設定した日付または時刻は、そのときどうなるかをページが述べていないので拒否します。ほかの 40 のチューナーは、それぞれのページによって一つずつ決めました（2026-12-19）。ページによれば速度、メモリー、トレース、ログ、ダンプ、デバッガー、またはプログラムの外の環境だけを変えるチューナーは、ページが認めるどの値も受け付けます。構文が認めない値は COBRT079 のように実行を止めます：
 
 | チューナー | ページ | 実行の結果が変わらない理由 |
 | --- | --- | --- |
@@ -1078,7 +1102,6 @@ HRRTRHRTCF02 の 53 のチューナーのうち、次のものが Cobaltite の�
 | `lock_mode`、`printer_redirection` | HRRTRHRTCF0C、HRRTRHRTCF0E | ほかのプロセスのためにファイルにロックを置く方法（FILEMAXSIZE=4 のときだけ）、印刷行が Windows の印刷スプーラーを通るかどうか |
 | `keisen_white`、`dbcs_text_enable_clip` | GUID-16C13212、GUID-348A29A9 | Windows の GUI ウィンドウでの色とピクセル |
 | `mfpm_access_cancelled_data`、`mfpm_external_data31`、`entry_point_mapper_alias_exists_error`、`entry_point_mapper_search_order` | HRRTRHRTCF1J、HRRTRHRTCF1K、HRRTRHRTCF1P、HRRTRHRTCF1F | AMODE プログラム（AMODE 指令はここでは拒否）か、下で拒否するエントリ ポイント マッパーのときだけ意味を持つ |
-| `device_name_detection` | HRRTRHRTCF1S | FALSE：`NUL` や `LPT1` などの名前はファイルで、ここと同じ。デフォルトの TRUE はそれらをデバイスにしますが、これは実装していません |
 
 `core_on_error` は 0 と 3、Windows では 131 も受け付けます。1、2、129、130 ではコア ファイルの後でファイルを閉じずにプロセスが終わり、ページは「データ ファイルが破損されることがあります」と言うだけで、どうなるかを述べていません。129 から 131 は Windows だけです（HRRTRHRTCF0M）。次のチューナーはデフォルト値だけを受け付けます：
 
