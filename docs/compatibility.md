@@ -204,7 +204,9 @@ clauses and pseudotypes which the appendix of embedded SQL statements of each gu
 features name, `WITH HOLD` of `DECLARE CURSOR` (8.0.5), the joins of SQL99 (11.1), the forms of SQL99 of
 the appendix "Oracle and Standard SQL" of the SQL Language Reference 11.1 by the SQL Reference of the
 release which first has each, and `SUBSTRING`, `POSITION` and `AS` before the alias of a table in all
-([input.md](input.md#sql99-in-the-sql-of-procobol); test `forms_of_sql99_of_pro_cobol`), `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6),
+([input.md](input.md#sql99-in-the-sql-of-procobol); test `forms_of_sql99_of_pro_cobol`), Oracle's own SQL in
+the same statements, from `SAMPLE` (8.1.5) to `QUALIFY` (26), by the SQL Reference of the release which first
+has it ([input.md](input.md#oracles-own-sql-in-procobol); test `oracle_sql_of_pro_cobol`), `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6),
 the built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
 which first has each (`MLSLABEL` only up to 8.0.5), and names of database objects longer than 30 bytes
 before 12.2, 128 from it, also one in quotation marks where the grammar takes a string, as in the list of a
@@ -213,8 +215,9 @@ SELECT ("Delimiters", 2-10 of the guide 10.2; not the subprogram of `WHENEVER ..
 Without `--sql oracle` the pseudotypes are reported, whatever the dialect. From 11.1 on a join, and a form new in SQL99, is reported without COMMON_PARSER=YES, whose default is NO (2-8, 14-13 of the
 guide 11.1), as `precompiler-options` and `--precompiler-option` give it; COMMON_PARSER is refused before
 11.1, and in EXEC ORACLE OPTION, where it cannot be (test `options_of_pro_cobol_in_strict_mode`).
-◐: not checked is the SQL of the database itself beyond Standard SQL, such as the JSON functions,
-which have no syntax of the precompiler. SQL which the grammar does not know is skipped
+◐: not checked are the calls of functions by release, such as the JSON functions other than `IS JSON` and
+`JSON_TABLE`, which have no syntax of the precompiler and may be functions of the user, and the few forms
+which input.md lists. SQL which the grammar does not know is skipped
 and reported, as for other precompilers. What came with which version:
 [compatibility-notes.md](compatibility-notes.md#note-18).
 
