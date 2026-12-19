@@ -25,8 +25,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if descriptors.into_iter().chain(sqldas).any(|x| x) {
             return refuse("descriptors and DESCRIBE");
         }
-        if s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() || h.handle.is_some() || h.external.is_some()) {
-            return refuse("host tables, handles and EXEC SQL VAR");
+        if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some()) {
+            return refuse("handles");
+        }
+        // Host tables: those of FETCH, which gets as many rows as they have, are done (G 7-4, 7-7).
+        let fetches_tables = matches!(s.action, SqlAction::Fetch { is_rowset: false, .. })
+            && s.uses.iter().all(|h| h.occurs.is_none())
+            && !s.into.is_empty()
+            && s.into.iter().all(|h| h.occurs.is_some());
+        if !fetches_tables && (s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some())) {
+            return refuse("host tables other than those of FETCH");
+        }
+        // EXEC SQL VAR: what INTO gets goes through the external datatype as with an answer
+        // (G 4-34 to 4-38). What is sent is its text or its number, which is what the database
+        // takes of the characters and numbers of DISPLAY, DECIMAL and the others; not the bytes
+        // of RAW, ROWID, NUMBER, VARNUM and DATE, nor a BOOLEAN.
+        let sent_as_it_is = |e: &External| {
+            !(e.kind.is_raw() || matches!(e.kind, ExternalType::Rowid | ExternalType::Number | ExternalType::Varnum | ExternalType::Date | ExternalType::Boolean))
+        };
+        if s.uses.iter().any(|h| h.external.as_ref().is_some_and(|e| !sent_as_it_is(e))) {
+            return refuse("EXEC SQL VAR of RAW, ROWID, NUMBER, VARNUM, DATE or BOOLEAN for what a statement sends");
         }
         if self.session.database.is_none() {
             let release = s.oracle.map_or(0, |o| o.release);
@@ -99,6 +117,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let nothing_found = not_found(self.description, s);
         let mode = s.oracle.map(|o| o.mode);
         let into_numbers: Vec<bool> = s.into.iter().map(|h| self.is_number(h)).collect();
+        // A FETCH into tables gets as many rows as the smallest of them has, or ARRAYLEN says.
+        let rows_wanted = if fetches_tables { self.row_count(s, None)? as usize } else { 1 };
         let db = self.session.database.as_mut().expect("it is opened");
         let answered: Answered<Answer> = match &s.action {
             SqlAction::Execute if first == "CONNECT" => {
@@ -325,7 +345,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => Vec::new(),
                     })
                 } else {
-                    db.fetch(&cursor, 1)
+                    db.fetch(&cursor, rows_wanted)
                 };
                 let current_of = declared.is_some_and(|c| c.current_of);
                 fetched.map(|mut rows| {
@@ -338,7 +358,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     // The number of the row, for SQLERRD(3).
                     let at = position.and_then(|at| i32::try_from(at).ok());
-                    Answer::of_database(Some(rows), Vec::new(), Ending { rows: at, ..Ending::default() })
+                    // Fewer rows than the tables have: the last batch, with NOT FOUND (G 7-7, 8-6).
+                    let code = if fetches_tables && rows.len() < rows_wanted { nothing_found } else { 0 };
+                    Answer::of_database(Some(rows), Vec::new(), Ending { code, rows: at, ..Ending::default() })
                 })
             }
             SqlAction::Close { .. } => {
