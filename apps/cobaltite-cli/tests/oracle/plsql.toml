@@ -1,0 +1,11 @@
+format = 1
+# Only CONNECT and COMMIT have answers: the interpreter of PL/SQL executes the blocks, which have
+# none (input.md, "PL/SQL without Oracle"), and does what Oracle Database Free does with them.
+
+[[sql]]
+statement = "CONNECT :USR IDENTIFIED BY :PWD"
+sqlcode = 0
+
+[[sql]]
+statement = "COMMIT WORK RELEASE"
+sqlcode = 0

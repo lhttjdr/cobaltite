@@ -1135,6 +1135,33 @@ fn blocks_of_pl_sql() {
     assert!(shown.1.as_ref().is_err_and(|e| e.contains("only as input of PL/SQL")), "{shown:?}");
 }
 
+/// Pro*COBOL without a database: a block of PL/SQL which has no answer, nor other-sql, is executed
+/// by the interpreter of PL/SQL (input.md, "PL/SQL without Oracle"), as Oracle AI Database 26ai
+/// Free does it (apps/cobaltite-cli/tests/oracle/plsql.cbl); an answer for it comes first. Only
+/// Pro*COBOL 23 and 26, which it is checked for.
+#[test]
+fn blocks_of_pl_sql_by_the_interpreter() {
+    let run = |toml: &str, procedure: &str| outcome_for(toml, &source(procedure), true);
+    let block = "MOVE 1 TO N MOVE 'x' TO NAME. SQL{EXECUTE DECLARE X NUMBER := 8; BEGIN :N := X; :NAME := 'abc'; END;}. DISPLAY NAME N SQLCODE.";
+    let (out, result, _) = run("", block);
+    assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
+    // An exception which no handler takes, with its message of 26.
+    let error = "SQL{EXECUTE DECLARE X NUMBER NOT NULL := 1; Y NUMBER; BEGIN X := Y; END;}. DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
+    let (out, result, _) = run("", error);
+    assert_eq!((out.as_str(), result), ("-0000006502\nORA-06502: PL/SQL: value or conversion error\nORA-06512: at line 1\nHelp\n", Ok(0)));
+    // An answer for the block comes first.
+    let toml = answer("EXECUTE DECLARE X NUMBER := 8; ...", "sqlcode = 0\nsets = { N = 9 }");
+    let (out, result, _) = run(&toml, block);
+    assert_eq!((out.as_str(), result), ("x    +0009+0000000000\n", Ok(0)));
+    // Pro*COBOL 12.2, whose PL/SQL is not checked yet.
+    let old = OracleOptions { release: 1202, ..Default::default() };
+    let (_, result, _) = outcome_with("", &source(block), Some(old));
+    assert!(result.as_ref().is_err_and(|e| e.contains("blocks of Pro*COBOL 12.2, as the interpreter of PL/SQL is checked for 23 and 26 only")), "{result:?}");
+    // What the interpreter does not do yet is refused.
+    let (_, result, _) = run("", "SQL{EXECUTE BEGIN IF 1 = 1 THEN NULL; END IF; END;}.");
+    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: the IF statement")), "{result:?}");
+}
+
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
 /// indicator the host variable is left and the indicator is -1 (G 6-2, 6-9); without one it is
 /// ORA-01405 with SQLSTATE 22002 whatever UNSAFE_NULL is (14-30), and as the manual does not tell

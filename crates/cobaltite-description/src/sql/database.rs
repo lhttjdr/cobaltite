@@ -16,14 +16,7 @@
 use crate::Cell;
 use cobaltite_runtime::Decimal;
 
-/// A value of a host variable for a statement, or which a block of PL/SQL gives back.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Bind {
-    /// As a text, `None` for NULL.
-    pub value: Option<String>,
-    /// It is of a numeric host variable, and so a NUMBER for the database.
-    pub number: bool,
-}
+pub use cobaltite_plsql::{Answered, Bind, Failed};
 
 /// Where a FETCH moves a scrollable cursor (Pro*COBOL Programmer's Guide 23, 5.6.1.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,17 +29,6 @@ pub enum Scroll {
     Absolute(i64),
     Relative(i64),
 }
-
-/// Why a statement failed.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Failed {
-    /// ORA-n: the number, and the message, with ORA-n in front.
-    Database { code: i32, message: String },
-    /// What is not supported, which is refused.
-    Refused(String),
-}
-
-pub type Answered<T> = Result<T, Failed>;
 
 /// What executes the statements, one after the other, in a transaction until COMMIT or
 /// ROLLBACK. `cursor` is the name of a cursor, unique in the run.
@@ -76,16 +58,16 @@ pub trait Database {
     fn disconnect(&mut self) -> Answered<()>;
 }
 
-/// The database of `[database]`, before CONNECT.
-pub fn open(d: &crate::Database) -> Result<Box<dyn Database>, String> {
+/// The database of `[database]`, before CONNECT, with the interpreter of PL/SQL for its blocks if
+/// it says `plsql = "interpreter"`; `release` is that of Pro*COBOL, for the interpreter.
+pub fn open(d: &crate::Database, release: u16) -> Result<Box<dyn Database>, String> {
     #[cfg(feature = "oracle")]
-    {
-        Ok(Box::new(super::oracle::Oracle::new(d.default.clone())))
-    }
+    let database: Result<Box<dyn Database>, String> = Ok(Box::new(super::oracle::Oracle::new(d.default.clone())));
     #[cfg(not(feature = "oracle"))]
-    {
-        let _ = d;
-        Err("not supported: the description of the input has a database, but this was built without Oracle (the cargo feature \"oracle\")".into())
+    let database: Result<Box<dyn Database>, String> = Err("not supported: the description of the input has a database, but this was built without Oracle (the cargo feature \"oracle\")".into());
+    match d.interpreter {
+        true => Ok(Box::new(super::interpreted::Interpreted::new(Some(database?), release)?)),
+        false => database,
     }
 }
 
@@ -385,7 +367,12 @@ mod tests {
     fn a_description_with_a_database() {
         let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new(""));
         let d = read("[database]\nkind = \"oracle\"\ndefault = \"//h:1521/X\"").unwrap();
-        assert_eq!(d.database, Some(crate::Database { default: Some("//h:1521/X".into()) }));
+        assert_eq!(d.database, Some(crate::Database { default: Some("//h:1521/X".into()), interpreter: false }));
+        // The interpreter of PL/SQL in place of the database for blocks (input.md, "PL/SQL without Oracle").
+        let d = read("[database]\nkind = \"oracle\"\nplsql = \"interpreter\"").unwrap();
+        assert!(d.database.unwrap().interpreter);
+        let e = read("[database]\nkind = \"oracle\"\nplsql = \"both\"").unwrap_err();
+        assert!(e.message.contains("plsql both is not known"), "{e}");
         let e = read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"").unwrap_err();
         assert!(e.message.contains("database cannot be there with sql or other-sql"), "{e}");
         let e = read("[database]\nkind = \"db2\"").unwrap_err();
