@@ -126,80 +126,112 @@ refuses `EXEC CICS`.
 
 ## How it works
 
+#### Programs and conditions
+
 - There is one EIB for the task. After `LINK` the program has its own `EIBCALEN` again.
-- Each `LINK` and `XCTL` gets a program with new storage. A program which `CALL` starts keeps it, as without CICS. If it has
-  `EXEC CICS` as well it has to be called with `DFHEIBLK` and `DFHCOMMAREA` first, as the translator needs it.
-- What a program handles is not for one which it calls, as with `CBLPSHPOP(ON)`. It is refused if a contained
-  program has a condition which only the one around it handles.
+- Each `LINK` and `XCTL` gets a program with new storage. A program which `CALL` starts keeps it, as without CICS. If it
+  has `EXEC CICS` as well it has to be called with `DFHEIBLK` and `DFHCOMMAREA` first, as the translator needs it.
+- What a program handles is not for one which it calls, as with `CBLPSHPOP(ON)`. It is refused if a contained program
+  has a condition which only the one around it handles.
 - A condition which is not handled ends the task with its abend, such as `AEIM` for `NOTFND`. This and `ABEND` go to
-  `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a number which
-  is not one, end the program as without CICS and do not go there.
+  `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a
+  number which is not one, end the program as without CICS and do not go there.
 - `HANDLE ABEND PROGRAM` runs the program, which has to be among the sources, at the level of the program which issued
-  it, with its COMMAREA and channel, as "How it works: Abend exit code" (dfht2c00140) and "Creating a program-level abend
-  program or routine" (dfhp3mh) of CICS have it. The exit is deactivated before the program runs, so an abend in it goes to
-  an exit of a level above. Its `RETURN` goes to the level above, after the `LINK`; at the top level it ends the task normally.
+  it, with its COMMAREA and channel, as "How it works: Abend exit code" (dfht2c00140) and "Creating a program-level
+  abend program or routine" (dfhp3mh) of CICS have it.
+  - The exit is deactivated before the program runs, so an abend in it goes to an exit of a level above.
+  - Its `RETURN` goes to the level above, after the `LINK`; at the top level it ends the task normally.
+
+#### Time and tasks
+
 - `DELAY` does not wait: the described time goes on. With `TIME` or `UNTIL` it goes on to that time, as "Expiration
-  times" of the programming guide (dfhp3mq) has it: the time is one after the midnight before now, but one within
-  the six hours before now, even before that midnight, has expired, and `DELAY` raises `EXPIRED`, which is ignored
-  unless the program handles it; an earlier time is that of the next day. A time just six hours before now is refused,
-  as the page only says "within the previous six hours".
+  times" of the programming guide (dfhp3mq) has it:
+  - the time is one after the midnight before now;
+  - but one within the six hours before now, even before that midnight, has expired, and `DELAY` raises `EXPIRED`, which
+    is ignored unless the program handles it;
+  - an earlier time is that of the next day;
+  - a time just six hours before now is refused, as the page only says "within the previous six hours".
 - A task which `START` starts is executed when the current one has ended, if `transactions` says which program the
   transaction has and that program is among the sources. Otherwise it is only written, as `RETURN TRANSID` always is.
   The chain request of CSPG also starts a transaction (see BMS below); it comes before them.
-  There is one task at a time. The next one is the one which is due first by `INTERVAL`, `AFTER`, `TIME` or `AT`, and
-  of those which are due at the same time, the one which was started first. The API reference leaves it to CICS when
-  and in which order such tasks are executed: this order is Cobaltite's own. The described time goes on to when the
-  task is due. `TIME` and `AT` are taken as for `DELAY`: a time which has expired starts the task at once.
-- Each task has its own EIB, with `EIBTRNID` and `EIBTRMID` of `START`; its `EIBTASKN`, `EIBAID` and `EIBCPOSN` are
-  not known. Its `RETRIEVE` gets what `START` gave once, and then `ENDDATA`; `ASSIGN STARTCODE` gives `S`, or `SD` after
-  `FROM`. It gets a copy of the channel as it was at `START`, and then `RETRIEVE` and `ASSIGN STARTCODE` are refused.
-  With `TERMID` its `RECEIVE` gets the next `input`; without it `SEND` and `RECEIVE` are refused. `SYNCPOINT ROLLBACK`
-  drops what `START PROTECT` started before it. The end of a task is a sync point. An abend which is not handled ends
-  the run, and with it the tasks which were still to come.
+- There is one task at a time. The next one is the one which is due first by `INTERVAL`, `AFTER`, `TIME` or `AT`, and of
+  those which are due at the same time, the one which was started first.
+  - The API reference leaves it to CICS when and in which order such tasks are executed: this order is Cobaltite's own.
+  - The described time goes on to when the task is due.
+  - `TIME` and `AT` are taken as for `DELAY`: a time which has expired starts the task at once.
+- Each task has its own EIB, with `EIBTRNID` and `EIBTRMID` of `START`; its `EIBTASKN`, `EIBAID` and `EIBCPOSN` are not
+  known.
+  - Its `RETRIEVE` gets what `START` gave once, and then `ENDDATA`; `ASSIGN STARTCODE` gives `S`, or `SD` after `FROM`.
+  - It gets a copy of the channel as it was at `START`, and then `RETRIEVE` and `ASSIGN STARTCODE` are refused.
+  - With `TERMID` its `RECEIVE` gets the next `input`; without it `SEND` and `RECEIVE` are refused.
+  - `SYNCPOINT ROLLBACK` drops what `START PROTECT` started before it.
+  - The end of a task is a sync point. An abend which is not handled ends the run, and with it the tasks which were
+    still to come.
 - `CANCEL REQID` drops a task which `START` started, as if there was no `START`; one which was only written is cancelled
-  by writing `CANCEL` too. `NOTFND` if no `START` has the `REQID` any more. It is refused without `REQID`, which is for
-  `POST`; for a `START PROTECT` which is not committed yet, as the API reference only says that `CANCEL` cancels it once
-  it is; and if more than one `START` has the `REQID`, which the API reference says should be unique.
-- `LOAD` gives a copy of what `load` of the description has for the program, and the next `LOAD` of it in the task
-  the same copy. Without `HOLD` it is released when the task ends, and with `HOLD` the next task gets it as it was
-  then. `RELEASE` of what is not loaded is `INVREQ` with `RESP2` 6, and of the program itself 5. `LOAD` of a program
-  among the sources is refused, as what its load module has is not known, and so is `ENTRY`, whose first bit depends
-  on the `AMODE` of what is loaded.
-- `SET` of `READQ TS` and `READQ TD` gives storage of CICS with the data. That of `READQ TS` is gone at
-  the next `READQ TS` ("valid until the next READQ TS command"), and that of `READQ TD` at the next command for a
-  transient data queue ("retained until another transient data command is executed"), so that a program which uses it
-  then fails. `LENGTH` gets the length; it is needed with `READQ TS`, and refused with `READQ TD`, for which the API
-  reference only tells what `LENGTH` is with `INTO`. `RETRIEVE SET` is refused, as nothing says until when what it
-  addresses stays valid: not the page "RETRIEVE" of the API reference of CICS TS 3.1, 3.2, 4.1, 4.2, 5.2, 5.5, 5.6
-  and 6.x, which only say when the data of `START` is released, nor the programming guide of 3.2, 4.1, 4.2 and 5.2
-  (the PDFs SC34-6434, 6818, 6819, 7022, 7023, 7158, 7159, 7266 and 7267 of publibfp.dhe.ibm.com). Searched the web
-  with `"RETRIEVE" "SET" CICS pointer "valid until"`, `"The minimum life of a SET buffer" CICS Transaction Server`
-  and `"EXEC CICS RETRIEVE" SET pointer storage freed released "end of task" OR "syncpoint"`, among others: the
-  INTO and SET page of TXSeries 9.1 says that "the minimum life of a SET buffer varies from command to command and is
-  documented with each command", and it is not for `RETRIEVE`.
+  by writing `CANCEL` too. `NOTFND` if no `START` has the `REQID` any more. It is refused:
+  - without `REQID`, which is for `POST`;
+  - for a `START PROTECT` which is not committed yet, as the API reference only says that `CANCEL` cancels it once it
+    is;
+  - if more than one `START` has the `REQID`, which the API reference says should be unique.
+
+#### Storage and channels
+
+- `LOAD` gives a copy of what `load` of the description has for the program, and the next `LOAD` of it in the task the
+  same copy.
+  - Without `HOLD` it is released when the task ends, and with `HOLD` the next task gets it as it was then.
+  - `RELEASE` of what is not loaded is `INVREQ` with `RESP2` 6, and of the program itself 5.
+  - `LOAD` of a program among the sources is refused, as what its load module has is not known, and so is `ENTRY`, whose
+    first bit depends on the `AMODE` of what is loaded.
+- `SET` of `READQ TS` and `READQ TD` gives storage of CICS with the data. A program which uses it after it is gone
+  fails:
+  - that of `READQ TS` is gone at the next `READQ TS` ("valid until the next READQ TS command");
+  - that of `READQ TD` at the next command for a transient data queue ("retained until another transient data command is
+    executed").
+  - `LENGTH` gets the length; it is needed with `READQ TS`, and refused with `READQ TD`, for which the API reference
+    only tells what `LENGTH` is with `INTO`.
+- `RETRIEVE SET` is refused, as nothing says until when what it addresses stays valid:
+  - not the page "RETRIEVE" of the API reference of CICS TS 3.1, 3.2, 4.1, 4.2, 5.2, 5.5, 5.6 and 6.x, which only say
+    when the data of `START` is released;
+  - nor the programming guide of 3.2, 4.1, 4.2 and 5.2 (the PDFs SC34-6434, 6818, 6819, 7022, 7023, 7158, 7159, 7266 and
+    7267 of publibfp.dhe.ibm.com);
+  - nor the INTO and SET page of TXSeries 9.1, which a web search found ([search records](#search-retrieve-set)): it
+    says that "the minimum life of a SET buffer varies from command to command and is documented with each command", and
+    it is not for `RETRIEVE`.
 - `SET` of `READ` is gone at the next `READ` of the file, and after `REWRITE`, `DELETE` or `UNLOCK` of it, or after
   `SYNCPOINT` with `UPDATE` ("valid until the next READ command for the same file or until completion of a corresponding
-  REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET"); that of `READNEXT` and `READPREV`
-  at the next of these with `SET` in the browse, and after `ENDBR` or `SYNCPOINT`. `LENGTH` gets the length, and is not
-  needed.
+  REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET").
+- `SET` of `READNEXT` and `READPREV` is gone at the next of these with `SET` in the browse, and after `ENDBR` or
+  `SYNCPOINT`. `LENGTH` gets the length, and is not needed.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
-  `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
-  which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
-  A container of characters has the CCSID of its first `PUT`, `FROMCCSID` or "the CCSID of the region", and `GET` gives it in
-  `INTOCCSID` or that of the region (PUT CONTAINER dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). Which
-  CCSIDs CICS converts between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description does not
-  have, so data which would be converted is refused, and so are code pages, whose CCSIDs it does not have either. `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is
-  room for is refused, as the API reference does not say whether that is `LENGERR`.
-- What `GETMAIN` gives stays until `FREEMAIN` or the end of the task, also after the program which got it. Its length is
-  rounded up to a multiple of 16, as by CICS. Without `INITIMG` it has zeros; CICS does not say what it has. `GETMAIN`
-  for which there might not be room is refused, as the limits of the storage of CICS are not known, and so is
-  `FREEMAIN` of storage which was given back already.
-- `ADDRESS CWA` gives `CWALENG` bytes of `assign`, which are zeros at first ("initially set to binary zeros", `WRKAREA` of
-  the system initialization parameters) and are kept from one task to the next, as the CWA is there as long as CICS is.
-  `ADDRESS TWA` gives `TWALENG` bytes, which are zeros for each task ("initialized to binary zeroes", "Transaction work
-  area (TWA)"). `ADDRESS TCTUA` gives `tctua` of the description, as no page of CICS says what the TCTUA has at first; a
-  task which `START` started without `TERMID` has none, and with `TERMID` it is refused, as the description only has
-  that of the first task. A length of 0 gives "the null value, X'FF000000'" of the API reference.
+  `DFHTRANSACTION`. Those of a link level are gone after it.
+  - `LINK` passes the channel itself, so that the program which called it sees what was changed in it; `RETURN TRANSID`
+    and `START` write its containers below the command.
+  - A container of characters has the CCSID of its first `PUT`, `FROMCCSID` or "the CCSID of the region", and `GET`
+    gives it in `INTOCCSID` or that of the region (PUT CONTAINER dfhp4_putcontainerchannel, GET CONTAINER
+    dfhp4_getcontainerchannel).
+  - Which CCSIDs CICS converts between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description
+    does not have, so data which would be converted is refused, and so are code pages, whose CCSIDs it does not have
+    either.
+  - `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is room for is refused, as the API reference does not
+    say whether that is `LENGERR`.
+- What `GETMAIN` gives stays until `FREEMAIN` or the end of the task, also after the program which got it.
+  - Its length is rounded up to a multiple of 16, as by CICS. Without `INITIMG` it has zeros; CICS does not say what it
+    has.
+  - `GETMAIN` for which there might not be room is refused, as the limits of the storage of CICS are not known, and so
+    is `FREEMAIN` of storage which was given back already.
+- The work areas:
+  - `ADDRESS CWA` gives `CWALENG` bytes of `assign`, which are zeros at first ("initially set to binary zeros",
+    `WRKAREA` of the system initialization parameters) and are kept from one task to the next, as the CWA is there as
+    long as CICS is.
+  - `ADDRESS TWA` gives `TWALENG` bytes, which are zeros for each task ("initialized to binary zeroes", "Transaction
+    work area (TWA)").
+  - `ADDRESS TCTUA` gives `tctua` of the description, as no page of CICS says what the TCTUA has at first; a task which
+    `START` started without `TERMID` has none, and with `TERMID` it is refused, as the description only has that of the
+    first task.
+  - A length of 0 gives "the null value, X'FF000000'" of the API reference.
+
+#### Values and characters
+
 - `RESP2` is what the API reference has for the condition.
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC. So files are in this order, and the keys of
   `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.
@@ -212,136 +244,231 @@ no page with their operands, only the messages of its loader (CASXB) and of its 
 operands mean is from the CICS TS pages of IBM: DFHMSD (dfhp47j), DFHMDI (dfhp47g), DFHMDF (dfhp473), "Writing BMS
 macros" (dfhp3cf) and "Building the output screen" (dfhp3c3).
 
-- The source is as for the assembler: the label in column 1, then the macro and its operands up to column 71, which end at
-  a blank outside quotes; a mark in column 72 continues them in the next line, in column 16, and a text in quotes always
-  there (dfhp3cf). Doubled quotes and ampersands are one. Comments have `*` in column 1. As Micro Focus does: lower case
-  outside quotes is upper case (CASXB0032), a continuation may begin in columns 2 to 16 (CASXB0027), blank lines are
-  ignored (CASXB0033), so are `TITLE`, `EJECT`, `SPACE` and `PRINT` (CASXB0003); there is one mapset in a file, ending at
-  `DFHMSD TYPE=FINAL` (CASXB0002), which may also be on a DFHMDI (CASXB0058), and whose label may be another one (BMSCH1040W, a warning); `INITIAL` longer than `LENGTH` is cut
-  (BMSCH1083W); if DFHMSD and DFHMDI both have `CTRL`, that of DFHMDI is ignored (CASXB0049). Other macros, such as
-  `COPY`, are errors, as are the errors of the messages: no label on DFHMSD or DFHMDI, two maps or fields with one name,
-  macros in the wrong order, `POS` outside the map.
-- The symbolic map is the record of `FROM`: 12 bytes of TIOA prefix, which Micro Focus always has (CASXB0035), then for each
-  field with a label, and each of its `OCCURS`, the length (2 bytes), the attribute or flag byte, the extended attributes
-  of `DSATTS` (in the order C, P, H, V, U, M, T of Micro Focus, GUID-F62B3657), and the data of `LENGTH`, or of `PICIN`
-  and `PICOUT`. A record of another length is an error.
-- The map is placed at `LINE` and `COLUMN`, from the right edge with `JUSTIFY=RIGHT`, at the bottom with `JUSTIFY=BOTTOM`
-  (dfhp47g). Without them it is at line 1, column 1: the pages of IBM do not say so, but the BMS map editor of IBM's
-  Rational Developer writes `COLUMN=1` as the default, and z390's zCICS takes `LINE=1` and `COLUMN=1`. `JUSTIFY=LEFT` is the
-  default (dfhp332). `POS` is the place of the attribute byte in the map, the data after it; a field which goes past the
-  end of a line goes on in the next one.
-- What goes onto the screen is as dfhp3c3 has it. Without `ERASE` the screen keeps what was there; at the start of the task it
-  is erased. `ERASEAUP` makes the unprotected fields null, `FRSET` (or `CTRL=FRSET` if the command has no option of the
-  write control character) turns off the modified data tags. For each field the attribute byte of the program, unless it
-  is X'00', X'80', X'02' or X'82'; else, unless `DATAONLY`, that of `ATTRB`, or `ASKIP,NORM` without one. The data of the
-  program if its first byte is not null; else, unless `DATAONLY`, `INITIAL` or `XINIT`, with nulls up to `LENGTH`. Fields
-  without a label are only sent without `DATAONLY`. `MAPONLY` sends only the map. An attribute byte of the program is a
-  character, such as `0` for `ASKIP`, as the characters of `DFHAID`; one which is none of the 64 of a 3270 is an error.
-- The cursor: `CURSOR(n)`, from 0; `CURSOR` without a value is the first field whose length is -1 (dfhp326); else the last
-  field with `IC` in the map, else 0.
+#### The source of a mapset
+
+The source is as for the assembler:
+
+- The label is in column 1, then the macro and its operands up to column 71, which end at a blank outside quotes.
+- A mark in column 72 continues them in the next line, in column 16, and a text in quotes always there (dfhp3cf).
+- Doubled quotes and ampersands are one.
+- Comments have `*` in column 1.
+
+As Micro Focus does:
+
+- Lower case outside quotes is upper case (CASXB0032).
+- A continuation may begin in columns 2 to 16 (CASXB0027).
+- Blank lines are ignored (CASXB0033), so are `TITLE`, `EJECT`, `SPACE` and `PRINT` (CASXB0003).
+- There is one mapset in a file, ending at `DFHMSD TYPE=FINAL` (CASXB0002), which may also be on a DFHMDI (CASXB0058),
+  and whose label may be another one (BMSCH1040W, a warning).
+- `INITIAL` longer than `LENGTH` is cut (BMSCH1083W).
+- If DFHMSD and DFHMDI both have `CTRL`, that of DFHMDI is ignored (CASXB0049).
+
+Other macros, such as `COPY`, are errors, as are the errors of the messages:
+
+- no label on DFHMSD or DFHMDI;
+- two maps or fields with one name;
+- macros in the wrong order;
+- `POS` outside the map.
+
+#### The symbolic map and the place of the map
+
+- The symbolic map is the record of `FROM`: 12 bytes of TIOA prefix, which Micro Focus always has (CASXB0035), then for
+  each field with a label, and each of its `OCCURS`, the length (2 bytes), the attribute or flag byte, the extended
+  attributes of `DSATTS` (in the order C, P, H, V, U, M, T of Micro Focus, GUID-F62B3657), and the data of `LENGTH`, or
+  of `PICIN` and `PICOUT`. A record of another length is an error.
+- The map is placed at `LINE` and `COLUMN`, from the right edge with `JUSTIFY=RIGHT`, at the bottom with
+  `JUSTIFY=BOTTOM` (dfhp47g).
+  - Without them it is at line 1, column 1: the pages of IBM do not say so, but the BMS map editor of IBM's Rational
+    Developer writes `COLUMN=1` as the default, and z390's zCICS takes `LINE=1` and `COLUMN=1`.
+  - `JUSTIFY=LEFT` is the default (dfhp332).
+  - `POS` is the place of the attribute byte in the map, the data after it; a field which goes past the end of a line
+    goes on in the next one.
+
+#### What goes onto the screen
+
+What goes onto the screen is as dfhp3c3 has it.
+
+- Without `ERASE` the screen keeps what was there; at the start of the task it is erased.
+- `ERASEAUP` makes the unprotected fields null, `FRSET` (or `CTRL=FRSET` if the command has no option of the write
+  control character) turns off the modified data tags.
+- For each field the attribute byte of the program, unless it is X'00', X'80', X'02' or X'82'; else, unless `DATAONLY`,
+  that of `ATTRB`, or `ASKIP,NORM` without one.
+- The data of the program if its first byte is not null; else, unless `DATAONLY`, `INITIAL` or `XINIT`, with nulls up to
+  `LENGTH`.
+- Fields without a label are only sent without `DATAONLY`. `MAPONLY` sends only the map.
+- An attribute byte of the program is a character, such as `0` for `ASKIP`, as the characters of `DFHAID`; one which is
+  none of the 64 of a 3270 is an error.
+- The cursor: `CURSOR(n)`, from 0; `CURSOR` without a value is the first field whose length is -1 (dfhp326); else the
+  last field with `IC` in the map, else 0.
 - `INVREQ` for `FROM` with a map without fields and without `DATAONLY`, `INVMPSZ` for a map wider than the screen
   (dfhp4_sendmap).
-- `SEND MAP ACCUM` builds a logical message, whose pages go to the terminal (the disposition `TERMINAL`). The first
-  command begins it, and all its commands have `ACCUM`, else `INVREQ` (APG 5.3, "BMS logical messages"). The page size is
-  `page` of the description, PAGESIZE, 24 by 80 without it (HRMTRHCSDS08); the map needs `SIZE` (dfhp47g). Maps are placed
-  as dfhp332 has it: `JUSTIFY=FIRST` goes to a new page unless the page has only headers of overflow processing;
-  `JUSTIFY=LAST` and `BOTTOM` as low as the map fits; else `LINE`, a number at or below the start of the last map (or a
-  new page), `NEXT` the first line below all maps, `SAME` the start of the last map; then `COLUMN` from the left, or with
-  `JUSTIFY=RIGHT` from the right: a number, `NEXT` the first free column on the line, `SAME` that of the last map with the
-  same `JUSTIFY` which is no header or trailer; a map which does not fit there goes down one line at a time. A map placed
-  takes the lines above it, and the columns from the edge it is justified to through its far edge, down to the last line
-  used. A map which does not fit raises `OVERFLOW` if `HANDLE CONDITION OVERFLOW` has a label, or with `NOFLUSH` and
-  `RESP` or `NOHANDLE`, and is not sent; then room is kept for the largest trailer of the mapset (`TRAILER=YES`) unless
-  the map is a trailer, and overflow processing lasts until a map which is neither header nor trailer (dfhp331). Otherwise
-  the page goes to the terminal and the map onto a new one. A page goes onto the screen where its maps wrote, erased first
-  if a command of the message had `ERASE`; the cursor is that of `CURSOR` of the last command, else the last field with
-  `IC`, as are `FRSET` and `CTRL` (APG 5.3, "BMS logical messages"). It is shown as `page` and its number, below the
-  command which sent it. `SEND PAGE` sends the last page and ends the message (dfhp37j); `SYNCPOINT` ends it, and its last
-  page is lost (dfhp37j). `INVMPSZ` for a map wider than the page, or longer than the page while overflow is intercepted
+
+#### Logical messages
+
+`SEND MAP ACCUM` builds a logical message, whose pages go to the terminal (the disposition `TERMINAL`). The first
+command begins it, and all its commands have `ACCUM`, else `INVREQ` (APG 5.3, "BMS logical messages"). The page size is
+`page` of the description, PAGESIZE, 24 by 80 without it (HRMTRHCSDS08); the map needs `SIZE` (dfhp47g).
+
+Maps are placed as dfhp332 has it:
+
+- `JUSTIFY=FIRST` goes to a new page unless the page has only headers of overflow processing.
+- `JUSTIFY=LAST` and `BOTTOM` as low as the map fits.
+- Else `LINE`: a number at or below the start of the last map (or a new page), `NEXT` the first line below all maps,
+  `SAME` the start of the last map.
+- Then `COLUMN` from the left, or with `JUSTIFY=RIGHT` from the right: a number, `NEXT` the first free column on the
+  line, `SAME` that of the last map with the same `JUSTIFY` which is no header or trailer.
+- A map which does not fit there goes down one line at a time.
+- A map placed takes the lines above it, and the columns from the edge it is justified to through its far edge, down to
+  the last line used.
+
+A map which does not fit raises `OVERFLOW` if `HANDLE CONDITION OVERFLOW` has a label, or with `NOFLUSH` and `RESP` or
+`NOHANDLE`, and is not sent; then room is kept for the largest trailer of the mapset (`TRAILER=YES`) unless the map is a
+trailer, and overflow processing lasts until a map which is neither header nor trailer (dfhp331). Otherwise the page
+goes to the terminal and the map onto a new one.
+
+The pages:
+
+- A page goes onto the screen where its maps wrote, erased first if a command of the message had `ERASE`; the cursor is
+  that of `CURSOR` of the last command, else the last field with `IC`, as are `FRSET` and `CTRL` (APG 5.3, "BMS logical
+  messages").
+- It is shown as `page` and its number, below the command which sent it.
+- `SEND PAGE` sends the last page and ends the message (dfhp37j); `SYNCPOINT` ends it, and its last page is lost
+  (dfhp37j).
+- `INVMPSZ` for a map wider than the page, or longer than the page while overflow is intercepted (dfhp4_sendmap).
+
+#### Paging and CSPG
+
+With `PAGING` on its commands the pages of the message go into temporary storage instead (dfhp4_sendmap), and
+`SEND PAGE` completes it for CSPG (dfhp37j). The description needs `paging`.
+
+- Without `RETAIN` and `RELEASE` control comes back, said as the number of pages for CSPG, and when the task has ended
+  CSPG shows the first page if the terminal has ATI, else it waits for a request (dfhp320, dfha724).
+- `RELEASE` sends the first page at once and ends the task as `RETURN` at link level 0 would, with `TRANSID` for the
+  next input; then CSPG goes on (dfhp320).
+- `RETAIN` sends the first page at once and does what CSPG does within the task (dfhp320).
+
+CSPG takes the inputs which follow in `input`, with ENTER:
+
+- the code of `retrieve` and `n`, `+n`, `-n`, `N`, `P`, `C` (the screen cleared, the page again) or `L` retrieves a page
+  (dfha72e);
+- the code of `purge` and `A`, `B` or `C` purges the message, `A` with DFHTP4122 (dfha72c); after that a request to
+  retrieve gets DFHTP4104, no pages (dfha7p5), and one to purge or to copy DFHTP4103, "no pages are currently connected
+  to this terminal".
+
+Wrong requests get the messages DFHTP41xx of CICS TS 6.x:
+
+- A page which is not there gives DFHTP4108, and "The last valid page displayed is still the current page".
+- A retrieve function which is none of A, C, L, N, P, Q, `X` and a number gives DFHTP4110, one which begins as a number
+  but is none DFHTP4127 ("must be a number").
+- A purge function which is none of A, B, C, H and R gives DFHTP4111.
+- With `copy`, a copy to a terminal other than `terminal` of the description gives DFHTP4112, "The terminal identifier
+  termid is unknown or is not supported", as the description has one terminal.
+
+Any other input deletes the message (dfhp322): after the task CSPG ends there, and with `RETAIN` the program gets it by
+its next `RECEIVE`. With `OPERPURGE` only the request to purge deletes it (dfhp4_sendpage).
+
+- What CSPG does is shown below `CSPG`, or below `SEND PAGE RETAIN`, each input as its key and text.
+- `AUTOPAGE` and `NOAUTOPAGE` do nothing, as they are not for 3270 displays (dfhp4_sendpage).
+- `SEND PAGE` raises `INVREQ` if the disposition changed in the message, or for `TRAILER`, which a message of `SEND MAP`
+  only cannot have (dfhp4_sendpage).
+- `PURGE MESSAGE` deletes the message which is being built, with its pages in temporary storage (dfhp4_purgemessage).
+  `SYNCPOINT` ends it, as above.
+- `REQID` is the same on all commands of the message, that of the first, `**` without it, else `IGREQID`
   (dfhp4_sendmap).
-- With `PAGING` on its commands the pages of the message go into temporary storage instead (dfhp4_sendmap), and
-  `SEND PAGE` completes it for CSPG (dfhp37j). The description needs `paging`. Without `RETAIN` and `RELEASE` control
-  comes back, said as the number of pages for CSPG, and when the task has ended CSPG shows the first page if the
-  terminal has ATI, else it waits for a request (dfhp320, dfha724). `RELEASE` sends the first page at once and ends
-  the task as `RETURN` at link level 0 would, with `TRANSID` for the next input; then CSPG goes on (dfhp320). `RETAIN`
-  sends the first page at once and does what CSPG does within the task (dfhp320). CSPG takes the inputs which follow
-  in `input`: with ENTER, the code of `retrieve` and `n`, `+n`, `-n`, `N`, `P`, `C` (the screen cleared, the page
-  again) or `L` retrieves a page (dfha72e); the code of `purge` and `A`, `B` or `C` purges the message, `A` with
-  DFHTP4122 (dfha72c); after that a request to retrieve gets DFHTP4104, no pages (dfha7p5), and one to purge or to copy
-  DFHTP4103, "no pages are currently connected to this terminal". A page which is not there gives DFHTP4108, and "The
-  last valid page displayed is still the current page"; a retrieve function which is none of A, C, L, N, P, Q, `X` and a
-  number gives DFHTP4110, one which begins as a number but is none DFHTP4127 ("must be a number"); a purge function which
-  is none of A, B, C, H and R gives DFHTP4111; with `copy`, a copy to a terminal other than `terminal` of the description
-  gives DFHTP4112, "The terminal identifier termid is unknown or is not supported", as the description has one terminal
-  (the messages DFHTP41xx of CICS TS 6.x). Any other input deletes the message
-  (dfhp322): after the task CSPG ends there, and with `RETAIN` the program gets it by its next `RECEIVE`. With
-  `OPERPURGE` only the request to purge deletes it (dfhp4_sendpage). What CSPG does is shown below `CSPG`, or below
-  `SEND PAGE RETAIN`, each input as its key and text. `AUTOPAGE` and `NOAUTOPAGE` do nothing, as they are not for
-  3270 displays (dfhp4_sendpage). `SEND PAGE` raises `INVREQ` if the disposition changed in the message, or for
-  `TRAILER`, which a message of `SEND MAP` only cannot have (dfhp4_sendpage). `PURGE MESSAGE` deletes the message
-  which is being built, with its pages in temporary storage (dfhp4_purgemessage). `SYNCPOINT` ends it, as above. `REQID`
-  is the same on all commands of the message, that of the first, `**` without it, else `IGREQID` (dfhp4_sendmap).
-- Chaining, after the manuals of CICS/MVS 2.1.2 of 1991 where the pages of CICS TS are silent: CICS-Supplied
-  Transactions (SC33-0511-1, pp. 123–131) and Messages and Codes (SC33-0514-2, pp. 128–131). With ENTER, the code of
-  `chain` and a transaction, such as `C/PREC 1043`, starts that transaction at `terminal` when the task has ended, if
-  `transactions` has its program among the sources (p. 127). Output of `TERMINAL` is shown at once, and when the
-  transaction ends CSPG goes on with the level which was viewed (p. 127). A message of `PAGING` with `RELEASE` or
-  `RETAIN` is a new level of the chain; one without them is queued, and comes when all levels are terminated, by ATI or
-  at a request (pp. 127–128). A chain request at a lower level purges the levels above it (pp. 127, 129). `P/(a)b`
-  retrieves `b` of level `a`, which is `n`, `+n`, `-n`, `P`, `C`, `N` or `L` (p. 124); a level which is not there
-  gives DFHTP4107, one which begins as a number but is none DFHTP4127. `T/C` terminates the current level and those
-  above it, and the last level left is shown; `T/H` terminates the levels above the base and shows the page of the base
-  shown last; `T/B` terminates all levels, `T/A` also those queued (pp. 129–130). `T/R` terminates the routed
-  messages, of which there are none, as `ROUTE` is refused and CMSG is not there, and shows the page again (p. 130).
-  `P/Q`, and a message by its number, while a page is shown give DFHTP4116; other input while a message of `OPERPURGE`
+
+#### Chaining
+
+Chaining is after the manuals of CICS/MVS 2.1.2 of 1991 where the pages of CICS TS are silent: CICS-Supplied
+Transactions (SC33-0511-1, pp. 123–131) and Messages and Codes (SC33-0514-2, pp. 128–131).
+
+- With ENTER, the code of `chain` and a transaction, such as `C/PREC 1043`, starts that transaction at `terminal` when
+  the task has ended, if `transactions` has its program among the sources (p. 127).
+- Output of `TERMINAL` is shown at once, and when the transaction ends CSPG goes on with the level which was viewed (p.
+  127).
+- A message of `PAGING` with `RELEASE` or `RETAIN` is a new level of the chain; one without them is queued, and comes
+  when all levels are terminated, by ATI or at a request (pp. 127–128).
+- A chain request at a lower level purges the levels above it (pp. 127, 129).
+- `P/(a)b` retrieves `b` of level `a`, which is `n`, `+n`, `-n`, `P`, `C`, `N` or `L` (p. 124); a level which is not
+  there gives DFHTP4107, one which begins as a number but is none DFHTP4127.
+- Terminating levels (pp. 129–130):
+  - `T/C` terminates the current level and those above it, and the last level left is shown;
+  - `T/H` terminates the levels above the base and shows the page of the base shown last;
+  - `T/B` terminates all levels, `T/A` also those queued.
+- `T/R` terminates the routed messages, of which there are none, as `ROUTE` is refused and CMSG is not there, and shows
+  the page again (p. 130).
+- `P/Q`, and a message by its number, while a page is shown give DFHTP4116; other input while a message of `OPERPURGE`
   is there gives DFHTP4114 after the task, and DFHTP4115 within `SEND PAGE RETAIN` (the messages of CICS TS 6.x;
-  SC33-0514-2 pp. 129–130). Within `RETAIN` of a chained transaction the levels below can be retrieved, and the task
-  goes on when its level is terminated.
-- Refused: `SET`, as no page says which orders BMS writes for a page of maps. The page list and the page buffer are
-  described (dfhp32q of 5.3; HCOMCMDEVEUSET, HCOMCMDEVES019 to ES024), with the page control area after the data
-  (DFHPGAKS of the data areas of 5.4, dfhs3c0078, dfhp32h), and so are the orders and buffer addresses of the 3270 data
-  stream (dfhp3az to dfhp3b4 of 5.5, GA23-0059-07), but not where BMS sets buffer addresses, when it takes SF or SFE, what
-  it does with nulls, nor where it puts the cursor; searched also dfhp3ao, dfhp3bz, dfhp3cb, dfhs3c0084, dfhs3c0088,
-  dfhp4_sendtextmapped of 6.x, SEND MAP of TXSeries 8.2 and of CICS TX 10.1, which have no `SET`, and the 3270 Data
-  Stream Device Guide of CICS/DOS/VS (SC33-0096-2), which tells only that `ERASEAUP` gives EUA. `ASSIGN MAPLINE`,
-  `MAPCOLUMN`, `MAPHEIGHT` and `MAPWIDTH`, as no page says whether the line and column count from 0 or 1: they are
-  "the origin of the map (the position of the upper left corner)" (dfhp333 of 5.3 and 6.x), "the line on the display
-  that contains the origin of the most recently positioned map" (ASSIGN of 6.x; of 3.2, SC34-6819-03; dfhp4_assign of
-  5.3), and searched also dfhp332 of 5.4, ASSIGN of CICS TX 11.1 and HRRHCAPIAA08, which says only 完全サポート. `ACCUM` and
-  `PAGING` without the macros of the mapset, `PAGING` without `ACCUM`, as the pages read describe its pages only with
-  `ACCUM`; `RETAIN`, `RELEASE`, `OPERPURGE`, `AUTOPAGE` and `NOAUTOPAGE` for a message of `TERMINAL`, as dfhp320
-  describes them for `PAGING`; what no page says CSPG does: `N`, `P`, `C`,
-  `+n` and `-n` before a page is shown; message identifiers, which CICS makes up and only the display of `P/Q` tells,
-  and that display, in pages which no page shows (SC33-0511-1 p. 126, DFHTP4117), so also `P/Q` and `T/R` before a
-  page is shown or after all are purged; `A` and `X` of `retrieve` but `X` as input which is no request; a level which
-  is none of those above; a chain request before a page is shown, below a level of `OPERPURGE`, where "you will be asked
-  to purge them", or within `RETAIN`, where "further chaining requests are rejected", with messages which no page names
-  (p. 127); other input while the chain has levels, as p. 128 says only that "all pages on levels higher than the current
-  level are deleted", or while a message is queued; `RECEIVE`, `RETRIEVE`, `ASSIGN STARTCODE` and the TCTUA in the
-  chained transaction, as p. 127 says only that it gets the "parameters required by transaction yyyy" (searched also
-  the Application Programmer's Reference SC33-0512-1 and dfha72b of CICS TS, which could not be read); routed messages,
-  which need `ROUTE` or CMSG; a copy to the terminal itself, of which no page tells; `ROUTE`, which
-  Enterprise Developer does not support ("ROUTE コマンドはサポートされていません", HRRHCAPIAR0Q), and whose messages CICS
+  SC33-0514-2 pp. 129–130).
+- Within `RETAIN` of a chained transaction the levels below can be retrieved, and the task goes on when its level is
+  terminated.
+
+#### What BMS refuses
+
+- `SET`, as no page says which orders BMS writes for a page of maps.
+  - The page list and the page buffer are described (dfhp32q of 5.3; HCOMCMDEVEUSET, HCOMCMDEVES019 to ES024), with the
+    page control area after the data (DFHPGAKS of the data areas of 5.4, dfhs3c0078, dfhp32h), and so are the orders and
+    buffer addresses of the 3270 data stream (dfhp3az to dfhp3b4 of 5.5, GA23-0059-07).
+  - But not where BMS sets buffer addresses, when it takes SF or SFE, what it does with nulls, nor where it puts the
+    cursor.
+  - Searched also dfhp3ao, dfhp3bz, dfhp3cb, dfhs3c0084, dfhs3c0088, dfhp4_sendtextmapped of 6.x, SEND MAP of TXSeries
+    8.2 and of CICS TX 10.1, which have no `SET`, and the 3270 Data Stream Device Guide of CICS/DOS/VS (SC33-0096-2),
+    which tells only that `ERASEAUP` gives EUA.
+- `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT` and `MAPWIDTH`, as no page says whether the line and column count from 0 or
+  1.
+  - They are "the origin of the map (the position of the upper left corner)" (dfhp333 of 5.3 and 6.x), "the line on the
+    display that contains the origin of the most recently positioned map" (ASSIGN of 6.x; of 3.2, SC34-6819-03;
+    dfhp4_assign of 5.3).
+  - Searched also dfhp332 of 5.4, ASSIGN of CICS TX 11.1 and HRRHCAPIAA08, which says only 完全サポート.
+- `ACCUM` and `PAGING` without the macros of the mapset.
+- `PAGING` without `ACCUM`, as the pages read describe its pages only with `ACCUM`.
+- `RETAIN`, `RELEASE`, `OPERPURGE`, `AUTOPAGE` and `NOAUTOPAGE` for a message of `TERMINAL`, as dfhp320 describes them
+  for `PAGING`.
+- What no page says CSPG does:
+  - `N`, `P`, `C`, `+n` and `-n` before a page is shown;
+  - message identifiers, which CICS makes up and only the display of `P/Q` tells, and that display, in pages which no
+    page shows (SC33-0511-1 p. 126, DFHTP4117), so also `P/Q` and `T/R` before a page is shown or after all are purged;
+  - `A` and `X` of `retrieve` but `X` as input which is no request;
+  - a level which is none of those above;
+  - a chain request before a page is shown, below a level of `OPERPURGE`, where "you will be asked to purge them", or
+    within `RETAIN`, where "further chaining requests are rejected", with messages which no page names (p. 127);
+  - other input while the chain has levels, as p. 128 says only that "all pages on levels higher than the current level
+    are deleted", or while a message is queued;
+  - `RECEIVE`, `RETRIEVE`, `ASSIGN STARTCODE` and the TCTUA in the chained transaction, as p. 127 says only that it gets
+    the "parameters required by transaction yyyy" (searched also the Application Programmer's Reference SC33-0512-1 and
+    dfha72b of CICS TS, which could not be read);
+  - routed messages, which need `ROUTE` or CMSG;
+  - a copy to the terminal itself, of which no page tells.
+- `ROUTE`, which Enterprise Developer does not support ("ROUTE コマンドはサポートされていません", HRRHCAPIAR0Q), and whose messages CICS
   TS delivers to other terminals, while one for the terminal alone raises `RTEFAIL` (dfhp4_route), after which no page
-  says what becomes of the message; a second message of `PAGING` before CSPG showed the first; `PURGE MESSAGE`
-  without a message, of which no page says what it does; `SEND TEXT ACCUM` in a message of maps, `PRINT`, `ALTERNATE` (the
-  description has only DEFSCREEN); `SAME` without `ACCUM`, as no map is before it on its page (dfhp330); a map which
-  goes below the screen, which no page says what BMS does with without `ACCUM`, or which is longer than the page without
-  overflow intercepted;
-  `GRPNAME`, as no page found shows its symbolic map (searched dfhp473, dfhp4b00178 "Field groups", dfhp3bn); `GINIT`;
-  `DATA=BLOCK`, `FIELDS=NO`, `TERM` and `SUFFIX`; `CTRL` for printers; a map without `SIZE` whose fields have `POS`, which
-  needs it (dfhp47g) and which Micro Focus gives a size of its configuration (CASXB0046).
-- `RECEIVE MAP` of such a mapset takes the `values` of the input by the names of the data of the fields, such as `NAMEI`,
-  or `CODEI(2)` for one of `OCCURS`. A field which is protected, by `ATTRB` or on the screen, and more characters than
-  `LENGTH` are errors of the description. What came goes onto the screen, with the modified data tag on, and the fields
-  whose tag is on come as well, with what the screen has without its nulls, as a 3270 sends them (dfhp31g): those with
-  `FSET` and those typed into before. The record is null first; then of each field which came, the length of what came,
-  the flag byte, and the data, to the left with blanks or to the right with zeros as `JUSTIFY` has it, or without it
-  with zeros to the right for a field with `NUM`, else with blanks to the left (dfhp473). An empty value is a field
-  which was erased, whose flag byte is DFHBMEOF, X'80' (dfhp31j). With `CURSLOC=YES` the field with the `cursor` of the
-  input comes, with DFHBMCUR, X'02', even if nothing is in it (dfhp47g). `MAPFAIL` for `CLEAR` and the PA keys, and if no
-  field came; the record is not changed then (dfhp31o). Lower case is not changed into upper case, as the description
-  has nothing of the terminal and transaction which decide it.
+  says what becomes of the message.
+- A second message of `PAGING` before CSPG showed the first.
+- `PURGE MESSAGE` without a message, of which no page says what it does.
+- `SEND TEXT ACCUM` in a message of maps, `PRINT`, `ALTERNATE` (the description has only DEFSCREEN).
+- `SAME` without `ACCUM`, as no map is before it on its page (dfhp330).
+- A map which goes below the screen, which no page says what BMS does with without `ACCUM`, or which is longer than the
+  page without overflow intercepted.
+- `GRPNAME`, as no page found shows its symbolic map (searched dfhp473, dfhp4b00178 "Field groups", dfhp3bn).
+- `GINIT`; `DATA=BLOCK`, `FIELDS=NO`, `TERM` and `SUFFIX`; `CTRL` for printers.
+- A map without `SIZE` whose fields have `POS`, which needs it (dfhp47g) and which Micro Focus gives a size of its
+  configuration (CASXB0046).
+
+#### `RECEIVE MAP`
+
+`RECEIVE MAP` of such a mapset takes the `values` of the input by the names of the data of the fields, such as `NAMEI`,
+or `CODEI(2)` for one of `OCCURS`. A field which is protected, by `ATTRB` or on the screen, and more characters than
+`LENGTH` are errors of the description.
+
+- What came goes onto the screen, with the modified data tag on, and the fields whose tag is on come as well, with what
+  the screen has without its nulls, as a 3270 sends them (dfhp31g): those with `FSET` and those typed into before.
+- The record is null first; then of each field which came, the length of what came, the flag byte, and the data, to the
+  left with blanks or to the right with zeros as `JUSTIFY` has it, or without it with zeros to the right for a field
+  with `NUM`, else with blanks to the left (dfhp473).
+- An empty value is a field which was erased, whose flag byte is DFHBMEOF, X'80' (dfhp31j).
+- With `CURSLOC=YES` the field with the `cursor` of the input comes, with DFHBMCUR, X'02', even if nothing is in it
+  (dfhp47g).
+- `MAPFAIL` for `CLEAR` and the PA keys, and if no field came; the record is not changed then (dfhp31o).
+- Lower case is not changed into upper case, as the description has nothing of the terminal and transaction which decide
+  it.
 
 ## Enterprise Developer of Micro Focus
 
@@ -356,6 +483,9 @@ what the labels mean, so this is what the pages themselves show:
 | 構文チェック (syntax checked) | checked and then ignored. It is only on the options of supported commands (371 times), and the messages COBEC0019I, COBEC1214I and COBEC6007I say that such an option "is ignored" and "treated as comments" |
 | 構文許容 (syntax accepted) | accepted, but the command does nothing. It is only on the options of commands which are not supported (620 times), and the messages COBEC0016W, COBEC1201E, COBEC1202E and COBEC6003W say that such a command is an "Unsupported Function" abend call or does nothing |
 
+The search for a page which explains the labels, which also tried the page ID HRRHCAPIAR01, is in the [search
+records](#search-ed-labels). Nothing was compared with Enterprise Developer.
+
 What this means for the commands of Cobaltite:
 
 - Each command of the table [above](#commands) is supported by Enterprise Developer.
@@ -365,89 +495,180 @@ What this means for the commands of Cobaltite:
 - `ASSIGN ABDUMP` and `ABPROGRAM` give `x"00"`, and `USERNAME` spaces, in Enterprise Developer. Here they come from
   `assign` of the description, as for the other options of `ASSIGN`; a description for such a program should have these
   values.
-- `READ` with `TOKEN` reads for update, as "If you specify TOKEN it implies update" (READ, dfhp4_read), and a task can hold
-  several records of a file so. `REWRITE`, `DELETE` and `UNLOCK` with that `TOKEN` are for its record; one which is not in use
-  is `INVREQ` 47, and without `TOKEN` they are for the `READ UPDATE` without one (REWRITE dfhp4_rewrite, DELETE dfhp4_delete,
-  UNLOCK dfhp4_unlock). The pages only say that the value is unique; here it counts from 1. Refused: `READ UPDATE` of a record
-  which the task has read for update already, `TOKEN` of a record of another file, and `DELETE` with both `TOKEN` and `RIDFLD`,
-  of which the pages say nothing, and which Enterprise Developer only checks the syntax of (HRRHCAPIAD0F); and `UPDATE` and
-  `TOKEN` of `READNEXT` and `READPREV`, which the API reference (dfhp4_readnext) has for files accessed in RLS mode only.
-- The records of an entry-sequenced file are by their addresses, which the description has, as no page of CICS tells how they
-  are counted: "each record is identified by its relative byte address (RBA)", "After a record has been stored in an ESDS, its
-  RBA remains constant" (dfhp3mk). So `WRITE` to one is refused, as the new record would need one; Enterprise Developer fully
-  supports it (HRRHCAPIAW0X). RIDFLD needs `RBA`, or `XRBA` for an extended one (dfhp3a8); `XRBA` for another file is `INVREQ`
-  59 and `DELETE` is `INVREQ` 21 (READ dfhp4_read, DELETE dfhp4_delete). A browse starts at the first address from RIDFLD on
-  without `EQUAL`, as with relative records. Refused: `RBA` of a key-sequenced file, whose addresses "can change during the
-  transaction" (dfhp3a8) and are not in the description; `RBA` of an extended file, which "CICS treats ... as being the top half
-  of 8-byte XRBAs" (dfhp3_esds_upgrade); `GTEQ` of `READ` with `RBA`, which the API reference has for key-sequenced files; and
-  `REWRITE` with another length, as "You cannot ... alter their lengths" (dfhp3mk) does not tell the condition.
-- What `SPOOLCLOSE` keeps goes to the standard output, after the command: "In all other cases, the default disposition is
-  KEEP" (SPOOLCLOSE, dfhp4_spoolclose). The pages say that the token is "CICS-allocated" and has 8 characters, not what it holds;
-  here it counts. Refused: a report which is open at `SYNCPOINT`, `RETURN` or the end of the task, as SPOOLOPEN OUTPUT
-  (dfhp4_spoolopenoutput) says CICS deletes it then and SPOOLCLOSE that it keeps it; a second open report, as the pages do not
-  say whether that is `SPOLBUSY`; and a `CLASS` other than a letter or a digit, as they do not say which are valid. The
-  values of EIBFN are those of Appendix A of the Application Programming Reference of CICS TS for OS/390 (SC33-1688-02).
-- Documents last as long as the task. `DOCTOKEN` counts, as the pages say only that it has 16 bytes. A template takes
-  `#set`, `#echo`, `#include` (at most 32 levels, else `TEMPLATERR`) and `&NAME;`, though not inside an HTML comment; a `#set`
-  gives the value only if the program has not set the symbol, and the last `#set` of the template counts ("Embedded template
-  commands", "Using symbols in document templates", "Symbols in HTML comments", Application Programming Guide of CICS TS 5.3,
-  SC34-7403). Values from `SET` are unescaped, `+` as a space and `%XX` as that byte, and `DELIMITER` cannot be null,
-  shift-out, shift-in, a space, `+`, `:`, `=`, `%` or `\` ("Rules for specifying symbols and symbol lists"). Refused: other
-  template commands such as `#exec`; what `RETRIEVE` gives without `DATAONLY`, whose format neither the API reference of 5.3
-  (SC34-7402-00) and of TS for OS/390 (SC33-1688-02), nor the Application Programming Guide, nor the pages of Enterprise
-  Developer, nor a web search ("DOCUMENT RETRIEVE" DATAONLY format bookmarks) describes; `DOCSIZE`, `HOSTCODEPAGE`,
-  `CLNTCODEPAGE` and `CHARACTERSET`, which need conversions; a symbol list with an invalid name or a symbol without a value, as
-  the pages do not say where the offset in RESP2 of `SYMBOLERR` and `TEMPLATERR` counts from; the bookmark `TOP`; bookmarks
-  which `FROMDOC` would repeat; and `INSERT` over data holding bookmarks. EIBFN is that of the API reference of CICS TS 5.3.
-- CICS web support is that of CICS as an HTTP server, for the request in `cics.web`, which the first task gets; a task which
-  `START` started has none, so that its commands are `INVREQ` 1. Its texts are in the characters of the program, as CICS gives
-  them in the code page of LOCALCCSID, and with no conversion option "no code page conversion takes place" of the body (WEB
-  RECEIVE). What is sent goes to the standard output: `WEB response`, the status and the reason phrase, the headers which the
-  program wrote, `Content-Type` of `MEDIATYPE` and `Connection: close` of `CLOSE` unless it wrote them, and the body; with
-  `ACTION(EVENTUAL)`, the default, at the end of the task, and only the last such response. CICS adds other headers, such as
-  Date and Content-Length, which are not shown; the pages do not say which reason phrase it gives without `STATUSTEXT`, so none
-  is shown. Names of form fields and query parameters are compared without case, as the pages say, and names of headers too,
-  as RFC 7230 says. Form fields are in the query string with GET and in the body with POST, of
-  `application/x-www-form-urlencoded`; a body of another type is "The form type is unknown", `LENGERR` 153 for READ and
-  `INVREQ` 153 for STARTBROWSE, as the pages have it. The container of `WEB RECEIVE TOCONTAINER` is CHAR for "a type that
-  begins with text/ or a type that contains +xml" ("IANA media types and character sets", CICS TS 5.4) or none, of CCSID 819,
-  ISO-8859-1, and else BIT. A length which the syntax has as optional, such as `NAMELENGTH` of WRITE HTTPHEADER, is that of its
-  area, as "the translator defaults certain lengths" ("LENGTH options in CICS commands"). A chunked response without
-  `CHUNKEND` ends the task with the abend AWBP. EIBFN is that of the API reference of CICS TS 5.3 (SC34-7402-00).
-  Refused: WEB OPEN, CONVERSE and CLOSE, and `SESSTOKEN`, `URIMAP` and `REALM`, which are of CICS as an HTTP client, as there
-  is no server; the conversions of code pages (`SRVCONVERT`, `CHARACTERSET`, `CLNTCODEPAGE`, `HOSTCODEPAGE`, and a charset
-  other than ISO-8859-1 for a CHAR container); `DOCSTATUS`, as DOCDELETE and NODOCDELETE are not in the lists of CVDAs, though
-  `DOCDELETE` and `NODOCDELETE` can be written; forms of multipart/form-data, and form fields of methods other than GET and
-  POST; `INTO` without `MAXLENGTH`, which WEB RECEIVE says is `INVREQ` 16, which its conditions do not have; a second
-  response after `IMMEDIATE`, of which the pages say only "an error is returned"; trailing headers, as the pages do not say
-  which are "not allowed as a trailing header", and WEB WRITE HTTPHEADER after a response of `ACTION(EVENTUAL)`; WEB READ
-  HTTPHEADER of a header which the request has more than once; `MEDIATYPE` of WEB RECEIVE without a Content-Type; lengths
-  which are not more than zero where the pages give no condition (`NAMELENGTH` of READ HTTPHEADER, `METHODLENGTH`,
-  `QUERYSTRLEN`, those of PARSE URL); and in PARSE URL a fragment, a URL without a path, and a scheme other than HTTP and
-  HTTPS without a port. Checked: the API reference of 5.3 and of TS for OS/390, the Application Programming Guide of 5.3,
-  the pages of Enterprise Developer (tables of support only), IBM's pages "CVDAs and numeric values in numeric sequence"
-  (dfha813, 5.5), "IANA media types and character sets" (dfhtl_iana, 5.4) and "Code page conversion for CICS as an HTTP
-  server" (dfhtl_cpcserver, 5.5), and web searches ("DOCDELETE" CVDA numeric value; "text media type" WEB RECEIVE
-  TOCONTAINER).
 - `SYSID` of the commands for files, queues, `LINK`, `START` and `CANCEL` has to name the local system, which `SYSID` in
-  `cics.assign` gives, as `ASSIGN SYSID` does. Then the command is for this system: "in which case the resource to be accessed
-  is assumed to be on the local system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function
-  shipping, dfht124), and of `LINK`, "CICS ignores the name" (dfhp4_link). Another system is refused, as nothing describes it;
-  `cics.conditions` can have `SYSIDERR` for such a command.
+  `cics.assign` gives, as `ASSIGN SYSID` does.
+  - Then the command is for this system: "in which case the resource to be accessed is assumed to be on the local
+    system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function shipping, dfht124), and
+    of `LINK`, "CICS ignores the name" (dfhp4_link).
+  - Another system is refused, as nothing describes it; `cics.conditions` can have `SYSIDERR` for such a command.
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
-- Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-  `TOKEN` of `READNEXT` and `READPREV`, `SET` of `SEND MAP`, the
-  conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
-  commands such as `INQUIRE` and `SET` of resources. Of about 220 commands
-  which the pages say are supported, 79 forms are executed here. [todo.md](todo.md) has this.
+- Enterprise Developer supports many options which are refused here, and commands. Of about 220 commands which the pages
+  say are supported, 79 forms are executed here. [todo.md](todo.md) has this.
+  - Options such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`, `TOKEN` of `READNEXT` and `READPREV`,
+    `SET` of `SEND MAP`, the conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the
+    screen.
+  - Commands such as `INQUIRE` and `SET` of resources.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
 
-Searched for a page which explains the labels: the help of Enterprise Developer at docs.rocketsoftware.com and
-microfocus.com (the English pages of microfocus.com now end at a page which is not found), the pages of Enterprise
-Developer 3.0, 5.0, 8.0, 10.0 and 11.0 at amc.rocketsoftware.co.jp (3.0 has no labels; 8.0 in English has "Full" and
-"Recognized"), and the web with `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`,
-`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`, `"The READ function is supported" CICS
-Micro Focus` and `docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`. The second of these found the COBEC
-messages. Nothing was compared with Enterprise Developer.
+#### `READ` with `TOKEN`
+
+`READ` with `TOKEN` reads for update, as "If you specify TOKEN it implies update" (READ, dfhp4_read), and a task can
+hold several records of a file so.
+
+- `REWRITE`, `DELETE` and `UNLOCK` with that `TOKEN` are for its record; one which is not in use is `INVREQ` 47, and
+  without `TOKEN` they are for the `READ UPDATE` without one (REWRITE dfhp4_rewrite, DELETE dfhp4_delete, UNLOCK
+  dfhp4_unlock).
+- The pages only say that the value is unique; here it counts from 1.
+
+Refused:
+
+- of which the pages say nothing:
+  - `READ UPDATE` of a record which the task has read for update already;
+  - `TOKEN` of a record of another file;
+  - `DELETE` with both `TOKEN` and `RIDFLD`, which Enterprise Developer only checks the syntax of (HRRHCAPIAD0F);
+- `UPDATE` and `TOKEN` of `READNEXT` and `READPREV`, which the API reference (dfhp4_readnext) has for files accessed in
+  RLS mode only.
+
+#### Entry-sequenced files
+
+The records of an entry-sequenced file are by their addresses, which the description has, as no page of CICS tells how
+they are counted: "each record is identified by its relative byte address (RBA)", "After a record has been stored in an
+ESDS, its RBA remains constant" (dfhp3mk).
+
+- So `WRITE` to one is refused, as the new record would need one; Enterprise Developer fully supports it (HRRHCAPIAW0X).
+- RIDFLD needs `RBA`, or `XRBA` for an extended one (dfhp3a8); `XRBA` for another file is `INVREQ` 59 and `DELETE` is
+  `INVREQ` 21 (READ dfhp4_read, DELETE dfhp4_delete).
+- A browse starts at the first address from RIDFLD on without `EQUAL`, as with relative records.
+
+Refused:
+
+- `RBA` of a key-sequenced file, whose addresses "can change during the transaction" (dfhp3a8) and are not in the
+  description;
+- `RBA` of an extended file, which "CICS treats ... as being the top half of 8-byte XRBAs" (dfhp3_esds_upgrade);
+- `GTEQ` of `READ` with `RBA`, which the API reference has for key-sequenced files;
+- `REWRITE` with another length, as "You cannot ... alter their lengths" (dfhp3mk) does not tell the condition.
+
+#### Spool reports
+
+What `SPOOLCLOSE` keeps goes to the standard output, after the command: "In all other cases, the default disposition is
+KEEP" (SPOOLCLOSE, dfhp4_spoolclose). The pages say that the token is "CICS-allocated" and has 8 characters, not what it
+holds; here it counts. The values of EIBFN are those of Appendix A of the Application Programming Reference of CICS TS
+for OS/390 (SC33-1688-02).
+
+Refused:
+
+- a report which is open at `SYNCPOINT`, `RETURN` or the end of the task, as SPOOLOPEN OUTPUT (dfhp4_spoolopenoutput)
+  says CICS deletes it then and SPOOLCLOSE that it keeps it;
+- a second open report, as the pages do not say whether that is `SPOLBUSY`;
+- a `CLASS` other than a letter or a digit, as they do not say which are valid.
+
+#### Documents
+
+Documents last as long as the task. `DOCTOKEN` counts, as the pages say only that it has 16 bytes. EIBFN is that of the
+API reference of CICS TS 5.3.
+
+- A template takes `#set`, `#echo`, `#include` (at most 32 levels, else `TEMPLATERR`) and `&NAME;`, though not inside an
+  HTML comment; a `#set` gives the value only if the program has not set the symbol, and the last `#set` of the template
+  counts ("Embedded template commands", "Using symbols in document templates", "Symbols in HTML comments", Application
+  Programming Guide of CICS TS 5.3, SC34-7403).
+- Values from `SET` are unescaped, `+` as a space and `%XX` as that byte, and `DELIMITER` cannot be null, shift-out,
+  shift-in, a space, `+`, `:`, `=`, `%` or `\` ("Rules for specifying symbols and symbol lists").
+
+Refused:
+
+- other template commands such as `#exec`;
+- what `RETRIEVE` gives without `DATAONLY`, whose format neither the API reference of 5.3 (SC34-7402-00) and of TS for
+  OS/390 (SC33-1688-02), nor the Application Programming Guide, nor the pages of Enterprise Developer, nor a web search
+  ("DOCUMENT RETRIEVE" DATAONLY format bookmarks) describes;
+- `DOCSIZE`, `HOSTCODEPAGE`, `CLNTCODEPAGE` and `CHARACTERSET`, which need conversions;
+- a symbol list with an invalid name or a symbol without a value, as the pages do not say where the offset in RESP2 of
+  `SYMBOLERR` and `TEMPLATERR` counts from;
+- the bookmark `TOP`;
+- bookmarks which `FROMDOC` would repeat;
+- `INSERT` over data holding bookmarks.
+
+#### CICS web support
+
+CICS web support is that of CICS as an HTTP server, for the request in `cics.web`, which the first task gets; a task
+which `START` started has none, so that its commands are `INVREQ` 1. EIBFN is that of the API reference of CICS TS 5.3
+(SC34-7402-00).
+
+The request:
+
+- Its texts are in the characters of the program, as CICS gives them in the code page of LOCALCCSID, and with no
+  conversion option "no code page conversion takes place" of the body (WEB RECEIVE).
+- Names of form fields and query parameters are compared without case, as the pages say, and names of headers too, as
+  RFC 7230 says.
+- Form fields are in the query string with GET and in the body with POST, of `application/x-www-form-urlencoded`; a body
+  of another type is "The form type is unknown", `LENGERR` 153 for READ and `INVREQ` 153 for STARTBROWSE, as the pages
+  have it.
+- The container of `WEB RECEIVE TOCONTAINER` is CHAR for "a type that begins with text/ or a type that contains +xml"
+  ("IANA media types and character sets", CICS TS 5.4) or none, of CCSID 819, ISO-8859-1, and else BIT.
+- A length which the syntax has as optional, such as `NAMELENGTH` of WRITE HTTPHEADER, is that of its area, as "the
+  translator defaults certain lengths" ("LENGTH options in CICS commands").
+
+What is sent goes to the standard output, with `ACTION(EVENTUAL)`, the default, at the end of the task, and only the
+last such response:
+
+- `WEB response`, the status and the reason phrase;
+- the headers which the program wrote;
+- `Content-Type` of `MEDIATYPE` and `Connection: close` of `CLOSE` unless it wrote them;
+- and the body.
+
+CICS adds other headers, such as Date and Content-Length, which are not shown; the pages do not say which reason phrase
+it gives without `STATUSTEXT`, so none is shown. A chunked response without `CHUNKEND` ends the task with the abend
+AWBP.
+
+Refused:
+
+- WEB OPEN, CONVERSE and CLOSE, and `SESSTOKEN`, `URIMAP` and `REALM`, which are of CICS as an HTTP client, as there is
+  no server;
+- the conversions of code pages (`SRVCONVERT`, `CHARACTERSET`, `CLNTCODEPAGE`, `HOSTCODEPAGE`, and a charset other than
+  ISO-8859-1 for a CHAR container);
+- `DOCSTATUS`, as DOCDELETE and NODOCDELETE are not in the lists of CVDAs, though `DOCDELETE` and `NODOCDELETE` can be
+  written;
+- forms of multipart/form-data, and form fields of methods other than GET and POST;
+- `INTO` without `MAXLENGTH`, which WEB RECEIVE says is `INVREQ` 16, which its conditions do not have;
+- a second response after `IMMEDIATE`, of which the pages say only "an error is returned";
+- trailing headers, as the pages do not say which are "not allowed as a trailing header", and WEB WRITE HTTPHEADER after
+  a response of `ACTION(EVENTUAL)`;
+- WEB READ HTTPHEADER of a header which the request has more than once;
+- `MEDIATYPE` of WEB RECEIVE without a Content-Type;
+- lengths which are not more than zero where the pages give no condition (`NAMELENGTH` of READ HTTPHEADER,
+  `METHODLENGTH`, `QUERYSTRLEN`, those of PARSE URL);
+- in PARSE URL a fragment, a URL without a path, and a scheme other than HTTP and HTTPS without a port.
+
+Checked:
+
+- the API reference of 5.3 and of TS for OS/390;
+- the Application Programming Guide of 5.3;
+- the pages of Enterprise Developer (tables of support only);
+- IBM's pages "CVDAs and numeric values in numeric sequence" (dfha813, 5.5), "IANA media types and character sets"
+  (dfhtl_iana, 5.4) and "Code page conversion for CICS as an HTTP server" (dfhtl_cpcserver, 5.5);
+- web searches ("DOCDELETE" CVDA numeric value; "text media type" WEB RECEIVE TOCONTAINER).
+
+## Search records
+
+<a id="search-retrieve-set"></a>
+#### Until when `RETRIEVE SET` is valid
+
+For [`RETRIEVE SET`](#storage-and-channels), searched the web with `"RETRIEVE" "SET" CICS pointer "valid until"`,
+`"The minimum life of a SET buffer" CICS Transaction Server` and
+`"EXEC CICS RETRIEVE" SET pointer storage freed released "end of task" OR "syncpoint"`, among others. They found the
+INTO and SET page of TXSeries 9.1, which is not for `RETRIEVE`.
+
+<a id="search-ed-labels"></a>
+#### The labels of Enterprise Developer
+
+Searched for a page which explains the labels:
+
+- the help of Enterprise Developer at docs.rocketsoftware.com and microfocus.com (the English pages of microfocus.com
+  now end at a page which is not found);
+- the pages of Enterprise Developer 3.0, 5.0, 8.0, 10.0 and 11.0 at amc.rocketsoftware.co.jp (3.0 has no labels; 8.0 in
+  English has "Full" and "Recognized");
+- the web with `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`,
+  `Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`,
+  `"The READ function is supported" CICS Micro Focus` and
+  `docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`. The second of these found the COBEC messages.
