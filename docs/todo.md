@@ -48,11 +48,14 @@ From a comparison with their own tools (C), to look at:
   3. Done: slimmer leaves; a `Tree`, one for each token, is 80 B, not 96: the parent in a `Cell`, not a
      `RefCell`, and the place among the children an `i32` beside the two flags. Peak heap 564.5 MB → 537.4 MB
      (RSS 625.0 MB → 598.5 MB). Golden full passed (tests `tree_is_small`, `parent_and_place`).
-
-  After all four: peak heap 717.3 MB → 537.4 MB (−25%), RSS 775.6 MB → 598.5 MB, about 0.93 KB a word. Still open,
-  if more is wanted: the tokens of the lines, split and joined (`subtoken`, `from_parts`), the largest part left.
   4. Done: `shrink_to_fit` of the children of a node at `up()`, and exact capacities in `read_all` (the `Vec`
      of the source gives back its spare room). Peak heap 656.6 MB → 633.8 MB (RSS 709.9 MB → 688.4 MB).
+
+  After all four: peak heap 717.3 MB → 537.4 MB (−25%), RSS 775.6 MB → 598.5 MB, about 0.93 KB a word.
+
+  Next, first: measure the peak on a program of real size, the size of the programs of the project of the
+  feedback, not 200 copies of one copybook. Go on only if that does not fit. The largest part left then is the
+  tokens of the lines, split and joined (`subtoken`, `from_parts`).
 
   The time of 3 to 17 s, over 120 s for 443 KB, was from `EXEC` statements without `END-EXEC`: fixed, now linear
   (see compatibility.md).
