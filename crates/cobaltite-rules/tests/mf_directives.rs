@@ -2,7 +2,7 @@
 //! manual, as `cobaltite check --dialect MF --directives` took it on 2026-12-19: its bare form, its NO form,
 //! a value which its page names and every value which a list of its parameters names. Each line is a
 //! directive and the ID of its page: whether it is refused whole (all but its NO form), partly (some values or its NO form),
-//! or accepted, with the forms which are refused and those which are accepted. A refused form has a reason;
+//! or accepted, with the forms which are refused and those which are accepted. Every refused form has a reason;
 //! what the reasons are is in the tests of `options.rs` and in compatibility.md ("Options in the source").
 
 use cobaltite_rules::options::{Line, Place, Settings};
@@ -25,7 +25,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR13", "ADDSYN", Accepted, &[], &[r#"ADDSYN"STOP" = "HALT""#]),
     ("HRCDRHCDIR14", "ALIGN", Accepted, &[], &["ALIGN", r#"ALIGN"8 OPT""#, r#"ALIGN"OPT""#]),
     ("HRCDRHCDIR15", "ALPHASTART", Partly, &["ALPHASTART"], &[r#"ALPHASTART"1""#, r#"ALPHASTART"0""#]),
-    ("HRCDRHCDIR16", "ALTER", Partly, &["NOALTER"], &["ALTER"]),
+    ("HRCDRHCDIR16", "ALTER", Accepted, &[], &["ALTER", "NOALTER"]),
     ("HRCDRHCDIR17", "ANIM", Accepted, &[], &["ANIM", "NOANIM"]),
     ("HRCDRHCDIR18", "ANS85", Partly, &["NOANS85", r#"ANS85"SYNTAX""#], &["ANS85"]),
     ("HRCDRHCDIR19", "APOST", Accepted, &[], &["APOST"]),
@@ -38,11 +38,11 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR1I", "BOUNDOPT", Accepted, &[], &["BOUNDOPT", "NOBOUNDOPT"]),
     ("HRCDRHCDIR1J", "BRIEF", Accepted, &[], &["BRIEF", "NOBRIEF"]),
     ("HRCDRHCDIR1K", "BS2000", Whole, &["BS2000"], &["NOBS2000"]),
-    ("HRCDRHCDIR1L", "BWZSTAR", Partly, &["NOBWZSTAR"], &["BWZSTAR"]),
+    ("HRCDRHCDIR1L", "BWZSTAR", Accepted, &[], &["BWZSTAR", "NOBWZSTAR"]),
     ("HRCDRHCDIR1M", "CALL-RECOVERY", Whole, &["CALL-RECOVERY", r#"CALL-RECOVERY"1""#, r#"CALL-RECOVERY"2""#], &["NOCALL-RECOVERY"]),
     ("HRCDRHCDIR1N", "CALLFH", Partly, &[r#"CALLFH"ACUFH""#, r#"CALLFH"FHREDIR""#, r#"CALLFH"USERFH""#], &["CALLFH", r#"CALLFH"EXTFH""#]),
     ("HRCDRHCDIR1P", "CALLSORT", Partly, &["CALLSORT"], &[r#"CALLSORT"EXTSM""#]),
-    ("HRCDRHCDIR1Q", "CANCELLBR", Partly, &["NOCANCELLBR"], &["CANCELLBR"]),
+    ("HRCDRHCDIR1Q", "CANCELLBR", Accepted, &[], &["CANCELLBR", "NOCANCELLBR"]),
     ("HRCDRHCDIR1R", "CASE", Accepted, &[], &["CASE", "NOCASE"]),
     ("HRCDRHCDIR1S", "CHANGE-MESSAGE", Accepted, &[], &["CHANGE-MESSAGE", r#"CHANGE-MESSAGE"1 W""#, r#"CHANGE-MESSAGE"S""#, r#"CHANGE-MESSAGE"E""#, r#"CHANGE-MESSAGE"W""#, r#"CHANGE-MESSAGE"I""#, r#"CHANGE-MESSAGE"N""#, r#"CHANGE-MESSAGE"R""#]),
     ("HRCDRHCDIR1T", "CHARSET", Accepted, &[], &[r#"CHARSET"ASCII""#]),
@@ -50,13 +50,13 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR1V", "CHECKNUM", Accepted, &[], &["CHECKNUM", "NOCHECKNUM"]),
     ("HRCDRHCDIR1W", "COBFSTATCONV", Whole, &["COBFSTATCONV"], &["NOCOBFSTATCONV"]),
     ("HRCDRHCDIR1X", "COBIDY", Accepted, &[], &["COBIDY", "NOCOBIDY", r#"COBIDY"IDY""#]),
-    ("HRCDRHCDIR1Y", "COBOLDIR", Partly, &["NOCOBOLDIR"], &["COBOLDIR"]),
+    ("HRCDRHCDIR1Y", "COBOLDIR", Accepted, &[], &["COBOLDIR", "NOCOBOLDIR"]),
     ("HRCDRHCDIR1Z", "COMP", Partly, &["COMP", r#"COMP"DISPLAY""#, r#"COMP"PACKED""#, r#"COMP"UNPACKED""#], &["NOCOMP", r#"COMP"BINARY""#]),
     ("HRCDRHCDIR20", "COMP-5", Accepted, &[], &[r#"COMP-5"2""#, r#"COMP-5"1""#]),
     ("HRCDRHCDIR21", "COMP-6", Accepted, &[], &[r#"COMP-6"2""#, r#"COMP-6"1""#, r#"COMP-6"3""#]),
     ("HRCDRHCDIR23", "CONFIRM", Accepted, &[], &["CONFIRM", "NOCONFIRM"]),
     ("HRCDRHCDIR24", "CONSTANT", Accepted, &[], &["CONSTANT C1 (1)"]),
-    ("HRCDRHCDIR26", "CONVSPACE", Partly, &["NOCONVSPACE"], &["CONVSPACE"]),
+    ("HRCDRHCDIR26", "CONVSPACE", Accepted, &[], &["CONVSPACE", "NOCONVSPACE"]),
     ("HRCDRHCDIR27", "COPYEXT", Accepted, &[], &[r#"COPYEXT"cbl,CPY""#]),
     ("HRCDRHCDIR28", "COPYLBR", Accepted, &[], &["COPYLBR", "NOCOPYLBR"]),
     ("HRCDRHCDIR29", "COPYLIST", Accepted, &[], &["COPYLIST", "NOCOPYLIST"]),
@@ -73,7 +73,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR2K", "DE-EDIT", Partly, &["DE-EDIT", r#"DE-EDIT"3""#, r#"DE-EDIT"1""#], &[r#"DE-EDIT"2""#]),
     ("HRCDRHCDIR2L", "DEFAULTBYTE", Accepted, &[], &[r#"DEFAULTBYTE"32""#, r#"DEFAULTBYTE"33""#]),
     ("HRCDRHCDIR2M", "DEFAULTCALLS", Whole, &["DEFAULTCALLS", r#"DEFAULTCALLS"1""#, r#"DEFAULTCALLS"2""#], &["NODEFAULTCALLS"]),
-    ("HRCDRHCDIR2N", "DETECT-LOCK", Partly, &["NODETECT-LOCK"], &["DETECT-LOCK"]),
+    ("HRCDRHCDIR2N", "DETECT-LOCK", Accepted, &[], &["DETECT-LOCK", "NODETECT-LOCK"]),
     ("HRCDRHCDIR2O", "DG", Whole, &["DG"], &["NODG"]),
     ("HRCDRHCDIR2P", "DIALECT", Accepted, &[], &[r#"DIALECT"MF""#]),
     ("HRCDRHCDIR2S", "DIRECTIVES-IN-COMMENTS", Whole, &["DIRECTIVES-IN-COMMENTS"], &["NODIRECTIVES-IN-COMMENTS"]),
@@ -108,7 +108,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR3R", "INT", Accepted, &[], &["INT"]),
     ("HRCDRHCDIR3S", "INTDATE", Accepted, &[], &[r#"INTDATE"ANSI""#, r#"INTDATE"LILIAN""#]),
     ("HRCDRHCDIR3T", "INTLEVEL", Accepted, &[], &["INTLEVEL"]),
-    ("HRCDRHCDIR3U", "IOCONV", Partly, &["NOIOCONV"], &["IOCONV"]),
+    ("HRCDRHCDIR3U", "IOCONV", Accepted, &[], &["IOCONV", "NOIOCONV"]),
     ("HRCDRHCDIR3V", "ISO2002", Whole, &["ISO2002", r#"ISO2002"1""#, r#"ISO2002"2""#], &["NOISO2002"]),
     ("HRCDRHCDIR3W", "IXNLSKEY", Whole, &["IXNLSKEY"], &["NOIXNLSKEY"]),
     ("HRCDRHCDIR3X", "IXNUMKEY", Whole, &["IXNUMKEY"], &["NOIXNUMKEY"]),
@@ -154,8 +154,8 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR58", "PRINT-EXT", Accepted, &[], &["NOPRINT-EXT", r#"PRINT-EXT"LST""#]),
     ("HRCDRHCDIR59", "PROFILE", Accepted, &[], &["PROFILE", "NOPROFILE"]),
     ("HRCDRHCDIR5A", "PROTECT-LINKAGE", Whole, &["PROTECT-LINKAGE"], &["NOPROTECT-LINKAGE"]),
-    ("HRCDRHCDIR5B", "QUAL", Partly, &["NOQUAL"], &["QUAL"]),
-    ("HRCDRHCDIR5C", "QUALPROC", Partly, &["NOQUALPROC"], &["QUALPROC"]),
+    ("HRCDRHCDIR5B", "QUAL", Accepted, &[], &["QUAL", "NOQUAL"]),
+    ("HRCDRHCDIR5C", "QUALPROC", Accepted, &[], &["QUALPROC", "NOQUALPROC"]),
     ("HRCDRHCDIR5D", "QUERY", Accepted, &[], &["QUERY", "NOQUERY"]),
     ("HRCDRHCDIR5E", "QUOTE", Accepted, &[], &["QUOTE"]),
     ("HRCDRHCDIR5F", "RAWLIST", Accepted, &[], &["RAWLIST", "NORAWLIST"]),
@@ -169,7 +169,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR5N", "REPOSITORY", Accepted, &[], &["REPOSITORY", r#"REPOSITORY"UPDATE OFF CHECKING OFF""#, r#"REPOSITORY"CHECKING""#, r#"REPOSITORY"UPDATE ON""#, r#"REPOSITORY"UPDATE OFF""#, r#"REPOSITORY"CHECKING ON""#, r#"REPOSITORY"CHECKING OFF""#]),
     ("HRCDRHCDIR5O", "RESEQ", Accepted, &[], &["RESEQ", "NORESEQ"]),
     ("HRCDRHCDIR5P", "RETRYLOCK", Accepted, &[], &["RETRYLOCK", "NORETRYLOCK"]),
-    ("HRCDRHCDIR5Q", "REWRITE-LS", Partly, &["NOREWRITE-LS"], &["REWRITE-LS"]),
+    ("HRCDRHCDIR5Q", "REWRITE-LS", Accepted, &[], &["REWRITE-LS", "NOREWRITE-LS"]),
     ("HRCDRHCDIR5R", "RM", Partly, &[r#"RM"BEEP""#], &["RM", "NORM", r#"RM"ANSI""#]),
     ("HRCDRHCDIR5S", "RTNCODE-SIZE", Accepted, &[], &[r#"RTNCODE-SIZE"4""#, r#"RTNCODE-SIZE"2""#]),
     ("HRCDRHCDIR5T", "RWHARDPAGE", Whole, &["RWHARDPAGE"], &["NORWHARDPAGE"]),
@@ -189,7 +189,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR6U", "SUPFF", Accepted, &[], &["SUPFF", "NOSUPFF"]),
     ("HRCDRHCDIR6V", "SWITCH-TYPE", Partly, &[r#"SWITCH-TYPE"2""#, r#"SWITCH-TYPE"3""#], &[r#"SWITCH-TYPE"1""#]),
     ("HRCDRHCDIR6W", "SYMBSTART", Partly, &["SYMBSTART", r#"SYMBSTART"0""#], &[r#"SYMBSTART"1""#]),
-    ("HRCDRHCDIR6Y", "TERMPAGE", Partly, &["NOTERMPAGE"], &["TERMPAGE"]),
+    ("HRCDRHCDIR6Y", "TERMPAGE", Accepted, &[], &["TERMPAGE", "NOTERMPAGE"]),
     ("HRCDRHCDIR6Z", "TESTCOVER", Accepted, &[], &["TESTCOVER", "NOTESTCOVER"]),
     ("HRCDRHCDIR70", "TIME", Accepted, &[], &["TIME", "NOTIME"]),
     ("HRCDRHCDIR71", "TRACE", Accepted, &[], &["TRACE", "NOTRACE"]),
@@ -304,14 +304,6 @@ const NOT_VALUES: &[&str] = &[
     "ARITHMETIC", "ASSIGN", "CHARSET", "COMP-5", "COMP-6", "CONSTANT", "COPYEXT", "CURRENCY-SIGN", "DATACOMPRESS", "DEFAULTBYTE", "DIALECT", r#"FDCLEAR"0""#, "FILETYPE", "FLAG", "FLAGAS", "FLAGSTD", "FOLD-CALL-NAME", "INTDATE", "KEYCOMPRESS", "NATIVE", "OOCTRL", "OSEXT", "PERFORM-TYPE", r#"PERFORM-TYPE"PERFORM""#, "PRINT-EXT", "RECMODE", "REPORT-LINE", "RTNCODE-SIZE", r#"RTNCODE-SIZE"8""#, "SEQUENTIAL", "SIGN", "STICKY-LINKAGE", "SWITCH-TYPE", "NOSWITCH-TYPE", r#"TRUNC"BINARY""#, "SYSPUNCH", "PROTOTYPE", r#"MFSYNC"1""#, "NSYMBOL", r#"NSYMBOL"DISPLAY-1""#, "UNICODE", r#"UNICODE"UTF-16""#, "FP-ROUNDING", "REMAINDER", "TRUNCCALLNAME", "TRUNCCOPY", r#"TRUNCCOPY"1""#, "AMODE", "DATA", "TRUNCINC", "SOURCETABSTOP",
 ];
 
-/// Forms which the syntax diagrams of their pages allow, but which are refused without a reason, as no
-/// rule here does them: the NO forms of directives whose default is on, COMP without a value (HRCDRHCDIR1Z)
-/// and SWITCH-TYPE"2", the switches of ISO 2002 shared by the run unit (HRCDRHCDIR6V). They are open in todo.md.
-#[rustfmt::skip]
-const WITHOUT_REASON: &[&str] = &[
-    "NOALTER", "NOBWZSTAR", "NOCANCELLBR", "NOCHECKDIV", "NOCOBOLDIR", "COMP", "NOCONVSPACE", "NOCSI", "NODETECT-LOCK", "NOFASTSORT", "NOIOCONV", "NOKEYCHECK", "NOPARAMCOUNTCHECK", "NOQUAL", "NOQUALPROC", "NOREWRITE-LS", "NOTERMPAGE", "NOFCD3", "NOPRESERVECASE", "NOCANCEL", r#"SWITCH-TYPE"2""#,
-];
-
 fn apply(form: &str) -> Vec<String> {
     Settings::new(Rules::of(Dialect::MicroFocus)).apply(&Line::Set(form.into()), Place::Outside)
 }
@@ -320,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [73, 47, 157]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [73, 36, 168]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");
@@ -328,19 +320,11 @@ fn each_directive_of_the_list() {
             let all = apply(form);
             let with_reason = all.len() == 1 && all[0].starts_with(&format!("not supported: the option {form}, "));
             let other = all.len() == 1 && all[0].starts_with(&format!("not supported: {form} "));
-            let without = all == [format!("not supported: the option {form}")] && WITHOUT_REASON.contains(form);
-            assert!(with_reason || other || without, "{name} ({page}): {form}: {all:?}");
+            assert!(with_reason || other, "{name} ({page}): {form}: {all:?}");
         }
         for form in accepted {
             assert_eq!(apply(form), [""; 0], "{name} ({page}): {form}");
         }
-    }
-}
-
-#[test]
-fn refused_without_a_reason() {
-    for form in WITHOUT_REASON {
-        assert_eq!(apply(form), [format!("not supported: the option {form}")], "{form}");
     }
 }
 

@@ -766,3 +766,18 @@ fn assign_to_dynamic() {
     rules.platform = Some(cobaltite_semantics::Platform::Unix);
     common::with_rules(rules, || check_groups_by("mf-dynamic", &[group], &[], Dialect::MicroFocus));
 }
+
+/// SWITCH-TYPE"1" (HRCDRHCDIR6V): each program has its own switches, which the class `CobolSwitches` of all programs
+/// is not. So SET of a switch is refused where the run has more than one program; one program alone is as before.
+#[test]
+fn switches_of_each_program() {
+    let set = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SW1.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+               SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.\nPROCEDURE DIVISION.\nSET S1 TO ON\n\
+               IF S1-ON DISPLAY 'ON' END-IF\nCALL 'SW2'\nSTOP RUN.\n";
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SW2.\nPROCEDURE DIVISION.\nEXIT PROGRAM.\n";
+    let errors = translated_together(&[set.to_string(), other.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let expected = "not supported in Java: SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program";
+    assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+    let alone = set.replace("CALL 'SW2'\n", "");
+    check_groups_by("mf-own-switches", &[vec![alone]], &[], Dialect::MicroFocus);
+}

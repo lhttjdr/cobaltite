@@ -293,3 +293,28 @@ fn the_libraries_are_those_which_the_runtime_needs() {
     assert_eq!((given, given_frameworks, others), (needed, frameworks, Vec::new()), "cobaltite_cli::link::LIBRARIES and FRAMEWORKS are not what rustc tells: {told}");
 }
 
+/// SWITCH-TYPE"1" of Micro Focus (HRCDRHCDIR6V): each program has its own switches, which the switches of the run
+/// are not, so SET of a switch is refused where there is more than one program.
+#[test]
+fn switches_of_each_program_are_not_supported() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("switches-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("switches.cbl");
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. SW1.", "ENVIRONMENT DIVISION.", "CONFIGURATION SECTION.",
+        "SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.", "PROCEDURE DIVISION.", "    SET S1 TO ON", "    CALL \"SW2\"",
+        "    STOP RUN.", "END PROGRAM SW1.", "IDENTIFICATION DIVISION.", "PROGRAM-ID. SW2.", "PROCEDURE DIVISION.",
+        "    EXIT PROGRAM.", "END PROGRAM SW2."];
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let program = work.join("switches");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
+    let errors = String::from_utf8_lossy(&o.stderr);
+    let expected = "not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE\"1\" of Micro Focus) and the run has more than one program";
+    assert!(errors.contains(expected), "{errors}");
+    assert!(!program.exists());
+    fs::remove_dir_all(&work).unwrap();
+}
