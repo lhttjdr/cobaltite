@@ -1,0 +1,14 @@
+id: HRLHLHPDZ118IMG
+page: HRLHLHPDF101 翻訳群, function-definition, as the English pages of Visual COBOL 11.0 and 12.0 draw it (_cdi6HjLoEw9PYM6Cg2uvA)
+versions: 11.0 12.0
+place: source
+template: {}
+icons: ISO2002 MF | the line of icons before "Where function-definition is" on the 12.0 page, ROCKET and ISO 2002, which takes the place of the box of the whole format of 11.0 in Japanese
+note: 12.0 (and the English pages of 11.0) does not underline AS, where the other formats of the page and 11.0 underline it, so it is taken as required.
+---
+[ { <MF: ID> | IDENTIFICATION } DIVISION "." ]
+FUNCTION-ID "." user-function-name-1 [ AS literal-1 ] "."
+[ environment-division ]
+[ data-division ]
+[ procedure-division ]
+END FUNCTION user-function-name-1 "."

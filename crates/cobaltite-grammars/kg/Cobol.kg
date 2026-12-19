@@ -600,6 +600,9 @@ def methodIdParagraph =
       # same image in all, is the page of the native method header, without the managed syntax of
       # those versions.
       | %only(MF>=16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) SYNC                       # [MF managed COBOL] HRLHLHPDFX06
+      # [MF] ASYNC, ASYNC-VALUE and ASYNC-VOID, boxed NET: new in the English pages of 11.0 and 12.0
+      # (GUID-AFDE1C5D), level 24.
+      | %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) ('ASYNC-VALUE' | 'ASYNC-VOID' | 'ASYNC')
       | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
       # [MF] CUSTOM-ATTRIBUTE IS of 3.0 and 4.0 (lrpdf109); 5.0 to 11.0 have the attribute clause in its
       # place, which is ATTRIBUTE alone (GUID-AFDE1C5D, GUID-88EDFF44).
@@ -3250,7 +3253,10 @@ def constantValueClause =
     
     [ # MF
       # [MF] OR after EXCLUSIVE is not underlined, so it can be left out (GUID-B76959B4).
-      ( (AND | OR | %only(MF RM) (EXCLUSIVE [OR]) | %except(MF) '&' | '+' | '-' | %only(RM) ('*' ++ '*') | '*' | '/')
+      # [MF] ** and the bitwise operators B-AND, B-OR, B-XOR and B-NOT: new in the English pages of 11.0
+      # and 12.0 (GUID-B76959B4), level 24.
+      ( (AND | OR | %only(MF RM) (EXCLUSIVE [OR]) | %except(MF) '&' | '+' | '-' | %only(RM MF>=24) ('*' ++ '*') | '*' | '/'
+        | %only(MF>=24) (B-AND | B-OR | B-XOR | 'B-NOT'))
         [%only(MF RM) NOT]
         ( NEXT
         | START  [OF] dataName
@@ -3785,7 +3791,9 @@ def usageOperand =
     | %only(FUJITSU) OBJECT (%not REFERENCE) className
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) OBJECT                                # *.NET *JVM
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) PACKED-DECIMAL                        # *ANSI85
-    | %except(ISO<2002 FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) POINTER              # *VSC2 *MF
+    # [MF] POINTER TO typedef-name, TO boxed ROCKET: new in the English pages of 11.0 and 12.0
+    # (GUID-2A637728), level 24.
+    | %except(ISO<2002 FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) POINTER [%only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) TO typedefName]   # *VSC2 *MF
     | %only(IBM>=6.3 MF>=22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'POINTER-32'                          # IBM
     | %only(IBM>=6.3 MF>=21 GC FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'UTF-8'                            # IBM
     # Micro Focus: not in USAGE (HRLHLHPDF40Q), but in its examples of JSON GENERATE.
@@ -7171,6 +7179,9 @@ private def setOther =
         | %only(MF>=16) 'METHOD' managedExpression       # [MF managed COBOL] from level 16, as methodGroup of managedExpression
         | anonymousMethod                      # [MF managed COBOL]
         | concatenation                        # [MF managed COBOL]
+        # [MF] Format 20 with conditional-expression-1, setting a CONDITION-VALUE item: new in the English
+        # pages of 11.0 and 12.0 (GUID-7E83ECBD), level 24.
+        | %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM) conditionValue: ((%at (identifier relop)) condition)
         # [MF managed COBOL] 23 & " is a number" is a literal (GUID-03C3FE69).
         | (%not creationStart) name (%not ('(' | IN | OF | moreArithmeticOp | memberStart | %only(MF) '&'))   # Otherwise it has to be an identifier.
         | identifier (%not moreArithmeticOp)

@@ -1,0 +1,94 @@
+id: GUID-A39F9673-A55C-4072-9436-7756E53215BA
+page: HRLHLHDPF602 手続き部の見出し, format 3, as the English pages of Visual COBOL 11.0 and 12.0 draw it (nAvcVc2Zj5NoLBO1rRkdHg)
+versions: 11.0 12.0
+place: procedure-division
+template: {}
+also: linkage | 01 DN1 PIC X. 01 DN2 PIC X. 01 DN4 PIC X. 01 DN5 PIC X.
+name: default-expression | 1
+icons: NET JVM | the icons before the heading of format 3 on the 12.0 page
+note: BY is not underlined, so it may be left out before REFERENCE, VALUE and OUTPUT.
+note: 12.0 (and the English pages of 11.0) has USING only, not GIVING, before the parameters; AS type-name-1 and custom-attribute-clause are each optional; BY VALUE takes = default-expression; data-name-5 of BY OUTPUT is required; AS is optional after RETURNING.
+known: PROCEDURE DIVISION . | FLAG"ANS74" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"ANS85" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"COBOL370" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"OS390" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"ENTCOBOL" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION USING REFERENCE DN1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+known: PROCEDURE DIVISION USING BY REFERENCE DN1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+known: PROCEDURE DIVISION USING REFERENCE OPTIONAL DN1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+known: PROCEDURE DIVISION USING VALUE DN2 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+known: PROCEDURE DIVISION USING BY VALUE DN2 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there, where BY REFERENCE, OPTIONAL and BY VALUE are boxed ISO2002 and MF
+known: PROCEDURE DIVISION USING REFERENCE DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the grammar takes the managed procedure division header with AS, the attribute clause and BY OUTPUT each optional, and RETURNING or GIVING without USING, at every level, as a level does not tell managed from native code; the Japanese images of 3.0 to 11.0 draw AS required
+known: PROCEDURE DIVISION USING REFERENCE DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 CUSTOM-ATTRIBUTE IS CA1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 DN1 CUSTOM-ATTRIBUTE IS CA1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 CUSTOM-ATTRIBUTE IS CA1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 = 1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING VALUE DN2 DN2 = 1 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING BY OUTPUT DN5 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION USING REFERENCE DN1 OUTPUT DN5 DN5 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION GIVING DN4 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION GIVING DN4 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION GIVING DN4 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION GIVING DN4 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION RETURNING DN4 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION RETURNING DN4 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION RETURNING DN4 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION RETURNING DN4 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION RETURNING DN4 . | FLAG"COBOL370" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION RETURNING DN4 . | FLAG"OS390" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION RETURNING DN4 . | FLAG"ENTCOBOL" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION RETURNING DN4 . | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHDPF602, which has no box of NET and JVM there
+known: PROCEDURE DIVISION YIELDING DN4 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION YIELDING DN4 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION YIELDING DN4 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION YIELDING DN4 . | MF:22 flagged | the same
+known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:19 flagged | the same
+known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:20 flagged | the same
+known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:21 flagged | the same
+known: PROCEDURE DIVISION GIVING DN4 CUSTOM-ATTRIBUTE IS CA1 . | MF:22 flagged | the same
+---
+PROCEDURE DIVISION
+[ USING
+  { [ BY ] REFERENCE { [ OPTIONAL ] data-name-1 [ AS type-name-1 ] [ custom-attribute-clause ] } ...
+  | [ BY ] VALUE { data-name-2 [ AS type-name-1 ] [ custom-attribute-clause ] [ "=" default-expression ] } ...
+  | [ BY ] OUTPUT { data-name-5 [ AS type-name-1 ] [ custom-attribute-clause ] } ...
+  } ... ]
+[ { GIVING | RETURNING | YIELDING } data-name-4 [ AS type-name-1 ] [ custom-attribute-clause ] ] "."

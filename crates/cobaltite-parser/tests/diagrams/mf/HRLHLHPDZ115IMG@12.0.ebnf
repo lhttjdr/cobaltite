@@ -1,0 +1,17 @@
+id: HRLHLHPDZ115IMG
+page: HRLHLHPDF101 翻訳群, interface-definition, as the English pages of Visual COBOL 11.0 and 12.0 draw it (_cdi6HjLoEw9PYM6Cg2uvA)
+versions: 11.0 12.0
+place: source
+template: {}
+icons: ISO2002 MF | the line of icons before "Where interface-definition is" on the 12.0 page, ROCKET and ISO 2002, which takes the place of the box of the whole format of 11.0 in Japanese
+note: FROM is not underlined. 12.0 also draws a period at the end of the first line, after [ IS FINAL ] or [ AS literal-1 ]; a header without INHERITS and USING would then end in two periods, so it is taken as a slip and written with the one period of 11.0. AS is not underlined in 12.0, where the other formats of the page and 11.0 underline it, so it is taken as required.
+known: INTERFACE-ID . IF1 USING PAR1 . END INTERFACE IF1 . | FLAG"ISO2002" not flagged | USING is boxed NET and JVM in INTERFACEID2010IMG, and the grammar follows that page; this drawing has only the box of the whole format
+known: INTERFACE-ID . IF1 USING PAR1 PAR1 . END INTERFACE IF1 . | FLAG"ISO2002" not flagged | USING is boxed NET and JVM in INTERFACEID2010IMG, and the grammar follows that page; this drawing has only the box of the whole format
+---
+[ { <MF: ID> | IDENTIFICATION } DIVISION "." ]
+INTERFACE-ID "." interface-name-1 [ AS literal-1 ]
+  [ INHERITS [ FROM ] interface-name-2 ]
+  [ USING { parameter-name-1 } ... ] "."
+[ environment-division ]
+[ procedure-division ]
+END INTERFACE interface-name-1 "."

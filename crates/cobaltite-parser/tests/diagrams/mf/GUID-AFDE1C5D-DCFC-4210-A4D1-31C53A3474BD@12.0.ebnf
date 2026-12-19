@@ -1,0 +1,39 @@
+id: GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD
+page: HRLHLHPDFX06 メソッド名段落, as the English pages of Visual COBOL 11.0 and 12.0 draw it (ccpYjUSQmiayy~Vdo1pZIg)
+versions: 11.0 12.0
+place: source
+template: CLASS-ID. C1.
+template: {}.
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END CLASS C1.
+icons: ISO2002 MF | the line of icons before the text of the paragraph on the 12.0 page, ROCKET and ISO 2002
+name: instance-name-1 | IF1
+known: METHOD-ID M1 SYNC | MF:19 flagged | lrpdf109 of 3.0 and 4.0 has no SYNC, but the SYNC modifier came with 2010 R4 (Cumulative Changes 12.0, p. 104; of Visual COBOL for Visual Studio 10.0, p. 95), and level 16 takes it (micro_focus_managed_by_the_lists_of_changes)
+known: METHOD-ID M1 STATIC EXTENSION | MF:19 flagged | lrpdf109 of 3.0 and 4.0, the native method header, has neither, but extension methods came with 2010 R4 (Cumulative Changes 12.0, p. 104) and GUID-77E5950C of 3.0 and 4.0 draws method-id m [static] [is] extension; level 16 takes them (micro_focus_managed_by_level)
+known: METHOD-ID M1 STATIC | MF:19 flagged | the same
+known: METHOD-ID M1 IS STATIC | MF:19 flagged | the same
+known: METHOD-ID M1 EXTENSION | MF:19 flagged | the same
+known: METHOD-ID M1 PUBLIC | MF:19 flagged | lrpdf109 of 3.0 and 4.0, the native method header, has none of these, but the managed method header of 3.0 and 4.0 has them all (GUID-E8D2C1D1 of Visual COBOL 3.0 and 4.0, amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40), and a level does not tell managed from native code, so level 19 takes them
+known: METHOD-ID M1 PRIVATE | MF:19 flagged | the same
+known: METHOD-ID M1 PROTECTED | MF:19 flagged | the same
+known: METHOD-ID M1 INTERNAL | MF:19 flagged | the same
+known: METHOD-ID M1 INTERNAL PROTECTED | MF:19 flagged | the same
+known: METHOD-ID M1 PROTECTED INTERNAL | MF:19 flagged | the same
+known: METHOD-ID M1 FINAL | MF:19 flagged | the same
+known: METHOD-ID M1 ABSTRACT | MF:19 flagged | the same
+known: METHOD-ID M1 ATTRIBUTE ATT1 | MF:19 flagged | the same
+known: METHOD-ID M1 USING PAR1 | MF:19 flagged | the same
+known: METHOD-ID M1 USING PAR1 PAR1 | MF:19 flagged | the same
+note: the drawing has no period; the paragraph ends with one. The box of the access modifiers is drawn inside the brackets, around the braces and the ellipsis.
+note: 12.0 (and the English pages of 11.0) adds ASYNC, ASYNC-VALUE and ASYNC-VOID, boxed NET; the box is drawn without brackets, but a method need not be asynchronous (the other formats of the page and of 11.0 have none of them), so it is taken as optional. One access modifier, without the ellipsis; FOR names instance-name-1.
+---
+METHOD-ID { method-name-1 [ AS literal-1 ] | { GET | SET } PROPERTY property-name [ AS literal-2 ] }
+  [ <NET: { ASYNC | ASYNC-VALUE | ASYNC-VOID }> ]
+  [ <NET JVM: SYNC> ]
+  [ [ IS ] { STATIC | <NET JVM: [ STATIC ] EXTENSION> } ]
+  [ [ IS ] <NET JVM: { PUBLIC | PRIVATE | PROTECTED | INTERNAL | INTERNAL PROTECTED | PROTECTED INTERNAL }> ]
+  [ { OVERRIDE | <NET JVM: REDEFINE> } ] [ [ IS ] { FINAL | <NET JVM: ABSTRACT> } ]
+  [ <NET JVM: FOR instance-name-1> ]
+  [ <NET JVM: attribute-clause> ]
+  [ <NET JVM: USING { parameter-name-1 } ...> ]

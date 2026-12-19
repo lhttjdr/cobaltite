@@ -1,0 +1,28 @@
+id: GUID-B76959B4-E1C8-4EA7-A6B3-356F01AD0826
+page: HRLHLHPDF40R VALUE 句, 定数名に関する規則 (書き方 3), constant-expression-1, as the English pages of Visual COBOL 11.0 and 12.0 draw it (t62PrCl8FDmbM3_1MLt2iA)
+versions: 11.0 12.0
+place: working-storage
+template: 01 ID4 PIC 9.
+template: 78 X1 VALUE {}.
+note: the form of constant-expression-1 of format 3 (GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41), which is for a level-78 entry only; ID4 is declared before it, so that NEXT and START OF have a data item before them.
+note: the parentheses of constant-expression-2 and constant-expression-3 are drawn in italics with the name; they are written as characters. The whole drawing is boxed MF.
+note: the rules say an operator works on integers; a sentence with literal-5 ("LIT5") and an operator is not one a programmer would write.
+note: 12.0 (and the English pages of 11.0) adds the operators **, B-AND, B-OR, B-XOR and B-NOT, and draws "TRUE | 1" and "FALSE | 0" among the operators, TRUE and FALSE underlined; the line of icons before the image is ROCKET.
+known: "LIT5" TRUE 2 | refused | 12.0 draws TRUE | 1 and FALSE | 0 among the operators, which are no operators: the rules of the page name none of them (constant-name rules, format 3)
+known: "LIT5" 1 2 | refused | the same
+known: "LIT5" FALSE 2 | refused | the same
+known: "LIT5" 0 2 | refused | the same
+---
+<MF: { literal-5
+     | NEXT
+     | { LENGTH | SIZE } [ OF ] { identifier-1 | literal-1 }
+     | START [ OF ] identifier-2
+     | DATE-COMPILED
+     | "(" constant-expression-2 ")" }
+  [ { "+" | "-" | "*" | "/" | "**" | AND | OR | TRUE | "1" | FALSE | "0" | B-AND | B-OR | B-XOR | B-NOT | EXCLUSIVE [ OR ] } [ NOT ]
+    { integer-1
+    | NEXT
+    | { LENGTH | SIZE } [ OF ] { identifier-3 | literal-2 }
+    | START [ OF ] identifier-4
+    | DATE-COMPILED
+    | "(" constant-expression-3 ")" } ] ...>

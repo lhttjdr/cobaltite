@@ -720,7 +720,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   their pages and images in compatibility-notes.md#micro-focus-diagrams. Levels 2 to 9 and 13 to 15 have none
   here or in the archives searched (README of reference/). All diagrams before 3.0 are images (GIF, or the
   scans of LEVEL II COBOL), none is transcribed.
-- Syntax diagrams of 12.0, which `MF` is now: 467 specs have it, and strict mode stays ◐ for 12.0 until these are compared (note 4 of
+- Syntax diagrams of 12.0, which `MF` is now: 537 spec files have it (2026-12-20), and strict mode stays ◐ for 12.0 until these are compared (note 4 of
   compatibility-notes.md, "Visual COBOL 12.0", tells what is done).
   - Pointer dereferencing (6fVuN8Enwj7ZJXsKAYELdw of 12.0) is parsed and refused: execute it (the storage of
     the typedef at the address). A name before `AT` (`T2 AT PTR2`) is not parsed, as the `AT` of DISPLAY and
@@ -728,21 +728,7 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   - `OCCURS ... COUNT IN` is taken from level 24; the release notes do not date it. Search the manuals of 10.0.
   - Qualification format 5 with subscripts (`DN3(1)::DN4`, rdKjEpNx2UUJISRjn3bDAA) is not resolved by the
     analysis, and `FLAG"ISO2002"` does not report it (spec `qualiformat5_guid-5ca233fe-...`).
-  - 82 images have another size than the Japanese image of 11.0. They were compared with their specs on 2026-12-19,
-    and each has the bytes of the English image of 11.0, so the English pages of 11.0 differ in the same way:
-    - 2 are examples of the notation page (HRLHLHNOTN), drawn smaller; nothing to do.
-    - 4 belong to the 11 new and changed diagrams above (CALL format 1, the procedure division header format 1,
-      ULENGTH, the data description entry skeleton).
-    - 35 have the syntax of their spec, ROCKET for MF; they have 12.0 now. In 4 of those specs, words which the
-      images do not underline were required, a slip of the transcription since 3.0: `WHEN SET TO FALSE` of
-      condition-names (HRLHLHPDF415IMG, GUID-EF1A710F), `IS` of PICTURE (GUID-9DDB723C) and `IS EXTERNAL` of the
-      call prototype (HRLHLHPDFX08IMG); they are optional now.
-    - 41 differ (32 in syntax, 9 in boxes only), listed in `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`.
-      28 are done (2026-12-20): 8 have 12.0 (the box moved into the line of icons, or only a period gone), 20 have
-      a spec `<id>@12.0` with the versions 11.0 and 12.0. Still open:
-      - 13 which session koopa-rs-34 took: USAGE, the compilation group, SET format 20, the procedure division
-        header format 3, METHOD-ID, constant-expression, FILE-CONTROL format 2, and HRLHLHPDZ114IMG to Z119IMG.
-  - Then give 12.0 its Strict cell (note ⁴: 12.0 stays ◐ until its diagrams which differ are transcribed).
+  - Then give 12.0 its Strict cell (note ⁴): the 82 images of another size are done (compatibility-notes.md, "Visual COBOL 12.0"); the 18 diagrams of the English pages of 11.0 are what is left.
   - The script of the comparison is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
 
 ## Execute more of COBOL
