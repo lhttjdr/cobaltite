@@ -695,6 +695,15 @@ key-preserved (CREATE VIEW, and ORA-01752 of DELETE), which functions are aggreg
 UPDATE which refers to an expression does, of which the manual says only that it cannot "update base
 table rows". For these the answer tells what happens.
 
+A subquery with a `FOR UPDATE` or `FOR READ ONLY` clause, or with what is not parsed in it, such as a
+MODEL clause or `WITH READ ONLY`, is one of which the manual does not tell whether its rows can be
+changed: of `FOR UPDATE` the SQL Language Reference 23 (SELECT) says only that it is "in general not
+supported on views", and that it can succeed where the optimizer merges the view. Only the database of
+[`[database]`](#a-database-for-procobol) decides it, and an answer cannot stand for it: without a
+database the statement is refused when it is executed. Oracle Database Free 23 gave ORA-00907 to `FOR
+UPDATE` and `FOR READ ONLY` there, ORA-42399 to `WITH READ ONLY` and ORA-01732 to MODEL
+(apps/cobaltite-cli/tests/oracle/subquery.cbl).
+
 ### Statements of Pro*COBOL which are refused
 
 These are refused, with the reason, because the manuals do not say what they do. "G" is the
@@ -712,10 +721,6 @@ Pro\*COBOL 10.2 Programmer's Guide.
   SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
   26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
   bind arrays".
-- A subquery as the table of INSERT, UPDATE and DELETE with a `FOR UPDATE` or `FOR READ ONLY` clause,
-  or with what is not parsed in it, such as a MODEL clause or `WITH READ ONLY`. Of `FOR UPDATE` the SQL
-  Language Reference 23 (SELECT) says only that it is "in general not supported on views", and that it
-  can succeed where the optimizer merges the view; the others would have to be told apart first.
 
 ### REQUEST BEGIN, REQUEST END and BOOLEAN of Pro*COBOL
 
@@ -929,7 +934,8 @@ and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a data
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
 `apps/cobaltite-cli/tests/oracle` with it, interpreted and compiled, and with their answers instead of it:
-each does the same.
+each does the same. A program without answers is of what only the database decides, and is refused without
+it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run.
 
 ### OpenESQL
 

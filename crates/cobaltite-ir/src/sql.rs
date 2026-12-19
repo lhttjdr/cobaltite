@@ -544,9 +544,9 @@ impl Lowerer<'_> {
             "updateStatement" | "deleteStatement" => s.child_named("targetTable").and_then(|t| t.child_named("subquery")),
             _ => None,
         };
-        let refused_by_database = match target_subquery {
+        let (refused_by_database, for_the_database) = match target_subquery {
             Some(subquery) => self.target_subquery(&s, &subquery)?,
-            None => None,
+            None => (None, None),
         };
         let describing = match s.name() {
             // For Pro*COBOL, INTO of DESCRIBE is the SQLDA of Oracle dynamic SQL Method 4.
@@ -784,6 +784,7 @@ impl Lowerer<'_> {
                 context: runtime_context,
                 source,
                 refused_by_database,
+                for_the_database,
                 encoding: self.source_encoding(),
             })),
             exec,
@@ -1144,21 +1145,24 @@ impl Lowerer<'_> {
     /// other functions are aggregates (those of the user, CREATE FUNCTION ... AGGREGATE USING) and
     /// what an UPDATE which refers to an expression does ("you cannot update base table rows"): for
     /// these the answer tells what happens.
-    fn target_subquery(&self, s: &Rc<Tree>, subquery: &Rc<Tree>) -> Result<Option<String>> {
+    ///
+    /// What the manual does not let this tell (FOR UPDATE, WITH READ ONLY, MODEL, ...) is the
+    /// second: the database decides, and without one the statement is refused when it is executed.
+    fn target_subquery(&self, s: &Rc<Tree>, subquery: &Rc<Tree>) -> Result<(Option<String>, Option<String>)> {
         if self.oracle.is_none() {
             return error(s, format!("not supported: {}, as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL", text_of(s)));
         }
-        let no = |why: &str| error(s, format!("not supported: {}, as the subquery of its table {why}", text_of(s)));
+        let unjudged = |why: &str| Ok((None, Some(format!("the subquery of its table {why}"))));
         fn has_unknown(node: &Rc<Tree>) -> bool {
             node.children().iter().any(|c| (c.is_node_named("unknown") && !c.all_text().trim().is_empty()) || has_unknown(c))
         }
-        let Some(select) = subquery.child_named("selectStatement") else { return no("is not a SELECT") };
+        let Some(select) = subquery.child_named("selectStatement") else { return unjudged("is not a SELECT") };
         // What is refused is so with whatever else is in it (such as PRIOR in CONNECT BY).
         match not_updatable(&select) {
-            Ok(Some(why)) => Ok(Some(format!("the subquery of its table {why}"))),
-            _ if has_unknown(subquery) => no("has something in it which is not understood"),
-            Err(why) => no(&why),
-            Ok(None) => Ok(None),
+            Ok(Some(why)) => Ok((Some(format!("the subquery of its table {why}")), None)),
+            _ if has_unknown(subquery) => unjudged("has something in it which is not understood"),
+            Err(why) => unjudged(&why),
+            Ok(None) => Ok((None, None)),
         }
     }
 

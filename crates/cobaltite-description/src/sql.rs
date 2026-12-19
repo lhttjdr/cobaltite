@@ -1371,6 +1371,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 self.before_commit(s)?;
             }
         }
+        // Only the database tells whether it executes this; an answer cannot stand for it.
+        if let (Some(why), None) = (&s.for_the_database, &self.description.database) {
+            return wrong(format!("not supported without a database: {}, as {why}, of which the manual tells nothing, so only the database of [database] decides", short(&s.text)));
+        }
         let mut result = self.answered(s, other.as_deref(), &values)?;
         if let Some(why) = s.refused_by_database.as_ref().filter(|_| result.ending.code >= 0) {
             let code = result.ending.code;

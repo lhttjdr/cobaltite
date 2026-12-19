@@ -354,13 +354,14 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 INSERT、UPDATE、DELETE の表は副問合せでもよく（G E-23、E-40、E-64）、その行はビューと同じく基表の行です。SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DELETE）によれば、問合せが集合演算子、DISTINCT、集計関数や分析関数、GROUP BY、ORDER BY、CONNECT BY、START WITH 句、または列の並びの中の副問合せを持つビューの行は、INSTEAD OF トリガーを通してしか変更できず、副問合せにはそのトリガーがありません。またこれらの文の副問合せは ORDER BY をまったく持てません（DELETE）。データベースはそのような文を拒否するので、その答えはエラー（負の SQLCODE）でなければならず、ほかの SQLCODE の答えは記述のエラーです。HAVING は、その行がグループなので GROUP BY と同じに扱います。集計関数はそのマニュアルの一覧（「Aggregate Functions」）のもので、分析関数は `OVER` で分かります。`FROM` の中の問合せも調べます。結合、ほかの関数（データベースにはユーザーの集計関数があり得ます）、式の行がどうなるかはデータベースによります：どの表がキー保存か（CREATE VIEW、DELETE の ORA-01752）、どの関数が集計関数か、式を参照する UPDATE が何をするか（マニュアルは「update base table rows」できないとしか言いません）。これらは答えが何が起こるかを示します。
 
+`FOR UPDATE` 句や `FOR READ ONLY` 句を持つ副問合せ、または MODEL 句や `WITH READ ONLY` のように中に解析されないものがある副問合せは、その行を変更できるかをマニュアルが述べていません。`FOR UPDATE` について SQL Language Reference 23（SELECT）は「in general not supported on views」で、オプティマイザがビューをマージする場合は成功し得るとしか言いません。決めるのは [`[database]`](#procobol-のデータベース) のデータベースだけで、答えはその代わりになりません。データベースがなければ、その文は実行時に拒否します。Oracle Database Free 23 は、そこでの `FOR UPDATE` と `FOR READ ONLY` に ORA-00907、`WITH READ ONLY` に ORA-42399、MODEL に ORA-01732 を返しました（apps/cobaltite-cli/tests/oracle/subquery.cbl）。
+
 ### 拒否する Pro*COBOL の文
 
 次のものは、マニュアルが何をするかを述べていないので、理由を示して拒否します。「G」は Pro\*COBOL 10.2 Programmer's Guide です。
 
 - 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文と例で（8.0.5 には DO CALL がありません）、11.1 と 26 の日本語版も同じ（「二重引用符で囲むことが必要な場合があります」）です。12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。引用符のない名前が何かを述べたものはありません。
 - `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版（8.0.5 には RETURNING がありません）も、FOR 句とホスト表の章（G 7-12、26 の日本語版も）も、EXECUTE の `INTO DESCRIPTOR` が RETURNING を実装する ANSI 動的 SQL の表（26 の「Using Tables for Bulk Operations」）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
-- INSERT、UPDATE、DELETE の表としての副問合せで、`FOR UPDATE` 句や `FOR READ ONLY` 句を持つもの、または MODEL 句や `WITH READ ONLY` のように中に解析されないものがあるもの。`FOR UPDATE` について SQL Language Reference 23（SELECT）は「in general not supported on views」で、オプティマイザがビューをマージする場合は成功し得るとしか言いません。ほかのものはまず区別できなければなりません。
 
 ### Pro*COBOL の REQUEST BEGIN、REQUEST END と BOOLEAN
 
@@ -443,7 +444,7 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 
 まだ対応しておらず、理由とともに拒否するもの：`AT`、実行時コンテキスト、記述子と `DESCRIBE`、ホスト表、ハンドルと `EXEC SQL VAR`、`RETURNING`、`CALL ... INTO`、`FOR UPDATE`、`CURRENT OF`、スクロール可能カーソルと `NEXT` 以外の `FETCH`、`FORCE` と `COMMENT`、NULL を返すブロック、日付・時刻・LOB の列（`TO_CHAR` でテキストにできます）。Java はまだデータベースで SQL を実行しません。
 
-インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。
+インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。
 
 ### OpenESQL
 

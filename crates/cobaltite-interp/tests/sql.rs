@@ -1821,10 +1821,6 @@ fn subquery_as_the_table() {
     assert_eq!(run("SQL{INSERT INTO (SELECT * FROM U) VALUES (:N)}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
     assert_eq!(run("SQL{DELETE FROM (SELECT A FROM T WHERE B IN (SELECT B FROM U))}. DISPLAY SQLCODE.").0, ("+0000000000\n".to_string(), Ok(0)));
 
-    let refused = |procedure: &str, expected: &str| {
-        let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
-    };
     // What the database refuses: an error is the answer, and none other.
     let error = "other-sql = { sqlcode = -1732 }";
     for (query, why) in [
@@ -1859,10 +1855,22 @@ fn subquery_as_the_table() {
         assert_eq!(run(&format!("SQL{{{statement}}}. DISPLAY SQLCODE.")).0, ("+0000000000\n".to_string(), Ok(0)), "{statement}");
         assert_eq!(with(error, &format!("SQL{{{statement}}}. DISPLAY SQLCODE.")).0, ("-0000001732\n".to_string(), Ok(0)), "{statement}");
     }
-    refused("SQL{DELETE FROM (SELECT A FROM T FOR UPDATE)}.", "as the subquery of its table has updatability, of which the notes on updatable views tell nothing");
-    refused("SQL{DELETE FROM (SELECT A FROM T FOR READ ONLY)}.", "as the subquery of its table has updatability");
-    refused("SQL{DELETE FROM (SELECT A FROM T WITH READ ONLY)}.", "as the subquery of its table");
-    refused("SQL{DELETE FROM (SELECT A FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0))}.", "as the subquery of its table");
+    // What the notes on updatable views do not tell: only the database decides (with one, see
+    // apps/cobaltite-cli/tests/oracle/subquery.cbl), and without one it is refused when executed,
+    // whatever the answer is.
+    for (statement, why) in [
+        ("DELETE FROM (SELECT A FROM T FOR UPDATE)", "has updatability, of which the notes on updatable views tell nothing"),
+        ("DELETE FROM (SELECT A FROM T FOR READ ONLY)", "has updatability"),
+        ("DELETE FROM (SELECT A FROM T WITH READ ONLY)", "has "),
+        ("DELETE FROM (SELECT A FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0))", "has "),
+    ] {
+        for answer in ["other-sql = { sqlcode = 0 }", error] {
+            let ((_, result), _) = with(answer, &format!("SQL{{{statement}}}."));
+            let message = result.unwrap_err();
+            let expected = format!("not supported without a database: {statement}, as the subquery of its table {why}");
+            assert!(message.starts_with(&expected) && message.contains("only the database of [database] decides"), "{message}");
+        }
+    }
     let errors = lowered(&source("SQL{DELETE FROM (SELECT A FROM T)}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
 }
