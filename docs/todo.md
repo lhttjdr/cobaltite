@@ -187,7 +187,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
-    with a descriptor or an SQLDA, values of ROWID, DATE and the raws (refused now). `FOR n` with a
+    with a descriptor or an SQLDA, values of ROWID, DATE and the raws, are done (Table 11-2 on 11-12, 4-4, 4-6
+    to 4-8; tests/oracle/descvals). `FOR n` with a
     descriptor or an SQLDA is done for `EXECUTE` of DML and for `FETCH`, also in Java (tests/oracle/ansifor
     and method4for); `FOR n OPEN` stays refused, as no guide tells what a query does with n values
     (input.md).

@@ -2676,7 +2676,8 @@ fn var_and_arraylen_of_pro_cobol() {
         SQL{SET DESCRIPTOR 'in' COUNT = 1}.
         SQL{SET DESCRIPTOR 'in' VALUE 1 TYPE = :TYP, LENGTH = :LEN, DATA = :V-RAW}.
         SQL{EXECUTE s USING DESCRIPTOR 'in'}. DISPLAY SQLCODE.";
-    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"INSERT INTO T VALUES (?)\"\nwith = { '?1' = 'ABCD' }\nsqlcode = 0\n";
+    // RAW goes to the database as the hexadecimal characters of its bytes.
+    let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"INSERT INTO T VALUES (?)\"\nwith = { '?1' = '41424344' }\nsqlcode = 0\n";
     let (out, result, _) = outcome_with(toml, &program(decl, procedure), ansi_options);
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
 
@@ -3047,8 +3048,8 @@ fn ansi_types_of_bytes() {
         d.statements().iter().rev().find(|s| s.text.starts_with("EXECUTE")).unwrap().values.clone()
     };
     assert_eq!(sent(&format!("MOVE X\"00024142\" TO VC(1:4). {}", set("T9", "VC"))), [("A".to_string(), Some("AB".to_string()))]);
-    // RAW: the bytes as they are, with the blank.
-    assert_eq!(sent(&set("T23", "RW")), [("A".to_string(), Some("AB ".to_string()))]);
+    // RAW: the bytes as hexadecimal characters, with the blank (20).
+    assert_eq!(sent(&set("T23", "RW")), [("A".to_string(), Some("414220".to_string()))]);
     // FETCH into VARCHAR.
     let toml = "other-sql = { sqlcode = 0 }\n[[sql]]\nstatement = 'SELECT X FROM T'\nrows = [['abc']]\n";
     let fetch = "MOVE 'SELECT X FROM T' TO DYN. SQL{ALLOCATE DESCRIPTOR 'out'}. SQL{PREPARE s FROM :DYN}. SQL{DECLARE c CURSOR FOR s}.
