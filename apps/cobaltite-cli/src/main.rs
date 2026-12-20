@@ -130,6 +130,10 @@ Commands:
                                    than for run, such as no EXTERNAL data.
                                    Programs which call each other have to be
                                    given together.
+                                   With --classes, javac compiles them to class
+                                   files in <folder> too, each with an SMAP of
+                                   JSR-45 which maps its lines to COBOL, for JaCoCo
+                                   and debuggers.
   probe -o <folder>                Write programs which find the storage rules of
                                    a compiler: compile each with it, execute
                                    it, and keep what it displays. Some may not
@@ -359,6 +363,8 @@ struct Options {
     debugging: bool,
     /// For run: where the counts of coverage go, with --coverage.
     coverage: Option<PathBuf>,
+    /// For java: also compile the classes with javac, with the COBOL lines in them (SMAP of JSR-45).
+    classes: bool,
     /// Print all statements, or all that was found.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -412,6 +418,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         started: None,
         debugging: false,
         coverage: None,
+        classes: false,
         all: false,
         project: None,
         index: None,
@@ -545,6 +552,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--debugging" => o.debugging = true,
             "--coverage" => o.coverage = Some(PathBuf::from(coverage::COVERAGE_FILE)),
+            "--classes" => o.classes = true,
             c if c.starts_with("--coverage=") => o.coverage = Some(PathBuf::from(&c["--coverage=".len()..])),
             "--all" => o.all = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),

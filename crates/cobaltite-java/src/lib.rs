@@ -20,6 +20,7 @@ mod assigned;
 mod calls;
 mod comments;
 mod lines;
+pub mod smap;
 mod data;
 mod files;
 mod functions;
@@ -134,6 +135,9 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
 pub struct Class {
     pub name: String,
     pub source: String,
+    /// Where each line of the Java comes from in COBOL, as `COBOL_LINES` has it, with an entry at the end
+    /// past its last line; empty for the classes of the runtime.
+    pub table: String,
     /// What somebody should look at: places where the program can lose digits
     /// or a sign, for example.
     pub notes: Vec<Error>,
@@ -397,6 +401,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
         all.join(", ")
     );
     Class {
+        table: String::new(),
         name: SWITCHES.into(),
         source,
         notes: Vec::new(),
@@ -654,12 +659,16 @@ impl<'a> Translator<'a> {
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
         let (mut lines, table) = lines::table(lines);
+        let table_start = table.clone();
         lines.extend(lines::field(&table));
         lines.push("}\n".into());
+        let source = lines.join("\n");
+        let total = source.lines().count();
         notes.sort_by_key(|n| (n.position.file.clone(), n.position.line, n.position.column));
         let files = self.lowered_below().flat_map(|l| &l.files);
         Class {
-            source: lines.join("\n"),
+            source,
+            table: format!("{table_start}{} -\n", total + 1),
             uses_files: files.clone().next().is_some(),
             uses_keys: files.clone().any(|f| f.keyed.is_some()),
             uses_sort: files.clone().any(|f| f.is_for_sort),
