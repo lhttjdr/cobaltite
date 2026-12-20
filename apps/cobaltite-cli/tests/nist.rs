@@ -115,6 +115,7 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::io::Write;
 use std::process::{Child, Command, Stdio};
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 /// What is executed by default: small programs of several modules.
@@ -325,6 +326,8 @@ struct Suite {
     /// All programs, with those which each calls, directly or not.
     called: BTreeMap<String, Vec<String>>,
     dialect: &'static str,
+    /// The compilers of [`COMPILER`], started with the runtime in [`Suite::compile_runtime`].
+    servers: OnceLock<Vec<Mutex<Server>>>,
 }
 
 fn suite_folder() -> PathBuf {
@@ -410,7 +413,7 @@ impl Suite {
                 _ => chains.push(vec![program.clone()]),
             }
         }
-        Suite { sources, chains, called, dialect }
+        Suite { sources, chains, called, dialect, servers: OnceLock::new() }
     }
 
     /// The folder of the classes of the runtime, compiled once for the dialect: `cobaltite java`
@@ -445,6 +448,9 @@ impl Suite {
             fs::write(&path, source).unwrap();
             files.push(path);
         }
+        let compiler = dir.join("NistCompiler.java");
+        fs::write(&compiler, COMPILER).unwrap();
+        files.push(compiler);
         let made = Command::new("javac")
             .args(["-encoding", "UTF-8", "-nowarn", "-d"])
             .arg(&dir)
@@ -452,6 +458,60 @@ impl Suite {
             .output()
             .expect("javac has to be on the PATH");
         assert!(made.status.success(), "the runtime of Java did not compile: {}", String::from_utf8_lossy(&made.stderr));
+        // The compilers of the programs start now, and compile each one of them without starting
+        // another JVM.
+        let _ = self.servers.set(
+            (0..8)
+                .map(|_| {
+                    let mut child = Command::new("java")
+                        .args(["-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-cp"])
+                        .arg(&dir)
+                        .arg("NistCompiler")
+                        .stdin(Stdio::piped())
+                        .stdout(Stdio::piped())
+                        .spawn()
+                        .expect("java has to be on the PATH");
+                    let input = child.stdin.take().unwrap();
+                    let output = std::io::BufReader::new(child.stdout.take().unwrap());
+                    Mutex::new(Server { child, input, output })
+                })
+                .collect(),
+        );
+    }
+
+    /// Compiles the Java sources of a program into `classes` against the runtime, with one of the
+    /// compilers of [`COMPILER`]; `Err` has what they said.
+    fn compiler_javac(&self, sources: &[&PathBuf], runtime: &Path, classes: &Path) -> std::result::Result<(), String> {
+        use std::io::{BufRead, Write};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
+        let pool = self.servers.get().expect("the runtime was compiled first");
+        let mut server = pool[NEXT.fetch_add(1, Ordering::Relaxed) % pool.len()].lock().unwrap();
+        let mut request = format!("{}\t{}", runtime.display(), classes.display());
+        for source in sources {
+            request.push('\t');
+            request.push_str(&source.display().to_string());
+        }
+        request.push('\n');
+        server.input.write_all(request.as_bytes()).and_then(|()| server.input.flush()).map_err(|e| format!("the compiler: {e}"))?;
+        let mut answer = String::new();
+        server.output.read_line(&mut answer).map_err(|e| format!("the compiler: {e}"))?;
+        match answer.trim_end() {
+            "OK" => Ok(()),
+            "ERR" => {
+                let mut errors = String::new();
+                loop {
+                    let mut line = String::new();
+                    server.output.read_line(&mut line).map_err(|e| format!("the compiler: {e}"))?;
+                    if line.trim_end() == "END" {
+                        break;
+                    }
+                    errors.push_str(&line);
+                }
+                Err(errors)
+            }
+            other => Err(format!("the compiler said {other:?}")),
+        }
     }
 
     /// Executes it in the folder.
@@ -500,24 +560,13 @@ impl Suite {
             // of the programs are compiled here, against it.
             let runtime = self.runtime_classes();
             let sources: Vec<&PathBuf> = all.iter().filter(|p| !RUNTIME_NAMES.iter().any(|n| p.file_stem().is_some_and(|s| s == *n))).collect();
-            // The JVM of javac would take all the processors of the machine for its own threads,
-            // which many javac at once make slow; one is enough for a program.
-            let made = Command::new("javac")
-                .args(["-J-XX:ActiveProcessorCount=1", "-J-XX:TieredStopAtLevel=1", "-encoding", "UTF-8", "-nowarn", "-cp"])
-                .arg(&runtime)
-                .arg("-d")
-                .arg(&classes)
-                .args(&sources)
-                .output()
-                .expect("javac has to be on the PATH");
-            if !made.status.success() {
-                let errors = String::from_utf8_lossy(&made.stderr);
-                let errors = errors.lines().filter_map(|l| Some(format!("{JAVAC}{}\n", l.split_once(": error: ")?.1))).collect();
+            if let Err(said) = self.compiler_javac(&sources, &runtime, &classes) {
+                let errors = said.lines().filter_map(|l| Some(format!("{JAVAC}{}\n", l.split_once(": error: ")?.1))).collect();
                 return Result { row: format!("{program}\t{JAVAC}\t0\t0\t0\t0"), errors, failures: Vec::new() };
             }
             let classpath = std::env::join_paths([&runtime, &classes]).unwrap();
             let mut child = Command::new("java")
-                .args(["-XX:ActiveProcessorCount=1", "-Xss64m", "-cp"])
+                .args(["-XX:ActiveProcessorCount=1", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xss64m", "-cp"])
                 .arg(&classpath)
                 .arg(main)
                 .current_dir(folder)
@@ -742,6 +791,64 @@ const JAVAC: &str = "javac: ";
 /// The classes of the runtime of Java (`cobaltite_java::runtime`), which are compiled once.
 const RUNTIME_NAMES: [&str; 10] =
     ["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSql", "CobolDescription", "CobolDatabase", "HexFloat", "Functions", "CobolUnit"];
+
+/// The compiler of the programs, which stays in a JVM of its own: `javac` takes 0.3 s or more to
+/// start, and a program compiles in 20 ms (`tests/sql.rs` has the same for its tests). It reads a
+/// request on each line of its standard input: the classpath, the folder of the classes, and then
+/// the files, separated by tabs. It answers `OK`, or `ERR`, the errors and `END`.
+const COMPILER: &str = r#"
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import javax.tools.*;
+
+public class NistCompiler {
+    public static void main(String[] args) throws IOException {
+        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+        PrintWriter out = new PrintWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8), true);
+        String line;
+        while ((line = in.readLine()) != null) {
+            String[] parts = line.split("\t");
+            List<String> options = new ArrayList<>(Arrays.asList("-encoding", "UTF-8", "-nowarn", "-classpath", parts[0], "-d", parts[1]));
+            List<File> files = new ArrayList<>();
+            for (int i = 2; i < parts.length; i++) {
+                files.add(new File(parts[i]));
+            }
+            DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
+            boolean ok;
+            try (StandardJavaFileManager manager = compiler.getStandardFileManager(diagnostics, null, StandardCharsets.UTF_8)) {
+                ok = compiler.getTask(null, manager, diagnostics, options, null, manager.getJavaFileObjectsFromFiles(files)).call();
+            }
+            if (ok) {
+                out.println("OK");
+            } else {
+                out.println("ERR");
+                for (Diagnostic<? extends JavaFileObject> d : diagnostics.getDiagnostics()) {
+                    if (d.getKind() != Diagnostic.Kind.NOTE) {
+                        out.println(d.toString().replace('\n', ' '));
+                    }
+                }
+                out.println("END");
+            }
+        }
+    }
+}
+"#;
+
+/// A compiler of [`COMPILER`], which runs, and the pipes to it.
+struct Server {
+    child: Child,
+    input: std::process::ChildStdin,
+    output: std::io::BufReader<std::process::ChildStdout>,
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
 
 /// The report with the digits of the time of day which NC214M shows (`ACCEPT ... FROM TIME`) as `9`:
 /// the two runs are not at the same moment. Nothing else of the report is changed.
