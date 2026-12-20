@@ -95,12 +95,19 @@ fn panic_text(e: Box<dyn std::any::Any + Send>) -> String {
 
 impl WorkerThread {
     fn spawn(name: &str) -> WorkerThread {
+        Self::spawn_with(name, None)
+    }
+
+    fn spawn_with(name: &str, session: Option<Session>) -> WorkerThread {
         let (tx, rx) = channel::<Job>();
         std::thread::Builder::new()
             .name(name.into())
             .stack_size(STACK_SIZE)
             .spawn(move || {
-                let mut worker = Worker::default();
+                let mut worker = match session {
+                    Some(session) => Worker { session, ..Default::default() },
+                    None => Worker::default(),
+                };
                 while let Ok(job) = rx.recv() {
                     job(&mut worker);
                 }
@@ -166,6 +173,20 @@ impl CobaltiteBackend {
             units: Arc::default(),
             linked: Arc::default(),
         }
+    }
+
+    /// A backend whose worker threads share the grammars of the set, built for the settings, with
+    /// other backends; a file whose settings need other grammars builds them as usual.
+    pub fn with_grammars(grammars: Arc<grammars::GrammarSet>, settings: &ParserSettings) -> Result<Self, ApiError> {
+        let main = Session::with_grammars(grammars.clone(), settings)?;
+        let batch = Session::with_grammars(grammars, settings)?;
+        Ok(CobaltiteBackend {
+            main: WorkerThread::spawn_with("cobaltite-parser", Some(main)),
+            batch: WorkerThread::spawn_with("cobaltite-batch", Some(batch)),
+            indexers: OnceLock::new(),
+            units: Arc::default(),
+            linked: Arc::default(),
+        })
     }
 
     /// Parses text as the contents of `path` and keeps the parse.

@@ -587,3 +587,52 @@ fn samples_of_the_guide() {
     assert!(wrong.is_empty(), "{} of {} sample programs differ from what they should do:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// `lint.sql.host-length` with the database of `--input` (docs/lint.md): the character host
+/// variables of SELECT ... INTO are compared with CHAR_LENGTH of the VARCHAR2 and CHAR columns of
+/// ALL_TAB_COLUMNS; a wrong password is a mistake of the environment, exit code 3.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn host_length_with_the_database() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let _ = db.execute("DROP TABLE LINT_HOSTS", &mut []);
+    db.execute("CREATE TABLE LINT_HOSTS (NAME VARCHAR2(20), CODE CHAR(5), AMOUNT NUMBER(10))", &mut []).unwrap();
+    db.commit().unwrap();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lint-host-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let desc = work.join("db.toml");
+    fs::write(&desc, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let program = work.join("hostlen.cbl");
+    fs::write(&program, "IDENTIFICATION DIVISION.\nPROGRAM-ID. HOSTLEN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\n01 B PIC X(4).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\n    EXEC SQL WHENEVER SQLERROR GOTO SQL-ERR END-EXEC.\n    EXEC SQL SELECT NAME, CODE, AMOUNT INTO :A, :B, :N FROM LINT_HOSTS WHERE 1 = 0 END-EXEC.\n    STOP RUN.\nSQL-ERR.\n    STOP RUN.\n").unwrap();
+    let run = |password: &str| {
+        cobaltite()
+            .current_dir(&work)
+            .args(["lint", "--format", "FREE", "--sql", "oracle", "--input"])
+            .arg(&desc)
+            .arg(&program)
+            .env("COBALTITE_DATABASE_USER", "COBALTITE")
+            .env("COBALTITE_DATABASE_PASSWORD", password)
+            .output()
+            .unwrap()
+    };
+    // A mistake of the credentials is a mistake of the environment: exit code 3.
+    let wrong = run("NOT-THE-PASSWORD");
+    let errors = String::from_utf8_lossy(&wrong.stderr).into_owned();
+    assert_eq!(wrong.status.code(), Some(3), "{errors}");
+    assert!(errors.contains("ORA-01017") || errors.contains("ORA-"), "{errors}");
+    let out = run("COBALTITE");
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    let errors = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!((errors.as_str(), out.status.code()), ("", Some(1)), "{text}{errors}");
+    let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.sql.host-length]")).collect();
+    assert_eq!(ours.len(), 2, "{text}");
+    assert!(ours[0].contains("host variable A has 10 characters, shorter than column LINT_HOSTS.NAME: VARCHAR2 of 20 characters"), "{text}");
+    assert!(ours[1].contains("host variable B has 4 characters, shorter than column LINT_HOSTS.CODE: CHAR of 5 characters"), "{text}");
+    db.execute("DROP TABLE LINT_HOSTS", &mut []).unwrap();
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+    let _ = fs::remove_dir_all(&work);
+}
