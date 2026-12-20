@@ -8,10 +8,10 @@ measurements in [graph-export.md](graph-export.md#compression-and-speed)). It fo
 error; what is open:
 
 - EXECUTE IMMEDIATE and PREPARE with a literal SQL string are `sql-dynamic`, not analyzed as static
-  SQL, though the text is in the source: `ORAANSINAT` (`PREPARE S 1 FROM 'SELECT ...'`), `ORANONE` and
-  `ORANONEA` (`EXEC SQL EXECUTE IMMEDIATE 'DELETE FROM CBL_NO WHERE N = 8' END-EXEC`) in
-  `apps/cobaltite-cli/tests/oracle`. The SQL of an EXEC SQL statement gets its tables and columns; the
-  literal of these could be parsed the same way.
+  SQL, though the text is in the source: `ansinat.cbl` (`EXEC SQL PREPARE S1 FROM 'SELECT A, B, C, D
+  FROM CBL_AN' END-EXEC`), `nothing.cbl` and `nothing-ansi.cbl` (`EXEC SQL EXECUTE IMMEDIATE 'DELETE
+  FROM CBL_NO WHERE N = 8' END-EXEC`) in `apps/cobaltite-cli/tests/oracle`. The SQL of an EXEC SQL
+  statement gets its tables and columns; the literal of these could be parsed the same way.
 - The texts which `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` build with
   `format!` from fragments (for example the `data` and `procedure` of `lowered`) are not complete
   programs in the files, so they were not among the sources tried: 120 complete programs there were
