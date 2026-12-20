@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::rc::Rc;
 
 use cobaltite_core::data::{DialectUse, Position};
 use cobaltite_core::trees::Tree;
@@ -42,6 +43,34 @@ fn line(place: &str, certainty: Certainty, text: &str) -> String {
 /// What is needed of a file for [`call_problems`].
 pub fn units(source: &Path, model: &Model) -> Vec<Unit<String>> {
     summarize(model).iter().map(|u| u.at(&|n| place(source, n))).collect()
+}
+
+/// The problems of all programs: how certain, where, and what.
+pub fn issues(model: &Model) -> impl Iterator<Item = (Certainty, &Rc<Tree>, &str)> {
+    model.programs.iter().flat_map(|p| &p.issues).map(|i| (i.certainty, &i.node, i.text.as_str()))
+}
+
+/// As [`units`], with places as `place` gives them.
+pub fn units_at<P>(model: &Model, place: &dyn Fn(&Rc<Tree>) -> P) -> Vec<Unit<P>> {
+    summarize(model).iter().map(|u| u.at(place)).collect()
+}
+
+/// As [`call_problems`]: the findings, and how many are certain.
+pub fn call_findings<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Finding<P>>, usize) {
+    let found: Vec<Finding<P>> = link(files).into_iter().flatten().collect();
+    let certain = found.iter().filter(|f| f.certainty == Certainty::Sure).count();
+    (found, certain)
+}
+
+/// A problem for `check --json` (docs/json.md): a certain one is an error, an uncertain one a
+/// warning, a remark an info.
+pub fn json_finding(certainty: Certainty, text: &str, position: serde_json::Value) -> serde_json::Value {
+    let (severity, kind) = match certainty {
+        Certainty::Sure => ("error", "problem"),
+        Certainty::Unsure => ("warning", "uncertain"),
+        Certainty::Remark => ("info", "remark"),
+    };
+    serde_json::json!({ "severity": severity, "kind": kind, "id": null, "text": text, "position": position })
 }
 
 /// As [`problems`], for the calls between the programs of all files.
