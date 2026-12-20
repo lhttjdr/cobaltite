@@ -182,7 +182,9 @@ impl Translator<'_> {
         for (item, why) in unset {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
-            if number_of_item(p, item).is_some_and(|n| matches!(n.repr, Repr::Zoned(_))) {
+            // Its characters are copied as they are, as by a CALL, also those of a packed
+            // number, which are spaces without a VALUE for Micro Focus (run.data-without-value).
+            if number_of_item(p, item).is_some_and(|n| matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked)) {
                 self.fields.areas.tested.insert(item);
             }
             self.fields.areas.unset.insert(item, why);
@@ -200,7 +202,11 @@ impl Translator<'_> {
                 Some(_) => {}
                 None => self.zoned_below(item, &mut zoned),
             }
-            if used.contains(&item) && !is_value && !zoned.is_empty() {
+            // So is one with packed numbers, as those of items without a VALUE given to the
+            // CALL (run.data-without-value), unless the program sets them all first: then it
+            // reads none of the bytes of the argument (`sets_parameter_first`).
+            let has_packed = self.has_packed(item) && !self.sets_parameter_first(n);
+            if used.contains(&item) && !is_value && (!zoned.is_empty() || has_packed) {
                 self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
                 self.fields.areas.tested.extend(zoned);
             }
@@ -351,6 +357,14 @@ impl Translator<'_> {
         match number_of_item(self.program, group) {
             Some(n) => matches!(n.repr, Repr::Zoned(SignPlace::Last | SignPlace::First)),
             None => i.children.iter().all(|&c| self.zoned_only(Some(c))),
+        }
+    }
+
+    /// Whether it is a packed number, or a group which has one.
+    fn has_packed(&self, item: ItemId) -> bool {
+        match number_of_item(self.program, item) {
+            Some(n) => matches!(n.repr, Repr::Packed | Repr::UnsignedPacked),
+            None => self.program.items[item].children.iter().any(|&c| self.has_packed(c)),
         }
     }
 

@@ -95,6 +95,9 @@ pub(crate) struct Parameter {
     pub size: usize,
     /// The program can change it.
     pub changes: bool,
+    /// The program stores a number into all of it before it reads it or ends: what it is
+    /// called with is of no use to it (`Translator::sets_parameter_first`).
+    pub is_set_first: bool,
 }
 
 /// How to call a program.
@@ -319,7 +322,7 @@ impl<'a> Translator<'a> {
     pub fn interface(&self) -> Interface<'a> {
         let p = self.program;
         let sharing = &self.world.sharing;
-        let described = |item: ItemId, is_shared: bool, changes: bool| {
+        let described = |item: ItemId, is_shared: bool, changes: bool, is_set_first: bool| {
             let area = self.fields.areas.at(item).map(|a| self.fields.areas.area(a));
             Parameter {
                 item,
@@ -328,13 +331,14 @@ impl<'a> Translator<'a> {
                 is_shared,
                 size: area.map_or(size_of(&p.items[item]), |a| a.size),
                 changes,
+                is_set_first,
             }
         };
         let parameter = |(n, &(_, changes)): (usize, &(bool, bool))| {
             let item = parameter_of(p, self.ir, n).expect("was found for the header");
-            described(item, sharing.shared[self.id].contains(&n), changes)
+            described(item, sharing.shared[self.id].contains(&n), changes, self.sets_parameter_first(n))
         };
-        let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), false, true));
+        let returning = self.ir.returning.as_ref().map(|r| described(r.item.expect("it is an item"), false, true, false));
         let declaratives = self.declaratives.clone();
         Interface { program: p, ir: self.ir, returning, parameters: sharing.parameters[self.id].iter().enumerate().map(parameter).collect(), declaratives }
     }
@@ -888,6 +892,8 @@ impl<'a> Translator<'a> {
                         format!("Cobol.shareWith({object}.{}, {area}, {first}, {size})", p.name.as_ref().expect("a parameter which is used"))
                     }
                     Some(area) => format!("{object}.{}.shareWith({area})", p.name.as_ref().expect("a parameter which is used")),
+                    // Its bytes need not be a number, and the program does not read them.
+                    None if p.is_set_first && !p.is_area && p.size == a.size && a.part.is_none() => continue,
                     None => self.pass(id, p, a, &object)?,
                 },
             };

@@ -297,6 +297,13 @@ Keys", 3-4 to 3-6; 23, "DML Returning", 4.6):
   them when the program is called, and a copy `BY CONTENT` may only fill a part of them. Their bytes are read only where
   the program reads the parameter, so a number which is not one ends the program there, by `run.invalid-zoned`, as in
   the interpreter.
+- **Parameters with packed numbers** are a `Cobol.Area` for the same reason: an item without a `VALUE` given to the
+  `CALL` has the bytes of `run.data-without-value`, for Micro Focus spaces (`DEFAULTBYTE"32"`, HRCDRHCDIR2L), which
+  are not a packed number. They stay fields only if the program stores a number into all of them before it can read
+  them or end, on each path (`sets_parameter_first` in `assigned.rs`): then the `CALL` does not give them the bytes of
+  the argument at all, and takes back what the program stored. Such an item of the caller is in an area itself, and
+  gives its bytes as they are, as a zoned one does. Test: `packed_without_value` in
+  `tests/micro_focus.rs`.
 - **CALL of a name in an item** is a `switch` with all given programs whose
   parameters fit, and which cannot be active already. A note names them.
   For IBM the item finds a program in this one by its own name, and one which is not in
