@@ -1,10 +1,5 @@
 # To do
 
-## Formatter
-
-`cobaltite format`, as designed in [formatter.md](formatter.md): steps 6 to 8 are open (free format,
-encodings, and the layout of EXEC blocks).
-
 ## Find dynamic SQL by executing the program
 
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
@@ -159,10 +154,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
-    Locators of LOBs which `SELECT INTO` and `FETCH` get, and the statements of LOBs on them, are done
-    (input.md, tests/oracle/lob). Open for them: a locator in what a statement sends (bound as the crate's
-    `Clob`, `Blob`, `Bfile`), `FILE SET` and `LOAD FROM FILE` with a test (a directory object on the box),
-    and tests of the errors of the database (a program without answers in tests/oracle).
+    Locators of LOBs which `SELECT INTO` and `FETCH` get, the statements of LOBs on them, the locators
+    which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and `ALLOCATE` with an
+    empty LOB, are done (input.md, tests/oracle/lob). Open for them: `RETURNING ... INTO` a locator
+    (tests/oracle-refused/lob-returning), `FILE SET` and `LOAD FROM FILE` with a test (a directory object
+    on the box), and tests of the errors of the database (a program without answers in tests/oracle).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL

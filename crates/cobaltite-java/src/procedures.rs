@@ -837,6 +837,17 @@ impl Translator<'_> {
         if all.map(|(o, _)| o).any(is_sql) {
             out.push("        CobolSql.needsDescription();".into());
         }
+        // CALL "SQLROWIDGET" (Pro*COBOL Programmer's Guide 10.2, 4-27): only then does the JDBC driver ask
+        // for the ROWIDs of the rows which INSERT and UPDATE changed (CobolDatabase.java).
+        let uses_rowid = self.world.all.iter().any(|(_, l)| {
+            l.blocks.iter().any(|b| {
+                matches!(&b.end, cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), .. }
+                    if crate::sql::sqllib_routine(l, name).as_deref() == Some("SQLROWIDGET"))
+            })
+        });
+        if uses_rowid {
+            out.push("        CobolSql.rowidUsed = true;".into());
+        }
         if !stops && !self.uses_return_code && !has_files && !gives {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start);
