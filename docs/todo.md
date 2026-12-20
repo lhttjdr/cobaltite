@@ -514,6 +514,9 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
 
 - Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.1 GB with 128 threads).
   Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
+- The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
+  programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
+  ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java
