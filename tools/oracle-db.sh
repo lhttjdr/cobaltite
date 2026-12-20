@@ -73,6 +73,14 @@ for _ in $(seq 1 $((wait * 12))); do
 done
 "${docker[@]}" logs "$name" 2>&1 | grep 'DATABASE IS READY TO USE' >/dev/null || { echo "the database was not ready after $wait minutes"; exit 1; }
 
+# The user SCOTT with the password TIGER, as which the sample programs of the Pro*COBOL guides log
+# on; the test of the samples makes its tables and packages from the guide. ORA-01920 when it is
+# there already.
+printf '%s\n' 'ALTER SESSION SET CONTAINER = FREEPDB1;' \
+  'CREATE USER SCOTT IDENTIFIED BY TIGER QUOTA UNLIMITED ON USERS;' \
+  'GRANT CONNECT, RESOURCE TO SCOTT;' 'EXIT' |
+  "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | grep -E 'ORA-' | grep -v 'ORA-01920' && { echo "the user SCOTT was not made"; exit 1; } || true
+
 export COBALTITE_ORACLE=//localhost:$port/FREEPDB1
 export LD_LIBRARY_PATH=$client${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then

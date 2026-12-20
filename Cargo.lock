@@ -592,6 +592,7 @@ dependencies = [
  "cobaltite-console",
  "cobaltite-copybooks",
  "cobaltite-core",
+ "cobaltite-description",
  "cobaltite-grammars",
  "cobaltite-interp",
  "cobaltite-ir",

@@ -1,0 +1,19 @@
+USERNAME: PASSWORD: CONNECTED TO ORACLE AS USER: SCOTT               
+ENTER SQL STATEMENT WITHOUT TERMINATOR:
+> 
+NUMBER OF BIND VARIABLES: 01
+ENTER VALUE FOR D                                                                               
+NUMBER OF SELECT-LIST ITEMS: 03
+ 
+ENAME      SAL       COMM       
+ALLEN           1600       300  
+WARD            1250       500  
+MARTIN          1250      1400  
+BLAKE           2850            
+TURNER          1500            
+JAMES            950            
+ 
+NUMBER OF ROWS PROCESSED: 0006
+ 
+HAVE A GOOD DAY!
+ 

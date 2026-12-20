@@ -24,6 +24,9 @@ mod nls;
 mod variables;
 #[cfg(feature = "oracle")]
 mod oracle;
+/// For tests which make what programs need in the database (cobaltite-cli tests/oracle.rs).
+#[cfg(feature = "oracle")]
+pub use oracle::Oracle;
 mod interpreted;
 mod to_database;
 
