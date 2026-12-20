@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use cobaltite_api::{IndexJob, ReadInputs};
 use cobaltite_backend::CobaltiteBackend;
 use cobaltite_project::Workspace;
-use flate2::read::GzDecoder;
+use flate2::read::{GzDecoder, MultiGzDecoder};
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use serde_json::{json, Map, Value};
@@ -1045,7 +1045,7 @@ fn upsert_statement(line: &str) -> String {
 fn open_text(path: &Path) -> io::Result<Box<dyn BufRead>> {
     let file = BufReader::with_capacity(1 << 20, File::open(path)?);
     if path.extension().is_some_and(|e| e == "gz") {
-        Ok(Box::new(BufReader::with_capacity(1 << 20, GzDecoder::new(file))))
+        Ok(Box::new(BufReader::with_capacity(1 << 20, MultiGzDecoder::new(file))))
     } else {
         Ok(Box::new(file))
     }
@@ -1495,6 +1495,29 @@ mod ordered_parts_test {
             Ok(())
         });
         assert!(r.is_err(), "the missing file is an error");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A gzip of several members, as graph.ndjson.gz and upsert.jsonl.gz are written, is read as
+    /// one stream.
+    #[test]
+    fn reads_all_gzip_members() {
+        let dir = std::env::temp_dir().join(format!("cobaltite-multi-gz-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("a.jsonl.gz");
+        let member = |s: &str| {
+            let mut w = GzEncoder::new(Vec::new(), Compression::default());
+            w.write_all(s.as_bytes()).unwrap();
+            w.finish().unwrap()
+        };
+        let mut bytes = member("{\"a\":1}\n");
+        bytes.extend(member("{\"b\":2}\n"));
+        std::fs::write(&path, bytes).unwrap();
+        let mut r = open_text(&path).unwrap();
+        let mut block = Vec::new();
+        assert!(read_block(&mut r, &mut block).unwrap());
+        assert_eq!(String::from_utf8(block).unwrap(), "{\"a\":1}\n{\"b\":2}\n");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
