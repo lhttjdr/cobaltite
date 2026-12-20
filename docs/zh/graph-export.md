@@ -584,6 +584,37 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 两种格式的 `graph.ndjson` 和 `upsert.jsonl` 逐字节相同。
 
+### 1000 个程序的仓库
+
+`parse_speed write-corpus ~/corpus 1000 3000` 为 Micro Focus 写出 1000 个约 3000 行的 Pro*COBOL 程序，共 3,004,090 行，另有 104 个共享 copybook：100 个记录 copybook（其中 `REC00` 被 57 个程序 COPY），以及每个程序都 COPY 的 4 个错误处理段。完整运行，`-j 32`，与上面同一台机器，与其他工作共用（运行期间负载平均值 5 到 16）：
+
+| | 完整运行，`-j 32` |
+|---|---:|
+| 墙钟时间 | 52.1 s |
+| CPU 时间（user、sys） | 1,213 s、83 s |
+| 峰值内存 | 3,972 MB |
+| `units/`（1000 个文件） | 411.6 MB |
+| `graph.ndjson`（62,049,275 行） | 22,449.5 MB |
+| `manifest.json` | 24.0 MB |
+| `links.jsonl` | 29.6 MB |
+| `shared.jsonl` | 0.04 MB |
+
+从这次完整运行出发的增量运行，`analyze --base base/manifest.json -j 32`，就地修改变了的文件：
+
+| 改动 | 解析的单元 | 墙钟时间 | 峰值内存 | 输出 |
+|---|---:|---:|---:|---:|
+| 一个程序（加一行注释） | 1 | 7.4 s | 1,657 MB | 65.7 MB |
+| copybook `REC00`（57 个程序） | 57 | 53.2 s | 4,558 MB | 2,382 MB |
+| copybook `ERR00`（每个程序），200 个程序 | 200 | 62.1 s | 3,644 MB | 8,557 MB |
+
+每个程序都 COPY 的 copybook 改了，所有单元都变了，输出和完整运行一样大：1000 个程序时是 `upsert.jsonl` 22.4 GB，`apply.sql` 按 200 个程序的运行（200 个为 3,971 MB）推算约 20 GB（每条语句一行，单线程写出）。最后一行只跑前 200 个程序，输出为 `upsert.jsonl` 4,504 MB、`apply.sql` 3,971 MB、单元 82.5 MB；当时机器负载平均值 72 到 79，墙钟时间包括等待。
+
+`-j` 是多少输出都相同：1000 个程序、`--compress gzip` 的完整运行，`-j 32` 和 `-j 128` 的 `graph.ndjson.gz`、`manifest.json`、`links.jsonl`、`shared.jsonl` 以及 1000 个单元文件各自的 SHA-256 都相同；24 个程序、普通输出，`-j 1` 和 `-j 32` 也相同。内存随 `-j` 增长，每个线程持有自己单元的解析结果：`-j 32` 为 3,899 MB，`-j 128` 为 13,591 MB。
+
+### 测试里的 COBOL
+
+解释器和 Java 运行时测试的源码里有 120 个完整程序（Micro Focus 自由格式 95 个、固定格式 7 个，GnuCOBOL 18 个；其余是由片段经 `format!` 拼出的），Pro*COBOL for Oracle 在 `apps/cobaltite-cli/tests/oracle` 有 35 个样例：共 155 个。每个目录的完整运行和 `--base` 运行都没有崩溃、没有错误：项目没变时一个单元也不解析，改一个程序时只解析该单元。未知原因都是文档里写的那些：`not-found` 是 CALL 的程序不在任何单元里，或 CALL 的数据项的值是这样一个名字；`assign` 是 ASSIGN 到数据项；`call-target` 是 CALL 一个值未知的数据项；以及找不到的 copybook（测试在运行时自己写出它们）。发现的一个缺口记在 [todo.md](todo.md)：EXECUTE IMMEDIATE 或 PREPARE 里的字面量 SQL 字符串标为 `sql-dynamic`。
+
 下面的表是用格式 2 测的。
 
 项目：构建机上的 `~/proj100`，100 个约 3000 行的程序（Micro Focus，含 EXEC SQL 的 Pro*COBOL，104 个共享 copybook），由 `parse_speed write-corpus` 生成。机器：128 核，246 GB；`-j 32`。每个数是 `/usr/bin/time -v` 运行一次的结果（墙钟时间、最大常驻内存）；大小来自 `du -sb` 和 `stat`，单位 10^6 字节。

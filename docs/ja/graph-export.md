@@ -585,6 +585,37 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 `graph.ndjson` と `upsert.jsonl` は 2 つの形式でバイト単位で同じである。
 
+### 1000 本のプログラムのリポジトリ
+
+`parse_speed write-corpus ~/corpus 1000 3000` は Micro Focus 向けの約 3000 行の Pro*COBOL プログラム 1000 本を書く。全部で 3,004,090 行、共有 copybook 104 個：記録の copybook 100 個（そのうち `REC00` は 57 本のプログラムが COPY する）と、すべてのプログラムが COPY するエラー処理の段落 4 個。全体の実行、`-j 32`、上と同じマシンでほかの作業と共有（実行中のロードアベレージは 5〜16）：
+
+| | 全体の実行、`-j 32` |
+|---|---:|
+| 経過時間 | 52.1 s |
+| CPU 時間（user、sys） | 1,213 s、83 s |
+| 最大メモリ | 3,972 MB |
+| `units/`（1000 ファイル） | 411.6 MB |
+| `graph.ndjson`（62,049,275 行） | 22,449.5 MB |
+| `manifest.json` | 24.0 MB |
+| `links.jsonl` | 29.6 MB |
+| `shared.jsonl` | 0.04 MB |
+
+その全体の実行からの増分の実行、`analyze --base base/manifest.json -j 32`、変わったファイルはその場で編集：
+
+| 変更 | 解析した単位 | 経過時間 | 最大メモリ | 出力 |
+|---|---:|---:|---:|---:|
+| プログラム 1 本（コメント行） | 1 | 7.4 s | 1,657 MB | 65.7 MB |
+| copybook `REC00`（57 本のプログラム） | 57 | 53.2 s | 4,558 MB | 2,382 MB |
+| copybook `ERR00`（すべてのプログラム）、プログラム 200 本 | 200 | 62.1 s | 3,644 MB | 8,557 MB |
+
+すべてのプログラムが COPY する copybook が変わると、すべての単位が変わり、出力は全体の実行と同じ大きさになる：プログラム 1000 本では `upsert.jsonl` 22.4 GB、`apply.sql` は 200 本の実行（200 本で 3,971 MB）からの割合で約 20 GB になる（1 文 1 行、1 スレッドで書く）。最後の行は先頭の 200 本だけで測った。出力は `upsert.jsonl` 4,504 MB、`apply.sql` 3,971 MB、単位 82.5 MB である。そのときのマシンのロードアベレージは 72〜79 だったので、経過時間には待ちも含まれる。
+
+`-j` がいくつでも出力は同じである：プログラム 1000 本を `--compress gzip` で全体実行すると、`-j 32` と `-j 128` で `graph.ndjson.gz`、`manifest.json`、`links.jsonl`、`shared.jsonl` と 1000 個の単位ファイルそれぞれの SHA-256 が同じになる。プログラム 24 本を普通の出力で `-j 1` と `-j 32` でも同じである。メモリは `-j` とともに増える。各スレッドが自分の単位の構文解析結果を持つためで、`-j 32` で 3,899 MB、`-j 128` で 13,591 MB である。
+
+### テストにある COBOL
+
+インタープリターと Java 実行時のテストのソースには完全なプログラムが 120 本ある（Micro Focus 自由形式 95 本、固定形式 7 本、GnuCOBOL 18 本。ほかは断片を `format!` でつなぐ）。Pro*COBOL for Oracle には `apps/cobaltite-cli/tests/oracle` にサンプルが 35 本ある。合わせて 155 本である。各フォルダの全体の実行と `--base` の実行にクラッシュもエラーもなかった：何も変わっていなければ解析する単位は 0、プログラム 1 本が変わればその単位だけである。不明の理由は文書にあるものだけだった：`not-found` は CALL するプログラムがどの単位にもないか、CALL するデータ項目の値がそのような名前であること、`assign` はデータ項目への ASSIGN、`call-target` は値の分からないデータ項目の CALL、それに見つからなかった copybook（テストが実行時に自分で書くもの）。見つかった 1 つの不足は [todo.md](todo.md) にある：EXECUTE IMMEDIATE や PREPARE のリテラル SQL 文字列は `sql-dynamic` になる。
+
 下の表は形式 2 で測ったものである。
 
 プロジェクト：ビルドマシンの `~/proj100`。約 3000 行のプログラム 100 本（Micro Focus、EXEC SQL を含む Pro*COBOL、共有 copybook 104 個）で、`parse_speed write-corpus` で作った。マシン：128 コア、246 GB。`-j 32`。数値はどれも `/usr/bin/time -v` での 1 回の実行（経過時間、最大常駐メモリ）。サイズは `du -sb` と `stat` による、10^6 バイト単位の値である。
