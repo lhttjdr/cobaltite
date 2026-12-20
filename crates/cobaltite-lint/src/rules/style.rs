@@ -54,7 +54,26 @@ fn magic_numbers(tree: &Rc<Tree>, settings: &Settings, found: &mut Vec<(&'static
 }
 
 
+/// An `EVALUATE` with no `WHEN OTHER`. When none of its `WHEN`s matches, no statement of it runs and
+/// control goes on after `END-EVALUATE`. Style: a branch for the values which were not thought of.
+pub const EVALUATE_NO_OTHER: &str = "lint.style.evaluate-no-other";
+
+/// `EVALUATE` statements without `WHEN OTHER`, not those in SQL or CICS.
+fn evaluate_no_other(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    match node.name().unwrap_or_default() {
+        "sqlStatement" | "execSQLStatement" | "execCICSStatement" => return,
+        "evaluateStatement" if !node.has_child("whenOther") => {
+            found.push((EVALUATE_NO_OTHER, node.clone(), "EVALUATE has no WHEN OTHER".into()));
+        }
+        _ => {}
+    }
+    for c in node.children() {
+        evaluate_no_other(&c, found);
+    }
+}
+
 /// What the rules of this group find in the tree.
 pub(super) fn find(tree: &Rc<Tree>, settings: &Settings, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
     magic_numbers(tree, settings, found);
+    evaluate_no_other(tree, found);
 }

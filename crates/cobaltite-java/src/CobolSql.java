@@ -4202,9 +4202,9 @@ final class CobolSql {
                 throw refuseWithDatabase("an SQLDA of Db2", text);
             }
             boolean byDescriptor = s.describesAnsi != null || s.usingAnsi != null || s.intoAnsi != null || s.describesOracle != null || s.usingOracle != null || s.intoOracle != null;
-            if (byDescriptor && s.rows != null) {
-                throw refuseWithDatabase("FOR with a descriptor or an SQLDA", text);
-            }
+            // FOR n with a descriptor of ANSI dynamic SQL or an SQLDA: n elements of each value, for a batch of rows of EXECUTE and FETCH
+            // (Pro*COBOL Programmer's Guide 10.2, "Using Tables for Bulk Operations", 10-7; "Using Host Tables with Method 4", 11-33).
+            Integer descriptorN = byDescriptor && s.rows != null ? (Integer) (int) rowCount(s, null) : null;
             if ((s.intoAnsi != null || s.intoOracle != null) && !s.action.is("Fetch")) {
                 throw refuseWithDatabase("INTO a descriptor or an SQLDA other than that of FETCH", text);
             }
@@ -4239,11 +4239,26 @@ final class CobolSql {
             String variable = s.action.is("FetchVariable") || s.action.is("CloseVariable") ? CobolDatabase.variableCursor(cursorHandle(s, s.action.host)) : null;
             boolean fetchesTables = (s.action.is("Fetch") && !s.action.isRowset || s.action.is("FetchVariable")) && s.uses.stream().allMatch(h -> h.occurs == null)
                     && !s.into.isEmpty() && s.into.stream().allMatch(h -> h.occurs != null);
-            boolean hasTables = s.rows != null || both.stream().anyMatch(h -> h.occurs != null);
+            boolean hasTables = descriptorN == null && s.rows != null || both.stream().anyMatch(h -> h.occurs != null);
             List<String> textWords = CobolDescription.words(s.text);
             boolean selectsTables = s.action.is("Execute") && !s.into.isEmpty() && s.into.stream().allMatch(h -> h.occurs != null)
                     && s.uses.stream().allMatch(h -> h.occurs == null) && !textWords.isEmpty() && textWords.get(0).equals("SELECT");
             boolean changesTables = s.into.isEmpty() && (s.action.is("Execute") ? isDml(withoutFor(s.text)) : s.action.is("ExecutePrepared") && other != null && isDml(other));
+            // FOR n of a descriptor is for EXECUTE, OPEN and FETCH (10-7, 11-33): what n values for each bind variable of a query mean, no
+            // guide tells, as FOR in a SELECT is not allowed because "its meaning is unclear" (7-13) (`to_database.rs`).
+            if (descriptorN != null && descriptorN > 1) {
+                boolean scrolling = program.cursor != null && program.cursor.scrolls;
+                if (s.action.is("Open")) {
+                    throw refuseWithDatabase("FOR " + descriptorN + " OPEN with a descriptor or an SQLDA, which gives each bind variable of the query " + descriptorN
+                            + " values: what the query does with them no guide tells, as FOR in a SELECT is not allowed because \"its meaning is unclear\" (Pro*COBOL Programmer's Guide 10.2, 7-13, 10-7)", text);
+                }
+                if (s.action.is("Fetch") && scrolling) {
+                    throw refuseWithDatabase("FOR with a descriptor or an SQLDA in a FETCH of a scrollable cursor", text);
+                }
+                if (!(s.action.is("ExecutePrepared") && changesTables || s.action.is("Fetch"))) {
+                    throw refuseWithDatabase("FOR with a descriptor or an SQLDA for a statement other than EXECUTE of INSERT, UPDATE, DELETE or MERGE, OPEN or FETCH", text);
+                }
+            }
             String callText = !s.action.is("Call") ? null : !textWords.isEmpty() && textWords.get(0).equals("EXECUTE") ? afterFirstSpace(s.text) : s.text;
             boolean dynamicBlock = s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared");
             boolean block = callText != null && isPlsqlBlock(callText) || dynamicBlock && other != null && isPlsqlBlock(other);
@@ -4254,7 +4269,8 @@ final class CobolSql {
             if (hasTables && !fetchesTables && !selectsTables && !changesTables && !blockTables && !repeated) {
                 throw refuseWithDatabase("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL", text);
             }
-            Integer tableRows = changesTables && hasTables ? (int) rowCount(s, null) : null;
+            // With FOR n of a descriptor, n rows, from the n elements of each value (10-7, 11-33).
+            Integer tableRows = changesTables && hasTables ? (Integer) (int) rowCount(s, null) : changesTables && descriptorN != null && descriptorN > 1 ? descriptorN : null;
             Integer selectRows = selectsTables ? (int) rowCount(s, null) : null;
             Integer blockRows = blockTables ? (int) rowCount(s, null) : null;
             // How many times a block of dynamic SQL without ARRAYLEN ... EXECUTE is executed (6-13).
@@ -4278,11 +4294,17 @@ final class CobolSql {
             }
             List<List<CobolDatabase.Bind>> columns = new ArrayList<>();
             if (numbersGiven != null) {
-                if (numbersGiven.size() != values.size()) {
+                // With FOR n, n values of each item, one after the other: the n elements of a column, as those of a host table.
+                int n = descriptorN == null ? 1 : descriptorN;
+                if (numbersGiven.size() * n != values.size()) {
                     throw refuseWithDatabase("a descriptor whose items are not one for one with their values", text);
                 }
-                for (int i = 0; i < values.size(); i++) {
-                    columns.add(List.of(new CobolDatabase.Bind(values.get(i).second, CobolDatabase.Bind.ofNumber(numbersGiven.get(i)))));
+                for (int i = 0; i < numbersGiven.size(); i++) {
+                    List<CobolDatabase.Bind> column = new ArrayList<>();
+                    for (int j = 0; j < n; j++) {
+                        column.add(new CobolDatabase.Bind(values.get(i * n + j).second, CobolDatabase.Bind.ofNumber(numbersGiven.get(i))));
+                    }
+                    columns.add(column);
                 }
             } else {
                 int total = 0;
@@ -4390,7 +4412,9 @@ final class CobolSql {
             for (Boolean number : intoNumbers) {
                 intoReturns.add(new CobolDatabase.Returning(number ? "Number" : "Text"));
             }
-            int rowsWanted = fetchesTables ? (int) rowCount(s, null) : 1;
+            // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
+            Integer fetchesN = s.action.is("Fetch") ? descriptorN : null;
+            int rowsWanted = fetchesN != null ? fetchesN : fetchesTables ? (int) rowCount(s, null) : 1;
             boolean intoAnsi = s.intoAnsi != null;
             CobolDatabase.Database db = session.database;
             db.at(connection);
@@ -4729,7 +4753,7 @@ final class CobolSql {
                             }
                         }
                         Integer at = position != null && position <= Integer.MAX_VALUE ? (int) (long) position : null;
-                        boolean ended = fetchesTables && rows.size() < rowsWanted || intoAnsi && rows.isEmpty();
+                        boolean ended = (fetchesTables || fetchesN != null) && rows.size() < rowsWanted || intoAnsi && rows.isEmpty();
                         return ofDatabase(rows, new ArrayList<>(), ending(ended ? nothingFound : 0, null, null, at));
                     }
                     case "Close" -> {

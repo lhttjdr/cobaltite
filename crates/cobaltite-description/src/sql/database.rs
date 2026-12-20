@@ -66,6 +66,15 @@ pub enum LobKind {
     Bfile,
 }
 
+/// A column of INTO which locators of LOBs get: the handle of the locator of each row, from the
+/// first, one for a scalar and one for each element of a host table (Pro*COBOL Programmer's Guide
+/// 10.2, 7-5, 13-5, 13-6). A row beyond them gets no LOB.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LobInto {
+    pub handles: Vec<u64>,
+    pub kind: LobKind,
+}
+
 /// What a LOB holds: the bytes of a BLOB or a BFILE, the characters of a CLOB or an NCLOB.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LobData {
@@ -206,12 +215,12 @@ pub trait Database {
     fn describe(&mut self, text: &str) -> Answered<Vec<Described>>;
     /// The row of a scrollable cursor where `to` moves it, and its number, counted from 1; `None`
     /// when there is none there. The columns of `into` which are locators of LOBs, by their handles,
-    /// get the LOBs of the row as [`Database::select_lobs`] does: a column of a locator as NULL, or
-    /// an empty text.
-    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<(u64, LobKind)>]) -> Answered<Option<(Vec<Cell>, u64)>>;
+    /// get the LOBs of the row, which the database keeps for the handle of the row: a column of a
+    /// locator as NULL, or an empty text (Pro*COBOL Programmer's Guide 10.2, 7-5, 13-5, 13-8).
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>>;
     /// The next `n` rows of an open cursor, each fetched when it is wanted; fewer when there are
     /// no more. `into` as of [`Database::scroll`].
-    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<(u64, LobKind)>]) -> Answered<Vec<Vec<Cell>>>;
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>>;
     fn close(&mut self, cursor: &str) -> Answered<()>;
     fn commit(&mut self) -> Answered<()>;
     fn rollback(&mut self) -> Answered<()>;
@@ -220,10 +229,6 @@ pub trait Database {
     /// The ROWID of the last row which the last statement inserted, updated, deleted or selected,
     /// as the database gives it; `None` if it gave none.
     fn last_rowid(&self) -> Option<String>;
-    /// A query whose columns `into` go into locators of LOBs, by their handles: up to `most`
-    /// rows, a column of a locator as NULL, or an empty text for a LOB which the database keeps
-    /// for the handle from the first row (Pro*COBOL Programmer's Guide 10.2, 13-5, 13-8).
-    fn select_lobs(&mut self, text: &str, binds: &[Bind], into: &[Option<(u64, LobKind)>], most: usize) -> Answered<Vec<Vec<Cell>>>;
     /// A statement of LOBs.
     fn lob(&mut self, op: LobOp) -> Answered<LobDone>;
 }
@@ -431,7 +436,7 @@ impl Database for Logged {
         self.inner.describe(text)
     }
 
-    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<(u64, LobKind)>]) -> Answered<Option<(Vec<Cell>, u64)>> {
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>> {
         let to_text = match to {
             Scroll::Absolute(n) => format!("Absolute {n}"),
             Scroll::Relative(n) => format!("Relative {n}"),
@@ -441,7 +446,7 @@ impl Database for Logged {
         self.inner.scroll(cursor, to, into)
     }
 
-    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<(u64, LobKind)>]) -> Answered<Vec<Vec<Cell>>> {
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
         self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64)]);
         self.inner.fetch(cursor, n, into)
     }
@@ -463,10 +468,6 @@ impl Database for Logged {
 
     // Statements of LOBs are refused in Java with a database (CobolSql.java), so the two
     // logs are compared only before them: these go to the database without a line.
-    fn select_lobs(&mut self, text: &str, binds: &[Bind], into: &[Option<(u64, LobKind)>], most: usize) -> Answered<Vec<Vec<Cell>>> {
-        self.inner.select_lobs(text, binds, into, most)
-    }
-
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
         self.inner.lob(op)
     }

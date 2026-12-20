@@ -1,0 +1,26 @@
+format = 1
+# What Oracle Database Free gave to method4for.cbl, as answers: FOR 5 EXECUTE of the INSERT inserted
+# five rows, and the FETCHes of three rows got three and then two. The columns are those which
+# DESCRIBE SELECT LIST got from the database. DESCRIBE BIND VARIABLES takes an answer of its
+# statement too, in the order of the statements.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_M4F VALUES (:EMPNO, :ENAME)"
+sqlcode = 0
+
+[[sql]]
+statement = "INSERT INTO CBL_M4F VALUES (:EMPNO, :ENAME)"
+sqlcode = 0
+row-count = 5
+
+[[sql]]
+statement = "SELECT EMPNO, ENAME FROM CBL_M4F ORDER BY EMPNO"
+rows = [[7369, "SMITH"], [7499, "ALLEN"], [7521, "WARD"], [7566, { null = true }], [7654, "MARTIN"]]
+
+[[sql]]
+statement = "SELECT EMPNO, ENAME FROM CBL_M4F ORDER BY EMPNO"
+columns = [
+  { name = "EMPNO", oracle-type = 2, oracle-length = 22, precision = 4, scale = 0, nullable = 0 },
+  { name = "ENAME", oracle-type = 1, oracle-length = 10, nullable = 1 },
+]

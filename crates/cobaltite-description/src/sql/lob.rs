@@ -222,7 +222,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return self.lob_error(s, &format!("buffering is enabled for {}, which it sets", h.name), "13-7");
             }
         }
-        // With a database the LOB is that which the database keeps for the handle (`select_lobs`).
+        // With a database the LOB is that which the database keeps for the handle (`Database::fetch`).
         if kind != HandleKind::Rowid && self.lobs_on_database() {
             let mut locator = Locator::new(kind, None);
             locator.database = !matches!(cell, Cell::Null);

@@ -1,5 +1,22 @@
 # To do
 
+## Analyze on the test sources and on 1,000 programs (2026-12-21)
+
+`analyze` was run on a made up repository of 1,000 programs of 3,000 lines and on the COBOL sources
+which the tests of the interpreter, of the Java run time and of Pro*COBOL have (see the
+measurements in [graph-export.md](graph-export.md#compression-and-speed)). It found no crash and no
+error; what is open:
+
+- EXECUTE IMMEDIATE and PREPARE with a literal SQL string are `sql-dynamic`, not analyzed as static
+  SQL, though the text is in the source: `ORAANSINAT` (`PREPARE S 1 FROM 'SELECT ...'`), `ORANONE` and
+  `ORANONEA` (`EXEC SQL EXECUTE IMMEDIATE 'DELETE FROM CBL_NO WHERE N = 8' END-EXEC`) in
+  `apps/cobaltite-cli/tests/oracle`. The SQL of an EXEC SQL statement gets its tables and columns; the
+  literal of these could be parsed the same way.
+- The texts which `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` build with
+  `format!` from fragments (for example the `data` and `procedure` of `lowered`) are not complete
+  programs in the files, so they were not among the sources tried: 120 complete programs there were
+  (95 Micro Focus free, 7 Micro Focus fixed, 18 GnuCOBOL), all of which parsed and were analyzed.
+
 ## Formatter validation (2026-12-20)
 
 Found by formatting non-NIST code; results in [formatter.md](formatter.md), "Validation on MF and
@@ -170,29 +187,25 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
-    with a descriptor or an SQLDA, `FOR` and values of ROWID, DATE and the raws (refused now).
+    with a descriptor or an SQLDA, values of ROWID, DATE and the raws (refused now). `FOR n` with a
+    descriptor or an SQLDA is done for `EXECUTE` of DML and for `FETCH`, also in Java (tests/oracle/ansifor
+    and method4for); `FOR n OPEN` stays refused, as no guide tells what a query does with n values
+    (input.md).
     `CREATE PACKAGE BODY` is taken by the grammar now (input.md; tests/oracle/packagebody).
     `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` of an ANSI descriptor are done (TYPE 96 and 1, LENGTH in
     characters, OCTET_LENGTH in bytes, NATIONAL_CHARACTER 2: tests/oracle/ansinat); into the SQLDA of
     Method 4 they stay refused, as the guides tell nothing of them there (input.md). Java refuses them,
     as JDBC gives no size in bytes.
-    - `FOR n` with a descriptor or an SQLDA (G 10-7, 10.4.2; 11.8, 11-33) is not done, stopped on
-      2026-12-21. What it needs with a database: `FOR n EXECUTE` of a prepared INSERT, UPDATE, DELETE or
-      MERGE as one execution of n rows of binds (`execute_many`), with the values of each item taken
-      for its n elements (`ansi_values` and `oracle_values` already give them in that order), and
-      `FOR n FETCH ... INTO DESCRIPTOR` / `USING DESCRIPTOR` as a fetch of n rows into the descriptor
-      (`ansi_put_rows` and `oracle_put_row` take them). Then the same in the Java runtime, and a test
-      in tests/oracle with the database and with answers. Without a database it works (cases.rs,
-      `ansi_arrays`, `oracle_method_4_fetch_for`).
     Locators of LOBs which `SELECT INTO`, `FETCH` and `RETURNING ... INTO` get, the statements of LOBs on
-    them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and
-    `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob), a BFILE which `LOB FILE SET`
+    them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL),
+    `ALLOCATE` with an empty LOB, and host tables of locators (one LOB of a row for each element; tests/oracle/lobtab)
+    are done (input.md, tests/oracle/lob), a BFILE which `LOB FILE SET`
     sets (tests/oracle/lobfile), `LOAD FROM FILE` and `FILE CLOSE ALL` (tests/oracle/lobload, with the
     DIRECTORY `CBL_LOB_DIR` and its file which `tools/oracle-db.sh` makes), and the errors of the database,
     the gaps of writing after the end, the chunk size, a write to a locator of SELECT without `FOR UPDATE`
-    and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Open for them: host tables
-    of locators (tests/oracle-refused/lob-table), and `LOAD FROM FILE` into a CLOB or an NCLOB, which
-    converts no characters (13-14): what the bytes of an ASCII file become there is not tested.
+    and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Open for them: `LOAD FROM FILE`
+    into a CLOB or an NCLOB, which converts no characters (13-14): what the bytes of an ASCII file become
+    there is not tested.
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
@@ -487,7 +500,20 @@ repository"). Done: the files on threads (`--jobs`) with one set of grammars sha
 to 7.6 s for 1,000 programs of 3,000 lines. Open:
 
 - Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.1 GB with 128 threads).
-  Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
+  Sharing the grammars took it from 10.7 GB. Measured with `scan_mem` (an example of cobaltite-parser) on
+  one program of the corpus, 3,000 lines (`--dialect MF --preprocess -I copy`, 2026-12-21): the grammars are
+  11.8 MB; the parse peaks 27.1 MB above them and holds 16.7 MB after it. At the peak (heaptrack and
+  valgrind massif of `check --jobs 1`):
+  - tree nodes: 75,854, each 80 B + 16 B of `Rc` = 7.3 MB, 43,245 of them leaves; the lists of children 0.7 MB;
+  - tokens: 42,506, each in three allocations (56 B `Token` + 16 B `Rc`, 48 B `Range` + 16 B `Rc`, the text
+    `Rc<str>`), 7.1 MB;
+  - the stream kept until the parse commits (`pending`): 89,216 items of 24 B, a `VecDeque` of capacity
+    131,072, 3.1 MB;
+  - what the parser remembers (`outcomes`, `no_pairs`, `limits`, `no_limits`, up to 10,000 entries each,
+    and the words of `get_keyword`): 4.4 MB;
+  - the source read into `Items` (twice, by `with_names` and `with_statements`) and the rest: about 2 MB.
+  Steps:
+  - none yet.
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
   ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.

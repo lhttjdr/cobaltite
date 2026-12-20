@@ -3,7 +3,7 @@
 //! for each FETCH the rows which it fetched.
 
 use super::interpreted::Answers;
-use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobKind, LobOp, LobType, Returning, Scroll, TableKind};
+use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
 
@@ -35,9 +35,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The descriptors of ANSI dynamic SQL and the SQLDA of Oracle dynamic SQL Method 4.
         let described = [s.describes_ansi.is_some(), s.using_ansi.is_some(), s.into_ansi.is_some(), s.describes_oracle.is_some(), s.using_oracle.is_some(), s.into_oracle.is_some()];
         let by_descriptor = described.into_iter().any(|x| x);
-        if by_descriptor && s.rows.is_some() {
-            return refuse("FOR with a descriptor or an SQLDA");
-        }
+        // FOR n with a descriptor of ANSI dynamic SQL or an SQLDA: n elements of each value, for a
+        // batch of rows of EXECUTE and FETCH (Pro*COBOL Programmer's Guide 10.2, "Using Tables for
+        // Bulk Operations", 10-7; "Using Host Tables with Method 4", 11-33).
+        let descriptor_n = match by_descriptor && s.rows.is_some() {
+            true => Some(self.row_count(s, None)? as usize),
+            false => None,
+        };
         if (s.into_ansi.is_some() || s.into_oracle.is_some()) && !matches!(s.action, SqlAction::Fetch { .. }) {
             return refuse("INTO a descriptor or an SQLDA other than that of FETCH");
         }
@@ -59,26 +63,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // statement sends them as the locators which they are (`BindKind::Locator`); not yet
         // CALL, a block or RETURNING into one.
         let is_lob = |h: &Host<M::Place>| h.handle.is_some_and(|k| k.is_lob());
-        if s.uses.iter().any(|h| is_lob(h) && h.occurs.is_some()) {
-            return refuse("host tables of locators of LOBs");
-        }
+        // Tables of locators are host tables as any other (7-5, 7-10), whose elements ALLOCATE
+        // gives as far as FOR says (13-6).
         let returns_into = matches!(s.action, SqlAction::Execute)
             && !s.into.is_empty()
             && words(&s.text).iter().any(|w| w == "RETURNING" || w == "RETURN");
-        let puts_one = (matches!(s.action, SqlAction::Execute)
-            && (words(&s.text).first().is_some_and(|w| w == "SELECT") || returns_into)
-            || matches!(s.action, SqlAction::Fetch { is_rowset: false, .. }))
-            && s.rows.is_none()
-            && s.into.iter().all(|h| h.occurs.is_none());
-        if s.into.iter().any(is_lob) && !puts_one {
+        let selects = matches!(s.action, SqlAction::Execute) && words(&s.text).first().is_some_and(|w| w == "SELECT");
+        let puts = selects
+            || matches!(s.action, SqlAction::Fetch { is_rowset: false, .. })
+            || returns_into && s.rows.is_none() && s.into.iter().all(|h| h.occurs.is_none());
+        if s.into.iter().any(is_lob) && !puts {
             return refuse("locators of LOBs into which other than SELECT INTO, FETCH or RETURNING without host tables puts them");
         }
-        // The handle of each locator of INTO.
-        let mut lob_into = Vec::new();
+        // The handles of the locators of each column of INTO: one for a scalar, and one for each
+        // element of a table.
+        let mut lob_into: Vec<Option<LobInto>> = Vec::new();
         if s.into.iter().any(is_lob) {
             for h in &s.into {
                 lob_into.push(match h.handle.and_then(lob_kind) {
-                    Some(kind) => Some((self.handle_of(h)?, kind)),
+                    Some(kind) => {
+                        let handles = match h.occurs {
+                            None => vec![self.handle_of(h)?],
+                            Some(n) => (1..=n).map(|i| self.handle_of(&h.occurrence(i))).collect::<Done<Vec<u64>>>()?,
+                        };
+                        Some(LobInto { handles, kind })
+                    }
                     None => None,
                 });
             }
@@ -113,7 +122,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // Those of SELECT INTO, which gets as many rows as they have (7-5), of INSERT, UPDATE,
         // DELETE and MERGE, which are executed once for all their elements (7-9 to 7-12), and of
         // blocks of PL/SQL, which bind them to PL/SQL tables (6-10 to 6-13).
-        let has_tables = s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
+        let has_tables = descriptor_n.is_none() && s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
         let dml = |t: &str| words(t).first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let selects_tables = matches!(s.action, SqlAction::Execute)
             && !s.into.is_empty()
@@ -126,6 +135,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 SqlAction::ExecutePrepared { .. } => other.is_some_and(dml),
                 _ => false,
             };
+        // FOR n of a descriptor is for EXECUTE, OPEN and FETCH (10-7, 11-33). EXECUTE of INSERT,
+        // UPDATE, DELETE or MERGE is executed once for each element, as with host tables (7-9 to
+        // 7-12); FETCH gets n rows. What n values for each bind variable of a query mean, no guide
+        // tells: FOR is not allowed in a SELECT, as "its meaning is unclear" (7-13), and of OPEN the
+        // guides tell only the size (10-7).
+        if let Some(n) = descriptor_n.filter(|&n| n > 1) {
+            match &s.action {
+                SqlAction::ExecutePrepared { .. } if changes_tables => {}
+                SqlAction::Fetch { .. } if !self.program.cursor.is_some_and(|c| c.scrolls) => {}
+                SqlAction::Open { .. } => {
+                    return refuse(&format!("FOR {n} OPEN with a descriptor or an SQLDA, which gives each bind variable of the query {n} values: what the query does with them no guide tells, as FOR in a SELECT is not allowed because \"its meaning is unclear\" (Pro*COBOL Programmer's Guide 10.2, 7-13, 10-7)"));
+                }
+                SqlAction::Fetch { .. } => return refuse("FOR with a descriptor or an SQLDA in a FETCH of a scrollable cursor"),
+                _ => return refuse("FOR with a descriptor or an SQLDA for a statement other than EXECUTE of INSERT, UPDATE, DELETE or MERGE, OPEN or FETCH"),
+            }
+        }
         // A block of PL/SQL: CALL, EXECUTE of one, or dynamic SQL which executes one.
         let call_text = match &s.action {
             SqlAction::Call => Some(match words(&s.text).first().map(String::as_str) {
@@ -150,9 +175,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // The rows of INSERT, UPDATE, DELETE and MERGE with tables: as many as `answered` took the
         // values of, one for each element; a scalar is the same in each (7-10).
-        let table_rows = match changes_tables && has_tables {
-            true => Some(self.row_count(s, None)? as usize),
-            false => None,
+        // With FOR n of a descriptor, n rows, from the n elements of each value (10-7, 11-33).
+        let table_rows = match (changes_tables && has_tables, descriptor_n) {
+            (true, _) => Some(self.row_count(s, None)? as usize),
+            (false, Some(n)) if changes_tables && n > 1 => Some(n),
+            _ => None,
         };
         // How many times a block of dynamic SQL without ARRAYLEN ... EXECUTE is executed (6-13).
         let repeated_rows = match repeated {
@@ -185,6 +212,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && dated(h)) {
             return refuse("a host table of EXEC SQL VAR DATE or BOOLEAN in a block of PL/SQL");
         }
+        // A table of locators in a block would be a PL/SQL table of LOBs, of which Table 6-1 (6-11)
+        // tells nothing.
+        if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && is_lob(h)) {
+            return refuse("a host table of locators of LOBs in a block of PL/SQL, as Table 6-1 of the Pro*COBOL Programmer's Guide 10.2 (6-11) has no PL/SQL table of LOBs");
+        }
         // What a block gives back to a RAW host variable would be the hexadecimal characters.
         if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
             return refuse("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL");
@@ -213,10 +245,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return refuse("a block of PL/SQL with a descriptor or an SQLDA");
         }
         let columns: Vec<Vec<Bind>> = if let Some(numbers) = &numbers_given {
-            if numbers.len() != values.len() {
+            // With FOR n, n values of each item, one after the other (`ansi_values`,
+            // `oracle_values`): the n elements of a column, as those of a host table.
+            let n = descriptor_n.unwrap_or(1);
+            if numbers.len() * n != values.len() {
                 return refuse("a descriptor whose items are not one for one with their values");
             }
-            values.iter().zip(numbers).map(|((_, v), &number)| vec![Bind { value: v.clone(), kind: BindKind::of_number(number) }]).collect()
+            values
+                .chunks(n)
+                .zip(numbers)
+                .map(|(elements, &number)| elements.iter().map(|(_, v)| Bind { value: v.clone(), kind: BindKind::of_number(number) }).collect())
+                .collect()
         } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
             if hosts.iter().map(|h| each(h)).sum::<usize>() != values.len() {
@@ -229,10 +268,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // A locator of a LOB is sent as the locator which it is: the handle of its LOB of
                 // the database, which the database keeps (13-5, 13-8).
                 if is_lob(h) {
-                    let handle = self.handle_of(h)?;
                     let kind = BindKind::Locator(lob_type(h.handle.expect("it is a locator of a LOB")));
-                    let value = Some(handle.to_string());
-                    columns.push(vec![Bind { value, kind }]);
+                    // Of a table, the locator of each element which is used (7-10).
+                    let mut column = Vec::new();
+                    for j in 0..k {
+                        let one = if h.occurs.is_some() && table_n.is_some() { h.occurrence(j as u64 + 1) } else { (*h).clone() };
+                        column.push(Bind { value: Some(self.handle_of(&one)?.to_string()), kind });
+                    }
+                    columns.push(column);
                     at += k;
                     continue;
                 }
@@ -361,7 +404,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mode = s.oracle.map(|o| o.mode);
         let into_numbers: Vec<bool> = s.into.iter().map(|h| self.is_number(h)).collect();
         // A FETCH into tables gets as many rows as the smallest of them has, or ARRAYLEN says.
-        let rows_wanted = if fetches_tables { self.row_count(s, None)? as usize } else { 1 };
+        // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
+        let fetches_n = matches!(s.action, SqlAction::Fetch { .. }).then_some(descriptor_n).flatten();
+        let rows_wanted = match fetches_n {
+            Some(n) => n,
+            None if fetches_tables => self.row_count(s, None)? as usize,
+            None => 1,
+        };
         let into_ansi = s.into_ansi.is_some();
         let db = self.session.database.as_mut().expect("it is opened");
         db.at(&connection);
@@ -413,8 +462,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let returning: Vec<Returning> = into_numbers
                         .iter()
                         .enumerate()
-                        .map(|(j, &number)| match lob_into.get(j).copied().flatten() {
-                            Some((handle, kind)) => Returning::Lob(handle, kind),
+                        .map(|(j, &number)| match lob_into.get(j).and_then(|l| l.as_ref()) {
+                            Some(LobInto { handles, kind }) => Returning::Lob(handles[0], *kind),
                             None if number => Returning::Number,
                             None => Returning::Text,
                         })
@@ -448,28 +497,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     };
                 }
                 let (t, at) = to_bind(&s.text)?;
-                // Into locators of LOBs: the LOBs of the first row, and whether there is a second.
-                if !lob_into.is_empty() {
-                    let mut rows = match db.select_lobs(&t, &chosen(&at), &lob_into, 2) {
-                        Ok(rows) => rows,
-                        Err(e) => return finish(Err(e), &text),
-                    };
-                    if rows.len() < 2 || !select_error {
-                        rows.truncate(1);
-                        return Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default()));
-                    }
-                    // SQL-02112 (Table 8-4): no locator gets a LOB.
-                    for (handle, _) in lob_into.iter().flatten() {
-                        if let Err(e) = db.lob(LobOp::Forget(*handle)) {
-                            return finish(Err(e), &text);
-                        }
-                    }
-                    return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() }));
-                }
                 // As many rows as it can take, a row or as many as the smallest table has (7-5), and
-                // one more, to tell whether there are too many.
+                // one more, to tell whether there are too many. A column of locators of LOBs is
+                // fetched as locators, and each row which a locator takes keeps its LOB for it.
                 let most = select_rows.unwrap_or(1);
-                let rows = db.open(SELECTED, &t, &chosen(&at), false, &[]).and_then(|()| db.fetch(SELECTED, most + 1, &[]));
+                let locators: Vec<bool> = lob_into.iter().map(Option::is_some).collect();
+                let rows = db.open(SELECTED, &t, &chosen(&at), false, &locators).and_then(|()| db.fetch(SELECTED, most + 1, &lob_into));
                 let _ = db.close(SELECTED);
                 let rows = match rows {
                     Ok(rows) => rows,
@@ -489,8 +522,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         rows.truncate(most);
                         Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default()))
                     }
-                    // SQL-02112, SQLSTATE 21000 (Table 8-4; SELECT_ERROR, 14-40; 7-5).
-                    _ => Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() })),
+                    // SQL-02112, SQLSTATE 21000 (Table 8-4; SELECT_ERROR, 14-40; 7-5): no host
+                    // variable gets a value, and no locator a LOB.
+                    _ => {
+                        for handle in lob_into.iter().flatten().flat_map(|l| &l.handles) {
+                            if let Err(e) = db.lob(LobOp::Forget(*handle)) {
+                                return finish(Err(e), &text);
+                            }
+                        }
+                        Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() }))
+                    }
                 }
             }
             SqlAction::Execute => {
@@ -752,7 +793,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // Fewer rows than the tables have: the last batch, with NOT FOUND (G 7-7, 8-6).
                     // And INTO a descriptor of ANSI after the last row, which `answered` takes as rows for
                     // tables (FOR of 10-19): "no data found" (G 11-27, as with Method 4).
-                    let ended = fetches_tables && rows.len() < rows_wanted || into_ansi && rows.is_empty();
+                    // With FOR n of a descriptor as with tables: fewer rows than n are the last batch.
+                    let ended = (fetches_tables || fetches_n.is_some()) && rows.len() < rows_wanted || into_ansi && rows.is_empty();
                     let code = if ended { nothing_found } else { 0 };
                     Answer::of_database(Some(rows), Vec::new(), Ending { code, rows: at, ..Ending::default() })
                 })

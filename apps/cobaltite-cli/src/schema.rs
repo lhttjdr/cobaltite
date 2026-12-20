@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use cobaltite_copybooks::Precompiler;
-use cobaltite_interp::description::sql::database::{self, Bind, BindKind, Database, Failed as DbFailed, LobKind};
+use cobaltite_interp::description::sql::database::{self, Bind, BindKind, Database, Failed as DbFailed};
 use cobaltite_interp::description::{Cell, Description, Value};
 use cobaltite_lint::{DbColumn, Schema};
 
@@ -65,10 +65,9 @@ impl Schema for Oracle {
         let cursor = format!("cobaltite-lint-columns-{}", self.next);
         let locators = [false, false, false, false];
         self.db.open(&cursor, query, &binds, false, &locators).map_err(why)?;
-        let into: [Option<(u64, LobKind)>; 4] = [None; 4];
         let mut rows = Vec::new();
         loop {
-            let fetched = self.db.fetch(&cursor, 1000, &into).map_err(why)?;
+            let fetched = self.db.fetch(&cursor, 1000, &[]).map_err(why)?;
             if fetched.is_empty() {
                 break;
             }

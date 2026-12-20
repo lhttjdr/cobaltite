@@ -5,7 +5,7 @@ stable rule code, such as `SQL003`. It runs the analysis of `cobaltite check` fi
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 12 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 17 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
@@ -113,6 +113,11 @@ These later rules are done:
 | `FIL001` | `lint.file.status-unchecked` | warning | ISO | An input-output statement of a file with `FILE STATUS`, after which no reachable statement tests the status before the next input-output statement on the file | ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the I-O status of `CLOSE`, `DELETE`, `OPEN`, `READ`, `REWRITE`, `START`, `UNLOCK` and `WRITE` is in the `FILE STATUS` item; style: the status is not tested |
 | `SCP002` | `lint.scope.missing-end-program` | warning | MF | A program which contains or is contained in another source unit, or precedes another, without `END PROGRAM` | Micro Focus Language Reference (HRLHLHPDF102 of Enterprise Developer 10.0), End markers, syntax rules: a source unit which contains other source units, is contained in them, or precedes them, must have an end marker; style: the compiler needs it |
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | A paragraph which has the name of another paragraph of its section (or of the program when it is in no section), or a section which has the name of another section of the program | ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name |
+| `FLW006` | `lint.flow.repeated-when` | warning | style | A `WHEN` of `EVALUATE` which repeats the values of an earlier `WHEN` of the same statement, which is chosen first | style: the `WHEN`s are tested in order, and the first match is taken |
+| `STY002` | `lint.style.evaluate-no-other` | info | style | An `EVALUATE` with no `WHEN OTHER` | style: when no `WHEN` matches, no statement of the `EVALUATE` runs |
+| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | `EXIT PROGRAM` in a main program | ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM: in a program which was not called, no action is taken; style: it looks like the end of the program, but is not |
+| `SCP004` | `lint.scope.main-no-stop-run` | info | style | A main program with no `STOP RUN` and no `GOBACK` | style: the program ends by reaching the end of its procedure division; make the end explicit |
+| `CIC004` | `lint.cics.handle-after-command` | warning | CICS | An `EXEC CICS` command without `RESP`, `RESP2` or `NOHANDLE` which can run before any `HANDLE CONDITION` or `IGNORE CONDITION` is in effect | CICS TS for z/OS, HANDLE CONDITION: it applies to the commands which follow it; CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), 1.5, pp. 42-44: without `RESP`, `NOHANDLE` or `HANDLE CONDITION` the standard action of most conditions ends the task; style: the condition is not handled |
 
 No candidate is open now.
 
