@@ -5,7 +5,7 @@ stable rule ID. It runs the analysis of `cobaltite check` first, so the errors o
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 5 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 6 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
@@ -97,11 +97,11 @@ These later rules are done:
 | `lint.size.paragraph` | warning | A paragraph with more lines than `max-lines` | style |
 | `lint.sql.unchecked` | warning | Embedded SQL with no `WHENEVER SQLERROR` in effect which goes to a paragraph, performs one or stops, and with no test of `SQLCODE` or `SQLSTATE` after it which control can reach before the next SQL statement | style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15 |
 | `lint.flow.go-to-out-of-range` | warning | A `GO TO` from inside the range of an active `PERFORM` to outside it | style: which `PERFORM` returns then differs by compiler and setting (HRCDRHCDIR6T, PERFORM-TYPE; docs/compatibility.md) |
+| `lint.copy.replacing-clash` | warning | A name which `COPY ... REPLACING` makes the same as another name of the program | style: two names are the same |
 
 Still candidates:
 
 - `lint.sql.host-length`: a host variable shorter than its column. Needs `[database]` with `connect`.
-- `lint.copy.replacing-clash`: names which `COPY ... REPLACING` makes the same as others.
 
 ## Settings
 
@@ -198,4 +198,4 @@ The text after the comment marker:
    which read each file with the settings of the project for it.
 4. Done: the first rules, each with its tests.
 5. Done: JSON output for `lint`, with the document of `check --json` and `"command": "lint"` (docs/json.md).
-6. The later rules. Done: `lint.style.magic-number`, `lint.size.nesting`, `lint.size.paragraph`, `lint.sql.unchecked`, `lint.flow.go-to-out-of-range`.
+6. The later rules. Done: `lint.style.magic-number`, `lint.size.nesting`, `lint.size.paragraph`, `lint.sql.unchecked`, `lint.flow.go-to-out-of-range`, `lint.copy.replacing-clash`.

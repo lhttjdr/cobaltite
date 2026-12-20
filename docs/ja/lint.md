@@ -2,7 +2,7 @@
 
 `cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、安定したルール ID 付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
 
-状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールと後のルールのうち 5 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールと後のルールのうち 6 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
 
 ## エラーとリント
 
@@ -88,11 +88,11 @@
 | `lint.size.paragraph` | warning | 行数が `max-lines` より多い段落 | スタイル |
 | `lint.sql.unchecked` | warning | 有効な `WHENEVER SQLERROR`（段落へ移る、実行する、止める）がなく、次の SQL 文までに制御が届く `SQLCODE` か `SQLSTATE` の検査もない埋め込み SQL | スタイル：エラーが扱われない。WHENEVER は Pro*COBOL Programmer's Guide 10.2, 8-15 |
 | `lint.flow.go-to-out-of-range` | warning | 実行中の `PERFORM` の範囲内から範囲外への `GO TO` | スタイル：そのときどの `PERFORM` から戻るかはコンパイラーと設定で違う（HRCDRHCDIR6T、PERFORM-TYPE。docs/compatibility.md） |
+| `lint.copy.replacing-clash` | warning | `COPY ... REPLACING` の結果、プログラムのほかの名前と同じになる名前 | スタイル：二つの名前が同じになる |
 
 まだ候補：
 
 - `lint.sql.host-length`：列より短いホスト変数。`connect` 付きの `[database]` が必要です。
-- `lint.copy.replacing-clash`：`COPY ... REPLACING` の結果、ほかの名前と同じになる名前。
 
 ## 設定
 
@@ -168,4 +168,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 完了：`cobaltite.toml` の `[lint]`（`[[override]]` でも）と、`check` と `lint` の `--project`。各ファイルをプロジェクトのそのファイル用の設定で読む。
 4. 完了：最初のルール。それぞれテスト付きです。
 5. 完了：`lint` の JSON 出力。`check --json` の文書で、`"command": "lint"`（docs/json.md）。
-6. 後のルール。完了：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`。
+6. 後のルール。完了：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`。

@@ -14,7 +14,7 @@ use cobaltite_semantics::{remarks, Model};
 mod rules;
 mod suppress;
 
-pub use rules::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, SELECT_STAR, UNCHECKED, UNREFERENCED};
+pub use rules::{ALTER, COPY_REPLACING_CLASH, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, SELECT_STAR, UNCHECKED, UNREFERENCED};
 pub use suppress::Suppressions;
 
 /// How much a finding of a rule matters.
@@ -145,6 +145,7 @@ pub const RULES: &[Rule] = &[
     Rule { id: PARAGRAPH, default: Severity::Warning, what: "a paragraph longer than max-lines lines", basis: "style", options: &[RuleOption { name: "max-lines", what: "the most lines of a paragraph", default: Value::Int(100), min: Some(1) }] },
     Rule { id: UNCHECKED, default: Severity::Warning, what: "embedded SQL with no WHENEVER SQLERROR in effect and no test of SQLCODE or SQLSTATE after it", basis: "style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15", options: &[] },
     Rule { id: GO_TO_OUT_OF_RANGE, default: Severity::Warning, what: "a GO TO from inside the range of an active PERFORM to outside it", basis: "style; which PERFORM returns differs by compiler and setting: HRCDRHCDIR6T (PERFORM-TYPE), docs/compatibility.md", options: &[] },
+    Rule { id: COPY_REPLACING_CLASH, default: Severity::Warning, what: "a name which COPY ... REPLACING makes the same as another name of the program", basis: "style: two names are the same", options: &[] },
     Rule { id: UNUSED_ALLOW, default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md", options: &[] },
     Rule { id: BAD_ALLOW, default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/lint.md", options: &[] },
 ];
