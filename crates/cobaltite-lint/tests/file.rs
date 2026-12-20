@@ -1,0 +1,66 @@
+//! Tests of the file rules of the linter (docs/lint.md).
+
+mod common;
+use common::*;
+use cobaltite_lint::*;
+
+/// The environment and data divisions of the tests: F has `FILE STATUS IS WS-FS`, G has none.
+/// The procedure division starts at line 18.
+const HEAD: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'f' FILE STATUS IS WS-FS.\n    SELECT G ASSIGN TO 'g'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 F-REC PIC X(10).\nFD G.\n01 G-REC PIC X(10).\nWORKING-STORAGE SECTION.\n01 WS-FS PIC X(2).\n01 WS-A PIC X(10).\nPROCEDURE DIVISION.\n";
+
+/// `lint.file.status-unchecked`: ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the
+/// I-O status is set by CLOSE, DELETE, OPEN, READ, REWRITE, START, UNLOCK and WRITE, and FILE
+/// STATUS has it. A reachable test of the status before the next input-output on the file is
+/// enough, also inside a paragraph which a PERFORM runs; AT END is not a test; a file without
+/// FILE STATUS is not reported; nor is a statement which only names a record.
+#[test]
+fn status_unchecked() {
+    let ours = |body: &str| {
+        let source = format!("{HEAD}{body}");
+        lint(&source).into_iter().filter(|f| f.1 == STATUS_UNCHECKED).map(|f| (f.0, f.2)).collect::<Vec<_>>()
+    };
+    // Line 18: OPEN INPUT F.
+    assert_eq!(ours("    OPEN INPUT F.\n    STOP RUN.\n"), [(18, Severity::Warning)]);
+    // A test in a condition, or as the subject of EVALUATE.
+    assert_eq!(ours("    OPEN INPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    STOP RUN.\n"), []);
+    assert_eq!(ours("    OPEN INPUT F.\n    EVALUATE WS-FS\n        WHEN '00' CONTINUE\n        WHEN OTHER DISPLAY 'E'\n    END-EVALUATE.\n    STOP RUN.\n"), []);
+    // A condition name of the status item is a test too.
+    let named = HEAD.replace("01 WS-FS PIC X(2).", "01 WS-FS PIC X(2).\n    88 WS-FS-OK VALUE '00'.");
+    let found = lint(&format!("{named}    OPEN INPUT F.\n    IF WS-FS-OK DISPLAY 'OK' END-IF.\n    STOP RUN.\n"));
+    assert_eq!(found.into_iter().filter(|f| f.1 == STATUS_UNCHECKED).count(), 0);
+    // A test only counts when control reaches it before the next input-output of the file.
+    assert_eq!(ours("    OPEN INPUT F.\n    READ F INTO WS-A AT END DISPLAY 'E' END-READ.\n    STOP RUN.\n"), [(18, Severity::Warning), (19, Severity::Warning)]);
+    assert_eq!(ours("    OPEN INPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    READ F INTO WS-A AT END DISPLAY 'E' END-READ.\n    STOP RUN.\n"), [(20, Severity::Warning)]);
+    // AT END is not a test of FILE STATUS; MOVE and a test of the moved item are not either.
+    assert_eq!(ours("    READ F INTO WS-A AT END DISPLAY 'E' END-READ.\n    STOP RUN.\n"), [(18, Severity::Warning)]);
+    assert_eq!(ours("    OPEN INPUT F.\n    MOVE WS-FS TO WS-A.\n    IF WS-A = '00' DISPLAY 'OK' END-IF.\n    STOP RUN.\n"), [(18, Severity::Warning)]);
+    // MOVE to a record of an FD and DISPLAY of one are not input-output; WRITE of a record is.
+    assert_eq!(ours("    MOVE SPACES TO F-REC.\n    DISPLAY F-REC.\n    STOP RUN.\n"), []);
+    assert_eq!(ours("    OPEN OUTPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    WRITE F-REC.\n    STOP RUN.\n"), [(20, Severity::Warning)]);
+    // A test in a paragraph which a PERFORM runs is a test which control reaches.
+    assert_eq!(
+        ours("    OPEN INPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    READ F INTO WS-A AT END DISPLAY 'E' END-READ.\n    PERFORM CHECK-STATUS.\n    STOP RUN.\nCHECK-STATUS.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    EXIT.\n"),
+        []
+    );
+    assert_eq!(
+        ours("    OPEN INPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    READ F INTO WS-A AT END DISPLAY 'E' END-READ.\n    PERFORM P1 THRU P2.\n    STOP RUN.\nP1.\n    DISPLAY 'X'.\nP2.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    EXIT.\n"),
+        []
+    );
+    // A PERFORM which does not test the status does not make it tested.
+    assert_eq!(
+        ours("    OPEN INPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    READ F INTO WS-A AT END DISPLAY 'E' END-READ.\n    PERFORM NO-CHECK.\n    STOP RUN.\nNO-CHECK.\n    DISPLAY 'X'.\n    EXIT.\n"),
+        [(20, Severity::Warning)]
+    );
+    // A qualified FILE STATUS item is found by its qualifier as well.
+    let qualified = HEAD.replace("FILE STATUS IS WS-FS.", "FILE STATUS IS WS-FS OF WS-GROUP.").replace("01 WS-FS PIC X(2).", "01 WS-GROUP.\n    05 WS-FS PIC X(2).");
+    let count = |source: &str| lint(source).into_iter().filter(|f| f.1 == STATUS_UNCHECKED).count();
+    assert_eq!(count(&format!("{qualified}    OPEN INPUT F.\n    STOP RUN.\n")), 1);
+    assert_eq!(count(&format!("{qualified}    OPEN INPUT F.\n    IF WS-FS NOT = '00' DISPLAY 'E' END-IF.\n    STOP RUN.\n")), 0);
+    // A file without FILE STATUS is not reported.
+    assert_eq!(ours("    OPEN INPUT G.\n    CLOSE G.\n    STOP RUN.\n"), []);
+    // A comment turns it off, and the rule can be off.
+    let source = format!("{HEAD}    OPEN INPUT F. *> cobaltite-lint: allow lint.file.status-unchecked\n    STOP RUN.\n");
+    assert_eq!(lint(&source).into_iter().filter(|f| f.1 == STATUS_UNCHECKED).count(), 0);
+    let source = format!("{HEAD}    OPEN INPUT F.\n    STOP RUN.\n");
+    assert_eq!(lint_with(&source, &[(STATUS_UNCHECKED, "off")]).into_iter().filter(|f| f.1 == STATUS_UNCHECKED).count(), 0);
+}

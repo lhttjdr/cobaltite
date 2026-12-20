@@ -90,7 +90,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 | BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
 | `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING` 或宿主表之后的 `SQLROWIDGET` | 该行的 ROWID（`OCI_ATTR_ROWID`） | 没有 ROWID：调用时拒绝 |
-| 带数据库的 LOB 句柄（程序 lob 和 lobfile） | 数据库的 LOB 语句（Programmer's Guide 10.2，13） | Java 运行时尚未支持：拒绝 |
+| 带数据库的 LOB 句柄（程序 lob、loberr 和 lobfile） | 数据库的 LOB 语句（Programmer's Guide 10.2，13） | Java 运行时尚未支持：拒绝 |
 | 块只读取的宿主表 | 元素保持原样 | 驱动无法取回（`NegativeArraySizeException`） |
 | CHARF（`PICX=CHARF`）宿主表对应 VARCHAR2 的 PL/SQL 表 | PLS-00418（Programmer's Guide 10.2，6-11，Table 6-1） | 按驱动的绑定方式被接受 |
 | 不告知行数的带宿主表的 `INSERT`、`UPDATE`、`DELETE` 或 `MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |

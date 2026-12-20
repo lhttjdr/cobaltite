@@ -2,20 +2,26 @@
 //! has a file of its own; the table of all rules (`RULES`) is in the parent, `lib.rs`, and is the
 //! only place where the groups meet.
 
+pub mod cics;
 pub mod copy;
 pub mod data;
+pub mod file;
 pub mod flow;
 pub mod meta;
+pub mod names;
 pub mod scope;
 pub mod size;
 pub mod sql;
 pub mod style;
 
+pub use cics::{RESP2_WITHOUT_RESP, RESP_UNCHECKED};
 pub use copy::COPY_REPLACING_CLASH;
 pub use data::UNREFERENCED;
+pub use file::STATUS_UNCHECKED;
 pub use flow::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE};
 pub use meta::{BAD_ALLOW, UNUSED_ALLOW};
-pub use scope::IMPLICIT_END;
+pub use names::DUPLICATE_PROCEDURE;
+pub use scope::{IMPLICIT_END, MISSING_END_PROGRAM};
 pub use size::{NESTING, PARAGRAPH};
 pub use sql::{HOST_LENGTH, NO_WHERE, SELECT_STAR, UNCHECKED};
 pub use style::MAGIC_NUMBER;
@@ -35,6 +41,7 @@ pub fn find(tree: &Rc<Tree>, settings: &Settings) -> Vec<(&'static str, Rc<Tree>
     sql::find(tree, settings, &mut found);
     style::find(tree, settings, &mut found);
     size::find(tree, settings, &mut found);
+    cics::find(tree, settings, &mut found);
     found
 }
 
@@ -48,5 +55,8 @@ pub fn model_rules(model: &Model, settings: &Settings, schema: Option<&mut dyn c
     sql::model_rules(model, settings, schema, &mut found)?;
     flow::go_to_out_of_range(model, &mut found);
     copy::model_rules(model, settings, &mut found);
+    file::model_rules(model, settings, &mut found);
+    scope::model_rules(model, settings, &mut found);
+    names::model_rules(model, settings, &mut found);
     Ok(found)
 }
