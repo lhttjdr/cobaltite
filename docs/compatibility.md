@@ -713,22 +713,26 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
 | | Time | CPU | Peak memory |
 | --- | --- | --- | --- |
 | Before, one file after the other | 9 min 21 s | 99% | 225 MB |
-| `--jobs 8` | 68 s | 786% | 514 MB |
-| `--jobs 32` | 19 s | 2,965% | 1.3 GB |
-| `--jobs 128` (the default there) | 8.8 s | 9,587% | 4.3 GB |
+| `--jobs 8` | 58 s | 785% | 513 MB |
+| `--jobs 32` | 16 s | 2,939% | 1.3 GB |
+| `--jobs 128` (the default there) | 7.6 s | 9,475% | 4.1 GB |
 
-- A file takes 0.56 s on one thread, about 187 µs a line. Of that, 0.39 s is parsing with preprocessing
-  and COPY (reading the file takes less than 1 ms), 0.15 s the semantic model, and the checks with the units
+- A file takes 0.48 s on one thread, about 160 µs a line. Of that, 0.39 s is parsing with preprocessing
+  and COPY (reading the file takes less than 1 ms), 0.074 s the semantic model, and the checks with the units
   of the calls 0.0004 s (100 files, `check --jobs 1`). Of the 0.39 s of parsing, 0.054 s is reading the
   tokens from the source (preprocessing, COPY and REPLACING, the tokens), and 0.33 s matching the grammar
-  and building the trees. The 0.15 s of the semantic model is two passes of the same analysis, the second
-  without the rules which are only assumed, to mark what depends on them: about 0.074 s each. In a pass:
-  the model 0.020 s, resolving references 0.017 s, the uses of data items 0.015 s, the flow 0.008 s, the
-  types 0.004 s, and each of the other steps under 0.003 s.
+  and building the trees.
+- The semantic model is one pass of 0.074 s for Micro Focus: the rules which are only assumed or open are
+  those of what programs do at run time, and none of them changes the analysis (`run.pointers` matters to
+  the analysis only where it is that of GnuCOBOL). The second pass of the same analysis without those rules,
+  which marks what depends on them, is done only where some of them can change it, as with the rules which
+  the COBOL 85 standard leaves open, and takes another 0.074 s. In a pass: the model 0.020 s, resolving
+  references 0.017 s, the uses of data items 0.015 s, the flow 0.008 s, the types 0.004 s, and each of the
+  other steps under 0.003 s.
 - The grammars are built once (0.4 s, about 80 MB) and shared by all threads. Each parse makes its own
   `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
-  with `Arc` there, 32 threads took 52 s instead of 19 s.
-- With 128 threads the CPU time is 755 s against 545 s with 32: the 128 CPUs are 64 cores with two threads each.
+  with `Arc` there, 32 threads took 52 s instead of 16 s.
+- With 128 threads the CPU time is 615 s against 460 s with 32: the 128 CPUs are 64 cores with two threads each.
 - Each thread holds the trees of the file it parses, about 30 MB for 3,000 lines, so the peak memory grows
   with the number of threads.
 - The test `check_of_a_repository_is_the_same_with_any_number_of_threads` (apps/cobaltite-cli/tests/scan.rs)

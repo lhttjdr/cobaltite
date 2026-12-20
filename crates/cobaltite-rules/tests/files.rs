@@ -205,6 +205,17 @@ fn what_the_standard_leaves_open() {
     assert!(rules.run.complete().is_ok());
 }
 
+/// Of the rules which are only assumed or open for Micro Focus, none changes what the semantic
+/// analysis finds: they are all of what programs do at run time, and `run.pointers` matters to the
+/// analysis only where it is that of GnuCOBOL. The standard leaves rules open which the analysis does read.
+#[test]
+fn when_the_uncertain_rules_change_the_analysis() {
+    let mf = Rules::of(Dialect::MicroFocus);
+    assert!(!mf.analysis_uncertain());
+    assert!(mf.without_assumed().is_some());
+    assert!(Rules::of(Dialect::Iso1985).analysis_uncertain());
+}
+
 #[test]
 fn keys() {
     let empty = Rules::default();

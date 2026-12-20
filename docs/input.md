@@ -1338,7 +1338,10 @@ tests/oracle/lob, which runs with the database and with the answers of lob.toml.
   - host tables of locators (tests/oracle-refused/lob-table), and a block of PL/SQL with a locator as a bind
     variable when the interpreter of PL/SQL executes it, as it has no LOBs;
   - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
-- `FILE SET`, `FILE CLOSE ALL` and `LOAD FROM FILE` go to the database, but no test runs them yet.
+- `FILE SET` is tested by tests/oracle/lobfile, which has a BFILE locator whose DIRECTORY is not an
+  object of the database and whose file is not on the box: it checks what `FILE SET` and `DESCRIBE` give,
+  and a BFILE which a statement sends, a query gets and `RETURNING ... INTO` gives. `FILE CLOSE ALL` and
+  `LOAD FROM FILE` go to the database, but no test runs them yet.
 
 What Oracle Database Free 23 did through the `oracle` crate (OCI):
 
