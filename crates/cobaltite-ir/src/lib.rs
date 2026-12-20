@@ -191,6 +191,9 @@ pub struct Program {
     pub statements: Vec<Statement>,
     /// With [`Options::coverage`](crate::Options::coverage): what [`Operation::Count`] counts.
     pub probes: Vec<Probe>,
+    /// With [`Options::coverage`](crate::Options::coverage): the decisions whose simple conditions are
+    /// [`Condition::Observed`].
+    pub decisions: Vec<Decision>,
     /// It uses EXCEPTION-STATUS or EXCEPTION-FILE.
     pub asks_exceptions: bool,
     /// For Micro Focus, the number of bytes of the system area, which is where a program
@@ -1007,6 +1010,10 @@ pub enum Condition {
     /// The LIKE condition of RM/COBOL: whether the subject matches the pattern, a regular
     /// expression (see [`cobaltite_runtime::pattern`]). Both are alphanumeric items or literals.
     Like(Operand, Operand, cobaltite_runtime::pattern::Like),
+    /// Coverage (C2, MC/DC): a simple condition of a decision, which tells what it gave. `decision` is
+    /// an index into [`Program::decisions`], `index` into its conditions; both are set when the decision
+    /// is made, and are `usize::MAX` before. Only with [`Options::coverage`](crate::Options::coverage).
+    Observed { decision: usize, index: usize, position: Position, inner: Box<Condition> },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1082,6 +1089,26 @@ pub enum Probe {
     /// `when:other`, `at-end`, `not-at-end`, `invalid-key`, `size-error`, `exception`, `loop`,
     /// `loop-exit`, `go-to:<n>`, `go-to:other` and others, and where the phrase or WHEN is.
     Branch { statement: usize, case: String, position: Position },
+}
+
+/// Coverage (C2, MC/DC): the condition of a branch, with its simple conditions, which are counted as
+/// true, false and not evaluated, in the order in which they are written.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Decision {
+    /// The statement, an index into [`Program::statements`].
+    pub statement: usize,
+    /// Where the condition is: of the IF, the WHEN, the UNTIL.
+    pub position: Position,
+    pub conditions: Vec<DecisionCondition>,
+}
+
+/// A simple condition of a [`Decision`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct DecisionCondition {
+    pub position: Position,
+    /// The one which it is a value of: a value of a condition-name with several values, or with THRU,
+    /// is counted as well as the condition-name, but MC/DC is of the condition-name.
+    pub within: Option<usize>,
 }
 
 /// Why a program cannot be executed.
