@@ -1,5 +1,7 @@
 //! `--rules`: the rules of a compiler from files.
 
+mod parallel;
+
 use std::process::Command;
 
 #[test]
@@ -65,21 +67,30 @@ fn probing_ourselves() {
     let programs_not_supported = ["PROBE04", "PROBE05"];
     for (dialect, refused) in [("GC", vec!["PROBE59"]), ("IBM", vec!["PROBE03", "PROBE17", "PROBE18", "PROBE35", "PROBE58"])] {
         let (mut displayed, mut not_executed) = (String::new(), Vec::new());
-        // Some make files where they are executed, and one reads a line.
+        // Some make files where they are executed, and one reads a line: each program has a folder
+        // of its own now that they run at once, and the results are taken in the order of their names.
         let place = folder.join(dialect);
         std::fs::create_dir_all(&place).unwrap();
         std::fs::write(folder.join("input.txt"), "5\n").unwrap();
-        for p in &programs {
+        let input = folder.join("input.txt");
+        let results: Vec<(String, Option<(String, String)>)> = parallel::each(&programs, || (), |_, p| {
+            let stem = p.file_stem().unwrap().to_str().unwrap().to_string();
+            let here = place.join(&stem);
+            std::fs::create_dir_all(&here).unwrap();
             let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
                 // PROBE56 and PROBE58 are about USE FOR DEBUGGING.
                 .args(["run", "--debugging", "--dialect", dialect, p.to_str().unwrap()])
-                .current_dir(&place)
-                .stdin(std::fs::File::open(folder.join("input.txt")).unwrap())
+                .current_dir(&here)
+                .stdin(std::fs::File::open(&input).unwrap())
                 .output()
                 .unwrap();
             let text = String::from_utf8(out.stdout).unwrap();
-            if !text.contains("RULE ") {
-                not_executed.push((p.file_stem().unwrap().to_str().unwrap().to_string(), String::from_utf8(out.stderr).unwrap()));
+            let not_run = (!text.contains("RULE ")).then(|| (stem, String::from_utf8(out.stderr).unwrap()));
+            (text, not_run)
+        });
+        for (text, not_run) in results {
+            if let Some(not_run) = not_run {
+                not_executed.push(not_run);
             }
             displayed += &text;
         }
