@@ -34,6 +34,13 @@ pub struct Session {
     grammars: GrammarCache,
 }
 
+impl Session {
+    /// A session which shares the grammars of the set, built for the settings, with other sessions.
+    pub fn with_grammars(set: Arc<crate::grammars::GrammarSet>, settings: &ParserSettings) -> Result<Session, ApiError> {
+        Ok(Session { grammars: GrammarCache::sharing(set, settings)? })
+    }
+}
+
 /// A parse result (with `parse_id` 0) and what is kept for queries.
 pub struct Parsed {
     pub result: ParseResult,

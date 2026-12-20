@@ -123,7 +123,7 @@ fn sql_rules_of_pro_cobol() {
     std::fs::write(&file, source).unwrap();
     for sql in ["db2", "oracle"] {
         let (text, errors, code) = run(&["lint", "--sql", sql, "--rule", "lint.data.never-set=off"], &[&file]);
-        let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.sql.")).collect();
+        let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.sql.") && !l.contains("[lint.sql.unchecked]")).collect();
         assert_eq!(ours.len(), 2, "{sql}: {text}{errors}");
         assert!(ours[0].ends_with("s.cob:7:21: warning: SELECT * into host variables, which no longer match when the columns of the table change [lint.sql.select-star]"), "{sql}: {text}");
         assert!(ours[1].ends_with("s.cob:8:14: warning: DELETE without WHERE deletes every row of the table [lint.sql.no-where]"), "{sql}: {text}");
@@ -158,5 +158,108 @@ fn jobs_do_not_change_the_output() {
     assert_eq!(json("2"), (first.clone(), Some(0)));
     let ids: Vec<&str> = first["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["id"].as_str()).collect();
     assert_eq!(ids, ["lint.scope.implicit-end", "lint.data.unreferenced", "lint.scope.implicit-end", "lint.data.unreferenced"]);
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The options of rules in cobaltite.toml, an exception's options, and mistakes in them.
+#[test]
+fn options_of_the_project() {
+    let folder = folder("options");
+    std::fs::create_dir_all(folder.join("old")).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    DISPLAY 'A'.\n    DISPLAY 'B'.\n    DISPLAY 'C'.\n    STOP RUN.\n";
+    std::fs::write(folder.join("a.cob"), program).unwrap();
+    std::fs::write(folder.join("old/b.cob"), program).unwrap();
+    let toml = "[source]\nformat = \"free\"\n[lint.options.\"lint.size.paragraph\"]\nmax-lines = 3\n";
+    std::fs::write(folder.join("cobaltite.toml"), toml).unwrap();
+    let (text, errors, code) = in_project(&folder, &["lint", "--project", ".", "a.cob"]);
+    assert!(text.contains(": warning: paragraph MAIN has 5 lines, more than max-lines 3 [lint.size.paragraph]"), "{text}{errors}");
+    assert_eq!((errors.as_str(), code), ("", Some(1)));
+    // An exception takes its own, which wins for its files.
+    let toml = format!("{toml}[[override]]\nfiles = \"old/**\"\nlint = {{ options = {{ \"lint.size.paragraph\" = {{ max-lines = 20 }} }} }}\n");
+    std::fs::write(folder.join("cobaltite.toml"), toml).unwrap();
+    let (text, errors, code) = in_project(&folder, &["lint", "--project", ".", "old/b.cob"]);
+    assert!(!text.contains("lint.size.paragraph"), "{text}{errors}");
+    assert_eq!(code, Some(0));
+    // Mistakes of the file: an option the rule does not have, another kind, and below the least.
+    for (bad, message) in [
+        ("[lint.options.\"lint.size.paragraph\"]\nmaxdepth = 1\n", "maxdepth is not an option of lint.size.paragraph: it has max-lines"),
+        ("[lint.options.\"lint.flow.alter\"]\nx = 1\n", "lint.flow.alter has no options"),
+        ("[lint.options.\"lint.size.paragraph\"]\nmax-lines = \"x\"\n", "max-lines of lint.size.paragraph takes a number, not a text"),
+        ("[lint.options.\"lint.size.paragraph\"]\nmax-lines = 0\n", "max-lines of lint.size.paragraph must be at least 1, not 0"),
+    ] {
+        std::fs::write(folder.join("cobaltite.toml"), format!("[source]\nformat = \"free\"\n{bad}")).unwrap();
+        let (_, errors, code) = in_project(&folder, &["check", "--project", ".", "a.cob"]);
+        assert!(errors.contains(&format!("cobaltite.toml: [lint]: {message}")), "{errors}");
+        assert_eq!(code, Some(2), "{bad}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Names which COPY ... REPLACING makes the same as others (docs/lint.md, Later rules): the
+/// partial word :P: is replaced in :P:-A, so WS-A is defined in the program and in the copybook.
+#[test]
+fn copy_replacing_clash() {
+    let folder = folder("replacing");
+    let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 WS-A PIC X.\n           COPY CPY REPLACING ==:P:== BY ==WS==.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    let copy = "       01 :P:-REC.\n          05 :P:-A PIC X.\n";
+    std::fs::write(folder.join("M.cbl"), main).unwrap();
+    std::fs::write(folder.join("CPY.cpy"), copy).unwrap();
+    let run = |main: &str| {
+        std::fs::write(folder.join("M.cbl"), main).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--preprocess", "-I", ".", "M.cbl"]).output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+    };
+    let (text, errors, code) = run(main);
+    assert_eq!(errors, "", "{text}");
+    let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.copy.replacing-clash]")).collect();
+    assert_eq!(ours.len(), 1, "{text}");
+    assert!(ours[0].contains(": warning: WS-A is defined more than once after COPY ... REPLACING"), "{text}");
+    assert_eq!(code, Some(1), "{text}");
+    // Another replacement: no name is the same.
+    let (text, errors, _) = run(&main.replace("BY ==WS==", "BY ==XX=="));
+    assert_eq!(errors, "", "{text}");
+    assert!(!text.contains("replacing-clash"), "{text}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// `lint.sql.host-length` needs the database of `--input`: `--sql oracle`, a description with
+/// `[database] connect`, and the credentials in the environment (docs/lint.md). Without them, 2;
+/// without connect, the rule does nothing.
+#[test]
+fn host_length_needs_the_credentials() {
+    let folder = folder("hostlen");
+    let desc = folder.join("db.toml");
+    std::fs::write(&desc, "format = 1\n[database]\nkind = \"oracle\"\nconnect = \"//127.0.0.1:1/NONE\"\n").unwrap();
+    std::fs::write(folder.join("s.cob"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME INTO :A FROM EMP END-EXEC.\n    DISPLAY A.\n    STOP RUN.\n").unwrap();
+    let lint = |input: &Path, user: Option<&str>, password: Option<&str>| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.current_dir(&folder).env_remove("COBALTITE_DATABASE_USER").env_remove("COBALTITE_DATABASE_PASSWORD");
+        if let Some(u) = user {
+            c.env("COBALTITE_DATABASE_USER", u);
+        }
+        if let Some(p) = password {
+            c.env("COBALTITE_DATABASE_PASSWORD", p);
+        }
+        c.args(["lint", "--format", "FREE", "--sql", "oracle", "--input"]).arg(input).arg("s.cob").output().unwrap()
+    };
+    for (user, password) in [(None, None), (Some("COBALTITE"), None), (None, Some("COBALTITE"))] {
+        let out = lint(&desc, user, password);
+        let errors = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{user:?} {password:?}: {errors}");
+        assert!(errors.contains("COBALTITE_DATABASE_USER") && errors.contains("COBALTITE_DATABASE_PASSWORD"), "{errors}");
+    }
+    // A description without [database] connect: no database, no credentials needed, no findings.
+    let plain = folder.join("plain.toml");
+    std::fs::write(&plain, "format = 1\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .current_dir(&folder)
+        .env_remove("COBALTITE_DATABASE_USER")
+        .env_remove("COBALTITE_DATABASE_PASSWORD")
+        .args(["lint", "--format", "FREE", "--sql", "oracle", "--rule", "lint.sql.unchecked=off", "--input"])
+        .arg(&plain)
+        .arg("s.cob")
+        .output()
+        .unwrap();
+    assert_eq!((String::from_utf8_lossy(&out.stderr).as_ref(), out.status.code()), ("", Some(0)), "{}", String::from_utf8_lossy(&out.stdout));
     std::fs::remove_dir_all(&folder).unwrap();
 }

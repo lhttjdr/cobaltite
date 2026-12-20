@@ -9,7 +9,7 @@
 //! to one of this crate's ancestors.
 
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cli::report;
 use cobaltite_core::grammar::Grammars;
@@ -37,8 +37,8 @@ fn full() -> bool {
     std::env::var("COBALTITE_GOLDEN").map(|v| v == "full").unwrap_or(false)
 }
 
-fn grammars() -> Rc<Grammars> {
-    Rc::new(cobaltite_grammars::build_grammars().0)
+fn grammars() -> Arc<Grammars> {
+    Arc::new(cobaltite_grammars::build_grammars().0)
 }
 
 /// Rows to use instead of Java's, for files where Java is wrong. Each of these

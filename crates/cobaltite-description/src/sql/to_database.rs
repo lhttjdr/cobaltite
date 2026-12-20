@@ -3,7 +3,7 @@
 //! for each FETCH the rows which it fetched.
 
 use super::interpreted::Answers;
-use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobKind, LobOp, Scroll, TableKind};
+use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobKind, LobOp, LobType, Returning, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
 
@@ -55,19 +55,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // converts back where it wants one, as for a character host variable of a ROWID (G 4-25,
         // 4-26; Table 4-7 on 4-14, note 6). A runtime context is in no statement here, as the IR
         // refuses it (Table 4-6 on 4-12). A locator of a LOB is a LOB of the database which the
-        // statements of LOBs work on (13-5, 13-8): SELECT INTO and FETCH get them, and not yet
-        // CALL, a block or RETURNING, nor are they in what a statement sends.
+        // statements of LOBs work on (13-5, 13-8): SELECT INTO and FETCH get them, and a
+        // statement sends them as the locators which they are (`BindKind::Locator`); not yet
+        // CALL, a block or RETURNING into one.
         let is_lob = |h: &Host<M::Place>| h.handle.is_some_and(|k| k.is_lob());
-        if s.uses.iter().any(is_lob) {
-            return refuse("locators of LOBs in what a statement sends");
+        if s.uses.iter().any(|h| is_lob(h) && h.occurs.is_some()) {
+            return refuse("host tables of locators of LOBs");
         }
+        let returns_into = matches!(s.action, SqlAction::Execute)
+            && !s.into.is_empty()
+            && words(&s.text).iter().any(|w| w == "RETURNING" || w == "RETURN");
         let puts_one = (matches!(s.action, SqlAction::Execute)
-            && words(&s.text).first().is_some_and(|w| w == "SELECT")
+            && (words(&s.text).first().is_some_and(|w| w == "SELECT") || returns_into)
             || matches!(s.action, SqlAction::Fetch { is_rowset: false, .. }))
             && s.rows.is_none()
             && s.into.iter().all(|h| h.occurs.is_none());
         if s.into.iter().any(is_lob) && !puts_one {
-            return refuse("locators of LOBs into which other than SELECT INTO or FETCH without host tables puts them");
+            return refuse("locators of LOBs into which other than SELECT INTO, FETCH or RETURNING without host tables puts them");
         }
         // The handle of each locator of INTO.
         let mut lob_into = Vec::new();
@@ -222,6 +226,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let mut columns = Vec::new();
             for h in &hosts {
                 let k = each(h);
+                // A locator of a LOB is sent as the locator which it is: the handle of its LOB of
+                // the database, which the database keeps (13-5, 13-8).
+                if is_lob(h) {
+                    let handle = self.handle_of(h)?;
+                    let kind = BindKind::Locator(lob_type(h.handle.expect("it is a locator of a LOB")));
+                    let value = Some(handle.to_string());
+                    columns.push(vec![Bind { value, kind }]);
+                    at += k;
+                    continue;
+                }
                 // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `host_value`.
                 let kind = match h.external.as_ref().map(|e| e.kind) {
                     Some(ExternalType::Date) => BindKind::Date,
@@ -287,6 +301,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
             let mut sets = Vec::new();
             for (&i, after) in at.iter().zip(given) {
+                // A locator of a LOB is no item of the program which a value goes into: the
+                // statements of LOBs work on its LOB.
+                if is_lob(hosts[i]) {
+                    continue;
+                }
                 let value = match &after.value {
                     None => None,
                     Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
@@ -391,7 +410,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let (t, at) = to_bind(&s.text)?;
                     let marks: Vec<String> = (1..=into_numbers.len()).map(|k| format!(":{}", at.len() + k)).collect();
                     let t = format!("{} INTO {}", t.trim_end(), marks.join(", "));
-                    let (count, rows) = match db.returning(&t, &chosen(&at), &into_numbers) {
+                    let returning: Vec<Returning> = into_numbers
+                        .iter()
+                        .enumerate()
+                        .map(|(j, &number)| match lob_into.get(j).copied().flatten() {
+                            Some((handle, kind)) => Returning::Lob(handle, kind),
+                            None if number => Returning::Number,
+                            None => Returning::Text,
+                        })
+                        .collect();
+                    let (count, rows) = match db.returning(&t, &chosen(&at), &returning) {
                         Ok(r) => r,
                         Err(Failed::Database { code, message }) => {
                             let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
@@ -404,10 +432,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         [] if ending.code != 0 => Ok(Answer::of_database(None, Vec::new(), ending)),
                         [one] => {
                             let mut row = Vec::new();
-                            for (v, &number) in one.iter().zip(&into_numbers) {
-                                row.push(match v {
-                                    None => Cell::Null,
-                                    Some(v) => Cell::Value(value_of(v, number).or_else(wrong)?),
+                            for (v, r) in one.iter().zip(&returning) {
+                                row.push(match (v, r) {
+                                    (None, _) => Cell::Null,
+                                    (Some(v), Returning::Number) => Cell::Value(value_of(v, true).or_else(wrong)?),
+                                    (Some(v), Returning::Text) => Cell::Value(value_of(v, false).or_else(wrong)?),
+                                    (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
                                 });
                             }
                             Ok(Answer::of_database(Some(vec![row]), Vec::new(), ending))
@@ -1154,5 +1184,16 @@ pub(super) fn lob_kind(kind: HandleKind) -> Option<LobKind> {
         HandleKind::Nclob => Some(LobKind::Nclob),
         HandleKind::Bfile => Some(LobKind::Bfile),
         _ => None,
+    }
+}
+
+/// The same as a bind variable of [`BindKind::Locator`], of a handle of a locator of a LOB.
+pub(super) fn lob_type(kind: HandleKind) -> LobType {
+    match kind {
+        HandleKind::Blob => LobType::Blob,
+        HandleKind::Clob => LobType::Clob,
+        HandleKind::Nclob => LobType::Nclob,
+        HandleKind::Bfile => LobType::Bfile,
+        _ => unreachable!("{kind:?} is no locator of a LOB"),
     }
 }

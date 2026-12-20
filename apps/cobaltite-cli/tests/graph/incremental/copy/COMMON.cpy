@@ -1,0 +1,1 @@
+01 WS-COMMON PIC X(4) VALUE "C".

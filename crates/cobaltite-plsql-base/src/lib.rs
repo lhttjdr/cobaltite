@@ -9,7 +9,8 @@ pub mod reserved;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bind {
     /// As a text, `None` for NULL: a NUMBER as its digits, a DATE as `YYYY-MM-DD HH:MI:SS` (with
-    /// `-` before a year BC), a BOOLEAN as `TRUE` or `FALSE`.
+    /// `-` before a year BC), a BOOLEAN as `TRUE` or `FALSE`, a locator of a LOB as its handle in
+    /// the program, as digits.
     pub value: Option<String>,
     /// What the database takes it as.
     pub kind: BindKind,
@@ -29,6 +30,17 @@ pub enum BindKind {
     /// A BOOLEAN, of a host variable of `EXEC SQL VAR ... IS BOOLEAN` (Pro*COBOL Programmer's
     /// Guide 23, 4.1.2.24).
     Boolean,
+    /// A locator of a LOB, of its type (Pro*COBOL Programmer's Guide 10.2, 13-5, 13-8).
+    Locator(LobType),
+}
+
+/// The type of a LOB whose locator is a bind variable.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LobType {
+    Blob,
+    Clob,
+    Nclob,
+    Bfile,
 }
 
 impl BindKind {

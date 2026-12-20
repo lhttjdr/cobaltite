@@ -12,11 +12,14 @@ use cobaltite_lint::Settings;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults};
 use cobaltite_project::Project;
 
-use crate::{make_parser, Options};
+use cobaltite_core::grammar::Grammars;
+use cobaltite_parser::ParserConfig;
+
+use crate::Options;
 
 pub enum Reading {
-    Options(CobolParser),
-    Project(Project, Session),
+    Options(CobolParser, Option<Box<dyn cobaltite_lint::Schema>>),
+    Project(Project, Session, Option<Box<dyn cobaltite_lint::Schema>>),
 }
 
 /// A file as it was read.
@@ -33,10 +36,17 @@ pub struct Read {
 pub struct Failed(pub String, pub u8);
 
 impl Reading {
-    pub fn new(o: &Options) -> Result<Reading, Failed> {
+    /// With grammars and a configuration which several threads share, and `need_schema` for lint
+    /// when it needs the database. With a project, the grammars of its backend are used instead.
+    pub fn shared(o: &Options, grammars: Arc<Grammars>, config: ParserConfig, need_schema: bool) -> Result<Reading, Failed> {
+        let schema = if need_schema { crate::schema::open(o)? } else { None };
         let Some(folder) = &o.project else {
-            return make_parser(o, false).map(Reading::Options).map_err(|e| Failed(e, 2));
+            return CobolParser::with_grammars(config, grammars).map(|p| Reading::Options(p, schema)).map_err(|e| Failed(e.to_string(), 2));
         };
+        Reading::with_project(folder, schema)
+    }
+
+    fn with_project(folder: &std::path::PathBuf, schema: Option<Box<dyn cobaltite_lint::Schema>>) -> Result<Reading, Failed> {
         if !folder.is_dir() {
             return Err(Failed(format!("{}: not a folder", folder.display()), 2));
         }
@@ -49,14 +59,27 @@ impl Reading {
             for (id, severity) in &lint.rules {
                 Settings::default().set(id, severity).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
             }
+            for (id, options) in &lint.options {
+                for (key, v) in options {
+                    Settings::default().set_option(id, key, crate::lint::value(v)).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
+                }
+            }
         }
-        Ok(Reading::Project(project, Session::default()))
+        Ok(Reading::Project(project, Session::default(), schema))
+    }
+
+    /// The database for the rules which need one, if lint was given one.
+    pub fn schema(&mut self) -> Option<&mut dyn cobaltite_lint::Schema> {
+        match self {
+            Reading::Options(_, Some(schema)) | Reading::Project(_, _, Some(schema)) => Some(&mut **schema),
+            _ => None,
+        }
     }
 
     pub fn read(&mut self, o: &Options, file: &Path) -> Result<Read, Failed> {
         let io = |e: String| Failed(format!("{}: {e}", file.display()), 3);
         match self {
-            Reading::Options(parser) => {
+            Reading::Options(parser, _) => {
                 let results = parser.parse_file(file).map_err(|e| io(e.to_string()))?;
                 let semantics = cobaltite_semantics::Options {
                     rules: o.rules.clone(),
@@ -69,10 +92,10 @@ impl Reading {
                     directives: o.directives.clone(),
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
                 };
-                let lint = crate::lint::settings(&[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
+                let lint = crate::lint::settings(&[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint })
             }
-            Reading::Project(project, session) => {
+            Reading::Project(project, session, _) => {
                 let full = crate::run::full_name(file);
                 let mut settings = project.settings_for(Path::new(&*full));
                 // Those of the command line come after those of the project.
@@ -98,7 +121,7 @@ impl Reading {
                     directives: session::directives(&settings).map_err(wrong)?,
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
                 };
-                let lint = crate::lint::settings(&project.lint_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
+                let lint = crate::lint::settings(&project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint })
             }
         }

@@ -404,7 +404,8 @@ items, so COBOL statements do not compute with them, and the description of the 
 
 `ALLOCATE :v` and `FREE :v` take a host variable of `SQL-CURSOR`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`,
 `SQL-NCLOB` or `SQL-BFILE`, and `CONTEXT ALLOCATE :c` and `CONTEXT FREE :c` one of `SQL-CONTEXT` (E-7, E-14,
-E-15, E-37, 13-6); another one is refused. None asks the database: `ALLOCATE` puts a new handle into the
+E-15, E-37, 13-6); another one is refused. None asks the database, except that with a database an internal
+LOB of `ALLOCATE` is made empty there (see below): `ALLOCATE` puts a new handle into the
 variable, which is not 0, and `FREE` gives it back. `CONTEXT FREE` puts a null pointer, 0, into the variable
 (E-15); `FREE` does not, as the manual does not say so. `FREE` of a handle which is not allocated, or no
 more, stops the run, as the manual only says that it has to be (E-15, E-37). `ALLOCATE` and `FREE` of a
@@ -1097,7 +1098,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 What is sent to the database can be logged: with the environment variable `COBALTITE_DATABASE_LOG` naming
 a file, `run` and compiled programs write into it a line of JSON for each call, as
 `["execute","UPDATE T SET N = :1",[["5","Number"]]]`: the text, each bind variable's value (null for NULL)
-and the type it is sent as: `Text` (a VARCHAR2), `Number`, `Date` or `Boolean`. The Java translation, through JDBC, writes the same lines with the
+and the type it is sent as: `Text` (a VARCHAR2), `Number`, `Date` or `Boolean`, and `Blob`, `Clob`, `Nclob` or `Bfile` for a locator of a LOB. The Java translation, through JDBC, writes the same lines with the
 system property `cobaltite.database.log` ([java.md](java.md#a-database-through-jdbc)).
 
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
@@ -1314,8 +1315,9 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
 - A compiled program keeps the items which `SET DESCRIPTOR` gives (`DATA`, `INDICATOR`, `RETURNED_LENGTH`)
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
-Not yet, and refused with the reason: host tables in other statements than these, and the locators of LOBs
-which are not got by `SELECT INTO` or `FETCH` (below). Java does not execute SQL with a database yet.
+Not yet, and refused with the reason: host tables in other statements than these, host tables of locators of
+LOBs, and the locators of LOBs which are not got by `SELECT INTO` or `FETCH` (below). Java does not execute
+SQL with a database yet.
 
 Locators of LOBs with a database refer to the LOBs of the database (G 10.2, 13-5 to 13-19). Test:
 tests/oracle/lob, which runs with the database and with the answers of lob.toml.
@@ -1323,15 +1325,23 @@ tests/oracle/lob, which runs with the database and with the answers of lob.toml.
 - `SELECT INTO` and `FETCH` without host tables get them; more rows than one give SQL-02112, and no locator
   gets a LOB (Table 8-4). A cursor which a program's `FETCH` gets into a locator is opened with that column
   as a locator.
+- `ALLOCATE` gives a BLOB, CLOB or NCLOB which is empty on the database, and of no table (13-5), as the
+  answers give it an empty LOB; `FREE` drops it.
+- A statement sends a locator as the LOB of the database which it holds, or NULL of the type of the locator
+  when it holds none (13-5, 13-8). `RETURNING ... INTO` a locator gets the LOB of the row (5-7, 13-5).
 - The statements of LOBs work on the database: `DESCRIBE`, `READ`, `WRITE`, `WRITE APPEND`, `TRIM`, `ERASE`,
   `APPEND`, `COPY`, `ASSIGN`, `OPEN`, `CLOSE`, `CREATE TEMPORARY` and `FREE TEMPORARY`. They go through
   DBMS_LOB in blocks of PL/SQL, as the crate counts positions in a CLOB in UTF-16 units; `ASSIGN` is the
   assignment of PL/SQL, which copies a temporary LOB (13-9).
 - An error of the database is the SQLCODE, where the answers refuse (the codes are below).
 - Refused with the reason:
-  - a locator in what a statement sends (tests/oracle-refused/lob-send);
+  - host tables of locators (tests/oracle-refused/lob-table), and a block of PL/SQL with a locator as a bind
+    variable when the interpreter of PL/SQL executes it, as it has no LOBs;
   - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
-- `FILE SET`, `FILE CLOSE ALL` and `LOAD FROM FILE` go to the database, but no test runs them yet.
+- `FILE SET` is tested by tests/oracle/lobfile, which has a BFILE locator whose DIRECTORY is not an
+  object of the database and whose file is not on the box: it checks what `FILE SET` and `DESCRIBE` give,
+  and a BFILE which a statement sends, a query gets and `RETURNING ... INTO` gives. `FILE CLOSE ALL` and
+  `LOAD FROM FILE` go to the database, but no test runs them yet.
 
 What Oracle Database Free 23 did through the `oracle` crate (OCI):
 

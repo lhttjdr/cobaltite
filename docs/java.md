@@ -139,6 +139,24 @@ BOOLEAN. A DATE before 1 AD is refused, as `java.sql.Timestamp` has no year BC. 
 `BOOLEAN` or `VARCHAR2(8191 CHAR)`. The log of the database writes the kind by its name: `["5","Number"]`.
 A host table of DATE or BOOLEAN in a block of PL/SQL is refused, as in Rust.
 
+**The ROWID of the last row (`SQLROWIDGET`).** OCI keeps the ROWID of the last row which `INSERT`, `UPDATE` or
+`DELETE` changed in `OCI_ATTR_ROWID` (Pro\*COBOL Programmer's Guide 10.2, 4-27). JDBC has no such attribute; the
+driver retrieves a ROWID with DML returning (Oracle JDBC Developer's Guide 19c, "Retrieval of Auto-Generated
+Keys", 3-4 to 3-6; 23, "DML Returning", 4.6):
+
+- `INSERT ... VALUES` and `UPDATE` are run with `Statement.RETURN_GENERATED_KEYS`, whose driver appends
+  `RETURNING ROWID INTO :1` itself; the text in the log of the database is the program's. Measured with
+  ojdbc11 23.26.4.0.0 on Oracle Database Free 23.26.4: `INSERT ... VALUES` gives the ROWID of the row inserted,
+  and `UPDATE` the ROWID of each row updated, in the order processed; the last of them is the ROWID which OCI
+  gives (`UPDATE ... WHERE K >= 1` of five rows gives the row of 5, `WHERE K <= 2` the row of 2, as through OCI).
+- Only when the program calls `SQLROWIDGET` does the generated `main` set `CobolSql.rowidUsed`; other programs
+  run without the flag.
+- Not covered, and a `SQLROWIDGET` after one of them is refused, as if the database gave no ROWID: `DELETE`
+  (the driver gives no keys); `INSERT ... SELECT` and `INSERT ALL` (with the flag they fail with ORA-03048 and
+  ORA-03049, as the driver appends `RETURNING ROWID` where Oracle does not take it); `RETURNING` (cannot be
+  combined with auto-generated keys, 23, 4.6.4); a block of PL/SQL, `CALL` and queries (OCI gives none there
+  too); host tables (`execute_many`).
+
 **Refused in Java, as the driver does otherwise than OCI** (measured with ojdbc11 23.26.4.0.0):
 
 | What | Through OCI | Through JDBC |
@@ -146,8 +164,8 @@ A host table of DATE or BOOLEAN in a block of PL/SQL is refused, as in Rust.
 | A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
-| `CALL "SQLROWIDGET"` | the ROWID of the last row which a statement changed or selected (`OCI_ATTR_ROWID`) | no way to it: refused when the program asks for it |
-| Handles of LOBs with a database (the program lob) | the LOB statements of the database (Programmer's Guide 10.2, 13) | not in the Java runtime yet: refused |
+| `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
+| Handles of LOBs with a database (the programs lob and lobfile) | the LOB statements of the database (Programmer's Guide 10.2, 13) | not in the Java runtime yet: refused |
 | A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
 | A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
 | `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |

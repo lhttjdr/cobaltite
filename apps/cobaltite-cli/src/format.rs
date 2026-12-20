@@ -14,7 +14,7 @@ use cobaltite_cobol::util::width_in_columns;
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
 use cobaltite_core::util::{decode_bytes_with, encode_with, end_of_text};
-use cobaltite_parser::{CobolParser, ParseResults};
+use cobaltite_parser::{CobolParser, Dialect, ParseResults};
 
 /// The column where area A starts.
 const AREA_A: i32 = 8;
@@ -53,6 +53,16 @@ impl std::fmt::Display for Refusal {
     }
 }
 
+/// `--case`: the case of reserved words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LetterCase {
+    /// As written.
+    #[default]
+    Keep,
+    Upper,
+    Lower,
+}
+
 /// The style options of the layout.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Style {
@@ -62,11 +72,15 @@ pub struct Style {
     pub indent: i32,
     /// `--one-statement-per-line`: each statement on a line of its own.
     pub one_statement_per_line: bool,
+    /// `--case`: reserved words in upper or lower case, or as written.
+    pub case: LetterCase,
+    /// `--width N`: the right margin of free format; none if not given.
+    pub width: Option<i32>,
 }
 
 impl Default for Style {
     fn default() -> Self {
-        Style { renumber: None, indent: 3, one_statement_per_line: true }
+        Style { renumber: None, indent: 3, one_statement_per_line: true, case: LetterCase::Keep, width: None }
     }
 }
 
@@ -118,7 +132,7 @@ pub fn format_text(parser: &CobolParser, file: Option<&Path>, text: &str) -> Res
 pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, style: &Style) -> Result<String, Refusal> {
     let results = parser.parse_text(file, text);
     let tree = understood(&results)?;
-    let out = layout(&tree, text, style)?;
+    let out = layout(&tree, text, style, parser.dialect())?;
     let again = parser.parse_text(file, &out);
     let tree_again = match understood(&again) {
         Ok(t) => t,
@@ -126,7 +140,8 @@ pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, s
             return Err(Refusal::Changed(format!("the result is {r}")));
         }
     };
-    if let Some(how) = difference(&shape(&tree), &shape(&tree_again)) {
+    let folded = style.case != LetterCase::Keep;
+    if let Some(how) = difference(&shape_with(&tree, folded), &shape_with(&tree_again, folded)) {
         return Err(Refusal::Changed(how));
     }
     Ok(out)
@@ -162,14 +177,18 @@ fn key(token: &TokenRef) -> (i32, i32) {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LineFormat {
     Fixed,
+    Free,
     Variable,
-    /// Free, tandem, or nothing known: kept as it is.
+    /// Tandem, or nothing known: kept as it is.
     Other,
 }
 
 fn line_format(tokens: &[TokenRef]) -> LineFormat {
-    if tokens.iter().any(|t| t.has_tag(Tag::FREE) || t.has_tag(Tag::TANDEM)) {
+    if tokens.iter().any(|t| t.has_tag(Tag::TANDEM)) {
         return LineFormat::Other;
+    }
+    if tokens.iter().any(|t| t.has_tag(Tag::FREE)) {
+        return LineFormat::Free;
     }
     if tokens.iter().any(|t| t.has_tag(Tag::VARIABLE)) {
         return LineFormat::Variable;
@@ -180,29 +199,44 @@ fn line_format(tokens: &[TokenRef]) -> LineFormat {
     LineFormat::Other
 }
 
-/// The tokens of EXEC blocks and of pseudo-text, which are not laid out.
-fn protected_tokens(tree: &Rc<Tree>) -> HashSet<(i32, i32)> {
-    fn walk(node: &Rc<Tree>, set: &mut HashSet<(i32, i32)>) {
-        let protect = match node.name() {
-            Some(name) => {
-                (name.starts_with("exec") && name.ends_with("Statement"))
-                    || name.contains("pseudo")
-                    || matches!(name, "copyStatement" | "copyStatementBody" | "replaceStatement" | "replacing")
-            }
-            None => false,
-        };
-        if protect {
-            for t in node.tokens() {
-                set.insert(key(&t));
+/// The tokens of EXEC blocks and of pseudo-text, which are not words of COBOL, and the first
+/// and last tokens of every EXEC block.
+fn protected_sets(tree: &Rc<Tree>) -> (HashSet<(i32, i32)>, HashSet<(i32, i32)>, Vec<((i32, i32), (i32, i32))>) {
+    fn walk(
+        node: &Rc<Tree>,
+        all: &mut HashSet<(i32, i32)>,
+        exec: &mut HashSet<(i32, i32)>,
+        blocks: &mut Vec<((i32, i32), (i32, i32))>,
+    ) {
+        if let Some(name) = node.name() {
+            let is_exec = name.starts_with("exec") && name.ends_with("Statement");
+            let protect = is_exec
+                || name.contains("pseudo")
+                || matches!(name, "copyStatement" | "copyStatementBody" | "replaceStatement" | "replacing");
+            if protect {
+                for t in node.tokens() {
+                    let k = key(&t);
+                    all.insert(k);
+                    if is_exec {
+                        exec.insert(k);
+                    }
+                }
+                if is_exec {
+                    if let (Some(a), Some(b)) = (node.start_token(), node.end_token()) {
+                        blocks.push((key(&a), key(&b)));
+                    }
+                }
             }
         }
         for c in node.children() {
-            walk(&c, set);
+            walk(&c, all, exec, blocks);
         }
     }
-    let mut set = HashSet::new();
-    walk(tree, &mut set);
-    set
+    let mut all = HashSet::new();
+    let mut exec = HashSet::new();
+    let mut blocks = Vec::new();
+    walk(tree, &mut all, &mut exec, &mut blocks);
+    (all, exec, blocks)
 }
 
 /// The first token of every item which starts in area A: division, section and paragraph headers,
@@ -370,7 +404,7 @@ enum Unit {
 
 /// The body of a line begun at `start_col`, in lines which fit `margin` (the column of the last
 /// character). `None` if a token cannot fit: the line then stays as it was.
-fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>) -> Option<Vec<String>> {
+fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32) -> Option<Vec<String>> {
     let mut units = Vec::new();
     let mut i = 0;
     while i < body.len() {
@@ -416,7 +450,7 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>) -> Option<Vec<
                             }
                             out.push(std::mem::take(&mut cur));
                             cur_width = 0;
-                            col = AREA_B;
+                            col = cont_col;
                             sep = "";
                             sep_width = 0;
                             total = tw;
@@ -439,7 +473,7 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>) -> Option<Vec<
                         if cur_width > 0 {
                             out.push(std::mem::take(&mut cur));
                             cur_width = 0;
-                            col = AREA_B;
+                            col = cont_col;
                             sep = 0;
                         }
                         if cw > 0 && col + cur_width + cw - 1 > m {
@@ -470,25 +504,33 @@ struct SrcLine {
     ident: Option<usize>,
     eol: Option<usize>,
     format: LineFormat,
-    /// Not laid out by the rules of step 3: kept as it was (a comment line, a directive, an
-    /// EXEC block, a free-format line, a blank line...).
+    /// Not laid out line by line: kept as it was (a comment line, a directive, pseudo-text, a
+    /// free-format line, a blank line...).
     verbatim: bool,
+    /// Has tokens of an EXEC block.
+    exec_line: bool,
     numeric_seq: bool,
 }
 
-fn build_lines(tokens: &[TokenRef], protected: &HashSet<(i32, i32)>) -> Vec<SrcLine> {
+fn build_lines(tokens: &[TokenRef], protected: &HashSet<(i32, i32)>, exec: &HashSet<(i32, i32)>) -> Vec<SrcLine> {
     let mut lines = Vec::new();
     let mut start = 0;
     for i in 0..tokens.len() {
         if tokens[i].has_tag(Tag::END_OF_LINE) || i + 1 == tokens.len() {
-            lines.push(make_line(tokens, start, i, protected));
+            lines.push(make_line(tokens, start, i, protected, exec));
             start = i + 1;
         }
     }
     lines
 }
 
-fn make_line(tokens: &[TokenRef], start: usize, end: usize, protected: &HashSet<(i32, i32)>) -> SrcLine {
+fn make_line(
+    tokens: &[TokenRef],
+    start: usize,
+    end: usize,
+    protected: &HashSet<(i32, i32)>,
+    exec: &HashSet<(i32, i32)>,
+) -> SrcLine {
     let range = &tokens[start..=end];
     let find = |tag: Tag| range.iter().position(|t| t.has_tag(tag)).map(|p| start + p);
     let seq = find(Tag::SEQUENCE_NUMBER_AREA);
@@ -500,7 +542,9 @@ fn make_line(tokens: &[TokenRef], start: usize, end: usize, protected: &HashSet<
         t.has_any_tag(&[Tag::SKIPPED, Tag::COMPILER_DIRECTIVE, Tag::SOURCE_FORMAT_DIRECTIVE, Tag::SOURCE_LISTING_DIRECTIVE])
     });
     let indicator_blank = indicator.is_none_or(|i| tokens[i].text().trim().is_empty());
-    let is_protected = range.iter().any(|t| protected.contains(&key(t)));
+    let exec_line = range.iter().any(|t| exec.contains(&key(t)));
+    // EXEC blocks have rules of their own; other protected text keeps its line as it was.
+    let is_protected = range.iter().any(|t| { let k = key(t); protected.contains(&k) && !exec.contains(&k) });
     let is_code = |t: &TokenRef| !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::END_OF_LINE);
     let mut code_count = 0;
     for idx in start..=end {
@@ -516,7 +560,90 @@ fn make_line(tokens: &[TokenRef], start: usize, end: usize, protected: &HashSet<
         let t = tokens[i].text().trim();
         !t.is_empty() && t.chars().all(|c| c.is_ascii_digit())
     });
-    SrcLine { start, end, seq, indicator, ident, eol, format, verbatim: !reflowable, numeric_seq }
+    SrcLine { start, end, seq, indicator, ident, eol, format, verbatim: !reflowable, exec_line, numeric_seq }
+}
+
+/// The tokens of user-defined names: those inside a cobolWord, and names of defined statements.
+fn name_tokens(tree: &Rc<Tree>) -> HashSet<(i32, i32)> {
+    fn walk(node: &Rc<Tree>, set: &mut HashSet<(i32, i32)>) {
+        if matches!(node.name(), Some("cobolWord" | "statementName")) {
+            for t in node.tokens() {
+                set.insert(key(&t));
+            }
+        }
+        for c in node.children() {
+            walk(&c, set);
+        }
+    }
+    let mut set = HashSet::new();
+    walk(tree, &mut set);
+    set
+}
+
+/// Changes the case of reserved words: words in the positions of keywords, which are neither
+/// user-defined names, nor in lines kept as they were, nor inside an EXEC block or pseudo-text.
+fn adapt_case(
+    tokens: &mut [TokenRef],
+    names: &HashSet<(i32, i32)>,
+    protected: &HashSet<(i32, i32)>,
+    lines: &[SrcLine],
+    line_of: &[usize],
+    dialect: Option<Dialect>,
+    case: LetterCase,
+) {
+    if case == LetterCase::Keep {
+        return;
+    }
+    let word_like = |t: &TokenRef| {
+        !t.has_tag(Tag::COMMENT)
+            && !t.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+            && !t.has_tag(Tag::INDICATOR_AREA)
+            && !t.has_tag(Tag::IDENTIFICATION_AREA)
+            && !t.has_tag(Tag::END_OF_LINE)
+            && (t.has_tag(Tag::WORD) || t.has_tag(Tag::NUMBER))
+    };
+    let mut i = 0;
+    while i < tokens.len() {
+        if !word_like(&tokens[i]) {
+            i += 1;
+            continue;
+        }
+        let mut j = i + 1;
+        while j < tokens.len() && word_like(&tokens[j]) && adjacent(&tokens[j - 1], &tokens[j]) {
+            j += 1;
+        }
+        let mut combined = String::new();
+        let mut has_word = false;
+        let mut skip = false;
+        for t in &tokens[i..j] {
+            combined.push_str(t.text());
+            if t.has_tag(Tag::WORD) {
+                has_word = true;
+            }
+            let k = key(t);
+            if names.contains(&k) || protected.contains(&k) || lines[line_of[i]].verbatim {
+                skip = true;
+            }
+        }
+        let reserved = match dialect {
+            Some(d) => d.reserves(&combined) != Some(false),
+            None => true,
+        };
+        if has_word && !skip && reserved {
+            for t in &mut tokens[i..j] {
+                if t.has_tag(Tag::WORD) {
+                    let text = match case {
+                        LetterCase::Upper => t.text().to_uppercase(),
+                        _ => t.text().to_lowercase(),
+                    };
+                    if text != t.text() {
+                        *t = t.with_text(text);
+                    }
+                }
+            }
+        }
+        i = j;
+    }
 }
 
 /// What the tree says about statements: where each begins and at what depth, and the ranges of
@@ -657,10 +784,18 @@ fn lay_out_sentence(
     line_of: &[usize],
     lines: &[SrcLine],
     breaks: &HashMap<usize, i32>,
-    indent: i32,
+    style: &Style,
+    exec_ranges: &HashMap<usize, usize>,
 ) -> Option<Vec<OutLine>> {
-    let margin = (lines[line_of[s]].format == LineFormat::Fixed).then_some(FIXED_MARGIN);
-    let col_of = |depth: i32| AREA_B + depth * indent;
+    let format = lines[line_of[s]].format;
+    let base = if format == LineFormat::Free { 1 } else { AREA_B };
+    let margin = match format {
+        LineFormat::Fixed => Some(FIXED_MARGIN),
+        LineFormat::Free => style.width,
+        _ => None,
+    };
+    let indent = style.indent.max(0);
+    let col_of = |depth: i32| base + depth * indent;
     let mut out: Vec<OutLine> = Vec::new();
     let mut body = String::new();
     let mut width = 0;
@@ -685,6 +820,98 @@ fn lay_out_sentence(
             i += 1;
             continue;
         }
+        if let Some(&ee) = exec_ranges.get(&i) {
+            // An EXEC block: its own rules (docs/formatter.md). The EXEC line starts at the
+            // statement's column, the lines between move by the same amount, and END-EXEC
+            // alone on its line is aligned with EXEC. Nothing inside changes. If it would not
+            // fit in fixed format, every line stays at its column.
+            let d = breaks.get(&i).copied().unwrap_or(0);
+            if started && !body.is_empty() {
+                out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+            }
+            body.clear();
+            width = 0;
+            prev = None;
+            pending = None;
+            started = true;
+            let first_line = line_of[i];
+            let last_line = line_of[ee];
+            let mut raw_lines: Vec<(usize, i32, String, bool)> = Vec::new();
+            for li in first_line..=last_line {
+                let mut line_tokens: Vec<usize> = Vec::new();
+                for k in i..=ee {
+                    if line_of[k] != li {
+                        continue;
+                    }
+                    let u = &tokens[k];
+                    if u.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+                        || u.has_tag(Tag::INDICATOR_AREA)
+                        || u.has_tag(Tag::IDENTIFICATION_AREA)
+                        || u.has_tag(Tag::END_OF_LINE)
+                    {
+                        continue;
+                    }
+                    line_tokens.push(k);
+                }
+                let first_code = line_tokens.iter().position(|&k| !tokens[k].has_tag(Tag::WHITESPACE));
+                match first_code {
+                    Some(p) => {
+                        let orig = tokens[line_tokens[p]].start().column();
+                        let mut text = String::new();
+                        for &k in &line_tokens[p..] {
+                            text.push_str(tokens[k].text());
+                        }
+                        let text = text.trim_end().to_string();
+                        let non_ws: Vec<usize> = line_tokens.iter().copied().filter(|&k| !tokens[k].has_tag(Tag::WHITESPACE)).collect();
+                        let end_alone = non_ws.len() == 1 && tokens[non_ws[0]].text().eq_ignore_ascii_case("END-EXEC");
+                        raw_lines.push((li, orig, text, end_alone));
+                    }
+                    None => raw_lines.push((li, col_of(d), String::new(), false)),
+                }
+            }
+            let target_first = col_of(d);
+            let delta = raw_lines.first().map_or(0, |(_, orig, _, _)| target_first - orig);
+            let margin_fixed = format == LineFormat::Fixed;
+            let cols_of = |align_end: bool| -> Option<Vec<i32>> {
+                let mut cols = Vec::new();
+                for (idx, (_, orig, text, end_alone)) in raw_lines.iter().enumerate() {
+                    let c = if idx == 0 {
+                        target_first
+                    } else if align_end && *end_alone {
+                        target_first
+                    } else {
+                        orig + delta
+                    };
+                    if margin_fixed {
+                        let w = width_in_columns(text);
+                        if c < AREA_A || c + w.max(1) - 1 > FIXED_MARGIN {
+                            return None;
+                        }
+                    }
+                    cols.push(c);
+                }
+                Some(cols)
+            };
+            let cols = cols_of(true)
+                .or_else(|| cols_of(false))
+                .unwrap_or_else(|| raw_lines.iter().map(|(_, orig, _, _)| *orig).collect());
+            let n = raw_lines.len();
+            for (idx, ((li, _, text, _), c)) in raw_lines.into_iter().zip(cols).enumerate() {
+                if idx + 1 == n {
+                    body = text;
+                    col = c;
+                    depth = d;
+                    origin = li;
+                    width = width_in_columns(&body);
+                    prev = Some(ee);
+                    started = true;
+                } else {
+                    out.push(OutLine::Formatted { origin: li, col: c, body: text });
+                }
+            }
+            i = ee + 1;
+            continue;
+        }
         if t.has_tag(Tag::COMMENT) {
             let li = line_of[i];
             let mut raw = String::new();
@@ -704,7 +931,7 @@ fn lay_out_sentence(
             let text = raw.trim_end().to_string();
             let cw = width_in_columns(&text);
             if !started {
-                col = AREA_B;
+                col = base;
                 depth = 0;
                 origin = li;
                 width = 0;
@@ -743,7 +970,7 @@ fn lay_out_sentence(
         } else if let Some((c, d)) = forced {
             (true, c, d, line_of[i])
         } else if !started {
-            (true, AREA_B, 0, line_of[i])
+            (true, base, 0, line_of[i])
         } else {
             (false, col, depth, origin)
         };
@@ -811,14 +1038,14 @@ fn next_number(step: u32, number: &mut u64) -> Result<String, Refusal> {
 }
 
 /// The text laid out.
-fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal> {
+fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) -> Result<String, Refusal> {
     if style.renumber == Some(0) {
         return Err(Refusal::Renumber("the step of --renumber must not be zero".into()));
     }
-    let protected = protected_tokens(tree);
+    let (protected, exec_tokens, exec_keys) = protected_sets(tree);
     let area_a = area_a_starts(tree);
-    let tokens = tree.tokens();
-    let lines = build_lines(&tokens, &protected);
+    let mut tokens = tree.tokens();
+    let lines = build_lines(&tokens, &protected, &exec_tokens);
     if lines.is_empty() {
         let mut out = String::new();
         let all: String = tree.all_text();
@@ -833,10 +1060,20 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal>
             line_of[i] = li;
         }
     }
+    let names = name_tokens(tree);
+    adapt_case(&mut tokens, &names, &protected, &lines, &line_of, dialect, style.case);
     let mut pos: HashMap<(i32, i32), usize> = HashMap::new();
     for (i, t) in tokens.iter().enumerate() {
         let s = t.start();
         pos.insert((s.linenumber, s.position_in_line), i);
+    }
+    let mut exec_ranges: HashMap<usize, usize> = HashMap::new();
+    for (a, b) in exec_keys {
+        if let (Some(&start), Some(&end)) = (pos.get(&a), pos.get(&b)) {
+            if start <= end {
+                exec_ranges.entry(start).or_insert(end);
+            }
+        }
     }
     let mut info = StatementInfo::default();
     if style.one_statement_per_line {
@@ -862,7 +1099,8 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal>
             let mut clean = true;
             let mut first_format: Option<LineFormat> = None;
             for i in s..=e {
-                if protected.contains(&key(&tokens[i])) {
+                let k = key(&tokens[i]);
+                if protected.contains(&k) && !exec_tokens.contains(&k) {
                     clean = false;
                     break;
                 }
@@ -907,7 +1145,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal>
                 }
                 break;
             }
-            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style.indent.max(0)) {
+            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style, &exec_ranges) {
                 let idx = accepted.len();
                 sentence_starts.insert(s, idx);
                 last_end = Some(e_ext);
@@ -915,7 +1153,13 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal>
             }
         }
     }
-     // All the rest, line by line.
+     let mut accepted_lines: HashSet<usize> = HashSet::new();
+    for (s, e, _) in &accepted {
+        for k in *s..=*e {
+            accepted_lines.insert(line_of[k]);
+        }
+    }
+    // All the rest, line by line.
     let mut out_lines: Vec<OutLine> = Vec::new();
     let is_code = |k: usize| {
         let t = &tokens[k];
@@ -930,7 +1174,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal>
         }
         let li = line_of[i];
         let l = &lines[li];
-        if l.verbatim {
+        if l.verbatim || (l.exec_line && !accepted_lines.contains(&li)) {
             let mut raw = String::new();
             for k in l.start..=l.end {
                 if Some(k) == l.seq || Some(k) == l.eol {
@@ -963,13 +1207,16 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal>
         let first = &tokens[code[0]];
         let second = code.get(1).map(|&k| &tokens[k]);
         let area_a_line = line_is_area_a(first, second, &area_a);
-        let start_col = if area_a_line { AREA_A } else { AREA_B };
-        let margin = (l.format == LineFormat::Fixed).then_some(FIXED_MARGIN);
+        let (start_col, margin, cont_col) = match l.format {
+            LineFormat::Fixed => (if area_a_line { AREA_A } else { AREA_B }, Some(FIXED_MARGIN), AREA_B),
+            LineFormat::Free => (1, style.width, 1 + style.indent.max(0)),
+            _ => (if area_a_line { AREA_A } else { AREA_B }, None, AREA_B),
+        };
         let body_tokens: Vec<TokenRef> = body_idx.iter().map(|&k| tokens[k].clone()).collect();
-        match reflow(&body_tokens, start_col, margin) {
+        match reflow(&body_tokens, start_col, margin, cont_col) {
             Some(bodies) => {
                 for (bi, b) in bodies.into_iter().enumerate() {
-                    out_lines.push(OutLine::Formatted { origin: li, col: if bi == 0 { start_col } else { AREA_B }, body: b });
+                    out_lines.push(OutLine::Formatted { origin: li, col: if bi == 0 { start_col } else { cont_col }, body: b });
                 }
             }
             None => {
@@ -1063,12 +1310,17 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal>
 /// and identification areas and positions. Comments are in it, with their text without spaces at
 /// the end, so that none gets lost.
 pub fn shape(tree: &Tree) -> Vec<String> {
+    shape_with(tree, false)
+}
+
+/// As [`shape`], with the case of words ignored, for `--case`.
+fn shape_with(tree: &Tree, fold_case: bool) -> Vec<String> {
     let mut out = Vec::new();
-    shape_into(tree, &mut out);
+    shape_into(tree, &mut out, fold_case);
     out
 }
 
-fn shape_into(tree: &Tree, out: &mut Vec<String>) {
+fn shape_into(tree: &Tree, out: &mut Vec<String>, fold_case: bool) {
     if let Some(token) = tree.token() {
         if token.has_tag(Tag::WHITESPACE)
             || token.has_tag(Tag::END_OF_LINE)
@@ -1077,16 +1329,19 @@ fn shape_into(tree: &Tree, out: &mut Vec<String>) {
         {
             return;
         }
-        let text = token.text();
-        let text = text.trim_end();
+        let text = token.text().trim_end();
         if !text.is_empty() {
-            out.push(text.to_string());
+            if fold_case && token.has_tag(Tag::WORD) && !token.has_tag(Tag::COMMENT) {
+                out.push(text.to_uppercase());
+            } else {
+                out.push(text.to_string());
+            }
         }
         return;
     }
     out.push(format!("({}", tree.name().unwrap_or_default()));
     for c in tree.children() {
-        shape_into(&c, out);
+        shape_into(&c, out, fold_case);
     }
     out.push(")".into());
 }

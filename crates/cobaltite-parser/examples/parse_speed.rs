@@ -30,6 +30,7 @@ use std::hash::{Hash, Hasher};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use cobaltite_cobol::SourceFormat;
@@ -112,7 +113,7 @@ fn main() {
 
 /// Parses the program of 200 copies of the copybook, from a temporary folder which `COPY CUSTREC.`
 /// finds: the program of `generate-copies 200`, after feedback C6.
-fn time_copies(grammars: &Rc<Grammars>) {
+fn time_copies(grammars: &Arc<Grammars>) {
     let dir = std::env::temp_dir().join(format!("cobaltite-parse-speed-copies-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("CUSTREC.CPY"), copies_copybook()).unwrap();
@@ -136,15 +137,15 @@ fn time_it(mut run: impl FnMut() -> bool) -> (f64, bool) {
     (best, valid)
 }
 
-fn grammars() -> Rc<Grammars> {
-    Rc::new(cobaltite_grammars::build_grammars().0)
+fn grammars() -> Arc<Grammars> {
+    Arc::new(cobaltite_grammars::build_grammars().0)
 }
 
-fn parse(grammars: &Rc<Grammars>, config: ParserConfig, file: Option<&Path>, text: &str) -> ParseResults {
+fn parse(grammars: &Arc<Grammars>, config: ParserConfig, file: Option<&Path>, text: &str) -> ParseResults {
     CobolParser::with_grammars(config, grammars.clone()).unwrap().parse_text(file, text)
 }
 
-fn time(grammars: &Rc<Grammars>, name: &str, text: &str) {
+fn time(grammars: &Arc<Grammars>, name: &str, text: &str) {
     let mut best = f64::MAX;
     let mut reading = f64::MAX;
     let mut valid = false;

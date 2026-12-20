@@ -2,7 +2,7 @@
 
 `cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、安定したルール ID 付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
 
-状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールはすべてできています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールと後のルールのうち 7 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
 
 ## エラーとリント
 
@@ -79,14 +79,32 @@
 
 ### 後のルール
 
-候補で、最初のルールが終わってから設計します：
+次の後のルールは完了しています：
 
-- `lint.flow.go-to-out-of-range`：実行中の `PERFORM` の範囲内から範囲外への `GO TO`。そのとき何が起きるかはマニュアルにあり、ルールはそのページを示します。
-- `lint.sql.unchecked`：有効な `WHENEVER` がなく、後で `SQLCODE` も `SQLSTATE` も調べない埋め込み SQL。
-- `lint.style.magic-number`：手続き部の 0 と 1 以外の数字定数。許す値の一覧を設定できます。
-- `lint.size.nesting` と `lint.size.paragraph`：深すぎる入れ子、長すぎる段落。
-- `lint.sql.host-length`：列より短いホスト変数。`connect` 付きの `[database]` が必要です。
-- `lint.copy.replacing-clash`：`COPY ... REPLACING` の結果、ほかの名前と同じになる名前。
+| ID | 既定 | 内容 | 根拠 |
+|---|---|---|---|
+| `lint.style.magic-number` | off | 手続き部の 0 と 1 以外の数字定数、および `allowed` にないもの | スタイル |
+| `lint.size.nesting` | warning | 入れ子が `max-depth` より深い文（`IF`、`EVALUATE`、インラインの `PERFORM`、`SEARCH`） | スタイル |
+| `lint.size.paragraph` | warning | 行数が `max-lines` より多い段落 | スタイル |
+| `lint.sql.unchecked` | warning | 有効な `WHENEVER SQLERROR`（段落へ移る、実行する、止める）がなく、次の SQL 文までに制御が届く `SQLCODE` か `SQLSTATE` の検査もない埋め込み SQL | スタイル：エラーが扱われない。WHENEVER は Pro*COBOL Programmer's Guide 10.2, 8-15 |
+| `lint.flow.go-to-out-of-range` | warning | 実行中の `PERFORM` の範囲内から範囲外への `GO TO` | スタイル：そのときどの `PERFORM` から戻るかはコンパイラーと設定で違う（HRCDRHCDIR6T、PERFORM-TYPE。docs/compatibility.md） |
+| `lint.copy.replacing-clash` | warning | `COPY ... REPLACING` の結果、プログラムのほかの名前と同じになる名前 | スタイル：二つの名前が同じになる |
+| `lint.sql.host-length` | warning | `SELECT ... INTO` か `FETCH INTO` で受ける VARCHAR2 または CHAR の列の `CHAR_LENGTH` より文字数の少ない文字型ホスト変数 | Pro*COBOL Programmer's Guide 10.2, 4-19（テキストはホスト変数に切られる）。データベースが必要 |
+
+いま候補はありません。
+
+**`lint.sql.host-length` のデータベース：** `SELECT ... INTO` とカーソルの `FETCH INTO` で、選択リストがすべて
+単純な列参照のとき、選択リストの列と順に文字型ホスト変数（`PIC X`、`A`、英数字編集型：`PICTURE` の文字桁数）を
+比べます。`VARCHAR2` または `CHAR` の列で、`CHAR_LENGTH` がホスト変数の文字数より大きいものだけを調べます。
+`NUMBER` の列と数値型ホスト変数はまだ調べません。長さは `ALL_TAB_COLUMNS`（接続ユーザーのスキーマの表の
+`CHAR_LENGTH` と `DATA_LENGTH`）から取るので、このルールにはデータベースが必要です：
+
+- `cobaltite lint --sql oracle --input <desc.toml>`：記述ファイルの `[database]` に `connect` があること。
+  `--input` がない、`connect` がない、ルールが `off` のときは何もせず、接続もしません。`--project` で
+  `sql = "oracle"` にしたファイルはまだ調べません。
+- 資格情報はファイルに書かず、環境変数 `COBALTITE_DATABASE_USER` と `COBALTITE_DATABASE_PASSWORD` で与えます。
+  どちらかがなければ lint はその旨を出して終了コード 2 で止まり、接続できない、または拒否されたときは終了コード 3 で止まります。
+- cargo の feature `oracle` が必要です。ほかの Oracle のテストと同じく、`COBALTITE_ORACLE` がないと `ignored` になり、その旨を出します（`tools/oracle-test.sh`）。
 
 ## 設定
 
@@ -108,7 +126,7 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 - `check` のエラーや uncertain の設定も同じ誤りです。ここに ID はありません。
 - `--project` があると、`check` と `lint` は各ファイルをプロジェクトのそのファイル用の設定（形式、方言、コピーブック、SQL など）で読みます。`run` と同じです。同じことを言うコマンド行のオプションは、ほかのコマンドと同じく拒否します。
 - `[lint]` は `check` の出力を変えません。
-- ルールのオプション `[lint.options."ID"]` は、オプションを持つ最初のルールと一緒に加えます。それまではこのキーは未知で、拒否します。
+- オプションを持つルールは `[lint.options."ID"]` に書きます：`lint.size.paragraph` の `max-lines`（既定 100）、`lint.size.nesting` の `max-depth`（既定 5）、`lint.style.magic-number` の `allowed`（数の一覧、既定は空。0 と 1 は常に許します）。オプションのないルールに書いたもの、ないオプション名、型の違う値、最小値（1）より小さい数は、ルールでない ID と同じくファイルの誤りです。`[[override]]` もそのファイル用のオプションを取ります。
 - 未対応：通常以外の改行（`[parser]` の `line-endings`、`sticky-line-endings`）。`--project` のとき `check` と `lint` はこれを拒否します。その構文解析器は 1 ファイルごとにこの設定を取れないからです。
 
 ## ソース内の抑止
@@ -150,10 +168,27 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 
 ## 実装の場所
 
-- **crate：** `crates/cobaltite-lint`。ルールごとに一つのモジュールで、ID、既定値、根拠、見つける関数を持ちます。`cobaltite-semantics` のモデル（`Program`、その制御フローとデータフロー、構文木）をたどります。
+- **crate：** `crates/cobaltite-lint`。ルールの各グループは `src/rules/` に自分のファイルを持ち（「ルールの書き方」を参照）、ID、既定値、根拠、見つける関数を持ちます。`cobaltite-semantics` のモデル（`Program`、その制御フローとデータフロー、構文木）をたどります。
 - **設定：** `cobaltite-project` の `Config` の `[lint]` フィールド。
 - **コマンド：** `apps/cobaltite-cli` の `check` と並ぶ `lint`。
 - **後で：** 言語サーバーが結果を表示し、ルール ID を診断のコードにします。
+
+## ルールの書き方
+
+各ルールは `crates/cobaltite-lint/src/rules/` の所属グループのファイルに置きます。1 人 1 ファイルです：
+
+- `flow.rs`、`scope.rs`、`sql.rs`、`data.rs`、`size.rs`、`style.rs`、`copy.rs` は各グループのルール、`meta.rs` は linter 自身についてのルールの ID、`mod.rs` は各グループの関数を順に呼びます。新しいグループは新しいファイルで、`rules/mod.rs` に `pub mod <group>;` を加えます。
+- `crates/cobaltite-lint/src/lib.rs` の `RULES` 表と `RuleOption` が登録表です。編集するのは linter の担当者だけです（`rules/mod.rs` も）：新ルールはここに ID、既定の重大度、`what`、`basis`、オプションを登録します。
+- ルールは `(ID, node, text)` を返します。node が結果の位置で、その最初のトークンの行と桁が出力の位置です。重大度、`off`、抑止コメント、`--rule` は `lib.rs` の `finding()` が扱うので、ルール自身は見ません。モデルのルールは `check` の注意と同じく、欠けのあるプログラム（`flow.complete`、`gaps`）を飛ばします。
+
+同じ変更で次も書きます：
+
+- **ID：** グループのファイルに `pub const X: &str = "lint.<group>.<name>";` を宣言し（小文字、名前に `-`、グループはファイル名）、`rules/mod.rs` で再公開します。一度付けた ID は変えず、再利用しません。
+- **根拠：** マニュアルのページ（`HRLHLHPDF…`、`HRCDRHCDIR…`、`GUID-…` などの ID とその内容）、標準（ANSI X3.23-1985 付録 C など）、「実測」とその方法、または「スタイル」と数語の理由。ベンダーのコンパイラーとは比較しません（GnuCOBOL はどの `-std` でも可）。文書やルールで引用したページは `cargo test -p cobaltite-rules --test manual_pages` が調べるので、テストにその ID を書きます。
+- **オプション：** オプションを持つルールは `RULES` に `RuleOption`（名前、説明、既定値、最小値）として書き、`settings.int`/`settings.ints` で読み、既定値と拒否される値をテストします。
+- **文書、同じコミットで：** `docs/lint.md`、`docs/zh/lint.md`、`docs/ja/lint.md` の[ルール](#ルール)の表に行を加えます：`| `ID` | 既定 | 内容 | 根拠 |`。`the_docs_have_the_rules` が既定値を `RULES` と比べ、`every_remark_has_a_rule` が ID の形と一意性を調べます。[設定](#設定) にオプションを書きます。
+- **テスト：** `crates/cobaltite-lint/tests/<group>.rs` で `mod common; use common::*;` を使います（`lint`、`lint_with`、`lint_options`、`lint_in` は行、ID、重大度を返します）。見つけるもの、見つけないもの、コメントで消えることをテストし、テストのコメントに根拠を書きます。CLI の通しのテスト（`--project`、`--rule`、`--json`）は新しいファイル `apps/cobaltite-cli/tests/lint_<group>.rs` に置きます：`--json` では `id` がルール、`kind` が `"lint"`、位置は `check --json` と同じです。
+- **コミットの前に：** まず `main` を合流し、小さな単位で頻繁に。`cargo check --tests` に警告がないこと、`cobaltite-lint` と `cobaltite-cli` のテストを通すこと、sha を報告すること。
 
 ## 手順
 
@@ -162,4 +197,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 完了：`cobaltite.toml` の `[lint]`（`[[override]]` でも）と、`check` と `lint` の `--project`。各ファイルをプロジェクトのそのファイル用の設定で読む。
 4. 完了：最初のルール。それぞれテスト付きです。
 5. 完了：`lint` の JSON 出力。`check --json` の文書で、`"command": "lint"`（docs/json.md）。
-6. 後のルール。
+6. 後のルール。完了：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`、`lint.sql.host-length`。
