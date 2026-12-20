@@ -57,6 +57,73 @@ pub enum TableKind {
     Varchar2,
 }
 
+/// The type of the LOB of a locator (Pro*COBOL Programmer's Guide 10.2, 13-2, 13-3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LobKind {
+    Blob,
+    Clob,
+    Nclob,
+    Bfile,
+}
+
+/// What a LOB holds: the bytes of a BLOB or a BFILE, the characters of a CLOB or an NCLOB.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LobData {
+    Bytes(Vec<u8>),
+    Text(String),
+}
+
+/// A statement of LOBs, for the LOBs of the database, each by the handle of its locator
+/// (Pro*COBOL Programmer's Guide 10.2, 13-8 to 13-19). An offset counts from 1, an offset and
+/// an amount in characters of a CLOB or an NCLOB, and in bytes of a BLOB or a BFILE.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LobOp {
+    /// The locator is freed, or gets another LOB: the database keeps nothing for it.
+    Forget(u64),
+    /// ASSIGN: `to` gets a copy of the locator `from` (13-9).
+    Assign { from: u64, to: u64, kind: LobKind },
+    /// CREATE TEMPORARY and FREE TEMPORARY (13-10, 13-13).
+    CreateTemporary(u64, LobKind),
+    FreeTemporary(u64),
+    /// The attributes of DESCRIBE (Table 13-3).
+    Length(u64),
+    ChunkSize(u64),
+    IsOpen(u64),
+    IsTemporary(u64),
+    FileExists(u64),
+    FileName(u64),
+    /// READ: up to `amount` from `at` (13-15).
+    Read { handle: u64, at: u64, amount: u64 },
+    /// WRITE: at `at`, or at the end with APPEND (13-17).
+    Write { handle: u64, at: Option<u64>, data: LobData },
+    Trim { handle: u64, length: u64 },
+    /// OPEN, READ WRITE or READ ONLY, and CLOSE (13-9, 13-14).
+    Open { handle: u64, write: bool },
+    Close(u64),
+    /// APPEND: `from` at the end of `to` (13-8).
+    Append { from: u64, to: u64 },
+    /// COPY and LOAD FROM FILE: `amount` from `from_at` of `from` to `to_at` of `to` (13-10,
+    /// 13-14), where `from` is a BFILE for LOAD.
+    Copy { from: u64, to: u64, amount: u64, from_at: u64, to_at: u64 },
+    Load { from: u64, to: u64, amount: u64, from_at: u64, to_at: u64 },
+    /// ERASE: `amount` from `at`; what it erased (13-11).
+    Erase { handle: u64, amount: u64, at: u64 },
+    /// FILE SET and FILE CLOSE ALL (13-12, 13-13).
+    FileSet { handle: u64, directory: String, filename: String },
+    FileCloseAll,
+}
+
+/// What a [`LobOp`] gives.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LobDone {
+    Nothing,
+    Count(u64),
+    Flag(bool),
+    Data(LobData),
+    /// The alias of the DIRECTORY and the FILENAME of a BFILE.
+    Names(String, String),
+}
+
 /// A column of the select list of a query, as the database describes it without executing the
 /// query (OCI Developer's Guide 19c, Table 8-13, "Attributes of Columns of Tables or Views").
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -125,6 +192,12 @@ pub trait Database {
     /// The ROWID of the last row which the last statement inserted, updated, deleted or selected,
     /// as the database gives it; `None` if it gave none.
     fn last_rowid(&self) -> Option<String>;
+    /// A query whose columns `into` go into locators of LOBs, by their handles: up to `most`
+    /// rows, a column of a locator as NULL, or an empty text for a LOB which the database keeps
+    /// for the handle from the first row (Pro*COBOL Programmer's Guide 10.2, 13-5, 13-8).
+    fn select_lobs(&mut self, text: &str, binds: &[Bind], into: &[Option<(u64, LobKind)>], most: usize) -> Answered<Vec<Vec<Cell>>>;
+    /// A statement of LOBs.
+    fn lob(&mut self, op: LobOp) -> Answered<LobDone>;
 }
 
 /// The database of `[database]`, before CONNECT: Oracle Database at `connect`, with the

@@ -2,7 +2,7 @@
 //! rest is done as with the answers of a description of the input: one for each statement, and
 //! for each FETCH the rows which it fetched.
 
-use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, Scroll, TableKind};
+use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobKind, LobOp, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
 
@@ -52,10 +52,30 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let is_variable = |h: &Host<M::Place>| h.handle == Some(HandleKind::Cursor);
         // A universal ROWID, of SQL-ROWID, is its text, which the database gives for a ROWID and
         // converts back where it wants one, as for a character host variable of a ROWID (G 4-25,
-        // 4-26; Table 4-7 on 4-14, note 6). Those of LOBs are not done yet; a runtime context is
-        // in no statement here, as the IR refuses it (Table 4-6 on 4-12).
-        if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some() && !is_variable(h) && h.handle != Some(HandleKind::Rowid)) {
-            return refuse("handles of LOBs");
+        // 4-26; Table 4-7 on 4-14, note 6). A runtime context is in no statement here, as the IR
+        // refuses it (Table 4-6 on 4-12). A locator of a LOB is what SELECT INTO gets, a LOB of the
+        // database which the statements of LOBs work on (13-5, 13-8); not yet what FETCH, CALL,
+        // a block or RETURNING gets, nor in what a statement sends.
+        let is_lob = |h: &Host<M::Place>| h.handle.is_some_and(|k| k.is_lob());
+        if s.uses.iter().any(is_lob) {
+            return refuse("locators of LOBs in what a statement sends");
+        }
+        let selects_one = matches!(s.action, SqlAction::Execute)
+            && words(&s.text).first().is_some_and(|w| w == "SELECT")
+            && s.rows.is_none()
+            && s.into.iter().all(|h| h.occurs.is_none());
+        if s.into.iter().any(is_lob) && !selects_one {
+            return refuse("locators of LOBs into which other than SELECT INTO without host tables puts them");
+        }
+        // The handle of each locator of INTO.
+        let mut lob_into = Vec::new();
+        if s.into.iter().any(is_lob) {
+            for h in &s.into {
+                lob_into.push(match h.handle.and_then(lob_kind) {
+                    Some(kind) => Some((self.handle_of(h)?, kind)),
+                    None => None,
+                });
+            }
         }
         // A block of PL/SQL, or CALL of a procedure, opens them.
         if s.uses.iter().chain(&s.into).any(is_variable) && !matches!(s.action, SqlAction::Call | SqlAction::FetchVariable { .. } | SqlAction::CloseVariable { .. }) {
@@ -396,6 +416,24 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     };
                 }
                 let (t, at) = to_bind(&s.text)?;
+                // Into locators of LOBs: the LOBs of the first row, and whether there is a second.
+                if !lob_into.is_empty() {
+                    let mut rows = match db.select_lobs(&t, &chosen(&at), &lob_into, 2) {
+                        Ok(rows) => rows,
+                        Err(e) => return finish(Err(e), &text),
+                    };
+                    if rows.len() < 2 || !select_error {
+                        rows.truncate(1);
+                        return Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default()));
+                    }
+                    // SQL-02112 (Table 8-4): no locator gets a LOB.
+                    for (handle, _) in lob_into.iter().flatten() {
+                        if let Err(e) = db.lob(LobOp::Forget(*handle)) {
+                            return finish(Err(e), &text);
+                        }
+                    }
+                    return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() }));
+                }
                 // As many rows as it can take, a row or as many as the smallest table has (7-5), and
                 // one more, to tell whether there are too many.
                 let most = select_rows.unwrap_or(1);
@@ -1099,5 +1137,16 @@ mod tests {
         assert_eq!(without_for("FOR 3 UPDATE T SET A = :A"), "UPDATE T SET A = :A");
         assert_eq!(without_for("INSERT INTO FORMS VALUES (:A)"), "INSERT INTO FORMS VALUES (:A)");
         assert_eq!(without_for("FORALL"), "FORALL");
+    }
+}
+
+/// The type of the LOB of a locator, of a handle of SQL-BLOB, SQL-CLOB, SQL-NCLOB or SQL-BFILE.
+pub(super) fn lob_kind(kind: HandleKind) -> Option<LobKind> {
+    match kind {
+        HandleKind::Blob => Some(LobKind::Blob),
+        HandleKind::Clob => Some(LobKind::Clob),
+        HandleKind::Nclob => Some(LobKind::Nclob),
+        HandleKind::Bfile => Some(LobKind::Bfile),
+        _ => None,
     }
 }

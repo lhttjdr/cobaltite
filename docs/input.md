@@ -1302,12 +1302,25 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - A compiled program keeps the items which `SET DESCRIPTOR` gives (`DATA`, `INDICATOR`, `RETURNED_LENGTH`)
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
-Not yet, and refused with the reason: host tables in other statements than these, and the handles of LOBs. Java does not execute SQL
-with a database yet.
+Not yet, and refused with the reason: host tables in other statements than these, and the locators of LOBs
+which are not got by `SELECT INTO` (below). Java does not execute SQL with a database yet.
 
-Locators of LOBs with a database are not done yet: a statement which gets or sends one is refused
-(tests/oracle-refused/lob-select). What Oracle Database Free 23 did through the `oracle` crate (OCI), for when
-they are:
+Locators of LOBs with a database refer to the LOBs of the database (G 10.2, 13-5 to 13-19). Test:
+tests/oracle/lob, which runs with the database and with the answers of lob.toml.
+
+- `SELECT INTO` without host tables gets them; more rows than one give SQL-02112, and no locator gets a LOB
+  (Table 8-4).
+- The statements of LOBs work on the database: `DESCRIBE`, `READ`, `WRITE`, `WRITE APPEND`, `TRIM`, `ERASE`,
+  `APPEND`, `COPY`, `ASSIGN`, `OPEN`, `CLOSE`, `CREATE TEMPORARY` and `FREE TEMPORARY`. They go through
+  DBMS_LOB in blocks of PL/SQL, as the crate counts positions in a CLOB in UTF-16 units; `ASSIGN` is the
+  assignment of PL/SQL, which copies a temporary LOB (13-9).
+- An error of the database is the SQLCODE, where the answers refuse (the codes are below).
+- Refused with the reason:
+  - `FETCH` into a locator, and a locator in what a statement sends (tests/oracle-refused/lob-fetch);
+  - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
+- `FILE SET`, `FILE CLOSE ALL` and `LOAD FROM FILE` go to the database, but no test runs them yet.
+
+What Oracle Database Free 23 did through the `oracle` crate (OCI):
 
 - Writing after the end fills the gap with spaces in a CLOB and zero bytes in a BLOB, as the answers do (13-10, 13-12).
 - The errors which the manual names without their codes: TRIM to more than the length gives ORA-22926, a second
