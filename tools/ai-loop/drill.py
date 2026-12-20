@@ -743,7 +743,7 @@ def markdown(report):
         fmt = s["format"]["check_secs"] + s["format"].get("format_secs", 0) + (0 if s["format"]["check_exit"] != 1 else 0)
         tests = round(sum(t["secs"] for t in s["test"]), 3)
         inc = s["analyze"].get("incremental", {})
-        inc_s = inc.get("secs") if "secs" in inc else "pending"
+        inc_s = inc["secs"] if "secs" in inc else ("-" if "base" in inc else "pending")
         lines.append(f"| {p['name']} | {s['check']['secs']} | {s['lint']['secs']} | {round(fmt, 3)} | {s['run']['secs']} | {tests} | {s['analyze']['full']['secs']} | {inc_s} | {p['secs']} |")
     lines += ["", "## Exits and JSON", "", "| Phase | check | lint | format | run | end | tests | analyze |", "|---|---|---|---|---|---|---|---|"]
     for p in report["phases"]:
