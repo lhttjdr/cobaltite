@@ -23,6 +23,8 @@
 //! - `parse_speed write-corpus DIR PROGRAMS LINES` writes a made up repository of that many
 //!   Pro*COBOL programs for Micro Focus of about that many lines each, with shared copybooks, to
 //!   measure a scan of a whole repository (`tests/common/corpus.rs`);
+//! - `parse_speed write-cics DIR PROGRAMS` writes that many EXEC CICS programs of several kinds,
+//!   and the program they link to (`tests/common/cics_corpus.rs`);
 //! - `parse_speed dump FILE` prints what `digest` takes the digest of.
 
 use std::collections::hash_map::DefaultHasher;
@@ -38,6 +40,8 @@ use cobaltite_core::grammar::Grammars;
 use cobaltite_grammars::dialects::DIALECTS;
 use cobaltite_parser::{CobolParser, KeptParse, ParseResults, ParserConfig};
 
+#[path = "../tests/common/cics_corpus.rs"]
+mod cics_corpus;
 #[path = "../tests/common/corpus.rs"]
 mod corpus;
 #[path = "../tests/common/dump.rs"]
@@ -98,6 +102,10 @@ fn main() {
             let written = corpus::write_corpus(Path::new(dir), programs.parse().expect("a number of programs"), lines.parse().expect("a number of lines"));
             println!("{written} lines");
         }
+        ["write-cics", dir, programs] => {
+            let written = cics_corpus::write_cics(Path::new(dir), programs.parse().expect("a number of programs"));
+            println!("{written} lines");
+        }
         ["digest", paths @ ..] => digest(paths),
         ["dump", file] => {
             let grammars = grammars();
@@ -107,7 +115,7 @@ fn main() {
                 print!("{}", dump(&parse(&grammars, config, Some(Path::new(file)), &text)));
             }
         }
-        _ => eprintln!("usage: parse_speed generate LINES | generate-sql LINES | generate-copies COPIES | generate-unterminated PARAGRAPHS | write-sql DIR | write-corpus DIR PROGRAMS LINES | time sql | time unterminated | time copies | time [FILE].. | digest PATH.. | dump FILE"),
+        _ => eprintln!("usage: parse_speed generate LINES | generate-sql LINES | generate-copies COPIES | generate-unterminated PARAGRAPHS | write-sql DIR | write-corpus DIR PROGRAMS LINES | write-cics DIR PROGRAMS | time sql | time unterminated | time copies | time [FILE].. | digest PATH.. | dump FILE"),
     }
 }
 

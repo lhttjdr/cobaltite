@@ -206,7 +206,7 @@ lint = { rules = { FLW003 = "off" } }
 - **テスト：** `crates/cobaltite-lint/tests/<group>.rs` で `mod common; use common::*;` を使います（`lint`、`lint_with`、`lint_options`、`lint_in` は行、名前、重大度を返します）。見つけるもの、見つけないもの、コメントで消えることをテストし、テストのコメントに根拠を書きます。CLI の通しのテスト（`--project`、`--rule`、`--json`）は新しいファイル `apps/cobaltite-cli/tests/lint_<group>.rs` に置きます：`--json` では `id` がルールのコード、`kind` が `"lint"`、位置は `check --json` と同じです。
 - **コミットの前に：** まず `main` を合流し、小さな単位で頻繁に。`cargo check --tests` に警告がないこと、`cobaltite-lint` と `cobaltite-cli` のテストを通すこと、sha を報告すること。
 
-## MF と Pro*COBOL のコードでの検証
+## MF、Pro*COBOL、CICS のコードでの検証
 
 2026-12-21、各ルールの既定の設定で、Micro Focus と Pro*COBOL 向けの NIST でないコードに linter を実行しました。コーパスは解析できた 355 本のプログラムで、解析できなかった 8 本は除きました。ルールは合わせて 35,272 件を報告しました。偽陽性は 6 つのルールで修正し、残りは見つかったコードに対する妥当な結果です。生成したコーパスは `parse_speed write-corpus DIR 200 120` で、24 個の登録集原文を 1 回だけ数えると 25,252 行です。
 
@@ -239,6 +239,25 @@ lint = { rules = { FLW003 = "off" } }
 - `CAL001` は、プログラム名としての国家文字または DBCS のリテラル（`CALL G"日本"`、`CALL N'SUB'`）を知りませんでした。今はプログラム名として解釈します。2 件から 0 件になりました。
 - `DAT001` と `DAT003` は、`DESCRIBE` や `OPEN ... USING DESCRIPTOR` などが使う Pro*COBOL の記述子の項目で、名前をコロンなしで書くもの（`INTO BNDDSC`）を報告しました。また、アドレスを記述子に保持させる `SET DESCRIPTOR ... REF` のインジケーターも報告しました。今は SQL がほかのホスト変数と同じく記述子の項目を使うとみなし、`REF` のホスト変数は後の文が読み書きするとみなします。
 - `SQL003` は、`WHERE` を内側に持つ `DELETE FROM (SELECT ... WHERE ...)` を報告しました。そのインライン・ビューはすべての行を変えません。今は対象のインライン・ビューの `WHERE` も数えます。
+
+### CICS のルール
+
+2026-12-21、`CIC001` から `CIC004` を既定の設定で EXEC CICS のプログラムに実行しました。409 本が解析でき、69 本は除きました。合わせて 482 件を報告し、偽陽性はありませんでした。
+
+| コーパス | ファイル | 解析できた | CIC の結果 | `CIC001` | `CIC002` | `CIC003` | `CIC004` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| リポジトリの EXEC CICS プログラム：`apps/cobaltite-cli/tests/compile`（`refused` の下も含む）と `apps/cobaltite-cli/tests/graph` のサンプル。テストが読むとおり固定形式または自由形式 | 20 | 20 | 68 | 0 | 67 | 0 | 1 |
+| `parse_speed write-cics DIR 140` で生成した EXEC CICS プログラム（`tests/common/cics_corpus.rs`）：140 本のプログラムと、それらが LINK する `CICSUB` プログラム。自由形式、`--dialect ibm` | 141 | 141 | 70 | 10 | 20 | 10 | 30 |
+| `crates/cobaltite-interp/tests` とほかのテスト群の文字列リテラルにある EXEC CICS プログラム：`CICS{...}` を展開し、各手続きをそのテストの DATA と LINKAGE で包み、重複を除いたもの。自由形式、`--dialect ibm` | 317 | 248 | 344 | 0 | 343 | 1 | 0 |
+
+結果はどれも妥当です：
+
+- `CIC001`（10 件）：生成したプログラムのパターン 13 は 4 バイトを `CICSUB` に渡しますが、`CICSUB` は DFHCOMMAREA を 100 バイトと宣言し、10 バイトを使います。
+- `CIC002`（430 件）：RESP、RESP2、NOHANDLE がなく、プログラムに HANDLE CONDITION も IGNORE CONDITION もないコマンド。サンプルとテストのプログラムは小さく、扱いを書いていません。生成したプログラムのパターン 10 には HANDLE AID だけがあります。
+- `CIC003`（11 件）：生成したプログラムのパターン 4 は RESP なしで RESP2 を付け、テストの 1 つも同様です。
+- `CIC004`（31 件）：生成したプログラムのパターン 5・7・11 は、扱いの前、取り消した後、設定されない経路でコマンドを実行します。`cics-handle-ibm.cbl` のプログラム HNDB は HANDLE CONDITION の前に ASSIGN を実行します。
+
+ルールの変更は要りませんでした。
 
 ## 手順
 

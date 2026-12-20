@@ -19,6 +19,7 @@
 - [上层](#上层)
 - [控制级别](#控制级别)
 - [摘要级别](#摘要级别)
+- [下钻到单个程序](#下钻到单个程序)
 - [导入 ArcadeDB](#导入-arcadedb)
 - [压缩与速度](#压缩与速度)
 - [测试](#测试)
@@ -39,6 +40,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--compress gzip|none`：默认 `gzip`：`graph.ndjson.gz` 和 `upsert.jsonl.gz` 是 gzip（每段 8 MB，多线程压缩，所以任何 `-j` 下字节都相同）。ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能导入 `.gz`，不能读 `.zst`。`none` 写纯文本的 `graph.ndjson` 和 `upsert.jsonl`。
 - `--level full|control|summary`：默认 `full`，完整的图。`control` 是除 REACHES 边（数据的到达定义）之外的完整图（[控制级别](#控制级别)）。`summary` 只写程序、例程、copybook、文件、文件描述、表、列、容器、事务、节、段落以及 CALL 和 EXEC CICS 语句，程序与其节、段落之间的 CONTAINS，以及 COPIES、到文件描述的 DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS：没有其他语句、基本块、数据项、REACHES、USES、PASSES（[摘要级别](#摘要级别)）。清单记下级别，底层只能在自己的级别下使用。
 - `--apply-sql`（配合 `--base`）：同时写 `apply.sql`，即 `delete.jsonl` 和 `upsert.jsonl` 的 ArcadeDB 脚本。不加这个选项就不写。
+- `--program <name>`：只写一个程序的底层，即它源文件所在的单元在完整级别下的图（[下钻到单个程序](#下钻到单个程序)）。
 - `--stats`：按顶点、边的类型打印图的行数和字节数，从大到小。
 - `--units-plain`：单元文件写成普通的 `.jsonl`，不写二进制的 `.cgu.gz`（调试用）。
 
@@ -390,6 +392,26 @@ schema 仍保留 `REACHES` 类型和它的索引，边的 `id` 属性不变（�
 - 没有其他语句、`BasicBlock`、`DataItem`、`REACHES`、`USES`、`PERFORMS`、`FLOWS_TO`、`READS`、`WRITES`、`PASSES`、`HAS_PART`、`REDEFINES`、`OVERLAPS`、`HAS_RECORD`。
 
 单元文件保存摘要的行，上层的 `upsert.jsonl.gz` 也是同一级别。清单写 `"level": "summary"`；其他级别的底层会被拒绝。`-j` 是多少输出都相同。
+
+## 下钻到单个程序
+
+`analyze --project <dir> --program <name> -o <dir>` 写出 `full` 级别下某一个程序的图，供在 `summary` 或 `control` 级别扫完整个仓库后按需打开一个程序的索引工具使用。`<name>` 是它的 PROGRAM-ID，不区分大小写；嵌套程序写作 `OUTER/INNER`，也可以只写它自己的名字。输出是与 `analyze -o` 同样的底层：
+
+- `units/` 只有该程序的单元（源文件）：它的全部程序（包括嵌套的和后面的）在 `full` 级别下，含语句、基本块、数据项和 `REACHES`；
+- `graph.ndjson.gz`（`--compress none` 时为 `graph.ndjson`）包含该单元的行、它用到的共享顶点（copybook、文件、表、列、容器、事务），以及在本单元内连起来的 links：到同一单元的程序或运行时系统 `Routine` 的 `CALLS`（带 `Routine` 顶点）、它的数据项之间的 `PASSES`、`RUNS`；
+- 不包含到其他单元程序的 links：调用其他单元程序的 `CALL` 在图中保留它的语句，但它的 `CALLS` 边、`PASSES` 边和对方程序的顶点不在这里（它们在 `summary` 或 `control` 图里）；不为它们生成 `found: false` 的 `Program`，这里的语句也没有 `not_found`；
+- `manifest.json` 是一个只有该单元的底层清单，带 `"program": "<NAME>"`（大写的 PROGRAM-ID）；`links.jsonl`、`shared.jsonl`、`schema.sql` 与底层相同，只是针对该单元。
+
+只解析含有 `PROGRAM-ID` 和该名字的文件，所以一次下钻只解析一个单元；没有单元有这个程序、或不止一个单元有，都会报错；`--program` 不能与 `--base` 或 `--level control|summary` 同用。在 `proj100` 上（100 个程序，[压缩与速度](#压缩与速度)）：
+
+| | `analyze -o`（full） | `--program PGM0000` |
+|---|---:|---:|
+| 墙钟时间（负载平均值） | 14.0 s（7） | 1.9 s（7） |
+| 峰值内存 | 1,583 MB | 195 MB |
+| `graph.ndjson.gz` | 68.06 MB | 0.67 MB |
+| `units/` | 41.30 MB | 0.41 MB |
+| `manifest.json` | 2.51 MB | 0.02 MB |
+| 全部输出 | 112.3 MB | 1.13 MB |
 
 ## 导入 ArcadeDB
 
@@ -770,6 +792,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 - 未知：CALL 数据项、ASSIGN 到数据项、主变量的 EXECUTE IMMEDIATE；
 - EXECUTE IMMEDIATE 和 PREPARE 中的字面量 SQL：与静态语句相同的表和列，主变量仍是 `sql-dynamic`；
 - `--level control`：没有 REACHES 的完整图，schema 保留 REACHES，上层可用；
+- `--program`：单元的行的与全量图相同（APOC 边的本地编号除外），带它用到的共享顶点，没有到其他单元的 CALLS 和 PASSES；项目里没有的名字和别的级别会报错；
 - 位置与 ID：
   - 被 copybook 再 COPY 进来的 copybook 里的语句；
   - 嵌套程序；

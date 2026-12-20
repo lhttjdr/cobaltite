@@ -7,6 +7,8 @@
 
 #[path = "../../cobaltite-parser/tests/common/edits.rs"]
 mod edits;
+#[path = "../../../apps/cobaltite-cli/tests/parallel/mod.rs"]
+mod parallel;
 #[path = "../../cobaltite-parser/tests/common/programs.rs"]
 mod programs;
 
@@ -47,26 +49,32 @@ fn changes_give_the_same_analysis() {
         ..Default::default()
     };
     let (changes, start) = (number("COBALTITE_CHANGES", 120), number("COBALTITE_CHANGES_START", 1));
-    let (again, whole) = (CobaltiteBackend::new(), CobaltiteBackend::new());
-    let mut outlined = 0;
-    let all = [
+    // The three files at once, each with backends of its own.
+    let all: Vec<(usize, &str, &str, ParserSettings)> = [
         ("X.CBL", PREPROCESSED, preprocessed.clone()),
         ("Y.CBL", PREPROCESSED, ParserSettings { dialect: Dialect::Gc, ..Default::default() }),
         ("Z.CBL", FREE, ParserSettings { format: SourceFormat::Free, dialect: Dialect::Mf, ..preprocessed }),
-    ];
-    for (i, (file, program, settings)) in all.into_iter().enumerate() {
-        let mut editor = Editor::new(program, start * 10 + i as u64);
-        again.parse_again(file, editor.text.clone(), &settings).unwrap();
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (file, program, settings))| (i, file, program, settings))
+    .collect();
+    let outlined: usize = parallel::each(&all, || (), |_, (i, file, program, settings)| {
+        let (again, whole) = (CobaltiteBackend::new(), CobaltiteBackend::new());
+        let file = *file;
+        let mut outlined = 0;
+        let mut editor = Editor::new(program, start * 10 + *i as u64);
+        again.parse_again(file, editor.text.clone(), settings).unwrap();
         let mut is_valid = true;
         for n in 0..changes {
             let text = editor.edit(is_valid).to_string();
-            let a = again.parse_again(file, text.clone(), &settings).unwrap();
-            let b = whole.parse_text(file, text.clone(), &settings).unwrap();
+            let a = again.parse_again(file, text.clone(), settings).unwrap();
+            let b = whole.parse_text(file, text.clone(), settings).unwrap();
             let context = format!("change {n} of {file}, from {start}:\n{text}");
-            let entries = (again.index_parsed(&a, &settings).unwrap(), whole.index_parsed(&b, &settings).unwrap());
+            let entries = (again.index_parsed(&a, settings).unwrap(), whole.index_parsed(&b, settings).unwrap());
             assert_eq!(without_time(entries.0), without_time(entries.1), "{context}");
-            let names = again.names(a.parse_id, &settings).unwrap();
-            let semantics = whole.semantics(b.parse_id, &settings).unwrap();
+            let names = again.names(a.parse_id, settings).unwrap();
+            let semantics = whole.semantics(b.parse_id, settings).unwrap();
             assert_eq!(names.definitions, semantics.definitions, "{context}");
             assert_eq!(names.uses, semantics.uses, "{context}");
             assert_eq!(names.messages, semantics.messages, "{context}");
@@ -78,6 +86,9 @@ fn changes_give_the_same_analysis() {
             assert_eq!(common(a), common(b), "{context}");
         }
         again.forget(file);
-    }
+        outlined
+    })
+    .into_iter()
+    .sum();
     assert!(outlined as u64 > changes * 10, "{outlined}");
 }

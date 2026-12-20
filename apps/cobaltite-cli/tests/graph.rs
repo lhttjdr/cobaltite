@@ -989,3 +989,91 @@ fn literal_dynamic_sql() {
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&out);
 }
+
+/// --program: the full graph of the unit of one program, its shared vertices and the links within
+/// it. With one program it is the whole graph; calls to programs of other units are left out.
+#[test]
+fn program_drill() {
+    let norm = |s: &str| -> Vec<String> {
+        s.lines()
+            .map(|l| match l.strip_prefix("{\"type\":\"relationship\",\"id\":\"e").and_then(|r| r.find('"').map(|q| &r[q + 1..])) {
+                Some(after) if after.starts_with(",\"label\":") => format!("{{\"type\":\"relationship\",\"id\":\"e\"{after}"),
+                _ => l.to_string(),
+            })
+            .collect()
+    };
+    // A calls B, of another unit: the unit's own lines are those of the full graph, and the
+    // drill leaves out the CALLS and PASSES edges to B and B's vertices.
+    let root = copy_of("incremental", "drill-inc");
+    let full = outside(&root, "full");
+    let drill = outside(&root, "drill");
+    analyze(&root, &full);
+    analyze_with(&root, &drill, &["--program", "a"]);
+    let full_graph = read_text(&full.join("graph.ndjson"));
+    let drill_graph = read_text(&drill.join("graph.ndjson"));
+    let full_links = read_text(&full.join("links.jsonl"));
+    let drill_links = read_text(&drill.join("links.jsonl"));
+    let own = |text: &str| -> Vec<String> { norm(text).into_iter().filter(|l| l.contains("\"unit\":\"src/a.cbl\"")).collect() };
+    assert!(!own(&drill_graph).is_empty());
+    assert_eq!(own(&drill_graph), own(&full_graph), "the unit's lines are those of the full graph");
+    let full_shared: std::collections::HashSet<String> = read_text(&full.join("shared.jsonl")).lines().map(str::to_string).collect();
+    let drill_shared = read_text(&drill.join("shared.jsonl"));
+    assert!(!drill_shared.is_empty());
+    for l in drill_shared.lines() {
+        assert!(full_shared.contains(l), "shared line not in the full graph: {l}");
+    }
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(drill.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["program"], "A");
+    assert_eq!(m["level"], "full");
+    assert_eq!(m["analyzed"], serde_json::json!(["src/a.cbl"]));
+    assert_eq!(m["units"].as_object().unwrap().len(), 1);
+    let unit_files: Vec<_> = std::fs::read_dir(drill.join("units")).unwrap().flatten().map(|e| e.file_name()).collect();
+    assert_eq!(unit_files, vec![std::ffi::OsString::from("src")], "only the unit folder");
+    assert_eq!(std::fs::read(drill.join("units/src/a.cbl.cgu.gz")).unwrap(), std::fs::read(full.join("units/src/a.cbl.cgu.gz")).unwrap());
+    assert!(full_links.contains("CALLS") && full_links.contains("PASSES"), "{full_links}");
+    assert!(!drill_links.contains("CALLS") && !drill_links.contains("PASSES") && !drill_links.contains("program:B"), "{drill_links}");
+    // Every edge of the drill graph (links included) joins vertices of the drill graph.
+    let nodes: std::collections::HashSet<String> = drill_graph
+        .lines()
+        .filter_map(|l| l.strip_prefix("{\"type\":\"node\",\"id\":\""))
+        .filter_map(|r| r.split('"').next())
+        .map(str::to_string)
+        .collect();
+    let full_links_norm: std::collections::HashSet<String> = norm(&full_links).into_iter().collect();
+    for l in drill_graph.lines().chain(drill_links.lines()) {
+        if l.starts_with("{\"type\":\"relationship\"") {
+            let v: serde_json::Value = serde_json::from_str(l).unwrap();
+            for end in ["start", "end"] {
+                let id = v[end]["id"].as_str().unwrap();
+                assert!(nodes.contains(id), "{} joins {id}, not in the drill graph", v["properties"]["id"]);
+            }
+        }
+    }
+    for l in norm(&drill_links) {
+        assert!(full_links_norm.contains(&l), "links line not in the full graph: {l}");
+    }
+
+    // MAIN calls programs of other units: those CALLS edges and their stubs are not in the drill.
+    let croot = copy_of("calls", "drill-calls");
+    let cout = outside(&croot, "out");
+    analyze_with(&croot, &cout, &["--program", "main"]);
+    let graph = read_text(&cout.join("graph.ndjson"));
+    assert!(graph.contains("\"id\":\"program:MAIN\""), "{graph}");
+    assert!(!graph.contains("program:SUB") && !graph.contains("\"found\":false"), "{graph}");
+    assert!(!graph.contains("\"label\":\"CALLS\""), "{graph}");
+    assert!(graph.contains("\"labels\":[\"BasicBlock\"]") && graph.contains("\"labels\":[\"DataItem\"]"), "full level: {graph}");
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(cout.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["program"], "MAIN");
+    assert_eq!(m["analyzed"], serde_json::json!(["src/main.cbl"]));
+    assert_eq!(m["units"].as_object().unwrap().len(), 1);
+    // A program not in the project, and a level other than full, are errors.
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&croot).arg("--program").arg("NOSUCH").arg("-o").arg(outside(&croot, "none")).output().unwrap();
+    assert_ne!(run.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&run.stderr).contains("not in the project"), "{}", String::from_utf8_lossy(&run.stderr));
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&croot).arg("--program").arg("MAIN").arg("--level").arg("summary").arg("-o").arg(outside(&croot, "sum")).output().unwrap();
+    assert_ne!(run.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&run.stderr).contains("full graph"), "{}", String::from_utf8_lossy(&run.stderr));
+    for dir in [&root, &full, &drill, &croot, &cout, &outside(&croot, "none"), &outside(&croot, "sum")] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

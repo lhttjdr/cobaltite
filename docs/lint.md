@@ -270,7 +270,7 @@ What to write, in the same change:
 - **Before committing:** merge `main` first, small batches often; `cargo check --tests` has no warnings;
   run the tests of `cobaltite-lint` and `cobaltite-cli`; report the sha.
 
-## Validation on MF and Pro*COBOL code
+## Validation on MF, Pro*COBOL and CICS code
 
 On 2026-12-21 the linter was run with the defaults of every rule on code written for Micro Focus
 and Pro*COBOL which is not NIST. The corpus has 355 programs which parsed, and 8 which did not
@@ -318,6 +318,32 @@ The false positives fixed:
   or written by later statements.
 - `SQL003` reported `DELETE FROM (SELECT ... WHERE ...)`, whose inline view has a `WHERE` and does
   not change every row. A `WHERE` in the inline view of the target now counts.
+
+### CICS rules
+
+On 2026-12-21 `CIC001` to `CIC004` were run with their defaults on EXEC CICS programs: 409
+parsed, and 69 were left out. They reported 482 findings, and none was a false positive.
+
+| Corpus | Files | Parsed | CIC findings | `CIC001` | `CIC002` | `CIC003` | `CIC004` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| EXEC CICS programs in the repository: the samples of `apps/cobaltite-cli/tests/compile` (also those under `refused`) and `apps/cobaltite-cli/tests/graph`, fixed or free format as their tests read them | 20 | 20 | 68 | 0 | 67 | 0 | 1 |
+| Generated EXEC CICS programs of `parse_speed write-cics DIR 140` (`tests/common/cics_corpus.rs`): 140 programs and the `CICSUB` program they link to, free format, `--dialect ibm` | 141 | 141 | 70 | 10 | 20 | 10 | 30 |
+| EXEC CICS programs in string literals of `crates/cobaltite-interp/tests` and the other test suites: `CICS{...}` expanded, each procedure wrapped in the DATA and LINKAGE of its test, unique; free format, `--dialect ibm` | 317 | 248 | 344 | 0 | 343 | 1 | 0 |
+
+The findings hold:
+
+- `CIC001` (10): the generated programs of pattern 13 pass 4 bytes to `CICSUB`, which declares 100
+  bytes of DFHCOMMAREA and uses 10.
+- `CIC002` (430): commands without RESP, RESP2 or NOHANDLE in programs with no HANDLE CONDITION or
+  IGNORE CONDITION. The samples and test programs are small and leave the handling out; the
+  generated programs of pattern 10 have HANDLE AID only.
+- `CIC003` (11): the generated programs of pattern 4 give RESP2 without RESP, and one test does
+  the same.
+- `CIC004` (31): the generated programs of patterns 5, 7 and 11 run a command before the handling,
+  after it is cancelled, or on a path where it is not set; in `cics-handle-ibm.cbl`, program HNDB
+  runs ASSIGN before its HANDLE CONDITION.
+
+No change to the rules was needed.
 
 ## Steps
 

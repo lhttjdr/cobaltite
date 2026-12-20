@@ -2,6 +2,7 @@
 //! Visual COBOL 11.0), with the copybook mfunit.cpy which Cobaltite has.
 
 mod native;
+mod parallel;
 
 use std::path::PathBuf;
 use std::process::Command;
@@ -207,11 +208,18 @@ fn test_suites_do_the_same_compiled_and_in_java() {
         ("teardown", "entry MFU-TC-PREFIX & \"One\".\nmove 4 to return-code\ngoback.\nentry MFU-TC-TEARDOWN-PREFIX & \"One\".\ngoback.".to_string(), &["-report:noprintfile"]),
     ];
     let p = Place::new("compiled");
-    for (name, procedure, arguments) in suites {
-        let file = format!("{name}.cbl");
-        p.write(&file, &suite(procedure));
+    for (name, procedure, _) in suites {
+        // For what comes below, which runs them again in this folder.
+        p.write(&format!("{name}.cbl"), &suite(procedure));
+    }
+    // Each suite in its own folder, each way of running it one after the other; the suites run at
+    // once, and what each came to is compared in the order of the suites, as before.
+    let ran_all = parallel::each(suites, || (), |_, (name, procedure, arguments)| {
         let mut ran = Vec::new();
         for how in ["interpreted", "compiled", "in Java"] {
+            let place = Place::new(&format!("compiled-{name}-{}", how.replace(' ', "_")));
+            let file = format!("{name}.cbl");
+            place.write(&file, &suite(procedure));
             let mut all: Vec<&str> = arguments.to_vec();
             match how {
                 "compiled" => {
@@ -222,12 +230,14 @@ fn test_suites_do_the_same_compiled_and_in_java() {
                 _ => {}
             }
             all.push(&file);
-            let (code, out, err) = p.test(&all);
+            let (code, out, err) = place.test(&all);
             let report_file = format!("{name}-report.txt");
-            let report = p.has(&report_file).then(|| timeless(&p.read(&report_file)).replace(&format!("Unit Testing Framework, {how}"), "Unit Testing Framework, interpreted"));
-            let _ = std::fs::remove_file(p.0.join(&report_file));
+            let report = place.has(&report_file).then(|| timeless(&place.read(&report_file)).replace(&format!("Unit Testing Framework, {how}"), "Unit Testing Framework, interpreted"));
             ran.push((code, out, err, report));
         }
+        ran
+    });
+    for ((name, _, _), ran) in suites.iter().zip(ran_all) {
         assert_eq!(ran[1], ran[0], "{name}, compiled");
         if *name == "errored" {
             // Java has only the programs which it is given: a CALL of another is refused when the

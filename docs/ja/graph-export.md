@@ -19,6 +19,7 @@
 - [上層](#上層)
 - [制御レベル](#制御レベル)
 - [要約レベル](#要約レベル)
+- [1 本のプログラムへのドリルダウン](#1-本のプログラムへのドリルダウン)
 - [ArcadeDB への取り込み](#arcadedb-への取り込み)
 - [圧縮と速度](#圧縮と速度)
 - [テスト](#テスト)
@@ -39,6 +40,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--compress gzip|none`：既定は `gzip`：`graph.ndjson.gz` と `upsert.jsonl.gz` が gzip である（8 MB ごとのメンバーをスレッドで圧縮するので、`-j` がいくつでもバイト列は同じ）。ArcadeDB 26.12.1 の `IMPORT DATABASE` は `.gz` を取り込めるが、`.zst` は読めない。`none` は普通の `graph.ndjson` と `upsert.jsonl` を書く。
 - `--level full|control|summary`：既定は `full`、グラフ全体。`control` は `REACHES` の辺（データの到達定義）を除いたグラフ全体である（[制御レベル](#制御レベル)）。`summary` はプログラム、ルーチン、copybook、ファイル、ファイル記述、表、列、コンテナ、トランザクション、節、段落、CALL と EXEC CICS の文だけを書き、プログラムと節・段落の間の CONTAINS、COPIES、ファイル記述への DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS を書く：ほかの文、基本ブロック、データ項目、REACHES、USES、PASSES はない（[要約レベル](#要約レベル)）。レベルはマニフェストに記され、下層は同じレベルでしか使えない。
 - `--apply-sql`（`--base` とともに）：`delete.jsonl` と `upsert.jsonl` のための ArcadeDB スクリプト `apply.sql` も書く。この指定がなければ書かない。
+- `--program <name>`：1 本のプログラムだけの下層を書く。そのソースファイルの単位を `full` レベルで書く（[1 本のプログラムへのドリルダウン](#1-本のプログラムへのドリルダウン)）。
 - `--stats`：グラフの行数とバイト数を頂点と辺の型ごとに、大きい順に表示する。
 - `--units-plain`：単位のファイルをバイナリの `.cgu.gz` ではなく普通の `.jsonl` で書く（デバッグ用）。
 
@@ -390,6 +392,26 @@ schema には `REACHES` 型とその索引が残り、辺の `id` プロパテ�
 - ほかの文、`BasicBlock`、`DataItem`、`REACHES`、`USES`、`PERFORMS`、`FLOWS_TO`、`READS`、`WRITES`、`PASSES`、`HAS_PART`、`REDEFINES`、`OVERLAPS`、`HAS_RECORD` はない
 
 単位ファイルは要約の行を持ち、上層の `upsert.jsonl.gz` も同じレベルである。マニフェストには `"level": "summary"` が入り、別のレベルの下層は拒否する。出力はどの `-j` でも同じである。
+
+## 1 本のプログラムへのドリルダウン
+
+`analyze --project <dir> --program <name> -o <dir>` は、`summary` や `control` レベルでリポジトリ全体を見た後に 1 本のプログラムを開くための、そのプログラムの `full` レベルのグラフを書く。`<name>` は PROGRAM-ID で、大文字小文字は問わない。入れ子のプログラムは `OUTER/INNER` か、それ自身の名前で書く。出力は `analyze -o` と同じ下層である。
+
+- `units/` はそのプログラムの単位（ソースファイル）だけを持つ：入れ子のものと後ろのものも含めたすべてのプログラムを `full` レベルで、文、基本ブロック、データ項目、`REACHES` を含む。
+- `graph.ndjson.gz`（`--compress none` では `graph.ndjson`）は、その単位の行、それを使う共有の頂点（copybook、ファイル、表、列、コンテナ、トランザクション）、および単位の中でつながる links を持つ：同じ単位のプログラムや実行時の `Routine` への `CALLS`（`Routine` 頂点も含む）、そのデータ項目の間の `PASSES`、`RUNS`。
+- ほかの単位のプログラムへの links はない：ほかの単位のプログラムを呼ぶ `CALL` は文としてだけ残り、`CALLS` の辺、`PASSES` の辺、呼び先プログラムの頂点はここにはない（それらは `summary` や `control` のグラフにある）。そのための `found: false` の `Program` は作らず、ここでは文に `not_found` もない。
+- `manifest.json` はその 1 単位だけの下層のマニフェストで、`"program": "<NAME>"`（大文字の PROGRAM-ID）を持つ。`links.jsonl`、`shared.jsonl`、`schema.sql` は下層と同じで、その単位に対するものである。
+
+`PROGRAM-ID` とその名前を含むファイルだけを構文解析するので、ドリルダウンは 1 単位だけを解析する。どの単位にもない名前、複数の単位にある名前はエラーであり、`--program` を `--base` や `--level control|summary` と一緒に使うのもエラーである。`proj100`（100 本、[圧縮と速度](#圧縮と速度)）では：
+
+| | `analyze -o`（full） | `--program PGM0000` |
+|---|---:|---:|
+| 経過時間（ロードアベレージ） | 14.0 s（7） | 1.9 s（7） |
+| 最大メモリ | 1,583 MB | 195 MB |
+| `graph.ndjson.gz` | 68.06 MB | 0.67 MB |
+| `units/` | 41.30 MB | 0.41 MB |
+| `manifest.json` | 2.51 MB | 0.02 MB |
+| 出力全体 | 112.3 MB | 1.13 MB |
 
 ## ArcadeDB への取り込み
 
@@ -771,6 +793,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 - 不明：データ項目の CALL、データ項目への ASSIGN、ホスト変数の EXECUTE IMMEDIATE
 - EXECUTE IMMEDIATE と PREPARE のリテラル SQL：静的な文と同じ表と列、ホスト変数は `sql-dynamic` のまま
 - `--level control`：REACHES のないグラフ全体、schema には REACHES が残り、上層も使える
+- `--program`：単位の行は全量のグラフと同じ（APOC 辺のローカル番号を除く）、使う共有の頂点を含み、ほかの単位への CALLS と PASSES はない。プロジェクトにない名前と別のレベルはエラー
 - 位置と ID：
   - copybook から COPY された copybook の中の文
   - 入れ子のプログラム
