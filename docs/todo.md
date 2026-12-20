@@ -537,6 +537,9 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
      tables took 4.4 MB of the peak on a long file and 0.4 MB now. Peak 36.50 MB -> 32.69 MB
      (-3.81 MB; +24.65 MB -> +20.83 MB over the grammars); the parse is no slower (0.408 s -> 0.398 s,
      `scan_mem` now prints it).
+  3. Done: the children of a node are in a `Cell<Vec<..>>`, not a `RefCell` (taken out while they are
+     looked at, `Tree::with_children`), so a `Tree` is 64 bytes, not 72. Peak 32.69 MB -> 32.08 MB
+     (-0.61 MB; +20.83 MB -> +20.22 MB over the grammars).
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
   ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.

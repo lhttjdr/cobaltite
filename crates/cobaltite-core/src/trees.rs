@@ -1,7 +1,7 @@
 //! Syntax trees (`koopa.core.trees`).
 
 use std::any::Any;
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, OnceCell};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
@@ -12,10 +12,12 @@ use crate::targets::Target;
 /// A node in a syntax tree. A tree node holds either a node marker
 /// ([`Data::Start`]), a token, or a water marker ([`Data::InWater`]).
 ///
-/// A tree is made for each token, so it is kept small: 72 bytes (test `tree_is_small`).
+/// A tree is made for each token, so it is kept small: 64 bytes (test `tree_is_small`).
 pub struct Tree {
     data: Data,
-    children: RefCell<Vec<Rc<Tree>>>,
+    /// A `Cell`, not a `RefCell`, which would be 8 bytes more for every node: the children are
+    /// taken out while they are looked at, and put back ([`Tree::with_children`]).
+    children: Cell<Vec<Rc<Tree>>>,
     /// A `Cell`, not a `RefCell`: see [`Tree::parent`].
     parent: Cell<Weak<Tree>>,
     /// Beside `is_applied` and `access`, in one word.
@@ -29,7 +31,7 @@ impl Tree {
     pub fn new(data: Data) -> Rc<Tree> {
         Rc::new(Tree {
             data,
-            children: RefCell::new(Vec::new()),
+            children: Cell::new(Vec::new()),
             parent: Cell::new(Weak::new()),
             child_index: Cell::new(-1),
             is_applied: Cell::new(false),
@@ -118,35 +120,48 @@ impl Tree {
 
     // -- structure ----------------------------------------------------------
 
+    /// The children, while `f` runs: they are taken out of the tree and put back after, so that
+    /// `f` may look at the children of the nodes among them. This node's children are empty while
+    /// `f` runs, which is nothing `f` asks of it.
+    fn with_children<R>(&self, f: impl FnOnce(&mut Vec<Rc<Tree>>) -> R) -> R {
+        let mut children = self.children.take();
+        let r = f(&mut children);
+        self.children.set(children);
+        r
+    }
+
     pub fn add_child(self: &Rc<Self>, child: Rc<Tree>) {
-        let mut children = self.children.borrow_mut();
-        child.child_index.set(index_of(children.len()));
-        child.parent.set(Rc::downgrade(self));
-        children.push(child);
+        self.with_children(|children| {
+            child.child_index.set(index_of(children.len()));
+            child.parent.set(Rc::downgrade(self));
+            children.push(child);
+        });
     }
 
     pub fn insert_child(self: &Rc<Self>, index: usize, child: Rc<Tree>) {
-        let mut children = self.children.borrow_mut();
-        child.parent.set(Rc::downgrade(self));
-        children.insert(index, child);
-        for (i, c) in children.iter().enumerate().skip(index) {
-            c.child_index.set(index_of(i));
-        }
+        self.with_children(|children| {
+            child.parent.set(Rc::downgrade(self));
+            children.insert(index, child);
+            for (i, c) in children.iter().enumerate().skip(index) {
+                c.child_index.set(index_of(i));
+            }
+        });
     }
 
     pub fn remove_child(&self, index: usize) -> Rc<Tree> {
-        let mut children = self.children.borrow_mut();
-        let child = children.remove(index);
-        child.child_index.set(-1);
-        child.parent.set(Weak::new());
-        for (i, c) in children.iter().enumerate().skip(index) {
-            c.child_index.set(index_of(i));
-        }
-        child
+        self.with_children(|children| {
+            let child = children.remove(index);
+            child.child_index.set(-1);
+            child.parent.set(Weak::new());
+            for (i, c) in children.iter().enumerate().skip(index) {
+                c.child_index.set(index_of(i));
+            }
+            child
+        })
     }
 
     pub fn child_count(&self) -> usize {
-        self.children.borrow().len()
+        self.with_children(|children| children.len())
     }
 
     pub fn has_children(&self) -> bool {
@@ -155,16 +170,17 @@ impl Tree {
 
     /// The child at `i`; negative values count from the end.
     pub fn child(&self, i: isize) -> Option<Rc<Tree>> {
-        let children = self.children.borrow();
-        let idx = if i >= 0 { i } else { children.len() as isize + i };
-        if idx < 0 {
-            return None;
-        }
-        children.get(idx as usize).cloned()
+        self.with_children(|children| {
+            let idx = if i >= 0 { i } else { children.len() as isize + i };
+            if idx < 0 {
+                return None;
+            }
+            children.get(idx as usize).cloned()
+        })
     }
 
     pub fn children(&self) -> Vec<Rc<Tree>> {
-        self.children.borrow().clone()
+        self.with_children(|children| children.clone())
     }
 
     pub fn parent(&self) -> Option<Rc<Tree>> {
@@ -199,7 +215,7 @@ impl Tree {
 
     /// First child node with the given name.
     pub fn child_named(&self, name: &str) -> Option<Rc<Tree>> {
-        self.children.borrow().iter().find(|c| c.is_node_named(name)).cloned()
+        self.with_children(|children| children.iter().find(|c| c.is_node_named(name)).cloned())
     }
 
     pub fn has_child(&self, name: &str) -> bool {
@@ -207,7 +223,7 @@ impl Tree {
     }
 
     pub fn children_named(&self, name: &str) -> Vec<Rc<Tree>> {
-        self.children.borrow().iter().filter(|c| c.is_node_named(name)).cloned().collect()
+        self.with_children(|children| children.iter().filter(|c| c.is_node_named(name)).cloned().collect())
     }
 
     /// Follows a path of child names.
@@ -237,12 +253,14 @@ impl Tree {
                 return Some(self.clone());
             }
         }
-        for c in self.children.borrow().iter() {
-            if let Some(m) = c.find(token) {
-                return Some(m);
+        self.with_children(|children| {
+            for c in children.iter() {
+                if let Some(m) = c.find(token) {
+                    return Some(m);
+                }
             }
-        }
-        None
+            None
+        })
     }
 
     // -- tokens & text ------------------------------------------------------
@@ -265,9 +283,11 @@ impl Tree {
     pub fn tokens_after_preprocessing(&self) -> Vec<TokenRef> {
         fn collect(tree: &Tree, out: &mut Vec<TokenRef>) {
             out.extend(tree.token().cloned());
-            for c in tree.children.borrow().iter().filter(|c| !c.is_applied()) {
-                collect(c, out);
-            }
+            tree.with_children(|children| {
+                for c in children.iter().filter(|c| !c.is_applied()) {
+                    collect(c, out);
+                }
+            });
         }
         let mut out = Vec::new();
         collect(self, &mut out);
@@ -280,14 +300,16 @@ impl Tree {
                 out.push(t.clone());
             }
         }
-        for c in self.children.borrow().iter() {
-            c.collect_tokens(out, filter);
-        }
+        self.with_children(|children| {
+            for c in children.iter() {
+                c.collect_tokens(out, filter);
+            }
+        });
     }
 
     /// Tokens which are direct children of this node.
     pub fn child_tokens(&self) -> Vec<TokenRef> {
-        self.children.borrow().iter().filter_map(|c| c.token().cloned()).collect()
+        self.with_children(|children| children.iter().filter_map(|c| c.token().cloned()).collect())
     }
 
     /// The text of all program text tokens.
@@ -309,7 +331,7 @@ impl Tree {
                 return Some(t.clone());
             }
         }
-        self.children.borrow().iter().find_map(|c| c.start_token())
+        self.with_children(|children| children.iter().find_map(|c| c.start_token()))
     }
 
     pub fn end_token(&self) -> Option<TokenRef> {
@@ -318,21 +340,21 @@ impl Tree {
                 return Some(t.clone());
             }
         }
-        self.children.borrow().iter().rev().find_map(|c| c.end_token())
+        self.with_children(|children| children.iter().rev().find_map(|c| c.end_token()))
     }
 
     pub fn raw_start_token(&self) -> Option<TokenRef> {
         if let Data::Token(t) = &self.data {
             return Some(t.clone());
         }
-        self.children.borrow().iter().find_map(|c| c.raw_start_token())
+        self.with_children(|children| children.iter().find_map(|c| c.raw_start_token()))
     }
 
     pub fn raw_end_token(&self) -> Option<TokenRef> {
         if let Data::Token(t) = &self.data {
             return Some(t.clone());
         }
-        self.children.borrow().iter().rev().find_map(|c| c.raw_end_token())
+        self.with_children(|children| children.iter().rev().find_map(|c| c.raw_end_token()))
     }
 
     pub fn start_position(&self) -> Option<Position> {
@@ -425,7 +447,7 @@ impl TreeBuilder {
         let tree = self.parts.pop().expect("unbalanced tree markers");
         // The node is done: no more children come to it. Its list gives back the room it took for
         // the children it never got (a `Vec` grown by pushing takes up to twice the size).
-        tree.children.borrow_mut().shrink_to_fit();
+        tree.with_children(|children| children.shrink_to_fit());
         if self.parts.is_empty() {
             self.trees.push(tree);
         }
@@ -539,12 +561,13 @@ mod tests {
     use super::*;
     use crate::data::{Position, Token};
 
-    /// One tree is made for each token, so its size is most of what a tree takes: 72 bytes, not
-    /// the 80 it took while `Data` was 24 (test `data_is_small` in data.rs), nor the 96 with the
-    /// parent in a `RefCell` and the place among the children in an `isize`.
+    /// One tree is made for each token, so its size is most of what a tree takes: 64 bytes, not
+    /// the 72 while `Data` was 24 (test `data_is_small` in data.rs), the 80 while the children
+    /// were in a `RefCell`, nor the 96 with the parent in one too and the place among the
+    /// children in an `isize`.
     #[test]
     fn tree_is_small() {
-        assert!(std::mem::size_of::<Tree>() <= 72, "{}", std::mem::size_of::<Tree>());
+        assert!(std::mem::size_of::<Tree>() <= 64, "{}", std::mem::size_of::<Tree>());
     }
 
     /// The parent, and the place among the children, are kept as before, also after a child is
