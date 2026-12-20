@@ -39,6 +39,8 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
   is written: the whole project.
 - `--whole-callers`: in the upper layer, write each program whose edges to other programs changed
   as a whole unit. Use it when the indexing tool can only replace whole programs.
+- `-j, --jobs <n>`: the files analysed together, each on a thread of its own (default: one for each
+  CPU). The output is the same with any number, as for `check`.
 
 The exit status is 0 when the output was written, even if some programs could not be analysed. Those
 are listed in the manifest with their reasons; see [Unknown](#unknown).

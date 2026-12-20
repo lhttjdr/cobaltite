@@ -173,7 +173,7 @@ Commands:
                                    it is from.
   help                             Show this text.
 
-Options for layout, flow, uses and check:
+Options for layout, flow, uses, check and analyze:
   -j, --jobs <n>                   Files looked at together, each on a thread
                                    of its own (default: one for each CPU). The
                                    output is the same with any number.
@@ -1123,34 +1123,41 @@ impl Shown {
     }
 }
 
-/// [`cmd_semantic`] with `jobs` threads, each with a parser of its own, which take the files one
-/// after the other; what each finds is shown in the order of the files.
-fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show: Show, transactions: &Arc<HashMap<String, String>>, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+/// Works on the items `0..count` on `jobs` threads, each with a state of its own from `init`;
+/// the items are taken from a shared counter. `each` sees what `work` gives for each item, in the
+/// order of the items, on this thread; when it returns a code the work stops with that code.
+pub(crate) fn on_threads<S, R: Send>(
+    jobs: usize,
+    count: usize,
+    init: impl Fn() -> Result<S, String> + Sync,
+    work: impl Fn(&S, usize) -> R + Sync,
+    mut each: impl FnMut(usize, Result<R, String>) -> Option<ExitCode>,
+) -> Option<ExitCode> {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     let next = AtomicUsize::new(0);
     let stop = AtomicBool::new(false);
     std::thread::scope(|scope| {
-        let (tx, rx) = std::sync::mpsc::channel::<(usize, Semantic)>();
+        let (tx, rx) = std::sync::mpsc::channel::<(usize, Result<R, String>)>();
         for _ in 0..jobs {
             let (tx, next, stop) = (tx.clone(), &next, &stop);
-            let work = move || {
-                let parser = match make_parser(o, false) {
-                    Ok(p) => p,
+            let (init, work) = (&init, &work);
+            let run = move || {
+                let state = match init() {
+                    Ok(s) => s,
                     Err(e) => {
-                        let i = next.fetch_add(files.len(), Ordering::SeqCst).min(files.len().saturating_sub(1));
-                        let _ = tx.send((i, Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, stop: Some(ExitCode::from(2)) }));
+                        let _ = tx.send((usize::MAX, Err(e)));
+                        stop.store(true, Ordering::SeqCst);
                         return;
                     }
                 };
                 while !stop.load(Ordering::SeqCst) {
                     let i = next.fetch_add(1, Ordering::SeqCst);
-                    let Some(file) = files.get(i) else { break };
-                    if tx.send((i, semantic_of(o, paths, &parser, file, show, transactions))).is_err() {
-                        break;
-                    }
+                    if i >= count { break; }
+                    let found = work(&state, i);
+                    if tx.send((i, Ok(found))).is_err() { break; }
                 }
             };
-            if let Err(e) = std::thread::Builder::new().stack_size(STACK_SIZE).spawn_scoped(scope, work) {
+            if let Err(e) = std::thread::Builder::new().stack_size(STACK_SIZE).spawn_scoped(scope, run) {
                 eprintln!("The threads could not start: {e}");
                 stop.store(true, Ordering::SeqCst);
                 return Some(ExitCode::from(3));
@@ -1160,10 +1167,18 @@ fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show
         let mut waiting = std::collections::BTreeMap::new();
         let mut due = 0;
         for (i, found) in rx {
+            if i == usize::MAX {
+                if let Some(code) = each(usize::MAX, found) {
+                    stop.store(true, Ordering::SeqCst);
+                    return Some(code);
+                }
+                continue;
+            }
             waiting.insert(i, found);
             while let Some(found) = waiting.remove(&due) {
+                let at = due;
                 due += 1;
-                if let Some(code) = shown.show(found) {
+                if let Some(code) = each(at, found) {
                     stop.store(true, Ordering::SeqCst);
                     return Some(code);
                 }
@@ -1171,6 +1186,24 @@ fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show
         }
         None
     })
+}
+
+/// [`cmd_semantic`] with `jobs` threads, each with a parser of its own, which take the files one
+/// after the other; what each finds is shown in the order of the files.
+fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show: Show, transactions: &Arc<HashMap<String, String>>, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+    on_threads(
+        jobs,
+        files.len(),
+        || make_parser(o, false),
+        |parser, i| semantic_of(o, paths, parser, &files[i], show, transactions),
+        |_, found| {
+            let found = match found {
+                Ok(found) => found,
+                Err(e) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, stop: Some(ExitCode::from(2)) },
+            };
+            shown.show(found)
+        },
+    )
 }
 
 /// Parses and analyzes one file for [`cmd_semantic`].

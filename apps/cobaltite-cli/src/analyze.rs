@@ -10,6 +10,7 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::index_cache;
+use crate::on_threads;
 use crate::Options;
 
 pub fn cmd_analyze(o: &Options) -> ExitCode {
@@ -26,7 +27,7 @@ pub fn cmd_analyze(o: &Options) -> ExitCode {
         }
     };
     let root = workspace.project().root().to_path_buf();
-    match write(&workspace, &root, &out) {
+    match write(&workspace, &root, &out, o.jobs) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{}: {e}", out.display());
@@ -60,52 +61,94 @@ fn add_unknown(line: &str, reason: &str) -> String {
     format!("{},\"unknown\":[{quoted}]{}", &line[..end], &line[end..])
 }
 
-fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> {
+/// What one unit gives, before the files are written.
+struct Analyzed {
+    unit: String,
+    key: Option<String>,
+    inputs: Vec<Value>,
+    lines: Vec<String>,
+    interface: Vec<Value>,
+    errors: Vec<String>,
+    message: Option<String>,
+}
+
+fn analyze_unit(job: &cobaltite_api::IndexJob, backend: &CobaltiteBackend, root: &Path, out: &Path, tool: &str) -> Analyzed {
+    let unit = relative(root, Path::new(&job.file));
+    let (lines, read) = backend.graph(job, root, &unit);
+    let key = index_cache::key_of(job, &read, tool, out).map(|k| {
+        let mut h = Sha256::new();
+        h.update(k.as_bytes());
+        h.update(cobaltite_graph::FORMAT.to_le_bytes());
+        index_cache::hex(&h.finalize())
+    });
+    let mut inputs = vec![json!({"path": unit, "sha256": sha256_of(Path::new(&job.file))})];
+    let mut files: Vec<&String> = read.files.iter().collect();
+    files.sort();
+    files.dedup();
+    files.retain(|f| relative(root, Path::new(f)) != unit);
+    inputs.extend(files.into_iter().map(|f| json!({"path": relative(root, Path::new(f)), "sha256": sha256_of(Path::new(f))})));
+    let (lines, interface, errors, message) = match lines {
+        Ok(u) => (u.lines, u.interface, Vec::new(), None),
+        Err(e) => (Vec::new(), Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),
+    };
+    Analyzed { unit, key, inputs, lines, interface, errors, message }
+}
+
+fn write(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>) -> Result<(), String> {
     if out.exists() {
-        std::fs::remove_dir_all(out)?;
+        std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
     }
-    std::fs::create_dir_all(out.join("units"))?;
-    let backend = CobaltiteBackend::new();
+    std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
     let tool = index_cache::tool();
     let mut jobs = workspace.jobs(&workspace.programs());
     jobs.sort_by(|a, b| a.file.cmp(&b.file));
+    let n = jobs.len();
+    let workers = threads.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(n).max(1);
+    let mut analyzed: Vec<Option<Analyzed>> = (0..n).map(|_| None).collect();
+    let stopped = on_threads(
+        workers,
+        n,
+        || Ok(CobaltiteBackend::new()),
+        |backend, i| analyze_unit(&jobs[i], backend, root, out, &tool),
+        |i, found| {
+            if i >= n {
+                if let Err(e) = found {
+                    eprintln!("{e}");
+                }
+                return Some(ExitCode::from(2));
+            }
+            match found {
+                Ok(unit) => analyzed[i] = Some(unit),
+                Err(e) => {
+                    eprintln!("{e}");
+                    return Some(ExitCode::from(2));
+                }
+            }
+            None
+        },
+    );
+    if stopped.is_some() {
+        return Err("the threads could not start".into());
+    }
     let mut units = Map::new();
     let mut summaries = Vec::new();
     let mut pending: Vec<(String, Vec<String>)> = Vec::new();
-    for job in &jobs {
-        let unit = relative(root, Path::new(&job.file));
-        let (lines, read) = backend.graph(job, root, &unit);
-        let key = index_cache::key_of(job, &read, &tool, out).map(|k| {
-            let mut h = Sha256::new();
-            h.update(k.as_bytes());
-            h.update(cobaltite_graph::FORMAT.to_le_bytes());
-            index_cache::hex(&h.finalize())
-        });
-        let mut inputs = vec![json!({"path": unit, "sha256": sha256_of(Path::new(&job.file))})];
-        let mut files: Vec<&String> = read.files.iter().collect();
-        files.sort();
-        files.dedup();
-        files.retain(|f| relative(root, Path::new(f)) != unit);
-        inputs.extend(files.into_iter().map(|f| json!({"path": relative(root, Path::new(f)), "sha256": sha256_of(Path::new(f))})));
-        let (lines, interface, errors) = match lines {
-            Ok(u) => (u.lines, u.interface, Vec::new()),
-            Err(e) => {
-                eprintln!("{unit}: {e}");
-                (Vec::new(), Vec::new(), vec![e.to_string()])
-            }
-        };
-        let interface_hash = index_cache::hex(&Sha256::digest(serde_json::to_string(&interface)?.as_bytes()));
-        summaries.extend(interface);
+    for a in analyzed.into_iter().flatten() {
+        if let Some(message) = &a.message {
+            eprintln!("{message}");
+        }
+        let interface_hash = index_cache::hex(&Sha256::digest(serde_json::to_string(&a.interface).map_err(|e| e.to_string())?.as_bytes()));
+        summaries.extend(a.interface);
         let mut programs = Vec::new();
-        for line in &lines {
+        for line in &a.lines {
             let v: Value = serde_json::from_str(line).unwrap_or_default();
             if v["type"] == "node" && v["labels"][0] == "Program" {
                 programs.push(v["id"].clone());
             }
         }
-        let file = format!("units/{unit}.jsonl");
-        pending.push((file.clone(), lines));
-        units.insert(unit.clone(), json!({"key": key, "programs": programs, "inputs": inputs, "interface": interface_hash, "file": file, "errors": errors}));
+        let file = format!("units/{}.jsonl", a.unit);
+        pending.push((file.clone(), a.lines));
+        units.insert(a.unit.clone(), json!({"key": a.key, "programs": programs, "inputs": a.inputs, "interface": interface_hash, "file": file, "errors": a.errors}));
     }
     // Between the programs of all units.
     let links_unit = cobaltite_graph::shared(&summaries);
@@ -133,9 +176,9 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
         }
         let target = out.join(file);
         if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        std::fs::write(target, text)?;
+        std::fs::write(target, text).map_err(|e| e.to_string())?;
     }
     let mut text = String::new();
     for line in &links {
@@ -147,17 +190,17 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
             edges.push(line.clone());
         }
     }
-    std::fs::write(out.join("links.jsonl"), text)?;
+    std::fs::write(out.join("links.jsonl"), text).map_err(|e| e.to_string())?;
     for line in &links_unit {
         nodes.push(line.clone());
     }
-    std::fs::write(out.join("shared.jsonl"), links_unit.iter().map(|l| format!("{l}\n")).collect::<String>())?;
+    std::fs::write(out.join("shared.jsonl"), links_unit.iter().map(|l| format!("{l}\n")).collect::<String>()).map_err(|e| e.to_string())?;
     let mut graph = String::new();
     for line in nodes.iter().chain(&edges) {
         graph.push_str(line);
         graph.push('\n');
     }
-    std::fs::write(out.join("graph.ndjson"), graph)?;
+    std::fs::write(out.join("graph.ndjson"), graph).map_err(|e| e.to_string())?;
     let manifest = json!({
         "format": cobaltite_graph::FORMAT,
         "cobaltite": format!("{}+{}", env!("CARGO_PKG_VERSION"), tool),
@@ -167,5 +210,5 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
         "links": {"file": "links.jsonl"},
         "shared": {"file": "shared.jsonl"},
     });
-    std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest)? + "\n")
+    std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
 }

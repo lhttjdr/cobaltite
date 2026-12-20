@@ -241,3 +241,41 @@ fn sql() {
 fn cics() {
     check("cics");
 }
+
+/// The files of a folder, with their bytes, sorted by path.
+fn folder(dir: &Path) -> Vec<(String, Vec<u8>)> {
+    fn walk(base: &Path, dir: &Path, out: &mut Vec<(String, Vec<u8>)>) {
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                walk(base, &p, out);
+            } else {
+                let rel = p.strip_prefix(base).unwrap().to_string_lossy().replace('\\', "/");
+                out.push((rel, std::fs::read(&p).unwrap()));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(dir, dir, &mut out);
+    out.sort();
+    out
+}
+
+/// The output of `analyze` is the same with any number of threads (`--jobs`).
+#[test]
+fn jobs_same_output() {
+    let root = copy_of("calls", "jobs");
+    let mut outs = Vec::new();
+    for jobs in ["1", "4", "32"] {
+        let out = root.join(format!("out-{jobs}"));
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("-o").arg(&out).arg("--jobs").arg(jobs).output().unwrap();
+        assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+        outs.push(out);
+    }
+    let one = folder(&outs[0]);
+    assert!(one.iter().any(|(name, _)| name == "graph.ndjson"));
+    for out in &outs[1..] {
+        assert_eq!(folder(out), one, "{}", out.display());
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
