@@ -1,6 +1,7 @@
 id: HRLHLHDBCS02IMG
 page: HRLHLHDBCS0W USAGE 句 (DBCS)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: atdbcs02.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: working-storage
 template: 01 X1 PIC G(2) {}.
 icons: VSC2 MF | the line of icons of HRLHLHDBCS01, the chapter of DBCS

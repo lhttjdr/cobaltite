@@ -1,6 +1,7 @@
 id: HRLHLHOOXT12IMG
 page: HRLHLHPDF60G USAGE OBJECT を用いたデータ項目の比較 (比較条件)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrooxt12.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: IF {} DISPLAY "A".
 known: NULL IS EQUAL TO OB2 | FLAG"ANS74" not flagged | HRLHLHPDF606IMG, comparisons with NULL, is marked VSC2 MF

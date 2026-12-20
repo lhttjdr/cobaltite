@@ -1,6 +1,7 @@
 id: HRLHLHPDF624IMG
 page: HRLHLHPDF60M INSTANCE OF 条件
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrpdf624.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: IF {} DISPLAY "A".
 icons: MF | the line of icons of HRLHLHPDF60M

@@ -1,6 +1,7 @@
 id: HRLHLHRWRI29IMG
 page: HRLHLHRWRI1C USE BEFORE REPORTING 文 (報告書作成機能)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: atrwri29.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

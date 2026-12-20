@@ -1,6 +1,7 @@
 id: HRLHLHCLAN30IMG
 page: HRLHLHCLANU045F004 関数一意名
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrclan30.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: MOVE {} TO ID1.
 icons: ANS85 | the line of icons of HRLHLHCLANU045F004

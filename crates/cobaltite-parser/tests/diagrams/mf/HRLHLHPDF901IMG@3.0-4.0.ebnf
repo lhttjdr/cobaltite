@@ -1,6 +1,7 @@
 id: HRLHLHPDF901IMG
 page: HRLHLHPDF902 ENTRY 文, format 1
-versions: 3.0-4.0
+versions: 2.1-4.0
+# 2.1 to 2.3: lrpdf901.gif, the same bytes as the image of 3.0
 image: 3.0 | lrpdf901
 image: 4.0 | lrpdf901
 place: procedure

@@ -1,6 +1,7 @@
 id: HRLHLHCLAN04IMG
 page: HRLHLHCLANU014F006 連結式
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrclan04.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: MOVE {} TO ID1.
 icons: ISO2002 MF XOPEN | the line of icons of HRLHLHCLANU014F006

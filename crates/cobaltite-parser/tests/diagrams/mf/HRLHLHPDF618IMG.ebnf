@@ -1,6 +1,7 @@
 id: HRLHLHPDF618IMG
 page: HRLHLHPDF60A 比較条件, 表 1 比較演算子 (等しい / 等しくない)
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrpdf618.gif, the same bytes as the image of 3.0 (in 2.1 and 2.2 the page names it Lrpdf, a file which the site serves as lrpdf)
 place: procedure
 template: IF ID1 {} ID2 DISPLAY "A".
 note: one cell of the table of relational operators; it is put between two operands of a relation condition. The lines are alternatives; ARE is boxed OSVS.

@@ -683,14 +683,23 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: compatibility-notes.md#micro-focus-diagrams).
   - Enterprise Developer 2.1 to 2.3 are partial versions of the book (compatibility-notes.md#micro-focus-2x):
-    317 of 658 families in 2.1 to 2.2 Update 1, 327 in 2.2 Update 2, 328 in 2.3. To make them full, in
-    batches:
-    - read the rest of their images (the redrawn GIFs, as `lrclan03.gif`) and give each family its 2.x
-      versions or an `@<versions>` spec;
+    430 of 677 families in 2.1 to 2.2 Update 1, 440 in 2.2 Update 2, 441 in 2.3 (2026-12-20). To make them
+    full, in batches:
+    - specs `@2.1-2.3` (with marks of the grammar for 16 to 18) for the pictures read which draw other
+      syntax than 3.0: `lrclan20`, `lrclan26`, `atdebu04` (qualification by a communication description),
+      `lrclan24` (subscripts), `lrooxt01` (`CLASS-ID`), `lrpdf605` (relation condition), `lrpdf307`
+      (the data description entry in one picture), `lrpdf309` (`WHEN SET TO FALSE` without `IS`), `lrpdf310`
+      (level 78), `lrpdf323` (no `UNBOUNDED`), `lrpdf603` (no `OPTIONAL`), `lrpdfc0h` (`TRY`), `lhpdfx11`
+      (`OPERATOR-ID`), `lhpdfx10`, `lhpdfx13`, `lhpdfx15` (2.1 to 2.2 Update 1), `hrlhlhpdfc49img-low` (2.1;
+      2.2 to 2.2 Update 2); `lrpdf607` and `lrfrnt01` still to read; `before: accepted` for
+      `HRLHLHGLOS01IMG`, whose picture 2.x lacks;
+    - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
+      versions, an `@<versions>` spec or `before:`;
     - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
       2.1; then rewrite the `before:` lines written for 3.0 whose syntax came at 16 to 18 (as `SUPPRESS` of
       XML GENERATE, level 18; section parameters, 22), as they would apply to 16 and 17;
-    - empty `PARTIAL_OPEN` (19 families) with marks of the grammar for 16 to 18;
+    - empty `PARTIAL_OPEN` (21 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20) with
+      marks of the grammar for 16 to 18;
     - the JVM COBOL reference of 2.x is not here (81 families with `flag: none`): fetch it or leave those out
       with the reason.
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the

@@ -1,6 +1,7 @@
 id: lrpdfb15
 page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, UNTIL
-versions: 3.0
+versions: 2.1-3.0
+# 2.1 to 2.3: lrpdfb15.gif, the same bytes as the image of 3.0
 place: procedure
 template: {}.
 note: lrpdfb13 to b16 of 3.0 draw the out-of-line and the in-line PERFORM in one: the bracket around the procedure names

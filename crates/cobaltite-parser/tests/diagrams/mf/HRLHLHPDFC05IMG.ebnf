@@ -1,6 +1,7 @@
 id: HRLHLHPDFC05IMG
 page: HRLHLHPDFC01 SEARCH 文, 書き方 1
-versions: 3.0-11.0
+versions: 2.1-11.0
+# 2.1 to 2.3: lrpdfc05.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: {}.
 note: the same bytes in Enterprise Developer and Visual COBOL 3.0 to 11.0.
