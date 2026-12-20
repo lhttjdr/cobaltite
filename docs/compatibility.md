@@ -3086,7 +3086,13 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
 - Accepted with no effect, as what they ask for is what is done here:
   - `NOCANCELLBR` (1Q): it counts only with `COPYLBR`, and `.lbr` libraries are not read.
   - `NODETECT-LOCK` (2N): the record locks of other programs are not seen here.
-  - `NOCONVSPACE` (26): double-byte spaces in the source stay as they are. `CONVSPACE`, the default, should turn them into single-byte spaces with `NODBSPACE`; that is not done yet (todo.md).
+- Done as the pages tell, when the source is read:
+  - `CONVSPACE` (26), the default, with `NODBSPACE`: each double-byte space of the source becomes two single-byte spaces, in literals as elsewhere.
+    - Two, as with `NODBSPACE` the double-byte space "was two ASCII space characters (x"2020")" (2J). This keeps the bytes and the columns of the line.
+    - With `DBSPACE`, the default above `MF"7"`, it does nothing, as its page says ("only has an effect when the DBSPACE Compiler directive is off").
+    - `$SET DBSPACE` and `NODBSPACE` count from their line on; `DBCS"2"`, `SAA`, `VSC2"2"` and `"3"`, `COBOL370` and `MF` above 7 set `DBSPACE` (2I, 2J).
+    - The same page in all versions: HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0, cyadir of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (test `double_byte_spaces_of_the_source`).
+  - `NOCONVSPACE` (26): double-byte spaces stay as they are.
 - Refused, with the reason from the page:
   - `NOCANCEL` (CF): reserved for the use of Micro Focus.
   - `NOCSI`, `NOFASTSORT` and `NOFCD3` (2A, 32, 8P): reserved for the COBOL system.

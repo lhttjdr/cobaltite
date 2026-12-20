@@ -754,6 +754,33 @@ pub mod tokens {
         Token::from_parts(text, Rc::from(ranges), line.tags(), line.replaced().cloned())
     }
 
+    /// The line with each double-byte space, U+3000, as two single-byte spaces: CONVSPACE of Micro Focus
+    /// (HRCDRHCDIR26). Both have the place of the double-byte space, which takes two columns, so the
+    /// columns of the rest of the line stay as they were.
+    pub fn with_single_byte_spaces(line: &TokenRef) -> TokenRef {
+        let chars: Vec<char> = line.text().chars().collect();
+        let (mut text, mut ranges) = (String::new(), Vec::<Range>::new());
+        let mut was_space = true;
+        for i in 0..chars.len() {
+            let place = subtoken(line, i, i + 1).start().clone();
+            if chars[i] == '\u{3000}' {
+                for _ in 0..2 {
+                    text.push(' ');
+                    ranges.push(Range::new(place.clone(), place.clone()));
+                }
+                was_space = true;
+                continue;
+            }
+            text.push(chars[i]);
+            match ranges.last_mut() {
+                Some(r) if !was_space && r.end.position_in_file + 1 == place.position_in_file => r.end = place,
+                _ => ranges.push(Range::new(place.clone(), place)),
+            }
+            was_space = false;
+        }
+        Token::from_parts(text, Rc::from(ranges), line.tags(), line.replaced().cloned())
+    }
+
     pub fn split(token: &TokenRef, cut: usize) -> (Option<TokenRef>, Option<TokenRef>) {
         if cut == 0 {
             return (None, Some(token.clone()));
