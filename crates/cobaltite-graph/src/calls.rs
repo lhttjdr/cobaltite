@@ -168,6 +168,7 @@ pub fn shared(summaries: &[Value]) -> Vec<String> {
     let mut tables: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = std::collections::BTreeMap::new();
     let mut containers: std::collections::BTreeSet<(String, String)> = std::collections::BTreeSet::new();
     let mut transactions: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let mut copybooks: std::collections::BTreeMap<String, Map<String, Value>> = std::collections::BTreeMap::new();
     for s in summaries {
         for f in s["files"].as_array().into_iter().flatten() {
             if let Some(name) = f["name"].as_str() {
@@ -187,8 +188,18 @@ pub fn shared(summaries: &[Value]) -> Vec<String> {
         for t in s["transactions"].as_array().into_iter().flatten().filter_map(Value::as_str) {
             transactions.insert(t.to_string());
         }
+        for c in s["copybooks"].as_array().into_iter().flatten() {
+            let (Some(id), Some(props)) = (c["id"].as_str(), c.as_object()) else { continue };
+            let mut props = props.clone();
+            props.remove("id");
+            props.insert("unit".into(), json!("shared"));
+            copybooks.entry(id.to_string()).or_insert(props);
+        }
     }
     let mut g = Graph::default();
+    for (id, props) in &copybooks {
+        g.node("Copybook", id, props.clone());
+    }
     for (channel, name) in &containers {
         let mut props = Map::new();
         props.insert("channel".into(), json!(channel));
@@ -232,7 +243,7 @@ pub fn shared(summaries: &[Value]) -> Vec<String> {
 /// for BY REFERENCE and a COMMAREA. A program called that no unit has is a `Program` with
 /// `found: false`; its calls are not joined, and the statements of them are returned, for their
 /// `unknown` of `not-found`.
-pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<String, String>) -> (Vec<String>, Vec<String>) {
+pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<String, String>, routine: &dyn Fn(&str) -> Option<&'static str>) -> (Vec<String>, Vec<String>) {
     let mut g = Graph::default();
     let unit = || {
         let mut m = Map::new();
@@ -253,6 +264,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         }
     }
     let mut missing = BTreeSet::new();
+    let mut routines: BTreeMap<String, &'static str> = BTreeMap::new();
     let mut not_found = BTreeSet::new();
     let mut passes: BTreeMap<(String, String), Vec<Map<String, Value>>> = BTreeMap::new();
     let mut calls = BTreeSet::new();
@@ -266,11 +278,18 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                     .map(|all| all.iter().filter(|t| if via_s == "call" { !t.2 } else { t.2 }).map(|t| (t.0.clone(), t.1.clone())).collect())
                     .unwrap_or_default();
                 if targets.is_empty() {
+                    // A routine of the run-time system, such as MFU_ASSERT_FAIL_Z: no program of the
+                    // project, and not missing either.
+                    if let Some(kind) = routine(name).filter(|_| via_s == "call") {
+                        routines.insert(name.to_string(), kind);
+                        calls.insert((statement.to_string(), "Routine", format!("routine:{name}"), c["static"].as_bool().unwrap_or(false), via_s.to_string()));
+                        continue;
+                    }
                     missing.insert(name.to_string());
                     not_found.insert(statement.to_string());
                 }
                 for (program, using) in targets {
-                    calls.insert((statement.to_string(), program.clone(), c["static"].as_bool().unwrap_or(false), c["via"].as_str().unwrap_or_default().to_string()));
+                    calls.insert((statement.to_string(), "Program", program.clone(), c["static"].as_bool().unwrap_or(false), c["via"].as_str().unwrap_or_default().to_string()));
                     let (Some(args), Some(params)) = (c["arguments"].as_array(), using.as_array()) else { continue };
                     for (n, (a, p)) in args.iter().zip(params).enumerate() {
                         let (Some(from), Some(to)) = (a["data"].as_str(), p.as_str()) else { continue };
@@ -296,11 +315,17 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         props.insert("analysed".into(), json!(false));
         g.node("Program", &format!("program:{name}"), props);
     }
-    for (statement, program, is_static, via) in calls {
+    for (name, kind) in &routines {
+        let mut props = unit();
+        props.insert("name".into(), json!(name));
+        props.insert("kind".into(), json!(kind));
+        g.node("Routine", &format!("routine:{name}"), props);
+    }
+    for (statement, label, target, is_static, via) in calls {
         let mut props = unit();
         props.insert("static".into(), json!(is_static));
         props.insert("via".into(), json!(via));
-        g.edge("CALLS", ("Statement", &statement), ("Program", &program), props);
+        g.edge("CALLS", ("Statement", &statement), (label, &target), props);
     }
     for ((from, to), all) in passes {
         for props in &all {

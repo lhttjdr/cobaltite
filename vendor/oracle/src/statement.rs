@@ -1419,6 +1419,7 @@ pub struct ColumnInfo {
     name: String,
     oracle_type: OracleType,
     nullable: bool,
+    size_in_bytes: u32,
 }
 
 impl ColumnInfo {
@@ -1433,6 +1434,7 @@ impl ColumnInfo {
             name: to_rust_str(info.name, info.nameLength),
             oracle_type: OracleType::from_type_info(stmt.conn(), &info.typeInfo)?,
             nullable: info.nullOk != 0,
+            size_in_bytes: info.typeInfo.dbSizeInBytes,
         })
     }
 
@@ -1450,6 +1452,12 @@ impl ColumnInfo {
     /// False when the column is defined as `NOT NULL`.
     pub fn nullable(&self) -> bool {
         self.nullable
+    }
+
+    /// The size of the column in bytes (Added for Cobaltite: OCI_ATTR_DATA_SIZE of a national column,
+    /// whose OracleType has its size in characters).
+    pub fn size_in_bytes(&self) -> u32 {
+        self.size_in_bytes
     }
 }
 

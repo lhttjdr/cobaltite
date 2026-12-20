@@ -886,11 +886,12 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - LENGTH 和 OCTET_LENGTH：`VARCHAR2`、`CHAR`、`RAW` 为以字节计的最大长度（11-6、10-12）。`NUMBER` 为 22，即 OCI 描述它的长度（OCI Developer's Guide 19c，Table 8-13，`OCI_ATTR_DATA_SIZE`）。`DATE` 为 7，“fixed at 7 bytes”（4-2 的 Table 4-1）。
   - `NUMBER` 的 PRECISION 和 SCALE 照数据库所给：没有精度的，Oracle Free 给出 0 和 -127。`SELDVLN` 的低两个字节放它们（11-7），INTERNAL_LENGTH 与它的值相同（10-13）。
   - NULLABLE 和 `SELDVTYP` 的 NULL 位（11-15）照数据库所给；NATIONAL_CHARACTER 对 `VARCHAR2` 和 `CHAR` 为 1，其他为 0（10-13）。
+  - ANSI 描述符的 `NCHAR` 和 `NVARCHAR2`：TYPE 为 96 和 1，LENGTH 按字符计，OCTET_LENGTH 和 INTERNAL_LENGTH 按字节计，NATIONAL_CHARACTER 为 2（10-12 的 Table 10-4、10-13、Table 10-5）。对 AL16UTF16 的 NCHAR(5) 和 NVARCHAR2(10)，Oracle Free 给出 10 和 20 字节。测试：tests/oracle/ansinat。
   - CHARACTER_SET_NAME 不设置，因为没有指南说明它是哪个名字（10-13）；对它的 GET 会被拒绝。
 - 用数据库时拒绝的，各自写明查过的页：
   - `LONG`、`ROWID`、`LONG RAW` 的 `DESCRIBE`：没有指南说明其长度（10-12、11-6、11-7、4-2 的 Table 4-1），OCI 也没有（Table 8-13）。
   - `FLOAT`：SQLPRC 和 SQLPR2 给出的精度不同（11-14，Table 11-4）。
-  - `NCHAR` 和 `NVARCHAR2`：尚未实现。
+  - 放入 Method 4 的 SQLDA（`DESCRIBE SELECT LIST`）的 `NCHAR` 和 `NVARCHAR2`：NCHAR 列是 ANSI 动态 SQL 的 Oracle 扩展（10.4），而对 Method 4，指南只说明 `CHAR` 的 `SELDVLN` 按字节计（11-8）。查过：Pro\*COBOL Programmer's Guide 10.2、23、26 第 11 章。测试：tests/oracle-refused/describe-nchar-method4。
   - 不在 Table 11-1 中的类型，如 `TIMESTAMP`、`CLOB`、`BINARY_FLOAT`。
   - `TYPE_CODE=ANSI` 时的 `DESCRIBE OUTPUT`：代码“when ANSI type exists”时为 ANSI 的（10-9 的 Table 10-3），但没有指南说明 `NUMBER`、`CHAR`、`DATE` 列得到哪一个。查过：Pro\*COBOL Programmer's Guide 10.2 至 26（10-3、10-9、10-12）；Pro\*C/C++ Programmer's Guide 19c（14.2、14.4、14.5.3）。
   - 带描述符或 SQLDA 的 `FOR`、带它们的 PL/SQL 块，以及按字节发送的 `ROWID`、`DATE` 和 raw 类的值。

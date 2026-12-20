@@ -2,7 +2,7 @@
 //! lines of the APOC export of Neo4j, which the Neo4j importer of ArcadeDB reads. The format,
 //! the ids and the positions are those of `docs/graph-export.md`.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
 
@@ -21,7 +21,10 @@ pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 2;
+pub const FORMAT: u32 = 3;
+
+/// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
+const BUILT_IN: &str = "<builtin>";
 
 /// The longest `text` of a statement, in characters.
 const TEXT_LENGTH: usize = 200;
@@ -123,7 +126,9 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
     let mut cfgs = Vec::new();
     let data_ids = data::item_ids_all(model, &ids);
     for (i, p) in model.programs.iter().enumerate() {
-        cfgs.push(program(&mut g, &places, p, i, &ids[i], source, &data_ids));
+        // The COPY statements of a program are not those of the programs in it.
+        let inner: HashSet<*const Tree> = model.programs.iter().filter(|q| q.parent == Some(i)).map(|q| Rc::as_ptr(&q.node)).collect();
+        cfgs.push(program(&mut g, &places, p, i, &ids[i], source, &data_ids, &inner));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -151,7 +156,49 @@ fn name(text: &str) -> String {
     text.trim().trim_matches(|c| c == '"' || c == '\'').to_uppercase()
 }
 
-fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source, data_ids: &[Vec<String>]) -> Cfg {
+/// The COPY statements under a node, not in the nodes of `skip`, in the order of the text. Not
+/// those of resources (COPY RESOURCE of ACUCOBOL-GT), which bring in no text.
+fn copy_statements(node: &Rc<Tree>, skip: &HashSet<*const Tree>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children() {
+        if skip.contains(&Rc::as_ptr(&c)) {
+            continue;
+        }
+        if c.is_node_named("copyStatement") && !c.has_child("copyResource") {
+            out.push(c.clone());
+        }
+        copy_statements(&c, skip, out);
+    }
+}
+
+/// The Copybook vertex of a COPY statement: its id and properties. A copybook which was found is
+/// `copybook:<path>`; one which was not is `copybook:?<NAME>`, or `copybook:?<LIBRARY>/<NAME>`.
+fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>) {
+    let mut props = Map::new();
+    if let Some(book) = copy.copybook() {
+        let path = places.relative(book);
+        props.insert("path".into(), json!(path));
+        props.insert("found".into(), json!(true));
+        if path.starts_with(BUILT_IN) {
+            props.insert("builtin".into(), json!(true));
+        }
+        return (format!("copybook:{path}"), props);
+    }
+    let text = |n: &str| copy.child_named(n).map(|t| name(&t.all_text())).filter(|t| !t.is_empty());
+    let book = text("textName").unwrap_or_default();
+    props.insert("name".into(), json!(book));
+    props.insert("found".into(), json!(false));
+    let id = match text("libraryName") {
+        Some(library) => {
+            props.insert("library".into(), json!(library));
+            format!("copybook:?{library}/{book}")
+        }
+        None => format!("copybook:?{book}"),
+    };
+    (id, props)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
     let id = format!("program:{prog}");
     let own = prog.rsplit('/').next().unwrap_or(prog);
     let mut program_props = places.of(&p.node);
@@ -283,6 +330,31 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
         }
     }
     g.node("Program", &id, program_props);
+    // COPIES: from the program to each copybook which one of its COPY statements names, also one
+    // in a copybook, with where the COPY statement is.
+    let mut copies = Vec::new();
+    copy_statements(&p.node, inner, &mut copies);
+    let mut by_book: BTreeMap<String, (Map<String, Value>, Vec<Map<String, Value>>)> = BTreeMap::new();
+    for copy in &copies {
+        let (book, props) = copybook_of(places, copy);
+        by_book.entry(book).or_insert_with(|| (props, Vec::new())).1.push(places.of(copy));
+    }
+    let mut summary = summary;
+    summary["copybooks"] = Value::Array(by_book.iter().map(|(book, (props, _))| {
+        let mut v = props.clone();
+        v.insert("id".into(), json!(book));
+        Value::Object(v)
+    }).collect());
+    for (book, (_, at)) in &by_book {
+        for place in at {
+            let in_id = if at.len() > 1 {
+                format!("COPIES[{}:{}:{}]", place["file"].as_str().unwrap_or_default(), place["line"], place["column"])
+            } else {
+                "COPIES".to_string()
+            };
+            g.edge_as("COPIES", &in_id, ("Program", &id), ("Copybook", book), place.clone());
+        }
+    }
     g.interface.push(summary);
     control(g, places, p, index, &id, &procedure_ids, &statement_ids)
 }
@@ -372,6 +444,10 @@ impl<'a> Places<'a> {
             out
         };
         let (p, root) = (absolute(path), absolute(self.source.root));
+        // A copybook which comes with cobaltite: the same name on every machine.
+        if let Some(name) = cobaltite_copybooks::built_in_name(&p) {
+            return format!("{BUILT_IN}/{name}");
+        }
         p.strip_prefix(&root).unwrap_or(&p).to_string_lossy().replace('\\', "/")
     }
 

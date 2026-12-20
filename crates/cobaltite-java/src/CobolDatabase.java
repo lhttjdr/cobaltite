@@ -363,7 +363,6 @@ final class CobolDatabase {
         return i;
     }
 
-    /** `is_word` */
     /**
      * `is_create_package`: `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`, which Pro*COBOL embeds as
      * PL/SQL (Pro*COBOL Programmer's Guide 23, 6.8.1, 6-16): bound by name, and its text gets the semicolon which the grammar
@@ -384,6 +383,7 @@ final class CobolDatabase {
         return w.size() > i && w.get(i).equals("PACKAGE");
     }
 
+    /** `is_word` */
     private static boolean isWord(int[] chars, int i, String word) {
         int n = word.length();
         if (i > 0 && wordChar(chars[i - 1]) || chars.length < i + n) {
@@ -1038,7 +1038,8 @@ final class CobolDatabase {
                             code = 96;
                             size = p;
                         }
-                        case "NCHAR", "NVARCHAR2" -> throw Failed.refused("not supported with a database yet: DESCRIBE of the column " + i + " of the type " + type);
+                        case "NCHAR", "NVARCHAR2" -> throw Failed.refused("not supported in Java: DESCRIBE of the column " + i + " of the type " + type
+                                + ", whose OCTET_LENGTH in bytes (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-13) the JDBC driver does not give, as OCI does (OCI_ATTR_DATA_SIZE)");
                         default -> throw Failed.refused("not supported: DESCRIBE of the column " + i + " of the type " + type
                                 + ", which is not one of the internal datatypes of Table 11-1 (Pro*COBOL Programmer's Guide 10.2, 11-11; the same in the guides of 10.2 to 26)");
                     }

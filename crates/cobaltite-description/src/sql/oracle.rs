@@ -526,29 +526,31 @@ impl Database for Oracle {
             // The codes of Table 11-1 (Pro*COBOL Programmer's Guide 10.2, 11-11; the same in the
             // guides of 10.2 to 26), and the size which OCI gives: in bytes for strings and raws, and
             // 22 for a NUMBER (OCI Developer's Guide 19c, Table 8-13, OCI_ATTR_DATA_SIZE).
-            let (code, size, precision, scale) = match *t {
-                OracleType::Varchar2(n) => (1, n as i64, None, None),
-                OracleType::Number(p, s) => (2, 22, Some(p as i64), Some(s as i64)),
-                OracleType::Long => (8, 0, None, None),
-                OracleType::Rowid => (11, 0, None, None),
-                OracleType::Date => (12, 0, None, None),
-                OracleType::Raw(n) => (23, n as i64, None, None),
-                OracleType::LongRaw => (24, 0, None, None),
-                OracleType::Char(n) => (96, n as i64, None, None),
+            let (code, size, precision, scale, national) = match *t {
+                OracleType::Varchar2(n) => (1, n as i64, None, None, false),
+                OracleType::Number(p, s) => (2, 22, Some(p as i64), Some(s as i64), false),
+                OracleType::Long => (8, 0, None, None, false),
+                OracleType::Rowid => (11, 0, None, None, false),
+                OracleType::Date => (12, 0, None, None, false),
+                OracleType::Raw(n) => (23, n as i64, None, None, false),
+                OracleType::LongRaw => (24, 0, None, None, false),
+                OracleType::Char(n) => (96, n as i64, None, None, false),
+                // NCHAR and NVARCHAR2 are SQLT_AFC (96) and SQLT_CHR (1) in OCI with the national
+                // character set, and have their LENGTH in characters (Pro*COBOL Programmer's Guide
+                // 10.2, Table 10-4 on 10-12, 10-13, Table 11-1 on 11-11): NATIONAL_CHARACTER is 2.
+                OracleType::NChar(n) => (96, n as i64, None, None, true),
+                OracleType::NVarchar2(n) => (1, n as i64, None, None, true),
                 // A FLOAT is a NUMBER whose scale is -127 (Table 8-13), for which SQLPRC and SQLPR2
                 // give different precisions (Pro*COBOL Programmer's Guide 10.2, 11-14, Table 11-4).
                 OracleType::Float(_) => {
                     return Err(Failed::Refused(format!("not supported with a database yet: DESCRIBE of the column {} of the type FLOAT, whose precision SQLPRC and SQLPR2 give differently (Pro*COBOL Programmer's Guide 10.2, 11-14)", i + 1)));
                 }
-                // NCHAR and NVARCHAR2 have their LENGTH in characters (10-12).
-                OracleType::NChar(_) | OracleType::NVarchar2(_) => {
-                    return Err(Failed::Refused(format!("not supported with a database yet: DESCRIBE of the column {} of the type {t}", i + 1)));
-                }
                 _ => {
                     return Err(Failed::Refused(format!("not supported: DESCRIBE of the column {} of the type {t}, which is not one of the internal datatypes of Table 11-1 (Pro*COBOL Programmer's Guide 10.2, 11-11; the same in the guides of 10.2 to 26)", i + 1)));
                 }
             };
-            out.push(Described { name: column.name().to_string(), code, size, precision, scale, nullable: column.nullable() });
+            let octets = national.then_some(i64::from(column.size_in_bytes()));
+            out.push(Described { name: column.name().to_string(), code, size, precision, scale, nullable: column.nullable(), national, octets });
         }
         Ok(out)
     }

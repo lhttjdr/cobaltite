@@ -1,6 +1,6 @@
-# Graph export: control flow and data flow as JSON lines (format 2)
+# Graph export: control flow and data flow as JSON lines (format 3)
 
-Status: format 2, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 3, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -42,10 +42,9 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
   as a whole unit. Use it when the indexing tool can only replace whole programs.
 - `-j, --jobs <n>`: the files analysed together, each on a thread of its own (default: one for each
   CPU). The output is the same with any number, as for `check`.
-- `--units-plain`: write `units/<unit>.jsonl` as plain JSON lines, not gzip. The default is gzip
-  (`units/<unit>.jsonl.gz`).
-- `--compress gzip`: write `graph.ndjson.gz` instead of `graph.ndjson`. ArcadeDB's
-  `IMPORT DATABASE` reads gzip; it does not read zstd.
+- `--units-plain`: write the unit files as plain `.jsonl`, not `.jsonl.gz` (debugging).
+- `--compress gzip`: write `graph.ndjson.gz`. ArcadeDB 26.12.1 imports `.gz` by `IMPORT DATABASE`;
+  it does not read `.zst`.
 
 The exit status is 0 when the output was written, even if some programs could not be analysed. Those
 are listed in the manifest with their reasons; see [Unknown](#unknown).
@@ -77,7 +76,7 @@ A vertex:
 An edge:
 
 ```json
-{"type":"relationship","id":"e1f0a2b3c4d5e6f7","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
+{"type":"relationship","id":"e0a1b2c3d4e5f6a7","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
 ```
 
 The rules for these lines:
@@ -86,12 +85,14 @@ The rules for these lines:
 - The keys come in the order of APOC: `type`, then `id`, then the rest. ArcadeDB's
   `IMPORT DATABASE` takes a file for a Neo4j export only when it holds the text
   `"type":"node","id":"` (tried on ArcadeDB 26.12.1), so sorted keys would not import.
-- A vertex's APOC `id` is our id. The importer joins edges to vertices by it and keeps it in the vertex
-  property `id`; a vertex therefore has no `id` in `properties` (the importer would rename that one
-  `_id`). An edge's APOC `id` is only a short local key: `e` and 16 hex digits of FNV-1a 64 of our
-  id, because ArcadeDB joins by it and two edges of one label may share their ends; the edge's id as
-  documented here is in `properties.id`. The importer's record ids (RIDs) are its own and are not
-  used.
+- The APOC id of a vertex is our id. The importer joins edges to vertices by it and keeps it in the
+  vertex property `id`; a vertex therefore has no `id` in `properties` (the importer would rename that
+  one `_id`).
+- The APOC id of an edge is only a short local key: 16 hex digits of FNV-1a of our edge id. Our edge
+  id is the property `id`; the importer keeps properties on edges as they are. The importer's record
+  ids (RIDs) are its own and are not used.
+- A property whose value is empty (an empty list, an empty string, or false; `found` and `analysed`
+  keep false) is left out.
 - Properties are flat: strings, numbers, booleans and lists of strings. APOC exports hold no maps, so
   a position is written as separate properties ([Positions](#positions)).
 - A property whose value is empty is left out: an empty list, an empty string, `null`, and `false`
@@ -167,7 +168,8 @@ Only here are the properties flat.
 | `File` | an external file, shared by programs | `name` |
 | `Table` | an SQL table or view | `name`, `schema` |
 | `Column` | a column of a table | `name` |
-| `Copybook` | a copybook | `path`, `found` |
+| `Copybook` | a copybook which a COPY statement names | `path` (relative to the project; `<builtin>/...` for one which comes with cobaltite), `found`, `builtin`; for one which was not found, `name` and `library` as written |
+| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL | `name`, `kind` (`unit-test`, `dli`, `oracle`) |
 | `Container` | a CICS container | `channel`, `name` |
 | `Transaction` | a CICS transaction | `name` |
 
@@ -188,8 +190,8 @@ Only here are the properties flat.
 | `REACHES` | Statement | Statement | `item` (the id of the data item) | the program |
 | `READS`, `WRITES` | Statement | FileDescription, Table, Column, Container | `host` (the ids of the host variables), `into`, `from` | the program |
 | `ASSIGNED_TO` | FileDescription | File | | the program |
-| `COPIES` | Program | Copybook | `file`, `line`, `column` (of the COPY statement) | the program |
-| `CALLS` | Statement | Program | `static` (true for a literal target), `via` (`call`, `link`, `xctl`, `start`) | links |
+| `COPIES` | Program | Copybook | the position of the COPY statement (`file`, `line`, `column`, `copy` for one in a copybook) | the program |
+| `CALLS` | Statement | Program, Routine | `static` (true for a literal target), `via` (`call`, `link`, `xctl`, `start`) | links |
 | `PASSES` | DataItem | DataItem | `order`, `passing` (`reference`, `content`, `value`, `commarea`), `statement` (the id of the CALL) | links |
 | `STARTS` | Statement | Transaction | | the program |
 | `RUNS` | Transaction | Program | | links |
@@ -341,7 +343,8 @@ What the analysis cannot know is said so, never guessed.
   - `alter`: ALTER of a procedure that is not known;
   - `not-found`: a CALL whose program is not in the project.
   The edges that would have been made are left out.
-- A called program that is in no unit is a `Program` with `found: false`.
+- A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
+  the run-time system (`Routine`).
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
   are only those which parsing gave; it has no `FLOWS_TO`, `USES` or `REACHES` edges.
 - A copybook that was not found has `found: false`.
@@ -356,16 +359,19 @@ The key of a unit is the SHA-256 of all of these:
 
 - the bytes of the source;
 - the bytes of every copybook read for it, and the paths probed for copybooks that were not found;
+- the listing of each folder searched for copybooks; program files (a source extension that is not
+  a copybook extension) are left out of it, unless the folder is a copybook path or the directives
+  set COPYEXT, so adding or removing a program does not change the key of the other units;
 - the settings that apply to the file (from `cobaltite.toml` and its overrides: dialect, format,
   encoding, SQL, CICS, directives);
 - the version of cobaltite and the hash of its executable;
 - the version of the format.
 
-This is the key of the export index cache (`apps/cobaltite-cli/src/index_cache.rs`). A unit whose
-key is that of the base is not computed again. A changed copybook changes the key of every unit that
-copies it. With `--base`, the key is computed again from the source and what the manifest keeps in
-`read` (the folders, files and variables it read), without parsing: a unit whose key is unchanged is
-not parsed, and its unit file is neither read nor written.
+This is the key of the export index cache (`apps/cobaltite-cli/src/index_cache.rs`), with the format
+version. An upper layer first computes the key of each unit from the `read` inputs kept in the base
+manifest: a unit whose key is that of the base is not parsed and not written again; its summary is
+taken from the base manifest for the links. A changed copybook changes the key of every unit that
+copies it.
 
 The interface summary of a program is what the links depend on:
 - its entries and their USING;
@@ -381,7 +387,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 2,
+  "format": 3,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -415,18 +421,18 @@ write a new base layer with `analyze -o`.
 The base folder:
 
 - `manifest.json`;
-- `units/<unit>.jsonl.gz`, one per unit, gzip JSON lines; with `--units-plain`,
-  `units/<unit>.jsonl` plain;
+- `units/<unit>.jsonl.gz`, one per unit, gzip JSON lines (`--units-plain`: `.jsonl`);
 - `shared.jsonl` and `links.jsonl`;
-- `graph.ndjson`: all of them in one file, vertices first, for the importer; with `--compress gzip`,
-  `graph.ndjson.gz` (and the manifest says so in `graph`). Not `.jsonl`: ArcadeDB takes a file
-  ending in `.jsonl` for its own export format, not for a Neo4j one;
+- `graph.ndjson` (or `graph.ndjson.gz` with `--compress gzip`): all of them in one file, vertices
+  first, for the importer. Not `.jsonl`: ArcadeDB takes a file ending in `.jsonl` for its own export
+  format, not for a Neo4j one;
 - `schema.sql`: the types and the unique indexes on `id` ([Importing](#importing-into-arcadedb)).
 
 ## The upper layer
 
-`analyze --base <base>/manifest.json -o <upper>` reuses the units whose keys are those of the base
-(not parsed, nor read from their unit files) and analyses the others, and the links unit. It writes:
+`analyze --base <base>/manifest.json -o <upper>` parses only the units whose keys differ from the
+base (and those whose `not_found` statements changed), and computes the links from the summaries of
+all units. It writes:
 
 - `changes.json`: `{"added":[...], "changed":[...], "removed":[...]}`, lists of units, each as
   `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`, as they differ from the base;
@@ -447,12 +453,11 @@ The base folder:
 - `units/<unit>.jsonl.gz` (or `.jsonl` with `--units-plain`): the units written whole, as in the
   base, for the units in `upsert.jsonl`.
 
-A unit whose key is that of the base is not parsed, read or written. Its not-found statements are
-still checked: a statement whose CALL names a program that was removed gets `not-found`, although
-its own source did not change; the unit is then analysed and written too. `manifest.json` lists the
-units analysed on this run in `analyzed` (a unit copied whole from the base with
-`--whole-callers` is not among them). Write the output folder outside the project: a folder inside
-it changes the folder listings that the keys include (the copybook folders and the project folder).
+A unit whose key is that of the base is not parsed and not written. A statement whose CALL names a
+program that was removed gets `not-found`, although its own source did not change: its unit is
+parsed again and is then changed too. `manifest.json` lists in `analyzed` the units parsed in this
+run. Write the output folder outside the project: a folder inside it changes the folder listings
+that the keys include (the copybook folders and the project folder).
 
 Applying the upper layer: first `delete.jsonl`, then `upsert.jsonl`. Changed links keep their ids, so
 they replace those of the base.
@@ -672,6 +677,16 @@ Format 2 (`analyze` of ae20cda59) against format 1 (635884b31), measured on 2026
 is 55% smaller and the peak memory 76% lower; an incremental run is 5.6 to 29 times faster**, as it
 parses only the changed units. A full run takes 31% longer by default, for gzip of the units; with
 `--units-plain` it is 16% faster than format 1.
+
+Format 3 (711a01ce0) writes the units with gzip at its fast level (`Compression::fast()`), not the
+default one. On the same machine and project, 2026-12-21, two runs each:
+
+- a full run takes 20.0 s, against 41.9 s at the default level (20.05 and 20.01 s against 41.9 and
+  40.9 s);
+- the peak memory is the same (3,083 MB against 3,087 MB);
+- `units/` is 169 MB, against 118 MB at the default level.
+
+The tables below were measured with format 2.
 
 The project: `~/proj100` on the build machine, 100 programs of about 3000 lines (Micro Focus,
 Pro*COBOL with EXEC SQL, 104 shared copybooks), made by `parse_speed write-corpus`. The machine: 128

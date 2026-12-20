@@ -238,7 +238,7 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
     }
 }
 
-/// `READs` and `WRITEs` from an EXEC SQL statement to its tables and columns.
+/// `READS` and `WRITES` from an EXEC SQL statement to its tables and columns.
 fn sql_edges(g: &mut Graph, places: &Places, p: &Program, cfg: &Cfg, data_ids: &[String]) {
     for (step, s) in p.flow.steps.iter().enumerate() {
         let Some(exec) = crate::sql::exec_sql(&s.kind) else { continue };
@@ -258,11 +258,11 @@ fn sql_edges(g: &mut Graph, places: &Places, p: &Program, cfg: &Cfg, data_ids: &
         }
         for table in crate::sql::analyze(&exec) {
             let read = table.verb == "SELECT";
-            let label = if read { "READs" } else { "WRITEs" };
+            let label = if read { "READS" } else { "WRITES" };
             let tid = format!("table:{}", table.name);
             g.edge(label, ("Statement", sid), ("Table", &tid), props.clone());
             for (column, written) in &table.columns {
-                let label = if *written { "WRITEs" } else { "READs" };
+                let label = if *written { "WRITES" } else { "READS" };
                 let cid = format!("column:{}.{column}", table.name);
                 g.edge(label, ("Statement", sid), ("Column", &cid), props.clone());
             }

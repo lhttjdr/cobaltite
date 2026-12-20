@@ -216,10 +216,10 @@ pub(crate) fn edges(g: &mut Graph, places: &Places, p: &Program, statement_ids: 
             props.insert("channel".into(), json!(channel));
             props.insert("name".into(), json!(name));
             if *read {
-                g.edge("READs", ("Statement", sid), ("Container", &id), props.clone());
+                g.edge("READS", ("Statement", sid), ("Container", &id), props.clone());
             }
             if *write {
-                g.edge("WRITEs", ("Statement", sid), ("Container", &id), props.clone());
+                g.edge("WRITES", ("Statement", sid), ("Container", &id), props.clone());
             }
         }
         for transaction in &used.transactions {
