@@ -38,9 +38,9 @@ fn duplicate_procedure_rule() {
     std::fs::write(folder.0.join("T.cob"), SOURCE).unwrap();
     let (out, errors, code) = text(&folder.0, &["T.cob"]);
     assert_eq!(errors, "", "{out}");
-    let ours: Vec<&str> = out.lines().filter(|l| l.contains("[lint.names.duplicate-procedure]")).collect();
+    let ours: Vec<&str> = out.lines().filter(|l| l.contains("[NAM001]")).collect();
     assert_eq!(ours.len(), 1, "{out}");
-    assert!(ours[0].ends_with("T.cob:7:1: warning: paragraph P1 is defined more than once in section S1 [lint.names.duplicate-procedure]"), "{out}");
+    assert!(ours[0].ends_with("T.cob:7:1: warning: paragraph P1 is defined more than once in section S1 [NAM001]"), "{out}");
     assert_eq!(code, Some(1));
     // Off: nothing.
     let (out, _, code) = text(&folder.0, &["--rule", "lint.names.duplicate-procedure=off", "T.cob"]);
@@ -49,7 +49,7 @@ fn duplicate_procedure_rule() {
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder.0).args(["lint", "--json", "--format", "FREE", "T.cob"]).output().unwrap();
     let document: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((&document["command"], &document["exit"]), (&json!("lint"), &json!(1)));
-    let findings: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == json!("lint.names.duplicate-procedure")).collect();
+    let findings: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == json!("NAM001")).collect();
     assert_eq!(findings.len(), 1, "{document}");
     assert_eq!(findings[0]["kind"], json!("lint"));
     assert_eq!(findings[0]["severity"], json!("warning"));

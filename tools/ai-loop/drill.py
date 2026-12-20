@@ -504,6 +504,89 @@ def step_tests(rn, project, phase):
     return out
 
 
+def counts_of(cov):
+    """The counts of a file of coverage by program id: statements, branches and procedures."""
+    out = {}
+    for p in cov.get("programs", []):
+        out[p["id"]] = {part: sorted((e.get("id") or e.get("statement"), e.get("case"), e["count"]) for e in p.get(part, [])) for part in ("statements", "branches", "procedures")}
+    return out
+
+
+def step_compiled(rn, project, phase, clang, native_lib):
+    """compile --coverage, then the program with the input and COBALTITE_COVERAGE (docs/coverage.md,
+    Compiled programs): what it writes is compared with what run --coverage wrote for the phase."""
+    if not clang or not native_lib or not Path(native_lib).exists():
+        return {"skipped": f"no clang ({clang}) or no runtime library ({native_lib})"}
+    program = rn.out / f"orders-{phase}"
+    r = rn.run(["compile", "--project", ".", "--coverage", "--clang", clang, "--native-lib", native_lib, "-o", str(program), *sources(project)])
+    out = {"compile_exit": r["exit"], "compile_secs": r["secs"]}
+    if r["exit"] != 0:
+        out["stderr"] = r["stderr"].strip().splitlines()[-1:] if r["stderr"].strip() else []
+        return out
+    cov_path = rn.out / f"compiled-cov-{phase}.json"
+    if cov_path.exists():
+        cov_path.unlink()
+    env = os.environ.copy()
+    env.update({"COBALTITE_INPUT": "input/ORD001.toml", "COBALTITE_COVERAGE": f"destfile={cov_path},append=false,sessionid=compiled-{phase}"})
+    start = now()
+    p = subprocess.run([str(program)], cwd=str(project), env=env, capture_output=True, text=True, timeout=600)
+    out.update({"run_exit": p.returncode, "run_secs": round(now() - start, 3), "output_sha256": hashlib.sha256(p.stdout.encode()).hexdigest()[:16]})
+    if cov_path.exists():
+        cov = json.loads(cov_path.read_text())
+        out["coverage"] = coverage_analysis(cov, project)
+        interp = rn.out / f"cov-{phase}.json"
+        if interp.exists():
+            a, b = counts_of(cov), counts_of(json.loads(interp.read_text()))
+            out["same_counts_as_run"] = a == b
+            if a != b:
+                out["differ"] = sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))[:10]
+    return out
+
+
+def step_java_coverage(rn, project, phase, jacoco):
+    """test --java of each suite with the agent of JaCoCo, which dumps the classes that ran
+    (classdumpdir), and the report of JaCoCo's command line on those classes (docs/coverage.md,
+    Java). A suite at a time: the suites share the names of the runtime's classes."""
+    if not jacoco:
+        return {"skipped": "no --jacoco folder with org.jacoco.agent-*-runtime.jar and org.jacoco.cli-*-nodeps.jar"}
+    agent, cli = jacoco
+    out = []
+    for suite, deps in SUITES:
+        src = f"src/tests/{suite}.cbl"
+        if not (project / src).exists():
+            continue
+        deps = [d for d in deps if (project / d).exists()]
+        execf, dump = rn.out / f"java-{phase}-{suite}.exec", rn.out / f"java-{phase}-{suite}-classes"
+        for x in (execf, dump):
+            if x.is_dir():
+                shutil.rmtree(x)
+            elif x.exists():
+                x.unlink()
+        env = {"JAVA_TOOL_OPTIONS": f"-javaagent:{agent}=destfile={execf},append=true,classdumpdir={dump}"}
+        r = rn.run(["test", "--java", "--json", "--project", ".", "-report:noprintfile", src, *deps], env=env)
+        doc = rn.json_of(r)
+        e = {"suite": suite, "exit": r["exit"], "secs": r["secs"], "summary": doc.get("summary") if doc else None}
+        if execf.exists() and dump.exists():
+            xml, csv = rn.out / f"java-{phase}-{suite}.xml", rn.out / f"java-{phase}-{suite}.csv"
+            start = now()
+            p = subprocess.run(["java", "-jar", str(cli), "report", str(execf), "--classfiles", str(dump), "--sourcefiles", ".", "--xml", str(xml), "--csv", str(csv)], cwd=str(project), capture_output=True, text=True, timeout=600)
+            e.update({"report_exit": p.returncode, "report_secs": round(now() - start, 3)})
+            if p.returncode == 0:
+                names = sorted(set(re.findall(r'<sourcefile name="([^"]+)"', xml.read_text())))
+                e["source_files"] = names
+                e["cobol_files"] = [n for n in names if n.lower().endswith((".cbl", ".cob", ".cpy"))]
+                lines = {}
+                for row in csv.read_text().splitlines()[1:]:
+                    cells = row.split(",")
+                    if len(cells) > 8 and re.match(r"^(Test|Util|Ord|Sql)\w*$", cells[2]):
+                        lines[cells[2]] = {"line_missed": int(cells[7]), "line_covered": int(cells[8]), "branch_missed": int(cells[5]), "branch_covered": int(cells[6])}
+                e["classes"] = lines
+            else:
+                e["report_stderr"] = (p.stderr or p.stdout).strip().splitlines()[-1:]
+        out.append(e)
+    return out
+
+
 def step_analyze(rn, project, phase, base_dir, base_supported):
     target = rn.out / f"analyze-{phase}"
     r = rn.run(["analyze", "--project", ".", "-o", str(target)])
@@ -653,9 +736,19 @@ def main():
     ap.add_argument("--work", default="/tmp/ai-loop-drill", help="the folder of the run")
     ap.add_argument("--report", default=str(HERE / "report"), help="where report.json and report.md go")
     ap.add_argument("--no-arcadedb", action="store_true", help="do not start ArcadeDB")
+    ap.add_argument("--clang", default=shutil.which("clang"), help="clang for compile --coverage (default: on the PATH)")
+    ap.add_argument("--native-lib", help="the runtime library of compiled programs (default: libcobaltite_native.a beside --binary)")
+    ap.add_argument("--jacoco", help="a folder with org.jacoco.agent-*-runtime.jar and org.jacoco.cli-*-nodeps.jar, for Java coverage")
     args = ap.parse_args()
 
     binary = Path(args.binary).resolve()
+    native_lib = args.native_lib or str(binary.parent / ("cobaltite_native.lib" if os.name == "nt" else "libcobaltite_native.a"))
+    jacoco = None
+    if args.jacoco:
+        folder = Path(args.jacoco)
+        agents, clis = sorted(folder.glob("org.jacoco.agent-*-runtime.jar")), sorted(folder.glob("org.jacoco.cli-*-nodeps.jar"))
+        if agents and clis:
+            jacoco = (agents[-1].resolve(), clis[-1].resolve())
     work = Path(args.work)
     if work.exists():
         shutil.rmtree(work)
@@ -684,7 +777,7 @@ def main():
     report["probes"].append({"name": "format --project .", "exit": pr["exit"], "stderr": pr["stderr"].strip().splitlines()[0] if pr["stderr"].strip() else ""})
     pr = rn.run(["test", "--json", "--project", ".", "-report:noprintfile", "src/tests/TESTMATH.cbl", *[f for f in files if f != "src/tests/TESTMATH.cbl"]])
     report["probes"].append({"name": "test with another suite among the other sources", "exit": pr["exit"], "stderr": pr["stderr"].strip().splitlines()[0] if pr["stderr"].strip() else ""})
-    report["tools"] = {"ids": None}
+    report["tools"] = {"clang": args.clang, "native_lib": native_lib, "jacoco": [str(p) for p in jacoco] if jacoco else None}
     # The IDs which check --json gave, for the report: from the code's table.
     report["ids"] = {"source": "cobaltite_semantics::ids and cobaltite_lint rules"}
 
@@ -707,6 +800,8 @@ def main():
         entry["steps"]["format"] = step_format(rn, project, phase)
         entry["steps"]["run"] = step_run(rn, project, phase, coverage=True)
         entry["steps"]["test"] = step_tests(rn, project, phase)
+        entry["steps"]["compiled"] = step_compiled(rn, project, phase, args.clang, native_lib)
+        entry["steps"]["java_coverage"] = step_java_coverage(rn, project, phase, jacoco)
         base_dir = out / f"analyze-{prev_phase}" if prev_phase else None
         entry["steps"]["analyze"] = step_analyze(rn, project, phase, base_dir, base_supported)
         if arc is not None:
@@ -719,7 +814,7 @@ def main():
         prev_phase = phase
         entry["secs"] = round(now() - start, 3)
         report["phases"].append(entry)
-        print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, analyze {entry['steps']['analyze']['full']['exit']}", flush=True)
+        print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, compiled {entry['steps']['compiled'].get('compile_exit', 'skipped')}/{entry['steps']['compiled'].get('run_exit', '-')}, java {[x['exit'] for x in entry['steps']['java_coverage']] if isinstance(entry['steps']['java_coverage'], list) else 'skipped'}, analyze {entry['steps']['analyze']['full']['exit']}", flush=True)
 
     if arc is not None:
         try:
@@ -751,6 +846,15 @@ def markdown(report):
         fmt = f"{s['format']['check_exit']}/{s['format'].get('format_exit', '-')}"
         tests = " ".join(f"{t['suite'][4:]}:{t['exit']}" for t in s["test"])
         lines.append(f"| {p['name']} | {s['check']['exit']} | {s['lint']['exit']} | {fmt} | {s['run']['exit']} | {s['run'].get('end')} | {tests} | {s['analyze']['full']['exit']} |")
+    lines += ["", "## Compiled and Java coverage", "", "| Phase | compile | compiled run | same counts as run | Java suites | JaCoCo files of COBOL |", "|---|---|---|---|---|---|"]
+    for p in report["phases"]:
+        c = p["steps"].get("compiled", {})
+        j = p["steps"].get("java_coverage", [])
+        comp = c.get("skipped") and "skipped" or f"{c.get('compile_exit')} ({c.get('compile_secs')} s)"
+        ran = "-" if "run_exit" not in c else f"{c['run_exit']} ({c['run_secs']} s)"
+        js = "skipped" if isinstance(j, dict) else " ".join(f"{x['suite'][4:]}:{x['exit']}" for x in j)
+        cobol = "-" if isinstance(j, dict) else sum(len(x.get("cobol_files", [])) for x in j)
+        lines.append(f"| {p['name']} | {comp} | {ran} | {c.get('same_counts_as_run', '-')} | {js} | {cobol} |")
     lines += ["", "## Diagnostics", "", "| Phase | check total (copybook/with chain) | lint total | issues |", "|---|---|---|---|"]
     for p in report["phases"]:
         c = p["steps"]["check"].get("diagnostics", {})

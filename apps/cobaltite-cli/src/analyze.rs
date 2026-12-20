@@ -1,12 +1,18 @@
 //! `cobaltite analyze`: the graph of the programs of a project, control flow and data flow, as
 //! JSON lines for a graph database (docs/graph-export.md).
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::fs::File;
+use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use cobaltite_api::{IndexJob, ReadInputs};
 use cobaltite_backend::CobaltiteBackend;
 use cobaltite_project::Workspace;
+use flate2::read::GzDecoder;
+use flate2::write::GzEncoder;
+use flate2::Compression;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
@@ -22,6 +28,10 @@ const EDGE_TYPES: [&str; 19] = [
 ];
 /// The vertex types of a unit: those deleted by `DELETE FROM <type> WHERE unit = ...`.
 const UNIT_TYPES: [&str; 7] = ["Program", "Section", "Paragraph", "Statement", "BasicBlock", "DataItem", "FileDescription"];
+const PROGRAM_PREFIX: &str = "{\"type\":\"node\",\"id\":\"program:";
+const STATEMENT_PREFIX: &str = "{\"type\":\"node\",\"id\":\"statement:";
+const NODE_TYPE: &str = "{\"type\":\"node\"";
+const EDGE_TYPE: &str = "{\"type\":\"relationship\"";
 
 pub fn cmd_analyze(o: &Options) -> ExitCode {
     let Some(out) = o.output.clone() else {
@@ -37,9 +47,18 @@ pub fn cmd_analyze(o: &Options) -> ExitCode {
         }
     };
     let root = workspace.project().root().to_path_buf();
+    let units = if o.units_plain { Units::Plain } else { Units::Gz };
+    let gzip = match o.compress.as_deref() {
+        None => false,
+        Some("gzip") => true,
+        Some(other) => {
+            eprintln!("analyze --compress takes gzip (ArcadeDB IMPORT DATABASE reads gzip, not {other}).");
+            return ExitCode::from(2);
+        }
+    };
     let result = match &o.base {
-        Some(base) => write_upper(base, &workspace, &root, &out, o.jobs, o.whole_callers),
-        None => write_base(&workspace, &root, &out, o.jobs),
+        Some(base) => write_upper(base, &workspace, &root, &out, o.jobs, o.whole_callers, units),
+        None => write_base(&workspace, &root, &out, o.jobs, units, gzip),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -76,109 +95,270 @@ fn add_unknown(line: &str, reason: &str) -> String {
     format!("{},\"unknown\":[{quoted}]{}", &line[..end], &line[end..])
 }
 
-/// What one unit gives, before the files are written.
-struct Analyzed {
-    unit: String,
-    key: Option<String>,
-    inputs: Vec<Value>,
-    lines: Vec<String>,
-    interface: Vec<Value>,
-    errors: Vec<String>,
-    message: Option<String>,
+/// The id of a line of a node type, from its prefix up to the next quote.
+fn node_id<'a>(line: & 'a str, prefix: &str) -> Option<&'a str> {
+    let rest = line.strip_prefix(prefix)?;
+    rest.find('"').map(|end| &rest[..end])
 }
 
-fn analyze_unit(job: &cobaltite_api::IndexJob, backend: &CobaltiteBackend, root: &Path, kept: &Path, tool: &str) -> Analyzed {
-    let unit = relative(root, Path::new(&job.file));
-    let (lines, read) = backend.graph(job, root, &unit);
-    let key = index_cache::key_of(job, &read, tool, kept).map(|k| {
+fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Option<String> {
+    index_cache::key_of(job, read, tool, kept).map(|k| {
         let mut h = Sha256::new();
         h.update(k.as_bytes());
         h.update(cobaltite_graph::FORMAT.to_le_bytes());
         index_cache::hex(&h.finalize())
-    });
+    })
+}
+
+/// How the unit files are written.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Units {
+    Gz,
+    Plain,
+}
+
+impl Units {
+    fn gz(self) -> bool {
+        matches!(self, Units::Gz)
+    }
+    fn ext(self) -> &'static str {
+        if self.gz() { ".jsonl.gz" } else { ".jsonl" }
+    }
+    fn rel(self, unit: &str) -> String {
+        format!("units/{unit}{}", self.ext())
+    }
+}
+
+/// A file written streamed, gzip or plain.
+enum Out {
+    Gz(GzEncoder<BufWriter<File>>),
+    Plain(BufWriter<File>),
+}
+
+impl Write for Out {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        match self {
+            Out::Gz(w) => w.write(buf),
+            Out::Plain(w) => w.write(buf),
+        }
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        match self {
+            Out::Gz(w) => w.flush(),
+            Out::Plain(w) => w.flush(),
+        }
+    }
+}
+
+impl Out {
+    fn finish(self) -> io::Result<()> {
+        match self {
+            Out::Gz(w) => {
+                let mut b = w.finish()?;
+                b.flush()?;
+                Ok(())
+            }
+            Out::Plain(mut w) => w.flush(),
+        }
+    }
+}
+
+fn create(path: &Path) -> io::Result<File> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    File::create(path)
+}
+
+fn writer(path: &Path, gz: bool) -> io::Result<Out> {
+    let file = BufWriter::with_capacity(1 << 20, create(path)?);
+    Ok(if gz { Out::Gz(GzEncoder::new(file, Compression::default())) } else { Out::Plain(file) })
+}
+
+fn reader(path: &Path) -> io::Result<Box<dyn BufRead>> {
+    let file = BufReader::with_capacity(1 << 20, File::open(path)?);
+    if path.extension().is_some_and(|e| e == "gz") {
+        Ok(Box::new(BufReader::with_capacity(1 << 20, GzDecoder::new(file))))
+    } else {
+        Ok(Box::new(file))
+    }
+}
+
+fn write_lines(path: &Path, gz: bool, lines: &[String]) -> io::Result<()> {
+    let mut w = writer(path, gz)?;
+    for line in lines {
+        w.write_all(line.as_bytes())?;
+        w.write_all(b"\n")?;
+    }
+    w.finish()
+}
+
+/// Calls `f` for each line of a file without the line end.
+fn for_lines(path: &Path, mut f: impl FnMut(&str)) -> io::Result<()> {
+    let mut r = reader(path)?;
+    let mut buf = String::new();
+    loop {
+        buf.clear();
+        if r.read_line(&mut buf)? == 0 {
+            break;
+        }
+        f(buf.trim_end_matches(['\r', '\n']));
+    }
+    Ok(())
+}
+
+/// Copies a file line for line, decompressing and compressing as `gz` says.
+fn copy_file(from: &Path, to: &Path, gz: bool) -> io::Result<()> {
+    let mut r = reader(from)?;
+    let mut w = writer(to, gz)?;
+    let mut buf = [0u8; 1 << 20];
+    loop {
+        let n = r.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        w.write_all(&buf[..n])?;
+    }
+    w.finish()
+}
+
+/// Puts `not-found` in the statements of the file whose id is in `not_found`.
+fn patch_unit_file(path: &Path, units: Units, not_found: &HashSet<String>) -> io::Result<()> {
+    if not_found.is_empty() {
+        return Ok(());
+    }
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let temp = path.with_file_name(format!("{name}.tmp"));
+    let mut r = reader(path)?;
+    let mut w = writer(&temp, units.gz())?;
+    let mut buf = String::new();
+    let mut touched = false;
+    loop {
+        buf.clear();
+        if r.read_line(&mut buf)? == 0 {
+            break;
+        }
+        let line = buf.trim_end_matches(['\r', '\n']);
+        if let Some(id) = node_id(line, STATEMENT_PREFIX).map(|id| format!("statement:{id}")).filter(|id| not_found.contains(id)) {
+            let patched = add_unknown(line, "not-found");
+            w.write_all(patched.as_bytes())?;
+            w.write_all(b"\n")?;
+            let _ = id;
+            touched = true;
+        } else {
+            w.write_all(line.as_bytes())?;
+            w.write_all(b"\n")?;
+        }
+    }
+    w.finish()?;
+    drop(r);
+    if touched {
+        std::fs::rename(&temp, path)?;
+    } else {
+        let _ = std::fs::remove_file(&temp);
+    }
+    Ok(())
+}
+
+/// What one unit gives, after its file is written.
+struct Analyzed {
+    unit: String,
+    key: Option<String>,
+    inputs: Vec<Value>,
+    read: ReadInputs,
+    interface: Vec<Value>,
+    interface_hash: String,
+    errors: Vec<String>,
+    message: Option<String>,
+    programs: Vec<Value>,
+    file: String,
+}
+
+struct Context<'a> {
+    root: &'a Path,
+    kept: &'a Path,
+    tool: &'a str,
+    out: &'a Path,
+    units: Units,
+}
+
+fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit: &str) -> Analyzed {
+    let (lines, read) = backend.graph(job, ctx.root, unit);
+    let key = key_of(job, &read, ctx.tool, ctx.kept);
     let mut inputs = vec![json!({"path": unit, "sha256": sha256_of(Path::new(&job.file))})];
     let mut files: Vec<&String> = read.files.iter().collect();
     files.sort();
     files.dedup();
-    files.retain(|f| relative(root, Path::new(f)) != unit);
-    inputs.extend(files.into_iter().map(|f| json!({"path": relative(root, Path::new(f)), "sha256": sha256_of(Path::new(f))})));
-    let (lines, interface, errors, message) = match lines {
-        Ok(u) => (u.lines, u.interface, Vec::new(), None),
-        Err(e) => (Vec::new(), Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),
+    files.retain(|f| relative(ctx.root, Path::new(f)) != unit);
+    inputs.extend(files.into_iter().map(|f| json!({"path": relative(ctx.root, Path::new(f)), "sha256": sha256_of(Path::new(f))})));
+    let file = ctx.units.rel(unit);
+    let path = ctx.out.join(&file);
+    let (lines, interface, mut errors, mut message) = match lines {
+        Ok(u) => (Some(u.lines), u.interface, Vec::new(), None),
+        Err(e) => (None, Vec::new(), vec![e.to_string()], Some(format!("{unit}: {e}"))),
     };
-    Analyzed { unit, key, inputs, lines, interface, errors, message }
+    let mut programs = Vec::new();
+    if let Some(lines) = &lines {
+        for line in lines {
+            if let Some(id) = node_id(line, PROGRAM_PREFIX) {
+                programs.push(Value::String(format!("program:{id}")));
+            }
+        }
+    }
+    let lines = lines.unwrap_or_default();
+    if let Err(e) = write_lines(&path, ctx.units.gz(), &lines) {
+        errors.push(format!("{}: {e}", path.display()));
+        message = Some(format!("{}: {e}", path.display()));
+    }
+    let interface_hash = index_cache::hex(&Sha256::digest(serde_json::to_string(&interface).unwrap_or_default().as_bytes()));
+    Analyzed { unit: unit.to_string(), key, inputs, read, interface, interface_hash, errors, message, programs, file }
 }
 
-/// A unit after the links are known: its lines with `not-found` in the statements whose CALL names
-/// no program of the project.
-struct Unit {
-    unit: String,
-    key: Option<String>,
-    inputs: Vec<Value>,
-    lines: Vec<String>,
-    errors: Vec<String>,
-    interface_hash: String,
-    programs: Vec<Value>,
-}
-
-/// All the units of the project, and the links and shared vertices.
-struct Analysis {
-    units: Vec<Unit>,
-    links: Vec<String>,
-    shared: Vec<String>,
-}
-
-impl Analysis {
-    /// The manifest entry of a unit.
-    fn entry(&self, unit: &Unit) -> Value {
-        json!({
-            "key": unit.key,
-            "programs": unit.programs,
-            "inputs": unit.inputs,
-            "interface": unit.interface_hash,
-            "file": format!("units/{}.jsonl", unit.unit),
-            "errors": unit.errors,
-        })
+fn shared_grammars(entries: &[(String, IndexJob)]) -> Result<Option<(std::sync::Arc<cobaltite_backend::grammars::GrammarSet>, cobaltite_api::ParserSettings)>, String> {
+    let Some((_, first)) = entries.first() else {
+        return Ok(None);
+    };
+    let mut cache = cobaltite_backend::grammars::GrammarCache::default();
+    match cache.get(&first.settings) {
+        Ok(set) => Ok(Some((set, first.settings.clone()))),
+        Err(e) => Err(e.to_string()),
     }
 }
 
-fn analyze_all(workspace: &Workspace, root: &Path, threads: Option<usize>) -> Result<Analysis, String> {
-    let tool = index_cache::tool();
-    let kept = root.join(".cobaltite-analyze");
-    let mut jobs = workspace.jobs(&workspace.programs());
-    jobs.sort_by(|a, b| a.file.cmp(&b.file));
-    let n = jobs.len();
+/// Analyzes the units at `indices`, each on the threads; each writes its unit file in `ctx.out`.
+fn analyze_indices(
+    entries: &[(String, IndexJob)],
+    indices: &[usize],
+    ctx: &Context,
+    shared: &Option<(std::sync::Arc<cobaltite_backend::grammars::GrammarSet>, cobaltite_api::ParserSettings)>,
+    threads: Option<usize>,
+) -> Result<Vec<Analyzed>, String> {
+    let n = indices.len();
+    if n == 0 {
+        return Ok(Vec::new());
+    }
     let workers = threads.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(n).max(1);
-    let shared = if let Some(first) = jobs.first() {
-        let mut cache = cobaltite_backend::grammars::GrammarCache::default();
-        match cache.get(&first.settings) {
-            Ok(set) => Some((set, first.settings.clone())),
-            Err(e) => {
-                eprintln!("{e}");
-                return Err(e.to_string());
-            }
-        }
-    } else {
-        None
-    };
-    let mut analyzed: Vec<Option<Analyzed>> = (0..n).map(|_| None).collect();
+    let mut results: Vec<Option<Analyzed>> = (0..n).map(|_| None).collect();
     let stopped = on_threads(
         workers,
         n,
-        || match &shared {
+        || match shared {
             Some((set, settings)) => CobaltiteBackend::with_grammars(set.clone(), settings).map_err(|e| (e.to_string(), 2)),
             None => Ok(CobaltiteBackend::new()),
         },
-        |backend, i| analyze_unit(&jobs[i], backend, root, &kept, &tool),
-        |i, found| {
-            if i >= n {
+        |backend, k| {
+            let i = indices[k];
+            analyze_unit(&entries[i].1, backend, ctx, &entries[i].0)
+        },
+        |k, found| {
+            if k >= n {
                 if let Err((e, _)) = found {
                     eprintln!("{e}");
                 }
                 return Some(ExitCode::from(2));
             }
             match found {
-                Ok(unit) => analyzed[i] = Some(unit),
+                Ok(unit) => results[k] = Some(unit),
                 Err((e, code)) => {
                     eprintln!("{e}");
                     return Some(ExitCode::from(code));
@@ -190,143 +370,53 @@ fn analyze_all(workspace: &Workspace, root: &Path, threads: Option<usize>) -> Re
     if stopped.is_some() {
         return Err("the threads could not start".into());
     }
-    let mut units: Vec<Analyzed> = analyzed.into_iter().flatten().collect();
-    units.sort_by(|a, b| a.unit.cmp(&b.unit));
-    let mut summaries = Vec::new();
-    for a in &mut units {
-        if let Some(message) = &a.message {
-            eprintln!("{message}");
-        }
-        summaries.extend(a.interface.clone());
-    }
-    let shared = cobaltite_graph::shared(&summaries);
-    let (links, not_found) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions);
-    let not_found: HashSet<String> = not_found.into_iter().collect();
-    let mut out_units = Vec::new();
-    for a in units {
-        let mut programs = Vec::new();
-        let mut lines = Vec::new();
-        for line in &a.lines {
-            let v: Value = serde_json::from_str(line).unwrap_or_default();
-            if v["type"] == "node" && v["labels"][0] == "Program" {
-                programs.push(v["id"].clone());
-            }
-            if v["type"] == "node" && v["labels"][0] == "Statement" && not_found.contains(v["id"].as_str().unwrap_or("")) {
-                lines.push(add_unknown(line, "not-found"));
-            } else {
-                lines.push(line.clone());
-            }
-        }
-        let interface_hash = index_cache::hex(&Sha256::digest(serde_json::to_string(&a.interface).map_err(|e| e.to_string())?.as_bytes()));
-        out_units.push(Unit { unit: a.unit, key: a.key, inputs: a.inputs, lines, errors: a.errors, interface_hash, programs });
-    }
-    Ok(Analysis { units: out_units, links, shared })
-}
-
-/// The lines of the units, links and shared files into vertices and edges for `graph.ndjson`.
-fn split_graph(analysis: &Analysis) -> (Vec<String>, Vec<String>) {
-    let (mut nodes, mut edges) = (Vec::new(), Vec::new());
-    for unit in &analysis.units {
-        for line in &unit.lines {
-            if line.starts_with("{\"type\":\"node\"") {
-                nodes.push(line.clone());
-            } else {
-                edges.push(line.clone());
-            }
-        }
-    }
-    for line in &analysis.links {
-        if line.starts_with("{\"type\":\"node\"") {
-            nodes.push(line.clone());
+    let mut out = Vec::new();
+    for (k, r) in results.into_iter().enumerate() {
+        if let Some(a) = r {
+            out.push(a);
         } else {
-            edges.push(line.clone());
+            let _ = k;
         }
     }
-    for line in &analysis.shared {
-        nodes.push(line.clone());
-    }
-    (nodes, edges)
+    Ok(out)
 }
 
-/// `schema.sql`: the types, the unique index on `id`, and the index on `unit`.
-fn schema_sql() -> String {
-    let mut s = String::from("-- The types and the indexes of the graph of `cobaltite analyze` (docs/graph-export.md).\n");
-    for t in VERTEX_TYPES {
-        s.push_str(&format!("CREATE VERTEX TYPE {t} IF NOT EXISTS;\n"));
-        s.push_str(&format!("CREATE PROPERTY {t}.id IF NOT EXISTS STRING;\n"));
-        s.push_str(&format!("CREATE INDEX IF NOT EXISTS ON {t} (id) UNIQUE;\n"));
-        s.push_str(&format!("CREATE PROPERTY {t}.unit IF NOT EXISTS STRING;\n"));
-        s.push_str(&format!("CREATE INDEX IF NOT EXISTS ON {t} (unit) NOTUNIQUE;\n"));
-    }
-    for t in EDGE_TYPES {
-        s.push_str(&format!("CREATE EDGE TYPE {t} IF NOT EXISTS;\n"));
-        s.push_str(&format!("CREATE PROPERTY {t}.id IF NOT EXISTS STRING;\n"));
-        s.push_str(&format!("CREATE INDEX IF NOT EXISTS ON {t} (id) UNIQUE;\n"));
-        s.push_str(&format!("CREATE PROPERTY {t}.unit IF NOT EXISTS STRING;\n"));
-        s.push_str(&format!("CREATE INDEX IF NOT EXISTS ON {t} (unit) NOTUNIQUE;\n"));
-    }
-    s
+/// A unit of the run: analyzed now or reused from the base.
+struct UnitState {
+    unit: String,
+    key: Option<String>,
+    inputs: Vec<Value>,
+    read: Option<ReadInputs>,
+    interface: Vec<Value>,
+    interface_hash: String,
+    programs: Vec<Value>,
+    errors: Vec<String>,
+    file: String,
+    not_found: Vec<String>,
+    analyzed: bool,
+    /// The unit file exists in `out` (analyzed or copied for --whole-callers).
+    in_out: bool,
 }
 
-fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>) -> Result<(), String> {
-    let analysis = analyze_all(workspace, root, threads)?;
-    if out.exists() {
-        std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
-    }
-    std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
-    let mut units = Map::new();
-    for unit in &analysis.units {
-        let target = out.join(format!("units/{}.jsonl", unit.unit));
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+impl UnitState {
+    fn entry(&self) -> Value {
+        let mut m = Map::new();
+        m.insert("key".into(), self.key.clone().map_or(Value::Null, Value::String));
+        m.insert("programs".into(), Value::Array(self.programs.clone()));
+        m.insert("inputs".into(), Value::Array(self.inputs.clone()));
+        m.insert("interface".into(), Value::String(self.interface_hash.clone()));
+        m.insert("file".into(), Value::String(self.file.clone()));
+        m.insert("errors".into(), json!(self.errors));
+        if let Some(read) = &self.read {
+            m.insert("read".into(), serde_json::to_value(read).unwrap_or(Value::Null));
         }
-        std::fs::write(&target, unit.lines.iter().map(|l| format!("{l}\n")).collect::<String>()).map_err(|e| e.to_string())?;
-        units.insert(unit.unit.clone(), analysis.entry(unit));
-    }
-    std::fs::write(out.join("links.jsonl"), analysis.links.iter().map(|l| format!("{l}\n")).collect::<String>()).map_err(|e| e.to_string())?;
-    std::fs::write(out.join("shared.jsonl"), analysis.shared.iter().map(|l| format!("{l}\n")).collect::<String>()).map_err(|e| e.to_string())?;
-    let (nodes, edges) = split_graph(&analysis);
-    let mut graph = String::new();
-    for line in nodes.iter().chain(&edges) {
-        graph.push_str(line);
-        graph.push('\n');
-    }
-    std::fs::write(out.join("graph.ndjson"), graph).map_err(|e| e.to_string())?;
-    std::fs::write(out.join("schema.sql"), schema_sql()).map_err(|e| e.to_string())?;
-    let tool = index_cache::tool();
-    let manifest = json!({
-        "format": cobaltite_graph::FORMAT,
-        "cobaltite": format!("{}+{}", env!("CARGO_PKG_VERSION"), tool),
-        "layer": "base",
-        "base": null,
-        "units": units,
-        "links": {"file": "links.jsonl"},
-        "shared": {"file": "shared.jsonl"},
-    });
-    std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
-}
-
-fn read_lines(path: &Path) -> Vec<String> {
-    std::fs::read_to_string(path).map(|t| t.lines().map(|l| l.trim_end_matches('\r').to_string()).filter(|l| !l.is_empty()).collect()).unwrap_or_default()
-}
-
-fn same_lines(a: &[String], b: &[String]) -> bool {
-    let mut a: Vec<&String> = a.iter().collect();
-    let mut b: Vec<&String> = b.iter().collect();
-    a.sort();
-    b.sort();
-    a == b
-}
-
-fn label_of(v: &Value) -> String {
-    if v["type"] == "node" {
-        v["labels"][0].as_str().unwrap_or_default().to_string()
-    } else {
-        v["label"].as_str().unwrap_or_default().to_string()
+        m.insert("summary".into(), Value::Array(self.interface.clone()));
+        m.insert("not_found".into(), json!(self.not_found));
+        Value::Object(m)
     }
 }
 
-/// Program ids (`program:X`), without the prefix, by the unit which has them, longest first.
+/// The program ids (`program:X`), without the prefix, by unit, longest first.
 fn program_units(units: &[(String, Vec<Value>)]) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for (unit, programs) in units {
@@ -351,6 +441,164 @@ fn unit_of_id(id: &str, program_units: &[(String, String)]) -> Option<String> {
     None
 }
 
+/// The not-found statements of each unit.
+fn not_found_by_unit(not_found: &[String], states: &[UnitState]) -> BTreeMap<String, Vec<String>> {
+    let pu = program_units(&states.iter().map(|s| (s.unit.clone(), s.programs.clone())).collect::<Vec<_>>());
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for id in not_found {
+        if let Some(unit) = unit_of_id(id, &pu) {
+            out.entry(unit).or_default().push(id.clone());
+        }
+    }
+    for v in out.values_mut() {
+        v.sort();
+    }
+    out
+}
+
+fn schema_sql() -> String {
+    let mut s = String::from("-- The types and the indexes of the graph of `cobaltite analyze` (docs/graph-export.md).\n");
+    for t in VERTEX_TYPES {
+        s.push_str(&format!("CREATE VERTEX TYPE {t} IF NOT EXISTS;\n"));
+        s.push_str(&format!("CREATE PROPERTY {t}.id IF NOT EXISTS STRING;\n"));
+        s.push_str(&format!("CREATE INDEX IF NOT EXISTS ON {t} (id) UNIQUE;\n"));
+        s.push_str(&format!("CREATE PROPERTY {t}.unit IF NOT EXISTS STRING;\n"));
+        s.push_str(&format!("CREATE INDEX IF NOT EXISTS ON {t} (unit) NOTUNIQUE;\n"));
+    }
+    for t in EDGE_TYPES {
+        s.push_str(&format!("CREATE EDGE TYPE {t} IF NOT EXISTS;\n"));
+        s.push_str(&format!("CREATE PROPERTY {t}.id IF NOT EXISTS STRING;\n"));
+        s.push_str(&format!("CREATE INDEX IF NOT EXISTS ON {t} (id) UNIQUE;\n"));
+        s.push_str(&format!("CREATE PROPERTY {t}.unit IF NOT EXISTS STRING;\n"));
+        s.push_str(&format!("CREATE INDEX IF NOT EXISTS ON {t} (unit) NOTUNIQUE;\n"));
+    }
+    s
+}
+
+fn job_entries(workspace: &Workspace, root: &Path) -> Vec<(String, IndexJob)> {
+    let mut jobs = workspace.jobs(&workspace.programs());
+    let mut entries: Vec<(String, IndexJob)> = jobs.drain(..).map(|j| (relative(root, Path::new(&j.file)), j)).collect();
+    entries.sort_by(|a, b| a.0.cmp(&b.0));
+    entries
+}
+
+fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, units: Units, gzip: bool) -> Result<(), String> {
+    let entries = job_entries(workspace, root);
+    if out.exists() {
+        std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
+    }
+    std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
+    let tool = index_cache::tool();
+    let kept = root.join(".cobaltite-analyze");
+    let ctx = Context { root, kept: &kept, tool: &tool, out, units };
+    let shared = shared_grammars(&entries)?;
+    let all: Vec<usize> = (0..entries.len()).collect();
+    let analyzed = analyze_indices(&entries, &all, &ctx, &shared, threads)?;
+    let mut states = Vec::new();
+    let mut summaries = Vec::new();
+    for a in analyzed {
+        if let Some(m) = &a.message {
+            eprintln!("{m}");
+        }
+        summaries.extend(a.interface.iter().cloned());
+        states.push(UnitState {
+            unit: a.unit,
+            key: a.key,
+            inputs: a.inputs,
+            read: Some(a.read),
+            interface: a.interface,
+            interface_hash: a.interface_hash,
+            programs: a.programs,
+            errors: a.errors,
+            file: a.file,
+            not_found: Vec::new(),
+            analyzed: true,
+            in_out: true,
+        });
+    }
+    let shared_lines = cobaltite_graph::shared(&summaries);
+    let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions);
+    let nf_map = not_found_by_unit(&not_found_vec, &states);
+    let nf_set: HashSet<String> = not_found_vec.iter().cloned().collect();
+    for s in &mut states {
+        s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
+        if !s.not_found.is_empty() {
+            patch_unit_file(&out.join(&s.file), units, &nf_set).map_err(|e| format!("{}: {e}", out.join(&s.file).display()))?;
+        }
+    }
+    write_plain_lines(&out.join("links.jsonl"), &links)?;
+    write_plain_lines(&out.join("shared.jsonl"), &shared_lines)?;
+
+    // graph.ndjson (or .gz): all vertices, then all edges, streamed from the unit files.
+    let graph_file = if gzip { "graph.ndjson.gz" } else { "graph.ndjson" };
+    let mut gw = writer(&out.join(graph_file), gzip).map_err(|e| e.to_string())?;
+    let kinds = [NODE_TYPE, EDGE_TYPE];
+    for (k, kind) in kinds.iter().enumerate() {
+        for s in &states {
+            let path = out.join(&s.file);
+            for_lines(&path, |line| {
+                if line.starts_with(kind) {
+                    let _ = gw.write_all(line.as_bytes());
+                    let _ = gw.write_all(b"\n");
+                }
+            })
+            .map_err(|e| e.to_string())?;
+        }
+        for line in &links {
+            if line.starts_with(kind) {
+                gw.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
+                gw.write_all(b"\n").map_err(|e| e.to_string())?;
+            }
+        }
+        if k == 0 {
+            for line in &shared_lines {
+                gw.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
+                gw.write_all(b"\n").map_err(|e| e.to_string())?;
+            }
+        }
+    }
+    gw.finish().map_err(|e| e.to_string())?;
+    std::fs::write(out.join("schema.sql"), schema_sql()).map_err(|e| e.to_string())?;
+
+    let mut manifest_units = Map::new();
+    for s in &states {
+        manifest_units.insert(s.unit.clone(), s.entry());
+    }
+    let manifest = json!({
+        "format": cobaltite_graph::FORMAT,
+        "cobaltite": format!("{}+{}", env!("CARGO_PKG_VERSION"), tool),
+        "layer": "base",
+        "base": null,
+        "units": manifest_units,
+        "links": {"file": "links.jsonl"},
+        "shared": {"file": "shared.jsonl"},
+        "graph": {"file": graph_file},
+        "analyzed": states.iter().map(|s| s.unit.clone()).collect::<Vec<_>>(),
+    });
+    std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
+}
+
+fn write_plain_lines(path: &Path, lines: &[String]) -> Result<(), String> {
+    let mut w = BufWriter::new(create(path).map_err(|e| e.to_string())?);
+    for line in lines {
+        w.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
+        w.write_all(b"\n").map_err(|e| e.to_string())?;
+    }
+    w.flush().map_err(|e| e.to_string())
+}
+
+fn read_lines(path: &Path) -> Vec<String> {
+    std::fs::read_to_string(path).map(|t| t.lines().map(|l| l.trim_end_matches('\r').to_string()).filter(|l| !l.is_empty()).collect()).unwrap_or_default()
+}
+
+fn label_of(v: &Value) -> String {
+    if v["type"] == "node" {
+        v["labels"][0].as_str().unwrap_or_default().to_string()
+    } else {
+        v["label"].as_str().unwrap_or_default().to_string()
+    }
+}
+
 fn sql_string(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
@@ -370,79 +618,191 @@ fn sql_props(props: &Map<String, Value>) -> String {
     props.iter().map(|(k, v)| format!("`{k}` = {}", sql_value(v))).collect::<Vec<_>>().join(", ")
 }
 
-/// `apply.sql` for the delete entries and the upsert lines.
-fn apply_sql(deletes: &[Value], upserts: &[String]) -> String {
-    let mut s = String::from("-- Apply the upper layer: first delete.jsonl, then upsert.jsonl (docs/graph-export.md).\nBEGIN;\n");
+/// One statement of upsert.jsonl as SQL, in `apply.sql`.
+fn upsert_statement(line: &str) -> String {
+    let v: Value = serde_json::from_str(line).unwrap_or_default();
+    let props = v["properties"].as_object().cloned().unwrap_or_default();
+    let label = label_of(&v);
+    if v["type"] == "node" {
+        let id = v["id"].as_str().unwrap_or_default();
+        format!("UPDATE {label} SET {} UPSERT WHERE id = {};\n", sql_props(&props), sql_string(id))
+    } else {
+        let from_label = v["start"]["labels"][0].as_str().unwrap_or_default();
+        let to_label = v["end"]["labels"][0].as_str().unwrap_or_default();
+        let from = v["start"]["id"].as_str().unwrap_or_default();
+        let to = v["end"]["id"].as_str().unwrap_or_default();
+        format!(
+            "CREATE EDGE {label} FROM (SELECT FROM {from_label} WHERE id = {}) TO (SELECT FROM {to_label} WHERE id = {}) SET {};\n",
+            sql_string(from),
+            sql_string(to),
+            sql_props(&props)
+        )
+    }
+}
+
+fn write_apply_sql(path: &Path, deletes: &[Value], upsert_path: &Path) -> Result<(), String> {
+    let mut w = BufWriter::new(create(path).map_err(|e| e.to_string())?);
+    let mut out = |s: &str| w.write_all(s.as_bytes()).map_err(|e| e.to_string());
+    out("-- Apply the upper layer: first delete.jsonl, then upsert.jsonl (docs/graph-export.md).\nBEGIN;\n")?;
     for d in deletes {
         if let Some(unit) = d["unit"].as_str() {
             for t in UNIT_TYPES {
-                s.push_str(&format!("DELETE FROM {t} WHERE unit = {};\n", sql_string(unit)));
+                out(&format!("DELETE FROM {t} WHERE unit = {};\n", sql_string(unit)))?;
             }
         } else if let (Some(id), Some(label)) = (d["id"].as_str(), d["label"].as_str()) {
-            s.push_str(&format!("DELETE FROM {label} WHERE id = {};\n", sql_string(id)));
+            out(&format!("DELETE FROM {label} WHERE id = {};\n", sql_string(id)))?;
         }
     }
-    for line in upserts {
-        let v: Value = serde_json::from_str(line).unwrap_or_default();
-        let props = v["properties"].as_object().cloned().unwrap_or_default();
-        let label = label_of(&v);
-        if v["type"] == "node" {
-            let id = v["id"].as_str().unwrap_or_default();
-            s.push_str(&format!("UPDATE {label} SET {} UPSERT WHERE id = {};\n", sql_props(&props), sql_string(id)));
-        } else {
-            let from_label = v["start"]["labels"][0].as_str().unwrap_or_default();
-            let to_label = v["end"]["labels"][0].as_str().unwrap_or_default();
-            let from = v["start"]["id"].as_str().unwrap_or_default();
-            let to = v["end"]["id"].as_str().unwrap_or_default();
-            s.push_str(&format!(
-                "CREATE EDGE {label} FROM (SELECT FROM {from_label} WHERE id = {}) TO (SELECT FROM {to_label} WHERE id = {}) SET {};\n",
-                sql_string(from),
-                sql_string(to),
-                sql_props(&props)
-            ));
-        }
-    }
-    s.push_str("COMMIT;\n");
-    s
+    for_lines(upsert_path, |line| {
+        let _ = out(&upsert_statement(line));
+    })
+    .map_err(|e| e.to_string())?;
+    out("COMMIT;\n")?;
+    w.flush().map_err(|e| e.to_string())
 }
 
-fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, whole_callers: bool) -> Result<(), String> {
+fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, whole_callers: bool, units: Units) -> Result<(), String> {
     let base_bytes = std::fs::read(base_path).map_err(|e| format!("{}: {e}", base_path.display()))?;
     let base: Value = serde_json::from_slice(&base_bytes).map_err(|e| format!("{}: {e}", base_path.display()))?;
+    if base["format"] != json!(cobaltite_graph::FORMAT) {
+        return Err(format!(
+            "base manifest is format {}, this cobaltite writes format {}: write a new base layer with analyze -o",
+            base["format"],
+            cobaltite_graph::FORMAT
+        ));
+    }
     let base_dir = base_path.parent().unwrap_or_else(|| Path::new("."));
     let base_units: BTreeMap<String, Value> = base["units"].as_object().map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
     let base_links_path = base_dir.join(base["links"]["file"].as_str().unwrap_or("links.jsonl"));
     let base_shared_path = base_dir.join(base["shared"]["file"].as_str().unwrap_or("shared.jsonl"));
+    let entries = job_entries(workspace, root);
+    let n = entries.len();
+    let tool = index_cache::tool();
+    let kept = root.join(".cobaltite-analyze");
+    let ctx = Context { root, kept: &kept, tool: &tool, out, units };
+    let shared_grammars = shared_grammars(&entries)?;
 
-    let analysis = analyze_all(workspace, root, threads)?;
-    let current: BTreeMap<String, &Unit> = analysis.units.iter().map(|u| (u.unit.clone(), u)).collect();
+    // Units whose key is that of the base are reused: not parsed again.
+    let mut reused: BTreeMap<usize, (String, ReadInputs, Vec<Value>)> = BTreeMap::new();
+    for (i, (unit, job)) in entries.iter().enumerate() {
+        let Some(old) = base_units.get(unit) else { continue };
+        let (Some(read_val), Some(summary), Some(base_key), Some(nf)) = (old.get("read"), old.get("summary"), old["key"].as_str(), old.get("not_found")) else { continue };
+        if !summary.is_array() || !nf.is_array() {
+            continue;
+        }
+        let Ok(read): Result<ReadInputs, _> = serde_json::from_value(read_val.clone()) else { continue };
+        if key_of(job, &read, &tool, &kept).as_deref() == Some(base_key) {
+            reused.insert(i, (base_key.to_string(), read, summary.as_array().cloned().unwrap_or_default()));
+        }
+    }
+    if out.exists() {
+        std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
+    }
+    std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
+    let first: Vec<usize> = (0..n).filter(|i| !reused.contains_key(i)).collect();
+    let first_results = analyze_indices(&entries, &first, &ctx, &shared_grammars, threads)?;
+    let mut analyzed_map: HashMap<usize, Analyzed> = HashMap::new();
+    for k in 0..first.len() {
+        if let Some(a) = first_results.get(k) {
+            analyzed_map.insert(first[k], Analyzed { unit: a.unit.clone(), key: a.key.clone(), inputs: a.inputs.clone(), read: a.read.clone(), interface: a.interface.clone(), interface_hash: a.interface_hash.clone(), errors: a.errors.clone(), message: a.message.clone(), programs: a.programs.clone(), file: a.file.clone() });
+        }
+    }
+    // Actually `analyze_indices` keeps the order of `indices`; map them directly.
+    let mut states: Vec<UnitState> = Vec::new();
+    let mut missing: Vec<usize> = Vec::new();
+    for i in 0..n {
+        let (unit, _) = &entries[i];
+        if let Some((base_key, read, summary)) = reused.get(&i) {
+            let old = &base_units[unit];
+            states.push(UnitState {
+                unit: unit.clone(),
+                key: Some(base_key.clone()),
+                inputs: old["inputs"].as_array().cloned().unwrap_or_default(),
+                read: Some(read.clone()),
+                interface: summary.clone(),
+                interface_hash: old["interface"].as_str().unwrap_or_default().to_string(),
+                programs: old["programs"].as_array().cloned().unwrap_or_default(),
+                errors: old["errors"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
+                file: units.rel(unit),
+                not_found: old["not_found"].as_array().cloned().unwrap_or_default().into_iter().filter_map(|v| v.as_str().map(String::from)).collect(),
+                analyzed: false,
+                in_out: false,
+            });
+        } else if let Some(a) = analyzed_map.remove(&i) {
+            states.push(UnitState {
+                unit: a.unit,
+                key: a.key,
+                inputs: a.inputs,
+                read: Some(a.read),
+                interface: a.interface,
+                interface_hash: a.interface_hash,
+                programs: a.programs,
+                errors: a.errors,
+                file: a.file,
+                not_found: Vec::new(),
+                analyzed: true,
+                in_out: true,
+            });
+        } else {
+            missing.push(i);
+        }
+    }
+    if !missing.is_empty() {
+        return Err("internal error: units not analyzed".into());
+    }
+    let mut summaries = Vec::new();
+    for s in &states {
+        summaries.extend(s.interface.iter().cloned());
+    }
+    let shared_lines = cobaltite_graph::shared(&summaries);
+    let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions);
+    let nf_map = not_found_by_unit(&not_found_vec, &states);
+    let nf_set: HashSet<String> = not_found_vec.iter().cloned().collect();
 
-    let mut added: BTreeSet<String> = BTreeSet::new();
-    let mut changed: BTreeSet<String> = BTreeSet::new();
-    let mut removed: BTreeSet<String> = BTreeSet::new();
-    for unit in current.keys() {
-        match base_units.get(unit) {
-            None => {
-                added.insert(unit.clone());
+    // A reused unit whose links changed (a callee was removed or added) has other not-found
+    // statements: analyze it again.
+    let mut redo: Vec<usize> = Vec::new();
+    for i in 0..n {
+        if reused.contains_key(&i) {
+            let cur = nf_map.get(&entries[i].0).cloned().unwrap_or_default();
+            if cur != states[i].not_found {
+                redo.push(i);
             }
-            Some(old) => {
-                let u = current[unit];
-                let entry = analysis.entry(u);
-                let old_file = base_dir.join(old["file"].as_str().unwrap_or_default());
-                let old_lines = read_lines(&old_file);
-                let key_same = old["key"] == entry["key"];
-                let fields_same = old["programs"] == entry["programs"] && old["inputs"] == entry["inputs"] && old["interface"] == entry["interface"] && old["errors"] == entry["errors"];
-                if !key_same || !fields_same || !same_lines(&old_lines, &u.lines) {
-                    changed.insert(unit.clone());
+        }
+    }
+    if !redo.is_empty() {
+        let redone = analyze_indices(&entries, &redo, &ctx, &shared_grammars, threads)?;
+        for (k, &i) in redo.iter().enumerate() {
+            if let Some(a) = redone.get(k) {
+                if let Some(m) = &a.message {
+                    eprintln!("{m}");
                 }
+                states[i] = UnitState {
+                    unit: a.unit.clone(),
+                    key: a.key.clone(),
+                    inputs: a.inputs.clone(),
+                    read: Some(a.read.clone()),
+                    interface: a.interface.clone(),
+                    interface_hash: a.interface_hash.clone(),
+                    programs: a.programs.clone(),
+                    errors: a.errors.clone(),
+                    file: a.file.clone(),
+                    not_found: Vec::new(),
+                    analyzed: true,
+                    in_out: true,
+                };
             }
         }
     }
-    for unit in base_units.keys() {
-        if !current.contains_key(unit) {
-            removed.insert(unit.clone());
+    // Final not-found lists and patching of the unit files written now.
+    for s in &mut states {
+        s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
+        if s.analyzed && s.in_out && !s.not_found.is_empty() {
+            patch_unit_file(&out.join(&s.file), units, &nf_set).map_err(|e| format!("{}: {e}", out.join(&s.file).display()))?;
         }
     }
+
+    let current: BTreeMap<String, usize> = states.iter().enumerate().map(|(i, s)| (s.unit.clone(), i)).collect();
 
     // Links and shared vertices, by id, with their lines as written.
     let indexed = |lines: &[String]| -> BTreeMap<String, (Value, String)> {
@@ -450,15 +810,15 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             .iter()
             .filter_map(|l| {
                 let v: Value = serde_json::from_str(l).ok()?;
-                let id = v["id"].as_str()?.to_string();
+                let id = if v["type"] == "relationship" { v["properties"]["id"].as_str()? } else { v["id"].as_str()? }.to_string();
                 Some((id, (v, l.clone())))
             })
             .collect()
     };
     let base_links = indexed(&read_lines(&base_links_path));
     let base_shared = indexed(&read_lines(&base_shared_path));
-    let cur_links = indexed(&analysis.links);
-    let cur_shared = indexed(&analysis.shared);
+    let cur_links = indexed(&links);
+    let cur_shared = indexed(&shared_lines);
     let is_edge = |v: &Value| v["type"] == "relationship";
     type Diff = (BTreeSet<String>, BTreeSet<String>, BTreeSet<String>);
     let changed_of = |base: &BTreeMap<String, (Value, String)>, cur: &BTreeMap<String, (Value, String)>| -> Diff {
@@ -484,10 +844,24 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let (links_new, links_changed, links_gone) = changed_of(&base_links, &cur_links);
     let (shared_new, shared_changed, shared_gone) = changed_of(&base_shared, &cur_shared);
 
-    // With --whole-callers: units with a changed link, written whole.
+    let mut added: BTreeSet<String> = BTreeSet::new();
+    let mut changed: BTreeSet<String> = BTreeSet::new();
+    let mut removed: BTreeSet<String> = BTreeSet::new();
+    for s in &states {
+        if !base_units.contains_key(&s.unit) {
+            added.insert(s.unit.clone());
+        } else if s.analyzed {
+            changed.insert(s.unit.clone());
+        }
+    }
+    for unit in base_units.keys() {
+        if !current.contains_key(unit) {
+            removed.insert(unit.clone());
+        }
+    }
     let mut forced: BTreeSet<String> = BTreeSet::new();
     if whole_callers {
-        let cur_pu = program_units(&current.iter().map(|(u, x)| (u.clone(), x.programs.clone())).collect::<Vec<_>>());
+        let cur_pu = program_units(&states.iter().map(|s| (s.unit.clone(), s.programs.clone())).collect::<Vec<_>>());
         let base_pu = program_units(&base_units.iter().map(|(u, e)| (u.clone(), e["programs"].as_array().cloned().unwrap_or_default())).collect::<Vec<_>>());
         let changed_edges: BTreeSet<String> = links_new.union(&links_changed).chain(links_gone.iter()).cloned().collect();
         for id in changed_edges {
@@ -506,7 +880,18 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     }
     let changed_all: BTreeSet<String> = changed.union(&forced).cloned().collect();
     let touched_units: BTreeSet<String> = added.union(&changed_all).cloned().collect();
-    let touched_programs: Vec<(String, String)> = program_units(&touched_units.iter().filter_map(|u| current.get(u).map(|x| (u.clone(), x.programs.clone()))).collect::<Vec<_>>());
+
+    // For --whole-callers, a reused unit is copied from the base as its whole unit file.
+    for unit in &forced {
+        let i = current[unit];
+        if !states[i].analyzed {
+            let old = &base_units[unit];
+            let src = base_dir.join(old["file"].as_str().unwrap_or_default());
+            let dst = out.join(&states[i].file);
+            copy_file(&src, &dst, units.gz()).map_err(|e| format!("{}: {e}", src.display()))?;
+            states[i].in_out = true;
+        }
+    }
 
     // delete.jsonl
     let mut deletes: Vec<Value> = Vec::new();
@@ -526,57 +911,75 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
         deletes.push(json!({"type": "delete", "id": id, "label": label}));
     }
 
-    // upsert.jsonl: vertices first, then edges.
-    let (mut up_nodes, mut up_edges): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
-    for unit in &touched_units {
-        if let Some(u) = current.get(unit) {
-            for line in &u.lines {
-                if line.starts_with("{\"type\":\"node\"") {
-                    up_nodes.push(line.clone());
+    // upsert.jsonl, vertices first, then edges, streamed from the unit files.
+    let upsert_path = out.join("upsert.jsonl");
+    {
+        let mut w = BufWriter::with_capacity(1 << 20, create(&upsert_path).map_err(|e| e.to_string())?);
+        let mut write = |line: &str| -> Result<(), String> {
+            w.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
+            w.write_all(b"\n").map_err(|e| e.to_string())
+        };
+        for unit in &touched_units {
+            let path = out.join(&states[current[unit]].file);
+            for_lines(&path, |line| {
+                if line.starts_with(NODE_TYPE) {
+                    let _ = write(line);
+                }
+            })
+            .map_err(|e| e.to_string())?;
+        }
+        for id in shared_new.iter().chain(shared_changed.iter()) {
+            if let Some((_, line)) = cur_shared.get(id) {
+                write(line)?;
+            }
+        }
+        let mut link_edges_up: BTreeSet<String> = BTreeSet::new();
+        let mut link_nodes_up: Vec<String> = Vec::new();
+        for id in links_new.iter().chain(links_changed.iter()) {
+            if let Some((v, line)) = cur_links.get(id) {
+                if is_edge(v) {
+                    link_edges_up.insert(id.clone());
                 } else {
-                    up_edges.push(line.clone());
+                    link_nodes_up.push(line.clone());
                 }
             }
         }
-    }
-    for id in shared_new.iter().chain(shared_changed.iter()) {
-        if let Some((_, line)) = cur_shared.get(id) {
-            up_nodes.push(line.clone());
+        for line in &link_nodes_up {
+            write(line)?;
         }
-    }
-    let mut link_edges_up: BTreeSet<String> = BTreeSet::new();
-    for id in links_new.iter().chain(links_changed.iter()) {
-        if let Some((v, line)) = cur_links.get(id) {
-            if is_edge(v) {
+        let touched_programs: Vec<(String, String)> = program_units(&touched_units.iter().filter_map(|u| current.get(u).map(|&i| (u.clone(), states[i].programs.clone()))).collect::<Vec<_>>());
+        for (id, (v, _)) in &cur_links {
+            if !is_edge(v) || link_edges_up.contains(id) {
+                continue;
+            }
+            let touches = ["start", "end"].iter().any(|end| v[end]["id"].as_str().and_then(|eid| unit_of_id(eid, &touched_programs)).is_some());
+            if touches {
                 link_edges_up.insert(id.clone());
-            } else {
-                up_nodes.push(line.clone());
             }
         }
-    }
-    for (id, (v, _)) in &cur_links {
-        if !is_edge(v) || link_edges_up.contains(id) {
-            continue;
+        for unit in &touched_units {
+            let path = out.join(&states[current[unit]].file);
+            for_lines(&path, |line| {
+                if line.starts_with(EDGE_TYPE) {
+                    let _ = write(line);
+                }
+            })
+            .map_err(|e| e.to_string())?;
         }
-        let touches = ["start", "end"].iter().any(|end| v[end]["id"].as_str().and_then(|eid| unit_of_id(eid, &touched_programs)).is_some());
-        if touches {
-            link_edges_up.insert(id.clone());
+        for id in &link_edges_up {
+            if let Some((_, line)) = cur_links.get(id) {
+                write(line)?;
+            }
         }
+        w.flush().map_err(|e| e.to_string())?;
     }
-    for id in &link_edges_up {
-        if let Some((_, line)) = cur_links.get(id) {
-            up_edges.push(line.clone());
-        }
-    }
-    let mut upserts = up_nodes;
-    upserts.extend(up_edges);
 
     let list = |units: &BTreeSet<String>, from_current: bool| -> Vec<Value> {
         units
             .iter()
             .map(|u| {
                 let programs = if from_current {
-                    current.get(u).map(|x| x.programs.clone()).unwrap_or_default()
+                    current.get(u).map(|&i| states[i].programs.clone()).unwrap_or_default()
                 } else {
                     base_units.get(u).and_then(|e| e["programs"].as_array().cloned()).unwrap_or_default()
                 };
@@ -594,34 +997,26 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let mut manifest = base.clone();
     manifest["layer"] = json!("upper");
     manifest["base"] = json!(index_cache::hex(&Sha256::digest(&base_bytes)));
-    let mut units = base_units.clone();
+    let mut m_units = base_units.clone();
     for u in &removed {
-        units.remove(u);
+        m_units.remove(u);
     }
     for u in &touched_units {
-        if let Some(unit) = current.get(u) {
-            units.insert(u.clone(), analysis.entry(unit));
+        let i = current[u];
+        if states[i].analyzed {
+            m_units.insert(u.clone(), states[i].entry());
+        } else if let Some(old) = base_units.get(u) {
+            let mut e = old.clone();
+            e["file"] = json!(states[i].file);
+            m_units.insert(u.clone(), e);
         }
     }
-    manifest["units"] = Value::Object(units.into_iter().collect::<Map<String, Value>>());
+    manifest["units"] = Value::Object(m_units.into_iter().collect::<Map<String, Value>>());
+    manifest["analyzed"] = json!(states.iter().filter(|s| s.analyzed).map(|s| s.unit.clone()).collect::<Vec<_>>());
 
-    // Write the upper folder.
-    if out.exists() {
-        std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
-    }
-    std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
-    for u in &touched_units {
-        if let Some(unit) = current.get(u) {
-            let target = out.join(format!("units/{}.jsonl", unit.unit));
-            if let Some(parent) = target.parent() {
-                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-            }
-            std::fs::write(&target, unit.lines.iter().map(|l| format!("{l}\n")).collect::<String>()).map_err(|e| e.to_string())?;
-        }
-    }
+    // Write the upper folder. The analyzed units' files are already there; a copied one is too.
     std::fs::write(out.join("changes.json"), serde_json::to_string_pretty(&changes).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())?;
     std::fs::write(out.join("delete.jsonl"), deletes.iter().map(|d| format!("{d}\n")).collect::<String>()).map_err(|e| e.to_string())?;
-    std::fs::write(out.join("upsert.jsonl"), upserts.iter().map(|l| format!("{l}\n")).collect::<String>()).map_err(|e| e.to_string())?;
-    std::fs::write(out.join("apply.sql"), apply_sql(&deletes, &upserts)).map_err(|e| e.to_string())?;
+    write_apply_sql(&out.join("apply.sql"), &deletes, &upsert_path)?;
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
 }

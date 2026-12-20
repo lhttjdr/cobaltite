@@ -69,6 +69,7 @@ EXEC 块（`EXEC SQL`、`EXEC CICS` 以及其他 EXEC 语句，到 `END-EXEC`）
 - `--renumber[=STEP]`：如上表。
 - `--width N`：自由格式的右边界列数（默认没有）。
 - `--check`：不写入，打印会改变的内容；有改变则失败。
+- `--project <dir>`：按项目对每个文件的设置读取（`cobaltite.toml` 及其 overrides：方言、格式、编码、SQL、copybook 扩展名），与 `check`、`lint` 相同，但从不预处理。项目已有设置的选项（如 `--dialect`、`--encoding`）不能与它同时使用。
 
 ## 工作方式
 

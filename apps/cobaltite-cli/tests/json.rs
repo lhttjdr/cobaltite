@@ -137,7 +137,8 @@ fn a_remark_has_its_rule() {
     let (document, errors, code) = run(&f.0, &["check", "--json", "T.cbl"]);
     assert_eq!((errors.as_str(), code), ("", Some(0)), "{document}");
     let d = &document["diagnostics"][0];
-    assert_eq!((&d["severity"], &d["kind"], &d["id"]), (&json!("info"), &json!("remark"), &json!("lint.flow.never-executed")), "{document}");
+    assert_eq!((&d["severity"], &d["kind"], &d["id"]), (&json!("info"), &json!("remark"), &json!("FLW001")), "{document}");
+    assert_eq!((&d["name"], &d["group"], &d["source"]), (&json!("lint.flow.never-executed"), &json!("flow"), &json!("check")), "{d}");
     assert_eq!((&d["position"]["line"], &d["position"]["column"]), (&json!(5), &json!(8)), "{d}");
     assert_eq!(document["summary"], json!({ "errors": 0, "warnings": 0, "infos": 1 }));
     // The same with --project, the file relative to the project.
@@ -305,7 +306,7 @@ fn lint_document() {
     let expected = json!({
         "version": 1, "command": "lint", "files": ["T.cbl"],
         "diagnostics": [{
-            "severity": "warning", "kind": "lint", "id": "lint.flow.never-executed",
+            "severity": "warning", "kind": "lint", "id": "FLW001", "name": "lint.flow.never-executed", "group": "flow", "source": "check",
             "text": "paragraph P1 is never executed", "position": position,
         }],
         "summary": { "errors": 0, "warnings": 1, "infos": 0 },
@@ -339,9 +340,9 @@ fn lint_document_with_copy() {
     let chain = json!([{ "file": "S.cbl", "line": 5, "column": 12 }]);
     let problem = of(&json!("check.names.undefined"), &json!("problem"));
     assert_eq!((&problem["severity"], &problem["position"]), (&json!("error"), &json!({ "file": "C1.cpy", "line": 2, "column": 20, "end_line": 2, "end_column": 32, "copy": chain })), "{document}");
-    let no_where = of(&json!("lint.sql.no-where"), &json!("lint"));
+    let no_where = of(&json!("SQL003"), &json!("lint"));
     assert_eq!((&no_where["severity"], &no_where["position"]), (&json!("warning"), &json!({ "file": "S.cbl", "line": 4, "column": 21, "end_line": 4, "end_column": 33, "copy": [] })), "{document}");
-    let unused = of(&json!("lint.meta.unused-allow"), &json!("lint"));
+    let unused = of(&json!("MET001"), &json!("lint"));
     assert_eq!((&unused["severity"], &unused["position"]["file"], &unused["position"]["line"], &unused["position"]["column"]), (&json!("warning"), &json!("C1.cpy"), &json!(1), &json!(12)), "{document}");
     let count = |s: &str| all.iter().filter(|d| d["severity"] == s).count();
     assert_eq!(document["summary"], json!({ "errors": count("error"), "warnings": count("warning"), "infos": count("info") }));

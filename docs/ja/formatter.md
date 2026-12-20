@@ -69,6 +69,7 @@ EXEC ブロック（`EXEC SQL`、`EXEC CICS`、その他の EXEC 文から `END-
 - `--renumber[=STEP]`：上の表のとおり。
 - `--width N`：自由形式の右端の桁数（既定ではなし）。
 - `--check`：何も書き込まず、変わる内容を表示し、変わるものがあれば失敗します。
+- `--project <dir>`：各ファイルを、プロジェクトのそのファイル用の設定（`cobaltite.toml` とその overrides：方言、形式、エンコーディング、SQL、copybook の拡張子）で読みます。`check`、`lint` と同じですが、前処理はしません。プロジェクトに設定のあるオプション（`--dialect`、`--encoding` など）は一緒に指定できません。
 
 ## 仕組み
 

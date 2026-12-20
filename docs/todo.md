@@ -37,6 +37,15 @@ local import setting of tools/arcadedb.sh, lint.sql.unchecked in the sample.
   check, lint, run, ir, sql, java, compile, export, find and analyze), though format reads the
   dialect, format and encoding of the files; a project with sql oracle or Shift_JIS needs the
   project's settings. `--dialect MF --format fixed` is a workaround for the first two only.
+- (owner: ea coverage) JaCoCo reports of Java name the `.java` files, not the COBOL ones: JaCoCo
+  0.8.16 does not read the SMAP of JSR-45 which `cobaltite java --classes` and `test --java` put
+  into the classes (it is a limit of JaCoCo, not a defect of the SMAP). Map JaCoCo's exec or XML
+  back to COBOL lines through the SMAP, for example `cobaltite coverage report` reading JaCoCo's
+  exec with the dumped classes, so that Java runs report COBOL lines as run and compiled programs do.
+- (owner: ea Java) The translated Java reads the old value of a packed (COMP-3) item which MOVE or
+  COMPUTE writes, and fails with `0x2020202020 is not a packed number` on one which was never set:
+  an item without VALUE, passed BY REFERENCE, and set by the called program (`MOVE 5000.00 TO P`).
+  The interpreter and compiled programs run it. The sample now gives its packed items VALUE 0.
 
 ## Find dynamic SQL by executing the program
 
@@ -196,10 +205,12 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     Locators of LOBs which `SELECT INTO`, `FETCH` and `RETURNING ... INTO` get, the statements of LOBs on
     them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and
     `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob), a BFILE which `LOB FILE SET`
-    sets (tests/oracle/lobfile; no DIRECTORY object, so no file is read), and the errors of the database
-    and the gaps of writing after the end (tests/oracle/loberr, which has no toml). Open for them: host
-    tables of locators (tests/oracle-refused/lob-table), and `LOAD FROM FILE` and `FILE CLOSE ALL` with a
-    test (a directory object and a file on the box).
+    sets (tests/oracle/lobfile), `LOAD FROM FILE` and `FILE CLOSE ALL` (tests/oracle/lobload, with the
+    DIRECTORY `CBL_LOB_DIR` and its file which `tools/oracle-db.sh` makes), and the errors of the database,
+    the gaps of writing after the end, the chunk size, a write to a locator of SELECT without `FOR UPDATE`
+    and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Open for them: host tables
+    of locators (tests/oracle-refused/lob-table), and `LOAD FROM FILE` into a CLOB or an NCLOB, which
+    converts no characters (13-14): what the bytes of an ASCII file become there is not tested.
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL

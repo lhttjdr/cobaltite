@@ -2,10 +2,12 @@
        PROGRAM-ID. ORALOBERR.
       * Pro*COBOL with a database: what the database says is an error
       * of the LOB statements is the SQLCODE (G 10.2, 13-5 to 13-19),
-      * which the answers refuse, and writing after the end fills the
-      * gap with spaces in a CLOB and zero bytes in a BLOB (13-10,
-      * 13-12). There is no loberr.toml: the DELETE of a subquery is
-      * only for the database to decide, so without it refused.
+      * which the answers refuse; writing after the end fills the gap
+      * with spaces in a CLOB and zero bytes in a BLOB (13-10, 13-12);
+      * and what the database does with a locator of SELECT without
+      * FOR UPDATE and with a temporary LOB in INSERT. There is no
+      * loberr.toml: the DELETE of a subquery is only for the database
+      * to decide, so without it refused.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -31,6 +33,8 @@
        01 PWD PIC X(10) VALUE "COBALTITE".
        01 CL SQL-CLOB.
        01 BL SQL-BLOB.
+       01 C2 SQL-CLOB.
+       01 TL SQL-CLOB.
        01 AMT PIC S9(9) COMP.
        01 OFF PIC S9(9) COMP.
        01 N1 PIC S9(9) COMP.
@@ -52,6 +56,8 @@
            END-EXEC.
            EXEC SQL ALLOCATE :CL END-EXEC.
            EXEC SQL ALLOCATE :BL END-EXEC.
+           EXEC SQL ALLOCATE :C2 END-EXEC.
+           EXEC SQL ALLOCATE :TL END-EXEC.
            EXEC SQL SELECT C, B INTO :CL, :BL FROM CBL_LE WHERE K = 1
              FOR UPDATE END-EXEC.
       * TRIM to more than the length: ORA-22926.
@@ -86,6 +92,32 @@
            EXEC SQL LOB DESCRIBE :BL GET LENGTH INTO :N1 END-EXEC.
            MOVE N1 TO SHOWN-N.
            DISPLAY "BLOB LENGTH" SHOWN-N.
+      * The chunk size of a CLOB of a table.
+           EXEC SQL LOB DESCRIBE :CL GET CHUNKSIZE INTO :N1 END-EXEC.
+           MOVE N1 TO SHOWN-N.
+           DISPLAY "CHUNK" SHOWN-N.
+      * A locator which SELECT got without FOR UPDATE can be written.
+           EXEC SQL SELECT C INTO :C2 FROM CBL_LE WHERE K = 1 END-EXEC.
+           MOVE "Z" TO BUF. MOVE 1 TO AMT. MOVE 1 TO OFF.
+           EXEC SQL LOB WRITE :AMT FROM :BUF INTO :C2 AT :OFF
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           MOVE 5 TO AMT. MOVE SPACES TO BUF.
+           EXEC SQL LOB READ :AMT FROM :C2 INTO :BUF END-EXEC.
+           MOVE AMT TO SHOWN-N.
+           DISPLAY "SEL " BUF "|" SHOWN-N.
+      * A temporary LOB in INSERT ... VALUES inserts its value.
+           EXEC SQL LOB CREATE TEMPORARY :TL END-EXEC.
+           MOVE "TEMP" TO BUF. MOVE 4 TO AMT. MOVE 1 TO OFF.
+           EXEC SQL LOB WRITE :AMT FROM :BUF INTO :TL AT :OFF
+           END-EXEC.
+           EXEC SQL INSERT INTO CBL_LE (K, C) VALUES (2, :TL)
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           MOVE SPACES TO BUF2.
+           EXEC SQL SELECT C INTO :BUF2 FROM CBL_LE WHERE K = 2
+           END-EXEC.
+           DISPLAY "TEMP " BUF2 "|".
            EXEC SQL DROP TABLE CBL_LE END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            PERFORM SHOW-CODE.
