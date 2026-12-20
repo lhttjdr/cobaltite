@@ -986,6 +986,67 @@ fn format_bytes_with_style(parser: &CobolParser, file: &Path, bytes: &[u8], styl
     cobaltite_cli::format::format_bytes_with(parser, Some(file), bytes, None, true, style)
 }
 
+/// With --project, each file is read with the settings of the project for it (here Micro Focus,
+/// Pro*COBOL, fixed format and Shift_JIS), as check and lint read it, but never preprocessed: the
+/// COPY statement stays, and the bytes stay Shift_JIS. Without the project the same file is
+/// refused, as its bytes are not UTF-8; options which the project has settings for are refused
+/// together with --project.
+#[test]
+fn the_command_with_a_project() {
+    let root = std::env::temp_dir().join(format!("cobaltite-format-project-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("copy")).unwrap();
+    std::fs::write(
+        root.join("cobaltite.toml"),
+        "[project]\nname = \"sjis\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nsql = \"oracle\"\nencoding = \"Shift_JIS\"\n\n[copybooks]\npaths = [\"copy\"]\nextensions = [\"cpy\"]\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("copy/REC.cpy"), "       01 R PIC X(4).\r\n").unwrap();
+    let lines = |data: &str, display: (usize, &str)| {
+        [
+            at(100, 8, "IDENTIFICATION DIVISION.", ""),
+            at(200, 8, "PROGRAM-ID. P.", ""),
+            at(300, 8, "DATA DIVISION.", ""),
+            at(400, 8, "WORKING-STORAGE SECTION.", ""),
+            at(500, 12, "COPY   REC.", ""),
+            at(600, 8, data, ""),
+            at(700, 8, "PROCEDURE DIVISION.", ""),
+            at(800, 12, "EXEC SQL SELECT 1 INTO :W FROM DUAL END-EXEC.", ""),
+            at(900, display.0, display.1, ""),
+            at(1000, 12, "STOP RUN.", ""),
+        ]
+        .concat()
+    };
+    let messy = lines("01   W   PIC  X(10)  VALUE  \"日本語\" .", (16, "DISPLAY   W ."));
+    let tidy = lines("01 W PIC X(10) VALUE \"日本語\".", (12, "DISPLAY W."));
+    let sjis = |text: &str| cobaltite_core::util::encode_with(text, Some("Shift_JIS")).unwrap();
+    let file = root.join("src/P.cbl");
+    std::fs::write(&file, sjis(&messy)).unwrap();
+    let run = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).output().unwrap();
+    let (root_s, file_s) = (root.to_str().unwrap(), file.to_str().unwrap());
+    // Without the project: not UTF-8, so refused, and left as it is.
+    let out = run(&["format", file_s]);
+    assert_eq!(out.status.code(), Some(1), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("not all of its bytes are characters"), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(std::fs::read(&file).unwrap(), sjis(&messy));
+    // With it: --check lists the file and changes nothing.
+    let out = run(&["format", "--project", root_s, "--check", file_s]);
+    assert_eq!(out.status.code(), Some(1), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), file_s);
+    assert_eq!(std::fs::read(&file).unwrap(), sjis(&messy));
+    // Formatted: the bytes are Shift_JIS, the COPY statement is as it was.
+    let out = run(&["format", "--project", root_s, file_s]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert_eq!(std::fs::read(&file).unwrap(), sjis(&tidy));
+    let out = run(&["format", "--project", root_s, "--check", file_s]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    // The project tells how to read the sources: --dialect with it is an error.
+    let out = run(&["format", "--project", root_s, "--dialect", "MF", file_s]);
+    assert_eq!(out.status.code(), Some(2));
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
 /// The command itself: --check changes nothing, and fails for a file which would change;
 /// a file which is refused is left as it is; --renumber numbers the lines again.
 #[test]

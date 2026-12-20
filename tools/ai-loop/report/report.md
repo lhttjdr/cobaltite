@@ -1,6 +1,6 @@
 # AI loop rehearsal: Harbor Books
 
-Run of 2026-12-20 14:28:38 with `/home/ubuntu/standard-85/w/ai-loop/target/debug/cobaltite` on `ip-172-31-37-18`.
+Run of 2026-12-20 16:00:04 with `/home/ubuntu/standard-85/w/ai-loop/target/debug/cobaltite` on `ip-172-31-37-18`.
 
 Project: 24 programs, 9 copybooks, 3 test suites, 5 SQL programs.
 
@@ -8,13 +8,13 @@ Project: 24 programs, 9 copybooks, 3 test suites, 5 SQL programs.
 
 | Phase | check | lint | format | run + coverage | test (3 suites) | analyze | analyze --base | phase |
 |---|---|---|---|---|---|---|---|---|
-| initial | 1.926 | 2.029 | 1.508 | 0.772 | 1.782 | 0.665 | - | 10.643 |
-| change-program | 1.905 | 1.984 | 0.737 | 0.772 | 1.779 | 0.657 | 0.604 | 8.64 |
-| change-copybook | 1.874 | 1.941 | 0.744 | 0.774 | 1.776 | 0.671 | 0.627 | 10.673 |
-| delete-program | 1.851 | 1.946 | 0.725 | 0.762 | 1.749 | 0.65 | 0.607 | 11.373 |
-| add-program | 1.949 | 1.708 | 1.473 | 0.774 | 1.779 | 0.644 | 0.612 | 12.436 |
-| mistake-in-copybook | 1.693 | 1.686 | 0.731 | 0.762 | 1.773 | 0.633 | 0.613 | 10.247 |
-| fixed | 1.681 | 1.667 | 0.732 | 0.771 | 1.75 | 0.646 | 0.605 | 10.347 |
+| initial | 1.979 | 1.977 | 1.492 | 0.763 | 1.756 | 0.654 | - | 26.935 |
+| change-program | 1.97 | 1.925 | 0.73 | 0.752 | 1.757 | 0.673 | 0.607 | 25.043 |
+| change-copybook | 2.012 | 1.973 | 0.716 | 0.751 | 1.743 | 0.648 | 0.623 | 27.121 |
+| delete-program | 1.912 | 1.859 | 0.718 | 0.766 | 1.751 | 0.641 | 0.599 | 27.371 |
+| add-program | 2.044 | 1.708 | 1.443 | 0.761 | 1.772 | 0.658 | 0.607 | 32.676 |
+| mistake-in-copybook | 1.73 | 1.738 | 0.719 | 0.752 | 1.741 | 0.79 | 0.75 | 24.188 |
+| fixed | 2.076 | 1.768 | 0.736 | 0.757 | 1.756 | 0.641 | 0.605 | 26.744 |
 
 ## Exits and JSON
 
@@ -27,6 +27,18 @@ Project: 24 programs, 9 copybooks, 3 test suites, 5 SQL programs.
 | add-program | 0 | 0 | 1/0 | 0 | returned | MATH:0 FMT:0 ORD:0 | 0 |
 | mistake-in-copybook | 1 | 1 | 0/- | 1 | not-run | MATH:0 FMT:0 ORD:36 | 0 |
 | fixed | 0 | 0 | 0/- | 0 | returned | MATH:0 FMT:0 ORD:0 | 0 |
+
+## Compiled and Java coverage
+
+| Phase | compile | compiled run | same counts as run | Java suites | JaCoCo files of COBOL |
+|---|---|---|---|---|---|
+| initial | 0 (2.045 s) | 0 (0.007 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| change-program | 0 (2.029 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| change-copybook | 0 (2.042 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| delete-program | 0 (1.953 s) | 0 (0.007 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| add-program | 0 (1.984 s) | 0 (0.046 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| mistake-in-copybook | 1 (0.743 s) | - | - | MATH:0 FMT:0 ORD:36 | 0 |
+| fixed | 0 (1.985 s) | 0 (0.007 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
 
 ## Diagnostics
 

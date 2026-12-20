@@ -81,6 +81,15 @@ printf '%s\n' 'ALTER SESSION SET CONTAINER = FREEPDB1;' \
   'GRANT CONNECT, RESOURCE TO SCOTT;' 'EXIT' |
   "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | grep -E 'ORA-' | grep -v 'ORA-01920' && { echo "the user SCOTT was not made"; exit 1; } || true
 
+# The DIRECTORY of the BFILE tests (tests/oracle/lobload): /tmp/cobaltite-lob in the container,
+# with image.gif holding "HELLO", and the right of the user COBALTITE to make directory objects.
+# The statements are made again each time, and give no error when what they make is there.
+"${docker[@]}" exec "$name" sh -c 'mkdir -p /tmp/cobaltite-lob && printf HELLO > /tmp/cobaltite-lob/image.gif && chmod 755 /tmp/cobaltite-lob && chmod 644 /tmp/cobaltite-lob/image.gif' || { echo "the file of the BFILE tests was not made"; exit 1; }
+printf '%s\n' 'ALTER SESSION SET CONTAINER = FREEPDB1;' \
+  'GRANT CREATE ANY DIRECTORY TO COBALTITE;' \
+  "CREATE OR REPLACE DIRECTORY CBL_LOB_DIR AS '/tmp/cobaltite-lob';" 'EXIT' |
+  "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | grep -E 'ORA-' && { echo "the directory CBL_LOB_DIR was not made"; exit 1; } || true
+
 export COBALTITE_ORACLE=//localhost:$port/FREEPDB1
 export LD_LIBRARY_PATH=$client${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then

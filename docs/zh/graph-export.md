@@ -1,6 +1,6 @@
 # 图导出：控制流与数据流的 JSON lines（格式 3）
 
-状态：格式 3，2026-12-21 已实现。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 3，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -18,6 +18,7 @@
 - [单元、键与清单](#单元键与清单)
 - [上层](#上层)
 - [导入 ArcadeDB](#导入-arcadedb)
+- [压缩与速度](#压缩与速度)
 - [测试](#测试)
 - [基于哪些现有分析](#基于哪些现有分析)
 
@@ -71,6 +72,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - 边的 APOC `id` 只是一个短的本地键：我们的边 ID 的 FNV-1a 哈希，16 个十六进制数字。我们的边 ID 在属性 `id` 里，导入器原样保留边的属性。导入器的记录 ID（RID）是它内部的，不使用。
 - 值为空的属性（空列表、空字符串或 false；`found` 和 `analysed` 保留 false）不写。
 - 属性是平的：字符串、数、布尔值和字符串列表。APOC 导出里没有 map，所以位置拆成几个属性来写（[位置](#位置)）。
+- 值为空的属性省略：空列表、空字符串、`null`，以及除 `found` 和 `analysed` 外的 `false`（所以没有 COPY 语句的位置不带 `copy`）。
 - 一个文件里，所有顶点在所有边之前，与 APOC 导出相同。
 - 程序的每个顶点和边都有属性 `unit`，即它所属的单元（[单元](#单元键与清单)）。程序之间共享的顶点（文件、表、列、copybook、容器）是 `"unit":"shared"`。
 
@@ -213,7 +215,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
 - `REACHES` 从写某个项的语句，指向在控制流的某条路径上、中间没有再写、可能读它的语句。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。`REACHES` 表示"可能"：至少一条路径上成立。
   - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
-  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。
+  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。
   - `item` 是被读的项。一次写对一次读涉及多个项时，每个项一条边：`REACHES[<项 ID>]`。
 - `OVERLAPS` 连接存储重叠、但互不包含的两个项：一个项和它 REDEFINES 的项；66 级项和它 RENAMES 的最外层各项。它们的组成部分也相互重叠。
 - 66 级项的 ID 带它的记录名 `data:P/REC.ALIAS`，与 COBOL 的限定方式一致；它由程序定义（DEFINES），不是记录的组成部分。
@@ -300,8 +302,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
       "interface": "<sha256>",
       "file": "units/src/payroll.cbl.jsonl.gz",
       "errors": [],
-      "read": {"folders": [], "files": ["src/payroll.cbl", "copy/emprec.cpy"], "variables": []},
-      "summary": [{"program": "program:PAYROLL", "entries": [], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
+      "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
+      "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
       "not_found": []
     }
   },
@@ -311,6 +313,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   "analyzed": ["src/payroll.cbl"]
 }
 ```
+
+单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`format` 不是 2 的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
 
 底层目录里有：
 
@@ -334,7 +338,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 新的或变了的 links，以及连到变了的单元顶点的每条 link（删除该单元顶点时它们也被删了）；
 - `manifest.json`：应用上层之后的底层清单，`"layer": "upper"`，`"base"` 为底层清单的哈希；
 - `apply.sql`：执行这两个文件的 ArcadeDB 脚本，每条语句一行；
-- `units/<unit>.jsonl`：在 `upsert.jsonl` 里整单元写出的那些单元，与底层的同样格式。
+- `units/<unit>.jsonl.gz`（或 `--units-plain` 时的 `.jsonl`）：在 `upsert.jsonl` 里整单元写出的那些单元，与底层同样格式。
 
 键与底层相同的单元不解析、不输出。CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变：该单元会重新解析，也算变了。`manifest.json` 的 `analyzed` 列出本次解析的单元。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
 
@@ -344,12 +348,20 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ## 导入 ArcadeDB
 
-底层导入新数据库（手册 §7.5.3 "Importing via SQL"）：
+底层导入新数据库（手册 §7.5.3 "Importing via SQL"）。用 `--compress gzip` 时 `IMPORT DATABASE` 直接读 `graph.ndjson.gz`；ArcadeDB 26.12.1 不读 `.zst`（试过）：
 
 ```sql
 CREATE DATABASE cobol
-IMPORT DATABASE file:///path/to/base/graph.ndjson
+IMPORT DATABASE file:///path/to/base/graph.ndjson.gz
 ```
+
+服务器必须允许：ArcadeDB 26.12.1 只有在以 `-Darcadedb.server.restoreImportAllowLocalUrls=true`（容器的 `JAVA_OPTS`）启动时才读
+`file://` URL；否则 `IMPORT DATABASE` 返回 HTTP 403，`RestoreImportUrlNotAllowedException`。`tools/arcadedb.sh` 会设置它，并把
+`COBALTITE_ARCADEDB_IMPORT`（默认 `/tmp/cobaltite-arcadedb`）挂载为 `/import`。经 HTTP API 有两种写法：
+
+- 在 `/api/v1/command/<db>` 上执行 `IMPORT DATABASE file:///import/graph.ndjson`，导入先由 `/api/v1/server` 的
+  `create database <db>` 建好的库，如上；
+- 在 `/api/v1/server` 上执行 `IMPORT DATABASE <db> file:///import/graph.ndjson`，由它自己建库（库已存在时返回 HTTP 409）。
 
 然后执行 `schema.sql` 建唯一索引。upsert 要求所匹配的属性上有唯一索引（手册 §14.4 UPDATE 的 UPSERT 子句；§14.23.18）。每个类型一组：
 
@@ -400,7 +412,7 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
 查过的资料：
 
 - ArcadeDB 手册 26.11.1（docs.arcadedb.com 的 PDF，2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18；
-- 容器里的 ArcadeDB 26.12.1，即 `tools/arcadedb.sh` 启动的镜像 `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` 的 `arcadedb_imports_the_base` 和 `arcadedb_applies_an_upper_layer` 验证（`bash tools/arcadedb-test.sh`）。上面的键顺序和文件名就是这样发现的。第一个测试导入底层、执行 `schema.sql`，检查每种类型的 ID、边按 ID 连到顶点、位置，以及作为列表的 COPY 语句链。第二个测试导入底层、修改/改名/删除文件、生成上层、执行其 `apply.sql`（HTTP API 一次一条，测试逐行发送）并查询：删除的单元和 File 已不存在，新的 PASSES 边和改过的语句都在。`schema.sql` 和 `apply.sql` 的 SQL 在 ArcadeDB 中有效；服务器 HTTP API 一次只执行一条语句，控制台的脚本执行器接受 `BEGIN; ... COMMIT;`。
+- 容器里的 ArcadeDB 26.12.1，即 `tools/arcadedb.sh` 启动的镜像 `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` 的 `arcadedb_imports_the_base` 和 `arcadedb_applies_an_upper_layer` 验证（`bash tools/arcadedb-test.sh`）。上面的键顺序和文件名就是这样发现的，以及导入器能读 gzip（`--compress gzip`、`graph.ndjson.gz`）但不能读 zstd。第一个测试导入底层、执行 `schema.sql`，检查每种类型的 ID、边按 ID 连到顶点、位置，以及作为列表的 COPY 语句链。第二个测试导入底层、修改/改名/删除文件、生成上层、执行其 `apply.sql`（HTTP API 一次一条，测试逐行发送）并查询：删除的单元和 File 已不存在，新的 PASSES 边和改过的语句都在。`schema.sql` 和 `apply.sql` 的 SQL 在 ArcadeDB 中有效；服务器 HTTP API 一次只执行一条语句，控制台的脚本执行器接受 `BEGIN; ... COMMIT;`。
 
 ## 索引工具：完整示例
 
@@ -514,6 +526,49 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 ```
 {"user":"root","result":[{"id":"statement:PAYROLL//#1","text":"MOVE 200 TO WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
 ```
+
+## 压缩与速度
+
+2026-12-21 测量格式 2（ae20cda59 的 `analyze`）对比格式 1（635884b31）。**输出小 55%，峰值内存低 76%；增量运行快 5.6 到 29 倍**，因为只解析变了的单元。完整运行默认慢 31%，原因是单元的 gzip；用 `--units-plain` 时比格式 1 快 16%。
+
+格式 3（711a01ce0）用 gzip 的快速级别（`Compression::fast()`）而不是默认级别写单元。同一机器、同一项目，2026-12-21，各跑两次：
+
+- 完整运行 20.0 s，默认级别为 41.9 s（20.05、20.01 s 对 41.9、40.9 s）；
+- 峰值内存不变（3,083 MB 对 3,087 MB）；
+- `units/` 为 169 MB，默认级别为 118 MB。
+
+下面的表是用格式 2 测的。
+
+项目：构建机上的 `~/proj100`，100 个约 3000 行的程序（Micro Focus，含 EXEC SQL 的 Pro*COBOL，104 个共享 copybook），由 `parse_speed write-corpus` 生成。机器：128 核，246 GB；`-j 32`。每个数是 `/usr/bin/time -v` 运行一次的结果（墙钟时间、最大常驻内存）；大小来自 `du -sb` 和 `stat`，单位 10^6 字节。
+
+完整运行，`analyze --project proj100 -o base -j 32`：
+
+| | 格式 1 | 格式 2（默认） | 变化 | 格式 2，`--compress gzip` | 格式 2，`--units-plain` |
+|---|---:|---:|---:|---:|---:|
+| 墙钟时间 | 29.2 s | 38.1 s | +31% | 64.9 s | 24.5 s |
+| 峰值内存 | 12,571 MB | 3,076 MB | −76% | 3,084 MB | 3,073 MB |
+| 输出总量 | 5,236 MB | 2,383 MB | −55% | 238 MB | 4,527 MB |
+| `units/` | 2,617 MB | 118 MB | −95.5% | 118 MB | 2,262 MB |
+| `units/`，每个程序 | 26.2 MB | 1.18 MB | −95.5% | 1.18 MB | 22.6 MB |
+| `graph.ndjson` | 2,618 MB | 2,262 MB | −13.6% | 118 MB（`.gz`） | 2,262 MB |
+| `manifest.json` | 0.22 MB | 2.36 MB | ×10.8 | 2.36 MB | 2.36 MB |
+
+增量运行，`analyze --base base/manifest.json -o upper -j 32`，底层为同一格式的完整运行：
+
+| 改动 | 解析的单元（1 → 2） | 墙钟时间（1 → 2） | 峰值内存（1 → 2） | 输出（1 → 2） |
+|---|---:|---:|---:|---:|
+| 一个程序（改一行注释） | 100 → 1 | 23.8 s → 2.7 s | 7,357 → 235 MB | 71.2 → 45.3 MB |
+| 一个被 5 个程序 COPY 的 copybook | 100 → 5 | 26.0 s → 4.7 s | 7,376 → 538 MB | 338.4 → 207.1 MB |
+| 无改动 | 100 → 0 | 23.7 s → 0.8 s | 7,184 → 234 MB | 0.22 → 2.36 MB |
+
+差别来自：
+
+- 每个单元分析完就以 gzip 写进自己的文件（`units/<unit>.jsonl.gz`），随即丢掉它的行；`graph.ndjson` 和 `upsert.jsonl` 从单元文件流式写出。格式 1 把所有单元的行一直留在内存里，最后再把每个文件拼成一个字符串写出。
+- 边的 APOC id 是短键，空属性省略（[行格式](#行格式)）：`graph.ndjson` 小 13.6%。
+- `--base` 由清单（`read`）计算键，并复用摘要（`summary`），所以没变的单元不解析。清单因此大了 10.8 倍，100 个程序 2.36 MB。
+- ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能直接读 `graph.ndjson.gz`（试过），不能读 zstd，所以只提供 gzip。
+
+默认完整运行多出的时间是单元按默认级别 gzip 的时间；`--compress gzip` 对图再加一份。上层的 `upsert.jsonl` 和 `apply.sql` 仍是纯文本，因为索引工具逐行读它们。
 
 ## 测试
 

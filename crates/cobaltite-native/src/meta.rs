@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 22;
+pub const VERSION: u32 = 23;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -55,6 +55,9 @@ pub struct Meta {
     /// `"@COUNT:<probe>@"` where each count goes; see `crate::coverage`.
     #[serde(default)]
     pub coverage: Vec<String>,
+    /// With coverage: for each program, how many simple conditions each of its decisions has.
+    #[serde(default)]
+    pub coverage_decisions: Vec<Vec<u32>>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

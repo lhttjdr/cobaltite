@@ -1,0 +1,13 @@
+format = 1
+# What Oracle Database Free gave to lobload.cbl, as answers: the BFILE is the file which
+# tools/oracle-db.sh makes in the container, which holds HELLO; the row has an empty CLOB and BLOB.
+other-sql = { sqlcode = 0 }
+
+[[bfiles]]
+directory = "CBL_LOB_DIR"
+filename = "image.gif"
+content = "HELLO"
+
+[[sql]]
+statement = "SELECT C, B INTO :CL, :BL FROM CBL_LL WHERE K = 1 FOR UPDATE"
+rows = [["", ""]]
