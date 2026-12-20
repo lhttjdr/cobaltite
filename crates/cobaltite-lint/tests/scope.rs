@@ -1,0 +1,26 @@
+//! Tests of the scope rules of the linter (docs/lint.md).
+
+mod common;
+use common::*;
+use cobaltite_lint::*;
+
+/// `lint.scope.implicit-end`: a statement which ANSI X3.23-1985 gives a scope terminator, without it.
+/// A PERFORM of a procedure has none; SQL DELETE is not COBOL DELETE.
+#[test]
+fn implicit_end() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC X.\n01 F.\n   05 R PIC X.\nPROCEDURE DIVISION.\n    PERFORM P1.\n    IF A = 1\n        DISPLAY 'A'\n    END-IF.\n    IF A = 1\n        DISPLAY 'B'.\n    EVALUATE A\n        WHEN 1 DISPLAY 'C'\n    END-EVALUATE.\n    EVALUATE A\n        WHEN 1 DISPLAY 'D'.\n    ADD 1 TO A END-ADD.\n    ADD 1 TO A.\n    PERFORM VARYING A FROM 1 BY 1 UNTIL A > 3\n        DISPLAY A\n    END-PERFORM.\n    PERFORM VARYING A FROM 1 BY 1 UNTIL A > 3\n        DISPLAY A.\n    CALL 'SUB' END-CALL.\n    CALL 'SUB'.\n    READ F END-READ.\n    READ F.\n    STRING 'A' INTO B END-STRING.\n    STRING 'A' INTO B.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    IF A = 1\n        IF A = 2\n            DISPLAY 'Z'\n    END-IF.\n    STOP RUN.\nP1.\n    EXIT.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == IMPLICIT_END).collect::<Vec<_>>();
+    let found = ours(lint(source));
+    let lines: Vec<i32> = found.iter().map(|f| f.0).collect();
+    assert!(found.iter().all(|f| f.2 == Severity::Info), "{found:?}");
+    for line in [14, 19, 22, 26, 29, 31, 33, 35] {
+        assert!(lines.contains(&line), "line {line} not in {lines:?}");
+    }
+    assert!(!lines.contains(&18) && !lines.contains(&16) && !lines.contains(&21) && !lines.contains(&23) && !lines.contains(&10) && !lines.contains(&36), "{lines:?}");
+    assert_eq!(ours(lint_with(source, &[(IMPLICIT_END, "off")])), []);
+    // A comment on the statement turns it off.
+    let quiet = source.replace("    CALL 'SUB'.\n", "    CALL 'SUB'. *> cobaltite-lint: allow lint.scope.implicit-end\n");
+    assert!(!ours(lint(&quiet)).iter().any(|f| f.0 == 28), "{:?}", ours(lint(&quiet)));
+}
+
+

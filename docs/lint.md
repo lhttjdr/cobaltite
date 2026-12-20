@@ -5,7 +5,7 @@ stable rule ID. It runs the analysis of `cobaltite check` first, so the errors o
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 5 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 6 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
@@ -97,11 +97,11 @@ These later rules are done:
 | `lint.size.paragraph` | warning | A paragraph with more lines than `max-lines` | style |
 | `lint.sql.unchecked` | warning | Embedded SQL with no `WHENEVER SQLERROR` in effect which goes to a paragraph, performs one or stops, and with no test of `SQLCODE` or `SQLSTATE` after it which control can reach before the next SQL statement | style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15 |
 | `lint.flow.go-to-out-of-range` | warning | A `GO TO` from inside the range of an active `PERFORM` to outside it | style: which `PERFORM` returns then differs by compiler and setting (HRCDRHCDIR6T, PERFORM-TYPE; docs/compatibility.md) |
+| `lint.copy.replacing-clash` | warning | A name which `COPY ... REPLACING` makes the same as another name of the program | style: two names are the same |
 
 Still candidates:
 
 - `lint.sql.host-length`: a host variable shorter than its column. Needs `[database]` with `connect`.
-- `lint.copy.replacing-clash`: names which `COPY ... REPLACING` makes the same as others.
 
 ## Settings
 
@@ -182,12 +182,51 @@ The text after the comment marker:
 
 ## Where it is
 
-- **Crate:** `crates/cobaltite-lint`. Each rule is a module, with its ID, default, basis and the function
-  which finds it. It walks the model of `cobaltite-semantics`: the `Program`, its flow and data flow, and the
-  tree.
+- **Crate:** `crates/cobaltite-lint`. Each group of rules has a file of its own under `src/rules/` (see
+  [Writing a rule](#writing-a-rule)), with its IDs, defaults, bases and the functions which find them. They
+  walk the model of `cobaltite-semantics`: the `Program`, its flow and data flow, and the tree.
 - **Settings:** a `[lint]` field in the `Config` of `cobaltite-project`.
 - **Command:** `lint` in `apps/cobaltite-cli`, beside `check`.
 - **Later:** the language server shows the findings with their ID as the code of the diagnostic.
+
+## Writing a rule
+
+Each rule lives in the file of its group under `crates/cobaltite-lint/src/rules/`, one author per file:
+
+- `flow.rs`, `scope.rs`, `sql.rs`, `data.rs`, `size.rs`, `style.rs`, `copy.rs`: the rules of their group;
+  `meta.rs` has the IDs of the rules about the linter itself; `mod.rs` calls the group functions, in
+  order. A new group is a new file, with `pub mod <group>;` in `rules/mod.rs`.
+- The table `RULES` and the `RuleOption`s in `crates/cobaltite-lint/src/lib.rs` are the registry. Only the
+  owner of the linter edits it and `rules/mod.rs`: a new rule is registered there with its ID, default
+  severity, `what`, `basis` and options.
+- A rule returns `(ID, node, text)`: the node is where the finding is, its first token the line and the
+  column shown. Severity, `off`, suppression comments and `--rule` are applied by `finding()` in `lib.rs`;
+  a rule does not look at them. Rules on the model skip programs with gaps (`flow.complete`, `gaps`), as
+  the remarks of `check` do.
+
+What to write, in the same change:
+
+- **ID:** `pub const X: &str = "lint.<group>.<name>";` in the group file (lower case, `-` in names; the
+  group is its file), re-exported in `rules/mod.rs`. An ID is never changed nor used again.
+- **Basis:** a manual page (its ID, such as `HRLHLHPDF…`, `HRCDRHCDIR…` or `GUID-…`) and what it says; a
+  standard (for example ANSI X3.23-1985 Appendix C); "measured" with how; or "style" with the reason in a
+  few words. Vendor compilers are never compared (GnuCOBOL with any `-std` is fine). A manual page cited in
+  the docs or in the rule is checked by `cargo test -p cobaltite-rules --test manual_pages`, which needs a
+  test naming it.
+- **Options:** a rule which takes them lists them in `RULES` as `RuleOption` (name, what, default, least
+  value), reads them with `settings.int`/`settings.ints`, and its test covers the defaults and what is
+  refused.
+- **Docs, in the same commit:** a row in the table of [Rules](#rules) in `docs/lint.md`, `docs/zh/lint.md`
+  and `docs/ja/lint.md`: `| `ID` | default | what | basis |`. `the_docs_have_the_rules` compares the
+  default with `RULES`; `every_remark_has_a_rule` checks the form and uniqueness of the IDs. Mention the
+  options in [Settings](#settings).
+- **Tests:** `crates/cobaltite-lint/tests/<group>.rs` with `mod common; use common::*;` (`lint`,
+  `lint_with`, `lint_options`, `lint_in` give line, ID and severity). Test what is found, what is not,
+  and that a comment turns it off; name the basis in the test's comment. End-to-end tests of the CLI
+  (`--project`, `--rule`, `--json`) go in a new file `apps/cobaltite-cli/tests/lint_<group>.rs`: with
+  `--json` a finding has the rule as `id`, `kind` `"lint"`, and a position as `check --json` gives it.
+- **Before committing:** merge `main` first, small batches often; `cargo check --tests` has no warnings;
+  run the tests of `cobaltite-lint` and `cobaltite-cli`; report the sha.
 
 ## Steps
 
@@ -198,4 +237,4 @@ The text after the comment marker:
    which read each file with the settings of the project for it.
 4. Done: the first rules, each with its tests.
 5. Done: JSON output for `lint`, with the document of `check --json` and `"command": "lint"` (docs/json.md).
-6. The later rules. Done: `lint.style.magic-number`, `lint.size.nesting`, `lint.size.paragraph`, `lint.sql.unchecked`, `lint.flow.go-to-out-of-range`.
+6. The later rules. Done: `lint.style.magic-number`, `lint.size.nesting`, `lint.size.paragraph`, `lint.sql.unchecked`, `lint.flow.go-to-out-of-range`, `lint.copy.replacing-clash`.

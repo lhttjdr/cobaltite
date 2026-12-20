@@ -194,3 +194,30 @@ fn options_of_the_project() {
     }
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// Names which COPY ... REPLACING makes the same as others (docs/lint.md, Later rules): the
+/// partial word :P: is replaced in :P:-A, so WS-A is defined in the program and in the copybook.
+#[test]
+fn copy_replacing_clash() {
+    let folder = folder("replacing");
+    let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 WS-A PIC X.\n           COPY CPY REPLACING ==:P:== BY ==WS==.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    let copy = "       01 :P:-REC.\n          05 :P:-A PIC X.\n";
+    std::fs::write(folder.join("M.cbl"), main).unwrap();
+    std::fs::write(folder.join("CPY.cpy"), copy).unwrap();
+    let run = |main: &str| {
+        std::fs::write(folder.join("M.cbl"), main).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--preprocess", "-I", ".", "M.cbl"]).output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+    };
+    let (text, errors, code) = run(main);
+    assert_eq!(errors, "", "{text}");
+    let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.copy.replacing-clash]")).collect();
+    assert_eq!(ours.len(), 1, "{text}");
+    assert!(ours[0].contains(": warning: WS-A is defined more than once after COPY ... REPLACING"), "{text}");
+    assert_eq!(code, Some(1), "{text}");
+    // Another replacement: no name is the same.
+    let (text, errors, _) = run(&main.replace("BY ==WS==", "BY ==XX=="));
+    assert_eq!(errors, "", "{text}");
+    assert!(!text.contains("replacing-clash"), "{text}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
