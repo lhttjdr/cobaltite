@@ -464,3 +464,28 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - RAISE で起こし処理されなかった DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle は `... number of rows (1)` を行番号なしに返しました。
   - Oracle のエラーでないコードの SQLERRM（` 99999: non-ORACLE exception `）、2048 バイトを超える RAISE_APPLICATION_ERROR のメッセージ、代入の値以外の式の中の例外。
 - **リリース 23 の文面** は 26 と同じです。26ai の Error Help のページ（reference/oracle/database-error-help）には 26ai、21c、19c があり、23ai のものはありません。
+
+## PL/SQL：Oracle Database Free 23.26 での DBMS_OUTPUT
+
+インタプリタは PL/SQL Packages and Types Reference 23（"PTR"）の DBMS_OUTPUT の章に従う。章に記述がないところや章と異なるところは、Oracle AI Database 26ai Free 23.26.4 での実測（2026-12-20）に従う。ケースは crates/cobaltite-plsql/tests/cases/dbms_output.toml、ブロックをまたいで保たれる状態は tests/sessions.rs にある。
+
+- **バッファはセッションのもの。** `[database] plsql = "interpreter"` の接続ごとに一つあり、新しい接続では新しいものから始まる。
+  - 新しいセッションでは無効：ENABLE を呼んでいなければ、PUT_LINE の後の GET_LINE は状態 1 を返す（SET SERVEROUTPUT なしの SQL*Plus で実測）。
+  - あるブロックが入れたものは後のブロックで取れる。DISABLE は後のブロックにも効く。
+- **Oracle が章と異なるところ。**
+  - PUT と PUT_LINE のパラメータ名は `ITEM` ではなく `A`：`PUT_LINE(a => 'x')` は実行でき、`PUT_LINE(item => 'x')` は PLS-00306。名前付き引数は拒否する。
+  - "DBMS_OUTPUT Rules and Limits" は最大バッファを無制限とするが、ENABLE(2000000) の上限は 1000000 で、ENABLE の Usage Notes のとおり。
+- **章に記述がないところ。**
+  - ENABLE はより小さい値を 2000 とし、テキストも受け付ける（`ENABLE('3000')`）。二度目の ENABLE は既存の行を残す。
+  - 上限に数えるのはテキストのバイトだけで、行末は数えない：ENABLE(2000) で 1 文字の PUT 2000 回、または 9 文字の PUT_LINE 222 回が入る。
+  - どの GET_LINE の後でも（何も取れなかったものでも）、次の PUT、PUT_LINE、NEW_LINE は取られていない行と PUT が始めた行を捨てる。
+  - NULL や '' の PUT_LINE は空の行になり、GET_LINE は NULL と状態 0 を返す。
+  - 無効のとき GET_LINE は NULL と 1 を返す。
+  - 数値、日付、間隔はそれぞれのデフォルト書式でテキストになる。
+  - NUMBER 変数への GET_LINE は行を変換する（`' 12 '` は 12、'x' は呼出しの行で ORA-06502）。
+- **コンパイル時のエラー**（いずれも呼出しの位置に "Statement ignored"）：
+  - 引数の個数が違うか BOOLEAN があると、名前の位置に PLS-00306。
+  - GET_LINE の OUT パラメータにリテラルを渡すと、各リテラルの位置に PLS-00363、"Statement ignored" はすべての後に一度だけ。
+  - パッケージにない名前は PLS-00302、パッケージ名だけは PLS-00221、プロシージャを関数として呼ぶと最後の名前で PLS-00222。
+  - 変数を関数として呼んでも PLS-00222。変数が同名の関数を隠すため。
+- **未実装で拒否するもの：** GET_LINES（配列がコレクションのため）。パッケージの中で発生するエラー（ORU-10027 buffer overflow、ORU-10028 line length overflow、変数より長い行の ORA-06502）。これらの ORA-06512 の行は SYS.DBMS_OUTPUT のもの。
