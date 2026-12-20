@@ -3565,9 +3565,10 @@ hiding def comparand =
     | jsonMergepatch
     | jsonScalar
     | jsonConstructor
-    | scalarFunctionCall [analyticSuffix]
     | pseudocolumn
+    # columnReference before scalarFunctionCall: U.K (+) of an outer join is no call of a function U.K.
     | columnReference
+    | scalarFunctionCall [analyticSuffix]
     )
 end
 
