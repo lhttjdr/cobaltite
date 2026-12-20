@@ -17,19 +17,6 @@ error; what is open:
   programs in the files, so they were not among the sources tried: 120 complete programs there were
   (95 Micro Focus free, 7 Micro Focus fixed, 18 GnuCOBOL), all of which parsed and were analyzed.
 
-## Formatter validation (2026-12-20)
-
-Found by formatting non-NIST code; results in [formatter.md](formatter.md), "Validation on MF and
-Pro*COBOL code".
-
-- Parser gaps in Pro*COBOL SQL: these samples of `apps/cobaltite-cli/tests/oracle` are refused as not
-  understood: `at.cbl` (`SET NLS_DATE_FORMAT = 'YYYY'`), `commit.cbl` (`FORCE '1.2.3'`),
-  `datetime.cbl` (`VALUES (DATE ..., TIMESTAMP ...)`), `loop.cbl` (`CBL_SEQ`), `rowid.cbl`
-  (`ORGANIZATION INDEX`), `subquery.cbl` (`WITH READ ONLY`, `DIMENSION BY ... MEASURES ... RULES`),
-  `vardate.cbl` (`B` at 57:56 and 60:60).
-- A copybook whose paragraph name is a placeholder (`:TAG:-SQL-ERROR-00.`, as the `ERRnn.cpy` which
-  `write-corpus` writes) does not parse alone; `format` refuses it as not parsed.
-
 ## AI loop rehearsal (2026-12-20)
 
 Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). The

@@ -4099,7 +4099,12 @@ end
 def sentence =
     ( .
     | compilerStatement
-    | placeholder
+    # A placeholder which is the start of a word, as :TAG:-NAME, is part of that word (cobolWord),
+    # not text which stands for whole statements: the COPY statement says that a part of a name is
+    # enclosed in colons to be replaced (partial word replacement, HRLHLHCOMP02 of Visual COBOL
+    # 11.0, "The COPY Statement"). So a paragraph :TAG:-SQL-ERROR-00. is a paragraph with a
+    # placeholder in its name.
+    | placeholder (%not '-')
     | statement ([statementConnector] statement | compilerStatement | continuationOfStatement)*
       ( .
       | missingPeriodBeforeTheEnd
