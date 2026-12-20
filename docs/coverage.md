@@ -116,8 +116,11 @@ the same file as `run --coverage` writes.
   lines have instructions and none was covered.
 - A statement whose own place has Java code is executed as that place is.
 - Probes in one block of the IR are executed together, and so are those of a block which goes on to one
-  which only it goes to. Such a group is executed if one of its places, which is in no other group, is;
-  it is not if control only comes to it from groups which were not executed.
+  which only it goes to. Such a group is executed if one of its places, which is in no other group, is,
+  or if a statement counted only in it was executed; it is not if control only comes to it from groups
+  which were not executed, or if a statement counted in it was not.
+- A procedure whose group is still not known, as one which begins with `PERFORM VARYING`, whose first
+  block only sets its variable, was entered if a statement of it was executed.
 - JaCoCo tells whether, not how often: each count is 1 or 0. What none of these tells is left out: a
   statement without Java code, as a `CONTINUE` or the `STOP RUN` at the end of a method, and an edge
   such as the `false` of an `IF` without `ELSE`, after a test which was executed. Conditions (C2) and

@@ -157,23 +157,61 @@ pub fn probes(p: &Program, file: &str, covered: &Covered) -> Vec<Option<u64>> {
             places.entry(place(at)).or_default().insert(group[b]);
         }
     }
-    // Whether each group was executed, if that is known: by the places which are only in it.
-    let mut state: HashMap<usize, Option<u64>> = HashMap::new();
-    for (at, groups) in &places {
-        let [g] = groups.iter().copied().collect::<Vec<_>>()[..] else { continue };
-        let this = if covered.covered.contains(at) {
+    // Whether a place was executed: 1 if JaCoCo covered an instruction on one of its lines, 0 if
+    // it has lines with instructions and none was covered, and `None` if it has no line of Java.
+    let observed = |at: &str| {
+        if covered.covered.contains(at) {
             Some(1)
         } else if covered.seen.contains(at) {
             Some(0)
         } else {
             None
-        };
+        }
+    };
+    let join = |a: Option<u64>, b: Option<u64>| match (a, b) {
+        (Some(1), _) | (_, Some(1)) => Some(1),
+        (Some(0), _) | (_, Some(0)) => Some(0),
+        _ => None,
+    };
+    // Whether each group was executed, if that is known: by the places which are only in it.
+    let mut state: HashMap<usize, Option<u64>> = HashMap::new();
+    for (at, groups) in &places {
+        let [g] = groups.iter().copied().collect::<Vec<_>>()[..] else { continue };
+        let this = observed(at);
         let s = state.entry(g).or_insert(None);
-        *s = match (*s, this) {
-            (Some(1), _) | (_, Some(1)) => Some(1),
-            (Some(0), _) | (_, Some(0)) => Some(0),
+        *s = join(*s, this);
+    }
+    // A statement whose own place has Java code: executed if an instruction of it was. Its
+    // counting, in each block which has it, was executed as the block was: the group of the block
+    // was not if it was not, and was if it was the only group which counts it.
+    let own: Vec<Option<u64>> = p
+        .probes
+        .iter()
+        .map(|probe| match probe {
+            Probe::Statement(s) => observed(&place(&p.statements[*s].position)),
+            _ => None,
+        })
+        .collect();
+    let mut counted_in: HashMap<usize, HashSet<usize>> = HashMap::new();
+    for (b, block) in p.blocks.iter().enumerate() {
+        for (o, _) in &block.operations {
+            if let Operation::Count(k) = o {
+                counted_in.entry(*k).or_default().insert(group[b]);
+            }
+        }
+    }
+    for (k, groups) in &counted_in {
+        let this = match own.get(*k).copied().flatten() {
+            Some(0) => Some(0),
+            Some(1) if groups.len() == 1 => Some(1),
             _ => None,
         };
+        if let Some(this) = this {
+            for &g in groups {
+                let s = state.entry(g).or_insert(None);
+                *s = join(*s, Some(this));
+            }
+        }
     }
     // A group which control only comes to from others, none of which was executed, was not either.
     let is_followed = !p.blocks.iter().any(|b| matches!(b.end, End::StopSort { .. } | End::Declare { .. }));
@@ -212,23 +250,26 @@ pub fn probes(p: &Program, file: &str, covered: &Covered) -> Vec<Option<u64>> {
             });
         }
     }
-    // A statement whose own place has Java code: executed if an instruction of it was. Its place
-    // can be in several groups, as that of an EVALUATE in each of its tests.
+    // A statement's place can be in several groups, as that of an EVALUATE in each of its tests:
+    // the statement was executed if an instruction of it was, wherever it was counted.
     for (k, probe) in p.probes.iter().enumerate() {
-        let Probe::Statement(s) = probe else { continue };
-        let at = place(&p.statements[*s].position);
-        let own = if covered.covered.contains(&at) {
-            Some(1)
-        } else if covered.seen.contains(&at) {
-            Some(0)
-        } else {
-            None
-        };
-        out[k] = Some(match (out[k].flatten(), own) {
-            (Some(1), _) | (_, Some(1)) => Some(1),
-            (Some(0), _) | (_, Some(0)) => Some(0),
-            _ => None,
+        if matches!(probe, Probe::Statement(_)) {
+            out[k] = Some(join(out[k].flatten(), own[k]));
+        }
+    }
+    // A procedure whose group has no place of its own, as one which begins with PERFORM VARYING,
+    // whose first block only sets its variable: it was entered if a statement of it was executed.
+    for (k, probe) in p.probes.iter().enumerate() {
+        let Probe::Procedure(i) = probe else { continue };
+        if out[k].flatten().is_some() {
+            continue;
+        }
+        let executed = p.statements.iter().enumerate().any(|(s, statement)| {
+            statement.procedure == Some(*i) && p.probes.iter().position(|q| *q == Probe::Statement(s)).and_then(|q| own[q]) == Some(1)
         });
+        if executed {
+            out[k] = Some(Some(1));
+        }
     }
     out.into_iter().map(Option::flatten).collect()
 }
