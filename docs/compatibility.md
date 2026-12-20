@@ -721,7 +721,10 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
   and COPY (reading the file takes less than 1 ms), 0.15 s the semantic model, and the checks with the units
   of the calls 0.0004 s (100 files, `check --jobs 1`). Of the 0.39 s of parsing, 0.054 s is reading the
   tokens from the source (preprocessing, COPY and REPLACING, the tokens), and 0.33 s matching the grammar
-  and building the trees.
+  and building the trees. The 0.15 s of the semantic model is two passes of the same analysis, the second
+  without the rules which are only assumed, to mark what depends on them: about 0.074 s each. In a pass:
+  the model 0.020 s, resolving references 0.017 s, the uses of data items 0.015 s, the flow 0.008 s, the
+  types 0.004 s, and each of the other steps under 0.003 s.
 - The grammars are built once (0.4 s, about 80 MB) and shared by all threads. Each parse makes its own
   `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
   with `Arc` there, 32 threads took 52 s instead of 19 s.
