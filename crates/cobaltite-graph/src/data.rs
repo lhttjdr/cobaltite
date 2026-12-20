@@ -122,6 +122,7 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
         if let Some(r) = item.redefines {
             props.insert("redefines".into(), json!(ids[r]));
         }
+        layout(&mut props, item);
         g.node("DataItem", &ids[i], props);
         // Level 66 belongs to its record, which qualifies it, but is no part of it.
         match item.parent.filter(|_| item.level != 66) {
@@ -145,6 +146,30 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
                     g.edge("OVERLAPS", ("DataItem", &ids[i]), ("DataItem", &ids[x]), places.unit());
                 }
             }
+        }
+    }
+}
+
+/// Where an item is in its record, as `cobaltite layout` shows it (`Program::items`, its layout):
+/// `offset` from the start of the level 01 or 77 item, of the first occurrence in a table, and
+/// `length`, the bytes of one occurrence. `offset_varies` is the `~` of `layout`: an OCCURS
+/// DEPENDING ON before the item moves it, and the offset is that for the most occurrences.
+/// `assumed` has `layout` for its `!`: rules which are only assumed decide it. Where it cannot be
+/// told, its `?`, `unknown` has `layout`.
+fn layout(props: &mut serde_json::Map<String, serde_json::Value>, item: &cobaltite_semantics::DataItem) {
+    match item.layout {
+        Some(l) => {
+            props.insert("offset".into(), json!(l.offset));
+            props.insert("length".into(), json!(l.size));
+            if l.moves {
+                props.insert("offset_varies".into(), json!(true));
+            }
+            if l.assumed {
+                props.insert("assumed".into(), json!(["layout"]));
+            }
+        }
+        None => {
+            props.insert("unknown".into(), json!(["layout"]));
         }
     }
 }
