@@ -710,6 +710,129 @@ fn euc_jp_sample_with_dbcs() {
     assert_eq!(format_bytes(&parser, None, &out, Some("EUC-JP"), true), Ok(out.clone()));
 }
 
+/// An EXEC block has its own rules: the EXEC line at the statement's column, the lines between
+/// moved as a whole, END-EXEC alone aligned with EXEC, and nothing inside changed.
+#[test]
+fn exec_block_layout() {
+    let input = [
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. EX.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 W PIC X(4).", ""),
+        at(600, 8, "PROCEDURE DIVISION.", ""),
+        at(700, 12, "IF W = \"1\" THEN", ""),
+        at(800, 16, "EXEC SQL", ""),
+        at(900, 20, "SELECT  A ,B", ""),
+        at(1000, 20, "INTO :W", ""),
+        at(1100, 20, "FROM T", ""),
+        at(1200, 24, "END-EXEC", ""),
+        at(1300, 12, "END-IF.", ""),
+        at(1400, 12, "STOP RUN.", ""),
+    ]
+    .concat();
+    let expected = [
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. EX.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 W PIC X(4).", ""),
+        at(600, 8, "PROCEDURE DIVISION.", ""),
+        at(700, 12, "IF W = \"1\" THEN", ""),
+        at(800, 15, "EXEC SQL", ""),
+        at(900, 19, "SELECT  A ,B", ""),
+        at(1000, 19, "INTO :W", ""),
+        at(1100, 19, "FROM T", ""),
+        at(1200, 15, "END-EXEC", ""),
+        at(1300, 12, "END-IF.", ""),
+        at(1400, 12, "STOP RUN.", ""),
+    ]
+    .concat();
+    let got = format_text(&fixed(), None, &input).unwrap();
+    assert_eq!(got, expected);
+    assert_eq!(format_text(&fixed(), None, &got).as_deref(), Ok(got.as_str()));
+
+    // A block on one line stays on one line, at the statement's column; --case does not change
+    // what is inside it.
+    let input = [
+        at(100, 8, "identification division.", ""),
+        at(200, 8, "program-id. EX.", ""),
+        at(300, 8, "procedure division.", ""),
+        at(400, 8, "exec   cics  send text from(W)  end-exec.", ""),
+        at(500, 12, "stop run.", ""),
+    ]
+    .concat();
+    let upper = Style { case: LetterCase::Upper, ..Style::default() };
+    let got = format_text_with(&fixed(), None, &input, &upper).unwrap();
+    let expected = [
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. EX.", ""),
+        at(300, 8, "PROCEDURE DIVISION.", ""),
+        at(400, 12, "exec   cics  send text from(W)  end-exec.", ""),
+        at(500, 12, "STOP RUN.", ""),
+    ]
+    .concat();
+    assert_eq!(got, expected);
+}
+
+/// In fixed format, a block which cannot move without passing column 72 stays at its columns.
+#[test]
+fn exec_block_kept_when_it_would_not_fit() {
+    let long = format!("SELECT '{}' FROM T", "a".repeat(46));
+    let input = [
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. EX.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 W PIC X(4).", ""),
+        at(600, 8, "PROCEDURE DIVISION.", ""),
+        at(700, 8, "EXEC SQL", ""),
+        at(800, 8, &long, ""),
+        at(900, 8, "END-EXEC.", ""),
+        at(1000, 12, "STOP RUN.", ""),
+    ]
+    .concat();
+    let got = format_text(&fixed(), None, &input).unwrap();
+    assert_eq!(got, input);
+}
+
+/// EXEC blocks in free format move with the nesting too.
+#[test]
+fn exec_block_in_free_format() {
+    let parser = parser(ParserConfig { format: SourceFormat::FREE, ..ParserConfig::default() });
+    let input = [
+        "identification division.\r\n",
+        "program-id. EX.\r\n",
+        "procedure division.\r\n",
+        "if W = \"1\" then\r\n",
+        "        exec sql\r\n",
+        "            select a\r\n",
+        "            into :w\r\n",
+        "            from t\r\n",
+        "          end-exec\r\n",
+        "end-if.\r\n",
+        "stop run.\r\n",
+    ]
+    .concat();
+    let expected = [
+        "identification division.\r\n",
+        "program-id. EX.\r\n",
+        "procedure division.\r\n",
+        "if W = \"1\" then\r\n",
+        "   exec sql\r\n",
+        "       select a\r\n",
+        "       into :w\r\n",
+        "       from t\r\n",
+        "   end-exec\r\n",
+        "end-if.\r\n",
+        "stop run.\r\n",
+    ]
+    .concat();
+    let got = format_text(&parser, None, &input).unwrap();
+    assert_eq!(got, expected);
+    assert_eq!(format_text(&parser, None, &got).as_deref(), Ok(got.as_str()));
+}
+
 /// VARIABLE format has no right margin: a line is not broken, however long.
 #[test]
 fn variable_format_has_no_right_margin() {
@@ -739,7 +862,6 @@ fn kept_lines() {
         at(400, 8, "WORKING-STORAGE SECTION.", "FMT"),
         at(500, 8, "01 A PIC X(6).", "FMT"),
         at(600, 8, "PROCEDURE DIVISION.", "FMT"),
-        "000700           EXEC   SQL   SELECT 1 INTO :A FROM DUAL   END-EXEC.\r\n".to_string(),
         "000800           COPY   MYCOPY   REPLACING  ==A  B==  BY  ==C==.\r\n".to_string(),
         "000900           REPLACE  ==X  Y==  BY  ==Z==.\r\n".to_string(),
         at(1000, 8, ">>SOURCE FORMAT IS FIXED", "FMT"),

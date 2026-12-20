@@ -1,9 +1,5 @@
 # To do
 
-## Formatter
-
-`cobaltite format`, as designed in [formatter.md](formatter.md): step 8 is open (the layout of EXEC blocks).
-
 ## Find dynamic SQL by executing the program
 
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
