@@ -21,7 +21,7 @@ pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 3;
+pub const FORMAT: u32 = 5;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -39,7 +39,7 @@ pub struct Graph {
 }
 
 /// A short key for the APOC id of an edge, from our id: 64 bits of FNV-1a as hex.
-fn edge_key(id: &str) -> String {
+pub fn edge_key(id: &str) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
     for b in id.as_bytes() {
         h ^= u64::from(*b);
