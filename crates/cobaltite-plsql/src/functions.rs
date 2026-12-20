@@ -9,6 +9,7 @@
 //! A child of `run`, whose evaluator, compiler and errors it uses.
 
 use super::*;
+use crate::datetime::{days_from_civil, days_in_month, DateTime};
 
 /// The functions of this module, with the least and the most number of their arguments (`None`: any
 /// number from the least). SQLCODE and SQLERRM are of the exceptions, MOD and TO_CHAR, TO_NUMBER,
@@ -43,6 +44,10 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
     ("ROUND", 1, Some(2)),
     ("TRUNC", 1, Some(2)),
     ("POWER", 2, Some(2)),
+    ("ADD_MONTHS", 2, Some(2)),
+    ("LAST_DAY", 1, Some(1)),
+    ("MONTHS_BETWEEN", 2, Some(2)),
+    ("NEXT_DAY", 2, Some(2)),
 ];
 
 /// The most bytes of a VARCHAR2 of PL/SQL (LR 23, ch. 4, "VARCHAR2 Data Type"; measured: LPAD('a',
@@ -68,9 +73,10 @@ pub(super) fn is_function(m: &Machine, name: &[Name]) -> bool {
 pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<Family> {
     let (f, ..) = function(m, name)?;
     match *f {
-        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" => Some(Family::Number),
-        // ROUND and TRUNC of a datetime are not of this module yet; of a number they are a number.
-        "ROUND" | "TRUNC" => family_of(m, arguments.first()?).filter(|f| *f == Family::Number),
+        "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "MONTHS_BETWEEN" => Some(Family::Number),
+        "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" => Some(Family::Datetime),
+        // ROUND and TRUNC of a date are a DATE, of a number a number.
+        "ROUND" | "TRUNC" => family_of(m, arguments.first()?).filter(|f| matches!(f, Family::Number | Family::Datetime)),
         "NVL" | "COALESCE" | "NULLIF" => arguments.iter().find_map(|a| family_of(m, a)),
         "GREATEST" | "LEAST" => family_of(m, arguments.first()?),
         "NVL2" => arguments.get(1).and_then(|a| family_of(m, a)).or_else(|| arguments.get(2).and_then(|a| family_of(m, a))),
@@ -84,8 +90,21 @@ pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<F
 pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<String> {
     let (f, least, most) = function(m, name)?;
     let count = arguments.len() < *least || most.is_some_and(|most| arguments.len() > most);
-    let boolean = arguments.iter().any(|a| family_of(m, a) == Some(Family::Boolean));
-    (count || boolean).then(|| format!("wrong number or types of arguments in call to '{f}'"))
+    let typed = arguments.iter().enumerate().any(|(i, a)| family_of(m, a).is_some_and(|family| !takes(f, i, family)));
+    (count || typed).then(|| format!("wrong number or types of arguments in call to '{f}'"))
+}
+
+/// Whether an argument of a function takes a value of a family. A date is a DATE, a TIMESTAMP or a
+/// text, and a number a number or a text (measured: ADD_MONTHS(1, 1), ADD_MONTHS(SYSDATE, SYSDATE),
+/// ADD_MONTHS(SYSDATE, INTERVAL '1' DAY), LAST_DAY(1), MONTHS_BETWEEN(SYSDATE, 1) and NEXT_DAY(1,
+/// 'MON') are PLS-00306); the others take any but BOOLEAN, which they convert to text where they
+/// run (measured: NEXT_DAY(SYSDATE, SYSDATE) is ORA-01846, ROUND(SYSDATE, SYSDATE) ORA-01821).
+fn takes(f: &str, i: usize, family: Family) -> bool {
+    match (f, i) {
+        ("ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY", 0) | ("MONTHS_BETWEEN", _) => matches!(family, Family::Datetime | Family::Text),
+        ("ADD_MONTHS", _) => matches!(family, Family::Number | Family::Text),
+        _ => family != Family::Boolean,
+    }
 }
 
 impl Machine<'_> {
@@ -129,7 +148,17 @@ impl Machine<'_> {
                 Ok(if compare(Binary::Equal, &v[0], &v[1], at)? == Value::Boolean(true) { Value::Null } else { v[0].clone() })
             }
             "GREATEST" | "LEAST" => self.extreme(f == "GREATEST", v, at),
+            // Of a date, a NULL format is an error (measured: ORA-01899).
+            "ROUND" | "TRUNC" if matches!(v[0], Value::Date(_) | Value::Timestamp(_)) => date_rounded(f == "ROUND", &v[0], v.get(1), at),
             _ if v.iter().any(Value::is_null_like) && !matches!(f, "REPLACE" | "CONCAT") => Ok(Value::Null),
+            "ADD_MONTHS" => add_months(date(&v[0], at)?, &number(&v[1], at)?, at),
+            "LAST_DAY" => {
+                let d = date(&v[0], at)?;
+                let (y, m, _) = d.ymd();
+                in_range(DateTime::new(y, m, days_in_month(y, m), d.nanos))
+            }
+            "MONTHS_BETWEEN" => months_between(date(&v[0], at)?, date(&v[1], at)?),
+            "NEXT_DAY" => next_day(date(&v[0], at)?, &text(&v[1], at)?, at),
             "UPPER" => text_result(ascii(&text(&v[0], at)?)?.to_ascii_uppercase(), at),
             "LOWER" => text_result(ascii(&text(&v[0], at)?)?.to_ascii_lowercase(), at),
             "INITCAP" => text_result(initcap(&ascii(&text(&v[0], at)?)?), at),
@@ -246,9 +275,6 @@ impl Machine<'_> {
                 }))
             }
             "ROUND" | "TRUNC" => {
-                if matches!(v[0], Value::Date(_) | Value::Timestamp(_)) {
-                    return Err(not_yet(&format!("{f} of a date")));
-                }
                 let n = number(&v[0], at)?;
                 let scale = v.get(1).map(|x| integer(x, at)).transpose()?.unwrap_or(0) as i32;
                 Ok(Value::Number(if f == "ROUND" { n.round_scale(scale) } else { truncated(&n, scale, at)? }))
@@ -443,4 +469,247 @@ fn ceil_or_floor(n: &Number, up: bool, at: Pos) -> Done<Number> {
     } else {
         Ok(t)
     }
+}
+
+// The functions of dates (SQL Language Reference 23, ch. 7), measured on Oracle Database Free
+// 23.26 where the pages are silent (docs/evidence.md, "PL/SQL: functions of SQL in expressions").
+
+const SECONDS_PER_DAY: i64 = 86_400;
+
+/// A value as a DATE: a TIMESTAMP without the fraction of its second, a text by the default format
+/// (measured: ADD_MONTHS of a TIMESTAMP is a DATE, and ROUND(TIMESTAMP '... 11:59:59.6') is that
+/// day, the fraction not counted).
+fn date(v: &Value, at: Pos) -> Done<DateTime> {
+    match fitted(v.clone(), &Type::Date, false, at)? {
+        Value::Date(d) => Ok(d),
+        _ => Err(not_yet("this value as a date")),
+    }
+}
+
+/// A date which a function gives, from the year 1 to 9999. Oracle gives others without an error,
+/// which fail only where they are shown (measured: ADD_MONTHS(DATE '9999-12-01', 1) and
+/// ROUND(DATE '9999-12-31', 'YYYY') are ORA-01801 in TO_CHAR); refused.
+fn out_of_range() -> Stop {
+    not_yet("a date after 9999 or before the year 1, which Oracle gives without an error")
+}
+
+fn in_range(d: DateTime) -> Done<Value> {
+    let (y, ..) = d.ymd();
+    if !(1..=9999).contains(&y) {
+        return Err(out_of_range());
+    }
+    Ok(Value::Date(d))
+}
+
+/// A date from 1583, after the change of calendar, which ROUND, TRUNC and NEXT_DAY are checked for
+/// (measured: before it, TRUNC(DATE '0001-01-01', 'IW') is 0001-12-27).
+fn gregorian(d: DateTime, f: &str) -> Done<DateTime> {
+    if d.ymd().0 < 1583 {
+        return Err(not_yet(&format!("{f} of a date before 1583, which is in the Julian calendar")));
+    }
+    Ok(d)
+}
+
+fn number_of(i: i64) -> Number {
+    Number::parse(&i.to_string()).unwrap_or(Number::ZERO)
+}
+
+/// ADD_MONTHS: the integer of n months later, with the time; the last day of a month, or a day
+/// which the month has not, gives the last day of that month (SQL Language Reference 23,
+/// ADD_MONTHS; measured: ADD_MONTHS(DATE '2020-02-29', 1) is 2020-03-31, n 1.9 is 1, -1.9 -1).
+fn add_months(d: DateTime, n: &Number, at: Pos) -> Done<Value> {
+    let n = truncated(n, 0, at)?.as_integer().ok_or_else(|| not_yet("ADD_MONTHS of so many months"))?;
+    let (y, m, day) = d.ymd();
+    let total = (y * 12 + i64::from(m) - 1).checked_add(n).ok_or_else(|| not_yet("ADD_MONTHS of so many months"))?;
+    let (ny, nm) = (total.div_euclid(12), (total.rem_euclid(12) + 1) as u32);
+    if !(1..=9999).contains(&ny) {
+        return Err(out_of_range());
+    }
+    let last = days_in_month(ny, nm);
+    let nd = if day == days_in_month(y, m) || day > last { last } else { day };
+    // 1582-10-05 to 1582-10-14 are no days (measured: DATE '1582-10-10' is 1582-10-15).
+    if (ny, nm) == (1582, 10) && (5..=14).contains(&nd) {
+        return Err(not_yet("ADD_MONTHS to a day of 1582-10-05 to 1582-10-14, which the change of calendar left out"));
+    }
+    in_range(DateTime::new(ny, nm, nd, d.nanos))
+}
+
+/// MONTHS_BETWEEN: whole months if the days of the month are the same or both are the last ones;
+/// else the rest in months of 31 days, with the time (SQL Language Reference 23, MONTHS_BETWEEN;
+/// measured: 2020-03-15 and 2020-02-01 are 1.4516129032258064516129032258064516129).
+fn months_between(a: DateTime, b: DateTime) -> Done<Value> {
+    let ((y1, m1, d1), (y2, m2, d2)) = (a.ymd(), b.ymd());
+    let months = (y1 - y2) * 12 + i64::from(m1) - i64::from(m2);
+    if d1 == d2 || (d1 == days_in_month(y1, m1) && d2 == days_in_month(y2, m2)) {
+        return Ok(Value::Number(number_of(months)));
+    }
+    let seconds = |d: &DateTime| d.nanos / 1_000_000_000;
+    let total = (months * 31 + i64::from(d1) - i64::from(d2)) * SECONDS_PER_DAY + seconds(&a) - seconds(&b);
+    let n = number_of(total).div(&number_of(31 * SECONDS_PER_DAY)).map_err(|_| not_yet("MONTHS_BETWEEN of these dates"))?;
+    Ok(Value::Number(n))
+}
+
+/// NEXT_DAY: the first day after the date which is the day of the week, with its time. The day is
+/// a name of NLS_DATE_LANGUAGE AMERICAN, the default; its first three letters are enough, in any
+/// case, and what follows them is not read (SQL Language Reference 23, NEXT_DAY; measured: 'fri',
+/// 'FRIX', 'THURSDAYS' are taken, 'FR' and ' FRI' ORA-01846).
+fn next_day(d: DateTime, day: &str, at: Pos) -> Done<Value> {
+    let d = gregorian(d, "NEXT_DAY")?;
+    const DAYS: [&str; 7] = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    let day = ascii(day)?.to_ascii_uppercase();
+    let target = DAYS.iter().position(|a| day.starts_with(a)).ok_or_else(|| raised(1846, "ORA-01846: not a valid day of the week", at))?;
+    let ahead = (target as i64 - i64::from(d.weekday()) + 6).rem_euclid(7) + 1;
+    in_range(DateTime { days: d.days + ahead, nanos: d.nanos })
+}
+
+/// What ROUND and TRUNC of a date go to, by the format (SQL Language Reference 23, "ROUND and TRUNC
+/// Date Functions", Table 7-19).
+#[derive(Clone, Copy)]
+enum Unit {
+    Century,
+    Year,
+    IsoYear,
+    Quarter,
+    Month,
+    /// WW: weeks from the first day of the year.
+    YearWeek,
+    /// IW: weeks from Monday.
+    IsoWeek,
+    /// W: weeks from the first day of the month.
+    MonthWeek,
+    Day,
+    /// DAY, DY and D: weeks from the first day of the week of NLS_TERRITORY AMERICA, the default,
+    /// Sunday (measured).
+    Week,
+    Hour,
+    Minute,
+}
+
+fn unit(format: &str) -> Option<Unit> {
+    Some(match format {
+        "CC" | "SCC" => Unit::Century,
+        "SYYYY" | "YYYY" | "YEAR" | "SYEAR" | "YYY" | "YY" | "Y" => Unit::Year,
+        "IYYY" | "IYY" | "IY" | "I" => Unit::IsoYear,
+        "Q" => Unit::Quarter,
+        "MONTH" | "MON" | "MM" | "RM" => Unit::Month,
+        "WW" => Unit::YearWeek,
+        "IW" => Unit::IsoWeek,
+        "W" => Unit::MonthWeek,
+        "DDD" | "DD" | "J" => Unit::Day,
+        "DAY" | "DY" | "D" => Unit::Week,
+        "HH" | "HH12" | "HH24" => Unit::Hour,
+        "MI" => Unit::Minute,
+        _ => return None,
+    })
+}
+
+/// The first day of a month, which may be the 13th of a year.
+fn first_of(y: i64, m: u32) -> i64 {
+    if m > 12 {
+        days_from_civil(y + 1, m - 12, 1)
+    } else {
+        days_from_civil(y, m, 1)
+    }
+}
+
+/// The first day of an ISO year: the Monday of the week of 4 January.
+fn iso_start(y: i64) -> i64 {
+    let jan4 = days_from_civil(y, 1, 4);
+    jan4 - i64::from((DateTime { days: jan4, nanos: 0 }.weekday() + 6) % 7)
+}
+
+/// ROUND and TRUNC of a date. The format is read in any case; with spaces after it, it is
+/// ORA-01898, and NULL is ORA-01899 (measured: 'mm' is MM, 'MM ' and a CHAR(4) 'MM' ORA-01898,
+/// NULL and '' ORA-01899). What else Oracle does with other texts, as ' MM' (ORA-01899), 'XX'
+/// (ORA-01821) and 'MMDD' (ORA-01898), the pages do not tell, and is refused.
+///
+/// Measured where the table is silent: ROUND goes up at noon, half an hour and half a minute; on the
+/// 16th of a month and of the second month of a quarter; on 1 July for a year, and for an ISO year
+/// to the ISO year of the next year, else to that of the date (2021-01-01 is 2019-12-30); in the
+/// 51st year of a century, which begins with its year 1; and after three and a half days of a week,
+/// with the time.
+fn date_rounded(round: bool, v: &Value, format: Option<&Value>, at: Pos) -> Done<Value> {
+    let f = if round { "ROUND" } else { "TRUNC" };
+    let d = gregorian(date(v, at)?, f)?;
+    let format = match format {
+        None => "DD".to_string(),
+        Some(x) if x.is_null_like() => return Err(raised(1899, "ORA-01899: bad precision specifier", at)),
+        Some(x) => ascii(&text(x, at)?)?.to_ascii_uppercase(),
+    };
+    let u = match unit(&format) {
+        Some(u) => u,
+        None if format.ends_with(' ') && unit(format.trim_end_matches(' ')).is_some() => {
+            return Err(raised(1898, "ORA-01898: too many precision specifiers in date format model", at));
+        }
+        None => return Err(not_yet(&format!("{f} of a date to the format '{format}'"))),
+    };
+    let (y, m, day) = d.ymd();
+    let seconds = d.nanos / 1_000_000_000;
+    let midnight = |days: i64| in_range(DateTime { days, nanos: 0 });
+    // Whole units of time from midnight, up from the half of the unit.
+    let of_time = |unit: i64| {
+        let mut t = d.days * SECONDS_PER_DAY + seconds / unit * unit;
+        if round && seconds % unit >= unit / 2 {
+            t += unit;
+        }
+        in_range(DateTime { days: t.div_euclid(SECONDS_PER_DAY), nanos: t.rem_euclid(SECONDS_PER_DAY) * 1_000_000_000 })
+    };
+    // A week from its first day, to the next one after three and a half days.
+    let of_week = |start: i64| {
+        let up = round && (d.days - start) * SECONDS_PER_DAY + seconds >= 7 * SECONDS_PER_DAY / 2;
+        midnight(if up { start + 7 } else { start })
+    };
+    match u {
+        Unit::Minute => of_time(60),
+        Unit::Hour => of_time(3600),
+        Unit::Day => midnight(if round && seconds >= SECONDS_PER_DAY / 2 { d.days + 1 } else { d.days }),
+        Unit::Week => of_week(d.days - i64::from(d.weekday())),
+        Unit::IsoWeek => of_week(d.days - i64::from((d.weekday() + 6) % 7)),
+        Unit::YearWeek => {
+            let jan1 = days_from_civil(y, 1, 1);
+            let start = jan1 + (d.days - jan1) / 7 * 7;
+            cut_short(round, start, days_from_civil(y + 1, 1, 1), "of a year to WW")?;
+            of_week(start)
+        }
+        Unit::MonthWeek => {
+            let first = days_from_civil(y, m, 1);
+            let start = first + (d.days - first) / 7 * 7;
+            cut_short(round, start, first_of(y, m + 1), "of a month to W")?;
+            of_week(start)
+        }
+        Unit::Month => midnight(if round && day >= 16 { first_of(y, m + 1) } else { first_of(y, m) }),
+        Unit::Quarter => {
+            let start = (m - 1) / 3 * 3 + 1;
+            let up = round && (m == start + 2 || (m == start + 1 && day >= 16));
+            midnight(first_of(y, if up { start + 3 } else { start }))
+        }
+        Unit::Year => midnight(days_from_civil(if round && m >= 7 { y + 1 } else { y }, 1, 1)),
+        Unit::IsoYear => {
+            let iso = if d.days < iso_start(y) {
+                y - 1
+            } else if d.days >= iso_start(y + 1) {
+                y + 1
+            } else {
+                y
+            };
+            midnight(iso_start(if round && m >= 7 { y + 1 } else { iso }))
+        }
+        Unit::Century => {
+            let start = (y - 1).div_euclid(100) * 100 + 1;
+            let up = round && (y - 1).rem_euclid(100) >= 50;
+            midnight(days_from_civil(if up { start + 100 } else { start }, 1, 1))
+        }
+    }
+}
+
+/// ROUND in a week which the end of the year (WW) or of the month (W) cuts short, which Oracle
+/// Database Free 23.26 gives otherwise from call to call (measured: in one block, ROUND(d, 'W') of
+/// 2021-01-31 23:00:00 was 2021-01-29, then 2021-02-01; ROUND(DATE '2020-12-31', 'WW') 2020-12-30,
+/// then 2021-01-01 after other calls); refused. TRUNC, and ROUND in a whole week, are always the
+/// same.
+fn cut_short(round: bool, start: i64, end: i64, what: &str) -> Done<()> {
+    if round && start + 7 > end {
+        return Err(not_yet(&format!("ROUND of a date in the last week {what}, which Oracle Database Free 23.26 gives otherwise from call to call")));
+    }
+    Ok(())
 }
