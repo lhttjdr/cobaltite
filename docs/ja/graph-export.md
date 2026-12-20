@@ -1,6 +1,6 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 6）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 7）
 
-状態：形式 6、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 7、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -128,7 +128,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（ソース、200 文字まで）、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
-| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID） |
+| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)） |
 | `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
 | `Table` | SQL の表またはビュー | `name`、`schema` |
@@ -219,7 +219,13 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - `item` は読まれる項目である。1 つの書き込みが 1 つの読み取りに複数の項目で届くときは、項目ごとに辺がある：`REACHES[<項目の ID>]`。
 - `OVERLAPS` は、記憶域が重なるがどちらも他方を含まない 2 つの項目をつなぐ：ある項目とそれが REDEFINES する項目、66 レベルの項目とそれが RENAMES する一番外側の各項目。それらの部分も重なる。
 - 66 レベルの項目の ID は、COBOL の修飾と同じくレコード名を含む `data:P/REC.ALIAS` である。プログラムが定義し（DEFINES）、レコードの部分ではない。
-- `offset` と `length` はまだ書かない：もとになる解析が、項目のレコード内の位置を与えないため。
+- 項目のレコード内の位置。`cobaltite layout` が示すものと同じで、同じ解析から取る：
+  - `offset`：属する 01 または 77 レベルの項目の先頭からのバイト数。表の中の項目は最初の出現の位置
+  - `length`：1 回の出現のバイト数（何回まで出現しうるかは `occurs`）
+  - `offset_varies: true`：前にある OCCURS DEPENDING ON で位置が動く（`layout` の `~`）。このとき位置は出現回数が最大のときのもの
+  - `assumed: ["layout"]`：仮定にすぎない規則で決まる（`layout` の `!`）
+  - 分からないとき（`layout` の `?`。見つからない copybook を含むレコードなど）は、どちらも書かず、`unknown` に `layout` を入れる（[不明](#不明)）
+  ある項目と、それが REDEFINES する項目の位置は同じである。
 
 ## プログラム間
 
@@ -261,6 +267,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。
+- レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
 
 ## 単位、キー、マニフェスト
 
@@ -290,7 +297,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ```json
 {
-  "format": 6,
+  "format": 7,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -315,7 +322,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 }
 ```
 
-単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`format` が 2 でない下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
+単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`format` がこの cobaltite の形式（7）と違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
 
 下層のフォルダの中身：
 
@@ -640,6 +647,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - ACCEPT
   - CALL BY REFERENCE、CONTENT、VALUE
   - REDEFINES、RENAMES、集団項目とその中の項目
+  - 位置と長さ：集団項目、COMP、COMP-3、OCCURS とそれを REDEFINES する項目、PIC N、PIC G、OCCURS DEPENDING ON の後の項目、見つからない copybook を含むレコード、仮定にすぎない規則。どれも `cobaltite layout` と同じ
   - 分岐を通る REACHES と PERFORM を通る REACHES
 - プログラム間：
   - 静的 CALL と動的 CALL
