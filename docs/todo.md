@@ -546,6 +546,8 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
     literal in capitals takes no `String`; `Dispatched` tables and `keyword_memo` are `FastMap`;
   - `holding_push` cloned the token for the balancers even when there are none; `Token::has_tag` checks the
     island alone; `balance_number` compares the numbers without building the iterators.
+  After these, the same callgrind run has 33.0 G instructions, not 36.0 G (-8.4%), and 27.1 M allocations,
+  not 27.9 M.
   Tried and dropped: `Delayed` as two markers in place and more in an `Rc` (not a list of `Rc` nodes):
   slower (0.055 s against 0.048 s), as each bookmark copies it. What is left there: an allocation for each
   start marker which waits (326,000 for 10,000 lines), one for each frame of `accepts` (`Rc<Frame>`, 236,000,
