@@ -282,6 +282,10 @@ Options for query:
 Options for format:
   --check                          Change no file; list those which would
                                    change, and fail if there are any.
+  --renumber[=STEP]                Number the lines which have numbers
+                                   000010, 000020, ... (STEP is 10 by
+                                   default). Lines without numbers stay
+                                   without.
 
 Options for compile and test --compiled:
   --clang <file>                   The clang to use.
@@ -350,6 +354,8 @@ struct Options {
     count: bool,
     /// For format: change nothing.
     check: bool,
+    /// For format: the step of --renumber, if it was given.
+    renumber: Option<u32>,
     expected: Option<PathBuf>,
     hash: bool,
     /// The names of these rules.
@@ -423,6 +429,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         java_compat: false,
         count: false,
         check: false,
+        renumber: None,
         expected: None,
         hash: true,
         extends: Vec::new(),
@@ -539,6 +546,15 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--java-compat" => o.java_compat = true,
             "--count" => o.count = true,
             "--check" => o.check = true,
+            "--renumber" => o.renumber = Some(10),
+            a if a.starts_with("--renumber=") => {
+                let v = &a["--renumber=".len()..];
+                let n: u32 = v.parse().map_err(|_| format!("The step of --renumber must be a number from 1 to 999999, not {}.", v))?;
+                if n == 0 || n > 999_999 {
+                    return Err(format!("The step of --renumber must be a number from 1 to 999999, not {}.", v));
+                }
+                o.renumber = Some(n);
+            }
             "--expected" => o.expected = Some(PathBuf::from(value(&mut i, a)?)),
             "--dialect" => {
                 let v = value(&mut i, a)?;
@@ -1242,7 +1258,8 @@ fn cmd_format(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
-        let out = match cobaltite_cli::format::format_bytes(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z) {
+        let style = cobaltite_cli::format::Style { renumber: o.renumber };
+        let out = match cobaltite_cli::format::format_bytes_with(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z, &style) {
             Ok(out) => out,
             Err(why) => {
                 eprintln!("{}: {}", file.display(), why);

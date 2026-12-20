@@ -29,13 +29,17 @@ Fixed format (and VARIABLE, whose program text has no right margin):
 
 | Columns | What | Done |
 |---|---|---|
-| 1–6 | sequence area | kept by default; `--renumber[=STEP]` numbers the lines again (000010, 000020, ...). Lines without numbers stay without. |
+| 1–6 | sequence area | kept by default; `--renumber[=STEP]` numbers the lines again (000010, 000020, ...; STEP is 10 by default). Only lines whose sequence area has digits are numbered, a line broken in two gets a number for each part, and lines without numbers stay without. |
 | 7 | indicator | kept. Comment (`*`, `/`), debugging (`D`), continuation (`-`) and directive (`$`) lines are not reflowed. |
 | 8–72 | areas A and B | laid out: division, section and paragraph headers, level numbers 01 and 77, FD and the like in area A (column 8); the rest in area B (column 12 or after). |
 | 73– | identification area | kept, at the same columns. |
 
 A line whose text would go past column 72 is broken between tokens, never inside a literal. A
-literal which does not fit stays on its line, as it was.
+literal which does not fit stays on its line, as it was. A line broken at column 72 continues in
+area B with a blank sequence area.
+
+Tokens are separated by one space, with none before `.`, `,`, `;`, `)`, `:` or after `(` or `:`;
+tokens which were adjacent stay adjacent (`X"41"`, `A(1:2)`, `PIC $(3)9`).
 
 Free format: no areas, and no columns to keep. Indentation follows the same rules; there is no
 right margin unless `--width` gives one.
@@ -65,7 +69,7 @@ Few at first, more later:
 - `--case upper|lower|keep`: reserved words in upper or lower case, or as written (default
   `keep`). User-defined names are never changed.
 - `--one-statement-per-line`: each statement on a line of its own (default on).
-- `--renumber[=STEP]`; `--width N` (free format).
+- `--renumber[=STEP]`: as in the table above; `--width N` (free format).
 - `--check`: write nothing, print what would change, and fail if anything would.
 
 ## How it works
@@ -76,7 +80,7 @@ Few at first, more later:
 3. Walk the tree and lay out its tokens line by line, by the rules above. The sequence,
    indicator and identification areas, comments and EXEC blocks are copied.
 4. Parse the result and compare the two trees, node for node and token for token, ignoring
-   whitespace, line ends and positions. A difference is a defect of the formatter: the file is not
+   whitespace, line ends, the sequence and identification areas and positions. A difference is a defect of the formatter: the file is not
    written, and the difference is reported.
 5. Write the file, or with `--check` print the difference.
 
@@ -86,7 +90,7 @@ Few at first, more later:
 2. Done. The command and the round trip: `cobaltite format` only writes the tokens back as they
    were, with the comparison of trees and the tests of idempotence, so that the checks exist
    before any rule.
-3. Fixed format: areas A and B, the sequence and identification areas, `--renumber`.
+3. Done. Fixed format: areas A and B, the sequence and identification areas, `--renumber`.
 4. Statements: the indentation of nested statements, one per line, breaking long lines.
 5. The case of reserved words.
 6. Free format, and `SOURCEFORMAT` switching within a file.
