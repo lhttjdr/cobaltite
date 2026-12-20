@@ -12,7 +12,10 @@ use cobaltite_lint::Settings;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults};
 use cobaltite_project::Project;
 
-use crate::{make_parser, Options};
+use cobaltite_core::grammar::Grammars;
+use cobaltite_parser::ParserConfig;
+
+use crate::Options;
 
 pub enum Reading {
     Options(CobolParser, Option<Box<dyn cobaltite_lint::Schema>>),
@@ -33,11 +36,17 @@ pub struct Read {
 pub struct Failed(pub String, pub u8);
 
 impl Reading {
-    pub fn new(o: &Options, need_schema: bool) -> Result<Reading, Failed> {
+    /// With grammars and a configuration which several threads share, and `need_schema` for lint
+    /// when it needs the database. With a project, the grammars of its backend are used instead.
+    pub fn shared(o: &Options, grammars: Arc<Grammars>, config: ParserConfig, need_schema: bool) -> Result<Reading, Failed> {
         let schema = if need_schema { crate::schema::open(o)? } else { None };
         let Some(folder) = &o.project else {
-            return make_parser(o, false).map(|p| Reading::Options(p, schema)).map_err(|e| Failed(e, 2));
+            return CobolParser::with_grammars(config, grammars).map(|p| Reading::Options(p, schema)).map_err(|e| Failed(e.to_string(), 2));
         };
+        Reading::with_project(folder, schema)
+    }
+
+    fn with_project(folder: &std::path::PathBuf, schema: Option<Box<dyn cobaltite_lint::Schema>>) -> Result<Reading, Failed> {
         if !folder.is_dir() {
             return Err(Failed(format!("{}: not a folder", folder.display()), 2));
         }

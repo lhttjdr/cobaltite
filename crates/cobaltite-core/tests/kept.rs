@@ -100,7 +100,7 @@ fn the_unit_has_other_tags() {
 
 #[test]
 fn the_unit_is_in_another_rule() {
-    let in_a = Expr::Native("in_a".into(), std::rc::Rc::new(|parse: &mut Parse, _| parse.is_matching(&["a"]) && parse.forward().is_some()));
+    let in_a = Expr::Native("in_a".into(), std::sync::Arc::new(|parse: &mut Parse, _| parse.is_matching(&["a"]) && parse.forward().is_some()));
     let g = grammar(vec![
         ("file", els![one_of(els!["a", "b"]), eof()]),
         ("a", els!["==A==", "unit"]),

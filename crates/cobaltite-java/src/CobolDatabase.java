@@ -158,6 +158,9 @@ final class CobolDatabase {
         void rollback() throws Failed;
 
         void disconnect() throws Failed;
+
+        /** The ROWID of the last row which the last statement inserted, updated or deleted: `Database::last_rowid`. */
+        String lastRowid();
     }
 
     /** What `execute_many` gives. */
@@ -180,7 +183,7 @@ final class CobolDatabase {
         } catch (ClassNotFoundException e) {
             throw new CobolSql.Wrong(WITHOUT_DRIVER);
         }
-        Database database = new Jdbc(d.connect(), d.version());
+        Database database = new Jdbc(d.connect(), d.version(), CobolSql.rowidUsed);
         String log = System.getProperty("cobaltite.database.log");
         return log == null ? database : new Logged(database, log);
     }
@@ -476,10 +479,107 @@ final class CobolDatabase {
         private final Map<String, Connection> connections = new HashMap<>();
         private String current = "";
         private final Map<String, Open> cursors = new HashMap<>();
+        /** Whether the program calls SQLROWIDGET: only then are the ROWIDs of INSERT ... VALUES and UPDATE asked for. */
+        private final boolean rowidUsed;
+        /** The ROWID of the last row which the last INSERT, UPDATE or DELETE gave, as OCI_ATTR_ROWID; null if none. */
+        private String rowid;
 
-        Jdbc(String connect, Integer version) {
+        Jdbc(String connect, Integer version, boolean rowidUsed) {
             this.connect = connect;
             this.version = version;
+            this.rowidUsed = rowidUsed;
+        }
+
+        @Override
+        public String lastRowid() {
+            return rowid;
+        }
+
+        /**
+         * Whether the statement can be run with Statement.RETURN_GENERATED_KEYS, whose driver asks the server for ROWID with
+         * DML returning (Oracle JDBC Developer's Guide 19c, "Retrieval of Auto-Generated Keys", 3-4 to 3-6). Measured with
+         * ojdbc11 23.26.4.0.0 on Oracle Database Free 23.26.4: INSERT ... VALUES gives the ROWID (and each row's with a batch),
+         * UPDATE gives the ROWID of each row updated, in the order processed, and neither DELETE (no keys) nor INSERT ... SELECT
+         * and INSERT ALL (ORA-03048 and ORA-03049, as the driver appends RETURNING ROWID). So only INSERT ... VALUES and UPDATE
+         * without a RETURNING clause of their own.
+         */
+        private static boolean wantsGeneratedKeys(String text) {
+            List<String> words = new ArrayList<>();
+            int depth = 0;
+            int i = 0;
+            int n = text.length();
+            while (i < n) {
+                char c = text.charAt(i);
+                if (c == '\'') {
+                    i++;
+                    while (i < n) {
+                        if (text.charAt(i) == '\'') {
+                            if (i + 1 < n && text.charAt(i + 1) == '\'') {
+                                i += 2;
+                                continue;
+                            }
+                            i++;
+                            break;
+                        }
+                        i++;
+                    }
+                    continue;
+                }
+                if (c == '-' && i + 1 < n && text.charAt(i + 1) == '-') {
+                    while (i < n && text.charAt(i) != '\n') {
+                        i++;
+                    }
+                    continue;
+                }
+                if (c == '/' && i + 1 < n && text.charAt(i + 1) == '*') {
+                    i += 2;
+                    while (i + 1 < n && !(text.charAt(i) == '*' && text.charAt(i + 1) == '/')) {
+                        i++;
+                    }
+                    i += 2;
+                    continue;
+                }
+                if (c == '(') {
+                    depth++;
+                } else if (c == ')') {
+                    depth = Math.max(0, depth - 1);
+                } else if (Character.isLetter(c) || c == '_') {
+                    int j = i;
+                    while (j < n && (Character.isLetterOrDigit(text.charAt(j)) || text.charAt(j) == '_' || text.charAt(j) == '$' || text.charAt(j) == '#')) {
+                        j++;
+                    }
+                    if (depth == 0) {
+                        words.add(text.substring(i, j).toUpperCase(Locale.ROOT));
+                    }
+                    i = j;
+                    continue;
+                }
+                i++;
+            }
+            if (words.isEmpty() || words.contains("RETURNING")) {
+                return false;
+            }
+            String first = words.get(0);
+            if (first.equals("INSERT")) {
+                if (words.size() > 1 && (words.get(1).equals("ALL") || words.get(1).equals("FIRST"))) {
+                    return false;
+                }
+                return words.contains("VALUES");
+            }
+            return first.equals("UPDATE");
+        }
+
+        /** The last ROWID which Statement.RETURN_GENERATED_KEYS gave, null if none. */
+        private static String lastGeneratedKey(Statement statement) throws SQLException {
+            String last = null;
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (keys != null) {
+                    while (keys.next()) {
+                        last = keys.getString(1);
+                    }
+                }
+            }
+            return last;
         }
 
         private Connection connection() throws Failed {
@@ -548,6 +648,7 @@ final class CobolDatabase {
         @Override
         public void at(String connection) {
             current = connection;
+            rowid = null;
         }
 
         @Override
@@ -588,7 +689,9 @@ final class CobolDatabase {
             }
             Connection c = connection();
             boolean plsql = isPlsql(text);
-            try (PreparedStatement statement = plsql ? c.prepareCall(text) : c.prepareStatement(text)) {
+            boolean keys = rowidUsed && !plsql && wantsGeneratedKeys(text);
+            try (PreparedStatement statement = plsql ? c.prepareCall(text)
+                    : keys ? c.prepareStatement(text, Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(text)) {
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i));
                     if (plsql) {
@@ -601,6 +704,10 @@ final class CobolDatabase {
                     for (int i = 0; i < binds.size(); i++) {
                         binds.get(i).value = calledBack(binds.get(i), call, i + 1);
                     }
+                    rowid = null;
+                } else {
+                    // As OCI's last_row_id: after INSERT or UPDATE the ROWID of the last row, after anything else none.
+                    rowid = keys ? lastGeneratedKey(statement) : null;
                 }
                 return Math.max(statement.getUpdateCount(), 0);
             } catch (SQLException e) {
@@ -722,6 +829,8 @@ final class CobolDatabase {
                     }
                 }
                 long n = Math.max(statement.getUpdateCount(), 0);
+                // None after a block of PL/SQL or a CALL, as OCI_ATTR_ROWID measured with Oracle Database Free 23.
+                rowid = null;
                 for (CobolDescription.Pair<String, ResultSet> o : opened) {
                     Open was = cursors.put(o.first, new Open(current, statement, o.second));
                     if (was != null && was.statement != statement) {
@@ -809,6 +918,9 @@ final class CobolDatabase {
                         rows.add(row);
                     }
                 }
+                // The driver cannot ask for the ROWID with DML returning of its own in the same statement (JDBC
+                // Developer's Guide 23, 4.6.4): none here, so a SQLROWIDGET after RETURNING is refused.
+                rowid = null;
                 return new Returned(count, rows);
             } catch (SQLException e) {
                 throw failed(e);
@@ -1451,6 +1563,11 @@ final class CobolDatabase {
         public void disconnect() throws Failed {
             log("disconnect");
             inner.disconnect();
+        }
+
+        @Override
+        public String lastRowid() {
+            return inner.lastRowid();
         }
     }
 

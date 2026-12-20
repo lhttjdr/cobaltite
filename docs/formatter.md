@@ -1,7 +1,7 @@
 # Formatter: `cobaltite format` (design)
 
 `cobaltite format` changes the layout of a COBOL source file and nothing else. This page is its
-design; it is built in the steps at the end, each with its tests.
+design, built in the steps at the end, each with its tests; all the steps are done.
 
 ## What it guarantees
 
@@ -49,19 +49,36 @@ identification areas on its first part; the others have a blank sequence area (n
 under `--renumber`) and no identification area. When lines are joined, the first line keeps its
 areas.
 
-Free format: no areas, and no columns to keep. Indentation follows the same rules; there is no
-right margin unless `--width` gives one.
+Free format: no areas, and no columns to keep. Headers, data entries and statements begin at
+column 1; nested statements are indented by `--indent`, and a line broken at the margin continues
+one level deeper. There is no right margin unless `--width N` gives one. `$SET SOURCEFORMAT` and
+`>>SOURCE FORMAT` switch the format within a file: each line is laid out in the format the parser
+gave it, and the directive lines stay as they were.
 
 ## What is not touched
 
 - Comment lines, and comments at the end of a line: they stay with the line they follow.
-- The blocks between `EXEC` and `END-EXEC` (SQL, CICS, DLI, HTML and the others): kept line for
-  line, moved only as a whole with the indentation of the statement. Their own layout is a later
-  step, with rules of its own.
+- The text inside EXEC blocks (see below).
 - Literals, also continued ones, and the pseudo-text of COPY REPLACING and REPLACE.
 - Compiler directive lines.
-- A sentence with an EXEC block or a continued literal is laid out line by line for now; step 8
-  moves EXEC blocks as a whole with the indentation of their statement.
+- A sentence with a continued literal, a comment line or another line kept as it was is laid out
+  line by line.
+
+## EXEC SQL and EXEC CICS
+
+An EXEC block (`EXEC SQL`, `EXEC CICS`, and the other EXEC statements, to `END-EXEC`) has rules of
+its own:
+
+- The EXEC line begins at the indentation of the COBOL statement: area B plus nesting in fixed
+  format, column 1 plus nesting in free format.
+- The lines between move by the same number of columns as the first line, so their relative layout
+  stays; a line with only `END-EXEC` is aligned with the EXEC line.
+- Nothing inside the block changes: spacing, case (`--case` does not touch it), literals and host
+  variables stay as written. A block on one line stays on one line, and a block is not broken at
+  `--width`.
+- In fixed format, if moving a block would put a line before column 8 or past column 72, every
+  line of it stays at its column.
+- A block with a continuation line, or in a sentence kept line by line, stays as it was.
 
 ## Encodings and widths
 
@@ -69,6 +86,8 @@ The file is read and written in its own encoding (`--encoding`, or that of the p
 
 - Columns are counted as the compiler counts them: a double-byte character of Shift_JIS or EUC
   takes two (`char_width_in_columns`), so the margins at 7 and 72 hold for DBCS text.
+- DBCS literals, comments and names keep the bytes of their encoding; lines are broken and padded
+  by columns, not by characters.
 - A file whose text cannot be written back in its encoding (`encode_with` fails) is refused.
 
 ## Style options
@@ -82,7 +101,8 @@ Few at first, more later:
   areas, EXEC blocks or lines kept as they are.
 - `--one-statement-per-line`: each statement on a line of its own (default on);
   `--no-one-statement-per-line` keeps the lines of the source.
-- `--renumber[=STEP]`: as in the table above; `--width N` (free format).
+- `--renumber[=STEP]`: as in the table above.
+- `--width N`: the right margin of free format, in columns (none by default).
 - `--check`: write nothing, print what would change, and fail if anything would.
 
 ## How it works
@@ -90,8 +110,9 @@ Few at first, more later:
 1. Parse the file without preprocessing. The tree keeps every token: comments, sequence numbers,
    whitespace and the end of each line.
 2. Refuse if anything was not understood.
-3. Walk the tree and lay out its tokens line by line, by the rules above. The sequence,
-   indicator and identification areas, comments and EXEC blocks are copied.
+3. Walk the tree and lay out its tokens line by line, by the rules above: statements by their
+   nesting, EXEC blocks by their own rules. The sequence, indicator and identification areas and
+   comments are copied.
 4. Parse the result and compare the two trees, node for node and token for token, ignoring
    whitespace, line ends, the sequence and identification areas and positions. A difference is a defect of the formatter: the file is not
    written, and the difference is reported.
@@ -106,9 +127,9 @@ Few at first, more later:
 3. Done. Fixed format: areas A and B, the sequence and identification areas, `--renumber`.
 4. Done. Statements: the indentation of nested statements, one per line, breaking long lines.
 5. Done. The case of reserved words.
-6. Free format, and `SOURCEFORMAT` switching within a file.
-7. Encodings: Shift_JIS and EUC samples with DBCS literals and comments.
-8. The layout of EXEC SQL and EXEC CICS, with rules of their own.
+6. Done. Free format, and `SOURCEFORMAT` switching within a file.
+7. Done. Encodings: Shift_JIS and EUC samples with DBCS literals and comments.
+8. Done. The layout of EXEC SQL and EXEC CICS, with rules of their own.
 
 The tests of each step format the samples of the test suites (NIST, GnuCOBOL) and of the
 Micro Focus manuals, and check both guarantees on each.

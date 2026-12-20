@@ -24,11 +24,11 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
+use cobaltite_core::grammar::Grammars;
 use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_parser::{CobolParser, CodeTarget, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
 use cobaltite_rules::{Known, Rules};
@@ -149,6 +149,10 @@ Commands:
                                    than for run, such as no EXTERNAL data.
                                    Programs which call each other have to be
                                    given together.
+                                   With --classes, javac compiles them to class
+                                   files in <folder> too, each with an SMAP of
+                                   JSR-45 which maps its lines to COBOL, for JaCoCo
+                                   and debuggers.
   probe -o <folder>                Write programs which find the storage rules of
                                    a compiler: compile each with it, execute
                                    it, and keep what it displays. Some may not
@@ -304,19 +308,24 @@ Options for format:
   --case upper|lower|keep         Reserved words in upper or lower case, or
                                   as written (default keep). User-defined
                                   names are never changed.
+  --width N                        Right margin of free format, in columns
+                                   (none by default).
 Options for compile and test --compiled:
   --clang <file>                   The clang to use.
   --native-lib <file>              The runtime of compiled programs, which is
                                    by default next to cobaltite.
   --emit-llvm                      Only write the LLVM IR, to <program>.ll.
 
-Options for run and sql:
+Options for run, sql and lint:
   --input <file.toml>              A description of what the program gets: ACCEPT,
                                    files, parameters, date and time, what SQL
                                    gives, and what programs do which are not
                                    there. What it does not tell is an error when
                                    it is needed. See docs/input.md. Repeatable
                                    for sql, which needs at least one.
+                                   For lint, where [database] connect is for
+                                   lint.sql.host-length, with COBALTITE_DATABASE_USER
+                                   and COBALTITE_DATABASE_PASSWORD in the environment.
   --switches <0s and 1s>           For run, compile and java: what UPSI-0 (or
                                    SWITCH-0) and those after it are at first,
                                    such as 101. Without it they are off.
@@ -382,6 +391,8 @@ struct Options {
     one_statement_per_line: bool,
     /// For format: the case of reserved words.
     case: cobaltite_cli::format::LetterCase,
+    /// For format: the right margin of free format.
+    width: Option<i32>,
     expected: Option<PathBuf>,
     hash: bool,
     /// The names of these rules.
@@ -417,6 +428,8 @@ struct Options {
     debugging: bool,
     /// For run: where the counts of coverage go, with --coverage.
     coverage: Option<PathBuf>,
+    /// For java: also compile the classes with javac, with the COBOL lines in them (SMAP of JSR-45).
+    classes: bool,
     /// Print all statements, or all that was found.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -462,6 +475,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         indent: 3,
         one_statement_per_line: true,
         case: cobaltite_cli::format::LetterCase::Keep,
+        width: None,
         expected: None,
         hash: true,
         extends: Vec::new(),
@@ -483,6 +497,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         started: None,
         debugging: false,
         coverage: None,
+        classes: false,
         all: false,
         project: None,
         lint_rules: Vec::new(),
@@ -590,6 +605,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.indent = n;
             }
             "--one-statement-per-line" => o.one_statement_per_line = true,
+            "--width" => {
+                let v = value(&mut i, a)?;
+                let n: i32 = v.parse().map_err(|_| format!("The width must be a number from 20 to 255, not {}.", v))?;
+                if !(20..=255).contains(&n) {
+                    return Err(format!("The width must be a number from 20 to 255, not {}.", v));
+                }
+                o.width = Some(n);
+            }
             "--case" => {
                 let v = value(&mut i, a)?;
                 o.case = match v.to_ascii_lowercase().as_str() {
@@ -649,6 +672,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--debugging" => o.debugging = true,
             "--coverage" => o.coverage = Some(PathBuf::from(coverage::COVERAGE_FILE)),
+            "--classes" => o.classes = true,
             c if c.starts_with("--coverage=") => o.coverage = Some(PathBuf::from(&c["--coverage=".len()..])),
             "--all" => o.all = true,
             "--rule" => o.lint_rules.push(value(&mut i, a)?),
@@ -744,6 +768,12 @@ fn executing_parser(o: &Options, target: CodeTarget) -> Result<CobolParser, Stri
 }
 
 fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> Result<CobolParser, String> {
+    let grammars = grammars_for(o)?;
+    CobolParser::with_grammars(config_for(o, keep_tokens, executing, target), grammars).map_err(|e| e.to_string())
+}
+
+/// The configuration of a parser of `o`, with the options of the command.
+fn config_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> ParserConfig {
     let mut config = o.config.clone();
     config.executing = executing;
     config.target = target;
@@ -754,17 +784,22 @@ fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarge
         // After those which were given, so these win.
         config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql, o.dialog_system));
     }
-    parser_with(o, config)
+    config
 }
 
-fn parser_with(o: &Options, config: ParserConfig) -> Result<CobolParser, String> {
+/// The grammars of `o`, which every parser of a scan can share.
+fn grammars_for(o: &Options) -> Result<Arc<Grammars>, String> {
     let sources = match &o.grammars {
         None => cobaltite_grammars::GrammarSources::default(),
         Some(dir) => cobaltite_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?,
     };
     let (grammars, _) =
         cobaltite_grammars::build_grammars_from(&sources, o.words.clone()).map_err(|e| e.to_string())?;
-    CobolParser::with_grammars(config, Rc::new(grammars)).map_err(|e| e.to_string())
+    Ok(Arc::new(grammars))
+}
+
+fn parser_with(o: &Options, config: ParserConfig) -> Result<CobolParser, String> {
+    CobolParser::with_grammars(config, grammars_for(o)?).map_err(|e| e.to_string())
 }
 
 fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
@@ -1101,12 +1136,20 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         eprintln!("{e}");
         return ExitCode::from(2);
     }
+    let grammars = match grammars_for(o) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let config = config_for(o, false, false, CodeTarget::Native);
     // For --json.
     let paths = json::Paths::new(o.project.as_deref());
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
     let stopped = if jobs == 1 {
-        let mut reading = match reading::Reading::new(o, show == Show::Lint) {
+        let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint) {
             Ok(r) => r,
             Err(reading::Failed(e, code)) => {
                 eprintln!("{e}");
@@ -1115,7 +1158,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         };
         files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &mut reading, file, show)))
     } else {
-        semantic_on_threads(o, &paths, &files, show, jobs, &mut shown)
+        semantic_on_threads(o, &grammars, &config, &paths, &files, show, jobs, &mut shown)
     };
     if let Some(code) = stopped {
         return code;
@@ -1212,53 +1255,22 @@ impl Shown {
 }
 
 /// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
-/// them one after the other; what each finds is shown in the order of the files.
-fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-    let next = AtomicUsize::new(0);
-    let stop = AtomicBool::new(false);
-    std::thread::scope(|scope| {
-        let (tx, rx) = std::sync::mpsc::channel::<(usize, Semantic)>();
-        for _ in 0..jobs {
-            let (tx, next, stop) = (tx.clone(), &next, &stop);
-            let work = move || {
-                let mut reading = match reading::Reading::new(o, show == Show::Lint) {
-                    Ok(r) => r,
-                    Err(reading::Failed(e, code)) => {
-                        let i = next.fetch_add(files.len(), Ordering::SeqCst).min(files.len().saturating_sub(1));
-                        let _ = tx.send((i, Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(code)) }));
-                        return;
-                    }
-                };
-                while !stop.load(Ordering::SeqCst) {
-                    let i = next.fetch_add(1, Ordering::SeqCst);
-                    let Some(file) = files.get(i) else { break };
-                    if tx.send((i, semantic_of(o, paths, &mut reading, file, show))).is_err() {
-                        break;
-                    }
-                }
+/// them one after the other; what each finds is shown in the order of the files. The grammars are
+/// shared by all of them.
+fn semantic_on_threads(o: &Options, grammars: &Arc<Grammars>, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+    cobaltite_cli::scan::on_threads(
+        jobs,
+        files.len(),
+        || reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code)),
+        |reading, i| semantic_of(o, paths, reading, &files[i], show),
+        |_, found| {
+            let found = match found {
+                Ok(found) => found,
+                Err((e, code)) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(code)) },
             };
-            if let Err(e) = std::thread::Builder::new().stack_size(STACK_SIZE).spawn_scoped(scope, work) {
-                eprintln!("The threads could not start: {e}");
-                stop.store(true, Ordering::SeqCst);
-                return Some(ExitCode::from(3));
-            }
-        }
-        drop(tx);
-        let mut waiting = std::collections::BTreeMap::new();
-        let mut due = 0;
-        for (i, found) in rx {
-            waiting.insert(i, found);
-            while let Some(found) = waiting.remove(&due) {
-                due += 1;
-                if let Some(code) = shown.show(found) {
-                    stop.store(true, Ordering::SeqCst);
-                    return Some(code);
-                }
-            }
-        }
-        None
-    })
+            shown.show(found)
+        },
+    )
 }
 
 /// Parses and analyzes one file for [`cmd_semantic`].
@@ -1368,6 +1380,7 @@ fn cmd_format(o: &Options) -> ExitCode {
             indent: o.indent,
             one_statement_per_line: o.one_statement_per_line,
             case: o.case,
+            width: o.width,
         };
         let out = match cobaltite_cli::format::format_bytes_with(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z, &style) {
             Ok(out) => out,
