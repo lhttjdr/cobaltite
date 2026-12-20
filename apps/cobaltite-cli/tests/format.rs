@@ -8,7 +8,6 @@
 mod parallel;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use cobaltite_cli::format::{difference, format_bytes, format_text, format_text_with, shape, LetterCase, Refusal, Style};
 use cobaltite_cobol::util::{char_width_in_columns, width_in_columns};
@@ -33,13 +32,12 @@ fn full() -> bool {
 }
 
 fn parser(config: ParserConfig) -> CobolParser {
-    CobolParser::with_grammars(config, Arc::new(cobaltite_grammars::build_grammars().0)).unwrap()
+    CobolParser::new(config).unwrap()
 }
 
 /// A parser of fixed format for each thread of [`parallel::each`], all with the same grammars.
 fn fixed_parsers() -> impl Fn() -> CobolParser + Sync {
-    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
-    move || CobolParser::with_grammars(ParserConfig { format: SourceFormat::FIXED, ..ParserConfig::default() }, grammars.clone()).unwrap()
+    move || CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..ParserConfig::default() }).unwrap()
 }
 
 /// What formatting one file of the suite gave, for [`cobol85`].
