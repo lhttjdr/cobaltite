@@ -219,7 +219,17 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     Java. `[database]` through JDBC is in docs/java.md, "A database through JDBC", with what the driver does
     otherwise than OCI and is refused. Medium priority since 2026-12-20.
     - The other 2 are in `NOT_YET`, by what they need:
-      - bytes of a parameter which the description does not have, through a MOVE (1);
+      - bytes of a parameter which the description does not have, through a MOVE (1), `text_known_in_part`:
+        stopped on 2026-12-21. Java has the marks of unknown bytes in `Cobol.Unknown` and the SQL side of them
+        (`CobolSql.Memory.unknownRanges`, the partial text with PART, the statements which end with
+        `session.unknown`), but (a) the `parameters` and `parm` of the description are not applied to the first
+        program's parameters (`given.rs`: `fill_parameter`, `rest = "unknown"`), which `CobolDescription` does
+        not parse; and (b) the translator does not move unknown bytes through MOVE, STRING and INSPECT, nor
+        check them where the interpreter does (`unknown.rs`, `strings.rs`: character moves keep them, STRING
+        and INSPECT check the delimiting and comparing, DISPLAY and numbers end the program). It needs the
+        parameter storage of the description as areas near the start of the program, and unknown ranges
+        carried by the generated string operations or sentinel characters, with the names of the items in the
+        messages;
       - the blocks of the interpreter of PL/SQL, #40 (1).
     - Characters other than ASCII in data and national items are done in Java (docs/java.md): data are bytes,
       one character to a byte in the Java strings, and written as their bytes; the character sets of
