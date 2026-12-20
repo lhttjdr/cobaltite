@@ -71,6 +71,14 @@ impl Oracle {
                 };
                 Sent { value: SentValue::Boolean(value), oratype: OracleType::Boolean }
             }
+            BindKind::Raw => {
+                let value = match b.value.as_deref() {
+                    None => None,
+                    Some(t) => Some(raw_bytes(t).ok_or_else(|| refused("RAW"))?),
+                };
+                let size = value.as_ref().map_or(1, |bytes| bytes.len().max(1)) as u32;
+                Sent { value: SentValue::Raw(value), oratype: OracleType::Raw(size) }
+            }
             BindKind::Locator(kind) => {
                 let handle: u64 = b.value.as_deref().and_then(|v| v.parse().ok()).ok_or_else(|| refused("locator of a LOB"))?;
                 match self.lobs.get(&handle) {
@@ -123,6 +131,8 @@ enum SentValue {
     Text(Option<String>),
     Date(Option<Timestamp>),
     Boolean(Option<bool>),
+    /// The bytes of a RAW, which `Bind` has as hexadecimal characters.
+    Raw(Option<Vec<u8>>),
     Lob(LobRef),
     Null,
 }
@@ -137,6 +147,10 @@ impl ToSql for Sent {
             SentValue::Text(v) => v.as_deref().to_sql(val),
             SentValue::Date(v) => v.to_sql(val),
             SentValue::Boolean(v) => v.to_sql(val),
+            SentValue::Raw(v) => match v {
+                Some(bytes) => (bytes, &self.oratype).to_sql(val),
+                None => val.set_null(),
+            },
             SentValue::Lob(l) => l.to_sql(val),
             SentValue::Null => val.set_null(),
         }
@@ -181,6 +195,15 @@ fn lob_kind_of(kind: LobType) -> LobKind {
 
 /// A DATE as `Bind` has it, `YYYY-MM-DD HH:MI:SS` with `-` before a year BC.
 
+/// The bytes which a RAW bind variable gives as hexadecimal characters (the two digits of each
+/// byte); `None` if it is not that.
+fn raw_bytes(text: &str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 {
+        return None;
+    }
+    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok()).collect()
+}
+
 /// A DATE as `Bind` has it, `YYYY-MM-DD HH:MI:SS` with `-` before a year BC.
 fn timestamp_of(text: &str) -> Option<Timestamp> {
     let (sign, rest) = match text.strip_prefix('-') {
@@ -210,6 +233,11 @@ fn given_back(statement: &Statement, i: usize, b: &Bind) -> Answered<Option<Stri
         }
         // A locator is a LOB of the database, which a block leaves as it was: its handle stays.
         BindKind::Locator(_) => Ok(b.value.clone()),
+        // A RAW which a block gave back, as hexadecimal characters.
+        BindKind::Raw => {
+            let v: Option<Vec<u8>> = statement.bind_value(i).map_err(failed)?;
+            Ok(v.map(|bytes| bytes.iter().map(|b| format!("{b:02X}")).collect()))
+        }
         _ => statement.bind_value(i).map_err(failed),
     }
 }

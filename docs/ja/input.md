@@ -361,7 +361,7 @@ LOB の文（13-8 から 13-19、E-42 から E-50）は、データベースに�
 
 - `READ` はオフセットからバッファに読みます。バッファの長さは `WITH LENGTH`、なければホスト変数の長さ、`VARCHAR` のテキスト部分、または `EXEC SQL VAR` の長さフィールドの後の部分です。文字は UTF-8 で入れ、入るだけ入れます。量が 0 か、バッファより大きいときはポーリングで読みます：`READ` ごとに次の断片を返し、終わりに達した断片は NOT FOUND（1403、または MODE が決める値）を返し、量はその最後の断片の長さです（13-15、13-20）。一度に読むときは、オフセットが終わりより後のときだけ NOT FOUND です。固定長のバッファでは CLOB を空白で埋め、BLOB ではバッファの残りをそのままにします。BFILE はそのロケータで開いてある必要があります（13-16）。
 - `WRITE` はバッファをオフセットに、`APPEND` があれば終わりに書きます。そこが終わりより後なら、その前をゼロ・バイトか空白で埋めます。`ONE`（既定）は量だけ書き、バッファにはそれだけなければなりません。`FIRST`、`NEXT`、`LAST` は各断片を前の断片の後に書き、`LAST` は合計を量に入れます。合計が `FIRST` の量より少ないとエラーです（13-17）。オフセットのある `NEXT` と `LAST` は拒否します。マニュアルではそこにオフセットがないからです。
-- `COPY` と `LOAD FROM FILE` は、ソースの終わりでエラーなしに止まり、すき間をゼロ・バイトか空白で埋めます（13-10、13-14）。`LOAD` はファイルのバイトを変換せずに UTF-8 として CLOB に入れ、`READ` と同じく、そのロケータで開いた BFILE を必要とします。マニュアルは `LOAD` についてはそう述べていません。
+- `COPY` と `LOAD FROM FILE` は、ソースの終わりでエラーなしに止まり、すき間をゼロ・バイトか空白で埋めます（13-10、13-14）。`LOAD` はファイルのバイトを AL16UTF16（ビッグ・エンディアンのバイト対、下記）として変換せずに CLOB か NCLOB に入れ、余った 1 バイトは捨てます。`READ` と同じく、そのロケータで開いた BFILE を必要とします。マニュアルは `LOAD` についてはそう述べていません。
 - `ERASE` は終わりまでをゼロ・バイトか空白で上書きし、その数を返します（13-12）。`TRIM` で今の長さより長くするのはエラーです（13-17）。`APPEND` は同じ型の LOB を加えます（13-8）。
 - `ASSIGN` は両方のロケータを同じ LOB またはファイルに向けます（13-9）。BFILE が開いているのは、それを開いたロケータに対してだけです（13-14）。
 - `CREATE TEMPORARY` は空の一時 LOB を作り、`FREE TEMPORARY` はそれを解放して、ロケータを初期化されていない状態にします（13-10、13-13）。
@@ -787,7 +787,7 @@ plsql = "database"                    # "database"、"interpreter" または "mo
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`、または `user/password` を持つ `CONNECT :USR-PWD` は、プログラムが書いたとおりに接続します。データベースは各文のテキストを受け取り、ホスト変数はバインド変数になります。数値項目は `NUMBER`、それ以外はテキストで、標識が負なら NULL です。データベースが返したものは、答えと同じようにホスト変数、SQLCA、`SQLSTATE` に入ります。エラー `ORA-n` は `SQLCODE` `-n` になり、そのメッセージを持ち、`SQLSTATE` は Programmer's Guide の表 8-4 によります。
 
-データベースに送るものは記録できます。環境変数 `COBALTITE_DATABASE_LOG` がファイルを示すと、`run` とコンパイルしたプログラムは呼び出しごとに JSON を 1 行書きます。たとえば `["execute","UPDATE T SET N = :1",[["5","Number"]]]` で、テキスト、各バインド変数の値（NULL は null）、送る型（`Text`（VARCHAR2）、`Number`、`Date`、`Boolean`、および LOB のロケータでは `Blob`、`Clob`、`Nclob`、`Bfile`）です。JDBC による Java の翻訳は、システム・プロパティ `cobaltite.database.log` で同じ行を書きます（[java.md](java.md#jdbc-によるデータベース)）。
+データベースに送るものは記録できます。環境変数 `COBALTITE_DATABASE_LOG` がファイルを示すと、`run` とコンパイルしたプログラムは呼び出しごとに JSON を 1 行書きます。たとえば `["execute","UPDATE T SET N = :1",[["5","Number"]]]` で、テキスト、各バインド変数の値（NULL は null）、送る型（`Text`（VARCHAR2）、`Number`、`Date`、`Boolean`、`Raw`（RAW。バイトの 16 進文字）、および LOB のロケータでは `Blob`、`Clob`、`Nclob`、`Bfile`）です。JDBC による Java の翻訳は、システム・プロパティ `cobaltite.database.log` で同じ行を書きます（[java.md](java.md#jdbc-によるデータベース)）。
 
 - `OPEN` は問合せを実行しますが、行は取り出しません。その後の各 `FETCH` が自分の行を取り出します。そのため、ある行のエラーはその行の `FETCH` で返り、選択リストの `NEXTVAL` は取り出された行についてだけ評価されます。`SQLERRD(3)` はそれまでに取り出した行数です。
 - 日付・時刻・間隔・LOB・RAW・BOOLEAN の列は、文字ホスト変数に入るときにデータベースが変換します。Pro\*COBOL が文字ホスト変数に対して行う変換と同じです：
@@ -878,9 +878,9 @@ plsql = "database"                    # "database"、"interpreter" または "mo
 - ANSI 動的 SQL の記述子と方法 4 の SQLDA は、データベースがあるときも応答のときと同じように動きます。
   - `DESCRIBE INPUT` と `DESCRIBE BIND VARIABLES` は、データベースがないときと同じく文のテキストから名前を取ります。
   - `DESCRIBE OUTPUT` と `DESCRIBE SELECT LIST` は、問合せを実行せずにデータベースに記述させます（OCI の describe only）。
-  - `USING DESCRIPTOR` は項目やバッファの値を、その外部データ型に従って NUMBER かテキストとして送ります（11-12 の Table 11-2）。
+  - `USING DESCRIPTOR` は項目やバッファの値を外部データ型に従って送ります（11-12 の Table 11-2）：NUMBER、INTEGER、FLOAT、VARNUM、DECIMAL、DISPLAY は NUMBER として。文字型と ROWID（11）はテキスト（VARCHAR2）としてで、ROWID のテキストはデータベースが ROWID にします（4-6、4-7、4-25）。DATE（12）は DATE として、7 バイトの値から（4-4 の Table 4-3）。RAW（23）、LONG RAW（24）、VARRAW（15）、LONG VARRAW（95）は RAW として、バイトそのもの（VARRAW と LONG VARRAW は長さフィールドを含む）。ホスト変数はその外部データ型のもので、`EXEC SQL VAR` で与えるか、11-12 の Table 11-2 の COBOL データ型です（PIC X(n)。バイトはその型の形式で、4-4、4-6 から 4-8。ROWID はそのテキスト、4-25、4-26）。`TYPE_CODE=ANSI` のときも、Oracle のコードの負の数がこれらの型を表します（10-3）。
   - `FETCH ... INTO DESCRIPTOR` と `FETCH ... USING DESCRIPTOR` は行を取り、最後の行の後は NOT FOUND です（11-27）。
-  - テスト：tests/oracle/ansidyn（Sample Program 12、10-21 から 10-25）と method4（Sample Program 10 に、`INTEGER` のバインドによる `UPDATE` を加えたもの）。
+  - テスト：tests/oracle/ansidyn（Sample Program 12、10-21 から 10-25）、method4（Sample Program 10 に、`INTEGER` のバインドによる `UPDATE` を加えたもの）、descvals（ROWID、DATE、RAW、VARRAW、LONG RAW の値、NULL を含む）。
 - 記述子や SQLDA のある `FOR n`、つまり Oracle の一括操作（10-7、「Using Host Tables with Method 4」11-29 から 11-33）は、各項目から 1 行に 1 つずつ n 個の値を取ります：
   - 準備した `INSERT`、`UPDATE`、`DELETE`、`MERGE` の `FOR n EXECUTE` は、n 行のバインドの 1 回の実行です。ホスト表と同じです（7-9 から 7-12）。`SQLERRD(3)` は処理した行数です。
   - `FOR n FETCH ... INTO DESCRIPTOR` と `FOR n FETCH ... USING DESCRIPTOR` は n 行を取り出します。行の足りない最後のバッチは「no data found」で、`SQLERRD(3)` はそこまでの行数です。ホスト表と同じです（7-7、8-6）。
@@ -900,11 +900,11 @@ plsql = "database"                    # "database"、"interpreter" または "mo
   - Table 11-1 にない型。`TIMESTAMP`、`CLOB`、`BINARY_FLOAT` など。
   - `TYPE_CODE=ANSI` での `DESCRIBE OUTPUT`：コードは「when ANSI type exists」なら ANSI のものですが（10-9 の Table 10-3）、`NUMBER`、`CHAR`、`DATE` の列がどれになるかをどのガイドも書いていません。調べたもの：Pro\*COBOL Programmer's Guide 10.2 から 26（10-3、10-9、10-12）、Pro\*C/C++ Programmer's Guide 19c（14.2、14.4、14.5.3）。
   - n が 1 より大きい、記述子や SQLDA のある `FOR n OPEN`：問合せの各バインド変数が n 個の値を受け取りますが、問合せがそれをどう使うかをどのガイドも書いていません。`SELECT` では「its meaning is unclear」なので `FOR` は使えず（7-13）、`OPEN` についてガイドはサイズしか書いていません（10-7）。調べたもの：Pro\*COBOL Programmer's Guide 10.2（7-12、7-13、10-7、11-29 から 11-33）。スクロール可能カーソルの `FETCH` の `FOR` も拒否します。
-  - 記述子や SQLDA のある PL/SQL ブロック、バイトとして送られる `ROWID`、`DATE`、raw 系の値。
+  - 記述子や SQLDA のある PL/SQL ブロック。
   - テスト：tests/oracle-refused/describe-rowid、typecode-ansi、descriptor-for-open。
 - コンパイルしたプログラムは、`SET DESCRIPTOR` が与えた項目（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）をそのアドレスで保ち、後の文で使います（10-4、10-5）。テスト：tests/compile/sql-ansi-descriptors-ibm。
 
-まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表、そして `SELECT INTO` や `FETCH` 以外で取得する LOB のロケータ（下記）。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表、そして `SELECT INTO` や `FETCH` 以外で取得する LOB のロケータ（下記）。
 
 データベースがあるとき、LOB のロケータはデータベースの LOB を指します（G 10.2、13-5〜13-19）。テスト：tests/oracle/lob。データベースと lob.toml の回答の両方で実行します。
 
@@ -918,7 +918,7 @@ plsql = "database"                    # "database"、"interpreter" または "mo
   - PL/SQL ブロックのロケータのホスト表。Pro*COBOL Programmer's Guide 10.2 の Table 6-1（6-11）に LOB の PL/SQL 表がないためです。また、PL/SQL の解釈実行でブロックのバインド変数にロケータを使う場合。解釈実行には LOB がないためです；
   - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7）。ODPI-C にバッファリングがないためです。
 - `FILE SET` は tests/oracle/lobfile でテストします。その BFILE ロケータの DIRECTORY はデータベースのオブジェクトでなく、ファイルも計算機にありません。`FILE SET` と `DESCRIBE` が返すもの、および文が送り、問合せが取得し、`RETURNING ... INTO` が返す BFILE を確かめます。
-- `LOAD FROM FILE` と `FILE CLOSE ALL` は tests/oracle/lobload でテストします。BFILE はディレクトリ・オブジェクト `CBL_LOB_DIR` の `image.gif` で、そのディレクトリ・オブジェクトと `HELLO` を持つファイルを `tools/oracle-db.sh` がコンテナに作ります。これを BLOB に読み込みます。CLOB に読み込むときデータベースは文字を変換せず（13-14）、ファイルのバイトが CLOB でどうなるかはまだテストしていません。
+- `LOAD FROM FILE` と `FILE CLOSE ALL` は tests/oracle/lobload でテストします。BFILE はディレクトリ・オブジェクト `CBL_LOB_DIR` の `image.gif` で、そのディレクトリ・オブジェクトと `HELLO` を持つファイルを `tools/oracle-db.sh` がコンテナに作ります。これを BLOB に、また CLOB にも読み込みます：データベースはファイルのバイトを AL16UTF16 として扱います（下記）。
 
 Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結果：
 
@@ -928,6 +928,7 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 - 表の CLOB のチャンクサイズは 8060 でした。テスト：tests/oracle/loberr。
 - 一時 LOB は `INSERT ... VALUES` にバインドでき、その値が挿入されます。テスト：tests/oracle/loberr。
 - `ALLOCATE` が与える空の NCLOB は `CAST(EMPTY_CLOB() AS NCLOB)` です。`TO_NCLOB(EMPTY_CLOB())` は一時 LOB で、`ISTEMPORARY` は一時 LOB として返します。テスト：tests/oracle/lob。
+- `LOAD FROM FILE` で CLOB に読み込むとき、データベースはファイルのバイトを AL16UTF16、つまりビッグ・エンディアンのバイト対として扱いました：`AB` は U+4142、`ABCD` は U+4142 U+4344、`HELLO` は U+4845 U+4C4C になり、余った 1 バイトは捨てられました。マニュアルは文字セットの変換をしないと述べています（13-14）。テスト：tests/oracle/lobload。
 
 プログラマーズ・ガイド 12.1（日本語版、`reference/` の HTML）のサンプル・プログラムは、`apps/cobaltite-cli/tests/oracle.rs` のテスト `samples_of_the_guide` が `run` で Oracle Database Free に対して実行します。このテストは `tools/oracle-test.sh` が実行します。テストはガイドからプログラムを取り出し、DEPT 表と EMP 表とその行（「DEPT表およびEMP表のサンプル」）、CALLDEMO.SQL と SAMPLE11.SQL のパッケージも取り出します。各プログラムの前に、これらをユーザー SCOTT にもう一度作ります。サンプルは SCOTT/TIGER でログオンし、このユーザーは `tools/oracle-db.sh` が作ります。そのうえで `<name>.in` を入力し、各プログラムの表示を `tests/oracle-samples/<name>.out` と比べます。ガイドがないときは、理由を表示して何もしません。
 

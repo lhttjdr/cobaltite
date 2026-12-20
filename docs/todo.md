@@ -174,7 +174,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
-    with a descriptor or an SQLDA, values of ROWID, DATE and the raws (refused now). `FOR n` with a
+    with a descriptor or an SQLDA, values of ROWID, DATE and the raws, are done (Table 11-2 on 11-12, 4-4, 4-6
+    to 4-8; tests/oracle/descvals). `FOR n` with a
     descriptor or an SQLDA is done for `EXECUTE` of DML and for `FETCH`, also in Java (tests/oracle/ansifor
     and method4for); `FOR n OPEN` stays refused, as no guide tells what a query does with n values
     (input.md).
@@ -187,12 +188,12 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL),
     `ALLOCATE` with an empty LOB, and host tables of locators (one LOB of a row for each element; tests/oracle/lobtab)
     are done (input.md, tests/oracle/lob), a BFILE which `LOB FILE SET`
-    sets (tests/oracle/lobfile), `LOAD FROM FILE` and `FILE CLOSE ALL` (tests/oracle/lobload, with the
+    sets (tests/oracle/lobfile), `LOAD FROM FILE` (into a BLOB, and into a CLOB as AL16UTF16, as Oracle
+    Database Free 23 took the bytes) and `FILE CLOSE ALL` (tests/oracle/lobload, with the
     DIRECTORY `CBL_LOB_DIR` and its file which `tools/oracle-db.sh` makes), and the errors of the database,
     the gaps of writing after the end, the chunk size, a write to a locator of SELECT without `FOR UPDATE`
-    and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Open for them: `LOAD FROM FILE`
-    into a CLOB or an NCLOB, which converts no characters (13-14): what the bytes of an ASCII file become
-    there is not tested.
+    and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Nothing of the locators of
+    LOBs stays open.
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
