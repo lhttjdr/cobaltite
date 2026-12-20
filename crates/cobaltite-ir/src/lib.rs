@@ -183,6 +183,10 @@ pub struct Program {
     pub procedures: Vec<String>,
     /// The first block of each of them, in their order.
     pub procedure_starts: Vec<BlockId>,
+    /// Where the header of each of them is, in their order.
+    pub procedure_positions: Vec<Position>,
+    /// Its statements in the order of the source, also those which execute nothing, as CONTINUE.
+    pub statements: Vec<Statement>,
     /// It uses EXCEPTION-STATUS or EXCEPTION-FILE.
     pub asks_exceptions: bool,
     /// For Micro Focus, the number of bytes of the system area, which is where a program
@@ -1039,6 +1043,24 @@ pub struct Position {
     pub file: Option<Rc<str>>,
     pub line: i32,
     pub column: i32,
+    /// Of text which a COPY statement brought in: where that statement is, itself with the COPY
+    /// which brought it in if it is in a copybook too. Coverage counts the lines of a copybook for
+    /// the copybook and for the program which copied it (docs/todo.md, "Coverage and debugging").
+    pub copied_at: Option<Rc<Position>>,
+}
+
+/// [`Position`]s of the places of a program's source which are executed: each statement, and the
+/// header of each procedure, which coverage and a debugger need also where nothing is executed.
+#[derive(Clone, Debug, Default)]
+pub struct Statement {
+    /// The name of its node in the grammar, as `moveStatement`.
+    pub kind: String,
+    pub position: Position,
+    /// Where its last token ends.
+    pub end: Position,
+    /// The section or paragraph which it is in, an index into [`Program::procedures`], or `None`
+    /// before the first of them.
+    pub procedure: Option<usize>,
 }
 
 /// Why a program cannot be executed.

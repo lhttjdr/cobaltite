@@ -573,6 +573,7 @@ dependencies = [
  "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-grammars",
+ "cobaltite-graph",
  "cobaltite-parser",
  "cobaltite-project",
  "cobaltite-rules",
@@ -592,7 +593,9 @@ dependencies = [
  "cobaltite-console",
  "cobaltite-copybooks",
  "cobaltite-core",
+ "cobaltite-description",
  "cobaltite-grammars",
+ "cobaltite-graph",
  "cobaltite-interp",
  "cobaltite-ir",
  "cobaltite-java",
@@ -661,6 +664,15 @@ dependencies = [
  "cobaltite-plsql",
  "cobaltite-rules",
  "cobaltite-stage",
+]
+
+[[package]]
+name = "cobaltite-graph"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-core",
+ "cobaltite-semantics",
+ "serde_json",
 ]
 
 [[package]]

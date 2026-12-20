@@ -232,6 +232,9 @@ pub struct Ending {
     pub message: Option<String>,
     /// SQLERRD(3)
     pub rows: Option<i32>,
+    /// Pro*COBOL: the ROWID of the last row which it inserted, updated or selected, which CALL
+    /// "SQLROWIDGET" gives after it (Pro*COBOL Programmer's Guide 10.2, 4-27).
+    pub rowid: Option<String>,
     /// Which of the flags SQLWARN2, SQLWARN3 and SQLWARN4 of the SQLCA of Pro*COBOL are set, by
     /// their numbers (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9). SQLWARN0 is set with any.
     pub warnings: Vec<u8>,
@@ -945,6 +948,7 @@ impl Ending {
             }
             "message" => self.message = Some(text(key, item)?),
             "row-count" => self.rows = Some(integer(key, item)?),
+            "rowid" => self.rowid = Some(text(key, item)?),
             // SQLWARN1 is set when a text is cut, which the rows tell; 5, 6 and 7 are no longer
             // in use (8-8, 8-9).
             "sqlwarn" => {

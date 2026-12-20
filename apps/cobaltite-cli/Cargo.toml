@@ -14,6 +14,7 @@ anstream = "1"
 anstyle = "1"
 cobaltite-api = { path = "../../crates/cobaltite-api" }
 cobaltite-backend = { path = "../../crates/cobaltite-backend" }
+cobaltite-graph = { path = "../../crates/cobaltite-graph" }
 cobaltite-console = { path = "../../crates/cobaltite-console" }
 cobaltite-core = { path = "../../crates/cobaltite-core" }
 cobaltite-cobol = { path = "../../crates/cobaltite-cobol" }
@@ -39,4 +40,6 @@ sha2 = "0.10"
 oracle = ["cobaltite-interp/oracle"]
 
 [dev-dependencies]
+# For tests/oracle.rs, which makes the tables of the sample programs of the guide in the database.
+cobaltite-description = { path = "../../crates/cobaltite-description" }
 cobaltite-terminal = { path = "../../crates/cobaltite-terminal" }

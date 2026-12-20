@@ -16,6 +16,7 @@ cobaltite-xpath = { path = "../cobaltite-xpath" }
 cobaltite-parser = { path = "../cobaltite-parser" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-semantics = { path = "../cobaltite-semantics" }
+cobaltite-graph = { path = "../cobaltite-graph" }
 cobaltite-project = { path = "../cobaltite-project" }
 
 [dev-dependencies]

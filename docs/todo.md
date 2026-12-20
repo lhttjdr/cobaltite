@@ -62,25 +62,13 @@ From a comparison with their own tools (C), to look at:
 
 ## Executing whole programs of the references (2026-12-19)
 
-`run` is tested on the NIST suite and on small programs written for one page each. No whole program of Micro Focus or
-Pro*COBOL from the references is executed yet.
+`run` is tested on the NIST suite and on small programs written for one page each. No whole program of Micro Focus from
+the references is executed yet; the sample programs of the Pro*COBOL Programmer's Guide are (input.md, "A database
+for Pro\*COBOL").
 
 1. The 76 sources of the Personal COBOL 1.1 class library (`reference/micro-focus/personal-cobol-1.1`): compile and
    execute them as Micro Focus OO programs with `run`, with the expected results in tests. Today they are only cited as
    evidence.
-2. The sample programs of the Pro*COBOL Programmer's Guide (Sample Programs 1 to 14, ORACON): execute them with `run`
-   against Oracle Free. Their text is the vendor's, so it stays outside the repository: the tests and the expected
-   results are committed, the programs are taken from the local guide.
-   Run by hand (2026-12-19; input.md, "A database for Pro\*COBOL"): 1, 2, 3, 6, 7, 8 and 14 do what Oracle does;
-   4, 9, 10, 11 and 12 are taken now, as tests/oracle varsend, calldemo, method4, curvar and ansidyn do what
-   they do, but not run yet with the tables of SCOTT; ORACON waits for `START` of a thread; 5 and 13 have no
-   text in the guides. Still
-   open: the test which takes the programs from the local guide (12.1 in Japanese, HTML) and compares them with
-   committed expected results, skipped where the guide is not there.
-3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
-   container on the machine of the merge test. Ready: `tools/oracle-db.sh` starts it and keeps it, and
-   `tools/oracle-test.sh` runs both sets of Oracle tests and fails if either does (checked on the build machine,
-   2026-12-20). Left: the step of the merge script, which is not in the repository.
 
 ## Pro*COBOL
 
@@ -158,8 +146,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
-    ones: (12) the handles of LOBs and runtime contexts (cursor variables and SQL-ROWID are done:
-    tests/oracle/curvar and rowid), and `EXEC SQL VAR` for sending ROWID, DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
+    ones: (12) the handles of LOBs (cursor variables, SQL-ROWID and runtime contexts in CALL
+    "SQLROWIDGET" are done:
+    tests/oracle/curvar, rowid and rowidget), and `EXEC SQL VAR` for sending ROWID, DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
     VARRAW, NUMBER and VARNUM are sent now: tests/oracle/varsend). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
@@ -335,6 +324,12 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 - A container is also compared with the programs to which it is passed on, but only if
   these commands name the channel with a literal or an item with a known value, not if
   its name is from `ASSIGN CHANNEL`.
+- `NULL` as an argument of `CALL` without `BY VALUE`, as in `CALL "SQLROWIDGET" USING NULL rowid` of
+  the Pro*COBOL Programmer's Guide 10.2 (4-27) for the default runtime context, is refused as not
+  supported (`passed_pointer` in crates/cobaltite-ir/src/calls.rs). Open: which dialects allow it, and
+  what the called program gets (a null address as the argument, or the address of a null pointer).
+  Checked so far: the Pro*COBOL guides 8.1.5 to 26 (8.0.5 has no SQLROWIDGET), which only show the
+  call. The language manuals of IBM and Micro Focus for `CALL` are not here.
 
 ## Small gaps of the command line and the desktop application
 
@@ -386,8 +381,18 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 Asked for on 2026-12-17. Neither exists yet. Both start from `cobaltite run` (the interpreter), as it executes
 what the other back ends execute and the same tests already compare them; native code and Java come later.
-First find out whether the IR keeps the place in the source (file, line, column, copybook) of every
-statement and paragraph. Both need it; where it is lost, it has to be kept from the tree.
+
+The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
+in crates/cobaltite-interp/tests/coverage.rs):
+
+- every operation and the end of every block: file, line and column, as before;
+- with the COPY statements which brought the text in (`Position::copied_at`), also nested, from the tree;
+- `Program::statements`: each statement, also those which execute nothing, as CONTINUE, with its procedure;
+- `Program::procedure_positions`: the header of each section and paragraph.
+
+Reports and IDs follow the position and ID notation which the JSON output of `check`, `run` and `test` and the
+CFG/DFD export share: docs/graph-export.md, "Ids", "Positions" and "Control flow" (branch cfg-export), with its
+branch cases (`true`/`false`, `when:<n>`, `when:other`, `at-end`, `invalid-key`, `size-error`, `exception`, `loop`, `go-to:<n>`).
 
 - Coverage, after the manner of JaCoCo: `cobaltite run --coverage` counts what was executed: statements,
   paragraphs and sections, and branches (each side of `IF`, each `WHEN` of `EVALUATE` with `WHEN OTHER`,
@@ -700,6 +705,13 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       (`OPERATOR-ID`), `lhpdfx10`, `lhpdfx13`, `lhpdfx15` (2.1 to 2.2 Update 1), `hrlhlhpdfc49img-low` (2.1;
       2.2 to 2.2 Update 2); `lrpdf607` and `lrfrnt01` still to read; `before: accepted` for
       `HRLHLHGLOS01IMG`, whose picture 2.x lacks;
+      parked red on 2026-12-20, for the graph export, on the branch `parked-mf-2x` (178c86f95). It has:
+      - these specs, except `lrpdf605` and `lrpdf307`;
+      - grammar marks for 16 to 18;
+      - `known:` lines over several levels.
+
+      695 checks of `diagrams_of_micro_focus` still fail. The kinds, and what is left, are in the
+      todo of that branch;
     - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
       versions, an `@<versions>` spec or `before:`;
     - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
