@@ -40,13 +40,17 @@ fn check(name: &str) {
     let graph = std::fs::read_to_string(out.join("graph.ndjson")).unwrap();
     // The keys in the order of APOC, by which ArcadeDB knows the format; no property `id` on a
     // vertex, as the importer puts the APOC id there.
+    let mut seen_edges = std::collections::HashSet::new();
     for line in graph.lines() {
         assert!(line.starts_with("{\"type\":\"node\",\"id\":\"") || line.starts_with("{\"type\":\"relationship\",\"id\":\""), "{line}");
         let v: serde_json::Value = serde_json::from_str(line).unwrap();
         if v["type"] == "node" {
             assert!(v["properties"].get("id").is_none(), "{line}");
         } else {
-            assert_eq!(v["properties"]["id"], v["id"], "{line}");
+            assert!(v["id"].as_str().is_some_and(|id| id.starts_with('e') && id.len() <= 17), "{line}");
+            let ours = v["properties"]["id"].as_str().unwrap();
+            assert!(ours.starts_with(&format!("{} ", v["start"]["id"].as_str().unwrap())) && ours.ends_with(&format!(" {}", v["end"]["id"].as_str().unwrap())), "{line}");
+            assert!(seen_edges.insert(v["id"].as_str().unwrap().to_string()), "duplicate edge APOC id: {line}");
         }
     }
     // Vertices before edges, as the importer reads them.
@@ -78,11 +82,11 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 1);
+    assert_eq!(manifest["format"], 2);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
-    assert_eq!(unit["file"], "units/src/main.cbl.jsonl");
+    assert_eq!(unit["file"], "units/src/main.cbl.jsonl.gz");
     assert_eq!(unit["key"].as_str().map(str::len), Some(64));
     assert_eq!(unit["interface"].as_str().map(str::len), Some(64));
     assert_eq!(manifest["links"]["file"], "links.jsonl");
@@ -92,7 +96,13 @@ fn manifest() {
     for path in ["src/main.cbl", "copy/STEPS.cpy", "copy/MORE.cpy"] {
         assert!(inputs.contains(&path), "{path} not in {inputs:?}");
     }
-    assert!(out.join("units/src/main.cbl.jsonl").exists());
+    assert!(out.join("units/src/main.cbl.jsonl.gz").exists());
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/main.cbl"]));
+    assert_eq!(manifest["graph"]["file"], "graph.ndjson");
+    assert!(unit["read"]["folders"].is_array() && unit["summary"].is_array() && unit["not_found"].is_array());
+    let mut decoded = String::new();
+    std::io::Read::read_to_string(&mut flate2::read::GzDecoder::new(std::fs::File::open(out.join("units/src/main.cbl.jsonl.gz")).unwrap()), &mut decoded).unwrap();
+    assert!(decoded.lines().any(|l| l.starts_with("{\"type\":\"node\",\"id\":\"program:MAIN\"")), "{decoded}");
     let schema = std::fs::read_to_string(out.join("schema.sql")).unwrap();
     assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON Paragraph (id) UNIQUE;"), "{schema}");
     assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON CALLS (id) UNIQUE;"), "{schema}");
@@ -148,13 +158,14 @@ fn arcadedb_imports_the_base() {
     let import = PathBuf::from(std::env::var("COBALTITE_ARCADEDB_IMPORT").expect("COBALTITE_ARCADEDB_IMPORT is the folder /import of the server"));
     let root = copy_of("structure", "arcadedb");
     let out = root.join("out");
-    analyze(&root, &out);
-    let graph = std::fs::read_to_string(out.join("graph.ndjson")).unwrap();
+    analyze_with(&root, &out, &["--compress", "gzip"]);
+    let mut graph = String::new();
+    std::io::Read::read_to_string(&mut flate2::read::GzDecoder::new(std::fs::File::open(out.join("graph.ndjson.gz")).unwrap()), &mut graph).unwrap();
     let db = format!("graph{}", std::process::id());
-    std::fs::write(import.join(format!("{db}.ndjson")), &graph).unwrap();
+    std::fs::write(import.join(format!("{db}.ndjson.gz")), std::fs::read(out.join("graph.ndjson.gz")).unwrap()).unwrap();
     let _ = Command::new("curl").args(["-s", "-X", "POST", "--data-binary"]).arg(serde_json::json!({"command": format!("drop database {db}")}).to_string()).arg(format!("{}/api/v1/server", std::env::var("COBALTITE_ARCADEDB").unwrap())).output();
     arcadedb("server", "", &format!("create database {db}"));
-    arcadedb("command", &db, &format!("IMPORT DATABASE file:///import/{db}.ndjson"));
+    arcadedb("command", &db, &format!("IMPORT DATABASE file:///import/{db}.ndjson.gz"));
     arcadedb_sql(&db, &std::fs::read_to_string(out.join("schema.sql")).unwrap());
 
     // Each vertex and edge of the file, by type.
@@ -162,7 +173,8 @@ fn arcadedb_imports_the_base() {
     for line in graph.lines() {
         let v: serde_json::Value = serde_json::from_str(line).unwrap();
         let label = if v["type"] == "node" { v["labels"][0].as_str().unwrap() } else { v["label"].as_str().unwrap() };
-        by_type.entry(label.to_string()).or_default().push(v["id"].as_str().unwrap().to_string());
+        let id = if v["type"] == "node" { v["id"].as_str().unwrap().to_string() } else { v["properties"]["id"].as_str().unwrap().to_string() };
+        by_type.entry(label.to_string()).or_default().push(id);
     }
     for (label, mut ids) in by_type {
         ids.sort();
@@ -185,7 +197,7 @@ fn arcadedb_imports_the_base() {
     assert_eq!(values(&db, "SELECT `order` FROM CONTAINS WHERE id = 'program:MAIN CONTAINS section:MAIN/LAST-SECTION'", "order"), ["2"]);
 
     arcadedb("server", "", &format!("drop database {db}"));
-    let _ = std::fs::remove_file(import.join(format!("{db}.ndjson")));
+    let _ = std::fs::remove_file(import.join(format!("{db}.ndjson.gz")));
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -352,7 +364,7 @@ fn incremental_changed_source() {
     assert!(deletes.iter().all(|d| d.get("id").is_none()), "{deletes:?}");
 
     let upserts = json_lines(&upper.join("upsert.jsonl"));
-    let ids: Vec<&str> = upserts.iter().filter_map(|v| v["id"].as_str()).collect();
+    let ids: Vec<&str> = upserts.iter().filter_map(|v| if v["type"] == "relationship" { v["properties"]["id"].as_str() } else { v["id"].as_str() }).collect();
     assert!(ids.iter().any(|id| id.starts_with("statement:A//")), "{ids:?}");
     assert!(ids.iter().any(|id| id.contains(" CALLS program:B")), "link edge of the changed unit is written again: {ids:?}");
     assert!(ids.iter().any(|id| id.contains(" PASSES ")), "same: {ids:?}");
@@ -365,6 +377,7 @@ fn incremental_changed_source() {
     let base_bytes = std::fs::read(base.join("manifest.json")).unwrap();
     let hash: String = sha2::Sha256::digest(&base_bytes).iter().map(|b| format!("{b:02x}")).collect();
     assert_eq!(manifest["base"], hash);
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/a.cbl"]));
     let base_manifest: serde_json::Value = serde_json::from_slice(&base_bytes).unwrap();
     assert_ne!(manifest["units"]["src/a.cbl"]["key"], base_manifest["units"]["src/a.cbl"]["key"]);
     assert_eq!(manifest["units"]["src/b.cbl"]["key"], base_manifest["units"]["src/b.cbl"]["key"]);
@@ -391,6 +404,8 @@ fn incremental_changed_copybook() {
     assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl", "src/b.cbl"]);
     assert_eq!(changed_units(&changes, "added"), Vec::<String>::new());
     assert_eq!(changed_units(&changes, "removed"), Vec::<String>::new());
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/a.cbl", "src/b.cbl"]));
     let upserts = json_lines(&upper.join("upsert.jsonl"));
     assert!(upserts.iter().any(|v| v["id"] == "statement:A//#1") && upserts.iter().any(|v| v["id"] == "statement:B//#1"));
     assert!(!upserts.iter().any(|v| v["id"].as_str().is_some_and(|id| id.starts_with("statement:C//"))));
@@ -413,6 +428,8 @@ fn incremental_removed_file() {
     let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
     assert_eq!(changed_units(&changes, "removed"), vec!["src/c.cbl"]);
     assert_eq!(changed_units(&changes, "changed"), Vec::<String>::new());
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
     let deletes = json_lines(&upper.join("delete.jsonl"));
     assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/c.cbl"})), "{deletes:?}");
     assert!(deletes.contains(&serde_json::json!({"type":"delete","id":"file:C.DAT","label":"File"})), "{deletes:?}");
@@ -431,6 +448,8 @@ fn incremental_removed_file() {
     let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
     assert_eq!(changed_units(&changes, "removed"), vec!["src/b.cbl"]);
     assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/a.cbl"]));
     let deletes = json_lines(&upper.join("delete.jsonl"));
     assert!(deletes.iter().any(|d| d["id"] == "statement:A//#2 CALLS program:B"), "{deletes:?}");
     assert!(deletes.iter().any(|d| d["id"].as_str().is_some_and(|id| id.contains(" PASSES "))), "{deletes:?}");
@@ -461,6 +480,9 @@ fn incremental_changed_option() {
     for u in INCREMENTAL {
         assert_ne!(manifest["units"][u]["key"], base_manifest["units"][u]["key"], "{u}");
     }
+    let mut all = vec!["src/a.cbl", "src/b.cbl", "src/c.cbl"];
+    all.sort();
+    assert_eq!(manifest["analyzed"], serde_json::json!(all));
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -480,6 +502,8 @@ fn incremental_whole_callers() {
     analyze_with(&root, &upper2, &["--base", base.join("manifest.json").to_str().unwrap(), "--whole-callers"]);
     let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("changes.json")).unwrap()).unwrap();
     assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl", "src/b.cbl"]);
+    let manifest2: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest2["analyzed"], serde_json::json!(["src/b.cbl"]));
     let deletes = json_lines(&upper2.join("delete.jsonl"));
     assert!(deletes.contains(&serde_json::json!({"type":"delete","unit":"src/a.cbl"})), "{deletes:?}");
     let upserts = json_lines(&upper2.join("upsert.jsonl"));
@@ -527,6 +551,51 @@ fn arcadedb_applies_an_upper_layer() {
 
     arcadedb("server", "", &format!("drop database {db}"));
     let _ = std::fs::remove_file(import.join(format!("{db}.ndjson")));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&base);
+    let _ = std::fs::remove_dir_all(&upper);
+}
+
+
+/// --units-plain writes plain unit files; --compress gzip writes graph.ndjson.gz with the same lines.
+#[test]
+fn units_plain_and_gzip_graph() {
+    use std::io::Read;
+    let root = copy_of("incremental", "plain-gzip");
+    let plain = outside(&root, "plain");
+    let gz = outside(&root, "gz");
+    analyze(&root, &plain);
+    let compressed = outside(&root, "compressed");
+    analyze_with(&root, &compressed, &["--units-plain", "--compress", "gzip"]);
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(plain.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["units"]["src/a.cbl"]["file"], "units/src/a.cbl.jsonl.gz");
+    let m2: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(compressed.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m2["units"]["src/a.cbl"]["file"], "units/src/a.cbl.jsonl");
+    assert_eq!(m2["graph"]["file"], "graph.ndjson.gz");
+    let mut text = String::new();
+    flate2::read::GzDecoder::new(std::fs::File::open(compressed.join("graph.ndjson.gz")).unwrap()).read_to_string(&mut text).unwrap();
+    assert_eq!(text, std::fs::read_to_string(plain.join("graph.ndjson")).unwrap());
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&plain);
+    let _ = std::fs::remove_dir_all(&compressed);
+    let _ = std::fs::remove_dir_all(&gz);
+}
+
+/// A base manifest of another format is refused, with the reason.
+#[test]
+fn old_base_format_is_refused() {
+    let root = copy_of("incremental", "old-base");
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    let path = base.join("manifest.json");
+    let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    m["format"] = serde_json::json!(1);
+    std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
+    let upper = outside(&root, "upper");
+    let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
+    assert_ne!(run.status.code(), Some(0));
+    let err = String::from_utf8_lossy(&run.stderr);
+    assert!(err.contains("format 1") && err.contains("write a new base layer"), "{err}");
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
     let _ = std::fs::remove_dir_all(&upper);

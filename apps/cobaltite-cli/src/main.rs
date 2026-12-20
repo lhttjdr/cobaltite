@@ -187,6 +187,9 @@ Commands:
                                    Write an upper layer: changes.json,
                                    delete.jsonl, upsert.jsonl, manifest.json
                                    and apply.sql.
+  analyze --units-plain            Write units/ as plain JSON lines, not gzip.
+  analyze --compress gzip          Write graph.ndjson.gz, which ArcadeDB imports
+                                   with IMPORT DATABASE.
   rules                            Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file
                                    it is from.
@@ -453,6 +456,10 @@ struct Options {
     base: Option<PathBuf>,
     /// For analyze with --base: write each unit with a changed link whole (--whole-callers).
     whole_callers: bool,
+    /// For analyze: write units as plain JSON lines, not gzip (--units-plain).
+    units_plain: bool,
+    /// For analyze: compress graph.ndjson with this (--compress gzip).
+    compress: Option<String>,
     /// For compile: clang, the runtime, and whether only the LLVM IR is written.
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
@@ -517,6 +524,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         jobs: None,
         base: None,
         whole_callers: false,
+        units_plain: false,
+        compress: None,
         clang: None,
         native_lib: None,
         emit_llvm: false,
@@ -696,6 +705,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--base" => o.base = Some(PathBuf::from(value(&mut i, a)?)),
             "--whole-callers" => o.whole_callers = true,
+            "--units-plain" => o.units_plain = true,
+            "--compress" => o.compress = Some(value(&mut i, a)?),
             "--index" => o.index = Some(PathBuf::from(value(&mut i, a)?)),
             "--no-cache" => o.no_cache = true,
             "-j" | "--jobs" => {
