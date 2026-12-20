@@ -1,5 +1,18 @@
 # To do
 
+## Formatter validation (2026-12-20)
+
+Found by formatting non-NIST code; results in [formatter.md](formatter.md), "Validation on MF and
+Pro*COBOL code".
+
+- Parser gaps in Pro*COBOL SQL: these samples of `apps/cobaltite-cli/tests/oracle` are refused as not
+  understood: `at.cbl` (`SET NLS_DATE_FORMAT = 'YYYY'`), `commit.cbl` (`FORCE '1.2.3'`),
+  `datetime.cbl` (`VALUES (DATE ..., TIMESTAMP ...)`), `loop.cbl` (`CBL_SEQ`), `rowid.cbl`
+  (`ORGANIZATION INDEX`), `subquery.cbl` (`WITH READ ONLY`, `DIMENSION BY ... MEASURES ... RULES`),
+  `vardate.cbl` (`B` at 57:56 and 60:60).
+- A copybook whose paragraph name is a placeholder (`:TAG:-SQL-ERROR-00.`, as the `ERRnn.cpy` which
+  `write-corpus` writes) does not parse alone; `format` refuses it as not parsed.
+
 ## Find dynamic SQL by executing the program
 
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
