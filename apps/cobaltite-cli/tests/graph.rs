@@ -182,3 +182,12 @@ fn control() {
 fn embedded() {
     check("embedded");
 }
+
+/// Data items with groups, FILLER, REDEFINES, RENAMES and OCCURS; files; what each statement
+/// reads and writes (MOVE, MOVE CORRESPONDING, INITIALIZE, ACCEPT, READ INTO, WRITE FROM, CALL
+/// BY REFERENCE, CONTENT and VALUE, the FILE STATUS); and which writes reach which reads,
+/// through a branch, through a PERFORM, through a REDEFINES and a table element.
+#[test]
+fn data() {
+    check("data");
+}

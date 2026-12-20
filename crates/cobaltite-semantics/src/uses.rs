@@ -1113,6 +1113,12 @@ impl<'a> Judge<'a> {
     }
 }
 
+/// Whether two items of a program share storage: the same, one in the other, or one where the
+/// other is by REDEFINES or RENAMES.
+pub fn share_storage(p: &Program, a: ItemId, b: ItemId) -> bool {
+    first_there(p, p.record_of(a)) == first_there(p, p.record_of(b)) && overlap(p, a, b)
+}
+
 /// The uses of what shares storage with an item.
 pub(crate) fn of_storage(p: &Program, item: ItemId) -> impl Iterator<Item = &Use> {
     let root = first_there(p, p.record_of(item));

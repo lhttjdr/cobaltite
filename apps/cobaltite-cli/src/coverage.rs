@@ -60,15 +60,16 @@ fn procedure_path(program: &str, p: &Program, i: usize) -> String {
     }
 }
 
-/// What a run of these programs counted: one entry for each, with its procedures, statements and
-/// branches and how often each was reached. `files` is the source of each program, `texts` its text
-/// after COPY and REPLACE, for its hash.
-pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], counts: &[Vec<u64>]) -> Value {
+/// What a run of these programs counted: one entry for each, with its procedures, statements,
+/// branches and decisions, and how often each was reached. `files` is the source of each program,
+/// `texts` its text after COPY and REPLACE, for its hash.
+pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], coverage: &cobaltite_interp::Coverage) -> Value {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
         let id = program_id(programs, i);
-        let count = |probe: &Probe| p.probes.iter().position(|q| q == probe).and_then(|k| counts.get(i)?.get(k).copied()).unwrap_or(0);
+        let counts = coverage.counts.get(i).map(Vec::as_slice).unwrap_or_default();
+        let count = |probe: &Probe| p.probes.iter().position(|q| q == probe).and_then(|k| counts.get(k).copied()).unwrap_or(0);
         let procedures: Vec<Value> = (0..p.procedures.len())
             .map(|k| {
                 let kind = if p.procedure_sections.get(k).is_some_and(|s| s.0) { "section" } else { "paragraph" };
@@ -98,21 +99,84 @@ pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[Stri
             .enumerate()
             .filter_map(|(k, probe)| match probe {
                 Probe::Branch { statement, case, position: at } => {
-                    let c = counts.get(i).and_then(|c| c.get(k)).copied().unwrap_or(0);
-                    Some(json!({ "statement": ids[*statement], "case": case, "position": position(at, file), "count": c }))
+                    Some(json!({ "statement": ids[*statement], "case": case, "position": position(at, file), "count": counts.get(k).copied().unwrap_or(0) }))
                 }
                 _ => None,
             })
             .collect();
+        let vectors = coverage.vectors.get(i);
+        let decisions: Vec<Value> = p
+            .decisions
+            .iter()
+            .enumerate()
+            .map(|(k, d)| {
+                let conditions: Vec<Value> = d.conditions.iter().map(|c| json!({ "position": position(&c.position, file), "within": c.within })).collect();
+                let seen: Vec<Value> = vectors
+                    .into_iter()
+                    .flatten()
+                    .filter(|((decision, _, _), _)| *decision == k)
+                    .map(|((_, values, outcome), n)| json!({ "values": shown(values), "outcome": outcome, "count": n }))
+                    .collect();
+                json!({ "statement": ids[d.statement], "position": position(&d.position, file), "conditions": conditions, "vectors": seen })
+            })
+            .collect();
         let hash = format!("{:x}", Sha256::digest(texts[i].as_bytes()));
-        out.push(json!({ "id": format!("program:{id}"), "file": file_of(&Position::default(), file), "hash": hash, "procedures": procedures, "statements": statements, "branches": branches }));
+        out.push(json!({ "id": format!("program:{id}"), "file": file_of(&Position::default(), file), "hash": hash, "procedures": procedures, "statements": statements, "branches": branches, "decisions": decisions }));
     }
-    json!({ "format": "cobaltite-coverage", "version": 1, "programs": out })
+    derived(json!({ "format": "cobaltite-coverage", "version": 1, "programs": out }))
+}
+
+/// A vector of what the simple conditions of a decision gave: `T`, `F`, or `-` for one which was not
+/// evaluated.
+fn shown(values: &[Option<bool>]) -> String {
+    values.iter().map(|v| match v {
+        Some(true) => 'T',
+        Some(false) => 'F',
+        None => '-',
+    }).collect()
+}
+
+/// The counts of C2 and MC/DC of each simple condition of each decision, from its vectors: how often it
+/// was true, false and not evaluated, and whether two vectors show that it alone changes the outcome
+/// (`mcdc`): it is evaluated in both and differs, the outcome differs, and each other condition is the
+/// same or not evaluated in one of them, as short-circuit evaluation leaves it (unique cause with
+/// short circuit). A value of a condition-name has no `mcdc`, as that is of the condition-name.
+pub fn derived(mut all: Value) -> Value {
+    for p in all["programs"].as_array_mut().into_iter().flatten() {
+        for d in p["decisions"].as_array_mut().into_iter().flatten() {
+            let vectors: Vec<(Vec<u8>, bool, u64)> = d["vectors"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|v| (v["values"].as_str().unwrap_or_default().bytes().collect(), v["outcome"].as_bool().unwrap_or_default(), v["count"].as_u64().unwrap_or(0)))
+                .collect();
+            let tops: Vec<usize> = d["conditions"].as_array().into_iter().flatten().enumerate().filter(|(_, c)| c["within"].is_null()).map(|(i, _)| i).collect();
+            for (i, c) in d["conditions"].as_array_mut().into_iter().flatten().enumerate() {
+                let sum = |what: u8| vectors.iter().filter(|(v, _, _)| v.get(i) == Some(&what)).map(|(_, _, n)| n).sum::<u64>();
+                c["true"] = json!(sum(b'T'));
+                c["false"] = json!(sum(b'F'));
+                c["not_evaluated"] = json!(sum(b'-'));
+                if !c["within"].is_null() {
+                    continue;
+                }
+                let shows = vectors.iter().any(|(a, oa, _)| {
+                    vectors.iter().any(|(b, ob, _)| {
+                        let (x, y) = (a.get(i).copied(), b.get(i).copied());
+                        oa != ob
+                            && matches!((x, y), (Some(b'T'), Some(b'F')) | (Some(b'F'), Some(b'T')))
+                            && tops.iter().filter(|&&j| j != i).all(|&j| a.get(j) == b.get(j) || a.get(j) == Some(&b'-') || b.get(j) == Some(&b'-'))
+                    })
+                });
+                c["mcdc"] = json!(shows);
+            }
+        }
+    }
+    all
 }
 
 /// Adds the counts of `new` to those of `old`, program by program: of a program with the same id,
-/// file and hash, count by count, as they have the same statements and branches; another is added
-/// beside it.
+/// file and hash, count by count, as they have the same statements, branches and decisions, and
+/// vector by vector; another is added beside it. C2 and MC/DC are derived again.
 pub fn added(mut old: Value, new: Value) -> Value {
     let Some(all) = old.get_mut("programs").and_then(Value::as_array_mut) else { return new };
     for p in new["programs"].as_array().cloned().unwrap_or_default() {
@@ -127,11 +191,22 @@ pub fn added(mut old: Value, new: Value) -> Value {
                         }
                     }
                 }
+                if let (Some(to), Some(from)) = (q["decisions"].as_array_mut(), p["decisions"].as_array()) {
+                    for (t, f) in to.iter_mut().zip(from) {
+                        for v in f["vectors"].as_array().into_iter().flatten() {
+                            let vectors = t["vectors"].as_array_mut().expect("vectors");
+                            match vectors.iter_mut().find(|w| w["values"] == v["values"] && w["outcome"] == v["outcome"]) {
+                                Some(w) => w["count"] = json!(w["count"].as_u64().unwrap_or(0) + v["count"].as_u64().unwrap_or(0)),
+                                None => vectors.push(v.clone()),
+                            }
+                        }
+                    }
+                }
             }
             None => all.push(p),
         }
     }
-    old
+    derived(old)
 }
 
 /// Adds what was counted to the file, which is made if it is not there.

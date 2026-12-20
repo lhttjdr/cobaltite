@@ -4,8 +4,8 @@ English · [简体中文](zh/coverage.md) · [日本語](ja/coverage.md)
 
 `cobaltite run --coverage[=<file>]` counts which statements, procedures and branches a run executed, and
 adds the counts to the file (`cobaltite-coverage.json` if no name is given), as the agent of JaCoCo does
-with `append=true`. For now this is the interpreter, with statements (C0) and branches (C1). Conditions
-(C2), MC/DC, reports, the environment variable and compiled programs and Java are still to come
+with `append=true`. For now this is the interpreter, with statements (C0), branches (C1), conditions (C2)
+and MC/DC. Reports, the environment variable and compiled programs and Java are still to come
 ([todo.md](todo.md#coverage-and-debugging)).
 
 ## What is counted
@@ -34,6 +34,27 @@ Tests: `branches_and_statements` and `branches_of_files` in crates/cobaltite-int
 program for each kind of branch with the counts it must give; `counts_of_runs_are_added` in
 apps/cobaltite-cli/tests/coverage.rs, for the file.
 
+## Conditions (C2) and MC/DC
+
+Each decision, the condition of a counted branch, keeps for each evaluation the vector of what its simple
+conditions gave: true, false, or not evaluated, as short-circuit evaluation left it. From the vectors:
+
+- C2: how often each simple condition was true, false and not evaluated;
+- MC/DC: whether two vectors show that the condition alone changes the outcome. It is evaluated in both
+  and differs, the outcome differs, and every other condition is the same or not evaluated in one of the
+  two (unique cause, allowing for short circuit).
+
+The simple conditions are those as written:
+
+- each relation, class, sign and switch condition, and each condition-name;
+- each object of an abbreviated relation: `A = 1 OR 3` is two;
+- each value of a condition-name with several values or `THRU`, counted under it (`within`); MC/DC is of
+  the condition-name;
+- each subject and object of `EVALUATE`, also with `ALSO`.
+
+JaCoCo counts only the branches of bytecode, so C2 and MC/DC go further than it. Tests:
+`conditions_and_mcdc` and `evaluate_also` in apps/cobaltite-cli/tests/coverage.rs.
+
 ## The file
 
 JSON, with the ids and positions of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids"
@@ -45,7 +66,10 @@ and "Positions"):
   section), `position` and `count`;
 - `statements`: `id` (`statement:SHOP/MAIN/FIRST-PARA#1`, from 1 in each paragraph, nested statements in
   the order of the text), `kind`, `position` and `count`;
-- `branches`: `statement`, `case`, `position` and `count`.
+- `branches`: `statement`, `case`, `position` and `count`;
+- `decisions`: `statement`, `position`, `conditions` (each with `position`, `within`, `true`, `false`,
+  `not_evaluated` and `mcdc`) and `vectors` (`values` as `TF-`, `outcome` and `count`), added up vector by
+  vector.
 
 A position is `{file, line, column, copy}`: the file relative to the current folder with `/`, the line and
 column from 1, and `copy` the `COPY` statements which brought the text in, the outermost first. A

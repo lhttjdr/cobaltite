@@ -18,9 +18,19 @@ use super::{Graph, Places};
 
 /// A statement, or a procedure with no statement.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
-enum Node {
+pub(crate) enum Node {
     Statement(StepId),
     Empty(usize),
+}
+
+/// The control flow of a program between statements, as the blocks are made of it.
+#[derive(Default)]
+pub(crate) struct Cfg {
+    /// The id of the statement of each step that is one.
+    pub statements: HashMap<StepId, String>,
+    /// Every node, and the edges between them.
+    pub nodes: Vec<Node>,
+    pub edges: Vec<(Node, Node)>,
 }
 
 struct Walk<'a> {
@@ -85,7 +95,7 @@ pub(crate) fn control(
     program_id: &str,
     procedure_ids: &[(&str, String)],
     statement_ids: &HashMap<*const Tree, (String, (&str, String))>,
-) {
+) -> Cfg {
     let flow = &p.flow;
     // The procedures with no statement: those of a section are in its paragraphs.
     let mut empty = vec![true; p.procedures.len()];
@@ -279,6 +289,14 @@ pub(crate) fn control(
     }
 
     performs(g, places, p, procedure_ids, &statement);
+    let statements = nodes
+        .iter()
+        .filter_map(|n| match n {
+            Node::Statement(s) => statement(*s).map(|x| (*s, x.0.clone())),
+            Node::Empty(_) => None,
+        })
+        .collect();
+    Cfg { statements, edges: edges.keys().copied().collect(), nodes }
 }
 
 const IO: [&str; 8] = [

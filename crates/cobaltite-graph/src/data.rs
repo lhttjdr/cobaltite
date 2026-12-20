@@ -1,0 +1,378 @@
+//! Data: the data items and files of each program (`DataItem`, `FileDescription`, `DEFINES`,
+//! `HAS_PART`, `HAS_RECORD`, `REDEFINES`, `OVERLAPS`), the items each statement reads and writes
+//! (`USES`, from `Program::uses`), and which writes may reach which reads (`REACHES`), over the
+//! control flow between statements that the blocks are made of.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::flow::StepKind;
+use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Use};
+use serde_json::json;
+
+use super::{Graph, Places};
+use crate::control::{Cfg, Node};
+
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg]) {
+    let data_ids: Vec<Vec<String>> = model.programs.iter().zip(ids).map(|(p, prog)| item_ids(p, prog)).collect();
+    for (i, p) in model.programs.iter().enumerate() {
+        items(g, places, p, &ids[i], &data_ids[i]);
+        files(g, places, p, &ids[i], &data_ids[i]);
+    }
+    // The uses of each program's statements, with the program of the item.
+    let mut by_program: Vec<Vec<(usize, &Use)>> = model.programs.iter().map(|_| Vec::new()).collect();
+    for (owner, p) in model.programs.iter().enumerate() {
+        for u in &p.uses {
+            if u.step.is_some() && u.program < by_program.len() {
+                by_program[u.program].push((owner, u));
+            }
+        }
+    }
+    for (q, list) in by_program.iter().enumerate() {
+        uses(g, places, &cfgs[q], list, &data_ids);
+        reaches(g, places, model, q, &cfgs[q], list, &data_ids);
+    }
+}
+
+/// `data:PROG/REC.ITEM`; a FILLER is `FILLER~n`, the n-th FILLER of its group, from 1.
+fn item_ids(p: &Program, prog: &str) -> Vec<String> {
+    let mut own: Vec<String> = vec![String::new(); p.items.len()];
+    let mut fillers: HashMap<Option<usize>, usize> = HashMap::new();
+    for (i, item) in p.items.iter().enumerate() {
+        own[i] = match &item.name {
+            Some(n) => n.to_uppercase(),
+            None => {
+                let n = fillers.entry(item.parent).or_insert(0);
+                *n += 1;
+                format!("FILLER~{n}")
+            }
+        };
+    }
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    (0..p.items.len())
+        .map(|i| {
+            let mut path = vec![own[i].clone()];
+            let mut at = i;
+            while let Some(up) = p.items[at].parent {
+                path.push(own[up].clone());
+                at = up;
+            }
+            path.reverse();
+            let id = format!("data:{prog}/{}", path.join("."));
+            // Two items of one name, such as in two blocks: the later ones get `~k`.
+            let n = seen.entry(id.clone()).or_insert(0);
+            *n += 1;
+            if *n == 1 { id } else { format!("{id}~{n}") }
+        })
+        .collect()
+}
+
+fn section(s: &Section) -> &'static str {
+    match s {
+        Section::File => "file",
+        Section::WorkingStorage => "working-storage",
+        Section::LocalStorage => "local-storage",
+        Section::Linkage => "linkage",
+        Section::Communication => "communication",
+        Section::Other => "other",
+        Section::Block => "block",
+    }
+}
+
+/// `NativeBinary` as `native-binary`.
+fn kebab(debug: &str) -> String {
+    let name = debug.split(['(', ' ', '{']).next().unwrap_or_default();
+    let mut out = String::new();
+    for (i, c) in name.chars().enumerate() {
+        if c.is_uppercase() && i > 0 {
+            out.push('-');
+        }
+        out.extend(c.to_lowercase());
+    }
+    out
+}
+
+fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
+    let program = format!("program:{prog}");
+    for (i, item) in p.items.iter().enumerate() {
+        let mut props = places.of(&item.node);
+        props.insert("name".into(), json!(item.name.as_deref().map(str::to_uppercase).unwrap_or_else(|| "FILLER".into())));
+        props.insert("level".into(), json!(item.level));
+        props.insert("section".into(), json!(section(&item.section)));
+        if let Some(pic) = &item.picture {
+            props.insert("picture".into(), json!(pic.text));
+        }
+        props.insert("usage".into(), json!(kebab(&format!("{:?}", item.usage))));
+        if let Some(o) = &item.occurs {
+            if let Some(max) = o.max {
+                props.insert("occurs".into(), json!(max));
+            }
+            if o.variable {
+                props.insert("occurs_depending".into(), json!(true));
+            }
+        }
+        if let Some(r) = item.redefines {
+            props.insert("redefines".into(), json!(ids[r]));
+        }
+        g.node("DataItem", &ids[i], props);
+        // Level 66 belongs to its record, which qualifies it, but is no part of it.
+        match item.parent.filter(|_| item.level != 66) {
+            None => g.edge("DEFINES", ("Program", &program), ("DataItem", &ids[i]), places.unit()),
+            Some(up) => {
+                let mut props = places.unit();
+                let order = p.items[up].children.iter().position(|&c| c == i).map_or(0, |n| n + 1);
+                props.insert("order".into(), json!(order));
+                g.edge("HAS_PART", ("DataItem", &ids[up]), ("DataItem", &ids[i]), props);
+            }
+        }
+        if let Some(r) = item.redefines {
+            g.edge("REDEFINES", ("DataItem", &ids[i]), ("DataItem", &ids[r]), places.unit());
+            g.edge("OVERLAPS", ("DataItem", &ids[i]), ("DataItem", &ids[r]), places.unit());
+        }
+        // Level 66: the outermost items of those it renames.
+        if let Some((first, last)) = item.renames {
+            let (a, b) = (first.min(last), first.max(last));
+            for x in a..=b {
+                if p.items[x].parent.is_none_or(|up| up < a || up > b) {
+                    g.edge("OVERLAPS", ("DataItem", &ids[i]), ("DataItem", &ids[x]), places.unit());
+                }
+            }
+        }
+    }
+}
+
+/// The first node of a name below a node.
+fn find(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    for c in node.children() {
+        if c.is_node_named(name) {
+            return Some(c);
+        }
+        if let Some(found) = find(&c, name) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+fn words(node: &Rc<Tree>) -> Vec<String> {
+    node.tokens()
+        .iter()
+        .filter(|t| !t.has_tag(cobaltite_core::data::Tag::COMMENT))
+        .map(|t| t.text().to_string())
+        .filter(|w| !w.trim().is_empty())
+        .collect()
+}
+
+fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
+    let program = format!("program:{prog}");
+    for file in &p.files {
+        let fd = format!("fd:{prog}/{}", file.name.to_uppercase());
+        let at = file.select.as_ref().or(file.description.as_ref()).unwrap_or(&file.name_node);
+        let mut props = places.of(at);
+        props.insert("name".into(), json!(file.name.to_uppercase()));
+        props.insert("sort".into(), json!(file.is_sort_file));
+        if let Some(select) = &file.select {
+            let organization = find(select, "organizationClause")
+                .map(|c| words(&c).iter().map(|w| w.to_lowercase()).filter(|w| w != "organization" && w != "is").collect::<Vec<_>>().join("-"))
+                .unwrap_or_else(|| "sequential".into());
+            let access = find(select, "accessModeClause")
+                .and_then(|c| words(&c).iter().map(|w| w.to_lowercase()).find(|w| !matches!(w.as_str(), "access" | "mode" | "is")))
+                .unwrap_or_else(|| "sequential".into());
+            props.insert("organization".into(), json!(organization));
+            props.insert("access".into(), json!(access));
+            if let Some(assign) = find(select, "assignClause") {
+                let w = words(&assign);
+                let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING")).count();
+                props.insert("assign".into(), json!(w[skip..].join(" ")));
+            }
+        }
+        g.node("FileDescription", &fd, props);
+        g.edge("DEFINES", ("Program", &program), ("FileDescription", &fd), places.unit());
+        for &r in &file.records {
+            g.edge("HAS_RECORD", ("FileDescription", &fd), ("DataItem", &ids[r]), places.unit());
+        }
+    }
+}
+
+/// `read`, `write`, `update`; `length` where only the length is used, `any` where its address is.
+fn access(u: &Use) -> &'static str {
+    match u.access {
+        Access::Read => "read",
+        Access::Write => "write",
+        Access::Update | Access::ReadWrite => "update",
+        // Passed by reference: the called program may read and write it.
+        Access::Any if u.argument.is_some() => "update",
+        Access::Any => "any",
+        Access::Length => "length",
+    }
+}
+
+fn uses(g: &mut Graph, places: &Places, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
+    let mut found: BTreeMap<(String, String), BTreeMap<&'static str, bool>> = BTreeMap::new();
+    for (owner, u) in list {
+        let Some(sid) = u.step.and_then(|s| cfg.statements.get(&s)) else { continue };
+        let implicit = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(access(u)).or_insert(true);
+        *implicit &= u.implicit;
+    }
+    for ((sid, item), all) in found {
+        for (access, implicit) in &all {
+            let mut props = places.unit();
+            props.insert("access".into(), json!(access));
+            props.insert("implicit".into(), json!(implicit));
+            let label = if all.len() > 1 { format!("USES[{access}]") } else { "USES".to_string() };
+            g.edge_as("USES", &label, ("Statement", &sid), ("DataItem", &item), props);
+        }
+    }
+}
+
+/// The statements which always give what they write a value: MOVE, INITIALIZE, SET, and the
+/// arithmetic statements without ON SIZE ERROR. Others may leave it as it was: READ INTO and
+/// ACCEPT when they fail, STRING and UNSTRING for the positions they do not reach, a size error.
+fn always_stores(statement: &Rc<Tree>) -> bool {
+    let Some(inner) = statement.children().into_iter().find(|c| c.is_node()) else { return false };
+    match inner.name().unwrap_or_default() {
+        "moveStatement" | "initializeStatement" | "setStatement" => true,
+        "computeStatement" | "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => {
+            find(&inner, "onSizeError").is_none() && find(&inner, "notOnSizeError").is_none()
+        }
+        _ => false,
+    }
+}
+
+/// Whether a write gives the whole item a value: not one element of a table, nor a part by
+/// reference modification.
+fn whole(p: &Program, u: &Use) -> bool {
+    let mut at = Some(u.item);
+    while let Some(i) = at {
+        if p.items[i].occurs.is_some() {
+            return false;
+        }
+        at = p.items[i].parent;
+    }
+    let mut node = u.node.parent();
+    while let Some(n) = node {
+        if n.is_node_named("statement") {
+            break;
+        }
+        if (n.is_node_named("identifier") || n.is_node_named("identifier_format2")) && find(&n, "referenceModifier").is_some() {
+            return false;
+        }
+        node = n.parent();
+    }
+    true
+}
+
+/// Whether `outer` is `inner` or a group around it.
+fn covers(p: &Program, outer: usize, inner: usize) -> bool {
+    let mut at = Some(inner);
+    while let Some(i) = at {
+        if i == outer {
+            return true;
+        }
+        at = p.items[i].parent;
+    }
+    false
+}
+
+/// Reaching definitions: a write reaches a read of storage it shares if some path between them
+/// has no write that gives all of the written item a value.
+fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
+    let flow = &model.programs[q].flow;
+    let stores = |u: &Use| match u.step.map(|s| &flow.steps[s].kind) {
+        Some(StepKind::Statement(t)) => always_stores(t),
+        _ => false,
+    };
+    let index: HashMap<Node, usize> = cfg.nodes.iter().enumerate().map(|(i, n)| (*n, i)).collect();
+    let node_of = |u: &Use| u.step.and_then(|s| index.get(&Node::Statement(s)).copied());
+    // Writes: (node, program of the item, item, gives it all a value).
+    let mut defs: Vec<(usize, usize, usize, bool)> = Vec::new();
+    let mut reads: Vec<(usize, usize, usize)> = Vec::new();
+    for (owner, u) in list {
+        let Some(n) = node_of(u) else { continue };
+        let by_reference = u.access == Access::Any && u.argument.is_some();
+        if matches!(u.access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
+            let kills = !by_reference && !u.implicit && stores(u) && whole(&model.programs[*owner], u);
+            defs.push((n, *owner, u.item, kills));
+        }
+        if matches!(u.access, Access::Read | Access::Update | Access::ReadWrite) || by_reference {
+            reads.push((n, *owner, u.item));
+        }
+    }
+    defs.sort();
+    defs.dedup();
+    if defs.is_empty() || reads.is_empty() {
+        return;
+    }
+    let words = defs.len().div_ceil(64);
+    let set = |bits: &mut Vec<u64>, i: usize| bits[i / 64] |= 1 << (i % 64);
+    let n = cfg.nodes.len();
+    let mut gen = vec![vec![0u64; words]; n];
+    let mut kill = vec![vec![0u64; words]; n];
+    for (d, &(node, owner, item, kills)) in defs.iter().enumerate() {
+        set(&mut gen[node], d);
+        if kills {
+            let p = &model.programs[owner];
+            for (e, &(other, o, it, _)) in defs.iter().enumerate() {
+                if other != node && o == owner && covers(p, item, it) {
+                    set(&mut kill[node], e);
+                }
+            }
+        }
+    }
+    let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut succs: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for (a, b) in &cfg.edges {
+        if let (Some(&x), Some(&y)) = (index.get(a), index.get(b)) {
+            preds[y].push(x);
+            succs[x].push(y);
+        }
+    }
+    let mut inn = vec![vec![0u64; words]; n];
+    let mut out = gen.clone();
+    let mut todo: Vec<usize> = (0..n).collect();
+    let mut queued = vec![true; n];
+    while let Some(x) = todo.pop() {
+        queued[x] = false;
+        let mut new_in = vec![0u64; words];
+        for &p in &preds[x] {
+            for (w, v) in new_in.iter_mut().zip(&out[p]) {
+                *w |= v;
+            }
+        }
+        let new_out: Vec<u64> = (0..words).map(|w| gen[x][w] | (new_in[w] & !kill[x][w])).collect();
+        inn[x] = new_in;
+        if new_out != out[x] {
+            out[x] = new_out;
+            for &s in &succs[x] {
+                if !std::mem::replace(&mut queued[s], true) {
+                    todo.push(s);
+                }
+            }
+        }
+    }
+    let statement = |node: usize| match cfg.nodes[node] {
+        Node::Statement(s) => cfg.statements.get(&s),
+        Node::Empty(_) => None,
+    };
+    let mut found: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
+    for &(node, owner, item) in &reads {
+        let p = &model.programs[owner];
+        let Some(to) = statement(node) else { continue };
+        for (d, &(from_node, o, it, _)) in defs.iter().enumerate() {
+            if o == owner && inn[node][d / 64] & (1 << (d % 64)) != 0 && share_storage(p, it, item) {
+                if let Some(from) = statement(from_node) {
+                    found.entry((from.clone(), to.clone())).or_default().insert(data_ids[owner][item].clone());
+                }
+            }
+        }
+    }
+    for ((from, to), items) in found {
+        for item in &items {
+            let mut props = places.unit();
+            props.insert("item".into(), json!(item));
+            let label = if items.len() > 1 { format!("REACHES[{item}]") } else { "REACHES".to_string() };
+            g.edge_as("REACHES", &label, ("Statement", &from), ("Statement", &to), props);
+        }
+    }
+}

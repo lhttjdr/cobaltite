@@ -1,0 +1,6 @@
+[project]
+name = "data"
+sources = ["src"]
+
+[source]
+format = "free"
