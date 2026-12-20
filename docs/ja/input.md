@@ -751,13 +751,27 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 
 ### Pro\*COBOL のデータベース
 
-`[database]` があれば、Pro\*COBOL（`--sql oracle`）の文は Oracle Database が実行します。ファイルには `[[sql]]` も `other-sql` も書けません。
+`[database]` は、Pro\*COBOL（`--sql oracle`）の文をどの Oracle Database に渡すか、PL/SQL のブロックを何が実行するかを指定します：
 
 ```toml
 [database]
-kind = "oracle"                       # この種類だけ
-default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
+kind = "oracle:23"                    # "oracle"、またはサーバーのメジャー・バージョン付き
+connect = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
+plsql = "database"                    # "database"、"interpreter" または "mock"
 ```
+
+- `kind` は `"oracle"`、または `"oracle:"` とメジャー・バージョンで、たとえば `"oracle:23"` です。Oracle AI Database 26ai はリリース 23.26 で、メジャー・バージョンは 23 です。
+  - バージョンがあれば、`CONNECT` がサーバーのメジャー・バージョンを確かめ、違えば両方のバージョンをメッセージに示して拒否します。
+- `connect` があれば、文はデータベースが実行します。
+  - プログラムの `CONNECT ... USING` が `connect` より優先します。
+  - 旧名 `default` はエラーで、`connect` を使うようメッセージが示します。
+- `connect` がなければ、ファイルの答え（`[[sql]]`、`other-sql`）がデータベースの代わりになり、答えのない文は拒否します。
+- `plsql` は PL/SQL のブロックを何が実行するかを指定します：
+  - `"database"`、`connect` があるときの既定値：データベース。`connect` がなければ拒否します。
+  - `"interpreter"`：Cobaltite 自身のインタープリター。[PL/SQL インタープリター](#plsql-インタープリター)を参照。
+  - `"mock"`、`connect` がないときの既定値：ファイルの答え。
+- `connect` があるとき、ファイルに `[[sql]]` と `other-sql` は書けません。ただし `plsql = "mock"` では書けて、ブロックに答えます。
+- テスト：`a_description_with_a_database`（crates/cobaltite-description）、`a_database_for_pro_cobol`（crates/cobaltite-interp/tests/sql）、Oracle Database Free で実行する `the_version_of_kind_is_that_of_the_server`。
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`、または `user/password` を持つ `CONNECT :USR-PWD` は、プログラムが書いたとおりに接続します。データベースは各文のテキストを受け取り、ホスト変数はバインド変数になります。数値項目は `NUMBER`、それ以外はテキストで、標識が負なら NULL です。データベースが返したものは、答えと同じようにホスト変数、SQLCA、`SQLSTATE` に入ります。エラー `ORA-n` は `SQLCODE` `-n` になり、そのメッセージを持ち、`SQLSTATE` は Programmer's Guide の表 8-4 によります。
 
@@ -875,11 +889,21 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 
 ### PL/SQL インタープリター
 
-PL/SQL のブロックは、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）で実行することもできます。データベースがないとき、Pro\*COBOL のブロックに回答がなく `other-sql` もなければ、インタープリターが実行します。回答があればそちらが先です。`[database]` があるときは `plsql = "interpreter"` が同じことをし、ほかの文はデータベースへ行きます。既定の `plsql = "database"` ではブロックをデータベースに渡します。
+`plsql = "interpreter"` なら、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）が PL/SQL のブロックを実行します：
 
-- インタープリターは Oracle AI Database 26ai Free（23.26.4）と照らして確かめてあり、Pro\*COBOL 23 と 26 のブロックだけを実行します。
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+```
+
+- インタープリターを使うのはこのときだけです。`[database]` がないとき、または `plsql` がほかの値のときは、ブロックもほかの文と同じように扱います（`connect` があればデータベース、なければ答え）。
+- `connect` があればほかの文はデータベースへ行き、なければファイルの答えが返します。
+- インタープリターのバージョンは `kind` によるもので、Pro\*COBOL のリリースにはよりません。今は 23 だけで、Oracle AI Database 26ai Free（23.26.4）と照らして確かめてあります。`kind` にバージョンがないとき、またはほかのバージョンのときは、対応するバージョンを示して拒否します。
+- ブロックの中の SQL は今のところ拒否します。
 - まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - エラーのメッセージはリリース 26 の文面で、`Help:` 行を含みます（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- テスト：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、apps/cobaltite-cli/tests/oracle/plsql（答えとインタープリターで、またデータベースで実行）。
 
 インタープリターのケース（Oracle Database も同じものを実行します）は `crates/cobaltite-plsql/tests/cases/*.toml` にあり、二つ目の実装も実行できます。各 `[[case]]` が持つのは：
 

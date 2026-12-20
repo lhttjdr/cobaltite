@@ -124,17 +124,32 @@ pub trait Database {
     fn disconnect(&mut self) -> Answered<()>;
 }
 
-/// The database of `[database]`, before CONNECT, with the interpreter of PL/SQL for its blocks if
-/// it says `plsql = "interpreter"`; `release` is that of Pro*COBOL, for the interpreter.
-pub fn open(d: &crate::Database, release: u16) -> Result<Box<dyn Database>, String> {
-    #[cfg(feature = "oracle")]
-    let database: Result<Box<dyn Database>, String> = Ok(Box::new(super::oracle::Oracle::new(d.default.clone())));
-    #[cfg(not(feature = "oracle"))]
-    let database: Result<Box<dyn Database>, String> = Err("not supported: the description of the input has a database, but this was built without Oracle (the cargo feature \"oracle\")".into());
-    match d.interpreter {
-        true => Ok(Box::new(super::interpreted::Interpreted::new(Some(database?), release)?)),
-        false => database,
+/// The database of `[database]`, before CONNECT: Oracle Database at `connect`, with the
+/// interpreter of PL/SQL of the version of `kind` for its blocks if it says
+/// `plsql = "interpreter"`, which without `connect` executes only the blocks.
+pub fn open(d: &crate::Database) -> Result<Box<dyn Database>, String> {
+    let database = match &d.connect {
+        Some(connect) => Some(oracle(connect, d.version)?),
+        None => None,
+    };
+    match (d.plsql, database) {
+        (crate::Plsql::Interpreter, database) => {
+            let version = d.version.expect("plsql = \"interpreter\" has the version of kind");
+            Ok(Box::new(super::interpreted::Interpreted::new(database, version)))
+        }
+        (_, Some(database)) => Ok(database),
+        (_, None) => unreachable!("without connect only the blocks of plsql = \"interpreter\" are for the database"),
     }
+}
+
+#[cfg(feature = "oracle")]
+fn oracle(connect: &str, version: Option<u16>) -> Result<Box<dyn Database>, String> {
+    Ok(Box::new(super::oracle::Oracle::new(connect.to_string(), version)))
+}
+
+#[cfg(not(feature = "oracle"))]
+fn oracle(_: &str, _: Option<u16>) -> Result<Box<dyn Database>, String> {
+    Err("not supported: the description of the input has connect of [database], but this was built without Oracle (the cargo feature \"oracle\")".into())
 }
 
 /// The text of a statement for the database, from the text in the program: each host variable,
@@ -432,17 +447,51 @@ mod tests {
     #[test]
     fn a_description_with_a_database() {
         let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new(""));
-        let d = read("[database]\nkind = \"oracle\"\ndefault = \"//h:1521/X\"").unwrap();
-        assert_eq!(d.database, Some(crate::Database { default: Some("//h:1521/X".into()), interpreter: false }));
-        // The interpreter of PL/SQL in place of the database for blocks (input.md, "PL/SQL without Oracle").
-        let d = read("[database]\nkind = \"oracle\"\nplsql = \"interpreter\"").unwrap();
-        assert!(d.database.unwrap().interpreter);
-        let e = read("[database]\nkind = \"oracle\"\nplsql = \"both\"").unwrap_err();
-        assert!(e.message.contains("plsql both is not known"), "{e}");
-        let e = read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"").unwrap_err();
-        assert!(e.message.contains("database cannot be there with sql or other-sql"), "{e}");
-        let e = read("[database]\nkind = \"db2\"").unwrap_err();
-        assert!(e.message.contains("the kind of database db2 is not known"), "{e}");
+        use crate::{Database, Plsql};
+        let database = |t: &str| read(&format!("[database]\n{t}")).map(|d| d.database.unwrap());
+        let refused = |t: &str| read(&format!("[database]\n{t}")).unwrap_err().message;
+        // With connect the database executes the blocks too, by default.
+        let d = database("kind = \"oracle\"\nconnect = \"//h:1521/X\"").unwrap();
+        assert_eq!(d, Database { version: None, connect: Some("//h:1521/X".into()), plsql: Plsql::Database });
+        // The major version of the server (Oracle AI Database 26ai is release 23.26).
+        let d = database("kind = \"oracle:23\"\nconnect = \"//h:1521/X\"").unwrap();
+        assert_eq!(d.version, Some(23));
+        // Without connect the answers stand for the database, also for the blocks by default.
+        let d = database("kind = \"oracle\"").unwrap();
+        assert_eq!(d, Database { version: None, connect: None, plsql: Plsql::Mock });
+        assert_eq!(database("kind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap().plsql, Plsql::Mock);
+        // The interpreter of PL/SQL for the blocks, with connect or without, of the version of kind.
+        let d = database("kind = \"oracle:23\"\nplsql = \"interpreter\"").unwrap();
+        assert_eq!(d, Database { version: Some(23), connect: None, plsql: Plsql::Interpreter });
+        assert_eq!(database("kind = \"oracle:23\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"").unwrap().plsql, Plsql::Interpreter);
+        // What is refused.
+        let e = refused("kind = \"oracle\"\nplsql = \"database\"");
+        assert!(e.contains("plsql \"database\" needs connect"), "{e}");
+        let e = refused("kind = \"oracle\"\nplsql = \"interpreter\"");
+        assert!(e.contains("plsql \"interpreter\" needs the version of Oracle in kind, which can be \"oracle:23\""), "{e}");
+        let e = refused("kind = \"oracle:19\"\nplsql = \"interpreter\"");
+        assert!(e.contains("not supported: the interpreter of PL/SQL for Oracle Database 19; it is for \"oracle:23\" only"), "{e}");
+        let e = refused("kind = \"oracle:26\"\nplsql = \"interpreter\"");
+        assert!(e.contains("for Oracle Database 26; it is for \"oracle:23\" only"), "{e}");
+        let e = refused("kind = \"oracle\"\ndefault = \"//h:1521/X\"");
+        assert!(e.contains("database has no default: where CONNECT connects is connect"), "{e}");
+        let e = refused("kind = \"oracle\"\nplsql = \"both\"");
+        assert!(e.contains("plsql both is not known: it can be \"database\", \"interpreter\" or \"mock\""), "{e}");
+        for kind in ["oracle:23.26", "oracle:023", "oracle:", "oracle:0", "oracle:x"] {
+            let e = refused(&format!("kind = \"{kind}\""));
+            assert!(e.contains(&format!("the kind of database {kind} is not known: the version after \"oracle:\" is the major version")), "{e}");
+        }
+        let e = refused("kind = \"db2\"");
+        assert!(e.contains("the kind of database db2 is not known"), "{e}");
+        let e = refused("connect = \"//h:1521/X\"");
+        assert!(e.contains("database needs kind"), "{e}");
+        // Answers with connect only for the blocks of plsql = "mock"; without connect they are the database.
+        let e = read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"").unwrap_err();
+        assert!(e.message.contains("database with connect cannot be there with sql or other-sql"), "{e}");
+        let e = read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle:23\"\nconnect = \"//h:1521/X\"\nplsql = \"interpreter\"").unwrap_err();
+        assert!(e.message.contains("database with connect cannot be there with sql or other-sql"), "{e}");
+        read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"\nplsql = \"mock\"").unwrap();
+        read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"").unwrap();
     }
 
     /// Pro*COBOL Programmer's Guide 26, Table 8-4 (error-handling-and-diagnostics.html of the

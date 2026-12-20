@@ -199,34 +199,29 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
       - bytes of a parameter which the description does not have, through a MOVE (1);
       - the blocks of the interpreter of PL/SQL, #40 (1).
 
-40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
-    item 37). Units 1 to 8 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
-    (labels, declarations, assignments, NULL), Oracle NUMBER (read/write, 40 base-100 digits), implicit
-    conversions and TO_CHAR/TO_NUMBER/TO_DATE/TO_TIMESTAMP with their format models, the control
-    statements (IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE, GOTO), exceptions (handlers, RAISE,
-    RAISE_APPLICATION_ERROR, EXCEPTION_INIT, SQLCODE, SQLERRM, the error stack; the texts of 26 for 23 too),
-    compile-time checks and run-time of these with Oracle 26ai messages (Help line), the shared cases
-    in crates/cobaltite-plsql/tests/cases/*.toml checked against Oracle Free 23.26, `[database] plsql =
-    "interpreter"`, blocks without an answer by the interpreter without a database (Pro*COBOL 23 and 26
-    only), the cross-check in tests/plsql.rs. Left (units 9 to 21; 7a takes SQL functions, DBMS_OUTPUT and the
-    packages, d4 records, collections and local subprograms): the iteration controls of 21c in FOR (BY, WHEN, WHILE,
-    REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), which unit 7
-    refuses still; in unit 9, cases of text binds of 8191 characters in the SQL of a block (SELECT ...
-    INTO :1 of a column and of ROWID, WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free
-    23.26.4 took on 2026-12-20), static SQL in
-    blocks, cursors, cursor variables, records, collections, local subprograms, stored subprograms and
-    packages, dynamic SQL, BULK COLLECT and FORALL, the SQL functions in expressions other than the character, numeric and NULL-related ones (done: src/functions.rs, tests/cases/functions.toml), the common packages other than DBMS_OUTPUT (done: src/packages.rs,
-    tests/cases/dbms_output.toml; left of it GET_LINES, which needs collections, and its own errors, which
-    need the lines of SYS.DBMS_OUTPUT in ORA-06512), docs en/zh/ja (input.md "Cases of PL/SQL", compatibility.md, note ¹⁷) and the
-    Java side (#39). Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
-    BOOLEAN, PLS_INTEGER) with their conversions and NULL; control statements; exceptions with `SQLCODE` and
-    `SQLERRM`; cursors and cursor variables; records and collections; subprograms and packages; dynamic SQL,
-    `BULK COLLECT` and `FORALL`; the functions of SQL in expressions; the packages of Oracle which programs
-    use (`DBMS_OUTPUT` first). Its SQL goes to the same `Database`, and it is checked against Oracle
-    Database Free: a difference is its defect, settled by the manual page. IvorySQL PL/iSQL and orafce only
-    for its structure, not as evidence of what PL/SQL does. Without a database it runs anonymous blocks
-    only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
-    three: weeks.
+40. Interpreter of PL/SQL (the second step of item 37), of `[database] plsql = "interpreter"` with
+    `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). The item ends with unit 9 (c2); near
+    term only the mode of the real database matters, and the rest is of lower priority.
+    - Done, units 1 to 8 and parts of 10 to 21 (◐):
+      - crate cobaltite-plsql: the lexer, the AST and a parser of blocks; Oracle NUMBER; implicit
+        conversions and TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP with their format models; the control
+        statements; exceptions with SQLCODE, SQLERRM and the error stack; compile-time checks; messages of
+        26ai with the Help line;
+      - the SQL functions for characters, numbers and NULL (src/functions.rs) and DBMS_OUTPUT
+        (src/packages.rs);
+      - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
+      - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26.
+    - Left in this item, unit 9 (c2): the SQL of a block, starting with the cases of text binds of 8191
+      characters (SELECT ... INTO :1 of a column and of ROWID, WHERE ROWID = :1, DUMMY = :1,
+      DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20).
+    - Later, of lower priority:
+      - the date functions, kept on the branch plsql-dates (705ee960c), to merge with their evidence;
+      - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,
+        INDICES OF, PAIRS OF, a type of the iterand), refused now;
+      - cursors and cursor variables, records, collections, local and stored subprograms and packages,
+        dynamic SQL, BULK COLLECT and FORALL, the other SQL functions and packages (GET_LINES of
+        DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
+    - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects
 

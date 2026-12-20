@@ -1047,14 +1047,33 @@ description.
 
 ### A database for Pro\*COBOL
 
-With `[database]` an Oracle Database executes the statements of Pro\*COBOL (`--sql oracle`), and the file
-has no `[[sql]]` and no `other-sql`:
+`[database]` says which Oracle Database the statements of Pro\*COBOL (`--sql oracle`) are for, and what
+executes the blocks of PL/SQL:
 
 ```toml
 [database]
-kind = "oracle"                       # the only kind
-default = "//localhost:1521/FREEPDB1" # where CONNECT connects without USING
+kind = "oracle:23"                    # "oracle", or with the major version of the server
+connect = "//localhost:1521/FREEPDB1" # where CONNECT connects without USING
+plsql = "database"                    # "database", "interpreter" or "mock"
 ```
+
+- `kind` is `"oracle"`, or `"oracle:"` with the major version, such as `"oracle:23"`. Oracle AI Database 26ai
+  is release 23.26, of major version 23.
+  - With the version, `CONNECT` checks that the server has it, and refuses another one with both versions in
+    the message.
+- With `connect` the database executes the statements.
+  - `CONNECT ... USING` of the program comes before `connect`.
+  - The old name `default` is refused, with a message which says `connect`.
+- Without `connect` the answers of the file (`[[sql]]`, `other-sql`) stand for the database, and a statement
+  without an answer is refused.
+- `plsql` says what executes the blocks of PL/SQL:
+  - `"database"`, the default with `connect`: the database. Refused without `connect`.
+  - `"interpreter"`: Cobaltite's own interpreter, see [The interpreter of PL/SQL](#the-interpreter-of-plsql).
+  - `"mock"`, the default without `connect`: the answers of the file.
+- With `connect` the file has no `[[sql]]` and no `other-sql`, except with `plsql = "mock"`, where they answer
+  the blocks.
+- Tests: `a_description_with_a_database` (crates/cobaltite-description), `a_database_for_pro_cobol`
+  (crates/cobaltite-interp/tests/sql), and with Oracle Database Free `the_version_of_kind_is_that_of_the_server`.
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`, or `CONNECT :USR-PWD` with `user/password`, connects as the
 program says. The database gets the text of each statement with its host variables as bind variables:
@@ -1281,17 +1300,26 @@ it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run.
 
 ### The interpreter of PL/SQL
 
-A block of PL/SQL can also be executed by Cobaltite's own interpreter (crates/cobaltite-plsql) instead of
-the database. Without a database, a block of Pro\*COBOL which has no answer in the description of the
-input, nor `other-sql`, is executed by it; an answer, when there is one, comes first. With `[database]`,
-`plsql = "interpreter"` does the same while the other statements still go to the database; the default,
-`plsql = "database"`, gives the blocks to the database.
+With `plsql = "interpreter"` Cobaltite's own interpreter (crates/cobaltite-plsql) executes the blocks of
+PL/SQL instead of the database:
 
-- The interpreter is checked against Oracle AI Database 26ai Free (23.26.4), and runs blocks of Pro\*COBOL
-  23 and 26 only.
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+```
+
+- Only then: without `[database]`, or with another `plsql`, a block goes where any statement goes (to the database with `connect`, to the answers without).
+- With `connect` the other statements go to the database; without it the answers of the file have them.
+- The interpreter is of the version of `kind`, not of the release of Pro\*COBOL. It is for 23 only, and is
+  checked against Oracle AI Database 26ai Free (23.26.4). `kind` without a version, or with another one, is
+  refused with the versions it is for.
+- SQL in a block is refused yet.
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
 - A message of an error is that of release 26, with the `Help:` line ([evidence.md](evidence.md#plsql-number-arithmetic)).
+- Tests: `blocks_of_pl_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql), and
+  apps/cobaltite-cli/tests/oracle/plsql, with answers and the interpreter, and with the database.
 
 The cases of the interpreter, which Oracle Database runs as well, are in
 `crates/cobaltite-plsql/tests/cases/*.toml`; a second implementation can run them too. Each `[[case]]` has:
