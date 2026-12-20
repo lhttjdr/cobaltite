@@ -12,7 +12,10 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
 - `drill.py`: one round of an AI changing the project (a program, a copybook, a deleted
   program, an added program, a mistake in a copybook and its fix), running the tools at each
   phase and recording exit codes, times, whether the JSON parses, and the positions, IDs and
-  COPY chains of the diagnostics. It writes `report.json` and `report.md` to `--report`.
+  COPY chains of the diagnostics. It also compares the `offset` and `length` of the DataItem
+  vertices of the graph (format 7) with `cobaltite layout`, maps JaCoCo's report of the Java
+  runs back to COBOL lines with `cobaltite coverage jacoco`, and compares the batch's mapped
+  counts with those of `run --coverage`. It writes `report.json` and `report.md` to `--report`.
 - `report/`: the report of the last rehearsal (docs/ai-loop.md reads it).
 
 On the build machine (Linux, with Docker for ArcadeDB):
@@ -27,7 +30,10 @@ python3 tools/ai-loop/drill.py --binary target/debug/cobaltite --jacoco ~/jacoco
 - `compile --coverage` needs clang (`--clang`, else the one on the PATH) and the runtime library
   beside the binary (`--native-lib`, else `libcobaltite_native.a` there).
 - Java coverage needs javac, java and a folder (`--jacoco`) with the JaCoCo agent and command line from
-  Maven Central, checked against the `.sha1` beside them:
+  Maven Central, checked against the `.sha1` beside them; the batch is translated with
+  `cobaltite java --classes` and run in Java with the description of the input without its
+  `[files]` section (a program in Java refuses it) and the files by the environment variables
+  Micro Focus reads, `dd_ORDERIN` and `dd_REPORTOUT`:
 
   ```sh
   V=0.8.16; mkdir -p ~/jacoco && cd ~/jacoco
@@ -36,6 +42,8 @@ python3 tools/ai-loop/drill.py --binary target/debug/cobaltite --jacoco ~/jacoco
     test "$(sha1sum $f | cut -d' ' -f1)" = "$(curl -sfL https://repo1.maven.org/maven2/org/jacoco/$a.sha1)" || echo "$f: SHA-1 differs"
   done
   ```
+  - `cobaltite layout` takes no `--project`: the drill passes the project's settings as options
+    (`--dialect MF --format fixed -I copy --preprocess --sql oracle`).
 - A step whose tool is missing is recorded as skipped, with why.
 
 `drill.py` starts ArcadeDB with `tools/arcadedb.sh`; with `--no-arcadedb` it leaves the import
