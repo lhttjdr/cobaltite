@@ -11,7 +11,7 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::index_cache;
-use crate::on_threads;
+use cobaltite_cli::scan::on_threads;
 use crate::Options;
 
 /// The vertex types of the graph, for schema.sql.
@@ -149,11 +149,26 @@ fn analyze_all(workspace: &Workspace, root: &Path, threads: Option<usize>) -> Re
     jobs.sort_by(|a, b| a.file.cmp(&b.file));
     let n = jobs.len();
     let workers = threads.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(n).max(1);
+    let shared = if let Some(first) = jobs.first() {
+        let mut cache = cobaltite_backend::grammars::GrammarCache::default();
+        match cache.get(&first.settings) {
+            Ok(set) => Some((set, first.settings.clone())),
+            Err(e) => {
+                eprintln!("{e}");
+                return Err(e.to_string());
+            }
+        }
+    } else {
+        None
+    };
     let mut analyzed: Vec<Option<Analyzed>> = (0..n).map(|_| None).collect();
     let stopped = on_threads(
         workers,
         n,
-        || Ok(CobaltiteBackend::new()),
+        || match &shared {
+            Some((set, settings)) => CobaltiteBackend::with_grammars(set.clone(), settings).map_err(|e| e.to_string()),
+            None => Ok(CobaltiteBackend::new()),
+        },
         |backend, i| analyze_unit(&jobs[i], backend, root, &kept, &tool),
         |i, found| {
             if i >= n {
