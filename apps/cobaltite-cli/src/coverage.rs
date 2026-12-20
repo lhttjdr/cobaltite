@@ -326,3 +326,54 @@ pub fn cmd_merge(args: &[String]) -> std::process::ExitCode {
     }
     std::process::ExitCode::SUCCESS
 }
+
+/// For `cobaltite compile --coverage`: for each program, its JSON record, as [`counted`] writes it,
+/// with `"@COUNT:<probe>@"` in place of each count; see `cobaltite-native::coverage`.
+pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (i, p) in programs.iter().enumerate() {
+        let file = &files[i];
+        let id = program_id(programs, i);
+        let marker = |probe: &Probe| -> String {
+            let k = p.probes.iter().position(|q| q == probe).unwrap_or(0);
+            format!("@COUNT:{k}@")
+        };
+        let procedures: Vec<Value> = (0..p.procedures.len())
+            .map(|k| {
+                let kind = if p.procedure_sections.get(k).is_some_and(|s| s.0) { "section" } else { "paragraph" };
+                json!({ "id": format!("{kind}:{}", procedure_path(&id, p, k)), "position": position(&p.procedure_positions[k], file), "count": marker(&Probe::Procedure(k)) })
+            })
+            .collect();
+        let mut numbers = std::collections::HashMap::new();
+        let ids: Vec<String> = p
+            .statements
+            .iter()
+            .map(|s| {
+                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
+                format!("statement:{owner}#{n}")
+            })
+            .collect();
+        let statements: Vec<Value> = p
+            .statements
+            .iter()
+            .enumerate()
+            .map(|(k, s)| json!({ "id": ids[k], "kind": s.kind, "position": position(&s.position, file), "count": marker(&Probe::Statement(k)) }))
+            .collect();
+        let branches: Vec<Value> = p
+            .probes
+            .iter()
+            .enumerate()
+            .filter_map(|(k, probe)| match probe {
+                Probe::Branch { statement, case, position: at } => {
+                    Some(json!({ "statement": ids[*statement], "case": case, "position": position(at, file), "count": format!("@COUNT:{k}@") }))
+                }
+                _ => None,
+            })
+            .collect();
+        let hash = format!("{:x}", Sha256::digest(texts[i].as_bytes()));
+        let record = json!({ "id": format!("program:{id}"), "file": file_of(&Position::default(), file), "hash": hash, "session": null, "procedures": procedures, "statements": statements, "branches": branches, "decisions": [] });
+        out.push(serde_json::to_string(&record).expect("JSON"));
+    }
+    out
+}

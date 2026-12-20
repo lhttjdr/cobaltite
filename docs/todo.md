@@ -386,11 +386,12 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Coverage and debugging
 
-Asked for on 2026-12-17. Done in the interpreter: `cobaltite run --coverage[=<file>]` and `COBALTITE_COVERAGE` count
-statements, procedures, branches, conditions and MC/DC (C0, C1, C2); `cobaltite coverage merge` and `coverage report`
-(text, LCOV, JaCoCo XML, Cobertura, HTML) add files up and report them ([coverage.md](coverage.md)). Left of what
-follows: compiled programs and Java, and the dump of a program which runs long. Both start from `cobaltite run` (the interpreter), as it executes
-what the other back ends execute and the same tests already compare them; native code and Java come later.
+Asked for on 2026-12-17. Done: `cobaltite run --coverage[=<file>]` and `COBALTITE_COVERAGE` count statements,
+procedures, branches, conditions and MC/DC (C0, C1, C2) in the interpreter; `cobaltite compile --coverage` counts
+C0 and C1 in compiled programs, written by the runtime when `COBALTITE_COVERAGE` is set; `cobaltite coverage merge`
+and `coverage report` (text, LCOV, JaCoCo XML, Cobertura, HTML) add files up and report them
+([coverage.md](coverage.md)). Left: compiled programs for conditions (C2, MC/DC), Java, and the dump of a program
+which runs long.
 
 The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
 in crates/cobaltite-interp/tests/coverage.rs):

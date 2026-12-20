@@ -800,6 +800,7 @@ dependencies = [
  "cobaltite-runtime",
  "postcard",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

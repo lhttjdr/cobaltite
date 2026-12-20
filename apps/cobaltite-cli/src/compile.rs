@@ -38,7 +38,8 @@ pub fn build(o: &Options, all: &Lowered, output: &Path) -> Result<(), ExitCode> 
         ExitCode::from(2)
     };
     let sources: Vec<String> = (0..all.programs.len()).map(|i| all.file(i)).collect();
-    let ll = match cobaltite_llvm::compile(&all.programs, &sources, o.switches.as_deref().unwrap_or_default()) {
+    let coverage = if o.coverage.is_some() { crate::coverage::templates(&all.programs, &all.sources, &all.texts) } else { Vec::new() };
+    let ll = match cobaltite_llvm::compile(&all.programs, &sources, o.switches.as_deref().unwrap_or_default(), &coverage) {
         Ok(ll) => ll,
         Err(errors) => {
             for e in errors {

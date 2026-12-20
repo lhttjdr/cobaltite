@@ -63,6 +63,10 @@ JaCoCo 只统计字节码的分支，所以 C2 和 MC/DC 比它更进一步。�
 
 一行上有语句被执行，该行就算覆盖。语句从未执行的分支显示为未取到（LCOV 中为 `-`）。函数是节和段落。copybook 的行报告在 copybook 下。测试：apps/cobaltite-cli/tests/coverage.rs 的 `agent_sessions_merge_and_reports`。
 
+
+## 编译后的程序
+
+`cobaltite compile --coverage` 像 gcc 的 `--coverage` 一样，把语句、过程和分支的计数放进编译后的程序；编译后的程序的 C2 和 MC/DC 还没有做。程序在设置了 `COBALTITE_COVERAGE` 时运行（`destfile`、`append`、`sessionid`、`%p`、`%t` 与 `run` 相同），运行时写出同样的 JSON 文件，ID、位置和 hash 相同，并像 `run --coverage` 那样累加到文件里。`cobaltite coverage merge` 和 `report` 对 `run` 的文件和编译后的程序的文件一视同仁。测试：apps/cobaltite-cli/tests/coverage.rs 的 `compiled_program_counts_into_the_same_file`。
 ## 文件
 
 JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/graph-export.md，“Ids”和“Positions”）：

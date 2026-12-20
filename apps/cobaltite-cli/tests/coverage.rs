@@ -199,3 +199,36 @@ fn agent_sessions_merge_and_reports() {
     assert!(page.contains("class=\"hit\"") && page.contains("class=\"na\"") && page.contains("class=\"branch\">branches 1/2 [2 0]"), "{page}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+mod native;
+
+/// A program compiled with `cobaltite compile --coverage` counts as `cobaltite run --coverage` does,
+/// and with `COBALTITE_COVERAGE` writes the same file: the same records of procedures, statements and
+/// branches.
+#[test]
+fn compiled_program_counts_into_the_same_file() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-compiled-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\nPROCEDURE DIVISION.\nMAIN.\n    IF A = 1 DISPLAY 'one' ELSE DISPLAY 'other' END-IF\n    STOP RUN.\n";
+    std::fs::write(folder.join("shop.cbl"), program).unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let out = Command::new(bin).current_dir(&folder).args(["run", "--free-format", "--coverage=run.json", "shop.cbl"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "one\n", "{}", String::from_utf8_lossy(&out.stderr));
+    let prog = folder.join("prog");
+    let out = Command::new(bin).current_dir(&folder).args(["compile", "--free-format", "--coverage"]).args(options).args(["-o"]).arg(&prog).arg("shop.cbl").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let out = Command::new(&prog).current_dir(&folder).env("COBALTITE_COVERAGE", "destfile=compiled.json").output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "one\n", "{}", String::from_utf8_lossy(&out.stderr));
+    let run: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("run.json")).unwrap()).unwrap();
+    let compiled: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("compiled.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&folder);
+    assert_eq!(compiled["format"], "cobaltite-coverage");
+    assert_eq!(compiled["programs"].as_array().unwrap().len(), 1);
+    for part in ["id", "file", "hash", "procedures", "statements", "branches"] {
+        assert_eq!(compiled["programs"][0][part], run["programs"][0][part], "{part}:\n{}\n{}", compiled["programs"][0], run["programs"][0]);
+    }
+}
