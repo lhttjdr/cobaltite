@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · [简体中文](../zh/coverage.md) · 日本語
 
-`cobaltite run --coverage[=<file>]` は、実行でどの文、手続き、分岐が実行されたかを数え、その数をファイル（名前がなければ `cobaltite-coverage.json`）に足し込みます。JaCoCo のエージェントが `append=true` でするのと同じです。今のところインタプリタだけで、文（C0）、分岐（C1）、条件（C2）、MC/DC を数えます。`--coverage` でも `COBALTITE_COVERAGE` でも有効にでき、レポート（text、LCOV、JaCoCo XML、Cobertura、HTML）とマージがあります。コンパイルしたプログラムと Java はこれからです（[todo.md](../todo.md#coverage-and-debugging)）。
+`cobaltite run --coverage[=<file>]` は、実行でどの文、手続き、分岐が実行されたかを数え、その数をファイル（名前がなければ `cobaltite-coverage.json`）に足し込みます。JaCoCo のエージェントが `append=true` でするのと同じです（`COBALTITE_COVERAGE` でも）。文（C0）、分岐（C1）、条件（C2）、MC/DC をインタプリタとコンパイルしたプログラムで数え、レポート（text、LCOV、JaCoCo XML、Cobertura、HTML）とマージがあります。Java は JaCoCo が数え、各クラスに COBOL の行が入っています。
 
 ## 数えるもの
 
@@ -66,7 +66,7 @@ JaCoCo のエージェントと同じく、環境変数だけでスクリプト�
 
 ## コンパイルしたプログラム
 
-`cobaltite compile --coverage` は、gcc の `--coverage` のように、文、手続き、分岐の計数をコンパイルしたプログラムに入れます。コンパイルしたプログラムの C2 と MC/DC はこれからです。プログラムを `COBALTITE_COVERAGE` を設定して実行すると（`destfile`、`append`、`sessionid`、`%p`、`%t` は `run` と同じ）、ランタイムが同じ JSON ファイルを同じ ID、位置、hash で書き、`run --coverage` と同じようにファイルに足し込みます。`cobaltite coverage merge` と `report` は `run` のファイルもコンパイルしたプログラムのファイルも同じに扱います。テスト：apps/cobaltite-cli/tests/coverage.rs の `compiled_program_counts_into_the_same_file`。
+`cobaltite compile --coverage` は、gcc の `--coverage` のように、文、手続き、分岐、そして条件（C2）と MC/DC の計数をコンパイルしたプログラムに入れます。プログラムを `COBALTITE_COVERAGE` を設定して実行すると（`destfile`、`append`、`sessionid`、`%p`、`%t` は `run` と同じ）、ランタイムが同じ JSON ファイルを同じ ID、位置、hash で書き、`run --coverage` と同じようにファイルに足し込みます。`cobaltite coverage merge` と `report` は `run` のファイルもコンパイルしたプログラムのファイルも同じに扱います。テスト：apps/cobaltite-cli/tests/coverage.rs の `compiled_program_counts_into_the_same_file`。
 
 ## Java
 

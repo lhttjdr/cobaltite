@@ -4,9 +4,9 @@ English · [简体中文](zh/coverage.md) · [日本語](ja/coverage.md)
 
 `cobaltite run --coverage[=<file>]` counts which statements, procedures and branches a run executed, and
 adds the counts to the file (`cobaltite-coverage.json` if no name is given), as the agent of JaCoCo does
-with `append=true` (or `COBALTITE_COVERAGE`). For now this is the interpreter, with statements (C0), branches (C1), conditions (C2)
-and MC/DC, by `--coverage` or `COBALTITE_COVERAGE`, with reports (text, LCOV, JaCoCo XML, Cobertura, HTML) and merges. Compiled programs and Java are still to come
-([todo.md](todo.md#coverage-and-debugging)).
+with `append=true` (or `COBALTITE_COVERAGE`): statements (C0), branches (C1), conditions (C2) and MC/DC,
+in the interpreter and in compiled programs, with reports (text, LCOV, JaCoCo XML, Cobertura, HTML) and
+merges; in Java, JaCoCo counts, with the COBOL lines in each class.
 
 ## What is counted
 
@@ -90,7 +90,7 @@ apps/cobaltite-cli/tests/coverage.rs.
 ## Compiled programs
 
 `cobaltite compile --coverage` puts the counts of statements, procedures and branches into the compiled
-program, as `--coverage` of gcc; C2 and MC/DC of compiled programs are still to come. When the program
+program, as `--coverage` of gcc, with conditions (C2) and MC/DC too. When the program
 runs with `COBALTITE_COVERAGE` set (`destfile`, `append`, `sessionid`, `%p` and `%t` as for `run`), the
 runtime writes the same JSON file, with the same ids, positions and hash, and adds it to the file as
 `run --coverage` does. `cobaltite coverage merge` and `report` take the files of `run` and of compiled
