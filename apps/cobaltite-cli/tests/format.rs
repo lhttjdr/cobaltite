@@ -5,6 +5,8 @@
 //! `KOOPA_JAVA` or as a `koopa` folder next to one of this crate's ancestors. By default every
 //! tenth file is formatted; `COBALTITE_GOLDEN=full` formats all.
 
+mod parallel;
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -32,6 +34,19 @@ fn full() -> bool {
 
 fn parser(config: ParserConfig) -> CobolParser {
     CobolParser::with_grammars(config, Arc::new(cobaltite_grammars::build_grammars().0)).unwrap()
+}
+
+/// A parser of fixed format for each thread of [`parallel::each`], all with the same grammars.
+fn fixed_parsers() -> impl Fn() -> CobolParser + Sync {
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
+    move || CobolParser::with_grammars(ParserConfig { format: SourceFormat::FIXED, ..ParserConfig::default() }, grammars.clone()).unwrap()
+}
+
+/// What formatting one file of the suite gave, for [`cobol85`].
+enum Outcome {
+    Formatted { changed: bool, failure: Option<String> },
+    Refused(String),
+    Failed(String),
 }
 
 fn fixed() -> CobolParser {
@@ -920,26 +935,35 @@ fn cobol85() {
     if !full() {
         files = files.into_iter().step_by(10).collect();
     }
-    let parser = parser(ParserConfig { format: SourceFormat::FIXED, ..ParserConfig::default() });
-    let (mut formatted, mut changed, mut refused, mut failures) = (0, 0, Vec::new(), Vec::new());
-    for file in &files {
+    // The files are formatted on several threads, each with its own parser; the counts and
+    // messages are taken in the order of the files, as before.
+    let outcomes = parallel::each(&files, fixed_parsers(), |parser, file| {
         let bytes = std::fs::read(file).unwrap();
-        match format_bytes(&parser, Some(file), &bytes, None, true) {
+        match format_bytes(parser, Some(file), &bytes, None, true) {
             Ok(out) => {
+                let failure = match format_bytes(parser, Some(file), &out, None, true) {
+                    Ok(again) if again == out => None,
+                    Ok(_) => Some(format!("{}: not idempotent", file.display())),
+                    Err(e) => Some(format!("{}: the result is refused: {e}", file.display())),
+                };
+                Outcome::Formatted { changed: out != bytes, failure }
+            }
+            Err(e @ (Refusal::NotParsed(_) | Refusal::NotUnderstood(_))) => Outcome::Refused(format!("{}: {e}", file.display())),
+            Err(e) => Outcome::Failed(format!("{}: {e}", file.display())),
+        }
+    });
+    let (mut formatted, mut changed, mut refused, mut failures) = (0, 0, Vec::new(), Vec::new());
+    for outcome in outcomes {
+        match outcome {
+            Outcome::Formatted { changed: c, failure } => {
                 formatted += 1;
-                if out != bytes {
+                if c {
                     changed += 1;
                 }
-                match format_bytes(&parser, Some(file), &out, None, true) {
-                    Ok(again) if again == out => {}
-                    Ok(_) => failures.push(format!("{}: not idempotent", file.display())),
-                    Err(e) => failures.push(format!("{}: the result is refused: {e}", file.display())),
-                }
+                failures.extend(failure);
             }
-            Err(e @ (Refusal::NotParsed(_) | Refusal::NotUnderstood(_))) => {
-                refused.push(format!("{}: {e}", file.display()))
-            }
-            Err(e) => failures.push(format!("{}: {e}", file.display())),
+            Outcome::Refused(r) => refused.push(r),
+            Outcome::Failed(f) => failures.push(f),
         }
     }
     eprintln!("{} files: {} formatted ({} changed), {} refused", files.len(), formatted, changed, refused.len());
@@ -962,23 +986,25 @@ fn cobol85_case() {
     if !full() {
         files = files.into_iter().step_by(10).collect();
     }
-    let parser = parser(ParserConfig { format: SourceFormat::FIXED, ..ParserConfig::default() });
-    let mut failures = Vec::new();
-    for case in [LetterCase::Upper, LetterCase::Lower] {
-        let style = Style { case, ..Style::default() };
-        for file in &files {
-            let bytes = std::fs::read(file).unwrap();
-            match format_bytes_with_style(&parser, file, &bytes, &style) {
-                Ok(out) => match format_bytes_with_style(&parser, file, &out, &style) {
-                    Ok(again) if again == out => {}
-                    Ok(_) => failures.push(format!("{} ({case:?}): not idempotent", file.display())),
-                    Err(e) => failures.push(format!("{} ({case:?}): the result is refused: {e}", file.display())),
-                },
-                Err(Refusal::NotParsed(_) | Refusal::NotUnderstood(_)) => {}
-                Err(e) => failures.push(format!("{} ({case:?}): {e}", file.display())),
-            }
+    // Each case with each file, on several threads, each with its own parser; the messages are in
+    // the order of before, all files of upper case first.
+    let cases: Vec<(LetterCase, &PathBuf)> = [LetterCase::Upper, LetterCase::Lower].into_iter().flat_map(|case| files.iter().map(move |f| (case, f))).collect();
+    let failures: Vec<String> = parallel::each(&cases, fixed_parsers(), |parser, (case, file)| {
+        let style = Style { case: *case, ..Style::default() };
+        let bytes = std::fs::read(file).unwrap();
+        match format_bytes_with_style(parser, file, &bytes, &style) {
+            Ok(out) => match format_bytes_with_style(parser, file, &out, &style) {
+                Ok(again) if again == out => None,
+                Ok(_) => Some(format!("{} ({case:?}): not idempotent", file.display())),
+                Err(e) => Some(format!("{} ({case:?}): the result is refused: {e}", file.display())),
+            },
+            Err(Refusal::NotParsed(_) | Refusal::NotUnderstood(_)) => None,
+            Err(e) => Some(format!("{} ({case:?}): {e}", file.display())),
         }
-    }
+    })
+    .into_iter()
+    .flatten()
+    .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 

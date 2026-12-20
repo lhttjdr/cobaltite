@@ -18,6 +18,10 @@
 //! The railroad diagrams of the embedded SQL of OpenESQL (HRDBRHESQL pages of Visual COBOL 11.0) are
 //! in `tests/diagrams/openesql/`, checked with strict mode of Micro Focus and `--sql openesql`.
 
+// The cases of a test on several threads, shared with the tests of the command line.
+#[path = "../../../apps/cobaltite-cli/tests/parallel/mod.rs"]
+mod parallel;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -1772,63 +1776,90 @@ fn check(book: &'static Book) {
     for s in &specs {
         families.entry(&s.family).or_default().push(s);
     }
+    // Each spec on a thread of its own, with its own failures, in the order of the specs. That a
+    // `known:` line is made by no sentence is told after all failures before it, as before.
+    struct Done {
+        failures: Vec<String>,
+        count: usize,
+        carried_known: usize,
+        /// (`sentence`, `what`) of each `known:` line which no sentence used.
+        unused: Vec<(String, String)>,
+        file: String,
+    }
+    let done = parallel::each(&specs, || (), |_, spec| {
+        let mut failures = Vec::new();
+        let mut count = 0;
+        let mut carried_known = 0;
+        let mut unused = Vec::new();
+        'spec: {
+            if let Some(check) = &spec.check {
+                count += check_strings(spec, check, &mut failures);
+                break 'spec;
+            }
+            let family = &families[spec.family.as_str()];
+            let mut known_used = vec![false; spec.known.len()];
+            for s in sentences(&spec.diagram, &spec.file) {
+                count += 1;
+                let text = s.text();
+                // A sentence which the rules of the page do not allow: each level reports it.
+                if let Some(k) = spec.known.iter().position(|k| k.sentence == text && k.what == "refused") {
+                    known_used[k] = true;
+                    for level in levels(spec) {
+                        if complaints(&parse(&program(spec, &text, None), level)).is_empty() {
+                            failures.push(format!("{} ({}): `{text}`: {level} takes it, which `known:` says is refused", spec.file, spec.id));
+                        }
+                    }
+                    continue;
+                }
+                for (what, ok, said) in outcomes(spec, &s, family) {
+                    let known = spec.known.iter().position(|k| k.sentence == text && k.what == what);
+                    // A partial version is named by a spec only where its image has the bytes of the
+                    // first version which is not partial: a `known:` line of the level of that version
+                    // holds for the partial levels too, for the same reason.
+                    let carried = known.is_none().then(|| carry_known(spec, &text, &what)).flatten();
+                    if let Some(k) = carried {
+                        known_used[k] = true;
+                        carried_known += 1;
+                        continue;
+                    }
+                    match (ok, known) {
+                        (true, None) => {}
+                        (false, Some(k)) => known_used[k] = true,
+                        (false, None) => failures.push(format!("{} ({}): `{text}`: not {what}: {said}", spec.file, spec.id)),
+                        (true, Some(_)) => failures.push(format!("{} ({}): `{text}`: {what} now, which `known:` says it is not", spec.file, spec.id)),
+                    }
+                }
+            }
+            // What the grammar takes beyond the diagram and every other page: strict mode reports it.
+            for text in &spec.flagged {
+                count += 1;
+                for level in levels(spec) {
+                    let r = parse(&program(spec, text, None), level);
+                    let c = complaints(&r);
+                    // Reported, not skipped: what the grammar skips it does not take.
+                    if !r.valid || c.is_empty() || c.iter().any(|m| m.starts_with("skipped")) {
+                        failures.push(format!("{} ({}): `{text}`: not {level} flagged: {}", spec.file, spec.id, c.join("; ")));
+                    }
+                }
+            }
+            for (k, used) in spec.known.iter().zip(known_used) {
+                if !used {
+                    unused.push((k.sentence.clone(), k.what.clone()));
+                }
+            }
+        }
+        Done { failures, count, carried_known, unused, file: spec.file.clone() }
+    });
     let mut failures = Vec::new();
     let mut count = 0;
     let mut carried_known = 0;
-    for spec in &specs {
-        if let Some(check) = &spec.check {
-            count += check_strings(spec, check, &mut failures);
-            continue;
-        }
-        let family = &families[spec.family.as_str()];
-        let mut known_used = vec![false; spec.known.len()];
-        for s in sentences(&spec.diagram, &spec.file) {
-            count += 1;
-            let text = s.text();
-            // A sentence which the rules of the page do not allow: each level reports it.
-            if let Some(k) = spec.known.iter().position(|k| k.sentence == text && k.what == "refused") {
-                known_used[k] = true;
-                for level in levels(spec) {
-                    if complaints(&parse(&program(spec, &text, None), level)).is_empty() {
-                        failures.push(format!("{} ({}): `{text}`: {level} takes it, which `known:` says is refused", spec.file, spec.id));
-                    }
-                }
-                continue;
-            }
-            for (what, ok, said) in outcomes(spec, &s, family) {
-                let known = spec.known.iter().position(|k| k.sentence == text && k.what == what);
-                // A partial version is named by a spec only where its image has the bytes of the
-                // first version which is not partial: a `known:` line of the level of that version
-                // holds for the partial levels too, for the same reason.
-                let carried = known.is_none().then(|| carry_known(spec, &text, &what)).flatten();
-                if let Some(k) = carried {
-                    known_used[k] = true;
-                    carried_known += 1;
-                    continue;
-                }
-                match (ok, known) {
-                    (true, None) => {}
-                    (false, Some(k)) => known_used[k] = true,
-                    (false, None) => failures.push(format!("{} ({}): `{text}`: not {what}: {said}", spec.file, spec.id)),
-                    (true, Some(_)) => failures.push(format!("{} ({}): `{text}`: {what} now, which `known:` says it is not", spec.file, spec.id)),
-                }
-            }
-        }
-        // What the grammar takes beyond the diagram and every other page: strict mode reports it.
-        for text in &spec.flagged {
-            count += 1;
-            for level in levels(spec) {
-                let r = parse(&program(spec, text, None), level);
-                let c = complaints(&r);
-                // Reported, not skipped: what the grammar skips it does not take.
-                if !r.valid || c.is_empty() || c.iter().any(|m| m.starts_with("skipped")) {
-                    failures.push(format!("{} ({}): `{text}`: not {level} flagged: {}", spec.file, spec.id, c.join("; ")));
-                }
-            }
-        }
-        for (k, used) in spec.known.iter().zip(known_used) {
-            if !used && !failures.iter().any(|f| f.contains(&format!("`{}`", k.sentence))) {
-                failures.push(format!("{}: `known: {} | {}` is made by no sentence", spec.file, k.sentence, k.what));
+    for d in done {
+        failures.extend(d.failures);
+        count += d.count;
+        carried_known += d.carried_known;
+        for (sentence, what) in d.unused {
+            if !failures.iter().any(|f| f.contains(&format!("`{sentence}`"))) {
+                failures.push(format!("{}: `known: {sentence} | {what}` is made by no sentence", d.file));
             }
         }
     }
