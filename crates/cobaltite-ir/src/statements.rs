@@ -84,7 +84,15 @@ impl Lowerer<'_> {
                 *read = Some(node.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
             }
         }
-        self.blocks[self.current].operations.push((operation, position(node)));
+        let at = self.source_place(node);
+        self.blocks[self.current].operations.push((operation, at));
+    }
+
+    /// Where a node is in the source, with the COPY statements which brought it in.
+    pub fn source_place(&self, node: &Tree) -> Position {
+        let mut at = position(node);
+        at.copied_at = node.start_token().and_then(|t| self.copies.get(&Rc::as_ptr(&t)).cloned());
+        at
     }
 
     /// Ends the current block, and goes on with another one.
@@ -94,8 +102,9 @@ impl Lowerer<'_> {
                 *read = Some(node.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
             }
         }
+        let at = self.source_place(node);
         let block = &mut self.blocks[self.current];
-        (block.end, block.end_position) = (end, position(node));
+        (block.end, block.end_position) = (end, at);
         self.current = next;
     }
 
@@ -220,6 +229,15 @@ impl Lowerer<'_> {
 
     fn statement(&mut self, node: &Rc<Tree>, context: Context) -> Result<()> {
         let s = only(node)?;
+        let end = {
+            let mut end = self.source_place(&s);
+            if let Some(p) = s.end_position() {
+                (end.file, end.line, end.column) = (p.resource().cloned(), p.linenumber, p.position_in_line);
+            }
+            end
+        };
+        let statement = crate::Statement { kind: s.name().unwrap_or_default().to_string(), position: self.source_place(&s), end, procedure: context.procedure };
+        self.statements.push(statement);
         // See `may_be_altered`.
         let is_altered = s.is_node_named("goToStatement") && !s.has_child("dependingOn") && context.procedure.is_some_and(|p| self.altered.contains(&p));
         if !is_altered || self.rules.debugs_by_cause {
