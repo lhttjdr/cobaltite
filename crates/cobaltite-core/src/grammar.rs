@@ -759,7 +759,7 @@ impl Grammars {
     /// What there must be in a text for `p` to match it. Asking this first is
     /// much cheaper than a parse, when most texts will not match.
     pub fn needed(&self, p: P) -> Needed {
-        self.needed_guarded(p, &mut FastSet::default())
+        self.needed_guarded(p, &mut FastSet::default()).simplify()
     }
 
     fn needed_guarded(&self, p: P, visiting: &mut FastSet<P>) -> Needed {
@@ -891,6 +891,100 @@ impl Needed {
             Needed::All(all) => all.iter().all(|n| n.is_in(text)),
             Needed::Any(any) => any.iter().any(|n| n.is_in(text)),
         }
+    }
+
+    /// The same test for every text, with fewer checks: nested `All` and `Any` joined, what is
+    /// written more than once written once, and a text which all the alternatives of an `Any`
+    /// need asked first (`$` of the eight `$` directives of the Directives grammar, which was
+    /// asked eight times where it was not).
+    pub fn simplify(self) -> Needed {
+        use Needed::*;
+        match self {
+            All(v) => {
+                let mut out: Vec<Needed> = Vec::new();
+                for c in v {
+                    let c = c.simplify();
+                    if let All(inner) = c {
+                        for i in inner {
+                            if !out.contains(&i) {
+                                out.push(i);
+                            }
+                        }
+                    } else if c != Nothing && !out.contains(&c) {
+                        out.push(c);
+                    }
+                }
+                match out.len() {
+                    0 => Nothing,
+                    1 => out.pop().expect("one"),
+                    _ => All(out),
+                }
+            }
+            Any(v) => {
+                let mut out: Vec<Needed> = Vec::new();
+                for c in v {
+                    let c = c.simplify();
+                    match c {
+                        // One alternative needing nothing: so does the whole.
+                        Nothing => return Nothing,
+                        Any(inner) => {
+                            for i in inner {
+                                if !out.contains(&i) {
+                                    out.push(i);
+                                }
+                            }
+                        }
+                        other => {
+                            if !out.contains(&other) {
+                                out.push(other);
+                            }
+                        }
+                    }
+                }
+                match out.len() {
+                    0 => Nothing,
+                    1 => out.pop().expect("one"),
+                    _ => {
+                        if let Some(common) = common_text(&out) {
+                            let rest: Vec<Needed> = out.iter().map(|c| without(c, &common)).collect();
+                            return All(vec![common, Any(rest)]).simplify();
+                        }
+                        Any(out)
+                    }
+                }
+            }
+            other => other,
+        }
+    }
+}
+
+/// A text which every alternative needs, each in its `All`.
+fn common_text(alternatives: &[Needed]) -> Option<Needed> {
+    let candidates: Vec<&Needed> = match &alternatives[0] {
+        Needed::Text(_) => vec![&alternatives[0]],
+        Needed::All(v) => v.iter().filter(|c| matches!(c, Needed::Text(_))).collect(),
+        _ => Vec::new(),
+    };
+    let needed = |c: &Needed, text: &Needed| match c {
+        Needed::Text(_) => c == text,
+        Needed::All(v) => v.contains(text),
+        _ => false,
+    };
+    candidates.into_iter().find(|text| alternatives.iter().all(|c| needed(c, text))).cloned()
+}
+
+/// The alternative, with a text which it needs left out.
+fn without(alternative: &Needed, text: &Needed) -> Needed {
+    match alternative {
+        Needed::All(v) => {
+            let mut rest: Vec<Needed> = v.iter().filter(|c| *c != text).cloned().collect();
+            match rest.len() {
+                0 => Needed::Nothing,
+                1 => rest.pop().expect("one"),
+                _ => Needed::All(rest),
+            }
+        }
+        _ => Needed::Nothing,
     }
 }
 
@@ -1397,3 +1491,41 @@ fn optimize_node(gs: &mut Grammars, p: P) {
     gs.optimized[p] = replacement;
 }
 
+
+#[cfg(test)]
+mod needed_tests {
+    use super::Needed::{self, All, Any, Nothing, Text};
+
+    fn text(t: &str) -> Needed {
+        Text(t.to_string())
+    }
+
+    /// `simplify` answers the same for every text, with what all alternatives need asked once.
+    #[test]
+    fn needed_simplifies() {
+        let dollar = Any(vec![
+            All(vec![text("$"), text("SET")]),
+            All(vec![text("$"), text("DISPLAY")]),
+            All(vec![text("$"), Any(vec![text("ELSE-IF"), text("ELIF")])]),
+            All(vec![text("$"), text("IF")]),
+        ]);
+        let cbl = Any(vec![Any(vec![text("CBL"), text("PROCESS")]), Any(vec![text("CBL"), text("PROCESS")])]);
+        let needed = Any(vec![All(vec![text(">"), text(">")]), dollar, cbl, text("EJECT"), All(vec![text("ENTER"), text(".")])]);
+        let simplified = needed.clone().simplify();
+        assert_ne!(simplified, needed);
+        for t in ["$SET X", "$DISPLAY", "$ELIF", "$IF", "$ELSE-IF", ">>", ">", "CBL", "CBL PROCESS", "CBL CONTROL", "PROCESS", "EJECT", "ENTER.", "MOVE A TO B."] {
+            assert_eq!(needed.is_in(t), simplified.is_in(t), "{t}");
+        }
+        // The eight `$` directives ask `$` once, not eight times.
+        let Any(alts) = &simplified else { panic!("not an Any") };
+        let dollar = alts.iter().find(|a| matches!(a, All(v) if v.first() == Some(&text("$")))).expect("the $ directives");
+        assert!(matches!(dollar, All(v) if v.len() == 2));
+        // A text which is needed twice is asked once (an `Any` within one is joined with it).
+        assert_eq!(alts.iter().filter(|a| **a == text("CBL")).count(), 1);
+        assert!(alts.contains(&text("PROCESS")));
+        // Nothing, and one alternative.
+        assert_eq!(All(vec![Nothing, text("A")]).simplify(), text("A"));
+        assert_eq!(Any(vec![Nothing, text("A")]).simplify(), Nothing);
+        assert_eq!(Any(vec![text("A"), text("A")]).simplify(), text("A"));
+    }
+}

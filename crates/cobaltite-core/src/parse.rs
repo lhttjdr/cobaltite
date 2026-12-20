@@ -1199,10 +1199,24 @@ impl<'g> Parse<'g> {
     /// most [`COMMITTED_WORDS`]. None at the start of the source.
     pub fn last_program_words(&self) -> Vec<Rc<str>> {
         self.asked_stack.set(true);
-        let pending: Vec<Rc<str>> = self.pending.iter().filter_map(|d| d.as_token()).filter(|t| is_program_word(t)).map(|t| t.text().trim().into()).collect();
-        let mut words: Vec<Rc<str>> = self.committed_words.iter().cloned().chain(pending).collect();
-        let from = words.len().saturating_sub(COMMITTED_WORDS);
-        words.drain(..from);
+        // Only the last ones are kept: those before them need no `Rc` of their own (this is asked
+        // with all of `pending`, which is long).
+        let mut pending: Vec<&str> = Vec::new();
+        for d in self.pending.iter().rev() {
+            if let Some(t) = d.as_token() {
+                if is_program_word(t) {
+                    pending.push(t.text().trim());
+                    if pending.len() == COMMITTED_WORDS {
+                        break;
+                    }
+                }
+            }
+        }
+        pending.reverse();
+        let kept = COMMITTED_WORDS.saturating_sub(pending.len());
+        let committed = self.committed_words.len().saturating_sub(kept);
+        let mut words: Vec<Rc<str>> = self.committed_words.iter().skip(committed).cloned().collect();
+        words.extend(pending.into_iter().map(Rc::from));
         words
     }
 

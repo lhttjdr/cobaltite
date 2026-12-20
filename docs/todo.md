@@ -565,6 +565,21 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
   slower (0.055 s against 0.048 s), as each bookmark copies it. What is left there: an allocation for each
   start marker which waits (326,000 for 10,000 lines), one for each frame of `accepts` (`Rc<Frame>`, 236,000,
   since `Around` holds the stack), and the tokens made for each parse.
+  Second round (2026-12-21), the same callgrind run:
+  - `Needed::simplify`: the `Needed` of the `directive` rule, which `directive_parser` asks of every line
+    of the source, was a tree of 119 texts, 32 `contains` for a line which is no directive: nested `All`
+    and `Any` are joined, what is written twice is written once (the `CBL` and `PROCESS` of an `Any` stood
+    three times) and a text which all the alternatives of an `Any` need is asked first (the `$` of the
+    eight `$` directives was asked eight times). 20 `contains` now (test `needed_simplifies`).
+    `directive_parser` does not copy a line in capitals for `to_uppercase`. `Needed::is_in` took 0.9 G
+    instructions, 0.5 G now.
+  - `last_program_words` (for `procedureWithoutHeader`) made an `Rc<str>` of every word of `pending` and
+    then kept the last four: it reads only the end now (0.53 G -> 0.03 G).
+  Result: 32.0 G instructions, not 33.0 G (-3.0%); parse_speed time 1000 lines 0.045 s, 8000 0.364,
+  15000 0.694, 30000 1.394.
+  Tried and dropped: `is_keyword_in_scope` shared the set of a Scoped parser and its Future body (they are
+  the same), but the body of a Scoped rule is not a Future, so it only added a match per call: 33.2 G,
+  slower.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java
