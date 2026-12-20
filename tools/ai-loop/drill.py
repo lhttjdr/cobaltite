@@ -222,11 +222,12 @@ def analyze_graph(out_dir):
             ids.add(v["id"])
             props = v.get("properties", {})
             if "file" in props:
-                if not all(k in props for k in ("file", "line", "column", "copy")):
+                # Format 3 leaves out an empty list, so a position without COPY statements has no copy.
+                if not all(k in props for k in ("file", "line", "column")):
                     out["position_missing"] += 1
                 elif str(props["file"]).startswith("copy/"):
                     out["copybook_vertices"] += 1
-                    if props["copy"]:
+                    if props.get("copy"):
                         out["copybook_with_chain"] += 1
                     else:
                         out["issues"].append(f"{v['id']}: vertex from a copybook has no COPY chain")
@@ -326,6 +327,7 @@ BASE_QUERIES = [
     ("statements which use LINE-AMOUNT of ORD003", "SELECT id FROM (SELECT expand(in('USES')) FROM DataItem WHERE id = 'data:ORD003/ORD-LINES.ORD-LINE.LINE-AMOUNT')"),
     ("tables", "SELECT name FROM Table ORDER BY name"),
     ("programs without a source", "SELECT id FROM Program WHERE source IS NULL"),
+    ("routines of the run-time system", "SELECT id, kind FROM Routine ORDER BY id"),
 ]
 
 # What the upper layer of each phase should have done to the base in ArcadeDB.
@@ -427,7 +429,7 @@ def step_lint(rn, project, phase):
 
 def step_format(rn, project, phase):
     files = sources(project)
-    opts = ["--dialect", "MF", "--format", "fixed"]
+    opts = ["--project", "."]
     r = rn.run(["format", *opts, "--check", *files])
     out = {"check_exit": r["exit"], "check_secs": r["secs"], "check_stderr": r["stderr"].strip()[-200:]}
     m = re.search(r"(\d+) files, (\d+) would be changed, (\d+) not formatted", r["stderr"])
@@ -611,7 +613,9 @@ def step_analyze(rn, project, phase, base_dir, base_supported):
                 e["changes"] = {k: sorted(u["unit"] for u in changes.get(k, [])) for k in ("added", "changed", "removed")}
                 e["files"] = sorted(p.name for p in up.iterdir())
                 units_dir = up / "units"
-                e["written"] = sorted(str(p.relative_to(units_dir)).replace("\\", "/")[:-len(".jsonl")] for p in units_dir.rglob("*.jsonl")) if units_dir.exists() else []
+                # The unit files: units/<unit>.jsonl, .jsonl.gz (format 3) or .cgu.gz (format 5).
+                unit_name = lambda p: re.sub(r"\.(jsonl|jsonl\.gz|cgu\.gz|cgu)$", "", str(p.relative_to(units_dir)).replace("\\", "/"))
+                e["written"] = sorted(unit_name(p) for p in units_dir.rglob("*") if p.is_file()) if units_dir.exists() else []
                 e["lines"] = sum(1 for _ in (up / "upsert.jsonl").open()) + sum(1 for _ in (up / "delete.jsonl").open())
             else:
                 e["stderr"] = b["stderr"].strip()[:300]

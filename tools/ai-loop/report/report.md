@@ -1,6 +1,6 @@
 # AI loop rehearsal: Harbor Books
 
-Run of 2026-12-20 16:00:04 with `/home/ubuntu/standard-85/w/ai-loop/target/debug/cobaltite` on `ip-172-31-37-18`.
+Run of 2026-12-20 17:27:05 with `/home/ubuntu/standard-85/w/ai-loop/target/debug/cobaltite` on `ip-172-31-37-18`.
 
 Project: 24 programs, 9 copybooks, 3 test suites, 5 SQL programs.
 
@@ -8,13 +8,13 @@ Project: 24 programs, 9 copybooks, 3 test suites, 5 SQL programs.
 
 | Phase | check | lint | format | run + coverage | test (3 suites) | analyze | analyze --base | phase |
 |---|---|---|---|---|---|---|---|---|
-| initial | 1.979 | 1.977 | 1.492 | 0.763 | 1.756 | 0.654 | - | 26.935 |
-| change-program | 1.97 | 1.925 | 0.73 | 0.752 | 1.757 | 0.673 | 0.607 | 25.043 |
-| change-copybook | 2.012 | 1.973 | 0.716 | 0.751 | 1.743 | 0.648 | 0.623 | 27.121 |
-| delete-program | 1.912 | 1.859 | 0.718 | 0.766 | 1.751 | 0.641 | 0.599 | 27.371 |
-| add-program | 2.044 | 1.708 | 1.443 | 0.761 | 1.772 | 0.658 | 0.607 | 32.676 |
-| mistake-in-copybook | 1.73 | 1.738 | 0.719 | 0.752 | 1.741 | 0.79 | 0.75 | 24.188 |
-| fixed | 2.076 | 1.768 | 0.736 | 0.757 | 1.756 | 0.641 | 0.605 | 26.744 |
+| initial | 1.961 | 1.985 | 1.487 | 0.757 | 1.77 | 0.596 | - | 26.902 |
+| change-program | 1.888 | 2.0 | 0.745 | 0.768 | 1.774 | 0.603 | 0.599 | 24.871 |
+| change-copybook | 2.027 | 1.962 | 0.74 | 0.766 | 1.763 | 0.628 | 0.615 | 27.338 |
+| delete-program | 1.877 | 1.909 | 0.743 | 0.77 | 1.762 | 0.611 | 0.599 | 25.313 |
+| add-program | 1.968 | 1.972 | 1.5 | 0.774 | 1.767 | 0.617 | 0.621 | 27.24 |
+| mistake-in-copybook | 1.925 | 1.959 | 0.744 | 0.765 | 1.773 | 0.623 | 0.618 | 22.373 |
+| fixed | 1.969 | 2.0 | 0.747 | 0.781 | 1.796 | 0.601 | 0.601 | 26.778 |
 
 ## Exits and JSON
 
@@ -32,13 +32,13 @@ Project: 24 programs, 9 copybooks, 3 test suites, 5 SQL programs.
 
 | Phase | compile | compiled run | same counts as run | Java suites | JaCoCo files of COBOL |
 |---|---|---|---|---|---|
-| initial | 0 (2.045 s) | 0 (0.007 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| change-program | 0 (2.029 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| change-copybook | 0 (2.042 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| delete-program | 0 (1.953 s) | 0 (0.007 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| add-program | 0 (1.984 s) | 0 (0.046 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| mistake-in-copybook | 1 (0.743 s) | - | - | MATH:0 FMT:0 ORD:36 | 0 |
-| fixed | 0 (1.985 s) | 0 (0.007 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| initial | 0 (1.998 s) | 0 (0.009 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| change-program | 0 (1.97 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| change-copybook | 0 (1.994 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| delete-program | 0 (1.902 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| add-program | 0 (1.933 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| mistake-in-copybook | 1 (0.763 s) | - | - | MATH:0 FMT:0 ORD:36 | 0 |
+| fixed | 0 (1.963 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
 
 ## Diagnostics
 
