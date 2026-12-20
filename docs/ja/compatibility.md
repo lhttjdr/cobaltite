@@ -54,7 +54,7 @@
 | | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
 | | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
 | | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../reference/README.md) を参照 |
+| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、英語版の一部のページ（Qualification、Pointer Dereferencing、USAGE、OCCURS）、予約語（英語）：[reference](../../reference/README.md) を参照 |
 | | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../reference/README.md) を参照 |
 | | 12.0（`MF:12.0`、`MF:24`。`MF`） | マニュアル ⁷、11.0 の予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |

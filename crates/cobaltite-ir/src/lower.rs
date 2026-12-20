@@ -67,6 +67,9 @@ pub(crate) struct Lowerer<'a> {
     extents: HashMap<usize, usize>,
     pub externals: Vec<External>,
     pub based: Vec<Based>,
+    /// [MF] The names which stand for the storage at the address in a pointer: the record of
+    /// [`Self::based`] they are in, and the name of the pointer (see `pointers.rs`).
+    pub(crate) dereferenced: HashMap<*const Tree, (usize, Rc<Tree>)>,
     pub uses_pointers: Cell<bool>,
     /// [MF] Where a DBCS literal can be: `None` where it cannot, else whether one was lowered.
     pub(crate) dbcs_literals: Cell<Option<bool>>,
@@ -322,6 +325,7 @@ fn program<'a>(
         records: HashMap::new(),
         extents: HashMap::new(),
         based: Vec::new(),
+        dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
@@ -998,6 +1002,7 @@ impl<'a> Lowerer<'a> {
             let address = self.counter(&p.indexes[i].name, self.index().digits).address;
             self.indexes.push((Area::Own, address));
         }
+        self.dereferencing();
         self.transfers();
     }
 

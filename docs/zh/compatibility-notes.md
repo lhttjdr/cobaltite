@@ -427,10 +427,17 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 分析在级别 23 之前报告它们；用 MF 以外任何方言的 `FLAG` 时也报告，因为该页面只给格式 5 标了 ROCKET。
 - 测试：解释器和 Java 的 `qualification_with_colons_and_subscripts`。
 
-指针解引用（10.0，第 32 页）可以解析，分析拒绝它，因为还不执行（测试 `pointer_dereferencing_is_refused`）。它的页面在 11.0 和 12.0 的英文页面中：Pointer Dereferencing（11.0 的 WoWFAJ7zUmUivFsBpzWUHQ，12.0 的 6fVuN8Enwj7ZJXsKAYELdw）和 Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A，qqNOPpe~Z704NBM_GMmKGw）。10.0 的页面 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 和 GUID-306D5973-D080-423C-BF41-DB8904EA732E 找不到（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
+从级别 23 起：指针解引用（10.0，第 32 页），由解释器和 Java 执行，即指针所指地址上该指针 TYPEDEF 的存储（Pointer Dereferencing：10.0 英文页面的 la9sNSuv1cVrJ577_SFSKA，11.0 的 WoWFAJ7zUmUivFsBpzWUHQ，12.0 的 6fVuN8Enwj7ZJXsKAYELdw；Pointer Examples：10.0 的 SxqxYvQ3NfNo9YB4zwNvCw，12.0 的 qqNOPpe~Z704NBM_GMmKGw）。10.0 的页面已在 docs.rocketsoftware.com 以新的 ID 找到（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
 
-- 写法 1，`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`：`pointer-1 :: name` 与限定写法 5 的词相同，由分析判断出指针；`AS` 和 `DATA` 由规则 `pointerDereference` 读取。
-- 写法 2，`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`：`DATA AT` 可以解析。`AT` 前是名字的不行，因为 DISPLAY 和 ACCEPT 的 `AT` 跟在操作数后面：示例中的 `display array1(2) at p1` 两种读法都成立（docs/todo.md）。
+- 有类型的指针：`USAGE POINTER [TO] typedef-name-1`，`TO` 无下划线（USAGE，10.0 的 orn0QZ4XgkL2ETAB_kfGIw）；11.0 和 12.0 把 `TO` 标为 ROCKET（GUID-2A637728）。
+- 写法 1，`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`，组成项后可跟下标和引用修改，如 `p1::array1(2)(2:1)`。`pointer-1 :: name` 与限定写法 5 或托管 COBOL 的词相同，由分析判断出指针。
+- 写法 2，`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`。DISPLAY 和 ACCEPT 中 `AT` 前的名字按屏幕位置解析；`AT` 后的名字是指针时，分析把它当作解引用（示例中的 `display array1(2) at p1`）。
+- 用 `AS` 强制转换：写在指针或 `ADDRESS OF` 后，如 SET 中。没有它时，SET 两边的 TYPEDEF 必须一致，除非其中一个是 PIC X。
+- 无类型的指针只能用带引用修改的 `DATA`；那些字节没有 TYPEDEF，分析拒绝。
+- 语法分析无法判断的部分，分析在级别 23 之前报告，并在 `FLAG` 为 MF 以外的方言时报告（标为 MF）。
+- PERFORM 条件中的解引用被拒绝：指针可能改变后条件会再次判断。Java 中每个 TYPEDEF 只有一个区域，所以拒绝一条语句里用两个指向同一 TYPEDEF 的指针。
+- Pointer Examples 的第一个程序把 `"abcde"` 移到 `n1::array1(2)(2:5)`，超出 ARRAY1 的 5 个字符，这里会被拒绝，所以测试改为 `(2:4)`。
+- 测试：解释器和 Java 的 `pointer_dereferencing`。
 
 
 <a id="ibm-diagrams"></a>
@@ -740,7 +747,7 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3（级别 16
 - PIC N DYNAMIC 的 `SET SIZE OF`（11.0），`OF` 可省；
 - FUNCTION-ID 的 `ENTRY-NAME` 和 `ENTRY-INTERFACE` 从级别 23 起（10.0，CC 第 32 页），按英文页面的框标为 ENT；
 - 连接表达式格式 2 的 `&`，标为 NET 和 JVM；
-- 指针解引用从级别 23 起，由分析拒绝（见上文“指针解引用”）。
+- 指针解引用从级别 23 起，可以执行（见上文“从级别 23 起：指针解引用”）。
 
 MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较，其词句语法本已接受；它们的 `known:` 行写明 `FLAG` 不报告的句子。带下标的限定格式 5 由分析在 `FLAG` 下报告（见上文“从级别 23 起”）。
 

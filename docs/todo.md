@@ -712,11 +712,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   their pages and images in compatibility-notes.md#micro-focus-diagrams. Levels 2 to 9 and 13 to 15 have none
   here or in the archives searched (README of reference/). All diagrams before 3.0 are images (GIF, or the
   scans of LEVEL II COBOL), none is transcribed.
-- Syntax diagrams of 12.0, which `MF` is now: all compared (2026-12-20; note 4 of compatibility-notes.md, "Visual
-  COBOL 12.0"), strict mode ✔. What is still open of them:
-  - Pointer dereferencing (6fVuN8Enwj7ZJXsKAYELdw of 12.0) is parsed and refused: execute it (the storage of
-    the typedef at the address). A name before `AT` (`T2 AT PTR2`) is not parsed, as the `AT` of DISPLAY and
-    ACCEPT follows an operand; the analysis is to tell the two (spec `data-at_guid-0f617e97-...`).
 
 ## Execute more of COBOL
 

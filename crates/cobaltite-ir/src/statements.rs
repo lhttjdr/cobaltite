@@ -15,7 +15,7 @@ use crate::lower::Lowerer;
 use crate::national::{as_bytes, display_of};
 use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::rules::most_digits;
-use crate::syntax::{error, nodes, only, parts, position, text_of, unsupported, upper, Result};
+use crate::syntax::{error, nodes, only, only_of, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -229,7 +229,7 @@ impl Lowerer<'_> {
         let outer = std::mem::replace(&mut self.mentions, mentions);
         // [MF] Sections as functions are performed first.
         let values = std::mem::take(&mut self.sections.values);
-        let done = self.section_functions(&s, context.procedure).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
+        let done = self.point_dereferences(node).and_then(|_| self.section_functions(&s, context.procedure)).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
         self.sections.values = values;
         self.mentions = outer;
         done
@@ -616,8 +616,11 @@ impl Lowerer<'_> {
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
                 "qualifiedDataName" | "identifier" | "addressOf" => targets.push(n),
+                // [MF] AS typedef-name-1 after a typed pointer only tells the type, which the
+                // analysis checks (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0).
+                "pointerCoercion" => {}
                 "to" => {
-                    let value = only(&n)?;
+                    let value = only_of(&n, |c| !c.is_node_named("pointerCoercion"))?;
                     // Refused with its reason.
                     if value.is_node_named("concatenation") {
                         self.value(&value)?;
@@ -812,6 +815,8 @@ impl Lowerer<'_> {
             };
             match n.name().unwrap_or_default() {
                 "identifier" | "concatenation" => items.push(self.displayed(&n)?),
+                // [MF] The pointer of Pointer Dereferencing, which is in the name before it.
+                "dtAtPositioning" if self.is_dereferencing_at(&n) => {}
                 "literal" => match self.shown_varying_length(&n, s)? {
                     Some(shown) => items.push(shown),
                     None => items.push(self.shown_literal(&n)?),

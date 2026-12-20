@@ -8,6 +8,14 @@
 
 ## Micro Focus：Pointer Dereferencing（10.0）
 
+**2026-12-20 に見つかりました。** docs.rocketsoftware.com の Visual COBOL 10.0 の英語の Language Reference（map zDdr5T1zcWtSWe2Dz9ygsA）が新しい ID でこれらのページを載せています。`reference/micro-focus/visual-cobol-10.0-en/` に保存しました：
+
+- Pointer Dereferencing、la9sNSuv1cVrJ577_SFSKA；
+- Pointer Examples、SxqxYvQ3NfNo9YB4zwNvCw；
+- USAGE、orn0QZ4XgkL2ETAB_kfGIw（`POINTER [TO] typedef-name-1` あり）。
+
+以下の GUID の ID による検索の記録はそのまま残します。
+
 ページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）は見つかりませんでした（2026-12-17）。docs.rocketsoftware.com が後から加えた 11.0 と 12.0 の英語のページには同じページがあります：Pointer Dereferencing（WoWFAJ7zUmUivFsBpzWUHQ、6fVuN8Enwj7ZJXsKAYELdw）と Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A、qqNOPpe~Z704NBM_GMmKGw）。2026-12-18 に読みました。10.0 のページは今も手に入りません。結論：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 - `reference/micro-focus/` の 55 のフォルダーにも、Visual COBOL と Enterprise Developer 10.0、11.0 の日本語ヘルプ全体の目次（`toc.tsv`）にもありません。
