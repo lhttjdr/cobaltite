@@ -15,6 +15,7 @@ use serde_json::{json, Map, Value};
 mod calls;
 mod control;
 mod data;
+mod sql;
 pub use calls::{links, shared};
 use control::{control, Cfg};
 

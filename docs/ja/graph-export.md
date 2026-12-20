@@ -233,7 +233,8 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - **SQL：**
   - `READS` と `WRITES` は EXEC SQL 文から表へ向かい、文が列を名指すときは列へも向かう。
   - 選択リストが `*` のときは、列ではなく表を読むとする。
-  - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。
+  - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。書かれるもの（INTO、VALUES、SET）は `into`、読まれるものは `from` に並べる。
+  - 複数の表がある文の限定のない列には Column の辺を出さない（どの表の列か推測しない）。Table の辺は残る。
 - **CICS：**
   - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を持つ。
   - PUT CONTAINER と GET CONTAINER は `Container` への `WRITES` と `READS` である。

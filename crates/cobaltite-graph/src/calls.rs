@@ -142,16 +142,28 @@ pub(crate) fn summary(
             }
         })
         .collect();
-    json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files})
+    let tables: Vec<Value> = crate::sql::tables_of_program(p)
+        .iter()
+        .map(|t| json!({"name": t.name, "columns": t.columns.iter().map(|(c, _)| c.clone()).collect::<Vec<_>>()}))
+        .collect();
+    json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files, "tables": tables})
 }
 
 /// The shared vertices: the files that programs assign to, each once, in the unit `shared`.
 pub fn shared(summaries: &[Value]) -> Vec<String> {
     let mut names = std::collections::BTreeSet::new();
+    let mut tables: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = std::collections::BTreeMap::new();
     for s in summaries {
         for f in s["files"].as_array().into_iter().flatten() {
             if let Some(name) = f["name"].as_str() {
                 names.insert(name.to_string());
+            }
+        }
+        for t in s["tables"].as_array().into_iter().flatten() {
+            let name = t["name"].as_str().unwrap_or_default().to_string();
+            let entry = tables.entry(name).or_default();
+            for c in t["columns"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                entry.insert(c.to_string());
             }
         }
     }
@@ -161,6 +173,22 @@ pub fn shared(summaries: &[Value]) -> Vec<String> {
         props.insert("name".into(), json!(name));
         props.insert("unit".into(), json!("shared"));
         g.node("File", &format!("file:{name}"), props);
+    }
+    for (name, columns) in &tables {
+        let (schema, table) = name.rsplit_once('.').map_or((None, name.as_str()), |(s, t)| (Some(s), t));
+        let mut props = Map::new();
+        props.insert("name".into(), json!(table));
+        if let Some(schema) = schema {
+            props.insert("schema".into(), json!(schema));
+        }
+        props.insert("unit".into(), json!("shared"));
+        g.node("Table", &format!("table:{name}"), props);
+        for column in columns {
+            let mut props = Map::new();
+            props.insert("name".into(), json!(column));
+            props.insert("unit".into(), json!("shared"));
+            g.node("Column", &format!("column:{name}.{column}"), props);
+        }
     }
     g.lines().collect()
 }

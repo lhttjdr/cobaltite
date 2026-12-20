@@ -233,7 +233,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
   - 选择列表为 `*` 时，读的是表而不是列；
-  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）。
+  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
+  - 语句涉及多个表时，未限定的列不连 Column 边（不猜属于哪个表），Table 边照常。
 - **CICS：**
   - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`；
   - PUT CONTAINER 和 GET CONTAINER 是对 `Container` 的 `WRITES` 和 `READS`；
