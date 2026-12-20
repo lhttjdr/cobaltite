@@ -2879,6 +2879,16 @@ fn more_precompiler_options() {
     let three = answer("SELECT A ...", "rows = [['a'], ['b'], ['c']]");
     let tab = "SQL{SELECT A INTO :TAB FROM T ORDER BY A}. DISPLAY T(1) T(2).";
     assert_eq!(run(&["SELECT_ERROR=NO"], &three, tab), ok("ab\n"));
+    // SQL-02112 of SELECT INTO host tables: SQLERRD(3) is "undefined" after an error, but has the rows
+    // before the row of an error "during a table operation", and the manuals do not tell whether this is
+    // one (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Precompilers 1.8, chapter 8): looking at it ends the run.
+    let too_many = answer("SELECT A ...", "sqlcode = -2112\nsqlstate = \"21000\"");
+    assert_eq!(run(&[], &too_many, "SQL{SELECT A INTO :TAB FROM T}."), ok(""));
+    let text = run(&[], &too_many, "SQL{SELECT A INTO :TAB FROM T}. DISPLAY SQLERRD(3).").1.unwrap_err();
+    assert!(text.contains("SQLERRD(3) after SQL-02112 of SELECT INTO host tables"), "{text}");
+    // Without tables it is the SQLERRD(3) of the statement before, as after other errors.
+    let one = answer("SELECT NAME ...", "sqlcode = -2112\nsqlstate = \"21000\"");
+    assert_eq!(run(&[], &one, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3)."), ok("+0000000000\n"));
 
     // PICX=VARCHAR2: VAR ... IS CHAR is VARCHAR2, which strips trailing blanks (4-37, 4-23).
     let with_var = |given: &[&str]| {

@@ -1221,8 +1221,14 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
     guide tells; an answer has to give its `sqlcode`. `FETCH` is NOT FOUND then (7-6).
     Checked and silent: Pro\*COBOL Programmer's Guide 8.1.5 to 26, "Selecting into Tables" (10.2, 7-5);
     Pro\*C/C++ Programmer's Guide 19c, 8.4; OCI Programmer's Guide 19c, `OCIStmtExecute`.
-  - What `SQLERRD(3)` has after SQL-02112 is not tested: nothing sets it then, with answers as with a
-    database, and 7-6 tells only of an error at a row.
+  - What `SQLERRD(3)` has after SQL-02112 is not known: a program which reads it ends there, with why,
+    with answers as with a database. The manuals call it "undefined" after an error, except for an error
+    "during a table operation", where it has the rows processed before the row of the error; they do not
+    tell whether SQL-02112 is such an error, nor at which row. Checked: Pro\*COBOL Programmer's Guide
+    8.0.5, 10.2 and 23 (7-5 to 7-7, 8-9, SELECT_ERROR 14-27); Programmer's Guide to the Oracle Precompilers
+    1.8 (chapters 8 and 9); SQL-02112 (ORA-02112) of Error Messages 8.0.5 and 19. Test:
+    `more_precompiler_options`. Without tables it keeps the value of the statement before, as after
+    other errors.
 - Tests: tests/oracle/tables and oracle-refused/select-fewer.
 - A host table in a block of PL/SQL is bound to a PL/SQL table (`INDEX BY BINARY_INTEGER`) of the procedure
   which the block calls, IN, IN OUT or OUT, and the block is executed once (6-10 to 6-12).
