@@ -837,7 +837,14 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 传入全部元素，或 `ARRAYLEN` 所说的个数（6-12）。
   - 块执行后，宿主表得到 PL/SQL 表中现有的那么多元素，之后的元素保持原值。Oracle Free 对 Sample Program 9（6-18 到 6-21）就是这样：最后一批 1 行留下了前一批的 2 行。
   - 数值宿主表是 NUMBER 的表。`PIC X` 的宿主表是 CHARF，“can only be mapped to PL/SQL tables of type CHAR”，`PICX=VARCHAR2` 时是 VARCHAR2（6-11，Table 6-1）。默认设置下对 VARCHAR2 的表，Oracle Free 给出 ORA-06550 和 PLS-00418 “array bind type must match PL/SQL table row type”。
-  - 动态 SQL 在有 `ARRAYLEN ... EXECUTE` 时这样绑定（6-13）。没有它时块“will be executed multiple times”，每个元素执行一次；这一点尚未实现，会被拒绝。
+  - 动态 SQL 在有 `ARRAYLEN ... EXECUTE` 时这样绑定（6-13）。
+  - 没有它时块“will be executed multiple times”，每个元素执行一次（6-13）。
+    - 执行次数为最小的表的元素数，或 `ARRAYLEN` 所指定的数；每次取各自的元素。
+    - 每次返回的值放入该次的元素。
+    - 出错时在那一次停止。之前各次的元素保留它们返回的值，因为“processing stops at the row that caused the error”（7-6）。Oracle Free 在第二次给出 ORA-00001，第一次的行已插入。
+    - 与表并列的标量被拒绝，因为“simple host variables are treated as host tables of dimension one”（7-10）。
+    - 与其他块一样，不设置 `SQLERRD(3)`。
+    - 测试：tests/oracle/dynblock，即 6-13 的示例。
   - 测试：tests/oracle/calldemo（按 Sample Program 9 的说明用 `PICX=VARCHAR2`）和 calldemo-charf。
 - 游标变量（`SQL-CURSOR`）用数据库时与用应答时一样工作：PL/SQL 块或它所调用的过程打开它，`FETCH` 和 `CLOSE` 使用它（6-23 到 6-25）。
   - 块把它作为 REF CURSOR 绑定。块执行后它是数据库的一个游标，每次 `FETCH` 从中取自己的行，与程序的游标一样。
@@ -871,7 +878,7 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 测试：tests/oracle-refused/describe-rowid 和 typecode-ansi。
 - 编译后的程序把 `SET DESCRIPTOR` 给出的项（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）按其地址保留，供之后的语句使用（10-4、10-5）。测试：tests/compile/sql-ansi-descriptors-ibm。
 
-尚未支持、以原因拒绝的：上述以外语句中的宿主表和没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表，以及 LOB 的句柄。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：上述以外语句中的宿主表，以及 LOB 的句柄。Java 还不能用数据库执行 SQL。
 
 有数据库时的 LOB 定位符尚未完成：取得或发送定位符的语句会被拒绝（tests/oracle-refused/lob-select）。Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果，供实现时参考：
 

@@ -110,19 +110,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         let block = call_text.as_deref().is_some_and(is_plsql_block)
             || matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. }) && other.is_some_and(is_plsql_block);
-        let block_tables = block && has_tables;
         // Dynamic SQL binds host tables to PL/SQL tables only with ARRAYLEN ... EXECUTE; without
-        // it "the PL/SQL block will be executed multiple times", once for each element (6-13).
+        // it "the PL/SQL block will be executed multiple times, with the actual number determined
+        // by the minimum dimension of ARRAYLEN used", and "the host array cannot be bound to a
+        // PL/SQL table" (6-13): once for each element, as many times as the smallest table has,
+        // or ARRAYLEN says (see `row_count`). The IR takes care that then no host table has
+        // ARRAYLEN ... EXECUTE.
         let dynamic_block = matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. });
-        if block_tables && dynamic_block && s.uses.iter().any(|h| h.occurs.is_some() && !h.arraylen.as_ref().is_some_and(|a| a.execute)) {
-            return refuse("a block of dynamic SQL with host tables without ARRAYLEN ... EXECUTE, which is executed once for each element (Pro*COBOL Programmer's Guide 10.2, 6-13)");
-        }
-        if has_tables && !fetches_tables && !selects_tables && !changes_tables && !block_tables {
+        let repeated = block && has_tables && dynamic_block && s.uses.iter().any(|h| h.occurs.is_some() && !h.arraylen.as_ref().is_some_and(|a| a.execute));
+        let block_tables = block && has_tables && !repeated;
+        if has_tables && !fetches_tables && !selects_tables && !changes_tables && !block_tables && !repeated {
             return refuse("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL");
         }
         // The rows of INSERT, UPDATE, DELETE and MERGE with tables: as many as `answered` took the
         // values of, one for each element; a scalar is the same in each (7-10).
         let table_rows = match changes_tables && has_tables {
+            true => Some(self.row_count(s, None)? as usize),
+            false => None,
+        };
+        // How many times a block of dynamic SQL without ARRAYLEN ... EXECUTE is executed (6-13).
+        let repeated_rows = match repeated {
             true => Some(self.row_count(s, None)? as usize),
             false => None,
         };
@@ -170,7 +177,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // The binds of each host variable: one value for a scalar, and for a host table one for
         // each element which is used (7-5, 7-10, 6-11).
-        let table_n = table_rows.or(block_rows);
+        let table_n = table_rows.or(repeated_rows).or(block_rows);
         // The values of USING DESCRIPTOR and of an SQLDA, which `answered` took from it, one for
         // each bind variable of the statement (10-18, 11-6).
         let numbers_given = match (&s.using_ansi, &s.using_oracle) {
@@ -225,8 +232,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => TableKind::Char,
             })
             .collect();
-        // For INSERT, UPDATE, DELETE and MERGE with tables, one row of binds for each element.
-        let rows_of_binds: Vec<Vec<Bind>> = match table_rows {
+        // For INSERT, UPDATE, DELETE and MERGE with tables, and a block executed once for each
+        // element, one row of binds for each element.
+        let rows_of_binds: Vec<Vec<Bind>> = match table_rows.or(repeated_rows) {
             Some(n) => (0..n).map(|r| columns.iter().map(|c| c[if c.len() == 1 { 0 } else { r }].clone()).collect()).collect(),
             None => Vec::new(),
         };
@@ -542,6 +550,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if table_rows.is_some() {
                     let first = words(&t).into_iter().next().unwrap_or_default();
                     return finish(many(&mut **db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
+                }
+                if repeated_rows.is_some() {
+                    // Once for each element (6-13), each time with its elements; all host variables
+                    // are tables, as the IR refuses scalars with them (7-10). What a time gives back
+                    // goes to its elements. An error stops it there, with the elements of the times
+                    // before set, as "processing stops at the row that caused the error" (7-6).
+                    let mut back = Vec::new();
+                    let mut ending = Ending::default();
+                    for (r, row) in chosen_rows(&at).into_iter().enumerate() {
+                        let mut given = row;
+                        match db.execute(&t, &mut given) {
+                            Ok(_) => {}
+                            Err(Failed::Database { code, message }) => {
+                                ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
+                                break;
+                            }
+                            Err(e) => return finish(Err(e), &text),
+                        }
+                        for (&i, after) in at.iter().zip(&given) {
+                            let value = match &after.value {
+                                None => None,
+                                Some(v) => Some(value_of(v, after.number).or_else(wrong)?),
+                            };
+                            back.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
+                        }
+                    }
+                    return Ok(Answer::of_database(None, back, ending));
                 }
                 if block_rows.is_some() {
                     // The host variables of USING, one for each bind variable of the block, the

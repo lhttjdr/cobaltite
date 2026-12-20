@@ -162,8 +162,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     VARRAW, NUMBER, VARNUM and ROWID are sent now: tests/oracle/varsend and varrowid). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
-    which nothing sets now; a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,
-    executed once for each element (G 6-13); host tables in a block by the interpreter of PL/SQL (item 40);
+    which nothing sets now (no guide tells; measuring it needs SQLLIB, as with `proc` of the Instant Client
+    Precompiler package, which is not on the EC2 box: the user decides); host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
     Plan for the locators of LOBs (measured in input.md, "Not yet"): a locator refers to a LOB of the

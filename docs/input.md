@@ -1211,8 +1211,17 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
     tables of type CHAR", or VARCHAR2 with `PICX=VARCHAR2` (6-11, Table 6-1). Against a table of VARCHAR2 with
     the default, Oracle Free gives ORA-06550 with PLS-00418, "array bind type must match PL/SQL table row
     type".
-  - Dynamic SQL binds them so with `ARRAYLEN ... EXECUTE` (6-13). Without it the block "will be executed
-    multiple times", once for each element; that is not done yet, and refused.
+  - Dynamic SQL binds them so with `ARRAYLEN ... EXECUTE` (6-13).
+  - Without it the block "will be executed multiple times", once for each element (6-13).
+    - It runs as many times as the smallest table has, or `ARRAYLEN` says; each time takes its own elements.
+    - What a time gives back goes to its elements.
+    - An error stops it at that time. The elements of the times before keep what those gave back, as
+      "processing stops at the row that caused the error" (7-6). Oracle Free gave ORA-00001 at the second
+      time, with the row of the first inserted.
+    - A scalar beside the tables is refused, as "simple host variables are treated as host tables of
+      dimension one" (7-10).
+    - `SQLERRD(3)` is not set, as after any block.
+    - Test: tests/oracle/dynblock, the example of 6-13.
   - Tests: tests/oracle/calldemo (with `PICX=VARCHAR2`, as Sample Program 9 says) and calldemo-charf.
 - A cursor variable (`SQL-CURSOR`) works with a database as with answers: a block of PL/SQL, or a procedure
   which it calls, opens it, and `FETCH` and `CLOSE` take it (6-23 to 6-25).
@@ -1270,8 +1279,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - A compiled program keeps the items which `SET DESCRIPTOR` gives (`DATA`, `INDICATOR`, `RETURNED_LENGTH`)
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
-Not yet, and refused with the reason: host tables in other statements than these and in blocks of dynamic SQL
-without `ARRAYLEN ... EXECUTE`, and the handles of LOBs. Java does not execute SQL
+Not yet, and refused with the reason: host tables in other statements than these, and the handles of LOBs. Java does not execute SQL
 with a database yet.
 
 Locators of LOBs with a database are not done yet: a statement which gets or sends one is refused

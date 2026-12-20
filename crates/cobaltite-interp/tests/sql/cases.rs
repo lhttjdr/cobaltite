@@ -2688,6 +2688,12 @@ fn var_and_arraylen_of_pro_cobol() {
     assert_eq!(execute(":INTTAB, :II, :INTTAB"), Ok(()));
     let error = execute(":INTTAB, :INTTAB2, :INTTAB").unwrap_err();
     assert!(error.contains("INTTAB2 is a host table without ARRAYLEN ... EXECUTE"), "{error}");
+    // Without it the block is executed once for each element (6-13), and a scalar beside the
+    // tables, which "simple host variables are treated as host tables of dimension one" (7-10)
+    // would make one time, is refused.
+    assert_eq!(execute(":INTTAB2, :INTTAB2"), Ok(()));
+    let error = execute(":INTTAB2, :II").unwrap_err();
+    assert!(error.contains("as only some of its host variables are tables"), "{error}");
     refused("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "as VARCHAR needs at least 3");
     let errors = lowered_for(&program("01 TINY PIC X(2). EXEC SQL VAR TINY IS VARCHAR(2) END-EXEC.", "DISPLAY 'X'."), false).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("as VAR is of Pro*COBOL")), "{errors:?}");
