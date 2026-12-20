@@ -1,0 +1,3 @@
+STEP-TWO.
+    ADD 1 TO N.
+    COPY MORE.

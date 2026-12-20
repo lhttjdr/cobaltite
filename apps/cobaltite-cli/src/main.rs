@@ -1,6 +1,7 @@
 //! `cobaltite`: parse COBOL to XML, query parse trees with XPath, and gather
 //! parse statistics. See `cobaltite help`.
 
+mod analyze;
 mod compile;
 mod detect;
 mod index_cache;
@@ -146,12 +147,18 @@ Commands:
   find copybooks <program>         copied, the copybooks of a program, or the
   find unresolved                  calls whose programs are not all known, in
                                    the project of --project.
+  analyze -o <folder>              Write the graph of the programs of the
+                                   project of --project (or of the current
+                                   folder), control flow and data flow, as JSON
+                                   lines for a graph database: one file for each
+                                   source in units, all in graph.jsonl, and
+                                   manifest.json. See docs/graph-export.md.
   rules                            Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file
                                    it is from.
   help                             Show this text.
 
-Options for run, ir, sql, java, compile, export and find:
+Options for run, ir, sql, java, compile, export, find and analyze:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
@@ -708,8 +715,8 @@ fn start() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile" | "export" | "find") {
-        eprintln!("--project is only for run, ir, sql, java, compile, export and find.");
+    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
+        eprintln!("--project is only for run, ir, sql, java, compile, export, find and analyze.");
         return ExitCode::from(2);
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
@@ -735,6 +742,7 @@ fn start() -> ExitCode {
         "probe" => probe::cmd_probe(&o),
         "rules" => cmd_rules(&o),
         "export" => project::cmd_export(&o),
+        "analyze" => analyze::cmd_analyze(&o),
         "find" => project::cmd_find(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
