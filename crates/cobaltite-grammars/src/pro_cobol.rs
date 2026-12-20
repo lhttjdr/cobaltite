@@ -344,6 +344,21 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
                 "\"SQL_MACRO Clause\", page 154 of chapter 13 of the PL/SQL Language Reference 19 (E96448-09)",
             ),
         },
+        // Oracle: what came with a later release than Oracle8.0, by the SQL Reference of the first
+        // release which has it.
+        "forUpdateWait" if has_word(node, &["WAIT"]) => {
+            later("WAIT n in FOR UPDATE", "9.0", "for_update_clause of SELECT, 17-11 of the Oracle9i SQL Reference 9.0.1")
+        }
+        "materializedView" => later("MATERIALIZED VIEW", "8.1.5", "CREATE MATERIALIZED VIEW / SNAPSHOT, 7-300 of the Oracle8i SQL Reference 8.1.5"),
+        "globalTempTable" => later("GLOBAL TEMPORARY TABLE", "8.1.5", "CREATE TABLE, 7-359 of the Oracle8i SQL Reference 8.1.5"),
+        "onCommit" => later("ON COMMIT of a temporary table", "8.1.5", "CREATE TABLE, 7-359 of the Oracle8i SQL Reference 8.1.5"),
+        "virtualColumn" => later("a virtual column, GENERATED ALWAYS AS (...)", "11.1", "virtual_column_definition::=, 12-9 of the SQL Language Reference 11.1"),
+        "identityColumn" => later("GENERATED ... AS IDENTITY", "12.1", "identity_clause::=, 12-13 of the SQL Language Reference 12.1"),
+        "partitionByHash" => later("PARTITION BY HASH", "8.1.5", "hash_partitioning::=, 7-365 of the Oracle8i SQL Reference 8.1.5"),
+        "partitionByList" => later("PARTITION BY LIST", "9.0", "list_partitioning::=, 14-15 of the Oracle9i SQL Reference 9.0.1"),
+        "indexKeyColumn" if node.program_text().contains('(') => {
+            later("an index on an expression (a function-based index)", "8.1.5", "CREATE INDEX, 7-273 of the Oracle8i SQL Reference 8.1.5")
+        }
         // Oracle: WITH READ ONLY and WITH CHECK OPTION of a view, from 8.0 (CREATE VIEW, 4-364 of
         // the Oracle8 SQL Reference 8.0.5); of the subquery of DELETE, INSERT and UPDATE, from 8.1.5
         // (DELETE, dml_table_expression_clause::=, 7-438 of the Oracle8i SQL Reference 8.1.5; the same

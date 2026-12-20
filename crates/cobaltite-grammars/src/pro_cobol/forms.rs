@@ -107,6 +107,7 @@ const ON_OVERFLOW: Form = oracle("ON OVERFLOW of LISTAGG", "12.2", "listagg_over
 const DISTANCE: Form = oracle("the vector distance operators <->, <=> and <#>", "23", "\"VECTOR_DISTANCE\", page 485 of chapter 7, and page 2 of chapter 4 of the SQL Language Reference 23ai");
 const KEEP: Form = oracle("KEEP (DENSE_RANK FIRST or LAST ...)", "9.0", "\"FIRST\", 6-59 of the SQL Reference 9.0.1");
 const IGNORE_NULLS: Form = oracle("IGNORE NULLS in FIRST_VALUE and LAST_VALUE", "10.1", "\"FIRST_VALUE\", 7-79, and \"LAST_VALUE\" of the SQL Reference 10.1");
+const NULLS_ORDER: Form = oracle("NULLS FIRST and NULLS LAST", "8.1.6", "order_by_clause of SELECT, 7-580 of the Oracle8i SQL Reference 8.1.6");
 const RESPECT_NULLS: Form = oracle(
     "RESPECT NULLS and IGNORE NULLS after the arguments, in LAG and LEAD, and FROM FIRST or LAST of NTH_VALUE",
     "11.2",
@@ -496,6 +497,7 @@ pub(super) fn forms(statement: &Rc<Tree>) -> Vec<(TokenRef, &'static Form)> {
             "KEEP" if word(i + 1) == "(" && word(i + 2) == "DENSE_RANK" => out.push(here(&KEEP)),
             "IGNORE" if word(i + 1) == "NULLS" && matches!(call_around(i), "FIRST_VALUE" | "LAST_VALUE") => out.push(here(&IGNORE_NULLS)),
             "IGNORE" | "RESPECT" if word(i + 1) == "NULLS" => out.push(here(&RESPECT_NULLS)),
+            "NULLS" if matches!(word(i + 1), "FIRST" | "LAST") && !matches!(word(i - 1), "IGNORE" | "RESPECT") => out.push(here(&NULLS_ORDER)),
             "DEFAULT"
                 if matches!(first, "INSERT" | "UPDATE" | "MERGE")
                     && i > 0

@@ -4287,6 +4287,25 @@ fn versions_of_pro_cobol() {
     none("19", x, "CREATE SEQUENCE S SHARD");
     one("18", x, "CREATE SEQUENCE IF NOT EXISTS S", "IF NOT EXISTS of CREATE SEQUENCE", "19");
     none("19", x, "CREATE SEQUENCE IF NOT EXISTS S");
+    // The Oracle SQL of the common syntax added 2026-12-21: the first release of the SQL Reference
+    // which has each (NULLS FIRST and NULLS LAST are of ORACLE_FORMS, below).
+    one("8.1.7", x, "SELECT A INTO :X FROM T FOR UPDATE WAIT 5", "WAIT n in FOR UPDATE", "9.0");
+    none("9.0", x, "SELECT A INTO :X FROM T FOR UPDATE WAIT 5");
+    one("8.0.5", x, "CREATE MATERIALIZED VIEW MV AS SELECT A FROM T", "MATERIALIZED VIEW", "8.1.5");
+    none("8.1.5", x, "CREATE MATERIALIZED VIEW MV AS SELECT A FROM T");
+    one("8.0.5", x, "CREATE GLOBAL TEMPORARY TABLE T (A NUMBER)", "GLOBAL TEMPORARY TABLE", "8.1.5");
+    none("8.1.5", x, "CREATE GLOBAL TEMPORARY TABLE T (A NUMBER) ON COMMIT PRESERVE ROWS");
+    one("8.0.5", x, "CREATE TABLE T (A NUMBER) ON COMMIT DELETE ROWS", "ON COMMIT of a temporary table", "8.1.5");
+    one("10.2", x, "CREATE TABLE T (A NUMBER, B NUMBER GENERATED ALWAYS AS (A * 2) VIRTUAL)", "a virtual column, GENERATED ALWAYS AS (...)", "11.1");
+    none("11.1", x, "CREATE TABLE T (A NUMBER, B NUMBER GENERATED ALWAYS AS (A * 2) VIRTUAL)");
+    one("11.2", x, "CREATE TABLE T (ID NUMBER GENERATED ALWAYS AS IDENTITY)", "GENERATED ... AS IDENTITY", "12.1");
+    none("12.1", x, "CREATE TABLE T (ID NUMBER GENERATED ALWAYS AS IDENTITY)");
+    one("8.0.5", x, "CREATE TABLE T (A NUMBER) PARTITION BY HASH (A) PARTITIONS 4", "PARTITION BY HASH", "8.1.5");
+    none("8.1.5", x, "CREATE TABLE T (A NUMBER) PARTITION BY HASH (A) PARTITIONS 4");
+    one("8.1.7", x, "CREATE TABLE T (R VARCHAR2(10)) PARTITION BY LIST (R) (PARTITION P1 VALUES ('A'))", "PARTITION BY LIST", "9.0");
+    none("9.0", x, "CREATE TABLE T (R VARCHAR2(10)) PARTITION BY LIST (R) (PARTITION P1 VALUES ('A'))");
+    one("8.0.5", x, "CREATE INDEX IX ON T (UPPER(A))", "an index on an expression (a function-based index)", "8.1.5");
+    none("8.1.5", x, "CREATE INDEX IX ON T (UPPER(A))");
     // The built-in data types of Oracle in DECLARE TABLE (E.17 of the guide 26: "datatype" is one
     // of the Oracle Database datatypes), by the SQL Reference of the release which first has each.
     // 1.8: CHAR, DATE, LONG, LONG RAW, NUMBER, RAW, ROWID, VARCHAR2 ("Internal Datatypes", chapter
@@ -5007,6 +5026,8 @@ fn oracle_sql_of_pro_cobol() {
         ("SELECT A INTO :X FROM T WHERE XMLEXISTS('/a' PASSING B)", "XMLEXISTS", "10.2", "11.1"),
         ("SELECT PREDICTION_BOUNDS(M USING *) INTO :X FROM T", "PREDICTION_BOUNDS with its clauses", "10.2", "11.1"),
         ("DECLARE C CURSOR FOR SELECT LAG(A IGNORE NULLS) OVER (ORDER BY B) FROM T", "RESPECT NULLS and IGNORE NULLS", "11.1", "11.2"),
+        ("SELECT A INTO :X FROM T ORDER BY A NULLS LAST", "NULLS FIRST and NULLS LAST", "8.1.5", "8.1.6"),
+        ("SELECT A INTO :X FROM T ORDER BY A DESC NULLS FIRST", "NULLS FIRST and NULLS LAST", "8.1.5", "8.1.6"),
         ("DECLARE C CURSOR FOR SELECT FIRST_VALUE(A) RESPECT NULLS OVER (ORDER BY B) FROM T", "RESPECT NULLS and IGNORE NULLS", "11.1", "11.2"),
         ("DECLARE C CURSOR FOR SELECT NTH_VALUE(A, 2) FROM LAST OVER (ORDER BY B) FROM T", "RESPECT NULLS and IGNORE NULLS", "11.1", "11.2"),
         ("SELECT CLUSTER_DETAILS(M USING *) INTO :X FROM T", "CLUSTER_DETAILS with its clauses", "11.2", "12.1"),
