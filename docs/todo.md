@@ -381,8 +381,18 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 Asked for on 2026-12-17. Neither exists yet. Both start from `cobaltite run` (the interpreter), as it executes
 what the other back ends execute and the same tests already compare them; native code and Java come later.
-First find out whether the IR keeps the place in the source (file, line, column, copybook) of every
-statement and paragraph. Both need it; where it is lost, it has to be kept from the tree.
+
+The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
+in crates/cobaltite-interp/tests/coverage.rs):
+
+- every operation and the end of every block: file, line and column, as before;
+- with the COPY statements which brought the text in (`Position::copied_at`), also nested, from the tree;
+- `Program::statements`: each statement, also those which execute nothing, as CONTINUE, with its procedure;
+- `Program::procedure_positions`: the header of each section and paragraph.
+
+Reports and IDs follow the position and ID notation which the JSON output of `check`, `run` and `test` and the
+CFG/DFD export share: docs/graph-export.md, "Ids", "Positions" and "Control flow" (branch cfg-export), with its
+branch cases (`true`/`false`, `when:<n>`, `when:other`, `at-end`, `invalid-key`, `size-error`, `exception`, `loop`, `go-to:<n>`).
 
 - Coverage, after the manner of JaCoCo: `cobaltite run --coverage` counts what was executed: statements,
   paragraphs and sections, and branches (each side of `IF`, each `WHEN` of `EVALUATE` with `WHEN OTHER`,

@@ -137,6 +137,10 @@ pub(crate) struct Lowerer<'a> {
     pub mentions: Option<crate::debugging::Mentions>,
     /// What new blocks have for [`Block::segment`].
     pub segment: Option<u8>,
+    /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
+    pub copies: std::collections::HashMap<*const cobaltite_core::data::Token, Rc<crate::Position>>,
+    /// The statements so far, see [`crate::Program::statements`].
+    pub statements: Vec<crate::Statement>,
     /// Phrases which belong to another statement than the one they are in.
     pub taken: Vec<Rc<Tree>>,
     pub reports: Vec<crate::reports::Report>,
@@ -358,6 +362,8 @@ fn program<'a>(
         is_declarative: false,
         mentions: None,
         segment: None,
+        copies: crate::syntax::copies(&p.node.root()),
+        statements: Vec::new(),
         taken: Vec::new(),
         reports: Vec::new(),
         current_report: None,
@@ -557,6 +563,14 @@ fn program<'a>(
         entries: std::mem::take(&mut l.entries),
         procedures: std::mem::take(&mut l.procedures),
         procedure_starts: std::mem::take(&mut l.starts),
+        procedure_positions: p.procedures.iter().map(|x| l.source_place(&x.node)).collect(),
+        statements: {
+            // A statement which is lowered more than once, as for a parameterized section, is there once.
+            let mut seen = HashSet::new();
+            let mut all = std::mem::take(&mut l.statements);
+            all.retain(|s| seen.insert((s.position.file.clone(), s.position.line, s.position.column)));
+            all
+        },
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
         buckets: buckets(p),
@@ -741,7 +755,7 @@ impl<'a> Lowerer<'a> {
         for n in sem::not_understood(&self.program.node).iter().filter(|n| !crate::sql::is_only_text(n)) {
             let at = n.tokens.first().map(|t| {
                 let p = t.start();
-                Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line }
+                Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None }
             });
             self.fail(Error { position: at.unwrap_or_default(), text: format!("not understood: {}", n.text()) });
         }

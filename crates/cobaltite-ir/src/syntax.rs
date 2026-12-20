@@ -13,8 +13,39 @@ pub(crate) type Result<T> = std::result::Result<T, Error>;
 pub(crate) fn position(node: &Tree) -> Position {
     match node.start_position() {
         None => Position::default(),
-        Some(p) => Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line },
+        Some(p) => Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None },
     }
+}
+
+/// For each token which a COPY statement brought in, by its address: where that statement is,
+/// with the COPY which brought it in in turn. The text of a copybook comes right after its COPY
+/// statement in the tree, and its tokens name the copybook as their resource; so each token of a
+/// copybook belongs to the last COPY of that copybook before it. The words of REPLACING are in the
+/// file of their COPY statement, and so belong where that statement is.
+pub(crate) fn copies(root: &Rc<Tree>) -> std::collections::HashMap<*const cobaltite_core::data::Token, Rc<Position>> {
+    fn walk(node: &Rc<Tree>, last: &mut std::collections::HashMap<Rc<str>, Rc<Position>>, out: &mut std::collections::HashMap<*const cobaltite_core::data::Token, Rc<Position>>) {
+        let chain = |t: &TokenRef, last: &std::collections::HashMap<Rc<str>, Rc<Position>>| t.start().resource().and_then(|r| last.get(r).cloned());
+        if let (true, Some(book)) = (node.is_applied(), node.copybook()) {
+            if let Some(t) = node.start_token() {
+                let mut at = position(node);
+                at.copied_at = chain(&t, last);
+                last.insert(cobaltite_core::sources::canonical_name(book), Rc::new(at));
+            }
+            return;
+        }
+        if let Some(t) = node.token() {
+            if let Some(at) = chain(t, last) {
+                out.insert(Rc::as_ptr(t), at);
+            }
+            return;
+        }
+        for c in node.children() {
+            walk(&c, last, out);
+        }
+    }
+    let mut out = std::collections::HashMap::new();
+    walk(root, &mut std::collections::HashMap::new(), &mut out);
+    out
 }
 
 pub(crate) fn error<T>(node: &Tree, text: impl Into<String>) -> Result<T> {
