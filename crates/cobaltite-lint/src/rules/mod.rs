@@ -18,13 +18,13 @@ pub use cics::{RESP2_WITHOUT_RESP, RESP_UNCHECKED};
 pub use copy::COPY_REPLACING_CLASH;
 pub use data::UNREFERENCED;
 pub use file::STATUS_UNCHECKED;
-pub use flow::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE};
+pub use flow::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, REPEATED_WHEN};
 pub use meta::{BAD_ALLOW, UNUSED_ALLOW};
 pub use names::DUPLICATE_PROCEDURE;
 pub use scope::{IMPLICIT_END, MISSING_END_PROGRAM};
 pub use size::{NESTING, PARAGRAPH};
 pub use sql::{HOST_LENGTH, NO_WHERE, SELECT_STAR, UNCHECKED};
-pub use style::MAGIC_NUMBER;
+pub use style::{EVALUATE_NO_OTHER, MAGIC_NUMBER};
 
 use std::rc::Rc;
 

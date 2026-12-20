@@ -113,6 +113,8 @@ These later rules are done:
 | `FIL001` | `lint.file.status-unchecked` | warning | ISO | An input-output statement of a file with `FILE STATUS`, after which no reachable statement tests the status before the next input-output statement on the file | ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the I-O status of `CLOSE`, `DELETE`, `OPEN`, `READ`, `REWRITE`, `START`, `UNLOCK` and `WRITE` is in the `FILE STATUS` item; style: the status is not tested |
 | `SCP002` | `lint.scope.missing-end-program` | warning | MF | A program which contains or is contained in another source unit, or precedes another, without `END PROGRAM` | Micro Focus Language Reference (HRLHLHPDF102 of Enterprise Developer 10.0), End markers, syntax rules: a source unit which contains other source units, is contained in them, or precedes them, must have an end marker; style: the compiler needs it |
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | A paragraph which has the name of another paragraph of its section (or of the program when it is in no section), or a section which has the name of another section of the program | ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name |
+| `FLW006` | `lint.flow.repeated-when` | warning | style | A `WHEN` of `EVALUATE` which repeats the values of an earlier `WHEN` of the same statement, which is chosen first | style: the `WHEN`s are tested in order, and the first match is taken |
+| `STY002` | `lint.style.evaluate-no-other` | info | style | An `EVALUATE` with no `WHEN OTHER` | style: when no `WHEN` matches, no statement of the `EVALUATE` runs |
 
 No candidate is open now.
 

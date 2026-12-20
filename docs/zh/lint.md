@@ -99,6 +99,8 @@
 | `FIL001` | `lint.file.status-unchecked` | warning | ISO | 带 `FILE STATUS` 的文件，其输入输出语句之后、同一文件的下一个输入输出语句之前，没有可达语句检查状态 | ISO/IEC FCD 1989:2001（COBOL 2002），9.1.13 与 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` 的 I-O 状态在 `FILE STATUS` 项中；风格：没有检查状态 |
 | `SCP002` | `lint.scope.missing-end-program` | warning | MF | 包含其他源单元、被包含在其他源单元中或位于其他源单元之前，却没有 `END PROGRAM` 的程序 | Micro Focus Language Reference（Enterprise Developer 10.0 的 HRLHLHPDF102），End markers，语法规则：包含其他源单元、被包含在其他源单元中或位于其他源单元之前的源单元必须有结束标记；风格：编译器需要它 |
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | 与同一节（不在节中时为同一程序）的另一段落同名，或与程序另一节同名的段落或节 | ISO/IEC FCD 1989:2001（COBOL 2002），8.4.1.1.2 第 5 条：被显式引用时，段落名在同一节内不得重复；风格：两个过程同名 |
+| `FLW006` | `lint.flow.repeated-when` | warning | style | `EVALUATE` 中重复同一语句前面 `WHEN` 值的 `WHEN`，实际先取前面的 | style：`WHEN` 按顺序检查，取第一个匹配的 |
+| `STY002` | `lint.style.evaluate-no-other` | info | style | 没有 `WHEN OTHER` 的 `EVALUATE` | style：没有 `WHEN` 匹配时，该 `EVALUATE` 不执行任何语句 |
 
 目前没有候选。
 
