@@ -761,13 +761,27 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 
 ### Pro\*COBOL 的数据库
 
-有 `[database]` 时，由 Oracle Database 执行 Pro\*COBOL（`--sql oracle`）的语句，文件中不能再有 `[[sql]]` 和 `other-sql`：
+`[database]` 指定 Pro\*COBOL（`--sql oracle`）的语句交给哪个 Oracle Database，以及由谁执行 PL/SQL 块：
 
 ```toml
 [database]
-kind = "oracle"                       # 只有这一种
-default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
+kind = "oracle:23"                    # "oracle"，或带上服务器的主版本
+connect = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
+plsql = "database"                    # "database"、"interpreter" 或 "mock"
 ```
+
+- `kind` 为 `"oracle"`，或 `"oracle:"` 加主版本，如 `"oracle:23"`。Oracle AI Database 26ai 的发行号是 23.26，主版本为 23。
+  - 带版本时，`CONNECT` 核对服务器的主版本，不符则拒绝，消息中给出两个版本。
+- 写了 `connect` 时，语句由数据库执行。
+  - 程序的 `CONNECT ... USING` 优先于 `connect`。
+  - 旧名 `default` 报错，消息提示改用 `connect`。
+- 没写 `connect` 时，文件中的答案（`[[sql]]`、`other-sql`）代替数据库，没有答案的语句被拒绝。
+- `plsql` 指定由谁执行 PL/SQL 块：
+  - `"database"`，有 `connect` 时的默认值：数据库。没有 `connect` 时拒绝。
+  - `"interpreter"`：Cobaltite 自己的解释器，见 [PL/SQL 解释器](#plsql-解释器)。
+  - `"mock"`，没有 `connect` 时的默认值：文件中的答案。
+- 有 `connect` 时文件中不能有 `[[sql]]` 和 `other-sql`；`plsql = "mock"` 例外，此时它们回答 PL/SQL 块。
+- 测试：`a_description_with_a_database`（crates/cobaltite-description）、`a_database_for_pro_cobol`（crates/cobaltite-interp/tests/sql），以及在 Oracle Database Free 上运行的 `the_version_of_kind_is_that_of_the_server`。
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
 
@@ -820,8 +834,10 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 - 语句发送的 `VAR` 宿主变量是其文本或数值。
   - `NUMBER` 和 `VARNUM` 发送其字节所表示的数（4-7、4-8，4-38 的 Table 4-13）。
   - `RAW`、`LONG RAW`、`VARRAW` 和 `LONG VARRAW` 发送其字节的十六进制字符。数据库在需要 RAW 的地方把它们变成同样的 RAW，在需要字符的地方 RAW 也就是这些字符（SQL Language Reference 23，“Implicit Data Conversion”）。Oracle Free 对 `RAW`、`LONG RAW`、`VARCHAR2` 列以及带 `RAW` 列的 `WHERE` 都给出了这样的结果。
-  - 拒绝：`ROWID`、`DATE` 和 `BOOLEAN`，其字节尚未发送；以及 PL/SQL 块中的 raw 类，因为块会还回字符。
-  - 测试：tests/oracle/varsend 和 oracle-refused/var-date。
+  - `ROWID` 发送语句放进去的 ROWID 文本，不带填充的空格。手册对其字节什么都没说（“you can assume nothing about its contents”，4-7），而数据库以文本给出 ROWID（4-14 的 Table 4-7，注 6）。Oracle Free 在 `WHERE ROWID =` 中接受了它。
+  - `DATE` 由其 7 个字节（4-4）作为数据库的 DATE 发送；`BOOLEAN` 作为 BOOLEAN 发送，"TRUE"、"true" 和非 0 整数为 TRUE，"FALSE"、"false" 和 0 为 FALSE（Programmer's Guide 23，4.1.2.24）。PL/SQL 块也以同样的类型还回它们。Oracle Free 在 `INSERT` 和 `WHERE` 中接受了它们，并还回了加 1 后的 DATE 和 BOOLEAN 的 `NOT`；之后 BOOLEAN 的 `PIC X(5)` 中为 `FALSE`。
+  - 拒绝：PL/SQL 块中的 raw 类，因为块会还回字符；以及块中 `DATE` 或 `BOOLEAN` 的宿主表，因为它会被绑定到字符的 PL/SQL 表。
+  - 测试：tests/oracle/varsend、varrowid 和 vardate（也用 PL/SQL 解释器）；crates/cobaltite-interp/tests/sql/cases.rs 的 `var_rowid_of_pro_cobol`。
 - `FETCH` 到宿主表时，取得的行数等于表的元素数，或 `ARRAYLEN` 所说的数；最后一批行数较少，以 NOT FOUND 结束，`SQLERRD(3)` 计入至今的全部行（G 7-4 到 7-7）。测试：tests/oracle/fetchvar。
 - 带宿主表的 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE`（动态 SQL 中 `USING` 的宿主表也一样）对全部元素或 `FOR :n` 所说的元素只执行一次（G 7-9 到 7-12）。
   - `SQLERRD(3)` 是全部元素一共处理的行数。错误在其所在的行停下，此时 `SQLERRD(3)` 是它之前的行数（7-6）：第二行主键重复时，Oracle Free 给出 1。
@@ -830,13 +846,20 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 - `SELECT INTO` 宿主表时，取得的行数等于最小的表的元素数（7-5、7-7）。
   - 没有行为 NOT FOUND，与没有宿主表时相同。多于这个数时为 SQL-02112，`SELECT_ERROR=NO` 时取前面的行（7-5、14-40）。
   - 行数比表的元素少但不为零时，用数据库会被拒绝，因为没有手册说明 Pro\*COBOL 此时给出什么；应答必须给出 `sqlcode`。`FETCH` 此时为 NOT FOUND（7-6）。查过而没有说明的：Pro\*COBOL Programmer's Guide 8.1.5 到 26 的“Selecting into Tables”（10.2，7-5）；Pro\*C/C++ Programmer's Guide 19c，8.4；OCI Programmer's Guide 19c 的 `OCIStmtExecute`。
-  - SQL-02112 之后 `SQLERRD(3)` 的值没有测试：用应答和用数据库都不设置它，7-6 只说到在某一行出错的情况。
+  - SQL-02112 之后 `SQLERRD(3)` 的值未知，程序读它时运行结束并说明原因，用应答和用数据库都一样。手册说出错后它“undefined”，只有“during a table operation”的错误例外：那时它是出错那一行之前处理的行数；但手册没说 SQL-02112 是否属于这种错误，也没说在哪一行。查过：Pro\*COBOL Programmer's Guide 8.0.5、10.2 和 23（7-5 到 7-7、8-9、SELECT_ERROR 14-27）、Programmer's Guide to the Oracle Precompilers 1.8（第 8、9 章），Error Messages 8.0.5 和 19 的 SQL-02112（ORA-02112）。测试：`more_precompiler_options`。没有表时，它与其他错误之后一样保持前一条语句的值。
 - 测试：tests/oracle/tables 和 oracle-refused/select-fewer。
 - PL/SQL 块中的宿主表绑定到块所调用过程的 PL/SQL 表（`INDEX BY BINARY_INTEGER`），可以是 IN、IN OUT 或 OUT，块只执行一次（6-10 到 6-12）。
   - 传入全部元素，或 `ARRAYLEN` 所说的个数（6-12）。
   - 块执行后，宿主表得到 PL/SQL 表中现有的那么多元素，之后的元素保持原值。Oracle Free 对 Sample Program 9（6-18 到 6-21）就是这样：最后一批 1 行留下了前一批的 2 行。
   - 数值宿主表是 NUMBER 的表。`PIC X` 的宿主表是 CHARF，“can only be mapped to PL/SQL tables of type CHAR”，`PICX=VARCHAR2` 时是 VARCHAR2（6-11，Table 6-1）。默认设置下对 VARCHAR2 的表，Oracle Free 给出 ORA-06550 和 PLS-00418 “array bind type must match PL/SQL table row type”。
-  - 动态 SQL 在有 `ARRAYLEN ... EXECUTE` 时这样绑定（6-13）。没有它时块“will be executed multiple times”，每个元素执行一次；这一点尚未实现，会被拒绝。
+  - 动态 SQL 在有 `ARRAYLEN ... EXECUTE` 时这样绑定（6-13）。
+  - 没有它时块“will be executed multiple times”，每个元素执行一次（6-13）。
+    - 执行次数为最小的表的元素数，或 `ARRAYLEN` 所指定的数；每次取各自的元素。
+    - 每次返回的值放入该次的元素。
+    - 出错时在那一次停止。之前各次的元素保留它们返回的值，因为“processing stops at the row that caused the error”（7-6）。Oracle Free 在第二次给出 ORA-00001，第一次的行已插入。
+    - 与表并列的标量被拒绝，因为“simple host variables are treated as host tables of dimension one”（7-10）。
+    - 与其他块一样，不设置 `SQLERRD(3)`。
+    - 测试：tests/oracle/dynblock，即 6-13 的示例。
   - 测试：tests/oracle/calldemo（按 Sample Program 9 的说明用 `PICX=VARCHAR2`）和 calldemo-charf。
 - 游标变量（`SQL-CURSOR`）用数据库时与用应答时一样工作：PL/SQL 块或它所调用的过程打开它，`FETCH` 和 `CLOSE` 使用它（6-23 到 6-25）。
   - 块把它作为 REF CURSOR 绑定。块执行后它是数据库的一个游标，每次 `FETCH` 从中取自己的行，与程序的游标一样。
@@ -870,7 +893,15 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 测试：tests/oracle-refused/describe-rowid 和 typecode-ansi。
 - 编译后的程序把 `SET DESCRIPTOR` 给出的项（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）按其地址保留，供之后的语句使用（10-4、10-5）。测试：tests/compile/sql-ansi-descriptors-ibm。
 
-尚未支持、以原因拒绝的：上述以外语句中的宿主表和没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表，以及 LOB 的句柄。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：上述以外语句中的宿主表，以及 LOB 的句柄。Java 还不能用数据库执行 SQL。
+
+有数据库时的 LOB 定位符尚未完成：取得或发送定位符的语句会被拒绝（tests/oracle-refused/lob-select）。Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果，供实现时参考：
+
+- 在末尾之后写入时，CLOB 用空格、BLOB 用零字节填补空隙，与应答相同（13-10、13-12）。
+- 手册只说是错误、没给代码的情况：TRIM 超过长度为 ORA-22926，第二次 OPEN 为 ORA-22293，CLOSE 未打开的 LOB 为 ORA-22289。经由 DBMS_LOB 时，偏移 0 为 ORA-21560，在末尾之后 READ 为 ORA-01403。有数据库时这些就是 SQLCODE；应答模式则拒绝。
+- 不带 `FOR UPDATE` 的 `SELECT` 取得的定位符也能写入：数据库并不要求手册所说的行锁（13-5）。应答模式拒绝这种写入。
+- 表中 CLOB 的块大小为 8060。
+- 临时 LOB 可以绑定到 `INSERT ... VALUES`，插入的是它的值。
 
 程序员指南 12.1（日文版，`reference/` 中的 HTML）的示例程序，由 `apps/cobaltite-cli/tests/oracle.rs` 的测试 `samples_of_the_guide` 用 `run` 对 Oracle Database Free 运行，`tools/oracle-test.sh` 会运行这个测试。测试从指南中取出程序、DEPT 和 EMP 表及其行（"DEPT表およびEMP表のサンプル"），以及 CALLDEMO.SQL 和 SAMPLE11.SQL 的包。每个程序运行前，它都为用户 SCOTT 重新建立这些对象；示例程序以 SCOTT/TIGER 登录，这个用户由 `tools/oracle-db.sh` 建立。然后输入 `<name>.in`，把每个程序显示的内容与 `tests/oracle-samples/<name>.out` 比较。没有指南时，测试打印原因并跳过。
 
@@ -887,11 +918,36 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 
 ### PL/SQL 解释器
 
-PL/SQL 块也可以由 Cobaltite 自己的解释器（crates/cobaltite-plsql）执行，不交给数据库。没有数据库时，Pro\*COBOL 的块在描述输入里既没有 answer、也没有 `other-sql` 时由它执行；有 answer 时先用 answer。有 `[database]` 时，`plsql = "interpreter"` 起同样的作用，其他语句仍交给数据库；默认值 `plsql = "database"` 把块交给数据库。
+`plsql = "interpreter"` 时，由 Cobaltite 自己的解释器（crates/cobaltite-plsql）代替数据库执行 PL/SQL 块：
 
-- 解释器对照 Oracle AI Database 26ai Free（23.26.4）检查，只运行 Pro\*COBOL 23 和 26 的块。
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+```
+
+- 只有这样才用解释器：没有 `[database]`，或 `plsql` 为其他值时，块与其他语句一样处理（有 `connect` 交数据库，没有则由答案回答）。
+- 有 `connect` 时，其他语句交给数据库；没有时由文件中的答案回答。
+- 解释器的版本取自 `kind`，与 Pro\*COBOL 的 release 无关。目前只支持 23，对照 Oracle AI Database 26ai Free（23.26.4）检查。`kind` 不带版本或带其他版本时拒绝，消息中列出支持的版本。
+- 块中的静态 SQL 也一样，交给数据库或答案（见下）。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。
+
+块内的静态 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。
+
+- 有数据库时，编译块时由数据库解析每条语句，与 Oracle 相同：其中不是列的 PL/SQL 名字成为绑定变量（LR 23，附录 B）；其他名字的 ORA-00904 是编译错误。其余编译错误拒绝，因为 Oracle 报告的位置与数据库告诉解释器的不同（[evidence.md](evidence.md#plsql-static-sql)）。
+- 用答案时，按块中语句的文本（绑定变量写成宿主变量名）和 `with` 找答案。查询取 `rows`；INSERT、UPDATE、DELETE、MERGE 需要 `row-count`；错误写 `sqlcode` 和 `message`（SQLERRM 给出它）。语句中有 PL/SQL 变量时拒绝，因为只有数据库知道它是不是列：
+
+  ```toml
+  [[sql]]
+  statement = "SELECT S INTO :NAME FROM T WHERE K = :N"
+  with = { N = 2 }
+  rows = [["two"]]
+  ```
+
+- SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。
+- 仍然拒绝：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION，以及数字和文本以外类型的列或变量（DATE 放入文本已支持）。
 
 解释器的用例（Oracle Database 也跑同一批）在 `crates/cobaltite-plsql/tests/cases/*.toml`；第二份实现也可以跑。每个 `[[case]]` 有：
 
@@ -899,11 +955,12 @@ PL/SQL 块也可以由 Cobaltite 自己的解释器（crates/cobaltite-plsql）�
 |---|---|
 | `name`、`manual` | 演示什么，以及手册的版本和页码 |
 | `block` | 块的文本，绑定变量 `:1`、`:2`…… 按首次出现的顺序编号 |
-| `binds` | 每个绑定变量一项，按上述顺序：`type = "number"` 或 `"text"`，`value` 为文本，NULL 省略 |
+| `binds` | 每个绑定变量一项，按上述顺序：`type = "number"`、`"text"`、`"date"`（`YYYY-MM-DD HH:MI:SS`）或 `"boolean"`（`TRUE`、`FALSE`），`value` 为文本，NULL 省略 |
 | `gives` | 块执行后各绑定变量的值：`{ value = "..." }`，NULL 为 `{}` |
 | `error`、`message` | ORA 码和消息各行；以 `...` 结尾的行表示行首，最后一行 `...` 表示后面还有任意多行 |
 | `refused` | `not supported yet` 消息的一部分；Oracle Database 不跑这个用例 |
 | `oracle = false` | 手册有结论而 Oracle Database Free 23.26.4 做得不同的用例；Oracle Database 不跑它 |
+| `database = true` | SQL 需要数据库的用例：解释器借助 Oracle Database 跑它，文件开头的 `setup` 和 `cleanup` 语句建立和删除它的表 |
 
 ### OpenESQL
 

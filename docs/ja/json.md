@@ -100,6 +100,17 @@
 | `check.qualification.flag` | FLAG と FLAGAS が拒否する `::` の修飾 |
 | `check.qualification.subscripts` | 修飾の中の添字が表より多い |
 | `check.literals.octal` | HP COBOL の 8 進リテラル |
+| `check.dereference.level` | Micro Focus のレベルにないポインター間接参照 |
+| `check.dereference.flag` | FLAG と FLAGAS が拒否するポインター間接参照 |
+| `check.dereference.not-pointer` | アドレスを読む項目がポインターでない |
+| `check.dereference.no-typedef` | AS の TYPEDEF がこのプログラムにない |
+| `check.dereference.pointer-typedef` | ポインターの TO の TYPEDEF がない |
+| `check.dereference.outer-typedef` | ポインターの TYPEDEF がこのプログラムを含むプログラムのもの。未対応 |
+| `check.dereference.untyped` | 型付きでなければならないポインター |
+| `check.dereference.not-in-record` | アドレスの TYPEDEF にない名前 |
+| `check.dereference.untyped-data` | 型のないポインターのアドレスに DATA。未対応 |
+| `check.dereference.types` | ある型へのポインターを別の型へのポインターに代入 |
+| `check.dereference.subscripts` | `::` の前のポインターに添字 |
 | `check.data.no-level-01` | 01 より下のレベルで、レベル 01 の項目がない |
 | `check.data.no-cd` | 通信節の CD のないレコード |
 | `check.data.cd-names` | CD の名前がフィールドより多い |
@@ -175,7 +186,6 @@
 | `check.oracle.ifdef` | 定義されていない記号の EXEC ORACLE IFDEF |
 | `check.oracle.host-tables` | VALUES のホスト表と、表でないホスト変数 |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
-| `check.unsupported.dereference` | ポインターの間接参照。まだ実行できない |
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
 | `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |

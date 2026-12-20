@@ -29,6 +29,8 @@ pub struct Lowered {
     pub programs: Vec<Program>,
     /// The file of each.
     sources: Vec<PathBuf>,
+    /// The text of the source of each, after COPY and REPLACE, for coverage.
+    texts: Vec<String>,
     /// Those of each file, with the same programs in the same order.
     pub models: Vec<(PathBuf, Model)>,
 }
@@ -219,7 +221,7 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
 pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
-    let (mut lowered, mut sources, mut models, mut trees) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut lowered, mut sources, mut models, mut trees, mut texts) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for file in &files {
         let Some(Source { tree, rules, utf8, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, .. }) = reader.read(file, sink)? else {
@@ -234,9 +236,11 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
         }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8 }) {
+        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage: o.coverage.is_some() }) {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file.clone()));
+                let text = tree.program_text();
+                texts.extend(programs.iter().map(|_| text.clone()));
                 lowered.push(programs);
                 models.push((file.clone(), model));
             }
@@ -251,7 +255,7 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     if code != 0 {
         return Err(ExitCode::from(code));
     }
-    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, models })
+    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, models })
 }
 
 pub fn description(path: &Path) -> Result<Description, ExitCode> {
@@ -376,8 +380,19 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         None => local.as_mut().map(|l| l as &mut dyn Control),
     };
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
-    let result = cobaltite_interp::run_in(&all.programs, world);
+    let mut counts = Vec::new();
+    let result = match &o.coverage {
+        Some(_) => cobaltite_interp::run_counted(&all.programs, world, &mut counts),
+        None => cobaltite_interp::run_in(&all.programs, world),
+    };
     drop(console);
+    // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.
+    if let Some(path) = &o.coverage {
+        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &counts);
+        if let Err(e) = crate::coverage::write(path, counted) {
+            complain(&format!("{}: {e}", path.display()));
+        }
+    }
     // What it displayed before comes first.
     let _ = out.flush();
     drop((out, errors));

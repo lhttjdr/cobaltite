@@ -138,9 +138,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | label | 起点 | 终点 | 属性 | 单元 |
 |---|---|---|---|---|
 | `CONTAINS` | Program、Section、Paragraph | Section、Paragraph、Statement、嵌套 Program | `order` | 程序 |
-| `HAS_BLOCK` | Paragraph | BasicBlock | | 程序 |
+| `HAS_BLOCK` | Paragraph；不在段落里的语句用 Section 或 Program | BasicBlock | | 程序 |
 | `FLOWS_TO` | BasicBlock | BasicBlock | `case`（[控制流](#控制流)） | 程序 |
-| `PERFORMS` | Statement | Paragraph 或 Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`） | 程序 |
+| `PERFORMS` | Statement（PERFORM、SORT、MERGE、XML PARSE、带 WHENEVER ... DO PERFORM 的 EXEC SQL） | Paragraph 或 Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`；`once` 没有） | 程序 |
 | `DEFINES` | Program | DataItem、FileDescription | | 程序 |
 | `HAS_PART` | DataItem | DataItem | `order` | 程序 |
 | `REDEFINES` | DataItem | DataItem | | 程序 |
@@ -169,7 +169,10 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `size-error`、`not-size-error` | 算术语句 |
 | `overflow`、`not-overflow` | STRING、UNSTRING、CALL ON OVERFLOW |
 | `exception`、`not-exception` | CALL、ACCEPT、DISPLAY、XML、JSON、INVOKE |
-| `eop` | WRITE AT END-OF-PAGE |
+| `eop`、`not-eop` | WRITE AT END-OF-PAGE |
+| `escape`、`not-escape` | ACCEPT ON ESCAPE |
+| `no-data`、`with-data` | RECEIVE |
+| `catch`、`finally` | TRY |
 | `go-to` | GO TO |
 | `go-to:<n>`、`go-to:other` | GO TO DEPENDING ON，第 n 个过程名，从 1 起；值超出范围时为 `other` |
 | `altered` | 可能被 ALTER 改掉的 GO TO：某个 ALTER 设的每个目标各一条边 |
@@ -181,6 +184,20 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `declarative` | 从语句到可能因它执行的 USE 过程 |
 
 没有 `FLOWS_TO` 出边的块结束运行单元或程序，其最后一个语句带 `ends`。
+
+边的生成方式：
+
+- case 来自控制流分析在建立每条连接时记下的值（`cobaltite_semantics::flow::Case`），导出时不从文本猜测。
+- 块从以下位置开始：有多条边指向的语句、非 `next` 边的目标、有多条出边的语句之后，以及每个段落。
+- 没有语句的段落自成一块 `block:P/S/PARA#0`，`statements` 为空；没有语句的节是 `block:P/S/#0`。
+- 没有语句的 WHEN 共用下一个 WHEN 的语句：每个 WHEN 一条边，如 `when:1` 和 `when:2`。末尾没有语句的 WHEN，以及没有语句或不存在的 WHEN OTHER，走到 EVALUATE 之后。
+- 同时有某个短语和它的 NOT 短语（如 ON SIZE ERROR 和 NOT ON SIZE ERROR）的语句没有 `next` 边：两者必执行其一。
+- PERFORM：从 PERFORM 进入过程是 `perform`；从每个到达最后一个过程（THRU）末尾的块回到 PERFORM 之后是 `return`。有 TIMES、UNTIL 或 VARYING 时，返回到判断：`loop` 回到过程里，`loop-exit` 出循环。先判断时，PERFORM 本身也有一条 `loop-exit` 出边。
+- 有循环的内联 PERFORM 以 `loop` 进入其语句，以 `loop-exit` 出去；最后一个语句以 `next` 回到它。
+- 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
+- EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
+- EXEC CICS：从设置 HANDLE CONDITION、AID、ABEND 的命令到其标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；HANDLE ABEND LABEL 为 `cics:ABEND`）。CICS 实际在之后的某个命令处跳转，这条边代表那次跳转。
+- `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
 
 ## 数据流
 

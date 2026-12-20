@@ -1,0 +1,6 @@
+[project]
+name = "embedded"
+sources = ["src"]
+
+[source]
+format = "free"

@@ -104,6 +104,17 @@ not by the text.
 | `check.qualification.flag` | qualification with `::` which FLAG and FLAGAS refuse |
 | `check.qualification.subscripts` | more subscripts in a qualification than tables |
 | `check.literals.octal` | an octal literal of HP COBOL |
+| `check.dereference.level` | pointer dereferencing which the level of Micro Focus does not have |
+| `check.dereference.flag` | pointer dereferencing which FLAG and FLAGAS refuse |
+| `check.dereference.not-pointer` | an item which is no pointer where its address is read |
+| `check.dereference.no-typedef` | AS with a TYPEDEF which is not in the program |
+| `check.dereference.pointer-typedef` | a pointer which is TO a TYPEDEF which is not there |
+| `check.dereference.outer-typedef` | the TYPEDEF of a pointer is of the program which contains this one, which is not supported |
+| `check.dereference.untyped` | a pointer which has to be typed |
+| `check.dereference.not-in-record` | a name which is not in the TYPEDEF at the address |
+| `check.dereference.untyped-data` | DATA at the address in an untyped pointer, which is not supported |
+| `check.dereference.types` | a pointer to one type assigned to a pointer to another |
+| `check.dereference.subscripts` | subscripts on the pointer before `::` |
 | `check.data.no-level-01` | an item of a level below 01 without an item of level 01 |
 | `check.data.no-cd` | a record of the communication section without a CD |
 | `check.data.cd-names` | more names in a CD than it has fields |
@@ -179,7 +190,6 @@ not by the text.
 | `check.oracle.ifdef` | EXEC ORACLE IFDEF of a symbol which is not defined |
 | `check.oracle.host-tables` | host tables and host variables which are not tables in VALUES |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
-| `check.unsupported.dereference` | the dereferencing of a pointer, which is not executed yet |
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |
 | `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |

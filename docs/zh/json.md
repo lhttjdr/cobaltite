@@ -100,6 +100,17 @@
 | `check.qualification.flag` | FLAG 和 FLAGAS 拒绝的 `::` 限定 |
 | `check.qualification.subscripts` | 限定里的下标比表多 |
 | `check.literals.octal` | HP COBOL 的八进制字面量 |
+| `check.dereference.level` | 使用 Micro Focus 等级没有的指针解引用 |
+| `check.dereference.flag` | FLAG 和 FLAGAS 拒绝的指针解引用 |
+| `check.dereference.not-pointer` | 读取其地址的项不是指针 |
+| `check.dereference.no-typedef` | AS 指定的 TYPEDEF 不在本程序中 |
+| `check.dereference.pointer-typedef` | 指针的 TO 指向不存在的 TYPEDEF |
+| `check.dereference.outer-typedef` | 指针的 TYPEDEF 属于包含本程序的程序，不支持 |
+| `check.dereference.untyped` | 必须是有类型的指针 |
+| `check.dereference.not-in-record` | 名称不在地址处的 TYPEDEF 中 |
+| `check.dereference.untyped-data` | 在无类型指针的地址处用 DATA，不支持 |
+| `check.dereference.types` | 指向一种类型的指针赋给指向另一种类型的指针 |
+| `check.dereference.subscripts` | `::` 之前的指针带下标 |
 | `check.data.no-level-01` | 低于 01 级、却没有 01 级项的数据项 |
 | `check.data.no-cd` | 通信节里没有 CD 的记录 |
 | `check.data.cd-names` | CD 里的名字比字段多 |
@@ -175,7 +186,6 @@
 | `check.oracle.ifdef` | EXEC ORACLE IFDEF 的符号没有定义 |
 | `check.oracle.host-tables` | VALUES 里同时有宿主表和非表的宿主变量 |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
-| `check.unsupported.dereference` | 指针解引用，还不能执行 |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |

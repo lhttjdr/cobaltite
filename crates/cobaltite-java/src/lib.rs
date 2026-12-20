@@ -160,7 +160,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     lines::start();
     for m in models {
         // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
-        match ir::lower_debugging(m, ir::Options { utf8: options.utf8 }, false) {
+        match ir::lower_debugging(m, ir::Options { utf8: options.utf8, coverage: false }, false) {
             Ok(programs) => {
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;

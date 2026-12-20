@@ -35,6 +35,19 @@ ids! {
     QUALIFICATION_SUBSCRIPTS = "check.qualification.subscripts", "more subscripts in a qualification than tables";
     LITERALS_OCTAL = "check.literals.octal", "an octal literal of HP COBOL";
 
+    // Pointer dereferencing of Micro Focus (`::`, DATA AT).
+    DEREFERENCE_LEVEL = "check.dereference.level", "pointer dereferencing which the level of Micro Focus does not have";
+    DEREFERENCE_FLAG = "check.dereference.flag", "pointer dereferencing which FLAG and FLAGAS refuse";
+    DEREFERENCE_NOT_POINTER = "check.dereference.not-pointer", "an item which is no pointer where its address is read";
+    DEREFERENCE_NO_TYPEDEF = "check.dereference.no-typedef", "AS with a TYPEDEF which is not in the program";
+    DEREFERENCE_POINTER_TYPEDEF = "check.dereference.pointer-typedef", "a pointer which is TO a TYPEDEF which is not there";
+    DEREFERENCE_OUTER_TYPEDEF = "check.dereference.outer-typedef", "the TYPEDEF of a pointer is of the program which contains this one, which is not supported";
+    DEREFERENCE_UNTYPED = "check.dereference.untyped", "a pointer which has to be typed";
+    DEREFERENCE_NOT_IN_RECORD = "check.dereference.not-in-record", "a name which is not in the TYPEDEF at the address";
+    DEREFERENCE_UNTYPED_DATA = "check.dereference.untyped-data", "DATA at the address in an untyped pointer, which is not supported";
+    DEREFERENCE_TYPES = "check.dereference.types", "a pointer to one type assigned to a pointer to another";
+    DEREFERENCE_SUBSCRIPTS = "check.dereference.subscripts", "subscripts on the pointer before `::`";
+
     // Data descriptions.
     DATA_NO_LEVEL_01 = "check.data.no-level-01", "an item of a level below 01 without an item of level 01";
     DATA_NO_CD = "check.data.no-cd", "a record of the communication section without a CD";
@@ -135,7 +148,6 @@ ids! {
 
     // What is not supported.
     UNSUPPORTED = "check.unsupported.feature", "what Cobaltite does not support, or the rules do not tell";
-    UNSUPPORTED_DEREFERENCE = "check.unsupported.dereference", "the dereferencing of a pointer, which is not executed yet";
 
     // Of run and test only.
     RUN_NOT_EXECUTABLE = "run.program.not-executable", "what the sources have which cannot be executed";

@@ -165,9 +165,9 @@ Only here are the properties flat.
 | Label | From | To | Properties | Unit |
 |---|---|---|---|---|
 | `CONTAINS` | Program, Section, Paragraph | Section, Paragraph, Statement, nested Program | `order` | the program |
-| `HAS_BLOCK` | Paragraph | BasicBlock | | the program |
+| `HAS_BLOCK` | Paragraph; Section or Program for statements in no paragraph | BasicBlock | | the program |
 | `FLOWS_TO` | BasicBlock | BasicBlock | `case` ([Control flow](#control-flow)) | the program |
-| `PERFORMS` | Statement | Paragraph or Section | `thru` (an id), `loop` (`once`, `times`, `until`, `varying`), `test` (`before`, `after`) | the program |
+| `PERFORMS` | Statement (PERFORM, SORT, MERGE, XML PARSE, EXEC SQL with WHENEVER ... DO PERFORM) | Paragraph or Section | `thru` (an id), `loop` (`once`, `times`, `until`, `varying`), `test` (`before`, `after`; not for `once`) | the program |
 | `DEFINES` | Program | DataItem, FileDescription | | the program |
 | `HAS_PART` | DataItem | DataItem | `order` | the program |
 | `REDEFINES` | DataItem | DataItem | | the program |
@@ -196,7 +196,10 @@ Each `FLOWS_TO` edge has a `case`:
 | `size-error`, `not-size-error` | the arithmetic statements |
 | `overflow`, `not-overflow` | STRING, UNSTRING, CALL ON OVERFLOW |
 | `exception`, `not-exception` | CALL, ACCEPT, DISPLAY, XML, JSON, INVOKE |
-| `eop` | WRITE AT END-OF-PAGE |
+| `eop`, `not-eop` | WRITE AT END-OF-PAGE |
+| `escape`, `not-escape` | ACCEPT ON ESCAPE |
+| `no-data`, `with-data` | RECEIVE |
+| `catch`, `finally` | TRY |
 | `go-to` | GO TO |
 | `go-to:<n>`, `go-to:other` | GO TO DEPENDING ON, the n-th procedure from 1; `other` when the value is out of range |
 | `altered` | a GO TO which ALTER may change: one edge for each target that some ALTER sets |
@@ -208,6 +211,36 @@ Each `FLOWS_TO` edge has a `case`:
 | `declarative` | from a statement to a USE procedure which can run for it |
 
 A block with no `FLOWS_TO` edge out ends the run unit or the program. Its last statement has `ends`.
+
+How the edges are made:
+
+- The cases are those that the flow analysis gives each link when it makes it
+  (`cobaltite_semantics::flow::Case`); the export does not guess them from the text.
+- A block starts at a statement that more than one edge leads to, at the target of an edge that is
+  not `next`, after a statement with more than one edge out, and at each paragraph.
+- A paragraph with no statement is a block of its own, `block:P/S/PARA#0`, with no statements; a
+  section with none, `block:P/S/#0`.
+- WHENs with no statements share those of the next WHEN: one edge for each, `when:1` and `when:2`.
+  WHENs at the end with no statements, and a WHEN OTHER without statements or none at all, go on
+  after the EVALUATE.
+- A statement with a phrase and its NOT phrase, such as ON SIZE ERROR and NOT ON SIZE ERROR, has no
+  `next` edge: one of the two is executed.
+- PERFORM: `perform` from the PERFORM into the procedure; `return` from each block that reaches the
+  end of the last procedure (THRU) to what follows the PERFORM. With TIMES, UNTIL or VARYING, the
+  return goes to the test: `loop` back into the procedure, `loop-exit` out. The PERFORM itself
+  also goes out with `loop-exit` when the test comes first.
+- An inline PERFORM with a loop goes into its statements with `loop` and out with `loop-exit`; its
+  last statement goes back to it with `next`.
+- The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
+- EXEC SQL keeps the case of its WHENEVER also when it performs (DO PERFORM).
+- EXEC CICS goes to the labels of HANDLE CONDITION, AID and ABEND from the command that sets them,
+  `cics:<condition>` as written (`cics:NOTFND`; `cics:ABEND` for HANDLE ABEND LABEL). CICS goes there
+  at some later command; the edge stands for that.
+- `declarative`: from an OPEN, CLOSE, READ, WRITE, REWRITE, DELETE, START or UNLOCK to a USE AFTER
+  ERROR section of the program, when the section names one of the files of the statement, or names
+  a mode (INPUT, OUTPUT, I-O, EXTEND) that an OPEN of the program opens one of them in. The end of
+  the section goes back to what follows the statement, `return`. Declaratives of an outer program
+  (GLOBAL), USE FOR DEBUGGING and USE BEFORE REPORTING have no edges yet.
 
 ## Data flow
 

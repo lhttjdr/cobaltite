@@ -517,3 +517,85 @@ fn has_quotient(e: &Expression) -> bool {
         _ => false,
     }
 }
+
+impl Lowerer<'_> {
+    /// [MF] Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of Visual COBOL 12.0, la9sNSuv1cVrJ577_SFSKA
+    /// of 10.0): the storage of a TYPEDEF at the address in a pointer is a record where a pointer
+    /// says, one for each TYPEDEF and pointer, whose own pointer gets the address in that pointer
+    /// right before each statement which uses it (see [`Self::point_dereferences`]).
+    pub(crate) fn dereferencing(&mut self) {
+        let p = self.program;
+        let mut made: std::collections::HashMap<(ItemId, ItemId), usize> = std::collections::HashMap::new();
+        for d in &p.dereferences {
+            let Ok(Some(Target { definition: Definition::Item(pointer), .. })) = self.resolved(&d.pointer) else { continue };
+            let n = match made.get(&(d.record, pointer)) {
+                Some(&n) => n,
+                None => match self.based_record(d.record, None) {
+                    Ok(Area::Based(n)) => {
+                        made.insert((d.record, pointer), n);
+                        n
+                    }
+                    Ok(_) => continue,
+                    Err(e) => {
+                        self.fail(e);
+                        continue;
+                    }
+                },
+            };
+            self.dereferenced.insert(Rc::as_ptr(&d.node), (n, d.pointer.clone()));
+        }
+    }
+
+    /// The place of an item of a TYPEDEF, which is where a pointer says, if the name is that of a
+    /// dereferencing.
+    pub(crate) fn dereferenced_place(&self, mut place: Place, name: &Rc<Tree>) -> Result<Place> {
+        let Some(&(n, _)) = self.dereferenced.get(&Rc::as_ptr(name)) else { return Ok(place) };
+        let Some(item) = place.item else { return unsupported(name) };
+        let Some(&(_, start)) = self.records.get(&self.program.record_of(item)) else { return unsupported(name) };
+        if place.varies() {
+            return error(name, format!("not supported: {}, at the address in a pointer, as an OCCURS DEPENDING ON is in its TYPEDEF", place.name));
+        }
+        place.area = Area::Based(n);
+        place.address -= start;
+        Ok(place)
+    }
+
+    /// Before a statement, the records of the TYPEDEFs at the addresses in the pointers which
+    /// it dereferences get those addresses: SET ADDRESS OF typedef TO pointer. Not of PERFORM,
+    /// whose conditions are tested again after the statements it performs may have changed the
+    /// pointer.
+    pub(crate) fn point_dereferences(&mut self, statement: &Rc<Tree>) -> Result<()> {
+        if self.dereferenced.is_empty() {
+            return Ok(());
+        }
+        let p = self.program;
+        let mut done = Vec::new();
+        for d in &p.dereferences {
+            let owner = std::iter::successors(d.node.parent(), |n| n.parent()).find(|n| n.is_node_named("statement"));
+            if !owner.is_some_and(|o| Rc::ptr_eq(&o, statement)) {
+                continue;
+            }
+            let Some((n, pointer)) = self.dereferenced.get(&Rc::as_ptr(&d.node)).cloned() else { continue };
+            if statement.child_named("performStatement").is_some() {
+                let text = format!(
+                    "not supported: {}, the storage at the address in a pointer, in PERFORM, whose condition is tested again after the pointer may have changed",
+                    text_of(&d.node)
+                );
+                return error(&d.node, text);
+            }
+            if done.contains(&n) {
+                continue;
+            }
+            done.push(n);
+            let at = self.any_place(&pointer)?;
+            self.add(Operation::Point { to: vec![self.based[n].pointer.clone()], at: Address::In(at) }, statement);
+        }
+        Ok(())
+    }
+
+    /// [MF] Whether the AT of DISPLAY or ACCEPT is that of Pointer Dereferencing, not a position
+    /// on the screen.
+    pub(crate) fn is_dereferencing_at(&self, at: &Tree) -> bool {
+        sem::at_pointer(at).is_some_and(|p| self.program.dereferences.iter().any(|d| Rc::ptr_eq(&d.pointer, &p)))
+    }
+}

@@ -71,6 +71,7 @@ fn list<T: Display>(f: &mut Formatter, items: &[T]) -> Result {
 impl Display for Operation {
     fn fmt(&self, f: &mut Formatter) -> Result {
         match self {
+            Operation::Count(probe) => write!(f, "count {probe}"),
             Operation::Move { from, to } => {
                 list(f, to)?;
                 write!(f, " := {from}")

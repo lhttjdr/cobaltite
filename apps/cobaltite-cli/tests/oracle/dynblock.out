@@ -1,0 +1,9 @@
+SQLCODE        0
+ROWS        3
+SQLCODE        0
+DS(1)        2
+DS(2)        4
+DS(3)        6
+SQLCODE       -1
+ROWS        4
+SQLCODE        0

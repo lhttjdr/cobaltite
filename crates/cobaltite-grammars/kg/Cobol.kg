@@ -3792,9 +3792,11 @@ def usageOperand =
     | %only(FUJITSU) OBJECT (%not REFERENCE) className
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) OBJECT                                # *.NET *JVM
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) PACKED-DECIMAL                        # *ANSI85
-    # [MF] POINTER TO typedef-name, TO boxed ROCKET: new in the English pages of 11.0 and 12.0
-    # (GUID-2A637728), level 24.
-    | %except(ISO<2002 FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) POINTER [%only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) TO typedefName]   # *VSC2 *MF
+    # [MF] POINTER [TO] typedef-name-1, a typed pointer, boxed MF, TO not underlined: in the English
+    # USAGE page of Visual COBOL 10.0 (orn0QZ4XgkL2ETAB_kfGIw), level 23, with Pointer Dereferencing,
+    # whose examples write "01 p1 pointer type1." (SxqxYvQ3NfNo9YB4zwNvCw); 11.0 and 12.0 box TO
+    # ROCKET (GUID-2A637728). 9.0 and the Japanese pages of 10.0 and 11.0 do not have it.
+    | %except(ISO<2002 FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) POINTER [%only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [TO] (%at typedefName) typedefName]   # *VSC2 *MF
     | %only(IBM>=6.3 MF>=22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'POINTER-32'                          # IBM
     | %only(IBM>=6.3 MF>=21 GC FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'UTF-8'                            # IBM
     # Micro Focus: not in USAGE (HRLHLHPDF40Q), but in its examples of JSON GENERATE.
@@ -4842,7 +4844,7 @@ private def escapeWithoutKey = %except(MF) %at (%not KEY) end
 def acceptScreenFormat =
     ( %only(ACU GC MF) OMITTED                                                  # [ACUCOBOL-GT]
     | [positionSpecification]                                  # [MF - MS COBOL]
-      identifier
+      screenOperand
     )
     [ unitPhrase ]
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
@@ -5282,7 +5284,7 @@ def displayStatement =
       ( %except(IBM ILE TANDEM MF ISO MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ERASE            # [MF] with MS (HRLHLHDMSO01U910)
       | %only(ACU GC MF) OMITTED                                                # [ACUCOBOL-GT]
       | concatenation                                          # [MF managed COBOL]
-      | identifier
+      | screenOperand
       | literal
       )
     
@@ -5402,13 +5404,22 @@ end
 
 def displayTerminalFormat =
     (
-        ( OMITTED | identifier | literal )
+        ( OMITTED | screenOperand | literal )
         [ %except(MF) UNIT (identifier | literal) ]
         ( dtAtPositioning | dtLineColPositioning )
         [ uponClause ]
         [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
         [ [WITH] (screenEntryPhrase)+ ]
     )+
+end
+
+# [MF] The operand of DISPLAY and ACCEPT before AT: the position on the screen follows it, which
+# the analysis tells from a pointer, whose AT is Pointer Dereferencing (format 2 of
+# la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0; "display array1(2) at p1" of SxqxYvQ3NfNo9YB4zwNvCw).
+private def screenOperand =
+    ( (%at pointerAtStart) (identifier: plainIdentifier [objectView])
+    | identifier
+    )
 end
 
 def dtAtPositioning = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
@@ -7191,7 +7202,7 @@ private def setOther =
         | %except(ICONNET ICONJVM) literal                            # [MF managed COBOL]
         | %only(MF ICONNET ICONJVM) content: ('(' (contentList | argument)+ ')')   # [MF managed COBOL] Sub-arrays in parentheses (HRLHLHPDFC03).
         )
-        [objectView]                                     # [MF managed COBOL]
+        [objectView | pointerCoercion]                   # [MF managed COBOL]; [MF] coercion
       )
     # [MF] Formats 24 and 25, SET LENGTH OF and SET SIZE OF an item UP or DOWN BY: new in the
     # English pages of Visual COBOL 12.0 (SET Statement), boxed ROCKET, whose level is that of 11.0.
@@ -7221,7 +7232,7 @@ private def setOther =
       # 12.0, p. 45), level 21; 3.0 to 6.0 have no format 22.
       | %except(IBM<6.3 MF<21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
       | %only(MF ICONNET ICONJVM) ('CONTENT' | 'SIZE') [OF] identifier   # [MF managed COBOL]
-      | qualifiedDataName (%not memberStart)
+      | qualifiedDataName (%not memberStart) [pointerCoercion]
       | identifier
       )
   end
@@ -8219,6 +8230,7 @@ def identifier =
     # [MF] NAME OF TYPE and NAME OF a member, which came with 8.0 (Cumulative Changes 12.0, p. 41):
     # tried before a name qualified by another, which earlier levels take them as, and report.
     ( %only(MF>=22) (%at ('NAME' OF ('TYPE' | qualifiedWord ':' ++ ':'))) managedExpression
+    | (%at pointerAtStart) pointerDereference          # [MF] format 2 with a name, from 10.0
     | (%not creationStart) plainIdentifier (%not (memberStart | SECTION)) [objectView]   # Not a section-name after a missing period.
     | (%at managedStart) managedExpression
     )
@@ -8272,16 +8284,25 @@ private def plainIdentifier =
     )
 end
 
+# [MF] Pointer coercion, "pointer-1 AS typedef-name-1" after a typed pointer or ADDRESS OF identifier,
+# so that the types match (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0), as SET of the
+# examples has it: "set p1 as type2 to address of grp2", "set p2 to p1 as type2"
+# (SxqxYvQ3NfNo9YB4zwNvCw).
+def pointerCoercion = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+    'AS' typedefName
+end
+
 # [MF] Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of the English pages of Visual COBOL 12.0,
-# WoWFAJ7zUmUivFsBpzWUHQ of 11.0; GUID-EFD3A9F2 of 10.0, not to be had), which came with 10.0, level 23
+# WoWFAJ7zUmUivFsBpzWUHQ of 11.0, la9sNSuv1cVrJ577_SFSKA of 10.0), which came with 10.0, level 23
 # ("improvements have been made in the ability to dereference pointers using both the DATA...AT and
 # :: (colon-colon) syntax", Cumulative Changes 12.0, p. 32). Format 1, pointer-1 [AS typedef-name-1]
 # :: { typedef-name-1 | typedef-component-1 | DATA }, and format 2, { DATA | typedef-name-2 |
 # typedef-component-2 } AT pointer-2 [AS typedef-name-3]. What a name is, a pointer, a typedef or one
 # of its components, only the analysis knows: so pointer-1 :: name is a qualified name
-# (qualifiedDataName), and only the forms which no other syntax has are this rule: AS after the
-# pointer, DATA after ::, and DATA before AT. A name before AT is not, as DISPLAY and ACCEPT have AT
-# after an operand.
+# (qualifiedDataName), or, with subscripts or a reference modification, the access of a
+# member (managedExpression, see high_low_names); only the forms which no other syntax has are this
+# rule: AS after the pointer, DATA after ::, DATA before AT, and a name before AT, which DISPLAY and
+# ACCEPT leave to their position on the screen (screenOperand), as the analysis tells them apart.
 private def pointerDereferenceStart = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     ( DATA [referenceModifier] AT
     | dataName 'AS' typedefName ':' ++ ':'
@@ -8289,8 +8310,16 @@ private def pointerDereferenceStart = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 I
     )
 end
 
+# A name, its subscripts and its reference modification before AT (typedef-component-2 cannot be
+# qualified, la9sNSuv1cVrJ577_SFSKA of 10.0); not END and the others after AT, which are of READ and
+# WRITE, as dataName is no reserved word.
+private def pointerAtStart = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+    dataName [balanced] [balanced] AT dataName
+end
+
 def pointerDereference = %only(MF>=23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     ( dataAt : DATA [referenceModifier] AT dataName ['AS' typedefName]
+    | nameAt : qualifiedDataName [referenceModifier] AT dataName ['AS' typedefName]
     | colons : dataName ['AS' typedefName] ':' ++ ':' ( DATA [referenceModifier] | qualifiedDataName [referenceModifier] )
     )
 end
@@ -8430,7 +8459,10 @@ end
 def memberAccess = %except(IBM ILE GC ACU RM TANDEM ISO<2002 ICONISO2002 ICONMF)   # [MF] HRLHLHCLANU045F006, format 4
     ':' ++ ':' ( memberName : (anyWord | alphanumericLiteral) )
     [ typeArguments managedArguments
-    | managedArguments
+    # [MF] A reference modification after the subscripts of a component at a pointer,
+    # ptr1::array1(2)(2:1), from 10.0 (Pointer Dereferencing, la9sNSuv1cVrJ577_SFSKA), and of a name
+    # of qualification format 5 (see high_low_names).
+    | managedArguments [%only(MF>=23) referenceModifier]
     | referenceModifier
     ]
 end

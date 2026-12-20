@@ -14,7 +14,7 @@ use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, Unparsed};
 use crate::reserved::plsql_reserved;
 use crate::value::{Family, Type, Value};
-use crate::{Answered, Bind, Failed, Sql};
+use crate::{Answered, Bind, BindKind, Checked, Failed, Sql, Statement as SqlCall};
 
 // The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
 #[path = "functions.rs"]
@@ -58,6 +58,8 @@ enum Then {
     StatementIgnored(Pos),
     /// "PL/SQL: Compilation unit analysis terminated" at line 0, column 0, and no more errors.
     Terminated,
+    /// "PL/SQL: SQL Statement ignored" where the statement of SQL begins (measured).
+    SqlIgnored(Pos),
 }
 
 /// An exception which is raised, and the error stack of Oracle which it ends a block with.
@@ -81,12 +83,14 @@ struct Raised {
     lines: Vec<u32>,
     cause: Option<Box<Raised>>,
     chained: bool,
+    /// ORA-01422 of a SELECT INTO which found more than one row.
+    exact: bool,
 }
 
 impl Raised {
     fn new(code: i32, message: String) -> Raised {
         let sqlcode = if code == 1403 { 100 } else { -code };
-        Raised { code, sqlcode, message, user: None, lines: Vec::new(), cause: None, chained: false }
+        Raised { code, sqlcode, message, user: None, lines: Vec::new(), cause: None, chained: false, exact: false }
     }
 
     /// The error stack: the message, its ORA-06512 lines and those of its cause.
@@ -289,14 +293,105 @@ struct Machine<'s> {
     /// The bind variables, in the order of their first place in the text.
     binds: Vec<Variable>,
     bind_names: HashMap<String, usize>,
-    #[allow(dead_code)]
     sql: &'s mut dyn Sql,
     /// The exceptions whose handlers run, the innermost last, for SQLCODE, SQLERRM and `RAISE;`.
     handling: Vec<Raised>,
+    /// The statements of SQL as the compilation resolved them, by where they begin.
+    resolved: HashMap<Pos, Resolved>,
+    /// SQL%ROWCOUNT: `None` before the first statement of SQL (measured: NULL).
+    rowcount: Option<u64>,
     /// How many TYPE definitions were elaborated, for the identity of each type.
     next_type: u32,
     /// What the session keeps from block to block.
     session: &'s mut Session,
+}
+
+/// A name of PL/SQL in a statement of SQL, which is a bind variable if it is no column: its
+/// tokens from `start` to `end`, and the name.
+#[derive(Clone, Debug)]
+struct Candidate {
+    start: usize,
+    end: usize,
+    name: Vec<Name>,
+}
+
+/// What a bind variable of a statement of SQL is: a bind variable of the block, or a variable.
+#[derive(Clone, Debug)]
+enum Slot {
+    Bind(String),
+    Variable(Vec<Name>),
+}
+
+/// A statement of SQL as the compilation resolved it: the text for the database, the text as it
+/// is written, and what each bind variable of the first is.
+#[derive(Clone, Debug)]
+struct Resolved {
+    text: String,
+    written: String,
+    slots: Vec<Slot>,
+}
+
+/// The text of a token of a statement of SQL.
+fn token_text(k: &Kind) -> String {
+    match k {
+        Kind::Word(w) => w.clone(),
+        Kind::Quoted(w) => format!("\"{w}\""),
+        Kind::Number(n) => n.clone(),
+        Kind::Text { value, national, .. } => format!("{}'{}'", if *national { "N" } else { "" }, value.replace('\'', "''")),
+        Kind::Bind(b) => format!(":{b}"),
+        Kind::Symbol(s) => s.to_string(),
+        Kind::End => String::new(),
+    }
+}
+
+/// The text of a statement of SQL: for the database (`database`), without INTO, its bind
+/// variables and the names `as_binds` being `:1`, `:2` and so on; else as it is written. With it,
+/// where each token is in it, in bytes, and what each bind variable is.
+fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool) -> (String, Vec<Option<usize>>, Vec<Slot>) {
+    let mut out = String::new();
+    let mut offsets = vec![None; q.tokens.len()];
+    let mut slots = Vec::new();
+    // No space around a dot, as of a column of a table.
+    let mut glued = true;
+    let mut i = 0;
+    while i < q.tokens.len() {
+        if let Some(into) = q.into.as_ref().filter(|r| database && r.start == i) {
+            i = into.end;
+            continue;
+        }
+        let t = &q.tokens[i];
+        let dot = matches!(t.kind, Kind::Symbol("." | "@"));
+        if !glued && !dot {
+            out.push(' ');
+        }
+        glued = dot;
+        offsets[i] = Some(out.len());
+        if let Some(c) = as_binds.iter().find(|c| c.start == i) {
+            slots.push(Slot::Variable(c.name.clone()));
+            out.push_str(&format!(":{}", slots.len()));
+            i = c.end;
+            continue;
+        }
+        match &t.kind {
+            Kind::Bind(b) if database => {
+                slots.push(Slot::Bind(b.clone()));
+                out.push_str(&format!(":{}", slots.len()));
+            }
+            k => out.push_str(&token_text(k)),
+        }
+        i += 1;
+    }
+    (out, offsets, slots)
+}
+
+/// The attributes of the implicit cursor SQL which this has, and their families (LR 23, 7.2.1;
+/// SQL%BULK_ROWCOUNT and SQL%BULK_EXCEPTIONS are of FORALL).
+fn sql_attribute(name: &str) -> Option<Family> {
+    match name {
+        "ROWCOUNT" => Some(Family::Number),
+        "FOUND" | "NOTFOUND" | "ISOPEN" => Some(Family::Boolean),
+        _ => None,
+    }
 }
 
 impl Machine<'_> {
@@ -507,6 +602,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
         ExprKind::Component { .. } | ExprKind::Element { .. } | ExprKind::Association { .. } => None,
         ExprKind::Datetime { .. } => Some(Family::Datetime),
+        ExprKind::SqlAttribute(a) => sql_attribute(&a.text),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
         ExprKind::Unary(Unary::Not, _) | ExprKind::IsNull { .. } | ExprKind::Between { .. } | ExprKind::Like { .. } | ExprKind::In { .. } => Some(Family::Boolean),
@@ -1052,8 +1148,170 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.op_types(x, then);
                 }
             }
+            // Measured: SQL%BOGUS is PLS-00207 at the attribute.
+            ExprKind::SqlAttribute(a) if sql_attribute(&a.text).is_none() => {
+                let message = format!("identifier '{}', applied to implicit cursor SQL, is not a legal cursor attribute", a.text);
+                self.errors.push(Compiled { at: a.at, pls: 207, message, then });
+            }
             _ => {}
         }
+    }
+
+    /// The names of PL/SQL in a statement of SQL which may be bind variables: a variable, or a
+    /// label and a variable of its block; not one after a dot, nor before one or a parenthesis.
+    fn candidates(&self, q: &SqlStatement) -> Vec<Candidate> {
+        let name = |j: usize| -> Option<Name> {
+            match &q.tokens.get(j)?.kind {
+                Kind::Word(w) | Kind::Quoted(w) => Some(Name { text: w.clone(), at: q.tokens[j].at }),
+                _ => None,
+            }
+        };
+        let kind = |j: usize| q.tokens.get(j).map(|t| &t.kind);
+        let mut out = Vec::new();
+        let mut i = 0;
+        while i < q.tokens.len() {
+            let in_into = q.into.as_ref().is_some_and(|r| r.contains(&i));
+            let after_dot = i > 0 && matches!(kind(i - 1), Some(Kind::Symbol(".")));
+            if let (false, false, Some(first)) = (in_into, after_dot, name(i)) {
+                match kind(i + 1) {
+                    Some(Kind::Symbol(".")) => {
+                        if let Some(second) = name(i + 2) {
+                            let more = matches!(kind(i + 3), Some(Kind::Symbol("." | "(")));
+                            let labeled = self.m.frames.iter().any(|f| f.labels.contains(&first.text));
+                            let n = vec![first, second];
+                            if !more && labeled && self.m.find(&n).is_some() {
+                                out.push(Candidate { start: i, end: i + 3, name: n });
+                                i += 3;
+                                continue;
+                            }
+                        }
+                    }
+                    Some(Kind::Symbol("(")) => {}
+                    _ => {
+                        if self.m.find(std::slice::from_ref(&first)).is_some() {
+                            out.push(Candidate { start: i, end: i + 1, name: vec![first] });
+                        }
+                    }
+                }
+            }
+            i += 1;
+        }
+        out
+    }
+
+    /// A statement of SQL (LR 23, 7.1, "Description of Static SQL"; Appendix B, "PL/SQL Name
+    /// Resolution"). The targets of INTO are variables (measured: a constant is PLS-00403, a name
+    /// which is not declared PLS-00201, each with ORA-03056 at it). The database parses the rest,
+    /// with the names of PL/SQL in it as they are: one which it tells is no column (ORA-00904) is
+    /// a bind variable, and the parse is done again; any other error is the error of the
+    /// compilation, "PL/SQL: ORA-n" where it is and "PL/SQL: SQL Statement ignored" where the
+    /// statement begins, and the compilation goes on (measured). Without a database, which the
+    /// answers of the description of the input stand for, a name of PL/SQL in it is refused, as
+    /// only the database tells whether it is a column.
+    fn sql(&mut self, q: &'a SqlStatement, statement: Pos) {
+        let ignored = Then::SqlIgnored(statement);
+        let mut targets = true;
+        for t in &q.targets {
+            match &t.kind {
+                ExprKind::Bind(_) => {}
+                ExprKind::Name(n) => {
+                    let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                    let (pls, message) = match self.m.find(n) {
+                        None => (201, format!("identifier '{}' must be declared", n[0].text)),
+                        Some(p) if self.m.variable(p).constant => (403, format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement")),
+                        Some(p) => {
+                            if !matches!(self.m.variable(p).data_type.family(), Family::Number | Family::Text) {
+                                self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
+                            }
+                            continue;
+                        }
+                    };
+                    self.errors.push(Compiled { at: t.at, pls, message, then: Then::Nothing });
+                    self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
+                    targets = false;
+                }
+                _ => self.refuse(format!("SELECT INTO this target (line {}, column {})", t.at.line, t.at.column)),
+            }
+        }
+        if !targets {
+            return;
+        }
+        let candidates = self.candidates(q);
+        let mut as_binds: Vec<Candidate> = Vec::new();
+        // COMMIT, ROLLBACK and SAVEPOINT have nothing to parse.
+        let parsed = matches!(q.kind, SqlKind::Select | SqlKind::Insert | SqlKind::Update | SqlKind::Delete | SqlKind::Merge);
+        while parsed {
+            let (text, offsets, _) = sql_text(q, &as_binds, true);
+            match self.m.sql.parse(&text) {
+                Err(Failed::Refused(_)) => {
+                    if let Some(c) = candidates.first() {
+                        let shown = c.name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                        self.refuse(format!(
+                            "the name {shown} of PL/SQL in a statement of SQL (line {}, column {}) without a database, as only the database tells whether it is a column (LR 23, Appendix B)",
+                            c.name[0].at.line, c.name[0].at.column
+                        ));
+                        return;
+                    }
+                    break;
+                }
+                Err(Failed::Database { message, .. }) => {
+                    self.refuse(format!("a statement of SQL which the database could not parse: {message}"));
+                    return;
+                }
+                Ok(Checked::Statement { columns }) => {
+                    if q.kind == SqlKind::Select {
+                        if columns.len() != q.targets.len() {
+                            let what = "a SELECT INTO whose columns are not as many as its targets, where Oracle tells ORA-00913 or ORA-00947 at a place which was not worked out";
+                            self.refuse(format!("{what} (line {}, column {})", statement.line, statement.column));
+                            return;
+                        }
+                        for (c, t) in columns.iter().zip(&q.targets) {
+                            let text = family_of(self.m, t) == Some(Family::Text);
+                            // A DATE goes into a text by NLS_DATE_FORMAT, as the database gives it.
+                            if !(matches!(c, 1 | 2 | 96) || *c == 12 && text) {
+                                self.refuse(format!("SELECT INTO of a column of the type {c} of DBMS_SQL (line {}, column {})", t.at.line, t.at.column));
+                                return;
+                            }
+                        }
+                    }
+                    break;
+                }
+                Ok(Checked::Error { code, message, offset }) => {
+                    let at = offsets.iter().enumerate().filter(|(_, o)| o.is_some_and(|o| o <= offset)).map(|(i, _)| i).last().unwrap_or(0);
+                    // A name of PL/SQL which is no column: ORA-00904, or ORA-00984 where no column
+                    // may be, as in VALUES (measured).
+                    if (code == 904 || code == 984) && !as_binds.iter().any(|b| b.start == at) {
+                        if let Some(c) = candidates.iter().find(|c| c.start == at) {
+                            as_binds.push(c.clone());
+                            continue;
+                        }
+                    }
+                    // Others Oracle tells at another place than DBMS_SQL, and with another
+                    // message (measured: ORA-00942 two columns after the name of the table,
+                    // without the name), which no page explains.
+                    if code != 904 {
+                        self.refuse(format!(
+                            "ORA-{code:05} of a statement of SQL when the block is compiled (line {}, column {}), which Oracle Database Free 23.26.4 tells at another place and with another message than DBMS_SQL (measured), and which no page explains",
+                            statement.line, statement.column
+                        ));
+                        return;
+                    }
+                    let line = message.lines().next().unwrap_or_default();
+                    self.errors.push(Compiled { at: q.tokens[at].at, pls: 0, message: format!("PL/SQL: {line}"), then: ignored });
+                    return;
+                }
+            }
+        }
+        for c in &as_binds {
+            let p = self.m.find(&c.name).expect("it is a candidate");
+            if !matches!(self.m.variable(p).data_type.family(), Family::Number | Family::Text) {
+                self.refuse(format!("a variable of this type in a statement of SQL (line {}, column {})", c.name[0].at.line, c.name[0].at.column));
+                return;
+            }
+        }
+        let (text, _, slots) = sql_text(q, &as_binds, true);
+        let (written, _, _) = sql_text(q, &[], false);
+        self.m.resolved.insert(statement, Resolved { text, written, slots });
     }
 
     fn sequence(&mut self, statements: &'a [Statement]) {
@@ -1168,6 +1426,7 @@ impl<'a> Checker<'_, '_, 'a> {
     fn statement(&mut self, s: &'a Statement) {
         match &s.kind {
             StatementKind::Null => {}
+            StatementKind::Sql(q) => self.sql(q, s.at),
             StatementKind::Method(target) => match self.m.designate(target) {
                 Some(d) => {
                     self.method_statement(d, s.at);
@@ -1843,6 +2102,16 @@ impl Machine<'_> {
             },
             ExprKind::Call { name, arguments } if sql_function(self, name).is_some() => self.sqlerrm_of(&arguments[0])?,
             ExprKind::Bind(b) => self.variable(self.bind(b)).value.clone(),
+            // Before the first statement of SQL, NULL but ISOPEN, which is FALSE, as the implicit
+            // cursor is closed after each statement (LR 23, 7.2.1; measured).
+            ExprKind::SqlAttribute(a) => match (a.text.as_str(), self.rowcount) {
+                ("ISOPEN", _) => Value::Boolean(false),
+                (_, None) => Value::Null,
+                ("ROWCOUNT", Some(n)) => Value::Number(Number::parse(&n.to_string()).expect("a count is a number")),
+                ("FOUND", Some(n)) => Value::Boolean(n > 0),
+                ("NOTFOUND", Some(n)) => Value::Boolean(n == 0),
+                _ => return Err(not_yet("this attribute of SQL")),
+            },
             ExprKind::IsNull { value, not } => Value::Boolean(self.value(value)?.is_null_like() != *not),
             ExprKind::Unary(Unary::Plus, v) => match self.value(v)? {
                 v @ (Value::Integer(..) | Value::Number(_)) => v,
@@ -2250,6 +2519,75 @@ impl Machine<'_> {
         Ok(r)
     }
 
+    /// A statement of SQL, which the database executes, with the values of its bind variables
+    /// (LR 23, 7.1). SELECT INTO without a row raises NO_DATA_FOUND, and with more than one
+    /// TOO_MANY_ROWS, after the first row went into the targets (measured); SQL%ROWCOUNT is then 0
+    /// and 1 (measured), and that of INSERT, UPDATE, DELETE and MERGE the rows which they
+    /// processed, of COMMIT, ROLLBACK and SAVEPOINT 0 (measured). An error of the database raises
+    /// its exception, after which SQL%ROWCOUNT is 0 (measured: ORA-00001).
+    fn sql(&mut self, q: &SqlStatement, at: Pos) -> Done<()> {
+        let r = self.resolved.get(&at).cloned().ok_or_else(|| not_yet("a statement of SQL which the compilation did not resolve"))?;
+        let mut binds = Vec::new();
+        for slot in &r.slots {
+            let (name, v) = match slot {
+                Slot::Bind(b) => (b.clone(), self.variable(self.bind(b.as_str()))),
+                Slot::Variable(n) => {
+                    let p = self.find(n.as_slice()).ok_or_else(|| not_yet("a name of a statement of SQL which is no variable"))?;
+                    (n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), self.variable(p))
+                }
+            };
+            let kind = if v.data_type.family() == Family::Number { BindKind::Number } else { BindKind::Text };
+            let value = match &v.value {
+                Value::Null => None,
+                Value::Number(n) => Some(n.client_text()),
+                Value::Integer(i, _) => Some(i.to_string()),
+                Value::Text(t) | Value::Char(t) => Some(t.clone()),
+                _ => return Err(not_yet("a value of this type in a statement of SQL")),
+            };
+            binds.push((name, Bind { value, kind }));
+        }
+        let call = SqlCall { text: &r.text, written: &r.written, binds: &binds, query: q.kind == SqlKind::Select };
+        let done = match self.sql.execute(&call) {
+            Ok(done) => done,
+            Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
+            Err(Failed::Database { code, message }) => {
+                self.rowcount = Some(0);
+                return Err(Stop::Raised(Raised::new(code, message)));
+            }
+        };
+        match q.kind {
+            SqlKind::Select => {
+                let Some(row) = done.rows.first() else {
+                    self.rowcount = Some(0);
+                    return Err(raised(1403, "ORA-01403: no data found", at));
+                };
+                if row.len() != q.targets.len() {
+                    return Err(not_yet("a row whose columns are not one for each target of INTO"));
+                }
+                self.rowcount = Some(1);
+                for (t, b) in q.targets.iter().zip(row) {
+                    let v = match &b.value {
+                        None => Value::Null,
+                        Some(x) if b.kind == BindKind::Number => Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?),
+                        Some(x) => Value::text(x.clone()),
+                    };
+                    let p = self.place(t)?;
+                    let var = self.variable(p);
+                    let v = fitted(v, &var.data_type, var.not_null, at)?;
+                    self.variable_mut(p).value = v;
+                }
+                if done.rows.len() > 1 {
+                    let mut r = Raised::new(1422, message_of(1422).expect("it has its message"));
+                    r.exact = true;
+                    return Err(Stop::Raised(r));
+                }
+            }
+            SqlKind::Commit | SqlKind::Rollback | SqlKind::Savepoint => self.rowcount = Some(0),
+            _ => self.rowcount = Some(done.count),
+        }
+        Ok(())
+    }
+
     /// A block: an exception of its declarations goes to the enclosing block at once (LR 23, ch.
     /// 12, "Propagation of Exceptions Raised in Declarations", Example 12-16), and one of its body
     /// to the first handler which has it, or to the enclosing block.
@@ -2429,6 +2767,7 @@ impl Machine<'_> {
     fn statement_at(&mut self, s: &Statement) -> Done<()> {
         match &s.kind {
             StatementKind::Null => Ok(()),
+            StatementKind::Sql(q) => self.sql(q, s.at),
             StatementKind::Block(b) => self.block(b),
             StatementKind::If { branches, otherwise } => {
                 for (condition, body) in branches {
@@ -2622,9 +2961,18 @@ fn ora_06550(errors: &[Compiled]) -> Failed {
     let mut lines = Vec::new();
     for e in errors {
         lines.push(format!("ORA-06550: line {}, column {}:", e.at.line, e.at.column));
-        lines.push(format!("PLS-{:05}: {}", e.pls, e.message));
+        // An error of SQL is its own line: "PL/SQL: ORA-00904: ..." (measured).
+        if e.pls == 0 {
+            lines.push(e.message.clone());
+        } else {
+            lines.push(format!("PLS-{:05}: {}", e.pls, e.message));
+        }
         match e.then {
             Then::Nothing => {}
+            Then::SqlIgnored(at) => {
+                lines.push(format!("ORA-06550: line {}, column {}:", at.line, at.column));
+                lines.push("PL/SQL: SQL Statement ignored".into());
+            }
             Then::StatementIgnored(at) => {
                 lines.push(format!("ORA-06550: line {}, column {}:", at.line, at.column));
                 lines.push("PL/SQL: Statement ignored".into());
@@ -2696,12 +3044,27 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
     }
     let mut vars = Vec::new();
     for (name, b) in names.iter().zip(binds.iter()) {
-        let (data_type, value) = if b.number {
+        let (data_type, value) = if b.kind == BindKind::Number {
             let value = match &b.value {
                 None => Value::Null,
                 Some(t) => Value::Number(Number::parse(t.trim()).ok_or_else(|| Failed::Refused(format!("the value {t} of the bind variable :{name} is no NUMBER")))?),
             };
             (Type::Number { precision: None, scale: None }, value)
+        } else if b.kind == BindKind::Date {
+            // As `YYYY-MM-DD HH:MI:SS`, which Bind has.
+            let value = match &b.value {
+                None => Value::Null,
+                Some(t) => Value::Date(crate::datetime::timestamp_literal(t).ok_or_else(|| Failed::Refused(format!("the value {t} of the bind variable :{name} is no DATE")))?),
+            };
+            (Type::Date, value)
+        } else if b.kind == BindKind::Boolean {
+            let value = match b.value.as_deref() {
+                None => Value::Null,
+                Some("TRUE") => Value::Boolean(true),
+                Some("FALSE") => Value::Boolean(false),
+                Some(t) => return Err(Failed::Refused(format!("the value {t} of the bind variable :{name} is no BOOLEAN"))),
+            };
+            (Type::Boolean, value)
         } else {
             // A text bind variable is a VARCHAR2 of 32764 bytes, as the database path binds it: 8191
             // characters of up to 4 bytes (measured: 8192 are a LONG for PL/SQL, see
@@ -2712,7 +3075,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
         vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false, at: Pos::default() });
     }
     let bind_names = names.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
-    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), next_type: 0 };
+    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), resolved: HashMap::new(), rowcount: None, next_type: 0 };
     let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None };
     c.block(&block, None);
     if let Some(why) = c.refused {
@@ -2725,9 +3088,15 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
         Ok(()) => {}
         Err(Stop::Refused(why)) => return Err(Failed::Refused(why)),
         Err(Stop::Raised(r)) => {
+            // TOO_MANY_ROWS of a SELECT INTO which no handler took: its message with "(1)", the
+            // rows which it wanted, and no ORA-06512 line (measured, as of RAISE TOO_MANY_ROWS).
+            if r.exact && r.cause.is_none() && r.lines.len() == 1 {
+                return Err(Failed::Database { code: 1422, message: "ORA-01422: exact fetch returned more than the requested number of rows (1)".into() });
+            }
             let mut e = Some(&r);
             while let Some(x) = e {
-                if INSERTED.contains(&x.code) {
+                // One of the database has its inserts, which it gives as they are.
+                if INSERTED.contains(&x.code) && message_of(x.code).as_ref() == Some(&x.message) {
                     return Err(Failed::Refused(format!(
                         "not supported yet in PL/SQL: ORA-{:05} raised by RAISE and handled by no handler, which Oracle Database Free 23.26.4 gives with other inserts and no ORA-06512 line (measured), and which no page explains",
                         x.code
@@ -2748,7 +3117,15 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
             Value::Integer(i, _) => Some(i.to_string()),
             Value::Char(c) => Some(c.clone()),
             Value::Text(t) => Some(t.clone()),
+            // A bind of a BOOLEAN or a DATE gives back its own type, as the database gives it.
+            Value::Boolean(t) if b.kind == BindKind::Boolean => Some(if *t { "TRUE" } else { "FALSE" }.to_string()),
             Value::Boolean(_) => return Err(Failed::Refused("a BOOLEAN in a bind variable".into())),
+            Value::Date(d) if b.kind == BindKind::Date => {
+                let (y, mo, day) = d.ymd();
+                let (h, mi, s, _) = d.hmsn();
+                let sign = if y < 0 { "-" } else { "" };
+                Some(format!("{sign}{:04}-{mo:02}-{day:02} {h:02}:{mi:02}:{s:02}", y.abs()))
+            }
             Value::Date(d) => Some(convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &Nls::default()).map_err(|l| match l {
                 convert::Lost::NotYet(w) => Failed::Refused(format!("not supported yet in PL/SQL: {w}")),
                 _ => Failed::Refused("a date into a bind variable".into()),

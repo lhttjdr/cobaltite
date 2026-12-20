@@ -3,6 +3,7 @@
 
 mod analyze;
 mod compile;
+mod coverage;
 mod detect;
 mod index_cache;
 mod java;
@@ -297,6 +298,10 @@ Options for run and sql:
   --debugging                      For run: the switch for USE FOR DEBUGGING is
                                    on, as with COB_SET_DEBUG=1 for GnuCOBOL and
                                    the run-time option DEBUG for IBM.
+  --coverage[=<file>]              For run: count which statements, procedures
+                                   and branches are executed, and add the counts
+                                   to the file (cobaltite-coverage.json if not
+                                   given), as the agent of JaCoCo does.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables. For detect: everything which
@@ -357,6 +362,8 @@ struct Options {
     started: Option<cobaltite_mcs::Started>,
     /// The switch for USE FOR DEBUGGING.
     debugging: bool,
+    /// For run: where the counts of coverage go, with --coverage.
+    coverage: Option<PathBuf>,
     /// Print all statements, or all that was found.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -411,6 +418,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         mcs: None,
         started: None,
         debugging: false,
+        coverage: None,
         all: false,
         project: None,
         index: None,
@@ -544,6 +552,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             }
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--debugging" => o.debugging = true,
+            "--coverage" => o.coverage = Some(PathBuf::from(coverage::COVERAGE_FILE)),
+            c if c.starts_with("--coverage=") => o.coverage = Some(PathBuf::from(&c["--coverage=".len()..])),
             "--all" => o.all = true,
             "--json" => o.json = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
