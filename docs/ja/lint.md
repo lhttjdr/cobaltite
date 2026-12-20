@@ -156,10 +156,27 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 
 ## 実装の場所
 
-- **crate：** `crates/cobaltite-lint`。ルールごとに一つのモジュールで、ID、既定値、根拠、見つける関数を持ちます。`cobaltite-semantics` のモデル（`Program`、その制御フローとデータフロー、構文木）をたどります。
+- **crate：** `crates/cobaltite-lint`。ルールの各グループは `src/rules/` に自分のファイルを持ち（「ルールの書き方」を参照）、ID、既定値、根拠、見つける関数を持ちます。`cobaltite-semantics` のモデル（`Program`、その制御フローとデータフロー、構文木）をたどります。
 - **設定：** `cobaltite-project` の `Config` の `[lint]` フィールド。
 - **コマンド：** `apps/cobaltite-cli` の `check` と並ぶ `lint`。
 - **後で：** 言語サーバーが結果を表示し、ルール ID を診断のコードにします。
+
+## ルールの書き方
+
+各ルールは `crates/cobaltite-lint/src/rules/` の所属グループのファイルに置きます。1 人 1 ファイルです：
+
+- `flow.rs`、`scope.rs`、`sql.rs`、`data.rs`、`size.rs`、`style.rs`、`copy.rs` は各グループのルール、`meta.rs` は linter 自身についてのルールの ID、`mod.rs` は各グループの関数を順に呼びます。新しいグループは新しいファイルで、`rules/mod.rs` に `pub mod <group>;` を加えます。
+- `crates/cobaltite-lint/src/lib.rs` の `RULES` 表と `RuleOption` が登録表です。編集するのは linter の担当者だけです（`rules/mod.rs` も）：新ルールはここに ID、既定の重大度、`what`、`basis`、オプションを登録します。
+- ルールは `(ID, node, text)` を返します。node が結果の位置で、その最初のトークンの行と桁が出力の位置です。重大度、`off`、抑止コメント、`--rule` は `lib.rs` の `finding()` が扱うので、ルール自身は見ません。モデルのルールは `check` の注意と同じく、欠けのあるプログラム（`flow.complete`、`gaps`）を飛ばします。
+
+同じ変更で次も書きます：
+
+- **ID：** グループのファイルに `pub const X: &str = "lint.<group>.<name>";` を宣言し（小文字、名前に `-`、グループはファイル名）、`rules/mod.rs` で再公開します。一度付けた ID は変えず、再利用しません。
+- **根拠：** マニュアルのページ（`HRLHLHPDF…`、`HRCDRHCDIR…`、`GUID-…` などの ID とその内容）、標準（ANSI X3.23-1985 付録 C など）、「実測」とその方法、または「スタイル」と数語の理由。ベンダーのコンパイラーとは比較しません（GnuCOBOL はどの `-std` でも可）。文書やルールで引用したページは `cargo test -p cobaltite-rules --test manual_pages` が調べるので、テストにその ID を書きます。
+- **オプション：** オプションを持つルールは `RULES` に `RuleOption`（名前、説明、既定値、最小値）として書き、`settings.int`/`settings.ints` で読み、既定値と拒否される値をテストします。
+- **文書、同じコミットで：** `docs/lint.md`、`docs/zh/lint.md`、`docs/ja/lint.md` の[ルール](#ルール)の表に行を加えます：`| `ID` | 既定 | 内容 | 根拠 |`。`the_docs_have_the_rules` が既定値を `RULES` と比べ、`every_remark_has_a_rule` が ID の形と一意性を調べます。[設定](#設定) にオプションを書きます。
+- **テスト：** `crates/cobaltite-lint/tests/<group>.rs` で `mod common; use common::*;` を使います（`lint`、`lint_with`、`lint_options`、`lint_in` は行、ID、重大度を返します）。見つけるもの、見つけないもの、コメントで消えることをテストし、テストのコメントに根拠を書きます。CLI の通しのテスト（`--project`、`--rule`、`--json`）は新しいファイル `apps/cobaltite-cli/tests/lint_<group>.rs` に置きます：`--json` では `id` がルール、`kind` が `"lint"`、位置は `check --json` と同じです。
+- **コミットの前に：** まず `main` を合流し、小さな単位で頻繁に。`cargo check --tests` に警告がないこと、`cobaltite-lint` と `cobaltite-cli` のテストを通すこと、sha を報告すること。
 
 ## 手順
 

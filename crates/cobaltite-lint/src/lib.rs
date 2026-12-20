@@ -14,7 +14,7 @@ use cobaltite_semantics::{remarks, Model};
 mod rules;
 mod suppress;
 
-pub use rules::{ALTER, COPY_REPLACING_CLASH, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, SELECT_STAR, UNCHECKED, UNREFERENCED};
+pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, SELECT_STAR, UNCHECKED, UNREFERENCED, UNUSED_ALLOW};
 pub use suppress::Suppressions;
 
 /// How much a finding of a rule matters.
@@ -107,11 +107,6 @@ pub struct Rule {
     /// The options it takes, none if it takes none.
     pub options: &'static [RuleOption],
 }
-
-/// A suppression comment which turns off nothing.
-pub const UNUSED_ALLOW: &str = "lint.meta.unused-allow";
-/// A suppression comment which names no rule, or is not one of the forms.
-pub const BAD_ALLOW: &str = "lint.meta.bad-allow";
 
 const CHECK: &str = "the analysis of check";
 

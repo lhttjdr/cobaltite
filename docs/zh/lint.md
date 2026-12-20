@@ -156,10 +156,27 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 
 ## 实现位置
 
-- **crate：** `crates/cobaltite-lint`。每条规则一个模块，带 ID、默认值、依据和查找函数。它遍历 `cobaltite-semantics` 的模型：`Program`、其控制流和数据流，以及语法树。
+- **crate：** `crates/cobaltite-lint`。每组规则在 `src/rules/` 下有自己的文件（见[编写规则](#编写规则)），带 ID、默认值、依据和查找函数。它们遍历 `cobaltite-semantics` 的模型：`Program`、其控制流和数据流，以及语法树。
 - **设置：** `cobaltite-project` 的 `Config` 中的 `[lint]` 字段。
 - **命令：** `apps/cobaltite-cli` 中与 `check` 并列的 `lint`。
 - **以后：** 语言服务器显示结果，规则 ID 作为诊断的 code。
+
+## 编写规则
+
+每条规则放在 `crates/cobaltite-lint/src/rules/` 下所属组的文件里，一人一个文件：
+
+- `flow.rs`、`scope.rs`、`sql.rs`、`data.rs`、`size.rs`、`style.rs`、`copy.rs` 是各组的规则；`meta.rs` 放关于 linter 自身的规则的 ID；`mod.rs` 按顺序调用各组函数。新组是新文件，并在 `rules/mod.rs` 中加 `pub mod <组>;`。
+- `crates/cobaltite-lint/src/lib.rs` 中的 `RULES` 表和 `RuleOption` 是注册表。只有 linter 负责人改它和 `rules/mod.rs`：新规则在这里登记 ID、默认严重度、`what`、`basis` 和选项。
+- 规则返回 `(ID, node, text)`：node 是结果所在，其第一个 token 的行和列就是输出的位置。严重度、`off`、抑制注释和 `--rule` 由 `lib.rs` 的 `finding()` 统一处理，规则本身不看它们。基于模型的规则和 `check` 的 remark 一样，跳过有缺口的程序（`flow.complete`、`gaps`）。
+
+同一次提交里还要写：
+
+- **ID：** 在组文件中声明 `pub const X: &str = "lint.<组>.<名>";`（小写，名字中用 `-`，组就是文件名），并在 `rules/mod.rs` 中导出。ID 一经给出不改、不复用。
+- **依据：** 手册页（写明页 ID，如 `HRLHLHPDF…`、`HRCDRHCDIR…` 或 `GUID-…`）及其内容；标准（如 ANSI X3.23-1985 附录 C）；"实测"并写明方法；或"风格"并用几句话说明理由。不与厂商编译器比较（GnuCOBOL 任意 `-std` 都可以）。文档或规则中引用的手册页由 `cargo test -p cobaltite-rules --test manual_pages` 检查，需要测试中写出该页 ID。
+- **选项：** 有选项的规则在 `RULES` 中以 `RuleOption`（名字、说明、默认值、最小值）列出，用 `settings.int`/`settings.ints` 读取，测试覆盖默认值和被拒绝的情况。
+- **文档，同一次提交：** 在 `docs/lint.md`、`docs/zh/lint.md`、`docs/ja/lint.md` 的[规则](#规则)表中加一行：`| `ID` | 默认 | 内容 | 依据 |`。`the_docs_have_the_rules` 比对默认值与 `RULES`；`every_remark_has_a_rule` 检查 ID 的格式和唯一性。在[设置](#设置)中提到选项。
+- **测试：** `crates/cobaltite-lint/tests/<组>.rs`，用 `mod common; use common::*;`（`lint`、`lint_with`、`lint_options`、`lint_in` 返回行号、ID 和严重度）。测试要找到的、不应找到的，以及注释关闭规则；测试注释中写出依据。CLI 的端到端测试（`--project`、`--rule`、`--json`）放在新文件 `apps/cobaltite-cli/tests/lint_<组>.rs`：`--json` 的结果 `id` 是规则，`kind` 为 `"lint"`，位置与 `check --json` 相同。
+- **提交前：** 先合 `main`，少量多次；`cargo check --tests` 无警告；跑 `cobaltite-lint` 和 `cobaltite-cli` 的测试；报告 sha。
 
 ## 步骤
 
