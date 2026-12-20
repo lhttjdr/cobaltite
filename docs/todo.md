@@ -528,7 +528,27 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
   and the rest 3.7 MB.
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
-  ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
+  ChoiceTable::next 2.5%, malloc and free about 3%.
+  2026-12-21, with callgrind on `parse_speed time` of 10,000 lines (36 G instructions for its ten parses;
+  27.9 M allocations, 16% of the instructions in malloc and free; Parse::matches 3.4%, accepts 1.9%,
+  holding_push 1.6%, holding_pop 1.3%, push_frame 1.3%, rewind 1.2%, bookmark 1.0%, peek 0.9%, look_ahead 0.9%,
+  is_keyword_in_scope 1.1% with SipHash, Data::drop 1.6%, Items::unshift 1.3%). Before and after, the
+  shortest of five runs of `parse_speed time` for the programs it generates (Micro Focus, fixed format):
+  1000 lines 0.048 s -> 0.046 s, 8000 0.392 -> 0.373, 15000 0.792 -> 0.703, 30000 1.605 -> 1.435 (-4% to
+  -11%); 1000 programs of the corpus with `check --jobs 128`: 6.8 s. What was done:
+  - the keywords in a scope (`is_keyword_in_scope`) and the sets of `Names` were `HashSet`s with SipHash:
+    `FastSet` now (3.6 M lookups of a word in the 10,000-line parse); the `visiting` sets of the grammar
+    checks too;
+  - `can_match_empty_inputs` was computed again at each of its 9,500 calls, 3.3 M recursive calls while the
+    scopes were read: kept per node in `StartsCache`;
+  - `comparable_eq` compares ASCII with `eq_ignore_ascii_case`; `comparable_cow` is used by `skip_other`, so a
+    literal in capitals takes no `String`; `Dispatched` tables and `keyword_memo` are `FastMap`;
+  - `holding_push` cloned the token for the balancers even when there are none; `Token::has_tag` checks the
+    island alone; `balance_number` compares the numbers without building the iterators.
+  Tried and dropped: `Delayed` as two markers in place and more in an `Rc` (not a list of `Rc` nodes):
+  slower (0.055 s against 0.048 s), as each bookmark copies it. What is left there: an allocation for each
+  start marker which waits (326,000 for 10,000 lines), one for each frame of `accepts` (`Rc<Frame>`, 236,000,
+  since `Around` holds the stack), and the tokens made for each parse.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java

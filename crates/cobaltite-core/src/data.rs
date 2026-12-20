@@ -479,7 +479,7 @@ impl Token {
 
     pub fn tags(&self) -> Tags {
         match self.island.get() {
-            Some(tag) => self.tags.union(Tags::of(&[tag])),
+            Some(tag) => Tags(self.tags.0 | tag.bit()),
             None => self.tags,
         }
     }
@@ -493,7 +493,7 @@ impl Token {
     }
 
     pub fn has_tag(&self, tag: Tag) -> bool {
-        self.tags().contains(tag)
+        self.tags.contains(tag) || self.island.get() == Some(tag)
     }
 
     pub fn has_tags(&self, tags: &[Tag]) -> bool {
