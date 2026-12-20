@@ -1,5 +1,43 @@
 # To do
 
+## Formatter validation (2026-12-20)
+
+Found by formatting non-NIST code; results in [formatter.md](formatter.md), "Validation on MF and
+Pro*COBOL code".
+
+- Parser gaps in Pro*COBOL SQL: these samples of `apps/cobaltite-cli/tests/oracle` are refused as not
+  understood: `at.cbl` (`SET NLS_DATE_FORMAT = 'YYYY'`), `commit.cbl` (`FORCE '1.2.3'`),
+  `datetime.cbl` (`VALUES (DATE ..., TIMESTAMP ...)`), `loop.cbl` (`CBL_SEQ`), `rowid.cbl`
+  (`ORGANIZATION INDEX`), `subquery.cbl` (`WITH READ ONLY`, `DIMENSION BY ... MEASURES ... RULES`),
+  `vardate.cbl` (`B` at 57:56 and 60:60).
+- A copybook whose paragraph name is a placeholder (`:TAG:-SQL-ERROR-00.`, as the `ERRnn.cpy` which
+  `write-corpus` writes) does not parse alone; `format` refuses it as not parsed.
+
+## AI loop rehearsal (2026-12-20)
+
+Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). Fixed
+here, no longer open: the COPY chain of lowering errors in a copybook (cobaltite-ir), the ArcadeDB
+local import setting of tools/arcadedb.sh, lint.sql.unchecked in the sample.
+
+- (owner: 8a analyze) Copybook vertices and COPY edges are in docs/graph-export.md but not in the
+  graph: `SELECT expand(out('COPIES')) FROM Program` is empty and no Copybook vertex exists, while
+  the doc lists both. Emit them, or take them out of the doc.
+- (owner: 8a analyze) The edges of files and tables are labelled `READs` and `WRITEs`; the doc
+  and the other labels say `READS` and `WRITES`. Make code and doc agree.
+- (owner: 8a analyze) A CALL of a built-in routine (MFU_ASSERT_FAIL_Z of mfunit.cpy) makes a
+  Program vertex with no `source` and `analysed: false`; the sample has 25 Program vertices for 24
+  programs, and `SELECT id FROM Program WHERE source IS NULL` finds it. Mark built-ins another
+  way, or say in the doc what they are.
+- (owner: 8a analyze) `analyze --base`: a program added to or deleted from a source folder
+  recomputes every unit of that folder which copies a copybook (8 of 24 in add-program and
+  delete-program), because the key hashes the listing of the folders a unit looks in for
+  copybooks, with every file of the folder. Only copybooks (.cpy and the like) can shadow a
+  copybook; limiting the listing to them would recompute only the units which changed.
+- (owner: 8f formatter) `cobaltite format --project .` is refused (exit 2: --project is only for
+  check, lint, run, ir, sql, java, compile, export, find and analyze), though format reads the
+  dialect, format and encoding of the files; a project with sql oracle or Shift_JIS needs the
+  project's settings. `--dialect MF --format fixed` is a workaround for the first two only.
+
 ## Find dynamic SQL by executing the program
 
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
@@ -152,8 +190,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
-    `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
-    `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
+    with a descriptor or an SQLDA, `FOR`, `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and
+    the raws (refused now). `CREATE PACKAGE BODY` is taken by the grammar now (input.md;
+    tests/oracle/packagebody).
     Locators of LOBs which `SELECT INTO`, `FETCH` and `RETURNING ... INTO` get, the statements of LOBs on
     them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and
     `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob), and a BFILE which `LOB FILE SET`
@@ -456,6 +495,9 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
 
 - Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.1 GB with 128 threads).
   Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
+- The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
+  programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
+  ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java

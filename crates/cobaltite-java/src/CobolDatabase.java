@@ -128,6 +128,20 @@ final class CobolDatabase {
     record Returned(long count, List<List<String>> rows) {
     }
 
+    /**
+     * `Returning`: what RETURNING ... INTO gets: "Number", "Text", or a locator of a LOB by its type ("Blob", "Clob", "Nclob" or
+     * "Bfile"). Java refuses a locator with a database (the handles of LOBs), but the log of the database names it as Rust does.
+     */
+    record Returning(String kind) {
+        boolean isNumber() {
+            return kind.equals("Number");
+        }
+
+        boolean isText() {
+            return kind.equals("Text");
+        }
+    }
+
     /** `Database` */
     interface Database {
         void at(String connection);
@@ -141,7 +155,7 @@ final class CobolDatabase {
         /** The rows which it processed, and the error which stopped it, null if none. */
         Many executeMany(String text, List<List<Bind>> rows);
 
-        Returned returning(String text, List<Bind> binds, List<Boolean> into) throws Failed;
+        Returned returning(String text, List<Bind> binds, List<Returning> into) throws Failed;
 
         void open(String cursor, String text, List<Bind> binds, boolean scrollable) throws Failed;
 
@@ -200,7 +214,7 @@ final class CobolDatabase {
 
     /** `bound`: the text of a statement for the database, and the names of the host variables of its bind variables. */
     static CobolDescription.Pair<String, List<String>> bound(String text) {
-        boolean block = CobolSql.isPlsqlBlock(text);
+        boolean block = CobolSql.isPlsqlBlock(text) || isCreatePackage(text);
         int[] chars = text.codePoints().toArray();
         StringBuilder out = new StringBuilder(text.length());
         int i = 0;
@@ -350,6 +364,26 @@ final class CobolDatabase {
     }
 
     /** `is_word` */
+    /**
+     * `is_create_package`: `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`, which Pro*COBOL embeds as
+     * PL/SQL (Pro*COBOL Programmer's Guide 23, 6.8.1, 6-16): bound by name, and its text gets the semicolon which the grammar
+     * leaves outside the statement.
+     */
+    static boolean isCreatePackage(String text) {
+        List<String> w = CobolDescription.words(text);
+        if (w.isEmpty() || !w.get(0).equals("CREATE")) {
+            return false;
+        }
+        int i = 1;
+        if (w.size() > i + 1 && w.get(i).equals("OR") && w.get(i + 1).equals("REPLACE")) {
+            i += 2;
+        }
+        if (w.size() > i && (w.get(i).equals("EDITIONABLE") || w.get(i).equals("NONEDITIONABLE"))) {
+            i += 1;
+        }
+        return w.size() > i && w.get(i).equals("PACKAGE");
+    }
+
     private static boolean isWord(int[] chars, int i, String word) {
         int n = word.length();
         if (i > 0 && wordChar(chars[i - 1]) || chars.length < i + n) {
@@ -894,17 +928,21 @@ final class CobolDatabase {
         }
 
         @Override
-        public Returned returning(String text, List<Bind> binds, List<Boolean> into) throws Failed {
+        public Returned returning(String text, List<Bind> binds, List<Returning> into) throws Failed {
             Connection c = connection();
             try (PreparedStatement statement = c.prepareStatement(text)) {
                 for (int i = 0; i < binds.size(); i++) {
                     bind(statement, i + 1, binds.get(i));
                 }
                 for (int j = 0; j < into.size(); j++) {
-                    if (into.get(j)) {
+                    Returning r = into.get(j);
+                    if (r.isNumber()) {
                         oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class}, binds.size() + j + 1, Types.NUMERIC);
-                    } else {
+                    } else if (r.isText()) {
                         oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, binds.size() + j + 1, Types.VARCHAR, 32767);
+                    } else {
+                        throw Failed.refused("not supported in Java: RETURNING ... INTO a locator of the LOB type " + r.kind()
+                                + ", which the JDBC driver would give as a LOB handle");
                     }
                 }
                 long count = statement.executeLargeUpdate();
@@ -913,7 +951,8 @@ final class CobolDatabase {
                     while (returned.next()) {
                         List<String> row = new ArrayList<>();
                         for (int j = 0; j < into.size(); j++) {
-                            row.add(into.get(j) ? numberText(returned.getBigDecimal(j + 1)) : returned.getString(j + 1));
+                            Returning r = into.get(j);
+                            row.add(r.isNumber() ? numberText(returned.getBigDecimal(j + 1)) : returned.getString(j + 1));
                         }
                         rows.add(row);
                     }
@@ -1511,8 +1550,13 @@ final class CobolDatabase {
         }
 
         @Override
-        public Returned returning(String text, List<Bind> binds, List<Boolean> into) throws Failed {
-            log("returning", text, binds(binds), new ArrayList<Object>(into));
+        public Returned returning(String text, List<Bind> binds, List<Returning> into) throws Failed {
+            // As Rust's Logged: a NUMBER as true, a text as false, a locator of a LOB by its type name.
+            List<Object> kinds = new ArrayList<>();
+            for (Returning r : into) {
+                kinds.add(r.isNumber() ? Boolean.TRUE : r.isText() ? Boolean.FALSE : r.kind());
+            }
+            log("returning", text, binds(binds), kinds);
             return inner.returning(text, binds, into);
         }
 

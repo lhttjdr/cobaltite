@@ -408,3 +408,36 @@ PROCEDURE DIVISION.
     });
     assert_eq!(document["sql"], sql);
 }
+
+/// A lowering error (run.program.not-executable) in a copybook has the COPY chain too, as the
+/// errors of the statements and of check do (docs/json.md, Positions).
+#[test]
+fn a_lowering_error_in_a_copybook() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           COPY BROKEN.
+       PROCEDURE DIVISION.
+           DISPLAY WS-A.
+           STOP RUN.
+";
+    let broken = "           01 WS-REC.
+              05 WS-A PIC X.
+              05 WS-B PIC 9(3
+              05 WS-C PIC X.
+";
+    let f = Folder::new("lower-copy", &[("M.cbl", program), ("BROKEN.cpy", broken)]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "--preprocess", "-I", ".", "M.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+    assert_eq!((&document["end"], &document["exit"]), (&json!("not-run"), &json!(1)));
+    let d = document["diagnostics"].as_array().unwrap();
+    assert!(d.iter().all(|x| x["id"] == ids::RUN_NOT_EXECUTABLE), "{document}");
+    let in_copy: Vec<&Value> = d.iter().filter(|x| x["position"]["file"] == "BROKEN.cpy").collect();
+    assert_eq!(in_copy.len(), 2, "{document}");
+    for x in &in_copy {
+        assert_eq!(x["position"]["copy"], json!([{ "file": "M.cbl", "line": 5, "column": 12 }]), "{document}");
+    }
+    let not_understood = in_copy.iter().find(|x| x["text"].as_str().is_some_and(|t| t.starts_with("not understood"))).unwrap_or_else(|| panic!("{document}"));
+    assert_eq!((&not_understood["position"]["line"], &not_understood["position"]["column"]), (&json!(4), &json!(15)), "{document}");
+}

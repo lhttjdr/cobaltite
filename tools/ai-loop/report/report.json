@@ -1,0 +1,3070 @@
+{
+  "version": 1,
+  "date": "2026-12-20 14:28:38",
+  "binary": "/home/ubuntu/standard-85/w/ai-loop/target/debug/cobaltite",
+  "machine": "ip-172-31-37-18",
+  "project": {
+    "files": 37,
+    "programs": 24,
+    "copybooks": 9,
+    "tests": 3,
+    "sql_programs": 5
+  },
+  "probes": [
+    {
+      "name": "analyze --base",
+      "in_the_build": true
+    },
+    {
+      "name": "format --project .",
+      "exit": 2,
+      "stderr": "--project is only for check, lint, run, ir, sql, java, compile, export, find and analyze."
+    },
+    {
+      "name": "test with another suite among the other sources",
+      "exit": 42,
+      "stderr": "not supported: MFUT_MoneyText in TESTFMT, which is not the first program, the test suite; no page tells whether the runner looks in other programs"
+    }
+  ],
+  "phases": [
+    {
+      "name": "initial",
+      "change": "the project as gen.py writes it",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "secs": 1.926,
+          "json": true,
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "lint": {
+          "exit": 0,
+          "secs": 2.029,
+          "json": true,
+          "command": "lint",
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "format": {
+          "check_exit": 1,
+          "check_secs": 0.762,
+          "check_stderr": "24 files, 24 would be changed, 0 not formatted",
+          "would_change": 24,
+          "not_formatted": 0,
+          "format_exit": 0,
+          "format_secs": 0.746,
+          "format_stderr": "24 files, 24 changed, 0 not formatted",
+          "changed": 24,
+          "idempotent_exit": 0
+        },
+        "run": {
+          "exit": 0,
+          "secs": 0.772,
+          "json": true,
+          "end": "returned",
+          "return_code": 0,
+          "output_len": 204,
+          "output_sha256": "d60c2ec49027f31a",
+          "issues": [],
+          "sql": {
+            "executed": 51,
+            "codes": [
+              {
+                "count": 46,
+                "sqlcode": 0,
+                "sqlstate": null
+              },
+              {
+                "count": 5,
+                "sqlcode": 1403,
+                "sqlstate": null
+              }
+            ],
+            "last_error": null
+          },
+          "diagnostics": {
+            "total": 1,
+            "severity": {
+              "info": 1
+            },
+            "ids": {
+              "run.rules.assumed": 1
+            },
+            "positions_ok": 0,
+            "without_position": 1,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          },
+          "coverage_file": true,
+          "coverage": {
+            "programs": 24,
+            "statements": 382,
+            "branches": 96,
+            "decisions": 54,
+            "procedures": 11,
+            "positions_ok": 543,
+            "positions_total": 543,
+            "copybook_positions": 6,
+            "copybook_with_chain": 6,
+            "issues": []
+          },
+          "reports": {
+            "text": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 2086,
+              "stderr": "",
+              "head": [
+                "File                                            Lines       Branches      Functions",
+                "copy/FOOTER.cpy                              5/5         0/0         1/1    ",
+                "src/batch/ORD001.cbl                        56/56        6/6         2/2    ",
+                "src/batch/ORD002.cbl                        16/26       12/17        0/0    ",
+                "src/batch/ORD003.cbl                         4/4         2/2         0/0    ",
+                "src/batch/ORD004.cbl                         4/4         0/0         0/0    ",
+                "src/batch/ORD005.cbl                        25/29        8/10        2/2    ",
+                "src/batch/ORD006.cbl                         7/7         0/0         0/0    "
+              ]
+            },
+            "lcov": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 7138,
+              "stderr": ""
+            },
+            "jacoco": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 26880,
+              "stderr": ""
+            },
+            "cobertura": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 25284,
+              "stderr": ""
+            }
+          }
+        },
+        "test": [
+          {
+            "suite": "TESTMATH",
+            "exit": 0,
+            "secs": 0.574,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 4,
+              "run": 4
+            },
+            "cases": [
+              {
+                "name": "MFUT_GoldDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_StandardNoDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CaliforniaTax",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_OtherStateTax",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTFMT",
+            "exit": 0,
+            "secs": 0.585,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_MoneyText",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_MessageOfCode",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CheckDigit",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTORD",
+            "exit": 0,
+            "secs": 0.623,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_ValidOrder",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_UnknownState",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_PricedWithPromo",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          }
+        ],
+        "analyze": {
+          "full": {
+            "exit": 0,
+            "secs": 0.665,
+            "vertices": {
+              "Paragraph": 11,
+              "Statement": 382,
+              "Program": 25,
+              "BasicBlock": 157,
+              "DataItem": 448,
+              "FileDescription": 2,
+              "File": 2,
+              "Table": 5,
+              "Column": 13
+            },
+            "edges": {
+              "CONTAINS": 393,
+              "HAS_BLOCK": 157,
+              "FLOWS_TO": 172,
+              "PERFORMS": 5,
+              "DEFINES": 197,
+              "HAS_PART": 253,
+              "REDEFINES": 1,
+              "OVERLAPS": 1,
+              "ASSIGNED_TO": 2,
+              "HAS_RECORD": 2,
+              "USES": 508,
+              "REACHES": 480,
+              "READs": 8,
+              "WRITEs": 10,
+              "CALLS": 30,
+              "PASSES": 164
+            },
+            "lines": 3428,
+            "bad_json": 0,
+            "position_missing": 0,
+            "copybook_vertices": 208,
+            "copybook_with_chain": 208,
+            "dangling_edges": 0,
+            "issues": [],
+            "manifest": {
+              "format": 1,
+              "layer": "base",
+              "base": null,
+              "units": 24
+            },
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD009.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "unit_errors": {},
+            "vertex_after_edge": 0
+          },
+          "incremental": {
+            "base": "none: the first layer is the base"
+          }
+        },
+        "arcadedb": {
+          "queries": [
+            {
+              "name": "number of programs",
+              "sql": "SELECT count(*) AS n FROM Program",
+              "secs": 0.003,
+              "rows": [
+                {
+                  "n": 25
+                }
+              ]
+            },
+            {
+              "name": "programs called by ORD001",
+              "sql": "SELECT id FROM (SELECT expand(out('CALLS')) FROM Statement WHERE unit = 'src/batch/ORD001.cbl') ORDER BY id",
+              "secs": 0.007,
+              "rows": [
+                {
+                  "id": "program:ORD002"
+                },
+                {
+                  "id": "program:ORD003"
+                },
+                {
+                  "id": "program:ORD004"
+                },
+                {
+                  "id": "program:ORD005"
+                },
+                {
+                  "id": "program:ORD006"
+                },
+                {
+                  "id": "program:ORD008"
+                },
+                {
+                  "id": "program:ORD011"
+                },
+                {
+                  "id": "program:SQL001"
+                },
+                {
+                  "id": "program:SQL003"
+                },
+                {
+                  "id": "program:SQL004"
+                },
+                {
+                  "id": "program:SQL005"
+                }
+              ]
+            },
+            {
+              "name": "units which call UTIL002",
+              "sql": "SELECT DISTINCT unit FROM (SELECT expand(in('CALLS')) FROM Program WHERE id = 'program:UTIL002')",
+              "secs": 0.002,
+              "rows": [
+                {
+                  "unit": "src/batch/ORD008.cbl"
+                },
+                {
+                  "unit": "src/tests/TESTMATH.cbl"
+                }
+              ]
+            },
+            {
+              "name": "statements which read CUSTOMER",
+              "sql": "SELECT count(*) AS n FROM (SELECT expand(in('READs')) FROM Table WHERE name = 'CUSTOMER')",
+              "secs": 0.002,
+              "rows": [
+                {
+                  "n": 1
+                }
+              ]
+            },
+            {
+              "name": "copybooks of ORD001",
+              "sql": "SELECT id FROM (SELECT expand(out('COPIES')) FROM Program WHERE id = 'program:ORD001')",
+              "secs": 0.001,
+              "rows": []
+            },
+            {
+              "name": "READ ... AT END blocks of ORD001",
+              "sql": "SELECT count(*) AS n FROM FLOWS_TO WHERE `case` = 'at-end' AND unit = 'src/batch/ORD001.cbl'",
+              "secs": 0.003,
+              "rows": [
+                {
+                  "n": 1
+                }
+              ]
+            },
+            {
+              "name": "statements which use LINE-AMOUNT of ORD003",
+              "sql": "SELECT id FROM (SELECT expand(in('USES')) FROM DataItem WHERE id = 'data:ORD003/ORD-LINES.ORD-LINE.LINE-AMOUNT')",
+              "secs": 0.001,
+              "rows": [
+                {
+                  "id": "statement:ORD003//#2"
+                }
+              ]
+            },
+            {
+              "name": "tables",
+              "sql": "SELECT name FROM Table ORDER BY name",
+              "secs": 0.001,
+              "rows": [
+                {
+                  "name": "AUDIT_LOG"
+                },
+                {
+                  "name": "CUSTOMER"
+                },
+                {
+                  "name": "ORDER_HEADER"
+                },
+                {
+                  "name": "ORDER_LINE"
+                },
+                {
+                  "name": "STOCK"
+                }
+              ]
+            },
+            {
+              "name": "programs without a source",
+              "sql": "SELECT id FROM Program WHERE source IS NULL",
+              "secs": 0.002,
+              "rows": [
+                {
+                  "id": "program:MFU_ASSERT_FAIL_Z"
+                }
+              ]
+            }
+          ],
+          "import": {
+            "exit": 0,
+            "secs": 0.27,
+            "result": "ok"
+          },
+          "schema": {
+            "exit": 0,
+            "secs": 0.837,
+            "statements": 160
+          }
+        }
+      },
+      "secs": 10.643
+    },
+    {
+      "name": "change-program",
+      "change": "src/batch/ORD010.cbl: free freight from 300.00 on (was 250.00)",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "secs": 1.905,
+          "json": true,
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "lint": {
+          "exit": 0,
+          "secs": 1.984,
+          "json": true,
+          "command": "lint",
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "format": {
+          "check_exit": 0,
+          "check_secs": 0.737,
+          "check_stderr": "24 files, 0 would be changed, 0 not formatted",
+          "would_change": 0,
+          "not_formatted": 0,
+          "idempotent_exit": 0
+        },
+        "run": {
+          "exit": 0,
+          "secs": 0.772,
+          "json": true,
+          "end": "returned",
+          "return_code": 0,
+          "output_len": 204,
+          "output_sha256": "d60c2ec49027f31a",
+          "issues": [],
+          "sql": {
+            "executed": 51,
+            "codes": [
+              {
+                "count": 46,
+                "sqlcode": 0,
+                "sqlstate": null
+              },
+              {
+                "count": 5,
+                "sqlcode": 1403,
+                "sqlstate": null
+              }
+            ],
+            "last_error": null
+          },
+          "diagnostics": {
+            "total": 1,
+            "severity": {
+              "info": 1
+            },
+            "ids": {
+              "run.rules.assumed": 1
+            },
+            "positions_ok": 0,
+            "without_position": 1,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          },
+          "coverage_file": true,
+          "coverage": {
+            "programs": 24,
+            "statements": 382,
+            "branches": 96,
+            "decisions": 54,
+            "procedures": 11,
+            "positions_ok": 543,
+            "positions_total": 543,
+            "copybook_positions": 6,
+            "copybook_with_chain": 6,
+            "issues": []
+          },
+          "reports": {
+            "text": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 2086,
+              "stderr": "",
+              "head": [
+                "File                                            Lines       Branches      Functions",
+                "copy/FOOTER.cpy                              5/5         0/0         1/1    ",
+                "src/batch/ORD001.cbl                        56/56        6/6         2/2    ",
+                "src/batch/ORD002.cbl                        16/26       12/17        0/0    ",
+                "src/batch/ORD003.cbl                         4/4         2/2         0/0    ",
+                "src/batch/ORD004.cbl                         4/4         0/0         0/0    ",
+                "src/batch/ORD005.cbl                        25/29        8/10        2/2    ",
+                "src/batch/ORD006.cbl                         7/7         0/0         0/0    "
+              ]
+            },
+            "lcov": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 7138,
+              "stderr": ""
+            },
+            "jacoco": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 26887,
+              "stderr": ""
+            },
+            "cobertura": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 25284,
+              "stderr": ""
+            }
+          }
+        },
+        "test": [
+          {
+            "suite": "TESTMATH",
+            "exit": 0,
+            "secs": 0.574,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 4,
+              "run": 4
+            },
+            "cases": [
+              {
+                "name": "MFUT_GoldDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_StandardNoDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CaliforniaTax",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_OtherStateTax",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTFMT",
+            "exit": 0,
+            "secs": 0.587,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_MoneyText",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_MessageOfCode",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CheckDigit",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTORD",
+            "exit": 0,
+            "secs": 0.618,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_ValidOrder",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_UnknownState",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_PricedWithPromo",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          }
+        ],
+        "analyze": {
+          "full": {
+            "exit": 0,
+            "secs": 0.657,
+            "vertices": {
+              "Paragraph": 11,
+              "Statement": 382,
+              "Program": 25,
+              "BasicBlock": 157,
+              "DataItem": 448,
+              "FileDescription": 2,
+              "File": 2,
+              "Table": 5,
+              "Column": 13
+            },
+            "edges": {
+              "CONTAINS": 393,
+              "HAS_BLOCK": 157,
+              "FLOWS_TO": 172,
+              "PERFORMS": 5,
+              "DEFINES": 197,
+              "HAS_PART": 253,
+              "REDEFINES": 1,
+              "OVERLAPS": 1,
+              "ASSIGNED_TO": 2,
+              "HAS_RECORD": 2,
+              "USES": 508,
+              "REACHES": 480,
+              "READs": 8,
+              "WRITEs": 10,
+              "CALLS": 30,
+              "PASSES": 164
+            },
+            "lines": 3428,
+            "bad_json": 0,
+            "position_missing": 0,
+            "copybook_vertices": 208,
+            "copybook_with_chain": 208,
+            "dangling_edges": 0,
+            "issues": [],
+            "manifest": {
+              "format": 1,
+              "layer": "base",
+              "base": null,
+              "units": 24
+            },
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD009.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "unit_errors": {},
+            "vertex_after_edge": 0
+          },
+          "incremental": {
+            "exit": 0,
+            "secs": 0.604,
+            "base": "analyze-initial",
+            "layer": "upper",
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD009.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "changes": {
+              "added": [],
+              "changed": [
+                "src/batch/ORD010.cbl"
+              ],
+              "removed": []
+            },
+            "files": [
+              "apply.sql",
+              "changes.json",
+              "delete.jsonl",
+              "manifest.json",
+              "units",
+              "upsert.jsonl"
+            ],
+            "written": [
+              "src/batch/ORD010.cbl"
+            ],
+            "lines": 84
+          }
+        },
+        "arcadedb": {
+          "queries": [
+            {
+              "name": "IF of ORD010",
+              "sql": "SELECT text FROM Statement WHERE unit = 'src/batch/ORD010.cbl' AND verb = 'IF'",
+              "secs": 0.002,
+              "rows": [
+                {
+                  "text": "IF LK-SUBTOTAL > = 300 . 00 000340 MOVE 0 TO WS-BASE 000350 END-IF"
+                }
+              ]
+            }
+          ],
+          "apply": {
+            "exit": 0,
+            "secs": 0.151,
+            "statements": 90,
+            "issues": []
+          }
+        }
+      },
+      "secs": 8.64
+    },
+    {
+      "name": "change-copybook",
+      "change": "copy/ORDHEAD.cpy: new field 05 ORD-PRIORITY PIC X(1) after ORD-CLASS",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "secs": 1.874,
+          "json": true,
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "lint": {
+          "exit": 0,
+          "secs": 1.941,
+          "json": true,
+          "command": "lint",
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "format": {
+          "check_exit": 0,
+          "check_secs": 0.744,
+          "check_stderr": "24 files, 0 would be changed, 0 not formatted",
+          "would_change": 0,
+          "not_formatted": 0,
+          "idempotent_exit": 0
+        },
+        "run": {
+          "exit": 0,
+          "secs": 0.774,
+          "json": true,
+          "end": "returned",
+          "return_code": 0,
+          "output_len": 204,
+          "output_sha256": "d60c2ec49027f31a",
+          "issues": [],
+          "sql": {
+            "executed": 51,
+            "codes": [
+              {
+                "count": 46,
+                "sqlcode": 0,
+                "sqlstate": null
+              },
+              {
+                "count": 5,
+                "sqlcode": 1403,
+                "sqlstate": null
+              }
+            ],
+            "last_error": null
+          },
+          "diagnostics": {
+            "total": 1,
+            "severity": {
+              "info": 1
+            },
+            "ids": {
+              "run.rules.assumed": 1
+            },
+            "positions_ok": 0,
+            "without_position": 1,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          },
+          "coverage_file": true,
+          "coverage": {
+            "programs": 24,
+            "statements": 382,
+            "branches": 96,
+            "decisions": 54,
+            "procedures": 11,
+            "positions_ok": 543,
+            "positions_total": 543,
+            "copybook_positions": 6,
+            "copybook_with_chain": 6,
+            "issues": []
+          },
+          "reports": {
+            "text": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 2086,
+              "stderr": "",
+              "head": [
+                "File                                            Lines       Branches      Functions",
+                "copy/FOOTER.cpy                              5/5         0/0         1/1    ",
+                "src/batch/ORD001.cbl                        56/56        6/6         2/2    ",
+                "src/batch/ORD002.cbl                        16/26       12/17        0/0    ",
+                "src/batch/ORD003.cbl                         4/4         2/2         0/0    ",
+                "src/batch/ORD004.cbl                         4/4         0/0         0/0    ",
+                "src/batch/ORD005.cbl                        25/29        8/10        2/2    ",
+                "src/batch/ORD006.cbl                         7/7         0/0         0/0    "
+              ]
+            },
+            "lcov": {
+              "exit": 0,
+              "secs": 0.005,
+              "bytes": 7138,
+              "stderr": ""
+            },
+            "jacoco": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 26888,
+              "stderr": ""
+            },
+            "cobertura": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 25284,
+              "stderr": ""
+            }
+          }
+        },
+        "test": [
+          {
+            "suite": "TESTMATH",
+            "exit": 0,
+            "secs": 0.575,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 4,
+              "run": 4
+            },
+            "cases": [
+              {
+                "name": "MFUT_GoldDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_StandardNoDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CaliforniaTax",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_OtherStateTax",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTFMT",
+            "exit": 0,
+            "secs": 0.586,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_MoneyText",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_MessageOfCode",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CheckDigit",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTORD",
+            "exit": 0,
+            "secs": 0.615,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_ValidOrder",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_UnknownState",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_PricedWithPromo",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          }
+        ],
+        "analyze": {
+          "full": {
+            "exit": 0,
+            "secs": 0.671,
+            "vertices": {
+              "Paragraph": 11,
+              "Statement": 382,
+              "Program": 25,
+              "BasicBlock": 157,
+              "DataItem": 455,
+              "FileDescription": 2,
+              "File": 2,
+              "Table": 5,
+              "Column": 13
+            },
+            "edges": {
+              "CONTAINS": 393,
+              "HAS_BLOCK": 157,
+              "FLOWS_TO": 172,
+              "PERFORMS": 5,
+              "DEFINES": 197,
+              "HAS_PART": 260,
+              "REDEFINES": 1,
+              "OVERLAPS": 1,
+              "ASSIGNED_TO": 2,
+              "HAS_RECORD": 2,
+              "USES": 508,
+              "REACHES": 480,
+              "READs": 8,
+              "WRITEs": 10,
+              "CALLS": 30,
+              "PASSES": 164
+            },
+            "lines": 3442,
+            "bad_json": 0,
+            "position_missing": 0,
+            "copybook_vertices": 215,
+            "copybook_with_chain": 215,
+            "dangling_edges": 0,
+            "issues": [],
+            "manifest": {
+              "format": 1,
+              "layer": "base",
+              "base": null,
+              "units": 24
+            },
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD009.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "unit_errors": {},
+            "vertex_after_edge": 0
+          },
+          "incremental": {
+            "exit": 0,
+            "secs": 0.627,
+            "base": "analyze-change-program",
+            "layer": "upper",
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD009.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "changes": {
+              "added": [],
+              "changed": [
+                "src/batch/ORD001.cbl",
+                "src/batch/ORD002.cbl",
+                "src/batch/ORD003.cbl",
+                "src/batch/ORD004.cbl",
+                "src/batch/ORD008.cbl",
+                "src/batch/ORD011.cbl",
+                "src/tests/TESTORD.cbl"
+              ],
+              "removed": []
+            },
+            "files": [
+              "apply.sql",
+              "changes.json",
+              "delete.jsonl",
+              "manifest.json",
+              "units",
+              "upsert.jsonl"
+            ],
+            "written": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD011.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "lines": 1595
+          }
+        },
+        "arcadedb": {
+          "queries": [
+            {
+              "name": "ORD-PRIORITY of ORD001",
+              "sql": "SELECT id FROM DataItem WHERE id = 'data:ORD001/ORD-HEADER.ORD-PRIORITY'",
+              "secs": 0.001,
+              "rows": [
+                {
+                  "id": "data:ORD001/ORD-HEADER.ORD-PRIORITY"
+                }
+              ]
+            }
+          ],
+          "apply": {
+            "exit": 0,
+            "secs": 2.215,
+            "statements": 1637,
+            "issues": []
+          }
+        }
+      },
+      "secs": 10.673
+    },
+    {
+      "name": "delete-program",
+      "change": "deleted src/batch/ORD009.cbl; ORD003 no longer calls it; TESTORD expects 75.00 for the books",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "secs": 1.851,
+          "json": true,
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "lint": {
+          "exit": 0,
+          "secs": 1.946,
+          "json": true,
+          "command": "lint",
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "format": {
+          "check_exit": 0,
+          "check_secs": 0.725,
+          "check_stderr": "23 files, 0 would be changed, 0 not formatted",
+          "would_change": 0,
+          "not_formatted": 0,
+          "idempotent_exit": 0
+        },
+        "run": {
+          "exit": 0,
+          "secs": 0.762,
+          "json": true,
+          "end": "returned",
+          "return_code": 0,
+          "output_len": 204,
+          "output_sha256": "d60c2ec49027f31a",
+          "issues": [],
+          "sql": {
+            "executed": 51,
+            "codes": [
+              {
+                "count": 46,
+                "sqlcode": 0,
+                "sqlstate": null
+              },
+              {
+                "count": 5,
+                "sqlcode": 1403,
+                "sqlstate": null
+              }
+            ],
+            "last_error": null
+          },
+          "diagnostics": {
+            "total": 1,
+            "severity": {
+              "info": 1
+            },
+            "ids": {
+              "run.rules.assumed": 1
+            },
+            "positions_ok": 0,
+            "without_position": 1,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          },
+          "coverage_file": true,
+          "coverage": {
+            "programs": 23,
+            "statements": 375,
+            "branches": 92,
+            "decisions": 52,
+            "procedures": 11,
+            "positions_ok": 530,
+            "positions_total": 530,
+            "copybook_positions": 6,
+            "copybook_with_chain": 6,
+            "issues": []
+          },
+          "reports": {
+            "text": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 2009,
+              "stderr": "",
+              "head": [
+                "File                                            Lines       Branches      Functions",
+                "copy/FOOTER.cpy                              5/5         0/0         1/1    ",
+                "src/batch/ORD001.cbl                        56/56        6/6         2/2    ",
+                "src/batch/ORD002.cbl                        16/26       12/17        0/0    ",
+                "src/batch/ORD003.cbl                         3/3         2/2         0/0    ",
+                "src/batch/ORD004.cbl                         4/4         0/0         0/0    ",
+                "src/batch/ORD005.cbl                        25/29        8/10        2/2    ",
+                "src/batch/ORD006.cbl                         7/7         0/0         0/0    "
+              ]
+            },
+            "lcov": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 6947,
+              "stderr": ""
+            },
+            "jacoco": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 26319,
+              "stderr": ""
+            },
+            "cobertura": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 24708,
+              "stderr": ""
+            }
+          }
+        },
+        "test": [
+          {
+            "suite": "TESTMATH",
+            "exit": 0,
+            "secs": 0.571,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 4,
+              "run": 4
+            },
+            "cases": [
+              {
+                "name": "MFUT_GoldDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_StandardNoDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CaliforniaTax",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_OtherStateTax",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTFMT",
+            "exit": 0,
+            "secs": 0.575,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_MoneyText",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_MessageOfCode",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CheckDigit",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTORD",
+            "exit": 0,
+            "secs": 0.603,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_ValidOrder",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_UnknownState",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_PricedWithPromo",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          }
+        ],
+        "analyze": {
+          "full": {
+            "exit": 0,
+            "secs": 0.65,
+            "vertices": {
+              "Paragraph": 11,
+              "Statement": 375,
+              "Program": 24,
+              "BasicBlock": 153,
+              "DataItem": 444,
+              "FileDescription": 2,
+              "File": 2,
+              "Table": 5,
+              "Column": 13
+            },
+            "edges": {
+              "CONTAINS": 386,
+              "HAS_BLOCK": 153,
+              "FLOWS_TO": 167,
+              "PERFORMS": 5,
+              "DEFINES": 193,
+              "HAS_PART": 253,
+              "REDEFINES": 1,
+              "OVERLAPS": 1,
+              "ASSIGNED_TO": 2,
+              "HAS_RECORD": 2,
+              "USES": 492,
+              "REACHES": 471,
+              "READs": 8,
+              "WRITEs": 10,
+              "CALLS": 29,
+              "PASSES": 162
+            },
+            "lines": 3364,
+            "bad_json": 0,
+            "position_missing": 0,
+            "copybook_vertices": 207,
+            "copybook_with_chain": 207,
+            "dangling_edges": 0,
+            "issues": [],
+            "manifest": {
+              "format": 1,
+              "layer": "base",
+              "base": null,
+              "units": 23
+            },
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "unit_errors": {},
+            "vertex_after_edge": 0
+          },
+          "incremental": {
+            "exit": 0,
+            "secs": 0.607,
+            "base": "analyze-change-copybook",
+            "layer": "upper",
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "changes": {
+              "added": [],
+              "changed": [
+                "src/batch/ORD001.cbl",
+                "src/batch/ORD002.cbl",
+                "src/batch/ORD003.cbl",
+                "src/batch/ORD004.cbl",
+                "src/batch/ORD005.cbl",
+                "src/batch/ORD006.cbl",
+                "src/batch/ORD007.cbl",
+                "src/batch/ORD008.cbl",
+                "src/batch/ORD011.cbl",
+                "src/tests/TESTORD.cbl"
+              ],
+              "removed": [
+                "src/batch/ORD009.cbl"
+              ]
+            },
+            "files": [
+              "apply.sql",
+              "changes.json",
+              "delete.jsonl",
+              "manifest.json",
+              "units",
+              "upsert.jsonl"
+            ],
+            "written": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD011.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "lines": 2098
+          }
+        },
+        "arcadedb": {
+          "queries": [
+            {
+              "name": "program ORD009",
+              "sql": "SELECT id FROM Program WHERE id = 'program:ORD009'",
+              "secs": 0.001,
+              "rows": []
+            },
+            {
+              "name": "number of programs",
+              "sql": "SELECT count(*) AS n FROM Program",
+              "secs": 0.001,
+              "rows": [
+                {
+                  "n": 24
+                }
+              ]
+            }
+          ],
+          "apply": {
+            "exit": 0,
+            "secs": 3.031,
+            "statements": 2164,
+            "issues": []
+          }
+        }
+      },
+      "secs": 11.373
+    },
+    {
+      "name": "add-program",
+      "change": "new src/batch/ORD012.cbl SURCHARGE (priority R pays 5.00 more); ORD001 reads the priority and calls it; ORD00002 is a rush order",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "secs": 1.949,
+          "json": true,
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "lint": {
+          "exit": 0,
+          "secs": 1.708,
+          "json": true,
+          "command": "lint",
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "format": {
+          "check_exit": 1,
+          "check_secs": 0.732,
+          "check_stderr": "24 files, 2 would be changed, 0 not formatted",
+          "would_change": 2,
+          "not_formatted": 0,
+          "format_exit": 0,
+          "format_secs": 0.741,
+          "format_stderr": "24 files, 2 changed, 0 not formatted",
+          "changed": 2,
+          "idempotent_exit": 0
+        },
+        "run": {
+          "exit": 0,
+          "secs": 0.774,
+          "json": true,
+          "end": "returned",
+          "return_code": 0,
+          "output_len": 204,
+          "output_sha256": "d60c2ec49027f31a",
+          "issues": [],
+          "sql": {
+            "executed": 51,
+            "codes": [
+              {
+                "count": 46,
+                "sqlcode": 0,
+                "sqlstate": null
+              },
+              {
+                "count": 5,
+                "sqlcode": 1403,
+                "sqlstate": null
+              }
+            ],
+            "last_error": null
+          },
+          "diagnostics": {
+            "total": 1,
+            "severity": {
+              "info": 1
+            },
+            "ids": {
+              "run.rules.assumed": 1
+            },
+            "positions_ok": 0,
+            "without_position": 1,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          },
+          "coverage_file": true,
+          "coverage": {
+            "programs": 24,
+            "statements": 380,
+            "branches": 94,
+            "decisions": 53,
+            "procedures": 11,
+            "positions_ok": 538,
+            "positions_total": 538,
+            "copybook_positions": 6,
+            "copybook_with_chain": 6,
+            "issues": []
+          },
+          "reports": {
+            "text": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 2086,
+              "stderr": "",
+              "head": [
+                "File                                            Lines       Branches      Functions",
+                "copy/FOOTER.cpy                              5/5         0/0         1/1    ",
+                "src/batch/ORD001.cbl                        58/58        6/6         2/2    ",
+                "src/batch/ORD002.cbl                        16/26       12/17        0/0    ",
+                "src/batch/ORD003.cbl                         3/3         2/2         0/0    ",
+                "src/batch/ORD004.cbl                         4/4         0/0         0/0    ",
+                "src/batch/ORD005.cbl                        25/29        8/10        2/2    ",
+                "src/batch/ORD006.cbl                         7/7         0/0         0/0    "
+              ]
+            },
+            "lcov": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 7092,
+              "stderr": ""
+            },
+            "jacoco": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 26784,
+              "stderr": ""
+            },
+            "cobertura": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 25155,
+              "stderr": ""
+            }
+          }
+        },
+        "test": [
+          {
+            "suite": "TESTMATH",
+            "exit": 0,
+            "secs": 0.583,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 4,
+              "run": 4
+            },
+            "cases": [
+              {
+                "name": "MFUT_GoldDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_StandardNoDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CaliforniaTax",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_OtherStateTax",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTFMT",
+            "exit": 0,
+            "secs": 0.581,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_MoneyText",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_MessageOfCode",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CheckDigit",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTORD",
+            "exit": 0,
+            "secs": 0.615,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_ValidOrder",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_UnknownState",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_PricedWithPromo",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          }
+        ],
+        "analyze": {
+          "full": {
+            "exit": 0,
+            "secs": 0.644,
+            "vertices": {
+              "Paragraph": 11,
+              "Statement": 380,
+              "Program": 25,
+              "BasicBlock": 156,
+              "DataItem": 458,
+              "FileDescription": 2,
+              "File": 2,
+              "Table": 5,
+              "Column": 13
+            },
+            "edges": {
+              "CONTAINS": 391,
+              "HAS_BLOCK": 156,
+              "FLOWS_TO": 170,
+              "PERFORMS": 5,
+              "DEFINES": 195,
+              "HAS_PART": 265,
+              "REDEFINES": 1,
+              "OVERLAPS": 1,
+              "ASSIGNED_TO": 2,
+              "HAS_RECORD": 2,
+              "USES": 498,
+              "REACHES": 506,
+              "READs": 8,
+              "WRITEs": 10,
+              "CALLS": 30,
+              "PASSES": 166
+            },
+            "lines": 3458,
+            "bad_json": 0,
+            "position_missing": 0,
+            "copybook_vertices": 216,
+            "copybook_with_chain": 216,
+            "dangling_edges": 0,
+            "issues": [],
+            "manifest": {
+              "format": 1,
+              "layer": "base",
+              "base": null,
+              "units": 24
+            },
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/batch/ORD012.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "unit_errors": {},
+            "vertex_after_edge": 0
+          },
+          "incremental": {
+            "exit": 0,
+            "secs": 0.612,
+            "base": "analyze-delete-program",
+            "layer": "upper",
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/batch/ORD012.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "changes": {
+              "added": [
+                "src/batch/ORD012.cbl"
+              ],
+              "changed": [
+                "src/batch/ORD001.cbl",
+                "src/batch/ORD002.cbl",
+                "src/batch/ORD003.cbl",
+                "src/batch/ORD004.cbl",
+                "src/batch/ORD005.cbl",
+                "src/batch/ORD006.cbl",
+                "src/batch/ORD007.cbl",
+                "src/batch/ORD008.cbl",
+                "src/batch/ORD011.cbl"
+              ],
+              "removed": []
+            },
+            "files": [
+              "apply.sql",
+              "changes.json",
+              "delete.jsonl",
+              "manifest.json",
+              "units",
+              "upsert.jsonl"
+            ],
+            "written": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD011.cbl",
+              "src/batch/ORD012.cbl"
+            ],
+            "lines": 1939
+          }
+        },
+        "arcadedb": {
+          "queries": [
+            {
+              "name": "program ORD012",
+              "sql": "SELECT id FROM Program WHERE id = 'program:ORD012'",
+              "secs": 0.001,
+              "rows": [
+                {
+                  "id": "program:ORD012"
+                }
+              ]
+            }
+          ],
+          "apply": {
+            "exit": 0,
+            "secs": 2.705,
+            "statements": 1999,
+            "issues": []
+          }
+        }
+      },
+      "secs": 12.436
+    },
+    {
+      "name": "mistake-in-copybook",
+      "change": "copy/ORDLINE.cpy: an invalid picture (PIC 9(3 without its period) in LINE-QTY",
+      "steps": {
+        "check": {
+          "exit": 1,
+          "secs": 1.693,
+          "json": true,
+          "summary": {
+            "errors": 3,
+            "infos": 0,
+            "warnings": 12
+          },
+          "exit_field": 1,
+          "diagnostics": {
+            "total": 15,
+            "severity": {
+              "warning": 12,
+              "error": 3
+            },
+            "ids": {
+              "check.data.picture": 6,
+              "check.layout.length": 6,
+              "check.names.undefined": 3
+            },
+            "positions_ok": 15,
+            "without_position": 0,
+            "copybook": 12,
+            "copybook_with_chain": 12,
+            "issues": []
+          }
+        },
+        "lint": {
+          "exit": 1,
+          "secs": 1.686,
+          "json": true,
+          "command": "lint",
+          "summary": {
+            "errors": 3,
+            "infos": 0,
+            "warnings": 12
+          },
+          "exit_field": 1,
+          "diagnostics": {
+            "total": 15,
+            "severity": {
+              "warning": 12,
+              "error": 3
+            },
+            "ids": {
+              "check.data.picture": 6,
+              "check.layout.length": 6,
+              "check.names.undefined": 3
+            },
+            "positions_ok": 15,
+            "without_position": 0,
+            "copybook": 12,
+            "copybook_with_chain": 12,
+            "issues": []
+          }
+        },
+        "format": {
+          "check_exit": 0,
+          "check_secs": 0.731,
+          "check_stderr": "24 files, 0 would be changed, 0 not formatted",
+          "would_change": 0,
+          "not_formatted": 0,
+          "idempotent_exit": 0
+        },
+        "run": {
+          "exit": 1,
+          "secs": 0.762,
+          "json": true,
+          "end": "not-run",
+          "return_code": null,
+          "output_len": 0,
+          "output_sha256": "e3b0c44298fc1c14",
+          "issues": [],
+          "diagnostics": {
+            "total": 61,
+            "severity": {
+              "error": 61
+            },
+            "ids": {
+              "run.program.not-executable": 61
+            },
+            "positions_ok": 61,
+            "without_position": 0,
+            "copybook": 12,
+            "copybook_with_chain": 12,
+            "issues": []
+          },
+          "coverage_file": false
+        },
+        "test": [
+          {
+            "suite": "TESTMATH",
+            "exit": 0,
+            "secs": 0.577,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 4,
+              "run": 4
+            },
+            "cases": [
+              {
+                "name": "MFUT_GoldDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_StandardNoDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CaliforniaTax",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_OtherStateTax",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTFMT",
+            "exit": 0,
+            "secs": 0.585,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_MoneyText",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_MessageOfCode",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CheckDigit",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTORD",
+            "exit": 36,
+            "secs": 0.611,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 0,
+              "run": 0
+            },
+            "cases": [],
+            "issues": [
+              "error run.program.not-executable not understood: 10 LINE-PRICE PIC S9(5)V99 COMP-3",
+              "error run.program.not-executable LINE-PRICE is not defined",
+              "error run.program.not-executable the length of ORD-LINES is not known",
+              "error run.program.not-executable not supported: ORD-LINES, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: LINE-ITEM, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: LINE-QTY, as it does not have storage of its own, nor is it a par",
+              "error run.program.not-executable not supported: LINE-ITEM, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: LINE-QTY, as it does not have storage of its own, nor is it a par",
+              "error run.program.not-executable LINE-PRICE is not defined",
+              "error run.program.not-executable not supported: ORD-LINES, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: ORD-LINES, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: LINE-ITEM, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: LINE-QTY, as it does not have storage of its own, nor is it a par",
+              "error run.program.not-executable LINE-PRICE is not defined",
+              "error run.program.not-executable not supported: LINE-ITEM, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: LINE-QTY, as it does not have storage of its own, nor is it a par",
+              "error run.program.not-executable LINE-PRICE is not defined",
+              "error run.program.not-executable not supported: ORD-LINES, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: ORD-LINES, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: LINE-CATEGORY, as it does not have storage of its own, nor is it ",
+              "error run.program.not-executable not supported: LINE-QTY, as it does not have storage of its own, nor is it a par",
+              "error run.program.not-executable LINE-PRICE is not defined",
+              "error run.program.not-executable not supported: LINE-CATEGORY, as it does not have storage of its own, nor is it ",
+              "error run.program.not-executable not supported: LINE-QTY, as it does not have storage of its own, nor is it a par",
+              "error run.program.not-executable LINE-PRICE is not defined",
+              "error run.program.not-executable not supported: ORD-LINES, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: LINE-AMOUNT, as it does not have storage of its own, nor is it a ",
+              "error run.program.not-executable not supported: LINE-AMOUNT, as it does not have storage of its own, nor is it a ",
+              "error run.program.not-executable not understood: 10 LINE-PRICE PIC S9(5)V99 COMP-3",
+              "error run.program.not-executable the length of ORD-LINES is not known",
+              "error run.program.not-executable not supported: LINE-ITEM, as it does not have storage of its own, nor is it a pa",
+              "error run.program.not-executable not supported: LINE-QTY, as it does not have storage of its own, nor is it a par",
+              "error run.program.not-executable not understood: 10 LINE-PRICE PIC S9(5)V99 COMP-3",
+              "error run.program.not-executable LINE-PRICE is not defined",
+              "error run.program.not-executable the length of ORD-LINES is not known",
+              "error run.program.not-executable not supported: LINE-QTY, as it does not have storage of its own, nor is it a par"
+            ],
+            "diagnostics": {
+              "total": 36,
+              "copybook": 6,
+              "copybook_with_chain": 6
+            }
+          }
+        ],
+        "analyze": {
+          "full": {
+            "exit": 0,
+            "secs": 0.633,
+            "vertices": {
+              "Paragraph": 11,
+              "Statement": 380,
+              "Program": 25,
+              "BasicBlock": 156,
+              "DataItem": 452,
+              "FileDescription": 2,
+              "File": 2,
+              "Table": 5,
+              "Column": 13
+            },
+            "edges": {
+              "CONTAINS": 391,
+              "HAS_BLOCK": 156,
+              "FLOWS_TO": 170,
+              "PERFORMS": 5,
+              "DEFINES": 195,
+              "HAS_PART": 259,
+              "REDEFINES": 1,
+              "OVERLAPS": 1,
+              "ASSIGNED_TO": 2,
+              "HAS_RECORD": 2,
+              "USES": 489,
+              "REACHES": 492,
+              "READs": 8,
+              "WRITEs": 10,
+              "CALLS": 30,
+              "PASSES": 166
+            },
+            "lines": 3423,
+            "bad_json": 0,
+            "position_missing": 0,
+            "copybook_vertices": 210,
+            "copybook_with_chain": 210,
+            "dangling_edges": 0,
+            "issues": [],
+            "manifest": {
+              "format": 1,
+              "layer": "base",
+              "base": null,
+              "units": 24
+            },
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/batch/ORD012.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "unit_errors": {},
+            "vertex_after_edge": 0
+          },
+          "incremental": {
+            "exit": 0,
+            "secs": 0.613,
+            "base": "analyze-add-program",
+            "layer": "upper",
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/batch/ORD012.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "changes": {
+              "added": [],
+              "changed": [
+                "src/batch/ORD001.cbl",
+                "src/batch/ORD002.cbl",
+                "src/batch/ORD003.cbl",
+                "src/batch/ORD005.cbl",
+                "src/batch/ORD008.cbl",
+                "src/tests/TESTORD.cbl"
+              ],
+              "removed": []
+            },
+            "files": [
+              "apply.sql",
+              "changes.json",
+              "delete.jsonl",
+              "manifest.json",
+              "units",
+              "upsert.jsonl"
+            ],
+            "written": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD008.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "lines": 1706
+          }
+        },
+        "arcadedb": {
+          "queries": [
+            {
+              "name": "number of programs",
+              "sql": "SELECT count(*) AS n FROM Program",
+              "secs": 0.001,
+              "rows": [
+                {
+                  "n": 25
+                }
+              ]
+            }
+          ],
+          "apply": {
+            "exit": 0,
+            "secs": 2.335,
+            "statements": 1742,
+            "issues": []
+          }
+        }
+      },
+      "secs": 10.247
+    },
+    {
+      "name": "fixed",
+      "change": "copy/ORDLINE.cpy: the picture of LINE-QTY is PIC 9(3). again",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "secs": 1.681,
+          "json": true,
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "lint": {
+          "exit": 0,
+          "secs": 1.667,
+          "json": true,
+          "command": "lint",
+          "summary": {
+            "errors": 0,
+            "infos": 0,
+            "warnings": 0
+          },
+          "exit_field": 0,
+          "diagnostics": {
+            "total": 0,
+            "severity": {},
+            "ids": {},
+            "positions_ok": 0,
+            "without_position": 0,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          }
+        },
+        "format": {
+          "check_exit": 0,
+          "check_secs": 0.732,
+          "check_stderr": "24 files, 0 would be changed, 0 not formatted",
+          "would_change": 0,
+          "not_formatted": 0,
+          "idempotent_exit": 0
+        },
+        "run": {
+          "exit": 0,
+          "secs": 0.771,
+          "json": true,
+          "end": "returned",
+          "return_code": 0,
+          "output_len": 204,
+          "output_sha256": "d60c2ec49027f31a",
+          "issues": [],
+          "sql": {
+            "executed": 51,
+            "codes": [
+              {
+                "count": 46,
+                "sqlcode": 0,
+                "sqlstate": null
+              },
+              {
+                "count": 5,
+                "sqlcode": 1403,
+                "sqlstate": null
+              }
+            ],
+            "last_error": null
+          },
+          "diagnostics": {
+            "total": 1,
+            "severity": {
+              "info": 1
+            },
+            "ids": {
+              "run.rules.assumed": 1
+            },
+            "positions_ok": 0,
+            "without_position": 1,
+            "copybook": 0,
+            "copybook_with_chain": 0,
+            "issues": []
+          },
+          "coverage_file": true,
+          "coverage": {
+            "programs": 24,
+            "statements": 380,
+            "branches": 94,
+            "decisions": 53,
+            "procedures": 11,
+            "positions_ok": 538,
+            "positions_total": 538,
+            "copybook_positions": 6,
+            "copybook_with_chain": 6,
+            "issues": []
+          },
+          "reports": {
+            "text": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 2086,
+              "stderr": "",
+              "head": [
+                "File                                            Lines       Branches      Functions",
+                "copy/FOOTER.cpy                              5/5         0/0         1/1    ",
+                "src/batch/ORD001.cbl                        58/58        6/6         2/2    ",
+                "src/batch/ORD002.cbl                        16/26       12/17        0/0    ",
+                "src/batch/ORD003.cbl                         3/3         2/2         0/0    ",
+                "src/batch/ORD004.cbl                         4/4         0/0         0/0    ",
+                "src/batch/ORD005.cbl                        25/29        8/10        2/2    ",
+                "src/batch/ORD006.cbl                         7/7         0/0         0/0    "
+              ]
+            },
+            "lcov": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 7092,
+              "stderr": ""
+            },
+            "jacoco": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 26778,
+              "stderr": ""
+            },
+            "cobertura": {
+              "exit": 0,
+              "secs": 0.006,
+              "bytes": 25155,
+              "stderr": ""
+            }
+          }
+        },
+        "test": [
+          {
+            "suite": "TESTMATH",
+            "exit": 0,
+            "secs": 0.562,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 4,
+              "run": 4
+            },
+            "cases": [
+              {
+                "name": "MFUT_GoldDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_StandardNoDiscount",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CaliforniaTax",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_OtherStateTax",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTFMT",
+            "exit": 0,
+            "secs": 0.584,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_MoneyText",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_MessageOfCode",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_CheckDigit",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          },
+          {
+            "suite": "TESTORD",
+            "exit": 0,
+            "secs": 0.604,
+            "json": true,
+            "summary": {
+              "errored": 0,
+              "failed": 0,
+              "passed": 3,
+              "run": 3
+            },
+            "cases": [
+              {
+                "name": "MFUT_ValidOrder",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_UnknownState",
+                "outcome": "passed",
+                "return_code": 0
+              },
+              {
+                "name": "MFUT_PricedWithPromo",
+                "outcome": "passed",
+                "return_code": 0
+              }
+            ],
+            "issues": [
+              "info run.rules.assumed What the program does may depend on rules which are only assumed: run.byte-order"
+            ],
+            "diagnostics": {
+              "total": 1,
+              "copybook": 0,
+              "copybook_with_chain": 0
+            }
+          }
+        ],
+        "analyze": {
+          "full": {
+            "exit": 0,
+            "secs": 0.646,
+            "vertices": {
+              "Paragraph": 11,
+              "Statement": 380,
+              "Program": 25,
+              "BasicBlock": 156,
+              "DataItem": 458,
+              "FileDescription": 2,
+              "File": 2,
+              "Table": 5,
+              "Column": 13
+            },
+            "edges": {
+              "CONTAINS": 391,
+              "HAS_BLOCK": 156,
+              "FLOWS_TO": 170,
+              "PERFORMS": 5,
+              "DEFINES": 195,
+              "HAS_PART": 265,
+              "REDEFINES": 1,
+              "OVERLAPS": 1,
+              "ASSIGNED_TO": 2,
+              "HAS_RECORD": 2,
+              "USES": 498,
+              "REACHES": 506,
+              "READs": 8,
+              "WRITEs": 10,
+              "CALLS": 30,
+              "PASSES": 166
+            },
+            "lines": 3458,
+            "bad_json": 0,
+            "position_missing": 0,
+            "copybook_vertices": 216,
+            "copybook_with_chain": 216,
+            "dangling_edges": 0,
+            "issues": [],
+            "manifest": {
+              "format": 1,
+              "layer": "base",
+              "base": null,
+              "units": 24
+            },
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/batch/ORD012.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "unit_errors": {},
+            "vertex_after_edge": 0
+          },
+          "incremental": {
+            "exit": 0,
+            "secs": 0.605,
+            "base": "analyze-mistake-in-copybook",
+            "layer": "upper",
+            "units": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD004.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD006.cbl",
+              "src/batch/ORD007.cbl",
+              "src/batch/ORD008.cbl",
+              "src/batch/ORD010.cbl",
+              "src/batch/ORD011.cbl",
+              "src/batch/ORD012.cbl",
+              "src/common/UTIL001.cbl",
+              "src/common/UTIL002.cbl",
+              "src/common/UTIL003.cbl",
+              "src/common/UTIL004.cbl",
+              "src/common/UTIL005.cbl",
+              "src/sql/SQL001.cbl",
+              "src/sql/SQL002.cbl",
+              "src/sql/SQL003.cbl",
+              "src/sql/SQL004.cbl",
+              "src/sql/SQL005.cbl",
+              "src/tests/TESTFMT.cbl",
+              "src/tests/TESTMATH.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "changes": {
+              "added": [],
+              "changed": [
+                "src/batch/ORD001.cbl",
+                "src/batch/ORD002.cbl",
+                "src/batch/ORD003.cbl",
+                "src/batch/ORD005.cbl",
+                "src/batch/ORD008.cbl",
+                "src/tests/TESTORD.cbl"
+              ],
+              "removed": []
+            },
+            "files": [
+              "apply.sql",
+              "changes.json",
+              "delete.jsonl",
+              "manifest.json",
+              "units",
+              "upsert.jsonl"
+            ],
+            "written": [
+              "src/batch/ORD001.cbl",
+              "src/batch/ORD002.cbl",
+              "src/batch/ORD003.cbl",
+              "src/batch/ORD005.cbl",
+              "src/batch/ORD008.cbl",
+              "src/tests/TESTORD.cbl"
+            ],
+            "lines": 1741
+          }
+        },
+        "arcadedb": {
+          "queries": [
+            {
+              "name": "program ORD012",
+              "sql": "SELECT id FROM Program WHERE id = 'program:ORD012'",
+              "secs": 0.001,
+              "rows": [
+                {
+                  "id": "program:ORD012"
+                }
+              ]
+            },
+            {
+              "name": "number of programs",
+              "sql": "SELECT count(*) AS n FROM Program",
+              "secs": 0.001,
+              "rows": [
+                {
+                  "n": 25
+                }
+              ]
+            }
+          ],
+          "apply": {
+            "exit": 0,
+            "secs": 2.446,
+            "statements": 1777,
+            "issues": []
+          }
+        }
+      },
+      "secs": 10.347
+    }
+  ],
+  "tools": {
+    "ids": null
+  },
+  "ids": {
+    "source": "cobaltite_semantics::ids and cobaltite_lint rules"
+  },
+  "arcadedb_start": {
+    "issues": [],
+    "start_exit": 0,
+    "start_secs": 0.074,
+    "env": {
+      "COBALTITE_ARCADEDB": "http://root:cobaltite-test@localhost:2480",
+      "COBALTITE_ARCADEDB_IMPORT": "/tmp/cobaltite-arcadedb"
+    }
+  },
+  "import_dir": "/tmp/cobaltite-arcadedb"
+}

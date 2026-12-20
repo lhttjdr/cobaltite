@@ -4479,3 +4479,17 @@ fn host_text_in_the_character_set_of_the_client() {
     let (_, result, _) = outcome_for(&into_k(without), national, true);
     assert!(result.as_ref().unwrap_err().contains("not supported: the text of :K, a PIC N host variable, which holds national characters in UTF-16 here (AL16UTF16), while the character set of NLS_NCHAR, or of NLS_LANG without it, is JA16SJIS"), "{result:?}");
 }
+
+/// Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23,
+/// "Creating Stored Subprograms", 6-16, and the CALL Example, 6-18; SQLWARN5, 8-10): the text is
+/// PL/SQL, where `:=` is an assignment and not a host variable.
+#[test]
+fn create_package_body_of_pro_cobol() {
+    let other = "other-sql = { sqlcode = 0 }";
+    let body = "SQL{CREATE OR REPLACE PACKAGE BODY P AS\n R NUMBER := 1;\n FUNCTION TWICE(N NUMBER) RETURN NUMBER IS\n BEGIN R := N * 2; RETURN R; END;\n END P\n}. DISPLAY SQLCODE.";
+    let (out, result, _) = outcome_for(other, &source(body), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let spec = "SQL{CREATE OR REPLACE PACKAGE P AS\n FUNCTION TWICE(N NUMBER) RETURN NUMBER;\n END P\n}. DISPLAY SQLCODE.";
+    let (out, result, _) = outcome_for(other, &source(spec), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+}

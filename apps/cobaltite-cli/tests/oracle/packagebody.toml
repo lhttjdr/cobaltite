@@ -1,0 +1,9 @@
+format = 1
+# What Oracle Database Free gave to packagebody.cbl, as answers: the blocks it calls give M their
+# value; the packages themselves are made by the database.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "EXECUTE BEGIN :M := CBL_PK.TWICE(:N); END"
+sqlcode = 0
+sets = { M = 42 }
