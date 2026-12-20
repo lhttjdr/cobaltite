@@ -725,7 +725,7 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3（レベル 1
 11.0 と 12.0 の英語のページにあって 11.0 の日本語のページにない 18 の構文図にも、11.0 と 12.0 の仕様があります（`lists/b12.tsv`）。文法がそこから受け付けるもの：
 
 - JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING）。バージョンはリリースノートによります（8.0、10.0、11.0）。indicating 指定の `IN identifier` のない `literal AND literal` はレベル 24 から。
-- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）はレベル 24 から。リリースノートにバージョンはありません。
+- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）はレベル 22 から。最初に描くのは 9.0 の英語のページで、7.0 と 8.0 のページにはありません（The OCCURS Clause、GyHFf_dA_o7BdlHw5wlU5w、HRLHLHPDF40F）。変更の一覧には載っていません。8.0 もレベル 22 です。
 - PIC N DYNAMIC の `SET SIZE OF`（11.0）。`OF` は省略できます。
 - FUNCTION-ID の `ENTRY-NAME` と `ENTRY-INTERFACE` はレベル 23 から（10.0、CC 32 ページ）。英語のページの枠のとおり ENT の印を付けます。
 - 連結式の書き方 2 の `&`。NET と JVM の印を付けます。

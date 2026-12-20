@@ -725,7 +725,7 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3（级别 16
 11.0 和 12.0 的英文页面有而 11.0 日文页面没有的 18 个语法图，也有了 11.0 和 12.0 的规格（`lists/b12.tsv`）。语法从中接受的：
 
 - JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING），由 release notes 定出版本（8.0、10.0、11.0）；indicating 短语中不带 `IN identifier` 的 `literal AND literal` 从级别 24 起；
-- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从级别 24 起；release notes 没有给出版本；
+- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从级别 22 起：9.0 的英文页面最先画出它，7.0 和 8.0 的没有（The OCCURS Clause，GyHFf_dA_o7BdlHw5wlU5w；HRLHLHPDF40F），变更列表都没有提到它；8.0 也是级别 22；
 - PIC N DYNAMIC 的 `SET SIZE OF`（11.0），`OF` 可省；
 - FUNCTION-ID 的 `ENTRY-NAME` 和 `ENTRY-INTERFACE` 从级别 23 起（10.0，CC 第 32 页），按英文页面的框标为 ENT；
 - 连接表达式格式 2 的 `&`，标为 NET 和 JVM；

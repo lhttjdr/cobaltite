@@ -732,7 +732,7 @@ What else changed:
 The 18 diagrams which the English pages of 11.0 and 12.0 have and the Japanese pages of 11.0 do not have specifications of 11.0 and 12.0 too (`lists/b12.tsv`). What the grammar takes from them:
 
 - JSON PARSE (ENCODING, IGNORING, INDICATING, `NAME OF ... IS OMITTED`, CONVERTING), dated by the release notes (8.0, 10.0, 11.0); `literal AND literal` of the indicating phrase without `IN identifier` from level 24;
-- `OCCURS ... COUNT IN data-name` (OCCURS format 4) from level 24; the release notes do not date it;
+- `OCCURS ... COUNT IN data-name` (OCCURS format 4) from level 22: the English pages of 9.0 draw it first, those of 7.0 and 8.0 do not (The OCCURS Clause, GyHFf_dA_o7BdlHw5wlU5w; HRLHLHPDF40F), and no list of changes names it; 8.0 shares level 22;
 - `SET SIZE OF` of PIC N DYNAMIC (11.0), `OF` optional;
 - `ENTRY-NAME` and `ENTRY-INTERFACE` of FUNCTION-ID from level 23 (10.0, CC p. 32), marked ENT as the English pages box them;
 - format 2 of the concatenation expression, `&`, marked NET and JVM;
