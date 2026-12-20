@@ -82,7 +82,7 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
     let ids: Vec<String> = (0..model.programs.len()).map(|i| program_name(model, i)).collect();
     let mut nested: HashMap<usize, usize> = HashMap::new();
     for (i, p) in model.programs.iter().enumerate() {
-        program(&mut g, &places, p, &ids[i], source);
+        program(&mut g, &places, p, i, &ids[i], source);
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -109,7 +109,7 @@ fn name(text: &str) -> String {
     text.trim().trim_matches(|c| c == '"' || c == '\'').to_uppercase()
 }
 
-fn program(g: &mut Graph, places: &Places, p: &Program, prog: &str, source: &Source) {
+fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source) {
     let id = format!("program:{prog}");
     let mut props = places.of(&p.node);
     props.insert("name".into(), json!(prog.rsplit('/').next().unwrap_or(prog)));
@@ -186,7 +186,7 @@ fn program(g: &mut Graph, places: &Places, p: &Program, prog: &str, source: &Sou
             statement_ids.insert(Rc::as_ptr(s), (sid, parent.clone()));
         }
     }
-    control(g, places, p, &id, &procedure_ids, &statement_ids);
+    control(g, places, p, index, &id, &procedure_ids, &statement_ids);
 }
 
 /// The words of a statement, without comments, in upper case where they are not literals.

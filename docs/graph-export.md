@@ -233,6 +233,14 @@ How the edges are made:
   last statement goes back to it with `next`.
 - The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
 - EXEC SQL keeps the case of its WHENEVER also when it performs (DO PERFORM).
+- EXEC CICS goes to the labels of HANDLE CONDITION, AID and ABEND from the command that sets them,
+  `cics:<condition>` as written (`cics:NOTFND`; `cics:ABEND` for HANDLE ABEND LABEL). CICS goes there
+  at some later command; the edge stands for that.
+- `declarative`: from an OPEN, CLOSE, READ, WRITE, REWRITE, DELETE, START or UNLOCK to a USE AFTER
+  ERROR section of the program, when the section names one of the files of the statement, or names
+  a mode (INPUT, OUTPUT, I-O, EXTEND) that an OPEN of the program opens one of them in. The end of
+  the section goes back to what follows the statement, `return`. Declaratives of an outer program
+  (GLOBAL), USE FOR DEBUGGING and USE BEFORE REPORTING have no edges yet.
 
 ## Data flow
 

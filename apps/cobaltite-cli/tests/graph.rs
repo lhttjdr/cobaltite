@@ -175,3 +175,10 @@ fn arcadedb_imports_the_base() {
 fn control() {
     check("control");
 }
+
+/// EXEC SQL through WHENEVER, as GO TO and as DO PERFORM; EXEC CICS HANDLE CONDITION; and the
+/// USE procedures for errors of a file named and of the files opened OUTPUT.
+#[test]
+fn embedded() {
+    check("embedded");
+}
