@@ -141,22 +141,24 @@ Micro Focus manuals, and check both guarantees on each.
 
 ## Validation on MF and Pro*COBOL code
 
-On 2026-12-20 the formatter was run on non-NIST code written for Micro Focus and Pro*COBOL. **No
-defect remains**: after two fixes (below), every file that parsed was formatted with the same
-syntax tree and formatted again to the same bytes, in every variant (the default, `--renumber`,
-`--case upper`, `--case lower`). Every refusal was because the parser could not parse the file or
-did not understand it; those files were left unchanged.
+On 2026-12-21 the formatter was run on non-NIST code written for Micro Focus and Pro*COBOL. The
+run of 2026-12-20 was repeated after the parser learned the remaining Pro*COBOL SQL forms and
+placeholder paragraph names. **No defect remains**: after two fixes (below), every file that
+parsed was formatted with the same syntax tree and formatted again to the same bytes, in every
+variant (the default, `--renumber`, `--case upper`, `--case lower`). Every refusal was because the
+parser could not parse the file (8 inline fragments which are not complete programs); those files
+were left unchanged.
 
 | Corpus | Files | Formatted, each variant | Refused, each variant | Idempotent, each variant |
 |---|---:|---:|---:|---:|
 | Generated Pro*COBOL programs (`parse_speed write-corpus`, 200 programs of about 120 lines, MF, shared copybooks, EXEC SQL) | 200 | 200 | 0 | 200/200 |
-| Generated copybooks (`RECnn.cpy`, `ERRnn.cpy`) | 24 | 20 | 4 | 20/20 |
-| Pro*COBOL samples of `apps/cobaltite-cli/tests/oracle`, with their options | 31 | 24 | 7 | 24/24 |
+| Generated copybooks (`RECnn.cpy`, `ERRnn.cpy`) | 24 | 24 | 0 | 24/24 |
+| Pro*COBOL samples of `apps/cobaltite-cli/tests/oracle`, with their options | 39 | 39 | 0 | 39/39 |
 | MF samples of `crates/cobaltite-parser/tests` (11 free format, 6 fixed: 12 `.cbl`, 5 `.CPY`) | 17 | 17 | 0 | 17/17 |
 | Complete programs in Rust string literals of `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` (123 free, 7 fixed, unique) | 130 | 122 | 8 | 122/122 |
 
 Each variant was run on a fresh copy and then again on the result: the second run changed 0 files
-and the bytes stayed the same (1608 file × variant runs). The generated programs have no sequence
+and the bytes stayed the same (1640 file × variant runs). The generated programs have no sequence
 numbers and their reserved words are already upper case, so `--renumber` and `--case upper` give
 the same bytes as the default; `--case lower` changes only reserved words (identifiers, literals,
 EXEC SQL/CICS text and COPY REPLACING pseudo-text keep theirs). No sentence of the generated
@@ -167,8 +169,8 @@ Refusals by reason, summed over the four variants:
 
 | Reason | Count | Files |
 |---|---:|---|
-| The parser did not understand the text | 28 (7 × 4) | `at`, `commit`, `datetime`, `loop`, `rowid`, `subquery`, `vardate` of the oracle samples |
-| Could not be parsed | 48 (12 × 4) | `ERRnn.cpy` (4, a paragraph name is a placeholder) and 8 inline fragments which are not complete programs (built by concatenation in the tests) |
+| The parser did not understand the text | 0 | — |
+| Could not be parsed | 32 (8 × 4) | 8 inline fragments which are not complete programs (built by concatenation in the tests) |
 | The result would not be the same program (formatter defect) | 0 | — |
 | Encoding could not be written back | 0 | — |
 | Renumbering passed 999999 | 0 | — |

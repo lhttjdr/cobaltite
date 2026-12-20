@@ -7,8 +7,11 @@ import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.sql.Blob;
 import java.sql.CallableStatement;
+import java.sql.Clob;
 import java.sql.Connection;
+import java.sql.NClob;
 import java.sql.DatabaseMetaData;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -56,7 +59,8 @@ final class CobolDatabase {
     /**
      * `Bind`: the value of a bind variable, null for NULL; `kind` what the database takes it as: "Text" (a VARCHAR2), "Number"
      * (a NUMBER), "Date" (a DATE, as `YYYY-MM-DD HH:MI:SS` with `-` before a year BC), "Boolean" (a BOOLEAN, as TRUE or FALSE)
-     * or "Raw" (a RAW, as the hexadecimal characters of its bytes), as `BindKind` of cobaltite-plsql-base.
+     * or "Raw" (a RAW, as the hexadecimal characters of its bytes), as `BindKind` of cobaltite-plsql-base; or a locator of a LOB,
+     * "Blob", "Clob", "Nclob" or "Bfile", with the handle of its LOB as `value`.
      */
     static final class Bind {
         String value;
@@ -80,6 +84,24 @@ final class CobolDatabase {
             return new Bind(value, kind);
         }
     }
+
+    /** Whether `kind` of a `Bind` is a locator of a LOB: Blob, Clob, Nclob or Bfile. */
+    static boolean isLocator(String kind) {
+        return kind != null && (kind.equals("Blob") || kind.equals("Clob") || kind.equals("Nclob") || kind.equals("Bfile"));
+    }
+
+    /** The JDBC type of a LOB: `Types.BLOB`, `Types.CLOB`, `Types.NCLOB`, or Oracle's BFILE (`OracleTypes.BFILE`, -13). */
+    static int lobType(String kind) {
+        return switch (kind) {
+            case "Blob" -> Types.BLOB;
+            case "Clob" -> Types.CLOB;
+            case "Nclob" -> Types.NCLOB;
+            default -> BFILE;
+        };
+    }
+
+    /** `OracleTypes.BFILE`, which java.sql.Types does not have. */
+    static final int BFILE = -13;
 
     /** `Bound`: a bind variable of a block of PL/SQL: one host variable, a host table, or a cursor variable. */
     static final class Bound {
@@ -130,9 +152,13 @@ final class CobolDatabase {
 
     /**
      * `Returning`: what RETURNING ... INTO gets: "Number", "Text", or a locator of a LOB by its type ("Blob", "Clob", "Nclob" or
-     * "Bfile"). Java refuses a locator with a database (the handles of LOBs), but the log of the database names it as Rust does.
+     * "Bfile"), with the handle of the locator which gets the LOB of the row.
      */
-    record Returning(String kind) {
+    record Returning(String kind, long handle) {
+        Returning(String kind) {
+            this(kind, 0L);
+        }
+
         boolean isNumber() {
             return kind.equals("Number");
         }
@@ -140,6 +166,102 @@ final class CobolDatabase {
         boolean isText() {
             return kind.equals("Text");
         }
+    }
+
+    /** The locator of a column of INTO, by the handle of its locator and the kind of its LOB (`lob_kind` of to_database.rs). */
+    record LocatorSlot(long handle, String kind) {
+    }
+
+    /**
+     * `LobOp`: a statement of LOBs for the LOBs of the database: its `op` (the name of the variant of `LobOp` in oracle.rs), its
+     * handles and numbers, and the rest which each kind has.
+     */
+    static final class LobOp {
+        final String op;
+        long handle;
+        long from;
+        long to;
+        /** Write: null for APPEND (at the end). */
+        Long at;
+        long amount;
+        long length;
+        long fromAt;
+        long toAt;
+        /** Open: READ WRITE; Write: the data is Text rather than Bytes. */
+        boolean flag;
+        /** Initialize, CreateTemporary and Assign: Blob, Clob, Nclob or Bfile. */
+        String lobKind;
+        String directory;
+        String filename;
+        /** Write: the bytes, or the characters in `text`. */
+        byte[] bytes;
+        String text;
+
+        LobOp(String op) {
+            this.op = op;
+        }
+    }
+
+    /** What a [`LobOp`] gives: `LobDone` of database.rs. */
+    static final class LobDone {
+        /** Nothing, Count, Flag, Data (bytes or text) or Names. */
+        final String kind;
+        final long count;
+        final boolean flag;
+        final byte[] bytes;
+        final String text;
+        final String directory;
+        final String filename;
+
+        private LobDone(String kind, long count, boolean flag, byte[] bytes, String text, String directory, String filename) {
+            this.kind = kind;
+            this.count = count;
+            this.flag = flag;
+            this.bytes = bytes;
+            this.text = text;
+            this.directory = directory;
+            this.filename = filename;
+        }
+
+        static LobDone nothing() {
+            return new LobDone("Nothing", 0, false, null, null, null, null);
+        }
+
+        static LobDone count(long n) {
+            return new LobDone("Count", n, false, null, null, null, null);
+        }
+
+        static LobDone flag(boolean b) {
+            return new LobDone("Flag", 0, b, null, null, null, null);
+        }
+
+        static LobDone bytes(byte[] b) {
+            return new LobDone("Bytes", 0, false, b, null, null, null);
+        }
+
+        static LobDone text(String t) {
+            return new LobDone("Text", 0, false, null, t, null, null);
+        }
+
+        static LobDone names(String directory, String filename) {
+            return new LobDone("Names", 0, false, null, null, directory, filename);
+        }
+    }
+
+    /** A LOB of the database which a locator holds: its object (oracle.sql.BLOB, CLOB, NCLOB or BFILE), its kind and connection. */
+    record LobRef(String connection, Object lob, String kind) {
+    }
+
+    /** A locator of ALLOCATE before the connection where it is: its empty LOB is made when it connects. */
+    record LobPending(long handle, String kind) {
+    }
+
+    /** A LOB of a row for the locator `handle`, or its absence (null) which takes the LOB away. */
+    record LobKeep(long handle, String kind, Object lob) {
+    }
+
+    /** A LOB bind variable of a block of PL/SQL: the handle of its locator and the kind of its LOB. */
+    record LobArg(long handle, String kind) {
     }
 
     /** `Database` */
@@ -157,13 +279,21 @@ final class CobolDatabase {
 
         Returned returning(String text, List<Bind> binds, List<Returning> into) throws Failed;
 
-        void open(String cursor, String text, List<Bind> binds, boolean scrollable) throws Failed;
+        /** `Database::open`: `locators` for each column of the query, whether it goes into a locator of a LOB. */
+        void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators) throws Failed;
 
         List<Described> describe(String text) throws Failed;
 
-        Scrolled scroll(String cursor, Scroll to) throws Failed;
+        /** `Database::scroll`: `into` for each column which goes into a locator of a LOB, null for the others. */
+        Scrolled scroll(String cursor, Scroll to, List<LocatorSlot> into) throws Failed;
 
-        List<List<CobolDescription.Cell>> fetch(String cursor, int n) throws Failed;
+        List<List<CobolDescription.Cell>> fetch(String cursor, int n, List<LocatorSlot> into) throws Failed;
+
+        /** `Database::select_lobs` */
+        List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed;
+
+        /** `Database::lob`: a statement of LOBs. */
+        LobDone lob(LobOp op) throws Failed;
 
         void close(String cursor) throws Failed;
 
@@ -517,6 +647,10 @@ final class CobolDatabase {
         private final boolean rowidUsed;
         /** The ROWID of the last row which the last INSERT, UPDATE or DELETE gave, as OCI_ATTR_ROWID; null if none. */
         private String rowid;
+        /** The LOB of each locator of the program which has one, by its handle, with the connection where it was got. */
+        private final Map<Long, LobRef> heldLobs = new HashMap<>();
+        /** The locators of ALLOCATE before the connection where they are: their empty LOBs are made when it connects. */
+        private final List<LobPending> pendingLobs = new ArrayList<>();
 
         Jdbc(String connect, Integer version, boolean rowidUsed) {
             this.connect = connect;
@@ -642,6 +776,7 @@ final class CobolDatabase {
                 }
                 return false;
             });
+            heldLobs.entrySet().removeIf(e -> e.getValue().connection.equals(current));
         }
 
         private static void quietly(Open o) {
@@ -710,6 +845,12 @@ final class CobolDatabase {
                     // It is gone already.
                 }
             }
+            // The empty LOBs of ALLOCATE which came before the connection (Pro*COBOL Programmer's Guide 10.2, 13-5).
+            List<LobPending> waiting = new ArrayList<>(pendingLobs);
+            pendingLobs.clear();
+            for (LobPending p : waiting) {
+                createEmpty(p.handle, p.kind);
+            }
         }
 
         @Override
@@ -727,8 +868,9 @@ final class CobolDatabase {
             try (PreparedStatement statement = plsql ? c.prepareCall(text)
                     : keys ? c.prepareStatement(text, Statement.RETURN_GENERATED_KEYS) : c.prepareStatement(text)) {
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i));
-                    if (plsql) {
+                    bind(statement, i + 1, binds.get(i), heldLobs);
+                    // A locator of a LOB is IN only and keeps its handle, as `oracle::given_back` has it.
+                    if (plsql && !isLocator(binds.get(i).kind)) {
                         ((CallableStatement) statement).registerOutParameter(i + 1, sqlType(binds.get(i).kind));
                     }
                 }
@@ -781,11 +923,13 @@ final class CobolDatabase {
                     Slot slot = plan.get(p);
                     Bound b = binds.get(slot.k() - 1);
                     switch (slot.how()) {
-                        case "In" -> bind(statement, at, b.one);
+                        case "In" -> bind(statement, at, b.one, heldLobs);
                         case "Out" -> statement.registerOutParameter(at, sqlType(b.one.kind));
                         case "InOut" -> {
-                            bind(statement, at, b.one);
-                            statement.registerOutParameter(at, sqlType(b.one.kind));
+                            bind(statement, at, b.one, heldLobs);
+                            if (!isLocator(b.one.kind)) {
+                                statement.registerOutParameter(at, sqlType(b.one.kind));
+                            }
                         }
                         default -> {
                             if (b.is.equals("Cursor")) {
@@ -897,7 +1041,7 @@ final class CobolDatabase {
             try (PreparedStatement statement = c.prepareStatement(text)) {
                 for (List<Bind> row : rows) {
                     for (int i = 0; i < row.size(); i++) {
-                        bind(statement, i + 1, row.get(i));
+                        bind(statement, i + 1, row.get(i), heldLobs);
                     }
                     statement.addBatch();
                 }
@@ -932,7 +1076,7 @@ final class CobolDatabase {
             Connection c = connection();
             try (PreparedStatement statement = c.prepareStatement(text)) {
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i));
+                    bind(statement, i + 1, binds.get(i), heldLobs);
                 }
                 for (int j = 0; j < into.size(); j++) {
                     Returning r = into.get(j);
@@ -941,18 +1085,33 @@ final class CobolDatabase {
                     } else if (r.isText()) {
                         oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, binds.size() + j + 1, Types.VARCHAR, 32767);
                     } else {
-                        throw Failed.refused("not supported in Java: RETURNING ... INTO a locator of the LOB type " + r.kind()
-                                + ", which the JDBC driver would give as a LOB handle");
+                        // A locator of a LOB: the LOB of each row, which the database keeps for its handle (Pro*COBOL
+                        // Programmer's Guide 10.2, 13-5, 13-8).
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class}, binds.size() + j + 1, lobType(r.kind()));
                     }
                 }
                 long count = statement.executeLargeUpdate();
                 List<List<String>> rows = new ArrayList<>();
+                String at = current;
                 try (ResultSet returned = (ResultSet) oracle(statement, "getReturnResultSet", new Class<?>[] {})) {
                     while (returned.next()) {
                         List<String> row = new ArrayList<>();
                         for (int j = 0; j < into.size(); j++) {
                             Returning r = into.get(j);
-                            row.add(r.isNumber() ? numberText(returned.getBigDecimal(j + 1)) : returned.getString(j + 1));
+                            if (r.isNumber()) {
+                                row.add(numberText(returned.getBigDecimal(j + 1)));
+                            } else if (r.isText()) {
+                                row.add(returned.getString(j + 1));
+                            } else {
+                                Object lob = lobOf(returned, j + 1, r.kind());
+                                if (lob == null) {
+                                    heldLobs.remove(r.handle());
+                                    row.add(null);
+                                } else {
+                                    heldLobs.put(r.handle(), new LobRef(at, lob, r.kind()));
+                                    row.add("");
+                                }
+                            }
                         }
                         rows.add(row);
                     }
@@ -967,14 +1126,14 @@ final class CobolDatabase {
         }
 
         @Override
-        public void open(String cursor, String text, List<Bind> binds, boolean scrollable) throws Failed {
+        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators) throws Failed {
             Connection c = connection();
             PreparedStatement statement = null;
             try {
                 statement = scrollable ? c.prepareStatement(text, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(text);
                 forRows(statement);
                 for (int i = 0; i < binds.size(); i++) {
-                    bind(statement, i + 1, binds.get(i));
+                    bind(statement, i + 1, binds.get(i), heldLobs);
                 }
                 ResultSet rows = statement.executeQuery();
                 Open was = cursors.put(cursor, new Open(current, statement, rows));
@@ -1053,8 +1212,9 @@ final class CobolDatabase {
         }
 
         @Override
-        public Scrolled scroll(String cursor, Scroll to) throws Failed {
+        public Scrolled scroll(String cursor, Scroll to, List<LocatorSlot> into) throws Failed {
             ResultSet rows = cursor(cursor).rows;
+            String at = current;
             try {
                 boolean on = switch (to.to()) {
                     case "Next" -> rows.next();
@@ -1070,7 +1230,10 @@ final class CobolDatabase {
                 if (!on) {
                     return null;
                 }
-                return new Scrolled(row(rows), rows.getRow());
+                List<LobKeep> kept = new ArrayList<>();
+                Scrolled got = new Scrolled(row(rows, into, kept, 0), rows.getRow());
+                keepLobs(at, kept);
+                return got;
             } catch (SQLException e) {
                 throw failed(e);
             }
@@ -1084,18 +1247,71 @@ final class CobolDatabase {
         }
 
         @Override
-        public List<List<CobolDescription.Cell>> fetch(String cursor, int n) throws Failed {
+        public List<List<CobolDescription.Cell>> fetch(String cursor, int n, List<LocatorSlot> into) throws Failed {
             ResultSet rows = cursor(cursor).rows;
+            String at = current;
             List<List<CobolDescription.Cell>> out = new ArrayList<>();
+            List<LobKeep> kept = new ArrayList<>();
             try {
                 while (out.size() < n && rows.next()) {
-                    out.add(row(rows));
+                    out.add(row(rows, into, kept, out.size()));
                 }
             } catch (SQLException e) {
                 throw failed(e);
             }
+            keepLobs(at, kept);
             return out;
         }
+
+        @Override
+        public List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed {
+            Connection c = connection();
+            String at = current;
+            try (PreparedStatement statement = c.prepareStatement(text)) {
+                forRows(statement);
+                for (int i = 0; i < binds.size(); i++) {
+                    bind(statement, i + 1, binds.get(i), heldLobs);
+                }
+                List<List<CobolDescription.Cell>> out = new ArrayList<>();
+                List<LobKeep> kept = new ArrayList<>();
+                try (ResultSet rows = statement.executeQuery()) {
+                    ResultSetMetaData m = rows.getMetaData();
+                    while (out.size() < most && rows.next()) {
+                        List<CobolDescription.Cell> cells = new ArrayList<>();
+                        for (int i = 1; i <= into.size(); i++) {
+                            LocatorSlot slot = into.get(i - 1);
+                            if (slot == null) {
+                                cells.add(cell(rows, m, i));
+                            } else {
+                                Object lob = lobOf(rows, i, slot.kind());
+                                cells.add(lob == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text("")));
+                                if (out.isEmpty()) {
+                                    kept.add(new LobKeep(slot.handle(), slot.kind(), lob));
+                                }
+                            }
+                        }
+                        out.add(cells);
+                    }
+                }
+                keepLobs(at, kept);
+                return out;
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+        }
+
+        /** Keeps the LOB, or its absence, for each handle of a row which the database gave on the connection `at`. */
+        private void keepLobs(String at, List<LobKeep> kept) {
+            for (LobKeep k : kept) {
+                pendingLobs.removeIf(p -> p.handle == k.handle);
+                if (k.lob == null) {
+                    heldLobs.remove(k.handle);
+                } else {
+                    heldLobs.put(k.handle, new LobRef(at, k.lob, k.kind));
+                }
+            }
+        }
+
 
         @Override
         public void close(String cursor) {
@@ -1140,6 +1356,390 @@ final class CobolDatabase {
                 } catch (SQLException e) {
                     throw failed(e);
                 }
+            }
+        }
+
+        // -- the statements of LOBs: `Oracle::lob` of oracle.rs -----------------------------------------------------------
+
+        /** The connection where the LOB of the first locator of `lobs` which has one was got, or the current one. */
+        private String lobAt(List<LobArg> lobs) {
+            for (LobArg a : lobs) {
+                LobRef r = heldLobs.get(a.handle);
+                if (r != null) {
+                    return r.connection;
+                }
+            }
+            return current;
+        }
+
+        /** `Oracle::held`: the LOB of a locator, which must have one. */
+        private LobRef heldRef(long handle) throws Failed {
+            LobRef r = heldLobs.get(handle);
+            if (r == null) {
+                throw Failed.refused("a locator of a LOB which has none of the database");
+            }
+            return r;
+        }
+
+        private String kindOf(long handle) throws Failed {
+            return heldRef(handle).kind;
+        }
+
+        /**
+         * A block of PL/SQL with LOB bind variables as its first bind variables, on the connection where their LOBs are or the
+         * current one. Each which is `out` is registered as OUT and bound IN OUT, and after the block its locator gets the LOB
+         * which the bind variable has then (or loses it); one which is not stays as it was. Measured with ojdbc11
+         * 23.26.4.0.0: a temporary LOB bound IN only to DBMS_LOB.WRITE fails with ORA-22922, and one bound IN OUT works.
+         */
+        private final class LobCall implements AutoCloseable {
+            final CallableStatement cs;
+            private final List<LobArg> args;
+            private final boolean[] out;
+            private final String at;
+
+            LobCall(String text, List<LobArg> lobs, boolean[] outs) throws SQLException, Failed {
+                this.at = lobAt(lobs);
+                Connection c = connections.get(at);
+                if (c == null) {
+                    throw Failed.database(1012, "ORA-01012: not logged on");
+                }
+                this.args = lobs;
+                this.out = outs;
+                this.cs = c.prepareCall(text);
+                for (int i = 0; i < lobs.size(); i++) {
+                    LobArg a = lobs.get(i);
+                    if (outs[i]) {
+                        cs.registerOutParameter(i + 1, lobType(a.kind));
+                    }
+                    LobRef r = heldLobs.get(a.handle);
+                    if (r == null) {
+                        cs.setNull(i + 1, lobType(a.kind));
+                    } else {
+                        setLob(cs, i + 1, r.lob, r.kind);
+                    }
+                }
+            }
+
+            /** Executes it, and keeps each LOB which it gives back for its locator, or its absence. */
+            void run() throws SQLException, Failed {
+                cs.execute();
+                for (int i = 0; i < args.size(); i++) {
+                    if (!out[i]) {
+                        continue;
+                    }
+                    LobArg a = args.get(i);
+                    Object lob = typedLob(cs.getObject(i + 1), a.kind);
+                    if (lob == null) {
+                        heldLobs.remove(a.handle);
+                    } else {
+                        heldLobs.put(a.handle, new LobRef(at, lob, a.kind));
+                    }
+                }
+            }
+
+            @Override
+            public void close() {
+                try {
+                    cs.close();
+                } catch (SQLException e) {
+                    // Nothing is left of it.
+                }
+            }
+        }
+
+        private LobCall lobCall(String text, List<LobArg> lobs) throws SQLException, Failed {
+            boolean[] out = new boolean[lobs.size()];
+            java.util.Arrays.fill(out, true);
+            return new LobCall(text, lobs, out);
+        }
+
+        /** A block whose LOB bind variables are IN only, which does not change them. */
+        private LobCall lobIn(String text, List<LobArg> lobs) throws SQLException, Failed {
+            return new LobCall(text, lobs, new boolean[lobs.size()]);
+        }
+
+        /** The empty LOB which ALLOCATE gives (Pro*COBOL Programmer's Guide 10.2, 13-5), which is of no table. */
+        private void createEmpty(long handle, String kind) throws Failed {
+            String text = switch (kind) {
+                case "Blob" -> "BEGIN :1 := EMPTY_BLOB(); END;";
+                case "Clob" -> "BEGIN :1 := EMPTY_CLOB(); END;";
+                case "Nclob" -> "BEGIN :1 := CAST(EMPTY_CLOB() AS NCLOB); END;";
+                default -> throw Failed.refused("a BFILE has no empty LOB: ALLOCATE gives it none, as the LOB FILE SET does");
+            };
+            try (LobCall call = lobCall(text, List.of(new LobArg(handle, kind)))) {
+                call.run();
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+        }
+
+        /** `Oracle::lob`: a statement of LOBs, by DBMS_LOB and the LOB locators of the JDBC driver. */
+        @Override
+        public LobDone lob(LobOp op) throws Failed {
+            try {
+                switch (op.op) {
+                    case "Forget" -> {
+                        heldLobs.remove(op.handle);
+                        pendingLobs.removeIf(p -> p.handle == op.handle);
+                        return LobDone.nothing();
+                    }
+                    case "Initialize" -> {
+                        heldLobs.remove(op.handle);
+                        if (connections.containsKey(current)) {
+                            createEmpty(op.handle, op.lobKind);
+                        } else {
+                            // Before the connection: the empty LOB is made when it is there.
+                            pendingLobs.add(new LobPending(op.handle, op.lobKind));
+                        }
+                        return LobDone.nothing();
+                    }
+                    case "Assign" -> {
+                        // As PL/SQL assigns a locator: a temporary LOB is copied (13-9). The source is IN, which is not
+                        // given back: measured with ojdbc11 23.26.4.0.0, getObject of an IN LOB parameter which is temporary
+                        // fails in the driver (ArrayIndexOutOfBoundsException).
+                        List<LobArg> lobs = List.of(new LobArg(op.to, op.lobKind), new LobArg(op.from, op.lobKind));
+                        try (LobCall call = new LobCall("BEGIN :1 := :2; END;", lobs, new boolean[] {true, false})) {
+                            call.run();
+                        }
+                        return LobDone.nothing();
+                    }
+                    case "CreateTemporary" -> {
+                        heldLobs.remove(op.handle);
+                        try (LobCall call = lobCall("BEGIN DBMS_LOB.CREATETEMPORARY(:1, TRUE); END;", List.of(new LobArg(op.handle, op.lobKind)))) {
+                            call.run();
+                        }
+                        return LobDone.nothing();
+                    }
+                    case "FreeTemporary" -> {
+                        String kind = kindOf(op.handle);
+                        try (LobCall call = lobCall("BEGIN DBMS_LOB.FREETEMPORARY(:1); END;", List.of(new LobArg(op.handle, kind)))) {
+                            call.run();
+                        }
+                        // The locator is not initialized then (13-13).
+                        heldLobs.remove(op.handle);
+                        return LobDone.nothing();
+                    }
+                    case "Length", "ChunkSize" -> {
+                        String kind = kindOf(op.handle);
+                        if (op.op.equals("ChunkSize") && kind.equals("Bfile")) {
+                            // OCI and DBMS_LOB.GETCHUNKSIZE have no chunk size of a BFILE (PLS-00306), and the JDBC driver has
+                            // no method for it.
+                            throw Failed.refused("CHUNKSIZE of a BFILE");
+                        }
+                        String function = op.op.equals("Length") ? "GETLENGTH" : "GETCHUNKSIZE";
+                        try (LobCall call = lobIn("DECLARE v NUMBER; BEGIN v := DBMS_LOB." + function + "(:1); :2 := v; END;", List.of(new LobArg(op.handle, kind)))) {
+                            call.cs.registerOutParameter(2, Types.NUMERIC);
+                            call.cs.execute();
+                            return LobDone.count(call.cs.getBigDecimal(2).longValue());
+                        }
+                    }
+                    case "IsOpen", "IsTemporary", "FileExists" -> {
+                        String kind = kindOf(op.handle);
+                        String function = switch (op.op) {
+                            case "IsOpen" -> "DBMS_LOB.ISOPEN";
+                            case "IsTemporary" -> "DBMS_LOB.ISTEMPORARY";
+                            default -> "DBMS_LOB.FILEEXISTS";
+                        };
+                        try (LobCall call = lobIn("DECLARE v NUMBER; BEGIN IF " + function + "(:1) = 1 THEN v := 1; ELSE v := 0; END IF; :2 := v; END;", List.of(new LobArg(op.handle, kind)))) {
+                            call.cs.registerOutParameter(2, Types.NUMERIC);
+                            call.cs.execute();
+                            return LobDone.flag(call.cs.getBigDecimal(2).longValue() == 1);
+                        }
+                    }
+                    case "FileName" -> {
+                        LobRef r = heldRef(op.handle);
+                        if (!r.kind.equals("Bfile")) {
+                            throw Failed.refused("DIRECTORY and FILENAME of a LOB which is not a BFILE");
+                        }
+                        return LobDone.names((String) invoke(r.lob, "getDirAlias"), (String) invoke(r.lob, "getName"));
+                    }
+                    case "Read" -> {
+                        return readLob(op);
+                    }
+                    case "Write" -> {
+                        return writeLob(op);
+                    }
+                    case "Trim" -> {
+                        String kind = kindOf(op.handle);
+                        try (LobCall call = lobCall("BEGIN DBMS_LOB.TRIM(:1, :2); END;", List.of(new LobArg(op.handle, kind)))) {
+                            call.cs.setBigDecimal(2, BigDecimal.valueOf(op.length));
+                            call.run();
+                        }
+                        return LobDone.nothing();
+                    }
+                    case "Open" -> {
+                        String kind = kindOf(op.handle);
+                        String text = op.flag ? "BEGIN DBMS_LOB.OPEN(:1, DBMS_LOB.LOB_READWRITE); END;" : "BEGIN DBMS_LOB.OPEN(:1, DBMS_LOB.LOB_READONLY); END;";
+                        try (LobCall call = lobCall(text, List.of(new LobArg(op.handle, kind)))) {
+                            call.run();
+                        }
+                        return LobDone.nothing();
+                    }
+                    case "Close" -> {
+                        String kind = kindOf(op.handle);
+                        try (LobCall call = lobCall("BEGIN DBMS_LOB.CLOSE(:1); END;", List.of(new LobArg(op.handle, kind)))) {
+                            call.run();
+                        }
+                        return LobDone.nothing();
+                    }
+                    case "Append" -> {
+                        List<LobArg> lobs = List.of(new LobArg(op.to, kindOf(op.to)), new LobArg(op.from, kindOf(op.from)));
+                        try (LobCall call = new LobCall("BEGIN DBMS_LOB.APPEND(:1, :2); END;", lobs, new boolean[] {true, false})) {
+                            call.run();
+                        }
+                        return LobDone.nothing();
+                    }
+                    case "Copy", "Load" -> {
+                        boolean load = op.op.equals("Load");
+                        // Up to the end of the source, without an error (13-10, 13-14).
+                        LobOp len = new LobOp("Length");
+                        len.handle = op.from;
+                        long left = Math.max(lob(len).count - (op.fromAt - 1), 0);
+                        long amount = Math.min(op.amount, left);
+                        if (amount == 0) {
+                            return LobDone.nothing();
+                        }
+                        String text = load ? "BEGIN DBMS_LOB.LOADFROMFILE(:1, :2, :3, :4, :5); END;" : "BEGIN DBMS_LOB.COPY(:1, :2, :3, :4, :5); END;";
+                        List<LobArg> lobs = List.of(new LobArg(op.to, kindOf(op.to)), new LobArg(op.from, kindOf(op.from)));
+                        // The source of both, and the BFILE of LOADFROMFILE, is IN, which is not given back.
+                        boolean[] out = new boolean[] {true, false};
+                        try (LobCall call = new LobCall(text, lobs, out)) {
+                            call.cs.setBigDecimal(3, BigDecimal.valueOf(amount));
+                            call.cs.setBigDecimal(4, BigDecimal.valueOf(op.toAt));
+                            call.cs.setBigDecimal(5, BigDecimal.valueOf(op.fromAt));
+                            call.run();
+                        }
+                        return LobDone.nothing();
+                    }
+                    case "Erase" -> {
+                        String kind = kindOf(op.handle);
+                        try (LobCall call = lobCall("BEGIN DBMS_LOB.ERASE(:1, :2, :3); END;", List.of(new LobArg(op.handle, kind)))) {
+                            call.cs.registerOutParameter(2, Types.NUMERIC);
+                            call.cs.setBigDecimal(2, BigDecimal.valueOf(op.amount));
+                            call.cs.setBigDecimal(3, BigDecimal.valueOf(op.at));
+                            call.run();
+                            return LobDone.count(call.cs.getBigDecimal(2).longValue());
+                        }
+                    }
+                    case "FileSet" -> {
+                        heldLobs.remove(op.handle);
+                        try (LobCall call = lobCall("BEGIN :1 := BFILENAME(:2, :3); END;", List.of(new LobArg(op.handle, "Bfile")))) {
+                            call.cs.setString(2, op.directory);
+                            call.cs.setString(3, op.filename);
+                            call.run();
+                        }
+                        return LobDone.nothing();
+                    }
+                    case "FileCloseAll" -> {
+                        try (CallableStatement cs = connection().prepareCall("BEGIN DBMS_LOB.FILECLOSEALL; END;")) {
+                            cs.execute();
+                        }
+                        return LobDone.nothing();
+                    }
+                    default -> throw new IllegalStateException(op.op);
+                }
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+        }
+
+        /** `LobOp::Read`: DBMS_LOB.READ, at most 32767 bytes or 8191 characters at once. */
+        private LobDone readLob(LobOp op) throws SQLException, Failed {
+            String kind = kindOf(op.handle);
+            boolean text = kind.equals("Clob") || kind.equals("Nclob");
+            long piece = text ? 8191 : 32767;
+            StringBuilder chars = new StringBuilder();
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            long done = 0;
+            while (done < op.amount) {
+                long want = Math.min(piece, op.amount - done);
+                String buffer = kind.equals("Clob") ? "VARCHAR2(32767)" : kind.equals("Nclob") ? "NVARCHAR2(32767)" : "RAW(32767)";
+                int bufferType = kind.equals("Clob") ? Types.VARCHAR : kind.equals("Nclob") ? Types.NVARCHAR : Types.VARBINARY;
+                // The JDBC driver binds by the order in which the bind variables first appear in the block: :1 first.
+                String lobType = kind.equals("Clob") ? "CLOB" : kind.equals("Nclob") ? "NCLOB" : kind.equals("Blob") ? "BLOB" : "BFILE";
+                String block = "DECLARE l " + lobType + " := :1; n NUMBER; o NUMBER; b " + buffer
+                        + "; BEGIN n := :2; o := :3; DBMS_LOB.READ(l, n, o, b); :4 := n; :5 := b; END;";
+                try (LobCall call = lobIn(block, List.of(new LobArg(op.handle, kind)))) {
+                    call.cs.setBigDecimal(2, BigDecimal.valueOf(want));
+                    call.cs.setBigDecimal(3, BigDecimal.valueOf(op.at + done));
+                    call.cs.registerOutParameter(4, Types.NUMERIC);
+                    call.cs.registerOutParameter(5, bufferType);
+                    call.cs.execute();
+                    long got = call.cs.getBigDecimal(4).longValue();
+                    if (kind.equals("Nclob")) {
+                        chars.append(call.cs.getNString(5));
+                    } else if (text) {
+                        chars.append(call.cs.getString(5));
+                    } else {
+                        byte[] b = call.cs.getBytes(5);
+                        if (b != null) {
+                            bytes.write(b, 0, b.length);
+                        }
+                    }
+                    done += got;
+                    if (got < want) {
+                        break;
+                    }
+                }
+            }
+            return text ? LobDone.text(chars.toString()) : LobDone.bytes(bytes.toByteArray());
+        }
+
+        /** `LobOp::Write`: DBMS_LOB.WRITE at the offset, or WRITEAPPEND, at most 32767 bytes or 8191 characters at once. */
+        private LobDone writeLob(LobOp op) throws SQLException, Failed {
+            String kind = kindOf(op.handle);
+            List<Object[]> pieces = new ArrayList<>();
+            if (op.flag) {
+                String t = op.text == null ? "" : op.text;
+                int[] cps = t.codePoints().toArray();
+                for (int at = 0; at < cps.length; at += 8191) {
+                    int end = Math.min(at + 8191, cps.length);
+                    pieces.add(new Object[] {Long.valueOf(end - at), new String(cps, at, end - at)});
+                }
+            } else {
+                byte[] b = op.bytes == null ? new byte[0] : op.bytes;
+                for (int at = 0; at < b.length; at += 32767) {
+                    int end = Math.min(at + 32767, b.length);
+                    pieces.add(new Object[] {Long.valueOf(end - at), java.util.Arrays.copyOfRange(b, at, end)});
+                }
+            }
+            long written = 0;
+            for (Object[] piece : pieces) {
+                long n = (Long) piece[0];
+                boolean append = op.at == null;
+                String block = append ? "BEGIN DBMS_LOB.WRITEAPPEND(:1, :2, :3); END;" : "BEGIN DBMS_LOB.WRITE(:1, :2, :3, :4); END;";
+                try (LobCall call = lobCall(block, List.of(new LobArg(op.handle, kind)))) {
+                    call.cs.setBigDecimal(2, BigDecimal.valueOf(n));
+                    int at = 3;
+                    if (!append) {
+                        call.cs.setBigDecimal(3, BigDecimal.valueOf(op.at + written));
+                        at = 4;
+                    }
+                    if (piece[1] instanceof byte[] b) {
+                        call.cs.setBytes(at, b);
+                    } else if (kind.equals("Nclob")) {
+                        call.cs.setNString(at, (String) piece[1]);
+                    } else {
+                        call.cs.setString(at, (String) piece[1]);
+                    }
+                    call.run();
+                }
+                written += n;
+            }
+            return LobDone.count(written);
+        }
+
+        /** A method of a LOB object of the driver, such as getDirAlias of oracle.sql.BFILE. */
+        private static Object invoke(Object target, String method) throws Failed {
+            try {
+                return target.getClass().getMethod(method).invoke(target);
+            } catch (InvocationTargetException e) {
+                if (e.getCause() instanceof SQLException s) {
+                    throw failed(s);
+                }
+                throw Failed.refused("the Oracle JDBC driver failed: " + e.getCause());
+            } catch (ReflectiveOperationException e) {
+                throw Failed.refused("not supported: this Oracle JDBC driver has no " + method + " (" + e.getMessage() + ")");
             }
         }
     }
@@ -1235,12 +1835,16 @@ final class CobolDatabase {
             };
             out.append(letter).append(k).append(type).append(" := :i").append(k).append("; ");
             slots.add(new Slot(k, "In"));
-            back.append(" :o").append(k).append(" := ").append(letter).append(k).append(';');
+            if (!isLocator(kind)) {
+                // A locator of a LOB stays what it was, as `oracle::given_back` has it: no value comes back for it.
+                back.append(" :o").append(k).append(" := ").append(letter).append(k).append(';');
+            }
         }
         out.append("BEGIN ").append(body);
         slots.addAll(kept);
         for (int k = 1; k <= kinds.size(); k++) {
-            if (!kinds.get(k - 1).equals("Kept")) {
+            String kind = kinds.get(k - 1);
+            if (!kind.equals("Kept") && !isLocator(kind)) {
                 slots.add(new Slot(k, "Out"));
             }
         }
@@ -1295,11 +1899,32 @@ final class CobolDatabase {
         }
     }
 
-    /** `cell`: a value of a row. */
-    private static List<CobolDescription.Cell> row(ResultSet rows) throws SQLException, Failed {
+    /**
+     * `row_cells`: the cells of the row `r` of a statement. The columns of `into` which are locators of LOBs get the LOBs of
+     * the row (an empty text, or NULL), which go to `kept` with the handle of the locator of that row, for the caller to keep;
+     * a row beyond the handles keeps none (a locator has one handle, as Java refuses host tables of locators).
+     */
+    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<LobKeep> kept, int r) throws SQLException, Failed {
         ResultSetMetaData m = rows.getMetaData();
         List<CobolDescription.Cell> out = new ArrayList<>();
         for (int i = 1; i <= m.getColumnCount(); i++) {
+            LocatorSlot slot = into != null && i - 1 < into.size() ? into.get(i - 1) : null;
+            if (slot != null) {
+                Object lob = lobOf(rows, i, slot.kind());
+                if (r == 0) {
+                    kept.add(new LobKeep(slot.handle(), slot.kind(), lob));
+                }
+                out.add(lob == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text("")));
+            } else {
+                out.add(cell(rows, m, i));
+            }
+        }
+        return out;
+    }
+
+    /** `cell`: a value of a column of a row. */
+    private static CobolDescription.Cell cell(ResultSet rows, ResultSetMetaData m, int i) throws SQLException, Failed {
+        {
             String type = m.getColumnTypeName(i);
             CobolDescription.Cell cell;
             if (type.startsWith("TIMESTAMP") || type.startsWith("INTERVAL")) {
@@ -1347,9 +1972,8 @@ final class CobolDatabase {
                     cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t));
                 }
             }
-            out.add(cell);
+            return cell;
         }
-        return out;
     }
 
     /** A NUMBER as a text, as `oracle_number` takes it; null for NULL. */
@@ -1366,13 +1990,17 @@ final class CobolDatabase {
     }
 
     /** `bound`: the value of a bind variable, a text or a NUMBER. */
-    /** The type of the JDBC driver of a `Bind.kind`: a NUMBER, a DATE, a BOOLEAN or a VARCHAR2. */
+    /** The type of the JDBC driver of a `Bind.kind`: a NUMBER, a DATE, a BOOLEAN, a VARCHAR2 or a LOB. */
     private static int sqlType(String kind) {
         return switch (kind) {
             case "Number" -> Types.NUMERIC;
             case "Date" -> Types.DATE;
             case "Boolean" -> Types.BOOLEAN;
             case "Raw" -> Types.VARBINARY;
+            case "Blob" -> Types.BLOB;
+            case "Clob" -> Types.CLOB;
+            case "Nclob" -> Types.NCLOB;
+            case "Bfile" -> BFILE;
             default -> Types.VARCHAR;
         };
     }
@@ -1404,6 +2032,10 @@ final class CobolDatabase {
 
     /** What a bind variable gets back from the database, as `Bind` has it: null for NULL. `oracle::given_back`. */
     private static String givenBack(CallableStatement statement, int at, Bind b) throws SQLException, Failed {
+        // A locator is a LOB of the database, which a block leaves as it was: its handle stays.
+        if (isLocator(b.kind)) {
+            return b.value;
+        }
         if (b.kind.equals("Boolean")) {
             boolean v = statement.getBoolean(at);
             return statement.wasNull() ? null : v ? "TRUE" : "FALSE";
@@ -1445,7 +2077,11 @@ final class CobolDatabase {
         return out;
     }
 
-    private static void bind(PreparedStatement statement, int i, Bind b) throws SQLException, Failed {
+    private static void bind(PreparedStatement statement, int i, Bind b, Map<Long, LobRef> heldLobs) throws SQLException, Failed {
+        if (isLocator(b.kind)) {
+            bindLocator(statement, i, b, heldLobs);
+            return;
+        }
         if (b.value == null) {
             statement.setNull(i, sqlType(b.kind));
         } else {
@@ -1465,6 +2101,94 @@ final class CobolDatabase {
                 default -> statement.setString(i, b.value);
             }
         }
+    }
+
+    /** The LOB of a column of a row, by the kind of its locator; null for NULL. */
+    private static Object lobOf(ResultSet rows, int i, String kind) throws SQLException, Failed {
+        Object lob;
+        switch (kind) {
+            case "Blob" -> lob = rows.getBlob(i);
+            case "Clob" -> lob = rows.getClob(i);
+            case "Nclob" -> lob = rows.getNClob(i);
+            case "Bfile" -> lob = rows.getObject(i);
+            default -> throw new IllegalStateException(kind);
+        }
+        if (lob == null || rows.wasNull()) {
+            return null;
+        }
+        return typedLob(lob, kind);
+    }
+
+    /** `oracle::bound`: a locator of a LOB is the LOB of the database which it holds, or NULL of its type (G 10.2, 13-5, 13-8). */
+    private static void bindLocator(PreparedStatement statement, int i, Bind b, Map<Long, LobRef> heldLobs) throws SQLException, Failed {
+        Long handle = null;
+        if (b.value != null) {
+            try {
+                handle = Long.parseUnsignedLong(b.value);
+            } catch (NumberFormatException e) {
+                handle = null;
+            }
+        }
+        if (handle == null) {
+            throw Failed.refused((b.value == null ? "" : b.value) + " is no locator of a LOB for the database");
+        }
+        LobRef r = heldLobs.get(handle);
+        if (r == null) {
+            statement.setNull(i, lobType(b.kind));
+        } else {
+            setLob(statement, i, r.lob, r.kind);
+        }
+    }
+
+    /** Binds a LOB which the driver takes, or an oracle.sql.BFILE by the driver's own method. */
+    static void setLob(PreparedStatement statement, int i, Object lob, String kind) throws SQLException, Failed {
+        switch (kind) {
+            case "Blob" -> statement.setBlob(i, (Blob) lob);
+            case "Clob" -> statement.setClob(i, (Clob) lob);
+            case "Nclob" -> statement.setNClob(i, (NClob) lob);
+            default -> {
+                try {
+                    Class<?> cls = Class.forName("oracle.jdbc.OraclePreparedStatement");
+                    cls.getMethod("setBfile", int.class, Class.forName("oracle.sql.BFILE")).invoke(statement.unwrap(cls), i, lob);
+                } catch (InvocationTargetException e) {
+                    if (e.getCause() instanceof SQLException s) {
+                        throw s;
+                    }
+                    throw Failed.refused("the Oracle JDBC driver failed: " + e.getCause());
+                } catch (ReflectiveOperationException e) {
+                    throw Failed.refused("not supported: this Oracle JDBC driver has no setBfile (" + e.getMessage() + ")");
+                }
+            }
+        }
+    }
+
+    /**
+     * A LOB which the driver gave, of the kind which the locator has. Measured with ojdbc11 23.26.4.0.0: the NCLOB which
+     * CAST(EMPTY_CLOB() AS NCLOB) gives an OUT parameter is an oracle.sql.CLOB, which oracle.sql.NCLOB(CLOB) wraps.
+     */
+    static Object typedLob(Object lob, String kind) throws Failed {
+        if (lob == null) {
+            return null;
+        }
+        if (kind.equals("Nclob") && lob.getClass().getName().equals("oracle.sql.CLOB")) {
+            try {
+                Class<?> clob = Class.forName("oracle.sql.CLOB");
+                Class<?> nclob = Class.forName("oracle.sql.NCLOB");
+                return nclob.getConstructor(clob).newInstance(lob);
+            } catch (ReflectiveOperationException e) {
+                throw Failed.refused("not supported: this Oracle JDBC driver has no oracle.sql.NCLOB(oracle.sql.CLOB) (" + e.getMessage() + ")");
+            }
+        }
+        String want = switch (kind) {
+            case "Blob" -> "oracle.sql.BLOB";
+            case "Clob" -> "oracle.sql.CLOB";
+            case "Nclob" -> "oracle.sql.NCLOB";
+            default -> "oracle.sql.BFILE";
+        };
+        if (!lob.getClass().getName().equals(want)) {
+            throw Failed.refused("the Oracle JDBC driver gave " + lob.getClass().getName() + " for the " + kind + " of a LOB, which is no " + want);
+        }
+        return lob;
     }
 
     /** A method of the Oracle JDBC driver which java.sql does not have, on what `statement` is of it. */
@@ -1590,10 +2314,20 @@ final class CobolDatabase {
             return inner.returning(text, binds, into);
         }
 
+        /** The locator of each column of INTO, as Rust's `locators_json`: `null`, or the kind of the LOB and its handles. */
+        private static List<Object> slots(List<LocatorSlot> into) {
+            List<Object> out = new ArrayList<>();
+            for (LocatorSlot s : into) {
+                out.add(s == null ? NULL : List.of(s.kind(), List.of(s.handle())));
+            }
+            return out;
+        }
+
         @Override
-        public void open(String cursor, String text, List<Bind> binds, boolean scrollable) throws Failed {
-            log("open", cursor, text, binds(binds), scrollable);
-            inner.open(cursor, text, binds, scrollable);
+        public void open(String cursor, String text, List<Bind> binds, boolean scrollable, List<Boolean> locators) throws Failed {
+            List<Object> which = new ArrayList<>(locators);
+            log("open", cursor, text, binds(binds), scrollable, which);
+            inner.open(cursor, text, binds, scrollable, locators);
         }
 
         @Override
@@ -1603,16 +2337,94 @@ final class CobolDatabase {
         }
 
         @Override
-        public Scrolled scroll(String cursor, Scroll to) throws Failed {
+        public Scrolled scroll(String cursor, Scroll to, List<LocatorSlot> into) throws Failed {
             boolean numbered = to.to().equals("Absolute") || to.to().equals("Relative");
-            log("scroll", cursor, numbered ? to.to() + " " + to.n() : to.to());
-            return inner.scroll(cursor, to);
+            log("scroll", cursor, numbered ? to.to() + " " + to.n() : to.to(), slots(into));
+            return inner.scroll(cursor, to, into);
         }
 
         @Override
-        public List<List<CobolDescription.Cell>> fetch(String cursor, int n) throws Failed {
-            log("fetch", cursor, (long) n);
-            return inner.fetch(cursor, n);
+        public List<List<CobolDescription.Cell>> fetch(String cursor, int n, List<LocatorSlot> into) throws Failed {
+            log("fetch", cursor, (long) n, slots(into));
+            return inner.fetch(cursor, n, into);
+        }
+
+        @Override
+        public List<List<CobolDescription.Cell>> selectLobs(String text, List<Bind> binds, List<LocatorSlot> into, int most) throws Failed {
+            log("select_lobs", text, binds(binds), slots(into), (long) most);
+            return inner.selectLobs(text, binds, into, most);
+        }
+
+        /** Bytes as hexadecimal, two digits for each, as Rust's `hex`. */
+        private static String hex(byte[] bytes) {
+            StringBuilder b = new StringBuilder();
+            for (byte x : bytes) {
+                b.append(String.format(Locale.ROOT, "%02X", x & 0xFF));
+            }
+            return b.toString();
+        }
+
+        @Override
+        public LobDone lob(LobOp op) throws Failed {
+            // As Rust's `Logged::lob`: `["lob", name, fields...]`.
+            List<Object> items = new ArrayList<>();
+            items.add("lob");
+            items.add(op.op);
+            switch (op.op) {
+                case "Forget", "FreeTemporary", "Length", "ChunkSize", "IsOpen", "IsTemporary", "FileExists", "FileName", "Close" ->
+                    items.add(op.handle);
+                case "Initialize", "CreateTemporary" -> {
+                    items.add(op.handle);
+                    items.add(op.lobKind);
+                }
+                case "Assign", "Append" -> {
+                    items.add(op.from);
+                    items.add(op.to);
+                    if (op.op.equals("Assign")) {
+                        items.add(op.lobKind);
+                    }
+                }
+                case "Read" -> {
+                    items.add(op.handle);
+                    items.add(op.at);
+                    items.add(op.amount);
+                }
+                case "Write" -> {
+                    items.add(op.handle);
+                    items.add(op.at == null ? NULL : (Object) op.at);
+                    items.add(List.of(op.flag ? "Text" : "Bytes", op.flag ? (op.text == null ? "" : op.text) : hex(op.bytes == null ? new byte[0] : op.bytes)));
+                }
+                case "Trim" -> {
+                    items.add(op.handle);
+                    items.add(op.length);
+                }
+                case "Open" -> {
+                    items.add(op.handle);
+                    items.add(op.flag);
+                }
+                case "Copy", "Load" -> {
+                    items.add(op.from);
+                    items.add(op.to);
+                    items.add(op.amount);
+                    items.add(op.fromAt);
+                    items.add(op.toAt);
+                }
+                case "Erase" -> {
+                    items.add(op.handle);
+                    items.add(op.amount);
+                    items.add(op.at);
+                }
+                case "FileSet" -> {
+                    items.add(op.handle);
+                    items.add(op.directory);
+                    items.add(op.filename);
+                }
+                case "FileCloseAll" -> {
+                }
+                default -> throw new IllegalStateException(op.op);
+            }
+            log(items.toArray());
+            return inner.lob(op);
         }
 
         @Override

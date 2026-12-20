@@ -52,7 +52,7 @@ fn runtime() -> &'static Path {
 
 fn javac(folder: &Path, files: &[String], classpath: Option<&Path>) {
     let mut c = Command::new("javac");
-    c.args(["-encoding", "UTF-8", "-Xlint:all", "-Werror"]);
+    c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-encoding", "UTF-8", "-Xlint:all", "-Werror"]);
     if let Some(p) = classpath {
         c.arg("-cp").arg(p);
     }
@@ -104,6 +104,7 @@ fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&s
     let separator = if cfg!(windows) { ";" } else { ":" };
     let classpath = format!("{}{separator}{}", folder.display(), runtime().display());
     let mut java = Command::new("java");
+    java.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"]);
     java.arg("-cp").arg(&classpath);
     if let Some(text) = description {
         std::fs::write(folder.join("in.toml"), text).unwrap();

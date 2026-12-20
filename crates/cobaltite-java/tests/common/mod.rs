@@ -43,6 +43,13 @@ public class Runner {
 }
 "#;
 
+/// Options for the JVM of `javac` and `java` in the tests, as `-J...` for `javac`: on a machine of
+/// many cores the just-in-time compiler of a JVM otherwise takes them all for a while, and each
+/// program of the tests runs for a moment. With them the same work took 3.6 s of CPU instead of
+/// 17.6 s (`objects` of cobaltite-java, EC2, 2026-12-21). The classes `javac` writes are the same.
+pub const JAVAC_FLAGS: &[&str] = &["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC"];
+pub const JAVA_FLAGS: &[&str] = &["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC"];
+
 /// What ACCEPT gets: the same for each program.
 const INPUT: &str = "Some line\n  12\n00042\n\nthe last line\r\nEND";
 
@@ -293,7 +300,7 @@ fn runtime_classes() -> &'static Path {
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
         let no_java = "Java is needed for this test: javac and java have to be on the PATH";
-        let made = Command::new("javac")
+        let made = Command::new("javac").args(JAVAC_FLAGS)
             .args(["-encoding", "UTF-8", "-Xlint:all", "-Werror"])
             .args(&files)
             .current_dir(&folder)
@@ -343,7 +350,7 @@ fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]
     std::fs::write(folder.join("files.txt"), files.join("\n")).unwrap();
 
     let no_java = "Java is needed for this test: javac and java have to be on the PATH";
-    let made = Command::new("javac")
+    let made = Command::new("javac").args(JAVAC_FLAGS)
         .args(["-encoding", "UTF-8", "-Xlint:all", "-Werror", "-cp"])
         .arg(runtime)
         .arg("@files.txt")
@@ -354,7 +361,7 @@ fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]
     assert!(made.status.success(), "in {}:\n{errors}", folder.display());
     let names = classes.iter().map(|c| &c.name);
     let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
-    let ran = Command::new("java").args(["-Xss64m", "-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).current_dir(&folder).output().expect(no_java);
+    let ran = Command::new("java").args(["-Xss64m"]).args(JAVA_FLAGS).args(["-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).current_dir(&folder).output().expect(no_java);
     let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
     let ended = ran.status.success();
     let out: String = ran.stdout.iter().map(|b| *b as char).collect();
