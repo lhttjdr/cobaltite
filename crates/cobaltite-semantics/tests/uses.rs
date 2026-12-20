@@ -273,3 +273,15 @@ fn descriptors_of_pro_cobol() {
     let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
     assert_eq!(found, &[] as &[&str]);
 }
+
+/// Pro*COBOL: `SET DESCRIPTOR ... REF INDICATOR = :I` puts the address of the host variable in the
+/// descriptor, which FETCH then writes and other statements read (Pro*COBOL Programmer's Guide
+/// 10.2, 10-7 and 10-14): the variable is neither unused nor never given a value.
+#[test]
+fn descriptor_ref_of_pro_cobol() {
+    let data = "01 IND PIC 9.";
+    let procedure = "EXEC SQL SET DESCRIPTOR 'out' VALUE 2 REF INDICATOR = :IND END-EXEC. STOP RUN.";
+    let m = analyzed(data, procedure, Options { pro_cobol: true, ..Options::default() });
+    let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(found, &[] as &[&str]);
+}

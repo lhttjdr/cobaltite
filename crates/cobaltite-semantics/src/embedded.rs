@@ -75,7 +75,12 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec
             }
             name => {
                 let is_assigned = target.as_ref().is_some_and(|t| !Rc::ptr_eq(t, &c));
-                within.push(if is_assigned { "assigned" } else { name }.to_string());
+                // Pro*COBOL: `SET DESCRIPTOR ... REF INDICATOR = :I` stores the address of the
+                // host variable in the descriptor, which later statements read or write through
+                // it (Pro*COBOL Programmer's Guide 10.2, 10-7).
+                let is_ref = name == "setDescriptorItem" && c.tokens().iter().any(|t| t.text().eq_ignore_ascii_case("REF"));
+                let label = if is_ref { "setDescriptorRef" } else if is_assigned { "assigned" } else { name };
+                within.push(label.to_string());
                 sql(&c, pro_cobol, within, out);
                 within.pop();
             }
@@ -104,6 +109,9 @@ fn sql_access(within: &[String]) -> Access {
         _ if is("callStatement") || is("execspStatement") || is("descriptorName") || is("doCall") => Access::Any,
         // What GET DESCRIPTOR fills.
         "descriptorItem" | "count" if is("getDescriptorStatement") => Access::Write,
+        // Pro*COBOL: a host variable of SET DESCRIPTOR ... REF is read or written through the
+        // descriptor by later statements.
+        "setDescriptorRef" => Access::Any,
         _ => Access::Read,
     }
 }
