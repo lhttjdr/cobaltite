@@ -16,6 +16,7 @@ diagnostics' positions, IDs and COPY chains. The report goes to --report (JSON a
 
 import argparse
 import base64
+import gzip
 import hashlib
 import json
 import os
@@ -207,7 +208,12 @@ def analyze_graph(out_dir):
     ids, starts, ends = set(), [], []
     seen_edge = False
     vertex_after_edge = 0
-    for line in (out_dir / "graph.ndjson").read_text().splitlines():
+    graph = out_dir / "graph.ndjson"
+    if not graph.exists():
+        graph = out_dir / "graph.ndjson.gz"
+    with (gzip.open(graph, "rt", encoding="utf-8") if graph.suffix == ".gz" else graph.open(encoding="utf-8")) as f:
+        graph_lines = f.read().splitlines()
+    for line in graph_lines:
         out["lines"] += 1
         try:
             v = json.loads(line)
@@ -353,8 +359,12 @@ def arcadedb_base(arc, graph, report):
             pass
         start = now()
         import_dir = Path(report["import_dir"])
-        shutil.copy(graph / "graph.ndjson", import_dir / f"{DB}.ndjson")
-        res = arc.server(f"IMPORT DATABASE {DB} file:///import/{DB}.ndjson")
+        source = graph / "graph.ndjson"
+        if not source.exists():
+            source = graph / "graph.ndjson.gz"
+        suffix = ".ndjson.gz" if source.suffix == ".gz" else ".ndjson"
+        shutil.copy(source, import_dir / f"{DB}{suffix}")
+        res = arc.server(f"IMPORT DATABASE {DB} file:///import/{DB}{suffix}")
         r["import"] = {"exit": 0, "secs": round(now() - start, 3), "result": res.get("result")}
         start = now()
         n = 0
@@ -836,7 +846,7 @@ def step_analyze(rn, project, phase, base_dir, base_supported):
         else:
             up = rn.out / f"upper-{phase}"
             start = now()
-            b = rn.run(["analyze", "--project", ".", "--base", str(base_dir / "manifest.json"), "-o", str(up)])
+            b = rn.run(["analyze", "--project", ".", "--base", str(base_dir / "manifest.json"), "-o", str(up), "--apply-sql"])
             e = {"exit": b["exit"], "secs": round(now() - start, 3), "base": base_dir.name}
             if b["exit"] == 0:
                 m = json.loads((up / "manifest.json").read_text())
@@ -849,7 +859,11 @@ def step_analyze(rn, project, phase, base_dir, base_supported):
                 # The unit files: units/<unit>.jsonl, .jsonl.gz (format 3) or .cgu.gz (format 5).
                 unit_name = lambda p: re.sub(r"\.(jsonl|jsonl\.gz|cgu\.gz|cgu)$", "", str(p.relative_to(units_dir)).replace("\\", "/"))
                 e["written"] = sorted(unit_name(p) for p in units_dir.rglob("*") if p.is_file()) if units_dir.exists() else []
-                e["lines"] = sum(1 for _ in (up / "upsert.jsonl").open()) + sum(1 for _ in (up / "delete.jsonl").open())
+                upsert = up / "upsert.jsonl"
+                if not upsert.exists():
+                    upsert = up / "upsert.jsonl.gz"
+                with (gzip.open(upsert, "rt", encoding="utf-8") if upsert.suffix == ".gz" else upsert.open(encoding="utf-8")) as f:
+                    e["lines"] = sum(1 for _ in f) + sum(1 for _ in (up / "delete.jsonl").open())
             else:
                 e["stderr"] = b["stderr"].strip()[:300]
             out["incremental"] = e
