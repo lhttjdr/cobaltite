@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 3 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -79,12 +79,18 @@
 
 ### 以后的规则
 
-候选，第一批完成后再设计：
+以下后续规则已完成：
+
+| ID | 默认 | 内容 | 依据 |
+|---|---|---|---|
+| `lint.style.magic-number` | off | 过程部中 0 和 1 以外的数值字面量，以及 `allowed` 所列之外的值 | 风格 |
+| `lint.size.nesting` | warning | 嵌套深度超过 `max-depth` 的语句（`IF`、`EVALUATE`、内联 `PERFORM`、`SEARCH`） | 风格 |
+| `lint.size.paragraph` | warning | 行数超过 `max-lines` 的段落 | 风格 |
+
+仍是候选：
 
 - `lint.flow.go-to-out-of-range`：从活动 `PERFORM` 的范围内 `GO TO` 到范围外。手册写了此时的行为；规则引用这些页。
 - `lint.sql.unchecked`：嵌入 SQL 既没有生效的 `WHENEVER`，之后也没有检查 `SQLCODE` 或 `SQLSTATE`。
-- `lint.style.magic-number`：过程部中 0 和 1 以外的数值字面量。可配置允许的值。
-- `lint.size.nesting` 和 `lint.size.paragraph`：嵌套过深、段落过长。
 - `lint.sql.host-length`：宿主变量比其列短。需要带 `connect` 的 `[database]`。
 - `lint.copy.replacing-clash`：`COPY ... REPLACING` 后与其他名字相同的名字。
 
@@ -108,7 +114,7 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 - 对 `check` 的错误或 uncertain 的设置也是这种错误：它们在这里没有 ID。
 - 有 `--project` 时，`check` 和 `lint` 按项目对每个文件的设置（格式、方言、copybook、SQL 等）读取，和 `run` 一样。命令行上表示同样内容的选项会被拒绝，和其他命令一样。
 - `[lint]` 不改变 `check` 的输出。
-- 规则的选项 `[lint.options."ID"]` 随第一条有选项的规则加入。在那之前这个键是未知的，会被拒绝。
+- 有选项的规则在 `[lint.options."ID"]` 中设置选项：`lint.size.paragraph` 的 `max-lines`（默认 100）、`lint.size.nesting` 的 `max-depth`（默认 5）、`lint.style.magic-number` 的 `allowed`（数字列表，默认为空；0 和 1 总是允许）。对没有选项的规则写选项、写了不存在的选项名、值的类型不对、或数字小于最小值（1），都是文件错误，和不是规则的 ID 一样。`[[override]]` 也可以为其中的文件设置选项。
 - 尚未支持：非通常的换行符（`[parser]` 的 `line-endings`、`sticky-line-endings`）。有 `--project` 时 `check` 和 `lint` 拒绝它们，因为它们的解析器不能对单个文件采用这些设置。
 
 ## 源码中的抑制
@@ -162,4 +168,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 已完成：`cobaltite.toml` 的 `[lint]`（`[[override]]` 中也可以），以及 `check` 和 `lint` 的 `--project`，按项目对每个文件的设置读取。
 4. 已完成：第一批规则，各带测试。
 5. 已完成：`lint` 的 JSON 输出，用 `check --json` 的文档，`"command": "lint"`（docs/json.md）。
-6. 以后的规则。
+6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`。

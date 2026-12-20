@@ -160,3 +160,37 @@ fn jobs_do_not_change_the_output() {
     assert_eq!(ids, ["lint.scope.implicit-end", "lint.data.unreferenced", "lint.scope.implicit-end", "lint.data.unreferenced"]);
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// The options of rules in cobaltite.toml, an exception's options, and mistakes in them.
+#[test]
+fn options_of_the_project() {
+    let folder = folder("options");
+    std::fs::create_dir_all(folder.join("old")).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    DISPLAY 'A'.\n    DISPLAY 'B'.\n    DISPLAY 'C'.\n    STOP RUN.\n";
+    std::fs::write(folder.join("a.cob"), program).unwrap();
+    std::fs::write(folder.join("old/b.cob"), program).unwrap();
+    let toml = "[source]\nformat = \"free\"\n[lint.options.\"lint.size.paragraph\"]\nmax-lines = 3\n";
+    std::fs::write(folder.join("cobaltite.toml"), toml).unwrap();
+    let (text, errors, code) = in_project(&folder, &["lint", "--project", ".", "a.cob"]);
+    assert!(text.contains(": warning: paragraph MAIN has 5 lines, more than max-lines 3 [lint.size.paragraph]"), "{text}{errors}");
+    assert_eq!((errors.as_str(), code), ("", Some(1)));
+    // An exception takes its own, which wins for its files.
+    let toml = format!("{toml}[[override]]\nfiles = \"old/**\"\nlint = {{ options = {{ \"lint.size.paragraph\" = {{ max-lines = 20 }} }} }}\n");
+    std::fs::write(folder.join("cobaltite.toml"), toml).unwrap();
+    let (text, errors, code) = in_project(&folder, &["lint", "--project", ".", "old/b.cob"]);
+    assert!(!text.contains("lint.size.paragraph"), "{text}{errors}");
+    assert_eq!(code, Some(0));
+    // Mistakes of the file: an option the rule does not have, another kind, and below the least.
+    for (bad, message) in [
+        ("[lint.options.\"lint.size.paragraph\"]\nmaxdepth = 1\n", "maxdepth is not an option of lint.size.paragraph: it has max-lines"),
+        ("[lint.options.\"lint.flow.alter\"]\nx = 1\n", "lint.flow.alter has no options"),
+        ("[lint.options.\"lint.size.paragraph\"]\nmax-lines = \"x\"\n", "max-lines of lint.size.paragraph takes a number, not a text"),
+        ("[lint.options.\"lint.size.paragraph\"]\nmax-lines = 0\n", "max-lines of lint.size.paragraph must be at least 1, not 0"),
+    ] {
+        std::fs::write(folder.join("cobaltite.toml"), format!("[source]\nformat = \"free\"\n{bad}")).unwrap();
+        let (_, errors, code) = in_project(&folder, &["check", "--project", ".", "a.cob"]);
+        assert!(errors.contains(&format!("cobaltite.toml: [lint]: {message}")), "{errors}");
+        assert_eq!(code, Some(2), "{bad}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}

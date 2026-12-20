@@ -453,3 +453,33 @@ fn updates_of_lint() {
     assert_eq!(update(&changed, &c).unwrap(), changed);
     assert_eq!(update(&changed, &Config::parse(text).unwrap()).unwrap(), text);
 }
+
+/// The options of the rules of the linter: `[lint]` and an exception (docs/lint.md, Settings).
+#[test]
+fn lint_options_for_some_files() {
+    let text = "[lint]\noptions = { \"lint.size.paragraph\" = { max-lines = 60 } }\n\
+                [[override]]\nfiles = \"old/**\"\nlint = { options = { \"lint.size.paragraph\" = { max-lines = 10 }, \"lint.style.magic-number\" = { allowed = [2, 10] } } }\n\
+                [[override]]\nfiles = \"off/**\"\nlint = { options = { \"lint.style.magic-number\" = { allowed = [] } } }\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    assert_eq!(p.lint_options_for(Path::new("x/A.cbl")), [("lint.size.paragraph", "max-lines", &LintValue::Int(60))]);
+    assert_eq!(
+        p.lint_options_for(Path::new("x/old/A.cbl")),
+        [("lint.size.paragraph", "max-lines", &LintValue::Int(60)), ("lint.size.paragraph", "max-lines", &LintValue::Int(10)), ("lint.style.magic-number", "allowed", &LintValue::Ints(vec![2, 10]))]
+    );
+    assert_eq!(p.lint_options_for(Path::new("x/off/A.cbl")), [("lint.size.paragraph", "max-lines", &LintValue::Int(60)), ("lint.style.magic-number", "allowed", &LintValue::Ints(vec![]))]);
+    assert!(Config::parse("[lint.options.\"lint.size.paragraph\"]\nmax-lines = \"x\"\n").is_ok());
+    assert!(Config::parse("[lint]\noptions = \"x\"\n").unwrap_err().message.contains("invalid type"));
+}
+
+/// Options in `[lint]` are written by update, and kept.
+#[test]
+fn updates_of_lint_options() {
+    let text = "[source]\nstrict = true\n";
+    let mut c = Config::parse(text).unwrap();
+    c.lint.options.insert("lint.size.paragraph".into(), [("max-lines".to_string(), LintValue::Int(60))].into_iter().collect());
+    let changed = update(text, &c).unwrap();
+    assert_eq!(Config::parse(&changed).unwrap(), c, "{changed}");
+    assert!(changed.contains("max-lines = 60"), "{changed}");
+    assert_eq!(update(&changed, &c).unwrap(), changed);
+    assert_eq!(update(&changed, &Config::parse(text).unwrap()).unwrap(), text);
+}

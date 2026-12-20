@@ -2,7 +2,7 @@
 
 `cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、安定したルール ID 付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
 
-状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールはすべてできています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールと後のルールのうち 3 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
 
 ## エラーとリント
 
@@ -79,12 +79,18 @@
 
 ### 後のルール
 
-候補で、最初のルールが終わってから設計します：
+次の後のルールは完了しています：
+
+| ID | 既定 | 内容 | 根拠 |
+|---|---|---|---|
+| `lint.style.magic-number` | off | 手続き部の 0 と 1 以外の数字定数、および `allowed` にないもの | スタイル |
+| `lint.size.nesting` | warning | 入れ子が `max-depth` より深い文（`IF`、`EVALUATE`、インラインの `PERFORM`、`SEARCH`） | スタイル |
+| `lint.size.paragraph` | warning | 行数が `max-lines` より多い段落 | スタイル |
+
+まだ候補：
 
 - `lint.flow.go-to-out-of-range`：実行中の `PERFORM` の範囲内から範囲外への `GO TO`。そのとき何が起きるかはマニュアルにあり、ルールはそのページを示します。
 - `lint.sql.unchecked`：有効な `WHENEVER` がなく、後で `SQLCODE` も `SQLSTATE` も調べない埋め込み SQL。
-- `lint.style.magic-number`：手続き部の 0 と 1 以外の数字定数。許す値の一覧を設定できます。
-- `lint.size.nesting` と `lint.size.paragraph`：深すぎる入れ子、長すぎる段落。
 - `lint.sql.host-length`：列より短いホスト変数。`connect` 付きの `[database]` が必要です。
 - `lint.copy.replacing-clash`：`COPY ... REPLACING` の結果、ほかの名前と同じになる名前。
 
@@ -108,7 +114,7 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 - `check` のエラーや uncertain の設定も同じ誤りです。ここに ID はありません。
 - `--project` があると、`check` と `lint` は各ファイルをプロジェクトのそのファイル用の設定（形式、方言、コピーブック、SQL など）で読みます。`run` と同じです。同じことを言うコマンド行のオプションは、ほかのコマンドと同じく拒否します。
 - `[lint]` は `check` の出力を変えません。
-- ルールのオプション `[lint.options."ID"]` は、オプションを持つ最初のルールと一緒に加えます。それまではこのキーは未知で、拒否します。
+- オプションを持つルールは `[lint.options."ID"]` に書きます：`lint.size.paragraph` の `max-lines`（既定 100）、`lint.size.nesting` の `max-depth`（既定 5）、`lint.style.magic-number` の `allowed`（数の一覧、既定は空。0 と 1 は常に許します）。オプションのないルールに書いたもの、ないオプション名、型の違う値、最小値（1）より小さい数は、ルールでない ID と同じくファイルの誤りです。`[[override]]` もそのファイル用のオプションを取ります。
 - 未対応：通常以外の改行（`[parser]` の `line-endings`、`sticky-line-endings`）。`--project` のとき `check` と `lint` はこれを拒否します。その構文解析器は 1 ファイルごとにこの設定を取れないからです。
 
 ## ソース内の抑止
@@ -162,4 +168,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 完了：`cobaltite.toml` の `[lint]`（`[[override]]` でも）と、`check` と `lint` の `--project`。各ファイルをプロジェクトのそのファイル用の設定で読む。
 4. 完了：最初のルール。それぞれテスト付きです。
 5. 完了：`lint` の JSON 出力。`check --json` の文書で、`"command": "lint"`（docs/json.md）。
-6. 後のルール。
+6. 後のルール。完了：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`。

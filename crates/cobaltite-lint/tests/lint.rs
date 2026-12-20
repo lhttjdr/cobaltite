@@ -11,7 +11,16 @@ fn lint_with(source: &str, set: &[(&str, &str)]) -> Vec<(i32, &'static str, Seve
     lint_in(source, SourceFormat::FREE, set)
 }
 
+/// As [`lint_with`], with `options` set too.
+fn lint_options(source: &str, set: &[(&str, &str)], options: &[(&str, &str, Value)]) -> Vec<(i32, &'static str, Severity)> {
+    lint_options_in(source, SourceFormat::FREE, set, options)
+}
+
 fn lint_in(source: &str, format: SourceFormat, set: &[(&str, &str)]) -> Vec<(i32, &'static str, Severity)> {
+    lint_options_in(source, format, set, &[])
+}
+
+fn lint_options_in(source: &str, format: SourceFormat, set: &[(&str, &str)], options: &[(&str, &str, Value)]) -> Vec<(i32, &'static str, Severity)> {
     let config = ParserConfig { format, ..Default::default() };
     let results = CobolParser::new(config).unwrap().parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
@@ -20,6 +29,9 @@ fn lint_in(source: &str, format: SourceFormat, set: &[(&str, &str)]) -> Vec<(i32
     let mut settings = Settings::default();
     for (id, severity) in set {
         settings.set(id, severity).unwrap();
+    }
+    for (id, key, value) in options {
+        settings.set_option(id, key, value.clone()).unwrap();
     }
     let mut suppressions = Suppressions::of(&tree, &model);
     let mut found = remarks(&model, &settings, &mut suppressions);
@@ -225,4 +237,58 @@ fn unreferenced() {
     let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == UNREFERENCED).map(|f| (f.0, f.2)).collect::<Vec<_>>();
     assert_eq!(ours(lint(source)), [(7, Severity::Info), (8, Severity::Info), (14, Severity::Info), (16, Severity::Info), (18, Severity::Info), (21, Severity::Info)]);
     assert_eq!(ours(lint_with(source, &[(UNREFERENCED, "error")])).iter().all(|f| f.1 == Severity::Error), true);
+}
+
+/// The options of rules: defaults, setting them, and what is refused.
+#[test]
+fn options() {
+    let mut s = Settings::default();
+    assert_eq!((s.int(PARAGRAPH, "max-lines"), s.int(NESTING, "max-depth")), (100, 5));
+    assert_eq!(s.ints(MAGIC_NUMBER, "allowed"), Vec::<i64>::new());
+    s.set_option(PARAGRAPH, "max-lines", Value::Int(60)).unwrap();
+    assert_eq!((s.int(PARAGRAPH, "max-lines"), s.int(NESTING, "max-depth")), (60, 5));
+    s.set_option(MAGIC_NUMBER, "allowed", Value::Ints(vec![10, 20])).unwrap();
+    assert_eq!(s.ints(MAGIC_NUMBER, "allowed"), [10, 20]);
+    assert!(s.set_option(ALTER, "x", Value::Int(1)).unwrap_err().contains("lint.flow.alter has no options"));
+    assert!(s.set_option(PARAGRAPH, "max-depth", Value::Int(1)).unwrap_err().contains("max-depth is not an option of lint.size.paragraph: it has max-lines"));
+    assert!(s.set_option(PARAGRAPH, "max-lines", Value::Ints(vec![1])).unwrap_err().contains("max-lines of lint.size.paragraph takes a number, not a list of numbers"));
+    assert!(s.set_option(PARAGRAPH, "max-lines", Value::Int(0)).unwrap_err().contains("max-lines of lint.size.paragraph must be at least 1, not 0"));
+    assert!(s.set_option("lint.size.none", "x", Value::Int(1)).unwrap_err().contains("lint.size.none is not a rule of the linter"));
+}
+
+/// `lint.style.magic-number` (off by default): numeric literals of the procedure division other
+/// than 0 and 1 and those `allowed` names. Not those of SQL; all styles included.
+#[test]
+fn magic_number() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC 9.\n01 ARR PIC X OCCURS 10.\nPROCEDURE DIVISION.\n    MOVE 0 TO A.\n    MOVE 1 TO B.\n    MOVE 5 TO A.\n    ADD 100 TO A.\n    COMPUTE B = A + 2.5.\n    MOVE ARR(3) TO A.\n    PERFORM 3 TIMES\n        DISPLAY 1\n    END-PERFORM.\n    EXEC SQL UPDATE T SET X = 9 WHERE Y = 1 END-EXEC.\n    STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == MAGIC_NUMBER).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    assert_eq!(ours(lint(source)), []);
+    let w = Severity::Warning;
+    assert_eq!(ours(lint_with(source, &[(MAGIC_NUMBER, "warning")])), [(11, w), (12, w), (13, w), (14, w), (15, w)]);
+    let allowed = [(MAGIC_NUMBER, "allowed", Value::Ints(vec![100, 3]))];
+    assert_eq!(ours(lint_options(source, &[(MAGIC_NUMBER, "warning")], &allowed)), [(11, w), (13, w)]);
+}
+
+/// `lint.size.nesting`: statements nested deeper than `max-depth`, which is 5 unless set. IF,
+/// EVALUATE, inline PERFORM and SEARCH nest; a PERFORM of a procedure does not.
+#[test]
+fn nesting() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\nPROCEDURE DIVISION.\n    IF A = 1\n        IF A = 2\n            IF A = 3\n                IF A = 4\n                    DISPLAY 'X'\n                END-IF\n            END-IF\n        END-IF\n    END-IF.\n    EVALUATE A\n        WHEN 1\n            PERFORM VARYING A FROM 1 BY 1 UNTIL A > 2\n                DISPLAY A\n            END-PERFORM\n    END-EVALUATE.\n    PERFORM P1.\n    STOP RUN.\nP1.\n    EXIT.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == NESTING).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    assert_eq!(ours(lint(source)), []);
+    assert_eq!(ours(lint_options(source, &[], &[(NESTING, "max-depth", Value::Int(3))])), [(10, Severity::Warning)]);
+    assert_eq!(ours(lint_options(source, &[(NESTING, "error")], &[(NESTING, "max-depth", Value::Int(2))])), [(9, Severity::Error)]);
+    // EVALUATE (1) and the inline PERFORM (2) are deeper than 1.
+    assert_eq!(ours(lint_options(source, &[], &[(NESTING, "max-depth", Value::Int(1))])), [(8, Severity::Warning), (18, Severity::Warning)]);
+}
+
+/// `lint.size.paragraph`: a paragraph with more lines than `max-lines`, 100 unless set. The lines
+/// are from its header to its last token, as in the source.
+#[test]
+fn long_paragraph() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    DISPLAY 'A'.\n    DISPLAY 'B'.\n    DISPLAY 'C'.\n    DISPLAY 'D'.\n    DISPLAY 'E'.\n    STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == PARAGRAPH).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    assert_eq!(ours(lint(source)), []);
+    assert_eq!(ours(lint_options(source, &[], &[(PARAGRAPH, "max-lines", Value::Int(5))])), [(4, Severity::Warning)]);
+    assert_eq!(ours(lint_options(source, &[(PARAGRAPH, "info")], &[(PARAGRAPH, "max-lines", Value::Int(3))])), [(4, Severity::Info)]);
 }

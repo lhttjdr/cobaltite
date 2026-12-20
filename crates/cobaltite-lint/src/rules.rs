@@ -6,6 +6,8 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{share_storage, Definition, ItemId, Model, Outcome, Section};
 
+use crate::Settings;
+
 /// `ALTER`. ANSI X3.23-1985 lists it among the obsolete elements (Appendix C), to be deleted from the
 /// next standard, and ISO/IEC 1989:2002 has no `ALTER`: GnuCOBOL 3.2 has `alter-statement: obsolete` in
 /// `config/cobol85.conf` and `unconformable` in `cobol2002.conf` and `cobol2014.conf`.
@@ -27,6 +29,13 @@ pub const IMPLICIT_END: &str = "lint.scope.implicit-end";
 pub const SELECT_STAR: &str = "lint.sql.select-star";
 /// `UPDATE` or `DELETE` without `WHERE`, which changes every row. `WHERE CURRENT OF` is a `WHERE`. Style.
 pub const NO_WHERE: &str = "lint.sql.no-where";
+/// A numeric literal in the procedure division other than 0 and 1, or the numbers `allowed` says. Style.
+pub const MAGIC_NUMBER: &str = "lint.style.magic-number";
+/// A statement nested deeper than `max-depth` statements one in another (`IF`, `EVALUATE`, inline
+/// `PERFORM` and `SEARCH`). Style.
+pub const NESTING: &str = "lint.size.nesting";
+/// A paragraph with more lines than `max-lines`, from its header to its end. Style.
+pub const PARAGRAPH: &str = "lint.size.paragraph";
 
 /// The statements with a scope terminator: the node, the statement and its terminator. Those of
 /// ANSI X3.23-1985: not `END-ACCEPT`, `END-DISPLAY` and the like, which came later or are of one
@@ -55,10 +64,80 @@ const TERMINATORS: &[(&str, &str, &str)] = &[
 
 /// What the rules which look at the tree find in it: the rule, the node and the text, in the order
 /// of the source.
-pub fn find(tree: &Rc<Tree>) -> Vec<(&'static str, Rc<Tree>, String)> {
+pub fn find(tree: &Rc<Tree>, settings: &Settings) -> Vec<(&'static str, Rc<Tree>, String)> {
     let mut found = Vec::new();
     walk(tree, &mut found);
+    magic_numbers(tree, settings, &mut found);
+    nesting(tree, settings, &mut found);
     found
+}
+
+fn node_text(node: &Rc<Tree>) -> String {
+    node.tokens().iter().map(|t| t.text()).collect::<String>().chars().filter(|c| !c.is_whitespace()).collect()
+}
+
+/// Numeric literals of the procedure division, but for those in SQL.
+fn magic_numbers(tree: &Rc<Tree>, settings: &Settings, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    let allowed = settings.ints(MAGIC_NUMBER, "allowed");
+    fn walk_in(node: &Rc<Tree>, allowed: &[i64], found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+        match node.name().unwrap_or_default() {
+            "sqlStatement" | "execSQLStatement" | "execCICSStatement" => return,
+            "procedureDivision" => {
+                for c in node.children() {
+                    walk_in(&c, allowed, found);
+                }
+                return;
+            }
+            "integerLiteral" | "decimal" | "floatingPoint" => {
+                let text = node_text(node);
+                let is_ok = match text.parse::<i64>() {
+                    Ok(n) => n == 0 || n == 1 || allowed.contains(&n),
+                    Err(_) => matches!(text.parse::<f64>(), Ok(f) if f == 0.0 || f == 1.0),
+                };
+                if !is_ok {
+                    found.push((MAGIC_NUMBER, node.clone(), format!("numeric literal {text} is a magic number")));
+                }
+            }
+            _ => {}
+        }
+        for c in node.children() {
+            walk_in(&c, allowed, found);
+        }
+    }
+    fn find_procedure(node: &Rc<Tree>, allowed: &[i64], found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+        if node.is_node_named("procedureDivision") {
+            walk_in(node, allowed, found);
+            return;
+        }
+        for c in node.children() {
+            find_procedure(&c, allowed, found);
+        }
+    }
+    find_procedure(tree, &allowed, found);
+}
+
+/// Statements nested too deep.
+fn nesting(tree: &Rc<Tree>, settings: &Settings, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    let max = settings.int(NESTING, "max-depth");
+    fn walk(node: &Rc<Tree>, depth: i64, max: i64, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+        let name = node.name().unwrap_or_default();
+        if name == "sqlStatement" || name == "programDefinition" && depth > 0 {
+            return;
+        }
+        let block = match name {
+            "ifStatement" | "evaluateStatement" | "searchStatement" => true,
+            "performStatement" => !node.has_child("procedureName"),
+            _ => false,
+        };
+        let depth = if block { depth + 1 } else { depth };
+        if block && depth == max + 1 {
+            found.push((NESTING, node.clone(), format!("statement is nested {depth} deep, more than max-depth {max}")));
+        }
+        for c in node.children() {
+            walk(&c, depth, max, found);
+        }
+    }
+    walk(tree, 0, max, found);
 }
 
 fn walk(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
@@ -104,11 +183,30 @@ fn sql(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
 }
 
 /// What the rules which look at the model find in it: the rule, the node and the text.
-pub fn model_rules(model: &Model) -> Vec<(&'static str, Rc<Tree>, String)> {
+pub fn model_rules(model: &Model, settings: &Settings) -> Vec<(&'static str, Rc<Tree>, String)> {
     let mut found = Vec::new();
     fall_through(model, &mut found);
     unreferenced(model, &mut found);
+    long_paragraphs(model, settings, &mut found);
     found
+}
+
+/// Paragraphs with more lines than `max-lines`.
+fn long_paragraphs(model: &Model, settings: &Settings, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    let max = settings.int(PARAGRAPH, "max-lines");
+    for p in &model.programs {
+        for proc in p.procedures.iter().filter(|proc| !proc.is_section) {
+            let (Some(start), Some(end)) = (proc.node.raw_start(), proc.node.raw_end()) else { continue };
+            if start.resource() != end.resource() {
+                continue;
+            }
+            let lines = i64::from(end.linenumber - start.linenumber + 1);
+            if lines > max {
+                let text = format!("paragraph {} has {lines} lines, more than max-lines {max}", proc.name);
+                found.push((PARAGRAPH, proc.name_node.clone(), text));
+            }
+        }
+    }
 }
 
 /// A paragraph which a PERFORM which can be executed runs, and from whose end control can go on to

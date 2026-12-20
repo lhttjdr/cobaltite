@@ -55,12 +55,26 @@ pub struct Config {
     pub lint: Lint,
 }
 
-/// `[lint]`: the severity of rules of the linter, by ID (docs/lint.md). Which IDs are rules the linter
-/// knows, not this crate: `cobaltite check` and `lint` refuse a file with one which is not.
+/// `[lint]`: the severities of rules of the linter, by ID, and their options (docs/lint.md). Which
+/// IDs and options are rules the linter knows, not this crate: `cobaltite check` and `lint` refuse a
+/// file with one which is not.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Lint {
     pub rules: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub options: BTreeMap<String, BTreeMap<String, LintValue>>,
+}
+
+/// A value of an option of a rule of the linter.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum LintValue {
+    Int(i64),
+    Bool(bool),
+    Text(String),
+    Ints(Vec<i64>),
+    Texts(Vec<String>),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
