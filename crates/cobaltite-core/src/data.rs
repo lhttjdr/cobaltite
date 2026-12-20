@@ -929,6 +929,26 @@ impl DialectUse {
     }
 }
 
+/// A custom value of [`Data::Custom`], behind one pointer: a `Rc<dyn CustomData>` is two words,
+/// which would make every [`Data`] 24 bytes instead of 16. One is made for each value of
+/// [`Data::custom`], as the `Rc` was before.
+#[derive(Clone)]
+pub struct CustomDataRef(Rc<CustomDataCell>);
+
+struct CustomDataCell(Box<dyn CustomData>);
+
+impl CustomDataRef {
+    fn as_any(&self) -> &dyn Any {
+        (*self.0 .0).as_any()
+    }
+}
+
+impl fmt::Debug for CustomDataRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&*self.0 .0, f)
+    }
+}
+
 /// Everything which can flow through a parse stream.
 #[derive(Clone)]
 pub enum Data {
@@ -947,7 +967,7 @@ pub enum Data {
     Tree(Rc<Tree>),
     /// Any other data (see [`CustomData`]). Not a marker, and not a token:
     /// like in Java, consumers which don't know it ignore or pass it on.
-    Custom(Rc<dyn CustomData>),
+    Custom(CustomDataRef),
 }
 
 impl Data {
@@ -960,14 +980,14 @@ impl Data {
 
     /// Wraps a custom value as data.
     pub fn custom<T: CustomData>(value: T) -> Data {
-        Data::Custom(Rc::new(value))
+        Data::Custom(CustomDataRef(Rc::new(CustomDataCell(Box::new(value)))))
     }
 
     /// The custom value of type `T`, if this is one.
     pub fn as_custom<T: Any>(&self) -> Option<&T> {
         match self {
-            // `(**c)`: the `Rc` itself is `CustomData` too (blanket impl).
-            Data::Custom(c) => (**c).as_any().downcast_ref::<T>(),
+            // `(**c)`: the `Box` itself is `CustomData` too (blanket impl).
+            Data::Custom(c) => c.as_any().downcast_ref::<T>(),
             _ => None,
         }
     }
@@ -984,7 +1004,7 @@ impl Data {
         match (self, other) {
             (Data::Token(a), Data::Token(b)) => Rc::ptr_eq(a, b),
             (Data::Tree(a), Data::Tree(b)) => Rc::ptr_eq(a, b),
-            (Data::Custom(a), Data::Custom(b)) => Rc::ptr_eq(a, b),
+            (Data::Custom(a), Data::Custom(b)) => Rc::ptr_eq(&a.0, &b.0),
             (Data::Start(a), Data::Start(b)) => a == b,
             (Data::End(a), Data::End(b)) => a == b,
             (Data::InWater, Data::InWater) => true,
@@ -1000,7 +1020,7 @@ impl Data {
         match self {
             Data::Token(t) => DataKey::Ptr(Rc::as_ptr(t) as *const () as usize),
             Data::Tree(t) => DataKey::Ptr(Rc::as_ptr(t) as *const () as usize),
-            Data::Custom(c) => DataKey::Ptr(Rc::as_ptr(c) as *const () as usize),
+            Data::Custom(c) => DataKey::Ptr(Rc::as_ptr(&c.0) as *const () as usize),
             Data::Start(n) => DataKey::Start(n.clone()),
             Data::End(n) => DataKey::End(n.clone()),
             Data::InWater => DataKey::InWater,
@@ -1081,6 +1101,14 @@ mod tests {
     fn position_is_small() {
         assert!(std::mem::size_of::<Position>() <= 24, "{}", std::mem::size_of::<Position>());
         assert!(std::mem::size_of::<Range>() <= 48, "{}", std::mem::size_of::<Range>());
+    }
+
+    /// Every [`Data`] is 16 bytes: a handle of custom data is one pointer, not a `Rc<dyn>` of two.
+    /// So each of the stream which the parser keeps until the parse commits, and the `Data` of
+    /// each tree node, takes 16 bytes, not 24 (a tree is 72 bytes, not 80).
+    #[test]
+    fn data_is_small() {
+        assert!(std::mem::size_of::<Data>() <= 16, "{}", std::mem::size_of::<Data>());
     }
 
     /// `LAND` and `WATER` are set on the token itself by `with_island`, as `WaterTagger` does, so
