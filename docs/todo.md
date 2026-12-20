@@ -384,69 +384,10 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Coverage and debugging
 
-Asked for on 2026-12-17. Done: `cobaltite run --coverage[=<file>]` and `COBALTITE_COVERAGE` count statements,
-procedures, branches, conditions and MC/DC (C0, C1, C2) in the interpreter; `cobaltite compile --coverage` counts
-C0 and C1 in compiled programs, written by the runtime when `COBALTITE_COVERAGE` is set; translated Java is
-counted by JaCoCo, with an SMAP which maps its classes back to COBOL (`cobaltite java --classes`); a program which
-runs long gives its counts over TCP (`output=tcpserver`, `cobaltite coverage dump --reset`); `cobaltite coverage merge`
-and `coverage report` (text, LCOV, JaCoCo XML, Cobertura, HTML) add files up and report them
-([coverage.md](coverage.md)). Left: compiled programs for conditions (C2, MC/DC).
+Coverage is done in the interpreter, in compiled programs and in Java: see [coverage.md](coverage.md) and
+[graph-export.md](graph-export.md) for the positions and ids. What is left of what was asked for on
+2026-12-17:
 
-The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
-in crates/cobaltite-interp/tests/coverage.rs):
-
-- every operation and the end of every block: file, line and column, as before;
-- with the COPY statements which brought the text in (`Position::copied_at`), also nested, from the tree;
-- `Program::statements`: each statement, also those which execute nothing, as CONTINUE, with its procedure;
-- `Program::procedure_positions`: the header of each section and paragraph.
-
-Reports and IDs follow the position and ID notation which the JSON output of `check`, `run` and `test` and the
-CFG/DFD export share: docs/graph-export.md, "Ids", "Positions" and "Control flow" (branch cfg-export), with its
-branch cases (`true`/`false`, `when:<n>`, `when:other`, `at-end`, `invalid-key`, `size-error`, `exception`, `loop`, `go-to:<n>`).
-
-- Coverage, after the manner of JaCoCo: `cobaltite run --coverage` counts what was executed: statements,
-  paragraphs and sections, and branches (each side of `IF`, each `WHEN` of `EVALUATE` with `WHEN OTHER`,
-  `AT END`, `INVALID KEY`, `ON SIZE ERROR`, `ON EXCEPTION`, the conditions of `PERFORM UNTIL` and `VARYING`,
-  `GO TO DEPENDING ON`): C0 (statements) and C1 (branches), and C2 (conditions): each simple condition of a
-  combined one, `AND`, `OR`, `NOT`, abbreviated combined relations such as `A = 1 OR 2`, condition-names (one
-  condition, and with several values or `THRU` each value too), and each subject and object of `EVALUATE` with
-  `ALSO`, counted as true, false and not evaluated, as the order in which a dialect evaluates them decides which
-  are evaluated at all; MC/DC (whether each simple condition was shown to change the outcome alone) on top of C2.
-  JaCoCo itself counts only instructions and branches of the bytecode, so C2 and MC/DC go further. Lines from copybooks count for the copybook, and for the program which copied
-  them. The counts of several runs and of several programs which call each other are added up. Reports: HTML
-  with the source marked line by line, as JaCoCo has, an XML file which CI tools read (the format of
-  JaCoCo, and Cobertura), and LCOV, which the VS Code extension shows in the editor. Not executed code
-  which no path can reach (after `STOP RUN`, paragraphs no one performs) is shown as such. Tests: a
-  program for each kind of branch with the counts it must give, so that the counting does not change
-  unnoticed. Then the same for compiled programs (counters put into the code) and for Java (where JaCoCo
-  itself counts the Java lines, which have to be mapped back to COBOL lines).
-- How coverage is switched on, after the manner of the JaCoCo agent: COBOL has no JVM, but programs which
-  `cobaltite run` executes run in our own runtime, so that is where the agent goes. An environment
-  variable, `COBALTITE_COVERAGE=destfile=…,append=true` (as `-javaagent:jacocoagent.jar=destfile=…`), turns
-  counting on for every program the runtime executes, without changing how tests are started or what they
-  call, and children inherit it, so that a test script sets it once for all the processes it starts; `cobaltite run --coverage[=destfile]`
-  is the same for one run. At the end of the run unit the counts go to that file, and `cobaltite coverage report` merges such
-  files and writes the reports. Compiled programs carry the counters (a flag of `cobaltite compile`, as
-  `--coverage` of gcc), and the same variable makes the runtime library write them. Translated Java is
-  counted by JaCoCo itself; the Java has to carry the COBOL lines (an SMAP of JSR-45, or a table of our own)
-  for the report to show COBOL.
-- Coverage of integration tests, where many programs run in many processes, some for a long time:
-  - Every process writes its own file (the destination may hold the process id and a time), and
-    `cobaltite coverage merge` adds them up, as JaCoCo merges its exec files.
-  - The counts of a program carry who it is: its name and a hash of its source after `COPY` and
-    `REPLACE`, as JaCoCo keeps the id of a class. Counts of another version of the source are not added
-    to it, but reported as stale.
-  - Programs which run long, as a CICS region of `cobaltite` or the MCS service, give their counts while
-    they run: `cobaltite coverage dump --reset` asks them over a local socket (JaCoCo: `output=tcpserver` and
-    `jacococli dump`), so that each step of a test can be measured alone.
-  - Sessions: a name given with the variable or with `dump` (as `sessionid` of JaCoCo) tells which test
-    counted what, so the report can show which tests reach a line.
-  - One format for `run`, compiled programs and Java, so that a test where an interpreted program calls a
-    compiled one, or Java calls COBOL, comes out as one report.
-  - Programs which are reached but whose source is not given (only a load module or a stub) are listed as
-    such, not left out.
-  Tests: a job of several programs over two processes and one long-running service, with the counts
-  which merging must give, stale counts, and a dump with reset in the middle.
 - Unit tests, beyond what `cobaltite test` does ([mfunit.md](mfunit.md)): the reports of a test case which
   failed, once a page shows them (the English pages, when they can be fetched); metadata, data-driven tests
   and fixture files of MFUnit; coverage counted while the tests run.
