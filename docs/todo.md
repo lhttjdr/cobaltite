@@ -605,19 +605,22 @@ dependencies, and run the full suite with `--locked`.
 
 ### Time of the unit tests (2026-12-21)
 
-All 162 test binaries of the workspace run at once with `RUST_TEST_THREADS=8` on the EC2
-machine (128 cores, shared with other work): 81 s of wall time after these changes, against
-138 s before them (330 s in the merge run of the coordinator), and 4,890 s of CPU against
-12,674 s. The tests and their cases are the same. The time is set by the CPU: 128 cores can
-do 12,674 s in 99 s at best, so every second of CPU saved shows in the wall time.
+All 163 test binaries of the workspace run at once with `RUST_TEST_THREADS=8` on the EC2
+machine (128 cores, shared with other work): 48 s of wall time after the second round, 56 s
+after the merge of `main` (with the NIST and SQL changes of `nist.rs` and `sql.rs`), and
+138 s at the start (330 s in the merge run of the coordinator). The CPU went from 12,674 s
+to 3,843 s. The tests and their cases are the same. The time is set by the CPU: 128 cores
+can do 12,674 s in 99 s at best, so every second of CPU saved shows in the wall time.
 
 | Step | CPU of the test binaries | Wall time |
 | --- | --- | --- |
-| Start | 12,674 s | 138 s |
+| Start (162 binaries) | 12,674 s | 138 s |
 | The Java runtime compiled once for each test binary, not for each program | 8,408 s | 122 s |
 | The grammars of `CobolParser::new` built once for the process | 6,239 s | 101 s |
 | `javac` and `java` with `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC` | 4,854 s | 88 s |
 | Tests that ran one program for each case one after another now on up to 16 threads | 4,890 s | 81 s |
+| `main` merged: the NIST suite and the SQL compiler of `nist.rs` and `sql.rs` | 4,068 s | 56 s |
+| The compiler of the JDK in a JVM of each test thread, not a `javac` process for each program | 3,843 s | 48 s |
 
 - The Java tests compiled the 30,000 lines of the Java runtime with `javac` again for every
   test, 15 s of CPU each. The JVM flags are for short runs: the JIT compiles less, from
@@ -627,10 +630,27 @@ do 12,674 s in 99 s at best, so every second of CPU saved shows in the wall time
   to 2–16 s: `rules.rs`, `semantics.rs`, `unit_test.rs`, `dialects.rs`, `backend/tests/changes.rs`,
   and earlier `compile.rs`, `format.rs`, `diagrams.rs`. They share `tests/parallel/mod.rs`
   (`COBALTITE_TEST_JOBS` or 16 threads).
+- The Java tests of `cobaltite-java` started a `javac` for each program, which took 0.3 s
+  or more to start and about 1 s of CPU with the runtime on its classpath: the 155
+  compilations were most of the 183 s of CPU of `objects`. A small `Compiler` in a JVM of
+  each test thread compiles with `ToolProvider.getSystemJavaCompiler()` and the same
+  options: `objects` takes 64 s (31 s of it in the compiler JVMs) and the Java tests 498 s
+  against 739 s. The 4,068 s and 3,843 s above count the JVMs which the tests leave running
+  (the compiler of `sql.rs` and those of `common/mod.rs`).
+- The two tests of `crates/cobaltite-parser/tests/changes.rs` and `gnucobol_words.rs`
+  changed and tried their cases one after another; they run on up to 16 threads now. The
+  tests of the formatter built the parser's grammars for each test; they use
+  `CobolParser::new`, whose grammars are built once.
+- What is left of the CPU is mostly parsing and running COBOL: `nist` (1,063 s, in `nist.rs`),
+  `compile` (520 s, in `compile.rs`), `format` (301 s: the full suite formatted for each case
+  and each format parsed again to compare its tree), `diagrams` (227 s: the grammar specs),
+  `sql` (158 s, in `sql.rs`), `unit_test` (158 s), `rules` (98 s), `dialects` (71 s).
+  `backend` is 54 s of CPU on one thread. The `cobaltite` commands which the CLI tests start
+  build the embedded grammars in each process, about 0.3 s of CPU in a debug build: this is
+  the last repeated setup, and a test cannot share it between processes.
 - `RUST_TEST_THREADS=16` instead of 8 gave 87 s: no gain.
-- The slowest binary left is `nist` (80 s of wall time, 1,170 s of CPU): its programs run
-  on 16 threads, and `COBALTITE_TEST_JOBS=32` would shorten it. Next is the Java part of
-  `sql.rs` (80 s).
+- The slowest binary left by wall time is `backend` (48 s on one thread), then the Java
+  part of `sql.rs` (37 s) and `compile` (33 s).
 
 ## The COBOL 85 test suite
 
