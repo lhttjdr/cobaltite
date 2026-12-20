@@ -648,6 +648,8 @@ SQL マクロ（19）は `SQL_MACRO` で宣言します。この句は "can appe
 - `SQL_MACRO (SCALAR)` と `SQL_MACRO (TABLE)` は、`TYPE =>` の有無にかかわらず 21 より前に報告します（PL/SQL Language Reference 21c の 14-166）。
 - マクロの呼出しは報告しません。ほかの関数の呼出しと同じだからです。`FROM` の中で（表マクロ）、または 21 からはほかの関数が書ける所で（スカラー マクロ）。
 
+Pro*COBOL は `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]` を埋め込みます（Pro\*COBOL Programmer's Guide 23、"Creating Stored Subprograms"、6-16、CALL Example、6-18、SQLWARN5、8-10；PL/SQL Language Reference 23、"CREATE PACKAGE Statement"、15-35 から 15-39、"CREATE PACKAGE BODY Statement"、15-39 から 15-41）。文法はパッケージを PL/SQL の規則で読みます。そのため `:=` は代入でホスト変数ではなく、ホスト変数は PL/SQL のブロックと同じく名前でバインドします。データベースは最後の `END` の後にセミコロンの付いたテキストを受け取ります。ブロックと同じく、文法はそのセミコロンを文の外に残します。テスト：`create_package_and_body_of_pro_cobol`（パーサ）、`create_package_body_of_pro_cobol`（インタプリタと Java）、tests/oracle/packagebody。
+
 次も決定により報告しません：
 
 - 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。23 より前はデータベースが名前を判断し、定数を値とします。23 からは、位置はパラメータ `group_by_position_enabled` が true のときだけ数えられ、デフォルトは false です（SQL Language Reference 23ai の "Changes in This Release" p. ii と、第 19 章 SELECT の "Restrictions on the GROUP BY Clause"）。
@@ -912,10 +914,11 @@ plsql = "database"                    # "database"、"interpreter" または "mo
 Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結果：
 
 - 末尾の後に書くと、CLOB は空白で、BLOB はゼロのバイトで隙間を埋めます。回答と同じです（13-10、13-12）。
-- マニュアルがエラーとだけ述べてコードを挙げないもの：長さを超える TRIM は ORA-22926、2 回目の OPEN は ORA-22293、開いていない LOB の CLOSE は ORA-22289。DBMS_LOB を通すと、オフセット 0 は ORA-21560、末尾の後の READ は ORA-01403。データベースがあるときはこれが SQLCODE になり、回答のときは拒否します。
+- マニュアルがエラーとだけ述べてコードを挙げないもの：長さを超える TRIM は ORA-22926、2 回目の OPEN は ORA-22293、開いていない LOB の CLOSE は ORA-22289、末尾の後の READ は ORA-01403。データベースがあるときはこれが SQLCODE になり、回答のときは拒否します。DBMS_LOB を通すと、オフセット 0 は ORA-21560 です。Cobaltite は回答のときと同じくオフセット 0 を拒否します。テスト：tests/oracle/loberr。toml がないので、データベースがなければ拒否されます。
 - `FOR UPDATE` なしの `SELECT` で得たロケータにも書けます：データベースは、マニュアルが必要とする行ロックを求めません（13-5）。回答ではこの書き込みを拒否します。
 - 表の CLOB のチャンクサイズは 8060 でした。
 - 一時 LOB は `INSERT ... VALUES` にバインドでき、その値が挿入されます。
+- `ALLOCATE` が与える空の NCLOB は `CAST(EMPTY_CLOB() AS NCLOB)` です。`TO_NCLOB(EMPTY_CLOB())` は一時 LOB で、`ISTEMPORARY` は一時 LOB として返します。テスト：tests/oracle/lob。
 
 プログラマーズ・ガイド 12.1（日本語版、`reference/` の HTML）のサンプル・プログラムは、`apps/cobaltite-cli/tests/oracle.rs` のテスト `samples_of_the_guide` が `run` で Oracle Database Free に対して実行します。このテストは `tools/oracle-test.sh` が実行します。テストはガイドからプログラムを取り出し、DEPT 表と EMP 表とその行（「DEPT表およびEMP表のサンプル」）、CALLDEMO.SQL と SAMPLE11.SQL のパッケージも取り出します。各プログラムの前に、これらをユーザー SCOTT にもう一度作ります。サンプルは SCOTT/TIGER でログオンし、このユーザーは `tools/oracle-db.sh` が作ります。そのうえで `<name>.in` を入力し、各プログラムの表示を `tests/oracle-samples/<name>.out` と比べます。ガイドがないときは、理由を表示して何もしません。
 

@@ -1,0 +1,17 @@
+# Harbor Books order batch: what Cobaltite reads for this project.
+[project]
+name = "harbor-orders"
+sources = ["src"]
+
+[source]
+format = "fixed"
+dialect = "mf"
+sql = "oracle"
+
+[copybooks]
+paths = ["copy"]
+expand = true
+
+[lint]
+# The style of the code: scopes are ended by the next statement, not END-CALL and the like.
+rules = { "lint.scope.implicit-end" = "off", "lint.data.unreferenced" = "off" }

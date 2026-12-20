@@ -104,6 +104,16 @@ SMAP of JSR-45 (`SourceDebugExtension`) which maps its lines to the lines of COB
 lines of Java itself; with the SMAP its reports name the COBOL files and lines. `cobaltite test --java`
 adds the SMAP to the classes of the suite too. Tests: `java_classes_carry_the_cobol_lines` in
 apps/cobaltite-cli/tests/coverage.rs.
+
+## Dumping while a program runs
+
+In `cobaltite run`, a program which runs long gives its counts while it runs, as the agent of JaCoCo does with
+`output=tcpserver`: `COBALTITE_COVERAGE=destfile=...,output=tcpserver[,address=host:port]` makes it
+listen, on `127.0.0.1:6300` if no address is given. `cobaltite coverage dump [--reset] [--address
+host:port] [-o <file>]` asks it for the counts over that socket and writes them to
+`cobaltite-coverage-dump.json`, or to the file of `-o`; with `--reset` the program counts again from 0,
+so that each step of a test is measured alone. The file at the end of the run has what was counted
+after the last reset. Test: `dump_and_reset_while_running` in apps/cobaltite-cli/tests/coverage.rs.
 ## The file
 
 JSON, with the ids and positions of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids"
