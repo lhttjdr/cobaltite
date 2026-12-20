@@ -1427,6 +1427,20 @@ interpreter of PL/SQL with Oracle. `tools/oracle-db.sh` alone starts the databas
 `cobaltite-oracle`): Oracle Database Free 23.26.4, by a fixed image, as the cases were measured with it. The
 merge test runs `tools/oracle-test.sh` as well.
 
+The tests of the database run at once, not one after another. Each program of `tests/oracle` makes and drops
+its own tables (`CBL_...`), and the tests that run the programs do them on up to 16 threads, the programs
+which share a table (`nothing` and `nothing-ansi`) one after the other. `with_the_database_and_with_the_answers`
+and `in_java_with_the_database` run the same programs as user COBALTITE and wait for each other: that user
+stays, as `loop` and `tables` print the name of its schema in an error of the database
+(`COBALTITE.CBL_EMP_PK`).
+
+Measured on the EC2 build machine, 2026-12-21:
+
+- Before, a program at a time, 330 s: `in_java_with_the_database` 162 s,
+  `with_the_database_and_with_the_answers` 131 s, `refused_with_the_database` 21 s, `samples_of_the_guide`
+  9 s, `host_length_with_the_database` 2.5 s, the cases of `cobaltite-description` 2 s.
+- Now, all at once: `apps/cobaltite-cli/tests/oracle` 24–30 s, the cases of `cobaltite-description` 1 s.
+
 ### The interpreter of PL/SQL
 
 With `plsql = "interpreter"` Cobaltite's own interpreter (crates/cobaltite-plsql) executes the blocks of
