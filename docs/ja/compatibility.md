@@ -90,6 +90,8 @@
 
 ³ 残りは一般的な知識によるため、警告は本来あるべきものより少なくなります。
 
+各方言の転記した構文図を、マニュアルの部ごとに、ページ、版、仕様、厳格モードが確かめることとともに一覧にしています：[syntax-diagrams.md](syntax-diagrams.md)。
+
 Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前は「一部」のままです：言語リファレンスは一部しかなく、構文図もすべて画像で、まだ書き写していません。どの本があるか、何が足りないか、各構文図が何を変えたか：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%、2026-12-18）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](compatibility-notes.md#ibm-diagrams) を参照してください。
