@@ -77,7 +77,8 @@ JaCoCo は翻訳した Java を数えます。`cobaltite coverage jacoco` はそ
 - `cobaltite coverage jacoco <report.xml> <classes> [-o <file>] [options] <sources>` は JaCoCo の XML レポート（`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`）とクラスの SMAP を読み、プログラムの手続き、文、分岐をファイル（`-o` がなければ `cobaltite-coverage.json`）に加えます。id、位置、ハッシュは `run` と同じです。ソースとオプションは `cobaltite java` に与えたものです。
 - JaCoCo がある位置の Java の行のどれかで命令を実行済みとしたら、その位置は実行済みです。その行に命令があり、どれも実行されていなければ未実行です。
 - 自分の位置に Java のコードがある文は、その位置と同じく実行済みか未実行かが決まります。
-- IR の一つのブロックのプローブは一緒に実行され、あるブロックがそこからしか来ないブロックへ進むなら、その両方のプローブも一緒です。そのようなグループは、ほかのグループにない位置のどれかが実行済みなら実行済みで、制御が未実行のグループからしか来ないなら未実行です。
+- IR の一つのブロックのプローブは一緒に実行され、あるブロックがそこからしか来ないブロックへ進むなら、その両方のプローブも一緒です。そのようなグループは、ほかのグループにない位置のどれかが実行済みか、そのグループだけで数えられる文が実行済みなら実行済みで、制御が未実行のグループからしか来ないか、そのグループで数える文が未実行なら未実行です。
+- それでもグループが分からない手続き、たとえば `PERFORM VARYING` で始まり最初のブロックがループ変数を初期化するだけの手続きは、その文のどれかが実行済みなら入ったとします。
 - JaCoCo は実行したかどうかを示し、回数は示しません。計数は 1 か 0 です。以上のどれでも決まらないものはファイルに入れません。`CONTINUE` やメソッドの終わりの `STOP RUN` のように Java のコードがない文と、実行された判定の後の辺、たとえば `ELSE` のない `IF` の `false` です。条件（C2）と MC/DC は JaCoCo のレポートになく、ファイルにも decisions はありません。
 
 テスト：apps/cobaltite-cli/tests/coverage.rs の `java_classes_carry_the_cobol_lines` と `jacoco_report_maps_to_the_cobol`（同じプログラムをインタプリタと JaCoCo のエージェント付きの Java で動かし、文ごとに比べる）。後者には `JACOCO_LIB` か `~/jacoco/lib` に JaCoCo の `jacocoagent.jar` と `jacococli.jar` が必要です。
