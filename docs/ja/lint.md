@@ -2,7 +2,7 @@
 
 `cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、安定したルール ID 付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
 
-状態：[手順](#手順)の 1 から 3 は完了。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+状態：[手順](#手順)の 1 から 3 は完了し、最初の 7 ルールのうち 4 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
 
 ## エラーとリント
 
@@ -65,17 +65,17 @@
 
 ### 最初のルール
 
-この順に作ります。テストが入ったら完了です。
+この順に作ります。テストが入ったら完了です：今は `lint.flow.alter`、`lint.flow.go-to`、`lint.sql.no-where`、`lint.sql.select-star` があります。
 
 | ID | 既定 | 内容 | 根拠 |
 |---|---|---|---|
-| `lint.flow.alter` | warning | `ALTER` | ISO 1989:1985 で廃要素、ISO 1989:2002 で削除。テストがページを示す |
+| `lint.flow.alter` | warning | `ALTER` | ANSI X3.23-1985 の廃要素（付録 C）で、ISO/IEC 1989:2002 にはない。GnuCOBOL 3.2 の `config/cobol85.conf`（`alter-statement: obsolete`）と `cobol2002.conf`（`unconformable`） |
 | `lint.flow.go-to` | off | `GO TO` | スタイル |
 | `lint.flow.fall-through` | info | `PERFORM` で実行され、次の段落にも落ちていく段落 | スタイル。`check` の制御フロー解析が見つける |
 | `lint.data.unreferenced` | info | どの文からもほかの項目からも参照されないデータ項目 | スタイル |
 | `lint.scope.implicit-end` | info | `IF`、`EVALUATE`、`READ` など範囲終了符を持つ文が、`END-` ではなく終止符で終わるもの | スタイル。明示範囲終了符は ISO 1989:1985 から |
-| `lint.sql.no-where` | warning | 埋め込み SQL の `WHERE` のない `UPDATE` か `DELETE`（`WHERE CURRENT OF` は除く） | スタイル：すべての行を変える |
-| `lint.sql.select-star` | warning | ホスト変数への `SELECT *` | スタイル：列が変わるとホスト変数が合わなくなる |
+| `lint.sql.no-where` | warning | 埋め込み SQL で、自分の `WHERE` がない `UPDATE` か `DELETE`（`WHERE CURRENT OF` はあるものとみなす） | スタイル：すべての行を変える |
+| `lint.sql.select-star` | warning | 列が `INTO` かカーソルでホスト変数に入る `SELECT *` か `SELECT t.*`。副問合せと `INSERT ... SELECT` のは除く | スタイル：列が変わるとホスト変数が合わなくなる |
 
 ### 後のルール
 
@@ -160,6 +160,6 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 1. この設計（en/zh/ja）。
 2. 完了：crate、テキスト出力の `cobaltite lint`、`--rule` と `--list-rules`、抑止コメント、`check` の remark の ID。
 3. 完了：`cobaltite.toml` の `[lint]`（`[[override]]` でも）と、`check` と `lint` の `--project`。各ファイルをプロジェクトのそのファイル用の設定で読む。
-4. 最初のルールを数個ずつ、それぞれテスト付きで。
+4. 最初のルールを数個ずつ、それぞれテスト付きで。完了：`lint.flow.alter`、`lint.flow.go-to`、`lint.sql.no-where`、`lint.sql.select-star`。
 5. `lint` の JSON 出力。`check --json` は main にあり、remark の `id` はそのルールの ID。
 6. 後のルール。

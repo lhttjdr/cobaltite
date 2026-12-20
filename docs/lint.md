@@ -5,7 +5,7 @@ stable rule ID. It runs the analysis of `cobaltite check` first, so the errors o
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: steps 1 to 3 of [Steps](#steps) are done. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 to 3 of [Steps](#steps) are done, and 4 of the 7 first rules. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
@@ -74,17 +74,17 @@ The suppression comments are findings of rules too:
 
 ### First rules
 
-The first group, in this order. Each is done when its tests are in.
+The first group, in this order. Each is done when its tests are in: so far `lint.flow.alter`, `lint.flow.go-to`, `lint.sql.no-where` and `lint.sql.select-star`.
 
 | ID | Default | What | Basis |
 |---|---|---|---|
-| `lint.flow.alter` | warning | `ALTER` | obsolete in ISO 1989:1985 and deleted in ISO 1989:2002; the test cites the pages |
+| `lint.flow.alter` | warning | `ALTER` | obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 `config/cobol85.conf` (`alter-statement: obsolete`) and `cobol2002.conf` (`unconformable`) |
 | `lint.flow.go-to` | off | `GO TO` | style |
 | `lint.flow.fall-through` | info | A paragraph which a `PERFORM` runs and which also falls through into the next one | style; `check`'s flow analysis finds it |
 | `lint.data.unreferenced` | info | A data item which no statement and no other item refers to | style |
 | `lint.scope.implicit-end` | info | `IF`, `EVALUATE`, `READ` and the other statements with a scope terminator, ended by a period instead of their `END-` | style; the explicit scope terminators are those of ISO 1989:1985 |
-| `lint.sql.no-where` | warning | `UPDATE` or `DELETE` of embedded SQL without `WHERE` (not `WHERE CURRENT OF`) | style: it changes every row |
-| `lint.sql.select-star` | warning | `SELECT *` into host variables | style: the host variables no longer match when columns change |
+| `lint.sql.no-where` | warning | `UPDATE` or `DELETE` of embedded SQL without `WHERE` of its own (`WHERE CURRENT OF` is one) | style: it changes every row |
+| `lint.sql.select-star` | warning | `SELECT *` or `SELECT t.*` whose columns go into host variables, by `INTO` or by a cursor; not in a subquery nor in `INSERT ... SELECT` | style: the host variables no longer match when columns change |
 
 ### Later rules
 
@@ -190,6 +190,6 @@ The text after the comment marker:
    comments, and IDs for the remarks of `check`.
 3. Done: `[lint]` in `cobaltite.toml`, also in `[[override]]`, and `--project` for `check` and `lint`,
    which read each file with the settings of the project for it.
-4. The first rules, a few per commit, each with its tests.
+4. The first rules, a few per commit, each with its tests. Done: `lint.flow.alter`, `lint.flow.go-to`, `lint.sql.no-where`, `lint.sql.select-star`.
 5. JSON output for `lint`. `check --json` is on main, and gives a remark the ID of its rule in `id`.
 6. The later rules.

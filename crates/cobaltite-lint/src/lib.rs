@@ -11,8 +11,10 @@ use cobaltite_core::data::{Position, Tag};
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::{remarks, Model};
 
+mod rules;
 mod suppress;
 
+pub use rules::{ALTER, GO_TO, NO_WHERE, SELECT_STAR};
 pub use suppress::Suppressions;
 
 /// How much a finding of a rule matters.
@@ -93,6 +95,10 @@ pub const RULES: &[Rule] = &[
     Rule { id: remarks::COMMAREA, default: Severity::Warning, what: "a COMMAREA, a container or the data of START which may not fit", basis: CHECK },
     Rule { id: remarks::ORACLE_IFDEF, default: Severity::Info, what: "symbols of EXEC ORACLE IFDEF and IFNDEF which nothing defines", basis: CHECK },
     Rule { id: remarks::VALUES_FIRST_ELEMENT, default: Severity::Warning, what: "host tables and scalars together in VALUES, of which only the first element is used", basis: "Pro*COBOL Programmer's Guide 10.2, 7-10" },
+    Rule { id: ALTER, default: Severity::Warning, what: "ALTER", basis: "obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 config/cobol85.conf and cobol2002.conf, alter-statement" },
+    Rule { id: GO_TO, default: Severity::Off, what: "GO TO", basis: "style" },
+    Rule { id: SELECT_STAR, default: Severity::Warning, what: "SELECT * into host variables, by INTO or by a cursor", basis: "style: the host variables no longer match when the columns change" },
+    Rule { id: NO_WHERE, default: Severity::Warning, what: "UPDATE or DELETE of embedded SQL without WHERE", basis: "style: it changes every row" },
     Rule { id: UNUSED_ALLOW, default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md" },
     Rule { id: BAD_ALLOW, default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/lint.md" },
 ];
@@ -110,7 +116,7 @@ pub struct Settings {
 impl Settings {
     /// `ID=severity`, as `--rule` gives it, or the ID and the severity of `[lint]`.
     pub fn set(&mut self, id: &str, severity: &str) -> Result<(), String> {
-        let rule = rule(id).ok_or_else(|| format!("{id} is not a rule of the linter: `cobaltite lint --rules` lists them"))?;
+        let rule = rule(id).ok_or_else(|| format!("{id} is not a rule of the linter: `cobaltite lint --list-rules` lists them"))?;
         let severity = Severity::parse(severity).ok_or_else(|| format!("{severity} is not a severity: it can be error, warning, info or off"))?;
         self.severities.insert(rule.id, severity);
         Ok(())
@@ -159,6 +165,13 @@ pub fn remarks(model: &Model, settings: &Settings, suppressions: &mut Suppressio
     let issues = model.programs.iter().flat_map(|p| &p.issues);
     let found = issues.filter_map(|i| Some((i.certainty.rule()?, i.text.clone(), Place::of_node(&i.node))));
     found.filter_map(|(rule, text, place)| finding(rule, text, place, settings, suppressions)).collect()
+}
+
+/// What the rules which look at the syntax tree find in it (docs/lint.md, First rules), with the
+/// severities of the settings, less those which are off or which a comment turns off.
+pub fn syntax(tree: &Rc<Tree>, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
+    let found = rules::find(tree).into_iter();
+    found.filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect()
 }
 
 /// A finding of `rule` at `place`, unless it is off there.

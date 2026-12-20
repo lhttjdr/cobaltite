@@ -23,6 +23,7 @@ fn lint_in(source: &str, format: SourceFormat, set: &[(&str, &str)]) -> Vec<(i32
     }
     let mut suppressions = Suppressions::of(&tree, &model);
     let mut found = remarks(&model, &settings, &mut suppressions);
+    found.extend(syntax(&tree, &settings, &mut suppressions));
     found.extend(suppressions.findings(&settings));
     found.iter().map(|f| (f.place.as_ref().map_or(0, |p| p.line), f.rule, f.severity)).collect()
 }
@@ -139,4 +140,42 @@ fn suppression_in_fixed_form() {
     assert_eq!(lint_in(&fixed(&comment), SourceFormat::FIXED, &[]), []);
     let stacked = format!("      * cobaltite-lint: allow-next {NEVER}\n      * another comment");
     assert_eq!(lint_in(&fixed(&stacked), SourceFormat::FIXED, &[]), []);
+}
+
+/// `lint.flow.alter`: ANSI X3.23-1985 lists ALTER among the obsolete elements (Appendix C), and
+/// ISO/IEC 1989:2002 has none; GnuCOBOL 3.2 says the same in config/cobol85.conf
+/// (`alter-statement: obsolete`) and config/cobol2002.conf (`unconformable`). `lint.flow.go-to` is
+/// style, and off unless the settings turn it on.
+#[test]
+fn alter_and_go_to() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP0.\n    ALTER P1 TO PROCEED TO P2.\n    GO TO P1.\nP1.\n    GO TO.\nP2.\n    STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| [ALTER, GO_TO].contains(&f.1)).collect::<Vec<_>>();
+    assert_eq!(ours(lint(source)), [(5, ALTER, Severity::Warning)]);
+    assert_eq!(ours(lint_with(source, &[(GO_TO, "info")])), [(5, ALTER, Severity::Warning), (6, GO_TO, Severity::Info), (8, GO_TO, Severity::Info)]);
+    assert_eq!(ours(lint_with(source, &[(ALTER, "off")])), []);
+}
+
+/// `lint.sql.select-star` where the columns go into host variables (INTO, a cursor), not in a
+/// subquery nor in INSERT ... SELECT; `lint.sql.no-where` for UPDATE and DELETE without a WHERE of
+/// their own, WHERE CURRENT OF being one. Style, both.
+#[test]
+fn sql_rules() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\nPROCEDURE DIVISION.\n\
+                  \x20   EXEC SQL SELECT * INTO :A FROM T END-EXEC.\n\
+                  \x20   EXEC SQL SELECT C.* INTO :A FROM T C END-EXEC.\n\
+                  \x20   EXEC SQL SELECT COUNT(*) INTO :A FROM T WHERE EXISTS (SELECT * FROM U) END-EXEC.\n\
+                  \x20   EXEC SQL DECLARE C1 CURSOR FOR SELECT * FROM T END-EXEC.\n\
+                  \x20   EXEC SQL INSERT INTO T SELECT * FROM U END-EXEC.\n\
+                  \x20   EXEC SQL UPDATE T SET X = 1 END-EXEC.\n\
+                  \x20   EXEC SQL DELETE FROM T END-EXEC.\n\
+                  \x20   EXEC SQL DELETE FROM T WHERE CURRENT OF C1 END-EXEC.\n\
+                  \x20   EXEC SQL UPDATE T SET X = (SELECT MAX(Y) FROM U WHERE Z = 1) END-EXEC.\n\
+                  \x20   EXEC SQL UPDATE T SET X = 1 WHERE Y = 2 END-EXEC. *> cobaltite-lint: allow lint.sql.no-where\n\
+                  \x20   STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| [SELECT_STAR, NO_WHERE, UNUSED_ALLOW].contains(&f.1)).collect::<Vec<_>>();
+    let w = Severity::Warning;
+    assert_eq!(ours(lint(source)), [(7, SELECT_STAR, w), (8, SELECT_STAR, w), (10, SELECT_STAR, w), (12, NO_WHERE, w), (13, NO_WHERE, w), (15, NO_WHERE, w), (16, UNUSED_ALLOW, w)]);
+    // Off, and turned off by a comment.
+    let without = source.replace("SET X = 1 END-EXEC.", "SET X = 1 END-EXEC. *> cobaltite-lint: allow lint.sql.no-where");
+    assert_eq!(ours(lint_with(&without, &[(SELECT_STAR, "off")])), [(13, NO_WHERE, w), (15, NO_WHERE, w), (16, UNUSED_ALLOW, w)]);
 }

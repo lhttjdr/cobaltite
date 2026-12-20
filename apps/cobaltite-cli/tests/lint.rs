@@ -113,3 +113,21 @@ fn settings_of_the_project() {
     assert_eq!(code, Some(2));
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// The SQL rules with the grammar of Pro*COBOL too (docs/lint.md, First rules).
+#[test]
+fn sql_rules_of_pro_cobol() {
+    let folder = folder("sql");
+    let file = folder.join("s.cob");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\nPROCEDURE DIVISION.\n    EXEC SQL SELECT * INTO :A FROM T END-EXEC.\n    EXEC SQL DELETE FROM T END-EXEC.\n    STOP RUN.\n";
+    std::fs::write(&file, source).unwrap();
+    for sql in ["db2", "oracle"] {
+        let (text, errors, code) = run(&["lint", "--sql", sql, "--rule", "lint.data.never-set=off"], &[&file]);
+        let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.sql.")).collect();
+        assert_eq!(ours.len(), 2, "{sql}: {text}{errors}");
+        assert!(ours[0].ends_with("s.cob:7:21: warning: SELECT * into host variables, which no longer match when the columns of the table change [lint.sql.select-star]"), "{sql}: {text}");
+        assert!(ours[1].ends_with("s.cob:8:14: warning: DELETE without WHERE deletes every row of the table [lint.sql.no-where]"), "{sql}: {text}");
+        assert_eq!(code, Some(1), "{sql}: {text}{errors}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}

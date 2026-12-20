@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1 到 3 步已完成。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 3 步已完成，第一批 7 条规则中已有 4 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -65,17 +65,17 @@
 
 ### 第一批规则
 
-按此顺序实现，测试加入后即算完成。
+按此顺序实现，测试加入后即算完成：目前已有 `lint.flow.alter`、`lint.flow.go-to`、`lint.sql.no-where` 和 `lint.sql.select-star`。
 
 | ID | 默认 | 内容 | 依据 |
 |---|---|---|---|
-| `lint.flow.alter` | warning | `ALTER` | ISO 1989:1985 中为废弃元素，ISO 1989:2002 删除；测试写明页码 |
+| `lint.flow.alter` | warning | `ALTER` | ANSI X3.23-1985 中的废弃元素（附录 C），ISO/IEC 1989:2002 中已没有；GnuCOBOL 3.2 的 `config/cobol85.conf`（`alter-statement: obsolete`）和 `cobol2002.conf`（`unconformable`） |
 | `lint.flow.go-to` | off | `GO TO` | 风格 |
 | `lint.flow.fall-through` | info | 被 `PERFORM` 执行、又会穿透到下一段落的段落 | 风格；由 `check` 的控制流分析找出 |
 | `lint.data.unreferenced` | info | 没有任何语句和其他数据项引用的数据项 | 风格 |
 | `lint.scope.implicit-end` | info | `IF`、`EVALUATE`、`READ` 等有范围结束符的语句，用句号而不是其 `END-` 结束 | 风格；显式范围结束符始于 ISO 1989:1985 |
-| `lint.sql.no-where` | warning | 嵌入 SQL 中没有 `WHERE` 的 `UPDATE` 或 `DELETE`（`WHERE CURRENT OF` 除外） | 风格：会改动所有行 |
-| `lint.sql.select-star` | warning | `SELECT *` 读入宿主变量 | 风格：列变化后宿主变量就不再对应 |
+| `lint.sql.no-where` | warning | 嵌入 SQL 中没有自身 `WHERE` 的 `UPDATE` 或 `DELETE`（`WHERE CURRENT OF` 算有） | 风格：会改动所有行 |
+| `lint.sql.select-star` | warning | `SELECT *` 或 `SELECT t.*`，列经 `INTO` 或游标读入宿主变量；子查询和 `INSERT ... SELECT` 中的不算 | 风格：列变化后宿主变量就不再对应 |
 
 ### 以后的规则
 
@@ -160,6 +160,6 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 1. 本设计（en/zh/ja）。
 2. 已完成：crate、文本输出的 `cobaltite lint`、`--rule` 和 `--list-rules`、抑制注释，以及 `check` 的 remark 的 ID。
 3. 已完成：`cobaltite.toml` 的 `[lint]`（`[[override]]` 中也可以），以及 `check` 和 `lint` 的 `--project`，按项目对每个文件的设置读取。
-4. 第一批规则，每次提交几条，各带测试。
+4. 第一批规则，每次提交几条，各带测试。已完成：`lint.flow.alter`、`lint.flow.go-to`、`lint.sql.no-where`、`lint.sql.select-star`。
 5. `lint` 的 JSON 输出。`check --json` 已在 main 中，remark 的 `id` 是它的规则 ID。
 6. 以后的规则。

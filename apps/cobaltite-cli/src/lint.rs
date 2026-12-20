@@ -12,7 +12,7 @@ use cobaltite_semantics::{Certainty, Model};
 /// Where a finding is, as printed, and as the linter has it.
 pub type At = (String, Option<Place>);
 
-/// The lines of `cobaltite lint --rules`: each rule with its default and basis.
+/// The lines of `cobaltite lint --list-rules`: each rule with its default and basis.
 pub fn rules() -> String {
     RULES.iter().map(|r| format!("{}\t{}\t{}\t{}\n", r.id, r.default, r.what, r.basis)).collect()
 }
@@ -47,7 +47,9 @@ pub fn file(source: &Path, tree: &Rc<Tree>, model: &Model, settings: Settings) -
     let issues = || model.programs.iter().flat_map(|p| &p.issues).filter(|i| !i.certainty.is_remark());
     let mut lines: Vec<String> = issues().map(|i| crate::semantic::issue_line(&crate::semantic::place(source, &i.node), i.certainty, &i.text)).collect();
     let mut failing = issues().filter(|i| i.certainty == Certainty::Sure).count();
-    for f in cobaltite_lint::remarks(model, &settings, &mut suppressions) {
+    let mut found = cobaltite_lint::remarks(model, &settings, &mut suppressions);
+    found.extend(cobaltite_lint::syntax(tree, &settings, &mut suppressions));
+    for f in found {
         failing += usize::from(f.severity.fails());
         lines.push(line(source, &f));
     }
