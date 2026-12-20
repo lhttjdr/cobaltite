@@ -1,6 +1,6 @@
-# 图导出：控制流与数据流的 JSON lines（格式 6）
+# 图导出：控制流与数据流的 JSON lines（格式 7）
 
-状态：格式 6，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 7，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -128,7 +128,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码，最多 200 个字符）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program` |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
-| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID） |
+| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)） |
 | `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
 | `File` | 外部文件，程序之间共享 | `name` |
 | `Table` | SQL 表或视图 | `name`、`schema` |
@@ -219,7 +219,13 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `item` 是被读的项。一次写对一次读涉及多个项时，每个项一条边：`REACHES[<项 ID>]`。
 - `OVERLAPS` 连接存储重叠、但互不包含的两个项：一个项和它 REDEFINES 的项；66 级项和它 RENAMES 的最外层各项。它们的组成部分也相互重叠。
 - 66 级项的 ID 带它的记录名 `data:P/REC.ALIAS`，与 COBOL 的限定方式一致；它由程序定义（DEFINES），不是记录的组成部分。
-- `offset` 和 `length` 暂不输出：它们所依赖的分析没有给出项在记录里的位置。
+- 项在记录里的位置，与 `cobaltite layout` 显示的相同，来自同一个分析：
+  - `offset`：从所在 01 或 77 级项开头算起的字节数；表里的项为第一次出现的位置；
+  - `length`：一次出现所占的字节数（`occurs` 给出最多出现几次）；
+  - `offset_varies: true`：前面有 OCCURS DEPENDING ON 使该项位置变化（`layout` 的 `~`）；此时偏移按最多出现次数计算；
+  - `assumed: ["layout"]`：取决于只是假定的规则（`layout` 的 `!`）；
+  - 算不出时（`layout` 的 `?`，例如记录里有缺失的 copybook），两者都不写，`unknown` 里有 `layout`（[未知](#未知)）。
+  一个项与它 REDEFINES 的项偏移相同。
 
 ## 程序之间
 
@@ -261,6 +267,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`。
+- 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
 
 ## 单元、键与清单
 
@@ -290,7 +297,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ```json
 {
-  "format": 6,
+  "format": 7,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -315,7 +322,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 }
 ```
 
-单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`format` 不是 2 的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
+单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`format` 与本 cobaltite 的格式（7）不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
 
 底层目录里有：
 
@@ -639,6 +646,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - ACCEPT；
   - CALL BY REFERENCE、CONTENT、VALUE；
   - REDEFINES、RENAMES，组项与其子项；
+  - 偏移与长度：组项、COMP、COMP-3、OCCURS 及 REDEFINES 它的项、PIC N、PIC G、OCCURS DEPENDING ON 之后的项、含缺失 copybook 的记录，以及只是假定的规则，均与 `cobaltite layout` 一致；
   - 经过分支和经过 PERFORM 的 REACHES；
 - 程序之间：
   - 静态与动态 CALL；
