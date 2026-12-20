@@ -165,6 +165,7 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("rowidget", "with the database", "as the JDBC driver has no way to the ROWID of the last row"),
     // The handles of LOBs of the database are not in the Java runtime yet (docs/java.md).
     ("lob", "with the database", "handles of LOBs and runtime contexts"),
+    ("lobfile", "with the database", "handles of LOBs and runtime contexts"),
 ];
 
 /// The log of the database with each ROWID, which is another one each time the tables are made

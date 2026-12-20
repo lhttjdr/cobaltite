@@ -147,7 +147,7 @@ A host table of DATE or BOOLEAN in a block of PL/SQL is refused, as in Rust.
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
 | `CALL "SQLROWIDGET"` | the ROWID of the last row which a statement changed or selected (`OCI_ATTR_ROWID`) | no way to it: refused when the program asks for it |
-| Handles of LOBs with a database (the program lob) | the LOB statements of the database (Programmer's Guide 10.2, 13) | not in the Java runtime yet: refused |
+| Handles of LOBs with a database (the programs lob and lobfile) | the LOB statements of the database (Programmer's Guide 10.2, 13) | not in the Java runtime yet: refused |
 | A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
 | A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
 | `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
