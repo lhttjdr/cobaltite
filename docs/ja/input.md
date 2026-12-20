@@ -188,6 +188,7 @@ sqlstate = "40001"
 
 - `sqlstate`：なければ、0 に対しては `00000`、「見つからない」に対しては `02000` です。それ以外の `SQLCODE` では、これがなく、かついずれかのプログラムが `SQLSTATE` を使う場合はエラーになります。
 - `row-count`：`SQLERRD(3)` 用です。`INSERT`、`UPDATE`、`DELETE`、`MERGE` の後について、同じ規則に従います。
+- `rowid`：Pro*COBOL で、その文が最後に挿入、更新、選択した行の ROWID です。`CALL "SQLROWIDGET"` がこれを返します（G 10.2, 4-27）。
 - `message`：`SQLERRM` 用です。なければ空です。
 
 エントリは、文が使うホスト変数の特定の値に対するものにでき、`OPEN` ではカーソルの問い合わせのホスト変数の値に対するものにもできます。同じテキストを持つほかのエントリは、ほかの値に対するものです：
@@ -296,6 +297,13 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 - `CALL "SQLGLM"` は最後の `message` を持つ回答のメッセージ全文を返します（`SQLERRMC` は先頭 70 バイト、`SQLERRML` はその長さ）。MAX-SIZE で切り詰め、最大 512 バイトで、MSG-TEXT に空白詰めし、長さを MSG-LENGTH に入れます。8.0.5 から 26 の Programmer's Guide は SQLERRMC 以外のメッセージの形式を述べていません。メッセージは記述の `message` です。
 - `CALL "SQLGLS"` は最近解析した SQL 文のテキスト（PREPARE の後の準備済みの文、または EXECUTE IMMEDIATE と EXECUTE の動的文）を SQLSTM に空白詰めし、長さを STMLEN（文がないか引数が無効なら 0）、SQL 機能コードを SQLFC（Table 8-8。CONNECT、COMMIT、FETCH、ROLLBACK、RELEASE は 0）に入れます。
 
+`CALL "SQLROWIDGET" USING context rowid` は、その実行時コンテキストで最後に挿入、更新、選択された行の ROWID を汎用 ROWID `rowid` に入れます（G 10.2, 4-27）。インタープリタ、コンパイル済みプログラム、Java のいずれでも動きます：
+
+- ROWID はその文の回答の `rowid` から、`[database]` があればデータベースから得ます。Oracle Database Free 23 は `INSERT`、`UPDATE`、`DELETE` の後には（最後の行の）ROWID を返しますが、問い合わせ（`FOR UPDATE` でも）と PL/SQL のブロックの後には返さないので、`[database]` があるときそれらの後の呼び出しは拒否します。テスト：crates/cobaltite-interp/tests/sql/cases.rs の `sqlrowidget_of_pro_cobol`、apps/cobaltite-cli/tests/compile/sql-oracle-rowid、tests/oracle/rowidget。
+- 引数は両方とも割り当て済みでなければなりません：コンテキストは `CONTEXT ALLOCATE` で、ROWID は `ALLOCATE` で割り当てます。そうでなければ拒否します。マニュアルは割り当てが必要だと述べますが、そうでない場合どうなるかは述べていません（4-27）。
+- 拒否：行が見つからなかった文やエラーで終わった文の後の呼び出し、回答に `rowid` がない文やデータベースが ROWID を返さなかった文の後の呼び出し、そのコンテキストにまだそのような文がないときの呼び出し。マニュアルはこのとき SQLROWIDGET が何を返すかを述べていません。
+- 未対応：既定のコンテキストを表す `NULL`。`CALL` の引数としての `NULL` がまだ未対応だからです（docs/todo.md を参照）。
+
 `message` がないとき、「no data found」で終わる文（SQLCODE +1403、MODE=ANSI では +100）は SQLERRMC に `ORA-01403: no data found` を、SQLERRML にその長さを得ます。回答でも `[database]` でも同じです：
 
 - SQLERRMC は「the message text for the error code stored in SQLCODE」を持つからです（Programmer's Guide 12.2、8-9、8-13。8.0.5 と 26 も同じ）。
@@ -312,6 +320,8 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 `ALLOCATE :v` と `FREE :v` は `SQL-CURSOR`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB`、`SQL-BFILE` のホスト変数を、`CONTEXT ALLOCATE :c` と `CONTEXT FREE :c` は `SQL-CONTEXT` のホスト変数を取ります（E-7、E-14、E-15、E-37、13-6）。それ以外の変数は拒否します。どれもデータベースには問い合わせません：`ALLOCATE` は 0 でない新しいハンドルを変数に入れ、`FREE` はそれを返します。`CONTEXT FREE` は変数に NULL ポインタ（0）を入れます（E-15）が、`FREE` は入れません。マニュアルがそう述べていないからです。割り当てられていない、またはすでに解放されたハンドルの `FREE` は実行を止めます。マニュアルは割り当て済みでなければならないとしか述べていないからです（E-15、E-37）。ロケータの表の `ALLOCATE` と `FREE` は、`FOR :n` が示す数の要素に、`FOR` がなければすべての要素に働きます（13-6）。
 
 `CONTEXT USE :c` と `CONTEXT USE DEFAULT` は、`WHENEVER` と同じく、ソースでその後にある実行文に効きます（12-6、E-15）。実行時コンテキストはそれぞれ自分の接続を持つので（12-7 の例 1）、ここでもそれぞれが自分の準備された文、開いたカーソル、記述子を持ちます：あるコンテキストで開いたカーソルは、別のコンテキストでは開いていません。割り当てられていないコンテキストの `CONTEXT USE :c` の後の文は実行を止めます（12-6、E-15）。
+
+それ以外の SQL 文にある `SQL-CONTEXT` のホスト変数は拒否します：実行時コンテキストには外部データ型がなく（4-12 の Table 4-6）、マニュアルはそれを `CONTEXT ALLOCATE`、`USE`、`FREE` と `CALL "SQLROWIDGET"` でしか使いません（12-6、4-27、E-14、E-15）。テスト：crates/cobaltite-interp/tests/sql/cases.rs の `handles_of_pro_cobol`。
 
 `ENABLE THREADS` にはプリコンパイラ・オプション THREADS=YES が必要で、ないときは拒否します（E-27）。これはほかのすべての実行文より前に一度だけ実行しなければなりません（12-6、E-27）。二度目、またはほかの文の後のものは実行を止めます。マニュアルがどのエラーかを述べていないからです。THREADS=YES のとき、`ENABLE THREADS`、`CONTEXT ALLOCATE`、`CONTEXT FREE` 以外の実行文は、`DEFAULT` でないコンテキストの `CONTEXT USE` の後になければならず、そうでなければプリコンパイラと同じく拒否します（12-5、14-29）。スレッドそのものはここでは開始しません：開始するのは COBOL で、SQL ではありません。
 
@@ -860,7 +870,7 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
   - テスト：tests/oracle-refused/describe-rowid と typecode-ansi。
 - コンパイルしたプログラムは、`SET DESCRIPTOR` が与えた項目（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）をそのアドレスで保ち、後の文で使います（10-4、10-5）。テスト：tests/compile/sql-ansi-descriptors-ibm。
 
-まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表と `ARRAYLEN ... EXECUTE` のない動的 SQL のブロックのホスト表、そして LOB と実行時コンテキストのハンドル。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表と `ARRAYLEN ... EXECUTE` のない動的 SQL のブロックのホスト表、そして LOB のハンドル。Java はまだデータベースで SQL を実行しません。
 
 プログラマーズ・ガイド 12.1（日本語版、`reference/` の HTML）のサンプル・プログラムは、`apps/cobaltite-cli/tests/oracle.rs` のテスト `samples_of_the_guide` が `run` で Oracle Database Free に対して実行します。このテストは `tools/oracle-test.sh` が実行します。テストはガイドからプログラムを取り出し、DEPT 表と EMP 表とその行（「DEPT表およびEMP表のサンプル」）、CALLDEMO.SQL と SAMPLE11.SQL のパッケージも取り出します。各プログラムの前に、これらをユーザー SCOTT にもう一度作ります。サンプルは SCOTT/TIGER でログオンし、このユーザーは `tools/oracle-db.sh` が作ります。そのうえで `<name>.in` を入力し、各プログラムの表示を `tests/oracle-samples/<name>.out` と比べます。ガイドがないときは、理由を表示して何もしません。
 

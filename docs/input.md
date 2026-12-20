@@ -241,6 +241,7 @@ it was. These can be there as well:
 - `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
   an error if it is not there, and one of the programs uses `SQLSTATE`.
 - `row-count`: for `SQLERRD(3)`, with the same rule, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
+- `rowid`: Pro*COBOL, the ROWID of the last row which the statement inserted, updated or selected, which `CALL "SQLROWIDGET"` gives (G 10.2, 4-27).
 - `message`: for `SQLERRM`, which is empty without it.
 
 An entry can be for certain values in the host variables which the statement uses, and for
@@ -372,6 +373,13 @@ The indicator of a host group can be a group (of which there can be fewer than t
 - `CALL "SQLGLM"` gives the full message of the last answer with `message` (`SQLERRMC` holds its first 70 bytes and `SQLERRML` their length), cut to MAX-SIZE and at most 512 bytes, blank-padded in MSG-TEXT, with its length in MSG-LENGTH. The Programmer's Guide of 8.0.5 to 26 gives no format of the message beyond that of SQLERRMC; the message is what `message` of the description has.
 - `CALL "SQLGLS"` gives the text of the most recently parsed SQL statement — of a prepared statement after PREPARE, or the dynamic statement of EXECUTE IMMEDIATE and EXECUTE — blank-padded in SQLSTM, its length in STMLEN (0 if there is none or the buffer is invalid), and its SQL function code of Table 8-8 in SQLFC (0 for CONNECT, COMMIT, FETCH, ROLLBACK and RELEASE).
 
+`CALL "SQLROWIDGET" USING context rowid` puts the ROWID of the last row inserted, updated or selected in that runtime context into the universal ROWID `rowid` (G 10.2, 4-27). It works in the interpreter, in compiled programs and in Java:
+
+- The ROWID comes from `rowid` in the answer of that statement, or with `[database]` from the database. Oracle Database Free 23 gives one after `INSERT`, `UPDATE` and `DELETE` (that of the last row), but none after a query, even `FOR UPDATE`, nor after a block of PL/SQL, so with `[database]` a call after those is refused. Tests: `sqlrowidget_of_pro_cobol` in crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/compile/sql-oracle-rowid and tests/oracle/rowidget.
+- Both arguments must be allocated: the context by `CONTEXT ALLOCATE`, the ROWID by `ALLOCATE`. Otherwise the call is refused, as the manual says that they have to be, but not what happens then (4-27).
+- Refused: a call after a statement which found no row or ended with an error, or whose answer has no `rowid`, or for which the database gave none. A call before any such statement in the context is refused too. The manual does not say what SQLROWIDGET gives then.
+- Not supported yet: `NULL` for the default context, as `NULL` as an argument of `CALL` is not supported yet (see docs/todo.md).
+
 Without a `message`, a statement which ends with "no data found", SQLCODE +1403 or +100 with MODE=ANSI, gets `ORA-01403: no data found` in SQLERRMC and its length in SQLERRML, with answers and with `[database]`:
 
 - SQLERRMC holds "the message text for the error code stored in SQLCODE" (Programmer's Guide 12.2, 8-9, 8-13; the same in 8.0.5 and 26).
@@ -406,6 +414,11 @@ table of locators are for as many elements as `FOR :n` says, or for all (13-6).
 `WHENEVER` does (12-6, E-15). Each runtime context has its own connections (12-7, example 1), so here its own
 prepared statements, open cursors and descriptors: a cursor opened in one is not open in another. A statement
 after `CONTEXT USE :c` with a context which is not allocated stops the run (12-6, E-15).
+
+A host variable of `SQL-CONTEXT` in any other SQL statement is refused: a runtime context has no external
+datatype (Table 4-6 on 4-12), and the guide takes one only in `CONTEXT ALLOCATE`, `USE` and `FREE` and in
+`CALL "SQLROWIDGET"` (12-6, 4-27, E-14, E-15). Test: `handles_of_pro_cobol` in
+crates/cobaltite-interp/tests/sql/cases.rs.
 
 `ENABLE THREADS` needs the precompiler option THREADS=YES, and is refused without it (E-27). It must be
 executed once, before all other executable statements (12-6, E-27); a second one, or one after another
@@ -1254,7 +1267,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
 Not yet, and refused with the reason: host tables in other statements than these and in blocks of dynamic SQL
-without `ARRAYLEN ... EXECUTE`, and the handles of LOBs and runtime contexts. Java does not execute SQL
+without `ARRAYLEN ... EXECUTE`, and the handles of LOBs. Java does not execute SQL
 with a database yet.
 
 The sample programs of the Programmer's Guide 12.1 (in Japanese, the HTML in `reference/`) run with `run` against
