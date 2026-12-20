@@ -1336,16 +1336,19 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
 - A compiled program keeps the items which `SET DESCRIPTOR` gives (`DATA`, `INDICATOR`, `RETURNED_LENGTH`)
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
-Not yet, and refused with the reason: host tables in other statements than these, host tables of locators of
-LOBs, and the locators of LOBs which are not got by `SELECT INTO` or `FETCH` (below). Java does not execute
-SQL with a database yet.
+Not yet, and refused with the reason: host tables in other statements than these, and the locators of LOBs
+which are not got by `SELECT INTO` or `FETCH` (below). Java does not execute SQL with a database yet.
 
 Locators of LOBs with a database refer to the LOBs of the database (G 10.2, 13-5 to 13-19). Test:
 tests/oracle/lob, which runs with the database and with the answers of lob.toml.
 
-- `SELECT INTO` and `FETCH` without host tables get them; more rows than one give SQL-02112, and no locator
-  gets a LOB (Table 8-4). A cursor which a program's `FETCH` gets into a locator is opened with that column
-  as a locator.
+- `SELECT INTO` and `FETCH` get them, and more rows than one give SQL-02112, and no locator gets a LOB
+  (Table 8-4): into a scalar when there are no host tables, and into a host table of locators, one LOB of a
+  row for each element (7-5, 7-6, 13-6; tests/oracle/lobtab). A cursor which a program's `FETCH` gets into a
+  locator is opened with that column as a locator.
+- A host table of locators which a statement sends is one locator for each element, as the host tables of
+  INSERT and UPDATE are (7-10; tests/oracle/lobtab). Its elements are the handles which `ALLOCATE :table`
+  gives as far as `FOR` says, or for all of them (13-6).
 - `ALLOCATE` gives a BLOB, CLOB or NCLOB which is empty on the database, and of no table (13-5), as the
   answers give it an empty LOB; `FREE` drops it.
 - A statement sends a locator as the LOB of the database which it holds, or NULL of the type of the locator
@@ -1356,8 +1359,9 @@ tests/oracle/lob, which runs with the database and with the answers of lob.toml.
   assignment of PL/SQL, which copies a temporary LOB (13-9).
 - An error of the database is the SQLCODE, where the answers refuse (the codes are below).
 - Refused with the reason:
-  - host tables of locators (tests/oracle-refused/lob-table), and a block of PL/SQL with a locator as a bind
-    variable when the interpreter of PL/SQL executes it, as it has no LOBs;
+  - a host table of locators in a block of PL/SQL, as Table 6-1 of the Programmer's Guide 10.2 (6-11) has no
+    PL/SQL table of LOBs, and a block of PL/SQL with a locator as a bind variable when the interpreter of
+    PL/SQL executes it, as it has no LOBs;
   - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
 - `FILE SET` is tested by tests/oracle/lobfile, which has a BFILE locator whose DIRECTORY is not an
   object of the database and whose file is not on the box: it checks what `FILE SET` and `DESCRIBE` give,

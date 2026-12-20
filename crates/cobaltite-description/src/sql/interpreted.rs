@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use cobaltite_plsql::{Checked, Executed, NoSql, Options, Session, Sql, Statement};
 
-use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, LobDone, LobKind, LobOp, Returning, Scroll};
+use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, LobDone, LobInto, LobOp, Returning, Scroll};
 use crate::{words, Cell, Description, Value};
 
 /// The database of `[database]` for the statements of SQL of a block.
@@ -304,11 +304,11 @@ impl Database for Interpreted {
         self.inner()?.open(cursor, text, binds, scrollable, locators)
     }
 
-    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<(u64, LobKind)>]) -> Answered<Option<(Vec<crate::Cell>, u64)>> {
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<crate::Cell>, u64)>> {
         self.inner()?.scroll(cursor, to, into)
     }
 
-    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<(u64, LobKind)>]) -> Answered<Vec<Vec<crate::Cell>>> {
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<crate::Cell>>> {
         self.inner()?.fetch(cursor, n, into)
     }
 
@@ -332,10 +332,6 @@ impl Database for Interpreted {
 
     fn last_rowid(&self) -> Option<String> {
         self.inner.as_ref().and_then(|inner| inner.last_rowid())
-    }
-
-    fn select_lobs(&mut self, text: &str, binds: &[Bind], into: &[Option<(u64, LobKind)>], most: usize) -> Answered<Vec<Vec<crate::Cell>>> {
-        self.inner()?.select_lobs(text, binds, into, most)
     }
 
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
