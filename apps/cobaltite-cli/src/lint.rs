@@ -1,0 +1,94 @@
+//! `cobaltite lint` (docs/lint.md): what `check` finds, with its remarks as findings of the rules of
+//! the linter, under the severities of `--rule`, less what comments in the sources turn off.
+
+use std::path::Path;
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_lint::{Finding, Place, Settings, Suppressions, RULES};
+use cobaltite_semantics::calls::{link, summarize, Unit};
+use cobaltite_semantics::{Certainty, Model};
+
+/// Where a finding is, as printed, and as the linter has it.
+pub type At = (String, Option<Place>);
+
+/// The lines of `cobaltite lint --rules`: each rule with its default and basis.
+pub fn rules() -> String {
+    RULES.iter().map(|r| format!("{}\t{}\t{}\t{}\n", r.id, r.default, r.what, r.basis)).collect()
+}
+
+/// The settings of `--rule ID=severity`.
+pub fn settings(given: &[String]) -> Result<Settings, String> {
+    let mut settings = Settings::default();
+    for g in given {
+        let (id, severity) = g.split_once('=').ok_or_else(|| format!("Expected <rule>=<severity> instead of {g}."))?;
+        settings.set(id.trim(), severity.trim())?;
+    }
+    Ok(settings)
+}
+
+/// What is found in one file.
+pub struct File {
+    pub lines: Vec<String>,
+    /// How many make the command fail.
+    pub failing: usize,
+    pub suppressions: Suppressions,
+    pub units: Vec<Unit<At>>,
+}
+
+/// The errors and uncertain findings of `check` as it prints them, and the remarks as findings.
+pub fn file(source: &Path, tree: &Rc<Tree>, model: &Model, settings: &Settings) -> File {
+    let mut suppressions = Suppressions::of(tree, model);
+    let issues = || model.programs.iter().flat_map(|p| &p.issues).filter(|i| !i.certainty.is_remark());
+    let mut lines: Vec<String> = issues().map(|i| crate::semantic::issue_line(&crate::semantic::place(source, &i.node), i.certainty, &i.text)).collect();
+    let mut failing = issues().filter(|i| i.certainty == Certainty::Sure).count();
+    for f in cobaltite_lint::remarks(model, settings, &mut suppressions) {
+        failing += usize::from(f.severity.fails());
+        lines.push(line(source, &f));
+    }
+    let at = |n: &Rc<Tree>| (crate::semantic::place(source, n), Place::of_node(n));
+    let units = summarize(model).iter().map(|u| u.at(&at)).collect();
+    File { lines, failing, suppressions, units }
+}
+
+/// The findings of the calls between the files, and then the suppressions which turned off nothing.
+pub fn between(sources: &[&Path], files: &mut [File], settings: &Settings) -> (Vec<String>, usize) {
+    let units: Vec<Vec<Unit<At>>> = files.iter_mut().map(|f| std::mem::take(&mut f.units)).collect();
+    let (mut lines, mut failing) = (Vec::new(), 0);
+    for (index, found) in link(&units).into_iter().enumerate() {
+        for f in found {
+            let ((printed, place), text) = (f.place, f.text);
+            match f.certainty.rule() {
+                None => {
+                    failing += usize::from(f.certainty == Certainty::Sure);
+                    lines.push(crate::semantic::issue_line(&printed, f.certainty, &text));
+                }
+                Some(rule) => {
+                    if let Some(f) = cobaltite_lint::finding(rule, text, place, settings, &mut files[index].suppressions) {
+                        failing += usize::from(f.severity.fails());
+                        lines.push(line(sources[index], &f));
+                    }
+                }
+            }
+        }
+    }
+    for (source, file) in sources.iter().zip(files.iter()) {
+        for f in file.suppressions.findings(settings) {
+            failing += usize::from(f.severity.fails());
+            lines.push(line(source, &f));
+        }
+    }
+    (lines, failing)
+}
+
+/// `file:line:column: severity: text [ID]`, the file being a copybook where the place is in one.
+fn line(source: &Path, f: &Finding) -> String {
+    let at = match &f.place {
+        None => source.display().to_string(),
+        Some(p) => {
+            let file = p.resource.as_deref().map_or_else(|| source.display().to_string(), str::to_string);
+            format!("{file}:{}:{}", p.line, p.column)
+        }
+    };
+    format!("{at}: {}: {} [{}]", f.severity, f.text, f.rule)
+}

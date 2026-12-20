@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：设计。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1、2 步已完成。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -31,11 +31,11 @@
 - **依据：** 手册页、标准，或"风格"。风格规则注明是风格。说某事未定义或已废弃的规则写明出处页，其测试也写明该页。
 - **测试：** 至少一个被报告的程序和一个相似但不被报告的程序，在 `crates/cobaltite-lint/tests`。
 
-`cobaltite lint --rules` 列出规则及其默认值；有测试比较它和这里的表，使两者不会走样。
+`cobaltite lint --list-rules` 列出规则及其默认值；有测试比较它和这里的表，使两者不会走样。
 
 ### `check` 的 remark 对应的规则
 
-这些已经存在，现在给它们 ID 和设置。
+这些已经存在，现在给它们 ID 和设置。`check` 输出每条 remark 时带上 ID：`remark: text [ID]`。
 
 | ID | 默认 | 内容 | 依据 |
 |---|---|---|---|
@@ -43,6 +43,25 @@
 | `lint.data.never-used` | warning | 赋给数据项后从未使用的值 | `check` 的数据流 |
 | `lint.data.used-before-set` | warning | 在任何语句赋值之前使用、且没有 `VALUE` 的数据项 | `check` 的数据流 |
 | `lint.data.never-set` | warning | 被使用但从未被赋值的数据项 | `check` 的数据流 |
+| `lint.data.impossible-value` | warning | 条件名的值是其数据项不可能取到的 | `check` |
+| `lint.data.never-equal` | warning | 与数据项永远不可能相等的字面量做相等比较 | `check` |
+| `lint.data.truncated` | warning | 值在去处丢失符号、小数、高位数字或字符 | `check` |
+| `lint.data.not-a-number` | warning | 给数值项的值不是数字 | `check` |
+| `lint.data.subscripts` | warning | 表中数据项的下标少于所需，有的编译器当作第一个元素 | `check` |
+| `lint.data.undefined-after-constant` | warning | 常量条件之后未定义的名字，cobc 对此只给警告 | `check` |
+| `lint.call.unknown-program` | info | 所调用的程序不全已知的 `CALL` | `check` |
+| `lint.call.arguments` | warning | 就已知的部分看，可能与被调程序参数不符的实参 | `check` |
+| `lint.portability.not-all-compilers` | warning | 不是所有编译器都能做的：某些数据的移动、比较、计算或传递 | `check`，按各编译器的规则 |
+| `lint.cics.commarea` | warning | 可能放不下的 COMMAREA、容器或 `START` 的数据 | `check` |
+| `lint.sql.oracle-ifdef` | info | `EXEC ORACLE IFDEF` 和 `IFNDEF` 中没有任何地方定义的符号 | `check` |
+| `lint.sql.values-first-element` | warning | `VALUES` 中宿主表与标量混用，只用到第一个元素 | Pro\*COBOL Programmer's Guide 10.2，7-10 |
+
+抑制注释本身也是规则的结果：
+
+| ID | 默认 | 内容 | 依据 |
+|---|---|---|---|
+| `lint.meta.unused-allow` | warning | 什么也没关闭的抑制注释 | 本页 |
+| `lint.meta.bad-allow` | error | 没有写规则、或不是规定写法的抑制注释 | 本页 |
 
 ### 第一批规则
 
@@ -86,7 +105,7 @@ max-lines = 60
 - 不是规则的 ID 是文件错误，和现在其他未知键一样。
 - 对 `check` 的错误或 uncertain 的设置是错误：它们在这里没有 ID。
 - `[[override]]` 也接受 `lint`，只对部分文件生效。
-- 命令行的 `--rule ID=severity` 在项目文件之后生效，与其他选项相同。
+- 命令行的 `--rule ID=severity`（可以给多次）在项目文件之后生效，与其他选项相同。
 
 `check` 也接受 `--project`，使 remark 遵循同样的设置。
 
@@ -137,7 +156,8 @@ max-lines = 60
 ## 步骤
 
 1. 本设计（en/zh/ja）。
-2. crate、`[lint]` 设置、文本输出的 `cobaltite lint`、抑制注释，以及 `check` 的 remark 的 ID。
-3. 第一批规则，每次提交几条，各带测试。
-4. `check --json` 进入 main 后的 JSON 输出。
-5. 以后的规则。
+2. 已完成：crate、文本输出的 `cobaltite lint`、`--rule` 和 `--list-rules`、抑制注释，以及 `check` 的 remark 的 ID。
+3. `cobaltite.toml` 的 `[lint]`，以及 `check` 和 `lint` 的 `--project`（按项目设置解析）。
+4. 第一批规则，每次提交几条，各带测试。
+5. `check --json` 进入 main 后的 JSON 输出。
+6. 以后的规则。

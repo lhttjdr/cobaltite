@@ -875,7 +875,7 @@ impl Resolver<'_> {
                     && self.rules.warns_after_constant_conditions == Some(true)
                     && crate::never::is_only_warned(node, &|n| self.constant_value(n));
                 let (certainty, text) = if warned {
-                    (Certainty::Remark, format!("{text}, which cobc only warns about after a condition on constants"))
+                    (Certainty::Remark(crate::remarks::UNDEFINED_AFTER_CONSTANT), format!("{text}, which cobc only warns about after a condition on constants"))
                 } else if complete || matches!(outcome, Outcome::Ambiguous(_)) {
                     (Certainty::Sure, text)
                 } else {

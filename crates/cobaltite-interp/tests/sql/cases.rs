@@ -645,10 +645,10 @@ fn tables_and_scalars_in_values_of_pro_cobol() {
         found
     };
     let warning = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
-    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark(cobaltite_semantics::remarks::VALUES_FIRST_ELEMENT), warning.to_string())]);
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAMES, :NUMS:NUM-INDS)"), []);
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAME, :N)"), []);
-    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark(cobaltite_semantics::remarks::VALUES_FIRST_ELEMENT), warning.to_string())]);
 }
 
 /// `q'...'` and `nq'...'` in EXEC SQL are refused for Pro*COBOL, whatever its release: no guide of

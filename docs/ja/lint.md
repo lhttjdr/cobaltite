@@ -2,7 +2,7 @@
 
 `cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、安定したルール ID 付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
 
-状態：設計。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+状態：[手順](#手順)の 1 と 2 は完了。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
 
 ## エラーとリント
 
@@ -31,11 +31,11 @@
 - **根拠：** マニュアルのページ、規格、または「スタイル」。スタイルのルールはそう書きます。未定義や廃要素だと言うルールはそのページを示し、テストもそのページを示します。
 - **テスト：** 報告されるプログラムと、似ているが報告されないプログラムを少なくとも一つずつ、`crates/cobaltite-lint/tests` に置きます。
 
-`cobaltite lint --rules` はルールと既定値を一覧します。テストがそれとこの表を比べるので、両者はずれません。
+`cobaltite lint --list-rules` はルールと既定値を一覧します。テストがそれとこの表を比べるので、両者はずれません。
 
 ### `check` の remark のルール
 
-既にあるもので、ID と設定を付けます。
+既にあるもので、ID と設定を付けます。`check` は各 remark を ID 付きで出力します：`remark: text [ID]`。
 
 | ID | 既定 | 内容 | 根拠 |
 |---|---|---|---|
@@ -43,6 +43,25 @@
 | `lint.data.never-used` | warning | 項目に与えた後、使われない値 | `check` のデータフロー |
 | `lint.data.used-before-set` | warning | どの文も値を与える前に使われ、`VALUE` もない項目 | `check` のデータフロー |
 | `lint.data.never-set` | warning | 使われるが、何も値を与えない項目 | `check` のデータフロー |
+| `lint.data.impossible-value` | warning | 条件名の値で、その項目が取りえないもの | `check` |
+| `lint.data.never-equal` | warning | 項目が決して持ちえない定数との等価比較 | `check` |
+| `lint.data.truncated` | warning | 行き先で符号、小数、上位の桁または文字を失う値 | `check` |
+| `lint.data.not-a-number` | warning | 数字項目に対する、数でない値 | `check` |
+| `lint.data.subscripts` | warning | 必要より添字の少ない表の項目。最初の出現とみなすコンパイラーもある | `check` |
+| `lint.data.undefined-after-constant` | warning | 定数の条件の後の未定義の名前。cobc は警告だけを出す | `check` |
+| `lint.call.unknown-program` | info | 呼ぶプログラムがすべては分からない `CALL` | `check` |
+| `lint.call.arguments` | warning | 分かる範囲で、呼ばれるプログラムのパラメーターに合わないかもしれない引数 | `check` |
+| `lint.portability.not-all-compilers` | warning | すべてのコンパイラーができるわけではないこと：ある種のデータの転記、比較、計算、受け渡し | `check`、各コンパイラーの規則による |
+| `lint.cics.commarea` | warning | 収まらないかもしれない COMMAREA、コンテナー、`START` のデータ | `check` |
+| `lint.sql.oracle-ifdef` | info | どこでも定義されていない `EXEC ORACLE IFDEF` と `IFNDEF` の記号 | `check` |
+| `lint.sql.values-first-element` | warning | `VALUES` でホスト表とスカラーを混ぜ、最初の要素だけが使われるもの | Pro\*COBOL Programmer's Guide 10.2、7-10 |
+
+抑止コメント自体もルールの結果です：
+
+| ID | 既定 | 内容 | 根拠 |
+|---|---|---|---|
+| `lint.meta.unused-allow` | warning | 何も無効にしない抑止コメント | このページ |
+| `lint.meta.bad-allow` | error | ルールを書いていない、または決まった形でない抑止コメント | このページ |
 
 ### 最初のルール
 
@@ -86,7 +105,7 @@ max-lines = 60
 - ルールでない ID は、今のほかの未知のキーと同じくファイルのエラーです。
 - `check` のエラーや uncertain の設定はエラーです。ここに ID はありません。
 - `[[override]]` も `lint` を取り、一部のファイルだけに効きます。
-- コマンド行の `--rule ID=severity` は、ほかのオプションと同じくプロジェクト・ファイルの後に効きます。
+- コマンド行の `--rule ID=severity`（何度でも指定できる）は、ほかのオプションと同じくプロジェクト・ファイルの後に効きます。
 
 `check` も `--project` を取り、remark が同じ設定に従います。
 
@@ -137,7 +156,8 @@ max-lines = 60
 ## 手順
 
 1. この設計（en/zh/ja）。
-2. crate、`[lint]` の設定、テキスト出力の `cobaltite lint`、抑止コメント、`check` の remark の ID。
-3. 最初のルールを数個ずつ、それぞれテスト付きで。
-4. `check --json` が main に入った後の JSON 出力。
-5. 後のルール。
+2. 完了：crate、テキスト出力の `cobaltite lint`、`--rule` と `--list-rules`、抑止コメント、`check` の remark の ID。
+3. `cobaltite.toml` の `[lint]` と、`check` と `lint` の `--project`（プロジェクトの設定で構文解析）。
+4. 最初のルールを数個ずつ、それぞれテスト付きで。
+5. `check --json` が main に入った後の JSON 出力。
+6. 後のルール。

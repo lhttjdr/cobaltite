@@ -5,7 +5,7 @@ stable rule ID. It runs the analysis of `cobaltite check` first, so the errors o
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: design. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 and 2 of [Steps](#steps) are done. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
@@ -39,12 +39,12 @@ Each rule has:
 - **Tests:** at least one program which the rule reports and one like it which it does not, in
   `crates/cobaltite-lint/tests`.
 
-`cobaltite lint --rules` lists the rules with their defaults, so the table here and the tool cannot drift:
+`cobaltite lint --list-rules` lists the rules with their defaults, so the table here and the tool cannot drift:
 a test compares them.
 
 ### The rules of `check`'s remarks
 
-These exist; they get IDs and settings.
+These exist; they get IDs and settings. `check` prints each remark with its ID: `remark: text [ID]`.
 
 | ID | Default | What | Basis |
 |---|---|---|---|
@@ -52,6 +52,25 @@ These exist; they get IDs and settings.
 | `lint.data.never-used` | warning | A value given to an item and never used after | data flow of `check` |
 | `lint.data.used-before-set` | warning | An item used before any statement gives it a value, and without `VALUE` | data flow of `check` |
 | `lint.data.never-set` | warning | An item used, which nothing gives a value | data flow of `check` |
+| `lint.data.impossible-value` | warning | A value of a condition name which its item cannot have | `check` |
+| `lint.data.never-equal` | warning | A comparison for equality with a literal which the item can never hold | `check` |
+| `lint.data.truncated` | warning | A value which loses its sign, decimals, leading digits or characters where it goes | `check` |
+| `lint.data.not-a-number` | warning | A value which is not a number, for a numeric item | `check` |
+| `lint.data.subscripts` | warning | An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence | `check` |
+| `lint.data.undefined-after-constant` | warning | A name which is not defined, after a condition on constants, which cobc only warns about | `check` |
+| `lint.call.unknown-program` | info | A `CALL` whose programs are not all known | `check` |
+| `lint.call.arguments` | warning | Arguments which may not fit the parameters of the program called, as far as is known | `check` |
+| `lint.portability.not-all-compilers` | warning | What not all compilers can do: move, compare, calculate with or pass some kinds of data | `check`, by the rules of each compiler |
+| `lint.cics.commarea` | warning | A COMMAREA, a container or the data of `START` which may not fit | `check` |
+| `lint.sql.oracle-ifdef` | info | Symbols of `EXEC ORACLE IFDEF` and `IFNDEF` which nothing defines | `check` |
+| `lint.sql.values-first-element` | warning | Host tables and scalars together in `VALUES`, of which only the first element is used | Pro\*COBOL Programmer's Guide 10.2, 7-10 |
+
+The suppression comments are findings of rules too:
+
+| ID | Default | What | Basis |
+|---|---|---|---|
+| `lint.meta.unused-allow` | warning | A suppression comment which turns off nothing | this page |
+| `lint.meta.bad-allow` | error | A suppression comment which names no rule, or is not one of the forms | this page |
 
 ### First rules
 
@@ -99,7 +118,8 @@ max-lines = 60
 - An ID which is not a rule is an error of the file, as other unknown keys are now.
 - A setting of an error or an uncertain finding of `check` is an error: they have no ID here.
 - `[[override]]` takes `lint` too, for some files only.
-- On the command line, `--rule ID=severity` comes after the project file, as other options do.
+- On the command line, `--rule ID=severity`, which can be given more than once, comes after the project
+  file, as other options do.
 
 `check` takes `--project` as well, so that the remarks follow the same settings.
 
@@ -159,8 +179,10 @@ The text after the comment marker:
 ## Steps
 
 1. This design (en/zh/ja).
-2. The crate, the `[lint]` settings, `cobaltite lint` with text output, the suppression comments, and IDs
-   for the remarks of `check`.
-3. The first rules, a few per commit, each with its tests.
-4. JSON output, when `check --json` is on main.
-5. The later rules.
+2. Done: the crate, `cobaltite lint` with text output, `--rule` and `--list-rules`, the suppression
+   comments, and IDs for the remarks of `check`.
+3. `[lint]` in `cobaltite.toml`, and `--project` for `check` and `lint`, parsing with the settings of the
+   project.
+4. The first rules, a few per commit, each with its tests.
+5. JSON output, when `check --json` is on main.
+6. The later rules.

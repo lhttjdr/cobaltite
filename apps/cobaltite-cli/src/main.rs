@@ -5,6 +5,7 @@ mod compile;
 mod detect;
 mod index_cache;
 mod java;
+mod lint;
 mod mcs;
 mod probe;
 mod project;
@@ -56,6 +57,12 @@ Commands:
                                    arguments which do not fit.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
+  lint <source>...                 Report what check reports, and what is legal
+                                   but doubtful, each with the ID of its rule
+                                   (docs/lint.md). --rule <id>=<severity> sets
+                                   one to error, warning, info or off; comments
+                                   cobaltite-lint: allow ... turn rules off in
+                                   the sources. --list-rules lists the rules.
   unknown <source>...              List the text which the parser had to skip
                                    because the grammar does not know it, and
                                    how much of the sources that is.
@@ -348,6 +355,9 @@ struct Options {
     all: bool,
     /// The folder of the project whose settings are for the sources.
     project: Option<PathBuf>,
+    /// For lint: those of --rule, as <id>=<severity>, and whether --list-rules was given.
+    lint_rules: Vec<String>,
+    list_rules: bool,
     /// For export and find: where the index is kept between runs, and whether it is.
     index: Option<PathBuf>,
     no_cache: bool,
@@ -398,6 +408,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         debugging: false,
         all: false,
         project: None,
+        lint_rules: Vec::new(),
+        list_rules: false,
         index: None,
         no_cache: false,
         clang: None,
@@ -529,6 +541,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--debugging" => o.debugging = true,
             "--all" => o.all = true,
+            "--rule" => o.lint_rules.push(value(&mut i, a)?),
+            "--list-rules" => o.list_rules = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
@@ -712,6 +726,10 @@ fn start() -> ExitCode {
         eprintln!("--project is only for run, ir, sql, java, compile, export and find.");
         return ExitCode::from(2);
     }
+    if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {
+        eprintln!("--rule and --list-rules are only for lint.");
+        return ExitCode::from(2);
+    }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
         eprintln!("--index and --no-cache are only for export and find.");
         return ExitCode::from(2);
@@ -724,6 +742,11 @@ fn start() -> ExitCode {
         "flow" => cmd_semantic(&o, Show::Flow),
         "uses" => cmd_semantic(&o, Show::Uses),
         "check" => cmd_semantic(&o, Show::Problems),
+        "lint" if o.list_rules => {
+            print!("{}", lint::rules());
+            ExitCode::SUCCESS
+        }
+        "lint" => cmd_semantic(&o, Show::Lint),
         "unknown" => cmd_unknown(&o),
         "dialects" => cmd_dialects(&o),
         "detect" => detect::cmd_detect(&o),
@@ -915,6 +938,7 @@ enum Show {
     Flow,
     Uses,
     Problems,
+    Lint,
 }
 
 fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
@@ -933,8 +957,17 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    let settings = match lint::settings(&o.lint_rules) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
+    };
     let mut failed = 0;
     let mut units = Vec::new();
+    // For lint: what is found in each file, and the file.
+    let mut linted: Vec<(&Path, lint::File)> = Vec::new();
     let transactions = Arc::new(o.transactions.clone());
     let mut out = std::io::stdout().lock();
     for file in &files {
@@ -968,12 +1001,27 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree), &[]).len() } else { 0 };
                 lines.iter().map(|l| format!("{}\n", l)).collect()
             }
+            Show::Lint => {
+                let mut found = lint::file(file, tree, &model, &settings);
+                failed += std::mem::take(&mut found.failing);
+                failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree), &[]).len() } else { 0 };
+                let text = found.lines.iter().map(|l| format!("{l}\n")).collect();
+                linted.push((file, found));
+                text
+            }
         };
         if out.write_all(text.as_bytes()).is_err() {
             return ExitCode::from(3);
         }
     }
-    let (lines, certain) = semantic::call_problems(&units);
+    let (lines, certain) = match show {
+        Show::Lint => {
+            let sources: Vec<&Path> = linted.iter().map(|(f, _)| *f).collect();
+            let mut found: Vec<lint::File> = linted.into_iter().map(|(_, f)| f).collect();
+            lint::between(&sources, &mut found, &settings)
+        }
+        _ => semantic::call_problems(&units),
+    };
     failed += certain;
     for l in lines {
         if writeln!(out, "{l}").is_err() {

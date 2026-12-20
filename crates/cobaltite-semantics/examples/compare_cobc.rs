@@ -260,7 +260,7 @@ fn issues(parser: &CobolParser, case: &Case, folder: &Path) -> Vec<String> {
         Err(e) => return vec![e],
     };
     let model = analyze(&tree, Options { initialized: true, rules, ..Options::of(cobaltite_semantics::Dialect::GnuCobol) });
-    let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.certainty != Certainty::Remark);
+    let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| !i.certainty.is_remark());
     issues.map(|i| format!("{}: {}", i.node.start_position().map_or(0, |p| p.linenumber), i.text)).collect()
 }
 

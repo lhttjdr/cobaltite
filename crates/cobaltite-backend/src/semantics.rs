@@ -45,7 +45,7 @@ pub(crate) fn message(at: Place, certainty: Certainty, text: String) -> Message 
     Message {
         severity: match certainty {
             Certainty::Sure => Severity::Error,
-            Certainty::Unsure | Certainty::Remark => Severity::Warning,
+            Certainty::Unsure | Certainty::Remark(_) => Severity::Warning,
         },
         text,
         line: at.line,

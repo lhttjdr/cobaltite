@@ -449,8 +449,79 @@ pub enum Certainty {
     /// It may be us: something was missing, or is not supported.
     Unsure,
     /// The program can be compiled, but has something which does not do
-    /// anything.
-    Remark,
+    /// anything, or may not do what it seems to: a lint, with the ID of its
+    /// rule, one of [`remarks::ALL`] (docs/lint.md).
+    Remark(&'static str),
+}
+
+impl Certainty {
+    pub fn is_remark(self) -> bool {
+        matches!(self, Certainty::Remark(_))
+    }
+
+    /// The ID of the rule of a remark.
+    pub fn rule(self) -> Option<&'static str> {
+        match self {
+            Certainty::Remark(rule) => Some(rule),
+            _ => None,
+        }
+    }
+}
+
+/// The IDs of the rules of the remarks, which the linter can turn off or make errors (docs/lint.md,
+/// "The rules of check's remarks"). An ID is never changed nor used again.
+pub mod remarks {
+    /// A paragraph, section or statement which no path reaches.
+    pub const NEVER_EXECUTED: &str = "lint.flow.never-executed";
+    /// A value given to an item and never used after.
+    pub const NEVER_USED: &str = "lint.data.never-used";
+    /// An item used before any statement gives it a value.
+    pub const USED_BEFORE_SET: &str = "lint.data.used-before-set";
+    /// An item used, which nothing gives a value.
+    pub const NEVER_SET: &str = "lint.data.never-set";
+    /// A value of a condition name which its item cannot have.
+    pub const IMPOSSIBLE_VALUE: &str = "lint.data.impossible-value";
+    /// A comparison for equality with a literal which the item can never hold.
+    pub const NEVER_EQUAL: &str = "lint.data.never-equal";
+    /// A value which loses its sign, decimals, leading digits or characters where it goes.
+    pub const TRUNCATED: &str = "lint.data.truncated";
+    /// A value which is not a number, for a numeric item.
+    pub const NOT_A_NUMBER: &str = "lint.data.not-a-number";
+    /// An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence.
+    pub const SUBSCRIPTS: &str = "lint.data.subscripts";
+    /// A name which is not defined, after a condition on constants, which cobc only warns about.
+    pub const UNDEFINED_AFTER_CONSTANT: &str = "lint.data.undefined-after-constant";
+    /// A CALL whose programs are not all known.
+    pub const UNKNOWN_PROGRAM: &str = "lint.call.unknown-program";
+    /// Arguments which may not fit the parameters of the program called, as far as is known.
+    pub const ARGUMENTS: &str = "lint.call.arguments";
+    /// What not all compilers can do: move, compare, calculate with or pass some kinds of data.
+    pub const NOT_ALL_COMPILERS: &str = "lint.portability.not-all-compilers";
+    /// What CICS passes in a COMMAREA, a container or the data of START, which may not fit.
+    pub const COMMAREA: &str = "lint.cics.commarea";
+    /// Symbols of EXEC ORACLE IFDEF and IFNDEF which nothing defines.
+    pub const ORACLE_IFDEF: &str = "lint.sql.oracle-ifdef";
+    /// Host tables and scalars together in VALUES, of which only the first element is used.
+    pub const VALUES_FIRST_ELEMENT: &str = "lint.sql.values-first-element";
+
+    pub const ALL: &[&str] = &[
+        NEVER_EXECUTED,
+        NEVER_USED,
+        USED_BEFORE_SET,
+        NEVER_SET,
+        IMPOSSIBLE_VALUE,
+        NEVER_EQUAL,
+        TRUNCATED,
+        NOT_A_NUMBER,
+        SUBSCRIPTS,
+        UNDEFINED_AFTER_CONSTANT,
+        UNKNOWN_PROGRAM,
+        ARGUMENTS,
+        NOT_ALL_COMPILERS,
+        COMMAREA,
+        ORACLE_IFDEF,
+        VALUES_FIRST_ELEMENT,
+    ];
 }
 
 #[derive(Debug)]

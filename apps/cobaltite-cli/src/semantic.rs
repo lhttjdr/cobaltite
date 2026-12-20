@@ -26,17 +26,17 @@ fn position(source: &Path, p: &Position) -> String {
 /// One line per problem; gives the lines, and how many are certain.
 pub fn problems(source: &Path, model: &Model) -> (Vec<String>, usize) {
     let issues = || model.programs.iter().flat_map(|p| &p.issues);
-    let lines = issues().map(|i| line(&place(source, &i.node), i.certainty, &i.text)).collect();
+    let lines = issues().map(|i| issue_line(&place(source, &i.node), i.certainty, &i.text)).collect();
     (lines, issues().filter(|i| i.certainty == Certainty::Sure).count())
 }
 
-fn line(place: &str, certainty: Certainty, text: &str) -> String {
-    let kind = match certainty {
-        Certainty::Sure => "problem",
-        Certainty::Unsure => "uncertain",
-        Certainty::Remark => "remark",
-    };
-    format!("{place}: {kind}: {text}")
+/// `file:line:column: kind: text`, with the ID of its rule after a remark (docs/lint.md).
+pub fn issue_line(place: &str, certainty: Certainty, text: &str) -> String {
+    match certainty {
+        Certainty::Sure => format!("{place}: problem: {text}"),
+        Certainty::Unsure => format!("{place}: uncertain: {text}"),
+        Certainty::Remark(rule) => format!("{place}: remark: {text} [{rule}]"),
+    }
 }
 
 /// What is needed of a file for [`call_problems`].
@@ -48,7 +48,7 @@ pub fn units(source: &Path, model: &Model) -> Vec<Unit<String>> {
 pub fn call_problems(files: &[Vec<Unit<String>>]) -> (Vec<String>, usize) {
     let found: Vec<Finding<String>> = link(files).into_iter().flatten().collect();
     let certain = found.iter().filter(|f| f.certainty == Certainty::Sure).count();
-    (found.iter().map(|f| line(&f.place, f.certainty, &f.text)).collect(), certain)
+    (found.iter().map(|f| issue_line(&f.place, f.certainty, &f.text)).collect(), certain)
 }
 
 /// A line for text the grammar does not know: where, in which node, and what.

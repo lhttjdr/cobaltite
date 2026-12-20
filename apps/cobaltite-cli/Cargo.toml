@@ -23,6 +23,7 @@ cobaltite-interp = { path = "../../crates/cobaltite-interp" }
 cobaltite-ir = { path = "../../crates/cobaltite-ir" }
 cobaltite-mcs = { path = "../../crates/cobaltite-mcs" }
 cobaltite-java = { path = "../../crates/cobaltite-java" }
+cobaltite-lint = { path = "../../crates/cobaltite-lint" }
 cobaltite-llvm = { path = "../../crates/cobaltite-llvm" }
 cobaltite-parser = { path = "../../crates/cobaltite-parser" }
 cobaltite-project = { path = "../../crates/cobaltite-project" }
