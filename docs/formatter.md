@@ -77,8 +77,9 @@ Few at first, more later:
 
 - `--indent N`: the columns of one level of nesting of statements (default 3). A statement
   continued after column 72 is indented one level more.
-- `--case upper|lower|keep`: reserved words in upper or lower case, or as written (default
-  `keep`). User-defined names are never changed.
+- `--case upper|lower|keep`: reserved words of the dialect in upper or lower case, or as written
+  (default `keep`). User-defined names are never changed, nor literals, comments, identification
+  areas, EXEC blocks or lines kept as they are.
 - `--one-statement-per-line`: each statement on a line of its own (default on);
   `--no-one-statement-per-line` keeps the lines of the source.
 - `--renumber[=STEP]`: as in the table above; `--width N` (free format).
@@ -104,7 +105,7 @@ Few at first, more later:
    before any rule.
 3. Done. Fixed format: areas A and B, the sequence and identification areas, `--renumber`.
 4. Done. Statements: the indentation of nested statements, one per line, breaking long lines.
-5. The case of reserved words.
+5. Done. The case of reserved words.
 6. Free format, and `SOURCEFORMAT` switching within a file.
 7. Encodings: Shift_JIS and EUC samples with DBCS literals and comments.
 8. The layout of EXEC SQL and EXEC CICS, with rules of their own.
