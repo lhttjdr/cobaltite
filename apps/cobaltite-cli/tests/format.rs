@@ -617,6 +617,99 @@ fn source_format_directive() {
     assert_eq!(got, expected);
 }
 
+/// A Shift_JIS file with DBCS literals and comments: the bytes are those of Shift_JIS, the
+/// columns count a DBCS character as two, and a line wraps before a literal which would pass
+/// column 72.
+#[test]
+fn shift_jis_sample_with_dbcs() {
+    let parser = fixed();
+    let comment = format!("{:06}*日本語のコメント\r\n", 600);
+    let literal = "DISPLAY \"あいうえおかきくけこさしすせそたちつてと\" \"なにぬねの\".";
+    let input = [
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. SJIS.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 MSG PIC X(20).", ""),
+        comment.clone(),
+        at(700, 8, "PROCEDURE DIVISION.", ""),
+        at(800, 12, "MOVE \"こんにちは\" TO MSG.", ""),
+        at(900, 8, literal, ""),
+        at(1000, 12, "DISPLAY   MSG   *> 日本語注記", ""),
+        at(1100, 12, "STOP RUN.", ""),
+    ]
+    .concat();
+    let expected = [
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. SJIS.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 MSG PIC X(20).", ""),
+        comment,
+        at(700, 8, "PROCEDURE DIVISION.", ""),
+        at(800, 12, "MOVE \"こんにちは\" TO MSG.", ""),
+        at(900, 12, "DISPLAY \"あいうえおかきくけこさしすせそたちつてと\"", ""),
+        format!("{}\"なにぬねの\".\r\n", " ".repeat(14)),
+        at(1000, 12, "DISPLAY MSG *> 日本語注記", ""),
+        at(1100, 12, "STOP RUN.", ""),
+    ]
+    .concat();
+    let bytes = cobaltite_core::util::encode_with(&input, Some("Shift_JIS")).unwrap();
+    assert_ne!(bytes, input.as_bytes());
+    let out = format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true).unwrap();
+    assert_eq!(out, cobaltite_core::util::encode_with(&expected, Some("Shift_JIS")).unwrap());
+    assert!(out.iter().any(|&b| b >= 0x80));
+    assert_eq!(format_bytes(&parser, None, &out, Some("Shift_JIS"), true), Ok(out.clone()));
+    let decoded = cobaltite_core::util::decode_bytes_with(&out, Some("Shift_JIS"));
+    assert_eq!(decoded, expected);
+    for l in decoded.lines() {
+        assert!(beyond_72(l).is_empty(), "past column 72: {l:?}");
+    }
+}
+
+/// The same for EUC-JP, with DBCS literals and a DBCS comment after code.
+#[test]
+fn euc_jp_sample_with_dbcs() {
+    let parser = fixed();
+    let comment = format!("{:06}*日本語の注記\r\n", 600);
+    let input = [
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. EUC.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 MSG PIC X(20).", ""),
+        comment.clone(),
+        at(700, 8, "PROCEDURE DIVISION.", ""),
+        at(800, 12, "MOVE   \"こんにちは\"   TO   MSG . *> 注記", ""),
+        at(900, 8, "IF \"あ\" = \"あ\" THEN DISPLAY \"い\" ELSE DISPLAY \"う\" END-IF.", ""),
+        at(1000, 12, "STOP RUN.", ""),
+    ]
+    .concat();
+    let expected = [
+        at(100, 8, "IDENTIFICATION DIVISION.", ""),
+        at(200, 8, "PROGRAM-ID. EUC.", ""),
+        at(300, 8, "DATA DIVISION.", ""),
+        at(400, 8, "WORKING-STORAGE SECTION.", ""),
+        at(500, 8, "01 MSG PIC X(20).", ""),
+        comment,
+        at(700, 8, "PROCEDURE DIVISION.", ""),
+        at(800, 12, "MOVE \"こんにちは\" TO MSG. *> 注記", ""),
+        at(900, 12, "IF \"あ\" = \"あ\" THEN", ""),
+        format!("{}DISPLAY \"い\"\r\n", " ".repeat(14)),
+        format!("{}ELSE\r\n", " ".repeat(11)),
+        format!("{}DISPLAY \"う\"\r\n", " ".repeat(14)),
+        format!("{}END-IF.\r\n", " ".repeat(11)),
+        at(1000, 12, "STOP RUN.", ""),
+    ]
+    .concat();
+    let bytes = cobaltite_core::util::encode_with(&input, Some("EUC-JP")).unwrap();
+    assert_ne!(bytes, input.as_bytes());
+    let out = format_bytes(&parser, None, &bytes, Some("EUC-JP"), true).unwrap();
+    assert_eq!(out, cobaltite_core::util::encode_with(&expected, Some("EUC-JP")).unwrap());
+    assert!(out.iter().any(|&b| b >= 0x80));
+    assert_eq!(format_bytes(&parser, None, &out, Some("EUC-JP"), true), Ok(out.clone()));
+}
+
 /// VARIABLE format has no right margin: a line is not broken, however long.
 #[test]
 fn variable_format_has_no_right_margin() {
