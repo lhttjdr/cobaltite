@@ -37,7 +37,8 @@ fn run(folder: &Path, args: &[&str]) -> (Value, String, Option<i32>) {
     let document: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
     // Every diagnostic has one of the IDs (docs/json.md, "IDs").
     for d in document["diagnostics"].as_array().unwrap() {
-        assert!(ids::ALL.iter().any(|(id, _)| d["id"] == *id), "{d}");
+        let id = d["id"].as_str().unwrap_or_default();
+        assert!(ids::ALL.iter().any(|(i, _)| *i == id) || cobaltite_semantics::remarks::ALL.contains(&id) || cobaltite_lint::rule(id).is_some(), "{d}");
     }
     (document, String::from_utf8(out.stderr).unwrap(), out.status.code())
 }
@@ -117,7 +118,7 @@ fn only_for_check_and_run() {
     let f = Folder::new("usage", &[("X.cbl", "")]);
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["parse", "--json", "X.cbl"]).output().unwrap();
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(2), true));
-    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check, run and test."));
+    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check, lint, run and test."));
 }
 
 /// A file which cannot be read: 3, without a document.
@@ -126,6 +127,24 @@ fn a_file_which_is_not_there() {
     let f = Folder::new("missing", &[("X.cbl", "")]);
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["check", "--json", "NOT-THERE.cbl"]).output().unwrap();
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(3), true));
+}
+
+/// A remark is an info with the ID of its lint rule (docs/lint.md), and does not fail.
+#[test]
+fn a_remark_has_its_rule() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           STOP RUN.\n       P1.\n           DISPLAY 'X'.\n";
+    let f = Folder::new("remark", &[("T.cbl", program)]);
+    let (document, errors, code) = run(&f.0, &["check", "--json", "T.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(0)), "{document}");
+    let d = &document["diagnostics"][0];
+    assert_eq!((&d["severity"], &d["kind"], &d["id"]), (&json!("info"), &json!("remark"), &json!("lint.flow.never-executed")), "{document}");
+    assert_eq!((&d["position"]["line"], &d["position"]["column"]), (&json!(5), &json!(8)), "{d}");
+    assert_eq!(document["summary"], json!({ "errors": 0, "warnings": 0, "infos": 1 }));
+    // The same with --project, the file relative to the project.
+    std::fs::write(f.0.join("cobaltite.toml"), "[source]\nformat = \"fixed\"\n").unwrap();
+    let (same, errors, code) = run(&f.0, &["check", "--json", "--project", ".", "T.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(0)), "{same}");
+    assert_eq!((&same["files"], &same["diagnostics"]), (&json!(["T.cbl"]), &document["diagnostics"]), "{same}");
 }
 
 /// A program which ends: what it displayed, upon SYSERR as well, and its return code, which is the
@@ -272,6 +291,60 @@ fn test_cases_compiled_and_in_java() {
         assert_eq!((errors.as_str(), code), ("", Some(1)), "{how}: {document}");
         assert_eq!(cases_of(&document), cases_of(&interpreted), "{how}");
     }
+}
+
+/// `lint --json` (docs/lint.md, Output): the document of check with "command": "lint"; a finding
+/// of a rule is of kind `lint`, its ID the rule, its position as `check --json` gives it.
+#[test]
+fn lint_document() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           STOP RUN.\n       P1.\n           DISPLAY 'X'.\n";
+    let f = Folder::new("lint", &[("T.cbl", program)]);
+    let (document, errors, code) = run(&f.0, &["lint", "--json", "T.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+    let position = json!({ "file": "T.cbl", "line": 5, "column": 8, "end_line": 5, "end_column": 9, "copy": [] });
+    let expected = json!({
+        "version": 1, "command": "lint", "files": ["T.cbl"],
+        "diagnostics": [{
+            "severity": "warning", "kind": "lint", "id": "lint.flow.never-executed",
+            "text": "paragraph P1 is never executed", "position": position,
+        }],
+        "summary": { "errors": 0, "warnings": 1, "infos": 0 },
+        "exit": 1,
+    });
+    assert_eq!(document, expected);
+    // As info it does not fail; check --json gives the same place.
+    let (info, _, code) = run(&f.0, &["lint", "--json", "--rule", "lint.flow.never-executed=info", "T.cbl"]);
+    assert_eq!(code, Some(0), "{info}");
+    assert_eq!((&info["diagnostics"][0]["severity"], &info["diagnostics"][0]["position"], &info["summary"]["infos"], &info["exit"]), (&json!("info"), &position, &json!(1), &json!(0)));
+    let (checked, _, _) = run(&f.0, &["check", "--json", "T.cbl"]);
+    assert_eq!(checked["diagnostics"][0]["position"], position);
+    // A comment turns it off: no diagnostics, exit 0.
+    std::fs::write(f.0.join("T.cbl"), program.replace("P1.", "P1. *> cobaltite-lint: allow lint.flow.never-executed")).unwrap();
+    let (quiet, _, code) = run(&f.0, &["lint", "--json", "T.cbl"]);
+    assert_eq!((&quiet["diagnostics"], code), (&json!([]), Some(0)), "{quiet}");
+}
+
+/// The rules on the tree in the document: the COPY chain of a copybook, an error of check which
+/// lint reports as check does (kind `problem`, no ID), and a suppression which turns off nothing.
+#[test]
+fn lint_document_with_copy() {
+    let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       PROCEDURE DIVISION.\n           EXEC SQL DELETE FROM T END-EXEC.\n           COPY C1.\n           STOP RUN.\n";
+    let copy = "       P9. *> cobaltite-lint: allow lint.sql.no-where\n           DISPLAY UNDEFINED-ONE.\n";
+    let f = Folder::new("lint-copy", &[("S.cbl", main), ("C1.cpy", copy)]);
+    let (document, errors, code) = run(&f.0, &["lint", "--json", "--preprocess", "S.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+    assert_eq!((&document["command"], &document["exit"]), (&json!("lint"), &json!(1)));
+    let all = document["diagnostics"].as_array().unwrap();
+    let of = |id: &Value, kind: &Value| all.iter().find(|d| &d["id"] == id && &d["kind"] == kind).unwrap_or_else(|| panic!("{id} in {document}"));
+    let chain = json!([{ "file": "S.cbl", "line": 5, "column": 12 }]);
+    let problem = of(&json!("check.names.undefined"), &json!("problem"));
+    assert_eq!((&problem["severity"], &problem["position"]), (&json!("error"), &json!({ "file": "C1.cpy", "line": 2, "column": 20, "end_line": 2, "end_column": 32, "copy": chain })), "{document}");
+    let no_where = of(&json!("lint.sql.no-where"), &json!("lint"));
+    assert_eq!((&no_where["severity"], &no_where["position"]), (&json!("warning"), &json!({ "file": "S.cbl", "line": 4, "column": 21, "end_line": 4, "end_column": 33, "copy": [] })), "{document}");
+    let unused = of(&json!("lint.meta.unused-allow"), &json!("lint"));
+    assert_eq!((&unused["severity"], &unused["position"]["file"], &unused["position"]["line"], &unused["position"]["column"]), (&json!("warning"), &json!("C1.cpy"), &json!(1), &json!(12)), "{document}");
+    let count = |s: &str| all.iter().filter(|d| d["severity"] == s).count();
+    assert_eq!(document["summary"], json!({ "errors": count("error"), "warnings": count("warning"), "infos": count("info") }));
 }
 
 /// The table of IDs in docs/json.md, and in zh and ja, is that of the code, in the same order.

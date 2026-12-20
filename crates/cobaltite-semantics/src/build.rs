@@ -1736,7 +1736,7 @@ fn oracle_conditions(tree: &Rc<Tree>, model: &mut Model) {
             "EXEC ORACLE IFDEF and IFNDEF take {} as not defined, as neither the program nor --define defines them",
             symbols.join(", ")
         );
-        model.programs[id].issues.push(Issue { id: ids::ORACLE_IFDEF, certainty: Certainty::Remark, text, node });
+        model.programs[id].issues.push(Issue { id: crate::remarks::ORACLE_IFDEF, certainty: Certainty::Remark, text, node });
     }
 }
 

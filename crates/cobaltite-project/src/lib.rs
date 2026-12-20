@@ -16,7 +16,7 @@ use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use cobaltite_api::{ParserSettings, ProjectFile, ProjectFileKind};
 use cobaltite_core::sources::canonical_name;
 
-pub use config::{update, Config, ConfigError, Copybooks, Override, ParserSection, ProjectSection, Source};
+pub use config::{update, Config, ConfigError, Copybooks, Lint, Override, ParserSection, ProjectSection, Source};
 pub use detect::{detect, looks_fixed, Detected};
 pub use workspace::{ProjectInfo, Refresh, Workspace};
 
@@ -202,6 +202,16 @@ impl Project {
             }
         }
         s
+    }
+
+    /// The severities of rules of the linter for a file, by ID: those of `[lint]`, then those of each
+    /// exception which has something to say about it, so that the last one wins.
+    pub fn lint_for(&self, path: &Path) -> Vec<(&str, &str)> {
+        let relative = self.relative(path);
+        let exceptions = self.config.overrides.iter().zip(&self.overrides);
+        let matching = exceptions.filter(|(_, globs)| relative.as_ref().is_some_and(|r| globs.is_match(r)));
+        let lints = std::iter::once(&self.config.lint).chain(matching.filter_map(|(o, _)| o.lint.as_ref()));
+        lints.flat_map(|l| l.rules.iter().map(|(id, severity)| (id.as_str(), severity.as_str()))).collect()
     }
 
     /// The programs below the source folders, and the copybooks there and in

@@ -90,6 +90,29 @@ impl Paths {
         json!({ "file": self.name(&source.to_string_lossy()), "copy": [] })
     }
 
+    /// Where a finding of the linter is (docs/lint.md, Output): the place the linter keeps, written as
+    /// `node` writes a position. Without one, only the file.
+    pub fn place(&self, source: &Path, place: Option<&cobaltite_lint::Place>) -> Value {
+        let Some(p) = place else { return self.file(source) };
+        let name = |r: Option<&str>| match r { Some(r) => self.name(r), None => self.name(&source.to_string_lossy()) };
+        let mut at = Map::new();
+        at.insert("file".into(), json!(name(p.resource.as_deref())));
+        at.insert("line".into(), json!(p.line));
+        at.insert("column".into(), json!(p.column));
+        if let Some((line, column)) = p.end {
+            at.insert("end_line".into(), json!(line));
+            at.insert("end_column".into(), json!(column));
+        }
+        let copy = p.copy.iter().map(|c| json!({ "file": name(c.resource.as_deref()), "line": c.line, "column": c.column })).collect();
+        at.insert("copy".into(), Value::Array(copy));
+        Value::Object(at)
+    }
+
+    /// A finding of a rule of the linter for `--json`: its ID is the rule, and `kind` is `lint`.
+    pub fn lint_finding(&self, source: &Path, f: &cobaltite_lint::Finding) -> Value {
+        json!({ "severity": f.severity.name(), "kind": "lint", "id": f.rule, "text": f.text, "position": self.place(source, f.place.as_ref()) })
+    }
+
     fn point(&self, source: &Path, p: &Position) -> Map<String, Value> {
         let file = p.resource_name().map(str::to_string).unwrap_or_else(|| source.to_string_lossy().into_owned());
         let mut m = Map::new();

@@ -1,6 +1,6 @@
 # Machine-readable output (`--json`)
 
-`cobaltite check --json`, `cobaltite run --json` and `cobaltite test --json` write their outcome as
+`cobaltite check --json`, `cobaltite lint --json`, `cobaltite run --json` and `cobaltite test --json` write their outcome as
 one JSON document on standard output, for tools and for AI agents which develop COBOL. Positions and names are written as in the CFG/DFD export
 (graph-export.md, "Ids" and "Positions"), so the two can be joined.
 
@@ -36,7 +36,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 - `version`: the version of the format, now 1. It changes only when a field changes its meaning or
   goes away. New fields can come without a new version, so a reader should ignore fields it does
   not know.
-- `command`: `check`.
+- `command`: `check` (for lint, `lint`, see [The document of lint](#the-document-of-lint)).
 - `files`: the files which were checked, as `file` of a position gives them.
 - `diagnostics`: in the order of the files. In each file, first those of the parser, then those of
   the checks. Last come those of the calls between the files.
@@ -50,8 +50,8 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 | Field | What it is |
 |---|---|
 | `severity` | `error`, `warning` or `info` |
-| `kind` | the word of the text output: `syntax`, `dialect`, `preprocessing`, `problem`, `uncertain`, `remark` |
-| `id` | what the diagnostic is about, which stays the same between versions (see "IDs") |
+| `kind` | the word of the text output: `syntax`, `dialect`, `preprocessing`, `problem`, `uncertain`, `remark`, `lint` |
+| `id` | what the diagnostic is about, which stays the same between versions (see "IDs"): `check.*` or `run.*` from the table there, `lint.*` for a remark and for a finding of `lint` (`lint --json`, see [lint.md](lint.md)) |
 | `text` | the message, as the text output has it |
 | `position` | where it is (see below); only `file` and `copy` when it has no place in the file |
 
@@ -66,6 +66,7 @@ How the kinds map to severities:
 | `problem` | `error` | yes | a certain problem |
 | `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax |
 | `remark` | `info` | no | a remark |
+| `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
 
 Related places and fixes are reserved, for the linter:
 
@@ -85,6 +86,7 @@ not by the text.
 - An ID is kept once given; one which goes away is not used again.
 - Several places in the checks can give the same ID, when they find the same kind of problem.
 - `cobaltite_semantics::ids` has the table, and the tests keep it, the code and this table equal.
+- The remarks of `check` are findings of the linter: their IDs are the `lint.*` rules of [lint.md](lint.md), not of the table here.
 
 | ID | What it is about |
 |---|---|
@@ -142,20 +144,15 @@ not by the text.
 | `check.layout.alignment` | SYNCHRONIZED, whose alignment depends on compiler settings |
 | `check.layout.bits` | occurrences which do not start at a byte |
 | `check.value.not-a-number` | a VALUE which is not a number, of a numeric item |
-| `check.value.impossible` | a value of a level 88 which its item cannot have |
 | `check.value.unsigned` | a negative VALUE of an item which is not signed |
 | `check.value.edited` | a number as VALUE of a numeric-edited item |
 | `check.value.alphabetic` | ZERO as VALUE of an alphabetic item |
 | `check.moves.kinds` | a move between kinds of items which cannot be moved |
 | `check.moves.literal` | a literal which cannot be moved to the item |
 | `check.moves.decimals` | a number with decimals moved where decimals are not taken |
-| `check.moves.loses` | a number which loses its sign, decimals or digits |
-| `check.moves.too-long` | text which does not fit in the item |
 | `check.arithmetic.not-numeric` | what is not a number in arithmetic |
-| `check.arithmetic.pointer` | arithmetic with a pointer |
 | `check.arithmetic.not-integer` | what is not an integer where one is needed |
 | `check.compare.kinds` | a comparison of kinds of items which cannot be compared |
-| `check.compare.never-equal` | an item which can never be equal to the value |
 | `check.string.operand` | an item which cannot be used in STRING |
 | `check.inspect.lengths` | operands of INSPECT which have to be of the same length |
 | `check.subscripts.not-table` | subscripts of an item which is not in a table |
@@ -171,24 +168,12 @@ not by the text.
 | `check.sections.arguments` | more arguments than parameters |
 | `check.sections.missing` | a parameter without a default value and without an argument |
 | `check.sections.by-content` | BY CONTENT for a parameter which is not BY REFERENCE |
-| `check.flow.procedure` | a section or paragraph which is never executed |
-| `check.flow.statement` | a statement which is never executed |
-| `check.values.unused` | a value which is never used |
-| `check.values.missing` | an item which is used without a value |
-| `check.calls.unknown` | a call of which the programs are not known |
-| `check.calls.arguments` | more arguments than parameters |
 | `check.calls.missing` | a parameter which is used, but not given or OMITTED |
 | `check.calls.passing` | BY VALUE where BY REFERENCE is expected, or the other way |
 | `check.calls.size` | an argument which is shorter than the parameter |
 | `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
 | `check.calls.literal` | a numeric literal as an argument which the compiler does not pass so |
-| `check.cics.datalength` | DATALENGTH more than the COMMAREA has |
-| `check.cics.room` | more data than the program which gets it has room for |
-| `check.cics.unused-commarea` | a COMMAREA for a program which does not use DFHCOMMAREA |
-| `check.cics.no-commarea` | no COMMAREA for a program which uses DFHCOMMAREA |
 | `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
-| `check.oracle.ifdef` | EXEC ORACLE IFDEF of a symbol which is not defined |
-| `check.oracle.host-tables` | host tables and host variables which are not tables in VALUES |
 | `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
 | `run.program.not-executable` | what the sources have which cannot be executed |
 | `run.program.inherited-data` | data of a class which cannot be inherited |
@@ -216,8 +201,23 @@ checked.
 | 2 | the command line or a description is wrong; nothing was checked, and there is no document |
 | 3 | a file could not be read, or the output could not be written; there is no document |
 
-These are the same with and without `--json`. `--json` with another command than `check` and
-`run` is refused with code 2.
+These are the same with and without `--json`. `--json` with another command than `check`, `lint`,
+`run` and `test` is refused with code 2.
+
+## The document of lint
+
+`cobaltite lint --json` gives the document of check with `"command": "lint"` ([lint.md](lint.md), Output):
+
+- `diagnostics` are those of check, as check gives them (`problem`, `uncertain`, `syntax`, `dialect`,
+  `preprocessing`, with `id` null), and the findings of the rules: `kind` is `lint`, `id` is the rule,
+  and `severity` its severity under the settings (`error`, `warning` or `info`; a rule which is `off`
+  is not there). The remarks of check are among the findings of the rules, not of kind `remark`.
+- `files` and `summary` as in check. `exit`: 1 when an error was found, or a finding of error or
+  warning; a finding of info does not count.
+- The order: in each file, the diagnostics of the parser, then the errors and uncertain findings,
+  then the findings of the rules. After the files come the findings of the calls between the files,
+  then the suppression comments which turned off nothing (`lint.meta.unused-allow`,
+  `lint.meta.bad-allow`), for each file.
 
 ## The document of run
 

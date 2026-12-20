@@ -1146,10 +1146,14 @@ impl Resolver<'_> {
                 } else {
                     (Certainty::Unsure, format!("{text} (it may be in a copybook or other text which was not understood)"))
                 };
-                let id = match outcome {
-                    Outcome::Ambiguous(_) => ids::NAMES_AMBIGUOUS,
-                    _ if procedure => ids::NAMES_NO_PROCEDURE,
-                    _ => ids::NAMES_UNDEFINED,
+                let id = if warned {
+                    crate::remarks::UNDEFINED_AFTER_CONSTANT
+                } else {
+                    match outcome {
+                        Outcome::Ambiguous(_) => ids::NAMES_AMBIGUOUS,
+                        _ if procedure => ids::NAMES_NO_PROCEDURE,
+                        _ => ids::NAMES_UNDEFINED,
+                    }
                 };
                 self.issues.push(Issue { id, certainty, text, node: node.clone() });
             }
