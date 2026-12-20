@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use cobaltite_core::data::{Position, TokenRef};
 use cobaltite_core::trees::Tree;
+use cobaltite_semantics::ids;
 use serde_json::{json, Map, Value};
 
 /// The version of the format. It changes only when a field changes its meaning or goes away; new
@@ -89,6 +90,29 @@ impl Paths {
         json!({ "file": self.name(&source.to_string_lossy()), "copy": [] })
     }
 
+    /// Where a finding of the linter is (docs/lint.md, Output): the place the linter keeps, written as
+    /// `node` writes a position. Without one, only the file.
+    pub fn place(&self, source: &Path, place: Option<&cobaltite_lint::Place>) -> Value {
+        let Some(p) = place else { return self.file(source) };
+        let name = |r: Option<&str>| match r { Some(r) => self.name(r), None => self.name(&source.to_string_lossy()) };
+        let mut at = Map::new();
+        at.insert("file".into(), json!(name(p.resource.as_deref())));
+        at.insert("line".into(), json!(p.line));
+        at.insert("column".into(), json!(p.column));
+        if let Some((line, column)) = p.end {
+            at.insert("end_line".into(), json!(line));
+            at.insert("end_column".into(), json!(column));
+        }
+        let copy = p.copy.iter().map(|c| json!({ "file": name(c.resource.as_deref()), "line": c.line, "column": c.column })).collect();
+        at.insert("copy".into(), Value::Array(copy));
+        Value::Object(at)
+    }
+
+    /// A finding of a rule of the linter for `--json`: its ID is the rule, and `kind` is `lint`.
+    pub fn lint_finding(&self, source: &Path, f: &cobaltite_lint::Finding) -> Value {
+        json!({ "severity": f.severity.name(), "kind": "lint", "id": f.rule, "text": f.text, "position": self.place(source, f.place.as_ref()) })
+    }
+
     fn point(&self, source: &Path, p: &Position) -> Map<String, Value> {
         let file = p.resource_name().map(str::to_string).unwrap_or_else(|| source.to_string_lossy().into_owned());
         let mut m = Map::new();
@@ -114,9 +138,10 @@ impl Paths {
 }
 
 /// One diagnostic. `severity` is error, warning or info; `kind` is the word of the text output
-/// (syntax, preprocessing, problem, uncertain, remark); `id` is null until messages have one.
-pub fn diagnostic(severity: &str, kind: &str, text: &str, position: Value) -> Value {
-    json!({ "severity": severity, "kind": kind, "id": Value::Null, "text": text, "position": position })
+/// (syntax, preprocessing, problem, uncertain, remark); `id` is one of [`ids::ALL`].
+pub fn diagnostic(severity: &str, kind: &str, id: &str, text: &str, position: Value) -> Value {
+    debug_assert!(ids::ALL.iter().any(|(i, _)| *i == id), "{id}");
+    json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position })
 }
 
 /// Writes the document on one line to standard output.
@@ -148,33 +173,46 @@ impl Sink {
     }
 
     /// `line` is what is printed without `--json`; `text` and `at` make the diagnostic.
-    pub fn error(&mut self, line: &str, kind: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
+    pub fn error(&mut self, line: &str, kind: &str, id: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
         match self {
             Sink::Text => crate::terminal::complain(line),
-            Sink::Json(paths, found) => found.push(diagnostic("error", kind, text, at(paths))),
+            Sink::Json(paths, found) => found.push(diagnostic("error", kind, id, text, at(paths))),
         }
     }
 
-    pub fn warning(&mut self, line: &str, kind: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
+    pub fn warning(&mut self, line: &str, kind: &str, id: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
         match self {
             Sink::Text => eprintln!("{line}"),
-            Sink::Json(paths, found) => found.push(diagnostic("warning", kind, text, at(paths))),
+            Sink::Json(paths, found) => found.push(diagnostic("warning", kind, id, text, at(paths))),
         }
     }
 
     /// Something to know, without a place.
-    pub fn note(&mut self, line: &str, kind: &str, text: &str) {
+    pub fn note(&mut self, line: &str, kind: &str, id: &str, text: &str) {
         match self {
             Sink::Text => eprintln!("{line}"),
-            Sink::Json(_, found) => found.push(diagnostic("info", kind, text, Value::Null)),
+            Sink::Json(_, found) => found.push(diagnostic("info", kind, id, text, Value::Null)),
         }
     }
 }
 
-/// A position of the IR, which does not know the COPY statements yet: without `copy`.
+/// A position of the IR, with the COPY statements which its text came through, the outermost first
+/// (`cobaltite_ir::Position::copied_at` has the innermost first).
 pub fn ir_position(paths: &Paths, source: &Path, p: &cobaltite_ir::Position) -> Value {
-    let file = p.file.as_deref().map_or_else(|| source.to_string_lossy().into_owned(), str::to_string);
-    json!({ "file": paths.name(&file), "line": p.line, "column": p.column })
+    let point = |q: &cobaltite_ir::Position| {
+        let file = q.file.as_deref().map_or_else(|| source.to_string_lossy().into_owned(), str::to_string);
+        json!({ "file": paths.name(&file), "line": q.line, "column": q.column })
+    };
+    let mut copy = Vec::new();
+    let mut at = p.copied_at.as_deref();
+    while let Some(c) = at {
+        copy.push(point(c));
+        at = c.copied_at.as_deref();
+    }
+    copy.reverse();
+    let mut position = point(p);
+    position["copy"] = Value::Array(copy);
+    position
 }
 
 /// Text which a program wrote: a string if it is UTF-8, else null, with the bytes in hex under

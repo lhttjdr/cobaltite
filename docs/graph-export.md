@@ -283,10 +283,16 @@ They are in the links unit. That unit is computed anew on every run, from the in
 program (see [Units](#units-keys-and-the-manifest)).
 
 - **CALL:**
-  - `CALLS` goes from the CALL statement to the program called;
+  - `CALLS` goes from the CALL statement to the program called, with `static` (true for a literal
+    target) and `via` (`call`, `link`, `xctl`, `start`);
   - `PASSES` goes from each actual argument to the formal parameter of the same place in the USING of
-    the program or ENTRY called;
-  - BY REFERENCE arguments are passed both ways.
+    the program or ENTRY called, with `order` (from 1), `passing` (`reference`, `content`, `value`,
+    `commarea`) and `statement` (the id of the CALL);
+  - BY REFERENCE arguments and COMMAREA are passed both ways: the return edge has `back: true`;
+  - where a statement is in several CALLS edges, or a pair of items in several PASSES edges, the id
+    has it in brackets: `PASSES[<statement id>#<order>]`;
+  - a program called that no unit has is a `Program` with `found: false`; the CALLS edge is left
+    out and the statement has `unknown`: `not-found`.
 - **Files:**
   - each `FileDescription` is `ASSIGNED_TO` a `File` by its external name;
   - two programs that assign the same name share the `File` vertex;
@@ -297,27 +303,33 @@ program (see [Units](#units-keys-and-the-manifest)).
     statement names them;
   - a `*` select list reads the table, not its columns;
   - host variables are listed in `host`, and are also joined by `USES` (`read` for input, `write` for
-    output).
+    output); `into` lists those written (INTO, VALUES, SET) and `from` those read;
+  - an unqualified column of a statement with several tables has no Column edge (it is not guessed
+    which table it belongs to); its Table edges remain.
 - **CICS:**
   - LINK and XCTL with COMMAREA are `CALLS` (`via`), and `PASSES` from the COMMAREA item to the
-    DFHCOMMAREA of the program called;
-  - PUT CONTAINER and GET CONTAINER are `WRITES` and `READS` of the `Container`;
+    DFHCOMMAREA of the program called, both ways (`back: true`);
+  - PUT, DELETE and MOVE (the target) of a CONTAINER are `WRITES`, and GET and MOVE (the source)
+    are `READS` of the `Container` (`channel/name` from the literals);
   - RETURN TRANSID and START are `STARTS` of the `Transaction`;
-  - `RUNS` joins a transaction to its program, where the project's `[cics] transactions` table names
-    it.
+  - `RUNS` joins a transaction to its program, where the project's `[cics.transactions]` table names
+    it (in the links unit; a program it names that is in no unit is a `Program` with
+    `found: false`).
 
 ## Unknown
 
 What the analysis cannot know is said so, never guessed.
 
-- A statement whose target or object is not known has `unknown`, a list of reasons:
+- A vertex whose target or object is not known has `unknown`, a list of reasons; on a `Statement`,
+  except `assign` which is on the `FileDescription`:
   - `call-target`: CALL of a data item;
   - `assign`: ASSIGN to a data item;
   - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE;
-  - `cics-dynamic`: PROGRAM, CHANNEL or CONTAINER names that are data items;
-  - `alter`: ALTER without a known target;
+  - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
+  - `alter`: ALTER of a procedure that is not known;
   - `not-found`: a CALL whose program is not in the project.
   The edges that would have been made are left out.
+- A called program that is in no unit is a `Program` with `found: false`.
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
   are only those which parsing gave; it has no `FLOWS_TO`, `USES` or `REACHES` edges.
 - A copybook that was not found has `found: false`.

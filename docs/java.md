@@ -64,9 +64,94 @@ interpreter decides what is right, and the tests compare with it.
   those bytes as the program does.
 - Bytes whose value is not known, as with `UNSAFE_NULL=YES` or the statistics of the ORACA, end
   the program where they are read, as in the interpreter.
-- Not yet in Java: NLS and national items, host tables set by a block of PL/SQL, bytes of parameters which the description does not have,
-  the blocks of the PL/SQL interpreter, and `[database]` through JDBC
-  ([todo.md](todo.md#to-do)).
+- Not yet in Java: NLS and national items, bytes of parameters which the description does not have,
+  and the blocks of the PL/SQL interpreter ([todo.md](todo.md#to-do)).
+
+### A database through JDBC
+
+With `[database]` and its `connect` ([input.md](input.md#a-database-for-procobol)) the Java runtime executes the statements of
+Pro\*COBOL through the Oracle JDBC driver (`CobolDatabase.java`). It sends the same texts and bind variables, in
+the same order, as `run` does through ODPI-C. Where the driver cannot do what OCI does, the program is refused
+with why; nothing is made up in its place.
+
+- **The driver** is not part of Cobaltite. Put `ojdbc11.jar` (JDK 17 or later) on the class path; without it a
+  program with `connect` of `[database]` ends at its first statement for the database, saying so. Tested with ojdbc11 23.26.4.0.0
+  from Maven Central
+  (`https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar`,
+  SHA-1 `109dbf464e05f2f1770ea05df582170f069c2d29`, under the Oracle Free Use Terms and Conditions),
+  against Oracle Database Free 23.26.4.
+- **`plsql`** as in Rust: `"database"`, the default with `connect`, has the database execute the blocks of PL/SQL;
+  `"mock"`, the default without it, has the answers of the description stand for them. `"interpreter"` is
+  refused: the interpreter of PL/SQL is not in the Java runtime (#40).
+- **`kind = "oracle:V"`**: CONNECT checks the major version of the server, as `run` does; Java reads it from
+  the driver's `DatabaseMetaData`.
+- **The test** is `in_java_with_the_database` in `apps/cobaltite-cli/tests/oracle.rs` (`tools/oracle-test.sh`).
+  - Each program of `apps/cobaltite-cli/tests/oracle` is translated, compiled with `javac` and run with the
+    database.
+  - Its output has to be `<name>.out`, or `<name>.jdbc.out` where the driver writes messages otherwise (below).
+  - Both runtimes write what they send into a log: `COBALTITE_DATABASE_LOG` for `run`, the system
+    property `cobaltite.database.log` for Java. The two logs have to be the same, with each ROWID as
+    `ROWID`, as it is another one each time the tables are made.
+  - What Java refuses is in `REFUSED_IN_JAVA`, with why.
+
+**A block of PL/SQL is sent inside one of the runtime's own.** JDBC cannot bind a placeholder which is in the
+block more than once (ORA-17041 by index, ORA-01006 when each one is bound), and gives back NULL for a bind
+variable which the block only reads, where OCI leaves it as it was. So each placeholder `:k` becomes a local
+variable `Qk` of the same length, declared by its type, and set from and given back through bind variables
+of the runtime's own:
+
+```sql
+DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <the block, :k as Qk> :o1 := Q1; :o2 := Q2; END;
+```
+
+- The prefix is on the first line of the block. So the lines of an error are those of the program's block,
+  and on its first line the column is larger by the length of the prefix: `ORA-06550: line 1, column 45`
+  where ODPI-C has `column 13` (`tests/oracle/plsql.jdbc.out`).
+- `Q` is a letter which no name of the block uses with digits after it; a block in which every letter is so used
+  is refused.
+- What the block sets is given back only when it ends without an error, as through ODPI-C, which reads its
+  bind variables only after a successful execute. A block which sets `:N` and then raises leaves `N` as it
+  was (the last case of `tests/oracle/plsql.cbl`).
+- Host tables and cursor variables are bound as they are; one which is in the block more than once is
+  refused.
+
+**The messages of errors are the driver's.** They are recorded as they are, not changed:
+
+- JDBC writes `ORA-n: text`, an empty line, then the URL of the page of the error; OCI writes
+  `ORA-n: text`, then `Help: ` and the URL.
+- So the first 70 characters in `SQLERRMC` differ when the text is shorter than about 70 characters:
+  `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he` through JDBC,
+  `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err` through ODPI-C. `SQLCODE` is the
+  same. The programs where this shows are commit, forupdate, loop, plsql and subquery (their `.jdbc.out`).
+- ORA-17000 to ORA-17999 are errors of the driver itself (JDBC Developer's Guide 23, "JDBC Error Messages"),
+  not of the database. They are refused, as the DPI- errors of ODPI-C are.
+
+**Fetching.** Rows are fetched one at a time. DATE and RAW come as texts which the database makes with the
+NLS formats of the session, as for a character host variable (Pro\*COBOL Programmer's Guide 23, 4.12), and
+LONG RAW as LONG, through the driver's `defineColumnType`. `FETCH ABSOLUTE n` with `n` of 0 or less is NOT
+FOUND, as through OCI; JDBC would count a negative `n` from the end.
+
+**Types of bind variables.** A bind variable is sent as the database takes it, as through OCI (`BindKind`):
+`Text` as a VARCHAR2, `Number` as a NUMBER, and a host variable of `EXEC SQL VAR ... IS DATE` or `... IS
+BOOLEAN` (Pro\*COBOL Programmer's Guide 10.2, 4-4, 4-34; 23, 4.1.2.24) as a DATE (`java.sql.Timestamp`) or a
+BOOLEAN. A DATE before 1 AD is refused, as `java.sql.Timestamp` has no year BC. In the wrapper of a block
+(`CobolDatabase.wrapped`), the local variable of a bind variable has the type of its kind: `NUMBER`, `DATE`,
+`BOOLEAN` or `VARCHAR2(8191 CHAR)`. The log of the database writes the kind by its name: `["5","Number"]`.
+A host table of DATE or BOOLEAN in a block of PL/SQL is refused, as in Rust.
+
+**Refused in Java, as the driver does otherwise than OCI** (measured with ojdbc11 23.26.4.0.0):
+
+| What | Through OCI | Through JDBC |
+|---|---|---|
+| A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
+| A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
+| An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
+| `CALL "SQLROWIDGET"` | the ROWID of the last row which a statement changed or selected (`OCI_ATTR_ROWID`) | no way to it: refused when the program asks for it |
+| Handles of LOBs with a database (the program lob) | the LOB statements of the database (Programmer's Guide 10.2, 13) | not in the Java runtime yet: refused |
+| A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
+| A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
+| `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
+| Characters other than ASCII in data (the programs nls and varsend) | | not in the Java translation yet |
 
 ### Numbers and arithmetic
 

@@ -18,13 +18,20 @@ pub struct Oracle {
     connections: HashMap<String, Connection>,
     /// That of the statements now.
     current: String,
-    /// The open cursors, with the name of the connection where each was opened.
-    cursors: HashMap<String, (String, ResultSet<'static, Row>)>,
+    /// The open cursors.
+    cursors: HashMap<String, OpenCursor>,
     /// The ROWID which the last statement gave (see [`Database::last_rowid`]).
     rowid: Option<String>,
     /// The LOB of each locator of the program which has one, by its handle, with the name of the
     /// connection where it was got.
     lobs: HashMap<u64, (String, LobRef)>,
+}
+
+/// An open cursor.
+struct OpenCursor {
+    /// The name of the connection where it was opened.
+    at: String,
+    rows: ResultSet<'static, Row>,
 }
 
 impl Oracle {
@@ -37,9 +44,9 @@ impl Oracle {
         self.connections.get(&self.current).ok_or_else(|| Failed::Database { code: 1012, message: "ORA-01012: not logged on".into() })
     }
 
-    fn cursor(&mut self, cursor: &str) -> Answered<&mut ResultSet<'static, Row>> {
+    fn cursor(&mut self, cursor: &str) -> Answered<&mut OpenCursor> {
         match self.cursors.get_mut(cursor) {
-            Some((_, rows)) => Ok(rows),
+            Some(c) => Ok(c),
             None => Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() }),
         }
     }
@@ -47,7 +54,7 @@ impl Oracle {
     /// Those of the connection now, which end with it.
     fn forget_cursors(&mut self) {
         let current = &self.current;
-        self.cursors.retain(|_, (at, _)| at != current);
+        self.cursors.retain(|_, c| c.at != *current);
         self.lobs.retain(|_, (at, _)| at != current);
     }
 }
@@ -184,6 +191,25 @@ fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>) {
     });
 }
 
+/// The cells of a row of an open cursor: the columns of `into` which are locators of LOBs, by
+/// their handles, get the LOBs of the row as `select_lobs` does (an empty text, or NULL), and
+/// their LOBs go to `kept`, for the caller to keep.
+fn row_cells(row: &Row, into: &[Option<(u64, LobKind)>], kept: &mut Vec<(u64, Option<LobRef>)>) -> Answered<Vec<Cell>> {
+    let mut cells = Vec::new();
+    for i in 0..row.sql_values().len() {
+        match into.get(i).and_then(|o| o.as_ref()) {
+            None => cells.push(cell(row, i)?),
+            Some((handle, kind)) => {
+                let lob = LobRef::of_column(row, i, *kind)?;
+                let non_null = lob.is_some();
+                kept.push((*handle, lob));
+                cells.push(if non_null { Cell::Value(Value::Text(String::new())) } else { Cell::Null });
+            }
+        }
+    }
+    Ok(cells)
+}
+
 fn cell(row: &Row, i: usize) -> Answered<Cell> {
     let v = &row.sql_values()[i];
     if v.is_null().map_err(failed)? {
@@ -307,7 +333,7 @@ impl Database for Oracle {
         drop(statement);
         self.rowid = rowid;
         for (name, rows) in opened {
-            self.cursors.insert(name, (self.current.clone(), rows));
+            self.cursors.insert(name, OpenCursor { at: self.current.clone(), rows });
         }
         Ok(n)
     }
@@ -362,10 +388,10 @@ impl Database for Oracle {
         Ok((count, rows))
     }
 
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()> {
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
         let c = self.connection()?;
         let mut builder = c.statement(text);
-        for_rows(&mut builder);
+        for_rows_into(&mut builder, locators.to_vec());
         if scrollable {
             builder.scrollable();
         }
@@ -373,7 +399,7 @@ impl Database for Oracle {
         let values = binds.iter().map(bound).collect::<Answered<Vec<Sent>>>()?;
         let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
         let rows = statement.into_result_set(&params).map_err(failed)?;
-        self.cursors.insert(cursor.to_string(), (self.current.clone(), rows));
+        self.cursors.insert(cursor.to_string(), OpenCursor { at: self.current.clone(), rows });
         Ok(())
     }
 
@@ -414,8 +440,9 @@ impl Database for Oracle {
         Ok(out)
     }
 
-    fn scroll(&mut self, cursor: &str, to: Scroll) -> Answered<Option<(Vec<Cell>, u64)>> {
-        let rows = self.cursor(cursor)?;
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<(u64, LobKind)>]) -> Answered<Option<(Vec<Cell>, u64)>> {
+        let at = self.current.clone();
+        let mut kept = Vec::new();
         let offset = |n: i64| i32::try_from(n).map_err(|_| Failed::Refused(format!("not supported: the row {n}, beyond those which OCI can number")));
         // CURRENT is RELATIVE 0 (OCI Programmer's Guide 19c, OCIStmtFetch2).
         let mode = match to {
@@ -427,32 +454,41 @@ impl Database for Oracle {
             Scroll::Absolute(n) => FetchMode::Absolute(offset(n)?),
             Scroll::Relative(n) => FetchMode::Relative(offset(n)?),
         };
-        match rows.scroll(mode) {
-            None => Ok(None),
-            // Beyond the rows OCI gives OER(1403), "not all rows requested ... could be fetched"
-            // (OCIStmtFetch2), which ODPI-C makes its DPI-1027.
-            Some(Err(e)) if e.kind() == ErrorKind::DpiError && e.db_error().is_some_and(|d| d.message().starts_with("DPI-1027")) => Ok(None),
-            Some(Err(e)) => Err(failed(e)),
-            Some(Ok(row)) => {
-                let cells = (0..row.sql_values().len()).map(|i| cell(&row, i)).collect::<Answered<Vec<_>>>()?;
-                Ok(Some((cells, rows.row_count().map_err(failed)?)))
+        let got = {
+            let OpenCursor { rows, .. } = self.cursor(cursor)?;
+            match rows.scroll(mode) {
+                None => Ok(None),
+                // Beyond the rows OCI gives OER(1403), "not all rows requested ... could be fetched"
+                // (OCIStmtFetch2), which ODPI-C makes its DPI-1027.
+                Some(Err(e)) if e.kind() == ErrorKind::DpiError && e.db_error().is_some_and(|d| d.message().starts_with("DPI-1027")) => Ok(None),
+                Some(Err(e)) => Err(failed(e)),
+                Some(Ok(row)) => {
+                    let cells = row_cells(&row, into, &mut kept)?;
+                    Ok(Some((cells, rows.row_count().map_err(failed)?)))
+                }
             }
-        }
+        }?;
+        self.keep_lobs(&at, kept);
+        Ok(got)
     }
 
-    fn fetch(&mut self, cursor: &str, n: usize) -> Answered<Vec<Vec<Cell>>> {
-        let rows = self.cursor(cursor)?;
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<(u64, LobKind)>]) -> Answered<Vec<Vec<Cell>>> {
+        let at = self.current.clone();
         let mut out = Vec::new();
-        while out.len() < n {
-            match rows.next() {
-                None => break,
-                Some(row) => {
-                    let row = row.map_err(failed)?;
-                    let cells = (0..row.sql_values().len()).map(|i| cell(&row, i)).collect::<Answered<Vec<_>>>()?;
-                    out.push(cells);
+        let mut kept = Vec::new();
+        {
+            let OpenCursor { rows, .. } = self.cursor(cursor)?;
+            while out.len() < n {
+                match rows.next() {
+                    None => break,
+                    Some(row) => {
+                        let row = row.map_err(failed)?;
+                        out.push(row_cells(&row, into, &mut kept)?);
+                    }
                 }
             }
         }
+        self.keep_lobs(&at, kept);
         Ok(out)
     }
 
@@ -513,12 +549,7 @@ impl Database for Oracle {
             out.push(cells);
         }
         drop(statement);
-        for (handle, lob) in kept {
-            match lob {
-                Some(lob) => self.lobs.insert(handle, (current.clone(), lob)),
-                None => self.lobs.remove(&handle),
-            };
-        }
+        self.keep_lobs(&current, kept);
         Ok(out)
     }
 
@@ -762,6 +793,17 @@ impl LobRef {
 }
 
 impl Oracle {
+    /// Keeps the LOB, or its absence, for each handle of a row which the database gave on the
+    /// connection `at`: a NULL takes the LOB away from its locator.
+    fn keep_lobs(&mut self, at: &str, kept: Vec<(u64, Option<LobRef>)>) {
+        for (handle, lob) in kept {
+            match lob {
+                Some(lob) => self.lobs.insert(handle, (at.to_string(), lob)),
+                None => self.lobs.remove(&handle),
+            };
+        }
+    }
+
     /// The LOB of a locator, which must have one.
     fn held(&self, handle: u64) -> Answered<&LobRef> {
         match self.lobs.get(&handle) {

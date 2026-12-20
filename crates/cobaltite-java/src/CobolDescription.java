@@ -40,7 +40,23 @@ final class CobolDescription {
         Integer notFound;
         /** The files of the BFILEs of Pro*COBOL (13-6, 13-12). */
         final List<Bfile> bfiles = new ArrayList<>();
+        /** `[database]`: the database which executes the statements of Pro*COBOL, through JDBC; null without one. */
+        Database database;
     }
+
+    /**
+     * `Database`: `version`, the major version of `kind = "oracle:23"`, which CONNECT checks; `connect`, a connect string, such as
+     * `//localhost:1521/FREEPDB1`, null without one; `plsql`, what executes the blocks of PL/SQL: "database", "interpreter" or "mock".
+     */
+    record Database(Integer version, String connect, String plsql) {
+        /** `Plsql::Mock` and the rest. */
+        boolean mock() {
+            return plsql.equals("mock");
+        }
+    }
+
+    /** `INTERPRETED`: the major versions of Oracle which the interpreter of PL/SQL is for. */
+    static final List<Integer> INTERPRETED = List.of(23);
 
     /** `Value`: what is put into an item. */
     static final class Value {
@@ -655,6 +671,11 @@ final class CobolDescription {
                     entry(out, e.getKey(), e.getValue());
                 }
             }
+            // Without connect the answers stand for the database; with it they can stand only for the blocks of PL/SQL, of plsql = "mock".
+            boolean answersAll = out.database != null && out.database.connect() != null && !out.database.mock();
+            if (answersAll && (!out.sql.isEmpty() || out.otherSql != null)) {
+                throw problem("database with connect cannot be there with sql or other-sql: the database answers every statement, and the interpreter of PL/SQL the blocks of plsql = \"interpreter\"", document.map.get("database"));
+            }
             return out;
         } catch (Problem p) {
             throw new CobolSql.Wrong(p.line > 0 ? file + ", line " + p.line + ": " + p.getMessage() : file + ": " + p.getMessage());
@@ -723,7 +744,63 @@ final class CobolDescription {
                     throw problem("not-found must be more than zero", item);
                 }
             }
-            case "database" -> throw problem("not supported in Java yet: [database], a database which executes the SQL statements", item);
+            case "database" -> {
+                String kind = null;
+                Object kindItem = null;
+                String connect = null;
+                String plsql = null;
+                Object plsqlItem = null;
+                for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
+                    switch (e.getKey()) {
+                        case "kind" -> {
+                            kind = text(e.getKey(), e.getValue());
+                            kindItem = e.getValue();
+                        }
+                        case "connect" -> connect = text(e.getKey(), e.getValue());
+                        case "default" -> throw problem("database has no default: where CONNECT connects is connect", e.getValue());
+                        case "plsql" -> {
+                            String p = text(e.getKey(), e.getValue());
+                            if (!List.of("database", "interpreter", "mock").contains(p)) {
+                                throw problem("plsql " + p + " is not known: it can be \"database\", \"interpreter\" or \"mock\"", e.getValue());
+                            }
+                            plsql = p;
+                            plsqlItem = e.getValue();
+                        }
+                        default -> throw unknown(e.getKey(), "database", e.getValue());
+                    }
+                }
+                if (kind == null) {
+                    throw problem("database needs kind, which can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\"", item);
+                }
+                Integer version = null;
+                int colon = kind.indexOf(':');
+                if (colon < 0 && !kind.equals("oracle") || colon >= 0 && !kind.substring(0, colon).equals("oracle")) {
+                    throw problem("the kind of database " + kind + " is not known: it can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\"", kindItem);
+                }
+                if (colon >= 0) {
+                    String text = kind.substring(colon + 1);
+                    int v = -1;
+                    // Only the digits of the number, as 23 and not 23.26 nor 023 (`u16` in Rust).
+                    if (!text.isEmpty() && text.length() <= 5 && text.chars().allMatch(c -> c >= '0' && c <= '9')) {
+                        v = Integer.parseInt(text);
+                    }
+                    if (v <= 0 || v > 65535 || !Integer.toString(v).equals(text)) {
+                        throw problem("the kind of database " + kind + " is not known: the version after \"oracle:\" is the major version, such as 23", kindItem);
+                    }
+                    version = v;
+                }
+                String supported = INTERPRETED.stream().map(v -> "\"oracle:" + v + "\"").collect(java.util.stream.Collectors.joining(", "));
+                if (plsql == null) {
+                    plsql = connect != null ? "database" : "mock";
+                } else if (plsql.equals("database") && connect == null) {
+                    throw problem("plsql \"database\" needs connect: without it there is no database for the blocks of PL/SQL", plsqlItem);
+                } else if (plsql.equals("interpreter") && version == null) {
+                    throw problem("plsql \"interpreter\" needs the version of Oracle in kind, which can be " + supported, plsqlItem);
+                } else if (plsql.equals("interpreter") && !INTERPRETED.contains(version)) {
+                    throw problem("not supported: the interpreter of PL/SQL for Oracle Database " + version + "; it is for " + supported + " only", plsqlItem);
+                }
+                self.database = new Database(version, connect, plsql);
+            }
             case "bfiles" -> {
                 self.bfiles.clear();
                 for (TomlTable t : tables(key, item)) {
@@ -733,7 +810,7 @@ final class CobolDescription {
             default -> {
                 if (NOT_OF_SQL.contains(key)) {
                     throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input: "
-                            + "name, environment, sql, other-sql, error-maps, not-found and bfiles", item);
+                            + "name, environment, sql, other-sql, error-maps, not-found, bfiles and database", item);
                 }
                 throw problem(key + " is not something which a description of the input has", item);
             }

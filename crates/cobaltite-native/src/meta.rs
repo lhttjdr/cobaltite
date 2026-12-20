@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 21;
+pub const VERSION: u32 = 22;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -51,6 +51,10 @@ pub struct Meta {
     pub screens: Vec<crate::screens::ScreenMeta>,
     /// Each JSON GENERATE, JSON PARSE, XML GENERATE and XML PARSE.
     pub markup: Vec<crate::markup::MarkupMeta>,
+    /// With `cobaltite compile --coverage`: for each program, its JSON record of coverage, with
+    /// `"@COUNT:<probe>@"` where each count goes; see `crate::coverage`.
+    #[serde(default)]
+    pub coverage: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

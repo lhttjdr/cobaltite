@@ -52,6 +52,15 @@ pub struct Config {
     pub overrides: Vec<Override>,
     #[serde(rename = "column")]
     pub columns: Vec<CustomColumn>,
+    pub lint: Lint,
+}
+
+/// `[lint]`: the severity of rules of the linter, by ID (docs/lint.md). Which IDs are rules the linter
+/// knows, not this crate: `cobaltite check` and `lint` refuse a file with one which is not.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Lint {
+    pub rules: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -226,6 +235,9 @@ pub struct Override {
     /// Expand copybooks.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub expand: Option<bool>,
+    /// Severities of rules of the linter for these files, after those of `[lint]`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lint: Option<Lint>,
 }
 
 fn one_or_more<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
@@ -343,6 +355,16 @@ pub fn update(text: &str, config: &Config) -> Result<String, ConfigError> {
     }
     if old.columns != config.columns {
         replace_list(&mut doc, &after, "column");
+    }
+    if old.lint != config.lint {
+        match after.get("lint").filter(|_| config.lint != Lint::default()) {
+            Some(lint) => {
+                doc.insert("lint", lint.clone());
+            }
+            None => {
+                doc.remove("lint");
+            }
+        }
     }
     Ok(doc.to_string())
 }

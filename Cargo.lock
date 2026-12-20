@@ -599,6 +599,7 @@ dependencies = [
  "cobaltite-interp",
  "cobaltite-ir",
  "cobaltite-java",
+ "cobaltite-lint",
  "cobaltite-llvm",
  "cobaltite-mcs",
  "cobaltite-parser",
@@ -745,6 +746,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "cobaltite-lint"
+version = "0.1.0"
+dependencies = [
+ "cobaltite-core",
+ "cobaltite-grammars",
+ "cobaltite-parser",
+ "cobaltite-semantics",
+]
+
+[[package]]
 name = "cobaltite-llvm"
 version = "0.1.0"
 dependencies = [
@@ -789,6 +800,7 @@ dependencies = [
  "cobaltite-runtime",
  "postcard",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

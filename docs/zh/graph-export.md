@@ -221,9 +221,11 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 程序之间的边取决于不止一个程序，所以不放在任一程序的单元里，而在 links 单元里。该单元每次运行都根据每个程序的接口摘要重新计算（见[单元](#单元键与清单)）。
 
 - **CALL：**
-  - `CALLS` 从 CALL 语句指向被调程序；
-  - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参；
-  - BY REFERENCE 的实参是双向传递的。
+  - `CALLS` 从 CALL 语句指向被调程序，带 `static`（字面量目标为 true）和 `via`（`call`、`link`、`xctl`、`start`）；
+  - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
+  - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
+  - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；
+  - 所有单元里都没有的被调程序是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`。
 - **文件：**
   - 每个 `FileDescription` 按外部名 `ASSIGNED_TO` 一个 `File`；
   - ASSIGN 同一名字的两个程序共享这个 `File` 顶点；
@@ -231,25 +233,27 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
   - 选择列表为 `*` 时，读的是表而不是列；
-  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）。
+  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
+  - 语句涉及多个表时，未限定的列不连 Column 边（不猜属于哪个表），Table 边照常。
 - **CICS：**
-  - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`；
-  - PUT CONTAINER 和 GET CONTAINER 是对 `Container` 的 `WRITES` 和 `READS`；
+  - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`，双向（`back: true`）；
+  - PUT、DELETE 和 MOVE 的目标是对 `Container` 的 `WRITES`，GET 和 MOVE 的来源是 `READS`（`channel/name` 取自字面量）；
   - RETURN TRANSID 和 START 是对 `Transaction` 的 `STARTS`；
-  - 项目的 `[cics] transactions` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序。
+  - 项目的 `[cics.transactions]` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序（在 links 单元里；表里写了但不在任何单元的程序是 `found: false` 的 `Program`）。
 
 ## 未知
 
 分析不知道的地方明确标出，不猜。
 
-- 目标或对象未知的语句带 `unknown`，即原因列表：
+- 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
   - `call-target`：CALL 一个数据项；
   - `assign`：ASSIGN 到数据项；
   - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE；
-  - `cics-dynamic`：PROGRAM、CHANNEL 或 CONTAINER 的名字是数据项；
-  - `alter`：目标不明的 ALTER；
+  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
+  - `alter`：ALTER 了未知的过程；
   - `not-found`：被调程序不在项目里的 CALL。
   本应生成的边不输出。
+- 不在任何单元里的被调程序是 `found: false` 的 `Program`。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`。
 

@@ -83,6 +83,10 @@ fn manifest() {
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
     assert_eq!(unit["file"], "units/src/main.cbl.jsonl");
     assert_eq!(unit["key"].as_str().map(str::len), Some(64));
+    assert_eq!(unit["interface"].as_str().map(str::len), Some(64));
+    assert_eq!(manifest["links"]["file"], "links.jsonl");
+    assert_eq!(manifest["shared"]["file"], "shared.jsonl");
+    assert!(out.join("links.jsonl").exists() && out.join("shared.jsonl").exists());
     let inputs: Vec<&str> = unit["inputs"].as_array().unwrap().iter().filter_map(|i| i["path"].as_str()).collect();
     for path in ["src/main.cbl", "copy/STEPS.cpy", "copy/MORE.cpy"] {
         assert!(inputs.contains(&path), "{path} not in {inputs:?}");
@@ -190,4 +194,50 @@ fn embedded() {
 #[test]
 fn data() {
     check("data");
+}
+
+/// Between programs: CALL of a literal, with BY REFERENCE, CONTENT and VALUE, to a program of
+/// another unit and to an ENTRY of it; CALL of a data item (`call-target`); and of a program the
+/// project does not have (`found: false`).
+#[test]
+fn calls() {
+    check("calls");
+}
+
+/// Files: ASSIGN literals share a File vertex in the shared unit (ASSIGNED_TO), and ASSIGN to a
+/// data item is unknown `assign`.
+#[test]
+fn files() {
+    check("files");
+    let root = copy_of("files", "files");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let shared = std::fs::read_to_string(out.join("shared.jsonl")).unwrap();
+    assert_eq!(shared.lines().count(), 1, "{shared}");
+    assert!(shared.contains("\"id\":\"file:SHARED.DAT\""), "{shared}");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// SQL: READs and WRITEs from an EXEC SQL statement to its tables and columns, with the host
+/// variables in host, into and from; Table and Column vertices in the shared unit.
+#[test]
+fn sql() {
+    check("sql");
+    let root = copy_of("sql", "sql");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let shared = std::fs::read_to_string(out.join("shared.jsonl")).unwrap();
+    for id in ["table:EMP", "column:EMP.NAME", "column:EMP.SALARY"] {
+        assert!(shared.contains(&format!("\"id\":\"{id}\"")), "{id} not in {shared}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// CICS: PUT and GET CONTAINER are WRITES and READS of a Container; LINK and XCTL with a
+/// COMMAREA are CALLS (via link, xctl) and PASSES commarea to DFHCOMMAREA; START and RETURN
+/// TRANSID are STARTS of a Transaction; RUNS from [cics.transactions]; a name that is a data
+/// item is unknown cics-dynamic.
+#[test]
+fn cics() {
+    check("cics");
 }

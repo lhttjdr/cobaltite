@@ -428,3 +428,28 @@ fn copybook_extensions_set_or_not() {
     c.copybooks.extensions = None;
     assert_eq!(update(&text, &c).unwrap(), "[copybooks]\npaths = []\n");
 }
+
+/// `[lint]` and the lint of an exception (docs/lint.md, Settings): those of the exception come
+/// after, so that they win; which IDs are rules is for the linter.
+#[test]
+fn lint_for_some_files() {
+    let text = "[lint]\nrules = { \"lint.flow.go-to\" = \"warning\", \"lint.sql.select-star\" = \"off\" }\n\
+                [[override]]\nfiles = \"old/**\"\nlint = { rules = { \"lint.flow.go-to\" = \"off\" } }\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    assert_eq!(p.lint_for(Path::new("x/A.cbl")), [("lint.flow.go-to", "warning"), ("lint.sql.select-star", "off")]);
+    assert_eq!(p.lint_for(Path::new("x/old/A.cbl")), [("lint.flow.go-to", "warning"), ("lint.sql.select-star", "off"), ("lint.flow.go-to", "off")]);
+    assert!(Config::parse("[lint]\nrule = {}\n").unwrap_err().message.contains("unknown field `rule`"));
+    assert_eq!(Project::new(Path::new("x"), Config::default()).unwrap().lint_for(Path::new("x/A.cbl")), []);
+}
+
+/// What is changed in `[lint]` is written, and taken away when nothing is left.
+#[test]
+fn updates_of_lint() {
+    let text = "[source]\nstrict = true\n";
+    let mut c = Config::parse(text).unwrap();
+    c.lint.rules.insert("lint.flow.alter".into(), "error".into());
+    let changed = update(text, &c).unwrap();
+    assert_eq!(Config::parse(&changed).unwrap(), c, "{changed}");
+    assert_eq!(update(&changed, &c).unwrap(), changed);
+    assert_eq!(update(&changed, &Config::parse(text).unwrap()).unwrap(), text);
+}

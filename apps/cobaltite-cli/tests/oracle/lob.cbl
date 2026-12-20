@@ -1,12 +1,12 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ORALOB.
       * Pro*COBOL with a database: locators of LOBs which SELECT INTO
-      * gets refer to the LOBs of the database, and the statements of
-      * LOBs work on them there (G 10.2, 13-5 to 13-19): DESCRIBE,
-      * READ, WRITE, WRITE APPEND, TRIM, ERASE, a temporary LOB with
-      * APPEND and COPY, a BLOB, ASSIGN, OPEN and CLOSE. The same with
-      * the answers of lob.toml, where the LOBs are those of the
-      * answers.
+      * and FETCH get refer to the LOBs of the database, and the
+      * statements of LOBs work on them there (G 10.2, 13-5 to 13-19):
+      * DESCRIBE, READ, WRITE, WRITE APPEND, TRIM, ERASE, a temporary
+      * LOB with APPEND and COPY, a BLOB, ASSIGN, OPEN and CLOSE. The
+      * same with the answers of lob.toml, where the LOBs are those of
+      * the answers.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -34,6 +34,8 @@
        01 C2 SQL-CLOB.
        01 TL SQL-CLOB.
        01 BL SQL-BLOB.
+       01 C3 SQL-CLOB.
+       01 B3 SQL-BLOB.
        01 AMT PIC S9(9) COMP.
        01 OFF PIC S9(9) COMP.
        01 OFF2 PIC S9(9) COMP.
@@ -102,6 +104,22 @@
            EXEC SQL LOB READ :AMT FROM :BL INTO :BB END-EXEC.
            MOVE AMT TO SHOWN-N.
            DISPLAY "BLOB " BB "|" SHOWN-N.
+      * A cursor which FETCH gets into locators (13-5).
+           EXEC SQL ALLOCATE :C3 END-EXEC.
+           EXEC SQL ALLOCATE :B3 END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR
+             SELECT C, B FROM CBL_LB WHERE K = 1 END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO :C3, :B3 END-EXEC.
+           EXEC SQL CLOSE C1 END-EXEC.
+           MOVE 9 TO AMT. MOVE SPACES TO BUF.
+           EXEC SQL LOB READ :AMT FROM :C3 INTO :BUF END-EXEC.
+           MOVE AMT TO SHOWN-N.
+           DISPLAY "FETCH " BUF "|" SHOWN-N.
+           MOVE 5 TO AMT. MOVE SPACES TO BB.
+           EXEC SQL LOB READ :AMT FROM :B3 INTO :BB END-EXEC.
+           MOVE AMT TO SHOWN-N.
+           DISPLAY "FETCH " BB "|" SHOWN-N.
       * ASSIGN, OPEN and CLOSE.
            EXEC SQL LOB ASSIGN :CL TO :C2 END-EXEC.
            MOVE 4 TO AMT. MOVE SPACES TO BUF.

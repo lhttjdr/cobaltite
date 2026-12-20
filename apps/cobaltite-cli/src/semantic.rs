@@ -27,17 +27,17 @@ fn position(source: &Path, p: &Position) -> String {
 /// One line per problem; gives the lines, and how many are certain.
 pub fn problems(source: &Path, model: &Model) -> (Vec<String>, usize) {
     let issues = || model.programs.iter().flat_map(|p| &p.issues);
-    let lines = issues().map(|i| line(&place(source, &i.node), i.certainty, &i.text)).collect();
+    let lines = issues().map(|i| issue_line(&place(source, &i.node), i.certainty, i.id, &i.text)).collect();
     (lines, issues().filter(|i| i.certainty == Certainty::Sure).count())
 }
 
-fn line(place: &str, certainty: Certainty, text: &str) -> String {
-    let kind = match certainty {
-        Certainty::Sure => "problem",
-        Certainty::Unsure => "uncertain",
-        Certainty::Remark => "remark",
-    };
-    format!("{place}: {kind}: {text}")
+/// `file:line:column: kind: text`; with the ID of its rule after a remark (docs/lint.md).
+pub fn issue_line(place: &str, certainty: Certainty, id: &str, text: &str) -> String {
+    match certainty {
+        Certainty::Sure => format!("{place}: problem: {text}"),
+        Certainty::Unsure => format!("{place}: uncertain: {text}"),
+        Certainty::Remark => format!("{place}: remark: {text} [{id}]"),
+    }
 }
 
 /// What is needed of a file for [`call_problems`].
@@ -46,8 +46,8 @@ pub fn units(source: &Path, model: &Model) -> Vec<Unit<String>> {
 }
 
 /// The problems of all programs: how certain, where, and what.
-pub fn issues(model: &Model) -> impl Iterator<Item = (Certainty, &Rc<Tree>, &str)> {
-    model.programs.iter().flat_map(|p| &p.issues).map(|i| (i.certainty, &i.node, i.text.as_str()))
+pub fn issues(model: &Model) -> impl Iterator<Item = (Certainty, &'static str, &Rc<Tree>, &str)> {
+    model.programs.iter().flat_map(|p| &p.issues).map(|i| (i.certainty, i.id, &i.node, i.text.as_str()))
 }
 
 /// As [`units`], with places as `place` gives them.
@@ -64,20 +64,20 @@ pub fn call_findings<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Finding<P>>, usiz
 
 /// A problem for `check --json` (docs/json.md): a certain one is an error, an uncertain one a
 /// warning, a remark an info.
-pub fn json_finding(certainty: Certainty, text: &str, position: serde_json::Value) -> serde_json::Value {
+pub fn json_finding(certainty: Certainty, id: &str, text: &str, position: serde_json::Value) -> serde_json::Value {
     let (severity, kind) = match certainty {
         Certainty::Sure => ("error", "problem"),
         Certainty::Unsure => ("warning", "uncertain"),
         Certainty::Remark => ("info", "remark"),
     };
-    serde_json::json!({ "severity": severity, "kind": kind, "id": null, "text": text, "position": position })
+    serde_json::json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position })
 }
 
 /// As [`problems`], for the calls between the programs of all files.
 pub fn call_problems(files: &[Vec<Unit<String>>]) -> (Vec<String>, usize) {
     let found: Vec<Finding<String>> = link(files).into_iter().flatten().collect();
     let certain = found.iter().filter(|f| f.certainty == Certainty::Sure).count();
-    (found.iter().map(|f| line(&f.place, f.certainty, &f.text)).collect(), certain)
+    (found.iter().map(|f| issue_line(&f.place, f.certainty, f.id, &f.text)).collect(), certain)
 }
 
 /// A line for text the grammar does not know: where, in which node, and what.

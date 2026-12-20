@@ -221,9 +221,11 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 プログラム間の辺は複数のプログラムに依存するので、どちらのプログラムの単位にも入れず、links 単位に入れる。この単位は毎回、各プログラムのインタフェース要約から作り直す（[単位](#単位キーマニフェスト)を参照）。
 
 - **CALL：**
-  - `CALLS` は CALL 文から呼ばれるプログラムへ向かう。
-  - `PASSES` は各実引数から、呼ばれるプログラムまたは ENTRY の USING の同じ位置の仮引数へ向かう。
-  - BY REFERENCE の実引数は双方向に渡る。
+  - `CALLS` は CALL 文から呼ばれるプログラムへ向かう。`static`（字面の呼び先なら true）と `via`（`call`、`link`、`xctl`、`start`）を持つ。
+  - `PASSES` は各実引数から、呼ばれるプログラムまたは ENTRY の USING の同じ位置の仮引数へ向かう。`order`（1 から）、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID）を持つ。
+  - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
+  - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。
+  - どの単位にもない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
 - **ファイル：**
   - 各 `FileDescription` は外部名で `File` に `ASSIGNED_TO` する。
   - 同じ名前を ASSIGN する 2 つのプログラムは、その `File` 頂点を共有する。
@@ -231,25 +233,27 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - **SQL：**
   - `READS` と `WRITES` は EXEC SQL 文から表へ向かい、文が列を名指すときは列へも向かう。
   - 選択リストが `*` のときは、列ではなく表を読むとする。
-  - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。
+  - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。書かれるもの（INTO、VALUES、SET）は `into`、読まれるものは `from` に並べる。
+  - 複数の表がある文の限定のない列には Column の辺を出さない（どの表の列か推測しない）。Table の辺は残る。
 - **CICS：**
-  - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を持つ。
-  - PUT CONTAINER と GET CONTAINER は `Container` への `WRITES` と `READS` である。
+  - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を両方向に持つ（`back: true`）。
+  - PUT、DELETE、MOVE の移す先は `Container` への `WRITES`、GET と MOVE の移す元は `READS` である（`channel/name` は字面から）。
   - RETURN TRANSID と START は `Transaction` への `STARTS` である。
-  - プロジェクトの `[cics] transactions` 表がトランザクションのプログラムを書いていれば、`RUNS` でトランザクションをそのプログラムにつなぐ。
+  - プロジェクトの `[cics.transactions]` 表がトランザクションのプログラムを書いていれば、`RUNS` でトランザクションをそのプログラムにつなぐ（links 単位。表にあるがどの単位にもないプログラムは `found: false` の `Program`）。
 
 ## 不明
 
 解析でわからないことはそうと書き、推測しない。
 
-- 呼び先や対象がわからない文は `unknown`（理由のリスト）を持つ：
+- 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
   - `call-target`：データ項目の CALL
-  - `assign`：データ項目への ASSIGN
+  - `assign`：データ項目への ASSIGN（`FileDescription`）
   - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE
-  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER の名前がデータ項目
-  - `alter`：飛び先のわからない ALTER
+  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
+  - `alter`：知られていない手続きへの ALTER
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
   作られるはずだった辺は出力しない。
+- どの単位にもない呼び先のプログラムは `found: false` の `Program` である。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。
 

@@ -46,6 +46,20 @@ fn sha256_of(path: &Path) -> Value {
     std::fs::read(path).map_or(Value::Null, |b| json!(index_cache::hex(&Sha256::digest(&b))))
 }
 
+/// A reason in the list `unknown` of a vertex, as a line of JSON with the keys as they are.
+fn add_unknown(line: &str, reason: &str) -> String {
+    let quoted = format!("\"{reason}\"");
+    if let Some(at) = line.find("\"unknown\":[") {
+        let start = at + "\"unknown\":[".len();
+        if line[start..].starts_with(&quoted) || line[start..].starts_with(&format!("{quoted},")) {
+            return line.to_string();
+        }
+        return format!("{}{quoted},{}", &line[..start], &line[start..]);
+    }
+    let end = line.rfind("}}").unwrap_or(line.len());
+    format!("{},\"unknown\":[{quoted}]{}", &line[..end], &line[end..])
+}
+
 fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> {
     if out.exists() {
         std::fs::remove_dir_all(out)?;
@@ -55,8 +69,9 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
     let tool = index_cache::tool();
     let mut jobs = workspace.jobs(&workspace.programs());
     jobs.sort_by(|a, b| a.file.cmp(&b.file));
-    let (mut nodes, mut edges) = (Vec::new(), Vec::new());
     let mut units = Map::new();
+    let mut summaries = Vec::new();
+    let mut pending: Vec<(String, Vec<String>)> = Vec::new();
     for job in &jobs {
         let unit = relative(root, Path::new(&job.file));
         let (lines, read) = backend.graph(job, root, &unit);
@@ -72,36 +87,71 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
         files.dedup();
         files.retain(|f| relative(root, Path::new(f)) != unit);
         inputs.extend(files.into_iter().map(|f| json!({"path": relative(root, Path::new(f)), "sha256": sha256_of(Path::new(f))})));
-        let (lines, errors) = match lines {
-            Ok(lines) => (lines, Vec::new()),
+        let (lines, interface, errors) = match lines {
+            Ok(u) => (u.lines, u.interface, Vec::new()),
             Err(e) => {
                 eprintln!("{unit}: {e}");
-                (Vec::new(), vec![e.to_string()])
+                (Vec::new(), Vec::new(), vec![e.to_string()])
             }
         };
+        let interface_hash = index_cache::hex(&Sha256::digest(serde_json::to_string(&interface)?.as_bytes()));
+        summaries.extend(interface);
         let mut programs = Vec::new();
-        let mut text = String::new();
         for line in &lines {
-            text.push_str(line);
-            text.push('\n');
             let v: Value = serde_json::from_str(line).unwrap_or_default();
+            if v["type"] == "node" && v["labels"][0] == "Program" {
+                programs.push(v["id"].clone());
+            }
+        }
+        let file = format!("units/{unit}.jsonl");
+        pending.push((file.clone(), lines));
+        units.insert(unit.clone(), json!({"key": key, "programs": programs, "inputs": inputs, "interface": interface_hash, "file": file, "errors": errors}));
+    }
+    // Between the programs of all units.
+    let links_unit = cobaltite_graph::shared(&summaries);
+    let (links, not_found) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions);
+    // A statement of a unit whose CALL names no program of the project: the reason is in the
+    // unit, beside the statement.
+    let not_found: std::collections::HashSet<String> = not_found.into_iter().collect();
+    let (mut nodes, mut edges) = (Vec::new(), Vec::new());
+    for (file, lines) in &pending {
+        let mut text = String::new();
+        for line in lines {
+            let mut line = line.clone();
+            let v: Value = serde_json::from_str(&line).unwrap_or_default();
+            if v["type"] == "node" && v["labels"][0] == "Statement" && not_found.contains(v["id"].as_str().unwrap_or("")) {
+                line = add_unknown(&line, "not-found");
+            }
+            let v: Value = serde_json::from_str(&line).unwrap_or_default();
             if v["type"] == "node" {
-                if v["labels"][0] == "Program" {
-                    programs.push(v["id"].clone());
-                }
                 nodes.push(line.clone());
             } else {
                 edges.push(line.clone());
             }
+            text.push_str(&line);
+            text.push('\n');
         }
-        let file = format!("units/{unit}.jsonl");
-        let target = out.join(&file);
+        let target = out.join(file);
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(&target, text)?;
-        units.insert(unit.clone(), json!({"key": key, "programs": programs, "inputs": inputs, "file": file, "errors": errors}));
+        std::fs::write(target, text)?;
     }
+    let mut text = String::new();
+    for line in &links {
+        text.push_str(line);
+        text.push('\n');
+        if line.starts_with("{\"type\":\"node\"") {
+            nodes.push(line.clone());
+        } else {
+            edges.push(line.clone());
+        }
+    }
+    std::fs::write(out.join("links.jsonl"), text)?;
+    for line in &links_unit {
+        nodes.push(line.clone());
+    }
+    std::fs::write(out.join("shared.jsonl"), links_unit.iter().map(|l| format!("{l}\n")).collect::<String>())?;
     let mut graph = String::new();
     for line in nodes.iter().chain(&edges) {
         graph.push_str(line);
@@ -114,6 +164,8 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
         "layer": "base",
         "base": null,
         "units": units,
+        "links": {"file": "links.jsonl"},
+        "shared": {"file": "shared.jsonl"},
     });
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest)? + "\n")
 }
