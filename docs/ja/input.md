@@ -898,17 +898,18 @@ plsql = "database"                    # "database"、"interpreter" または "mo
   - テスト：tests/oracle-refused/describe-rowid と typecode-ansi。
 - コンパイルしたプログラムは、`SET DESCRIPTOR` が与えた項目（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）をそのアドレスで保ち、後の文で使います（10-4、10-5）。テスト：tests/compile/sql-ansi-descriptors-ibm。
 
-まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表、LOB のロケータのホスト表、そして `SELECT INTO` や `FETCH` 以外で取得する LOB のロケータ（下記）。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表、そして `SELECT INTO` や `FETCH` 以外で取得する LOB のロケータ（下記）。Java はまだデータベースで SQL を実行しません。
 
 データベースがあるとき、LOB のロケータはデータベースの LOB を指します（G 10.2、13-5〜13-19）。テスト：tests/oracle/lob。データベースと lob.toml の回答の両方で実行します。
 
-- ホスト表のない `SELECT INTO` と `FETCH` で取得します。2 行以上なら SQL-02112 で、どのロケータも LOB を得ません（Table 8-4）。プログラムの `FETCH` がロケータへ取り込む列は、カーソルを開くときにロケータとして取得します。
+- `SELECT INTO` と `FETCH` で取得します。2 行以上なら SQL-02112 で、どのロケータも LOB を得ません（Table 8-4）：ホスト表がなければ単一のロケータに、ロケータのホスト表なら各行の LOB を要素ごとに 1 つずつです（7-5、7-6、13-6。tests/oracle/lobtab）。プログラムの `FETCH` がロケータへ取り込む列は、カーソルを開くときにロケータとして取得します。
+- 文が送るロケータのホスト表は、`INSERT` や `UPDATE` のホスト表と同じく要素ごとに 1 つのロケータです（7-10。tests/oracle/lobtab）。その要素は `ALLOCATE :table` が `FOR` の示す数だけ、または全部に与えるハンドルです（13-6）。
 - `ALLOCATE` が与える BLOB、CLOB、NCLOB はデータベース上で空で、どの表のものでもありません（13-5）。回答でも同じく空の LOB です。`FREE` はそれを捨てます。
 - 文がロケータを送るときは、それが持つデータベースの LOB を送り、LOB がなければそのロケータの型の NULL を送ります（13-5、13-8）。`RETURNING ... INTO` のロケータは、その行の LOB を得ます（5-7、13-5）。
 - LOB の文はデータベースで動きます：`DESCRIBE`、`READ`、`WRITE`、`WRITE APPEND`、`TRIM`、`ERASE`、`APPEND`、`COPY`、`ASSIGN`、`OPEN`、`CLOSE`、`CREATE TEMPORARY`、`FREE TEMPORARY`。crate は CLOB の位置を UTF-16 の単位で数えるため、PL/SQL のブロックで DBMS_LOB を通します。`ASSIGN` は PL/SQL の代入で、一時 LOB はコピーされます（13-9）。
 - データベースのエラーはそのまま SQLCODE になり、回答のときは拒否します（コードは下記）。
 - 理由とともに拒否するもの：
-  - ロケータのホスト表（tests/oracle-refused/lob-table）。また、PL/SQL の解釈実行でブロックのバインド変数にロケータを使う場合。解釈実行には LOB がないためです；
+  - PL/SQL ブロックのロケータのホスト表。Pro*COBOL Programmer's Guide 10.2 の Table 6-1（6-11）に LOB の PL/SQL 表がないためです。また、PL/SQL の解釈実行でブロックのバインド変数にロケータを使う場合。解釈実行には LOB がないためです；
   - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7）。ODPI-C にバッファリングがないためです。
 - `FILE SET` は tests/oracle/lobfile でテストします。その BFILE ロケータの DIRECTORY はデータベースのオブジェクトでなく、ファイルも計算機にありません。`FILE SET` と `DESCRIBE` が返すもの、および文が送り、問合せが取得し、`RETURNING ... INTO` が返す BFILE を確かめます。
 - `LOAD FROM FILE` と `FILE CLOSE ALL` は tests/oracle/lobload でテストします。BFILE はディレクトリ・オブジェクト `CBL_LOB_DIR` の `image.gif` で、そのディレクトリ・オブジェクトと `HELLO` を持つファイルを `tools/oracle-db.sh` がコンテナに作ります。これを BLOB に読み込みます。CLOB に読み込むときデータベースは文字を変換せず（13-14）、ファイルのバイトが CLOB でどうなるかはまだテストしていません。
