@@ -148,6 +148,10 @@ Commands:
                                    than for run, such as no EXTERNAL data.
                                    Programs which call each other have to be
                                    given together.
+                                   With --classes, javac compiles them to class
+                                   files in <folder> too, each with an SMAP of
+                                   JSR-45 which maps its lines to COBOL, for JaCoCo
+                                   and debuggers.
   probe -o <folder>                Write programs which find the storage rules of
                                    a compiler: compile each with it, execute
                                    it, and keep what it displays. Some may not
@@ -426,6 +430,8 @@ struct Options {
     debugging: bool,
     /// For run: where the counts of coverage go, with --coverage.
     coverage: Option<PathBuf>,
+    /// For java: also compile the classes with javac, with the COBOL lines in them (SMAP of JSR-45).
+    classes: bool,
     /// Print all statements, or all that was found.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -497,6 +503,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         started: None,
         debugging: false,
         coverage: None,
+        classes: false,
         all: false,
         project: None,
         lint_rules: Vec::new(),
@@ -673,6 +680,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--debugging" => o.debugging = true,
             "--coverage" => o.coverage = Some(PathBuf::from(coverage::COVERAGE_FILE)),
+            "--classes" => o.classes = true,
             c if c.starts_with("--coverage=") => o.coverage = Some(PathBuf::from(&c["--coverage=".len()..])),
             "--all" => o.all = true,
             "--rule" => o.lint_rules.push(value(&mut i, a)?),
@@ -1256,76 +1264,11 @@ impl Shown {
     }
 }
 
-/// Works on the items `0..count` on `jobs` threads, each with a state of its own from `init`;
-/// the items are taken from a shared counter. `each` sees what `work` gives for each item, in the
-/// order of the items, on this thread; when it returns a code the work stops with that code.
-pub(crate) fn on_threads<S, R: Send>(
-    jobs: usize,
-    count: usize,
-    init: impl Fn() -> Result<S, String> + Sync,
-    work: impl Fn(&mut S, usize) -> R + Sync,
-    mut each: impl FnMut(usize, Result<R, String>) -> Option<ExitCode>,
-) -> Option<ExitCode> {
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-    let next = AtomicUsize::new(0);
-    let stop = AtomicBool::new(false);
-    std::thread::scope(|scope| {
-        let (tx, rx) = std::sync::mpsc::channel::<(usize, Result<R, String>)>();
-        for _ in 0..jobs {
-            let (tx, next, stop) = (tx.clone(), &next, &stop);
-            let (init, work) = (&init, &work);
-            let run = move || {
-                let mut state = match init() {
-                    Ok(s) => s,
-                    Err(e) => {
-                        let _ = tx.send((usize::MAX, Err(e)));
-                        stop.store(true, Ordering::SeqCst);
-                        return;
-                    }
-                };
-                while !stop.load(Ordering::SeqCst) {
-                    let i = next.fetch_add(1, Ordering::SeqCst);
-                    if i >= count { break; }
-                    let found = work(&mut state, i);
-                    if tx.send((i, Ok(found))).is_err() { break; }
-                }
-            };
-            if let Err(e) = std::thread::Builder::new().stack_size(STACK_SIZE).spawn_scoped(scope, run) {
-                eprintln!("The threads could not start: {e}");
-                stop.store(true, Ordering::SeqCst);
-                return Some(ExitCode::from(3));
-            }
-        }
-        drop(tx);
-        let mut waiting = std::collections::BTreeMap::new();
-        let mut due = 0;
-        for (i, found) in rx {
-            if i == usize::MAX {
-                if let Some(code) = each(usize::MAX, found) {
-                    stop.store(true, Ordering::SeqCst);
-                    return Some(code);
-                }
-                continue;
-            }
-            waiting.insert(i, found);
-            while let Some(found) = waiting.remove(&due) {
-                let at = due;
-                due += 1;
-                if let Some(code) = each(at, found) {
-                    stop.store(true, Ordering::SeqCst);
-                    return Some(code);
-                }
-            }
-        }
-        None
-    })
-}
-
 /// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
 /// them one after the other; what each finds is shown in the order of the files. The grammars are
 /// shared by all of them.
 fn semantic_on_threads(o: &Options, grammars: &Arc<Grammars>, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
-    on_threads(
+    cobaltite_cli::scan::on_threads(
         jobs,
         files.len(),
         || reading::Reading::shared(o, grammars.clone(), config.clone()).map_err(|reading::Failed(e, _)| e),

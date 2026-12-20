@@ -384,10 +384,10 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 Asked for on 2026-12-17. Done: `cobaltite run --coverage[=<file>]` and `COBALTITE_COVERAGE` count statements,
 procedures, branches, conditions and MC/DC (C0, C1, C2) in the interpreter; `cobaltite compile --coverage` counts
-C0 and C1 in compiled programs, written by the runtime when `COBALTITE_COVERAGE` is set; `cobaltite coverage merge`
+C0 and C1 in compiled programs, written by the runtime when `COBALTITE_COVERAGE` is set; translated Java is
+counted by JaCoCo, with an SMAP which maps its classes back to COBOL (`cobaltite java --classes`); `cobaltite coverage merge`
 and `coverage report` (text, LCOV, JaCoCo XML, Cobertura, HTML) add files up and report them
-([coverage.md](coverage.md)). Left: compiled programs for conditions (C2, MC/DC), Java, and the dump of a program
-which runs long.
+([coverage.md](coverage.md)). Left: compiled programs for conditions (C2, MC/DC), and the dump of a program which runs long.
 
 The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
 in crates/cobaltite-interp/tests/coverage.rs):
@@ -511,7 +511,8 @@ repository"). Done: the files on threads (`--jobs`) with one set of grammars sha
 to 8.8 s for 1,000 programs of 3,000 lines. Open:
 
 - The semantic model takes 0.15 s of the 0.56 s of a file of 3,000 lines (compatibility.md): what in it
-  costs so much was not measured; the checks themselves take almost nothing.
+  costs so much was not measured; the checks themselves take almost nothing. Of the parsing, the grammar
+  matching with the trees is 0.33 s and the source (preprocessing, COPY, tokens) 0.054 s.
 - Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.3 GB with 128 threads).
   Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.

@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 5 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 6 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -88,11 +88,11 @@
 | `lint.size.paragraph` | warning | 行数超过 `max-lines` 的段落 | 风格 |
 | `lint.sql.unchecked` | warning | 嵌入 SQL 没有生效的 `WHENEVER SQLERROR`（转到段落、执行段落或停止），之后的控制流在下一个 SQL 语句之前也没有检查 `SQLCODE` 或 `SQLSTATE` | 风格：错误没有被处理；WHENEVER 见 Pro*COBOL Programmer's Guide 10.2, 8-15 |
 | `lint.flow.go-to-out-of-range` | warning | 从活动的 `PERFORM` 范围内 `GO TO` 到范围外 | 风格：此时由哪个 `PERFORM` 返回因编译器和设置而异（HRCDRHCDIR6T，PERFORM-TYPE；docs/compatibility.md） |
+| `lint.copy.replacing-clash` | warning | `COPY ... REPLACING` 后与程序中其他名字相同的名字 | 风格：两个名字相同 |
 
 仍是候选：
 
 - `lint.sql.host-length`：宿主变量比其列短。需要带 `connect` 的 `[database]`。
-- `lint.copy.replacing-clash`：`COPY ... REPLACING` 后与其他名字相同的名字。
 
 ## 设置
 
@@ -156,10 +156,27 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 
 ## 实现位置
 
-- **crate：** `crates/cobaltite-lint`。每条规则一个模块，带 ID、默认值、依据和查找函数。它遍历 `cobaltite-semantics` 的模型：`Program`、其控制流和数据流，以及语法树。
+- **crate：** `crates/cobaltite-lint`。每组规则在 `src/rules/` 下有自己的文件（见[编写规则](#编写规则)），带 ID、默认值、依据和查找函数。它们遍历 `cobaltite-semantics` 的模型：`Program`、其控制流和数据流，以及语法树。
 - **设置：** `cobaltite-project` 的 `Config` 中的 `[lint]` 字段。
 - **命令：** `apps/cobaltite-cli` 中与 `check` 并列的 `lint`。
 - **以后：** 语言服务器显示结果，规则 ID 作为诊断的 code。
+
+## 编写规则
+
+每条规则放在 `crates/cobaltite-lint/src/rules/` 下所属组的文件里，一人一个文件：
+
+- `flow.rs`、`scope.rs`、`sql.rs`、`data.rs`、`size.rs`、`style.rs`、`copy.rs` 是各组的规则；`meta.rs` 放关于 linter 自身的规则的 ID；`mod.rs` 按顺序调用各组函数。新组是新文件，并在 `rules/mod.rs` 中加 `pub mod <组>;`。
+- `crates/cobaltite-lint/src/lib.rs` 中的 `RULES` 表和 `RuleOption` 是注册表。只有 linter 负责人改它和 `rules/mod.rs`：新规则在这里登记 ID、默认严重度、`what`、`basis` 和选项。
+- 规则返回 `(ID, node, text)`：node 是结果所在，其第一个 token 的行和列就是输出的位置。严重度、`off`、抑制注释和 `--rule` 由 `lib.rs` 的 `finding()` 统一处理，规则本身不看它们。基于模型的规则和 `check` 的 remark 一样，跳过有缺口的程序（`flow.complete`、`gaps`）。
+
+同一次提交里还要写：
+
+- **ID：** 在组文件中声明 `pub const X: &str = "lint.<组>.<名>";`（小写，名字中用 `-`，组就是文件名），并在 `rules/mod.rs` 中导出。ID 一经给出不改、不复用。
+- **依据：** 手册页（写明页 ID，如 `HRLHLHPDF…`、`HRCDRHCDIR…` 或 `GUID-…`）及其内容；标准（如 ANSI X3.23-1985 附录 C）；"实测"并写明方法；或"风格"并用几句话说明理由。不与厂商编译器比较（GnuCOBOL 任意 `-std` 都可以）。文档或规则中引用的手册页由 `cargo test -p cobaltite-rules --test manual_pages` 检查，需要测试中写出该页 ID。
+- **选项：** 有选项的规则在 `RULES` 中以 `RuleOption`（名字、说明、默认值、最小值）列出，用 `settings.int`/`settings.ints` 读取，测试覆盖默认值和被拒绝的情况。
+- **文档，同一次提交：** 在 `docs/lint.md`、`docs/zh/lint.md`、`docs/ja/lint.md` 的[规则](#规则)表中加一行：`| `ID` | 默认 | 内容 | 依据 |`。`the_docs_have_the_rules` 比对默认值与 `RULES`；`every_remark_has_a_rule` 检查 ID 的格式和唯一性。在[设置](#设置)中提到选项。
+- **测试：** `crates/cobaltite-lint/tests/<组>.rs`，用 `mod common; use common::*;`（`lint`、`lint_with`、`lint_options`、`lint_in` 返回行号、ID 和严重度）。测试要找到的、不应找到的，以及注释关闭规则；测试注释中写出依据。CLI 的端到端测试（`--project`、`--rule`、`--json`）放在新文件 `apps/cobaltite-cli/tests/lint_<组>.rs`：`--json` 的结果 `id` 是规则，`kind` 为 `"lint"`，位置与 `check --json` 相同。
+- **提交前：** 先合 `main`，少量多次；`cargo check --tests` 无警告；跑 `cobaltite-lint` 和 `cobaltite-cli` 的测试；报告 sha。
 
 ## 步骤
 
@@ -168,4 +185,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 已完成：`cobaltite.toml` 的 `[lint]`（`[[override]]` 中也可以），以及 `check` 和 `lint` 的 `--project`，按项目对每个文件的设置读取。
 4. 已完成：第一批规则，各带测试。
 5. 已完成：`lint` 的 JSON 输出，用 `check --json` 的文档，`"command": "lint"`（docs/json.md）。
-6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`。
+6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`。

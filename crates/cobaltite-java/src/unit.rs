@@ -98,6 +98,7 @@ pub(crate) fn driver(class: &str, program: &cobaltite_ir::Program, uses_files: b
     lines.push("    }".into());
     lines.push("}\n".into());
     crate::Class {
+        table: String::new(),
         name: DRIVER.into(),
         source: lines.join("\n"),
         notes: Vec::new(),
