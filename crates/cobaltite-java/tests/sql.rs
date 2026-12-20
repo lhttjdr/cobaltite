@@ -22,11 +22,17 @@ const NOT_YET: &[(&str, &str)] = &[
     ("var_and_arraylen_of_pro_cobol", "characters other than ASCII in data are refused in Java"),
     ("ansi_types_of_bytes", "characters other than ASCII in data are refused in Java"),
     ("warnings_of_pro_cobol", "national and DBCS characters are refused in Java"),
-    ("a_database_for_pro_cobol", "[database] of the description comes with JDBC"),
     ("text_known_in_part", "bytes of a parameter which the description does not have are not tracked through MOVEs in Java"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
-    ("blocks_of_pl_sql", "host tables set by a block of PL/SQL (`sets` of table elements, #37 unit 10) are not in the Java runtime yet"),
 ];
+
+/// Where Java says the same as the interpreter in its own words, with why: the test, the text of
+/// the interpreter and that of Java. Only for what each does without its own client of Oracle.
+const OTHER_WORDS: &[(&str, &str, &str)] = &[(
+    "a_database_for_pro_cobol",
+    "this was built without Oracle (the cargo feature \"oracle\")",
+    "the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path",
+)];
 
 /// Where the runtime is compiled.
 fn runtime() -> &'static Path {
@@ -35,7 +41,7 @@ fn runtime() -> &'static Path {
         let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("sql-runtime-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut files = Vec::new();
-        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION), ("HexFloat", cobaltite_java::FLOATS), ("Functions", cobaltite_java::FUNCTIONS)] {
+        for (name, source) in [("Cobol", cobaltite_java::RUNTIME), ("CobolSql", cobaltite_java::SQL), ("CobolDescription", cobaltite_java::DESCRIPTION), ("CobolDatabase", cobaltite_java::DATABASE), ("HexFloat", cobaltite_java::FLOATS), ("Functions", cobaltite_java::FUNCTIONS)] {
             files.push(format!("{name}.java"));
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
         }
@@ -89,7 +95,7 @@ fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&s
         std::fs::write(folder.join(file), &c.source).unwrap();
     }
     for (runtime_class, source) in cobaltite_java::runtime(&classes) {
-        if !["Cobol", "CobolSql", "CobolDescription", "HexFloat", "Functions"].contains(&runtime_class) {
+        if !["Cobol", "CobolSql", "CobolDescription", "CobolDatabase", "HexFloat", "Functions"].contains(&runtime_class) {
             std::fs::write(folder.join(format!("{runtime_class}.java")), source).unwrap();
         }
     }
@@ -122,7 +128,9 @@ fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&s
     if theirs_out != ours.0 {
         different.push(format!("it displays {:?}, but in Java {theirs_out:?}", ours.0));
     }
-    if theirs != ours.1 {
+    // The same refusal, of a client which each has its own (see [`OTHER_WORDS`]).
+    let expected = ours.1.clone().map_err(|e| OTHER_WORDS.iter().filter(|(n, _, _)| *n == name).fold(e, |e, (_, rust, java)| e.replace(rust, java)));
+    if theirs != expected {
         different.push(format!("it ends with {:?}, but in Java {theirs:?} ({errors})", ours.1));
     }
     if let Some(d) = &ours.2 {
@@ -142,7 +150,7 @@ fn ran(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&s
 #[test]
 fn not_yet_are_tests() {
     let cases = include_str!("../../cobaltite-interp/tests/sql/cases.rs");
-    for (name, _) in NOT_YET {
+    for name in NOT_YET.iter().map(|(n, _)| n).chain(OTHER_WORDS.iter().map(|(n, _, _)| n)) {
         assert!(cases.contains(&format!("fn {name}()")), "{name} is not a test of cases.rs");
     }
 }

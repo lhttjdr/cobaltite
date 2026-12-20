@@ -215,7 +215,7 @@ pub trait Database {
 /// `plsql = "interpreter"`, which without `connect` executes only the blocks.
 pub fn open(d: &crate::Database) -> Result<Box<dyn Database>, String> {
     let database = match &d.connect {
-        Some(connect) => Some(oracle(connect, d.version)?),
+        Some(connect) => Some(logged(oracle(connect, d.version)?)?),
         None => None,
     };
     match (d.plsql, database) {
@@ -228,6 +228,17 @@ pub fn open(d: &crate::Database) -> Result<Box<dyn Database>, String> {
     }
 }
 
+/// COBALTITE_DATABASE_LOG: a file into which what is asked of the database is written (see [`Logged`]).
+fn logged(inner: Box<dyn Database>) -> Result<Box<dyn Database>, String> {
+    match std::env::var_os("COBALTITE_DATABASE_LOG") {
+        Some(file) => {
+            let out = std::fs::OpenOptions::new().create(true).append(true).open(&file).map_err(|e| format!("the log of the database {}: {e}", file.to_string_lossy()))?;
+            Ok(Box::new(Logged { inner, out }))
+        }
+        None => Ok(inner),
+    }
+}
+
 #[cfg(feature = "oracle")]
 fn oracle(connect: &str, version: Option<u16>) -> Result<Box<dyn Database>, String> {
     Ok(Box::new(super::oracle::Oracle::new(connect.to_string(), version)))
@@ -236,6 +247,196 @@ fn oracle(connect: &str, version: Option<u16>) -> Result<Box<dyn Database>, Stri
 #[cfg(not(feature = "oracle"))]
 fn oracle(_: &str, _: Option<u16>) -> Result<Box<dyn Database>, String> {
     Err("not supported: the description of the input has connect of [database], but this was built without Oracle (the cargo feature \"oracle\")".into())
+}
+
+/// Each thing which is asked of `inner`, written as a line of JSON into the file of the
+/// environment variable COBALTITE_DATABASE_LOG, so that a test sees what is sent to the
+/// database: the Java runtime writes the same with the system property cobaltite.database.log
+/// (crates/cobaltite-java/src/CobolDatabase.java), and the two have to send the same.
+struct Logged {
+    inner: Box<dyn Database>,
+    out: std::fs::File,
+}
+
+/// A value of the log.
+enum Json<'a> {
+    Null,
+    Text(&'a str),
+    Bool(bool),
+    Number(u64),
+    List(Vec<Json<'a>>),
+}
+
+impl Json<'_> {
+    fn write(&self, out: &mut String) {
+        match self {
+            Json::Null => out.push_str("null"),
+            Json::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
+            Json::Number(n) => out.push_str(&n.to_string()),
+            Json::Text(t) => {
+                out.push('"');
+                for c in t.chars() {
+                    match c {
+                        '"' => out.push_str("\\\""),
+                        '\\' => out.push_str("\\\\"),
+                        '\n' => out.push_str("\\n"),
+                        '\r' => out.push_str("\\r"),
+                        '\t' => out.push_str("\\t"),
+                        '\u{8}' => out.push_str("\\b"),
+                        '\u{c}' => out.push_str("\\f"),
+                        c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+                        c => out.push(c),
+                    }
+                }
+                out.push('"');
+            }
+            Json::List(items) => {
+                out.push('[');
+                for (i, item) in items.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    item.write(out);
+                }
+                out.push(']');
+            }
+        }
+    }
+}
+
+fn text_or_null(v: Option<&str>) -> Json<'_> {
+    v.map_or(Json::Null, Json::Text)
+}
+
+/// The name of a `BindKind` in the log: Text, Number, Date or Boolean.
+fn kind_name(kind: BindKind) -> &'static str {
+    match kind {
+        BindKind::Text => "Text",
+        BindKind::Number => "Number",
+        BindKind::Date => "Date",
+        BindKind::Boolean => "Boolean",
+    }
+}
+
+fn binds_json(binds: &[Bind]) -> Json<'_> {
+    Json::List(binds.iter().map(|b| Json::List(vec![text_or_null(b.value.as_deref()), Json::Text(kind_name(b.kind))])).collect())
+}
+
+impl Logged {
+    fn log(&mut self, items: Vec<Json>) {
+        use std::io::Write;
+        let mut line = String::new();
+        Json::List(items).write(&mut line);
+        line.push('\n');
+        // The log is for tests: one which cannot be written shows in what they compare.
+        let _ = self.out.write_all(line.as_bytes());
+    }
+}
+
+impl Database for Logged {
+    fn at(&mut self, connection: &str) {
+        self.log(vec![Json::Text("at"), Json::Text(connection)]);
+        self.inner.at(connection)
+    }
+
+    fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
+        self.log(vec![Json::Text("connect"), Json::Text(user), text_or_null(using)]);
+        self.inner.connect(user, password, using)
+    }
+
+    fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64> {
+        self.log(vec![Json::Text("execute"), Json::Text(text), binds_json(binds)]);
+        self.inner.execute(text, binds)
+    }
+
+    fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
+        let all = binds
+            .iter()
+            .map(|b| match b {
+                Bound::One(b) => Json::List(vec![text_or_null(b.value.as_deref()), Json::Text(kind_name(b.kind))]),
+                Bound::Cursor(name) => Json::List(vec![Json::Text("cursor"), Json::Text(name)]),
+                Bound::Table { kind, elements } => {
+                    let kind = match kind {
+                        TableKind::Number => "Number",
+                        TableKind::Char => "Char",
+                        TableKind::Varchar2 => "Varchar2",
+                    };
+                    Json::List(vec![Json::Text(kind), Json::List(elements.iter().map(|e| text_or_null(e.as_deref())).collect())])
+                }
+            })
+            .collect();
+        self.log(vec![Json::Text("execute_block"), Json::Text(text), Json::List(all)]);
+        self.inner.execute_block(text, binds)
+    }
+
+    fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {
+        self.log(vec![Json::Text("execute_many"), Json::Text(text), Json::List(rows.iter().map(|r| binds_json(r)).collect())]);
+        self.inner.execute_many(text, rows)
+    }
+
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        self.log(vec![Json::Text("returning"), Json::Text(text), binds_json(binds), Json::List(into.iter().map(|&b| Json::Bool(b)).collect())]);
+        self.inner.returning(text, binds, into)
+    }
+
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
+        self.log(vec![Json::Text("open"), Json::Text(cursor), Json::Text(text), binds_json(binds), Json::Bool(scrollable)]);
+        self.inner.open(cursor, text, binds, scrollable, locators)
+    }
+
+    fn describe(&mut self, text: &str) -> Answered<Vec<Described>> {
+        self.log(vec![Json::Text("describe"), Json::Text(text)]);
+        self.inner.describe(text)
+    }
+
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<(u64, LobKind)>]) -> Answered<Option<(Vec<Cell>, u64)>> {
+        let to_text = match to {
+            Scroll::Absolute(n) => format!("Absolute {n}"),
+            Scroll::Relative(n) => format!("Relative {n}"),
+            other => format!("{other:?}"),
+        };
+        self.log(vec![Json::Text("scroll"), Json::Text(cursor), Json::Text(&to_text)]);
+        self.inner.scroll(cursor, to, into)
+    }
+
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<(u64, LobKind)>]) -> Answered<Vec<Vec<Cell>>> {
+        self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64)]);
+        self.inner.fetch(cursor, n, into)
+    }
+
+    fn close(&mut self, cursor: &str) -> Answered<()> {
+        self.log(vec![Json::Text("close"), Json::Text(cursor)]);
+        self.inner.close(cursor)
+    }
+
+    fn commit(&mut self) -> Answered<()> {
+        self.log(vec![Json::Text("commit")]);
+        self.inner.commit()
+    }
+
+    fn rollback(&mut self) -> Answered<()> {
+        self.log(vec![Json::Text("rollback")]);
+        self.inner.rollback()
+    }
+
+    // Statements of LOBs are refused in Java with a database (CobolSql.java), so the two
+    // logs are compared only before them: these go to the database without a line.
+    fn select_lobs(&mut self, text: &str, binds: &[Bind], into: &[Option<(u64, LobKind)>], most: usize) -> Answered<Vec<Vec<Cell>>> {
+        self.inner.select_lobs(text, binds, into, most)
+    }
+
+    fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
+        self.inner.lob(op)
+    }
+
+    fn disconnect(&mut self) -> Answered<()> {
+        self.log(vec![Json::Text("disconnect")]);
+        self.inner.disconnect()
+    }
+
+    fn last_rowid(&self) -> Option<String> {
+        self.inner.last_rowid()
+    }
 }
 
 /// The text of a statement for the database, from the text in the program: each host variable,
