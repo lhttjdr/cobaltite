@@ -2536,7 +2536,7 @@ impl Machine<'_> {
                     (n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), self.variable(p))
                 }
             };
-            let number = v.data_type.family() == Family::Number;
+            let kind = if v.data_type.family() == Family::Number { BindKind::Number } else { BindKind::Text };
             let value = match &v.value {
                 Value::Null => None,
                 Value::Number(n) => Some(n.client_text()),
@@ -2544,7 +2544,7 @@ impl Machine<'_> {
                 Value::Text(t) | Value::Char(t) => Some(t.clone()),
                 _ => return Err(not_yet("a value of this type in a statement of SQL")),
             };
-            binds.push((name, Bind { value, number }));
+            binds.push((name, Bind { value, kind }));
         }
         let call = SqlCall { text: &r.text, written: &r.written, binds: &binds, query: q.kind == SqlKind::Select };
         let done = match self.sql.execute(&call) {
@@ -2568,7 +2568,7 @@ impl Machine<'_> {
                 for (t, b) in q.targets.iter().zip(row) {
                     let v = match &b.value {
                         None => Value::Null,
-                        Some(x) if b.number => Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?),
+                        Some(x) if b.kind == BindKind::Number => Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?),
                         Some(x) => Value::text(x.clone()),
                     };
                     let p = self.place(t)?;
