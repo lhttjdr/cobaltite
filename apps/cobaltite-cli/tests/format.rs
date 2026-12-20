@@ -1,0 +1,472 @@
+//! `cobaltite format` (docs/formatter.md): what it refuses, and the checks every result has to
+//! pass, the same tree (but for layout) and the same result when formatted again.
+//!
+//! The cobol85 test suite (CCVS85, by NIST) is taken from the Java project, found via
+//! `KOOPA_JAVA` or as a `koopa` folder next to one of this crate's ancestors. By default every
+//! tenth file is formatted; `COBALTITE_GOLDEN=full` formats all.
+
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use cobaltite_cli::format::{difference, format_bytes, format_text, format_text_with, shape, Refusal, Style};
+use cobaltite_cobol::util::{char_width_in_columns, width_in_columns};
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+
+fn java_root() -> PathBuf {
+    if let Ok(base) = std::env::var("KOOPA_JAVA") {
+        return PathBuf::from(base);
+    }
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for dir in here.ancestors() {
+        let candidate = dir.join("koopa");
+        if candidate.join("testsuite").is_dir() && candidate.join("src").is_dir() {
+            return candidate;
+        }
+    }
+    panic!("cannot find the Java koopa project; set KOOPA_JAVA");
+}
+
+fn full() -> bool {
+    std::env::var("COBALTITE_GOLDEN").map(|v| v == "full").unwrap_or(false)
+}
+
+fn parser(config: ParserConfig) -> CobolParser {
+    CobolParser::with_grammars(config, Rc::new(cobaltite_grammars::build_grammars().0)).unwrap()
+}
+
+fn fixed() -> CobolParser {
+    parser(ParserConfig::default())
+}
+
+/// One fixed-format line: the text from column `col` on, and the identification area at column
+/// 73 if it is not empty.
+fn at(seq: usize, col: usize, text: &str, ident: &str) -> String {
+    let mut s = format!("{:06} ", seq);
+    while s.chars().count() < col - 1 {
+        s.push(' ');
+    }
+    s.push_str(text);
+    if !ident.is_empty() {
+        let w = width_in_columns(&s);
+        if w < 72 {
+            s.push_str(&" ".repeat((72 - w) as usize));
+        }
+        s.push_str(ident);
+    }
+    s.push_str("\r\n");
+    s
+}
+
+/// The characters of a line past column 72, where only the identification area is.
+fn beyond_72(line: &str) -> String {
+    let mut col = 0;
+    let mut out = String::new();
+    for c in line.chars() {
+        col += char_width_in_columns(c);
+        if col > 72 {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// A program in fixed format: the divisions in their columns and the procedure division given.
+fn program_with(env: &[(usize, &str)], proc: &[(usize, &str)]) -> String {
+    let mut lines: Vec<(char, usize, &str)> = vec![(' ', 8, "IDENTIFICATION DIVISION."), (' ', 8, "PROGRAM-ID. FMT.")];
+    for (col, text) in env {
+        lines.push((' ', *col, text));
+    }
+    lines.extend([
+        (' ', 8, "DATA DIVISION."),
+        (' ', 8, "WORKING-STORAGE SECTION."),
+        (' ', 8, "01 A PIC X(4)."),
+        (' ', 8, "01 B PIC X(4)."),
+        ('*', 8, "A COMMENT LINE"),
+        (' ', 8, "PROCEDURE DIVISION."),
+    ]);
+    for (col, text) in proc {
+        lines.push((' ', *col, text));
+    }
+    let mut out = String::new();
+    for (i, (ind, col, text)) in lines.into_iter().enumerate() {
+        let seq = (i + 1) * 100;
+        let mut s = format!("{:06}{}", seq, ind);
+        if ind == ' ' {
+            while s.chars().count() < col - 1 {
+                s.push(' ');
+            }
+        }
+        s.push_str(text);
+        let w = width_in_columns(&s);
+        if w < 72 {
+            s.push_str(&" ".repeat((72 - w) as usize));
+        }
+        s.push_str("FMT\r\n");
+        out.push_str(&s);
+    }
+    out
+}
+
+fn program(proc: &[(usize, &str)]) -> String {
+    program_with(&[], proc)
+}
+
+/// A file already laid out stays as it is.
+#[test]
+fn a_fixed_file_already_laid_out_stays_as_it_is() {
+    let parser = fixed();
+    let text = program(&[(12, "MOVE A TO B."), (12, "DISPLAY B."), (12, "STOP RUN.")]);
+    assert_eq!(format_text(&parser, None, &text).as_deref(), Ok(text.as_str()));
+    // A byte order mark, and Ctrl-Z at the end, stay where they are.
+    for (before, after) in [(&b"\xEF\xBB\xBF"[..], &b""[..]), (b"", b"\x1A"), (b"\xEF\xBB\xBF", b"\x1A\r\n\x1A")] {
+        let bytes = [before, text.as_bytes(), after].concat();
+        assert_eq!(format_bytes(&parser, None, &bytes, None, true), Ok(bytes.clone()));
+    }
+}
+
+/// A file of Shift_JIS is written back in Shift_JIS, its bytes as they were.
+#[test]
+fn shift_jis_stays_shift_jis() {
+    let parser = fixed();
+    let text = program(&[(12, "DISPLAY \"\u{3042}\u{3044}\"."), (12, "STOP RUN.")]);
+    let bytes = cobaltite_core::util::encode_with(&text, Some("Shift_JIS")).unwrap();
+    assert_ne!(bytes, text.as_bytes());
+    assert_eq!(format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true), Ok(bytes.clone()));
+    // Bytes which are no characters of the encoding cannot be written back as they were.
+    let mut broken = text.into_bytes();
+    let at = broken.iter().position(|&b| b == b'"').unwrap() + 1;
+    broken.insert(at, 0xFF);
+    assert!(matches!(format_bytes(&parser, None, &broken, None, true), Err(Refusal::NotEncoded(_))));
+}
+
+/// What cannot be parsed, and what the parser did not understand, is not formatted
+/// (docs/formatter.md, "Guarantees").
+#[test]
+fn what_is_not_understood_is_refused() {
+    let parser = fixed();
+    let broken = "000100 IDENTIFICATION DIVISION.\r\n000200 PROGRAM-ID FMT FMT FMT.\r\n000300 (((\r\n";
+    let refusal = format_text(&parser, None, broken).unwrap_err();
+    assert!(matches!(refusal, Refusal::NotParsed(_) | Refusal::NotUnderstood(_)), "{refusal}");
+    let unknown = program(&[(12, "FROBNICATE A WITH B."), (12, "STOP RUN.")]);
+    let refusal = format_text(&parser, None, &unknown).unwrap_err();
+    assert!(matches!(refusal, Refusal::NotParsed(ref why) if why.starts_with("9:")), "{refusal}");
+    // Skipped text, as in RL302M of the cobol85 suite.
+    let skipped = unknown_entry();
+    match format_text(&parser, None, &skipped) {
+        Err(Refusal::NotUnderstood(places)) => assert_eq!(places, ["6:12 \"FROBNICATE\""]),
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A program with an entry of the I-O-CONTROL paragraph which the parser does not know.
+fn unknown_entry() -> String {
+    program_with(
+        &[(8, "ENVIRONMENT DIVISION."), (8, "INPUT-OUTPUT SECTION."), (8, "I-O-CONTROL."), (12, "FROBNICATE.")],
+        &[(12, "STOP RUN.")],
+    )
+}
+
+/// The comparison of the trees finds a change of what the program says, but not one of layout.
+#[test]
+fn the_comparison_finds_changes() {
+    let parser = fixed();
+    let shape_of = |text: &str| shape(parser.parse_text(None, text).tree.as_ref().unwrap());
+    let one = shape_of(&program(&[(12, "MOVE A TO B."), (12, "STOP RUN.")]));
+    let layout = shape_of(&program(&[(12, "MOVE    A  TO B."), (12, "STOP RUN.")]));
+    assert_eq!(difference(&one, &layout), None);
+    let swapped = shape_of(&program(&[(12, "MOVE B TO A."), (12, "STOP RUN.")]));
+    let how = difference(&one, &swapped).unwrap();
+    assert!(how.contains("\"A\" became \"B\""), "{how}");
+    // A comment is part of it, so that none gets lost.
+    let commented = shape_of(&program_with(&[], &[(12, "MOVE A TO B."), (12, "STOP RUN.")]).replace("000900     MOVE", "000900*A COMMENT\r\n000900     MOVE"));
+    assert!(difference(&one, &commented).is_some());
+    // The sequence numbers are not: renumbering them is an option.
+    let renumbered = shape_of(&program(&[(12, "MOVE A TO B."), (12, "STOP RUN.")]).replace("000900", "123456"));
+    assert_eq!(difference(&one, &renumbered), None);
+}
+
+/// Areas A and B, single spaces, no spaces before periods and the punctuation, the sequence
+/// and identification areas kept, and comment and debugging lines as they were.
+#[test]
+fn fixed_format_lays_out_the_areas() {
+    let parser = fixed();
+    let ident = |body: &str, id: &str| {
+        let mut s = body.to_string();
+        let w = s.chars().count();
+        if w < 72 {
+            s.push_str(&" ".repeat(72 - w));
+        }
+        s.push_str(id);
+        s.push_str("\r\n");
+        s
+    };
+    let input = [
+        "000100  IDENTIFICATION   DIVISION .\r\n".to_string(),
+        ident("000200   PROGRAM-ID.   FMT .", "ID1"),
+        at(300, 8, "AUTHOR.   Someone  .", ""),
+        at(400, 8, "DATA   DIVISION .", ""),
+        at(500, 8, "WORKING-STORAGE   SECTION.", ""),
+        ident("000600     01    A    PIC  X(4)  .", "ID2"),
+        "000700                    05   B   PIC   X(2) .\r\n".to_string(),
+        "000800*  a comment line,  as it was\r\n".to_string(),
+        "000900/PAGE\r\n".to_string(),
+        "001000D     DISPLAY   A.\r\n".to_string(),
+        at(1100, 8, "PROCEDURE   DIVISION .", ""),
+        "001200     MOVE   A    TO    B .\r\n".to_string(),
+        "001250     DISPLAY  A  *>  keep   this\r\n".to_string(),
+        at(1300, 12, "STOP   RUN .", ""),
+        "001400     END PROGRAM FMT .\r\n".to_string(),
+    ]
+    .concat();
+    let got = format_text(&parser, None, &input).unwrap();
+    let expected = [
+        "000100 IDENTIFICATION DIVISION.\r\n".to_string(),
+        ident("000200 PROGRAM-ID. FMT.", "ID1"),
+        at(300, 8, "AUTHOR. Someone.", ""),
+        at(400, 8, "DATA DIVISION.", ""),
+        at(500, 8, "WORKING-STORAGE SECTION.", ""),
+        ident("000600 01 A PIC X(4).", "ID2"),
+        at(700, 12, "05 B PIC X(2).", ""),
+        "000800*  a comment line,  as it was\r\n".to_string(),
+        "000900/PAGE\r\n".to_string(),
+        "001000D     DISPLAY   A.\r\n".to_string(),
+        at(1100, 8, "PROCEDURE DIVISION.", ""),
+        at(1200, 12, "MOVE A TO B.", ""),
+        at(1250, 12, "DISPLAY A *>  keep   this", ""),
+        at(1300, 12, "STOP RUN.", ""),
+        at(1400, 8, "END PROGRAM FMT.", ""),
+    ]
+    .concat();
+    assert_eq!(got, expected);
+}
+
+/// Long lines are broken between tokens at column 72; the new line starts in area B with a blank
+/// sequence area.
+#[test]
+fn long_lines_are_broken_between_tokens() {
+    let parser = fixed();
+    // In area A of the source (column 8) the statement ends at column 72; in area B, where it
+    // belongs, it would end at 76.
+    let line = format!("DISPLAY \"{}\" \"{}\".", "A".repeat(39), "B".repeat(12));
+    let input = program(&[(8, &line), (12, "STOP RUN.")]);
+    let got = format_text(&parser, None, &input).unwrap();
+    // DISPLAY is columns 12 to 18; the first literal of 42 columns ends at 61; the second, with
+    // its period, would end at 76, so it starts the next line in area B.
+    let expected = [
+        program(&[]),
+        at(900, 12, &format!("DISPLAY \"{}\"", "A".repeat(39)), "FMT"),
+        format!("{}\"{}\".\r\n", " ".repeat(11), "B".repeat(12)),
+        at(1000, 12, "STOP RUN.", "FMT"),
+    ]
+    .concat();
+    assert_eq!(got, expected);
+    for l in got.lines() {
+        assert!(matches!(beyond_72(l).as_str(), "" | "FMT"), "past column 72: {l:?}");
+    }
+    // Formatting the result again gives it again.
+    assert_eq!(format_text(&parser, None, &got).as_deref(), Ok(got.as_str()));
+}
+
+/// A literal which does not fit on a line, even in area B, leaves its line as it was.
+#[test]
+fn a_literal_which_does_not_fit_stays_as_it_was() {
+    let parser = fixed();
+    let literal = format!("\"{}\".", "X".repeat(60));
+    // On its own line starting in area A (column 8): 8 + 62 - 1 = 69, which fits there, but in
+    // area B it would end at column 73.
+    let input = [at(900, 12, "DISPLAY", ""), format!("{:06} {}\r\n", 1000, literal), at(1100, 12, "STOP RUN.", "")].concat();
+    let got = format_text(&parser, None, &input).unwrap();
+    assert_eq!(got, input);
+}
+
+/// `--renumber`: the lines which have numbers are numbered again, the others stay without;
+/// a line broken in two gets two numbers.
+#[test]
+fn renumber() {
+    let parser = fixed();
+    let line = format!("DISPLAY \"{}\" \"{}\".", "A".repeat(39), "B".repeat(12));
+    let input = program(&[(8, &line), (12, "STOP RUN.")]);
+    let stop = at(1000, 12, "STOP RUN.", "FMT");
+    let input = input.replacen(&stop, &format!("           MOVE A TO B.\r\n{stop}"), 1);
+    let style = Style { renumber: Some(10) };
+    let got = format_text_with(&parser, None, &input, &style).unwrap();
+    let lines: Vec<&str> = got.lines().collect();
+    let mut expected = 10;
+    for l in &lines {
+        if l.starts_with("           MOVE A TO B.") {
+            continue;
+        }
+        assert_eq!(&l[..6], &format!("{:06}", expected), "{l:?}");
+        expected += 10;
+    }
+    assert_eq!(expected, 120, "the wrapped line and the numbered lines: {got}");
+    // Without `--renumber` the numbers are kept.
+    let kept = format_text(&parser, None, &input).unwrap();
+    assert!(kept.contains("000900") && kept.contains("001000"), "{kept}");
+    // A step which passes 999999 is refused.
+    let refusal = format_text_with(&parser, None, &input, &Style { renumber: Some(999_999) }).unwrap_err();
+    assert!(matches!(refusal, Refusal::Renumber(_)), "{refusal}");
+}
+
+/// Columns are counted as the compiler counts them: a double-byte character takes two.
+#[test]
+fn double_byte_characters_take_two_columns() {
+    let parser = fixed();
+    let wide = "あ".repeat(25);
+    let line = format!("DISPLAY \"{wide}\" \"x\".");
+    let input = program(&[(8, &line), (12, "STOP RUN.")]);
+    let got = format_text(&parser, None, &input).unwrap();
+    // DISPLAY is columns 12 to 18; the literal of 27 characters is 52 columns, to 71; "x". does
+    // not fit after it and starts the next line in area B.
+    let expected = [
+        program(&[]),
+        at(900, 12, &format!("DISPLAY \"{wide}\""), "FMT"),
+        format!("{}\"x\".\r\n", " ".repeat(11)),
+        at(1000, 12, "STOP RUN.", "FMT"),
+    ]
+    .concat();
+    assert_eq!(got, expected);
+    for l in got.lines() {
+        assert!(matches!(beyond_72(l).as_str(), "" | "FMT"), "past column 72: {l:?}");
+    }
+    // In Shift_JIS the bytes are those of the encoding, and the columns are the same.
+    let bytes = cobaltite_core::util::encode_with(&input, Some("Shift_JIS")).unwrap();
+    let out = format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true).unwrap();
+    let want = cobaltite_core::util::encode_with(&expected, Some("Shift_JIS")).unwrap();
+    assert_eq!(out, want);
+}
+
+/// VARIABLE format has no right margin: a line is not broken, however long.
+#[test]
+fn variable_format_has_no_right_margin() {
+    let parser = parser(ParserConfig { format: SourceFormat::VARIABLE, ..ParserConfig::default() });
+    let long = format!("DISPLAY \"{}\" \"{}\".", "A".repeat(39), "B".repeat(12));
+    let text = [
+        "       IDENTIFICATION DIVISION.\r\n",
+        "       PROGRAM-ID. FMT.\r\n",
+        "       PROCEDURE DIVISION.\r\n",
+        &format!("           {long}\r\n"),
+        "           STOP RUN.\r\n",
+    ]
+    .concat();
+    assert!(width_in_columns(text.lines().nth(3).unwrap()) > 72);
+    assert_eq!(format_text(&parser, None, &text).as_deref(), Ok(text.as_str()));
+}
+
+/// Lines whose layout is not ours are kept as they were: EXEC blocks, pseudo-text and compiler
+/// directives.
+#[test]
+fn kept_lines() {
+    let parser = fixed();
+    let input = [
+        at(100, 8, "IDENTIFICATION DIVISION.", "FMT"),
+        at(200, 8, "PROGRAM-ID. FMT.", "FMT"),
+        at(300, 8, "DATA DIVISION.", "FMT"),
+        at(400, 8, "WORKING-STORAGE SECTION.", "FMT"),
+        at(500, 8, "01 A PIC X(6).", "FMT"),
+        at(600, 8, "PROCEDURE DIVISION.", "FMT"),
+        "000700           EXEC   SQL   SELECT 1 INTO :A FROM DUAL   END-EXEC.\r\n".to_string(),
+        "000800           COPY   MYCOPY   REPLACING  ==A  B==  BY  ==C==.\r\n".to_string(),
+        "000900           REPLACE  ==X  Y==  BY  ==Z==.\r\n".to_string(),
+        at(1000, 8, ">>SOURCE FORMAT IS FIXED", "FMT"),
+        at(1100, 12, "STOP RUN.", "FMT"),
+    ]
+    .concat();
+    let got = format_text(&parser, None, &input).unwrap();
+    assert_eq!(got, input);
+}
+
+/// Every program of the suite is formatted, or refused because it cannot be parsed or was not
+/// understood; a result is the same tree, and formatting it again gives it again.
+#[test]
+fn cobol85() {
+    let folder = java_root().join("testsuite/cobol85");
+    let mut files: Vec<PathBuf> =
+        std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.is_file() && is_source(p)).collect();
+    files.sort();
+    if !full() {
+        files = files.into_iter().step_by(10).collect();
+    }
+    let parser = parser(ParserConfig { format: SourceFormat::FIXED, ..ParserConfig::default() });
+    let (mut formatted, mut changed, mut refused, mut failures) = (0, 0, Vec::new(), Vec::new());
+    for file in &files {
+        let bytes = std::fs::read(file).unwrap();
+        match format_bytes(&parser, Some(file), &bytes, None, true) {
+            Ok(out) => {
+                formatted += 1;
+                if out != bytes {
+                    changed += 1;
+                }
+                match format_bytes(&parser, Some(file), &out, None, true) {
+                    Ok(again) if again == out => {}
+                    Ok(_) => failures.push(format!("{}: not idempotent", file.display())),
+                    Err(e) => failures.push(format!("{}: the result is refused: {e}", file.display())),
+                }
+            }
+            Err(e @ (Refusal::NotParsed(_) | Refusal::NotUnderstood(_))) => {
+                refused.push(format!("{}: {e}", file.display()))
+            }
+            Err(e) => failures.push(format!("{}: {e}", file.display())),
+        }
+    }
+    eprintln!("{} files: {} formatted ({} changed), {} refused", files.len(), formatted, changed, refused.len());
+    for r in &refused {
+        eprintln!("  {r}");
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    assert!(formatted * 10 >= files.len() * 9, "too many refused: {}", refused.len());
+    assert!(changed > 0, "no file was changed: the layout did nothing");
+}
+
+/// The command itself: --check changes nothing, and fails for a file which would change;
+/// a file which is refused is left as it is; --renumber numbers the lines again.
+#[test]
+fn the_command() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-format-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let good = dir.join("GOOD.cbl");
+    let messy = dir.join("MESSY.cbl");
+    let bad = dir.join("BAD.cbl");
+    let text = program(&[(12, "MOVE A TO B."), (12, "STOP RUN.")]);
+    let old = at(900, 12, "MOVE A TO B.", "FMT");
+    let messy_line = at(900, 20, "MOVE    A   TO   B  .", "FMT");
+    let messy_text = text.replace(&old, &messy_line);
+    assert_ne!(messy_text, text);
+    let unknown = unknown_entry();
+    std::fs::write(&good, &text).unwrap();
+    std::fs::write(&messy, &messy_text).unwrap();
+    std::fs::write(&bad, &unknown).unwrap();
+    let run = |args: &[&str]| std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).output().unwrap();
+    let out = run(&["format", "--check", good.to_str().unwrap()]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(out.stdout.is_empty());
+    // --check lists the file which would change, changes nothing, and fails.
+    let out = run(&["format", "--check", messy.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), messy.to_str().unwrap());
+    assert_eq!(std::fs::read_to_string(&messy).unwrap(), messy_text);
+    // A refused file is left as it is.
+    let out = run(&["format", messy.to_str().unwrap(), bad.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1));
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert!(err.contains("BAD.cbl: not formatted") && err.contains("FROBNICATE"), "{err}");
+    assert_eq!(std::fs::read_to_string(&messy).unwrap(), text);
+    assert_eq!(std::fs::read_to_string(&bad).unwrap(), unknown);
+    // Numbered again: 000010, 000020, ...
+    let out = run(&["format", "--renumber", good.to_str().unwrap()]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let renumbered = std::fs::read_to_string(&good).unwrap();
+    assert!(renumbered.starts_with("000010 IDENTIFICATION DIVISION."), "{renumbered}");
+    assert!(renumbered.contains("\r\n000090     MOVE A TO B."), "{renumbered}");
+    // A step which is not a valid number is an error of the command line.
+    let out = run(&["format", "--renumber=0", good.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(2));
+    let out = run(&["format", "--preprocess", good.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(2));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The programs and copybooks of the suite, not its data and its README.
+fn is_source(path: &Path) -> bool {
+    path.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e.to_ascii_uppercase().as_str(), "CBL" | "CPY"))
+}

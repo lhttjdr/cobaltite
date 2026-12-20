@@ -188,6 +188,7 @@ sqlstate = "40001"
 
 - `sqlstate`：なければ、0 に対しては `00000`、「見つからない」に対しては `02000` です。それ以外の `SQLCODE` では、これがなく、かついずれかのプログラムが `SQLSTATE` を使う場合はエラーになります。
 - `row-count`：`SQLERRD(3)` 用です。`INSERT`、`UPDATE`、`DELETE`、`MERGE` の後について、同じ規則に従います。
+- `rowid`：Pro*COBOL で、その文が最後に挿入、更新、選択した行の ROWID です。`CALL "SQLROWIDGET"` がこれを返します（G 10.2, 4-27）。
 - `message`：`SQLERRM` 用です。なければ空です。
 
 エントリは、文が使うホスト変数の特定の値に対するものにでき、`OPEN` ではカーソルの問い合わせのホスト変数の値に対するものにもできます。同じテキストを持つほかのエントリは、ほかの値に対するものです：
@@ -296,6 +297,13 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 - `CALL "SQLGLM"` は最後の `message` を持つ回答のメッセージ全文を返します（`SQLERRMC` は先頭 70 バイト、`SQLERRML` はその長さ）。MAX-SIZE で切り詰め、最大 512 バイトで、MSG-TEXT に空白詰めし、長さを MSG-LENGTH に入れます。8.0.5 から 26 の Programmer's Guide は SQLERRMC 以外のメッセージの形式を述べていません。メッセージは記述の `message` です。
 - `CALL "SQLGLS"` は最近解析した SQL 文のテキスト（PREPARE の後の準備済みの文、または EXECUTE IMMEDIATE と EXECUTE の動的文）を SQLSTM に空白詰めし、長さを STMLEN（文がないか引数が無効なら 0）、SQL 機能コードを SQLFC（Table 8-8。CONNECT、COMMIT、FETCH、ROLLBACK、RELEASE は 0）に入れます。
 
+`CALL "SQLROWIDGET" USING context rowid` は、その実行時コンテキストで最後に挿入、更新、選択された行の ROWID を汎用 ROWID `rowid` に入れます（G 10.2, 4-27）。インタープリタ、コンパイル済みプログラム、Java のいずれでも動きます：
+
+- ROWID はその文の回答の `rowid` から、`[database]` があればデータベースから得ます。Oracle Database Free 23 は `INSERT`、`UPDATE`、`DELETE` の後には（最後の行の）ROWID を返しますが、問い合わせ（`FOR UPDATE` でも）と PL/SQL のブロックの後には返さないので、`[database]` があるときそれらの後の呼び出しは拒否します。テスト：crates/cobaltite-interp/tests/sql/cases.rs の `sqlrowidget_of_pro_cobol`、apps/cobaltite-cli/tests/compile/sql-oracle-rowid、tests/oracle/rowidget。
+- 引数は両方とも割り当て済みでなければなりません：コンテキストは `CONTEXT ALLOCATE` で、ROWID は `ALLOCATE` で割り当てます。そうでなければ拒否します。マニュアルは割り当てが必要だと述べますが、そうでない場合どうなるかは述べていません（4-27）。
+- 拒否：行が見つからなかった文やエラーで終わった文の後の呼び出し、回答に `rowid` がない文やデータベースが ROWID を返さなかった文の後の呼び出し、そのコンテキストにまだそのような文がないときの呼び出し。マニュアルはこのとき SQLROWIDGET が何を返すかを述べていません。
+- 未対応：既定のコンテキストを表す `NULL`。`CALL` の引数としての `NULL` がまだ未対応だからです（docs/todo.md を参照）。
+
 `message` がないとき、「no data found」で終わる文（SQLCODE +1403、MODE=ANSI では +100）は SQLERRMC に `ORA-01403: no data found` を、SQLERRML にその長さを得ます。回答でも `[database]` でも同じです：
 
 - SQLERRMC は「the message text for the error code stored in SQLCODE」を持つからです（Programmer's Guide 12.2、8-9、8-13。8.0.5 と 26 も同じ）。
@@ -312,6 +320,8 @@ Pro*COBOL は `VARCHAR=YES` のときだけ、レベル 49 の二つの項目か
 `ALLOCATE :v` と `FREE :v` は `SQL-CURSOR`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB`、`SQL-BFILE` のホスト変数を、`CONTEXT ALLOCATE :c` と `CONTEXT FREE :c` は `SQL-CONTEXT` のホスト変数を取ります（E-7、E-14、E-15、E-37、13-6）。それ以外の変数は拒否します。どれもデータベースには問い合わせません：`ALLOCATE` は 0 でない新しいハンドルを変数に入れ、`FREE` はそれを返します。`CONTEXT FREE` は変数に NULL ポインタ（0）を入れます（E-15）が、`FREE` は入れません。マニュアルがそう述べていないからです。割り当てられていない、またはすでに解放されたハンドルの `FREE` は実行を止めます。マニュアルは割り当て済みでなければならないとしか述べていないからです（E-15、E-37）。ロケータの表の `ALLOCATE` と `FREE` は、`FOR :n` が示す数の要素に、`FOR` がなければすべての要素に働きます（13-6）。
 
 `CONTEXT USE :c` と `CONTEXT USE DEFAULT` は、`WHENEVER` と同じく、ソースでその後にある実行文に効きます（12-6、E-15）。実行時コンテキストはそれぞれ自分の接続を持つので（12-7 の例 1）、ここでもそれぞれが自分の準備された文、開いたカーソル、記述子を持ちます：あるコンテキストで開いたカーソルは、別のコンテキストでは開いていません。割り当てられていないコンテキストの `CONTEXT USE :c` の後の文は実行を止めます（12-6、E-15）。
+
+それ以外の SQL 文にある `SQL-CONTEXT` のホスト変数は拒否します：実行時コンテキストには外部データ型がなく（4-12 の Table 4-6）、マニュアルはそれを `CONTEXT ALLOCATE`、`USE`、`FREE` と `CALL "SQLROWIDGET"` でしか使いません（12-6、4-27、E-14、E-15）。テスト：crates/cobaltite-interp/tests/sql/cases.rs の `handles_of_pro_cobol`。
 
 `ENABLE THREADS` にはプリコンパイラ・オプション THREADS=YES が必要で、ないときは拒否します（E-27）。これはほかのすべての実行文より前に一度だけ実行しなければなりません（12-6、E-27）。二度目、またはほかの文の後のものは実行を止めます。マニュアルがどのエラーかを述べていないからです。THREADS=YES のとき、`ENABLE THREADS`、`CONTEXT ALLOCATE`、`CONTEXT FREE` 以外の実行文は、`DEFAULT` でないコンテキストの `CONTEXT USE` の後になければならず、そうでなければプリコンパイラと同じく拒否します（12-5、14-29）。スレッドそのものはここでは開始しません：開始するのは COBOL で、SQL ではありません。
 
@@ -751,13 +761,27 @@ UNSAFE_NULL=NO（デフォルト）のとき、標識変数のない NULL は文
 
 ### Pro\*COBOL のデータベース
 
-`[database]` があれば、Pro\*COBOL（`--sql oracle`）の文は Oracle Database が実行します。ファイルには `[[sql]]` も `other-sql` も書けません。
+`[database]` は、Pro\*COBOL（`--sql oracle`）の文をどの Oracle Database に渡すか、PL/SQL のブロックを何が実行するかを指定します：
 
 ```toml
 [database]
-kind = "oracle"                       # この種類だけ
-default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
+kind = "oracle:23"                    # "oracle"、またはサーバーのメジャー・バージョン付き
+connect = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
+plsql = "database"                    # "database"、"interpreter" または "mock"
 ```
+
+- `kind` は `"oracle"`、または `"oracle:"` とメジャー・バージョンで、たとえば `"oracle:23"` です。Oracle AI Database 26ai はリリース 23.26 で、メジャー・バージョンは 23 です。
+  - バージョンがあれば、`CONNECT` がサーバーのメジャー・バージョンを確かめ、違えば両方のバージョンをメッセージに示して拒否します。
+- `connect` があれば、文はデータベースが実行します。
+  - プログラムの `CONNECT ... USING` が `connect` より優先します。
+  - 旧名 `default` はエラーで、`connect` を使うようメッセージが示します。
+- `connect` がなければ、ファイルの答え（`[[sql]]`、`other-sql`）がデータベースの代わりになり、答えのない文は拒否します。
+- `plsql` は PL/SQL のブロックを何が実行するかを指定します：
+  - `"database"`、`connect` があるときの既定値：データベース。`connect` がなければ拒否します。
+  - `"interpreter"`：Cobaltite 自身のインタープリター。[PL/SQL インタープリター](#plsql-インタープリター)を参照。
+  - `"mock"`、`connect` がないときの既定値：ファイルの答え。
+- `connect` があるとき、ファイルに `[[sql]]` と `other-sql` は書けません。ただし `plsql = "mock"` では書けて、ブロックに答えます。
+- テスト：`a_description_with_a_database`（crates/cobaltite-description）、`a_database_for_pro_cobol`（crates/cobaltite-interp/tests/sql）、Oracle Database Free で実行する `the_version_of_kind_is_that_of_the_server`。
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`、または `user/password` を持つ `CONNECT :USR-PWD` は、プログラムが書いたとおりに接続します。データベースは各文のテキストを受け取り、ホスト変数はバインド変数になります。数値項目は `NUMBER`、それ以外はテキストで、標識が負なら NULL です。データベースが返したものは、答えと同じようにホスト変数、SQLCA、`SQLSTATE` に入ります。エラー `ORA-n` は `SQLCODE` `-n` になり、そのメッセージを持ち、`SQLSTATE` は Programmer's Guide の表 8-4 によります。
 
@@ -810,8 +834,10 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - 文が送る `VAR` のホスト変数はそのテキストか数値です。
   - `NUMBER` と `VARNUM` は、そのバイトが表す数を送ります（4-7、4-8、4-38 の Table 4-13）。
   - `RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` は、そのバイトの 16 進文字を送ります。データベースは RAW が要るところではそれを同じ RAW にし、文字が要るところでは RAW はその同じ文字です（SQL Language Reference 23、「Implicit Data Conversion」）。Oracle Free は `RAW`、`LONG RAW`、`VARCHAR2` の列と、`RAW` の列との `WHERE` でこのとおりになりました。
-  - 拒否するもの：まだバイトを送らない `ROWID`、`DATE`、`BOOLEAN`。また PL/SQL ブロックの raw 系は、文字が返ってくるため拒否します。
-  - テスト：tests/oracle/varsend と oracle-refused/var-date。
+  - `ROWID` は、文がそこに入れた ROWID のテキストを、埋めた空白なしで送ります。マニュアルはそのバイトについて何も述べず（「you can assume nothing about its contents」、4-7）、データベースは ROWID をテキストで返します（4-14 の Table 4-7、注 6）。Oracle Free は `WHERE ROWID =` でそれを受け付けました。
+  - `DATE` はその 7 バイト（4-4）からデータベースの DATE として送ります。`BOOLEAN` は BOOLEAN として送り、"TRUE"、"true" と 0 以外の整数は TRUE、"FALSE"、"false" と 0 は FALSE です（Programmer's Guide 23、4.1.2.24）。PL/SQL ブロックも同じ型で返します。Oracle Free は `INSERT` と `WHERE` でそれらを受け付け、1 を足した DATE と BOOLEAN の `NOT` を返しました。そのあと BOOLEAN の `PIC X(5)` は `FALSE` です。
+  - 拒否するもの：PL/SQL ブロックの raw 系（文字が返ってくるため）、そしてブロックの `DATE` か `BOOLEAN` のホスト表（文字の PL/SQL 表にバインドされてしまうため）。
+  - テスト：tests/oracle/varsend、varrowid、vardate（PL/SQL のインタプリタでも）。crates/cobaltite-interp/tests/sql/cases.rs の `var_rowid_of_pro_cobol`。
 - ホスト表への `FETCH` は、表の要素数か `ARRAYLEN` が示す数の行を得ます。行が少ない最後のバッチは NOT FOUND で終わり、`SQLERRD(3)` はそれまでのすべての行を数えます（G 7-4 から 7-7）。テスト：tests/oracle/fetchvar。
 - ホスト表を使う `INSERT`、`UPDATE`、`DELETE`、`MERGE`（動的 SQL の `USING` のホスト表も）は、すべての要素か `FOR :n` が示す要素について 1 回だけ実行します（G 7-9 から 7-12）。
   - `SQLERRD(3)` は全要素で処理した行数の合計です。エラーはその行で止まり、そのとき `SQLERRD(3)` はその前までの行数です（7-6）。2 行目でキーが重複すると、Oracle Free は 1 を返しました。
@@ -820,13 +846,20 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - ホスト表への `SELECT INTO` は、最も小さい表の要素数だけ行を得ます（7-5、7-7）。
   - 行がなければ、ホスト表がないときと同じく NOT FOUND です。それより多い行は SQL-02112、`SELECT_ERROR=NO` なら先頭の行です（7-5、14-40）。
   - 表の要素数より少ないが 0 でない行は、データベースでは拒否します。そのとき Pro\*COBOL が何を返すかをどのマニュアルも述べていないためです。応答では `sqlcode` が要ります。`FETCH` ならそのとき NOT FOUND です（7-6）。調べたが記述がなかったもの：Pro\*COBOL Programmer's Guide 8.1.5 から 26 の「Selecting into Tables」（10.2、7-5）、Pro\*C/C++ Programmer's Guide 19c の 8.4、OCI Programmer's Guide 19c の `OCIStmtExecute`。
-  - SQL-02112 の後の `SQLERRD(3)` はテストしていません。応答でもデータベースでも設定されず、7-6 はある行でのエラーしか述べていないためです。
+  - SQL-02112 の後の `SQLERRD(3)` は不明です。プログラムがそれを読むと、理由とともに実行が終わります。応答でもデータベースでも同じです。マニュアルはエラーの後は「undefined」とし、例外は「during a table operation」のエラーで、そのときはエラーの行より前に処理した行数です。しかし SQL-02112 がそのようなエラーか、どの行でかは述べていません。調べたもの：Pro\*COBOL Programmer's Guide 8.0.5、10.2、23（7-5 から 7-7、8-9、SELECT_ERROR 14-27）、Programmer's Guide to the Oracle Precompilers 1.8（8 章、9 章）、Error Messages 8.0.5 と 19 の SQL-02112（ORA-02112）。テスト：`more_precompiler_options`。表がないときは、ほかのエラーの後と同じく前の文の値のままです。
 - テスト：tests/oracle/tables と oracle-refused/select-fewer。
 - PL/SQL ブロックの中のホスト表は、ブロックが呼ぶプロシージャの PL/SQL 表（`INDEX BY BINARY_INTEGER`）に IN、IN OUT、OUT としてバインドされ、ブロックは 1 回実行されます（6-10 から 6-12）。
   - すべての要素、または `ARRAYLEN` が示す数の要素が渡されます（6-12）。
   - ブロックの後、ホスト表は PL/SQL 表にある数の要素を受け取り、その後の要素は値を保ちます。Oracle Free は Sample Program 9（6-18 から 6-21）でそうしました。1 行の最後のバッチは前のバッチの 2 行を残しました。
   - 数値のホスト表は NUMBER の表です。`PIC X` のものは CHARF で、「can only be mapped to PL/SQL tables of type CHAR」、`PICX=VARCHAR2` なら VARCHAR2 です（6-11、Table 6-1）。既定のまま VARCHAR2 の表に渡すと、Oracle Free は ORA-06550 と PLS-00418「array bind type must match PL/SQL table row type」を返します。
-  - 動的 SQL は `ARRAYLEN ... EXECUTE` があるときにこのようにバインドします（6-13）。ないときはブロックが「will be executed multiple times」、要素ごとに実行されます。これはまだ実装しておらず、拒否します。
+  - 動的 SQL は `ARRAYLEN ... EXECUTE` があるときにこのようにバインドします（6-13）。
+  - ないときはブロックが「will be executed multiple times」、要素ごとに一回実行されます（6-13）。
+    - 実行回数は最も小さい表の要素数、または `ARRAYLEN` の指定する数です。各回はそれぞれの要素を取ります。
+    - 各回が返す値はその回の要素に入ります。
+    - エラーはその回で止めます。それまでの回の要素は返された値を保ちます。「processing stops at the row that caused the error」（7-6）だからです。Oracle Free は二回目に ORA-00001 を返し、一回目の行は挿入されていました。
+    - 表と並ぶスカラーは拒否します。「simple host variables are treated as host tables of dimension one」（7-10）だからです。
+    - ほかのブロックと同じく `SQLERRD(3)` は設定しません。
+    - テスト：tests/oracle/dynblock（6-13 の例）。
   - テスト：tests/oracle/calldemo（Sample Program 9 の指示どおり `PICX=VARCHAR2`）と calldemo-charf。
 - カーソル変数（`SQL-CURSOR`）は、データベースがあるときも応答のときと同じように動きます：PL/SQL ブロックか、それが呼ぶプロシージャが開き、`FETCH` と `CLOSE` が使います（6-23 から 6-25）。
   - ブロックはそれを REF CURSOR としてバインドします。ブロックの後、それはデータベースのカーソルで、`FETCH` のたびにそこから自分の行を取ります。プログラムのカーソルと同じです。
@@ -860,13 +893,33 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
   - テスト：tests/oracle-refused/describe-rowid と typecode-ansi。
 - コンパイルしたプログラムは、`SET DESCRIPTOR` が与えた項目（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）をそのアドレスで保ち、後の文で使います（10-4、10-5）。テスト：tests/compile/sql-ansi-descriptors-ibm。
 
-まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表と `ARRAYLEN ... EXECUTE` のない動的 SQL のブロックのホスト表、そして LOB と実行時コンテキストのハンドル。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表、そして `SELECT INTO` や `FETCH` 以外で取得する LOB のロケータ（下記）。Java はまだデータベースで SQL を実行しません。
 
-プログラマーズ・ガイド（12.1 と 12.2）のサンプル・プログラムを、`run` で Oracle Database Free に対して実行しました。SCOTT/TIGER でログオンするので、スキーマ SCOTT に 2.8 の EMP 表と DEPT 表とその行があります：
+データベースがあるとき、LOB のロケータはデータベースの LOB を指します（G 10.2、13-5〜13-19）。テスト：tests/oracle/lob。データベースと lob.toml の回答の両方で実行します。
 
-- Oracle と同じ：サンプル・プログラム 1、2、3、6、7、8、14。
-- 今は受け付けるもの（tests/oracle/method4、ansidyn、varsend がそれと同じことをするため）：10 と 12（文と値は端末から読みます）、および 4（その LONG RAW は varsend と同じように送ります）。SCOTT の表ではまだ実行していません。
-- 今は受け付けるもの（tests/oracle/calldemo と curvar がそれと同じことをするため）：9（その CALLDEMO パッケージがホスト表を返します）と 11（そのパッケージがカーソル変数を開きます）。SCOTT の表ではまだ実行していません。
+- ホスト表のない `SELECT INTO` と `FETCH` で取得します。2 行以上なら SQL-02112 で、どのロケータも LOB を得ません（Table 8-4）。プログラムの `FETCH` がロケータへ取り込む列は、カーソルを開くときにロケータとして取得します。
+- LOB の文はデータベースで動きます：`DESCRIBE`、`READ`、`WRITE`、`WRITE APPEND`、`TRIM`、`ERASE`、`APPEND`、`COPY`、`ASSIGN`、`OPEN`、`CLOSE`、`CREATE TEMPORARY`、`FREE TEMPORARY`。crate は CLOB の位置を UTF-16 の単位で数えるため、PL/SQL のブロックで DBMS_LOB を通します。`ASSIGN` は PL/SQL の代入で、一時 LOB はコピーされます（13-9）。
+- データベースのエラーはそのまま SQLCODE になり、回答のときは拒否します（コードは下記）。
+- 理由とともに拒否するもの：
+  - 文が送るロケータ（tests/oracle-refused/lob-send）；
+  - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7）。ODPI-C にバッファリングがないためです。
+- `FILE SET`、`FILE CLOSE ALL`、`LOAD FROM FILE` はデータベースに渡しますが、まだそれを実行するテストはありません。
+
+Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結果：
+
+- 末尾の後に書くと、CLOB は空白で、BLOB はゼロのバイトで隙間を埋めます。回答と同じです（13-10、13-12）。
+- マニュアルがエラーとだけ述べてコードを挙げないもの：長さを超える TRIM は ORA-22926、2 回目の OPEN は ORA-22293、開いていない LOB の CLOSE は ORA-22289。DBMS_LOB を通すと、オフセット 0 は ORA-21560、末尾の後の READ は ORA-01403。データベースがあるときはこれが SQLCODE になり、回答のときは拒否します。
+- `FOR UPDATE` なしの `SELECT` で得たロケータにも書けます：データベースは、マニュアルが必要とする行ロックを求めません（13-5）。回答ではこの書き込みを拒否します。
+- 表の CLOB のチャンクサイズは 8060 でした。
+- 一時 LOB は `INSERT ... VALUES` にバインドでき、その値が挿入されます。
+
+プログラマーズ・ガイド 12.1（日本語版、`reference/` の HTML）のサンプル・プログラムは、`apps/cobaltite-cli/tests/oracle.rs` のテスト `samples_of_the_guide` が `run` で Oracle Database Free に対して実行します。このテストは `tools/oracle-test.sh` が実行します。テストはガイドからプログラムを取り出し、DEPT 表と EMP 表とその行（「DEPT表およびEMP表のサンプル」）、CALLDEMO.SQL と SAMPLE11.SQL のパッケージも取り出します。各プログラムの前に、これらをユーザー SCOTT にもう一度作ります。サンプルは SCOTT/TIGER でログオンし、このユーザーは `tools/oracle-db.sh` が作ります。そのうえで `<name>.in` を入力し、各プログラムの表示を `tests/oracle-samples/<name>.out` と比べます。ガイドがないときは、理由を表示して何もしません。
+
+- 実行し、ガイドの行に対して Oracle と同じことをするもの：1、2、3、6、7、8、9、10、11、14。サンプル・プログラム 2 は TURNER のところで ORA-01405 で止まります。ガイドでは TURNER の COMM が NULL で、プログラムは標識変数なしにそれをフェッチするためです。
+- 拒否するところまで実行するもの：
+  - 4 は、イメージを表示するところまで。標識変数がなく、ホスト変数より長い LONG RAW は、ガイドの 4-20 ではエラー、5-5 ではエラーではありません。
+  - 12 は、`GET DESCRIPTOR` で PRECISION を取るところで拒否します。どの `SET DESCRIPTOR` もそれを設定していないためです。
+- 本文の修正は一つです。ガイドは 1 と 4 の最初の注釈行を、6 桁の一連番号領域なしに組んでいるため、`*` が 1 桁目にあります。テストはほかのサンプルと同じく 7 桁目に置きます。
 - todo.md の 37 項を待つもの（データベースがあるとき、これらが必要とするものを拒否しています）：
   - ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2：実行時コンテキスト（ユニット 9）と、拒否する Micro Focus のスレッドの `START`。
 - 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
@@ -875,11 +928,36 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 
 ### PL/SQL インタープリター
 
-PL/SQL のブロックは、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）で実行することもできます。データベースがないとき、Pro\*COBOL のブロックに回答がなく `other-sql` もなければ、インタープリターが実行します。回答があればそちらが先です。`[database]` があるときは `plsql = "interpreter"` が同じことをし、ほかの文はデータベースへ行きます。既定の `plsql = "database"` ではブロックをデータベースに渡します。
+`plsql = "interpreter"` なら、データベースの代わりに Cobaltite 自身のインタープリター（crates/cobaltite-plsql）が PL/SQL のブロックを実行します：
 
-- インタープリターは Oracle AI Database 26ai Free（23.26.4）と照らして確かめてあり、Pro\*COBOL 23 と 26 のブロックだけを実行します。
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+```
+
+- インタープリターを使うのはこのときだけです。`[database]` がないとき、または `plsql` がほかの値のときは、ブロックもほかの文と同じように扱います（`connect` があればデータベース、なければ答え）。
+- `connect` があればほかの文はデータベースへ行き、なければファイルの答えが返します。
+- インタープリターのバージョンは `kind` によるもので、Pro\*COBOL のリリースにはよりません。今は 23 だけで、Oracle AI Database 26ai Free（23.26.4）と照らして確かめてあります。`kind` にバージョンがないとき、またはほかのバージョンのときは、対応するバージョンを示して拒否します。
+- ブロック内の静的 SQL も同じく、データベースか答えに渡します（下記）。
 - まだしていないことと、マニュアルが書いていないことは `not supported yet` で拒否し、推測しません（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - エラーのメッセージはリリース 26 の文面で、`Help:` 行を含みます（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- テスト：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、apps/cobaltite-cli/tests/oracle/plsql（答えとインタープリターで、またデータベースで実行）。
+
+ブロック内の静的 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）は、`connect` があればデータベースが実行します。なければ入力の記述の答えに渡し、答えのない文は拒否します。
+
+- データベースがあるときは、Oracle と同じくブロックのコンパイル時にデータベースが各文を解析します：列でない PL/SQL の名前はバインド変数になり（LR 23、付録 B）、それ以外の名前の ORA-00904 はコンパイルのエラーです。その他のコンパイルのエラーは拒否します。Oracle が報告する位置が、データベースがインタープリターに知らせる位置と違うためです（[evidence.md](evidence.md#plsql-static-sql)）。
+- 答えを使うときは、ブロック内の文の文面（バインド変数はホスト変数の名前で書く）と `with` で答えを探します。問合せは `rows` を受け取り、INSERT、UPDATE、DELETE、MERGE には `row-count` が必要です。エラーは `sqlcode` と `message`（SQLERRM が返す）で書きます。文中に PL/SQL の変数があれば拒否します。それが列かどうかはデータベースにしか分からないためです：
+
+  ```toml
+  [[sql]]
+  statement = "SELECT S INTO :NAME FROM T WHERE K = :N"
+  with = { N = 2 }
+  rows = [["two"]]
+  ```
+
+- SELECT INTO は行がなければ NO_DATA_FOUND を、二行以上なら最初の行をターゲットに入れてから TOO_MANY_ROWS を発生させます。SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN は Oracle と同じです。
+- まだ拒否するもの：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION、数値とテキスト以外の型の列や変数（DATE をテキストに入れるのは可）。
 
 インタープリターのケース（Oracle Database も同じものを実行します）は `crates/cobaltite-plsql/tests/cases/*.toml` にあり、二つ目の実装も実行できます。各 `[[case]]` が持つのは：
 
@@ -887,11 +965,12 @@ PL/SQL のブロックは、データベースの代わりに Cobaltite 自身�
 |---|---|
 | `name`、`manual` | 何を示すか、マニュアルのリリースとページ |
 | `block` | ブロックの本文。バインド変数 `:1`、`:2` …… は最初に現れる順 |
-| `binds` | バインド変数ごとに一つ、その順：`type = "number"` か `"text"`、`value` はテキスト、NULL なら省く |
+| `binds` | バインド変数ごとに一つ、その順：`type = "number"`、`"text"`、`"date"`（`YYYY-MM-DD HH:MI:SS`）、`"boolean"`（`TRUE`、`FALSE`）のいずれか、`value` はテキスト、NULL なら省く |
 | `gives` | ブロックの後のバインド変数の値：`{ value = "..." }`、NULL は `{}` |
 | `error`、`message` | ORA 番号とメッセージの各行。`...` で終わる行は行頭、最後の行 `...` はその後に任意の行があることを表す |
 | `refused` | `not supported yet` メッセージの一部。Oracle Database は実行しない |
 | `oracle = false` | マニュアルが決めていて Oracle Database Free 23.26.4 が違う動きをするケース。Oracle Database は実行しない |
+| `database = true` | SQL にデータベースが要るケース。インタープリターは Oracle Database と一緒に実行し、ファイル先頭の `setup` と `cleanup` の文がその表を作り、削除する |
 
 ### OpenESQL
 

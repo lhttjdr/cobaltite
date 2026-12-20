@@ -8,6 +8,14 @@
 
 ## Micro Focus：Pointer Dereferencing（10.0）
 
+**2026-12-20 に見つかりました。** docs.rocketsoftware.com の Visual COBOL 10.0 の英語の Language Reference（map zDdr5T1zcWtSWe2Dz9ygsA）が新しい ID でこれらのページを載せています。`reference/micro-focus/visual-cobol-10.0-en/` に保存しました：
+
+- Pointer Dereferencing、la9sNSuv1cVrJ577_SFSKA；
+- Pointer Examples、SxqxYvQ3NfNo9YB4zwNvCw；
+- USAGE、orn0QZ4XgkL2ETAB_kfGIw（`POINTER [TO] typedef-name-1` あり）。
+
+以下の GUID の ID による検索の記録はそのまま残します。
+
 ページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）は見つかりませんでした（2026-12-17）。docs.rocketsoftware.com が後から加えた 11.0 と 12.0 の英語のページには同じページがあります：Pointer Dereferencing（WoWFAJ7zUmUivFsBpzWUHQ、6fVuN8Enwj7ZJXsKAYELdw）と Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A、qqNOPpe~Z704NBM_GMmKGw）。2026-12-18 に読みました。10.0 のページは今も手に入りません。結論：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 - `reference/micro-focus/` の 55 のフォルダーにも、Visual COBOL と Enterprise Developer 10.0、11.0 の日本語ヘルプ全体の目次（`toc.tsv`）にもありません。
@@ -464,6 +472,29 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - RAISE で起こし処理されなかった DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle は `... number of rows (1)` を行番号なしに返しました。
   - Oracle のエラーでないコードの SQLERRM（` 99999: non-ORACLE exception `）、2048 バイトを超える RAISE_APPLICATION_ERROR のメッセージ、代入の値以外の式の中の例外。
 - **リリース 23 の文面** は 26 と同じです。26ai の Error Help のページ（reference/oracle/database-error-help）には 26ai、21c、19c があり、23ai のものはありません。
+
+<a id="plsql-static-sql"></a>
+## PL/SQL：Oracle Database Free 23.26 での静的 SQL
+
+インタープリターは PL/SQL Language Reference 23 の第 7 章（Description of Static SQL、Implicit Cursors）、第 14 章の SELECT INTO Statement、付録 B（PL/SQL Name Resolution）に従います。どのページにもないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/sql.toml にあり、インタープリターはその SQL を同じデータベースで実行し、どのケースでも Oracle と一致します。
+
+- **名前。** 列は同じ名前の変数を隠します（`WHERE N = N` は各行で真）。列でない変数は、ブロックのラベル付き（`B.N`）も含め、バインド変数です。
+  - インタープリターは DBMS_SQL.PARSE でデータベースに各文を解析させ、名前の位置で ORA-00904 か ORA-00984（`VALUES (K, T)`）が出たらその名前をバインド変数にします。
+- **SELECT INTO。**
+  - 行がない：ORA-01403、行番号は文の始まる行。ターゲットは元のまま、SQL%ROWCOUNT は 0。
+  - 二行以上：処理されなければ `ORA-01422: exact fetch returned more than the requested number of rows (1)` で、ORA-06512 行はなし。処理されればターゲットは最初の行、SQL%ROWCOUNT は 1、SQLERRM の挿入は空。
+  - 数値でないテキストを NUMBER に、または短すぎる VARCHAR2 に入れると、代入と同じく ORA-06502。DATE を VARCHAR2 に入れると NLS_DATE_FORMAT（`31-JAN-24`）。
+- **SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN。**
+  - 最初の文の前：NULL、NULL、NULL、FALSE。
+  - INSERT、UPDATE、DELETE の後：処理した行数。行があれば FOUND は TRUE。
+  - COMMIT、ROLLBACK、ROLLBACK TO、SAVEPOINT の後：0、FOUND は FALSE。
+  - データベースのエラー（ORA-00001）の後：0。
+- **データベースのエラー。** ORA-00001 には詳細の ORA-03301 行と文の ORA-06512 行が付きます。SQLERRM は二行とも含み、SQLCODE は -1、DUP_VAL_ON_INDEX で処理できます。
+- **コンパイルのエラー。**
+  - 名前の ORA-00904：名前の位置に `PL/SQL: ORA-00904: "NN": invalid identifier`、文の始まりに `PL/SQL: SQL Statement ignored`。コンパイルは次の文へ続きます。DBMS_SQL も同じメッセージと位置です。
+  - 定数のターゲット：PLS-00403、宣言されていないターゲット：PLS-00201。どちらもターゲットの位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` が付き、文は無視されます。
+  - `SQL%BOGUS`：属性の位置に PLS-00207、Statement ignored。
+- **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
 
 ## PL/SQL：Oracle Database Free 23.26 での DBMS_OUTPUT
 

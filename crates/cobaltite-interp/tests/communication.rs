@@ -45,7 +45,7 @@ fn lowered_with(source: &str, options: cobaltite_semantics::Options) -> Result<V
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-    let options = cobaltite_ir::Options { utf8: true };
+    let options = cobaltite_ir::Options { utf8: true, coverage: false };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 

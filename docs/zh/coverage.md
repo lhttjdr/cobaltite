@@ -1,0 +1,78 @@
+# 覆盖率
+
+[English](../coverage.md) · 简体中文 · [日本語](../ja/coverage.md)
+
+`cobaltite run --coverage[=<file>]` 统计一次运行执行了哪些语句、过程和分支，并把计数累加到文件里（不给文件名时为 `cobaltite-coverage.json`），就像 JaCoCo 的 agent 在 `append=true` 时那样。目前只有解释器，统计语句（C0）、分支（C1）、条件（C2）和 MC/DC，可由 `--coverage` 或 `COBALTITE_COVERAGE` 打开，有报告（text、LCOV、JaCoCo XML、Cobertura、HTML）和合并。编译后的程序和 Java 还没有做（[todo.md](../todo.md#coverage-and-debugging)）。
+
+## 统计什么
+
+- 每条语句，也包括什么都不执行的语句（如 `CONTINUE`），以及从未执行到的语句（计数为 0）。
+- 每个节和段落，控制每进入一次就计一次，无论是顺序执行进入、`PERFORM` 还是 `GO TO`。
+- 每个分支的每条边，也包括源码里没有相应短语的边，如没有 `ELSE` 的 `IF` 的 `false`。边的名称与 CFG 导出的边相同（docs/graph-export.md，“Control flow”）：
+
+| 语句 | 边 |
+| --- | --- |
+| `IF` | `true`、`false` |
+| `EVALUATE` | 每个 `WHEN` 一个 `when:<n>`（从 1 起）；`when:other`，即 `WHEN OTHER`，没有它时为什么都不匹配的情况 |
+| 带 `UNTIL`、`VARYING`（每个条件）或 `TIMES` 的 `PERFORM` | `loop`、`loop-exit` |
+| `READ`、`RETURN` 等带 `AT END` 的语句 | `at-end`、`not-at-end` |
+| 带 `INVALID KEY` 的 `READ`、`WRITE`、`REWRITE`、`DELETE`、`START` | `invalid-key`、`not-invalid-key` |
+| `ON SIZE ERROR` | `size-error`、`not-size-error` |
+| `STRING` 和 `UNSTRING` 的 `ON OVERFLOW` | `overflow`、`not-overflow` |
+| `CALL`、`ACCEPT`、`DISPLAY`、`XML` 和 `JSON` 的 `ON EXCEPTION` | `exception`、`not-exception` |
+| `GO TO ... DEPENDING ON` | `go-to:<n>`（从 1 起）、`go-to:other` |
+
+有这类短语的语句，只有写了其中之一时才统计分支：既没有 `AT END` 也没有 `NOT AT END` 的 `READ` 没有分支。
+
+测试：crates/cobaltite-interp/tests/coverage.rs 的 `branches_and_statements` 和 `branches_of_files`，每类分支一个小程序，固定它应有的计数；apps/cobaltite-cli/tests/coverage.rs 的 `counts_of_runs_are_added` 测试文件。
+
+## 条件（C2）和 MC/DC
+
+每个判定（被统计的分支的条件）在每次求值时记下其简单条件的结果向量：真、假，或因短路求值而未求值。由这些向量得出：
+
+- C2：每个简单条件为真、为假和未求值的次数；
+- MC/DC：是否有两个向量表明该条件单独改变了结果。即两者中它都被求值且不同、结果不同，且其他每个条件相同或在其中之一未求值（唯一原因，允许短路）。
+
+简单条件按书写来定：
+
+- 每个关系条件、类条件、符号条件和开关条件，以及每个条件名；
+- 缩写关系的每个对象：`A = 1 OR 3` 是两个；
+- 有多个值或 `THRU` 的条件名的每个值，计在它下面（`within`）；MC/DC 针对条件名；
+- `EVALUATE` 的每个主体和对象，也包括 `ALSO`。
+
+JaCoCo 只统计字节码的分支，所以 C2 和 MC/DC 比它更进一步。测试：apps/cobaltite-cli/tests/coverage.rs 的 `conditions_and_mcdc` 和 `evaluate_also`。
+
+
+## 代理：COBALTITE_COVERAGE
+
+与 JaCoCo 的 agent 一样，环境变量为脚本里的每个 `cobaltite run` 打开计数，不必写 `--coverage`，程序启动的子进程也会继承它：
+
+    COBALTITE_COVERAGE=destfile=<file>,append=<true|false>,sessionid=<name>
+
+不给 `destfile` 时为 `cobaltite-coverage.json`；其中的 `%p` 是进程号，`%t` 是毫秒时间，用于每个进程一个文件。`append` 默认为 `true`；`false` 时重写该文件。`sessionid` 把计数放在一个会话下：各会话的计数分开保存，报告的 `--session` 只显示其中一个。没有 `=` 时，变量就是文件名。
+
+## 合并和报告
+
+- `cobaltite coverage merge -o <out> <files>` 把覆盖率文件相加：同一程序（同一 id、文件、hash 和会话）的计数相加，其余保留。
+- `cobaltite coverage report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files>` 写出报告（不给文件时为 `cobaltite-coverage.json`）：
+  - `text`（默认）：每个文件的行、分支和函数；
+  - `lcov`：`SF`、`FN`/`FNDA`、`BRDA`、`DA`、`LF`/`LH`、`BRF`/`BRH`、`end_of_record`，供 VS Code 等显示 LCOV 的编辑器使用；
+  - `jacoco`：JaCoCo 的 XML（`report.dtd`），有 `line nr mi ci mb cb` 和计数；
+  - `cobertura`：Cobertura 的 XML（`coverage-04.dtd`），有 `condition-coverage`；
+  - `html`：`index.html` 和每个文件一页，目录：源码各行标为 `hit`、`miss` 或 `na`（没有语句），行尾给出分支。
+
+一行上有语句被执行，该行就算覆盖。语句从未执行的分支显示为未取到（LCOV 中为 `-`）。函数是节和段落。copybook 的行报告在 copybook 下。测试：apps/cobaltite-cli/tests/coverage.rs 的 `agent_sessions_merge_and_reports`。
+
+## 文件
+
+JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/graph-export.md，“Ids”和“Positions”）：
+
+- `programs`：每个程序的 `id`（`program:SHOP`、`program:OUTER/INNER`）、`file` 和 `hash`（它经过 `COPY` 和 `REPLACE` 之后的文本的 SHA-256）；
+- `procedures`：`id`（`section:SHOP/MAIN`、`paragraph:SHOP/MAIN/FIRST-PARA`，不属于任何节的段落为 `paragraph:SHOP//PARA`）、`position` 和 `count`；
+- `statements`：`id`（`statement:SHOP/MAIN/FIRST-PARA#1`，在每个段落里从 1 起，嵌套语句按文本顺序）、`kind`、`position` 和 `count`；
+- `branches`：`statement`、`case`、`position` 和 `count`；
+- `decisions`：`statement`、`position`、`conditions`（每个有 `position`、`within`、`true`、`false`、`not_evaluated` 和 `mcdc`）和 `vectors`（`values` 写作 `TF-`、`outcome` 和 `count`），按向量累加。
+
+位置是 `{file, line, column, copy}`：文件相对于当前文件夹，用 `/` 分隔；行和列从 1 起；`copy` 是把这段文本引入的 `COPY` 语句，最外层在前。copybook 里的语句以 copybook 为文件。
+
+一次运行的计数累加到文件中同一程序（同一 id、文件和 hash）的计数上。源码改了的程序 hash 不同，与旧的并列保存。

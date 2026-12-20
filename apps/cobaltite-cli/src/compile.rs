@@ -27,7 +27,7 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
         return Err(wrong("--input and --mcs are for run; compiled programs do not have them.".into()));
     }
     let all = lowered(o)?;
-    report_assumed(&all);
+    report_assumed(&all, &mut crate::json::Sink::Text);
     build(o, &all, output).map(|()| ExitCode::SUCCESS)
 }
 

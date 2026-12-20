@@ -418,12 +418,26 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 
 テスト：`micro_focus_managed_by_level`。
 
-レベル 22 から：`::` による修飾（9.0、37 ページ。Cumulative Changes 10.0、22 ページ）。9.0 の HRLHLHCLANU045F001 の書き方 5 `data-name-2 :: data-name-1` で、最も外側の名前が先に来て、`data-name-1 OF data-name-2` と読みます。10.0 と 11.0 のこのページにはこの書き方がもうありませんが、それを取り除いたとする変更一覧はなく、10.0 のリリースノートも `::` を挙げているので、22 からずっと受け付けます（テスト `qualification_with_colons`）。
+レベル 22 から：`::` による修飾（9.0、37 ページ。Cumulative Changes 10.0、22 ページ）。9.0 の HRLHLHCLANU045F001 の書き方 5 `data-name-2 :: data-name-1` で、最も外側の名前が先に来て、`data-name-1 OF data-name-2` と読みます。10.0 と 11.0 の日本語のページにはこの書き方がもうありませんが、それを取り除いたとする変更一覧はなく、10.0 のリリースノートも `::` を挙げているので、22 からずっと受け付けます（テスト `qualification_with_colons`）。
 
-ポインターの参照（10.0、32 ページ）は構文解析し、まだ実行しないので解析が拒否します（テスト `pointer_dereferencing_is_refused`）。そのページは 11.0 と 12.0 の英語のページにあります：Pointer Dereferencing（11.0 の WoWFAJ7zUmUivFsBpzWUHQ、12.0 の 6fVuN8Enwj7ZJXsKAYELdw）と Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A、qqNOPpe~Z704NBM_GMmKGw）。10.0 のページ GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 と GUID-306D5973-D080-423C-BF41-DB8904EA732E は手に入りません（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
+レベル 23 から：添え字付きの `::` による修飾。名前ごとに自分の添え字を付け、上位の名前から順に与えるので、`x0(2)::x1(2)` は `x1(2, 2)` です（10.0 の英語のページの Qualification の書き方 5、MINrWe_o30Xc_kMAiR6GUg。12.0 の Uniqueness of Reference の書き方 5、rdKjEpNx2UUJISRjn3bDAA。9.0 の書き方 5、GUID-CC7AE3C9 には添え字がありません）。
 
-- 書き方 1、`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`：`pointer-1 :: name` は修飾の書き方 5 と同じ語で、ポインターであることは解析が見分けます。`AS` と `DATA` は規則 `pointerDereference` が読みます。
-- 書き方 2、`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`：`DATA AT` は構文解析します。`AT` の前が名前のものはしません。DISPLAY と ACCEPT の `AT` は被演算子の後に来るからです。例の `display array1(2) at p1` はどちらにも読めます（docs/todo.md）。
+- 構文解析はこれらの語をマネージ COBOL のメンバーアクセスとして読みます。最初の名前がオブジェクト参照でもポインターでもない項目で、最後の名前がその中の項目なら、解析が修飾として解決します。
+- 添え字には、その名前か、それを含む項目に OCCURS が要ります（General Rules for Format 5）。
+- 解析はレベル 23 より前と、MF 以外の方言の `FLAG` でこれらを報告します。ページは書き方 5 に ROCKET の印だけを付けているからです。
+- テスト：インタープリターと Java の `qualification_with_colons_and_subscripts`。
+
+レベル 23 から：ポインターの参照（10.0、32 ページ）。インタープリターと Java が実行します。ポインターのアドレスにある、そのポインターの TYPEDEF の記憶域です（Pointer Dereferencing：10.0 の英語のページの la9sNSuv1cVrJ577_SFSKA、11.0 の WoWFAJ7zUmUivFsBpzWUHQ、12.0 の 6fVuN8Enwj7ZJXsKAYELdw。Pointer Examples：10.0 の SxqxYvQ3NfNo9YB4zwNvCw、12.0 の qqNOPpe~Z704NBM_GMmKGw）。10.0 のページは docs.rocketsoftware.com に新しい ID で見つかりました（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
+
+- 型付きポインター：`USAGE POINTER [TO] typedef-name-1`。`TO` に下線はありません（USAGE、10.0 の orn0QZ4XgkL2ETAB_kfGIw）。11.0 と 12.0 は `TO` を ROCKET で囲みます（GUID-2A637728）。
+- 書き方 1、`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`。構成要素の後に添字と部分参照を書けます（`p1::array1(2)(2:1)`）。`pointer-1 :: name` は修飾の書き方 5 やマネージ COBOL と同じ語で、ポインターであることは解析が見分けます。
+- 書き方 2、`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`。DISPLAY と ACCEPT では `AT` の前の名前を画面の位置として構文解析します。`AT` の後の名前がポインターなら、解析が参照として扱います（例の `display array1(2) at p1`）。
+- `AS` による型の変換：ポインターや `ADDRESS OF` の後に書きます（SET など）。ないときは、SET の両側の TYPEDEF が一致しなければなりません。どちらかが PIC X なら別です。
+- 型のないポインターは、部分参照付きの `DATA` だけです。そのバイトには TYPEDEF がないので、解析が拒否します。
+- 構文解析で見分けられないものは、レベル 23 より前と、`FLAG` が MF 以外の方言のときに解析が報告します（MF で囲み）。
+- PERFORM の条件の中の参照は拒否します。ポインターが変わった後で条件をもう一度判定するからです。Java は TYPEDEF ごとに領域が 1 つなので、同じ TYPEDEF への 2 つのポインターを 1 つの文で使うと拒否します。
+- Pointer Examples の最初のプログラムは `"abcde"` を `n1::array1(2)(2:5)` に転記しますが、ARRAY1 の 5 文字を超えるのでここでは拒否されます。テストは `(2:4)` にしています。
+- テスト：インタープリターと Java の `pointer_dereferencing`。
 
 
 <a id="ibm-diagrams"></a>
@@ -733,9 +747,9 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3（レベル 1
 - PIC N DYNAMIC の `SET SIZE OF`（11.0）。`OF` は省略できます。
 - FUNCTION-ID の `ENTRY-NAME` と `ENTRY-INTERFACE` はレベル 23 から（10.0、CC 32 ページ）。英語のページの枠のとおり ENT の印を付けます。
 - 連結式の書き方 2 の `&`。NET と JVM の印を付けます。
-- ポインターの参照はレベル 23 から。解析が拒否します（上の「ポインターの参照」）。
+- ポインターの参照はレベル 23 から。実行します（上の「レベル 23 から：ポインターの参照」）。
 
-MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、手続きポインターの比較は、文法がすでに受け付ける語です。その `known:` 行に `FLAG` が報告しない文を書いています。
+MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、手続きポインターの比較は、文法がすでに受け付ける語です。添え字付きの修飾の書き方 5 は解析が `FLAG` で報告します（上の「レベル 23 から」）。その `known:` 行に `FLAG` が報告しない文を書いています。
 
 大きさの違う画像：
 
@@ -939,7 +953,7 @@ REUZE Developer 6.0d の表（microfocus.com の `lhares01`、2026-12-17）は�
 - MODE=ORACLE が各文の有効範囲に求める SQLCA（NESTED=YES では GLOBAL、`SQLCA.ANX` からは EXTERNAL）。
 - ANSI 動的 SQL での `PIC X` のバイトの型 VARCHAR、VARRAW、RAW、LONG RAW、LONG VARCHAR、LONG VARRAW。
 - [Pro\*COBOL のオプション](input.md#procobol-のオプション)にあるオプション（ASSUME_SQLCODE、DBMS、PICX、SELECT_ERROR、COMMON_PARSER、DEFINE、NESTED、ORACA を含む）。ORACA=YES では各文の後に ORACA を埋めます：文のテキスト、ファイル、行。データベースがないので、COMMIT と ROLLBACK の後のカーソル・キャッシュの統計は不明です。
-- SQLLIB のルーチン `SQLGLM`、`SQLGLS`、`SQLADR`、`SQLPRC`、`SQLPR2`、`SQLNUL` も呼び出せ、方法 4 とその SQLDA はコンパイルしたプログラムでも動きます。
+- SQLLIB のルーチン `SQLGLM`、`SQLGLS`、`SQLADR`、`SQLPRC`、`SQLPR2`、`SQLNUL`、`SQLROWIDGET`（実行時コンテキスト付き。`NULL` は未対応）も呼び出せ、方法 4 とその SQLDA はコンパイルしたプログラムでも動きます。
 
 理由を示して拒否するもの：
 

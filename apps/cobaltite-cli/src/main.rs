@@ -3,9 +3,12 @@
 
 mod analyze;
 mod compile;
+mod coverage;
+mod coverage_report;
 mod detect;
 mod index_cache;
 mod java;
+mod json;
 mod mcs;
 mod probe;
 mod project;
@@ -26,6 +29,7 @@ use cobaltite_cli::{files, report, semantic};
 use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_parser::{CobolParser, CodeTarget, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
 use cobaltite_rules::{Known, Rules};
+use cobaltite_semantics::ids;
 
 const USAGE: &str = "\
 Usage: cobaltite <command> [options] <arguments>
@@ -57,6 +61,11 @@ Commands:
                                    arguments which do not fit.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
+  format <source>...               Lay out the sources, without changing what
+                                   they say (docs/formatter.md). Files which
+                                   cannot be parsed, or whose text the parser
+                                   did not understand, are left as they are.
+                                   For now every token stays where it is.
   unknown <source>...              List the text which the parser had to skip
                                    because the grammar does not know it, and
                                    how much of the sources that is.
@@ -95,6 +104,8 @@ Commands:
                                    test case as a process of its own; with
                                    --java it translates the suite to Java and
                                    runs each test case in a JVM of its own.
+                                   With --json the outcome is one JSON
+                                   document (docs/json.md).
                                    See docs/mfunit.md.
   compile <source>... -o <program>
                                    Compile programs to a native program, with
@@ -113,6 +124,10 @@ Commands:
                                    This does not find what other inputs lead to.
                                    With -o <file.json> it also writes the SQL
                                    which was found to a file, for programs.
+  coverage merge|report ...         Add up and report the counts of run --coverage
+                                   or COBALTITE_COVERAGE: text, LCOV, JaCoCo
+                                   XML, Cobertura and HTML. See
+                                   docs/coverage.md.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such
@@ -157,6 +172,11 @@ Commands:
                                    value of each, how it is known, and the file
                                    it is from.
   help                             Show this text.
+
+Options for layout, flow, uses and check:
+  -j, --jobs <n>                   Files looked at together, each on a thread
+                                   of its own (default: one for each CPU). The
+                                   output is the same with any number.
 
 Options for run, ir, sql, java, compile, export, find and analyze:
   --project <folder>               Read the sources as the cobaltite.toml in the
@@ -239,6 +259,8 @@ Options for all commands:
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
                                    problems.
+  --json                           For check, run and test: the outcome as one JSON
+                                   document on standard output (docs/json.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
                                    after cobol.dir of the current folder or of
@@ -256,6 +278,14 @@ Options for query:
                                    (Jaxen), quirks included. Default is
                                    standard XPath 1.0.
   --count                          Only print the number of matches per file.
+
+Options for format:
+  --check                          Change no file; list those which would
+                                   change, and fail if there are any.
+  --renumber[=STEP]                Number the lines which have numbers
+                                   000010, 000020, ... (STEP is 10 by
+                                   default). Lines without numbers stay
+                                   without.
 
 Options for compile and test --compiled:
   --clang <file>                   The clang to use.
@@ -291,6 +321,10 @@ Options for run and sql:
   --debugging                      For run: the switch for USE FOR DEBUGGING is
                                    on, as with COB_SET_DEBUG=1 for GnuCOBOL and
                                    the run-time option DEBUG for IBM.
+  --coverage[=<file>]              For run: count which statements, procedures
+                                   and branches are executed, and add the counts
+                                   to the file (cobaltite-coverage.json if not
+                                   given), as the agent of JaCoCo does.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables. For detect: everything which
@@ -318,6 +352,10 @@ struct Options {
     invalid: bool,
     java_compat: bool,
     count: bool,
+    /// For format: change nothing.
+    check: bool,
+    /// For format: the step of --renumber, if it was given.
+    renumber: Option<u32>,
     expected: Option<PathBuf>,
     hash: bool,
     /// The names of these rules.
@@ -351,6 +389,8 @@ struct Options {
     started: Option<cobaltite_mcs::Started>,
     /// The switch for USE FOR DEBUGGING.
     debugging: bool,
+    /// For run: where the counts of coverage go, with --coverage.
+    coverage: Option<PathBuf>,
     /// Print all statements, or all that was found.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -358,10 +398,15 @@ struct Options {
     /// For export and find: where the index is kept between runs, and whether it is.
     index: Option<PathBuf>,
     no_cache: bool,
+    /// For layout, flow, uses and check: how many files are looked at together; `None` for one
+    /// for each CPU.
+    jobs: Option<usize>,
     /// For compile: clang, the runtime, and whether only the LLVM IR is written.
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
     emit_llvm: bool,
+    /// For check, run and test: the output as JSON (docs/json.md).
+    json: bool,
     args: Vec<String>,
 }
 
@@ -383,6 +428,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         invalid: false,
         java_compat: false,
         count: false,
+        check: false,
+        renumber: None,
         expected: None,
         hash: true,
         extends: Vec::new(),
@@ -403,13 +450,16 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         mcs: None,
         started: None,
         debugging: false,
+        coverage: None,
         all: false,
         project: None,
         index: None,
         no_cache: false,
+        jobs: None,
         clang: None,
         native_lib: None,
         emit_llvm: false,
+        json: false,
         words: Default::default(),
         args: Vec::new(),
     };
@@ -495,6 +545,16 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--invalid" => o.invalid = true,
             "--java-compat" => o.java_compat = true,
             "--count" => o.count = true,
+            "--check" => o.check = true,
+            "--renumber" => o.renumber = Some(10),
+            a if a.starts_with("--renumber=") => {
+                let v = &a["--renumber=".len()..];
+                let n: u32 = v.parse().map_err(|_| format!("The step of --renumber must be a number from 1 to 999999, not {}.", v))?;
+                if n == 0 || n > 999_999 {
+                    return Err(format!("The step of --renumber must be a number from 1 to 999999, not {}.", v));
+                }
+                o.renumber = Some(n);
+            }
             "--expected" => o.expected = Some(PathBuf::from(value(&mut i, a)?)),
             "--dialect" => {
                 let v = value(&mut i, a)?;
@@ -535,13 +595,20 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             }
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--debugging" => o.debugging = true,
+            "--coverage" => o.coverage = Some(PathBuf::from(coverage::COVERAGE_FILE)),
+            c if c.starts_with("--coverage=") => o.coverage = Some(PathBuf::from(&c["--coverage=".len()..])),
             "--all" => o.all = true,
+            "--json" => o.json = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--index" => o.index = Some(PathBuf::from(value(&mut i, a)?)),
             "--no-cache" => o.no_cache = true,
+            "-j" | "--jobs" => {
+                let v = value(&mut i, a)?;
+                o.jobs = Some(v.parse().ok().filter(|&n: &usize| n > 0).ok_or_else(|| format!("--jobs takes a number of files, at least 1: {v}"))?);
+            }
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
             "--directives" => directives.push(value(&mut i, a)?),
@@ -664,15 +731,37 @@ fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
 }
 
 fn report_messages(file: &Path, results: &ParseResults) {
-    for e in &results.errors {
-        eprintln!("{}: error: {}", file.display(), e);
-    }
-    for w in &results.warnings {
-        eprintln!("{}: warning: {}", file.display(), w);
-    }
-    for p in &results.preprocessing_problems {
-        eprintln!("{}: preprocessing: {}", file.display(), p);
-    }
+    eprint!("{}", messages(file, results));
+}
+
+/// The errors, warnings and problems of preprocessing of a file, a line for each.
+fn messages(file: &Path, results: &ParseResults) -> String {
+    let file = file.display();
+    let errors = results.errors.iter().map(|e| format!("{file}: error: {e}
+"));
+    let warnings = results.warnings.iter().map(|w| format!("{file}: warning: {w}
+"));
+    errors.chain(warnings).chain(results.preprocessing_problems.iter().map(|p| format!("{file}: preprocessing: {p}
+"))).collect()
+}
+
+/// The messages of the parser for --json. Those of --strict which check counts are errors.
+fn json_messages(paths: &json::Paths, file: &Path, results: &ParseResults, strict: &[(cobaltite_core::data::TokenRef, String)]) -> Vec<serde_json::Value> {
+    let at = |m: &cobaltite_parser::Message| m.token.as_ref().map_or_else(|| paths.file(file), |t| paths.token(file, t));
+    let text = |m: &cobaltite_parser::Message| match m.unparsed_position() {
+        Some(u) => format!("{} The text which could not be parsed starts at {}:{}.", m.text, u.linenumber, u.position_in_line),
+        None => m.text.clone(),
+    };
+    let counted = |m: &cobaltite_parser::Message| {
+        m.token.as_ref().is_some_and(|t| strict.iter().any(|(s, text)| std::rc::Rc::ptr_eq(s, t) && *text == m.text))
+    };
+    let errors = results.errors.iter().map(|m| json::diagnostic("error", "syntax", ids::SYNTAX_ERROR, &text(m), at(m)));
+    let warnings = results.warnings.iter().map(|m| match counted(m) {
+        true => json::diagnostic("error", "dialect", ids::DIALECT_STRICT, &text(m), at(m)),
+        false => json::diagnostic("warning", "syntax", ids::SYNTAX_WARNING, &text(m), at(m)),
+    });
+    let preprocessing = results.preprocessing_problems.iter().map(|p| json::diagnostic("warning", "preprocessing", ids::PREPROCESSING, p, paths.file(file)));
+    errors.chain(warnings).chain(preprocessing).collect()
 }
 
 /// Parsing recurses deeply, such as for a long chain of ELSE IF, and the stack of the first
@@ -708,6 +797,9 @@ fn start() -> ExitCode {
     if command == "test" {
         return unit_test::cmd_test(&args[1..]);
     }
+    if command == "coverage" {
+        return coverage_report::cmd_coverage(&args[1..]);
+    }
     let o = match parse_args(&args[1..]) {
         Ok(o) => o,
         Err(e) => {
@@ -718,6 +810,10 @@ fn start() -> ExitCode {
     if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
         eprintln!("--project is only for run, ir, sql, java, compile, export, find and analyze.");
         return ExitCode::from(2);
+    }
+    if o.json && !matches!(command.as_str(), "check" | "run") {
+        eprintln!("--json is only for check, run and test.");
+        return ExitCode::from(json::exit::USAGE);
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
         eprintln!("--index and --no-cache are only for export and find.");
@@ -731,6 +827,7 @@ fn start() -> ExitCode {
         "flow" => cmd_semantic(&o, Show::Flow),
         "uses" => cmd_semantic(&o, Show::Uses),
         "check" => cmd_semantic(&o, Show::Problems),
+        "format" => cmd_format(&o),
         "unknown" => cmd_unknown(&o),
         "dialects" => cmd_dialects(&o),
         "detect" => detect::cmd_detect(&o),
@@ -941,54 +1038,249 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let mut failed = 0;
-    let mut units = Vec::new();
     let transactions = Arc::new(o.transactions.clone());
-    let mut out = std::io::stdout().lock();
-    for file in &files {
-        let results = match parser.parse_file(file) {
-            Ok(r) => r,
-            Err(e) => {
-                eprintln!("{}: {}", file.display(), e);
-                return ExitCode::from(3);
-            }
-        };
-        report_messages(file, &results);
-        let tree = match &results.tree {
-            Some(t) if results.valid => t,
-            _ => {
-                eprintln!("Could not parse {}", file.display());
-                failed += 1;
-                continue;
-            }
-        };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) });
-        let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
-        let text = match show {
-            Show::Layout => each(semantic::layout),
-            Show::Flow => each(semantic::flow),
-            Show::Uses => each(semantic::uses),
-            Show::Problems => {
-                let (lines, certain) = semantic::problems(file, &model);
-                failed += certain;
-                units.push(semantic::units(file, &model));
-                // Those of --strict were reported above.
-                failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree), &[]).len() } else { 0 };
-                lines.iter().map(|l| format!("{}\n", l)).collect()
-            }
-        };
-        if out.write_all(text.as_bytes()).is_err() {
-            return ExitCode::from(3);
-        }
+    // For --json.
+    let paths = json::Paths::new(o.project.as_deref());
+    let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
+    let mut shown = Shown::default();
+    let stopped = if jobs == 1 {
+        files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &parser, file, show, &transactions)))
+    } else {
+        drop(parser);
+        semantic_on_threads(o, &paths, &files, show, &transactions, jobs, &mut shown)
+    };
+    if let Some(code) = stopped {
+        return code;
     }
-    let (lines, certain) = semantic::call_problems(&units);
-    failed += certain;
+    if o.json {
+        let (found, certain) = semantic::call_findings(&shown.placed_units);
+        shown.failed += certain;
+        shown.diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
+        let count = |s: &str| shown.diagnostics.iter().filter(|d| d["severity"] == s).count();
+        let document = serde_json::json!({
+            "version": json::VERSION,
+            "command": "check",
+            "files": files.iter().map(|f| paths.name(&f.to_string_lossy())).collect::<Vec<_>>(),
+            "diagnostics": shown.diagnostics,
+            "summary": { "errors": count("error"), "warnings": count("warning"), "infos": count("info") },
+            "exit": if shown.failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS },
+        });
+        if json::print(&document).is_err() {
+            return ExitCode::from(json::exit::IO);
+        }
+        return ExitCode::from(if shown.failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS });
+    }
+    let (lines, certain) = semantic::call_problems(&shown.units);
+    shown.failed += certain;
+    let mut out = std::io::stdout().lock();
     for l in lines {
         if writeln!(out, "{l}").is_err() {
             return ExitCode::from(3);
         }
     }
-    if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
+    if shown.failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
+}
+
+/// What [`cmd_semantic`] finds in one file.
+struct Semantic {
+    /// For standard error, and for standard output.
+    errors: String,
+    text: String,
+    /// For --json: its diagnostics, and its units with places as `json::Paths` gives them.
+    diagnostics: Vec<serde_json::Value>,
+    placed_units: Vec<cobaltite_semantics::calls::Unit<serde_json::Value>>,
+    /// The problems which are sure, and the files which could not be parsed.
+    failed: usize,
+    /// For the calls between the programs of all files, with `check`.
+    units: Option<Vec<cobaltite_semantics::calls::Unit<String>>>,
+    /// The file could not be read, which ends the command with this code after what came before.
+    stop: Option<ExitCode>,
+}
+
+/// What [`cmd_semantic`] showed so far, file after file in the order they were given.
+#[derive(Default)]
+struct Shown {
+    failed: usize,
+    units: Vec<Vec<cobaltite_semantics::calls::Unit<String>>>,
+    diagnostics: Vec<serde_json::Value>,
+    placed_units: Vec<Vec<cobaltite_semantics::calls::Unit<serde_json::Value>>>,
+}
+
+impl Shown {
+    /// Shows what was found in the next file; `Some` when the command ends with that code.
+    fn show(&mut self, found: Semantic) -> Option<ExitCode> {
+        eprint!("{}", found.errors);
+        if std::io::stdout().lock().write_all(found.text.as_bytes()).is_err() {
+            return Some(ExitCode::from(3));
+        }
+        self.failed += found.failed;
+        self.units.extend(found.units);
+        self.diagnostics.extend(found.diagnostics);
+        if !found.placed_units.is_empty() {
+            self.placed_units.push(found.placed_units);
+        }
+        found.stop
+    }
+}
+
+/// [`cmd_semantic`] with `jobs` threads, each with a parser of its own, which take the files one
+/// after the other; what each finds is shown in the order of the files.
+fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show: Show, transactions: &Arc<HashMap<String, String>>, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    let next = AtomicUsize::new(0);
+    let stop = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        let (tx, rx) = std::sync::mpsc::channel::<(usize, Semantic)>();
+        for _ in 0..jobs {
+            let (tx, next, stop) = (tx.clone(), &next, &stop);
+            let work = move || {
+                let parser = match make_parser(o, false) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        let i = next.fetch_add(files.len(), Ordering::SeqCst).min(files.len().saturating_sub(1));
+                        let _ = tx.send((i, Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, stop: Some(ExitCode::from(2)) }));
+                        return;
+                    }
+                };
+                while !stop.load(Ordering::SeqCst) {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    let Some(file) = files.get(i) else { break };
+                    if tx.send((i, semantic_of(o, paths, &parser, file, show, transactions))).is_err() {
+                        break;
+                    }
+                }
+            };
+            if let Err(e) = std::thread::Builder::new().stack_size(STACK_SIZE).spawn_scoped(scope, work) {
+                eprintln!("The threads could not start: {e}");
+                stop.store(true, Ordering::SeqCst);
+                return Some(ExitCode::from(3));
+            }
+        }
+        drop(tx);
+        let mut waiting = std::collections::BTreeMap::new();
+        let mut due = 0;
+        for (i, found) in rx {
+            waiting.insert(i, found);
+            while let Some(found) = waiting.remove(&due) {
+                due += 1;
+                if let Some(code) = shown.show(found) {
+                    stop.store(true, Ordering::SeqCst);
+                    return Some(code);
+                }
+            }
+        }
+        None
+    })
+}
+
+/// Parses and analyzes one file for [`cmd_semantic`].
+fn semantic_of(o: &Options, paths: &json::Paths, parser: &CobolParser, file: &Path, show: Show, transactions: &Arc<HashMap<String, String>>) -> Semantic {
+    let mut found = Semantic { errors: String::new(), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, stop: None };
+    let results = match parser.parse_file(file) {
+        Ok(r) => r,
+        Err(e) => {
+            found.errors = format!("{}: {}\n", file.display(), e);
+            found.stop = Some(ExitCode::from(3));
+            return found;
+        }
+    };
+    // What --strict finds, which check counts as problems.
+    let strict = match &results.tree {
+        Some(t) if o.strict && results.valid && show == Show::Problems => o.syntax.check(&results.dialect_uses, Some(t), &[]),
+        _ => Vec::new(),
+    };
+    if o.json {
+        found.diagnostics = json_messages(paths, file, &results, &strict);
+    } else {
+        found.errors = messages(file, &results);
+    }
+    let tree = match &results.tree {
+        Some(t) if results.valid => t,
+        _ => {
+            if o.json {
+                found.diagnostics.push(json::diagnostic("error", "syntax", ids::SYNTAX_UNPARSABLE, &format!("Could not parse {}", file.display()), paths.file(file)));
+            } else {
+                found.errors.push_str(&format!("Could not parse {}\n", file.display()));
+            }
+            found.failed = 1;
+            return found;
+        }
+    };
+    let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) });
+    let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
+    found.text = match show {
+        Show::Layout => each(semantic::layout),
+        Show::Flow => each(semantic::flow),
+        Show::Uses => each(semantic::uses),
+        Show::Problems => {
+            let (lines, certain) = semantic::problems(file, &model);
+            found.failed += certain;
+            // Those of --strict were reported above.
+            found.failed += strict.len();
+            if o.json {
+                found.diagnostics.extend(semantic::issues(&model).map(|(certainty, id, node, text)| semantic::json_finding(certainty, id, text, paths.node(file, node))));
+                found.placed_units = semantic::units_at(&model, &|n| paths.node(file, n));
+                String::new()
+            } else {
+                found.units = Some(semantic::units(file, &model));
+                lines.iter().map(|l| format!("{}\n", l)).collect()
+            }
+        }
+    };
+    found
+}
+
+/// `cobaltite format`: see [`cobaltite_cli::format`].
+fn cmd_format(o: &Options) -> ExitCode {
+    let files = match inputs(o, 0) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
+    if o.config.preprocessing {
+        eprintln!("format does not preprocess: what COPY brings in is not changed.");
+        return ExitCode::from(2);
+    }
+    let parser = match make_parser(o, false) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let encoding = cobaltite_core::util::source_encoding();
+    let cuts_ctrl_z = !o.syntax.keeps_ctrl_z();
+    let (mut refused, mut changed) = (0, 0);
+    for file in &files {
+        let bytes = match std::fs::read(file) {
+            Ok(b) => b,
+            Err(e) => {
+                eprintln!("{}: {}", file.display(), e);
+                return ExitCode::from(3);
+            }
+        };
+        let style = cobaltite_cli::format::Style { renumber: o.renumber };
+        let out = match cobaltite_cli::format::format_bytes_with(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z, &style) {
+            Ok(out) => out,
+            Err(why) => {
+                eprintln!("{}: {}", file.display(), why);
+                refused += 1;
+                continue;
+            }
+        };
+        if out == bytes {
+            continue;
+        }
+        changed += 1;
+        if o.check {
+            println!("{}", file.display());
+        } else if let Err(e) = std::fs::write(file, &out) {
+            eprintln!("{}: {}", file.display(), e);
+            return ExitCode::from(3);
+        }
+    }
+    let verb = if o.check { "would be changed" } else { "changed" };
+    eprintln!("{} files, {} {}, {} not formatted", files.len(), changed, verb, refused);
+    if refused > 0 || (o.check && changed > 0) { ExitCode::from(1) } else { ExitCode::SUCCESS }
 }
 
 fn cmd_unknown(o: &Options) -> ExitCode {

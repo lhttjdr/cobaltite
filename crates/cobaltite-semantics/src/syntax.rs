@@ -129,6 +129,66 @@ pub fn qualifier_names(qualifier: &Tree) -> Vec<Rc<Tree>> {
     names
 }
 
+/// [MF] Qualification format 5 with subscripts, as `DN3(1)::DN4(2)` or `T1::DN3(3)::DN4(2)`
+/// (Qualification, MINrWe_o30Xc_kMAiR6GUg of the English pages of Visual COBOL 10.0;
+/// rdKjEpNx2UUJISRjn3bDAA of 12.0), which the parser reads as the access of members of managed COBOL
+/// (`managedExpression`), as only what the names stand for tells the two apart: the names, highest
+/// first, each with its subscripts, `subscript` nodes for the first name and `argument` nodes for
+/// the others. `None` if the expression has anything else, as an empty list of arguments or one with
+/// BY, or a name which is no word.
+pub fn high_low_names(node: &Tree) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
+    let own = |n: &Tree| n.children().into_iter().filter(|c| !c.is_token()).collect::<Vec<_>>();
+    if !node.is_node_named("managedExpression") {
+        return None;
+    }
+    let parts = own(node);
+    let (first, members) = parts.split_first()?;
+    if members.is_empty() || !first.is_node_named("identifier_format2") || !members.iter().all(|m| m.is_node_named("memberAccess")) {
+        return None;
+    }
+    let [qualified] = own(first).try_into().ok()?;
+    if !qualified.is_node_named("qualifiedDataName") || qualified.has_child("qualifier") {
+        return None;
+    }
+    let mut out = vec![(qualified.child_named("dataName")?, qualified.children_named("subscript"))];
+    for (i, m) in members.iter().enumerate() {
+        // A reference modification after the last one (see [`high_low_modifier`]).
+        let mut parts = own(m);
+        if i == members.len() - 1 && parts.len() > 1 && parts[parts.len() - 1].is_node_named("referenceModifier") {
+            parts.pop();
+        }
+        let (member, arguments) = match parts.as_slice() {
+            [n] => (n.clone(), Vec::new()),
+            [n, list] if list.is_node_named("managedArguments") => {
+                let arguments: Vec<Rc<Tree>> = own(list)
+                    .iter()
+                    .map(|a| match own(a).as_slice() {
+                        [arg] if a.is_node_named("managedArgument") && !has_own_text(a) && arg.is_node_named("argument") && !has_own_text(arg) && own(arg).len() == 1 => Some(arg.clone()),
+                        _ => None,
+                    })
+                    .collect::<Option<_>>()?;
+                if arguments.is_empty() {
+                    return None;
+                }
+                (n.clone(), arguments)
+            }
+            _ => return None,
+        };
+        if !member.is_node_named("memberName") || !is_word(&text_of(&member)) {
+            return None;
+        }
+        out.push((member, arguments));
+    }
+    Some(out)
+}
+
+/// The reference modification after the last name of [`high_low_names`], as
+/// `ptr1::array1(2)(2:1)` (Pointer Dereferencing, la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0).
+pub fn high_low_modifier(node: &Tree) -> Option<Rc<Tree>> {
+    let last = node.children().into_iter().rfind(|c| c.is_node_named("memberAccess"))?;
+    last.child_named("referenceModifier")
+}
+
 /// The text of a name.
 pub(crate) fn name_of(node: &Tree) -> String {
     text_of(node).to_uppercase()
@@ -241,4 +301,22 @@ fn collect_not_understood(node: &Rc<Tree>, out: &mut Vec<NotUnderstood>) {
 /// punctuation.
 pub fn word_count(node: &Tree) -> usize {
     node.tokens().iter().filter(|t| is_text(t)).count()
+}
+
+/// [MF] The `dtAtPositioning` right after the operand of DISPLAY or ACCEPT in `parent`, which is
+/// Pointer Dereferencing if it has a pointer (see [`at_pointer`]).
+pub fn screen_at(operand: &Rc<Tree>, parent: &Tree) -> Option<Rc<Tree>> {
+    let mut after = parent.children().into_iter().filter(|c| !c.is_token()).skip_while(|c| !Rc::ptr_eq(c, operand)).skip(1);
+    after.next().filter(|n| n.is_node_named("dtAtPositioning"))
+}
+
+/// The name after AT, if it is a name alone, which may be a pointer.
+pub fn at_pointer(at: &Tree) -> Option<Rc<Tree>> {
+    let own = |n: &Tree| n.children().into_iter().filter(|c| !c.is_token()).collect::<Vec<_>>();
+    let [identifier] = own(at).try_into().ok()?;
+    let [format2] = own(&identifier).try_into().ok()?;
+    let [qualified] = own(&format2).try_into().ok()?;
+    let [name] = own(&qualified).try_into().ok()?;
+    let plain = identifier.is_node_named("identifier") && format2.is_node_named("identifier_format2") && qualified.is_node_named("qualifiedDataName");
+    plain.then_some(name).filter(|n| n.is_node_named("dataName"))
 }

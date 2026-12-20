@@ -1,0 +1,28 @@
+ 
+CONNECTED TO ORACLE AS USER:  SCOTT     
+ 
+OK TO DROP THE IMAGE TABLE? (Y/N)   
+TABLE IMAGE DOES NOT EXIST - CREATING NEW TABLE.
+ 
+INSERTING BITMAPS INTO IMAGE FOR ALL EMPLOYEES ...
+ 
+EMPLOYEE SMITH     ................................ IS DONE!
+EMPLOYEE ALLEN     ................................ IS DONE!
+EMPLOYEE WARD      ................................ IS DONE!
+EMPLOYEE JONES     ................................ IS DONE!
+EMPLOYEE MARTIN    ................................ IS DONE!
+EMPLOYEE BLAKE     ................................ IS DONE!
+EMPLOYEE CLARK     ................................ IS DONE!
+EMPLOYEE SCOTT     ................................ IS DONE!
+EMPLOYEE KING      ................................ IS DONE!
+EMPLOYEE TURNER    ................................ IS DONE!
+EMPLOYEE ADAMS     ................................ IS DONE!
+EMPLOYEE JAMES     ................................ IS DONE!
+EMPLOYEE FORD      ................................ IS DONE!
+EMPLOYEE MILLER    ................................ IS DONE!
+ 
+DONE INSERTING BITMAPS.  NEXT, LET'S DISPLAY SOME.
+ 
+ENTER EMPLOYEE NUMBER (0 TO QUIT):   
+HAVE A GOOD DAY.
+ 

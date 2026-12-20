@@ -1,0 +1,341 @@
+# 機械可読の出力（`--json`）
+
+`cobaltite check --json`、`cobaltite run --json`、`cobaltite test --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
+
+テストは `apps/cobaltite-cli/tests/json.rs` にあります。
+
+## check の文書
+
+```json
+{
+  "version": 1,
+  "command": "check",
+  "files": ["src/MAIN.cbl"],
+  "diagnostics": [
+    {
+      "severity": "error",
+      "kind": "problem",
+      "id": "check.names.undefined",
+      "text": "UNDEFINED-ONE is not defined",
+      "position": {
+        "file": "src/INNER.cpy", "line": 1, "column": 22, "end_line": 1, "end_column": 34,
+        "copy": [
+          { "file": "src/MAIN.cbl", "line": 7, "column": 12 },
+          { "file": "src/OUTER.cpy", "line": 2, "column": 14 }
+        ]
+      }
+    }
+  ],
+  "summary": { "errors": 1, "warnings": 0, "infos": 0 },
+  "exit": 1
+}
+```
+
+- `version`：形式の版で、現在は 1 です。
+  - フィールドの意味が変わるか、フィールドがなくなるときだけ変わります。
+  - 新しいフィールドは版を変えずに加わることがあるので、読む側は知らないフィールドを無視してください。
+- `command`：`check`。
+- `files`：検査したファイル。位置の `file` と同じ書き方です。
+- `diagnostics`：ファイルの順に並びます。
+  - 各ファイルでは、まず構文解析器のもの、次に検査のものです。
+  - 最後にファイル間の呼び出しのものが来ます。
+- `summary`：重大度ごとの診断の数。
+- `exit`：終了コードで、プロセスの終了コードと同じです。
+- 文書は 1 行で書かれ、標準出力にはほかに何も書かれません。標準エラーに書かれるのは、文書ができる前に終わるとき（終了コード 2 と 3）だけです。
+
+## 診断
+
+| フィールド | 内容 |
+|---|---|
+| `severity` | `error`、`warning`、`info` のいずれか |
+| `kind` | テキスト出力の語：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark` |
+| `id` | 診断の種類。版が変わっても変わらない（「ID」を参照） |
+| `text` | メッセージ。テキスト出力と同じ |
+| `position` | 位置（下記）。ファイル内に位置がないときは `file` と `copy` だけ |
+
+種類と重大度の対応：
+
+| 種類 | 重大度 | 終了コード 1 に数えるか | 内容 |
+|---|---|---|---|
+| `syntax` | `error` | ファイルを解析できなかったとき | 構文解析器のエラーと "Could not parse FILE" |
+| `syntax` | `warning` | いいえ | 構文解析器の警告 |
+| `dialect` | `error` | はい | `--strict` が見つけ、check が問題として数えるもの |
+| `preprocessing` | `warning` | いいえ | 前処理の問題。copybook が見つからないなど |
+| `problem` | `error` | はい | 確かな問題 |
+| `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
+| `remark` | `info` | いいえ | 注記 |
+
+関連する位置と修正は linter のために予約済みです：
+
+- `related`（あるとき）：`[{"position": P, "text": "..."}]`。
+- `fixes`（あるとき）：`[{"text": "...", "edits": [{"position": P, "replacement": "..."}]}]`。
+  - edit は `line`/`column` から `end_line`/`end_column` までの文字を置き換えます。両端を含みます。
+  - replacement が空なら削除です。
+  - 挿入は、同じ行で `end_column` = `column` - 1 とします。
+
+## ID
+
+すべての診断に ID があり、版が変わっても変わりません。ツールは診断をテキストでなく ID で照合します。
+
+- ID は `<tool>.<group>.<name>` の形で小文字です。`check.*` はソースを読んで検査するときの診断で、run と test も出します。`run.*` は run と test だけのものです。linter は `lint.*` です。
+- 一度付けた ID は変えず、なくなった ID は再び使いません。
+- 検査の複数の箇所が同じ種類の問題を見つけるときは、同じ ID になります。
+- 表は `cobaltite_semantics::ids` にあり、テストがそれとコードとこの表を一致させています。
+
+| ID | 内容 |
+|---|---|
+| `check.syntax.error` | 構文解析器のエラー |
+| `check.syntax.warning` | 構文解析器の警告 |
+| `check.syntax.unparsable` | ファイルを解析できない |
+| `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |
+| `check.preprocessing.problem` | 前処理の問題。copybook が見つからないなど |
+| `check.dialect.strict` | 方言にない構文（--strict） |
+| `check.names.undefined` | 定義されていない名前 |
+| `check.names.no-procedure` | 存在しない節または段落 |
+| `check.names.ambiguous` | 定義が複数ある名前 |
+| `check.names.all-of-item` | ALL のあとが記号文字でなくデータ項目 |
+| `check.names.type-as-item` | データ項目が要るところの型 |
+| `check.qualification.method` | NetCOBOL の `::`。インライン メソッド呼び出し |
+| `check.qualification.level` | Micro Focus のそのレベルにまだない `::` の修飾 |
+| `check.qualification.flag` | FLAG と FLAGAS が拒否する `::` の修飾 |
+| `check.qualification.subscripts` | 修飾の中の添字が表より多い |
+| `check.literals.octal` | HP COBOL の 8 進リテラル |
+| `check.dereference.level` | Micro Focus のレベルにないポインター間接参照 |
+| `check.dereference.flag` | FLAG と FLAGAS が拒否するポインター間接参照 |
+| `check.dereference.not-pointer` | アドレスを読む項目がポインターでない |
+| `check.dereference.no-typedef` | AS の TYPEDEF がこのプログラムにない |
+| `check.dereference.pointer-typedef` | ポインターの TO の TYPEDEF がない |
+| `check.dereference.outer-typedef` | ポインターの TYPEDEF がこのプログラムを含むプログラムのもの。未対応 |
+| `check.dereference.untyped` | 型付きでなければならないポインター |
+| `check.dereference.not-in-record` | アドレスの TYPEDEF にない名前 |
+| `check.dereference.untyped-data` | 型のないポインターのアドレスに DATA。未対応 |
+| `check.dereference.types` | ある型へのポインターを別の型へのポインターに代入 |
+| `check.dereference.subscripts` | `::` の前のポインターに添字 |
+| `check.data.no-level-01` | 01 より下のレベルで、レベル 01 の項目がない |
+| `check.data.no-cd` | 通信節の CD のないレコード |
+| `check.data.cd-names` | CD の名前がフィールドより多い |
+| `check.data.no-condition-item` | 項目のないレベル 88 |
+| `check.data.redefines` | 同じレベルの前の項目でないものの REDEFINES |
+| `check.data.renames-record` | レコード全体の RENAMES |
+| `check.data.renames` | そのレコードにないものの RENAMES |
+| `check.data.varying` | 英数字でない PICTURE の Pro*COBOL の VARYING |
+| `check.data.xd` | XD の項目が持てない句 |
+| `check.data.picture` | 誤った、または理解できない PICTURE 文字列 |
+| `check.data.currency-sign` | 通貨記号になれない CURRENCY SIGN |
+| `check.data.currency-symbol` | 通貨記号になれない記号 |
+| `check.data.currency-case` | 大文字小文字だけが違う 2 つの通貨記号 |
+| `check.types.typedef-level` | レベル 01 でない項目の TYPEDEF |
+| `check.types.typedef-filler` | 名前のない TYPEDEF |
+| `check.types.beside-typedef` | TYPEDEF と並べられない句 |
+| `check.types.value-in-type` | 型の中の項目の VALUE |
+| `check.types.usage-above` | 上位に USAGE 句のある項目の下の型 |
+| `check.types.several` | 同じ名前の複数の型 |
+| `check.types.type-clause` | Micro Focus の TYPE。.NET や JVM のためのもの |
+| `check.types.refused` | 型からすべてを得る項目が持てないもの |
+| `check.types.group-local` | 局所項目の型としての集団 TYPEDEF |
+| `check.layout.occurrences` | 出現回数が分からない |
+| `check.layout.length` | 項目の長さが分からない |
+| `check.layout.alignment` | SYNCHRONIZED。境界合わせがコンパイラーの設定による |
+| `check.layout.bits` | バイトの境界から始まらない出現 |
+| `check.value.not-a-number` | 数字項目の数でない VALUE |
+| `check.value.impossible` | レベル 88 の値が、その項目の持てない値 |
+| `check.value.unsigned` | 符号なし項目の負の VALUE |
+| `check.value.edited` | 数字編集項目の VALUE が数 |
+| `check.value.alphabetic` | 英字項目の VALUE が ZERO |
+| `check.moves.kinds` | 転記できない種類の項目の間の転記 |
+| `check.moves.literal` | その項目に転記できないリテラル |
+| `check.moves.decimals` | 小数を取らないところへの小数のある数の転記 |
+| `check.moves.loses` | 符号、小数、桁を失う数 |
+| `check.moves.too-long` | 項目に入りきらないテキスト |
+| `check.arithmetic.not-numeric` | 算術演算の中の数でないもの |
+| `check.arithmetic.pointer` | ポインターでの算術演算 |
+| `check.arithmetic.not-integer` | 整数が要るところの整数でないもの |
+| `check.compare.kinds` | 比較できない種類の項目の比較 |
+| `check.compare.never-equal` | その値と決して等しくならない項目 |
+| `check.string.operand` | STRING に使えない項目 |
+| `check.inspect.lengths` | INSPECT で同じ長さでなければならない作用対象 |
+| `check.subscripts.not-table` | 表にない項目の添字 |
+| `check.subscripts.count` | 表の数と合わない添字の数 |
+| `check.subscripts.range` | 出現回数を超える添字 |
+| `check.reference.zero` | 長さ 0 の部分参照 |
+| `check.reference.range` | 項目を超える部分参照 |
+| `check.sections.default-by-value` | 既定値があり BY VALUE でないパラメーター |
+| `check.sections.default-order` | 既定値のあるパラメーターのあとの、既定値のないパラメーター |
+| `check.sections.perform-paragraph` | パラメーター付きの節の中の段落の PERFORM |
+| `check.sections.typedef` | BY REFERENCE で渡す引数とパラメーターの TYPEDEF が違う |
+| `check.sections.definition` | BY REFERENCE で渡す引数とパラメーターの定義が違う |
+| `check.sections.arguments` | パラメーターより多い引数 |
+| `check.sections.missing` | 既定値も引数もないパラメーター |
+| `check.sections.by-content` | BY REFERENCE でないパラメーターへの BY CONTENT |
+| `check.flow.procedure` | 決して実行されない節または段落 |
+| `check.flow.statement` | 決して実行されない文 |
+| `check.values.unused` | 決して使われない値 |
+| `check.values.missing` | 値なしで使われる項目 |
+| `check.calls.unknown` | 呼ぶプログラムが分からない呼び出し |
+| `check.calls.arguments` | パラメーターより多い引数 |
+| `check.calls.missing` | 使われるのに渡されない、または OMITTED のパラメーター |
+| `check.calls.passing` | BY REFERENCE が要るところの BY VALUE、またはその逆 |
+| `check.calls.size` | パラメーターより短い引数 |
+| `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
+| `check.calls.literal` | コンパイラーがそのようには渡さない数字リテラルの引数 |
+| `check.cics.datalength` | COMMAREA より長い DATALENGTH |
+| `check.cics.room` | 受け取るプログラムに入りきらないデータ |
+| `check.cics.unused-commarea` | DFHCOMMAREA を使わないプログラムへの COMMAREA |
+| `check.cics.no-commarea` | DFHCOMMAREA を使うプログラムに COMMAREA がない |
+| `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
+| `check.oracle.ifdef` | 定義されていない記号の EXEC ORACLE IFDEF |
+| `check.oracle.host-tables` | VALUES のホスト表と、表でないホスト変数 |
+| `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
+| `run.program.not-executable` | ソースにある、実行できないもの |
+| `run.program.inherited-data` | 継承できないクラスのデータ |
+| `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
+| `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
+
+## 位置
+
+| フィールド | 内容 |
+|---|---|
+| `file` | テキストのあるファイル。プロジェクト（`--project`）からの、なければ現在のフォルダーからの相対パスで、区切りは `/`。テキストが copybook にあるときはその copybook。そのフォルダーの外のファイルは完全なパスのまま |
+| `line`、`column` | テキストの始まり。どちらも 1 から数えます。column は物理行の中の文字の位置で、文字単位（UTF-8 のバイト単位ではない）で数えます。固定形式では A 領域は 8 桁目から始まります |
+| `end_line`、`end_column` | 最後の文字（含む）。分からないとき、またはテキストが別の copybook で終わるときは省略 |
+| `copy` | テキストが経由した COPY 文（と EXEC SQL INCLUDE 文）。プログラムにあるものが先です。各要素はその文の `{"file", "line", "column"}`。テキストが copybook から来ていなければ `[]` |
+
+COPY の連鎖には `--preprocess` が必要です。これがないと copybook は読まれず、その中のテキストは検査されません。
+
+## 終了コード
+
+| コード | `check` |
+|---|---|
+| 0 | 数えるものがない：確かな問題がなく、すべてのファイルを解析できた |
+| 1 | 確かな問題、`dialect` の診断、または解析できないファイルがある |
+| 2 | コマンド行か記述が誤っている。何も検査せず、文書はない |
+| 3 | ファイルを読めない、または出力を書けない。文書はない |
+
+`--json` の有無で終了コードは変わりません。`check` と `run` 以外のコマンドに `--json` を付けると、コード 2 で拒否されます。
+
+## run の文書
+
+```json
+{
+  "version": 1,
+  "command": "run",
+  "files": ["FAIL.cbl"],
+  "diagnostics": [],
+  "end": "error",
+  "return_code": null,
+  "failure": {
+    "text": "there is no program \"NOT-THERE\"",
+    "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
+  },
+  "sql": null,
+  "output": "BEFORE\n",
+  "errors": "",
+  "exit": 3
+}
+```
+
+- `version`、`command`（`run`）、`files`、`exit` は check の文書と同じです。
+- `diagnostics`：
+  - ソースを読むときの診断。check と同じです。
+  - `not-executable`：ソースにある、実行できないもの。
+  - そのあとに位置のない `info`：`assumed` はプログラムの動作が仮定にすぎない規則に依存すること、`unused` は入力の記述にあってプログラムが使わなかったもの。
+- `end`：実行の終わり方。
+
+| `end` | 何が起きたか | `exit` |
+|---|---|---|
+| `returned` | 実行単位が終わった：STOP RUN、または最初のプログラムの GOBACK | 戻りコードの下位 8 ビット |
+| `error` | プログラムが誤ったこと、または未対応のことをした。`failure` が何をどこでかを示す | 3 |
+| `input` | 入力の記述がプログラムに合わない。何も実行していない | 3 |
+| `output` | プログラムの表示を書けなかった | 3 |
+| `not-run` | ソースに誤り、または実行できないものがある。何も実行していない | 1 |
+
+- `return_code`：実行単位が終わったときの戻りコード（RETURN-CODE）。それ以外は `null`。
+- `failure`：`error`、`input`、`output` のとき `{"text", "position"}`、それ以外は `null`。
+  - 実行時エラーの位置はその文の位置です。`copy` は check と同じで、`end_line` と `end_column` はありません。
+  - 残りの 2 つの position は `null` です。
+- `sql`：実行した EXEC SQL 文の結果。下を参照。EXEC SQL 文を 1 つも実行しなかったときは `null`。
+- `output`：プログラムが標準出力に表示したもの。`errors`：UPON SYSERR（標準エラー）に表示したもの。
+  - バイトが UTF-8 でないときはそのフィールドが `null` になり、`output_hex` または `errors_hex` にバイトが 16 進で入ります。
+- `--json` のとき、ACCEPT は引き続き標準入力を読み、標準入出力が端末でもコンソールは使いません。
+
+### EXEC SQL 文の結果
+
+データベースの問題を調べるためのものです。各文の結果を、プログラムが SQLCA で受け取った値で示します。OpenESQL のエラー マップ（ERRORMAP）があるときは、マップした後の値です。
+
+```json
+"sql": {
+  "executed": 4,
+  "codes": [
+    { "sqlcode": -404, "sqlstate": "22001", "count": 1 },
+    { "sqlcode": 0, "sqlstate": null, "count": 2 },
+    { "sqlcode": 100, "sqlstate": "02000", "count": 1 }
+  ],
+  "last_error": {
+    "sqlcode": -404, "sqlstate": "22001", "message": "KFPA", "statement": "DELETE FROM T",
+    "position": { "file": "m.cob", "line": 6, "column": 5, "copy": [] }
+  }
+}
+```
+
+- `executed`：実行した EXEC SQL 文の数。エラーで終わった文も数えます。
+- `codes`：SQLCODE と SQLSTATE の組ごとの文の数。SQLCODE、次に SQLSTATE の順です。
+  - 入力の記述もデータベースも SQLSTATE を返さなかったときは `sqlstate` が `null` です。
+  - 結果を得られなかった文は両方 `null` です。入力の記述に必要なものがなかったか、文のテキストが一部しか分からなかった場合です。このとき実行は `error` で終わり、`failure` が理由を示します。
+- `last_error`：SQLCODE が 0 未満で終わった最後の文。なければ `null`。
+  - `message`：SQLERRMC。返されなかったときは `null`。
+  - `statement`：プログラム中の文のテキスト。
+  - `position`：文の位置。実行時エラーと同じで、`copy` が付きます。
+
+run の終了コードは戻りコードなので、1、2、3 が戻りコードのこともあります。どれかは `end` で分かります。`--json` がなくても終了コードは同じです。コマンド行か記述の誤りは 2、ソースを読めないときは 3 で、どちらも文書はありません。
+
+## test の文書
+
+`cobaltite test --json` は Micro Focus Unit Testing Framework のテスト ケースを `--json` なしと同じように実行し（mfunit.md）、標準出力の行の代わりに各テスト ケースを文書に書きます。レポートは引き続きランナーのオプションどおりに書かれます。
+
+```json
+{
+  "version": 1,
+  "command": "test",
+  "files": ["suite.cbl"],
+  "diagnostics": [],
+  "cases": [
+    { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
+      "millis": 3, "output": "fine\n", "errors": "" },
+    { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
+      "error": null, "millis": 1, "output": "", "errors": "" },
+    { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
+      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
+      "millis": 1, "output": "", "errors": "before\n" }
+  ],
+  "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
+  "exit": 1
+}
+```
+
+- `version`、`command`（`test`）、`files`、`exit` は check の文書と同じです。
+- `diagnostics`：run の文書と同じです。
+- `cases`：実行した順のテスト ケース。
+
+| フィールド | 内容 |
+|---|---|
+| `name` | エントリポイントの名前。レポートと同じ |
+| `outcome` | `passed`、`failed`、`errored` のいずれか |
+| `return_code` | テスト ケースの RETURN-CODE。errored のときは `null` |
+| `messages` | 単体テスト ルーチン（MFU-ASSERT-FAIL-Z など）のメッセージ。順に並ぶ |
+| `error` | errored のとき `{"text", "position"}`、それ以外は `null` |
+| `millis` | 実行時間（ミリ秒） |
+| `output`、`errors` | 表示したもの、UPON SYSERR に表示したもの。run の文書と同じ |
+
+- 戻りコードが 0 でない（`-ignore-return-code` がない場合）か、単体テスト ルーチンのメッセージがあると、テスト ケースは failed です（GUID-338FFB06）。
+- `--compiled` と `--java` では各テスト ケースが別プロセスで実行され、その出力も文書に入ります。
+  - このときエラーの position は `null` で、text は `--json` なしと同じく位置で始まります。
+- `summary`：実行、成功、失敗、エラーのテスト ケースの数。
+
+終了コードはランナーのもの（GUID-C5A44CCA、mfunit.md）で、`--json` の有無で変わりません：
+
+| コード | `test` | 文書 |
+|---|---|---|
+| 0 | すべて成功 | あり |
+| 1 | 失敗またはエラーが 1 つ以上 | あり |
+| 36 | ソースに誤りがある | あり。診断を含み、テスト ケースはなし。読んだあとコンパイル（`--compiled`）や翻訳（`--java`）ができないときはなし |
+| 32、34、35、38、42 | 無効な引数、テスト スイートがない、そのテスト ケースがない、レポートを書けない、拒否されるもの | なし。理由は標準エラーに書かれる |

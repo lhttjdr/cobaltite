@@ -8,17 +8,60 @@ use cobaltite_runtime::{Class, Decimal, Figurative, Kind, Number, Signs, Pointer
 use cobaltite_semantics as sem;
 use sem::Definition;
 
-use crate::conditions::{and, or};
+use crate::conditions::{and, or, Subject};
 use crate::debugging::Mention;
 use crate::environment::all_below;
 use crate::lower::Lowerer;
 use crate::national::{as_bytes, display_of};
 use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::rules::most_digits;
-use crate::syntax::{error, nodes, only, parts, position, text_of, unsupported, upper, Result};
+use crate::syntax::{error, nodes, only, only_of, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
+
+/// Coverage: which case each edge of the next branch is (docs/graph-export.md, "Control flow"); `None`
+/// for one which is not counted.
+pub(crate) enum Cases {
+    /// Of [`End::Branch`], where it goes if the condition holds and if not; of [`End::Call`] with
+    /// ON EXCEPTION, its exception and the other.
+    Two(Option<String>, Option<String>),
+    /// Of [`End::Switch`], GO TO DEPENDING ON: `go-to:<n>` and `go-to:other`.
+    Switch,
+}
+
+impl Cases {
+    pub fn both(yes: &str, no: &str) -> Cases {
+        Cases::Two(Some(yes.into()), Some(no.into()))
+    }
+
+    pub fn yes(yes: &str) -> Cases {
+        Cases::Two(Some(yes.into()), None)
+    }
+}
+
+/// Coverage: the case of the edge of a phrase, by the name of its node: `atEnd` is `at-end`,
+/// `notOnSizeError` is `not-size-error`, as the CFG export names them.
+pub(crate) fn case_of(phrase: &str) -> String {
+    match phrase {
+        "atEndOfPage" => return "eop".into(),
+        "notAtEndOfPage" => return "not-eop".into(),
+        _ => {}
+    }
+    let (not, rest) = match phrase.strip_prefix("not") {
+        Some(r) => ("not-", r),
+        None => ("", phrase),
+    };
+    let rest = rest.strip_prefix("On").or_else(|| rest.strip_prefix("on")).unwrap_or(rest);
+    let mut kebab = String::new();
+    for (i, c) in rest.chars().enumerate() {
+        if c.is_uppercase() && i > 0 {
+            kebab.push('-');
+        }
+        kebab.extend(c.to_lowercase());
+    }
+    format!("{not}{kebab}")
+}
 
 /// Where statements go to which do not go to the next one.
 #[derive(Clone, Copy)]
@@ -84,7 +127,15 @@ impl Lowerer<'_> {
                 *read = Some(node.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
             }
         }
-        self.blocks[self.current].operations.push((operation, position(node)));
+        let at = self.source_place(node);
+        self.blocks[self.current].operations.push((operation, at));
+    }
+
+    /// Where a node is in the source, with the COPY statements which brought it in.
+    pub fn source_place(&self, node: &Tree) -> Position {
+        let mut at = position(node);
+        at.copied_at = node.start_token().and_then(|t| self.copies.get(&Rc::as_ptr(&t)).cloned());
+        at
     }
 
     /// Ends the current block, and goes on with another one.
@@ -94,9 +145,73 @@ impl Lowerer<'_> {
                 *read = Some(node.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
             }
         }
+        let end = match (self.coverage, self.cases.take()) {
+            (true, Some(cases)) => self.counted(end, cases, node),
+            _ => end,
+        };
+        let at = self.source_place(node);
         let block = &mut self.blocks[self.current];
-        (block.end, block.end_position) = (end, position(node));
+        (block.end, block.end_position) = (end, at);
         self.current = next;
+    }
+
+    /// Coverage: the index of a probe, the same for the same probe.
+    pub fn probe(&mut self, probe: crate::Probe) -> usize {
+        match self.probes.iter().position(|p| *p == probe) {
+            Some(i) => i,
+            None => {
+                self.probes.push(probe);
+                self.probes.len() - 1
+            }
+        }
+    }
+
+    /// Coverage: the end of a branch with its edges counted, each through a block of its own which counts
+    /// it and goes on to where the edge went.
+    fn counted(&mut self, end: End, cases: Cases, node: &Tree) -> End {
+        let statement = self.within.last().copied();
+        let edge = |l: &mut Self, case: Option<String>, to: BlockId| -> BlockId {
+            let (Some(case), Some(statement)) = (case, statement) else { return to };
+            let position = l.source_place(node);
+            let probe = l.probe(crate::Probe::Branch { statement, case, position: position.clone() });
+            let b = l.block();
+            l.blocks[b].operations.push((Operation::Count(probe), position.clone()));
+            (l.blocks[b].end, l.blocks[b].end_position) = (End::Jump(to), position);
+            b
+        };
+        match (end, cases) {
+            (End::Branch { mut condition, yes, no }, Cases::Two(y, n)) => {
+                // Its simple conditions, in the order in which they are written, make a decision (C2, MC/DC).
+                let mut conditions = Vec::new();
+                let decision = self.decisions.len();
+                numbered(&mut condition, decision, None, &mut conditions);
+                if let (false, Some(statement)) = (conditions.is_empty(), statement) {
+                    self.decisions.push(crate::Decision { statement, position: self.source_place(node), conditions });
+                }
+                let yes = edge(self, y, yes);
+                let no = edge(self, n, no);
+                End::Branch { condition, yes, no }
+            }
+            (End::Switch { on, targets, otherwise }, Cases::Switch) => {
+                let targets = targets.into_iter().enumerate().map(|(i, t)| edge(self, Some(format!("go-to:{}", i + 1)), t)).collect();
+                let otherwise = edge(self, Some("go-to:other".into()), otherwise);
+                End::Switch { on, targets, otherwise }
+            }
+            (End::Call { program, arguments, returning, then, otherwise: Some(otherwise) }, Cases::Two(y, n)) => {
+                let otherwise = Some(edge(self, y, otherwise));
+                let then = edge(self, n, then);
+                End::Call { program, arguments, returning, then, otherwise }
+            }
+            (end, _) => end,
+        }
+    }
+
+    /// Coverage: one more where control is now, for a probe of the statement being lowered.
+    pub fn count_case(&mut self, case: &str, node: &Tree) {
+        if let (true, Some(&statement)) = (self.coverage, self.within.last()) {
+            let probe = self.probe(crate::Probe::Branch { statement, case: case.into(), position: self.source_place(node) });
+            self.add(Operation::Count(probe), node);
+        }
     }
 
     // -- sections, paragraphs and sentences ----------------------------------
@@ -177,6 +292,10 @@ impl Lowerer<'_> {
                     self.segment = self.segment_of(i);
                     let outer = self.is_debugging;
                     self.is_debugging |= is_for_debugging;
+                    if self.coverage {
+                        let probe = self.probe(crate::Probe::Procedure(i));
+                        self.add(Operation::Count(probe), &c);
+                    }
                     self.debug_procedure(i, &c);
                     let before = self.size();
                     self.contents(&c, Some(i));
@@ -220,6 +339,37 @@ impl Lowerer<'_> {
 
     fn statement(&mut self, node: &Rc<Tree>, context: Context) -> Result<()> {
         let s = only(node)?;
+        let end = {
+            let mut end = self.source_place(&s);
+            if let Some(p) = s.end_position() {
+                (end.file, end.line, end.column) = (p.resource().cloned(), p.linenumber, p.position_in_line);
+            }
+            end
+        };
+        let position = self.source_place(&s);
+        // A statement which is lowered more than once, as for a parameterized section, is there once.
+        let key = (position.file.clone(), position.line, position.column);
+        let index = match self.statement_at.get(&key) {
+            Some(&i) => i,
+            None => {
+                self.statements.push(crate::Statement { kind: s.name().unwrap_or_default().to_string(), position, end, procedure: context.procedure });
+                self.statement_at.insert(key, self.statements.len() - 1);
+                self.statements.len() - 1
+            }
+        };
+        if self.coverage {
+            let probe = self.probe(crate::Probe::Statement(index));
+            self.add(Operation::Count(probe), &s);
+        }
+        self.within.push(index);
+        let done = self.statement_in(node, &s, context);
+        self.within.pop();
+        done
+    }
+
+    /// `node` is the `statement` around `s`, by which the dereferences of pointers in it are found.
+    fn statement_in(&mut self, node: &Rc<Tree>, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let s = s.clone();
         // See `may_be_altered`.
         let is_altered = s.is_node_named("goToStatement") && !s.has_child("dependingOn") && context.procedure.is_some_and(|p| self.altered.contains(&p));
         if !is_altered || self.rules.debugs_by_cause {
@@ -229,7 +379,7 @@ impl Lowerer<'_> {
         let outer = std::mem::replace(&mut self.mentions, mentions);
         // [MF] Sections as functions are performed first.
         let values = std::mem::take(&mut self.sections.values);
-        let done = self.section_functions(&s, context.procedure).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
+        let done = self.point_dereferences(node).and_then(|_| self.section_functions(&s, context.procedure)).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
         self.sections.values = values;
         self.mentions = outer;
         done
@@ -616,8 +766,11 @@ impl Lowerer<'_> {
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
                 "qualifiedDataName" | "identifier" | "addressOf" => targets.push(n),
+                // [MF] AS typedef-name-1 after a typed pointer only tells the type, which the
+                // analysis checks (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0).
+                "pointerCoercion" => {}
                 "to" => {
-                    let value = only(&n)?;
+                    let value = only_of(&n, |c| !c.is_node_named("pointerCoercion"))?;
                     // Refused with its reason.
                     if value.is_node_named("concatenation") {
                         self.value(&value)?;
@@ -812,6 +965,8 @@ impl Lowerer<'_> {
             };
             match n.name().unwrap_or_default() {
                 "identifier" | "concatenation" => items.push(self.displayed(&n)?),
+                // [MF] The pointer of Pointer Dereferencing, which is in the name before it.
+                "dtAtPositioning" if self.is_dereferencing_at(&n) => {}
                 "literal" => match self.shown_varying_length(&n, s)? {
                     Some(shown) => items.push(shown),
                     None => items.push(self.shown_literal(&n)?),
@@ -1158,6 +1313,7 @@ impl Lowerer<'_> {
         }
         let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
         if s.has_child(failed) || s.has_child(succeeded) {
+            self.cases = Some(Cases::both(&case_of(failed), &case_of(succeeded)));
             self.branch(Condition::Failed, body(failed), body(succeeded), s, context);
         }
     }
@@ -1198,6 +1354,7 @@ impl Lowerer<'_> {
             Ok(c) => (Ok(()), c),
             Err(e) => (Err(e), Condition::Always(true)),
         };
+        self.cases = Some(Cases::both("true", "false"));
         self.branch(condition, body("thenBranch"), body("elseBranch"), s, context);
         result
     }
@@ -1207,10 +1364,12 @@ impl Lowerer<'_> {
         let after = self.block();
         // Those of a WHEN without statements, which shares the next ones.
         let mut pending: Option<Condition> = None;
+        let (mut whens, mut has_other) = (0, false);
         for w in nodes(s) {
             match w.name().unwrap_or_default() {
                 "subject" | "end" => {}
                 "when" => {
+                    whens += 1;
                     let objects = w.children_named("object");
                     if objects.len() != subjects.len() {
                         return error(&w, format!("this needs {} values, not {}", subjects.len(), objects.len()));
@@ -1218,6 +1377,9 @@ impl Lowerer<'_> {
                     let mut all: Option<Condition> = None;
                     for (subject, object) in subjects.iter().zip(&objects) {
                         let c = self.selection(subject, object)?;
+                        // Each subject and object of a value is a simple condition, for coverage; one of TRUE or FALSE
+                        // has its own.
+                        let c = if matches!(subject, Subject::Value(..)) { self.observed(c, object) } else { c };
                         all = Some(match all {
                             None => c,
                             Some(before) => and(before, c),
@@ -1232,6 +1394,7 @@ impl Lowerer<'_> {
                         continue;
                     };
                     let (yes, no) = (self.block(), self.block());
+                    self.cases = Some(Cases::yes(&format!("when:{whens}")));
                     self.end(End::Branch { condition, yes, no }, &w, yes);
                     self.statements(&body, context);
                     self.end(End::Jump(after), &w, no);
@@ -1239,6 +1402,8 @@ impl Lowerer<'_> {
                 // Any conditions right before it do not matter then.
                 "whenOther" => {
                     pending = None;
+                    has_other = true;
+                    self.count_case("when:other", &w);
                     if let Some(body) = w.child_named("nestedStatements") {
                         self.statements(&body, context);
                     }
@@ -1248,6 +1413,9 @@ impl Lowerer<'_> {
         }
         if pending.is_some() {
             return error(s, "the last WHEN has no statements");
+        }
+        if !has_other {
+            self.count_case("when:other", s);
         }
         self.end(End::Jump(after), s, after);
         Ok(())
@@ -1357,6 +1525,7 @@ impl Lowerer<'_> {
                 self.end(End::Jump(test), s, test);
                 let some = Expression::Item(left.clone());
                 let condition = Condition::Numbers(some.clone(), Relation::Greater, Expression::Number(Decimal::ZERO));
+                self.cases = Some(Cases::both("loop", "loop-exit"));
                 self.end(End::Branch { condition, yes: start, no: after }, s, start);
                 round(self);
                 self.assign(left, binary(Operator::Subtract, some, Expression::Number(Decimal::new(1, 0))), s);
@@ -1383,10 +1552,12 @@ impl Lowerer<'_> {
     /// section for debugging can be told.
     fn test(&mut self, until: Condition, tested: &[Mention], yes: BlockId, no: BlockId, node: &Tree, next: BlockId) -> Result<()> {
         if tested.is_empty() {
+            self.cases = Some(Cases::both("loop-exit", "loop"));
             self.end(End::Branch { condition: until, yes, no }, node, next);
             return Ok(());
         }
         let (is_done, is_not) = (self.block(), self.block());
+        self.cases = Some(Cases::both("loop-exit", "loop"));
         self.end(End::Branch { condition: until, yes: is_done, no: is_not }, node, is_done);
         self.debug_loop(tested, node)?;
         self.end(End::Jump(yes), node, is_not);
@@ -1517,6 +1688,7 @@ impl Lowerer<'_> {
                 self.debug_statement(s)?;
                 self.because("", s);
                 let otherwise = self.block();
+                self.cases = Some(Cases::Switch);
                 self.end(End::Switch { on, targets, otherwise }, s, otherwise);
             }
             (None, &[target]) => {
@@ -1771,4 +1943,23 @@ fn has_floating_literal(n: &Rc<Tree>) -> bool {
 /// Whether two places can have bytes in common, with all occurrences of their tables.
 fn overlaps(a: &Place, b: &Place) -> bool {
     a.area == b.area && a.address < b.address + b.size && b.address < a.address + a.size
+}
+
+/// Coverage: numbers the [`Condition::Observed`] of a decision in the order in which they are written,
+/// a condition before the values in it, and tells which one each is in.
+fn numbered(c: &mut Condition, decision: usize, within: Option<usize>, out: &mut Vec<crate::DecisionCondition>) {
+    match c {
+        Condition::Observed { decision: d, index, position, inner } => {
+            (*d, *index) = (decision, out.len());
+            out.push(crate::DecisionCondition { position: position.clone(), within });
+            let me = *index;
+            numbered(inner, decision, Some(me), out);
+        }
+        Condition::Not(a) => numbered(a, decision, within, out),
+        Condition::And(a, b) | Condition::Or(a, b) => {
+            numbered(a, decision, within, out);
+            numbered(b, decision, within, out);
+        }
+        _ => {}
+    }
 }

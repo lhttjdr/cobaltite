@@ -670,6 +670,7 @@ impl Translator<'_> {
         let relation = |r: &Relation| if negated { r.inverse() } else { *r };
         Ok(match c {
             Condition::Always(b) => Test { code: (*b != negated).to_string(), precedence: SIMPLE },
+            Condition::Observed { inner, .. } => self.test(inner, negated)?,
             Condition::Not(c) => self.test(c, !negated)?,
             Condition::And(a, b) | Condition::Or(a, b) => {
                 let is_and = matches!(c, Condition::And(..));

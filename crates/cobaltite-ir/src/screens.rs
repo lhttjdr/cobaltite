@@ -128,6 +128,7 @@ impl<'a> Lowerer<'a> {
                 Part::Node(n) => n,
             };
             match n.name().unwrap_or_default() {
+                "dtAtPositioning" if self.is_dereferencing_at(&n) => {}
                 "positionSpecification" | "dtAtPositioning" | "dtLineColPositioning" | "modeIsBlockPhrase" | "screenEntryPhrase" => return Ok(true),
                 "onException" | "notOnException" | "onEscape" | "notOnEscape" if s.is_node_named("acceptScreenFormat") => return Ok(true),
                 "identifier" if self.screen_item(&n)?.is_some() => return Ok(true),

@@ -28,7 +28,7 @@ fn lowered(source: &str, platform: Option<Platform>, encoding: Option<&str>) -> 
     rules.platform = platform;
     let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
-    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect());
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect());
     cobaltite_core::util::set_thread_source_encoding(None).unwrap();
     lowered
 }

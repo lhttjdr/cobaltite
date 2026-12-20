@@ -40,4 +40,6 @@ sha2 = "0.10"
 oracle = ["cobaltite-interp/oracle"]
 
 [dev-dependencies]
+# For tests/oracle.rs, which makes the tables of the sample programs of the guide in the database.
+cobaltite-description = { path = "../../crates/cobaltite-description" }
 cobaltite-terminal = { path = "../../crates/cobaltite-terminal" }
