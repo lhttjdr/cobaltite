@@ -166,22 +166,22 @@ fn analyze_all(workspace: &Workspace, root: &Path, threads: Option<usize>) -> Re
         workers,
         n,
         || match &shared {
-            Some((set, settings)) => CobaltiteBackend::with_grammars(set.clone(), settings).map_err(|e| e.to_string()),
+            Some((set, settings)) => CobaltiteBackend::with_grammars(set.clone(), settings).map_err(|e| (e.to_string(), 2)),
             None => Ok(CobaltiteBackend::new()),
         },
         |backend, i| analyze_unit(&jobs[i], backend, root, &kept, &tool),
         |i, found| {
             if i >= n {
-                if let Err(e) = found {
+                if let Err((e, _)) = found {
                     eprintln!("{e}");
                 }
                 return Some(ExitCode::from(2));
             }
             match found {
                 Ok(unit) => analyzed[i] = Some(unit),
-                Err(e) => {
+                Err((e, code)) => {
                     eprintln!("{e}");
-                    return Some(ExitCode::from(2));
+                    return Some(ExitCode::from(code));
                 }
             }
             None
