@@ -866,6 +866,16 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `JSON_MERGEPATCH`, `JSON_SERIALIZE` and `JSON_TRANSFORM` with their clauses | 19 (pages 151, 165 and 177 of chapter 7, E96310-34) |
 | `JSON_SCALAR` with its clauses | 20 (7-176) |
 | `TRUE`, `FALSE`, a name or a host variable as a condition (`BOOLEAN`); `VECTOR_EMBEDDING` with `USING`; `<->`, `<=>` and `<#>` | 23 (p. ii, page 34 of chapter 2; page 490 of chapter 7; page 2 of chapter 4) |
+| `WITH READ ONLY`, `WITH CHECK OPTION` of a view | 8.0.5 (CREATE VIEW, 4-364 of the Oracle8 SQL Reference 8.0.5) |
+| `WITH READ ONLY`, `WITH CHECK OPTION` of the subquery of `DELETE`, `INSERT` and `UPDATE` | 8.1.5 (DELETE, `dml_table_expression_clause::=`, 7-438 of the Oracle8i SQL Reference 8.1.5) |
+| `ORGANIZATION HEAP` and `INDEX` of `CREATE TABLE` | 8.0.5 (CREATE TABLE, 4-308 of the Oracle8 SQL Reference 8.0.5) |
+| `CREATE SEQUENCE` with `KEEP`, `NOKEEP`, `SESSION` or `GLOBAL`; `SHARING`; `SCALE`, `EXTEND`, `NOEXTEND` or `NOSCALE`; `SHARD`, `NOSHARD` or `IF NOT EXISTS` | 12.1 (`create_sequence::=`, 15-97 of the SQL Language Reference 12.1); 12.2, 18 (15-3); 19 (page 3) |
+
+`ROLLBACK ... FORCE` and `ALTER SESSION SET` are older than 8.0: the Precompilers 1.8 Guide has them
+(appendix F, "ROLLBACK (Executable Embedded SQL)"; chapter 3, ALTER SESSION SET), as the Oracle8 SQL
+Reference 8.0.5 does, and so does `CREATE SEQUENCE` without the options above (4-281). These and the
+rows of `WITH READ ONLY`, `ORGANIZATION` and `CREATE SEQUENCE` above are of the test
+`versions_of_pro_cobol`.
 
 The SQL/JSON functions of this table have rules of the grammar; their clauses, each by its own
 release, and what PL/SQL forbids in its expressions are in
