@@ -1,6 +1,7 @@
 id: unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9
 page: HRLHLHPDFC0B UNSTRING 文
-versions: 5.0-11.0
+versions: 5.0-12.0
+# 12.0: the English image (unstring-lr_guid-a38a015f-2926-4531-a742-65c8a_eic1742960851, page 0cTLghmdZCHRKSJKHPuvjw) has the size of the Japanese image of 11.0, with the same syntax
 image: 5.0 | GUID-A38A015F-2926-4531-A742-65C8AF4850D9
 image: 6.0 | GUID-A38A015F-2926-4531-A742-65C8AF4850D9
 image: 7.0 | GUID-A38A015F-2926-4531-A742-65C8AF4850D9

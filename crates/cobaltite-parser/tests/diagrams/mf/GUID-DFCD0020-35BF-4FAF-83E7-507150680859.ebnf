@@ -1,6 +1,7 @@
 id: GUID-DFCD0020-35BF-4FAF-83E7-507150680859
 page: GUID-AD6B1202-D992-430A-A712-9E1C53796710 フィールド, constant-field
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (constantfieldmanaged-png_guid-dfcd0020-35bf-4f_vhg1742957190, page xnMg092cwh1MQ1Aj9KquTg) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

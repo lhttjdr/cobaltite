@@ -1,0 +1,11 @@
+id: move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d
+page: MOVE Statement (JVM COBOL), format 2, of the JVM COBOL reference of Visual COBOL 12.0 (bBo6axTYuIzaqkZiP20YOA)
+versions: 12.0
+place: procedure
+template: {}.
+also: working-storage | 01 V1 PIC 9. 88 CN1 VALUE 1. 88 CN2 VALUE 2.
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+before: accepted | format 2 of MOVE is new in the JVM COBOL reference of 12.0 (the page of 11.0 in Japanese, GUID-DDA8D174, has format 1 only), but its words are those of format 1 to the grammar: condition-names are identifiers and TRUE and FALSE literals there; what they mean is for the analysis
+note: true and false are drawn in lower case and underlined: the words TRUE and FALSE.
+---
+MOVE { TRUE | FALSE | condition-name-1 | identifier-1 } TO { condition-name-2 | identifier-2 }

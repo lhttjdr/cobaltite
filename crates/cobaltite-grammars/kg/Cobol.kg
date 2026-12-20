@@ -8858,9 +8858,10 @@ end
 def instanceCondition =
     ( identifier %at ([IS] [NOT] 'INSTANCE')
     # [MF] any expression: instance-of-expression (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16, image GUID-F5B0C316,
-    # the same bytes from Visual COBOL 3.0 (level 19) to 11.0; the page of Enterprise Developer 2.3 does not have it)
+    # the same bytes from Visual COBOL 3.0 (level 19) to 11.0; the page of Enterprise Developer 2.3 does not have it);
+    # NOT from level 24, as the JVM COBOL reference of 12.0 draws it.
     | %only(MF>=19) arithmeticExpression
-    ) [IS] [%except(MF) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
+    ) [IS] [%except(MF<24) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
 end
 
 # [HITACHI] The database conditions of the XDM/SD simulation, formats 1, 2 and 4 (19.1.2 (12), pp. 372-373
@@ -8879,7 +8880,8 @@ end
 
 # [MF managed COBOL] expression-1 CONTAINS expression-2 (GUID-CF8F85BD).
 def containsCondition =
-    relationOperand (%only(MF) 'CONTAINS' relationOperand)
+    # [MF] IS and NOT before CONTAINS: new in the JVM COBOL reference of 12.0 (GUID-8A3CA9A1), level 24.
+    relationOperand [%only(MF>=24) (%at ([IS] [NOT] 'CONTAINS')) [IS] [not: NOT]] (%only(MF) 'CONTAINS' relationOperand)
 end
 
 # RM/COBOL: the pattern is a regular expression. The mark is at the keyword, as what

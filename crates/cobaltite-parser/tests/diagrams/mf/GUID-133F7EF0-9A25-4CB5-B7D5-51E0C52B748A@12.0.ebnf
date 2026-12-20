@@ -1,0 +1,35 @@
+id: GUID-133F7EF0-9A25-4CB5-B7D5-51E0C52B748A
+page: GUID-F371F594-0BB2-45B9-8003-A61555819AB6 列挙, enum-constant, as the JVM COBOL reference of Visual COBOL 12.0 draws it (6wPq9WkOb7s6Fi6sey757w)
+versions: 12.0
+place: source
+template: ENUM-ID. E1.
+template: {}
+template: END ENUM.
+note: the JVM COBOL reference of 12.0 draws a level-78 field with VALUE constant-expression optional, and a level-01 constant field, its data name optional, with constant (in italics, taken as the word CONSTANT).
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+known: 78 DN1 . | MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
+known: 78 DN1 . | MF:20 flagged | the same
+known: 78 DN1 . | MF:21 flagged | the same
+known: 78 DN1 . | MF:22 flagged | the same
+known: 78 DN1 TS1 . | MF:19 flagged | the same
+known: 78 DN1 TS1 . | MF:20 flagged | the same
+known: 78 DN1 TS1 . | MF:21 flagged | the same
+known: 78 DN1 TS1 . | MF:22 flagged | the same
+known: 78 DN1 VALUE 2 + 3 . | refused | the same
+known: 01 . | refused | the drawing lets every part of a level-01 field be left out, which leaves 01 alone; a field is named by its data-name or its type
+known: 01 DN1 . | MF:19 flagged | the same
+known: 01 DN1 . | MF:20 flagged | the same
+known: 01 DN1 . | MF:21 flagged | the same
+known: 01 DN1 . | MF:22 flagged | the same
+known: 01 TS1 . | MF:19 flagged | the same
+known: 01 TS1 . | MF:20 flagged | the same
+known: 01 TS1 . | MF:21 flagged | the same
+known: 01 TS1 . | MF:22 flagged | the same
+known: 01 CONSTANT . | MF:19 flagged | the same
+known: 01 CONSTANT . | MF:20 flagged | the same
+known: 01 CONSTANT . | MF:21 flagged | the same
+known: 01 CONSTANT . | MF:22 flagged | the same
+known: 01 VALUE 2 + 3 . | refused | an enum value is an integer (VALUE integer, the enum field of 11.0); the grammar takes no constant expression there, nor a level-01 value without a name
+---
+{ 78 data-name [ type-specifier ] [ VALUE constant-expression ] "."
+| 01 [ data-name ] [ type-specifier ] [ CONSTANT ] [ VALUE constant-expression ] "." }

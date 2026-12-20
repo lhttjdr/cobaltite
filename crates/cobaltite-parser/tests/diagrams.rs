@@ -66,8 +66,8 @@ const MICRO_FOCUS: Book = Book {
     // The diagrams of Enterprise Developer 11.0: 544 of its Language Reference and 84 of the JVM
     // COBOL reference (docs/compatibility.md); the 7 images of Visual COBOL 12.0 whose name 11.0
     // does not have, and the 18 of the English pages of 11.0 and 12.0 which the Japanese pages of
-    // 11.0 do not have (lists/b12).
-    all: 653,
+    // 11.0 do not have, and format 2 of MOVE of the JVM COBOL reference of 12.0 (lists/b12).
+    all: 654,
     older: &["old"],
     label: true,
     by_level: true,

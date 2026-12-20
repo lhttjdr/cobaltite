@@ -1,6 +1,7 @@
 id: GUID-09861D8F-C782-4269-AC06-6F9E2D523E00
 page: GUID-71383C0A-B453-475E-8301-2297DB24B9CB UNSTRING 文 (JVM COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (unstring-mgd_guid-09861d8f-c782-4269-ac06-6f9e_kra1742957240, page vU0EeT5ewemqtyqZnwRlfQ) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

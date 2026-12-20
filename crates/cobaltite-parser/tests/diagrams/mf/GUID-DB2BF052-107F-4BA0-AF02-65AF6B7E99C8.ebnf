@@ -1,6 +1,7 @@
 id: GUID-DB2BF052-107F-4BA0-AF02-65AF6B7E99C8
 page: GUID-922E9AB7-DD7B-4BF7-A26D-D66F0F86F679 インターフェイス, interface-specification
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (interfacespecmanaged_guid-db2bf052-107f-4ba0-a_kop1742957204, page 3DvdaXhpPgCJIxNZJfNcZw) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: {}
