@@ -350,7 +350,9 @@ def selectStatement =
     [groupBy]         [ unknown: --> nextBlockOrEnd ]
     [having]          [ unknown: --> nextBlockOrEnd ]
     [model]           [ unknown: --> nextBlockOrEnd ]
+    [windowClause]    [ unknown: --> nextBlockOrEnd ]
     [orderBy]         [ unknown: --> nextBlockOrEnd ]
+    [offsetClause]    [ unknown: --> nextBlockOrEnd ]
     [fetchFirst]      [ unknown: --> nextBlockOrEnd ]
     # fetchFirst repeats here: Db2 allows FETCH FIRST before or after
     # FOR READ ONLY, so a fetch clause following updatability must still
@@ -444,7 +446,9 @@ def selectStatement =
       ( startWith [connectBy] | connectBy [startWith] )
 
     where def startWith =  START WITH hierarchyCondition  end
-    where def connectBy =  CONNECT BY hierarchyCondition  end
+    # Oracle: CONNECT BY [NOCYCLE] condition (hierarchical_query_clause::=, SQL Language Reference 23ai,
+    # SELECT, page 41 of chapter 19).
+    where def connectBy =  CONNECT BY [NOCYCLE] hierarchyCondition  end
 
     where private def hierarchyCondition =
         ( %balancing
@@ -467,9 +471,26 @@ def selectStatement =
 
   where def groupBy =
       GROUP BY
-      [ groupingColumn (',' groupingColumn)* ]
+      [ groupingElement (',' groupingElement)* ]
       [ unknown: --> nextBlockOrEnd ]
 
+    # Oracle: ROLLUP, CUBE and GROUPING SETS (group_by_clause::=, SQL Language Reference 23ai, SELECT,
+    # page 86 of chapter 19).
+    where def groupingElement =
+        ( compositeGrouping
+        | groupingColumn
+        )
+    end
+    where def compositeGrouping =
+        ( ROLLUP | CUBE | GROUPING SETS )
+        '(' [ groupingItem (',' groupingItem)* ] ')'
+    end
+    where def groupingItem =
+        ( compositeGrouping
+        | '(' [ groupingColumn (',' groupingColumn)* ] ')'
+        | groupingColumn
+        )
+    end
     where def groupingColumn =
         ( extendedValueExpression | columnReference | numericLiteral )
     end
@@ -496,30 +517,54 @@ def selectStatement =
     end
   end
 
+  # Oracle: window_clause::=, WINDOW name AS (window_specification), between GROUP BY (or MODEL) and
+  # ORDER BY (SELECT, query_block::=, page 41 of chapter 19 of the SQL Language Reference 23ai).
+  where def windowClause =
+      WINDOW windowDefinition (',' windowDefinition)*
+
+    where def windowDefinition =
+        identifier AS '(' [ windowSpecification ] ')'
+      end
+
+    # Oracle: window_specification::= [existing_window_name] [query_partition_clause]
+    # [order_by_clause [windowing_clause]] (pages 52 and 53 of chapter 19).
+    where def windowSpecification =
+        [ (%not (PARTITION | ORDER | ROWS | RANGE | GROUPS | EXCLUDE)) identifier ]
+        [ analyticPartition ] [ analyticOrder ] [ windowing ]
+      end
+  end
+
   where def orderBy =
       ORDER BY
       [ sortKey (',' sortKey)* ]
       [ unknown: --> nextBlockOrEnd ]
+  end
 
-    # A sort key is an expression, optionally with a direction.
-    where def sortKey =
-        ( caseExpression | extendedValueExpression )
-        [ ascending: ASC | descending: DESC ]
-    end
+  # Oracle: row_limiting_clause::= [OFFSET n ROW | ROWS] [FETCH FIRST | NEXT [n | n PERCENT] ROW | ROWS ONLY |
+  # WITH TIES] (SELECT, page 47 of chapter 19 of the SQL Language Reference 23ai).
+  where def offsetClause =
+      OFFSET ( numericLiteral | hostParameterSpecification ) ( ROW | ROWS )
   end
 
   where def fetchFirst =
-      FETCH FIRST [rowCount] [unknown: --> (ROW | ROWS | eof)]
-      (ROW | ROWS) ONLY
+      FETCH ( FIRST | NEXT )
+      [ rowCount [ PERCENT ] ]
+      ( ROW | ROWS ) ( ONLY | WITH TIES )
 
-    where def rowCount =  numericLiteral  end
+    where def rowCount =  ( numericLiteral | hostParameterSpecification )  end
   end
 
   where def updatability =
       FOR ( READ ONLY
           | FETCH ONLY                               # [IBM DB2 SQL Statements]
-          | UPDATE [ OF columnReference (',' columnReference)* ]
+          | UPDATE [ OF columnReference (',' columnReference)* ] [ forUpdateWait ]
           )
+
+    # Oracle: FOR UPDATE [OF ...] [NOWAIT | WAIT n | SKIP LOCKED] (for_update_clause::=, SELECT, page 48
+    # of chapter 19 of the SQL Language Reference 23ai).
+    where def forUpdateWait =
+        ( NOWAIT | WAIT ( numericLiteral | hostParameterSpecification ) | SKIP LOCKED )
+    end
   end
 
   # Oracle: subquery_restriction_clause, of a subquery in DELETE, INSERT, UPDATE and CREATE VIEW (SQL
@@ -614,19 +659,40 @@ def selectStatement =
   end
 
   where private def nextBlockOrEnd =
-      ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST | WINDOW | START WITH | CONNECT BY
+      ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | OFFSET | FETCH | WINDOW | START WITH | CONNECT BY
       | modelStart
       | FOR | WITH | OPTIMIZE | QUERYNO | UNION | EXCEPT | MINUS | INTERSECT | eof )
   end 
 end
 
 def insertStatement =
-    [ rowsAt ] INSERT [INTO] ( tableName [ targetPartition ] | subquery )
-    [ insertColumns ]
-    [ outputClause ]
-    [ insertSource ]
-    [ insertRows ]
+    [ rowsAt ]
+    ( multiTableInsert
+    | INSERT [INTO] ( tableName [ targetPartition ] | subquery )
+      [ insertColumns ]
+      [ outputClause ]
+      [ insertSource ]
+      [ insertRows ]
+    )
     [unknown: --> eof]
+
+  # Oracle: multitable INSERT ALL and INSERT FIRST (multi_table_insert::=, INSERT, SQL Language
+  # Reference 23ai, chapter 15).
+  where def multiTableInsert =
+      INSERT ( ALL | FIRST )
+      multiInsertWhen*
+      multiInsertInto+
+      [ ELSE multiInsertInto* ]
+      ( subquery | selectStatement )
+
+    where def multiInsertWhen =
+        WHEN ( ( searchCondition | unknown: _* ) %upto { THEN } ) THEN
+    end
+
+    where def multiInsertInto =
+        INTO tableName [ insertColumns ] [ insertValues [ returningClause ] ]
+    end
+  end
 
   # The query may be parenthesised: INSERT INTO t (cols) (SELECT ...).
   # subquery walls the select at the matching ')' - a bare
@@ -693,7 +759,7 @@ end
 def set =
       SET
       [ assignment (',' assignment)* ]
-      [ unknown: --> (WHERE | OUTPUT | RETURNING | RETURN | eof) ]
+      [ unknown: --> (WHERE | OUTPUT | RETURNING | RETURN | WHEN | eof) ]
 
     # column = value expression; a complex right-hand side keeps its
     # recognised prefix and falls back to water
@@ -711,7 +777,7 @@ def set =
                 | rowValues [unknown: _+]
                 | unknown: _+
                 )
-              ) %upto { %notnested (',' | WHERE | OUTPUT | RETURNING | RETURN) } )   # [Pro*COBOL 5-7]
+              ) %upto { %notnested (',' | WHERE | OUTPUT | RETURNING | RETURN | WHEN MATCHED | WHEN NOT MATCHED) } )   # [Pro*COBOL 5-7]
         )
 
       # A single column, or a parenthesised list of columns for the Db2
@@ -839,7 +905,9 @@ def mergeStatement =
       )
 
     where def mergeUpdate =
-        UPDATE ( set ) %upto { (WHEN | eof) }
+        UPDATE ( set )
+        [ WHERE ( ( searchCondition | unknown: _* ) %upto { (WHEN | DELETE | eof) } ) ]
+        [ DELETE WHERE ( ( searchCondition | unknown: _* ) %upto { (WHEN | eof) } ) ]
     end
 
     where def mergeInsert =
@@ -858,13 +926,16 @@ def mergeUsing =
 
   # A parenthesised VALUES row (possibly multi-row) or subquery.
   where def mergeSourceValues =
-      '(' ( insertValues [insertRows] | selectStatement ) ')'
-      [ correlation ]
+      ( subquery
+      | '(' insertValues [insertRows] ')'
+      )
+      [ mergeAlias ]
   end
 
-  where def mergeSourceTable =  tableName [ correlation ]  end
+  where def mergeSourceTable =  tableName [ mergeAlias ]  end
 
-  where def correlation =  [AS] identifier [ insertColumns ]  end
+  # Not ON or WHEN: in USING U ON (...) the name of the source may be left out.
+  where def mergeAlias =  [AS] (%not (ON | WHEN)) identifier  end
 end
 
 def openStatement =
@@ -1028,6 +1099,7 @@ def lockTableStatement =
     LOCK TABLE tableName ( ',' tableName )*
     [ PART numericLiteral ]                          # [IBM DB2 SQL Statements]
     [ IN ( SHARE | EXCLUSIVE ) MODE ]
+    [ NOWAIT | WAIT ( numericLiteral | hostParameterSpecification ) ]
     [unknown: --> eof]
 end
 
@@ -1103,7 +1175,11 @@ end
 
 def setStatement =
     SET
-    [ CONNECTION connectionName
+    [ TRANSACTION ( READ ( ONLY | WRITE )
+                  | ISOLATION LEVEL ( SERIALIZABLE | READ ( COMMITTED | UNCOMMITTED ) )
+                  | USE ROLLBACK SEGMENT identifier
+                  ) [ NAME stringLiteral ]
+    | CONNECTION connectionName
     | registerAssignment
     | hostAssignment (',' hostAssignment)*
     | openEsqlSetting
@@ -2664,7 +2740,7 @@ def alterStatement =
       | SESSION                                      # IBM, Oracle
       )
     ]
-    [ sessionSet ]
+    [ sessionSet | tableAlteration ]
     [unknown: --> eof]
 
   # Oracle: alter_session_set_clause, the parameters of the session by their names, as many as one
@@ -2676,6 +2752,41 @@ def alterStatement =
 
     where def sessionParameter =
         identifier '=' ( stringLiteral | signedNumericLiteral | numericLiteral | identifier )
+    end
+  end
+
+  # Oracle: the actions of ALTER TABLE (ALTER TABLE, SQL Language Reference 23ai, chapter 12).
+  where def tableAlteration =
+      tableName alterAction (',' alterAction)*
+  end
+
+  where def alterAction =
+      ( ADD ( '(' addItem (',' addItem)* ')' | addItem )
+      | MODIFY ( '(' columnModification (',' columnModification)* ')' | columnModification )
+      | DROP ( COLUMN columnReference
+             | '(' columnReference (',' columnReference)* ')'
+             | CONSTRAINT identifier
+             | PRIMARY KEY
+             | UNIQUE '(' columnReference (',' columnReference)* ')'
+             | PARTITION identifier
+             )
+      | RENAME ( COLUMN columnReference TO columnReference
+               | CONSTRAINT identifier TO identifier
+               | TO identifier
+               )
+      | ( ENABLE | DISABLE ) ( CONSTRAINT identifier | PRIMARY KEY | ALL TRIGGERS | TABLE LOCK )
+      | tableTailOption
+      )
+
+    where def addItem =
+        ( tableConstraint
+        | tableElement
+        | partitionDefinition
+        )
+    end
+
+    where def columnModification =
+        columnReference [ dataType ] ( columnConstraint )*
     end
   end
 end
@@ -2700,6 +2811,47 @@ def packageBodyDefinition =
     END [ (%not ';') identifier ]
 end
 
+# Oracle: CREATE [OR REPLACE] FUNCTION and PROCEDURE with the block of PL/SQL (CREATE FUNCTION and
+# CREATE PROCEDURE, SQL Language Reference 23ai), by the PL/SQL rules of a block (plsqlBody).
+def storedSubprogram =
+    ( FUNCTION identifier [ plsqlParameters ] RETURN plsqlDatatype plsqlFunctionProperty* ( IS | AS ) plsqlSubprogramBody
+    | PROCEDURE identifier [ plsqlParameters ] plsqlProcedureProperty* ( IS | AS ) plsqlSubprogramBody
+    )
+end
+
+# Oracle: CREATE [OR REPLACE] TRIGGER ... BEFORE | AFTER | INSTEAD OF event ... ON table [FOR EACH ROW]
+# [WHEN (condition)] body (CREATE TRIGGER, SQL Language Reference 23ai).
+def triggerDefinition =
+    TRIGGER identifier
+    ( BEFORE | AFTER | INSTEAD OF )
+    triggerEvent ( OR triggerEvent )*
+    ON tableName
+    [ FOR EACH ROW ]
+    [ FOLLOWS identifier ]
+    [ ( ENABLE | DISABLE ) ]
+    [ triggerWhen ]
+    ( [ DECLARE plsqlDeclareSection ] plsqlBody )
+
+  where def triggerEvent =
+      ( INSERT
+      | DELETE
+      | UPDATE [ OF columnReference (',' columnReference)* ]
+      )
+  end
+
+  where def triggerWhen =
+      WHEN '('
+        ( %balancing
+              <{ '(' } { ')' }>
+              <{ '[' } { ']' }>
+              <{ '{' } { '}' }>
+              <{ leftBracketTrigraph } { rightBracketTrigraph }>
+            ( ( searchCondition | unknown: _* ) %upto { %notnested ')' } )
+        )
+      ')'
+  end
+end
+
 def createStatement =
     CREATE
     # Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23, 6.8.1,
@@ -2707,9 +2859,13 @@ def createStatement =
     # `:=` is an assignment and not a host variable.
     ( [ OR REPLACE ]
       [ EDITIONABLE | NONEDITIONABLE ]
-      PACKAGE
-      ( BODY packageBodyDefinition
-      | packageSpecification
+      ( PACKAGE
+        ( BODY packageBodyDefinition
+        | packageSpecification
+        )
+      | [ EDITIONING ] [ FORCE | NOFORCE ] VIEW viewDefinition
+      | storedSubprogram
+      | triggerDefinition
       )
     | subject: SEQUENCE sequenceDefinition
     | [ subject :
@@ -2721,8 +2877,8 @@ def createStatement =
       | DATABASE                                      # [IBM DB2 SQL Statements]
       | DOMAIN
       | FUNCTION
-      | [UNIQUE [WHERE NOT NULL]]
-         INDEX                                        # [IBM DB2 SQL Statements]
+      | [ UNIQUE [WHERE NOT NULL] | BITMAP ]
+         INDEX                                        # [IBM DB2 SQL Statements], Oracle
       | MASK                                          # [IBM DB2 SQL Statements]
       | [ INSTANCE
         | STATIC
@@ -2737,12 +2893,10 @@ def createStatement =
       | SEQUENCE
       | SPECIFIC METHOD
       | STOGROUP                                      # [IBM DB2 SQL Statements]
-      | SYNONYM                                       # [IBM DB2 SQL Statements]
-      | [ (GLOBAL | LOCAL) TEMPORARY
-        | AUXILIARY                                   # [IBM DB2 SQL Statements]
-        | AUX                                         # [IBM DB2 SQL Statements]
-        ] 
-        TABLE
+      | [PUBLIC] SYNONYM                              # [IBM DB2 SQL Statements], Oracle
+      | globalTempTable: ( GLOBAL | LOCAL ) TEMPORARY TABLE
+      | [ AUXILIARY | AUX ] TABLE                    # [IBM DB2 SQL Statements]
+      | TABLE
       | [LOB]
         TABLESPACE                                    # [IBM DB2 SQL Statements]
       | (TRANSFORM | TRANSFORMS)
@@ -2752,12 +2906,14 @@ def createStatement =
       | TYPE
       | VARIABLE                                      # [IBM DB2 SQL Statements]
       | [RECURSIVE] VIEW
+      | materializedView: MATERIALIZED VIEW
       )
     ]
 
     [ indexDefinition
     | viewDefinition
     | tableDefinition
+    | synonymDefinition
     ]
     )
     [unknown: --> eof]
@@ -2790,6 +2946,11 @@ def createStatement =
       AS (selectStatement | withSelectStatement)
   end
 
+  # Oracle: CREATE [PUBLIC] SYNONYM [schema.]synonym FOR [schema.]object [@dblink] (CREATE SYNONYM).
+  where def synonymDefinition =
+      tableName FOR tableName
+  end
+
   where def tableDefinition =
       [IF NOT EXISTS] tableName
       ( '(' tableElement (',' tableElement)* ')'
@@ -2797,46 +2958,161 @@ def createStatement =
       )
       [IN [DATABASE] tableName]                      # [IBM DB2 SQL Statements]
       [ organization ]
+      tableTailOption*
 
     # Oracle: ORGANIZATION HEAP and INDEX of physical_properties::= (SQL Language Reference 23ai, CREATE
     # TABLE, page 53 of chapter 15); their further clauses are not here.
     where def organization =
         ORGANIZATION ( HEAP | INDEX )
     end
-
-    where def tableElement =
-        ( tableConstraint
-        | columnReference dataType (columnConstraint)*
-        )
-    end
-
-    where def columnConstraint =
-        ( [CONSTRAINT identifier]
-          ( [NOT] NULL
-          | PRIMARY KEY
-          | UNIQUE
-          | references
-          )
-        | FOR (BIT | SBCS | MIXED) DATA
-        | [WITH] DEFAULT [(%not (NOT | PRIMARY | UNIQUE)) valueExpression]
-        )
-    end
-
-    where def tableConstraint =
-        [CONSTRAINT identifier]
-        ( (PRIMARY KEY | UNIQUE) columnList
-        | FOREIGN KEY columnList references
-        )
-    end
-
-    where def references =
-        REFERENCES tableName [columnList]
-        (ON (DELETE | UPDATE) (CASCADE | RESTRICT | SET NULL | NO ACTION))*
-    end
-
-    where def columnList =  '(' columnReference (',' columnReference)* ')'  end
   end
 end
+
+
+# Oracle: the clauses after the columns of CREATE TABLE and in ALTER TABLE: ON COMMIT, LOB storage,
+# partitioning and physical attributes (CREATE TABLE, pages 20 to 34 of chapter 15 of the SQL Language
+# Reference 23ai).
+def tableTailOption =
+    ( onCommit: ON COMMIT ( DELETE | PRESERVE ) ROWS
+    | lobStorage
+    | partitionClause
+    | physicalOption
+    )
+end
+
+def physicalOption =
+    ( TABLESPACE identifier
+    | ( PCTFREE | PCTUSED | INITRANS | MAXTRANS ) numericLiteral
+    | storageClause
+    | LOGGING | NOLOGGING
+    | COMPRESS [ ( BASIC | FOR identifier [ identifier ] ) ] | NOCOMPRESS
+    | CACHE | NOCACHE
+    | PARALLEL [ numericLiteral ] | NOPARALLEL
+    | MONITORING | NOMONITORING
+    | SEGMENT CREATION ( IMMEDIATE | DEFERRED )
+    | ( ENABLE | DISABLE ) ROW MOVEMENT
+    )
+end
+
+def storageClause =
+    STORAGE '(' storageOption* ')'
+end
+
+def storageOption =
+    ( INITIAL | NEXT | MINEXTENTS | MAXEXTENTS | PCTINCREASE | FREELISTS | OPTIMAL ) storageValue
+end
+
+def storageValue =
+    ( UNLIMITED
+    | numericLiteral [ ( 'K' | 'M' | 'G' | 'T' ) ]
+    | identifier
+    )
+end
+
+# Oracle: LOB (column) STORE AS [SECUREFILE | BASICFILE] [(...)] [name] (lob_parameters) (CREATE TABLE).
+def lobStorage =
+    LOB '(' columnReference (',' columnReference)* ')'
+    STORE AS [ ( SECUREFILE | BASICFILE ) ] [ identifier ] '(' lobParameter* ')'
+
+  where def lobParameter =
+      ( TABLESPACE identifier
+      | ( ENABLE | DISABLE ) STORAGE IN ROW
+      | STORAGE '(' storageOption* ')'
+      | CHUNK numericLiteral
+      | PCTVERSION numericLiteral
+      | RETENTION [ AUTO ]
+      | CACHE | NOCACHE | LOGGING | NOLOGGING | COMPRESS | NOCOMPRESS
+      )
+  end
+end
+
+# Oracle: partition_clause::=, PARTITION BY RANGE | LIST | HASH (columns) with its partitions (CREATE
+# TABLE, "Partitioning" of the SQL Language Reference 23ai).
+def partitionClause =
+    PARTITION BY ( partitionByRange: RANGE | partitionByHash: HASH | partitionByList: LIST ) '(' extendedValueExpression (',' extendedValueExpression)* ')'
+    partitionCount*
+    [ '(' partitionDefinition (',' partitionDefinition)* ')' ]
+    partitionCount*
+
+  where def partitionCount =
+      ( PARTITIONS numericLiteral
+      | SUBPARTITIONS numericLiteral
+      | STORE IN '(' identifier (',' identifier)* ')'
+      )
+  end
+end
+
+def partitionDefinition =
+    PARTITION identifier [ partitionValues ] physicalOption*
+
+  where def partitionValues =
+      ( VALUES LESS THAN '(' ( MAXVALUE | extendedValueExpression (',' extendedValueExpression)* ) ')'
+      | VALUES '(' partitionListValue (',' partitionListValue)* ')'
+      )
+    where def partitionListValue =  ( DEFAULT | extendedValueExpression )  end
+  end
+end
+
+def tableElement =
+    ( tableConstraint
+    | columnReference dataType (columnConstraint)*
+    )
+end
+
+def columnConstraint =
+    ( [CONSTRAINT identifier]
+      ( [NOT] NULL
+      | PRIMARY KEY
+      | UNIQUE
+      | checkConstraint
+      | references
+      )
+    | FOR (BIT | SBCS | MIXED) DATA
+    | [WITH] DEFAULT [(%not (NOT | PRIMARY | UNIQUE)) valueExpression]
+    | [NOT] DEFERRABLE [ INITIALLY ( IMMEDIATE | DEFERRED ) ]
+    | ( ENABLE | DISABLE | VALIDATE | NOVALIDATE )
+    | identityColumn: GENERATED ( ALWAYS | BY DEFAULT [ ON NULL ] ) AS IDENTITY [ '(' identityOption* ')' ]
+    | virtualColumn: GENERATED ALWAYS AS '(' extendedValueExpression ')' [ VIRTUAL ]
+    )
+
+  # Oracle: the options of GENERATED ... AS IDENTITY in parentheses (CREATE TABLE, 12.1 and later).
+  where def identityOption =
+      ( ( START WITH | INCREMENT BY | MINVALUE | MAXVALUE | CACHE ) ( signedNumericLiteral | numericLiteral )
+      | NOMINVALUE | NOMAXVALUE | NOCYCLE | NOCACHE | CYCLE | ORDER | NOORDER | KEEP | NOKEEP | NOSCALE
+      )
+  end
+end
+
+def tableConstraint =
+    [CONSTRAINT identifier]
+    ( (PRIMARY KEY | UNIQUE) columnList
+    | FOREIGN KEY columnList references
+    | checkConstraint
+    )
+end
+
+# Oracle: CHECK (condition) as a column or table constraint (CREATE TABLE).
+def checkConstraint =
+    CHECK '('
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+            <{ leftBracketTrigraph } { rightBracketTrigraph }>
+          ( ( searchCondition | unknown: _* ) %upto { %notnested ')' } )
+      )
+    ')'
+end
+
+def references =
+    REFERENCES tableName [columnList]
+    (ON (DELETE | UPDATE) (CASCADE | RESTRICT | SET NULL | NO ACTION))*
+    [ ( [NOT] DEFERRABLE [ INITIALLY ( IMMEDIATE | DEFERRED ) ] ) ]
+    [ ( ENABLE | DISABLE ) ]
+end
+
+def columnList =  '(' columnReference (',' columnReference)* ')'  end
+
 
 # Db2 CREATE INDEX body: name ON table (key-columns) followed by the physical storage option list.
 def indexDefinition =                                # [IBM DB2 SQL Statements]
@@ -2847,7 +3123,9 @@ def indexDefinition =                                # [IBM DB2 SQL Statements]
     [unknown: --> eof]
 
   where def indexKeyColumn =
-      columnReference [ ASC | DESC | RANDOM ]
+      ( caseExpression | extendedValueExpression | columnReference )
+      [ ascending: ASC | descending: DESC | RANDOM ]
+      [ nulls: NULLS ( FIRST | LAST ) ]
   end
 
   # Common options, and unknown escape absorbs any rarer option keyword.
@@ -2862,7 +3140,21 @@ def indexDefinition =                                # [IBM DB2 SQL Statements]
       | ERASE       ( YES | NO )
       | CLOSE       ( YES | NO )
       | COPY        ( YES | NO )
-      | COMPRESS    ( YES | NO )
+      | COMPRESS    [ ( YES | NO ) ]
+      | storageClause
+      | TABLESPACE identifier
+      | INITRANS numericLiteral
+      | MAXTRANS numericLiteral
+      | LOGGING | NOLOGGING
+      | COMPUTE STATISTICS
+      | NOCOMPRESS
+      | PARALLEL [ numericLiteral ] | NOPARALLEL
+      | LOCAL
+      | ONLINE
+      | [NOT] CACHE
+      | REVERSE
+      | ( VISIBLE | INVISIBLE )
+      | UNUSABLE
       | [NOT] PADDED
       | [NOT] CLUSTER
       | DEFINE      ( YES | NO )
@@ -2900,7 +3192,7 @@ def dropStatement =
 
     [ IF EXISTS ]
     [ tableName ]
-    [ RESTRICT | CASCADE ]
+    [ RESTRICT | CASCADE [ CONSTRAINTS ] | PURGE ]
     [unknown: --> eof]
 end
 
@@ -3132,6 +3424,58 @@ def comparison =
   end
 end
 
+# A sort key of ORDER BY: an expression, optionally with a direction and NULLS FIRST | LAST ("order_by_clause::=,
+# page 53 of chapter 19 of the SQL Language Reference 23ai").
+def sortKey =
+    ( caseExpression | extendedValueExpression )
+    [ ascending: ASC | descending: DESC ]
+    [ nulls: NULLS ( FIRST | LAST ) ]
+end
+
+# Oracle: PARTITION BY and ORDER BY of an analytic clause ("Analytic Functions" and
+# "analytic_clause::=", SQL Language Reference 23ai).
+def analyticPartition =
+    PARTITION BY extendedValueExpression (',' extendedValueExpression)*
+end
+
+def analyticOrder =
+    ORDER [ SIBLINGS ] BY sortKey (',' sortKey)*
+end
+
+# Oracle: windowing_clause::= (ROWS | RANGE | GROUPS) (BETWEEN bound AND bound | bound) [EXCLUDE ...]
+# (SELECT, page 50 of chapter 19 of the SQL Language Reference 23ai).
+def windowing =
+    ( ROWS | RANGE | GROUPS )
+    ( BETWEEN windowBound AND windowBound
+    | windowBound
+    )
+    [ EXCLUDE ( CURRENT ROW | GROUP | TIES | NO OTHERS ) ]
+
+  where def windowBound =
+      ( UNBOUNDED ( PRECEDING | FOLLOWING )
+      | CURRENT ROW
+      | extendedValueExpression ( PRECEDING | FOLLOWING )
+      )
+  end
+end
+
+# Oracle: OVER (analytic_clause) or OVER window_name after a function ("Analytic Functions" of the
+# SQL Language Reference 23ai).
+def analyticSuffix =
+    OVER ( identifier
+         | '(' [ analyticPartition ] [ analyticOrder ] [ windowing ] ')'
+         )
+end
+
+# Oracle: KEEP (DENSE_RANK FIRST | LAST ORDER BY ...) and WITHIN GROUP (ORDER BY ...) after an aggregate
+# (first_value::= and "LISTAGG" of the SQL Language Reference 23ai).
+def aggregateSuffix =
+    ( KEEP '(' DENSE_RANK ( FIRST | LAST ) analyticOrder ')'
+    | WITHIN GROUP '(' analyticOrder ')'
+    | analyticSuffix
+    )
+end
+
 # A comparand, optionally continued with arithmetic whose terms are
 # further comparands or Db2 durations (CURRENT DATE - 15 DAYS).
 # Stops at the first thing it does not recognise, then falls to uniknown water.
@@ -3204,6 +3548,9 @@ hiding def comparand =
     | interval
     | booleanLiteral
     | cellReference
+    | extractExpression
+    | priorOperand
+    | connectByRootOperand
     | subquery
     # Before the generic call, which would take their clauses as water.
     | jsonValue
@@ -3218,11 +3565,22 @@ hiding def comparand =
     | jsonMergepatch
     | jsonScalar
     | jsonConstructor
-    | scalarFunctionCall
     | pseudocolumn
+    # columnReference before scalarFunctionCall: U.K (+) of an outer join is no call of a function U.K.
     | columnReference
+    | scalarFunctionCall [analyticSuffix]
     )
 end
+
+# Oracle: EXTRACT (field FROM expr) ("EXTRACT (datetime)", SQL Language Reference 23ai).
+def extractExpression =
+    EXTRACT '(' identifier FROM extendedValueExpression ')'
+end
+
+# Oracle: PRIOR expr and CONNECT_BY_ROOT expr in a query with CONNECT BY (hierarchical_query_clause::=,
+# SQL Language Reference 23ai, SELECT, page 41 of chapter 19).
+def priorOperand =  PRIOR comparand  end
+def connectByRootOperand =  CONNECT_BY_ROOT comparand  end
 
 # An explicitly signed number in operand position (X = +0).
 def signedNumericLiteral =
@@ -3739,10 +4097,10 @@ end
 # can continue with arithmetic (MIN(D) - 1 DAY).
 hiding def extendedValueExpression =
     # [Fujitsu] A sign before each term (value expression, p. 449 of NetCOBOL V12.2).
-    [sign] ( caseExpression | aggregateFunction | comparand
+    [sign] ( caseExpression | aggregateFunction [aggregateSuffix] | comparand
     | parenthesizedExpression )
     ( arithmeticOperator
-      [sign] ( interval | duration | caseExpression | aggregateFunction | comparand
+      [sign] ( interval | duration | caseExpression | aggregateFunction [aggregateSuffix] | comparand
       | parenthesizedExpression )
     )*
 end
@@ -3934,7 +4292,8 @@ def tableReferenceList =
   # Split like the select's whereBoundary: everything through FETCH FIRST
   # can occur inside a parenthesised subquery and is guarded.
   where private def afterJoinCondition =
-      ( %notnested ( ','
+      ( %notnested ( ')'
+                   | ','
                    | INNER | LEFT | RIGHT | FULL | CROSS | JOIN
                    | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST
                    | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart )
@@ -3943,10 +4302,64 @@ def tableReferenceList =
 end
 
 def tableReference =
-    ( derivedTable | jsonTable | tableName )
+    ( parenthesizedTableReference | derivedTable | jsonTable | tableName )
+    [ sampleClause ]
+    [ partitionExtension ]
     [ flashbackQuery ]
+    pivotOrUnpivot*
     [ [AS] (%not reservedAfterTableReference) correlationName ]
     [ queryPartition ]
+
+  # Oracle: sample_clause::=, SAMPLE [BLOCK] (percent) [SEED (seed)] ("SAMPLE Clause", SELECT).
+  where def sampleClause =
+      SAMPLE [ BLOCK ] '(' numericLiteral ')' [ SEED '(' numericLiteral ')' ]
+  end
+
+  # Oracle: partition_extension_clause::=, PARTITION (partition) or SUBPARTITION (subpartition) of a
+  # table reference (SELECT).
+  where def partitionExtension =
+      ( PARTITION | SUBPARTITION ) '(' identifier ')'
+  end
+
+  # Oracle: a parenthesised joined table, as T JOIN (U JOIN V ON ...) ON ...
+  where def parenthesizedTableReference =
+      '(' (%not (SELECT | WITH)) tableReferenceList ')'
+  end
+
+  # Oracle: pivot_clause and unpivot_clause after a table reference in FROM (PIVOT, UNPIVOT of the
+  # SQL Language Reference 23ai).
+  where def pivotOrUnpivot =
+      ( PIVOT [ XML ] '(' pivotAggregate (',' pivotAggregate)* FOR pivotFor IN pivotInList ')'
+      | UNPIVOT [ ( INCLUDE | EXCLUDE ) NULLS ] '(' unpivotColumns FOR identifier IN unpivotInList ')'
+      )
+
+    where def pivotAggregate =
+        functionName '(' [ extendedValueExpression ] ')' [ (%not (',' | ')' | FOR | XML)) identifier ]
+      where def functionName =  identifier  end
+    end
+
+    where def pivotFor =
+        ( '(' identifier (',' identifier)* ')'
+        | identifier
+        )
+    end
+
+    where def pivotInList =
+        '(' pivotInValue (',' pivotInValue)* ')'
+      where def pivotInValue =  ( extendedValueExpression | parenthesizedExpression ) [ AS identifier ]  end
+    end
+
+    where def unpivotColumns =
+        ( '(' identifier (',' identifier)* ')'
+        | identifier
+        )
+    end
+
+    where def unpivotInList =
+        '(' unpivotInValue (',' unpivotInValue)* ')'
+      where def unpivotInValue =  extendedValueExpression [ AS identifier ]  end
+    end
+  end
 
   # [Oracle SELECT] flashback_query_clause, before the alias (SQL Reference 9.2, 18-6; 10.1, 19-6).
   where def flashbackQuery =
@@ -4046,11 +4459,16 @@ def subquery =
 end
 
 def columnReference =
-    ( tableQualifier . identifier (%not '(')
-    | identifier (%not ('.' | '('))
+    ( tableQualifier . identifier
+    | identifier (%not '.')
     )
+    [ outerJoinMark ]
+    (%not '(')
 
   where def tableQualifier =  identifier  end
+
+  # Oracle: the (+) of an outer join, as WHERE T.K = U.K (+) (joins of the SQL Language Reference 23ai).
+  where def outerJoinMark =  '(' '+' ')'  end
 end
 
 # [Oracle] The pseudocolumns and the functions without arguments of Oracle which are reserved words,

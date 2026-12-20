@@ -15,13 +15,6 @@ use std::sync::OnceLock;
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
-    // Its Method 4 runs in Java; its last program compares bytes of X'80' or more, which Java refuses in data.
-    ("oracle_method_4", "characters other than ASCII in data are refused in Java"),
-    ("literals_in_the_encoding_of_the_source", "characters other than ASCII in data are refused in Java"),
-    ("host_text_in_the_character_set_of_the_client", "characters other than ASCII in data are refused in Java"),
-    ("var_and_arraylen_of_pro_cobol", "characters other than ASCII in data are refused in Java"),
-    ("ansi_types_of_bytes", "characters other than ASCII in data are refused in Java"),
-    ("warnings_of_pro_cobol", "national and DBCS characters are refused in Java"),
     ("text_known_in_part", "bytes of a parameter which the description does not have are not tracked through MOVEs in Java"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
 ];

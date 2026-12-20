@@ -215,16 +215,30 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-20): units 1, 2 and 4 are done, unit 3 is begun; 98 of the 106 shared tests run in
+    Where it stands (2026-12-21): units 1, 2 and 4 are done, unit 3 is begun; 104 of the 106 shared tests run in
     Java. `[database]` through JDBC is in docs/java.md, "A database through JDBC", with what the driver does
     otherwise than OCI and is refused. Medium priority since 2026-12-20.
-    - The other 8 are in `NOT_YET`, by what they need:
-      - characters other than ASCII, and national items (6);
-      - bytes of a parameter which the description does not have, through a MOVE (1);
+    - The other 2 are in `NOT_YET`, by what they need:
+      - bytes of a parameter which the description does not have, through a MOVE (1), `text_known_in_part`:
+        stopped on 2026-12-21. Java has the marks of unknown bytes in `Cobol.Unknown` and the SQL side of them
+        (`CobolSql.Memory.unknownRanges`, the partial text with PART, the statements which end with
+        `session.unknown`), but (a) the `parameters` and `parm` of the description are not applied to the first
+        program's parameters (`given.rs`: `fill_parameter`, `rest = "unknown"`), which `CobolDescription` does
+        not parse; and (b) the translator does not move unknown bytes through MOVE, STRING and INSPECT, nor
+        check them where the interpreter does (`unknown.rs`, `strings.rs`: character moves keep them, STRING
+        and INSPECT check the delimiting and comparing, DISPLAY and numbers end the program). It needs the
+        parameter storage of the description as areas near the start of the program, and unknown ranges
+        carried by the generated string operations or sentinel characters, with the names of the items in the
+        messages;
       - the blocks of the interpreter of PL/SQL, #40 (1).
-    - With the database, nls and varsend wait for the characters other than ASCII. LOB locators with a
-      database are done in Java: lob, loberr, lobfile and lobload display the same and send the same lines
-      to the log (docs/java.md, "LOBs with a database"). Host tables of locators stay refused, as in Rust.
+    - Characters other than ASCII in data and national items are done in Java (docs/java.md): data are bytes,
+      one character to a byte in the Java strings, and written as their bytes; the character sets of
+      `NLS_LANG` and `NLS_NCHAR` are those of `sql/nls.rs`, with the mappings of Oracle Free 23.26.4 for the
+      Japanese sets; `PIC N` items are UTF-16 with the first byte first. The six tests of `cases.rs` that
+      waited for these run in Java; with the database, nls, varsend and descvals pass in Java too.
+    - LOB locators with a database are done in Java: lob, loberr, lobfile and lobload display the same and
+      send the same lines to the log (docs/java.md, "LOBs with a database"). Host tables of locators stay
+      refused, as in Rust.
 
 40. Interpreter of PL/SQL (the second step of item 37), of `[database] plsql = "interpreter"` with
     `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). Unit 9 (c2) ended the item; near
@@ -545,6 +559,8 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
     literal in capitals takes no `String`; `Dispatched` tables and `keyword_memo` are `FastMap`;
   - `holding_push` cloned the token for the balancers even when there are none; `Token::has_tag` checks the
     island alone; `balance_number` compares the numbers without building the iterators.
+  After these, the same callgrind run has 33.0 G instructions, not 36.0 G (-8.4%), and 27.1 M allocations,
+  not 27.9 M.
   Tried and dropped: `Delayed` as two markers in place and more in an `Rc` (not a list of `Rc` nodes):
   slower (0.055 s against 0.048 s), as each bookmark copies it. What is left there: an allocation for each
   start marker which waits (326,000 for 10,000 lines), one for each frame of `accepts` (`Rc<Frame>`, 236,000,

@@ -168,7 +168,7 @@ fn as_text() {
         "d = d.dividedBy(HexFloat.of(3)).plus(HexFloat.of(n));",
         "f = d.times(HexFloat.of(2)).toShort();",
         "if (d.compareTo(HexFloat.of(\"0.5\")) > 0) {",
-        "System.out.println(d.show(17) + f.show(8));",
+        "Cobol.outPrintln(d.show(17) + f.show(8));",
     ] {
         assert!(class.source.contains(expected), "{expected}\n{}", class.source);
     }

@@ -842,8 +842,8 @@ Not reported, as the Oracle8 SQL Reference 8.0 has them already, or they have no
 
 The forms of Oracle's own SQL in the same statements are reported in the same way, before the first
 release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes in This Release" (from
-12.1) and the syntax diagram of the statement (test `oracle_sql_of_pro_cobol`; the pages are in
-`crates/cobaltite-grammars/src/pro_cobol/forms.rs`). The SQL References were compared for each word
+12.1) and the syntax diagram of the statement (test `oracle_sql_of_pro_cobol` and `versions_of_pro_cobol`; the pages are in
+`crates/cobaltite-grammars/src/pro_cobol/forms.rs` and `pro_cobol.rs`). The SQL References were compared for each word
 (`reference/oracle`, 8.0 to 26):
 
 | Form | First release |
@@ -859,6 +859,14 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `WINDOW` | 20 (p. xxxii) |
 | `GRAPH_TABLE`; `SELECT` without `FROM`; `FROM` or `USING` of `UPDATE` and `DELETE`; `OLD` and `NEW` in `RETURNING`; `GROUP BY ALL` | 23 |
 | `QUALIFY` | 26 |
+| `NULLS FIRST`, `NULLS LAST` of `ORDER BY` | 8.1.6 (`order_by_clause`, 7-580 of the Oracle8i SQL Reference 8.1.6) |
+| `WAIT n` of `FOR UPDATE` | 9.0 (`for_update_clause`, 17-11 of the Oracle9i SQL Reference 9.0.1) |
+| `CREATE MATERIALIZED VIEW` | 8.1.5 (`CREATE MATERIALIZED VIEW / SNAPSHOT`, 7-300 of the Oracle8i SQL Reference 8.1.5) |
+| `GLOBAL TEMPORARY TABLE`, and `ON COMMIT` of it | 8.1.5 (`CREATE TABLE`, 7-359 of the Oracle8i SQL Reference 8.1.5) |
+| a virtual column, `GENERATED ALWAYS AS (...)` | 11.1 (`virtual_column_definition::=`, 12-9 of the SQL Language Reference 11.1) |
+| `GENERATED ... AS IDENTITY` | 12.1 (`identity_clause::=`, 12-13 of the SQL Language Reference 12.1) |
+| `PARTITION BY HASH`; `PARTITION BY LIST` | 8.1.5 (`hash_partitioning::=`, 7-365 of the Oracle8i SQL Reference 8.1.5); 9.0 (`list_partitioning::=`, 14-15 of the Oracle9i SQL Reference 9.0.1) |
+| an index on an expression (a function-based index) | 8.1.5 (`CREATE INDEX`, 7-273 of the Oracle8i SQL Reference 8.1.5) |
 | `REGEXP_LIKE` as a condition | 10.1 (p. xxxix, 6-27) |
 | `LISTAGG ... WITHIN GROUP` | 11.2 (5-136) |
 | `CONTAINERS` in `FROM`; `JSON_EXISTS` and `JSON_TEXTCONTAINS` as conditions; `JSON_VALUE` and `JSON_QUERY` with their clauses | 12.1 (19-6, 19-9; 6-24, 6-27; 7-162, 7-147) |
@@ -877,6 +885,10 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 Reference 8.0.5 does, and so does `CREATE SEQUENCE` without the options above (4-281). These and the
 rows of `WITH READ ONLY`, `ORGANIZATION` and `CREATE SEQUENCE` above are of the test
 `versions_of_pro_cobol`.
+
+The last rows are checked by the test `versions_of_pro_cobol`; the common SQL of the diagram names
+of the SQL Language Reference 23ai, which `SELECT`, the DML and the DDL must understand, is tested by
+`common_sql_of_oracle_is_understood` (crates/cobaltite-parser/tests/sql_syntax.rs).
 
 The SQL/JSON functions of this table have rules of the grammar; their clauses, each by its own
 release, and what PL/SQL forbids in its expressions are in

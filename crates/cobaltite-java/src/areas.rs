@@ -487,9 +487,6 @@ impl Translator<'_> {
             let there = at.map(|a| &self.ir.memory[a..a + bytes.len()]);
             let number = self.format(item);
             match there {
-                Some(there) if number.is_none() && !there.is_ascii() && !there.iter().all(|b| *b == 0xFF) => {
-                    return error(&i.node, "not supported in Java: characters other than ASCII in data");
-                }
                 Some(there) => bytes.copy_from_slice(there),
                 None => {
                     if let Some(n) = number {
@@ -675,7 +672,9 @@ impl Translator<'_> {
             Some((a, b)) => a != b || self.program.items[a].is_group() || is_text(&self.program.items[a]),
             None => is_text(i),
         };
-        let get = format!("{area}get({at}, {size})");
+        // National characters keep their bytes, the spaces of two bytes at the end too: the getter does not strip
+        // the way `get` strips the character X'20', which is half of one of them.
+        let get = if crate::data::is_national(i) { format!("{area}part({at}, {size}).text()") } else { format!("{area}get({at}, {size})") };
         let little = self.ir.rules.has_little_pointers();
         let quoted_name = crate::texts::quoted(i.name.as_deref().unwrap_or_default().as_bytes());
         let (java, value, code) = match number {

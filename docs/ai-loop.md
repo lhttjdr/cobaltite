@@ -6,7 +6,7 @@ outcome, coverage for what the run executed, and `analyze` for the graph of the 
 page is the rehearsal of that loop on a made-up project, Harbor Books, through one round of
 changes. The project, its generator and the drill are in [tools/ai-loop](../tools/ai-loop/README.md),
 and the numbers below are of [tools/ai-loop/report/report.json](../tools/ai-loop/report/report.json),
-run on main 612ed3300 with the debug build.
+run on main b98159257 with the debug build.
 
 **Conclusion.** Every operation of the loop works end to end on the sample: after each change the
 AI gets exit codes, JSON which parses, diagnostics whose IDs, positions and COPY chains are
@@ -22,8 +22,16 @@ in the generated project, none different). The graph is format 9: in every phase
 --level control` is the full graph without the REACHES edges (3499 lines to 3013, the 486
 REACHES), `--level summary` is the full graph cut down to its interface and skeleton (234
 lines), and the literal `EXECUTE IMMEDIATE` of SQL005 has its WRITES and READS edges to
-`table:AUDIT_LOG` and `column:AUDIT_LOG.SEQ_NO`. A phase of the loop takes 24 to 34 seconds
-with the debug build; without the Java runs (12 to 20 seconds of a phase), 11 to 14. The
+`table:AUDIT_LOG` and `column:AUDIT_LOG.SEQ_NO`. `analyze --program <name>` writes the full
+graph of one program's unit — the unit's lines, the shared vertices it uses and the links made
+within it — equal to that part of the full graph and with nothing of another unit, also in every
+phase. The JSON documents of `check`, `lint`, `run` and `test` parse in every phase and have
+every field docs/json.md gives them (IDs, severity, kind, text, position and COPY chain, the
+run's end, return code, failure and SQL summary, the test cases and their summary); their sizes
+are recorded: 670 bytes for `check --json`, 669 for `lint --json`, 1327 for `run --json`,
+1002, 888 and 910 for the three suites of `test --json` in the generated project, and 4630,
+4629, 15521 and 8867 for the suite with the broken copybook. A phase of the loop takes 24 to 34
+seconds with the debug build; without the Java runs (12 to 20 seconds of a phase), 11 to 14. The
 rehearsal found these defects, all fixed:
 
 | What | Who | Status |
@@ -102,10 +110,16 @@ change as an AI would, then runs, in order:
     edge differs between the levels, so lines are compared by the id property of the edge). The
     literal `EXECUTE IMMEDIATE` of SQL005 is looked up in the full graph: it must have no
     `sql-dynamic` and a WRITES edge to a table and a READS edge to a column
-11. `cobaltite layout --dialect MF --format fixed -I copy --preprocess --sql oracle <sources>`
+11. `cobaltite analyze --project . --program ORD001` and `--program TESTMATH` (docs/graph-export.md,
+    Drill down to one program), each compared with the full graph: the lines of the unit are the
+    full graph's own, the shared vertices are those its edges use, the links are those made
+    within it (`TESTMATH`'s four `CALLS` to `routine:MFU_ASSERT_FAIL_Z`, none for `ORD001`,
+    whose calls go to other units), no vertex or edge of another unit is there, and no `found:
+    false` or `not_found`; the manifest names the program and its one unit
+12. `cobaltite layout --dialect MF --format fixed -I copy --preprocess --sql oracle <sources>`
     (layout takes no `--project`), and the `offset` and `length` of the DataItem vertices of the
     graph are compared with the offsets and lengths which layout shows, item by item
-12. ArcadeDB: in the first phase `tools/arcadedb.sh`, `IMPORT DATABASE` of the gzip graph
+13. ArcadeDB: in the first phase `tools/arcadedb.sh`, `IMPORT DATABASE` of the gzip graph
     `graph.ndjson.gz`, `schema.sql` and ten queries; in the other phases `apply.sql` of the
     upper layer, then the queries which show it
 
@@ -115,7 +129,8 @@ graph leaves an empty `copy` out), how many diagnostics are in a copybook and ho
 have a non-empty COPY chain, the coverage counts (of `run`, of the compiled program and of the
 mapped Java runs), the layout items which differ, the graph's vertices and edges, whether the
 control and summary levels are the full graph filtered so, the edges of the literal dynamic SQL,
-the units which the upper layer wrote, and the rows of the queries.
+the `--program` graphs against the full graph, the bytes and fields of each JSON document, the
+units which the upper layer wrote, and the rows of the queries.
 
 ### The phases
 
@@ -148,6 +163,27 @@ Paragraph and 41 CALL statements, with 52 CONTAINS, 28 COPIES, 2 ASSIGNED_TO, 2 
 CALLS). The literal `EXECUTE IMMEDIATE` of SQL005, `statement:SQL005//#6`, has `WRITES
 table:AUDIT_LOG` and `READS column:AUDIT_LOG.SEQ_NO` in every phase, and no `sql-dynamic`.
 
+In every phase `analyze --program` gives what the full graph has for that program's unit and
+nothing of another unit: `--program ORD001` 662 lines (654 of `src/batch/ORD001.cbl` and the 8
+shared vertices its COPY and ASSIGN edges use; 699 and 707 lines after ORD012 is added), and
+`--program TESTMATH` 168 lines (162 of its unit, its copybook, `routine:MFU_ASSERT_FAIL_Z`
+and its four `CALLS` to it). `--program NOSUCH` ends with exit 3 (`program Some("NOSUCH") is not
+in the project`) and `--program ORD001 --level summary` with exit 2 (`analyze --program writes
+the full graph`).
+
+The JSON documents parse in every phase and have every field: `check --json` and `lint --json`
+670 and 669 bytes in the generated project (4630 and 4629 when the copybook is broken, 15
+diagnostics whose IDs, severities, kinds, texts, positions and COPY chains are all there),
+`run --json` 1327 (15521 in the broken phase: `end` `not-run`, 61 diagnostics), `test --json`
+1002, 888 and 910 for TESTMATH, TESTFMT and TESTORD (8867 for TESTORD's 36 diagnostics; 887
+after ORD009 is deleted), and the summary of each equals the counts of its diagnostics and
+outcomes. The fields checked are those of docs/json.md: for a diagnostic `severity`, `kind`,
+`id`, `text` and `position` with `file` and `copy` (and `line` and `column` where there is a
+place), the code of the rule with `name`, `group` and `source` for a finding of `lint`; for
+`run` `end`, `return_code`, `failure` and `sql` (`executed`, `codes` adding up to it,
+`last_error` with its position); for `test` each case's `name`, `outcome`, `return_code`,
+`messages`, `error`, `millis`, `output` and `errors`, and `summary`.
+
 ### Times
 
 Debug build on the EC2 build machine (c7a.32xlarge), in seconds; the first run of a command also
@@ -155,8 +191,8 @@ reads the binary from disk.
 
 | Step | Time |
 |---|---|
-| `check --json` | 1.83 to 1.93 |
-| `lint --json` | 1.58 to 1.93 |
+| `check --json` | 1.54 to 1.91 |
+| `lint --json` | 1.57 to 1.89 |
 | `format --project . --check` | 0.65 to 0.66 |
 | `format --project .` (in place) | 0.65 to 0.66 |
 | `run --json` with `COBALTITE_COVERAGE` | 0.68 to 0.70 |
@@ -164,30 +200,29 @@ reads the binary from disk.
 | `test --json`, one suite | 0.50 to 0.55 |
 | `compile --coverage` (all 24 programs, with clang) | 1.83 to 1.92 (0.68 when it refuses) |
 | the compiled program, with `COBALTITE_COVERAGE` | 0.008 to 0.009 |
-| `test --java --json` with the agent of JaCoCo, one suite | 3.52 to 3.96 |
-| `org.jacoco.cli report`, one suite | 0.80 to 0.86 |
+| `test --java --json` with the agent of JaCoCo, one suite | 3.52 to 3.87 |
+| `org.jacoco.cli report`, one suite | 0.80 to 0.84 |
 | `coverage jacoco`, one suite | 0.57 to 0.63 |
-| `java --classes` (the 21 programs of the batch, javac) | 2.67 to 2.85 (0.64 when the copybook is broken) |
-| the batch run in Java with `COBALTITE_INPUT` | 0.42 to 0.45 |
+| `java --classes` (the 21 programs of the batch, javac) | 2.70 to 2.74 (0.64 when the copybook is broken) |
+| the batch run in Java with `COBALTITE_INPUT` | 0.42 to 0.43 |
 | `org.jacoco.cli report` of the batch | 0.41 to 0.43 |
-| `coverage jacoco` of the batch | 0.66 to 0.67 |
-| `analyze` (the whole project: 24 units, 3499 lines) | 0.55 to 0.56 |
-| `analyze --base` (the upper layer from the previous phase) | 0.53 to 0.56 |
-| `analyze --level control` | 0.54 to 0.56 |
-| `analyze --level summary` | 0.53 to 0.54 |
-| `layout` (24 programs, 448 items) | 0.47 to 0.48 |
-| `IMPORT DATABASE` (the base, `graph.ndjson.gz`) | 0.26 |
-| `schema.sql` (165 statements) | 0.77 |
-| `apply.sql` of an upper layer | 0.14 to 2.47 |
+| `coverage jacoco` of the batch | 0.67 to 0.68 |
+| `analyze` (the whole project: 24 units, 3499 lines) | 0.54 to 0.56 |
+| `analyze --base` (the upper layer from the previous phase) | 0.54 to 0.55 |
+| `analyze --level control` | 0.55 |
+| `analyze --level summary` | 0.53 to 0.55 |
+| `analyze --program` (one program) | 0.52 to 0.56 |
+| `layout` (24 programs, 448 items) | 0.46 to 0.47 |
+| `IMPORT DATABASE` (the base, `graph.ndjson.gz`) | 0.25 |
+| `schema.sql` (165 statements) | 0.71 |
+| `apply.sql` of an upper layer | 0.15 to 2.33 |
 | one ArcadeDB query | 0.001 to 0.002 |
-| a phase | 24.2 to 34.0 |
-| all seven phases | 221.3 |
+| a phase | 24.1 to 34.3 |
+| all seven phases | 223.1 |
 
-The run was while the build machine had less load than at the run on main 076a6e8ea (load average
-under 10), so the times are lower; ArcadeDB's start is 0.07 s when its container already runs
-with the setting. The `apply.sql` times follow the size of the upper layer: 90 statements for
-one program (0.14 s), 458 for a deletion (0.62 s), and 1666 to 1805 for six or seven units (1.2
-to 2.5 s).
+ArcadeDB's start is 0.08 s when its container already runs with the setting. The `apply.sql`
+times follow the size of the upper layer: 90 statements for one program (0.15 s), 458 for a
+deletion (0.61 s), and 1666 to 1805 for six or seven units (1.1 to 2.3 s).
 
 ### Diagnostics: positions, IDs and COPY chains
 
@@ -258,8 +293,8 @@ the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e30
   tells whether, not how often, and the file has no decisions.
 - The batch, run in Java with the same input as `run`, gives the same output (204 bytes, the same
   hash) and the same report file. `cobaltite java --project . --classes` translates its 21
-  programs in 2.7 to 2.9 s; the Java run takes 0.42 to 0.45 s, `org.jacoco.cli report` 0.41 to
-  0.43 s, and `coverage jacoco` 0.66 to 0.67 s. The mapped file has 21 programs, 268 statements
+  programs in 2.70 to 2.74 s; the Java run takes 0.42 to 0.43 s, `org.jacoco.cli report` 0.41 to
+  0.43 s, and `coverage jacoco` 0.67 to 0.68 s. The mapped file has 21 programs, 268 statements
   (231 executed), 11 procedures and 55 branches (the literal `EXECUTE IMMEDIATE` of SQL005 is one
   of the statements); its 334 positions all have `file`, `line`, `column` and `copy`, and
   the 6 in `copy/FOOTER.cpy` have the chain.
@@ -302,11 +337,11 @@ and neither where it shows `?` (in the broken copybook, 30 items; the graph has
 `unknown: ["layout"]` there).
 
 The base layer goes into ArcadeDB 26.12.1 with `IMPORT DATABASE orders_drill
-file:///import/orders_drill.ndjson.gz` on the server endpoint (0.26 s), when the server
+file:///import/orders_drill.ndjson.gz` on the server endpoint (0.25 s), when the server
 was started with `-Darcadedb.server.restoreImportAllowLocalUrls=true`, which `tools/arcadedb.sh`
 now sets. Without the setting the server refuses the `file://` URL (HTTP 403,
 `RestoreImportUrlNotAllowedException`); the two ignored tests of graph.rs pass with it. `schema.sql`
-(165 statements) takes 0.77 s. The ten base queries answer in 0.001 to 0.002 s each:
+(165 statements) takes 0.71 s. The ten base queries answer in 0.001 to 0.002 s each:
 
 | Query | Answer |
 |---|---|
@@ -333,9 +368,9 @@ the previous phase's upper layer, and the queries show each change there.
 |---|---|---|---|---|---|
 | change-program | ORD010 | | | the edit | 0.54 s, 1 unit written |
 | change-copybook | ORD001, ORD002, ORD003, ORD004, ORD008, ORD011, TESTORD | | | the 7 units which copy ORDHEAD | 0.55 s, 7 units |
-| delete-program | ORD003, TESTORD | | ORD009 | the edits of ORD003 and TESTORD | 0.53 s, 2 units |
-| add-program | ORD001 | ORD012 | | the edit of ORD001, and the new program | 0.56 s, 2 units |
-| mistake-in-copybook | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the 6 units which copy ORDLINE | 0.56 s, 6 units |
+| delete-program | ORD003, TESTORD | | ORD009 | the edits of ORD003 and TESTORD | 0.54 s, 2 units |
+| add-program | ORD001 | ORD012 | | the edit of ORD001, and the new program | 0.54 s, 2 units |
+| mistake-in-copybook | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the 6 units which copy ORDLINE | 0.54 s, 6 units |
 | fixed | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the same 6 | 0.55 s, 6 units |
 
 So a changed program recomputes only itself, a changed copybook the units which copy it, and a
