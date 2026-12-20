@@ -157,6 +157,30 @@ Keys", 3-4 to 3-6; 23, "DML Returning", 4.6):
   combined with auto-generated keys, 23, 4.6.4); a block of PL/SQL, `CALL` and queries (OCI gives none there
   too); host tables (`execute_many`).
 
+**LOBs with a database.** A locator of a LOB is a LOB of the database through OCI (`BindKind::Locator`) and
+an `oracle.sql.BLOB`, `CLOB`, `NCLOB` or `BFILE` of the JDBC driver through JDBC; a statement of LOBs calls
+`DBMS_LOB` in PL/SQL blocks as `oracle.rs` does (Pro\*COBOL Programmer's Guide 10.2, 13-8 to 13-19). The tests
+are the programs lob, loberr, lobfile and lobload, with the database, where Java displays the same and sends
+the same lines to the log of the database. Measured with ojdbc11 23.26.4.0.0 on Oracle Database Free 23.26.4:
+
+- The driver binds by the order in which the bind variables first appear in a block, as OCI does, so the
+  wrappers of `CobolDatabase` put the LOB first (`:1`).
+- Each LOB bind variable which the block changes (IN OUT) is registered as OUT and bound in; one which is only
+  IN is not registered and is not read back: for a temporary LOB bound IN only, `DBMS_LOB.WRITE` fails with
+  ORA-22922, and `getObject` of an IN LOB whose value is temporary fails in the driver itself
+  (`ArrayIndexOutOfBoundsException`). So `APPEND`, `ASSIGN` and `COPY` give back only their destination or
+  target.
+- `EMPTY_BLOB()`, `EMPTY_CLOB()` and `CAST(EMPTY_CLOB() AS NCLOB)` give the empty LOBs of `ALLOCATE`; the
+  driver gives the last as an `oracle.sql.CLOB`, which `oracle.sql.NCLOB(CLOB)` wraps. A BFILE is an
+  `oracle.sql.BFILE`, bound by the driver's `setBfile`; its DIRECTORY and FILENAME are the `getDirAlias` and
+  `getName` of the driver.
+- `RETURNING ... INTO` a locator registers a return parameter of the LOB type, and the LOBs of
+  `RETURNING`, `SELECT INTO` and `FETCH` into locators are the locators of the rows.
+- `CHUNKSIZE` of a BFILE is refused with the reason of Pro\*COBOL Programmer's Guide 10.2, Table 13-3, as in
+  Rust; `DBMS_LOB.GETCHUNKSIZE` itself does not take a BFILE (PLS-00306).
+- As in Rust through OCI, `ENABLE BUFFERING`, `DISABLE BUFFERING` and `FLUSH BUFFER` with a database are
+  refused, as the LOB Buffering Subsystem (Pro\*COBOL Programmer's Guide 10.2, 13-7) is of neither client.
+
 **Refused in Java, as the driver does otherwise than OCI** (measured with ojdbc11 23.26.4.0.0):
 
 | What | Through OCI | Through JDBC |
@@ -165,7 +189,6 @@ Keys", 3-4 to 3-6; 23, "DML Returning", 4.6):
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
 | `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
-| Handles of LOBs with a database (the programs lob, loberr, lobfile and lobload) | the LOB statements of the database (Programmer's Guide 10.2, 13) | not in the Java runtime yet: refused |
 | `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` (the program ansinat) | OCTET_LENGTH in bytes (`OCI_ATTR_DATA_SIZE`; Programmer's Guide 10.2, 10-12, 10-13) | no size in bytes: refused |
 | A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
 | A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |

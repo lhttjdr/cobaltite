@@ -82,6 +82,15 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 只有程序调用 `SQLROWIDGET` 时，生成的 `main` 才设置 `CobolSql.rowidUsed`；其他程序不带这个标志运行。
 - 未覆盖、因此之后的 `SQLROWIDGET` 被拒绝（如同数据库没有给出 ROWID）：`DELETE`（驱动不给键）；`INSERT ... SELECT` 和 `INSERT ALL`（带标志时以 ORA-03048 和 ORA-03049 失败，因为驱动在 Oracle 不接受的地方附加 `RETURNING ROWID`）；`RETURNING`（不能与自动生成的键合用，23，4.6.4）；PL/SQL 块、`CALL` 和查询（OCI 在那里也不给）；宿主表（`execute_many`）。
 
+**带数据库的 LOB。** 通过 OCI 时，LOB 定位符是数据库的 LOB（`BindKind::Locator`）；通过 JDBC 时，是驱动的 `oracle.sql.BLOB`、`CLOB`、`NCLOB` 或 `BFILE`。LOB 语句在 PL/SQL 块中调用 `DBMS_LOB`，与 `oracle.rs` 相同（Pro\*COBOL Programmer's Guide 10.2，13-8 至 13-19）。测试是程序 lob、loberr、lobfile 和 lobload：带数据库时 Java 显示相同的输出，并向数据库日志写相同的行。用 ojdbc11 23.26.4.0.0 对 Oracle Database Free 23.26.4 实测：
+
+- 驱动按绑定变量在块中首次出现的顺序绑定，与 OCI 相同，所以 `CobolDatabase` 的包装把 LOB 放在最前（`:1`）。
+- 块要修改的每个 LOB 绑定变量（IN OUT）都注册为 OUT 并以 IN 绑定；只作 IN 的不注册，也不读回：只以 IN 绑定的临时 LOB，`DBMS_LOB.WRITE` 以 ORA-22922 失败；值为临时 LOB 的 IN LOB 参数，驱动自身的 `getObject` 失败（`ArrayIndexOutOfBoundsException`）。所以 `APPEND`、`ASSIGN` 和 `COPY` 只回写目的方。
+- `EMPTY_BLOB()`、`EMPTY_CLOB()` 和 `CAST(EMPTY_CLOB() AS NCLOB)` 给出 `ALLOCATE` 的空 LOB；驱动把最后一个作为 `oracle.sql.CLOB` 给出，由 `oracle.sql.NCLOB(CLOB)` 包装。BFILE 是 `oracle.sql.BFILE`，用驱动的 `setBfile` 绑定；它的 DIRECTORY 和 FILENAME 取自驱动的 `getDirAlias` 和 `getName`。
+- `RETURNING ... INTO` 定位符时注册 LOB 类型的返回参数；`RETURNING`、`SELECT INTO` 和 `FETCH` 进定位符的 LOB 是各行的定位符。
+- BFILE 的 `CHUNKSIZE` 以 Pro\*COBOL Programmer's Guide 10.2 Table 13-3 的理由拒绝，与 Rust 相同；`DBMS_LOB.GETCHUNKSIZE` 本身不接受 BFILE（PLS-00306）。
+- 与 Rust 通过 OCI 相同，带数据库的 `ENABLE BUFFERING`、`DISABLE BUFFERING` 和 `FLUSH BUFFER` 被拒绝，因为 LOB Buffering Subsystem（Pro\*COBOL Programmer's Guide 10.2，13-7）两种客户端都没有。
+
 **在 Java 中拒绝，因为驱动的做法与 OCI 不同**（用 ojdbc11 23.26.4.0.0 实测）：
 
 | 内容 | 通过 OCI | 通过 JDBC |
@@ -90,7 +99,6 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 | BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
 | `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING` 或宿主表之后的 `SQLROWIDGET` | 该行的 ROWID（`OCI_ATTR_ROWID`） | 没有 ROWID：调用时拒绝 |
-| 带数据库的 LOB 句柄（程序 lob、loberr、lobfile 和 lobload） | 数据库的 LOB 语句（Programmer's Guide 10.2，13） | Java 运行时尚未支持：拒绝 |
 | `DESCRIBE OUTPUT` 中的 `NCHAR` 和 `NVARCHAR2`（程序 ansinat） | 按字节计的 OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2，10-12、10-13） | 不给出字节数：拒绝 |
 | 块只读取的宿主表 | 元素保持原样 | 驱动无法取回（`NegativeArraySizeException`） |
 | CHARF（`PICX=CHARF`）宿主表对应 VARCHAR2 的 PL/SQL 表 | PLS-00418（Programmer's Guide 10.2，6-11，Table 6-1） | 按驱动的绑定方式被接受 |

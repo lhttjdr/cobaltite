@@ -82,6 +82,15 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - プログラムが `SQLROWIDGET` を呼ぶときだけ、生成された `main` が `CobolSql.rowidUsed` を設定します。ほかのプログラムはこのフラグなしで実行します。
 - 対応しないため、その後の `SQLROWIDGET` は拒否されます（データベースが ROWID を返さなかった場合と同じ）：`DELETE`（ドライバはキーを返さない）、`INSERT ... SELECT` と `INSERT ALL`（フラグ付きでは ORA-03048 と ORA-03049 で失敗。ドライバが Oracle の受け付けない位置に `RETURNING ROWID` を付けるため）、`RETURNING`（自動生成キーと併用できない、23、4.6.4）、PL/SQL のブロック、`CALL`、問い合わせ（OCI も返さない）、ホスト表（`execute_many`）。
 
+**データベースとともに使う LOB。** OCI では LOB のロケータはデータベースの LOB です（`BindKind::Locator`）。JDBC ではドライバの `oracle.sql.BLOB`、`CLOB`、`NCLOB`、`BFILE` です。LOB の文は `oracle.rs` と同じく PL/SQL のブロックで `DBMS_LOB` を呼びます（Pro\*COBOL Programmer's Guide 10.2、13-8 から 13-19）。テストはプログラム lob、loberr、lobfile、lobload です。データベースとともに使うと、Java も同じものを表示し、データベースのログに同じ行を書きます。ojdbc11 23.26.4.0.0 と Oracle Database Free 23.26.4 で実測：
+
+- ドライバはバインド変数がブロックに初めて現れる順にバインドします。OCI と同じなので、`CobolDatabase` の包装は LOB を最初（`:1`）に置きます。
+- ブロックが変更する LOB のバインド変数（IN OUT）は OUT として登録し、IN としてもバインドします。IN だけのものは登録せず、読み返しもしません。IN だけでバインドした一時 LOB では `DBMS_LOB.WRITE` が ORA-22922 で失敗し、値が一時 LOB である IN の LOB パラメータではドライバ自身の `getObject` が失敗します（`ArrayIndexOutOfBoundsException`）。そのため `APPEND`、`ASSIGN`、`COPY` は変更先だけを返します。
+- `EMPTY_BLOB()`、`EMPTY_CLOB()`、`CAST(EMPTY_CLOB() AS NCLOB)` が `ALLOCATE` の空の LOB を与えます。最後のものをドライバは `oracle.sql.CLOB` として返すので、`oracle.sql.NCLOB(CLOB)` で包みます。BFILE は `oracle.sql.BFILE` で、ドライバの `setBfile` でバインドします。DIRECTORY と FILENAME はドライバの `getDirAlias` と `getName` から取ります。
+- `RETURNING ... INTO` でロケータに入れるときは LOB の型の戻りパラメータを登録します。`RETURNING`、`SELECT INTO`、ロケータへの `FETCH` が得る LOB は、それぞれの行のロケータです。
+- BFILE の `CHUNKSIZE` は Rust と同じく Pro\*COBOL Programmer's Guide 10.2、Table 13-3 の理由で拒否します。`DBMS_LOB.GETCHUNKSIZE` 自体が BFILE を受け付けません（PLS-00306）。
+- Rust の OCI と同じく、データベースとともに使う `ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER` は拒否します。LOB Buffering Subsystem（Pro\*COBOL Programmer's Guide 10.2、13-7）はどちらのクライアントにもないためです。
+
 **ドライバが OCI と違うことをするため Java で拒否するもの**（ojdbc11 23.26.4.0.0 で実測）：
 
 | もの | OCI | JDBC |
@@ -90,7 +99,6 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 | BLOB の列を文字に | ORA-00932（SQL Language Reference 23、Table 2-9） | ドライバ自身のエラー ORA-17004 |
 | `CALL` の IN パラメータ | バインド変数は値を保つ | NULL。ルーチンが NULL を設定した場合と同じ。送った値が NULL でなければ拒否 |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING`、ホスト表の後の `SQLROWIDGET` | その行の ROWID（`OCI_ATTR_ROWID`） | ROWID なし：呼び出しで拒否 |
-| データベースとともに使う LOB のハンドル（プログラム lob、loberr、lobfile、lobload） | データベースの LOB 文（Programmer's Guide 10.2、13） | Java ランタイムではまだ：拒否 |
 | `DESCRIBE OUTPUT` の `NCHAR` と `NVARCHAR2`（プログラム ansinat） | バイト数の OCTET_LENGTH（`OCI_ATTR_DATA_SIZE`；Programmer's Guide 10.2、10-12、10-13） | バイト数を返さない：拒否 |
 | ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`） |
 | VARCHAR2 の PL/SQL 表に対する CHARF（`PICX=CHARF`）のホスト表 | PLS-00418（Programmer's Guide 10.2、6-11、Table 6-1） | ドライバのバインドの仕方では受け付けられる |
