@@ -470,6 +470,17 @@ CREATE DATABASE cobol
 IMPORT DATABASE file:///path/to/base/graph.ndjson.gz
 ```
 
+The server has to allow it: ArcadeDB 26.12.1 reads a `file://` URL only when it was started with
+`-Darcadedb.server.restoreImportAllowLocalUrls=true` (in `JAVA_OPTS` of the container); without it
+`IMPORT DATABASE` answers HTTP 403, `RestoreImportUrlNotAllowedException`. `tools/arcadedb.sh` sets it,
+and mounts `COBALTITE_ARCADEDB_IMPORT` (`/tmp/cobaltite-arcadedb` by default) as `/import`. Through the
+HTTP API there are two forms:
+
+- `IMPORT DATABASE file:///import/graph.ndjson` on `/api/v1/command/<db>`, into a database which
+  `create database <db>` on `/api/v1/server` made, as above;
+- `IMPORT DATABASE <db> file:///import/graph.ndjson` on `/api/v1/server`, which makes the database
+  itself (HTTP 409 if it is there).
+
 then the unique indexes, from `schema.sql`. An upsert needs a unique index on the property it matches
 (manual §14.4, UPDATE, the UPSERT clause; §14.23.18). One block for each type:
 

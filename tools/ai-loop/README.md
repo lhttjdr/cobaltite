@@ -19,9 +19,24 @@ On the build machine (Linux, with Docker for ArcadeDB):
 
 ```sh
 python3 tools/ai-loop/gen.py --check
-cargo build --locked -p cobaltite-cli
-python3 tools/ai-loop/drill.py --binary target/debug/cobaltite --work /tmp/ai-loop-drill --report tools/ai-loop/report
+cargo build --locked -p cobaltite-cli -p cobaltite-native
+python3 tools/ai-loop/drill.py --binary target/debug/cobaltite --jacoco ~/jacoco \
+  --work /tmp/ai-loop-drill --report tools/ai-loop/report
 ```
+
+- `compile --coverage` needs clang (`--clang`, else the one on the PATH) and the runtime library
+  beside the binary (`--native-lib`, else `libcobaltite_native.a` there).
+- Java coverage needs javac, java and a folder (`--jacoco`) with the JaCoCo agent and command line from
+  Maven Central, checked against the `.sha1` beside them:
+
+  ```sh
+  V=0.8.16; mkdir -p ~/jacoco && cd ~/jacoco
+  for a in org.jacoco.agent/$V/org.jacoco.agent-$V-runtime.jar org.jacoco.cli/$V/org.jacoco.cli-$V-nodeps.jar; do
+    f=$(basename $a); curl -sfLO https://repo1.maven.org/maven2/org/jacoco/$a
+    test "$(sha1sum $f | cut -d' ' -f1)" = "$(curl -sfL https://repo1.maven.org/maven2/org/jacoco/$a.sha1)" || echo "$f: SHA-1 differs"
+  done
+  ```
+- A step whose tool is missing is recorded as skipped, with why.
 
 `drill.py` starts ArcadeDB with `tools/arcadedb.sh`; with `--no-arcadedb` it leaves the import
 and the queries out. The container is started again when it runs without

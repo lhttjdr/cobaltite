@@ -351,6 +351,14 @@ CREATE DATABASE cobol
 IMPORT DATABASE file:///path/to/base/graph.ndjson.gz
 ```
 
+服务器必须允许：ArcadeDB 26.12.1 只有在以 `-Darcadedb.server.restoreImportAllowLocalUrls=true`（容器的 `JAVA_OPTS`）启动时才读
+`file://` URL；否则 `IMPORT DATABASE` 返回 HTTP 403，`RestoreImportUrlNotAllowedException`。`tools/arcadedb.sh` 会设置它，并把
+`COBALTITE_ARCADEDB_IMPORT`（默认 `/tmp/cobaltite-arcadedb`）挂载为 `/import`。经 HTTP API 有两种写法：
+
+- 在 `/api/v1/command/<db>` 上执行 `IMPORT DATABASE file:///import/graph.ndjson`，导入先由 `/api/v1/server` 的
+  `create database <db>` 建好的库，如上；
+- 在 `/api/v1/server` 上执行 `IMPORT DATABASE <db> file:///import/graph.ndjson`，由它自己建库（库已存在时返回 HTTP 409）。
+
 然后执行 `schema.sql` 建唯一索引。upsert 要求所匹配的属性上有唯一索引（手册 §14.4 UPDATE 的 UPSERT 子句；§14.23.18）。每个类型一组：
 
 ```sql

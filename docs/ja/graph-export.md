@@ -351,6 +351,15 @@ CREATE DATABASE cobol
 IMPORT DATABASE file:///path/to/base/graph.ndjson.gz
 ```
 
+サーバーが許可している必要がある。ArcadeDB 26.12.1 は `-Darcadedb.server.restoreImportAllowLocalUrls=true`（コンテナの
+`JAVA_OPTS`）で起動したときだけ `file://` の URL を読む。ないと `IMPORT DATABASE` は HTTP 403、
+`RestoreImportUrlNotAllowedException` を返す。`tools/arcadedb.sh` はこれを設定し、`COBALTITE_ARCADEDB_IMPORT`（既定は
+`/tmp/cobaltite-arcadedb`）を `/import` としてマウントする。HTTP API では 2 つの書き方がある。
+
+- `/api/v1/command/<db>` で `IMPORT DATABASE file:///import/graph.ndjson`。上のように `/api/v1/server` の
+  `create database <db>` で作ったデータベースに取り込む。
+- `/api/v1/server` で `IMPORT DATABASE <db> file:///import/graph.ndjson`。データベースはこれが作る（すでにあれば HTTP 409）。
+
 続けて `schema.sql` で一意索引を作る。upsert は、照合するプロパティに一意索引を必要とする（マニュアル §14.4 UPDATE の UPSERT 句、§14.23.18）。型ごとに 1 組：
 
 ```sql

@@ -6,15 +6,16 @@ outcome, coverage for what the run executed, and `analyze` for the graph of the 
 page is the rehearsal of that loop on a made-up project, Harbor Books, through one round of
 changes. The project, its generator and the drill are in [tools/ai-loop](../tools/ai-loop/README.md),
 and the numbers below are of [tools/ai-loop/report/report.json](../tools/ai-loop/report/report.json),
-run on main 1076befb3 with the debug build.
+run on main d6ffdda32 with the debug build.
 
 **Conclusion.** Every operation of the loop works end to end on the sample: after each change the
 AI gets exit codes, JSON which parses, diagnostics whose IDs, positions and COPY chains are
-complete, coverage whose positions carry the COPY chain, and a graph whose incremental upper layer
-writes only the units which changed (1 of 24 for a program, 7 of 24 for a copybook, 6 of 24 for
-the copybook with a mistake). A phase of the loop takes about 8.6 to 12.4 seconds with the debug
-build, most of it in `check` and `lint` (about 1.7 to 2.0 seconds each). The rehearsal found these
-defects:
+complete, coverage whose positions carry the COPY chain (interpreted, compiled and, by JaCoCo, in
+Java), and a graph whose incremental upper layer writes only the units which changed (1 of 24 for a
+program, 7 of 24 for a copybook, 6 of 24 for the copybook with a mistake). The compiled program
+counts exactly what the interpreter counts. A phase of the loop takes 24 to 33 seconds with the
+debug build; without the three suites in Java (about 12 seconds), 10 to 14. The rehearsal found
+these defects:
 
 | What | Who | Status |
 |---|---|---|
@@ -24,6 +25,8 @@ defects:
 | The edges of files and tables are labelled `READs` and `WRITEs`, not `READS` and `WRITES` as the doc says; a call of the built-in MFUnit routine `MFU_ASSERT_FAIL_Z` makes a `Program` with no `source` and `analysed: false` | analyze (8a) | open, in todo |
 | `format --project .` is refused: `--project is only for check, lint, run, ir, sql, java, compile, export, find and analyze` | formatter (8f) | open, in todo |
 | The new rule `lint.sql.unchecked` (from batch 133) reported 7 warnings on the SQL programs | sample | fixed here: the SQL programs have `WHENEVER SQLERROR GO TO SQL-ERROR` (be35cece8) |
+| The JaCoCo report of Java names `Ord002.java` and the like, not the COBOL files: JaCoCo does not read the SMAP (JSR-45) which the classes carry | coverage (ea) | a limit of JaCoCo; open in todo: map JaCoCo's data back to COBOL lines through the SMAP |
+| In Java, a COMP-3 item never set (no `VALUE`), which a called program sets by `MOVE` or `COMPUTE`, ends the test case with `0x2020202020 is not a packed number`; the interpreter and compiled programs run it | Java (ea) | open in todo; the sample gives its packed items `VALUE 0` and `INITIALIZE`s its records (d636f018d) |
 
 ## The sample project
 
@@ -62,9 +65,15 @@ change as an AI would, then runs, in order:
    in text, LCOV, JaCoCo XML and Cobertura
 5. `cobaltite test --json --project . -report:noprintfile <suite> <the programs it calls>` for each
    of the three suites
-6. `cobaltite analyze --project . -o <dir>`, and `analyze --base <previous ./manifest.json>` when
+6. `cobaltite compile --project . --coverage` of all programs, then the program with
+   `COBALTITE_INPUT=input/ORD001.toml` and `COBALTITE_COVERAGE`: its counts are compared with those
+   of `run`
+7. `cobaltite test --java --json` of each suite with the agent of JaCoCo
+   (`JAVA_TOOL_OPTIONS=-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=...,classdumpdir=...`),
+   then `java -jar org.jacoco.cli-0.8.16-nodeps.jar report` on the classes which ran
+8. `cobaltite analyze --project . -o <dir>`, and `analyze --base <previous ./manifest.json>` when
    there is a previous phase
-7. ArcadeDB: in the first phase `tools/arcadedb.sh`, `IMPORT DATABASE`, `schema.sql` and nine
+9. ArcadeDB: in the first phase `tools/arcadedb.sh`, `IMPORT DATABASE`, `schema.sql` and nine
    queries; in the other phases `apply.sql` of the upper layer, then the queries which show it
 
 For each step it records the exit code, the time, whether the JSON parses, the diagnostics by ID,
@@ -75,15 +84,15 @@ queries.
 
 ### The phases
 
-| Phase | The change (written as the AI writes it, laid out by `format`) | check | lint | format | run | test | analyze |
-|---|---|---|---|---|---|---|---|
-| initial | as generated | 0 | 0 | would change 24, formats them | 0 | 3 suites pass | 0 |
-| change-program | ORD010: free freight from 300.00 on | 0 | 0 | 0 | 0 | pass | 0 |
-| change-copybook | ORDHEAD: new `05 ORD-PRIORITY` after ORD-CLASS | 0 | 0 | 0 | 0 | pass | 0 |
-| delete-program | ORD009 deleted; ORD003 no longer calls it; TESTORD expects 75.00 | 0 | 0 | 0 | 0 | pass | 0 |
-| add-program | new ORD012 SURCHARGE (priority R pays 5.00 more); ORD001 reads the priority and calls it; order 2 is rush (the report of order 2 goes from $71.75 to $76.75) | 0 | 0 | would change 2 (ORD001, ORD012), formats them | 0 | pass | 0 |
-| mistake-in-copybook | ORDLINE: `PIC 9(3` without its period | 1 | 1 | 0 | 1, `not-run` | TESTMATH pass, TESTFMT pass, TESTORD 36 | 0 |
-| fixed | ORDLINE back to `PIC 9(3).` | 0 | 0 | 0 | 0 | pass | 0 |
+| Phase | The change (written as the AI writes it, laid out by `format`) | check | lint | format | run | test | compiled | Java | analyze |
+|---|---|---|---|---|---|---|---|---|---|
+| initial | as generated | 0 | 0 | would change 24, formats them | 0 | 3 suites pass | 0, same counts | 3 suites pass | 0 |
+| change-program | ORD010: free freight from 300.00 on | 0 | 0 | 0 | 0 | pass | 0, same | pass | 0 |
+| change-copybook | ORDHEAD: new `05 ORD-PRIORITY` after ORD-CLASS | 0 | 0 | 0 | 0 | pass | 0, same | pass | 0 |
+| delete-program | ORD009 deleted; ORD003 no longer calls it; TESTORD expects 75.00 | 0 | 0 | 0 | 0 | pass | 0, same | pass | 0 |
+| add-program | new ORD012 SURCHARGE (priority R pays 5.00 more); ORD001 reads the priority and calls it; order 2 is rush (the report of order 2 goes from $71.75 to $76.75) | 0 | 0 | would change 2 (ORD001, ORD012), formats them | 0 | pass | 0, same | pass | 0 |
+| mistake-in-copybook | ORDLINE: `PIC 9(3` without its period | 1 | 1 | 0 | 1, `not-run` | TESTMATH pass, TESTFMT pass, TESTORD 36 | compile 1 | TESTMATH, TESTFMT pass, TESTORD 36 | 0 |
+| fixed | ORDLINE back to `PIC 9(3).` | 0 | 0 | 0 | 0 | pass | 0, same | pass | 0 |
 
 `format --check` lists what the AI did not lay out (24 files at first, 2 in add-program); `format`
 changes it, and the next `--check` is 0, which shows idempotence too.
@@ -95,20 +104,24 @@ reads the binary from disk.
 
 | Step | Time |
 |---|---|
-| `check --json` | 1.68 to 1.95 |
-| `lint --json` | 1.67 to 2.03 |
-| `format --check` | 0.73 to 0.76 |
-| `format` (in place) | 0.74 to 0.75 |
-| `run --json` with `COBALTITE_COVERAGE` | 0.76 to 0.77 |
+| `check --json` | 1.73 to 2.08 |
+| `lint --json` | 1.71 to 1.98 |
+| `format --check` | 0.72 to 0.75 |
+| `format` (in place) | 0.72 to 0.74 |
+| `run --json` with `COBALTITE_COVERAGE` | 0.75 to 0.77 |
 | `coverage report`, each format | 0.006 |
 | `test --json`, one suite | 0.56 to 0.62 |
-| `analyze` (the whole project: 24 units, 3428 lines) | 0.63 to 0.67 |
-| `analyze --base` (the upper layer from the previous phase) | 0.60 to 0.63 |
-| `IMPORT DATABASE` (the base, with `schema.sql`) | 0.27 + 0.84 |
-| `apply.sql` of an upper layer | 0.15 to 3.03 |
+| `compile --coverage` (all 24 programs, with clang) | 1.95 to 2.05 (0.74 when it refuses) |
+| the compiled program, with `COBALTITE_COVERAGE` | 0.007 to 0.05 |
+| `test --java --json` with the agent of JaCoCo, one suite | 3.66 to 5.67 |
+| `org.jacoco.cli report`, one suite | 0.81 to 1.05 |
+| `analyze` (the whole project: 24 units, 3442 lines) | 0.64 to 0.79 |
+| `analyze --base` (the upper layer from the previous phase) | 0.60 to 0.75 |
+| `IMPORT DATABASE` (the base, with `schema.sql`) | 0.26 + 0.85 |
+| `apply.sql` of an upper layer | 0.15 to 3.81 |
 | one ArcadeDB query | 0.001 to 0.007 |
-| a phase | 8.6 to 12.4 |
-| all seven phases | 74.4 |
+| a phase | 24.2 to 32.7 |
+| all seven phases | 190.1 |
 
 ArcadeDB's start is 0.07 s when its container already runs with the setting, and 4.4 s when the
 container has to start. The `apply.sql` times follow the size of the upper layer: 90 statements
@@ -135,22 +148,55 @@ for one program (0.15 s) to 2164 for the deletion, whose upper layer has 10 unit
 ### Coverage
 
 `COBALTITE_COVERAGE` on the `run --json` of the main program writes the file of the run, which has
-24 programs, 382 statements, 96 branches, 54 decisions (with the conditions and the MC/DC vectors
-of C2) and 11 procedures. All 543 positions have `file`, `line`, `column` and `copy`; the 6
+24 programs, 384 statements, 96 branches, 54 decisions (with the conditions and the MC/DC vectors
+of C2) and 11 procedures. All 545 positions have `file`, `line`, `column` and `copy`; the 6
 statements of `copy/FOOTER.cpy`, which ORD001 copies into its procedure division, all have the
 COPY chain. `coverage report` writes text, LCOV, JaCoCo XML and Cobertura in 6 ms each. The text
 lines of the copybook are those of the copybook, as docs/coverage.md says.
 
-Not exercised here: `compile --coverage`, and coverage of Java programs (not in main yet).
+#### Compiled programs
+
+`cobaltite compile --project . --coverage --clang /usr/bin/clang --native-lib libcobaltite_native.a -o
+orders <all sources>` makes one program of all 24 in 2.0 s. Run with `COBALTITE_INPUT=input/ORD001.toml`
+and `COBALTITE_COVERAGE=destfile=...`, it writes the same report and output as `run` in 0.007 s,
+and a file of coverage with the same ids, hashes and counts of statements, branches and procedures
+as the interpreter's, in every phase in which it compiles (the drill compares them program by
+program). It has no decisions: C2 and MC/DC of compiled programs are still to come, as
+docs/coverage.md says. Its 491 positions all have `file`, `line`, `column` and `copy`; the 6 of
+`copy/FOOTER.cpy` have the chain. When a copybook is broken, `compile` refuses with exit 1 and the
+position of a statement, and writes nothing.
+
+#### Java
+
+`cobaltite test --java` of each suite runs with the agent of JaCoCo 0.8.16, from Maven Central with
+the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e3023ce`, command line
+`00718402b9bf534b3c8dceb66408b3c568907e64`), under the Eclipse Public License 2.0:
+
+    JAVA_TOOL_OPTIONS="-javaagent:org.jacoco.agent-0.8.16-runtime.jar=destfile=out/TESTMATH.exec,append=true,classdumpdir=out/TESTMATH-classes" \
+      cobaltite test --java --json --project . -report:noprintfile src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
+    java -jar org.jacoco.cli-0.8.16-nodeps.jar report out/TESTMATH.exec --classfiles out/TESTMATH-classes \
+      --sourcefiles . --xml out/TESTMATH.xml --csv out/TESTMATH.csv
+
+- The three suites pass in Java as they do in the interpreter, 4, 3 and 3 test cases, in 3.7 to 5.7 s
+  a suite (javac and one JVM for each test case).
+- `classdumpdir` keeps the classes as they ran: `test --java` compiles them in a folder which it
+  removes at its end, and JaCoCo needs the same class files for its report. Each suite has its own
+  report, as the suites share the names of the classes of the runtime.
+- The report counts lines and branches of the classes of the programs, for example UTIL001 13 of 15
+  lines and 2 of 3 branches, ORD007 41 of 42 lines.
+- It names `Util001.java` and the like, not the COBOL files: JaCoCo does not read the SMAP of
+  JSR-45 which `test --java` puts into each class (`*S COBOL`, `+ 1 src/common/UTIL001.cbl`).
+  Reporting the lines of COBOL from JaCoCo's data is open, in [todo.md](todo.md#ai-loop-rehearsal-2026-12-20).
+- The sample's packed items have `VALUE 0` because of the defect of Java in the table above.
 
 ### The graph and ArcadeDB
 
-`analyze` of the generated project writes 24 units and 3428 lines: 25 Program (24 of them the
+`analyze` of the generated project writes 24 units and 3442 lines: 25 Program (24 of them the
 programs of the project and one `MFU_ASSERT_FAIL_Z`, the built-in routine of mfunit.cpy, with no
-source and `analysed: false`), 11 Paragraph, 382 Statement, 157 BasicBlock, 448 DataItem, 2
-FileDescription, 2 File, 5 Table and 13 Column vertices; 393 CONTAINS, 157 HAS_BLOCK, 172
+source and `analysed: false`), 11 Paragraph, 384 Statement, 157 BasicBlock, 448 DataItem, 2
+FileDescription, 2 File, 5 Table and 13 Column vertices; 395 CONTAINS, 157 HAS_BLOCK, 172
 FLOWS_TO, 5 PERFORMS, 197 DEFINES, 253 HAS_PART, 1 REDEFINES, 1 OVERLAPS, 2 ASSIGNED_TO, 2
-HAS_RECORD, 508 USES, 480 REACHES, 8 READs, 10 WRITEs, 30 CALLS and 164 PASSES edges, 2383 in
+HAS_RECORD, 510 USES, 488 REACHES, 8 READs, 10 WRITEs, 30 CALLS and 164 PASSES edges, 2395 in
 all. Every vertex with a position has `file`, `line`, `column` and `copy`; the 208 vertices of
 the copybooks all have the COPY chain; no edge names a vertex which is not there; vertices come
 before edges.
@@ -160,11 +206,11 @@ query for the copybooks of ORD001 returns nothing. The labels of the file and ta
 `READs` and `WRITEs` with a lower-case `s`, which the doc writes as `READS` and `WRITES`.
 
 The base layer goes into ArcadeDB 26.12.1 with `IMPORT DATABASE orders_drill
-file:///import/orders_drill.ndjson` on the server endpoint (0.27 s for 1.1 MB), when the server
+file:///import/orders_drill.ndjson` on the server endpoint (0.26 s for 1.1 MB), when the server
 was started with `-Darcadedb.server.restoreImportAllowLocalUrls=true`, which `tools/arcadedb.sh`
 now sets. Without the setting the server refuses the `file://` URL (HTTP 403,
 `RestoreImportUrlNotAllowedException`); the two ignored tests of graph.rs pass with it. `schema.sql`
-(160 statements) takes 0.84 s. The nine base queries answer in 0.001 to 0.007 s each:
+(160 statements) takes 0.85 s. The nine base queries answer in 0.001 to 0.007 s each:
 
 | Query | Answer |
 |---|---|
@@ -187,11 +233,11 @@ database, after the previous phase's upper layer, and the queries show each chan
 
 | Phase | `changed` | `added` | `removed` | Why | `analyze --base` |
 |---|---|---|---|---|---|
-| change-program | ORD010 | | | the edit | 0.60 s, 1 unit written |
-| change-copybook | ORD001, ORD002, ORD003, ORD004, ORD008, ORD011, TESTORD | | | the 7 units which copy ORDHEAD | 0.63 s, 7 units |
-| delete-program | ORD001 to ORD008, ORD011, TESTORD | | ORD009 | ORD003 and TESTORD changed; the other 8 copy copybooks from `src/batch`, whose listing changed | 0.61 s, 10 units |
+| change-program | ORD010 | | | the edit | 0.61 s, 1 unit written |
+| change-copybook | ORD001, ORD002, ORD003, ORD004, ORD008, ORD011, TESTORD | | | the 7 units which copy ORDHEAD | 0.62 s, 7 units |
+| delete-program | ORD001 to ORD008, ORD011, TESTORD | | ORD009 | ORD003 and TESTORD changed; the other 8 copy copybooks from `src/batch`, whose listing changed | 0.60 s, 10 units |
 | add-program | ORD001 to ORD008, ORD011 | ORD012 | | ORD001 changed; the other 8 as before, from `src/batch` | 0.61 s, 10 units |
-| mistake-in-copybook | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the 6 units which copy ORDLINE | 0.61 s, 6 units |
+| mistake-in-copybook | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the 6 units which copy ORDLINE | 0.75 s, 6 units |
 | fixed | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the same 6 | 0.61 s, 6 units |
 
 So a changed program recomputes 1 of 24 units and a changed copybook the units which copy it. A
@@ -217,7 +263,13 @@ which runs all tests gives each suite its own callees.
 
 ```sh
 python3 tools/ai-loop/gen.py --check
-python3 tools/ai-loop/drill.py --binary target/debug/cobaltite --work /tmp/ai-loop-drill --report tools/ai-loop/report
+cargo build --locked -p cobaltite-cli -p cobaltite-native
+python3 tools/ai-loop/drill.py --binary target/debug/cobaltite --jacoco <folder of the JaCoCo jars> \
+  --work /tmp/ai-loop-drill --report tools/ai-loop/report
 ```
 
-The drill needs Python 3, and Docker with sudo for ArcadeDB (`--no-arcadedb` leaves that out).
+The drill needs Python 3; Docker with sudo for ArcadeDB (`--no-arcadedb` leaves that out); clang
+and `libcobaltite_native.a` beside the binary for `compile --coverage` (`--clang`, `--native-lib`);
+javac and java, and `--jacoco` with `org.jacoco.agent-<v>-runtime.jar` and
+`org.jacoco.cli-<v>-nodeps.jar`, for Java coverage. A step whose tool is missing is recorded as
+skipped.

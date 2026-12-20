@@ -373,6 +373,7 @@ PROCEDURE DIVISION USING LK-CUST-ID CUS-RECORD LK-FOUND.
     END-PERFORM
     GOBACK.
 INIT-CUSTOMERS.
+    INITIALIZE WS-CUSTOMERS
     MOVE "C00001" TO WS-CUST-ID(1)
     MOVE "ALICE MARTIN" TO WS-CUST-NAME(1)
     MOVE "BOSTON" TO WS-CUST-CITY(1)
@@ -413,6 +414,7 @@ COPY ORDHEAD.
 COPY ORDLINE.
 01  LK-REASON         PIC X(4).
 PROCEDURE DIVISION USING ORD-HEADER ORD-LINES LK-REASON.
+    INITIALIZE CUS-RECORD
     MOVE ERR-NONE TO LK-REASON
     IF ORD-ID = SPACES
         MOVE ERR-ITEM TO LK-REASON
@@ -987,16 +989,16 @@ def suite(name, entries):
         "data division.",
         "working-storage section.",
         'copy "mfunit.cpy".',
-        "01  ws-amount         pic s9(7)v99 comp-3.",
+        "01  ws-amount         pic s9(7)v99 comp-3 value 0.",
         "01  ws-text           pic x(16).",
         "01  ws-code           pic x(4).",
         "01  ws-msg            pic x(40).",
         "01  ws-class          pic x(1).",
-        "01  ws-subtotal       pic s9(7)v99 comp-3.",
-        "01  ws-discount       pic s9(7)v99 comp-3.",
+        "01  ws-subtotal       pic s9(7)v99 comp-3 value 0.",
+        "01  ws-discount       pic s9(7)v99 comp-3 value 0.",
         "01  ws-state          pic x(2).",
-        "01  ws-taxable        pic s9(7)v99 comp-3.",
-        "01  ws-tax            pic s9(7)v99 comp-3.",
+        "01  ws-taxable        pic s9(7)v99 comp-3 value 0.",
+        "01  ws-tax            pic s9(7)v99 comp-3 value 0.",
         "01  ws-ident          pic x(6).",
         "01  ws-digit          pic 9.",
         "procedure division.",
@@ -1220,7 +1222,9 @@ paths = ["copy"]
 expand = true
 
 [lint]
-# The style of the code: scopes are ended by the next statement, not END-CALL and the like.
+# Two style rules of the linter which the code follows on purpose: scopes end with the next
+# statement, not END-CALL and the like; and LKAREA has the parameters of all CALLs, of which each
+# program uses its own.
 rules = { "lint.scope.implicit-end" = "off", "lint.data.unreferenced" = "off" }
 """
 
