@@ -1,6 +1,7 @@
 id: GUID-11257470-2B70-4CF0-A450-A107431A2BD7
 page: GUID-B4D2D6E9-E7FC-4342-BB8B-8CFBA428797D EVALUATE 文 (JVM COBOL)
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (evaluatestmtmanagedpng_guid-11257470-2b70-4cf0_opk1742957203, page w9AQoQWnVUcRuaZQXl7rCQ) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 note: the drawing has no statements after WHEN, which is written as drawn.

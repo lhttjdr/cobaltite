@@ -21,6 +21,19 @@ pub struct Block {
     pub labels: Vec<Name>,
     pub declarations: Vec<Declaration>,
     pub body: Vec<Statement>,
+    /// The exception handlers of its EXCEPTION part.
+    pub handlers: Vec<Handler>,
+    pub at: Pos,
+}
+
+/// Exception Handler (LR 23, ch. 14): WHEN its exceptions, or OTHERS, THEN its statements; `at`
+/// is where WHEN is, where Oracle tells the errors of the handler (measured: PLS-00370, PLS-00483).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Handler {
+    /// The names of the exceptions, each with the names before its dots.
+    pub choices: Vec<Vec<Name>>,
+    pub others: bool,
+    pub body: Sequence,
     pub at: Pos,
 }
 
@@ -31,6 +44,9 @@ pub struct DataType {
     pub sizes: Vec<Size>,
     /// CHAR or BYTE after the size of VARCHAR2 and CHAR ("Character Data Types").
     pub semantics: Option<String>,
+    /// TYPE or ROWTYPE after a %: the type of the item of the name (LR 23, ch. 14, "%TYPE
+    /// Attribute", "%ROWTYPE Attribute").
+    pub attribute: Option<Name>,
     pub at: Pos,
 }
 
@@ -45,12 +61,47 @@ pub struct Size {
 pub enum Declaration {
     /// Scalar Variable Declaration and Constant Declaration (LR 23, ch. 14).
     Variable { name: Name, data_type: DataType, constant: bool, not_null: bool, value: Option<Expr> },
+    /// Exception Declaration: `name EXCEPTION;`.
+    Exception(Name),
+    /// EXCEPTION_INIT Pragma: the exception and the error code, an integer literal with its sign.
+    ExceptionInit { name: Name, code: Size },
+    /// A RECORD type or a collection type (LR 23, ch. 14, "Record Variable Declaration",
+    /// "Collection Variable Declaration").
+    Type { name: Name, definition: TypeDefinition },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum TypeDefinition {
+    /// RECORD (field_definition, ...).
+    Record(Vec<FieldDefinition>),
+    /// TABLE OF datatype [NOT NULL], with INDEX BY and the type of its index for an associative
+    /// array.
+    Table { element: DataType, not_null: bool, index: Option<DataType> },
+    /// VARRAY (size_limit) OF datatype [NOT NULL], also VARYING ARRAY, which begins at `at`.
+    Varray { limit: Size, element: DataType, not_null: bool, at: Pos },
+}
+
+/// field datatype [[NOT NULL] {:= | DEFAULT} expression].
+#[derive(Clone, Debug, PartialEq)]
+pub struct FieldDefinition {
+    pub name: Name,
+    pub data_type: DataType,
+    pub not_null: bool,
+    pub value: Option<Expr>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Statement {
     pub labels: Vec<Name>,
     pub kind: StatementKind,
+    pub at: Pos,
+}
+
+/// The statements of a branch or of a loop, with where the word which begins them is (THEN, ELSE,
+/// LOOP), where Oracle tells "Statement ignored" of a GOTO into them (measured).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sequence {
+    pub statements: Vec<Statement>,
     pub at: Pos,
 }
 
@@ -61,6 +112,27 @@ pub enum StatementKind {
     /// NULL Statement.
     Null,
     Block(Block),
+    /// IF Statement: the conditions of IF and ELSIF with their statements, and ELSE.
+    If { branches: Vec<(Expr, Sequence)>, otherwise: Option<Sequence> },
+    /// CASE Statement, simple with a selector or searched without one.
+    Case { selector: Option<Expr>, whens: Vec<(Expr, Sequence)>, otherwise: Option<Sequence> },
+    /// Basic LOOP Statement.
+    Loop(Sequence),
+    /// WHILE LOOP Statement.
+    While { condition: Expr, body: Sequence },
+    /// FOR LOOP Statement with one range: FOR index IN [REVERSE] low .. high.
+    For { index: Name, reverse: bool, low: Expr, high: Expr, body: Sequence },
+    /// EXIT Statement, or CONTINUE Statement with `continues`.
+    Exit { continues: bool, label: Option<Name>, when: Option<Expr> },
+    /// GOTO Statement.
+    Goto(Name),
+    /// RAISE Statement: an exception, or none in a handler to raise again the one it handles.
+    Raise(Option<Vec<Name>>),
+    /// A call of a procedure: its name, with the names before its dots, and its arguments.
+    Call { name: Vec<Name>, arguments: Vec<Expr> },
+    /// Collection Method Invocation of a procedure (DELETE, TRIM, EXTEND) of a collection which is
+    /// an element or a field: the whole [`ExprKind::Component`] or [`ExprKind::Element`] of it.
+    Method(Expr),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -122,4 +194,12 @@ pub enum ExprKind {
     Datetime { value: crate::datetime::DateTime, timestamp: bool },
     /// An INTERVAL literal.
     Interval(crate::datetime::Interval),
+    /// A field, or a collection method, of what is before the dot, which is no name: `a(1).f`.
+    Component { base: Box<Expr>, name: Name },
+    /// An element of what is before the parentheses, which is no name: `a(1)(2)`, `r.f(1).g(2)`.
+    Element { base: Box<Expr>, arguments: Vec<Expr> },
+    /// choice => value in the parentheses of a qualified expression or of a call: a name of a
+    /// field or of a parameter, or an index; `None` for OTHERS (LR 23, ch. 14, "Qualified
+    /// Expression").
+    Association { choice: Option<Box<Expr>>, value: Box<Expr> },
 }

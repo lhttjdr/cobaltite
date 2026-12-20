@@ -298,7 +298,7 @@ Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual
 - Every message of an error ends with `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/`, NNNNN its first ORA code. It is in the message of ODPI-C, and in SQLERRMC when the first 70 bytes reach it (apps/cobaltite-cli/tests/oracle/plsql.cbl).
 - Checked: PL/SQL Language Reference 23, ch. 3 and ch. 12; Pro*COBOL Programmer's Guide 26 (only links to docs.oracle.com/en/error-help/db/); Database Reference 26, `ERROR_MESSAGE_DETAILS` (that parameter adds details of the values, as ORA-03302 for ORA-01722, and not this line). No manual describes the line.
 - `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` did not remove it on Free 23.26.4 (tried 2026-12-19).
-- The interpreter writes the line for release 26; all its messages are those of 26.
+- The interpreter writes the line for releases 23 and 26; all its messages are those of 26. Errors -20000 to -20999, of RAISE_APPLICATION_ERROR, have no such line (measured).
 
 ### A result of 1.0 x 10^126 or more
 
@@ -399,3 +399,133 @@ The interpreter follows the SQL Language Reference 23: Implicit Data Conversion 
 - **A block which gives a host variable a longer text is refused.**
   - The Pro*COBOL Programmer's Guide says it is cut with no exception, and the indicator gets its length (26, 6.1.3.2 and 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19).
   - None of these says whether SQLWARN1 and SQLSTATE 01004 report it, as they do for a column (SQLCA, and the SQLSTATE table of 26).
+
+## PL/SQL: control statements on Oracle Database Free 23.26
+
+The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the diagrams of chapter 14 for IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE and GOTO. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/control.toml.
+
+- **FOR bounds.**
+  - They are evaluated once and rounded half away from zero: `1.5..3.5` is 2, 3 and 4.
+  - A NULL bound is ORA-06502, and a bound beyond PLS_INTEGER is ORA-01426.
+  - A BOOLEAN bound is PLS-00862, reported where the range begins.
+- **Labels.**
+  - A label after END LOOP or END CASE need not be that of the statement.
+  - EXIT or CONTINUE with a label of two nested loops ends or goes on with the inner one.
+  - PLS-00373 (a label which is no loop's) is reported at the EXIT, not at the label.
+  - A label which no statement follows is PLS-00103 with its own list of expected symbols.
+- **GOTO.**
+  - A label in an IF or CASE branch is PLS-00375. "Statement ignored" is then reported at the THEN or ELSE which begins that branch.
+  - A label in a loop or a block is not seen from outside it: PLS-00201.
+  - A label which two statements have is PLS-00371.
+- **Not done yet, and refused:** the iteration controls which 21c added to FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), and the cursor FOR loop of unit 10.
+
+## PL/SQL: functions of SQL in expressions on Oracle Database Free 23.26
+
+The interpreter follows chapter 7 of the SQL Language Reference 23 for the character, numeric and NULL-related functions which PL/SQL takes in its expressions. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/functions.toml.
+
+- **Result types.** A CHAR argument gives a VARCHAR2, as the package STANDARD declares them, but COALESCE and NULLIF give the argument as it is: for `C CHAR(5) := 'ab'`, `UPPER(C) = 'AB'` and `NVL(C, 'x') = 'ab'` are FALSE, `COALESCE(C, 'x') = 'ab'` is TRUE.
+- **Positions and lengths are rounded:** `SUBSTR('hello', 1.7, 2.9)` is `ell`, `LPAD('ab', 2.9)` is ` ab`, `ROUND(2.567, 1.9)` is 2.57.
+- **Arguments which are not needed are not converted:** `NVL(1, 'x')` and `COALESCE(1, 'a')` are 1.
+- **Errors.**
+  - ORA-06502 without a detail: `INSTR` with an occurrence of 0, `CHR(-1)`, `POWER(0, -1)`.
+  - ORA-06502 "character to number conversion error" for a text which is no number where a number is wanted.
+  - ORA-06502 "character string buffer too small" for a result longer than 32767 bytes.
+  - PLS-00306 at the name of the function, with "Statement ignored", for a wrong number of arguments or a BOOLEAN argument, also `COALESCE` with one argument.
+- **Not done yet, and refused:** ROUND and TRUNC of a date, `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII, and the other functions.
+
+## PL/SQL: exceptions on Oracle Database Free 23.26
+
+The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the pages of chapter 14: Exception Declaration, Exception Handler, EXCEPTION_INIT Pragma, RAISE Statement, SQLCODE Function, SQLERRM Function. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/exceptions.toml.
+
+- **Where Oracle does otherwise than the manual.** The interpreter follows the manual, and each case is `oracle = false`.
+  - An exception of a declaration of the outermost block: Example 12-16 shows it unhandled, "ORA-06512: at line 2". Oracle runs the handler of the same block (the example itself, measured). In a block in a block it goes to the enclosing block, as the manual tells.
+  - RAISE_APPLICATION_ERROR with NULL as third argument: the manual replaces the stack unless it is TRUE. Oracle keeps it, as with TRUE.
+  - EXCEPTION_INIT with -1000000: the manual allows only codes greater than -1000000. Oracle takes it. The interpreter refuses it, as no page tells what it does.
+- **The error stack.**
+  - The ORA-06512 line is that of the statement which raised the exception, where it begins: an error in the second line of an assignment is at the line of the assignment.
+  - An exception goes through the blocks which do not handle it with that one line.
+  - `RAISE;` adds its own line before the others: `ORA-06512: at line 8`, then `at line 5`.
+  - An exception raised in a handler comes first, and the handled one with its lines follows. This holds for an exception of a block inside the handler and for `RAISE ZERO_DIVIDE` of the handled ZERO_DIVIDE.
+  - RAISE_APPLICATION_ERROR with TRUE keeps the stack under it, and without it (or with FALSE) replaces it.
+  - The errors -20000 to -20999 have no `Help:` line.
+- **SQLCODE and SQLERRM.**
+  - Outside a handler they are 0 and `ORA-0000: normal, successful completion`, also after a handler.
+  - They are those of the innermost handler which runs, and come back to the outer one when an inner block's handler ends.
+  - A user-defined exception without EXCEPTION_INIT is 1 and `User-Defined Exception`; unhandled it is ORA-06510.
+  - SQLERRM gives at most 512 bytes. It keeps the detail of an error (`... value or conversion error: number precision too large`).
+  - SQLERRM(n) takes a number or a text and rounds it (-1475.7 is ORA-01476). SQLERRM(NULL) is NULL, and -20000 to -20999 give `ORA-n: `.
+  - The texts of SQLERRM(-code) of the predefined exceptions are those of Table 12-3, measured. DUP_VAL_ON_INDEX, INVALID_NUMBER and TOO_MANY_ROWS have empty inserts.
+- **Errors of the compilation, and where Oracle tells them.**
+  - `RAISE;` outside a handler is PLS-00367; RAISE of a variable PLS-00485 and of an undeclared name PLS-00201, at the name.
+  - In handlers: OTHERS with other exceptions is PLS-00369, OTHERS not last PLS-00370, an exception in two handlers PLS-00483. These are at the WHEN. An undeclared name is PLS-00201 at the name, and a variable PLS-00485 where the variable is declared. The same exception twice in one handler is no error.
+  - The first of these handler errors ends the compilation in the outermost block. In a block which is a statement, it is "Statement ignored" at the block, and the compilation goes on.
+  - EXCEPTION_INIT: of an exception declared after it, PLS-00109 at its name; of a variable, PLS-00704 where the variable is declared, which ends the compilation; of -1403, 0 or a positive code other than 100, PLS-00701 where the exception is declared.
+  - SQLCODE with an argument, and SQLERRM with two or with a BOOLEAN, are PLS-00306 at the name. `SQLCODE := 1` is PLS-00321. An exception as the value of an assignment is PLS-00382.
+  - GOTO from a handler to the body of its block, or from the body into a handler, is PLS-00375. GOTO from a handler to a label of an enclosing block is allowed (the manual says so).
+- **Refused, as Oracle does what no page explains:**
+  - An exception raised in a handler inside another handler: Oracle gave ORA-01422 alone, with another insert and no line.
+  - DUP_VAL_ON_INDEX, INVALID_NUMBER and TOO_MANY_ROWS raised by RAISE and not handled: Oracle gave `... number of rows (1)` and no line.
+  - SQLERRM of a code which is no error of Oracle (` 99999: non-ORACLE exception `), a message of RAISE_APPLICATION_ERROR over 2048 bytes, and an exception in an expression other than the value of an assignment.
+- **The texts of release 23** are those of 26. The Error Help pages of 26ai (reference/oracle/database-error-help) list 26ai, 21c and 19c, and none for 23ai.
+
+## PL/SQL: DBMS_OUTPUT on Oracle Database Free 23.26
+
+The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types Reference 23 ("PTR"). Where the chapter is silent, or says otherwise, it does what Oracle AI Database 26ai Free 23.26.4 did when measured on 2026-12-20. The cases are in crates/cobaltite-plsql/tests/cases/dbms_output.toml; what holds from block to block is in tests/sessions.rs.
+
+- **The buffer is of the session.** Each connection of `[database] plsql = "interpreter"` has its own, and a new connection begins a new one.
+  - A new session has it disabled: PUT_LINE, then GET_LINE, gives status 1 where nothing called ENABLE (measured in SQL*Plus without SET SERVEROUTPUT).
+  - What one block puts, a later block gets; DISABLE holds for the later blocks.
+- **Where Oracle does otherwise than the chapter.**
+  - The parameter of PUT and PUT_LINE is `A`, not `ITEM`: `PUT_LINE(a => 'x')` runs, and `PUT_LINE(item => 'x')` is PLS-00306. Named arguments are refused.
+  - "DBMS_OUTPUT Rules and Limits" says that the largest buffer is unlimited, but ENABLE(2000000) gives a limit of 1000000, as the ENABLE Usage Notes say.
+- **Where the chapter is silent.**
+  - ENABLE takes 2000 for a smaller size, and its text (`ENABLE('3000')`); a second ENABLE keeps the lines.
+  - Only the bytes of the text count for the limit, not the ends of the lines: with ENABLE(2000), 2000 PUTs of one character fit, or 222 PUT_LINEs of 9.
+  - Any GET_LINE, also one which gets nothing, makes the next PUT, PUT_LINE or NEW_LINE discard the lines not got and the line which PUT began.
+  - PUT_LINE of NULL or '' is an empty line, which GET_LINE gives as NULL with status 0.
+  - Disabled, GET_LINE gives NULL and 1.
+  - Numbers, dates and intervals are put as text by their default formats.
+  - GET_LINE into a NUMBER converts the line (`' 12 '` is 12; 'x' is ORA-06502 at the line of the call).
+- **Errors of the compilation**, each with "Statement ignored" at the call:
+  - PLS-00306 at the name, for a wrong number of arguments or a BOOLEAN.
+  - PLS-00363 at each literal for an OUT parameter of GET_LINE, with one "Statement ignored" after all of them.
+  - PLS-00302 at a name which the package does not have; PLS-00221 for the package alone; PLS-00222 with the last name for a procedure called as a function.
+  - A variable called as a function is also PLS-00222, as the variable hides the function of its name.
+- **Not done yet, and refused:** GET_LINES, whose arrays are collections; and the errors raised inside the package (ORU-10027 buffer overflow, ORU-10028 line length overflow, ORA-06502 for a line longer than its variable), whose ORA-06512 lines are those of SYS.DBMS_OUTPUT.
+
+## PL/SQL: records and collections on Oracle Database Free 23.26
+
+The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pages of chapter 14: Record Variable Declaration, Collection Variable Declaration, Collection Method Invocation, Qualified Expression, %TYPE Attribute. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/collections.toml and records.toml, and Oracle gives what each of them says.
+
+- **Where the manuals differ, Oracle follows the older one.** LR 23 says DELETE(m, n) deletes the elements from m to n "if both m and n exist". The PL/SQL User's Guide 10.2 (Using Collection Methods) says: "If m is larger than n or if m or n is null, DELETE(m,n) does nothing". Oracle agrees with 10.2: DELETE(-10, 2) deletes the elements 1 and 2, and DELETE(2, NULL) nothing.
+- **What the methods do with NULL and with indexes which are no integers.**
+  - An index is rounded: `a(1.6)` is `a(2)`, EXISTS(3.6) is EXISTS(4).
+  - EXISTS(NULL) is FALSE; PRIOR(NULL) and NEXT(NULL) are NULL; TRIM(NULL), EXTEND(NULL), EXTEND(1, NULL) and DELETE(NULL) do nothing.
+  - EXTEND of a nested table of NOT NULL elements appends a NULL element.
+  - `a('')` of an associative array indexed by VARCHAR2 makes a key, which FIRST gives as NULL.
+  - The keys of VARCHAR2 are in the binary order of their bytes: `' '`, `'10'`, `'5'`, `'A'`, `'a'`.
+- **Run-time errors.**
+  - ORA-06531 for an element or a method of a null varray or nested table, LIMIT and TRIM(0) too; EXISTS is FALSE.
+  - ORA-06532 for an index below 1 or beyond the limit of a varray, a constructor with more elements than the limit, EXTEND past it, and EXTEND(n, 0).
+  - ORA-06533 for an index beyond the count, TRIM of more elements than there are, and EXTEND(n, i) with i beyond the count.
+  - ORA-01403 for a deleted element, a missing key, and EXTEND(n, i) with i deleted.
+  - ORA-06502 "NULL index table key value" for a NULL index, "associative array key violates its type constraints" for a key too long, "character to number conversion error" for a text index of an array indexed by PLS_INTEGER, and no detail for TRIM(-1) and EXTEND(-1). ORA-01426 for an index of 2147483648.
+  - The value is evaluated before the index: `a(5) := 1 / 0` is ORA-01476.
+- **Equality of nested tables** is TRUE if the elements pair off equal, FALSE if the counts differ or no pairing avoids an unequal pair, and NULL otherwise ("one-to-one correspondence", SQL Language Reference 23, Comparison Conditions). A null nested table compared with any is NULL. CHAR elements are compared blank-padded.
+- **Records.**
+  - `x := NULL` makes each field NULL, also a NOT NULL field; an associative array field becomes empty, and a nested table field null.
+  - A new element of an associative array of records has the initial values of the fields.
+  - A qualified expression with fewer values, and `r()`, leaves the other fields at their initial values. OTHERS is converted to each field: `r(OTHERS => 'x')` with a NUMBER field is ORA-06502.
+  - %TYPE takes the type and NOT NULL, not the initial value.
+- **Errors of the compilation, and where Oracle tells them.**
+  - PLS-00306 at the method name: DELETE(n) of a varray, EXTEND and TRIM of an associative array, a procedure method in an expression, EXISTS without an index. As statements they are at the start of the statement; a function method as a statement is PLS-00221 there. EXISTS(TRUE) is PLS-00306 where the expression begins.
+  - PLS-00306 at the operator for `=` of varrays, associative arrays, records and nested tables of records; at the operand for IS NULL of a record.
+  - PLS-00382 at the value: a collection or record of another type, NULL into an associative array or a NOT NULL element or field, a scalar into a collection or record and the other way, and a BOOLEAN index.
+  - PLS-00567 at the NULL in a constructor of NOT NULL elements; PLS-00537 at VARRAY for a limit of 0; PLS-00410 at the first of two fields of one name. These end the compilation.
+  - PLS-00302 at an unknown field or method; PLS-00487 at the name after the dot for a field of a scalar, but at the variable in %TYPE; PLS-00330 for a field of a type name; PLS-00218 for a NOT NULL field without an initial value; PLS-00305 at the second of two types of one name.
+  - Qualified expressions of records: PLS-00306 at the type for too many values or an unknown name, PLS-00312 at a positional value after a named one, PLS-00703 at the type for a name twice.
+- **Refused:**
+  - IS NULL of an associative array and `=` of a collection and NULL: LR 23 forbids both ("Collection Comparisons"), and Oracle takes them (IS NULL of an associative array is FALSE).
+  - `a(1)(1)` of a collection of scalars, which Oracle tells as PLS-00224.
+  - %ROWTYPE, which needs a table of the database.
+  - A type name which is neither of the block nor in Appendix E (PL/SQL Predefined Data Types), as it can be a type of the database; Oracle gives PLS-00201 where there is none.

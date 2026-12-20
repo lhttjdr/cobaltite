@@ -1,0 +1,33 @@
+id: HRLHLHPDF330IMG
+page: HRLHLHPDF301 概要 (データ部), as the English pages of Visual COBOL 11.0 and 12.0 draw it (fttYa9zPYPpxyzmPaiThrg)
+versions: 11.0 12.0
+place: data-division
+also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT SF1 ASSIGN TO "S1".
+note: the brackets of the headers of the division, the file section and the working-storage section are boxed ROCKET in 12.0: the headers can be left out; the Japanese image of 11.0 does not box those of the working-storage section. The drawing has no periods after the headers; they are written.
+known: 77 L1 PIC X. | refused | the Working-Storage Section "is composed of the section header, followed by data description entries" (its page of 12.0, 0J3Ne06DBtJCIYZZ2QcW9g), so the grammar needs the header which the general format of 12.0 boxes as if it could be left out
+known: 01 RD1 PIC X. | refused | the same
+known: THREAD-LOCAL-STORAGE SECTION . | MF:16 flagged | the grammar takes THREAD-LOCAL-STORAGE at every level: lrcpro03 of 3.0 and 4.0 leaves the section out, but 3.0 and 4.0 have its page (HRLHLHPDF304)
+known: THREAD-LOCAL-STORAGE SECTION . | MF:17 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . | MF:18 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . | MF:19 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:16 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:17 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:18 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:19 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:16 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:17 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:18 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:19 flagged | the same
+---
+[ <omit MF: [ DATA DIVISION "." ]>
+  [ <omit MF: [ FILE SECTION "." ]>
+    [ { file-description-entry { record-description-entry } ...
+      | sort-merge-file-description-entry { record-description-entry } ...
+      | report-file-description-entry } ... ] ]
+  [ <omit MF: [ WORKING-STORAGE SECTION "." ]> [ 77-level-description-entry | record-description-entry ] ... ]
+  <MF: [ THREAD-LOCAL-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]>
+  <MF: [ OBJECT-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]>
+  <OS390 ISO2002 MF: [ LOCAL-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]>
+  [ LINKAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+  [ REPORT SECTION "." [ report-description-entry { report-group-description-entry } ... ] ... ]
+  <MF XOPEN: [ SCREEN SECTION "." [ screen-description-entry ] ... ]> ]

@@ -294,7 +294,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - 每条错误消息末尾都有一行 `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/`，NNNNN 是消息里第一个 ORA 码。ODPI-C 拿到的消息里有这一行；消息前 70 字节够长时 SQLERRMC 里也有（apps/cobaltite-cli/tests/oracle/plsql.cbl）。
 - 查过的：PL/SQL Language Reference 23 第 3 章和第 12 章；Pro*COBOL Programmer's Guide 26（只有指向 docs.oracle.com/en/error-help/db/ 的链接）；Database Reference 26 的 `ERROR_MESSAGE_DETAILS`（该参数加的是出错值的细节，例如 ORA-01722 的 ORA-03302，不是这一行）。没有手册写这一行。
 - 在 Free 23.26.4 上 `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` 去不掉这一行（2026-12-19 试过）。
-- 解释器在 26 版写出这一行；它的消息文本都是 26 版的。
+- 解释器在 23 版和 26 版写出这一行；它的消息文本都是 26 版的。RAISE_APPLICATION_ERROR 的错误 -20000 到 -20999 没有这一行（实测）。
 
 ### 结果绝对值 ≥ 1.0×10^126
 
@@ -395,3 +395,133 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - **块给宿主变量的文本比它长时，予以拒绝。**
   - Pro*COBOL Programmer's Guide 写明：截断且不引发异常，指示变量得到原长度（26 的 6.1.3.2 和 6.5.2；8.0.5、10.2、12.2、19 相同）。
   - 这些版本都没有写此时 SQLWARN1 和 SQLSTATE 01004 是否报告截断（对列则会报告；见 26 的 SQLCA 和 SQLSTATE 表）。
+
+## PL/SQL：Oracle Database Free 23.26 上的控制语句
+
+解释器遵循 PL/SQL Language Reference 23 第 5 章，以及第 14 章中 IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE 和 GOTO 的语法图。手册没有写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/control.toml。
+
+- **FOR 的边界。**
+  - 只求值一次，按远离零的方向四舍五入：`1.5..3.5` 为 2、3、4。
+  - 边界为 NULL 是 ORA-06502，超出 PLS_INTEGER 是 ORA-01426。
+  - BOOLEAN 边界是 PLS-00862，报告位置在范围的开头。
+- **标签。**
+  - END LOOP 或 END CASE 后的标签不必是该语句的标签。
+  - 两层嵌套循环有同一标签时，带该标签的 EXIT 或 CONTINUE 作用于内层循环。
+  - PLS-00373（标签不属于循环）报告在 EXIT 处，而不是标签处。
+  - 后面没有语句的标签是 PLS-00103，带有它自己的期望符号列表。
+- **GOTO。**
+  - 目标在 IF 或 CASE 分支内是 PLS-00375，此时 "Statement ignored" 报告在开始该分支的 THEN 或 ELSE 处。
+  - 循环或块内的标签从外部看不到：PLS-00201。
+  - 两个语句共有的标签是 PLS-00371。
+- **尚未实现，予以拒绝：** 21c 为 FOR 增加的迭代控制（BY、WHEN、WHILE、REPEAT、多个控制、VALUES OF、INDICES OF、PAIRS OF、迭代变量的类型），以及第 10 单元的游标 FOR 循环。
+
+## PL/SQL：Oracle Database Free 23.26 上表达式中的 SQL 函数
+
+对 PL/SQL 表达式中可用的字符函数、数值函数和与 NULL 相关的函数，解释器按 SQL Language Reference 23 第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/functions.toml。
+
+- **结果类型。** CHAR 参数得到 VARCHAR2，与 STANDARD 包的声明一致；但 COALESCE 和 NULLIF 原样返回参数：对 `C CHAR(5) := 'ab'`，`UPPER(C) = 'AB'` 和 `NVL(C, 'x') = 'ab'` 为 FALSE，`COALESCE(C, 'x') = 'ab'` 为 TRUE。
+- **位置和长度四舍五入：** `SUBSTR('hello', 1.7, 2.9)` 是 `ell`，`LPAD('ab', 2.9)` 是 ` ab`，`ROUND(2.567, 1.9)` 是 2.57。
+- **不需要的参数不做转换：** `NVL(1, 'x')` 和 `COALESCE(1, 'a')` 都是 1。
+- **错误。**
+  - 不带详细信息的 ORA-06502：出现次数为 0 的 `INSTR`、`CHR(-1)`、`POWER(0, -1)`。
+  - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
+  - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
+  - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
+- **尚未实现，予以拒绝：** 日期的 ROUND 和 TRUNC、127 以上的 `CHR`、指数不是整数的 `POWER`、ASCII 以外的字符，以及其他函数。
+
+## PL/SQL：Oracle Database Free 23.26 上的异常
+
+解释器遵循 PL/SQL Language Reference 23 第 12 章，以及第 14 章的 Exception Declaration、Exception Handler、EXCEPTION_INIT Pragma、RAISE Statement、SQLCODE Function、SQLERRM Function 各页。手册没写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/exceptions.toml。
+
+- **Oracle 与手册不同之处。** 解释器按手册做，对应用例标 `oracle = false`。
+  - 最外层块的声明引发的异常：Example 12-16 写的是不被处理，"ORA-06512: at line 2"；Oracle 却运行了同一块的处理器（就用该示例实测）。嵌套块中的则如手册所写，交给外层块。
+  - RAISE_APPLICATION_ERROR 第三个参数为 NULL：手册写除 TRUE 外都替换错误栈；Oracle 保留了错误栈，同 TRUE。
+  - EXCEPTION_INIT 用 -1000000：手册只允许大于 -1000000 的码，Oracle 接受了。没有页面说明其效果，解释器拒绝。
+- **错误栈。**
+  - ORA-06512 的行号是引发异常的语句开始的行：赋值语句第二行出的错，报在赋值语句所在行。
+  - 异常经过不处理它的块时只带这一行。
+  - `RAISE;` 把自己的行加在前面：`ORA-06512: at line 8`，然后 `at line 5`。
+  - 在处理器中引发的异常排在前，被处理的异常连同它的行跟在后。处理器内块中的异常、对正在处理的 ZERO_DIVIDE 执行 `RAISE ZERO_DIVIDE` 都是这样。
+  - RAISE_APPLICATION_ERROR 带 TRUE 时保留下面的栈，不带（或 FALSE）时替换。
+  - 错误 -20000 到 -20999 没有 `Help:` 行。
+- **SQLCODE 和 SQLERRM。**
+  - 处理器外是 0 和 `ORA-0000: normal, successful completion`，处理器结束后也是。
+  - 取正在运行的最内层处理器的异常；内层块的处理器结束后回到外层的。
+  - 没有 EXCEPTION_INIT 的用户定义异常是 1 和 `User-Defined Exception`；未处理时是 ORA-06510。
+  - SQLERRM 最多 512 字节，保留错误的细节（`... value or conversion error: number precision too large`）。
+  - SQLERRM(n) 接受数字或文本并四舍五入（-1475.7 是 ORA-01476）；SQLERRM(NULL) 是 NULL；-20000 到 -20999 给出 `ORA-n: `。
+  - 预定义异常的 SQLERRM(-code) 文本即 Table 12-3 各码，实测所得；DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS 的插入值为空。
+- **编译错误及其报告位置。**
+  - 处理器外的 `RAISE;` 是 PLS-00367；RAISE 变量是 PLS-00485，RAISE 未声明的名字是 PLS-00201，都在名字处。
+  - 处理器中：OTHERS 与其他异常并列是 PLS-00369，OTHERS 不在最后是 PLS-00370，一个异常出现在两个处理器是 PLS-00483，都报在 WHEN 处。未声明的名字是 PLS-00201，报在名字处；变量是 PLS-00485，报在变量声明处。同一处理器中同一异常出现两次不是错误。
+  - 这些处理器错误中的第一个，在最外层块中结束编译；在作为语句的块中，是块处的 "Statement ignored"，编译继续。
+  - EXCEPTION_INIT：对其后才声明的异常是 PLS-00109，报在名字处；对变量是 PLS-00704，报在变量声明处并结束编译；对 -1403、0 或 100 以外的正数是 PLS-00701，报在异常声明处。
+  - 带参数的 SQLCODE、带两个参数或 BOOLEAN 参数的 SQLERRM 是 PLS-00306，报在名字处；`SQLCODE := 1` 是 PLS-00321；异常作为赋值的值是 PLS-00382。
+  - 从处理器 GOTO 到本块主体、从主体 GOTO 进处理器是 PLS-00375；从处理器 GOTO 到外层块的标签是允许的（手册如此写）。
+- **因 Oracle 的行为没有页面解释而拒绝：**
+  - 在处理器内的处理器中引发的异常：Oracle 只给出 ORA-01422，插入值不同，也没有行号。
+  - 由 RAISE 引发且未被处理的 DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle 给出 `... number of rows (1)`，没有行号。
+  - 不是 Oracle 错误的码的 SQLERRM（` 99999: non-ORACLE exception `）、超过 2048 字节的 RAISE_APPLICATION_ERROR 消息、赋值的值以外的表达式中的异常。
+- **23 版的文本** 与 26 版相同：26ai 的 Error Help 页面（reference/oracle/database-error-help）列出 26ai、21c 和 19c，没有 23ai 的。
+
+## PL/SQL：Oracle Database Free 23.26 上的 DBMS_OUTPUT
+
+解释器遵循 PL/SQL Packages and Types Reference 23（"PTR"）的 DBMS_OUTPUT 一章。该章没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/dbms_output.toml；跨块保持的状态见 tests/sessions.rs。
+
+- **缓冲区属于会话。** `[database] plsql = "interpreter"` 的每个连接各有一个，新连接从新的开始。
+  - 新会话中它是禁用的：没有调用 ENABLE 时，先 PUT_LINE 再 GET_LINE 得到状态 1（在未设 SET SERVEROUTPUT 的 SQL*Plus 中实测）。
+  - 一个块放入的内容，后面的块可以取到；DISABLE 对后面的块也有效。
+- **Oracle 与该章不一致之处。**
+  - PUT 和 PUT_LINE 的参数名是 `A` 而不是 `ITEM`：`PUT_LINE(a => 'x')` 可以执行，`PUT_LINE(item => 'x')` 报 PLS-00306。命名参数予以拒绝。
+  - "DBMS_OUTPUT Rules and Limits" 说最大缓冲区不限，但 ENABLE(2000000) 的上限是 1000000，与 ENABLE 的 Usage Notes 一致。
+- **该章没写的。**
+  - ENABLE 对更小的值取 2000，也接受文本（`ENABLE('3000')`）；第二次 ENABLE 保留已有的行。
+  - 计入上限的只有文本的字节，不含行尾：ENABLE(2000) 时，2000 次单字符 PUT 或 222 次 9 字符的 PUT_LINE 可以放下。
+  - 任何一次 GET_LINE（包括什么也没取到的）之后，下一次 PUT、PUT_LINE 或 NEW_LINE 会丢弃未取的行和 PUT 开始的未完成行。
+  - PUT_LINE 放入 NULL 或 '' 得到空行，GET_LINE 返回 NULL 和状态 0。
+  - 禁用时 GET_LINE 返回 NULL 和 1。
+  - 数值、日期和间隔按各自的默认格式转为文本。
+  - GET_LINE 取到 NUMBER 变量时转换该行（`' 12 '` 为 12；'x' 在调用所在行报 ORA-06502）。
+- **编译错误**，均在调用处报 "Statement ignored"：
+  - 参数个数不对或有 BOOLEAN：在名字处报 PLS-00306。
+  - GET_LINE 的 OUT 参数给了字面量：在每个字面量处报 PLS-00363，所有错误之后只报一次 "Statement ignored"。
+  - 包中没有的名字：PLS-00302；单独的包名：PLS-00221；把过程当作函数调用：PLS-00222，报最后一段名字。
+  - 把变量当作函数调用也是 PLS-00222，因为变量遮蔽了同名函数。
+- **尚未实现，予以拒绝：** GET_LINES（其数组是集合）；以及包内部引发的错误（ORU-10027 buffer overflow、ORU-10028 line length overflow、行比变量长时的 ORA-06502），它们的 ORA-06512 行是 SYS.DBMS_OUTPUT 的行。
+
+## PL/SQL：Oracle Database Free 23.26 上的记录与集合
+
+解释器遵循 PL/SQL Language Reference 23 第 6 章，以及第 14 章的 Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute 各页。页面没有写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/collections.toml 和 records.toml 中，Oracle 的结果与每个用例一致。
+
+- **手册之间不一致时，Oracle 与旧版一致。** LR 23 说 DELETE(m, n) 在 "m 和 n 都存在" 时删除 m 到 n 的元素。PL/SQL User's Guide 10.2（Using Collection Methods）说："If m is larger than n or if m or n is null, DELETE(m,n) does nothing"。Oracle 与 10.2 一致：DELETE(-10, 2) 删除元素 1 和 2，DELETE(2, NULL) 什么也不做。
+- **方法对 NULL 和非整数下标的处理。**
+  - 下标四舍五入：`a(1.6)` 即 `a(2)`，EXISTS(3.6) 即 EXISTS(4)。
+  - EXISTS(NULL) 为 FALSE；PRIOR(NULL) 和 NEXT(NULL) 为 NULL；TRIM(NULL)、EXTEND(NULL)、EXTEND(1, NULL)、DELETE(NULL) 什么也不做。
+  - 元素为 NOT NULL 的嵌套表，EXTEND 追加一个 NULL 元素。
+  - 以 VARCHAR2 为索引的关联数组，`a('')` 会生成一个键，FIRST 把它返回为 NULL。
+  - VARCHAR2 键按字节的二进制顺序排列：`' '`、`'10'`、`'5'`、`'A'`、`'a'`。
+- **运行时错误。**
+  - ORA-06531：null 的 varray 或嵌套表的元素或方法，包括 LIMIT 和 TRIM(0)；EXISTS 为 FALSE。
+  - ORA-06532：下标小于 1 或超过 varray 的上限、构造器的元素多于上限、EXTEND 超过上限、EXTEND(n, 0)。
+  - ORA-06533：下标超过元素个数、TRIM 的个数多于现有元素、EXTEND(n, i) 中 i 超过元素个数。
+  - ORA-01403：已删除的元素、不存在的键、EXTEND(n, i) 中 i 已删除。
+  - ORA-06502：NULL 下标是 "NULL index table key value"，键过长是 "associative array key violates its type constraints"，以 PLS_INTEGER 为索引的数组用文本下标是 "character to number conversion error"，TRIM(-1) 和 EXTEND(-1) 没有详细信息。下标 2147483648 是 ORA-01426。
+  - 先求值再求下标：`a(5) := 1 / 0` 是 ORA-01476。
+- **嵌套表的相等**：元素能两两配对相等时为 TRUE；个数不同，或任何配对都有不相等的一对时为 FALSE；否则为 NULL（"one-to-one correspondence"，SQL Language Reference 23，Comparison Conditions）。null 的嵌套表与任何嵌套表比较都是 NULL。CHAR 元素按补空格比较。
+- **记录。**
+  - `x := NULL` 使每个字段为 NULL，NOT NULL 字段也是；关联数组字段变空，嵌套表字段变为 null。
+  - 记录的关联数组的新元素，字段取其初始值。
+  - 限定表达式的值少于字段时，以及 `r()`，其余字段保持初始值。OTHERS 按每个字段转换：有 NUMBER 字段时 `r(OTHERS => 'x')` 是 ORA-06502。
+  - %TYPE 继承类型和 NOT NULL，不继承初始值。
+- **编译错误及 Oracle 报告的位置。**
+  - 在方法名处报 PLS-00306：varray 的 DELETE(n)、关联数组的 EXTEND 和 TRIM、表达式中的过程方法、没有下标的 EXISTS。作为语句时报在语句开头；把函数方法当作语句，在那里报 PLS-00221。EXISTS(TRUE) 在表达式开头报 PLS-00306。
+  - varray、关联数组、记录、记录的嵌套表的 `=`，在运算符处报 PLS-00306；记录的 IS NULL 在操作数处报。
+  - 在值处报 PLS-00382：其他类型的集合或记录、把 NULL 赋给关联数组或 NOT NULL 的元素或字段、标量与集合或记录之间的赋值、BOOLEAN 下标。
+  - 在 NOT NULL 元素的构造器中，在 NULL 处报 PLS-00567；上限为 0 时在 VARRAY 处报 PLS-00537；同名的两个字段，在第一个处报 PLS-00410。这些都结束编译。
+  - 未知的字段或方法在其处报 PLS-00302；标量的字段在点后的名字处报 PLS-00487，在 %TYPE 中则报在变量处；类型名的字段是 PLS-00330；没有初始值的 NOT NULL 字段是 PLS-00218；同名的两个类型在第二个处报 PLS-00305。
+  - 记录的限定表达式：值过多或名字未知，在类型处报 PLS-00306；命名值之后的位置值在其处报 PLS-00312；同一名字两次在类型处报 PLS-00703。
+- **拒绝：**
+  - 关联数组的 IS NULL，以及集合与 NULL 的 `=`：LR 23 都禁止（"Collection Comparisons"），而 Oracle 接受（关联数组的 IS NULL 为 FALSE）。
+  - 标量集合的 `a(1)(1)`，Oracle 报 PLS-00224。
+  - %ROWTYPE，需要数据库中的表。
+  - 既不是本块的类型、也不在附录 E（PL/SQL Predefined Data Types）中的类型名，它可能是数据库中的类型；不存在时 Oracle 报 PLS-00201。

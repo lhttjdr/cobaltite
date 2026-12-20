@@ -1,6 +1,7 @@
 id: GUID-B6315C0C-610E-4A95-8AC3-EEDB260E268A
 page: GUID-C0C67E1E-91A9-4997-B691-2A943203E0D4 型メンバー, static-or-instance-member
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (staticinstancemembermanaged-png_guid-b6315c0c-_ona1742957191, page UGSzlhieRrY_Tlrf1phXHA) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

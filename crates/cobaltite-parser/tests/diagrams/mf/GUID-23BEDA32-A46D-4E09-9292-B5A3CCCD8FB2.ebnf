@@ -1,6 +1,7 @@
 id: GUID-23BEDA32-A46D-4E09-9292-B5A3CCCD8FB2
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, delegate-invocation-expression
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the image of the JVM COBOL reference (page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}

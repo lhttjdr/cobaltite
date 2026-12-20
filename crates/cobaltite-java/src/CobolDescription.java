@@ -38,6 +38,8 @@ final class CobolDescription {
         Ending otherSql;
         final TreeMap<String, List<MapRecord>> errorMaps = new TreeMap<>();
         Integer notFound;
+        /** The files of the BFILEs of Pro*COBOL (13-6, 13-12). */
+        final List<Bfile> bfiles = new ArrayList<>();
     }
 
     /** `Value`: what is put into an item. */
@@ -722,11 +724,16 @@ final class CobolDescription {
                 }
             }
             case "database" -> throw problem("not supported in Java yet: [database], a database which executes the SQL statements", item);
-            case "bfiles" -> throw problem("not supported in Java yet: bfiles, the files of BFILEs of Pro*COBOL", item);
+            case "bfiles" -> {
+                self.bfiles.clear();
+                for (TomlTable t : tables(key, item)) {
+                    self.bfiles.add(bfile(t));
+                }
+            }
             default -> {
                 if (NOT_OF_SQL.contains(key)) {
                     throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input: "
-                            + "name, environment, sql, other-sql, error-maps and not-found", item);
+                            + "name, environment, sql, other-sql, error-maps, not-found and bfiles", item);
                 }
                 throw problem(key + " is not something which a description of the input has", item);
             }
@@ -1082,6 +1089,40 @@ final class CobolDescription {
             groups.add(words.get(i + 1));
         }
         return new ItemName(text, words.get(0), groups, numbers);
+    }
+
+    /** `Bfile`: a file which `LOB FILE SET` and `BFILENAME` give (Pro*COBOL Programmer's Guide 10.2, 13-6, 13-12). */
+    record Bfile(String directory, String filename, byte[] content) {
+    }
+
+    /** `bfile` */
+    private static Bfile bfile(TomlTable table) {
+        String directory = null;
+        String filename = null;
+        byte[] content = null;
+        for (Map.Entry<String, Object> e : table.map.entrySet()) {
+            String key = e.getKey();
+            Object item = e.getValue();
+            switch (key) {
+                case "directory" -> directory = text(key, item);
+                case "filename" -> filename = text(key, item);
+                case "content" -> {
+                    Value v = valueOf(key, item);
+                    if (v.isText()) {
+                        content = v.text.getBytes(StandardCharsets.UTF_8);
+                    } else if (v.isBytes()) {
+                        content = v.bytes;
+                    } else {
+                        throw problem("content must be a text, or bytes as { hex = \"00FF\" }", item);
+                    }
+                }
+                default -> throw unknown(key, "a BFILE", item);
+            }
+        }
+        if (directory == null || filename == null || content == null) {
+            throw problem("a BFILE must have a directory, a filename and a content", table);
+        }
+        return new Bfile(directory, filename, content);
     }
 
     private static Problem unknown(String key, String what, Object item) {

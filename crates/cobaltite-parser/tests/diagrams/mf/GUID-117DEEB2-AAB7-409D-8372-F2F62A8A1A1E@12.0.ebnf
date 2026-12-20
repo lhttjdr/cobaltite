@@ -1,0 +1,23 @@
+id: GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E
+page: HRLHLHPDFC0G XML GENERATE 文, 汎用抑制指定, as the English pages of Visual COBOL 11.0 and 12.0 draw it (LrNmIPuroB1cJ7hTMHqSIg)
+versions: 11.0 12.0
+place: procedure
+template: XML GENERATE ID1 FROM ID2 SUPPRESS {}.
+icons: ENT MF | the line of icons of HRLHLHPDFC0G
+note: 12.0 (and the English pages of 11.0) adds CONTENT after NUMERIC and NONNUMERIC and alone; its image is named generic-suppression-phrase-xml-generate_guid-1..., cut short.
+known: EVERY NUMERIC CONTENT WHEN ZERO | MF:20 flagged | the grammar takes CONTENT in the generic suppress phrase wherever it takes the phrase, as IBM Enterprise COBOL has it (XML GENERATE); the Japanese images of 5.0 to 11.0 do not draw it
+known: EVERY NUMERIC CONTENT WHEN ZERO | MF:21 flagged | the same
+known: EVERY NUMERIC CONTENT WHEN ZERO | MF:22 flagged | the same
+known: EVERY NONNUMERIC CONTENT WHEN ZERO | MF:20 flagged | the same
+known: EVERY NONNUMERIC CONTENT WHEN ZERO | MF:21 flagged | the same
+known: EVERY NONNUMERIC CONTENT WHEN ZERO | MF:22 flagged | the same
+known: EVERY CONTENT WHEN ZERO | MF:20 flagged | the same
+known: EVERY CONTENT WHEN ZERO | MF:21 flagged | the same
+known: EVERY CONTENT WHEN ZERO | MF:22 flagged | the same
+---
+[ EVERY { NUMERIC [ { ATTRIBUTE | CONTENT | ELEMENT } ]
+        | NONNUMERIC [ { ATTRIBUTE | CONTENT | ELEMENT } ]
+        | ATTRIBUTE
+        | CONTENT
+        | ELEMENT } ]
+  when-phrase

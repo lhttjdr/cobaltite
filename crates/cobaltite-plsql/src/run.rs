@@ -16,6 +16,20 @@ use crate::reserved::plsql_reserved;
 use crate::value::{Family, Type, Value};
 use crate::{Answered, Bind, Failed, Sql};
 
+// The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
+#[path = "functions.rs"]
+mod functions;
+#[path = "collections.rs"]
+mod collections;
+#[path = "composite.rs"]
+mod composite;
+
+// The packages which Oracle supplies: DBMS_OUTPUT, whose buffer is of the session.
+#[path = "packages.rs"]
+mod packages;
+
+pub use packages::Session;
+
 /// What a block is executed by.
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -46,12 +60,143 @@ enum Then {
     Terminated,
 }
 
-/// An exception which is raised: its ORA code, its message with ORA-n in front, and where.
-#[derive(Debug)]
+/// An exception which is raised, and the error stack of Oracle which it ends a block with.
+///
+/// - `code` is its ORA code, and `sqlcode` what SQLCODE gives (LR 23, ch. 14, "SQLCODE
+///   Function"): 100 for ORA-01403, 1 for a user-defined exception with no EXCEPTION_INIT, whose
+///   code is 6510; `user` is the declaration of a user-defined exception.
+/// - `lines` are those of its ORA-06512 lines: the line of the statement which raised it, and one
+///   before it for each `RAISE;` which raised it again (measured).
+/// - `cause` is the exception which a handler handled when this one was raised in it, whose stack
+///   follows (measured; LR 23, "RAISE_APPLICATION_ERROR Procedure": "If you specify TRUE, PL/SQL
+///   puts error_code on top of the error stack. Otherwise, PL/SQL replaces the error stack").
+///   `chained` tells that it has its cause already, or has none, as RAISE_APPLICATION_ERROR without
+///   TRUE and `RAISE;`.
+#[derive(Clone, Debug)]
 struct Raised {
     code: i32,
+    sqlcode: i32,
     message: String,
-    at: Pos,
+    user: Option<Pos>,
+    lines: Vec<u32>,
+    cause: Option<Box<Raised>>,
+    chained: bool,
+}
+
+impl Raised {
+    fn new(code: i32, message: String) -> Raised {
+        let sqlcode = if code == 1403 { 100 } else { -code };
+        Raised { code, sqlcode, message, user: None, lines: Vec::new(), cause: None, chained: false }
+    }
+
+    /// The error stack: the message, its ORA-06512 lines and those of its cause.
+    fn stack(&self) -> String {
+        let mut out = self.message.clone();
+        for l in &self.lines {
+            out.push_str(&format!("\nORA-06512: at line {l}"));
+        }
+        if let Some(c) = &self.cause {
+            out.push('\n');
+            out.push_str(&c.stack());
+        }
+        out
+    }
+
+    /// What SQLERRM gives in its handler: the message, at most 512 bytes (LR 23, ch. 12,
+    /// "Retrieving Error Code and Error Message"; measured: 512 of a message of 600 bytes), and
+    /// "User-Defined Exception" for a user-defined exception with no code (measured).
+    fn sqlerrm(&self) -> String {
+        if self.sqlcode == 1 {
+            return "User-Defined Exception".into();
+        }
+        cut(&self.message, 512)
+    }
+}
+
+/// The first bytes of a text, at most `n`, not cutting a character.
+fn cut(t: &str, n: usize) -> String {
+    let mut end = t.len().min(n);
+    while !t.is_char_boundary(end) {
+        end -= 1;
+    }
+    t[..end].to_string()
+}
+
+/// The predefined exceptions and their SQLCODE (LR 23, ch. 12, Table 12-3).
+const PREDEFINED: &[(&str, i32)] = &[
+    ("ACCESS_INTO_NULL", -6530),
+    ("CASE_NOT_FOUND", -6592),
+    ("COLLECTION_IS_NULL", -6531),
+    ("CURSOR_ALREADY_OPEN", -6511),
+    ("DUP_VAL_ON_INDEX", -1),
+    ("INVALID_CURSOR", -1001),
+    ("INVALID_NUMBER", -1722),
+    ("LOGIN_DENIED", -1017),
+    ("NO_DATA_FOUND", 100),
+    ("NO_DATA_NEEDED", -6548),
+    ("NOT_LOGGED_ON", -1012),
+    ("PROGRAM_ERROR", -6501),
+    ("ROWTYPE_MISMATCH", -6504),
+    ("SELF_IS_NULL", -30625),
+    ("STORAGE_ERROR", -6500),
+    ("SUBSCRIPT_BEYOND_COUNT", -6533),
+    ("SUBSCRIPT_OUTSIDE_LIMIT", -6532),
+    ("SYS_INVALID_ROWID", -1410),
+    ("TIMEOUT_ON_RESOURCE", -51),
+    ("TOO_MANY_ROWS", -1422),
+    ("VALUE_ERROR", -6502),
+    ("ZERO_DIVIDE", -1476),
+];
+
+/// The messages of the errors which the interpreter knows, as SQLERRM(-code) gives them on Oracle
+/// AI Database 26ai Free 23.26.4 (measured 2026-12-20; those of 1, 1722, 1422 and 21000 have empty
+/// inserts). The Error Help pages of 26ai (reference/oracle/database-error-help) are those of 23ai
+/// as well, which has no pages of its own.
+const MESSAGES: &[(i32, &str)] = &[
+    (1, "ORA-00001: unique constraint (.) violated on table . columns ()"),
+    (51, "ORA-00051: timeout occurred while waiting for a resource"),
+    (1001, "ORA-01001: cursor number is invalid or does not exist"),
+    (1012, "ORA-01012: not logged on"),
+    (1017, "ORA-01017: invalid credential or not authorized; logon denied"),
+    (1403, "ORA-01403: no data found"),
+    (1410, "ORA-01410: The ROWID is invalid."),
+    (1422, "ORA-01422: exact fetch returned more than the requested number of rows "),
+    (1426, "ORA-01426: numeric overflow"),
+    (1476, "ORA-01476: divisor is equal to zero"),
+    (1722, "ORA-01722: unable to convert string value containing  to a number: "),
+    (1841, "ORA-01841: (full) year must be between -4713 and +9999, and not be 0"),
+    (6500, "ORA-06500: PL/SQL: storage error"),
+    (6501, "ORA-06501: PL/SQL: program error"),
+    (6502, "ORA-06502: PL/SQL: value or conversion error"),
+    (6504, "ORA-06504: PL/SQL: Return types of Result Set variables or query do not match"),
+    (6510, "ORA-06510: PL/SQL: unhandled user-defined exception"),
+    (6511, "ORA-06511: PL/SQL: cursor already open"),
+    (6530, "ORA-06530: Reference to uninitialized composite"),
+    (6531, "ORA-06531: Reference to uninitialized collection"),
+    (6532, "ORA-06532: subscript outside of limit"),
+    (6533, "ORA-06533: Subscript beyond count"),
+    (6548, "ORA-06548: no more rows needed"),
+    (6592, "ORA-06592: CASE not found while executing CASE statement"),
+    (21000, "ORA-21000: error number argument to raise_application_error of  is out of range"),
+    (30625, "ORA-30625: method dispatch on NULL SELF argument is disallowed"),
+];
+
+/// The message of an ORA code, if the interpreter knows it: the codes of RAISE_APPLICATION_ERROR
+/// have none of their own (measured: `ORA-20005: ` for an exception of EXCEPTION_INIT -20005).
+fn message_of(code: i32) -> Option<String> {
+    if (20000..=20999).contains(&code) {
+        return Some(format!("ORA-{code}: "));
+    }
+    MESSAGES.iter().find(|(c, _)| *c == code).map(|(_, m)| m.to_string())
+}
+
+/// The ORA code of a SQLCODE: 100 is ORA-01403.
+fn ora_of(sqlcode: i32) -> i32 {
+    if sqlcode == 100 {
+        1403
+    } else {
+        -sqlcode
+    }
 }
 
 /// The reason why a block stops: an exception, or what is refused.
@@ -60,22 +205,28 @@ enum Stop {
     Refused(String),
     /// An error of the compilation, found before the others: PLS-00215 of a type.
     Compiled(Compiled),
+    /// EXIT, or CONTINUE with `continues`, to the innermost loop or to that of the label.
+    Exit { continues: bool, label: Option<String> },
+    /// GOTO a label, to the sequence which has it.
+    Goto(String),
 }
 
 type Done<T> = Result<T, Stop>;
 
-/// VALUE_ERROR, ORA-06502, with the detail which Oracle Database Free 23 adds after a colon.
-fn value_error(detail: Option<&str>, at: Pos) -> Stop {
+/// VALUE_ERROR, ORA-06502, with the detail which Oracle Database Free 23 adds after a colon. Where
+/// it is raised is not needed: its ORA-06512 line is that of its statement (measured: an error
+/// in the second line of an assignment is at the line where the assignment begins).
+fn value_error(detail: Option<&str>, _at: Pos) -> Stop {
     let message = match detail {
         Some(d) => format!("ORA-06502: PL/SQL: value or conversion error: {d}"),
         None => "ORA-06502: PL/SQL: value or conversion error".to_string(),
     };
-    Stop::Raised(Raised { code: 6502, message, at })
+    Stop::Raised(Raised::new(6502, message))
 }
 
 /// An exception with its ORA code and message.
-fn raised(code: i32, message: &str, at: Pos) -> Stop {
-    Stop::Raised(Raised { code, message: message.into(), at })
+fn raised(code: i32, message: &str, _at: Pos) -> Stop {
+    Stop::Raised(Raised::new(code, message.into()))
 }
 
 fn not_yet(what: &str) -> Stop {
@@ -89,13 +240,41 @@ struct Variable {
     value: Value,
     constant: bool,
     not_null: bool,
+    /// Where it is declared, where Oracle tells PLS-00485 of it as a handler's exception.
+    at: Pos,
 }
 
-/// The variables of a block, with its labels.
+/// A user-defined exception: its name, its declaration, which is what it is, and the SQLCODE of
+/// its last EXCEPTION_INIT (LR 23, "EXCEPTION_INIT Pragma": the later overrides the earlier).
+#[derive(Clone, Debug)]
+struct UserException {
+    name: String,
+    at: Pos,
+    code: Option<i32>,
+}
+
+/// The variables and exceptions of a block, with its labels.
 #[derive(Default)]
 struct Frame {
     labels: Vec<String>,
     variables: Vec<Variable>,
+    exceptions: Vec<UserException>,
+    /// The types of its TYPE definitions.
+    types: Vec<(String, Type)>,
+}
+
+impl Frame {
+    fn new(labels: &[Name]) -> Frame {
+        Frame { labels: labels.iter().map(|l| l.text.clone()).collect(), ..Frame::default() }
+    }
+}
+
+/// What the name of an exception is: a variable, or an exception, user-defined (its declaration)
+/// or predefined, with its SQLCODE if it has one.
+#[derive(Clone, Copy, Debug)]
+enum Named {
+    Variable(Place),
+    Exception { user: Option<Pos>, code: Option<i32> },
 }
 
 /// Where a name is: a variable of a frame, or a bind variable.
@@ -112,9 +291,48 @@ struct Machine<'s> {
     bind_names: HashMap<String, usize>,
     #[allow(dead_code)]
     sql: &'s mut dyn Sql,
+    /// The exceptions whose handlers run, the innermost last, for SQLCODE, SQLERRM and `RAISE;`.
+    handling: Vec<Raised>,
+    /// How many TYPE definitions were elaborated, for the identity of each type.
+    next_type: u32,
+    /// What the session keeps from block to block.
+    session: &'s mut Session,
 }
 
 impl Machine<'_> {
+    /// What the name of an exception is, from the innermost block, or of a label and a name, or a
+    /// predefined exception, also as STANDARD.name (measured: WHEN STANDARD.ZERO_DIVIDE). A
+    /// user-defined exception hides a predefined one of its name (LR 23, "Redeclared Predefined
+    /// Exceptions").
+    fn named(&self, name: &[Name]) -> Option<Named> {
+        let in_frame = |frame: &Frame, one: &str| -> Option<Named> {
+            if let Some(e) = frame.exceptions.iter().rev().find(|e| e.name == one) {
+                return Some(Named::Exception { user: Some(e.at), code: e.code });
+            }
+            None
+        };
+        let predefined = |one: &str| PREDEFINED.iter().find(|(n, _)| *n == one).map(|(_, c)| Named::Exception { user: None, code: Some(*c) });
+        match name {
+            [one] => {
+                for (f, frame) in self.frames.iter().enumerate().rev() {
+                    if let Some(n) = in_frame(frame, &one.text) {
+                        return Some(n);
+                    }
+                    if let Some(at) = frame.variables.iter().rposition(|v| v.name == one.text) {
+                        return Some(Named::Variable(Place::Variable { frame: f, at }));
+                    }
+                }
+                predefined(&one.text)
+            }
+            [label, one] => match self.frames.iter().rposition(|frame| frame.labels.contains(&label.text)) {
+                Some(f) => in_frame(&self.frames[f], &one.text).or_else(|| self.find(name).map(Named::Variable)),
+                None if label.text == "STANDARD" => predefined(&one.text),
+                None => None,
+            },
+            _ => None,
+        }
+    }
+
     /// The variable of a name, from the innermost block, or of a label and a name.
     fn find(&self, name: &[Name]) -> Option<Place> {
         match name {
@@ -269,15 +487,25 @@ fn comparable(l: Family, r: Family) -> bool {
 /// The family of the value of an expression, as far as the compiler knows it: `None` for NULL,
 /// which fits any, and where it is not known before it runs.
 fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
+    // A part of a record or a collection, a collection method, a constructor.
+    if let Some(f) = composite::family(m, e) {
+        return f;
+    }
     match &e.kind {
         ExprKind::Number(_) => Some(Family::Number),
         ExprKind::Text(t) if t.is_empty() => None,
         ExprKind::Text(_) => Some(Family::Text),
         ExprKind::Boolean(_) => Some(Family::Boolean),
         ExprKind::Null => None,
-        ExprKind::Name(n) => m.find(n).map(|p| m.variable(p).data_type.family()),
+        ExprKind::Name(n) => match m.find(n) {
+            Some(p) => Some(m.variable(p).data_type.family()),
+            None => sql_function(m, n).map(|(_, f)| f),
+        },
+        ExprKind::Call { name, .. } if sql_function(m, name).is_some() => sql_function(m, name).map(|(_, f)| f),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
+        ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
+        ExprKind::Component { .. } | ExprKind::Element { .. } | ExprKind::Association { .. } => None,
         ExprKind::Datetime { .. } => Some(Family::Datetime),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
@@ -293,27 +521,158 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
     }
 }
 
+/// RAISE_APPLICATION_ERROR, or DBMS_STANDARD.RAISE_APPLICATION_ERROR.
+fn is_raise_application_error(name: &[Name]) -> bool {
+    match name {
+        [one] => one.text == "RAISE_APPLICATION_ERROR",
+        [package, one] => package.text == "DBMS_STANDARD" && one.text == "RAISE_APPLICATION_ERROR",
+        _ => false,
+    }
+}
+
+/// SQLCODE and SQLERRM, unless a variable has the name (LR 23, ch. 14, "SQLCODE Function" and
+/// "SQLERRM Function"): which of them, and its family, a NUMBER and a text.
+fn sql_function(m: &Machine, name: &[Name]) -> Option<(&'static str, Family)> {
+    let [one] = name else { return None };
+    if m.find(name).is_some() {
+        return None;
+    }
+    match one.text.as_str() {
+        "SQLCODE" => Some(("SQLCODE", Family::Number)),
+        "SQLERRM" => Some(("SQLERRM", Family::Text)),
+        _ => None,
+    }
+}
+
 /// Whether a value of one family can be assigned to a variable of another: a text converts into
 /// any but BOOLEAN, and NUMBER into a text, but a NUMBER, a datetime and an interval not into each
 /// other (LR 23, ch. 4, "Implicit Data Conversion"; PLS-00382 of Oracle Database Free 23, measured
 /// for BOOLEAN into NUMBER and an INTERVAL into NUMBER).
 fn assignable(from: Family, to: Family) -> bool {
+    // A record or a collection only into a variable of its type (LR 23, ch. 6, "Data Type
+    // Compatibility"; measured: PLS-00382).
+    if matches!(from, Family::Composite(_)) || matches!(to, Family::Composite(_)) {
+        return from == to;
+    }
     from == to || (from == Family::Text || to == Family::Text) && from != Family::Boolean && to != Family::Boolean
 }
 
 /// The compilation: the names which are not declared, and what may not be assigned. It declares
 /// the variables as it goes, with no values, and takes them away after.
-struct Checker<'m, 's> {
+struct Checker<'m, 's, 'a> {
     m: &'m mut Machine<'s>,
     errors: Vec<Compiled>,
     terminated: bool,
+    /// The labels of the loops which enclose the statement, the innermost last.
+    loops: Vec<Vec<String>>,
+    /// The statements of the sequences which enclose it, the innermost last, for GOTO.
+    sequences: Vec<Seq<'a>>,
+    /// The handlers of the blocks whose bodies enclose it, for a GOTO into one of them.
+    handlers: Vec<&'a [Handler]>,
+    /// How many exception handlers enclose it, for `RAISE;`.
+    in_handler: usize,
+    /// What the compilation cannot tell yet, which is refused.
+    refused: Option<String>,
 }
 
-impl Checker<'_, '_> {
-    /// The first name in an expression which is not declared.
-    fn undeclared<'e>(&self, e: &'e Expr) -> Option<&'e Name> {
+/// A sequence of statements which encloses a statement: one which a GOTO may go to, or the body
+/// of a block whose handler the statement is in, to which it may not (measured: PLS-00375).
+#[derive(Clone, Copy)]
+enum Seq<'a> {
+    Open(&'a [Statement]),
+    BodyOfHandler(&'a [Statement]),
+}
+
+impl<'a> Checker<'_, '_, 'a> {
+    fn refuse(&mut self, what: String) {
+        if self.refused.is_none() {
+            self.refused = Some(format!("not supported yet in PL/SQL: {what}"));
+        }
+    }
+
+    /// A call of a procedure of a package: DBMS_OUTPUT, or what is refused. Measured, each with
+    /// "Statement ignored" at the call: `DBMS_OUTPUT;` is PLS-00221 at the name,
+    /// DBMS_OUTPUT.FOO PLS-00302 at FOO, a wrong argument PLS-00306 at the name, and a literal
+    /// for an OUT parameter PLS-00363 at it.
+    fn package_call(&mut self, name: &[Name], arguments: &[Expr], at: Pos) {
+        let ignored = Then::StatementIgnored(at);
+        let named = packages::named(self.m, name);
+        match named {
+            Some(packages::Named::NotYet(what)) => return self.refuse(what.into()),
+            None => return self.refuse("calls of procedures".into()),
+            _ => {}
+        }
+        if let Some(n) = arguments.iter().find_map(|a| self.undeclared(a)) {
+            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            return;
+        }
+        for a in arguments {
+            self.constants(a, ignored.clone());
+            self.op_types(a, ignored.clone());
+        }
+        match named {
+            Some(packages::Named::Package) => {
+                let shown = name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                self.errors.push(Compiled { at: name[0].at, pls: 221, message: format!("'{shown}' is not a procedure or is undefined"), then: ignored });
+            }
+            Some(packages::Named::Unknown(n)) => {
+                self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then: ignored });
+            }
+            Some(packages::Named::Procedure(p)) => {
+                if let Some(message) = packages::wrong(self.m, p, arguments) {
+                    self.errors.push(Compiled { at: name[0].at, pls: 306, message, then: ignored });
+                } else if p.is_out() {
+                    // One "Statement ignored" after all of them (measured: GET_LINE('a', 1)).
+                    let wrong: Vec<_> = arguments.iter().filter_map(|a| packages::not_a_target(self.m, a).map(|shown| (a.at, shown))).collect();
+                    for (i, (at, shown)) in wrong.iter().enumerate() {
+                        let then = if i + 1 == wrong.len() { ignored.clone() } else { Then::Nothing };
+                        self.errors.push(Compiled { at: *at, pls: 363, message: format!("expression '{shown}' cannot be used as an assignment target"), then });
+                    }
+                }
+            }
+            Some(packages::Named::NotYet(_)) | None => {}
+        }
+    }
+
+    /// The first name of an exception in an expression, which is no value (LR 23, ch. 14,
+    /// "Exception Declaration": "You can use exception only in an EXCEPTION_INIT pragma, RAISE
+    /// statement, RAISE_APPLICATION_ERROR invocation, or exception handler").
+    fn exception_in<'e>(&self, e: &'e Expr) -> Option<&'e Name> {
         match &e.kind {
-            ExprKind::Name(n) if self.m.find(n).is_none() => Some(&n[0]),
+            ExprKind::Name(n) if self.m.find(n).is_none() && matches!(self.m.named(n), Some(Named::Exception { .. })) => Some(&n[0]),
+            ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.exception_in(v),
+            ExprKind::Between { value, low, high, .. } => self.exception_in(value).or_else(|| self.exception_in(low)).or_else(|| self.exception_in(high)),
+            ExprKind::Like { value, pattern, escape, .. } => self.exception_in(value).or_else(|| self.exception_in(pattern)).or_else(|| escape.as_deref().and_then(|x| self.exception_in(x))),
+            ExprKind::In { value, list, .. } => self.exception_in(value).or_else(|| list.iter().find_map(|x| self.exception_in(x))),
+            ExprKind::Binary { left: a, right: b, .. } => self.exception_in(a).or_else(|| self.exception_in(b)),
+            ExprKind::Case { selector, whens, otherwise } => selector.as_deref().and_then(|x| self.exception_in(x)).or_else(|| whens.iter().find_map(|(w, r)| self.exception_in(w).or_else(|| self.exception_in(r)))).or_else(|| otherwise.as_deref().and_then(|x| self.exception_in(x))),
+            ExprKind::Call { arguments, .. } => arguments.iter().find_map(|a| self.exception_in(a)),
+            _ => None,
+        }
+    }
+
+    /// An expression with the name of an exception in it is refused: Oracle tells PLS-00382 of
+    /// one which is the value of an assignment, and PLS-00306 of one which is an operand of `+`
+    /// (measured), and the other places were not measured.
+    fn no_exception_in(&mut self, e: &Expr) -> bool {
+        match self.exception_in(e) {
+            Some(n) => {
+                let what = format!("the exception {} in an expression (line {}, column {}), whose error was not measured there", n.text, n.at.line, n.at.column);
+                self.refuse(what);
+                false
+            }
+            None => true,
+        }
+    }
+
+    /// The first name in an expression which is not declared: no variable, no exception, and not
+    /// SQLCODE or SQLERRM.
+    fn undeclared<'e>(&self, e: &'e Expr) -> Option<&'e Name> {
+        if let Some(n) = self.undeclared_in_composite(e) {
+            return n;
+        }
+        match &e.kind {
+            ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() => Some(&n[0]),
             ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.undeclared(v),
             ExprKind::Between { value, low, high, .. } => self.undeclared(value).or_else(|| self.undeclared(low)).or_else(|| self.undeclared(high)),
             ExprKind::Like { value, pattern, escape, .. } => self.undeclared(value).or_else(|| self.undeclared(pattern)).or_else(|| escape.as_deref().and_then(|x| self.undeclared(x))),
@@ -325,13 +684,32 @@ impl Checker<'_, '_> {
         }
     }
 
-    fn block(&mut self, b: &Block) {
-        self.m.frames.push(Frame { labels: b.labels.iter().map(|l| l.text.clone()).collect(), variables: Vec::new() });
+    fn block(&mut self, b: &'a Block, statement: Option<Pos>) {
+        self.m.frames.push(Frame::new(&b.labels));
         for d in &b.declarations {
             if self.terminated {
                 break;
             }
-            let Declaration::Variable { name, data_type: t, constant, not_null, value } = d;
+            let (name, t, constant, not_null, value) = match d {
+                Declaration::Variable { name, data_type, constant, not_null, value } => (name, data_type, constant, not_null, value),
+                Declaration::Exception(name) => {
+                    self.m.frames.last_mut().unwrap().exceptions.push(UserException { name: name.text.clone(), at: name.at, code: None });
+                    continue;
+                }
+                Declaration::ExceptionInit { name, code } => {
+                    self.exception_init(name, code);
+                    continue;
+                }
+                Declaration::Type { name, definition } => {
+                    self.type_definition(name, definition);
+                    continue;
+                }
+            };
+            if let Some(v) = value {
+                if !self.no_exception_in(v) {
+                    break;
+                }
+            }
             if *constant && value.is_none() {
                 self.errors.push(Compiled {
                     at: name.at,
@@ -342,10 +720,16 @@ impl Checker<'_, '_> {
                 self.terminated = true;
                 break;
             }
-            // The type was checked before the compilation; an unknown one is refused then.
-            let data_type = data_type(t).unwrap_or(Type::Boolean);
+            // A predefined type was checked before the compilation; an unknown one is refused
+            // then. A type of a TYPE definition, and %TYPE, NOT NULL by what it refers to.
+            let Some((data_type, inherited)) = self.variable_type(t) else {
+                if self.terminated || self.refused.is_some() {
+                    break;
+                }
+                continue;
+            };
             // NOT NULL by the declaration, or by the type, as SIMPLE_INTEGER and NATURALN.
-            let not_null = *not_null || data_type.not_null();
+            let not_null = *not_null || inherited || data_type.not_null();
             if not_null && value.is_none() {
                 self.errors.push(Compiled { at: t.at, pls: 218, message: "a variable declared NOT NULL must have an initialization assignment".into(), then: Then::Nothing });
             }
@@ -367,16 +751,114 @@ impl Checker<'_, '_> {
                 if self.errors.last().is_some_and(|e| e.pls == 569) {
                     self.terminated = true;
                 }
+                // A value of another type for a record or a collection (measured: x r := 5 is
+                // PLS-00382 at 5, and the compilation ends).
+                if family_of(self.m, v).is_some_and(|f| !assignable(f, data_type.family())) && matches!(data_type, Type::Record(_) | Type::Collection(_)) {
+                    self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: Then::Terminated });
+                    self.terminated = true;
+                    break;
+                }
             }
-            self.m.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: Value::Null, constant: *constant, not_null });
+            self.m.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: Value::Null, constant: *constant, not_null, at: name.at });
         }
-        for s in &b.body {
-            if self.terminated {
-                break;
-            }
-            self.statement(s);
-        }
+        self.handlers.push(&b.handlers);
+        self.sequence(&b.body);
+        self.handlers.pop();
+        self.exception_handlers(b, statement);
         self.m.frames.pop();
+    }
+
+    /// EXCEPTION_INIT (LR 23, ch. 14, "EXCEPTION_INIT Pragma"): of an exception of the same
+    /// declarative part, declared before it; its code 100 or a negative integer greater than
+    /// -1000000, but not -1403. What Oracle tells otherwise was measured:
+    /// - an exception not declared before it in this block: PLS-00109 at its name;
+    /// - a variable: PLS-00704 where the variable is declared, and the compilation ends;
+    /// - another code: PLS-00701 where the exception is declared (-1403, 0, 5).
+    ///
+    /// A code of -1000000 or less, which Oracle takes (measured), and which the manual excludes,
+    /// is refused, and so is an exception of an enclosing block, which was not measured.
+    fn exception_init(&mut self, name: &Name, code: &Size) {
+        let frame = self.m.frames.last().unwrap();
+        let Some(e) = frame.exceptions.iter().rev().find(|e| e.name == name.text).cloned() else {
+            if let Some(v) = frame.variables.iter().rev().find(|v| v.name == name.text) {
+                let at = v.at;
+                self.errors.push(Compiled { at, pls: 704, message: format!("'{}' must be declared as an exception", name.text), then: Then::Terminated });
+                self.terminated = true;
+                return;
+            }
+            if self.m.named(std::slice::from_ref(name)).is_some_and(|n| matches!(n, Named::Exception { user: Some(_), .. })) {
+                self.refuse(format!("EXCEPTION_INIT of the exception {} of an enclosing block (line {}, column {}), which was not measured", name.text, name.at.line, name.at.column));
+                return;
+            }
+            self.errors.push(Compiled { at: name.at, pls: 109, message: format!("unknown exception name '{}' in PRAGMA EXCEPTION_INIT", name.text), then: Then::Nothing });
+            return;
+        };
+        let Ok(n) = code.text.parse::<i64>() else {
+            self.refuse(format!("the error code {} of EXCEPTION_INIT, which is no integer", code.text));
+            return;
+        };
+        if n <= -1_000_000 {
+            self.refuse(format!("the error code {n} of EXCEPTION_INIT, which the PL/SQL Language Reference 23 (14-76) does not allow and Oracle Database Free 23.26.4 takes"));
+            return;
+        }
+        if n != 100 && (n >= 0 || n == -1403) {
+            self.errors.push(Compiled { at: e.at, pls: 701, message: format!("illegal ORACLE error number {n} for PRAGMA EXCEPTION_INIT"), then: Then::Nothing });
+            return;
+        }
+        let frame = self.m.frames.last_mut().unwrap();
+        if let Some(x) = frame.exceptions.iter_mut().rev().find(|x| x.name == name.text) {
+            x.code = Some(n as i32);
+        }
+    }
+
+    /// The handlers of a block (LR 23, ch. 14, "Exception Handler"), with the errors which Oracle
+    /// tells at the WHEN of a handler (measured): OTHERS with other exceptions (PLS-00369), OTHERS
+    /// not last (PLS-00370), an exception which an earlier handler has (PLS-00483). An exception
+    /// which is not declared is PLS-00201 at its name, and a variable PLS-00485 where it is
+    /// declared (measured). The first of these errors ends the compilation in the outermost block;
+    /// in a block which is a statement it is "Statement ignored" where the block begins, and the
+    /// compilation goes on (measured). Their statements may not go by GOTO to the body of the
+    /// block (measured: PLS-00375).
+    fn exception_handlers(&mut self, b: &'a Block, statement: Option<Pos>) {
+        let mut seen: Vec<String> = Vec::new();
+        for (i, h) in b.handlers.iter().enumerate() {
+            if self.terminated {
+                return;
+            }
+            let end = |c: &mut Self, at: Pos, pls: u32, message: String| {
+                c.errors.push(Compiled { at, pls, message, then: statement.map_or(Then::Terminated, Then::StatementIgnored) });
+                c.terminated = statement.is_none();
+            };
+            if h.others && !h.choices.is_empty() {
+                return end(self, h.at, 369, "no choices may appear with choice OTHERS in an exception handler".into());
+            }
+            if h.others && i + 1 != b.handlers.len() {
+                return end(self, h.at, 370, "OTHERS handler must be last among the exception handlers of a block".into());
+            }
+            let mut mine: Vec<String> = Vec::new();
+            for choice in &h.choices {
+                let shown = choice.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                match self.m.named(choice) {
+                    None => return end(self, choice[0].at, 201, format!("identifier '{}' must be declared", choice[0].text)),
+                    Some(Named::Variable(p)) => {
+                        let at = self.m.variable(p).at;
+                        return end(self, at, 485, format!("in exception handler, '{shown}' must be an exception name"));
+                    }
+                    Some(Named::Exception { .. }) => {
+                        if seen.contains(&shown) {
+                            return end(self, h.at, 483, format!("exception '{shown}' may appear in at most one exception handler in this block"));
+                        }
+                        mine.push(shown);
+                    }
+                }
+            }
+            seen.extend(mine);
+            self.in_handler += 1;
+            self.sequences.push(Seq::BodyOfHandler(&b.body));
+            self.sequence(&h.body.statements);
+            self.sequences.pop();
+            self.in_handler -= 1;
+        }
     }
 
     /// Numeric literals of 1.0 x 10^126 or more: PLS-00569, "numeric overflow or underflow",
@@ -439,6 +921,10 @@ impl Checker<'_, '_> {
     /// BOOLEAN where a number or text is wanted or the reverse (measured: TRUE = 1, 1 + TRUE).
     /// The NULL literal fits any of them (measured: NULL AND FALSE is FALSE).
     fn op_types(&mut self, e: &Expr, then: Then) {
+        // Records and collections, their parts and methods, and their comparisons.
+        if self.composite_comparison(e, &then) || self.composite_types(e, &then) {
+            return;
+        }
         match &e.kind {
             ExprKind::Binary { op, left, right, op_at } => {
                 let (lf, rf) = (family_of(self.m, left), family_of(self.m, right));
@@ -523,7 +1009,27 @@ impl Checker<'_, '_> {
                     self.op_types(x, then);
                 }
             }
-            ExprKind::Call { arguments, .. } => {
+            ExprKind::Call { name, arguments } => {
+                // SQLCODE has no argument, and SQLERRM one number (measured: SQLCODE(1),
+                // SQLERRM(1, 2) and SQLERRM(TRUE) are PLS-00306 at the name).
+                if let Some((f, _)) = sql_function(self.m, name) {
+                    let wrong = match f {
+                        "SQLCODE" => true,
+                        _ => arguments.len() != 1 || family_of(self.m, &arguments[0]) == Some(Family::Boolean),
+                    };
+                    if wrong {
+                        self.errors.push(Compiled { at: name[0].at, pls: 306, message: format!("wrong number or types of arguments in call to '{f}'"), then: then.clone() });
+                    }
+                // A declared variable hides the function of its name, and is not one itself
+                // (measured: LENGTH NUMBER, then LENGTH('abc'), PLS-00222 at the name).
+                // So is a procedure, which the message names by its last name (measured:
+                // DBMS_OUTPUT.PUT_LINE('x') as a value).
+                } else if self.m.find(name).is_some() || packages::is_procedure(self.m, name) {
+                    let shown = &name[name.len() - 1].text;
+                    self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
+                } else if let Some(message) = functions::wrong(self.m, name, arguments) {
+                    self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
+                }
                 for a in arguments {
                     self.op_types(a, then.clone());
                 }
@@ -550,14 +1056,259 @@ impl Checker<'_, '_> {
         }
     }
 
-    fn statement(&mut self, s: &Statement) {
+    fn sequence(&mut self, statements: &'a [Statement]) {
+        self.sequences.push(Seq::Open(statements));
+        for s in statements {
+            if self.terminated {
+                break;
+            }
+            self.statement(s);
+        }
+        self.sequences.pop();
+    }
+
+    /// A condition of IF, ELSIF, WHILE, EXIT and CONTINUE, or a WHEN of a searched CASE: a
+    /// BOOLEAN, or PLS-00382 at it (measured: IF 1, WHILE 1, EXIT WHEN 1, CASE WHEN 1).
+    fn condition(&mut self, e: &Expr, statement: Pos) {
+        let ignored = Then::StatementIgnored(statement);
+        if !self.operand(e, statement) {
+            return;
+        }
+        if family_of(self.m, e).is_some_and(|f| f != Family::Boolean) {
+            self.errors.push(Compiled { at: e.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
+        }
+    }
+
+    /// An expression of a statement which is no assignment: `false` if a name in it is not declared.
+    fn operand(&mut self, e: &Expr, statement: Pos) -> bool {
+        let ignored = Then::StatementIgnored(statement);
+        if let Some(n) = self.undeclared(e) {
+            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            return false;
+        }
+        if !self.no_exception_in(e) {
+            return false;
+        }
+        self.constants(e, ignored.clone());
+        self.op_types(e, ignored);
+        true
+    }
+
+    /// The statements of a loop, with the labels of the loop.
+    fn loop_body(&mut self, labels: &[Name], body: &'a Sequence) {
+        self.loops.push(labels.iter().map(|l| l.text.clone()).collect());
+        self.sequence(&body.statements);
+        self.loops.pop();
+    }
+
+    /// GOTO (LR 23, "GOTO Statement"): to a label of a statement of a sequence which encloses it.
+    /// One in a branch of IF or CASE is PLS-00375, with "Statement ignored" at the word which
+    /// begins the branch; one in a loop or a block is not seen, PLS-00201; one which two statements
+    /// have is PLS-00371 (all measured). From a handler it may go to a label of an enclosing block,
+    /// but not to one of the body of its block, and from the body not into a handler: PLS-00375,
+    /// with "Statement ignored" at the GOTO, and at the THEN of the handler (measured).
+    fn goto(&mut self, label: &Name, statement: Pos) {
+        let ignored = Then::StatementIgnored(statement);
+        let message = format!("illegal GOTO statement; this GOTO cannot branch to label '{}'", label.text);
+        let has = |s: &Statement| s.labels.iter().any(|l| l.text == label.text);
+        for seq in self.sequences.iter().rev() {
+            let seq = match seq {
+                Seq::Open(seq) => seq,
+                Seq::BodyOfHandler(body) => {
+                    if body.iter().any(has) {
+                        self.errors.push(Compiled { at: statement, pls: 375, message, then: ignored });
+                        return;
+                    }
+                    continue;
+                }
+            };
+            match seq.iter().filter(|s| has(s)).count() {
+                0 => {}
+                1 => return,
+                _ => {
+                    self.errors.push(Compiled { at: label.at, pls: 371, message: format!("at most one declaration for '{}' is permitted", label.text), then: ignored });
+                    return;
+                }
+            }
+        }
+        fn in_branch(statements: &[Statement], label: &str) -> Option<Pos> {
+            for s in statements {
+                let branches: Vec<&Sequence> = match &s.kind {
+                    StatementKind::If { branches, otherwise } => branches.iter().map(|(_, q)| q).chain(otherwise).collect(),
+                    StatementKind::Case { whens, otherwise, .. } => whens.iter().map(|(_, q)| q).chain(otherwise).collect(),
+                    _ => continue,
+                };
+                for q in branches {
+                    if let Some(at) = in_branch(&q.statements, label) {
+                        return Some(at);
+                    }
+                    if q.statements.iter().any(|s| s.labels.iter().any(|l| l.text == label)) {
+                        return Some(q.at);
+                    }
+                }
+            }
+            None
+        }
+        let open = self.sequences.iter().rev().filter_map(|seq| match seq {
+            Seq::Open(seq) => Some(*seq),
+            Seq::BodyOfHandler(_) => None,
+        });
+        let into_handler = || {
+            self.handlers.iter().rev().flat_map(|hs| hs.iter()).find_map(|h| {
+                in_branch(&h.body.statements, &label.text).or_else(|| h.body.statements.iter().any(has).then_some(h.body.at))
+            })
+        };
+        if let Some(at) = open.clone().find_map(|seq| in_branch(seq, &label.text)).or_else(into_handler) {
+            self.errors.push(Compiled { at: statement, pls: 375, message, then: Then::StatementIgnored(at) });
+            return;
+        }
+        self.errors.push(Compiled { at: label.at, pls: 201, message: format!("identifier '{}' must be declared", label.text), then: ignored });
+    }
+
+    fn statement(&mut self, s: &'a Statement) {
         match &s.kind {
             StatementKind::Null => {}
-            StatementKind::Block(b) => self.block(b),
+            StatementKind::Method(target) => match self.m.designate(target) {
+                Some(d) => {
+                    self.method_statement(d, s.at);
+                }
+                None => self.refuse("a call of what is no procedure".into()),
+            },
+            StatementKind::Block(b) => self.block(b, Some(s.at)),
+            StatementKind::If { branches, otherwise } => {
+                for (condition, body) in branches {
+                    self.condition(condition, s.at);
+                    self.sequence(&body.statements);
+                }
+                if let Some(body) = otherwise {
+                    self.sequence(&body.statements);
+                }
+            }
+            StatementKind::Case { selector, whens, otherwise } => {
+                if let Some(x) = selector {
+                    self.operand(x, s.at);
+                }
+                for (when, body) in whens {
+                    match selector {
+                        Some(_) => {
+                            self.operand(when, s.at);
+                        }
+                        None => self.condition(when, s.at),
+                    }
+                    self.sequence(&body.statements);
+                }
+                if let Some(body) = otherwise {
+                    self.sequence(&body.statements);
+                }
+            }
+            StatementKind::Loop(body) => self.loop_body(&s.labels, body),
+            StatementKind::While { condition, body } => {
+                self.condition(condition, s.at);
+                self.loop_body(&s.labels, body);
+            }
+            StatementKind::For { index, low, high, body, .. } => {
+                for bound in [low, high] {
+                    // Measured: FOR i IN 1..TRUE is PLS-00862 where the range begins.
+                    if self.operand(bound, s.at) && family_of(self.m, bound) == Some(Family::Boolean) {
+                        let message = "The type of the iterand is not compatible with an iteration control.".into();
+                        self.errors.push(Compiled { at: low.at, pls: 862, message, then: Then::StatementIgnored(s.at) });
+                    }
+                }
+                // The index is a PLS_INTEGER of the loop, which may not be assigned (measured:
+                // PLS-00363), and is not seen after it (PLS-00201).
+                let labels = s.labels.iter().map(|l| l.text.clone()).collect();
+                self.m.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new(), types: Vec::new() });
+                self.loop_body(&s.labels, body);
+                self.m.frames.pop();
+            }
+            StatementKind::Exit { label, when, .. } => {
+                let ignored = Then::StatementIgnored(s.at);
+                if self.loops.is_empty() {
+                    self.errors.push(Compiled { at: s.at, pls: 376, message: "illegal EXIT/CONTINUE statement; it must appear inside a loop".into(), then: ignored });
+                    return;
+                }
+                if let Some(l) = label {
+                    if !self.loops.iter().any(|ls| ls.contains(&l.text)) {
+                        let message = format!("EXIT/CONTINUE label '{}' must label a LOOP statement", l.text);
+                        self.errors.push(Compiled { at: s.at, pls: 373, message, then: ignored });
+                        return;
+                    }
+                }
+                if let Some(c) = when {
+                    self.condition(c, s.at);
+                }
+            }
+            StatementKind::Goto(label) => self.goto(label, s.at),
+            // RAISE Statement: `RAISE;` only in a handler (measured: PLS-00367 where it is); an
+            // exception which is not declared is PLS-00201, and a variable PLS-00485, at its name.
+            StatementKind::Raise(None) => {
+                if self.in_handler == 0 {
+                    let message = "a RAISE statement with no exception name must be inside an exception handler".into();
+                    self.errors.push(Compiled { at: s.at, pls: 367, message, then: Then::StatementIgnored(s.at) });
+                }
+            }
+            StatementKind::Raise(Some(name)) => {
+                let shown = name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                let ignored = Then::StatementIgnored(s.at);
+                match self.m.named(name) {
+                    None => self.errors.push(Compiled { at: name[0].at, pls: 201, message: format!("identifier '{}' must be declared", name[0].text), then: ignored }),
+                    Some(Named::Variable(_)) => {
+                        self.errors.push(Compiled { at: name[0].at, pls: 485, message: format!("in exception handler, '{shown}' must be an exception name"), then: ignored })
+                    }
+                    Some(Named::Exception { .. }) => {}
+                }
+            }
+            StatementKind::Call { name, arguments } if self.m.designate_call(name, arguments).is_some() => {
+                let d = self.m.designate_call(name, arguments).unwrap();
+                self.method_statement(d, s.at);
+            }
+            StatementKind::Call { name, arguments } => {
+                // RAISE_APPLICATION_ERROR (LR 23, ch. 12, "RAISE_APPLICATION_ERROR Procedure"),
+                // also as DBMS_STANDARD.RAISE_APPLICATION_ERROR (measured): two or three arguments,
+                // else PLS-00306 at its name (measured).
+                if !is_raise_application_error(name) || self.m.find(name).is_some() {
+                    self.package_call(name, arguments, s.at);
+                    return;
+                }
+                if !(2..=3).contains(&arguments.len()) {
+                    let message = "wrong number or types of arguments in call to 'RAISE_APPLICATION_ERROR'".into();
+                    self.errors.push(Compiled { at: name[0].at, pls: 306, message, then: Then::StatementIgnored(s.at) });
+                    return;
+                }
+                for a in arguments {
+                    if !self.operand(a, s.at) {
+                        return;
+                    }
+                }
+                let families = arguments.iter().map(|a| family_of(self.m, a)).collect::<Vec<_>>();
+                let number_or_text = |f: Option<Family>| matches!(f, None | Some(Family::Number | Family::Text));
+                if !number_or_text(families[0]) || !number_or_text(families[1]) || families.get(2).is_some_and(|f| f.is_some_and(|f| f != Family::Boolean)) {
+                    self.refuse(format!("RAISE_APPLICATION_ERROR with arguments of these types (line {}, column {}), whose error was not measured", s.at.line, s.at.column));
+                }
+            }
+            StatementKind::Assign { target, value } if self.assign_composite(target, value, s.at) => {}
             StatementKind::Assign { target, value } => {
                 let ignored = Then::StatementIgnored(s.at);
+                // SQLCODE and SQLERRM are functions (measured: SQLCODE := 1 is PLS-00321).
+                if let ExprKind::Name(n) = &target.kind {
+                    if let Some((f, _)) = sql_function(self.m, n) {
+                        let message = format!("expression '{f}' is inappropriate as the left hand side of an assignment statement");
+                        self.errors.push(Compiled { at: target.at, pls: 321, message, then: ignored });
+                        return;
+                    }
+                }
                 if let Some(n) = self.undeclared(target).or_else(|| self.undeclared(value)) {
                     self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+                    return;
+                }
+                // An exception is no value (measured: N := E is PLS-00382 at E).
+                if let ExprKind::Name(n) = &value.kind {
+                    if self.m.find(n).is_none() && matches!(self.m.named(n), Some(Named::Exception { .. })) {
+                        self.errors.push(Compiled { at: value.at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
+                        return;
+                    }
+                }
+                if !self.no_exception_in(target) || !self.no_exception_in(value) {
                     return;
                 }
                 self.constants(value, Then::StatementIgnored(s.at));
@@ -835,6 +1586,9 @@ fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
 /// A comparison of two values: TRUE, FALSE, or NULL when one is NULL ("Any comparison with NULL
 /// returns NULL", LR 23, BOOLEAN Comparisons, 3-39).
 fn compare(op: Binary, x: &Value, y: &Value, at: Pos) -> Done<Value> {
+    if matches!(x, Value::Collection(_)) || matches!(y, Value::Collection(_)) {
+        return collections::equal(op, x, y, at);
+    }
     if x.is_null_like() || y.is_null_like() {
         return Ok(Value::Null);
     }
@@ -924,10 +1678,15 @@ fn as_text(v: &Value, at: Pos) -> Done<String> {
         Value::DaySecond(n) => convert::format_interval(crate::datetime::Interval::DaySecond(*n)),
         Value::Null => String::new(),
         Value::Boolean(_) => return Err(Stop::Refused("a BOOLEAN as text, which the compilation refuses".into())),
+        Value::Record(_) | Value::Collection(_) => return Err(Stop::Refused("a record or a collection as text, which the compilation refuses".into())),
     })
 }
 
 fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
+    let v = match composite::fitted_composite(v, to) {
+        Ok(fitted) => return Ok(fitted),
+        Err(v) => v,
+    };
     if v.is_null_like() {
         if not_null {
             return Err(value_error(None, at));
@@ -1042,6 +1801,10 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
 
 impl Machine<'_> {
     fn value(&self, e: &Expr) -> Done<Value> {
+        // A part of a record or a collection, a collection method, a constructor.
+        if let Some(v) = self.composite_value(e) {
+            return v;
+        }
         Ok(match &e.kind {
             ExprKind::Number(n) => {
                 if n.ends_with(['f', 'F', 'd', 'D']) {
@@ -1064,7 +1827,21 @@ impl Machine<'_> {
             ExprKind::Interval(crate::datetime::Interval::DaySecond(n)) => Value::DaySecond(*n),
             ExprKind::Boolean(b) => Value::Boolean(*b),
             ExprKind::Null => Value::Null,
-            ExprKind::Name(n) => self.variable(self.find(n).ok_or_else(|| Stop::Refused("a name which is not declared".into()))?).value.clone(),
+            ExprKind::Component { .. } | ExprKind::Element { .. } | ExprKind::Association { .. } => {
+                return Err(Stop::Refused("a component, an element or an association which the compilation lets through".into()))
+            }
+            ExprKind::Name(n) => match self.find(n) {
+                Some(p) => self.variable(p).value.clone(),
+                None => match sql_function(self, n) {
+                    // SQLCODE and SQLERRM: of the exception which the innermost running handler
+                    // handles, and outside handlers 0 and "ORA-0000: normal, successful
+                    // completion" (measured; LR 23, ch. 14, "SQLCODE Function", "SQLERRM Function").
+                    Some(("SQLCODE", _)) => Value::Number(Number::from_i32(self.handling.last().map_or(0, |r| r.sqlcode))),
+                    Some(_) => Value::text(self.handling.last().map_or_else(|| NORMAL.to_string(), Raised::sqlerrm)),
+                    None => return Err(Stop::Refused("a name which is not declared".into())),
+                },
+            },
+            ExprKind::Call { name, arguments } if sql_function(self, name).is_some() => self.sqlerrm_of(&arguments[0])?,
             ExprKind::Bind(b) => self.variable(self.bind(b)).value.clone(),
             ExprKind::IsNull { value, not } => Value::Boolean(self.value(value)?.is_null_like() != *not),
             ExprKind::Unary(Unary::Plus, v) => match self.value(v)? {
@@ -1242,6 +2019,10 @@ impl Machine<'_> {
             ExprKind::Call { name, arguments } if name.len() == 1 && ["TO_CHAR", "TO_NUMBER", "TO_DATE", "TO_TIMESTAMP"].contains(&name[0].text.as_str()) => {
                 self.conversion(&name[0].text, arguments, e.at)?
             }
+            ExprKind::Call { name, arguments } if functions::is_function(self, name) => match self.function(name, arguments, e.at) {
+                Some(v) => v?,
+                None => return Err(not_yet("calls of functions")),
+            },
             ExprKind::Call { .. } => return Err(not_yet("calls of functions")),
         })
     }
@@ -1313,6 +2094,7 @@ impl Machine<'_> {
                     Value::DaySecond(n) if fmt.is_none() && nls_text.is_none() => Ok(Value::text(convert::format_interval(crate::datetime::Interval::DaySecond(*n)))),
                     Value::YearMonth(_) | Value::DaySecond(_) => Err(not_yet("TO_CHAR of an interval with a format")),
                     Value::Boolean(_) => Err(not_yet("TO_CHAR of a BOOLEAN")),
+                    Value::Record(_) | Value::Collection(_) => Err(Stop::Refused("TO_CHAR of a record or a collection, which the compilation refuses".into())),
                     Value::Text(_) | Value::Char(_) => Err(not_yet("TO_CHAR of a text, which is the function with a size")),
                     Value::Null => Ok(Value::Null),
                 }
@@ -1376,37 +2158,270 @@ impl Machine<'_> {
         }
     }
 
+    /// SQLERRM(n) (LR 23, ch. 14, "SQLERRM Function"): the message of the error whose SQLCODE is
+    /// n, a number or a text, rounded (measured: -1476.7 is ORA-01477); NULL is NULL, 0 is
+    /// "ORA-0000: normal, successful completion", 1 "User-Defined Exception", and -20000 to
+    /// -20999 `ORA-n: ` (measured). Another code is refused, whose message the interpreter does
+    /// not have, and so are codes which are no error of Oracle (measured: SQLERRM(-99999) is
+    /// " 99999: non-ORACLE exception " and SQLERRM(5) " -5: non-ORACLE exception ", which no
+    /// page explains).
+    fn sqlerrm_of(&self, e: &Expr) -> Done<Value> {
+        let v = self.value(e)?;
+        if v.is_null_like() {
+            return Ok(Value::Null);
+        }
+        let n = match fitted(v, &Type::Number { precision: None, scale: None }, false, e.at)? {
+            Value::Number(n) => n,
+            Value::Integer(i, _) => Number::from_i32(i),
+            _ => return Err(not_yet("this argument of SQLERRM")),
+        };
+        let Some(n) = n.round_scale(0).as_integer() else { return Err(not_yet("SQLERRM of a code which is no error of Oracle")) };
+        let text = match n {
+            0 => NORMAL.to_string(),
+            1 => "User-Defined Exception".to_string(),
+            100 => message_of(1403).unwrap_or_default(),
+            n if n < 0 && n > -1_000_000 => match message_of(-n as i32) {
+                Some(m) => m,
+                None => return Err(not_yet(&format!("the message of ORA-{:05}, which the interpreter does not have", -n))),
+            },
+            _ => return Err(not_yet("SQLERRM of a code which is no error of Oracle")),
+        };
+        Ok(Value::text(text))
+    }
+
+    /// The exception of a RAISE statement (LR 23, ch. 14, "RAISE Statement"): a predefined one
+    /// with its message; a user-defined one with the code of its EXCEPTION_INIT, or ORA-06510,
+    /// "PL/SQL: unhandled user-defined exception", whose SQLCODE is 1 (measured).
+    fn raise(&self, name: &[Name]) -> Done<Raised> {
+        let Some(Named::Exception { user, code }) = self.named(name) else {
+            return Err(Stop::Refused("a RAISE of what is no exception, which the compilation refuses".into()));
+        };
+        let Some(sqlcode) = code else {
+            let mut r = Raised::new(6510, message_of(6510).unwrap_or_default());
+            r.sqlcode = 1;
+            r.user = user;
+            return Ok(r);
+        };
+        let ora = ora_of(sqlcode);
+        let message = message_of(ora).ok_or_else(|| not_yet(&format!("the message of ORA-{ora:05}, which the interpreter does not have")))?;
+        let mut r = Raised::new(ora, message);
+        r.sqlcode = sqlcode;
+        r.user = user;
+        Ok(r)
+    }
+
+    /// RAISE_APPLICATION_ERROR (LR 23, ch. 12, "RAISE_APPLICATION_ERROR Procedure"): the code an
+    /// integer from -20000 to -20999, else ORA-21000; the message at most 2048 bytes; with TRUE
+    /// on the error stack, otherwise in place of it. Measured: the code is rounded (-20000.6 is
+    /// -20001) and may be a text, NULL is 0, a NULL message is empty, a number is written as
+    /// its text. A message of more than 2048 bytes is refused, as the manual does not tell what
+    /// becomes of it. A NULL third argument replaces the stack, as the manual tells (Oracle
+    /// Database Free 23.26.4 keeps it, measured).
+    fn raise_application_error(&self, arguments: &[Expr], at: Pos) -> Done<Raised> {
+        let v = self.value(&arguments[0])?;
+        let n = if v.is_null_like() {
+            0
+        } else {
+            let n = match fitted(v, &Type::Number { precision: None, scale: None }, false, arguments[0].at)? {
+                Value::Number(n) => n,
+                Value::Integer(i, _) => Number::from_i32(i),
+                _ => return Err(not_yet("this error code of RAISE_APPLICATION_ERROR")),
+            };
+            n.round_scale(0).as_integer().ok_or_else(|| not_yet("an error code of RAISE_APPLICATION_ERROR beyond 18 digits"))?
+        };
+        if !(-20999..=-20000).contains(&n) {
+            return Ok(Raised::new(21000, format!("ORA-21000: error number argument to raise_application_error of {n} is out of range")));
+        }
+        let m = self.value(&arguments[1])?;
+        let message = if m.is_null_like() { String::new() } else { as_text(&m, at)? };
+        if message.len() > 2048 {
+            return Err(not_yet("a message of RAISE_APPLICATION_ERROR of more than 2048 bytes, which the PL/SQL Language Reference 23 (12-19) does not allow"));
+        }
+        let keep = match arguments.get(2) {
+            None => false,
+            Some(k) => match self.value(k)? {
+                Value::Boolean(b) => b,
+                v if v.is_null_like() => false,
+                _ => return Err(not_yet("this third argument of RAISE_APPLICATION_ERROR")),
+            },
+        };
+        let mut r = Raised::new(-n as i32, format!("ORA-{}: {message}", -n));
+        r.chained = !keep;
+        Ok(r)
+    }
+
+    /// A block: an exception of its declarations goes to the enclosing block at once (LR 23, ch.
+    /// 12, "Propagation of Exceptions Raised in Declarations", Example 12-16), and one of its body
+    /// to the first handler which has it, or to the enclosing block.
     fn block(&mut self, b: &Block) -> Done<()> {
-        self.frames.push(Frame { labels: b.labels.iter().map(|l| l.text.clone()).collect(), variables: Vec::new() });
-        let done = self.declarations_and_body(b);
+        self.frames.push(Frame::new(&b.labels));
+        let done = match self.declarations(b) {
+            Ok(()) => match self.sequence(&b.body) {
+                Err(Stop::Raised(r)) => self.handled(b, r),
+                done => done,
+            },
+            Err(e) => Err(e),
+        };
         self.frames.pop();
         done
     }
 
-    fn declarations_and_body(&mut self, b: &Block) -> Done<()> {
+    /// An exception of the body: the statements of the first handler which has it run, with
+    /// SQLCODE and SQLERRM of it (LR 23, ch. 12, "Exception Handlers", "Retrieving Error Code and
+    /// Error Message"). An exception which they raise goes to the enclosing block, on top of the
+    /// one which they handle ("Propagation of Exceptions Raised in Exception Handlers"; the stack
+    /// measured). One raised in a handler inside another handler is refused: Oracle Database Free
+    /// 23.26.4 gives it without the others and without its line (measured: RAISE TOO_MANY_ROWS in
+    /// the handler of NO_DATA_FOUND of a block in the handler of ZERO_DIVIDE is ORA-01422 alone),
+    /// which no page explains.
+    fn handled(&mut self, b: &Block, r: Raised) -> Done<()> {
+        let Some(h) = b.handlers.iter().find(|h| self.handles(h, &r)) else { return Err(Stop::Raised(r)) };
+        self.handling.push(r);
+        let done = self.sequence(&h.body.statements);
+        let depth = self.handling.len();
+        let handled = self.handling.pop().unwrap();
+        match done {
+            Err(Stop::Raised(_)) if depth > 1 => Err(not_yet("an exception raised in an exception handler inside another exception handler, which Oracle Database Free 23.26.4 gives without the error stack (measured), and which no page explains")),
+            Err(Stop::Raised(mut e)) => {
+                if !e.chained {
+                    e.cause = Some(Box::new(handled));
+                    e.chained = true;
+                }
+                Err(Stop::Raised(e))
+            }
+            done => done,
+        }
+    }
+
+    /// Whether a handler has an exception: OTHERS has all; a predefined exception and one of
+    /// EXCEPTION_INIT have the exceptions of their code, and a user-defined exception itself
+    /// (LR 23, ch. 12, "Internally Defined Exceptions"; measured: a user-defined exception of
+    /// EXCEPTION_INIT 100 is handled by NO_DATA_FOUND, and after a second EXCEPTION_INIT not by
+    /// the code of the first).
+    fn handles(&self, h: &Handler, r: &Raised) -> bool {
+        h.others
+            || h.choices.iter().any(|c| match self.named(c) {
+                Some(Named::Exception { user, code }) => user.is_some() && r.user == user || code.is_some_and(|c| c == r.sqlcode && r.sqlcode != 1),
+                _ => false,
+            })
+    }
+
+    fn declarations(&mut self, b: &Block) -> Done<()> {
         for d in &b.declarations {
-            let Declaration::Variable { name, data_type: t, constant, not_null, value } = d;
-            let data_type = data_type(t)?;
-            let not_null = *not_null || data_type.not_null();
+            let (name, t, constant, not_null, value) = match d {
+                Declaration::Variable { name, data_type, constant, not_null, value } => (name, data_type, constant, not_null, value),
+                Declaration::Exception(name) => {
+                    self.frames.last_mut().unwrap().exceptions.push(UserException { name: name.text.clone(), at: name.at, code: None });
+                    continue;
+                }
+                Declaration::Type { name, definition } => {
+                    let t = self.defined(name, definition)?;
+                    self.frames.last_mut().unwrap().types.push((name.text.clone(), t));
+                    continue;
+                }
+                Declaration::ExceptionInit { name, code } => {
+                    let code = code.text.parse::<i32>().map_err(|_| not_yet("this error code of EXCEPTION_INIT"))?;
+                    if let Some(e) = self.frames.last_mut().unwrap().exceptions.iter_mut().rev().find(|e| e.name == name.text) {
+                        e.code = Some(code);
+                    }
+                    continue;
+                }
+            };
+            let (data_type, inherited) = self.declared_type(t)?;
+            let not_null = *not_null || inherited || data_type.not_null();
             let v = match value {
-                Some(e) => fitted(self.value(e)?, &data_type, not_null, name.at).map_err(|err| match err {
+                Some(e) => Ok(e),
+                None => Err(()),
+            };
+            let v = match v {
+                Ok(e) => self.value(e).and_then(|v| fitted(v, &data_type, not_null, name.at)),
+                // The initial values of the fields of a record (LR 23, ch. 6, "Initial Values of
+                // Record Variables"), raised at the line of the declaration (measured: a field
+                // NUMBER(1) := 12 is ORA-06502 at line 1).
+                Err(()) => self.initial(&data_type),
+            };
+            let v = match Some(v) {
+                Some(v) => v.map_err(|err| match err {
                     Stop::Refused(why) => Stop::Refused(format!("{why} (line {}, column {})", name.at.line, name.at.column)),
+                    // The line of a declaration (LR 23, Example 12-16: "ORA-06512: at line 2").
+                    Stop::Raised(mut r) => {
+                        if r.lines.is_empty() {
+                            r.lines.push(name.at.line);
+                        }
+                        Stop::Raised(r)
+                    }
                     other => other,
                 })?,
                 None => Value::Null,
             };
-            self.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null });
-        }
-        for s in &b.body {
-            self.statement(s)?;
+            self.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null, at: name.at });
         }
         Ok(())
+    }
+
+    /// The statements in order; a GOTO to the label of one of them goes on from it, and one to
+    /// another label leaves them (LR 23, "GOTO Statement").
+    fn sequence(&mut self, statements: &[Statement]) -> Done<()> {
+        let mut i = 0;
+        while i < statements.len() {
+            match self.statement(&statements[i]) {
+                Err(Stop::Goto(label)) => match statements.iter().position(|s| s.labels.iter().any(|l| l.text == label)) {
+                    Some(j) => i = j,
+                    None => return Err(Stop::Goto(label)),
+                },
+                done => {
+                    done?;
+                    i += 1;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// A condition: TRUE, or not; NULL is not TRUE (LR 23, "IF Statement", "EXIT Statement").
+    fn holds(&mut self, e: &Expr) -> Done<bool> {
+        let v = self.value(e)?;
+        Ok(self.truth(&v, e.at)? == Some(true))
+    }
+
+    /// One pass of the statements of a loop: `false` when an EXIT of it ends the loop. An EXIT or
+    /// CONTINUE without a label is of the innermost loop, one with a label of the innermost loop
+    /// which has it (measured: two loops labeled L, EXIT L ends the inner one).
+    fn pass(&mut self, labels: &[Name], body: &Sequence) -> Done<bool> {
+        match self.sequence(&body.statements) {
+            Err(Stop::Exit { continues, label }) if label.as_ref().is_none_or(|l| labels.iter().any(|x| &x.text == l)) => Ok(continues),
+            done => done.map(|()| true),
+        }
+    }
+
+    /// A bound of FOR: a PLS_INTEGER, rounded (measured: 1.5..3.5 is 2, 3, 4); NULL is ORA-06502,
+    /// and one beyond PLS_INTEGER ORA-01426 (measured: 1..2147483648).
+    fn bound(&mut self, e: &Expr) -> Done<i32> {
+        let v = self.value(e)?;
+        if v.is_null_like() {
+            return Err(value_error(None, e.at));
+        }
+        let n = match fitted(v, &Type::Number { precision: None, scale: None }, false, e.at)? {
+            Value::Number(n) => n,
+            Value::Integer(i, _) => Number::from_i32(i),
+            _ => return Err(not_yet("this bound of a FOR loop")),
+        };
+        n.round_scale(0).as_integer().and_then(|i| i32::try_from(i).ok()).ok_or_else(|| raised(1426, "ORA-01426: numeric overflow", e.at))
     }
 
     fn statement(&mut self, s: &Statement) -> Done<()> {
         // A refusal tells where it was, which the cases of the interpreter show.
         self.statement_at(s).map_err(|e| match e {
             Stop::Refused(why) => Stop::Refused(format!("{why} (line {}, column {})", s.at.line, s.at.column)),
+            // The line of ORA-06512 is that of the innermost statement which raised it, where
+            // the statement begins (measured: an error in the second line of an assignment, and
+            // RAISE and its exception in two lines).
+            Stop::Raised(mut r) => {
+                if r.lines.is_empty() {
+                    r.lines.push(s.at.line);
+                }
+                Stop::Raised(r)
+            }
             other => other,
         })
     }
@@ -1415,6 +2430,110 @@ impl Machine<'_> {
         match &s.kind {
             StatementKind::Null => Ok(()),
             StatementKind::Block(b) => self.block(b),
+            StatementKind::If { branches, otherwise } => {
+                for (condition, body) in branches {
+                    if self.holds(condition)? {
+                        return self.sequence(&body.statements);
+                    }
+                }
+                match otherwise {
+                    Some(body) => self.sequence(&body.statements),
+                    None => Ok(()),
+                }
+            }
+            // CASE Statement: the first WHEN which is TRUE, or whose value is that of the selector,
+            // which is evaluated once; NULL equals nothing (measured: CASE NULL WHEN NULL takes
+            // ELSE); with none and no ELSE, CASE_NOT_FOUND (ORA-06592).
+            StatementKind::Case { selector, whens, otherwise } => {
+                let selected = match selector {
+                    Some(x) => Some(self.value(x)?),
+                    None => None,
+                };
+                for (when, body) in whens {
+                    let taken = match &selected {
+                        Some(v) => {
+                            let w = self.value(when)?;
+                            compare(Binary::Equal, v, &w, when.at)? == Value::Boolean(true)
+                        }
+                        None => self.holds(when)?,
+                    };
+                    if taken {
+                        return self.sequence(&body.statements);
+                    }
+                }
+                match otherwise {
+                    Some(body) => self.sequence(&body.statements),
+                    None => Err(raised(6592, "ORA-06592: CASE not found while executing CASE statement", s.at)),
+                }
+            }
+            StatementKind::Loop(body) => {
+                while self.pass(&s.labels, body)? {}
+                Ok(())
+            }
+            StatementKind::While { condition, body } => {
+                while self.holds(condition)? && self.pass(&s.labels, body)? {}
+                Ok(())
+            }
+            // The bounds are evaluated once, before the first pass (measured: changing the
+            // variable of the upper bound in the loop changes nothing); the index is of the loop,
+            // and hides a variable of its name (LR 23, "FOR LOOP Index").
+            StatementKind::For { index, reverse, low, high, body } => {
+                let (low, high) = (self.bound(low)?, self.bound(high)?);
+                let labels = s.labels.iter().map(|l| l.text.clone()).collect();
+                self.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new(), types: Vec::new() });
+                let mut done = Ok(());
+                let mut i = if *reverse { high as i64 } else { low as i64 };
+                while (low as i64..=high as i64).contains(&i) {
+                    self.frames.last_mut().unwrap().variables[0].value = Value::Integer(i as i32, false);
+                    match self.pass(&s.labels, body) {
+                        Ok(true) => {}
+                        Ok(false) => break,
+                        Err(e) => {
+                            done = Err(e);
+                            break;
+                        }
+                    }
+                    i += if *reverse { -1 } else { 1 };
+                }
+                self.frames.pop();
+                done
+            }
+            StatementKind::Exit { continues, label, when } => {
+                if let Some(c) = when {
+                    if !self.holds(c)? {
+                        return Ok(());
+                    }
+                }
+                Err(Stop::Exit { continues: *continues, label: label.as_ref().map(|l| l.text.clone()) })
+            }
+            StatementKind::Goto(label) => Err(Stop::Goto(label.text.clone())),
+            // `RAISE;` raises again the exception which the innermost running handler handles,
+            // with the line of the RAISE before its own (measured).
+            StatementKind::Raise(None) => {
+                let mut r = self.handling.last().cloned().ok_or_else(|| Stop::Refused("RAISE; outside a handler, which the compilation refuses".into()))?;
+                r.lines.insert(0, s.at.line);
+                r.chained = true;
+                Err(Stop::Raised(r))
+            }
+            StatementKind::Raise(Some(name)) => Err(Stop::Raised(self.raise(name)?)),
+            StatementKind::Method(target) => match self.designate(target) {
+                Some(d) => self.method_statement(d, s.at),
+                None => Err(Stop::Refused("a call of what is no procedure".into())),
+            },
+            StatementKind::Call { name, arguments } if self.designate_call(name, arguments).is_some() => {
+                let d = self.designate_call(name, arguments).unwrap();
+                self.method_statement(d, s.at)
+            }
+            StatementKind::Call { name, arguments } if is_raise_application_error(name) && self.find(name).is_none() => {
+                Err(Stop::Raised(self.raise_application_error(arguments, s.at)?))
+            }
+            // The compilation refuses the others.
+            StatementKind::Call { name, arguments } => match packages::named(self, name) {
+                Some(packages::Named::Procedure(p)) => self.dbms_output(p, arguments, s.at),
+                Some(packages::Named::NotYet(what)) => Err(not_yet(what)),
+                _ => Err(not_yet("calls of procedures")),
+            },
+            StatementKind::Assign { target, value } if self.designate(target).is_some() => self.assign_composite(target, value, s.at).unwrap_or(Ok(())),
             StatementKind::Assign { target, value } => {
                 let p = self.place(target)?;
                 let v = self.value(value)?;
@@ -1430,17 +2549,74 @@ impl Machine<'_> {
 /// The types of the declarations, which are checked before the compilation, so that a type
 /// which this unit does not have is refused whatever else the block has.
 fn check_types(b: &Block) -> Done<()> {
+    check_types_in(b, &mut Vec::new())
+}
+
+/// The same, with the names of the types of the TYPE definitions of the blocks which enclose it.
+fn check_types_in(b: &Block, known: &mut Vec<String>) -> Done<()> {
+    let outer = known.len();
     for d in &b.declarations {
-        let Declaration::Variable { data_type: t, .. } = d;
-        data_type(t)?;
+        match d {
+            Declaration::Variable { data_type: t, .. } if !composite::known_type(known, t) => {
+                data_type(t)?;
+            }
+            Declaration::Type { name, definition } => {
+                composite::check_definition(known, definition)?;
+                known.push(name.text.clone());
+            }
+            _ => {}
+        }
     }
-    for s in &b.body {
-        if let StatementKind::Block(inner) = &s.kind {
-            check_types(inner)?;
+    check_statements(&b.body, known)?;
+    for h in &b.handlers {
+        check_statements(&h.body.statements, known)?;
+    }
+    known.truncate(outer);
+    Ok(())
+}
+
+fn check_statements(statements: &[Statement], known: &mut Vec<String>) -> Done<()> {
+    for s in statements {
+        match &s.kind {
+            StatementKind::Block(inner) => check_types_in(inner, known)?,
+            StatementKind::If { branches, otherwise } => {
+                for (_, q) in branches {
+                    check_statements(&q.statements, known)?;
+                }
+                if let Some(q) = otherwise {
+                    check_statements(&q.statements, known)?;
+                }
+            }
+            StatementKind::Case { whens, otherwise, .. } => {
+                for (_, q) in whens {
+                    check_statements(&q.statements, known)?;
+                }
+                if let Some(q) = otherwise {
+                    check_statements(&q.statements, known)?;
+                }
+            }
+            StatementKind::Loop(q) | StatementKind::While { body: q, .. } | StatementKind::For { body: q, .. } => check_statements(&q.statements, known)?,
+            _ => {}
         }
     }
     Ok(())
 }
+
+/// The index of a FOR loop: a PLS_INTEGER which may not be assigned (LR 23, "FOR LOOP Index").
+fn for_index(index: &Name, value: Value) -> Variable {
+    let data_type = Type::Integer { wrap: false, min: i32::MIN, max: i32::MAX, not_null: false };
+    Variable { name: index.text.clone(), data_type, value, constant: true, not_null: false, at: index.at }
+}
+
+/// SQLERRM and SQLCODE outside a handler (measured: 0 and this text).
+const NORMAL: &str = "ORA-0000: normal, successful completion";
+
+/// The predefined exceptions whose messages have inserts, which Oracle Database Free 23.26.4
+/// gives with other inserts and no ORA-06512 line when RAISE raised them and no handler took
+/// them (measured: RAISE TOO_MANY_ROWS is "ORA-01422: exact fetch returned more than the
+/// requested number of rows (1)" alone), which no page explains. In a handler their SQLERRM is
+/// that of SQLERRM(-code) (measured).
+const INSERTED: &[i32] = &[1, 1422, 1722];
 
 fn ora_06550(errors: &[Compiled]) -> Failed {
     let mut lines = Vec::new();
@@ -1470,12 +2646,17 @@ fn ora_06550(errors: &[Compiled]) -> Failed {
 /// gives them: the last line of each is `Help:` with the address of the page of its first error,
 /// which no manual tells, and which ERROR_MESSAGE_DETAILS = OFF does not take away (it takes away
 /// only the details of the values, Database Reference 26, "ERROR_MESSAGE_DETAILS"); see
-/// docs/evidence.md, "The Help line of the errors of Oracle 26". Other releases have other texts
-/// (ORA-06502 is "numeric or value error" before 23), so an error is refused for them until the
-/// unit of exceptions gives their texts.
-pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options) -> Answered<u64> {
-    match executed(text, binds, sql, options) {
-        Err(Failed::Database { code, message }) if options.version == "26" => {
+/// docs/evidence.md, "The Help line of the errors of Oracle 26". The errors of
+/// RAISE_APPLICATION_ERROR, -20000 to -20999, have no such line (measured). Release 23 has the
+/// texts of 26: the Error Help pages of 26ai are those of 23ai, which has none of its own
+/// (reference/oracle/database-error-help). Other releases have other texts (ORA-06502 is
+/// "numeric or value error" before 23), so an error is refused for them.
+pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
+    match executed(text, binds, sql, session, options) {
+        Err(Failed::Database { code, message }) if (20000..=20999).contains(&code) && ["23", "26"].contains(&options.version.as_str()) => {
+            Err(Failed::Database { code, message })
+        }
+        Err(Failed::Database { code, message }) if ["23", "26"].contains(&options.version.as_str()) => {
             Err(Failed::Database { code, message: format!("{message}\nHelp: https://docs.oracle.com/error-help/db/ora-{code:05}/") })
         }
         Err(Failed::Database { code, .. }) => Err(Failed::Refused(format!(
@@ -1486,7 +2667,7 @@ pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options)
     }
 }
 
-fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options) -> Answered<u64> {
+fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
     let reserved = plsql_reserved(&options.version).0;
     let block = match parse(text, reserved) {
         Ok(b) => b,
@@ -1498,6 +2679,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
             Stop::Compiled(c) => ora_06550(&[c]),
             Stop::Refused(why) => Failed::Refused(why),
             Stop::Raised(r) => Failed::Database { code: r.code, message: r.message },
+            Stop::Exit { .. } | Stop::Goto(_) => Failed::Refused("an EXIT, CONTINUE or GOTO in the types of the declarations".into()),
         });
     }
     // The bind variables, by their first places.
@@ -1527,12 +2709,15 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
             // with there (Pro*COBOL Programmer's Guide 26, 6.1.3.2).
             (Type::Varchar2 { size: 32764, chars: false }, b.value.clone().map_or(Value::Null, Value::text))
         };
-        vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false });
+        vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false, at: Pos::default() });
     }
     let bind_names = names.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
-    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql };
-    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false };
-    c.block(&block);
+    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), next_type: 0 };
+    let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None };
+    c.block(&block, None);
+    if let Some(why) = c.refused {
+        return Err(Failed::Refused(why));
+    }
     if !c.errors.is_empty() {
         return Err(ora_06550(&c.errors));
     }
@@ -1540,9 +2725,21 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
         Ok(()) => {}
         Err(Stop::Refused(why)) => return Err(Failed::Refused(why)),
         Err(Stop::Raised(r)) => {
-            return Err(Failed::Database { code: r.code, message: format!("{}\nORA-06512: at line {}", r.message, r.at.line) });
+            let mut e = Some(&r);
+            while let Some(x) = e {
+                if INSERTED.contains(&x.code) {
+                    return Err(Failed::Refused(format!(
+                        "not supported yet in PL/SQL: ORA-{:05} raised by RAISE and handled by no handler, which Oracle Database Free 23.26.4 gives with other inserts and no ORA-06512 line (measured), and which no page explains",
+                        x.code
+                    )));
+                }
+                e = x.cause.as_deref();
+            }
+            return Err(Failed::Database { code: r.code, message: r.stack() });
         }
         Err(Stop::Compiled(c)) => return Err(ora_06550(&[c])),
+        // The compilation lets none of these out of their loops and sequences.
+        Err(Stop::Exit { .. } | Stop::Goto(_)) => return Err(Failed::Refused("an EXIT, CONTINUE or GOTO which no loop or label takes".into())),
     }
     for (b, v) in binds.iter_mut().zip(&m.binds) {
         b.value = match &v.value {
@@ -1562,6 +2759,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
             })?),
             Value::YearMonth(m) => Some(convert::format_interval(crate::datetime::Interval::YearMonth(*m))),
             Value::DaySecond(n) => Some(convert::format_interval(crate::datetime::Interval::DaySecond(*n))),
+            Value::Record(_) | Value::Collection(_) => return Err(Failed::Refused("a record or a collection in a bind variable, which the compilation refuses".into())),
         };
     }
     Ok(1)

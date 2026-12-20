@@ -1,6 +1,7 @@
 id: GUID-C79668E3-B8AE-4CCC-B5E1-4065D18B81BB
 page: HRLHLHPDF601 手続き部の概要, parameter-list
-versions: 9.0
+versions: 9.0 11.0 12.0
+# the English pages of 11.0 and 12.0 draw this image again, the size of that of 9.0, with the same syntax; 10.0 does not
 icons: MF | the parameter list of the header of a parameterized section, boxed MF in GUID-B01D26E1
 place: source
 template: IDENTIFICATION DIVISION.

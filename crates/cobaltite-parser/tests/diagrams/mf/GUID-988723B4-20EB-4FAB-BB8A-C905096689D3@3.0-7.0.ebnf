@@ -1,6 +1,7 @@
 id: GUID-988723B4-20EB-4FAB-BB8A-C905096689D3
 page: HRLHLHPDF206 リポジトリ段落, enum-specifier
-versions: 3.0-7.0
+versions: 2.1-7.0
+# 2.1 to 2.3: lrpdf216.gif, the paragraph drawn again in Japanese with the same syntax (the same bytes in all five)
 # drawn in HRLHLHPDF216IMG (3.0 to 7.0), boxed NET only
 place: source
 template: IDENTIFICATION DIVISION.

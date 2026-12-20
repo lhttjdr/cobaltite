@@ -1,6 +1,7 @@
 id: HRLHLHPDF604IMG
 page: HRLHLHDPF602 手続き部の見出し, format 2
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrpdf604.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure-division
 template: {}
 also: special-names | CALL-CONVENTION 0 IS MN1.

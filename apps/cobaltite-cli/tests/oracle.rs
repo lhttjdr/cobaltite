@@ -42,12 +42,13 @@ fn args(name: &str) -> Vec<String> {
 /// A description of the input which has the database, for the program `name`: with what
 /// `<name>.database` has before `[database]`, such as `environment` with NLS_LANG; with
 /// `plsql = "interpreter"` if `interpreter`, so that the interpreter of PL/SQL executes the blocks.
+/// Its kind has the major version 23, which CONNECT checks the server has.
 fn with_database(work: &Path, name: &str, interpreter: bool) -> PathBuf {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
     let more = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.database"))).unwrap_or_default();
     let (file, plsql) = if interpreter { ("interpreter", "plsql = \"interpreter\"\n") } else { ("database", "") };
     let path = work.join(format!("{name}-{file}.toml"));
-    fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle\"\ndefault = \"{at}\"\n{plsql}")).unwrap();
+    fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();
     path
 }
 
@@ -151,5 +152,248 @@ fn refused_with_the_database() {
         }
     }
     assert!(wrong.is_empty(), "{} of {} programs are not refused as they should be:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The sample programs of the Pro*COBOL Programmer's Guide 12.1 in Japanese, an HTML page each
+/// chapter, in `reference/` (reference/README.md). Their text is Oracle's, so it is not in the
+/// repository: the test takes them from the guide, with the tables DEPT and EMP and their rows
+/// ("DEPT表およびEMP表のサンプル", pco02prc.htm) and the packages of CALLDEMO.SQL and SAMPLE11.SQL
+/// (pco06pls.htm), and `tests/oracle-samples` has what each does here.
+const GUIDE: &str = "reference/oracle/pro-cobol-12.1-programmers-guide-ja";
+const SAMPLES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle-samples");
+
+/// The sample programs which this test runs, by their PROGRAM-ID, with the names of their files in
+/// `tests/oracle-samples`: `<name>.out` what the program displays, `<name>.in` what is typed at the
+/// terminal, `<name>.args` options other than `--dialect ibm --sql oracle --preprocess` (the last for
+/// the SQLCA and ORACA of `EXEC SQL INCLUDE`, which are built in).
+const SAMPLE_PROGRAMS: [(&str, &str); 12] = [
+    ("QUERY", "sample1"),
+    ("CURSOR-OPS", "sample2"),
+    ("HOST-TABLES", "sample3"),
+    ("DTY-EQUIV", "sample4"),
+    ("DYNSQL1", "sample6"),
+    ("DYNSQL2", "sample7"),
+    ("DYNSQL3", "sample8"),
+    ("CALL-STORED-PROC", "sample9"),
+    ("DYNSQL4", "sample10"),
+    ("CURSOR-VARIABLES", "sample11"),
+    ("ANSIDYNSQL4", "sample12"),
+    ("TABLE-OF-GROUP-ITEMS", "sample14"),
+];
+
+/// Where the guide is: COBALTITE_PROCOBOL_GUIDE, `reference/` of this checkout, or that of the
+/// main one, as a worktree of git has none; or why it is not there.
+fn guide() -> Result<PathBuf, String> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut candidates: Vec<PathBuf> = std::env::var_os("COBALTITE_PROCOBOL_GUIDE").map(PathBuf::from).into_iter().collect();
+    candidates.push(root.join(GUIDE));
+    if let Ok(o) = Command::new("git").args(["rev-parse", "--path-format=absolute", "--git-common-dir"]).current_dir(&root).output() {
+        if let Some(main) = Path::new(String::from_utf8_lossy(&o.stdout).trim()).parent().filter(|_| o.status.success()) {
+            candidates.push(main.join(GUIDE));
+        }
+    }
+    match candidates.iter().find(|c| c.join("pco02prc.htm").is_file()) {
+        Some(found) => Ok(found.clone()),
+        None => Err(format!(
+            "the Pro*COBOL Programmer's Guide 12.1 in Japanese (reference/README.md) is not at {}; COBALTITE_PROCOBOL_GUIDE can tell where it is",
+            candidates.iter().map(|c| c.display().to_string()).collect::<Vec<_>>().join(", ")
+        )),
+    }
+}
+
+/// The texts of the `<pre>` elements of a page of the guide, without their tags.
+fn pre_texts(page: &Path) -> Vec<String> {
+    let html = fs::read_to_string(page).unwrap().replace('\r', "");
+    let mut texts = Vec::new();
+    let mut rest = html.as_str();
+    while let Some(at) = rest.find("<pre") {
+        let after = &rest[at..];
+        let (Some(open), Some(close)) = (after.find('>'), after.find("</pre>")) else { break };
+        let mut text = String::new();
+        let mut in_tag = false;
+        for c in after[open + 1..close].chars() {
+            match c {
+                '<' => in_tag = true,
+                '>' if in_tag => in_tag = false,
+                _ if !in_tag => text.push(c),
+                _ => {}
+            }
+        }
+        let text = text.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ").replace("&amp;", "&");
+        texts.push(text.strip_prefix('\n').unwrap_or(&text).to_string());
+        rest = &after[close + "</pre>".len()..];
+    }
+    texts
+}
+
+/// The sample programs in the pages of the guide, by the names of their files.
+fn sample_programs(guide: &Path) -> Vec<(&'static str, String)> {
+    let mut pages: Vec<PathBuf> = fs::read_dir(guide).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("pco") && p.extension().is_some_and(|e| e == "htm")).collect();
+    pages.sort();
+    let mut found = Vec::new();
+    for page in pages {
+        for text in pre_texts(&page) {
+            let Some(at) = text.find("PROGRAM-ID.") else { continue };
+            let id: String = text[at + "PROGRAM-ID.".len()..].trim_start().chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
+            if let Some((_, name)) = SAMPLE_PROGRAMS.iter().find(|(i, _)| *i == id) {
+                // The guide sets the first comment lines of Samples 1 and 4 without the six
+                // columns of the sequence area, so that `*` is in column 1 (pco02prc.htm,
+                // pco04dat.htm): they are comments as in the other samples, in column 7.
+                let lines: Vec<String> = text.lines().map(|l| if l.starts_with('*') { format!("      {l}") } else { l.to_string() }).collect();
+                found.push((*name, lines.join("\n") + "\n"));
+            }
+        }
+    }
+    found
+}
+
+/// The statements which make the tables DEPT and EMP with their rows, and the packages of the
+/// samples, as the guide has them; a statement which Oracle refuses, as DROP of what is not there,
+/// is left.
+fn sample_schema(guide: &Path) -> Vec<String> {
+    // What the samples left is removed first: the tables they make, as IMAGE of Sample 4.
+    let mut statements = vec!["BEGIN FOR t IN (SELECT table_name FROM user_tables) LOOP EXECUTE IMMEDIATE 'DROP TABLE \"' || t.table_name || '\" CASCADE CONSTRAINTS PURGE'; END LOOP; END;".to_string()];
+    let concepts = pre_texts(&guide.join("pco02prc.htm"));
+    let tables = concepts.iter().find(|t| t.contains("CREATE TABLE DEPT")).expect("the definitions of DEPT and EMP");
+    statements.extend(tables.split(';').map(str::trim).filter(|s| !s.is_empty()).map(String::from));
+    let rows = concepts.iter().find(|t| t.trim_start().starts_with("DEPTNO")).expect("the rows of DEPT and EMP");
+    let mut counted = Vec::new();
+    for listing in rows.split("\n\n").filter(|l| !l.trim().is_empty()) {
+        let lines: Vec<&str> = listing.lines().collect();
+        // The columns are where the dashes under their names are.
+        let mut extents = Vec::new();
+        let mut start = None;
+        for (i, c) in lines[1].char_indices().chain([(lines[1].len(), ' ')]) {
+            match (c, start) {
+                ('-', None) => start = Some(i),
+                (' ', Some(s)) => {
+                    extents.push((s, i));
+                    start = None;
+                }
+                _ => {}
+            }
+        }
+        let cell = |line: &str, (s, e): (usize, usize), last: bool| line.get(s..if last { line.len() } else { e.min(line.len()) }).unwrap_or("").trim().to_string();
+        let names: Vec<String> = extents.iter().enumerate().map(|(i, x)| cell(lines[0], *x, i + 1 == extents.len())).collect();
+        let table = if names.contains(&"DNAME".to_string()) { "DEPT" } else { "EMP" };
+        let mut count = 0;
+        for line in lines[2..].iter().filter(|l| !l.trim().is_empty()) {
+            let values: Vec<String> = extents
+                .iter()
+                .enumerate()
+                .map(|(i, x)| {
+                    let v = cell(line, *x, i + 1 == extents.len());
+                    if v.is_empty() {
+                        "NULL".to_string()
+                    } else if names[i] == "HIREDATE" {
+                        format!("TO_DATE('{v}', 'DD-MON-RR', 'NLS_DATE_LANGUAGE=AMERICAN')")
+                    } else if v.chars().all(|c| c.is_ascii_digit() || c == '.') {
+                        v
+                    } else {
+                        format!("'{v}'")
+                    }
+                })
+                .collect();
+            statements.push(format!("INSERT INTO {table} ({}) VALUES ({})", names.join(", "), values.join(", ")));
+            count += 1;
+        }
+        counted.push((table, count));
+    }
+    // The rows of the guide: 4 departments and 14 employees.
+    assert_eq!(counted, [("DEPT", 4), ("EMP", 14)], "the rows of DEPT and EMP in the guide");
+    // CALLDEMO.SQL of Sample 9 and SAMPLE11.SQL, each unit ended by a line `/`, as SQL*Plus takes
+    // them; SAMPLE11.SQL begins with CONNECT of SQL*Plus.
+    for text in pre_texts(&guide.join("pco06pls.htm")).iter().filter(|t| t.contains("CREATE OR REPLACE PACKAGE calldemo") || t.contains("CREATE OR REPLACE PACKAGE emp_demo_pkg")) {
+        let mut unit = String::new();
+        for line in text.lines().filter(|l| !l.starts_with("CONNECT ")) {
+            if line.trim() == "/" {
+                statements.push(std::mem::take(&mut unit).trim().to_string());
+            } else {
+                unit.push_str(line);
+                unit.push('\n');
+            }
+        }
+    }
+    statements
+}
+
+/// Makes the tables and packages of the samples again, as user SCOTT, which tools/oracle-db.sh
+/// makes.
+fn make_sample_schema(at: &str, statements: &[String]) {
+    use cobaltite_description::sql::database::Database;
+    let mut db = cobaltite_description::sql::Oracle::new(at.to_string(), None);
+    db.connect("SCOTT", "TIGER", None).unwrap_or_else(|e| panic!("SCOTT/TIGER, which tools/oracle-db.sh makes: {e:?}"));
+    for s in statements {
+        db.execute(s, &mut []).unwrap_or_else(|e| panic!("{s}: {e:?}"));
+    }
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+}
+
+/// The sample programs of the guide, with `run`, each after the tables are made again: each
+/// displays what `tests/oracle-samples/<name>.out` has. Skipped where the guide is not there.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn samples_of_the_guide() {
+    let guide = match guide() {
+        Ok(g) => g,
+        Err(why) => {
+            println!("skipped: {why}");
+            return;
+        }
+    };
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-samples-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let schema = sample_schema(&guide);
+    let programs = sample_programs(&guide);
+    let names: Vec<&str> = SAMPLE_PROGRAMS.iter().map(|(_, n)| *n).filter(|n| Path::new(SAMPLES).join(format!("{n}.out")).exists()).collect();
+    let mut wrong = Vec::new();
+    for name in &names {
+        let Some((_, text)) = programs.iter().find(|(n, _)| n == name) else {
+            wrong.push(format!("{name} is not in the guide at {}", guide.display()));
+            continue;
+        };
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, text).unwrap();
+        make_sample_schema(&at, &schema);
+        let more: Vec<String> = fs::read_to_string(Path::new(SAMPLES).join(format!("{name}.args"))).unwrap_or_default().split_whitespace().map(String::from).collect();
+        // What is typed at the terminal: ACCEPT takes the lines of the standard input.
+        let typed = fs::read(Path::new(SAMPLES).join(format!("{name}.in"))).unwrap_or_default();
+        let accept = if typed.is_empty() { "" } else { "accept = \"standard-input\"\n" };
+        let database = work.join(format!("{name}.toml"));
+        fs::write(&database, format!("format = 1\n{accept}[database]\nkind = \"oracle\"\nconnect = \"{at}\"\n")).unwrap();
+        let mut child = cobaltite()
+            .arg("run")
+            .arg("--input")
+            .arg(&database)
+            .args(["--dialect", "ibm", "--sql", "oracle", "--preprocess"])
+            .args(&more)
+            .arg(&source)
+            .current_dir(&work)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        {
+            use std::io::Write;
+            let mut stdin = child.stdin.take().unwrap();
+            stdin.write_all(&typed).unwrap();
+        }
+        let o = child.wait_with_output().unwrap();
+        let expected = fs::read_to_string(Path::new(SAMPLES).join(format!("{name}.out"))).unwrap();
+        let got = shown(&o);
+        if std::env::var_os("COBALTITE_WRITE_SAMPLES").is_some() {
+            fs::write(Path::new(SAMPLES).join(format!("{name}.out")), String::from_utf8_lossy(&o.stdout).as_ref()).unwrap();
+        }
+        if got != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
+            wrong.push(format!("{name}:\n{got}"));
+        }
+    }
+    println!("{} sample programs of the guide at {}", names.len(), guide.display());
+    assert!(!names.is_empty());
+    assert!(wrong.is_empty(), "{} of {} sample programs differ from what they should do:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }

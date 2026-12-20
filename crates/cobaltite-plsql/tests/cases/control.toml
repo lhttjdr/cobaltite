@@ -1,0 +1,295 @@
+# PL/SQL Control Statements (LR 23, ch. 5; the diagrams of ch. 14: IF Statement, CASE Statement,
+# Basic LOOP Statement, WHILE LOOP Statement, FOR LOOP Statement, EXIT Statement, CONTINUE
+# Statement, GOTO Statement). What no page tells was measured on Oracle AI Database 26ai Free
+# 23.26.4 (2026-12-20). The iteration controls which 21c added to FOR are not done yet.
+
+[[case]]
+name = "IF, ELSIF and ELSE: the first condition which is TRUE; NULL is not TRUE"
+manual = "LR 23, ch. 5, IF THEN ELSIF Statement"
+block = "DECLARE N NUMBER := 2; BEGIN IF N = 1 THEN :1 := 'one'; ELSIF N = 2 THEN :1 := 'two'; ELSIF N > 1 THEN :1 := 'more'; ELSE :1 := 'else'; END IF; IF NULL THEN :2 := 'a'; ELSIF FALSE THEN :2 := 'b'; ELSE :2 := 'c'; END IF; IF N > 5 THEN :3 := 'x'; END IF; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text", value = "kept" }]
+gives = [{ value = "two" }, { value = "c" }, { value = "kept" }]
+
+[[case]]
+name = "a condition which is no BOOLEAN is PLS-00382"
+manual = "LR 23, ch. 5, IF THEN Statement; measured: the error at the condition, the statement ignored at IF"
+block = "BEGIN IF 1 THEN NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 10:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "WHILE with a condition which is no BOOLEAN is PLS-00382"
+manual = "LR 23, ch. 14, WHILE LOOP Statement; measured"
+block = "BEGIN WHILE 1 LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "the simple CASE statement: the selector once, NULL equals nothing"
+manual = "LR 23, ch. 5, Simple CASE Statement; measured: CASE NULL WHEN NULL takes ELSE"
+block = "DECLARE X NUMBER; BEGIN CASE 2 WHEN 1 THEN :1 := 'one'; WHEN 2 THEN :1 := 'two'; ELSE :1 := 'else'; END CASE; CASE X WHEN NULL THEN :2 := 'n'; ELSE :2 := 'e'; END CASE; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "two" }, { value = "e" }]
+
+[[case]]
+name = "the searched CASE statement: the first WHEN which is TRUE"
+manual = "LR 23, ch. 5, Searched CASE Statement"
+block = "DECLARE N NUMBER := 7; BEGIN CASE WHEN N < 5 THEN :1 := 'small'; WHEN N < 10 THEN :1 := 'medium'; WHEN N < 100 THEN :1 := 'large'; END CASE; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "medium" }]
+
+[[case]]
+name = "a CASE statement which takes no WHEN and has no ELSE raises CASE_NOT_FOUND"
+manual = "LR 23, ch. 5, Simple CASE Statement and Searched CASE Statement; Table 12-3, CASE_NOT_FOUND, ORA-06592"
+block = "DECLARE X NUMBER := 3; BEGIN CASE X WHEN 1 THEN NULL; END CASE; END;"
+error = 6592
+message = ["ORA-06592: CASE not found while executing CASE statement", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06592/"]
+
+[[case]]
+name = "a searched CASE statement which takes no WHEN raises CASE_NOT_FOUND"
+manual = "LR 23, ch. 5, Searched CASE Statement"
+block = "BEGIN CASE WHEN 1 = 2 THEN NULL; END CASE; END;"
+error = 6592
+message = ["ORA-06592: CASE not found while executing CASE statement", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06592/"]
+
+[[case]]
+name = "a WHEN of a searched CASE statement which is no BOOLEAN is PLS-00382"
+manual = "LR 23, ch. 14, CASE Statement; measured"
+block = "BEGIN CASE WHEN 1 THEN NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 17:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a WHEN of a simple CASE statement is compared as = does"
+manual = "LR 23, ch. 5, Simple CASE Statement; measured: CASE 1 WHEN 'a' converts 'a' to a NUMBER"
+block = "BEGIN CASE 1 WHEN 'a' THEN NULL; END CASE; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a label after END CASE and END LOOP need not be that of the statement"
+manual = "LR 23, ch. 14, CASE Statement and Basic LOOP Statement (END CASE [label], END LOOP [label]); measured"
+block = "BEGIN CASE 1 WHEN 1 THEN :1 := 'a'; END CASE x; <<a>> LOOP EXIT; END LOOP b; FOR i IN 1..2 LOOP NULL; END LOOP x; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "a" }]
+
+[[case]]
+name = "the basic LOOP with EXIT WHEN; NULL is not TRUE"
+manual = "LR 23, ch. 5, Basic LOOP Statement, EXIT WHEN Statement"
+block = "DECLARE N NUMBER := 0; BEGIN LOOP N := N + 1; EXIT WHEN N > 2 OR NULL; END LOOP; :1 := N; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "3" }]
+
+[[case]]
+name = "WHILE: the condition before each pass; NULL is not TRUE"
+manual = "LR 23, ch. 5, WHILE LOOP Statement"
+block = "DECLARE N NUMBER := 0; BEGIN WHILE N < 3 LOOP N := N + 1; END LOOP; :1 := N; WHILE NULL LOOP :2 := 'w'; END LOOP; :2 := :2 || 'end'; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "3" }, { value = "end" }]
+
+[[case]]
+name = "FOR: from the lower bound to the upper, or back with REVERSE; none when the lower is greater"
+manual = "LR 23, ch. 5, FOR LOOP Statement"
+block = "BEGIN FOR i IN 1..3 LOOP :1 := :1 || i; END LOOP; FOR i IN REVERSE 1..3 LOOP :2 := :2 || i; END LOOP; FOR i IN 3..1 LOOP :3 := 'x'; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "123" }, { value = "321" }, {}]
+
+[[case]]
+name = "FOR: the bounds are rounded and evaluated once"
+manual = "LR 23, ch. 5, FOR LOOP Statement; measured: 1.5..3.5 is 2, 3, 4; changing the variable of a bound in the loop changes nothing"
+block = "DECLARE N NUMBER := 3; BEGIN FOR i IN 1.5..3.5 LOOP :1 := :1 || i || ','; END LOOP; FOR i IN 1..N LOOP N := 10; :2 := i; END LOOP; FOR i IN '1'..2 LOOP :3 := :3 || i; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2,3,4," }, { value = "3" }, { value = "12" }]
+
+[[case]]
+name = "FOR: the index is a PLS_INTEGER, from -2147483648 to 2147483647"
+manual = "LR 23, ch. 5, FOR LOOP Index; measured"
+block = "BEGIN FOR i IN 2147483646..2147483647 LOOP :1 := :1 || i || ','; END LOOP; FOR i IN -2147483648..-2147483647 LOOP :2 := :2 || i || ','; END LOOP; FOR i IN 1..2 LOOP :3 := :3 || (i / 2) || ','; END LOOP; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2147483646,2147483647," }, { value = "-2147483648,-2147483647," }, { value = ".5,1," }]
+
+[[case]]
+name = "FOR: a bound beyond PLS_INTEGER is ORA-01426"
+manual = "Database Error Messages, ORA-01426; measured"
+block = "BEGIN FOR i IN 1..2147483648 LOOP EXIT; END LOOP; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "FOR: a NULL bound is ORA-06502"
+manual = "LR 23, ch. 14, FOR LOOP Statement; measured"
+block = "DECLARE N NUMBER; BEGIN FOR i IN 1..N LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: a bound which is a text and no number is ORA-06502"
+manual = "LR 23, ch. 14, FOR LOOP Statement; measured"
+block = "BEGIN FOR i IN 'a'..2 LOOP NULL; END LOOP; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "FOR: a BOOLEAN bound is PLS-00862"
+manual = "LR 23, ch. 14, FOR LOOP Statement; measured"
+block = "BEGIN FOR i IN 1..TRUE LOOP NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 16:", "PLS-00862: The type of the iterand is not compatible with an iteration control.", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: the index may not be assigned"
+manual = "LR 23, ch. 5, FOR LOOP Index; measured: PLS-00363"
+block = "BEGIN FOR i IN 1..2 LOOP i := 3; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 26:", "PLS-00363: expression 'I' cannot be used as an assignment target", "ORA-06550: line 1, column 26:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "FOR: the index is not seen after the loop, and hides a variable of its name"
+manual = "LR 23, ch. 5, FOR LOOP Index; measured"
+block = "DECLARE i NUMBER := 7; BEGIN FOR i IN 1..2 LOOP NULL; END LOOP; :1 := i; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "7" }]
+
+[[case]]
+name = "FOR: the index after the loop is PLS-00201"
+manual = "LR 23, ch. 5, FOR LOOP Index; measured"
+block = "BEGIN FOR i IN 1..2 LOOP NULL; END LOOP; :1 := i; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 48:", "PLS-00201: identifier 'I' must be declared", "ORA-06550: line 1, column 42:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CONTINUE with a label goes on with the next pass of that loop"
+manual = "LR 23, ch. 5, CONTINUE WHEN Statement; measured"
+block = "BEGIN <<o>> FOR i IN 1..3 LOOP FOR j IN 1..3 LOOP CONTINUE o WHEN j = 2; :1 := :1 || i || j || ','; END LOOP; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "11,21,31," }]
+
+[[case]]
+name = "EXIT with a label of two loops ends the inner one"
+manual = "LR 23, ch. 5, EXIT Statement; measured"
+block = "BEGIN <<l>> LOOP <<l>> LOOP EXIT l; END LOOP; :1 := 'inner'; EXIT; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "inner" }]
+
+[[case]]
+name = "EXIT outside a loop is PLS-00376"
+manual = "LR 23, ch. 14, EXIT Statement; measured"
+block = "BEGIN EXIT; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00376: illegal EXIT/CONTINUE statement; it must appear inside a loop", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "CONTINUE outside a loop is PLS-00376"
+manual = "LR 23, ch. 14, CONTINUE Statement; measured"
+block = "BEGIN CONTINUE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00376: illegal EXIT/CONTINUE statement; it must appear inside a loop", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXIT with the label of a statement which is no loop is PLS-00373"
+manual = "LR 23, ch. 14, EXIT Statement; measured"
+block = "BEGIN <<a>> NULL; LOOP EXIT a; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 24:", "PLS-00373: EXIT/CONTINUE label 'A' must label a LOOP statement", "ORA-06550: line 1, column 24:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXIT with the label of a block in a loop is PLS-00373"
+manual = "LR 23, ch. 14, EXIT Statement; measured"
+block = "BEGIN LOOP <<a>> BEGIN EXIT a; END; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 24:", "PLS-00373: EXIT/CONTINUE label 'A' must label a LOOP statement", "ORA-06550: line 1, column 24:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXIT WHEN a condition which is no BOOLEAN is PLS-00382"
+manual = "LR 23, ch. 14, EXIT Statement; measured"
+block = "BEGIN LOOP EXIT WHEN 1; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 22:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 12:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GOTO forward, backward, out of a loop and out of a block"
+manual = "LR 23, ch. 5, GOTO Statement; measured"
+block = "DECLARE N NUMBER := 0; BEGIN :1 := 'a'; GOTO e; :1 := 'b'; <<e>> <<top>> N := N + 1; IF N < 3 THEN GOTO top; END IF; :2 := N; LOOP GOTO out; END LOOP; <<out>> BEGIN GOTO z; END; :3 := 'skipped'; <<z>> :3 := :3 || 'z'; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "a" }, { value = "3" }, { value = "z" }]
+
+[[case]]
+name = "GOTO to the end of the statements of a loop"
+manual = "LR 23, ch. 5, GOTO Statement; measured"
+block = "BEGIN FOR i IN 1..3 LOOP IF i = 2 THEN GOTO n; END IF; :1 := :1 || i; <<n>> NULL; END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "13" }]
+
+[[case]]
+name = "GOTO into an IF statement is PLS-00375, the statement ignored at THEN"
+manual = "LR 23, ch. 14, GOTO Statement; measured"
+block = "BEGIN GOTO x; IF TRUE THEN <<x>> NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00375: illegal GOTO statement; this GOTO cannot branch to label 'X'", "ORA-06550: line 1, column 23:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GOTO from one branch of IF into another is PLS-00375, ignored at ELSE"
+manual = "LR 23, ch. 14, GOTO Statement; measured"
+block = "BEGIN IF TRUE THEN GOTO y; ELSE <<y>> NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 20:", "PLS-00375: illegal GOTO statement; this GOTO cannot branch to label 'Y'", "ORA-06550: line 1, column 28:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GOTO into an ELSIF branch is PLS-00375, ignored at its THEN"
+manual = "LR 23, ch. 14, GOTO Statement; measured"
+block = "BEGIN GOTO x; IF TRUE THEN NULL; ELSIF FALSE THEN <<x>> NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00375: illegal GOTO statement; this GOTO cannot branch to label 'X'", "ORA-06550: line 1, column 46:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GOTO into a CASE statement is PLS-00375, ignored at THEN or ELSE"
+manual = "LR 23, ch. 14, GOTO Statement; measured"
+block = "BEGIN GOTO x; CASE 1 WHEN 1 THEN NULL; ELSE <<x>> NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00375: illegal GOTO statement; this GOTO cannot branch to label 'X'", "ORA-06550: line 1, column 40:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a label in a loop or a block is not seen from outside: PLS-00201"
+manual = "LR 23, ch. 14, GOTO Statement; measured"
+block = "BEGIN GOTO x; FOR i IN 1..2 LOOP <<x>> NULL; END LOOP; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 12:", "PLS-00201: identifier 'X' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a label of a block is not seen from outside it: PLS-00201"
+manual = "LR 23, ch. 14, GOTO Statement; measured"
+block = "BEGIN GOTO x; BEGIN <<x>> NULL; END; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 12:", "PLS-00201: identifier 'X' must be declared", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GOTO a label which two statements have is PLS-00371"
+manual = "LR 23, ch. 14, GOTO Statement; measured"
+block = "BEGIN <<x>> NULL; <<x>> NULL; GOTO x; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 36:", "PLS-00371: at most one declaration for 'X' is permitted", "ORA-06550: line 1, column 31:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a label must be followed by a statement"
+manual = "LR 23, ch. 14, Block (a label precedes a statement); measured: PLS-00103"
+block = "BEGIN NULL; <<x>> END;"
+error = 6550
+message = [
+  "ORA-06550: line 1, column 19:",
+  "PLS-00103: Encountered the symbol \"END\" when expecting one of the following:",
+  "",
+  "   ( begin case declare exit for goto if loop mod null raise",
+  "   return select update while with <an identifier>",
+  "   <a double-quoted delimited-identifier> <a bind variable> <<",
+  "   continue close current delete fetch lock insert open rollback",
+  "   savepoint set sql execute commit forall merge pipe purge",
+  "   json_object",
+  "Help: https://docs.oracle.com/error-help/db/ora-06550/",
+]
+
+[[case]]
+name = "the iteration controls of 21c are not done yet"
+manual = "LR 23, ch. 14, FOR LOOP Statement (iteration_control, stepped_control, ...)"
+block = "BEGIN FOR i IN 1..9 BY 2 LOOP NULL; END LOOP; END;"
+refused = "the iteration controls of 21c in a FOR loop"

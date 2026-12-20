@@ -64,7 +64,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
 | | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
-| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷ (in part), reserved words of 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ⁸, its 275 [diagrams](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
 | | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](compatibility-notes.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](dialect-versions.md); not found: 10.1.1, 10.2.1 |
@@ -102,6 +102,8 @@ reserved words of its own is a version (`MF:NE4.0`); a level stands for its late
 
 ³ The rest is common knowledge, so there are fewer warnings than there should be.
 
+The transcribed syntax diagrams of each dialect, by part of its manual, with the page, the versions, the specification and what strict mode checks of each: [syntax-diagrams.md](syntax-diagrams.md).
+
 For Micro Focus, the grammar follows the Language References here: for 3.0 to 11.0 every diagram is compared
 with the grammar and transcribed into specs which the test `diagrams_of_micro_focus` checks; before 3.0 it
 stays "in part": their Language References are here in part, and their diagrams are images only, none
@@ -112,11 +114,11 @@ The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS 
 
 The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams).
 
-⁴ ✔ for 3.0 to 11.0 (levels 19 to 24): strict mode goes by each level, which the tests of the diagrams
+⁴ ✔ for 3.0 to 12.0 (levels 19 to 24; 12.0 has the level of 11.0): strict mode goes by each level, which the tests of the diagrams
 check. Each level must take the syntax of the diagrams of its versions and report what came later, by the
 versions of the specifications and the lists of changes. ◐ before 3.0, where Language References are here in
 part and their diagrams are images only, so the levels go by the reserved words, the lists of changes and
-some marks of the grammar, and for 12.0, whose English Language Reference is compared in part. Details:
+some marks of the grammar. Details:
 [compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
@@ -293,8 +295,9 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
-- ◐: PL/SQL runs by its answer only, and some statements are
-  [refused](input.md#statements-of-procobol-which-are-refused).
+- ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
+  [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 23, which does part of the language
+  yet; some statements are [refused](input.md#statements-of-procobol-which-are-refused).
 
 Details: [compatibility-notes.md](compatibility-notes.md#note-17).
 
@@ -3086,7 +3089,13 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
 - Accepted with no effect, as what they ask for is what is done here:
   - `NOCANCELLBR` (1Q): it counts only with `COPYLBR`, and `.lbr` libraries are not read.
   - `NODETECT-LOCK` (2N): the record locks of other programs are not seen here.
-  - `NOCONVSPACE` (26): double-byte spaces in the source stay as they are. `CONVSPACE`, the default, should turn them into single-byte spaces with `NODBSPACE`; that is not done yet (todo.md).
+- Done as the pages tell, when the source is read:
+  - `CONVSPACE` (26), the default, with `NODBSPACE`: each double-byte space of the source becomes two single-byte spaces, in literals as elsewhere.
+    - Two, as with `NODBSPACE` the double-byte space "was two ASCII space characters (x"2020")" (2J). This keeps the bytes and the columns of the line.
+    - With `DBSPACE`, the default above `MF"7"`, it does nothing, as its page says ("only has an effect when the DBSPACE Compiler directive is off").
+    - `$SET DBSPACE` and `NODBSPACE` count from their line on; `DBCS"2"`, `SAA`, `VSC2"2"` and `"3"`, `COBOL370` and `MF` above 7 set `DBSPACE` (2I, 2J).
+    - The same page in all versions: HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0, cyadir of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (test `double_byte_spaces_of_the_source`).
+  - `NOCONVSPACE` (26): double-byte spaces stay as they are.
 - Refused, with the reason from the page:
   - `NOCANCEL` (CF): reserved for the use of Micro Focus.
   - `NOCSI`, `NOFASTSORT` and `NOFCD3` (2A, 32, 8P): reserved for the COBOL system.
@@ -4719,7 +4728,7 @@ For Micro Focus these are also:
 | Other intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 | Items after a table with `OCCURS DEPENDING ON`, and tables with one in them | ✘ |
-| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the SQLDA of Db2 and of Oracle Method 4, the descriptors of ANSI dynamic SQL, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers. Not yet: `[database]` through JDBC, LOBs, NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
+| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the SQLDA of Db2 and of Oracle Method 4, the descriptors of ANSI dynamic SQL, the statements of LOBs and BFILEs, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers. Not yet: `[database]` through JDBC, NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
 
 ²⁸ Pointers in Java:
 

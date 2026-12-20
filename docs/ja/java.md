@@ -40,7 +40,7 @@
 - 入力の記述は、環境変数 `COBALTITE_INPUT` が示すファイル（コンパイルされたプログラムと同じ）、またはシステム・プロパティ `cobaltite.input` が示すファイルです。それがないと、`EXEC SQL` を含むプログラムは開始前に終わります。`run` と同じです。
 - 各文は IR から作る `CobolSql.Statement` 定数です。実行すると、生成されたコードが各ホスト変数の `Cobol.Area` を `CobolSql` に渡し、`CobolSql` がプログラムと同じようにそのバイトを読み書きします。
 - 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
-- Java ではまだのもの：LOB の文、NLS と national 項目、PL/SQL のブロックが設定するホスト表、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および JDBC による `[database]`（[todo.md](../todo.md#to-do)）。
+- Java ではまだのもの：NLS と national 項目、PL/SQL のブロックが設定するホスト表、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および JDBC による `[database]`（[todo.md](../todo.md#to-do)）。
 
 ### 数値と算術
 

@@ -1,0 +1,13 @@
+id: GUID-9DC35258-8915-49FF-A749-703A1350E671
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, cast-expression, as the JVM COBOL reference of Visual COBOL 12.0 draws it (HUcnAvhCszBiGmhjd64oMg)
+versions: 12.0
+place: procedure
+template: SET ID9 TO {}
+note: the JVM COBOL reference of 12.0 draws IF in brackets after AS: a failing cast gives null (the text of the page). AS is underlined.
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+known: ID1 AS IF TS1 | MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
+known: ID1 AS IF TS1 | MF:20 flagged | the same
+known: ID1 AS IF TS1 | MF:21 flagged | the same
+known: ID1 AS IF TS1 | MF:22 flagged | the same
+---
+primary-expression AS [ IF ] type-specifier

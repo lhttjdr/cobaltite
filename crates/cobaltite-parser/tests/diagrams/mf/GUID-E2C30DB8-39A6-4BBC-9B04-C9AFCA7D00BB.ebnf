@@ -1,6 +1,7 @@
 id: GUID-E2C30DB8-39A6-4BBC-9B04-C9AFCA7D00BB
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, Parenthesized-expression
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (parenthesizedexpressionmanaged_guid-e2c30db8-3_uyr1742957217, page HUcnAvhCszBiGmhjd64oMg) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}

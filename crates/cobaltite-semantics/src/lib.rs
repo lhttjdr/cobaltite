@@ -57,7 +57,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{Sign, SqlPseudo, Usage};
 pub use uses::{correspond, Access, Use};
-pub use syntax::{is_copied, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
+pub use syntax::{high_low_names, is_copied, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {

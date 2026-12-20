@@ -20,32 +20,13 @@ pub mod datetime;
 pub mod lexer;
 pub mod number;
 pub mod parser;
-pub mod reserved;
 mod run;
 pub mod value;
 
 pub use number::Number;
-pub use run::{run, Options};
-
-/// A value of a host variable for a statement, or which a block of PL/SQL gives back.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Bind {
-    /// As a text, `None` for NULL.
-    pub value: Option<String>,
-    /// It is of a numeric host variable, and so a NUMBER for the database.
-    pub number: bool,
-}
-
-/// Why a statement failed.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Failed {
-    /// ORA-n: the number, and the message, with ORA-n in front.
-    Database { code: i32, message: String },
-    /// What is not supported, which is refused.
-    Refused(String),
-}
-
-pub type Answered<T> = Result<T, Failed>;
+pub use run::{run, Options, Session};
+// Shared with the grammars and the database, which do not depend on the interpreter.
+pub use cobaltite_plsql_base::{reserved, Answered, Bind, Failed};
 
 /// What executes the statements of SQL of a block: the database of the program. Nothing yet,
 /// as the units with SQL come later; [`NoSql`] is that of a run without a database.

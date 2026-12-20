@@ -2458,6 +2458,48 @@ fn tab_stops() {
     assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", star), config(), None)), "A\n");
 }
 
+/// CONVSPACE (HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0; cyadir of Object COBOL 4.1, Server Express 2.0
+/// and 4.0 SP2, all the same): it "converts double-byte space characters in COBOL source files to
+/// single-byte spaces on input", is the default, and "only has an effect when the DBSPACE Compiler
+/// directive is off". Each becomes two, the double-byte space of NODBSPACE, "two ASCII space characters
+/// (x"2020")" (HRCDRHCDIR2J; cyadir of Server Express 2.0). On input: in a literal as anywhere else.
+/// DBSPACE is the default above MF"7", and can be anywhere (HRCDRHCDIR2J).
+#[test]
+fn double_byte_spaces_of_the_source() {
+    let config = |dialect: &str| ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name(dialect), ..Default::default() };
+    let source = |sets: &[&str], line: &str| {
+        let sets: String = sets.iter().map(|s| format!("      $SET {s}\n")).collect();
+        format!("{sets}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n{line}\n           STOP RUN.\n")
+    };
+    let literal = "           DISPLAY \"A\u{3000}B\"";
+    let run = |dialect: &str, sets: &[&str]| shown(lowered_with(&source(sets, literal), config(dialect), None));
+    // DBSPACE, the default: CONVSPACE does nothing.
+    assert_eq!(run("MF", &[]), "A\u{3000}B\n");
+    assert_eq!(run("MF", &["DBSPACE"]), "A\u{3000}B\n");
+    // NODBSPACE: two single-byte spaces, unless NOCONVSPACE.
+    assert_eq!(run("MF", &["NODBSPACE"]), "A  B\n");
+    assert_eq!(run("MF", &["NODBSPACE CONVSPACE"]), "A  B\n");
+    assert_eq!(run("MF", &["NODBSPACE NOCONVSPACE"]), "A\u{3000}B\n");
+    // Up to MF"7" NODBSPACE is the default; MF"8" and the directives which set DBSPACE turn it on.
+    assert_eq!(run("MF:7", &[]), "A  B\n");
+    assert_eq!(run("MF:7", &["NOCONVSPACE"]), "A\u{3000}B\n");
+    assert_eq!(run("MF:8", &[]), "A\u{3000}B\n");
+    assert_eq!(run("MF:7", &["DBSPACE"]), "A\u{3000}B\n");
+    assert_eq!(run("MF", &["NODBSPACE", "DBSPACE"]), "A\u{3000}B\n");
+    // Outside a literal too: the line is read with two single-byte spaces in place of each.
+    let parser = CobolParser::new(config("MF")).unwrap();
+    let outside = "\u{3000}\u{3000}\u{3000}\u{3000}\u{3000}DISPLAY\u{3000}\"A\"";
+    let has_wide = |sets: &[&str]| {
+        let r = parser.parse_string(&source(sets, outside));
+        assert!(r.valid, "{:?}", r.errors);
+        r.tree.unwrap().tokens().iter().any(|t| t.text().contains('\u{3000}'))
+    };
+    assert!(!has_wide(&["NODBSPACE"]));
+    assert!(has_wide(&["NODBSPACE NOCONVSPACE"]));
+    assert!(has_wide(&[]));
+    assert_eq!(shown(lowered_with(&source(&["NODBSPACE"], outside), config("MF"), None)), "A\n");
+}
+
 /// SEQUENTIAL"ADVANCING" (HRCDRHCDIR5X): a sequential file is a line advancing file (LINE ADVANCING FILE in
 /// HRLHLHPDF209), as fhorgs of Net Express 3.1 has it: a carriage return when it is opened, each record without its
 /// spaces at the end and with a carriage return after it, line feeds or a form feed before or after, by default AFTER
@@ -2722,6 +2764,42 @@ fn qualification_with_colons() {
     // The interpreter has no rules to run Fujitsu programs, so the analysis is what tells it.
     let errors: Vec<String> = model.programs[0].issues.iter().map(|i| i.text.clone()).collect();
     assert!(errors.iter().any(|e| e.contains("an in-line method invocation (12.3.4.2, p. 572")), "{errors:?}");
+}
+
+/// [MF] Format 5 of qualification with subscripts, each name with its own, given from the highest
+/// name down (General Rules for Format 5 of Qualification, MINrWe_o30Xc_kMAiR6GUg of the English
+/// pages of Visual COBOL 10.0, with `x0(2)::x1(2)`; of Uniqueness of Reference, rdKjEpNx2UUJISRjn3bDAA
+/// of 12.0, with `table1::grp1::x1(2)`, `table2::grp1(2)::grp2(2)::x1` and `table2::grp1::grp2::x2(2,2)`,
+/// taken here). The parser reads these words as the access of members of managed COBOL, and the
+/// analysis resolves them. They came with 10.0, level 23, as format 5 of 9.0 (GUID-CC7AE3C9) has no
+/// subscripts; a subscript needs an OCCURS on its name or above it; FLAG reports them for every
+/// dialect but MF, as the page boxes format 5 ROCKET only.
+#[test]
+fn qualification_with_colons_and_subscripts() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 TABLE1.\n 03 GRP1 OCCURS 2.\n  05 X1 PIC X.\n\
+        01 TABLE2.\n 03 GRP1 OCCURS 3.\n  05 GRP2 OCCURS 3.\n   07 X1 PIC X(3).\n   07 X2 PIC X(3).\n\
+        01 I PIC 9 VALUE 1.\n\
+        PROCEDURE DIVISION.\n    MOVE '1' TO TABLE1::GRP1::X1(2)\n    MOVE '456' TO TABLE2::GRP1(2)::GRP2(2)::X1\n\
+        MOVE '789' TO TABLE2::GRP1::GRP2::X2(2, 2)\n    MOVE 'ABC' TO TABLE2::GRP1(I + 2)::GRP2(I)::X2\n\
+        DISPLAY X1 OF TABLE1(2) X1 OF TABLE2(2, 2) X2 OF TABLE2(2 2)\n    X2 OF TABLE2(3, 1)\n\
+        DISPLAY TABLE2::GRP1(3)::X2(1) TABLE1::GRP1(2)::X1\n    STOP RUN.\n";
+    assert_eq!(shown(lowered_source(source)), "1456789ABC\nABC1\n");
+    // TABLE1 has no OCCURS, nor is it in an item which has one.
+    let wrong = source.replace("MOVE '1' TO TABLE1::GRP1::X1(2)", "MOVE '1' TO TABLE1(1)::GRP1::X1");
+    let errors = lowered_source(&wrong).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("TABLE1 has 1 subscripts up to it, but 0 OCCURS") && e.contains("MINrWe_o30Xc_kMAiR6GUg")), "{errors:?}");
+    let fixed: String = source.lines().map(|l| format!("       {}\n", l.trim_start())).collect();
+    assert_eq!(shown(lowered_at(&fixed, "MF:23")), "1456789ABC\nABC1\n");
+    let errors = lowered_at(&fixed, "MF:22").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("came with 10.0, level 23") && e.contains("GUID-CC7AE3C9")), "{errors:?}");
+    let flagged = |flag: &str| lowered_at(&format!("      $SET FLAG\"{flag}\" FLAGAS\"S\"\n{fixed}"), "MF");
+    let errors = flagged("ISO2002").unwrap_err();
+    assert!(
+        errors.iter().any(|e| e.contains("FLAG\"ISO2002\" and FLAGAS\"S\" does not take this qualification with :: and subscripts") && e.contains("rdKjEpNx2UUJISRjn3bDAA")),
+        "{errors:?}"
+    );
+    assert_eq!(shown(flagged("MF")), "1456789ABC\nABC1\n");
 }
 
 /// A program which runs is native code: of what Micro Focus defines from 9.0 on for conditional

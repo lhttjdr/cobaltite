@@ -1,6 +1,7 @@
 id: GUID-DE841EF9-6C34-47E5-80B3-51F8D19A278F
 page: GUID-3148BD21-D07E-4C06-AE05-CE0C00CEF7FF インデクサー, indexer-header
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (indexer-idheadermanaged_guid-de841ef9-6c34-47e_scc1742957242, page hpb6irkJFZ4S1uqBlYGNUQ) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

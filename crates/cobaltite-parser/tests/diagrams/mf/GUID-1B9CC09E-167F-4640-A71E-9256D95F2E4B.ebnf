@@ -1,6 +1,7 @@
 id: GUID-1B9CC09E-167F-4640-A71E-9256D95F2E4B
 page: GUID-323EADF9-1D67-4125-8849-233B2DFC2367 INSPECT 文 (JVM COBOL), TALLYING
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (inspect-format1-mgd_guid-1b9cc09e-167f-4640-a7_lpd1742957213, page hTxCtQQlomN4crto8fXp6Q) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

@@ -1,6 +1,7 @@
 id: HRLHLHPDFC46IMG
 page: HRLHLHPDFC0D WAIT 文, format 1 (thread)
-versions: 3.0-11.0
+versions: 2.1-11.0
+# 2.1 to 2.3: lrpdfc46.gif, drawn again in Japanese with the same syntax (the same bytes in all five); it writes identifier-1 alone after RETURNING INTO, of which pointer-1 is one
 place: procedure
 template: {}.
 also: working-storage | 01 TP1 USAGE THREAD-POINTER.

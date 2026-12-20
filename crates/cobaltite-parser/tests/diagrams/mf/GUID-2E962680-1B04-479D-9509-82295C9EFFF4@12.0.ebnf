@@ -1,0 +1,14 @@
+id: GUID-2E962680-1B04-479D-9509-82295C9EFFF4
+page: HRLHLHPDF101 翻訳群, the compilation group, as the English pages of Visual COBOL 11.0 and 12.0 draw it (_cdi6HjLoEw9PYM6Cg2uvA)
+versions: 11.0 12.0
+place: source
+template: {}
+note: 12.0 (and the English pages of 11.0) has no outer brackets, so one unit at least, and no box of ISO2002 and MF around them; program-definition is boxed ROCKET ISO2002 as the others. The line of icons before the image is ANS85, for the text about compilation units.
+known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"ANS85" flagged | a program definition is of the standard (HRLHLHPDZ113IMG boxes only its parts); the box of ROCKET and ISO2002 which 12.0 draws around program-definition in the compilation group is taken as that of the other units
+known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"COBOL370" flagged | the same
+known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"OS390" flagged | the same
+known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"ENTCOBOL" flagged | the same
+---
+{ <MF: call-prototype>
+| <MF ISO2002: { function-prototype | program-prototype | program-definition | function-definition | class-definition | interface-definition }>
+| <NET JVM: { delegate-definition | enum-definition | operator-definition | valuetype-definition }> } ...

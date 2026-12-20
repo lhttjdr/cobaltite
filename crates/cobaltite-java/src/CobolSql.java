@@ -633,6 +633,8 @@ final class CobolSql {
         SqlNumber array;
         AnsiSet set;
         AnsiGet get;
+        /** Of Lob. */
+        LobStatement lob;
 
         boolean is(String k) {
             return kind.equals(k);
@@ -670,6 +672,20 @@ final class CobolSql {
         Place indicatorName;
         Place indicatorNameMax;
         Place indicatorNameLen;
+    }
+
+    /** One host variable of `LobStatement`, with its `LobRole`. */
+    record LobHost(String role, Host host) {
+    }
+
+    /** `LobStatement`: the verb (with `write` of Open, `append` and `piece` of Write), its host variables, and the attributes of DESCRIBE. */
+    static final class LobStatement {
+        String verb;
+        boolean write;
+        boolean append;
+        String piece;
+        final List<LobHost> hosts = new ArrayList<>();
+        final List<String> attributes = new ArrayList<>();
     }
 
     /** `AnsiDescriptor`: a descriptor of ANSI dynamic SQL of Pro*COBOL, by its scope and its name. */
@@ -1094,6 +1110,26 @@ final class CobolSql {
             return a;
         }
 
+        LobStatement lobStatement(Map<String, Object> m) {
+            LobStatement l = new LobStatement();
+            Object verb = m.get("verb");
+            l.verb = variant(verb);
+            if (content(verb) != null) {
+                Map<String, Object> v = object(content(verb));
+                l.write = v.get("write") != null && bool(v.get("write"));
+                l.append = v.get("append") != null && bool(v.get("append"));
+                l.piece = (String) v.get("piece");
+            }
+            for (Object h : list(m.get("hosts"))) {
+                List<Object> t = list(h);
+                l.hosts.add(new LobHost((String) t.get(0), host(t.get(1))));
+            }
+            for (Object x : list(m.get("attributes"))) {
+                l.attributes.add((String) x);
+            }
+            return l;
+        }
+
         Descriptor descriptor(Object o) {
             Map<String, Object> m = object(o);
             Descriptor d = new Descriptor();
@@ -1151,6 +1187,7 @@ final class CobolSql {
                         a.array = number(m.get("array"));
                     }
                     case "DeallocateDescriptor" -> a.descriptor = ansiDescriptor(m.get("name"));
+                    case "Lob" -> a.lob = lobStatement(m);
                     case "SetDescriptor" -> {
                         a.descriptor = ansiDescriptor(m.get("name"));
                         a.set = ansiSet(m.get("set"));
@@ -2731,6 +2768,10 @@ final class CobolSql {
         boolean isOpen;
         boolean buffering;
         boolean unflushed;
+        /** A READ by polling goes on from this offset. */
+        Long reading;
+        /** A WRITE by polling: where the next piece goes, what was written and what was wanted. */
+        long[] writing;
 
         Locator(String kind, Integer lob) {
             this.kind = kind;
@@ -6658,9 +6699,702 @@ final class CobolSql {
             }
         }
 
-        /** `Executing::lob_statement`: the statements of LOBs, not in Java yet. */
+        // -- the statements of LOBs (sql/lob.rs) ---------------------------------------------------------------
+
+        /** The most LOBs which may be open at once (13-14). */
+        static final int OPEN_LOBS = 32;
+        /** The most BFILEs: the default of SESSION_MAX_OPEN_FILES. */
+        static final int OPEN_FILES = 10;
+        /** The longest alias of a DIRECTORY and FILENAME (13-13). */
+        static final int ALIAS = 30;
+        static final int FILENAME = 255;
+        /** Amounts and offsets are from 0 to 4 gigabytes (13-7). */
+        static final long MOST = 4L * 1024 * 1024 * 1024;
+
+        /** `filler`: what fills a gap in a LOB, and what ERASE writes: zero bytes or spaces (13-10, 13-12). */
+        static int filler(String kind) {
+            return kind.equals("Blob") ? 0 : ' ';
+        }
+
+        /** `write_at`: writes `units` at the offset `at` (from 1), with fillers before them if it is after the end. */
+        static void writeAt(List<Integer> data, long at, List<Integer> units, int fill) {
+            int start = (int) (at - 1);
+            while (data.size() < start + units.size()) {
+                data.add(fill);
+            }
+            for (int i = 0; i < units.size(); i++) {
+                data.set(start + i, units.get(i));
+            }
+        }
+
+        static Host role(LobStatement l, String role) {
+            for (LobHost h : l.hosts) {
+                if (h.role().equals(role)) {
+                    return h.host();
+                }
+            }
+            return null;
+        }
+
+        /** `Executing::lob_number`: an amount, an offset or a length: from 0 to 4 gigabytes (13-7). */
+        long lobNumber(Sql s, Host h) {
+            BigInteger n = CobolDescription.toInteger(number(h.value.item));
+            if (n == null || n.signum() < 0 || n.compareTo(BigInteger.valueOf(MOST)) > 0) {
+                throw lobError(s, h.name + " is not from 0 to 4 gigabytes", "13-7");
+            }
+            return n.longValue();
+        }
+
+        /** `Executing::offset`: an offset, 1 if it is not given (13-8). */
+        long offset(Sql s, Host h) {
+            if (h == null) {
+                return 1;
+            }
+            long n = lobNumber(s, h);
+            if (n == 0) {
+                throw lobError(s, "the offset " + h.name + " is 0, and the first position is 1", "13-10, 13-15");
+            }
+            return n;
+        }
+
+        void putNumber(Host h, long n) {
+            setPlace(h.value.item, whole(n));
+        }
+
+        /** `Executing::locator`: the handle of a locator, which must be allocated. */
+        long locator(Sql s, Host h) {
+            return allocatedHandle(s, h, h.handle);
+        }
+
+        /** `Executing::internal`: the LOB of a locator of an internal LOB, which must be initialized and valid. */
+        int internal(Sql s, Host h, String what) {
+            long handle = locator(s, h);
+            if (h.handle.equals("Bfile")) {
+                throw lobError(s, h.name + " is a BFILE, which " + what + " is not for", "13-8 to 13-17");
+            }
+            Integer i = session.locators.get(handle).lob;
+            if (i == null) {
+                throw lobError(s, "the LOB of " + h.name + " is not initialized", "13-10, 13-15");
+            }
+            Lob lob = session.lobs.get(i);
+            if (lob.freed) {
+                throw lobError(s, "the temporary LOB of " + h.name + " was freed", "13-13");
+            }
+            if (lob.origin.equals("Table") && session.transactions.getOrDefault(lob.database, 0L) != lob.ended) {
+                throw wrong("not supported: " + shortly(s.text) + ", as the LOB of " + h.name + " is of a table, and the transaction in which it was got ended: the manual says that its locator is then not for it, but not what happens (Pro*COBOL Programmer's Guide 10.2, 13-3)");
+            }
+            return i;
+        }
+
+        /** `Executing::changed`: the same, for a statement which changes the LOB (13-5, 13-14). */
+        int changed(Sql s, Host h, String what) {
+            int i = internal(s, h, what);
+            Lob lob = session.lobs.get(i);
+            if (lob.origin.equals("Allocated")) {
+                throw wrong("not supported: " + shortly(s.text) + ", as the LOB of " + h.name + " is the empty one which ALLOCATE gave, which is of no table: the manual does not say whether it can be changed (Pro*COBOL Programmer's Guide 10.2, 13-5)");
+            }
+            if (lob.origin.equals("Table") && !lob.locked) {
+                throw wrong("not supported: " + shortly(s.text) + ", as the row of the LOB of " + h.name + " is not locked, which the statement which got it does by FOR UPDATE: the manual says that it must be, but not what happens else (Pro*COBOL Programmer's Guide 10.2, 13-5)");
+            }
+            if (Boolean.FALSE.equals(lob.open)) {
+                throw lobError(s, "the LOB of " + h.name + " is open READ ONLY", "13-15");
+            }
+            return i;
+        }
+
+        /** `Executing::not_buffered`: only ASSIGN, READ and WRITE work with a locator for which buffering is enabled (13-7). */
+        void notBuffered(Sql s, Host h, long handle) {
+            Integer lob = session.locators.get(handle).lob;
+            boolean other = lob != null && session.locators.values().stream().anyMatch(l -> l.buffering && java.util.Objects.equals(l.lob, lob));
+            if (session.locators.get(handle).buffering || other) {
+                throw lobError(s, "buffering is enabled for " + h.name + " or for its LOB", "13-7");
+            }
+        }
+
+        /** `Executing::file`: the file of an initialized BFILE, and the BFILE of the description if it is there. */
+        CobolDescription.Bfile file(Sql s, Host h, long handle, String[] names) {
+            String[] f = session.locators.get(handle).file;
+            if (f == null) {
+                throw lobError(s, "the BFILE of " + h.name + " is not initialized", "13-14, 13-15");
+            }
+            names[0] = f[0];
+            names[1] = f[1];
+            for (CobolDescription.Bfile b : description.bfiles) {
+                if (b.directory().equals(f[0]) && b.filename().equals(f[1])) {
+                    return b;
+                }
+            }
+            return null;
+        }
+
+        /** `Executing::buffer_room`: the length of the buffer of READ and WRITE in bytes (13-16). */
+        int bufferRoom(Sql s, LobStatement l, Host buffer) {
+            int room;
+            if (!buffer.value.isItem()) {
+                room = m.bytes(buffer.value.text).length;
+            } else {
+                int size = m.bytes(buffer.value.item).length;
+                Integer k = buffer.external == null ? null : buffer.external.kind.varying();
+                room = size - Math.min(k == null ? 0 : k, size);
+            }
+            Host h = role(l, "Length");
+            if (h == null) {
+                return room;
+            }
+            long n = lobNumber(s, h);
+            if (n > room) {
+                throw wrong("not supported: " + shortly(s.text) + ", as WITH LENGTH " + h.name + " is " + n + ", but " + buffer.name + " has " + room + " bytes");
+            }
+            return (int) n;
+        }
+
+        /** `Executing::buffer_data`: the data in the buffer of WRITE. */
+        List<Integer> bufferData(Sql s, LobStatement l, Host buffer, String kind) {
+            boolean given = role(l, "Length") != null;
+            int room = bufferRoom(s, l, buffer);
+            byte[] bytes;
+            if (!buffer.value.isItem()) {
+                bytes = given ? Arrays.copyOf(m.bytes(buffer.value.text), room) : hostText(buffer.value).getBytes(StandardCharsets.UTF_8);
+            } else if (buffer.external != null) {
+                Integer v = buffer.external.kind.varying();
+                int k = v == null ? 0 : v;
+                bytes = given || k == 0 ? Arrays.copyOfRange(m.bytes(buffer.value.item), k, k + room) : externalData(buffer, buffer.external).first;
+            } else {
+                bytes = Arrays.copyOf(m.bytes(buffer.value.item), room);
+            }
+            List<Integer> out = new ArrayList<>();
+            if (kind.equals("Blob")) {
+                for (byte b : bytes) {
+                    out.add(b & 0xFF);
+                }
+                return out;
+            }
+            // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
+            chars(bytes, buffer.name).codePoints().forEach(out::add);
+            return out;
+        }
+
+        /** `Executing::put_buffer`: puts what READ read into the buffer. */
+        void putBuffer(Host buffer, byte[] data, boolean isText) {
+            int n = data.length;
+            if (!buffer.value.isItem()) {
+                byte[] bytes = m.rawBytes(buffer.value.text);
+                System.arraycopy(data, 0, bytes, 0, n);
+                m.write(buffer.value.text, bytes);
+                setPlace(buffer.value.length, whole(n));
+                return;
+            }
+            Place p = buffer.value.item;
+            Integer v = buffer.external == null ? null : buffer.external.kind.varying();
+            int k = v == null ? 0 : v;
+            byte[] bytes = m.rawBytes(p);
+            if (k > 0) {
+                writePrefix(n, bytes, k);
+            }
+            System.arraycopy(data, 0, bytes, k, n);
+            if (isText && k == 0) {
+                Arrays.fill(bytes, k + n, bytes.length, (byte) ' ');
+            }
+            m.write(p, bytes);
+        }
+
+        /** `Executing::lob_statement`: the statements of LOBs (13-8 to 13-19). */
         Result2 lobStatement(Sql s) {
-            throw notYet("the statements of LOBs of Pro*COBOL (sql/lob.rs): " + shortly(s.text));
+            LobStatement l = s.action.lob;
+            Result2 result = new Result2();
+            Host source = role(l, "Source");
+            Host target = role(l, "Target");
+            // Locators of different databases cannot be mixed (13-7).
+            List<String> databases = new ArrayList<>();
+            for (Host h : new Host[] {source, target}) {
+                if (h == null) {
+                    continue;
+                }
+                long handle;
+                try {
+                    handle = handleOf(h);
+                } catch (Wrong e) {
+                    continue;
+                }
+                Locator x = session.locators.get(handle);
+                if (x == null || x.lob == null) {
+                    continue;
+                }
+                Lob lob = session.lobs.get(x.lob);
+                if (lob.origin.equals("Table")) {
+                    databases.add(lob.database);
+                }
+            }
+            for (int i = 1; i < databases.size(); i++) {
+                if (!java.util.Objects.equals(databases.get(i - 1), databases.get(i))) {
+                    throw lobError(s, "its locators are of different databases", "13-7");
+                }
+            }
+            // Only ASSIGN, READ and WRITE work with buffering, and those for buffering.
+            boolean withBuffering = switch (l.verb) {
+                case "Assign", "Read", "Write", "EnableBuffering", "DisableBuffering", "FlushBuffer" -> true;
+                default -> false;
+            };
+            if (!withBuffering && !l.verb.equals("Describe")) {
+                for (Host h : new Host[] {source, target}) {
+                    if (h != null) {
+                        notBuffered(s, h, locator(s, h));
+                    }
+                }
+            }
+            switch (l.verb) {
+                case "Append" -> {
+                    sameKind(s, source, target, "13-8");
+                    int from = internal(s, source, "APPEND");
+                    int to = changed(s, target, "APPEND");
+                    session.lobs.get(to).units.addAll(new ArrayList<>(session.lobs.get(from).units));
+                }
+                case "Assign" -> {
+                    sameKind(s, source, target, "13-9");
+                    long from = locator(s, source);
+                    long to = locator(s, target);
+                    String kind = target.handle;
+                    if (session.locators.get(from).unflushed) {
+                        throw lobError(s, source.name + " was written through the LOB Buffering Subsystem and not flushed", "13-7, 13-9");
+                    }
+                    if (!kind.equals("Bfile")) {
+                        internal(s, source, "ASSIGN");
+                    }
+                    // Both refer to the same LOB, or file; a BFILE is open only by the locator which opened it (13-9, 13-14).
+                    Locator x = new Locator(kind, session.locators.get(from).lob);
+                    x.file = session.locators.get(from).file;
+                    x.buffering = session.locators.get(to).buffering;
+                    session.locators.put(to, x);
+                }
+                case "Close" -> {
+                    long handle = locator(s, source);
+                    if (source.handle.equals("Bfile")) {
+                        CobolDescription.Bfile found = file(s, source, handle, new String[2]);
+                        // No error if the BFILE exists but is not open (13-9).
+                        if (!session.locators.get(handle).isOpen && found == null) {
+                            throw lobError(s, "the BFILE of " + source.name + " is not open, and is not in `bfiles` of the description of the input", "13-9");
+                        }
+                        session.locators.get(handle).isOpen = false;
+                    } else {
+                        int i = internal(s, source, "CLOSE");
+                        if (session.lobs.get(i).open == null) {
+                            throw lobError(s, "the LOB of " + source.name + " is not open", "13-9");
+                        }
+                        session.lobs.get(i).open = null;
+                    }
+                }
+                case "Copy" -> {
+                    sameKind(s, source, target, "13-10");
+                    long amount = lobNumber(s, role(l, "Amount"));
+                    long fromAt = offset(s, role(l, "SourceAt"));
+                    long toAt = offset(s, role(l, "TargetAt"));
+                    int from = internal(s, source, "COPY");
+                    long toHandle = locator(s, target);
+                    int to = changed(s, target, "COPY");
+                    // It stops at the end of the source without an error (13-10).
+                    List<Integer> all = session.lobs.get(from).units;
+                    int start = (int) Math.min(fromAt - 1, all.size());
+                    int end = (int) Math.min(start + amount, all.size());
+                    List<Integer> units = new ArrayList<>(all.subList(start, end));
+                    writeAt(session.lobs.get(to).units, toAt, units, filler(session.locators.get(toHandle).kind));
+                }
+                case "CreateTemporary" -> {
+                    long handle = locator(s, source);
+                    String kind = source.handle;
+                    if (kind.equals("Bfile")) {
+                        throw lobError(s, source.name + " is a BFILE, and a temporary LOB is a BLOB, CLOB or NCLOB", "13-10");
+                    }
+                    Lob lob = new Lob();
+                    lob.units = new ArrayList<>();
+                    lob.origin = "Temporary";
+                    session.lobs.add(lob);
+                    boolean buffering = session.locators.get(handle).buffering;
+                    Locator x = new Locator(kind, session.lobs.size() - 1);
+                    x.buffering = buffering;
+                    session.locators.put(handle, x);
+                }
+                case "Describe" -> result = lobDescribe(s, l);
+                case "DisableBuffering", "EnableBuffering" -> {
+                    boolean enable = l.verb.equals("EnableBuffering");
+                    internal(s, source, enable ? "ENABLE BUFFERING" : "DISABLE BUFFERING");
+                    Locator x = session.locators.get(locator(s, source));
+                    if (!enable && x.unflushed) {
+                        throw wrong("not supported: " + shortly(s.text) + ", as what was written through the buffers of " + source.name + " is not flushed, which DISABLE BUFFERING does not do: the manual does not say what becomes of it (Pro*COBOL Programmer's Guide 10.2, 13-11)");
+                    }
+                    x.buffering = enable;
+                }
+                case "Erase" -> {
+                    Host amountHost = role(l, "Amount");
+                    long amount = lobNumber(s, amountHost);
+                    long at = offset(s, role(l, "SourceAt"));
+                    int i = changed(s, source, "ERASE");
+                    int fill = filler(session.locators.get(locator(s, source)).kind);
+                    List<Integer> units = session.lobs.get(i).units;
+                    int start = (int) Math.min(at - 1, units.size());
+                    int end = (int) Math.min(start + amount, units.size());
+                    for (int k = start; k < end; k++) {
+                        units.set(k, fill);
+                    }
+                    putNumber(amountHost, end - start);
+                }
+                case "FileCloseAll" -> {
+                    for (Locator x : session.locators.values()) {
+                        x.isOpen = false;
+                    }
+                }
+                case "FileSet" -> {
+                    long handle = locator(s, target);
+                    if (!target.handle.equals("Bfile")) {
+                        throw lobError(s, target.name + " is not a BFILE", "13-13");
+                    }
+                    String alias = hostText(role(l, "Directory").value);
+                    String filename = hostText(role(l, "Filename").value);
+                    if (alias.getBytes(StandardCharsets.UTF_8).length > ALIAS || filename.getBytes(StandardCharsets.UTF_8).length > FILENAME) {
+                        throw lobError(s, "the alias of the DIRECTORY is longer than 30 bytes, or the FILENAME longer than 255", "13-13");
+                    }
+                    Locator x = new Locator("Bfile", null);
+                    x.file = new String[] {alias, filename};
+                    session.locators.put(handle, x);
+                }
+                case "FlushBuffer" -> {
+                    internal(s, source, "FLUSH BUFFER");
+                    Locator x = session.locators.get(locator(s, source));
+                    if (!x.buffering) {
+                        throw lobError(s, "buffering is not enabled for " + source.name, "13-13");
+                    }
+                    x.unflushed = false;
+                }
+                case "FreeTemporary" -> {
+                    int i = internal(s, source, "FREE TEMPORARY");
+                    if (!session.lobs.get(i).origin.equals("Temporary")) {
+                        throw lobError(s, "the LOB of " + source.name + " is not temporary", "13-13");
+                    }
+                    session.lobs.get(i).freed = true;
+                    session.lobs.get(i).open = null;
+                    // The locator is not initialized then (13-13).
+                    session.locators.get(locator(s, source)).lob = null;
+                }
+                case "Load" -> {
+                    long amount = lobNumber(s, role(l, "Amount"));
+                    long fromAt = offset(s, role(l, "SourceAt"));
+                    long toAt = offset(s, role(l, "TargetAt"));
+                    long handle = locator(s, source);
+                    if (!source.handle.equals("Bfile")) {
+                        throw lobError(s, source.name + " is not a BFILE", "13-7, 13-14");
+                    }
+                    byte[] content = openFile(s, source, handle, "LOAD");
+                    long toHandle = locator(s, target);
+                    int to = changed(s, target, "LOAD");
+                    // No conversion of characters (13-14); it stops at the end of the file.
+                    int start = (int) Math.min(fromAt - 1, content.length);
+                    int end = (int) Math.min(start + amount, content.length);
+                    byte[] bytes = Arrays.copyOfRange(content, start, end);
+                    String toKind = session.locators.get(toHandle).kind;
+                    List<Integer> units = new ArrayList<>();
+                    if (toKind.equals("Blob")) {
+                        for (byte b : bytes) {
+                            units.add(b & 0xFF);
+                        }
+                    } else {
+                        try {
+                            StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString().codePoints().forEach(units::add);
+                        } catch (CharacterCodingException e) {
+                            throw wrong("not supported: " + shortly(s.text) + ", as what it loads from the BFILE of " + source.name + " into a " + kindName(toKind) + " is not characters of UTF-8");
+                        }
+                    }
+                    writeAt(session.lobs.get(to).units, toAt, units, filler(toKind));
+                }
+                case "Open" -> {
+                    long handle = locator(s, source);
+                    if (source.handle.equals("Bfile")) {
+                        if (l.write) {
+                            throw lobError(s, "a BFILE cannot be written, so it cannot be opened READ WRITE", "13-14");
+                        }
+                        String[] names = new String[2];
+                        CobolDescription.Bfile found = file(s, source, handle, names);
+                        if (found == null) {
+                            throw wrong("not supported: " + shortly(s.text) + ", as the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input: the manual says that the database tells it, but not how (Pro*COBOL Programmer's Guide 10.2, 13-6, 13-15)");
+                        }
+                        if (session.locators.get(handle).isOpen) {
+                            throw wrong("not supported: " + shortly(s.text) + ", as " + source.name + " opened its BFILE already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)");
+                        }
+                        if (session.locators.values().stream().filter(x -> x.isOpen).count() >= OPEN_FILES) {
+                            throw wrong("not supported: " + shortly(s.text) + ", as " + OPEN_FILES + " BFILEs are open, which is as many as the database allows by default with SESSION_MAX_OPEN_FILES");
+                        }
+                        session.locators.get(handle).isOpen = true;
+                    } else {
+                        int i = internal(s, source, "OPEN");
+                        if (session.lobs.get(i).open != null) {
+                            throw wrong("not supported: " + shortly(s.text) + ", as the LOB of " + source.name + " is open already: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-14)");
+                        }
+                        if (session.lobs.stream().filter(x -> x.open != null).count() >= OPEN_LOBS) {
+                            throw lobError(s, "32 LOBs are open, and that is the most", "13-14");
+                        }
+                        session.lobs.get(i).open = l.write;
+                    }
+                }
+                case "Read" -> result = lobRead(s, l);
+                case "Trim" -> {
+                    long length = lobNumber(s, role(l, "Length"));
+                    int i = changed(s, source, "TRIM");
+                    List<Integer> units = session.lobs.get(i).units;
+                    int now = units.size();
+                    if (length > now) {
+                        throw lobError(s, "the new length is " + length + ", more than the " + now + " of the LOB", "13-17");
+                    }
+                    units.subList((int) length, now).clear();
+                }
+                case "Write" -> lobWrite(s, l);
+                default -> throw new IllegalStateException(l.verb);
+            }
+            return result;
+        }
+
+        /** `Executing::same_kind`: APPEND, ASSIGN and COPY are for LOBs of one type (13-8 to 13-10). */
+        void sameKind(Sql s, Host a, Host b, String pages) {
+            if (!a.handle.equals(b.handle)) {
+                throw lobError(s, a.name + " is a " + kindName(a.handle) + ", but " + b.name + " is a " + kindName(b.handle), pages);
+            }
+        }
+
+        /** `Executing::open_file`: the content of the file of a BFILE, which must be open by the locator, and in the description (13-15). */
+        byte[] openFile(Sql s, Host h, long handle, String what) {
+            String[] names = new String[2];
+            CobolDescription.Bfile found = file(s, h, handle, names);
+            if (!session.locators.get(handle).isOpen) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + h.name + " did not open its BFILE: the manual says that a BFILE which READ reads must be, and does not say it of " + what + " (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16)");
+            }
+            if (found == null) {
+                throw wrong("the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input");
+            }
+            return found.content();
+        }
+
+        /** `Executing::lob_read`: READ, in one piece, or by polling (13-15). */
+        Result2 lobRead(Sql s, LobStatement l) {
+            Host src = role(l, "Source");
+            Host buffer = role(l, "Buffer");
+            Host amountHost = role(l, "Amount");
+            long amount = lobNumber(s, amountHost);
+            long at = offset(s, role(l, "SourceAt"));
+            int room = bufferRoom(s, l, buffer);
+            long handle = locator(s, src);
+            String kind = src.handle;
+            List<Integer> units;
+            if (kind.equals("Bfile")) {
+                units = new ArrayList<>();
+                for (byte b : openFile(s, src, handle, "READ")) {
+                    units.add(b & 0xFF);
+                }
+            } else {
+                units = new ArrayList<>(session.lobs.get(internal(s, src, "READ")).units);
+            }
+            Long reading = session.locators.get(handle).reading;
+            boolean polling = reading != null || amount == 0 || amount > room;
+            long start = reading != null ? reading : at;
+            long left = Math.max(units.size() - (start - 1), 0);
+            // As many as fit into the buffer, a character of a CLOB in its bytes of UTF-8.
+            long wanted = polling ? left : Math.min(left, amount);
+            int taken = 0;
+            java.io.ByteArrayOutputStream data = new java.io.ByteArrayOutputStream();
+            for (long k = start - 1; k < units.size() && k < start - 1 + wanted; k++) {
+                int u = units.get((int) k);
+                if (kind.equals("Blob") || kind.equals("Bfile")) {
+                    if (data.size() == room) {
+                        break;
+                    }
+                    data.write(u);
+                } else {
+                    int c = Character.isValidCodePoint(u) && !(u >= 0xD800 && u <= 0xDFFF) ? u : 0xFFFD;
+                    byte[] b = c < 0x80 ? new byte[] {(byte) c} : hostBytes(new String(Character.toChars(c)), buffer.name);
+                    if (data.size() + b.length > room) {
+                        break;
+                    }
+                    data.write(b, 0, b.length);
+                }
+                taken += 1;
+            }
+            if (taken == 0 && wanted > 0) {
+                throw wrong("not supported: " + shortly(s.text) + ", as " + buffer.name + " has no room for a character");
+            }
+            boolean atEnd = taken == left;
+            session.locators.get(handle).reading = polling && !atEnd ? Long.valueOf(start + taken) : null;
+            boolean isText = kind.equals("Clob") || kind.equals("Nclob");
+            if (taken > 0) {
+                putBuffer(buffer, data.toByteArray(), isText);
+            }
+            putNumber(amountHost, taken);
+            // The end is NOT FOUND when polling, or when there was nothing to read (13-15).
+            if (left == 0 || polling && atEnd) {
+                Result2 r = new Result2();
+                r.ending.code = notFound(description, s);
+                r.ending.message = "ORA-01403: no data found";
+                return r;
+            }
+            return new Result2();
+        }
+
+        /** `Executing::lob_write`: WRITE, in one piece, or by polling with FIRST, NEXT and LAST (13-17). */
+        void lobWrite(Sql s, LobStatement l) {
+            Host dst = role(l, "Target");
+            Host buffer = role(l, "Buffer");
+            Host amountHost = role(l, "Amount");
+            long amount = lobNumber(s, amountHost);
+            Host givenAt = role(l, "TargetAt");
+            long handle = locator(s, dst);
+            String kind = dst.handle;
+            if (kind.equals("Bfile")) {
+                throw lobError(s, "a BFILE cannot be written", "13-14");
+            }
+            int i = changed(s, dst, "WRITE");
+            List<Integer> data = bufferData(s, l, buffer, kind);
+            long length = session.lobs.get(i).units.size();
+            long[] writing = session.locators.get(handle).writing;
+            String piece = l.piece;
+            boolean oneOrFirst = piece.equals("One") || piece.equals("First");
+            long at;
+            if (oneOrFirst && writing != null) {
+                throw wrong("not supported: " + shortly(s.text) + ", as a WRITE by polling is not ended by LAST: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+            } else if (!oneOrFirst && writing == null) {
+                throw wrong("not supported: " + shortly(s.text) + ", as there is no WRITE FIRST before it: the manual does not say what happens then (Pro*COBOL Programmer's Guide 10.2, 13-17)");
+            } else if (!oneOrFirst && givenAt != null) {
+                throw wrong("not supported: " + shortly(s.text) + ", as it has an offset, which the manual does not have for NEXT and LAST, whose data follow those of the WRITE before (Pro*COBOL Programmer's Guide 10.2, 13-20)");
+            } else if (writing != null) {
+                at = writing[0];
+            } else if (l.append) {
+                at = length + 1;
+            } else {
+                at = offset(s, givenAt);
+            }
+            List<Integer> units;
+            if (piece.equals("One")) {
+                if (data.size() < amount) {
+                    throw lobError(s, "the buffer has " + data.size() + " units, less than the amount " + amount, "13-17");
+                }
+                units = data.subList(0, (int) amount);
+            } else {
+                units = data;
+            }
+            boolean buffering = session.locators.get(handle).buffering;
+            // Through the buffers only at the end, or before it (13-7).
+            if (buffering && at > length + 1) {
+                throw lobError(s, "with buffering it writes after the end of the LOB, which would need fillers", "13-7");
+            }
+            writeAt(session.lobs.get(i).units, at, units, filler(kind));
+            long n = units.size();
+            Locator x = session.locators.get(handle);
+            x.unflushed |= buffering;
+            switch (piece) {
+                case "One" -> putNumber(amountHost, n);
+                case "First" -> x.writing = new long[] {at + n, n, amount};
+                case "Next" -> x.writing = new long[] {at + n, (writing == null ? 0 : writing[1]) + n, writing == null ? 0 : writing[2]};
+                default -> {
+                    x.writing = null;
+                    long written = (writing == null ? 0 : writing[1]) + n;
+                    long wantedAll = writing == null ? 0 : writing[2];
+                    putNumber(amountHost, written);
+                    if (written < wantedAll) {
+                        throw lobError(s, "it wrote " + written + " in all, less than the amount " + wantedAll + " of WRITE FIRST", "13-17");
+                    }
+                }
+            }
+        }
+
+        /** `Executing::lob_describe`: each attribute into its host variable; SQLERRD(3) tells how many (13-18, 13-19). */
+        Result2 lobDescribe(Sql s, LobStatement l) {
+            Host src = role(l, "Source");
+            long handle = locator(s, src);
+            String kind = src.handle;
+            List<Host> into = new ArrayList<>();
+            for (LobHost h : l.hosts) {
+                if (h.role().equals("Into")) {
+                    into.add(h.host());
+                }
+            }
+            boolean isFile = kind.equals("Bfile");
+            for (int k = 0; k < Math.min(l.attributes.size(), into.size()); k++) {
+                String attribute = l.attributes.get(k);
+                Host h = into.get(k);
+                String name = switch (attribute) {
+                    case "ChunkSize" -> "CHUNKSIZE";
+                    case "Directory" -> "DIRECTORY";
+                    case "FileExists" -> "FILEEXISTS";
+                    case "FileName" -> "FILENAME";
+                    case "IsOpen" -> "ISOPEN";
+                    case "IsTemporary" -> "ISTEMPORARY";
+                    default -> "LENGTH";
+                };
+                boolean forFiles = attribute.equals("Directory") || attribute.equals("FileExists") || attribute.equals("FileName");
+                boolean forInternal = attribute.equals("ChunkSize") || attribute.equals("IsTemporary");
+                if (forFiles && !isFile || forInternal && isFile) {
+                    String what = isFile ? "BLOBs, CLOBs and NCLOBs" : "BFILEs";
+                    throw lobError(s, name + " is only for " + what + ", and " + src.name + " is a " + kindName(kind), "Table 13-3");
+                }
+                CobolDescription.Value value;
+                switch (attribute) {
+                    case "ChunkSize" -> throw wrong("not supported: " + shortly(s.text) + ", as CHUNKSIZE is what the database chooses (Pro*COBOL Programmer's Guide 10.2, Table 13-3)");
+                    case "Directory", "FileName" -> {
+                        String[] names = new String[2];
+                        file(s, src, handle, names);
+                        value = CobolDescription.Value.text(attribute.equals("Directory") ? names[0] : names[1]);
+                    }
+                    case "FileExists" -> value = whole(file(s, src, handle, new String[2]) != null ? 1 : 0);
+                    case "IsOpen" -> {
+                        if (isFile) {
+                            value = whole(session.locators.get(handle).isOpen ? 1 : 0);
+                        } else {
+                            value = whole(session.lobs.get(internal(s, src, "DESCRIBE")).open != null ? 1 : 0);
+                        }
+                    }
+                    case "IsTemporary" -> value = whole(session.lobs.get(internal(s, src, "DESCRIBE")).origin.equals("Temporary") ? 1 : 0);
+                    default -> {
+                        if (isFile) {
+                            String[] names = new String[2];
+                            CobolDescription.Bfile found = file(s, src, handle, names);
+                            if (found == null) {
+                                throw wrong("the file " + names[1] + " of the DIRECTORY " + names[0] + " is not in `bfiles` of the description of the input");
+                            }
+                            value = whole(found.content().length);
+                        } else {
+                            notBuffered(s, src, handle);
+                            value = whole(session.lobs.get(internal(s, src, "DESCRIBE")).units.size());
+                        }
+                    }
+                }
+                // A text which is cut: the indicator has its length (13-19).
+                long indicated = 0;
+                if (value.isText()) {
+                    String t = value.text;
+                    int room = h.value.isItem() ? m.bytes(h.value.item).length : m.bytes(h.value.text).length;
+                    byte[] utf8 = t.getBytes(StandardCharsets.UTF_8);
+                    if (utf8.length > room) {
+                        indicated = utf8.length;
+                        int end = 0;
+                        int bytes = 0;
+                        for (int c = 0; c < t.length(); ) {
+                            int cp = t.codePointAt(c);
+                            bytes += new String(Character.toChars(cp)).getBytes(StandardCharsets.UTF_8).length;
+                            if (bytes > room) {
+                                break;
+                            }
+                            c += Character.charCount(cp);
+                            end = c;
+                        }
+                        setHost(h, CobolDescription.Value.text(t.substring(0, end)));
+                        truncated = true;
+                    } else {
+                        setHost(h, value);
+                    }
+                } else {
+                    setHost(h, value);
+                }
+                if (h.indicator != null) {
+                    setPlace(h.indicator, whole(indicated));
+                }
+            }
+            Result2 r = new Result2();
+            r.count = l.attributes.size();
+            return r;
         }
 
         // -- the cursor variables of Pro*COBOL (sql/variables.rs) ---------------------------------------------

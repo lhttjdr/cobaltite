@@ -1,6 +1,7 @@
 id: HRLHLHDBCS01IMG
 page: HRLHLHDBCS01S012 N 定数
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: atdbcs01.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: MOVE {} TO ID1.
 icons: VSC2 MF | the line of icons of HRLHLHDBCS01, the chapter of DBCS

@@ -761,13 +761,27 @@ UNSAFE_NULL=NO（默认）时，没有指示变量的 NULL 使语句以 SQLCODE 
 
 ### Pro\*COBOL 的数据库
 
-有 `[database]` 时，由 Oracle Database 执行 Pro\*COBOL（`--sql oracle`）的语句，文件中不能再有 `[[sql]]` 和 `other-sql`：
+`[database]` 指定 Pro\*COBOL（`--sql oracle`）的语句交给哪个 Oracle Database，以及由谁执行 PL/SQL 块：
 
 ```toml
 [database]
-kind = "oracle"                       # 只有这一种
-default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
+kind = "oracle:23"                    # "oracle"，或带上服务器的主版本
+connect = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
+plsql = "database"                    # "database"、"interpreter" 或 "mock"
 ```
+
+- `kind` 为 `"oracle"`，或 `"oracle:"` 加主版本，如 `"oracle:23"`。Oracle AI Database 26ai 的发行号是 23.26，主版本为 23。
+  - 带版本时，`CONNECT` 核对服务器的主版本，不符则拒绝，消息中给出两个版本。
+- 写了 `connect` 时，语句由数据库执行。
+  - 程序的 `CONNECT ... USING` 优先于 `connect`。
+  - 旧名 `default` 报错，消息提示改用 `connect`。
+- 没写 `connect` 时，文件中的答案（`[[sql]]`、`other-sql`）代替数据库，没有答案的语句被拒绝。
+- `plsql` 指定由谁执行 PL/SQL 块：
+  - `"database"`，有 `connect` 时的默认值：数据库。没有 `connect` 时拒绝。
+  - `"interpreter"`：Cobaltite 自己的解释器，见 [PL/SQL 解释器](#plsql-解释器)。
+  - `"mock"`，没有 `connect` 时的默认值：文件中的答案。
+- 有 `connect` 时文件中不能有 `[[sql]]` 和 `other-sql`；`plsql = "mock"` 例外，此时它们回答 PL/SQL 块。
+- 测试：`a_description_with_a_database`（crates/cobaltite-description）、`a_database_for_pro_cobol`（crates/cobaltite-interp/tests/sql），以及在 Oracle Database Free 上运行的 `the_version_of_kind_is_that_of_the_server`。
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
 
@@ -888,24 +902,36 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 - 表中 CLOB 的块大小为 8060。
 - 临时 LOB 可以绑定到 `INSERT ... VALUES`，插入的是它的值。
 
-程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
+程序员指南 12.1（日文版，`reference/` 中的 HTML）的示例程序，由 `apps/cobaltite-cli/tests/oracle.rs` 的测试 `samples_of_the_guide` 用 `run` 对 Oracle Database Free 运行，`tools/oracle-test.sh` 会运行这个测试。测试从指南中取出程序、DEPT 和 EMP 表及其行（"DEPT表およびEMP表のサンプル"），以及 CALLDEMO.SQL 和 SAMPLE11.SQL 的包。每个程序运行前，它都为用户 SCOTT 重新建立这些对象；示例程序以 SCOTT/TIGER 登录，这个用户由 `tools/oracle-db.sh` 建立。然后输入 `<name>.in`，把每个程序显示的内容与 `tests/oracle-samples/<name>.out` 比较。没有指南时，测试打印原因并跳过。
 
-- 与 Oracle 相同：示例程序 1、2、3、6、7、8 和 14。
-- 现在已支持，因为 tests/oracle/method4、ansidyn 和 varsend 做了它们所做的：10 和 12，它们从终端读语句和值；以及 4，它的 LONG RAW 与 varsend 一样发送；尚未用 SCOTT 的表运行。
-- 现在已支持，因为 tests/oracle/calldemo 和 curvar 做了它们所做的：9，它的 CALLDEMO 包传回宿主表；11，它的包打开一个游标变量；尚未用 SCOTT 的表运行。
+- 运行，结果与 Oracle 对指南中的行所做的相同：1、2、3、6、7、8、9、10、11 和 14。示例程序 2 在 TURNER 处以 ORA-01405 停止：指南中 TURNER 的 COMM 为 NULL，而程序取它时没有指示变量。
+- 运行到被拒绝的地方为止：
+  - 4，到显示图像为止。没有指示变量、又比宿主变量长的 LONG RAW，指南 4-20 说是错误，5-5 说不是。
+  - 12，在 `GET DESCRIPTOR` 取 PRECISION 时被拒绝，因为没有 `SET DESCRIPTOR` 设过它。
+- 对正文的一处修正：指南把 1 和 4 开头的注释行排在没有六列序号区的位置，`*` 落在第 1 列；测试把它们放到第 7 列，与其他示例相同。
 - 等待 todo.md 第 37 项（它在有数据库时拒绝这些程序所需的内容）：
   - ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2：运行时上下文（单元 9），以及被拒绝的 Micro Focus 线程的 `START`。
 - 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
 
-解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。
+解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。它也用 Oracle 执行 PL/SQL 解释器的用例。单独运行 `tools/oracle-db.sh` 只启动数据库并保留它（容器 `cobaltite-oracle`）：用固定的镜像，即 Oracle Database Free 23.26.4，因为用例是用它实测的。合并测试也运行 `tools/oracle-test.sh`。
 
 ### PL/SQL 解释器
 
-PL/SQL 块也可以由 Cobaltite 自己的解释器（crates/cobaltite-plsql）执行，不交给数据库。没有数据库时，Pro\*COBOL 的块在描述输入里既没有 answer、也没有 `other-sql` 时由它执行；有 answer 时先用 answer。有 `[database]` 时，`plsql = "interpreter"` 起同样的作用，其他语句仍交给数据库；默认值 `plsql = "database"` 把块交给数据库。
+`plsql = "interpreter"` 时，由 Cobaltite 自己的解释器（crates/cobaltite-plsql）代替数据库执行 PL/SQL 块：
 
-- 解释器对照 Oracle AI Database 26ai Free（23.26.4）检查，只运行 Pro\*COBOL 23 和 26 的块。
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+```
+
+- 只有这样才用解释器：没有 `[database]`，或 `plsql` 为其他值时，块与其他语句一样处理（有 `connect` 交数据库，没有则由答案回答）。
+- 有 `connect` 时，其他语句交给数据库；没有时由文件中的答案回答。
+- 解释器的版本取自 `kind`，与 Pro\*COBOL 的 release 无关。目前只支持 23，对照 Oracle AI Database 26ai Free（23.26.4）检查。`kind` 不带版本或带其他版本时拒绝，消息中列出支持的版本。
+- 块中的 SQL 目前拒绝。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
+- 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。
 
 解释器的用例（Oracle Database 也跑同一批）在 `crates/cobaltite-plsql/tests/cases/*.toml`；第二份实现也可以跑。每个 `[[case]]` 有：
 

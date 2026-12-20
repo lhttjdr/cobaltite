@@ -14,18 +14,12 @@ pub enum Unparsed {
     NotYet { at: Pos, what: String },
 }
 
+/// What PLS-00103 expects after a label which no statement follows (measured: `<<x>> END`).
+const AFTER_LABEL: &str = "( begin case declare exit for goto if loop mod null raise\n   return select update while with <an identifier>\n   <a double-quoted delimited-identifier> <a bind variable> <<\n   continue close current delete fetch lock insert open rollback\n   savepoint set sql execute commit forall merge pipe purge\n   json_object";
+
 /// The words which begin a statement of a later unit, and what it is.
 const LATER_STATEMENTS: &[(&str, &str)] = &[
-    ("IF", "the IF statement"),
-    ("CASE", "the CASE statement"),
-    ("LOOP", "the basic LOOP statement"),
-    ("WHILE", "the WHILE LOOP statement"),
-    ("FOR", "the FOR LOOP statement"),
     ("FORALL", "the FORALL statement"),
-    ("EXIT", "the EXIT statement"),
-    ("CONTINUE", "the CONTINUE statement"),
-    ("GOTO", "the GOTO statement"),
-    ("RAISE", "the RAISE statement"),
     ("RETURN", "the RETURN statement"),
     ("PIPE", "the PIPE ROW statement"),
     ("OPEN", "the OPEN statement"),
@@ -47,12 +41,10 @@ const LATER_STATEMENTS: &[(&str, &str)] = &[
 
 /// The words which begin a declaration of a later unit.
 const LATER_DECLARATIONS: &[(&str, &str)] = &[
-    ("TYPE", "type definitions"),
     ("SUBTYPE", "subtypes"),
     ("CURSOR", "cursors"),
     ("PROCEDURE", "procedures"),
     ("FUNCTION", "functions"),
-    ("PRAGMA", "pragmas"),
 ];
 
 struct Parser<'v> {
@@ -182,15 +174,54 @@ impl<'v> Parser<'v> {
         }
         self.word("BEGIN")?;
         let body = self.statements(&["EXCEPTION", "END"])?;
-        if self.is_word("EXCEPTION") {
-            return self.not_yet("handlers of exceptions");
+        let mut handlers = Vec::new();
+        if self.eat_word("EXCEPTION") {
+            if !self.is_word("WHEN") {
+                return self.not_yet("an EXCEPTION part without a handler, whose error was not measured");
+            }
+            while self.is_word("WHEN") {
+                handlers.push(self.handler()?);
+            }
         }
         self.word("END")?;
         // END may be followed by the label of the block (ch. 14, "Block").
         if self.is_name() {
             self.name()?;
         }
-        Ok(Block { labels, declarations, body, at })
+        Ok(Block { labels, declarations, body, handlers, at })
+    }
+
+    /// A name with the names before its dots.
+    fn dotted(&mut self) -> Parsed<Vec<Name>> {
+        let mut name = vec![self.name()?];
+        while self.eat_symbol(".") {
+            name.push(self.name()?);
+        }
+        Ok(name)
+    }
+
+    /// WHEN exception [OR exception]... THEN statements, or WHEN OTHERS THEN statements (LR 23,
+    /// ch. 14, "Exception Handler"). OTHERS with other choices is parsed, as Oracle tells it as
+    /// PLS-00369 when it compiles (measured).
+    fn handler(&mut self) -> Parsed<Handler> {
+        let at = self.peek().at;
+        self.word("WHEN")?;
+        let mut choices = Vec::new();
+        let mut others = false;
+        loop {
+            if self.eat_word("OTHERS") {
+                others = true;
+            } else {
+                choices.push(self.dotted()?);
+            }
+            if !self.eat_word("OR") {
+                break;
+            }
+        }
+        let then = self.peek().at;
+        self.word("THEN")?;
+        let body = self.sequence(then, &["WHEN", "END"])?;
+        Ok(Handler { choices, others, body, at })
     }
 
     /// Statements until one of these words.
@@ -209,16 +240,23 @@ impl<'v> Parser<'v> {
     }
 
     fn declaration(&mut self) -> Parsed<Declaration> {
+        if self.is_word("TYPE") {
+            return self.type_definition();
+        }
         if let Kind::Word(w) = &self.peek().kind {
             if let Some((_, what)) = LATER_DECLARATIONS.iter().find(|(x, _)| x == w) {
                 return self.not_yet(what);
             }
         }
-        let name = self.name()?;
-        let constant = self.eat_word("CONSTANT");
-        if self.is_word("EXCEPTION") {
-            return self.not_yet("exceptions");
+        if self.is_word("PRAGMA") {
+            return self.pragma();
         }
+        let name = self.name()?;
+        if self.eat_word("EXCEPTION") {
+            self.symbol(";")?;
+            return Ok(Declaration::Exception(name));
+        }
+        let constant = self.eat_word("CONSTANT");
         let data_type = self.data_type()?;
         let not_null = if self.eat_word("NOT") {
             self.word("NULL")?;
@@ -229,6 +267,99 @@ impl<'v> Parser<'v> {
         let value = if self.eat_symbol(":=") || self.eat_word("DEFAULT") { Some(self.expression()?) } else { None };
         self.symbol(";")?;
         Ok(Declaration::Variable { name, data_type, constant, not_null, value })
+    }
+
+    /// PRAGMA EXCEPTION_INIT (exception, error_code); (LR 23, ch. 14, "EXCEPTION_INIT Pragma"),
+    /// the code an integer literal with its sign. The other pragmas are of later units.
+    fn pragma(&mut self) -> Parsed<Declaration> {
+        self.word("PRAGMA")?;
+        if !self.eat_word("EXCEPTION_INIT") {
+            return self.not_yet("pragmas other than EXCEPTION_INIT");
+        }
+        self.symbol("(")?;
+        let name = self.name()?;
+        self.symbol(",")?;
+        let negative = self.eat_symbol("-");
+        if !negative {
+            self.eat_symbol("+");
+        }
+        let t = self.peek().clone();
+        let Kind::Number(n) = t.kind else {
+            return self.not_yet("an error code of EXCEPTION_INIT which is no integer literal");
+        };
+        self.bump();
+        self.symbol(")")?;
+        self.symbol(";")?;
+        Ok(Declaration::ExceptionInit { name, code: Size { text: if negative { format!("-{n}") } else { n }, at: t.at } })
+    }
+
+    /// TYPE type IS RECORD (...) | TABLE OF ... [INDEX BY ...] | VARRAY (n) OF ... (LR 23, ch. 14,
+    /// "Record Variable Declaration", "Collection Variable Declaration"). REF CURSOR is of the unit
+    /// of cursor variables.
+    fn type_definition(&mut self) -> Parsed<Declaration> {
+        self.word("TYPE")?;
+        let name = self.name()?;
+        self.word("IS")?;
+        let definition = if self.eat_word("RECORD") {
+            self.symbol("(")?;
+            let mut fields = Vec::new();
+            loop {
+                let name = self.name()?;
+                let data_type = self.data_type()?;
+                let not_null = self.not_null()?;
+                let value = if self.eat_symbol(":=") || self.eat_word("DEFAULT") { Some(self.expression()?) } else { None };
+                fields.push(FieldDefinition { name, data_type, not_null, value });
+                if !self.eat_symbol(",") {
+                    break;
+                }
+            }
+            self.symbol(")")?;
+            TypeDefinition::Record(fields)
+        } else if self.is_word("VARRAY") || self.is_word("VARYING") {
+            let at = self.peek().at;
+            if self.eat_word("VARYING") {
+                self.word("ARRAY")?;
+            } else {
+                self.word("VARRAY")?;
+            }
+            self.symbol("(")?;
+            let t = self.bump();
+            let Kind::Number(n) = t.kind else {
+                self.at -= 1;
+                return self.unexpected("<an integer>");
+            };
+            self.symbol(")")?;
+            self.word("OF")?;
+            let element = self.data_type()?;
+            let not_null = self.not_null()?;
+            TypeDefinition::Varray { limit: Size { text: n, at: t.at }, element, not_null, at }
+        } else if self.eat_word("TABLE") {
+            self.word("OF")?;
+            let element = self.data_type()?;
+            let not_null = self.not_null()?;
+            let index = if self.eat_word("INDEX") {
+                self.word("BY")?;
+                Some(self.data_type()?)
+            } else {
+                None
+            };
+            TypeDefinition::Table { element, not_null, index }
+        } else if self.is_word("REF") {
+            return self.not_yet("cursor variables");
+        } else {
+            return self.not_yet("this type definition");
+        };
+        self.symbol(";")?;
+        Ok(Declaration::Type { name, definition })
+    }
+
+    /// NOT NULL, if it is there.
+    fn not_null(&mut self) -> Parsed<bool> {
+        if self.eat_word("NOT") {
+            self.word("NULL")?;
+            return Ok(true);
+        }
+        Ok(false)
     }
 
     /// A data type: a name, with its size, or precision and scale, in parentheses.
@@ -257,20 +388,20 @@ impl<'v> Parser<'v> {
             if self.is_word("WITH") {
                 return self.not_yet("TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE");
             }
-            return Ok(DataType { name: vec![first], sizes, semantics: None, at });
+            return Ok(DataType { name: vec![first], sizes, semantics: None, attribute: None, at });
         }
         if self.eat_word("YEAR") {
             let sizes: Vec<Size> = self.precision()?.into_iter().collect();
             self.word("TO")?;
             self.word("MONTH")?;
-            return Ok(DataType { name: vec![Name { text: "INTERVAL YEAR TO MONTH".into(), at }], sizes, semantics: None, at });
+            return Ok(DataType { name: vec![Name { text: "INTERVAL YEAR TO MONTH".into(), at }], sizes, semantics: None, attribute: None, at });
         }
         if self.eat_word("DAY") {
             let day = self.precision()?.unwrap_or_else(|| absent(at));
             self.word("TO")?;
             self.word("SECOND")?;
             let fraction = self.precision()?.unwrap_or_else(|| absent(at));
-            return Ok(DataType { name: vec![Name { text: "INTERVAL DAY TO SECOND".into(), at }], sizes: vec![day, fraction], semantics: None, at });
+            return Ok(DataType { name: vec![Name { text: "INTERVAL DAY TO SECOND".into(), at }], sizes: vec![day, fraction], semantics: None, attribute: None, at });
         }
         self.unexpected("day year")
     }
@@ -357,8 +488,9 @@ impl<'v> Parser<'v> {
         while self.eat_symbol(".") {
             name.push(self.name()?);
         }
-        if self.is_symbol("%") {
-            return self.not_yet("%TYPE and %ROWTYPE");
+        if self.eat_symbol("%") {
+            let attribute = Some(self.attribute()?);
+            return Ok(DataType { name, sizes: Vec::new(), semantics: None, attribute, at });
         }
         let mut sizes = Vec::new();
         let mut semantics = None;
@@ -387,10 +519,67 @@ impl<'v> Parser<'v> {
         }
         // Types of more than one word: DOUBLE PRECISION, LONG RAW, TIMESTAMP WITH TIME ZONE,
         // INTERVAL ... TO ..., CHARACTER VARYING and the others of appendix E.
-        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT"].contains(&w.as_str())) {
+        // INDEX BY follows the type of the elements of an associative array.
+        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT", "INDEX"].contains(&w.as_str())) {
             return self.not_yet("data types of more than one word");
         }
-        Ok(DataType { name, sizes, semantics, at })
+        Ok(DataType { name, sizes, semantics, attribute: None, at })
+    }
+
+    /// TYPE or ROWTYPE after %, which are words of no meaning elsewhere.
+    fn attribute(&mut self) -> Parsed<Name> {
+        let t = self.peek().clone();
+        match t.kind {
+            Kind::Word(w) if w == "TYPE" || w == "ROWTYPE" => {
+                self.bump();
+                Ok(Name { text: w, at: t.at })
+            }
+            _ => self.unexpected("type rowtype"),
+        }
+    }
+
+    /// A name after a dot: a field, or a collection method, of which DELETE, EXISTS and PRIOR are
+    /// reserved words (LR 23, ch. 14, "Collection Method Invocation").
+    fn component(&mut self) -> Parsed<Name> {
+        let t = self.peek().clone();
+        match t.kind {
+            Kind::Word(w) if ["DELETE", "EXISTS", "PRIOR"].contains(&w.as_str()) => {
+                self.bump();
+                Ok(Name { text: w, at: t.at })
+            }
+            _ => self.name(),
+        }
+    }
+
+    /// The arguments in parentheses, after the "(": expressions, or choice => value (LR 23, ch.
+    /// 14, "Qualified Expression": a name of a field, an index, or OTHERS).
+    fn arguments(&mut self) -> Parsed<Vec<Expr>> {
+        let mut arguments = Vec::new();
+        if self.eat_symbol(")") {
+            return Ok(arguments);
+        }
+        loop {
+            let at = self.peek().at;
+            let choice = if self.is_word("OTHERS") && matches!(self.peek_at(1), Kind::Symbol("=>")) {
+                self.bump();
+                None
+            } else {
+                Some(Box::new(self.expression()?))
+            };
+            if self.eat_symbol("=>") {
+                let value = Box::new(self.expression()?);
+                arguments.push(Expr { kind: ExprKind::Association { choice, value }, at });
+            } else if let Some(e) = choice {
+                arguments.push(*e);
+            } else {
+                return self.unexpected("=>");
+            }
+            if !self.eat_symbol(",") {
+                break;
+            }
+        }
+        self.symbol(")")?;
+        Ok(arguments)
     }
 
     fn statement(&mut self) -> Parsed<Statement> {
@@ -400,12 +589,44 @@ impl<'v> Parser<'v> {
             self.symbol(">>")?;
         }
         let at = self.peek().at;
+        // A label must be followed by a statement (measured: <<x>> before END is PLS-00103).
+        if !labels.is_empty() && ["END", "ELSE", "ELSIF", "WHEN", "EXCEPTION"].iter().any(|w| self.is_word(w)) {
+            return self.unexpected(AFTER_LABEL);
+        }
         let kind = match &self.peek().kind {
             Kind::Word(w) if w == "NULL" => {
                 self.bump();
                 StatementKind::Null
             }
             Kind::Word(w) if w == "BEGIN" || w == "DECLARE" => StatementKind::Block(self.block(Vec::new())?),
+            Kind::Word(w) if w == "IF" => self.if_statement()?,
+            Kind::Word(w) if w == "CASE" => self.case_statement()?,
+            Kind::Word(w) if w == "LOOP" => {
+                let body = self.loop_body()?;
+                StatementKind::Loop(body)
+            }
+            Kind::Word(w) if w == "WHILE" => {
+                self.bump();
+                let condition = self.expression()?;
+                let body = self.loop_body()?;
+                StatementKind::While { condition, body }
+            }
+            Kind::Word(w) if w == "FOR" => self.for_statement()?,
+            Kind::Word(w) if w == "EXIT" || w == "CONTINUE" => {
+                let continues = w == "CONTINUE";
+                self.bump();
+                let label = if self.is_name() { Some(self.name()?) } else { None };
+                let when = if self.eat_word("WHEN") { Some(self.expression()?) } else { None };
+                StatementKind::Exit { continues, label, when }
+            }
+            Kind::Word(w) if w == "GOTO" => {
+                self.bump();
+                StatementKind::Goto(self.name()?)
+            }
+            Kind::Word(w) if w == "RAISE" => {
+                self.bump();
+                StatementKind::Raise(if self.is_symbol(";") { None } else { Some(self.dotted()?) })
+            }
             Kind::Word(w) => {
                 if let Some((_, what)) = LATER_STATEMENTS.iter().find(|(x, _)| x == w) {
                     return self.not_yet(what);
@@ -419,14 +640,119 @@ impl<'v> Parser<'v> {
         Ok(Statement { labels, kind, at })
     }
 
+    /// Statements after a word which begins them, until one of `until`.
+    fn sequence(&mut self, at: Pos, until: &[&str]) -> Parsed<Sequence> {
+        Ok(Sequence { statements: self.statements(until)?, at })
+    }
+
+    /// IF condition THEN statements [ELSIF condition THEN statements]... [ELSE statements] END IF.
+    fn if_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("IF")?;
+        let mut branches = Vec::new();
+        let mut otherwise = None;
+        loop {
+            let condition = self.expression()?;
+            let at = self.peek().at;
+            self.word("THEN")?;
+            branches.push((condition, self.sequence(at, &["ELSIF", "ELSE", "END"])?));
+            if self.eat_word("ELSIF") {
+                continue;
+            }
+            let at = self.peek().at;
+            if self.eat_word("ELSE") {
+                otherwise = Some(self.sequence(at, &["END"])?);
+            }
+            break;
+        }
+        self.word("END")?;
+        self.word("IF")?;
+        Ok(StatementKind::If { branches, otherwise })
+    }
+
+    /// CASE [selector] WHEN ... THEN statements ... [ELSE statements] END CASE [label].
+    fn case_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("CASE")?;
+        let selector = if self.is_word("WHEN") { None } else { Some(self.expression()?) };
+        let mut whens = Vec::new();
+        while self.eat_word("WHEN") {
+            let when = self.expression()?;
+            let at = self.peek().at;
+            self.word("THEN")?;
+            whens.push((when, self.sequence(at, &["WHEN", "ELSE", "END"])?));
+        }
+        if whens.is_empty() {
+            return self.unexpected("when");
+        }
+        let at = self.peek().at;
+        let otherwise = if self.eat_word("ELSE") { Some(self.sequence(at, &["END"])?) } else { None };
+        self.word("END")?;
+        self.word("CASE")?;
+        // A label after END CASE need not be that of the statement (measured: END CASE x).
+        if self.is_name() {
+            self.name()?;
+        }
+        Ok(StatementKind::Case { selector, whens, otherwise })
+    }
+
+    /// LOOP statements END LOOP [label].
+    fn loop_body(&mut self) -> Parsed<Sequence> {
+        let at = self.peek().at;
+        self.word("LOOP")?;
+        let body = self.sequence(at, &["END"])?;
+        self.word("END")?;
+        self.word("LOOP")?;
+        // A label after END LOOP need not be that of the loop (measured: <<a>> LOOP ... END LOOP b).
+        if self.is_name() {
+            self.name()?;
+        }
+        Ok(body)
+    }
+
+    /// FOR index IN [REVERSE] low .. high LOOP ... END LOOP. The iteration controls which 21c
+    /// added (LR 23, "FOR LOOP Statement": BY, WHEN, WHILE, REPEAT, several controls, collections,
+    /// a type of the iterand) and the cursor FOR loop are not done yet.
+    fn for_statement(&mut self) -> Parsed<StatementKind> {
+        self.word("FOR")?;
+        let index = self.name()?;
+        if !self.is_word("IN") {
+            return self.not_yet("the iteration controls of 21c in a FOR loop: a type of the iterand, MUTABLE and IMMUTABLE");
+        }
+        self.word("IN")?;
+        if ["VALUES", "INDICES", "PAIRS", "REPEAT"].iter().any(|w| self.is_word(w)) {
+            return self.not_yet("the iteration controls of 21c in a FOR loop: VALUES OF, INDICES OF, PAIRS OF and REPEAT");
+        }
+        let reverse = self.eat_word("REVERSE");
+        if self.is_symbol("(") || self.is_word("SELECT") {
+            return self.not_yet("the cursor FOR loop");
+        }
+        let low = self.expression()?;
+        if !self.is_symbol("..") {
+            return self.not_yet("the cursor FOR loop, and the iteration controls of 21c in a FOR loop");
+        }
+        self.symbol("..")?;
+        let high = self.expression()?;
+        if !self.is_word("LOOP") {
+            return self.not_yet("the iteration controls of 21c in a FOR loop: BY, WHEN, WHILE and several controls");
+        }
+        let body = self.loop_body()?;
+        Ok(StatementKind::For { index, reverse, low, high, body })
+    }
+
     fn assignment_or_call(&mut self) -> Parsed<StatementKind> {
         let target = self.primary()?;
         if self.eat_symbol(":=") {
             let value = self.expression()?;
             return Ok(StatementKind::Assign { target, value });
         }
-        if matches!(target.kind, ExprKind::Name(_) | ExprKind::Call { .. }) && self.is_symbol(";") {
-            return Err(Unparsed::NotYet { at: target.at, what: "calls of procedures".into() });
+        if self.is_symbol(";") {
+            if matches!(target.kind, ExprKind::Component { .. } | ExprKind::Element { .. }) {
+                return Ok(StatementKind::Method(target));
+            }
+            match target.kind {
+                ExprKind::Name(name) => return Ok(StatementKind::Call { name, arguments: Vec::new() }),
+                ExprKind::Call { name, arguments } => return Ok(StatementKind::Call { name, arguments }),
+                _ => {}
+            }
         }
         self.unexpected(":= . ( @ % ;")
     }
@@ -648,7 +974,7 @@ fn power(&mut self) -> Parsed<Expr> {
             Kind::Word(_) | Kind::Quoted(_) => {
                 let mut name = vec![self.name()?];
                 while self.eat_symbol(".") {
-                    name.push(self.name()?);
+                    name.push(self.component()?);
                 }
                 if self.is_symbol("%") {
                     return self.not_yet("attributes");
@@ -656,23 +982,28 @@ fn power(&mut self) -> Parsed<Expr> {
                 if self.is_symbol("@") {
                     return self.not_yet("database links");
                 }
-                if self.eat_symbol("(") {
-                    let mut arguments = Vec::new();
-                    if !self.eat_symbol(")") {
-                        loop {
-                            if matches!(self.peek_at(1), Kind::Symbol("=>")) {
-                                return self.not_yet("named arguments");
-                            }
-                            arguments.push(self.expression()?);
-                            if !self.eat_symbol(",") {
-                                break;
-                            }
-                        }
-                        self.symbol(")")?;
-                    }
-                    ExprKind::Call { name, arguments }
-                } else {
+                if !self.eat_symbol("(") {
                     ExprKind::Name(name)
+                } else {
+                    let arguments = self.arguments()?;
+                    // What follows an element or a call: a field or a method of it, or an
+                    // element of it (LR 23, ch. 6, "Multidimensional Collections", Example 6-17).
+                    let mut e = Expr { kind: ExprKind::Call { name, arguments }, at };
+                    loop {
+                        if self.eat_symbol(".") {
+                            let name = self.component()?;
+                            e = Expr { kind: ExprKind::Component { base: Box::new(e), name }, at };
+                        } else if self.eat_symbol("(") {
+                            let arguments = self.arguments()?;
+                            e = Expr { kind: ExprKind::Element { base: Box::new(e), arguments }, at };
+                        } else {
+                            break;
+                        }
+                    }
+                    if self.is_symbol("%") {
+                        return self.not_yet("attributes");
+                    }
+                    return Ok(e);
                 }
             }
             _ => return self.unexpected("( - + case mod new not null <an identifier> <a double-quoted delimited-identifier> <a bind variable>"),
@@ -777,6 +1108,7 @@ mod tests {
                 assert!(constant);
                 assert_eq!(data_type.semantics.as_deref(), Some("CHAR"));
             }
+            other => panic!("{other:?}"),
         }
         // Without the semicolon at the end, as Pro*COBOL has it.
         block("BEGIN NULL; END");
@@ -797,14 +1129,31 @@ mod tests {
     #[test]
     fn later_units_are_refused() {
         for t in [
-            "BEGIN IF 1 = 1 THEN NULL; END IF; END;",
-            "DECLARE TYPE t IS RECORD (a NUMBER); BEGIN NULL; END;",
-            "DECLARE e EXCEPTION; BEGIN NULL; END;",
-            "BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; END;",
-            "BEGIN p(1); END;",
+            "BEGIN FOR i IN 1..9 BY 2 LOOP NULL; END LOOP; END;",
+            "BEGIN FOR i IN VALUES OF v LOOP NULL; END LOOP; END;",
+            "BEGIN FOR r IN (SELECT 1 FROM DUAL) LOOP NULL; END LOOP; END;",
+            "DECLARE TYPE t IS REF CURSOR; BEGIN NULL; END;",
+            "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;",
+            "BEGIN NULL; EXCEPTION END;",
             "DECLARE x TIMESTAMP WITH TIME ZONE; BEGIN NULL; END;",
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
         }
+    }
+
+    /// Exceptions (LR 23, ch. 14: Exception Declaration, EXCEPTION_INIT Pragma, Exception
+    /// Handler, RAISE Statement); a call of a procedure is parsed, and refused when it compiles
+    /// unless it is RAISE_APPLICATION_ERROR.
+    #[test]
+    fn exceptions() {
+        let b = block("DECLARE e EXCEPTION; PRAGMA EXCEPTION_INIT(e, -20001); BEGIN RAISE e; EXCEPTION WHEN e OR NO_DATA_FOUND THEN RAISE; WHEN OTHERS THEN p(1); END;");
+        assert_eq!(b.declarations.len(), 2);
+        assert!(matches!(&b.declarations[1], Declaration::ExceptionInit { code, .. } if code.text == "-20001"));
+        assert!(matches!(&b.body[0].kind, StatementKind::Raise(Some(n)) if n[0].text == "E"));
+        assert_eq!(b.handlers.len(), 2);
+        assert_eq!(b.handlers[0].choices.len(), 2);
+        assert!(!b.handlers[0].others && b.handlers[1].others);
+        assert!(matches!(&b.handlers[0].body.statements[0].kind, StatementKind::Raise(None)));
+        assert!(matches!(&b.handlers[1].body.statements[0].kind, StatementKind::Call { arguments, .. } if arguments.len() == 1));
     }
 }

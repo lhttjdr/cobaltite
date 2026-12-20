@@ -71,7 +71,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 ### 進み具合
 
 - 11.0：書き写したもの、628 のうち 628（100%、2026-12-17）、テストの出力どおり。
-- 12.0：`lists/b12.tsv` の 7 つの画像を加えて 635 のうち 635（2026-12-19）。まだ突き合わせていないものは [注 4](#micro-focus-12) にあります。
+- 12.0：`lists/b12.tsv` の画像を加えて 654 のうち 654（2026-12-20）。そのページの構文の画像はすべて 12.0 を持つ仕様があります（[注 4](#micro-focus-12)）。
 - Visual COBOL と Enterprise Developer 3.0 から 10.0 だけにある構文図（一覧は `lists/old.tsv`、そのうち構文は 338）も、それぞれの版とともに書き写し、仕様が各レベルの構文を示すようにしました：338 のうち 338（100%、2026-12-17）、テストの出力どおり。そのうち 5 は 11.0 の同じ図と同じく `run-time` です：3.0 と 4.0 の `NUMVAL` と `NUMVAL-C` の引数（lrpdf735、lrpdf736、lrpdf738、lrpdf739）は 11.0 のものと同じで、`CONTROL` 句の項目（lrpdf510）は 5.0 以降より語が少なく、色は整数だけです。
 - 1 回目に数えた 442 の図は突き合わせ終わりました。
 
@@ -347,7 +347,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 - 型、`STATIC`、アクセス修飾子、属性を持つレベル 78（GUID-AD6B1202、GUID-F371F594）。
 - 式：型のない、または `SIZE` のある `TABLE OF`、名前付き引数の前の `PARAM`/`PARAMETER` とプロパティ初期化子の前の `PROP`/`PROPERTY`、`NAME OF TYPE ...`（メンバーだけの `NAME OF` は修飾されたデータ名のまま）、`CONTAINS`、`AWAIT` と `INVOKE AWAIT`（NET）、`RUN` と `METHOD`（GUID-CF8F85BD）。
 
-Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AUTO`、`THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）。PERFORM の指定は 11.0 と 12.0 の英語のページがまた描いているので（GUID-4FAFD785、GUID-1C3D56C7）、レベル 24 では受け付け、レベル 23（10.0）だけが報告します（印 `MF<23 MF>=24` と `MF=23`）。BY の指定は 23 と 24 で報告し（`MF<23`）、パラメーター化セクション全体も報告します（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 と 11.0 にはこれらのページがありません）。テスト：`micro_focus_by_the_jvm_cobol_reference`。
+Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AUTO`、`THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）、パラメーター化セクション全体（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 にはこれらのページがありません）。11.0 と 12.0 の英語のページがまた描いているので（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990）、レベル 24 では受け付け、レベル 23（10.0）だけが報告します（印 `MF<23 MF>=24` と `MF=23`）。テスト：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。
 
 - `IF` の `OTHERWISE`（GUID-59F456BD）は `OSVS`、`DOSVS`、`VSC2"1"`、`"2"` がなければ取りません：これらだけがこの語を予約し（HRLHLHARES01U005、マネージ COBOL は予約しません）、語を必要とする構文はその語が予約されている場合にだけあるからです（HRLHLHNOTN）。
 - ブール項目の `COMPUTE`（HRLHLHPDF809 の書き方 2）は、算術式のブール演算子ですでに取り入れられていました。
@@ -418,7 +418,14 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 
 テスト：`micro_focus_managed_by_level`。
 
-レベル 22 から：`::` による修飾（9.0、37 ページ。Cumulative Changes 10.0、22 ページ）。9.0 の HRLHLHCLANU045F001 の書き方 5 `data-name-2 :: data-name-1` で、最も外側の名前が先に来て、`data-name-1 OF data-name-2` と読みます。10.0 と 11.0 のこのページにはこの書き方がもうありませんが、それを取り除いたとする変更一覧はなく、10.0 のリリースノートも `::` を挙げているので、22 からずっと受け付けます（テスト `qualification_with_colons`）。
+レベル 22 から：`::` による修飾（9.0、37 ページ。Cumulative Changes 10.0、22 ページ）。9.0 の HRLHLHCLANU045F001 の書き方 5 `data-name-2 :: data-name-1` で、最も外側の名前が先に来て、`data-name-1 OF data-name-2` と読みます。10.0 と 11.0 の日本語のページにはこの書き方がもうありませんが、それを取り除いたとする変更一覧はなく、10.0 のリリースノートも `::` を挙げているので、22 からずっと受け付けます（テスト `qualification_with_colons`）。
+
+レベル 23 から：添え字付きの `::` による修飾。名前ごとに自分の添え字を付け、上位の名前から順に与えるので、`x0(2)::x1(2)` は `x1(2, 2)` です（10.0 の英語のページの Qualification の書き方 5、MINrWe_o30Xc_kMAiR6GUg。12.0 の Uniqueness of Reference の書き方 5、rdKjEpNx2UUJISRjn3bDAA。9.0 の書き方 5、GUID-CC7AE3C9 には添え字がありません）。
+
+- 構文解析はこれらの語をマネージ COBOL のメンバーアクセスとして読みます。最初の名前がオブジェクト参照でもポインターでもない項目で、最後の名前がその中の項目なら、解析が修飾として解決します。
+- 添え字には、その名前か、それを含む項目に OCCURS が要ります（General Rules for Format 5）。
+- 解析はレベル 23 より前と、MF 以外の方言の `FLAG` でこれらを報告します。ページは書き方 5 に ROCKET の印だけを付けているからです。
+- テスト：インタープリターと Java の `qualification_with_colons_and_subscripts`。
 
 ポインターの参照（10.0、32 ページ）は構文解析し、まだ実行しないので解析が拒否します（テスト `pointer_dereferencing_is_refused`）。そのページは 11.0 と 12.0 の英語のページにあります：Pointer Dereferencing（11.0 の WoWFAJ7zUmUivFsBpzWUHQ、12.0 の 6fVuN8Enwj7ZJXsKAYELdw）と Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A、qqNOPpe~Z704NBM_GMmKGw）。10.0 のページ GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 と GUID-306D5973-D080-423C-BF41-DB8904EA732E は手に入りません（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
 
@@ -674,8 +681,8 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 ほかの場合：
 
 - `::` による修飾（9.0）は、構文解析ではなく解析が報告します（`crates/cobaltite-interp/tests/micro_focus.rs` の `qualification_with_colons`）。
-- 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](#micro-focus-diagrams)に挙げるほかの構文、および 10.0 と 11.0 にページのないパラメーター化セクション）は、レベル 23 と 24（`MF:10.0`、`MF:11.0`、`MF`）で報告します：文法の印 `MF<23` によるか、読み飛ばしたテキストとしてです。ただし 11.0 と 12.0 の英語のページがまた描いている PERFORM の指定は、レベル 23 だけで報告します（印 `MF<23 MF>=24` と `MF=23`。`=` は一つのレベルだけの印です）。
-- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです。12.0 も ◐ です：[下](#micro-focus-12) を参照。その英語の言語リファレンスは一部だけ突き合わせてあり、467 個の仕様が 12.0 を持ち、12.0 の 41 個の図は仕様と異なります（32 個は構文、9 個は枠だけです。`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](#micro-focus-diagrams)に挙げるほかの構文、およびパラメーター化セクション）は、レベル 23（`MF:10.0`）だけで報告します。文法の印 `MF<23 MF>=24` と `MF=23`（`=` は一つのレベルだけの印です）によります。11.0 と 12.0 の英語のページ（レベル 24）がまた描いているからです。
+- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです。12.0 は ✔ です：[下](#micro-focus-12) を参照。
 - Enterprise Developer 2.1 から 2.3（レベル 16 から 18）は構文図の本の「一部」の版で、一部だけ確かめています（下記）。
 - すべてのレベルで：`FLAG"BS2000"`、`"MVS"`、`"SAA"` を `FLAGAS"S"` または `"E"` と使うと、それを表すアイコンがないため拒否し、`FLAGCD` も拒否します。
 
@@ -685,19 +692,23 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 
 Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3（レベル 16、16、17、18、18）は、構文図の本に「一部」の版として入っています（`crates/cobaltite-parser/tests/diagrams.rs` の `MICRO_FOCUS` の `partial`）。その Strict と Syntax のセルは ◐ のままです。
 
-- 仕様がこれらの版を名指すのは、書き写した 3.0 の画像が、その版のフォルダー（`reference/micro-focus/enterprise-developer-<v>-ja`）に同じバイト列である場合だけです。2.1、2.2、2.2 Update 1 では 658 の図族のうち 317、2.2 Update 2 では 327、2.3 では 328 です（2026-12-19）。テストがこの数を出力します。
+- 仕様がこれらの版を名指すのは、その版のフォルダー（`reference/micro-focus/enterprise-developer-<v>-ja`）の図が、書き写した 3.0 の画像の構文を描いている場合だけです。2.1、2.2、2.2 Update 1 では 677 の図族のうち 430、2.2 Update 2 では 440、2.3 では 441 です（2026-12-20）。テストがこの数を出力します。
+  - これらの図の多くは 3.0 の画像と同じバイト列で、2.x のページ名が違う場合も同じです（たとえば `PERFORM` の `lrpdfb13.gif` は、2.x では `HRLHLHPDFB01`、3.0 では GUID-FF194F09 にあります）。
+  - 残りは日本語で描き直されたものです（報告書作成機能の `atrwri01.gif` が `HRLHLHRWRI01IMG` に、リポジトリ段落の `lrpdf216.gif` がその 9 つの仕様に対応）。1 つずつ仕様と照らして読み、仕様の `#` 行に図の名前を書きました。
+  - 2.1 と 2.2 のページは比較演算子の表 `Lrpdf616.gif` から `Lrpdf623.gif` にリンクしていますが、最初のダウンロードにはありませんでした。サイトは `lrpdf…` の名前で提供しており、バイト列は 3.0 の画像と同じです（reference/README.md）。
 - これらの版のレベルは、その仕様の各文を受け付け、後の版がそれを超えて描く構文を報告しなければなりません。
-- レベル 19（3.0 のレベル）の `known:` 行は、画像が同じなので、これらのレベルにも当てはまります（543 の確認）。
+- レベル 19（3.0 のレベル）の `known:` 行は、構文が同じなので、これらのレベルにも当てはまります（795 の確認）。
 - 3.0 から 12.0 の確認は以前と同じです：`by_level` と `before:` は、一部でない最初の版である 3.0 から始まります。したがって 2.x にない図族にはまだ `before:` が要らず、3.0 向けに書いた `before:`（たとえばレベル 18 で入った XML GENERATE の `SUPPRESS`）は、まだ 16 と 17 には適用しません。
-- 19 の図族は、3.0 の画像にない構文を後の版で描き、文法はそれを 16 から 18 でも受け付けます（`PARTIAL_OPEN`）。3.0 と 4.0 はともにレベル 19 なので、文法にそれを区別する印がありません。16 から 18 でのそれらの確認は、そうした印ができるまで待ちます。
-- 残りは画像を読むのを待ちます：2.x のほかの図は描き直された GIF（`HRLHLHCLAN03IMG` に対する `lrclan03.gif` など）か、2.x のフォルダーにないページにあります。
+- 21 の図族は、3.0 の画像にない構文を後の版で描き、文法はそれを 16 から 18 でも受け付けます（`PARTIAL_OPEN`）。3.0 と 4.0 はともにレベル 19 なので、文法にそれを区別する印がありません。16 から 18 でのそれらの確認は、そうした印ができるまで待ちます。うち 2 つは今回 2.x の図を読んで加わったものです：`INVOKE`（`HRLHLHPDF922IMG`）では 3.0 と 2.x が `ADDRESS OF`、`LENGTH OF`、`SIZE IS` と書き、4.0 で `OF` と `IS` が省略可能になりました。また `PERFORM` の書き方 3（GUID-4FAFD785）は 4.0 で広がりました。
+- 3.0 と違う構文を描く 2.x の図には専用の仕様を作り、16 から 18 で必要な文法の印を付けます：通信記述名による修飾（`lrclan20.gif`、`lrclan26.gif`、`atdebu04.gif`）、`AS`、`FINAL`、`INHERITS` の後の複数のクラス、`USING` のいずれもない `CLASS-ID`（`lrooxt01.gif`）、`>=` と `<=` の前の `NOT` も `NOT EQUALS` も `NOT EXCEEDS` もない比較条件（`lrpdf605.gif`）、算術式のない添え字（`lrclan24.gif`）などです。
+- 残りは画像を読むのを待ちます：2.x のフォルダーにないページ、たとえば用語集の部の見出しの項目は、2.x に図がありません。
 - 2.x の JVM COBOL リファレンスはここにありません（取得したのは「COBOL 言語リファレンス」の節点だけです）。したがってその構文図（`flag: none` の 81 図族）はこの確認に含みません。
 
 <a id="micro-focus-12"></a>
 
 ### Visual COBOL 12.0
 
-12.0 のレベルは 11.0 と同じ 24 なので、厳格モードは両者を区別できず、そのレベルではどちらかが描くものを受け付けます。構文図の一部をまだ突き合わせていないため、◐ のままです。
+12.0 のレベルは 11.0 と同じ 24 なので、厳格モードは両者を区別できず、そのレベルではどちらかが描くものを受け付けます。厳格モードは ✔ です：その言語リファレンスと JVM COBOL リファレンスの構文の画像はすべて 2026-12-20 までに仕様と突き合わせ、653 個の仕様ファイルが 12.0 を持ちます。
 
 英語の言語リファレンスを 11.0 のものと比べた方法（571 の画像それぞれの `data-hash` による）：
 
@@ -725,17 +736,26 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3（レベル 1
 11.0 と 12.0 の英語のページにあって 11.0 の日本語のページにない 18 の構文図にも、11.0 と 12.0 の仕様があります（`lists/b12.tsv`）。文法がそこから受け付けるもの：
 
 - JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING）。バージョンはリリースノートによります（8.0、10.0、11.0）。indicating 指定の `IN identifier` のない `literal AND literal` はレベル 24 から。
-- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）はレベル 24 から。リリースノートにバージョンはありません。
+- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）はレベル 22 から。最初に描くのは 9.0 の英語のページで、7.0 と 8.0 のページにはありません（The OCCURS Clause、GyHFf_dA_o7BdlHw5wlU5w、HRLHLHPDF40F）。変更の一覧には載っていません。8.0 もレベル 22 です。
 - PIC N DYNAMIC の `SET SIZE OF`（11.0）。`OF` は省略できます。
 - FUNCTION-ID の `ENTRY-NAME` と `ENTRY-INTERFACE` はレベル 23 から（10.0、CC 32 ページ）。英語のページの枠のとおり ENT の印を付けます。
 - 連結式の書き方 2 の `&`。NET と JVM の印を付けます。
 - ポインターの参照はレベル 23 から。解析が拒否します（上の「ポインターの参照」）。
 
-MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、手続きポインターの比較は、文法がすでに受け付ける語です。その `known:` 行に `FLAG` が報告しない文を書いています。
+MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、手続きポインターの比較は、文法がすでに受け付ける語です。添え字付きの修飾の書き方 5 は解析が `FLAG` で報告します（上の「レベル 23 から」）。その `known:` 行に `FLAG` が報告しない文を書いています。
 
-まだ突き合わせていないもの（docs/todo.md）：
+大きさの違う画像：
 
-- 大きさが 11.0 の日本語の画像と違う 12.0 の 82 の画像を 2026-12-19 に仕様と突き合わせました：2 つは HRLHLHNOTN の例、4 つは上の変更された図、35 は構文が仕様と同じで 12.0 を加えました（うち 4 つの仕様は画像が下線を引かない語を 3.0 から必須としていたもので、直しました）。41 は仕様と異なり、11.0（英語）と 12.0 で書き写す必要があります：32 は構文、9 は枠だけ（`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- 大きさが 11.0 の日本語の画像と違う 12.0 の 82 の画像を 2026-12-19 に仕様と突き合わせました：2 つは HRLHLHNOTN の例、4 つは上の変更された図、35 は構文が仕様と同じで 12.0 を加えました（うち 4 つの仕様は画像が下線を引かない語を 3.0 から必須としていたもので、直しました）。41 は仕様と異なり（32 は構文、9 は枠だけ。`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）、2026-12-20 に書き写しました：9 は枠が書き方の上の記号の行に移ったか、ピリオドがなくなっただけなので 12.0 を加え、32 は版が 11.0 と 12.0 の仕様 `<id>@12.0` を持ちます。必要な構文はレベル 24 で加えました：算術式を持つ VALUE、定数式の ** と B-AND・B-OR・B-XOR・B-NOT、POINTER TO typedef-name、METHOD-ID の ASYNC、SET の書き方 20 の条件式、9.0 にあり 10.0 で消えた PERFORM の指定です。12.0 が描く構文でないもの（EXTERNAL の定数の前の F、演算子の中の TRUE | 1、クラスとインターフェイスの見出しの二つ目のピリオド）は仕様に書き、その文は拒否するか 11.0 のとおりに書きます。
+
+残りは 2026-12-20 に突き合わせました：最新版のリストの図のうち名前で 12.0 の画像と対応づけられなかったもの（113 個）と、仕様のなかった 12.0 の画像です（そのために 12.0 の JVM COBOL リファレンスを取得しました。`reference/README.md`）：
+
+- 89 個は日本語の画像と同じ大きさで構文も同じか、名前が違うだけで、12.0 を加えました。RECORDING MODE の書き方 2 は書き方 3 の画像で描かれ、構文は同じです。
+- 13 個は異なり、仕様 `<id>@12.0` を持ちます：JVM COBOL リファレンスの（12.0 だけ。その 11.0 の英語のページはここにありません）NULLABLE、`AS IF`、`= default-value` を伴うパラメーターの並び、`self` の ITERATOR-ID、定数のフィールド、列挙、PROPERTY または EVENT を持つフィールド、NEW と ASYNC を持つ METHOD-ID、式を伴う TABLE OF、`[IS] [NOT] CONTAINS`、`NOT INSTANCE OF`。言語リファレンスの（11.0 と 12.0）CONTENT を持つ汎用抑制指定と、データ部の一般形式。JVM COBOL リファレンスの MOVE の書き方 2 は新しいものです（`lists/b12.tsv`）。
+- 11.0 の日本語の図 9 個は、12.0 では仕様のある図に置き換わっています：FUNCTION-ID の書き方 1 と 2、JSON PARSE、修飾の書き方 1、一意名の書き方 2、節を含む手続き部、手続きポインターの比較、JVM COBOL の PERFORM。局所データ項目の宣言は画像が一つ減りました。
+- 10.0 で消えた 9.0 の図 11 個を、11.0 と 12.0 の英語のページがまた描いています（JVM COBOL の PERFORM は 12.0）：パラメーター化セクション、CONTENT-OF、CALL の書き方 2（ON EXCEPTION 付き、`@12.0`）、ENTCOBOL の翻訳群、修飾と一意名の書き方 1。文法はそれらをレベル 24 からまた受け付け、PERFORM の指定と同じくレベル 23 だけで報告します。
+
+文法がレベル 24 で受け付けるもの：算術式を持つ VALUE、定数式の `**` とビット演算子、POINTER TO typedef-name、METHOD-ID の ASYNC、SET の書き方 20 の条件式、`[IS] [NOT] CONTAINS`、`NOT INSTANCE OF`。
 
 ### 変更一覧による
 

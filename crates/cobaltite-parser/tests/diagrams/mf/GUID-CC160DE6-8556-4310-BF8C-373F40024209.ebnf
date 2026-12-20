@@ -1,6 +1,7 @@
 id: GUID-CC160DE6-8556-4310-BF8C-373F40024209
 page: GUID-922E9AB7-DD7B-4BF7-A26D-D66F0F86F679 インターフェイス, interface-member
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (interfacemembermanagedpng_guid-cc160de6-8556-4_wnw1742957208, page 3DvdaXhpPgCJIxNZJfNcZw) has the size of the Japanese image of 11.0, with the same syntax
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: INTERFACE-ID. IF1.

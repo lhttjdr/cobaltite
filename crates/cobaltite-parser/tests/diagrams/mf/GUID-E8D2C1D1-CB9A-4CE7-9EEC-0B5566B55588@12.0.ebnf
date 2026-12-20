@@ -1,0 +1,130 @@
+id: GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588
+page: GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B メソッド名 (COBOL 言語リファレンス), method-header, as the JVM COBOL reference of Visual COBOL 12.0 draws it (L~sgAzfTLui2B4yRxcgBDA)
+versions: 12.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END CLASS C1.
+icons: NET JVM | the box of NET and JVM around the paragraph
+note: the JVM COBOL reference of 12.0 adds a period after METHOD-ID, NEW for a constructor, ASYNC, ASYNC-VALUE and ASYNC-VOID boxed NET, and YIELDING beside RETURNING.
+known: METHOD-ID . M1 . | MF:19 flagged | the grammar takes the managed syntax of the JVM COBOL reference at every level, as a level does not tell managed from native code; the JVM COBOL reference of 11.0 in Japanese does not draw it
+known: METHOD-ID . M1 . | MF:20 flagged | the same
+known: METHOD-ID . M1 . | MF:21 flagged | the same
+known: METHOD-ID . M1 . | MF:22 flagged | the same
+known: METHOD-ID . M1 . | FLAG"ISO2002" flagged | the same words as the METHOD-ID paragraph of the COBOL language reference (HRLHLHPDFX06), whose icons are ISO2002 and MF
+known: METHOD-ID . NEW . | MF:19 flagged | the same
+known: METHOD-ID . NEW . | MF:20 flagged | the same
+known: METHOD-ID . NEW . | MF:21 flagged | the same
+known: METHOD-ID . NEW . | MF:22 flagged | the same
+known: METHOD-ID . NEW . | FLAG"ISO2002" flagged | the same
+known: METHOD-ID . M1 AS "LIT1" . | MF:19 flagged | the same
+known: METHOD-ID . M1 AS "LIT1" . | MF:20 flagged | the same
+known: METHOD-ID . M1 AS "LIT1" . | MF:21 flagged | the same
+known: METHOD-ID . M1 AS "LIT1" . | MF:22 flagged | the same
+known: METHOD-ID . M1 AS "LIT1" . | FLAG"ISO2002" flagged | the same
+known: METHOD-ID . M1 SYNC . | MF:19 flagged | the same
+known: METHOD-ID . M1 SYNC . | MF:20 flagged | the same
+known: METHOD-ID . M1 SYNC . | MF:21 flagged | the same
+known: METHOD-ID . M1 SYNC . | MF:22 flagged | the same
+known: METHOD-ID . M1 ABSTRACT . | MF:19 flagged | the same
+known: METHOD-ID . M1 ABSTRACT . | MF:20 flagged | the same
+known: METHOD-ID . M1 ABSTRACT . | MF:21 flagged | the same
+known: METHOD-ID . M1 ABSTRACT . | MF:22 flagged | the same
+known: METHOD-ID . M1 STATIC . | MF:19 flagged | the same
+known: METHOD-ID . M1 STATIC . | MF:20 flagged | the same
+known: METHOD-ID . M1 STATIC . | MF:21 flagged | the same
+known: METHOD-ID . M1 STATIC . | MF:22 flagged | the same
+known: METHOD-ID . M1 STATIC . | FLAG"ISO2002" flagged | the same
+known: METHOD-ID . M1 FINAL . | MF:19 flagged | the same
+known: METHOD-ID . M1 FINAL . | MF:20 flagged | the same
+known: METHOD-ID . M1 FINAL . | MF:21 flagged | the same
+known: METHOD-ID . M1 FINAL . | MF:22 flagged | the same
+known: METHOD-ID . M1 FINAL . | FLAG"ISO2002" flagged | the same
+known: METHOD-ID . M1 EXTENSION . | MF:19 flagged | the same
+known: METHOD-ID . M1 EXTENSION . | MF:20 flagged | the same
+known: METHOD-ID . M1 EXTENSION . | MF:21 flagged | the same
+known: METHOD-ID . M1 EXTENSION . | MF:22 flagged | the same
+known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:19 flagged | the same
+known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:20 flagged | the same
+known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:21 flagged | the same
+known: METHOD-ID . M1 STATIC FINAL EXTENSION . | MF:22 flagged | the same
+known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:19 flagged | the same
+known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:20 flagged | the same
+known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:21 flagged | the same
+known: METHOD-ID . M1 EXTENSION FINAL STATIC . | MF:22 flagged | the same
+known: METHOD-ID . M1 OVERRIDE . | MF:19 flagged | the same
+known: METHOD-ID . M1 OVERRIDE . | MF:20 flagged | the same
+known: METHOD-ID . M1 OVERRIDE . | MF:21 flagged | the same
+known: METHOD-ID . M1 OVERRIDE . | MF:22 flagged | the same
+known: METHOD-ID . M1 OVERRIDE . | FLAG"ISO2002" flagged | the same
+known: METHOD-ID . M1 REDEFINE . | MF:19 flagged | the same
+known: METHOD-ID . M1 REDEFINE . | MF:20 flagged | the same
+known: METHOD-ID . M1 REDEFINE . | MF:21 flagged | the same
+known: METHOD-ID . M1 REDEFINE . | MF:22 flagged | the same
+known: METHOD-ID . M1 PUBLIC . | MF:19 flagged | the same
+known: METHOD-ID . M1 PUBLIC . | MF:20 flagged | the same
+known: METHOD-ID . M1 PUBLIC . | MF:21 flagged | the same
+known: METHOD-ID . M1 PUBLIC . | MF:22 flagged | the same
+known: METHOD-ID . M1 PRIVATE . | MF:19 flagged | the same
+known: METHOD-ID . M1 PRIVATE . | MF:20 flagged | the same
+known: METHOD-ID . M1 PRIVATE . | MF:21 flagged | the same
+known: METHOD-ID . M1 PRIVATE . | MF:22 flagged | the same
+known: METHOD-ID . M1 PROTECTED . | MF:19 flagged | the same
+known: METHOD-ID . M1 PROTECTED . | MF:20 flagged | the same
+known: METHOD-ID . M1 PROTECTED . | MF:21 flagged | the same
+known: METHOD-ID . M1 PROTECTED . | MF:22 flagged | the same
+known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:19 flagged | the same
+known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:20 flagged | the same
+known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:21 flagged | the same
+known: METHOD-ID . M1 PROTECTED INTERNAL . | MF:22 flagged | the same
+known: METHOD-ID . M1 INTERNAL . | MF:19 flagged | the same
+known: METHOD-ID . M1 INTERNAL . | MF:20 flagged | the same
+known: METHOD-ID . M1 INTERNAL . | MF:21 flagged | the same
+known: METHOD-ID . M1 INTERNAL . | MF:22 flagged | the same
+known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:19 flagged | the same
+known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:20 flagged | the same
+known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:21 flagged | the same
+known: METHOD-ID . M1 INTERNAL PROTECTED . | MF:22 flagged | the same
+known: METHOD-ID . M1 FOR TYPE IF1 . | MF:19 flagged | the same
+known: METHOD-ID . M1 FOR TYPE IF1 . | MF:20 flagged | the same
+known: METHOD-ID . M1 FOR TYPE IF1 . | MF:21 flagged | the same
+known: METHOD-ID . M1 FOR TYPE IF1 . | MF:22 flagged | the same
+known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:19 flagged | the same
+known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:20 flagged | the same
+known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:21 flagged | the same
+known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | MF:22 flagged | the same
+known: METHOD-ID . M1 (PAR1 AS BINARY-LONG) . | FLAG"ISO2002" flagged | the same
+known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:19 flagged | the same
+known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:20 flagged | the same
+known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:21 flagged | the same
+known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | MF:22 flagged | the same
+known: METHOD-ID . M1 RETURNING R1 AS BINARY-LONG . | FLAG"ISO2002" flagged | the same
+known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:19 flagged | the same
+known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:20 flagged | the same
+known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:21 flagged | the same
+known: METHOD-ID . M1 YIELDING R1 AS BINARY-LONG . | MF:22 flagged | the same
+known: METHOD-ID . M1 USING PAR1 . | MF:19 flagged | the same
+known: METHOD-ID . M1 USING PAR1 . | MF:20 flagged | the same
+known: METHOD-ID . M1 USING PAR1 . | MF:21 flagged | the same
+known: METHOD-ID . M1 USING PAR1 . | MF:22 flagged | the same
+known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:19 flagged | the same
+known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:20 flagged | the same
+known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:21 flagged | the same
+known: METHOD-ID . M1 USING PAR1 PAR1 . | MF:22 flagged | the same
+known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:19 flagged | the same
+known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:20 flagged | the same
+known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:21 flagged | the same
+known: METHOD-ID . M1 ATTRIBUTE ATT1 . | MF:22 flagged | the same
+---
+METHOD-ID "." { method-name | NEW } [ AS string-literal ]
+  [ {| <NET: { ASYNC | ASYNC-VALUE | ASYNC-VOID }>
+     | SYNC
+     | { ABSTRACT | {| STATIC | FINAL | EXTENSION |} }
+     | { OVERRIDE | REDEFINE }
+     | { { PUBLIC | PRIVATE | PROTECTED [ INTERNAL ] | INTERNAL [ PROTECTED ] } | <NET: FOR type-phrase> }
+     | [ method-signature ] [ { RETURNING | YIELDING } parameter-specifier-inline ]
+     | USING { parameter-name-1 } ...
+     | attribute-phrase |} ]
+  "."

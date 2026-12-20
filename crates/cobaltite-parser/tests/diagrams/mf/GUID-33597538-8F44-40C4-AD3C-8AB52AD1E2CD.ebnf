@@ -1,6 +1,7 @@
 id: GUID-33597538-8F44-40C4-AD3C-8AB52AD1E2CD
 page: GUID-323EADF9-1D67-4125-8849-233B2DFC2367 INSPECT 文 (JVM COBOL), TRAILING
-versions: 3.0-11.0
+versions: 3.0-12.0
+# 12.0: the English image (inspect-format-5-mgd_guid-33597538-8f44-40c4-a_rfn1742957214, page hTxCtQQlomN4crto8fXp6Q) has the size of the Japanese image of 11.0, with the same syntax
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 known: INSPECT ID1 REPLACING TRAILING ID4 ID5 | MF:19 accepted | BY is not underlined here, but is wherever else INSPECT replaces (GUID-4651A6A5 and GUID-8869DDAB of this reference, the formats of HRLHLHPDF90C), so it is taken as a slip of the drawing; the grammar needs BY

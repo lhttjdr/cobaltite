@@ -1,6 +1,7 @@
 id: HRLHLHCLAN21IMG
 page: HRLHLHCLANU045F001 修飾, format 2
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrclan21.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: PERFORM {}.
 ---

@@ -1,6 +1,7 @@
 id: HRLHLHCLAN34IMG
 page: HRLHLHCLANU045F010 オブジェクト ビュー
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrclan34.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: INVOKE {} "M1".
 icons: ISO2002 MF | an object view is of the object orientation of ISO2002 and MF, as the identifiers of formats 3 and 4 of HRLHLHCLANU045F006 and INVOKE, which it is written in

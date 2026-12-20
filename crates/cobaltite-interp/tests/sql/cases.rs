@@ -1161,28 +1161,39 @@ fn blocks_of_pl_sql() {
     assert!(shown.1.as_ref().is_err_and(|e| e.contains("as 3 elements of the host table are passed to the block")), "{shown:?}");
 }
 
-/// Pro*COBOL without a database: a block of PL/SQL which has no answer, nor other-sql, is executed
-/// by the interpreter of PL/SQL (input.md, "PL/SQL without Oracle"), as Oracle AI Database 26ai
-/// Free does it (apps/cobaltite-cli/tests/oracle/plsql.cbl); an answer for it comes first. Only
-/// Pro*COBOL 23 and 26, which it is checked for.
+/// Pro*COBOL with `plsql = "interpreter"` of `[database]`: the interpreter of PL/SQL executes the
+/// blocks, as Oracle AI Database 26ai Free does them (apps/cobaltite-cli/tests/oracle/plsql.cbl),
+/// of the version of `kind`, not of the release of Pro*COBOL; without `connect` the answers have
+/// the other statements (input.md, "The interpreter of PL/SQL"). Without it, a block is answered
+/// as any statement, by the description.
 #[test]
 fn blocks_of_pl_sql_by_the_interpreter() {
-    let run = |toml: &str, procedure: &str| outcome_for(toml, &source(procedure), true);
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |toml: &str, procedure: &str| outcome_for(&format!("{toml}{INTERPRETER}"), &source(procedure), true);
     let block = "MOVE 1 TO N MOVE 'x' TO NAME. SQL{EXECUTE DECLARE X NUMBER := 8; BEGIN :N := X; :NAME := 'abc'; END;}. DISPLAY NAME N SQLCODE.";
     let (out, result, _) = run("", block);
     assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
-    // An exception which no handler takes, with its message of 26.
+    // An exception which no handler takes, with its message of 23.
     let error = "SQL{EXECUTE DECLARE X NUMBER NOT NULL := 1; Y NUMBER; BEGIN X := Y; END;}. DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
     let (out, result, _) = run("", error);
     assert_eq!((out.as_str(), result), ("-0000006502\nORA-06502: PL/SQL: value or conversion error\nORA-06512: at line 1\nHelp\n", Ok(0)));
-    // An answer for the block comes first.
+    // The interpreter, not an answer for the block; the answers have the other statements.
     let toml = answer("EXECUTE DECLARE X NUMBER := 8; ...", "sqlcode = 0\nsets = { N = 9 }");
     let (out, result, _) = run(&toml, block);
+    assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
+    let (out, result, _) = run("other-sql = { sqlcode = 100 }\n", &format!("SQL{{UPDATE T SET A = 1}}. DISPLAY SQLCODE. {block}"));
+    assert_eq!((out.as_str(), result), ("+0000000100\nabc  +0008+0000000000\n", Ok(0)));
+    // Without plsql = "interpreter" (plsql = "mock", the default without connect) the answer.
+    let (out, result, _) = outcome_for(&toml, &source(block), true);
     assert_eq!((out.as_str(), result), ("x    +0009+0000000000\n", Ok(0)));
-    // Pro*COBOL 12.2, whose PL/SQL is not checked yet.
+    let (out, result, _) = outcome_for(&format!("{toml}[database]\nkind = \"oracle\"\n"), &source(block), true);
+    assert_eq!((out.as_str(), result), ("x    +0009+0000000000\n", Ok(0)));
+    let (_, result, _) = outcome_for("", &source(block), true);
+    assert!(result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer for EXECUTE DECLARE X NUMBER := 8;")), "{result:?}");
+    // Pro*COBOL 12.2 too: the version is that of kind.
     let old = OracleOptions { release: 1202, ..Default::default() };
-    let (_, result, _) = outcome_with("", &source(block), Some(old));
-    assert!(result.as_ref().is_err_and(|e| e.contains("blocks of Pro*COBOL 12.2, as the interpreter of PL/SQL is checked for 23 and 26 only")), "{result:?}");
+    let (out, result, _) = outcome_with(INTERPRETER, &source(block), Some(old));
+    assert_eq!((out.as_str(), result), ("abc  +0008+0000000000\n", Ok(0)));
     // A text longer than its host variable is refused, as from an answer
     // (`blocks_which_give_back_a_text_too_long`); one which fits is not.
     let (_, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I.");
@@ -1190,8 +1201,8 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
     assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
     // What the interpreter does not do yet is refused.
-    let (_, result, _) = run("", "SQL{EXECUTE BEGIN RAISE NO_DATA_FOUND; END;}.");
-    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: the RAISE statement")), "{result:?}");
+    let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
+    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: statements of SQL")), "{result:?}");
 }
 
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
@@ -4291,17 +4302,23 @@ fn boolean_of_pro_cobol() {
     assert!(why("SQL{VAR BX IS BOOLEAN(5)}.").contains("gives BOOLEAN of VAR no length"));
 }
 
-/// `[database]` of the description: an Oracle Database executes the statements of Pro*COBOL, which
-/// needs the cargo feature `oracle` (input.md, "A database for Pro*COBOL"); and only them.
+/// `[database]` of the description: with `connect` an Oracle Database executes the statements of
+/// Pro*COBOL, which needs the cargo feature `oracle` (input.md, "A database for Pro*COBOL"); and
+/// only them. Without `connect` the answers stand for it, and a statement without one is refused.
 #[test]
 fn a_database_for_pro_cobol() {
-    let toml = "[database]\nkind = \"oracle\"";
+    let toml = "[database]\nkind = \"oracle\"\nconnect = \"//h:1521/X\"";
     let (_, result, _) = outcome_for(toml, &source("SQL{COMMIT}."), false);
     assert!(result.unwrap_err().contains("not supported with a database yet: a database is only for Pro*COBOL: COMMIT"));
     if cfg!(not(feature = "oracle")) {
         let (_, result, _) = outcome_for(toml, &source("SQL{COMMIT}."), true);
         assert!(result.unwrap_err().contains("this was built without Oracle (the cargo feature \"oracle\")"));
     }
+    let mock = "[database]\nkind = \"oracle:23\"";
+    let (_, result, _) = outcome_for(mock, &source("SQL{COMMIT}."), true);
+    assert!(result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer for COMMIT")), "{result:?}");
+    let (out, result, _) = outcome_for(&format!("other-sql = {{ sqlcode = 0 }}\n{mock}"), &source("SQL{COMMIT}. DISPLAY SQLCODE."), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
 }
 
 /// SQLERRD(3) of Pro*COBOL, `n` rows of an UPDATE before each of `statements`, which displays it after

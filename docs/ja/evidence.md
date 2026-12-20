@@ -295,7 +295,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 - エラーメッセージの末尾には必ず `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/` の行があり、NNNNN はメッセージの最初の ORA 番号です。ODPI-C が返すメッセージに含まれ、先頭 70 バイトが届くなら SQLERRMC にも入ります（apps/cobaltite-cli/tests/oracle/plsql.cbl）。
 - 確認したもの：PL/SQL Language Reference 23 第 3 章と第 12 章、Pro*COBOL Programmer's Guide 26（docs.oracle.com/en/error-help/db/ へのリンクだけ）、Database Reference 26 の `ERROR_MESSAGE_DETAILS`（付け加えるのは値の詳細で、ORA-01722 に対する ORA-03302 のようなもので、この行ではありません）。この行を説明するマニュアルはありません。
 - Free 23.26.4 で `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` を試しましたが、この行は消えませんでした（2026-12-19）。
-- インタープリターはリリース 26 でこの行を書きます。メッセージの文面はすべて 26 のものです。
+- インタープリターはリリース 23 と 26 でこの行を書きます。メッセージの文面はすべて 26 のものです。RAISE_APPLICATION_ERROR のエラー -20000 から -20999 にはこの行がありません（実測）。
 
 ### 絶対値 1.0 × 10^126 以上の結果
 
@@ -396,3 +396,133 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 - **ブロックがホスト変数より長いテキストを返すと拒否します。**
   - Pro*COBOL Programmer's Guide によれば、例外なしで切り詰められ、標識変数には元の長さが入ります（26 の 6.1.3.2 と 6.5.2。8.0.5、10.2、12.2、19 も同じ）。
   - そのとき SQLWARN1 と SQLSTATE 01004 で知らせるかどうかは、どの版にも書かれていません（列については知らせます。26 の SQLCA と SQLSTATE の表）。
+
+## PL/SQL：Oracle Database Free 23.26 での制御文
+
+インタープリターは PL/SQL Language Reference 23 の第 5 章と、第 14 章の IF、CASE、LOOP、WHILE、FOR、EXIT、CONTINUE、GOTO の構文図に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/control.toml にあります。
+
+- **FOR の境界。**
+  - 一度だけ評価され、ゼロから遠い方向に四捨五入されます：`1.5..3.5` は 2、3、4 です。
+  - NULL の境界は ORA-06502、PLS_INTEGER を超える境界は ORA-01426 です。
+  - BOOLEAN の境界は PLS-00862 で、範囲の先頭の位置で報告されます。
+- **ラベル。**
+  - END LOOP や END CASE の後のラベルは、その文のラベルでなくてもかまいません。
+  - 入れ子の二つのループが同じラベルを持つとき、そのラベルの EXIT や CONTINUE は内側のループに働きます。
+  - PLS-00373（ループのものでないラベル）は、ラベルではなく EXIT の位置で報告されます。
+  - 後に文のないラベルは PLS-00103 で、独自の期待される記号の一覧が出ます。
+- **GOTO。**
+  - IF や CASE の分岐の中のラベルへは PLS-00375 です。このとき "Statement ignored" は、その分岐を始める THEN や ELSE の位置で報告されます。
+  - ループやブロックの中のラベルは外から見えません：PLS-00201。
+  - 二つの文が持つラベルは PLS-00371 です。
+- **未実装で拒否するもの：** 21c が FOR に加えた反復制御（BY、WHEN、WHILE、REPEAT、複数の制御、VALUES OF、INDICES OF、PAIRS OF、反復変数の型）と、第 10 単元のカーソル FOR ループ。
+
+## PL/SQL：Oracle Database Free 23.26 での式の中の SQL 関数
+
+PL/SQL の式で使える文字関数、数値関数、NULL に関する関数について、インタープリターは SQL Language Reference 23 の第 7 章に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/functions.toml にあります。
+
+- **結果の型。** CHAR の引数は、STANDARD パッケージの宣言どおり VARCHAR2 になります。ただし COALESCE と NULLIF は引数をそのまま返します：`C CHAR(5) := 'ab'` に対して `UPPER(C) = 'AB'` と `NVL(C, 'x') = 'ab'` は FALSE、`COALESCE(C, 'x') = 'ab'` は TRUE です。
+- **位置と長さは四捨五入されます：** `SUBSTR('hello', 1.7, 2.9)` は `ell`、`LPAD('ab', 2.9)` は ` ab`、`ROUND(2.567, 1.9)` は 2.57 です。
+- **使わない引数は変換しません：** `NVL(1, 'x')` と `COALESCE(1, 'a')` は 1 です。
+- **エラー。**
+  - 詳細のない ORA-06502：出現回数 0 の `INSTR`、`CHR(-1)`、`POWER(0, -1)`。
+  - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
+  - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
+  - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
+- **まだ行わず、拒否するもの：** 日付の ROUND と TRUNC、127 を超える `CHR`、整数でない指数の `POWER`、ASCII 以外の文字、その他の関数。
+
+## PL/SQL：Oracle Database Free 23.26 での例外
+
+インタープリターは PL/SQL Language Reference 23 の第 12 章と、第 14 章の Exception Declaration、Exception Handler、EXCEPTION_INIT Pragma、RAISE Statement、SQLCODE Function、SQLERRM Function の各ページに従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/exceptions.toml にあります。
+
+- **Oracle がマニュアルと違うところ。** インタープリターはマニュアルに従い、各ケースは `oracle = false` です。
+  - 最も外側のブロックの宣言で起きた例外：Example 12-16 は処理されないこと（"ORA-06512: at line 2"）を示しますが、Oracle は同じブロックのハンドラーを実行しました（この例そのもので実測）。入れ子のブロックでは、マニュアルのとおり外側のブロックに渡ります。
+  - RAISE_APPLICATION_ERROR の第 3 引数が NULL：マニュアルでは TRUE 以外はエラースタックを置き換えますが、Oracle は TRUE と同じくスタックを残しました。
+  - EXCEPTION_INIT の -1000000：マニュアルは -1000000 より大きいコードだけを認めますが、Oracle は受け付けました。どうなるかを書いたページがないので、インタープリターは拒否します。
+- **エラースタック。**
+  - ORA-06512 の行は、例外を起こした文の始まる行です。代入の 2 行目のエラーは代入の行で報告されます。
+  - 処理しないブロックを通る例外は、その 1 行だけを持ちます。
+  - `RAISE;` は自分の行を前に加えます：`ORA-06512: at line 8`、次に `at line 5`。
+  - ハンドラーの中で起きた例外が先に来て、処理中の例外がその行とともに後に続きます。ハンドラー内のブロックの例外や、処理中の ZERO_DIVIDE に対する `RAISE ZERO_DIVIDE` も同じです。
+  - RAISE_APPLICATION_ERROR は TRUE なら下のスタックを残し、なし（または FALSE）なら置き換えます。
+  - エラー -20000 から -20999 には `Help:` 行がありません。
+- **SQLCODE と SQLERRM。**
+  - ハンドラーの外では 0 と `ORA-0000: normal, successful completion` です。ハンドラーが終わった後も同じです。
+  - 実行中の最も内側のハンドラーの例外のものです。内側のブロックのハンドラーが終わると外側のものに戻ります。
+  - EXCEPTION_INIT のないユーザー定義例外は 1 と `User-Defined Exception` で、処理されなければ ORA-06510 です。
+  - SQLERRM は最大 512 バイトで、エラーの詳細（`... value or conversion error: number precision too large`）を含みます。
+  - SQLERRM(n) は数値か文字列を受け取り、四捨五入します（-1475.7 は ORA-01476）。SQLERRM(NULL) は NULL、-20000 から -20999 は `ORA-n: ` です。
+  - 定義済み例外の SQLERRM(-code) の文面は Table 12-3 の各コードについて実測したものです。DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS の挿入値は空です。
+- **コンパイルエラーと報告される位置。**
+  - ハンドラーの外の `RAISE;` は PLS-00367 です。変数の RAISE は PLS-00485、宣言されていない名前の RAISE は PLS-00201 で、どちらも名前の位置です。
+  - ハンドラーでは、OTHERS と他の例外を並べると PLS-00369、OTHERS が最後でないと PLS-00370、一つの例外が二つのハンドラーにあると PLS-00483 で、いずれも WHEN の位置です。宣言されていない名前は名前の位置で PLS-00201、変数は変数の宣言の位置で PLS-00485 です。一つのハンドラーに同じ例外が二度あってもエラーではありません。
+  - これらのハンドラーのエラーの最初のものは、最も外側のブロックではコンパイルを終わらせます。文であるブロックでは、ブロックの位置の "Statement ignored" となり、コンパイルは続きます。
+  - EXCEPTION_INIT：後で宣言される例外には名前の位置で PLS-00109、変数には変数の宣言の位置で PLS-00704（コンパイルが終わる）、-1403、0、100 以外の正の数には例外の宣言の位置で PLS-00701 です。
+  - 引数付きの SQLCODE と、引数が二つか BOOLEAN の SQLERRM は名前の位置で PLS-00306 です。`SQLCODE := 1` は PLS-00321、代入の値としての例外は PLS-00382 です。
+  - ハンドラーから自分のブロックの本体への GOTO、本体からハンドラーへの GOTO は PLS-00375 です。ハンドラーから外側のブロックのラベルへの GOTO は許されます（マニュアルのとおり）。
+- **Oracle の動きを説明するページがないため拒否するもの：**
+  - ハンドラーの中のハンドラーで起きた例外：Oracle は ORA-01422 だけを、別の挿入値で行番号なしに返しました。
+  - RAISE で起こし処理されなかった DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle は `... number of rows (1)` を行番号なしに返しました。
+  - Oracle のエラーでないコードの SQLERRM（` 99999: non-ORACLE exception `）、2048 バイトを超える RAISE_APPLICATION_ERROR のメッセージ、代入の値以外の式の中の例外。
+- **リリース 23 の文面** は 26 と同じです。26ai の Error Help のページ（reference/oracle/database-error-help）には 26ai、21c、19c があり、23ai のものはありません。
+
+## PL/SQL：Oracle Database Free 23.26 での DBMS_OUTPUT
+
+インタプリタは PL/SQL Packages and Types Reference 23（"PTR"）の DBMS_OUTPUT の章に従う。章に記述がないところや章と異なるところは、Oracle AI Database 26ai Free 23.26.4 での実測（2026-12-20）に従う。ケースは crates/cobaltite-plsql/tests/cases/dbms_output.toml、ブロックをまたいで保たれる状態は tests/sessions.rs にある。
+
+- **バッファはセッションのもの。** `[database] plsql = "interpreter"` の接続ごとに一つあり、新しい接続では新しいものから始まる。
+  - 新しいセッションでは無効：ENABLE を呼んでいなければ、PUT_LINE の後の GET_LINE は状態 1 を返す（SET SERVEROUTPUT なしの SQL*Plus で実測）。
+  - あるブロックが入れたものは後のブロックで取れる。DISABLE は後のブロックにも効く。
+- **Oracle が章と異なるところ。**
+  - PUT と PUT_LINE のパラメータ名は `ITEM` ではなく `A`：`PUT_LINE(a => 'x')` は実行でき、`PUT_LINE(item => 'x')` は PLS-00306。名前付き引数は拒否する。
+  - "DBMS_OUTPUT Rules and Limits" は最大バッファを無制限とするが、ENABLE(2000000) の上限は 1000000 で、ENABLE の Usage Notes のとおり。
+- **章に記述がないところ。**
+  - ENABLE はより小さい値を 2000 とし、テキストも受け付ける（`ENABLE('3000')`）。二度目の ENABLE は既存の行を残す。
+  - 上限に数えるのはテキストのバイトだけで、行末は数えない：ENABLE(2000) で 1 文字の PUT 2000 回、または 9 文字の PUT_LINE 222 回が入る。
+  - どの GET_LINE の後でも（何も取れなかったものでも）、次の PUT、PUT_LINE、NEW_LINE は取られていない行と PUT が始めた行を捨てる。
+  - NULL や '' の PUT_LINE は空の行になり、GET_LINE は NULL と状態 0 を返す。
+  - 無効のとき GET_LINE は NULL と 1 を返す。
+  - 数値、日付、間隔はそれぞれのデフォルト書式でテキストになる。
+  - NUMBER 変数への GET_LINE は行を変換する（`' 12 '` は 12、'x' は呼出しの行で ORA-06502）。
+- **コンパイル時のエラー**（いずれも呼出しの位置に "Statement ignored"）：
+  - 引数の個数が違うか BOOLEAN があると、名前の位置に PLS-00306。
+  - GET_LINE の OUT パラメータにリテラルを渡すと、各リテラルの位置に PLS-00363、"Statement ignored" はすべての後に一度だけ。
+  - パッケージにない名前は PLS-00302、パッケージ名だけは PLS-00221、プロシージャを関数として呼ぶと最後の名前で PLS-00222。
+  - 変数を関数として呼んでも PLS-00222。変数が同名の関数を隠すため。
+- **未実装で拒否するもの：** GET_LINES（配列がコレクションのため）。パッケージの中で発生するエラー（ORU-10027 buffer overflow、ORU-10028 line length overflow、変数より長い行の ORA-06502）。これらの ORA-06512 の行は SYS.DBMS_OUTPUT のもの。
+
+## PL/SQL：Oracle Database Free 23.26 でのレコードとコレクション
+
+インタプリタは PL/SQL Language Reference 23 の第 6 章と、第 14 章の Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute の各ページに従います。ページに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/collections.toml と records.toml にあり、Oracle の結果はどのケースとも一致します。
+
+- **マニュアルどうしが違うとき、Oracle は古いほうに従います。** LR 23 は DELETE(m, n) が「m と n が両方存在すれば」m から n までの要素を削除するとしています。PL/SQL User's Guide 10.2（Using Collection Methods）は "If m is larger than n or if m or n is null, DELETE(m,n) does nothing" です。Oracle は 10.2 のとおりで、DELETE(-10, 2) は要素 1 と 2 を削除し、DELETE(2, NULL) は何もしません。
+- **NULL と整数でない添字に対するメソッドの動き。**
+  - 添字は四捨五入されます：`a(1.6)` は `a(2)`、EXISTS(3.6) は EXISTS(4) です。
+  - EXISTS(NULL) は FALSE、PRIOR(NULL) と NEXT(NULL) は NULL です。TRIM(NULL)、EXTEND(NULL)、EXTEND(1, NULL)、DELETE(NULL) は何もしません。
+  - 要素が NOT NULL のネストした表の EXTEND は NULL の要素を追加します。
+  - VARCHAR2 で索引付けした連想配列の `a('')` はキーを作り、FIRST はそれを NULL として返します。
+  - VARCHAR2 のキーはバイトのバイナリ順です：`' '`、`'10'`、`'5'`、`'A'`、`'a'`。
+- **実行時のエラー。**
+  - ORA-06531：null の varray やネストした表の要素とメソッド（LIMIT と TRIM(0) も）。EXISTS は FALSE です。
+  - ORA-06532：1 より小さい添字や varray の上限を超える添字、上限より多い要素のコンストラクタ、上限を超える EXTEND、EXTEND(n, 0)。
+  - ORA-06533：要素数を超える添字、ある要素より多い TRIM、要素数を超える i の EXTEND(n, i)。
+  - ORA-01403：削除された要素、ないキー、削除された i の EXTEND(n, i)。
+  - ORA-06502：NULL の添字は "NULL index table key value"、長すぎるキーは "associative array key violates its type constraints"、PLS_INTEGER で索引付けした配列のテキストの添字は "character to number conversion error"、TRIM(-1) と EXTEND(-1) は詳細なしです。添字 2147483648 は ORA-01426 です。
+  - 値が添字より先に評価されます：`a(5) := 1 / 0` は ORA-01476 です。
+- **ネストした表の等価** は、要素が等しい組に分けられれば TRUE、要素数が違うか、どう組んでも等しくない組が残れば FALSE、それ以外は NULL です（"one-to-one correspondence"、SQL Language Reference 23、Comparison Conditions）。null のネストした表との比較は NULL です。CHAR の要素は空白を補って比べます。
+- **レコード。**
+  - `x := NULL` は各フィールドを NULL にします（NOT NULL のフィールドも）。連想配列のフィールドは空に、ネストした表のフィールドは null になります。
+  - レコードの連想配列の新しい要素は、フィールドの初期値を持ちます。
+  - 値がフィールドより少ない修飾式と `r()` では、残りのフィールドは初期値のままです。OTHERS はフィールドごとに変換されます：NUMBER のフィールドがあれば `r(OTHERS => 'x')` は ORA-06502 です。
+  - %TYPE は型と NOT NULL を受け継ぎ、初期値は受け継ぎません。
+- **コンパイルのエラーと、Oracle が報告する位置。**
+  - メソッド名の位置で PLS-00306：varray の DELETE(n)、連想配列の EXTEND と TRIM、式の中のプロシージャのメソッド、添字のない EXISTS。文としては文の先頭の位置です。関数のメソッドを文にするとそこで PLS-00221 です。EXISTS(TRUE) は式の先頭で PLS-00306 です。
+  - varray、連想配列、レコード、レコードのネストした表の `=` は演算子の位置で PLS-00306、レコードの IS NULL はオペランドの位置です。
+  - 値の位置で PLS-00382：別の型のコレクションやレコード、連想配列や NOT NULL の要素・フィールドへの NULL、スカラーとコレクションやレコードの間の代入、BOOLEAN の添字。
+  - NOT NULL の要素のコンストラクタの NULL の位置で PLS-00567、上限 0 では VARRAY の位置で PLS-00537、同じ名前の二つのフィールドは一つ目の位置で PLS-00410 です。これらはコンパイルを終わらせます。
+  - 知らないフィールドやメソッドはその位置で PLS-00302、スカラーのフィールドはドットの後の名前の位置で PLS-00487（%TYPE では変数の位置）、型名のフィールドは PLS-00330、初期値のない NOT NULL のフィールドは PLS-00218、同じ名前の二つの型は二つ目の位置で PLS-00305 です。
+  - レコードの修飾式：値が多すぎるか知らない名前は型の位置で PLS-00306、名前付きの値の後の位置による値はその位置で PLS-00312、同じ名前が二度なら型の位置で PLS-00703 です。
+- **拒否するもの：**
+  - 連想配列の IS NULL と、コレクションと NULL の `=`：LR 23 はどちらも禁じ（"Collection Comparisons"）、Oracle は受け付けます（連想配列の IS NULL は FALSE）。
+  - スカラーのコレクションの `a(1)(1)`。Oracle は PLS-00224 を返します。
+  - %ROWTYPE。データベースの表が要ります。
+  - ブロックの型でも付録 E（PL/SQL Predefined Data Types）の型でもない型名。データベースの型かもしれないためです。ないとき Oracle は PLS-00201 を返します。

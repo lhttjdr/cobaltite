@@ -1,6 +1,7 @@
 id: HRLHLHDEBU02IMG
 page: HRLHLHDEBU08 READY TRACE 文
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: atdebu02.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 icons: OSVS VSC2 | the line of icons of HRLHLHDEBU08
 ---

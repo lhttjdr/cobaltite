@@ -44,7 +44,7 @@
 //!
 //! The reserved words of PL/SQL of the release of each version are reported where SQL names a
 //! database object, as Pro*COBOL refuses them there, but not with SQLCHECK=NONE of 1.8 and 8.0.5
-//! (see [`plsql_reserved`](cobaltite_plsql::reserved::plsql_reserved) and [`Options`]); its
+//! (see [`plsql_reserved`](cobaltite_plsql_base::reserved::plsql_reserved) and [`Options`]); its
 //! keywords of appendix B (C before 10.1) are not, as its guides have host variables with these
 //! names (docs/input.md).
 
@@ -52,7 +52,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
-use cobaltite_plsql::reserved::plsql_reserved;
+use cobaltite_plsql_base::reserved::plsql_reserved;
 
 mod forms;
 

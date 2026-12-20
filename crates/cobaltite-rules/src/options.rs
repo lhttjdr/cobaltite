@@ -1217,30 +1217,29 @@ impl Settings {
     fn take_dbcs(&mut self, s: &Setting) {
         let name = s.name.replace('-', "").to_uppercase();
         let level = s.whole.first().and_then(|a| a.parse::<u8>().ok());
-        let (dbcs, space) = match (name.as_str(), s.whole.len(), level) {
-            ("DBCS", 1, Some(2)) => (Some(2), Some(true)),
-            ("DBCS", 1, Some(n @ (1 | 3))) => (Some(n), None),
-            ("NODBCS", 0, _) => (Some(0), None),
-            ("DBSPACE", 0, _) => (None, Some(true)),
-            ("NODBSPACE", 0, _) => (None, Some(false)),
+        let dbcs = match (name.as_str(), s.whole.len(), level) {
+            ("DBCS", 1, Some(2)) => Some(2),
+            ("DBCS", 1, Some(n @ (1 | 3))) => Some(n),
+            ("NODBCS", 0, _) => Some(0),
             ("DBCSSOSI", _, _) => {
                 self.dbcs_sosi = true;
-                (None, None)
+                None
             }
             ("NODBCSSOSI", _, _) => {
                 self.dbcs_sosi = false;
-                (None, None)
+                None
             }
             // SAA at any level, as the page names no level of it, while it does of VSC2.
-            ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) => (Some(2), Some(true)),
-            ("MF" | "MFLEVEL", 1, Some(7)) => (Some(2), None),
-            ("MF" | "MFLEVEL", 1, Some(n)) if n > 7 => (Some(3), Some(true)),
-            ("COBOL370", 0, _) => (Some(3), Some(true)),
-            ("XOPEN", 0, _) | ("XOPEN", 1, Some(4)) => (Some(3), None),
-            _ => (None, None),
+            ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) => Some(2),
+            ("MF" | "MFLEVEL", 1, Some(7)) => Some(2),
+            ("MF" | "MFLEVEL", 1, Some(n)) if n > 7 => Some(3),
+            ("COBOL370", 0, _) => Some(3),
+            ("XOPEN", 0, _) | ("XOPEN", 1, Some(4)) => Some(3),
+            _ => None,
         };
         self.dbcs = dbcs.or(self.dbcs);
-        self.dbcs_space = space.unwrap_or(self.dbcs_space);
+        let arguments: Vec<&str> = s.whole.iter().map(String::as_str).collect();
+        self.dbcs_space = dbspace_by(&name, &arguments).unwrap_or(self.dbcs_space);
     }
 
     /// [MF] The level of DBCS, 0 for NODBCS: given, or else the default of the platform, DBCS"3" on
@@ -2380,6 +2379,20 @@ pub fn mapped_name(name: &str) -> String {
         .collect()
 }
 
+/// [MF] Whether a directive, by its name without hyphens in upper case and its arguments, turns DBSPACE
+/// on or off, also "immediately" as another directive's dependency: DBSPACE and NODBSPACE; DBCS"2",
+/// SAA at any level (its page names none), VSC2"2" and "3", COBOL370 and MF above 7 set it
+/// (HRCDRHCDIR2I, HRCDRHCDIR2J). `None` if it does not change it.
+pub fn dbspace_by(name: &str, arguments: &[&str]) -> Option<bool> {
+    let level = arguments.first().and_then(|a| a.trim().parse::<u8>().ok());
+    match (name, arguments.len(), level) {
+        ("DBSPACE", 0, _) | ("DBCS", 1, Some(2)) | ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) | ("COBOL370", 0, _) => Some(true),
+        ("MF" | "MFLEVEL", 1, Some(n)) if n > 7 => Some(true),
+        ("NODBSPACE", 0, _) => Some(false),
+        _ => None,
+    }
+}
+
 /// The directives which DIALECT sets for this dialect of Micro Focus, as after `$SET`, if they are
 /// known; see [`MF_DIALECTS`].
 pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
@@ -2528,8 +2541,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // HRCDRHCDIR2N: READ gets 9/068 for a record which another program locked, which never happens here, as
         // the locks of others are not seen (see compatibility.md).
         ("NODETECTLOCK", None) => Effect::None,
-        // HRCDRHCDIR26: with NOCONVSPACE double-byte spaces in the source stay as they are, which is what is done here.
-        // CONVSPACE, the default, turns them into single-byte spaces with NODBSPACE, which is not done yet (todo.md).
+        // HRCDRHCDIR26: CONVSPACE, the default, turns the double-byte spaces of the source into single-byte ones
+        // with NODBSPACE, and NOCONVSPACE keeps them; the source is read so (`Characters` of cobaltite-cobol).
         ("NOCONVSPACE", None) => Effect::None,
         ("QUOTE", _) if is_plain => rule("run.quote", "\"quotation-mark\""),
         ("APOST", _) if is_plain => rule("run.quote", "\"apostrophe\""),

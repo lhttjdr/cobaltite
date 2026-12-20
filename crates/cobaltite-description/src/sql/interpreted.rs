@@ -1,9 +1,11 @@
-//! [`Database`] whose blocks of PL/SQL the interpreter of cobaltite-plsql executes: with a database,
-//! when `[database]` has `plsql = "interpreter"`, the other statements go to that database; without
-//! one, it executes only the blocks which have no answer in the description of the input, and
-//! their SQL is refused (input.md, "PL/SQL without Oracle").
+//! [`Database`] whose blocks of PL/SQL the interpreter of cobaltite-plsql executes, of
+//! `plsql = "interpreter"` of `[database]`: with `connect`, the other statements go to that
+//! database; without it the answers of the description of the input have them, and only the
+//! blocks come here. The SQL in a block is refused yet (input.md, "The interpreter of PL/SQL").
 
-use cobaltite_plsql::{NoSql, Options};
+use std::collections::HashMap;
+
+use cobaltite_plsql::{NoSql, Options, Session};
 
 use super::database::{Answered, Bind, Bound, Database, Described, Failed, Scroll};
 
@@ -11,50 +13,46 @@ pub struct Interpreted {
     /// The database of `[database]`, if there is one.
     inner: Option<Box<dyn Database>>,
     options: Options,
-}
-
-/// The release of Oracle for the interpreter, from that of Pro*COBOL (major * 100 + minor): only
-/// 23 and 26, whose reserved words are the same (Table D-1 of the PL/SQL Language Reference 23
-/// and 26), and which the cases of the interpreter are checked for, against Oracle AI Database
-/// 26ai Free.
-pub fn version_of(release: u16) -> Result<String, String> {
-    match release {
-        2300 => Ok("23".into()),
-        2600 => Ok("26".into()),
-        r => Err(format!(
-            "not supported yet in PL/SQL: blocks of Pro*COBOL {}.{}, as the interpreter of PL/SQL is checked for 23 and 26 only",
-            r / 100,
-            r % 100
-        )),
-    }
+    /// What each connection keeps from block to block, as each is a session of its own: the buffer
+    /// of DBMS_OUTPUT. A new connection begins a new one.
+    sessions: HashMap<String, Session>,
+    /// The connection of [`Database::at`].
+    connection: String,
 }
 
 impl Interpreted {
-    pub fn new(inner: Option<Box<dyn Database>>, release: u16) -> Result<Interpreted, String> {
-        Ok(Interpreted { inner, options: Options { version: version_of(release)? } })
+    /// For the major version of Oracle of `kind`, one of [`crate::INTERPRETED`], whose cases are
+    /// checked against Oracle AI Database 26ai Free, release 23.26.
+    pub fn new(inner: Option<Box<dyn Database>>, version: u16) -> Interpreted {
+        Interpreted { inner, options: Options { version: version.to_string() }, sessions: HashMap::new(), connection: String::new() }
     }
 
     fn inner(&mut self) -> Answered<&mut Box<dyn Database>> {
-        self.inner.as_mut().ok_or_else(|| Failed::Refused("not supported without a database: statements of SQL, which only blocks of PL/SQL without an answer are executed without".into()))
+        // Without connect the answers have the other statements (`to_the_database`).
+        self.inner.as_mut().ok_or_else(|| Failed::Refused("not supported without connect of [database]: statements of SQL for the database".into()))
     }
 }
 
 impl Database for Interpreted {
     /// The connection is that of the database of `[database]`; without one, only blocks without SQL run here, so there is none to choose.
     fn at(&mut self, connection: &str) {
+        self.connection = connection.to_string();
         if let Some(inner) = self.inner.as_mut() {
             inner.at(connection);
         }
     }
 
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
-        self.inner()?.connect(user, password, using)
+        self.inner()?.connect(user, password, using)?;
+        self.sessions.insert(self.connection.clone(), Session::default());
+        Ok(())
     }
 
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64> {
         if super::is_plsql_block(text) {
             // Its SQL is for the database of the program, which a later unit gives it.
-            return cobaltite_plsql::run(text, binds, &mut NoSql, &self.options);
+            let session = self.sessions.entry(self.connection.clone()).or_default();
+            return cobaltite_plsql::run(text, binds, &mut NoSql, session, &self.options);
         }
         self.inner()?.execute(text, binds)
     }
@@ -108,7 +106,9 @@ impl Database for Interpreted {
     }
 
     fn disconnect(&mut self) -> Answered<()> {
-        self.inner()?.disconnect()
+        self.inner()?.disconnect()?;
+        self.sessions.remove(&self.connection);
+        Ok(())
     }
 
     fn last_rowid(&self) -> Option<String> {
