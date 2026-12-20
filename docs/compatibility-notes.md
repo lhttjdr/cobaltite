@@ -425,7 +425,14 @@ Managed COBOL by level:
 
 Test: `micro_focus_managed_by_level`.
 
-From level 22: `::` qualification (9.0, p. 37; Cumulative Changes 10.0, p. 22), format 5 of HRLHLHCLANU045F001 of 9.0, `data-name-2 :: data-name-1`, the outermost name first, read as `data-name-1 OF data-name-2`. The page of 10.0 and 11.0 no longer draws this format, but it stays from 22 on, as no list of changes removes it and the release notes of 10.0 still name `::` (test `qualification_with_colons`).
+From level 22: `::` qualification (9.0, p. 37; Cumulative Changes 10.0, p. 22), format 5 of HRLHLHCLANU045F001 of 9.0, `data-name-2 :: data-name-1`, the outermost name first, read as `data-name-1 OF data-name-2`. The Japanese pages of 10.0 and 11.0 no longer draw this format, but it stays from 22 on, as no list of changes removes it and the release notes of 10.0 still name `::` (test `qualification_with_colons`).
+
+From level 23: `::` qualification with subscripts, each name with its own, given from the highest name down, so `x0(2)::x1(2)` is `x1(2, 2)` (format 5 of Qualification, MINrWe_o30Xc_kMAiR6GUg of the English pages of 10.0, and of Uniqueness of Reference, rdKjEpNx2UUJISRjn3bDAA of 12.0; format 5 of 9.0, GUID-CC7AE3C9, has none).
+
+- The parser reads these words as the access of members of managed COBOL; the analysis resolves them when the first name is an item which is no object reference and no pointer, and the last an item in it.
+- A subscript needs an OCCURS on its name or on an item it is in (General Rules for Format 5).
+- The analysis reports them before level 23, and with `FLAG` of any dialect but MF, as the page boxes format 5 ROCKET only.
+- Tests: `qualification_with_colons_and_subscripts`, of the interpreter and of Java.
 
 Pointer dereferencing (10.0, p. 32) is parsed, and the analysis refuses it, as it is not yet executed (test `pointer_dereferencing_is_refused`). Its pages are in the English pages of 11.0 and 12.0: Pointer Dereferencing (WoWFAJ7zUmUivFsBpzWUHQ of 11.0, 6fVuN8Enwj7ZJXsKAYELdw of 12.0) and Pointer Examples (TXACSCyXTfcHj4Y~n1B~~A, qqNOPpe~Z704NBM_GMmKGw). The pages of 10.0, GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 and GUID-306D5973-D080-423C-BF41-DB8904EA732E, are not to be had ([evidence.md](evidence.md#mf-pointer-dereferencing)).
 
@@ -742,7 +749,7 @@ The 18 diagrams which the English pages of 11.0 and 12.0 have and the Japanese p
 - format 2 of the concatenation expression, `&`, marked NET and JVM;
 - pointer dereferencing from level 23, which the analysis refuses (above, "Pointer dereferencing").
 
-MOVE format 3, method definition format 2, qualification format 5 and the comparison of procedure pointers have the words of syntax which the grammar already takes; their `known:` lines name what `FLAG` does not report.
+MOVE format 3, method definition format 2, qualification format 5 and the comparison of procedure pointers have the words of syntax which the grammar already takes; their `known:` lines name what `FLAG` does not report. Qualification format 5 with subscripts is reported under `FLAG` by the analysis ("From level 23", above).
 
 The images of another size:
 

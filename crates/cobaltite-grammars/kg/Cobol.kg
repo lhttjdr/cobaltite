@@ -9207,7 +9207,9 @@ def qualifiedDataName =
     # [Fujitsu] The same words are its in-line method invocation (12.3.4.2, p. 572 of V12.2), which
     # the analysis refuses where what is before :: is no object.
     # [MF] Marked ENT as well from level 24: format 6 of the English pages of Visual COBOL 12.0, the
-    # same words, under the mark of Enterprise COBOL for z/OS (rdKjEpNx2UUJISRjn3bDAA).
+    # same words, under the mark of Enterprise COBOL for z/OS (rdKjEpNx2UUJISRjn3bDAA). Format 5 with
+    # subscripts, DN3(1)::DN4(2), from level 23 (MINrWe_o30Xc_kMAiR6GUg of 10.0), has the words of a
+    # memberAccess, which the analysis resolves as this qualification (high_low_names).
     ( %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONENT>=24) (%at (dataName ':' ++ ':' dataName))
       (qualifier: (dataName ':' ++ ':')+) dataName (%not ('(' | '[' | ':' ++ ':'))
     | dataName

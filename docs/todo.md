@@ -720,8 +720,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   - Pointer dereferencing (6fVuN8Enwj7ZJXsKAYELdw of 12.0) is parsed and refused: execute it (the storage of
     the typedef at the address). A name before `AT` (`T2 AT PTR2`) is not parsed, as the `AT` of DISPLAY and
     ACCEPT follows an operand; the analysis is to tell the two (spec `data-at_guid-0f617e97-...`).
-  - Qualification format 5 with subscripts (`DN3(1)::DN4`, rdKjEpNx2UUJISRjn3bDAA) is not resolved by the
-    analysis, and `FLAG"ISO2002"` does not report it (spec `qualiformat5_guid-5ca233fe-...`).
 
 ## Execute more of COBOL
 
