@@ -298,7 +298,7 @@ Oracle AI Database 26ai Free (23.26.4) tells or does some things which no manual
 - Every message of an error ends with `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/`, NNNNN its first ORA code. It is in the message of ODPI-C, and in SQLERRMC when the first 70 bytes reach it (apps/cobaltite-cli/tests/oracle/plsql.cbl).
 - Checked: PL/SQL Language Reference 23, ch. 3 and ch. 12; Pro*COBOL Programmer's Guide 26 (only links to docs.oracle.com/en/error-help/db/); Database Reference 26, `ERROR_MESSAGE_DETAILS` (that parameter adds details of the values, as ORA-03302 for ORA-01722, and not this line). No manual describes the line.
 - `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` did not remove it on Free 23.26.4 (tried 2026-12-19).
-- The interpreter writes the line for release 26; all its messages are those of 26.
+- The interpreter writes the line for releases 23 and 26; all its messages are those of 26. Errors -20000 to -20999, of RAISE_APPLICATION_ERROR, have no such line (measured).
 
 ### A result of 1.0 x 10^126 or more
 
@@ -432,3 +432,38 @@ The interpreter follows chapter 7 of the SQL Language Reference 23 for the chara
   - ORA-06502 "character string buffer too small" for a result longer than 32767 bytes.
   - PLS-00306 at the name of the function, with "Statement ignored", for a wrong number of arguments or a BOOLEAN argument, also `COALESCE` with one argument.
 - **Not done yet, and refused:** ROUND and TRUNC of a date, `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII, and the other functions.
+
+## PL/SQL: exceptions on Oracle Database Free 23.26
+
+The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the pages of chapter 14: Exception Declaration, Exception Handler, EXCEPTION_INIT Pragma, RAISE Statement, SQLCODE Function, SQLERRM Function. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/exceptions.toml.
+
+- **Where Oracle does otherwise than the manual.** The interpreter follows the manual, and each case is `oracle = false`.
+  - An exception of a declaration of the outermost block: Example 12-16 shows it unhandled, "ORA-06512: at line 2". Oracle runs the handler of the same block (the example itself, measured). In a block in a block it goes to the enclosing block, as the manual tells.
+  - RAISE_APPLICATION_ERROR with NULL as third argument: the manual replaces the stack unless it is TRUE. Oracle keeps it, as with TRUE.
+  - EXCEPTION_INIT with -1000000: the manual allows only codes greater than -1000000. Oracle takes it. The interpreter refuses it, as no page tells what it does.
+- **The error stack.**
+  - The ORA-06512 line is that of the statement which raised the exception, where it begins: an error in the second line of an assignment is at the line of the assignment.
+  - An exception goes through the blocks which do not handle it with that one line.
+  - `RAISE;` adds its own line before the others: `ORA-06512: at line 8`, then `at line 5`.
+  - An exception raised in a handler comes first, and the handled one with its lines follows. This holds for an exception of a block inside the handler and for `RAISE ZERO_DIVIDE` of the handled ZERO_DIVIDE.
+  - RAISE_APPLICATION_ERROR with TRUE keeps the stack under it, and without it (or with FALSE) replaces it.
+  - The errors -20000 to -20999 have no `Help:` line.
+- **SQLCODE and SQLERRM.**
+  - Outside a handler they are 0 and `ORA-0000: normal, successful completion`, also after a handler.
+  - They are those of the innermost handler which runs, and come back to the outer one when an inner block's handler ends.
+  - A user-defined exception without EXCEPTION_INIT is 1 and `User-Defined Exception`; unhandled it is ORA-06510.
+  - SQLERRM gives at most 512 bytes. It keeps the detail of an error (`... value or conversion error: number precision too large`).
+  - SQLERRM(n) takes a number or a text and rounds it (-1475.7 is ORA-01476). SQLERRM(NULL) is NULL, and -20000 to -20999 give `ORA-n: `.
+  - The texts of SQLERRM(-code) of the predefined exceptions are those of Table 12-3, measured. DUP_VAL_ON_INDEX, INVALID_NUMBER and TOO_MANY_ROWS have empty inserts.
+- **Errors of the compilation, and where Oracle tells them.**
+  - `RAISE;` outside a handler is PLS-00367; RAISE of a variable PLS-00485 and of an undeclared name PLS-00201, at the name.
+  - In handlers: OTHERS with other exceptions is PLS-00369, OTHERS not last PLS-00370, an exception in two handlers PLS-00483. These are at the WHEN. An undeclared name is PLS-00201 at the name, and a variable PLS-00485 where the variable is declared. The same exception twice in one handler is no error.
+  - The first of these handler errors ends the compilation in the outermost block. In a block which is a statement, it is "Statement ignored" at the block, and the compilation goes on.
+  - EXCEPTION_INIT: of an exception declared after it, PLS-00109 at its name; of a variable, PLS-00704 where the variable is declared, which ends the compilation; of -1403, 0 or a positive code other than 100, PLS-00701 where the exception is declared.
+  - SQLCODE with an argument, and SQLERRM with two or with a BOOLEAN, are PLS-00306 at the name. `SQLCODE := 1` is PLS-00321. An exception as the value of an assignment is PLS-00382.
+  - GOTO from a handler to the body of its block, or from the body into a handler, is PLS-00375. GOTO from a handler to a label of an enclosing block is allowed (the manual says so).
+- **Refused, as Oracle does what no page explains:**
+  - An exception raised in a handler inside another handler: Oracle gave ORA-01422 alone, with another insert and no line.
+  - DUP_VAL_ON_INDEX, INVALID_NUMBER and TOO_MANY_ROWS raised by RAISE and not handled: Oracle gave `... number of rows (1)` and no line.
+  - SQLERRM of a code which is no error of Oracle (` 99999: non-ORACLE exception `), a message of RAISE_APPLICATION_ERROR over 2048 bytes, and an exception in an expression other than the value of an assignment.
+- **The texts of release 23** are those of 26. The Error Help pages of 26ai (reference/oracle/database-error-help) list 26ai, 21c and 19c, and none for 23ai.

@@ -294,7 +294,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
 - 每条错误消息末尾都有一行 `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/`，NNNNN 是消息里第一个 ORA 码。ODPI-C 拿到的消息里有这一行；消息前 70 字节够长时 SQLERRMC 里也有（apps/cobaltite-cli/tests/oracle/plsql.cbl）。
 - 查过的：PL/SQL Language Reference 23 第 3 章和第 12 章；Pro*COBOL Programmer's Guide 26（只有指向 docs.oracle.com/en/error-help/db/ 的链接）；Database Reference 26 的 `ERROR_MESSAGE_DETAILS`（该参数加的是出错值的细节，例如 ORA-01722 的 ORA-03302，不是这一行）。没有手册写这一行。
 - 在 Free 23.26.4 上 `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` 去不掉这一行（2026-12-19 试过）。
-- 解释器在 26 版写出这一行；它的消息文本都是 26 版的。
+- 解释器在 23 版和 26 版写出这一行；它的消息文本都是 26 版的。RAISE_APPLICATION_ERROR 的错误 -20000 到 -20999 没有这一行（实测）。
 
 ### 结果绝对值 ≥ 1.0×10^126
 
@@ -428,3 +428,38 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
   - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
 - **尚未实现，予以拒绝：** 日期的 ROUND 和 TRUNC、127 以上的 `CHR`、指数不是整数的 `POWER`、ASCII 以外的字符，以及其他函数。
+
+## PL/SQL：Oracle Database Free 23.26 上的异常
+
+解释器遵循 PL/SQL Language Reference 23 第 12 章，以及第 14 章的 Exception Declaration、Exception Handler、EXCEPTION_INIT Pragma、RAISE Statement、SQLCODE Function、SQLERRM Function 各页。手册没写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/exceptions.toml。
+
+- **Oracle 与手册不同之处。** 解释器按手册做，对应用例标 `oracle = false`。
+  - 最外层块的声明引发的异常：Example 12-16 写的是不被处理，"ORA-06512: at line 2"；Oracle 却运行了同一块的处理器（就用该示例实测）。嵌套块中的则如手册所写，交给外层块。
+  - RAISE_APPLICATION_ERROR 第三个参数为 NULL：手册写除 TRUE 外都替换错误栈；Oracle 保留了错误栈，同 TRUE。
+  - EXCEPTION_INIT 用 -1000000：手册只允许大于 -1000000 的码，Oracle 接受了。没有页面说明其效果，解释器拒绝。
+- **错误栈。**
+  - ORA-06512 的行号是引发异常的语句开始的行：赋值语句第二行出的错，报在赋值语句所在行。
+  - 异常经过不处理它的块时只带这一行。
+  - `RAISE;` 把自己的行加在前面：`ORA-06512: at line 8`，然后 `at line 5`。
+  - 在处理器中引发的异常排在前，被处理的异常连同它的行跟在后。处理器内块中的异常、对正在处理的 ZERO_DIVIDE 执行 `RAISE ZERO_DIVIDE` 都是这样。
+  - RAISE_APPLICATION_ERROR 带 TRUE 时保留下面的栈，不带（或 FALSE）时替换。
+  - 错误 -20000 到 -20999 没有 `Help:` 行。
+- **SQLCODE 和 SQLERRM。**
+  - 处理器外是 0 和 `ORA-0000: normal, successful completion`，处理器结束后也是。
+  - 取正在运行的最内层处理器的异常；内层块的处理器结束后回到外层的。
+  - 没有 EXCEPTION_INIT 的用户定义异常是 1 和 `User-Defined Exception`；未处理时是 ORA-06510。
+  - SQLERRM 最多 512 字节，保留错误的细节（`... value or conversion error: number precision too large`）。
+  - SQLERRM(n) 接受数字或文本并四舍五入（-1475.7 是 ORA-01476）；SQLERRM(NULL) 是 NULL；-20000 到 -20999 给出 `ORA-n: `。
+  - 预定义异常的 SQLERRM(-code) 文本即 Table 12-3 各码，实测所得；DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS 的插入值为空。
+- **编译错误及其报告位置。**
+  - 处理器外的 `RAISE;` 是 PLS-00367；RAISE 变量是 PLS-00485，RAISE 未声明的名字是 PLS-00201，都在名字处。
+  - 处理器中：OTHERS 与其他异常并列是 PLS-00369，OTHERS 不在最后是 PLS-00370，一个异常出现在两个处理器是 PLS-00483，都报在 WHEN 处。未声明的名字是 PLS-00201，报在名字处；变量是 PLS-00485，报在变量声明处。同一处理器中同一异常出现两次不是错误。
+  - 这些处理器错误中的第一个，在最外层块中结束编译；在作为语句的块中，是块处的 "Statement ignored"，编译继续。
+  - EXCEPTION_INIT：对其后才声明的异常是 PLS-00109，报在名字处；对变量是 PLS-00704，报在变量声明处并结束编译；对 -1403、0 或 100 以外的正数是 PLS-00701，报在异常声明处。
+  - 带参数的 SQLCODE、带两个参数或 BOOLEAN 参数的 SQLERRM 是 PLS-00306，报在名字处；`SQLCODE := 1` 是 PLS-00321；异常作为赋值的值是 PLS-00382。
+  - 从处理器 GOTO 到本块主体、从主体 GOTO 进处理器是 PLS-00375；从处理器 GOTO 到外层块的标签是允许的（手册如此写）。
+- **因 Oracle 的行为没有页面解释而拒绝：**
+  - 在处理器内的处理器中引发的异常：Oracle 只给出 ORA-01422，插入值不同，也没有行号。
+  - 由 RAISE 引发且未被处理的 DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle 给出 `... number of rows (1)`，没有行号。
+  - 不是 Oracle 错误的码的 SQLERRM（` 99999: non-ORACLE exception `）、超过 2048 字节的 RAISE_APPLICATION_ERROR 消息、赋值的值以外的表达式中的异常。
+- **23 版的文本** 与 26 版相同：26ai 的 Error Help 页面（reference/oracle/database-error-help）列出 26ai、21c 和 19c，没有 23ai 的。
