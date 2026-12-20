@@ -38,17 +38,17 @@ fn missing_end_program_rule() {
     std::fs::write(folder.0.join("N.cob"), SOURCE).unwrap();
     let (out, errors, code) = text(&folder.0, &["N.cob"]);
     assert_eq!(errors, "", "{out}");
-    let ours: Vec<&str> = out.lines().filter(|l| l.contains("[lint.scope.missing-end-program]")).collect();
+    let ours: Vec<&str> = out.lines().filter(|l| l.contains("[SCP002]")).collect();
     assert_eq!(ours.len(), 2, "{out}");
-    assert!(ours[0].ends_with("N.cob:1:1: warning: program OUTER has no END PROGRAM [lint.scope.missing-end-program]"), "{out}");
-    assert!(ours[1].ends_with("N.cob:5:1: warning: program INNER has no END PROGRAM [lint.scope.missing-end-program]"), "{out}");
+    assert!(ours[0].ends_with("N.cob:1:1: warning: program OUTER has no END PROGRAM [SCP002]"), "{out}");
+    assert!(ours[1].ends_with("N.cob:5:1: warning: program INNER has no END PROGRAM [SCP002]"), "{out}");
     assert_eq!(code, Some(1));
     // With their END PROGRAM markers: nothing.
     let fixed = format!("{SOURCE}END PROGRAM INNER.\nEND PROGRAM OUTER.\n");
     std::fs::write(folder.0.join("N.cob"), fixed).unwrap();
     let (out, errors, code) = text(&folder.0, &["N.cob"]);
     assert_eq!(errors, "", "{out}");
-    assert!(out.lines().all(|l| !l.contains("lint.scope.missing-end-program")), "{out}");
+    assert!(out.lines().all(|l| !l.contains("SCP002")), "{out}");
     assert_eq!(code, Some(0));
     // Off, and JSON on the program without the markers.
     std::fs::write(folder.0.join("N.cob"), SOURCE).unwrap();
@@ -57,7 +57,7 @@ fn missing_end_program_rule() {
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder.0).args(["lint", "--json", "--format", "FREE", "N.cob"]).output().unwrap();
     let document: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((&document["command"], &document["exit"]), (&json!("lint"), &json!(1)));
-    let findings: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == json!("lint.scope.missing-end-program")).collect();
+    let findings: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == json!("SCP002")).collect();
     assert_eq!(findings.len(), 2, "{document}");
     assert_eq!(findings[0]["kind"], json!("lint"));
     assert_eq!(findings[0]["severity"], json!("warning"));

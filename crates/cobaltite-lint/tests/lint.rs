@@ -26,19 +26,28 @@ fn every_remark_has_a_rule() {
     }
 }
 
-/// The tables of docs/lint.md, in each language, have each rule with its default, so that they
+/// The tables of docs/lint.md, in each language, have each rule with its code, name, default and source, so that they
 /// cannot drift from the tool.
 #[test]
 fn the_docs_have_the_rules() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     for doc in ["lint.md", "zh/lint.md", "ja/lint.md"] {
         let text = std::fs::read_to_string(root.join(doc)).unwrap();
+        // The rows of the tables: | `CODE` | `name` | default | source | what | basis |
+        let rows: Vec<Vec<&str>> = text
+            .lines()
+            .filter(|l| l.starts_with("| `") && l[3..].starts_with(|c: char| c.is_ascii_uppercase()))
+            .map(|l| l.split('|').map(str::trim).collect())
+            .collect();
         for r in RULES {
-            let row = text.lines().find(|l| l.starts_with(&format!("| `{}` |", r.id)));
-            let row = row.unwrap_or_else(|| panic!("{doc} has no row for {}", r.id));
-            let default = row.split('|').nth(2).unwrap_or_default().trim();
-            assert_eq!(default, r.default.name(), "{doc}: the default of {}", r.id);
+            let code = format!("`{}`", r.code);
+            let row = rows.iter().find(|row| row[1] == code);
+            let row = row.unwrap_or_else(|| panic!("{doc} has no row for {}", r.code));
+            assert_eq!(row[2], format!("`{}`", r.id), "{doc}: the name of {}", r.code);
+            assert_eq!(row[3], r.default.name(), "{doc}: the default of {}", r.code);
+            assert_eq!(row[4], r.source, "{doc}: the source of {}", r.code);
         }
+        assert_eq!(rows.len(), RULES.len(), "{doc}: a row for each rule, and no other");
     }
 }
 
@@ -127,4 +136,40 @@ fn options() {
     assert!(s.set_option(PARAGRAPH, "max-lines", Value::Ints(vec![1])).unwrap_err().contains("max-lines of lint.size.paragraph takes a number, not a list of numbers"));
     assert!(s.set_option(PARAGRAPH, "max-lines", Value::Int(0)).unwrap_err().contains("max-lines of lint.size.paragraph must be at least 1, not 0"));
     assert!(s.set_option("lint.size.none", "x", Value::Int(1)).unwrap_err().contains("lint.size.none is not a rule of the linter"));
+}
+
+/// Each rule has a code: the three letters of its group and three digits, each code once, the
+/// digits of a group from 001 without gaps; and a source of [`SOURCES`] (docs/lint.md, Rules).
+#[test]
+fn codes_and_sources() {
+    let mut seen = HashSet::new();
+    for r in RULES {
+        assert!(seen.insert(r.code), "{} twice", r.code);
+        let (prefix, digits) = r.code.split_at(3);
+        let group = GROUPS.iter().find(|(p, _)| *p == prefix).unwrap_or_else(|| panic!("{}: no group {prefix}", r.code));
+        assert_eq!(group.1, r.group(), "{}: the group of {}", r.code, r.id);
+        assert!(digits.len() == 3 && digits.chars().all(|c| c.is_ascii_digit()), "{}", r.code);
+        assert!(SOURCES.contains(&r.source), "{}: source {}", r.code, r.source);
+    }
+    for (prefix, _) in GROUPS {
+        let mut numbers: Vec<u32> = RULES.iter().filter(|r| r.code.starts_with(prefix)).map(|r| r.code[3..].parse().unwrap()).collect();
+        numbers.sort();
+        assert_eq!(numbers, (1..=numbers.len() as u32).collect::<Vec<_>>(), "{prefix}");
+    }
+    // A rule by its name or code, in any case; the start of codes selects several.
+    assert_eq!(rule("SQL003").map(|r| r.id), Some(NO_WHERE));
+    assert_eq!(rule("sql003").map(|r| r.id), Some(NO_WHERE));
+    assert_eq!(rule(NO_WHERE).map(|r| r.code), Some("SQL003"));
+    let sql: Vec<&str> = select("SQL").unwrap().iter().map(|r| r.code).collect();
+    assert_eq!(sql, ["SQL001", "SQL002", "SQL003", "SQL004", "SQL005", "SQL006"]);
+    assert_eq!(select("sql00").unwrap().len(), 6);
+    assert!(select("SQL1").is_err() && select("SQ").is_err() && select("lint.sql").is_err());
+    // A source sets all of its rules.
+    let mut s = Settings::default();
+    s.set_source("style", "off").unwrap();
+    assert!(RULES.iter().filter(|r| r.source == "style").all(|r| s.severity(r.id) == Severity::Off));
+    assert_eq!(s.severity(ALTER), Severity::Warning);
+    s.set("SQL003", "error").unwrap();
+    assert_eq!(s.severity(NO_WHERE), Severity::Error);
+    assert!(s.set_source("taste", "off").unwrap_err().contains("taste is not a source of rules"));
 }

@@ -110,7 +110,17 @@ impl Paths {
 
     /// A finding of a rule of the linter for `--json`: its ID is the rule, and `kind` is `lint`.
     pub fn lint_finding(&self, source: &Path, f: &cobaltite_lint::Finding) -> Value {
-        json!({ "severity": f.severity.name(), "kind": "lint", "id": f.rule, "text": f.text, "position": self.place(source, f.place.as_ref()) })
+        let r = cobaltite_lint::rule(f.rule);
+        json!({
+            "severity": f.severity.name(),
+            "kind": "lint",
+            "id": r.map_or(f.rule, |r| r.code),
+            "name": f.rule,
+            "group": r.map(|r| r.group()),
+            "source": r.map(|r| r.source),
+            "text": f.text,
+            "position": self.place(source, f.place.as_ref()),
+        })
     }
 
     fn point(&self, source: &Path, p: &Position) -> Map<String, Value> {

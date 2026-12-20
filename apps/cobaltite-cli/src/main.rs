@@ -1146,7 +1146,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         Err(code) => return code,
     };
     // Told once, not for each file.
-    if let Err(e) = lint::settings(&[], &[], &o.lint_rules) {
+    if let Err(e) = lint::settings(&[], &[], &[], &o.lint_rules) {
         eprintln!("{e}");
         return ExitCode::from(2);
     }

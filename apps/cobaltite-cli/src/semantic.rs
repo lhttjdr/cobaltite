@@ -36,7 +36,7 @@ pub fn issue_line(place: &str, certainty: Certainty, id: &str, text: &str) -> St
     match certainty {
         Certainty::Sure => format!("{place}: problem: {text}"),
         Certainty::Unsure => format!("{place}: uncertain: {text}"),
-        Certainty::Remark => format!("{place}: remark: {text} [{id}]"),
+        Certainty::Remark => format!("{place}: remark: {text} [{}]", cobaltite_lint::rule(id).map_or(id, |r| r.code)),
     }
 }
 
@@ -70,7 +70,11 @@ pub fn json_finding(certainty: Certainty, id: &str, text: &str, position: serde_
         Certainty::Unsure => ("warning", "uncertain"),
         Certainty::Remark => ("info", "remark"),
     };
-    serde_json::json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position })
+    // A remark is a finding of a rule of the linter: its code, and its name, group and source.
+    match cobaltite_lint::rule(id).filter(|_| certainty == Certainty::Remark) {
+        Some(r) => serde_json::json!({ "severity": severity, "kind": kind, "id": r.code, "name": r.id, "group": r.group(), "source": r.source, "text": text, "position": position }),
+        None => serde_json::json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position }),
+    }
 }
 
 /// As [`problems`], for the calls between the programs of all files.

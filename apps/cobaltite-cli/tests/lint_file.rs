@@ -39,26 +39,26 @@ fn file_status_rule() {
     std::fs::write(folder.0.join("F.cob"), SOURCE).unwrap();
     let (out, errors, code) = text(&folder.0, &["F.cob"]);
     assert_eq!(errors, "", "{out}");
-    let ours: Vec<&str> = out.lines().filter(|l| l.contains("[lint.file.status-unchecked]")).collect();
+    let ours: Vec<&str> = out.lines().filter(|l| l.contains("[FIL001]")).collect();
     assert_eq!(ours.len(), 2, "{out}");
     assert!(
-        ours[0].ends_with("F.cob:18:5: warning: READ of file F has no test of FILE STATUS WS-FS which control reaches after it [lint.file.status-unchecked]"),
+        ours[0].ends_with("F.cob:18:5: warning: READ of file F has no test of FILE STATUS WS-FS which control reaches after it [FIL001]"),
         "{out}"
     );
     assert!(
-        ours[1].ends_with("F.cob:19:5: warning: CLOSE of file F has no test of FILE STATUS WS-FS which control reaches after it [lint.file.status-unchecked]"),
+        ours[1].ends_with("F.cob:19:5: warning: CLOSE of file F has no test of FILE STATUS WS-FS which control reaches after it [FIL001]"),
         "{out}"
     );
     assert_eq!(code, Some(1));
     // Off: no finding of the rule, and nothing which fails.
     let (out, _, code) = text(&folder.0, &["--rule", "lint.file.status-unchecked=off", "F.cob"]);
-    assert!(out.lines().all(|l| !l.contains("[lint.file.status-unchecked]")), "{out}");
+    assert!(out.lines().all(|l| !l.contains("[FIL001]")), "{out}");
     assert_eq!(code, Some(0));
     // JSON: the findings with their positions.
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder.0).args(["lint", "--json", "--format", "FREE", "F.cob"]).output().unwrap();
     let document: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((&document["command"], &document["exit"]), (&json!("lint"), &json!(1)));
-    let findings: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == json!("lint.file.status-unchecked")).collect();
+    let findings: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == json!("FIL001")).collect();
     assert_eq!(findings.len(), 2, "{document}");
     assert_eq!(findings[0]["kind"], json!("lint"));
     assert_eq!(findings[0]["severity"], json!("warning"));

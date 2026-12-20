@@ -14,9 +14,10 @@ use serde_json::Value;
 /// Where a finding is, as printed, and as the linter has it.
 pub type At = (String, Option<Place>);
 
-/// The lines of `cobaltite lint --list-rules`: each rule with its default and basis.
+/// The lines of `cobaltite lint --list-rules`: each rule with its code, name, default, source, what
+/// it finds and its basis, separated by tabs.
 pub fn rules() -> String {
-    RULES.iter().map(|r| format!("{}\t{}\t{}\t{}\n", r.id, r.default, r.what, r.basis)).collect()
+    RULES.iter().map(|r| format!("{}\t{}\t{}\t{}\t{}\t{}\n", r.code, r.id, r.default, r.source, r.what, r.basis)).collect()
 }
 
 /// A value of an option of a rule in cobaltite.toml, as the linter has it.
@@ -30,9 +31,13 @@ pub fn value(v: &LintValue) -> cobaltite_lint::Value {
     }
 }
 
-/// The settings: those of the project for the file, then those of `--rule ID=severity`.
-pub fn settings(project: &[(&str, &str)], options: &[(&str, &str, &LintValue)], given: &[String]) -> Result<Settings, String> {
+/// The settings: those of the sources of the project for the file, then those of its rules, then
+/// those of `--rule ID=severity`.
+pub fn settings(sources: &[(&str, &str)], project: &[(&str, &str)], options: &[(&str, &str, &LintValue)], given: &[String]) -> Result<Settings, String> {
     let mut settings = Settings::default();
+    for (source, severity) in sources {
+        settings.set_source(source, severity)?;
+    }
     for (id, severity) in project {
         settings.set(id, severity)?;
     }
@@ -125,5 +130,10 @@ fn line(source: &Path, f: &Finding) -> String {
             format!("{file}:{}:{}", p.line, p.column)
         }
     };
-    format!("{at}: {}: {} [{}]", f.severity, f.text, f.rule)
+    format!("{at}: {}: {} [{}]", f.severity, f.text, code(f.rule))
+}
+
+/// The code of a rule by its name, as the output gives it: `SQL003` for `lint.sql.no-where`.
+pub fn code(name: &str) -> &str {
+    cobaltite_lint::rule(name).map_or(name, |r| r.code)
 }

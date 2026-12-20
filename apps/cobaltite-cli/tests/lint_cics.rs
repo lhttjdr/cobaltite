@@ -39,16 +39,16 @@ fn cics_rules() {
     std::fs::write(folder.0.join("C.cob"), SOURCE).unwrap();
     let (out, errors, code) = text(&folder.0, &["C.cob"]);
     assert_eq!(errors, "", "{out}");
-    let ours: Vec<&str> = out.lines().filter(|l| l.contains("[lint.cics.")).collect();
+    let ours: Vec<&str> = out.lines().filter(|l| l.contains("[CIC")).collect();
     assert_eq!(ours.len(), 2, "{out}");
-    assert!(ours[0].ends_with("C.cob:9:5: warning: EXEC CICS READ has no RESP, RESP2 or NOHANDLE, and the program has no HANDLE CONDITION or IGNORE CONDITION [lint.cics.resp-unchecked]"), "{out}");
-    assert!(ours[1].ends_with("C.cob:10:5: warning: EXEC CICS WRITE has RESP2 without RESP [lint.cics.resp2-without-resp]"), "{out}");
+    assert!(ours[0].ends_with("C.cob:9:5: warning: EXEC CICS READ has no RESP, RESP2 or NOHANDLE, and the program has no HANDLE CONDITION or IGNORE CONDITION [CIC002]"), "{out}");
+    assert!(ours[1].ends_with("C.cob:10:5: warning: EXEC CICS WRITE has RESP2 without RESP [CIC003]"), "{out}");
     assert_eq!(code, Some(1));
     // Turning one rule off leaves the other.
     let (out, errors, code) = text(&folder.0, &["--rule", "lint.cics.resp-unchecked=off", "C.cob"]);
     assert_eq!(errors, "", "{out}");
-    assert!(out.lines().all(|l| !l.contains("lint.cics.resp-unchecked")), "{out}");
-    assert!(out.contains("[lint.cics.resp2-without-resp]"), "{out}");
+    assert!(out.lines().all(|l| !l.contains("CIC002")), "{out}");
+    assert!(out.contains("[CIC003]"), "{out}");
     assert_eq!(code, Some(1));
     // Both off: nothing.
     let (out, _, code) = text(&folder.0, &["--rule", "lint.cics.resp-unchecked=off", "--rule", "lint.cics.resp2-without-resp=off", "C.cob"]);
@@ -57,11 +57,11 @@ fn cics_rules() {
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder.0).args(["lint", "--json", "--format", "FREE", "C.cob"]).output().unwrap();
     let document: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((&document["command"], &document["exit"]), (&json!("lint"), &json!(1)));
-    let findings: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"].as_str().is_some_and(|id| id.starts_with("lint.cics."))).collect();
+    let findings: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"].as_str().is_some_and(|id| id.starts_with("CIC"))).collect();
     assert_eq!(findings.len(), 2, "{document}");
-    assert_eq!(findings[0]["id"], json!("lint.cics.resp-unchecked"));
+    assert_eq!(findings[0]["id"], json!("CIC002"));
     assert_eq!(findings[0]["kind"], json!("lint"));
     assert_eq!(findings[0]["severity"], json!("warning"));
     assert_eq!((&findings[0]["position"]["file"], &findings[0]["position"]["line"], &findings[0]["position"]["column"]), (&json!("C.cob"), &json!(9), &json!(5)));
-    assert_eq!(findings[1]["id"], json!("lint.cics.resp2-without-resp"));
+    assert_eq!(findings[1]["id"], json!("CIC003"));
 }
