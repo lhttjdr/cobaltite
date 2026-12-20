@@ -232,3 +232,12 @@ fn sql() {
     }
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// CICS: PUT and GET CONTAINER are WRITES and READS of a Container; LINK and XCTL with a
+/// COMMAREA are CALLS (via link, xctl) and PASSES commarea to DFHCOMMAREA; START and RETURN
+/// TRANSID are STARTS of a Transaction; RUNS from [cics.transactions]; a name that is a data
+/// item is unknown cics-dynamic.
+#[test]
+fn cics() {
+    check("cics");
+}
