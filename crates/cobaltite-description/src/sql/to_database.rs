@@ -3,7 +3,7 @@
 //! for each FETCH the rows which it fetched.
 
 use super::interpreted::Answers;
-use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobKind, LobOp, LobType, Returning, Scroll, TableKind};
+use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
 
@@ -63,26 +63,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // statement sends them as the locators which they are (`BindKind::Locator`); not yet
         // CALL, a block or RETURNING into one.
         let is_lob = |h: &Host<M::Place>| h.handle.is_some_and(|k| k.is_lob());
-        if s.uses.iter().any(|h| is_lob(h) && h.occurs.is_some()) {
-            return refuse("host tables of locators of LOBs");
-        }
+        // Tables of locators are host tables as any other (7-5, 7-10), whose elements ALLOCATE
+        // gives as far as FOR says (13-6).
         let returns_into = matches!(s.action, SqlAction::Execute)
             && !s.into.is_empty()
             && words(&s.text).iter().any(|w| w == "RETURNING" || w == "RETURN");
-        let puts_one = (matches!(s.action, SqlAction::Execute)
-            && (words(&s.text).first().is_some_and(|w| w == "SELECT") || returns_into)
-            || matches!(s.action, SqlAction::Fetch { is_rowset: false, .. }))
-            && s.rows.is_none()
-            && s.into.iter().all(|h| h.occurs.is_none());
-        if s.into.iter().any(is_lob) && !puts_one {
+        let selects = matches!(s.action, SqlAction::Execute) && words(&s.text).first().is_some_and(|w| w == "SELECT");
+        let puts = selects
+            || matches!(s.action, SqlAction::Fetch { is_rowset: false, .. })
+            || returns_into && s.rows.is_none() && s.into.iter().all(|h| h.occurs.is_none());
+        if s.into.iter().any(is_lob) && !puts {
             return refuse("locators of LOBs into which other than SELECT INTO, FETCH or RETURNING without host tables puts them");
         }
-        // The handle of each locator of INTO.
-        let mut lob_into = Vec::new();
+        // The handles of the locators of each column of INTO: one for a scalar, and one for each
+        // element of a table.
+        let mut lob_into: Vec<Option<LobInto>> = Vec::new();
         if s.into.iter().any(is_lob) {
             for h in &s.into {
                 lob_into.push(match h.handle.and_then(lob_kind) {
-                    Some(kind) => Some((self.handle_of(h)?, kind)),
+                    Some(kind) => {
+                        let handles = match h.occurs {
+                            None => vec![self.handle_of(h)?],
+                            Some(n) => (1..=n).map(|i| self.handle_of(&h.occurrence(i))).collect::<Done<Vec<u64>>>()?,
+                        };
+                        Some(LobInto { handles, kind })
+                    }
                     None => None,
                 });
             }
@@ -207,6 +212,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && dated(h)) {
             return refuse("a host table of EXEC SQL VAR DATE or BOOLEAN in a block of PL/SQL");
         }
+        // A table of locators in a block would be a PL/SQL table of LOBs, of which Table 6-1 (6-11)
+        // tells nothing.
+        if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && is_lob(h)) {
+            return refuse("a host table of locators of LOBs in a block of PL/SQL, as Table 6-1 of the Pro*COBOL Programmer's Guide 10.2 (6-11) has no PL/SQL table of LOBs");
+        }
         // What a block gives back to a RAW host variable would be the hexadecimal characters.
         if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
             return refuse("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL");
@@ -258,10 +268,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // A locator of a LOB is sent as the locator which it is: the handle of its LOB of
                 // the database, which the database keeps (13-5, 13-8).
                 if is_lob(h) {
-                    let handle = self.handle_of(h)?;
                     let kind = BindKind::Locator(lob_type(h.handle.expect("it is a locator of a LOB")));
-                    let value = Some(handle.to_string());
-                    columns.push(vec![Bind { value, kind }]);
+                    // Of a table, the locator of each element which is used (7-10).
+                    let mut column = Vec::new();
+                    for j in 0..k {
+                        let one = if h.occurs.is_some() && table_n.is_some() { h.occurrence(j as u64 + 1) } else { (*h).clone() };
+                        column.push(Bind { value: Some(self.handle_of(&one)?.to_string()), kind });
+                    }
+                    columns.push(column);
                     at += k;
                     continue;
                 }
@@ -448,8 +462,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let returning: Vec<Returning> = into_numbers
                         .iter()
                         .enumerate()
-                        .map(|(j, &number)| match lob_into.get(j).copied().flatten() {
-                            Some((handle, kind)) => Returning::Lob(handle, kind),
+                        .map(|(j, &number)| match lob_into.get(j).and_then(|l| l.as_ref()) {
+                            Some(LobInto { handles, kind }) => Returning::Lob(handles[0], *kind),
                             None if number => Returning::Number,
                             None => Returning::Text,
                         })
@@ -483,28 +497,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     };
                 }
                 let (t, at) = to_bind(&s.text)?;
-                // Into locators of LOBs: the LOBs of the first row, and whether there is a second.
-                if !lob_into.is_empty() {
-                    let mut rows = match db.select_lobs(&t, &chosen(&at), &lob_into, 2) {
-                        Ok(rows) => rows,
-                        Err(e) => return finish(Err(e), &text),
-                    };
-                    if rows.len() < 2 || !select_error {
-                        rows.truncate(1);
-                        return Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default()));
-                    }
-                    // SQL-02112 (Table 8-4): no locator gets a LOB.
-                    for (handle, _) in lob_into.iter().flatten() {
-                        if let Err(e) = db.lob(LobOp::Forget(*handle)) {
-                            return finish(Err(e), &text);
-                        }
-                    }
-                    return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() }));
-                }
                 // As many rows as it can take, a row or as many as the smallest table has (7-5), and
-                // one more, to tell whether there are too many.
+                // one more, to tell whether there are too many. A column of locators of LOBs is
+                // fetched as locators, and each row which a locator takes keeps its LOB for it.
                 let most = select_rows.unwrap_or(1);
-                let rows = db.open(SELECTED, &t, &chosen(&at), false, &[]).and_then(|()| db.fetch(SELECTED, most + 1, &[]));
+                let locators: Vec<bool> = lob_into.iter().map(Option::is_some).collect();
+                let rows = db.open(SELECTED, &t, &chosen(&at), false, &locators).and_then(|()| db.fetch(SELECTED, most + 1, &lob_into));
                 let _ = db.close(SELECTED);
                 let rows = match rows {
                     Ok(rows) => rows,
@@ -524,8 +522,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         rows.truncate(most);
                         Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default()))
                     }
-                    // SQL-02112, SQLSTATE 21000 (Table 8-4; SELECT_ERROR, 14-40; 7-5).
-                    _ => Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() })),
+                    // SQL-02112, SQLSTATE 21000 (Table 8-4; SELECT_ERROR, 14-40; 7-5): no host
+                    // variable gets a value, and no locator a LOB.
+                    _ => {
+                        for handle in lob_into.iter().flatten().flat_map(|l| &l.handles) {
+                            if let Err(e) = db.lob(LobOp::Forget(*handle)) {
+                                return finish(Err(e), &text);
+                            }
+                        }
+                        Ok(Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() }))
+                    }
                 }
             }
             SqlAction::Execute => {

@@ -1,0 +1,36 @@
+format = 1
+# What Oracle Database Free gave to lobtab.cbl, as answers: the LOB of each row, into the elements
+# of the table of locators, and what the INSERT of the table put into CBL_LT2.
+other-sql = { sqlcode = 0, row-count = 0 }
+
+[[sql]]
+statement = "SELECT C INTO :CLS FROM CBL_LT ORDER BY K"
+rows = [["A"], ["BB"], ["CCC"]]
+
+[[sql]]
+statement = "SELECT C FROM CBL_LT ORDER BY K DESC"
+rows = [["CCC"], ["BB"], ["A"]]
+
+[[sql]]
+statement = "DELETE FROM CBL_LT2"
+sqlcode = 0
+row-count = 0
+
+[[sql]]
+statement = "INSERT INTO CBL_LT2 VALUES (:KS, :CLS)"
+sqlcode = 0
+row-count = 3
+repeat = true
+
+[[sql]]
+statement = "SELECT C INTO :TS FROM CBL_LT2 ORDER BY K"
+rows = [["A"], ["BB"], ["CCC"]]
+
+[[sql]]
+statement = "DELETE FROM CBL_LT2"
+sqlcode = 0
+row-count = 3
+
+[[sql]]
+statement = "SELECT C INTO :TS FROM CBL_LT2 ORDER BY K"
+rows = [["CCC"], ["BB"], ["A"]]

@@ -352,7 +352,9 @@ fn ordered_parts(paths: &[UnitPart], nodes: bool, threads: Option<usize>, mut si
                 }
                 {
                     let mut w = written.0.lock().unwrap_or_else(|e| e.into_inner());
-                    while k >= *w + window {
+                    // usize::MAX means the reader has stopped: the check comes first, as MAX + window
+                    // would overflow.
+                    while *w != usize::MAX && k >= *w + window {
                         w = written.1.wait(w).unwrap_or_else(|e| e.into_inner());
                     }
                     if *w == usize::MAX {
@@ -1114,4 +1116,30 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     std::fs::write(out.join("delete.jsonl"), deletes.iter().map(|d| format!("{d}\n")).collect::<String>()).map_err(|e| e.to_string())?;
     write_apply_sql(&out.join("apply.sql"), &deletes, &upsert_path)?;
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod ordered_parts_test {
+    use super::*;
+
+    /// A missing unit file is an error, not a panic in the threads which wait for the reader to stop.
+    #[test]
+    fn error_stops_the_threads() {
+        let dir = std::env::temp_dir().join(format!("cobaltite-ordered-parts-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let ok: Vec<String> = (0..2000).map(|k| format!("{{\"id\":\"{k}\"}}")).collect();
+        let good = dir.join("good.jsonl");
+        write_lines(&good, &ok).unwrap();
+        let paths: Vec<UnitPart> = (0..64)
+            .map(|k| UnitPart { path: if k == 40 { dir.join("missing.jsonl") } else { good.clone() }, not_found: HashSet::new() })
+            .collect();
+        let mut seen = 0usize;
+        let r = ordered_parts(&paths, true, Some(8), |_| {
+            seen += 1;
+            Ok(())
+        });
+        assert!(r.is_err(), "the missing file is an error");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

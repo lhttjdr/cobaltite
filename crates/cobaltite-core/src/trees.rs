@@ -12,7 +12,7 @@ use crate::targets::Target;
 /// A node in a syntax tree. A tree node holds either a node marker
 /// ([`Data::Start`]), a token, or a water marker ([`Data::InWater`]).
 ///
-/// A tree is made for each token, so it is kept small: 80 bytes (test `tree_is_small`).
+/// A tree is made for each token, so it is kept small: 72 bytes (test `tree_is_small`).
 pub struct Tree {
     data: Data,
     children: RefCell<Vec<Rc<Tree>>>,
@@ -539,11 +539,12 @@ mod tests {
     use super::*;
     use crate::data::{Position, Token};
 
-    /// One tree is made for each token, so its size is most of what a tree takes: 80 bytes, not
-    /// the 96 it took with the parent in a `RefCell` and the place among the children in an `isize`.
+    /// One tree is made for each token, so its size is most of what a tree takes: 72 bytes, not
+    /// the 80 it took while `Data` was 24 (test `data_is_small` in data.rs), nor the 96 with the
+    /// parent in a `RefCell` and the place among the children in an `isize`.
     #[test]
     fn tree_is_small() {
-        assert!(std::mem::size_of::<Tree>() <= 80, "{}", std::mem::size_of::<Tree>());
+        assert!(std::mem::size_of::<Tree>() <= 72, "{}", std::mem::size_of::<Tree>());
     }
 
     /// The parent, and the place among the children, are kept as before, also after a child is
