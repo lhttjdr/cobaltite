@@ -5,7 +5,7 @@ stable rule code, such as `SQL003`. It runs the analysis of `cobaltite check` fi
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 12 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 17 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
