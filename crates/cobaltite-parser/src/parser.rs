@@ -350,6 +350,11 @@ impl CobolParser {
         &self.grammars
     }
 
+    /// The dialect of the sources, if one was given or set.
+    pub fn dialect(&self) -> Option<Dialect> {
+        self.dialect
+    }
+
     /// Reads and parses a file. The encoding is UTF-8 unless set otherwise
     /// with `COBALTITE_ENCODING` (see [`cobaltite_core::util::read_source_file`]).
     pub fn parse_file(&self, path: impl AsRef<Path>) -> std::io::Result<ParseResults> {
