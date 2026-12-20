@@ -109,7 +109,7 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
     }
     // Between the programs of all units.
     let links_unit = cobaltite_graph::shared(&summaries);
-    let (links, not_found) = cobaltite_graph::links(&summaries);
+    let (links, not_found) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions);
     // A statement of a unit whose CALL names no program of the project: the reason is in the
     // unit, beside the statement.
     let not_found: std::collections::HashSet<String> = not_found.into_iter().collect();

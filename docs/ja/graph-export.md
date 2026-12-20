@@ -236,21 +236,21 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。書かれるもの（INTO、VALUES、SET）は `into`、読まれるものは `from` に並べる。
   - 複数の表がある文の限定のない列には Column の辺を出さない（どの表の列か推測しない）。Table の辺は残る。
 - **CICS：**
-  - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を持つ。
-  - PUT CONTAINER と GET CONTAINER は `Container` への `WRITES` と `READS` である。
+  - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を両方向に持つ（`back: true`）。
+  - PUT、DELETE、MOVE の移す先は `Container` への `WRITES`、GET と MOVE の移す元は `READS` である（`channel/name` は字面から）。
   - RETURN TRANSID と START は `Transaction` への `STARTS` である。
-  - プロジェクトの `[cics] transactions` 表がトランザクションのプログラムを書いていれば、`RUNS` でトランザクションをそのプログラムにつなぐ。
+  - プロジェクトの `[cics.transactions]` 表がトランザクションのプログラムを書いていれば、`RUNS` でトランザクションをそのプログラムにつなぐ（links 単位。表にあるがどの単位にもないプログラムは `found: false` の `Program`）。
 
 ## 不明
 
 解析でわからないことはそうと書き、推測しない。
 
-- 呼び先や対象がわからない文は `unknown`（理由のリスト）を持つ：
+- 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
   - `call-target`：データ項目の CALL
-  - `assign`：データ項目への ASSIGN
+  - `assign`：データ項目への ASSIGN（`FileDescription`）
   - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE
-  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER の名前がデータ項目
-  - `alter`：飛び先のわからない ALTER
+  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
+  - `alter`：知られていない手続きへの ALTER
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
   作られるはずだった辺は出力しない。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。

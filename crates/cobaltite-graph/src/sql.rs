@@ -146,11 +146,21 @@ pub(crate) fn hosts(p: &Program, step: usize, step_is_sql: bool, data_ids: &[Str
 }
 
 /// The statement of a step if it is EXEC SQL.
+pub(crate) fn below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    if node.is_node_named(name) {
+        return Some(node.clone());
+    }
+    for c in node.children() {
+        if let Some(found) = below(&c, name) {
+            return Some(found);
+        }
+    }
+    None
+}
+
 pub(crate) fn exec_sql(kind: &StepKind) -> Option<Rc<Tree>> {
     match kind {
-        StepKind::Statement(t) if t.has_child("execSQLStatement") || t.descendant(&["execSQLStatement"]).is_some() => {
-            t.descendant(&["execSQLStatement"])
-        }
+        StepKind::Statement(t) => below(t, "execSQLStatement"),
         _ => None,
     }
 }
@@ -169,6 +179,22 @@ pub(crate) fn tables_of_program(p: &Program) -> Vec<Table> {
                 }
             } else {
                 out.push(t);
+            }
+        }
+    }
+    out
+}
+
+/// The reasons `sql-dynamic` of the statements of a program, by their node: EXEC SQL PREPARE or
+/// EXECUTE IMMEDIATE, whose SQL is known only when the program runs.
+pub(crate) fn unknowns(p: &Program) -> std::collections::HashMap<*const Tree, Vec<&'static str>> {
+    let mut out: std::collections::HashMap<*const Tree, Vec<&'static str>> = std::collections::HashMap::new();
+    for s in &p.flow.steps {
+        let Some(exec) = exec_sql(&s.kind) else { continue };
+        let dynamic = below(&exec, "prepareStatement").is_some() || below(&exec, "executeImmediateStatement").is_some();
+        if dynamic {
+            if let StepKind::Statement(t) = &s.kind {
+                out.entry(Rc::as_ptr(t)).or_default().push("sql-dynamic");
             }
         }
     }
