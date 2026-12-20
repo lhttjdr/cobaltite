@@ -317,7 +317,7 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 
 ### Pro*COBOL 的句柄与运行时上下文
 
-`ALLOCATE :v` 和 `FREE :v` 接受 `SQL-CURSOR`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` 或 `SQL-BFILE` 的宿主变量，`CONTEXT ALLOCATE :c` 和 `CONTEXT FREE :c` 接受 `SQL-CONTEXT` 的宿主变量（E-7、E-14、E-15、E-37、13-6）；其他类型的变量被拒绝。它们都不访问数据库：`ALLOCATE` 把一个不为 0 的新句柄放入变量，`FREE` 把它交还。`CONTEXT FREE` 把空指针（0）放入变量（E-15）；`FREE` 不这样做，因为手册没有这样说。对没有分配或已经释放的句柄执行 `FREE` 会使运行停止，因为手册只说它必须已经分配（E-15、E-37）。定位器表的 `ALLOCATE` 和 `FREE` 作用于 `FOR :n` 所说的那么多个元素，没有 `FOR` 时作用于全部（13-6）。
+`ALLOCATE :v` 和 `FREE :v` 接受 `SQL-CURSOR`、`SQL-ROWID`、`SQL-BLOB`、`SQL-CLOB`、`SQL-NCLOB` 或 `SQL-BFILE` 的宿主变量，`CONTEXT ALLOCATE :c` 和 `CONTEXT FREE :c` 接受 `SQL-CONTEXT` 的宿主变量（E-7、E-14、E-15、E-37、13-6）；其他类型的变量被拒绝。它们都不访问数据库，例外是有数据库时 `ALLOCATE` 的内部 LOB 在数据库上为空（见下）：`ALLOCATE` 把一个不为 0 的新句柄放入变量，`FREE` 把它交还。`CONTEXT FREE` 把空指针（0）放入变量（E-15）；`FREE` 不这样做，因为手册没有这样说。对没有分配或已经释放的句柄执行 `FREE` 会使运行停止，因为手册只说它必须已经分配（E-15、E-37）。定位器表的 `ALLOCATE` 和 `FREE` 作用于 `FOR :n` 所说的那么多个元素，没有 `FOR` 时作用于全部（13-6）。
 
 `CONTEXT USE :c` 和 `CONTEXT USE DEFAULT` 像 `WHENEVER` 一样，作用于源代码中位于其后的可执行语句（12-6、E-15）。每个运行时上下文有自己的连接（12-7 的示例 1），因此这里也有自己的预编译语句、打开的游标和描述符：在一个上下文中打开的游标，在另一个上下文中不是打开的。在 `CONTEXT USE :c` 之后、而 `:c` 没有分配时执行语句，会使运行停止（12-6、E-15）。
 
@@ -895,15 +895,17 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - 测试：tests/oracle-refused/describe-rowid 和 typecode-ansi。
 - 编译后的程序把 `SET DESCRIPTOR` 给出的项（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）按其地址保留，供之后的语句使用（10-4、10-5）。测试：tests/compile/sql-ansi-descriptors-ibm。
 
-尚未支持、以原因拒绝的：上述以外语句中的宿主表，以及不是由 `SELECT INTO` 或 `FETCH` 取得的 LOB 定位符（见下）。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：上述以外语句中的宿主表、LOB 定位符的宿主表，以及不是由 `SELECT INTO` 或 `FETCH` 取得的 LOB 定位符（见下）。Java 还不能用数据库执行 SQL。
 
 有数据库时，LOB 定位符指向数据库的 LOB（G 10.2，13-5 至 13-19）。测试：tests/oracle/lob，用数据库和 lob.toml 的应答各运行一次。
 
 - 由不带宿主表的 `SELECT INTO` 和 `FETCH` 取得；多于一行时为 SQL-02112，任何定位符都不取得 LOB（Table 8-4）。程序的 `FETCH` 取进定位符的列，打开游标时就按定位符取得。
+- `ALLOCATE` 给出的 BLOB、CLOB 或 NCLOB 在数据库上为空，不属于任何表（13-5），与应答模式给出的空 LOB 相同；`FREE` 将其丢弃。
+- 语句发送定位符时，发送它持有的数据库 LOB；没有 LOB 时发送该定位符类型的 NULL（13-5、13-8）。
 - LOB 的语句在数据库上执行：`DESCRIBE`、`READ`、`WRITE`、`WRITE APPEND`、`TRIM`、`ERASE`、`APPEND`、`COPY`、`ASSIGN`、`OPEN`、`CLOSE`、`CREATE TEMPORARY` 和 `FREE TEMPORARY`。它们经由 PL/SQL 块中的 DBMS_LOB 执行，因为该 crate 以 UTF-16 单位计算 CLOB 中的位置；`ASSIGN` 是 PL/SQL 的赋值，会复制临时 LOB（13-9）。
 - 数据库的错误就是 SQLCODE；应答模式则拒绝（代码见下）。
 - 以原因拒绝的：
-  - 语句发送的定位符（tests/oracle-refused/lob-send）；
+  - `RETURNING ... INTO` 定位符（tests/oracle-refused/lob-returning），以及由 PL/SQL 解释器执行时把定位符作为块绑定变量的情况，因为解释器没有 LOB；
   - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7），因为 ODPI-C 没有缓冲。
 - `FILE SET`、`FILE CLOSE ALL` 和 `LOAD FROM FILE` 会交给数据库，但还没有测试运行它们。
 

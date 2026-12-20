@@ -23,11 +23,11 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
+use cobaltite_core::grammar::Grammars;
 use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_parser::{CobolParser, CodeTarget, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
 use cobaltite_rules::{Known, Rules};
@@ -297,10 +297,20 @@ Options for format:
   --check                          Change no file; list those which would
                                    change, and fail if there are any.
   --renumber[=STEP]                Number the lines which have numbers
-                                   000010, 000020, ... (STEP is 10 by
-                                   default). Lines without numbers stay
-                                   without.
-
+                                  000010, 000020, ... (STEP is 10 by
+                                  default). Lines without numbers stay
+                                  without.
+  --indent N                       Columns of one level of nesting of
+                                  statements (default 3).
+  --one-statement-per-line         Each statement on a line of its own
+                                  (the default).
+  --no-one-statement-per-line      Keep the statements on the lines of the
+                                  source.
+  --case upper|lower|keep         Reserved words in upper or lower case, or
+                                  as written (default keep). User-defined
+                                  names are never changed.
+  --width N                        Right margin of free format, in columns
+                                   (none by default).
 Options for compile and test --compiled:
   --clang <file>                   The clang to use.
   --native-lib <file>              The runtime of compiled programs, which is
@@ -373,6 +383,14 @@ struct Options {
     check: bool,
     /// For format: the step of --renumber, if it was given.
     renumber: Option<u32>,
+    /// For format: the columns of one level of nesting of statements.
+    indent: i32,
+    /// For format: each statement on a line of its own.
+    one_statement_per_line: bool,
+    /// For format: the case of reserved words.
+    case: cobaltite_cli::format::LetterCase,
+    /// For format: the right margin of free format.
+    width: Option<i32>,
     expected: Option<PathBuf>,
     hash: bool,
     /// The names of these rules.
@@ -454,6 +472,10 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         count: false,
         check: false,
         renumber: None,
+        indent: 3,
+        one_statement_per_line: true,
+        case: cobaltite_cli::format::LetterCase::Keep,
+        width: None,
         expected: None,
         hash: true,
         extends: Vec::new(),
@@ -575,6 +597,33 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--count" => o.count = true,
             "--check" => o.check = true,
             "--renumber" => o.renumber = Some(10),
+            "--indent" => {
+                let v = value(&mut i, a)?;
+                let n: i32 = v.parse().map_err(|_| format!("The indent must be a number from 0 to 40, not {}.", v))?;
+                if !(0..=40).contains(&n) {
+                    return Err(format!("The indent must be a number from 0 to 40, not {}.", v));
+                }
+                o.indent = n;
+            }
+            "--one-statement-per-line" => o.one_statement_per_line = true,
+            "--width" => {
+                let v = value(&mut i, a)?;
+                let n: i32 = v.parse().map_err(|_| format!("The width must be a number from 20 to 255, not {}.", v))?;
+                if !(20..=255).contains(&n) {
+                    return Err(format!("The width must be a number from 20 to 255, not {}.", v));
+                }
+                o.width = Some(n);
+            }
+            "--case" => {
+                let v = value(&mut i, a)?;
+                o.case = match v.to_ascii_lowercase().as_str() {
+                    "upper" => cobaltite_cli::format::LetterCase::Upper,
+                    "lower" => cobaltite_cli::format::LetterCase::Lower,
+                    "keep" => cobaltite_cli::format::LetterCase::Keep,
+                    _ => return Err(format!("Unknown case: {} (use upper, lower or keep).", v)),
+                };
+            }
+            "--no-one-statement-per-line" => o.one_statement_per_line = false,
             a if a.starts_with("--renumber=") => {
                 let v = &a["--renumber=".len()..];
                 let n: u32 = v.parse().map_err(|_| format!("The step of --renumber must be a number from 1 to 999999, not {}.", v))?;
@@ -721,6 +770,12 @@ fn executing_parser(o: &Options, target: CodeTarget) -> Result<CobolParser, Stri
 }
 
 fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> Result<CobolParser, String> {
+    let grammars = grammars_for(o)?;
+    CobolParser::with_grammars(config_for(o, keep_tokens, executing, target), grammars).map_err(|e| e.to_string())
+}
+
+/// The configuration of a parser of `o`, with the options of the command.
+fn config_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> ParserConfig {
     let mut config = o.config.clone();
     config.executing = executing;
     config.target = target;
@@ -731,17 +786,22 @@ fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarge
         // After those which were given, so these win.
         config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql, o.dialog_system));
     }
-    parser_with(o, config)
+    config
 }
 
-fn parser_with(o: &Options, config: ParserConfig) -> Result<CobolParser, String> {
+/// The grammars of `o`, which every parser of a scan can share.
+fn grammars_for(o: &Options) -> Result<Arc<Grammars>, String> {
     let sources = match &o.grammars {
         None => cobaltite_grammars::GrammarSources::default(),
         Some(dir) => cobaltite_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?,
     };
     let (grammars, _) =
         cobaltite_grammars::build_grammars_from(&sources, o.words.clone()).map_err(|e| e.to_string())?;
-    CobolParser::with_grammars(config, Rc::new(grammars)).map_err(|e| e.to_string())
+    Ok(Arc::new(grammars))
+}
+
+fn parser_with(o: &Options, config: ParserConfig) -> Result<CobolParser, String> {
+    CobolParser::with_grammars(config, grammars_for(o)?).map_err(|e| e.to_string())
 }
 
 fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
@@ -1074,16 +1134,24 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         Err(code) => return code,
     };
     // Told once, not for each file.
-    if let Err(e) = lint::settings(&[], &o.lint_rules) {
+    if let Err(e) = lint::settings(&[], &[], &o.lint_rules) {
         eprintln!("{e}");
         return ExitCode::from(2);
     }
+    let grammars = match grammars_for(o) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let config = config_for(o, false, false, CodeTarget::Native);
     // For --json.
     let paths = json::Paths::new(o.project.as_deref());
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
     let stopped = if jobs == 1 {
-        let mut reading = match reading::Reading::new(o) {
+        let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone()) {
             Ok(r) => r,
             Err(reading::Failed(e, code)) => {
                 eprintln!("{e}");
@@ -1092,7 +1160,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         };
         files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &mut reading, file, show)))
     } else {
-        semantic_on_threads(o, &paths, &files, show, jobs, &mut shown)
+        semantic_on_threads(o, &grammars, &config, &paths, &files, show, jobs, &mut shown)
     };
     if let Some(code) = stopped {
         return code;
@@ -1254,12 +1322,13 @@ pub(crate) fn on_threads<S, R: Send>(
 }
 
 /// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
-/// them one after the other; what each finds is shown in the order of the files.
-fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+/// them one after the other; what each finds is shown in the order of the files. The grammars are
+/// shared by all of them.
+fn semantic_on_threads(o: &Options, grammars: &Arc<Grammars>, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
     on_threads(
         jobs,
         files.len(),
-        || reading::Reading::new(o).map_err(|reading::Failed(e, _)| e),
+        || reading::Reading::shared(o, grammars.clone(), config.clone()).map_err(|reading::Failed(e, _)| e),
         |reading, i| semantic_of(o, paths, reading, &files[i], show),
         |_, found| {
             let found = match found {
@@ -1366,7 +1435,13 @@ fn cmd_format(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
-        let style = cobaltite_cli::format::Style { renumber: o.renumber };
+        let style = cobaltite_cli::format::Style {
+            renumber: o.renumber,
+            indent: o.indent,
+            one_statement_per_line: o.one_statement_per_line,
+            case: o.case,
+            width: o.width,
+        };
         let out = match cobaltite_cli::format::format_bytes_with(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z, &style) {
             Ok(out) => out,
             Err(why) => {

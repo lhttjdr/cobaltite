@@ -6,6 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_lint::{Finding, Place, Settings, Suppressions, RULES};
+use cobaltite_project::LintValue;
 use cobaltite_semantics::calls::{link, summarize, Unit};
 use cobaltite_semantics::{Certainty, Model};
 use serde_json::Value;
@@ -18,11 +19,25 @@ pub fn rules() -> String {
     RULES.iter().map(|r| format!("{}\t{}\t{}\t{}\n", r.id, r.default, r.what, r.basis)).collect()
 }
 
+/// A value of an option of a rule in cobaltite.toml, as the linter has it.
+pub fn value(v: &LintValue) -> cobaltite_lint::Value {
+    match v {
+        LintValue::Int(n) => cobaltite_lint::Value::Int(*n),
+        LintValue::Bool(b) => cobaltite_lint::Value::Bool(*b),
+        LintValue::Text(t) => cobaltite_lint::Value::Text(t.clone()),
+        LintValue::Ints(xs) => cobaltite_lint::Value::Ints(xs.clone()),
+        LintValue::Texts(xs) => cobaltite_lint::Value::Texts(xs.clone()),
+    }
+}
+
 /// The settings: those of the project for the file, then those of `--rule ID=severity`.
-pub fn settings(project: &[(&str, &str)], given: &[String]) -> Result<Settings, String> {
+pub fn settings(project: &[(&str, &str)], options: &[(&str, &str, &LintValue)], given: &[String]) -> Result<Settings, String> {
     let mut settings = Settings::default();
     for (id, severity) in project {
         settings.set(id, severity)?;
+    }
+    for (id, key, v) in options {
+        settings.set_option(id, key, value(v))?;
     }
     for g in given {
         let (id, severity) = g.split_once('=').ok_or_else(|| format!("Expected <rule>=<severity> instead of {g}."))?;

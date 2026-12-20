@@ -12,7 +12,10 @@ use cobaltite_lint::Settings;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults};
 use cobaltite_project::Project;
 
-use crate::{make_parser, Options};
+use cobaltite_core::grammar::Grammars;
+use cobaltite_parser::ParserConfig;
+
+use crate::Options;
 
 pub enum Reading {
     Options(CobolParser),
@@ -33,10 +36,16 @@ pub struct Read {
 pub struct Failed(pub String, pub u8);
 
 impl Reading {
-    pub fn new(o: &Options) -> Result<Reading, Failed> {
+    /// With grammars and a configuration which several threads share. With a project, the grammars
+    /// of its backend are used instead.
+    pub fn shared(o: &Options, grammars: Arc<Grammars>, config: ParserConfig) -> Result<Reading, Failed> {
         let Some(folder) = &o.project else {
-            return make_parser(o, false).map(Reading::Options).map_err(|e| Failed(e, 2));
+            return CobolParser::with_grammars(config, grammars).map(Reading::Options).map_err(|e| Failed(e.to_string(), 2));
         };
+        Reading::with_project(folder)
+    }
+
+    fn with_project(folder: &std::path::PathBuf) -> Result<Reading, Failed> {
         if !folder.is_dir() {
             return Err(Failed(format!("{}: not a folder", folder.display()), 2));
         }
@@ -48,6 +57,11 @@ impl Reading {
         for lint in std::iter::once(&c.lint).chain(c.overrides.iter().filter_map(|o| o.lint.as_ref())) {
             for (id, severity) in &lint.rules {
                 Settings::default().set(id, severity).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
+            }
+            for (id, options) in &lint.options {
+                for (key, v) in options {
+                    Settings::default().set_option(id, key, crate::lint::value(v)).map_err(|e| Failed(format!("{}: [lint]: {e}", file.display()), 2))?;
+                }
             }
         }
         Ok(Reading::Project(project, Session::default()))
@@ -69,7 +83,7 @@ impl Reading {
                     directives: o.directives.clone(),
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
                 };
-                let lint = crate::lint::settings(&[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
+                let lint = crate::lint::settings(&[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint })
             }
             Reading::Project(project, session) => {
@@ -98,7 +112,7 @@ impl Reading {
                     directives: session::directives(&settings).map_err(wrong)?,
                     byte_order_mark: cobaltite_core::util::has_byte_order_mark(file),
                 };
-                let lint = crate::lint::settings(&project.lint_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
+                let lint = crate::lint::settings(&project.lint_for(Path::new(&*full)), &project.lint_options_for(Path::new(&*full)), &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: checking.syntax, strict: settings.strict, semantics, lint })
             }
         }

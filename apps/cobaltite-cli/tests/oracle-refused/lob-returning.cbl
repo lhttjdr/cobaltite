@@ -1,8 +1,8 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORALOBSD.
-      * Pro*COBOL with a database, refused: a locator of a LOB which a
-      * statement sends (G 10.2, 13-5, 13-8), which is not done yet;
-      * SELECT INTO and FETCH get them (tests/oracle/lob).
+       PROGRAM-ID. ORALOBRT.
+      * Pro*COBOL with a database, refused: RETURNING ... INTO a locator
+      * of a LOB (G 10.2, 13-5, 13-8), which is not done yet; SELECT
+      * INTO and FETCH get them (tests/oracle/lob).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -31,6 +31,7 @@
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL ALLOCATE :A-CLOB END-EXEC.
            EXEC SQL CREATE TABLE CBL_LT (C CLOB) END-EXEC.
-           EXEC SQL INSERT INTO CBL_LT VALUES (:A-CLOB) END-EXEC.
+           EXEC SQL INSERT INTO CBL_LT (C) VALUES (EMPTY_CLOB())
+             RETURNING C INTO :A-CLOB END-EXEC.
            DISPLAY SQLCODE.
            STOP RUN.

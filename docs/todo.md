@@ -1,10 +1,5 @@
 # To do
 
-## Formatter
-
-`cobaltite format`, as designed in [formatter.md](formatter.md): steps 4 to 8 are open (statements, case, free format,
-encodings, and the layout of EXEC blocks).
-
 ## Find dynamic SQL by executing the program
 
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
@@ -159,10 +154,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
-    Locators of LOBs which `SELECT INTO` and `FETCH` get, and the statements of LOBs on them, are done
-    (input.md, tests/oracle/lob). Open for them: a locator in what a statement sends (bound as the crate's
-    `Clob`, `Blob`, `Bfile`), `FILE SET` and `LOAD FROM FILE` with a test (a directory object on the box),
-    and tests of the errors of the database (a program without answers in tests/oracle).
+    Locators of LOBs which `SELECT INTO` and `FETCH` get, the statements of LOBs on them, the locators
+    which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and `ALLOCATE` with an
+    empty LOB, are done (input.md, tests/oracle/lob). Open for them: `RETURNING ... INTO` a locator
+    (tests/oracle-refused/lob-returning), `FILE SET` and `LOAD FROM FILE` with a test (a directory object
+    on the box), and tests of the errors of the database (a program without answers in tests/oracle).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
@@ -511,15 +507,13 @@ branch cases (`true`/`false`, `when:<n>`, `when:other`, `at-end`, `invalid-key`,
 ## Speed of a scan of a whole repository
 
 For the analysis of whole repositories of Micro Focus and Pro\*COBOL (compatibility.md, "A scan of a whole
-repository"). Done: the files on threads (`--jobs`), 9 min 21 s to 20 s for 1,000 programs of 3,000 lines. Open:
+repository"). Done: the files on threads (`--jobs`) with one set of grammars shared by all of them, 9 min 21 s
+to 8.8 s for 1,000 programs of 3,000 lines. Open:
 
-- One set of grammars for all threads. Each thread now builds its own (0.4 s, about 80 MB; 10.7 GB with 128
-  threads). `Grammars` of cobaltite-core holds `Rc`, `Cell` and `OnceCell`, and natives as `Rc<dyn Fn>`,
-  so sharing it needs `Arc`, `OnceLock` and `Send + Sync` there.
-- With 128 threads the CPU time is 1,036 s against 554 s on one thread: find out what the threads wait for
-  (memory, allocation, or the 64 cores under 128 CPUs).
-- What a file costs, by step: parsing, preprocessing and COPY, the semantic model, the checks. perf without
-  frame pointers does not tell it.
+- The semantic model takes 0.15 s of the 0.56 s of a file of 3,000 lines (compatibility.md): what in it
+  costs so much was not measured; the checks themselves take almost nothing.
+- Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.3 GB with 128 threads).
+  Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java

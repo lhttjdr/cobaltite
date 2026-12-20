@@ -76,6 +76,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 
 **バインド変数の型。** バインド変数は、OCI と同じくデータベースが受け取る型で送られます（`BindKind`）。`Text` は VARCHAR2、`Number` は NUMBER、`EXEC SQL VAR ... IS DATE` または `... IS BOOLEAN` のホスト変数（Pro\*COBOL Programmer's Guide 10.2、4-4、4-34；23、4.1.2.24）は DATE（`java.sql.Timestamp`）または BOOLEAN です。1 年より前の DATE は拒否されます。`java.sql.Timestamp` に紀元前の年がないためです。ブロックの包装（`CobolDatabase.wrapped`）では、バインド変数のローカル変数はその型で宣言します：`NUMBER`、`DATE`、`BOOLEAN`、`VARCHAR2(8191 CHAR)`。データベースのログは型を名前で書きます：`["5","Number"]`。ブロック内の DATE や BOOLEAN のホスト表は Rust と同じく拒否されます。
 
+**最後の行の ROWID（`SQLROWIDGET`）。** OCI は `INSERT`、`UPDATE`、`DELETE` が最後に変更した行の ROWID を `OCI_ATTR_ROWID` に保ちます（Pro\*COBOL Programmer's Guide 10.2、4-27）。JDBC にはそのような属性がありません。ドライバは DML returning で ROWID を得ます（Oracle JDBC Developer's Guide 19c、"Retrieval of Auto-Generated Keys"、3-4 から 3-6；23、"DML Returning"、4.6）：
+
+- `INSERT ... VALUES` と `UPDATE` は `Statement.RETURN_GENERATED_KEYS` で実行し、ドライバ自身が `RETURNING ROWID INTO :1` を付けます。データベースのログのテキストはプログラムのものです。ojdbc11 23.26.4.0.0 と Oracle Database Free 23.26.4 で実測：`INSERT ... VALUES` は挿入した行の ROWID、`UPDATE` は処理順に変更した各行の ROWID を返します。その最後のものが OCI の与える ROWID です（5 行の `UPDATE ... WHERE K >= 1` では 5 の行、`WHERE K <= 2` では 2 の行で、OCI と同じ）。
+- プログラムが `SQLROWIDGET` を呼ぶときだけ、生成された `main` が `CobolSql.rowidUsed` を設定します。ほかのプログラムはこのフラグなしで実行します。
+- 対応しないため、その後の `SQLROWIDGET` は拒否されます（データベースが ROWID を返さなかった場合と同じ）：`DELETE`（ドライバはキーを返さない）、`INSERT ... SELECT` と `INSERT ALL`（フラグ付きでは ORA-03048 と ORA-03049 で失敗。ドライバが Oracle の受け付けない位置に `RETURNING ROWID` を付けるため）、`RETURNING`（自動生成キーと併用できない、23、4.6.4）、PL/SQL のブロック、`CALL`、問い合わせ（OCI も返さない）、ホスト表（`execute_many`）。
+
 **ドライバが OCI と違うことをするため Java で拒否するもの**（ojdbc11 23.26.4.0.0 で実測）：
 
 | もの | OCI | JDBC |
@@ -83,7 +89,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 | TIMESTAMP または INTERVAL の列を文字に | セッションの NLS 書式（Programmer's Guide 23、4.12） | ドライバ自身の書式。`defineColumnType` は効かない。`TO_CHAR` でテキストにできる |
 | BLOB の列を文字に | ORA-00932（SQL Language Reference 23、Table 2-9） | ドライバ自身のエラー ORA-17004 |
 | `CALL` の IN パラメータ | バインド変数は値を保つ | NULL。ルーチンが NULL を設定した場合と同じ。送った値が NULL でなければ拒否 |
-| `CALL "SQLROWIDGET"` | 文が最後に変更または選択した行の ROWID（`OCI_ATTR_ROWID`） | 取る方法がない。プログラムが求めると拒否 |
+| `DELETE`、`INSERT ... SELECT`、`RETURNING`、ホスト表の後の `SQLROWIDGET` | その行の ROWID（`OCI_ATTR_ROWID`） | ROWID なし：呼び出しで拒否 |
 | データベースとともに使う LOB のハンドル（プログラム lob） | データベースの LOB 文（Programmer's Guide 10.2、13） | Java ランタイムではまだ：拒否 |
 | ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`） |
 | VARCHAR2 の PL/SQL 表に対する CHARF（`PICX=CHARF`）のホスト表 | PLS-00418（Programmer's Guide 10.2、6-11、Table 6-1） | ドライバのバインドの仕方では受け付けられる |

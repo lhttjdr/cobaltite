@@ -5,7 +5,7 @@ stable rule ID. It runs the analysis of `cobaltite check` first, so the errors o
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: steps 1 to 5 of [Steps](#steps) are done, and all 7 first rules. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 5 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
@@ -88,15 +88,18 @@ The first group, in this order. Each is done when its tests are in: all seven ar
 
 ### Later rules
 
-Candidates, to be designed when the first group is done:
+These later rules are done:
 
-- `lint.flow.go-to-out-of-range`: `GO TO` from inside the range of an active `PERFORM` to outside it. The
-  manuals say what happens then; the rule cites them.
-- `lint.sql.unchecked`: embedded SQL with no `WHENEVER` in effect and no test of `SQLCODE` or `SQLSTATE`
-  after it.
-- `lint.style.magic-number`: a numeric literal in the procedure division other than 0 and 1. Takes a list of
-  allowed values.
-- `lint.size.nesting` and `lint.size.paragraph`: nesting deeper than, or paragraphs longer than, a limit.
+| ID | Default | What | Basis |
+|---|---|---|---|
+| `lint.style.magic-number` | off | A numeric literal in the procedure division other than 0 and 1, or the numbers of `allowed` | style |
+| `lint.size.nesting` | warning | A statement nested deeper than `max-depth` statements one in another (`IF`, `EVALUATE`, inline `PERFORM`, `SEARCH`) | style |
+| `lint.size.paragraph` | warning | A paragraph with more lines than `max-lines` | style |
+| `lint.sql.unchecked` | warning | Embedded SQL with no `WHENEVER SQLERROR` in effect which goes to a paragraph, performs one or stops, and with no test of `SQLCODE` or `SQLSTATE` after it which control can reach before the next SQL statement | style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15 |
+| `lint.flow.go-to-out-of-range` | warning | A `GO TO` from inside the range of an active `PERFORM` to outside it | style: which `PERFORM` returns then differs by compiler and setting (HRCDRHCDIR6T, PERFORM-TYPE; docs/compatibility.md) |
+
+Still candidates:
+
 - `lint.sql.host-length`: a host variable shorter than its column. Needs `[database]` with `connect`.
 - `lint.copy.replacing-clash`: names which `COPY ... REPLACING` makes the same as others.
 
@@ -125,8 +128,11 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
   dialect, copybooks, SQL and the rest), as `run` does. The options of the command line which say the
   same are refused, as for the other commands.
 - `[lint]` does not change what `check` prints.
-- The options of a rule, `[lint.options."ID"]`, come with the first rule which has any. Until then the
-  key is unknown, and refused.
+- A rule with options takes them in `[lint.options."ID"]`: `max-lines` of `lint.size.paragraph` (default 100),
+  `max-depth` of `lint.size.nesting` (default 5), and `allowed` of `lint.style.magic-number` (a list of numbers,
+  default none; 0 and 1 are always allowed). An option of a rule which has none, a name which is not an
+  option, a value of another kind, or a number below its least (1) is a mistake of the file, as a rule
+  which is not one. `[[override]]` takes options for its files too.
 - Not yet: other line endings than the usual ones (`[parser]` `line-endings`, `sticky-line-endings`).
   `check` and `lint` refuse them with `--project`, as their parser does not take them for one file.
 
@@ -192,4 +198,4 @@ The text after the comment marker:
    which read each file with the settings of the project for it.
 4. Done: the first rules, each with its tests.
 5. Done: JSON output for `lint`, with the document of `check --json` and `"command": "lint"` (docs/json.md).
-6. The later rules.
+6. The later rules. Done: `lint.style.magic-number`, `lint.size.nesting`, `lint.size.paragraph`, `lint.sql.unchecked`, `lint.flow.go-to-out-of-range`.

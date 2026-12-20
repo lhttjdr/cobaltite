@@ -3,7 +3,7 @@
 //! for each FETCH the rows which it fetched.
 
 use super::interpreted::Answers;
-use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobKind, LobOp, Scroll, TableKind};
+use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, LobKind, LobOp, LobType, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
 
@@ -55,11 +55,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // converts back where it wants one, as for a character host variable of a ROWID (G 4-25,
         // 4-26; Table 4-7 on 4-14, note 6). A runtime context is in no statement here, as the IR
         // refuses it (Table 4-6 on 4-12). A locator of a LOB is a LOB of the database which the
-        // statements of LOBs work on (13-5, 13-8): SELECT INTO and FETCH get them, and not yet
-        // CALL, a block or RETURNING, nor are they in what a statement sends.
+        // statements of LOBs work on (13-5, 13-8): SELECT INTO and FETCH get them, and a
+        // statement sends them as the locators which they are (`BindKind::Locator`); not yet
+        // CALL, a block or RETURNING into one.
         let is_lob = |h: &Host<M::Place>| h.handle.is_some_and(|k| k.is_lob());
-        if s.uses.iter().any(is_lob) {
-            return refuse("locators of LOBs in what a statement sends");
+        if s.uses.iter().any(|h| is_lob(h) && h.occurs.is_some()) {
+            return refuse("host tables of locators of LOBs");
         }
         let puts_one = (matches!(s.action, SqlAction::Execute)
             && words(&s.text).first().is_some_and(|w| w == "SELECT")
@@ -222,6 +223,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let mut columns = Vec::new();
             for h in &hosts {
                 let k = each(h);
+                // A locator of a LOB is sent as the locator which it is: the handle of its LOB of
+                // the database, which the database keeps (13-5, 13-8).
+                if is_lob(h) {
+                    let handle = self.handle_of(h)?;
+                    let kind = BindKind::Locator(lob_type(h.handle.expect("it is a locator of a LOB")));
+                    let value = Some(handle.to_string());
+                    columns.push(vec![Bind { value, kind }]);
+                    at += k;
+                    continue;
+                }
                 // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `host_value`.
                 let kind = match h.external.as_ref().map(|e| e.kind) {
                     Some(ExternalType::Date) => BindKind::Date,
@@ -287,6 +298,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
             let mut sets = Vec::new();
             for (&i, after) in at.iter().zip(given) {
+                // A locator of a LOB is no item of the program which a value goes into: the
+                // statements of LOBs work on its LOB.
+                if is_lob(hosts[i]) {
+                    continue;
+                }
                 let value = match &after.value {
                     None => None,
                     Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
@@ -1154,5 +1170,16 @@ pub(super) fn lob_kind(kind: HandleKind) -> Option<LobKind> {
         HandleKind::Nclob => Some(LobKind::Nclob),
         HandleKind::Bfile => Some(LobKind::Bfile),
         _ => None,
+    }
+}
+
+/// The same as a bind variable of [`BindKind::Locator`], of a handle of a locator of a LOB.
+pub(super) fn lob_type(kind: HandleKind) -> LobType {
+    match kind {
+        HandleKind::Blob => LobType::Blob,
+        HandleKind::Clob => LobType::Clob,
+        HandleKind::Nclob => LobType::Nclob,
+        HandleKind::Bfile => LobType::Bfile,
+        _ => unreachable!("{kind:?} is no locator of a LOB"),
     }
 }

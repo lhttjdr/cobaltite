@@ -9,6 +9,7 @@
 
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, InlineComments, LOCCount, ProgramArea, SourceCharacters, SqlComments};
 use cobaltite_cobol::files::CobolFiles;
@@ -95,7 +96,7 @@ pub trait Parser {
 /// `compilationGroup` rule (or `copybook` for copybooks, as
 /// `BasicCobolProject.parserFor` does), mirroring `CobolParser.doParse`.
 pub struct GrammarParser {
-    pub grammars: Rc<Grammars>,
+    pub grammars: Arc<Grammars>,
     pub cobol: Gid,
 }
 
@@ -282,7 +283,7 @@ fn token_at(tokens: &[TokenRef], position: &Position) -> Option<TokenRef> {
 /// [`GrammarParser`] stays in use otherwise because it also honours the line
 /// ending settings.
 pub struct PreprocessingParser {
-    pub grammars: Rc<Grammars>,
+    pub grammars: Arc<Grammars>,
 }
 
 impl Parser for PreprocessingParser {
