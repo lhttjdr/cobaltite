@@ -90,7 +90,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 | BLOB の列を文字に | ORA-00932（SQL Language Reference 23、Table 2-9） | ドライバ自身のエラー ORA-17004 |
 | `CALL` の IN パラメータ | バインド変数は値を保つ | NULL。ルーチンが NULL を設定した場合と同じ。送った値が NULL でなければ拒否 |
 | `DELETE`、`INSERT ... SELECT`、`RETURNING`、ホスト表の後の `SQLROWIDGET` | その行の ROWID（`OCI_ATTR_ROWID`） | ROWID なし：呼び出しで拒否 |
-| データベースとともに使う LOB のハンドル（プログラム lob と lobfile） | データベースの LOB 文（Programmer's Guide 10.2、13） | Java ランタイムではまだ：拒否 |
+| データベースとともに使う LOB のハンドル（プログラム lob、loberr、lobfile） | データベースの LOB 文（Programmer's Guide 10.2、13） | Java ランタイムではまだ：拒否 |
 | ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`） |
 | VARCHAR2 の PL/SQL 表に対する CHARF（`PICX=CHARF`）のホスト表 | PLS-00418（Programmer's Guide 10.2、6-11、Table 6-1） | ドライバのバインドの仕方では受け付けられる |
 | 行数が知らされない、ホスト表付きの `INSERT`、`UPDATE`、`DELETE`、`MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |

@@ -5,7 +5,7 @@ stable rule ID. It runs the analysis of `cobaltite check` first, so the errors o
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 7 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 to 5 of [Steps](#steps) are done, all 7 first rules, and 12 of the later rules. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
@@ -99,6 +99,11 @@ These later rules are done:
 | `lint.flow.go-to-out-of-range` | warning | A `GO TO` from inside the range of an active `PERFORM` to outside it | style: which `PERFORM` returns then differs by compiler and setting (HRCDRHCDIR6T, PERFORM-TYPE; docs/compatibility.md) |
 | `lint.copy.replacing-clash` | warning | A name which `COPY ... REPLACING` makes the same as another name of the program | style: two names are the same |
 | `lint.sql.host-length` | warning | A character host variable of fewer characters than the `CHAR_LENGTH` of the VARCHAR2 or CHAR column which it gets in `SELECT ... INTO` or `FETCH INTO` | Pro*COBOL Programmer's Guide 10.2, 4-19 (text cut to its host variable); needs the database |
+| `lint.cics.resp-unchecked` | warning | An `EXEC CICS` command which can return an exceptional condition, with no `RESP`, `RESP2` or `NOHANDLE`, in a program with no `HANDLE CONDITION` or `IGNORE CONDITION` | CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), 1.5, pp. 42-44: without `RESP`, `NOHANDLE` or `HANDLE CONDITION` the standard action of most conditions ends the task; style: the condition is not handled |
+| `lint.cics.resp2-without-resp` | warning | An `EXEC CICS` command with `RESP2` and no `RESP` | CICS TS for z/OS, RESP and RESP2 options: `RESP2` can be given only with `RESP`; style: the command is wrong |
+| `lint.file.status-unchecked` | warning | An input-output statement of a file with `FILE STATUS`, after which no reachable statement tests the status before the next input-output statement on the file | ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the I-O status of `CLOSE`, `DELETE`, `OPEN`, `READ`, `REWRITE`, `START`, `UNLOCK` and `WRITE` is in the `FILE STATUS` item; style: the status is not tested |
+| `lint.scope.missing-end-program` | warning | A program which contains or is contained in another source unit, or precedes another, without `END PROGRAM` | Micro Focus Language Reference (HRLHLHPDF102 of Enterprise Developer 10.0), End markers, syntax rules: a source unit which contains other source units, is contained in them, or precedes them, must have an end marker; style: the compiler needs it |
+| `lint.names.duplicate-procedure` | warning | A paragraph which has the name of another paragraph of its section (or of the program when it is in no section), or a section which has the name of another section of the program | ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name |
 
 No candidate is open now.
 
@@ -209,9 +214,10 @@ The text after the comment marker:
 
 Each rule lives in the file of its group under `crates/cobaltite-lint/src/rules/`, one author per file:
 
-- `flow.rs`, `scope.rs`, `sql.rs`, `data.rs`, `size.rs`, `style.rs`, `copy.rs`: the rules of their group;
-  `meta.rs` has the IDs of the rules about the linter itself; `mod.rs` calls the group functions, in
-  order. A new group is a new file, with `pub mod <group>;` in `rules/mod.rs`.
+- `flow.rs`, `scope.rs`, `sql.rs`, `data.rs`, `size.rs`, `style.rs`, `copy.rs`, `cics.rs`, `file.rs`,
+  `names.rs`: the rules of their group; `meta.rs` has the IDs of the rules about the linter itself;
+  `mod.rs` calls the group
+  functions, in order. A new group is a new file, with `pub mod <group>;` in `rules/mod.rs`.
 - The table `RULES` and the `RuleOption`s in `crates/cobaltite-lint/src/lib.rs` are the registry. Only the
   owner of the linter edits it and `rules/mod.rs`: a new rule is registered there with its ID, default
   severity, `what`, `basis` and options.
@@ -253,4 +259,4 @@ What to write, in the same change:
    which read each file with the settings of the project for it.
 4. Done: the first rules, each with its tests.
 5. Done: JSON output for `lint`, with the document of `check --json` and `"command": "lint"` (docs/json.md).
-6. The later rules. Done: `lint.style.magic-number`, `lint.size.nesting`, `lint.size.paragraph`, `lint.sql.unchecked`, `lint.flow.go-to-out-of-range`, `lint.copy.replacing-clash`, `lint.sql.host-length`.
+6. The later rules. Done: `lint.style.magic-number`, `lint.size.nesting`, `lint.size.paragraph`, `lint.sql.unchecked`, `lint.flow.go-to-out-of-range`, `lint.copy.replacing-clash`, `lint.sql.host-length`, `lint.cics.resp-unchecked`, `lint.cics.resp2-without-resp`, `lint.file.status-unchecked`, `lint.scope.missing-end-program`, `lint.names.duplicate-procedure`.

@@ -39,6 +39,7 @@
        01 B2 SQL-BLOB.
        01 C4 SQL-CLOB.
        01 B4 SQL-BLOB.
+       01 NL SQL-NCLOB.
        01 AMT PIC S9(9) COMP.
        01 OFF PIC S9(9) COMP.
        01 OFF2 PIC S9(9) COMP.
@@ -59,6 +60,8 @@
            EXEC SQL CREATE TABLE CBL_LB2 (C CLOB, B BLOB) END-EXEC.
            EXEC SQL DROP TABLE CBL_LB3 END-EXEC.
            EXEC SQL CREATE TABLE CBL_LB3 (C CLOB, B BLOB) END-EXEC.
+           EXEC SQL DROP TABLE CBL_LB4 END-EXEC.
+           EXEC SQL CREATE TABLE CBL_LB4 (N NCLOB) END-EXEC.
            EXEC SQL INSERT INTO CBL_LB
              VALUES (1, 'HELLO WORLD', HEXTORAW('414243')) END-EXEC.
            EXEC SQL ALLOCATE :CL END-EXEC.
@@ -140,7 +143,7 @@
            EXEC SQL LOB READ :AMT FROM :B2 INTO :BB END-EXEC.
            MOVE AMT TO SHOWN-N.
            DISPLAY "SENT " BB "|" SHOWN-N.
-      * ALLOCATE gives an empty LOB (13-5), which the table gets, and which is not NULL.
+      * ALLOCATE gives an empty LOB (13-5), which the table gets.
            EXEC SQL ALLOCATE :C4 END-EXEC.
            EXEC SQL ALLOCATE :B4 END-EXEC.
            EXEC SQL LOB DESCRIBE :C4 GET LENGTH, ISTEMPORARY
@@ -157,7 +160,7 @@
            EXEC SQL SELECT CASE WHEN B IS NULL THEN 1 ELSE 0 END
              INTO :N2 FROM CBL_LB3 END-EXEC.
            PERFORM SHOW-NS.
-      * RETURNING ... INTO a locator gets the LOB of the row which it put in.
+      * RETURNING ... INTO a locator gets the LOB of the row.
            EXEC SQL INSERT INTO CBL_LB3 (C) VALUES (EMPTY_CLOB())
              RETURNING C INTO :C4 END-EXEC.
            PERFORM SHOW-CODE.
@@ -168,6 +171,22 @@
            EXEC SQL LOB READ :AMT FROM :C4 INTO :BUF END-EXEC.
            MOVE AMT TO SHOWN-N.
            DISPLAY "RETURNED " BUF "|" SHOWN-N.
+      * An NCLOB: ALLOCATE gives an empty one, not temporary, and the
+      * statements of LOBs work on it.
+           EXEC SQL ALLOCATE :NL END-EXEC.
+           EXEC SQL LOB DESCRIBE :NL GET LENGTH, ISTEMPORARY
+             INTO :N1, :N2 END-EXEC.
+           PERFORM SHOW-NS.
+           EXEC SQL INSERT INTO CBL_LB4 VALUES (:NL) END-EXEC.
+           PERFORM SHOW-CODE.
+           EXEC SQL SELECT N INTO :NL FROM CBL_LB4 FOR UPDATE END-EXEC.
+           MOVE "HELLO" TO BUF. MOVE 5 TO AMT. MOVE 1 TO OFF.
+           EXEC SQL LOB WRITE :AMT FROM :BUF INTO :NL AT :OFF
+           END-EXEC.
+           MOVE 5 TO AMT. MOVE SPACES TO BUF.
+           EXEC SQL LOB READ :AMT FROM :NL INTO :BUF END-EXEC.
+           MOVE AMT TO SHOWN-N.
+           DISPLAY "NCLOB " BUF "|" SHOWN-N.
       * ASSIGN, OPEN and CLOSE.
            EXEC SQL LOB ASSIGN :CL TO :C2 END-EXEC.
            MOVE 4 TO AMT. MOVE SPACES TO BUF.
@@ -183,6 +202,7 @@
            EXEC SQL SELECT C INTO :BUF2 FROM CBL_LB WHERE K = 1
            END-EXEC.
            DISPLAY "TABLE " BUF2.
+           EXEC SQL DROP TABLE CBL_LB4 END-EXEC.
            EXEC SQL DROP TABLE CBL_LB3 END-EXEC.
            EXEC SQL DROP TABLE CBL_LB2 END-EXEC.
            EXEC SQL DROP TABLE CBL_LB END-EXEC.

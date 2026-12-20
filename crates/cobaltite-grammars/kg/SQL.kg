@@ -1119,9 +1119,10 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
     # any value.
     | ( plsqlSql | hostParameterSpecification | unknown: _ )*
     )
+end
 
   # plsql_block ::= [ << label >> ]... [ DECLARE declare_section ] body
-  where def plsqlBlock =
+def plsqlBlock =
       plsqlLabel*
       [ DECLARE plsqlDeclareSection ]
       plsqlBody
@@ -1129,27 +1130,27 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # body ::= BEGIN statement ... [ EXCEPTION exception_handler [ exception_handler ]... ] END [ name ] ;
   # Pro*COBOL takes the semicolon after the last END as the end of the statement.
-  where def plsqlBody =
+def plsqlBody =
       BEGIN plsqlStatement+
       [ EXCEPTION plsqlHandler+ ]
       END [ (%not ';') identifier ] ( ';' | (%at eof) )
   end
 
-  where def plsqlLabel =  '<' ++ '<' identifier '>' ++ '>'  end
+def plsqlLabel =  '<' ++ '<' identifier '>' ++ '>'  end
 
   # := is one token or two, as the source is tokenized.
-  where def plsqlBecomes =  ( ':' ++ '=' | ':=' )  end
+def plsqlBecomes =  ( ':' ++ '=' | ':=' )  end
 
   # declare_section ::= { item_list_1 [ item_list_2 ] | item_list_2 }: the items, then the
   # definitions of cursors and subprograms, after which no item may come. Pragmas go where the
   # items do (AUTONOMOUS_TRANSACTION, EXCEPTION_INIT, ... of chapter 14).
-  where def plsqlDeclareSection =
+def plsqlDeclareSection =
       plsqlItem* plsqlDefinition*
   end
 
   # item_list_1 ::= { type_definition | cursor_declaration | item_declaration
   #                 | function_declaration | procedure_declaration } ...
-  where def plsqlItem =
+def plsqlItem =
       (%not (BEGIN | END))
       ( plsqlItemSelection
       | plsqlErrorDirective
@@ -1167,7 +1168,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # item_list_2 ::= { cursor_declaration | cursor_definition | function_declaration
   #                 | function_definition | procedure_declaration | procedure_definition } ...
-  where def plsqlDefinition =
+def plsqlDefinition =
       (%not (BEGIN | END))
       ( plsqlPragma
       | plsqlCursorDeclaration
@@ -1185,14 +1186,14 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # statements and declarations among the declarations, not text elsewhere.
   # $IF boolean_static_expression $THEN text [ $ELSIF boolean_static_expression $THEN text ]...
   # [ $ELSE text ] $END
-  where def plsqlSelection =
+def plsqlSelection =
       '$' ++ IF plsqlExpression '$' ++ 'THEN' plsqlStatement*
       ( '$' ++ ELSIF plsqlExpression '$' ++ 'THEN' plsqlStatement* )*
       [ '$' ++ ELSE plsqlStatement* ]
       '$' ++ END
   end
 
-  where def plsqlItemSelection =
+def plsqlItemSelection =
       '$' ++ IF plsqlExpression '$' ++ 'THEN' plsqlItem*
       ( '$' ++ ELSIF plsqlExpression '$' ++ 'THEN' plsqlItem* )*
       [ '$' ++ ELSE plsqlItem* ]
@@ -1200,13 +1201,13 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # $ERROR varchar2_static_expression $END
-  where def plsqlErrorDirective =
+def plsqlErrorDirective =
       '$' ++ 'ERROR' plsqlExpression '$' ++ END
   end
 
   # type_definition ::= { collection_type_definition | record_type_definition
   #                     | ref_cursor_type_definition | subtype_definition }
-  where def plsqlTypeDefinition =
+def plsqlTypeDefinition =
       TYPE identifier IS
       ( plsqlRecordType
       | plsqlRefCursorType
@@ -1251,25 +1252,25 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # subtype_definition ::= SUBTYPE subtype IS base_type [ constraint | CHARACTER SET character_set ]
   #                        [ NOT NULL ]
   # constraint ::= { precision [, scale ] | RANGE low_value .. high_value }
-  where def plsqlSubtypeDefinition =
+def plsqlSubtypeDefinition =
       'SUBTYPE' identifier IS plsqlDatatype
       [ RANGE plsqlExpression '.' ++ '.' plsqlExpression ]
       [ NOT NULL ] ';'
   end
 
   # cursor_declaration ::= CURSOR cursor [( cursor_parameter_dec [, cursor_parameter_dec ]... )] RETURN rowtype;
-  where def plsqlCursorDeclaration =
+def plsqlCursorDeclaration =
       CURSOR identifier [ plsqlCursorParameters ] RETURN plsqlDatatype ';'
   end
 
   # cursor_definition ::= CURSOR cursor [ ( cursor_parameter_dec [, cursor_parameter_dec ]... )]
   #                       [ RETURN rowtype] IS select_statement ;
-  where def plsqlCursorDefinition =
+def plsqlCursorDefinition =
       CURSOR identifier [ plsqlCursorParameters ] [ RETURN plsqlDatatype ] IS plsqlSql ';'
   end
 
   # cursor_parameter_dec ::= parameter [IN] datatype [ { := | DEFAULT } expression ]
-  where def plsqlCursorParameters =
+def plsqlCursorParameters =
       '(' plsqlCursorParameter ( ',' plsqlCursorParameter )* ')'
 
     where def plsqlCursorParameter =
@@ -1279,7 +1280,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # item_declaration ::= { collection_variable_decl | constant_declaration | cursor_variable_declaration
   #                      | exception_declaration | record_variable_declaration | variable_declaration }
-  where def plsqlItemDeclaration =
+def plsqlItemDeclaration =
       ( plsqlExceptionDeclaration
       | plsqlConstantDeclaration
       | plsqlVariableDeclaration
@@ -1287,25 +1288,25 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # exception_declaration ::= exception EXCEPTION;
-  where def plsqlExceptionDeclaration =  identifier EXCEPTION ';'  end
+def plsqlExceptionDeclaration =  identifier EXCEPTION ';'  end
 
   # constant_declaration ::= constant CONSTANT datatype [NOT NULL] { := | DEFAULT } expression ;
-  where def plsqlConstantDeclaration =
+def plsqlConstantDeclaration =
       identifier CONSTANT plsqlDatatype [ NOT NULL ] plsqlDefault ';'
   end
 
   # variable_declaration ::= variable datatype [ [ NOT NULL] {:= | DEFAULT} expression ] ;
   # The declarations of collection, cursor and record variables have the same form.
-  where def plsqlVariableDeclaration =
+def plsqlVariableDeclaration =
       identifier plsqlDatatype [ [ NOT NULL ] plsqlDefault ] ';'
   end
 
-  where def plsqlDefault =
+def plsqlDefault =
       ( plsqlBecomes | DEFAULT ) ( plsqlValue: plsqlExpression )
   end
 
   # The pragmas of chapter 14, each with its diagram.
-  where def plsqlPragma =
+def plsqlPragma =
       PRAGMA
       ( autonomousTransaction: AUTONOMOUS_TRANSACTION
       | seriallyReusable: SERIALLY_REUSABLE
@@ -1329,23 +1330,23 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # function_heading ::= FUNCTION function_name [ ( parameter_declaration [, parameter_declaration ] ) ]
   #                      RETURN datatype
-  where def plsqlFunctionHeading =
+def plsqlFunctionHeading =
       FUNCTION identifier [ plsqlParameters ] RETURN plsqlDatatype
   end
 
   # function_declaration ::= function_heading [ DETERMINISTIC | PIPELINED | PARALLEL_ENABLE
   #                          | RESULT_CACHE ]... ;
-  where def plsqlFunctionDeclaration =
+def plsqlFunctionDeclaration =
       plsqlFunctionHeading plsqlFunctionProperty* ';'
   end
 
   # function_definition ::= function_heading [ DETERMINISTIC | PIPELINED | PARALLEL_ENABLE
   #                         | RESULT_CACHE [ relies_on_clause ] ]... { IS | AS } { [ declare_section ] body | call_spec }
-  where def plsqlFunctionDefinition =
+def plsqlFunctionDefinition =
       plsqlFunctionHeading plsqlFunctionProperty* ( IS | AS ) plsqlSubprogramBody
   end
 
-  where def plsqlFunctionProperty =
+def plsqlFunctionProperty =
       ( deterministic: 'DETERMINISTIC'
       # PIPELINED { [ USING [schema.] implementation_type ] | { ROW | TABLE } POLYMORPHIC [ USING ... ] }
       | pipelined: 'PIPELINED' [ ( ROW | TABLE ) 'POLYMORPHIC' ] [ USING plsqlName ]
@@ -1367,17 +1368,17 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # procedure_heading ::= PROCEDURE procedure [ ( parameter_declaration [, parameter_declaration ]... ) ]
   # procedure_declaration ::= procedure_heading [ procedure_properties ] [ ; ]
-  where def plsqlProcedureDeclaration =
+def plsqlProcedureDeclaration =
       PROCEDURE identifier [ plsqlParameters ] plsqlProcedureProperty* ';'
   end
 
   # procedure_definition ::= procedure_declaration { IS | AS } { [ declare_section ] body | call_spec }
-  where def plsqlProcedureDefinition =
+def plsqlProcedureDefinition =
       PROCEDURE identifier [ plsqlParameters ] plsqlProcedureProperty* ( IS | AS ) plsqlSubprogramBody
   end
 
   # procedure_properties ::= [ { accessible_by_clause | default_collation_clause | invoker_rights_clause }... ]
-  where def plsqlProcedureProperty =
+def plsqlProcedureProperty =
       # ACCESSIBLE BY ( accessor [, accessor ]... ); accessor ::= [ unit_kind ] [schema.]unit_name
       ( accessibleBy: 'ACCESSIBLE' BY '(' plsqlAccessor ( ',' plsqlAccessor )* ')'
       # DEFAULT COLLATION collation_option
@@ -1391,14 +1392,14 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
     end
   end
 
-  where def plsqlSubprogramBody =
+def plsqlSubprogramBody =
       ( plsqlCallSpecification
       | [ plsqlDeclareSection ] plsqlBody
       )
   end
 
   # call_spec ::= { java_declaration | javascript_declaration | c_declaration }
-  where def plsqlCallSpecification =
+def plsqlCallSpecification =
       # LANGUAGE JAVA NAME string
       ( LANGUAGE 'JAVA' NAME stringLiteral
       # MLE { MODULE [ schema. ] module_name [ ENV [ env_schema. ] env_name ] SIGNATURE string
@@ -1431,7 +1432,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # parameter_declaration ::= parameter [ [ IN ] datatype [ { := | DEFAULT } expression ]
   #                         | { OUT | IN OUT } [ NOCOPY ] datatype ]
-  where def plsqlParameters =
+def plsqlParameters =
       '(' plsqlParameter ( ',' plsqlParameter )* ')'
 
     where def plsqlParameter =
@@ -1447,7 +1448,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # rowtype_attribute ::= { explicit_cursor | cursor_variable | db_table_or_view } %ROWTYPE
   # type_attribute ::= { ... | db_table_or_view.column | record_variable[.field ] | ... } %TYPE
   # The scalar data types are those of appendix E, "PL/SQL Predefined Data Types".
-  where def plsqlDatatype =
+def plsqlDatatype =
       ( plsqlScalarType
       | [ REF ] plsqlName [ '@' ++ identifier ]
         [ ( rowtypeAttribute: '%' ++ 'ROWTYPE'
@@ -1458,7 +1459,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # The types of more than one word, and those with a length, precision or scale (appendix E).
-  where def plsqlScalarType =
+def plsqlScalarType =
       ( 'DOUBLE' 'PRECISION'
       | 'LONG' 'RAW'
       | ( TIMESTAMP [ '(' plsqlSize ')' ] ( WITH [ 'LOCAL' ] TIME 'ZONE' ) )
@@ -1491,7 +1492,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #   | forall_statement | goto_statement | if_statement | null_statement | open_statement
   #   | open_for_statement | pipe_row_statement | plsql_block | raise_statement | return_statement
   #   | select_into_statement | sql_statement | while_loop_statement }, and procedure_call.
-  where def plsqlStatement =
+def plsqlStatement =
       plsqlLabel*
       (%not (END | ELSE | ELSIF | WHEN | EXCEPTION))
       # COVERAGE and INLINE go among the statements too ("COVERAGE Pragma", p. 46; "INLINE
@@ -1527,7 +1528,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # if_statement ::= IF boolean_expression THEN statement [ statement ]...
   #   [ ELSIF boolean_expression THEN statement [ statement ]... ]... [ ELSE statement [ statement ]... ] END IF ;
-  where def plsqlIf =
+def plsqlIf =
       IF plsqlExpression THEN plsqlStatement+
       ( ELSIF plsqlExpression THEN plsqlStatement+ )*
       [ ELSE plsqlStatement+ ]
@@ -1537,7 +1538,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # simple_case_statement ::= CASE selector WHEN (selector_value | dangling_predicate)
   #   [, selector_value | dangling_predicate]... THEN statement[statement]...; ... [ELSE ...] END CASE [label] ;
   # searched_case_statement ::= CASE WHEN boolean_expression THEN statement [ statement ]... ; ...
-  where def plsqlCase =
+def plsqlCase =
       CASE [ (%not WHEN) ( plsqlSelector: plsqlExpression ) ]
       ( WHEN plsqlSelectorValue ( ',' plsqlSelectorValue )* THEN plsqlStatement+ )+
       [ ELSE plsqlStatement+ ]
@@ -1545,12 +1546,12 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # basic_loop_statement ::= LOOP statement... END LOOP [ label ] ;
-  where def plsqlLoop =
+def plsqlLoop =
       LOOP plsqlStatement+ END LOOP [ (%not ';') identifier ] ';'
   end
 
   # while_loop_statement ::= WHILE boolean_expression LOOP statement... END LOOP [ label ] ;
-  where def plsqlWhileLoop =
+def plsqlWhileLoop =
       WHILE plsqlExpression plsqlLoop
   end
 
@@ -1559,11 +1560,11 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # iterator ::= iterand_decl [ , iterand_decl ] IN iteration_ctl_seq
   # iterand_decl ::= pls_identifier [ MUTABLE | IMMUTABLE ] [ constrained_type ]
   # iteration_ctl_seq ::= qual_iteration_ctl [, qual_iteration_ctl]...
-  where def plsqlForLoop =
+def plsqlForLoop =
       FOR plsqlIterator plsqlLoop
   end
 
-  where def plsqlIterator =
+def plsqlIterator =
       plsqlIterand [ ',' plsqlIterand ] IN plsqlIterationControl ( ',' plsqlIterationControl )*
 
     where def plsqlIterand =
@@ -1606,7 +1607,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # forall_statement ::= FORALL index IN bounds_clause [ SAVE EXCEPTIONS ] dml_statement;
   # bounds_clause ::= { lower_bound .. upper_bound | INDICES OF collection [ BETWEEN lower_bound
   #                   AND upper_bound ] | VALUES OF index_collection }
-  where def plsqlForall =
+def plsqlForall =
       'FORALL' identifier IN
       ( 'INDICES' OF plsqlName [ BETWEEN plsqlSimpleExpression AND plsqlSimpleExpression ]
       | VALUES OF plsqlName
@@ -1622,7 +1623,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #   | bulk_collect_into_clause } [ using_clause ] | using_clause [ dynamic_returning_clause ]
   #   | dynamic_returning_clause ] ;
   # dynamic_returning_clause ::= { RETURNING | RETURN } { into_clause | bulk_collect_into_clause }
-  where def plsqlExecuteImmediate =
+def plsqlExecuteImmediate =
       EXECUTE IMMEDIATE ( plsqlDynamicText: plsqlExpression )
       [ plsqlInto [ plsqlUsing ]
       | plsqlUsing [ ( RETURNING | RETURN ) plsqlInto ]
@@ -1632,12 +1633,12 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # into_clause ::= INTO { variable [, variable ]... | record )
   # bulk_collect_into_clause ::= BULK COLLECT INTO { collection | :host_array } [, ...]...
-  where def plsqlInto =
+def plsqlInto =
       [ bulkCollect: 'BULK' 'COLLECT' ] INTO plsqlTarget ( ',' plsqlTarget )*
   end
 
   # using_clause ::= USING [ IN | OUT | IN OUT ] bind_argument [ [,] [ [ IN | OUT | IN OUT ] bind_argument ]...
-  where def plsqlUsing =
+def plsqlUsing =
       USING plsqlBind ( ',' plsqlBind )*
 
     where def plsqlBind =
@@ -1646,42 +1647,42 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # open_statement ::= OPEN cursor [ ( cursor_parameter [ [,] actual_cursor_parameter ]... ) ] ;
-  where def plsqlOpen =
+def plsqlOpen =
       OPEN plsqlCursorName [ plsqlArguments ] ';'
   end
 
   # open_for_statement ::= OPEN { cursor_variable | :host_cursor_variable} FOR select_statement
   #                        [ using_clause ] ;
   # The query may be text, as for EXECUTE IMMEDIATE.
-  where def plsqlOpenFor =
+def plsqlOpenFor =
       OPEN plsqlCursorName FOR ( plsqlSql | plsqlDynamicText: plsqlExpression ) [ plsqlUsing ] ';'
   end
 
   # fetch_statement ::= FETCH { cursor | cursor_variable | :host_cursor_variable }
   #                     { into_clause | bulk_collect_into_clause [ LIMIT numeric_expression ] } ;
-  where def plsqlFetch =
+def plsqlFetch =
       FETCH plsqlCursorName plsqlInto [ 'LIMIT' plsqlExpression ] ';'
   end
 
   # close_statement ::= CLOSE { cursor | cursor_variable | :host_cursor_variable } ;
-  where def plsqlClose =
+def plsqlClose =
       CLOSE plsqlCursorName ';'
   end
 
-  where def plsqlCursorName =  ( hostParameterSpecification | plsqlName )  end
+def plsqlCursorName =  ( hostParameterSpecification | plsqlName )  end
 
   # exit_statement ::= EXIT [ label ] [ WHEN boolean_expression ] ;
-  where def plsqlExit =
+def plsqlExit =
       EXIT [ (%not (WHEN | ';')) identifier ] [ WHEN plsqlExpression ] ';'
   end
 
   # continue_statement ::= CONTINUE [ label ] [ WHEN boolean_expression ] ;
-  where def plsqlContinue =
+def plsqlContinue =
       CONTINUE [ (%not (WHEN | ';')) identifier ] [ WHEN plsqlExpression ] ';'
   end
 
   # SET TRANSACTION, a statement of SQL of `sql_statement` (SQL Language Reference, SET TRANSACTION).
-  where def plsqlSetTransaction =
+def plsqlSetTransaction =
       SET TRANSACTION
       ( READ ( ONLY | WRITE )
       | ISOLATION LEVEL ( 'SERIALIZABLE' | READ 'COMMITTED' )
@@ -1692,7 +1693,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # assignment_statement ::= assignment_statement_target := expression ;
-  where def plsqlAssignment =
+def plsqlAssignment =
       plsqlTarget plsqlBecomes plsqlExpression ';'
   end
 
@@ -1700,7 +1701,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #   | :host_cursor_variable | object[.attribute[.attribute]...] | out_parameter | placeholder
   #   | record_variable[.field[.field]...] | scalar_variable }
   # placeholder ::= :host_variable[:indicator_variable]
-  where def plsqlTarget =
+def plsqlTarget =
       ( hostParameterSpecification
       | identifier ( '.' identifier | plsqlArguments )*
       )
@@ -1708,20 +1709,20 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # procedure_call ::= procedure [ ( [ parameter [, parameter ]... ] ) ] ; and collection_method_call
   # ::= collection.{ DELETE [ ( index [, index ]... ) ] | EXTEND [ ... ] | TRIM ( number ) }
-  where def plsqlCall =
+def plsqlCall =
       plsqlName ( '.' plsqlMethodName | plsqlArguments )* ';'
   end
 
   # exception_handler ::= WHEN { exception [ OR exception ]... | OTHERS } THEN statement [ statement ]...
-  where def plsqlHandler =
+def plsqlHandler =
       WHEN ( OTHERS | plsqlName ( OR plsqlName )* ) THEN plsqlStatement+
   end
 
-  where def plsqlName =  identifier ( '.' identifier )*  end
+def plsqlName =  identifier ( '.' identifier )*  end
 
   # The names after a dot which are words of PL/SQL: the collection methods (DELETE, EXISTS, ...)
   # and the attributes of SQL%BULK_EXCEPTIONS.
-  where def plsqlMethodName =
+def plsqlMethodName =
       ( DELETE | EXISTS | 'EXTEND' | 'TRIM' | 'COUNT' | FIRST | LAST | 'LIMIT' | NEXT | PRIOR
       | identifier
       )
@@ -1730,15 +1731,15 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # expression, by "Operator Precedence" (Table 3-3, ch. 3, p. 28 of the PL/SQL Language Reference 26, from the
   # highest): ** ; +, - (identity, negation) ; *, / ; +, -, || ; comparison (=, <, >, <=, >=, <>,
   # !=, ~=, ^=, IS NULL, LIKE, BETWEEN, IN) ; NOT ; AND ; OR.
-  where def plsqlExpression =
+def plsqlExpression =
       plsqlAnd ( OR plsqlAnd )*
   end
 
-  where def plsqlAnd =
+def plsqlAnd =
       plsqlNot ( AND plsqlNot )*
   end
 
-  where def plsqlNot =
+def plsqlNot =
       ( NOT plsqlNot
       | plsqlComparison
       )
@@ -1749,11 +1750,11 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   #   | LIKE pattern } | relational_operator expression } | ... }
   # and the comparisons of collections (ch. 6, "Collection Comparisons", p. 27): IS [NOT] EMPTY,
   # IS [NOT] A SET, [NOT] MEMBER [OF], [NOT] SUBMULTISET [OF].
-  where def plsqlComparison =
+def plsqlComparison =
       plsqlSimpleExpression [ plsqlComparisonTail ]
   end
 
-  where def plsqlComparisonTail =
+def plsqlComparisonTail =
       ( isJsonTail
       | IS [ NOT ] ( NULL | 'EMPTY' | 'A' SET | OF [ TYPE ] '(' [ ONLY ] plsqlDatatype ( ',' [ ONLY ] plsqlDatatype )* ')' )
       | [ NOT ] ( BETWEEN plsqlSimpleExpression AND plsqlSimpleExpression
@@ -1766,7 +1767,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       )
   end
 
-  where def plsqlRelationalOperator =
+def plsqlRelationalOperator =
       ( notEqualsOp | '~' '=' | '<' '=' | '>' '=' | '=' | '<' | '>' )
   end
 
@@ -1775,7 +1776,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # The MULTISET operators of SQL on nested tables, nt1 MULTISET UNION [ ALL | DISTINCT ] nt2
   # ("Assigning Set Operation Results to Nested Table Variables", page 24 of chapter 6 of the
   # Language Reference 26; 5-13 of the User's Guide 10.1).
-  where def plsqlSimpleExpression =
+def plsqlSimpleExpression =
       plsqlTerm
       ( ( '+' | '-' | '|' ++ '|' ) plsqlTerm
       | multiset: 'MULTISET' ( 'UNION' | 'INTERSECT' | 'EXCEPT' ) [ 'ALL' | 'DISTINCT' ] plsqlTerm
@@ -1783,24 +1784,24 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # The MOD operator, as 10 MOD 3 (LR 23, ch. 3, Expressions, MOD).
-  where def plsqlTerm =
+def plsqlTerm =
       plsqlFactor ( ( '*' | '/' | 'MOD' ) plsqlFactor )*
   end
 
-  where def plsqlFactor =
+def plsqlFactor =
       ( ( '+' | '-' ) plsqlFactor
       | plsqlPower
       )
   end
 
   # numeric_subexpression ::= ... [ ** exponent ]
-  where def plsqlPower =
+def plsqlPower =
       plsqlPrimary [ '*' ++ '*' plsqlFactor ]
   end
 
   # An inquiry directive, $$name, "can appear anywhere that a variable or literal of its type can
   # appear" (page 56 of chapter 3 of the Language Reference 26).
-  where def plsqlPrimary =
+def plsqlPrimary =
       ( inquiryDirective: '$' ++ '$' ++ identifier
       | plsqlCaseExpression
       | plsqlLiteral
@@ -1830,14 +1831,14 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # ( expression ), or a query in parentheses.
-  where def plsqlParenthesized =
+def plsqlParenthesized =
       '(' ( plsqlSql | plsqlExpression ) ')'
   end
 
   # A name, with what may follow it: fields, attributes and methods after a dot, the arguments of a
   # call, a subscript or a qualified expression in parentheses, and the attributes of a cursor and of
   # a type after %: named_cursor_attribute ::= named_cursor%{ ISOPEN | FOUND | NOTFOUND | ROWCOUNT }.
-  where def plsqlReference =
+def plsqlReference =
       identifier
       ( '.' plsqlMethodName
       | plsqlArguments
@@ -1848,7 +1849,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # implicit_cursor_attribute ::= SQL% { ISOPEN | FOUND | NOTFOUND | ROWCOUNT | BULK_ROWCOUNT ( index )
   #   | BULK_EXCEPTIONS { .COUNT | ( index ).{ ERROR_INDEX | ERROR_CODE } } }
-  where def plsqlSqlAttribute =
+def plsqlSqlAttribute =
       SQL '%' ++
       ( 'ISOPEN' | 'FOUND' | 'NOTFOUND' | 'ROWCOUNT'
       | bulkRowcount: BULK_ROWCOUNT '(' plsqlExpression ')'
@@ -1859,7 +1860,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # The arguments of a call, the index of a collection, or the aggregate of a qualified expression:
   # qualified_expression ::= typemark ( ) | typemark (expr) | typemark ( aggregate ), with
   # positional, named (identifier [ | ] ... => expr), indexed and OTHERS choices, and FOR iterators.
-  where def plsqlArguments =
+def plsqlArguments =
       '(' [ plsqlArgument ( ',' plsqlArgument )* ] ')'
 
     where def plsqlArgument =
@@ -1874,7 +1875,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # The functions of SQL which PL/SQL has, whose arguments are no list of expressions (ch. 3, p. 47,
   # "SQL Functions in PL/SQL Expressions"; their syntax is that of the SQL Language Reference).
-  where def plsqlSpecialFunction =
+def plsqlSpecialFunction =
       ( 'CAST' '(' plsqlExpression AS plsqlDatatype ')'
       | 'TREAT' '(' plsqlExpression AS [ REF ] plsqlDatatype ')'
       | 'EXTRACT' '(' identifier FROM plsqlExpression ')'
@@ -1885,7 +1886,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   # searched_case_expression ::= CASE WHEN boolean_expression THEN result_value [ WHEN ... ]... [ ELSE result_value] END
   # simple_case_expression ::= CASE selector WHEN (selector_value | dangling_predicate)
   #   [, selector_value | dangling_predicate]... THEN result_value [ ... ]... [ ELSE result_value] END
-  where def plsqlCaseExpression =
+def plsqlCaseExpression =
       CASE
       [ (%not WHEN) ( plsqlSelector: plsqlExpression ) ]
       ( WHEN plsqlSelectorValue ( ',' plsqlSelectorValue )* THEN plsqlExpression )+
@@ -1895,7 +1896,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # A value after WHEN, or a dangling_predicate: a comparison without its left operand, which takes
   # the selector (23ai, "CASE Statement" and "Expression").
-  where def plsqlSelectorValue =
+def plsqlSelectorValue =
       ( danglingPredicate: plsqlComparisonTail
       | plsqlExpression
       )
@@ -1903,7 +1904,7 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # The literals of ch. 3, "Literals" (p. 10): numbers, with an exponent and a suffix f or d, strings,
   # TRUE, FALSE and NULL, and the literals of dates, timestamps and intervals.
-  where def plsqlLiteral =
+def plsqlLiteral =
       ( plsqlNumber
       | nationalLiteral
       | stringLiteral
@@ -1916,14 +1917,14 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   # 1, 1.5, .5, 1E10, 1.5e-3, 2.0F, 3D. The tokens split them: 1E10 is a number and a word.
-  where def plsqlNumber =
+def plsqlNumber =
       ( (@NUMBER _) [ ++ '.' ++ (%not '.') [ ++ (@NUMBER _) ] ] | '.' ++ (@NUMBER _) )
       [ ++ (@WORD _) [ ++ ( ( '+' | '-' ) ++ (@NUMBER _) | (@NUMBER _) ) ] ]
   end
 
   # A statement of SQL: a query, or INSERT, UPDATE, DELETE, MERGE, LOCK TABLE, COMMIT, ROLLBACK
   # and SAVEPOINT (sql_statement), walled at the semicolon or the closing parenthesis.
-  where def plsqlSql =
+def plsqlSql =
       ( %balancing
             <{ '(' } { ')' }>
             <{ '[' } { ']' }>
@@ -1947,18 +1948,17 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
 
   # "INSERT Statement Extensions" (page 118 of chapter 14 of the Language Reference 26):
   # insert_into_clause ::= INTO dml_expression_clause [ t_alias ]; values_clause ::= VALUES record.
-  where def plsqlInsertRecord =
+def plsqlInsertRecord =
       INSERT INTO tableName [ (%not VALUES) identifier ] VALUES plsqlName [ returningClause ]
   end
 
   # "UPDATE Statement Extensions" (page 188): update_set_clause ::= SET ROW = record, and
   # WHERE CURRENT OF a cursor or a condition.
-  where def plsqlUpdateRow =
+def plsqlUpdateRow =
       UPDATE tableName [ (%not SET) identifier ] SET ROW '=' plsqlName
       [ WHERE ( CURRENT OF plsqlName | searchCondition ) ]
       [ returningClause ]
   end
-end
 
 # Pro*COBOL: the host variable can be without its colon (G 10-17), and the text, which "can only
 # be a DELETE, INSERT, or UPDATE statement", without its quotes (G E-32).
@@ -2588,9 +2588,37 @@ def alterStatement =
 end
 
 
+# create_package: [schema.]name [sharing_clause] [default_collation_clause] [invoker_rights_clause]
+# [accessible_by_clause] IS | AS package_item_list END [name]; (PL/SQL Language Reference 23,
+# "CREATE PACKAGE Statement", 15-35 to 15-39).
+def packageSpecification =
+    plsqlName plsqlProcedureProperty* ( IS | AS )
+    plsqlItem*
+    END [ (%not ';') identifier ]
+end
+
+# create_package_body: [schema.]name [sharing_clause] IS | AS [declare_section] [initialize_section]
+# END [name]; with initialize_section ::= BEGIN statement [ EXCEPTION exception_handler ]... (PL/SQL
+# Language Reference 23, "CREATE PACKAGE BODY Statement", 15-39 to 15-41).
+def packageBodyDefinition =
+    plsqlName ( IS | AS )
+    plsqlDeclareSection
+    [ BEGIN plsqlStatement+ [ EXCEPTION plsqlHandler+ ] ]
+    END [ (%not ';') identifier ]
+end
+
 def createStatement =
     CREATE
-    [ subject :
+    # Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23, 6.8.1,
+    # 6-16; SQLWARN5, 8-10), "hybrid" statements of PL/SQL which the precompiler scans as PL/SQL, where
+    # `:=` is an assignment and not a host variable.
+    ( [ OR REPLACE ]
+      [ EDITIONABLE | NONEDITIONABLE ]
+      PACKAGE
+      ( BODY packageBodyDefinition
+      | packageSpecification
+      )
+    | [ subject :
       ( [PUBLIC] ALIAS                                # [IBM DB2 SQL Statements]
       | ASSERTION
       | CAST
@@ -2637,6 +2665,7 @@ def createStatement =
     | viewDefinition
     | tableDefinition
     ]
+    )
     [unknown: --> eof]
 
   where def viewDefinition =
