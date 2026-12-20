@@ -87,8 +87,7 @@ pub(crate) fn summary(
     let entries: Vec<Value> = p
         .entries
         .iter()
-        .filter(|e| !e.by_cics)
-        .filter(|e| seen.insert(e.name.to_uppercase()))
+        .filter(|e| seen.insert((e.name.to_uppercase(), e.by_cics)))
         .map(|e| {
             let using = e.parameters.as_ref().map(|ps| ps.iter().map(|x| parameter(&x.name).map_or(Value::Null, Value::String)).collect::<Vec<_>>());
             json!({"name": e.name.to_uppercase(), "cics": e.by_cics, "using": using})
@@ -142,25 +141,88 @@ pub(crate) fn summary(
             }
         })
         .collect();
-    json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files})
+    let tables: Vec<Value> = crate::sql::tables_of_program(p)
+        .iter()
+        .map(|t| json!({"name": t.name, "columns": t.columns.iter().map(|(c, _)| c.clone()).collect::<Vec<_>>()}))
+        .collect();
+    let mut containers = Vec::new();
+    let mut transactions = Vec::new();
+    for (_, _, used) in crate::cics::analyze_program(p) {
+        for (channel, name, _, _) in used.containers {
+            if !containers.iter().any(|c: &Value| c["channel"] == json!(channel) && c["name"] == json!(name)) {
+                containers.push(json!({"channel": channel, "name": name}));
+            }
+        }
+        for t in used.transactions {
+            if !transactions.contains(&t) {
+                transactions.push(t);
+            }
+        }
+    }
+    json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files, "tables": tables, "containers": containers, "transactions": transactions})
 }
 
 /// The shared vertices: the files that programs assign to, each once, in the unit `shared`.
 pub fn shared(summaries: &[Value]) -> Vec<String> {
     let mut names = std::collections::BTreeSet::new();
+    let mut tables: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = std::collections::BTreeMap::new();
+    let mut containers: std::collections::BTreeSet<(String, String)> = std::collections::BTreeSet::new();
+    let mut transactions: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for s in summaries {
         for f in s["files"].as_array().into_iter().flatten() {
             if let Some(name) = f["name"].as_str() {
                 names.insert(name.to_string());
             }
         }
+        for t in s["tables"].as_array().into_iter().flatten() {
+            let name = t["name"].as_str().unwrap_or_default().to_string();
+            let entry = tables.entry(name).or_default();
+            for c in t["columns"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                entry.insert(c.to_string());
+            }
+        }
+        for c in s["containers"].as_array().into_iter().flatten() {
+            containers.insert((c["channel"].as_str().unwrap_or_default().to_string(), c["name"].as_str().unwrap_or_default().to_string()));
+        }
+        for t in s["transactions"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            transactions.insert(t.to_string());
+        }
     }
     let mut g = Graph::default();
+    for (channel, name) in &containers {
+        let mut props = Map::new();
+        props.insert("channel".into(), json!(channel));
+        props.insert("name".into(), json!(name));
+        props.insert("unit".into(), json!("shared"));
+        g.node("Container", &format!("container:{channel}/{name}"), props);
+    }
+    for t in &transactions {
+        let mut props = Map::new();
+        props.insert("name".into(), json!(t));
+        props.insert("unit".into(), json!("shared"));
+        g.node("Transaction", &format!("transaction:{t}"), props);
+    }
     for name in names {
         let mut props = Map::new();
         props.insert("name".into(), json!(name));
         props.insert("unit".into(), json!("shared"));
         g.node("File", &format!("file:{name}"), props);
+    }
+    for (name, columns) in &tables {
+        let (schema, table) = name.rsplit_once('.').map_or((None, name.as_str()), |(s, t)| (Some(s), t));
+        let mut props = Map::new();
+        props.insert("name".into(), json!(table));
+        if let Some(schema) = schema {
+            props.insert("schema".into(), json!(schema));
+        }
+        props.insert("unit".into(), json!("shared"));
+        g.node("Table", &format!("table:{name}"), props);
+        for column in columns {
+            let mut props = Map::new();
+            props.insert("name".into(), json!(column));
+            props.insert("unit".into(), json!("shared"));
+            g.node("Column", &format!("column:{name}.{column}"), props);
+        }
     }
     g.lines().collect()
 }
@@ -170,7 +232,7 @@ pub fn shared(summaries: &[Value]) -> Vec<String> {
 /// for BY REFERENCE and a COMMAREA. A program called that no unit has is a `Program` with
 /// `found: false`; its calls are not joined, and the statements of them are returned, for their
 /// `unknown` of `not-found`.
-pub fn links(summaries: &[Value]) -> (Vec<String>, Vec<String>) {
+pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<String, String>) -> (Vec<String>, Vec<String>) {
     let mut g = Graph::default();
     let unit = || {
         let mut m = Map::new();
@@ -178,12 +240,16 @@ pub fn links(summaries: &[Value]) -> (Vec<String>, Vec<String>) {
         m
     };
     // The programs that each name enters, with the USING of that entry.
-    let mut by_name: BTreeMap<String, Vec<(String, Value)>> = BTreeMap::new();
+    let mut by_name: BTreeMap<String, Vec<(String, Value, bool)>> = BTreeMap::new();
+    let mut programs: BTreeSet<String> = BTreeSet::new();
     for s in summaries {
         let program = s["program"].as_str().unwrap_or_default();
+        if !program.is_empty() {
+            programs.insert(program.to_string());
+        }
         for e in s["entries"].as_array().into_iter().flatten() {
             let name = e["name"].as_str().unwrap_or_default().to_string();
-            by_name.entry(name).or_default().push((program.to_string(), e["using"].clone()));
+            by_name.entry(name).or_default().push((program.to_string(), e["using"].clone(), e["cics"].as_bool().unwrap_or(false)));
         }
     }
     let mut missing = BTreeSet::new();
@@ -194,7 +260,11 @@ pub fn links(summaries: &[Value]) -> (Vec<String>, Vec<String>) {
         for c in s["calls"].as_array().into_iter().flatten() {
             let statement = c["statement"].as_str().unwrap_or_default();
             for name in c["to"].as_array().into_iter().flatten().filter_map(Value::as_str) {
-                let targets = by_name.get(name).cloned().unwrap_or_default();
+                let via_s = c["via"].as_str().unwrap_or_default();
+                let targets: Vec<(String, Value)> = by_name
+                    .get(name)
+                    .map(|all| all.iter().filter(|t| if via_s == "call" { !t.2 } else { t.2 }).map(|t| (t.0.clone(), t.1.clone())).collect())
+                    .unwrap_or_default();
                 if targets.is_empty() {
                     missing.insert(name.to_string());
                     not_found.insert(statement.to_string());
@@ -241,6 +311,29 @@ pub fn links(summaries: &[Value]) -> (Vec<String>, Vec<String>) {
             };
             g.edge_as("PASSES", &label, ("DataItem", &from), ("DataItem", &to), props.clone());
         }
+    }
+    // RUNS: a transaction to the program which the project's [cics] transactions table names.
+    let mut runs: BTreeMap<(String, String), ()> = BTreeMap::new();
+    for (transaction, program) in transactions {
+        let t = transaction.to_uppercase();
+        let p = format!("program:{}", program.to_uppercase());
+        runs.insert((t, p), ());
+    }
+    for (t, p) in runs.keys() {
+        if !programs.contains(p) {
+            let mut props = Map::new();
+            props.insert("name".into(), json!(p.trim_start_matches("program:")));
+            props.insert("found".into(), json!(false));
+            props.insert("analysed".into(), json!(false));
+            props.insert("unit".into(), json!("links"));
+            // The node may already be there from a missing CALL.
+            if !g.nodes.iter().any(|l| l.contains(&format!("\"id\":\"{p}\""))) {
+                g.node("Program", p, props);
+            }
+        }
+        let mut props = Map::new();
+        props.insert("unit".into(), json!("links"));
+        g.edge("RUNS", ("Transaction", &format!("transaction:{t}")), ("Program", p), props);
     }
     (g.lines().collect(), not_found.into_iter().collect())
 }

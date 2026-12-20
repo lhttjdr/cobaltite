@@ -4,6 +4,7 @@
 mod analyze;
 mod compile;
 mod coverage;
+mod coverage_report;
 mod detect;
 mod index_cache;
 mod java;
@@ -131,6 +132,10 @@ Commands:
                                    This does not find what other inputs lead to.
                                    With -o <file.json> it also writes the SQL
                                    which was found to a file, for programs.
+  coverage merge|report ...         Add up and report the counts of run --coverage
+                                   or COBALTITE_COVERAGE: text, LCOV, JaCoCo
+                                   XML, Cobertura and HTML. See
+                                   docs/coverage.md.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such
@@ -285,7 +290,19 @@ Options for query:
 Options for format:
   --check                          Change no file; list those which would
                                    change, and fail if there are any.
-
+  --renumber[=STEP]                Number the lines which have numbers
+                                  000010, 000020, ... (STEP is 10 by
+                                  default). Lines without numbers stay
+                                  without.
+  --indent N                       Columns of one level of nesting of
+                                  statements (default 3).
+  --one-statement-per-line         Each statement on a line of its own
+                                  (the default).
+  --no-one-statement-per-line      Keep the statements on the lines of the
+                                  source.
+  --case upper|lower|keep         Reserved words in upper or lower case, or
+                                  as written (default keep). User-defined
+                                  names are never changed.
 Options for compile and test --compiled:
   --clang <file>                   The clang to use.
   --native-lib <file>              The runtime of compiled programs, which is
@@ -324,6 +341,9 @@ Options for run and sql:
                                    and branches are executed, and add the counts
                                    to the file (cobaltite-coverage.json if not
                                    given), as the agent of JaCoCo does.
+                                   For compile: put the counts into the program,
+                                   which COBALTITE_COVERAGE makes write them.
+                                   See docs/coverage.md.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables. For detect: everything which
@@ -353,6 +373,14 @@ struct Options {
     count: bool,
     /// For format: change nothing.
     check: bool,
+    /// For format: the step of --renumber, if it was given.
+    renumber: Option<u32>,
+    /// For format: the columns of one level of nesting of statements.
+    indent: i32,
+    /// For format: each statement on a line of its own.
+    one_statement_per_line: bool,
+    /// For format: the case of reserved words.
+    case: cobaltite_cli::format::LetterCase,
     expected: Option<PathBuf>,
     hash: bool,
     /// The names of these rules.
@@ -429,6 +457,10 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         java_compat: false,
         count: false,
         check: false,
+        renumber: None,
+        indent: 3,
+        one_statement_per_line: true,
+        case: cobaltite_cli::format::LetterCase::Keep,
         expected: None,
         hash: true,
         extends: Vec::new(),
@@ -547,6 +579,34 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--java-compat" => o.java_compat = true,
             "--count" => o.count = true,
             "--check" => o.check = true,
+            "--renumber" => o.renumber = Some(10),
+            "--indent" => {
+                let v = value(&mut i, a)?;
+                let n: i32 = v.parse().map_err(|_| format!("The indent must be a number from 0 to 40, not {}.", v))?;
+                if !(0..=40).contains(&n) {
+                    return Err(format!("The indent must be a number from 0 to 40, not {}.", v));
+                }
+                o.indent = n;
+            }
+            "--one-statement-per-line" => o.one_statement_per_line = true,
+            "--case" => {
+                let v = value(&mut i, a)?;
+                o.case = match v.to_ascii_lowercase().as_str() {
+                    "upper" => cobaltite_cli::format::LetterCase::Upper,
+                    "lower" => cobaltite_cli::format::LetterCase::Lower,
+                    "keep" => cobaltite_cli::format::LetterCase::Keep,
+                    _ => return Err(format!("Unknown case: {} (use upper, lower or keep).", v)),
+                };
+            }
+            "--no-one-statement-per-line" => o.one_statement_per_line = false,
+            a if a.starts_with("--renumber=") => {
+                let v = &a["--renumber=".len()..];
+                let n: u32 = v.parse().map_err(|_| format!("The step of --renumber must be a number from 1 to 999999, not {}.", v))?;
+                if n == 0 || n > 999_999 {
+                    return Err(format!("The step of --renumber must be a number from 1 to 999999, not {}.", v));
+                }
+                o.renumber = Some(n);
+            }
             "--expected" => o.expected = Some(PathBuf::from(value(&mut i, a)?)),
             "--dialect" => {
                 let v = value(&mut i, a)?;
@@ -790,6 +850,9 @@ fn start() -> ExitCode {
     }
     if command == "test" {
         return unit_test::cmd_test(&args[1..]);
+    }
+    if command == "coverage" {
+        return coverage_report::cmd_coverage(&args[1..]);
     }
     let o = match parse_args(&args[1..]) {
         Ok(o) => o,
@@ -1292,7 +1355,13 @@ fn cmd_format(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
-        let out = match cobaltite_cli::format::format_bytes(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z) {
+        let style = cobaltite_cli::format::Style {
+            renumber: o.renumber,
+            indent: o.indent,
+            one_statement_per_line: o.one_statement_per_line,
+            case: o.case,
+        };
+        let out = match cobaltite_cli::format::format_bytes_with(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z, &style) {
             Ok(out) => out,
             Err(why) => {
                 eprintln!("{}: {}", file.display(), why);

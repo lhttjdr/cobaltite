@@ -63,7 +63,7 @@ fn procedure_path(program: &str, p: &Program, i: usize) -> String {
 /// What a run of these programs counted: one entry for each, with its procedures, statements,
 /// branches and decisions, and how often each was reached. `files` is the source of each program,
 /// `texts` its text after COPY and REPLACE, for its hash.
-pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], coverage: &cobaltite_interp::Coverage) -> Value {
+pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], coverage: &cobaltite_interp::Coverage, session: Option<&str>) -> Value {
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         let file = &files[i];
@@ -121,7 +121,7 @@ pub fn counted(programs: &[Program], files: &[std::path::PathBuf], texts: &[Stri
             })
             .collect();
         let hash = format!("{:x}", Sha256::digest(texts[i].as_bytes()));
-        out.push(json!({ "id": format!("program:{id}"), "file": file_of(&Position::default(), file), "hash": hash, "procedures": procedures, "statements": statements, "branches": branches, "decisions": decisions }));
+        out.push(json!({ "id": format!("program:{id}"), "file": file_of(&Position::default(), file), "hash": hash, "session": session, "procedures": procedures, "statements": statements, "branches": branches, "decisions": decisions }));
     }
     derived(json!({ "format": "cobaltite-coverage", "version": 1, "programs": out }))
 }
@@ -180,7 +180,7 @@ pub fn derived(mut all: Value) -> Value {
 pub fn added(mut old: Value, new: Value) -> Value {
     let Some(all) = old.get_mut("programs").and_then(Value::as_array_mut) else { return new };
     for p in new["programs"].as_array().cloned().unwrap_or_default() {
-        let same = |q: &Value| ["id", "file", "hash"].iter().all(|k| q[k] == p[k]);
+        let same = |q: &Value| ["id", "file", "hash", "session"].iter().all(|k| q[k] == p[k]);
         match all.iter_mut().find(|q| same(q)) {
             Some(q) => {
                 for part in ["procedures", "statements", "branches"] {
@@ -210,14 +210,170 @@ pub fn added(mut old: Value, new: Value) -> Value {
 }
 
 /// Adds what was counted to the file, which is made if it is not there.
-pub fn write(path: &Path, counted: Value) -> std::io::Result<()> {
+pub fn write(path: &Path, counted: Value, append: bool) -> std::io::Result<()> {
     let all = match std::fs::read_to_string(path) {
-        Ok(text) => {
+        Ok(text) if append => {
             let old: Value = serde_json::from_str(&text).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{}: {e}", path.display())))?;
             added(old, counted)
         }
+        Ok(_) => counted,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => counted,
         Err(e) => return Err(e),
     };
     std::fs::write(path, serde_json::to_string_pretty(&all).expect("JSON") + "\n")
+}
+
+/// The agent of coverage, as `COBALTITE_COVERAGE` sets it: `destfile=<file>,append=<true|false>,sessionid=<name>`,
+/// as `-javaagent:jacocoagent.jar=` takes them. Without `=`, the variable is the file. `%p` in the file is
+/// the process id and `%t` the time in milliseconds, for one file for each process.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Agent {
+    pub destfile: String,
+    pub append: bool,
+    pub session: Option<String>,
+}
+
+impl Agent {
+    /// From `COBALTITE_COVERAGE`, if set.
+    pub fn from_env() -> Option<Agent> {
+        std::env::var("COBALTITE_COVERAGE").ok().filter(|v| !v.trim().is_empty()).map(|v| Agent::parse(&v))
+    }
+
+    pub fn parse(options: &str) -> Agent {
+        let mut agent = Agent { destfile: COVERAGE_FILE.into(), append: true, session: None };
+        if !options.contains('=') {
+            agent.destfile = options.trim().to_string();
+            return agent;
+        }
+        for pair in options.split(',') {
+            let pair = pair.trim();
+            let Some((key, value)) = pair.split_once('=') else { continue };
+            match key.trim() {
+                "destfile" if !value.trim().is_empty() => agent.destfile = value.trim().to_string(),
+                "append" => agent.append = value.trim().eq_ignore_ascii_case("true"),
+                "sessionid" if !value.trim().is_empty() => agent.session = Some(value.trim().to_string()),
+                _ => {}
+            }
+        }
+        agent
+    }
+
+    /// The file, with `%p` and `%t` filled in.
+    pub fn path(&self) -> std::path::PathBuf {
+        let millis = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
+        self.destfile.replace("%p", &std::process::id().to_string()).replace("%t", &millis.to_string()).into()
+    }
+}
+
+/// Merges coverage files: those of the same program, id, file, hash and session are added up, others
+/// are kept as they are.
+pub fn merge(files: &[std::path::PathBuf]) -> std::io::Result<Value> {
+    let mut all: Option<Value> = None;
+    for f in files {
+        let text = std::fs::read_to_string(f)?;
+        let v: Value = serde_json::from_str(&text).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{}: {e}", f.display())))?;
+        if v.get("format").and_then(Value::as_str) != Some("cobaltite-coverage") {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{}: not a file of cobaltite coverage", f.display())));
+        }
+        all = Some(match all {
+            None => v,
+            Some(a) => added(a, v),
+        });
+    }
+    Ok(all.unwrap_or_else(|| json!({ "format": "cobaltite-coverage", "version": 1, "programs": [] })))
+}
+
+/// Writes the merged counts of `files` to `out`.
+pub fn cmd_merge(args: &[String]) -> std::process::ExitCode {
+    let mut out: Option<std::path::PathBuf> = None;
+    let mut files = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "-o" | "--output" if i + 1 < args.len() => {
+                out = Some(args[i + 1].clone().into());
+                i += 2;
+            }
+            a if a.starts_with('-') => {
+                eprintln!("cobaltite coverage merge: unknown option {a}");
+                return std::process::ExitCode::from(2);
+            }
+            a => {
+                files.push(std::path::PathBuf::from(a));
+                i += 1;
+            }
+        }
+    }
+    if files.is_empty() {
+        eprintln!("cobaltite coverage merge: give coverage files to merge");
+        return std::process::ExitCode::from(2);
+    }
+    let merged = match merge(&files) {
+        Ok(m) => m,
+        Err(e) => {
+            eprintln!("cobaltite coverage merge: {e}");
+            return std::process::ExitCode::from(3);
+        }
+    };
+    match out {
+        Some(path) => {
+            if let Err(e) = std::fs::write(&path, serde_json::to_string_pretty(&merged).expect("JSON") + "\n") {
+                eprintln!("{}: {e}", path.display());
+                return std::process::ExitCode::from(3);
+            }
+        }
+        None => println!("{}", serde_json::to_string_pretty(&merged).expect("JSON")),
+    }
+    std::process::ExitCode::SUCCESS
+}
+
+/// For `cobaltite compile --coverage`: for each program, its JSON record, as [`counted`] writes it,
+/// with `"@COUNT:<probe>@"` in place of each count; see `cobaltite-native::coverage`.
+pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[String]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (i, p) in programs.iter().enumerate() {
+        let file = &files[i];
+        let id = program_id(programs, i);
+        let marker = |probe: &Probe| -> String {
+            let k = p.probes.iter().position(|q| q == probe).unwrap_or(0);
+            format!("@COUNT:{k}@")
+        };
+        let procedures: Vec<Value> = (0..p.procedures.len())
+            .map(|k| {
+                let kind = if p.procedure_sections.get(k).is_some_and(|s| s.0) { "section" } else { "paragraph" };
+                json!({ "id": format!("{kind}:{}", procedure_path(&id, p, k)), "position": position(&p.procedure_positions[k], file), "count": marker(&Probe::Procedure(k)) })
+            })
+            .collect();
+        let mut numbers = std::collections::HashMap::new();
+        let ids: Vec<String> = p
+            .statements
+            .iter()
+            .map(|s| {
+                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
+                format!("statement:{owner}#{n}")
+            })
+            .collect();
+        let statements: Vec<Value> = p
+            .statements
+            .iter()
+            .enumerate()
+            .map(|(k, s)| json!({ "id": ids[k], "kind": s.kind, "position": position(&s.position, file), "count": marker(&Probe::Statement(k)) }))
+            .collect();
+        let branches: Vec<Value> = p
+            .probes
+            .iter()
+            .enumerate()
+            .filter_map(|(k, probe)| match probe {
+                Probe::Branch { statement, case, position: at } => {
+                    Some(json!({ "statement": ids[*statement], "case": case, "position": position(at, file), "count": format!("@COUNT:{k}@") }))
+                }
+                _ => None,
+            })
+            .collect();
+        let hash = format!("{:x}", Sha256::digest(texts[i].as_bytes()));
+        let record = json!({ "id": format!("program:{id}"), "file": file_of(&Position::default(), file), "hash": hash, "session": null, "procedures": procedures, "statements": statements, "branches": branches, "decisions": [] });
+        out.push(serde_json::to_string(&record).expect("JSON"));
+    }
+    out
 }

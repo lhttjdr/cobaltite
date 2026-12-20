@@ -217,3 +217,27 @@ fn files() {
     assert!(shared.contains("\"id\":\"file:SHARED.DAT\""), "{shared}");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// SQL: READs and WRITEs from an EXEC SQL statement to its tables and columns, with the host
+/// variables in host, into and from; Table and Column vertices in the shared unit.
+#[test]
+fn sql() {
+    check("sql");
+    let root = copy_of("sql", "sql");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let shared = std::fs::read_to_string(out.join("shared.jsonl")).unwrap();
+    for id in ["table:EMP", "column:EMP.NAME", "column:EMP.SALARY"] {
+        assert!(shared.contains(&format!("\"id\":\"{id}\"")), "{id} not in {shared}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// CICS: PUT and GET CONTAINER are WRITES and READS of a Container; LINK and XCTL with a
+/// COMMAREA are CALLS (via link, xctl) and PASSES commarea to DFHCOMMAREA; START and RETURN
+/// TRANSID are STARTS of a Transaction; RUNS from [cics.transactions]; a name that is a data
+/// item is unknown cics-dynamic.
+#[test]
+fn cics() {
+    check("cics");
+}

@@ -6,13 +6,22 @@
 //! line ends and positions ([`shape`]); otherwise it is a defect of the formatter, and nothing is
 //! written.
 
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
 
-use cobaltite_core::data::Tag;
-use cobaltite_core::util::{decode_bytes_with, encode_with, end_of_text};
+use cobaltite_cobol::util::width_in_columns;
+use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
-use cobaltite_parser::{CobolParser, ParseResults};
+use cobaltite_core::util::{decode_bytes_with, encode_with, end_of_text};
+use cobaltite_parser::{CobolParser, Dialect, ParseResults};
+
+/// The column where area A starts.
+const AREA_A: i32 = 8;
+/// The column where area B starts.
+const AREA_B: i32 = 12;
+/// The last column of the program text in fixed format.
+const FIXED_MARGIN: i32 = 72;
 
 /// Why a file is not formatted.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,6 +35,8 @@ pub enum Refusal {
     /// The bytes of the file are not all characters of its encoding, so they cannot be written
     /// back as they were.
     NotEncoded(String),
+    /// `--renumber` would give numbers longer than the sequence area.
+    Renumber(String),
 }
 
 impl std::fmt::Display for Refusal {
@@ -36,8 +47,38 @@ impl std::fmt::Display for Refusal {
                 write!(f, "not formatted, as the parser did not understand the text at {}", places.join(", "))
             }
             Refusal::NotEncoded(how) => write!(f, "not formatted, as {how}"),
+            Refusal::Renumber(how) => write!(f, "not formatted, as {how}"),
             Refusal::Changed(how) => write!(f, "not formatted: the result would not be the same program ({how}); this is a defect of the formatter"),
         }
+    }
+}
+
+/// `--case`: the case of reserved words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LetterCase {
+    /// As written.
+    #[default]
+    Keep,
+    Upper,
+    Lower,
+}
+
+/// The style options of the layout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Style {
+    /// `--renumber[=STEP]`: number the numbered lines again, 000010, 000020, ... by default.
+    pub renumber: Option<u32>,
+    /// `--indent N`: the columns of one level of nesting of statements.
+    pub indent: i32,
+    /// `--one-statement-per-line`: each statement on a line of its own.
+    pub one_statement_per_line: bool,
+    /// `--case`: reserved words in upper or lower case, or as written.
+    pub case: LetterCase,
+}
+
+impl Default for Style {
+    fn default() -> Self {
+        Style { renumber: None, indent: 3, one_statement_per_line: true, case: LetterCase::Keep }
     }
 }
 
@@ -51,6 +92,18 @@ pub fn format_bytes(
     encoding: Option<&str>,
     cuts_ctrl_z: bool,
 ) -> Result<Vec<u8>, Refusal> {
+    format_bytes_with(parser, file, bytes, encoding, cuts_ctrl_z, &Style::default())
+}
+
+/// As [`format_bytes`], with a style.
+pub fn format_bytes_with(
+    parser: &CobolParser,
+    file: Option<&Path>,
+    bytes: &[u8],
+    encoding: Option<&str>,
+    cuts_ctrl_z: bool,
+    style: &Style,
+) -> Result<Vec<u8>, Refusal> {
     let mark = if bytes.starts_with(b"\xEF\xBB\xBF") { 3 } else { 0 };
     let end = if cuts_ctrl_z { mark + end_of_text(&bytes[mark..]) } else { bytes.len() };
     let text = decode_bytes_with(&bytes[mark..end], encoding);
@@ -58,7 +111,7 @@ pub fn format_bytes(
     if encode_with(&text, encoding).ok().as_deref() != Some(&bytes[mark..end]) {
         return Err(Refusal::NotEncoded(format!("not all of its bytes are characters of {name}")));
     }
-    let out = format_text(parser, file, &text)?;
+    let out = format_text_with(parser, file, &text, style)?;
     let encoded = encode_with(&out, encoding)
         .map_err(|c| Refusal::NotEncoded(format!("{c:?} of the result is not a character of {name}")))?;
     let mut all = Vec::with_capacity(bytes.len());
@@ -70,12 +123,23 @@ pub fn format_bytes(
 
 /// The text of a source file, laid out; `file` is its name, for COPY and the messages.
 pub fn format_text(parser: &CobolParser, file: Option<&Path>, text: &str) -> Result<String, Refusal> {
+    format_text_with(parser, file, text, &Style::default())
+}
+
+/// As [`format_text`], with a style.
+pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, style: &Style) -> Result<String, Refusal> {
     let results = parser.parse_text(file, text);
     let tree = understood(&results)?;
-    let out = layout(&tree, text);
+    let out = layout(&tree, text, style, parser.dialect())?;
     let again = parser.parse_text(file, &out);
-    let tree_again = understood(&again).map_err(|r| Refusal::Changed(format!("the result is {r}")))?;
-    if let Some(how) = difference(&shape(&tree), &shape(&tree_again)) {
+    let tree_again = match understood(&again) {
+        Ok(t) => t,
+        Err(r) => {
+            return Err(Refusal::Changed(format!("the result is {r}")));
+        }
+    };
+    let folded = style.case != LetterCase::Keep;
+    if let Some(how) = difference(&shape_with(&tree, folded), &shape_with(&tree_again, folded)) {
         return Err(Refusal::Changed(how));
     }
     Ok(out)
@@ -102,41 +166,1033 @@ fn understood(results: &ParseResults) -> Result<Rc<Tree>, Refusal> {
     Ok(tree)
 }
 
-/// The text laid out. For now every token as it was: the round trip, which the checks of the
-/// steps to come build on (docs/formatter.md, step 2).
-fn layout(tree: &Tree, text: &str) -> String {
-    let mut out = tree.all_text();
-    // What is after the last token, which the tree does not keep: the end of the last line.
-    if let Some(rest) = text.strip_prefix(out.as_str()) {
+/// Where a token begins, to tell tokens apart.
+fn key(token: &TokenRef) -> (i32, i32) {
+    let s = token.start();
+    (s.linenumber, s.position_in_line)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum LineFormat {
+    Fixed,
+    Variable,
+    /// Free, tandem, or nothing known: kept as it is.
+    Other,
+}
+
+fn line_format(tokens: &[TokenRef]) -> LineFormat {
+    if tokens.iter().any(|t| t.has_tag(Tag::FREE) || t.has_tag(Tag::TANDEM)) {
+        return LineFormat::Other;
+    }
+    if tokens.iter().any(|t| t.has_tag(Tag::VARIABLE)) {
+        return LineFormat::Variable;
+    }
+    if tokens.iter().any(|t| t.has_tag(Tag::FIXED)) {
+        return LineFormat::Fixed;
+    }
+    LineFormat::Other
+}
+
+/// The tokens of EXEC blocks and of pseudo-text, which are not laid out.
+fn protected_tokens(tree: &Rc<Tree>) -> HashSet<(i32, i32)> {
+    fn walk(node: &Rc<Tree>, set: &mut HashSet<(i32, i32)>) {
+        let protect = match node.name() {
+            Some(name) => {
+                (name.starts_with("exec") && name.ends_with("Statement"))
+                    || name.contains("pseudo")
+                    || matches!(name, "copyStatement" | "copyStatementBody" | "replaceStatement" | "replacing")
+            }
+            None => false,
+        };
+        if protect {
+            for t in node.tokens() {
+                set.insert(key(&t));
+            }
+        }
+        for c in node.children() {
+            walk(&c, set);
+        }
+    }
+    let mut set = HashSet::new();
+    walk(tree, &mut set);
+    set
+}
+
+/// The first token of every item which starts in area A: division, section and paragraph headers,
+/// level numbers 01 and 77, FD and the like.
+fn area_a_starts(tree: &Rc<Tree>) -> HashSet<(i32, i32)> {
+    fn walk(node: &Rc<Tree>, set: &mut HashSet<(i32, i32)>) {
+        if let Some(name) = node.name() {
+            if is_area_a_node(name, node) {
+                if let Some(t) = node.start_token() {
+                    set.insert(key(&t));
+                }
+            }
+        }
+        for c in node.children() {
+            walk(&c, set);
+        }
+    }
+    let mut set = HashSet::new();
+    walk(tree, &mut set);
+    set
+}
+
+fn is_area_a_node(name: &str, node: &Rc<Tree>) -> bool {
+    let words: Vec<String> = node
+        .tokens()
+        .iter()
+        .filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::END_OF_LINE))
+        .take(2)
+        .map(|t| t.text().to_uppercase())
+        .collect();
+    let first = words.first().map(String::as_str);
+    let second = words.get(1).map(String::as_str);
+    if name.ends_with("Division") {
+        return matches!(first, Some("IDENTIFICATION" | "ID" | "ENVIRONMENT" | "DATA" | "PROCEDURE")) && second == Some("DIVISION");
+    }
+    if name.ends_with("Section") || name == "section" {
+        return second == Some("SECTION");
+    }
+    if name.ends_with("Paragraph") || name == "paragraph" || name == "declaratives" {
+        return true;
+    }
+    if matches!(
+        name,
+        "fileDescriptionEntry" | "fdFileDescriptionEntry" | "sdFileDescriptionEntry" | "xdFileDescriptionEntry" | "reportDescriptionEntry" | "communicationDescriptionEntry"
+    ) {
+        return true;
+    }
+    if matches!(name, "recordDescriptionEntry" | "dataDescriptionEntry" | "reportGroupDescriptionEntry" | "constantEntry") {
+        if let Some(n) = first.and_then(|w| w.parse::<u32>().ok()) {
+            return n == 1 || n == 77;
+        }
+    }
+    false
+}
+
+/// Whether the line starts an item of area A. The parser's nodes tell most of them; the
+/// paragraphs of the identification division with no node of their own, and END PROGRAM and END
+/// DECLARATIVES, are told by their words.
+fn line_is_area_a(first: &TokenRef, second: Option<&TokenRef>, area_a: &HashSet<(i32, i32)>) -> bool {
+    if area_a.contains(&key(first)) {
+        return true;
+    }
+    let first = first.text().to_uppercase();
+    let second = second.map(|t| t.text().to_uppercase());
+    if matches!(first.as_str(), "AUTHOR" | "INSTALLATION" | "DATE-WRITTEN" | "DATE-COMPILED" | "SECURITY" | "REMARKS" | "DATE-MODIFIED")
+        && second.as_deref() == Some(".")
+    {
+        return true;
+    }
+    if first == "END"
+        && matches!(
+            second.as_deref(),
+            Some(
+                "PROGRAM"
+                    | "FUNCTION"
+                    | "CLASS"
+                    | "METHOD"
+                    | "FACTORY"
+                    | "OBJECT"
+                    | "PROPERTY"
+                    | "INDEXER"
+                    | "OPERATOR"
+                    | "ITERATOR"
+                    | "ENUM"
+                    | "DELEGATE"
+                    | "DECLARATIVES"
+            )
+        )
+    {
+        return true;
+    }
+    false
+}
+
+/// Whether the next token was adjacent to the previous one in the source: X"41", -1 and the like.
+fn adjacent(prev: &TokenRef, next: &TokenRef) -> bool {
+    let e = prev.end();
+    let s = next.start();
+    e.linenumber == s.linenumber && s.position_in_line == e.position_in_line + 1
+}
+
+/// Whether there is a space between two tokens of a line.
+fn space_between(prev: &TokenRef, next: &TokenRef, next_is_decimal_point: bool) -> bool {
+    let np = next.text();
+    let pp = prev.text();
+    // A `.` which starts a decimal literal, as in `.005`, is no full stop.
+    if !next_is_decimal_point && matches!(np, "," | ";" | "." | ")" | ":") {
+        return false;
+    }
+    if matches!(pp, "(" | ":") {
+        return false;
+    }
+    if matches!(pp, "," | ";") {
+        // No space after a comma inside a picture string, as in 999,99.
+        return !adjacent(prev, next);
+    }
+    if np == "(" {
+        // X(4), $(3), -(4) and the like stay together.
+        if adjacent(prev, next) {
+            return false;
+        }
+        let word = prev.has_tag(Tag::WORD) || prev.has_tag(Tag::NUMBER) || prev.has_tag(Tag::STRING);
+        let keyword = matches!(
+            pp.to_uppercase().as_str(),
+            "IF" | "AND"
+                | "OR"
+                | "NOT"
+                | "XOR"
+                | "WHEN"
+                | "UNTIL"
+                | "WHILE"
+                | "THEN"
+                | "ELSE"
+                | "ON"
+                | "EVALUATE"
+                | "ALSO"
+                | "OTHERWISE"
+                | "RETURNING"
+                | "USING"
+                | "BY"
+                | "FROM"
+                | "TO"
+                | "INTO"
+                | "WITH"
+                | "FOR"
+                | "AT"
+                | "IN"
+                | "OF"
+        );
+        return !(word && !keyword);
+    }
+    if adjacent(prev, next) {
+        return false;
+    }
+    true
+}
+
+enum Unit {
+    /// A token, and whether it is the `.` which begins a decimal literal like `.005`, next to
+    /// its digits: it is not a full stop.
+    Code(TokenRef, bool),
+    /// The text of a comment at the end of the line, from `*>` on.
+    Comment(String),
+}
+
+/// The body of a line begun at `start_col`, in lines which fit `margin` (the column of the last
+/// character). `None` if a token cannot fit: the line then stays as it was.
+fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>) -> Option<Vec<String>> {
+    let mut units = Vec::new();
+    let mut i = 0;
+    while i < body.len() {
+        let t = &body[i];
+        if t.has_tag(Tag::COMMENT) {
+            let mut text = String::new();
+            for u in &body[i..] {
+                text.push_str(u.text());
+            }
+            units.push(Unit::Comment(text.trim_end().to_string()));
+            break;
+        }
+        if !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::END_OF_LINE) {
+            let decimal_point = t.text() == "."
+                && body[i + 1..]
+                    .iter()
+                    .find(|u| !u.has_tag(Tag::WHITESPACE) && !u.has_tag(Tag::END_OF_LINE) && !u.has_tag(Tag::COMMENT))
+                    .is_some_and(|n| n.has_tag(Tag::NUMBER) && adjacent(t, n));
+            units.push(Unit::Code(t.clone(), decimal_point));
+        }
+        i += 1;
+    }
+    let mut out: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut cur_width = 0;
+    let mut col = start_col;
+    let mut prev: Option<TokenRef> = None;
+    for unit in units {
+        match unit {
+            Unit::Code(t, decimal_point) => {
+                let tw = width_in_columns(t.text());
+                let (mut sep, mut sep_width) = match &prev {
+                    Some(p) if space_between(p, &t, decimal_point) => (" ", 1),
+                    _ => ("", 0),
+                };
+                let mut total = cur_width + sep_width + tw;
+                if let Some(m) = margin {
+                    if col + total - 1 > m {
+                        if cur_width > 0 {
+                            // Never break between tokens which were adjacent: they are one word.
+                            if !prev.as_ref().is_some_and(|p| !adjacent(p, &t)) {
+                                return None;
+                            }
+                            out.push(std::mem::take(&mut cur));
+                            cur_width = 0;
+                            col = AREA_B;
+                            sep = "";
+                            sep_width = 0;
+                            total = tw;
+                        }
+                        if col + total - 1 > m {
+                            return None;
+                        }
+                    }
+                }
+                cur.push_str(sep);
+                cur.push_str(t.text());
+                cur_width += sep_width + tw;
+                prev = Some(t);
+            }
+            Unit::Comment(text) => {
+                let cw = width_in_columns(&text);
+                let mut sep = if cur_width > 0 { 1 } else { 0 };
+                if let Some(m) = margin {
+                    if col + cur_width + sep + cw - 1 > m {
+                        if cur_width > 0 {
+                            out.push(std::mem::take(&mut cur));
+                            cur_width = 0;
+                            col = AREA_B;
+                            sep = 0;
+                        }
+                        if cw > 0 && col + cur_width + cw - 1 > m {
+                            return None;
+                        }
+                    }
+                }
+                if sep > 0 {
+                    cur.push(' ');
+                }
+                cur.push_str(&text);
+                cur_width += sep + cw;
+            }
+        }
+    }
+    if !cur.is_empty() || out.is_empty() {
+        out.push(cur);
+    }
+    Some(out)
+}
+
+/// A source line, as the tokens on it make it.
+struct SrcLine {
+    start: usize,
+    end: usize,
+    seq: Option<usize>,
+    indicator: Option<usize>,
+    ident: Option<usize>,
+    eol: Option<usize>,
+    format: LineFormat,
+    /// Not laid out by the rules of step 3: kept as it was (a comment line, a directive, an
+    /// EXEC block, a free-format line, a blank line...).
+    verbatim: bool,
+    numeric_seq: bool,
+}
+
+fn build_lines(tokens: &[TokenRef], protected: &HashSet<(i32, i32)>) -> Vec<SrcLine> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    for i in 0..tokens.len() {
+        if tokens[i].has_tag(Tag::END_OF_LINE) || i + 1 == tokens.len() {
+            lines.push(make_line(tokens, start, i, protected));
+            start = i + 1;
+        }
+    }
+    lines
+}
+
+fn make_line(tokens: &[TokenRef], start: usize, end: usize, protected: &HashSet<(i32, i32)>) -> SrcLine {
+    let range = &tokens[start..=end];
+    let find = |tag: Tag| range.iter().position(|t| t.has_tag(tag)).map(|p| start + p);
+    let seq = find(Tag::SEQUENCE_NUMBER_AREA);
+    let indicator = find(Tag::INDICATOR_AREA);
+    let ident = find(Tag::IDENTIFICATION_AREA);
+    let eol = find(Tag::END_OF_LINE);
+    let format = line_format(range);
+    let has_directive = range.iter().any(|t| {
+        t.has_any_tag(&[Tag::SKIPPED, Tag::COMPILER_DIRECTIVE, Tag::SOURCE_FORMAT_DIRECTIVE, Tag::SOURCE_LISTING_DIRECTIVE])
+    });
+    let indicator_blank = indicator.is_none_or(|i| tokens[i].text().trim().is_empty());
+    let is_protected = range.iter().any(|t| protected.contains(&key(t)));
+    let is_code = |t: &TokenRef| !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::END_OF_LINE);
+    let mut code_count = 0;
+    for idx in start..=end {
+        if Some(idx) == seq || Some(idx) == indicator || Some(idx) == ident || Some(idx) == eol {
+            continue;
+        }
+        if is_code(&tokens[idx]) {
+            code_count += 1;
+        }
+    }
+    let reflowable = format != LineFormat::Other && !has_directive && !is_protected && indicator_blank && code_count > 0;
+    let numeric_seq = seq.is_some_and(|i| {
+        let t = tokens[i].text().trim();
+        !t.is_empty() && t.chars().all(|c| c.is_ascii_digit())
+    });
+    SrcLine { start, end, seq, indicator, ident, eol, format, verbatim: !reflowable, numeric_seq }
+}
+
+/// The tokens of user-defined names: those inside a cobolWord, and names of defined statements.
+fn name_tokens(tree: &Rc<Tree>) -> HashSet<(i32, i32)> {
+    fn walk(node: &Rc<Tree>, set: &mut HashSet<(i32, i32)>) {
+        if matches!(node.name(), Some("cobolWord" | "statementName")) {
+            for t in node.tokens() {
+                set.insert(key(&t));
+            }
+        }
+        for c in node.children() {
+            walk(&c, set);
+        }
+    }
+    let mut set = HashSet::new();
+    walk(tree, &mut set);
+    set
+}
+
+/// Changes the case of reserved words: words in the positions of keywords, which are neither
+/// user-defined names, nor in lines kept as they were, nor inside an EXEC block or pseudo-text.
+fn adapt_case(
+    tokens: &mut [TokenRef],
+    names: &HashSet<(i32, i32)>,
+    protected: &HashSet<(i32, i32)>,
+    lines: &[SrcLine],
+    line_of: &[usize],
+    dialect: Option<Dialect>,
+    case: LetterCase,
+) {
+    if case == LetterCase::Keep {
+        return;
+    }
+    let word_like = |t: &TokenRef| {
+        !t.has_tag(Tag::COMMENT)
+            && !t.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+            && !t.has_tag(Tag::INDICATOR_AREA)
+            && !t.has_tag(Tag::IDENTIFICATION_AREA)
+            && !t.has_tag(Tag::END_OF_LINE)
+            && (t.has_tag(Tag::WORD) || t.has_tag(Tag::NUMBER))
+    };
+    let mut i = 0;
+    while i < tokens.len() {
+        if !word_like(&tokens[i]) {
+            i += 1;
+            continue;
+        }
+        let mut j = i + 1;
+        while j < tokens.len() && word_like(&tokens[j]) && adjacent(&tokens[j - 1], &tokens[j]) {
+            j += 1;
+        }
+        let mut combined = String::new();
+        let mut has_word = false;
+        let mut skip = false;
+        for t in &tokens[i..j] {
+            combined.push_str(t.text());
+            if t.has_tag(Tag::WORD) {
+                has_word = true;
+            }
+            let k = key(t);
+            if names.contains(&k) || protected.contains(&k) || lines[line_of[i]].verbatim {
+                skip = true;
+            }
+        }
+        let reserved = match dialect {
+            Some(d) => d.reserves(&combined) != Some(false),
+            None => true,
+        };
+        if has_word && !skip && reserved {
+            for t in &mut tokens[i..j] {
+                if t.has_tag(Tag::WORD) {
+                    let text = match case {
+                        LetterCase::Upper => t.text().to_uppercase(),
+                        _ => t.text().to_lowercase(),
+                    };
+                    if text != t.text() {
+                        *t = t.with_text(text);
+                    }
+                }
+            }
+        }
+        i = j;
+    }
+}
+
+/// What the tree says about statements: where each begins and at what depth, and the ranges of
+/// the sentences.
+#[derive(Default)]
+struct StatementInfo {
+    /// The token which begins a statement, or ELSE, WHEN, END-IF and the like, and its depth.
+    breaks: HashMap<usize, i32>,
+    /// The first token of every statement.
+    statement_starts: HashSet<usize>,
+    /// The first and last tokens of every sentence.
+    sentences: Vec<(usize, usize)>,
+}
+
+fn record_break(node: &Rc<Tree>, depth: i32, pos: &HashMap<(i32, i32), usize>, breaks: &mut HashMap<usize, i32>) {
+    if let Some(t) = node.start_token() {
+        let s = t.start();
+        if let Some(&i) = pos.get(&(s.linenumber, s.position_in_line)) {
+            breaks.entry(i).or_insert(depth);
+        }
+    }
+}
+
+/// Walks the tree: `sd` is the number of statements around the node, `wd` the number of WHENs.
+fn walk_statements(node: &Rc<Tree>, pos: &HashMap<(i32, i32), usize>, sd: i32, wd: i32, info: &mut StatementInfo) {
+    let name = node.name().unwrap_or("");
+    let mut next_sd = sd;
+    let mut next_wd = wd;
+    match name {
+        "statement" => {
+            record_break(node, sd + wd, pos, &mut info.breaks);
+            if let Some(t) = node.start_token() {
+                let s = t.start();
+                if let Some(&i) = pos.get(&(s.linenumber, s.position_in_line)) {
+                    info.statement_starts.insert(i);
+                }
+            }
+            next_sd = sd + 1;
+        }
+        "when" | "whenOther" => {
+            record_break(node, sd + wd, pos, &mut info.breaks);
+            next_wd = wd + 1;
+        }
+        "elseBranch" | "catchPhrase" | "finallyPhrase" => {
+            if sd >= 1 {
+                record_break(node, sd - 1 + wd, pos, &mut info.breaks);
+            }
+        }
+        "end" => {
+            if sd >= 1 {
+                record_break(node, sd - 1 + wd, pos, &mut info.breaks);
+            }
+        }
+        "sentence" => {
+            if let (Some(a), Some(b)) = (node.start_token(), node.end_token()) {
+                let sa = a.start();
+                let sb = b.start();
+                if let (Some(&i), Some(&j)) =
+                    (pos.get(&(sa.linenumber, sa.position_in_line)), pos.get(&(sb.linenumber, sb.position_in_line)))
+                {
+                    if i <= j {
+                        info.sentences.push((i, j));
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    for c in node.children() {
+        walk_statements(&c, pos, next_sd, next_wd, info);
+    }
+}
+
+/// A line to write: the program text, where it begins, and the source line whose sequence
+/// area, identification area and line end it takes.
+#[derive(Clone)]
+enum OutLine {
+    Formatted { origin: usize, col: i32, body: String },
+    /// A verbatim line: all its tokens after the sequence area, as they were.
+    Raw { origin: usize, text: String },
+}
+
+/// Whether the `.` at `i` begins a decimal literal like `.005`, next to its digits.
+fn is_decimal_point(tokens: &[TokenRef], i: usize) -> bool {
+    let t = &tokens[i];
+    if t.text() != "." {
+        return false;
+    }
+    for j in i + 1..tokens.len() {
+        let u = &tokens[j];
+        if u.has_tag(Tag::WHITESPACE) || u.has_tag(Tag::END_OF_LINE) {
+            continue;
+        }
+        if u.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+            || u.has_tag(Tag::INDICATOR_AREA)
+            || u.has_tag(Tag::IDENTIFICATION_AREA)
+            || u.has_tag(Tag::COMMENT)
+        {
+            continue;
+        }
+        return u.has_tag(Tag::NUMBER) && adjacent(t, u);
+    }
+    false
+}
+
+/// The tokens of a fragment, with the spaces they had between them, from the column of the
+/// first one on.
+fn raw_spaced(indices: &[usize], tokens: &[TokenRef]) -> String {
+    let mut out = String::new();
+    let mut col = 0;
+    let mut first = true;
+    for &k in indices {
+        let t = &tokens[k];
+        if t.has_tag(Tag::WHITESPACE) || t.has_tag(Tag::END_OF_LINE) {
+            continue;
+        }
+        let start = t.start().column();
+        if first {
+            col = start;
+            first = false;
+        } else if start > col {
+            out.push_str(&" ".repeat((start - col) as usize));
+            col = start;
+        }
+        out.push_str(t.text());
+        col += width_in_columns(t.text());
+    }
+    out.trim_end().to_string()
+}
+
+/// Lays out a clean sentence: each statement on its own line, indented by its depth, and long
+/// statements broken at the margin with one more level of indentation. `None` if something
+/// cannot fit: the sentence is then laid out line by line, as before.
+fn lay_out_sentence(
+    tokens: &[TokenRef],
+    s: usize,
+    e: usize,
+    line_of: &[usize],
+    lines: &[SrcLine],
+    breaks: &HashMap<usize, i32>,
+    indent: i32,
+) -> Option<Vec<OutLine>> {
+    let margin = (lines[line_of[s]].format == LineFormat::Fixed).then_some(FIXED_MARGIN);
+    let col_of = |depth: i32| AREA_B + depth * indent;
+    let mut out: Vec<OutLine> = Vec::new();
+    let mut body = String::new();
+    let mut width = 0;
+    let mut col = 0;
+    let mut depth = 0;
+    let mut origin = 0;
+    let mut started = false;
+    let mut pending: Option<(i32, i32)> = None;
+    let mut prev: Option<usize> = None;
+    let mut i = s;
+    while i <= e {
+        let t = &tokens[i];
+        if t.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+            || t.has_tag(Tag::INDICATOR_AREA)
+            || t.has_tag(Tag::IDENTIFICATION_AREA)
+            || t.has_tag(Tag::END_OF_LINE)
+        {
+            i += 1;
+            continue;
+        }
+        if t.has_tag(Tag::WHITESPACE) {
+            i += 1;
+            continue;
+        }
+        if t.has_tag(Tag::COMMENT) {
+            let li = line_of[i];
+            let mut raw = String::new();
+            let mut j = i;
+            while j < tokens.len() && line_of[j] == li {
+                let u = &tokens[j];
+                if u.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+                    || u.has_tag(Tag::INDICATOR_AREA)
+                    || u.has_tag(Tag::IDENTIFICATION_AREA)
+                    || u.has_tag(Tag::END_OF_LINE)
+                {
+                    break;
+                }
+                raw.push_str(u.text());
+                j += 1;
+            }
+            let text = raw.trim_end().to_string();
+            let cw = width_in_columns(&text);
+            if !started {
+                col = AREA_B;
+                depth = 0;
+                origin = li;
+                width = 0;
+                body.clear();
+            }
+            let mut sep = i32::from(width > 0);
+            if let Some(m) = margin {
+                if col + width + sep + cw - 1 > m {
+                    if width > 0 {
+                        out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+                        width = 0;
+                        col = col_of(depth + 1);
+                        sep = 0;
+                    }
+                    if cw > 0 && col + width + cw - 1 > m {
+                        return None;
+                    }
+                }
+            }
+             if sep > 0 {
+                body.push(' ');
+            }
+            body.push_str(&text);
+            // The comment ends its line; what follows continues at one more level.
+            out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+            width = 0;
+            started = false;
+            prev = None;
+            pending = Some((col_of(depth + 1), depth));
+            i = j;
+            continue;
+        }
+        let forced = pending.take();
+        let (new_line, col2, depth2, origin2) = if let Some(&d) = breaks.get(&i) {
+            (true, col_of(d), d, line_of[i])
+        } else if let Some((c, d)) = forced {
+            (true, c, d, line_of[i])
+        } else if !started {
+            (true, AREA_B, 0, line_of[i])
+        } else {
+            (false, col, depth, origin)
+        };
+        if new_line {
+             if started && !body.is_empty() {
+                out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+            }
+            body.clear();
+            width = 0;
+            prev = None;
+            col = col2;
+            depth = depth2;
+            origin = origin2;
+            started = true;
+        }
+        let tw = width_in_columns(t.text());
+        let dp = is_decimal_point(tokens, i);
+        let (mut sep, mut sep_w) = match prev {
+            Some(p) if space_between(&tokens[p], t, dp) => (" ", 1),
+            _ => ("", 0),
+        };
+        let mut total = width + sep_w + tw;
+        if let Some(m) = margin {
+            if col + total - 1 > m {
+                if width > 0 {
+                    // Never break between tokens which were adjacent: they are one word.
+                    if !prev.is_some_and(|p| !adjacent(&tokens[p], t)) {
+                        return None;
+                    }
+                    out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+                    width = 0;
+                    col = col_of(depth + 1);
+                    sep = "";
+                    sep_w = 0;
+                    total = tw;
+                }
+                if col + total - 1 > m {
+                    return None;
+                }
+            }
+        }
+        body.push_str(sep);
+        body.push_str(t.text());
+        width += sep_w + tw;
+        prev = Some(i);
+        i += 1;
+    }
+    if started && !body.is_empty() {
+        out.push(OutLine::Formatted { origin, col, body });
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(out)
+    }
+}
+
+fn next_number(step: u32, number: &mut u64) -> Result<String, Refusal> {
+    *number += 1;
+    let value = *number * u64::from(step);
+    if value > 999_999 {
+        return Err(Refusal::Renumber(format!("the line numbers would pass 999999 ({value})")));
+    }
+    Ok(format!("{:06}", value))
+}
+
+/// The text laid out.
+fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) -> Result<String, Refusal> {
+    if style.renumber == Some(0) {
+        return Err(Refusal::Renumber("the step of --renumber must not be zero".into()));
+    }
+    let protected = protected_tokens(tree);
+    let area_a = area_a_starts(tree);
+    let mut tokens = tree.tokens();
+    let lines = build_lines(&tokens, &protected);
+    if lines.is_empty() {
+        let mut out = String::new();
+        let all: String = tree.all_text();
+        if let Some(rest) = text.strip_prefix(all.as_str()) {
+            out.push_str(rest);
+        }
+        return Ok(out);
+    }
+    let mut line_of = vec![0usize; tokens.len()];
+    for (li, l) in lines.iter().enumerate() {
+        for i in l.start..=l.end {
+            line_of[i] = li;
+        }
+    }
+    let names = name_tokens(tree);
+    adapt_case(&mut tokens, &names, &protected, &lines, &line_of, dialect, style.case);
+    let mut pos: HashMap<(i32, i32), usize> = HashMap::new();
+    for (i, t) in tokens.iter().enumerate() {
+        let s = t.start();
+        pos.insert((s.linenumber, s.position_in_line), i);
+    }
+    let mut info = StatementInfo::default();
+    if style.one_statement_per_line {
+        walk_statements(tree, &pos, 0, 0, &mut info);
+    }
+    // The clean sentences, laid out as statements.
+    let mut sentence_starts: HashMap<usize, usize> = HashMap::new();
+    let mut accepted: Vec<(usize, usize, Vec<OutLine>)> = Vec::new();
+    if style.one_statement_per_line {
+        let mut candidates = info.sentences.clone();
+        candidates.sort();
+        candidates.dedup();
+        let mut last_end: Option<usize> = None;
+        for (s, e) in candidates {
+            if let Some(le) = last_end {
+                if s <= le {
+                    continue;
+                }
+            }
+            if s > e || e >= tokens.len() {
+                continue;
+            }
+            let mut clean = true;
+            let mut first_format: Option<LineFormat> = None;
+            for i in s..=e {
+                if protected.contains(&key(&tokens[i])) {
+                    clean = false;
+                    break;
+                }
+                let l = &lines[line_of[i]];
+                if l.verbatim {
+                    clean = false;
+                    break;
+                }
+                match first_format {
+                    None => first_format = Some(l.format),
+                    Some(f) if f != l.format => {
+                        clean = false;
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            if !clean || !(s..=e).any(|i| info.statement_starts.contains(&i)) {
+                continue;
+            }
+            // A comment at the end of the last line stays with it.
+            let last_line = line_of[e];
+            let mut e_ext = e;
+            let mut j = e + 1;
+            while j < tokens.len() && line_of[j] == last_line {
+                let t = &tokens[j];
+                if t.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+                    || t.has_tag(Tag::INDICATOR_AREA)
+                    || t.has_tag(Tag::IDENTIFICATION_AREA)
+                    || t.has_tag(Tag::END_OF_LINE)
+                {
+                    break;
+                }
+                if t.has_tag(Tag::WHITESPACE) {
+                    j += 1;
+                    continue;
+                }
+                if t.has_tag(Tag::COMMENT) {
+                    e_ext = j;
+                    j += 1;
+                    continue;
+                }
+                break;
+            }
+            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style.indent.max(0)) {
+                let idx = accepted.len();
+                sentence_starts.insert(s, idx);
+                last_end = Some(e_ext);
+                accepted.push((s, e_ext, ols));
+            }
+        }
+    }
+     // All the rest, line by line.
+    let mut out_lines: Vec<OutLine> = Vec::new();
+    let is_code = |k: usize| {
+        let t = &tokens[k];
+        !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::END_OF_LINE)
+    };
+    let mut i = 0;
+    while i < tokens.len() {
+        if let Some(&si) = sentence_starts.get(&i) {
+            out_lines.extend(accepted[si].2.iter().cloned());
+            i = accepted[si].1 + 1;
+            continue;
+        }
+        let li = line_of[i];
+        let l = &lines[li];
+        if l.verbatim {
+            let mut raw = String::new();
+            for k in l.start..=l.end {
+                if Some(k) == l.seq || Some(k) == l.eol {
+                    continue;
+                }
+                raw.push_str(tokens[k].text());
+            }
+            out_lines.push(OutLine::Raw { origin: li, text: raw });
+            i = l.end + 1;
+            continue;
+        }
+        let start_i = i;
+        let mut j = i;
+        while j < tokens.len() && line_of[j] == li && !sentence_starts.contains_key(&j) {
+            j += 1;
+        }
+        let body_idx: Vec<usize> = (start_i..j)
+            .filter(|&k| Some(k) != l.seq && Some(k) != l.indicator && Some(k) != l.ident && Some(k) != l.eol)
+            .collect();
+        let code: Vec<usize> = body_idx.iter().copied().filter(|&k| is_code(k)).collect();
+        if code.is_empty() {
+            if let Some(&c) = body_idx.iter().find(|&&k| tokens[k].has_tag(Tag::COMMENT) && !tokens[k].has_tag(Tag::WHITESPACE)) {
+                let raw = raw_spaced(&body_idx, &tokens);
+                let col = tokens[c].start().column().max(AREA_A);
+                out_lines.push(OutLine::Formatted { origin: li, col, body: raw });
+            }
+            i = j;
+            continue;
+        }
+        let first = &tokens[code[0]];
+        let second = code.get(1).map(|&k| &tokens[k]);
+        let area_a_line = line_is_area_a(first, second, &area_a);
+        let start_col = if area_a_line { AREA_A } else { AREA_B };
+        let margin = (l.format == LineFormat::Fixed).then_some(FIXED_MARGIN);
+        let body_tokens: Vec<TokenRef> = body_idx.iter().map(|&k| tokens[k].clone()).collect();
+        match reflow(&body_tokens, start_col, margin) {
+            Some(bodies) => {
+                for (bi, b) in bodies.into_iter().enumerate() {
+                    out_lines.push(OutLine::Formatted { origin: li, col: if bi == 0 { start_col } else { AREA_B }, body: b });
+                }
+            }
+            None => {
+                let raw = raw_spaced(&body_idx, &tokens);
+                let col = first.start().column();
+                out_lines.push(OutLine::Formatted { origin: li, col, body: raw });
+            }
+        }
+        i = j;
+    }
+     // Write them.
+    let mut out = String::new();
+    let mut used = vec![false; lines.len()];
+    let mut last_eol = String::from("\n");
+    let mut number: u64 = 0;
+    let n = out_lines.len();
+    for (idx, ol) in out_lines.iter().enumerate() {
+        let is_last = idx + 1 == n;
+        let (line, origin) = match ol {
+            OutLine::Raw { origin, text } => {
+                let l = &lines[*origin];
+                let mut line = String::new();
+                if let Some(si) = l.seq {
+                    if l.numeric_seq && style.renumber.is_some() {
+                        line.push_str(&next_number(style.renumber.unwrap(), &mut number)?);
+                    } else {
+                        line.push_str(tokens[si].text());
+                    }
+                }
+                line.push_str(text);
+                used[*origin] = true;
+                (line, *origin)
+            }
+            OutLine::Formatted { origin, col, body } => {
+                let l = &lines[*origin];
+                let mut line = String::new();
+                if let Some(si) = l.seq {
+                    if l.numeric_seq && style.renumber.is_some() {
+                        line.push_str(&next_number(style.renumber.unwrap(), &mut number)?);
+                    } else if !used[*origin] {
+                        line.push_str(tokens[si].text());
+                    } else {
+                        line.push_str(&" ".repeat(width_in_columns(tokens[si].text()).max(0) as usize));
+                    }
+                }
+                if let Some(ii) = l.indicator {
+                    if !used[*origin] {
+                        line.push_str(tokens[ii].text());
+                    } else {
+                        line.push(' ');
+                    }
+                }
+                let w = width_in_columns(&line);
+                if w < col - 1 {
+                    line.push_str(&" ".repeat((col - 1 - w) as usize));
+                }
+                line.push_str(body);
+                if !used[*origin] {
+                    if let Some(id) = l.ident {
+                        let lw = width_in_columns(&line);
+                        if lw < 72 {
+                            line.push_str(&" ".repeat((72 - lw) as usize));
+                        }
+                        line.push_str(tokens[id].text());
+                    }
+                }
+                used[*origin] = true;
+                (line, *origin)
+            }
+        };
+        out.push_str(&line);
+        let eol = match lines[origin].eol.map(|e| tokens[e].text().to_string()) {
+            Some(e) => {
+                last_eol = e.clone();
+                e
+            }
+            None if !is_last => last_eol.clone(),
+            None => String::new(),
+        };
+        out.push_str(&eol);
+    }
+    // What is after the last token, which the tree does not keep.
+    let all: String = tree.all_text();
+    if let Some(rest) = text.strip_prefix(all.as_str()) {
         out.push_str(rest);
     }
-    out
+    Ok(out)
 }
 
-/// What makes the program: the nodes and the tokens, without whitespace, line ends, sequence
-/// numbers and positions. Comments are in it, with their text without spaces at the end, so
-/// that none gets lost.
+/// What makes the program: the nodes and the tokens, without whitespace, line ends, the sequence
+/// and identification areas and positions. Comments are in it, with their text without spaces at
+/// the end, so that none gets lost.
 pub fn shape(tree: &Tree) -> Vec<String> {
+    shape_with(tree, false)
+}
+
+/// As [`shape`], with the case of words ignored, for `--case`.
+fn shape_with(tree: &Tree, fold_case: bool) -> Vec<String> {
     let mut out = Vec::new();
-    shape_into(tree, &mut out);
+    shape_into(tree, &mut out, fold_case);
     out
 }
 
-fn shape_into(tree: &Tree, out: &mut Vec<String>) {
+fn shape_into(tree: &Tree, out: &mut Vec<String>, fold_case: bool) {
     if let Some(token) = tree.token() {
-        if token.has_tag(Tag::WHITESPACE) || token.has_tag(Tag::END_OF_LINE) || token.has_tag(Tag::SEQUENCE_NUMBER_AREA) {
+        if token.has_tag(Tag::WHITESPACE)
+            || token.has_tag(Tag::END_OF_LINE)
+            || token.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+            || token.has_tag(Tag::IDENTIFICATION_AREA)
+        {
             return;
         }
-        let text = token.text();
-        let text = text.trim_end();
+        let text = token.text().trim_end();
         if !text.is_empty() {
-            out.push(text.to_string());
+            if fold_case && token.has_tag(Tag::WORD) && !token.has_tag(Tag::COMMENT) {
+                out.push(text.to_uppercase());
+            } else {
+                out.push(text.to_string());
+            }
         }
         return;
     }
     out.push(format!("({}", tree.name().unwrap_or_default()));
     for c in tree.children() {
-        shape_into(&c, out);
+        shape_into(&c, out, fold_case);
     }
     out.push(")".into());
 }

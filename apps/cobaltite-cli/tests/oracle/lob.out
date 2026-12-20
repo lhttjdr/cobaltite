@@ -8,6 +8,8 @@ N       12        1
 TEMP A  LO WORWOR        |       12
 SQLCODE        0
 BLOB ABC  |        3
+FETCH A  LO WOR |        9
+FETCH ABC  |        3
 ASSIGNED A  L      
 N        1        0
 TABLE A  LO WOR           

@@ -1094,6 +1094,12 @@ those of numeric items as `NUMBER`, the others as texts, and NULL where the indi
 gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer; an error `ORA-n` is the
 `SQLCODE` `-n`, with its message, and the `SQLSTATE` of Table 8-4 of the Programmer's Guide.
 
+What is sent to the database can be logged: with the environment variable `COBALTITE_DATABASE_LOG` naming
+a file, `run` and compiled programs write into it a line of JSON for each call, as
+`["execute","UPDATE T SET N = :1",[["5","Number"]]]`: the text, each bind variable's value (null for NULL)
+and the type it is sent as: `Text` (a VARCHAR2), `Number`, `Date` or `Boolean`. The Java translation, through JDBC, writes the same lines with the
+system property `cobaltite.database.log` ([java.md](java.md#a-database-through-jdbc)).
+
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
   comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
   fetched. `SQLERRD(3)` counts the rows fetched so far.
@@ -1309,20 +1315,21 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
 Not yet, and refused with the reason: host tables in other statements than these, and the locators of LOBs
-which are not got by `SELECT INTO` (below). Java does not execute SQL with a database yet.
+which are not got by `SELECT INTO` or `FETCH` (below). Java does not execute SQL with a database yet.
 
 Locators of LOBs with a database refer to the LOBs of the database (G 10.2, 13-5 to 13-19). Test:
 tests/oracle/lob, which runs with the database and with the answers of lob.toml.
 
-- `SELECT INTO` without host tables gets them; more rows than one give SQL-02112, and no locator gets a LOB
-  (Table 8-4).
+- `SELECT INTO` and `FETCH` without host tables get them; more rows than one give SQL-02112, and no locator
+  gets a LOB (Table 8-4). A cursor which a program's `FETCH` gets into a locator is opened with that column
+  as a locator.
 - The statements of LOBs work on the database: `DESCRIBE`, `READ`, `WRITE`, `WRITE APPEND`, `TRIM`, `ERASE`,
   `APPEND`, `COPY`, `ASSIGN`, `OPEN`, `CLOSE`, `CREATE TEMPORARY` and `FREE TEMPORARY`. They go through
   DBMS_LOB in blocks of PL/SQL, as the crate counts positions in a CLOB in UTF-16 units; `ASSIGN` is the
   assignment of PL/SQL, which copies a temporary LOB (13-9).
 - An error of the database is the SQLCODE, where the answers refuse (the codes are below).
 - Refused with the reason:
-  - `FETCH` into a locator, and a locator in what a statement sends (tests/oracle-refused/lob-fetch);
+  - a locator in what a statement sends (tests/oracle-refused/lob-send);
   - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
 - `FILE SET`, `FILE CLOSE ALL` and `LOAD FROM FILE` go to the database, but no test runs them yet.
 

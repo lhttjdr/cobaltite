@@ -111,12 +111,17 @@ pub const SQL: &str = include_str!("CobolSql.java");
 /// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
 pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 
+/// The source of the class `CobolDatabase`: `[database]` of a description of the input, through JDBC
+/// with the Oracle JDBC driver, which only has to be on the class path when the program runs.
+pub const DATABASE: &str = include_str!("CobolDatabase.java");
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
     let all = [
         (uses(|c| c.uses_sql), "CobolSql", SQL),
         (uses(|c| c.uses_sql), "CobolDescription", DESCRIPTION),
+        (uses(|c| c.uses_sql), "CobolDatabase", DATABASE),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),

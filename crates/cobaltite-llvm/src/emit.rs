@@ -112,6 +112,7 @@ declare zeroext i1 @cbl_debugs(ptr)
 declare void @cbl_performs_end(ptr)
 declare void @cbl_save_frame(ptr, ptr, i32)
 declare void @cbl_restore_frame(ptr, ptr, i32)
+declare void @cbl_count(ptr, i32, i32)
 declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
 declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
@@ -1790,6 +1791,7 @@ impl<'a> Gen<'a> {
                 let after = self.label();
                 self.start(&after);
             }
+            Operation::Count(probe) => self.line(format!("call void @cbl_count(ptr %ctx, i32 {program}, i32 {probe})")),
             Operation::SaveFrame(n) => self.line(format!("call void @cbl_save_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::RestoreFrame(n) => self.line(format!("call void @cbl_restore_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::ForgetException => {}

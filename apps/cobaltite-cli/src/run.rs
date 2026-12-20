@@ -28,9 +28,9 @@ use crate::{executing_parser, inputs, Options};
 pub struct Lowered {
     pub programs: Vec<Program>,
     /// The file of each.
-    sources: Vec<PathBuf>,
+    pub(crate) sources: Vec<PathBuf>,
     /// The text of the source of each, after COPY and REPLACE, for coverage.
-    texts: Vec<String>,
+    pub(crate) texts: Vec<String>,
     /// Those of each file, with the same programs in the same order.
     pub models: Vec<(PathBuf, Model)>,
 }
@@ -219,6 +219,11 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
 
 /// As [`lowered`], reporting to `sink`.
 pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
+    lowered_with(o, o.coverage.is_some(), sink)
+}
+
+/// As [`lowered`], with coverage counted or not (`Options::coverage`).
+pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
     let (mut lowered, mut sources, mut models, mut trees, mut texts) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -236,7 +241,7 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
         }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage: o.coverage.is_some() }) {
+        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage }) {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
@@ -347,7 +352,12 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         return Err(ExitCode::from(2));
     }
     let mut sink = Sink::new(o.json, o.project.as_deref());
-    let all = match lowered_into(o, &mut sink) {
+    // The agent of coverage: --coverage[=<file>], or COBALTITE_COVERAGE.
+    let agent = match &o.coverage {
+        Some(path) => Some(crate::coverage::Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: crate::coverage::Agent::from_env().and_then(|a| a.session) }),
+        None => crate::coverage::Agent::from_env(),
+    };
+    let all = match lowered_with(o, agent.is_some(), &mut sink) {
         Ok(all) => all,
         // Not executed, as a source has mistakes.
         Err(code) if o.json && code == ExitCode::from(1) => return run_document(o, sink, None, None, &[], &[]),
@@ -381,16 +391,16 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     };
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
     let mut counts = cobaltite_interp::Coverage::default();
-    let result = match &o.coverage {
+    let result = match &agent {
         Some(_) => cobaltite_interp::run_counted(&all.programs, world, &mut counts),
         None => cobaltite_interp::run_in(&all.programs, world),
     };
     drop(console);
     // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.
-    if let Some(path) = &o.coverage {
-        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &counts);
-        if let Err(e) = crate::coverage::write(path, counted) {
-            complain(&format!("{}: {e}", path.display()));
+    if let Some(agent) = &agent {
+        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &counts, agent.session.as_deref());
+        if let Err(e) = crate::coverage::write(&agent.path(), counted, agent.append) {
+            complain(&format!("{}: {e}", agent.path().display()));
         }
     }
     // What it displayed before comes first.

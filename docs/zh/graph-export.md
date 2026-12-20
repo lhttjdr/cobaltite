@@ -233,23 +233,24 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
   - 选择列表为 `*` 时，读的是表而不是列；
-  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）。
+  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
+  - 语句涉及多个表时，未限定的列不连 Column 边（不猜属于哪个表），Table 边照常。
 - **CICS：**
-  - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`；
-  - PUT CONTAINER 和 GET CONTAINER 是对 `Container` 的 `WRITES` 和 `READS`；
+  - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`，双向（`back: true`）；
+  - PUT、DELETE 和 MOVE 的目标是对 `Container` 的 `WRITES`，GET 和 MOVE 的来源是 `READS`（`channel/name` 取自字面量）；
   - RETURN TRANSID 和 START 是对 `Transaction` 的 `STARTS`；
-  - 项目的 `[cics] transactions` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序。
+  - 项目的 `[cics.transactions]` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序（在 links 单元里；表里写了但不在任何单元的程序是 `found: false` 的 `Program`）。
 
 ## 未知
 
 分析不知道的地方明确标出，不猜。
 
-- 目标或对象未知的语句带 `unknown`，即原因列表：
+- 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
   - `call-target`：CALL 一个数据项；
   - `assign`：ASSIGN 到数据项；
   - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE；
-  - `cics-dynamic`：PROGRAM、CHANNEL 或 CONTAINER 的名字是数据项；
-  - `alter`：目标不明的 ALTER；
+  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
+  - `alter`：ALTER 了未知的过程；
   - `not-found`：被调程序不在项目里的 CALL。
   本应生成的边不输出。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`。

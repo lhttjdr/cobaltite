@@ -12,6 +12,7 @@
 #![allow(clippy::missing_safety_doc, clippy::too_many_arguments)]
 
 mod calls;
+mod coverage;
 pub mod cics;
 pub mod communication;
 mod described;
@@ -197,6 +198,8 @@ pub struct Ctx {
     objects: objects::Objects,
     /// [MF] The test case of the Micro Focus Unit Testing Framework which the run is for.
     unit: Option<unit::UnitTest>,
+    /// Coverage: for each program, how often each of its probes was reached (`cbl_count`).
+    counts: Vec<Vec<u64>>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -301,6 +304,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         on_screen: Default::default(),
         documents: Vec::new(),
         objects: objects::Objects::default(),
+        counts: Vec::new(),
         unit: match unit::UnitTest::from_environment() {
             None => None,
             Some(Ok(u)) => Some(u),
@@ -1814,6 +1818,12 @@ pub unsafe extern "C" fn cbl_performs_end(p: *mut Performs) {
         (p.all, ctx.sticky[program]) = (debugs, kept);
     }
     p.cut(0);
+}
+
+/// Coverage: one more for probe `probe` of `program`, as `cobaltite_ir::Operation::Count` counts.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_count(ctx: *mut Ctx, program: i32, probe: i32) {
+    coverage::count(&mut (*ctx).counts, program as usize, probe as usize);
 }
 
 /// [MF] Before a PERFORM of a parameterized section: keeps frame `frame` of the program's memory

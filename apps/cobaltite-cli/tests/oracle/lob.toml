@@ -10,3 +10,8 @@ rows = [["HELLO WORLD", "ABC"]]
 [[sql]]
 statement = "SELECT C INTO :BUF2 FROM CBL_LB WHERE K = 1"
 rows = [["A  LO WOR"]]
+
+# The cursor opened for the FETCH into locators: the CLOB after TRIM and ERASE above.
+[[sql]]
+statement = "SELECT C, B FROM CBL_LB WHERE K = 1"
+rows = [["A  LO WOR", "ABC"]]

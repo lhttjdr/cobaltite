@@ -13,8 +13,10 @@ use cobaltite_semantics::{Model, Program};
 use serde_json::{json, Map, Value};
 
 mod calls;
+mod cics;
 mod control;
 mod data;
+mod sql;
 pub use calls::{links, shared};
 use control::{control, Cfg};
 
@@ -136,7 +138,34 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
     program_props.insert("name".into(), json!(own));
     program_props.insert("source".into(), json!(source.unit));
     program_props.insert("analysed".into(), json!(true));
-    let unknown = calls::unknowns(p);
+    let mut unknown = calls::unknowns(p);
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p)) {
+        let all = unknown.entry(node).or_default();
+        for reason in reasons {
+            if !all.contains(&reason) {
+                all.push(reason);
+            }
+        }
+    }
+    // ALTER of a procedure that is not known.
+    let procedures: std::collections::HashSet<String> = p.procedures.iter().map(|x| name(&x.name)).collect();
+    for s in &p.flow.steps {
+        let StepKind::Statement(t) = &s.kind else { continue };
+        let Some(alter) = t.children().into_iter().find(|c| c.is_node_named("alterStatement")) else { continue };
+        fn any(node: &Rc<Tree>, procedures: &std::collections::HashSet<String>) -> bool {
+            if node.is_node_named("procedureName") {
+                return !procedures.contains(&name(&node.all_text()));
+            }
+            node.children().iter().any(|c| any(c, procedures))
+        }
+        let missing = any(&alter, &procedures);
+        if missing {
+            let all = unknown.entry(Rc::as_ptr(t)).or_default();
+            if !all.contains(&"alter") {
+                all.push("alter");
+            }
+        }
+    }
 
     // Sections and paragraphs.
     let section_name = |i: usize| name(&p.procedures[i].name);
@@ -211,10 +240,23 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
         }
     }
     let by_node: HashMap<*const Tree, String> = statement_ids.iter().map(|(k, v)| (*k, v.0.clone())).collect();
+    let step_ids: HashMap<usize, String> = p
+        .flow
+        .steps
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| match &s.kind {
+            StepKind::Statement(t) => statement_ids.get(&Rc::as_ptr(t)).map(|x| (i, x.0.clone())),
+            _ => None,
+        })
+        .collect();
+    cics::edges(g, places, p, &step_ids);
     let summary = calls::summary(p, prog, &by_node, data_ids, index);
     // The entries, and the USING of the program's own one: that of its name, or the first.
     let entries: Vec<Value> = summary["entries"].as_array().cloned().unwrap_or_default();
-    program_props.insert("entries".into(), json!(entries.iter().map(|e| e["name"].clone()).collect::<Vec<_>>()));
+    let mut seen_entries = std::collections::HashSet::new();
+    let entry_names: Vec<Value> = entries.iter().map(|e| e["name"].clone()).filter(|n| seen_entries.insert(n.clone())).collect();
+    program_props.insert("entries".into(), json!(entry_names));
     if let Some(main) = entries.iter().find(|e| e["name"] == json!(own) && e["cics"] == json!(false)).or(entries.first()) {
         if !main["using"].is_null() {
             program_props.insert("using".into(), main["using"].clone());

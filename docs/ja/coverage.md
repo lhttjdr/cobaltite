@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · [简体中文](../zh/coverage.md) · 日本語
 
-`cobaltite run --coverage[=<file>]` は、実行でどの文、手続き、分岐が実行されたかを数え、その数をファイル（名前がなければ `cobaltite-coverage.json`）に足し込みます。JaCoCo のエージェントが `append=true` でするのと同じです。今のところインタプリタだけで、文（C0）、分岐（C1）、条件（C2）、MC/DC を数えます。レポート、環境変数、コンパイルしたプログラムと Java はこれからです（[todo.md](../todo.md#coverage-and-debugging)）。
+`cobaltite run --coverage[=<file>]` は、実行でどの文、手続き、分岐が実行されたかを数え、その数をファイル（名前がなければ `cobaltite-coverage.json`）に足し込みます。JaCoCo のエージェントが `append=true` でするのと同じです。今のところインタプリタだけで、文（C0）、分岐（C1）、条件（C2）、MC/DC を数えます。`--coverage` でも `COBALTITE_COVERAGE` でも有効にでき、レポート（text、LCOV、JaCoCo XML、Cobertura、HTML）とマージがあります。コンパイルしたプログラムと Java はこれからです（[todo.md](../todo.md#coverage-and-debugging)）。
 
 ## 数えるもの
 
@@ -42,6 +42,31 @@
 
 JaCoCo はバイトコードの分岐しか数えないので、C2 と MC/DC はそれより先まで進みます。テスト：apps/cobaltite-cli/tests/coverage.rs の `conditions_and_mcdc` と `evaluate_also`。
 
+
+## エージェント：COBALTITE_COVERAGE
+
+JaCoCo のエージェントと同じく、環境変数だけでスクリプトの各 `cobaltite run` の計数を有効にし、`--coverage` は要りません。プログラムが起動するプロセスも継承します：
+
+    COBALTITE_COVERAGE=destfile=<file>,append=<true|false>,sessionid=<name>
+
+`destfile` がなければ `cobaltite-coverage.json` です。その中の `%p` はプロセス ID、`%t` はミリ秒の時刻で、プロセスごとに 1 ファイルにするときに使います。`append` は既定で `true`、`false` ならファイルを作り直します。`sessionid` は計数をセッションの下に置きます。セッションごとに分けて保存し、レポートの `--session` で一方だけを表示できます。`=` がなければ、変数の値がそのままファイル名です。
+
+## マージとレポート
+
+- `cobaltite coverage merge -o <out> <files>` はカバレッジのファイルを足し合わせます。同じプログラム（同じ id、ファイル、hash、セッション）は足し、それ以外はそのまま残します。
+- `cobaltite coverage report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files>` はレポートを書きます（ファイルがなければ `cobaltite-coverage.json`）：
+  - `text`（既定）：各ファイルの行、分岐、関数。
+  - `lcov`：`SF`、`FN`/`FNDA`、`BRDA`、`DA`、`LF`/`LH`、`BRF`/`BRH`、`end_of_record`。LCOV を表示する VS Code などのエディタ用です。
+  - `jacoco`：JaCoCo の XML（`report.dtd`）。`line nr mi ci mb cb` とカウンタがあります。
+  - `cobertura`：Cobertura の XML（`coverage-04.dtd`）。`condition-coverage` があります。
+  - `html`：`index.html` とファイルごとのページをディレクトリに書きます。ソースの各行を `hit`、`miss`、`na`（文なし）で示し、行の後ろに分岐を出します。
+
+行に文が 1 つでも実行されていれば、その行はカバーです。文が一度も実行されていない分岐は未実行（LCOV では `-`）です。関数は節と段落です。copybook の行は copybook の下に報告します。テスト：apps/cobaltite-cli/tests/coverage.rs の `agent_sessions_merge_and_reports`。
+
+
+## コンパイルしたプログラム
+
+`cobaltite compile --coverage` は、gcc の `--coverage` のように、文、手続き、分岐の計数をコンパイルしたプログラムに入れます。コンパイルしたプログラムの C2 と MC/DC はこれからです。プログラムを `COBALTITE_COVERAGE` を設定して実行すると（`destfile`、`append`、`sessionid`、`%p`、`%t` は `run` と同じ）、ランタイムが同じ JSON ファイルを同じ ID、位置、hash で書き、`run --coverage` と同じようにファイルに足し込みます。`cobaltite coverage merge` と `report` は `run` のファイルもコンパイルしたプログラムのファイルも同じに扱います。テスト：apps/cobaltite-cli/tests/coverage.rs の `compiled_program_counts_into_the_same_file`。
 ## ファイル
 
 JSON で、JSON 出力と CFG/DFD エクスポートが共有する ID と位置の書き方を使います（docs/graph-export.md、「Ids」と「Positions」）：
