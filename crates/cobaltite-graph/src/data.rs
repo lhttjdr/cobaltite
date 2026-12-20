@@ -14,7 +14,7 @@ use serde_json::json;
 use super::{Graph, Places};
 use crate::control::{Cfg, Node};
 
-pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>]) {
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) {
     for (i, p) in model.programs.iter().enumerate() {
         items(g, places, p, &ids[i], &data_ids[i]);
         files(g, places, p, &ids[i], &data_ids[i]);
@@ -33,7 +33,7 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         reaches(g, places, model, q, &cfgs[q], list, data_ids);
     }
     for (q, p) in model.programs.iter().enumerate() {
-        sql_edges(g, places, p, &cfgs[q], &data_ids[q]);
+        sql_edges(g, places, p, &cfgs[q], &data_ids[q], parse_sql);
     }
 }
 
@@ -264,7 +264,7 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
 }
 
 /// `READS` and `WRITES` from an EXEC SQL statement to its tables and columns.
-fn sql_edges(g: &mut Graph, places: &Places, p: &Program, cfg: &Cfg, data_ids: &[String]) {
+fn sql_edges(g: &mut Graph, places: &Places, p: &Program, cfg: &Cfg, data_ids: &[String], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) {
     for (step, s) in p.flow.steps.iter().enumerate() {
         let Some(exec) = crate::sql::exec_sql(&s.kind) else { continue };
         let Some(sid) = cfg.statements.get(&step) else { continue };
@@ -281,7 +281,7 @@ fn sql_edges(g: &mut Graph, places: &Places, p: &Program, cfg: &Cfg, data_ids: &
                 props.insert("from".into(), json!(from));
             }
         }
-        for table in crate::sql::analyze(&exec) {
+        for table in crate::sql::analyze(&exec, parse_sql) {
             let read = table.verb == "SELECT";
             let label = if read { "READS" } else { "WRITES" };
             let tid = format!("table:{}", table.name);

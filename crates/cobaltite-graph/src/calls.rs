@@ -66,6 +66,7 @@ pub(crate) fn summary(
     statement_ids: &HashMap<*const Tree, String>,
     data_ids: &[Vec<String>],
     index: usize,
+    parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>,
 ) -> Value {
     let mut refs: HashMap<*const Tree, (usize, usize)> = HashMap::new();
     for r in &p.references {
@@ -141,7 +142,7 @@ pub(crate) fn summary(
             }
         })
         .collect();
-    let tables: Vec<Value> = crate::sql::tables_of_program(p)
+    let tables: Vec<Value> = crate::sql::tables_of_program(p, parse_sql)
         .iter()
         .map(|t| json!({"name": t.name, "columns": t.columns.iter().map(|(c, _)| c.clone()).collect::<Vec<_>>()}))
         .collect();

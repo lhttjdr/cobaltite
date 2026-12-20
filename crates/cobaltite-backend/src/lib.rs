@@ -261,7 +261,8 @@ impl CobaltiteBackend {
                 let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
                 let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
-                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file) };
+                let parse_sql = |sql: &str| w.session.parse_sql(sql);
+                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql };
                 Ok(cobaltite_graph::unit(&tree, &model, &source))
             });
             let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
