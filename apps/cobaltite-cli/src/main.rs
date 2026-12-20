@@ -168,6 +168,11 @@ Commands:
                                    it is from.
   help                             Show this text.
 
+Options for layout, flow, uses and check:
+  -j, --jobs <n>                   Files looked at together, each on a thread
+                                   of its own (default: one for each CPU). The
+                                   output is the same with any number.
+
 Options for run, ir, sql, java, compile, export, find and analyze:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
@@ -382,6 +387,9 @@ struct Options {
     /// For export and find: where the index is kept between runs, and whether it is.
     index: Option<PathBuf>,
     no_cache: bool,
+    /// For layout, flow, uses and check: how many files are looked at together; `None` for one
+    /// for each CPU.
+    jobs: Option<usize>,
     /// For compile: clang, the runtime, and whether only the LLVM IR is written.
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
@@ -435,6 +443,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         project: None,
         index: None,
         no_cache: false,
+        jobs: None,
         clang: None,
         native_lib: None,
         emit_llvm: false,
@@ -575,6 +584,10 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--index" => o.index = Some(PathBuf::from(value(&mut i, a)?)),
             "--no-cache" => o.no_cache = true,
+            "-j" | "--jobs" => {
+                let v = value(&mut i, a)?;
+                o.jobs = Some(v.parse().ok().filter(|&n: &usize| n > 0).ok_or_else(|| format!("--jobs takes a number of files, at least 1: {v}"))?);
+            }
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
             "--directives" => directives.push(value(&mut i, a)?),
@@ -697,15 +710,18 @@ fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
 }
 
 fn report_messages(file: &Path, results: &ParseResults) {
-    for e in &results.errors {
-        eprintln!("{}: error: {}", file.display(), e);
-    }
-    for w in &results.warnings {
-        eprintln!("{}: warning: {}", file.display(), w);
-    }
-    for p in &results.preprocessing_problems {
-        eprintln!("{}: preprocessing: {}", file.display(), p);
-    }
+    eprint!("{}", messages(file, results));
+}
+
+/// The errors, warnings and problems of preprocessing of a file, a line for each.
+fn messages(file: &Path, results: &ParseResults) -> String {
+    let file = file.display();
+    let errors = results.errors.iter().map(|e| format!("{file}: error: {e}
+"));
+    let warnings = results.warnings.iter().map(|w| format!("{file}: warning: {w}
+"));
+    errors.chain(warnings).chain(results.preprocessing_problems.iter().map(|p| format!("{file}: preprocessing: {p}
+"))).collect()
 }
 
 /// The messages of the parser for --json. Those of --strict which check counts are errors.
@@ -998,94 +1014,196 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let mut failed = 0;
-    let mut units = Vec::new();
-    // For --json.
-    let (paths, mut diagnostics, mut placed_units) = (json::Paths::new(o.project.as_deref()), Vec::new(), Vec::new());
     let transactions = Arc::new(o.transactions.clone());
-    let mut out = std::io::stdout().lock();
-    for file in &files {
-        let results = match parser.parse_file(file) {
-            Ok(r) => r,
-            Err(e) => {
-                eprintln!("{}: {}", file.display(), e);
-                return ExitCode::from(3);
-            }
-        };
-        // What --strict finds, which check counts as problems.
-        let strict = match &results.tree {
-            Some(t) if o.strict && results.valid && show == Show::Problems => o.syntax.check(&results.dialect_uses, Some(t), &[]),
-            _ => Vec::new(),
-        };
-        if o.json {
-            diagnostics.extend(json_messages(&paths, file, &results, &strict));
-        } else {
-            report_messages(file, &results);
-        }
-        let tree = match &results.tree {
-            Some(t) if results.valid => t,
-            _ => {
-                if o.json {
-                    diagnostics.push(json::diagnostic("error", "syntax", ids::SYNTAX_UNPARSABLE, &format!("Could not parse {}", file.display()), paths.file(file)));
-                } else {
-                    eprintln!("Could not parse {}", file.display());
-                }
-                failed += 1;
-                continue;
-            }
-        };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) });
-        let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
-        let text = match show {
-            Show::Layout => each(semantic::layout),
-            Show::Flow => each(semantic::flow),
-            Show::Uses => each(semantic::uses),
-            Show::Problems => {
-                let (lines, certain) = semantic::problems(file, &model);
-                failed += certain;
-                // Those of --strict were reported above.
-                failed += strict.len();
-                if o.json {
-                    diagnostics.extend(semantic::issues(&model).map(|(certainty, id, node, text)| semantic::json_finding(certainty, id, text, paths.node(file, node))));
-                    placed_units.push(semantic::units_at(&model, &|n| paths.node(file, n)));
-                    String::new()
-                } else {
-                    units.push(semantic::units(file, &model));
-                    lines.iter().map(|l| format!("{}\n", l)).collect()
-                }
-            }
-        };
-        if out.write_all(text.as_bytes()).is_err() {
-            return ExitCode::from(3);
-        }
+    // For --json.
+    let paths = json::Paths::new(o.project.as_deref());
+    let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
+    let mut shown = Shown::default();
+    let stopped = if jobs == 1 {
+        files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &parser, file, show, &transactions)))
+    } else {
+        drop(parser);
+        semantic_on_threads(o, &paths, &files, show, &transactions, jobs, &mut shown)
+    };
+    if let Some(code) = stopped {
+        return code;
     }
     if o.json {
-        let (found, certain) = semantic::call_findings(&placed_units);
-        failed += certain;
-        diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
-        let count = |s: &str| diagnostics.iter().filter(|d| d["severity"] == s).count();
+        let (found, certain) = semantic::call_findings(&shown.placed_units);
+        shown.failed += certain;
+        shown.diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
+        let count = |s: &str| shown.diagnostics.iter().filter(|d| d["severity"] == s).count();
         let document = serde_json::json!({
             "version": json::VERSION,
             "command": "check",
             "files": files.iter().map(|f| paths.name(&f.to_string_lossy())).collect::<Vec<_>>(),
-            "diagnostics": diagnostics,
+            "diagnostics": shown.diagnostics,
             "summary": { "errors": count("error"), "warnings": count("warning"), "infos": count("info") },
-            "exit": if failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS },
+            "exit": if shown.failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS },
         });
-        drop(out);
         if json::print(&document).is_err() {
             return ExitCode::from(json::exit::IO);
         }
-        return ExitCode::from(if failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS });
+        return ExitCode::from(if shown.failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS });
     }
-    let (lines, certain) = semantic::call_problems(&units);
-    failed += certain;
+    let (lines, certain) = semantic::call_problems(&shown.units);
+    shown.failed += certain;
+    let mut out = std::io::stdout().lock();
     for l in lines {
         if writeln!(out, "{l}").is_err() {
             return ExitCode::from(3);
         }
     }
-    if failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
+    if shown.failed > 0 { ExitCode::from(1) } else { ExitCode::SUCCESS }
+}
+
+/// What [`cmd_semantic`] finds in one file.
+struct Semantic {
+    /// For standard error, and for standard output.
+    errors: String,
+    text: String,
+    /// For --json: its diagnostics, and its units with places as `json::Paths` gives them.
+    diagnostics: Vec<serde_json::Value>,
+    placed_units: Vec<cobaltite_semantics::calls::Unit<serde_json::Value>>,
+    /// The problems which are sure, and the files which could not be parsed.
+    failed: usize,
+    /// For the calls between the programs of all files, with `check`.
+    units: Option<Vec<cobaltite_semantics::calls::Unit<String>>>,
+    /// The file could not be read, which ends the command with this code after what came before.
+    stop: Option<ExitCode>,
+}
+
+/// What [`cmd_semantic`] showed so far, file after file in the order they were given.
+#[derive(Default)]
+struct Shown {
+    failed: usize,
+    units: Vec<Vec<cobaltite_semantics::calls::Unit<String>>>,
+    diagnostics: Vec<serde_json::Value>,
+    placed_units: Vec<Vec<cobaltite_semantics::calls::Unit<serde_json::Value>>>,
+}
+
+impl Shown {
+    /// Shows what was found in the next file; `Some` when the command ends with that code.
+    fn show(&mut self, found: Semantic) -> Option<ExitCode> {
+        eprint!("{}", found.errors);
+        if std::io::stdout().lock().write_all(found.text.as_bytes()).is_err() {
+            return Some(ExitCode::from(3));
+        }
+        self.failed += found.failed;
+        self.units.extend(found.units);
+        self.diagnostics.extend(found.diagnostics);
+        if !found.placed_units.is_empty() {
+            self.placed_units.push(found.placed_units);
+        }
+        found.stop
+    }
+}
+
+/// [`cmd_semantic`] with `jobs` threads, each with a parser of its own, which take the files one
+/// after the other; what each finds is shown in the order of the files.
+fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show: Show, transactions: &Arc<HashMap<String, String>>, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    let next = AtomicUsize::new(0);
+    let stop = AtomicBool::new(false);
+    std::thread::scope(|scope| {
+        let (tx, rx) = std::sync::mpsc::channel::<(usize, Semantic)>();
+        for _ in 0..jobs {
+            let (tx, next, stop) = (tx.clone(), &next, &stop);
+            let work = move || {
+                let parser = match make_parser(o, false) {
+                    Ok(p) => p,
+                    Err(e) => {
+                        let i = next.fetch_add(files.len(), Ordering::SeqCst).min(files.len().saturating_sub(1));
+                        let _ = tx.send((i, Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, stop: Some(ExitCode::from(2)) }));
+                        return;
+                    }
+                };
+                while !stop.load(Ordering::SeqCst) {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    let Some(file) = files.get(i) else { break };
+                    if tx.send((i, semantic_of(o, paths, &parser, file, show, transactions))).is_err() {
+                        break;
+                    }
+                }
+            };
+            if let Err(e) = std::thread::Builder::new().stack_size(STACK_SIZE).spawn_scoped(scope, work) {
+                eprintln!("The threads could not start: {e}");
+                stop.store(true, Ordering::SeqCst);
+                return Some(ExitCode::from(3));
+            }
+        }
+        drop(tx);
+        let mut waiting = std::collections::BTreeMap::new();
+        let mut due = 0;
+        for (i, found) in rx {
+            waiting.insert(i, found);
+            while let Some(found) = waiting.remove(&due) {
+                due += 1;
+                if let Some(code) = shown.show(found) {
+                    stop.store(true, Ordering::SeqCst);
+                    return Some(code);
+                }
+            }
+        }
+        None
+    })
+}
+
+/// Parses and analyzes one file for [`cmd_semantic`].
+fn semantic_of(o: &Options, paths: &json::Paths, parser: &CobolParser, file: &Path, show: Show, transactions: &Arc<HashMap<String, String>>) -> Semantic {
+    let mut found = Semantic { errors: String::new(), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, stop: None };
+    let results = match parser.parse_file(file) {
+        Ok(r) => r,
+        Err(e) => {
+            found.errors = format!("{}: {}\n", file.display(), e);
+            found.stop = Some(ExitCode::from(3));
+            return found;
+        }
+    };
+    // What --strict finds, which check counts as problems.
+    let strict = match &results.tree {
+        Some(t) if o.strict && results.valid && show == Show::Problems => o.syntax.check(&results.dialect_uses, Some(t), &[]),
+        _ => Vec::new(),
+    };
+    if o.json {
+        found.diagnostics = json_messages(paths, file, &results, &strict);
+    } else {
+        found.errors = messages(file, &results);
+    }
+    let tree = match &results.tree {
+        Some(t) if results.valid => t,
+        _ => {
+            if o.json {
+                found.diagnostics.push(json::diagnostic("error", "syntax", ids::SYNTAX_UNPARSABLE, &format!("Could not parse {}", file.display()), paths.file(file)));
+            } else {
+                found.errors.push_str(&format!("Could not parse {}\n", file.display()));
+            }
+            found.failed = 1;
+            return found;
+        }
+    };
+    let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) });
+    let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
+    found.text = match show {
+        Show::Layout => each(semantic::layout),
+        Show::Flow => each(semantic::flow),
+        Show::Uses => each(semantic::uses),
+        Show::Problems => {
+            let (lines, certain) = semantic::problems(file, &model);
+            found.failed += certain;
+            // Those of --strict were reported above.
+            found.failed += strict.len();
+            if o.json {
+                found.diagnostics.extend(semantic::issues(&model).map(|(certainty, id, node, text)| semantic::json_finding(certainty, id, text, paths.node(file, node))));
+                found.placed_units = semantic::units_at(&model, &|n| paths.node(file, n));
+                String::new()
+            } else {
+                found.units = Some(semantic::units(file, &model));
+                lines.iter().map(|l| format!("{}\n", l)).collect()
+            }
+        }
+    };
+    found
 }
 
 /// `cobaltite format`: see [`cobaltite_cli::format`].
