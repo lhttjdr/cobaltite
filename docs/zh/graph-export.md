@@ -316,16 +316,19 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 `analyze --base <base>/manifest.json -o <upper>` 重算键与底层不同的单元，以及 links 单元。输出：
 
-- `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`，相对底层的单元列表，每项带其程序；
+- `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`，相对底层的单元列表，每项为 `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`；
 - `delete.jsonl`：要删的东西，一行一条：
   - `{"type":"delete","unit":"src/payroll.cbl"}`：该单元的所有顶点，连同它们的边，每个变了或删除的单元一条；
-  - `{"type":"delete","id":"<id>","label":"<label>"}`：已不存在的 links 边，或已没有单元使用的共享顶点；
-- `upsert.jsonl`，按[行格式](#行格式)：
+  - `{"type":"delete","id":"<id>","label":"<label>"}`：已不存在或已变化的 links 边、links 顶点（`found: false` 的 `Program`），或已没有单元使用或已变化的共享顶点；
+- `upsert.jsonl`，按[行格式](#行格式)，顶点在前：
   - 每个新增或变了的单元的顶点和边；
-  - 新的共享顶点；
+  - 新的或变了的共享顶点和 links 顶点；
   - 新的或变了的 links，以及连到变了的单元顶点的每条 link（删除该单元顶点时它们也被删了）；
 - `manifest.json`：应用上层之后的底层清单，`"layer": "upper"`，`"base"` 为底层清单的哈希；
-- `apply.sql`：执行这两个文件的 ArcadeDB 脚本。
+- `apply.sql`：执行这两个文件的 ArcadeDB 脚本，每条语句一行；
+- `units/<unit>.jsonl`：在 `upsert.jsonl` 里整单元写出的那些单元，与底层的同样格式。
+
+键与底层相同的单元不输出。它的输出仍会与底层的单元文件比较：CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变，该单元也算变了。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
 
 应用上层：先 `delete.jsonl`，再 `upsert.jsonl`。变了的 links 保持原 ID，所以会替换底层里的那些边。
 
@@ -389,7 +392,7 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
 查过的资料：
 
 - ArcadeDB 手册 26.11.1（docs.arcadedb.com 的 PDF，2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18；
-- 容器里的 ArcadeDB 26.12.1，即 `tools/arcadedb.sh` 启动的镜像 `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：底层的导入由 `apps/cobaltite-cli/tests/graph.rs` 的测试 `arcadedb_imports_the_base` 验证（`bash tools/arcadedb-test.sh`）。上面的键顺序和文件名就是这样发现的。测试检查每种类型的 ID、边按 ID 连到顶点、位置，以及作为列表的 COPY 语句链。
+- 容器里的 ArcadeDB 26.12.1，即 `tools/arcadedb.sh` 启动的镜像 `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` 的 `arcadedb_imports_the_base` 和 `arcadedb_applies_an_upper_layer` 验证（`bash tools/arcadedb-test.sh`）。上面的键顺序和文件名就是这样发现的。第一个测试导入底层、执行 `schema.sql`，检查每种类型的 ID、边按 ID 连到顶点、位置，以及作为列表的 COPY 语句链。第二个测试导入底层、修改/改名/删除文件、生成上层、执行其 `apply.sql`（HTTP API 一次一条，测试逐行发送）并查询：删除的单元和 File 已不存在，新的 PASSES 边和改过的语句都在。`schema.sql` 和 `apply.sql` 的 SQL 在 ArcadeDB 中有效；服务器 HTTP API 一次只执行一条语句，控制台的脚本执行器接受 `BEGIN; ... COMMIT;`。
 
 ## 测试
 

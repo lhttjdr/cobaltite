@@ -402,21 +402,29 @@ The base folder:
 `analyze --base <base>/manifest.json -o <upper>` computes the units whose keys differ from the base,
 and the links unit. It writes:
 
-- `changes.json`: `{"added":[...], "changed":[...], "removed":[...]}`, lists of units, each with its
-  programs, as they differ from the base;
+- `changes.json`: `{"added":[...], "changed":[...], "removed":[...]}`, lists of units, each as
+  `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`, as they differ from the base;
 - `delete.jsonl`: what to delete, one per line:
   - `{"type":"delete","unit":"src/payroll.cbl"}`: every vertex of the unit, and so its edges, for
     each changed or removed unit;
-  - `{"type":"delete","id":"<id>","label":"<label>"}`: a links edge that is no longer there, or a
-    shared vertex that no unit uses any more;
-- `upsert.jsonl`, in [the line format](#the-line-format):
+  - `{"type":"delete","id":"<id>","label":"<label>"}`: a links edge or a links vertex (a `Program`
+    with `found: false`) that is no longer there or has changed, or a shared vertex that no unit
+    uses any more or has changed;
+- `upsert.jsonl`, in [the line format](#the-line-format), vertices first:
   - the vertices and edges of each added or changed unit;
-  - the shared vertices that are new;
+  - the shared vertices and links vertices that are new or changed;
   - the links that are new or changed, and every link to or from a vertex of a changed unit, as
     deleting that unit's vertices deleted them;
 - `manifest.json`: the manifest of the base with the upper layer applied, `"layer": "upper"` and
   `"base"` the hash of the base manifest;
-- `apply.sql`: the ArcadeDB script for the two files.
+- `apply.sql`: the ArcadeDB script for the two files, one statement a line;
+- `units/<unit>.jsonl`: the units written whole, as in the base, for the units in `upsert.jsonl`.
+
+A unit whose key is that of the base is not written. Its output is still compared with the base
+unit file: a statement whose CALL names a program that was removed gets `not-found`, although its
+own source did not change; the unit is then changed too. Write the output folder outside the
+project: a folder inside it changes the folder listings that the keys include (the copybook
+folders and the project folder).
 
 Applying the upper layer: first `delete.jsonl`, then `upsert.jsonl`. Changed links keep their ids, so
 they replace those of the base.
@@ -489,10 +497,16 @@ Checked:
   UPDATE, §14.5 DELETE, §14.10 CREATE EDGE, §14.23.18;
 - ArcadeDB 26.12.1 in a container, the image
   `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`
-  that `tools/arcadedb.sh` starts: the import of the base layer, by the test `arcadedb_imports_the_base`
-  of `apps/cobaltite-cli/tests/graph.rs` (`bash tools/arcadedb-test.sh`). It found the key order and
-  the file name above. The test checks the ids of every type, edges between the vertices of their
-  ids, positions, and the chain of COPY statements as a list.
+  that `tools/arcadedb.sh` starts: `arcadedb_imports_the_base` and `arcadedb_applies_an_upper_layer`
+  of `apps/cobaltite-cli/tests/graph.rs` (`bash tools/arcadedb-test.sh`). They found the key order
+  and the file name above. The first imports the base, runs `schema.sql` and checks the ids of every
+  type, edges between the vertices of their ids, positions, and the chain of COPY statements as a
+  list. The second imports the base, changes, renames and removes files, writes an upper layer,
+  runs its `apply.sql` (a statement at a time, as the HTTP API does) and queries the database: the
+  removed unit and File are gone, the new PASSES edge and the changed statement are there. The SQL
+  of `schema.sql` and `apply.sql` is valid in ArcadeDB; the HTTP API of the server runs one
+  statement at a time, so the test sends each line; the script runner of the console takes
+  `BEGIN; ... COMMIT;`.
 
 ## Tests
 

@@ -174,8 +174,14 @@ Commands:
                                    project of --project (or of the current
                                    folder), control flow and data flow, as JSON
                                    lines for a graph database: one file for each
-                                   source in units, all in graph.ndjson, and
-                                   manifest.json. See docs/graph-export.md.
+                                   source in units, all in graph.ndjson,
+                                   schema.sql and manifest.json. With --base
+                                   <manifest> only what differs from that base.
+                                   See docs/graph-export.md.
+  analyze --base <manifest> -o <folder> [--whole-callers]
+                                   Write an upper layer: changes.json,
+                                   delete.jsonl, upsert.jsonl, manifest.json
+                                   and apply.sql.
   rules                            Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file
                                    it is from.
@@ -412,9 +418,13 @@ struct Options {
     /// For export and find: where the index is kept between runs, and whether it is.
     index: Option<PathBuf>,
     no_cache: bool,
-    /// For layout, flow, uses and check: how many files are looked at together; `None` for one
-    /// for each CPU.
+    /// For layout, flow, uses, check, lint and analyze: how many files are looked at together;
+    /// `None` for one for each CPU.
     jobs: Option<usize>,
+    /// For analyze: the manifest of the base layer, to write an upper layer.
+    base: Option<PathBuf>,
+    /// For analyze with --base: write each unit with a changed link whole (--whole-callers).
+    whole_callers: bool,
     /// For compile: clang, the runtime, and whether only the LLVM IR is written.
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
@@ -472,6 +482,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         index: None,
         no_cache: false,
         jobs: None,
+        base: None,
+        whole_callers: false,
         clang: None,
         native_lib: None,
         emit_llvm: false,
@@ -621,6 +633,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
+            "--base" => o.base = Some(PathBuf::from(value(&mut i, a)?)),
+            "--whole-callers" => o.whole_callers = true,
             "--index" => o.index = Some(PathBuf::from(value(&mut i, a)?)),
             "--no-cache" => o.no_cache = true,
             "-j" | "--jobs" => {

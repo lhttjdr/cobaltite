@@ -316,16 +316,19 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 `analyze --base <base>/manifest.json -o <upper>` は、キーが下層と違う単位と links 単位を計算し、次を出力する：
 
-- `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`。下層と比べた単位のリストで、各要素はそのプログラムを含む。
+- `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`。下層と比べた単位のリストで、各要素は `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`。
 - `delete.jsonl`：削除するもの。1 行に 1 つ：
   - `{"type":"delete","unit":"src/payroll.cbl"}`：その単位のすべての頂点と、それに付く辺。変わった単位と削除された単位ごとに 1 行。
-  - `{"type":"delete","id":"<id>","label":"<label>"}`：なくなった links の辺、またはどの単位も使わなくなった共有の頂点。
-- `upsert.jsonl`（[行の形式](#行の形式)による）：
+  - `{"type":"delete","id":"<id>","label":"<label>"}`：なくなったか変わった links の辺と links の頂点（`found: false` の `Program`）、どの単位も使わなくなったか変わった共有の頂点。
+- `upsert.jsonl`（[行の形式](#行の形式)による。頂点が先）：
   - 追加された単位と変わった単位の頂点と辺
-  - 新しい共有の頂点
+  - 新しいか変わった共有の頂点と links の頂点
   - 新しい links と変わった links、および変わった単位の頂点に付く links のすべて（その単位の頂点を削除したときに一緒に消えるため）
 - `manifest.json`：上層を適用した後の下層のマニフェスト。`"layer": "upper"` とし、`"base"` は下層のマニフェストのハッシュ。
-- `apply.sql`：この 2 つのファイルを適用する ArcadeDB のスクリプト。
+- `apply.sql`：この 2 つのファイルを適用する ArcadeDB のスクリプト。1 行に 1 文。
+- `units/<unit>.jsonl`：`upsert.jsonl` で単位ごと書いた単位。下層と同じ形。
+
+キーが下層と同じ単位は出力しない。それでも出力は下層の単位ファイルと比べる。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持ち、その単位も変わったことになる。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
 
 上層は `delete.jsonl`、次に `upsert.jsonl` の順に適用する。変わった links は同じ ID を保つので、下層のものを置き換える。
 
@@ -389,7 +392,7 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
 調べた資料：
 
 - ArcadeDB マニュアル 26.11.1（docs.arcadedb.com の PDF、2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18。
-- コンテナの ArcadeDB 26.12.1、つまり `tools/arcadedb.sh` が起動するイメージ `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：下層の取り込みを `apps/cobaltite-cli/tests/graph.rs` のテスト `arcadedb_imports_the_base` で確かめた（`bash tools/arcadedb-test.sh`）。上のキーの順序とファイル名はこれで分かった。テストは各型の ID、ID による辺と頂点の接続、位置、リストとしての COPY 文の連鎖を確かめる。
+- コンテナの ArcadeDB 26.12.1、つまり `tools/arcadedb.sh` が起動するイメージ `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` の `arcadedb_imports_the_base` と `arcadedb_applies_an_upper_layer` で確かめた（`bash tools/arcadedb-test.sh`）。上のキーの順序とファイル名はこれで分かった。最初のテストは下層を取り込み、`schema.sql` を実行して、各型の ID、ID による辺と頂点の接続、位置、リストとしての COPY 文の連鎖を確かめる。次のテストは下層を取り込み、ファイルを変更・改名・削除して上層を作り、その `apply.sql` を実行して（HTTP API は 1 文ずつなのでテストは 1 行ずつ送る）問い合わせる：削除した単位と File はなくなり、新しい PASSES の辺と変わった文がある。`schema.sql` と `apply.sql` の SQL は ArcadeDB で有効である。サーバの HTTP API は 1 度に 1 文しか実行しない。コンソールのスクリプト実行では `BEGIN; ... COMMIT;` が使える。
 
 ## テスト
 
