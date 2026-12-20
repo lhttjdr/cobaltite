@@ -32,6 +32,9 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         uses(g, places, &cfgs[q], list, data_ids);
         reaches(g, places, model, q, &cfgs[q], list, data_ids);
     }
+    for (q, p) in model.programs.iter().enumerate() {
+        sql_edges(g, places, p, &cfgs[q], &data_ids[q]);
+    }
 }
 
 /// The ids of the items of each program.
@@ -231,6 +234,38 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
         g.edge("DEFINES", ("Program", &program), ("FileDescription", &fd), places.unit());
         for &r in &file.records {
             g.edge("HAS_RECORD", ("FileDescription", &fd), ("DataItem", &ids[r]), places.unit());
+        }
+    }
+}
+
+/// `READs` and `WRITEs` from an EXEC SQL statement to its tables and columns.
+fn sql_edges(g: &mut Graph, places: &Places, p: &Program, cfg: &Cfg, data_ids: &[String]) {
+    for (step, s) in p.flow.steps.iter().enumerate() {
+        let Some(exec) = crate::sql::exec_sql(&s.kind) else { continue };
+        let Some(sid) = cfg.statements.get(&step) else { continue };
+        let hosts = crate::sql::hosts(p, step, true, data_ids);
+        let mut props = places.unit();
+        if !hosts.is_empty() {
+            props.insert("host".into(), json!(hosts.iter().map(|h| h.0.clone()).collect::<Vec<_>>()));
+            let into: Vec<&String> = hosts.iter().filter(|h| h.2).map(|h| &h.0).collect();
+            if !into.is_empty() {
+                props.insert("into".into(), json!(into));
+            }
+            let from: Vec<&String> = hosts.iter().filter(|h| h.1).map(|h| &h.0).collect();
+            if !from.is_empty() {
+                props.insert("from".into(), json!(from));
+            }
+        }
+        for table in crate::sql::analyze(&exec) {
+            let read = table.verb == "SELECT";
+            let label = if read { "READs" } else { "WRITEs" };
+            let tid = format!("table:{}", table.name);
+            g.edge(label, ("Statement", sid), ("Table", &tid), props.clone());
+            for (column, written) in &table.columns {
+                let label = if *written { "WRITEs" } else { "READs" };
+                let cid = format!("column:{}.{column}", table.name);
+                g.edge(label, ("Statement", sid), ("Column", &cid), props.clone());
+            }
         }
     }
 }

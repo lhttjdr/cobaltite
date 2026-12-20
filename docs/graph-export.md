@@ -303,7 +303,9 @@ program (see [Units](#units-keys-and-the-manifest)).
     statement names them;
   - a `*` select list reads the table, not its columns;
   - host variables are listed in `host`, and are also joined by `USES` (`read` for input, `write` for
-    output).
+    output); `into` lists those written (INTO, VALUES, SET) and `from` those read;
+  - an unqualified column of a statement with several tables has no Column edge (it is not guessed
+    which table it belongs to); its Table edges remain.
 - **CICS:**
   - LINK and XCTL with COMMAREA are `CALLS` (`via`), and `PASSES` from the COMMAREA item to the
     DFHCOMMAREA of the program called;
