@@ -8,6 +8,7 @@ pub mod data;
 pub mod file;
 pub mod flow;
 pub mod meta;
+pub mod names;
 pub mod scope;
 pub mod size;
 pub mod sql;
@@ -19,6 +20,7 @@ pub use data::UNREFERENCED;
 pub use file::STATUS_UNCHECKED;
 pub use flow::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE};
 pub use meta::{BAD_ALLOW, UNUSED_ALLOW};
+pub use names::DUPLICATE_PROCEDURE;
 pub use scope::{IMPLICIT_END, MISSING_END_PROGRAM};
 pub use size::{NESTING, PARAGRAPH};
 pub use sql::{HOST_LENGTH, NO_WHERE, SELECT_STAR, UNCHECKED};
@@ -55,5 +57,6 @@ pub fn model_rules(model: &Model, settings: &Settings, schema: Option<&mut dyn c
     copy::model_rules(model, settings, &mut found);
     file::model_rules(model, settings, &mut found);
     scope::model_rules(model, settings, &mut found);
+    names::model_rules(model, settings, &mut found);
     Ok(found)
 }

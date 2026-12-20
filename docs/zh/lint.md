@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 11 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 12 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -94,6 +94,7 @@
 | `lint.cics.resp2-without-resp` | warning | 有 `RESP2` 而没有 `RESP` 的 `EXEC CICS` 命令 | CICS TS for z/OS，RESP and RESP2 options：`RESP2` 只能在给出 `RESP` 时给出；风格：命令有误 |
 | `lint.file.status-unchecked` | warning | 带 `FILE STATUS` 的文件，其输入输出语句之后、同一文件的下一个输入输出语句之前，没有可达语句检查状态 | ISO/IEC 1989:2002，9.1.13 与 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` 的 I-O 状态在 `FILE STATUS` 项中；风格：没有检查状态 |
 | `lint.scope.missing-end-program` | warning | 包含其他源单元、被包含在其他源单元中或位于其他源单元之前，却没有 `END PROGRAM` 的程序 | Micro Focus Language Reference（Enterprise Developer 10.0 的 HRLHLHPDF102），End markers，语法规则：包含其他源单元、被包含在其他源单元中或位于其他源单元之前的源单元必须有结束标记；风格：编译器需要它 |
+| `lint.names.duplicate-procedure` | warning | 与同一节（不在节中时为同一程序）的另一段落同名，或与程序另一节同名的段落或节 | ISO/IEC 1989:2002，8.4.1.1.2 第 5 条：被引用时，段落名在同一节内不得重复；风格：两个过程同名 |
 
 目前没有候选。
 
@@ -174,7 +175,7 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 
 每条规则放在 `crates/cobaltite-lint/src/rules/` 下所属组的文件里，一人一个文件：
 
-- `flow.rs`、`scope.rs`、`sql.rs`、`data.rs`、`size.rs`、`style.rs`、`copy.rs`、`cics.rs`、`file.rs` 是各组的规则；`meta.rs` 放关于 linter 自身的规则的 ID；`mod.rs` 按顺序调用各组函数。新组是新文件，并在 `rules/mod.rs` 中加 `pub mod <组>;`。
+- `flow.rs`、`scope.rs`、`sql.rs`、`data.rs`、`size.rs`、`style.rs`、`copy.rs`、`cics.rs`、`file.rs`、`names.rs` 是各组的规则；`meta.rs` 放关于 linter 自身的规则的 ID；`mod.rs` 按顺序调用各组函数。新组是新文件，并在 `rules/mod.rs` 中加 `pub mod <组>;`。
 - `crates/cobaltite-lint/src/lib.rs` 中的 `RULES` 表和 `RuleOption` 是注册表。只有 linter 负责人改它和 `rules/mod.rs`：新规则在这里登记 ID、默认严重度、`what`、`basis` 和选项。
 - 规则返回 `(ID, node, text)`：node 是结果所在，其第一个 token 的行和列就是输出的位置。严重度、`off`、抑制注释和 `--rule` 由 `lib.rs` 的 `finding()` 统一处理，规则本身不看它们。基于模型的规则和 `check` 的 remark 一样，跳过有缺口的程序（`flow.complete`、`gaps`）。
 
@@ -194,4 +195,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 已完成：`cobaltite.toml` 的 `[lint]`（`[[override]]` 中也可以），以及 `check` 和 `lint` 的 `--project`，按项目对每个文件的设置读取。
 4. 已完成：第一批规则，各带测试。
 5. 已完成：`lint` 的 JSON 输出，用 `check --json` 的文档，`"command": "lint"`（docs/json.md）。
-6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`、`lint.sql.host-length`、`lint.cics.resp-unchecked`、`lint.cics.resp2-without-resp`、`lint.file.status-unchecked`、`lint.scope.missing-end-program`。
+6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`、`lint.sql.host-length`、`lint.cics.resp-unchecked`、`lint.cics.resp2-without-resp`、`lint.file.status-unchecked`、`lint.scope.missing-end-program`、`lint.names.duplicate-procedure`。
