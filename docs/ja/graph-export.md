@@ -1,6 +1,6 @@
-# グラフ出力：制御フローとデータフローの JSON lines（草案）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 1）
 
-状態：形式の草案、2026-12-20。ここに書いたことはまだ実装されていない。各部分は、その出力をテストが固定した時点で約束になる（[テスト](#テスト)を参照）。
+状態：形式 1、2026-12-20 実装。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -393,6 +393,119 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
 
 - ArcadeDB マニュアル 26.11.1（docs.arcadedb.com の PDF、2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18。
 - コンテナの ArcadeDB 26.12.1、つまり `tools/arcadedb.sh` が起動するイメージ `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` の `arcadedb_imports_the_base` と `arcadedb_applies_an_upper_layer` で確かめた（`bash tools/arcadedb-test.sh`）。上のキーの順序とファイル名はこれで分かった。最初のテストは下層を取り込み、`schema.sql` を実行して、各型の ID、ID による辺と頂点の接続、位置、リストとしての COPY 文の連鎖を確かめる。次のテストは下層を取り込み、ファイルを変更・改名・削除して上層を作り、その `apply.sql` を実行して（HTTP API は 1 文ずつなのでテストは 1 行ずつ送る）問い合わせる：削除した単位と File はなくなり、新しい PASSES の辺と変わった文がある。`schema.sql` と `apply.sql` の SQL は ArcadeDB で有効である。サーバの HTTP API は 1 度に 1 文しか実行しない。コンソールのスクリプト実行では `BEGIN; ... COMMIT;` が使える。
+
+## 索引ツール：完全な例
+
+小さなプロジェクトで全体の流れを ArcadeDB 26.12.1（`tools/arcadedb.sh` のコンテナ）で実際に実行した：下層、取り込み、変更、上層、`apply.sql`、問い合わせ。
+
+プロジェクト `demo` には `cobaltite.toml`（`format = "free"`、ソースは `src`）、`src/payroll.cbl`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. PAYROLL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 WS-AMOUNT PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE 100 TO WS-AMOUNT
+    CALL "TAX" USING WS-AMOUNT
+    DISPLAY WS-AMOUNT
+    STOP RUN.
+```
+
+および `src/tax.cbl` がある：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TAX.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L-AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING L-AMOUNT.
+    COMPUTE L-AMOUNT = L-AMOUNT * 8 / 10
+    GOBACK.
+```
+
+下層を書く：
+
+```sh
+cobaltite analyze --project demo -o out/base
+find out/base -type f | sort
+```
+
+```
+out/base/graph.ndjson
+out/base/links.jsonl
+out/base/manifest.json
+out/base/schema.sql
+out/base/shared.jsonl
+out/base/units/src/payroll.cbl.jsonl
+out/base/units/src/tax.cbl.jsonl
+```
+
+グラフを新しいデータベースに取り込み、`schema.sql` を 1 行ずつ実行する（ArcadeDB の HTTP API は 1 度に 1 文だけ実行する。コンソールのスクリプト実行では `BEGIN; ... COMMIT;` が使える）。`/import` はコンテナにマウントしたフォルダで、ここでは `/tmp/cobaltite-arcadedb/demo.ndjson`。
+
+```sh
+cp out/base/graph.ndjson /import/demo.ndjson
+arcadedb-sql() {   # データベース, SQL; -u root:cobaltite-test、パスワードは tools/arcadedb.sh が設定
+  curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
+    --data-binary "$(python3 -c 'import json,sys; print(json.dumps({"language":"sql","command":sys.argv[1]}))' "$2")" \
+    "http://localhost:2480/api/v1/command/$1"; echo
+}
+curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
+  --data-binary '{"command":"create database demo"}' http://localhost:2480/api/v1/server
+arcadedb-sql demo 'IMPORT DATABASE file:///import/demo.ndjson'
+while IFS= read -r line; do
+  case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
+  arcadedb-sql demo "${line%;}" >/dev/null
+done < out/base/schema.sql
+arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL//#2'"
+arcadedb-sql demo 'SELECT id FROM PASSES ORDER BY id'
+```
+
+サーバの応答（要点）：
+
+```
+{"result":"ok"}
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"id":"statement:PAYROLL//#2","text":"CALL \"TAX\" USING WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"id":"data:PAYROLL/WS-AMOUNT PASSES data:TAX/L-AMOUNT"},{"id":"data:TAX/L-AMOUNT PASSES data:PAYROLL/WS-AMOUNT"}],"limit":20000,"returned":2,"truncated":false}
+```
+
+次に `payroll.cbl` を変え（`MOVE 100` を `MOVE 200` に）、上層を書いて適用する：
+
+```sh
+sed -i 's/MOVE 100 TO/MOVE 200 TO/' demo/src/payroll.cbl
+cobaltite analyze --project demo --base out/base/manifest.json -o out/upper --jobs 4
+cat out/upper/changes.json
+cat out/upper/delete.jsonl
+cat out/upper/apply.sql   # ArcadeDB のスクリプト。ここでは HTTP API で 1 文ずつ
+while IFS= read -r line; do
+  case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
+  arcadedb-sql demo "${line%;}" >/dev/null
+done < out/upper/apply.sql
+arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL//#1'"
+```
+
+上層は変更された単位を 1 つだけ挙げ、その単位だけを削除する（`TAX` への PASSES と CALLS の辺も同じ単位で書き直す）：
+
+```json
+{
+  "added": [],
+  "changed": [{"programs": ["program:PAYROLL"], "unit": "src/payroll.cbl"}],
+  "removed": []
+}
+```
+
+```
+{"type":"delete","unit":"src/payroll.cbl"}
+```
+
+`apply.sql`（29 文）を実行した後、問い合わせは新しいテキストを返す：
+
+```
+{"user":"root","result":[{"id":"statement:PAYROLL//#1","text":"MOVE 200 TO WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
+```
 
 ## テスト
 
