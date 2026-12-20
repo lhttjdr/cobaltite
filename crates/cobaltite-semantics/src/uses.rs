@@ -73,7 +73,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
             }
         }
         for (node, text) in unknown {
-            p.issue(Certainty::Remark(crate::remarks::UNKNOWN_PROGRAM), &node, text);
+            p.issue(Certainty::Remark, crate::remarks::UNKNOWN_PROGRAM, &node, text);
         }
         let headers = calls::headers(p);
         let judge = Judge::new(p, id, all_complete, options);
@@ -89,7 +89,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         p.entries = entries;
         p.pending = pending;
         for (node, rule, text) in remarks {
-            p.issue(Certainty::Remark(rule), &node, text);
+            p.issue(Certainty::Remark, rule, &node, text);
         }
     }
 }

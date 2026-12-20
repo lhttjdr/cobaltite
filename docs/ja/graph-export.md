@@ -221,9 +221,11 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 プログラム間の辺は複数のプログラムに依存するので、どちらのプログラムの単位にも入れず、links 単位に入れる。この単位は毎回、各プログラムのインタフェース要約から作り直す（[単位](#単位キーマニフェスト)を参照）。
 
 - **CALL：**
-  - `CALLS` は CALL 文から呼ばれるプログラムへ向かう。
-  - `PASSES` は各実引数から、呼ばれるプログラムまたは ENTRY の USING の同じ位置の仮引数へ向かう。
-  - BY REFERENCE の実引数は双方向に渡る。
+  - `CALLS` は CALL 文から呼ばれるプログラムへ向かう。`static`（字面の呼び先なら true）と `via`（`call`、`link`、`xctl`、`start`）を持つ。
+  - `PASSES` は各実引数から、呼ばれるプログラムまたは ENTRY の USING の同じ位置の仮引数へ向かう。`order`（1 から）、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID）を持つ。
+  - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
+  - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。
+  - どの単位にもない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
 - **ファイル：**
   - 各 `FileDescription` は外部名で `File` に `ASSIGNED_TO` する。
   - 同じ名前を ASSIGN する 2 つのプログラムは、その `File` 頂点を共有する。
@@ -250,6 +252,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - `alter`：飛び先のわからない ALTER
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
   作られるはずだった辺は出力しない。
+- どの単位にもない呼び先のプログラムは `found: false` の `Program` である。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。
 

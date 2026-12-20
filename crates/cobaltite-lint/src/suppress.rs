@@ -3,7 +3,6 @@
 //! ordinary comments, which every compiler ignores.
 
 use std::cell::Cell;
-use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::Model;
@@ -42,13 +41,13 @@ impl Suppressions {
         let mut out = Suppressions::default();
         let lines = lines(tree);
         // The lines of each paragraph and section, in the resource where it begins.
-        let procedures: Vec<(Option<Rc<str>>, i32, i32)> = model
+        let procedures: Vec<(Option<String>, i32, i32)> = model
             .programs
             .iter()
             .flat_map(|p| &p.procedures)
             .filter_map(|p| {
                 let (start, end) = (p.node.raw_start()?, p.node.raw_end()?);
-                (start.resource() == end.resource()).then(|| (start.resource().cloned(), start.linenumber, end.linenumber))
+                (start.resource() == end.resource()).then(|| (start.resource().map(|r| r.to_string()), start.linenumber, end.linenumber))
             })
             .collect();
         for line in lines.values() {

@@ -17,7 +17,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
     {
       "severity": "error",
       "kind": "problem",
-      "id": null,
+      "id": "check.names.undefined",
       "text": "UNDEFINED-ONE is not defined",
       "position": {
         "file": "src/INNER.cpy", "line": 1, "column": 22, "end_line": 1, "end_column": 34,
@@ -51,7 +51,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 |---|---|
 | `severity` | `error`, `warning` or `info` |
 | `kind` | the word of the text output: `syntax`, `dialect`, `preprocessing`, `problem`, `uncertain`, `remark`, `lint` |
-| `id` | the ID of the message: for a remark its lint rule, for a finding of `lint` the rule (`lint.<group>.<name>`, see [lint.md](lint.md)); `null` for the other messages, which have no ID yet |
+| `id` | what the diagnostic is about, which stays the same between versions (see "IDs"): `check.*` or `run.*` from the table there, `lint.*` for a remark and for a finding of `lint` (`lint --json`, see [lint.md](lint.md)) |
 | `text` | the message, as the text output has it |
 | `position` | where it is (see below); only `file` and `copy` when it has no place in the file |
 
@@ -68,15 +68,117 @@ How the kinds map to severities:
 | `remark` | `info` | no | a remark |
 | `lint` | the severity of the rule | yes for `error` and `warning` | a finding of a rule of the linter (`lint --json`, see [lint.md](lint.md)) |
 
-IDs, related places and fixes are reserved:
+Related places and fixes are reserved, for the linter:
 
-- An ID is lowercase, with dots between namespaces: `<tool>.<group>.<name>`. Check's own messages
-  will be `check.<group>.<name>`, and those of the linter `lint.<group>.<name>`. An ID is kept once
-  given, and one which goes away is not used again.
 - `related`, when there is one: `[{"position": P, "text": "..."}]`.
 - `fixes`, when there is one: `[{"text": "...", "edits": [{"position": P, "replacement": "..."}]}]`.
   An edit replaces the characters from `line`/`column` to `end_line`/`end_column`, both included.
   An empty replacement deletes them. An insertion has `end_column` = `column` - 1 on the same line.
+
+## IDs
+
+Every diagnostic has an ID, which stays the same between versions. Tools match diagnostics by it,
+not by the text.
+
+- An ID is `<tool>.<group>.<name>`, lowercase. `check.*` are those of reading and checking the
+  sources, which run and test give as well; `run.*` are those of run and test only. The linter has
+  `lint.*`.
+- An ID is kept once given; one which goes away is not used again.
+- Several places in the checks can give the same ID, when they find the same kind of problem.
+- `cobaltite_semantics::ids` has the table, and the tests keep it, the code and this table equal.
+- The remarks of `check` are findings of the linter: their IDs are the `lint.*` rules of [lint.md](lint.md), not of the table here.
+
+| ID | What it is about |
+|---|---|
+| `check.syntax.error` | an error of the parser |
+| `check.syntax.warning` | a warning of the parser |
+| `check.syntax.unparsable` | the file could not be parsed |
+| `check.syntax.skipped` | a clause which the grammar does not know, and skips |
+| `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook |
+| `check.dialect.strict` | syntax which the dialect does not have (--strict) |
+| `check.names.undefined` | a name which is not defined |
+| `check.names.no-procedure` | a section or paragraph which is not there |
+| `check.names.ambiguous` | a name with several definitions |
+| `check.names.all-of-item` | ALL with a data item, not a symbolic character |
+| `check.names.type-as-item` | a type where a data item is wanted |
+| `check.qualification.method` | `::` of NetCOBOL, which is an in-line method invocation |
+| `check.qualification.level` | qualification with `::` which the level of Micro Focus does not have |
+| `check.qualification.flag` | qualification with `::` which FLAG and FLAGAS refuse |
+| `check.qualification.subscripts` | more subscripts in a qualification than tables |
+| `check.literals.octal` | an octal literal of HP COBOL |
+| `check.dereference.level` | pointer dereferencing which the level of Micro Focus does not have |
+| `check.dereference.flag` | pointer dereferencing which FLAG and FLAGAS refuse |
+| `check.dereference.not-pointer` | an item which is no pointer where its address is read |
+| `check.dereference.no-typedef` | AS with a TYPEDEF which is not in the program |
+| `check.dereference.pointer-typedef` | a pointer which is TO a TYPEDEF which is not there |
+| `check.dereference.outer-typedef` | the TYPEDEF of a pointer is of the program which contains this one, which is not supported |
+| `check.dereference.untyped` | a pointer which has to be typed |
+| `check.dereference.not-in-record` | a name which is not in the TYPEDEF at the address |
+| `check.dereference.untyped-data` | DATA at the address in an untyped pointer, which is not supported |
+| `check.dereference.types` | a pointer to one type assigned to a pointer to another |
+| `check.dereference.subscripts` | subscripts on the pointer before `::` |
+| `check.data.no-level-01` | an item of a level below 01 without an item of level 01 |
+| `check.data.no-cd` | a record of the communication section without a CD |
+| `check.data.cd-names` | more names in a CD than it has fields |
+| `check.data.no-condition-item` | a level 88 without an item |
+| `check.data.redefines` | REDEFINES of what is not an earlier item at the same level |
+| `check.data.renames-record` | RENAMES of a whole record |
+| `check.data.renames` | RENAMES of what is not in the record |
+| `check.data.varying` | VARYING of Pro*COBOL with a picture which is not alphanumeric |
+| `check.data.xd` | a clause which an item of an XD cannot have |
+| `check.data.picture` | a picture string which is wrong or not understood |
+| `check.data.currency-sign` | a CURRENCY SIGN which cannot be one |
+| `check.data.currency-symbol` | a currency symbol which cannot be one |
+| `check.data.currency-case` | two currency symbols which differ only in case |
+| `check.types.typedef-level` | TYPEDEF of an item which is not of level 01 |
+| `check.types.typedef-filler` | TYPEDEF without a name |
+| `check.types.beside-typedef` | a clause which cannot be beside TYPEDEF |
+| `check.types.value-in-type` | VALUE of an item in a type |
+| `check.types.usage-above` | a type below an item with a USAGE clause |
+| `check.types.several` | several types of the same name |
+| `check.types.type-clause` | TYPE of Micro Focus, which is for .NET or JVM |
+| `check.types.refused` | what an item which gets all from its type cannot have |
+| `check.types.group-local` | a group TYPEDEF as the type of a local item |
+| `check.layout.occurrences` | the number of occurrences is not known |
+| `check.layout.length` | the length of an item is not known |
+| `check.layout.alignment` | SYNCHRONIZED, whose alignment depends on compiler settings |
+| `check.layout.bits` | occurrences which do not start at a byte |
+| `check.value.not-a-number` | a VALUE which is not a number, of a numeric item |
+| `check.value.unsigned` | a negative VALUE of an item which is not signed |
+| `check.value.edited` | a number as VALUE of a numeric-edited item |
+| `check.value.alphabetic` | ZERO as VALUE of an alphabetic item |
+| `check.moves.kinds` | a move between kinds of items which cannot be moved |
+| `check.moves.literal` | a literal which cannot be moved to the item |
+| `check.moves.decimals` | a number with decimals moved where decimals are not taken |
+| `check.arithmetic.not-numeric` | what is not a number in arithmetic |
+| `check.arithmetic.not-integer` | what is not an integer where one is needed |
+| `check.compare.kinds` | a comparison of kinds of items which cannot be compared |
+| `check.string.operand` | an item which cannot be used in STRING |
+| `check.inspect.lengths` | operands of INSPECT which have to be of the same length |
+| `check.subscripts.not-table` | subscripts of an item which is not in a table |
+| `check.subscripts.count` | not as many subscripts as tables |
+| `check.subscripts.range` | a subscript beyond the occurrences |
+| `check.reference.zero` | reference modification with the length 0 |
+| `check.reference.range` | reference modification beyond the item |
+| `check.sections.default-by-value` | a parameter with a default value which is not BY VALUE |
+| `check.sections.default-order` | a parameter without a default value after one with one |
+| `check.sections.perform-paragraph` | PERFORM of a paragraph in a parameterized section |
+| `check.sections.typedef` | an argument of another TYPEDEF than the parameter BY REFERENCE |
+| `check.sections.definition` | an argument of another definition than the parameter BY REFERENCE |
+| `check.sections.arguments` | more arguments than parameters |
+| `check.sections.missing` | a parameter without a default value and without an argument |
+| `check.sections.by-content` | BY CONTENT for a parameter which is not BY REFERENCE |
+| `check.calls.missing` | a parameter which is used, but not given or OMITTED |
+| `check.calls.passing` | BY VALUE where BY REFERENCE is expected, or the other way |
+| `check.calls.size` | an argument which is shorter than the parameter |
+| `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
+| `check.calls.literal` | a numeric literal as an argument which the compiler does not pass so |
+| `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
+| `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
+| `run.program.not-executable` | what the sources have which cannot be executed |
+| `run.program.inherited-data` | data of a class which cannot be inherited |
+| `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
+| `run.input.unused` | what the description of the input has, and the program did not need |
 
 ## Positions
 
@@ -129,8 +231,9 @@ These are the same with and without `--json`. `--json` with another command than
   "return_code": null,
   "failure": {
     "text": "there is no program \"NOT-THERE\"",
-    "position": { "file": "FAILING.cpy", "line": 1, "column": 12 }
+    "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
+  "sql": null,
   "output": "BEFORE\n",
   "errors": "",
   "exit": 3
@@ -154,13 +257,46 @@ These are the same with and without `--json`. `--json` with another command than
 
 - `return_code`: the return code (RETURN-CODE) when the run unit ended, else `null`.
 - `failure`: `{"text", "position"}` for `error`, `input` and `output`, else `null`. The
-  position of a run-time error has no `copy`, as the executed program does not keep the COPY
-  statements yet. The position of the others is `null`.
+  position of a run-time error is that of the statement, with `copy` as in check, and without
+  `end_line` and `end_column`. The position of the others is `null`.
+- `sql`: what the EXEC SQL statements which were executed ended with, see below; `null` if no EXEC
+  SQL statement was executed.
 - `output`: what the program displayed on standard output. `errors`: what it displayed upon
   SYSERR (standard error). When the bytes are not UTF-8, the field is `null`, and
   `output_hex` or `errors_hex` has the bytes in hex.
 - With `--json`, ACCEPT still reads standard input, and the console is not used, even when standard
   input and output are a terminal.
+
+### What the EXEC SQL statements ended with
+
+For finding out what went wrong with a database: how each statement ended, as the program got it
+in the SQLCA, after the error map of OpenESQL (ERRORMAP), if there is one.
+
+```json
+"sql": {
+  "executed": 4,
+  "codes": [
+    { "sqlcode": -404, "sqlstate": "22001", "count": 1 },
+    { "sqlcode": 0, "sqlstate": null, "count": 2 },
+    { "sqlcode": 100, "sqlstate": "02000", "count": 1 }
+  ],
+  "last_error": {
+    "sqlcode": -404, "sqlstate": "22001", "message": "KFPA", "statement": "DELETE FROM T",
+    "position": { "file": "m.cob", "line": 6, "column": 5, "copy": [] }
+  }
+}
+```
+
+- `executed`: how many EXEC SQL statements were executed, those which ended with an error too.
+- `codes`: how many ended with each SQLCODE and SQLSTATE, ordered by SQLCODE, then SQLSTATE.
+  - `sqlstate` is `null` when neither the description of the input nor the database gave one.
+  - Both are `null` for a statement which got no outcome: the description of the input did not
+    have what it needs, or only part of the text of the statement was known. The run then ends with
+    `error`, as `failure` tells.
+- `last_error`: the last statement which ended with SQLCODE below 0, else `null`.
+  - `message`: SQLERRMC, `null` if none was given.
+  - `statement`: its text, as it is in the program.
+  - `position`: where it is, as for a run-time error, with `copy`.
 
 The exit code of run is the return code, so 1, 2 and 3 can also be return codes. `end` tells
 which it is. Without `--json`, the exit codes are the same: 2 for the command line or a
@@ -184,7 +320,7 @@ The reports are still written as the options of the runner say.
     { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
       "error": null, "millis": 1, "output": "", "errors": "" },
     { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
-      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
       "millis": 1, "output": "", "errors": "before\n" }
   ],
   "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },

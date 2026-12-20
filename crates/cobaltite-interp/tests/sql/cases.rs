@@ -641,14 +641,14 @@ fn tables_and_scalars_in_values_of_pro_cobol() {
         let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&text);
         let options = cobaltite_semantics::Options { pro_cobol: true, ..Default::default() };
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-        let found: Vec<_> = model.programs[0].issues.iter().filter(|i| i.text.contains("7-10")).map(|i| (i.certainty, i.text.clone())).collect();
+        let found: Vec<_> = model.programs[0].issues.iter().filter(|i| i.text.contains("7-10")).map(|i| (i.certainty, i.text.clone(), i.id)).collect();
         found
     };
     let warning = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
-    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark(cobaltite_semantics::remarks::VALUES_FIRST_ELEMENT), warning.to_string())]);
+    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark, warning.to_string(), "lint.sql.values-first-element")]);
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAMES, :NUMS:NUM-INDS)"), []);
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAME, :N)"), []);
-    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark(cobaltite_semantics::remarks::VALUES_FIRST_ELEMENT), warning.to_string())]);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string(), "lint.sql.values-first-element")]);
 }
 
 /// `q'...'` and `nq'...'` in EXEC SQL are refused for Pro*COBOL, whatever its release: no guide of

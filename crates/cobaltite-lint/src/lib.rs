@@ -14,7 +14,7 @@ use cobaltite_semantics::{remarks, Model};
 mod rules;
 mod suppress;
 
-pub use rules::{ALTER, GO_TO, NO_WHERE, SELECT_STAR};
+pub use rules::{ALTER, FALL_THROUGH, GO_TO, IMPLICIT_END, NO_WHERE, SELECT_STAR, UNREFERENCED};
 pub use suppress::Suppressions;
 
 /// How much a finding of a rule matters.
@@ -97,6 +97,9 @@ pub const RULES: &[Rule] = &[
     Rule { id: remarks::VALUES_FIRST_ELEMENT, default: Severity::Warning, what: "host tables and scalars together in VALUES, of which only the first element is used", basis: "Pro*COBOL Programmer's Guide 10.2, 7-10" },
     Rule { id: ALTER, default: Severity::Warning, what: "ALTER", basis: "obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 config/cobol85.conf and cobol2002.conf, alter-statement" },
     Rule { id: GO_TO, default: Severity::Off, what: "GO TO", basis: "style" },
+    Rule { id: FALL_THROUGH, default: Severity::Info, what: "a paragraph which a PERFORM runs and which also falls through into the next one", basis: "style; check's flow analysis finds it" },
+    Rule { id: UNREFERENCED, default: Severity::Info, what: "a data item which no statement and no other item refers to", basis: "style" },
+    Rule { id: IMPLICIT_END, default: Severity::Info, what: "IF, EVALUATE, READ and the other statements with a scope terminator, ended without it", basis: "style; the explicit scope terminators are those of ISO 1989:1985" },
     Rule { id: SELECT_STAR, default: Severity::Warning, what: "SELECT * into host variables, by INTO or by a cursor", basis: "style: the host variables no longer match when the columns change" },
     Rule { id: NO_WHERE, default: Severity::Warning, what: "UPDATE or DELETE of embedded SQL without WHERE", basis: "style: it changes every row" },
     Rule { id: UNUSED_ALLOW, default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md" },
@@ -134,7 +137,7 @@ impl Settings {
 /// A COPY statement which the text of a finding came through: where it is.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Copy {
-    pub resource: Option<Rc<str>>,
+    pub resource: Option<String>,
     pub line: i32,
     pub column: i32,
 }
@@ -144,7 +147,7 @@ pub struct Copy {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Place {
     /// The resource of the position: the copybook, or the file itself.
-    pub resource: Option<Rc<str>>,
+    pub resource: Option<String>,
     pub line: i32,
     pub column: i32,
     /// The last character, included: line and column, when it is in the same resource.
@@ -155,7 +158,7 @@ pub struct Place {
 
 impl Place {
     pub fn of(p: &Position) -> Place {
-        Place { resource: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, end: None, copy: Vec::new() }
+        Place { resource: p.resource().map(|r| r.to_string()), line: p.linenumber, column: p.position_in_line, end: None, copy: Vec::new() }
     }
 
     /// Where a token is: from its first to its last character, with the COPY statements before it.
@@ -165,11 +168,11 @@ impl Place {
         let mut copy = Vec::new();
         let mut at = t.replaced();
         while let Some(r) = at {
-            copy.push(Copy { resource: r.start.resource().cloned(), line: r.start.linenumber, column: r.start.position_in_line });
+            copy.push(Copy { resource: r.start.resource().map(|r| r.to_string()), line: r.start.linenumber, column: r.start.position_in_line });
             at = r.context.as_ref();
         }
         copy.reverse();
-        Place { resource: start.resource().cloned(), line: start.linenumber, column: start.position_in_line, end: last, copy }
+        Place { resource: start.resource().map(|r| r.to_string()), line: start.linenumber, column: start.position_in_line, end: last, copy }
     }
 
     /// Where a node is: from its first token to the last, as `check --json` gives it.
@@ -197,8 +200,8 @@ pub struct Finding {
 /// The remarks of the programs of a file, as findings of their rules, with the severities of the
 /// settings, less those which are off or which a comment turns off.
 pub fn remarks(model: &Model, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
-    let issues = model.programs.iter().flat_map(|p| &p.issues);
-    let found = issues.filter_map(|i| Some((i.certainty.rule()?, i.text.clone(), Place::of_node(&i.node))));
+    let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.certainty.is_remark());
+    let found = issues.map(|i| (i.id, i.text.clone(), Place::of_node(&i.node)));
     found.filter_map(|(rule, text, place)| finding(rule, text, place, settings, suppressions)).collect()
 }
 
@@ -206,6 +209,13 @@ pub fn remarks(model: &Model, settings: &Settings, suppressions: &mut Suppressio
 /// severities of the settings, less those which are off or which a comment turns off.
 pub fn syntax(tree: &Rc<Tree>, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
     let found = rules::find(tree).into_iter();
+    found.filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect()
+}
+
+/// What the rules which look at the model find in it (docs/lint.md, First rules), with the
+/// severities of the settings, less those which are off or which a comment turns off.
+pub fn model_rules(model: &Model, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
+    let found = rules::model_rules(model).into_iter();
     found.filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect()
 }
 
@@ -229,11 +239,11 @@ struct Line {
 /// The lines of a tree, by their resource and number. A comment can be several tokens, and the `*`
 /// which begins a comment, as `*>` or in the indicator area, is not always one of them: it is no code
 /// when a comment comes right after it.
-fn lines(tree: &Tree) -> BTreeMap<(Option<Rc<str>>, i32), Line> {
-    let mut lines: BTreeMap<(Option<Rc<str>>, i32), Line> = BTreeMap::new();
+fn lines(tree: &Tree) -> BTreeMap<(Option<String>, i32), Line> {
+    let mut lines: BTreeMap<(Option<String>, i32), Line> = BTreeMap::new();
     let tokens = tree.tokens();
     for (i, t) in tokens.iter().enumerate() {
-        let line = lines.entry((t.start().resource().cloned(), t.start().linenumber)).or_default();
+        let line = lines.entry((t.start().resource().map(|r| r.to_string()), t.start().linenumber)).or_default();
         if t.has_tag(Tag::COMMENT) {
             line.comment_at.get_or_insert_with(|| t.clone());
             line.comment.push_str(t.text());

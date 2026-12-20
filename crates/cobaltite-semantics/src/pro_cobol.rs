@@ -239,7 +239,7 @@ pub(crate) fn warn_of_mixed_values(model: &mut Model) {
         }
         for (values, _, _) in found.into_iter().filter(|(_, table, scalar)| *table && *scalar) {
             let text = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
-            model.programs[id].issue(crate::Certainty::Remark(crate::remarks::VALUES_FIRST_ELEMENT), &values, text.into());
+            model.programs[id].issue(crate::Certainty::Remark, crate::remarks::VALUES_FIRST_ELEMENT, &values, text.into());
         }
     }
 }

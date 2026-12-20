@@ -49,12 +49,13 @@ pub fn file(source: &Path, tree: &Rc<Tree>, model: &Model, settings: Settings, p
     let mut suppressions = Suppressions::of(tree, model);
     let (mut lines, mut diagnostics, mut failing) = (Vec::new(), Vec::new(), 0);
     for i in model.programs.iter().flat_map(|p| &p.issues).filter(|i| !i.certainty.is_remark()) {
-        lines.push(crate::semantic::issue_line(&crate::semantic::place(source, &i.node), i.certainty, &i.text));
+        lines.push(crate::semantic::issue_line(&crate::semantic::place(source, &i.node), i.certainty, i.id, &i.text));
         failing += usize::from(i.certainty == Certainty::Sure);
-        diagnostics.push(crate::semantic::json_finding(i.certainty, &i.text, paths.node(source, &i.node)));
+        diagnostics.push(crate::semantic::json_finding(i.certainty, i.id, &i.text, paths.node(source, &i.node)));
     }
     let mut found = cobaltite_lint::remarks(model, &settings, &mut suppressions);
     found.extend(cobaltite_lint::syntax(tree, &settings, &mut suppressions));
+    found.extend(cobaltite_lint::model_rules(model, &settings, &mut suppressions));
     for f in found {
         failing += usize::from(f.severity.fails());
         lines.push(line(source, &f));
@@ -73,15 +74,15 @@ pub fn between(sources: &[&Path], files: &mut [File], paths: &crate::json::Paths
     for (index, found) in link(&units).into_iter().enumerate() {
         for f in found {
             let ((printed, place), text) = (f.place, f.text);
-            match f.certainty.rule() {
-                None => {
+            match f.certainty {
+                Certainty::Sure | Certainty::Unsure => {
                     failing += usize::from(f.certainty == Certainty::Sure);
-                    diagnostics.push(crate::semantic::json_finding(f.certainty, &text, paths.place(sources[index], place.as_ref())));
-                    lines.push(crate::semantic::issue_line(&printed, f.certainty, &text));
+                    diagnostics.push(crate::semantic::json_finding(f.certainty, f.id, &text, paths.place(sources[index], place.as_ref())));
+                    lines.push(crate::semantic::issue_line(&printed, f.certainty, f.id, &text));
                 }
-                Some(rule) => {
+                Certainty::Remark => {
                     let File { settings, suppressions, .. } = &mut files[index];
-                    if let Some(f) = cobaltite_lint::finding(rule, text, place, settings, suppressions) {
+                    if let Some(f) = cobaltite_lint::finding(f.id, text, place, settings, suppressions) {
                         failing += usize::from(f.severity.fails());
                         diagnostics.push(paths.lint_finding(sources[index], &f));
                         lines.push(line(sources[index], &f));

@@ -24,6 +24,7 @@ fn lint_in(source: &str, format: SourceFormat, set: &[(&str, &str)]) -> Vec<(i32
     let mut suppressions = Suppressions::of(&tree, &model);
     let mut found = remarks(&model, &settings, &mut suppressions);
     found.extend(syntax(&tree, &settings, &mut suppressions));
+    found.extend(model_rules(&model, &settings, &mut suppressions));
     found.extend(suppressions.findings(&settings));
     found.iter().map(|f| (f.place.as_ref().map_or(0, |p| p.line), f.rule, f.severity)).collect()
 }
@@ -178,4 +179,50 @@ fn sql_rules() {
     // Off, and turned off by a comment.
     let without = source.replace("SET X = 1 END-EXEC.", "SET X = 1 END-EXEC. *> cobaltite-lint: allow lint.sql.no-where");
     assert_eq!(ours(lint_with(&without, &[(SELECT_STAR, "off")])), [(13, NO_WHERE, w), (15, NO_WHERE, w), (16, UNUSED_ALLOW, w)]);
+}
+
+/// `lint.scope.implicit-end`: a statement which ANSI X3.23-1985 gives a scope terminator, without it.
+/// A PERFORM of a procedure has none; SQL DELETE is not COBOL DELETE.
+#[test]
+fn implicit_end() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC X.\n01 F.\n   05 R PIC X.\nPROCEDURE DIVISION.\n    PERFORM P1.\n    IF A = 1\n        DISPLAY 'A'\n    END-IF.\n    IF A = 1\n        DISPLAY 'B'.\n    EVALUATE A\n        WHEN 1 DISPLAY 'C'\n    END-EVALUATE.\n    EVALUATE A\n        WHEN 1 DISPLAY 'D'.\n    ADD 1 TO A END-ADD.\n    ADD 1 TO A.\n    PERFORM VARYING A FROM 1 BY 1 UNTIL A > 3\n        DISPLAY A\n    END-PERFORM.\n    PERFORM VARYING A FROM 1 BY 1 UNTIL A > 3\n        DISPLAY A.\n    CALL 'SUB' END-CALL.\n    CALL 'SUB'.\n    READ F END-READ.\n    READ F.\n    STRING 'A' INTO B END-STRING.\n    STRING 'A' INTO B.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    IF A = 1\n        IF A = 2\n            DISPLAY 'Z'\n    END-IF.\n    STOP RUN.\nP1.\n    EXIT.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == IMPLICIT_END).collect::<Vec<_>>();
+    let found = ours(lint(source));
+    let lines: Vec<i32> = found.iter().map(|f| f.0).collect();
+    assert!(found.iter().all(|f| f.2 == Severity::Info), "{found:?}");
+    for line in [14, 19, 22, 26, 29, 31, 33, 35] {
+        assert!(lines.contains(&line), "line {line} not in {lines:?}");
+    }
+    assert!(!lines.contains(&18) && !lines.contains(&16) && !lines.contains(&21) && !lines.contains(&23) && !lines.contains(&10) && !lines.contains(&36), "{lines:?}");
+    assert_eq!(ours(lint_with(source, &[(IMPLICIT_END, "off")])), []);
+    // A comment on the statement turns it off.
+    let quiet = source.replace("    CALL 'SUB'.\n", "    CALL 'SUB'. *> cobaltite-lint: allow lint.scope.implicit-end\n");
+    assert!(!ours(lint(&quiet)).iter().any(|f| f.0 == 28), "{:?}", ours(lint(&quiet)));
+}
+
+/// `lint.flow.fall-through`: a paragraph which a PERFORM which can run performs, and from whose end
+/// control can go on to the next one. A PERFORM of one paragraph alone returns at its end; a range
+/// PERFORM P1 THRU P2 falls through P1 into P2.
+#[test]
+fn fall_through() {
+    let ours = |source: &str| lint(source).into_iter().filter(|f| f.1 == FALL_THROUGH).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    let range = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1 THRU P2.\n    STOP RUN.\nP1.\n    DISPLAY 'P1'.\nP2.\n    DISPLAY 'P2'.\n    EXIT.\n";
+    assert_eq!(ours(range), [(7, Severity::Info)]);
+    let alone = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P2.\n    STOP RUN.\nP1.\n    DISPLAY 'P1'.\nP2.\n    DISPLAY 'P2'.\n    EXIT.\n";
+    assert_eq!(ours(alone), []);
+    // Main line after PERFORM P1 falls into P1, which is also performed: its end goes on to P2.
+    let mainline = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1.\nP1.\n    DISPLAY 'P1'.\nP2.\n    DISPLAY 'P2'.\n    EXIT.\n";
+    assert_eq!(ours(mainline), [(6, Severity::Info)]);
+    assert_eq!(lint_with(range, &[(FALL_THROUGH, "off")]).into_iter().filter(|f| f.1 == FALL_THROUGH).count(), 0);
+}
+
+/// `lint.data.unreferenced`: a data item which no statement and no other item refers to. What shares
+/// storage (REDEFINES) with a used item is used; an unused group is reported, not each item in it;
+/// an item referred to only by OCCURS DEPENDING ON is referred to. FILLER is not.
+#[test]
+fn unreferenced() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 USED-GROUP.\n   05 ITEM-A PIC X.\n   05 ITEM-B PIC X.\n01 NEVER-USED PIC X(4).\n01 REDEF-ROOT.\n   05 ORIGINAL PIC X(4).\n   05 VIEW REDEFINES ORIGINAL PIC 9(4).\n01 COND-ROOT PIC 9.\n   88 COND-VAL VALUE 1.\n01 UNUSED-COND-ROOT PIC 9.\n   88 COND-UNUSED VALUE 2.\n01 TABLE-ARG.\n   05 T-ITEM PIC X(2) OCCURS 3.\n01 FILLER-GROUP.\n   05 FILLER PIC X.\n01 N PIC 9(2).\n01 ARR PIC X OCCURS 1 TO 5 DEPENDING ON N.\nLINKAGE SECTION.\n01 PARM PIC X.\nPROCEDURE DIVISION USING PARM.\n    MOVE 'X' TO ITEM-A.\n    MOVE 1234 TO VIEW.\n    IF COND-VAL DISPLAY 'YES' END-IF.\n    DISPLAY PARM.\n    STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == UNREFERENCED).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    assert_eq!(ours(lint(source)), [(7, Severity::Info), (8, Severity::Info), (14, Severity::Info), (16, Severity::Info), (18, Severity::Info), (21, Severity::Info)]);
+    assert_eq!(ours(lint_with(source, &[(UNREFERENCED, "error")])).iter().all(|f| f.1 == Severity::Error), true);
 }

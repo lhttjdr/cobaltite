@@ -131,3 +131,32 @@ fn sql_rules_of_pro_cobol() {
     }
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// With `--jobs 2` the text and the JSON document are the same as with one thread, and `--json`
+/// has the findings of the rules which look at the model and the tree.
+#[test]
+fn jobs_do_not_change_the_output() {
+    let folder = folder("jobs");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n01 B PIC X.\nPROCEDURE DIVISION.\n    MOVE 'X' TO B.\n    IF B = 'X'\n        DISPLAY 'Y'.\n    STOP RUN.\n";
+    std::fs::write(folder.join("a.cob"), source).unwrap();
+    std::fs::write(folder.join("b.cob"), source).unwrap();
+    let run_jobs = |jobs: &str| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--format", "FREE", "-j", jobs, "a.cob", "b.cob"]).output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+    };
+    let (one, errors, code) = run_jobs("1");
+    assert_eq!((errors.as_str(), code), ("", Some(0)), "{one}");
+    assert_eq!((one.matches(": info: IF is not ended by END-IF [lint.scope.implicit-end]").count(), one.matches(": info: data item A is never referenced [lint.data.unreferenced]").count()), (2, 2), "{one}");
+    assert_eq!(run_jobs("2"), (one, String::new(), Some(0)));
+    let json = |jobs: &str| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--json", "--format", "FREE", "-j", jobs, "a.cob", "b.cob"]).output().unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        (serde_json::from_str::<serde_json::Value>(&text).unwrap(), out.status.code())
+    };
+    let (first, code) = json("1");
+    assert_eq!(code, Some(0), "{first}");
+    assert_eq!(json("2"), (first.clone(), Some(0)));
+    let ids: Vec<&str> = first["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["id"].as_str()).collect();
+    assert_eq!(ids, ["lint.scope.implicit-end", "lint.data.unreferenced", "lint.scope.implicit-end", "lint.data.unreferenced"]);
+    std::fs::remove_dir_all(&folder).unwrap();
+}

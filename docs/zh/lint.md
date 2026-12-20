@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则中已有 4 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -65,7 +65,7 @@
 
 ### 第一批规则
 
-按此顺序实现，测试加入后即算完成：目前已有 `lint.flow.alter`、`lint.flow.go-to`、`lint.sql.no-where` 和 `lint.sql.select-star`。
+按此顺序实现，测试加入后即算完成：7 条都已完成。
 
 | ID | 默认 | 内容 | 依据 |
 |---|---|---|---|
@@ -160,6 +160,6 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 1. 本设计（en/zh/ja）。
 2. 已完成：crate、文本输出的 `cobaltite lint`、`--rule` 和 `--list-rules`、抑制注释，以及 `check` 的 remark 的 ID。
 3. 已完成：`cobaltite.toml` 的 `[lint]`（`[[override]]` 中也可以），以及 `check` 和 `lint` 的 `--project`，按项目对每个文件的设置读取。
-4. 第一批规则，每次提交几条，各带测试。已完成：`lint.flow.alter`、`lint.flow.go-to`、`lint.sql.no-where`、`lint.sql.select-star`。
+4. 已完成：第一批规则，各带测试。
 5. 已完成：`lint` 的 JSON 输出，用 `check --json` 的文档，`"command": "lint"`（docs/json.md）。
 6. 以后的规则。

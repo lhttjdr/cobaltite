@@ -31,6 +31,7 @@ pub mod flow;
 mod functions;
 pub mod inherited;
 pub mod hirdb;
+pub mod ids;
 mod layout;
 mod never;
 mod options;
@@ -468,22 +469,14 @@ pub enum Certainty {
     /// It may be us: something was missing, or is not supported.
     Unsure,
     /// The program can be compiled, but has something which does not do
-    /// anything, or may not do what it seems to: a lint, with the ID of its
-    /// rule, one of [`remarks::ALL`] (docs/lint.md).
-    Remark(&'static str),
+    /// anything, or may not do what it seems to: a lint, whose ID in [`Issue::id`]
+    /// is one of [`remarks::ALL`] (docs/lint.md).
+    Remark,
 }
 
 impl Certainty {
     pub fn is_remark(self) -> bool {
-        matches!(self, Certainty::Remark(_))
-    }
-
-    /// The ID of the rule of a remark.
-    pub fn rule(self) -> Option<&'static str> {
-        match self {
-            Certainty::Remark(rule) => Some(rule),
-            _ => None,
-        }
+        matches!(self, Certainty::Remark)
     }
 }
 
@@ -545,6 +538,8 @@ pub mod remarks {
 
 #[derive(Debug)]
 pub struct Issue {
+    /// See [`ids`]; for a remark, one of [`remarks::ALL`].
+    pub id: &'static str,
     pub certainty: Certainty,
     pub text: String,
     pub node: Rc<Tree>,
@@ -729,8 +724,8 @@ impl Program {
         }
     }
 
-    pub(crate) fn issue(&mut self, certainty: Certainty, node: &Rc<Tree>, text: String) {
-        self.issues.push(Issue { certainty, text, node: node.clone() });
+    pub(crate) fn issue(&mut self, certainty: Certainty, id: &'static str, node: &Rc<Tree>, text: String) {
+        self.issues.push(Issue { id, certainty, text, node: node.clone() });
     }
 }
 
@@ -753,7 +748,7 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
         let mut up = Some(s.at.clone());
         while let Some(node) = up {
             if let Some(p) = model.programs.iter_mut().find(|p| Rc::ptr_eq(&p.node, &node)) {
-                p.issue(Certainty::Sure, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
+                p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
                 break;
             }
             up = node.parent();
@@ -798,7 +793,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for p in &mut model.programs {
         calls::check_literals(p, &p.settings.clone().rules);
         for (node, why) in p.refused.clone() {
-            p.issue(Certainty::Unsure, &node, why);
+            p.issue(Certainty::Unsure, ids::UNSUPPORTED, &node, why);
         }
     }
     model

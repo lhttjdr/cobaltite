@@ -508,6 +508,20 @@ branch cases (`true`/`false`, `when:<n>`, `when:other`, `at-end`, `invalid-key`,
   all of the tests, golden and digests would have to be checked, and each difference
   explained.
 
+## Speed of a scan of a whole repository
+
+For the analysis of whole repositories of Micro Focus and Pro\*COBOL (compatibility.md, "A scan of a whole
+repository"). Done: the files on threads (`--jobs`), 9 min 21 s to 20 s for 1,000 programs of 3,000 lines. Open:
+
+- One set of grammars for all threads. Each thread now builds its own (0.4 s, about 80 MB; 10.7 GB with 128
+  threads). `Grammars` of cobaltite-core holds `Rc`, `Cell` and `OnceCell`, and natives as `Rc<dyn Fn>`,
+  so sharing it needs `Arc`, `OnceLock` and `Send + Sync` there.
+- With 128 threads the CPU time is 1,036 s against 554 s on one thread: find out what the threads wait for
+  (memory, allocation, or the 64 cores under 128 CPUs).
+- What a file costs, by step: parsing, preprocessing and COPY, the semantic model, the checks. perf without
+  frame pointers does not tell it.
+- The export for the indexer of the user (eb), when it is there: measure it the same way.
+
 ## Translating to Java
 
 How it works is in [java.md](java.md), and what is supported in

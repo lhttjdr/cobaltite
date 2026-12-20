@@ -14,8 +14,7 @@ use serde_json::json;
 use super::{Graph, Places};
 use crate::control::{Cfg, Node};
 
-pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg]) {
-    let data_ids: Vec<Vec<String>> = model.programs.iter().zip(ids).map(|(p, prog)| item_ids(p, prog)).collect();
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>]) {
     for (i, p) in model.programs.iter().enumerate() {
         items(g, places, p, &ids[i], &data_ids[i]);
         files(g, places, p, &ids[i], &data_ids[i]);
@@ -30,9 +29,14 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         }
     }
     for (q, list) in by_program.iter().enumerate() {
-        uses(g, places, &cfgs[q], list, &data_ids);
-        reaches(g, places, model, q, &cfgs[q], list, &data_ids);
+        uses(g, places, &cfgs[q], list, data_ids);
+        reaches(g, places, model, q, &cfgs[q], list, data_ids);
     }
+}
+
+/// The ids of the items of each program.
+pub(crate) fn item_ids_all(model: &Model, ids: &[String]) -> Vec<Vec<String>> {
+    model.programs.iter().zip(ids).map(|(p, prog)| item_ids(p, prog)).collect()
 }
 
 /// `data:PROG/REC.ITEM`; a FILLER is `FILLER~n`, the n-th FILLER of its group, from 1.
@@ -164,6 +168,33 @@ fn words(node: &Rc<Tree>) -> Vec<String> {
         .collect()
 }
 
+/// The external name that SELECT gives a file: a literal, or a data item whose value is known
+/// only when the program runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Assign {
+    Literal(String),
+    Item,
+}
+
+pub(crate) fn assign_of(select: &Rc<Tree>) -> Option<Assign> {
+    let assign = find(select, "assignClause")?;
+    if let Some(literal) = find(&assign, "literal") {
+        let raw = words(&literal).join(" ");
+        let name = raw.trim().trim_matches('"').trim_matches('\'').replace("\"\"", "\"").replace("''", "'");
+        return Some(Assign::Literal(name));
+    }
+    let w = words(&assign);
+    let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING" | "EXTERNAL" | "DYNAMIC")).count();
+    let rest = w.get(skip..).unwrap_or_default();
+    match rest.first() {
+        None => None,
+        Some(first) if first.starts_with('"') || first.starts_with('\'') => {
+            Some(Assign::Literal(rest.join(" ").trim().trim_matches('"').trim_matches('\'').to_string()))
+        }
+        Some(_) => Some(Assign::Item),
+    }
+}
+
 fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
     let program = format!("program:{prog}");
     for file in &p.files {
@@ -185,6 +216,15 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
                 let w = words(&assign);
                 let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING")).count();
                 props.insert("assign".into(), json!(w[skip..].join(" ")));
+            }
+            match assign_of(select) {
+                Some(Assign::Literal(name)) => {
+                    g.edge("ASSIGNED_TO", ("FileDescription", &fd), ("File", &format!("file:{name}")), places.unit());
+                }
+                Some(Assign::Item) => {
+                    props.insert("unknown".into(), json!(["assign"]));
+                }
+                None => {}
             }
         }
         g.node("FileDescription", &fd, props);
