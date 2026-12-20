@@ -15,6 +15,7 @@ mod probe;
 mod project;
 mod reading;
 mod run;
+mod schema;
 mod sql;
 mod terminal;
 mod unit_test;
@@ -321,13 +322,16 @@ Options for compile and test --compiled:
                                    by default next to cobaltite.
   --emit-llvm                      Only write the LLVM IR, to <program>.ll.
 
-Options for run and sql:
+Options for run, sql and lint:
   --input <file.toml>              A description of what the program gets: ACCEPT,
                                    files, parameters, date and time, what SQL
                                    gives, and what programs do which are not
                                    there. What it does not tell is an error when
                                    it is needed. See docs/input.md. Repeatable
                                    for sql, which needs at least one.
+                                   For lint, where [database] connect is for
+                                   lint.sql.host-length, with COBALTITE_DATABASE_USER
+                                   and COBALTITE_DATABASE_PASSWORD in the environment.
   --switches <0s and 1s>           For run, compile and java: what UPSI-0 (or
                                    SWITCH-0) and those after it are at first,
                                    such as 101. Without it they are off.
@@ -1159,7 +1163,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
     let stopped = if jobs == 1 {
-        let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone()) {
+        let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint) {
             Ok(r) => r,
             Err(reading::Failed(e, code)) => {
                 eprintln!("{e}");
@@ -1271,12 +1275,12 @@ fn semantic_on_threads(o: &Options, grammars: &Arc<Grammars>, config: &ParserCon
     cobaltite_cli::scan::on_threads(
         jobs,
         files.len(),
-        || reading::Reading::shared(o, grammars.clone(), config.clone()).map_err(|reading::Failed(e, _)| e),
+        || reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code)),
         |reading, i| semantic_of(o, paths, reading, &files[i], show),
         |_, found| {
             let found = match found {
                 Ok(found) => found,
-                Err(e) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(2)) },
+                Err((e, code)) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(code)) },
             };
             shown.show(found)
         },
@@ -1338,7 +1342,14 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             }
         }
         Show::Lint => {
-            let mut linted = lint::file(file, tree, &model, read.lint, paths);
+            let mut linted = match lint::file(file, tree, &model, read.lint, paths, reading.schema()) {
+                Ok(f) => f,
+                Err(e) => {
+                    found.errors.push_str(&format!("{e}\n"));
+                    found.stop = Some(ExitCode::from(3));
+                    return found;
+                }
+            };
             found.failed += std::mem::take(&mut linted.failing);
             found.failed += strict.len();
             found.diagnostics.extend(std::mem::take(&mut linted.diagnostics));

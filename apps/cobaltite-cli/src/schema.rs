@@ -1,0 +1,97 @@
+//! The database for the rules of the linter which need one (docs/lint.md, lint.sql.host-length):
+//! the `[database]` of the description of the input (`--input`), whose CONNECT is with the
+//! environment variables COBALTITE_DATABASE_USER and COBALTITE_DATABASE_PASSWORD.
+
+use std::collections::HashMap;
+
+use cobaltite_copybooks::Precompiler;
+use cobaltite_interp::description::sql::database::{self, Bind, BindKind, Database, Failed as DbFailed, LobKind};
+use cobaltite_interp::description::{Cell, Description, Value};
+use cobaltite_lint::{DbColumn, Schema};
+
+use crate::reading::Failed;
+use crate::Options;
+
+pub struct Oracle {
+    db: Box<dyn Database>,
+    cache: HashMap<String, Vec<DbColumn>>,
+    next: u64,
+}
+
+fn why(e: DbFailed) -> String {
+    match e {
+        DbFailed::Database { message, .. } => message,
+        DbFailed::Refused(s) => s,
+    }
+}
+
+/// Opens the database of the description of `--input`, if lint has one: `--sql oracle`, a description
+/// with `[database] connect`, and the credentials in the environment.
+pub fn open(o: &Options) -> Result<Option<Box<dyn Schema>>, Failed> {
+    if o.sql != Some(Precompiler::Oracle) || o.inputs.is_empty() {
+        return Ok(None);
+    }
+    if o.inputs.len() > 1 {
+        return Err(Failed("lint takes only one --input.".into(), 2));
+    }
+    let path = &o.inputs[0];
+    let desc = Description::read(path).map_err(|e| Failed(e.to_string(), 2))?;
+    let Some(db) = desc.database.as_ref().filter(|d| d.connect.is_some()) else { return Ok(None) };
+    let user = std::env::var("COBALTITE_DATABASE_USER").ok().filter(|s| !s.is_empty());
+    let password = std::env::var("COBALTITE_DATABASE_PASSWORD").ok().filter(|s| !s.is_empty());
+    let (user, password) = match (user, password) {
+        (Some(u), Some(p)) => (u, p),
+        _ => {
+            return Err(Failed(
+                "the description of --input has [database] connect: lint connects with the environment variables COBALTITE_DATABASE_USER and COBALTITE_DATABASE_PASSWORD, which are not both set".into(),
+                2,
+            ))
+        }
+    };
+    let mut db = database::open(db).map_err(|e| Failed(format!("{}: the database: {e}", path.display()), 3))?;
+    db.connect(&user, &password, None).map_err(|e| Failed(format!("{}: the database of [database]: {}", path.display(), why(e)), 3))?;
+    Ok(Some(Box::new(Oracle { db, cache: HashMap::new(), next: 0 })))
+}
+
+impl Schema for Oracle {
+    fn columns(&mut self, table: &str) -> Result<Vec<DbColumn>, String> {
+        let key = table.to_uppercase();
+        if let Some(cols) = self.cache.get(&key) {
+            return Ok(cols.clone());
+        }
+        let query = "SELECT COLUMN_NAME, DATA_TYPE, TO_CHAR(CHAR_LENGTH), TO_CHAR(DATA_LENGTH) FROM ALL_TAB_COLUMNS WHERE TABLE_NAME = :1 AND OWNER = USER ORDER BY COLUMN_ID";
+        let binds = [Bind { value: Some(key.clone()), kind: BindKind::Text }];
+        self.next += 1;
+        let cursor = format!("cobaltite-lint-columns-{}", self.next);
+        let locators = [false, false, false, false];
+        self.db.open(&cursor, query, &binds, false, &locators).map_err(why)?;
+        let into: [Option<(u64, LobKind)>; 4] = [None; 4];
+        let mut rows = Vec::new();
+        loop {
+            let fetched = self.db.fetch(&cursor, 1000, &into).map_err(why)?;
+            if fetched.is_empty() {
+                break;
+            }
+            rows.extend(fetched);
+        }
+        let _ = self.db.close(&cursor);
+        let text = |c: &Cell| -> String {
+            match c {
+                Cell::Value(Value::Text(t)) => t.clone(),
+                _ => String::new(),
+            }
+        };
+        let mut cols = Vec::new();
+        for row in rows {
+            if row.len() < 4 {
+                continue;
+            }
+            let (name, ty) = (text(&row[0]), text(&row[1]));
+            let chars: u64 = text(&row[2]).trim().parse().unwrap_or(0);
+            let bytes: u64 = text(&row[3]).trim().parse().unwrap_or(0);
+            cols.push(DbColumn { name: name.to_uppercase(), data_type: ty.to_uppercase(), char_length: chars, data_length: bytes });
+        }
+        self.cache.insert(key, cols.clone());
+        Ok(cols)
+    }
+}

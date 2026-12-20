@@ -45,3 +45,63 @@ fn sql_unchecked() {
 }
 
 
+
+/// The columns which the rules see as the database: a table or none, and an error if it is asked one.
+struct Fake {
+    tables: std::collections::HashMap<String, Vec<DbColumn>>,
+    asked: Vec<String>,
+    fail: Option<String>,
+}
+
+impl Fake {
+    fn new(tables: &[(&str, &[(&str, &str, u64, u64)])]) -> Fake {
+        let tables = tables
+            .iter()
+            .map(|(t, cols)| (t.to_uppercase(), cols.iter().map(|(n, ty, c, d)| DbColumn { name: n.to_string(), data_type: ty.to_string(), char_length: *c, data_length: *d }).collect()))
+            .collect();
+        Fake { tables, asked: Vec::new(), fail: None }
+    }
+}
+
+impl Schema for Fake {
+    fn columns(&mut self, table: &str) -> Result<Vec<DbColumn>, String> {
+        self.asked.push(table.to_string());
+        if let Some(e) = &self.fail {
+            return Err(e.clone());
+        }
+        Ok(self.tables.get(&table.to_uppercase()).cloned().unwrap_or_default())
+    }
+}
+
+/// `lint.sql.host-length`: a character host variable of fewer characters than the CHAR_LENGTH of a
+/// VARCHAR2 or CHAR column which it gets in SELECT ... INTO or FETCH INTO. NUMBER columns, numeric
+/// host variables and longer host variables are not reported; unqualified columns find their table.
+#[test]
+fn host_length() {
+    let mut schema = Fake::new(&[
+        ("EMP", &[("NAME", "VARCHAR2", 20, 20), ("CODE", "CHAR", 5, 5), ("AMOUNT", "NUMBER", 22, 22)]),
+        ("DEPT", &[("NOTE", "CLOB", 4000, 4000), ("TITLE", "VARCHAR2", 30, 120)]),
+    ]);
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\n01 B PIC X(5).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\n    EXEC SQL DECLARE CUR1 CURSOR FOR SELECT NAME, CODE FROM EMP END-EXEC.\n    EXEC SQL SELECT T.NAME, T.CODE, T.AMOUNT INTO :A, :B, :N FROM EMP T END-EXEC.\n    EXEC SQL FETCH CUR1 INTO :A, :B END-EXEC.\n    STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == HOST_LENGTH).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    assert_eq!(ours(lint_schema(source, &[], &[], &mut schema).unwrap()), [(10, Severity::Warning), (11, Severity::Warning)]);
+    // Unqualified columns of two tables: the table which has it. TITLE (30 characters, 120 bytes)
+    // is longer than D PIC X(10); C PIC X(30) is not shorter.
+    let joined = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C PIC X(30).\n01 D PIC X(10).\nPROCEDURE DIVISION.\n    EXEC SQL SELECT TITLE, TITLE INTO :C, :D FROM EMP, DEPT END-EXEC.\n    STOP RUN.\n";
+    assert_eq!(ours(lint_schema(joined, &[], &[], &mut schema).unwrap()), [(8, Severity::Warning)]);
+    // A numeric host variable is not compared with a character column; NUMBER is not a character column.
+    let numeric = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9(2).\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME, AMOUNT INTO :N, :N FROM EMP END-EXEC.\n    STOP RUN.\n";
+    assert_eq!(ours(lint_schema(numeric, &[], &[], &mut schema).unwrap()), []);
+    // Off: the database is not asked.
+    let mut off = Fake::new(&[]);
+    assert_eq!(ours(lint_schema(source, &[(HOST_LENGTH, "off")], &[], &mut off).unwrap()), []);
+    assert!(off.asked.is_empty(), "{:?}", off.asked);
+    // A mistake of the database is returned.
+    let mut failing = Fake::new(&[]);
+    failing.fail = Some("ORA-00942: table or view does not exist".into());
+    let e = lint_schema(source, &[], &[], &mut failing).unwrap_err();
+    assert_eq!(e, "ORA-00942: table or view does not exist");
+    // A comment on the statement turns it off.
+    let quiet = source.replace("FROM EMP T END-EXEC.", "FROM EMP T END-EXEC. *> cobaltite-lint: allow lint.sql.host-length");
+    assert_eq!(ours(lint_schema(&quiet, &[], &[], &mut schema).unwrap()), [(11, Severity::Warning)]);
+}
