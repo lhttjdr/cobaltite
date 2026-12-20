@@ -1,6 +1,6 @@
 # 構文図: Micro Focus
 
-最新版の構文図 654 個のうち 654 個を転記済みで、仕様は 818 個です（`crates/cobaltite-parser/tests/diagrams/mf/`）。版：2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0。
+最新版の構文図 654 個のうち 654 個を転記済みで、仕様は 819 個です（`crates/cobaltite-parser/tests/diagrams/mf/`）。版：2.1, 2.2, 2.2U1, 2.2U2, 2.3, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0。
 
 「厳格モード」の列：✔ テストで確認。`known:` 文法がわざと別に扱う文の数（理由はそれぞれ仕様にあります）。`before:` 図の最初の版より前のレベルがその構文をどう扱うか。✘ 未転記。– 確かめる構文がない。版は仕様ファイルごとの版です。
 
@@ -171,7 +171,7 @@ Part 2: the data division, Enterprise Developer 11.0
 | RECORD 句 `HRLHLHPDF403IMG` | HRLHLHPDF40I | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF403IMG.ebnf) 2.1-12.0 | ✔ |
 | RECORD 句 `HRLHLHPDF404IMG` | HRLHLHPDF40I | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF404IMG.ebnf) 2.1-12.0 | ✔ |
 | RECORDING MODE 句 `HRLHLHPDF405IMG` | HRLHLHPDF40J | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF405IMG.ebnf) 2.1-12.0 | ✔ |
-| RECORDING MODE 句 `HRLHLHPDF406IMG` | HRLHLHPDF40J | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF406IMG.ebnf) 2.1-11.0 | ✔ |
+| RECORDING MODE 句 `HRLHLHPDF406IMG` | HRLHLHPDF40J | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF406IMG.ebnf) 2.1-12.0 | ✔ |
 | REDEFINES 句 `HRLHLHPDF408IMG` | HRLHLHPDF40K | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF408IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ (known: 1) |
 | RENAMES 句 `HRLHLHPDF409IMG` | HRLHLHPDF40L | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF409IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
 | SIGN 句 `HRLHLHPDF410IMG` | HRLHLHPDF40M | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF410IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
@@ -857,7 +857,7 @@ The images which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (no
 | RECORD 句 `lrpdf403` | HRLHLHPDF40I | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF403IMG.ebnf) 2.1-12.0 | ✔ |
 | RECORD 句 `lrpdf404` | HRLHLHPDF40I | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF404IMG.ebnf) 2.1-12.0 | ✔ |
 | RECORDING MODE 句 `lrpdf405` | HRLHLHPDF40J | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF405IMG.ebnf) 2.1-12.0 | ✔ |
-| RECORDING MODE 句 `lrpdf406` | HRLHLHPDF40J | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF406IMG.ebnf) 2.1-11.0 | ✔ |
+| RECORDING MODE 句 `lrpdf406` | HRLHLHPDF40J | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF406IMG.ebnf) 2.1-12.0 | ✔ |
 | RECORDING MODE 句 `lrpdf407` | HRLHLHPDF40J | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF407IMG.ebnf) 2.1-12.0 | ✔ |
 | REDEFINES 句 `lrpdf408` | HRLHLHPDF40K | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF408IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ (known: 1) |
 | RENAMES 句 `lrpdf409` | HRLHLHPDF40L | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHPDF409IMG.ebnf) 2.1-3.0 5.0-12.0 | ✔ |
@@ -1119,18 +1119,18 @@ The images which only Visual COBOL and Enterprise Developer 3.0 to 10.0 have (no
 | DISPLAY (ACUCOBOL-GT ウィンドウ構文) `BKUIUIWNSY03IMG` | BKUIUIWNSYS003F003 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/BKUIUIWNSY03IMG.ebnf) 3.0-11.0 | ✔ |
 | CCSID 変換テーブルをインストールするには `about:blank` | GUID-3D49EFA4-7558-435F-AD22-0FDC49447B84 | – | – 画像が手に入らない |
 | CCSID 変換テーブルをインストールするには `javascript:var d=document.open();d.domain='` | GUID-3D49EFA4-7558-435F-AD22-0FDC49447B84 | – | – 画像が手に入らない |
-| 実行式 `GUID-507DB86F-6B40-48CF-93F9-C3DE678C880F` | GUID-7241BE36-7E23-4830-8327-4D1C837911A0 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-507DB86F-6B40-48CF-93F9-C3DE678C880F.ebnf) 9.0 | ✔ (before: flagged) |
-| 実行式 `GUID-D8820FEE-516E-44C4-B4D1-DDBD3D9E369A` | GUID-7241BE36-7E23-4830-8327-4D1C837911A0 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-D8820FEE-516E-44C4-B4D1-DDBD3D9E369A.ebnf) 9.0 | ✔ (before: flagged) |
-| CONTENT-OF `GUID-1DA1E20E-DD2B-4F2A-9E98-70F407B13D7F` | GUID-75E60AA5-0E77-41BC-BC16-553D58AFAB26 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-1DA1E20E-DD2B-4F2A-9E98-70F407B13D7F.ebnf) 9.0 | ✔ (before: flagged) |
-| PERFORM 文 (JVM COBOL) `GUID-0A827FF0-2AF0-49C4-94FF-2F4F5A6BC94B` | GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-0A827FF0-2AF0-49C4-94FF-2F4F5A6BC94B.ebnf) 9.0 | ✔ (known: 15, before: accepted) |
-| 利用者定義関数の構成 `GUID-B6ABC36A-2731-49BB-B371-4393DFD6DB61` | GUID-B07F0C41-9DED-413E-9589-C8491167AB4E | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B6ABC36A-2731-49BB-B371-4393DFD6DB61.ebnf) 9.0 | ✔ (known: 8, before: accepted) |
-| PERFORM 文 (COBOL) `GUID-BDFEB990-447D-4E03-B93A-CE5A1A5923FB` | GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-BDFEB990-447D-4E03-B93A-CE5A1A5923FB.ebnf) 9.0 | ✔ (known: 9, before: flagged) |
-| 修飾 `GUID-BAC342D0-673B-4775-BD5D-1BE9DB681975` | HRLHLHCLANU045F001 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-BAC342D0-673B-4775-BD5D-1BE9DB681975.ebnf) 9.0 | ✔ (before: accepted) |
+| 実行式 `GUID-507DB86F-6B40-48CF-93F9-C3DE678C880F` | GUID-7241BE36-7E23-4830-8327-4D1C837911A0 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-507DB86F-6B40-48CF-93F9-C3DE678C880F.ebnf) 9.0 11.0 12.0 | ✔ (before: flagged) |
+| 実行式 `GUID-D8820FEE-516E-44C4-B4D1-DDBD3D9E369A` | GUID-7241BE36-7E23-4830-8327-4D1C837911A0 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-D8820FEE-516E-44C4-B4D1-DDBD3D9E369A.ebnf) 9.0 11.0 12.0 | ✔ (before: flagged) |
+| CONTENT-OF `GUID-1DA1E20E-DD2B-4F2A-9E98-70F407B13D7F` | GUID-75E60AA5-0E77-41BC-BC16-553D58AFAB26 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-1DA1E20E-DD2B-4F2A-9E98-70F407B13D7F.ebnf) 9.0 11.0 12.0 | ✔ (before: flagged) |
+| PERFORM 文 (JVM COBOL) `GUID-0A827FF0-2AF0-49C4-94FF-2F4F5A6BC94B` | GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-0A827FF0-2AF0-49C4-94FF-2F4F5A6BC94B.ebnf) 9.0 12.0 | ✔ (known: 15, before: accepted) |
+| 利用者定義関数の構成 `GUID-B6ABC36A-2731-49BB-B371-4393DFD6DB61` | GUID-B07F0C41-9DED-413E-9589-C8491167AB4E | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B6ABC36A-2731-49BB-B371-4393DFD6DB61.ebnf) 9.0 11.0 12.0 | ✔ (known: 8, before: accepted) |
+| PERFORM 文 (COBOL) `GUID-BDFEB990-447D-4E03-B93A-CE5A1A5923FB` | GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-BDFEB990-447D-4E03-B93A-CE5A1A5923FB.ebnf) 9.0 11.0 12.0 | ✔ (known: 9, before: flagged) |
+| 修飾 `GUID-BAC342D0-673B-4775-BD5D-1BE9DB681975` | HRLHLHCLANU045F001 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-BAC342D0-673B-4775-BD5D-1BE9DB681975.ebnf) 9.0 11.0 12.0 | ✔ (before: accepted) |
 | 修飾 `GUID-CC7AE3C9-9CBB-40FB-A43E-F68A84CAC505` | HRLHLHCLANU045F001 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-CC7AE3C9-9CBB-40FB-A43E-F68A84CAC505.ebnf) 9.0<br>[@12.0](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-CC7AE3C9-9CBB-40FB-A43E-F68A84CAC505@12.0.ebnf) 12.0 | ✔ (known: 6, before: flagged) |
-| 一意名 `GUID-9065B63C-5B3F-4924-97BC-BD3DC32F258E` | HRLHLHCLANU045F006 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-9065B63C-5B3F-4924-97BC-BD3DC32F258E.ebnf) 9.0 | ✔ (known: 1, before: accepted) |
-| 手続き部の概要 `GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0` | HRLHLHPDF601 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0.ebnf) 9.0 | ✔ (known: 12, before: accepted) |
-| 手続き部の概要 `GUID-C79668E3-B8AE-4CCC-B5E1-4065D18B81BB` | HRLHLHPDF601 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-C79668E3-B8AE-4CCC-B5E1-4065D18B81BB.ebnf) 9.0 | ✔ (before: flagged) |
-| CALL 文 (COBOL) `GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0` | HRLHLHPDF804 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0.ebnf) 9.0 | ✔ (known: 28, before: accepted) |
+| 一意名 `GUID-9065B63C-5B3F-4924-97BC-BD3DC32F258E` | HRLHLHCLANU045F006 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-9065B63C-5B3F-4924-97BC-BD3DC32F258E.ebnf) 9.0 11.0 12.0 | ✔ (known: 1, before: accepted) |
+| 手続き部の概要 `GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0` | HRLHLHPDF601 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0.ebnf) 9.0 11.0 12.0 | ✔ (known: 12, before: accepted) |
+| 手続き部の概要 `GUID-C79668E3-B8AE-4CCC-B5E1-4065D18B81BB` | HRLHLHPDF601 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-C79668E3-B8AE-4CCC-B5E1-4065D18B81BB.ebnf) 9.0 11.0 12.0 | ✔ (before: flagged) |
+| CALL 文 (COBOL) `GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0` | HRLHLHPDF804 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0.ebnf) 9.0<br>[@12.0](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0@12.0.ebnf) 11.0 12.0 | ✔ (known: 76, before: accepted) |
 | Micro Focus Visual COBOL 4.0 for Eclipse `GUID-A461C9A2-AB73-498F-9EC3-7C07C77680D3` | GUID-8D6B7358-AC35-4DAF-A445-607D8D97EBB2 | – | – 構文ではない |
 | ユーザー キー リストおよび Adis キー リストの両方でのキーの定義 `GUID-1BC55C38-70C5-4673-A6BA-8496B90FCEF5` | BKCICIADISS053 | – | – 画像が手に入らない |
 | プリンター順編成ファイル構造 `HRFLRHFILE02IMG` | HRFLRHFILE02 | – | – 構文ではない |
