@@ -16,7 +16,7 @@
 use crate::Cell;
 use cobaltite_runtime::Decimal;
 
-pub use cobaltite_plsql_base::{Answered, Bind, BindKind, Failed};
+pub use cobaltite_plsql_base::{Answered, Bind, BindKind, Failed, LobType};
 
 /// Where a FETCH moves a scrollable cursor (Pro*COBOL Programmer's Guide 23, 5.6.1.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,6 +80,8 @@ pub enum LobData {
 pub enum LobOp {
     /// The locator is freed, or gets another LOB: the database keeps nothing for it.
     Forget(u64),
+    /// ALLOCATE: the LOB of the locator is empty, and of no table (13-5).
+    Initialize(u64, LobKind),
     /// ASSIGN: `to` gets a copy of the locator `from` (13-9).
     Assign { from: u64, to: u64, kind: LobKind },
     /// CREATE TEMPORARY and FREE TEMPORARY (13-10, 13-13).

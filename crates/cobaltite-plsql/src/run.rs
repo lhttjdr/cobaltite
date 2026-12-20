@@ -2717,6 +2717,10 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
                 Some(t) => return Err(Failed::Refused(format!("the value {t} of the bind variable :{name} is no BOOLEAN"))),
             };
             (Type::Boolean, value)
+        } else if let BindKind::Locator(_) = b.kind {
+            // A locator of a LOB of the database (`BindKind::Locator`), which the interpreter
+            // does not have.
+            return Err(Failed::Refused(format!("not supported yet in PL/SQL: a locator of a LOB as the bind variable :{name} of a block")));
         } else {
             // A text bind variable is a VARCHAR2 of 32764 bytes, as the database path binds it: 8191
             // characters of up to 4 bytes (measured: 8192 are a LONG for PL/SQL, see

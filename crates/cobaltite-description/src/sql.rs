@@ -1263,6 +1263,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.session.handles.insert(handle, *kind);
                     self.allocated(handle, *kind);
                     self.put_handle(&h, handle)?;
+                    // With a database an internal LOB of ALLOCATE is empty there (13-5): it has
+                    // an LOB of the database, which is of no table.
+                    if self.lobs_on_database() {
+                        if let Some(lob) = to_database::lob_kind(*kind).filter(|k| *k != database::LobKind::Bfile) {
+                            if self.session.database.is_none() {
+                                let d = self.description.database.as_ref().expect("a database has [database]");
+                                self.session.database = Some(database::open(d).or_else(wrong)?);
+                            }
+                            match self.on_database(s, database::LobOp::Initialize(handle, lob))? {
+                                Ok(_) => self.set_held(handle, true),
+                                Err(ending) => return Ok(Result2 { ending, ..Result2::default() }),
+                            }
+                        }
+                    }
                 }
             }
             SqlAction::Free { host, kind } => {

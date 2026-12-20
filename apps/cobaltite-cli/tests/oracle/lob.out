@@ -10,6 +10,13 @@ SQLCODE        0
 BLOB ABC  |        3
 FETCH A  LO WOR |        9
 FETCH ABC  |        3
+SQLCODE        0
+SENT A  LO WOR |        9
+SENT ABC  |        3
+N        0        0
+SQLCODE        0
+N        0        0
+N        0        0
 ASSIGNED A  L      
 N        1        0
 TABLE A  LO WOR           
