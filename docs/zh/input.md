@@ -881,6 +881,11 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - `USING DESCRIPTOR` 发送各项或缓冲区的值，按其外部数据类型作为 NUMBER 或文本（11-12 的 Table 11-2）。
   - `FETCH ... INTO DESCRIPTOR` 和 `FETCH ... USING DESCRIPTOR` 取行，最后一行之后为 NOT FOUND（11-27）。
   - 测试：tests/oracle/ansidyn（Sample Program 12，10-21 至 10-25）和 method4（Sample Program 10，加上用 `INTEGER` 绑定的 `UPDATE`）。
+- 带描述符或 SQLDA 的 `FOR n`，即 Oracle 的批量操作（10-7；“Using Host Tables with Method 4”，11-29 至 11-33），每个项取 n 个值，每行一个：
+  - 预编译的 `INSERT`、`UPDATE`、`DELETE` 或 `MERGE` 的 `FOR n EXECUTE` 是一次执行 n 行绑定，与宿主表相同（7-9 至 7-12）。`SQLERRD(3)` 为处理的行数。
+  - `FOR n FETCH ... INTO DESCRIPTOR` 和 `FOR n FETCH ... USING DESCRIPTOR` 取 n 行。行数不足的最后一批为“no data found”，`SQLERRD(3)` 为至此的行数，与宿主表相同（7-7、8-6）。
+  - 指示变量为 -1 时发送 NULL，取到 NULL 时把指示变量设为 -1。
+  - 测试：tests/oracle/ansifor 和 method4for（照程序 DYN4INS，11-29 至 11-31），用数据库、用应答，以及在 Java 中。
 - `DESCRIBE` 为每列给出的内容，来自数据库：
   - TYPE：11-11 的 Table 11-1 的代码，10.2 至 26 版指南相同：`VARCHAR2` 1、`NUMBER` 2、`DATE` 12、`RAW` 23、`CHAR` 96。
   - LENGTH 和 OCTET_LENGTH：`VARCHAR2`、`CHAR`、`RAW` 为以字节计的最大长度（11-6、10-12）。`NUMBER` 为 22，即 OCI 描述它的长度（OCI Developer's Guide 19c，Table 8-13，`OCI_ATTR_DATA_SIZE`）。`DATE` 为 7，“fixed at 7 bytes”（4-2 的 Table 4-1）。
@@ -894,21 +899,23 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - 放入 Method 4 的 SQLDA（`DESCRIBE SELECT LIST`）的 `NCHAR` 和 `NVARCHAR2`：NCHAR 列是 ANSI 动态 SQL 的 Oracle 扩展（10.4），而对 Method 4，指南只说明 `CHAR` 的 `SELDVLN` 按字节计（11-8）。查过：Pro\*COBOL Programmer's Guide 10.2、23、26 第 11 章。测试：tests/oracle-refused/describe-nchar-method4。
   - 不在 Table 11-1 中的类型，如 `TIMESTAMP`、`CLOB`、`BINARY_FLOAT`。
   - `TYPE_CODE=ANSI` 时的 `DESCRIBE OUTPUT`：代码“when ANSI type exists”时为 ANSI 的（10-9 的 Table 10-3），但没有指南说明 `NUMBER`、`CHAR`、`DATE` 列得到哪一个。查过：Pro\*COBOL Programmer's Guide 10.2 至 26（10-3、10-9、10-12）；Pro\*C/C++ Programmer's Guide 19c（14.2、14.4、14.5.3）。
-  - 带描述符或 SQLDA 的 `FOR`、带它们的 PL/SQL 块，以及按字节发送的 `ROWID`、`DATE` 和 raw 类的值。
-  - 测试：tests/oracle-refused/describe-rowid 和 typecode-ansi。
+  - n 大于 1 时带描述符或 SQLDA 的 `FOR n OPEN`：查询的每个绑定变量会得到 n 个值，而查询怎样用它们，没有指南说明。`SELECT` 中不允许 `FOR`，因为“its meaning is unclear”（7-13），对 `OPEN` 指南只说明大小（10-7）。查过：Pro\*COBOL Programmer's Guide 10.2（7-12、7-13、10-7、11-29 至 11-33）。可滚动游标的 `FETCH` 中的 `FOR` 也拒绝。
+  - 带描述符或 SQLDA 的 PL/SQL 块，以及按字节发送的 `ROWID`、`DATE` 和 raw 类的值。
+  - 测试：tests/oracle-refused/describe-rowid、typecode-ansi 和 descriptor-for-open。
 - 编译后的程序把 `SET DESCRIPTOR` 给出的项（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）按其地址保留，供之后的语句使用（10-4、10-5）。测试：tests/compile/sql-ansi-descriptors-ibm。
 
-尚未支持、以原因拒绝的：上述以外语句中的宿主表、LOB 定位符的宿主表，以及不是由 `SELECT INTO` 或 `FETCH` 取得的 LOB 定位符（见下）。Java 还不能用数据库执行 SQL。
+尚未支持、以原因拒绝的：上述以外语句中的宿主表，以及不是由 `SELECT INTO` 或 `FETCH` 取得的 LOB 定位符（见下）。Java 还不能用数据库执行 SQL。
 
 有数据库时，LOB 定位符指向数据库的 LOB（G 10.2，13-5 至 13-19）。测试：tests/oracle/lob，用数据库和 lob.toml 的应答各运行一次。
 
-- 由不带宿主表的 `SELECT INTO` 和 `FETCH` 取得；多于一行时为 SQL-02112，任何定位符都不取得 LOB（Table 8-4）。程序的 `FETCH` 取进定位符的列，打开游标时就按定位符取得。
+- 由 `SELECT INTO` 和 `FETCH` 取得；多于一行时为 SQL-02112，任何定位符都不取得 LOB（Table 8-4）：没有宿主表时取进单个定位符；取进定位符的宿主表时，每个元素取得一行的 LOB（7-5、7-6、13-6；tests/oracle/lobtab）。程序的 `FETCH` 取进定位符的列，打开游标时就按定位符取得。
+- 语句发送的定位符宿主表，每个元素是一个定位符，与 `INSERT` 和 `UPDATE` 的宿主表相同（7-10；tests/oracle/lobtab）。它的元素是 `ALLOCATE :table` 按 `FOR` 所述或全部给出的句柄（13-6）。
 - `ALLOCATE` 给出的 BLOB、CLOB 或 NCLOB 在数据库上为空，不属于任何表（13-5），与应答模式给出的空 LOB 相同；`FREE` 将其丢弃。
 - 语句发送定位符时，发送它持有的数据库 LOB；没有 LOB 时发送该定位符类型的 NULL（13-5、13-8）。`RETURNING ... INTO` 定位符取得该行的 LOB（5-7、13-5）。
 - LOB 的语句在数据库上执行：`DESCRIBE`、`READ`、`WRITE`、`WRITE APPEND`、`TRIM`、`ERASE`、`APPEND`、`COPY`、`ASSIGN`、`OPEN`、`CLOSE`、`CREATE TEMPORARY` 和 `FREE TEMPORARY`。它们经由 PL/SQL 块中的 DBMS_LOB 执行，因为该 crate 以 UTF-16 单位计算 CLOB 中的位置；`ASSIGN` 是 PL/SQL 的赋值，会复制临时 LOB（13-9）。
 - 数据库的错误就是 SQLCODE；应答模式则拒绝（代码见下）。
 - 以原因拒绝的：
-  - 定位符的宿主表（tests/oracle-refused/lob-table），以及由 PL/SQL 解释器执行时把定位符作为块绑定变量的情况，因为解释器没有 LOB；
+  - PL/SQL 块中定位符的宿主表，因为 Pro*COBOL Programmer's Guide 10.2 的 Table 6-1（6-11）没有 LOB 的 PL/SQL 表；以及由 PL/SQL 解释器执行时把定位符作为块绑定变量的情况，因为解释器没有 LOB；
   - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7），因为 ODPI-C 没有缓冲。
 - `FILE SET` 由 tests/oracle/lobfile 测试：其中的 BFILE 定位符的 DIRECTORY 不是数据库的对象，文件也不在机器上；测试检查 `FILE SET` 与 `DESCRIBE` 给出的结果，以及语句发送、查询取得和 `RETURNING ... INTO` 给出的 BFILE。
 - `LOAD FROM FILE` 和 `FILE CLOSE ALL` 由 tests/oracle/lobload 测试：BFILE 是目录对象 `CBL_LOB_DIR` 中的 `image.gif`，该目录对象和内容为 `HELLO` 的文件由 `tools/oracle-db.sh` 在容器中建立。测试把它装入 BLOB。装入 CLOB 时数据库不转换字符（13-14），文件的字节在 CLOB 中变成什么还没有测试。

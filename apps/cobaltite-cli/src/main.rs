@@ -5,6 +5,7 @@ mod analyze;
 mod unit_file;
 mod compile;
 mod coverage;
+mod coverage_java;
 mod coverage_report;
 mod detect;
 mod index_cache;
@@ -136,10 +137,12 @@ Commands:
                                    This does not find what other inputs lead to.
                                    With -o <file.json> it also writes the SQL
                                    which was found to a file, for programs.
-  coverage merge|report|dump ...   Add up, report and dump the counts of run --coverage
+  coverage merge|report|dump|jacoco ...
+                                   Add up, report and dump the counts of run --coverage
                                    or COBALTITE_COVERAGE: text, LCOV, JaCoCo
-                                   XML, Cobertura and HTML. See
-                                   docs/coverage.md.
+                                   XML, Cobertura and HTML; jacoco maps the
+                                   JaCoCo report of the Java translation to
+                                   the COBOL. See docs/coverage.md.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such

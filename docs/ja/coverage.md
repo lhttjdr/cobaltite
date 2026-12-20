@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · [简体中文](../zh/coverage.md) · 日本語
 
-`cobaltite run --coverage[=<file>]` は、実行でどの文、手続き、分岐が実行されたかを数え、その数をファイル（名前がなければ `cobaltite-coverage.json`）に足し込みます。JaCoCo のエージェントが `append=true` でするのと同じです（`COBALTITE_COVERAGE` でも）。文（C0）、分岐（C1）、条件（C2）、MC/DC をインタプリタとコンパイルしたプログラムで数え、レポート（text、LCOV、JaCoCo XML、Cobertura、HTML）とマージがあります。Java は JaCoCo が数え、各クラスに COBOL の行が入っています。
+`cobaltite run --coverage[=<file>]` は、実行でどの文、手続き、分岐が実行されたかを数え、その数をファイル（名前がなければ `cobaltite-coverage.json`）に足し込みます。JaCoCo のエージェントが `append=true` でするのと同じです（`COBALTITE_COVERAGE` でも）。文（C0）、分岐（C1）、条件（C2）、MC/DC をインタプリタとコンパイルしたプログラムで数え、レポート（text、LCOV、JaCoCo XML、Cobertura、HTML）とマージがあります。Java は JaCoCo が数え、`cobaltite coverage jacoco` がそのレポートを COBOL の行に対応づけます。
 
 ## 数えるもの
 
@@ -70,7 +70,17 @@ JaCoCo のエージェントと同じく、環境変数だけでスクリプト�
 
 ## Java
 
-`cobaltite java --classes -o <folder>` は翻訳した Java を javac でコンパイルし、各クラスに JSR-45 の SMAP（`SourceDebugExtension`）を付けて、その行を COBOL の行に対応づけます。JaCoCo は Java の行を自分で数えます。SMAP があると、レポートは COBOL のファイルと行を示します。`cobaltite test --java` もテストスイートのクラスに SMAP を付けます。テスト：apps/cobaltite-cli/tests/coverage.rs の `java_classes_carry_the_cobol_lines`。
+JaCoCo は翻訳した Java を数えます。`cobaltite coverage jacoco` はそのレポートを COBOL に対応づけ、`run --coverage` と同じファイルに書きます。
+
+- `cobaltite java --classes -o <folder>` は翻訳した Java を javac でコンパイルし、各クラスに JSR-45 の SMAP（`SourceDebugExtension`）を付けます。COBOL の各行とそのために書いた Java の行をデバッガのために持ち、ベンダーセクション `cobaltite` には Java の各行の文の位置 `file:line:column` を持ちます。`cobaltite test --java` もテストスイートのクラスに付けます。
+- JaCoCo（0.8.16）は SMAP を読みません。レポートは Java のファイルと行を示します。
+- `cobaltite coverage jacoco <report.xml> <classes> [-o <file>] [options] <sources>` は JaCoCo の XML レポート（`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`）とクラスの SMAP を読み、プログラムの手続き、文、分岐をファイル（`-o` がなければ `cobaltite-coverage.json`）に加えます。id、位置、ハッシュは `run` と同じです。ソースとオプションは `cobaltite java` に与えたものです。
+- JaCoCo がある位置の Java の行のどれかで命令を実行済みとしたら、その位置は実行済みです。その行に命令があり、どれも実行されていなければ未実行です。
+- 自分の位置に Java のコードがある文は、その位置と同じく実行済みか未実行かが決まります。
+- IR の一つのブロックのプローブは一緒に実行され、あるブロックがそこからしか来ないブロックへ進むなら、その両方のプローブも一緒です。そのようなグループは、ほかのグループにない位置のどれかが実行済みなら実行済みで、制御が未実行のグループからしか来ないなら未実行です。
+- JaCoCo は実行したかどうかを示し、回数は示しません。計数は 1 か 0 です。以上のどれでも決まらないものはファイルに入れません。`CONTINUE` やメソッドの終わりの `STOP RUN` のように Java のコードがない文と、実行された判定の後の辺、たとえば `ELSE` のない `IF` の `false` です。条件（C2）と MC/DC は JaCoCo のレポートになく、ファイルにも decisions はありません。
+
+テスト：apps/cobaltite-cli/tests/coverage.rs の `java_classes_carry_the_cobol_lines` と `jacoco_report_maps_to_the_cobol`（同じプログラムをインタプリタと JaCoCo のエージェント付きの Java で動かし、文ごとに比べる）。後者には `JACOCO_LIB` か `~/jacoco/lib` に JaCoCo の `jacocoagent.jar` と `jacococli.jar` が必要です。
 
 ## 実行中のダンプ
 

@@ -349,12 +349,13 @@ def selectStatement =
     [hierarchy]       [ unknown: --> nextBlockOrEnd ]
     [groupBy]         [ unknown: --> nextBlockOrEnd ]
     [having]          [ unknown: --> nextBlockOrEnd ]
+    [model]           [ unknown: --> nextBlockOrEnd ]
     [orderBy]         [ unknown: --> nextBlockOrEnd ]
     [fetchFirst]      [ unknown: --> nextBlockOrEnd ]
     # fetchFirst repeats here: Db2 allows FETCH FIRST before or after
     # FOR READ ONLY, so a fetch clause following updatability must still
     # be recognised.
-    ( ( updatability | isolation | optimizeFor | queryno | fetchFirst )
+    ( ( updatability | subqueryRestriction | isolation | optimizeFor | queryno | fetchFirst )
       [ unknown: --> nextBlockOrEnd ]
     )*
     # [Fujitsu] A parenthesized query after UNION (8.3.12 and 8.3.13, p. 455 of NetCOBOL V12.2).
@@ -432,7 +433,7 @@ def selectStatement =
     # inside a subquery, so they bound the clause unconditionally.
     where private def whereBoundary =
         ( %notnested ( FROM | WHERE | GROUP BY | HAVING | ORDER BY
-                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY )
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart )
         | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
     end
   end
@@ -459,7 +460,7 @@ def selectStatement =
 
     where private def hierarchyBoundary =
         ( %notnested ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | START WITH | CONNECT BY
-                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT )
+                     | FETCH FIRST | UNION | EXCEPT | MINUS | INTERSECT | modelStart )
         | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
     end
   end
@@ -521,6 +522,76 @@ def selectStatement =
           )
   end
 
+  # Oracle: subquery_restriction_clause, of a subquery in DELETE, INSERT, UPDATE and CREATE VIEW (SQL
+  # Language Reference 23ai, DELETE, subquery_restriction_clause::=, page 205 of chapter 15).
+  where def subqueryRestriction =
+      WITH ( READ ONLY | CHECK OPTION ) [ CONSTRAINT identifier ]
+  end
+
+  # Oracle: model_clause, after GROUP BY and HAVING and before ORDER BY (SQL Language Reference 23ai,
+  # SELECT, query_block::=, page 41 of chapter 19, and model_clause::= to cell_assignment::=, pages
+  # 51 and 52). The FOR loops of cell_assignment and the order_by_clause of a rule are not here.
+  where def model =
+      MODEL [ cellReferenceOptions ] [ returnRows ] referenceModel* mainModel
+
+    where def cellReferenceOptions =
+        ( ( IGNORE | KEEP ) NAV [ UNIQUE ( DIMENSION | SINGLE REFERENCE ) ]
+        | UNIQUE ( DIMENSION | SINGLE REFERENCE )
+        )
+    end
+
+    where def returnRows =  RETURN ( UPDATED | ALL ) ROWS  end
+
+    where def referenceModel =
+        REFERENCE identifier ON subquery modelColumnClauses [ cellReferenceOptions ]
+    end
+
+    where def mainModel =
+        [ MAIN identifier ] modelColumnClauses [ cellReferenceOptions ] modelRules
+    end
+
+    where def modelColumnClauses =
+        [ PARTITION BY modelColumns ] DIMENSION BY modelColumns MEASURES modelColumns
+    end
+
+    where def modelColumns =
+        '(' modelColumn ( ',' modelColumn )* ')'
+
+      where def modelColumn =  extendedValueExpression [ (%not ( ',' | ')' )) identifier ]  end
+    end
+
+    where def modelRules =
+        [ RULES [ ( UPDATE | UPSERT [ ALL ] ) ] [ ( AUTOMATIC | SEQUENTIAL ) ORDER ] [ modelIterate ] ]
+        '(' modelRule ( ',' modelRule )* ')'
+
+      # The condition is balanced as that of a term in parentheses: parentheses matched outside the
+      # balancer disturb it.
+      where def modelIterate =
+          ITERATE '(' numericLiteral ')'
+          [ UNTIL '('
+            ( %balancing
+                  <{ '(' } { ')' }>
+                  <{ '[' } { ']' }>
+                  <{ '{' } { '}' }>
+                  <{ leftBracketTrigraph } { rightBracketTrigraph }>
+                ( searchCondition %upto { %notnested ')' } )
+            )
+            ')'
+          ]
+      end
+
+      where def modelRule =
+          [ UPDATE | UPSERT [ ALL ] ] cellAssignment '=' extendedValueExpression
+      end
+
+      where def cellAssignment =
+          identifier '[' cellIndex ( ',' cellIndex )* ']'
+
+        where def cellIndex =  extendedValueExpression  end
+      end
+    end
+  end
+
   # Db2 allows these after the fetch clause in any order.
   where def isolation =                              # [IBM DB2 SQL Statements]
       WITH ( ur: UR | cs: CS | rs: RS | rr: RR )
@@ -544,6 +615,7 @@ def selectStatement =
 
   where private def nextBlockOrEnd =
       ( FROM | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST | WINDOW | START WITH | CONNECT BY
+      | modelStart
       | FOR | WITH | OPTIMIZE | QUERYNO | UNION | EXCEPT | MINUS | INTERSECT | eof )
   end 
 end
@@ -831,11 +903,20 @@ def cursorVariable =
     hostParameterSpecification
 end
 
+# Pro*COBOL: ROLLBACK [WORK] [TO [SAVEPOINT] savepoint | FORCE 'text'] [RELEASE], RELEASE not with TO
+# or FORCE (G 12.2, E.52 "ROLLBACK", E-60 and E-61, and 3.13, 3-19).
 def rollbackStatement =
     ROLLBACK [WORK | TRANSACTION | TRAN] [RELEASE]
     # OpenESQL: TO [SAVEPOINT] name.
-    [TO [SAVEPOINT] [identifier]]
+    [ TO [SAVEPOINT] [identifier]
+    | rollbackForce
+    ]
     [unknown: --> eof]
+
+  # An in-doubt distributed transaction, which is not the current one.
+  where def rollbackForce =                          # [Pro*COBOL E.52, 3-19]
+      FORCE stringLiteral
+  end
 end
 
 # OpenESQL has six formats (CONNECT of Visual COBOL 11.0): TO, with USER and its password
@@ -2583,8 +2664,20 @@ def alterStatement =
       | SESSION                                      # IBM, Oracle
       )
     ]
-
+    [ sessionSet ]
     [unknown: --> eof]
+
+  # Oracle: alter_session_set_clause, the parameters of the session by their names, as many as one
+  # likes (SQL Language Reference 23ai, ALTER SESSION, page 105 of chapter 11, and
+  # alter_session_set_clause::=, page 106; several in one, page 110). A value is a literal or a
+  # name, as TRUE or AMERICAN.
+  where def sessionSet =
+      SET sessionParameter+
+
+    where def sessionParameter =
+        identifier '=' ( stringLiteral | signedNumericLiteral | numericLiteral | identifier )
+    end
+  end
 end
 
 
@@ -2618,6 +2711,7 @@ def createStatement =
       ( BODY packageBodyDefinition
       | packageSpecification
       )
+    | subject: SEQUENCE sequenceDefinition
     | [ subject :
       ( [PUBLIC] ALIAS                                # [IBM DB2 SQL Statements]
       | ASSERTION
@@ -2668,6 +2762,29 @@ def createStatement =
     )
     [unknown: --> eof]
 
+  # Oracle: create_sequence::= (SQL Language Reference 23ai, CREATE SEQUENCE, page 3 of chapter 15).
+  where def sequenceDefinition =
+      [IF NOT EXISTS] tableName
+      [ SHARING '=' ( METADATA | DATA | NONE ) ]
+      sequenceOption*
+
+    where def sequenceOption =
+        ( ( INCREMENT BY | START WITH ) signedOrUnsigned
+        | MAXVALUE signedOrUnsigned | NOMAXVALUE
+        | MINVALUE signedOrUnsigned | NOMINVALUE
+        | CYCLE | NOCYCLE
+        | CACHE numericLiteral | NOCACHE
+        | ORDER | NOORDER
+        | KEEP | NOKEEP
+        | SCALE [ EXTEND | NOEXTEND ] | NOSCALE
+        | SHARD [ EXTEND | NOEXTEND ] | NOSHARD
+        | SESSION | GLOBAL
+        )
+    end
+
+    where private def signedOrUnsigned =  ( signedNumericLiteral | numericLiteral )  end
+  end
+
   where def viewDefinition =
       tableName [ '(' columnReference (',' columnReference)* ')' ]
       AS (selectStatement | withSelectStatement)
@@ -2679,6 +2796,13 @@ def createStatement =
       | LIKE tableName
       )
       [IN [DATABASE] tableName]                      # [IBM DB2 SQL Statements]
+      [ organization ]
+
+    # Oracle: ORGANIZATION HEAP and INDEX of physical_properties::= (SQL Language Reference 23ai, CREATE
+    # TABLE, page 53 of chapter 15); their further clauses are not here.
+    where def organization =
+        ORGANIZATION ( HEAP | INDEX )
+    end
 
     where def tableElement =
         ( tableConstraint
@@ -2883,8 +3007,13 @@ hiding def term =
     | nullPredicate
     | likePredicate
     | comparison
+    # Oracle: a BOOLEAN column or literal alone, as in WHERE C1 AND NOT C2 ("Boolean Data Type", pages
+    # 35 to 37 of chapter 2 of the SQL Language Reference 23ai).
+    | booleanCondition
     | unknown: _*
     )
+
+  where def booleanCondition =  comparand (%at eof)  end
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -3012,8 +3141,36 @@ hiding def valueExpression =
     ( arithmeticOperator [sign] ( interval | duration | comparand ) )*
 end
 
-def interval =                                       # PostgreSQL
-    'INTERVAL' stringLiteral
+# PostgreSQL: INTERVAL '1 day'. Oracle: INTERVAL '2-3' YEAR TO MONTH, INTERVAL '4 05:06' DAY TO MINUTE,
+# with the precisions of its fields (interval_year_to_month::= and interval_day_to_second::=, pages 70
+# and 71 of chapter 2 of the SQL Language Reference 23ai).
+def interval =
+    'INTERVAL' stringLiteral [ intervalQualifier ]
+
+  where def intervalQualifier =
+      ( ( YEAR | MONTH | DAY | HOUR | MINUTE ) [ '(' numericLiteral ')' ]
+        [ TO ( YEAR | MONTH | DAY | HOUR | MINUTE | SECOND [ '(' numericLiteral ')' ] ) ]
+      | SECOND [ '(' numericLiteral [ ',' numericLiteral ] ')' ]
+      )
+  end
+end
+
+# Oracle: DATE '1998-12-25' and TIMESTAMP '1997-01-31 09:26:50.124 +02:00' ("Datetime Literals", pages
+# 66 to 68 of chapter 2 of the SQL Language Reference 23ai).
+def datetimeLiteral =
+    ( DATE | TIMESTAMP ) stringLiteral
+end
+
+# Oracle: a cell of a measure of the model_clause, B[1] or B[CV(A) - 1, 2], in a rule or the condition
+# of ITERATE (SQL Language Reference 23, SELECT, cell_assignment::= and "model_rules_clause", 19-53).
+def cellReference =
+    identifier '[' extendedValueExpression ( ',' extendedValueExpression )* ']'
+end
+
+# Oracle: TRUE and FALSE, of the BOOLEAN data type ("Boolean Data Type", page 34 of chapter 2 of the
+# SQL Language Reference 23ai).
+def booleanLiteral =
+    ( TRUE | FALSE )
 end
 
 def duration =                                       # [IBM DB2 SQL Statements]
@@ -3043,6 +3200,10 @@ hiding def comparand =
     | stringLiteral
     | numericLiteral
     | signedNumericLiteral
+    | datetimeLiteral
+    | interval
+    | booleanLiteral
+    | cellReference
     | subquery
     # Before the generic call, which would take their clauses as water.
     | jsonValue
@@ -3729,6 +3890,11 @@ def delimitedIdentifier =
 end
 
 
+# The start of the model_clause of Oracle: MODEL is not reserved, and may be a name elsewhere.
+private def modelStart =
+    MODEL ( IGNORE | KEEP | UNIQUE | RETURN | REFERENCE | MAIN | PARTITION BY | DIMENSION BY )
+end
+
 def tableReferenceList =
     tableReference ( joinOperator tableReference [joinCondition] )*
 
@@ -3769,7 +3935,7 @@ def tableReferenceList =
       ( %notnested ( ','
                    | INNER | LEFT | RIGHT | FULL | CROSS | JOIN
                    | WHERE | GROUP BY | HAVING | ORDER BY | FETCH FIRST
-                   | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY )
+                   | UNION | EXCEPT | MINUS | INTERSECT | START WITH | CONNECT BY | modelStart )
       | WINDOW | FOR | WITH | OPTIMIZE | QUERYNO | eof )
   end
 end
@@ -3810,6 +3976,7 @@ def tableReference =
       | FOR | WITH
       | UNION | EXCEPT | MINUS | INTERSECT
       | START WITH | CONNECT BY | PARTITION BY        # [Oracle SELECT]
+      | modelStart                                    # [Oracle SELECT]
       | OPTIMIZE | QUERYNO                            # [IBM DB2 SQL Statements]
       | INTO                                         # [OpenESQL SET OPTION]
       )

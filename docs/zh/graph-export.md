@@ -1,6 +1,6 @@
-# 图导出：控制流与数据流的 JSON lines（格式 5）
+# 图导出：控制流与数据流的 JSON lines（格式 7）
 
-状态：格式 5，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 7，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -128,7 +128,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码，最多 200 个字符）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program` |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
-| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID） |
+| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[数据流](#数据流)） |
 | `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
 | `File` | 外部文件，程序之间共享 | `name` |
 | `Table` | SQL 表或视图 | `name`、`schema` |
@@ -219,7 +219,13 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `item` 是被读的项。一次写对一次读涉及多个项时，每个项一条边：`REACHES[<项 ID>]`。
 - `OVERLAPS` 连接存储重叠、但互不包含的两个项：一个项和它 REDEFINES 的项；66 级项和它 RENAMES 的最外层各项。它们的组成部分也相互重叠。
 - 66 级项的 ID 带它的记录名 `data:P/REC.ALIAS`，与 COBOL 的限定方式一致；它由程序定义（DEFINES），不是记录的组成部分。
-- `offset` 和 `length` 暂不输出：它们所依赖的分析没有给出项在记录里的位置。
+- 项在记录里的位置，与 `cobaltite layout` 显示的相同，来自同一个分析：
+  - `offset`：从所在 01 或 77 级项开头算起的字节数；表里的项为第一次出现的位置；
+  - `length`：一次出现所占的字节数（`occurs` 给出最多出现几次）；
+  - `offset_varies: true`：前面有 OCCURS DEPENDING ON 使该项位置变化（`layout` 的 `~`）；此时偏移按最多出现次数计算；
+  - `assumed: ["layout"]`：取决于只是假定的规则（`layout` 的 `!`）；
+  - 算不出时（`layout` 的 `?`，例如记录里有缺失的 copybook），两者都不写，`unknown` 里有 `layout`（[未知](#未知)）。
+  一个项与它 REDEFINES 的项偏移相同。
 
 ## 程序之间
 
@@ -261,6 +267,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`。
+- 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
 
 ## 单元、键与清单
 
@@ -290,7 +297,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ```json
 {
-  "format": 5,
+  "format": 7,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -315,7 +322,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 }
 ```
 
-单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`format` 不是 2 的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
+单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`format` 与本 cobaltite 的格式（7）不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
 
 底层目录里有：
 
@@ -336,6 +343,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 每个单元文件由分析该单元的线程写出。`graph.ndjson` 和 `upsert.jsonl` 最多用 8 个线程读单元文件，按单元顺序写出。
 - 单元的键和摘要在清单里：上层不打开单元文件就能决定解析哪些单元。
 - 每个单元文件由写它或读它的线程压缩、解压。清单记下本次运行的单元文件怎样写：`"unit_files": {"form": "cgu", "compression": "gzip"}`，用 `--units-plain` 时为 `{"form": "jsonl", "compression": "none"}`；每个单元的 `file` 指出它自己的文件。
+- 单元文件保存单元分析后、连接之前的行。CALL 的程序不在任何单元里的语句，在写 `graph.ndjson` 和 `upsert.jsonl` 时按清单里该单元的 `not_found` 加上 `not-found`；不为此重写任何单元文件。
 - 代码：`apps/cobaltite-cli/src/unit_file.rs`。
 
 ## 上层
@@ -354,7 +362,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - `apply.sql`：执行这两个文件的 ArcadeDB 脚本，每条语句一行；
 - `units/<unit>.cgu.gz`（或 `--units-plain` 时的 `.jsonl`）：在 `upsert.jsonl` 里整单元写出的那些单元，与底层同样格式。
 
-键与底层相同的单元不解析、不输出。CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变：该单元会重新解析，也算变了。`manifest.json` 的 `analyzed` 列出本次解析的单元。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
+键与底层相同的单元不解析、不输出。CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变；被调程序加回来时则去掉它。该单元算变了，但不重新解析：它的单元文件从底层复制，新的 `not_found` 写进清单。`manifest.json` 的 `analyzed` 列出本次解析的单元。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
 
 应用上层：先 `delete.jsonl`，再 `upsert.jsonl`。变了的 links 保持原 ID，所以会替换底层里的那些边。
 
@@ -571,6 +579,49 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 三种格式的 `graph.ndjson` 逐字节相同。
 
+格式 6 不再为 `not-found` 重写单元文件。格式 5 先写出每个单元文件，等连接算出后，再在单线程上把每个含 not-found 语句的单元解码、重写一遍：proj100 完整运行（2,512 个 not-found 语句）中占 9.0 s，比分析本身（5.7 s）还长；连接本身只用 0.03 s。格式 6 在各线程读单元文件时加上 `not-found`。同一项目，2026-12-21，在负载平均值低于 8 时各跑三次：
+
+| | 格式 5 | 格式 6 |
+|---|---:|---:|
+| 完整运行 | 16.7–18.6 s | 7.7–7.8 s（−55%） |
+| 完整运行的 CPU 时间（user） | 129.6–131.8 s | 121.4–122.1 s |
+| 峰值内存 | 3,448–3,506 MB | 3,383–3,513 MB |
+| 增量运行，改一个程序 | 2.47 s | 2.34 s |
+| 增量运行，删一个程序（重新连接它的调用者） | 2.52 s，解析 1 个单元 | 1.08 s，不解析 |
+
+两种格式的 `graph.ndjson` 和 `upsert.jsonl` 逐字节相同。
+
+### 1000 个程序的仓库
+
+`parse_speed write-corpus ~/corpus 1000 3000` 为 Micro Focus 写出 1000 个约 3000 行的 Pro*COBOL 程序，共 3,004,090 行，另有 104 个共享 copybook：100 个记录 copybook（其中 `REC00` 被 57 个程序 COPY），以及每个程序都 COPY 的 4 个错误处理段。完整运行，`-j 32`，与上面同一台机器，与其他工作共用（运行期间负载平均值 5 到 16）：
+
+| | 完整运行，`-j 32` |
+|---|---:|
+| 墙钟时间 | 52.1 s |
+| CPU 时间（user、sys） | 1,213 s、83 s |
+| 峰值内存 | 3,972 MB |
+| `units/`（1000 个文件） | 411.6 MB |
+| `graph.ndjson`（62,049,275 行） | 22,449.5 MB |
+| `manifest.json` | 24.0 MB |
+| `links.jsonl` | 29.6 MB |
+| `shared.jsonl` | 0.04 MB |
+
+从这次完整运行出发的增量运行，`analyze --base base/manifest.json -j 32`，就地修改变了的文件：
+
+| 改动 | 解析的单元 | 墙钟时间 | 峰值内存 | 输出 |
+|---|---:|---:|---:|---:|
+| 一个程序（加一行注释） | 1 | 7.4 s | 1,657 MB | 65.7 MB |
+| copybook `REC00`（57 个程序） | 57 | 53.2 s | 4,558 MB | 2,382 MB |
+| copybook `ERR00`（每个程序），200 个程序 | 200 | 62.1 s | 3,644 MB | 8,557 MB |
+
+每个程序都 COPY 的 copybook 改了，所有单元都变了，输出和完整运行一样大：1000 个程序时是 `upsert.jsonl` 22.4 GB，`apply.sql` 按 200 个程序的运行（200 个为 3,971 MB）推算约 20 GB（每条语句一行，单线程写出）。最后一行只跑前 200 个程序，输出为 `upsert.jsonl` 4,504 MB、`apply.sql` 3,971 MB、单元 82.5 MB；当时机器负载平均值 72 到 79，墙钟时间包括等待。
+
+`-j` 是多少输出都相同：1000 个程序、`--compress gzip` 的完整运行，`-j 32` 和 `-j 128` 的 `graph.ndjson.gz`、`manifest.json`、`links.jsonl`、`shared.jsonl` 以及 1000 个单元文件各自的 SHA-256 都相同；24 个程序、普通输出，`-j 1` 和 `-j 32` 也相同。内存随 `-j` 增长，每个线程持有自己单元的解析结果：`-j 32` 为 3,899 MB，`-j 128` 为 13,591 MB。
+
+### 测试里的 COBOL
+
+解释器和 Java 运行时测试的源码里有 120 个完整程序（Micro Focus 自由格式 95 个、固定格式 7 个，GnuCOBOL 18 个；其余是由片段经 `format!` 拼出的），Pro*COBOL for Oracle 在 `apps/cobaltite-cli/tests/oracle` 有 35 个样例：共 155 个。每个目录的完整运行和 `--base` 运行都没有崩溃、没有错误：项目没变时一个单元也不解析，改一个程序时只解析该单元。未知原因都是文档里写的那些：`not-found` 是 CALL 的程序不在任何单元里，或 CALL 的数据项的值是这样一个名字；`assign` 是 ASSIGN 到数据项；`call-target` 是 CALL 一个值未知的数据项；以及找不到的 copybook（测试在运行时自己写出它们）。发现的一个缺口记在 [todo.md](todo.md)：EXECUTE IMMEDIATE 或 PREPARE 里的字面量 SQL 字符串标为 `sql-dynamic`。
+
 下面的表是用格式 2 测的。
 
 项目：构建机上的 `~/proj100`，100 个约 3000 行的程序（Micro Focus，含 EXEC SQL 的 Pro*COBOL，104 个共享 copybook），由 `parse_speed write-corpus` 生成。机器：128 核，246 GB；`-j 32`。每个数是 `/usr/bin/time -v` 运行一次的结果（墙钟时间、最大常驻内存）；大小来自 `du -sb` 和 `stat`，单位 10^6 字节。
@@ -626,6 +677,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - ACCEPT；
   - CALL BY REFERENCE、CONTENT、VALUE；
   - REDEFINES、RENAMES，组项与其子项；
+  - 偏移与长度：组项、COMP、COMP-3、OCCURS 及 REDEFINES 它的项、PIC N、PIC G、OCCURS DEPENDING ON 之后的项、含缺失 copybook 的记录，以及只是假定的规则，均与 `cobaltite layout` 一致；
   - 经过分支和经过 PERFORM 的 REACHES；
 - 程序之间：
   - 静态与动态 CALL；

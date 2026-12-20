@@ -1,0 +1,7 @@
+[project]
+name = "layout"
+sources = ["src"]
+
+[source]
+format = "free"
+rules = ["our.toml"]
