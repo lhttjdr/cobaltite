@@ -285,6 +285,7 @@ struct Logged {
 enum Json<'a> {
     Null,
     Text(&'a str),
+    Owned(String),
     Bool(bool),
     Number(u64),
     List(Vec<Json<'a>>),
@@ -296,23 +297,8 @@ impl Json<'_> {
             Json::Null => out.push_str("null"),
             Json::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
             Json::Number(n) => out.push_str(&n.to_string()),
-            Json::Text(t) => {
-                out.push('"');
-                for c in t.chars() {
-                    match c {
-                        '"' => out.push_str("\\\""),
-                        '\\' => out.push_str("\\\\"),
-                        '\n' => out.push_str("\\n"),
-                        '\r' => out.push_str("\\r"),
-                        '\t' => out.push_str("\\t"),
-                        '\u{8}' => out.push_str("\\b"),
-                        '\u{c}' => out.push_str("\\f"),
-                        c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-                        c => out.push(c),
-                    }
-                }
-                out.push('"');
-            }
+            Json::Text(t) => quote(t, out),
+            Json::Owned(t) => quote(t, out),
             Json::List(items) => {
                 out.push('[');
                 for (i, item) in items.iter().enumerate() {
@@ -325,6 +311,25 @@ impl Json<'_> {
             }
         }
     }
+}
+
+/// A text as a JSON string.
+fn quote(t: &str, out: &mut String) {
+    out.push('"');
+    for c in t.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
 }
 
 fn text_or_null(v: Option<&str>) -> Json<'_> {
@@ -360,6 +365,65 @@ fn lob_kind_name(kind: LobKind) -> &'static str {
 
 fn binds_json(binds: &[Bind]) -> Json<'_> {
     Json::List(binds.iter().map(|b| Json::List(vec![text_or_null(b.value.as_deref()), Json::Text(kind_name(b.kind))])).collect())
+}
+
+/// The locator of each column of INTO: `null`, or the kind of its LOB and the handles of its
+/// locator, one for a scalar and one for each element of a host table.
+fn locators_json(into: &[Option<LobInto>]) -> Json<'_> {
+    Json::List(
+        into.iter()
+            .map(|o| match o {
+                None => Json::Null,
+                Some(LobInto { handles, kind }) => Json::List(vec![
+                    Json::Text(lob_kind_name(*kind)),
+                    Json::List(handles.iter().map(|&h| Json::Number(h)).collect()),
+                ]),
+            })
+            .collect(),
+    )
+}
+
+/// Bytes as hexadecimal, two digits for each.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02X}")).collect()
+}
+
+/// A statement of LOBs as the log writes it: its name, and its fields.
+fn lob_json(op: &LobOp) -> Vec<Json<'_>> {
+    match *op {
+        LobOp::Forget(handle) => vec![Json::Text("Forget"), Json::Number(handle)],
+        LobOp::Initialize(handle, kind) => vec![Json::Text("Initialize"), Json::Number(handle), Json::Text(lob_kind_name(kind))],
+        LobOp::Assign { from, to, kind } => vec![Json::Text("Assign"), Json::Number(from), Json::Number(to), Json::Text(lob_kind_name(kind))],
+        LobOp::CreateTemporary(handle, kind) => vec![Json::Text("CreateTemporary"), Json::Number(handle), Json::Text(lob_kind_name(kind))],
+        LobOp::FreeTemporary(handle) => vec![Json::Text("FreeTemporary"), Json::Number(handle)],
+        LobOp::Length(handle) => vec![Json::Text("Length"), Json::Number(handle)],
+        LobOp::ChunkSize(handle) => vec![Json::Text("ChunkSize"), Json::Number(handle)],
+        LobOp::IsOpen(handle) => vec![Json::Text("IsOpen"), Json::Number(handle)],
+        LobOp::IsTemporary(handle) => vec![Json::Text("IsTemporary"), Json::Number(handle)],
+        LobOp::FileExists(handle) => vec![Json::Text("FileExists"), Json::Number(handle)],
+        LobOp::FileName(handle) => vec![Json::Text("FileName"), Json::Number(handle)],
+        LobOp::Read { handle, at, amount } => vec![Json::Text("Read"), Json::Number(handle), Json::Number(at), Json::Number(amount)],
+        LobOp::Write { ref handle, ref at, ref data } => {
+            let data = match data {
+                LobData::Bytes(b) => Json::List(vec![Json::Text("Bytes"), Json::Owned(hex(b))]),
+                LobData::Text(t) => Json::List(vec![Json::Text("Text"), Json::Text(t)]),
+            };
+            vec![Json::Text("Write"), Json::Number(*handle), at.map_or(Json::Null, Json::Number), data]
+        }
+        LobOp::Trim { handle, length } => vec![Json::Text("Trim"), Json::Number(handle), Json::Number(length)],
+        LobOp::Open { handle, write } => vec![Json::Text("Open"), Json::Number(handle), Json::Bool(write)],
+        LobOp::Close(handle) => vec![Json::Text("Close"), Json::Number(handle)],
+        LobOp::Append { from, to } => vec![Json::Text("Append"), Json::Number(from), Json::Number(to)],
+        LobOp::Copy { from, to, amount, from_at, to_at } => {
+            vec![Json::Text("Copy"), Json::Number(from), Json::Number(to), Json::Number(amount), Json::Number(from_at), Json::Number(to_at)]
+        }
+        LobOp::Load { from, to, amount, from_at, to_at } => {
+            vec![Json::Text("Load"), Json::Number(from), Json::Number(to), Json::Number(amount), Json::Number(from_at), Json::Number(to_at)]
+        }
+        LobOp::Erase { handle, amount, at } => vec![Json::Text("Erase"), Json::Number(handle), Json::Number(amount), Json::Number(at)],
+        LobOp::FileSet { ref handle, ref directory, ref filename } => vec![Json::Text("FileSet"), Json::Number(*handle), Json::Text(directory), Json::Text(filename)],
+        LobOp::FileCloseAll => vec![Json::Text("FileCloseAll")],
+    }
 }
 
 impl Logged {
@@ -428,7 +492,8 @@ impl Database for Logged {
     }
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
-        self.log(vec![Json::Text("open"), Json::Text(cursor), Json::Text(text), binds_json(binds), Json::Bool(scrollable)]);
+        let which = Json::List(locators.iter().map(|&b| Json::Bool(b)).collect());
+        self.log(vec![Json::Text("open"), Json::Text(cursor), Json::Text(text), binds_json(binds), Json::Bool(scrollable), which]);
         self.inner.open(cursor, text, binds, scrollable, locators)
     }
 
@@ -443,12 +508,12 @@ impl Database for Logged {
             Scroll::Relative(n) => format!("Relative {n}"),
             other => format!("{other:?}"),
         };
-        self.log(vec![Json::Text("scroll"), Json::Text(cursor), Json::Text(&to_text)]);
+        self.log(vec![Json::Text("scroll"), Json::Text(cursor), Json::Text(&to_text), locators_json(into)]);
         self.inner.scroll(cursor, to, into)
     }
 
     fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
-        self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64)]);
+        self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64), locators_json(into)]);
         self.inner.fetch(cursor, n, into)
     }
 
@@ -467,9 +532,10 @@ impl Database for Logged {
         self.inner.rollback()
     }
 
-    // Statements of LOBs are refused in Java with a database (CobolSql.java), so the two
-    // logs are compared only before them: these go to the database without a line.
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
+        let mut items = vec![Json::Text("lob")];
+        items.extend(lob_json(&op));
+        self.log(items);
         self.inner.lob(op)
     }
 

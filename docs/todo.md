@@ -189,7 +189,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     DIRECTORY `CBL_LOB_DIR` and its file which `tools/oracle-db.sh` makes), and the errors of the database,
     the gaps of writing after the end, the chunk size, a write to a locator of SELECT without `FOR UPDATE`
     and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Nothing of the locators of
-    LOBs stays open.
+    LOBs stays open. In Java all of these but host tables of locators are done (the programs lob, loberr,
+    lobfile and lobload, with the database; docs/java.md); lobtab is refused in Java.
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
@@ -221,7 +222,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - characters other than ASCII, and national items (6);
       - bytes of a parameter which the description does not have, through a MOVE (1);
       - the blocks of the interpreter of PL/SQL, #40 (1).
-    - With the database, nls and varsend wait for the characters other than ASCII.
+    - With the database, nls and varsend wait for the characters other than ASCII. LOB locators with a
+      database are done in Java: lob, loberr, lobfile and lobload display the same and send the same lines
+      to the log (docs/java.md, "LOBs with a database"). Host tables of locators stay refused, as in Rust.
 
 40. Interpreter of PL/SQL (the second step of item 37), of `[database] plsql = "interpreter"` with
     `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). Unit 9 (c2) ended the item; near
