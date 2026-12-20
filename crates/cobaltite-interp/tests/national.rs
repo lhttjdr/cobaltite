@@ -25,7 +25,7 @@ fn lowered(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>,
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<Rules> = rules.into();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) });
-    let options = cobaltite_ir::Options { utf8: true };
+    let options = cobaltite_ir::Options { utf8: true, coverage: false };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 

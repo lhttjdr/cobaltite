@@ -21,7 +21,7 @@ fn lowered_for(source: &str, pro_cobol: bool) -> Result<Vec<cobaltite_ir::Progra
 
 /// For Pro*COBOL with these options, if any.
 fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    let options = cobaltite_ir::Options { utf8: !SHIFT_JIS.with(|s| s.get()) };
+    let options = cobaltite_ir::Options { utf8: !SHIFT_JIS.with(|s| s.get()), coverage: false };
     cobaltite_ir::lower(&model_with(source, oracle), options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -35,7 +35,7 @@ fn description(toml: &str) -> String {
 /// and why the run ended early, with what the description recorded of the statements.
 fn interpreted(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>) -> (String, Result<i32, String>, Option<Described>) {
     use cobaltite_interp::{run_in, Failure, World};
-    let lowered = models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8 }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>())));
+    let lowered = models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8, coverage: false }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>())));
     let programs = cobaltite_ir::join(lowered.collect());
     let mut d = description.map(|text| Described::recording(Description::parse(text, "in.toml", Path::new("")).unwrap()));
     let mut out = Vec::new();
@@ -641,14 +641,14 @@ fn tables_and_scalars_in_values_of_pro_cobol() {
         let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&text);
         let options = cobaltite_semantics::Options { pro_cobol: true, ..Default::default() };
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-        let found: Vec<_> = model.programs[0].issues.iter().filter(|i| i.text.contains("7-10")).map(|i| (i.certainty, i.text.clone())).collect();
+        let found: Vec<_> = model.programs[0].issues.iter().filter(|i| i.text.contains("7-10")).map(|i| (i.certainty, i.text.clone(), i.id)).collect();
         found
     };
     let warning = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
-    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark, warning.to_string(), "lint.sql.values-first-element")]);
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAMES, :NUMS:NUM-INDS)"), []);
     assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAME, :N)"), []);
-    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string(), "lint.sql.values-first-element")]);
 }
 
 /// `q'...'` and `nq'...'` in EXEC SQL are refused for Pro*COBOL, whatever its release: no guide of
@@ -1200,9 +1200,28 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     assert!(result.as_ref().is_err_and(|e| e.contains(TOO_LONG_FROM_A_BLOCK)), "{result:?}");
     let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
     assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
-    // What the interpreter does not do yet is refused.
+    // Its statements of SQL get the answers of the description, found by their text with the
+    // names of the host variables, and by their values (input.md, "The interpreter of PL/SQL").
+    let select = "MOVE 2 TO N. SQL{EXECUTE BEGIN SELECT S INTO :NAME FROM T WHERE K = :N; :N := SQL%ROWCOUNT; END;}. DISPLAY NAME N SQLCODE.";
+    let toml = answer("SELECT S INTO :NAME FROM T WHERE K = :N", "with = { N = 2 }\nrows = [['two']]");
+    let (out, result, _) = run(&toml, select);
+    assert_eq!((out.as_str(), result), ("two  +0001+0000000000\n", Ok(0)));
+    // No row is NO_DATA_FOUND, an error its exception, by its message.
+    let toml = answer("SELECT S INTO :NAME FROM T WHERE K = :N", "rows = []");
+    let (out, result, _) = run(&toml, "MOVE 'x' TO NAME. SQL{EXECUTE BEGIN SELECT S INTO :NAME FROM T WHERE K = :N; EXCEPTION WHEN NO_DATA_FOUND THEN :NAME := 'none'; END;}. DISPLAY NAME.");
+    assert_eq!((out.as_str(), result), ("none \n", Ok(0)));
+    let toml = answer("UPDATE T SET S = 'x'", "sqlcode = -1\nmessage = 'ORA-00001: unique constraint (A.B) violated'");
+    let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; EXCEPTION WHEN DUP_VAL_ON_INDEX THEN :N := SQLCODE; END;}. DISPLAY N.");
+    assert_eq!((out.as_str(), result), ("-0001\n", Ok(0)));
+    let toml = answer("UPDATE T SET S = 'x'", "sqlcode = 0\nrow-count = 3");
+    let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; :N := SQL%ROWCOUNT; END;}. DISPLAY N.");
+    assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
+    // Without an answer it is refused; so is a variable in it, which only the database tells
+    // from a column.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
-    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: statements of SQL")), "{result:?}");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer for this statement of SQL of a block of PL/SQL: COMMIT")), "{result:?}");
+    let (_, result, _) = run("", "SQL{EXECUTE DECLARE K NUMBER := 1; BEGIN SELECT S INTO :NAME FROM T WHERE N = K; END;}.");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the name K of PL/SQL in a statement of SQL")), "{result:?}");
 }
 
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
@@ -1374,7 +1393,7 @@ fn conditional(procedure: &str, pro_cobol: bool, defines: &[&str]) -> (Result<co
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { pro_cobol, ..Default::default() });
     let remarks = model.programs.iter().flat_map(|p| &p.issues).map(|i| i.text.clone()).collect();
-    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect());
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect());
     (lowered, remarks)
 }
 
@@ -2860,6 +2879,16 @@ fn more_precompiler_options() {
     let three = answer("SELECT A ...", "rows = [['a'], ['b'], ['c']]");
     let tab = "SQL{SELECT A INTO :TAB FROM T ORDER BY A}. DISPLAY T(1) T(2).";
     assert_eq!(run(&["SELECT_ERROR=NO"], &three, tab), ok("ab\n"));
+    // SQL-02112 of SELECT INTO host tables: SQLERRD(3) is "undefined" after an error, but has the rows
+    // before the row of an error "during a table operation", and the manuals do not tell whether this is
+    // one (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Precompilers 1.8, chapter 8): looking at it ends the run.
+    let too_many = answer("SELECT A ...", "sqlcode = -2112\nsqlstate = \"21000\"");
+    assert_eq!(run(&[], &too_many, "SQL{SELECT A INTO :TAB FROM T}."), ok(""));
+    let text = run(&[], &too_many, "SQL{SELECT A INTO :TAB FROM T}. DISPLAY SQLERRD(3).").1.unwrap_err();
+    assert!(text.contains("SQLERRD(3) after SQL-02112 of SELECT INTO host tables"), "{text}");
+    // Without tables it is the SQLERRD(3) of the statement before, as after other errors.
+    let one = answer("SELECT NAME ...", "sqlcode = -2112\nsqlstate = \"21000\"");
+    assert_eq!(run(&[], &one, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3)."), ok("+0000000000\n"));
 
     // PICX=VARCHAR2: VAR ... IS CHAR is VARCHAR2, which strips trailing blanks (4-37, 4-23).
     let with_var = |given: &[&str]| {
@@ -2965,7 +2994,7 @@ fn included_sqlca_of_pro_cobol() {
         rules.run.shown = Some(cobaltite_rules::Shown::Readable);
         let options = cobaltite_semantics::Options { rules: rules.into(), pro_cobol: true, oracle, ..Default::default() };
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
     };
     let text = |include: &str| {
         format!(
@@ -2986,7 +3015,7 @@ fn included_sqlca_of_pro_cobol() {
     let own = text("SQLCA").replace("EXEC SQL INCLUDE SQLCA END-EXEC.", "01 SQLCODE PIC S9(9) COMP GLOBAL.");
     let errors = lowered(&own, &[]).unwrap_err().join("\n");
     assert!(errors.contains("an SQLCODE of its own is not one"), "{errors}");
-    let programs = cobaltite_ir::lower(&lowered(&text("SQLCA.ANX"), &[]).unwrap(), cobaltite_ir::Options { utf8: true }).unwrap();
+    let programs = cobaltite_ir::lower(&lowered(&text("SQLCA.ANX"), &[]).unwrap(), cobaltite_ir::Options { utf8: true, coverage: false }).unwrap();
     assert!(programs[0].externals.iter().any(|e| e.name == "SQLCA"), "{:?}", programs[0].externals);
 }
 

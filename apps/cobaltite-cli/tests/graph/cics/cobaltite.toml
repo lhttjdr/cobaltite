@@ -1,0 +1,10 @@
+[project]
+name = "cics"
+sources = ["src"]
+
+[source]
+format = "free"
+
+[cics.transactions]
+PAY1 = "MAIN"
+PAY2 = "SUB"

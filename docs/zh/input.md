@@ -785,6 +785,8 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
 
+可以记录发送给数据库的内容：环境变量 `COBALTITE_DATABASE_LOG` 指定一个文件时，`run` 和编译后的程序对每次调用往其中写一行 JSON，如 `["execute","UPDATE T SET N = :1",[["5","Number"]]]`：文本、每个绑定变量的值（NULL 为 null），以及发送的类型：`Text`（VARCHAR2）、`Number`、`Date` 或 `Boolean`；LOB 定位符为 `Blob`、`Clob`、`Nclob` 或 `Bfile`。通过 JDBC 的 Java 翻译用系统属性 `cobaltite.database.log` 写同样的行（[java.md](java.md#通过-jdbc-的数据库)）。
+
 - `OPEN` 执行查询但不取任何行；之后每个 `FETCH` 取自己的那一行。因此某一行的错误随该行的 `FETCH` 出现，选择列表中的 `NEXTVAL` 只对取到的行求值。`SQLERRD(3)` 计到目前为止取到的行数。
 - 日期、时间、间隔、LOB、RAW 和 BOOLEAN 列进入字符宿主变量时，由数据库转换，与 Pro\*COBOL 对字符宿主变量所做的转换相同：
   - `DATE`、`TIMESTAMP`、`TIMESTAMP WITH TIME ZONE` 和间隔是会话格式的文本：`NLS_DATE_FORMAT`、`NLS_TIMESTAMP_FORMAT` 和 `NLS_TIMESTAMP_TZ_FORMAT`（Pro\*COBOL Programmer's Guide 10.2 的 4-36“Explicit Control Over DATE String Format”，23 的 4.12）。字符宿主变量写入 `DATE` 列时也由数据库用同一格式转换（10.2，4-36）。
@@ -846,7 +848,7 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
 - `SELECT INTO` 宿主表时，取得的行数等于最小的表的元素数（7-5、7-7）。
   - 没有行为 NOT FOUND，与没有宿主表时相同。多于这个数时为 SQL-02112，`SELECT_ERROR=NO` 时取前面的行（7-5、14-40）。
   - 行数比表的元素少但不为零时，用数据库会被拒绝，因为没有手册说明 Pro\*COBOL 此时给出什么；应答必须给出 `sqlcode`。`FETCH` 此时为 NOT FOUND（7-6）。查过而没有说明的：Pro\*COBOL Programmer's Guide 8.1.5 到 26 的“Selecting into Tables”（10.2，7-5）；Pro\*C/C++ Programmer's Guide 19c，8.4；OCI Programmer's Guide 19c 的 `OCIStmtExecute`。
-  - SQL-02112 之后 `SQLERRD(3)` 的值没有测试：用应答和用数据库都不设置它，7-6 只说到在某一行出错的情况。
+  - SQL-02112 之后 `SQLERRD(3)` 的值未知，程序读它时运行结束并说明原因，用应答和用数据库都一样。手册说出错后它“undefined”，只有“during a table operation”的错误例外：那时它是出错那一行之前处理的行数；但手册没说 SQL-02112 是否属于这种错误，也没说在哪一行。查过：Pro\*COBOL Programmer's Guide 8.0.5、10.2 和 23（7-5 到 7-7、8-9、SELECT_ERROR 14-27）、Programmer's Guide to the Oracle Precompilers 1.8（第 8、9 章），Error Messages 8.0.5 和 19 的 SQL-02112（ORA-02112）。测试：`more_precompiler_options`。没有表时，它与其他错误之后一样保持前一条语句的值。
 - 测试：tests/oracle/tables 和 oracle-refused/select-fewer。
 - PL/SQL 块中的宿主表绑定到块所调用过程的 PL/SQL 表（`INDEX BY BINARY_INTEGER`），可以是 IN、IN OUT 或 OUT，块只执行一次（6-10 到 6-12）。
   - 传入全部元素，或 `ARRAYLEN` 所说的个数（6-12）。
@@ -941,10 +943,25 @@ plsql = "interpreter"
 - 只有这样才用解释器：没有 `[database]`，或 `plsql` 为其他值时，块与其他语句一样处理（有 `connect` 交数据库，没有则由答案回答）。
 - 有 `connect` 时，其他语句交给数据库；没有时由文件中的答案回答。
 - 解释器的版本取自 `kind`，与 Pro\*COBOL 的 release 无关。目前只支持 23，对照 Oracle AI Database 26ai Free（23.26.4）检查。`kind` 不带版本或带其他版本时拒绝，消息中列出支持的版本。
-- 块中的 SQL 目前拒绝。
+- 块中的静态 SQL 也一样，交给数据库或答案（见下）。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 错误消息用 26 版的文本，包括 `Help:` 行（[evidence.md](evidence.md#plsql-number-arithmetic)）。
 - 测试：`blocks_of_pl_sql_by_the_interpreter`（crates/cobaltite-interp/tests/sql），以及 apps/cobaltite-cli/tests/oracle/plsql（用答案加解释器，和用数据库各跑一次）。
+
+块内的静态 SQL（SELECT INTO、INSERT、UPDATE、DELETE、MERGE、COMMIT、ROLLBACK、SAVEPOINT）有 `connect` 时交给数据库执行；没有时交给输入描述的答案，没有答案的语句拒绝。
+
+- 有数据库时，编译块时由数据库解析每条语句，与 Oracle 相同：其中不是列的 PL/SQL 名字成为绑定变量（LR 23，附录 B）；其他名字的 ORA-00904 是编译错误。其余编译错误拒绝，因为 Oracle 报告的位置与数据库告诉解释器的不同（[evidence.md](evidence.md#plsql-static-sql)）。
+- 用答案时，按块中语句的文本（绑定变量写成宿主变量名）和 `with` 找答案。查询取 `rows`；INSERT、UPDATE、DELETE、MERGE 需要 `row-count`；错误写 `sqlcode` 和 `message`（SQLERRM 给出它）。语句中有 PL/SQL 变量时拒绝，因为只有数据库知道它是不是列：
+
+  ```toml
+  [[sql]]
+  statement = "SELECT S INTO :NAME FROM T WHERE K = :N"
+  with = { N = 2 }
+  rows = [["two"]]
+  ```
+
+- SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。
+- 仍然拒绝：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION，以及数字和文本以外类型的列或变量（DATE 放入文本已支持）。
 
 解释器的用例（Oracle Database 也跑同一批）在 `crates/cobaltite-plsql/tests/cases/*.toml`；第二份实现也可以跑。每个 `[[case]]` 有：
 
@@ -957,6 +974,7 @@ plsql = "interpreter"
 | `error`、`message` | ORA 码和消息各行；以 `...` 结尾的行表示行首，最后一行 `...` 表示后面还有任意多行 |
 | `refused` | `not supported yet` 消息的一部分；Oracle Database 不跑这个用例 |
 | `oracle = false` | 手册有结论而 Oracle Database Free 23.26.4 做得不同的用例；Oracle Database 不跑它 |
+| `database = true` | SQL 需要数据库的用例：解释器借助 Oracle Database 跑它，文件开头的 `setup` 和 `cleanup` 语句建立和删除它的表 |
 
 ### OpenESQL
 

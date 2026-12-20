@@ -1,0 +1,196 @@
+//! `cobaltite lint` (docs/lint.md): the remarks of `check` as findings of rules, `--rule`,
+//! `--list-rules`, suppression comments, and the exit code.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn folder(name: &str) -> PathBuf {
+    let folder = std::env::temp_dir().join(format!("cobaltite-lint-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+fn run(args: &[&str], files: &[&Path]) -> (String, String, Option<i32>) {
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).args(["--format", "FREE"]).args(files).output().unwrap();
+    (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+}
+
+/// P1 on line 5 is never executed; `comment` comes before it.
+fn program(comment: &str) -> String {
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    STOP RUN.\nP1. {comment}\n    DISPLAY 'X'.\n")
+}
+
+#[test]
+fn lint_and_check() {
+    let folder = folder("remarks");
+    let file = folder.join("t.cob");
+    std::fs::write(&file, program("")).unwrap();
+    // check prints the remark with its rule, and does not fail for it.
+    let (text, _, code) = run(&["check"], &[&file]);
+    assert!(text.ends_with("t.cob:5:1: remark: paragraph P1 is never executed [lint.flow.never-executed]\n"), "{text}");
+    assert_eq!(code, Some(0));
+    // lint gives it the severity of its rule, which fails.
+    let (text, _, code) = run(&["lint"], &[&file]);
+    assert!(text.ends_with("t.cob:5:1: warning: paragraph P1 is never executed [lint.flow.never-executed]\n"), "{text}");
+    assert_eq!(code, Some(1));
+    // As info it does not fail; off, it is not there.
+    let (text, _, code) = run(&["lint", "--rule", "lint.flow.never-executed=info"], &[&file]);
+    assert!(text.contains(": info: paragraph P1 is never executed"), "{text}");
+    assert_eq!(code, Some(0));
+    assert_eq!(run(&["lint", "--rule", "lint.flow.never-executed=off"], &[&file]), (String::new(), String::new(), Some(0)));
+    // A comment turns it off.
+    std::fs::write(&file, program("*> cobaltite-lint: allow lint.flow.never-executed")).unwrap();
+    assert_eq!(run(&["lint"], &[&file]), (String::new(), String::new(), Some(0)));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn wrong_settings() {
+    let folder = folder("settings");
+    let file = folder.join("t.cob");
+    std::fs::write(&file, program("")).unwrap();
+    let (_, errors, code) = run(&["lint", "--rule", "lint.flow.nothing=off"], &[&file]);
+    assert!(errors.contains("lint.flow.nothing is not a rule of the linter"), "{errors}");
+    assert_eq!(code, Some(2));
+    let (_, errors, code) = run(&["lint", "--rule", "lint.flow.never-executed"], &[&file]);
+    assert!(errors.contains("Expected <rule>=<severity> instead of lint.flow.never-executed."), "{errors}");
+    assert_eq!(code, Some(2));
+    let (_, errors, code) = run(&["check", "--rule", "lint.flow.never-executed=off"], &[&file]);
+    assert!(errors.contains("--rule and --list-rules are only for lint."), "{errors}");
+    assert_eq!(code, Some(2));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Each rule on a line: its ID, default, what it finds and its basis.
+#[test]
+fn list_rules() {
+    let (text, _, code) = run(&["lint", "--list-rules"], &[]);
+    assert_eq!(code, Some(0));
+    assert_eq!(text.lines().count(), cobaltite_lint::RULES.len());
+    assert!(text.lines().any(|l| l.starts_with("lint.flow.never-executed\twarning\t")), "{text}");
+}
+
+/// In `folder`, as the project there tells.
+fn in_project(folder: &Path, args: &[&str]) -> (String, String, Option<i32>) {
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(args).output().unwrap();
+    (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+}
+
+/// `[lint]` of cobaltite.toml, then that of an exception for some files, then `--rule` (docs/lint.md,
+/// Settings). check and lint read the files as the project says: here in free form.
+#[test]
+fn settings_of_the_project() {
+    let folder = folder("project");
+    std::fs::create_dir_all(folder.join("old")).unwrap();
+    let toml = "[source]\nformat = \"free\"\n[lint]\nrules = { \"lint.flow.never-executed\" = \"info\" }\n\
+                [[override]]\nfiles = \"old/**\"\nlint = { rules = { \"lint.flow.never-executed\" = \"off\" } }\n";
+    std::fs::write(folder.join("cobaltite.toml"), toml).unwrap();
+    std::fs::write(folder.join("t.cob"), program("")).unwrap();
+    std::fs::write(folder.join("old/t.cob"), program("")).unwrap();
+    let (text, errors, code) = in_project(&folder, &["lint", "--project", ".", "t.cob", "old/t.cob"]);
+    // The places are full paths, as without a project.
+    assert!(text.ends_with("/t.cob:5:1: info: paragraph P1 is never executed [lint.flow.never-executed]\n") && text.lines().count() == 1, "{text}");
+    assert_eq!((errors.as_str(), code), ("", Some(0)));
+    let (text, _, code) = in_project(&folder, &["lint", "--project", ".", "--rule", "lint.flow.never-executed=error", "old/t.cob"]);
+    assert!(text.ends_with("/old/t.cob:5:1: error: paragraph P1 is never executed [lint.flow.never-executed]\n") && text.lines().count() == 1, "{text}");
+    assert_eq!(code, Some(1));
+    // check is not changed by [lint].
+    let (text, errors, code) = in_project(&folder, &["check", "--project", ".", "old/t.cob"]);
+    assert!(text.ends_with("/old/t.cob:5:1: remark: paragraph P1 is never executed [lint.flow.never-executed]\n") && text.lines().count() == 1, "{text}");
+    assert_eq!((errors.as_str(), code), ("", Some(0)));
+    // An ID which is not a rule is a mistake of the file, whichever files are read.
+    std::fs::write(folder.join("cobaltite.toml"), "[[override]]\nfiles = \"new/**\"\nlint = { rules = { \"lint.flow.nothing\" = \"off\" } }\n").unwrap();
+    let (_, errors, code) = in_project(&folder, &["check", "--project", ".", "t.cob"]);
+    assert!(errors.contains("cobaltite.toml: [lint]: lint.flow.nothing is not a rule of the linter"), "{errors}");
+    assert_eq!(code, Some(2));
+    std::fs::write(folder.join("cobaltite.toml"), "[lint]\nrules = { \"lint.flow.never-executed\" = \"loud\" }\n").unwrap();
+    let (_, errors, code) = in_project(&folder, &["lint", "--project", ".", "t.cob"]);
+    assert!(errors.contains("cobaltite.toml: [lint]: "), "{errors}");
+    assert_eq!(code, Some(2));
+    // Options which tell how to read the sources are the project's.
+    let (_, errors, code) = in_project(&folder, &["lint", "--project", ".", "--format", "FREE", "t.cob"]);
+    assert!(errors.starts_with("--format cannot be used together with --project"), "{errors}");
+    assert_eq!(code, Some(2));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The SQL rules with the grammar of Pro*COBOL too (docs/lint.md, First rules).
+#[test]
+fn sql_rules_of_pro_cobol() {
+    let folder = folder("sql");
+    let file = folder.join("s.cob");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\nPROCEDURE DIVISION.\n    EXEC SQL SELECT * INTO :A FROM T END-EXEC.\n    EXEC SQL DELETE FROM T END-EXEC.\n    STOP RUN.\n";
+    std::fs::write(&file, source).unwrap();
+    for sql in ["db2", "oracle"] {
+        let (text, errors, code) = run(&["lint", "--sql", sql, "--rule", "lint.data.never-set=off"], &[&file]);
+        let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.sql.") && !l.contains("[lint.sql.unchecked]")).collect();
+        assert_eq!(ours.len(), 2, "{sql}: {text}{errors}");
+        assert!(ours[0].ends_with("s.cob:7:21: warning: SELECT * into host variables, which no longer match when the columns of the table change [lint.sql.select-star]"), "{sql}: {text}");
+        assert!(ours[1].ends_with("s.cob:8:14: warning: DELETE without WHERE deletes every row of the table [lint.sql.no-where]"), "{sql}: {text}");
+        assert_eq!(code, Some(1), "{sql}: {text}{errors}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// With `--jobs 2` the text and the JSON document are the same as with one thread, and `--json`
+/// has the findings of the rules which look at the model and the tree.
+#[test]
+fn jobs_do_not_change_the_output() {
+    let folder = folder("jobs");
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n01 B PIC X.\nPROCEDURE DIVISION.\n    MOVE 'X' TO B.\n    IF B = 'X'\n        DISPLAY 'Y'.\n    STOP RUN.\n";
+    std::fs::write(folder.join("a.cob"), source).unwrap();
+    std::fs::write(folder.join("b.cob"), source).unwrap();
+    let run_jobs = |jobs: &str| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--format", "FREE", "-j", jobs, "a.cob", "b.cob"]).output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.code())
+    };
+    let (one, errors, code) = run_jobs("1");
+    assert_eq!((errors.as_str(), code), ("", Some(0)), "{one}");
+    assert_eq!((one.matches(": info: IF is not ended by END-IF [lint.scope.implicit-end]").count(), one.matches(": info: data item A is never referenced [lint.data.unreferenced]").count()), (2, 2), "{one}");
+    assert_eq!(run_jobs("2"), (one, String::new(), Some(0)));
+    let json = |jobs: &str| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["lint", "--json", "--format", "FREE", "-j", jobs, "a.cob", "b.cob"]).output().unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        (serde_json::from_str::<serde_json::Value>(&text).unwrap(), out.status.code())
+    };
+    let (first, code) = json("1");
+    assert_eq!(code, Some(0), "{first}");
+    assert_eq!(json("2"), (first.clone(), Some(0)));
+    let ids: Vec<&str> = first["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["id"].as_str()).collect();
+    assert_eq!(ids, ["lint.scope.implicit-end", "lint.data.unreferenced", "lint.scope.implicit-end", "lint.data.unreferenced"]);
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// The options of rules in cobaltite.toml, an exception's options, and mistakes in them.
+#[test]
+fn options_of_the_project() {
+    let folder = folder("options");
+    std::fs::create_dir_all(folder.join("old")).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    DISPLAY 'A'.\n    DISPLAY 'B'.\n    DISPLAY 'C'.\n    STOP RUN.\n";
+    std::fs::write(folder.join("a.cob"), program).unwrap();
+    std::fs::write(folder.join("old/b.cob"), program).unwrap();
+    let toml = "[source]\nformat = \"free\"\n[lint.options.\"lint.size.paragraph\"]\nmax-lines = 3\n";
+    std::fs::write(folder.join("cobaltite.toml"), toml).unwrap();
+    let (text, errors, code) = in_project(&folder, &["lint", "--project", ".", "a.cob"]);
+    assert!(text.contains(": warning: paragraph MAIN has 5 lines, more than max-lines 3 [lint.size.paragraph]"), "{text}{errors}");
+    assert_eq!((errors.as_str(), code), ("", Some(1)));
+    // An exception takes its own, which wins for its files.
+    let toml = format!("{toml}[[override]]\nfiles = \"old/**\"\nlint = {{ options = {{ \"lint.size.paragraph\" = {{ max-lines = 20 }} }} }}\n");
+    std::fs::write(folder.join("cobaltite.toml"), toml).unwrap();
+    let (text, errors, code) = in_project(&folder, &["lint", "--project", ".", "old/b.cob"]);
+    assert!(!text.contains("lint.size.paragraph"), "{text}{errors}");
+    assert_eq!(code, Some(0));
+    // Mistakes of the file: an option the rule does not have, another kind, and below the least.
+    for (bad, message) in [
+        ("[lint.options.\"lint.size.paragraph\"]\nmaxdepth = 1\n", "maxdepth is not an option of lint.size.paragraph: it has max-lines"),
+        ("[lint.options.\"lint.flow.alter\"]\nx = 1\n", "lint.flow.alter has no options"),
+        ("[lint.options.\"lint.size.paragraph\"]\nmax-lines = \"x\"\n", "max-lines of lint.size.paragraph takes a number, not a text"),
+        ("[lint.options.\"lint.size.paragraph\"]\nmax-lines = 0\n", "max-lines of lint.size.paragraph must be at least 1, not 0"),
+    ] {
+        std::fs::write(folder.join("cobaltite.toml"), format!("[source]\nformat = \"free\"\n{bad}")).unwrap();
+        let (_, errors, code) = in_project(&folder, &["check", "--project", ".", "a.cob"]);
+        assert!(errors.contains(&format!("cobaltite.toml: [lint]: {message}")), "{errors}");
+        assert_eq!(code, Some(2), "{bad}");
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}

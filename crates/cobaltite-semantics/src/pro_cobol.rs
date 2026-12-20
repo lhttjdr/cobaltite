@@ -127,11 +127,12 @@ fn is_q_quote(word: &TokenRef, string: &TokenRef) -> bool {
 }
 
 /// The paragraphs which each SQL statement can go to after it because of a WHENEVER, by the
-/// pointer of the statement, with whether it performs them (DO PERFORM). Pro*COBOL's WHENEVER
+/// pointer of the statement, with whether it performs them (DO PERFORM) and the condition. Pro*COBOL's WHENEVER
 /// holds to the end of the source file, across program units (Pro*COBOL Programmer's Guide
 /// 10.2, 8-15, E-69).
-pub(crate) fn whenevers(tree: &Rc<Tree>) -> HashMap<*const Tree, Vec<(String, bool)>> {
-    fn walk(node: &Rc<Tree>, now: &mut HashMap<String, Option<(String, bool)>>, out: &mut HashMap<*const Tree, Vec<(String, bool)>>) {
+pub(crate) fn whenevers(tree: &Rc<Tree>) -> HashMap<*const Tree, Vec<(String, bool, String)>> {
+    type Out = HashMap<*const Tree, Vec<(String, bool, String)>>;
+    fn walk(node: &Rc<Tree>, now: &mut HashMap<String, Option<(String, bool)>>, out: &mut Out) {
         for c in node.children() {
             if c.is_node_named("execSQLStatement") {
                 let text = crate::syntax::text_of(&c).to_uppercase();
@@ -154,7 +155,9 @@ pub(crate) fn whenevers(tree: &Rc<Tree>) -> HashMap<*const Tree, Vec<(String, bo
                         now.insert(condition, value);
                     }
                     _ => {
-                        let targets: Vec<(String, bool)> = now.values().flatten().cloned().collect();
+                        let mut targets: Vec<(String, bool, String)> =
+                            now.iter().filter_map(|(c, v)| v.as_ref().map(|(l, p)| (l.clone(), *p, c.clone()))).collect();
+                        targets.sort();
                         out.insert(Rc::as_ptr(&c), targets);
                     }
                 }
@@ -236,7 +239,7 @@ pub(crate) fn warn_of_mixed_values(model: &mut Model) {
         }
         for (values, _, _) in found.into_iter().filter(|(_, table, scalar)| *table && *scalar) {
             let text = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
-            model.programs[id].issue(crate::Certainty::Remark, &values, text.into());
+            model.programs[id].issue(crate::Certainty::Remark, crate::remarks::VALUES_FIRST_ELEMENT, &values, text.into());
         }
     }
 }

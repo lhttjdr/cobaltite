@@ -183,6 +183,17 @@ pub struct Program {
     pub procedures: Vec<String>,
     /// The first block of each of them, in their order.
     pub procedure_starts: Vec<BlockId>,
+    /// Where the header of each of them is, in their order.
+    pub procedure_positions: Vec<Position>,
+    /// For each of them, whether it is a section, and the section which a paragraph is in.
+    pub procedure_sections: Vec<(bool, Option<usize>)>,
+    /// Its statements in the order of the source, also those which execute nothing, as CONTINUE.
+    pub statements: Vec<Statement>,
+    /// With [`Options::coverage`](crate::Options::coverage): what [`Operation::Count`] counts.
+    pub probes: Vec<Probe>,
+    /// With [`Options::coverage`](crate::Options::coverage): the decisions whose simple conditions are
+    /// [`Condition::Observed`].
+    pub decisions: Vec<Decision>,
     /// It uses EXCEPTION-STATUS or EXCEPTION-FILE.
     pub asks_exceptions: bool,
     /// For Micro Focus, the number of bytes of the system area, which is where a program
@@ -361,6 +372,9 @@ pub struct Block {
 #[derive(Debug)]
 #[allow(clippy::large_enum_variant)]
 pub enum Operation {
+    /// Coverage: one more for the probe of [`Program::probes`] with this index. Only with
+    /// [`Options::coverage`](crate::Options::coverage).
+    Count(usize),
     /// The source is evaluated once, and each target right before it is set.
     Move { from: Operand, to: Vec<Place> },
     /// Evaluates `value`, and then sets the targets in turn. Tells whether
@@ -996,6 +1010,10 @@ pub enum Condition {
     /// The LIKE condition of RM/COBOL: whether the subject matches the pattern, a regular
     /// expression (see [`cobaltite_runtime::pattern`]). Both are alphanumeric items or literals.
     Like(Operand, Operand, cobaltite_runtime::pattern::Like),
+    /// Coverage (C2, MC/DC): a simple condition of a decision, which tells what it gave. `decision` is
+    /// an index into [`Program::decisions`], `index` into its conditions; both are set when the decision
+    /// is made, and are `usize::MAX` before. Only with [`Options::coverage`](crate::Options::coverage).
+    Observed { decision: usize, index: usize, position: Position, inner: Box<Condition> },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1039,6 +1057,58 @@ pub struct Position {
     pub file: Option<Rc<str>>,
     pub line: i32,
     pub column: i32,
+    /// Of text which a COPY statement brought in: where that statement is, itself with the COPY
+    /// which brought it in if it is in a copybook too. Coverage counts the lines of a copybook for
+    /// the copybook and for the program which copied it (docs/todo.md, "Coverage and debugging").
+    pub copied_at: Option<Rc<Position>>,
+}
+
+/// [`Position`]s of the places of a program's source which are executed: each statement, and the
+/// header of each procedure, which coverage and a debugger need also where nothing is executed.
+#[derive(Clone, Debug, Default)]
+pub struct Statement {
+    /// The name of its node in the grammar, as `moveStatement`.
+    pub kind: String,
+    pub position: Position,
+    /// Where its last token ends.
+    pub end: Position,
+    /// The section or paragraph which it is in, an index into [`Program::procedures`], or `None`
+    /// before the first of them.
+    pub procedure: Option<usize>,
+}
+
+/// Coverage: a place in a program which is counted each time control gets there.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Probe {
+    /// The start of the statement with this index into [`Program::statements`] (C0).
+    Statement(usize),
+    /// The start of the section or paragraph with this index into [`Program::procedures`].
+    Procedure(usize),
+    /// An edge of a branch (C1): of the statement with this index, which case it is, as the CFG
+    /// export names it (docs/graph-export.md, "Control flow"): `true`, `false`, `when:<n>`,
+    /// `when:other`, `at-end`, `not-at-end`, `invalid-key`, `size-error`, `exception`, `loop`,
+    /// `loop-exit`, `go-to:<n>`, `go-to:other` and others, and where the phrase or WHEN is.
+    Branch { statement: usize, case: String, position: Position },
+}
+
+/// Coverage (C2, MC/DC): the condition of a branch, with its simple conditions, which are counted as
+/// true, false and not evaluated, in the order in which they are written.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Decision {
+    /// The statement, an index into [`Program::statements`].
+    pub statement: usize,
+    /// Where the condition is: of the IF, the WHEN, the UNTIL.
+    pub position: Position,
+    pub conditions: Vec<DecisionCondition>,
+}
+
+/// A simple condition of a [`Decision`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct DecisionCondition {
+    pub position: Position,
+    /// The one which it is a value of: a value of a condition-name with several values, or with THRU,
+    /// is counted as well as the condition-name, but MC/DC is of the condition-name.
+    pub within: Option<usize>,
 }
 
 /// Why a program cannot be executed.

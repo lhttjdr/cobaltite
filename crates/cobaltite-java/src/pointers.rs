@@ -117,6 +117,24 @@ impl<'a> Translator<'a> {
         self.ir.based.iter().find(|b| b.pointer.area == p.area && b.pointer.address == p.address).map(|b| b.record)
     }
 
+    /// [MF] Pointer Dereferencing: the record of a TYPEDEF is one `Cobol.Area`, which the IR points
+    /// to the address in a pointer before each statement which dereferences it, so one statement
+    /// can only have one pointer to it there.
+    pub(crate) fn one_pointer_per_record(&mut self, s: &std::rc::Rc<cobaltite_core::trees::Tree>) -> Result<()> {
+        let mut records = Vec::new();
+        for o in self.operations(s) {
+            let cobaltite_ir::Operation::Point { to, .. } = o else { continue };
+            for record in to.iter().filter_map(|t| self.based_at(t)) {
+                if records.contains(&record) {
+                    let name = self.program.items[record].name.clone().unwrap_or_default();
+                    return self.no(format!("{name} at the addresses in two pointers in one statement, as Java has one area for it"));
+                }
+                records.push(record);
+            }
+        }
+        Ok(())
+    }
+
     /// The field of the `Cobol.Area` of a record.
     fn area_name(&mut self, record: ItemId) -> Result<String> {
         match self.fields.areas.with(record) {

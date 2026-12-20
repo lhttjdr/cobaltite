@@ -113,6 +113,10 @@ pub struct Seen {
     /// Only part of the text of the statement which it executes is known, with
     /// `cobaltite_runtime::unknown::PART` for the rest, so what it does is not known.
     pub partial: bool,
+    /// How it ended, as the program got it: after the error map of OpenESQL. `None` where
+    /// [`Seen::code`] is, and for one which only the precompiler executes, such as ALLOCATE
+    /// DESCRIPTOR, it is there.
+    pub ending: Option<Ending>,
 }
 
 /// What the statements of all programs have left behind.
@@ -1322,10 +1326,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         if let Some(mut result) = local {
             let what = words(&s.text);
-            self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false });
+            self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false, ending: None });
             self.session.unknown = None;
             self.map_errors(s, &mut result.ending)?;
             self.tell(&result, &what, s)?;
+            if let Some(seen) = &mut self.seen {
+                seen.ending = Some(result.ending.clone());
+            }
             self.session.outcome = outcome(self.description, s, &result.ending, false)?;
             return Ok(());
         }
@@ -1459,7 +1466,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // What it executes is only known in part, so there is no answer for it.
         let partial = other.as_ref().is_some_and(|t| t.contains(PART));
-        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: values.clone(), code: None, partial });
+        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: values.clone(), code: None, partial, ending: None });
         if partial {
             return self.not_known(s, other.as_deref().unwrap_or_default());
         }
@@ -1583,6 +1590,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // What the program gets, and WHENEVER goes by, is what the error map makes of it.
         self.map_errors(s, &mut result.ending)?;
         self.tell(&result, what, s)?;
+        let ending = result.ending.clone();
         // For Pro*COBOL SQLWARNING is also when SQLWARN0 is set (8-11): a text was cut, or the answer
         // sets a flag.
         let warned = s.oracle.is_some() && (self.truncated || !result.ending.warnings.is_empty());
@@ -1633,6 +1641,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
+            seen.ending = Some(ending);
         }
         Ok(())
     }
@@ -3608,7 +3617,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let oracle_count = self.oracle_count(result, s);
-        if let (Some(p), Some(n)) = (&area.count, result.count) {
+        if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
+            let why = format!("SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): {}", short(&s.text));
+            self.oraca_not_known(&[p], uses.count, &why)?;
+        } else if let (Some(p), Some(n)) = (&area.count, result.count) {
             let n = ending.rows.map_or(n as i128, |n| n as i128);
             self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
         } else if let (Some(p), Some(n)) = (&area.count, oracle_count) {
@@ -3856,6 +3868,11 @@ fn find_answer<'d, P>(
         text += &format!(", which is {}", short(other));
     }
     wrong(text)
+}
+
+/// SQL-02112 of SELECT INTO host tables of Pro*COBOL, after which what SQLERRD(3) has is not known.
+fn too_many_for_tables<P>(s: &Sql<P>, ending: &Ending) -> bool {
+    s.oracle.is_some() && ending.code == -2112 && !matches!(s.action, SqlAction::Fetch { .. }) && s.into.iter().any(|h| h.occurs.is_some())
 }
 
 /// The SQLCODE at the end of the rows: what the description says, or else END_OF_FETCH of

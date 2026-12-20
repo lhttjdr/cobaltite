@@ -18,16 +18,19 @@ use cobaltite_mcs::{Configuration, Control, Local, Names, Remote};
 use cobaltite_parser::{CobolParser, CodeTarget};
 use cobaltite_project::Project;
 use cobaltite_rules::Rules;
-use cobaltite_semantics::Model;
+use cobaltite_semantics::{ids, Model};
 
+use crate::json::{self, Sink};
 use crate::terminal::{complain, Characters};
-use crate::{executing_parser, inputs, report_messages, Options};
+use crate::{executing_parser, inputs, Options};
 
 /// Programs which can be executed.
 pub struct Lowered {
     pub programs: Vec<Program>,
     /// The file of each.
-    sources: Vec<PathBuf>,
+    pub(crate) sources: Vec<PathBuf>,
+    /// The text of the source of each, after COPY and REPLACE, for coverage.
+    pub(crate) texts: Vec<String>,
     /// Those of each file, with the same programs in the same order.
     pub models: Vec<(PathBuf, Model)>,
 }
@@ -46,6 +49,11 @@ impl Lowered {
     /// The file which a position is in, of a program in `file`.
     pub fn file_of(&self, p: &Position, file: &str) -> String {
         p.file.as_deref().map_or_else(|| file.to_string(), from_here)
+    }
+
+    /// Where a run-time error is, for `--json`.
+    pub fn json_position(&self, paths: &json::Paths, program: usize, p: &Position) -> serde_json::Value {
+        json::ir_position(paths, &self.sources[program], p)
     }
 
     /// Why one did not come to its end.
@@ -119,20 +127,26 @@ impl Reader<'_> {
         Ok(Reader::Project(project, Session::default(), &o.precompiler_options, target))
     }
 
-    /// Reports the mistakes.
-    pub fn read(&mut self, file: &Path) -> Result<Option<Source>, ExitCode> {
+    /// Reports the mistakes, to `sink`.
+    pub fn read(&mut self, file: &Path, sink: &mut Sink) -> Result<Option<Source>, ExitCode> {
         match self {
             Reader::Options(o, parser) => {
                 let results = parser.parse_file(file).map_err(|e| {
                     complain(&format!("{}: {e}", file.display()));
                     ExitCode::from(3)
                 })?;
-                report_messages(file, &results);
-                let Some(tree) = results.tree.as_ref().filter(|_| results.valid) else {
-                    complain(&format!("Could not parse {}", file.display()));
+                let tree = results.tree.as_ref().filter(|_| results.valid);
+                let strict = match tree {
+                    Some(t) if o.strict => o.syntax.check(&results.dialect_uses, Some(t), &[]),
+                    _ => Vec::new(),
+                };
+                sink.parsed(file, &results, &strict);
+                let Some(tree) = tree else {
+                    let text = format!("Could not parse {}", file.display());
+                    sink.error(&text, "syntax", ids::SYNTAX_UNPARSABLE, &text, |p| p.file(file));
                     return Ok(None);
                 };
-                if o.strict && !o.syntax.check(&results.dialect_uses, Some(tree), &[]).is_empty() {
+                if !strict.is_empty() {
                     return Ok(None);
                 }
                 let encoding = cobaltite_core::util::source_encoding().unwrap_or_default();
@@ -160,10 +174,14 @@ impl Reader<'_> {
                     }
                     None => format!("{}: {text}", file.display()),
                 };
-                outcome.errors.iter().for_each(|e| complain(&told(e)));
-                outcome.warnings.iter().for_each(|w| eprintln!("{}", told(w)));
+                fn at<'a>(file: &'a Path, token: &'a Option<TokenRef>) -> impl FnOnce(&json::Paths) -> serde_json::Value + 'a {
+                    move |p| token.as_ref().map_or_else(|| p.file(file), |t| p.token(file, t))
+                }
+                outcome.errors.iter().for_each(|e| sink.error(&told(e), "syntax", ids::SYNTAX_ERROR, &e.1, at(file, &e.0)));
+                outcome.warnings.iter().for_each(|w| sink.warning(&told(w), "syntax", ids::SYNTAX_WARNING, &w.1, at(file, &w.0)));
                 let Some(tree) = outcome.tree.filter(|_| outcome.accepted) else {
-                    complain(&format!("Could not parse {}", file.display()));
+                    let text = format!("Could not parse {}", file.display());
+                    sink.error(&text, "syntax", ids::SYNTAX_UNPARSABLE, &text, |p| p.file(file));
                     return Ok(None);
                 };
                 Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), encoding: settings.encoding.trim().to_lowercase(), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
@@ -183,44 +201,57 @@ fn is_utf8(encoding: &str) -> bool {
 }
 
 /// Tells on which rules it depends what the program does.
-pub fn report_assumed(all: &Lowered) {
+pub fn report_assumed(all: &Lowered, sink: &mut Sink) {
     let rules = all.models.iter().flat_map(|(_, m)| &m.programs).flat_map(|p| p.settings.rules.assumed());
     let mut all: Vec<&str> = rules.filter(|k| k.starts_with("run.") || k.starts_with("storage.")).collect();
     all.sort();
     all.dedup();
     if !all.is_empty() {
-        eprintln!("What the program does may depend on rules which are only assumed: {}", all.join(", "));
+        let text = format!("What the program does may depend on rules which are only assumed: {}", all.join(", "));
+        sink.note(&text, "assumed", ids::RUN_ASSUMED, &text);
     }
 }
 
 /// Reports whatever is not supported.
 pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
+    lowered_into(o, &mut Sink::Text)
+}
+
+/// As [`lowered`], reporting to `sink`.
+pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
+    lowered_with(o, o.coverage.is_some(), sink)
+}
+
+/// As [`lowered`], with coverage counted or not (`Options::coverage`).
+pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
-    let (mut lowered, mut sources, mut models, mut trees) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut lowered, mut sources, mut models, mut trees, mut texts) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for file in &files {
-        let Some(Source { tree, rules, utf8, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, .. }) = reader.read(file)? else {
+        let Some(Source { tree, rules, utf8, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, .. }) = reader.read(file, sink)? else {
             code = 1;
             continue;
         };
         // [MF OO COBOL] WITH DATA copies the data of a class of a source before it.
         if let Err(e) = cobaltite_semantics::inherited::inherit_data(&trees, &tree) {
-            complain(&format!("{}: {e}", file.display()));
+            sink.error(&format!("{}: {e}", file.display()), "problem", ids::RUN_INHERITED_DATA, &e.to_string(), |p| p.file(file));
             code = 1;
             continue;
         }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8 }) {
+        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage }) {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file.clone()));
+                let text = tree.program_text();
+                texts.extend(programs.iter().map(|_| text.clone()));
                 lowered.push(programs);
                 models.push((file.clone(), model));
             }
             Err(errors) => {
                 for e in errors {
-                    complain(&format!("{}:{}", place(file, &e.position), e));
+                    sink.error(&format!("{}:{}", place(file, &e.position), e), "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position));
                 }
                 code = 1;
             }
@@ -229,7 +260,7 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
     if code != 0 {
         return Err(ExitCode::from(code));
     }
-    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, models })
+    Ok(Lowered { programs: cobaltite_ir::join(lowered), sources, texts, models })
 }
 
 pub fn description(path: &Path) -> Result<Description, ExitCode> {
@@ -240,9 +271,9 @@ pub fn description(path: &Path) -> Result<Description, ExitCode> {
 }
 
 /// Tells what is in the description, but was not needed.
-pub fn report_unused(d: &Described) {
+pub fn report_unused(d: &Described, sink: &mut Sink) {
     for what in d.unused() {
-        eprintln!("{}: not used: {what}", d.description().name);
+        sink.note(&format!("{}: not used: {what}", d.description().name), "unused", ids::RUN_UNUSED, &format!("{}: {what}", d.description().name));
     }
 }
 
@@ -260,8 +291,8 @@ pub fn described_system(d: &Description) -> Result<Option<Local>, ExitCode> {
 }
 
 /// Tells what became of messages which nobody got.
-pub fn report_left(system: Option<&Local>) {
-    system.iter().flat_map(|s| s.left()).for_each(|what| eprintln!("not used: {what}"));
+pub fn report_left(system: Option<&Local>, sink: &mut Sink) {
+    system.iter().flat_map(|s| s.left()).for_each(|what| sink.note(&format!("not used: {what}"), "unused", ids::RUN_UNUSED, &what.to_string()));
 }
 
 pub fn cmd_ir(o: &Options) -> ExitCode {
@@ -281,6 +312,8 @@ pub fn cmd_run(o: &Options) -> ExitCode {
 fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let mut described = match o.inputs.as_slice() {
         [] => None,
+        // With --json the SQL statements are kept for the summary of the document.
+        [one] if o.json => Some(Described::recording(with_transactions(o, description(one)?)?)),
         [one] => Some(Described::new(with_transactions(o, description(one)?)?)),
         _ => {
             eprintln!("run takes only one --input.");
@@ -318,30 +351,133 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("With --input this is in that file, as debugging = true, so --debugging cannot be used.");
         return Err(ExitCode::from(2));
     }
-    let all = lowered(o)?;
-    report_assumed(&all);
+    let mut sink = Sink::new(o.json, o.project.as_deref());
+    // The agent of coverage: --coverage[=<file>], or COBALTITE_COVERAGE.
+    let agent = match &o.coverage {
+        Some(path) => Some(crate::coverage::Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: crate::coverage::Agent::from_env().and_then(|a| a.session) }),
+        None => crate::coverage::Agent::from_env(),
+    };
+    let all = match lowered_with(o, agent.is_some(), &mut sink) {
+        Ok(all) => all,
+        // Not executed, as a source has mistakes.
+        Err(code) if o.json && code == ExitCode::from(1) => return run_document(o, sink, None, None, &[], &[]),
+        Err(code) => return Err(code),
+    };
+    report_assumed(&all, &mut sink);
+    // With --json what the program writes goes into the document.
+    let (mut written, mut written_errors) = (Vec::new(), Vec::new());
     // Whoever looks at a terminal wants to see every line at once.
     let stdout = std::io::stdout().lock();
-    let mut out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
+    let mut out: Box<dyn Write + '_> = if o.json {
+        Box::new(&mut written)
+    } else if stdout.is_terminal() {
+        Box::new(Characters::new(stdout))
+    } else {
+        Box::new(BufWriter::new(stdout))
+    };
     let stderr = std::io::stderr();
-    let mut errors: Box<dyn Write> = if stderr.is_terminal() { Box::new(Characters::new(stderr)) } else { Box::new(stderr) };
+    let mut errors: Box<dyn Write + '_> = if o.json {
+        Box::new(&mut written_errors)
+    } else if stderr.is_terminal() {
+        Box::new(Characters::new(stderr))
+    } else {
+        Box::new(stderr)
+    };
     let mut input = std::io::stdin().lock();
-    let mut console = (std::io::stdin().is_terminal() && std::io::stdout().is_terminal()).then(cobaltite_console::Console::default);
+    let mut console = (!o.json && std::io::stdin().is_terminal() && std::io::stdout().is_terminal()).then(cobaltite_console::Console::default);
     let mcs = match &mut remote {
         Some(r) => Some(r as &mut dyn Control),
         None => local.as_mut().map(|l| l as &mut dyn Control),
     };
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
-    let result = cobaltite_interp::run_in(&all.programs, world);
+    let mut counts = cobaltite_interp::Coverage::default();
+    let result = match &agent {
+        Some(_) => cobaltite_interp::run_counted(&all.programs, world, &mut counts),
+        None => cobaltite_interp::run_in(&all.programs, world),
+    };
     drop(console);
+    // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.
+    if let Some(agent) = &agent {
+        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &counts, agent.session.as_deref());
+        if let Err(e) = crate::coverage::write(&agent.path(), counted, agent.append) {
+            complain(&format!("{}: {e}", agent.path().display()));
+        }
+    }
     // What it displayed before comes first.
     let _ = out.flush();
-    if let Err(e) = &result {
+    drop((out, errors));
+    if let (Err(e), false) = (&result, o.json) {
         complain(&all.explained(e));
     }
-    described.iter().for_each(report_unused);
-    report_left(local.as_ref());
+    described.iter().for_each(|d| report_unused(d, &mut sink));
+    report_left(local.as_ref(), &mut sink);
+    if o.json {
+        return run_document(o, sink, Some((&all, &result)), described.as_ref(), &written, &written_errors);
+    }
     Ok(result.map_or(ExitCode::from(3), |code| ExitCode::from(code as u8)))
+}
+
+/// The document of `run --json` (docs/json.md). Without `ran` nothing was executed, as a source
+/// has mistakes.
+fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>)>, described: Option<&Described>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
+    let Sink::Json(paths, diagnostics) = sink else { unreachable!("run_document is only for --json") };
+    let files = inputs(o, 0)?;
+    let (end, return_code, failure, exit) = match ran {
+        None => ("not-run", None, None, json::exit::FOUND),
+        Some((_, Ok(code))) => ("returned", Some(*code), None, *code as u8),
+        Some((all, Err(f))) => {
+            let (end, position) = match f {
+                Failure::Program { program, position, .. } => ("error", all.json_position(&paths, *program, position)),
+                Failure::Input(_) => ("input", serde_json::Value::Null),
+                Failure::Output(_) => ("output", serde_json::Value::Null),
+            };
+            let text = match f {
+                Failure::Program { text, .. } => text.clone(),
+                other => other.to_string(),
+            };
+            (end, None, Some(serde_json::json!({ "text": text, "position": position })), json::exit::IO)
+        }
+    };
+    let mut document = serde_json::Map::new();
+    document.insert("version".into(), json::VERSION.into());
+    document.insert("command".into(), "run".into());
+    document.insert("files".into(), files.iter().map(|f| paths.name(&f.to_string_lossy())).collect());
+    document.insert("diagnostics".into(), diagnostics.into());
+    document.insert("end".into(), end.into());
+    document.insert("return_code".into(), return_code.into());
+    document.insert("failure".into(), failure.into());
+    let sql = match (ran, described) {
+        (Some((all, _)), Some(d)) => sql_summary(all, &paths, d),
+        _ => serde_json::Value::Null,
+    };
+    document.insert("sql".into(), sql);
+    json::written(&mut document, "output", written);
+    json::written(&mut document, "errors", written_errors);
+    document.insert("exit".into(), exit.into());
+    json::print(&serde_json::Value::Object(document)).map_err(|_| ExitCode::from(json::exit::IO))?;
+    Ok(ExitCode::from(exit))
+}
+
+/// What the EXEC SQL statements which were executed ended with, for `run --json` (docs/json.md):
+/// how many ended with each SQLCODE and SQLSTATE, as the program got them, and the last one with
+/// an error, SQLCODE below 0. `null` if none was executed.
+fn sql_summary(all: &Lowered, paths: &json::Paths, d: &Described) -> serde_json::Value {
+    let statements = d.statements();
+    if statements.is_empty() {
+        return serde_json::Value::Null;
+    }
+    let mut counts = std::collections::BTreeMap::<(Option<i32>, Option<&str>), usize>::new();
+    let mut last_error = serde_json::Value::Null;
+    for s in statements {
+        let ending = s.ending.as_ref();
+        *counts.entry((ending.map(|e| e.code), ending.and_then(|e| e.state.as_deref()))).or_default() += 1;
+        if let Some(e) = ending.filter(|e| e.code < 0) {
+            let position = all.json_position(paths, s.program, &s.position);
+            last_error = serde_json::json!({ "sqlcode": e.code, "sqlstate": e.state, "message": e.message, "statement": s.text, "position": position });
+        }
+    }
+    let codes: Vec<_> = counts.into_iter().map(|((code, state), count)| serde_json::json!({ "sqlcode": code, "sqlstate": state, "count": count })).collect();
+    serde_json::json!({ "executed": statements.len(), "codes": codes, "last_error": last_error })
 }
 
 /// The description, with the programs of the transactions of `cobaltite.toml` and of

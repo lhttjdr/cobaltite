@@ -31,7 +31,7 @@ fn lowered_by(sources: &[&str], dialect: Dialect, rules: std::sync::Arc<Rules>) 
         cobaltite_semantics::inherited::inherit_data(&trees, &tree)?;
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, options);
-        let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true });
+        let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false });
         all.push(lowered.map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("\n"))?);
     }
     Ok(cobaltite_ir::join(all))

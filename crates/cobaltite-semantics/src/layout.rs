@@ -9,6 +9,7 @@ use crate::picture::PictureSettings;
 use crate::storage::{size_of, sync_alignment, NoSize};
 use crate::syntax::{has_text, name_of};
 use crate::*;
+use crate::ids;
 
 pub(crate) fn compute(p: &mut Program, rules: &Rules) {
     let records: Vec<ItemId> =
@@ -55,7 +56,7 @@ impl Layouter<'_> {
                 // That of OCCURS UNBOUNDED is only known at run time.
                 let is_unbounded = node.child_named("occursClause").is_some_and(|c| name_of(&c).contains("UNBOUNDED"));
                 if o.max.is_none() && !is_unbounded {
-                    self.p.issue(Certainty::Unsure, &node, "the number of occurrences is not known".into());
+                    self.p.issue(Certainty::Unsure, ids::LAYOUT_OCCURRENCES, &node, "the number of occurrences is not known".into());
                 }
                 o.max
             }
@@ -89,19 +90,19 @@ impl Layouter<'_> {
             } else {
                 format!("the length of {name} is not known: there is no {what} {other} before it")
             };
-            self.p.issue(Certainty::Unsure, &node, text);
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
             return None;
         }
         let odd = ["anyLengthClause", "groupUsageClause"]
             .into_iter()
             .find(|c| node.has_child(c));
         if let Some(c) = odd {
-            self.p.issue(Certainty::Unsure, &node, format!("the length of {name} is not known: {c} is not supported"));
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, format!("the length of {name} is not known: {c} is not supported"));
             return None;
         }
         if node.child_named("unknown").is_some_and(|u| has_text(&u)) {
             let text = format!("the length of {name} is not known: part of this entry was not understood");
-            self.p.issue(Certainty::Unsure, &node, text);
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
             return None;
         }
         if item.picture.is_none() && !item.usage.is_self_describing(self.rules) && node.has_child("pictureClause") {
@@ -109,7 +110,7 @@ impl Layouter<'_> {
         }
         if self.boundary(id).is_none() {
             let text = format!("where {name} is aligned depends on compiler settings (SYNCHRONIZED)");
-            self.p.issue(Certainty::Unsure, &node, text);
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_ALIGNMENT, &node, text);
             return None;
         }
         let item = &self.p.items[id];
@@ -123,7 +124,7 @@ impl Layouter<'_> {
                 };
                 let sure = is_wrong && self.p.gaps.is_empty() && !matches!(item.usage, Usage::Other(_));
                 let certainty = if sure { Certainty::Sure } else { Certainty::Unsure };
-                self.p.issue(certainty, &node, format!("the length of {name} is not known: {text}"));
+                self.p.issue(certainty, ids::LAYOUT_LENGTH, &node, format!("the length of {name} is not known: {text}"));
                 None
             }
         }
@@ -275,7 +276,7 @@ impl Layouter<'_> {
             let node = item.node.clone();
             let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
             let text = format!("where {name} is cannot be shown: its occurrences do not start at a byte");
-            self.p.issue(Certainty::Unsure, &node, text);
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_BITS, &node, text);
         }
         length * occurrences
     }

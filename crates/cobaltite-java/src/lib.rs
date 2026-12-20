@@ -111,12 +111,17 @@ pub const SQL: &str = include_str!("CobolSql.java");
 /// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
 pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 
+/// The source of the class `CobolDatabase`: `[database]` of a description of the input, through JDBC
+/// with the Oracle JDBC driver, which only has to be on the class path when the program runs.
+pub const DATABASE: &str = include_str!("CobolDatabase.java");
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
     let all = [
         (uses(|c| c.uses_sql), "CobolSql", SQL),
         (uses(|c| c.uses_sql), "CobolDescription", DESCRIPTION),
+        (uses(|c| c.uses_sql), "CobolDatabase", DATABASE),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
@@ -160,7 +165,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     lines::start();
     for m in models {
         // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
-        match ir::lower_debugging(m, ir::Options { utf8: options.utf8 }, false) {
+        match ir::lower_debugging(m, ir::Options { utf8: options.utf8, coverage: false }, false) {
             Ok(programs) => {
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;

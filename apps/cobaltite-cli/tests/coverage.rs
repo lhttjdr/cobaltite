@@ -1,0 +1,234 @@
+//! `cobaltite run --coverage[=<file>]`: the file of counts, with the ids and positions of the JSON
+//! output and the CFG/DFD export (docs/graph-export.md, "Ids" and "Positions"), and the counts of
+//! several runs added up, as the agent of JaCoCo does with `append=true`.
+
+use std::process::Command;
+
+use serde_json::Value;
+
+/// Two runs of a program with a copybook: each statement, procedure and branch has its id and
+/// position, the DISPLAY of the copybook with the COPY which brought it in, and counts twice what
+/// one run gives.
+#[test]
+fn counts_of_runs_are_added() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-cli-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nPROCEDURE DIVISION.\nMAIN SECTION.\nFIRST-PARA.\n    COPY SHOW.\n    IF 1 = 2 CONTINUE END-IF\n    STOP RUN.\n";
+    std::fs::write(folder.join("shop.cbl"), program).unwrap();
+    std::fs::write(folder.join("SHOW.cpy"), "DISPLAY 'x'\n").unwrap();
+    for _ in 0..2 {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+            .current_dir(&folder)
+            .args(["run", "--free-format", "--preprocess", "-I", ".", "--coverage=cov.json", "shop.cbl"])
+            .output()
+            .unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "x\n", "{}", String::from_utf8_lossy(&out.stderr));
+    }
+    let all: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("cov.json")).unwrap()).unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert_eq!(all["format"], "cobaltite-coverage");
+    let programs = all["programs"].as_array().unwrap();
+    assert_eq!(programs.len(), 1, "the same source is counted once: {all}");
+    let p = &programs[0];
+    assert_eq!(p["id"], "program:SHOP");
+    assert_eq!(p["file"], "shop.cbl");
+    let shown = |part: &str| -> Vec<String> {
+        p[part]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                let at = &e["position"];
+                let copy: Vec<String> = at["copy"].as_array().unwrap().iter().map(|c| format!("{}:{}:{}", c["file"].as_str().unwrap(), c["line"], c["column"])).collect();
+                let name = e.get("id").or(e.get("statement")).unwrap().as_str().unwrap().to_string();
+                let case = e.get("case").and_then(Value::as_str).map_or(String::new(), |c| format!(" {c}"));
+                format!("{name}{case} {}:{}:{} [{}] {}", at["file"].as_str().unwrap(), at["line"], at["column"], copy.join(" "), e["count"])
+            })
+            .collect()
+    };
+    assert_eq!(shown("procedures"), ["section:SHOP/MAIN shop.cbl:4:1 [] 2", "paragraph:SHOP/MAIN/FIRST-PARA shop.cbl:5:1 [] 2"]);
+    assert_eq!(
+        shown("statements"),
+        [
+            "statement:SHOP/MAIN/FIRST-PARA#1 SHOW.cpy:1:1 [shop.cbl:6:5] 2",
+            "statement:SHOP/MAIN/FIRST-PARA#2 shop.cbl:7:5 [] 2",
+            "statement:SHOP/MAIN/FIRST-PARA#3 shop.cbl:7:14 [] 0",
+            "statement:SHOP/MAIN/FIRST-PARA#4 shop.cbl:8:5 [] 2",
+        ]
+    );
+    assert_eq!(shown("branches"), ["statement:SHOP/MAIN/FIRST-PARA#2 true shop.cbl:7:5 [] 0", "statement:SHOP/MAIN/FIRST-PARA#2 false shop.cbl:7:5 [] 2"]);
+}
+
+/// C2 and MC/DC: each simple condition of a decision counted as true, false and not evaluated, from
+/// the vectors of what they gave, and whether two vectors show that it alone changes the outcome. A
+/// condition-name with several values is one condition, and each value is counted too (`within`); an
+/// abbreviated `A = 1 OR 3` is two. `A = 1 AND B = 1` is decided three times: TT, F- (B is not
+/// evaluated) and TF, which show both conditions.
+#[test]
+fn conditions_and_mcdc() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-c2-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. C.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC 9.\n01 S PIC X.\n   88 GOOD VALUE 'X' 'Y'.\n\
+                   PROCEDURE DIVISION.\nMAIN.\n    MOVE 1 TO A MOVE 1 TO B\n    PERFORM CHECK\n    MOVE 2 TO A\n    PERFORM CHECK\n    MOVE 1 TO A MOVE 2 TO B\n    PERFORM CHECK\n\
+                   \x20   MOVE 'Y' TO S\n    IF GOOD DISPLAY 'good' END-IF\n    IF A = 1 OR 3 DISPLAY 'one' END-IF\n    STOP RUN.\nCHECK.\n    IF A = 1 AND B = 1 DISPLAY 'both' END-IF.\n";
+    std::fs::write(folder.join("c.cbl"), program).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["run", "--free-format", "--coverage=cov.json", "c.cbl"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "both\ngood\none\n", "{}", String::from_utf8_lossy(&out.stderr));
+    let all: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("cov.json")).unwrap()).unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+    let decisions: Vec<String> = all["programs"][0]["decisions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| {
+            let mut vectors: Vec<String> = d["vectors"].as_array().unwrap().iter().map(|v| format!("{}:{}:{}", v["values"].as_str().unwrap(), v["outcome"], v["count"])).collect();
+            vectors.sort();
+            let conditions: Vec<String> = d["conditions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|c| format!("{}:{} t{} f{} n{} mcdc:{}", c["position"]["line"], c["position"]["column"], c["true"], c["false"], c["not_evaluated"], c["mcdc"]))
+                .collect();
+            format!("{} {} [{}]", d["statement"].as_str().unwrap(), vectors.join(","), conditions.join(", "))
+        })
+        .collect();
+    assert_eq!(
+        decisions,
+        [
+            "statement:C//MAIN#10 TFT:true:1 [18:8 t1 f0 n0 mcdc:false, 8:18 t0 f1 n0 mcdc:null, 8:22 t1 f0 n0 mcdc:null]",
+            "statement:C//MAIN#12 T-:true:1 [19:12 t1 f0 n0 mcdc:false, 19:17 t0 f0 n1 mcdc:false]",
+            "statement:C//CHECK#1 F-:false:1,TF:false:1,TT:true:1 [22:12 t2 f1 n0 mcdc:true, 22:22 t1 f1 n1 mcdc:true]",
+        ]
+    );
+}
+
+/// C2 of EVALUATE with ALSO: each subject and object is a simple condition of the decision of its WHEN,
+/// the second not evaluated when the first is false.
+#[test]
+fn evaluate_also() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-also-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. E.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\n01 B PIC 9 VALUE 2.\n\
+                   PROCEDURE DIVISION.\nMAIN.\n    EVALUATE A ALSO B WHEN 1 ALSO 1 DISPLAY 'x' WHEN 2 ALSO 2 DISPLAY 'y' WHEN OTHER DISPLAY 'z' END-EVALUATE\n    STOP RUN.\n";
+    std::fs::write(folder.join("e.cbl"), program).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(["run", "--free-format", "--coverage=cov.json", "e.cbl"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "z\n", "{}", String::from_utf8_lossy(&out.stderr));
+    let all: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("cov.json")).unwrap()).unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+    let decisions: Vec<String> = all["programs"][0]["decisions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| {
+            let vectors: Vec<String> = d["vectors"].as_array().unwrap().iter().map(|v| format!("{}:{}", v["values"].as_str().unwrap(), v["outcome"])).collect();
+            let columns: Vec<String> = d["conditions"].as_array().unwrap().iter().map(|c| c["position"]["column"].to_string()).collect();
+            format!("{} [{}]", vectors.join(","), columns.join(" "))
+        })
+        .collect();
+    assert_eq!(decisions, ["TF:false [28 35]", "F-:false [54 61]"]);
+}
+
+/// The file with the name of the process and the time in it, and what `COBALTITE_COVERAGE` gives:
+/// the agent counts without `--coverage`, sessions keep their counts apart, `append=false` makes
+/// a new file; `coverage merge` adds files up; `coverage report` writes text, LCOV, JaCoCo XML,
+/// Cobertura and HTML.
+#[test]
+fn agent_sessions_merge_and_reports() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-agent-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\nPROCEDURE DIVISION.\nMAIN.\n    IF A = 1 DISPLAY 'one' ELSE DISPLAY 'other' END-IF\n    STOP RUN.\n";
+    std::fs::write(folder.join("shop.cbl"), program).unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let run = |env: &str| {
+        let out = Command::new(bin).current_dir(&folder).env("COBALTITE_COVERAGE", env).args(["run", "--free-format", "shop.cbl"]).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "one\n", "{}", String::from_utf8_lossy(&out.stderr));
+    };
+    // Without --coverage: COBALTITE_COVERAGE turns it on. Twice into the same file of s1.
+    run("destfile=out.json,append=true,sessionid=s1");
+    run("destfile=out.json,append=true,sessionid=s1");
+    run("destfile=other.json,sessionid=s2");
+    // A file for each process: %p is the process id.
+    run("destfile=pid-%p.json");
+    let pids: Vec<_> = std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("pid-")).collect();
+    assert_eq!(pids.len(), 1, "{pids:?}");
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
+    let out = read("out.json");
+    assert_eq!(out["programs"].as_array().unwrap().len(), 1);
+    assert_eq!(out["programs"][0]["session"], "s1");
+    // Two runs: the IF twice, the true branch twice, the false never.
+    let count = |p: &Value, part: &str, i: usize| p["programs"][0][part][i]["count"].as_u64().unwrap();
+    assert_eq!((count(&out, "statements", 0), count(&out, "statements", 1), count(&out, "statements", 2)), (2, 2, 0));
+    assert_eq!((count(&out, "branches", 0), count(&out, "branches", 1)), (2, 0));
+    // append=false makes the file again, without the counts of before.
+    run("destfile=out.json,append=false,sessionid=s3");
+    let replaced = read("out.json");
+    assert_eq!(replaced["programs"].as_array().unwrap().len(), 1);
+    assert_eq!(replaced["programs"][0]["session"], "s3");
+    assert_eq!(count(&replaced, "statements", 0), 1);
+    // Two sessions in two files, merged: kept apart, each with its counts.
+    let merge = Command::new(bin).current_dir(&folder).args(["coverage", "merge", "-o", "merged.json", "out.json", "other.json"]).output().unwrap();
+    assert!(merge.status.success(), "{}", String::from_utf8_lossy(&merge.stderr));
+    let merged = read("merged.json");
+    let sessions: Vec<&str> = merged["programs"].as_array().unwrap().iter().map(|p| p["session"].as_str().unwrap()).collect();
+    assert_eq!(sessions, ["s3", "s2"]);
+    // Reports. Text: one line of the file, one branch of two taken.
+    let report = |args: &[&str]| -> (String, String) {
+        let out = Command::new(bin).current_dir(&folder).arg("coverage").arg("report").args(args).output().unwrap();
+        (String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
+    };
+    let (text, err) = report(&["--format", "text", "merged.json"]);
+    assert!(err.is_empty(), "{err}");
+    assert!(text.contains("shop.cbl") && text.contains("1/2") && text.contains("Total: lines 100.0% (2/2), branches 50.0% (1/2)"), "{text}");
+    let (lcov, _) = report(&["--format", "lcov", "merged.json"]);
+    for line in ["SF:shop.cbl", "FNDA:2,SHOP//MAIN", "BRDA:8,0,0,2", "BRDA:8,1,0,0", "DA:8,1", "DA:9,1", "LF:2", "LH:2", "end_of_record"] {
+        assert!(lcov.lines().any(|l| l == line), "{line} in\n{lcov}");
+    }
+    // Each session alone: s3 ran into out.json after one run; s2 into other.json.
+    let (only, _) = report(&["--format", "lcov", "--session", "s2", "merged.json"]);
+    assert!(only.contains("TN:s2") && only.contains("FNDA:1,SHOP//MAIN"), "{only}");
+    let (jacoco, _) = report(&["--format", "jacoco", "merged.json"]);
+    assert!(jacoco.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!DOCTYPE report"), "{jacoco}");
+    assert!(jacoco.contains("<sourcefile name=\"shop.cbl\">") && jacoco.contains("<line nr=\"8\" mi=\"1\" ci=\"2\" mb=\"1\" cb=\"1\"/>"), "{jacoco}");
+    let (cobertura, _) = report(&["--format", "cobertura", "merged.json"]);
+    assert!(cobertura.contains("<class name=\"shop.cbl\" filename=\"shop.cbl\"") && cobertura.contains("condition-coverage=\"50% (1/2)\""), "{cobertura}");
+    let (_, err) = report(&["--format", "html", "-o", "html", "merged.json"]);
+    assert!(err.is_empty(), "{err}");
+    let index = std::fs::read_to_string(folder.join("html/index.html")).unwrap();
+    assert!(index.contains("shop.cbl") && index.contains("f0.html"), "{index}");
+    let page = std::fs::read_to_string(folder.join("html/f0.html")).unwrap();
+    assert!(page.contains("class=\"hit\"") && page.contains("class=\"na\"") && page.contains("class=\"branch\">branches 1/2 [2 0]"), "{page}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+mod native;
+
+/// A program compiled with `cobaltite compile --coverage` counts as `cobaltite run --coverage` does,
+/// and with `COBALTITE_COVERAGE` writes the same file: the same records of procedures, statements and
+/// branches.
+#[test]
+fn compiled_program_counts_into_the_same_file() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-compiled-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\nPROCEDURE DIVISION.\nMAIN.\n    IF A = 1 DISPLAY 'one' ELSE DISPLAY 'other' END-IF\n    STOP RUN.\n";
+    std::fs::write(folder.join("shop.cbl"), program).unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let out = Command::new(bin).current_dir(&folder).args(["run", "--free-format", "--coverage=run.json", "shop.cbl"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "one\n", "{}", String::from_utf8_lossy(&out.stderr));
+    let prog = folder.join("prog");
+    let out = Command::new(bin).current_dir(&folder).args(["compile", "--free-format", "--coverage"]).args(options).args(["-o"]).arg(&prog).arg("shop.cbl").output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let out = Command::new(&prog).current_dir(&folder).env("COBALTITE_COVERAGE", "destfile=compiled.json").output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "one\n", "{}", String::from_utf8_lossy(&out.stderr));
+    let run: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("run.json")).unwrap()).unwrap();
+    let compiled: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("compiled.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&folder);
+    assert_eq!(compiled["format"], "cobaltite-coverage");
+    assert_eq!(compiled["programs"].as_array().unwrap().len(), 1);
+    for part in ["id", "file", "hash", "procedures", "statements", "branches"] {
+        assert_eq!(compiled["programs"][0][part], run["programs"][0][part], "{part}:\n{}\n{}", compiled["programs"][0], run["programs"][0]);
+    }
+}

@@ -31,6 +31,7 @@ pub mod flow;
 mod functions;
 pub mod inherited;
 pub mod hirdb;
+pub mod ids;
 mod layout;
 mod never;
 mod options;
@@ -56,8 +57,8 @@ pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{Sign, SqlPseudo, Usage};
-pub use uses::{correspond, Access, Use};
-pub use syntax::{high_low_names, is_copied, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
+pub use uses::{correspond, share_storage, Access, Use};
+pub use syntax::{at_pointer, high_low_modifier, high_low_names, is_copied, screen_at, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -126,6 +127,20 @@ pub enum AddedSqlca {
     SixtyFour,
 }
 
+/// [MF] Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of Visual COBOL 12.0, la9sNSuv1cVrJ577_SFSKA
+/// of 10.0): a name of an item of a TYPEDEF, or DATA, which is the storage of that TYPEDEF at the
+/// address in a pointer, as `P1::BUFF1`, `BUFF1 AT P1` and `DATA AT P1`.
+#[derive(Clone, Debug)]
+pub struct Dereference {
+    /// The name, resolved to the item in the TYPEDEF; for DATA the `pointerDereference`, resolved
+    /// to the TYPEDEF.
+    pub node: Rc<Tree>,
+    /// The name of the pointer, resolved to it.
+    pub pointer: Rc<Tree>,
+    /// The TYPEDEF, of this program, which is at the address.
+    pub record: ItemId,
+}
+
 #[derive(Debug)]
 pub struct Program {
     pub name: String,
@@ -163,6 +178,8 @@ pub struct Program {
     /// keys of files made of several items, and items which the compiler adds.
     pub others: Vec<OtherName>,
     pub references: Vec<Reference>,
+    /// [MF] What stands for the storage at the address in a pointer.
+    pub dereferences: Vec<Dereference>,
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,
@@ -275,6 +292,9 @@ pub struct DataItem {
     pub value_clause: Option<Rc<Tree>>,
     /// The TYPEDEF it has by TYPE or USAGE, or the item it is the SAME AS.
     pub type_of: Option<(ProgramId, ItemId)>,
+    /// [MF] The TYPEDEF of a typed pointer, USAGE POINTER [TO] typedef-name-1 (USAGE,
+    /// orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0): what is at its address (see [`Dereference`]).
+    pub points_to: Option<(ProgramId, ItemId)>,
     /// What is in such an item is a copy, with the same nodes as this one:
     /// where it is written in the source.
     pub copy_of: Option<(ProgramId, ItemId)>,
@@ -449,12 +469,77 @@ pub enum Certainty {
     /// It may be us: something was missing, or is not supported.
     Unsure,
     /// The program can be compiled, but has something which does not do
-    /// anything.
+    /// anything, or may not do what it seems to: a lint, whose ID in [`Issue::id`]
+    /// is one of [`remarks::ALL`] (docs/lint.md).
     Remark,
+}
+
+impl Certainty {
+    pub fn is_remark(self) -> bool {
+        matches!(self, Certainty::Remark)
+    }
+}
+
+/// The IDs of the rules of the remarks, which the linter can turn off or make errors (docs/lint.md,
+/// "The rules of check's remarks"). An ID is never changed nor used again.
+pub mod remarks {
+    /// A paragraph, section or statement which no path reaches.
+    pub const NEVER_EXECUTED: &str = "lint.flow.never-executed";
+    /// A value given to an item and never used after.
+    pub const NEVER_USED: &str = "lint.data.never-used";
+    /// An item used before any statement gives it a value.
+    pub const USED_BEFORE_SET: &str = "lint.data.used-before-set";
+    /// An item used, which nothing gives a value.
+    pub const NEVER_SET: &str = "lint.data.never-set";
+    /// A value of a condition name which its item cannot have.
+    pub const IMPOSSIBLE_VALUE: &str = "lint.data.impossible-value";
+    /// A comparison for equality with a literal which the item can never hold.
+    pub const NEVER_EQUAL: &str = "lint.data.never-equal";
+    /// A value which loses its sign, decimals, leading digits or characters where it goes.
+    pub const TRUNCATED: &str = "lint.data.truncated";
+    /// A value which is not a number, for a numeric item.
+    pub const NOT_A_NUMBER: &str = "lint.data.not-a-number";
+    /// An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence.
+    pub const SUBSCRIPTS: &str = "lint.data.subscripts";
+    /// A name which is not defined, after a condition on constants, which cobc only warns about.
+    pub const UNDEFINED_AFTER_CONSTANT: &str = "lint.data.undefined-after-constant";
+    /// A CALL whose programs are not all known.
+    pub const UNKNOWN_PROGRAM: &str = "lint.call.unknown-program";
+    /// Arguments which may not fit the parameters of the program called, as far as is known.
+    pub const ARGUMENTS: &str = "lint.call.arguments";
+    /// What not all compilers can do: move, compare, calculate with or pass some kinds of data.
+    pub const NOT_ALL_COMPILERS: &str = "lint.portability.not-all-compilers";
+    /// What CICS passes in a COMMAREA, a container or the data of START, which may not fit.
+    pub const COMMAREA: &str = "lint.cics.commarea";
+    /// Symbols of EXEC ORACLE IFDEF and IFNDEF which nothing defines.
+    pub const ORACLE_IFDEF: &str = "lint.sql.oracle-ifdef";
+    /// Host tables and scalars together in VALUES, of which only the first element is used.
+    pub const VALUES_FIRST_ELEMENT: &str = "lint.sql.values-first-element";
+
+    pub const ALL: &[&str] = &[
+        NEVER_EXECUTED,
+        NEVER_USED,
+        USED_BEFORE_SET,
+        NEVER_SET,
+        IMPOSSIBLE_VALUE,
+        NEVER_EQUAL,
+        TRUNCATED,
+        NOT_A_NUMBER,
+        SUBSCRIPTS,
+        UNDEFINED_AFTER_CONSTANT,
+        UNKNOWN_PROGRAM,
+        ARGUMENTS,
+        NOT_ALL_COMPILERS,
+        COMMAREA,
+        ORACLE_IFDEF,
+        VALUES_FIRST_ELEMENT,
+    ];
 }
 
 #[derive(Debug)]
 pub struct Issue {
+    /// See [`ids`]; for a remark, one of [`remarks::ALL`].
+    pub id: &'static str,
     pub certainty: Certainty,
     pub text: String,
     pub node: Rc<Tree>,
@@ -639,8 +724,8 @@ impl Program {
         }
     }
 
-    pub(crate) fn issue(&mut self, certainty: Certainty, node: &Rc<Tree>, text: String) {
-        self.issues.push(Issue { certainty, text, node: node.clone() });
+    pub(crate) fn issue(&mut self, certainty: Certainty, id: &'static str, node: &Rc<Tree>, text: String) {
+        self.issues.push(Issue { id, certainty, text, node: node.clone() });
     }
 }
 
@@ -663,7 +748,7 @@ fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
         let mut up = Some(s.at.clone());
         while let Some(node) = up {
             if let Some(p) = model.programs.iter_mut().find(|p| Rc::ptr_eq(&p.node, &node)) {
-                p.issue(Certainty::Sure, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
+                p.issue(Certainty::Sure, ids::SYNTAX_SKIPPED, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
                 break;
             }
             up = node.parent();
@@ -708,7 +793,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     for p in &mut model.programs {
         calls::check_literals(p, &p.settings.clone().rules);
         for (node, why) in p.refused.clone() {
-            p.issue(Certainty::Unsure, &node, why);
+            p.issue(Certainty::Unsure, ids::UNSUPPORTED, &node, why);
         }
     }
     model
