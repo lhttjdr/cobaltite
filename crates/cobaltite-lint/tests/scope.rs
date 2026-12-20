@@ -71,6 +71,11 @@ fn exit_program_main() {
     assert_eq!(ours(&source.replace("EXIT PROGRAM.", "STOP RUN GIVING 0.")), []);
     let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    CALL 'SUB'.\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    EXIT PROGRAM.\nEND PROGRAM SUB.\nEND PROGRAM MAIN.\n";
     assert_eq!(ours(nested), []);
+    // A subprogram called by another program, or with LINKAGE SECTION and parameters, is not a main program.
+    let called = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    CALL 'SUB'.\n    STOP RUN.\nEND PROGRAM MAIN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    EXIT PROGRAM.\nEND PROGRAM SUB.\n";
+    assert_eq!(ours(called), []);
+    let with_params = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Y PIC 9(3).\nPROCEDURE DIVISION GIVING Y.\n    MOVE 7 TO Y.\n    EXIT PROGRAM.\nEND PROGRAM SUB.\n";
+    assert_eq!(ours(with_params), []);
     let quiet = source.replace("    EXIT PROGRAM.", "    EXIT PROGRAM. *> cobaltite-lint: allow SCP003");
     assert_eq!(ours(&quiet), []);
     assert_eq!(lint_with(source, &[(EXIT_PROGRAM_MAIN, "off")]).into_iter().filter(|f| f.1 == EXIT_PROGRAM_MAIN).count(), 0);
@@ -88,8 +93,17 @@ fn main_no_stop_run() {
     assert_eq!(ours(plain), [(1, Severity::Info)]);
     assert_eq!(ours(&format!("{plain}    STOP RUN.\n")), []);
     assert_eq!(ours(&format!("{plain}    GOBACK.\n")), []);
-    // EXIT PROGRAM does not end the main program.
-    assert_eq!(ours(&format!("{plain}    EXIT PROGRAM.\n")), [(1, Severity::Info)]);
+    // EXIT PROGRAM without STOP RUN is likely a subprogram: neither rule reports it.
+    let exit_only = format!("{plain}    EXIT PROGRAM.\n");
+    assert_eq!(ours(&exit_only), []);
+    assert_eq!(lint(&exit_only).into_iter().filter(|f| f.1 == EXIT_PROGRAM_MAIN).count(), 0);
+    // A program called by another, with LINKAGE SECTION, or with parameters, is a subprogram.
+    let two = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    CALL 'SUB'.\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    DISPLAY 'X'.\nEND PROGRAM SUB.\nEND PROGRAM MAIN.\n";
+    assert_eq!(ours(two), []);
+    let linkage = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION.\n    DISPLAY L.\nEND PROGRAM SUB.\n";
+    assert_eq!(ours(linkage), []);
+    let using = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\nPROCEDURE DIVISION USING L.\n    DISPLAY L.\nEND PROGRAM SUB.\n";
+    assert_eq!(ours(using), []);
     // A nested program with its STOP RUN does not end the outer one.
     assert_eq!(ours(&format!("{plain}IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    STOP RUN.\nEND PROGRAM INNER.\nEND PROGRAM T.\n")), [(1, Severity::Info)]);
     // A nested program alone is not a main program.

@@ -147,21 +147,60 @@ fn words(node: &Rc<Tree>) -> Vec<String> {
     node.tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| !t.is_empty()).collect()
 }
 
-/// `EXIT PROGRAM` in a main program.
+/// Whether a program looks like a subprogram: another program calls it, or it has a `LINKAGE
+/// SECTION` or parameters in the header of its procedure division. Which of the programs of a
+/// run unit is the main one is not told by a file alone.
+fn subprogram_like(model: &Model, p: &cobaltite_semantics::Program) -> bool {
+    let name = p.name.to_uppercase();
+    let called = model.programs.iter().any(|q| {
+        q.calls.iter().any(|c| c.to.iter().chain(c.candidates.iter()).any(|n| n.eq_ignore_ascii_case(&name)))
+    });
+    if called {
+        return true;
+    }
+    let own = own_nodes(&p.node);
+    if own.iter().any(|n| n.is_node_named("linkageSection")) {
+        return true;
+    }
+    if let Some(division) = own.iter().find(|n| n.is_node_named("procedureDivision")) {
+        if division.has_child("using") || division.has_child("returning") {
+            return true;
+        }
+        if let Some(header) = division.child_named("header") {
+            if header.has_child("using") || header.has_child("returning") {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Whether a node is `STOP RUN` or `STOP ERROR`.
+fn is_stop_run(node: &Rc<Tree>) -> bool {
+    node.is_node_named("stopStatement") && (node.has_child("endpoint") || words(node).get(1).is_some_and(|w| w == "RUN" || w == "ERROR"))
+}
+
+/// Whether a node is `EXIT PROGRAM`.
+fn is_exit_program(node: &Rc<Tree>) -> bool {
+    node.is_node_named("exitStatement")
+        && node.child_named("endpoint").is_some_and(|e| {
+            let w = words(&e);
+            w.len() == 1 && w[0] == "PROGRAM"
+        })
+}
+
+/// `EXIT PROGRAM` in a main program: one with `STOP RUN`, which a subprogram does not have.
 fn exit_program_main(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
     for p in &model.programs {
-        if main_program(p).is_none() {
+        if main_program(p).is_none() || subprogram_like(model, p) {
             continue;
         }
-        for node in own_nodes(&p.node) {
-            if !node.is_node_named("exitStatement") {
-                continue;
-            }
-            let program = node.child_named("endpoint").is_some_and(|e| {
-                let w = words(&e);
-                w.len() == 1 && w[0] == "PROGRAM"
-            });
-            if program {
+        let own = own_nodes(&p.node);
+        if !own.iter().any(is_stop_run) {
+            continue;
+        }
+        for node in &own {
+            if is_exit_program(node) {
                 found.push((EXIT_PROGRAM_MAIN, node.clone(), format!("EXIT PROGRAM in main program {} does nothing: execution goes on", p.name)));
             }
         }
@@ -169,12 +208,16 @@ fn exit_program_main(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, Str
 }
 
 /// A main program which has neither `STOP RUN` nor `GOBACK`. Programs with CICS commands are left
-/// out: they end with `EXEC CICS RETURN`.
+/// out: they end with `EXEC CICS RETURN`. Subprograms are left out too, and programs with `EXIT
+/// PROGRAM`, which are likely to be called from elsewhere.
 fn main_no_stop_run(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
     for p in &model.programs {
         let Some(definition) = main_program(p) else { continue };
+        if subprogram_like(model, p) {
+            continue;
+        }
         let own = own_nodes(&p.node);
-        if own.iter().any(|n| n.is_node_named("execCICSStatement")) {
+        if own.iter().any(|n| n.is_node_named("execCICSStatement") || is_exit_program(n)) {
             continue;
         }
         let Some(division) = own.iter().find(|n| n.is_node_named("procedureDivision")).cloned() else { continue };
@@ -182,13 +225,7 @@ fn main_no_stop_run(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, Stri
         if !in_division.iter().any(|n| n.is_node_named("statement")) {
             continue;
         }
-        let ends = in_division.iter().any(|n| match n.name().unwrap_or_default() {
-            "gobackStatement" => true,
-            "stopStatement" => {
-                n.has_child("endpoint") || words(n).get(1).is_some_and(|w| w == "RUN" || w == "ERROR")
-            }
-            _ => false,
-        });
+        let ends = in_division.iter().any(|n| n.is_node_named("gobackStatement") || is_stop_run(n));
         if !ends {
             found.push((MAIN_NO_STOP_RUN, definition, format!("main program {} has no STOP RUN and no GOBACK", p.name)));
         }

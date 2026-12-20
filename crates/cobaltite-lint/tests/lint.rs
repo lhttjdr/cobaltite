@@ -33,11 +33,13 @@ fn the_docs_have_the_rules() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     for doc in ["lint.md", "zh/lint.md", "ja/lint.md"] {
         let text = std::fs::read_to_string(root.join(doc)).unwrap();
-        // The rows of the tables: | `CODE` | `name` | default | source | what | basis |
+        // The rows of the tables: | `CODE` | `name` | default | source | what | basis |. Other
+        // tables in the page, such as the validation table, have no `lint.` name in that column.
         let rows: Vec<Vec<&str>> = text
             .lines()
             .filter(|l| l.starts_with("| `") && l[3..].starts_with(|c: char| c.is_ascii_uppercase()))
-            .map(|l| l.split('|').map(str::trim).collect())
+            .map(|l| l.split('|').map(str::trim).collect::<Vec<_>>())
+            .filter(|row| row.get(2).is_some_and(|c| c.starts_with("`lint.")))
             .collect();
         for r in RULES {
             let code = format!("`{}`", r.code);
