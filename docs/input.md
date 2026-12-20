@@ -1277,7 +1277,10 @@ The interpreter and compiled programs need the cargo feature `oracle`, and Oracl
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
 `apps/cobaltite-cli/tests/oracle` with it, interpreted and compiled, and with their answers instead of it:
 each does the same. A program without answers is of what only the database decides, and is refused without
-it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run.
+it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run. It also runs the cases of the
+interpreter of PL/SQL with Oracle. `tools/oracle-db.sh` alone starts the database and keeps it (container
+`cobaltite-oracle`): Oracle Database Free 23.26.4, by a fixed image, as the cases were measured with it. The
+merge test runs `tools/oracle-test.sh` as well.
 
 ### The interpreter of PL/SQL
 

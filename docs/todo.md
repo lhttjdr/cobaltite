@@ -78,7 +78,9 @@ Pro*COBOL from the references is executed yet.
    open: the test which takes the programs from the local guide (12.1 in Japanese, HTML) and compares them with
    committed expected results, skipped where the guide is not there.
 3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
-   container on the machine of the merge test.
+   container on the machine of the merge test. Ready: `tools/oracle-db.sh` starts it and keeps it, and
+   `tools/oracle-test.sh` runs both sets of Oracle tests and fails if either does (checked on the build machine,
+   2026-12-20). Left: the step of the merge script, which is not in the repository.
 
 ## Pro*COBOL
 
