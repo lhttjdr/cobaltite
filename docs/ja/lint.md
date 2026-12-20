@@ -2,7 +2,7 @@
 
 `cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、安定したルール ID 付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
 
-状態：[手順](#手順)の 1 から 3 は完了し、最初の 7 ルールのうち 4 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールのうち 4 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
 
 ## エラーとリント
 
@@ -161,5 +161,5 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 2. 完了：crate、テキスト出力の `cobaltite lint`、`--rule` と `--list-rules`、抑止コメント、`check` の remark の ID。
 3. 完了：`cobaltite.toml` の `[lint]`（`[[override]]` でも）と、`check` と `lint` の `--project`。各ファイルをプロジェクトのそのファイル用の設定で読む。
 4. 最初のルールを数個ずつ、それぞれテスト付きで。完了：`lint.flow.alter`、`lint.flow.go-to`、`lint.sql.no-where`、`lint.sql.select-star`。
-5. `lint` の JSON 出力。`check --json` は main にあり、remark の `id` はそのルールの ID。
+5. 完了：`lint` の JSON 出力。`check --json` の文書で、`"command": "lint"`（docs/json.md）。
 6. 後のルール。

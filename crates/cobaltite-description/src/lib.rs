@@ -476,16 +476,34 @@ pub fn words(text: &str) -> Vec<String> {
     out
 }
 
-/// A database which executes the SQL statements: Oracle Database, for Pro*COBOL. CONNECT
-/// connects to it as the program says, and to `default` if it does not say where.
+/// The database of Pro*COBOL, `[database]`: Oracle Database where `connect` is, which executes
+/// the SQL statements, CONNECT connecting where the program says and to `connect` if it does not
+/// say where; without `connect` the answers of the description stand for it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Database {
+    /// The major version of `kind = "oracle:23"`: that of the server, which CONNECT checks, and
+    /// that of the interpreter of PL/SQL.
+    pub version: Option<u16>,
     /// A connect string, such as `//localhost:1521/FREEPDB1`.
-    pub default: Option<String>,
-    /// `plsql = "interpreter"`: the interpreter of PL/SQL executes the blocks of PL/SQL, and the
-    /// database the other statements; `plsql = "database"`, the default, the database all.
-    pub interpreter: bool,
+    pub connect: Option<String>,
+    /// What executes the blocks of PL/SQL.
+    pub plsql: Plsql,
 }
+
+/// What executes the blocks of PL/SQL, `plsql` of `[database]`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Plsql {
+    /// The database of `connect`, the default with it.
+    Database,
+    /// The interpreter of PL/SQL, of the version of `kind`.
+    Interpreter,
+    /// The answers of the description, the default without `connect`.
+    Mock,
+}
+
+/// The major versions of Oracle which the interpreter of PL/SQL is for: those whose cases are
+/// checked against Oracle Database (Oracle AI Database 26ai is release 23.26, of major version 23).
+pub const INTERPRETED: &[u16] = &[23];
 
 impl Answer {
     /// What a database gave to a statement.
@@ -590,9 +608,12 @@ impl Description {
             let place = document.get("tick").and_then(Item::span);
             return Err(failed(("tick is only possible with a date and time as `now`".into(), place)));
         }
-        if out.database.is_some() && (!out.sql.is_empty() || out.other_sql.is_some()) {
+        // Without connect the answers stand for the database; with it they can stand only for the
+        // blocks of PL/SQL, of plsql = "mock".
+        let answers_all = out.database.as_ref().is_some_and(|d| d.connect.is_some() && d.plsql != Plsql::Mock);
+        if answers_all && (!out.sql.is_empty() || out.other_sql.is_some()) {
             let place = document.get("database").and_then(Item::span);
-            return Err(failed(("database cannot be there with sql or other-sql: the database answers every statement".into(), place)));
+            return Err(failed(("database with connect cannot be there with sql or other-sql: the database answers every statement, and the interpreter of PL/SQL the blocks of plsql = \"interpreter\"".into(), place)));
         }
         if out.parm.is_some() && !out.parameters.is_empty() {
             let place = document.get("parm").and_then(Item::span);
@@ -754,24 +775,55 @@ impl Description {
                 self.other_sql = Some(ending);
             }
             "database" => {
-                let (mut kind, mut default, mut interpreter) = (None, None, false);
+                let (mut kind, mut connect, mut plsql) = (None, None, None);
                 for (key, item) in table(key, item)?.iter() {
                     match key {
-                        "kind" => kind = Some(text(key, item)?),
-                        "default" => default = Some(text(key, item)?),
-                        "plsql" => match text(key, item)?.as_str() {
-                            "interpreter" => interpreter = true,
-                            "database" => interpreter = false,
-                            other => return Err((format!("plsql {other} is not known: it can be \"database\" or \"interpreter\""), item.span())),
-                        },
+                        "kind" => kind = Some((text(key, item)?, item.span())),
+                        "connect" => connect = Some(text(key, item)?),
+                        "default" => return Err(("database has no default: where CONNECT connects is connect".into(), item.span())),
+                        "plsql" => {
+                            plsql = Some(match text(key, item)?.as_str() {
+                                "database" => (Plsql::Database, item.span()),
+                                "interpreter" => (Plsql::Interpreter, item.span()),
+                                "mock" => (Plsql::Mock, item.span()),
+                                other => return Err((format!("plsql {other} is not known: it can be \"database\", \"interpreter\" or \"mock\""), item.span())),
+                            })
+                        }
                         _ => return Err(unknown(key, "database", item)),
                     }
                 }
-                match kind.as_deref() {
-                    Some("oracle") => self.database = Some(Database { default, interpreter }),
-                    Some(other) => return Err((format!("the kind of database {other} is not known: it can be \"oracle\""), item.span())),
-                    None => return Err(("database needs kind, which can be \"oracle\"".into(), item.span())),
-                }
+                let Some((kind, kind_span)) = kind else {
+                    return Err(("database needs kind, which can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\"".into(), item.span()));
+                };
+                let version = match kind.split_once(':') {
+                    None if kind == "oracle" => None,
+                    Some(("oracle", text)) => match text.parse::<u16>() {
+                        // Only the digits of the number, as 23 and not 23.26 nor 023.
+                        Ok(v) if v > 0 && v.to_string() == text => Some(v),
+                        _ => return Err((format!("the kind of database {kind} is not known: the version after \"oracle:\" is the major version, such as 23"), kind_span)),
+                    },
+                    _ => return Err((format!("the kind of database {kind} is not known: it can be \"oracle\" or \"oracle:\" and the major version, such as \"oracle:23\""), kind_span)),
+                };
+                let plsql = match plsql {
+                    Some((Plsql::Database, span)) if connect.is_none() => {
+                        return Err(("plsql \"database\" needs connect: without it there is no database for the blocks of PL/SQL".into(), span));
+                    }
+                    Some((Plsql::Interpreter, span)) => match version {
+                        Some(v) if INTERPRETED.contains(&v) => Plsql::Interpreter,
+                        Some(v) => {
+                            let supported = INTERPRETED.iter().map(|v| format!("\"oracle:{v}\"")).collect::<Vec<_>>().join(", ");
+                            return Err((format!("not supported: the interpreter of PL/SQL for Oracle Database {v}; it is for {supported} only"), span));
+                        }
+                        None => {
+                            let supported = INTERPRETED.iter().map(|v| format!("\"oracle:{v}\"")).collect::<Vec<_>>().join(", ");
+                            return Err((format!("plsql \"interpreter\" needs the version of Oracle in kind, which can be {supported}"), span));
+                        }
+                    },
+                    Some((p, _)) => p,
+                    None if connect.is_some() => Plsql::Database,
+                    None => Plsql::Mock,
+                };
+                self.database = Some(Database { version, connect, plsql });
             }
             "not-found" => {
                 let code = integer(key, item)?;

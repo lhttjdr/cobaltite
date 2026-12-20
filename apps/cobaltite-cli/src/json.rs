@@ -89,6 +89,29 @@ impl Paths {
         json!({ "file": self.name(&source.to_string_lossy()), "copy": [] })
     }
 
+    /// Where a finding of the linter is (docs/lint.md, Output): the place the linter keeps, written as
+    /// `node` writes a position. Without one, only the file.
+    pub fn place(&self, source: &Path, place: Option<&cobaltite_lint::Place>) -> Value {
+        let Some(p) = place else { return self.file(source) };
+        let name = |r: Option<&str>| match r { Some(r) => self.name(r), None => self.name(&source.to_string_lossy()) };
+        let mut at = Map::new();
+        at.insert("file".into(), json!(name(p.resource.as_deref())));
+        at.insert("line".into(), json!(p.line));
+        at.insert("column".into(), json!(p.column));
+        if let Some((line, column)) = p.end {
+            at.insert("end_line".into(), json!(line));
+            at.insert("end_column".into(), json!(column));
+        }
+        let copy = p.copy.iter().map(|c| json!({ "file": name(c.resource.as_deref()), "line": c.line, "column": c.column })).collect();
+        at.insert("copy".into(), Value::Array(copy));
+        Value::Object(at)
+    }
+
+    /// A finding of a rule of the linter for `--json`: its ID is the rule, and `kind` is `lint`.
+    pub fn lint_finding(&self, source: &Path, f: &cobaltite_lint::Finding) -> Value {
+        json!({ "severity": f.severity.name(), "kind": "lint", "id": f.rule, "text": f.text, "position": self.place(source, f.place.as_ref()) })
+    }
+
     fn point(&self, source: &Path, p: &Position) -> Map<String, Value> {
         let file = p.resource_name().map(str::to_string).unwrap_or_else(|| source.to_string_lossy().into_owned());
         let mut m = Map::new();
@@ -125,4 +148,69 @@ pub fn print(document: &Value) -> Result<(), ()> {
     let mut out = std::io::stdout().lock();
     serde_json::to_writer(&mut out, document).map_err(|_| ())?;
     writeln!(out).map_err(|_| ())
+}
+
+/// Where the diagnostics of reading and running go: printed as without `--json`, or gathered for
+/// the document.
+pub enum Sink {
+    Text,
+    Json(Paths, Vec<Value>),
+}
+
+impl Sink {
+    pub fn new(json: bool, project: Option<&Path>) -> Sink {
+        if json { Sink::Json(Paths::new(project), Vec::new()) } else { Sink::Text }
+    }
+
+    /// The messages of the parser, with those of `--strict` which count (see `json_messages`).
+    pub fn parsed(&mut self, file: &Path, results: &cobaltite_parser::ParseResults, strict: &[(TokenRef, String)]) {
+        match self {
+            Sink::Text => crate::report_messages(file, results),
+            Sink::Json(paths, found) => found.extend(crate::json_messages(paths, file, results, strict)),
+        }
+    }
+
+    /// `line` is what is printed without `--json`; `text` and `at` make the diagnostic.
+    pub fn error(&mut self, line: &str, kind: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
+        match self {
+            Sink::Text => crate::terminal::complain(line),
+            Sink::Json(paths, found) => found.push(diagnostic("error", kind, text, at(paths))),
+        }
+    }
+
+    pub fn warning(&mut self, line: &str, kind: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
+        match self {
+            Sink::Text => eprintln!("{line}"),
+            Sink::Json(paths, found) => found.push(diagnostic("warning", kind, text, at(paths))),
+        }
+    }
+
+    /// Something to know, without a place.
+    pub fn note(&mut self, line: &str, kind: &str, text: &str) {
+        match self {
+            Sink::Text => eprintln!("{line}"),
+            Sink::Json(_, found) => found.push(diagnostic("info", kind, text, Value::Null)),
+        }
+    }
+}
+
+/// A position of the IR, which does not know the COPY statements yet: without `copy`.
+pub fn ir_position(paths: &Paths, source: &Path, p: &cobaltite_ir::Position) -> Value {
+    let file = p.file.as_deref().map_or_else(|| source.to_string_lossy().into_owned(), str::to_string);
+    json!({ "file": paths.name(&file), "line": p.line, "column": p.column })
+}
+
+/// Text which a program wrote: a string if it is UTF-8, else null, with the bytes in hex under
+/// `<name>_hex`.
+pub fn written(document: &mut Map<String, Value>, name: &str, bytes: &[u8]) {
+    match std::str::from_utf8(bytes) {
+        Ok(text) => {
+            document.insert(name.into(), json!(text));
+        }
+        Err(_) => {
+            document.insert(name.into(), Value::Null);
+            let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+            document.insert(format!("{name}_hex"), json!(hex));
+        }
+    }
 }

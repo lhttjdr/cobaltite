@@ -185,8 +185,12 @@ pub struct Program {
     pub procedure_starts: Vec<BlockId>,
     /// Where the header of each of them is, in their order.
     pub procedure_positions: Vec<Position>,
+    /// For each of them, whether it is a section, and the section which a paragraph is in.
+    pub procedure_sections: Vec<(bool, Option<usize>)>,
     /// Its statements in the order of the source, also those which execute nothing, as CONTINUE.
     pub statements: Vec<Statement>,
+    /// With [`Options::coverage`](crate::Options::coverage): what [`Operation::Count`] counts.
+    pub probes: Vec<Probe>,
     /// It uses EXCEPTION-STATUS or EXCEPTION-FILE.
     pub asks_exceptions: bool,
     /// For Micro Focus, the number of bytes of the system area, which is where a program
@@ -365,6 +369,9 @@ pub struct Block {
 #[derive(Debug)]
 #[allow(clippy::large_enum_variant)]
 pub enum Operation {
+    /// Coverage: one more for the probe of [`Program::probes`] with this index. Only with
+    /// [`Options::coverage`](crate::Options::coverage).
+    Count(usize),
     /// The source is evaluated once, and each target right before it is set.
     Move { from: Operand, to: Vec<Place> },
     /// Evaluates `value`, and then sets the targets in turn. Tells whether
@@ -1061,6 +1068,20 @@ pub struct Statement {
     /// The section or paragraph which it is in, an index into [`Program::procedures`], or `None`
     /// before the first of them.
     pub procedure: Option<usize>,
+}
+
+/// Coverage: a place in a program which is counted each time control gets there.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Probe {
+    /// The start of the statement with this index into [`Program::statements`] (C0).
+    Statement(usize),
+    /// The start of the section or paragraph with this index into [`Program::procedures`].
+    Procedure(usize),
+    /// An edge of a branch (C1): of the statement with this index, which case it is, as the CFG
+    /// export names it (docs/graph-export.md, "Control flow"): `true`, `false`, `when:<n>`,
+    /// `when:other`, `at-end`, `not-at-end`, `invalid-key`, `size-error`, `exception`, `loop`,
+    /// `loop-exit`, `go-to:<n>`, `go-to:other` and others, and where the phrase or WHEN is.
+    Branch { statement: usize, case: String, position: Position },
 }
 
 /// Why a program cannot be executed.

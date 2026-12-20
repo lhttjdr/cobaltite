@@ -5,7 +5,7 @@ stable rule ID. It runs the analysis of `cobaltite check` first, so the errors o
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: steps 1 to 3 of [Steps](#steps) are done, and 4 of the 7 first rules. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 to 5 of [Steps](#steps) are done, and 4 of the 7 first rules. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
@@ -191,5 +191,5 @@ The text after the comment marker:
 3. Done: `[lint]` in `cobaltite.toml`, also in `[[override]]`, and `--project` for `check` and `lint`,
    which read each file with the settings of the project for it.
 4. The first rules, a few per commit, each with its tests. Done: `lint.flow.alter`, `lint.flow.go-to`, `lint.sql.no-where`, `lint.sql.select-star`.
-5. JSON output for `lint`. `check --json` is on main, and gives a remark the ID of its rule in `id`.
+5. Done: JSON output for `lint`, with the document of `check --json` and `"command": "lint"` (docs/json.md).
 6. The later rules.

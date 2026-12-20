@@ -1,7 +1,10 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORAVDATE.
-      * Pro*COBOL with a database, refused: what EXEC SQL VAR ... IS
-      * DATE sends, its 7 bytes (G 4-4), which are not sent yet.
+       PROGRAM-ID. ORATOOMANY.
+      * Pro*COBOL with a database: SELECT INTO host tables which finds
+      * more rows than they have is SQL-02112 (Pro*COBOL Programmer's
+      * Guide 23, 7-5; SELECT_ERROR, 14-40). What SQLERRD(3) has then no
+      * manual tells, so this program does not look at it (input.md;
+      * oracle-refused/select-too-many). The same with toomany.toml.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -25,13 +28,14 @@
           05 SQLEXT PIC X(8).
        01 USR PIC X(10) VALUE "COBALTITE".
        01 PWD PIC X(10) VALUE "COBALTITE".
-       01 D PIC X(7).
-           EXEC SQL VAR D IS DATE END-EXEC.
-       01 N PIC S9(4) COMP.
+       01 OUT-ROWS.
+          05 GOT PIC S9(4) OCCURS 4.
+       01 SHOWN-N PIC -(8)9.
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
-           MOVE X"77C20A110E180D" TO D.
-           EXEC SQL SELECT 1 INTO :N FROM DUAL WHERE SYSDATE > :D
-           END-EXEC.
-           DISPLAY SQLCODE.
+           EXEC SQL SELECT LEVEL INTO :GOT FROM DUAL
+             CONNECT BY LEVEL <= 5 END-EXEC.
+           MOVE SQLCODE TO SHOWN-N.
+           DISPLAY "SQLCODE" SHOWN-N.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
            STOP RUN.

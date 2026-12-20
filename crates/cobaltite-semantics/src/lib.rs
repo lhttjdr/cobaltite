@@ -57,7 +57,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{Sign, SqlPseudo, Usage};
 pub use uses::{correspond, Access, Use};
-pub use syntax::{high_low_names, is_copied, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
+pub use syntax::{at_pointer, high_low_modifier, high_low_names, is_copied, screen_at, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -126,6 +126,20 @@ pub enum AddedSqlca {
     SixtyFour,
 }
 
+/// [MF] Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of Visual COBOL 12.0, la9sNSuv1cVrJ577_SFSKA
+/// of 10.0): a name of an item of a TYPEDEF, or DATA, which is the storage of that TYPEDEF at the
+/// address in a pointer, as `P1::BUFF1`, `BUFF1 AT P1` and `DATA AT P1`.
+#[derive(Clone, Debug)]
+pub struct Dereference {
+    /// The name, resolved to the item in the TYPEDEF; for DATA the `pointerDereference`, resolved
+    /// to the TYPEDEF.
+    pub node: Rc<Tree>,
+    /// The name of the pointer, resolved to it.
+    pub pointer: Rc<Tree>,
+    /// The TYPEDEF, of this program, which is at the address.
+    pub record: ItemId,
+}
+
 #[derive(Debug)]
 pub struct Program {
     pub name: String,
@@ -163,6 +177,8 @@ pub struct Program {
     /// keys of files made of several items, and items which the compiler adds.
     pub others: Vec<OtherName>,
     pub references: Vec<Reference>,
+    /// [MF] What stands for the storage at the address in a pointer.
+    pub dereferences: Vec<Dereference>,
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,
@@ -275,6 +291,9 @@ pub struct DataItem {
     pub value_clause: Option<Rc<Tree>>,
     /// The TYPEDEF it has by TYPE or USAGE, or the item it is the SAME AS.
     pub type_of: Option<(ProgramId, ItemId)>,
+    /// [MF] The TYPEDEF of a typed pointer, USAGE POINTER [TO] typedef-name-1 (USAGE,
+    /// orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0): what is at its address (see [`Dereference`]).
+    pub points_to: Option<(ProgramId, ItemId)>,
     /// What is in such an item is a copy, with the same nodes as this one:
     /// where it is written in the source.
     pub copy_of: Option<(ProgramId, ItemId)>,

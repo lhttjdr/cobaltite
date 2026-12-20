@@ -3,6 +3,7 @@
 
 mod analyze;
 mod compile;
+mod coverage;
 mod detect;
 mod index_cache;
 mod java;
@@ -104,6 +105,8 @@ Commands:
                                    test case as a process of its own; with
                                    --java it translates the suite to Java and
                                    runs each test case in a JVM of its own.
+                                   With --json the outcome is one JSON
+                                   document (docs/json.md).
                                    See docs/mfunit.md.
   compile <source>... -o <program>
                                    Compile programs to a native program, with
@@ -248,7 +251,7 @@ Options for all commands:
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
                                    problems.
-  --json                           For check: the outcome as one JSON
+  --json                           For check, lint, run and test: the outcome as one JSON
                                    document on standard output (docs/json.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
@@ -302,6 +305,10 @@ Options for run and sql:
   --debugging                      For run: the switch for USE FOR DEBUGGING is
                                    on, as with COB_SET_DEBUG=1 for GnuCOBOL and
                                    the run-time option DEBUG for IBM.
+  --coverage[=<file>]              For run: count which statements, procedures
+                                   and branches are executed, and add the counts
+                                   to the file (cobaltite-coverage.json if not
+                                   given), as the agent of JaCoCo does.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables. For detect: everything which
@@ -362,6 +369,8 @@ struct Options {
     started: Option<cobaltite_mcs::Started>,
     /// The switch for USE FOR DEBUGGING.
     debugging: bool,
+    /// For run: where the counts of coverage go, with --coverage.
+    coverage: Option<PathBuf>,
     /// Print all statements, or all that was found.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -376,7 +385,7 @@ struct Options {
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
     emit_llvm: bool,
-    /// For check, run and test: the output as JSON (docs/json.md).
+    /// For check, lint, run and test: the output as JSON (docs/json.md).
     json: bool,
     args: Vec<String>,
 }
@@ -419,6 +428,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         mcs: None,
         started: None,
         debugging: false,
+        coverage: None,
         all: false,
         project: None,
         lint_rules: Vec::new(),
@@ -554,6 +564,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             }
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--debugging" => o.debugging = true,
+            "--coverage" => o.coverage = Some(PathBuf::from(coverage::COVERAGE_FILE)),
+            c if c.starts_with("--coverage=") => o.coverage = Some(PathBuf::from(&c["--coverage=".len()..])),
             "--all" => o.all = true,
             "--rule" => o.lint_rules.push(value(&mut i, a)?),
             "--list-rules" => o.list_rules = true,
@@ -764,8 +776,8 @@ fn start() -> ExitCode {
         eprintln!("--rule and --list-rules are only for lint.");
         return ExitCode::from(2);
     }
-    if o.json && command != "check" {
-        eprintln!("--json is only for check.");
+    if o.json && !matches!(command.as_str(), "check" | "lint" | "run") {
+        eprintln!("--json is only for check, lint, run and test.");
         return ExitCode::from(json::exit::USAGE);
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
@@ -1019,7 +1031,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         let results = &read.results;
         // What --strict finds, which check counts as problems.
         let strict = match &results.tree {
-            Some(t) if read.strict && results.valid && show == Show::Problems => read.syntax.check(&results.dialect_uses, Some(t), &[]),
+            Some(t) if read.strict && results.valid && matches!(show, Show::Problems | Show::Lint) => read.syntax.check(&results.dialect_uses, Some(t), &[]),
             _ => Vec::new(),
         };
         if o.json {
@@ -1060,10 +1072,11 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 }
             }
             Show::Lint => {
-                let mut found = lint::file(file, tree, &model, read.lint);
+                let mut found = lint::file(file, tree, &model, read.lint, &paths);
                 failed += std::mem::take(&mut found.failing);
-                failed += if read.strict { read.syntax.check(&results.dialect_uses, Some(tree), &[]).len() } else { 0 };
-                let text = found.lines.iter().map(|l| format!("{l}\n")).collect();
+                failed += strict.len();
+                diagnostics.extend(std::mem::take(&mut found.diagnostics));
+                let text = if o.json { String::new() } else { found.lines.iter().map(|l| format!("{l}\n")).collect() };
                 linted.push((file, found));
                 text
             }
@@ -1072,6 +1085,16 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             return ExitCode::from(3);
         }
     }
+    // The findings between the files of lint, and the suppressions which turned off nothing.
+    let mut lint_lines = Vec::new();
+    if show == Show::Lint {
+        let sources: Vec<&Path> = linted.iter().map(|(f, _)| *f).collect();
+        let mut found: Vec<lint::File> = linted.into_iter().map(|(_, f)| f).collect();
+        let (lines, certain, more) = lint::between(&sources, &mut found, &paths);
+        failed += certain;
+        lint_lines = lines;
+        diagnostics.extend(more);
+    }
     if o.json {
         let (found, certain) = semantic::call_findings(&placed_units);
         failed += certain;
@@ -1079,7 +1102,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         let count = |s: &str| diagnostics.iter().filter(|d| d["severity"] == s).count();
         let document = serde_json::json!({
             "version": json::VERSION,
-            "command": "check",
+            "command": if show == Show::Lint { "lint" } else { "check" },
             "files": files.iter().map(|f| paths.name(&f.to_string_lossy())).collect::<Vec<_>>(),
             "diagnostics": diagnostics,
             "summary": { "errors": count("error"), "warnings": count("warning"), "infos": count("info") },
@@ -1092,11 +1115,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         return ExitCode::from(if failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS });
     }
     let (lines, certain) = match show {
-        Show::Lint => {
-            let sources: Vec<&Path> = linted.iter().map(|(f, _)| *f).collect();
-            let mut found: Vec<lint::File> = linted.into_iter().map(|(_, f)| f).collect();
-            lint::between(&sources, &mut found)
-        }
+        Show::Lint => (lint_lines, 0),
         _ => semantic::call_problems(&units),
     };
     failed += certain;

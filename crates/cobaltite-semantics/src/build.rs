@@ -114,6 +114,7 @@ fn program(
         locals: Vec::new(),
         others: Vec::new(),
         references: Vec::new(),
+        dereferences: Vec::new(),
         flow: Flow::default(),
         uses: Vec::new(),
         calls: Vec::new(),
@@ -240,6 +241,8 @@ impl Program {
                 value: None,
                 value_clause: None,
                 type_of: None,
+
+                points_to: None,
                 copy_of: None,
                 incomplete: false,
                 after_gap: false,
@@ -736,6 +739,8 @@ impl DataBuilder<'_> {
                 value: None,
                 value_clause: None,
                 type_of: None,
+
+                points_to: None,
                 copy_of: None,
                 incomplete: false,
                 after_gap: false,
@@ -977,7 +982,12 @@ impl DataBuilder<'_> {
     /// other one has, and copies of all in it.
     fn typed(&mut self, node: &Rc<Tree>, id: ItemId) {
         let type_name = node.child_named("typeNameTypeClause").and_then(|c| c.child_named("typeName"));
-        let usage = || first_below(&node.child_named("usageClause")?, "typedefName");
+        let clause = node.child_named("usageClause");
+        let is_pointer = clause.as_ref().is_some_and(|c| text_of(c).split_whitespace().any(|w| w.eq_ignore_ascii_case("POINTER")));
+        if let Some(n) = clause.as_ref().filter(|_| is_pointer).and_then(|c| first_below(c, "typedefName")) {
+            self.points_to(&n, id);
+        }
+        let usage = || first_below(&clause.clone().filter(|_| !is_pointer)?, "typedefName");
         let same = node.child_named("sameAsClause");
         let same = || same.as_ref().and_then(|c| c.child_named("dataName"));
         let mut qualifiers = Vec::new();
@@ -1041,6 +1051,21 @@ impl DataBuilder<'_> {
         let qualifiers = qualifiers.iter().map(|q| name_of(q)).collect();
         self.p.references.push(Reference { name, qualifiers, node: name_node, outcome });
         self.copy(program, source, id);
+    }
+
+    /// [MF] USAGE POINTER [TO] typedef-name-1: "When specifying typedef-name-1 for a pointer, it is
+    /// considered to be typed" (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0). The pointer
+    /// gets no items of the TYPEDEF, which is what is at its address.
+    fn points_to(&mut self, name_node: &Rc<Tree>, id: ItemId) {
+        let found = if self.micro_focus_types() { self.type_of_micro_focus(name_node, false, id) } else { self.type_called(&name_of(name_node), id) };
+        let name = name_of(name_node);
+        let Some((program, source)) = found else {
+            self.p.issue(Certainty::Sure, name_node, format!("there is no TYPEDEF {name} before this, for the pointer to point to"));
+            return;
+        };
+        self.p.items[id].points_to = Some((program, source));
+        let outcome = Outcome::Resolved(Target { program, definition: Definition::Item(source) });
+        self.p.references.push(Reference { name, qualifiers: Vec::new(), node: name_node.clone(), outcome });
     }
 
     /// The type which USAGE names, as the manual of Micro Focus has it: previously defined in the
@@ -1280,6 +1305,8 @@ impl DataBuilder<'_> {
             value: None,
             value_clause: None,
             type_of: None,
+
+            points_to: None,
             copy_of: None,
             incomplete: false,
             after_gap: false,
@@ -1429,6 +1456,8 @@ impl DataBuilder<'_> {
             value: clause("valueClause").map(|v| text_after_keyword(&v)),
             value_clause: clause("valueClause"),
             type_of: None,
+
+            points_to: None,
             copy_of: None,
             incomplete: false,
             after_gap: std::mem::take(&mut self.after_gap) && parent.is_some(),

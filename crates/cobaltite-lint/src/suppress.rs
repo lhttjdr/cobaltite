@@ -53,7 +53,7 @@ impl Suppressions {
             .collect();
         for line in lines.values() {
             let (Some(start), Some((_, said))) = (&line.comment_at, line.comment.split_once(MARK)) else { continue };
-            let at = Place::of(start);
+            let at = Place::of_token(start);
             let mut words = said.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty());
             let form = words.next().unwrap_or_default();
             let (mut rules, mut unknown) = (Vec::new(), Vec::new());

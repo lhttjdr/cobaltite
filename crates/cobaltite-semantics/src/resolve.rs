@@ -53,10 +53,11 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, entries, in_type: None, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, entries, in_type: None, provided: None, locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new() };
         r.walk(&unit, Place::default());
-        let (references, issues) = (r.references, r.issues);
+        let (references, issues, dereferences) = (r.references, r.issues, r.dereferences);
         let p = &mut model.programs[id];
+        p.dereferences.extend(dereferences);
         for old in &mut p.references {
             if let Outcome::Resolved(t @ Target { program: usize::MAX, .. }) = &mut old.outcome {
                 t.program = id;
@@ -108,6 +109,8 @@ struct Resolver<'a> {
     visible: HashSet<ItemId>,
     references: Vec<Reference>,
     issues: Vec<Issue>,
+    /// [MF] What stands for the storage at the address in a pointer.
+    dereferences: Vec<Dereference>,
     /// Undefined names are reported once.
     reported: HashSet<(String, bool)>,
 }
@@ -215,6 +218,11 @@ impl Resolver<'_> {
                     continue;
                 }
                 // The names it declares are known from here on in the block.
+                "setStatement" => {
+                    self.walk(&c, place);
+                    self.typed_pointers_set(&c);
+                    continue;
+                }
                 "declareStatement" => {
                     self.locals.extend(c.children_named("dataName").iter().map(|d| name_of(d)));
                     let p = &self.model.programs[self.id];
@@ -251,8 +259,7 @@ impl Resolver<'_> {
                     if let Some(name) = c.child_named("dataName") {
                         let qualifiers: Vec<Rc<Tree>> =
                             c.child_named("qualifier").map(|q| crate::syntax::qualifier_names(&q)).unwrap_or_default();
-                        if self.dereferences(&c, &qualifiers) {
-                            self.data(&qualifiers[0], &qualifiers[1..], None);
+                        if self.dereferences(&c, &name, &qualifiers) {
                         } else {
                             self.data(&name, &qualifiers, if is("keyIs") { place.item } else { None });
                         }
@@ -263,15 +270,13 @@ impl Resolver<'_> {
                     continue;
                 }
                 "managedExpression" if self.high_low(&c, place) => continue,
-                // [MF] DATA AT pointer, pointer AS typedef :: name, pointer :: DATA: refused, the
-                // pointer is resolved; what is at its address is no item of the program.
+                // [MF] DATA AT pointer, name AT pointer, pointer AS typedef :: name, pointer :: DATA.
                 "pointerDereference" => {
-                    self.refuse_dereference(&c);
-                    if let Some(pointer) = c.child_named("dataName") {
-                        self.data(&pointer, &[], None);
-                    }
+                    self.pointer_dereference(&c, place);
                     continue;
                 }
+                // [MF] DISPLAY name AT pointer, ACCEPT name AT pointer.
+                "identifier" if self.screen_dereference(&c, node, place) => continue,
                 "alphabetName" => {
                     self.provided = Some(Provided::Alphabet);
                     self.data(&c, &[], None);
@@ -327,21 +332,23 @@ impl Resolver<'_> {
         self.issues.push(Issue { certainty: told.0, text: told.1, node: node.clone() });
     }
 
-    /// [MF] `P1::X`, the X at the address in the pointer P1, which the release notes of 10.0 name
-    /// with `DATA ... AT` ("improvements have been made in the ability to dereference pointers"):
-    /// refused, see `refuse_dereference`. A
-    /// name before `::` which is a pointer is this, not a qualifier (format 5 of
-    /// HRLHLHCLANU045F001 of 9.0), as a pointer has no items; nor is one which is an object, whose
-    /// members managed COBOL names so. That format came with 9.0 and is reported before level 22.
-    fn dereferences(&mut self, node: &Rc<Tree>, qualifiers: &[Rc<Tree>]) -> bool {
+    /// [MF] `P1::X`, the X at the address in the pointer P1 (format 1 of Pointer Dereferencing,
+    /// la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0), whose X "can be qualified with :: qualification
+    /// but not with the OF keyword": the pointer is the outermost name. A name before `::` which is a
+    /// pointer is this, not a qualifier (format 5 of HRLHLHCLANU045F001 of 9.0), as a pointer has no
+    /// items; nor is one which is an object, whose members managed COBOL names so. That format came
+    /// with 9.0 and is reported before level 22. Whether it is done here.
+    fn dereferences(&mut self, node: &Rc<Tree>, name: &Rc<Tree>, qualifiers: &[Rc<Tree>]) -> bool {
         let colons = node.child_named("qualifier").is_some_and(|q| q.child_tokens().iter().any(|t| t.text() == ":"));
         let Some(first) = qualifiers.first().filter(|_| colons) else { return false };
         let wanted: Vec<String> = qualifiers[1..].iter().map(|q| name_of(q)).collect();
         let usage = |t: &Target| self.item_of(*t).map(|i| self.model.programs[t.program].items[i].usage.clone());
         let usages: Vec<Option<Usage>> = self.candidates(&name_of(first), &wanted).iter().map(usage).collect();
-        let pointer = usages.iter().any(|u| matches!(u, Some(Usage::Pointer)));
+        let outermost = qualifiers.last().expect("there is one");
+        let pointer = self.is_pointer_name(outermost);
         // An object before `::` has members, which managed COBOL accesses so (memberAccess).
         if usages.iter().any(|u| matches!(u, Some(Usage::ObjectReference))) {
+            self.data(first, &qualifiers[1..], None);
             return true;
         }
         // [Fujitsu] `::` is only the in-line method invocation, of an object, a class or an enum
@@ -352,16 +359,264 @@ impl Resolver<'_> {
                 text_of(node)
             );
             self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            self.data(first, &qualifiers[1..], None);
             return true;
         }
         if !pointer && self.rules.level_of_micro_focus().is_some_and(|l| l < 22) {
             let text = format!("{}: qualification with :: came with 9.0, level 22 (Cumulative Changes 10.0, p. 22)", text_of(node));
             self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
         }
-        if pointer {
-            self.refuse_dereference(node);
+        if !pointer {
+            return false;
         }
-        pointer
+        self.dereference_level(node);
+        let inner = &qualifiers[..qualifiers.len() - 1];
+        if let Some(record) = self.pointer_record(node, outermost, None) {
+            self.dereference_name(node, name, inner, outermost, record);
+        }
+        true
+    }
+
+    /// Whether all the items which a name can stand for are pointers to data.
+    fn is_pointer_name(&self, node: &Rc<Tree>) -> bool {
+        let usage = |t: &Target| self.item_of(*t).map(|i| self.model.programs[t.program].items[i].usage.clone());
+        let usages: Vec<Option<Usage>> = self.candidates(&name_of(node), &[]).iter().map(usage).collect();
+        !usages.is_empty() && usages.iter().all(|u| matches!(u, Some(Usage::Pointer)))
+    }
+
+    /// [MF] Pointer Dereferencing came with 10.0, level 23 ("improvements have been made in the
+    /// ability to dereference pointers using both the DATA...AT and :: (colon-colon) syntax",
+    /// Cumulative Changes 12.0, p. 32), boxed MF (la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0), so
+    /// FLAG reports it for every dialect but MF: for what the parser cannot tell from a name, as it
+    /// does with the marks of `pointerDereference`.
+    fn dereference_level(&mut self, node: &Rc<Tree>) {
+        let text = text_of(node);
+        if self.rules.level_of_micro_focus().is_some_and(|l| l < 23) {
+            let text = format!("{text}: pointer dereferencing came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)");
+            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+        }
+        let (flag, flag_as) = (self.program().settings.flag.clone(), self.program().settings.flag_as);
+        if let Some(flag) = flag.filter(|f| f != "MF" && matches!(flag_as, Some('S' | 'E'))) {
+            let severity = flag_as.unwrap_or('S');
+            let text = format!(
+                "{text}: Micro Focus with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take pointer dereferencing, as {flag} does not have it (Pointer Dereferencing, boxed MF, la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0)."
+            );
+            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+        }
+    }
+
+    /// The TYPEDEF which is at the address in a pointer: that of AS (`coerced`), or the one of the
+    /// pointer, USAGE POINTER TO typedef-name-1. The pointer is resolved. `None`, with an issue,
+    /// if the name is no pointer or the pointer is not typed.
+    fn pointer_record(&mut self, node: &Rc<Tree>, pointer: &Rc<Tree>, coerced: Option<&Rc<Tree>>) -> Option<ItemId> {
+        self.data(pointer, &[], None);
+        let found = self.references.last().filter(|r| Rc::ptr_eq(&r.node, pointer)).map(|r| r.outcome.clone());
+        let Some(Outcome::Resolved(Target { program, definition: Definition::Item(item) })) = found else { return None };
+        let text = text_of(node);
+        let p = &self.model.programs[program];
+        let name = name_of(pointer);
+        if p.items[item].usage != Usage::Pointer {
+            let text = format!("{text}: {name} is no pointer, so nothing is at its address (Pointer Dereferencing, la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0)");
+            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            return None;
+        }
+        let typed = match coerced {
+            Some(t) => {
+                let wanted = name_of(t);
+                let p = self.program();
+                let found = p.items.iter().position(|x| x.is_type() && x.name.as_deref() == Some(wanted.as_str()));
+                let Some(record) = found else {
+                    let text = format!("{text}: there is no TYPEDEF {wanted} in this program for AS");
+                    self.issues.push(Issue { certainty: Certainty::Sure, text, node: t.clone() });
+                    return None;
+                };
+                let outcome = Outcome::Resolved(Target { program: self.id, definition: Definition::Item(record) });
+                self.references.push(Reference { name: wanted, qualifiers: Vec::new(), node: t.clone(), outcome });
+                Some((self.id, record))
+            }
+            None => p.items[item].points_to,
+        };
+        match typed {
+            Some((program, record)) if program == self.id => Some(record),
+            Some(_) => {
+                let text = format!("not supported: {text}, as the TYPEDEF of {name} is of a program which contains this one");
+                self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+                None
+            }
+            None => {
+                let text = format!(
+                    "{text}: {name} is no typed pointer, so only DATA with a reference modification can be at its address: \"pointer-1 must be typed unless used with the DATA keyword\" (Syntax Rules, la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0)"
+                );
+                self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+                None
+            }
+        }
+    }
+
+    /// A name of an item of the TYPEDEF `record`, which is at the address in `pointer`.
+    fn dereference_name(&mut self, node: &Rc<Tree>, name: &Rc<Tree>, qualifiers: &[Rc<Tree>], pointer: &Rc<Tree>, record: ItemId) {
+        let outer = self.in_type.replace(record);
+        self.data(name, qualifiers, None);
+        self.in_type = outer;
+        let found = self.references.last().filter(|r| Rc::ptr_eq(&r.node, name)).map(|r| r.outcome.clone());
+        let Some(Outcome::Resolved(Target { program, definition })) = found else { return };
+        let p = self.program();
+        match definition {
+            Definition::Item(i) if program == self.id && p.record_of(i) == record => {
+                self.dereferences.push(Dereference { node: name.clone(), pointer: pointer.clone(), record });
+            }
+            _ => {
+                let typedef = p.items[record].name.clone().unwrap_or_default();
+                let text = format!(
+                    "{}: {} is not in {typedef}, which is at the address in {} (Syntax Rules, la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0)",
+                    text_of(node),
+                    name_of(name),
+                    name_of(pointer)
+                );
+                self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            }
+        }
+    }
+
+    /// `pointerDereference`: DATA AT pointer, name AT pointer, pointer :: DATA, and pointer AS
+    /// typedef :: name.
+    fn pointer_dereference(&mut self, node: &Rc<Tree>, place: Place) {
+        let Some(form) = node.children().into_iter().find(|c| !c.is_token()) else { return };
+        let Some(pointer) = form.child_named("dataName") else { return };
+        let coerced = form.child_named("typedefName");
+        for m in form.children_named("referenceModifier") {
+            self.walk(&m, place);
+        }
+        let name = form.child_named("qualifiedDataName");
+        let has_modifier = form.has_child("referenceModifier");
+        let typed = match (&name, has_modifier) {
+            // An untyped pointer with DATA and a reference modification.
+            (None, true) if coerced.is_none() && !self.is_typed_pointer(&pointer) => {
+                self.data(&pointer, &[], None);
+                let text = format!(
+                    "not supported: {}, the bytes at the address in an untyped pointer, which have no TYPEDEF to be the storage of (Pointer Dereferencing, la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0)",
+                    text_of(node)
+                );
+                self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+                return;
+            }
+            _ => self.pointer_record(node, &pointer, coerced.as_ref()),
+        };
+        let Some(record) = typed else { return };
+        match name {
+            Some(q) => {
+                let Some(dn) = q.child_named("dataName") else { return };
+                let qualifiers: Vec<Rc<Tree>> = q.child_named("qualifier").map(|q| crate::syntax::qualifier_names(&q)).unwrap_or_default();
+                self.dereference_name(node, &dn, &qualifiers, &pointer, record);
+                for s in q.children_named("subscript") {
+                    self.walk(&s, place);
+                }
+            }
+            None => {
+                let typedef = self.program().items[record].name.clone().unwrap_or_default();
+                let outcome = Outcome::Resolved(Target { program: self.id, definition: Definition::Item(record) });
+                self.references.push(Reference { name: typedef, qualifiers: Vec::new(), node: node.clone(), outcome });
+                self.dereferences.push(Dereference { node: node.clone(), pointer, record });
+            }
+        }
+    }
+
+    /// [MF] "If a typed pointer is set or moved to another typed pointer, the types must match ...
+    /// Also, if a typed pointer is set to the address of a typed item ... the types must again
+    /// match. Pointer coercion can be specified after the pointer or ADDRESS OF identifier to ensure
+    /// the types match", but a pointer to a type of PIC X "can point to any data of PIC X(n) and vice
+    /// versa" (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0); without AS the examples "would
+    /// produce syntax errors" (SxqxYvQ3NfNo9YB4zwNvCw).
+    fn typed_pointers_set(&mut self, s: &Rc<Tree>) {
+        let own = |n: &Rc<Tree>| n.children().into_iter().filter(|c| !c.is_token()).collect::<Vec<_>>();
+        let parts = own(s);
+        let mut targets: Vec<(Rc<Tree>, Option<Rc<Tree>>)> = Vec::new();
+        for (i, n) in parts.iter().enumerate() {
+            let coerced = parts.get(i + 1).filter(|c| c.is_node_named("pointerCoercion")).cloned();
+            match n.name().unwrap_or_default() {
+                "qualifiedDataName" | "identifier" | "addressOf" => targets.push((n.clone(), coerced)),
+                "to" => {
+                    let inner = own(n);
+                    let Some(value) = inner.first() else { continue };
+                    let coerced = inner.get(1).filter(|c| c.is_node_named("pointerCoercion")).cloned();
+                    let Some(from) = self.type_of_operand(value, coerced.as_ref(), true) else {
+                        targets.clear();
+                        continue;
+                    };
+                    for (t, coerced) in std::mem::take(&mut targets) {
+                        let Some(to) = self.type_of_operand(&t, coerced.as_ref(), t.is_node_named("addressOf")) else { continue };
+                        if to != from && !self.is_pic_x_type(to) && !self.is_pic_x_type(from) {
+                            let p = self.program();
+                            let (a, b) = (p.items[to].name.clone().unwrap_or_default(), p.items[from].name.clone().unwrap_or_default());
+                            let text = format!(
+                                "{}: {} is a pointer to {a}, and {} is of {b}: the types must match, which AS can make them (USAGE, orn0QZ4XgkL2ETAB_kfGIw of Visual COBOL 10.0)",
+                                text_of(s),
+                                text_of(&t).to_uppercase(),
+                                text_of(value).to_uppercase()
+                            );
+                            self.issues.push(Issue { certainty: Certainty::Sure, text, node: s.clone() });
+                        }
+                    }
+                }
+                _ => targets.clear(),
+            }
+        }
+    }
+
+    /// The TYPEDEF of an operand of SET: that of AS, the one a typed pointer points to, or with
+    /// `address`, the one of the item whose address ADDRESS OF is.
+    fn type_of_operand(&self, node: &Rc<Tree>, coerced: Option<&Rc<Tree>>, address: bool) -> Option<ItemId> {
+        let p = self.program();
+        if let Some(t) = coerced.and_then(|c| c.child_named("typedefName")) {
+            let wanted = name_of(&t);
+            return p.items.iter().position(|x| x.is_type() && x.name.as_deref() == Some(wanted.as_str()));
+        }
+        let (is_address, name) = match node.name().unwrap_or_default() {
+            "addressOf" if address => (true, first_below(node, "qualifiedDataName")?.child_named("dataName")?),
+            "qualifiedDataName" => (false, node.child_named("dataName")?),
+            // SET ... TO name
+            "name" => (false, node.clone()),
+            "identifier" => (false, first_below(node, "qualifiedDataName")?.child_named("dataName")?),
+            _ => return None,
+        };
+        let found = self.references.iter().rev().find(|r| Rc::ptr_eq(&r.node, &name))?;
+        let Outcome::Resolved(Target { program, definition: Definition::Item(i) }) = found.outcome else { return None };
+        let item = &self.model.programs[program].items[i];
+        let typed = if is_address { item.type_of } else { item.points_to.filter(|_| item.usage == Usage::Pointer) };
+        typed.filter(|&(q, _)| q == self.id).map(|(_, t)| t)
+    }
+
+    /// A TYPEDEF which is of PIC X, elementary and alphanumeric.
+    fn is_pic_x_type(&self, record: ItemId) -> bool {
+        let item = &self.program().items[record];
+        !item.is_group() && item.picture.as_ref().is_some_and(|p| p.category == Category::Alphanumeric)
+    }
+
+    /// Whether a name stands for a pointer with a TYPEDEF.
+    fn is_typed_pointer(&self, node: &Rc<Tree>) -> bool {
+        let candidates = self.candidates(&name_of(node), &[]);
+        candidates.iter().any(|t| self.item_of(*t).is_some_and(|i| self.model.programs[t.program].items[i].points_to.is_some()))
+    }
+
+    /// [MF] DISPLAY and ACCEPT with a name, and AT with a pointer after it, which is format 2 of
+    /// Pointer Dereferencing ("display array1(2) at p1", SxqxYvQ3NfNo9YB4zwNvCw of Visual COBOL
+    /// 10.0), not the position on the screen. Whether it is this.
+    fn screen_dereference(&mut self, operand: &Rc<Tree>, parent: &Rc<Tree>, place: Place) -> bool {
+        let Some(at) = screen_at(operand, parent) else { return false };
+        let Some(pointer) = at_pointer(&at).filter(|p| self.is_pointer_name(p)) else { return false };
+        let Some(q) = first_below(operand, "qualifiedDataName").filter(|q| !q.has_child("qualifier")) else { return false };
+        let Some(dn) = q.child_named("dataName") else { return false };
+        self.dereference_level(operand);
+        if let Some(record) = self.pointer_record(operand, &pointer, None) {
+            self.dereference_name(operand, &dn, &[], &pointer, record);
+        }
+        for s in q.children_named("subscript") {
+            self.walk(&s, place);
+        }
+        if let Some(m) = first_below(operand, "referenceModifier") {
+            self.walk(&m, place);
+        }
+        true
     }
 
     /// [MF] Qualification format 5 with subscripts, `DN3(1)::DN4(2)` (see [`high_low_names`]): the
@@ -379,20 +634,42 @@ impl Resolver<'_> {
         let wanted: Vec<String> = above.iter().rev().cloned().collect();
         let usage = |t: &Target| self.item_of(*t).map(|i| self.model.programs[t.program].items[i].usage.clone());
         let first: Vec<Option<Usage>> = self.candidates(&texts[0], &[]).iter().map(usage).collect();
+        let modifier = high_low_modifier(node);
+        // [MF] ptr1::array1(2)(2:1): format 1 of Pointer Dereferencing, the subscripts after the
+        // component (Syntax Rules, la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0).
+        if self.is_pointer_name(&names[0].0) {
+            self.dereference_level(node);
+            let (pointer, subscripts) = &names[0];
+            if !subscripts.is_empty() {
+                let text = format!("{}: the pointer {} cannot have subscripts here (Syntax Rules, la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0)", text_of(node), texts[0]);
+                self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            }
+            if let Some(record) = self.pointer_record(node, pointer, None) {
+                let qualifiers: Vec<Rc<Tree>> = names[1..names.len() - 1].iter().rev().map(|(n, _)| n.clone()).collect();
+                let (name_node, _) = names.last().expect("there are two names at least");
+                self.dereference_name(node, name_node, &qualifiers, pointer, record);
+            }
+            for s in names.iter().flat_map(|(_, s)| s).chain(&modifier) {
+                self.walk(s, place);
+            }
+            return true;
+        }
         let is_data = !first.is_empty() && first.iter().all(|u| u.is_some() && !matches!(u, Some(Usage::ObjectReference | Usage::Pointer)));
         if !is_data || self.candidates(last, &wanted).is_empty() {
             return false;
         }
         let text = text_of(node);
         let level = self.rules.level_of_micro_focus();
-        if level.is_some_and(|l| l < 23) {
+        // A reference modification alone is that of format 5 without subscripts.
+        let has_subscripts = names.iter().any(|(_, s)| !s.is_empty());
+        if has_subscripts && level.is_some_and(|l| l < 23) {
             let text = format!(
                 "{text}: qualification with :: and subscripts came with 10.0, level 23 (Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0; format 5 of 9.0, GUID-CC7AE3C9, has no subscripts)"
             );
             self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
         }
         let (flag, flag_as) = (self.program().settings.flag.clone(), self.program().settings.flag_as);
-        if let Some(flag) = flag.filter(|f| f != "MF" && matches!(flag_as, Some('S' | 'E'))) {
+        if let Some(flag) = flag.filter(|f| has_subscripts && f != "MF" && matches!(flag_as, Some('S' | 'E'))) {
             let severity = flag_as.unwrap_or('S');
             let text = format!(
                 "{text}: Micro Focus with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this qualification with :: and subscripts, as {flag} does not have it (format 5, boxed ROCKET, of Uniqueness of Reference, rdKjEpNx2UUJISRjn3bDAA of Visual COBOL 12.0)."
@@ -406,10 +683,8 @@ impl Resolver<'_> {
         if let Some(&Outcome::Resolved(Target { program, definition: Definition::Item(item) })) = found {
             self.high_low_occurs(&names, &texts, program, item);
         }
-        for (_, subscripts) in &names {
-            for s in subscripts {
-                self.walk(s, place);
-            }
+        for s in names.iter().flat_map(|(_, s)| s).chain(&modifier) {
+            self.walk(s, place);
         }
         true
     }
@@ -438,17 +713,6 @@ impl Resolver<'_> {
                 return;
             }
         }
-    }
-
-    /// [MF] Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of the English pages of Visual COBOL
-    /// 12.0, WoWFAJ7zUmUivFsBpzWUHQ of 11.0, GUID-EFD3A9F2 of 10.0): read and parsed, not executed,
-    /// as the storage at the address, of the typedef, is not yet made.
-    fn refuse_dereference(&mut self, node: &Rc<Tree>) {
-        let text = format!(
-            "not supported: {}, the dereferencing of a pointer (Pointer Dereferencing, 6fVuN8Enwj7ZJXsKAYELdw of Visual COBOL 12.0, GUID-EFD3A9F2 of 10.0), which is parsed but not yet executed",
-            text_of(node)
-        );
-        self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
     }
 
     // -- data names ----------------------------------------------------------

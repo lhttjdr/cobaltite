@@ -12,7 +12,7 @@ fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let rules = std::sync::Arc::new((*Rules::of(Dialect::MicroFocus)).clone());
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::MicroFocus) });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// A program in fixed format with `$SET` of `options`, and the programs after it.

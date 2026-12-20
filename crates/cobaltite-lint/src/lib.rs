@@ -131,22 +131,57 @@ impl Settings {
     }
 }
 
-/// Where a finding is: the file, or copybook, and the line and column.
+/// A COPY statement which the text of a finding came through: where it is.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Copy {
+    pub resource: Option<Rc<str>>,
+    pub line: i32,
+    pub column: i32,
+}
+
+/// Where a finding is: the file, or copybook, the line and column, where it ends and the COPY
+/// statements it came through (docs/lint.md, JSON output, and docs/json.md, Positions).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Place {
     /// The resource of the position: the copybook, or the file itself.
     pub resource: Option<Rc<str>>,
     pub line: i32,
     pub column: i32,
+    /// The last character, included: line and column, when it is in the same resource.
+    pub end: Option<(i32, i32)>,
+    /// The COPY statements which the text came through, the outermost first.
+    pub copy: Vec<Copy>,
 }
 
 impl Place {
     pub fn of(p: &Position) -> Place {
-        Place { resource: p.resource().cloned(), line: p.linenumber, column: p.position_in_line }
+        Place { resource: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, end: None, copy: Vec::new() }
     }
 
+    /// Where a token is: from its first to its last character, with the COPY statements before it.
+    pub fn of_token(t: &cobaltite_core::data::TokenRef) -> Place {
+        let (start, end) = (t.start(), t.end());
+        let last = (end.resource() == start.resource()).then(|| (end.linenumber, end.position_in_line));
+        let mut copy = Vec::new();
+        let mut at = t.replaced();
+        while let Some(r) = at {
+            copy.push(Copy { resource: r.start.resource().cloned(), line: r.start.linenumber, column: r.start.position_in_line });
+            at = r.context.as_ref();
+        }
+        copy.reverse();
+        Place { resource: start.resource().cloned(), line: start.linenumber, column: start.position_in_line, end: last, copy }
+    }
+
+    /// Where a node is: from its first token to the last, as `check --json` gives it.
     pub fn of_node(node: &Tree) -> Option<Place> {
-        node.start_position().as_ref().map(Place::of)
+        let first = node.start_token()?;
+        let mut place = Place::of_token(&first);
+        if let Some(last) = node.end_token() {
+            if last.start().resource() == first.start().resource() {
+                place.end = Some((last.end().linenumber, last.end().position_in_line));
+            }
+        }
+        Some(place)
     }
 }
 
@@ -187,7 +222,7 @@ pub fn finding(rule: &'static str, text: String, place: Option<Place>, settings:
 #[derive(Debug, Default)]
 struct Line {
     comment: String,
-    comment_at: Option<Position>,
+    comment_at: Option<cobaltite_core::data::TokenRef>,
     code: bool,
 }
 
@@ -200,7 +235,7 @@ fn lines(tree: &Tree) -> BTreeMap<(Option<Rc<str>>, i32), Line> {
     for (i, t) in tokens.iter().enumerate() {
         let line = lines.entry((t.start().resource().cloned(), t.start().linenumber)).or_default();
         if t.has_tag(Tag::COMMENT) {
-            line.comment_at.get_or_insert_with(|| t.start().clone());
+            line.comment_at.get_or_insert_with(|| t.clone());
             line.comment.push_str(t.text());
         } else if !t.text().trim().is_empty() {
             let opens = t.text() == "*" && tokens.get(i + 1).is_some_and(|n| n.has_tag(Tag::COMMENT) && n.start().linenumber == t.start().linenumber);

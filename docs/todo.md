@@ -1,5 +1,11 @@
 # To do
 
+## Formatter
+
+`cobaltite format`, as designed in [formatter.md](formatter.md): steps 2 to 8 are open (the round trip
+with the comparison of trees and idempotence first, then fixed format, statements, case, free format,
+encodings, and the layout of EXEC blocks).
+
 ## Find dynamic SQL by executing the program
 
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
@@ -148,14 +154,18 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
     ones: (12) the handles of LOBs (cursor variables, SQL-ROWID and runtime contexts in CALL
     "SQLROWIDGET" are done:
-    tests/oracle/curvar, rowid and rowidget), and `EXEC SQL VAR` for sending ROWID, DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
-    VARRAW, NUMBER and VARNUM are sent now: tests/oracle/varsend). Units 10,
+    tests/oracle/curvar, rowid and rowidget; `EXEC SQL VAR` of all external datatypes is sent now, DATE
+    and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
-    (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
-    which nothing sets now; a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,
-    executed once for each element (G 6-13); host tables in a block by the interpreter of PL/SQL (item 40);
+    (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
+    Plan for the locators of LOBs (measured in input.md, "Not yet"): a locator refers to a LOB of the
+    database, which `Database` keeps by its handle (the crate's `Clob`, `Nclob`, `Blob`, `Bfile`, fetched with
+    `lob_locator()`); `Bind` gets a type (after cobaltite-plsql-base is in main), so that a locator is bound
+    as one; READ, WRITE, TRIM, OPEN, CLOSE, DESCRIBE, FILE SET and temporary LOBs go through OCI, APPEND,
+    COPY, ERASE and LOAD FROM FILE through DBMS_LOB with the locators bound; the LOB Buffering Subsystem
+    stays refused, as ODPI-C has no buffering. Test: the statements of 13-8 to 13-19 in tests/oracle.
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
@@ -190,34 +200,35 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
       - bytes of a parameter which the description does not have, through a MOVE (1);
       - the blocks of the interpreter of PL/SQL, #40 (1).
 
-40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
-    item 37). Units 1 to 8 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
-    (labels, declarations, assignments, NULL), Oracle NUMBER (read/write, 40 base-100 digits), implicit
-    conversions and TO_CHAR/TO_NUMBER/TO_DATE/TO_TIMESTAMP with their format models, the control
-    statements (IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE, GOTO), exceptions (handlers, RAISE,
-    RAISE_APPLICATION_ERROR, EXCEPTION_INIT, SQLCODE, SQLERRM, the error stack; the texts of 26 for 23 too),
-    compile-time checks and run-time of these with Oracle 26ai messages (Help line), the shared cases
-    in crates/cobaltite-plsql/tests/cases/*.toml checked against Oracle Free 23.26, `[database] plsql =
-    "interpreter"`, blocks without an answer by the interpreter without a database (Pro*COBOL 23 and 26
-    only), the cross-check in tests/plsql.rs. Left (units 9 to 21; 7a takes SQL functions, DBMS_OUTPUT and the
-    packages, d4 local subprograms; records and collections are done: src/composite.rs, src/collections.rs, tests/cases/collections.toml and records.toml, evidence.md, with %ROWTYPE refused until static SQL): the iteration controls of 21c in FOR (BY, WHEN, WHILE,
-    REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), which unit 7
-    refuses still; in unit 9, cases of text binds of 8191 characters in the SQL of a block (SELECT ...
-    INTO :1 of a column and of ROWID, WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free
-    23.26.4 took on 2026-12-20), static SQL in
-    blocks, cursors, cursor variables, %ROWTYPE, local subprograms, stored subprograms and
-    packages, dynamic SQL, BULK COLLECT and FORALL, the SQL functions in expressions other than the character, numeric and NULL-related ones (done: src/functions.rs, tests/cases/functions.toml), the common packages other than DBMS_OUTPUT (done: src/packages.rs,
-    tests/cases/dbms_output.toml; left of it GET_LINES, which needs collections, and its own errors, which
-    need the lines of SYS.DBMS_OUTPUT in ORA-06512), docs en/zh/ja (input.md "Cases of PL/SQL", compatibility.md, note ¹⁷) and the
-    Java side (#39). Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
-    BOOLEAN, PLS_INTEGER) with their conversions and NULL; control statements; exceptions with `SQLCODE` and
-    `SQLERRM`; cursors and cursor variables; records and collections; subprograms and packages; dynamic SQL,
-    `BULK COLLECT` and `FORALL`; the functions of SQL in expressions; the packages of Oracle which programs
-    use (`DBMS_OUTPUT` first). Its SQL goes to the same `Database`, and it is checked against Oracle
-    Database Free: a difference is its defect, settled by the manual page. IvorySQL PL/iSQL and orafce only
-    for its structure, not as evidence of what PL/SQL does. Without a database it runs anonymous blocks
-    only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
-    three: weeks.
+40. Interpreter of PL/SQL (the second step of item 37), of `[database] plsql = "interpreter"` with
+    `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). Unit 9 (c2) ended the item; near
+    term only the mode of the real database matters, and the rest is of lower priority.
+    - Done, units 1 to 9 and parts of 10 to 21 (◐):
+      - crate cobaltite-plsql: the lexer, the AST and a parser of blocks; Oracle NUMBER; implicit
+        conversions and TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP with their format models; the control
+        statements; exceptions with SQLCODE, SQLERRM and the error stack; compile-time checks; messages of
+        26ai with the Help line;
+      - the SQL functions for characters, numbers and NULL (src/functions.rs) and DBMS_OUTPUT
+        (src/packages.rs);
+      - records and collections (d4): src/composite.rs, src/collections.rs, tests/cases/records.toml
+        and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
+      - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
+      - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26;
+      - static SQL in blocks (unit 9), which goes to the database or to the answers of the description
+        (input.md, evidence.md).
+    - Later, of lower priority:
+      - in static SQL: text binds of 8191 characters (SELECT ... INTO :1 of a column and of ROWID,
+        WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20);
+        BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION; columns and
+        variables of other types than numbers and texts; the errors of the compilation other than
+        ORA-00904, which Oracle tells at another place than DBMS_SQL;
+      - the date functions, kept on the branch plsql-dates (705ee960c), to merge with their evidence;
+      - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,
+        INDICES OF, PAIRS OF, a type of the iterand), refused now;
+      - cursors and cursor variables, %ROWTYPE, local (d4) and stored subprograms and packages,
+        dynamic SQL, BULK COLLECT and FORALL, the other SQL functions and packages (GET_LINES of
+        DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
+    - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects
 
@@ -379,7 +390,8 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Coverage and debugging
 
-Asked for on 2026-12-17. Neither exists yet. Both start from `cobaltite run` (the interpreter), as it executes
+Asked for on 2026-12-17. Done: `cobaltite run --coverage` counts statements, procedures and branches (C0 and C1) in the
+interpreter ([coverage.md](coverage.md)); what follows is left. Both start from `cobaltite run` (the interpreter), as it executes
 what the other back ends execute and the same tests already compare them; native code and Java come later.
 
 The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
@@ -727,11 +739,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   their pages and images in compatibility-notes.md#micro-focus-diagrams. Levels 2 to 9 and 13 to 15 have none
   here or in the archives searched (README of reference/). All diagrams before 3.0 are images (GIF, or the
   scans of LEVEL II COBOL), none is transcribed.
-- Syntax diagrams of 12.0, which `MF` is now: all compared (2026-12-20; note 4 of compatibility-notes.md, "Visual
-  COBOL 12.0"), strict mode ✔. What is still open of them:
-  - Pointer dereferencing (6fVuN8Enwj7ZJXsKAYELdw of 12.0) is parsed and refused: execute it (the storage of
-    the typedef at the address). A name before `AT` (`T2 AT PTR2`) is not parsed, as the `AT` of DISPLAY and
-    ACCEPT follows an operand; the analysis is to tell the two (spec `data-at_guid-0f617e97-...`).
 
 ## Execute more of COBOL
 

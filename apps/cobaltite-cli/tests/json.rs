@@ -1,5 +1,7 @@
-//! `--json`: the machine-readable output of check (docs/json.md). The positions and the
+//! `--json`: the machine-readable output of check and run (docs/json.md). The positions and the
 //! exit codes are what other tools rely on.
+
+mod native;
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -104,11 +106,11 @@ fn text_which_cannot_be_parsed() {
 
 /// The exit codes which do not come with a document: 2 for the command line.
 #[test]
-fn only_for_check() {
+fn only_for_check_and_run() {
     let f = Folder::new("usage", &[("X.cbl", "")]);
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["parse", "--json", "X.cbl"]).output().unwrap();
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(2), true));
-    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check."));
+    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check, lint, run and test."));
 }
 
 /// A file which cannot be read: 3, without a document.
@@ -135,4 +137,204 @@ fn a_remark_has_its_rule() {
     let (same, errors, code) = run(&f.0, &["check", "--json", "--project", ".", "T.cbl"]);
     assert_eq!((errors.as_str(), code), ("", Some(0)), "{same}");
     assert_eq!((&same["files"], &same["diagnostics"]), (&json!(["T.cbl"]), &document["diagnostics"]), "{same}");
+}
+
+/// A program which ends: what it displayed, upon SYSERR as well, and its return code, which is the
+/// exit code.
+#[test]
+fn run_a_program_which_ends() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HELLO.
+       PROCEDURE DIVISION.
+           DISPLAY \"HELLO\".
+           DISPLAY \"OOPS\" UPON SYSERR.
+           MOVE 4 TO RETURN-CODE.
+           STOP RUN.
+";
+    let f = Folder::new("hello", &[("HELLO.cbl", program)]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "HELLO.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(4)), "{document}");
+    let expected = json!({
+        "version": 1, "command": "run", "files": ["HELLO.cbl"], "diagnostics": [],
+        "end": "returned", "return_code": 4, "failure": null, "output": "HELLO\n", "errors": "OOPS\n", "exit": 4,
+    });
+    assert_eq!(document, expected);
+}
+
+/// An error at run time, in a copybook: where it is (without the COPY statements, which the
+/// executed program does not keep yet), what it displayed before, and exit code 3, as without --json.
+#[test]
+fn run_a_program_which_fails() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FAIL.
+       PROCEDURE DIVISION.
+           DISPLAY \"BEFORE\".
+           COPY FAILING.
+           STOP RUN.
+";
+    let f = Folder::new("fail", &[("FAIL.cbl", program), ("FAILING.cpy", "           CALL \"NOT-THERE\".\n")]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "--preprocess", "FAIL.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(3)), "{document}");
+    assert_eq!((&document["end"], &document["return_code"], &document["output"], &document["exit"]), (&json!("error"), &Value::Null, &json!("BEFORE\n"), &json!(3)));
+    let failure = json!({ "text": "there is no program \"NOT-THERE\"", "position": { "file": "FAILING.cpy", "line": 1, "column": 12 } });
+    assert_eq!(document["failure"], failure);
+    let text = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["run", "--preprocess", "FAIL.cbl"]).output().unwrap();
+    assert_eq!(text.status.code(), Some(3));
+}
+
+/// A source with mistakes: nothing is executed, the diagnostics are those of check, exit code 1.
+#[test]
+fn run_a_program_which_cannot_be_parsed() {
+    let f = Folder::new("not-run", &[("BAD.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID BAD\n       XYZ.\n")]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "BAD.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+    assert_eq!((&document["end"], &document["exit"], &document["output"]), (&json!("not-run"), &json!(1), &json!("")));
+    let (check, _, _) = run(&f.0, &["check", "--json", "BAD.cbl"]);
+    assert_eq!(document["diagnostics"], check["diagnostics"]);
+}
+
+/// What is not UTF-8 is given in hex.
+#[test]
+fn run_a_program_which_displays_bytes() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BYTES.\n       PROCEDURE DIVISION.\n           DISPLAY X\"41FF\".\n           STOP RUN.\n";
+    let f = Folder::new("bytes", &[("BYTES.cbl", program)]);
+    let (document, _, code) = run(&f.0, &["run", "--json", "BYTES.cbl"]);
+    assert_eq!(code, Some(0));
+    assert_eq!((&document["output"], &document["output_hex"]), (&Value::Null, &json!("41ff0a")));
+}
+
+/// A test suite of the Micro Focus Unit Testing Framework, as in tests/unit_test.rs.
+fn suite(procedure: &str) -> String {
+    let lines = format!(
+        "$set case\nprogram-id. TestCases.\ndata division.\nworking-storage section.\ncopy \"mfunit.cpy\".\nprocedure division.\ngoback.\n{procedure}\nend program TestCases.\n"
+    );
+    lines.lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect()
+}
+
+/// Each test case: how it ended, its return code, the messages of the unit test routines, the error
+/// with its place, and what it displayed. The exit codes stay those of GUID-C5A44CCA.
+#[test]
+fn test_cases_of_each_outcome() {
+    let cases = "entry MFU-TC-PREFIX & \"Passes\".\ndisplay \"fine\"\ngoback returning MFU-PASS-RETURN-CODE.\n\
+                 entry MFU-TC-PREFIX & \"Code\".\ngoback returning 4.\n\
+                 entry MFU-TC-PREFIX & \"Asserts\".\ncall MFU-ASSERT-FAIL-Z using\n  by reference z\"Condition 6 has failed.\"\ngoback.\n\
+                 entry MFU-TC-PREFIX & \"Errs\".\ndisplay \"before\" upon syserr\ncall \"NoSuchProgram\"\ngoback.";
+    let f = Folder::new("suite", &[("suite.cbl", &suite(cases))]);
+    // A report of a test case which failed is refused (docs/mfunit.md), so without one.
+    let (document, errors, code) = run(&f.0, &["test", "--json", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+    assert_eq!((&document["version"], &document["command"], &document["files"], &document["exit"]), (&json!(1), &json!("test"), &json!(["suite.cbl"]), &json!(1)));
+    assert_eq!(document["summary"], json!({ "run": 4, "passed": 1, "failed": 2, "errored": 1 }));
+    let cases = document["cases"].as_array().unwrap();
+    let without_time = |c: &Value| {
+        let mut c = c.clone();
+        assert!(c["millis"].is_u64(), "{c}");
+        c.as_object_mut().unwrap().remove("millis");
+        c
+    };
+    let expected = [
+        json!({ "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null, "output": "fine\n", "errors": "" }),
+        json!({ "name": "MFUT_Code", "outcome": "failed", "return_code": 4, "messages": [], "error": null, "output": "", "errors": "" }),
+        json!({ "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."], "error": null, "output": "", "errors": "" }),
+        json!({ "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
+                "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+                "output": "", "errors": "before\n" }),
+    ];
+    assert_eq!(cases.iter().map(without_time).collect::<Vec<_>>(), expected);
+}
+
+/// A test suite which cannot be parsed: the diagnostics, no test case, and 36 of GUID-C5A44CCA.
+#[test]
+fn a_test_suite_with_mistakes() {
+    let f = Folder::new("bad-suite", &[("suite.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID BAD\n       XYZ.\n")]);
+    let (document, errors, code) = run(&f.0, &["test", "--json", "suite.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(36)), "{document}");
+    assert_eq!((&document["cases"], &document["exit"]), (&json!([]), &json!(36)));
+    let last = document["diagnostics"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!((&last["severity"], &last["kind"], &last["text"]), (&json!("error"), &json!("syntax"), &json!("Could not parse suite.cbl")));
+}
+
+/// Compiled and in Java the test cases run as processes of their own: what they display goes into
+/// the document too, and it is the same as interpreted, but for the times and the place of an
+/// error, which the text of the error has then.
+#[test]
+fn test_cases_compiled_and_in_java() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let cases = "entry MFU-TC-PREFIX & \"Passes\".\ndisplay \"fine\"\ngoback returning MFU-PASS-RETURN-CODE.\n\
+                 entry MFU-TC-PREFIX & \"Asserts\".\ndisplay \"said\" upon syserr\ncall MFU-ASSERT-FAIL-Z using\n  by reference z\"Condition 6 has failed.\"\ngoback.";
+    let f = Folder::new("suite-compiled", &[("suite.cbl", &suite(cases))]);
+    let cases_of = |document: &Value| {
+        let mut cases = document["cases"].clone();
+        cases.as_array_mut().unwrap().iter_mut().for_each(|c| drop(c.as_object_mut().unwrap().remove("millis")));
+        cases
+    };
+    let (interpreted, _, code) = run(&f.0, &["test", "--json", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, Some(1), "{interpreted}");
+    assert_eq!(interpreted["cases"][0]["output"], "fine\n");
+    assert_eq!(interpreted["cases"][1]["errors"], "said\n");
+    let mut compiled_args = vec!["test", "--json", "-report:noprintfile", "--compiled"];
+    compiled_args.extend(options.iter().map(String::as_str));
+    compiled_args.push("suite.cbl");
+    for (how, args) in [("compiled", compiled_args), ("in Java", vec!["test", "--json", "-report:noprintfile", "--java", "suite.cbl"])] {
+        let (document, errors, code) = run(&f.0, &args);
+        assert_eq!((errors.as_str(), code), ("", Some(1)), "{how}: {document}");
+        assert_eq!(cases_of(&document), cases_of(&interpreted), "{how}");
+    }
+}
+
+/// `lint --json` (docs/lint.md, Output): the document of check with "command": "lint"; a finding
+/// of a rule is of kind `lint`, its ID the rule, its position as `check --json` gives it.
+#[test]
+fn lint_document() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n           STOP RUN.\n       P1.\n           DISPLAY 'X'.\n";
+    let f = Folder::new("lint", &[("T.cbl", program)]);
+    let (document, errors, code) = run(&f.0, &["lint", "--json", "T.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+    let position = json!({ "file": "T.cbl", "line": 5, "column": 8, "end_line": 5, "end_column": 9, "copy": [] });
+    let expected = json!({
+        "version": 1, "command": "lint", "files": ["T.cbl"],
+        "diagnostics": [{
+            "severity": "warning", "kind": "lint", "id": "lint.flow.never-executed",
+            "text": "paragraph P1 is never executed", "position": position,
+        }],
+        "summary": { "errors": 0, "warnings": 1, "infos": 0 },
+        "exit": 1,
+    });
+    assert_eq!(document, expected);
+    // As info it does not fail; check --json gives the same place.
+    let (info, _, code) = run(&f.0, &["lint", "--json", "--rule", "lint.flow.never-executed=info", "T.cbl"]);
+    assert_eq!(code, Some(0), "{info}");
+    assert_eq!((&info["diagnostics"][0]["severity"], &info["diagnostics"][0]["position"], &info["summary"]["infos"], &info["exit"]), (&json!("info"), &position, &json!(1), &json!(0)));
+    let (checked, _, _) = run(&f.0, &["check", "--json", "T.cbl"]);
+    assert_eq!(checked["diagnostics"][0]["position"], position);
+    // A comment turns it off: no diagnostics, exit 0.
+    std::fs::write(f.0.join("T.cbl"), program.replace("P1.", "P1. *> cobaltite-lint: allow lint.flow.never-executed")).unwrap();
+    let (quiet, _, code) = run(&f.0, &["lint", "--json", "T.cbl"]);
+    assert_eq!((&quiet["diagnostics"], code), (&json!([]), Some(0)), "{quiet}");
+}
+
+/// The rules on the tree in the document: the COPY chain of a copybook, an error of check which
+/// lint reports as check does (kind `problem`, no ID), and a suppression which turns off nothing.
+#[test]
+fn lint_document_with_copy() {
+    let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       PROCEDURE DIVISION.\n           EXEC SQL DELETE FROM T END-EXEC.\n           COPY C1.\n           STOP RUN.\n";
+    let copy = "       P9. *> cobaltite-lint: allow lint.sql.no-where\n           DISPLAY UNDEFINED-ONE.\n";
+    let f = Folder::new("lint-copy", &[("S.cbl", main), ("C1.cpy", copy)]);
+    let (document, errors, code) = run(&f.0, &["lint", "--json", "--preprocess", "S.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+    assert_eq!((&document["command"], &document["exit"]), (&json!("lint"), &json!(1)));
+    let all = document["diagnostics"].as_array().unwrap();
+    let of = |id: &Value, kind: &Value| all.iter().find(|d| &d["id"] == id && &d["kind"] == kind).unwrap_or_else(|| panic!("{id} in {document}"));
+    let chain = json!([{ "file": "S.cbl", "line": 5, "column": 12 }]);
+    let problem = of(&Value::Null, &json!("problem"));
+    assert_eq!((&problem["severity"], &problem["position"]), (&json!("error"), &json!({ "file": "C1.cpy", "line": 2, "column": 20, "end_line": 2, "end_column": 32, "copy": chain })), "{document}");
+    let no_where = of(&json!("lint.sql.no-where"), &json!("lint"));
+    assert_eq!((&no_where["severity"], &no_where["position"]), (&json!("warning"), &json!({ "file": "S.cbl", "line": 4, "column": 21, "end_line": 4, "end_column": 33, "copy": [] })), "{document}");
+    let unused = of(&json!("lint.meta.unused-allow"), &json!("lint"));
+    assert_eq!((&unused["severity"], &unused["position"]["file"], &unused["position"]["line"], &unused["position"]["column"]), (&json!("warning"), &json!("C1.cpy"), &json!(1), &json!(12)), "{document}");
+    let count = |s: &str| all.iter().filter(|d| d["severity"] == s).count();
+    assert_eq!(document["summary"], json!({ "errors": count("error"), "warnings": count("warning"), "infos": count("info") }));
 }
