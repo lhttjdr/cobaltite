@@ -101,6 +101,8 @@
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | 同じ節（節にないときは同じプログラム）の別の段落と同じ名前の段落、またはプログラムの別の節と同じ名前の節 | ISO/IEC FCD 1989:2001（COBOL 2002）、8.4.1.1.2 規則 5：明示的に参照される段落名は同じ節の中で重複してはならない。スタイル：二つの手続きが同じ名前になる |
 | `FLW006` | `lint.flow.repeated-when` | warning | style | 同じ文の前の `WHEN` と同じ値を持つ `EVALUATE` の `WHEN`（先のものが選ばれる） | style：`WHEN` は順に調べられ、最初に一致したものが取られる |
 | `STY002` | `lint.style.evaluate-no-other` | info | style | `WHEN OTHER` のない `EVALUATE` | style：どの `WHEN` にも一致しないと、その `EVALUATE` の文は実行されない |
+| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主プログラムの `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002）、EXIT PROGRAM：呼び出されていないプログラムでは何もしない；style：プログラムの終わりに見えるがそうではない |
+| `SCP004` | `lint.scope.main-no-stop-run` | info | style | `STOP RUN` も `GOBACK` もない主プログラム | style：手続き部の終わりに達して終わる。終わりを明示する |
 
 いま候補はありません。
 

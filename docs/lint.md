@@ -115,6 +115,8 @@ These later rules are done:
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | A paragraph which has the name of another paragraph of its section (or of the program when it is in no section), or a section which has the name of another section of the program | ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name |
 | `FLW006` | `lint.flow.repeated-when` | warning | style | A `WHEN` of `EVALUATE` which repeats the values of an earlier `WHEN` of the same statement, which is chosen first | style: the `WHEN`s are tested in order, and the first match is taken |
 | `STY002` | `lint.style.evaluate-no-other` | info | style | An `EVALUATE` with no `WHEN OTHER` | style: when no `WHEN` matches, no statement of the `EVALUATE` runs |
+| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | `EXIT PROGRAM` in a main program | ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM: in a program which was not called, no action is taken; style: it looks like the end of the program, but is not |
+| `SCP004` | `lint.scope.main-no-stop-run` | info | style | A main program with no `STOP RUN` and no `GOBACK` | style: the program ends by reaching the end of its procedure division; make the end explicit |
 
 No candidate is open now.
 

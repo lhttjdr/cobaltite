@@ -101,6 +101,8 @@
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | 与同一节（不在节中时为同一程序）的另一段落同名，或与程序另一节同名的段落或节 | ISO/IEC FCD 1989:2001（COBOL 2002），8.4.1.1.2 第 5 条：被显式引用时，段落名在同一节内不得重复；风格：两个过程同名 |
 | `FLW006` | `lint.flow.repeated-when` | warning | style | `EVALUATE` 中重复同一语句前面 `WHEN` 值的 `WHEN`，实际先取前面的 | style：`WHEN` 按顺序检查，取第一个匹配的 |
 | `STY002` | `lint.style.evaluate-no-other` | info | style | 没有 `WHEN OTHER` 的 `EVALUATE` | style：没有 `WHEN` 匹配时，该 `EVALUATE` 不执行任何语句 |
+| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主程序中的 `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002），EXIT PROGRAM：在未通过 CALL 调用的程序中不起作用；style：看起来是程序结尾，实际不是 |
+| `SCP004` | `lint.scope.main-no-stop-run` | info | style | 既无 `STOP RUN` 也无 `GOBACK` 的主程序 | style：程序执行到过程部末尾结束；让结尾显式 |
 
 目前没有候选。
 

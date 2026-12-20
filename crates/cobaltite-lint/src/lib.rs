@@ -14,7 +14,7 @@ use cobaltite_semantics::{remarks, Model};
 mod rules;
 mod suppress;
 
-pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, DUPLICATE_PROCEDURE, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, HOST_LENGTH, IMPLICIT_END, MAGIC_NUMBER, MISSING_END_PROGRAM, NESTING, NO_WHERE, PARAGRAPH, RESP2_WITHOUT_RESP, RESP_UNCHECKED, SELECT_STAR, STATUS_UNCHECKED, UNCHECKED, UNREFERENCED, UNUSED_ALLOW, REPEATED_WHEN, EVALUATE_NO_OTHER};
+pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, DUPLICATE_PROCEDURE, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, HOST_LENGTH, IMPLICIT_END, MAGIC_NUMBER, MISSING_END_PROGRAM, NESTING, NO_WHERE, PARAGRAPH, RESP2_WITHOUT_RESP, RESP_UNCHECKED, SELECT_STAR, STATUS_UNCHECKED, UNCHECKED, UNREFERENCED, UNUSED_ALLOW, REPEATED_WHEN, EVALUATE_NO_OTHER, EXIT_PROGRAM_MAIN, MAIN_NO_STOP_RUN};
 pub use suppress::Suppressions;
 
 /// How much a finding of a rule matters.
@@ -194,6 +194,8 @@ pub const RULES: &[Rule] = &[
     Rule { id: DUPLICATE_PROCEDURE, code: "NAM001", source: "ISO", default: Severity::Warning, what: "a paragraph which has the name of another paragraph of its section, or a section which has the name of another section of the program", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name", options: &[] },
     Rule { id: REPEATED_WHEN, code: "FLW006", source: "style", default: Severity::Warning, what: "a WHEN of EVALUATE which repeats the values of an earlier WHEN of the same statement", basis: "style: the WHENs are tested in order and the first one which matches is taken", options: &[] },
     Rule { id: EVALUATE_NO_OTHER, code: "STY002", source: "style", default: Severity::Info, what: "an EVALUATE with no WHEN OTHER", basis: "style: when no WHEN matches, no statement of the EVALUATE runs and control goes on after END-EVALUATE", options: &[] },
+    Rule { id: EXIT_PROGRAM_MAIN, code: "SCP003", source: "ISO", default: Severity::Warning, what: "EXIT PROGRAM in a main program", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM: in a program which was not called, no action is taken; style: it looks like the end of the program, but is not", options: &[] },
+    Rule { id: MAIN_NO_STOP_RUN, code: "SCP004", source: "style", default: Severity::Info, what: "a main program with no STOP RUN and no GOBACK", basis: "style: the program ends by reaching the end of its procedure division; make the end explicit", options: &[] },
 ];
 
 impl Rule {
