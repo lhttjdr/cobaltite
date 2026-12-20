@@ -231,6 +231,10 @@ pub struct Agent {
     pub destfile: String,
     pub append: bool,
     pub session: Option<String>,
+    /// "tcpserver": the counts may be dumped over TCP while the program runs, as JaCoCo has it.
+    pub output: Option<String>,
+    /// Where that server listens: 127.0.0.1:6300, the port of JaCoCo, if not given.
+    pub address: String,
 }
 
 impl Agent {
@@ -240,7 +244,7 @@ impl Agent {
     }
 
     pub fn parse(options: &str) -> Agent {
-        let mut agent = Agent { destfile: COVERAGE_FILE.into(), append: true, session: None };
+        let mut agent = Agent { destfile: COVERAGE_FILE.into(), append: true, session: None, output: None, address: "127.0.0.1:6300".into() };
         if !options.contains('=') {
             agent.destfile = options.trim().to_string();
             return agent;
@@ -252,6 +256,8 @@ impl Agent {
                 "destfile" if !value.trim().is_empty() => agent.destfile = value.trim().to_string(),
                 "append" => agent.append = value.trim().eq_ignore_ascii_case("true"),
                 "sessionid" if !value.trim().is_empty() => agent.session = Some(value.trim().to_string()),
+                "output" => agent.output = Some(value.trim().to_string()),
+                "address" if !value.trim().is_empty() => agent.address = value.trim().to_string(),
                 _ => {}
             }
         }
@@ -376,4 +382,178 @@ pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[St
         out.push(serde_json::to_string(&record).expect("JSON"));
     }
     out
+}
+
+/// `cobaltite coverage dump [--reset] [--address <host:port>] [-o <file>]`: asks a program which runs with
+/// `COBALTITE_COVERAGE=...,output=tcpserver` for its counts, over a local socket, as `jacococli dump`
+/// does, and writes them to the file (`cobaltite-coverage-dump.json` if not given); with `--reset` the
+/// program goes on counting from 0, so that each step of a test is measured alone.
+pub fn cmd_dump(args: &[String]) -> std::process::ExitCode {
+    let mut reset = false;
+    let mut address = "127.0.0.1:6300".to_string();
+    let mut out = std::path::PathBuf::from("cobaltite-coverage-dump.json");
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--reset" => {
+                reset = true;
+                i += 1;
+            }
+            "--address" | "-a" if i + 1 < args.len() => {
+                address = args[i + 1].clone();
+                i += 2;
+            }
+            "-o" | "--output" if i + 1 < args.len() => {
+                out = std::path::PathBuf::from(&args[i + 1]);
+                i += 2;
+            }
+            a => {
+                eprintln!("cobaltite coverage dump: unknown option {a}");
+                return std::process::ExitCode::from(2);
+            }
+        }
+    }
+    use std::io::{Read, Write};
+    let fail = |text: String| {
+        eprintln!("cobaltite coverage dump: {text}");
+        std::process::ExitCode::from(3)
+    };
+    let Ok(mut stream) = std::net::TcpStream::connect(&address) else {
+        return fail(format!("cannot connect to {address}: is a program running with output=tcpserver there?"));
+    };
+    let command = if reset { "dump-reset\n" } else { "dump\n" };
+    if let Err(e) = stream.write_all(command.as_bytes()).and_then(|()| stream.flush()) {
+        return fail(format!("{address}: {e}"));
+    }
+    let mut length = [0u8; 8];
+    if let Err(e) = stream.read_exact(&mut length) {
+        return fail(format!("{address}: {e}"));
+    }
+    let length = u64::from_be_bytes(length);
+    if length > 1 << 30 {
+        return fail(format!("{address}: answer of {length} bytes"));
+    }
+    let mut payload = vec![0u8; length as usize];
+    if let Err(e) = stream.read_exact(&mut payload) {
+        return fail(format!("{address}: {e}"));
+    }
+    if let Err(e) = std::fs::write(&out, &payload) {
+        return fail(format!("{}: {e}", out.display()));
+    }
+    let programs = serde_json::from_slice::<Value>(&payload).ok().and_then(|v| v["programs"].as_array().map(Vec::len)).unwrap_or(0);
+    eprintln!("{programs} program(s) written to {}", out.display());
+    std::process::ExitCode::SUCCESS
+}
+
+/// Serves the counts over TCP for `output=tcpserver`, as the JaCoCo agent does: a client sends a line,
+/// `dump` or `dump-reset`, and gets the JSON document of the counts with its length in 8 bytes before
+/// it. `on_command` gives the bytes; `stop` ends the loop after the program.
+pub fn serve_tcp(address: &str, stop: &std::sync::atomic::AtomicBool, mut on_command: impl FnMut(&str) -> Vec<u8>) {
+    use std::io::{Read, Write};
+    let Ok(listener) = std::net::TcpListener::bind(address) else { return };
+    let _ = listener.set_nonblocking(true);
+    while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+        match listener.accept() {
+            Ok((mut stream, _)) => {
+                let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+                let mut cmd = Vec::new();
+                let mut buf = [0u8; 64];
+                while cmd.len() < 64 {
+                    match stream.read(&mut buf) {
+                        Ok(0) => break,
+                        Ok(n) => {
+                            cmd.extend_from_slice(&buf[..n]);
+                            if cmd.contains(&b'\n') {
+                                break;
+                            }
+                        }
+                        Err(_) => break,
+                    }
+                }
+                let command = String::from_utf8_lossy(&cmd).trim().to_string();
+                let payload = on_command(&command);
+                let _ = stream.write_all(&(payload.len() as u64).to_be_bytes()).and_then(|()| stream.write_all(&payload));
+            }
+            Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(std::time::Duration::from_millis(10)),
+            Err(_) => break,
+        }
+    }
+}
+
+/// For the TCP server of `output=tcpserver`: what a thread may hold of the programs, without the IR
+/// (which is not for other threads): for each program, its JSON record with `"@COUNT:<probe>@"` and its
+/// decisions, to fill with the counts while the program runs.
+#[derive(Clone, Debug)]
+pub struct ProgramDump {
+    template: String,
+    decisions: Vec<(String, Value, Vec<(Value, Option<usize>)>)>,
+}
+
+/// The [`ProgramDump`]s of the programs, as [`templates`] and the decisions of [`counted`].
+pub fn dumpable(programs: &[Program], files: &[std::path::PathBuf], texts: &[String]) -> Vec<ProgramDump> {
+    let templates = templates(programs, files, texts);
+    let mut out = Vec::new();
+    for (i, p) in programs.iter().enumerate() {
+        let file = &files[i];
+        let id = program_id(programs, i);
+        let mut numbers = std::collections::HashMap::new();
+        let ids: Vec<String> = p
+            .statements
+            .iter()
+            .map(|s| {
+                let owner = s.procedure.map_or(id.clone(), |k| procedure_path(&id, p, k));
+                let n = numbers.entry(owner.clone()).and_modify(|n| *n += 1).or_insert(1);
+                format!("statement:{owner}#{n}")
+            })
+            .collect();
+        let decisions = p
+            .decisions
+            .iter()
+            .map(|d| {
+                let conditions = d.conditions.iter().map(|c| (position(&c.position, file), c.within)).collect();
+                (ids[d.statement].clone(), position(&d.position, file), conditions)
+            })
+            .collect();
+        out.push(ProgramDump { template: templates[i].clone(), decisions });
+    }
+    out
+}
+
+/// The document of the counts, as [`counted`] makes it, from what [`dumpable`] kept and the counts and
+/// vectors of the coverage being shared.
+pub fn dumped(programs: &[ProgramDump], coverage: &cobaltite_interp::Coverage, session: Option<&str>) -> Value {
+    let mut out = Vec::new();
+    for (i, pd) in programs.iter().enumerate() {
+        let Ok(mut record) = serde_json::from_str::<Value>(&pd.template) else { continue };
+        let counts = coverage.counts.get(i).map(Vec::as_slice).unwrap_or_default();
+        record["session"] = json!(session);
+        for part in ["procedures", "statements", "branches"] {
+            for e in record[part].as_array_mut().into_iter().flatten() {
+                if let Some(marker) = e["count"].as_str() {
+                    if let Some(probe) = marker.strip_prefix("@COUNT:").and_then(|r| r.strip_suffix('@')).and_then(|p| p.parse::<usize>().ok()) {
+                        e["count"] = json!(counts.get(probe).copied().unwrap_or(0));
+                    }
+                }
+            }
+        }
+        let vectors = coverage.vectors.get(i);
+        let decisions: Vec<Value> = pd
+            .decisions
+            .iter()
+            .enumerate()
+            .map(|(k, (statement, at, conditions))| {
+                let cs: Vec<Value> = conditions.iter().map(|(pos, within)| json!({ "position": pos, "within": within })).collect();
+                let seen: Vec<Value> = vectors
+                    .into_iter()
+                    .flatten()
+                    .filter(|((decision, _, _), _)| *decision == k)
+                    .map(|((_, values, outcome), n)| json!({ "values": shown(values), "outcome": outcome, "count": n }))
+                    .collect();
+                json!({ "statement": statement, "position": at, "conditions": cs, "vectors": seen })
+            })
+            .collect();
+        record["decisions"] = json!(decisions);
+        out.push(record);
+    }
+    derived(json!({ "format": "cobaltite-coverage", "version": 1, "programs": out }))
 }

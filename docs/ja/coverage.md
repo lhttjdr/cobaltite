@@ -71,6 +71,10 @@ JaCoCo のエージェントと同じく、環境変数だけでスクリプト�
 ## Java
 
 `cobaltite java --classes -o <folder>` は翻訳した Java を javac でコンパイルし、各クラスに JSR-45 の SMAP（`SourceDebugExtension`）を付けて、その行を COBOL の行に対応づけます。JaCoCo は Java の行を自分で数えます。SMAP があると、レポートは COBOL のファイルと行を示します。`cobaltite test --java` もテストスイートのクラスに SMAP を付けます。テスト：apps/cobaltite-cli/tests/coverage.rs の `java_classes_carry_the_cobol_lines`。
+
+## 実行中のダンプ
+
+`cobaltite run` では、長時間動くプログラムが、JaCoCo のエージェントの `output=tcpserver` と同じく、実行中に計数を出せます。`COBALTITE_COVERAGE=destfile=...,output=tcpserver[,address=host:port]` とすると待ち受け、アドレスがなければ `127.0.0.1:6300` です。`cobaltite coverage dump [--reset] [--address host:port] [-o <file>]` がそのソケットから計数を取り、`cobaltite-coverage-dump.json` か `-o` のファイルに書きます。`--reset` を付けるとプログラムは 0 から数え直すので、テストの各段を別々に測れます。実行の終わりに書くファイルには、最後に 0 にした後の計数が入ります。テスト：apps/cobaltite-cli/tests/coverage.rs の `dump_and_reset_while_running`。
 ## ファイル
 
 JSON で、JSON 出力と CFG/DFD エクスポートが共有する ID と位置の書き方を使います（docs/graph-export.md、「Ids」と「Positions」）：

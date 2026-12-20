@@ -421,6 +421,7 @@ pub fn cmd_coverage(args: &[String]) -> ExitCode {
     };
     match sub.as_str() {
         "merge" => crate::coverage::cmd_merge(rest),
+        "dump" => crate::coverage::cmd_dump(rest),
         "report" => report(&rest.iter().map(String::as_str).collect::<Vec<_>>()),
         other => {
             eprintln!("cobaltite coverage: unknown subcommand {other} (merge or report)");
