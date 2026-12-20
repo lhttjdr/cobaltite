@@ -1,4 +1,4 @@
-//! `--json`: the machine-readable output of check (docs/json.md). The positions and the
+//! `--json`: the machine-readable output of check and run (docs/json.md). The positions and the
 //! exit codes are what other tools rely on.
 
 use std::path::{Path, PathBuf};
@@ -104,11 +104,11 @@ fn text_which_cannot_be_parsed() {
 
 /// The exit codes which do not come with a document: 2 for the command line.
 #[test]
-fn only_for_check() {
+fn only_for_check_and_run() {
     let f = Folder::new("usage", &[("X.cbl", "")]);
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["parse", "--json", "X.cbl"]).output().unwrap();
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(2), true));
-    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check."));
+    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check and run."));
 }
 
 /// A file which cannot be read: 3, without a document.
@@ -117,4 +117,68 @@ fn a_file_which_is_not_there() {
     let f = Folder::new("missing", &[("X.cbl", "")]);
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["check", "--json", "NOT-THERE.cbl"]).output().unwrap();
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(3), true));
+}
+
+/// A program which ends: what it displayed, upon SYSERR as well, and its return code, which is the
+/// exit code.
+#[test]
+fn run_a_program_which_ends() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HELLO.
+       PROCEDURE DIVISION.
+           DISPLAY \"HELLO\".
+           DISPLAY \"OOPS\" UPON SYSERR.
+           MOVE 4 TO RETURN-CODE.
+           STOP RUN.
+";
+    let f = Folder::new("hello", &[("HELLO.cbl", program)]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "HELLO.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(4)), "{document}");
+    let expected = json!({
+        "version": 1, "command": "run", "files": ["HELLO.cbl"], "diagnostics": [],
+        "end": "returned", "return_code": 4, "failure": null, "output": "HELLO\n", "errors": "OOPS\n", "exit": 4,
+    });
+    assert_eq!(document, expected);
+}
+
+/// An error at run time, in a copybook: where it is (without the COPY statements, which the
+/// executed program does not keep yet), what it displayed before, and exit code 3, as without --json.
+#[test]
+fn run_a_program_which_fails() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FAIL.
+       PROCEDURE DIVISION.
+           DISPLAY \"BEFORE\".
+           COPY FAILING.
+           STOP RUN.
+";
+    let f = Folder::new("fail", &[("FAIL.cbl", program), ("FAILING.cpy", "           CALL \"NOT-THERE\".\n")]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "--preprocess", "FAIL.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(3)), "{document}");
+    assert_eq!((&document["end"], &document["return_code"], &document["output"], &document["exit"]), (&json!("error"), &Value::Null, &json!("BEFORE\n"), &json!(3)));
+    let failure = json!({ "text": "there is no program \"NOT-THERE\"", "position": { "file": "FAILING.cpy", "line": 1, "column": 12 } });
+    assert_eq!(document["failure"], failure);
+    let text = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["run", "--preprocess", "FAIL.cbl"]).output().unwrap();
+    assert_eq!(text.status.code(), Some(3));
+}
+
+/// A source with mistakes: nothing is executed, the diagnostics are those of check, exit code 1.
+#[test]
+fn run_a_program_which_cannot_be_parsed() {
+    let f = Folder::new("not-run", &[("BAD.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID BAD\n       XYZ.\n")]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "BAD.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+    assert_eq!((&document["end"], &document["exit"], &document["output"]), (&json!("not-run"), &json!(1), &json!("")));
+    let (check, _, _) = run(&f.0, &["check", "--json", "BAD.cbl"]);
+    assert_eq!(document["diagnostics"], check["diagnostics"]);
+}
+
+/// What is not UTF-8 is given in hex.
+#[test]
+fn run_a_program_which_displays_bytes() {
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BYTES.\n       PROCEDURE DIVISION.\n           DISPLAY X\"41FF\".\n           STOP RUN.\n";
+    let f = Folder::new("bytes", &[("BYTES.cbl", program)]);
+    let (document, _, code) = run(&f.0, &["run", "--json", "BYTES.cbl"]);
+    assert_eq!(code, Some(0));
+    assert_eq!((&document["output"], &document["output_hex"]), (&Value::Null, &json!("41ff0a")));
 }

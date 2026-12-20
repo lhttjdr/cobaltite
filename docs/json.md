@@ -1,12 +1,12 @@
 # Machine-readable output (`--json`)
 
-`cobaltite check --json` writes its outcome as one JSON document on standard output, for tools
-and for AI agents which develop COBOL. Positions and names are written as in the CFG/DFD export
+`cobaltite check --json` and `cobaltite run --json` write their outcome as one JSON document on
+standard output, for tools and for AI agents which develop COBOL. Positions and names are written as in the CFG/DFD export
 (graph-export.md, "Ids" and "Positions"), so the two can be joined.
 
 The tests are `apps/cobaltite-cli/tests/json.rs`.
 
-## The document
+## The document of check
 
 ```json
 {
@@ -98,5 +98,54 @@ checked.
 | 2 | the command line or a description is wrong; nothing was checked, and there is no document |
 | 3 | a file could not be read, or the output could not be written; there is no document |
 
-These are the same with and without `--json`. `--json` with another command than `check` is
-refused with code 2.
+These are the same with and without `--json`. `--json` with another command than `check` and
+`run` is refused with code 2.
+
+## The document of run
+
+```json
+{
+  "version": 1,
+  "command": "run",
+  "files": ["FAIL.cbl"],
+  "diagnostics": [],
+  "end": "error",
+  "return_code": null,
+  "failure": {
+    "text": "there is no program \"NOT-THERE\"",
+    "position": { "file": "FAILING.cpy", "line": 1, "column": 12 }
+  },
+  "output": "BEFORE\n",
+  "errors": "",
+  "exit": 3
+}
+```
+
+- `version`, `command` (`run`), `files` and `exit` are as in the document of check.
+- `diagnostics`: those of reading the sources, as check gives them, and `not-executable` for what
+  the sources have which cannot be executed. Then, as `info` without a position: `assumed` for the
+  rules which what the program does depends on and which are only assumed, `unused` for what the
+  description of the input has and the program did not need.
+- `end`: how the run ended.
+
+| `end` | What happened | `exit` |
+|---|---|---|
+| `returned` | the run unit ended: STOP RUN, or GOBACK of the first program | the return code, its low 8 bits |
+| `error` | the program did something wrong, or what is not supported; `failure` tells what and where | 3 |
+| `input` | the description of the input does not fit the programs; nothing was executed | 3 |
+| `output` | what the program displays could not be written | 3 |
+| `not-run` | a source has mistakes, or what cannot be executed; nothing was executed | 1 |
+
+- `return_code`: the return code (RETURN-CODE) when the run unit ended, else `null`.
+- `failure`: `{"text", "position"}` for `error`, `input` and `output`, else `null`. The
+  position of a run-time error has no `copy`, as the executed program does not keep the COPY
+  statements yet. The position of the others is `null`.
+- `output`: what the program displayed on standard output. `errors`: what it displayed upon
+  SYSERR (standard error). When the bytes are not UTF-8, the field is `null`, and
+  `output_hex` or `errors_hex` has the bytes in hex.
+- With `--json`, ACCEPT still reads standard input, and the console is not used, even when standard
+  input and output are a terminal.
+
+The exit code of run is the return code, so 1, 2 and 3 can also be return codes. `end` tells
+which it is. Without `--json`, the exit codes are the same: 2 for the command line or a
+description which is wrong, and 3 for a source which cannot be read, without a document.
