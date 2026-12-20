@@ -21,7 +21,7 @@ fn lowered_for(source: &str, pro_cobol: bool) -> Result<Vec<cobaltite_ir::Progra
 
 /// For Pro*COBOL with these options, if any.
 fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    let options = cobaltite_ir::Options { utf8: !SHIFT_JIS.with(|s| s.get()) };
+    let options = cobaltite_ir::Options { utf8: !SHIFT_JIS.with(|s| s.get()), coverage: false };
     cobaltite_ir::lower(&model_with(source, oracle), options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
@@ -35,7 +35,7 @@ fn description(toml: &str) -> String {
 /// and why the run ended early, with what the description recorded of the statements.
 fn interpreted(models: &[cobaltite_semantics::Model], utf8: bool, description: Option<&str>) -> (String, Result<i32, String>, Option<Described>) {
     use cobaltite_interp::{run_in, Failure, World};
-    let lowered = models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8 }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>())));
+    let lowered = models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8, coverage: false }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>())));
     let programs = cobaltite_ir::join(lowered.collect());
     let mut d = description.map(|text| Described::recording(Description::parse(text, "in.toml", Path::new("")).unwrap()));
     let mut out = Vec::new();
@@ -1393,7 +1393,7 @@ fn conditional(procedure: &str, pro_cobol: bool, defines: &[&str]) -> (Result<co
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { pro_cobol, ..Default::default() });
     let remarks = model.programs.iter().flat_map(|p| &p.issues).map(|i| i.text.clone()).collect();
-    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect());
+    let lowered = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect());
     (lowered, remarks)
 }
 
@@ -2994,7 +2994,7 @@ fn included_sqlca_of_pro_cobol() {
         rules.run.shown = Some(cobaltite_rules::Shown::Readable);
         let options = cobaltite_semantics::Options { rules: rules.into(), pro_cobol: true, oracle, ..Default::default() };
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| model).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
     };
     let text = |include: &str| {
         format!(
@@ -3015,7 +3015,7 @@ fn included_sqlca_of_pro_cobol() {
     let own = text("SQLCA").replace("EXEC SQL INCLUDE SQLCA END-EXEC.", "01 SQLCODE PIC S9(9) COMP GLOBAL.");
     let errors = lowered(&own, &[]).unwrap_err().join("\n");
     assert!(errors.contains("an SQLCODE of its own is not one"), "{errors}");
-    let programs = cobaltite_ir::lower(&lowered(&text("SQLCA.ANX"), &[]).unwrap(), cobaltite_ir::Options { utf8: true }).unwrap();
+    let programs = cobaltite_ir::lower(&lowered(&text("SQLCA.ANX"), &[]).unwrap(), cobaltite_ir::Options { utf8: true, coverage: false }).unwrap();
     assert!(programs[0].externals.iter().any(|e| e.name == "SQLCA"), "{:?}", programs[0].externals);
 }
 

@@ -118,6 +118,20 @@ pub fn run_in<'a>(programs: &'a [Program], world: World<'a>) -> Result<i32, Fail
     m.finish(result)
 }
 
+/// As [`run_in`], counting coverage: `counts` gets, for each program, how often each of its
+/// [`probes`](cobaltite_ir::Program::probes) was reached, added to what it has. The programs have to be
+/// lowered with [`coverage`](cobaltite_ir::Options::coverage).
+pub fn run_counted<'a>(programs: &'a [Program], world: World<'a>, counts: &'a mut Vec<Vec<u64>>) -> Result<i32, Failure> {
+    counts.resize(programs.len(), Vec::new());
+    for (c, p) in counts.iter_mut().zip(programs) {
+        c.resize(p.probes.len(), 0);
+    }
+    let mut m = start(programs, world)?;
+    m.counts = Some(counts);
+    let result = m.run();
+    m.finish(result)
+}
+
 /// The machine for the first program, which is loaded, with the parameters of its PROCEDURE
 /// DIVISION, before it is executed.
 fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, Failure> {
@@ -173,7 +187,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), counts: None };
     m.set_switches(switches);
     // [MF] A run starts with the system exception handler of the class library.
     cobaltite_runtime::objects::set_own_system_handler(false);
@@ -282,6 +296,8 @@ enum Outcome {
 }
 
 struct Machine<'a> {
+    /// Coverage: for each program, how often each of its probes was reached (see [`run_counted`]).
+    counts: Option<&'a mut Vec<Vec<u64>>>,
     programs: &'a [Program],
     /// The data of all programs.
     memory: Vec<u8>,
@@ -1161,6 +1177,11 @@ impl<'a> Machine<'a> {
             _ => {}
         }
         match operation {
+            Operation::Count(probe) => {
+                if let Some(counts) = self.counts.as_mut() {
+                    counts[self.current.program][*probe] += 1;
+                }
+            }
             Operation::Move { from, to } => {
                 // Of a function, which `check_known_in` let it use: before it is settled.
                 let of_function = match from {

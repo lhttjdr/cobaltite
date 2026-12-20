@@ -71,7 +71,7 @@ fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, String> {
     }
     let options = cobaltite_semantics::Options::of(Dialect::GnuCobol);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("; "))
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("; "))
 }
 
 /// The keys of each stage, as `measure.py` takes them.

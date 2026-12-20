@@ -151,7 +151,7 @@ pub fn source_name(i: usize) -> String {
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn interpreted_failure(sources: &[String], dialect: Dialect) -> String {
     let models = models_together(sources, dialect).unwrap();
-    let lowered: Vec<Vec<cobaltite_ir::Program>> = models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true }, false).unwrap()).collect();
+    let lowered: Vec<Vec<cobaltite_ir::Program>> = models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true, coverage: false }, false).unwrap()).collect();
     let source_of: Vec<usize> = lowered.iter().enumerate().flat_map(|(i, l)| l.iter().map(move |_| i)).collect();
     let programs = cobaltite_ir::join(lowered);
     let world = cobaltite_interp::World { input: &mut INPUT.as_bytes(), out: &mut Vec::new(), errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
@@ -164,7 +164,7 @@ pub fn interpreted_failure(sources: &[String], dialect: Dialect) -> String {
 /// What the interpreter displays, and "FAILED" if the program does.
 fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
     let models = models_together(sources, dialect).unwrap();
-    let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true }, false).unwrap()).collect());
+    let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true, coverage: false }, false).unwrap()).collect());
     let mut out = Vec::new();
     let world = cobaltite_interp::World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let result = cobaltite_interp::run_in(&programs, world);
