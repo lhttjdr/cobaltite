@@ -1,6 +1,6 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 3）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 4）
 
-状態：形式 3、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 4、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -34,7 +34,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--base <manifest>`：上層、つまりその下層との差分を出力する。この指定がなければ下層、つまりプロジェクト全体を出力する。
 - `--whole-callers`：上層で、他のプログラムとの辺が変わったプログラムを単位ごと丸ごと出力する。索引ツールがプログラム単位でしか置き換えられない場合に使う。
 - `-j, --jobs <n>`：同時に解析するファイルの数。1 ファイルに 1 スレッド（既定は CPU ごとに 1 つ）。`check` と同じく、数が違っても出力は同じである。
-- `--units-plain`：単位のファイルを `.jsonl.gz` ではなく普通の `.jsonl` で書く（デバッグ用）。
+- `--units-plain`：単位のファイルをバイナリの `.cgu` ではなく普通の `.jsonl` で書く（デバッグ用）。
 - `--compress gzip`：`graph.ndjson.gz` を書く。ArcadeDB 26.12.1 の `IMPORT DATABASE` は `.gz` を取り込めるが、`.zst` は読めない。
 
 出力を書けたときの終了コードは 0 である。解析できなかったプログラムがあっても同じで、それらは理由とともにマニフェストに載る（[不明](#不明)を参照）。
@@ -290,7 +290,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ```json
 {
-  "format": 3,
+  "format": 4,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -300,7 +300,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
       "programs": ["program:PAYROLL"],
       "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
       "interface": "<sha256>",
-      "file": "units/src/payroll.cbl.jsonl.gz",
+      "file": "units/src/payroll.cbl.cgu",
       "errors": [],
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
@@ -319,10 +319,23 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 下層のフォルダの中身：
 
 - `manifest.json`
-- `units/<unit>.jsonl.gz`（単位ごとに 1 つ。gzip した JSON lines。`--units-plain` では `.jsonl`）
+- `units/<unit>.cgu`（単位ごとに 1 つ。バイナリ。[単位ファイル](#単位ファイル)を参照。`--units-plain` では `.jsonl`）
 - `shared.jsonl` と `links.jsonl`
 - `graph.ndjson`（`--compress gzip` では `graph.ndjson.gz`）：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く。`.jsonl` にはしない：ArcadeDB は `.jsonl` で終わるファイルを Neo4j のものではなく自分のエクスポート形式とみなす
 - `schema.sql`：型と `id` の一意索引（[取り込み](#arcadedb-への取り込み)）
+
+### 単位ファイル
+
+`units/<unit>.cgu` は単位の行をバイナリで持つ。cobaltite 自身のためのもので、`graph.ndjson` と `upsert.jsonl` はこれから作り、上層はこれをコピーする。ほかのツールは `graph.ndjson` か `upsert.jsonl` を読む。`--units-plain` は同じ行を `units/<unit>.jsonl` に書く。
+
+- ファイルは `CGU1` で始まり、次に行の数と頂点の行の数（頂点の行が先）が来る。数はすべて LEB128 の可変長整数である。
+- 行はトークンに分ける：文字列の値、数、またはその間のキーを含むテキスト（`,"line":` など）。各トークンは文字列表の番号で、文字列表はファイルを書きながら作る：0 は新しい文字列（長さとバイト列）を持ち込み、n は n 番目の文字列である。そのため ID、ファイル名、COPY の連鎖、ラベル、キーは 1 つのファイルに 1 回だけ書かれる。
+- 辺の行は部品で持つ：ラベル、両端の ID とラベル、ID のラベル部分、ほかのプロパティのトークン。ID と APOC の ID は読むときに作り直す。
+- 読むことはファイルの断片をつなぐことで、JSON の行はバイト単位で元に戻り、構文解析は要らない。テストは、バイナリと普通の単位ファイルから作った `graph.ndjson`、および `-j 1`、`4`、`32` の出力全体を比べる。
+- 各単位ファイルは、その単位を解析したスレッドが書く。`graph.ndjson` と `upsert.jsonl` は最大 8 スレッドで単位ファイルを読み、単位の順に書く。
+- 単位のキーと要約はマニフェストにある：上層は単位ファイルを開かずに、どれを構文解析するか決める。
+- 速度のため、単位は圧縮しない（[圧縮と速度](#圧縮と速度)を参照）。
+- コード：`apps/cobaltite-cli/src/unit_file.rs`。
 
 ## 上層
 
@@ -338,7 +351,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - 新しい links と変わった links、および変わった単位の頂点に付く links のすべて（その単位の頂点を削除したときに一緒に消えるため）
 - `manifest.json`：上層を適用した後の下層のマニフェスト。`"layer": "upper"` とし、`"base"` は下層のマニフェストのハッシュ。
 - `apply.sql`：この 2 つのファイルを適用する ArcadeDB のスクリプト。1 行に 1 文。
-- `units/<unit>.jsonl.gz`（`--units-plain` のときは `.jsonl`）：`upsert.jsonl` で単位ごと書いた単位。下層と同じ形。
+- `units/<unit>.cgu`（`--units-plain` のときは `.jsonl`）：`upsert.jsonl` で単位ごと書いた単位。下層と同じ形。
 
 キーが下層と同じ単位は構文解析も出力もしない。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持つ。その単位は構文解析し直され、変わったことになる。`manifest.json` の `analyzed` は、この実行で構文解析した単位を挙げる。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
 
@@ -537,6 +550,15 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 - 全体の実行は 20.0 s で、既定のレベルでは 41.9 s（20.05 s と 20.01 s に対して 41.9 s と 40.9 s）
 - 最大メモリは変わらない（3,083 MB に対して 3,087 MB）
 - `units/` は 169 MB で、既定のレベルでは 118 MB
+
+形式 4 は単位を gzip ではなくバイナリの単位ファイル（[単位ファイル](#単位ファイル)）で書く。同じマシンと同じプロジェクトで、2026-12-21 に、空いたマシン（ロードアベレージ 10 未満）で各 3 回、形式 3 と比べた：
+
+- 全体の実行は 15.6〜16.3 s で、形式 3 は 19.7〜19.9 s（−20%）
+- 最大メモリは 3,430〜3,470 MB で、形式 3 は 3,050〜3,120 MB（+12%）。`graph.ndjson` のために単位ファイルを読むスレッドが、それぞれ 1 単位の行を持つため
+- `units/` は 215 MB で、gzip の速いレベルでは 169 MB、既定のレベルでは 118 MB。`graph.ndjson` はバイト単位で同じ
+- 増分の実行（プログラム 1 本を変更、2 回）はどちらも 2.4 s で、最大メモリは 242 MB に対して 210 MB
+
+バイナリの単位ファイルはまだよく縮む：`gzip -1` は 1 スレッド 1.3 s で 215 MB を 40 MB にする。速度のため圧縮しない。lz4 はビルドマシンにツールがないので測っていない。
 
 下の表は形式 2 で測ったものである。
 

@@ -3,14 +3,13 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::File;
-use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
+use std::io::{self, BufRead, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use cobaltite_api::{IndexJob, ReadInputs};
 use cobaltite_backend::CobaltiteBackend;
 use cobaltite_project::Workspace;
-use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use serde_json::{json, Map, Value};
@@ -47,7 +46,7 @@ pub fn cmd_analyze(o: &Options) -> ExitCode {
         }
     };
     let root = workspace.project().root().to_path_buf();
-    let units = if o.units_plain { Units::Plain } else { Units::Gz };
+    let units = if o.units_plain { Units::Plain } else { Units::Binary };
     let gzip = match o.compress.as_deref() {
         None => false,
         Some("gzip") => true,
@@ -128,19 +127,24 @@ fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Option<
 /// How the unit files are written.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Units {
-    Gz,
+    /// `.cgu`: the binary unit file of [`crate::unit_file`].
+    Binary,
+    /// `.jsonl`, for reading by eye (`--units-plain`).
     Plain,
 }
 
 impl Units {
-    fn gz(self) -> bool {
-        matches!(self, Units::Gz)
-    }
     fn ext(self) -> &'static str {
-        if self.gz() { ".jsonl.gz" } else { ".jsonl" }
+        match self {
+            Units::Binary => ".cgu",
+            Units::Plain => ".jsonl",
+        }
     }
     fn rel(self, unit: &str) -> String {
         format!("units/{unit}{}", self.ext())
+    }
+    fn of(path: &Path) -> Units {
+        if path.extension().is_some_and(|e| e == "cgu") { Units::Binary } else { Units::Plain }
     }
 }
 
@@ -190,27 +194,36 @@ fn writer(path: &Path, gz: bool) -> io::Result<Out> {
     Ok(if gz { Out::Gz(GzEncoder::new(file, Compression::fast())) } else { Out::Plain(file) })
 }
 
-fn reader(path: &Path) -> io::Result<Box<dyn BufRead>> {
-    let file = BufReader::with_capacity(1 << 20, File::open(path)?);
-    if path.extension().is_some_and(|e| e == "gz") {
-        Ok(Box::new(BufReader::with_capacity(1 << 20, GzDecoder::new(file))))
-    } else {
-        Ok(Box::new(file))
+/// Writes the lines of a unit, vertices first, as a file of the kind its name says.
+fn write_lines(path: &Path, lines: &[String]) -> io::Result<()> {
+    match Units::of(path) {
+        Units::Binary => {
+            let nodes = lines.iter().take_while(|l| l.starts_with(NODE_TYPE)).count();
+            create(path)?.write_all(&crate::unit_file::encode(lines, nodes))
+        }
+        Units::Plain => {
+            let mut w = BufWriter::with_capacity(1 << 20, create(path)?);
+            for line in lines {
+                w.write_all(line.as_bytes())?;
+                w.write_all(b"\n")?;
+            }
+            w.flush()
+        }
     }
 }
 
-fn write_lines(path: &Path, gz: bool, lines: &[String]) -> io::Result<()> {
-    let mut w = writer(path, gz)?;
-    for line in lines {
-        w.write_all(line.as_bytes())?;
-        w.write_all(b"\n")?;
-    }
-    w.finish()
-}
-
-/// Calls `f` for each line of a file without the line end.
+/// Calls `f` for each line of a file without the line end: a unit file of either kind, or JSON lines.
 fn for_lines(path: &Path, mut f: impl FnMut(&str)) -> io::Result<()> {
-    let mut r = reader(path)?;
+    if Units::of(path) == Units::Binary {
+        let data = std::fs::read(path)?;
+        let mut bad = None;
+        crate::unit_file::decode(&data, |line, _| match std::str::from_utf8(line) {
+            Ok(s) => f(s),
+            Err(e) => bad = Some(e),
+        })?;
+        return bad.map_or(Ok(()), |e| Err(io::Error::new(io::ErrorKind::InvalidData, e)));
+    }
+    let mut r = BufReader::with_capacity(1 << 20, File::open(path)?);
     let mut buf = String::new();
     loop {
         buf.clear();
@@ -222,55 +235,151 @@ fn for_lines(path: &Path, mut f: impl FnMut(&str)) -> io::Result<()> {
     Ok(())
 }
 
-/// Copies a file line for line, decompressing and compressing as `gz` says.
-fn copy_file(from: &Path, to: &Path, gz: bool) -> io::Result<()> {
-    let mut r = reader(from)?;
-    let mut w = writer(to, gz)?;
-    let mut buf = [0u8; 1 << 20];
-    loop {
-        let n = r.read(&mut buf)?;
-        if n == 0 {
-            break;
+fn unit_lines(path: &Path) -> io::Result<Vec<String>> {
+    let mut lines = Vec::new();
+    for_lines(path, |l| lines.push(l.to_string()))?;
+    Ok(lines)
+}
+
+/// Copies a unit file, as the kind the name of `to` says.
+fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
+    if Units::of(from) == Units::of(to) {
+        if let Some(parent) = to.parent() {
+            std::fs::create_dir_all(parent)?;
         }
-        w.write_all(&buf[..n])?;
+        return std::fs::copy(from, to).map(|_| ());
     }
-    w.finish()
+    write_lines(to, &unit_lines(from)?)
+}
+
+/// The vertex lines (`nodes`) or the edge lines of a unit file, each with its line end.
+fn unit_part(path: &Path, nodes: bool) -> io::Result<Vec<u8>> {
+    let mut out = Vec::new();
+    if Units::of(path) == Units::Binary {
+        let data = std::fs::read(path)?;
+        crate::unit_file::decode(&data, |line, node| {
+            if node == nodes {
+                out.extend_from_slice(line);
+                out.push(b'\n');
+            }
+        })?;
+    } else {
+        let kind = if nodes { NODE_TYPE } else { EDGE_TYPE };
+        for_lines(path, |line| {
+            if line.starts_with(kind) {
+                out.extend_from_slice(line.as_bytes());
+                out.push(b'\n');
+            }
+        })?;
+    }
+    Ok(out)
+}
+
+/// The most threads which read unit files for graph.ndjson and upsert.jsonl.
+const READERS: usize = 8;
+
+/// Reads the parts of the unit files on `threads` threads and gives them to `sink` in the order of
+/// `paths`, so the output is the same with any number of threads. A part is read in tens of
+/// milliseconds, so at most [`READERS`] threads read, and at most one part a thread waits: the memory
+/// stays that of a few units.
+fn ordered_parts(paths: &[PathBuf], nodes: bool, threads: Option<usize>, mut sink: impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{mpsc, Condvar, Mutex};
+    let n = paths.len();
+    if n == 0 {
+        return Ok(());
+    }
+    let workers = threads.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(READERS).min(n).max(1);
+    if workers == 1 {
+        for p in paths {
+            sink(&unit_part(p, nodes)?)?;
+        }
+        return Ok(());
+    }
+    let window = workers;
+    let next = AtomicUsize::new(0);
+    let written = (Mutex::new(0usize), Condvar::new());
+    let (tx, rx) = mpsc::channel::<(usize, io::Result<Vec<u8>>)>();
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            let tx = tx.clone();
+            let (next, written) = (&next, &written);
+            scope.spawn(move || loop {
+                let k = next.fetch_add(1, Ordering::Relaxed);
+                if k >= n {
+                    break;
+                }
+                {
+                    let mut w = written.0.lock().unwrap_or_else(|e| e.into_inner());
+                    while k >= *w + window {
+                        w = written.1.wait(w).unwrap_or_else(|e| e.into_inner());
+                    }
+                    if *w == usize::MAX {
+                        break;
+                    }
+                }
+                if tx.send((k, unit_part(&paths[k], nodes))).is_err() {
+                    break;
+                }
+            });
+        }
+        drop(tx);
+        let mut waiting: BTreeMap<usize, Vec<u8>> = BTreeMap::new();
+        let mut at = 0;
+        let mut result = Ok(());
+        let stop = |result: io::Result<()>| {
+            *written.0.lock().unwrap_or_else(|e| e.into_inner()) = usize::MAX;
+            written.1.notify_all();
+            result
+        };
+        for (k, part) in rx.iter() {
+            match part {
+                Ok(p) => {
+                    waiting.insert(k, p);
+                }
+                Err(e) => {
+                    result = Err(io::Error::new(e.kind(), format!("{}: {e}", paths[k].display())));
+                    break;
+                }
+            }
+            while let Some(p) = waiting.remove(&at) {
+                if let Err(e) = sink(&p) {
+                    result = Err(e);
+                    break;
+                }
+                at += 1;
+            }
+            if result.is_err() {
+                break;
+            }
+            *written.0.lock().unwrap_or_else(|e| e.into_inner()) = at;
+            written.1.notify_all();
+        }
+        if result.is_err() {
+            return stop(result);
+        }
+        result
+    })
 }
 
 /// Puts `not-found` in the statements of the file whose id is in `not_found`.
-fn patch_unit_file(path: &Path, units: Units, not_found: &HashSet<String>) -> io::Result<()> {
+fn patch_unit_file(path: &Path, not_found: &HashSet<String>) -> io::Result<()> {
     if not_found.is_empty() {
         return Ok(());
     }
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let temp = path.with_file_name(format!("{name}.tmp"));
-    let mut r = reader(path)?;
-    let mut w = writer(&temp, units.gz())?;
-    let mut buf = String::new();
     let mut touched = false;
-    loop {
-        buf.clear();
-        if r.read_line(&mut buf)? == 0 {
-            break;
-        }
-        let line = buf.trim_end_matches(['\r', '\n']);
-        if let Some(id) = node_id(line, STATEMENT_PREFIX).map(|id| format!("statement:{id}")).filter(|id| not_found.contains(id)) {
-            let patched = add_unknown(line, "not-found");
-            w.write_all(patched.as_bytes())?;
-            w.write_all(b"\n")?;
-            let _ = id;
-            touched = true;
-        } else {
-            w.write_all(line.as_bytes())?;
-            w.write_all(b"\n")?;
-        }
-    }
-    w.finish()?;
-    drop(r);
+    let lines: Vec<String> = unit_lines(path)?
+        .into_iter()
+        .map(|line| match node_id(&line, STATEMENT_PREFIX).filter(|id| not_found.contains(&format!("statement:{id}"))) {
+            Some(_) => {
+                touched = true;
+                add_unknown(&line, "not-found")
+            }
+            None => line,
+        })
+        .collect();
     if touched {
-        std::fs::rename(&temp, path)?;
-    } else {
-        let _ = std::fs::remove_file(&temp);
+        write_lines(path, &lines)?;
     }
     Ok(())
 }
@@ -321,7 +430,7 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
         }
     }
     let lines = lines.unwrap_or_default();
-    if let Err(e) = write_lines(&path, ctx.units.gz(), &lines) {
+    if let Err(e) = write_lines(&path, &lines) {
         errors.push(format!("{}: {e}", path.display()));
         message = Some(format!("{}: {e}", path.display()));
     }
@@ -538,7 +647,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     for s in &mut states {
         s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
         if !s.not_found.is_empty() {
-            patch_unit_file(&out.join(&s.file), units, &nf_set).map_err(|e| format!("{}: {e}", out.join(&s.file).display()))?;
+            patch_unit_file(&out.join(&s.file), &nf_set).map_err(|e| format!("{}: {e}", out.join(&s.file).display()))?;
         }
     }
     write_plain_lines(&out.join("links.jsonl"), &links)?;
@@ -548,17 +657,9 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     let graph_file = if gzip { "graph.ndjson.gz" } else { "graph.ndjson" };
     let mut gw = writer(&out.join(graph_file), gzip).map_err(|e| e.to_string())?;
     let kinds = [NODE_TYPE, EDGE_TYPE];
+    let unit_paths: Vec<PathBuf> = states.iter().map(|s| out.join(&s.file)).collect();
     for (k, kind) in kinds.iter().enumerate() {
-        for s in &states {
-            let path = out.join(&s.file);
-            for_lines(&path, |line| {
-                if line.starts_with(kind) {
-                    let _ = gw.write_all(line.as_bytes());
-                    let _ = gw.write_all(b"\n");
-                }
-            })
-            .map_err(|e| e.to_string())?;
-        }
+        ordered_parts(&unit_paths, k == 0, threads, |part| gw.write_all(part)).map_err(|e| e.to_string())?;
         for line in &links {
             if line.starts_with(kind) {
                 gw.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
@@ -813,7 +914,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     for s in &mut states {
         s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
         if s.analyzed && s.in_out && !s.not_found.is_empty() {
-            patch_unit_file(&out.join(&s.file), units, &nf_set).map_err(|e| format!("{}: {e}", out.join(&s.file).display()))?;
+            patch_unit_file(&out.join(&s.file), &nf_set).map_err(|e| format!("{}: {e}", out.join(&s.file).display()))?;
         }
     }
 
@@ -903,7 +1004,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             let old = &base_units[unit];
             let src = base_dir.join(old["file"].as_str().unwrap_or_default());
             let dst = out.join(&states[i].file);
-            copy_file(&src, &dst, units.gz()).map_err(|e| format!("{}: {e}", src.display()))?;
+            copy_file(&src, &dst).map_err(|e| format!("{}: {e}", src.display()))?;
             states[i].in_out = true;
         }
     }
@@ -930,19 +1031,12 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let upsert_path = out.join("upsert.jsonl");
     {
         let mut w = BufWriter::with_capacity(1 << 20, create(&upsert_path).map_err(|e| e.to_string())?);
+        let touched_paths: Vec<PathBuf> = touched_units.iter().map(|unit| out.join(&states[current[unit]].file)).collect();
+        ordered_parts(&touched_paths, true, threads, |part| w.write_all(part)).map_err(|e| e.to_string())?;
         let mut write = |line: &str| -> Result<(), String> {
             w.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
             w.write_all(b"\n").map_err(|e| e.to_string())
         };
-        for unit in &touched_units {
-            let path = out.join(&states[current[unit]].file);
-            for_lines(&path, |line| {
-                if line.starts_with(NODE_TYPE) {
-                    let _ = write(line);
-                }
-            })
-            .map_err(|e| e.to_string())?;
-        }
         for id in shared_new.iter().chain(shared_changed.iter()) {
             if let Some((_, line)) = cur_shared.get(id) {
                 write(line)?;
@@ -972,15 +1066,12 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
                 link_edges_up.insert(id.clone());
             }
         }
-        for unit in &touched_units {
-            let path = out.join(&states[current[unit]].file);
-            for_lines(&path, |line| {
-                if line.starts_with(EDGE_TYPE) {
-                    let _ = write(line);
-                }
-            })
-            .map_err(|e| e.to_string())?;
-        }
+        drop(write);
+        ordered_parts(&touched_paths, false, threads, |part| w.write_all(part)).map_err(|e| e.to_string())?;
+        let mut write = |line: &str| -> Result<(), String> {
+            w.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
+            w.write_all(b"\n").map_err(|e| e.to_string())
+        };
         for id in &link_edges_up {
             if let Some((_, line)) = cur_links.get(id) {
                 write(line)?;

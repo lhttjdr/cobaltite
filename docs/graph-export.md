@@ -1,6 +1,6 @@
-# Graph export: control flow and data flow as JSON lines (format 3)
+# Graph export: control flow and data flow as JSON lines (format 4)
 
-Status: format 3, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 4, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -42,7 +42,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
   as a whole unit. Use it when the indexing tool can only replace whole programs.
 - `-j, --jobs <n>`: the files analysed together, each on a thread of its own (default: one for each
   CPU). The output is the same with any number, as for `check`.
-- `--units-plain`: write the unit files as plain `.jsonl`, not `.jsonl.gz` (debugging).
+- `--units-plain`: write the unit files as plain `.jsonl`, not as binary `.cgu` (debugging).
 - `--compress gzip`: write `graph.ndjson.gz`. ArcadeDB 26.12.1 imports `.gz` by `IMPORT DATABASE`;
   it does not read `.zst`.
 
@@ -387,7 +387,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 3,
+  "format": 4,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -397,7 +397,7 @@ no other unit's links change.
       "programs": ["program:PAYROLL"],
       "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
       "interface": "<sha256>",
-      "file": "units/src/payroll.cbl.jsonl.gz",
+      "file": "units/src/payroll.cbl.cgu",
       "errors": [],
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
@@ -421,12 +421,36 @@ write a new base layer with `analyze -o`.
 The base folder:
 
 - `manifest.json`;
-- `units/<unit>.jsonl.gz`, one per unit, gzip JSON lines (`--units-plain`: `.jsonl`);
+- `units/<unit>.cgu`, one per unit, binary ([Unit files](#unit-files); `--units-plain`: `.jsonl`);
 - `shared.jsonl` and `links.jsonl`;
 - `graph.ndjson` (or `graph.ndjson.gz` with `--compress gzip`): all of them in one file, vertices
   first, for the importer. Not `.jsonl`: ArcadeDB takes a file ending in `.jsonl` for its own export
   format, not for a Neo4j one;
 - `schema.sql`: the types and the unique indexes on `id` ([Importing](#importing-into-arcadedb)).
+
+### Unit files
+
+`units/<unit>.cgu` holds the lines of a unit in a binary form, for cobaltite itself: `graph.ndjson`
+and `upsert.jsonl` are made from it, and an upper layer copies it. Other tools read `graph.ndjson`
+or `upsert.jsonl`; `--units-plain` writes the same lines as `units/<unit>.jsonl`.
+
+- The file begins with `CGU1`, then the number of lines and the number of vertex lines, which come
+  first. All numbers are LEB128 varints.
+- A line is cut into tokens: a string value, a number, or the text between them with the keys (such
+  as `,"line":`). Each token is a number into a string table which the file builds as it goes: 0
+  brings a new string (its length and bytes), and n is the n-th string. So each id, file name, COPY
+  chain, label and key is written once in a file.
+- An edge line is kept by its parts: its label, the ids and labels of its ends, the label part of its
+  id, and the tokens of its other properties. Its id and its APOC id are made again when it is read.
+- Reading joins slices of the file: the JSON lines come back byte for byte, without parsing. Tests
+  compare `graph.ndjson` made from binary and from plain unit files, and the whole output with
+  `-j 1`, `4` and `32`.
+- Each unit file is written by the thread which analysed the unit. `graph.ndjson` and
+  `upsert.jsonl` read the unit files on up to 8 threads and write them in the order of the units.
+- The key and the summary of a unit are in the manifest: an upper layer decides what to parse
+  without opening a unit file.
+- The units are not compressed, for speed (see [Compression and speed](#compression-and-speed)).
+- The code: `apps/cobaltite-cli/src/unit_file.rs`.
 
 ## The upper layer
 
@@ -450,7 +474,7 @@ all units. It writes:
 - `manifest.json`: the manifest of the base with the upper layer applied, `"layer": "upper"` and
   `"base"` the hash of the base manifest;
 - `apply.sql`: the ArcadeDB script for the two files, one statement a line;
-- `units/<unit>.jsonl.gz` (or `.jsonl` with `--units-plain`): the units written whole, as in the
+- `units/<unit>.cgu` (or `.jsonl` with `--units-plain`): the units written whole, as in the
   base, for the units in `upsert.jsonl`.
 
 A unit whose key is that of the base is not parsed and not written. A statement whose CALL names a
@@ -685,6 +709,21 @@ default one. On the same machine and project, 2026-12-21, two runs each:
   40.9 s);
 - the peak memory is the same (3,083 MB against 3,087 MB);
 - `units/` is 169 MB, against 118 MB at the default level.
+
+Format 4 writes the units as binary unit files ([Unit files](#unit-files)), not gzip. On the same
+machine and project, 2026-12-21, three runs each on a quiet machine (load average under 10), against
+format 3:
+
+- a full run takes 15.6 to 16.3 s, against 19.7 to 19.9 s (−20%);
+- the peak memory is 3,430 to 3,470 MB, against 3,050 to 3,120 MB (+12%): the threads which read the
+  unit files for `graph.ndjson` each hold the lines of one unit;
+- `units/` is 215 MB, against 169 MB with gzip at the fast level and 118 MB at the default level;
+  `graph.ndjson` is the same, byte for byte;
+- an incremental run (one program changed, two runs) takes 2.4 s with both, with a peak memory of
+  242 MB against 210 MB.
+
+The binary unit files still compress well: `gzip -1` makes the 215 MB 40 MB in 1.3 s on one thread.
+They are left uncompressed, for speed; no lz4 was measured, as no lz4 tool is on the build machine.
 
 The tables below were measured with format 2.
 
