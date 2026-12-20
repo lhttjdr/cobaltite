@@ -8,7 +8,7 @@
 //! "inheritance" is modelled by registering the parent's rules first and
 //! letting the child override them by name.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
@@ -16,7 +16,7 @@ use std::sync::{Arc, OnceLock};
 use crate::data::{Access, Data, DialectMark, Mark, Tag};
 use crate::parse::Parse;
 use crate::starts::StartsCache;
-use crate::util::FastSet;
+use crate::util::{FastMap, FastSet};
 
 /// A parser id (index into the node arena).
 pub type P = usize;
@@ -359,7 +359,7 @@ pub enum Node {
     Ranged { grammar: Gid, begin: i32, end: i32 },
     TestForKeyword { grammar: Gid, accept: bool, body: P },
     TestForCase { grammar: Gid, uppercase: bool, for_all: bool, body: P },
-    Dispatched { grammar: Gid, table: HashMap<Arc<str>, P> },
+    Dispatched { grammar: Gid, table: FastMap<Arc<str>, P> },
     Tree { namespace: Option<Arc<str>>, name: Arc<str>, body: Option<P> },
     Fail,
     Native { grammar: Gid, name: Arc<str>, f: NativeFn },
@@ -383,7 +383,7 @@ pub struct Grammars {
     /// The node names of `Scoped` and `As` nodes, built once.
     node_names: Vec<Option<(String, String)>>,
     // Lazily computed caches.
-    keywords_in_scope: Vec<OnceLock<HashSet<Arc<str>>>>,
+    keywords_in_scope: Vec<OnceLock<FastSet<Arc<str>>>>,
     /// The texts of all keywords in all scopes.
     keywords: FastSet<Arc<str>>,
     /// For [`Grammars::has_word`].
@@ -450,16 +450,29 @@ impl Grammars {
     pub fn comparable_eq(&self, g: Gid, text: &str, comparable: &str) -> bool {
         if self.behavior(g).is_case_sensitive() {
             text == comparable
+        } else if text.is_ascii() && comparable.is_ascii() {
+            // The same as `to_uppercase` of the letters of ASCII, which is most of the text.
+            text.eq_ignore_ascii_case(comparable)
         } else {
             text.chars().flat_map(char::to_uppercase).eq(comparable.chars())
         }
     }
 
     pub fn comparable_text(&self, g: Gid, word: &str) -> String {
-        if self.behavior(g).is_case_sensitive() {
-            word.to_string()
+        match self.comparable_cow(g, word) {
+            std::borrow::Cow::Borrowed(word) => word.to_string(),
+            std::borrow::Cow::Owned(word) => word,
+        }
+    }
+
+    /// `comparable_text`, without a copy where the text is that already: it is case sensitive,
+    /// or the word is ASCII without lower case letters.
+    pub fn comparable_cow<'a>(&self, g: Gid, word: &'a str) -> std::borrow::Cow<'a, str> {
+        use std::borrow::Cow;
+        if self.behavior(g).is_case_sensitive() || (word.is_ascii() && !word.bytes().any(|b| b.is_ascii_lowercase())) {
+            Cow::Borrowed(word)
         } else {
-            word.to_uppercase()
+            Cow::Owned(word.to_uppercase())
         }
     }
 
@@ -502,11 +515,11 @@ impl Grammars {
         match &self.nodes[p] {
             Node::Scoped { .. } | Node::Future { .. } => self.keywords_in_scope[p]
                 .get_or_init(|| {
-                    let mut kws = HashSet::new();
+                    let mut kws = FastSet::default();
                     let body = self.future_body(p).unwrap();
                     // Note: FutureParser asks its *body*, so a Scoped node's
                     // own scope check is bypassed here, as in Java.
-                    self.add_all_keywords_in_scope(body, &mut kws, &mut HashSet::new(), &Collect::default());
+                    self.add_all_keywords_in_scope(body, &mut kws, &mut FastSet::default(), &Collect::default());
                     kws
                 })
                 .contains(word),
@@ -535,8 +548,8 @@ impl Grammars {
     pub(crate) fn add_all_keywords_in_scope(
         &self,
         p: P,
-        kws: &mut HashSet<Arc<str>>,
-        seen: &mut HashSet<Arc<str>>,
+        kws: &mut FastSet<Arc<str>>,
+        seen: &mut FastSet<Arc<str>>,
         what: &Collect,
     ) {
         use Node::*;
@@ -583,8 +596,8 @@ impl Grammars {
     pub(crate) fn add_all_leading_keywords(
         &self,
         p: P,
-        kws: &mut HashSet<Arc<str>>,
-        seen: &mut HashSet<Arc<str>>,
+        kws: &mut FastSet<Arc<str>>,
+        seen: &mut FastSet<Arc<str>>,
         what: &Collect,
     ) {
         use Node::*;
@@ -633,7 +646,7 @@ impl Grammars {
                 for (k, &q) in table {
                     // The syntax after it can be left out further on.
                     let is_left_out = what.without.is_some() && {
-                        let mut own = HashSet::new();
+                        let mut own = FastSet::default();
                         self.add_all_leading_keywords(q, &mut own, &mut seen.clone(), what);
                         !own.contains(k)
                     };
@@ -662,10 +675,10 @@ impl Grammars {
     }
 
     pub fn allows_lookahead(&self, p: P) -> bool {
-        self.allows_lookahead_guarded(p, &mut HashSet::new())
+        self.allows_lookahead_guarded(p, &mut FastSet::default())
     }
 
-    fn allows_lookahead_guarded(&self, p: P, visiting: &mut HashSet<P>) -> bool {
+    fn allows_lookahead_guarded(&self, p: P, visiting: &mut FastSet<P>) -> bool {
         use Node::*;
         if !visiting.insert(p) {
             // A cycle (left recursion). Java would recurse forever here.
@@ -705,11 +718,18 @@ impl Grammars {
         r
     }
 
+    /// Whether `p` can match nothing. It depends on nothing else, so it is kept after the first
+    /// time: the keywords in a scope asked it of the same nodes again and again (3.3 million
+    /// calls while the 121 scopes of Micro Focus were read).
     pub fn can_match_empty_inputs(&self, p: P) -> bool {
-        self.can_match_empty_guarded(p, &mut HashSet::new())
+        match self.starts_cache.can_match_empty.get(p) {
+            Some(cell) => *cell.get_or_init(|| self.can_match_empty_guarded(p, &mut FastSet::default())),
+            // Not there yet, while the grammars are built.
+            None => self.can_match_empty_guarded(p, &mut FastSet::default()),
+        }
     }
 
-    fn can_match_empty_guarded(&self, p: P, visiting: &mut HashSet<P>) -> bool {
+    fn can_match_empty_guarded(&self, p: P, visiting: &mut FastSet<P>) -> bool {
         use Node::*;
         if !visiting.insert(p) {
             return false;
@@ -739,10 +759,10 @@ impl Grammars {
     /// What there must be in a text for `p` to match it. Asking this first is
     /// much cheaper than a parse, when most texts will not match.
     pub fn needed(&self, p: P) -> Needed {
-        self.needed_guarded(p, &mut HashSet::new())
+        self.needed_guarded(p, &mut FastSet::default())
     }
 
-    fn needed_guarded(&self, p: P, visiting: &mut HashSet<P>) -> Needed {
+    fn needed_guarded(&self, p: P, visiting: &mut FastSet<P>) -> Needed {
         use Node::*;
         if !visiting.insert(p) {
             return Needed::Nothing;
@@ -1242,7 +1262,7 @@ impl Linker {
                 self.push(Node::TestForCase { grammar: g, uppercase: *up, for_all: *all, body })
             }
             Expr::Dispatched(entries) => {
-                let mut table = HashMap::new();
+                let mut table = FastMap::default();
                 for (k, e) in entries {
                     let q = self.lower(e, g, t)?;
                     table.insert(k.clone(), q);
@@ -1313,8 +1333,8 @@ fn dispatch_table(gs: &mut Grammars, g: Gid, ps: &[P]) -> P {
     let mut order: Vec<Arc<str>> = Vec::new();
     let mut mapping: HashMap<Arc<str>, Vec<P>> = HashMap::new();
     for &p in ps {
-        let mut kws = HashSet::new();
-        gs.add_all_leading_keywords(p, &mut kws, &mut HashSet::new(), &Collect::default());
+        let mut kws = FastSet::default();
+        gs.add_all_leading_keywords(p, &mut kws, &mut FastSet::default(), &Collect::default());
         for kw in kws {
             let entry = mapping.entry(kw.clone()).or_insert_with(|| {
                 order.push(kw.clone());
@@ -1323,7 +1343,7 @@ fn dispatch_table(gs: &mut Grammars, g: Gid, ps: &[P]) -> P {
             entry.push(p);
         }
     }
-    let mut table = HashMap::new();
+    let mut table: FastMap<Arc<str>, P> = FastMap::default();
     for kw in order {
         let choices = mapping.remove(&kw).unwrap();
         let q = if choices.len() == 1 {
