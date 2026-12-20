@@ -450,8 +450,9 @@ fn program<'a>(
     values.extend(l.describe_screens());
     l.describe_outer_files();
     l.statements_at(model);
-    l.declared_cursors(&p.node);
+    // VAR and ARRAYLEN first, which the hosts of the query of a cursor have too (G 4-34).
     l.host_declarations(&p.node);
+    l.declared_cursors(&p.node);
     l.foreign_cursors(model);
     match &division {
         Some(division) => {

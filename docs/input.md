@@ -1156,8 +1156,16 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   text, which the database parses when it is executed.
 
 - `FETCH` into host variables of `EXEC SQL VAR`: what it gets goes through the external datatype, as with an
-  answer (G 4-34 to 4-38). What a statement sends of `VAR` is its text or number; `RAW`, `ROWID`, `NUMBER`,
-  `VARNUM`, `DATE` and `BOOLEAN` there are refused, as their bytes are not what the database takes.
+  answer (G 4-34 to 4-38). This also holds for the host variables of the query of a cursor.
+- What a statement sends of `VAR` is its text or number.
+  - `NUMBER` and `VARNUM` send the number which their bytes are (4-7, 4-8, Table 4-13 on 4-38).
+  - `RAW`, `LONG RAW`, `VARRAW` and `LONG VARRAW` send the hexadecimal characters of their bytes. The database
+    makes them the same RAW where it wants one, and RAW is the same characters where it wants characters (SQL
+    Language Reference 23, "Implicit Data Conversion"). Oracle Free gave this for a `RAW`, a `LONG RAW` and a
+    `VARCHAR2` column, and for `WHERE` with a `RAW` column.
+  - Refused: `ROWID`, `DATE` and `BOOLEAN`, whose bytes are not sent yet, and the raws in a block of PL/SQL,
+    which would give back characters.
+  - Tests: tests/oracle/varsend and oracle-refused/var-date.
 - `FETCH` into host tables gets as many rows as they have, or `ARRAYLEN` says; the last batch, with fewer rows,
   ends with NOT FOUND, and `SQLERRD(3)` counts all rows so far (G 7-4 to 7-7). Test: tests/oracle/fetchvar.
 - `INSERT`, `UPDATE`, `DELETE` and `MERGE` with host tables, also of `USING` in dynamic SQL, are one execution
@@ -1189,6 +1197,24 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   - Dynamic SQL binds them so with `ARRAYLEN ... EXECUTE` (6-13). Without it the block "will be executed
     multiple times", once for each element; that is not done yet, and refused.
   - Tests: tests/oracle/calldemo (with `PICX=VARCHAR2`, as Sample Program 9 says) and calldemo-charf.
+- A cursor variable (`SQL-CURSOR`) works with a database as with answers: a block of PL/SQL, or a procedure
+  which it calls, opens it, and `FETCH` and `CLOSE` take it (6-23 to 6-25).
+  - The block binds it as a REF CURSOR. After the block it is a cursor of the database, from which each
+    `FETCH` gets its own rows, as from a cursor of the program.
+  - `FETCH` gets one row, or into a host table as many rows as the table has. After the last row it gives
+    NOT FOUND, and `SQLERRD(3)` counts all the rows so far (6-24, 7-6). `FREE` closes it too.
+  - Refused: a block given a cursor variable which is still open, as it would be passed IN as well, which is
+    not done yet. Close it first, as Sample Program 11 does.
+  - Refused as without a database: a cursor variable in dynamic SQL (6-27).
+  - Tests: tests/oracle/curvar (Sample Program 11 with its `OPEN_CUR`, then `OPEN :cv FOR` in the block) and
+    oracle-refused/curvar-open.
+- A universal ROWID (`SQL-ROWID`) is the text which the database gives for a ROWID. `SELECT ROWID INTO` and a
+  block of PL/SQL set it, and `WHERE ROWID = :rid` sends it back, which the database converts (4-25, 4-26).
+  - It works for a physical ROWID of a heap table and for a logical one of an index-organized table.
+  - It is bound as any text is, of up to 32767 bytes, which PL/SQL takes as a `VARCHAR2`; a ROWID "requires
+    from 18 to 4000 bytes" (Table 4-7 on 4-14, note 6). A bind of more than 32767 bytes is a `CLOB` in the
+    SQL of a block, and Oracle Free 23 gives ORA-00932 for a ROWID into it.
+  - Test: tests/oracle/rowid (static SQL, a block, and a block of dynamic SQL with the ROWID in `USING`).
 - The descriptors of ANSI dynamic SQL and the SQLDA of Method 4 work with a database as with answers.
   - `DESCRIBE INPUT` and `DESCRIBE BIND VARIABLES` take the names from the text, as without one.
   - `DESCRIBE OUTPUT` and `DESCRIBE SELECT LIST` ask the database to describe the query without executing it
@@ -1228,19 +1254,19 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
 Not yet, and refused with the reason: host tables in other statements than these and in blocks of dynamic SQL
-without `ARRAYLEN ... EXECUTE`, handles. Java does not execute SQL with a database yet.
+without `ARRAYLEN ... EXECUTE`, and the handles of LOBs and runtime contexts. Java does not execute SQL
+with a database yet.
 
 The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
 tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
 
 - The same as Oracle: Sample Programs 1, 2, 3, 6, 7, 8 and 14.
-- Taken now, as tests/oracle/method4 and ansidyn do what they do: 10 and 12, which read their statement and
-  values from the terminal; not run yet with the tables of SCOTT.
+- Taken now, as tests/oracle/method4, ansidyn and varsend do what they do: 10 and 12, which read their
+  statement and values from the terminal, and 4, whose LONG RAW is sent as varsend sends it; not run yet
+  with the tables of SCOTT.
+- Taken now, as tests/oracle/calldemo and curvar do what they do: 9, whose CALLDEMO package passes host
+  tables back, and 11, whose package opens a cursor variable; not run yet with the tables of SCOTT.
 - Waiting for item 37 of todo.md, which refuses what they need with a database:
-  - 4: `EXEC SQL VAR ... IS LONG RAW` in what `INSERT` sends (unit 12);
-  - 9: host tables as OUT parameters of a block of PL/SQL, which the guide's own CALLDEMO package passes back
-    (6.9; unit 10);
-  - 11: a cursor variable, which is a handle (unit 12);
   - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
     thread of Micro Focus, which is refused.
 - Not run: Sample Program 5, an Oracle Forms user exit (13-9 of the 8.0.5 guide, 12-9 of 8.1.5; later guides

@@ -72,7 +72,9 @@ Pro*COBOL from the references is executed yet.
    against Oracle Free. Their text is the vendor's, so it stays outside the repository: the tests and the expected
    results are committed, the programs are taken from the local guide.
    Run by hand (2026-12-19; input.md, "A database for Pro\*COBOL"): 1, 2, 3, 6, 7, 8 and 14 do what Oracle does;
-   4, 9, 10, 11, 12 and ORACON wait for units 9 to 12 of item 37; 5 and 13 have no text in the guides. Still
+   4, 9, 10, 11 and 12 are taken now, as tests/oracle varsend, calldemo, method4, curvar and ansidyn do what
+   they do, but not run yet with the tables of SCOTT; ORACON waits for `START` of a thread; 5 and 13 have no
+   text in the guides. Still
    open: the test which takes the programs from the local guide (12.1 in Japanese, HTML) and compares them with
    committed expected results, skipped where the guide is not there.
 3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
@@ -154,7 +156,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
-    ones: (12) handles, and `EXEC SQL VAR` for sending RAW, ROWID, NUMBER, VARNUM, DATE and BOOLEAN. Units 10,
+    ones: (12) the handles of LOBs and runtime contexts (cursor variables and SQL-ROWID are done:
+    tests/oracle/curvar and rowid), and `EXEC SQL VAR` for sending ROWID, DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
+    VARRAW, NUMBER and VARNUM are sent now: tests/oracle/varsend). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
     which nothing sets now; a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,

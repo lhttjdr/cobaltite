@@ -59,8 +59,11 @@ impl Database for Interpreted {
         self.inner()?.execute(text, binds)
     }
 
-    fn execute_block(&mut self, _text: &str, _binds: &mut [Bound]) -> Answered<u64> {
+    fn execute_block(&mut self, _text: &str, binds: &mut [Bound]) -> Answered<u64> {
         // `cobaltite_plsql::run` binds only scalars.
+        if binds.iter().any(|b| matches!(b, Bound::Cursor(_))) {
+            return Err(Failed::Refused("not supported yet in PL/SQL: a block which a cursor variable is passed to, as the interpreter of PL/SQL has no cursor variables yet".into()));
+        }
         Err(Failed::Refused("not supported yet in PL/SQL: a block which a host table is passed to, as the interpreter of PL/SQL has no host tables".into()))
     }
 
