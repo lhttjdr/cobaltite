@@ -13,6 +13,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::time::Instant;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
@@ -139,16 +140,19 @@ fn main() {
         let text = cobaltite_core::util::read_source_file(file).unwrap();
         let parser = CobolParser::with_grammars(config.clone(), grammars.clone()).unwrap();
         let before = reset_peak();
+        let start = Instant::now();
         let results = parser.parse_text(Some(file), &text);
+        let elapsed = start.elapsed().as_secs_f64();
         let (p, after) = (peak(), live());
         let mut counted = Counted::default();
         if let Some(tree) = &results.tree {
             counted.walk(tree);
         }
         println!(
-            "{}: valid {}, before {}, peak {} (+{}), after {} (+{}), {} tree nodes ({} leaves), {} tokens, {} B of token text",
+            "{}: valid {}, {:.3} s, before {}, peak {} (+{}), after {} (+{}), {} tree nodes ({} leaves), {} tokens, {} B of token text",
             file.display(),
             results.valid,
+            elapsed,
             mb(before),
             mb(p),
             mb(p.saturating_sub(before)),
