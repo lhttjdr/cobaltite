@@ -384,26 +384,6 @@ final class CobolDatabase {
     }
 
     /** `is_word` */
-    /**
-     * `is_create_package`: `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`, which Pro*COBOL embeds as
-     * PL/SQL (Pro*COBOL Programmer's Guide 23, 6.8.1, 6-16): bound by name, and its text gets the semicolon which the grammar
-     * leaves outside the statement.
-     */
-    static boolean isCreatePackage(String text) {
-        List<String> w = CobolDescription.words(text);
-        if (w.isEmpty() || !w.get(0).equals("CREATE")) {
-            return false;
-        }
-        int i = 1;
-        if (w.size() > i + 1 && w.get(i).equals("OR") && w.get(i + 1).equals("REPLACE")) {
-            i += 2;
-        }
-        if (w.size() > i && (w.get(i).equals("EDITIONABLE") || w.get(i).equals("NONEDITIONABLE"))) {
-            i += 1;
-        }
-        return w.size() > i && w.get(i).equals("PACKAGE");
-    }
-
     private static boolean isWord(int[] chars, int i, String word) {
         int n = word.length();
         if (i > 0 && wordChar(chars[i - 1]) || chars.length < i + n) {
