@@ -709,6 +709,10 @@ can do 12,674 s in 99 s at best, so every second of CPU saved shows in the wall 
   each program: a compiler stays in a JVM of its own (8 at most, the compiler of the JDK in
   it, 20 ms for a program), and programs with the same Java sources are compiled once
   (498 of 626).
+- `backend/tests/backend.rs`: `whole_cobol85_suite` parsed the 500 files of the suite one after
+  another, 47.8 s of wall time with `COBALTITE_GOLDEN=full`, which was the wall time of the
+  whole batch. It parses them on up to 16 threads now, each with a backend of its own (a
+  backend parses on a worker thread of its own): 4.1 s alone, 19 tests.
 
 ### Time of the release tests (2026-12-21)
 

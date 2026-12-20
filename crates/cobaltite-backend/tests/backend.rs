@@ -2,6 +2,9 @@
 //! `KOOPA_JAVA`, or as a `koopa` folder next to one of this crate's
 //! ancestors) and on small inline samples.
 
+#[path = "../../../apps/cobaltite-cli/tests/parallel/mod.rs"]
+mod parallel;
+
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -459,16 +462,18 @@ fn unreadable_files_are_errors() {
 /// `COBALTITE_GOLDEN=full`, and otherwise some, as debug builds are slow.
 #[test]
 fn whole_cobol85_suite() {
-    let b = CobaltiteBackend::new();
     let step = if std::env::var("COBALTITE_GOLDEN").is_ok_and(|v| v == "full") { 1 } else { 16 };
-    let mut failures = Vec::new();
-    for (name, (valid, tokens, coverage, errors)) in all_expected().into_iter().step_by(step) {
-        let r = parse(&b, &cobol85(&name), &ParserSettings::default());
+    let cases: Vec<(String, (bool, usize, f32, usize))> = all_expected().into_iter().step_by(step).collect();
+    // On several threads, each with a backend of its own (a backend parses on the thread of its
+    // own); the failures are taken in the order of the names, as before.
+    let failures: Vec<String> = parallel::each(&cases, CobaltiteBackend::new, |b, (name, (valid, tokens, coverage, errors))| {
+        let r = parse(b, &cobol85(name), &ParserSettings::default());
         let got_errors = r.messages.iter().filter(|m| m.severity == Severity::Error).count();
-        if r.valid_input != valid
-            || r.metrics.tokens != tokens
-            || (r.metrics.coverage - coverage).abs() > 0.01
-            || got_errors != errors
+        let mut failures = Vec::new();
+        if r.valid_input != *valid
+            || r.metrics.tokens != *tokens
+            || (r.metrics.coverage - *coverage).abs() > 0.01
+            || got_errors != *errors
         {
             failures.push(format!(
                 "{name}: valid {} tokens {} coverage {} errors {}",
@@ -477,7 +482,11 @@ fn whole_cobol85_suite() {
         }
         check_consistency(&r);
         b.release(r.parse_id);
-    }
+        failures
+    })
+    .into_iter()
+    .flatten()
+    .collect();
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
