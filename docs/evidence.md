@@ -467,3 +467,65 @@ The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the p
   - DUP_VAL_ON_INDEX, INVALID_NUMBER and TOO_MANY_ROWS raised by RAISE and not handled: Oracle gave `... number of rows (1)` and no line.
   - SQLERRM of a code which is no error of Oracle (` 99999: non-ORACLE exception `), a message of RAISE_APPLICATION_ERROR over 2048 bytes, and an exception in an expression other than the value of an assignment.
 - **The texts of release 23** are those of 26. The Error Help pages of 26ai (reference/oracle/database-error-help) list 26ai, 21c and 19c, and none for 23ai.
+
+## PL/SQL: DBMS_OUTPUT on Oracle Database Free 23.26
+
+The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types Reference 23 ("PTR"). Where the chapter is silent, or says otherwise, it does what Oracle AI Database 26ai Free 23.26.4 did when measured on 2026-12-20. The cases are in crates/cobaltite-plsql/tests/cases/dbms_output.toml; what holds from block to block is in tests/sessions.rs.
+
+- **The buffer is of the session.** Each connection of `[database] plsql = "interpreter"` has its own, and a new connection begins a new one.
+  - A new session has it disabled: PUT_LINE, then GET_LINE, gives status 1 where nothing called ENABLE (measured in SQL*Plus without SET SERVEROUTPUT).
+  - What one block puts, a later block gets; DISABLE holds for the later blocks.
+- **Where Oracle does otherwise than the chapter.**
+  - The parameter of PUT and PUT_LINE is `A`, not `ITEM`: `PUT_LINE(a => 'x')` runs, and `PUT_LINE(item => 'x')` is PLS-00306. Named arguments are refused.
+  - "DBMS_OUTPUT Rules and Limits" says that the largest buffer is unlimited, but ENABLE(2000000) gives a limit of 1000000, as the ENABLE Usage Notes say.
+- **Where the chapter is silent.**
+  - ENABLE takes 2000 for a smaller size, and its text (`ENABLE('3000')`); a second ENABLE keeps the lines.
+  - Only the bytes of the text count for the limit, not the ends of the lines: with ENABLE(2000), 2000 PUTs of one character fit, or 222 PUT_LINEs of 9.
+  - Any GET_LINE, also one which gets nothing, makes the next PUT, PUT_LINE or NEW_LINE discard the lines not got and the line which PUT began.
+  - PUT_LINE of NULL or '' is an empty line, which GET_LINE gives as NULL with status 0.
+  - Disabled, GET_LINE gives NULL and 1.
+  - Numbers, dates and intervals are put as text by their default formats.
+  - GET_LINE into a NUMBER converts the line (`' 12 '` is 12; 'x' is ORA-06502 at the line of the call).
+- **Errors of the compilation**, each with "Statement ignored" at the call:
+  - PLS-00306 at the name, for a wrong number of arguments or a BOOLEAN.
+  - PLS-00363 at each literal for an OUT parameter of GET_LINE, with one "Statement ignored" after all of them.
+  - PLS-00302 at a name which the package does not have; PLS-00221 for the package alone; PLS-00222 with the last name for a procedure called as a function.
+  - A variable called as a function is also PLS-00222, as the variable hides the function of its name.
+- **Not done yet, and refused:** GET_LINES, whose arrays are collections; and the errors raised inside the package (ORU-10027 buffer overflow, ORU-10028 line length overflow, ORA-06502 for a line longer than its variable), whose ORA-06512 lines are those of SYS.DBMS_OUTPUT.
+
+## PL/SQL: records and collections on Oracle Database Free 23.26
+
+The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pages of chapter 14: Record Variable Declaration, Collection Variable Declaration, Collection Method Invocation, Qualified Expression, %TYPE Attribute. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/collections.toml and records.toml, and Oracle gives what each of them says.
+
+- **Where the manuals differ, Oracle follows the older one.** LR 23 says DELETE(m, n) deletes the elements from m to n "if both m and n exist". The PL/SQL User's Guide 10.2 (Using Collection Methods) says: "If m is larger than n or if m or n is null, DELETE(m,n) does nothing". Oracle agrees with 10.2: DELETE(-10, 2) deletes the elements 1 and 2, and DELETE(2, NULL) nothing.
+- **What the methods do with NULL and with indexes which are no integers.**
+  - An index is rounded: `a(1.6)` is `a(2)`, EXISTS(3.6) is EXISTS(4).
+  - EXISTS(NULL) is FALSE; PRIOR(NULL) and NEXT(NULL) are NULL; TRIM(NULL), EXTEND(NULL), EXTEND(1, NULL) and DELETE(NULL) do nothing.
+  - EXTEND of a nested table of NOT NULL elements appends a NULL element.
+  - `a('')` of an associative array indexed by VARCHAR2 makes a key, which FIRST gives as NULL.
+  - The keys of VARCHAR2 are in the binary order of their bytes: `' '`, `'10'`, `'5'`, `'A'`, `'a'`.
+- **Run-time errors.**
+  - ORA-06531 for an element or a method of a null varray or nested table, LIMIT and TRIM(0) too; EXISTS is FALSE.
+  - ORA-06532 for an index below 1 or beyond the limit of a varray, a constructor with more elements than the limit, EXTEND past it, and EXTEND(n, 0).
+  - ORA-06533 for an index beyond the count, TRIM of more elements than there are, and EXTEND(n, i) with i beyond the count.
+  - ORA-01403 for a deleted element, a missing key, and EXTEND(n, i) with i deleted.
+  - ORA-06502 "NULL index table key value" for a NULL index, "associative array key violates its type constraints" for a key too long, "character to number conversion error" for a text index of an array indexed by PLS_INTEGER, and no detail for TRIM(-1) and EXTEND(-1). ORA-01426 for an index of 2147483648.
+  - The value is evaluated before the index: `a(5) := 1 / 0` is ORA-01476.
+- **Equality of nested tables** is TRUE if the elements pair off equal, FALSE if the counts differ or no pairing avoids an unequal pair, and NULL otherwise ("one-to-one correspondence", SQL Language Reference 23, Comparison Conditions). A null nested table compared with any is NULL. CHAR elements are compared blank-padded.
+- **Records.**
+  - `x := NULL` makes each field NULL, also a NOT NULL field; an associative array field becomes empty, and a nested table field null.
+  - A new element of an associative array of records has the initial values of the fields.
+  - A qualified expression with fewer values, and `r()`, leaves the other fields at their initial values. OTHERS is converted to each field: `r(OTHERS => 'x')` with a NUMBER field is ORA-06502.
+  - %TYPE takes the type and NOT NULL, not the initial value.
+- **Errors of the compilation, and where Oracle tells them.**
+  - PLS-00306 at the method name: DELETE(n) of a varray, EXTEND and TRIM of an associative array, a procedure method in an expression, EXISTS without an index. As statements they are at the start of the statement; a function method as a statement is PLS-00221 there. EXISTS(TRUE) is PLS-00306 where the expression begins.
+  - PLS-00306 at the operator for `=` of varrays, associative arrays, records and nested tables of records; at the operand for IS NULL of a record.
+  - PLS-00382 at the value: a collection or record of another type, NULL into an associative array or a NOT NULL element or field, a scalar into a collection or record and the other way, and a BOOLEAN index.
+  - PLS-00567 at the NULL in a constructor of NOT NULL elements; PLS-00537 at VARRAY for a limit of 0; PLS-00410 at the first of two fields of one name. These end the compilation.
+  - PLS-00302 at an unknown field or method; PLS-00487 at the name after the dot for a field of a scalar, but at the variable in %TYPE; PLS-00330 for a field of a type name; PLS-00218 for a NOT NULL field without an initial value; PLS-00305 at the second of two types of one name.
+  - Qualified expressions of records: PLS-00306 at the type for too many values or an unknown name, PLS-00312 at a positional value after a named one, PLS-00703 at the type for a name twice.
+- **Refused:**
+  - IS NULL of an associative array and `=` of a collection and NULL: LR 23 forbids both ("Collection Comparisons"), and Oracle takes them (IS NULL of an associative array is FALSE).
+  - `a(1)(1)` of a collection of scalars, which Oracle tells as PLS-00224.
+  - %ROWTYPE, which needs a table of the database.
+  - A type name which is neither of the block nor in Appendix E (PL/SQL Predefined Data Types), as it can be a type of the database; Oracle gives PLS-00201 where there is none.

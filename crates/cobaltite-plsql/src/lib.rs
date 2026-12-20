@@ -25,7 +25,7 @@ mod run;
 pub mod value;
 
 pub use number::Number;
-pub use run::{run, Options};
+pub use run::{run, Options, Session};
 
 /// A value of a host variable for a statement, or which a block of PL/SQL gives back.
 #[derive(Clone, Debug, PartialEq, Eq)]
