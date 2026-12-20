@@ -6,7 +6,7 @@ English · [简体中文](zh/coverage.md) · [日本語](ja/coverage.md)
 adds the counts to the file (`cobaltite-coverage.json` if no name is given), as the agent of JaCoCo does
 with `append=true` (or `COBALTITE_COVERAGE`): statements (C0), branches (C1), conditions (C2) and MC/DC,
 in the interpreter and in compiled programs, with reports (text, LCOV, JaCoCo XML, Cobertura, HTML) and
-merges; in Java, JaCoCo counts, with the COBOL lines in each class.
+merges; in Java, JaCoCo counts, and `cobaltite coverage jacoco` maps its report to the COBOL lines.
 
 ## What is counted
 
@@ -99,11 +99,34 @@ apps/cobaltite-cli/tests/coverage.rs.
 
 ## Java
 
-`cobaltite java --classes -o <folder>` compiles the translated Java with javac and adds to each class an
-SMAP of JSR-45 (`SourceDebugExtension`) which maps its lines to the lines of COBOL. JaCoCo counts the
-lines of Java itself; with the SMAP its reports name the COBOL files and lines. `cobaltite test --java`
-adds the SMAP to the classes of the suite too. Tests: `java_classes_carry_the_cobol_lines` in
-apps/cobaltite-cli/tests/coverage.rs.
+JaCoCo counts the Java translation; `cobaltite coverage jacoco` maps its report back to the COBOL, into
+the same file as `run --coverage` writes.
+
+- `cobaltite java --classes -o <folder>` compiles the translated Java with javac and adds to each class
+  an SMAP of JSR-45 (`SourceDebugExtension`): each line of COBOL with the lines of Java written for it,
+  for debuggers, and in the vendor section `cobaltite` the place `file:line:column` of the statement of
+  each line of Java. `cobaltite test --java` adds it to the classes of the suite too.
+- JaCoCo (0.8.16) does not read the SMAP: its reports name the Java files and lines.
+- `cobaltite coverage jacoco <report.xml> <classes> [-o <file>] [options] <sources>` reads the XML
+  report of JaCoCo (`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`)
+  and the SMAPs of the classes, and adds to the file (`cobaltite-coverage.json` if no `-o`) the
+  procedures, statements and branches of the programs, with the ids, positions and hash of `run`. The
+  sources and options are those given to `cobaltite java`.
+- A place is executed if JaCoCo covered an instruction on one of its lines of Java, and not if its
+  lines have instructions and none was covered.
+- A statement whose own place has Java code is executed as that place is.
+- Probes in one block of the IR are executed together, and so are those of a block which goes on to one
+  which only it goes to. Such a group is executed if one of its places, which is in no other group, is;
+  it is not if control only comes to it from groups which were not executed.
+- JaCoCo tells whether, not how often: each count is 1 or 0. What none of these tells is left out: a
+  statement without Java code, as a `CONTINUE` or the `STOP RUN` at the end of a method, and an edge
+  such as the `false` of an `IF` without `ELSE`, after a test which was executed. Conditions (C2) and
+  MC/DC are not in the report of JaCoCo; the file has no decisions.
+
+Tests: `java_classes_carry_the_cobol_lines` and `jacoco_report_maps_to_the_cobol` (the same program in
+the interpreter and in Java with the agent of JaCoCo, statement by statement) in
+apps/cobaltite-cli/tests/coverage.rs. The second needs JaCoCo's `jacocoagent.jar` and `jacococli.jar`
+in `JACOCO_LIB` or `~/jacoco/lib`.
 
 ## Dumping while a program runs
 

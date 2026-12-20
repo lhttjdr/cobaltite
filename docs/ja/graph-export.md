@@ -1,6 +1,6 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 5）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 7）
 
-状態：形式 5、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 7、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -128,7 +128,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（ソース、200 文字まで）、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
-| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID） |
+| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)） |
 | `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
 | `Table` | SQL の表またはビュー | `name`、`schema` |
@@ -219,7 +219,13 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - `item` は読まれる項目である。1 つの書き込みが 1 つの読み取りに複数の項目で届くときは、項目ごとに辺がある：`REACHES[<項目の ID>]`。
 - `OVERLAPS` は、記憶域が重なるがどちらも他方を含まない 2 つの項目をつなぐ：ある項目とそれが REDEFINES する項目、66 レベルの項目とそれが RENAMES する一番外側の各項目。それらの部分も重なる。
 - 66 レベルの項目の ID は、COBOL の修飾と同じくレコード名を含む `data:P/REC.ALIAS` である。プログラムが定義し（DEFINES）、レコードの部分ではない。
-- `offset` と `length` はまだ書かない：もとになる解析が、項目のレコード内の位置を与えないため。
+- 項目のレコード内の位置。`cobaltite layout` が示すものと同じで、同じ解析から取る：
+  - `offset`：属する 01 または 77 レベルの項目の先頭からのバイト数。表の中の項目は最初の出現の位置
+  - `length`：1 回の出現のバイト数（何回まで出現しうるかは `occurs`）
+  - `offset_varies: true`：前にある OCCURS DEPENDING ON で位置が動く（`layout` の `~`）。このとき位置は出現回数が最大のときのもの
+  - `assumed: ["layout"]`：仮定にすぎない規則で決まる（`layout` の `!`）
+  - 分からないとき（`layout` の `?`。見つからない copybook を含むレコードなど）は、どちらも書かず、`unknown` に `layout` を入れる（[不明](#不明)）
+  ある項目と、それが REDEFINES する項目の位置は同じである。
 
 ## プログラム間
 
@@ -261,6 +267,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。
+- レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
 
 ## 単位、キー、マニフェスト
 
@@ -290,7 +297,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ```json
 {
-  "format": 5,
+  "format": 7,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -315,7 +322,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 }
 ```
 
-単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`format` が 2 でない下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
+単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`format` がこの cobaltite の形式（7）と違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
 
 下層のフォルダの中身：
 
@@ -336,6 +343,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - 各単位ファイルは、その単位を解析したスレッドが書く。`graph.ndjson` と `upsert.jsonl` は最大 8 スレッドで単位ファイルを読み、単位の順に書く。
 - 単位のキーと要約はマニフェストにある：上層は単位ファイルを開かずに、どれを構文解析するか決める。
 - 各単位ファイルは、それを書くスレッドまたは読むスレッドが圧縮・展開する。マニフェストはその実行の単位ファイルの書き方を記す：`"unit_files": {"form": "cgu", "compression": "gzip"}`、`--units-plain` では `{"form": "jsonl", "compression": "none"}`。各単位の `file` はその単位自身のファイルを指す。
+- 単位ファイルは、解析した後、つなぐ前の単位の行を持つ。CALL するプログラムがどの単位にもない文は、`graph.ndjson` と `upsert.jsonl` を書くときに、マニフェストにあるその単位の `not_found` から `not-found` を持つ。そのために単位ファイルを書き直すことはない。
 - コード：`apps/cobaltite-cli/src/unit_file.rs`。
 
 ## 上層
@@ -354,7 +362,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - `apply.sql`：この 2 つのファイルを適用する ArcadeDB のスクリプト。1 行に 1 文。
 - `units/<unit>.cgu.gz`（`--units-plain` のときは `.jsonl`）：`upsert.jsonl` で単位ごと書いた単位。下層と同じ形。
 
-キーが下層と同じ単位は構文解析も出力もしない。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持つ。その単位は構文解析し直され、変わったことになる。`manifest.json` の `analyzed` は、この実行で構文解析した単位を挙げる。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
+キーが下層と同じ単位は構文解析も出力もしない。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持ち、呼び先が追加されればそれを失う。その単位は変わったことになるが、構文解析し直さない。単位ファイルは下層からコピーし、新しい `not_found` をマニフェストに書く。`manifest.json` の `analyzed` は、この実行で構文解析した単位を挙げる。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
 
 上層は `delete.jsonl`、次に `upsert.jsonl` の順に適用する。変わった links は同じ ID を保つので、下層のものを置き換える。
 
@@ -572,6 +580,18 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 `graph.ndjson` は 3 つの形式でバイト単位で同じである。
 
+形式 6 は `not-found` のために単位ファイルを書き直さない。形式 5 は各単位ファイルを書いた後、つなぎが分かってから、not-found の文を持つ単位をすべて 1 スレッドで展開して書き直していた：proj100 の全体の実行（not-found の文 2,512 個）で 9.0 s かかり、解析そのもの（5.7 s）より長かった。つなぎ自体は 0.03 s である。形式 6 は、各スレッドが単位ファイルを読むときに `not-found` を入れる。同じプロジェクトで、2026-12-21 に、ロードアベレージ 8 未満で各 3 回測った：
+
+| | 形式 5 | 形式 6 |
+|---|---:|---:|
+| 全体の実行 | 16.7〜18.6 s | 7.7〜7.8 s（−55%） |
+| 全体の実行の CPU 時間（user） | 129.6〜131.8 s | 121.4〜122.1 s |
+| 最大メモリ | 3,448〜3,506 MB | 3,383〜3,513 MB |
+| 増分の実行、プログラム 1 本を変更 | 2.47 s | 2.34 s |
+| 増分の実行、プログラム 1 本を削除（呼び出し元をつなぎ直す） | 2.52 s、1 単位を構文解析 | 1.08 s、構文解析なし |
+
+`graph.ndjson` と `upsert.jsonl` は 2 つの形式でバイト単位で同じである。
+
 下の表は形式 2 で測ったものである。
 
 プロジェクト：ビルドマシンの `~/proj100`。約 3000 行のプログラム 100 本（Micro Focus、EXEC SQL を含む Pro*COBOL、共有 copybook 104 個）で、`parse_speed write-corpus` で作った。マシン：128 コア、246 GB。`-j 32`。数値はどれも `/usr/bin/time -v` での 1 回の実行（経過時間、最大常駐メモリ）。サイズは `du -sb` と `stat` による、10^6 バイト単位の値である。
@@ -627,6 +647,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - ACCEPT
   - CALL BY REFERENCE、CONTENT、VALUE
   - REDEFINES、RENAMES、集団項目とその中の項目
+  - 位置と長さ：集団項目、COMP、COMP-3、OCCURS とそれを REDEFINES する項目、PIC N、PIC G、OCCURS DEPENDING ON の後の項目、見つからない copybook を含むレコード、仮定にすぎない規則。どれも `cobaltite layout` と同じ
   - 分岐を通る REACHES と PERFORM を通る REACHES
 - プログラム間：
   - 静的 CALL と動的 CALL

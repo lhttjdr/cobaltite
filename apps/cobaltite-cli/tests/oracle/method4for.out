@@ -1,0 +1,12 @@
+BIND VARIABLES        2 EMPNO     ENAME     
+SQLCODE        0 ROWS 0000000005
+SQLCODE        0 ROWS 0000000000
+SQLCODE        0 ROWS 0000000003
+[      7369] [SMITH     ]    0
+[      7499] [ALLEN     ]    0
+[      7521] [WARD      ]    0
+SQLCODE     1403 ROWS 0000000005
+ORA-01403: no data found
+[      7566] [          ]   -1
+[      7654] [MARTIN    ]    0
+SQLCODE        0 ROWS 0000000000

@@ -1,0 +1,198 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORAM4FOR.
+      * Pro*COBOL with a database: host tables with Oracle dynamic SQL
+      * Method 4 as the program DYN4INS has them (G 11-29 to 11-31):
+      * BNDDV and SELDV address a table of data buffers, one after the
+      * other at BNDDVLN and SELDVLN bytes, and FOR n EXECUTE USING
+      * DESCRIPTOR inserts n rows, one of them with a NULL by its
+      * indicator; FOR n FETCH USING DESCRIPTOR gets n rows, and its
+      * last batch, with fewer rows, is "no data found" as with host
+      * tables (7-7, 8-6). The same with the answers of method4for.toml.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+             10 SQLWARN1 PIC X.
+             10 SQLWARN2 PIC X.
+             10 SQLWARN3 PIC X.
+             10 SQLWARN4 PIC X.
+             10 SQLWARN5 PIC X.
+             10 SQLWARN6 PIC X.
+             10 SQLWARN7 PIC X.
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(10) VALUE "COBALTITE".
+       01 PWD PIC X(10) VALUE "COBALTITE".
+       01 BNDDSC.
+          05 SQLDNUM PIC S9(9) COMP.
+          05 SQLDFND PIC S9(9) COMP.
+          05 BNDDVAR OCCURS 2 TIMES.
+             10 BNDDV PIC S9(9) COMP.
+             10 BNDDFMT PIC S9(9) COMP.
+             10 BNDDVLN PIC S9(9) COMP.
+             10 BNDDFMTL PIC S9(4) COMP.
+             10 BNDDVTYP PIC S9(4) COMP.
+             10 BNDDI PIC S9(9) COMP.
+             10 BNDDH-VNAME PIC S9(9) COMP.
+             10 BNDDH-MAX-VNAMEL PIC S9(4) COMP.
+             10 BNDDH-CUR-VNAMEL PIC S9(4) COMP.
+             10 BNDDI-VNAME PIC S9(9) COMP.
+             10 BNDDI-MAX-VNAMEL PIC S9(4) COMP.
+             10 BNDDI-CUR-VNAMEL PIC S9(4) COMP.
+             10 BNDDFCLP PIC S9(9) COMP.
+             10 BNDDFCRCP PIC S9(9) COMP.
+       01 SELDSC.
+          05 SQLDNUM PIC S9(9) COMP.
+          05 SQLDFND PIC S9(9) COMP.
+          05 SELDVAR OCCURS 2 TIMES.
+             10 SELDV PIC S9(9) COMP.
+             10 SELDFMT PIC S9(9) COMP.
+             10 SELDVLN PIC S9(9) COMP.
+             10 SELDFMTL PIC S9(4) COMP.
+             10 SELDVTYP PIC S9(4) COMP.
+             10 SELDI PIC S9(9) COMP.
+             10 SELDH-VNAME PIC S9(9) COMP.
+             10 SELDH-MAX-VNAMEL PIC S9(4) COMP.
+             10 SELDH-CUR-VNAMEL PIC S9(4) COMP.
+             10 SELDI-VNAME PIC S9(9) COMP.
+             10 SELDI-MAX-VNAMEL PIC S9(4) COMP.
+             10 SELDI-CUR-VNAMEL PIC S9(4) COMP.
+             10 SELDFCLP PIC S9(9) COMP.
+             10 SELDFCRCP PIC S9(9) COMP.
+       01 XBNDDHVNAME. 05 BND-DH-VNAME OCCURS 2 TIMES PIC X(10).
+       01 XBNDDIVNAME. 05 BND-DI-VNAME OCCURS 2 TIMES PIC X(10).
+       01 XSELDHVNAME. 05 SEL-DH-VNAME OCCURS 2 TIMES PIC X(10).
+      * The tables of data buffers and indicators of each bind
+      * variable and select-list item, as BND-COLUMN of DYN4INS.
+       01 XBNDNUM. 05 BND-NUM OCCURS 5 TIMES PIC S9(9) COMP.
+       01 XBNDNAME. 05 BND-NAME OCCURS 5 TIMES PIC X(10).
+       01 XBNDNUMI. 05 BND-NUM-I OCCURS 5 TIMES PIC S9(9) COMP.
+       01 XBNDNAMEI. 05 BND-NAME-I OCCURS 5 TIMES PIC S9(9) COMP.
+       01 XSELCOL.
+          05 SEL-COLUMN OCCURS 2 TIMES.
+             10 SEL-ELEMENT OCCURS 3 TIMES PIC X(10).
+       01 XSELIND.
+          05 SEL-IND-COLUMN OCCURS 2 TIMES.
+             10 SEL-IND OCCURS 3 TIMES PIC S9(9) COMP.
+       01 DYN-STATEMENT PIC X(80).
+       01 NUMBER-OF-ROWS PIC S9(4) COMP VALUE 5.
+       01 FETCH-ROWS PIC S9(4) COMP VALUE 3.
+       01 J PIC S9(4) COMP.
+       01 LAST-ROW PIC S9(4) COMP.
+       01 LAST-ROW-BEFORE PIC S9(4) COMP VALUE 0.
+       01 K PIC S9(4) COMP.
+       01 SHOWN-N PIC -(8)9.
+       01 SHOWN-I PIC -(4)9.
+       01 SHOWN-K PIC -(4)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE
+             BEGIN
+               EXECUTE IMMEDIATE 'DROP TABLE CBL_M4F';
+             EXCEPTION WHEN OTHERS THEN NULL;
+             END;
+           END-EXEC.
+           EXEC SQL CREATE TABLE CBL_M4F (EMPNO NUMBER(4) NOT NULL,
+             ENAME VARCHAR2(10)) END-EXEC.
+           MOVE 7369 TO BND-NUM(1).
+           MOVE 7499 TO BND-NUM(2).
+           MOVE 7521 TO BND-NUM(3).
+           MOVE 7566 TO BND-NUM(4).
+           MOVE 7654 TO BND-NUM(5).
+           MOVE "SMITH" TO BND-NAME(1).
+           MOVE "ALLEN" TO BND-NAME(2).
+           MOVE "WARD" TO BND-NAME(3).
+           MOVE "JONES" TO BND-NAME(4).
+           MOVE "MARTIN" TO BND-NAME(5).
+           PERFORM VARYING J FROM 1 BY 1 UNTIL J > 5
+             MOVE 0 TO BND-NUM-I(J) BND-NAME-I(J)
+           END-PERFORM.
+           MOVE -1 TO BND-NAME-I(4).
+           PERFORM VARYING J FROM 1 BY 1 UNTIL J > 2
+             MOVE SPACES TO BND-DH-VNAME(J) BND-DI-VNAME(J)
+             MOVE SPACES TO SEL-DH-VNAME(J)
+             MOVE 10 TO BNDDH-MAX-VNAMEL(J) BNDDI-MAX-VNAMEL(J)
+             MOVE 10 TO SELDH-MAX-VNAMEL(J)
+             MOVE 0 TO BNDDFMTL(J) SELDFMTL(J)
+             CALL "SQLADR" USING BND-DH-VNAME(J) BNDDH-VNAME(J)
+             CALL "SQLADR" USING BND-DI-VNAME(J) BNDDI-VNAME(J)
+             CALL "SQLADR" USING SEL-DH-VNAME(J) SELDH-VNAME(J)
+             CALL "SQLADR" USING SEL-ELEMENT(J, 1) SELDV(J)
+             CALL "SQLADR" USING SEL-IND(J, 1) SELDI(J)
+           END-PERFORM.
+      * An INSERT of five rows: an INTEGER and a VARCHAR2 table.
+           MOVE "INSERT INTO CBL_M4F VALUES (:EMPNO, :ENAME)"
+             TO DYN-STATEMENT.
+           EXEC SQL PREPARE S1 FROM :DYN-STATEMENT END-EXEC.
+           MOVE 2 TO SQLDNUM IN BNDDSC.
+           EXEC SQL DESCRIBE BIND VARIABLES FOR S1 INTO BNDDSC
+           END-EXEC.
+           MOVE SQLDFND IN BNDDSC TO SQLDNUM IN BNDDSC.
+           MOVE SQLDFND IN BNDDSC TO SHOWN-N.
+           DISPLAY "BIND VARIABLES" SHOWN-N " " BND-DH-VNAME(1)
+             BND-DH-VNAME(2).
+           CALL "SQLADR" USING BND-NUM(1) BNDDV(1).
+           CALL "SQLADR" USING BND-NUM-I(1) BNDDI(1).
+           MOVE 3 TO BNDDVTYP(1).
+           MOVE 4 TO BNDDVLN(1).
+           CALL "SQLADR" USING BND-NAME(1) BNDDV(2).
+           CALL "SQLADR" USING BND-NAME-I(1) BNDDI(2).
+           MOVE 1 TO BNDDVTYP(2).
+           MOVE 10 TO BNDDVLN(2).
+           EXEC SQL FOR :NUMBER-OF-ROWS
+             EXECUTE S1 USING DESCRIPTOR BNDDSC
+           END-EXEC.
+           PERFORM SHOW-CODE.
+      * The rows, three at a time, both items as VARCHAR2.
+           MOVE "SELECT EMPNO, ENAME FROM CBL_M4F ORDER BY EMPNO"
+             TO DYN-STATEMENT.
+           EXEC SQL PREPARE S2 FROM :DYN-STATEMENT END-EXEC.
+           EXEC SQL DECLARE C2 CURSOR FOR S2 END-EXEC.
+           EXEC SQL OPEN C2 END-EXEC.
+           PERFORM SHOW-CODE.
+           MOVE 2 TO SQLDNUM IN SELDSC.
+           EXEC SQL DESCRIBE SELECT LIST FOR S2 INTO SELDSC END-EXEC.
+           MOVE SQLDFND IN SELDSC TO SQLDNUM IN SELDSC.
+           PERFORM VARYING J FROM 1 BY 1 UNTIL J > 2
+             MOVE 1 TO SELDVTYP(J)
+             MOVE 10 TO SELDVLN(J)
+           END-PERFORM.
+           MOVE SPACES TO XSELCOL.
+           EXEC SQL FOR :FETCH-ROWS FETCH C2 USING DESCRIPTOR SELDSC
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           COMPUTE LAST-ROW = SQLERRD(3) - LAST-ROW-BEFORE
+           MOVE SQLERRD(3) TO LAST-ROW-BEFORE
+           PERFORM SHOW-ROWS.
+           MOVE SPACES TO XSELCOL.
+           EXEC SQL FOR :FETCH-ROWS FETCH C2 USING DESCRIPTOR SELDSC
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           COMPUTE LAST-ROW = SQLERRD(3) - LAST-ROW-BEFORE
+           MOVE SQLERRD(3) TO LAST-ROW-BEFORE
+           PERFORM SHOW-ROWS.
+           EXEC SQL CLOSE C2 END-EXEC.
+           EXEC SQL DROP TABLE CBL_M4F END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           PERFORM SHOW-CODE.
+           STOP RUN.
+       SHOW-ROWS.
+           PERFORM VARYING K FROM 1 BY 1 UNTIL K > LAST-ROW
+             MOVE SEL-IND(2, K) TO SHOWN-I
+             DISPLAY "[" SEL-ELEMENT(1, K) "] [" SEL-ELEMENT(2, K)
+               "]" SHOWN-I
+           END-PERFORM.
+       SHOW-CODE.
+           MOVE SQLCODE TO SHOWN-N.
+           DISPLAY "SQLCODE" SHOWN-N " ROWS " SQLERRD(3).
+           IF SQLERRML > 0
+             DISPLAY SQLERRMC(1:SQLERRML)
+           END-IF.

@@ -35,9 +35,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The descriptors of ANSI dynamic SQL and the SQLDA of Oracle dynamic SQL Method 4.
         let described = [s.describes_ansi.is_some(), s.using_ansi.is_some(), s.into_ansi.is_some(), s.describes_oracle.is_some(), s.using_oracle.is_some(), s.into_oracle.is_some()];
         let by_descriptor = described.into_iter().any(|x| x);
-        if by_descriptor && s.rows.is_some() {
-            return refuse("FOR with a descriptor or an SQLDA");
-        }
+        // FOR n with a descriptor of ANSI dynamic SQL or an SQLDA: n elements of each value, for a
+        // batch of rows of EXECUTE and FETCH (Pro*COBOL Programmer's Guide 10.2, "Using Tables for
+        // Bulk Operations", 10-7; "Using Host Tables with Method 4", 11-33).
+        let descriptor_n = match by_descriptor && s.rows.is_some() {
+            true => Some(self.row_count(s, None)? as usize),
+            false => None,
+        };
         if (s.into_ansi.is_some() || s.into_oracle.is_some()) && !matches!(s.action, SqlAction::Fetch { .. }) {
             return refuse("INTO a descriptor or an SQLDA other than that of FETCH");
         }
@@ -113,7 +117,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // Those of SELECT INTO, which gets as many rows as they have (7-5), of INSERT, UPDATE,
         // DELETE and MERGE, which are executed once for all their elements (7-9 to 7-12), and of
         // blocks of PL/SQL, which bind them to PL/SQL tables (6-10 to 6-13).
-        let has_tables = s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
+        let has_tables = descriptor_n.is_none() && s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
         let dml = |t: &str| words(t).first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let selects_tables = matches!(s.action, SqlAction::Execute)
             && !s.into.is_empty()
@@ -126,6 +130,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 SqlAction::ExecutePrepared { .. } => other.is_some_and(dml),
                 _ => false,
             };
+        // FOR n of a descriptor is for EXECUTE, OPEN and FETCH (10-7, 11-33). EXECUTE of INSERT,
+        // UPDATE, DELETE or MERGE is executed once for each element, as with host tables (7-9 to
+        // 7-12); FETCH gets n rows. What n values for each bind variable of a query mean, no guide
+        // tells: FOR is not allowed in a SELECT, as "its meaning is unclear" (7-13), and of OPEN the
+        // guides tell only the size (10-7).
+        if let Some(n) = descriptor_n.filter(|&n| n > 1) {
+            match &s.action {
+                SqlAction::ExecutePrepared { .. } if changes_tables => {}
+                SqlAction::Fetch { .. } if !self.program.cursor.is_some_and(|c| c.scrolls) => {}
+                SqlAction::Open { .. } => {
+                    return refuse(&format!("FOR {n} OPEN with a descriptor or an SQLDA, which gives each bind variable of the query {n} values: what the query does with them no guide tells, as FOR in a SELECT is not allowed because \"its meaning is unclear\" (Pro*COBOL Programmer's Guide 10.2, 7-13, 10-7)"));
+                }
+                SqlAction::Fetch { .. } => return refuse("FOR with a descriptor or an SQLDA in a FETCH of a scrollable cursor"),
+                _ => return refuse("FOR with a descriptor or an SQLDA for a statement other than EXECUTE of INSERT, UPDATE, DELETE or MERGE, OPEN or FETCH"),
+            }
+        }
         // A block of PL/SQL: CALL, EXECUTE of one, or dynamic SQL which executes one.
         let call_text = match &s.action {
             SqlAction::Call => Some(match words(&s.text).first().map(String::as_str) {
@@ -150,9 +170,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // The rows of INSERT, UPDATE, DELETE and MERGE with tables: as many as `answered` took the
         // values of, one for each element; a scalar is the same in each (7-10).
-        let table_rows = match changes_tables && has_tables {
-            true => Some(self.row_count(s, None)? as usize),
-            false => None,
+        // With FOR n of a descriptor, n rows, from the n elements of each value (10-7, 11-33).
+        let table_rows = match (changes_tables && has_tables, descriptor_n) {
+            (true, _) => Some(self.row_count(s, None)? as usize),
+            (false, Some(n)) if changes_tables && n > 1 => Some(n),
+            _ => None,
         };
         // How many times a block of dynamic SQL without ARRAYLEN ... EXECUTE is executed (6-13).
         let repeated_rows = match repeated {
@@ -213,10 +235,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return refuse("a block of PL/SQL with a descriptor or an SQLDA");
         }
         let columns: Vec<Vec<Bind>> = if let Some(numbers) = &numbers_given {
-            if numbers.len() != values.len() {
+            // With FOR n, n values of each item, one after the other (`ansi_values`,
+            // `oracle_values`): the n elements of a column, as those of a host table.
+            let n = descriptor_n.unwrap_or(1);
+            if numbers.len() * n != values.len() {
                 return refuse("a descriptor whose items are not one for one with their values");
             }
-            values.iter().zip(numbers).map(|((_, v), &number)| vec![Bind { value: v.clone(), kind: BindKind::of_number(number) }]).collect()
+            values
+                .chunks(n)
+                .zip(numbers)
+                .map(|(elements, &number)| elements.iter().map(|(_, v)| Bind { value: v.clone(), kind: BindKind::of_number(number) }).collect())
+                .collect()
         } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
             if hosts.iter().map(|h| each(h)).sum::<usize>() != values.len() {
@@ -361,7 +390,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mode = s.oracle.map(|o| o.mode);
         let into_numbers: Vec<bool> = s.into.iter().map(|h| self.is_number(h)).collect();
         // A FETCH into tables gets as many rows as the smallest of them has, or ARRAYLEN says.
-        let rows_wanted = if fetches_tables { self.row_count(s, None)? as usize } else { 1 };
+        // FOR n FETCH into a descriptor or an SQLDA gets n rows (10-7, 11-33).
+        let fetches_n = matches!(s.action, SqlAction::Fetch { .. }).then_some(descriptor_n).flatten();
+        let rows_wanted = match fetches_n {
+            Some(n) => n,
+            None if fetches_tables => self.row_count(s, None)? as usize,
+            None => 1,
+        };
         let into_ansi = s.into_ansi.is_some();
         let db = self.session.database.as_mut().expect("it is opened");
         db.at(&connection);
@@ -752,7 +787,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // Fewer rows than the tables have: the last batch, with NOT FOUND (G 7-7, 8-6).
                     // And INTO a descriptor of ANSI after the last row, which `answered` takes as rows for
                     // tables (FOR of 10-19): "no data found" (G 11-27, as with Method 4).
-                    let ended = fetches_tables && rows.len() < rows_wanted || into_ansi && rows.is_empty();
+                    // With FOR n of a descriptor as with tables: fewer rows than n are the last batch.
+                    let ended = (fetches_tables || fetches_n.is_some()) && rows.len() < rows_wanted || into_ansi && rows.is_empty();
                     let code = if ended { nothing_found } else { 0 };
                     Answer::of_database(Some(rows), Vec::new(), Ending { code, rows: at, ..Ending::default() })
                 })

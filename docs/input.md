@@ -1289,6 +1289,15 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
     (11-27).
   - Tests: tests/oracle/ansidyn (Sample Program 12, 10-21 to 10-25) and method4 (Sample Program 10, with an
     `UPDATE` of `INTEGER` binds).
+- `FOR n` with a descriptor or an SQLDA, Oracle's bulk operations (10-7; "Using Host Tables with Method 4", 11-29
+  to 11-33), takes n values of each item, one for each row:
+  - `FOR n EXECUTE` of a prepared `INSERT`, `UPDATE`, `DELETE` or `MERGE` is one execution of n rows of binds,
+    as with host tables (7-9 to 7-12). `SQLERRD(3)` is the rows processed.
+  - `FOR n FETCH ... INTO DESCRIPTOR` and `FOR n FETCH ... USING DESCRIPTOR` get n rows. A last batch with fewer
+    rows is "no data found", with `SQLERRD(3)` the rows so far, as with host tables (7-7, 8-6).
+  - An indicator of -1 sends a NULL, and a NULL fetched sets the indicator to -1.
+  - Tests: tests/oracle/ansifor and method4for (as the program DYN4INS, 11-29 to 11-31), with the database, with
+    the answers and in Java.
 - What `DESCRIBE` gives for each column, from the database:
   - TYPE: the code of Table 11-1 on 11-11, as the guides of 10.2 to 26 have it: `VARCHAR2` 1, `NUMBER` 2,
     `DATE` 12, `RAW` 23 and `CHAR` 96.
@@ -1317,9 +1326,13 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
     10-9), but no guide tells which one a `NUMBER`, a `CHAR` or a `DATE` column gets. Checked: Pro\*COBOL
     Programmer's Guide 10.2 to 26 (10-3, 10-9, 10-12); Pro\*C/C++ Programmer's Guide 19c (14.2, 14.4,
     14.5.3).
-  - `FOR` with a descriptor or an SQLDA, a block of PL/SQL with one, and values of `ROWID`, `DATE` and the
-    raws, which are sent as their bytes.
-  - Tests: tests/oracle-refused/describe-rowid and typecode-ansi.
+  - `FOR n OPEN` with a descriptor or an SQLDA, for n more than 1: each bind variable of the query would get n
+    values, and what the query does with them no guide tells. `FOR` is not allowed in a `SELECT`, as "its
+    meaning is unclear" (7-13), and for `OPEN` the guides tell only the size (10-7). Checked: Pro\*COBOL
+    Programmer's Guide 10.2 (7-12, 7-13, 10-7, 11-29 to 11-33). Also `FOR` in a `FETCH` of a scrollable cursor.
+  - A block of PL/SQL with a descriptor or an SQLDA, and values of `ROWID`, `DATE` and the raws, which are sent
+    as their bytes.
+  - Tests: tests/oracle-refused/describe-rowid, typecode-ansi and descriptor-for-open.
 - A compiled program keeps the items which `SET DESCRIPTOR` gives (`DATA`, `INDICATOR`, `RETURNED_LENGTH`)
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
