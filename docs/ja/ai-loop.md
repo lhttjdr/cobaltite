@@ -7,7 +7,7 @@ AI が COBOL を開発するとき、`cobaltite` をフィードバックに使�
 `analyze` でデータベースのグラフを得る。このページは、架空のプロジェクト Harbor Books でこのループを、AI による 1 回の
 変更の流れとして演習した記録である。プロジェクト、生成器、演習スクリプトは
 [tools/ai-loop](../../tools/ai-loop/README.md) にあり、下の数値は
-[tools/ai-loop/report/report.json](../../tools/ai-loop/report/report.json) のもの（main 076a6e8ea、デバッグ ビルド）である。
+[tools/ai-loop/report/report.json](../../tools/ai-loop/report/report.json) のもの（main 612ed3300、デバッグ ビルド）である。
 
 **結論。** ループのどの操作もサンプルで端から端まで動いた。変更のたびに AI は、終了コード、解析できる JSON、ID・位置・
 COPY チェーンのそろった診断、COPY チェーンの付いた位置を持つカバレッジ（インタープリター、コンパイルしたプログラム、
@@ -16,9 +16,12 @@ JaCoCo による Java と、それを `cobaltite coverage jacoco` で COBOL の�
 コンパイルしたプログラムはインタープリターとまったく同じ数を、決定も含めて数える。グラフの DataItem の `offset` と
 `length` は、どのフェーズでもすべての項目で `cobaltite layout` と一致する。Java で動かしたバッチの JaCoCo レポートを
 `coverage jacoco` で写したものは、挙げているすべての文・手続き・分岐で `run --coverage` の数と同じである（生成した
-プロジェクトで文 267、手続き 10、分岐 54、違いなし）。1 つだけ実行済みの段落が抜け落ちており、これは演習で見つかった
-（下の表の最後の行）。デバッグ ビルドで 1 フェーズは 24 から 44 秒（ビルド マシンが他のセッションで忙しかった）、
-Java の実行（1 フェーズの 12 から 29 秒）を除けば 11 から 15 秒。演習で次の欠陥が見つかった。
+プロジェクトで文 268、手続き 11、分岐 55、違いなし）。グラフはフォーマット 9 である：どのフェーズでも
+`analyze --level control` は全グラフから REACHES 辺を除いたもの（3499 行から 3013 行、REACHES 486 本）、
+`--level summary` は全グラフをインターフェースと骨組みに絞ったもの（234 行）で、SQL005 のリテラルの
+`EXECUTE IMMEDIATE` は `table:AUDIT_LOG` への WRITES 辺と `column:AUDIT_LOG.SEQ_NO` への READS 辺を持つ。デバッグ
+ビルドで 1 フェーズは 24 から 34 秒、Java の実行（1 フェーズの 12 から 20 秒）を除けば 11 から 14 秒。演習で次の欠陥が
+見つかった（すべて修正済み）。
 
 | 内容 | 担当 | 状態 |
 |---|---|---|
@@ -32,7 +35,7 @@ Java の実行（1 フェーズの 12 から 29 秒）を除けば 11 から 15 
 | バッチ 133 の新しい規則 `lint.sql.unchecked` が SQL プログラムに 7 件の警告を出した | サンプル | 修正：SQL プログラムに `WHENEVER SQLERROR GO TO SQL-ERROR` を追加（be35cece8） |
 | Java の JaCoCo レポートは `Ord002.java` などを挙げ、COBOL のファイルを挙げなかった。JaCoCo はクラスにある SMAP（JSR-45）を読まない | カバレッジ（ea） | main で修正（バッチ 143）：`cobaltite coverage jacoco` が SMAP で JaCoCo の XML レポートを COBOL の行に戻す。JaCoCo 自身のレポートは今も Java のファイルを挙げる |
 | Java で、値を設定していない（`VALUE` のない）COMP-3 項目を呼ばれたプログラムが `MOVE` や `COMPUTE` で書くと、テスト ケースが `0x2020202020 is not a packed number` で終わった。インタープリターとコンパイルしたプログラムは実行できた | Java（ea） | main で修正（バッチ 141）。サンプルは今もパック項目に `VALUE 0` を付け、レコードを `INITIALIZE` する（d636f018d） |
-| `cobaltite coverage jacoco` が実行済みの段落を落とす。段落の入口のブロックに、その Java コードを持つ位置がない場合（`PERFORM VARYING` で始まる段落では、ループ変数の初期化の位置が文ではなく `VARYING` 句にある） | カバレッジ/Java（52） | 未修正、[todo.md](../todo.md#ai-loop-rehearsal-2026-12-20) に記載：`paragraph:ORD005//CHECK-ONE`（`run --coverage` の数 10）が写したファイルにない。その文はすべてある |
+| `cobaltite coverage jacoco` が実行済みの段落を落としていた。段落の入口のブロックに、その Java コードを持つ位置がない場合（`PERFORM VARYING` で始まる段落では、ループ変数の初期化の位置が文ではなく `VARYING` 句にあった） | カバレッジ/Java（52） | main で修正（バッチ 151）：そのような段落は自分の文の位置を使う。`paragraph:ORD005//CHECK-ONE` は写したファイルにあり、手続き 11/11 |
 
 ## サンプル プロジェクト
 
@@ -45,7 +48,7 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
 |---|---|
 | `src/batch/` | ORD001 主プログラム：`data/orders.dat` を読み、検証（ORD002、ORD007）、価格（ORD003、ORD009）、合計（ORD008、ORD010、UTIL002）、割引（ORD004、UTIL001）、在庫（ORD005、SQL002）を行い、Pro*COBOL で顧客、注文ヘッダー、明細、監査を書き（SQL001、SQL003、SQL004、SQL005）、レポートを書く（ORD011、ORD006、UTIL003、UTIL004） |
 | `src/common/` | UTIL001 から UTIL005：割引、税、金額テキスト、理由テキスト、チェック ディジット |
-| `src/sql/` | SQL001 から SQL005：Pro*COBOL。`EXEC SQL INCLUDE SQLCA` と `WHENEVER SQLERROR GO TO SQL-ERROR` があり、`SELECT INTO`、`UPDATE`、`INSERT`、カーソルの `DECLARE`/`OPEN`/`FETCH`/`CLOSE`、監査の挿入を行う |
+| `src/sql/` | SQL001 から SQL005：Pro*COBOL。`EXEC SQL INCLUDE SQLCA` と `WHENEVER SQLERROR GO TO SQL-ERROR` があり、`SELECT INTO`、`UPDATE`、`INSERT`、カーソルの `DECLARE`/`OPEN`/`FETCH`/`CLOSE`、監査の挿入、リテラル `EXECUTE IMMEDIATE` による掃除を行う |
 | `src/tests/` | TESTMATH（4 ケース）、TESTFMT（3）、TESTORD（3）：バッチ プログラムを呼ぶ MFUnit の入口点 |
 | `copy/` | ORDHEAD、ORDLINE、CUSREC、CONST、ERRS、LKAREA（CALL の引数）、MSGFMT と TAXRATE（`COPY REPLACING ==:PFX:==`、`==:P:==` のテンプレート）、FOOTER（ORD001 が手続き部にコピーする段落） |
 | `input/ORD001.toml` | 実行のファイルと SQL の答え：`SELECT` ごとに 1 件、`OPEN` ごとに行 |
@@ -53,8 +56,9 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
 
 生成したプロジェクトに `cobaltite run --json` を実行すると、`end` は `returned`、終了コード 0、出力は
 `ORDERS 006 REJECTED 001` とカーソルの行、位置のない情報が 1 件（`run.rules.assumed`、`run.byte-order`。docs/json.md の
-とおり）、SQL の要約は `"sql": {"executed": 51, "codes": [{"sqlcode": 0, "count": 46}, {"sqlcode": 1403, "count": 5}],
-"last_error": null}` となる。1403 の 5 件はカーソルの終わりである。
+とおり）、SQL の要約は `"sql": {"executed": 57, "codes": [{"sqlcode": 0, "count": 52}, {"sqlcode": 1403, "count": 5}],
+"last_error": null}` となる。1403 の 5 件はカーソルの終わりで、SQL005 のリテラル `EXECUTE IMMEDIATE` は注文 1 件ごとに 1 回
+実行される。
 
 ## 演習
 
@@ -80,17 +84,24 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
    ファイルに読む環境変数 `dd_ORDERIN`・`dd_REPORTOUT` 付きで Java で実行する。次に `org.jacoco.cli report` と
    `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <その 21 プログラム>` を行い、写した数を
    同じプログラム、同じ入力の `run --coverage` の数と比べる
-9. `cobaltite analyze --project . -o <dir>`、前のフェーズがあれば `analyze --base <前>/manifest.json`
-10. `cobaltite layout --dialect MF --format fixed -I copy --preprocess --sql oracle <sources>`（layout は
+9. `cobaltite analyze --project . -o <dir>`（フォーマット 9：`graph.ndjson.gz`、ユニット ファイル
+   `units/<unit>.cgu.gz`）、前のフェーズがあれば `analyze --base <前>/manifest.json --apply-sql`（`upsert.jsonl.gz`、
+   `delete.jsonl`、`apply.sql` を書く）
+10. `cobaltite analyze --project . --level control` と `--level summary` を全グラフと 1 行ずつ比べる：control は全グラフ
+    から REACHES 辺を除いたもの、summary は全グラフをプログラム、ルーチン、copybook、ファイル、ファイル記述、表、列、
+    セクション、段落、CALL と EXEC CICS の文に絞り、CONTAINS、COPIES、ファイル記述への DEFINES、ASSIGNED_TO、STARTS、
+    CALLS、RUNS を付けたもの（辺の APOC id `e1` はレベルで違うので、辺の `id` プロパティで比べる）。全グラフから SQL005 の
+    リテラル `EXECUTE IMMEDIATE` を探し、`sql-dynamic` がなく、表への WRITES 辺と列への READS 辺があることを確かめる
+11. `cobaltite layout --dialect MF --format fixed -I copy --preprocess --sql oracle <sources>`（layout は
     `--project` を受け付けない）。グラフの DataItem 頂点の `offset` と `length` を、layout の示すオフセットと長さと
     項目ごとに比べる
-11. ArcadeDB：最初のフェーズで `tools/arcadedb.sh`、`IMPORT DATABASE`、`schema.sql`、10 本のクエリ。他のフェーズは
-    上位レイヤーの `apply.sql` を実行し、変更を示すクエリ
+12. ArcadeDB：最初のフェーズで `tools/arcadedb.sh`、gzip の `graph.ndjson.gz` を `IMPORT DATABASE`、`schema.sql`、
+    10 本のクエリ。他のフェーズは上位レイヤーの `apply.sql` を実行し、変更を示すクエリ
 
 各ステップで、終了コード、時間、JSON が解析できるか、診断の ID・重大度・位置、すべての位置に `file`、`line`、`column`、
 `copy` があるか（グラフは空の `copy` を省く）、copybook の診断の数と COPY チェーンが空でないものの数、カバレッジの数
-（`run`、コンパイルしたプログラム、写した Java の実行）、layout で違った項目、グラフの頂点と辺、上位レイヤーが
-書いたユニット、クエリの行を記録する。
+（`run`、コンパイルしたプログラム、写した Java の実行）、layout で違った項目、グラフの頂点と辺、control と summary の
+レベルが全グラフをそう絞ったものか、リテラル動的 SQL の辺、上位レイヤーが書いたユニット、クエリの行を記録する。
 
 ### フェーズ
 
@@ -113,42 +124,50 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
 フェーズ以外では、Java に翻訳したバッチは `run` と同じ出力（同じハッシュ、204 バイト）を出し、写した数に違いはない。
 壊したフェーズでは `java --classes` は `compile` と同じく終了コード 1 で拒否する。
 
+どのフェーズでも 2 つのレベルは全グラフから期待どおりに作られる：control は全グラフから REACHES 辺を除いたもの（生成した
+プロジェクトで 3499 行から 3013 行、REACHES 486 本。削除後は 3434 から 2957）、summary は 234 行に絞ったもの（生成した
+プロジェクトで Program 24、Routine 1、Copybook 10、FileDescription 2、File 2、Table 5、Column 13、Paragraph 11、CALL の
+文 41、辺は CONTAINS 52、COPIES 28、ASSIGNED_TO 2、DEFINES 2、CALLS 41）。SQL005 のリテラル `EXECUTE IMMEDIATE`
+（`statement:SQL005//#6`）はどのフェーズでも `WRITES table:AUDIT_LOG` と `READS column:AUDIT_LOG.SEQ_NO` を持ち、
+`sql-dynamic` はない。
+
 ### 時間
 
 EC2 のビルド マシン（c7a.32xlarge）のデバッグ ビルド、単位は秒。コマンドの初回はバイナリをディスクから読む時間も含む。
 
 | ステップ | 時間 |
 |---|---|
-| `check --json` | 1.65 から 2.23 |
-| `lint --json` | 1.71 から 2.24 |
-| `format --project . --check` | 0.74 から 0.94 |
-| `format --project .`（その場で） | 0.75 から 0.84 |
-| `COBALTITE_COVERAGE` 付きの `run --json` | 0.76 から 0.95 |
+| `check --json` | 1.83 から 1.93 |
+| `lint --json` | 1.58 から 1.93 |
+| `format --project . --check` | 0.65 から 0.66 |
+| `format --project .`（その場で） | 0.65 から 0.66 |
+| `COBALTITE_COVERAGE` 付きの `run --json` | 0.68 から 0.70 |
 | `coverage report`、各形式 | 0.006 |
-| `test --json`、スイート 1 本 | 0.56 から 0.74 |
-| `compile --coverage`（24 プログラムすべて、clang で） | 1.93 から 2.31（拒否するときは 0.77） |
+| `test --json`、スイート 1 本 | 0.50 から 0.55 |
+| `compile --coverage`（24 プログラムすべて、clang で） | 1.83 から 1.92（拒否するときは 0.68） |
 | コンパイルしたプログラム、`COBALTITE_COVERAGE` 付き | 0.008 から 0.009 |
-| JaCoCo のエージェント付きの `test --java --json`、スイート 1 本 | 3.68 から 6.22 |
-| `org.jacoco.cli report`、スイート 1 本 | 0.81 から 1.12 |
-| `coverage jacoco`、スイート 1 本 | 0.65 から 0.84 |
-| `java --classes`（バッチの 21 プログラム、javac） | 2.81 から 4.33（copybook を壊すと 0.71） |
-| バッチを Java で実行（`COBALTITE_INPUT` 付き） | 0.43 から 0.58 |
-| バッチの `org.jacoco.cli report` | 0.41 から 0.49 |
-| バッチの `coverage jacoco` | 0.74 から 0.90 |
-| `analyze`（全体：24 ユニット、3488 行） | 0.59 から 0.74 |
-| `analyze --base`（前のフェーズからの上位レイヤー） | 0.60 から 0.71 |
-| `layout`（24 プログラム、448 項目） | 0.53 から 0.58 |
-| `IMPORT DATABASE`（基底） | 0.27 |
-| `schema.sql`（165 文） | 0.75 |
-| 上位レイヤーの `apply.sql` | 0.15 から 2.83 |
+| JaCoCo のエージェント付きの `test --java --json`、スイート 1 本 | 3.52 から 3.96 |
+| `org.jacoco.cli report`、スイート 1 本 | 0.80 から 0.86 |
+| `coverage jacoco`、スイート 1 本 | 0.57 から 0.63 |
+| `java --classes`（バッチの 21 プログラム、javac） | 2.67 から 2.85（copybook を壊すと 0.64） |
+| バッチを Java で実行（`COBALTITE_INPUT` 付き） | 0.42 から 0.45 |
+| バッチの `org.jacoco.cli report` | 0.41 から 0.43 |
+| バッチの `coverage jacoco` | 0.66 から 0.67 |
+| `analyze`（全体：24 ユニット、3499 行） | 0.55 から 0.56 |
+| `analyze --base`（前のフェーズからの上位レイヤー） | 0.53 から 0.56 |
+| `analyze --level control` | 0.54 から 0.56 |
+| `analyze --level summary` | 0.53 から 0.54 |
+| `layout`（24 プログラム、448 項目） | 0.47 から 0.48 |
+| `IMPORT DATABASE`（基底、`graph.ndjson.gz`） | 0.26 |
+| `schema.sql`（165 文） | 0.77 |
+| 上位レイヤーの `apply.sql` | 0.14 から 2.47 |
 | ArcadeDB のクエリ 1 本 | 0.001 から 0.002 |
-| 1 フェーズ | 24.4 から 43.8 |
-| 7 フェーズ全体 | 245.8 |
+| 1 フェーズ | 24.2 から 34.0 |
+| 7 フェーズ全体 | 221.3 |
 
-この実行ではビルド マシンがほかのセッションで忙しく（負荷 60）、main b1cb59001 での実行より 4 分の 1 ほど長い（その表は
-git の履歴にあるその実行のレポートにある）。ArcadeDB の起動は、設定付きのコンテナーがすでに動いていれば 0.06 秒。
-`apply.sql` の時間は上位レイヤーの大きさに従う。プログラム 1 件なら 90 文（0.15 秒）、削除なら 458 文（0.84 秒）、
-6 から 7 ユニットなら 1666 から 1805 文（1.3 から 2.8 秒）。
+この実行ではビルド マシンの負荷が main 076a6e8ea での実行より低く（負荷平均 10 未満）、時間は少ない。ArcadeDB の起動は、
+設定付きのコンテナーがすでに動いていれば 0.07 秒。`apply.sql` の時間は上位レイヤーの大きさに従う。プログラム 1 件なら
+90 文（0.14 秒）、削除なら 458 文（0.62 秒）、6 から 7 ユニットなら 1666 から 1805 文（1.2 から 2.5 秒）。
 
 ### 診断：位置、ID、COPY チェーン
 
@@ -166,18 +185,18 @@ git の履歴にあるその実行のレポートにある）。ArcadeDB の起�
 
 ### カバレッジ
 
-主プログラムを `COBALTITE_COVERAGE` 付きで `run --json` すると、24 プログラム、384 文、96 分岐、54 決定（C2 の条件と
-MC/DC のベクトルを含む）、11 手続きのファイルが書かれる。545 の位置すべてに `file`、`line`、`column`、`copy` があり、
+主プログラムを `COBALTITE_COVERAGE` 付きで `run --json` すると、24 プログラム、385 文、96 分岐、54 決定（C2 の条件と
+MC/DC のベクトルを含む）、11 手続きのファイルが書かれる。546 の位置すべてに `file`、`line`、`column`、`copy` があり、
 ORD001 が手続き部にコピーした `copy/FOOTER.cpy` の 6 文すべてに COPY チェーンがある。`coverage report` の text、LCOV、
 JaCoCo XML、Cobertura は各 6 ミリ秒。copybook の行は copybook として報告され、docs/coverage.md のとおり。
 
 #### コンパイルしたプログラム
 
 `cobaltite compile --project . --coverage --clang /usr/bin/clang --native-lib libcobaltite_native.a -o orders <全ソース>`
-は 1.9 から 2.3 秒で 24 プログラムを 1 つのプログラムにする。`COBALTITE_INPUT=input/ORD001.toml` と
+は 1.8 から 1.9 秒で 24 プログラムを 1 つのプログラムにする。`COBALTITE_INPUT=input/ORD001.toml` と
 `COBALTITE_COVERAGE=destfile=...` を付けて実行すると、0.008 秒で `run` と同じレポートと出力を書く。コンパイルできた
 フェーズではどれも、カバレッジ ファイルの ID、ハッシュ、文・分岐・手続きの数がインタープリターのものと同じである（演習は
-プログラムごとに比べる）。インタープリターの 54 の決定も、その条件と MC/DC のベクトルとともにある。545 の位置すべてに
+プログラムごとに比べる）。インタープリターの 54 の決定も、その条件と MC/DC のベクトルとともにある。546 の位置すべてに
 `file`、`line`、`column`、`copy` があり、`copy/FOOTER.cpy` の 6 つにはチェーンがある。copybook が壊れて
 いると `compile` は終了コード 1 で拒否し、文の位置を示し、何も書かない。
 
@@ -194,7 +213,7 @@ JaCoCo XML、Cobertura は各 6 ミリ秒。copybook の行は copybook とし�
     cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
 
-- 3 スイートは Java でもインタープリターと同じく合格する（テスト ケース 4、3、3）。1 スイート 3.7 から 6.2 秒（javac と、
+- 3 スイートは Java でもインタープリターと同じく合格する（テスト ケース 4、3、3）。1 スイート 3.5 から 4.0 秒（javac と、
   テスト ケースごとの JVM）。
 - `classdumpdir` は実行したクラスを残す。`test --java` は終わりにコンパイルしたフォルダーを消すが、JaCoCo と
   `coverage jacoco` には同じクラス ファイルが要る。スイートは実行時ライブラリーのクラス名が同じなので、スイートごとに
@@ -204,23 +223,22 @@ JaCoCo XML、Cobertura は各 6 ミリ秒。copybook の行は copybook とし�
   （`*S COBOL`、`+ 1 src/common/UTIL001.cbl`）は読まない。
 - `cobaltite coverage jacoco` はその XML レポートとフォルダーにあるクラスの SMAP を読み、`run --coverage` と同じ形の
   カバレッジ ファイルを COBOL の ID、位置、ハッシュとともに書く。3 スイートではそれぞれ 3、4、5 プログラム、文 42、39、106
-  （実行 30、27、92）、手続き 0、0、1、分岐 12、13、19 で、各 0.65 から 0.84 秒。位置 54、52、126 すべてに `file`、
+  （実行 30、27、92）、手続き 0、0、1、分岐 12、13、19 で、各 0.57 から 0.63 秒。位置 54、52、126 すべてに `file`、
   `line`、`column`、`copy` がある。数は 1 か 0 だけである（JaCoCo は実行したかどうかを告げ、回数は告げない）。ファイルに
   決定はない。
 - バッチを `run` と同じ入力で Java で動かすと、出力（204 バイト、同じハッシュ）もレポート ファイルも同じになる。
-  `cobaltite java --project . --classes` は 21 プログラムを 2.8 から 4.3 秒で翻訳し、Java での実行は 0.43 から 0.58 秒、
-  `org.jacoco.cli report` は 0.41 から 0.49 秒、`coverage jacoco` は 0.74 から 0.90 秒。写したファイルは 21 プログラム、
-  文 267（実行 230）、手続き 10、分岐 54 で、331 の位置すべてに `file`、`line`、`column`、`copy` があり、
-  `copy/FOOTER.cpy` の 6 つにチェーンがある。
+  `cobaltite java --project . --classes` は 21 プログラムを 2.7 から 2.9 秒で翻訳し、Java での実行は 0.42 から 0.45 秒、
+  `org.jacoco.cli report` は 0.41 から 0.43 秒、`coverage jacoco` は 0.66 から 0.67 秒。写したファイルは 21 プログラム、
+  文 268（実行 231）、手続き 11、分岐 55（SQL005 のリテラル `EXECUTE IMMEDIATE` もその 1 文）で、334 の位置すべてに
+  `file`、`line`、`column`、`copy` があり、`copy/FOOTER.cpy` の 6 つにチェーンがある。
   - 実行には `[files]` を除いた入力記述が要る（Java のプログラムは `[files]` を拒否する）：SQL の答えは
     `COBALTITE_INPUT` から読み、ファイルは Micro Focus が ASSIGN のあとの名前に読む環境変数 `dd_ORDERIN`、
     `dd_REPORTOUT` で与える。
 - 同じプログラム、同じ入力の `run --coverage` と比べる（JaCoCo は有無だけを告げるので、`run` の数は 0 より大きければ 1 として
-  比べる）。写したファイルが挙げるものはすべて `run` にあり、数も同じ：文 267/267、手続き 10/10、分岐 54/54、違いなし。
-  バッチが動くどのフェーズでも同じ（ORD009 の削除後は文 261）。`run` にあって写したファイルにないもの：
+  比べる）。写したファイルが挙げるものはすべて `run` にあり、数も同じ：文 268/268、手続き 11/11、分岐 55/55、違いなし。
+  バッチが動くどのフェーズでも同じ（ORD009 の削除後は文 262）。`run` にあって写したファイルにないもの：
   - 自分の Java コードを持たない文 10（`CONTINUE` 4、`GOBACK` 6）。docs/coverage.md のとおり省かれる。
-  - 手続き 1 つ `paragraph:ORD005//CHECK-ONE`（数 10）。上の表の欠陥で、その文は写されているが段落そのものが抜ける。
-  - Java コードを持つ分岐 10。すべて実行した `ELSE` のない `IF` の `false` の辺。コードのない辺 10
+  - Java コードを持つ分岐 10。すべて実行した `ELSE` のない `IF` の `false` の辺。コードのない辺 9
     （`loop-exit`、`WHEN` など）。docs/coverage.md のとおり省かれる。
   - 写したファイルに決定はない：JaCoCo に C2 も MC/DC もない。
 - サンプルのパック項目の `VALUE 0` は、上の表の Java の欠陥のために入れた。バッチ 141 から、その欠陥の再現（`VALUE` の
@@ -229,25 +247,25 @@ JaCoCo XML、Cobertura は各 6 ミリ秒。copybook の行は copybook とし�
 
 ### グラフと ArcadeDB
 
-生成したプロジェクトの `analyze` はフォーマット 7 で書く。24 のバイナリーのユニット `units/<unit>.cgu.gz` と、3488 行の
-`graph.ndjson` である。頂点は Program 24、Routine 1（`routine:MFU_ASSERT_FAIL_Z`、`kind: "unit-test"`）、Copybook 10
-（`copy/` の 9 つと `<builtin>/mfunit/mfunit.cpy`、`builtin: true`）、Paragraph 11、Statement 384、BasicBlock 157、
-DataItem 448、FileDescription 2、File 2、Table 5、Column 13。辺は CONTAINS 395、COPIES 28、HAS_BLOCK 157、FLOWS_TO 172、
-PERFORMS 5、DEFINES 197、HAS_PART 253、REDEFINES 1、OVERLAPS 1、ASSIGNED_TO 2、HAS_RECORD 2、USES 510、REACHES 485、
-READS 8、WRITES 10、CALLS 41、PASSES 164 で、合計 2431。位置を持つ頂点はすべて `file`、`line`、`column` を持ち、COPY
+生成したプロジェクトの `analyze` はフォーマット 9 で書く。24 のバイナリーのユニット `units/<unit>.cgu.gz` と、3499 行の
+gzip の `graph.ndjson.gz`（manifest が名指しする）である。頂点は Program 24、Routine 1（`routine:MFU_ASSERT_FAIL_Z`、
+`kind: "unit-test"`）、Copybook 10（`copy/` の 9 つと `<builtin>/mfunit/mfunit.cpy`、`builtin: true`）、Paragraph 11、
+Statement 385、BasicBlock 158、DataItem 448、FileDescription 2、File 2、Table 5、Column 13。辺は CONTAINS 396、COPIES 28、
+HAS_BLOCK 158、FLOWS_TO 174、PERFORMS 5、DEFINES 197、HAS_PART 253、REDEFINES 1、OVERLAPS 1、ASSIGNED_TO 2、
+HAS_RECORD 2、USES 512、REACHES 486、READS 9、WRITES 11、CALLS 41、PASSES 164 で、合計 2440。位置を持つ頂点はすべて `file`、`line`、`column` を持ち、COPY
 文があれば `copy` も持つ（空のリストは省く）。copybook の 208 頂点すべてにチェーンがある。存在しない頂点を指す辺はなく、
 頂点は辺より前に来る。
 
 各 DataItem 頂点には `offset`（属する 01 または 77 項目の先頭からのバイト数）と `length`（1 回の出現のバイト数）もある
-（フォーマット 7）。演習はすべてのフェーズでこれを `cobaltite layout` と項目ごとに比べる：すべての項目で数が同じ（生成した
+（フォーマット 7 から）。演習はすべてのフェーズでこれを `cobaltite layout` と項目ごとに比べる：すべての項目で数が同じ（生成した
 プロジェクトで 448/448）。layout が `~` を示す所には `offset_varies`、`!` を示す所には `assumed: ["layout"]` があり、
 `?` を示す所にはどちらもない（copybook を壊したとき 30 項目。グラフには `unknown: ["layout"]` がある）。
 
-基底レイヤーは、サーバー エンドポイントで `IMPORT DATABASE orders_drill file:///import/orders_drill.ndjson` により
-ArcadeDB 26.12.1 に入る（0.27 秒）。サーバーは `-Darcadedb.server.restoreImportAllowLocalUrls=true` で起動して
+基底レイヤーは、サーバー エンドポイントで `IMPORT DATABASE orders_drill file:///import/orders_drill.ndjson.gz` により
+ArcadeDB 26.12.1 に入る（0.26 秒）。サーバーは `-Darcadedb.server.restoreImportAllowLocalUrls=true` で起動して
 いる必要があり、`tools/arcadedb.sh` は今それを設定する。設定なしではサーバーは `file://` URL を拒否する（HTTP 403、
 `RestoreImportUrlNotAllowedException`）。設定ありで graph.rs の無視されたテスト 2 本が通る。`schema.sql`（165 文）は
-0.75 秒。基底の 10 本のクエリは各 0.001 から 0.002 秒。
+0.77 秒。基底の 10 本のクエリは各 0.001 から 0.002 秒。
 
 | クエリ | 答え |
 |---|---|
@@ -264,18 +282,19 @@ ArcadeDB 26.12.1 に入る（0.27 秒）。サーバーは `-Darcadedb.server.re
 
 ### 増分レイヤー：何を計算し直すか
 
-`analyze --base <前のフェーズ>/manifest.json` は前のフェーズからの差分を測る。上位レイヤーはユニットを `changes.json` に
-並べ、変わったユニットと追加したユニットだけに `units/<unit>.cgu.gz` を書く。演習は両者が一致することを確かめた。その
-`apply.sql` は前のフェーズの上位レイヤーのあとに同じデータベースへ適用し、クエリが各変更を示した。
+`analyze --base <前のフェーズ>/manifest.json --apply-sql` は前のフェーズからの差分を測る。上位レイヤーはユニットを
+`changes.json` に並べ、変わったユニットと追加したユニットだけに `units/<unit>.cgu.gz` を書く。演習は両者が一致することを
+確かめた。`upsert.jsonl.gz` と `delete.jsonl` から `--apply-sql` が作る `apply.sql` は前のフェーズの上位レイヤーのあとに
+同じデータベースへ適用し、クエリが各変更を示した。
 
 | フェーズ | `changed` | `added` | `removed` | 理由 | `analyze --base` |
 |---|---|---|---|---|---|
-| change-program | ORD010 | | | 変更したプログラム | 0.61 秒、1 ユニット |
-| change-copybook | ORD001、ORD002、ORD003、ORD004、ORD008、ORD011、TESTORD | | | ORDHEAD をコピーする 7 ユニット | 0.63 秒、7 ユニット |
-| delete-program | ORD003、TESTORD | | ORD009 | ORD003 と TESTORD の変更 | 0.71 秒、2 ユニット |
-| add-program | ORD001 | ORD012 | | ORD001 の変更と新しいプログラム | 0.64 秒、2 ユニット |
-| mistake-in-copybook | ORD001、ORD002、ORD003、ORD005、ORD008、TESTORD | | | ORDLINE をコピーする 6 ユニット | 0.60 秒、6 ユニット |
-| fixed | ORD001、ORD002、ORD003、ORD005、ORD008、TESTORD | | | 同じ 6 ユニット | 0.60 秒、6 ユニット |
+| change-program | ORD010 | | | 変更したプログラム | 0.54 秒、1 ユニット |
+| change-copybook | ORD001、ORD002、ORD003、ORD004、ORD008、ORD011、TESTORD | | | ORDHEAD をコピーする 7 ユニット | 0.55 秒、7 ユニット |
+| delete-program | ORD003、TESTORD | | ORD009 | ORD003 と TESTORD の変更 | 0.53 秒、2 ユニット |
+| add-program | ORD001 | ORD012 | | ORD001 の変更と新しいプログラム | 0.56 秒、2 ユニット |
+| mistake-in-copybook | ORD001、ORD002、ORD003、ORD005、ORD008、TESTORD | | | ORDLINE をコピーする 6 ユニット | 0.56 秒、6 ユニット |
+| fixed | ORD001、ORD002、ORD003、ORD005、ORD008、TESTORD | | | 同じ 6 ユニット | 0.55 秒、6 ユニット |
 
 つまり、プログラムを変えるとそれだけ、copybook を変えるとコピーするユニットだけ、プログラムを追加または削除すると一緒に
 変わったユニットだけを計算し直す。以前の演習でフォルダーの一覧が変わったために計算し直された `src/batch` の他の 8 ユニットは、
