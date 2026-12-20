@@ -4,16 +4,17 @@
 //! raised. The texts of the messages are those of Oracle Database Free 23, which the cases of
 //! tests/cases tell; where its error messages changed with the release, the release has its own.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::rc::Rc;
 
 use crate::ast::*;
 use crate::convert::{self, Nls};
 use crate::lexer::{tokens, Kind};
 use crate::datetime::{days_as_seconds, nanos_as_days, DateTime};
 use crate::number::{Arithmetic, Number};
-use crate::parser::{parse, Unparsed};
+use crate::parser::{parse, parse_expression, Unparsed};
 use crate::reserved::plsql_reserved;
-use crate::value::{Family, Type, Value};
+use crate::value::{Collection, CollectionKind, CollectionType, Family, Type, Value};
 use crate::{Answered, Bind, BindKind, Checked, Failed, Sql, Statement as SqlCall};
 
 // The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
@@ -177,6 +178,7 @@ const MESSAGES: &[(i32, &str)] = &[
     (6511, "ORA-06511: PL/SQL: cursor already open"),
     (6530, "ORA-06530: Reference to uninitialized composite"),
     (6531, "ORA-06531: Reference to uninitialized collection"),
+    (6513, "ORA-06513: PL/SQL: index for PL/SQL table out-of-range for host language array"),
     (6532, "ORA-06532: subscript outside of limit"),
     (6533, "ORA-06533: Subscript beyond count"),
     (6548, "ORA-06548: no more rows needed"),
@@ -304,6 +306,21 @@ struct Machine<'s> {
     next_type: u32,
     /// What the session keeps from block to block.
     session: &'s mut Session,
+    /// The reserved words of the release, for what a statement of SQL has of PL/SQL.
+    reserved: &'s [&'s str],
+}
+
+/// The text of a target of INTO, for a message of the compilation.
+fn target_text(e: &Expr) -> String {
+    match &e.kind {
+        ExprKind::Bind(b) => format!(":{b}"),
+        ExprKind::Name(n) => n.iter().map(|x| x.text.as_str()).collect::<Vec<_>>().join("."),
+        ExprKind::Element { base, arguments } => format!("{}({})", target_text(base), arguments.iter().map(target_text).collect::<Vec<_>>().join(", ")),
+        ExprKind::Component { base, name } => format!("{}.{}", target_text(base), name.text),
+        ExprKind::Number(n) => n.clone(),
+        ExprKind::Text(t) => format!("'{t}'"),
+        _ => "?".into(),
+    }
 }
 
 /// A name of PL/SQL in a statement of SQL, which is a bind variable if it is no column: its
@@ -315,11 +332,14 @@ struct Candidate {
     name: Vec<Name>,
 }
 
-/// What a bind variable of a statement of SQL is: a bind variable of the block, or a variable.
+/// What a bind variable of a statement of SQL is: a bind variable of the block, a variable, or an
+/// element of a host table, `:T(i)`, whose index is of PL/SQL (Pro*COBOL Programmer's Guide 10.2,
+/// 6-10 to 6-13).
 #[derive(Clone, Debug)]
 enum Slot {
     Bind(String),
     Variable(Vec<Name>),
+    Element { name: String, index: Expr },
 }
 
 /// A statement of SQL as the compilation resolved it: the text for the database, the text as it
@@ -344,10 +364,29 @@ fn token_text(k: &Kind) -> String {
     }
 }
 
+/// The index of the parenthesis which closes the one at `open`, if there is one.
+fn closing(tokens: &[crate::lexer::Token], open: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    for (j, t) in tokens.iter().enumerate().skip(open) {
+        match &t.kind {
+            Kind::Symbol("(") => depth += 1,
+            Kind::Symbol(")") => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(j);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 /// The text of a statement of SQL: for the database (`database`), without INTO, its bind
 /// variables and the names `as_binds` being `:1`, `:2` and so on; else as it is written. With it,
-/// where each token is in it, in bytes, and what each bind variable is.
-fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool) -> (String, Vec<Option<usize>>, Vec<Slot>) {
+/// where each token is in it, in bytes, and what each bind variable is. An element `:T(i)` of a
+/// host table in it is one bind variable for the database, with its index of PL/SQL.
+fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool, reserved: &[&str]) -> (String, Vec<Option<usize>>, Vec<Slot>) {
     let mut out = String::new();
     let mut offsets = vec![None; q.tokens.len()];
     let mut slots = Vec::new();
@@ -374,8 +413,24 @@ fn sql_text(q: &SqlStatement, as_binds: &[Candidate], database: bool) -> (String
         }
         match &t.kind {
             Kind::Bind(b) if database => {
-                slots.push(Slot::Bind(b.clone()));
-                out.push_str(&format!(":{}", slots.len()));
+                let element = match q.tokens.get(i + 1).map(|t| &t.kind) {
+                    Some(Kind::Symbol("(")) => closing(&q.tokens, i + 1).and_then(|close| {
+                        let index = parse_expression(&q.tokens[i + 2..close], reserved)?;
+                        Some((close, index))
+                    }),
+                    _ => None,
+                };
+                match element {
+                    Some((close, index)) => {
+                        slots.push(Slot::Element { name: b.clone(), index });
+                        out.push_str(&format!(":{}", slots.len()));
+                        i = close;
+                    }
+                    None => {
+                        slots.push(Slot::Bind(b.clone()));
+                        out.push_str(&format!(":{}", slots.len()));
+                    }
+                }
             }
             k => out.push_str(&token_text(k)),
         }
@@ -1230,7 +1285,20 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
                     targets = false;
                 }
-                _ => self.refuse(format!("SELECT INTO this target (line {}, column {})", t.at.line, t.at.column)),
+                // An element of a collection, as `a(i)` or `:T(i)` of a host table.
+                _ => match self.m.designate(t) {
+                    Some(composite::Designated::Path(p)) => {
+                        if p.is_constant() {
+                            let shown = target_text(t);
+                            self.errors.push(Compiled { at: t.at, pls: 403, message: format!("expression '{shown}' cannot be used as an INTO-target of a SELECT/FETCH statement"), then: Then::Nothing });
+                            self.errors.push(Compiled { at: t.at, pls: 0, message: "PL/SQL: ORA-03056: invalid expression in SELECT INTO clause".into(), then: ignored.clone() });
+                            targets = false;
+                        } else if !matches!(p.data_type().family(), Family::Number | Family::Text) {
+                            self.refuse(format!("SELECT INTO a variable of this type (line {}, column {})", t.at.line, t.at.column));
+                        }
+                    }
+                    _ => self.refuse(format!("SELECT INTO this target (line {}, column {})", t.at.line, t.at.column)),
+                },
             }
         }
         if !targets {
@@ -1241,7 +1309,7 @@ impl<'a> Checker<'_, '_, 'a> {
         // COMMIT, ROLLBACK and SAVEPOINT have nothing to parse.
         let parsed = matches!(q.kind, SqlKind::Select | SqlKind::Insert | SqlKind::Update | SqlKind::Delete | SqlKind::Merge);
         while parsed {
-            let (text, offsets, _) = sql_text(q, &as_binds, true);
+            let (text, offsets, _) = sql_text(q, &as_binds, true, self.m.reserved);
             match self.m.sql.parse(&text) {
                 Err(Failed::Refused(_)) => {
                     if let Some(c) = candidates.first() {
@@ -1309,8 +1377,8 @@ impl<'a> Checker<'_, '_, 'a> {
                 return;
             }
         }
-        let (text, _, slots) = sql_text(q, &as_binds, true);
-        let (written, _, _) = sql_text(q, &[], false);
+        let (text, _, slots) = sql_text(q, &as_binds, true, self.m.reserved);
+        let (written, _, _) = sql_text(q, &[], false, self.m.reserved);
         self.m.resolved.insert(statement, Resolved { text, written, slots });
     }
 
@@ -1941,6 +2009,23 @@ fn as_text(v: &Value, at: Pos) -> Done<String> {
     })
 }
 
+/// [`fitted`] for an assignment whose value has the static type `from`: a value of a CHAR of the
+/// same length as the CHAR it goes into keeps the length it has, which one bound from OCI to a
+/// PL/SQL table has (measured: :1(2) := :1(1) of a CHARF host table gives back "A", of 1 byte,
+/// where :1(1) := 'X' gives 2000 characters, CHAR(2000) of the bind).
+fn fitted_from(v: Value, from: Option<&Type>, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
+    if let (Type::Char { size, .. }, Some(Type::Char { size: was, .. })) = (to, from) {
+        if size == was {
+            if let Value::Char(t) = &v {
+                if !t.is_empty() && t.len() <= *size as usize {
+                    return Ok(v);
+                }
+            }
+        }
+    }
+    fitted(v, to, not_null, at)
+}
+
 fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
     let v = match composite::fitted_composite(v, to) {
         Ok(fitted) => return Ok(fitted),
@@ -2529,15 +2614,33 @@ impl Machine<'_> {
         let r = self.resolved.get(&at).cloned().ok_or_else(|| not_yet("a statement of SQL which the compilation did not resolve"))?;
         let mut binds = Vec::new();
         for slot in &r.slots {
-            let (name, v) = match slot {
-                Slot::Bind(b) => (b.clone(), self.variable(self.bind(b.as_str()))),
+            let (name, family, value) = match slot {
+                Slot::Bind(b) => {
+                    let v = self.variable(self.bind(b.as_str()));
+                    (b.clone(), v.data_type.family(), v.value.clone())
+                }
                 Slot::Variable(n) => {
                     let p = self.find(n.as_slice()).ok_or_else(|| not_yet("a name of a statement of SQL which is no variable"))?;
-                    (n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), self.variable(p))
+                    let v = self.variable(p);
+                    (n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), v.data_type.family(), v.value.clone())
+                }
+                // An element of a host table: a value as any other (measured: SELECT
+                // LENGTH(:1(2)) INTO :2 FROM DUAL reads the element).
+                Slot::Element { name, index } => {
+                    let base = Expr { kind: ExprKind::Bind(name.clone()), at: index.at };
+                    let e = Expr { kind: ExprKind::Element { base: Box::new(base), arguments: vec![index.clone()] }, at: index.at };
+                    let family = match self.designate(&e) {
+                        Some(composite::Designated::Path(p)) => p.data_type().family(),
+                        _ => return Err(not_yet("an element of a host table in a statement of SQL")),
+                    };
+                    (format!("{name}({})", target_text(index)), family, self.value(&e)?)
                 }
             };
-            let kind = if v.data_type.family() == Family::Number { BindKind::Number } else { BindKind::Text };
-            let value = match &v.value {
+            if matches!(family, Family::Composite(_)) {
+                return Err(not_yet("a host table itself in a statement of SQL, which takes an element :T(i) of it"));
+            }
+            let kind = if family == Family::Number { BindKind::Number } else { BindKind::Text };
+            let value = match &value {
                 Value::Null => None,
                 Value::Number(n) => Some(n.client_text()),
                 Value::Integer(i, _) => Some(i.to_string()),
@@ -2571,10 +2674,14 @@ impl Machine<'_> {
                         Some(x) if b.kind == BindKind::Number => Value::Number(Number::parse(x.trim()).ok_or_else(|| not_yet("this number of the database"))?),
                         Some(x) => Value::text(x.clone()),
                     };
-                    let p = self.place(t)?;
-                    let var = self.variable(p);
-                    let v = fitted(v, &var.data_type, var.not_null, at)?;
-                    self.variable_mut(p).value = v;
+                    if let Some(done) = self.assign_path_value(t, v.clone(), at) {
+                        done?;
+                    } else {
+                        let p = self.place(t)?;
+                        let var = self.variable(p);
+                        let v = fitted(v, &var.data_type, var.not_null, at)?;
+                        self.variable_mut(p).value = v;
+                    }
                 }
                 if done.rows.len() > 1 {
                     let mut r = Raised::new(1422, message_of(1422).expect("it has its message"));
@@ -2876,8 +2983,9 @@ impl Machine<'_> {
             StatementKind::Assign { target, value } => {
                 let p = self.place(target)?;
                 let v = self.value(value)?;
+                let from = composite::type_of(self, value);
                 let var = self.variable(p);
-                let v = fitted(v, &var.data_type, var.not_null, s.at)?;
+                let v = fitted_from(v, from.as_ref(), &var.data_type, var.not_null, s.at)?;
                 self.variable_mut(p).value = v;
                 Ok(())
             }
@@ -3000,6 +3108,43 @@ fn ora_06550(errors: &[Compiled]) -> Failed {
 /// (reference/oracle/database-error-help). Other releases have other texts (ORA-06502 is
 /// "numeric or value error" before 23), so an error is refused for them.
 pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
+    let mut all: Vec<BlockBind> = binds.iter().cloned().map(BlockBind::One).collect();
+    run_block(text, &mut all, sql, session, options)?;
+    for (b, given) in binds.iter_mut().zip(all) {
+        if let BlockBind::One(x) = given {
+            *b = x;
+        }
+    }
+    Ok(1)
+}
+
+/// What a bind variable of a block is: a value, or a host table. Pro*COBOL binds a host table to
+/// a PL/SQL table of `INDEX BY BINARY_INTEGER`: the elements 1 to n of the host table are those
+/// 1 to n of the PL/SQL table, and the block gives back as many elements as the PL/SQL table has
+/// after it (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BlockBind {
+    One(Bind),
+    Table { kind: TableKind, elements: Vec<Option<String>> },
+}
+
+/// The type of the elements of a host table (Pro*COBOL Programmer's Guide 10.2, 6-11, Table
+/// 6-1): NUMBER, CHARF (a PIC X, which is CHAR(2000) of the database) or VARCHAR2 (PICX=VARCHAR2
+/// or EXEC SQL VAR VARCHAR2, VARCHAR2(8000) of the database), as the database path binds them
+/// (cobaltite-description src/sql/oracle.rs).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TableKind {
+    Number,
+    Char,
+    Varchar2,
+}
+
+/// [`run`] for a block which host tables are passed to as well (Pro*COBOL Programmer's Guide
+/// 10.2, 6-10 to 6-13): each `:T(i)` of such a table is an element of a PL/SQL table of
+/// `INDEX BY BINARY_INTEGER`, with elements of its type, 1 to n. Writing an index outside of 1
+/// to n is ORA-06513 when the block gives the tables back; reading one is NO_DATA_FOUND (measured
+/// on Oracle Database Free 23.26.4).
+pub fn run_block(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
     match executed(text, binds, sql, session, options) {
         Err(Failed::Database { code, message }) if (20000..=20999).contains(&code) && ["23", "26"].contains(&options.version.as_str()) => {
             Err(Failed::Database { code, message })
@@ -3015,7 +3160,17 @@ pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Sess
     }
 }
 
-fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
+/// The element type of a host table of this kind, as the database binds it: NUMBER, CHAR(2000)
+/// or VARCHAR2(8000) (`OracleType` of cobaltite-description src/sql/oracle.rs).
+fn table_element(kind: TableKind) -> Type {
+    match kind {
+        TableKind::Number => Type::Number { precision: None, scale: None },
+        TableKind::Char => Type::Char { size: 2000, chars: false },
+        TableKind::Varchar2 => Type::Varchar2 { size: 8000, chars: false },
+    }
+}
+
+fn executed(text: &str, binds: &mut [BlockBind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
     let reserved = plsql_reserved(&options.version).0;
     let block = match parse(text, reserved) {
         Ok(b) => b,
@@ -3043,7 +3198,44 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
         return Err(Failed::Refused(format!("the block has {} bind variables, and {} values are given for them", names.len(), binds.len())));
     }
     let mut vars = Vec::new();
+    let mut next_type = 0u32;
     for (name, b) in names.iter().zip(binds.iter()) {
+        if let BlockBind::Table { kind, elements } = b {
+            let element = table_element(*kind);
+            let mut map = BTreeMap::new();
+            for (i, e) in elements.iter().enumerate() {
+                let value = match (e, kind) {
+                    (None, _) => Value::Null,
+                    (Some(t), TableKind::Number) => Value::Number(Number::parse(t.trim()).ok_or_else(|| {
+                        Failed::Refused(format!("the value {t} of the element {} of the host table :{name} is no NUMBER", i + 1))
+                    })?),
+                    // A CHARF host table is bound as CHAR(2000), but OCI gives the characters of
+                    // each element with their own length: LENGTH(:1(3)) of "C" is 1 (measured).
+                    (Some(t), TableKind::Char) if !t.is_empty() => Value::Char(t.clone()),
+                    (Some(t), TableKind::Varchar2) if !t.is_empty() => Value::Text(t.clone()),
+                    (Some(_), _) => Value::Null,
+                };
+                map.insert(i as i32 + 1, value);
+            }
+            next_type += 1;
+            let c = Rc::new(CollectionType {
+                id: next_type,
+                name: format!("TABLE OF {element:?} INDEX BY BINARY_INTEGER"),
+                kind: CollectionKind::Associative { by_text: None },
+                element,
+                not_null: false,
+            });
+            vars.push(Variable {
+                name: format!(":{name}"),
+                data_type: Type::Collection(c),
+                value: Value::Collection(Collection::ByInteger(map)),
+                constant: false,
+                not_null: false,
+                at: Pos::default(),
+            });
+            continue;
+        }
+        let BlockBind::One(b) = b else { unreachable!("a table is handled above") };
         let (data_type, value) = if b.kind == BindKind::Number {
             let value = match &b.value {
                 None => Value::Null,
@@ -3079,7 +3271,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
         vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false, at: Pos::default() });
     }
     let bind_names = names.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
-    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), resolved: HashMap::new(), rowcount: None, next_type: 0 };
+    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), resolved: HashMap::new(), rowcount: None, next_type, reserved };
     let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None };
     c.block(&block, None);
     if let Some(why) = c.refused {
@@ -3114,7 +3306,32 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
         // The compilation lets none of these out of their loops and sequences.
         Err(Stop::Exit { .. } | Stop::Goto(_)) => return Err(Failed::Refused("an EXIT, CONTINUE or GOTO which no loop or label takes".into())),
     }
+    // What a host table is given back: the elements 1 to n of its PL/SQL table, as many as the
+    // host table has. An index outside of them is ORA-06513 (measured), and none is given back
+    // then.
     for (b, v) in binds.iter_mut().zip(&m.binds) {
+        let BlockBind::Table { elements, .. } = b else { continue };
+        let Value::Collection(Collection::ByInteger(map)) = &v.value else {
+            return Err(Failed::Refused(format!("not supported yet in PL/SQL: a host table which the block gives back as other than a PL/SQL table, as {}", v.name)));
+        };
+        let n = elements.len() as i32;
+        if map.keys().any(|k| *k < 1 || *k > n) {
+            return Err(Failed::Database { code: 6513, message: "ORA-06513: PL/SQL: index for PL/SQL table out-of-range for host language array".into() });
+        }
+        let mut given = Vec::with_capacity(n as usize);
+        for i in 1..=n {
+            given.push(match map.get(&i).unwrap_or(&Value::Null) {
+                Value::Null => None,
+                Value::Number(x) => Some(x.client_text()),
+                Value::Integer(i, _) => Some(i.to_string()),
+                Value::Char(t) | Value::Text(t) => Some(t.clone()),
+                _ => return Err(Failed::Refused(format!("not supported yet in PL/SQL: a value of this type in the host table {}", v.name))),
+            });
+        }
+        *elements = given;
+    }
+    for (b, v) in binds.iter_mut().zip(&m.binds) {
+        let BlockBind::One(b) = b else { continue };
         b.value = match &v.value {
             Value::Null => None,
             Value::Number(n) => Some(n.client_text()),

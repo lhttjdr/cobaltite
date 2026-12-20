@@ -1224,6 +1224,67 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     assert!(result.as_ref().is_err_and(|e| e.contains("the name K of PL/SQL in a statement of SQL")), "{result:?}");
 }
 
+/// Pro*COBOL: a host table passed to a block of PL/SQL is a PL/SQL table of `INDEX BY
+/// BINARY_INTEGER`, whose elements `:T(i)` the block reads and writes (Pro*COBOL Programmer's
+/// Guide 10.2, 6-10 to 6-13). The interpreter of PL/SQL does the same, without a database with
+/// the answers of its statements (`tests/oracle/hosttab` has it with Oracle Database Free).
+#[test]
+fn host_tables_in_blocks_by_the_interpreter() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(&format!("{toml}{INTERPRETER}"), &source(procedure), true);
+        (out, result)
+    };
+    // CHARF (PIC X) is CHAR(2000) of the database, and a value which OCI bound keeps the length
+    // it has: LENGTH(:1(3)) of "c" is 1.
+    let block = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2) MOVE 'c' TO NAMES(3).
+        SQL{EXECUTE BEGIN :NAMES(2) := :NAMES(1); :N := LENGTH(:NAMES(3)); END;}.
+        DISPLAY NAMES(1) NAMES(2) NAMES(3) N.";
+    assert_eq!(run("", block), ("a  a  c  +0001\n".to_string(), Ok(0)));
+    // A number table is a table of NUMBER.
+    let numbers = "MOVE 1 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 3 TO NUMS(3).
+        SQL{EXECUTE BEGIN :NUMS(2) := :NUMS(1) + 5; :N := :NUMS(2) * 2; END;}.
+        DISPLAY NUMS(1) NUMS(2) NUMS(3) N.";
+    assert_eq!(run("", numbers), ("+0001+0006+0003+0012\n".to_string(), Ok(0)));
+    // Reading an element which the host table does not have is NO_DATA_FOUND; writing one is
+    // ORA-06513 when the block gives the host table back, and none is given back then.
+    let read = "SQL{EXECUTE BEGIN :NAMES(1) := :NAMES(1); :N := LENGTH(:NAMES(4)); END;}.
+        DISPLAY SQLCODE. DISPLAY SQLERRMC(1:SQLERRML).";
+    let (out, result) = run("", read);
+    assert_eq!((out.as_str(), result), ("-0000001403\nORA-01403: no data found\nORA-06512: at line 1\nHelp: https://docs.oracl\n", Ok(0)));
+    let write = "MOVE 9 TO N. MOVE 'a' TO NAMES(1).
+        SQL{EXECUTE BEGIN :NAMES(4) := :NAMES(1); :N := 7; END;}.
+        DISPLAY SQLCODE N. DISPLAY SQLERRMC(1:SQLERRML).";
+    let (out, result) = run("", write);
+    assert_eq!(
+        (out.as_str(), result),
+        ("-0000006513+0009\nORA-06513: PL/SQL: index for PL/SQL table out-of-range for host langua\n", Ok(0))
+    );
+    // An element in a statement of SQL of the block: as a value, and as the target of INTO.
+    let select = "MOVE 'b' TO NAMES(2).
+        SQL{EXECUTE BEGIN SELECT LENGTH(:NAMES(2)) INTO :N FROM DUAL; END;}. DISPLAY N.";
+    let toml = answer("SELECT LENGTH(:NAMES(2)) INTO :N FROM DUAL", "with = { 'NAMES(2)' = 'b' }\nrows = [[1]]");
+    assert_eq!(run(&toml, select), ("+0001\n".to_string(), Ok(0)));
+    let into = "MOVE 3 TO NUMS(1).
+        SQL{EXECUTE BEGIN SELECT 42 INTO :NUMS(1) FROM DUAL; :N := :NUMS(1) + 1; END;}.
+        DISPLAY NUMS(1) N.";
+    let toml = answer("SELECT 42 INTO :NUMS(1) FROM DUAL", "rows = [[42]]");
+    assert_eq!(run(&toml, into), ("+0042+0043\n".to_string(), Ok(0)));
+    let insert = "MOVE 1 TO NUMS(1) MOVE 'b' TO NAMES(2).
+        SQL{EXECUTE BEGIN INSERT INTO T (K, V) VALUES (:NUMS(1), :NAMES(2)); END;}. DISPLAY SQLCODE.";
+    let toml = answer("INSERT INTO T (K, V) VALUES (:NUMS(1), :NAMES(2))", "with = { 'NUMS(1)' = 1, 'NAMES(2)' = 'b' }\nsqlcode = 0\nrow-count = 1");
+    assert_eq!(run(&toml, insert), ("+0000000000\n".to_string(), Ok(0)));
+    // With PICX=VARCHAR2 a PIC X host table is a table of VARCHAR2(8000): it does not pad what
+    // is assigned to an element, and LENGTH(:NAMES(2)) is 2 (measured on Oracle Database Free
+    // 23.26.4: :1(2) := 'ZZ' gives back "ZZ").
+    let varchar = "MOVE 'a' TO NAMES(1) MOVE 'b' TO NAMES(2).
+        SQL{EXECUTE BEGIN :NAMES(2) := 'ZZ'; :N := LENGTH(:NAMES(2)); END;}.
+        DISPLAY NAMES(2) N.";
+    let options = OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() };
+    let (out, result, _) = outcome_with(INTERPRETER, &source(varchar), Some(options));
+    assert_eq!((out.as_str(), result), ("ZZ +0002\n", Ok(0)));
+}
+
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
 /// indicator the host variable is left and the indicator is -1 (G 6-2, 6-9); without one it is
 /// ORA-01405 with SQLSTATE 22002 whatever UNSAFE_NULL is (14-30), and as the manual does not tell

@@ -221,6 +221,10 @@ fn ojdbc() -> PathBuf {
 const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // Its answers leave its blocks to the interpreter of PL/SQL, plsql = "interpreter", which is not in the Java runtime (#40).
     ("plsql", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
+    // The same, and a block which uses a host table more than once, which the JDBC driver cannot
+    // bind (ORA-17041), where OCI binds it to one PL/SQL table.
+    ("hosttab", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
+    ("hosttab", "with the database", "a block of PL/SQL with a host table or a cursor variable more than once"),
     // TIMESTAMP and INTERVAL columns into characters: the JDBC driver writes them itself, not with the NLS
     // formats of the session as Oracle does for Pro*COBOL (Programmer's Guide 23, 4.12).
     ("datetime", "with the database", "not supported in Java: the column 2 of the type TIMESTAMP into characters"),

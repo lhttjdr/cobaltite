@@ -4,9 +4,10 @@
 //! the manual does not tell, is refused, never guessed.
 //!
 //! A block comes as Pro*COBOL gives it to the database: its host variables are bind variables
-//! `:1`, `:2` and so on, in the order of their first place, with their values in [`Bind`]s, which
-//! the block changes to what it gives back. Its statements of SQL go to a [`Sql`]: the database of
-//! the program, or the answers of the description of the input which stand for it.
+//! `:1`, `:2` and so on, in the order of their first place, with their values in [`Bind`]s (or,
+//! for host tables, in [`BlockBind::Table`]s), which the block changes to what it gives back. Its
+//! statements of SQL go to a [`Sql`]: the database of the program, or the answers of the
+//! description of the input which stand for it.
 //!
 //! The text is read when the block is executed, as a block of dynamic SQL is only known then:
 //! [`lexer`] and [`parser`] make an [`ast`], which [`run`] executes. The grammar of the
@@ -24,7 +25,7 @@ mod run;
 pub mod value;
 
 pub use number::Number;
-pub use run::{run, Options, Session};
+pub use run::{run, run_block, BlockBind, Options, Session, TableKind};
 // Shared with the grammars and the database, which do not depend on the interpreter.
 pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed};
 

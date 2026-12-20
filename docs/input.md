@@ -1513,6 +1513,35 @@ statement without an answer is refused.
 - Refused still: BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION,
   and columns or variables of other types than numbers and texts (a DATE into a text is done).
 
+Host tables in a block (Pro\*COBOL Programmer's Guide 10.2, 6-10 to 6-13) are PL/SQL tables of
+`INDEX BY BINARY_INTEGER`: the elements 1 to n of a host table are those of its PL/SQL table, and
+the block gives back as many elements as the PL/SQL table has after it.
+
+- The block reads and writes `:T(i)` as an element, also in a statement of SQL of the block (as a
+  value, or as the target of `SELECT ... INTO`); `:T` alone is the whole table (Pro\*COBOL binds
+  it to the table of a subprogram). The interpreter takes `:T(i)` in a block and in the statements
+  of the grammar of a block (SQL.kg: `plsqlHostParameter`, and the INTO targets of `comparand` and
+  of SELECT).
+- The elements are those which the database binds (Pro\*COBOL Programmer's Guide 10.2, 6-11, Table
+  6-1): NUMBER for a numeric host table, CHAR(2000) for a PIC X one (CHARF) and VARCHAR2(8000) for
+  PICX=VARCHAR2 or EXEC SQL VAR VARCHAR2.
+  - A CHAR element keeps the length of the value which OCI gave it, and of a copy from another
+    element of the same table; an assignment of any other value pads it to 2000 characters
+    (measured: LENGTH(:T(3)) of "C" is 1; :T(2) := 'ZZ' gives 2000 characters).
+  - Reading an element outside 1 to n is NO_DATA_FOUND. Writing one is ORA-06513 when the block
+    gives the tables back, and no bind variable is given back then (measured).
+  - The database path (OCI) also gives ORA-01405 when an element after the first is padded to 2000
+    characters and the first is not, which no page tells; the interpreter keeps the semantics of
+    PL/SQL there ([evidence.md](evidence.md#plsql-host-tables), open in todo.md item 40).
+- Statements outside the blocks which have host tables (SELECT INTO, FETCH, INSERT, UPDATE, DELETE,
+  MERGE) go where they went before: to the database with `connect`, to the answers of the
+  description of the input without it. With `connect` the interpreter executes the blocks, and
+  those statements the database.
+- Tests: `host_tables_in_blocks_by_the_interpreter` (crates/cobaltite-interp/tests/sql),
+  `host_tables_in_blocks` (crates/cobaltite-parser/tests/plsql.rs, the grammar), and
+  apps/cobaltite-cli/tests/oracle/hosttab, with the answers, the database, and the interpreter
+  beside the database.
+
 The cases of the interpreter, which Oracle Database runs as well, are in
 `crates/cobaltite-plsql/tests/cases/*.toml`; a second implementation can run them too. Each `[[case]]` has:
 

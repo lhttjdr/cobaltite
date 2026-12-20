@@ -495,6 +495,16 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - `SQL%BOGUS`：在属性处 PLS-00207，Statement ignored。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
 
+<a id="plsql-host-tables"></a>
+## PL/SQL：Oracle Database Free 23.26 上块中的宿主表
+
+解释器遵循 Pro\*COBOL Programmer's Guide 10.2 的 "Host Tables and PL/SQL"（6-10 至 6-13）：传给块的宿主表是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表，宿主表的第 1 到第 n 个元素就是它的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。手册没写的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-21），用动态 SQL Method 2、`ARRAYLEN ... EXECUTE` 和数据库路径的数组绑定（crates/cobaltite-description/src/sql/oracle.rs）；apps/cobaltite-cli/tests/oracle/hosttab 分别用解释器和数据库运行。
+
+- **元素的类型**与绑定的类型相同：数值宿主表为 NUMBER，PIC X（CHARF）宿主表为 CHAR(2000)（Pro\*COBOL Programmer's Guide 10.2，6-11，Table 6-1），PICX=VARCHAR2 为 VARCHAR2(8000)。CHAR 元素保留 OCI 给它的长度（值为 "C" 时 `LENGTH(:1(3))` 为 1），以及从同一表的另一元素复制来的长度；其他赋值把它补空格到 2000 个字符。
+- **1 到 n 以外的下标：** 读取为 ORA-01403 no data found，带第 1 行的 ORA-06512；写入为 ORA-06513 "PL/SQL: index for PL/SQL table out-of-range for host language array"，在块结束后引发（块的异常处理段接不住），此时不返回任何绑定变量。
+- **块内 SQL 语句**把 `:1(i)` 当值（`SELECT LENGTH(:1(2)) INTO :2 FROM DUAL`），`SELECT 42 INTO :1(1) FROM DUAL` 则把它当目标。
+- **OCI 的行为，手册未写：** 第一个元素之后的 CHAR 元素被补到 2000 个字符而第一个没有时，块结束时是 ORA-01405 "The fetched column returned a NULL value"；`SELECT ... INTO` 第一个之后的元素、以及 VARCHAR2 表也如此。解释器在这里保持 PL/SQL 的语义；这一差异列在 todo.md 第 40 项。
+
 ## PL/SQL：Oracle Database Free 23.26 上的 DBMS_OUTPUT
 
 解释器遵循 PL/SQL Packages and Types Reference 23（"PTR"）的 DBMS_OUTPUT 一章。该章没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/dbms_output.toml；跨块保持的状态见 tests/sessions.rs。

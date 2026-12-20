@@ -596,7 +596,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) => Bound::One(binds[*i].clone()),
                     None => Bound::One(Bind { value: None, kind: BindKind::of_number(returns_number) }),
                 }).collect();
-                match db.execute_block(&t, &mut given) {
+                let mut answers = Answers { description: self.description, given: &mut *self.given, names: names.clone() };
+                match db.execute_block_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
                         let sets = table_sets(&places, &given, &hosts)?;
@@ -702,7 +703,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         Some(_) => Bound::Table { kind: kinds[i], elements: columns[i].iter().map(|b| b.value.clone()).collect() },
                         None => Bound::One(binds[i].clone()),
                     }).collect();
-                    return match db.execute_block(&t, &mut given) {
+                    let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
+                    let mut answers = Answers { description: self.description, given: &mut *self.given, names };
+                    return match db.execute_block_answered(&t, &mut given, &mut answers) {
                         Err(e) => finish(Err(e), &text),
                         Ok(_) => Ok(Answer::of_database(None, table_sets(&places, &given, &hosts)?, Ending::default())),
                     };

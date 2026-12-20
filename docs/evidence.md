@@ -499,6 +499,33 @@ The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Descripti
   - `SQL%BOGUS`: PLS-00207 at the attribute, Statement ignored.
 - **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
 
+<a id="plsql-host-tables"></a>
+## PL/SQL: host tables in a block on Oracle Database Free 23.26
+
+The interpreter follows "Host Tables and PL/SQL" of the Pro\*COBOL Programmer's Guide 10.2 (6-10 to
+6-13): a host table passed to a block is a PL/SQL table of `INDEX BY BINARY_INTEGER`, whose elements
+1 to n are those of the host table, and the block gives back as many elements as the PL/SQL table
+has after it. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-21)
+with dynamic SQL Method 2, `ARRAYLEN ... EXECUTE`, and the array binds of the database path
+(crates/cobaltite-description/src/sql/oracle.rs); apps/cobaltite-cli/tests/oracle/hosttab runs with
+the interpreter and with the database.
+
+- **The types of the elements** are those of the binds: NUMBER for a numeric host table, CHAR(2000)
+  for a PIC X (CHARF) one (Pro\*COBOL Programmer's Guide 10.2, 6-11, Table 6-1), VARCHAR2(8000) for
+  PICX=VARCHAR2. A CHAR element keeps the length of the value which OCI gave it (`LENGTH(:1(3))` of
+  "C" is 1) and of a copy from another element of the same table; an assignment of any other value
+  pads it to 2000 characters.
+- **An index outside 1 to n:** reading it is ORA-01403 no data found, with ORA-06512 at line 1;
+  writing it is ORA-06513 "PL/SQL: index for PL/SQL table out-of-range for host language array",
+  raised after the block ended (a handler of the block does not take it), and no bind variable is
+  given back then.
+- **Statements of SQL in the block** take `:1(i)` as a value (`SELECT LENGTH(:1(2)) INTO :2 FROM
+  DUAL`), and `SELECT 42 INTO :1(1) FROM DUAL` takes it as a target.
+- **OCI, not the manual:** a CHAR element after the first padded to 2000 characters while the first
+  is not gives ORA-01405 "The fetched column returned a NULL value" at the end of the block, also
+  for `SELECT ... INTO` an element after the first, and for a VARCHAR2 table. The interpreter keeps
+  the semantics of PL/SQL there; the difference is open in todo.md item 40.
+
 ## PL/SQL: DBMS_OUTPUT on Oracle Database Free 23.26
 
 The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types Reference 23 ("PTR"). Where the chapter is silent, or says otherwise, it does what Oracle AI Database 26ai Free 23.26.4 did when measured on 2026-12-20. The cases are in crates/cobaltite-plsql/tests/cases/dbms_output.toml; what holds from block to block is in tests/sessions.rs.
