@@ -151,8 +151,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     tests/oracle/curvar, rowid and rowidget), and `EXEC SQL VAR` for sending ROWID, DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
     VARRAW, NUMBER and VARNUM are sent now: tests/oracle/varsend). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
-    (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
-    which nothing sets now; a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,
+    (input.md). Open: a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,
     executed once for each element (G 6-13); host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
