@@ -71,6 +71,10 @@ JaCoCo 只统计字节码的分支，所以 C2 和 MC/DC 比它更进一步。�
 ## Java
 
 `cobaltite java --classes -o <folder>` 用 javac 编译翻译出的 Java，并给每个类加上 JSR-45 的 SMAP（`SourceDebugExtension`），把它的行映射到 COBOL 的行。JaCoCo 自己统计 Java 的行；有了 SMAP，它的报告就写出 COBOL 的文件和行。`cobaltite test --java` 也给测试套件的类加上 SMAP。测试：apps/cobaltite-cli/tests/coverage.rs 的 `java_classes_carry_the_cobol_lines`。
+
+## 程序运行中导出
+
+在 `cobaltite run` 中，运行时间长的程序可在运行时导出计数，与 JaCoCo 的 agent 的 `output=tcpserver` 相同：`COBALTITE_COVERAGE=destfile=...,output=tcpserver[,address=host:port]` 使它监听，不给地址时为 `127.0.0.1:6300`。`cobaltite coverage dump [--reset] [--address host:port] [-o <file>]` 经该套接字取得计数，写到 `cobaltite-coverage-dump.json` 或 `-o` 给出的文件；带 `--reset` 时程序从 0 重新计数，使测试的每一步可以单独度量。运行结束时写的文件包含最后一次清零之后的计数。测试：apps/cobaltite-cli/tests/coverage.rs 的 `dump_and_reset_while_running`。
 ## 文件
 
 JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/graph-export.md，“Ids”和“Positions”）：
