@@ -255,7 +255,7 @@ fn long_lines_are_broken_between_tokens() {
     let expected = [
         program(&[]),
         at(900, 12, &format!("DISPLAY \"{}\"", "A".repeat(39)), "FMT"),
-        format!("{}\"{}\".\r\n", " ".repeat(11), "B".repeat(12)),
+        format!("{}\"{}\".\r\n", " ".repeat(14), "B".repeat(12)),
         at(1000, 12, "STOP RUN.", "FMT"),
     ]
     .concat();
@@ -288,7 +288,7 @@ fn renumber() {
     let input = program(&[(8, &line), (12, "STOP RUN.")]);
     let stop = at(1000, 12, "STOP RUN.", "FMT");
     let input = input.replacen(&stop, &format!("           MOVE A TO B.\r\n{stop}"), 1);
-    let style = Style { renumber: Some(10) };
+    let style = Style { renumber: Some(10), ..Style::default() };
     let got = format_text_with(&parser, None, &input, &style).unwrap();
     let lines: Vec<&str> = got.lines().collect();
     let mut expected = 10;
@@ -304,7 +304,7 @@ fn renumber() {
     let kept = format_text(&parser, None, &input).unwrap();
     assert!(kept.contains("000900") && kept.contains("001000"), "{kept}");
     // A step which passes 999999 is refused.
-    let refusal = format_text_with(&parser, None, &input, &Style { renumber: Some(999_999) }).unwrap_err();
+    let refusal = format_text_with(&parser, None, &input, &Style { renumber: Some(999_999), ..Style::default() }).unwrap_err();
     assert!(matches!(refusal, Refusal::Renumber(_)), "{refusal}");
 }
 
@@ -321,7 +321,7 @@ fn double_byte_characters_take_two_columns() {
     let expected = [
         program(&[]),
         at(900, 12, &format!("DISPLAY \"{wide}\""), "FMT"),
-        format!("{}\"x\".\r\n", " ".repeat(11)),
+        format!("{}\"x\".\r\n", " ".repeat(14)),
         at(1000, 12, "STOP RUN.", "FMT"),
     ]
     .concat();
@@ -334,6 +334,93 @@ fn double_byte_characters_take_two_columns() {
     let out = format_bytes(&parser, None, &bytes, Some("Shift_JIS"), true).unwrap();
     let want = cobaltite_core::util::encode_with(&expected, Some("Shift_JIS")).unwrap();
     assert_eq!(out, want);
+}
+
+/// A line which takes no sequence number or identification area from its source line: one of
+/// the parts of a line split into several.
+fn plain(col: usize, text: &str) -> String {
+    format!("{}{}\r\n", " ".repeat(col - 1), text)
+}
+
+/// Each statement on a line of its own, nested statements indented by --indent, and ELSE,
+/// WHEN and the scope terminators aligned with their statement.
+#[test]
+fn statements_one_per_line_with_indent() {
+    let parser = fixed();
+    let input = program(&[
+        (8, "PAR1. MOVE A TO B. DISPLAY \"X\"."),
+        (8, "IF A = \"1\" THEN MOVE A TO B DISPLAY \"Y\" ELSE DISPLAY \"Z\" END-IF."),
+        (8, "EVALUATE B WHEN \"A\" DISPLAY \"A\""),
+        (8, "WHEN OTHER DISPLAY \"O\" END-EVALUATE."),
+        (12, "STOP RUN."),
+    ]);
+    let expected = [
+        program(&[]),
+        at(900, 8, "PAR1.", "FMT"),
+        plain(12, "MOVE A TO B."),
+        plain(12, "DISPLAY \"X\"."),
+        at(1000, 12, "IF A = \"1\" THEN", "FMT"),
+        plain(15, "MOVE A TO B"),
+        plain(15, "DISPLAY \"Y\""),
+        plain(12, "ELSE"),
+        plain(15, "DISPLAY \"Z\""),
+        plain(12, "END-IF."),
+        at(1100, 12, "EVALUATE B", "FMT"),
+        plain(15, "WHEN \"A\""),
+        plain(18, "DISPLAY \"A\""),
+        at(1200, 15, "WHEN OTHER", "FMT"),
+        plain(18, "DISPLAY \"O\""),
+        plain(12, "END-EVALUATE."),
+        at(1300, 12, "STOP RUN.", "FMT"),
+    ]
+    .concat();
+    let got = format_text(&parser, None, &input).unwrap();
+    assert_eq!(got, expected);
+    assert_eq!(format_text(&parser, None, &got).as_deref(), Ok(got.as_str()));
+}
+
+/// A statement spread over several source lines is joined when it fits, and keeps the sequence
+/// number and identification area of the line where it begins.
+#[test]
+fn statements_on_several_lines_are_joined() {
+    let parser = fixed();
+    let input = program(&[(12, "MOVE A"), (12, "TO B."), (12, "STOP RUN.")]);
+    let expected = [program(&[]), at(900, 12, "MOVE A TO B.", "FMT"), at(1100, 12, "STOP RUN.", "FMT")].concat();
+    let got = format_text(&parser, None, &input).unwrap();
+    assert_eq!(got, expected);
+}
+
+/// Comments at the end of a line stay with the line they follow.
+#[test]
+fn comments_stay_with_their_line() {
+    let parser = fixed();
+    let input = program(&[(12, "MOVE A TO B. *> note"), (12, "IF A = \"1\" THEN *> why"), (12, "DISPLAY \"Y\" END-IF.")]);
+    let expected = [
+        program(&[]),
+        at(900, 12, "MOVE A TO B. *> note", "FMT"),
+        at(1000, 12, "IF A = \"1\" THEN *> why", "FMT"),
+        at(1100, 15, "DISPLAY \"Y\"", "FMT"),
+        plain(12, "END-IF."),
+    ]
+    .concat();
+    let got = format_text(&parser, None, &input).unwrap();
+    assert_eq!(got, expected);
+}
+
+/// --indent sets the columns of one level of nesting; without --one-statement-per-line the
+/// statements stay on the source lines.
+#[test]
+fn indent_and_one_statement_per_line() {
+    let parser = fixed();
+    let input = program(&[(8, "IF A = \"1\" THEN DISPLAY \"Y\" END-IF.")]);
+    let style = Style { indent: 2, ..Style::default() };
+    let got = format_text_with(&parser, None, &input, &style).unwrap();
+    let expected = [program(&[]), at(900, 12, "IF A = \"1\" THEN", "FMT"), plain(14, "DISPLAY \"Y\""), plain(12, "END-IF.")].concat();
+    assert_eq!(got, expected);
+    let style = Style { one_statement_per_line: false, ..Style::default() };
+    let got = format_text_with(&parser, None, &input, &style).unwrap();
+    let expected = [program(&[]), at(900, 12, "IF A = \"1\" THEN DISPLAY \"Y\" END-IF.", "FMT")].concat();
+    assert_eq!(got, expected);
 }
 
 /// VARIABLE format has no right margin: a line is not broken, however long.
@@ -458,8 +545,10 @@ fn the_command() {
     let renumbered = std::fs::read_to_string(&good).unwrap();
     assert!(renumbered.starts_with("000010 IDENTIFICATION DIVISION."), "{renumbered}");
     assert!(renumbered.contains("\r\n000090     MOVE A TO B."), "{renumbered}");
-    // A step which is not a valid number is an error of the command line.
+    // A step or an indent which is not a valid number is an error of the command line.
     let out = run(&["format", "--renumber=0", good.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(2));
+    let out = run(&["format", "--indent", "99", good.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));
     let out = run(&["format", "--preprocess", good.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));
