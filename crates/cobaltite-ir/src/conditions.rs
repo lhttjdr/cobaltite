@@ -29,7 +29,7 @@ enum Item {
     /// With whether it is a DBCS literal of Micro Focus.
     Subject(Value, bool),
     Relation(Relation),
-    Object(Value, bool),
+    Object(Value, bool, Rc<Tree>),
 }
 
 /// What an EVALUATE is about.
@@ -53,6 +53,15 @@ pub(crate) struct ConditionValue {
 impl Lowerer<'_> {
     pub fn condition(&self, node: &Rc<Tree>) -> Result<Condition> {
         self.condition_about(node, None)
+    }
+
+    /// With coverage, a simple condition as one which tells what it gave (C2, MC/DC), at its node;
+    /// the decision which it is in numbers it, see `Lowerer::counted`.
+    pub fn observed(&self, c: Condition, node: &Tree) -> Condition {
+        match self.coverage {
+            true => Condition::Observed { decision: usize::MAX, index: usize::MAX, position: self.source_place(node), inner: Box::new(c) },
+            false => c,
+        }
     }
 
     fn condition_about(&self, node: &Rc<Tree>, subject: Option<Value>) -> Result<Condition> {
@@ -95,32 +104,32 @@ impl Lowerer<'_> {
             "operand" => {
                 let inner = only(node)?;
                 if let Some(c) = self.switch_condition(&inner)? {
-                    out.push(Item::Condition(c));
+                    out.push(Item::Condition(self.observed(c, &inner)));
                     return Ok(());
                 }
                 // It looks like an abbreviation, but the name is a condition.
                 match self.condition_name(&inner) {
-                    Some(i) => out.push(Item::Condition(self.named_condition(&inner, i)?)),
+                    Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&inner, i)?, &inner))),
                     None => {
                         let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
-                        out.push(Item::Object(value, is_dbcs));
+                        out.push(Item::Object(value, is_dbcs, inner.clone()));
                     }
                 }
             }
             "signCondition" => {
                 let Some(e) = node.child_named("arithmeticExpression") else { return unsupported(node) };
-                out.push(Item::Condition(self.sign(Value::Expression(self.raw(&e)?), node)?));
+                out.push(Item::Condition(self.observed(self.sign(Value::Expression(self.raw(&e)?), node)?, node)));
             }
-            "classCondition" => out.push(Item::Condition(self.class(node)?)),
-            "likeCondition" => out.push(Item::Condition(self.like(node)?)),
+            "classCondition" => out.push(Item::Condition(self.observed(self.class(node)?, node))),
+            "likeCondition" => out.push(Item::Condition(self.observed(self.like(node)?, node))),
             "conditionNameCondition" => {
                 let name = only(node)?;
                 if let Some(c) = self.switch_condition(&name)? {
-                    out.push(Item::Condition(c));
+                    out.push(Item::Condition(self.observed(c, &name)));
                     return Ok(());
                 }
                 match self.condition_name(&name) {
-                    Some(i) => out.push(Item::Condition(self.named_condition(&name, i)?)),
+                    Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&name, i)?, &name))),
                     None => return error(node, format!("{} is not a condition", text_of(node))),
                 }
             }
@@ -227,7 +236,10 @@ impl Lowerer<'_> {
         let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_), _));
         let item = Value::Operand(Operand::Item(place));
         let mut out: Option<Condition> = None;
-        for v in self.condition_values(condition)? {
+        let values = self.condition_values(condition)?;
+        // Coverage counts each value too, if there are several or a range.
+        let several = values.len() > 1 || values.iter().any(|v| v.high.is_some());
+        for v in values {
             // [MF] Those of an item of class DBCS are DBCS literals, and only theirs are (HRLHLHDBCS0X);
             // SPACE is then one (HRLHLHDBCS01U777).
             let is_space = matches!(v.low, Operand::Figurative(Figurative::Space)) && v.high.is_none();
@@ -242,6 +254,7 @@ impl Lowerer<'_> {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
             };
+            let test = if several { self.observed(test, &v.node) } else { test };
             out = Some(match out {
                 None => test,
                 Some(before) => or(before, test),
@@ -424,8 +437,8 @@ impl Reader<'_, '_> {
                     _ => unsupported(self.node),
                 }
             }
-            Some(Item::Object(object, b_dbcs)) => match (&self.subject, self.relation) {
-                (Some((s, a_dbcs)), Some(r)) => compared_with_literals(self.lowerer, (s.clone(), *a_dbcs), r, (object, b_dbcs), self.node),
+            Some(Item::Object(object, b_dbcs, at)) => match (&self.subject, self.relation) {
+                (Some((s, a_dbcs)), Some(r)) => Ok(self.lowerer.observed(compared_with_literals(self.lowerer, (s.clone(), *a_dbcs), r, (object, b_dbcs), self.node)?, &at)),
                 _ => unsupported(self.node),
             },
             _ => unsupported(self.node),
