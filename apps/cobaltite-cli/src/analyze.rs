@@ -3,13 +3,14 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::File;
-use std::io::{self, BufRead, BufReader, BufWriter, Write};
+use std::io::{self, BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use cobaltite_api::{IndexJob, ReadInputs};
 use cobaltite_backend::CobaltiteBackend;
 use cobaltite_project::Workspace;
+use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use flate2::Compression;
 use serde_json::{json, Map, Value};
@@ -127,7 +128,7 @@ fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Option<
 /// How the unit files are written.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Units {
-    /// `.cgu`: the binary unit file of [`crate::unit_file`].
+    /// `.cgu.gz`: the binary unit file of [`crate::unit_file`], gzip at its fast level.
     Binary,
     /// `.jsonl`, for reading by eye (`--units-plain`).
     Plain,
@@ -136,7 +137,7 @@ enum Units {
 impl Units {
     fn ext(self) -> &'static str {
         match self {
-            Units::Binary => ".cgu",
+            Units::Binary => ".cgu.gz",
             Units::Plain => ".jsonl",
         }
     }
@@ -144,7 +145,14 @@ impl Units {
         format!("units/{unit}{}", self.ext())
     }
     fn of(path: &Path) -> Units {
-        if path.extension().is_some_and(|e| e == "cgu") { Units::Binary } else { Units::Plain }
+        if path.to_string_lossy().ends_with(".cgu.gz") { Units::Binary } else { Units::Plain }
+    }
+    /// What the manifest says of the unit files: their form and compression.
+    fn manifest(self) -> Value {
+        match self {
+            Units::Binary => json!({"form": "cgu", "compression": "gzip"}),
+            Units::Plain => json!({"form": "jsonl", "compression": "none"}),
+        }
     }
 }
 
@@ -194,12 +202,24 @@ fn writer(path: &Path, gz: bool) -> io::Result<Out> {
     Ok(if gz { Out::Gz(GzEncoder::new(file, Compression::fast())) } else { Out::Plain(file) })
 }
 
+/// The bytes of a binary unit file, without its gzip. The gzip trailer gives the size (modulo 2^32),
+/// so the bytes are read into one allocation.
+fn read_unit(path: &Path) -> io::Result<Vec<u8>> {
+    let raw = std::fs::read(path)?;
+    let size = raw.len().checked_sub(4).map_or(0, |at| u32::from_le_bytes([raw[at], raw[at + 1], raw[at + 2], raw[at + 3]]) as usize);
+    let mut data = Vec::with_capacity(size);
+    GzDecoder::new(&raw[..]).read_to_end(&mut data)?;
+    Ok(data)
+}
+
 /// Writes the lines of a unit, vertices first, as a file of the kind its name says.
 fn write_lines(path: &Path, lines: &[String]) -> io::Result<()> {
     match Units::of(path) {
         Units::Binary => {
             let nodes = lines.iter().take_while(|l| l.starts_with(NODE_TYPE)).count();
-            create(path)?.write_all(&crate::unit_file::encode(lines, nodes))
+            let mut w = GzEncoder::new(BufWriter::with_capacity(1 << 20, create(path)?), Compression::fast());
+            w.write_all(&crate::unit_file::encode(lines, nodes))?;
+            w.finish()?.flush()
         }
         Units::Plain => {
             let mut w = BufWriter::with_capacity(1 << 20, create(path)?);
@@ -215,7 +235,7 @@ fn write_lines(path: &Path, lines: &[String]) -> io::Result<()> {
 /// Calls `f` for each line of a file without the line end: a unit file of either kind, or JSON lines.
 fn for_lines(path: &Path, mut f: impl FnMut(&str)) -> io::Result<()> {
     if Units::of(path) == Units::Binary {
-        let data = std::fs::read(path)?;
+        let data = read_unit(path)?;
         let mut bad = None;
         crate::unit_file::decode(&data, |line, _| match std::str::from_utf8(line) {
             Ok(s) => f(s),
@@ -256,7 +276,7 @@ fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
 fn unit_part(path: &Path, nodes: bool) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
     if Units::of(path) == Units::Binary {
-        let data = std::fs::read(path)?;
+        let data = read_unit(path)?;
         crate::unit_file::decode(&data, |line, node| {
             if node == nodes {
                 out.extend_from_slice(line);
@@ -689,6 +709,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         "links": {"file": "links.jsonl"},
         "shared": {"file": "shared.jsonl"},
         "graph": {"file": graph_file},
+        "unit_files": units.manifest(),
         "analyzed": states.iter().map(|s| s.unit.clone()).collect::<Vec<_>>(),
     });
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
@@ -1102,6 +1123,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     // manifest.json: the base with the upper layer applied.
     let mut manifest = base.clone();
     manifest["layer"] = json!("upper");
+    manifest["unit_files"] = units.manifest();
     manifest["base"] = json!(index_cache::hex(&Sha256::digest(&base_bytes)));
     let mut m_units = base_units.clone();
     for u in &removed {
