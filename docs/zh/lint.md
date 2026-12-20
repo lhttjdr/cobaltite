@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 6 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 7 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -89,10 +89,15 @@
 | `lint.sql.unchecked` | warning | 嵌入 SQL 没有生效的 `WHENEVER SQLERROR`（转到段落、执行段落或停止），之后的控制流在下一个 SQL 语句之前也没有检查 `SQLCODE` 或 `SQLSTATE` | 风格：错误没有被处理；WHENEVER 见 Pro*COBOL Programmer's Guide 10.2, 8-15 |
 | `lint.flow.go-to-out-of-range` | warning | 从活动的 `PERFORM` 范围内 `GO TO` 到范围外 | 风格：此时由哪个 `PERFORM` 返回因编译器和设置而异（HRCDRHCDIR6T，PERFORM-TYPE；docs/compatibility.md） |
 | `lint.copy.replacing-clash` | warning | `COPY ... REPLACING` 后与程序中其他名字相同的名字 | 风格：两个名字相同 |
+| `lint.sql.host-length` | warning | 字符型宿主变量的字符数少于它从 `SELECT ... INTO` 或 `FETCH INTO` 得到的 VARCHAR2 或 CHAR 列的 `CHAR_LENGTH` | Pro*COBOL Programmer's Guide 10.2, 4-19（文本按宿主变量截断）；需要数据库 |
 
-仍是候选：
+目前没有候选。
 
-- `lint.sql.host-length`：宿主变量比其列短。需要带 `connect` 的 `[database]`。
+**`lint.sql.host-length` 的数据库：** 对 `SELECT ... INTO` 以及游标的 `FETCH INTO`，当选择列表全都是普通列引用时，按顺序把每个字符型宿主变量（`PIC X`、`A` 或字母数字编辑型：其 `PICTURE` 的字符位数）和选择列表的列比较。只检查 `VARCHAR2` 或 `CHAR` 列，且其 `CHAR_LENGTH` 大于宿主变量的字符数；`NUMBER` 列和数值型宿主变量暂不检查。长度来自 `ALL_TAB_COLUMNS`（`CHAR_LENGTH` 和 `DATA_LENGTH`，连接用户的模式中的表），所以这条规则需要数据库：
+
+- `cobaltite lint --sql oracle --input <desc.toml>`：描述文件中的 `[database]` 有 `connect`。没有 `--input`、没有 `connect`，或规则为 `off` 时，它什么也不做，也不连接数据库。`--project` 中设置为 `sql = "oracle"` 的文件暂不检查。
+- 凭据不写在文件里，而是环境变量 `COBALTITE_DATABASE_USER` 和 `COBALTITE_DATABASE_PASSWORD`。缺少其中任一个时，lint 给出明确消息并以退出码 2 停止；数据库连不上或拒绝凭据时以退出码 3 停止。
+- 需要 cargo feature `oracle`。和其余 Oracle 测试一样，没有 `COBALTITE_ORACLE` 时 Oracle 测试为 `ignored` 并说明（`tools/oracle-test.sh`）。
 
 ## 设置
 
@@ -185,4 +190,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 已完成：`cobaltite.toml` 的 `[lint]`（`[[override]]` 中也可以），以及 `check` 和 `lint` 的 `--project`，按项目对每个文件的设置读取。
 4. 已完成：第一批规则，各带测试。
 5. 已完成：`lint` 的 JSON 输出，用 `check --json` 的文档，`"command": "lint"`（docs/json.md）。
-6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`。
+6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`、`lint.sql.host-length`。

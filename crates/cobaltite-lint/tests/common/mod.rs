@@ -49,3 +49,25 @@ pub fn never_executed(comments: [&str; 3]) -> String {
     format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    STOP RUN.\n{before}\nP1. {inline}\n{inside}\n    DISPLAY 'X'.\n")
 }
 
+
+/// As [`lint_options`], with `schema` as the database: the findings, or the mistake of the database.
+pub fn lint_schema(source: &str, set: &[(&str, &str)], options: &[(&str, &str, Value)], schema: &mut dyn Schema) -> Result<Vec<(i32, &'static str, Severity)>, String> {
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let tree = results.tree.unwrap();
+    let model = analyze(&tree, Options::default());
+    let mut settings = Settings::default();
+    for (id, severity) in set {
+        settings.set(id, severity).unwrap();
+    }
+    for (id, key, value) in options {
+        settings.set_option(id, key, value.clone()).unwrap();
+    }
+    let mut suppressions = Suppressions::of(&tree, &model);
+    let mut found = remarks(&model, &settings, &mut suppressions);
+    found.extend(syntax(&tree, &settings, &mut suppressions));
+    found.extend(model_rules_with_schema(&model, &settings, &mut suppressions, Some(schema))?);
+    found.extend(suppressions.findings(&settings));
+    Ok(found.iter().map(|f| (f.place.as_ref().map_or(0, |p| p.line), f.rule, f.severity)).collect())
+}

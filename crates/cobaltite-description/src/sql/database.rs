@@ -115,6 +115,15 @@ pub enum LobOp {
     FileCloseAll,
 }
 
+/// What a host variable of INTO of RETURNING ... INTO gets (Pro*COBOL Programmer's Guide 10.2,
+/// 5-7): a NUMBER, a text, or the LOB of a locator, by the handle of the locator (13-5, 13-8).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Returning {
+    Number,
+    Text,
+    Lob(u64, LobKind),
+}
+
 /// What a [`LobOp`] gives.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LobDone {
@@ -178,9 +187,9 @@ pub trait Database {
     /// (7-6).
     fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>);
     /// INSERT, UPDATE or DELETE with RETURNING ... INTO, whose bind variables are `binds` and
-    /// then one for each host variable of INTO, `true` for a NUMBER: the rows which it changed,
-    /// and for each of them what it returned, NULL as `None`.
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
+    /// then one for each host variable of INTO ([`Returning`]): the rows which it changed, and
+    /// for each of them what it returned, NULL as `None`; a locator as an empty text for a LOB.
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
     /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
     /// [`Database::scroll`] fetches in any order; `locators` for the columns which are locators
     /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators.
@@ -310,18 +319,29 @@ fn text_or_null(v: Option<&str>) -> Json<'_> {
     v.map_or(Json::Null, Json::Text)
 }
 
-/// The name of a `BindKind` in the log: Text, Number, Date, Boolean, or the locator of a LOB
-/// as Blob, Clob, Nclob or Bfile.
+/// The name of a `BindKind` in the log: Text, Number, Date, Boolean, or the kind of a LOB.
 fn kind_name(kind: BindKind) -> &'static str {
     match kind {
         BindKind::Text => "Text",
         BindKind::Number => "Number",
         BindKind::Date => "Date",
         BindKind::Boolean => "Boolean",
-        BindKind::Locator(LobType::Blob) => "Blob",
-        BindKind::Locator(LobType::Clob) => "Clob",
-        BindKind::Locator(LobType::Nclob) => "Nclob",
-        BindKind::Locator(LobType::Bfile) => "Bfile",
+        BindKind::Locator(kind) => lob_kind_name(match kind {
+            LobType::Blob => LobKind::Blob,
+            LobType::Clob => LobKind::Clob,
+            LobType::Nclob => LobKind::Nclob,
+            LobType::Bfile => LobKind::Bfile,
+        }),
+    }
+}
+
+/// The name of the kind of a LOB in the log: Blob, Clob, Nclob or Bfile.
+fn lob_kind_name(kind: LobKind) -> &'static str {
+    match kind {
+        LobKind::Blob => "Blob",
+        LobKind::Clob => "Clob",
+        LobKind::Nclob => "Nclob",
+        LobKind::Bfile => "Bfile",
     }
 }
 
@@ -381,8 +401,16 @@ impl Database for Logged {
         self.inner.execute_many(text, rows)
     }
 
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
-        self.log(vec![Json::Text("returning"), Json::Text(text), binds_json(binds), Json::List(into.iter().map(|&b| Json::Bool(b)).collect())]);
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+        let kinds: Vec<Json> = into
+            .iter()
+            .map(|r| match r {
+                Returning::Number => Json::Bool(true),
+                Returning::Text => Json::Bool(false),
+                Returning::Lob(_, kind) => Json::Text(lob_kind_name(*kind)),
+            })
+            .collect();
+        self.log(vec![Json::Text("returning"), Json::Text(text), binds_json(binds), Json::List(kinds)]);
         self.inner.returning(text, binds, into)
     }
 

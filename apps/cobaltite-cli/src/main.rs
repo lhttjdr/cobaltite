@@ -15,6 +15,7 @@ mod probe;
 mod project;
 mod reading;
 mod run;
+mod schema;
 mod sql;
 mod terminal;
 mod unit_test;
@@ -178,14 +179,20 @@ Commands:
                                    project of --project (or of the current
                                    folder), control flow and data flow, as JSON
                                    lines for a graph database: one file for each
-                                   source in units, all in graph.ndjson, and
-                                   manifest.json. See docs/graph-export.md.
+                                   source in units, all in graph.ndjson,
+                                   schema.sql and manifest.json. With --base
+                                   <manifest> only what differs from that base.
+                                   See docs/graph-export.md.
+  analyze --base <manifest> -o <folder> [--whole-callers]
+                                   Write an upper layer: changes.json,
+                                   delete.jsonl, upsert.jsonl, manifest.json
+                                   and apply.sql.
   rules                            Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file
                                    it is from.
   help                             Show this text.
 
-Options for layout, flow, uses, check and lint:
+Options for layout, flow, uses, check, lint and analyze:
   -j, --jobs <n>                   Files looked at together, each on a thread
                                    of its own (default: one for each CPU). The
                                    output is the same with any number.
@@ -315,13 +322,16 @@ Options for compile and test --compiled:
                                    by default next to cobaltite.
   --emit-llvm                      Only write the LLVM IR, to <program>.ll.
 
-Options for run and sql:
+Options for run, sql and lint:
   --input <file.toml>              A description of what the program gets: ACCEPT,
                                    files, parameters, date and time, what SQL
                                    gives, and what programs do which are not
                                    there. What it does not tell is an error when
                                    it is needed. See docs/input.md. Repeatable
                                    for sql, which needs at least one.
+                                   For lint, where [database] connect is for
+                                   lint.sql.host-length, with COBALTITE_DATABASE_USER
+                                   and COBALTITE_DATABASE_PASSWORD in the environment.
   --switches <0s and 1s>           For run, compile and java: what UPSI-0 (or
                                    SWITCH-0) and those after it are at first,
                                    such as 101. Without it they are off.
@@ -436,9 +446,13 @@ struct Options {
     /// For export and find: where the index is kept between runs, and whether it is.
     index: Option<PathBuf>,
     no_cache: bool,
-    /// For layout, flow, uses and check: how many files are looked at together; `None` for one
-    /// for each CPU.
+    /// For layout, flow, uses, check, lint and analyze: how many files are looked at together;
+    /// `None` for one for each CPU.
     jobs: Option<usize>,
+    /// For analyze: the manifest of the base layer, to write an upper layer.
+    base: Option<PathBuf>,
+    /// For analyze with --base: write each unit with a changed link whole (--whole-callers).
+    whole_callers: bool,
     /// For compile: clang, the runtime, and whether only the LLVM IR is written.
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
@@ -501,6 +515,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         index: None,
         no_cache: false,
         jobs: None,
+        base: None,
+        whole_callers: false,
         clang: None,
         native_lib: None,
         emit_llvm: false,
@@ -678,6 +694,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
+            "--base" => o.base = Some(PathBuf::from(value(&mut i, a)?)),
+            "--whole-callers" => o.whole_callers = true,
             "--index" => o.index = Some(PathBuf::from(value(&mut i, a)?)),
             "--no-cache" => o.no_cache = true,
             "-j" | "--jobs" => {
@@ -1145,7 +1163,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
     let stopped = if jobs == 1 {
-        let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone()) {
+        let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint) {
             Ok(r) => r,
             Err(reading::Failed(e, code)) => {
                 eprintln!("{e}");
@@ -1257,12 +1275,12 @@ fn semantic_on_threads(o: &Options, grammars: &Arc<Grammars>, config: &ParserCon
     cobaltite_cli::scan::on_threads(
         jobs,
         files.len(),
-        || reading::Reading::shared(o, grammars.clone(), config.clone()).map_err(|reading::Failed(e, _)| e),
+        || reading::Reading::shared(o, grammars.clone(), config.clone(), show == Show::Lint).map_err(|reading::Failed(e, code)| (e, code)),
         |reading, i| semantic_of(o, paths, reading, &files[i], show),
         |_, found| {
             let found = match found {
                 Ok(found) => found,
-                Err(e) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(2)) },
+                Err((e, code)) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(code)) },
             };
             shown.show(found)
         },
@@ -1324,7 +1342,14 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             }
         }
         Show::Lint => {
-            let mut linted = lint::file(file, tree, &model, read.lint, paths);
+            let mut linted = match lint::file(file, tree, &model, read.lint, paths, reading.schema()) {
+                Ok(f) => f,
+                Err(e) => {
+                    found.errors.push_str(&format!("{e}\n"));
+                    found.stop = Some(ExitCode::from(3));
+                    return found;
+                }
+            };
             found.failed += std::mem::take(&mut linted.failing);
             found.failed += strict.len();
             found.diagnostics.extend(std::mem::take(&mut linted.diagnostics));

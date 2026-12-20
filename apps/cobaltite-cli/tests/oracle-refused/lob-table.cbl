@@ -1,8 +1,8 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORALOBRT.
-      * Pro*COBOL with a database, refused: RETURNING ... INTO a locator
-      * of a LOB (G 10.2, 13-5, 13-8), which is not done yet; SELECT
-      * INTO and FETCH get them (tests/oracle/lob).
+       PROGRAM-ID. ORALOBTB.
+      * Pro*COBOL with a database, refused: a host table of locators of
+      * LOBs (G 10.2, 13-5, 13-8), which is not done yet; SELECT INTO,
+      * FETCH and RETURNING get single locators (tests/oracle/lob).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -26,12 +26,14 @@
           05 SQLEXT PIC X(8).
        01 USR PIC X(10) VALUE "COBALTITE".
        01 PWD PIC X(10) VALUE "COBALTITE".
-       01 A-CLOB SQL-CLOB.
+       01 LOCS.
+          05 A-CLOBS SQL-CLOB OCCURS 2 TIMES.
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
-           EXEC SQL ALLOCATE :A-CLOB END-EXEC.
-           EXEC SQL CREATE TABLE CBL_LT (C CLOB) END-EXEC.
-           EXEC SQL INSERT INTO CBL_LT (C) VALUES (EMPTY_CLOB())
-             RETURNING C INTO :A-CLOB END-EXEC.
+           EXEC SQL ALLOCATE :A-CLOBS END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR
+             SELECT TO_CLOB('A') FROM DUAL END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO :A-CLOBS END-EXEC.
            DISPLAY SQLCODE.
            STOP RUN.
