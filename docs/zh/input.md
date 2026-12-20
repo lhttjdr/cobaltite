@@ -941,6 +941,13 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。它也用 Oracle 执行 PL/SQL 解释器的用例。单独运行 `tools/oracle-db.sh` 只启动数据库并保留它（容器 `cobaltite-oracle`）：用固定的镜像，即 Oracle Database Free 23.26.4，因为用例是用它实测的。合并测试也运行 `tools/oracle-test.sh`。
 
+数据库测试同时运行，而不是逐个运行。`tests/oracle` 的每个程序建立并删除自己的表（`CBL_...`），运行这些程序的测试最多用 16 个线程运行它们，共享同一个表的程序（`nothing` 和 `nothing-ansi`）依次运行。`with_the_database_and_with_the_answers` 和 `in_java_with_the_database` 运行相同的程序，都用用户 COBALTITE，因此互相等待：这个用户不能改，因为 `loop` 和 `tables` 在数据库的错误信息中打印其模式名（`COBALTITE.CBL_EMP_PK`）。
+
+在 EC2 构建机上实测，2026-12-21：
+
+- 改前，逐个程序运行，共 330 秒：`in_java_with_the_database` 162 秒，`with_the_database_and_with_the_answers` 131 秒，`refused_with_the_database` 21 秒，`samples_of_the_guide` 9 秒，`host_length_with_the_database` 2.5 秒，`cobaltite-description` 的用例 2 秒。
+- 现在，全部同时运行：`apps/cobaltite-cli/tests/oracle` 24–30 秒，`cobaltite-description` 的用例 1 秒。
+
 ### PL/SQL 解释器
 
 `plsql = "interpreter"` 时，由 Cobaltite 自己的解释器（crates/cobaltite-plsql）代替数据库执行 PL/SQL 块：
