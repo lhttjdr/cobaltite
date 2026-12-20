@@ -285,7 +285,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Null => None,
         ExprKind::Name(n) => m.find(n).map(|p| m.variable(p).data_type.family()),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
-        ExprKind::Call { name, arguments } if functions::is_function(name) => functions::family(m, name, arguments),
+        ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
         ExprKind::Datetime { .. } => Some(Family::Datetime),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
@@ -532,7 +532,12 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
             }
             ExprKind::Call { name, arguments } => {
-                if let Some(message) = functions::wrong(self.m, name, arguments) {
+                // A declared variable hides the function of its name, and is not one itself
+                // (measured: LENGTH NUMBER, then LENGTH('abc'), PLS-00222 at the name).
+                if self.m.find(name).is_some() {
+                    let shown = name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                    self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
+                } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
                 }
                 for a in arguments {
@@ -1402,7 +1407,7 @@ impl Machine<'_> {
             ExprKind::Call { name, arguments } if name.len() == 1 && ["TO_CHAR", "TO_NUMBER", "TO_DATE", "TO_TIMESTAMP"].contains(&name[0].text.as_str()) => {
                 self.conversion(&name[0].text, arguments, e.at)?
             }
-            ExprKind::Call { name, arguments } if functions::is_function(name) => match self.function(name, arguments, e.at) {
+            ExprKind::Call { name, arguments } if functions::is_function(self, name) => match self.function(name, arguments, e.at) {
                 Some(v) => v?,
                 None => return Err(not_yet("calls of functions")),
             },

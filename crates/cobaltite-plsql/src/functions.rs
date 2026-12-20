@@ -49,22 +49,24 @@ const FUNCTIONS: &[(&str, usize, Option<usize>)] = &[
 /// 40000) is "character string buffer too small").
 const LONGEST: usize = 32767;
 
-/// The function of a call, if it is one of this module.
-fn function(name: &[Name]) -> Option<&'static (&'static str, usize, Option<usize>)> {
+/// The function of a call, if it is one of this module: not where a declared name of the same
+/// spelling hides it, as names of the block come before those of the package STANDARD (LR 23,
+/// ch. 2, "Scope and Visibility of Identifiers").
+fn function(m: &Machine, name: &[Name]) -> Option<&'static (&'static str, usize, Option<usize>)> {
     match name {
-        [one] => FUNCTIONS.iter().find(|f| f.0 == one.text),
+        [one] if m.find(name).is_none() => FUNCTIONS.iter().find(|f| f.0 == one.text),
         _ => None,
     }
 }
 
 /// Whether a call is of a function of this module.
-pub(super) fn is_function(name: &[Name]) -> bool {
-    function(name).is_some()
+pub(super) fn is_function(m: &Machine, name: &[Name]) -> bool {
+    function(m, name).is_some()
 }
 
 /// The family of the result of a call, as far as the compiler knows it.
 pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<Family> {
-    let (f, ..) = function(name)?;
+    let (f, ..) = function(m, name)?;
     match *f {
         "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" => Some(Family::Number),
         // ROUND and TRUNC of a datetime are not of this module yet; of a number they are a number.
@@ -80,7 +82,7 @@ pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<F
 /// taken (measured: UPPER(), UPPER('a', 'b'), UPPER(TRUE), SUBSTR('a', TRUE), TRUNC(1.5, TRUE),
 /// COALESCE(1)), at the name of the function.
 pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<String> {
-    let (f, least, most) = function(name)?;
+    let (f, least, most) = function(m, name)?;
     let count = arguments.len() < *least || most.is_some_and(|most| arguments.len() > most);
     let boolean = arguments.iter().any(|a| family_of(m, a) == Some(Family::Boolean));
     (count || boolean).then(|| format!("wrong number or types of arguments in call to '{f}'"))
@@ -89,7 +91,7 @@ pub(super) fn wrong(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<St
 impl Machine<'_> {
     /// The value of a call of a function of this module, or `None` if it is not one.
     pub(super) fn function(&self, name: &[Name], args: &[Expr], at: Pos) -> Option<Done<Value>> {
-        let (f, ..) = function(name)?;
+        let (f, ..) = function(self, name)?;
         Some(self.call(f, args, at))
     }
 
