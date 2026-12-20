@@ -13,15 +13,15 @@ pub const STACK_SIZE: usize = 64 * 1024 * 1024;
 pub fn on_threads<S, R: Send>(
     jobs: usize,
     count: usize,
-    init: impl Fn() -> Result<S, String> + Sync,
+    init: impl Fn() -> Result<S, (String, u8)> + Sync,
     work: impl Fn(&mut S, usize) -> R + Sync,
-    mut each: impl FnMut(usize, Result<R, String>) -> Option<ExitCode>,
+    mut each: impl FnMut(usize, Result<R, (String, u8)>) -> Option<ExitCode>,
 ) -> Option<ExitCode> {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     let next = AtomicUsize::new(0);
     let stop = AtomicBool::new(false);
     std::thread::scope(|scope| {
-        let (tx, rx) = std::sync::mpsc::channel::<(usize, Result<R, String>)>();
+        let (tx, rx) = std::sync::mpsc::channel::<(usize, Result<R, (String, u8)>)>();
         for _ in 0..jobs {
             let (tx, next, stop) = (tx.clone(), &next, &stop);
             let (init, work) = (&init, &work);

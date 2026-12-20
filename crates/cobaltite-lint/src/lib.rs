@@ -14,7 +14,7 @@ use cobaltite_semantics::{remarks, Model};
 mod rules;
 mod suppress;
 
-pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, SELECT_STAR, UNCHECKED, UNREFERENCED, UNUSED_ALLOW};
+pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, HOST_LENGTH, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, SELECT_STAR, UNCHECKED, UNREFERENCED, UNUSED_ALLOW};
 pub use suppress::Suppressions;
 
 /// How much a finding of a rule matters.
@@ -85,6 +85,22 @@ impl Value {
     }
 }
 
+/// A column of a table in the database: its type, and its lengths in characters and in bytes (ALL_TAB_COLUMNS:
+/// CHAR_LENGTH and DATA_LENGTH of a VARCHAR2 or CHAR column).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DbColumn {
+    pub name: String,
+    pub data_type: String,
+    pub char_length: u64,
+    pub data_length: u64,
+}
+
+/// What the rules which need the database ask it (docs/lint.md, lint.sql.host-length): the columns of a
+/// table, in the order of the table. A rule gets one only when a database is there.
+pub trait Schema {
+    fn columns(&mut self, table: &str) -> Result<Vec<DbColumn>, String>;
+}
+
 /// An option of a rule: its name, what it is for, its default, and for a number the least it can be.
 #[derive(Debug)]
 pub struct RuleOption {
@@ -139,6 +155,7 @@ pub const RULES: &[Rule] = &[
     Rule { id: NESTING, default: Severity::Warning, what: "a statement nested deeper than max-depth", basis: "style", options: &[RuleOption { name: "max-depth", what: "the most statements one in another", default: Value::Int(5), min: Some(1) }] },
     Rule { id: PARAGRAPH, default: Severity::Warning, what: "a paragraph longer than max-lines lines", basis: "style", options: &[RuleOption { name: "max-lines", what: "the most lines of a paragraph", default: Value::Int(100), min: Some(1) }] },
     Rule { id: UNCHECKED, default: Severity::Warning, what: "embedded SQL with no WHENEVER SQLERROR in effect and no test of SQLCODE or SQLSTATE after it", basis: "style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15", options: &[] },
+    Rule { id: HOST_LENGTH, default: Severity::Warning, what: "a host variable shorter than the column which it gets", basis: "Pro*COBOL Programmer's Guide 10.2, 4-19 (text cut to its host variable); needs the database", options: &[] },
     Rule { id: GO_TO_OUT_OF_RANGE, default: Severity::Warning, what: "a GO TO from inside the range of an active PERFORM to outside it", basis: "style; which PERFORM returns differs by compiler and setting: HRCDRHCDIR6T (PERFORM-TYPE), docs/compatibility.md", options: &[] },
     Rule { id: COPY_REPLACING_CLASH, default: Severity::Warning, what: "a name which COPY ... REPLACING makes the same as another name of the program", basis: "style: two names are the same", options: &[] },
     Rule { id: UNUSED_ALLOW, default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md", options: &[] },
@@ -295,11 +312,20 @@ pub fn syntax(tree: &Rc<Tree>, settings: &Settings, suppressions: &mut Suppressi
     found.filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect()
 }
 
-/// What the rules which look at the model find in it (docs/lint.md, First rules), with the
-/// severities of the settings, less those which are off or which a comment turns off.
+/// What the rules which look at the model find in it (docs/lint.md), with the severities of the
+/// settings, less those which are off or which a comment turns off. Without a database.
 pub fn model_rules(model: &Model, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
-    let found = rules::model_rules(model, settings).into_iter();
-    found.filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect()
+    model_rules_with_schema(model, settings, suppressions, None).unwrap_or_default()
+}
+
+/// As [`model_rules`], with the database for the rules which need one. A mistake of the database
+/// is returned, not made a finding.
+pub fn model_rules_with_schema(model: &Model, settings: &Settings, suppressions: &mut Suppressions, schema: Option<&mut dyn Schema>) -> Result<Vec<Finding>, String> {
+    let found = match schema {
+        Some(s) => rules::model_rules(model, settings, Some(s))?,
+        None => rules::model_rules(model, settings, None)?,
+    };
+    Ok(found.into_iter().filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect())
 }
 
 /// A finding of `rule` at `place`, unless it is off there.

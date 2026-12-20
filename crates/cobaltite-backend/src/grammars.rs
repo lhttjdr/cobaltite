@@ -87,8 +87,8 @@ fn fingerprint(dir: &Path, out: &mut Vec<(PathBuf, u64, Option<SystemTime>)>) ->
 }
 
 impl GrammarCache {
-    /// The grammars for the given settings, building them if needed.
-    pub fn get(&mut self, settings: &ParserSettings) -> Result<Arc<GrammarSet>, ApiError> {
+    /// The key of the grammars which the settings ask for, and its word rules.
+    fn key_of(settings: &ParserSettings) -> Result<(Key, CobolWords), ApiError> {
         let dir = grammar_dir(settings);
         let mut files = Vec::new();
         if let Some(d) = &dir {
@@ -103,6 +103,19 @@ impl GrammarCache {
             extended_in_copybooks: words.extended_in_copybooks,
             extended_characters: words.extended_characters.clone(),
         };
+        Ok((key, words))
+    }
+
+    /// A cache which first uses the set, built for the settings; another settings builds its own
+    /// grammars when it differs.
+    pub fn sharing(set: Arc<GrammarSet>, settings: &ParserSettings) -> Result<GrammarCache, ApiError> {
+        let (key, _) = Self::key_of(settings)?;
+        Ok(GrammarCache { current: Some((key, set)) })
+    }
+
+    /// The grammars for the given settings, building them if needed.
+    pub fn get(&mut self, settings: &ParserSettings) -> Result<Arc<GrammarSet>, ApiError> {
+        let (key, words) = Self::key_of(settings)?;
         if let Some((k, set)) = &self.current {
             if *k == key {
                 return Ok(set.clone());
