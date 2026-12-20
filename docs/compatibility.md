@@ -295,8 +295,9 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
-- ◐: PL/SQL runs by its answer only, and some statements are
-  [refused](input.md#statements-of-procobol-which-are-refused).
+- ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
+  [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 23, which does part of the language
+  yet; some statements are [refused](input.md#statements-of-procobol-which-are-refused).
 
 Details: [compatibility-notes.md](compatibility-notes.md#note-17).
 

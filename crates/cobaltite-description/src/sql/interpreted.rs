@@ -1,7 +1,7 @@
-//! [`Database`] whose blocks of PL/SQL the interpreter of cobaltite-plsql executes: with a database,
-//! when `[database]` has `plsql = "interpreter"`, the other statements go to that database; without
-//! one, it executes only the blocks which have no answer in the description of the input, and
-//! their SQL is refused (input.md, "PL/SQL without Oracle").
+//! [`Database`] whose blocks of PL/SQL the interpreter of cobaltite-plsql executes, of
+//! `plsql = "interpreter"` of `[database]`: with `connect`, the other statements go to that
+//! database; without it the answers of the description of the input have them, and only the
+//! blocks come here. The SQL in a block is refused yet (input.md, "The interpreter of PL/SQL").
 
 use std::collections::HashMap;
 
@@ -20,29 +20,16 @@ pub struct Interpreted {
     connection: String,
 }
 
-/// The release of Oracle for the interpreter, from that of Pro*COBOL (major * 100 + minor): only
-/// 23 and 26, whose reserved words are the same (Table D-1 of the PL/SQL Language Reference 23
-/// and 26), and which the cases of the interpreter are checked for, against Oracle AI Database
-/// 26ai Free.
-pub fn version_of(release: u16) -> Result<String, String> {
-    match release {
-        2300 => Ok("23".into()),
-        2600 => Ok("26".into()),
-        r => Err(format!(
-            "not supported yet in PL/SQL: blocks of Pro*COBOL {}.{}, as the interpreter of PL/SQL is checked for 23 and 26 only",
-            r / 100,
-            r % 100
-        )),
-    }
-}
-
 impl Interpreted {
-    pub fn new(inner: Option<Box<dyn Database>>, release: u16) -> Result<Interpreted, String> {
-        Ok(Interpreted { inner, options: Options { version: version_of(release)? }, sessions: HashMap::new(), connection: String::new() })
+    /// For the major version of Oracle of `kind`, one of [`crate::INTERPRETED`], whose cases are
+    /// checked against Oracle AI Database 26ai Free, release 23.26.
+    pub fn new(inner: Option<Box<dyn Database>>, version: u16) -> Interpreted {
+        Interpreted { inner, options: Options { version: version.to_string() }, sessions: HashMap::new(), connection: String::new() }
     }
 
     fn inner(&mut self) -> Answered<&mut Box<dyn Database>> {
-        self.inner.as_mut().ok_or_else(|| Failed::Refused("not supported without a database: statements of SQL, which only blocks of PL/SQL without an answer are executed without".into()))
+        // Without connect the answers have the other statements (`to_the_database`).
+        self.inner.as_mut().ok_or_else(|| Failed::Refused("not supported without connect of [database]: statements of SQL for the database".into()))
     }
 }
 

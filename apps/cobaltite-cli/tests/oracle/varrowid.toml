@@ -1,0 +1,25 @@
+format = 1
+# varrowid.cbl with answers: the ROWID is of the form which Oracle Database Free gives, and what
+# the host variable of ROWID sends back is that text, without the spaces which fill it.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO ..."
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "SELECT ROWID INTO :RID FROM CBL_VR WHERE K = 2"
+rows = [["AAASGeAAYAAAA1uAAB"]]
+
+[[sql]]
+statement = "UPDATE CBL_VR SET V = 'CHANGED' WHERE ROWID = :RID"
+with = { RID = "AAASGeAAYAAAA1uAAB" }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT V INTO :V FROM CBL_VR WHERE ROWID = :RID"
+with = { RID = "AAASGeAAYAAAA1uAAB" }
+rows = [["CHANGED"]]

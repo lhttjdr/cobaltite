@@ -4238,7 +4238,9 @@ final class CobolSql {
                         String text = chars(Arrays.copyOfRange(data, 0, end), name);
                         yield e.kind == ExternalType.STRING ? trimSpaces(text) : text;
                     }
-                    case RAW, LONG_RAW, VARRAW, LONG_VARRAW, ROWID -> lossy(data);
+                    case RAW, LONG_RAW, VARRAW, LONG_VARRAW -> lossy(data);
+                    // The text of the ROWID, which a statement puts there filled with spaces (`host_value`).
+                    case ROWID -> trimSpaces(lossy(data));
                     default -> trimSpaces(chars(data, name));
                 };
             }
