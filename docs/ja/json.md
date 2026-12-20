@@ -1,10 +1,10 @@
 # 機械可読の出力（`--json`）
 
-`cobaltite check --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
+`cobaltite check --json` と `cobaltite run --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
 
 テストは `apps/cobaltite-cli/tests/json.rs` にあります。
 
-## 文書
+## check の文書
 
 ```json
 {
@@ -96,4 +96,49 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 | 2 | コマンド行か記述が誤っている。何も検査せず、文書はない |
 | 3 | ファイルを読めない、または出力を書けない。文書はない |
 
-`--json` の有無で終了コードは変わりません。`check` 以外のコマンドに `--json` を付けると、コード 2 で拒否されます。
+`--json` の有無で終了コードは変わりません。`check` と `run` 以外のコマンドに `--json` を付けると、コード 2 で拒否されます。
+
+## run の文書
+
+```json
+{
+  "version": 1,
+  "command": "run",
+  "files": ["FAIL.cbl"],
+  "diagnostics": [],
+  "end": "error",
+  "return_code": null,
+  "failure": {
+    "text": "there is no program \"NOT-THERE\"",
+    "position": { "file": "FAILING.cpy", "line": 1, "column": 12 }
+  },
+  "output": "BEFORE\n",
+  "errors": "",
+  "exit": 3
+}
+```
+
+- `version`、`command`（`run`）、`files`、`exit` は check の文書と同じです。
+- `diagnostics`：
+  - ソースを読むときの診断。check と同じです。
+  - `not-executable`：ソースにある、実行できないもの。
+  - そのあとに位置のない `info`：`assumed` はプログラムの動作が仮定にすぎない規則に依存すること、`unused` は入力の記述にあってプログラムが使わなかったもの。
+- `end`：実行の終わり方。
+
+| `end` | 何が起きたか | `exit` |
+|---|---|---|
+| `returned` | 実行単位が終わった：STOP RUN、または最初のプログラムの GOBACK | 戻りコードの下位 8 ビット |
+| `error` | プログラムが誤ったこと、または未対応のことをした。`failure` が何をどこでかを示す | 3 |
+| `input` | 入力の記述がプログラムに合わない。何も実行していない | 3 |
+| `output` | プログラムの表示を書けなかった | 3 |
+| `not-run` | ソースに誤り、または実行できないものがある。何も実行していない | 1 |
+
+- `return_code`：実行単位が終わったときの戻りコード（RETURN-CODE）。それ以外は `null`。
+- `failure`：`error`、`input`、`output` のとき `{"text", "position"}`、それ以外は `null`。
+  - 実行時エラーの位置には `copy` がありません。実行するプログラムがまだ COPY 文を保持していないためです。
+  - 残りの 2 つの position は `null` です。
+- `output`：プログラムが標準出力に表示したもの。`errors`：UPON SYSERR（標準エラー）に表示したもの。
+  - バイトが UTF-8 でないときはそのフィールドが `null` になり、`output_hex` または `errors_hex` にバイトが 16 進で入ります。
+- `--json` のとき、ACCEPT は引き続き標準入力を読み、標準入出力が端末でもコンソールは使いません。
+
+run の終了コードは戻りコードなので、1、2、3 が戻りコードのこともあります。どれかは `end` で分かります。`--json` がなくても終了コードは同じです。コマンド行か記述の誤りは 2、ソースを読めないときは 3 で、どちらも文書はありません。

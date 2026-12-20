@@ -373,7 +373,7 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
         return Err(stop(INVALID_ARGUMENT, "--clang and --native-lib are for test --compiled."));
     }
     let all = lowered(&o).map_err(|_| Stop(NOT_LOADED))?;
-    crate::run::report_assumed(&all);
+    crate::run::report_assumed(&all, &mut crate::json::Sink::Text);
     let mut cases = test_cases(&all)?;
     if let Some(wanted) = &runner.test_cases {
         if let Some(missing) = wanted.iter().find(|w| !cases.iter().any(|c| c.name == **w)) {

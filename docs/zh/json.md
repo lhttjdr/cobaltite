@@ -1,10 +1,10 @@
 # 机器可读输出（`--json`）
 
-`cobaltite check --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
+`cobaltite check --json` 和 `cobaltite run --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
 
 测试在 `apps/cobaltite-cli/tests/json.rs`。
 
-## 文档
+## check 的文档
 
 ```json
 {
@@ -96,4 +96,49 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 | 2 | 命令行或描述有误；什么也没检查，没有文档 |
 | 3 | 文件无法读取，或输出无法写出；没有文档 |
 
-有无 `--json` 退出码都相同。`--json` 用于 `check` 以外的命令时被拒绝，退出码 2。
+有无 `--json` 退出码都相同。`--json` 用于 `check` 和 `run` 以外的命令时被拒绝，退出码 2。
+
+## run 的文档
+
+```json
+{
+  "version": 1,
+  "command": "run",
+  "files": ["FAIL.cbl"],
+  "diagnostics": [],
+  "end": "error",
+  "return_code": null,
+  "failure": {
+    "text": "there is no program \"NOT-THERE\"",
+    "position": { "file": "FAILING.cpy", "line": 1, "column": 12 }
+  },
+  "output": "BEFORE\n",
+  "errors": "",
+  "exit": 3
+}
+```
+
+- `version`、`command`（`run`）、`files` 和 `exit` 与 check 的文档相同。
+- `diagnostics`：
+  - 读取源程序时的诊断，与 check 相同；
+  - `not-executable`：源程序里无法执行的内容；
+  - 之后是没有位置的 `info`：`assumed` 指程序的行为依赖于只是假定的规则，`unused` 指输入描述里有、但程序没用到的内容。
+- `end`：运行如何结束。
+
+| `end` | 发生了什么 | `exit` |
+|---|---|---|
+| `returned` | 运行单元结束：STOP RUN，或第一个程序的 GOBACK | 返回码的低 8 位 |
+| `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | 3 |
+| `input` | 输入描述与程序不符；什么也没执行 | 3 |
+| `output` | 程序显示的内容无法写出 | 3 |
+| `not-run` | 源程序有错误，或有无法执行的内容；什么也没执行 | 1 |
+
+- `return_code`：运行单元结束时的返回码（RETURN-CODE），否则为 `null`。
+- `failure`：`error`、`input`、`output` 时为 `{"text", "position"}`，否则为 `null`。
+  - 运行时错误的位置没有 `copy`，因为执行的程序还不保留 COPY 语句。
+  - 其余两种的 position 为 `null`。
+- `output`：程序显示到标准输出的内容。`errors`：UPON SYSERR（标准错误）显示的内容。
+  - 字节不是 UTF-8 时该字段为 `null`，字节以十六进制写在 `output_hex` 或 `errors_hex` 里。
+- 有 `--json` 时 ACCEPT 仍读标准输入；即使标准输入输出是终端，也不使用控制台。
+
+run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。

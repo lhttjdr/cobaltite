@@ -240,7 +240,7 @@ Options for all commands:
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
                                    problems.
-  --json                           For check: the outcome as one JSON
+  --json                           For check and run: the outcome as one JSON
                                    document on standard output (docs/json.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
@@ -745,8 +745,8 @@ fn start() -> ExitCode {
         eprintln!("--project is only for run, ir, sql, java, compile, export, find and analyze.");
         return ExitCode::from(2);
     }
-    if o.json && command != "check" {
-        eprintln!("--json is only for check.");
+    if o.json && !matches!(command.as_str(), "check" | "run") {
+        eprintln!("--json is only for check and run.");
         return ExitCode::from(json::exit::USAGE);
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
