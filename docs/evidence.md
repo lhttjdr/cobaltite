@@ -418,3 +418,17 @@ The interpreter follows chapter 5 of the PL/SQL Language Reference 23 and the di
   - A label in a loop or a block is not seen from outside it: PLS-00201.
   - A label which two statements have is PLS-00371.
 - **Not done yet, and refused:** the iteration controls which 21c added to FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), and the cursor FOR loop of unit 10.
+
+## PL/SQL: functions of SQL in expressions on Oracle Database Free 23.26
+
+The interpreter follows chapter 7 of the SQL Language Reference 23 for the character, numeric and NULL-related functions which PL/SQL takes in its expressions. What the pages leave open was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/functions.toml.
+
+- **Result types.** A CHAR argument gives a VARCHAR2, as the package STANDARD declares them, but COALESCE and NULLIF give the argument as it is: for `C CHAR(5) := 'ab'`, `UPPER(C) = 'AB'` and `NVL(C, 'x') = 'ab'` are FALSE, `COALESCE(C, 'x') = 'ab'` is TRUE.
+- **Positions and lengths are rounded:** `SUBSTR('hello', 1.7, 2.9)` is `ell`, `LPAD('ab', 2.9)` is ` ab`, `ROUND(2.567, 1.9)` is 2.57.
+- **Arguments which are not needed are not converted:** `NVL(1, 'x')` and `COALESCE(1, 'a')` are 1.
+- **Errors.**
+  - ORA-06502 without a detail: `INSTR` with an occurrence of 0, `CHR(-1)`, `POWER(0, -1)`.
+  - ORA-06502 "character to number conversion error" for a text which is no number where a number is wanted.
+  - ORA-06502 "character string buffer too small" for a result longer than 32767 bytes.
+  - PLS-00306 at the name of the function, with "Statement ignored", for a wrong number of arguments or a BOOLEAN argument, also `COALESCE` with one argument.
+- **Not done yet, and refused:** ROUND and TRUNC of a date, `CHR` above 127, `POWER` with an exponent which is no integer, characters other than ASCII, and the other functions.

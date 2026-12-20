@@ -415,3 +415,17 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
   - ループやブロックの中のラベルは外から見えません：PLS-00201。
   - 二つの文が持つラベルは PLS-00371 です。
 - **未実装で拒否するもの：** 21c が FOR に加えた反復制御（BY、WHEN、WHILE、REPEAT、複数の制御、VALUES OF、INDICES OF、PAIRS OF、反復変数の型）と、第 10 単元のカーソル FOR ループ。
+
+## PL/SQL：Oracle Database Free 23.26 での式の中の SQL 関数
+
+PL/SQL の式で使える文字関数、数値関数、NULL に関する関数について、インタープリターは SQL Language Reference 23 の第 7 章に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/functions.toml にあります。
+
+- **結果の型。** CHAR の引数は、STANDARD パッケージの宣言どおり VARCHAR2 になります。ただし COALESCE と NULLIF は引数をそのまま返します：`C CHAR(5) := 'ab'` に対して `UPPER(C) = 'AB'` と `NVL(C, 'x') = 'ab'` は FALSE、`COALESCE(C, 'x') = 'ab'` は TRUE です。
+- **位置と長さは四捨五入されます：** `SUBSTR('hello', 1.7, 2.9)` は `ell`、`LPAD('ab', 2.9)` は ` ab`、`ROUND(2.567, 1.9)` は 2.57 です。
+- **使わない引数は変換しません：** `NVL(1, 'x')` と `COALESCE(1, 'a')` は 1 です。
+- **エラー。**
+  - 詳細のない ORA-06502：出現回数 0 の `INSTR`、`CHR(-1)`、`POWER(0, -1)`。
+  - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
+  - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
+  - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
+- **まだ行わず、拒否するもの：** 日付の ROUND と TRUNC、127 を超える `CHR`、整数でない指数の `POWER`、ASCII 以外の文字、その他の関数。
