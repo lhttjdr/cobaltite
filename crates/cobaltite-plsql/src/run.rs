@@ -24,6 +24,12 @@ mod collections;
 #[path = "composite.rs"]
 mod composite;
 
+// The packages which Oracle supplies: DBMS_OUTPUT, whose buffer is of the session.
+#[path = "packages.rs"]
+mod packages;
+
+pub use packages::Session;
+
 /// What a block is executed by.
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -289,6 +295,8 @@ struct Machine<'s> {
     handling: Vec<Raised>,
     /// How many TYPE definitions were elaborated, for the identity of each type.
     next_type: u32,
+    /// What the session keeps from block to block.
+    session: &'s mut Session,
 }
 
 impl Machine<'_> {
@@ -495,7 +503,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         },
         ExprKind::Call { name, .. } if sql_function(m, name).is_some() => sql_function(m, name).map(|(_, f)| f),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
-        ExprKind::Call { name, arguments } if functions::is_function(name) => functions::family(m, name, arguments),
+        ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
         ExprKind::Component { .. } | ExprKind::Element { .. } | ExprKind::Association { .. } => None,
         ExprKind::Datetime { .. } => Some(Family::Datetime),
@@ -579,6 +587,50 @@ impl<'a> Checker<'_, '_, 'a> {
     fn refuse(&mut self, what: String) {
         if self.refused.is_none() {
             self.refused = Some(format!("not supported yet in PL/SQL: {what}"));
+        }
+    }
+
+    /// A call of a procedure of a package: DBMS_OUTPUT, or what is refused. Measured, each with
+    /// "Statement ignored" at the call: `DBMS_OUTPUT;` is PLS-00221 at the name,
+    /// DBMS_OUTPUT.FOO PLS-00302 at FOO, a wrong argument PLS-00306 at the name, and a literal
+    /// for an OUT parameter PLS-00363 at it.
+    fn package_call(&mut self, name: &[Name], arguments: &[Expr], at: Pos) {
+        let ignored = Then::StatementIgnored(at);
+        let named = packages::named(self.m, name);
+        match named {
+            Some(packages::Named::NotYet(what)) => return self.refuse(what.into()),
+            None => return self.refuse("calls of procedures".into()),
+            _ => {}
+        }
+        if let Some(n) = arguments.iter().find_map(|a| self.undeclared(a)) {
+            self.errors.push(Compiled { at: n.at, pls: 201, message: format!("identifier '{}' must be declared", n.text), then: ignored });
+            return;
+        }
+        for a in arguments {
+            self.constants(a, ignored.clone());
+            self.op_types(a, ignored.clone());
+        }
+        match named {
+            Some(packages::Named::Package) => {
+                let shown = name.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
+                self.errors.push(Compiled { at: name[0].at, pls: 221, message: format!("'{shown}' is not a procedure or is undefined"), then: ignored });
+            }
+            Some(packages::Named::Unknown(n)) => {
+                self.errors.push(Compiled { at: n.at, pls: 302, message: format!("component '{}' must be declared", n.text), then: ignored });
+            }
+            Some(packages::Named::Procedure(p)) => {
+                if let Some(message) = packages::wrong(self.m, p, arguments) {
+                    self.errors.push(Compiled { at: name[0].at, pls: 306, message, then: ignored });
+                } else if p.is_out() {
+                    // One "Statement ignored" after all of them (measured: GET_LINE('a', 1)).
+                    let wrong: Vec<_> = arguments.iter().filter_map(|a| packages::not_a_target(self.m, a).map(|shown| (a.at, shown))).collect();
+                    for (i, (at, shown)) in wrong.iter().enumerate() {
+                        let then = if i + 1 == wrong.len() { ignored.clone() } else { Then::Nothing };
+                        self.errors.push(Compiled { at: *at, pls: 363, message: format!("expression '{shown}' cannot be used as an assignment target"), then });
+                    }
+                }
+            }
+            Some(packages::Named::NotYet(_)) | None => {}
         }
     }
 
@@ -968,6 +1020,13 @@ impl<'a> Checker<'_, '_, 'a> {
                     if wrong {
                         self.errors.push(Compiled { at: name[0].at, pls: 306, message: format!("wrong number or types of arguments in call to '{f}'"), then: then.clone() });
                     }
+                // A declared variable hides the function of its name, and is not one itself
+                // (measured: LENGTH NUMBER, then LENGTH('abc'), PLS-00222 at the name).
+                // So is a procedure, which the message names by its last name (measured:
+                // DBMS_OUTPUT.PUT_LINE('x') as a value).
+                } else if self.m.find(name).is_some() || packages::is_procedure(self.m, name) {
+                    let shown = &name[name.len() - 1].text;
+                    self.errors.push(Compiled { at: e.at, pls: 222, message: format!("no function with name '{shown}' exists in this scope"), then: then.clone() });
                 } else if let Some(message) = functions::wrong(self.m, name, arguments) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
                 }
@@ -1208,7 +1267,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 // also as DBMS_STANDARD.RAISE_APPLICATION_ERROR (measured): two or three arguments,
                 // else PLS-00306 at its name (measured).
                 if !is_raise_application_error(name) || self.m.find(name).is_some() {
-                    self.refuse("calls of procedures".into());
+                    self.package_call(name, arguments, s.at);
                     return;
                 }
                 if !(2..=3).contains(&arguments.len()) {
@@ -1960,7 +2019,7 @@ impl Machine<'_> {
             ExprKind::Call { name, arguments } if name.len() == 1 && ["TO_CHAR", "TO_NUMBER", "TO_DATE", "TO_TIMESTAMP"].contains(&name[0].text.as_str()) => {
                 self.conversion(&name[0].text, arguments, e.at)?
             }
-            ExprKind::Call { name, arguments } if functions::is_function(name) => match self.function(name, arguments, e.at) {
+            ExprKind::Call { name, arguments } if functions::is_function(self, name) => match self.function(name, arguments, e.at) {
                 Some(v) => v?,
                 None => return Err(not_yet("calls of functions")),
             },
@@ -2465,7 +2524,15 @@ impl Machine<'_> {
                 let d = self.designate_call(name, arguments).unwrap();
                 self.method_statement(d, s.at)
             }
-            StatementKind::Call { arguments, .. } => Err(Stop::Raised(self.raise_application_error(arguments, s.at)?)),
+            StatementKind::Call { name, arguments } if is_raise_application_error(name) && self.find(name).is_none() => {
+                Err(Stop::Raised(self.raise_application_error(arguments, s.at)?))
+            }
+            // The compilation refuses the others.
+            StatementKind::Call { name, arguments } => match packages::named(self, name) {
+                Some(packages::Named::Procedure(p)) => self.dbms_output(p, arguments, s.at),
+                Some(packages::Named::NotYet(what)) => Err(not_yet(what)),
+                _ => Err(not_yet("calls of procedures")),
+            },
             StatementKind::Assign { target, value } if self.designate(target).is_some() => self.assign_composite(target, value, s.at).unwrap_or(Ok(())),
             StatementKind::Assign { target, value } => {
                 let p = self.place(target)?;
@@ -2584,8 +2651,8 @@ fn ora_06550(errors: &[Compiled]) -> Failed {
 /// texts of 26: the Error Help pages of 26ai are those of 23ai, which has none of its own
 /// (reference/oracle/database-error-help). Other releases have other texts (ORA-06502 is
 /// "numeric or value error" before 23), so an error is refused for them.
-pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options) -> Answered<u64> {
-    match executed(text, binds, sql, options) {
+pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
+    match executed(text, binds, sql, session, options) {
         Err(Failed::Database { code, message }) if (20000..=20999).contains(&code) && ["23", "26"].contains(&options.version.as_str()) => {
             Err(Failed::Database { code, message })
         }
@@ -2600,7 +2667,7 @@ pub fn run(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options)
     }
 }
 
-fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options) -> Answered<u64> {
+fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Session, options: &Options) -> Answered<u64> {
     let reserved = plsql_reserved(&options.version).0;
     let block = match parse(text, reserved) {
         Ok(b) => b,
@@ -2645,7 +2712,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, options: &Options
         vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false, at: Pos::default() });
     }
     let bind_names = names.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
-    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, handling: Vec::new(), next_type: 0 };
+    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), next_type: 0 };
     let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None };
     c.block(&block, None);
     if let Some(why) = c.refused {

@@ -500,7 +500,8 @@ name = "a number with an index is PLS-00222"
 manual = "LR 23, ch. 14, Collection Variable Declaration; measured"
 block = "DECLARE n NUMBER; BEGIN :1 := n(1); END;"
 binds = [{ type = "text" }]
-refused = "calls of functions"
+error = 6550
+message = ["ORA-06550: line 1, column 31:", "PLS-00222: no function with name 'N' exists in this scope", "ORA-06550: line 1, column 25:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
 
 [[case]]
 name = "an index of a number element is refused"

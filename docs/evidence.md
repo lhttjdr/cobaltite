@@ -468,6 +468,31 @@ The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the p
   - SQLERRM of a code which is no error of Oracle (` 99999: non-ORACLE exception `), a message of RAISE_APPLICATION_ERROR over 2048 bytes, and an exception in an expression other than the value of an assignment.
 - **The texts of release 23** are those of 26. The Error Help pages of 26ai (reference/oracle/database-error-help) list 26ai, 21c and 19c, and none for 23ai.
 
+## PL/SQL: DBMS_OUTPUT on Oracle Database Free 23.26
+
+The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types Reference 23 ("PTR"). Where the chapter is silent, or says otherwise, it does what Oracle AI Database 26ai Free 23.26.4 did when measured on 2026-12-20. The cases are in crates/cobaltite-plsql/tests/cases/dbms_output.toml; what holds from block to block is in tests/sessions.rs.
+
+- **The buffer is of the session.** Each connection of `[database] plsql = "interpreter"` has its own, and a new connection begins a new one.
+  - A new session has it disabled: PUT_LINE, then GET_LINE, gives status 1 where nothing called ENABLE (measured in SQL*Plus without SET SERVEROUTPUT).
+  - What one block puts, a later block gets; DISABLE holds for the later blocks.
+- **Where Oracle does otherwise than the chapter.**
+  - The parameter of PUT and PUT_LINE is `A`, not `ITEM`: `PUT_LINE(a => 'x')` runs, and `PUT_LINE(item => 'x')` is PLS-00306. Named arguments are refused.
+  - "DBMS_OUTPUT Rules and Limits" says that the largest buffer is unlimited, but ENABLE(2000000) gives a limit of 1000000, as the ENABLE Usage Notes say.
+- **Where the chapter is silent.**
+  - ENABLE takes 2000 for a smaller size, and its text (`ENABLE('3000')`); a second ENABLE keeps the lines.
+  - Only the bytes of the text count for the limit, not the ends of the lines: with ENABLE(2000), 2000 PUTs of one character fit, or 222 PUT_LINEs of 9.
+  - Any GET_LINE, also one which gets nothing, makes the next PUT, PUT_LINE or NEW_LINE discard the lines not got and the line which PUT began.
+  - PUT_LINE of NULL or '' is an empty line, which GET_LINE gives as NULL with status 0.
+  - Disabled, GET_LINE gives NULL and 1.
+  - Numbers, dates and intervals are put as text by their default formats.
+  - GET_LINE into a NUMBER converts the line (`' 12 '` is 12; 'x' is ORA-06502 at the line of the call).
+- **Errors of the compilation**, each with "Statement ignored" at the call:
+  - PLS-00306 at the name, for a wrong number of arguments or a BOOLEAN.
+  - PLS-00363 at each literal for an OUT parameter of GET_LINE, with one "Statement ignored" after all of them.
+  - PLS-00302 at a name which the package does not have; PLS-00221 for the package alone; PLS-00222 with the last name for a procedure called as a function.
+  - A variable called as a function is also PLS-00222, as the variable hides the function of its name.
+- **Not done yet, and refused:** GET_LINES, whose arrays are collections; and the errors raised inside the package (ORU-10027 buffer overflow, ORU-10028 line length overflow, ORA-06502 for a line longer than its variable), whose ORA-06512 lines are those of SYS.DBMS_OUTPUT.
+
 ## PL/SQL: records and collections on Oracle Database Free 23.26
 
 The interpreter follows chapter 6 of the PL/SQL Language Reference 23 and the pages of chapter 14: Record Variable Declaration, Collection Variable Declaration, Collection Method Invocation, Qualified Expression, %TYPE Attribute. What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/collections.toml and records.toml, and Oracle gives what each of them says.
