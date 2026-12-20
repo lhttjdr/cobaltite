@@ -594,6 +594,35 @@ Builds and tests run only on EC2, so `Cargo.lock` changes there and not in the c
 7f26838 to b5d597c `cargo --locked` failed on GitHub. Copy `Cargo.lock` back after a change of
 dependencies, and run the full suite with `--locked`.
 
+### Time of the unit tests (2026-12-21)
+
+All 162 test binaries of the workspace run at once with `RUST_TEST_THREADS=8` on the EC2
+machine (128 cores, shared with other work): 81 s of wall time after these changes, against
+138 s before them (330 s in the merge run of the coordinator), and 4,890 s of CPU against
+12,674 s. The tests and their cases are the same. The time is set by the CPU: 128 cores can
+do 12,674 s in 99 s at best, so every second of CPU saved shows in the wall time.
+
+| Step | CPU of the test binaries | Wall time |
+| --- | --- | --- |
+| Start | 12,674 s | 138 s |
+| The Java runtime compiled once for each test binary, not for each program | 8,408 s | 122 s |
+| The grammars of `CobolParser::new` built once for the process | 6,239 s | 101 s |
+| `javac` and `java` with `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC` | 4,854 s | 88 s |
+| Tests that ran one program for each case one after another now on up to 16 threads | 4,890 s | 81 s |
+
+- The Java tests compiled the 30,000 lines of the Java runtime with `javac` again for every
+  test, 15 s of CPU each. The JVM flags are for short runs: the JIT compiles less, from
+  15.6 s to 2.8 s for one `javac`.
+- `CobolParser::new` built its grammars again for every test case, about 0.4 s of CPU each.
+- The tests on several threads took the cases of the last column from 49–98 s of wall time
+  to 2–16 s: `rules.rs`, `semantics.rs`, `unit_test.rs`, `dialects.rs`, `backend/tests/changes.rs`,
+  and earlier `compile.rs`, `format.rs`, `diagrams.rs`. They share `tests/parallel/mod.rs`
+  (`COBALTITE_TEST_JOBS` or 16 threads).
+- `RUST_TEST_THREADS=16` instead of 8 gave 87 s: no gain.
+- The slowest binary left is `nist` (80 s of wall time, 1,170 s of CPU): its programs run
+  on 16 threads, and `COBALTITE_TEST_JOBS=32` would shorten it. Next is the Java part of
+  `sql.rs` (80 s).
+
 ## The COBOL 85 test suite
 
 `apps/cobaltite-cli/tests/nist.rs` executes the programs of the suite. How to call it
