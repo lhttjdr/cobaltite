@@ -580,7 +580,7 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 
 ### Pro*COBOL 中 Oracle 自己的 SQL
 
-同样的语句中 Oracle 自己的 SQL 形式也以同样的方式报告：在最早有该形式的发行版之前报告，依据其 SQL Reference 的“What's New”（到 11.2 为止）或“Changes in This Release”（从 12.1 起）以及该语句的语法图（测试 `oracle_sql_of_pro_cobol`；页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 中）。逐词比较了 SQL Reference 8.0 至 26（`reference/oracle`）：
+同样的语句中 Oracle 自己的 SQL 形式也以同样的方式报告：在最早有该形式的发行版之前报告，依据其 SQL Reference 的“What's New”（到 11.2 为止）或“Changes in This Release”（从 12.1 起）以及该语句的语法图（测试 `oracle_sql_of_pro_cobol` 和 `versions_of_pro_cobol`；页码在 `crates/cobaltite-grammars/src/pro_cobol/forms.rs` 和 `pro_cobol.rs` 中）。逐词比较了 SQL Reference 8.0 至 26（`reference/oracle`）：
 
 | 形式 | 最早的发行版 |
 | --- | --- |
@@ -595,6 +595,14 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | `WINDOW` | 20（第 xxxii 页） |
 | `GRAPH_TABLE`；没有 `FROM` 的 `SELECT`；`UPDATE` 和 `DELETE` 的 `FROM` 或 `USING`；`RETURNING` 中的 `OLD` 和 `NEW`；`GROUP BY ALL` | 23 |
 | `QUALIFY` | 26 |
+| `ORDER BY` 的 `NULLS FIRST`、`NULLS LAST` | 8.1.6（`order_by_clause`，Oracle8i SQL Reference 8.1.6 的 7-580） |
+| `FOR UPDATE` 的 `WAIT n` | 9.0（`for_update_clause`，Oracle9i SQL Reference 9.0.1 的 17-11） |
+| `CREATE MATERIALIZED VIEW` | 8.1.5（`CREATE MATERIALIZED VIEW / SNAPSHOT`，Oracle8i SQL Reference 8.1.5 的 7-300） |
+| `GLOBAL TEMPORARY TABLE` 及其 `ON COMMIT` | 8.1.5（`CREATE TABLE`，Oracle8i SQL Reference 8.1.5 的 7-359） |
+| 虚拟列 `GENERATED ALWAYS AS (...)` | 11.1（`virtual_column_definition::=`，SQL Language Reference 11.1 的 12-9） |
+| `GENERATED ... AS IDENTITY` | 12.1（`identity_clause::=`，SQL Language Reference 12.1 的 12-13） |
+| `PARTITION BY HASH`；`PARTITION BY LIST` | 8.1.5（`hash_partitioning::=`，Oracle8i SQL Reference 8.1.5 的 7-365）；9.0（`list_partitioning::=`，Oracle9i SQL Reference 9.0.1 的 14-15） |
+| 表达式上的索引（函数索引） | 8.1.5（`CREATE INDEX`，Oracle8i SQL Reference 8.1.5 的 7-273） |
 | 作为条件的 `REGEXP_LIKE` | 10.1（第 xxxix 页，6-27） |
 | `LISTAGG ... WITHIN GROUP` | 11.2（5-136） |
 | `FROM` 中的 `CONTAINERS`；作为条件的 `JSON_EXISTS` 和 `JSON_TEXTCONTAINS`；带自身子句的 `JSON_VALUE` 和 `JSON_QUERY` | 12.1（19-6、19-9；6-24、6-27；7-162、7-147） |
@@ -609,6 +617,8 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | 带 `KEEP`、`NOKEEP`、`SESSION` 或 `GLOBAL` 的 `CREATE SEQUENCE`；`SHARING`；`SCALE`、`EXTEND`、`NOEXTEND` 或 `NOSCALE`；`SHARD`、`NOSHARD` 或 `IF NOT EXISTS` | 12.1（`create_sequence::=`，SQL Language Reference 12.1 的 15-97）；12.2、18（15-3）；19（第 3 页） |
 
 `ROLLBACK ... FORCE` 和 `ALTER SESSION SET` 早于 8.0：Precompilers 1.8 指南有它们（附录 F "ROLLBACK (Executable Embedded SQL)"；第 3 章 ALTER SESSION SET），Oracle8 SQL Reference 8.0.5 也有；不带上述选项的 `CREATE SEQUENCE` 同样如此（4-281）。这些以及上表的 `WITH READ ONLY`、`ORGANIZATION` 和 `CREATE SEQUENCE` 各行属于测试 `versions_of_pro_cobol`。
+
+最后几行由测试 `versions_of_pro_cobol` 检查；SQL Language Reference 23ai 的语法图名称所对应的常见 SQL（`SELECT`、DML 和 DDL 都必须理解）由 `common_sql_of_oracle_is_understood`（crates/cobaltite-parser/tests/sql_syntax.rs）测试。
 
 本表中的 SQL/JSON 函数都有语法规则；它们的子句（各按自己的发行版）以及 PL/SQL 禁止在表达式中使用的内容，见 [compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)。
 
