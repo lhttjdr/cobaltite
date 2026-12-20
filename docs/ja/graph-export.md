@@ -1,6 +1,6 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 8）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 9）
 
-状態：形式 8、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 9、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -17,6 +17,7 @@
 - [不明](#不明)
 - [単位、キー、マニフェスト](#単位キーマニフェスト)
 - [上層](#上層)
+- [制御レベル](#制御レベル)
 - [要約レベル](#要約レベル)
 - [ArcadeDB への取り込み](#arcadedb-への取り込み)
 - [圧縮と速度](#圧縮と速度)
@@ -36,7 +37,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--whole-callers`：上層で、他のプログラムとの辺が変わったプログラムを単位ごと丸ごと出力する。索引ツールがプログラム単位でしか置き換えられない場合に使う。
 - `-j, --jobs <n>`：同時に解析するファイルの数。1 ファイルに 1 スレッド（既定は CPU ごとに 1 つ、最大 12。各スレッドが約 128 MB の構文解析結果を持つので、利用可能なメモリの半分かつ 1.5 GB 以内）。`check` と同じく、数が違っても出力は同じである。
 - `--compress gzip|none`：既定は `gzip`：`graph.ndjson.gz` と `upsert.jsonl.gz` が gzip である（8 MB ごとのメンバーをスレッドで圧縮するので、`-j` がいくつでもバイト列は同じ）。ArcadeDB 26.12.1 の `IMPORT DATABASE` は `.gz` を取り込めるが、`.zst` は読めない。`none` は普通の `graph.ndjson` と `upsert.jsonl` を書く。
-- `--level full|summary`：既定は `full`、グラフ全体。`summary` はプログラム、ルーチン、copybook、ファイル、ファイル記述、表、列、コンテナ、トランザクション、節、段落、CALL と EXEC CICS の文だけを書き、プログラムと節・段落の間の CONTAINS、COPIES、ファイル記述への DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS を書く：ほかの文、基本ブロック、データ項目、REACHES、USES、PASSES はない（[要約レベル](#要約レベル)）。レベルはマニフェストに記され、下層は同じレベルでしか使えない。
+- `--level full|control|summary`：既定は `full`、グラフ全体。`control` は `REACHES` の辺（データの到達定義）を除いたグラフ全体である（[制御レベル](#制御レベル)）。`summary` はプログラム、ルーチン、copybook、ファイル、ファイル記述、表、列、コンテナ、トランザクション、節、段落、CALL と EXEC CICS の文だけを書き、プログラムと節・段落の間の CONTAINS、COPIES、ファイル記述への DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS を書く：ほかの文、基本ブロック、データ項目、REACHES、USES、PASSES はない（[要約レベル](#要約レベル)）。レベルはマニフェストに記され、下層は同じレベルでしか使えない。
 - `--apply-sql`（`--base` とともに）：`delete.jsonl` と `upsert.jsonl` のための ArcadeDB スクリプト `apply.sql` も書く。この指定がなければ書かない。
 - `--stats`：グラフの行数とバイト数を頂点と辺の型ごとに、大きい順に表示する。
 - `--units-plain`：単位のファイルをバイナリの `.cgu.gz` ではなく普通の `.jsonl` で書く（デバッグ用）。
@@ -247,6 +248,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - データ項目への ASSIGN は、値が実行時までわからないので[不明](#不明)とする。
 - **SQL：**
   - `READS` と `WRITES` は EXEC SQL 文から表へ向かい、文が列を名指すときは列へも向かう。
+  - PREPARE や EXECUTE IMMEDIATE のリテラル SQL 文字列は EXEC SQL 文の SQL として読む：その文から表と列へ `READS` と `WRITES` があり、[不明](#不明)にならない。ホスト変数や式のテキストは `sql-dynamic` のままである。
   - 選択リストが `*` のときは、列ではなく表を読むとする。
   - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。書かれるもの（INTO、VALUES、SET）は `into`、読まれるものは `from` に並べる。
   - 複数の表がある文の限定のない列には Column の辺を出さない（どの表の列か推測しない）。Table の辺は残る。
@@ -263,7 +265,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
   - `call-target`：データ項目の CALL
   - `assign`：データ項目への ASSIGN（`FileDescription`）
-  - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE
+  - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE のテキストがホスト変数、式、または理解できないもの（リテラル文字列は静的な SQL として解析する）
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
   - `alter`：知られていない手続きへの ALTER
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
@@ -301,7 +303,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ```json
 {
-  "format": 8,
+  "format": 9,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -327,7 +329,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 }
 ```
 
-単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式（8）と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
+単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`level` は `full` か `summary`（[要約レベル](#要約レベル)）。`format` がこの cobaltite の形式（9）と違う、または `level` が違う下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
 
 下層のフォルダの中身：
 
@@ -372,6 +374,12 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 上層は `delete.jsonl`、次に `upsert.jsonl` の順に適用する。変わった links は同じ ID を保つので、下層のものを置き換える。
 
 `--whole-callers` を付けると、link の変わった単位も丸ごと changed として出力する。これでツールはプログラム単位の置き換えだけで済む。
+
+## 制御レベル
+
+`analyze --level control` は `REACHES` の辺（データの到達定義、[データフロー](#データフロー)参照）を除いたグラフ全体を書く：プログラム、節、段落、文、基本ブロック、`FLOWS_TO`、`PERFORMS`、データ項目、`USES`、ファイル、表、列、呼び出し。`REACHES` はグラフ全体のバイト数の 82% を占める：プログラム 1000 本のリポジトリ（[圧縮と速度](#圧縮と速度)）で、制御レベルは JSON lines 3,925.2 MB、gzip で 160.1 MB（12,496,267 行）で、`full` は 21,975.8 MB と 684.5 MB である。既定の `-j` の全体の実行は 108.6 s、最大メモリ 1,795 MB、単位ファイルは 224.8 MB（`full` は 413.6 MB）。
+
+schema には `REACHES` 型とその索引が残り、辺の `id` プロパティも変わらない（`REACHES` がなければ APOC id `e1`、`e2`……は書く順に番号を振る）。マニフェストには `"level": "control"` が入り、別のレベルの下層は拒否される。制御レベルの上層もほかのレベルと同じように使える。
 
 ## 要約レベル
 
@@ -636,7 +644,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 ### テストにある COBOL
 
-インタープリターと Java 実行時のテストのソースには完全なプログラムが 120 本ある（Micro Focus 自由形式 95 本、固定形式 7 本、GnuCOBOL 18 本。ほかは断片を `format!` でつなぐ）。Pro*COBOL for Oracle には `apps/cobaltite-cli/tests/oracle` にサンプルが 35 本ある。合わせて 155 本である。各フォルダの全体の実行と `--base` の実行にクラッシュもエラーもなかった：何も変わっていなければ解析する単位は 0、プログラム 1 本が変わればその単位だけである。不明の理由は文書にあるものだけだった：`not-found` は CALL するプログラムがどの単位にもないか、CALL するデータ項目の値がそのような名前であること、`assign` はデータ項目への ASSIGN、`call-target` は値の分からないデータ項目の CALL、それに見つからなかった copybook（テストが実行時に自分で書くもの）。見つかった 1 つの不足は [todo.md](todo.md) にある：EXECUTE IMMEDIATE や PREPARE のリテラル SQL 文字列は `sql-dynamic` になる。
+インタープリターと Java 実行時のテストのソースには完全なプログラムが 120 本ある（Micro Focus 自由形式 95 本、固定形式 7 本、GnuCOBOL 18 本。ほかは断片を `format!` でつなぐ）。Pro*COBOL for Oracle には `apps/cobaltite-cli/tests/oracle` にサンプルが 35 本ある。合わせて 155 本である。各フォルダの全体の実行と `--base` の実行にクラッシュもエラーもなかった：何も変わっていなければ解析する単位は 0、プログラム 1 本が変わればその単位だけである。不明の理由は文書にあるものだけだった：`not-found` は CALL するプログラムがどの単位にもないか、CALL するデータ項目の値がそのような名前であること、`assign` はデータ項目への ASSIGN、`call-target` は値の分からないデータ項目の CALL、それに見つからなかった copybook（テストが実行時に自分で書くもの）。EXECUTE IMMEDIATE や PREPARE のリテラル SQL 文字列は今は静的な SQL として解析され、その表と列に `READS` と `WRITES` がある。
 
 下の表は形式 2 で測ったものである。
 
@@ -760,7 +768,9 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - COMMAREA 付きの CICS LINK
   - PUT CONTAINER と GET CONTAINER
   - RETURN TRANSID
-- 不明：データ項目の CALL、データ項目への ASSIGN、EXECUTE IMMEDIATE
+- 不明：データ項目の CALL、データ項目への ASSIGN、ホスト変数の EXECUTE IMMEDIATE
+- EXECUTE IMMEDIATE と PREPARE のリテラル SQL：静的な文と同じ表と列、ホスト変数は `sql-dynamic` のまま
+- `--level control`：REACHES のないグラフ全体、schema には REACHES が残り、上層も使える
 - 位置と ID：
   - copybook から COPY された copybook の中の文
   - 入れ子のプログラム
