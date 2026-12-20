@@ -168,6 +168,33 @@ fn words(node: &Rc<Tree>) -> Vec<String> {
         .collect()
 }
 
+/// The external name that SELECT gives a file: a literal, or a data item whose value is known
+/// only when the program runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Assign {
+    Literal(String),
+    Item,
+}
+
+pub(crate) fn assign_of(select: &Rc<Tree>) -> Option<Assign> {
+    let assign = find(select, "assignClause")?;
+    if let Some(literal) = find(&assign, "literal") {
+        let raw = words(&literal).join(" ");
+        let name = raw.trim().trim_matches('"').trim_matches('\'').replace("\"\"", "\"").replace("''", "'");
+        return Some(Assign::Literal(name));
+    }
+    let w = words(&assign);
+    let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING" | "EXTERNAL" | "DYNAMIC")).count();
+    let rest = w.get(skip..).unwrap_or_default();
+    match rest.first() {
+        None => None,
+        Some(first) if first.starts_with('"') || first.starts_with('\'') => {
+            Some(Assign::Literal(rest.join(" ").trim().trim_matches('"').trim_matches('\'').to_string()))
+        }
+        Some(_) => Some(Assign::Item),
+    }
+}
+
 fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
     let program = format!("program:{prog}");
     for file in &p.files {
@@ -189,6 +216,15 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
                 let w = words(&assign);
                 let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING")).count();
                 props.insert("assign".into(), json!(w[skip..].join(" ")));
+            }
+            match assign_of(select) {
+                Some(Assign::Literal(name)) => {
+                    g.edge("ASSIGNED_TO", ("FileDescription", &fd), ("File", &format!("file:{name}")), places.unit());
+                }
+                Some(Assign::Item) => {
+                    props.insert("unknown".into(), json!(["assign"]));
+                }
+                None => {}
             }
         }
         g.node("FileDescription", &fd, props);
