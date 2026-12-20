@@ -215,7 +215,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
   "return_code": null,
   "failure": {
     "text": "there is no program \"NOT-THERE\"",
-    "position": { "file": "FAILING.cpy", "line": 1, "column": 12 }
+    "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
   "output": "BEFORE\n",
   "errors": "",
@@ -240,7 +240,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 
 - `return_code`：运行单元结束时的返回码（RETURN-CODE），否则为 `null`。
 - `failure`：`error`、`input`、`output` 时为 `{"text", "position"}`，否则为 `null`。
-  - 运行时错误的位置没有 `copy`，因为执行的程序还不保留 COPY 语句。
+  - 运行时错误的位置是该语句的位置：`copy` 与 check 相同，没有 `end_line` 和 `end_column`。
   - 其余两种的 position 为 `null`。
 - `output`：程序显示到标准输出的内容。`errors`：UPON SYSERR（标准错误）显示的内容。
   - 字节不是 UTF-8 时该字段为 `null`，字节以十六进制写在 `output_hex` 或 `errors_hex` 里。
@@ -264,7 +264,7 @@ run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要�
     { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
       "error": null, "millis": 1, "output": "", "errors": "" },
     { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
-      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
       "millis": 1, "output": "", "errors": "before\n" }
   ],
   "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },

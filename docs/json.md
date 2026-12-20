@@ -221,7 +221,7 @@ These are the same with and without `--json`. `--json` with another command than
   "return_code": null,
   "failure": {
     "text": "there is no program \"NOT-THERE\"",
-    "position": { "file": "FAILING.cpy", "line": 1, "column": 12 }
+    "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
   "output": "BEFORE\n",
   "errors": "",
@@ -246,8 +246,8 @@ These are the same with and without `--json`. `--json` with another command than
 
 - `return_code`: the return code (RETURN-CODE) when the run unit ended, else `null`.
 - `failure`: `{"text", "position"}` for `error`, `input` and `output`, else `null`. The
-  position of a run-time error has no `copy`, as the executed program does not keep the COPY
-  statements yet. The position of the others is `null`.
+  position of a run-time error is that of the statement, with `copy` as in check, and without
+  `end_line` and `end_column`. The position of the others is `null`.
 - `output`: what the program displayed on standard output. `errors`: what it displayed upon
   SYSERR (standard error). When the bytes are not UTF-8, the field is `null`, and
   `output_hex` or `errors_hex` has the bytes in hex.
@@ -276,7 +276,7 @@ The reports are still written as the options of the runner say.
     { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
       "error": null, "millis": 1, "output": "", "errors": "" },
     { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
-      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
       "millis": 1, "output": "", "errors": "before\n" }
   ],
   "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },

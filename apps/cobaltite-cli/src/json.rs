@@ -173,10 +173,23 @@ impl Sink {
     }
 }
 
-/// A position of the IR, which does not know the COPY statements yet: without `copy`.
+/// A position of the IR, with the COPY statements which its text came through, the outermost first
+/// (`cobaltite_ir::Position::copied_at` has the innermost first).
 pub fn ir_position(paths: &Paths, source: &Path, p: &cobaltite_ir::Position) -> Value {
-    let file = p.file.as_deref().map_or_else(|| source.to_string_lossy().into_owned(), str::to_string);
-    json!({ "file": paths.name(&file), "line": p.line, "column": p.column })
+    let point = |q: &cobaltite_ir::Position| {
+        let file = q.file.as_deref().map_or_else(|| source.to_string_lossy().into_owned(), str::to_string);
+        json!({ "file": paths.name(&file), "line": q.line, "column": q.column })
+    };
+    let mut copy = Vec::new();
+    let mut at = p.copied_at.as_deref();
+    while let Some(c) = at {
+        copy.push(point(c));
+        at = c.copied_at.as_deref();
+    }
+    copy.reverse();
+    let mut position = point(p);
+    position["copy"] = Value::Array(copy);
+    position
 }
 
 /// Text which a program wrote: a string if it is UTF-8, else null, with the bytes in hex under

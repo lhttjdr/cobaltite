@@ -150,8 +150,8 @@ fn run_a_program_which_ends() {
     assert_eq!(document, expected);
 }
 
-/// An error at run time, in a copybook: where it is (without the COPY statements, which the
-/// executed program does not keep yet), what it displayed before, and exit code 3, as without --json.
+/// An error at run time, in a copybook: where it is, with the COPY statement it came through, what
+/// it displayed before, and exit code 3, as without --json.
 #[test]
 fn run_a_program_which_fails() {
     let program = "       IDENTIFICATION DIVISION.
@@ -165,7 +165,7 @@ fn run_a_program_which_fails() {
     let (document, errors, code) = run(&f.0, &["run", "--json", "--preprocess", "FAIL.cbl"]);
     assert_eq!((errors.as_str(), code), ("", Some(3)), "{document}");
     assert_eq!((&document["end"], &document["return_code"], &document["output"], &document["exit"]), (&json!("error"), &Value::Null, &json!("BEFORE\n"), &json!(3)));
-    let failure = json!({ "text": "there is no program \"NOT-THERE\"", "position": { "file": "FAILING.cpy", "line": 1, "column": 12 } });
+    let failure = json!({ "text": "there is no program \"NOT-THERE\"", "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] } });
     assert_eq!(document["failure"], failure);
     let text = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["run", "--preprocess", "FAIL.cbl"]).output().unwrap();
     assert_eq!(text.status.code(), Some(3));
@@ -226,7 +226,7 @@ fn test_cases_of_each_outcome() {
         json!({ "name": "MFUT_Code", "outcome": "failed", "return_code": 4, "messages": [], "error": null, "output": "", "errors": "" }),
         json!({ "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."], "error": null, "output": "", "errors": "" }),
         json!({ "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
-                "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+                "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
                 "output": "", "errors": "before\n" }),
     ];
     assert_eq!(cases.iter().map(without_time).collect::<Vec<_>>(), expected);
@@ -287,4 +287,16 @@ fn ids_in_the_docs() {
         let listed: Vec<&str> = section.lines().filter_map(|l| l.strip_prefix("| `")).filter_map(|l| l.split_once("` |").map(|(id, _)| id)).collect();
         assert_eq!(listed, expected, "{doc}");
     }
+}
+
+/// An error at run time in a copybook which another one copies: the COPY statements, the one in the
+/// program first, as check gives them.
+#[test]
+fn run_a_program_which_fails_in_a_nested_copybook() {
+    let outer = "           MOVE 'A' TO A\n             COPY INNER.\n";
+    let f = Folder::new("fail-nested", &[("MAIN.cbl", MAIN), ("OUTER.cpy", outer), ("INNER.cpy", "           CALL \"NOT-THERE\".\n")]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "--preprocess", "MAIN.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(3)), "{document}");
+    let copy = json!([{ "file": "MAIN.cbl", "line": 7, "column": 12 }, { "file": "OUTER.cpy", "line": 2, "column": 14 }]);
+    assert_eq!(document["failure"]["position"], json!({ "file": "INNER.cpy", "line": 1, "column": 12, "copy": copy }), "{document}");
 }

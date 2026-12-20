@@ -215,7 +215,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
   "return_code": null,
   "failure": {
     "text": "there is no program \"NOT-THERE\"",
-    "position": { "file": "FAILING.cpy", "line": 1, "column": 12 }
+    "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
   "output": "BEFORE\n",
   "errors": "",
@@ -240,7 +240,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 
 - `return_code`：実行単位が終わったときの戻りコード（RETURN-CODE）。それ以外は `null`。
 - `failure`：`error`、`input`、`output` のとき `{"text", "position"}`、それ以外は `null`。
-  - 実行時エラーの位置には `copy` がありません。実行するプログラムがまだ COPY 文を保持していないためです。
+  - 実行時エラーの位置はその文の位置です。`copy` は check と同じで、`end_line` と `end_column` はありません。
   - 残りの 2 つの position は `null` です。
 - `output`：プログラムが標準出力に表示したもの。`errors`：UPON SYSERR（標準エラー）に表示したもの。
   - バイトが UTF-8 でないときはそのフィールドが `null` になり、`output_hex` または `errors_hex` にバイトが 16 進で入ります。
@@ -264,7 +264,7 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
     { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
       "error": null, "millis": 1, "output": "", "errors": "" },
     { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
-      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8, "copy": [] } },
       "millis": 1, "output": "", "errors": "before\n" }
   ],
   "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
