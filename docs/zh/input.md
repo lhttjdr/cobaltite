@@ -881,6 +881,11 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - `USING DESCRIPTOR` 发送各项或缓冲区的值，按其外部数据类型作为 NUMBER 或文本（11-12 的 Table 11-2）。
   - `FETCH ... INTO DESCRIPTOR` 和 `FETCH ... USING DESCRIPTOR` 取行，最后一行之后为 NOT FOUND（11-27）。
   - 测试：tests/oracle/ansidyn（Sample Program 12，10-21 至 10-25）和 method4（Sample Program 10，加上用 `INTEGER` 绑定的 `UPDATE`）。
+- 带描述符或 SQLDA 的 `FOR n`，即 Oracle 的批量操作（10-7；“Using Host Tables with Method 4”，11-29 至 11-33），每个项取 n 个值，每行一个：
+  - 预编译的 `INSERT`、`UPDATE`、`DELETE` 或 `MERGE` 的 `FOR n EXECUTE` 是一次执行 n 行绑定，与宿主表相同（7-9 至 7-12）。`SQLERRD(3)` 为处理的行数。
+  - `FOR n FETCH ... INTO DESCRIPTOR` 和 `FOR n FETCH ... USING DESCRIPTOR` 取 n 行。行数不足的最后一批为“no data found”，`SQLERRD(3)` 为至此的行数，与宿主表相同（7-7、8-6）。
+  - 指示变量为 -1 时发送 NULL，取到 NULL 时把指示变量设为 -1。
+  - 测试：tests/oracle/ansifor 和 method4for（照程序 DYN4INS，11-29 至 11-31），用数据库、用应答，以及在 Java 中。
 - `DESCRIBE` 为每列给出的内容，来自数据库：
   - TYPE：11-11 的 Table 11-1 的代码，10.2 至 26 版指南相同：`VARCHAR2` 1、`NUMBER` 2、`DATE` 12、`RAW` 23、`CHAR` 96。
   - LENGTH 和 OCTET_LENGTH：`VARCHAR2`、`CHAR`、`RAW` 为以字节计的最大长度（11-6、10-12）。`NUMBER` 为 22，即 OCI 描述它的长度（OCI Developer's Guide 19c，Table 8-13，`OCI_ATTR_DATA_SIZE`）。`DATE` 为 7，“fixed at 7 bytes”（4-2 的 Table 4-1）。
@@ -894,8 +899,9 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
   - 放入 Method 4 的 SQLDA（`DESCRIBE SELECT LIST`）的 `NCHAR` 和 `NVARCHAR2`：NCHAR 列是 ANSI 动态 SQL 的 Oracle 扩展（10.4），而对 Method 4，指南只说明 `CHAR` 的 `SELDVLN` 按字节计（11-8）。查过：Pro\*COBOL Programmer's Guide 10.2、23、26 第 11 章。测试：tests/oracle-refused/describe-nchar-method4。
   - 不在 Table 11-1 中的类型，如 `TIMESTAMP`、`CLOB`、`BINARY_FLOAT`。
   - `TYPE_CODE=ANSI` 时的 `DESCRIBE OUTPUT`：代码“when ANSI type exists”时为 ANSI 的（10-9 的 Table 10-3），但没有指南说明 `NUMBER`、`CHAR`、`DATE` 列得到哪一个。查过：Pro\*COBOL Programmer's Guide 10.2 至 26（10-3、10-9、10-12）；Pro\*C/C++ Programmer's Guide 19c（14.2、14.4、14.5.3）。
-  - 带描述符或 SQLDA 的 `FOR`、带它们的 PL/SQL 块，以及按字节发送的 `ROWID`、`DATE` 和 raw 类的值。
-  - 测试：tests/oracle-refused/describe-rowid 和 typecode-ansi。
+  - n 大于 1 时带描述符或 SQLDA 的 `FOR n OPEN`：查询的每个绑定变量会得到 n 个值，而查询怎样用它们，没有指南说明。`SELECT` 中不允许 `FOR`，因为“its meaning is unclear”（7-13），对 `OPEN` 指南只说明大小（10-7）。查过：Pro\*COBOL Programmer's Guide 10.2（7-12、7-13、10-7、11-29 至 11-33）。可滚动游标的 `FETCH` 中的 `FOR` 也拒绝。
+  - 带描述符或 SQLDA 的 PL/SQL 块，以及按字节发送的 `ROWID`、`DATE` 和 raw 类的值。
+  - 测试：tests/oracle-refused/describe-rowid、typecode-ansi 和 descriptor-for-open。
 - 编译后的程序把 `SET DESCRIPTOR` 给出的项（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）按其地址保留，供之后的语句使用（10-4、10-5）。测试：tests/compile/sql-ansi-descriptors-ibm。
 
 尚未支持、以原因拒绝的：上述以外语句中的宿主表、LOB 定位符的宿主表，以及不是由 `SELECT INTO` 或 `FETCH` 取得的 LOB 定位符（见下）。Java 还不能用数据库执行 SQL。

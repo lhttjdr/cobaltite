@@ -199,20 +199,15 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
-    with a descriptor or an SQLDA, `FOR` and values of ROWID, DATE and the raws (refused now).
+    with a descriptor or an SQLDA, values of ROWID, DATE and the raws (refused now). `FOR n` with a
+    descriptor or an SQLDA is done for `EXECUTE` of DML and for `FETCH`, also in Java (tests/oracle/ansifor
+    and method4for); `FOR n OPEN` stays refused, as no guide tells what a query does with n values
+    (input.md).
     `CREATE PACKAGE BODY` is taken by the grammar now (input.md; tests/oracle/packagebody).
     `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` of an ANSI descriptor are done (TYPE 96 and 1, LENGTH in
     characters, OCTET_LENGTH in bytes, NATIONAL_CHARACTER 2: tests/oracle/ansinat); into the SQLDA of
     Method 4 they stay refused, as the guides tell nothing of them there (input.md). Java refuses them,
     as JDBC gives no size in bytes.
-    - `FOR n` with a descriptor or an SQLDA (G 10-7, 10.4.2; 11.8, 11-33) is not done, stopped on
-      2026-12-21. What it needs with a database: `FOR n EXECUTE` of a prepared INSERT, UPDATE, DELETE or
-      MERGE as one execution of n rows of binds (`execute_many`), with the values of each item taken
-      for its n elements (`ansi_values` and `oracle_values` already give them in that order), and
-      `FOR n FETCH ... INTO DESCRIPTOR` / `USING DESCRIPTOR` as a fetch of n rows into the descriptor
-      (`ansi_put_rows` and `oracle_put_row` take them). Then the same in the Java runtime, and a test
-      in tests/oracle with the database and with answers. Without a database it works (cases.rs,
-      `ansi_arrays`, `oracle_method_4_fetch_for`).
     Locators of LOBs which `SELECT INTO`, `FETCH` and `RETURNING ... INTO` get, the statements of LOBs on
     them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and
     `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob), a BFILE which `LOB FILE SET`

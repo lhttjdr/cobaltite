@@ -1,0 +1,13 @@
+format = 1
+# What Oracle Database Free gave to ansifor.cbl, as answers: FOR 4 EXECUTE of the INSERT inserted
+# four rows, and the FETCHes of three rows got three and then one.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_AF VALUES (:E, :N)"
+sqlcode = 0
+row-count = 4
+
+[[sql]]
+statement = "SELECT EMPNO, ENAME FROM CBL_AF ORDER BY EMPNO"
+rows = [[7369, "SMITH"], [7499, "ALLEN"], [7521, { null = true }], [7566, "JONES"]]
