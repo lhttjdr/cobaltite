@@ -3,12 +3,20 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_semantics::Model;
 
 use crate::Settings;
 
 /// `IF`, `EVALUATE`, `READ` and the other statements which the standard of 1985 gives a scope
 /// terminator, ended without it (by a period, or the end of the statement around it). Style.
 pub const IMPLICIT_END: &str = "lint.scope.implicit-end";
+
+/// A program which contains or is contained in another source unit, or precedes another source
+/// unit, without its `END PROGRAM` marker. Micro Focus Language Reference (HRLHLHPDF102 of
+/// Enterprise Developer 10.0), "End markers", syntax rules: a source unit which contains other
+/// source units, is contained in other source units, or precedes other source units, must have an
+/// end marker.
+pub const MISSING_END_PROGRAM: &str = "lint.scope.missing-end-program";
 
 /// The statements with a scope terminator: the node, the statement and its terminator. Those of
 /// ANSI X3.23-1985: not `END-ACCEPT`, `END-DISPLAY` and the like, which came later or are of one
@@ -55,4 +63,36 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
         }
     }
     walk(tree, found);
+}
+
+/// Whether a program definition has its `END PROGRAM` marker: the words in its own tokens, not
+/// those of the programs in it.
+fn has_end_program(definition: &Rc<Tree>) -> bool {
+    let words: Vec<String> =
+        definition.child_tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| !t.is_empty()).collect();
+    words.windows(2).any(|w| w[0] == "END" && w[1] == "PROGRAM")
+}
+
+/// Programs which need an `END PROGRAM` marker and have none.
+fn missing_end_program(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    for (id, p) in model.programs.iter().enumerate() {
+        // Functions, classes and methods have end markers of their own.
+        let definition = match p.node.child_named("programDefinition") {
+            Some(d) => d,
+            None if p.node.is_node_named("programDefinition") => p.node.clone(),
+            None => continue,
+        };
+        let nested = p.parent.is_some();
+        let contains = model.programs.iter().any(|q| q.parent == Some(id));
+        let precedes = model.programs.iter().enumerate().any(|(j, q)| j > id && q.parent == p.parent);
+        if !(nested || contains || precedes) || has_end_program(&definition) {
+            continue;
+        }
+        found.push((MISSING_END_PROGRAM, p.node.clone(), format!("program {} has no END PROGRAM", p.name)));
+    }
+}
+
+/// What the rules of this group find in the model.
+pub(super) fn model_rules(model: &Model, _settings: &Settings, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    missing_end_program(model, found);
 }
