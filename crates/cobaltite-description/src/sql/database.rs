@@ -16,7 +16,7 @@
 use crate::Cell;
 use cobaltite_runtime::Decimal;
 
-pub use cobaltite_plsql_base::{Answered, Bind, Failed};
+pub use cobaltite_plsql_base::{Answered, Bind, BindKind, Failed};
 
 /// Where a FETCH moves a scrollable cursor (Pro*COBOL Programmer's Guide 23, 5.6.1.3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

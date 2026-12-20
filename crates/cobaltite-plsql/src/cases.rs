@@ -27,7 +27,7 @@
 
 use toml_edit::{DocumentMut, Item, Table, Value};
 
-use crate::{Answered, Bind, Failed};
+use crate::{Answered, Bind, BindKind, Failed};
 
 #[derive(Clone, Debug)]
 pub struct Case {
@@ -73,16 +73,18 @@ pub fn read(source: &str) -> Result<Vec<Case>, String> {
             let list = list.as_array().ok_or_else(|| format!("the binds of {name} are no list"))?;
             for b in list {
                 let b = b.as_inline_table().ok_or_else(|| format!("a bind of {name} is no table"))?;
-                let number = match b.get("type").and_then(Value::as_str) {
-                    Some("number") => true,
-                    Some("text") => false,
-                    _ => return Err(format!("a bind of {name} has no type number or text")),
+                let kind = match b.get("type").and_then(Value::as_str) {
+                    Some("number") => BindKind::Number,
+                    Some("text") => BindKind::Text,
+                    Some("date") => BindKind::Date,
+                    Some("boolean") => BindKind::Boolean,
+                    _ => return Err(format!("a bind of {name} has no type number, text, date or boolean")),
                 };
                 let value = match b.get("value") {
                     None => None,
                     Some(v) => Some(v.as_str().ok_or_else(|| format!("a value of a bind of {name} is no text"))?.to_string()),
                 };
-                binds.push(Bind { value, number });
+                binds.push(Bind { value, kind });
             }
         }
         let expect = match (t.get("gives"), t.get("error"), t.get("refused")) {

@@ -26,7 +26,7 @@ pub mod value;
 pub use number::Number;
 pub use run::{run, Options, Session};
 // Shared with the grammars and the database, which do not depend on the interpreter.
-pub use cobaltite_plsql_base::{reserved, Answered, Bind, Failed};
+pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed};
 
 /// What executes the statements of SQL of a block: the database of the program. Nothing yet,
 /// as the units with SQL come later; [`NoSql`] is that of a run without a database.

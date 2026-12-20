@@ -14,7 +14,7 @@ use crate::number::{Arithmetic, Number};
 use crate::parser::{parse, Unparsed};
 use crate::reserved::plsql_reserved;
 use crate::value::{Family, Type, Value};
-use crate::{Answered, Bind, Failed, Sql};
+use crate::{Answered, Bind, BindKind, Failed, Sql};
 
 // The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
 #[path = "functions.rs"]
@@ -2696,12 +2696,27 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
     }
     let mut vars = Vec::new();
     for (name, b) in names.iter().zip(binds.iter()) {
-        let (data_type, value) = if b.number {
+        let (data_type, value) = if b.kind == BindKind::Number {
             let value = match &b.value {
                 None => Value::Null,
                 Some(t) => Value::Number(Number::parse(t.trim()).ok_or_else(|| Failed::Refused(format!("the value {t} of the bind variable :{name} is no NUMBER")))?),
             };
             (Type::Number { precision: None, scale: None }, value)
+        } else if b.kind == BindKind::Date {
+            // As `YYYY-MM-DD HH:MI:SS`, which Bind has.
+            let value = match &b.value {
+                None => Value::Null,
+                Some(t) => Value::Date(crate::datetime::timestamp_literal(t).ok_or_else(|| Failed::Refused(format!("the value {t} of the bind variable :{name} is no DATE")))?),
+            };
+            (Type::Date, value)
+        } else if b.kind == BindKind::Boolean {
+            let value = match b.value.as_deref() {
+                None => Value::Null,
+                Some("TRUE") => Value::Boolean(true),
+                Some("FALSE") => Value::Boolean(false),
+                Some(t) => return Err(Failed::Refused(format!("the value {t} of the bind variable :{name} is no BOOLEAN"))),
+            };
+            (Type::Boolean, value)
         } else {
             // A text bind variable is a VARCHAR2 of 32764 bytes, as the database path binds it: 8191
             // characters of up to 4 bytes (measured: 8192 are a LONG for PL/SQL, see
@@ -2748,7 +2763,15 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
             Value::Integer(i, _) => Some(i.to_string()),
             Value::Char(c) => Some(c.clone()),
             Value::Text(t) => Some(t.clone()),
+            // A bind of a BOOLEAN or a DATE gives back its own type, as the database gives it.
+            Value::Boolean(t) if b.kind == BindKind::Boolean => Some(if *t { "TRUE" } else { "FALSE" }.to_string()),
             Value::Boolean(_) => return Err(Failed::Refused("a BOOLEAN in a bind variable".into())),
+            Value::Date(d) if b.kind == BindKind::Date => {
+                let (y, mo, day) = d.ymd();
+                let (h, mi, s, _) = d.hmsn();
+                let sign = if y < 0 { "-" } else { "" };
+                Some(format!("{sign}{:04}-{mo:02}-{day:02} {h:02}:{mi:02}:{s:02}", y.abs()))
+            }
             Value::Date(d) => Some(convert::format_datetime(d, convert::DEFAULT_DATE_FORMAT, None, &Nls::default()).map_err(|l| match l {
                 convert::Lost::NotYet(w) => Failed::Refused(format!("not supported yet in PL/SQL: {w}")),
                 _ => Failed::Refused("a date into a bind variable".into()),

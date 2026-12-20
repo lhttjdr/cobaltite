@@ -148,8 +148,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
     ones: (12) the handles of LOBs (cursor variables, SQL-ROWID and runtime contexts in CALL
     "SQLROWIDGET" are done:
-    tests/oracle/curvar, rowid and rowidget), and `EXEC SQL VAR` for sending DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
-    VARRAW, NUMBER, VARNUM and ROWID are sent now: tests/oracle/varsend and varrowid). Units 10,
+    tests/oracle/curvar, rowid and rowidget; `EXEC SQL VAR` of all external datatypes is sent now, DATE
+    and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
     which nothing sets now (no guide tells; measuring it needs SQLLIB, as with `proc` of the Instant Client
