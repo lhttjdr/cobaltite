@@ -160,12 +160,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
-    Plan for the locators of LOBs (measured in input.md, "Not yet"): a locator refers to a LOB of the
-    database, which `Database` keeps by its handle (the crate's `Clob`, `Nclob`, `Blob`, `Bfile`, fetched with
-    `lob_locator()`); `Bind` gets a type (after cobaltite-plsql-base is in main), so that a locator is bound
-    as one; READ, WRITE, TRIM, OPEN, CLOSE, DESCRIBE, FILE SET and temporary LOBs go through OCI, APPEND,
-    COPY, ERASE and LOAD FROM FILE through DBMS_LOB with the locators bound; the LOB Buffering Subsystem
-    stays refused, as ODPI-C has no buffering. Test: the statements of 13-8 to 13-19 in tests/oracle.
+    Locators of LOBs which `SELECT INTO` gets, and the statements of LOBs on them, are done (input.md,
+    tests/oracle/lob). Open for them: `FETCH` into a locator (the columns are defined when the cursor
+    opens, before the locators are known), a locator in what a statement sends (bound as the crate's
+    `Clob`, `Blob`, `Bfile`), `FILE SET` and `LOAD FROM FILE` with a test (a directory object on the box),
+    and tests of the errors of the database (a program without answers in tests/oracle).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL

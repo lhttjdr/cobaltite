@@ -54,5 +54,7 @@ else changes.
   defined as, with the position of the column and the type which the database gives it. The database
   then converts the value to that type, as it does for a host variable of that type; `Stmt::init_row`
   passes the chosen type to `SqlValue::for_column` instead of the column's own.
+- `Bfile` (`src/sql_type/mod.rs`): exported (`pub use` instead of `pub(crate) use`), so that a BFILE
+  locator which a SELECT gives can be held and bound back for Pro*COBOL's LOB FILE statements.
 
 The changes are small enough to be offered upstream; that is for the owners of Cobaltite to decide.
