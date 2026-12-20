@@ -71,7 +71,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 ### 进度
 
 - 11.0：已转写 628 个中的 628 个（100%，2026-12-17），以测试的输出为准。
-- 12.0：加上 `lists/b12.tsv` 的 7 张图，635 个中的 635 个（2026-12-19）；尚未对照的见[注 4](#micro-focus-12)。
+- 12.0：加上 `lists/b12.tsv` 的图，654 个中的 654 个（2026-12-20）；其页面的每张语法图都有带 12.0 的规格（[注 4](#micro-focus-12)）。
 - 只有 Visual COBOL 和 Enterprise Developer 3.0 到 10.0 才有的语法图（列表为 `lists/old.tsv`，其中 338 个是语法）也已转写，并带有各自的版本，使规格给出每个级别的语法：338 个中的 338 个（100%，2026-12-17），以测试的输出为准。其中 5 个与 11.0 中相同的图一样是 `run-time`：3.0 和 4.0 中 `NUMVAL` 和 `NUMVAL-C` 的实参（lrpdf735、lrpdf736、lrpdf738、lrpdf739），与 11.0 的相同；以及 `CONTROL` 子句的数据项（lrpdf510），单词比 5.0 起的少，颜色只用整数。
 - 第一次清点的 442 个图已全部对照。
 
@@ -347,7 +347,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 带类型、`STATIC`、访问修饰符和属性的 78 层（GUID-AD6B1202、GUID-F371F594）；
 - 表达式：不带类型或带 `SIZE` 的 `TABLE OF`、命名参数前的 `PARAM`/`PARAMETER` 和属性初始化前的 `PROP`/`PROPERTY`、`NAME OF TYPE ...`（单独一个成员的 `NAME OF` 仍是限定数据名）、`CONTAINS`、`AWAIT` 和 `INVOKE AWAIT`（NET）、`RUN` 和 `METHOD`（GUID-CF8F85BD）。
 
-来自 Enterprise Developer 9.0、10.0 删掉的：`PERFORM VARYING AUTO`、`THROUGH` 字面量、`VARYING ...UNTIL EXIT`、带多个声明或 `AUTO` 的 `USING`（GUID-0A827FF0），以及作为函数调用的节中的 `BY REFERENCE`、`VALUE` 或 `CONTENT`（GUID-507DB86F）。11.0 和 12.0 的英文页面重新画出了 PERFORM 的这些短语（GUID-4FAFD785、GUID-1C3D56C7），级别 24，所以只有级别 23（10.0）报告它们（标记 `MF<23 MF>=24` 和 `MF=23`）；BY 短语在 23 和 24 上报告（`MF<23`），参数化节整体也是（9.0 的 GUID-5F718DAC、GUID-7241BE36 和 GUID-B798A606，10.0 和 11.0 没有这些页面）；测试：`micro_focus_by_the_jvm_cobol_reference`。
+来自 Enterprise Developer 9.0、10.0 删掉的：`PERFORM VARYING AUTO`、`THROUGH` 字面量、`VARYING ...UNTIL EXIT`、带多个声明或 `AUTO` 的 `USING`（GUID-0A827FF0），作为函数调用的节中的 `BY REFERENCE`、`VALUE` 或 `CONTENT`（GUID-507DB86F），以及参数化节整体（9.0 的 GUID-5F718DAC、GUID-7241BE36 和 GUID-B798A606，10.0 没有这些页面）。11.0 和 12.0 的英文页面重新画出了它们（GUID-4FAFD785、GUID-1C3D56C7、GUID-B01D26E1、GUID-BDFEB990），级别 24，所以只有级别 23（10.0）报告它们（标记 `MF<23 MF>=24` 和 `MF=23`）；测试：`micro_focus_by_the_jvm_cobol_reference`、`by_value_is_no_subscript`。
 
 - `IF` 中的 `OTHERWISE`（GUID-59F456BD）没有 `OSVS`、`DOSVS` 或 `VSC2"1"`、`"2"` 时不收：只有它们保留这个词（HRLHLHARES01U005，托管 COBOL 不保留），而需要某个词的语法只在该词保留时才有（HRLHLHNOTN）。
 - 布尔项的 `COMPUTE`（HRLHLHPDF809 的书写形式 2）已经通过算术式的布尔运算符收下了。
@@ -674,8 +674,8 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 其他情况：
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
-- 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](#micro-focus-diagrams)列出的其他语法，还有 10.0 和 11.0 没有页面的参数化节）在级别 23 和 24（`MF:10.0`、`MF:11.0`、`MF`）上报告：由语法的 `MF<23` 标记，或作为跳过的文本；但 11.0 和 12.0 的英文页面重新画出的 PERFORM 短语只在级别 23 上报告（标记 `MF<23 MF>=24` 和 `MF=23`；`=` 只标一个级别）。
-- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。12.0 也为 ◐：见[下文](#micro-focus-12)。它的英文语言参考只比较了一部分，467 个规格带有 12.0，与 11.0 日文图不同的 41 个 12.0 语法图都已有自己的规格或加上了 12.0（`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](#micro-focus-diagrams)列出的其他语法，还有参数化节）只在级别 23（`MF:10.0`）上报告，由语法的标记 `MF<23 MF>=24` 和 `MF=23`（`=` 只标一个级别）：11.0 和 12.0 的英文页面（级别 24）又画出了它们。
+- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。12.0 为 ✔：见[下文](#micro-focus-12)。
 - Enterprise Developer 2.1 到 2.3（级别 16 到 18）是语法图书中的“部分”版本，只检查了一部分（见下文）。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
 
@@ -697,7 +697,7 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3（级别 16
 
 ### Visual COBOL 12.0
 
-12.0 的级别与 11.0 相同，都是 24，所以严格模式无法区分两者：在该级别，两者中任一画出的都接受。其语法图还有一部分没有对照，因此仍为 ◐。
+12.0 的级别与 11.0 相同，都是 24，所以严格模式无法区分两者：在该级别，两者中任一画出的都接受。它的严格模式为 ✔：其语言参考和 JVM COBOL 参考的每张语法图都已于 2026-12-20 与规格对照，653 个规格文件带有 12.0。
 
 其英文语言参考与 11.0 的比较方法（按 571 张图各自的 `data-hash`）：
 
@@ -737,7 +737,14 @@ MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较�
 
 - 12.0 中与 11.0 日文图大小不同的 82 张图已于 2026-12-19 与其规格对照：2 张是 HRLHLHNOTN 的示例；4 张是上面改动的图；35 张语法与其规格相同，现已加上 12.0（其中 4 个规格自 3.0 起把图中不划线的词写成了必需，已改正）；41 张与规格不同（32 张在语法上，9 张只在方框上；`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`），已于 2026-12-20 转写：9 张加上了 12.0，因为方框移到了格式上方的图标行里，或只是少了一个句点；32 张有版本为 11.0 和 12.0 的规格 `<id>@12.0`。它们需要的语法已在级别 24 加上：带算术表达式的 VALUE，常量表达式中的 ** 和 B-AND、B-OR、B-XOR、B-NOT，POINTER TO typedef-name，METHOD-ID 的 ASYNC，SET 格式 20 中的条件表达式，以及 9.0 有、10.0 去掉的 PERFORM 短语。12.0 画出的不是语法的东西（EXTERNAL 的字面量前的 F、运算符中的 TRUE | 1、类和接口首部的第二个句点），规格中都写明了，相应的句子被拒绝或按 11.0 写。
 
-尚待对照（docs/todo.md）：最新版本的列表中有 113 个语法图的规格还没有 12.0（2026-12-20），因为没有按名字给它们配上 12.0 页面的图。其中 84 个属于 JVM COBOL 参考（`lists/jvm.tsv`）；29 个属于语言参考，12.0 页面中有些图的名字被截短了（`file-description-entry-skeleton_hrlhlhpdf301im_...`、`unstring-lr_guid-a38a015f-...`）或用了别的名字。对照完之前，12.0 的 Strict 格子仍为 ◐。
+其余的于 2026-12-20 对照：最新版本的列表中没能按名字配上 12.0 图的语法图（113 个），以及没有规格的 12.0 图（为此取了 12.0 的 JVM COBOL 参考，见 `reference/README.md`）：
+
+- 89 个与日文图大小相同、语法相同，或只是名字不同，已加上 12.0。RECORDING MODE 格式 2 用的是格式 3 的图，语法相同。
+- 13 个不同，有规格 `<id>@12.0`：JVM COBOL 参考的（只有 12.0，因为这里没有它 11.0 的英文页面）NULLABLE、`AS IF`、带 `= default-value` 的参数表、`self` 的 ITERATOR-ID、常量字段、枚举、带 PROPERTY 或 EVENT 的字段、带 NEW 和 ASYNC 的 METHOD-ID、带表达式的 TABLE OF、`[IS] [NOT] CONTAINS`、`NOT INSTANCE OF`；语言参考的（11.0 和 12.0）带 CONTENT 的通用抑制短语和数据部的一般格式。JVM COBOL 参考中 MOVE 的格式 2 是新的（`lists/b12.tsv`）。
+- 11.0 的 9 个日文语法图在 12.0 中被已有规格的图取代：FUNCTION-ID 格式 1 和 2、JSON PARSE、限定格式 1、标识符格式 2、带节的过程部、过程指针的比较、JVM COBOL 的 PERFORM；局部数据项的声明少了一张图。
+- 10.0 去掉的 9.0 的 11 个语法图，11.0 和 12.0 的英文页面又画了出来（JVM COBOL 的 PERFORM 由 12.0 画出）：参数化节、CONTENT-OF、CALL 格式 2（带 ON EXCEPTION，`@12.0`）、ENTCOBOL 的编译组、限定和标识符格式 1。语法从级别 24 起重新接受它们，只在级别 23 报告，与 PERFORM 短语相同。
+
+语法在级别 24 接受：带算术表达式的 VALUE，常量表达式中的 `**` 和位运算符，POINTER TO typedef-name，METHOD-ID 的 ASYNC，SET 格式 20 中的条件表达式，`[IS] [NOT] CONTAINS`，`NOT INSTANCE OF`。
 
 ### 依据变更列表
 

@@ -1,6 +1,7 @@
 id: GUID-507DB86F-6B40-48CF-93F9-C3DE678C880F
 page: GUID-7241BE36-7E23-4830-8327-4D1C837911A0 実行式
-versions: 9.0
+versions: 9.0 11.0 12.0
+# the English pages of 11.0 and 12.0 draw this image again, the size of that of 9.0, with the same syntax; 10.0 does not
 icons: MF
 place: procedure
 template: MOVE {} TO ID2.
