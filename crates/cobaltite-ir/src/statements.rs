@@ -355,12 +355,13 @@ impl Lowerer<'_> {
             self.add(Operation::Count(probe), &s);
         }
         self.within.push(index);
-        let done = self.statement_in(&s, context);
+        let done = self.statement_in(node, &s, context);
         self.within.pop();
         done
     }
 
-    fn statement_in(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+    /// `node` is the `statement` around `s`, by which the dereferences of pointers in it are found.
+    fn statement_in(&mut self, node: &Rc<Tree>, s: &Rc<Tree>, context: Context) -> Result<()> {
         let s = s.clone();
         // See `may_be_altered`.
         let is_altered = s.is_node_named("goToStatement") && !s.has_child("dependingOn") && context.procedure.is_some_and(|p| self.altered.contains(&p));
