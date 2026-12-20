@@ -673,6 +673,7 @@ dependencies = [
 name = "cobaltite-graph"
 version = "0.1.0"
 dependencies = [
+ "cobaltite-copybooks",
  "cobaltite-core",
  "cobaltite-semantics",
  "serde_json",

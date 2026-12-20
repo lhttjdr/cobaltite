@@ -21,7 +21,7 @@ use cobaltite_cli::scan::on_threads;
 use crate::Options;
 
 /// The vertex types of the graph, for schema.sql.
-const VERTEX_TYPES: [&str; 13] = ["Program", "Section", "Paragraph", "Statement", "BasicBlock", "DataItem", "FileDescription", "File", "Table", "Column", "Copybook", "Container", "Transaction"];
+const VERTEX_TYPES: [&str; 14] = ["Program", "Routine", "Section", "Paragraph", "Statement", "BasicBlock", "DataItem", "FileDescription", "File", "Table", "Column", "Copybook", "Container", "Transaction"];
 /// The edge types of the graph.
 const EDGE_TYPES: [&str; 19] = [
     "CONTAINS", "HAS_BLOCK", "FLOWS_TO", "PERFORMS", "DEFINES", "HAS_PART", "HAS_RECORD", "REDEFINES", "OVERLAPS", "USES", "REACHES", "READS", "WRITES", "ASSIGNED_TO", "COPIES", "CALLS", "PASSES", "STARTS", "RUNS",
@@ -66,6 +66,21 @@ pub fn cmd_analyze(o: &Options) -> ExitCode {
             eprintln!("{}: {e}", out.display());
             ExitCode::from(3)
         }
+    }
+}
+
+/// The kind of a routine of the run-time system which a CALL can name, when no program of the
+/// project has its name: those of the Micro Focus Unit Testing Framework (`unit-test`), of DL/I
+/// (`dli`) and of Pro*COBOL (`oracle`), which `run` executes itself.
+fn routine_kind(name: &str) -> Option<&'static str> {
+    if cobaltite_runtime::unit_test::routine(name).is_some() {
+        Some("unit-test")
+    } else if cobaltite_interp::description::dli::exec::is_dli_call(name).is_some() {
+        Some("dli")
+    } else if cobaltite_interp::description::sql::is_oracle_routine(name) {
+        Some("oracle")
+    } else {
+        None
     }
 }
 
@@ -172,7 +187,7 @@ fn create(path: &Path) -> io::Result<File> {
 
 fn writer(path: &Path, gz: bool) -> io::Result<Out> {
     let file = BufWriter::with_capacity(1 << 20, create(path)?);
-    Ok(if gz { Out::Gz(GzEncoder::new(file, Compression::default())) } else { Out::Plain(file) })
+    Ok(if gz { Out::Gz(GzEncoder::new(file, Compression::fast())) } else { Out::Plain(file) })
 }
 
 fn reader(path: &Path) -> io::Result<Box<dyn BufRead>> {
@@ -517,7 +532,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         });
     }
     let shared_lines = cobaltite_graph::shared(&summaries);
-    let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions);
+    let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let nf_map = not_found_by_unit(&not_found_vec, &states);
     let nf_set: HashSet<String> = not_found_vec.iter().cloned().collect();
     for s in &mut states {
@@ -755,7 +770,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
         summaries.extend(s.interface.iter().cloned());
     }
     let shared_lines = cobaltite_graph::shared(&summaries);
-    let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions);
+    let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let nf_map = not_found_by_unit(&not_found_vec, &states);
     let nf_set: HashSet<String> = not_found_vec.iter().cloned().collect();
 

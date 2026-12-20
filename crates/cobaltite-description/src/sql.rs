@@ -213,6 +213,12 @@ impl<P> Default for Session<P> {
 
 /// The handle in an argument of CALL "SQLROWIDGET": a number for SQL-CONTEXT, an address for
 /// SQL-ROWID, as `Executing::handle_of` reads them.
+/// Whether a CALL names one of the routines of Pro*COBOL: SQLADR, SQLPRC, SQLPR2, SQLNUL, SQLGLM,
+/// SQLGLS (Pro*COBOL Programmer's Guide 10.2, 8-9, 8-16, 11-4, 11-17) and SQLROWIDGET (4-29).
+pub fn is_oracle_routine(name: &str) -> bool {
+    matches!(name.trim().to_uppercase().as_str(), "SQLADR" | "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS" | "SQLROWIDGET")
+}
+
 pub fn handle_in(kind: &Kind, bytes: &[u8], what: &str) -> Result<u64, String> {
     match kind {
         Kind::Number(_) => {

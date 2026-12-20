@@ -120,7 +120,7 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Opt
     let kept = std::path::absolute(kept).unwrap_or_else(|_| kept.to_path_buf());
     for folder in read.folders.iter().map(PathBuf::from).chain(grammars.clone()) {
         part("folder", folder.to_string_lossy().as_bytes());
-        part("listing", listing(&folder, &kept).as_bytes());
+        part("listing", listing(&folder, &kept, &job.settings).as_bytes());
     }
     let in_grammars = grammars.iter().flat_map(|g| std::fs::read_dir(g).into_iter().flatten().flatten().map(|e| e.path()));
     for file in read.files.iter().map(PathBuf::from).chain(in_grammars) {
@@ -134,8 +134,21 @@ pub fn key_of(job: &IndexJob, read: &ReadInputs, tool: &str, kept: &Path) -> Opt
 }
 
 /// The names in a folder, in order, but not that of the file or folder in it which has
-/// `kept`; another text if it is not there.
-fn listing(folder: &Path, kept: &Path) -> String {
+/// `kept`; another text if it is not there. Not those of programs either (an extension of
+/// sources which is not one of copybooks), unless the folder is one of the copybook paths, where a
+/// copybook can have the extension of programs, or directives may set the extensions (COPYEXT):
+/// so a program which is added or removed beside the source does not change the key.
+fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings) -> String {
+    let canonical = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()));
+    let here = canonical(folder);
+    let copybooks: Vec<String> = settings.copybook_extensions_or_default().iter().map(|e| e.trim().trim_start_matches('.').to_lowercase()).collect();
+    let keeps_programs = settings.copybook_paths.iter().any(|p| canonical(Path::new(p)) == here)
+        || settings.directives.iter().any(|d| d.to_uppercase().contains("COPYEXT"));
+    let is_program = |name: &str| {
+        let Some((_, ext)) = name.rsplit_once('.') else { return false };
+        let ext = ext.to_lowercase();
+        !copybooks.contains(&ext) && settings.source_extensions.iter().any(|s| s.trim().trim_start_matches('.').eq_ignore_ascii_case(&ext))
+    };
     let absolute = std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf());
     let skipped = kept.strip_prefix(&absolute).ok().and_then(|rest| rest.components().next()).map(|c| c.as_os_str().to_os_string());
     match std::fs::read_dir(folder) {
@@ -145,6 +158,7 @@ fn listing(folder: &Path, kept: &Path) -> String {
                 .map(|e| e.file_name())
                 .filter(|name| Some(name) != skipped.as_ref())
                 .map(|name| name.to_string_lossy().into_owned())
+                .filter(|name| keeps_programs || !is_program(name))
                 .collect();
             names.sort();
             names.join("\0")

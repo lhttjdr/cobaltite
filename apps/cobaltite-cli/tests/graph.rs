@@ -82,7 +82,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 2);
+    assert_eq!(manifest["format"], 3);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -248,7 +248,7 @@ fn files() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// SQL: READs and WRITEs from an EXEC SQL statement to its tables and columns, with the host
+/// SQL: READS and WRITES from an EXEC SQL statement to its tables and columns, with the host
 /// variables in host, into and from; Table and Column vertices in the shared unit.
 #[test]
 fn sql() {
@@ -599,4 +599,64 @@ fn old_base_format_is_refused() {
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
     let _ = std::fs::remove_dir_all(&upper);
+}
+
+/// Copybooks: a Copybook vertex in the shared unit for each copybook a COPY statement names, found
+/// (its path), missing (`copybook:?NAME`, `found: false`) or one which comes with cobaltite
+/// (`<builtin>/...`, the same on every machine); COPIES from the program, one for each COPY
+/// statement where a copybook is copied twice. A CALL of a routine of the run-time system goes to
+/// a Routine vertex, not to a Program which is not there.
+#[test]
+fn copybooks_and_routines() {
+    check("copybooks");
+    let root = copy_of("copybooks", "copybooks");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let shared = json_lines(&out.join("shared.jsonl"));
+    let book = |id: &str| shared.iter().find(|v| v["id"] == id).cloned().unwrap_or_else(|| panic!("{id} not in {shared:?}"));
+    assert_eq!(book("copybook:copy/THERE.cpy")["properties"]["found"], true);
+    assert_eq!(book("copybook:?MISSING")["properties"]["found"], false);
+    assert_eq!(book("copybook:<builtin>/oracle/SQLCA.cpy")["properties"]["builtin"], true);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let copies: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "COPIES").collect();
+    let to = |id: &str| copies.iter().filter(|v| v["end"]["id"] == id).count();
+    assert_eq!(to("copybook:copy/STEP.cpy"), 2, "{copies:?}");
+    assert_eq!(to("copybook:copy/THERE.cpy"), 1);
+    assert_eq!(to("copybook:?MISSING"), 1);
+    assert!(copies.iter().all(|v| v["start"]["id"] == "program:MAIN" && v["properties"]["line"].is_number()), "{copies:?}");
+    let links = json_lines(&out.join("links.jsonl"));
+    assert!(links.iter().any(|v| v["id"] == "routine:MFU_ASSERT_FAIL_Z" && v["properties"]["kind"] == "unit-test"), "{links:?}");
+    assert!(links.iter().any(|v| v["label"] == "CALLS" && v["end"]["id"] == "routine:MFU_ASSERT_FAIL_Z" && v["end"]["labels"][0] == "Routine"), "{links:?}");
+    assert!(!graph.iter().any(|v| v["id"] == "program:MFU_ASSERT_FAIL_Z"), "no Program for a routine");
+    assert!(!graph.iter().any(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found"))), "a routine is found");
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// A program added beside the sources, where a copybook is found too, changes only its own unit:
+/// the key lists the files of such a folder which can be copybooks, not the programs.
+#[test]
+fn incremental_added_program_beside_copybook() {
+    let root = copy_of("incremental", "inc-added");
+    std::fs::rename(root.join("copy/COMMON.cpy"), root.join("src/COMMON.cpy")).unwrap();
+    let base = outside(&root, "base");
+    analyze(&root, &base);
+    std::fs::write(root.join("src/d.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. D.\nPROCEDURE DIVISION.\n    STOP RUN.\n").unwrap();
+    let upper = outside(&root, "upper");
+    analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "added"), vec!["src/d.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), Vec::<String>::new());
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/d.cbl"]));
+    // Removing it again: nothing else is parsed.
+    std::fs::remove_file(root.join("src/d.cbl")).unwrap();
+    let upper2 = outside(&root, "upper2");
+    analyze_with(&root, &upper2, &["--base", base.join("manifest.json").to_str().unwrap()]);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&base);
+    let _ = std::fs::remove_dir_all(&upper);
+    let _ = std::fs::remove_dir_all(&upper2);
 }

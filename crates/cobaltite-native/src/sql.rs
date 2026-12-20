@@ -248,8 +248,7 @@ pub extern "C" fn cbl_sql_ended(ctx: &mut Ctx, outcome: u32) -> bool {
 /// `ctx` is the context of the run, and the name is at `name`, `len` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_is_oracle_call(_ctx: *const Ctx, name: *const u8, len: u64) -> bool {
-    let routine = crate::programs::name_in(name, len).to_uppercase();
-    matches!(routine.as_str(), "SQLADR" | "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS" | "SQLROWIDGET")
+    cobaltite_description::sql::is_oracle_routine(&crate::programs::name_in(name, len))
 }
 
 fn oracle_prefix(text: &str, size: usize) -> &str {
