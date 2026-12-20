@@ -1,0 +1,51 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORAROWGD.
+      * Pro*COBOL with a database: CALL "SQLROWIDGET" after DELETE.
+      * OCI gives the ROWID of the last row deleted (Pro*COBOL
+      * Programmer's Guide 10.2, 4-27), which the JDBC driver does not
+      * (docs/java.md, "A database through JDBC").
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCA.
+          05 SQLCAID PIC X(8).
+          05 SQLCABC PIC S9(9) COMP-5.
+          05 SQLCODE PIC S9(9) COMP-5.
+          05 SQLERRM.
+             49 SQLERRML PIC S9(4) COMP-5.
+             49 SQLERRMC PIC X(70).
+          05 SQLERRP PIC X(8).
+          05 SQLERRD OCCURS 6 TIMES PIC S9(9) COMP-5.
+          05 SQLWARN.
+             10 SQLWARN0 PIC X.
+             10 SQLWARN1 PIC X.
+             10 SQLWARN2 PIC X.
+             10 SQLWARN3 PIC X.
+             10 SQLWARN4 PIC X.
+             10 SQLWARN5 PIC X.
+             10 SQLWARN6 PIC X.
+             10 SQLWARN7 PIC X.
+          05 SQLEXT PIC X(8).
+       01 USR PIC X(10) VALUE "COBALTITE".
+       01 PWD PIC X(10) VALUE "COBALTITE".
+       01 CTX SQL-CONTEXT.
+       01 RID SQL-ROWID.
+       PROCEDURE DIVISION.
+           EXEC SQL CONTEXT ALLOCATE :CTX END-EXEC.
+           EXEC SQL CONTEXT USE :CTX END-EXEC.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_RGD';
+             EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_RGD (K NUMBER(4)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_RGD VALUES (1) END-EXEC.
+           EXEC SQL INSERT INTO CBL_RGD VALUES (2) END-EXEC.
+           EXEC SQL ALLOCATE :RID END-EXEC.
+           EXEC SQL DELETE FROM CBL_RGD WHERE K <= 2 END-EXEC.
+           CALL "SQLROWIDGET" USING CTX RID.
+           DISPLAY "GOT".
+           EXEC SQL FREE :RID END-EXEC.
+           EXEC SQL DROP TABLE CBL_RGD END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           EXEC SQL CONTEXT USE DEFAULT END-EXEC.
+           EXEC SQL CONTEXT FREE :CTX END-EXEC.
+           STOP RUN.

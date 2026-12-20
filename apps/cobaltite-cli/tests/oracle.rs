@@ -160,12 +160,12 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("calldemo-charf", "with the database", "not supported in Java: a host table of CHARF"),
     // A host table which a block only reads: the JDBC driver cannot give its elements back.
     ("calldemo", "with the database", "not supported in Java: what the block leaves in the host table of the bind variable 1"),
-    // CALL "SQLROWIDGET": the JDBC driver has no way to the ROWID of the last row which a statement changed,
-    // which ODPI-C gets from OCI (OCI_ATTR_ROWID).
-    ("rowidget", "with the database", "as the JDBC driver has no way to the ROWID of the last row"),
     // The handles of LOBs of the database are not in the Java runtime yet (docs/java.md).
     ("lob", "with the database", "handles of LOBs and runtime contexts"),
     ("lobfile", "with the database", "handles of LOBs and runtime contexts"),
+    // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC
+    // driver gives no key for DELETE (docs/java.md, "A database through JDBC").
+    ("rowidget-delete", "with the database", "as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE"),
 ];
 
 /// The log of the database with each ROWID, which is another one each time the tables are made

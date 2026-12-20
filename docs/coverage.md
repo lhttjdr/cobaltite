@@ -96,6 +96,14 @@ runtime writes the same JSON file, with the same ids, positions and hash, and ad
 `run --coverage` does. `cobaltite coverage merge` and `report` take the files of `run` and of compiled
 programs alike. Tests: `compiled_program_counts_into_the_same_file` in
 apps/cobaltite-cli/tests/coverage.rs.
+
+## Java
+
+`cobaltite java --classes -o <folder>` compiles the translated Java with javac and adds to each class an
+SMAP of JSR-45 (`SourceDebugExtension`) which maps its lines to the lines of COBOL. JaCoCo counts the
+lines of Java itself; with the SMAP its reports name the COBOL files and lines. `cobaltite test --java`
+adds the SMAP to the classes of the suite too. Tests: `java_classes_carry_the_cobol_lines` in
+apps/cobaltite-cli/tests/coverage.rs.
 ## The file
 
 JSON, with the ids and positions of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids"

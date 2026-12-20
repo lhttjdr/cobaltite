@@ -532,7 +532,13 @@ impl Compiled {
         files.extend(cobaltite_java::runtime(&classes).into_iter().map(|(name, _)| format!("{name}.java")));
         let made = std::process::Command::new("javac").args(["-encoding", "UTF-8", "-nowarn"]).args(&files).current_dir(&compiled.folder).status();
         match made {
-            Ok(s) if s.success() => Ok(compiled),
+            Ok(s) if s.success() => {
+                // The lines of COBOL in the classes, for JaCoCo and debuggers.
+                if let Err(e) = cobaltite_java::smap::inject_folder(&compiled.folder, &classes) {
+                    return Err(stop(NOT_LOADED, &format!("{e}")));
+                }
+                Ok(compiled)
+            }
             Ok(s) => Err(stop(NOT_LOADED, &format!("javac failed ({s})."))),
             Err(e) => Err(stop(NOT_LOADED, &format!("javac: {e}. test --java needs javac and java on the PATH."))),
         }
