@@ -5,6 +5,8 @@
 //! `COBALTITE_CHANGES_START` picks others than the usual ones. With
 //! `COBALTITE_CHANGES_ALL`, each program of the COBOL 85 test suite gets changed.
 
+#[path = "../../../apps/cobaltite-cli/tests/parallel/mod.rs"]
+mod parallel;
 #[path = "common/dump.rs"]
 mod dump;
 #[path = "common/edits.rs"]
@@ -63,12 +65,13 @@ struct Counts {
 }
 
 /// Changes a program many times, and compares both parses each time.
-fn change(grammars: &Arc<Grammars>, config: ParserConfig, file: Option<&Path>, program: &str, changes: u64, start: u64, counts: &mut Counts) {
+fn change(grammars: &Arc<Grammars>, config: ParserConfig, file: Option<&Path>, program: &str, changes: u64, start: u64) -> Counts {
     let parser = CobolParser::with_grammars(config, grammars.clone()).unwrap();
     let mut kept = KeptParse::default();
     let mut editor = Editor::new(program, start);
     parser.parse_again(file, &editor.text, &mut kept);
     let mut is_valid = true;
+    let mut counts = Counts::default();
     for i in 0..changes {
         let before = editor.text.clone();
         let text = editor.edit(is_valid);
@@ -88,6 +91,17 @@ fn change(grammars: &Arc<Grammars>, config: ParserConfig, file: Option<&Path>, p
         counts.reused += reused;
         counts.units += units;
     }
+    counts
+}
+
+fn sum(mut counts: Counts, rest: impl IntoIterator<Item = Counts>) -> Counts {
+    for c in rest {
+        counts.changes += c.changes;
+        counts.valid += c.valid;
+        counts.reused += c.reused;
+        counts.units += c.units;
+    }
+    counts
 }
 
 /// The parser recurses deeply.
@@ -102,15 +116,17 @@ fn changes_to_small_programs() {
         let (changes, start) = (number("COBALTITE_CHANGES", 150), number("COBALTITE_CHANGES_START", 1));
         let made_up = made_up::generate(150);
         let copybook = made_up.split_inclusive('\n').skip(20).take(30).collect::<String>();
-        let mut counts = Counts::default();
+        let mut cases = Vec::new();
         for (i, config) in configs().into_iter().enumerate() {
             let free = config.format == SourceFormat::FREE;
-            let programs = if free { [FREE, FREE, FREE] } else { [PREPROCESSED, &made_up, &copybook] };
+            let programs: [&str; 3] = if free { [FREE, FREE, FREE] } else { [PREPROCESSED, &made_up, &copybook] };
             for (j, (program, name)) in programs.iter().zip([None, Some("X.CBL"), Some("X.CPY")]).enumerate() {
                 let start = start * 100 + (10 * i + j) as u64;
-                change(&grammars, config.clone(), name.map(Path::new), program, changes, start, &mut counts);
+                cases.push((config.clone(), name, *program, start));
             }
         }
+        let ran = parallel::each(&cases, || (), |_, (config, name, program, start)| change(&grammars, config.clone(), name.map(Path::new), program, changes, *start));
+        let counts = sum(Counts::default(), ran);
         println!("{counts:?}");
         assert!(counts.valid * 4 > counts.changes, "{counts:?}");
         assert!(counts.reused * 2 > counts.units, "{counts:?}");
@@ -126,12 +142,12 @@ fn changes_to_the_test_suite() {
         files.retain(|f| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("cbl")));
         files.sort();
         let step = if std::env::var("COBALTITE_CHANGES_ALL").is_ok() { 1 } else { 23 };
-        let mut counts = Counts::default();
-        for (i, file) in files.iter().enumerate().step_by(step) {
-            let text = cobaltite_core::util::read_source_file(file).unwrap();
-            let config = configs().swap_remove(i % 2);
-            change(&grammars, config, Some(file), &text, changes, start * 1000 + i as u64, &mut counts);
-        }
+        let cases: Vec<(usize, ParserConfig)> = files.iter().enumerate().step_by(step).map(|(i, _)| (i, configs().swap_remove(i % 2))).collect();
+        let ran = parallel::each(&cases, || (), |_, (i, config)| {
+            let text = cobaltite_core::util::read_source_file(&files[*i]).unwrap();
+            change(&grammars, config.clone(), Some(files[*i].as_path()), &text, changes, start * 1000 + *i as u64)
+        });
+        let counts = sum(Counts::default(), ran);
         println!("{counts:?}");
         assert!(counts.reused * 2 > counts.units, "{counts:?}");
     });
