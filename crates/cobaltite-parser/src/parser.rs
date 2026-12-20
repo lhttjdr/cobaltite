@@ -406,9 +406,13 @@ impl CobolParser {
         let source = Box::new(LOCCount::new(cobol_tokens(file, text, &self.project, &self.grammars, self.dialect, self.executing)));
         let mut parse = Parse::new(grammars, source).with_units(&cobaltite_grammars::units(grammars));
         if let Some(dialect) = self.dialect {
-            parse = parse.with_names(|source| dialect.names(grammars, source));
+            parse = parse.with_names_and_statements(
+                |source| dialect.names(grammars, source),
+                cobaltite_grammars::dialects::defined_statements,
+            );
+        } else {
+            parse = parse.with_statements(cobaltite_grammars::dialects::defined_statements);
         }
-        parse = parse.with_statements(cobaltite_grammars::dialects::defined_statements);
         let is_copybook = matches!(kind, ParserKind::Copybook);
         let mut kept = kept;
         if let Some(kept) = &mut kept {
