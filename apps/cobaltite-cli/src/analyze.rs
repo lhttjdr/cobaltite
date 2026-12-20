@@ -108,6 +108,7 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
         units.insert(unit.clone(), json!({"key": key, "programs": programs, "inputs": inputs, "interface": interface_hash, "file": file, "errors": errors}));
     }
     // Between the programs of all units.
+    let links_unit = cobaltite_graph::shared(&summaries);
     let (links, not_found) = cobaltite_graph::links(&summaries);
     // A statement of a unit whose CALL names no program of the project: the reason is in the
     // unit, beside the statement.
@@ -147,7 +148,10 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
         }
     }
     std::fs::write(out.join("links.jsonl"), text)?;
-    std::fs::write(out.join("shared.jsonl"), "")?;
+    for line in &links_unit {
+        nodes.push(line.clone());
+    }
+    std::fs::write(out.join("shared.jsonl"), links_unit.iter().map(|l| format!("{l}\n")).collect::<String>())?;
     let mut graph = String::new();
     for line in nodes.iter().chain(&edges) {
         graph.push_str(line);

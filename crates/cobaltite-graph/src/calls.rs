@@ -129,7 +129,40 @@ pub(crate) fn summary(
             "arguments": arguments,
         }));
     }
-    json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls})
+    let files: Vec<Value> = p
+        .files
+        .iter()
+        .filter(|f| !f.is_sort_file)
+        .map(|f| {
+            let fd = format!("fd:{prog}/{}", f.name.to_uppercase());
+            let assign = f.select.as_ref().and_then(|s| crate::data::assign_of(s));
+            match assign {
+                Some(crate::data::Assign::Literal(name)) => json!({"fd": fd, "name": name}),
+                _ => json!({"fd": fd, "name": null}),
+            }
+        })
+        .collect();
+    json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files})
+}
+
+/// The shared vertices: the files that programs assign to, each once, in the unit `shared`.
+pub fn shared(summaries: &[Value]) -> Vec<String> {
+    let mut names = std::collections::BTreeSet::new();
+    for s in summaries {
+        for f in s["files"].as_array().into_iter().flatten() {
+            if let Some(name) = f["name"].as_str() {
+                names.insert(name.to_string());
+            }
+        }
+    }
+    let mut g = Graph::default();
+    for name in names {
+        let mut props = Map::new();
+        props.insert("name".into(), json!(name));
+        props.insert("unit".into(), json!("shared"));
+        g.node("File", &format!("file:{name}"), props);
+    }
+    g.lines().collect()
 }
 
 /// The links between the programs of all units, from their summaries: `CALLS` from a statement to

@@ -203,3 +203,17 @@ fn data() {
 fn calls() {
     check("calls");
 }
+
+/// Files: ASSIGN literals share a File vertex in the shared unit (ASSIGNED_TO), and ASSIGN to a
+/// data item is unknown `assign`.
+#[test]
+fn files() {
+    check("files");
+    let root = copy_of("files", "files");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let shared = std::fs::read_to_string(out.join("shared.jsonl")).unwrap();
+    assert_eq!(shared.lines().count(), 1, "{shared}");
+    assert!(shared.contains("\"id\":\"file:SHARED.DAT\""), "{shared}");
+    let _ = std::fs::remove_dir_all(&root);
+}

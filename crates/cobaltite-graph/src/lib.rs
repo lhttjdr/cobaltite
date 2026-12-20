@@ -15,7 +15,7 @@ use serde_json::{json, Map, Value};
 mod calls;
 mod control;
 mod data;
-pub use calls::links;
+pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
