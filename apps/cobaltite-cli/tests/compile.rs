@@ -11,6 +11,7 @@
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
+mod parallel;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -53,6 +54,78 @@ fn files(folder: &Path) -> Vec<(std::ffi::OsString, Vec<u8>)> {
     all
 }
 
+/// What differs between `run` and the compiled program for the program `name`, if anything.
+fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<String> {
+    let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+    let folders = ["run", "compiled"].map(|f| work.join(name).join(f));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    let (debugging, arguments): (Vec<String>, Vec<String>) = words(name, "execute").into_iter().partition(|w| w == "--debugging");
+    // A description of the input, as --input of run and COBALTITE_INPUT of the program.
+    let described = Path::new(PROGRAMS).join(format!("{name}.toml"));
+    let described = described.exists().then_some(described);
+    let input_option = described.iter().flat_map(|d| [std::ffi::OsStr::new("--input"), d.as_os_str()]);
+    let mcs = words(name, "mcs").first().map(|m| Path::new(PROGRAMS).join(m));
+    let mcs_option = mcs.iter().flat_map(|m| [std::ffi::OsStr::new("--mcs"), m.as_os_str()]);
+    // Rules of its own, for both.
+    let rules = Path::new(PROGRAMS).join("rules").join(format!("{name}.toml"));
+    let rules = rules.exists().then_some(rules);
+    let rules_option = || rules.iter().flat_map(|r| [std::ffi::OsStr::new("--rules"), r.as_os_str()]);
+    let more: Vec<PathBuf> = words(name, "sources").iter().map(|s| Path::new(PROGRAMS).join(s)).collect();
+    let ran = cobaltite()
+        .arg("run")
+        .args(input_option)
+        .args(mcs_option)
+        .args(rules_option())
+        .args(args(name))
+        .args(&debugging)
+        .arg(&source)
+        .args(&more)
+        .arg("--")
+        .args(&arguments)
+        .envs(environment(name, &folders[0]))
+        .current_dir(&folders[0])
+        .stdin(input(name))
+        .output()
+        .unwrap();
+    let program = work.join(name).join("program");
+    let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).args(&more).arg("-o").arg(&program).output().unwrap();
+    if !compiled.status.success() {
+        return Some(format!("{name}: not compiled\n{}", shown(&compiled)));
+    }
+    // Nothing else, such as a warning of the linker.
+    let told = String::from_utf8_lossy(&compiled.stderr).lines().filter(|l| !l.contains("only assumed")).count();
+    if !compiled.stdout.is_empty() || told > 0 {
+        return Some(format!("{name}: compile told more than the rules which are only assumed\n{}", shown(&compiled)));
+    }
+    let executed = Command::new(&program)
+        .args(&arguments)
+        .envs((!debugging.is_empty()).then_some(("COBALTITE_DEBUGGING", "1")))
+        .envs(described.iter().map(|d| ("COBALTITE_INPUT", d.as_os_str())))
+        .envs(mcs.iter().map(|m| ("COBALTITE_MCS", m.as_os_str())))
+        .envs(environment(name, &folders[1]))
+        .current_dir(&folders[1])
+        .stdin(input(name))
+        .output()
+        .unwrap();
+    // Which rules are only assumed, compile tells when it compiles, and run when it executes.
+    let assumed = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().find(|l| l.contains("only assumed")).map(String::from);
+    if assumed(&ran) != assumed(&compiled) {
+        return Some(format!("{name}: run and compile do not tell the same rules which are only assumed\n{}\n{}", shown(&ran), shown(&compiled)));
+    }
+    let ran = match assumed(&ran) {
+        Some(line) => Output { stderr: String::from_utf8_lossy(&ran.stderr).replacen(&format!("{line}\n"), "", 1).into_bytes(), ..ran },
+        None => ran,
+    };
+    // Messages tell the file as it was given.
+    let (ran, executed) = (shown(&ran), shown(&executed));
+    if ran != executed {
+        return Some(format!("{name}: run\n{ran}\ncompiled\n{executed}"));
+    } else if files(&folders[0]) != files(&folders[1]) {
+        return Some(format!("{name}: the files which it wrote differ, in {}", work.join(name).display()));
+    }
+    None
+}
+
 #[test]
 fn compiled_programs_do_what_run_does() {
     let options = match native::options() {
@@ -63,79 +136,8 @@ fn compiled_programs_do_what_run_does() {
     fs::create_dir_all(&work).unwrap();
     let mut names: Vec<String> = fs::read_dir(PROGRAMS).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
     names.sort();
-    let mut wrong = Vec::new();
-    for name in &names {
-        let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
-        let folders = ["run", "compiled"].map(|f| work.join(name).join(f));
-        folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
-        let (debugging, arguments): (Vec<String>, Vec<String>) = words(name, "execute").into_iter().partition(|w| w == "--debugging");
-        // A description of the input, as --input of run and COBALTITE_INPUT of the program.
-        let described = Path::new(PROGRAMS).join(format!("{name}.toml"));
-        let described = described.exists().then_some(described);
-        let input_option = described.iter().flat_map(|d| [std::ffi::OsStr::new("--input"), d.as_os_str()]);
-        let mcs = words(name, "mcs").first().map(|m| Path::new(PROGRAMS).join(m));
-        let mcs_option = mcs.iter().flat_map(|m| [std::ffi::OsStr::new("--mcs"), m.as_os_str()]);
-        // Rules of its own, for both.
-        let rules = Path::new(PROGRAMS).join("rules").join(format!("{name}.toml"));
-        let rules = rules.exists().then_some(rules);
-        let rules_option = || rules.iter().flat_map(|r| [std::ffi::OsStr::new("--rules"), r.as_os_str()]);
-        let more: Vec<PathBuf> = words(name, "sources").iter().map(|s| Path::new(PROGRAMS).join(s)).collect();
-        let ran = cobaltite()
-            .arg("run")
-            .args(input_option)
-            .args(mcs_option)
-            .args(rules_option())
-            .args(args(name))
-            .args(&debugging)
-            .arg(&source)
-            .args(&more)
-            .arg("--")
-            .args(&arguments)
-            .envs(environment(name, &folders[0]))
-            .current_dir(&folders[0])
-            .stdin(input(name))
-            .output()
-            .unwrap();
-        let program = work.join(name).join("program");
-        let compiled = cobaltite().arg("compile").args(options).args(rules_option()).args(args(name)).arg(&source).args(&more).arg("-o").arg(&program).output().unwrap();
-        if !compiled.status.success() {
-            wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
-            continue;
-        }
-        // Nothing else, such as a warning of the linker.
-        let told = String::from_utf8_lossy(&compiled.stderr).lines().filter(|l| !l.contains("only assumed")).count();
-        if !compiled.stdout.is_empty() || told > 0 {
-            wrong.push(format!("{name}: compile told more than the rules which are only assumed\n{}", shown(&compiled)));
-            continue;
-        }
-        let executed = Command::new(&program)
-            .args(&arguments)
-            .envs((!debugging.is_empty()).then_some(("COBALTITE_DEBUGGING", "1")))
-            .envs(described.iter().map(|d| ("COBALTITE_INPUT", d.as_os_str())))
-            .envs(mcs.iter().map(|m| ("COBALTITE_MCS", m.as_os_str())))
-            .envs(environment(name, &folders[1]))
-            .current_dir(&folders[1])
-            .stdin(input(name))
-            .output()
-            .unwrap();
-        // Which rules are only assumed, compile tells when it compiles, and run when it executes.
-        let assumed = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().find(|l| l.contains("only assumed")).map(String::from);
-        if assumed(&ran) != assumed(&compiled) {
-            wrong.push(format!("{name}: run and compile do not tell the same rules which are only assumed\n{}\n{}", shown(&ran), shown(&compiled)));
-            continue;
-        }
-        let ran = match assumed(&ran) {
-            Some(line) => Output { stderr: String::from_utf8_lossy(&ran.stderr).replacen(&format!("{line}\n"), "", 1).into_bytes(), ..ran },
-            None => ran,
-        };
-        // Messages tell the file as it was given.
-        let (ran, executed) = (shown(&ran), shown(&executed));
-        if ran != executed {
-            wrong.push(format!("{name}: run\n{ran}\ncompiled\n{executed}"));
-        } else if files(&folders[0]) != files(&folders[1]) {
-            wrong.push(format!("{name}: the files which it wrote differ, in {}", work.join(name).display()));
-        }
-    }
+    // The programs are compiled and executed on several threads; the messages keep their order.
+    let wrong: Vec<String> = parallel::each(&names, || (), |_, name| compiled_differs(name, &work, options)).into_iter().flatten().collect();
     assert!(wrong.is_empty(), "{} of {} programs differ:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
     // Kept when something differs, to look at.
     fs::remove_dir_all(&work).unwrap();
@@ -159,49 +161,57 @@ fn numbers_in_the_code_are_what_run_has() {
         let errors = String::from_utf8_lossy(&o.stderr).lines().filter(|l| !l.contains("only assumed")).map(|l| format!("{l}\n")).collect::<String>();
         shown(&Output { stderr: errors.into_bytes(), ..o.clone() })
     };
-    let mut wrong = Vec::new();
-    let mut count = 0;
-    for name in &names {
+    // Each program with each of its rules, on several threads; the messages keep their order.
+    let cases: Vec<(String, String)> = names
+        .iter()
+        .flat_map(|name| {
+            let all = fs::read_to_string(folder.join(format!("{name}.rules"))).unwrap();
+            all.split_whitespace().map(|rules| (name.clone(), rules.to_string())).collect::<Vec<_>>()
+        })
+        .collect();
+    let count = cases.len();
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, (name, rules)| {
+        let mut wrong = Vec::new();
         let source = folder.join(format!("{name}.cbl"));
-        let all = fs::read_to_string(folder.join(format!("{name}.rules"))).unwrap();
-        for rules in all.split_whitespace() {
-            count += 1;
-            let rules_file = folder.join("rules").join(format!("{rules}.toml"));
-            let here = work.join(name).join(rules);
-            fs::create_dir_all(&here).unwrap();
-            let with_rules = |command: &str| {
-                let mut c = cobaltite();
-                c.arg(command).arg("--rules").arg(&rules_file).current_dir(&here).stdin(Stdio::null()).env_remove("COBALTITE_NO_INLINE");
-                c
+        let rules_file = folder.join("rules").join(format!("{rules}.toml"));
+        let here = work.join(name).join(rules);
+        fs::create_dir_all(&here).unwrap();
+        let with_rules = |command: &str| {
+            let mut c = cobaltite();
+            c.arg(command).arg("--rules").arg(&rules_file).current_dir(&here).stdin(Stdio::null()).env_remove("COBALTITE_NO_INLINE");
+            c
+        };
+        let ran = with_rules("run").arg(&source).output().unwrap();
+        let mut code = Vec::new();
+        for inline in [true, false] {
+            let program = here.join(if inline { "inline" } else { "calls" });
+            let compile = |c: &mut Command| {
+                if !inline {
+                    c.env("COBALTITE_NO_INLINE", "1");
+                }
+                c.args(options).arg(&source).arg("-o").arg(&program).output().unwrap()
             };
-            let ran = with_rules("run").arg(&source).output().unwrap();
-            let mut code = Vec::new();
-            for inline in [true, false] {
-                let program = here.join(if inline { "inline" } else { "calls" });
-                let compile = |c: &mut Command| {
-                    if !inline {
-                        c.env("COBALTITE_NO_INLINE", "1");
-                    }
-                    c.args(options).arg(&source).arg("-o").arg(&program).output().unwrap()
-                };
-                let compiled = compile(with_rules("compile").arg("--emit-llvm"));
-                code.push(fs::read_to_string(program.with_extension("ll")).unwrap_or_default());
-                let compiled = if compiled.status.success() { compile(&mut with_rules("compile")) } else { compiled };
-                if !compiled.status.success() {
-                    wrong.push(format!("{name} with {rules}: not compiled\n{}", shown(&compiled)));
-                    continue;
-                }
-                let executed = Command::new(&program).current_dir(&here).stdin(Stdio::null()).output().unwrap();
-                let (ran, executed) = (without_assumed(&ran), shown(&executed));
-                if ran != executed {
-                    wrong.push(format!("{name} with {rules}, {}: run\n{ran}\ncompiled\n{executed}", if inline { "in the code" } else { "with calls" }));
-                }
+            let compiled = compile(with_rules("compile").arg("--emit-llvm"));
+            code.push(fs::read_to_string(program.with_extension("ll")).unwrap_or_default());
+            let compiled = if compiled.status.success() { compile(&mut with_rules("compile")) } else { compiled };
+            if !compiled.status.success() {
+                wrong.push(format!("{name} with {rules}: not compiled\n{}", shown(&compiled)));
+                continue;
             }
-            if code[0] == code[1] {
-                wrong.push(format!("{name} with {rules}: nothing is in the code"));
+            let executed = Command::new(&program).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+            let (ran, executed) = (without_assumed(&ran), shown(&executed));
+            if ran != executed {
+                wrong.push(format!("{name} with {rules}, {}: run\n{ran}\ncompiled\n{executed}", if inline { "in the code" } else { "with calls" }));
             }
         }
-    }
+        if code[0] == code[1] {
+            wrong.push(format!("{name} with {rules}: nothing is in the code"));
+        }
+        wrong
+    })
+    .into_iter()
+    .flatten()
+    .collect();
     assert!(wrong.is_empty(), "{} of {count} differ:\n{}", wrong.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }

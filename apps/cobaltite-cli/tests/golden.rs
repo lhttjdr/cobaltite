@@ -8,6 +8,8 @@
 //! The Java project is found via `KOOPA_JAVA`, or as a `koopa` folder next
 //! to one of this crate's ancestors.
 
+mod parallel;
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -67,6 +69,20 @@ fn corrections(tsv: &str) -> String {
     std::fs::read_to_string(file).unwrap_or_default()
 }
 
+/// One file of the expected results, with the row it has to give and whether its XML is compared.
+struct Case {
+    name: String,
+    want: String,
+    has_xml: bool,
+    file: PathBuf,
+}
+
+/// What checking one file gave: its differences, and what the recovery skipped.
+struct Checked {
+    failures: Vec<String>,
+    water: Vec<String>,
+}
+
 /// Checks the files of one expected-results file. `xml_prefix` names the
 /// complete XML documents in `expected/xml` belonging to this suite.
 fn run(tsv: &str, folder: &str, config: ParserConfig, xml_prefix: &str) {
@@ -75,7 +91,6 @@ fn run(tsv: &str, folder: &str, config: ParserConfig, xml_prefix: &str) {
     let mut config = config;
     config.keep_tokens = true;
     config.copybook_paths = config.copybook_paths.iter().map(|p| root.join(p)).collect();
-    let parser = CobolParser::with_grammars(config, grammars()).unwrap();
 
     let full_xml: Vec<String> = std::fs::read_dir(expected_dir().join("xml"))
         .unwrap()
@@ -92,35 +107,43 @@ fn run(tsv: &str, folder: &str, config: ParserConfig, xml_prefix: &str) {
         .collect();
 
     let rows: Vec<&str> = expected.lines().skip(1).filter(|l| !l.is_empty()).collect();
-    let (mut checked, mut failures) = (0, Vec::new());
     let corrected = corrections(tsv);
+    let mut cases = Vec::new();
     for (i, want) in rows.iter().enumerate() {
         let name = want.split('\t').next().unwrap();
         // Is it still needed ?
         let correction = corrected.lines().skip(1).find(|l| l.split('\t').next() == Some(name));
         assert_ne!(correction, Some(*want), "the correction for {} equals Java's result", name);
-        let want = &correction.unwrap_or(want);
+        let want = correction.unwrap_or(want);
         let has_directives = want.split('\t').nth(7).map(|d| d != "0").unwrap_or(false);
         let has_xml = full_xml.iter().any(|x| x == name);
         if !full() && i % 16 != 0 && !has_directives && !has_xml {
             continue;
         }
-        checked += 1;
-        let file = root.join(folder).join(name);
-        let results = parser.parse_file(&file).unwrap();
+        cases.push(Case { name: name.to_string(), want: want.to_string(), has_xml, file: root.join(folder).join(name) });
+    }
+    // The files are checked on several threads, each with its own parser of the same grammars;
+    // the differences and the text skipped are taken in the order of the files, as before.
+    let grammars = grammars();
+    let config = &config;
+    let checked = parallel::each(&cases, || CobolParser::with_grammars(config.clone(), grammars.clone()).unwrap(), |parser, case| {
+        let Case { name, want, has_xml, file } = case;
+        let results = parser.parse_file(file).unwrap();
         // What the recovery of the ENVIRONMENT DIVISION and of FD and SD skips, with COBALTITE_WATER.
+        let mut water = Vec::new();
         if std::env::var("COBALTITE_WATER").is_ok() {
             for s in results.tree.as_ref().map(cobaltite_semantics::water::skipped).unwrap_or_default() {
-                println!("WATER\t{tsv}\t{name}\t{}:{}\t{}\t{}", s.file.as_deref().unwrap_or("-"), s.line, s.rule, s.text);
+                water.push(format!("WATER\t{tsv}\t{name}\t{}:{}\t{}\t{}", s.file.as_deref().unwrap_or("-"), s.line, s.rule, s.text));
             }
         }
         let xml = report::normalize_xml(&results.to_xml(true));
         let hash = if results.tree.is_some() { report::sha256_hex(&xml) } else { "-".to_string() };
         let diffs = report::compare_rows(want, &report::row(name, &results, &hash), true);
+        let mut failures = Vec::new();
         if !diffs.is_empty() {
             failures.push(format!("{}: {}", name, diffs.join("; ")));
         }
-        if has_xml {
+        if *has_xml {
             let path = expected_dir().join("xml").join(format!("{}{}.xml", xml_prefix, name));
             let golden = std::fs::read_to_string(path).unwrap();
             if golden != xml {
@@ -129,11 +152,16 @@ fn run(tsv: &str, folder: &str, config: ParserConfig, xml_prefix: &str) {
                 failures.push(format!("{}: XML differs from line {}", name, line));
             }
         }
+        Checked { failures, water }
+    });
+    for c in &checked {
+        c.water.iter().for_each(|w| println!("{w}"));
     }
+    let failures: Vec<String> = checked.into_iter().flat_map(|c| c.failures).collect();
     for f in &failures {
         eprintln!("DIFF {}", f);
     }
-    eprintln!("{}: {} of {} files checked, {} differ", tsv, checked, rows.len(), failures.len());
+    eprintln!("{}: {} of {} files checked, {} differ", tsv, cases.len(), rows.len(), failures.len());
     assert!(failures.is_empty(), "{} differences", failures.len());
 }
 

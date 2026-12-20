@@ -1231,7 +1231,7 @@ final class CobolDatabase {
                     return null;
                 }
                 List<LobKeep> kept = new ArrayList<>();
-                Scrolled got = new Scrolled(row(rows, into, kept), rows.getRow());
+                Scrolled got = new Scrolled(row(rows, into, kept, 0), rows.getRow());
                 keepLobs(at, kept);
                 return got;
             } catch (SQLException e) {
@@ -1254,7 +1254,7 @@ final class CobolDatabase {
             List<LobKeep> kept = new ArrayList<>();
             try {
                 while (out.size() < n && rows.next()) {
-                    out.add(row(rows, into, kept));
+                    out.add(row(rows, into, kept, out.size()));
                 }
             } catch (SQLException e) {
                 throw failed(e);
@@ -1900,17 +1900,20 @@ final class CobolDatabase {
     }
 
     /**
-     * `row_cells`: the cells of a row. The columns of `into` which are locators of LOBs, by their handles and kinds, get the LOBs
-     * of the row as `select_lobs` does (an empty text, or NULL), and their LOBs go to `kept`, for the caller to keep.
+     * `row_cells`: the cells of the row `r` of a statement. The columns of `into` which are locators of LOBs get the LOBs of
+     * the row (an empty text, or NULL), which go to `kept` with the handle of the locator of that row, for the caller to keep;
+     * a row beyond the handles keeps none (a locator has one handle, as Java refuses host tables of locators).
      */
-    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<LobKeep> kept) throws SQLException, Failed {
+    private static List<CobolDescription.Cell> row(ResultSet rows, List<LocatorSlot> into, List<LobKeep> kept, int r) throws SQLException, Failed {
         ResultSetMetaData m = rows.getMetaData();
         List<CobolDescription.Cell> out = new ArrayList<>();
         for (int i = 1; i <= m.getColumnCount(); i++) {
             LocatorSlot slot = into != null && i - 1 < into.size() ? into.get(i - 1) : null;
             if (slot != null) {
                 Object lob = lobOf(rows, i, slot.kind());
-                kept.add(new LobKeep(slot.handle(), slot.kind(), lob));
+                if (r == 0) {
+                    kept.add(new LobKeep(slot.handle(), slot.kind(), lob));
+                }
                 out.add(lob == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text("")));
             } else {
                 out.add(cell(rows, m, i));
@@ -2282,11 +2285,11 @@ final class CobolDatabase {
             return inner.returning(text, binds, into);
         }
 
-        /** The locator of each column of INTO, as Rust's `locators_json`: `null`, or the handle and kind of a LOB. */
+        /** The locator of each column of INTO, as Rust's `locators_json`: `null`, or the kind of the LOB and its handles. */
         private static List<Object> slots(List<LocatorSlot> into) {
             List<Object> out = new ArrayList<>();
             for (LocatorSlot s : into) {
-                out.add(s == null ? NULL : List.of(s.handle(), s.kind()));
+                out.add(s == null ? NULL : List.of(s.kind(), List.of(s.handle())));
             }
             return out;
         }

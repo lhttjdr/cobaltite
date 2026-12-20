@@ -161,7 +161,8 @@ Keys", 3-4 to 3-6; 23, "DML Returning", 4.6):
 an `oracle.sql.BLOB`, `CLOB`, `NCLOB` or `BFILE` of the JDBC driver through JDBC; a statement of LOBs calls
 `DBMS_LOB` in PL/SQL blocks as `oracle.rs` does (Pro\*COBOL Programmer's Guide 10.2, 13-8 to 13-19). The tests
 are the programs lob, loberr, lobfile and lobload, with the database, where Java displays the same and sends
-the same lines to the log of the database. Measured with ojdbc11 23.26.4.0.0 on Oracle Database Free 23.26.4:
+the same lines to the log of the database. Host tables of locators of LOBs (the program lobtab) are refused in
+Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on Oracle Database Free 23.26.4:
 
 - The driver binds by the order in which the bind variables first appear in a block, as OCI does, so the
   wrappers of `CobolDatabase` put the LOB first (`:1`).

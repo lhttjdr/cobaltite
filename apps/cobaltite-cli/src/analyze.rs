@@ -273,26 +273,47 @@ fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 /// The vertex lines (`nodes`) or the edge lines of a unit file, each with its line end.
-fn unit_part(path: &Path, nodes: bool) -> io::Result<Vec<u8>> {
+/// A unit file holds the lines of its unit as analysed, before the links: the statements whose
+/// CALL names a program which no unit has are given `not-found` here, as the lines are read.
+fn unit_part(part: &UnitPart, nodes: bool) -> io::Result<Vec<u8>> {
     let mut out = Vec::new();
-    if Units::of(path) == Units::Binary {
-        let data = read_unit(path)?;
+    let mut put = |line: &[u8]| {
+        let patched = (nodes && !part.not_found.is_empty() && line.starts_with(STATEMENT_PREFIX.as_bytes()))
+            .then(|| std::str::from_utf8(line).ok())
+            .flatten()
+            .filter(|l| node_id(l, STATEMENT_PREFIX).is_some_and(|id| part.not_found.contains(&format!("statement:{id}"))))
+            .map(|l| add_unknown(l, "not-found"));
+        out.extend_from_slice(patched.as_ref().map_or(line, |p| p.as_bytes()));
+        out.push(b'\n');
+    };
+    if Units::of(&part.path) == Units::Binary {
+        let data = read_unit(&part.path)?;
         crate::unit_file::decode(&data, |line, node| {
             if node == nodes {
-                out.extend_from_slice(line);
-                out.push(b'\n');
+                put(line);
             }
         })?;
     } else {
         let kind = if nodes { NODE_TYPE } else { EDGE_TYPE };
-        for_lines(path, |line| {
+        for_lines(&part.path, |line| {
             if line.starts_with(kind) {
-                out.extend_from_slice(line.as_bytes());
-                out.push(b'\n');
+                put(line.as_bytes());
             }
         })?;
     }
     Ok(out)
+}
+
+/// A unit file to read, with the statements of the unit which are not found.
+struct UnitPart {
+    path: PathBuf,
+    not_found: HashSet<String>,
+}
+
+impl UnitPart {
+    fn of(dir: &Path, s: &UnitState) -> UnitPart {
+        UnitPart { path: dir.join(&s.file), not_found: s.not_found.iter().cloned().collect() }
+    }
 }
 
 /// The most threads which read unit files for graph.ndjson and upsert.jsonl.
@@ -302,7 +323,7 @@ const READERS: usize = 8;
 /// `paths`, so the output is the same with any number of threads. A part is read in tens of
 /// milliseconds, so at most [`READERS`] threads read, and at most one part a thread waits: the memory
 /// stays that of a few units.
-fn ordered_parts(paths: &[PathBuf], nodes: bool, threads: Option<usize>, mut sink: impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+fn ordered_parts(paths: &[UnitPart], nodes: bool, threads: Option<usize>, mut sink: impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{mpsc, Condvar, Mutex};
     let n = paths.len();
@@ -331,7 +352,9 @@ fn ordered_parts(paths: &[PathBuf], nodes: bool, threads: Option<usize>, mut sin
                 }
                 {
                     let mut w = written.0.lock().unwrap_or_else(|e| e.into_inner());
-                    while k >= *w + window {
+                    // usize::MAX means the reader has stopped: the check comes first, as MAX + window
+                    // would overflow.
+                    while *w != usize::MAX && k >= *w + window {
                         w = written.1.wait(w).unwrap_or_else(|e| e.into_inner());
                     }
                     if *w == usize::MAX {
@@ -358,7 +381,7 @@ fn ordered_parts(paths: &[PathBuf], nodes: bool, threads: Option<usize>, mut sin
                     waiting.insert(k, p);
                 }
                 Err(e) => {
-                    result = Err(io::Error::new(e.kind(), format!("{}: {e}", paths[k].display())));
+                    result = Err(io::Error::new(e.kind(), format!("{}: {e}", paths[k].path.display())));
                     break;
                 }
             }
@@ -380,28 +403,6 @@ fn ordered_parts(paths: &[PathBuf], nodes: bool, threads: Option<usize>, mut sin
         }
         result
     })
-}
-
-/// Puts `not-found` in the statements of the file whose id is in `not_found`.
-fn patch_unit_file(path: &Path, not_found: &HashSet<String>) -> io::Result<()> {
-    if not_found.is_empty() {
-        return Ok(());
-    }
-    let mut touched = false;
-    let lines: Vec<String> = unit_lines(path)?
-        .into_iter()
-        .map(|line| match node_id(&line, STATEMENT_PREFIX).filter(|id| not_found.contains(&format!("statement:{id}"))) {
-            Some(_) => {
-                touched = true;
-                add_unknown(&line, "not-found")
-            }
-            None => line,
-        })
-        .collect();
-    if touched {
-        write_lines(path, &lines)?;
-    }
-    Ok(())
 }
 
 /// What one unit gives, after its file is written.
@@ -663,12 +664,8 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     let shared_lines = cobaltite_graph::shared(&summaries);
     let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let nf_map = not_found_by_unit(&not_found_vec, &states);
-    let nf_set: HashSet<String> = not_found_vec.iter().cloned().collect();
     for s in &mut states {
         s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
-        if !s.not_found.is_empty() {
-            patch_unit_file(&out.join(&s.file), &nf_set).map_err(|e| format!("{}: {e}", out.join(&s.file).display()))?;
-        }
     }
     write_plain_lines(&out.join("links.jsonl"), &links)?;
     write_plain_lines(&out.join("shared.jsonl"), &shared_lines)?;
@@ -677,7 +674,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     let graph_file = if gzip { "graph.ndjson.gz" } else { "graph.ndjson" };
     let mut gw = writer(&out.join(graph_file), gzip).map_err(|e| e.to_string())?;
     let kinds = [NODE_TYPE, EDGE_TYPE];
-    let unit_paths: Vec<PathBuf> = states.iter().map(|s| out.join(&s.file)).collect();
+    let unit_paths: Vec<UnitPart> = states.iter().map(|s| UnitPart::of(out, s)).collect();
     for (k, kind) in kinds.iter().enumerate() {
         ordered_parts(&unit_paths, k == 0, threads, |part| gw.write_all(part)).map_err(|e| e.to_string())?;
         for line in &links {
@@ -894,49 +891,20 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let shared_lines = cobaltite_graph::shared(&summaries);
     let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let nf_map = not_found_by_unit(&not_found_vec, &states);
-    let nf_set: HashSet<String> = not_found_vec.iter().cloned().collect();
-
     // A reused unit whose links changed (a callee was removed or added) has other not-found
-    // statements: analyze it again.
-    let mut redo: Vec<usize> = Vec::new();
-    for i in 0..n {
-        if reused.contains_key(&i) {
-            let cur = nf_map.get(&entries[i].0).cloned().unwrap_or_default();
-            if cur != states[i].not_found {
-                redo.push(i);
-            }
-        }
-    }
-    if !redo.is_empty() {
-        let redone = analyze_indices(&entries, &redo, &ctx, &shared_grammars, threads)?;
-        for (k, &i) in redo.iter().enumerate() {
-            if let Some(a) = redone.get(k) {
-                if let Some(m) = &a.message {
-                    eprintln!("{m}");
-                }
-                states[i] = UnitState {
-                    unit: a.unit.clone(),
-                    key: a.key.clone(),
-                    inputs: a.inputs.clone(),
-                    read: Some(a.read.clone()),
-                    interface: a.interface.clone(),
-                    interface_hash: a.interface_hash.clone(),
-                    programs: a.programs.clone(),
-                    errors: a.errors.clone(),
-                    file: a.file.clone(),
-                    not_found: Vec::new(),
-                    analyzed: true,
-                    in_out: true,
-                };
-            }
-        }
-    }
-    // Final not-found lists and patching of the unit files written now.
+    // statements. Its unit file holds its lines before the links, so it is not parsed again: the
+    // file is copied from the base, and its new not-found statements are put in as it is read.
+    let mut relinked: BTreeSet<String> = BTreeSet::new();
     for s in &mut states {
-        s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
-        if s.analyzed && s.in_out && !s.not_found.is_empty() {
-            patch_unit_file(&out.join(&s.file), &nf_set).map_err(|e| format!("{}: {e}", out.join(&s.file).display()))?;
+        let cur = nf_map.get(&s.unit).cloned().unwrap_or_default();
+        if !s.analyzed && cur != s.not_found {
+            let old = &base_units[&s.unit];
+            let src = base_dir.join(old["file"].as_str().unwrap_or_default());
+            copy_file(&src, &out.join(&s.file)).map_err(|e| format!("{}: {e}", src.display()))?;
+            s.in_out = true;
+            relinked.insert(s.unit.clone());
         }
+        s.not_found = cur;
     }
 
     let current: BTreeMap<String, usize> = states.iter().enumerate().map(|(i, s)| (s.unit.clone(), i)).collect();
@@ -987,7 +955,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     for s in &states {
         if !base_units.contains_key(&s.unit) {
             added.insert(s.unit.clone());
-        } else if s.analyzed {
+        } else if s.analyzed || relinked.contains(&s.unit) {
             changed.insert(s.unit.clone());
         }
     }
@@ -1021,7 +989,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     // For --whole-callers, a reused unit is copied from the base as its whole unit file.
     for unit in &forced {
         let i = current[unit];
-        if !states[i].analyzed {
+        if !states[i].in_out {
             let old = &base_units[unit];
             let src = base_dir.join(old["file"].as_str().unwrap_or_default());
             let dst = out.join(&states[i].file);
@@ -1052,7 +1020,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let upsert_path = out.join("upsert.jsonl");
     {
         let mut w = BufWriter::with_capacity(1 << 20, create(&upsert_path).map_err(|e| e.to_string())?);
-        let touched_paths: Vec<PathBuf> = touched_units.iter().map(|unit| out.join(&states[current[unit]].file)).collect();
+        let touched_paths: Vec<UnitPart> = touched_units.iter().map(|unit| UnitPart::of(out, &states[current[unit]])).collect();
         ordered_parts(&touched_paths, true, threads, |part| w.write_all(part)).map_err(|e| e.to_string())?;
         let mut write = |line: &str| -> Result<(), String> {
             w.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
@@ -1136,6 +1104,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
         } else if let Some(old) = base_units.get(u) {
             let mut e = old.clone();
             e["file"] = json!(states[i].file);
+            e["not_found"] = json!(states[i].not_found);
             m_units.insert(u.clone(), e);
         }
     }
@@ -1147,4 +1116,30 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     std::fs::write(out.join("delete.jsonl"), deletes.iter().map(|d| format!("{d}\n")).collect::<String>()).map_err(|e| e.to_string())?;
     write_apply_sql(&out.join("apply.sql"), &deletes, &upsert_path)?;
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod ordered_parts_test {
+    use super::*;
+
+    /// A missing unit file is an error, not a panic in the threads which wait for the reader to stop.
+    #[test]
+    fn error_stops_the_threads() {
+        let dir = std::env::temp_dir().join(format!("cobaltite-ordered-parts-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let ok: Vec<String> = (0..2000).map(|k| format!("{{\"id\":\"{k}\"}}")).collect();
+        let good = dir.join("good.jsonl");
+        write_lines(&good, &ok).unwrap();
+        let paths: Vec<UnitPart> = (0..64)
+            .map(|k| UnitPart { path: if k == 40 { dir.join("missing.jsonl") } else { good.clone() }, not_found: HashSet::new() })
+            .collect();
+        let mut seen = 0usize;
+        let r = ordered_parts(&paths, true, Some(8), |_| {
+            seen += 1;
+            Ok(())
+        });
+        assert!(r.is_err(), "the missing file is an error");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

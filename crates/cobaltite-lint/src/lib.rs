@@ -14,7 +14,7 @@ use cobaltite_semantics::{remarks, Model};
 mod rules;
 mod suppress;
 
-pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, DUPLICATE_PROCEDURE, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, HOST_LENGTH, IMPLICIT_END, MAGIC_NUMBER, MISSING_END_PROGRAM, NESTING, NO_WHERE, PARAGRAPH, RESP2_WITHOUT_RESP, RESP_UNCHECKED, SELECT_STAR, STATUS_UNCHECKED, UNCHECKED, UNREFERENCED, UNUSED_ALLOW};
+pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, DUPLICATE_PROCEDURE, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, HOST_LENGTH, IMPLICIT_END, MAGIC_NUMBER, MISSING_END_PROGRAM, NESTING, NO_WHERE, PARAGRAPH, RESP2_WITHOUT_RESP, RESP_UNCHECKED, SELECT_STAR, STATUS_UNCHECKED, UNCHECKED, UNREFERENCED, UNUSED_ALLOW, REPEATED_WHEN, EVALUATE_NO_OTHER, EXIT_PROGRAM_MAIN, MAIN_NO_STOP_RUN, HANDLE_AFTER_COMMAND};
 pub use suppress::Suppressions;
 
 /// How much a finding of a rule matters.
@@ -192,6 +192,11 @@ pub const RULES: &[Rule] = &[
     Rule { id: STATUS_UNCHECKED, code: "FIL001", source: "ISO", default: Severity::Warning, what: "an input-output statement of a file with FILE STATUS, which no reachable statement tests the status after before the next input-output statement on the file", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the I-O status of CLOSE, DELETE, OPEN, READ, REWRITE, START, UNLOCK and WRITE is in the FILE STATUS item; style: the status is not tested", options: &[] },
     Rule { id: MISSING_END_PROGRAM, code: "SCP002", source: "MF", default: Severity::Warning, what: "a program which contains or is contained in another source unit, or precedes another, without END PROGRAM", basis: "Micro Focus Language Reference (HRLHLHPDF102 of Enterprise Developer 10.0), End markers, syntax rules: a source unit which contains other source units, is contained in them, or precedes them, must have an end marker; style: the compiler needs it", options: &[] },
     Rule { id: DUPLICATE_PROCEDURE, code: "NAM001", source: "ISO", default: Severity::Warning, what: "a paragraph which has the name of another paragraph of its section, or a section which has the name of another section of the program", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name", options: &[] },
+    Rule { id: REPEATED_WHEN, code: "FLW006", source: "style", default: Severity::Warning, what: "a WHEN of EVALUATE which repeats the values of an earlier WHEN of the same statement", basis: "style: the WHENs are tested in order and the first one which matches is taken", options: &[] },
+    Rule { id: EVALUATE_NO_OTHER, code: "STY002", source: "style", default: Severity::Info, what: "an EVALUATE with no WHEN OTHER", basis: "style: when no WHEN matches, no statement of the EVALUATE runs and control goes on after END-EVALUATE", options: &[] },
+    Rule { id: EXIT_PROGRAM_MAIN, code: "SCP003", source: "ISO", default: Severity::Warning, what: "EXIT PROGRAM in a main program", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM: in a program which was not called, no action is taken; style: it looks like the end of the program, but is not", options: &[] },
+    Rule { id: MAIN_NO_STOP_RUN, code: "SCP004", source: "style", default: Severity::Info, what: "a main program with no STOP RUN and no GOBACK", basis: "style: the program ends by reaching the end of its procedure division; make the end explicit", options: &[] },
+    Rule { id: HANDLE_AFTER_COMMAND, code: "CIC004", source: "CICS", default: Severity::Warning, what: "an EXEC CICS command without RESP, RESP2 or NOHANDLE which can run before any HANDLE CONDITION or IGNORE CONDITION is in effect", basis: "CICS Transaction Server for z/OS, HANDLE CONDITION: it applies to the commands which follow it; CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), 1.5, pp. 42-44: without RESP, NOHANDLE or HANDLE CONDITION the standard action of most conditions ends the task; style: the condition is not handled", options: &[] },
 ];
 
 impl Rule {

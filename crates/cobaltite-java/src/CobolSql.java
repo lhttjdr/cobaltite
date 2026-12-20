@@ -4250,7 +4250,7 @@ final class CobolSql {
             if (both.stream().anyMatch(h -> h.handle != null && !isVariable(h) && !h.handle.equals("Rowid") && !isLob(h.handle))) {
                 throw refuseWithDatabase("runtime contexts", text);
             }
-            if (s.uses.stream().anyMatch(h -> isLobHost(h) && h.occurs != null)) {
+            if (both.stream().anyMatch(h -> isLobHost(h) && h.occurs != null)) {
                 throw refuseWithDatabase("host tables of locators of LOBs", text);
             }
             boolean callOrVariable = s.action.is("Call") || s.action.is("FetchVariable") || s.action.is("CloseVariable");
@@ -4568,32 +4568,19 @@ final class CobolSql {
                                 throw wrong(RETURNING_ROWS + ": " + text);
                             }
                             CobolDescription.Pair<String, List<Integer>> b = toBind(s.text, isDynamic, binds, hosts);
-                            // Into locators of LOBs: the LOBs of the first row, and whether there is a second.
-                            if (!lobInto.isEmpty()) {
-                                List<List<CobolDescription.Cell>> rows = db.selectLobs(b.first, chosen(binds, b.second), lobInto, 2);
-                                if (rows.size() < 2 || !selectError) {
-                                    while (rows.size() > 1) {
-                                        rows.remove(rows.size() - 1);
-                                    }
-                                    return ofDatabase(rows, new ArrayList<>(), new CobolDescription.Ending());
-                                }
-                                // SQL-02112 (Table 8-4): no locator gets a LOB.
-                                for (CobolDatabase.LocatorSlot slot : lobInto) {
-                                    if (slot != null) {
-                                        CobolDatabase.LobOp forget = new CobolDatabase.LobOp("Forget");
-                                        forget.handle = slot.handle();
-                                        db.lob(forget);
-                                    }
-                                }
-                                return ofDatabase(null, new ArrayList<>(), ending(-2112, "21000", null, null));
-                            }
-                            // As many rows as it can take, and one more, to tell whether there are too many.
+                            // As many rows as it can take, a row or as many as the smallest table has (7-5), and one more, to
+                            // tell whether there are too many. A column of locators of LOBs is fetched as locators, and each
+                            // row which a locator takes keeps its LOB for it.
                             int most = selectRows != null ? selectRows : 1;
+                            List<Boolean> locators = new ArrayList<>();
+                            for (CobolDatabase.LocatorSlot slot : lobInto) {
+                                locators.add(slot != null);
+                            }
                             List<List<CobolDescription.Cell>> rows = null;
                             CobolDatabase.Failed failed = null;
                             try {
-                                db.open(SELECTED, b.first, chosen(binds, b.second), false, new ArrayList<>());
-                                rows = db.fetch(SELECTED, most + 1, new ArrayList<>());
+                                db.open(SELECTED, b.first, chosen(binds, b.second), false, locators);
+                                rows = db.fetch(SELECTED, most + 1, lobInto);
                             } catch (CobolDatabase.Failed f) {
                                 failed = f;
                             }
@@ -4620,6 +4607,14 @@ final class CobolSql {
                             }
                             if (!selectError) {
                                 return ofDatabase(new ArrayList<>(rows.subList(0, most)), new ArrayList<>(), new CobolDescription.Ending());
+                            }
+                            // SQL-02112 (Table 8-4): no host variable gets a value, and no locator a LOB.
+                            for (CobolDatabase.LocatorSlot slot : lobInto) {
+                                if (slot != null) {
+                                    CobolDatabase.LobOp forget = new CobolDatabase.LobOp("Forget");
+                                    forget.handle = slot.handle();
+                                    db.lob(forget);
+                                }
                             }
                             return ofDatabase(null, new ArrayList<>(), ending(-2112, "21000", null, null));
                         }

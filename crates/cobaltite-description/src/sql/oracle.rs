@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use oracle::sql_type::{Bfile, Blob, Clob, Lob, Nclob, OracleType, RefCursor, Timestamp, ToSql};
 use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
-use super::database::{Answered, Bind, BindKind, Bound, LobData, LobDone, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, TableKind};
+use super::database::{Answered, Bind, BindKind, Bound, LobData, LobDone, LobInto, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, TableKind};
 use crate::{Cell, Value};
 
 pub struct Oracle {
@@ -250,19 +250,20 @@ fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>) {
     });
 }
 
-/// The cells of a row of an open cursor: the columns of `into` which are locators of LOBs, by
-/// their handles, get the LOBs of the row as `select_lobs` does (an empty text, or NULL), and
-/// their LOBs go to `kept`, for the caller to keep.
-fn row_cells(row: &Row, into: &[Option<(u64, LobKind)>], kept: &mut Vec<(u64, Option<LobRef>)>) -> Answered<Vec<Cell>> {
+/// The cells of the row `r` (from 0) of a statement: the columns of `into` which are locators of
+/// LOBs get the LOBs of the row (an empty text, or NULL), which go to `kept` with the handle of the
+/// locator of that row, for the caller to keep; a row beyond the handles keeps none.
+fn row_cells(row: &Row, r: usize, into: &[Option<LobInto>], kept: &mut Vec<(u64, Option<LobRef>)>) -> Answered<Vec<Cell>> {
     let mut cells = Vec::new();
     for i in 0..row.sql_values().len() {
         match into.get(i).and_then(|o| o.as_ref()) {
             None => cells.push(cell(row, i)?),
-            Some((handle, kind)) => {
+            Some(LobInto { handles, kind }) => {
                 let lob = LobRef::of_column(row, i, *kind)?;
-                let non_null = lob.is_some();
-                kept.push((*handle, lob));
-                cells.push(if non_null { Cell::Value(Value::Text(String::new())) } else { Cell::Null });
+                cells.push(if lob.is_some() { Cell::Value(Value::Text(String::new())) } else { Cell::Null });
+                if let Some(&handle) = handles.get(r) {
+                    kept.push((handle, lob));
+                }
             }
         }
     }
@@ -555,7 +556,7 @@ impl Database for Oracle {
         Ok(out)
     }
 
-    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<(u64, LobKind)>]) -> Answered<Option<(Vec<Cell>, u64)>> {
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<LobInto>]) -> Answered<Option<(Vec<Cell>, u64)>> {
         let at = self.current.clone();
         let mut kept = Vec::new();
         let offset = |n: i64| i32::try_from(n).map_err(|_| Failed::Refused(format!("not supported: the row {n}, beyond those which OCI can number")));
@@ -578,7 +579,7 @@ impl Database for Oracle {
                 Some(Err(e)) if e.kind() == ErrorKind::DpiError && e.db_error().is_some_and(|d| d.message().starts_with("DPI-1027")) => Ok(None),
                 Some(Err(e)) => Err(failed(e)),
                 Some(Ok(row)) => {
-                    let cells = row_cells(&row, into, &mut kept)?;
+                    let cells = row_cells(&row, 0, into, &mut kept)?;
                     Ok(Some((cells, rows.row_count().map_err(failed)?)))
                 }
             }
@@ -587,7 +588,7 @@ impl Database for Oracle {
         Ok(got)
     }
 
-    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<(u64, LobKind)>]) -> Answered<Vec<Vec<Cell>>> {
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
         let at = self.current.clone();
         let mut out = Vec::new();
         let mut kept = Vec::new();
@@ -598,7 +599,7 @@ impl Database for Oracle {
                     None => break,
                     Some(row) => {
                         let row = row.map_err(failed)?;
-                        out.push(row_cells(&row, into, &mut kept)?);
+                        out.push(row_cells(&row, out.len(), into, &mut kept)?);
                     }
                 }
             }
@@ -630,42 +631,6 @@ impl Database for Oracle {
 
     fn last_rowid(&self) -> Option<String> {
         self.rowid.clone()
-    }
-
-    fn select_lobs(&mut self, text: &str, binds: &[Bind], into: &[Option<(u64, LobKind)>], most: usize) -> Answered<Vec<Vec<Cell>>> {
-        let current = self.current.clone();
-        let c = self.connection()?;
-        let mut builder = c.statement(text);
-        for_rows_into(&mut builder, into.iter().map(Option::is_some).collect());
-        let mut statement = builder.build().map_err(failed)?;
-        let values = binds.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>()?;
-        let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
-        let rows = statement.query(&params).map_err(failed)?;
-        let mut out = Vec::new();
-        let mut kept = Vec::new();
-        for row in rows {
-            if out.len() == most {
-                break;
-            }
-            let row = row.map_err(failed)?;
-            let mut cells = Vec::new();
-            for (i, locator) in into.iter().enumerate() {
-                match locator {
-                    None => cells.push(cell(&row, i)?),
-                    Some((handle, kind)) => {
-                        let lob = LobRef::of_column(&row, i, *kind)?;
-                        cells.push(if lob.is_some() { Cell::Value(Value::Text(String::new())) } else { Cell::Null });
-                        if out.is_empty() {
-                            kept.push((*handle, lob));
-                        }
-                    }
-                }
-            }
-            out.push(cells);
-        }
-        drop(statement);
-        self.keep_lobs(&current, kept);
-        Ok(out)
     }
 
     fn lob(&mut self, op: LobOp) -> Answered<LobDone> {

@@ -82,7 +82,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 5);
+    assert_eq!(manifest["format"], 7);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -446,7 +446,8 @@ fn incremental_removed_file() {
     assert!(upserts.is_empty(), "{upserts:?}");
 
     // Now remove the callee: the caller's CALL becomes unknown not-found, the links are deleted,
-    // and the missing program is recorded.
+    // and the missing program is recorded. The caller is not parsed again: its unit file, which
+    // holds its lines before the links, is copied from the base and read with its not-found.
     let root = copy_of("incremental", "inc-removed-callee");
     let base = outside(&root, "base");
     analyze(&root, &base);
@@ -457,7 +458,8 @@ fn incremental_removed_file() {
     assert_eq!(changed_units(&changes, "removed"), vec!["src/b.cbl"]);
     assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["analyzed"], serde_json::json!(["src/a.cbl"]));
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
+    assert_eq!(manifest["units"]["src/a.cbl"]["not_found"], serde_json::json!(["statement:A//#2"]));
     let deletes = json_lines(&upper.join("delete.jsonl"));
     assert!(deletes.iter().any(|d| d["id"] == "statement:A//#2 CALLS program:B"), "{deletes:?}");
     assert!(deletes.iter().any(|d| d["id"].as_str().is_some_and(|id| id.contains(" PASSES "))), "{deletes:?}");
@@ -465,7 +467,30 @@ fn incremental_removed_file() {
     assert!(upserts.iter().any(|v| v["id"] == "program:B" && v["properties"]["found"] == false), "{upserts:?}");
     let a: serde_json::Value = upserts.iter().find(|v| v["id"] == "statement:A//#2").cloned().unwrap();
     assert_eq!(a["properties"]["unknown"], serde_json::json!(["not-found"]));
-    let _ = std::fs::remove_dir_all(&root);
+
+    // And back: a base where the callee is missing, then the callee is added. The caller is
+    // copied, not parsed, and its statement is no longer not-found: the unit files of the base
+    // hold no not-found, which graph.ndjson has from the manifest.
+    let base2 = outside(&root, "base2");
+    analyze(&root, &base2);
+    let graph = json_lines(&base2.join("graph.ndjson"));
+    assert!(graph.iter().any(|v| v["id"] == "statement:A//#2" && v["properties"]["unknown"] == serde_json::json!(["not-found"])));
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph/incremental/src/b.cbl"), root.join("src/b.cbl")).unwrap();
+    let upper2 = outside(&root, "upper2");
+    analyze_with(&root, &upper2, &["--base", base2.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "added"), vec!["src/b.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/b.cbl"]));
+    assert_eq!(manifest["units"]["src/a.cbl"]["not_found"], serde_json::json!([]));
+    let upserts = json_lines(&upper2.join("upsert.jsonl"));
+    let a: serde_json::Value = upserts.iter().find(|v| v["id"] == "statement:A//#2").cloned().unwrap();
+    assert!(a["properties"].get("unknown").is_none(), "{a}");
+    assert!(upserts.iter().any(|v| v["properties"]["id"] == "statement:A//#2 CALLS program:B"), "{upserts:?}");
+    for dir in [&root, &base, &upper, &base2, &upper2] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
 
 /// A changed setting: the keys of the units change, and every unit is written again.
@@ -669,4 +694,66 @@ fn incremental_added_program_beside_copybook() {
     let _ = std::fs::remove_dir_all(&base);
     let _ = std::fs::remove_dir_all(&upper);
     let _ = std::fs::remove_dir_all(&upper2);
+}
+
+/// The offset and length of each data item, as `cobaltite layout` gives them: a group, a signed
+/// binary item whose size only assumed rules tell (`!`), COMP-3, a table and an item that
+/// REDEFINES it, PIC N and DBCS PIC G, an item after an OCCURS DEPENDING ON (`~`), and items of
+/// a record with a missing copybook in it (`?`).
+#[test]
+fn layout() {
+    check("layout");
+    let root = copy_of("layout", "layout-command");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = std::fs::read_to_string(out.join("graph.ndjson")).unwrap();
+    let items: std::collections::BTreeMap<String, serde_json::Value> = graph
+        .lines()
+        .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap())
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "DataItem")
+        .map(|v| (v["properties"]["name"].as_str().unwrap().to_string(), v["properties"].clone()))
+        .collect();
+    // The same with the layout command, by the options which the project has.
+    let shown = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .args(["layout", "--format", "FREE", "--preprocess", "--rules"])
+        .arg(root.join("our.toml"))
+        .arg(root.join("src/lay.cbl"))
+        .output()
+        .unwrap();
+    let shown = String::from_utf8(shown.stdout).unwrap();
+    let mut compared = 0;
+    for line in shown.lines().skip(2) {
+        let (offset, length) = (line[..8].trim(), line[8..16].trim());
+        let name = line[24..].split_whitespace().nth(1).unwrap();
+        let p = &items[name];
+        if offset == "?" {
+            assert_eq!(p["unknown"], serde_json::json!(["layout"]), "{name}: {p}");
+            assert!(p.get("offset").is_none() && p.get("length").is_none(), "{name}: {p}");
+        } else {
+            let number = offset.trim_end_matches(['~', '!']);
+            assert_eq!(p["offset"].to_string(), number, "{name}: {line}");
+            assert_eq!(p["length"].to_string(), length, "{name}: {line}");
+            assert_eq!(p.get("offset_varies").is_some(), offset.contains('~'), "{name}: {line}");
+            assert_eq!(p.get("assumed") == Some(&serde_json::json!(["layout"])), offset.contains('!'), "{name}: {line}");
+        }
+        compared += 1;
+    }
+    assert_eq!(compared, items.len(), "{shown}");
+    // What the fixture is for.
+    let at = |name: &str| (items[name]["offset"].clone(), items[name]["length"].clone());
+    use serde_json::json;
+    assert_eq!(at("P"), (json!(5), json!(4)), "COMP-3 of 7 digits");
+    assert_eq!(at("T"), (json!(9), json!(5)), "one occurrence");
+    assert_eq!(at("R"), (json!(9), json!(15)), "REDEFINES T: the same offset");
+    assert_eq!(at("D"), (json!(32), json!(6)), "PIC G(3): two bytes each");
+    assert_eq!(items["AFTER-VT"]["offset_varies"], json!(true));
+    assert_eq!(items["B"]["assumed"], json!(["layout"]));
+    assert_eq!(items["G2"]["unknown"], json!(["layout"]));
+    // A REDEFINES edge joins items which begin at the same offset.
+    for line in graph.lines().filter(|l| l.contains("\"label\":\"REDEFINES\"")) {
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        let name = |end: &str| v[end]["id"].as_str().unwrap().rsplit(['.', '/']).next().unwrap().to_string();
+        assert_eq!(items[&name("start")]["offset"], items[&name("end")]["offset"], "{line}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
 }

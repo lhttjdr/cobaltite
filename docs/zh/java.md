@@ -82,7 +82,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - 只有程序调用 `SQLROWIDGET` 时，生成的 `main` 才设置 `CobolSql.rowidUsed`；其他程序不带这个标志运行。
 - 未覆盖、因此之后的 `SQLROWIDGET` 被拒绝（如同数据库没有给出 ROWID）：`DELETE`（驱动不给键）；`INSERT ... SELECT` 和 `INSERT ALL`（带标志时以 ORA-03048 和 ORA-03049 失败，因为驱动在 Oracle 不接受的地方附加 `RETURNING ROWID`）；`RETURNING`（不能与自动生成的键合用，23，4.6.4）；PL/SQL 块、`CALL` 和查询（OCI 在那里也不给）；宿主表（`execute_many`）。
 
-**带数据库的 LOB。** 通过 OCI 时，LOB 定位符是数据库的 LOB（`BindKind::Locator`）；通过 JDBC 时，是驱动的 `oracle.sql.BLOB`、`CLOB`、`NCLOB` 或 `BFILE`。LOB 语句在 PL/SQL 块中调用 `DBMS_LOB`，与 `oracle.rs` 相同（Pro\*COBOL Programmer's Guide 10.2，13-8 至 13-19）。测试是程序 lob、loberr、lobfile 和 lobload：带数据库时 Java 显示相同的输出，并向数据库日志写相同的行。用 ojdbc11 23.26.4.0.0 对 Oracle Database Free 23.26.4 实测：
+**带数据库的 LOB。** 通过 OCI 时，LOB 定位符是数据库的 LOB（`BindKind::Locator`）；通过 JDBC 时，是驱动的 `oracle.sql.BLOB`、`CLOB`、`NCLOB` 或 `BFILE`。LOB 语句在 PL/SQL 块中调用 `DBMS_LOB`，与 `oracle.rs` 相同（Pro\*COBOL Programmer's Guide 10.2，13-8 至 13-19）。测试是程序 lob、loberr、lobfile 和 lobload：带数据库时 Java 显示相同的输出，并向数据库日志写相同的行。LOB 定位符的宿主表（程序 lobtab）在 Java 中尚未实现，因而拒绝；Rust 已实现。用 ojdbc11 23.26.4.0.0 对 Oracle Database Free 23.26.4 实测：
 
 - 驱动按绑定变量在块中首次出现的顺序绑定，与 OCI 相同，所以 `CobolDatabase` 的包装把 LOB 放在最前（`:1`）。
 - 块要修改的每个 LOB 绑定变量（IN OUT）都注册为 OUT 并以 IN 绑定；只作 IN 的不注册，也不读回：只以 IN 绑定的临时 LOB，`DBMS_LOB.WRITE` 以 ORA-22922 失败；值为临时 LOB 的 IN LOB 参数，驱动自身的 `getObject` 失败（`ArrayIndexOutOfBoundsException`）。所以 `APPEND`、`ASSIGN` 和 `COPY` 只回写目的方。

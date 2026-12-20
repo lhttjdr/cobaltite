@@ -1,6 +1,6 @@
-# Graph export: control flow and data flow as JSON lines (format 5)
+# Graph export: control flow and data flow as JSON lines (format 7)
 
-Status: format 5, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 7, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -163,7 +163,7 @@ Only here are the properties flat.
 | `Paragraph` | a paragraph | `name` |
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source, at most 200 characters), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
-| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id) |
+| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow)) |
 | `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
 | `File` | an external file, shared by programs | `name` |
 | `Table` | an SQL table or view | `name`, `schema` |
@@ -287,8 +287,16 @@ How the edges are made:
   one it REDEFINES, and a level 66 item and the outermost items it RENAMES. Their parts overlap too.
 - A level 66 item has the id of its record, `data:P/REC.ALIAS`, as COBOL qualifies it, and is
   defined by the program: it is no part of the record.
-- `offset` and `length` are not written yet: the analysis these come from does not give where an item
-  is in its record.
+- Where an item is in its record, as `cobaltite layout` shows it, from the same analysis:
+  - `offset`: the bytes from the start of its level 01 or 77 item; for an item in a table, of its
+    first occurrence;
+  - `length`: the bytes of one occurrence (`occurs` tells how many there may be);
+  - `offset_varies: true` where an OCCURS DEPENDING ON before the item moves it (the `~` of
+    `layout`); the offset is then that for the most occurrences;
+  - `assumed: ["layout"]` where rules which are only assumed decide it (the `!` of `layout`);
+  - where it cannot be told (the `?` of `layout`, such as in a record with a missing copybook),
+    neither is written, and `unknown` has `layout` ([Unknown](#unknown)).
+  An item and the one it REDEFINES have the same offset.
 
 ## Between programs
 
@@ -343,6 +351,8 @@ What the analysis cannot know is said so, never guessed.
   - `alter`: ALTER of a procedure that is not known;
   - `not-found`: a CALL whose program is not in the project.
   The edges that would have been made are left out.
+- A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
+  or `length`.
 - A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
   the run-time system (`Routine`).
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
@@ -387,7 +397,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 5,
+  "format": 7,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -416,7 +426,7 @@ Of a unit entry, `read` is what the key depends on besides the source (the folde
 variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
 `interface`), and `not_found` lists the statements which name a called program the project does
 not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
-base. `graph` names the graph file. A base manifest whose `format` is not 2 is refused, telling to
+base. `graph` names the graph file. A base manifest of another `format` than that of this cobaltite (7) is refused, telling to
 write a new base layer with `analyze -o`.
 
 The base folder:
@@ -454,6 +464,9 @@ or `upsert.jsonl`; `--units-plain` writes the same lines as `units/<unit>.jsonl`
   manifest says how the unit files of a run are written: `"unit_files": {"form": "cgu", "compression":
   "gzip"}`, or `{"form": "jsonl", "compression": "none"}` with `--units-plain`; the `file` of each
   unit names its own file.
+- A unit file holds the lines of its unit as analysed, before the links. The statements whose CALL
+  names a program which no unit has get `not-found` when `graph.ndjson` and `upsert.jsonl` are
+  written, from the `not_found` of the unit in the manifest; no unit file is written again for them.
 - The code: `apps/cobaltite-cli/src/unit_file.rs`.
 
 ## The upper layer
@@ -482,9 +495,10 @@ all units. It writes:
   base, for the units in `upsert.jsonl`.
 
 A unit whose key is that of the base is not parsed and not written. A statement whose CALL names a
-program that was removed gets `not-found`, although its own source did not change: its unit is
-parsed again and is then changed too. `manifest.json` lists in `analyzed` the units parsed in this
-run. Write the output folder outside the project: a folder inside it changes the folder listings
+program that was removed gets `not-found`, although its own source did not change, and one whose
+callee was added loses it: its unit is then changed, but not parsed again. Its unit file is copied
+from the base, and its new `not_found` is put in the manifest. `manifest.json` lists in `analyzed`
+the units parsed in this run. Write the output folder outside the project: a folder inside it changes the folder listings
 that the keys include (the copybook folders and the project folder).
 
 Applying the upper layer: first `delete.jsonl`, then `upsert.jsonl`. Changed links keep their ids, so
@@ -744,6 +758,73 @@ the machine makes the wall time vary; the CPU time does not):
 
 `graph.ndjson` is the same, byte for byte, with the three formats.
 
+Format 6 no longer rewrites the unit files for `not-found`. Format 5 wrote each unit file, then,
+when the links were known, decoded and wrote again on one thread every unit with a not-found
+statement: 9.0 s of a full run of proj100 (2,512 not-found statements), longer than the analysis
+(5.7 s); the links themselves took 0.03 s. Format 6 puts `not-found` in as the threads read the
+unit files. Same project, 2026-12-21, three runs each with a load average under 8:
+
+| | Format 5 | Format 6 |
+|---|---:|---:|
+| Full run | 16.7–18.6 s | 7.7–7.8 s (−55%) |
+| CPU time (user) of a full run | 129.6–131.8 s | 121.4–122.1 s |
+| Peak memory | 3,448–3,506 MB | 3,383–3,513 MB |
+| Incremental run, one program changed | 2.47 s | 2.34 s |
+| Incremental run, one program removed (its callers relinked) | 2.52 s, 1 unit parsed | 1.08 s, none parsed |
+
+`graph.ndjson` and `upsert.jsonl` are the same, byte for byte, with the two formats.
+
+### A repository of 1,000 programs
+
+`parse_speed write-corpus ~/corpus 1000 3000` writes 1,000 Pro*COBOL programs of about 3,000 lines
+for Micro Focus, 3,004,090 lines in all, with 104 shared copybooks: 100 record copybooks, of which
+`REC00` is copied by 57 programs, and 4 error paragraphs which every program copies. Full run, `-j 32`,
+on the same machine as above, shared with other work (load average 5 to 16 during the runs):
+
+| | Full run, `-j 32` |
+|---|---:|
+| Wall time | 52.1 s |
+| CPU time (user, sys) | 1,213 s, 83 s |
+| Peak memory | 3,972 MB |
+| `units/` (1,000 files) | 411.6 MB |
+| `graph.ndjson` (62,049,275 lines) | 22,449.5 MB |
+| `manifest.json` | 24.0 MB |
+| `links.jsonl` | 29.6 MB |
+| `shared.jsonl` | 0.04 MB |
+
+Incremental runs from that full run, `analyze --base base/manifest.json -j 32`, the changed file
+edited in place:
+
+| Change | Units parsed | Wall time | Peak memory | Output |
+|---|---:|---:|---:|---:|
+| One program (a comment line) | 1 | 7.4 s | 1,657 MB | 65.7 MB |
+| Copybook `REC00` (57 programs) | 57 | 53.2 s | 4,558 MB | 2,382 MB |
+| Copybook `ERR00` (every program), 200 programs | 200 | 62.1 s | 3,644 MB | 8,557 MB |
+
+When a copybook copied by every program changes, every unit changes, and the output is as large as
+a full run: on 1,000 programs that is `upsert.jsonl` 22.4 GB and `apply.sql` about 20 GB at the rate
+of the 200-program run (3,971 MB for 200; one statement a line, written by one thread). The last row was run on the first 200 programs, where the
+output is 4,504 MB of `upsert.jsonl`, 3,971 MB of `apply.sql` and 82.5 MB of units; the machine's
+load average was 72 to 79 then, so its wall time includes waiting.
+
+The output is the same with any `-j`: a full run of the 1,000 programs with `--compress gzip` at
+`-j 32` and at `-j 128` gives the same SHA-256 of `graph.ndjson.gz`, `manifest.json`, `links.jsonl`,
+`shared.jsonl` and of each of the 1,000 unit files; 24 of the programs, with `graph.ndjson`, give the
+same at `-j 1` and at `-j 32`. Memory grows with `-j`, as each thread holds the parse of its unit:
+3,899 MB at `-j 32` against 13,591 MB at `-j 128`.
+
+### The COBOL of the tests
+
+The tests of the interpreter and of the Java run time hold 120 complete programs in their sources
+(95 Micro Focus free, 7 Micro Focus fixed, 18 GnuCOBOL; the others are built with `format!` from
+fragments), and Pro*COBOL for Oracle has 35 samples in `apps/cobaltite-cli/tests/oracle`: 155 in all.
+A full run and a `--base` run of each folder had no crash and no error: with nothing changed no unit
+is parsed, and with one program changed only that unit. The unknown reasons were the ones the docs
+give: `not-found` for a call of a program which no unit has or of a data item whose value is such a
+name, `assign` for ASSIGN to a data item, `call-target` for CALL of a data item whose value is not
+known, and a copybook which was not found (the tests write those when they run). One gap found is in
+[todo.md](todo.md): a literal SQL string in EXECUTE IMMEDIATE or PREPARE is `sql-dynamic`.
+
 The tables below were measured with format 2.
 
 The project: `~/proj100` on the build machine, 100 programs of about 3000 lines (Micro Focus,
@@ -812,6 +893,9 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - CALL BY REFERENCE, CONTENT and VALUE;
   - REDEFINES, RENAMES, and a group and its items;
   - REACHES through a branch and through a PERFORM;
+  - offsets and lengths: a group, COMP, COMP-3, OCCURS and a REDEFINES of it, PIC N, PIC G, an item
+    after OCCURS DEPENDING ON, a record with a missing copybook, and a rule which is only assumed,
+    each as `cobaltite layout` gives it;
 - between programs:
   - static and dynamic CALL;
   - ENTRY USING;

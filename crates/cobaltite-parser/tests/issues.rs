@@ -460,6 +460,33 @@ fn issue_66_and_54_replacing() {
     check("COPY WORDS REPLACING 1 BY 2 ==FOO PIC 9(1)== BY ==BAR==.", &["01 A-1 PIC X(2).", "01 BAR."]);
 }
 
+/// Micro Focus: the part of a name which REPLACING changes is enclosed in colons in the library
+/// text (partial word replacement, HRLHLHCOMP02 of Visual COBOL 11.0, "The COPY Statement", and
+/// "COPY (partial word replacement)", HRLHLHEXAM07). So a placeholder is a part of a word in a
+/// paragraph name too, as `:TAG:-SQL-ERROR-00.`, and alone it stands for text which REPLACING puts
+/// there, as `:CLAUSES:`.
+#[test]
+fn placeholder_paragraph_names() {
+    let folder = Folder::new(
+        "placeholder-paragraph",
+        &[
+            ("ERR00.CPY", "       :TAG:-SQL-ERROR-00.\n           DISPLAY 'X'.\n"),
+            ("BODY.CPY", "       :CLAUSES:\n"),
+        ],
+    );
+    for name in ["ERR00.CPY", "BODY.CPY"] {
+        let config = ParserConfig { format: SourceFormat::FIXED, preprocessing: true, copybook_paths: vec![folder.path().to_path_buf()], ..Default::default() };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(folder.path().join(name)).unwrap());
+        assert!(r.valid, "{name}: {:?}", r.errors);
+        assert_eq!(r.preprocessing_problems, Vec::<String>::new(), "{name}");
+        assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{name}: {:?}", nodes(&r, "unknown"));
+    }
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n       :TAG:-FOO.\n           DISPLAY 'X'.\n";
+    let r = parse(program, ParserConfig { format: SourceFormat::FIXED, ..Default::default() });
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "paragraphName"), [":TAG:-FOO"]);
+}
+
 const FEEDBACK: &str = "       01  (AX1090)-REC.\n           05  DZACAG1-(AX1090)-PGM  PIC X(8) VALUE 'DZACAG1'.\n           05  DZACAG1-AX1090-PGM    PIC X.\n";
 
 /// Micro Focus, by "COPY (partial word replacement)" (HRLHLHEXAM07), the COPY statement (HRLHLHCOMP02:
@@ -1783,6 +1810,101 @@ fn commit_of_pro_cobol() {
         let r = free(&code(&format!("EXEC SQL {text} END-EXEC")));
         assert!(nodes(&r, "unknown").iter().any(|u| !u.is_empty()), "{text} was understood");
     }
+}
+
+/// Pro*COBOL: ROLLBACK FORCE of an in-doubt distributed transaction, as COMMIT FORCE, but without
+/// the number (G 12.2, E-61 and 3-19); RELEASE does not come after it.
+#[test]
+fn rollback_force_of_pro_cobol() {
+    let r = free(&code("EXEC SQL ROLLBACK WORK FORCE '1.2.3' END-EXEC.
+        EXEC SQL ROLLBACK FORCE '25.33.86' END-EXEC.
+        EXEC SQL ROLLBACK TO SAVEPOINT S1 END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "rollbackForce"), ["FORCE '1.2.3'", "FORCE '25.33.86'"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+    for text in ["ROLLBACK FORCE '1', 5", "ROLLBACK FORCE '1' RELEASE"] {
+        let r = free(&code(&format!("EXEC SQL {text} END-EXEC")));
+        assert!(nodes(&r, "unknown").iter().any(|u| !u.is_empty()), "{text} was understood");
+    }
+}
+
+/// Oracle: ALTER SESSION SET with the parameters of the session (alter_session_set_clause::=, page
+/// 106 of chapter 11 of the SQL Language Reference 23ai; several in one, page 110).
+#[test]
+fn alter_session_set_of_oracle() {
+    let r = free(&code("EXEC SQL AT DB1 ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY' END-EXEC.
+        EXEC SQL ALTER SESSION SET NLS_LANGUAGE = AMERICAN NLS_TERRITORY = 'JAPAN' END-EXEC.
+        EXEC SQL ALTER SESSION SET OPTIMIZER_INDEX_COST_ADJ = 50 END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "sessionParameter"), ["NLS_DATE_FORMAT = 'YYYY'", "NLS_LANGUAGE = AMERICAN", "NLS_TERRITORY = 'JAPAN'", "OPTIMIZER_INDEX_COST_ADJ = 50"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}
+
+/// Oracle: the literals of dates, timestamps and intervals (pages 66 to 71 of chapter 2 of the SQL
+/// Language Reference 23ai), TRUE and FALSE (page 34 of chapter 2), and a BOOLEAN column alone as a
+/// condition (pages 35 to 37 of chapter 2).
+#[test]
+fn datetime_and_boolean_literals_of_oracle() {
+    let r = free(&code("EXEC SQL INSERT INTO T VALUES (DATE '2026-12-19',
+          TIMESTAMP '2026-12-19 13:05:09.123', TIMESTAMP '2026-12-19 13:05:09.123 +09:00',
+          INTERVAL '2-3' YEAR TO MONTH, INTERVAL '4 05:06:07.8' DAY TO SECOND,
+          INTERVAL '123' YEAR(3), INTERVAL '4 5:12:10.222' DAY TO SECOND(3),
+          INTERVAL '30.12345' SECOND(2,4), TRUE, FALSE) END-EXEC.
+        EXEC SQL SELECT K INTO :N FROM T WHERE B END-EXEC.
+        EXEC SQL SELECT K INTO :N FROM T WHERE NOT B AND C = 1 END-EXEC.
+        EXEC SQL SELECT K INTO :N FROM T WHERE C1 OR TRUE END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "datetimeLiteral"), ["DATE '2026-12-19'", "TIMESTAMP '2026-12-19 13:05:09.123'", "TIMESTAMP '2026-12-19 13:05:09.123 +09:00'"]);
+    assert_eq!(
+        nodes(&r, "interval"),
+        ["INTERVAL '2-3' YEAR TO MONTH", "INTERVAL '4 05:06:07.8' DAY TO SECOND", "INTERVAL '123' YEAR(3)", "INTERVAL '4 5:12:10.222' DAY TO SECOND(3)", "INTERVAL '30.12345' SECOND(2,4)"]
+    );
+    assert_eq!(nodes(&r, "booleanLiteral"), ["TRUE", "FALSE", "TRUE"]);
+    assert_eq!(nodes(&r, "booleanCondition"), ["B", "B", "C1", "TRUE"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+}
+
+/// Oracle: CREATE SEQUENCE with its options (create_sequence::=, page 3 of chapter 15 of the SQL
+/// Language Reference 23ai), and ORGANIZATION HEAP or INDEX of a table (physical_properties::=,
+/// page 53 of chapter 15).
+#[test]
+fn sequences_and_organization_of_oracle() {
+    let r = free(&code("EXEC SQL CREATE SEQUENCE CBL_SEQ END-EXEC.
+        EXEC SQL CREATE SEQUENCE S.Q INCREMENT BY -1 START WITH 10 MAXVALUE 100 NOMINVALUE
+          NOCYCLE CACHE 20 ORDER NOKEEP SCALE EXTEND GLOBAL END-EXEC.
+        EXEC SQL CREATE TABLE T (K NUMBER(4) PRIMARY KEY, V VARCHAR2(10)) ORGANIZATION INDEX END-EXEC.
+        EXEC SQL CREATE TABLE U (K NUMBER(4)) ORGANIZATION HEAP END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "sequenceDefinition").len(), 2);
+    assert_eq!(nodes(&r, "sequenceOption").len(), 10);
+    assert_eq!(nodes(&r, "organization"), ["ORGANIZATION INDEX", "ORGANIZATION HEAP"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
+    // A table is not taken for a sequence.
+    assert_eq!(nodes(&free(&code("EXEC SQL CREATE TABLE CYCLE (A NUMBER) END-EXEC.")), "sequenceDefinition").len(), 0);
+}
+
+/// Oracle: WITH READ ONLY and WITH CHECK OPTION of a subquery (subquery_restriction_clause::=, page
+/// 205 of chapter 15 of the SQL Language Reference 23ai), and the model_clause (query_block::=, page
+/// 41 of chapter 19, and model_clause::= to cell_assignment::=, pages 51 and 52), where MODEL is no
+/// alias of the table.
+#[test]
+fn subquery_restriction_and_model_of_oracle() {
+    let r = free(&code("EXEC SQL DELETE FROM (SELECT A FROM T WITH READ ONLY) END-EXEC.
+        EXEC SQL DELETE FROM (SELECT A FROM T WITH CHECK OPTION CONSTRAINT C1) END-EXEC.
+        EXEC SQL DELETE FROM (SELECT A FROM T MODEL
+          DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0)) END-EXEC.
+        EXEC SQL SELECT A INTO :N FROM T MODEL IGNORE NAV RETURN UPDATED ROWS
+          PARTITION BY (C) DIMENSION BY (A, D X) MEASURES (B, B * 2 E)
+          RULES UPSERT ALL AUTOMATIC ORDER ITERATE (3) UNTIL (B[1] > 10)
+          (B[1] = 0, UPDATE E[2, 3] = B[1] + 1) ORDER BY A END-EXEC.
+        EXEC SQL SELECT MODEL INTO :N FROM T MODEL WHERE MODEL = 1 END-EXEC."));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "subqueryRestriction"), ["WITH READ ONLY", "WITH CHECK OPTION CONSTRAINT C1"]);
+    assert_eq!(nodes(&r, "model").len(), 2);
+    assert_eq!(nodes(&r, "cellAssignment"), ["B[1]", "B[1]", "E[2, 3]"]);
+    assert_eq!(nodes(&r, "cellReference"), ["B[1]", "B[1]"]);
+    assert_eq!(nodes(&r, "correlationName"), ["MODEL"]);
+    assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
 
 /// Pro*COBOL: cursor variables, runtime contexts, ENABLE THREADS and the statements of LOBs
