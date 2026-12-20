@@ -685,12 +685,16 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 
 Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3（级别 16、16、17、18、18）作为“部分”版本放进了语法图书（`crates/cobaltite-parser/tests/diagrams.rs` 中 `MICRO_FOCUS` 的 `partial`）。它们的 Strict 和 Syntax 格子仍为 ◐。
 
-- 一个规格只有在它转写的 3.0 图片在该版本文件夹（`reference/micro-focus/enterprise-developer-<v>-ja`）中有相同字节时，才写上该版本。2.1、2.2、2.2 Update 1 是 658 个图族中的 317 个，2.2 Update 2 是 327 个，2.3 是 328 个（2026-12-19）；测试会打印这些数字。
+- 一个规格只有在该版本文件夹（`reference/micro-focus/enterprise-developer-<v>-ja`）中的图画出了它所转写的 3.0 图片的语法时，才写上该版本。2.1、2.2、2.2 Update 1 是 677 个图族中的 430 个，2.2 Update 2 是 440 个，2.3 是 441 个（2026-12-20）；测试会打印这些数字。
+  - 这些图大多与 3.0 图片字节相同，2.x 页面名称不同时也一样（例如 `PERFORM` 的 `lrpdfb13.gif` 在 2.x 位于 `HRLHLHPDFB01`，在 3.0 位于 GUID-FF194F09）。
+  - 其余的是用日语重画的（报告书作成机能的 `atrwri01.gif` 对应 `HRLHLHRWRI01IMG`，存储库段落的 `lrpdf216.gif` 对应它的 9 个规格）。这些图逐个对照规格读过；规格中的 `#` 行写明了图名。
+  - 2.1 和 2.2 的页面链接到 `Lrpdf616.gif` 至 `Lrpdf623.gif`（比较运算符表），第一次下载时缺了这些图；网站以 `lrpdf…` 的名字提供它们，字节与 3.0 的图片相同（reference/README.md）。
 - 这些版本的级别必须接受这些规格的每个句子，并报告更晚版本在其外画出的语法。
-- 级别 19（3.0 的级别）的 `known:` 行对这些级别同样成立，因为图片相同（543 项检查）。
+- 级别 19（3.0 的级别）的 `known:` 行对这些级别同样成立，因为语法相同（795 项检查）。
 - 3.0 到 12.0 的检查与之前相同：`by_level` 和 `before:` 从 3.0（第一个非部分版本）开始。所以 2.x 没有的图族暂时不需要 `before:`，而为 3.0 写的 `before:`（例如 XML GENERATE 的 `SUPPRESS`，它随级别 18 出现）暂时不用于 16 和 17。
-- 有 19 个图族，在更晚版本里画出了 3.0 图片没有的语法，而语法在 16 到 18 也接受它（`PARTIAL_OPEN`）：3.0 和 4.0 同为级别 19，所以语法中没有区分它的标记。它们在 16 到 18 的检查要等这样的标记。
-- 其余的要等读图：2.x 的其他图是重画过的 GIF（如 `HRLHLHCLAN03IMG` 对应的 `lrclan03.gif`），或在 2.x 文件夹中没有的页面上。
+- 有 21 个图族，在更晚版本里画出了 3.0 图片没有的语法，而语法在 16 到 18 也接受它（`PARTIAL_OPEN`）：3.0 和 4.0 同为级别 19，所以语法中没有区分它的标记。它们在 16 到 18 的检查要等这样的标记。其中两个是这次读 2.x 的图时新增的：`INVOKE`（`HRLHLHPDF922IMG`），3.0 和 2.x 写 `ADDRESS OF`、`LENGTH OF`、`SIZE IS`，4.0 让 `OF` 和 `IS` 可省略；以及 `PERFORM` 的书写形式 3（GUID-4FAFD785），4.0 扩展了它。
+- 画出与 3.0 不同语法的 2.x 图会有自己的规格，并带上它们在 16 到 18 需要的语法标记：以通信记述项名称限定（`lrclan20.gif`、`lrclan26.gif`、`atdebu04.gif`）；没有 `AS`、`FINAL`、`INHERITS` 后多个类以及 `USING` 的 `CLASS-ID`（`lrooxt01.gif`）；`>=` 和 `<=` 前没有 `NOT`、也没有 `NOT EQUALS` 和 `NOT EXCEEDS` 的比较条件（`lrpdf605.gif`）；没有算术式的下标（`lrclan24.gif`），等等。
+- 其余的要等读图：2.x 文件夹中没有的页面，例如术语表中部的标题条目，2.x 缺了它的图。
 - 这里没有 2.x 的 JVM COBOL 参考（只下载了“COBOL 言語リファレンス”节点），所以它的语法图（81 个带 `flag: none` 的图族）不属于这项检查。
 
 <a id="micro-focus-12"></a>

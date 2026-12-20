@@ -1,6 +1,7 @@
 id: GUID-958C77DD-6861-430C-811B-3D876931B8C0
 page: HRLHLHPDF206 リポジトリ段落, the paragraph
-versions: 3.0-7.0
+versions: 2.1-7.0
+# 2.1 to 2.3: lrpdf216.gif, the paragraph drawn again in Japanese with the same syntax (the same bytes in all five)
 image: 3.0 | HRLHLHPDF216IMG
 # one image for the paragraph and all its specifiers, the same bytes in 3.0 to 7.0; 8.0 splits it into eight images
 # function-specifier has no box of its own here; the specifiers are in the files of their own ids (the intrinsic format and enum-specifier have files of 3.0 to 7.0)

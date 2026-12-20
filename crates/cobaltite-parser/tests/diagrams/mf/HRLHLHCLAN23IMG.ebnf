@@ -1,6 +1,7 @@
 id: HRLHLHCLAN23IMG
 page: HRLHLHCLANU045F001 修飾, format 4
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrclan23.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 # 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 place: procedure
 template: DISPLAY {}.
