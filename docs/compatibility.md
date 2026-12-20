@@ -717,7 +717,9 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
 | `--jobs 32` | 19 s | 2,965% | 1.3 GB |
 | `--jobs 128` (the default there) | 8.8 s | 9,587% | 4.3 GB |
 
-- A file takes 0.56 s on one thread, about 187 µs a line.
+- A file takes 0.56 s on one thread, about 187 µs a line. Of that, 0.39 s is parsing with preprocessing
+  and COPY (reading the file takes less than 1 ms), 0.15 s the semantic model, and the checks with the units
+  of the calls 0.0004 s (100 files, `check --jobs 1`).
 - The grammars are built once (0.4 s, about 80 MB) and shared by all threads. Each parse makes its own
   `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
   with `Arc` there, 32 threads took 52 s instead of 19 s.
