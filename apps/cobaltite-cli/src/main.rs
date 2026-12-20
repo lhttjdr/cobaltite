@@ -291,10 +291,15 @@ Options for format:
   --check                          Change no file; list those which would
                                    change, and fail if there are any.
   --renumber[=STEP]                Number the lines which have numbers
-                                   000010, 000020, ... (STEP is 10 by
-                                   default). Lines without numbers stay
-                                   without.
-
+                                  000010, 000020, ... (STEP is 10 by
+                                  default). Lines without numbers stay
+                                  without.
+  --indent N                       Columns of one level of nesting of
+                                  statements (default 3).
+  --one-statement-per-line         Each statement on a line of its own
+                                  (the default).
+  --no-one-statement-per-line      Keep the statements on the lines of the
+                                  source.
 Options for compile and test --compiled:
   --clang <file>                   The clang to use.
   --native-lib <file>              The runtime of compiled programs, which is
@@ -367,6 +372,10 @@ struct Options {
     check: bool,
     /// For format: the step of --renumber, if it was given.
     renumber: Option<u32>,
+    /// For format: the columns of one level of nesting of statements.
+    indent: i32,
+    /// For format: each statement on a line of its own.
+    one_statement_per_line: bool,
     expected: Option<PathBuf>,
     hash: bool,
     /// The names of these rules.
@@ -444,6 +453,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         count: false,
         check: false,
         renumber: None,
+        indent: 3,
+        one_statement_per_line: true,
         expected: None,
         hash: true,
         extends: Vec::new(),
@@ -563,6 +574,16 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--count" => o.count = true,
             "--check" => o.check = true,
             "--renumber" => o.renumber = Some(10),
+            "--indent" => {
+                let v = value(&mut i, a)?;
+                let n: i32 = v.parse().map_err(|_| format!("The indent must be a number from 0 to 40, not {}.", v))?;
+                if !(0..=40).contains(&n) {
+                    return Err(format!("The indent must be a number from 0 to 40, not {}.", v));
+                }
+                o.indent = n;
+            }
+            "--one-statement-per-line" => o.one_statement_per_line = true,
+            "--no-one-statement-per-line" => o.one_statement_per_line = false,
             a if a.starts_with("--renumber=") => {
                 let v = &a["--renumber=".len()..];
                 let n: u32 = v.parse().map_err(|_| format!("The step of --renumber must be a number from 1 to 999999, not {}.", v))?;
@@ -1319,7 +1340,11 @@ fn cmd_format(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
-        let style = cobaltite_cli::format::Style { renumber: o.renumber };
+        let style = cobaltite_cli::format::Style {
+            renumber: o.renumber,
+            indent: o.indent,
+            one_statement_per_line: o.one_statement_per_line,
+        };
         let out = match cobaltite_cli::format::format_bytes_with(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z, &style) {
             Ok(out) => out,
             Err(why) => {

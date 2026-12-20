@@ -41,6 +41,14 @@ area B with a blank sequence area.
 Tokens are separated by one space, with none before `.`, `,`, `;`, `)`, `:` or after `(` or `:`;
 tokens which were adjacent stay adjacent (`X"41"`, `A(1:2)`, `PIC $(3)9`).
 
+Statements are laid out by the syntax tree: each statement on its own line, nested statements one
+`--indent` further, and `ELSE`, `WHEN` and the scope terminators (`END-IF`, `END-EVALUATE`, ...)
+aligned with their statement. Statements on one line are split, and a statement over several
+lines is joined when it fits. A line split from one source line keeps its sequence and
+identification areas on its first part; the others have a blank sequence area (numbered again
+under `--renumber`) and no identification area. When lines are joined, the first line keeps its
+areas.
+
 Free format: no areas, and no columns to keep. Indentation follows the same rules; there is no
 right margin unless `--width` gives one.
 
@@ -52,6 +60,8 @@ right margin unless `--width` gives one.
   step, with rules of its own.
 - Literals, also continued ones, and the pseudo-text of COPY REPLACING and REPLACE.
 - Compiler directive lines.
+- A sentence with an EXEC block or a continued literal is laid out line by line for now; step 8
+  moves EXEC blocks as a whole with the indentation of their statement.
 
 ## Encodings and widths
 
@@ -65,10 +75,12 @@ The file is read and written in its own encoding (`--encoding`, or that of the p
 
 Few at first, more later:
 
-- `--indent N`: the indentation of nested statements (default 3).
+- `--indent N`: the columns of one level of nesting of statements (default 3). A statement
+  continued after column 72 is indented one level more.
 - `--case upper|lower|keep`: reserved words in upper or lower case, or as written (default
   `keep`). User-defined names are never changed.
-- `--one-statement-per-line`: each statement on a line of its own (default on).
+- `--one-statement-per-line`: each statement on a line of its own (default on);
+  `--no-one-statement-per-line` keeps the lines of the source.
 - `--renumber[=STEP]`: as in the table above; `--width N` (free format).
 - `--check`: write nothing, print what would change, and fail if anything would.
 
@@ -91,7 +103,7 @@ Few at first, more later:
    were, with the comparison of trees and the tests of idempotence, so that the checks exist
    before any rule.
 3. Done. Fixed format: areas A and B, the sequence and identification areas, `--renumber`.
-4. Statements: the indentation of nested statements, one per line, breaking long lines.
+4. Done. Statements: the indentation of nested statements, one per line, breaking long lines.
 5. The case of reserved words.
 6. Free format, and `SOURCEFORMAT` switching within a file.
 7. Encodings: Shift_JIS and EUC samples with DBCS literals and comments.

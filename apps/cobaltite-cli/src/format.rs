@@ -6,7 +6,7 @@
 //! line ends and positions ([`shape`]); otherwise it is a defect of the formatter, and nothing is
 //! written.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -54,10 +54,20 @@ impl std::fmt::Display for Refusal {
 }
 
 /// The style options of the layout.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Style {
     /// `--renumber[=STEP]`: number the numbered lines again, 000010, 000020, ... by default.
     pub renumber: Option<u32>,
+    /// `--indent N`: the columns of one level of nesting of statements.
+    pub indent: i32,
+    /// `--one-statement-per-line`: each statement on a line of its own.
+    pub one_statement_per_line: bool,
+}
+
+impl Default for Style {
+    fn default() -> Self {
+        Style { renumber: None, indent: 3, one_statement_per_line: true }
+    }
 }
 
 /// The bytes of a source file, laid out. `encoding` is that of the sources; `cuts_ctrl_z` tells
@@ -110,7 +120,12 @@ pub fn format_text_with(parser: &CobolParser, file: Option<&Path>, text: &str, s
     let tree = understood(&results)?;
     let out = layout(&tree, text, style)?;
     let again = parser.parse_text(file, &out);
-    let tree_again = understood(&again).map_err(|r| Refusal::Changed(format!("the result is {r}")))?;
+    let tree_again = match understood(&again) {
+        Ok(t) => t,
+        Err(r) => {
+            return Err(Refusal::Changed(format!("the result is {r}")));
+        }
+    };
     if let Some(how) = difference(&shape(&tree), &shape(&tree_again)) {
         return Err(Refusal::Changed(how));
     }
@@ -142,23 +157,6 @@ fn understood(results: &ParseResults) -> Result<Rc<Tree>, Refusal> {
 fn key(token: &TokenRef) -> (i32, i32) {
     let s = token.start();
     (s.linenumber, s.position_in_line)
-}
-
-/// The tokens of each line: every line ends at an END_OF_LINE token.
-fn lines_of(tree: &Tree) -> Vec<Vec<TokenRef>> {
-    let mut lines = Vec::new();
-    let mut current = Vec::new();
-    for token in tree.tokens() {
-        let end = token.has_tag(Tag::END_OF_LINE);
-        current.push(token);
-        if end {
-            lines.push(std::mem::take(&mut current));
-        }
-    }
-    if !current.is_empty() {
-        lines.push(current);
-    }
-    lines
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -412,6 +410,10 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>) -> Option<Vec<
                 if let Some(m) = margin {
                     if col + total - 1 > m {
                         if cur_width > 0 {
+                            // Never break between tokens which were adjacent: they are one word.
+                            if !prev.as_ref().is_some_and(|p| !adjacent(p, &t)) {
+                                return None;
+                            }
                             out.push(std::mem::take(&mut cur));
                             cur_width = 0;
                             col = AREA_B;
@@ -459,6 +461,355 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>) -> Option<Vec<
     Some(out)
 }
 
+/// A source line, as the tokens on it make it.
+struct SrcLine {
+    start: usize,
+    end: usize,
+    seq: Option<usize>,
+    indicator: Option<usize>,
+    ident: Option<usize>,
+    eol: Option<usize>,
+    format: LineFormat,
+    /// Not laid out by the rules of step 3: kept as it was (a comment line, a directive, an
+    /// EXEC block, a free-format line, a blank line...).
+    verbatim: bool,
+    numeric_seq: bool,
+}
+
+fn build_lines(tokens: &[TokenRef], protected: &HashSet<(i32, i32)>) -> Vec<SrcLine> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    for i in 0..tokens.len() {
+        if tokens[i].has_tag(Tag::END_OF_LINE) || i + 1 == tokens.len() {
+            lines.push(make_line(tokens, start, i, protected));
+            start = i + 1;
+        }
+    }
+    lines
+}
+
+fn make_line(tokens: &[TokenRef], start: usize, end: usize, protected: &HashSet<(i32, i32)>) -> SrcLine {
+    let range = &tokens[start..=end];
+    let find = |tag: Tag| range.iter().position(|t| t.has_tag(tag)).map(|p| start + p);
+    let seq = find(Tag::SEQUENCE_NUMBER_AREA);
+    let indicator = find(Tag::INDICATOR_AREA);
+    let ident = find(Tag::IDENTIFICATION_AREA);
+    let eol = find(Tag::END_OF_LINE);
+    let format = line_format(range);
+    let has_directive = range.iter().any(|t| {
+        t.has_any_tag(&[Tag::SKIPPED, Tag::COMPILER_DIRECTIVE, Tag::SOURCE_FORMAT_DIRECTIVE, Tag::SOURCE_LISTING_DIRECTIVE])
+    });
+    let indicator_blank = indicator.is_none_or(|i| tokens[i].text().trim().is_empty());
+    let is_protected = range.iter().any(|t| protected.contains(&key(t)));
+    let is_code = |t: &TokenRef| !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::END_OF_LINE);
+    let mut code_count = 0;
+    for idx in start..=end {
+        if Some(idx) == seq || Some(idx) == indicator || Some(idx) == ident || Some(idx) == eol {
+            continue;
+        }
+        if is_code(&tokens[idx]) {
+            code_count += 1;
+        }
+    }
+    let reflowable = format != LineFormat::Other && !has_directive && !is_protected && indicator_blank && code_count > 0;
+    let numeric_seq = seq.is_some_and(|i| {
+        let t = tokens[i].text().trim();
+        !t.is_empty() && t.chars().all(|c| c.is_ascii_digit())
+    });
+    SrcLine { start, end, seq, indicator, ident, eol, format, verbatim: !reflowable, numeric_seq }
+}
+
+/// What the tree says about statements: where each begins and at what depth, and the ranges of
+/// the sentences.
+#[derive(Default)]
+struct StatementInfo {
+    /// The token which begins a statement, or ELSE, WHEN, END-IF and the like, and its depth.
+    breaks: HashMap<usize, i32>,
+    /// The first token of every statement.
+    statement_starts: HashSet<usize>,
+    /// The first and last tokens of every sentence.
+    sentences: Vec<(usize, usize)>,
+}
+
+fn record_break(node: &Rc<Tree>, depth: i32, pos: &HashMap<(i32, i32), usize>, breaks: &mut HashMap<usize, i32>) {
+    if let Some(t) = node.start_token() {
+        let s = t.start();
+        if let Some(&i) = pos.get(&(s.linenumber, s.position_in_line)) {
+            breaks.entry(i).or_insert(depth);
+        }
+    }
+}
+
+/// Walks the tree: `sd` is the number of statements around the node, `wd` the number of WHENs.
+fn walk_statements(node: &Rc<Tree>, pos: &HashMap<(i32, i32), usize>, sd: i32, wd: i32, info: &mut StatementInfo) {
+    let name = node.name().unwrap_or("");
+    let mut next_sd = sd;
+    let mut next_wd = wd;
+    match name {
+        "statement" => {
+            record_break(node, sd + wd, pos, &mut info.breaks);
+            if let Some(t) = node.start_token() {
+                let s = t.start();
+                if let Some(&i) = pos.get(&(s.linenumber, s.position_in_line)) {
+                    info.statement_starts.insert(i);
+                }
+            }
+            next_sd = sd + 1;
+        }
+        "when" | "whenOther" => {
+            record_break(node, sd + wd, pos, &mut info.breaks);
+            next_wd = wd + 1;
+        }
+        "elseBranch" | "catchPhrase" | "finallyPhrase" => {
+            if sd >= 1 {
+                record_break(node, sd - 1 + wd, pos, &mut info.breaks);
+            }
+        }
+        "end" => {
+            if sd >= 1 {
+                record_break(node, sd - 1 + wd, pos, &mut info.breaks);
+            }
+        }
+        "sentence" => {
+            if let (Some(a), Some(b)) = (node.start_token(), node.end_token()) {
+                let sa = a.start();
+                let sb = b.start();
+                if let (Some(&i), Some(&j)) =
+                    (pos.get(&(sa.linenumber, sa.position_in_line)), pos.get(&(sb.linenumber, sb.position_in_line)))
+                {
+                    if i <= j {
+                        info.sentences.push((i, j));
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    for c in node.children() {
+        walk_statements(&c, pos, next_sd, next_wd, info);
+    }
+}
+
+/// A line to write: the program text, where it begins, and the source line whose sequence
+/// area, identification area and line end it takes.
+#[derive(Clone)]
+enum OutLine {
+    Formatted { origin: usize, col: i32, body: String },
+    /// A verbatim line: all its tokens after the sequence area, as they were.
+    Raw { origin: usize, text: String },
+}
+
+/// Whether the `.` at `i` begins a decimal literal like `.005`, next to its digits.
+fn is_decimal_point(tokens: &[TokenRef], i: usize) -> bool {
+    let t = &tokens[i];
+    if t.text() != "." {
+        return false;
+    }
+    for j in i + 1..tokens.len() {
+        let u = &tokens[j];
+        if u.has_tag(Tag::WHITESPACE) || u.has_tag(Tag::END_OF_LINE) {
+            continue;
+        }
+        if u.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+            || u.has_tag(Tag::INDICATOR_AREA)
+            || u.has_tag(Tag::IDENTIFICATION_AREA)
+            || u.has_tag(Tag::COMMENT)
+        {
+            continue;
+        }
+        return u.has_tag(Tag::NUMBER) && adjacent(t, u);
+    }
+    false
+}
+
+/// The tokens of a fragment, with the spaces they had between them, from the column of the
+/// first one on.
+fn raw_spaced(indices: &[usize], tokens: &[TokenRef]) -> String {
+    let mut out = String::new();
+    let mut col = 0;
+    let mut first = true;
+    for &k in indices {
+        let t = &tokens[k];
+        if t.has_tag(Tag::WHITESPACE) || t.has_tag(Tag::END_OF_LINE) {
+            continue;
+        }
+        let start = t.start().column();
+        if first {
+            col = start;
+            first = false;
+        } else if start > col {
+            out.push_str(&" ".repeat((start - col) as usize));
+            col = start;
+        }
+        out.push_str(t.text());
+        col += width_in_columns(t.text());
+    }
+    out.trim_end().to_string()
+}
+
+/// Lays out a clean sentence: each statement on its own line, indented by its depth, and long
+/// statements broken at the margin with one more level of indentation. `None` if something
+/// cannot fit: the sentence is then laid out line by line, as before.
+fn lay_out_sentence(
+    tokens: &[TokenRef],
+    s: usize,
+    e: usize,
+    line_of: &[usize],
+    lines: &[SrcLine],
+    breaks: &HashMap<usize, i32>,
+    indent: i32,
+) -> Option<Vec<OutLine>> {
+    let margin = (lines[line_of[s]].format == LineFormat::Fixed).then_some(FIXED_MARGIN);
+    let col_of = |depth: i32| AREA_B + depth * indent;
+    let mut out: Vec<OutLine> = Vec::new();
+    let mut body = String::new();
+    let mut width = 0;
+    let mut col = 0;
+    let mut depth = 0;
+    let mut origin = 0;
+    let mut started = false;
+    let mut pending: Option<(i32, i32)> = None;
+    let mut prev: Option<usize> = None;
+    let mut i = s;
+    while i <= e {
+        let t = &tokens[i];
+        if t.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+            || t.has_tag(Tag::INDICATOR_AREA)
+            || t.has_tag(Tag::IDENTIFICATION_AREA)
+            || t.has_tag(Tag::END_OF_LINE)
+        {
+            i += 1;
+            continue;
+        }
+        if t.has_tag(Tag::WHITESPACE) {
+            i += 1;
+            continue;
+        }
+        if t.has_tag(Tag::COMMENT) {
+            let li = line_of[i];
+            let mut raw = String::new();
+            let mut j = i;
+            while j < tokens.len() && line_of[j] == li {
+                let u = &tokens[j];
+                if u.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+                    || u.has_tag(Tag::INDICATOR_AREA)
+                    || u.has_tag(Tag::IDENTIFICATION_AREA)
+                    || u.has_tag(Tag::END_OF_LINE)
+                {
+                    break;
+                }
+                raw.push_str(u.text());
+                j += 1;
+            }
+            let text = raw.trim_end().to_string();
+            let cw = width_in_columns(&text);
+            if !started {
+                col = AREA_B;
+                depth = 0;
+                origin = li;
+                width = 0;
+                body.clear();
+            }
+            let mut sep = i32::from(width > 0);
+            if let Some(m) = margin {
+                if col + width + sep + cw - 1 > m {
+                    if width > 0 {
+                        out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+                        width = 0;
+                        col = col_of(depth + 1);
+                        sep = 0;
+                    }
+                    if cw > 0 && col + width + cw - 1 > m {
+                        return None;
+                    }
+                }
+            }
+             if sep > 0 {
+                body.push(' ');
+            }
+            body.push_str(&text);
+            // The comment ends its line; what follows continues at one more level.
+            out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+            width = 0;
+            started = false;
+            prev = None;
+            pending = Some((col_of(depth + 1), depth));
+            i = j;
+            continue;
+        }
+        let forced = pending.take();
+        let (new_line, col2, depth2, origin2) = if let Some(&d) = breaks.get(&i) {
+            (true, col_of(d), d, line_of[i])
+        } else if let Some((c, d)) = forced {
+            (true, c, d, line_of[i])
+        } else if !started {
+            (true, AREA_B, 0, line_of[i])
+        } else {
+            (false, col, depth, origin)
+        };
+        if new_line {
+             if started && !body.is_empty() {
+                out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+            }
+            body.clear();
+            width = 0;
+            prev = None;
+            col = col2;
+            depth = depth2;
+            origin = origin2;
+            started = true;
+        }
+        let tw = width_in_columns(t.text());
+        let dp = is_decimal_point(tokens, i);
+        let (mut sep, mut sep_w) = match prev {
+            Some(p) if space_between(&tokens[p], t, dp) => (" ", 1),
+            _ => ("", 0),
+        };
+        let mut total = width + sep_w + tw;
+        if let Some(m) = margin {
+            if col + total - 1 > m {
+                if width > 0 {
+                    // Never break between tokens which were adjacent: they are one word.
+                    if !prev.is_some_and(|p| !adjacent(&tokens[p], t)) {
+                        return None;
+                    }
+                    out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+                    width = 0;
+                    col = col_of(depth + 1);
+                    sep = "";
+                    sep_w = 0;
+                    total = tw;
+                }
+                if col + total - 1 > m {
+                    return None;
+                }
+            }
+        }
+        body.push_str(sep);
+        body.push_str(t.text());
+        width += sep_w + tw;
+        prev = Some(i);
+        i += 1;
+    }
+    if started && !body.is_empty() {
+        out.push(OutLine::Formatted { origin, col, body });
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(out)
+    }
+}
+
+fn next_number(step: u32, number: &mut u64) -> Result<String, Refusal> {
+    *number += 1;
+    let value = *number * u64::from(step);
+    if value > 999_999 {
+        return Err(Refusal::Renumber(format!("the line numbers would pass 999999 ({value})")));
+    }
+    Ok(format!("{:06}", value))
+}
+
 /// The text laid out.
 fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal> {
     if style.renumber == Some(0) {
@@ -466,130 +817,239 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style) -> Result<String, Refusal>
     }
     let protected = protected_tokens(tree);
     let area_a = area_a_starts(tree);
-    let mut out = String::new();
-    let mut last_eol = "\n".to_string();
-    let mut number: u64 = 0;
-    let mut next_number = |step: u32| -> Result<String, Refusal> {
-        number += 1;
-        let value = number * u64::from(step);
-        if value > 999_999 {
-            return Err(Refusal::Renumber(format!("the line numbers would pass 999999 ({value})")));
+    let tokens = tree.tokens();
+    let lines = build_lines(&tokens, &protected);
+    if lines.is_empty() {
+        let mut out = String::new();
+        let all: String = tree.all_text();
+        if let Some(rest) = text.strip_prefix(all.as_str()) {
+            out.push_str(rest);
         }
-        Ok(format!("{:06}", value))
-    };
-    for tokens in lines_of(tree) {
-        let find = |tag: Tag| tokens.iter().position(|t| t.has_tag(tag));
-        let seq = find(Tag::SEQUENCE_NUMBER_AREA);
-        let indicator = find(Tag::INDICATOR_AREA);
-        let ident = find(Tag::IDENTIFICATION_AREA);
-        let eol = find(Tag::END_OF_LINE);
-        let body: Vec<TokenRef> = tokens
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| Some(*i) != seq && Some(*i) != indicator && Some(*i) != ident && Some(*i) != eol)
-            .map(|(_, t)| t.clone())
-            .collect();
-        let format = line_format(&tokens);
-        let has_directive = tokens.iter().any(|t| {
-            t.has_any_tag(&[Tag::SKIPPED, Tag::COMPILER_DIRECTIVE, Tag::SOURCE_FORMAT_DIRECTIVE, Tag::SOURCE_LISTING_DIRECTIVE])
-        });
-        let indicator_blank = indicator.is_none_or(|i| tokens[i].text().trim().is_empty());
-        let is_protected = tokens.iter().any(|t| protected.contains(&key(t)));
-        let is_code = |t: &TokenRef| !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::END_OF_LINE);
-        let code_count = body.iter().filter(|t| is_code(t)).count();
-        let reflowable = format != LineFormat::Other && !has_directive && !is_protected && indicator_blank && code_count > 0;
-        let mut code = body.iter().filter(|t| is_code(t));
-        let first_code = code.next();
-        let second_code = code.next();
-        let area_a_line = first_code.is_some_and(|f| line_is_area_a(f, second_code, &area_a));
-        let start_col = if area_a_line { AREA_A } else { AREA_B };
-        let margin = (format == LineFormat::Fixed).then_some(FIXED_MARGIN);
-        let reflowed = if reflowable {
-            reflow(&body, start_col, margin).map(|lines| -> Vec<(i32, String)> {
-                lines.into_iter().enumerate().map(|(i, b)| (if i == 0 { start_col } else { AREA_B }, b)).collect()
-            })
-        } else {
-            None
-        };
-        let seq_text = seq.map(|i| tokens[i].text().to_string());
-        let numeric_seq = seq.is_some_and(|i| {
-            let t = tokens[i].text().trim();
-            !t.is_empty() && t.chars().all(|c| c.is_ascii_digit())
-        });
-        let eol_text = eol.map(|i| tokens[i].text().to_string());
-        if let Some(lines) = reflowed {
-            let n = lines.len();
-            let mut seqs: Vec<Option<String>> = Vec::with_capacity(n);
-            for i in 0..n {
-                if let (Some(step), true) = (style.renumber, numeric_seq) {
-                    seqs.push(Some(next_number(step)?));
-                } else if i == 0 {
-                    seqs.push(seq_text.clone());
-                } else {
-                    seqs.push(seq_text.as_ref().map(|s| " ".repeat(width_in_columns(s).max(0) as usize)));
+        return Ok(out);
+    }
+    let mut line_of = vec![0usize; tokens.len()];
+    for (li, l) in lines.iter().enumerate() {
+        for i in l.start..=l.end {
+            line_of[i] = li;
+        }
+    }
+    let mut pos: HashMap<(i32, i32), usize> = HashMap::new();
+    for (i, t) in tokens.iter().enumerate() {
+        let s = t.start();
+        pos.insert((s.linenumber, s.position_in_line), i);
+    }
+    let mut info = StatementInfo::default();
+    if style.one_statement_per_line {
+        walk_statements(tree, &pos, 0, 0, &mut info);
+    }
+    // The clean sentences, laid out as statements.
+    let mut sentence_starts: HashMap<usize, usize> = HashMap::new();
+    let mut accepted: Vec<(usize, usize, Vec<OutLine>)> = Vec::new();
+    if style.one_statement_per_line {
+        let mut candidates = info.sentences.clone();
+        candidates.sort();
+        candidates.dedup();
+        let mut last_end: Option<usize> = None;
+        for (s, e) in candidates {
+            if let Some(le) = last_end {
+                if s <= le {
+                    continue;
                 }
             }
-            let indicator0 = indicator.map(|i| tokens[i].text().to_string());
-            let ident_text = ident.map(|i| tokens[i].text().to_string());
-            for (i, ((col, body_text), seq_text)) in lines.iter().zip(seqs).enumerate() {
-                let mut line = String::new();
-                if let Some(s) = &seq_text {
-                    line.push_str(s);
+            if s > e || e >= tokens.len() {
+                continue;
+            }
+            let mut clean = true;
+            let mut first_format: Option<LineFormat> = None;
+            for i in s..=e {
+                if protected.contains(&key(&tokens[i])) {
+                    clean = false;
+                    break;
                 }
-                if i == 0 {
-                    if let Some(ind) = &indicator0 {
-                        line.push_str(ind);
+                let l = &lines[line_of[i]];
+                if l.verbatim {
+                    clean = false;
+                    break;
+                }
+                match first_format {
+                    None => first_format = Some(l.format),
+                    Some(f) if f != l.format => {
+                        clean = false;
+                        break;
                     }
-                } else if indicator0.is_some() {
-                    line.push(' ');
+                    _ => {}
+                }
+            }
+            if !clean || !(s..=e).any(|i| info.statement_starts.contains(&i)) {
+                continue;
+            }
+            // A comment at the end of the last line stays with it.
+            let last_line = line_of[e];
+            let mut e_ext = e;
+            let mut j = e + 1;
+            while j < tokens.len() && line_of[j] == last_line {
+                let t = &tokens[j];
+                if t.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+                    || t.has_tag(Tag::INDICATOR_AREA)
+                    || t.has_tag(Tag::IDENTIFICATION_AREA)
+                    || t.has_tag(Tag::END_OF_LINE)
+                {
+                    break;
+                }
+                if t.has_tag(Tag::WHITESPACE) {
+                    j += 1;
+                    continue;
+                }
+                if t.has_tag(Tag::COMMENT) {
+                    e_ext = j;
+                    j += 1;
+                    continue;
+                }
+                break;
+            }
+            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style.indent.max(0)) {
+                let idx = accepted.len();
+                sentence_starts.insert(s, idx);
+                last_end = Some(e_ext);
+                accepted.push((s, e_ext, ols));
+            }
+        }
+    }
+     // All the rest, line by line.
+    let mut out_lines: Vec<OutLine> = Vec::new();
+    let is_code = |k: usize| {
+        let t = &tokens[k];
+        !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::END_OF_LINE)
+    };
+    let mut i = 0;
+    while i < tokens.len() {
+        if let Some(&si) = sentence_starts.get(&i) {
+            out_lines.extend(accepted[si].2.iter().cloned());
+            i = accepted[si].1 + 1;
+            continue;
+        }
+        let li = line_of[i];
+        let l = &lines[li];
+        if l.verbatim {
+            let mut raw = String::new();
+            for k in l.start..=l.end {
+                if Some(k) == l.seq || Some(k) == l.eol {
+                    continue;
+                }
+                raw.push_str(tokens[k].text());
+            }
+            out_lines.push(OutLine::Raw { origin: li, text: raw });
+            i = l.end + 1;
+            continue;
+        }
+        let start_i = i;
+        let mut j = i;
+        while j < tokens.len() && line_of[j] == li && !sentence_starts.contains_key(&j) {
+            j += 1;
+        }
+        let body_idx: Vec<usize> = (start_i..j)
+            .filter(|&k| Some(k) != l.seq && Some(k) != l.indicator && Some(k) != l.ident && Some(k) != l.eol)
+            .collect();
+        let code: Vec<usize> = body_idx.iter().copied().filter(|&k| is_code(k)).collect();
+        if code.is_empty() {
+            if let Some(&c) = body_idx.iter().find(|&&k| tokens[k].has_tag(Tag::COMMENT) && !tokens[k].has_tag(Tag::WHITESPACE)) {
+                let raw = raw_spaced(&body_idx, &tokens);
+                let col = tokens[c].start().column().max(AREA_A);
+                out_lines.push(OutLine::Formatted { origin: li, col, body: raw });
+            }
+            i = j;
+            continue;
+        }
+        let first = &tokens[code[0]];
+        let second = code.get(1).map(|&k| &tokens[k]);
+        let area_a_line = line_is_area_a(first, second, &area_a);
+        let start_col = if area_a_line { AREA_A } else { AREA_B };
+        let margin = (l.format == LineFormat::Fixed).then_some(FIXED_MARGIN);
+        let body_tokens: Vec<TokenRef> = body_idx.iter().map(|&k| tokens[k].clone()).collect();
+        match reflow(&body_tokens, start_col, margin) {
+            Some(bodies) => {
+                for (bi, b) in bodies.into_iter().enumerate() {
+                    out_lines.push(OutLine::Formatted { origin: li, col: if bi == 0 { start_col } else { AREA_B }, body: b });
+                }
+            }
+            None => {
+                let raw = raw_spaced(&body_idx, &tokens);
+                let col = first.start().column();
+                out_lines.push(OutLine::Formatted { origin: li, col, body: raw });
+            }
+        }
+        i = j;
+    }
+     // Write them.
+    let mut out = String::new();
+    let mut used = vec![false; lines.len()];
+    let mut last_eol = String::from("\n");
+    let mut number: u64 = 0;
+    let n = out_lines.len();
+    for (idx, ol) in out_lines.iter().enumerate() {
+        let is_last = idx + 1 == n;
+        let (line, origin) = match ol {
+            OutLine::Raw { origin, text } => {
+                let l = &lines[*origin];
+                let mut line = String::new();
+                if let Some(si) = l.seq {
+                    if l.numeric_seq && style.renumber.is_some() {
+                        line.push_str(&next_number(style.renumber.unwrap(), &mut number)?);
+                    } else {
+                        line.push_str(tokens[si].text());
+                    }
+                }
+                line.push_str(text);
+                used[*origin] = true;
+                (line, *origin)
+            }
+            OutLine::Formatted { origin, col, body } => {
+                let l = &lines[*origin];
+                let mut line = String::new();
+                if let Some(si) = l.seq {
+                    if l.numeric_seq && style.renumber.is_some() {
+                        line.push_str(&next_number(style.renumber.unwrap(), &mut number)?);
+                    } else if !used[*origin] {
+                        line.push_str(tokens[si].text());
+                    } else {
+                        line.push_str(&" ".repeat(width_in_columns(tokens[si].text()).max(0) as usize));
+                    }
+                }
+                if let Some(ii) = l.indicator {
+                    if !used[*origin] {
+                        line.push_str(tokens[ii].text());
+                    } else {
+                        line.push(' ');
+                    }
                 }
                 let w = width_in_columns(&line);
-                line.push_str(&" ".repeat((col - 1 - w).max(0) as usize));
-                line.push_str(body_text);
-                if i == 0 {
-                    if let Some(id) = &ident_text {
+                if w < col - 1 {
+                    line.push_str(&" ".repeat((col - 1 - w) as usize));
+                }
+                line.push_str(body);
+                if !used[*origin] {
+                    if let Some(id) = l.ident {
                         let lw = width_in_columns(&line);
                         if lw < 72 {
                             line.push_str(&" ".repeat((72 - lw) as usize));
                         }
-                        line.push_str(id);
+                        line.push_str(tokens[id].text());
                     }
                 }
-                let e = match (&eol_text, i + 1 == n) {
-                    (Some(e), _) => {
-                        last_eol = e.clone();
-                        e.as_str()
-                    }
-                    (None, false) => last_eol.as_str(),
-                    (None, true) => "",
-                };
-                out.push_str(&line);
-                out.push_str(e);
+                used[*origin] = true;
+                (line, *origin)
             }
-        } else {
-            // As it was, with its sequence number numbered again if it has one.
-            let new_seq = match (style.renumber, numeric_seq) {
-                (Some(step), true) => Some(next_number(step)?),
-                _ => None,
-            };
-            for (i, t) in tokens.iter().enumerate() {
-                if Some(i) == eol {
-                    continue;
-                }
-                if Some(i) == seq {
-                    match &new_seq {
-                        Some(s) => out.push_str(s),
-                        None => out.push_str(t.text()),
-                    }
-                } else {
-                    out.push_str(t.text());
-                }
-            }
-            if let Some(e) = eol_text {
+        };
+        out.push_str(&line);
+        let eol = match lines[origin].eol.map(|e| tokens[e].text().to_string()) {
+            Some(e) => {
                 last_eol = e.clone();
-                out.push_str(&e);
+                e
             }
-        }
+            None if !is_last => last_eol.clone(),
+            None => String::new(),
+        };
+        out.push_str(&eol);
     }
     // What is after the last token, which the tree does not keep.
     let all: String = tree.all_text();
