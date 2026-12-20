@@ -1,6 +1,6 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 1）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 2）
 
-状態：形式 1、2026-12-20 実装。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 2、2026-12-21 実装（サイズと速度は[圧縮と速度](#圧縮と速度)を参照）。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -18,6 +18,7 @@
 - [単位、キー、マニフェスト](#単位キーマニフェスト)
 - [上層](#上層)
 - [ArcadeDB への取り込み](#arcadedb-への取り込み)
+- [圧縮と速度](#圧縮と速度)
 - [テスト](#テスト)
 - [既存の解析との関係](#既存の解析との関係)
 
@@ -33,6 +34,8 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--base <manifest>`：上層、つまりその下層との差分を出力する。この指定がなければ下層、つまりプロジェクト全体を出力する。
 - `--whole-callers`：上層で、他のプログラムとの辺が変わったプログラムを単位ごと丸ごと出力する。索引ツールがプログラム単位でしか置き換えられない場合に使う。
 - `-j, --jobs <n>`：同時に解析するファイルの数。1 ファイルに 1 スレッド（既定は CPU ごとに 1 つ）。`check` と同じく、数が違っても出力は同じである。
+- `--units-plain`：`units/<unit>.jsonl` を gzip ではなく素の JSON lines で書く。既定は gzip（`units/<unit>.jsonl.gz`）。
+- `--compress gzip`：`graph.ndjson` ではなく `graph.ndjson.gz` を書く。ArcadeDB の `IMPORT DATABASE` は gzip を読むが、zstd は読まない。
 
 出力を書けたときの終了コードは 0 である。解析できなかったプログラムがあっても同じで、それらは理由とともにマニフェストに載る（[不明](#不明)を参照）。
 
@@ -52,24 +55,22 @@ ID は両方の層で同じなので、上層は下層の頂点と辺を ID で�
 頂点：
 
 ```json
-{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30}}
 ```
 
 辺：
 
 ```json
-{"type":"relationship","id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
+{"type":"relationship","id":"e1f0a2b3c4d5e6f7","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
 ```
 
 規則：
 
 - 頂点のラベルは 1 つで、その型を表す。
 - キーは APOC の順に書く：まず `type`、次に `id`、そのあと残りのキー。ArcadeDB の `IMPORT DATABASE` は、ファイルに `"type":"node","id":"` という文字列があるときだけ Neo4j のエクスポートとして扱う（ArcadeDB 26.12.1 で試した）。そのため、キーをアルファベット順に並べると取り込めない。
-- こちらの ID は APOC の `id` である：
-  - インポーターはこれで辺を頂点につなぎ、頂点のプロパティ `id` に入れる。そのため頂点の `properties` には `id` を書かない（書くとインポーターが `_id` に名前を変える）。
-  - 辺の APOC の ID はつなぐためだけに使われるので、辺はプロパティ `id` にもう一度 ID を書く。
-  - インポーターのレコード ID（RID）は内部のものなので使わない。
+- 頂点の APOC の `id` はこちらの ID である。インポーターはこれで辺を頂点につなぎ、頂点のプロパティ `id` に入れる。そのため頂点の `properties` には `id` を書かない（書くとインポーターが `_id` に名前を変える）。辺の APOC の `id` は短いローカルキーで、`e` とこちらの ID の FNV-1a 64 の 16 進 16 桁である。ArcadeDB はこれでつなぐが、同じラベルの 2 本の辺は両端が同じことがあるためである。ここでいう辺の ID は `properties.id` にある。インポーターのレコード ID（RID）は内部のものなので使わない。
 - プロパティは平らで、文字列・数・真偽値・文字列のリストに限る。APOC のエクスポートには map がないので、位置はいくつかのプロパティに分けて書く（[位置](#位置)）。
+- 値が空のプロパティは省く：空のリスト、空文字列、`null`、および `found` と `analysed` 以外の `false`（COPY 文のない位置には `copy` が付かない）。
 - 1 つのファイルでは、すべての頂点がすべての辺より前に来る。APOC のエクスポートと同じである。
 - プログラムの頂点と辺はどれもプロパティ `unit`（属する単位）を持つ（[単位](#単位キーマニフェスト)）。プログラム間で共有する頂点（ファイル、表、列、copybook、コンテナ）は `"unit":"shared"` である。
 
@@ -211,7 +212,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。
 - `REACHES` は、ある項目を書く文から、制御フローのある経路上で途中に書き込みがなく、その項目を読みうる文へ向かう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。`REACHES` は「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
   - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
-  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。
+  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。
   - `item` は読まれる項目である。1 つの書き込みが 1 つの読み取りに複数の項目で届くときは、項目ごとに辺がある：`REACHES[<項目の ID>]`。
 - `OVERLAPS` は、記憶域が重なるがどちらも他方を含まない 2 つの項目をつなぐ：ある項目とそれが REDEFINES する項目、66 レベルの項目とそれが RENAMES する一番外側の各項目。それらの部分も重なる。
 - 66 レベルの項目の ID は、COBOL の修飾と同じくレコード名を含む `data:P/REC.ALIAS` である。プログラムが定義し（DEFINES）、レコードの部分ではない。
@@ -270,7 +271,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - cobaltite のバージョンと実行ファイルのハッシュ
 - 形式のバージョン
 
-これはエクスポートの索引キャッシュ（`apps/cobaltite-cli/src/index_cache.rs`）のキーと同じである。キーが下層と同じ単位は計算し直さない。copybook が変われば、それを COPY するすべての単位のキーが変わる。
+これはエクスポートの索引キャッシュ（`apps/cobaltite-cli/src/index_cache.rs`）のキーと同じである。キーが下層と同じ単位は計算し直さない。copybook が変われば、それを COPY するすべての単位のキーが変わる。`--base` のときは、ソースとマニフェストの `read`（読んだフォルダ、ファイル、変数）から、構文解析せずにキーを計算し直す。キーが同じ単位は構文解析せず、その単位ファイルを読みも書きもしない。
 
 プログラムのインタフェース要約は links が依存するものである：
 - 入口とその USING
@@ -285,7 +286,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ```json
 {
-  "format": 1,
+  "format": 2,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -295,26 +296,33 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
       "programs": ["program:PAYROLL"],
       "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
       "interface": "<sha256>",
-      "file": "units/src/payroll.cbl.jsonl",
-      "errors": []
+      "file": "units/src/payroll.cbl.jsonl.gz",
+      "errors": [],
+      "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
+      "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
+      "not_found": []
     }
   },
   "links": {"file": "links.jsonl"},
-  "shared": {"file": "shared.jsonl"}
+  "shared": {"file": "shared.jsonl"},
+  "graph": {"file": "graph.ndjson"},
+  "analyzed": ["src/payroll.cbl"]
 }
 ```
+
+単位の項目では、`read` はキーがソースのほかに依存するもの（読んだフォルダ、ファイル、変数。パスは絶対パス）、`summary` は links を計算するインタフェース要約（そのハッシュが `interface`）、`not_found` はプロジェクトにないプログラムを呼ぶ文のリストである。`analyzed` は今回構文解析した単位のリストで、`--base` のときは下層から再利用しなかった単位である。`graph` はグラフのファイル名である。`format` が 2 でない下層のマニフェストは拒否し、`analyze -o` で下層を作り直すよう伝える。
 
 下層のフォルダの中身：
 
 - `manifest.json`
-- `units/<unit>.jsonl`（単位ごとに 1 つ）
+- `units/<unit>.jsonl.gz`（単位ごとに 1 つ、gzip の JSON lines）。`--units-plain` のときは素の `units/<unit>.jsonl`
 - `shared.jsonl` と `links.jsonl`
-- `graph.ndjson`：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く。`.jsonl` にはしない：ArcadeDB は `.jsonl` で終わるファイルを Neo4j のものではなく自分のエクスポート形式とみなす
+- `graph.ndjson`：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く。`--compress gzip` のときは `graph.ndjson.gz`（マニフェストの `graph` に書く）。`.jsonl` にはしない：ArcadeDB は `.jsonl` で終わるファイルを Neo4j のものではなく自分のエクスポート形式とみなす
 - `schema.sql`：型と `id` の一意索引（[取り込み](#arcadedb-への取り込み)）
 
 ## 上層
 
-`analyze --base <base>/manifest.json -o <upper>` は、キーが下層と違う単位と links 単位を計算し、次を出力する：
+`analyze --base <base>/manifest.json -o <upper>` は、キーが下層と同じ単位を再利用し（構文解析もせず、単位ファイルも読まない）、それ以外の単位と links 単位を計算して、次を出力する：
 
 - `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`。下層と比べた単位のリストで、各要素は `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`。
 - `delete.jsonl`：削除するもの。1 行に 1 つ：
@@ -326,9 +334,9 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - 新しい links と変わった links、および変わった単位の頂点に付く links のすべて（その単位の頂点を削除したときに一緒に消えるため）
 - `manifest.json`：上層を適用した後の下層のマニフェスト。`"layer": "upper"` とし、`"base"` は下層のマニフェストのハッシュ。
 - `apply.sql`：この 2 つのファイルを適用する ArcadeDB のスクリプト。1 行に 1 文。
-- `units/<unit>.jsonl`：`upsert.jsonl` で単位ごと書いた単位。下層と同じ形。
+- `units/<unit>.jsonl.gz`（`--units-plain` のときは `.jsonl`）：`upsert.jsonl` で単位ごと書いた単位。下層と同じ形。
 
-キーが下層と同じ単位は出力しない。それでも出力は下層の単位ファイルと比べる。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持ち、その単位も変わったことになる。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
+キーが下層と同じ単位は構文解析もせず、読まず、出力しない。それでも not-found の文は確かめる。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持ち、その単位も解析し直して出力する。`manifest.json` の `analyzed` に今回解析した単位を載せる（`--whole-callers` で下層から丸ごと写した単位は含まない）。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
 
 上層は `delete.jsonl`、次に `upsert.jsonl` の順に適用する。変わった links は同じ ID を保つので、下層のものを置き換える。
 
@@ -336,11 +344,11 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ## ArcadeDB への取り込み
 
-下層は新しいデータベースに取り込む（マニュアル §7.5.3 "Importing via SQL"）：
+下層は新しいデータベースに取り込む（マニュアル §7.5.3 "Importing via SQL"）。`--compress gzip` のときは `IMPORT DATABASE` が `graph.ndjson.gz` を直接読む。ArcadeDB 26.12.1 は `.zst` を読まない（試した）：
 
 ```sql
 CREATE DATABASE cobol
-IMPORT DATABASE file:///path/to/base/graph.ndjson
+IMPORT DATABASE file:///path/to/base/graph.ndjson.gz
 ```
 
 続けて `schema.sql` で一意索引を作る。upsert は、照合するプロパティに一意索引を必要とする（マニュアル §14.4 UPDATE の UPSERT 句、§14.23.18）。型ごとに 1 組：
@@ -392,7 +400,7 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
 調べた資料：
 
 - ArcadeDB マニュアル 26.11.1（docs.arcadedb.com の PDF、2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18。
-- コンテナの ArcadeDB 26.12.1、つまり `tools/arcadedb.sh` が起動するイメージ `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` の `arcadedb_imports_the_base` と `arcadedb_applies_an_upper_layer` で確かめた（`bash tools/arcadedb-test.sh`）。上のキーの順序とファイル名はこれで分かった。最初のテストは下層を取り込み、`schema.sql` を実行して、各型の ID、ID による辺と頂点の接続、位置、リストとしての COPY 文の連鎖を確かめる。次のテストは下層を取り込み、ファイルを変更・改名・削除して上層を作り、その `apply.sql` を実行して（HTTP API は 1 文ずつなのでテストは 1 行ずつ送る）問い合わせる：削除した単位と File はなくなり、新しい PASSES の辺と変わった文がある。`schema.sql` と `apply.sql` の SQL は ArcadeDB で有効である。サーバの HTTP API は 1 度に 1 文しか実行しない。コンソールのスクリプト実行では `BEGIN; ... COMMIT;` が使える。
+- コンテナの ArcadeDB 26.12.1、つまり `tools/arcadedb.sh` が起動するイメージ `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` の `arcadedb_imports_the_base` と `arcadedb_applies_an_upper_layer` で確かめた（`bash tools/arcadedb-test.sh`）。上のキーの順序とファイル名はこれで分かった。またインポーターは gzip（`--compress gzip`、`graph.ndjson.gz`）を読むが zstd は読まないことも分かった。最初のテストは下層を取り込み、`schema.sql` を実行して、各型の ID、ID による辺と頂点の接続、位置、リストとしての COPY 文の連鎖を確かめる。次のテストは下層を取り込み、ファイルを変更・改名・削除して上層を作り、その `apply.sql` を実行して（HTTP API は 1 文ずつなのでテストは 1 行ずつ送る）問い合わせる：削除した単位と File はなくなり、新しい PASSES の辺と変わった文がある。`schema.sql` と `apply.sql` の SQL は ArcadeDB で有効である。サーバの HTTP API は 1 度に 1 文しか実行しない。コンソールのスクリプト実行では `BEGIN; ... COMMIT;` が使える。
 
 ## 索引ツール：完全な例
 
@@ -506,6 +514,41 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 ```
 {"user":"root","result":[{"id":"statement:PAYROLL//#1","text":"MOVE 200 TO WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
 ```
+
+## 圧縮と速度
+
+2026-12-21 に、形式 2（ae20cda59 の `analyze`）を形式 1（635884b31）と比べて測った。**出力は 55% 小さく、最大メモリは 76% 少ない。増分の実行は 5.6 倍から 29 倍速い**。変わった単位だけを構文解析するためである。全体の実行は既定では 31% 遅い。単位を gzip で圧縮するためで、`--units-plain` なら形式 1 より 16% 速い。
+
+プロジェクト：ビルドマシンの `~/proj100`。約 3000 行のプログラム 100 本（Micro Focus、EXEC SQL を含む Pro*COBOL、共有 copybook 104 個）で、`parse_speed write-corpus` で作った。マシン：128 コア、246 GB。`-j 32`。数値はどれも `/usr/bin/time -v` での 1 回の実行（経過時間、最大常駐メモリ）。サイズは `du -sb` と `stat` による、10^6 バイト単位の値である。
+
+全体の実行、`analyze --project proj100 -o base -j 32`：
+
+| | 形式 1 | 形式 2（既定） | 変化 | 形式 2、`--compress gzip` | 形式 2、`--units-plain` |
+|---|---:|---:|---:|---:|---:|
+| 経過時間 | 29.2 s | 38.1 s | +31% | 64.9 s | 24.5 s |
+| 最大メモリ | 12,571 MB | 3,076 MB | −76% | 3,084 MB | 3,073 MB |
+| 出力の合計 | 5,236 MB | 2,383 MB | −55% | 238 MB | 4,527 MB |
+| `units/` | 2,617 MB | 118 MB | −95.5% | 118 MB | 2,262 MB |
+| `units/`、プログラムごと | 26.2 MB | 1.18 MB | −95.5% | 1.18 MB | 22.6 MB |
+| `graph.ndjson` | 2,618 MB | 2,262 MB | −13.6% | 118 MB（`.gz`） | 2,262 MB |
+| `manifest.json` | 0.22 MB | 2.36 MB | ×10.8 | 2.36 MB | 2.36 MB |
+
+増分の実行、`analyze --base base/manifest.json -o upper -j 32`。下層は同じ形式の全体の実行：
+
+| 変更 | 構文解析した単位（1 → 2） | 経過時間（1 → 2） | 最大メモリ（1 → 2） | 出力（1 → 2） |
+|---|---:|---:|---:|---:|
+| プログラム 1 本（注記 1 行） | 100 → 1 | 23.8 s → 2.7 s | 7,357 → 235 MB | 71.2 → 45.3 MB |
+| 5 本のプログラムが COPY する copybook 1 つ | 100 → 5 | 26.0 s → 4.7 s | 7,376 → 538 MB | 338.4 → 207.1 MB |
+| 変更なし | 100 → 0 | 23.7 s → 0.8 s | 7,184 → 234 MB | 0.22 → 2.36 MB |
+
+差の理由：
+
+- 各単位は解析が終わるとすぐ gzip で自分のファイル（`units/<unit>.jsonl.gz`）に書き、その行は捨てる。`graph.ndjson` と `upsert.jsonl` は単位ファイルからストリームで書く。形式 1 はすべての単位の行を最後までメモリに持ち、各ファイルを 1 つの文字列にして書いていた。
+- 辺の APOC の id は短いキーで、空のプロパティは省く（[行の形式](#行の形式)）。`graph.ndjson` は 13.6% 小さい。
+- `--base` はマニフェスト（`read`）からキーを計算し、要約（`summary`）を再利用するので、変わっていない単位は構文解析しない。そのためマニフェストは 10.8 倍、100 本で 2.36 MB になる。
+- ArcadeDB 26.12.1 の `IMPORT DATABASE` は `graph.ndjson.gz` を直接読む（試した）が、zstd は読まない。そのため圧縮は gzip だけを用意している。
+
+既定の全体の実行で増える時間は、単位を既定のレベルで gzip 圧縮する時間である。`--compress gzip` はグラフについて同じだけ加える。上層の `upsert.jsonl` と `apply.sql` は、索引ツールが行ごとに読むので素のテキストのままである。
 
 ## テスト
 
