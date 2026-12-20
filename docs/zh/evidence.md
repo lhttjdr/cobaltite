@@ -414,3 +414,17 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 循环或块内的标签从外部看不到：PLS-00201。
   - 两个语句共有的标签是 PLS-00371。
 - **尚未实现，予以拒绝：** 21c 为 FOR 增加的迭代控制（BY、WHEN、WHILE、REPEAT、多个控制、VALUES OF、INDICES OF、PAIRS OF、迭代变量的类型），以及第 10 单元的游标 FOR 循环。
+
+## PL/SQL：Oracle Database Free 23.26 上表达式中的 SQL 函数
+
+对 PL/SQL 表达式中可用的字符函数、数值函数和与 NULL 相关的函数，解释器按 SQL Language Reference 23 第 7 章实现。页面没有说明的部分在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/functions.toml。
+
+- **结果类型。** CHAR 参数得到 VARCHAR2，与 STANDARD 包的声明一致；但 COALESCE 和 NULLIF 原样返回参数：对 `C CHAR(5) := 'ab'`，`UPPER(C) = 'AB'` 和 `NVL(C, 'x') = 'ab'` 为 FALSE，`COALESCE(C, 'x') = 'ab'` 为 TRUE。
+- **位置和长度四舍五入：** `SUBSTR('hello', 1.7, 2.9)` 是 `ell`，`LPAD('ab', 2.9)` 是 ` ab`，`ROUND(2.567, 1.9)` 是 2.57。
+- **不需要的参数不做转换：** `NVL(1, 'x')` 和 `COALESCE(1, 'a')` 都是 1。
+- **错误。**
+  - 不带详细信息的 ORA-06502：出现次数为 0 的 `INSTR`、`CHR(-1)`、`POWER(0, -1)`。
+  - 需要数值的地方给了不是数字的文本：ORA-06502 "character to number conversion error"。
+  - 结果超过 32767 字节：ORA-06502 "character string buffer too small"。
+  - 参数个数不对或有 BOOLEAN 参数（包括只有一个参数的 `COALESCE`）：在函数名处报 PLS-00306，并报 "Statement ignored"。
+- **尚未实现，予以拒绝：** 日期的 ROUND 和 TRUNC、127 以上的 `CHR`、指数不是整数的 `POWER`、ASCII 以外的字符，以及其他函数。

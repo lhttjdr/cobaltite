@@ -212,7 +212,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), which unit 7
     refuses still, exceptions with SQLCODE/SQLERRM and the message texts by release, static SQL in
     blocks, cursors, cursor variables, records, collections, local subprograms, stored subprograms and
-    packages, dynamic SQL, BULK COLLECT and FORALL, SQL functions in expressions, DBMS_OUTPUT and the
+    packages, dynamic SQL, BULK COLLECT and FORALL, the SQL functions in expressions other than the character, numeric and NULL-related ones (done: src/functions.rs, tests/cases/functions.toml), DBMS_OUTPUT and the
     common packages, docs en/zh/ja (input.md "Cases of PL/SQL", compatibility.md, note ¹⁷) and the
     Java side (#39). Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
     BOOLEAN, PLS_INTEGER) with their conversions and NULL; control statements; exceptions with `SQLCODE` and

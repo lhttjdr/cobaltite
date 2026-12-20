@@ -16,6 +16,10 @@ use crate::reserved::plsql_reserved;
 use crate::value::{Family, Type, Value};
 use crate::{Answered, Bind, Failed, Sql};
 
+// The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
+#[path = "functions.rs"]
+mod functions;
+
 /// What a block is executed by.
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -281,6 +285,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Null => None,
         ExprKind::Name(n) => m.find(n).map(|p| m.variable(p).data_type.family()),
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
+        ExprKind::Call { name, arguments } if functions::is_function(name) => functions::family(m, name, arguments),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
         ExprKind::Datetime { .. } => Some(Family::Datetime),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
@@ -526,7 +531,10 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.op_types(x, then);
                 }
             }
-            ExprKind::Call { arguments, .. } => {
+            ExprKind::Call { name, arguments } => {
+                if let Some(message) = functions::wrong(self.m, name, arguments) {
+                    self.errors.push(Compiled { at: e.at, pls: 306, message, then: then.clone() });
+                }
                 for a in arguments {
                     self.op_types(a, then.clone());
                 }
@@ -1394,6 +1402,10 @@ impl Machine<'_> {
             ExprKind::Call { name, arguments } if name.len() == 1 && ["TO_CHAR", "TO_NUMBER", "TO_DATE", "TO_TIMESTAMP"].contains(&name[0].text.as_str()) => {
                 self.conversion(&name[0].text, arguments, e.at)?
             }
+            ExprKind::Call { name, arguments } if functions::is_function(name) => match self.function(name, arguments, e.at) {
+                Some(v) => v?,
+                None => return Err(not_yet("calls of functions")),
+            },
             ExprKind::Call { .. } => return Err(not_yet("calls of functions")),
         })
     }
