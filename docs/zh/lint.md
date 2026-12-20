@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 3 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 4 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -86,11 +86,11 @@
 | `lint.style.magic-number` | off | 过程部中 0 和 1 以外的数值字面量，以及 `allowed` 所列之外的值 | 风格 |
 | `lint.size.nesting` | warning | 嵌套深度超过 `max-depth` 的语句（`IF`、`EVALUATE`、内联 `PERFORM`、`SEARCH`） | 风格 |
 | `lint.size.paragraph` | warning | 行数超过 `max-lines` 的段落 | 风格 |
+| `lint.sql.unchecked` | warning | 嵌入 SQL 没有生效的 `WHENEVER SQLERROR`（转到段落、执行段落或停止），之后的控制流在下一个 SQL 语句之前也没有检查 `SQLCODE` 或 `SQLSTATE` | 风格：错误没有被处理；WHENEVER 见 Pro*COBOL Programmer's Guide 10.2, 8-15 |
 
 仍是候选：
 
 - `lint.flow.go-to-out-of-range`：从活动 `PERFORM` 的范围内 `GO TO` 到范围外。手册写了此时的行为；规则引用这些页。
-- `lint.sql.unchecked`：嵌入 SQL 既没有生效的 `WHENEVER`，之后也没有检查 `SQLCODE` 或 `SQLSTATE`。
 - `lint.sql.host-length`：宿主变量比其列短。需要带 `connect` 的 `[database]`。
 - `lint.copy.replacing-clash`：`COPY ... REPLACING` 后与其他名字相同的名字。
 
@@ -168,4 +168,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 已完成：`cobaltite.toml` 的 `[lint]`（`[[override]]` 中也可以），以及 `check` 和 `lint` 的 `--project`，按项目对每个文件的设置读取。
 4. 已完成：第一批规则，各带测试。
 5. 已完成：`lint` 的 JSON 输出，用 `check --json` 的文档，`"command": "lint"`（docs/json.md）。
-6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`。
+6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`。

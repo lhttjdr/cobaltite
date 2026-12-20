@@ -123,7 +123,7 @@ fn sql_rules_of_pro_cobol() {
     std::fs::write(&file, source).unwrap();
     for sql in ["db2", "oracle"] {
         let (text, errors, code) = run(&["lint", "--sql", sql, "--rule", "lint.data.never-set=off"], &[&file]);
-        let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.sql.")).collect();
+        let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.sql.") && !l.contains("[lint.sql.unchecked]")).collect();
         assert_eq!(ours.len(), 2, "{sql}: {text}{errors}");
         assert!(ours[0].ends_with("s.cob:7:21: warning: SELECT * into host variables, which no longer match when the columns of the table change [lint.sql.select-star]"), "{sql}: {text}");
         assert!(ours[1].ends_with("s.cob:8:14: warning: DELETE without WHERE deletes every row of the table [lint.sql.no-where]"), "{sql}: {text}");

@@ -292,3 +292,17 @@ fn long_paragraph() {
     assert_eq!(ours(lint_options(source, &[], &[(PARAGRAPH, "max-lines", Value::Int(5))])), [(4, Severity::Warning)]);
     assert_eq!(ours(lint_options(source, &[(PARAGRAPH, "info")], &[(PARAGRAPH, "max-lines", Value::Int(3))])), [(4, Severity::Info)]);
 }
+
+/// `lint.sql.unchecked`: embedded SQL with no WHENEVER SQLERROR in effect which branches, performs
+/// or stops, and with no test of SQLCODE or SQLSTATE which control reaches before the next SQL.
+/// WHENEVER SQLERROR CONTINUE is none; a test in the next statement, or by EVALUATE, is one.
+#[test]
+fn sql_unchecked() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION.\n    EXEC SQL SELECT A INTO :A FROM T WHERE X = 1 END-EXEC.\n    EXEC SQL WHENEVER SQLERROR GOTO SQL-ERR END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    IF SQLCODE NOT = 0 DISPLAY 'ERR' END-IF.\n    EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    EVALUATE SQLCODE\n        WHEN 0 CONTINUE\n        WHEN OTHER DISPLAY 'E'\n    END-EVALUATE.\n    EXEC SQL WHENEVER SQLERROR STOP END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    STOP RUN.\nSQL-ERR.\n    DISPLAY 'ERROR'.\n    STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == UNCHECKED).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    assert_eq!(ours(lint(source)), [(7, Severity::Warning), (11, Severity::Warning)]);
+    assert_eq!(ours(lint_with(source, &[(UNCHECKED, "off")])), []);
+    // An unchecked statement turns the rule off with a comment.
+    let quiet = source.replace("    EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    EXEC SQL DELETE", "    EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC. *> cobaltite-lint: allow lint.sql.unchecked\n    EXEC SQL DELETE");
+    assert_eq!(ours(lint(&quiet)), [(7, Severity::Warning)]);
+}
