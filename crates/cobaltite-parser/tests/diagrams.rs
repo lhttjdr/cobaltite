@@ -25,15 +25,10 @@ mod parallel;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Arc;
 
-use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat};
 
-thread_local! {
-    static GRAMMARS: Arc<Grammars> = Arc::new(cobaltite_grammars::build_grammars().0);
-}
 
 /// The books whose diagrams are transcribed: the specs of each are in `tests/diagrams/<dir>`, the
 /// lists of its diagrams by chapter in `tests/diagrams/<lists>`.
@@ -1495,7 +1490,7 @@ fn parse(source: &str, dialect: &str) -> ParseResults {
     let (dialect, open_esql) = dialect.strip_suffix("+OpenESQL").map_or((dialect, false), |d| (d, true));
     let d = Some(Dialect::from_name(dialect).unwrap().with_open_esql(open_esql));
     let config = ParserConfig { format: SourceFormat::FREE, strict: d, dialect: d, ..Default::default() };
-    GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
+    CobolParser::new(config).unwrap().parse_string(source)
 }
 
 fn skipped(tree: &Rc<Tree>, out: &mut Vec<String>) {
