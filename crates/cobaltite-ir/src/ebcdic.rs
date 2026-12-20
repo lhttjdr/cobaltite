@@ -40,6 +40,7 @@ pub(crate) fn refused(program: &Program) -> Vec<Error> {
 fn operation_refused(operation: &Operation) -> Option<&'static str> {
     Some(match operation {
         Operation::Move { .. }
+        | Operation::Count(_)
         | Operation::Compute { .. }
         | Operation::Divide { .. }
         | Operation::Display { .. }

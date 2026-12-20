@@ -35,7 +35,7 @@ fn lowered(data: &str, procedure: &str) -> Result<Vec<cobaltite_ir::Program>, Ve
 
 fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let model = analyzed(source, options());
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: false, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// The bytes which the program shows.
@@ -252,7 +252,7 @@ fn communication() {
 fn unknown_rules() {
     let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nSTOP RUN.\n";
     let model = analyzed(source, Options::of(Dialect::Rm));
-    let errors = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: false }).unwrap_err();
+    let errors = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: false, coverage: false }).unwrap_err();
     let expected = "it is not known how RM executes programs: there are no rules for run.arithmetic";
     assert!(errors[0].text.starts_with(expected), "{}", errors[0].text);
     // COMP-6 has no sign (LRM p. 144).
