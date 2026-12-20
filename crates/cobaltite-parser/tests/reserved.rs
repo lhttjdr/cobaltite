@@ -276,7 +276,12 @@ fn by_value_is_no_subscript() {
     assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, warnings(&r));
     let xml = r.to_xml(false);
     assert!(!xml.contains("<subscript"), "{xml}");
-    for (before, dialect) in [("$SET FLAG\"ANS85\" FLAGAS\"S\"", level22), ("", mf)] {
+    // A section called as a function, with BY phrases: 9.0 (GUID-507DB86F), not 10.0 (level 23), and
+    // again the English pages of 11.0 and 12.0 (level 24).
+    let r = parse(&program("", data, statement), mf);
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, warnings(&r));
+    let level23 = Dialect::from_name("MF:10.0").unwrap();
+    for (before, dialect) in [("$SET FLAG\"ANS85\" FLAGAS\"S\"", level22), ("", level23)] {
         let r = parse(&program(before, data, statement), dialect);
         assert!(!r.valid || !r.warnings.is_empty(), "{before}: {:?}", r.tree.map(|t| t.all_text()));
     }

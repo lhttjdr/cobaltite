@@ -3454,24 +3454,6 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         assert!(r.valid, "{source}\n{:?}", r.errors);
         assert_eq!(objections(source, "MF"), [""; 0], "{source}");
     };
-    // What only Enterprise Developer 9.0 has: taken by 9.0 (level 22), reported by 10.0 and 11.0
-    // (levels 23 and 24), whose books have none of these diagrams nor the pages GUID-5F718DAC,
-    // GUID-7241BE36 and GUID-B798A606 on parameterized sections.
-    let only_9 = |source: &str| {
-        for dialect in ["MF:9.0", "MF:22"] {
-            let r = parse(source, dialect);
-            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
-            assert_eq!(objections(source, dialect), [""; 0], "{dialect}: {source}");
-            assert!(!r.tree.as_ref().is_some_and(skipped_statement), "{dialect} skips: {source}");
-        }
-        // Reported: objected to, or skipped as a statement which no rule takes.
-        for dialect in ["MF:10.0", "MF:11.0", "MF"] {
-            let r = parse(source, dialect);
-            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
-            let skipped = r.tree.as_ref().is_some_and(skipped_statement);
-            assert!(!r.warnings.is_empty() || skipped, "{dialect}: {source}");
-        }
-    };
     let class = |members: &str| format!("CLASS-ID C1.\n01 F1 STRING.\n{members}\nEND CLASS C1.\n");
     let method = |data: &str, statements: &str| {
         class(&format!("METHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statements}\nGOBACK.\nEND METHOD."))
@@ -3509,8 +3491,9 @@ fn micro_focus_by_the_jvm_cobol_reference() {
     ] {
         ok(&method(locals, statement));
     }
-    // PERFORM of Enterprise Developer 9.0 (GUID-0A827FF0), which 10.0 left out and the English pages of 11.0
-    // and 12.0 have again (GUID-4FAFD785, GUID-1C3D56C7), level 24: reported at level 23 alone.
+    // What Enterprise Developer 9.0 has, which 10.0 left out and the English pages of 11.0 and 12.0 have
+    // again, level 24: the PERFORM of JVM COBOL (GUID-0A827FF0; GUID-4FAFD785, GUID-1C3D56C7) and the
+    // parameterized sections (GUID-B01D26E1, GUID-BDFEB990, GUID-507DB86F): reported at level 23 alone.
     let not_10 = |source: &str| {
         for dialect in ["MF:9.0", "MF:22", "MF:11.0", "MF"] {
             let r = parse(source, dialect);
@@ -3541,9 +3524,9 @@ fn micro_focus_by_the_jvm_cobol_reference() {
              ADD P1 P2 GIVING R.\n"
         )
     };
-    only_9(&program("01 N BINARY-LONG.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."));
+    not_10(&program("01 N BINARY-LONG.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."));
     // A parameterized section which PERFORM gives arguments (format 4 of GUID-FF194F09 of 9.0).
-    only_9(&program("01 N BINARY-LONG.", "PERFORM ADDS(1 2) RETURNING N."));
+    not_10(&program("01 N BINARY-LONG.", "PERFORM ADDS(1 2) RETURNING N."));
     // The header of the section ADDS is of 9.0 alone, so COMPUTE is tried with 9.0 there.
     let compute = program("01 B1 PIC 1(8). 01 B2 PIC 1(8).", "COMPUTE B1 = B1 B-AND B2.");
     assert!(parse(&compute, "MF:9.0").valid);

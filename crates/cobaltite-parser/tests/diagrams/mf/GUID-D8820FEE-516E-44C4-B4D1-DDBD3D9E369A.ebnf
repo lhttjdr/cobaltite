@@ -1,6 +1,7 @@
 id: GUID-D8820FEE-516E-44C4-B4D1-DDBD3D9E369A
 page: GUID-7241BE36-7E23-4830-8327-4D1C837911A0 実行式, argument-list
-versions: 9.0
+versions: 9.0 11.0 12.0
+# the English pages of 11.0 and 12.0 draw this image again, the size of that of 9.0, with the same syntax; 10.0 does not
 icons: MF
 place: procedure
 template: PERFORM PN1 ( {} ).

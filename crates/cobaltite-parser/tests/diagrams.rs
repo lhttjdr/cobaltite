@@ -1925,3 +1925,377 @@ fn sentences_cover_each_part() {
     }
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// The overview of the diagrams in docs (docs/syntax-diagrams.md, and its Chinese and Japanese
+// copies), made from the lists and the specs. `COBALTITE_WRITE_OVERVIEW=1` writes the three
+// files; without it the test fails when they are not what the lists and specs give.
+
+/// The books in the order of the overview.
+const OVERVIEW_BOOKS: &[&Book] = &[&MICRO_FOCUS, &IBM, &FUJITSU, &RM_COBOL, &HITACHI, &ACUCOBOL, &OPEN_ESQL];
+
+/// A spec file as the overview shows it.
+struct OverviewSpec {
+    file: String,
+    family: String,
+    versions: String,
+    images: Vec<String>,
+    known: usize,
+    before: Option<String>,
+    no_flag: bool,
+}
+
+/// A row of a list: the image, its page, its title, its kind.
+struct OverviewRow {
+    id: String,
+    page: String,
+    title: String,
+    kind: String,
+}
+
+fn overview_specs(book: &Book) -> Vec<OverviewSpec> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams").join(book.dir);
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "ebnf")).collect();
+    files.sort();
+    files
+        .iter()
+        .map(|f| {
+            let text = std::fs::read_to_string(f).unwrap().replace("\r\n", "\n");
+            let head = text.split("\n---").next().unwrap_or_default();
+            let field = |k: &'static str| head.lines().filter_map(move |l| l.strip_prefix(k).map(|v| v.trim().to_string())).collect::<Vec<_>>().into_iter();
+            let file = f.file_name().unwrap().to_string_lossy().to_string();
+            let stem = f.file_stem().unwrap().to_string_lossy().to_string();
+            OverviewSpec {
+                family: stem.split('@').next().unwrap().to_string(),
+                versions: field("versions:").next().unwrap_or_default(),
+                images: field("image:").filter_map(|i| i.split('|').nth(1).map(|s| s.trim().to_string())).collect(),
+                known: field("known:").count(),
+                before: field("before:").next().map(|b| b.split('|').next().unwrap().trim().to_string()),
+                no_flag: field("flag:").next().is_some(),
+                file,
+            }
+        })
+        .collect()
+}
+
+fn overview_lists(book: &Book) -> Vec<(String, String, Vec<OverviewRow>)> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams").join(book.lists);
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "tsv")).collect();
+    files.sort();
+    files
+        .iter()
+        .map(|f| {
+            let text = std::fs::read_to_string(f).unwrap().replace("\r\n", "\n");
+            let heading = text.lines().next().unwrap_or_default().trim_start_matches('#').trim().to_string();
+            let rows = text
+                .lines()
+                .filter(|l| !l.starts_with('#') && !l.trim().is_empty())
+                .map(|l| {
+                    let c: Vec<&str> = l.split('\t').collect();
+                    let col = |i: usize| c.get(i).map_or(String::new(), |s| s.trim().to_string());
+                    OverviewRow { id: col(0), page: col(1), title: col(2), kind: if c.len() > 3 { col(3) } else { "syntax".into() } }
+                })
+                .collect();
+            (f.file_stem().unwrap().to_string_lossy().to_string(), heading, rows)
+        })
+        .collect()
+}
+
+/// The language of a copy of the overview.
+#[derive(Clone, Copy, PartialEq)]
+enum Lang {
+    En,
+    Zh,
+    Ja,
+}
+
+impl Lang {
+    fn file(self) -> &'static str {
+        match self {
+            Lang::En => "docs/syntax-diagrams.md",
+            Lang::Zh => "docs/zh/syntax-diagrams.md",
+            Lang::Ja => "docs/ja/syntax-diagrams.md",
+        }
+    }
+    /// The folder of the pages of the dialects.
+    fn dir(self) -> &'static str {
+        match self {
+            Lang::En => "docs/syntax-diagrams",
+            Lang::Zh => "docs/zh/syntax-diagrams",
+            Lang::Ja => "docs/ja/syntax-diagrams",
+        }
+    }
+    /// From a page of a dialect to the root of the repository.
+    fn up(self) -> &'static str {
+        if self == Lang::En { "../../" } else { "../../../" }
+    }
+    fn t(self, en: &'static str, zh: &'static str, ja: &'static str) -> &'static str {
+        match self {
+            Lang::En => en,
+            Lang::Zh => zh,
+            Lang::Ja => ja,
+        }
+    }
+}
+
+/// Words of the titles of the Japanese manuals, longest first, with English and Chinese names:
+/// the overview shows the title as it is, and next to it in en and zh what these words give.
+const TITLE_WORDS: &[(&str, &str, &str)] = &[
+    ("ファイル記述項の全体的な骨組み", "file description entry, the whole skeleton", "文件描述项的整体框架"),
+    ("ファイル記述項の骨組み", "file description entry skeleton", "文件描述项框架"),
+    ("データ記述項の骨組み", "data description entry skeleton", "数据描述项框架"),
+    ("ファイル管理記述項", "file control entry", "文件控制项"),
+    ("入出力管理記述項", "I-O control entry", "输入输出控制项"),
+    ("報告集団記述項", "report group description entry", "报告组描述项"),
+    ("データ記述項", "data description entry", "数据描述项"),
+    ("ファイル記述項", "file description entry", "文件描述项"),
+    ("通信記述項", "communication description entry", "通信描述项"),
+    ("画面記述項", "screen description entry", "屏幕描述项"),
+    ("手続き部の見出し", "procedure division header", "过程部首部"),
+    ("手続き部の概要", "procedure division, overview", "过程部概要"),
+    ("リポジトリ段落", "REPOSITORY paragraph", "REPOSITORY 段落"),
+    ("プログラム名段落", "PROGRAM-ID paragraph", "PROGRAM-ID 段落"),
+    ("特殊名段落", "SPECIAL-NAMES paragraph", "SPECIAL-NAMES 段落"),
+    ("関数名段落", "FUNCTION-ID paragraph", "FUNCTION-ID 段落"),
+    ("メソッド名段落", "METHOD-ID paragraph", "METHOD-ID 段落"),
+    ("ファイル管理段落", "FILE-CONTROL paragraph", "FILE-CONTROL 段落"),
+    ("入出力管理段落", "I-O-CONTROL paragraph", "I-O-CONTROL 段落"),
+    ("翻訳用計算機段落", "SOURCE-COMPUTER paragraph", "SOURCE-COMPUTER 段落"),
+    ("翻訳日付段落", "DATE-COMPILED paragraph", "DATE-COMPILED 段落"),
+    ("比較条件", "relation condition", "关系条件"),
+    ("字類条件", "class condition", "类别条件"),
+    ("手続き部", "procedure division", "过程部"),
+    ("データ部", "data division", "数据部"),
+    ("見出し部", "identification division", "标识部"),
+    ("環境部", "environment division", "环境部"),
+    ("翻訳群", "compilation group", "编译组"),
+    ("画面節", "screen section", "屏幕节"),
+    ("一般形式", "general format", "一般格式"),
+    ("一般規則", "general rules", "一般规则"),
+    ("書き方", "format", "格式"),
+    ("一意名", "identifier", "标识符"),
+    ("修飾", "qualification", "限定"),
+    ("特殊レジスタ", "special register", "特殊寄存器"),
+    ("型指定子", "type specifier", "类型说明符"),
+    ("レベル番号", "level number", "层号"),
+    ("コレクション文", "collection statement", "集合语句"),
+    ("文字列検査", "string check", "字符串检查"),
+    ("概要", "overview", "概要"),
+    ("指定", "phrase", "短语"),
+    ("関数", "function", "函数"),
+    ("定数", "literal", "字面量"),
+    ("文", "statement", "语句"),
+    ("句", "clause", "子句"),
+    ("節", "section", "节"),
+    ("段落", "paragraph", "段落"),
+    ("条件", "condition", "条件"),
+    ("式", "expression", "表达式"),
+    ("付録", "appendix", "附录"),
+];
+
+/// Whether the text has a CJK character or kana.
+fn has_cjk(s: &str) -> bool {
+    s.chars().any(|c| ('\u{3040}'..='\u{30ff}').contains(&c) || ('\u{4e00}'..='\u{9fff}').contains(&c))
+}
+
+/// The title with the words of TITLE_WORDS in the language next to it, if it is Japanese.
+fn overview_title(title: &str, lang: Lang) -> String {
+    let title = title.replace('|', "\\|");
+    if lang == Lang::Ja || !has_cjk(&title) {
+        return title;
+    }
+    // One pass, the longest word at each place, so that what a word gives is not replaced again.
+    let mut named = String::new();
+    let mut rest = title.as_str();
+    while let Some(c) = rest.chars().next() {
+        match TITLE_WORDS.iter().filter(|w| rest.starts_with(w.0)).max_by_key(|w| w.0.len()) {
+            Some((ja, en, zh)) => {
+                named.push_str(&if lang == Lang::En { format!(" {en} ") } else { zh.to_string() });
+                rest = &rest[ja.len()..];
+            }
+            None => {
+                named.push(c);
+                rest = &rest[c.len_utf8()..];
+            }
+        }
+    }
+    let mut named = named.split_whitespace().collect::<Vec<_>>().join(" ");
+    for (a, b) in [("( ", "("), (" )", ")"), (" ,", ","), ("（ ", "（"), (" ）", "）")] {
+        named = named.replace(a, b);
+    }
+    if named == title {
+        title
+    } else if lang == Lang::Zh {
+        format!("{title}（{named}）")
+    } else {
+        format!("{title} ({named})")
+    }
+}
+
+/// The strict-mode cell of a row: what the test checks of the diagram.
+fn overview_check(row: &OverviewRow, specs: &[&OverviewSpec], lang: Lang) -> String {
+    if row.kind != "syntax" {
+        let kind = match row.kind.as_str() {
+            "not-syntax" => lang.t("not syntax", "不是语法", "構文ではない"),
+            "run-time" => lang.t("checked at run time", "在运行时检查", "実行時に確認"),
+            "missing" => lang.t("image not to be had", "没有图", "画像が手に入らない"),
+            "no-rule" => lang.t("no rule of the grammar (inside a word)", "不是语法规则（词内）", "文法の規則ではない（語の中）"),
+            _ => return row.kind.clone(),
+        };
+        if row.kind == "run-time" && !specs.is_empty() {
+            return format!("✔ {kind}");
+        }
+        return format!("– {kind}");
+    }
+    if specs.is_empty() {
+        return format!("✘ {}", lang.t("not transcribed", "未转写", "未転記"));
+    }
+    let mut notes = Vec::new();
+    let known: usize = specs.iter().map(|s| s.known).sum();
+    if known > 0 {
+        notes.push(format!("{} {known}", lang.t("known:", "known:", "known:")));
+    }
+    if let Some(b) = specs.iter().find_map(|s| s.before.clone()) {
+        notes.push(format!("before: {b}"));
+    }
+    if specs.iter().any(|s| s.no_flag) {
+        notes.push(lang.t("FLAG not checked", "不检查 FLAG", "FLAG は確認しない").to_string());
+    }
+    if notes.is_empty() {
+        "✔".into()
+    } else {
+        format!("✔ ({})", notes.join(", "))
+    }
+}
+
+/// The overview in a language: the page with the dialects (`Lang::file`), and a page for each
+/// dialect in `Lang::dir`. Each as its path from the root of the repository and its text.
+fn overview(lang: Lang) -> Vec<(String, String)> {
+    let t = |en, zh, ja| lang.t(en, zh, ja);
+    let made_by = |specs: &[OverviewSpec], id: &str| specs.iter().any(|s| s.family == id || s.images.iter().any(|i| i == id));
+    let counted = |r: &OverviewRow| r.kind != "not-syntax" && r.kind != "missing";
+    let regenerate = "`COBALTITE_WRITE_OVERVIEW=1 cargo test -p cobaltite-parser --test diagrams syntax_diagram_overview`";
+    let mut pages = Vec::new();
+    // The page with the dialects.
+    let mut main = String::new();
+    main.push_str(&format!("{}\n\n", t("# Syntax diagrams", "# 语法图", "# 構文図")));
+    main.push_str(&match lang {
+        Lang::En => "Each syntax diagram of the Language References here is transcribed once into a specification, from which the tests make sentences: each level of the versions which have the diagram must take them, and the other levels and `FLAG` must report what they do not have.\n\n".to_string(),
+        Lang::Zh => "这里各语言参考的每张语法图都转写成一个规格，测试据此造句：拥有该图的各版本的级别都必须接受这些句子，其他级别和 `FLAG` 必须报告它们没有的语法。\n\n".to_string(),
+        Lang::Ja => "ここにある言語リファレンスの構文図は、それぞれ一つの仕様に書き写してあり、テストはそこから文を作ります。その図を持つ版の各レベルはそれを受け付け、ほかのレベルと `FLAG` は持たない構文を報告しなければなりません。\n\n".to_string(),
+    });
+    main.push_str(&format!(
+        "| {} | {} | {} | {} |\n| --- | --- | --- | --- |\n",
+        t("Dialect", "方言", "方言"),
+        t("Versions", "版本", "版"),
+        t("Transcribed (newest version)", "已转写（最新版本）", "転記済み（最新版）"),
+        t("Specifications", "规格", "仕様")
+    ));
+    let mut dialect_pages = Vec::new();
+    for book in OVERVIEW_BOOKS {
+        let specs = overview_specs(book);
+        let lists = overview_lists(book);
+        let newest: Vec<&OverviewRow> = lists.iter().filter(|(n, _, _)| !book.older.contains(&n.as_str())).flat_map(|(_, _, r)| r.iter()).filter(|r| counted(r)).collect();
+        let (done, all) = (newest.iter().filter(|r| made_by(&specs, &r.id)).count(), newest.len());
+        let versions = book.versions.iter().map(|v| v.0).collect::<Vec<_>>().join(", ");
+        let dir = lang.dir().rsplit('/').next().unwrap();
+        main.push_str(&format!("| [{}]({dir}/{}.md) | {versions} | {done}/{all} | {} |\n", book.title, book.dir, specs.len()));
+        // The page of the dialect.
+        let mut out = String::new();
+        out.push_str(&format!("# {}: {}\n\n", t("Syntax diagrams", "语法图", "構文図"), book.title));
+        out.push_str(&match lang {
+            Lang::En => format!("{done} of {all} diagrams of the newest version are transcribed, in {} specifications (`crates/cobaltite-parser/tests/diagrams/{}/`). Versions: {versions}.\n\n", specs.len(), book.dir),
+            Lang::Zh => format!("最新版本的 {all} 个语法图中已转写 {done} 个，共 {} 个规格（`crates/cobaltite-parser/tests/diagrams/{}/`）。版本：{versions}。\n\n", specs.len(), book.dir),
+            Lang::Ja => format!("最新版の構文図 {all} 個のうち {done} 個を転記済みで、仕様は {} 個です（`crates/cobaltite-parser/tests/diagrams/{}/`）。版：{versions}。\n\n", specs.len(), book.dir),
+        });
+        out.push_str(&format!(
+            "{}\n\n",
+            t(
+                "The column \"Strict mode\": ✔ checked by the test; `known:` the number of sentences which the grammar does otherwise on purpose, each with its reason in the spec; `before:` what the levels before the first version of the diagram do with its syntax; ✘ not transcribed; – no syntax to check. The versions are those of each specification file.",
+                "“严格模式”一列：✔ 由测试检查；`known:` 语法有意另作处理的句子数，原因都写在规格中；`before:` 该图第一个版本之前的级别如何对待其语法；✘ 未转写；– 没有要检查的语法。版本是各规格文件的版本。",
+                "「厳格モード」の列：✔ テストで確認。`known:` 文法がわざと別に扱う文の数（理由はそれぞれ仕様にあります）。`before:` 図の最初の版より前のレベルがその構文をどう扱うか。✘ 未転記。– 確かめる構文がない。版は仕様ファイルごとの版です。"
+            )
+        ));
+        out.push_str(&format!("{}\n\n", t("Parts:", "各部分：", "部：")));
+        for (name, heading, rows) in &lists {
+            let wanted: Vec<&OverviewRow> = rows.iter().filter(|r| counted(r)).collect();
+            let made = wanted.iter().filter(|r| made_by(&specs, &r.id)).count();
+            out.push_str(&format!("- `{name}`: {} ({made}/{})\n", heading.replace('|', "\\|"), wanted.len()));
+        }
+        out.push('\n');
+        for (name, heading, rows) in &lists {
+            let family = |id: &str| specs.iter().filter(|s| s.family == id || s.images.iter().any(|i| i == id)).collect::<Vec<_>>();
+            let wanted: Vec<&OverviewRow> = rows.iter().filter(|r| counted(r)).collect();
+            let made = wanted.iter().filter(|r| !family(&r.id).is_empty()).count();
+            let older = if book.older.contains(&name.as_str()) { t(" (older versions only)", "（只有旧版本）", "（古い版だけ）") } else { "" };
+            out.push_str(&format!("## `{name}`{older}\n\n{}\n\n", heading.replace('|', "\\|")));
+            out.push_str(&match lang {
+                Lang::En => format!("{made} of {} transcribed.\n\n", wanted.len()),
+                Lang::Zh => format!("{} 个中已转写 {made} 个。\n\n", wanted.len()),
+                Lang::Ja => format!("{} 個のうち {made} 個を転記済み。\n\n", wanted.len()),
+            });
+            out.push_str(&format!(
+                "| {} | {} | {} | {} |\n| --- | --- | --- | --- |\n",
+                t("Diagram", "语法图", "構文図"),
+                t("Page", "页", "ページ"),
+                t("Specification and versions", "规格和版本", "仕様と版"),
+                t("Strict mode", "严格模式", "厳格モード")
+            ));
+            for row in rows {
+                let specs_of = family(&row.id);
+                let links = specs_of
+                    .iter()
+                    .map(|s| {
+                        let label = s.file.strip_prefix(&s.family).filter(|r| r.starts_with('@')).map_or("spec".to_string(), |r| r.trim_end_matches(".ebnf").to_string());
+                        format!("[{label}]({}crates/cobaltite-parser/tests/diagrams/{}/{}) {}", lang.up(), book.dir, s.file, s.versions)
+                    })
+                    .collect::<Vec<_>>()
+                    .join("<br>");
+                out.push_str(&format!(
+                    "| {} `{}` | {} | {} | {} |\n",
+                    overview_title(&row.title, lang),
+                    row.id,
+                    row.page.replace('|', "\\|"),
+                    if links.is_empty() { "–".into() } else { links },
+                    overview_check(row, &specs_of, lang)
+                ));
+            }
+            out.push('\n');
+        }
+        out.push_str(&format!("{} {regenerate}.\n", t("Made by the test `syntax_diagram_overview_is_current` of `crates/cobaltite-parser/tests/diagrams.rs`; do not edit it by hand:", "由 `crates/cobaltite-parser/tests/diagrams.rs` 的测试 `syntax_diagram_overview_is_current` 生成，请勿手工编辑：", "`crates/cobaltite-parser/tests/diagrams.rs` のテスト `syntax_diagram_overview_is_current` が作ります。手で編集しないでください：")));
+        dialect_pages.push((format!("{}/{}.md", lang.dir(), book.dir), out));
+    }
+    main.push('\n');
+    main.push_str(&match lang {
+        Lang::En => "Transcribed counts the diagrams of the newest version which have a specification, of all which are syntax; the pages of the dialects add the older versions. The format of the specifications is in the [README of the diagrams](../crates/cobaltite-parser/tests/diagrams/README.md); what strict mode does with them, in [compatibility-notes.md](compatibility-notes.md#note-4).\n\n".to_string(),
+        Lang::Zh => "“已转写”是最新版本中有规格的语法图数，占全部语法图的比例；各方言的页面还列出旧版本。规格的格式见[语法图的 README](../../crates/cobaltite-parser/tests/diagrams/README.md)；严格模式如何使用它们，见 [compatibility-notes.md](compatibility-notes.md#note-4)。\n\n".to_string(),
+        Lang::Ja => "「転記済み」は、構文である最新版の図のうち仕様を持つものの数です。各方言のページには古い版もあります。仕様の形式は[構文図の README](../../crates/cobaltite-parser/tests/diagrams/README.md)に、厳格モードでの使い方は [compatibility-notes.md](compatibility-notes.md#note-4) にあります。\n\n".to_string(),
+    });
+    main.push_str(&format!("{} {regenerate}.\n", t("Made by the test `syntax_diagram_overview_is_current` of `crates/cobaltite-parser/tests/diagrams.rs`; do not edit it by hand:", "由 `crates/cobaltite-parser/tests/diagrams.rs` 的测试 `syntax_diagram_overview_is_current` 生成，请勿手工编辑：", "`crates/cobaltite-parser/tests/diagrams.rs` のテスト `syntax_diagram_overview_is_current` が作ります。手で編集しないでください：")));
+    pages.push((lang.file().to_string(), main));
+    pages.extend(dialect_pages);
+    pages
+}
+
+#[test]
+fn syntax_diagram_overview_is_current() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let write = std::env::var("COBALTITE_WRITE_OVERVIEW").is_ok_and(|v| v == "1");
+    let mut stale = Vec::new();
+    for lang in [Lang::En, Lang::Zh, Lang::Ja] {
+        for (file, text) in overview(lang) {
+            let path = root.join(&file);
+            if write {
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(&path, &text).unwrap();
+            } else if std::fs::read_to_string(&path).map(|t| t.replace("\r\n", "\n")).ok().as_deref() != Some(text.as_str()) {
+                stale.push(file);
+            }
+        }
+    }
+    assert!(
+        stale.is_empty(),
+        "{} are not what the lists and specs give: COBALTITE_WRITE_OVERVIEW=1 cargo test -p cobaltite-parser --test diagrams syntax_diagram_overview",
+        stale.join(", ")
+    );
+}
