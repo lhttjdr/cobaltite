@@ -200,7 +200,7 @@ final class CobolDatabase {
 
     /** `bound`: the text of a statement for the database, and the names of the host variables of its bind variables. */
     static CobolDescription.Pair<String, List<String>> bound(String text) {
-        boolean block = CobolSql.isPlsqlBlock(text);
+        boolean block = CobolSql.isPlsqlBlock(text) || isCreatePackage(text);
         int[] chars = text.codePoints().toArray();
         StringBuilder out = new StringBuilder(text.length());
         int i = 0;
@@ -347,6 +347,26 @@ final class CobolDatabase {
             i += 1;
         }
         return i;
+    }
+
+    /**
+     * `is_create_package`: `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`, which Pro*COBOL embeds as
+     * PL/SQL (Pro*COBOL Programmer's Guide 23, 6.8.1, 6-16): bound by name, and its text gets the semicolon which the grammar
+     * leaves outside the statement.
+     */
+    static boolean isCreatePackage(String text) {
+        List<String> w = CobolDescription.words(text);
+        if (w.isEmpty() || !w.get(0).equals("CREATE")) {
+            return false;
+        }
+        int i = 1;
+        if (w.size() > i + 1 && w.get(i).equals("OR") && w.get(i + 1).equals("REPLACE")) {
+            i += 2;
+        }
+        if (w.size() > i && (w.get(i).equals("EDITIONABLE") || w.get(i).equals("NONEDITIONABLE"))) {
+            i += 1;
+        }
+        return w.size() > i && w.get(i).equals("PACKAGE");
     }
 
     /** `is_word` */
@@ -999,7 +1019,8 @@ final class CobolDatabase {
                             code = 96;
                             size = p;
                         }
-                        case "NCHAR", "NVARCHAR2" -> throw Failed.refused("not supported with a database yet: DESCRIBE of the column " + i + " of the type " + type);
+                        case "NCHAR", "NVARCHAR2" -> throw Failed.refused("not supported in Java: DESCRIBE of the column " + i + " of the type " + type
+                                + ", whose OCTET_LENGTH in bytes (Pro*COBOL Programmer's Guide 10.2, 10-12, 10-13) the JDBC driver does not give, as OCI does (OCI_ATTR_DATA_SIZE)");
                         default -> throw Failed.refused("not supported: DESCRIBE of the column " + i + " of the type " + type
                                 + ", which is not one of the internal datatypes of Table 11-1 (Pro*COBOL Programmer's Guide 10.2, 11-11; the same in the guides of 10.2 to 26)");
                     }

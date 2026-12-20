@@ -1300,12 +1300,18 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
     `SELDVLN` has them in its two low bytes (11-7), and INTERNAL_LENGTH has the same value as it (10-13).
   - NULLABLE and the NULL bit of `SELDVTYP` (11-15) as the database tells; NATIONAL_CHARACTER 1 for
     `VARCHAR2` and `CHAR`, 0 for the others (10-13).
+  - `NCHAR` and `NVARCHAR2` of an ANSI descriptor: TYPE 96 and 1, LENGTH in characters, OCTET_LENGTH and
+    INTERNAL_LENGTH in bytes, NATIONAL_CHARACTER 2 (Table 10-4 on 10-12, 10-13, Table 10-5). Oracle Free gave
+    10 and 20 bytes for NCHAR(5) and NVARCHAR2(10), of AL16UTF16. Test: tests/oracle/ansinat.
   - CHARACTER_SET_NAME is not set, as no guide tells which name it has (10-13); GET of it is refused.
 - Refused with a database, each with the pages checked:
   - `DESCRIBE` of `LONG`, `ROWID` and `LONG RAW`, whose length no guide tells (10-12, 11-6, 11-7, Table 4-1 on
     4-2), nor OCI (Table 8-13).
   - `FLOAT`, for which SQLPRC and SQLPR2 give different precisions (11-14, Table 11-4).
-  - `NCHAR` and `NVARCHAR2`, not done yet.
+  - `NCHAR` and `NVARCHAR2` into the SQLDA of Method 4 (`DESCRIBE SELECT LIST`): NCHAR columns are an Oracle
+    extension of ANSI dynamic SQL (10.4), and for Method 4 the guides tell `SELDVLN` in bytes for `CHAR` only
+    (11-8). Checked: Pro\*COBOL Programmer's Guide 10.2, 23 and 26, chapter 11. Test:
+    tests/oracle-refused/describe-nchar-method4.
   - The types which are not in Table 11-1, such as `TIMESTAMP`, `CLOB` and `BINARY_FLOAT`.
   - `DESCRIBE OUTPUT` with `TYPE_CODE=ANSI`: the code is that of ANSI "when ANSI type exists" (Table 10-3 on
     10-9), but no guide tells which one a `NUMBER`, a `CHAR` or a `DATE` column gets. Checked: Pro\*COBOL
