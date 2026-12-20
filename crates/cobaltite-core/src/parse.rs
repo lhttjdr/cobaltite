@@ -488,8 +488,11 @@ pub struct Parse<'g> {
 
 const NO_KEYWORD: &str = "";
 
-/// How many findings of a kind we keep before starting all over.
-const MOST_FINDINGS: usize = 10_000;
+/// How many findings of a kind we keep before starting all over. It was 10,000, which took 4.4 MB
+/// of the heap of a parse of 3,000 lines (mostly `outcomes` and `no_pairs`, 1.2 MB each, and
+/// `limits` and `no_limits`, 0.8 MB each); with 1,000 they take 0.4 MB, and the parse is no
+/// slower (scan_mem, 0.408 s then 0.398 s for the 3,000-line program of the corpus).
+const MOST_FINDINGS: usize = 1_000;
 
 /// Rules which put more than this in the stream are not worth remembering:
 /// these seldom get matched twice.
@@ -624,6 +627,22 @@ impl<'g> Parse<'g> {
     pub fn with_statements(mut self, find: impl FnOnce(&[Data]) -> BTreeSet<Rc<str>>) -> Self {
         let items = self.read_all();
         self.statements = Rc::new(find(&items));
+        let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
+        self.source = Box::new(Items::new(Rc::new(items), source));
+        self
+    }
+
+    /// Both of [`Parse::with_names`] and [`Parse::with_statements`], from one reading of the source:
+    /// each reading was kept as an `Items` which holds it, so both together kept the source twice
+    /// (0.7 MB for 3,000 lines).
+    pub fn with_names_and_statements(
+        mut self,
+        find_names: impl FnOnce(&[Data]) -> Option<Names>,
+        find_statements: impl FnOnce(&[Data]) -> BTreeSet<Rc<str>>,
+    ) -> Self {
+        let items = self.read_all();
+        self.names = find_names(&items).map(Rc::new);
+        self.statements = Rc::new(find_statements(&items));
         let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
         self.source = Box::new(Items::new(Rc::new(items), source));
         self

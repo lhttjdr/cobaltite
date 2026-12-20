@@ -619,6 +619,17 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
   Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser
   (`COMMON_PARSER=YES`) does not take it, and with that option (`--precompiler-option COMMON_PARSER=YES`,
   see input.md) it is refused; the default is `NO`. Not for other precompilers.
+- The Oracle SQL of the Pro\*COBOL samples is understood as well: `ROLLBACK [WORK] FORCE 'text'` (G 12.2, E.52
+  "ROLLBACK", E-60 and E-61, 3.13, 3-19); `ALTER SESSION SET` with the parameters of the session (SQL
+  Language Reference 23ai, page 106 of chapter 11); the literals of dates, timestamps and intervals
+  (pages 66 to 71 of chapter 2), `TRUE` and `FALSE` and a BOOLEAN value alone as a condition (pages 34
+  to 37 of chapter 2); the `MODEL` clause (pages 41, 51 and 52 of chapter 19), without the FOR loops of
+  a cell assignment and the ORDER BY of a rule; `WITH READ ONLY` and `WITH CHECK OPTION` of a subquery
+  (page 205 of chapter 15); `CREATE SEQUENCE` with its options (page 3 of chapter 15); and
+  `ORGANIZATION HEAP` or `INDEX` of a table (page 53 of chapter 15). Tests
+  `rollback_force_of_pro_cobol`, `alter_session_set_of_oracle`, `datetime_and_boolean_literals_of_oracle`,
+  `sequences_and_organization_of_oracle` and `subquery_restriction_and_model_of_oracle` in
+  crates/cobaltite-parser/tests/issues.rs.
 - The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of
   Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then
   in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard
@@ -987,6 +998,11 @@ programs which come after it in the file.
 In the text which `REPLACING` and `REPLACE` compare, a hyphen is no separator, by the standard (4.2.1, Separators) and the
 Language Reference of Micro Focus: `==AB1234==` does not match in `AB1234-NAME`. Parentheses and colons are separators,
 so pseudo-text such as `==(TAG)==` matches in `(TAG)-WEEK`, as in the example of Micro Focus for partial words.
+Library text can have a placeholder in colons, as `:TAG:` in `:TAG:-NAME`, for partial word replacement
+(HRLHLHCOMP02 of Visual COBOL 11.0, "The COPY Statement"): it is part of the word, also in the name of a
+paragraph (`:TAG:-SQL-ERROR-00.`), and where it stands alone (`:CLAUSES:`) it is taken as text which
+REPLACING puts there (tests `placeholder_paragraph_names` and `issue_66_and_54_replacing` in
+crates/cobaltite-parser/tests/issues.rs).
 
 Sections with `USE FOR DEBUGGING` are only performed with `--debugging`, as with `COB_SET_DEBUG=1` for
 GnuCOBOL and the run-time option `DEBUG` for IBM. `cobaltite java` leaves them out, as there is no such switch for Java. What `DEBUG-ITEM` has is the rule `debug-item`. The
