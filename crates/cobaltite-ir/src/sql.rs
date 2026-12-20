@@ -1661,6 +1661,27 @@ impl Lowerer<'_> {
         }
     }
 
+    /// The columns of each cursor which a FETCH of the program puts into a locator of a LOB, for
+    /// OPEN, which gets them from the database as locators (Pro*COBOL Programmer's Guide 10.2,
+    /// 13-5). After the statements are lowered.
+    pub fn cursor_locators(&mut self) {
+        for b in &self.blocks {
+            for (o, _) in &b.operations {
+                let Operation::Sql(s) = o else { continue };
+                let SqlAction::Fetch { cursor, .. } = &s.action else { continue };
+                let locators = &mut self.cursors[*cursor].locators;
+                for (i, h) in s.into.iter().enumerate() {
+                    if h.handle.is_some_and(|k| k.is_lob()) {
+                        if locators.len() <= i {
+                            locators.resize(i + 1, false);
+                        }
+                        locators[i] = true;
+                    }
+                }
+            }
+        }
+    }
+
     /// What its query uses is only there to tell that it uses something.
     fn foreign_cursor(&self, d: &Rc<Tree>) -> Result<Cursor> {
         let query = part(d, "queryExpression")?;
@@ -2585,6 +2606,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         is_foreign: false,
         at: None,
         current_of: false,
+        locators: Vec::new(),
     })
 }
 

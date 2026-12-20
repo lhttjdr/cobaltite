@@ -466,6 +466,7 @@ fn program<'a>(
                 l.oraca = crate::sql::oraca_inline(&root);
             }
             l.entry_and_procedures(division);
+            l.cursor_locators();
         }
         None => {
             l.current = l.block();

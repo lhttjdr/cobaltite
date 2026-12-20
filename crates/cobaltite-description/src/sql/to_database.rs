@@ -53,19 +53,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // A universal ROWID, of SQL-ROWID, is its text, which the database gives for a ROWID and
         // converts back where it wants one, as for a character host variable of a ROWID (G 4-25,
         // 4-26; Table 4-7 on 4-14, note 6). A runtime context is in no statement here, as the IR
-        // refuses it (Table 4-6 on 4-12). A locator of a LOB is what SELECT INTO gets, a LOB of the
-        // database which the statements of LOBs work on (13-5, 13-8); not yet what FETCH, CALL,
-        // a block or RETURNING gets, nor in what a statement sends.
+        // refuses it (Table 4-6 on 4-12). A locator of a LOB is a LOB of the database which the
+        // statements of LOBs work on (13-5, 13-8): SELECT INTO and FETCH get them, and not yet
+        // CALL, a block or RETURNING, nor are they in what a statement sends.
         let is_lob = |h: &Host<M::Place>| h.handle.is_some_and(|k| k.is_lob());
         if s.uses.iter().any(is_lob) {
             return refuse("locators of LOBs in what a statement sends");
         }
-        let selects_one = matches!(s.action, SqlAction::Execute)
+        let puts_one = (matches!(s.action, SqlAction::Execute)
             && words(&s.text).first().is_some_and(|w| w == "SELECT")
+            || matches!(s.action, SqlAction::Fetch { is_rowset: false, .. }))
             && s.rows.is_none()
             && s.into.iter().all(|h| h.occurs.is_none());
-        if s.into.iter().any(is_lob) && !selects_one {
-            return refuse("locators of LOBs into which other than SELECT INTO without host tables puts them");
+        if s.into.iter().any(is_lob) && !puts_one {
+            return refuse("locators of LOBs into which other than SELECT INTO or FETCH without host tables puts them");
         }
         // The handle of each locator of INTO.
         let mut lob_into = Vec::new();
@@ -437,7 +438,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // As many rows as it can take, a row or as many as the smallest table has (7-5), and
                 // one more, to tell whether there are too many.
                 let most = select_rows.unwrap_or(1);
-                let rows = db.open(SELECTED, &t, &chosen(&at), false).and_then(|()| db.fetch(SELECTED, most + 1));
+                let rows = db.open(SELECTED, &t, &chosen(&at), false, &[]).and_then(|()| db.fetch(SELECTED, most + 1, &[]));
                 let _ = db.close(SELECTED);
                 let rows = match rows {
                     Ok(rows) => rows,
@@ -662,7 +663,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if let Some(k) = &key {
                     self.session.current_rows.remove(k);
                 }
-                db.open(&cursor, &t, &chosen(&at), c.scrolls).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
+                db.open(&cursor, &t, &chosen(&at), c.scrolls, &c.locators).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
             }
             SqlAction::Fetch { from, .. } => {
                 // A scrollable cursor is moved by the database, which tells where it is (OCI
@@ -692,7 +693,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let _ = db.close(&cursor);
                     Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() })
                 } else if let Some(to) = to {
-                    db.scroll(&cursor, to).map(|row| match row {
+                    db.scroll(&cursor, to, &lob_into).map(|row| match row {
                         Some((cells, at)) => {
                             position = Some(at);
                             vec![cells]
@@ -700,7 +701,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         None => Vec::new(),
                     })
                 } else {
-                    db.fetch(&cursor, rows_wanted)
+                    db.fetch(&cursor, rows_wanted, &lob_into)
                 };
                 let current_of = declared.is_some_and(|c| c.current_of);
                 fetched.map(|mut rows| {
@@ -785,7 +786,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // block opened is no cursor of the database, which tells that it is not open.
             SqlAction::FetchVariable { .. } => {
                 let cursor = variable.expect("it is of a cursor variable");
-                db.fetch(&cursor, rows_wanted).map(|rows| {
+                db.fetch(&cursor, rows_wanted, &[]).map(|rows| {
                     let code = if fetches_tables && rows.len() < rows_wanted { nothing_found } else { 0 };
                     Answer::of_database(Some(rows), Vec::new(), Ending { code, ..Ending::default() })
                 })
