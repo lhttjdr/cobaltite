@@ -95,7 +95,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 8);
+    assert_eq!(manifest["format"], 9);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -899,4 +899,93 @@ fn summary_level() {
     for dir in [&root, &out, &croot, &base, &upper] {
         let _ = std::fs::remove_dir_all(dir);
     }
+}
+
+/// --level control: all but the REACHES edges; the schema still has REACHES. An upper layer of
+/// the control level works.
+#[test]
+fn control_level() {
+    let root = copy_of("data", "control-level");
+    let full = outside(&root, "full");
+    let ctl = outside(&root, "control");
+    analyze(&root, &full);
+    analyze_with(&root, &ctl, &["--level", "control"]);
+    let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(ctl.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(m["level"], "control");
+    let full_text = read_text(&full.join("graph.ndjson"));
+    let ctl_text = read_text(&ctl.join("graph.ndjson"));
+    assert!(full_text.contains("\"label\":\"REACHES\""), "the fixture has REACHES");
+    assert!(!ctl_text.contains("\"label\":\"REACHES\""), "control level has no REACHES");
+    let norm = |s: &str| -> Vec<String> {
+        s.lines()
+            .filter(|l| !l.contains("\"label\":\"REACHES\""))
+            .map(|l| match l.strip_prefix("{\"type\":\"relationship\",\"id\":\"e").and_then(|r| r.find('"').map(|q| &r[q + 1..])) {
+                Some(after) if after.starts_with(",\"label\":") => format!("{{\"type\":\"relationship\",\"id\":\"e\"{after}"),
+                _ => l.to_string(),
+            })
+            .collect()
+    };
+    assert_eq!(norm(&ctl_text), norm(&full_text), "control is the full graph without REACHES");
+    let schema = read_text(&ctl.join("schema.sql"));
+    assert!(schema.contains("CREATE EDGE TYPE REACHES IF NOT EXISTS;") && schema.contains("ON REACHES (id) UNIQUE;"), "{schema}");
+    // An upper layer of the control level: one program changed.
+    let croot = copy_of("incremental", "control-inc");
+    let base = outside(&croot, "base");
+    analyze_with(&croot, &base, &["--level", "control"]);
+    let a = croot.join("src/a.cbl");
+    std::fs::write(&a, std::fs::read_to_string(&a).unwrap().replace("\"X\"", "\"Y\"")).unwrap();
+    let upper = outside(&croot, "upper");
+    analyze_with(&croot, &upper, &["--level", "control", "--base", base.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
+    let upserts = read_text(&upper.join("upsert.jsonl"));
+    assert!(!upserts.contains("\"label\":\"REACHES\"") && upserts.contains("statement:A//"), "{upserts}");
+    let um: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(um["level"], "control");
+    for dir in [&root, &full, &ctl, &croot, &base, &upper] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// Literal SQL in EXECUTE IMMEDIATE and PREPARE is static for its tables and columns, as an
+/// EXEC SQL statement is; a host variable there stays `sql-dynamic`.
+#[test]
+fn literal_dynamic_sql() {
+    let root = copy_of("sql", "literal-dynamic");
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let stmt = |n: u32| format!("statement:LITERAL//#{n}");
+    let edges_of = |id: &str| -> Vec<(String, String)> {
+        let mut v: Vec<(String, String)> = graph
+            .iter()
+            .filter(|e| e["type"] == "relationship" && e["start"]["id"].as_str() == Some(id))
+            .map(|e| (e["label"].as_str().unwrap().to_string(), e["end"]["id"].as_str().unwrap().to_string()))
+            .collect();
+        v.sort();
+        v
+    };
+    let unknown_of = |id: &str| -> serde_json::Value {
+        graph.iter().find(|v| v["type"] == "node" && v["id"].as_str() == Some(id)).map(|v| v["properties"].get("unknown").cloned().unwrap_or(serde_json::Value::Null)).unwrap_or(serde_json::Value::Null)
+    };
+    // #1 is DELETE FROM T3 WHERE N = 8; #2 is the same text in EXECUTE IMMEDIATE, on T1.
+    let static_delete = edges_of(&stmt(1));
+    let dynamic_delete = edges_of(&stmt(2));
+    assert!(static_delete.iter().any(|(l, t)| l == "WRITES" && t == "table:T3"), "{static_delete:?}");
+    assert_eq!(dynamic_delete, static_delete.iter().map(|(l, t)| (l.clone(), t.replace("T3", "T1"))).collect::<Vec<_>>());
+    assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == "table:T1"), "Table T1");
+    assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == "column:T1.N"), "Column T1.N");
+    assert!(unknown_of(&stmt(2)).is_null(), "a literal EXECUTE IMMEDIATE is not sql-dynamic");
+    // #3: PREPARE S1 FROM a literal SELECT.
+    let prepared = edges_of(&stmt(3));
+    assert!(prepared.iter().any(|(l, t)| l == "READS" && t == "table:T2"), "{prepared:?}");
+    assert!(prepared.iter().any(|(l, t)| l == "READS" && t == "column:T2.A"), "{prepared:?}");
+    assert!(prepared.iter().any(|(l, t)| l == "READS" && t == "column:T2.B"), "{prepared:?}");
+    assert!(unknown_of(&stmt(3)).is_null());
+    // #4: EXECUTE IMMEDIATE of a host variable is still dynamic, without tables.
+    let host = edges_of(&stmt(4));
+    assert!(host.iter().all(|(l, _)| l != "READS" && l != "WRITES"), "{host:?}");
+    assert_eq!(unknown_of(&stmt(4)), serde_json::json!(["sql-dynamic"]));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
 }

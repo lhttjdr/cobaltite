@@ -5,13 +5,9 @@
 `analyze` was run on a made up repository of 1,000 programs of 3,000 lines and on the COBOL sources
 which the tests of the interpreter, of the Java run time and of Pro*COBOL have (see the
 measurements in [graph-export.md](graph-export.md#compression-and-speed)). It found no crash and no
-error; what is open:
+error. The literal SQL of PREPARE and EXECUTE IMMEDIATE is now analyzed as static SQL
+([graph-export.md](graph-export.md#unknown)). What was not tried:
 
-- EXECUTE IMMEDIATE and PREPARE with a literal SQL string are `sql-dynamic`, not analyzed as static
-  SQL, though the text is in the source: `ansinat.cbl` (`EXEC SQL PREPARE S1 FROM 'SELECT A, B, C, D
-  FROM CBL_AN' END-EXEC`), `nothing.cbl` and `nothing-ansi.cbl` (`EXEC SQL EXECUTE IMMEDIATE 'DELETE
-  FROM CBL_NO WHERE N = 8' END-EXEC`) in `apps/cobaltite-cli/tests/oracle`. The SQL of an EXEC SQL
-  statement gets its tables and columns; the literal of these could be parsed the same way.
 - The texts which `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` build with
   `format!` from fragments (for example the `data` and `procedure` of `lowered`) are not complete
   programs in the files, so they were not among the sources tried: 120 complete programs there were

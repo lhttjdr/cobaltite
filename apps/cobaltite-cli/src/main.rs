@@ -198,6 +198,9 @@ Commands:
                                    with IMPORT DATABASE (the default).
   analyze --stats                  Print the lines and bytes of the graph by vertex
                                    and edge type, largest first.
+  analyze --level control          All but the REACHES edges (the reaching definitions);
+                                   programs, paragraphs, statements, blocks, data flow
+                                   otherwise, for a repository scan.
   analyze --level summary          Write only programs, copybooks, files, tables,
                                    columns, sections, paragraphs and calls, not
                                    each statement or its data flow (default: full).

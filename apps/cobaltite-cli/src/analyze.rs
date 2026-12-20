@@ -58,9 +58,10 @@ pub fn cmd_analyze(o: &Options) -> ExitCode {
     };
     let level = match o.level.as_deref() {
         None | Some("full") => Level::Full,
+        Some("control") => Level::Control,
         Some("summary") => Level::Summary,
         Some(other) => {
-            eprintln!("analyze --level takes full or summary, not {other}.");
+            eprintln!("analyze --level takes full, control or summary, not {other}.");
             return ExitCode::from(2);
         }
     };
@@ -155,6 +156,7 @@ fn with_local_edge_id(line: &[u8], n: u64) -> Vec<u8> {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Level {
     Full,
+    Control,
     Summary,
 }
 
@@ -162,6 +164,7 @@ impl Level {
     fn name(self) -> &'static str {
         match self {
             Level::Full => "full",
+            Level::Control => "control",
             Level::Summary => "summary",
         }
     }
@@ -205,6 +208,12 @@ fn summary_vertex(line: &str) -> bool {
     } else {
         SUMMARY_VERTICES.contains(&label)
     }
+}
+
+/// The lines of a unit of the control level: all except the REACHES edges, the reaching definitions
+/// of data. The schema still has the REACHES type.
+fn filter_control_lines(lines: &[String]) -> Vec<String> {
+    lines.iter().filter(|l| edge_label(l) != Some("REACHES")).cloned().collect()
 }
 
 /// The lines of a unit of the summary level: its programs, copybooks, files, tables and columns,
@@ -670,7 +679,11 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
         }
     }
     let lines = lines.unwrap_or_default();
-    let lines = if ctx.level == Level::Summary { filter_summary_lines(&lines) } else { lines };
+    let lines = match ctx.level {
+        Level::Full => lines,
+        Level::Control => filter_control_lines(&lines),
+        Level::Summary => filter_summary_lines(&lines),
+    };
     if let Err(e) = write_lines(&path, &lines) {
         errors.push(format!("{}: {e}", path.display()));
         message = Some(format!("{}: {e}", path.display()));
