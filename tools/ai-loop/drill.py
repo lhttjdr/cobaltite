@@ -39,7 +39,8 @@ SUITES = [
     ("TESTORD", ["src/batch/ORD002.cbl", "src/batch/ORD003.cbl", "src/batch/ORD007.cbl", "src/batch/ORD009.cbl"]),
 ]
 
-ID_PATTERN = re.compile(r"^(check|run|lint|format)\.[a-z0-9-]+\.[a-z0-9-]+$")
+ID_PATTERN = re.compile(r"^(check|run)\.[a-z0-9-]+\.[a-z0-9-]+$")
+CODE_PATTERN = re.compile(r"^[A-Z]{3}[0-9]{3}$")
 
 
 def now():
@@ -110,8 +111,10 @@ def analyze_diagnostics(doc, project):
         sev = d.get("severity", "?")
         out["severity"][sev] = out["severity"].get(sev, 0) + 1
         i = d.get("id")
-        if not isinstance(i, str) or not ID_PATTERN.match(i):
-            out["issues"].append(f"id is not of the form tool.group.name: {i!r}")
+        kind = d.get("kind")
+        rule = isinstance(i, str) and ((kind in ("lint", "remark") and CODE_PATTERN.match(i)) or (kind not in ("lint", "remark") and ID_PATTERN.match(i)))
+        if not rule:
+            out["issues"].append(f"id {i!r} of kind {kind!r} is not check.* or run.* or the code of a rule")
         else:
             out["ids"][i] = out["ids"].get(i, 0) + 1
         pos = d.get("position")
@@ -408,15 +411,198 @@ def arcadedb_apply(arc, upper, checks, report):
 
 # ---------------------------------------------------------------- steps
 
+JSON_KINDS = {"syntax", "dialect", "preprocessing", "problem", "uncertain", "remark", "lint", "not-executable", "assumed", "unused"}
+
+
+def position_problems(pos, where, allow_null=False):
+    """A position of docs/json.md, Positions: file, line and column (both when there is a place in
+    the file) and copy; when there is no place, file and copy only."""
+    if pos is None:
+        return [] if allow_null else [f"{where}: position is null"]
+    if not isinstance(pos, dict):
+        return [f"{where}: position is not an object"]
+    problems = []
+    if not isinstance(pos.get("file"), str) or not pos.get("file"):
+        problems.append(f"{where}: position without file")
+    if "copy" not in pos or not isinstance(pos["copy"], list):
+        problems.append(f"{where}: position without copy")
+    else:
+        for c in pos["copy"]:
+            if not isinstance(c, dict) or not all(k in c and c[k] is not None for k in ("file", "line", "column")):
+                problems.append(f"{where}: a copy entry without file, line and column")
+    if "line" in pos or "column" in pos:
+        if not (isinstance(pos.get("line"), int) and pos["line"] >= 1 and isinstance(pos.get("column"), int) and pos["column"] >= 1):
+            problems.append(f"{where}: line or column is not from 1")
+        for k in ("end_line", "end_column"):
+            if k in pos and not isinstance(pos[k], int):
+                problems.append(f"{where}: {k} is not a number")
+    return problems
+
+
+def diagnostic_problems(d, project):
+    """One diagnostic of docs/json.md, Diagnostics."""
+    problems = []
+    if not isinstance(d, dict):
+        return ["a diagnostic is not an object"]
+    for k in ("severity", "kind", "id", "text", "position"):
+        if k not in d:
+            problems.append(f"a diagnostic without {k}")
+    sev, kind, i = d.get("severity"), d.get("kind"), d.get("id")
+    where = f"{kind} {i}"
+    if sev not in ("error", "warning", "info"):
+        problems.append(f"{where}: severity {sev!r}")
+    if kind not in JSON_KINDS:
+        problems.append(f"{where}: kind {kind!r}")
+    if kind in ("lint", "remark"):
+        # The short code of the rule, with its name, group and source (docs/json.md, Diagnostics).
+        if not (isinstance(i, str) and CODE_PATTERN.match(i)):
+            problems.append(f"{where}: id is not the code of a rule")
+        for k in ("name", "group", "source"):
+            if not isinstance(d.get(k), str) or not d.get(k):
+                problems.append(f"{where}: a finding of a rule without {k}")
+    elif not (isinstance(i, str) and ID_PATTERN.match(i)):
+        problems.append(f"{where}: id is not of the form tool.group.name")
+    if not isinstance(d.get("text"), str) or not d.get("text"):
+        problems.append(f"{where}: text")
+    pos = d.get("position")
+    if pos is None:
+        if not (sev == "info" and kind in ("assumed", "unused")):
+            problems.append(f"{where}: no position")
+    else:
+        problems += position_problems(pos, where)
+        if isinstance(pos, dict) and isinstance(pos.get("file"), str) and pos["file"].startswith("copy/") and not pos.get("copy"):
+            problems.append(f"{where}: in {pos['file']} without a COPY chain")
+    return problems
+
+
+def json_problems(command, doc, project):
+    """Whether a document of --json can be parsed and has the fields which docs/json.md gives it:
+    check, lint, run or test."""
+    if not isinstance(doc, dict):
+        return ["not a JSON object"]
+    problems = []
+    for k in ("version", "command", "files", "diagnostics", "exit"):
+        if k not in doc:
+            problems.append(f"no {k}")
+    if doc.get("version") != 1:
+        problems.append(f"version {doc.get('version')!r}")
+    if doc.get("command") != command:
+        problems.append(f"command {doc.get('command')!r}")
+    files = doc.get("files")
+    if not isinstance(files, list) or not all(isinstance(x, str) and (project / x).exists() for x in files):
+        problems.append("files is not a list of the sources")
+    if not isinstance(doc.get("exit"), int):
+        problems.append("exit is not a number")
+    diags = doc.get("diagnostics")
+    if not isinstance(diags, list):
+        problems.append("diagnostics is not a list")
+        diags = []
+    for d in diags:
+        problems += diagnostic_problems(d, project)[:4]
+    severities = {s: sum(1 for d in diags if isinstance(d, dict) and d.get("severity") == s) for s in ("error", "warning", "info")}
+    if command in ("check", "lint"):
+        s = doc.get("summary")
+        if not isinstance(s, dict) or any(s.get(k) != severities[v] for k, v in (("errors", "error"), ("warnings", "warning"), ("infos", "info"))):
+            problems.append(f"summary {s!r} is not the counts of the diagnostics {severities}")
+    if command == "run":
+        for k in ("end", "return_code", "failure", "sql", "output", "errors"):
+            if k not in doc:
+                problems.append(f"no {k}")
+        end = doc.get("end")
+        if end not in ("returned", "error", "input", "output", "not-run"):
+            problems.append(f"end {end!r}")
+        rc = doc.get("return_code")
+        if rc is not None and not isinstance(rc, int):
+            problems.append("return_code is not a number or null")
+        if end == "returned" and not isinstance(rc, int):
+            problems.append("returned without return_code")
+        f = doc.get("failure")
+        if end == "error":
+            if not isinstance(f, dict) or not isinstance(f.get("text"), str) or "position" not in f:
+                problems.append("failure is not {text, position}")
+            elif f.get("position") is None:
+                problems.append("failure of an error without a position")
+            else:
+                problems += position_problems(f.get("position"), "failure")
+        elif end in ("input", "output"):
+            if not isinstance(f, dict) or not isinstance(f.get("text"), str) or f.get("position") is not None:
+                problems.append("failure is not {text, position: null}")
+        elif f is not None:
+            problems.append(f"failure is not null with end {end}")
+        if not isinstance(doc.get("output"), str) and "output_hex" not in doc:
+            problems.append("output is neither a text nor hex")
+        sql = doc.get("sql")
+        if sql is not None:
+            if not isinstance(sql, dict) or not all(k in sql for k in ("executed", "codes", "last_error")):
+                problems.append("sql is not {executed, codes, last_error}")
+            else:
+                if not isinstance(sql.get("executed"), int):
+                    problems.append("sql.executed")
+                codes = sql.get("codes")
+                if not isinstance(codes, list) or not all(isinstance(c, dict) and "sqlcode" in c and "sqlstate" in c and isinstance(c.get("count"), int) for c in codes):
+                    problems.append("sql.codes")
+                elif isinstance(sql.get("executed"), int) and sum(c["count"] for c in codes) != sql["executed"]:
+                    problems.append("sql.codes do not add up to sql.executed")
+                le = sql.get("last_error")
+                if le is not None:
+                    if not isinstance(le, dict) or not all(k in le for k in ("sqlcode", "sqlstate", "message", "statement", "position")):
+                        problems.append("sql.last_error")
+                    else:
+                        problems += position_problems(le.get("position"), "sql.last_error")
+                        if isinstance(le.get("sqlcode"), int) and le["sqlcode"] >= 0:
+                            problems.append("sql.last_error is not an error")
+    if command == "test":
+        cases = doc.get("cases")
+        if not isinstance(cases, list):
+            problems.append("cases is not a list")
+            cases = []
+        outcomes = {"passed": 0, "failed": 0, "errored": 0}
+        for c in cases:
+            if not isinstance(c, dict):
+                problems.append("a case is not an object")
+                continue
+            for k in ("name", "outcome", "return_code", "messages", "error", "millis", "output", "errors"):
+                if k not in c:
+                    problems.append(f"a case without {k}")
+            name, outcome = c.get("name"), c.get("outcome")
+            if not isinstance(name, str) or not name:
+                problems.append("case name")
+            if outcome not in outcomes:
+                problems.append(f"{name}: outcome {outcome!r}")
+            else:
+                outcomes[outcome] += 1
+            if not isinstance(c.get("messages"), list) or not all(isinstance(m, str) for m in c.get("messages", [])):
+                problems.append(f"{name}: messages")
+            if not isinstance(c.get("millis"), int):
+                problems.append(f"{name}: millis")
+            if outcome == "errored":
+                err = c.get("error")
+                if not isinstance(err, dict) or not isinstance(err.get("text"), str) or "position" not in err:
+                    problems.append(f"{name}: error is not {text, position}")
+                else:
+                    problems += position_problems(err.get("position"), f"{name} error", allow_null=True)
+            elif c.get("error") is not None:
+                problems.append(f"{name}: error is not null")
+            if not isinstance(c.get("output", ""), str) and "output_hex" not in c:
+                problems.append(f"{name}: output")
+        s = doc.get("summary")
+        if not isinstance(s, dict) or s.get("run") != len(cases) or any(s.get(k) != outcomes[k] for k in outcomes):
+            problems.append(f"summary {s!r} is not the outcomes {outcomes}")
+    return problems
+
+
 def step_check(rn, project, phase):
     files = sources(project)
     r = rn.run(["check", "--json", "--project", ".", *files])
     doc = rn.json_of(r)
-    out = {"exit": r["exit"], "secs": r["secs"], "json": doc is not None}
+    out = {"exit": r["exit"], "secs": r["secs"], "json": doc is not None, "bytes": len(r["stdout"].encode("utf-8"))}
     if doc is not None:
         out["summary"] = doc.get("summary")
         out["exit_field"] = doc.get("exit")
         out["diagnostics"] = analyze_diagnostics(doc, project)
+        out["problems"] = json_problems("check", doc, project)
+    else:
+        out["problems"] = ["the output is not JSON"]
     if r["stderr"].strip():
         out["stderr"] = r["stderr"].strip()[:300]
     return out
@@ -426,12 +612,15 @@ def step_lint(rn, project, phase):
     files = sources(project)
     r = rn.run(["lint", "--json", "--project", ".", *files])
     doc = rn.json_of(r)
-    out = {"exit": r["exit"], "secs": r["secs"], "json": doc is not None}
+    out = {"exit": r["exit"], "secs": r["secs"], "json": doc is not None, "bytes": len(r["stdout"].encode("utf-8"))}
     if doc is not None:
         out["command"] = doc.get("command")
         out["summary"] = doc.get("summary")
         out["exit_field"] = doc.get("exit")
         out["diagnostics"] = analyze_diagnostics(doc, project)
+        out["problems"] = json_problems("lint", doc, project)
+    else:
+        out["problems"] = ["the output is not JSON"]
     if r["stderr"].strip():
         out["stderr"] = r["stderr"].strip()[:300]
     return out
@@ -470,10 +659,13 @@ def step_run(rn, project, phase, coverage=False):
         env = {"COBALTITE_COVERAGE": f"destfile={cov_path},append=false,sessionid=drill-{phase}"}
     r = rn.run(["run", "--json", "--project", ".", "--input", "input/ORD001.toml", *files], env=env)
     doc = rn.json_of(r)
-    out = {"exit": r["exit"], "secs": r["secs"], "json": doc is not None}
+    out = {"exit": r["exit"], "secs": r["secs"], "json": doc is not None, "bytes": len(r["stdout"].encode("utf-8"))}
     if doc is not None:
         out.update(check_run_doc(doc, project))
         out["diagnostics"] = analyze_diagnostics(doc, project)
+        out["problems"] = json_problems("run", doc, project)
+    else:
+        out["problems"] = ["the output is not JSON"]
     if r["stderr"].strip():
         out["stderr"] = r["stderr"].strip()[:200]
     if coverage:
@@ -507,9 +699,12 @@ def step_tests(rn, project, phase):
         deps = [d for d in deps if (project / d).exists()]
         r = rn.run(["test", "--json", "--project", ".", "-report:noprintfile", src, *deps])
         doc = rn.json_of(r)
-        e = {"suite": suite, "exit": r["exit"], "secs": r["secs"], "json": doc is not None}
+        e = {"suite": suite, "exit": r["exit"], "secs": r["secs"], "json": doc is not None, "bytes": len(r["stdout"].encode("utf-8"))}
         if doc is not None:
             e.update(check_test_doc(doc, project))
+            e["problems"] = json_problems("test", doc, project)
+        else:
+            e["problems"] = ["the output is not JSON"]
         if r["stderr"].strip():
             e["stderr"] = r["stderr"].strip()[:200]
         out.append(e)
@@ -908,6 +1103,85 @@ def literal_dynamic_sql(full_dir):
     return {"statements": found, "issues": issues}
 
 
+PROGRAM_DRILLS = [("ORD001", "src/batch/ORD001.cbl"), ("TESTMATH", "src/tests/TESTMATH.cbl")]
+
+
+def step_program_drill(rn, project, phase, full_dir):
+    """analyze --program <name>: the full graph of one program's unit (docs/graph-export.md, Drill
+    down to one program) against the full graph. The lines of the unit are the full graph's own, with
+    the shared vertices it uses and the links made within it (CALLS to a program of the same unit or
+    to a Routine of the run-time system, with the Routine), and no vertex or edge of another unit.
+    The APOC id of an edge (e1, e2, ...) is numbered as it is written, so it is not compared."""
+    if not (full_dir / "manifest.json").exists():
+        return {"skipped": "analyze did not write the base layer"}
+    full_lines, _ = read_graph(full_dir)
+    full = [graph_norm(l) for l in full_lines]
+    shared_full = {v["id"]: v for v in full if v["type"] == "node" and v["properties"].get("unit") == "shared"}
+    routines = {v["id"] for v in full if v["type"] == "node" and v["labels"][0] == "Routine"}
+    out = []
+    for name, unit in PROGRAM_DRILLS:
+        d = rn.out / f"program-{phase}-{name}"
+        r = rn.run(["analyze", "--project", ".", "--program", name, "-o", str(d)])
+        e = {"program": name, "unit": unit, "exit": r["exit"], "secs": r["secs"], "issues": []}
+        out.append(e)
+        if r["exit"] != 0:
+            e["stderr"] = r["stderr"].strip()[:200]
+            continue
+        lines, m = read_graph(d)
+        got = [graph_norm(l) for l in lines]
+        issues = e["issues"]
+        e["manifest"] = {"program": m.get("program"), "level": m.get("level"), "layer": m.get("layer"), "analyzed": m.get("analyzed"), "units": sorted(m.get("units", {}).keys())}
+        if m.get("program") != name:
+            issues.append(f"manifest program {m.get('program')!r}")
+        if m.get("level") != "full":
+            issues.append(f"manifest level {m.get('level')!r}")
+        if sorted(m.get("units", {}).keys()) != [unit]:
+            issues.append(f"manifest units {sorted(m.get('units', {}).keys())}")
+        if m.get("analyzed") != [unit]:
+            issues.append(f"manifest analyzed {m.get('analyzed')}")
+        dump = lambda v: json.dumps(v, sort_keys=True)
+        own_d = sorted(dump(v) for v in got if v["properties"].get("unit") == unit)
+        own_f = sorted(dump(v) for v in full if v["properties"].get("unit") == unit)
+        e["unit_lines"] = len(own_d)
+        if own_d != own_f:
+            issues.append(f"the unit's lines are not those of the full graph: {len(set(own_d) - set(own_f))} extra, {len(set(own_f) - set(own_d))} missing")
+        units = sorted({v["properties"].get("unit") for v in got})
+        e["units"] = units
+        other = [u for u in units if u not in (unit, "shared", "links")]
+        if other:
+            issues.append(f"lines of other units: {other}")
+        own_ids = {v["id"] for v in got if v["properties"].get("unit") == unit}
+        shared_d = [v for v in got if v["properties"].get("unit") == "shared"]
+        if any(v["id"] not in shared_full or dump(v) != dump(shared_full[v["id"]]) for v in shared_d):
+            issues.append("a shared vertex is not the full graph's")
+        ref = {v["end"]["id"] for v in full if v["type"] == "relationship" and v["properties"].get("unit") == unit and v["end"]["id"] in shared_full}
+        got_shared = {v["id"] for v in shared_d}
+        if got_shared != ref:
+            issues.append(f"shared vertices are not those the unit uses: {sorted(got_shared - ref)} extra, {sorted(ref - got_shared)} missing")
+        links_d = [v for v in got if v["properties"].get("unit") == "links"]
+        got_edges = sorted(dump(v) for v in links_d if v["type"] == "relationship")
+        want_edges = sorted(dump(v) for v in full if v["type"] == "relationship" and v["properties"].get("unit") == "links" and v["start"]["id"] in own_ids and (v["end"]["id"] in own_ids or v["end"]["id"] in routines))
+        e["links"] = len(got_edges)
+        if got_edges != want_edges:
+            issues.append(f"links are not those within the unit: {len(set(got_edges) - set(want_edges))} extra, {len(set(want_edges) - set(got_edges))} missing")
+        got_routines = sorted(dump(v) for v in links_d if v["type"] == "node")
+        want_routines = sorted(dump(v) for v in full if v["type"] == "node" and v["labels"][0] == "Routine" and any(json.loads(x)["end"]["id"] == v["id"] for x in want_edges))
+        if got_routines != want_routines:
+            issues.append("the Routine vertices are not those of the links")
+        nodes_d = {v["id"] for v in got if v["type"] == "node"}
+        dangling = [v["properties"].get("id") for v in got if v["type"] == "relationship" and (v["start"]["id"] not in nodes_d or v["end"]["id"] not in nodes_d)]
+        if dangling:
+            issues.append(f"{len(dangling)} edges join vertices not in the drill graph")
+        foreign_programs = [v["id"] for v in got if v["type"] == "node" and v["labels"][0] == "Program" and v["id"] not in {x["id"] for x in full if x["type"] == "node" and x["labels"][0] == "Program" and x["properties"].get("unit") == unit}]
+        if foreign_programs:
+            issues.append(f"Program vertices of other units: {foreign_programs}")
+        if any(v["properties"].get("found") is False or v["properties"].get("not_found") for v in got):
+            issues.append("a vertex with found: false or not_found")
+        e["lines"] = len(got)
+        e["shared"] = len(shared_d)
+    return out
+
+
 def step_levels(rn, project, phase, full_dir):
     """--level control and --level summary against the full graph (docs/graph-export.md), and the
     literal SQL of EXECUTE IMMEDIATE. Control is the full graph without the REACHES edges; summary
@@ -1151,6 +1425,10 @@ def main():
     report["probes"].append({"name": "format --project .", "exit": pr["exit"], "stderr": pr["stderr"].strip().splitlines()[0] if pr["stderr"].strip() else ""})
     pr = rn.run(["test", "--json", "--project", ".", "-report:noprintfile", "src/tests/TESTMATH.cbl", *[f for f in files if f != "src/tests/TESTMATH.cbl"]])
     report["probes"].append({"name": "test with another suite among the other sources", "exit": pr["exit"], "stderr": pr["stderr"].strip().splitlines()[0] if pr["stderr"].strip() else ""})
+    pr = rn.run(["analyze", "--project", ".", "--program", "NOSUCH", "-o", str(out / "program-none")])
+    report["probes"].append({"name": "analyze --program of a program not in the project", "exit": pr["exit"], "stderr": pr["stderr"].strip().splitlines()[0] if pr["stderr"].strip() else ""})
+    pr = rn.run(["analyze", "--project", ".", "--program", "ORD001", "--level", "summary", "-o", str(out / "program-summary")])
+    report["probes"].append({"name": "analyze --program with --level summary", "exit": pr["exit"], "stderr": pr["stderr"].strip().splitlines()[0] if pr["stderr"].strip() else ""})
     report["tools"] = {"clang": args.clang, "native_lib": native_lib, "jacoco": [str(p) for p in jacoco] if jacoco else None}
     # The IDs which check --json gave, for the report: from the code's table.
     report["ids"] = {"source": "cobaltite_semantics::ids and cobaltite_lint rules"}
@@ -1181,6 +1459,7 @@ def main():
         entry["steps"]["analyze"] = step_analyze(rn, project, phase, base_dir, base_supported)
         entry["steps"]["layout"] = step_layout(rn, project, phase, entry["steps"]["analyze"]["full"])
         entry["steps"]["levels"] = step_levels(rn, project, phase, out / f"analyze-{phase}")
+        entry["steps"]["program"] = step_program_drill(rn, project, phase, out / f"analyze-{phase}")
         if arc is not None:
             if i == 0:
                 entry["steps"]["arcadedb"] = arcadedb_base(arc, out / f"analyze-{phase}", report)
@@ -1191,7 +1470,7 @@ def main():
         prev_phase = phase
         entry["secs"] = round(now() - start, 3)
         report["phases"].append(entry)
-        print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, compiled {entry['steps']['compiled'].get('compile_exit', 'skipped')}/{entry['steps']['compiled'].get('run_exit', '-')}, java {[x['exit'] for x in entry['steps']['java_coverage']] if isinstance(entry['steps']['java_coverage'], list) else 'skipped'}, analyze {entry['steps']['analyze']['full']['exit']}, layout {entry['steps']['layout'].get('mismatch', 'skipped')}, jacoco {entry['steps']['java_batch'].get('map', {}).get('exit', entry['steps']['java_batch'].get('translate_exit', 'skipped'))}, levels {entry['steps']['levels'].get('control', {}).get('same_as_full_without_reaches', 'skipped')}/{entry['steps']['levels'].get('summary', {}).get('same_as_full_filtered', '-')}/{len(entry['steps']['levels'].get('dynamic_sql', {}).get('issues', []))}", flush=True)
+        print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, compiled {entry['steps']['compiled'].get('compile_exit', 'skipped')}/{entry['steps']['compiled'].get('run_exit', '-')}, java {[x['exit'] for x in entry['steps']['java_coverage']] if isinstance(entry['steps']['java_coverage'], list) else 'skipped'}, analyze {entry['steps']['analyze']['full']['exit']}, layout {entry['steps']['layout'].get('mismatch', 'skipped')}, jacoco {entry['steps']['java_batch'].get('map', {}).get('exit', entry['steps']['java_batch'].get('translate_exit', 'skipped'))}, levels {entry['steps']['levels'].get('control', {}).get('same_as_full_without_reaches', 'skipped')}/{entry['steps']['levels'].get('summary', {}).get('same_as_full_filtered', '-')}/{len(entry['steps']['levels'].get('dynamic_sql', {}).get('issues', []))}, program {[len(x['issues']) for x in entry['steps']['program']] if isinstance(entry['steps']['program'], list) else 'skipped'}, json {sum(len(s.get('problems', [])) for s in (entry['steps']['check'], entry['steps']['lint'], entry['steps']['run']) + tuple(entry['steps']['test']))}", flush=True)
 
     if arc is not None:
         try:
@@ -1254,6 +1533,24 @@ def markdown(report):
         dyn = "; ".join(f"{x['id']}: {' '.join(l + ' ' + e for l, e in x['edges'])}" for x in d.get("statements", [])) or "-"
         issues = (c.get("issues", []) + sm.get("issues", []) + d.get("issues", []))[:4]
         lines.append(f"| {p['name']} | {lv['full'].get('format')} | {lv['full'].get('lines')} | {c.get('lines', '-')} | {c.get('same_as_full_without_reaches')} | {sm.get('lines', '-')} | {sm.get('same_as_full_filtered')} | {dyn} | {'; '.join(issues) or 'none'} |")
+    lines += ["", "## JSON documents: bytes and fields", "", "| Phase | check bytes | lint bytes | run bytes | test suites (bytes) | fields checked | problems |", "|---|---|---|---|---|---|---|"]
+    for p in report["phases"]:
+        s = p["steps"]
+        tests = ", ".join(f"{t['suite'][4:]}:{t['bytes']}" for t in s["test"])
+        docs = [s["check"], s["lint"], s["run"]] + list(s["test"])
+        fields = sum(1 for d in docs if d.get("json")) / len(docs)
+        probs = sum(len(d.get("problems", [])) for d in docs)
+        lines.append(f"| {p['name']} | {s['check']['bytes']} | {s['lint']['bytes']} | {s['run']['bytes']} | {tests} | {sum(1 for d in docs if d.get('json'))}/{len(docs)} parsed | {probs} |")
+    lines += ["", "## Graph drill-down: analyze --program", "", "| Phase | program | unit lines | shared | links | lines | manifest | issues |", "|---|---|---|---|---|---|---|---|"]
+    for p in report["phases"]:
+        d = p["steps"].get("program")
+        if not isinstance(d, list):
+            lines.append(f"| {p['name']} | skipped | | | | | | {d.get('skipped', '-') if isinstance(d, dict) else '-'} |")
+            continue
+        for e in d:
+            m = e.get("manifest", {})
+            man = f"{m.get('program')}/{m.get('level')}/{len(m.get('units', []))} unit"
+            lines.append(f"| {p['name']} | {e['program']} | {e.get('unit_lines', '-')} | {e.get('shared', '-')} | {e.get('links', '-')} | {e.get('lines', '-')} | {man} | {'; '.join(e['issues'][:3]) or 'none'} |")
     lines += ["", "## Diagnostics", "", "| Phase | check total (copybook/with chain) | lint total | issues |", "|---|---|---|---|"]
     for p in report["phases"]:
         c = p["steps"]["check"].get("diagnostics", {})
