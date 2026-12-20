@@ -842,3 +842,30 @@ fn dollar_lines_in_blocks_of_pro_cobol() {
     assert!(!pro.iter().any(|w| w.contains("ELSE")), "{pro:?}");
 }
 
+
+/// Pro*COBOL embeds CREATE PACKAGE and CREATE PACKAGE BODY (Pro*COBOL Programmer's Guide 23,
+/// "Creating Stored Subprograms", 6-16, and the CALL Example, 6-18; SQLWARN5, 8-10; PL/SQL Language
+/// Reference 23, "CREATE PACKAGE Statement", 15-35 to 15-39, and "CREATE PACKAGE BODY Statement",
+/// 15-39 to 15-41). The text is PL/SQL, where `:=` is an assignment and not a host variable.
+#[test]
+fn create_package_and_body_of_pro_cobol() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n\
+        EXEC SQL CREATE OR REPLACE PACKAGE P AS\n  FUNCTION TWICE(N NUMBER) RETURN NUMBER;\nEND P;\nEND-EXEC.\n\
+        EXEC SQL CREATE OR REPLACE PACKAGE BODY P AS\n  R NUMBER := 0;\n  FUNCTION TWICE(N NUMBER) RETURN NUMBER IS\n  BEGIN R := N * 2; RETURN R; END;\nEND P;\nEND-EXEC.\n\
+        STOP RUN.\n";
+    let r = free(source);
+    let mut problems: Vec<String> = r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).collect();
+    if !r.valid {
+        problems.push("not valid".into());
+    }
+    if let Some(t) = &r.tree {
+        let mut s = Vec::new();
+        skipped(t, &mut s);
+        problems.extend(s.iter().map(|s| format!("skipped: {s}")));
+    }
+    assert_eq!(problems, Vec::<String>::new(), "{}", r.to_xml(false));
+    assert_eq!(count(&r, "packageSpecification"), 1);
+    assert_eq!(count(&r, "packageBodyDefinition"), 1);
+    assert_eq!(nodes(&r, "plsqlAssignment"), ["R := N * 2;"]);
+    assert_eq!(nodes(&r, "hostParameterSpecification"), Vec::<String>::new());
+}

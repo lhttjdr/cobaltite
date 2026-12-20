@@ -40,3 +40,8 @@ rows = [[0]]
 statement = "INSERT INTO CBL_LB3 (C) VALUES (EMPTY_CLOB()) RETURNING C INTO :C4"
 rows = [[""]]
 row-count = 1
+
+# The NCLOB which the INSERT of the empty NCLOB of ALLOCATE put into CBL_LB4.
+[[sql]]
+statement = "SELECT N INTO :NL FROM CBL_LB4 FOR UPDATE"
+rows = [[""]]

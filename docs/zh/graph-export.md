@@ -1,6 +1,6 @@
-# 图导出：控制流与数据流的 JSON lines（草案）
+# 图导出：控制流与数据流的 JSON lines（格式 1）
 
-状态：格式草案，2026-12-20。这里写的都还没有实现；每一部分在有测试固定其输出之后才成为约定（见[测试](#测试)）。
+状态：格式 1，2026-12-20 已实现。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -393,6 +393,119 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
 
 - ArcadeDB 手册 26.11.1（docs.arcadedb.com 的 PDF，2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18；
 - 容器里的 ArcadeDB 26.12.1，即 `tools/arcadedb.sh` 启动的镜像 `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` 的 `arcadedb_imports_the_base` 和 `arcadedb_applies_an_upper_layer` 验证（`bash tools/arcadedb-test.sh`）。上面的键顺序和文件名就是这样发现的。第一个测试导入底层、执行 `schema.sql`，检查每种类型的 ID、边按 ID 连到顶点、位置，以及作为列表的 COPY 语句链。第二个测试导入底层、修改/改名/删除文件、生成上层、执行其 `apply.sql`（HTTP API 一次一条，测试逐行发送）并查询：删除的单元和 File 已不存在，新的 PASSES 边和改过的语句都在。`schema.sql` 和 `apply.sql` 的 SQL 在 ArcadeDB 中有效；服务器 HTTP API 一次只执行一条语句，控制台的脚本执行器接受 `BEGIN; ... COMMIT;`。
+
+## 索引工具：完整示例
+
+下面是在一个小项目上走完整流程，并在 ArcadeDB 26.12.1（`tools/arcadedb.sh` 的容器）上实际运行的结果：底层、导入、修改、上层、`apply.sql` 和查询。
+
+项目 `demo` 有 `cobaltite.toml`（`format = "free"`，源文件在 `src`）、`src/payroll.cbl`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. PAYROLL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 WS-AMOUNT PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE 100 TO WS-AMOUNT
+    CALL "TAX" USING WS-AMOUNT
+    DISPLAY WS-AMOUNT
+    STOP RUN.
+```
+
+和 `src/tax.cbl`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TAX.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L-AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING L-AMOUNT.
+    COMPUTE L-AMOUNT = L-AMOUNT * 8 / 10
+    GOBACK.
+```
+
+写底层：
+
+```sh
+cobaltite analyze --project demo -o out/base
+find out/base -type f | sort
+```
+
+```
+out/base/graph.ndjson
+out/base/links.jsonl
+out/base/manifest.json
+out/base/schema.sql
+out/base/shared.jsonl
+out/base/units/src/payroll.cbl.jsonl
+out/base/units/src/tax.cbl.jsonl
+```
+
+把图导入新数据库，`schema.sql` 逐行执行（ArcadeDB 的 HTTP API 一次只执行一条语句；控制台的脚本执行器接受 `BEGIN; ... COMMIT;`）。`/import` 是挂载到容器里的目录，这里是 `/tmp/cobaltite-arcadedb/demo.ndjson`。
+
+```sh
+cp out/base/graph.ndjson /import/demo.ndjson
+arcadedb-sql() {   # 数据库, SQL；-u root:cobaltite-test，密码由 tools/arcadedb.sh 设置
+  curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
+    --data-binary "$(python3 -c 'import json,sys; print(json.dumps({"language":"sql","command":sys.argv[1]}))' "$2")" \
+    "http://localhost:2480/api/v1/command/$1"; echo
+}
+curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
+  --data-binary '{"command":"create database demo"}' http://localhost:2480/api/v1/server
+arcadedb-sql demo 'IMPORT DATABASE file:///import/demo.ndjson'
+while IFS= read -r line; do
+  case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
+  arcadedb-sql demo "${line%;}" >/dev/null
+done < out/base/schema.sql
+arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL//#2'"
+arcadedb-sql demo 'SELECT id FROM PASSES ORDER BY id'
+```
+
+服务器的回答（关键部分）：
+
+```
+{"result":"ok"}
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"id":"statement:PAYROLL//#2","text":"CALL \"TAX\" USING WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"id":"data:PAYROLL/WS-AMOUNT PASSES data:TAX/L-AMOUNT"},{"id":"data:TAX/L-AMOUNT PASSES data:PAYROLL/WS-AMOUNT"}],"limit":20000,"returned":2,"truncated":false}
+```
+
+然后 `payroll.cbl` 改了（`MOVE 100` 改成 `MOVE 200`），写上层并应用：
+
+```sh
+sed -i 's/MOVE 100 TO/MOVE 200 TO/' demo/src/payroll.cbl
+cobaltite analyze --project demo --base out/base/manifest.json -o out/upper --jobs 4
+cat out/upper/changes.json
+cat out/upper/delete.jsonl
+cat out/upper/apply.sql   # 给 ArcadeDB 的脚本；这里经 HTTP API 逐条执行
+while IFS= read -r line; do
+  case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
+  arcadedb-sql demo "${line%;}" >/dev/null
+done < out/upper/apply.sql
+arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL//#1'"
+```
+
+上层只列出一个变了的单元，也只删除它（连到 `TAX` 的 PASSES 和 CALLS 边随它一起重新写入）：
+
+```json
+{
+  "added": [],
+  "changed": [{"programs": ["program:PAYROLL"], "unit": "src/payroll.cbl"}],
+  "removed": []
+}
+```
+
+```
+{"type":"delete","unit":"src/payroll.cbl"}
+```
+
+执行 `apply.sql`（29 条语句）后，查询显示新的文本：
+
+```
+{"user":"root","result":[{"id":"statement:PAYROLL//#1","text":"MOVE 200 TO WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
+```
 
 ## 测试
 

@@ -1,5 +1,18 @@
 # To do
 
+## Formatter validation (2026-12-20)
+
+Found by formatting non-NIST code; results in [formatter.md](formatter.md), "Validation on MF and
+Pro*COBOL code".
+
+- Parser gaps in Pro*COBOL SQL: these samples of `apps/cobaltite-cli/tests/oracle` are refused as not
+  understood: `at.cbl` (`SET NLS_DATE_FORMAT = 'YYYY'`), `commit.cbl` (`FORCE '1.2.3'`),
+  `datetime.cbl` (`VALUES (DATE ..., TIMESTAMP ...)`), `loop.cbl` (`CBL_SEQ`), `rowid.cbl`
+  (`ORGANIZATION INDEX`), `subquery.cbl` (`WITH READ ONLY`, `DIMENSION BY ... MEASURES ... RULES`),
+  `vardate.cbl` (`B` at 57:56 and 60:60).
+- A copybook whose paragraph name is a placeholder (`:TAG:-SQL-ERROR-00.`, as the `ERRnn.cpy` which
+  `write-corpus` writes) does not parse alone; `format` refuses it as not parsed.
+
 ## AI loop rehearsal (2026-12-20)
 
 Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). Fixed
@@ -177,15 +190,16 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
-    `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
-    `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
+    with a descriptor or an SQLDA, `FOR`, `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and
+    the raws (refused now). `CREATE PACKAGE BODY` is taken by the grammar now (input.md;
+    tests/oracle/packagebody).
     Locators of LOBs which `SELECT INTO`, `FETCH` and `RETURNING ... INTO` get, the statements of LOBs on
     them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and
-    `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob), and a BFILE which `LOB FILE SET`
-    sets (tests/oracle/lobfile; no DIRECTORY object, so no file is read). Open for them: host tables of
-    locators (tests/oracle-refused/lob-table), `LOAD FROM FILE` and `FILE CLOSE ALL` with a test (a
-    directory object and a file on the box), and tests of the errors of the database (a program without
-    answers in tests/oracle).
+    `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob), a BFILE which `LOB FILE SET`
+    sets (tests/oracle/lobfile; no DIRECTORY object, so no file is read), and the errors of the database
+    and the gaps of writing after the end (tests/oracle/loberr, which has no toml). Open for them: host
+    tables of locators (tests/oracle-refused/lob-table), and `LOAD FROM FILE` and `FILE CLOSE ALL` with a
+    test (a directory object and a file on the box).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
@@ -412,9 +426,10 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 Asked for on 2026-12-17. Done: `cobaltite run --coverage[=<file>]` and `COBALTITE_COVERAGE` count statements,
 procedures, branches, conditions and MC/DC (C0, C1, C2) in the interpreter; `cobaltite compile --coverage` counts
 C0 and C1 in compiled programs, written by the runtime when `COBALTITE_COVERAGE` is set; translated Java is
-counted by JaCoCo, with an SMAP which maps its classes back to COBOL (`cobaltite java --classes`); `cobaltite coverage merge`
+counted by JaCoCo, with an SMAP which maps its classes back to COBOL (`cobaltite java --classes`); a program which
+runs long gives its counts over TCP (`output=tcpserver`, `cobaltite coverage dump --reset`); `cobaltite coverage merge`
 and `coverage report` (text, LCOV, JaCoCo XML, Cobertura, HTML) add files up and report them
-([coverage.md](coverage.md)). Left: compiled programs for conditions (C2, MC/DC), and the dump of a program which runs long.
+([coverage.md](coverage.md)). Left: compiled programs for conditions (C2, MC/DC).
 
 The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
 in crates/cobaltite-interp/tests/coverage.rs):
@@ -539,6 +554,9 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
 
 - Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.1 GB with 128 threads).
   Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
+- The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
+  programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
+  ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java

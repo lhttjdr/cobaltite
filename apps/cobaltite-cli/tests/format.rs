@@ -833,6 +833,43 @@ fn exec_block_in_free_format() {
     assert_eq!(format_text(&parser, None, &got).as_deref(), Ok(got.as_str()));
 }
 
+/// A group of tokens which cannot be broken, as a subscript in parentheses, moves to the next
+/// line as a whole, and the sentence keeps its indentation instead of falling back.
+#[test]
+fn a_group_with_parentheses_moves_as_a_whole() {
+    let compute = "COMPUTE T3-AMOUNT ROUNDED = T3-AMOUNT + T3-LINE-AMNT (WS-INDEX)";
+    assert!(compute.len() <= 65, "the input line must fit in fixed format: {}", compute.len());
+    let input = program(&[
+        (12, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2"),
+        (8, compute),
+        (12, "END-COMPUTE"),
+        (12, "END-PERFORM."),
+    ]);
+    let expected = [
+        program(&[]),
+        at(900, 12, "PERFORM VARYING I FROM 1 BY 1 UNTIL I > 2", "FMT"),
+        at(1000, 15, "COMPUTE T3-AMOUNT ROUNDED = T3-AMOUNT + T3-LINE-AMNT", "FMT"),
+        plain(18, "(WS-INDEX)"),
+        at(1100, 15, "END-COMPUTE", "FMT"),
+        at(1200, 12, "END-PERFORM.", "FMT"),
+    ]
+    .concat();
+    let got = format_text(&fixed(), None, &input).unwrap();
+    assert_eq!(got, expected);
+    assert_eq!(format_text(&fixed(), None, &got).as_deref(), Ok(got.as_str()));
+}
+
+/// The colons of the placeholders of a copybook (`:TAG:`) stay where they were: a space before
+/// one which had a space, and none inside.
+#[test]
+fn placeholders_keep_their_colons() {
+    let parser = fixed();
+    let input = "       01  :TAG:-REC.\r\n           05  :TAG:-LINES OCCURS 2 TIMES INDEXED BY :TAG:-IX.\r\n";
+    let expected = "       01 :TAG:-REC.\r\n           05 :TAG:-LINES OCCURS 2 TIMES INDEXED BY :TAG:-IX.\r\n";
+    let got = format_text(&parser, Some(Path::new("REC.cpy")), input).unwrap();
+    assert_eq!(got, expected);
+}
+
 /// VARIABLE format has no right margin: a line is not broken, however long.
 #[test]
 fn variable_format_has_no_right_margin() {

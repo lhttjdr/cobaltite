@@ -38,8 +38,9 @@ A line whose text would go past column 72 is broken between tokens, never inside
 literal which does not fit stays on its line, as it was. A line broken at column 72 continues in
 area B with a blank sequence area.
 
-Tokens are separated by one space, with none before `.`, `,`, `;`, `)`, `:` or after `(` or `:`;
-tokens which were adjacent stay adjacent (`X"41"`, `A(1:2)`, `PIC $(3)9`).
+Tokens are separated by one space, with none before `.`, `,`, `;`, `)` or after `(`;
+tokens which were adjacent stay adjacent (`X"41"`, `A(1:2)`, `PIC $(3)9`, `:TAG:`), and a space before
+a colon stays (`INTO :W`).
 
 Statements are laid out by the syntax tree: each statement on its own line, nested statements one
 `--indent` further, and `ELSE`, `WHEN` and the scope terminators (`END-IF`, `END-EVALUATE`, ...)
@@ -133,3 +134,64 @@ Few at first, more later:
 
 The tests of each step format the samples of the test suites (NIST, GnuCOBOL) and of the
 Micro Focus manuals, and check both guarantees on each.
+
+## Validation on MF and Pro*COBOL code
+
+On 2026-12-20 the formatter was run on non-NIST code written for Micro Focus and Pro*COBOL. **No
+defect remains**: after two fixes (below), every file that parsed was formatted with the same
+syntax tree and formatted again to the same bytes, in every variant (the default, `--renumber`,
+`--case upper`, `--case lower`). Every refusal was because the parser could not parse the file or
+did not understand it; those files were left unchanged.
+
+| Corpus | Files | Formatted, each variant | Refused, each variant | Idempotent, each variant |
+|---|---:|---:|---:|---:|
+| Generated Pro*COBOL programs (`parse_speed write-corpus`, 200 programs of about 120 lines, MF, shared copybooks, EXEC SQL) | 200 | 200 | 0 | 200/200 |
+| Generated copybooks (`RECnn.cpy`, `ERRnn.cpy`) | 24 | 20 | 4 | 20/20 |
+| Pro*COBOL samples of `apps/cobaltite-cli/tests/oracle`, with their options | 31 | 24 | 7 | 24/24 |
+| MF samples of `crates/cobaltite-parser/tests` (11 free format, 6 fixed: 12 `.cbl`, 5 `.CPY`) | 17 | 17 | 0 | 17/17 |
+| Complete programs in Rust string literals of `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` (123 free, 7 fixed, unique) | 130 | 122 | 8 | 122/122 |
+
+Each variant was run on a fresh copy and then again on the result: the second run changed 0 files
+and the bytes stayed the same (1608 file × variant runs). The generated programs have no sequence
+numbers and their reserved words are already upper case, so `--renumber` and `--case upper` give
+the same bytes as the default; `--case lower` changes only reserved words (identifiers, literals,
+EXEC SQL/CICS text and COPY REPLACING pseudo-text keep theirs). No sentence of the generated
+programs fell back to line-by-line layout; the 4 `COPY ... REPLACING` statements of each program
+stay as they are, as designed.
+
+Refusals by reason, summed over the four variants:
+
+| Reason | Count | Files |
+|---|---:|---|
+| The parser did not understand the text | 28 (7 × 4) | `at`, `commit`, `datetime`, `loop`, `rowid`, `subquery`, `vardate` of the oracle samples |
+| Could not be parsed | 48 (12 × 4) | `ERRnn.cpy` (4, a paragraph name is a placeholder) and 8 inline fragments which are not complete programs (built by concatenation in the tests) |
+| The result would not be the same program (formatter defect) | 0 | — |
+| Encoding could not be written back | 0 | — |
+| Renumbering passed 999999 | 0 | — |
+
+The oracle sample `nls.cbl`, a Shift_JIS file, was formatted with `--encoding Shift_JIS`
+(`--dialect ibm --sql oracle --encoding Shift_JIS`): exit 0, its bytes stay Shift_JIS, and a
+second run changes nothing. EXEC SQL blocks of the generated programs keep their text (spacing,
+case, host variables) and move as a whole with their statement; multi-line blocks inside `IF` or
+inline `PERFORM` follow the rules above.
+
+Two defects were found and fixed:
+
+- A long expression with a group of tokens which cannot be broken (a subscript as `(WS-INDEX)`)
+  broke at the wrong place or made the whole sentence fall back to line-by-line layout, losing the
+  indentation of nested statements (`PERFORM` with `COMPUTE ... ON SIZE ERROR ...`). Groups of
+  adjacent tokens which must stay together now move to the next line as a whole.
+- A colon lost the space before it, so `INDEXED BY :TAG:-IX` became `INDEXED BY:TAG:-IX`, and all
+  20 `RECnn.cpy` copybooks with `:TAG:` placeholders were refused as changed. A colon now keeps
+  the spaces it had around it, and none when adjacent as in `A(1:2)`.
+
+## Known limitations
+
+- A file is formatted only if the parser understands all of it. Some Pro*COBOL SQL forms are not
+  yet in the grammar, and a copybook whose paragraph name is a placeholder
+  (`:TAG:-SQL-ERROR-00.`) is not parsed alone; such files are refused and left unchanged
+  (`docs/todo.md`).
+- A sentence with a continued literal, a comment line, or another line kept as it was is laid out
+  line by line; nested statement indentation is then not computed from the syntax tree.
+- EXEC blocks are never broken at `--width`, and in fixed format a block which cannot move
+  without passing column 72 (or before column 8) stays at its columns.

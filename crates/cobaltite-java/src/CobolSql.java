@@ -4385,6 +4385,11 @@ final class CobolSql {
             for (Host h : s.into) {
                 intoNumbers.add(isNumber(h));
             }
+            // `Returning`: a locator of a LOB would be one here, but Java refuses the handles of LOBs with a database.
+            List<CobolDatabase.Returning> intoReturns = new ArrayList<>();
+            for (Boolean number : intoNumbers) {
+                intoReturns.add(new CobolDatabase.Returning(number ? "Number" : "Text"));
+            }
             int rowsWanted = fetchesTables ? (int) rowCount(s, null) : 1;
             boolean intoAnsi = s.intoAnsi != null;
             CobolDatabase.Database db = session.database;
@@ -4447,7 +4452,7 @@ final class CobolSql {
                                     marks.add(":" + (b.second.size() + k));
                                 }
                                 String t = b.first.stripTrailing() + " INTO " + String.join(", ", marks);
-                                CobolDatabase.Returned r = db.returning(t, chosen(binds, b.second), intoNumbers);
+                                CobolDatabase.Returned r = db.returning(t, chosen(binds, b.second), intoReturns);
                                 CobolDescription.Ending ending = changed(first, r.count(), nothingFound, mode).ending;
                                 if (r.rows().isEmpty() && ending.code != 0) {
                                     return ofDatabase(null, new ArrayList<>(), ending);
@@ -4456,7 +4461,10 @@ final class CobolSql {
                                     List<CobolDescription.Cell> row = new ArrayList<>();
                                     List<String> one = r.rows().get(0);
                                     for (int k = 0; k < one.size(); k++) {
-                                        row.add(one.get(k) == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(valueOf(one.get(k), intoNumbers.get(k))));
+                                        CobolDatabase.Returning kind = intoReturns.get(k);
+                                        row.add(one.get(k) == null ? CobolDescription.Cell.NULL
+                                                : CobolDescription.Cell.value(kind.isNumber() ? valueOf(one.get(k), true)
+                                                        : kind.isText() ? valueOf(one.get(k), false) : CobolDescription.Value.text("")));
                                     }
                                     List<List<CobolDescription.Cell>> rows = new ArrayList<>();
                                     rows.add(row);
