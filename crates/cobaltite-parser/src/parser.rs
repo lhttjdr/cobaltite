@@ -3,7 +3,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea, SourceCharacters};
@@ -286,11 +286,18 @@ pub struct CobolParser {
     executing: bool,
 }
 
+/// The embedded grammars, built once for the process: building them takes a good part of a
+/// second of CPU, and tests which parse one program at a time used to build them for each.
+fn default_grammars() -> Arc<Grammars> {
+    static GRAMMARS: OnceLock<Arc<Grammars>> = OnceLock::new();
+    GRAMMARS.get_or_init(|| Arc::new(cobaltite_grammars::build_grammars().0)).clone()
+}
+
 impl CobolParser {
     /// A parser for a [`StandardCobolProject`] set up from `config`, using
     /// the embedded grammars.
     pub fn new(config: ParserConfig) -> Result<CobolParser, ConfigError> {
-        CobolParser::with_grammars(config, Arc::new(cobaltite_grammars::build_grammars().0))
+        CobolParser::with_grammars(config, default_grammars())
     }
 
     /// As [`CobolParser::new`], with grammars from

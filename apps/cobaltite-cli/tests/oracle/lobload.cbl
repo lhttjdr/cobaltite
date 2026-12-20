@@ -38,6 +38,7 @@
        01 OFF2 PIC S9(9) COMP.
        01 SHOWN-N PIC -(8)9.
        01 BUF PIC X(10).
+       01 HEX PIC X(12).
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL DROP TABLE CBL_LL END-EXEC.
@@ -72,6 +73,26 @@
            EXEC SQL LOB READ :AMT FROM :BL INTO :BUF END-EXEC.
            MOVE AMT TO SHOWN-N.
            DISPLAY "BL " BUF "|" SHOWN-N.
+      * LOAD FROM FILE into the CLOB: the five bytes of the file, which
+      * the database reads as AL16UTF16 (measured, input.md).
+           EXEC SQL LOB OPEN :BF READ ONLY END-EXEC.
+           MOVE 5 TO AMT. MOVE 1 TO OFF. MOVE 1 TO OFF2.
+           EXEC SQL LOB LOAD :AMT FROM FILE :BF AT :OFF
+             INTO :CL AT :OFF2
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           EXEC SQL LOB FILE CLOSE ALL END-EXEC.
+      * The two characters U+4845 U+4C4C: READ gives 2, and they are
+      * the six bytes E4 A1 85 E4 B1 8C.
+           MOVE 10 TO AMT. MOVE SPACES TO BUF.
+           EXEC SQL LOB READ :AMT FROM :CL INTO :BUF END-EXEC.
+           MOVE AMT TO SHOWN-N.
+           DISPLAY "CL LEN" SHOWN-N.
+           MOVE SPACES TO HEX.
+           EXEC SQL SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(
+             DBMS_LOB.SUBSTR(C, 100, 1))) INTO :HEX FROM CBL_LL
+             WHERE K = 1 END-EXEC.
+           DISPLAY "CL " HEX.
            EXEC SQL DROP TABLE CBL_LL END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            PERFORM SHOW-CODE.

@@ -343,6 +343,7 @@ fn kind_name(kind: BindKind) -> &'static str {
         BindKind::Number => "Number",
         BindKind::Date => "Date",
         BindKind::Boolean => "Boolean",
+        BindKind::Raw => "Raw",
         BindKind::Locator(kind) => lob_kind_name(match kind {
             LobType::Blob => LobKind::Blob,
             LobType::Clob => LobKind::Clob,

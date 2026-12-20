@@ -261,3 +261,15 @@ fn how_statements_use_names() {
         &["B is used, but never given a value"],
     );
 }
+
+/// Pro*COBOL: the name of a descriptor without a colon is a host variable, and the SQL statement
+/// reads and writes the items of its group (Pro*COBOL Programmer's Guide 10.2, 10-12 to 10-14;
+/// Sample Program 12).
+#[test]
+fn descriptors_of_pro_cobol() {
+    let data = "01 BNDDSC.\n  05 MAXLEN PIC 9.\n  05 FOUND PIC 9.";
+    let procedure = "MOVE 5 TO MAXLEN. EXEC SQL DESCRIBE BIND VARIABLES FOR S INTO BNDDSC END-EXEC. DISPLAY FOUND. STOP RUN.";
+    let m = analyzed(data, procedure, Options { pro_cobol: true, ..Options::default() });
+    let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(found, &[] as &[&str]);
+}

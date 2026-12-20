@@ -58,9 +58,9 @@ final class CobolDatabase {
 
     /**
      * `Bind`: the value of a bind variable, null for NULL; `kind` what the database takes it as: "Text" (a VARCHAR2), "Number"
-     * (a NUMBER), "Date" (a DATE, as `YYYY-MM-DD HH:MI:SS` with `-` before a year BC) or "Boolean" (a BOOLEAN, as TRUE or FALSE),
-     * as `BindKind` of cobaltite-plsql-base; or a locator of a LOB, "Blob", "Clob", "Nclob" or "Bfile", with the handle of its
-     * LOB as `value`.
+     * (a NUMBER), "Date" (a DATE, as `YYYY-MM-DD HH:MI:SS` with `-` before a year BC), "Boolean" (a BOOLEAN, as TRUE or FALSE)
+     * or "Raw" (a RAW, as the hexadecimal characters of its bytes), as `BindKind` of cobaltite-plsql-base; or a locator of a LOB,
+     * "Blob", "Clob", "Nclob" or "Bfile", with the handle of its LOB as `value`.
      */
     static final class Bind {
         String value;
@@ -1996,6 +1996,7 @@ final class CobolDatabase {
             case "Number" -> Types.NUMERIC;
             case "Date" -> Types.DATE;
             case "Boolean" -> Types.BOOLEAN;
+            case "Raw" -> Types.VARBINARY;
             case "Blob" -> Types.BLOB;
             case "Clob" -> Types.CLOB;
             case "Nclob" -> Types.NCLOB;
@@ -2046,7 +2047,34 @@ final class CobolDatabase {
         if (b.kind.equals("Number")) {
             return numberText(statement.getBigDecimal(at));
         }
+        if (b.kind.equals("Raw")) {
+            byte[] bytes = statement.getBytes(at);
+            if (bytes == null) {
+                return null;
+            }
+            StringBuilder hex = new StringBuilder();
+            for (byte x : bytes) {
+                hex.append(String.format(Locale.ROOT, "%02X", x & 0xFF));
+            }
+            return hex.toString();
+        }
         return statement.getString(at);
+    }
+
+    /** The bytes which a RAW bind variable gives as hexadecimal characters; null for NULL. */
+    private static byte[] rawBytes(String text) throws Failed {
+        if (text.length() % 2 != 0) {
+            throw Failed.refused(text + " is no RAW for the database");
+        }
+        byte[] out = new byte[text.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            try {
+                out[i] = (byte) Integer.parseInt(text.substring(2 * i, 2 * i + 2), 16);
+            } catch (NumberFormatException e) {
+                throw Failed.refused(text + " is no RAW for the database");
+            }
+        }
+        return out;
     }
 
     private static void bind(PreparedStatement statement, int i, Bind b, Map<Long, LobRef> heldLobs) throws SQLException, Failed {
@@ -2060,6 +2088,7 @@ final class CobolDatabase {
             switch (b.kind) {
                 case "Number" -> statement.setBigDecimal(i, number(b.value));
                 case "Date" -> statement.setTimestamp(i, timestamp(b.value));
+                case "Raw" -> statement.setBytes(i, rawBytes(b.value));
                 case "Boolean" -> {
                     if (b.value.equals("TRUE")) {
                         statement.setBoolean(i, true);

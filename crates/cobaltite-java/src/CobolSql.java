@@ -4342,21 +4342,21 @@ final class CobolSql {
             }
             List<Host> hosts = s.action.is("Open") && program.cursor != null && program.cursor.query.prepared == null && s.uses.isEmpty() ? program.cursor.query.uses : s.uses;
             Integer tableN = tableRows != null ? tableRows : repeatedRows != null ? repeatedRows : blockRows;
-            List<Boolean> numbersGiven = s.usingAnsi != null ? ansiNumbers(s.oracle, s.usingAnsi) : s.usingOracle != null ? oracleNumbers(s.usingOracle) : null;
-            if (numbersGiven != null && block) {
+            List<String> kindsGiven = s.usingAnsi != null ? ansiKinds(s.oracle, s.usingAnsi) : s.usingOracle != null ? oracleKinds(s.usingOracle) : null;
+            if (kindsGiven != null && block) {
                 throw refuseWithDatabase("a block of PL/SQL with a descriptor or an SQLDA", text);
             }
             List<List<CobolDatabase.Bind>> columns = new ArrayList<>();
-            if (numbersGiven != null) {
+            if (kindsGiven != null) {
                 // With FOR n, n values of each item, one after the other: the n elements of a column, as those of a host table.
                 int n = descriptorN == null ? 1 : descriptorN;
-                if (numbersGiven.size() * n != values.size()) {
+                if (kindsGiven.size() * n != values.size()) {
                     throw refuseWithDatabase("a descriptor whose items are not one for one with their values", text);
                 }
-                for (int i = 0; i < numbersGiven.size(); i++) {
+                for (int i = 0; i < kindsGiven.size(); i++) {
                     List<CobolDatabase.Bind> column = new ArrayList<>();
                     for (int j = 0; j < n; j++) {
-                        column.add(new CobolDatabase.Bind(values.get(i * n + j).second, CobolDatabase.Bind.ofNumber(numbersGiven.get(i))));
+                        column.add(new CobolDatabase.Bind(values.get(i * n + j).second, kindsGiven.get(i)));
                     }
                     columns.add(column);
                 }
@@ -5119,14 +5119,14 @@ final class CobolSql {
             return CobolDescription.Value.number(d);
         }
 
-        /** `Executing::ansi_numbers`: for each item of a descriptor of USING, whether its value is sent as a NUMBER. */
-        List<Boolean> ansiNumbers(OracleOptions o, AnsiDescriptor d) {
+        /** `Executing::ansi_kinds`: for each item of a descriptor of USING, what its value is sent as (`sentKind`). */
+        List<String> ansiKinds(OracleOptions o, AnsiDescriptor d) {
             AnsiKey key = ansiKey(d);
             AnsiArea area = session.descriptors.get(key);
             if (area == null) {
                 throw wrong("the descriptor " + key.name() + " is not allocated");
             }
-            List<Boolean> out = new ArrayList<>();
+            List<String> out = new ArrayList<>();
             for (int i = 0; i < area.items.size(); i++) {
                 AnsiEntry entry = area.items.get(i);
                 String what = "the DATA of VALUE " + (i + 1) + " of the descriptor " + key.name();
@@ -5135,27 +5135,29 @@ final class CobolSql {
                 }
                 Host host = ansiTyped(o, entry.kind, entry.data.host());
                 long code = ansiExternal(o, what, host.occurrence(1), entry)[0];
-                out.add(sentAsNumber((int) code, what));
+                out.add(sentKind((int) code, what));
             }
             return out;
         }
 
-        /** `Executing::oracle_numbers`: the same for the bind variables of an SQLDA of Method 4, by BNDDVTYP. */
-        List<Boolean> oracleNumbers(OracleSqlda d) {
-            List<Boolean> out = new ArrayList<>();
+        /** `Executing::oracle_kinds`: the same for the bind variables of an SQLDA of Method 4, by BNDDVTYP. */
+        List<String> oracleKinds(OracleSqlda d) {
+            List<String> out = new ArrayList<>();
             long room = sqldaRoom(d);
             for (long j = 1; j <= room; j++) {
                 int code = sqldaValue(d.kind.occurrence(j)).and(BigInteger.valueOf(0x7FFF)).intValue();
-                out.add(sentAsNumber(code, "the bind variable " + j + " of the SQLDA, of BNDDVTYP(" + j + ")"));
+                out.add(sentKind(code, "the bind variable " + j + " of the SQLDA, of BNDDVTYP(" + j + ")"));
             }
             return out;
         }
 
-        /** `sent_as_number`: whether a value of an external datatype is sent as a NUMBER, or as a text (Table 11-2 on 11-12). */
-        private static boolean sentAsNumber(int code, String what) {
+        /** `sent_kind`: what a value of an external datatype is sent as (Table 11-2 on 11-12). */
+        private static String sentKind(int code, String what) {
             return switch (code) {
-                case 2, 3, 4, 6, 7, 91 -> true;
-                case 1, 5, 8, 9, 94, 96, 97 -> false;
+                case 2, 3, 4, 6, 7, 91 -> "Number";
+                case 1, 5, 8, 9, 94, 96, 97, 11 -> "Text";
+                case 12 -> "Date";
+                case 15, 23, 24, 95 -> "Raw";
                 default -> throw wrong("not supported with a database yet: " + what + ", of the external datatype " + code + ", which is sent as its bytes");
             };
         }
@@ -5235,6 +5237,27 @@ final class CobolSql {
                 }
             }
             return truth ? "TRUE" : "FALSE";
+        }
+
+        /**
+         * `Executing::descriptor_value`: the value of a host variable of a descriptor or of the SQLDA of Method 4 whose
+         * TYPE gives it an external datatype, for a bind variable: what `hostValue` gives, except RAW, LONG RAW, VARRAW
+         * and LONG VARRAW, which are their bytes as hexadecimal characters (Pro*COBOL Programmer's Guide 10.2, 4-6 to
+         * 4-8, Table 11-2 on 11-12).
+         */
+        String descriptorValue(Host h) {
+            if (h.external != null && h.external.kind.isRaw()) {
+                if (h.indicator != null && number(h.indicator).signum() < 0) {
+                    return null;
+                }
+                byte[] data = externalData(h, h.external).first;
+                StringBuilder hex = new StringBuilder();
+                for (byte b : data) {
+                    hex.append(String.format(Locale.ROOT, "%02X", b & 0xFF));
+                }
+                return hex.toString();
+            }
+            return hostValue(h);
         }
 
         /** `Executing::host_value`: what is in a host variable, as a text; null for NULL. */
@@ -5933,7 +5956,7 @@ final class CobolSql {
                                 h.name = name;
                                 h.value = new HostValue(p, null, null);
                                 h.external = t.first;
-                                String v = hostValue(h);
+                                String v = descriptorValue(h);
                                 yield v == null ? "" : v;
                             }
                         };
@@ -7000,7 +7023,7 @@ final class CobolSql {
                             Host typed = ansiTyped(o, entry.kind, host);
                             List<String> values = new ArrayList<>();
                             for (long at = 1; at <= count; at++) {
-                                values.add(hostValue(typed.occurrence(at)));
+                                values.add(descriptorValue(typed.occurrence(at)));
                             }
                             entry.data = new AnsiData(m.kept(typed), values);
                         }
@@ -7172,6 +7195,8 @@ final class CobolSql {
                 // NUMBER (2) is PIC X(n) in Table 11-2 on 11-12: its bytes are the internal format of Oracle (4-7).
                 case 2 -> ExternalType.NUMBER;
                 case 9 -> ExternalType.VARCHAR;
+                case 11 -> ExternalType.ROWID;
+                case 12 -> ExternalType.DATE;
                 case 15 -> ExternalType.VARRAW;
                 case 23 -> ExternalType.RAW;
                 case 24 -> ExternalType.LONG_RAW;
@@ -7389,7 +7414,7 @@ final class CobolSql {
                     if (entry.data.values() != null) {
                         value = at - 1 < entry.data.values().size() ? entry.data.values().get((int) (at - 1)) : null;
                     } else {
-                        value = hostValue(host.occurrence(at));
+                        value = descriptorValue(host.occurrence(at));
                     }
                     boolean isNull;
                     if (entry.indicator == null) {
@@ -8212,11 +8237,10 @@ final class CobolSql {
                             units.add(b & 0xFF);
                         }
                     } else {
-                        try {
-                            StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString().codePoints().forEach(units::add);
-                        } catch (CharacterCodingException e) {
-                            throw wrong("not supported: " + shortly(s.text) + ", as what it loads from the BFILE of " + source.name + " into a " + kindName(toKind) + " is not characters of UTF-8");
-                        }
+                        // The bytes as AL16UTF16, pairs of bytes, big-endian, as the database took them
+                        // (measured; see input.md); a byte left over is dropped.
+                        int n = bytes.length - bytes.length % 2;
+                        new String(bytes, 0, n, StandardCharsets.UTF_16BE).codePoints().forEach(units::add);
                     }
                     writeAt(session.lobs.get(to).units, toAt, units, filler(toKind));
                 }
