@@ -1,6 +1,6 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 1）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 3）
 
-状態：形式 1、2026-12-20 実装。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
+状態：形式 3、2026-12-21 実装。各部分はその出力をテストが固定している（[テスト](#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -33,6 +33,8 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--base <manifest>`：上層、つまりその下層との差分を出力する。この指定がなければ下層、つまりプロジェクト全体を出力する。
 - `--whole-callers`：上層で、他のプログラムとの辺が変わったプログラムを単位ごと丸ごと出力する。索引ツールがプログラム単位でしか置き換えられない場合に使う。
 - `-j, --jobs <n>`：同時に解析するファイルの数。1 ファイルに 1 スレッド（既定は CPU ごとに 1 つ）。`check` と同じく、数が違っても出力は同じである。
+- `--units-plain`：単位のファイルを `.jsonl.gz` ではなく普通の `.jsonl` で書く（デバッグ用）。
+- `--compress gzip`：`graph.ndjson.gz` を書く。ArcadeDB 26.12.1 の `IMPORT DATABASE` は `.gz` を取り込めるが、`.zst` は読めない。
 
 出力を書けたときの終了コードは 0 である。解析できなかったプログラムがあっても同じで、それらは理由とともにマニフェストに載る（[不明](#不明)を参照）。
 
@@ -52,23 +54,22 @@ ID は両方の層で同じなので、上層は下層の頂点と辺を ID で�
 頂点：
 
 ```json
-{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30}}
 ```
 
 辺：
 
 ```json
-{"type":"relationship","id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
+{"type":"relationship","id":"e0a1b2c3d4e5f6a7","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
 ```
 
 規則：
 
 - 頂点のラベルは 1 つで、その型を表す。
 - キーは APOC の順に書く：まず `type`、次に `id`、そのあと残りのキー。ArcadeDB の `IMPORT DATABASE` は、ファイルに `"type":"node","id":"` という文字列があるときだけ Neo4j のエクスポートとして扱う（ArcadeDB 26.12.1 で試した）。そのため、キーをアルファベット順に並べると取り込めない。
-- こちらの ID は APOC の `id` である：
-  - インポーターはこれで辺を頂点につなぎ、頂点のプロパティ `id` に入れる。そのため頂点の `properties` には `id` を書かない（書くとインポーターが `_id` に名前を変える）。
-  - 辺の APOC の ID はつなぐためだけに使われるので、辺はプロパティ `id` にもう一度 ID を書く。
-  - インポーターのレコード ID（RID）は内部のものなので使わない。
+- 頂点の APOC の `id` はこちらの ID である。インポーターはこれで辺を頂点につなぎ、頂点のプロパティ `id` に入れる。そのため頂点の `properties` には `id` を書かない（書くとインポーターが `_id` に名前を変える）。
+- 辺の APOC の `id` は短いローカルなキーにすぎない：こちらの辺 ID の FNV-1a ハッシュを 16 桁の 16 進数で書く。こちらの辺 ID はプロパティ `id` にあり、インポーターは辺のプロパティをそのまま保つ。インポーターのレコード ID（RID）は内部のものなので使わない。
+- 値が空のプロパティ（空のリスト、空文字列、false。ただし `found` と `analysed` は false も書く）は書かない。
 - プロパティは平らで、文字列・数・真偽値・文字列のリストに限る。APOC のエクスポートには map がないので、位置はいくつかのプロパティに分けて書く（[位置](#位置)）。
 - 1 つのファイルでは、すべての頂点がすべての辺より前に来る。APOC のエクスポートと同じである。
 - プログラムの頂点と辺はどれもプロパティ `unit`（属する単位）を持つ（[単位](#単位キーマニフェスト)）。プログラム間で共有する頂点（ファイル、表、列、copybook、コンテナ）は `"unit":"shared"` である。
@@ -130,7 +131,8 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
 | `Table` | SQL の表またはビュー | `name`、`schema` |
 | `Column` | 表の列 | `name` |
-| `Copybook` | copybook | `path`、`found` |
+| `Copybook` | COPY 文が指す copybook | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは書かれたとおりの `name` と `library` も持つ |
+| `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン | `name`、`kind`（`unit-test`、`dli`、`oracle`） |
 | `Container` | CICS のコンテナ | `channel`、`name` |
 | `Transaction` | CICS のトランザクション | `name` |
 
@@ -151,8 +153,8 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `REACHES` | Statement | Statement | `item`（データ項目の ID） | プログラム |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（ホスト変数の ID）、`into`、`from` | プログラム |
 | `ASSIGNED_TO` | FileDescription | File | | プログラム |
-| `COPIES` | Program | Copybook | `file`、`line`、`column`（COPY 文の位置） | プログラム |
-| `CALLS` | Statement | Program | `static`（呼び先がリテラルなら true）、`via`（`call`、`link`、`xctl`、`start`） | links |
+| `COPIES` | Program | Copybook | COPY 文の位置（`file`、`line`、`column`。copybook の中なら `copy` も） | プログラム |
+| `CALLS` | Statement | Program、Routine | `static`（呼び先がリテラルなら true）、`via`（`call`、`link`、`xctl`、`start`） | links |
 | `PASSES` | DataItem | DataItem | `order`、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID） | links |
 | `STARTS` | Statement | Transaction | | プログラム |
 | `RUNS` | Transaction | Program | | links |
@@ -254,7 +256,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
   - `alter`：知られていない手続きへの ALTER
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
   作られるはずだった辺は出力しない。
-- どの単位にもない呼び先のプログラムは `found: false` の `Program` である。
+- どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。
 
@@ -266,11 +268,12 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 - ソースのバイト列
 - そのために読んだ各 copybook のバイト列と、探したが見つからなかった copybook のパス
+- copybook を探した各フォルダのファイル一覧。プログラムのファイル（ソースの拡張子で、copybook の拡張子ではないもの）は含めない。ただし、そのフォルダが copybook のパスであるか、指令が COPYEXT を設定していれば含める。そのため、プログラムを追加・削除しても他の単位のキーは変わらない
 - そのファイルに適用される設定（`cobaltite.toml` とその overrides：方言、形式、エンコーディング、SQL、CICS、指令）
 - cobaltite のバージョンと実行ファイルのハッシュ
 - 形式のバージョン
 
-これはエクスポートの索引キャッシュ（`apps/cobaltite-cli/src/index_cache.rs`）のキーと同じである。キーが下層と同じ単位は計算し直さない。copybook が変われば、それを COPY するすべての単位のキーが変わる。
+これはエクスポートの索引キャッシュ（`apps/cobaltite-cli/src/index_cache.rs`）のキーに形式のバージョンを加えたものである。上層はまず、下層のマニフェストに保存された `read` の入力から各単位のキーを計算する。キーが下層と同じ単位は構文解析も書き出しもせず、links にはその要約を下層のマニフェストから使う。copybook が変われば、それを COPY するすべての単位のキーが変わる。
 
 プログラムのインタフェース要約は links が依存するものである：
 - 入口とその USING
@@ -285,7 +288,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ```json
 {
-  "format": 1,
+  "format": 3,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -295,26 +298,31 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
       "programs": ["program:PAYROLL"],
       "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
       "interface": "<sha256>",
-      "file": "units/src/payroll.cbl.jsonl",
-      "errors": []
+      "file": "units/src/payroll.cbl.jsonl.gz",
+      "errors": [],
+      "read": {"folders": [], "files": ["src/payroll.cbl", "copy/emprec.cpy"], "variables": []},
+      "summary": [{"program": "program:PAYROLL", "entries": [], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
+      "not_found": []
     }
   },
   "links": {"file": "links.jsonl"},
-  "shared": {"file": "shared.jsonl"}
+  "shared": {"file": "shared.jsonl"},
+  "graph": {"file": "graph.ndjson"},
+  "analyzed": ["src/payroll.cbl"]
 }
 ```
 
 下層のフォルダの中身：
 
 - `manifest.json`
-- `units/<unit>.jsonl`（単位ごとに 1 つ）
+- `units/<unit>.jsonl.gz`（単位ごとに 1 つ。gzip した JSON lines。`--units-plain` では `.jsonl`）
 - `shared.jsonl` と `links.jsonl`
-- `graph.ndjson`：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く。`.jsonl` にはしない：ArcadeDB は `.jsonl` で終わるファイルを Neo4j のものではなく自分のエクスポート形式とみなす
+- `graph.ndjson`（`--compress gzip` では `graph.ndjson.gz`）：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く。`.jsonl` にはしない：ArcadeDB は `.jsonl` で終わるファイルを Neo4j のものではなく自分のエクスポート形式とみなす
 - `schema.sql`：型と `id` の一意索引（[取り込み](#arcadedb-への取り込み)）
 
 ## 上層
 
-`analyze --base <base>/manifest.json -o <upper>` は、キーが下層と違う単位と links 単位を計算し、次を出力する：
+`analyze --base <base>/manifest.json -o <upper>` は、キーが下層と違う単位（と `not_found` の文が変わった単位）だけを構文解析し、すべての単位の要約から links を計算して、次を出力する：
 
 - `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`。下層と比べた単位のリストで、各要素は `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`。
 - `delete.jsonl`：削除するもの。1 行に 1 つ：
@@ -328,7 +336,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - `apply.sql`：この 2 つのファイルを適用する ArcadeDB のスクリプト。1 行に 1 文。
 - `units/<unit>.jsonl`：`upsert.jsonl` で単位ごと書いた単位。下層と同じ形。
 
-キーが下層と同じ単位は出力しない。それでも出力は下層の単位ファイルと比べる。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持ち、その単位も変わったことになる。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
+キーが下層と同じ単位は構文解析も出力もしない。CALL するプログラムが削除された文は、自分のソースが変わっていなくても `not-found` を持つ。その単位は構文解析し直され、変わったことになる。`manifest.json` の `analyzed` は、この実行で構文解析した単位を挙げる。出力フォルダはプロジェクトの外に置く。中に置くと、キーに含まれるフォルダの一覧（copybook のフォルダとプロジェクトのフォルダ）が変わる。
 
 上層は `delete.jsonl`、次に `upsert.jsonl` の順に適用する。変わった links は同じ ID を保つので、下層のものを置き換える。
 

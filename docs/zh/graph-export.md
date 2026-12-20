@@ -1,6 +1,6 @@
-# 图导出：控制流与数据流的 JSON lines（格式 1）
+# 图导出：控制流与数据流的 JSON lines（格式 3）
 
-状态：格式 1，2026-12-20 已实现。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 3，2026-12-21 已实现。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -33,6 +33,8 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--base <manifest>`：输出上层，即与该底层的差异。不给这个选项时输出底层，即整个项目。
 - `--whole-callers`：在上层里，把与其他程序之间的边有变化的程序整个作为一个单元输出。适用于索引工具只能整程序替换的情况。
 - `-j, --jobs <n>`：同时分析的文件数，每个文件一个线程（默认每个 CPU 一个）。与 `check` 一样，线程数不同，输出相同。
+- `--units-plain`：单元文件写成普通的 `.jsonl`，不写 `.jsonl.gz`（调试用）。
+- `--compress gzip`：写 `graph.ndjson.gz`。ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能导入 `.gz`，不能读 `.zst`。
 
 只要输出写成功，退出码就是 0，即使有程序分析失败。这些程序和原因记在清单里，见[未知](#未知)。
 
@@ -52,23 +54,22 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 顶点：
 
 ```json
-{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30}}
 ```
 
 边：
 
 ```json
-{"type":"relationship","id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
+{"type":"relationship","id":"e0a1b2c3d4e5f6a7","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
 ```
 
 规则：
 
 - 每个顶点只有一个 label，即它的类型。
 - 键按 APOC 的顺序写：先 `type`，再 `id`，然后是其余的键。ArcadeDB 的 `IMPORT DATABASE` 只有在文件里出现 `"type":"node","id":"` 这段文本时，才把它当作 Neo4j 导出（在 ArcadeDB 26.12.1 上试过），所以按字母排序的键导入不了。
-- 我们的 ID 就是 APOC 的 `id`：
-  - 导入器用它把边接到顶点上，并把它存进顶点的属性 `id`。所以顶点的 `properties` 里没有 `id`（有的话导入器会把它改名为 `_id`）；
-  - 边的 APOC ID 只用于连接，所以边在属性 `id` 里再写一次 ID；
-  - 导入器的记录 ID（RID）是它内部的，不使用。
+- 顶点的 APOC `id` 就是我们的 ID：导入器用它把边接到顶点上，并把它存进顶点的属性 `id`。所以顶点的 `properties` 里没有 `id`（有的话导入器会把它改名为 `_id`）。
+- 边的 APOC `id` 只是一个短的本地键：我们的边 ID 的 FNV-1a 哈希，16 个十六进制数字。我们的边 ID 在属性 `id` 里，导入器原样保留边的属性。导入器的记录 ID（RID）是它内部的，不使用。
+- 值为空的属性（空列表、空字符串或 false；`found` 和 `analysed` 保留 false）不写。
 - 属性是平的：字符串、数、布尔值和字符串列表。APOC 导出里没有 map，所以位置拆成几个属性来写（[位置](#位置)）。
 - 一个文件里，所有顶点在所有边之前，与 APOC 导出相同。
 - 程序的每个顶点和边都有属性 `unit`，即它所属的单元（[单元](#单元键与清单)）。程序之间共享的顶点（文件、表、列、copybook、容器）是 `"unit":"shared"`。
@@ -130,7 +131,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `File` | 外部文件，程序之间共享 | `name` |
 | `Table` | SQL 表或视图 | `name`、`schema` |
 | `Column` | 表的列 | `name` |
-| `Copybook` | copybook | `path`、`found` |
+| `Copybook` | COPY 语句所指的 copybook | `path`（相对项目；cobaltite 自带的为 `<builtin>/...`）、`found`、`builtin`；没找到的还有按原文写的 `name` 和 `library` |
+| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程 | `name`、`kind`（`unit-test`、`dli`、`oracle`） |
 | `Container` | CICS 容器 | `channel`、`name` |
 | `Transaction` | CICS 事务 | `name` |
 
@@ -151,8 +153,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `REACHES` | Statement | Statement | `item`（数据项的 ID） | 程序 |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（主变量的 ID）、`into`、`from` | 程序 |
 | `ASSIGNED_TO` | FileDescription | File | | 程序 |
-| `COPIES` | Program | Copybook | `file`、`line`、`column`（COPY 语句的） | 程序 |
-| `CALLS` | Statement | Program | `static`（目标为字面量时为 true）、`via`（`call`、`link`、`xctl`、`start`） | links |
+| `COPIES` | Program | Copybook | COPY 语句的位置（`file`、`line`、`column`，在 copybook 里的还有 `copy`） | 程序 |
+| `CALLS` | Statement | Program、Routine | `static`（目标为字面量时为 true）、`via`（`call`、`link`、`xctl`、`start`） | links |
 | `PASSES` | DataItem | DataItem | `order`、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL 的 ID） | links |
 | `STARTS` | Statement | Transaction | | 程序 |
 | `RUNS` | Transaction | Program | | links |
@@ -254,7 +256,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `alter`：ALTER 了未知的过程；
   - `not-found`：被调程序不在项目里的 CALL。
   本应生成的边不输出。
-- 不在任何单元里的被调程序是 `found: false` 的 `Program`。
+- 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`。
 
@@ -266,11 +268,12 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 - 源文件的字节；
 - 为它读入的每个 copybook 的字节，以及查找过但没找到的 copybook 路径；
+- 查找 copybook 的每个目录的文件列表；其中不含程序文件（扩展名是源文件扩展名而不是 copybook 扩展名），除非该目录是 copybook 路径或指令设置了 COPYEXT。所以增删一个程序不会改变其他单元的键；
 - 适用于该文件的设置（`cobaltite.toml` 及其 overrides：方言、格式、编码、SQL、CICS、指令）；
 - cobaltite 的版本和其可执行文件的哈希；
 - 格式的版本。
 
-这与导出索引缓存（`apps/cobaltite-cli/src/index_cache.rs`）的键相同。键与底层相同的单元不再重算。copybook 改了，所有 COPY 它的单元的键都会变。
+这与导出索引缓存（`apps/cobaltite-cli/src/index_cache.rs`）的键相同，另加格式版本。上层先用底层清单里保存的 `read` 输入算出每个单元的键：键与底层相同的单元不解析、不重写，links 用底层清单里的摘要。copybook 改了，所有 COPY 它的单元的键都会变。
 
 程序的接口摘要是 links 所依赖的内容：
 - 入口及其 USING；
@@ -285,7 +288,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ```json
 {
-  "format": 1,
+  "format": 3,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -295,26 +298,31 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
       "programs": ["program:PAYROLL"],
       "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
       "interface": "<sha256>",
-      "file": "units/src/payroll.cbl.jsonl",
-      "errors": []
+      "file": "units/src/payroll.cbl.jsonl.gz",
+      "errors": [],
+      "read": {"folders": [], "files": ["src/payroll.cbl", "copy/emprec.cpy"], "variables": []},
+      "summary": [{"program": "program:PAYROLL", "entries": [], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
+      "not_found": []
     }
   },
   "links": {"file": "links.jsonl"},
-  "shared": {"file": "shared.jsonl"}
+  "shared": {"file": "shared.jsonl"},
+  "graph": {"file": "graph.ndjson"},
+  "analyzed": ["src/payroll.cbl"]
 }
 ```
 
 底层目录里有：
 
 - `manifest.json`；
-- `units/<unit>.jsonl`，每个单元一个；
+- `units/<unit>.jsonl.gz`，每个单元一个，gzip 压缩的 JSON lines（`--units-plain`：`.jsonl`）；
 - `shared.jsonl` 和 `links.jsonl`；
-- `graph.ndjson`：以上全部合成一个文件，顶点在前，供导入器使用。不用 `.jsonl`：ArcadeDB 把以 `.jsonl` 结尾的文件当作它自己的导出格式，而不是 Neo4j 的；
+- `graph.ndjson`（`--compress gzip` 时为 `graph.ndjson.gz`）：以上全部合成一个文件，顶点在前，供导入器使用。不用 `.jsonl`：ArcadeDB 把以 `.jsonl` 结尾的文件当作它自己的导出格式，而不是 Neo4j 的；
 - `schema.sql`：类型和 `id` 上的唯一索引（[导入](#导入-arcadedb)）。
 
 ## 上层
 
-`analyze --base <base>/manifest.json -o <upper>` 重算键与底层不同的单元，以及 links 单元。输出：
+`analyze --base <base>/manifest.json -o <upper>` 只解析键与底层不同的单元（以及 `not_found` 语句有变的单元），并用所有单元的摘要计算 links。输出：
 
 - `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`，相对底层的单元列表，每项为 `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`；
 - `delete.jsonl`：要删的东西，一行一条：
@@ -328,7 +336,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - `apply.sql`：执行这两个文件的 ArcadeDB 脚本，每条语句一行；
 - `units/<unit>.jsonl`：在 `upsert.jsonl` 里整单元写出的那些单元，与底层的同样格式。
 
-键与底层相同的单元不输出。它的输出仍会与底层的单元文件比较：CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变，该单元也算变了。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
+键与底层相同的单元不解析、不输出。CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变：该单元会重新解析，也算变了。`manifest.json` 的 `analyzed` 列出本次解析的单元。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
 
 应用上层：先 `delete.jsonl`，再 `upsert.jsonl`。变了的 links 保持原 ID，所以会替换底层里的那些边。
 

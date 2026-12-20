@@ -320,7 +320,7 @@ BASE_QUERIES = [
     ("number of programs", "SELECT count(*) AS n FROM Program"),
     ("programs called by ORD001", "SELECT id FROM (SELECT expand(out('CALLS')) FROM Statement WHERE unit = 'src/batch/ORD001.cbl') ORDER BY id"),
     ("units which call UTIL002", "SELECT DISTINCT unit FROM (SELECT expand(in('CALLS')) FROM Program WHERE id = 'program:UTIL002')"),
-    ("statements which read CUSTOMER", "SELECT count(*) AS n FROM (SELECT expand(in('READs')) FROM Table WHERE name = 'CUSTOMER')"),
+    ("statements which read CUSTOMER", "SELECT count(*) AS n FROM (SELECT expand(in('READS')) FROM Table WHERE name = 'CUSTOMER')"),
     ("copybooks of ORD001", "SELECT id FROM (SELECT expand(out('COPIES')) FROM Program WHERE id = 'program:ORD001')"),
     ("READ ... AT END blocks of ORD001", "SELECT count(*) AS n FROM FLOWS_TO WHERE `case` = 'at-end' AND unit = 'src/batch/ORD001.cbl'"),
     ("statements which use LINE-AMOUNT of ORD003", "SELECT id FROM (SELECT expand(in('USES')) FROM DataItem WHERE id = 'data:ORD003/ORD-LINES.ORD-LINE.LINE-AMOUNT')"),
