@@ -700,6 +700,13 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       (`OPERATOR-ID`), `lhpdfx10`, `lhpdfx13`, `lhpdfx15` (2.1 to 2.2 Update 1), `hrlhlhpdfc49img-low` (2.1;
       2.2 to 2.2 Update 2); `lrpdf607` and `lrfrnt01` still to read; `before: accepted` for
       `HRLHLHGLOS01IMG`, whose picture 2.x lacks;
+      parked red on 2026-12-20, for the graph export, on the branch `parked-mf-2x` (178c86f95). It has:
+      - these specs, except `lrpdf605` and `lrpdf307`;
+      - grammar marks for 16 to 18;
+      - `known:` lines over several levels.
+
+      695 checks of `diagrams_of_micro_focus` still fail. The kinds, and what is left, are in the
+      todo of that branch;
     - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
       versions, an `@<versions>` spec or `before:`;
     - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
