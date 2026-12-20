@@ -14,7 +14,7 @@ pub mod size;
 pub mod sql;
 pub mod style;
 
-pub use cics::{RESP2_WITHOUT_RESP, RESP_UNCHECKED};
+pub use cics::{HANDLE_AFTER_COMMAND, RESP2_WITHOUT_RESP, RESP_UNCHECKED};
 pub use copy::COPY_REPLACING_CLASH;
 pub use data::UNREFERENCED;
 pub use file::STATUS_UNCHECKED;
@@ -56,6 +56,7 @@ pub fn model_rules(model: &Model, settings: &Settings, schema: Option<&mut dyn c
     flow::go_to_out_of_range(model, &mut found);
     copy::model_rules(model, settings, &mut found);
     file::model_rules(model, settings, &mut found);
+    cics::model_rules(model, settings, &mut found);
     scope::model_rules(model, settings, &mut found);
     names::model_rules(model, settings, &mut found);
     Ok(found)

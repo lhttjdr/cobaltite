@@ -103,6 +103,7 @@
 | `STY002` | `lint.style.evaluate-no-other` | info | style | `WHEN OTHER` のない `EVALUATE` | style：どの `WHEN` にも一致しないと、その `EVALUATE` の文は実行されない |
 | `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主プログラムの `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002）、EXIT PROGRAM：呼び出されていないプログラムでは何もしない；style：プログラムの終わりに見えるがそうではない |
 | `SCP004` | `lint.scope.main-no-stop-run` | info | style | `STOP RUN` も `GOBACK` もない主プログラム | style：手続き部の終わりに達して終わる。終わりを明示する |
+| `CIC004` | `lint.cics.handle-after-command` | warning | CICS | `RESP`、`RESP2`、`NOHANDLE` を付けず、`HANDLE CONDITION` や `IGNORE CONDITION` が有効になる前に実行されうる `EXEC CICS` コマンド | CICS TS for z/OS、HANDLE CONDITION：それに続くコマンドに適用される；CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）、1.5、pp. 42-44：`RESP`、`NOHANDLE`、`HANDLE CONDITION` がなければ、ほとんどの条件の標準動作はタスクの終了；style：条件が扱われていない |
 
 いま候補はありません。
 

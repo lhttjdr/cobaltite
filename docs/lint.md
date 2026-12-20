@@ -117,6 +117,7 @@ These later rules are done:
 | `STY002` | `lint.style.evaluate-no-other` | info | style | An `EVALUATE` with no `WHEN OTHER` | style: when no `WHEN` matches, no statement of the `EVALUATE` runs |
 | `SCP003` | `lint.scope.exit-program-main` | warning | ISO | `EXIT PROGRAM` in a main program | ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM: in a program which was not called, no action is taken; style: it looks like the end of the program, but is not |
 | `SCP004` | `lint.scope.main-no-stop-run` | info | style | A main program with no `STOP RUN` and no `GOBACK` | style: the program ends by reaching the end of its procedure division; make the end explicit |
+| `CIC004` | `lint.cics.handle-after-command` | warning | CICS | An `EXEC CICS` command without `RESP`, `RESP2` or `NOHANDLE` which can run before any `HANDLE CONDITION` or `IGNORE CONDITION` is in effect | CICS TS for z/OS, HANDLE CONDITION: it applies to the commands which follow it; CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), 1.5, pp. 42-44: without `RESP`, `NOHANDLE` or `HANDLE CONDITION` the standard action of most conditions ends the task; style: the condition is not handled |
 
 No candidate is open now.
 

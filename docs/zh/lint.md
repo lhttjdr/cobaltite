@@ -103,6 +103,7 @@
 | `STY002` | `lint.style.evaluate-no-other` | info | style | 没有 `WHEN OTHER` 的 `EVALUATE` | style：没有 `WHEN` 匹配时，该 `EVALUATE` 不执行任何语句 |
 | `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主程序中的 `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002），EXIT PROGRAM：在未通过 CALL 调用的程序中不起作用；style：看起来是程序结尾，实际不是 |
 | `SCP004` | `lint.scope.main-no-stop-run` | info | style | 既无 `STOP RUN` 也无 `GOBACK` 的主程序 | style：程序执行到过程部末尾结束；让结尾显式 |
+| `CIC004` | `lint.cics.handle-after-command` | warning | CICS | 没有 `RESP`、`RESP2` 或 `NOHANDLE`，且可能在 `HANDLE CONDITION` 或 `IGNORE CONDITION` 生效之前执行的 `EXEC CICS` 命令 | CICS TS for z/OS，HANDLE CONDITION：对它之后的命令生效；CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991），1.5，pp. 42-44：没有 `RESP`、`NOHANDLE` 或 `HANDLE CONDITION` 时，多数条件的标准动作是结束任务；style：条件未被处理 |
 
 目前没有候选。
 
