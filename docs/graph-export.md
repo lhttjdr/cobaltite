@@ -1,6 +1,6 @@
-# Graph export: control flow and data flow as JSON lines (format 5)
+# Graph export: control flow and data flow as JSON lines (format 6)
 
-Status: format 5, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 6, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -387,7 +387,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 5,
+  "format": 6,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -454,6 +454,9 @@ or `upsert.jsonl`; `--units-plain` writes the same lines as `units/<unit>.jsonl`
   manifest says how the unit files of a run are written: `"unit_files": {"form": "cgu", "compression":
   "gzip"}`, or `{"form": "jsonl", "compression": "none"}` with `--units-plain`; the `file` of each
   unit names its own file.
+- A unit file holds the lines of its unit as analysed, before the links. The statements whose CALL
+  names a program which no unit has get `not-found` when `graph.ndjson` and `upsert.jsonl` are
+  written, from the `not_found` of the unit in the manifest; no unit file is written again for them.
 - The code: `apps/cobaltite-cli/src/unit_file.rs`.
 
 ## The upper layer
@@ -482,9 +485,10 @@ all units. It writes:
   base, for the units in `upsert.jsonl`.
 
 A unit whose key is that of the base is not parsed and not written. A statement whose CALL names a
-program that was removed gets `not-found`, although its own source did not change: its unit is
-parsed again and is then changed too. `manifest.json` lists in `analyzed` the units parsed in this
-run. Write the output folder outside the project: a folder inside it changes the folder listings
+program that was removed gets `not-found`, although its own source did not change, and one whose
+callee was added loses it: its unit is then changed, but not parsed again. Its unit file is copied
+from the base, and its new `not_found` is put in the manifest. `manifest.json` lists in `analyzed`
+the units parsed in this run. Write the output folder outside the project: a folder inside it changes the folder listings
 that the keys include (the copybook folders and the project folder).
 
 Applying the upper layer: first `delete.jsonl`, then `upsert.jsonl`. Changed links keep their ids, so
@@ -743,6 +747,22 @@ the machine makes the wall time vary; the CPU time does not):
 | Incremental run (one program) | 2.4 s, 208 MB | 2.4 s, 241 MB | 2.4 s, 243 MB |
 
 `graph.ndjson` is the same, byte for byte, with the three formats.
+
+Format 6 no longer rewrites the unit files for `not-found`. Format 5 wrote each unit file, then,
+when the links were known, decoded and wrote again on one thread every unit with a not-found
+statement: 9.0 s of a full run of proj100 (2,512 not-found statements), longer than the analysis
+(5.7 s); the links themselves took 0.03 s. Format 6 puts `not-found` in as the threads read the
+unit files. Same project, 2026-12-21, three runs each with a load average under 8:
+
+| | Format 5 | Format 6 |
+|---|---:|---:|
+| Full run | 16.7–18.6 s | 7.7–7.8 s (−55%) |
+| CPU time (user) of a full run | 129.6–131.8 s | 121.4–122.1 s |
+| Peak memory | 3,448–3,506 MB | 3,383–3,513 MB |
+| Incremental run, one program changed | 2.47 s | 2.34 s |
+| Incremental run, one program removed (its callers relinked) | 2.52 s, 1 unit parsed | 1.08 s, none parsed |
+
+`graph.ndjson` and `upsert.jsonl` are the same, byte for byte, with the two formats.
 
 The tables below were measured with format 2.
 

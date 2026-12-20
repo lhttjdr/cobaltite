@@ -82,7 +82,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 5);
+    assert_eq!(manifest["format"], 6);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -446,7 +446,8 @@ fn incremental_removed_file() {
     assert!(upserts.is_empty(), "{upserts:?}");
 
     // Now remove the callee: the caller's CALL becomes unknown not-found, the links are deleted,
-    // and the missing program is recorded.
+    // and the missing program is recorded. The caller is not parsed again: its unit file, which
+    // holds its lines before the links, is copied from the base and read with its not-found.
     let root = copy_of("incremental", "inc-removed-callee");
     let base = outside(&root, "base");
     analyze(&root, &base);
@@ -457,7 +458,8 @@ fn incremental_removed_file() {
     assert_eq!(changed_units(&changes, "removed"), vec!["src/b.cbl"]);
     assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["analyzed"], serde_json::json!(["src/a.cbl"]));
+    assert_eq!(manifest["analyzed"], serde_json::json!([]));
+    assert_eq!(manifest["units"]["src/a.cbl"]["not_found"], serde_json::json!(["statement:A//#2"]));
     let deletes = json_lines(&upper.join("delete.jsonl"));
     assert!(deletes.iter().any(|d| d["id"] == "statement:A//#2 CALLS program:B"), "{deletes:?}");
     assert!(deletes.iter().any(|d| d["id"].as_str().is_some_and(|id| id.contains(" PASSES "))), "{deletes:?}");
@@ -465,7 +467,30 @@ fn incremental_removed_file() {
     assert!(upserts.iter().any(|v| v["id"] == "program:B" && v["properties"]["found"] == false), "{upserts:?}");
     let a: serde_json::Value = upserts.iter().find(|v| v["id"] == "statement:A//#2").cloned().unwrap();
     assert_eq!(a["properties"]["unknown"], serde_json::json!(["not-found"]));
-    let _ = std::fs::remove_dir_all(&root);
+
+    // And back: a base where the callee is missing, then the callee is added. The caller is
+    // copied, not parsed, and its statement is no longer not-found: the unit files of the base
+    // hold no not-found, which graph.ndjson has from the manifest.
+    let base2 = outside(&root, "base2");
+    analyze(&root, &base2);
+    let graph = json_lines(&base2.join("graph.ndjson"));
+    assert!(graph.iter().any(|v| v["id"] == "statement:A//#2" && v["properties"]["unknown"] == serde_json::json!(["not-found"])));
+    std::fs::copy(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph/incremental/src/b.cbl"), root.join("src/b.cbl")).unwrap();
+    let upper2 = outside(&root, "upper2");
+    analyze_with(&root, &upper2, &["--base", base2.join("manifest.json").to_str().unwrap()]);
+    let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("changes.json")).unwrap()).unwrap();
+    assert_eq!(changed_units(&changes, "added"), vec!["src/b.cbl"]);
+    assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"]);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper2.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["analyzed"], serde_json::json!(["src/b.cbl"]));
+    assert_eq!(manifest["units"]["src/a.cbl"]["not_found"], serde_json::json!([]));
+    let upserts = json_lines(&upper2.join("upsert.jsonl"));
+    let a: serde_json::Value = upserts.iter().find(|v| v["id"] == "statement:A//#2").cloned().unwrap();
+    assert!(a["properties"].get("unknown").is_none(), "{a}");
+    assert!(upserts.iter().any(|v| v["properties"]["id"] == "statement:A//#2 CALLS program:B"), "{upserts:?}");
+    for dir in [&root, &base, &upper, &base2, &upper2] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }
 
 /// A changed setting: the keys of the units change, and every unit is written again.
