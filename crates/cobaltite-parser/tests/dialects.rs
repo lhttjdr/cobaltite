@@ -5126,7 +5126,7 @@ fn qualified_function_calls_in_sql() {
     let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), ..Default::default() };
     let sql = "SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(DBMS_LOB.SUBSTR(C, 100, 1))) INTO :X FROM T";
     let source = program("01 X PIC X(10).\n01 C PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
-    let r = CobolParser::with_grammars(config, GRAMMARS.with(Arc::clone)).unwrap().parse_string(&source);
+    let r = CobolParser::new(config).unwrap().parse_string(&source);
     assert!(r.valid, "{:?}", r.errors);
     fn skipped(tree: &Rc<Tree>) -> bool {
         (tree.is_node_named("unknown") && !tree.children().is_empty()) || tree.children().iter().any(skipped)
