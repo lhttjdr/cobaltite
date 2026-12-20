@@ -49,6 +49,9 @@ pub struct Step {
     pub next: Vec<StepId>,
     /// Why each of [`Step::next`] follows: one or more for each, in the order they were found.
     pub cases: Vec<(StepId, Case)>,
+    /// For a statement: what comes after it as a whole, where a USE procedure returns to, also
+    /// when no link goes there.
+    pub after: Option<StepId>,
 }
 
 /// Why a step follows another: the branch of a statement, or what a PERFORM, GO TO or
@@ -418,7 +421,7 @@ struct Builder<'a> {
 
 impl Builder<'_> {
     fn add(&mut self, kind: StepKind, procedure: Option<usize>) -> StepId {
-        self.flow.steps.push(Step { kind, procedure, next: Vec::new(), cases: Vec::new() });
+        self.flow.steps.push(Step { kind, procedure, next: Vec::new(), cases: Vec::new(), after: None });
         self.flow.steps.len() - 1
     }
 
@@ -652,6 +655,7 @@ impl Builder<'_> {
     }
 
     fn statement(&mut self, node: &Rc<Tree>, step: StepId, after: StepId, context: Context) {
+        self.flow.steps[step].after = Some(after);
         let Some(s) = inner(node) else { return self.link(step, after, Case::Next) };
         match s.name().unwrap_or_default() {
             "ifStatement" => {

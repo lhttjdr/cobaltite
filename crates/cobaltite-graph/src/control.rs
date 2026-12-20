@@ -81,6 +81,7 @@ pub(crate) fn control(
     g: &mut Graph,
     places: &Places,
     p: &Program,
+    index: usize,
     program_id: &str,
     procedure_ids: &[(&str, String)],
     statement_ids: &HashMap<*const Tree, (String, (&str, String))>,
@@ -154,6 +155,25 @@ pub(crate) fn control(
         }
         for &x in from {
             for (to, case) in &next {
+                edges.entry((x, *to)).or_default().insert(case.name());
+            }
+        }
+    }
+
+    // The USE procedures for errors of files: from an I/O statement into the section, and back
+    // from its end to what follows the statement.
+    for (statement_step, section) in declaratives(p, index, &flow.steps) {
+        let (mut into, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        walk.follow(flow.procedures[section].0, Case::Event("declarative"), &mut seen, &mut into, &mut ends);
+        let (mut back, mut seen) = (Vec::new(), HashSet::new());
+        if let Some(after) = flow.steps[statement_step].after {
+            walk.follow(after, Case::Return, &mut seen, &mut back, &mut ends);
+        }
+        for (to, case) in into {
+            edges.entry((Node::Statement(statement_step), to)).or_default().insert(case.name());
+        }
+        for &x in exits.get(&section).map(Vec::as_slice).unwrap_or_default() {
+            for (to, case) in &back {
                 edges.entry((x, *to)).or_default().insert(case.name());
             }
         }
@@ -259,6 +279,102 @@ pub(crate) fn control(
     }
 
     performs(g, places, p, procedure_ids, &statement);
+}
+
+const IO: [&str; 8] = [
+    "openStatement",
+    "closeStatement",
+    "readStatement",
+    "writeStatement",
+    "rewriteStatement",
+    "deleteStatement",
+    "startStatement",
+    "unlockStatement",
+];
+
+/// The I/O statements of a program, by their step, with the USE section for errors of files which
+/// can be executed for each: the section names the file, or the mode that the program opens it
+/// in. GLOBAL declaratives of an outer program are not followed.
+fn declaratives(p: &Program, index: usize, steps: &[cobaltite_semantics::flow::Step]) -> Vec<(StepId, usize)> {
+    use cobaltite_semantics::{Definition, Outcome};
+    let mut targets: HashMap<*const Tree, Vec<usize>> = HashMap::new();
+    for r in &p.references {
+        let all = match &r.outcome {
+            Outcome::Resolved(t) => std::slice::from_ref(t),
+            Outcome::Ambiguous(all) => all.as_slice(),
+            _ => continue,
+        };
+        let files: Vec<usize> = all
+            .iter()
+            .filter(|t| t.program == index)
+            .filter_map(|t| match t.definition {
+                Definition::File(f) => Some(f),
+                Definition::Item(i) => p.files.iter().position(|f| f.records.contains(&i)),
+                _ => None,
+            })
+            .collect();
+        if !files.is_empty() {
+            targets.insert(Rc::as_ptr(&r.node), files);
+        }
+    }
+    // The files a node names, with the mode of OPEN before each, not in the statements in it.
+    fn files_in(node: &Rc<Tree>, targets: &HashMap<*const Tree, Vec<usize>>, mode: &mut String, out: &mut Vec<(usize, String)>) {
+        if let Some(fs) = targets.get(&Rc::as_ptr(node)) {
+            out.extend(fs.iter().map(|&f| (f, mode.clone())));
+            return;
+        }
+        if !node.is_node() {
+            let word = node.text().to_uppercase();
+            if matches!(word.as_str(), "INPUT" | "OUTPUT" | "I-O" | "EXTEND") {
+                *mode = word;
+            }
+            return;
+        }
+        for c in node.children() {
+            if !matches!(c.name().unwrap_or_default(), "nestedStatements" | "statement") {
+                files_in(&c, targets, mode, out);
+            }
+        }
+    }
+    // The modes each file is opened in.
+    let mut io = Vec::new();
+    let mut modes: HashMap<usize, BTreeSet<String>> = HashMap::new();
+    for (i, s) in steps.iter().enumerate() {
+        let StepKind::Statement(t) = &s.kind else { continue };
+        let Some(inner) = t.children().into_iter().find(|c| c.is_node()) else { continue };
+        let kind = inner.name().unwrap_or_default();
+        if !IO.contains(&kind) {
+            continue;
+        }
+        let mut files = Vec::new();
+        files_in(&inner, &targets, &mut String::new(), &mut files);
+        if kind == "openStatement" {
+            for (f, m) in &files {
+                modes.entry(*f).or_default().insert(m.clone());
+            }
+        }
+        io.push((i, files));
+    }
+    let mut out = Vec::new();
+    for &section in &p.flow.declaratives {
+        let Some(clause) = p.procedures[section].node.descendant(&["sentence", "statement", "useStatement", "errorDeclarative"]) else {
+            continue;
+        };
+        let mut named = Vec::new();
+        files_in(&clause, &targets, &mut String::new(), &mut named);
+        let words: Vec<String> = clause.tokens().iter().map(|t| t.text().to_uppercase()).collect();
+        let mode = words.iter().find(|w| matches!(w.as_str(), "INPUT" | "OUTPUT" | "I-O" | "EXTEND"));
+        for (step, files) in &io {
+            let applies = files.iter().any(|(f, _)| match mode {
+                Some(m) => modes.get(f).is_some_and(|ms| ms.contains(m)),
+                None => named.iter().any(|(n, _)| n == f),
+            });
+            if applies {
+                out.push((*step, section));
+            }
+        }
+    }
+    out
 }
 
 /// `PERFORMS`: from a statement to the procedure that it performs, by PERFORM, SORT, MERGE,
