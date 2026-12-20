@@ -873,6 +873,14 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 
 尚未支持、以原因拒绝的：上述以外语句中的宿主表和没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表，以及 LOB 的句柄。Java 还不能用数据库执行 SQL。
 
+有数据库时的 LOB 定位符尚未完成：取得或发送定位符的语句会被拒绝（tests/oracle-refused/lob-select）。Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果，供实现时参考：
+
+- 在末尾之后写入时，CLOB 用空格、BLOB 用零字节填补空隙，与应答相同（13-10、13-12）。
+- 手册只说是错误、没给代码的情况：TRIM 超过长度为 ORA-22926，第二次 OPEN 为 ORA-22293，CLOSE 未打开的 LOB 为 ORA-22289。经由 DBMS_LOB 时，偏移 0 为 ORA-21560，在末尾之后 READ 为 ORA-01403。有数据库时这些就是 SQLCODE；应答模式则拒绝。
+- 不带 `FOR UPDATE` 的 `SELECT` 取得的定位符也能写入：数据库并不要求手册所说的行锁（13-5）。应答模式拒绝这种写入。
+- 表中 CLOB 的块大小为 8060。
+- 临时 LOB 可以绑定到 `INSERT ... VALUES`，插入的是它的值。
+
 程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
 
 - 与 Oracle 相同：示例程序 1、2、3、6、7、8 和 14。

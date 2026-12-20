@@ -1274,6 +1274,19 @@ Not yet, and refused with the reason: host tables in other statements than these
 without `ARRAYLEN ... EXECUTE`, and the handles of LOBs. Java does not execute SQL
 with a database yet.
 
+Locators of LOBs with a database are not done yet: a statement which gets or sends one is refused
+(tests/oracle-refused/lob-select). What Oracle Database Free 23 did through the `oracle` crate (OCI), for when
+they are:
+
+- Writing after the end fills the gap with spaces in a CLOB and zero bytes in a BLOB, as the answers do (13-10, 13-12).
+- The errors which the manual names without their codes: TRIM to more than the length gives ORA-22926, a second
+  OPEN ORA-22293, CLOSE of a LOB which is not open ORA-22289. Through DBMS_LOB an offset of 0 gives ORA-21560,
+  and READ after the end ORA-01403. With a database these are the SQLCODEs, where the answers refuse.
+- A locator which `SELECT` got without `FOR UPDATE` can be written: the database does not ask for the lock
+  which the manual says is needed (13-5). The answers refuse such a write.
+- The chunk size of a CLOB of a table was 8060.
+- A temporary LOB can be bound in `INSERT ... VALUES`, which inserts its value.
+
 The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
 tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
 
