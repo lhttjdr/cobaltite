@@ -1,6 +1,6 @@
 # 机器可读输出（`--json`）
 
-`cobaltite check --json` 和 `cobaltite run --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
+`cobaltite check --json`、`cobaltite run --json` 和 `cobaltite test --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
 
 测试在 `apps/cobaltite-cli/tests/json.rs`。
 
@@ -142,3 +142,55 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 - 有 `--json` 时 ACCEPT 仍读标准输入；即使标准输入输出是终端，也不使用控制台。
 
 run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。
+
+## test 的文档
+
+`cobaltite test --json` 运行 Micro Focus Unit Testing Framework 的测试用例，运行方式与没有 `--json` 时相同（mfunit.md）。每个测试用例的结果写进文档，不再逐行打印到标准输出。报告仍按运行器的选项写出。
+
+```json
+{
+  "version": 1,
+  "command": "test",
+  "files": ["suite.cbl"],
+  "diagnostics": [],
+  "cases": [
+    { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
+      "millis": 3, "output": "fine\n", "errors": "" },
+    { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
+      "error": null, "millis": 1, "output": "", "errors": "" },
+    { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
+      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+      "millis": 1, "output": "", "errors": "before\n" }
+  ],
+  "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
+  "exit": 1
+}
+```
+
+- `version`、`command`（`test`）、`files` 和 `exit` 与 check 的文档相同。
+- `diagnostics`：与 run 的文档相同。
+- `cases`：按运行顺序排列的测试用例。
+
+| 字段 | 含义 |
+|---|---|
+| `name` | 入口点的名字，与报告里相同 |
+| `outcome` | `passed`、`failed` 或 `errored` |
+| `return_code` | 测试用例的 RETURN-CODE；errored 时为 `null` |
+| `messages` | 单元测试例程（如 MFU-ASSERT-FAIL-Z）给出的消息，按顺序 |
+| `error` | errored 时为 `{"text", "position"}`，否则为 `null` |
+| `millis` | 运行时间，毫秒 |
+| `output`、`errors` | 显示的内容和 UPON SYSERR 显示的内容，与 run 的文档相同 |
+
+- 返回码不是 0（除非有 `-ignore-return-code`），或单元测试例程给出了消息时，测试用例为 failed（GUID-338FFB06）。
+- 有 `--compiled` 或 `--java` 时，每个测试用例作为单独的进程运行，其输出也收进文档。
+  - 这时错误的 position 为 `null`，text 以位置开头，与没有 `--json` 时相同。
+- `summary`：运行、通过、失败、出错的测试用例各有几个。
+
+退出码是运行器的退出码（GUID-C5A44CCA，mfunit.md），有无 `--json` 都相同：
+
+| 代码 | `test` | 文档 |
+|---|---|---|
+| 0 | 全部通过 | 有 |
+| 1 | 有失败或出错的 | 有 |
+| 36 | 源程序有错误 | 有，含诊断，没有测试用例；读取后无法编译（`--compiled`）或翻译（`--java`）时没有 |
+| 32、34、35、38、42 | 参数无效、没有测试套件、没有该测试用例、报告无法写出、被拒绝的内容 | 没有；原因写在标准错误 |

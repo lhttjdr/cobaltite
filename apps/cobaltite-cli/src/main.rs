@@ -96,6 +96,8 @@ Commands:
                                    test case as a process of its own; with
                                    --java it translates the suite to Java and
                                    runs each test case in a JVM of its own.
+                                   With --json the outcome is one JSON
+                                   document (docs/json.md).
                                    See docs/mfunit.md.
   compile <source>... -o <program>
                                    Compile programs to a native program, with
@@ -240,7 +242,7 @@ Options for all commands:
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
                                    problems.
-  --json                           For check and run: the outcome as one JSON
+  --json                           For check, run and test: the outcome as one JSON
                                    document on standard output (docs/json.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
@@ -746,7 +748,7 @@ fn start() -> ExitCode {
         return ExitCode::from(2);
     }
     if o.json && !matches!(command.as_str(), "check" | "run") {
-        eprintln!("--json is only for check and run.");
+        eprintln!("--json is only for check, run and test.");
         return ExitCode::from(json::exit::USAGE);
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
