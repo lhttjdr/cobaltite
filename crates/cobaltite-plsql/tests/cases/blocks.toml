@@ -250,6 +250,6 @@ message = ["ORA-06502: PL/SQL: value or conversion error: character string buffe
 
 [[case]]
 name = "what a later unit does is refused"
-manual = "LR 23, ch. 14, RAISE Statement"
-block = "BEGIN RAISE NO_DATA_FOUND; END;"
-refused = "the RAISE statement"
+manual = "LR 23, ch. 7, Static SQL"
+block = "BEGIN COMMIT; END;"
+refused = "statements of SQL"

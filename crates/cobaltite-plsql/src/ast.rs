@@ -21,6 +21,19 @@ pub struct Block {
     pub labels: Vec<Name>,
     pub declarations: Vec<Declaration>,
     pub body: Vec<Statement>,
+    /// The exception handlers of its EXCEPTION part.
+    pub handlers: Vec<Handler>,
+    pub at: Pos,
+}
+
+/// Exception Handler (LR 23, ch. 14): WHEN its exceptions, or OTHERS, THEN its statements; `at`
+/// is where WHEN is, where Oracle tells the errors of the handler (measured: PLS-00370, PLS-00483).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Handler {
+    /// The names of the exceptions, each with the names before its dots.
+    pub choices: Vec<Vec<Name>>,
+    pub others: bool,
+    pub body: Sequence,
     pub at: Pos,
 }
 
@@ -45,6 +58,10 @@ pub struct Size {
 pub enum Declaration {
     /// Scalar Variable Declaration and Constant Declaration (LR 23, ch. 14).
     Variable { name: Name, data_type: DataType, constant: bool, not_null: bool, value: Option<Expr> },
+    /// Exception Declaration: `name EXCEPTION;`.
+    Exception(Name),
+    /// EXCEPTION_INIT Pragma: the exception and the error code, an integer literal with its sign.
+    ExceptionInit { name: Name, code: Size },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -83,6 +100,10 @@ pub enum StatementKind {
     Exit { continues: bool, label: Option<Name>, when: Option<Expr> },
     /// GOTO Statement.
     Goto(Name),
+    /// RAISE Statement: an exception, or none in a handler to raise again the one it handles.
+    Raise(Option<Vec<Name>>),
+    /// A call of a procedure: its name, with the names before its dots, and its arguments.
+    Call { name: Vec<Name>, arguments: Vec<Expr> },
 }
 
 #[derive(Clone, Debug, PartialEq)]
