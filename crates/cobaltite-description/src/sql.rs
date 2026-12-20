@@ -2323,13 +2323,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let text = self.chars(&data[..end], name())?;
                     if e.kind == ExternalType::String { text.trim_end_matches(' ').to_string() } else { text }
                 }
-                ExternalType::Raw
-                | ExternalType::LongRaw
-                | ExternalType::Varraw
-                | ExternalType::LongVarraw
+                ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw => String::from_utf8_lossy(data).into_owned(),
                 // The manuals tell nothing of its bytes: "you can assume nothing about its
                 // contents" (G 10.2, 4-7); 8.0.5 says that its size is system-specific (4-14).
-                | ExternalType::Rowid => String::from_utf8_lossy(data).into_owned(),
+                // Here it holds the text of the ROWID, which a statement puts there filled with
+                // spaces, as the database gives a ROWID as a text (Table 4-7 on 4-14, note 6),
+                // and that text without the spaces goes back.
+                ExternalType::Rowid => String::from_utf8_lossy(data).trim_end_matches(' ').to_string(),
                 _ => self.chars(data, name())?.trim_end_matches(' ').to_string(),
             };
             return Ok(Some(text));

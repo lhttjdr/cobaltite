@@ -1176,9 +1176,13 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
     makes them the same RAW where it wants one, and RAW is the same characters where it wants characters (SQL
     Language Reference 23, "Implicit Data Conversion"). Oracle Free gave this for a `RAW`, a `LONG RAW` and a
     `VARCHAR2` column, and for `WHERE` with a `RAW` column.
-  - Refused: `ROWID`, `DATE` and `BOOLEAN`, whose bytes are not sent yet, and the raws in a block of PL/SQL,
+  - `ROWID` sends the text of the ROWID which a statement put into it, without the spaces which fill it. The
+    manuals tell nothing of its bytes ("you can assume nothing about its contents", 4-7), and the database
+    gives a ROWID as a text (Table 4-7 on 4-14, note 6). Oracle Free took it in `WHERE ROWID =`.
+  - Refused: `DATE` and `BOOLEAN`, whose bytes are not sent yet, and the raws in a block of PL/SQL,
     which would give back characters.
-  - Tests: tests/oracle/varsend and oracle-refused/var-date.
+  - Tests: tests/oracle/varsend, varrowid and oracle-refused/var-date; `var_rowid_of_pro_cobol` in
+    crates/cobaltite-interp/tests/sql/cases.rs.
 - `FETCH` into host tables gets as many rows as they have, or `ARRAYLEN` says; the last batch, with fewer rows,
   ends with NOT FOUND, and `SQLERRD(3)` counts all rows so far (G 7-4 to 7-7). Test: tests/oracle/fetchvar.
 - `INSERT`, `UPDATE`, `DELETE` and `MERGE` with host tables, also of `USING` in dynamic SQL, are one execution

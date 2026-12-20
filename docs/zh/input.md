@@ -820,8 +820,9 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 - 语句发送的 `VAR` 宿主变量是其文本或数值。
   - `NUMBER` 和 `VARNUM` 发送其字节所表示的数（4-7、4-8，4-38 的 Table 4-13）。
   - `RAW`、`LONG RAW`、`VARRAW` 和 `LONG VARRAW` 发送其字节的十六进制字符。数据库在需要 RAW 的地方把它们变成同样的 RAW，在需要字符的地方 RAW 也就是这些字符（SQL Language Reference 23，“Implicit Data Conversion”）。Oracle Free 对 `RAW`、`LONG RAW`、`VARCHAR2` 列以及带 `RAW` 列的 `WHERE` 都给出了这样的结果。
-  - 拒绝：`ROWID`、`DATE` 和 `BOOLEAN`，其字节尚未发送；以及 PL/SQL 块中的 raw 类，因为块会还回字符。
-  - 测试：tests/oracle/varsend 和 oracle-refused/var-date。
+  - `ROWID` 发送语句放进去的 ROWID 文本，不带填充的空格。手册对其字节什么都没说（“you can assume nothing about its contents”，4-7），而数据库以文本给出 ROWID（4-14 的 Table 4-7，注 6）。Oracle Free 在 `WHERE ROWID =` 中接受了它。
+  - 拒绝：`DATE` 和 `BOOLEAN`，其字节尚未发送；以及 PL/SQL 块中的 raw 类，因为块会还回字符。
+  - 测试：tests/oracle/varsend、varrowid 和 oracle-refused/var-date；crates/cobaltite-interp/tests/sql/cases.rs 的 `var_rowid_of_pro_cobol`。
 - `FETCH` 到宿主表时，取得的行数等于表的元素数，或 `ARRAYLEN` 所说的数；最后一批行数较少，以 NOT FOUND 结束，`SQLERRD(3)` 计入至今的全部行（G 7-4 到 7-7）。测试：tests/oracle/fetchvar。
 - 带宿主表的 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE`（动态 SQL 中 `USING` 的宿主表也一样）对全部元素或 `FOR :n` 所说的元素只执行一次（G 7-9 到 7-12）。
   - `SQLERRD(3)` 是全部元素一共处理的行数。错误在其所在的行停下，此时 `SQLERRD(3)` 是它之前的行数（7-6）：第二行主键重复时，Oracle Free 给出 1。

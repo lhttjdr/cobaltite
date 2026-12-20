@@ -143,11 +143,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // bytes of NUMBER and VARNUM, which are a number (4-7, 4-8); RAW, LONG RAW, VARRAW and
         // LONG VARRAW as the hexadecimal characters of their bytes, which the database makes the
         // same RAW where it wants one, and the same characters where it wants characters (SQL
-        // Language Reference 23, "Implicit Data Conversion", RAW and character data). Not yet the
-        // bytes of ROWID and DATE, nor a BOOLEAN.
-        let sent_as_it_is = |e: &External| !matches!(e.kind, ExternalType::Rowid | ExternalType::Date | ExternalType::Boolean);
+        // Language Reference 23, "Implicit Data Conversion", RAW and character data); ROWID as the
+        // text of the ROWID which it holds (see `host_value`). Not yet the bytes of DATE, nor
+        // a BOOLEAN.
+        let sent_as_it_is = |e: &External| !matches!(e.kind, ExternalType::Date | ExternalType::Boolean);
         if s.uses.iter().any(|h| h.external.as_ref().is_some_and(|e| !sent_as_it_is(e))) {
-            return refuse("EXEC SQL VAR of ROWID, DATE or BOOLEAN for what a statement sends");
+            return refuse("EXEC SQL VAR of DATE or BOOLEAN for what a statement sends");
         }
         // What a block gives back to a RAW host variable would be the hexadecimal characters.
         if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {

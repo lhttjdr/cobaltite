@@ -3369,6 +3369,20 @@ fn sqlrowidget_of_pro_cobol() {
     assert!(pointer.contains("with other than an item of SQL-CONTEXT for the runtime context"), "{pointer}");
 }
 
+/// Pro*COBOL: a host variable which EXEC SQL VAR makes a ROWID holds the text of the ROWID which
+/// a statement gets, filled with spaces, and sends that text back without them (G 10.2, 4-7, 4-34).
+#[test]
+fn var_rowid_of_pro_cobol() {
+    let decl = "01 RID PIC X(30). EXEC SQL VAR RID IS ROWID END-EXEC.";
+    let procedure = "EXEC SQL SELECT ROWID INTO :RID FROM T WHERE K = 2 END-EXEC.
+        EXEC SQL UPDATE T SET V = 'X' WHERE ROWID = :RID END-EXEC. DISPLAY SQLCODE.";
+    let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}");
+    let toml = "[[sql]]\nstatement = \"SELECT ROWID INTO :RID FROM T WHERE K = 2\"\nrows = [[\"AAASGeAAYAAAA1uAAB\"]]\n\
+        [[sql]]\nstatement = \"UPDATE T SET V = 'X' WHERE ROWID = :RID\"\nwith = { RID = \"AAASGeAAYAAAA1uAAB\" }\nsqlcode = 0\n";
+    let (out, result, _) = outcome_for(toml, &source, true);
+    assert_eq!((out, result), ("+0000000000\n".to_string(), Ok(0)));
+}
+
 /// Pro*COBOL: a block of PL/SQL of dynamic SQL Method 2 takes its host variables in USING, and
 /// gives its output host variables back through them (G 9-22).
 #[test]

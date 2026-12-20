@@ -820,8 +820,9 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - 文が送る `VAR` のホスト変数はそのテキストか数値です。
   - `NUMBER` と `VARNUM` は、そのバイトが表す数を送ります（4-7、4-8、4-38 の Table 4-13）。
   - `RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` は、そのバイトの 16 進文字を送ります。データベースは RAW が要るところではそれを同じ RAW にし、文字が要るところでは RAW はその同じ文字です（SQL Language Reference 23、「Implicit Data Conversion」）。Oracle Free は `RAW`、`LONG RAW`、`VARCHAR2` の列と、`RAW` の列との `WHERE` でこのとおりになりました。
-  - 拒否するもの：まだバイトを送らない `ROWID`、`DATE`、`BOOLEAN`。また PL/SQL ブロックの raw 系は、文字が返ってくるため拒否します。
-  - テスト：tests/oracle/varsend と oracle-refused/var-date。
+  - `ROWID` は、文がそこに入れた ROWID のテキストを、埋めた空白なしで送ります。マニュアルはそのバイトについて何も述べず（「you can assume nothing about its contents」、4-7）、データベースは ROWID をテキストで返します（4-14 の Table 4-7、注 6）。Oracle Free は `WHERE ROWID =` でそれを受け付けました。
+  - 拒否するもの：まだバイトを送らない `DATE`、`BOOLEAN`。また PL/SQL ブロックの raw 系は、文字が返ってくるため拒否します。
+  - テスト：tests/oracle/varsend、varrowid、oracle-refused/var-date。crates/cobaltite-interp/tests/sql/cases.rs の `var_rowid_of_pro_cobol`。
 - ホスト表への `FETCH` は、表の要素数か `ARRAYLEN` が示す数の行を得ます。行が少ない最後のバッチは NOT FOUND で終わり、`SQLERRD(3)` はそれまでのすべての行を数えます（G 7-4 から 7-7）。テスト：tests/oracle/fetchvar。
 - ホスト表を使う `INSERT`、`UPDATE`、`DELETE`、`MERGE`（動的 SQL の `USING` のホスト表も）は、すべての要素か `FOR :n` が示す要素について 1 回だけ実行します（G 7-9 から 7-12）。
   - `SQLERRD(3)` は全要素で処理した行数の合計です。エラーはその行で止まり、そのとき `SQLERRD(3)` はその前までの行数です（7-6）。2 行目でキーが重複すると、Oracle Free は 1 を返しました。
