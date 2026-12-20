@@ -6,15 +6,17 @@ AI 开发 COBOL 时把 `cobaltite` 当作反馈：改代码，然后读 `check -
 `format` 排版，用 `run --json` 和 `test --json` 看结果，用覆盖率看运行执行了什么，用 `analyze` 看数据库里的图。
 本页是在一个虚构项目 Harbor Books 上演练这一闭环：AI 改一轮代码。项目、生成器和演练脚本在
 [tools/ai-loop](../../tools/ai-loop/README.md)，下面的数字来自
-[tools/ai-loop/report/report.json](../../tools/ai-loop/report/report.json)，在 main 076a6e8ea 上用调试版运行。
+[tools/ai-loop/report/report.json](../../tools/ai-loop/report/report.json)，在 main 612ed3300 上用调试版运行。
 
 **结论。** 闭环的每个操作在样例上都走通了：每次改动后，AI 都能拿到退出码、可解析的 JSON、ID/位置/复制链齐全的诊断、
 位置带复制链的覆盖率（解释执行、本机编译，以及经 JaCoCo 的 Java，用 `cobaltite coverage jacoco` 映回 COBOL 行），以及只
 写出变化单元的增量上层图（改一个程序写 1/24 个单元，改一个 copybook 写 7 个，删除或新增程序各写 2 个）。编译后的程序计数
 （含决策）与解释器完全一致。图中 DataItem 的 `offset` 和 `length` 在每个阶段的每一项都与 `cobaltite layout` 一致；批处理在
 Java 中运行的 JaCoCo 报告经 `coverage jacoco` 映射后，所列的每条语句、过程、分支与 `run --coverage` 的计数一致（生成的项目中
-267 条语句、10 个过程、54 个分支，无一不同）；它漏掉了一个执行过的段，这是演练新发现的（下表最后一行）。调试版下每一阶段
-24 到 44 秒（当时构建机在跑其他会话）；不算 Java 运行（每阶段 12 到 29 秒）为 11 到 15 秒。演练发现以下缺陷：
+268 条语句、11 个过程、55 个分支，无一不同）。图是格式 9：每个阶段 `analyze --level control` 都是全量图去掉 REACHES 边
+（3499 行减到 3013 行，即 486 条 REACHES），`--level summary` 都是全量图裁到接口和骨架（234 行），SQL005 的字面量
+`EXECUTE IMMEDIATE` 有到 `table:AUDIT_LOG` 和 `column:AUDIT_LOG.SEQ_NO` 的 WRITES、READS 边。调试版下每一阶段 24 到
+34 秒；不算 Java 运行（每阶段 12 到 20 秒）为 11 到 14 秒。演练发现以下缺陷，均已修复：
 
 | 问题 | 归属 | 状态 |
 |---|---|---|
@@ -28,7 +30,7 @@ Java 中运行的 JaCoCo 报告经 `coverage jacoco` 映射后，所列的每条
 | 第 133 批新增的规则 `lint.sql.unchecked` 对 SQL 程序报 7 条 warning | 样例 | 已修：SQL 程序加上 `WHENEVER SQLERROR GO TO SQL-ERROR`（be35cece8） |
 | Java 的 JaCoCo 报告曾列 `Ord002.java` 之类，不是 COBOL 文件：JaCoCo 不读类里带的 SMAP（JSR-45） | 覆盖率（ea） | main 已修（第 143 批）：`cobaltite coverage jacoco` 经 SMAP 把 JaCoCo 的 XML 报告映回 COBOL 行；JaCoCo 自己的报告仍列 Java 文件 |
 | Java 中，从未赋值（无 `VALUE`）的 COMP-3 项被被调程序用 `MOVE` 或 `COMPUTE` 写入时，用例曾以 `0x2020202020 is not a packed number` 结束；解释器和编译后的程序都能运行 | Java（ea） | main 已修（第 141 批）；样例仍给 packed 项加 `VALUE 0` 并 `INITIALIZE` 记录（d636f018d） |
-| `cobaltite coverage jacoco` 漏掉执行过的段：段的入口块里没有带自身 Java 代码的位置时（如以 `PERFORM VARYING` 开头的段，循环变量赋初值的位置在 `VARYING` 短语而不是语句处） | 覆盖率/Java（52） | 未修，记在 [todo.md](../todo.md#ai-loop-rehearsal-2026-12-20)：`paragraph:ORD005//CHECK-ONE`（`run --coverage` 计数 10）在映射文件里缺失，它的语句都在 |
+| `cobaltite coverage jacoco` 曾漏掉执行过的段：段的入口块里没有带自身 Java 代码的位置时（如以 `PERFORM VARYING` 开头的段，循环变量赋初值的位置在 `VARYING` 短语而不是语句处） | 覆盖率/Java（52） | main 已修（第 151 批）：这样的段取它所属语句的位置；`paragraph:ORD005//CHECK-ONE` 已在映射文件里，11/11 个过程 |
 
 ## 样例项目
 
@@ -40,7 +42,7 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风�
 |---|---|
 | `src/batch/` | ORD001 主程序：读 `data/orders.dat`，校验（ORD002、ORD007），计价（ORD003、ORD009），汇总（ORD008、ORD010、UTIL002），折扣（ORD004、UTIL001），查库存（ORD005、SQL002），经 Pro*COBOL 写客户、订单头、订单行和审计（SQL001、SQL003、SQL004、SQL005），写报表（ORD011、ORD006、UTIL003、UTIL004） |
 | `src/common/` | UTIL001 到 UTIL005：折扣、税、金额文本、原因文本、校验位 |
-| `src/sql/` | SQL001 到 SQL005：Pro*COBOL，带 `EXEC SQL INCLUDE SQLCA` 和 `WHENEVER SQLERROR GO TO SQL-ERROR`；`SELECT INTO`、`UPDATE`、`INSERT`、游标 `DECLARE`/`OPEN`/`FETCH`/`CLOSE`、审计插入 |
+| `src/sql/` | SQL001 到 SQL005：Pro*COBOL，带 `EXEC SQL INCLUDE SQLCA` 和 `WHENEVER SQLERROR GO TO SQL-ERROR`；`SELECT INTO`、`UPDATE`、`INSERT`、游标 `DECLARE`/`OPEN`/`FETCH`/`CLOSE`、审计插入，以及用字面量 `EXECUTE IMMEDIATE` 的清理 |
 | `src/tests/` | TESTMATH（4 个用例）、TESTFMT（3 个）、TESTORD（3 个）：调用批处理程序的 MFUnit 入口点 |
 | `copy/` | ORDHEAD、ORDLINE、CUSREC、CONST、ERRS、LKAREA（CALL 的参数）、MSGFMT 和 TAXRATE（`COPY REPLACING ==:PFX:==`、`==:P:==` 模板）、FOOTER（ORD001 复制进过程部的段） |
 | `input/ORD001.toml` | 运行的文件和 SQL 回答：每个 `SELECT` 一条，每个 `OPEN` 给出行 |
@@ -48,8 +50,8 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风�
 
 对生成的项目运行 `cobaltite run --json`：`end` 为 `returned`，退出码 0，输出为 `ORDERS 006 REJECTED 001`
 和游标行，有一条没有位置的信息（`run.rules.assumed`，`run.byte-order`，docs/json.md 如此规定），SQL 摘要为
-`"sql": {"executed": 51, "codes": [{"sqlcode": 0, "count": 46}, {"sqlcode": 1403, "count": 5}], "last_error": null}`，
-其中 5 个 1403 是每次游标结束。
+`"sql": {"executed": 57, "codes": [{"sqlcode": 0, "count": 52}, {"sqlcode": 1403, "count": 5}], "last_error": null}`，
+其中 5 个 1403 是每次游标结束；SQL005 的字面量 `EXECUTE IMMEDIATE` 每张订单执行一次。
 
 ## 演练
 
@@ -72,15 +74,21 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风�
    去掉 `[files]` 的输入描述（`COBALTITE_INPUT`）和 Micro Focus 读取的文件环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 在 Java 中
    运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <这 21 个程序>`，
    把映射计数与同一程序、同一输入的 `run --coverage` 比较
-9. `cobaltite analyze --project . -o <dir>`；有上一阶段时再运行 `analyze --base <上一阶段>/manifest.json`
-10. `cobaltite layout --dialect MF --format fixed -I copy --preprocess --sql oracle <sources>`（layout 不接受 `--project`），
+9. `cobaltite analyze --project . -o <dir>`（格式 9：`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
+   `analyze --base <上一阶段>/manifest.json --apply-sql`，写出 `upsert.jsonl.gz`、`delete.jsonl` 和 `apply.sql`
+10. `cobaltite analyze --project . --level control` 和 `--level summary`，与全量图逐行比较：control 是全量图去掉 REACHES 边，
+    summary 是全量图只留程序、例程、copybook、文件、文件描述、表、列、段、节以及 CALL 和 EXEC CICS 语句，连同 CONTAINS、
+    COPIES、到文件描述的 DEFINES、ASSIGNED_TO、STARTS、CALLS 和 RUNS（边的 APOC id `e1` 在各档位不同，所以按边的 id 属性比较）。
+    在全量图中找 SQL005 的字面量 `EXECUTE IMMEDIATE`：不能有 `sql-dynamic`，要有到表的 WRITES 边和到列的 READS 边
+11. `cobaltite layout --dialect MF --format fixed -I copy --preprocess --sql oracle <sources>`（layout 不接受 `--project`），
     把图中 DataItem 顶点的 `offset`、`length` 与 layout 显示的偏移和长度逐项比较
-11. ArcadeDB：第一阶段用 `tools/arcadedb.sh`、`IMPORT DATABASE`、`schema.sql` 和 10 条查询；其余阶段执行上层的
-    `apply.sql`，再用查询验证
+12. ArcadeDB：第一阶段用 `tools/arcadedb.sh`、`IMPORT DATABASE` 导入 gzip 的 `graph.ndjson.gz`、`schema.sql` 和 10 条查询；
+    其余阶段执行上层的 `apply.sql`，再用查询验证
 
 每一步记录：退出码、耗时、JSON 能否解析、诊断按 ID/严重级别/位置统计、每个位置是否有 `file`、`line`、`column`、`copy`
 （图省略空的 `copy`）、copybook 里的诊断数及其中带非空复制链的数量、覆盖率计数（`run`、编译后的程序和映射后的 Java 运行）、
-layout 中不一致的项、图的顶点和边、上层写出的单元、查询结果。
+layout 中不一致的项、图的顶点和边、control 和 summary 档位是否恰为全量图如此筛选的结果、字面量动态 SQL 的边、上层写出的单元、
+查询结果。
 
 ### 各阶段
 
@@ -101,41 +109,49 @@ layout 中不一致的项、图的顶点和边、上层写出的单元、查询�
 外，翻译成 Java 的批处理每次都与 `run` 输出相同（哈希相同，204 字节），映射后的计数没有差异；copybook 改坏时 `java --classes`
 与 `compile` 一样以退出 1 拒绝。
 
+每个阶段的两个档位都符合预期：control 是全量图去掉 REACHES 边（生成的项目 3499 行到 3013 行，486 条 REACHES；删除后 3434 到
+2957），summary 是裁到 234 行（生成的项目：24 个 Program、1 个 Routine、10 个 Copybook、2 个 FileDescription、2 个 File、
+5 个 Table、13 个 Column、11 个 Paragraph、41 个 CALL 语句，以及 52 条 CONTAINS、28 条 COPIES、2 条 ASSIGNED_TO、2 条 DEFINES、
+41 条 CALLS）。SQL005 的字面量 `EXECUTE IMMEDIATE`（`statement:SQL005//#6`）在每个阶段都有 `WRITES table:AUDIT_LOG` 和
+`READS column:AUDIT_LOG.SEQ_NO`，没有 `sql-dynamic`。
+
 ### 耗时
 
 EC2 构建机（c7a.32xlarge）上的调试版，单位秒；一条命令第一次运行还包括从磁盘读二进制。
 
 | 步骤 | 耗时 |
 |---|---|
-| `check --json` | 1.65 到 2.23 |
-| `lint --json` | 1.71 到 2.24 |
-| `format --project . --check` | 0.74 到 0.94 |
-| `format --project .`（原地） | 0.75 到 0.84 |
-| `run --json` 加 `COBALTITE_COVERAGE` | 0.76 到 0.95 |
+| `check --json` | 1.83 到 1.93 |
+| `lint --json` | 1.58 到 1.93 |
+| `format --project . --check` | 0.65 到 0.66 |
+| `format --project .`（原地） | 0.65 到 0.66 |
+| `run --json` 加 `COBALTITE_COVERAGE` | 0.68 到 0.70 |
 | `coverage report`，每种格式 | 0.006 |
-| `test --json`，一个套 | 0.56 到 0.74 |
-| `compile --coverage`（全部 24 个程序，用 clang） | 1.93 到 2.31（拒绝时 0.77） |
+| `test --json`，一个套 | 0.50 到 0.55 |
+| `compile --coverage`（全部 24 个程序，用 clang） | 1.83 到 1.92（拒绝时 0.68） |
 | 编译后的程序，加 `COBALTITE_COVERAGE` | 0.008 到 0.009 |
-| 带 JaCoCo agent 的 `test --java --json`，一个套 | 3.68 到 6.22 |
-| `org.jacoco.cli report`，一个套 | 0.81 到 1.12 |
-| `coverage jacoco`，一个套 | 0.65 到 0.84 |
-| `java --classes`（批处理的 21 个程序，javac） | 2.81 到 4.33（copybook 改坏时 0.71） |
-| 批处理在 Java 中运行（带 `COBALTITE_INPUT`） | 0.43 到 0.58 |
-| 批处理的 `org.jacoco.cli report` | 0.41 到 0.49 |
-| 批处理的 `coverage jacoco` | 0.74 到 0.90 |
-| `analyze`（全量：24 个单元，3488 行） | 0.59 到 0.74 |
-| `analyze --base`（相对上一阶段的上层） | 0.60 到 0.71 |
-| `layout`（24 个程序，448 项） | 0.53 到 0.58 |
-| `IMPORT DATABASE`（底层） | 0.27 |
-| `schema.sql`（165 条语句） | 0.75 |
-| 上层的 `apply.sql` | 0.15 到 2.83 |
+| 带 JaCoCo agent 的 `test --java --json`，一个套 | 3.52 到 3.96 |
+| `org.jacoco.cli report`，一个套 | 0.80 到 0.86 |
+| `coverage jacoco`，一个套 | 0.57 到 0.63 |
+| `java --classes`（批处理的 21 个程序，javac） | 2.67 到 2.85（copybook 改坏时 0.64） |
+| 批处理在 Java 中运行（带 `COBALTITE_INPUT`） | 0.42 到 0.45 |
+| 批处理的 `org.jacoco.cli report` | 0.41 到 0.43 |
+| 批处理的 `coverage jacoco` | 0.66 到 0.67 |
+| `analyze`（全量：24 个单元，3499 行） | 0.55 到 0.56 |
+| `analyze --base`（相对上一阶段的上层） | 0.53 到 0.56 |
+| `analyze --level control` | 0.54 到 0.56 |
+| `analyze --level summary` | 0.53 到 0.54 |
+| `layout`（24 个程序，448 项） | 0.47 到 0.48 |
+| `IMPORT DATABASE`（底层，`graph.ndjson.gz`） | 0.26 |
+| `schema.sql`（165 条语句） | 0.77 |
+| 上层的 `apply.sql` | 0.14 到 2.47 |
 | 一条 ArcadeDB 查询 | 0.001 到 0.002 |
-| 一个阶段 | 24.4 到 43.8 |
-| 全部 7 个阶段 | 245.8 |
+| 一个阶段 | 24.2 到 34.0 |
+| 全部 7 个阶段 | 221.3 |
 
-这次运行时构建机还在跑其他会话（负载 60），耗时比 main b1cb59001 上那次约多四分之一（那次的表在 git 历史中该次报告的 report 里）。
-容器已带设置运行时 ArcadeDB 启动 0.06 秒。`apply.sql` 耗时随上层大小变化：改一个程序 90 条语句（0.15 秒），删除程序 458 条
-（0.84 秒），六七个单元 1666 到 1805 条（1.3 到 2.8 秒）。
+这次运行时构建机的负载比 main 076a6e8ea 上那次低（负载 10 以下），所以耗时更少；容器已带设置运行时 ArcadeDB 启动 0.07 秒。
+`apply.sql` 耗时随上层大小变化：改一个程序 90 条语句（0.14 秒），删除程序 458 条（0.62 秒），六七个单元 1666 到 1805 条
+（1.2 到 2.5 秒）。
 
 ### 诊断：位置、ID 和复制链
 
@@ -152,17 +168,17 @@ EC2 构建机（c7a.32xlarge）上的调试版，单位秒；一条命令第一�
 
 ### 覆盖率
 
-对主程序带 `COBALTITE_COVERAGE` 运行 `run --json`，写出文件：24 个程序、384 条语句、96 个分支、54 个决策（含 C2 的条件和
-MC/DC 向量）、11 个过程。545 个位置全有 `file`、`line`、`column`、`copy`；ORD001 复制进过程部的 `copy/FOOTER.cpy`
+对主程序带 `COBALTITE_COVERAGE` 运行 `run --json`，写出文件：24 个程序、385 条语句、96 个分支、54 个决策（含 C2 的条件和
+MC/DC 向量）、11 个过程。546 个位置全有 `file`、`line`、`column`、`copy`；ORD001 复制进过程部的 `copy/FOOTER.cpy`
 的 6 条语句都有复制链。`coverage report` 的 text、LCOV、JaCoCo XML、Cobertura 各用 6 毫秒。copybook 的行按 copybook
 报告，与 docs/coverage.md 一致。
 
 #### 编译后的程序
 
 `cobaltite compile --project . --coverage --clang /usr/bin/clang --native-lib libcobaltite_native.a -o orders <全部源>`
-用 1.9 到 2.3 秒把 24 个程序编成一个程序。带 `COBALTITE_INPUT=input/ORD001.toml` 和 `COBALTITE_COVERAGE=destfile=...`
+用 1.8 到 1.9 秒把 24 个程序编成一个程序。带 `COBALTITE_INPUT=input/ORD001.toml` 和 `COBALTITE_COVERAGE=destfile=...`
 运行，0.008 秒写出与 `run` 相同的报表和输出；在每个能编译的阶段，它的覆盖率文件与解释器的 id、哈希以及语句、分支、过程计数
-完全相同（演练逐程序比较），也有解释器的 54 个决策及其条件和 MC/DC 向量。545 个位置全有 `file`、`line`、`column`、`copy`；
+完全相同（演练逐程序比较），也有解释器的 54 个决策及其条件和 MC/DC 向量。546 个位置全有 `file`、`line`、`column`、`copy`；
 `copy/FOOTER.cpy` 的 6 个有复制链。copybook 改坏时 `compile` 以退出码 1 拒绝，给出语句位置，
 不写任何文件。
 
@@ -179,7 +195,7 @@ MC/DC 向量）、11 个过程。545 个位置全有 `file`、`line`、`column`�
     cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
 
-- 三个套在 Java 中与解释器一样通过（4、3、3 个用例），每套 3.7 到 6.2 秒（javac，加上每个用例一个 JVM）。
+- 三个套在 Java 中与解释器一样通过（4、3、3 个用例），每套 3.5 到 4.0 秒（javac，加上每个用例一个 JVM）。
 - `classdumpdir` 保留实际运行的类：`test --java` 在结束时删除编译目录，而 JaCoCo 和 `coverage jacoco` 需要同样的类文件。每个套
   单独出报告，因为各套运行时类同名。
 - JaCoCo 自己的报告统计 Java 类的行和分支（`Util001.java` 之类，如 UTIL001 18 行中覆盖 14 行、3 个分支中覆盖 2 个，ORD007
@@ -187,20 +203,19 @@ MC/DC 向量）、11 个过程。545 个位置全有 `file`、`line`、`column`�
   `+ 1 src/common/UTIL001.cbl`）。
 - `cobaltite coverage jacoco` 读取该 XML 报告和目录中类的 SMAP，写出与 `run --coverage` 相同格式的覆盖率文件，带 COBOL 的
   id、位置和哈希。对三个套分别得到 3、4、5 个程序，42、39、106 条语句（执行 30、27、92 条），0、0、1 个过程，12、13、19 个
-  分支，各用 0.65 到 0.84 秒；54、52、126 个位置都有 `file`、`line`、`column`、`copy`。计数只有 1 或 0（JaCoCo 只说是否执行，
+  分支，各用 0.57 到 0.63 秒；54、52、126 个位置都有 `file`、`line`、`column`、`copy`。计数只有 1 或 0（JaCoCo 只说是否执行，
   不说次数），文件没有决策。
 - 批处理以与 `run` 相同的输入在 Java 中运行，输出（204 字节，哈希相同）和报表文件都相同。`cobaltite java --project . --classes`
-  翻译它的 21 个程序用 2.8 到 4.3 秒；Java 运行 0.43 到 0.58 秒，`org.jacoco.cli report` 0.41 到 0.49 秒，`coverage jacoco`
-  0.74 到 0.90 秒。映射文件有 21 个程序、267 条语句（执行 230 条）、10 个过程、54 个分支；331 个位置都有 `file`、`line`、
-  `column`、`copy`，`copy/FOOTER.cpy` 的 6 个有复制链。
+  翻译它的 21 个程序用 2.7 到 2.9 秒；Java 运行 0.42 到 0.45 秒，`org.jacoco.cli report` 0.41 到 0.43 秒，`coverage jacoco`
+  0.66 到 0.67 秒。映射文件有 21 个程序、268 条语句（执行 231 条）、11 个过程、55 个分支（SQL005 的字面量 `EXECUTE IMMEDIATE`
+  是其中一条语句）；334 个位置都有 `file`、`line`、`column`、`copy`，`copy/FOOTER.cpy` 的 6 个有复制链。
   - 运行需要去掉 `[files]` 的输入描述（Java 程序拒绝 `[files]`）：SQL 回答从 `COBALTITE_INPUT` 读取，文件由 Micro Focus 为
     ASSIGN 后的名字读取的环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 给出。
 - 与同一程序、同一输入的 `run --coverage` 比较（JaCoCo 只说是否，所以 `run` 的计数大于 0 按 1 比较），映射文件列出的每一条都
-  在且计数相同：267/267 条语句、10/10 个过程、54/54 个分支，无一不同；批处理能运行的每个阶段都如此（删除 ORD009 后为 261 条
+  在且计数相同：268/268 条语句、11/11 个过程、55/55 个分支，无一不同；批处理能运行的每个阶段都如此（删除 ORD009 后为 262 条
   语句）。`run` 有而映射文件没有的：
   - 10 条没有自身 Java 代码的语句（4 条 `CONTINUE`、6 条 `GOBACK`），按 docs/coverage.md 省略；
-  - 1 个过程 `paragraph:ORD005//CHECK-ONE`（计数 10），即上表中的缺口：它的语句都映射了，段本身却漏掉；
-  - 10 个带 Java 代码的分支，都是执行过的 `IF` 无 `ELSE` 时的 `false` 边，以及 10 个无代码的边（`loop-exit`、`WHEN` 等），
+  - 10 个带 Java 代码的分支，都是执行过的 `IF` 无 `ELSE` 时的 `false` 边，以及 9 个无代码的边（`loop-exit`、`WHEN` 等），
     按 docs/coverage.md 省略。
   - 映射文件没有决策：JaCoCo 没有 C2 和 MC/DC。
 - 样例 packed 项加 `VALUE 0`，是为上表中 Java 的缺陷加的。第 141 批起，该缺陷的复现（没有 `VALUE` 的 packed 项由被调程序赋值）
@@ -208,22 +223,22 @@ MC/DC 向量）、11 个过程。545 个位置全有 `file`、`line`、`column`�
 
 ### 图与 ArcadeDB
 
-生成项目的 `analyze` 写格式 7：24 个二进制单元 `units/<unit>.cgu.gz`，以及 3488 行的 `graph.ndjson`。顶点：24 个 Program、1 个 Routine
+生成项目的 `analyze` 写格式 9：24 个二进制单元 `units/<unit>.cgu.gz`，以及 3499 行的 gzip 文件 `graph.ndjson.gz`（manifest 指明）。顶点：24 个 Program、1 个 Routine
 （`routine:MFU_ASSERT_FAIL_Z`，`kind: "unit-test"`）、10 个 Copybook（`copy/` 的 9 个和 `<builtin>/mfunit/mfunit.cpy`，
-`builtin: true`）、11 个 Paragraph、384 个 Statement、157 个 BasicBlock、448 个 DataItem、2 个 FileDescription、2 个 File、
-5 个 Table、13 个 Column；边：395 条 CONTAINS、28 条 COPIES、157 条 HAS_BLOCK、172 条 FLOWS_TO、5 条 PERFORMS、197 条
-DEFINES、253 条 HAS_PART、1 条 REDEFINES、1 条 OVERLAPS、2 条 ASSIGNED_TO、2 条 HAS_RECORD、510 条 USES、485 条 REACHES、
-8 条 READS、10 条 WRITES、41 条 CALLS、164 条 PASSES，共 2431 条。所有带位置的顶点都有 `file`、`line`、`column`，有 COPY 语句
+`builtin: true`）、11 个 Paragraph、385 个 Statement、158 个 BasicBlock、448 个 DataItem、2 个 FileDescription、2 个 File、
+5 个 Table、13 个 Column；边：396 条 CONTAINS、28 条 COPIES、158 条 HAS_BLOCK、174 条 FLOWS_TO、5 条 PERFORMS、197 条
+DEFINES、253 条 HAS_PART、1 条 REDEFINES、1 条 OVERLAPS、2 条 ASSIGNED_TO、2 条 HAS_RECORD、512 条 USES、486 条 REACHES、
+9 条 READS、11 条 WRITES、41 条 CALLS、164 条 PASSES，共 2440 条。所有带位置的顶点都有 `file`、`line`、`column`，有 COPY 语句
 时还有 `copy`（空列表省略）；copybook 的 208 个顶点都有复制链；没有指向不存在顶点的边；顶点在边之前。
 
-每个 DataItem 顶点还有 `offset`（从所在 01 或 77 项起算的字节数）和 `length`（一次出现的字节数）（格式 7）。演练在每个阶段把它与
+每个 DataItem 顶点还有 `offset`（从所在 01 或 77 项起算的字节数）和 `length`（一次出现的字节数）（格式 7 起）。演练在每个阶段把它与
 `cobaltite layout` 逐项比较：每一项数字相同（生成的项目 448/448），layout 显示 `~` 处有 `offset_varies`，显示 `!` 处有
 `assumed: ["layout"]`，显示 `?` 处两者都没有（copybook 改坏时 30 项；图中带 `unknown: ["layout"]`）。
 
-底层用 `IMPORT DATABASE orders_drill file:///import/orders_drill.ndjson`（服务器端点，0.27 秒）导入 ArcadeDB
+底层用 `IMPORT DATABASE orders_drill file:///import/orders_drill.ndjson.gz`（服务器端点，0.26 秒）导入 ArcadeDB
 26.12.1，服务器必须带 `-Darcadedb.server.restoreImportAllowLocalUrls=true` 启动，`tools/arcadedb.sh` 现在会设置它。
 不带该设置时服务器拒绝 `file://` URL（HTTP 403，`RestoreImportUrlNotAllowedException`）；加上后 graph.rs 的两个忽略测试
-通过。`schema.sql`（165 条语句）用 0.75 秒。10 条底层查询各用 0.001 到 0.002 秒：
+通过。`schema.sql`（165 条语句）用 0.77 秒。10 条底层查询各用 0.001 到 0.002 秒：
 
 | 查询 | 结果 |
 |---|---|
@@ -240,17 +255,18 @@ DEFINES、253 条 HAS_PART、1 条 REDEFINES、1 条 OVERLAPS、2 条 ASSIGNED_T
 
 ### 增量层：重算哪些
 
-`analyze --base <上一阶段>/manifest.json` 以上一阶段为基准。上层在 `changes.json` 列出单元，并且只为变化和新增的单元写
-`units/<unit>.cgu.gz`；演练检查了两者一致。它的 `apply.sql` 在上一阶段上层之后应用到同一个库，查询验证了每处改动。
+`analyze --base <上一阶段>/manifest.json --apply-sql` 以上一阶段为基准。上层在 `changes.json` 列出单元，并且只为变化和新增的
+单元写 `units/<unit>.cgu.gz`；演练检查了两者一致。它的 `upsert.jsonl.gz` 和 `delete.jsonl` 由 `--apply-sql` 生成
+`apply.sql`；这条在上层之后应用到同一个库，查询验证了每处改动。
 
 | 阶段 | `changed` | `added` | `removed` | 原因 | `analyze --base` |
 |---|---|---|---|---|---|
-| change-program | ORD010 | | | 改动的程序 | 0.61 秒，写 1 个单元 |
-| change-copybook | ORD001、ORD002、ORD003、ORD004、ORD008、ORD011、TESTORD | | | 复制 ORDHEAD 的 7 个单元 | 0.63 秒，7 个单元 |
-| delete-program | ORD003、TESTORD | | ORD009 | ORD003 和 TESTORD 的改动 | 0.71 秒，2 个单元 |
-| add-program | ORD001 | ORD012 | | ORD001 的改动和新程序 | 0.64 秒，2 个单元 |
-| mistake-in-copybook | ORD001、ORD002、ORD003、ORD005、ORD008、TESTORD | | | 复制 ORDLINE 的 6 个单元 | 0.60 秒，6 个单元 |
-| fixed | ORD001、ORD002、ORD003、ORD005、ORD008、TESTORD | | | 同样 6 个 | 0.60 秒，6 个单元 |
+| change-program | ORD010 | | | 改动的程序 | 0.54 秒，写 1 个单元 |
+| change-copybook | ORD001、ORD002、ORD003、ORD004、ORD008、ORD011、TESTORD | | | 复制 ORDHEAD 的 7 个单元 | 0.55 秒，7 个单元 |
+| delete-program | ORD003、TESTORD | | ORD009 | ORD003 和 TESTORD 的改动 | 0.53 秒，2 个单元 |
+| add-program | ORD001 | ORD012 | | ORD001 的改动和新程序 | 0.56 秒，2 个单元 |
+| mistake-in-copybook | ORD001、ORD002、ORD003、ORD005、ORD008、TESTORD | | | 复制 ORDLINE 的 6 个单元 | 0.56 秒，6 个单元 |
+| fixed | ORD001、ORD002、ORD003、ORD005、ORD008、TESTORD | | | 同样 6 个 | 0.55 秒，6 个单元 |
 
 所以改一个程序只重算它自己，改 copybook 重算复制它的单元，新增或删除程序只重算随之改动的单元：上一轮演练因目录列表变化而重算的
 `src/batch` 里另外 8 个单元，现在保持不动。上层 manifest 列出项目的全部单元，包括底层的，而 `units/` 只放写出的单元。
