@@ -600,6 +600,7 @@ impl Display for Expression {
 impl Display for Condition {
     fn fmt(&self, f: &mut Formatter) -> Result {
         match self {
+            Condition::Observed { inner, .. } => write!(f, "{inner}"),
             Condition::Always(b) => write!(f, "{b}"),
             Condition::Not(c) => write!(f, "not {c}"),
             Condition::And(a, b) => write!(f, "({a} and {b})"),

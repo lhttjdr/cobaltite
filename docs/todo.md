@@ -384,7 +384,8 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Coverage and debugging
 
-Asked for on 2026-12-17. Done: `cobaltite run --coverage` counts statements, procedures and branches (C0 and C1) in the
+Asked for on 2026-12-17. Done: `cobaltite run --coverage` counts statements, procedures, branches and conditions (C0, C1,
+C2 and MC/DC) in the
 interpreter ([coverage.md](coverage.md)); what follows is left. Both start from `cobaltite run` (the interpreter), as it executes
 what the other back ends execute and the same tests already compare them; native code and Java come later.
 

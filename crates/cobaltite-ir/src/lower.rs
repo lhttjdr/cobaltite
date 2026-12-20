@@ -64,6 +64,8 @@ pub(crate) struct Lowerer<'a> {
     pub coverage: bool,
     /// What [`Operation::Count`] counts, see [`crate::Program::probes`].
     pub probes: Vec<crate::Probe>,
+    /// The decisions of C2 and MC/DC, see [`crate::Program::decisions`].
+    pub decisions: Vec<crate::Decision>,
     /// For each place of a statement, its index in `statements`.
     pub statement_at: HashMap<(Option<Rc<str>>, i32, i32), usize>,
     /// The statements being lowered, the innermost last.
@@ -336,6 +338,7 @@ fn program<'a>(
         utf8,
         coverage,
         probes: Vec::new(),
+        decisions: Vec::new(),
         statement_at: HashMap::new(),
         within: Vec::new(),
         cases: None,
@@ -586,6 +589,7 @@ fn program<'a>(
         procedure_sections: p.procedures.iter().map(|x| (x.is_section, x.section)).collect(),
         statements: std::mem::take(&mut l.statements),
         probes: std::mem::take(&mut l.probes),
+        decisions: std::mem::take(&mut l.decisions),
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
         buckets: buckets(p),

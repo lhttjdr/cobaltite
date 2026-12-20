@@ -8,7 +8,7 @@ use cobaltite_runtime::{Class, Decimal, Figurative, Kind, Number, Signs, Pointer
 use cobaltite_semantics as sem;
 use sem::Definition;
 
-use crate::conditions::{and, or};
+use crate::conditions::{and, or, Subject};
 use crate::debugging::Mention;
 use crate::environment::all_below;
 use crate::lower::Lowerer;
@@ -180,7 +180,14 @@ impl Lowerer<'_> {
             b
         };
         match (end, cases) {
-            (End::Branch { condition, yes, no }, Cases::Two(y, n)) => {
+            (End::Branch { mut condition, yes, no }, Cases::Two(y, n)) => {
+                // Its simple conditions, in the order in which they are written, make a decision (C2, MC/DC).
+                let mut conditions = Vec::new();
+                let decision = self.decisions.len();
+                numbered(&mut condition, decision, None, &mut conditions);
+                if let (false, Some(statement)) = (conditions.is_empty(), statement) {
+                    self.decisions.push(crate::Decision { statement, position: self.source_place(node), conditions });
+                }
                 let yes = edge(self, y, yes);
                 let no = edge(self, n, no);
                 End::Branch { condition, yes, no }
@@ -1364,6 +1371,9 @@ impl Lowerer<'_> {
                     let mut all: Option<Condition> = None;
                     for (subject, object) in subjects.iter().zip(&objects) {
                         let c = self.selection(subject, object)?;
+                        // Each subject and object of a value is a simple condition, for coverage; one of TRUE or FALSE
+                        // has its own.
+                        let c = if matches!(subject, Subject::Value(..)) { self.observed(c, object) } else { c };
                         all = Some(match all {
                             None => c,
                             Some(before) => and(before, c),
@@ -1927,4 +1937,23 @@ fn has_floating_literal(n: &Rc<Tree>) -> bool {
 /// Whether two places can have bytes in common, with all occurrences of their tables.
 fn overlaps(a: &Place, b: &Place) -> bool {
     a.area == b.area && a.address < b.address + b.size && b.address < a.address + a.size
+}
+
+/// Coverage: numbers the [`Condition::Observed`] of a decision in the order in which they are written,
+/// a condition before the values in it, and tells which one each is in.
+fn numbered(c: &mut Condition, decision: usize, within: Option<usize>, out: &mut Vec<crate::DecisionCondition>) {
+    match c {
+        Condition::Observed { decision: d, index, position, inner } => {
+            (*d, *index) = (decision, out.len());
+            out.push(crate::DecisionCondition { position: position.clone(), within });
+            let me = *index;
+            numbered(inner, decision, Some(me), out);
+        }
+        Condition::Not(a) => numbered(a, decision, within, out),
+        Condition::And(a, b) | Condition::Or(a, b) => {
+            numbered(a, decision, within, out);
+            numbered(b, decision, within, out);
+        }
+        _ => {}
+    }
 }
