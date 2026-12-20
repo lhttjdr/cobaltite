@@ -3128,6 +3128,8 @@ fn handles_of_pro_cobol() {
     assert!(why(&[], "SQL{ALLOCATE :N}.").contains("ALLOCATE :N needs a host variable of type SQL-CURSOR, SQL-ROWID"));
     assert!(why(&[], "SQL{CONTEXT ALLOCATE :CUR-VAR}.").contains("needs a host variable of type SQL-CONTEXT"));
     assert!(why(&[], "SQL{CONTEXT USE :N}.").contains("needs a host variable of type SQL-CONTEXT"));
+    // No other statement takes a runtime context, which has no external datatype (Table 4-6 on 4-12).
+    assert!(why(&[], "SQL{DELETE FROM T WHERE K = :CTX1}.").contains("with :CTX1, as a runtime context has no external datatype"));
     // ENABLE THREADS needs THREADS=YES, and then each statement a context of its own.
     assert!(why(&[], "SQL{ENABLE THREADS}.").contains("ENABLE THREADS needs the precompiler option THREADS=YES"));
     let threads = "SQL{ENABLE THREADS}. SQL{CONTEXT ALLOCATE :CTX1}. SQL{CONTEXT USE :CTX1}. SQL{DELETE FROM T}. DISPLAY SQLCODE.";
@@ -3303,6 +3305,68 @@ fn sqllib_diagnostics_of_pro_cobol() {
     // Before any SQL statement, STMLEN is 0 (G 8-17).
     let procedure = "CALL \"SQLGLS\" USING STMT STMT-LEN FC. DISPLAY STMT-LEN FC.";
     assert_eq!(run("", decl, procedure), (format!("{}{}\n", n9(0), n9(0)), Ok(0)));
+}
+
+/// Pro*COBOL: CALL "SQLROWIDGET" USING context rowid puts into an allocated universal ROWID the
+/// ROWID of the last row inserted, updated or selected in the runtime context (G 10.2, 4-27), which
+/// `rowid` of the answer of that statement gives. NULL for the default context is not taken, as
+/// NULL as an argument of CALL is not.
+#[test]
+fn sqlrowidget_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
+        let decl = "01 MY-ROWID SQL-ROWID. 01 CTX SQL-CONTEXT. 01 OTHER SQL-CONTEXT. 01 K PIC 9(4) VALUE 1. 01 PTR POINTER.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}")
+    };
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &program(procedure), true);
+        (out, result)
+    };
+    let toml = "other-sql = { sqlcode = 0 }
+        [[sql]]
+        statement = \"INSERT INTO T VALUES (:K)\"
+        sqlcode = 0
+        rowid = \"AAAR3sAAEAAAACXAAA\"
+        [[sql]]
+        statement = \"UPDATE T SET K = 2 WHERE ROWID = :MY-ROWID\"
+        with = { 'MY-ROWID' = \"AAAR3sAAEAAAACXAAA\" }
+        sqlcode = 0
+        [[sql]]
+        statement = \"SELECT K INTO :K FROM T WHERE K = 2\"
+        rows = [[2]]
+        rowid = \"AAAR3sAAEAAAACXAAB\"
+        [[sql]]
+        statement = \"DELETE FROM T WHERE ROWID = :MY-ROWID\"
+        with = { 'MY-ROWID' = \"AAAR3sAAEAAAACXAAB\" }
+        sqlcode = 0\n";
+    let toml = toml.lines().map(str::trim).collect::<Vec<_>>().join("\n");
+    // That of each context, which the statements of another one do not change.
+    let procedure = "SQL{ALLOCATE :MY-ROWID}. SQL{CONTEXT ALLOCATE :CTX}. SQL{CONTEXT ALLOCATE :OTHER}.
+        SQL{CONTEXT USE :CTX}. SQL{INSERT INTO T VALUES (:K)}.
+        SQL{CONTEXT USE :OTHER}. SQL{SELECT K INTO :K FROM T WHERE K = 2}.
+        SQL{CONTEXT USE DEFAULT}. SQL{COMMIT}.
+        CALL \"SQLROWIDGET\" USING CTX MY-ROWID.
+        SQL{CONTEXT USE :CTX}. SQL{UPDATE T SET K = 2 WHERE ROWID = :MY-ROWID}. DISPLAY 'UPDATED'.
+        SQL{CONTEXT USE DEFAULT}.
+        CALL \"SQLROWIDGET\" USING OTHER MY-ROWID.
+        SQL{CONTEXT USE :OTHER}. SQL{DELETE FROM T WHERE ROWID = :MY-ROWID}. DISPLAY 'DELETED'.";
+    assert_eq!(run(&toml, procedure), ("UPDATED\nDELETED\n".to_string(), Ok(0)));
+    // An answer without `rowid`, a statement which found no row, and none before: the manual does
+    // not tell what it gives then.
+    let after = |first: &str| format!("SQL{{ALLOCATE :MY-ROWID}}. SQL{{CONTEXT ALLOCATE :CTX}}. SQL{{CONTEXT USE :CTX}}. {first} CALL \"SQLROWIDGET\" USING CTX MY-ROWID.");
+    let failed = |toml: &str, first: &str| run(toml, &after(first)).1.unwrap_err();
+    let plain = "other-sql = { sqlcode = 0 }";
+    assert!(failed(plain, "SQL{UPDATE T SET K = 3}.").contains("after UPDATE T SET K = 3, whose answer in the description of the input has no `rowid`"));
+    assert!(failed("other-sql = { sqlcode = 1403 }", "SQL{UPDATE T SET K = 3}.").contains("after UPDATE T SET K = 3, which found no row"));
+    assert!(failed(plain, "SQL{COMMIT}.").contains("before any row was inserted, updated or selected in the runtime context"));
+    // Both have to be allocated (4-27); a context which was freed holds 0 (E-15).
+    let not_allocated = run(plain, "SQL{CONTEXT ALLOCATE :CTX}. CALL \"SQLROWIDGET\" USING CTX MY-ROWID.").1.unwrap_err();
+    assert!(not_allocated.contains("with a universal ROWID which is not allocated"), "{not_allocated}");
+    let freed = run(plain, "SQL{ALLOCATE :MY-ROWID}. SQL{CONTEXT ALLOCATE :CTX}. SQL{CONTEXT FREE :CTX}. CALL \"SQLROWIDGET\" USING CTX MY-ROWID.").1.unwrap_err();
+    assert!(freed.contains("with a runtime context which is not allocated"), "{freed}");
+    // NULL, for the default context, is not taken yet, nor a pointer.
+    let pointer = run(plain, "SQL{ALLOCATE :MY-ROWID}. CALL \"SQLROWIDGET\" USING PTR MY-ROWID.").1.unwrap_err();
+    assert!(pointer.contains("with other than an item of SQL-CONTEXT for the runtime context"), "{pointer}");
 }
 
 /// Pro*COBOL: a block of PL/SQL of dynamic SQL Method 2 takes its host variables in USING, and

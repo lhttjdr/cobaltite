@@ -1,0 +1,11 @@
+ 
+CONNECTED TO ORACLE AS USER:  SCOTT     
+ 
+CREATE TABLE DYN1 (COL1 CHAR(4))
+ 
+INSERT INTO DYN1 VALUES ('TEST')                                                
+ 
+DROP TABLE DYN1                                                                 
+ 
+HAVE A GOOD DAY!
+ 

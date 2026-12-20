@@ -1,0 +1,11 @@
+ 
+CONNECTED TO ORACLE.
+ 
+INSERT INTO EMP (EMPNO, DEPTNO) VALUES (:V1, :V2)                               
+    V1 = 1234    V2 = 10
+    V1 = 1235    V2 = 20
+DELETE FROM EMP WHERE DEPTNO = :V1 OR DEPTNO = :V2                              
+    V1 = 10      V2 = 20
+ 
+HAVE A GOOD DAY!
+ 

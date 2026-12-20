@@ -241,6 +241,7 @@ it was. These can be there as well:
 - `sqlstate`: without it `00000` or `02000` for 0 and "not found". For any other `SQLCODE` it is
   an error if it is not there, and one of the programs uses `SQLSTATE`.
 - `row-count`: for `SQLERRD(3)`, with the same rule, after `INSERT`, `UPDATE`, `DELETE` and `MERGE`.
+- `rowid`: Pro*COBOL, the ROWID of the last row which the statement inserted, updated or selected, which `CALL "SQLROWIDGET"` gives (G 10.2, 4-27).
 - `message`: for `SQLERRM`, which is empty without it.
 
 An entry can be for certain values in the host variables which the statement uses, and for
@@ -372,6 +373,13 @@ The indicator of a host group can be a group (of which there can be fewer than t
 - `CALL "SQLGLM"` gives the full message of the last answer with `message` (`SQLERRMC` holds its first 70 bytes and `SQLERRML` their length), cut to MAX-SIZE and at most 512 bytes, blank-padded in MSG-TEXT, with its length in MSG-LENGTH. The Programmer's Guide of 8.0.5 to 26 gives no format of the message beyond that of SQLERRMC; the message is what `message` of the description has.
 - `CALL "SQLGLS"` gives the text of the most recently parsed SQL statement — of a prepared statement after PREPARE, or the dynamic statement of EXECUTE IMMEDIATE and EXECUTE — blank-padded in SQLSTM, its length in STMLEN (0 if there is none or the buffer is invalid), and its SQL function code of Table 8-8 in SQLFC (0 for CONNECT, COMMIT, FETCH, ROLLBACK and RELEASE).
 
+`CALL "SQLROWIDGET" USING context rowid` puts the ROWID of the last row inserted, updated or selected in that runtime context into the universal ROWID `rowid` (G 10.2, 4-27). It works in the interpreter, in compiled programs and in Java:
+
+- The ROWID comes from `rowid` in the answer of that statement, or with `[database]` from the database. Oracle Database Free 23 gives one after `INSERT`, `UPDATE` and `DELETE` (that of the last row), but none after a query, even `FOR UPDATE`, nor after a block of PL/SQL, so with `[database]` a call after those is refused. Tests: `sqlrowidget_of_pro_cobol` in crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/compile/sql-oracle-rowid and tests/oracle/rowidget.
+- Both arguments must be allocated: the context by `CONTEXT ALLOCATE`, the ROWID by `ALLOCATE`. Otherwise the call is refused, as the manual says that they have to be, but not what happens then (4-27).
+- Refused: a call after a statement which found no row or ended with an error, or whose answer has no `rowid`, or for which the database gave none. A call before any such statement in the context is refused too. The manual does not say what SQLROWIDGET gives then.
+- Not supported yet: `NULL` for the default context, as `NULL` as an argument of `CALL` is not supported yet (see docs/todo.md).
+
 Without a `message`, a statement which ends with "no data found", SQLCODE +1403 or +100 with MODE=ANSI, gets `ORA-01403: no data found` in SQLERRMC and its length in SQLERRML, with answers and with `[database]`:
 
 - SQLERRMC holds "the message text for the error code stored in SQLCODE" (Programmer's Guide 12.2, 8-9, 8-13; the same in 8.0.5 and 26).
@@ -406,6 +414,11 @@ table of locators are for as many elements as `FOR :n` says, or for all (13-6).
 `WHENEVER` does (12-6, E-15). Each runtime context has its own connections (12-7, example 1), so here its own
 prepared statements, open cursors and descriptors: a cursor opened in one is not open in another. A statement
 after `CONTEXT USE :c` with a context which is not allocated stops the run (12-6, E-15).
+
+A host variable of `SQL-CONTEXT` in any other SQL statement is refused: a runtime context has no external
+datatype (Table 4-6 on 4-12), and the guide takes one only in `CONTEXT ALLOCATE`, `USE` and `FREE` and in
+`CALL "SQLROWIDGET"` (12-6, 4-27, E-14, E-15). Test: `handles_of_pro_cobol` in
+crates/cobaltite-interp/tests/sql/cases.rs.
 
 `ENABLE THREADS` needs the precompiler option THREADS=YES, and is refused without it (E-27). It must be
 executed once, before all other executable statements (12-6, E-27); a second one, or one after another
@@ -1254,18 +1267,25 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
 Not yet, and refused with the reason: host tables in other statements than these and in blocks of dynamic SQL
-without `ARRAYLEN ... EXECUTE`, and the handles of LOBs and runtime contexts. Java does not execute SQL
+without `ARRAYLEN ... EXECUTE`, and the handles of LOBs. Java does not execute SQL
 with a database yet.
 
-The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
-tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
+The sample programs of the Programmer's Guide 12.1 (in Japanese, the HTML in `reference/`) run with `run` against
+Oracle Database Free in the test `samples_of_the_guide` of `apps/cobaltite-cli/tests/oracle.rs`, which
+`tools/oracle-test.sh` runs. The test takes the programs from the guide, together with the tables DEPT and EMP
+and their rows ("DEPT表およびEMP表のサンプル") and the packages of CALLDEMO.SQL and SAMPLE11.SQL. It makes them
+again for the user SCOTT before each program; the samples log on as SCOTT/TIGER, which `tools/oracle-db.sh`
+makes. It then compares what each program displays with `tests/oracle-samples/<name>.out`, typing
+`<name>.in`. Without the guide it prints why and does nothing else.
 
-- The same as Oracle: Sample Programs 1, 2, 3, 6, 7, 8 and 14.
-- Taken now, as tests/oracle/method4, ansidyn and varsend do what they do: 10 and 12, which read their
-  statement and values from the terminal, and 4, whose LONG RAW is sent as varsend sends it; not run yet
-  with the tables of SCOTT.
-- Taken now, as tests/oracle/calldemo and curvar do what they do: 9, whose CALLDEMO package passes host
-  tables back, and 11, whose package opens a cursor variable; not run yet with the tables of SCOTT.
+- Run, doing what Oracle does with the rows of the guide: 1, 2, 3, 6, 7, 8, 9, 10, 11 and 14. Sample 2 stops
+  with ORA-01405 at TURNER, whose COMM is NULL in the guide and which it fetches without an indicator.
+- Run up to what is refused:
+  - 4, up to the display of an image. A LONG RAW longer than the host variable without an indicator is an
+    error on 4-20 of the guide and not on 5-5.
+  - 12, refused at `GET DESCRIPTOR` of PRECISION, which no `SET DESCRIPTOR` gave.
+- One correction of the text: the guide sets the first comment lines of 1 and 4 without the six columns of the
+  sequence area, so `*` is in column 1; the test puts them in column 7, as in the other samples.
 - Waiting for item 37 of todo.md, which refuses what they need with a database:
   - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
     thread of Micro Focus, which is refused.

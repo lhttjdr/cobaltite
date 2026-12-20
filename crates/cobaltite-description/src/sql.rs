@@ -24,6 +24,9 @@ mod nls;
 mod variables;
 #[cfg(feature = "oracle")]
 mod oracle;
+/// For tests which make what programs need in the database (cobaltite-cli tests/oracle.rs).
+#[cfg(feature = "oracle")]
+pub use oracle::Oracle;
 mod interpreted;
 mod to_database;
 
@@ -136,6 +139,10 @@ pub struct Session<P = ()> {
     locators: HashMap<u64, lob::Locator>,
     lobs: Vec<lob::Lob>,
     rowids: HashMap<u64, Option<String>>,
+    /// The ROWID of the last row which a statement inserted, updated or selected, by the handle of
+    /// its runtime context, 0 for the default one, which CALL "SQLROWIDGET" gives (4-27). An error
+    /// for one which is not known, with why.
+    last_rowids: HashMap<u64, Result<String, String>>,
     /// The cursor variables which blocks of PL/SQL opened, by their handles (6-23 to 6-25).
     variables: HashMap<u64, Open>,
     /// How many transactions have ended, by their database: a locator of a LOB of a table is
@@ -186,6 +193,7 @@ impl<P> Default for Session<P> {
             locators: HashMap::new(),
             lobs: Vec::new(),
             rowids: HashMap::new(),
+            last_rowids: HashMap::new(),
             variables: HashMap::new(),
             transactions: HashMap::new(),
             contexts: HashMap::new(),
@@ -199,7 +207,62 @@ impl<P> Default for Session<P> {
     }
 }
 
+/// The handle in an argument of CALL "SQLROWIDGET": a number for SQL-CONTEXT, an address for
+/// SQL-ROWID, as `Executing::handle_of` reads them.
+pub fn handle_in(kind: &Kind, bytes: &[u8], what: &str) -> Result<u64, String> {
+    match kind {
+        Kind::Number(_) => {
+            let n = statements::integer_of(kind, bytes, what)?;
+            // One which is no handle is none which was allocated.
+            Ok(u64::try_from(n).unwrap_or(u64::MAX))
+        }
+        Kind::Pointer(pointer) => {
+            let mut all = [0u8; 8];
+            let n = bytes.len().min(8);
+            if pointer.is_little {
+                all[..n].copy_from_slice(&bytes[..n]);
+                Ok(u64::from_le_bytes(all))
+            } else {
+                all[8 - n..].copy_from_slice(&bytes[bytes.len() - n..]);
+                Ok(u64::from_be_bytes(all))
+            }
+        }
+        _ => Err(format!("CALL \"SQLROWIDGET\": {what} is not a handle of SQL-CONTEXT or SQL-ROWID (Pro*COBOL Programmer's Guide 10.2, 4-27)")),
+    }
+}
+
+/// The runtime context of CALL "SQLROWIDGET", in an item of SQL-CONTEXT. NULL, for the default
+/// context (4-27), is not taken yet, as NULL as an argument of CALL is not.
+pub fn context_in(kind: &Kind, bytes: &[u8]) -> Result<u64, String> {
+    match kind {
+        Kind::Number(_) => handle_in(kind, bytes, "the runtime context"),
+        _ => Err("not supported: CALL \"SQLROWIDGET\" with other than an item of SQL-CONTEXT for the runtime context, such as NULL for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27), as NULL as an argument of CALL is not supported yet".into()),
+    }
+}
+
 impl<P> Session<P> {
+    /// CALL "SQLROWIDGET" USING context rowid: puts into the universal ROWID `rowid` that of the
+    /// last row inserted, updated or selected in the runtime context `context` (0, which is no
+    /// handle, stands for the default one in `last_rowids`). Both "must be declared and allocated
+    /// before the call" (Pro*COBOL Programmer's Guide 10.2, 4-27).
+    pub fn rowid_get(&mut self, context: u64, rowid: u64) -> Result<(), String> {
+        let page = "Pro*COBOL Programmer's Guide 10.2, 4-27";
+        if self.handles.get(&context) != Some(&HandleKind::Context) {
+            return Err(format!("not supported: CALL \"SQLROWIDGET\" with a runtime context which is not allocated: the manual says that it has to be, but not what happens then ({page})"));
+        }
+        if self.handles.get(&rowid) != Some(&HandleKind::Rowid) {
+            return Err(format!("not supported: CALL \"SQLROWIDGET\" with a universal ROWID which is not allocated: the manual says that it has to be, but not what happens then ({page})"));
+        }
+        match self.last_rowids.get(&context) {
+            Some(Ok(last)) => {
+                self.rowids.insert(rowid, Some(last.clone()));
+                Ok(())
+            }
+            Some(Err(why)) => Err(format!("not supported: CALL \"SQLROWIDGET\" after {why}: the manual does not say which ROWID it gives then ({page})")),
+            None => Err(format!("not supported: CALL \"SQLROWIDGET\" before any row was inserted, updated or selected in the runtime context: the manual does not say what it gives then ({page})")),
+        }
+    }
+
     /// Puts what is of a runtime context in place of what is of the one in use.
     fn swap_context(&mut self, other: &mut Contexted<P>) {
         std::mem::swap(&mut self.prepared, &mut other.prepared);
@@ -1220,6 +1283,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
                     if *kind == HandleKind::Context {
                         self.session.contexts.remove(&handle);
+                        self.session.last_rowids.remove(&handle);
                         self.put_handle(&h, 0)?;
                     }
                 }
@@ -1469,6 +1533,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(n) = used.filter(|_| code == 0 && is(what, "INSERT") && has("VALUES") && !has("SELECT")) {
             if result.is_other || result.ending.rows.is_none() {
                 result.ending.rows = Some(n as i32);
+            }
+        }
+        // The ROWID of the last row which it inserted, updated or selected, in its runtime
+        // context, which CALL "SQLROWIDGET" gives (4-27). That of a statement which found no
+        // row, or ended with an error, the manual does not tell.
+        if s.oracle.is_some() {
+            let of_rows = matches!(s.action, SqlAction::Fetch { .. } | SqlAction::FetchVariable { .. }) || ["INSERT", "UPDATE", "DELETE", "MERGE", "SELECT"].iter().any(|w| is(what, w));
+            if of_rows || result.ending.rowid.is_some() {
+                let text = short(&s.text);
+                let last = match &result.ending.rowid {
+                    _ if code < 0 => Err(format!("{text}, which ended with an error")),
+                    _ if code == not_found(description, s) => Err(format!("{text}, which found no row")),
+                    Some(rowid) => Ok(rowid.clone()),
+                    None if self.description.database.is_some() => Err(format!("{text}, for which the database gave no ROWID")),
+                    None => Err(format!("{text}, whose answer in the description of the input has no `rowid`")),
+                };
+                self.session.last_rowids.insert(self.context.unwrap_or(0), last);
             }
         }
         if let (Some(d), true) = (&s.describes, code >= 0) {

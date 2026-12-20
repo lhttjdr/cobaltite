@@ -1,10 +1,12 @@
 //! `cobaltite`: parse COBOL to XML, query parse trees with XPath, and gather
 //! parse statistics. See `cobaltite help`.
 
+mod analyze;
 mod compile;
 mod detect;
 mod index_cache;
 mod java;
+mod json;
 mod lint;
 mod mcs;
 mod probe;
@@ -153,12 +155,18 @@ Commands:
   find copybooks <program>         copied, the copybooks of a program, or the
   find unresolved                  calls whose programs are not all known, in
                                    the project of --project.
+  analyze -o <folder>              Write the graph of the programs of the
+                                   project of --project (or of the current
+                                   folder), control flow and data flow, as JSON
+                                   lines for a graph database: one file for each
+                                   source in units, all in graph.ndjson, and
+                                   manifest.json. See docs/graph-export.md.
   rules                            Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file
                                    it is from.
   help                             Show this text.
 
-Options for run, ir, sql, java, compile, export and find:
+Options for run, ir, sql, java, compile, export, find and analyze:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
@@ -239,6 +247,8 @@ Options for all commands:
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
                                    problems.
+  --json                           For check: the outcome as one JSON
+                                   document on standard output (docs/json.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
                                    after cobol.dir of the current folder or of
@@ -365,6 +375,8 @@ struct Options {
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
     emit_llvm: bool,
+    /// For check, run and test: the output as JSON (docs/json.md).
+    json: bool,
     args: Vec<String>,
 }
 
@@ -415,6 +427,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         clang: None,
         native_lib: None,
         emit_llvm: false,
+        json: false,
         words: Default::default(),
         args: Vec::new(),
     };
@@ -543,6 +556,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--all" => o.all = true,
             "--rule" => o.lint_rules.push(value(&mut i, a)?),
             "--list-rules" => o.list_rules = true,
+            "--json" => o.json = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
@@ -682,6 +696,25 @@ fn report_messages(file: &Path, results: &ParseResults) {
     }
 }
 
+/// The messages of the parser for --json. Those of --strict which check counts are errors.
+fn json_messages(paths: &json::Paths, file: &Path, results: &ParseResults, strict: &[(cobaltite_core::data::TokenRef, String)]) -> Vec<serde_json::Value> {
+    let at = |m: &cobaltite_parser::Message| m.token.as_ref().map_or_else(|| paths.file(file), |t| paths.token(file, t));
+    let text = |m: &cobaltite_parser::Message| match m.unparsed_position() {
+        Some(u) => format!("{} The text which could not be parsed starts at {}:{}.", m.text, u.linenumber, u.position_in_line),
+        None => m.text.clone(),
+    };
+    let counted = |m: &cobaltite_parser::Message| {
+        m.token.as_ref().is_some_and(|t| strict.iter().any(|(s, text)| std::rc::Rc::ptr_eq(s, t) && *text == m.text))
+    };
+    let errors = results.errors.iter().map(|m| json::diagnostic("error", "syntax", &text(m), at(m)));
+    let warnings = results.warnings.iter().map(|m| match counted(m) {
+        true => json::diagnostic("error", "dialect", &text(m), at(m)),
+        false => json::diagnostic("warning", "syntax", &text(m), at(m)),
+    });
+    let preprocessing = results.preprocessing_problems.iter().map(|p| json::diagnostic("warning", "preprocessing", p, paths.file(file)));
+    errors.chain(warnings).chain(preprocessing).collect()
+}
+
 /// Parsing recurses deeply, such as for a long chain of ELSE IF, and the stack of the first
 /// thread is small on Windows.
 const STACK_SIZE: usize = 64 * 1024 * 1024;
@@ -722,13 +755,17 @@ fn start() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile" | "export" | "find") {
-        eprintln!("--project is only for run, ir, sql, java, compile, export and find.");
+    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
+        eprintln!("--project is only for run, ir, sql, java, compile, export, find and analyze.");
         return ExitCode::from(2);
     }
     if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {
         eprintln!("--rule and --list-rules are only for lint.");
         return ExitCode::from(2);
+    }
+    if o.json && command != "check" {
+        eprintln!("--json is only for check.");
+        return ExitCode::from(json::exit::USAGE);
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
         eprintln!("--index and --no-cache are only for export and find.");
@@ -758,6 +795,7 @@ fn start() -> ExitCode {
         "probe" => probe::cmd_probe(&o),
         "rules" => cmd_rules(&o),
         "export" => project::cmd_export(&o),
+        "analyze" => analyze::cmd_analyze(&o),
         "find" => project::cmd_find(&o),
         _ => {
             eprintln!("Unknown command: {}\n\n{}", command, USAGE);
@@ -968,6 +1006,8 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     let mut units = Vec::new();
     // For lint: what is found in each file, and the file.
     let mut linted: Vec<(&Path, lint::File)> = Vec::new();
+    // For --json.
+    let (paths, mut diagnostics, mut placed_units) = (json::Paths::new(o.project.as_deref()), Vec::new(), Vec::new());
     let transactions = Arc::new(o.transactions.clone());
     let mut out = std::io::stdout().lock();
     for file in &files {
@@ -978,11 +1018,24 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
-        report_messages(file, &results);
+        // What --strict finds, which check counts as problems.
+        let strict = match &results.tree {
+            Some(t) if o.strict && results.valid && show == Show::Problems => o.syntax.check(&results.dialect_uses, Some(t), &[]),
+            _ => Vec::new(),
+        };
+        if o.json {
+            diagnostics.extend(json_messages(&paths, file, &results, &strict));
+        } else {
+            report_messages(file, &results);
+        }
         let tree = match &results.tree {
             Some(t) if results.valid => t,
             _ => {
-                eprintln!("Could not parse {}", file.display());
+                if o.json {
+                    diagnostics.push(json::diagnostic("error", "syntax", &format!("Could not parse {}", file.display()), paths.file(file)));
+                } else {
+                    eprintln!("Could not parse {}", file.display());
+                }
                 failed += 1;
                 continue;
             }
@@ -996,10 +1049,16 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             Show::Problems => {
                 let (lines, certain) = semantic::problems(file, &model);
                 failed += certain;
-                units.push(semantic::units(file, &model));
                 // Those of --strict were reported above.
-                failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree), &[]).len() } else { 0 };
-                lines.iter().map(|l| format!("{}\n", l)).collect()
+                failed += strict.len();
+                if o.json {
+                    diagnostics.extend(semantic::issues(&model).map(|(certainty, node, text)| semantic::json_finding(certainty, text, paths.node(file, node))));
+                    placed_units.push(semantic::units_at(&model, &|n| paths.node(file, n)));
+                    String::new()
+                } else {
+                    units.push(semantic::units(file, &model));
+                    lines.iter().map(|l| format!("{}\n", l)).collect()
+                }
             }
             Show::Lint => {
                 let mut found = lint::file(file, tree, &model, &settings);
@@ -1013,6 +1072,25 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         if out.write_all(text.as_bytes()).is_err() {
             return ExitCode::from(3);
         }
+    }
+    if o.json {
+        let (found, certain) = semantic::call_findings(&placed_units);
+        failed += certain;
+        diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, &f.text, f.place)));
+        let count = |s: &str| diagnostics.iter().filter(|d| d["severity"] == s).count();
+        let document = serde_json::json!({
+            "version": json::VERSION,
+            "command": "check",
+            "files": files.iter().map(|f| paths.name(&f.to_string_lossy())).collect::<Vec<_>>(),
+            "diagnostics": diagnostics,
+            "summary": { "errors": count("error"), "warnings": count("warning"), "infos": count("info") },
+            "exit": if failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS },
+        });
+        drop(out);
+        if json::print(&document).is_err() {
+            return ExitCode::from(json::exit::IO);
+        }
+        return ExitCode::from(if failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS });
     }
     let (lines, certain) = match show {
         Show::Lint => {
