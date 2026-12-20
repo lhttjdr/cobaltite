@@ -774,6 +774,57 @@ unit files. Same project, 2026-12-21, three runs each with a load average under 
 
 `graph.ndjson` and `upsert.jsonl` are the same, byte for byte, with the two formats.
 
+### A repository of 1,000 programs
+
+`parse_speed write-corpus ~/corpus 1000 3000` writes 1,000 Pro*COBOL programs of about 3,000 lines
+for Micro Focus, 3,004,090 lines in all, with 104 shared copybooks: 100 record copybooks, of which
+`REC00` is copied by 57 programs, and 4 error paragraphs which every program copies. Full run, `-j 32`,
+on the same machine as above, shared with other work (load average 5 to 16 during the runs):
+
+| | Full run, `-j 32` |
+|---|---:|
+| Wall time | 52.1 s |
+| CPU time (user, sys) | 1,213 s, 83 s |
+| Peak memory | 3,972 MB |
+| `units/` (1,000 files) | 411.6 MB |
+| `graph.ndjson` (62,049,275 lines) | 22,449.5 MB |
+| `manifest.json` | 24.0 MB |
+| `links.jsonl` | 29.6 MB |
+| `shared.jsonl` | 0.04 MB |
+
+Incremental runs from that full run, `analyze --base base/manifest.json -j 32`, the changed file
+edited in place:
+
+| Change | Units parsed | Wall time | Peak memory | Output |
+|---|---:|---:|---:|---:|
+| One program (a comment line) | 1 | 7.4 s | 1,657 MB | 65.7 MB |
+| Copybook `REC00` (57 programs) | 57 | 53.2 s | 4,558 MB | 2,382 MB |
+| Copybook `ERR00` (every program), 200 programs | 200 | 62.1 s | 3,644 MB | 8,557 MB |
+
+When a copybook copied by every program changes, every unit changes, and the output is as large as
+a full run: on 1,000 programs that is `upsert.jsonl` 22.4 GB and `apply.sql` about 20 GB at the rate
+of the 200-program run (3,971 MB for 200; one statement a line, written by one thread). The last row was run on the first 200 programs, where the
+output is 4,504 MB of `upsert.jsonl`, 3,971 MB of `apply.sql` and 82.5 MB of units; the machine's
+load average was 72 to 79 then, so its wall time includes waiting.
+
+The output is the same with any `-j`: a full run of the 1,000 programs with `--compress gzip` at
+`-j 32` and at `-j 128` gives the same SHA-256 of `graph.ndjson.gz`, `manifest.json`, `links.jsonl`,
+`shared.jsonl` and of each of the 1,000 unit files; 24 of the programs, with `graph.ndjson`, give the
+same at `-j 1` and at `-j 32`. Memory grows with `-j`, as each thread holds the parse of its unit:
+3,899 MB at `-j 32` against 13,591 MB at `-j 128`.
+
+### The COBOL of the tests
+
+The tests of the interpreter and of the Java run time hold 120 complete programs in their sources
+(95 Micro Focus free, 7 Micro Focus fixed, 18 GnuCOBOL; the others are built with `format!` from
+fragments), and Pro*COBOL for Oracle has 35 samples in `apps/cobaltite-cli/tests/oracle`: 155 in all.
+A full run and a `--base` run of each folder had no crash and no error: with nothing changed no unit
+is parsed, and with one program changed only that unit. The unknown reasons were the ones the docs
+give: `not-found` for a call of a program which no unit has or of a data item whose value is such a
+name, `assign` for ASSIGN to a data item, `call-target` for CALL of a data item whose value is not
+known, and a copybook which was not found (the tests write those when they run). One gap found is in
+[todo.md](todo.md): a literal SQL string in EXECUTE IMMEDIATE or PREPARE is `sql-dynamic`.
+
 The tables below were measured with format 2.
 
 The project: `~/proj100` on the build machine, 100 programs of about 3000 lines (Micro Focus,
