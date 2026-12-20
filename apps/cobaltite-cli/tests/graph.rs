@@ -1,5 +1,5 @@
 //! `cobaltite analyze`: the graph export of docs/graph-export.md. Each project in `tests/graph/`
-//! has `expected.jsonl`, the lines of `graph.jsonl`, sorted. With COBALTITE_WRITE_GRAPH=1 the
+//! has `expected.jsonl`, the lines of `graph.ndjson`, sorted. With COBALTITE_WRITE_GRAPH=1 the
 //! test writes them, to be read before they are kept.
 
 use std::path::{Path, PathBuf};
@@ -36,7 +36,18 @@ fn check(name: &str) {
     let root = copy_of(name, "check");
     let out = root.join("out");
     analyze(&root, &out);
-    let graph = std::fs::read_to_string(out.join("graph.jsonl")).unwrap();
+    let graph = std::fs::read_to_string(out.join("graph.ndjson")).unwrap();
+    // The keys in the order of APOC, by which ArcadeDB knows the format; no property `id` on a
+    // vertex, as the importer puts the APOC id there.
+    for line in graph.lines() {
+        assert!(line.starts_with("{\"type\":\"node\",\"id\":\"") || line.starts_with("{\"type\":\"relationship\",\"id\":\""), "{line}");
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        if v["type"] == "node" {
+            assert!(v["properties"].get("id").is_none(), "{line}");
+        } else {
+            assert_eq!(v["properties"]["id"], v["id"], "{line}");
+        }
+    }
     // Vertices before edges, as the importer reads them.
     let first_edge = graph.lines().position(|l| l.contains("\"type\":\"relationship\"")).unwrap_or(usize::MAX);
     assert!(graph.lines().skip(first_edge).all(|l| l.contains("\"type\":\"relationship\"")), "a vertex after an edge");
@@ -48,7 +59,7 @@ fn check(name: &str) {
         std::fs::write(&expected_file, &got).unwrap();
     }
     let expected = std::fs::read_to_string(&expected_file).unwrap_or_default().replace("\r\n", "\n");
-    assert_eq!(got, expected, "{name}: graph.jsonl is not expected.jsonl");
+    assert_eq!(got, expected, "{name}: graph.ndjson is not expected.jsonl");
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -77,5 +88,81 @@ fn manifest() {
         assert!(inputs.contains(&path), "{path} not in {inputs:?}");
     }
     assert!(out.join("units/src/main.cbl.jsonl").exists());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A command of SQL of ArcadeDB on the server of COBALTITE_ARCADEDB, by its HTTP API: `server`
+/// for one of the server, else `command` or `query` of the database `db`. The result, or a panic
+/// with the error.
+fn arcadedb(what: &str, db: &str, sql: &str) -> serde_json::Value {
+    let at = std::env::var("COBALTITE_ARCADEDB").expect("COBALTITE_ARCADEDB is the server, see tools/arcadedb.sh");
+    let (url, body) = match what {
+        "server" => (format!("{at}/api/v1/server"), serde_json::json!({"command": sql})),
+        _ => (format!("{at}/api/v1/{what}/{db}"), serde_json::json!({"language": "sql", "command": sql})),
+    };
+    let o = Command::new("curl").args(["-s", "-w", "\n%{http_code}", "-X", "POST", "-H", "Content-Type: application/json", "--data-binary"]).arg(body.to_string()).arg(&url).output().unwrap();
+    let text = String::from_utf8_lossy(&o.stdout);
+    let (answer, code) = text.rsplit_once('\n').unwrap_or((&text, ""));
+    assert_eq!(code, "200", "{sql}: {answer}");
+    serde_json::from_str(answer).unwrap_or_else(|_| panic!("{sql}: {answer}"))
+}
+
+/// The values of `column` of the rows of a query, sorted.
+fn values(db: &str, sql: &str, column: &str) -> Vec<String> {
+    let answer = arcadedb("query", db, sql);
+    let mut v: Vec<String> = answer["result"].as_array().unwrap().iter().map(|r| match &r[column] {
+        serde_json::Value::String(s) => s.clone(),
+        other => other.to_string(),
+    }).collect();
+    v.sort();
+    v
+}
+
+/// The base layer goes into ArcadeDB by IMPORT DATABASE as the doc tells: every vertex and edge,
+/// each type its own, with our id, the positions and the chain of COPY statements, and edges
+/// between the vertices of their ids.
+#[test]
+#[ignore = "needs ArcadeDB: set COBALTITE_ARCADEDB and COBALTITE_ARCADEDB_IMPORT, see tools/arcadedb-test.sh"]
+fn arcadedb_imports_the_base() {
+    let import = PathBuf::from(std::env::var("COBALTITE_ARCADEDB_IMPORT").expect("COBALTITE_ARCADEDB_IMPORT is the folder /import of the server"));
+    let root = copy_of("structure", "arcadedb");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = std::fs::read_to_string(out.join("graph.ndjson")).unwrap();
+    let db = format!("graph{}", std::process::id());
+    std::fs::write(import.join(format!("{db}.ndjson")), &graph).unwrap();
+    let _ = Command::new("curl").args(["-s", "-X", "POST", "--data-binary"]).arg(serde_json::json!({"command": format!("drop database {db}")}).to_string()).arg(format!("{}/api/v1/server", std::env::var("COBALTITE_ARCADEDB").unwrap())).output();
+    arcadedb("server", "", &format!("create database {db}"));
+    arcadedb("command", &db, &format!("IMPORT DATABASE file:///import/{db}.ndjson"));
+
+    // Each vertex and edge of the file, by type.
+    let mut by_type = std::collections::BTreeMap::<String, Vec<String>>::new();
+    for line in graph.lines() {
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        let label = if v["type"] == "node" { v["labels"][0].as_str().unwrap() } else { v["label"].as_str().unwrap() };
+        by_type.entry(label.to_string()).or_default().push(v["id"].as_str().unwrap().to_string());
+    }
+    for (label, mut ids) in by_type {
+        ids.sort();
+        assert_eq!(values(&db, &format!("SELECT id FROM `{label}`"), "id"), ids, "{label}");
+    }
+    // Edges from and to the vertices of their ids.
+    assert_eq!(
+        values(&db, "SELECT expand(out('CONTAINS')) FROM Program WHERE id = 'program:MAIN'", "id"),
+        ["program:MAIN/INNER", "section:MAIN/FIRST-SECTION", "section:MAIN/LAST-SECTION", "statement:MAIN//#1"]
+    );
+    assert_eq!(
+        values(&db, "SELECT expand(in('CONTAINS')) FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'", "id"),
+        ["paragraph:MAIN/FIRST-SECTION/STEP-TWO"]
+    );
+    // Properties of a vertex, with the chain of COPY statements as a list, and of an edge.
+    let row = &arcadedb("query", &db, "SELECT file, line, copy FROM Statement WHERE id = 'statement:MAIN/FIRST-SECTION/STEP-TWO#2'")["result"][0];
+    assert_eq!(row["file"], "copy/MORE.cpy");
+    assert_eq!(row["line"], 1);
+    assert_eq!(row["copy"], serde_json::json!(["src/main.cbl:16:5", "copy/STEPS.cpy:3:5"]));
+    assert_eq!(values(&db, "SELECT `order` FROM CONTAINS WHERE id = 'program:MAIN CONTAINS section:MAIN/LAST-SECTION'", "order"), ["2"]);
+
+    arcadedb("server", "", &format!("drop database {db}"));
+    let _ = std::fs::remove_file(import.join(format!("{db}.ndjson")));
     let _ = std::fs::remove_dir_all(&root);
 }

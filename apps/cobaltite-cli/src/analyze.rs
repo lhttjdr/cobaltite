@@ -107,7 +107,7 @@ fn write(workspace: &Workspace, root: &Path, out: &Path) -> std::io::Result<()> 
         graph.push_str(line);
         graph.push('\n');
     }
-    std::fs::write(out.join("graph.jsonl"), graph)?;
+    std::fs::write(out.join("graph.ndjson"), graph)?;
     let manifest = json!({
         "format": cobaltite_graph::FORMAT,
         "cobaltite": format!("{}+{}", env!("CARGO_PKG_VERSION"), tool),

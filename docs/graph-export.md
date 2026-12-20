@@ -64,7 +64,7 @@ which the Neo4j importer of ArcadeDB reads (ArcadeDB manual 26.11.1, §7.5 "Neo4
 A vertex:
 
 ```json
-{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"id":"paragraph:PAYROLL//MAIN","unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
 ```
 
 An edge:
@@ -76,9 +76,13 @@ An edge:
 The rules for these lines:
 
 - Each vertex has one label, its type.
-- Our id is written twice. Once as the APOC `id`, which the importer uses to join edges to vertices
-  and then maps to its own record ids. Once as the property `id`, which stays in the database: the
-  importer's record ids (RIDs) are its own and are not used.
+- The keys come in the order of APOC: `type`, then `id`, then the rest. ArcadeDB's
+  `IMPORT DATABASE` takes a file for a Neo4j export only when it holds the text
+  `"type":"node","id":"` (tried on ArcadeDB 26.12.1), so sorted keys would not import.
+- Our id is the APOC `id`. The importer joins edges to vertices by it and keeps it in the vertex
+  property `id`; a vertex therefore has no `id` in `properties` (the importer would rename that one
+  `_id`). An edge keeps the APOC id only for the join, so it has its id again as the property `id`.
+  The importer's record ids (RIDs) are its own and are not used.
 - Properties are flat: strings, numbers, booleans and lists of strings. APOC exports hold no maps, so
   a position is written as separate properties ([Positions](#positions)).
 - In a file, all vertices come before all edges, as in an APOC export.
@@ -324,7 +328,8 @@ The base folder:
 - `manifest.json`;
 - `units/<unit>.jsonl`, one per unit;
 - `shared.jsonl` and `links.jsonl`;
-- `graph.jsonl`: all of them in one file, vertices first, for the importer;
+- `graph.ndjson`: all of them in one file, vertices first, for the importer. Not `.jsonl`:
+  ArcadeDB takes a file ending in `.jsonl` for its own export format, not for a Neo4j one;
 - `schema.sql`: the types and the unique indexes on `id` ([Importing](#importing-into-arcadedb)).
 
 ## The upper layer
@@ -360,7 +365,7 @@ The base layer, into a new database (manual §7.5.3, "Importing via SQL"):
 
 ```sql
 CREATE DATABASE cobol
-IMPORT DATABASE file:///path/to/base/graph.jsonl
+IMPORT DATABASE file:///path/to/base/graph.ndjson
 ```
 
 then the unique indexes, from `schema.sql`. An upsert needs a unique index on the property it matches
@@ -413,9 +418,16 @@ MATCH (n {unit: 'src/payroll.cbl'}) DETACH DELETE n;
 MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cbl', p.name = 'MAIN';
 ```
 
-Checked: the ArcadeDB manual 26.11.1 (the PDF of docs.arcadedb.com, 2026-12-20), §7.5 Neo4j Importer,
-§14.4 UPDATE, §14.5 DELETE, §14.10 CREATE EDGE, §14.23.18. Not yet tried against a running ArcadeDB: the
-first test of the importer will do that.
+Checked:
+
+- the ArcadeDB manual 26.11.1 (the PDF of docs.arcadedb.com, 2026-12-20): §7.5 Neo4j Importer, §14.4
+  UPDATE, §14.5 DELETE, §14.10 CREATE EDGE, §14.23.18;
+- ArcadeDB 26.12.1 in a container, the image
+  `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`
+  that `tools/arcadedb.sh` starts: the import of the base layer, by the test `arcadedb_imports_the_base`
+  of `apps/cobaltite-cli/tests/graph.rs` (`bash tools/arcadedb-test.sh`). It found the key order and
+  the file name above. The test checks the ids of every type, edges between the vertices of their
+  ids, positions, and the chain of COPY statements as a list.
 
 ## Tests
 
@@ -462,8 +474,9 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - a changed setting;
   - a callee whose interface changed (the links of its callers; with `--whole-callers`, the callers);
   - an unchanged project (empty lists);
-- the importer: `graph.jsonl` of a sample project into ArcadeDB, and `apply.sql` of an upper layer,
-  run where an ArcadeDB is there (as Oracle Free for Pro*COBOL), skipped otherwise.
+- the importer: `graph.ndjson` of a sample project into ArcadeDB, and `apply.sql` of an upper layer,
+  with the container of `tools/arcadedb.sh` (`bash tools/arcadedb-test.sh`); without
+  COBALTITE_ARCADEDB the tests are ignored, with the reason shown.
 
 ## What it is built from
 
