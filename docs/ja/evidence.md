@@ -464,3 +464,40 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - RAISE で起こし処理されなかった DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle は `... number of rows (1)` を行番号なしに返しました。
   - Oracle のエラーでないコードの SQLERRM（` 99999: non-ORACLE exception `）、2048 バイトを超える RAISE_APPLICATION_ERROR のメッセージ、代入の値以外の式の中の例外。
 - **リリース 23 の文面** は 26 と同じです。26ai の Error Help のページ（reference/oracle/database-error-help）には 26ai、21c、19c があり、23ai のものはありません。
+
+## PL/SQL：Oracle Database Free 23.26 でのレコードとコレクション
+
+インタプリタは PL/SQL Language Reference 23 の第 6 章と、第 14 章の Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute の各ページに従います。ページに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/collections.toml と records.toml にあり、Oracle の結果はどのケースとも一致します。
+
+- **マニュアルどうしが違うとき、Oracle は古いほうに従います。** LR 23 は DELETE(m, n) が「m と n が両方存在すれば」m から n までの要素を削除するとしています。PL/SQL User's Guide 10.2（Using Collection Methods）は "If m is larger than n or if m or n is null, DELETE(m,n) does nothing" です。Oracle は 10.2 のとおりで、DELETE(-10, 2) は要素 1 と 2 を削除し、DELETE(2, NULL) は何もしません。
+- **NULL と整数でない添字に対するメソッドの動き。**
+  - 添字は四捨五入されます：`a(1.6)` は `a(2)`、EXISTS(3.6) は EXISTS(4) です。
+  - EXISTS(NULL) は FALSE、PRIOR(NULL) と NEXT(NULL) は NULL です。TRIM(NULL)、EXTEND(NULL)、EXTEND(1, NULL)、DELETE(NULL) は何もしません。
+  - 要素が NOT NULL のネストした表の EXTEND は NULL の要素を追加します。
+  - VARCHAR2 で索引付けした連想配列の `a('')` はキーを作り、FIRST はそれを NULL として返します。
+  - VARCHAR2 のキーはバイトのバイナリ順です：`' '`、`'10'`、`'5'`、`'A'`、`'a'`。
+- **実行時のエラー。**
+  - ORA-06531：null の varray やネストした表の要素とメソッド（LIMIT と TRIM(0) も）。EXISTS は FALSE です。
+  - ORA-06532：1 より小さい添字や varray の上限を超える添字、上限より多い要素のコンストラクタ、上限を超える EXTEND、EXTEND(n, 0)。
+  - ORA-06533：要素数を超える添字、ある要素より多い TRIM、要素数を超える i の EXTEND(n, i)。
+  - ORA-01403：削除された要素、ないキー、削除された i の EXTEND(n, i)。
+  - ORA-06502：NULL の添字は "NULL index table key value"、長すぎるキーは "associative array key violates its type constraints"、PLS_INTEGER で索引付けした配列のテキストの添字は "character to number conversion error"、TRIM(-1) と EXTEND(-1) は詳細なしです。添字 2147483648 は ORA-01426 です。
+  - 値が添字より先に評価されます：`a(5) := 1 / 0` は ORA-01476 です。
+- **ネストした表の等価** は、要素が等しい組に分けられれば TRUE、要素数が違うか、どう組んでも等しくない組が残れば FALSE、それ以外は NULL です（"one-to-one correspondence"、SQL Language Reference 23、Comparison Conditions）。null のネストした表との比較は NULL です。CHAR の要素は空白を補って比べます。
+- **レコード。**
+  - `x := NULL` は各フィールドを NULL にします（NOT NULL のフィールドも）。連想配列のフィールドは空に、ネストした表のフィールドは null になります。
+  - レコードの連想配列の新しい要素は、フィールドの初期値を持ちます。
+  - 値がフィールドより少ない修飾式と `r()` では、残りのフィールドは初期値のままです。OTHERS はフィールドごとに変換されます：NUMBER のフィールドがあれば `r(OTHERS => 'x')` は ORA-06502 です。
+  - %TYPE は型と NOT NULL を受け継ぎ、初期値は受け継ぎません。
+- **コンパイルのエラーと、Oracle が報告する位置。**
+  - メソッド名の位置で PLS-00306：varray の DELETE(n)、連想配列の EXTEND と TRIM、式の中のプロシージャのメソッド、添字のない EXISTS。文としては文の先頭の位置です。関数のメソッドを文にするとそこで PLS-00221 です。EXISTS(TRUE) は式の先頭で PLS-00306 です。
+  - varray、連想配列、レコード、レコードのネストした表の `=` は演算子の位置で PLS-00306、レコードの IS NULL はオペランドの位置です。
+  - 値の位置で PLS-00382：別の型のコレクションやレコード、連想配列や NOT NULL の要素・フィールドへの NULL、スカラーとコレクションやレコードの間の代入、BOOLEAN の添字。
+  - NOT NULL の要素のコンストラクタの NULL の位置で PLS-00567、上限 0 では VARRAY の位置で PLS-00537、同じ名前の二つのフィールドは一つ目の位置で PLS-00410 です。これらはコンパイルを終わらせます。
+  - 知らないフィールドやメソッドはその位置で PLS-00302、スカラーのフィールドはドットの後の名前の位置で PLS-00487（%TYPE では変数の位置）、型名のフィールドは PLS-00330、初期値のない NOT NULL のフィールドは PLS-00218、同じ名前の二つの型は二つ目の位置で PLS-00305 です。
+  - レコードの修飾式：値が多すぎるか知らない名前は型の位置で PLS-00306、名前付きの値の後の位置による値はその位置で PLS-00312、同じ名前が二度なら型の位置で PLS-00703 です。
+- **拒否するもの：**
+  - 連想配列の IS NULL と、コレクションと NULL の `=`：LR 23 はどちらも禁じ（"Collection Comparisons"）、Oracle は受け付けます（連想配列の IS NULL は FALSE）。
+  - スカラーのコレクションの `a(1)(1)`。Oracle は PLS-00224 を返します。
+  - %ROWTYPE。データベースの表が要ります。
+  - ブロックの型でも付録 E（PL/SQL Predefined Data Types）の型でもない型名。データベースの型かもしれないためです。ないとき Oracle は PLS-00201 を返します。
