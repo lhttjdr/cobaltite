@@ -8,6 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_rules::oracle::OracleOptions;
 
 use crate::{Definition, ItemId, Model, Outcome, Program};
+use crate::ids;
 
 /// The items of the program which are in a Declare Section: after `EXEC SQL BEGIN DECLARE
 /// SECTION` and before `END DECLARE SECTION`, with the items in them.
@@ -239,7 +240,7 @@ pub(crate) fn warn_of_mixed_values(model: &mut Model) {
         }
         for (values, _, _) in found.into_iter().filter(|(_, table, scalar)| *table && *scalar) {
             let text = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
-            model.programs[id].issue(crate::Certainty::Remark, &values, text.into());
+            model.programs[id].issue(crate::Certainty::Remark, ids::ORACLE_HOST_TABLES, &values, text.into());
         }
     }
 }

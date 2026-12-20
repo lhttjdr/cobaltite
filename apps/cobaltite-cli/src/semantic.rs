@@ -46,8 +46,8 @@ pub fn units(source: &Path, model: &Model) -> Vec<Unit<String>> {
 }
 
 /// The problems of all programs: how certain, where, and what.
-pub fn issues(model: &Model) -> impl Iterator<Item = (Certainty, &Rc<Tree>, &str)> {
-    model.programs.iter().flat_map(|p| &p.issues).map(|i| (i.certainty, &i.node, i.text.as_str()))
+pub fn issues(model: &Model) -> impl Iterator<Item = (Certainty, &'static str, &Rc<Tree>, &str)> {
+    model.programs.iter().flat_map(|p| &p.issues).map(|i| (i.certainty, i.id, &i.node, i.text.as_str()))
 }
 
 /// As [`units`], with places as `place` gives them.
@@ -64,13 +64,13 @@ pub fn call_findings<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Finding<P>>, usiz
 
 /// A problem for `check --json` (docs/json.md): a certain one is an error, an uncertain one a
 /// warning, a remark an info.
-pub fn json_finding(certainty: Certainty, text: &str, position: serde_json::Value) -> serde_json::Value {
+pub fn json_finding(certainty: Certainty, id: &str, text: &str, position: serde_json::Value) -> serde_json::Value {
     let (severity, kind) = match certainty {
         Certainty::Sure => ("error", "problem"),
         Certainty::Unsure => ("warning", "uncertain"),
         Certainty::Remark => ("info", "remark"),
     };
-    serde_json::json!({ "severity": severity, "kind": kind, "id": null, "text": text, "position": position })
+    serde_json::json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position })
 }
 
 /// As [`problems`], for the calls between the programs of all files.

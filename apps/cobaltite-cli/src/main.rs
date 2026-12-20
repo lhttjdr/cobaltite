@@ -28,6 +28,7 @@ use cobaltite_cli::{files, report, semantic};
 use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_parser::{CobolParser, CodeTarget, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
 use cobaltite_rules::{Known, Rules};
+use cobaltite_semantics::ids;
 
 const USAGE: &str = "\
 Usage: cobaltite <command> [options] <arguments>
@@ -717,12 +718,12 @@ fn json_messages(paths: &json::Paths, file: &Path, results: &ParseResults, stric
     let counted = |m: &cobaltite_parser::Message| {
         m.token.as_ref().is_some_and(|t| strict.iter().any(|(s, text)| std::rc::Rc::ptr_eq(s, t) && *text == m.text))
     };
-    let errors = results.errors.iter().map(|m| json::diagnostic("error", "syntax", &text(m), at(m)));
+    let errors = results.errors.iter().map(|m| json::diagnostic("error", "syntax", ids::SYNTAX_ERROR, &text(m), at(m)));
     let warnings = results.warnings.iter().map(|m| match counted(m) {
-        true => json::diagnostic("error", "dialect", &text(m), at(m)),
-        false => json::diagnostic("warning", "syntax", &text(m), at(m)),
+        true => json::diagnostic("error", "dialect", ids::DIALECT_STRICT, &text(m), at(m)),
+        false => json::diagnostic("warning", "syntax", ids::SYNTAX_WARNING, &text(m), at(m)),
     });
-    let preprocessing = results.preprocessing_problems.iter().map(|p| json::diagnostic("warning", "preprocessing", p, paths.file(file)));
+    let preprocessing = results.preprocessing_problems.iter().map(|p| json::diagnostic("warning", "preprocessing", ids::PREPROCESSING, p, paths.file(file)));
     errors.chain(warnings).chain(preprocessing).collect()
 }
 
@@ -1025,7 +1026,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             Some(t) if results.valid => t,
             _ => {
                 if o.json {
-                    diagnostics.push(json::diagnostic("error", "syntax", &format!("Could not parse {}", file.display()), paths.file(file)));
+                    diagnostics.push(json::diagnostic("error", "syntax", ids::SYNTAX_UNPARSABLE, &format!("Could not parse {}", file.display()), paths.file(file)));
                 } else {
                     eprintln!("Could not parse {}", file.display());
                 }
@@ -1045,7 +1046,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 // Those of --strict were reported above.
                 failed += strict.len();
                 if o.json {
-                    diagnostics.extend(semantic::issues(&model).map(|(certainty, node, text)| semantic::json_finding(certainty, text, paths.node(file, node))));
+                    diagnostics.extend(semantic::issues(&model).map(|(certainty, id, node, text)| semantic::json_finding(certainty, id, text, paths.node(file, node))));
                     placed_units.push(semantic::units_at(&model, &|n| paths.node(file, n)));
                     String::new()
                 } else {
@@ -1061,7 +1062,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     if o.json {
         let (found, certain) = semantic::call_findings(&placed_units);
         failed += certain;
-        diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, &f.text, f.place)));
+        diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
         let count = |s: &str| diagnostics.iter().filter(|d| d["severity"] == s).count();
         let document = serde_json::json!({
             "version": json::VERSION,

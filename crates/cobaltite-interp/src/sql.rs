@@ -38,6 +38,8 @@ pub struct Statement {
     /// Only part of the text of the statement which it executes is known, with
     /// `cobaltite_runtime::unknown::PART` for the rest, so what it does is not known.
     pub partial: bool,
+    /// How it ended, as the program got it, see [`Seen::ending`].
+    pub ending: Option<cobaltite_description::Ending>,
 }
 
 fn to_wrong(p: Problem) -> Wrong {
@@ -281,9 +283,9 @@ impl Machine<'_> {
         self.sql = session;
         let d = self.described.as_mut().expect("it is there");
         d.answers = given;
-        if let (Some(all), Some(Seen { dynamic, executes, values, code, partial })) = (d.statements.as_mut(), seen) {
+        if let (Some(all), Some(Seen { dynamic, executes, values, code, partial, ending })) = (d.statements.as_mut(), seen) {
             let (position, text) = (position.clone(), s.text.clone());
-            all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code, partial });
+            all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code, partial, ending });
         }
         result.map_err(|w| match w {
             Wrong::Text(t) => Problem::Text(t),
