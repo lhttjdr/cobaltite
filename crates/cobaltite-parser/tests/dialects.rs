@@ -5111,6 +5111,24 @@ fn oracle_sql_of_pro_cobol() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// A function call in SQL can name a function of a schema or of a package: `payroll.tax_rate
+/// (empno)` and `hr.employees.tax_rate (dependent, empno)@remote` (SQL Language Reference 23ai,
+/// ch. 7 "About User-Defined Functions", p. 520). The formatter needs it for
+/// `UTL_RAW.CAST_TO_RAW (DBMS_LOB.SUBSTR (C, 100, 1))` of tests/oracle/lobload.cbl.
+#[test]
+fn qualified_function_calls_in_sql() {
+    let dialect = Dialect::from_name("IBM").unwrap().with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap();
+    let config = ParserConfig { format: SourceFormat::FREE, dialect: Some(dialect), ..Default::default() };
+    let sql = "SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(DBMS_LOB.SUBSTR(C, 100, 1))) INTO :X FROM T";
+    let source = program("01 X PIC X(10).\n01 C PIC X(10).", &format!("EXEC SQL {sql} END-EXEC."));
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Arc::clone)).unwrap().parse_string(&source);
+    assert!(r.valid, "{:?}", r.errors);
+    fn skipped(tree: &Rc<Tree>) -> bool {
+        (tree.is_node_named("unknown") && !tree.children().is_empty()) || tree.children().iter().any(skipped)
+    }
+    assert!(!r.tree.as_ref().is_some_and(skipped), "{}", r.to_xml(false));
+}
+
 /// The list of reserved words of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference,
 /// A89856-01) breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the Wayback
 /// Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE, from
