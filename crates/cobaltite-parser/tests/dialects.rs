@@ -4257,6 +4257,17 @@ fn versions_of_pro_cobol() {
     none("26", x, "REQUEST BEGIN");
     none("26", x, "AT :X REQUEST END");
     none("26", x, "AT DB_NAME REQUEST BEGIN");
+    // CREATE SEQUENCE: 15-97 of the SQL Language Reference 12.1, 15-3 of 12.2 and 18c, page 3 of 19c.
+    one("11.2", x, "CREATE SEQUENCE S KEEP", "KEEP, NOKEEP, SESSION and GLOBAL of CREATE SEQUENCE", "12.1");
+    none("12.1", x, "CREATE SEQUENCE S NOCACHE");
+    one("12.1", x, "CREATE SEQUENCE S SHARING = METADATA", "SHARING of CREATE SEQUENCE", "12.2");
+    none("12.2", x, "CREATE SEQUENCE S SHARING = METADATA");
+    one("12.2", x, "CREATE SEQUENCE S SCALE", "SCALE, EXTEND and NOSCALE of CREATE SEQUENCE", "18");
+    none("18", x, "CREATE SEQUENCE S SCALE EXTEND");
+    one("18", x, "CREATE SEQUENCE S SHARD", "SHARD and NOSHARD of CREATE SEQUENCE", "19");
+    none("19", x, "CREATE SEQUENCE S SHARD");
+    one("18", x, "CREATE SEQUENCE IF NOT EXISTS S", "IF NOT EXISTS of CREATE SEQUENCE", "19");
+    none("19", x, "CREATE SEQUENCE IF NOT EXISTS S");
     // The built-in data types of Oracle in DECLARE TABLE (E.17 of the guide 26: "datatype" is one
     // of the Oracle Database datatypes), by the SQL Reference of the release which first has each.
     // 1.8: CHAR, DATE, LONG, LONG RAW, NUMBER, RAW, ROWID, VARCHAR2 ("Internal Datatypes", chapter

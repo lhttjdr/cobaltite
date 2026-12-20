@@ -1105,7 +1105,8 @@ mod tests {
 
     /// Every [`Data`] is 16 bytes: a handle of custom data is one pointer, not a `Rc<dyn>` of two.
     /// So each of the stream which the parser keeps until the parse commits, and the `Data` of
-    /// each tree node, takes 16 bytes, not 24 (a tree is 72 bytes, not 80).
+    /// each tree node, takes 16 bytes, not 24 (a tree was 72 bytes then, not 80; 64 since the
+    /// children are in a `Cell`, test `tree_is_small`).
     #[test]
     fn data_is_small() {
         assert!(std::mem::size_of::<Data>() <= 16, "{}", std::mem::size_of::<Data>());

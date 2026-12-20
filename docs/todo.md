@@ -17,19 +17,6 @@ error; what is open:
   programs in the files, so they were not among the sources tried: 120 complete programs there were
   (95 Micro Focus free, 7 Micro Focus fixed, 18 GnuCOBOL), all of which parsed and were analyzed.
 
-## Formatter validation (2026-12-20)
-
-Found by formatting non-NIST code; results in [formatter.md](formatter.md), "Validation on MF and
-Pro*COBOL code".
-
-- Parser gaps in Pro*COBOL SQL: these samples of `apps/cobaltite-cli/tests/oracle` are refused as not
-  understood: `at.cbl` (`SET NLS_DATE_FORMAT = 'YYYY'`), `commit.cbl` (`FORCE '1.2.3'`),
-  `datetime.cbl` (`VALUES (DATE ..., TIMESTAMP ...)`), `loop.cbl` (`CBL_SEQ`), `rowid.cbl`
-  (`ORGANIZATION INDEX`), `subquery.cbl` (`WITH READ ONLY`, `DIMENSION BY ... MEASURES ... RULES`),
-  `vardate.cbl` (`B` at 57:56 and 60:60).
-- A copybook whose paragraph name is a placeholder (`:TAG:-SQL-ERROR-00.`, as the `ERRnn.cpy` which
-  `write-corpus` writes) does not parse alone; `format` refuses it as not parsed.
-
 ## AI loop rehearsal (2026-12-20)
 
 Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). The
@@ -518,6 +505,16 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
   1. Done: `Data` is 16 bytes, not 24: the custom data of `Data::Custom` is behind a thin `Rc`
      (`CustomDataRef`), as it is rare. A `Tree` is 72 bytes, not 80. Peak 38.99 MB -> 36.50 MB
      (-2.49 MB; +27.13 MB -> +24.65 MB over the grammars). Tests `data_is_small`, `tree_is_small`.
+  2. Done: the parser's finds are kept up to 1,000 at a time, not 10,000 (`MOST_FINDINGS`): the
+     tables took 4.4 MB of the peak on a long file and 0.4 MB now. Peak 36.50 MB -> 32.69 MB
+     (-3.81 MB; +24.65 MB -> +20.83 MB over the grammars); the parse is no slower (0.408 s -> 0.398 s,
+     `scan_mem` now prints it).
+  3. Done: the children of a node are in a `Cell<Vec<..>>`, not a `RefCell` (taken out while they are
+     looked at, `Tree::with_children`), so a `Tree` is 64 bytes, not 72. Peak 32.69 MB -> 32.08 MB
+     (-0.61 MB; +20.83 MB -> +20.22 MB over the grammars).
+  4. Done: `Parse::with_names_and_statements` reads the source once for the names and the defined
+     statements; before, each reading was kept as an `Items` of its own. Peak 32.08 MB -> 31.39 MB
+     (-0.69 MB; +20.22 MB -> +19.54 MB over the grammars).
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
   ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
