@@ -34,3 +34,9 @@ rows = [[0]]
 [[sql]]
 statement = "SELECT CASE WHEN B IS NULL THEN 1 ELSE 0 END INTO :N2 FROM CBL_LB3"
 rows = [[0]]
+
+# RETURNING ... INTO the locator C4: the LOB of the row which the INSERT put in.
+[[sql]]
+statement = "INSERT INTO CBL_LB3 (C) VALUES (EMPTY_CLOB()) RETURNING C INTO :C4"
+rows = [[""]]
+row-count = 1

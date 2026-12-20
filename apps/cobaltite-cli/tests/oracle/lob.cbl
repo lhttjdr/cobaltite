@@ -157,6 +157,17 @@
            EXEC SQL SELECT CASE WHEN B IS NULL THEN 1 ELSE 0 END
              INTO :N2 FROM CBL_LB3 END-EXEC.
            PERFORM SHOW-NS.
+      * RETURNING ... INTO a locator gets the LOB of the row which it put in.
+           EXEC SQL INSERT INTO CBL_LB3 (C) VALUES (EMPTY_CLOB())
+             RETURNING C INTO :C4 END-EXEC.
+           PERFORM SHOW-CODE.
+           MOVE "ABC" TO BUF. MOVE 3 TO AMT. MOVE 1 TO OFF.
+           EXEC SQL LOB WRITE :AMT FROM :BUF INTO :C4 AT :OFF
+           END-EXEC.
+           MOVE 9 TO AMT. MOVE SPACES TO BUF.
+           EXEC SQL LOB READ :AMT FROM :C4 INTO :BUF END-EXEC.
+           MOVE AMT TO SHOWN-N.
+           DISPLAY "RETURNED " BUF "|" SHOWN-N.
       * ASSIGN, OPEN and CLOSE.
            EXEC SQL LOB ASSIGN :CL TO :C2 END-EXEC.
            MOVE 4 TO AMT. MOVE SPACES TO BUF.

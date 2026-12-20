@@ -154,11 +154,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
-    Locators of LOBs which `SELECT INTO` and `FETCH` get, the statements of LOBs on them, the locators
-    which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and `ALLOCATE` with an
-    empty LOB, are done (input.md, tests/oracle/lob). Open for them: `RETURNING ... INTO` a locator
-    (tests/oracle-refused/lob-returning), `FILE SET` and `LOAD FROM FILE` with a test (a directory object
-    on the box), and tests of the errors of the database (a program without answers in tests/oracle).
+    Locators of LOBs which `SELECT INTO`, `FETCH` and `RETURNING ... INTO` get, the statements of LOBs on
+    them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and
+    `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob). Open for them: host tables of
+    locators (tests/oracle-refused/lob-table), `FILE SET` and `LOAD FROM FILE` with a test (a directory
+    object on the box), and tests of the errors of the database (a program without answers in tests/oracle).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
@@ -510,9 +510,10 @@ For the analysis of whole repositories of Micro Focus and Pro\*COBOL (compatibil
 repository"). Done: the files on threads (`--jobs`) with one set of grammars shared by all of them, 9 min 21 s
 to 8.8 s for 1,000 programs of 3,000 lines. Open:
 
-- The semantic model takes 0.15 s of the 0.56 s of a file of 3,000 lines (compatibility.md): what in it
-  costs so much was not measured; the checks themselves take almost nothing. Of the parsing, the grammar
-  matching with the trees is 0.33 s and the source (preprocessing, COPY, tokens) 0.054 s.
+- The semantic model is 0.15 s of the 0.56 s of a file of 3,000 lines, two passes of 0.074 s each because
+  some rules are only assumed (compatibility.md); whether the second pass can be avoided, or done only for
+  what depends on those rules, was not looked at. Of the parsing, the grammar matching with the trees is
+  0.33 s and the source (preprocessing, COPY, tokens) 0.054 s.
 - Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.3 GB with 128 threads).
   Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.
