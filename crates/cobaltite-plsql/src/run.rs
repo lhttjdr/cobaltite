@@ -19,6 +19,10 @@ use crate::{Answered, Bind, Failed, Sql};
 // The functions of SQL in expressions (a child, which uses the evaluator and the compiler).
 #[path = "functions.rs"]
 mod functions;
+#[path = "collections.rs"]
+mod collections;
+#[path = "composite.rs"]
+mod composite;
 
 // The packages which Oracle supplies: DBMS_OUTPUT, whose buffer is of the session.
 #[path = "packages.rs"]
@@ -255,6 +259,8 @@ struct Frame {
     labels: Vec<String>,
     variables: Vec<Variable>,
     exceptions: Vec<UserException>,
+    /// The types of its TYPE definitions.
+    types: Vec<(String, Type)>,
 }
 
 impl Frame {
@@ -287,6 +293,8 @@ struct Machine<'s> {
     sql: &'s mut dyn Sql,
     /// The exceptions whose handlers run, the innermost last, for SQLCODE, SQLERRM and `RAISE;`.
     handling: Vec<Raised>,
+    /// How many TYPE definitions were elaborated, for the identity of each type.
+    next_type: u32,
     /// What the session keeps from block to block.
     session: &'s mut Session,
 }
@@ -479,6 +487,10 @@ fn comparable(l: Family, r: Family) -> bool {
 /// The family of the value of an expression, as far as the compiler knows it: `None` for NULL,
 /// which fits any, and where it is not known before it runs.
 fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
+    // A part of a record or a collection, a collection method, a constructor.
+    if let Some(f) = composite::family(m, e) {
+        return f;
+    }
     match &e.kind {
         ExprKind::Number(_) => Some(Family::Number),
         ExprKind::Text(t) if t.is_empty() => None,
@@ -493,6 +505,7 @@ fn family_of(m: &Machine, e: &Expr) -> Option<Family> {
         ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.family()),
         ExprKind::Call { name, arguments } if functions::is_function(m, name) => functions::family(m, name, arguments),
         ExprKind::Call { .. } | ExprKind::Case { .. } => None,
+        ExprKind::Component { .. } | ExprKind::Element { .. } | ExprKind::Association { .. } => None,
         ExprKind::Datetime { .. } => Some(Family::Datetime),
         ExprKind::Interval(crate::datetime::Interval::YearMonth(_)) => Some(Family::YearMonth),
         ExprKind::Interval(crate::datetime::Interval::DaySecond(_)) => Some(Family::DaySecond),
@@ -536,6 +549,11 @@ fn sql_function(m: &Machine, name: &[Name]) -> Option<(&'static str, Family)> {
 /// other (LR 23, ch. 4, "Implicit Data Conversion"; PLS-00382 of Oracle Database Free 23, measured
 /// for BOOLEAN into NUMBER and an INTERVAL into NUMBER).
 fn assignable(from: Family, to: Family) -> bool {
+    // A record or a collection only into a variable of its type (LR 23, ch. 6, "Data Type
+    // Compatibility"; measured: PLS-00382).
+    if matches!(from, Family::Composite(_)) || matches!(to, Family::Composite(_)) {
+        return from == to;
+    }
     from == to || (from == Family::Text || to == Family::Text) && from != Family::Boolean && to != Family::Boolean
 }
 
@@ -650,6 +668,9 @@ impl<'a> Checker<'_, '_, 'a> {
     /// The first name in an expression which is not declared: no variable, no exception, and not
     /// SQLCODE or SQLERRM.
     fn undeclared<'e>(&self, e: &'e Expr) -> Option<&'e Name> {
+        if let Some(n) = self.undeclared_in_composite(e) {
+            return n;
+        }
         match &e.kind {
             ExprKind::Name(n) if self.m.find(n).is_none() && self.m.named(n).is_none() && sql_function(self.m, n).is_none() => Some(&n[0]),
             ExprKind::Unary(_, v) | ExprKind::IsNull { value: v, .. } => self.undeclared(v),
@@ -679,6 +700,10 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.exception_init(name, code);
                     continue;
                 }
+                Declaration::Type { name, definition } => {
+                    self.type_definition(name, definition);
+                    continue;
+                }
             };
             if let Some(v) = value {
                 if !self.no_exception_in(v) {
@@ -695,10 +720,16 @@ impl<'a> Checker<'_, '_, 'a> {
                 self.terminated = true;
                 break;
             }
-            // The type was checked before the compilation; an unknown one is refused then.
-            let data_type = data_type(t).unwrap_or(Type::Boolean);
+            // A predefined type was checked before the compilation; an unknown one is refused
+            // then. A type of a TYPE definition, and %TYPE, NOT NULL by what it refers to.
+            let Some((data_type, inherited)) = self.variable_type(t) else {
+                if self.terminated || self.refused.is_some() {
+                    break;
+                }
+                continue;
+            };
             // NOT NULL by the declaration, or by the type, as SIMPLE_INTEGER and NATURALN.
-            let not_null = *not_null || data_type.not_null();
+            let not_null = *not_null || inherited || data_type.not_null();
             if not_null && value.is_none() {
                 self.errors.push(Compiled { at: t.at, pls: 218, message: "a variable declared NOT NULL must have an initialization assignment".into(), then: Then::Nothing });
             }
@@ -719,6 +750,13 @@ impl<'a> Checker<'_, '_, 'a> {
                 }
                 if self.errors.last().is_some_and(|e| e.pls == 569) {
                     self.terminated = true;
+                }
+                // A value of another type for a record or a collection (measured: x r := 5 is
+                // PLS-00382 at 5, and the compilation ends).
+                if family_of(self.m, v).is_some_and(|f| !assignable(f, data_type.family())) && matches!(data_type, Type::Record(_) | Type::Collection(_)) {
+                    self.errors.push(Compiled { at: v.at, pls: 382, message: "expression is of wrong type".into(), then: Then::Terminated });
+                    self.terminated = true;
+                    break;
                 }
             }
             self.m.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: Value::Null, constant: *constant, not_null, at: name.at });
@@ -883,6 +921,10 @@ impl<'a> Checker<'_, '_, 'a> {
     /// BOOLEAN where a number or text is wanted or the reverse (measured: TRUE = 1, 1 + TRUE).
     /// The NULL literal fits any of them (measured: NULL AND FALSE is FALSE).
     fn op_types(&mut self, e: &Expr, then: Then) {
+        // Records and collections, their parts and methods, and their comparisons.
+        if self.composite_comparison(e, &then) || self.composite_types(e, &then) {
+            return;
+        }
         match &e.kind {
             ExprKind::Binary { op, left, right, op_at } => {
                 let (lf, rf) = (family_of(self.m, left), family_of(self.m, right));
@@ -1126,6 +1168,12 @@ impl<'a> Checker<'_, '_, 'a> {
     fn statement(&mut self, s: &'a Statement) {
         match &s.kind {
             StatementKind::Null => {}
+            StatementKind::Method(target) => match self.m.designate(target) {
+                Some(d) => {
+                    self.method_statement(d, s.at);
+                }
+                None => self.refuse("a call of what is no procedure".into()),
+            },
             StatementKind::Block(b) => self.block(b, Some(s.at)),
             StatementKind::If { branches, otherwise } => {
                 for (condition, body) in branches {
@@ -1169,7 +1217,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 // The index is a PLS_INTEGER of the loop, which may not be assigned (measured:
                 // PLS-00363), and is not seen after it (PLS-00201).
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
-                self.m.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new() });
+                self.m.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new(), types: Vec::new() });
                 self.loop_body(&s.labels, body);
                 self.m.frames.pop();
             }
@@ -1210,6 +1258,10 @@ impl<'a> Checker<'_, '_, 'a> {
                     Some(Named::Exception { .. }) => {}
                 }
             }
+            StatementKind::Call { name, arguments } if self.m.designate_call(name, arguments).is_some() => {
+                let d = self.m.designate_call(name, arguments).unwrap();
+                self.method_statement(d, s.at);
+            }
             StatementKind::Call { name, arguments } => {
                 // RAISE_APPLICATION_ERROR (LR 23, ch. 12, "RAISE_APPLICATION_ERROR Procedure"),
                 // also as DBMS_STANDARD.RAISE_APPLICATION_ERROR (measured): two or three arguments,
@@ -1234,6 +1286,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.refuse(format!("RAISE_APPLICATION_ERROR with arguments of these types (line {}, column {}), whose error was not measured", s.at.line, s.at.column));
                 }
             }
+            StatementKind::Assign { target, value } if self.assign_composite(target, value, s.at) => {}
             StatementKind::Assign { target, value } => {
                 let ignored = Then::StatementIgnored(s.at);
                 // SQLCODE and SQLERRM are functions (measured: SQLCODE := 1 is PLS-00321).
@@ -1533,6 +1586,9 @@ fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
 /// A comparison of two values: TRUE, FALSE, or NULL when one is NULL ("Any comparison with NULL
 /// returns NULL", LR 23, BOOLEAN Comparisons, 3-39).
 fn compare(op: Binary, x: &Value, y: &Value, at: Pos) -> Done<Value> {
+    if matches!(x, Value::Collection(_)) || matches!(y, Value::Collection(_)) {
+        return collections::equal(op, x, y, at);
+    }
     if x.is_null_like() || y.is_null_like() {
         return Ok(Value::Null);
     }
@@ -1622,10 +1678,15 @@ fn as_text(v: &Value, at: Pos) -> Done<String> {
         Value::DaySecond(n) => convert::format_interval(crate::datetime::Interval::DaySecond(*n)),
         Value::Null => String::new(),
         Value::Boolean(_) => return Err(Stop::Refused("a BOOLEAN as text, which the compilation refuses".into())),
+        Value::Record(_) | Value::Collection(_) => return Err(Stop::Refused("a record or a collection as text, which the compilation refuses".into())),
     })
 }
 
 fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
+    let v = match composite::fitted_composite(v, to) {
+        Ok(fitted) => return Ok(fitted),
+        Err(v) => v,
+    };
     if v.is_null_like() {
         if not_null {
             return Err(value_error(None, at));
@@ -1740,6 +1801,10 @@ fn fitted(v: Value, to: &Type, not_null: bool, at: Pos) -> Done<Value> {
 
 impl Machine<'_> {
     fn value(&self, e: &Expr) -> Done<Value> {
+        // A part of a record or a collection, a collection method, a constructor.
+        if let Some(v) = self.composite_value(e) {
+            return v;
+        }
         Ok(match &e.kind {
             ExprKind::Number(n) => {
                 if n.ends_with(['f', 'F', 'd', 'D']) {
@@ -1762,6 +1827,9 @@ impl Machine<'_> {
             ExprKind::Interval(crate::datetime::Interval::DaySecond(n)) => Value::DaySecond(*n),
             ExprKind::Boolean(b) => Value::Boolean(*b),
             ExprKind::Null => Value::Null,
+            ExprKind::Component { .. } | ExprKind::Element { .. } | ExprKind::Association { .. } => {
+                return Err(Stop::Refused("a component, an element or an association which the compilation lets through".into()))
+            }
             ExprKind::Name(n) => match self.find(n) {
                 Some(p) => self.variable(p).value.clone(),
                 None => match sql_function(self, n) {
@@ -2026,6 +2094,7 @@ impl Machine<'_> {
                     Value::DaySecond(n) if fmt.is_none() && nls_text.is_none() => Ok(Value::text(convert::format_interval(crate::datetime::Interval::DaySecond(*n)))),
                     Value::YearMonth(_) | Value::DaySecond(_) => Err(not_yet("TO_CHAR of an interval with a format")),
                     Value::Boolean(_) => Err(not_yet("TO_CHAR of a BOOLEAN")),
+                    Value::Record(_) | Value::Collection(_) => Err(Stop::Refused("TO_CHAR of a record or a collection, which the compilation refuses".into())),
                     Value::Text(_) | Value::Char(_) => Err(not_yet("TO_CHAR of a text, which is the function with a size")),
                     Value::Null => Ok(Value::Null),
                 }
@@ -2245,6 +2314,11 @@ impl Machine<'_> {
                     self.frames.last_mut().unwrap().exceptions.push(UserException { name: name.text.clone(), at: name.at, code: None });
                     continue;
                 }
+                Declaration::Type { name, definition } => {
+                    let t = self.defined(name, definition)?;
+                    self.frames.last_mut().unwrap().types.push((name.text.clone(), t));
+                    continue;
+                }
                 Declaration::ExceptionInit { name, code } => {
                     let code = code.text.parse::<i32>().map_err(|_| not_yet("this error code of EXCEPTION_INIT"))?;
                     if let Some(e) = self.frames.last_mut().unwrap().exceptions.iter_mut().rev().find(|e| e.name == name.text) {
@@ -2253,10 +2327,21 @@ impl Machine<'_> {
                     continue;
                 }
             };
-            let data_type = data_type(t)?;
-            let not_null = *not_null || data_type.not_null();
+            let (data_type, inherited) = self.declared_type(t)?;
+            let not_null = *not_null || inherited || data_type.not_null();
             let v = match value {
-                Some(e) => self.value(e).and_then(|v| fitted(v, &data_type, not_null, name.at)).map_err(|err| match err {
+                Some(e) => Ok(e),
+                None => Err(()),
+            };
+            let v = match v {
+                Ok(e) => self.value(e).and_then(|v| fitted(v, &data_type, not_null, name.at)),
+                // The initial values of the fields of a record (LR 23, ch. 6, "Initial Values of
+                // Record Variables"), raised at the line of the declaration (measured: a field
+                // NUMBER(1) := 12 is ORA-06502 at line 1).
+                Err(()) => self.initial(&data_type),
+            };
+            let v = match Some(v) {
+                Some(v) => v.map_err(|err| match err {
                     Stop::Refused(why) => Stop::Refused(format!("{why} (line {}, column {})", name.at.line, name.at.column)),
                     // The line of a declaration (LR 23, Example 12-16: "ORA-06512: at line 2").
                     Stop::Raised(mut r) => {
@@ -2395,7 +2480,7 @@ impl Machine<'_> {
             StatementKind::For { index, reverse, low, high, body } => {
                 let (low, high) = (self.bound(low)?, self.bound(high)?);
                 let labels = s.labels.iter().map(|l| l.text.clone()).collect();
-                self.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new() });
+                self.frames.push(Frame { labels, variables: vec![for_index(index, Value::Null)], exceptions: Vec::new(), types: Vec::new() });
                 let mut done = Ok(());
                 let mut i = if *reverse { high as i64 } else { low as i64 };
                 while (low as i64..=high as i64).contains(&i) {
@@ -2431,6 +2516,14 @@ impl Machine<'_> {
                 Err(Stop::Raised(r))
             }
             StatementKind::Raise(Some(name)) => Err(Stop::Raised(self.raise(name)?)),
+            StatementKind::Method(target) => match self.designate(target) {
+                Some(d) => self.method_statement(d, s.at),
+                None => Err(Stop::Refused("a call of what is no procedure".into())),
+            },
+            StatementKind::Call { name, arguments } if self.designate_call(name, arguments).is_some() => {
+                let d = self.designate_call(name, arguments).unwrap();
+                self.method_statement(d, s.at)
+            }
             StatementKind::Call { name, arguments } if is_raise_application_error(name) && self.find(name).is_none() => {
                 Err(Stop::Raised(self.raise_application_error(arguments, s.at)?))
             }
@@ -2440,6 +2533,7 @@ impl Machine<'_> {
                 Some(packages::Named::NotYet(what)) => Err(not_yet(what)),
                 _ => Err(not_yet("calls of procedures")),
             },
+            StatementKind::Assign { target, value } if self.designate(target).is_some() => self.assign_composite(target, value, s.at).unwrap_or(Ok(())),
             StatementKind::Assign { target, value } => {
                 let p = self.place(target)?;
                 let v = self.value(value)?;
@@ -2455,39 +2549,53 @@ impl Machine<'_> {
 /// The types of the declarations, which are checked before the compilation, so that a type
 /// which this unit does not have is refused whatever else the block has.
 fn check_types(b: &Block) -> Done<()> {
+    check_types_in(b, &mut Vec::new())
+}
+
+/// The same, with the names of the types of the TYPE definitions of the blocks which enclose it.
+fn check_types_in(b: &Block, known: &mut Vec<String>) -> Done<()> {
+    let outer = known.len();
     for d in &b.declarations {
-        if let Declaration::Variable { data_type: t, .. } = d {
-            data_type(t)?;
+        match d {
+            Declaration::Variable { data_type: t, .. } if !composite::known_type(known, t) => {
+                data_type(t)?;
+            }
+            Declaration::Type { name, definition } => {
+                composite::check_definition(known, definition)?;
+                known.push(name.text.clone());
+            }
+            _ => {}
         }
     }
-    check_statements(&b.body)?;
+    check_statements(&b.body, known)?;
     for h in &b.handlers {
-        check_statements(&h.body.statements)?;
+        check_statements(&h.body.statements, known)?;
     }
+    known.truncate(outer);
     Ok(())
 }
 
-fn check_statements(statements: &[Statement]) -> Done<()> {
+fn check_statements(statements: &[Statement], known: &mut Vec<String>) -> Done<()> {
     for s in statements {
         match &s.kind {
-            StatementKind::Block(inner) => check_types(inner)?,
+            StatementKind::Block(inner) => check_types_in(inner, known)?,
             StatementKind::If { branches, otherwise } => {
                 for (_, q) in branches {
-                    check_statements(&q.statements)?;
+                    check_statements(&q.statements, known)?;
                 }
                 if let Some(q) = otherwise {
-                    check_statements(&q.statements)?;
+                    check_statements(&q.statements, known)?;
                 }
             }
             StatementKind::Case { whens, otherwise, .. } => {
                 for (_, q) in whens {
-                    check_statements(&q.statements)?;
+                    check_statements(&q.statements, known)?;
                 }
                 if let Some(q) = otherwise {
-                    check_statements(&q.statements)?;
+                    check_statements(&q.statements, known)?;
                 }
             }
-            StatementKind::Loop(q) | StatementKind::While { body: q, .. } | StatementKind::For { body: q, .. } => check_statements(&q.statements)?,
+            StatementKind::Loop(q) | StatementKind::While { body: q, .. } | StatementKind::For { body: q, .. } => check_statements(&q.statements, known)?,
             _ => {}
         }
     }
@@ -2604,7 +2712,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
         vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false, at: Pos::default() });
     }
     let bind_names = names.iter().enumerate().map(|(i, n)| (n.clone(), i)).collect();
-    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new() };
+    let mut m = Machine { frames: Vec::new(), binds: vars, bind_names, sql, session, handling: Vec::new(), next_type: 0 };
     let mut c = Checker { m: &mut m, errors: Vec::new(), terminated: false, loops: Vec::new(), sequences: Vec::new(), handlers: Vec::new(), in_handler: 0, refused: None };
     c.block(&block, None);
     if let Some(why) = c.refused {
@@ -2651,6 +2759,7 @@ fn executed(text: &str, binds: &mut [Bind], sql: &mut dyn Sql, session: &mut Ses
             })?),
             Value::YearMonth(m) => Some(convert::format_interval(crate::datetime::Interval::YearMonth(*m))),
             Value::DaySecond(n) => Some(convert::format_interval(crate::datetime::Interval::DaySecond(*n))),
+            Value::Record(_) | Value::Collection(_) => return Err(Failed::Refused("a record or a collection in a bind variable, which the compilation refuses".into())),
         };
     }
     Ok(1)

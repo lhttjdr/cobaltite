@@ -62,23 +62,13 @@ From a comparison with their own tools (C), to look at:
 
 ## Executing whole programs of the references (2026-12-19)
 
-`run` is tested on the NIST suite and on small programs written for one page each. No whole program of Micro Focus or
-Pro*COBOL from the references is executed yet.
+`run` is tested on the NIST suite and on small programs written for one page each. No whole program of Micro Focus from
+the references is executed yet; the sample programs of the Pro*COBOL Programmer's Guide are (input.md, "A database
+for Pro\*COBOL").
 
 1. The 76 sources of the Personal COBOL 1.1 class library (`reference/micro-focus/personal-cobol-1.1`): compile and
    execute them as Micro Focus OO programs with `run`, with the expected results in tests. Today they are only cited as
    evidence.
-2. The sample programs of the Pro*COBOL Programmer's Guide (Sample Programs 1 to 14, ORACON): execute them with `run`
-   against Oracle Free. Their text is the vendor's, so it stays outside the repository: the tests and the expected
-   results are committed, the programs are taken from the local guide.
-   Run by hand (2026-12-19; input.md, "A database for Pro\*COBOL"): 1, 2, 3, 6, 7, 8 and 14 do what Oracle does;
-   4, 9, 10, 11 and 12 are taken now, as tests/oracle varsend, calldemo, method4, curvar and ansidyn do what
-   they do, but not run yet with the tables of SCOTT; ORACON waits for `START` of a thread; 5 and 13 have no
-   text in the guides. Still
-   open: the test which takes the programs from the local guide (12.1 in Japanese, HTML) and compares them with
-   committed expected results, skipped where the guide is not there.
-3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
-   container on the machine of the merge test.
 
 ## Pro*COBOL
 
@@ -156,8 +146,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
-    ones: (12) the handles of LOBs and runtime contexts (cursor variables and SQL-ROWID are done:
-    tests/oracle/curvar and rowid), and `EXEC SQL VAR` for sending ROWID, DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
+    ones: (12) the handles of LOBs (cursor variables, SQL-ROWID and runtime contexts in CALL
+    "SQLROWIDGET" are done:
+    tests/oracle/curvar, rowid and rowidget), and `EXEC SQL VAR` for sending ROWID, DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
     VARRAW, NUMBER and VARNUM are sent now: tests/oracle/varsend). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
@@ -209,6 +200,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
         26ai with the Help line;
       - the SQL functions for characters, numbers and NULL (src/functions.rs) and DBMS_OUTPUT
         (src/packages.rs);
+      - records and collections (d4): src/composite.rs, src/collections.rs, tests/cases/records.toml
+        and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
       - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
       - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26.
     - Left in this item, unit 9 (c2): the SQL of a block, starting with the cases of text binds of 8191
@@ -218,7 +211,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - the date functions, kept on the branch plsql-dates (705ee960c), to merge with their evidence;
       - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,
         INDICES OF, PAIRS OF, a type of the iterand), refused now;
-      - cursors and cursor variables, records, collections, local and stored subprograms and packages,
+      - cursors and cursor variables, %ROWTYPE, local (d4) and stored subprograms and packages,
         dynamic SQL, BULK COLLECT and FORALL, the other SQL functions and packages (GET_LINES of
         DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
     - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
@@ -328,6 +321,12 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 - A container is also compared with the programs to which it is passed on, but only if
   these commands name the channel with a literal or an item with a known value, not if
   its name is from `ASSIGN CHANNEL`.
+- `NULL` as an argument of `CALL` without `BY VALUE`, as in `CALL "SQLROWIDGET" USING NULL rowid` of
+  the Pro*COBOL Programmer's Guide 10.2 (4-27) for the default runtime context, is refused as not
+  supported (`passed_pointer` in crates/cobaltite-ir/src/calls.rs). Open: which dialects allow it, and
+  what the called program gets (a null address as the argument, or the address of a null pointer).
+  Checked so far: the Pro*COBOL guides 8.1.5 to 26 (8.0.5 has no SQLROWIDGET), which only show the
+  call. The language manuals of IBM and Micro Focus for `CALL` are not here.
 
 ## Small gaps of the command line and the desktop application
 
@@ -713,8 +712,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   - Pointer dereferencing (6fVuN8Enwj7ZJXsKAYELdw of 12.0) is parsed and refused: execute it (the storage of
     the typedef at the address). A name before `AT` (`T2 AT PTR2`) is not parsed, as the `AT` of DISPLAY and
     ACCEPT follows an operand; the analysis is to tell the two (spec `data-at_guid-0f617e97-...`).
-  - Qualification format 5 with subscripts (`DN3(1)::DN4`, rdKjEpNx2UUJISRjn3bDAA) is not resolved by the
-    analysis, and `FLAG"ISO2002"` does not report it (spec `qualiformat5_guid-5ca233fe-...`).
 
 ## Execute more of COBOL
 

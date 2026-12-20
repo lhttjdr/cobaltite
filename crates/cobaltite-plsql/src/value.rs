@@ -2,7 +2,10 @@
 //! 4, "PL/SQL Data Types"), and the integer types PLS_INTEGER, BINARY_INTEGER, SIMPLE_INTEGER and
 //! the subtypes NATURAL, NATURALN, POSITIVE, POSITIVEN and SIGNTYPE ("PLS_INTEGER and
 //! BINARY_INTEGER Data Types"). The others, and the conversions between families, are of later
-//! units.
+//! units. Records and collections are those of LR 23, ch. 6 ("PL/SQL Collections and Records").
+
+use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use crate::datetime::DateTime;
 use crate::number::Number;
@@ -29,6 +32,67 @@ pub enum Value {
     YearMonth(i64),
     /// An INTERVAL DAY TO SECOND: nanoseconds.
     DaySecond(i128),
+    /// A record: the values of its fields, in the order of its type. A record is never NULL:
+    /// NULL assigned to it makes each field NULL (LR 23, ch. 6, "Assigning NULL to a Record
+    /// Variable").
+    Record(Vec<Value>),
+    /// A collection which exists; a null varray or nested table is [`Value::Null`] (LR 23, ch. 6,
+    /// "Collection Types", Uninitialized Status).
+    Collection(Collection),
+}
+
+/// The elements of a collection.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Collection {
+    /// A varray or a nested table: the elements 1 to its internal size; `None` is one which
+    /// DELETE took away and whose place it keeps (LR 23, ch. 6, "DELETE Collection Method").
+    Array(Vec<Option<Value>>),
+    /// An associative array indexed by PLS_INTEGER, in the order of its indexes.
+    ByInteger(BTreeMap<i32, Value>),
+    /// An associative array indexed by string, in the order of the bytes of its keys: NLS_SORT
+    /// BINARY, that of NLS_LANGUAGE AMERICAN (LR 23, ch. 6, "Associative Arrays"; measured: ' ' <
+    /// 'A' < 'a' < 'b', and '10' < '5').
+    ByText(BTreeMap<String, Value>),
+}
+
+/// A RECORD type (LR 23, ch. 6, "RECORD Types"; ch. 14, "Record Variable Declaration"). Each
+/// definition is a type of its own, which no other is, even with the same fields ("Assigning One
+/// Record Variable to Another"): `id` tells them apart.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RecordType {
+    pub id: u32,
+    pub name: String,
+    pub fields: Vec<Field>,
+}
+
+/// A field of a RECORD type, with its initial value, which is NULL if it has none.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Field {
+    pub name: String,
+    pub data_type: Type,
+    pub not_null: bool,
+    pub value: Option<crate::ast::Expr>,
+}
+
+/// What a collection type is (LR 23, ch. 14, "Collection Variable Declaration").
+#[derive(Clone, Debug, PartialEq)]
+pub enum CollectionKind {
+    /// An associative array, by PLS_INTEGER or by a VARCHAR2 of at most `Some(size)` bytes.
+    Associative { by_text: Option<u32> },
+    /// A varray of at most this many elements.
+    Varray { limit: u32 },
+    NestedTable,
+}
+
+/// A collection type: `id` tells apart two of the same elements ("Data Type Compatibility").
+#[derive(Clone, Debug, PartialEq)]
+pub struct CollectionType {
+    pub id: u32,
+    pub name: String,
+    pub kind: CollectionKind,
+    pub element: Type,
+    /// NOT NULL of the elements.
+    pub not_null: bool,
 }
 
 /// The family of a type, for whether a value fits it without a conversion.
@@ -41,6 +105,8 @@ pub enum Family {
     Datetime,
     YearMonth,
     DaySecond,
+    /// A record or a collection, of the type with this id: it fits only that type.
+    Composite(u32),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -63,6 +129,8 @@ pub enum Type {
     /// INTERVAL DAY TO SECOND with the digits of its days, 2 if not given, and of the fraction
     /// of its seconds, 6 if not given (SQL Language Reference 23, 2-20, 2-21).
     DaySecond { day: u32, fraction: u32 },
+    Record(Rc<RecordType>),
+    Collection(Rc<CollectionType>),
 }
 
 impl Type {
@@ -74,6 +142,8 @@ impl Type {
             Type::Date | Type::Timestamp { .. } => Family::Datetime,
             Type::YearMonth { .. } => Family::YearMonth,
             Type::DaySecond { .. } => Family::DaySecond,
+            Type::Record(r) => Family::Composite(r.id),
+            Type::Collection(c) => Family::Composite(c.id),
         }
     }
 
@@ -93,6 +163,8 @@ impl Value {
             Value::Date(_) | Value::Timestamp(..) => Some(Family::Datetime),
             Value::YearMonth(_) => Some(Family::YearMonth),
             Value::DaySecond(_) => Some(Family::DaySecond),
+            // Of the type of the variable which has it, which the value does not tell.
+            Value::Record(_) | Value::Collection(_) => None,
         }
     }
 

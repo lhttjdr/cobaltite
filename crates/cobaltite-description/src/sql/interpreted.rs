@@ -110,4 +110,8 @@ impl Database for Interpreted {
         self.sessions.remove(&self.connection);
         Ok(())
     }
+
+    fn last_rowid(&self) -> Option<String> {
+        self.inner.as_ref().and_then(|inner| inner.last_rowid())
+    }
 }

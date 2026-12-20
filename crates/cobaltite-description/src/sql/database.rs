@@ -122,6 +122,9 @@ pub trait Database {
     fn rollback(&mut self) -> Answered<()>;
     /// RELEASE of COMMIT and ROLLBACK: after that, it is not connected.
     fn disconnect(&mut self) -> Answered<()>;
+    /// The ROWID of the last row which the last statement inserted, updated, deleted or selected,
+    /// as the database gives it; `None` if it gave none.
+    fn last_rowid(&self) -> Option<String>;
 }
 
 /// The database of `[database]`, before CONNECT: Oracle Database at `connect`, with the

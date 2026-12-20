@@ -262,6 +262,7 @@ impl Resolver<'_> {
                     }
                     continue;
                 }
+                "managedExpression" if self.high_low(&c, place) => continue,
                 // [MF] DATA AT pointer, pointer AS typedef :: name, pointer :: DATA: refused, the
                 // pointer is resolved; what is at its address is no item of the program.
                 "pointerDereference" => {
@@ -361,6 +362,82 @@ impl Resolver<'_> {
             self.refuse_dereference(node);
         }
         pointer
+    }
+
+    /// [MF] Qualification format 5 with subscripts, `DN3(1)::DN4(2)` (see [`high_low_names`]): the
+    /// last name, qualified by the others, if the first is an item which is no object and no pointer
+    /// and the last is an item in it; otherwise it is the access of a member of managed COBOL, and
+    /// not this. The subscripts of a name need an OCCURS on it or on an item it is in (General Rules
+    /// for Format 5), and are given from the highest name down, as `x0(2)::x1(2)` is `x1(2, 2)`.
+    /// This came with 10.0, level 23: format 5 of 9.0 has no subscripts (GUID-CC7AE3C9), and `::`
+    /// itself came with 9.0, level 22. It is boxed ROCKET only, so FLAG reports it for every dialect
+    /// but MF.
+    fn high_low(&mut self, node: &Rc<Tree>, place: Place) -> bool {
+        let Some(names) = high_low_names(node) else { return false };
+        let texts: Vec<String> = names.iter().map(|(n, _)| name_of(n)).collect();
+        let (last, above) = texts.split_last().expect("there are two names at least");
+        let wanted: Vec<String> = above.iter().rev().cloned().collect();
+        let usage = |t: &Target| self.item_of(*t).map(|i| self.model.programs[t.program].items[i].usage.clone());
+        let first: Vec<Option<Usage>> = self.candidates(&texts[0], &[]).iter().map(usage).collect();
+        let is_data = !first.is_empty() && first.iter().all(|u| u.is_some() && !matches!(u, Some(Usage::ObjectReference | Usage::Pointer)));
+        if !is_data || self.candidates(last, &wanted).is_empty() {
+            return false;
+        }
+        let text = text_of(node);
+        let level = self.rules.level_of_micro_focus();
+        if level.is_some_and(|l| l < 23) {
+            let text = format!(
+                "{text}: qualification with :: and subscripts came with 10.0, level 23 (Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0; format 5 of 9.0, GUID-CC7AE3C9, has no subscripts)"
+            );
+            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+        }
+        let (flag, flag_as) = (self.program().settings.flag.clone(), self.program().settings.flag_as);
+        if let Some(flag) = flag.filter(|f| f != "MF" && matches!(flag_as, Some('S' | 'E'))) {
+            let severity = flag_as.unwrap_or('S');
+            let text = format!(
+                "{text}: Micro Focus with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this qualification with :: and subscripts, as {flag} does not have it (format 5, boxed ROCKET, of Uniqueness of Reference, rdKjEpNx2UUJISRjn3bDAA of Visual COBOL 12.0)."
+            );
+            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+        }
+        let qualifiers: Vec<Rc<Tree>> = names[..names.len() - 1].iter().rev().map(|(n, _)| n.clone()).collect();
+        let (name_node, _) = names.last().expect("there are two names at least");
+        self.data(name_node, &qualifiers, None);
+        let found = self.references.last().filter(|r| Rc::ptr_eq(&r.node, name_node)).map(|r| &r.outcome);
+        if let Some(&Outcome::Resolved(Target { program, definition: Definition::Item(item) })) = found {
+            self.high_low_occurs(&names, &texts, program, item);
+        }
+        for (_, subscripts) in &names {
+            for s in subscripts {
+                self.walk(s, place);
+            }
+        }
+        true
+    }
+
+    /// The subscripts given up to each name of [`Self::high_low`] are at most as many as the
+    /// OCCURS on the item of that name and on those it is in.
+    fn high_low_occurs(&mut self, names: &[(Rc<Tree>, Vec<Rc<Tree>>)], texts: &[String], program: ProgramId, item: ItemId) {
+        let model = self.model;
+        let items = &model.programs[program].items;
+        let path: Vec<ItemId> = std::iter::successors(Some(item), |&i| items[i].parent).collect();
+        let tables = |i: ItemId| std::iter::successors(Some(i), |&j| items[j].parent).filter(|&j| items[j].occurs.is_some()).count();
+        let mut given = 0;
+        let mut rest = path.as_slice();
+        // From the highest name down: each is the highest item of its name on the way to the last.
+        for ((node, subscripts), text) in names.iter().zip(texts) {
+            given += subscripts.len();
+            let Some(at) = rest.iter().rposition(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(text))) else { return };
+            let own = rest[at];
+            rest = &rest[..at];
+            if !subscripts.is_empty() && given > tables(own) {
+                let text = format!(
+                    "{text} has {given} subscripts up to it, but {} OCCURS on it and on the items it is in (General Rules for Format 5 of Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0)",
+                    tables(own)
+                );
+                self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+                return;
+            }
+        }
     }
 
     /// [MF] Pointer Dereferencing (6fVuN8Enwj7ZJXsKAYELdw of the English pages of Visual COBOL
