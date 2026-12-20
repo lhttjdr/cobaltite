@@ -151,7 +151,7 @@ Commands:
                                    project of --project (or of the current
                                    folder), control flow and data flow, as JSON
                                    lines for a graph database: one file for each
-                                   source in units, all in graph.jsonl, and
+                                   source in units, all in graph.ndjson, and
                                    manifest.json. See docs/graph-export.md.
   rules                            Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file

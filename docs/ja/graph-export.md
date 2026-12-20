@@ -51,7 +51,7 @@ ID は両方の層で同じなので、上層は下層の頂点と辺を ID で�
 頂点：
 
 ```json
-{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"id":"paragraph:PAYROLL//MAIN","unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
 ```
 
 辺：
@@ -63,9 +63,11 @@ ID は両方の層で同じなので、上層は下層の頂点と辺を ID で�
 規則：
 
 - 頂点のラベルは 1 つで、その型を表す。
-- こちらの ID は 2 回書く：
-  - 1 回目は APOC の `id` として書く。インポーターはこれで辺を頂点につなぎ、自分のレコード ID に対応付ける。
-  - 2 回目はプロパティ `id` として書き、データベースに残る。インポーターのレコード ID（RID）は内部のものなので使わない。
+- キーは APOC の順に書く：まず `type`、次に `id`、そのあと残りのキー。ArcadeDB の `IMPORT DATABASE` は、ファイルに `"type":"node","id":"` という文字列があるときだけ Neo4j のエクスポートとして扱う（ArcadeDB 26.12.1 で試した）。そのため、キーをアルファベット順に並べると取り込めない。
+- こちらの ID は APOC の `id` である：
+  - インポーターはこれで辺を頂点につなぎ、頂点のプロパティ `id` に入れる。そのため頂点の `properties` には `id` を書かない（書くとインポーターが `_id` に名前を変える）。
+  - 辺の APOC の ID はつなぐためだけに使われるので、辺はプロパティ `id` にもう一度 ID を書く。
+  - インポーターのレコード ID（RID）は内部のものなので使わない。
 - プロパティは平らで、文字列・数・真偽値・文字列のリストに限る。APOC のエクスポートには map がないので、位置はいくつかのプロパティに分けて書く（[位置](#位置)）。
 - 1 つのファイルでは、すべての頂点がすべての辺より前に来る。APOC のエクスポートと同じである。
 - プログラムの頂点と辺はどれもプロパティ `unit`（属する単位）を持つ（[単位](#単位キーマニフェスト)）。プログラム間で共有する頂点（ファイル、表、列、copybook、コンテナ）は `"unit":"shared"` である。
@@ -277,7 +279,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 - `manifest.json`
 - `units/<unit>.jsonl`（単位ごとに 1 つ）
 - `shared.jsonl` と `links.jsonl`
-- `graph.jsonl`：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く
+- `graph.ndjson`：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く。`.jsonl` にはしない：ArcadeDB は `.jsonl` で終わるファイルを Neo4j のものではなく自分のエクスポート形式とみなす
 - `schema.sql`：型と `id` の一意索引（[取り込み](#arcadedb-への取り込み)）
 
 ## 上層
@@ -305,7 +307,7 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ```sql
 CREATE DATABASE cobol
-IMPORT DATABASE file:///path/to/base/graph.jsonl
+IMPORT DATABASE file:///path/to/base/graph.ndjson
 ```
 
 続けて `schema.sql` で一意索引を作る。upsert は、照合するプロパティに一意索引を必要とする（マニュアル §14.4 UPDATE の UPSERT 句、§14.23.18）。型ごとに 1 組：
@@ -354,7 +356,10 @@ MATCH (n {unit: 'src/payroll.cbl'}) DETACH DELETE n;
 MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cbl', p.name = 'MAIN';
 ```
 
-調べた資料：ArcadeDB マニュアル 26.11.1（docs.arcadedb.com の PDF、2026-12-20）の §7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18。動いている ArcadeDB ではまだ試していない。インポーターの最初のテストがそれを行う。
+調べた資料：
+
+- ArcadeDB マニュアル 26.11.1（docs.arcadedb.com の PDF、2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18。
+- コンテナの ArcadeDB 26.12.1、つまり `tools/arcadedb.sh` が起動するイメージ `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：下層の取り込みを `apps/cobaltite-cli/tests/graph.rs` のテスト `arcadedb_imports_the_base` で確かめた（`bash tools/arcadedb-test.sh`）。上のキーの順序とファイル名はこれで分かった。テストは各型の ID、ID による辺と頂点の接続、位置、リストとしての COPY 文の連鎖を確かめる。
 
 ## テスト
 
@@ -400,7 +405,7 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
   - 設定の変更
   - 呼ばれるプログラムのインタフェースの変更（呼び出し側の links が変わる。`--whole-callers` では呼び出し側が丸ごと変わる）
   - 変わっていないプロジェクト（リストが空）
-- インポーター：サンプルプロジェクトの `graph.jsonl` を ArcadeDB に取り込み、上層の `apply.sql` を実行する。ArcadeDB があるときに動かし（Pro*COBOL の Oracle Free と同様）、なければ飛ばす。
+- インポーター：サンプルプロジェクトの `graph.ndjson` を ArcadeDB に取り込み、上層の `apply.sql` を実行する。`tools/arcadedb.sh` のコンテナを使う（`bash tools/arcadedb-test.sh`）。COBALTITE_ARCADEDB がなければテストは無視され、その理由が表示される。
 
 ## 既存の解析との関係
 

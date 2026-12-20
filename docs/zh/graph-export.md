@@ -51,7 +51,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 顶点：
 
 ```json
-{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"id":"paragraph:PAYROLL//MAIN","unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
 ```
 
 边：
@@ -63,9 +63,11 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 规则：
 
 - 每个顶点只有一个 label，即它的类型。
-- 我们的 ID 写两次：
-  - 一次作为 APOC 的 `id`，导入器用它把边接到顶点上，然后映射成自己的记录 ID；
-  - 一次作为属性 `id`，留在数据库里。导入器的记录 ID（RID）是它内部的，不使用。
+- 键按 APOC 的顺序写：先 `type`，再 `id`，然后是其余的键。ArcadeDB 的 `IMPORT DATABASE` 只有在文件里出现 `"type":"node","id":"` 这段文本时，才把它当作 Neo4j 导出（在 ArcadeDB 26.12.1 上试过），所以按字母排序的键导入不了。
+- 我们的 ID 就是 APOC 的 `id`：
+  - 导入器用它把边接到顶点上，并把它存进顶点的属性 `id`。所以顶点的 `properties` 里没有 `id`（有的话导入器会把它改名为 `_id`）；
+  - 边的 APOC ID 只用于连接，所以边在属性 `id` 里再写一次 ID；
+  - 导入器的记录 ID（RID）是它内部的，不使用。
 - 属性是平的：字符串、数、布尔值和字符串列表。APOC 导出里没有 map，所以位置拆成几个属性来写（[位置](#位置)）。
 - 一个文件里，所有顶点在所有边之前，与 APOC 导出相同。
 - 程序的每个顶点和边都有属性 `unit`，即它所属的单元（[单元](#单元键与清单)）。程序之间共享的顶点（文件、表、列、copybook、容器）是 `"unit":"shared"`。
@@ -277,7 +279,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - `manifest.json`；
 - `units/<unit>.jsonl`，每个单元一个；
 - `shared.jsonl` 和 `links.jsonl`；
-- `graph.jsonl`：以上全部合成一个文件，顶点在前，供导入器使用；
+- `graph.ndjson`：以上全部合成一个文件，顶点在前，供导入器使用。不用 `.jsonl`：ArcadeDB 把以 `.jsonl` 结尾的文件当作它自己的导出格式，而不是 Neo4j 的；
 - `schema.sql`：类型和 `id` 上的唯一索引（[导入](#导入-arcadedb)）。
 
 ## 上层
@@ -305,7 +307,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ```sql
 CREATE DATABASE cobol
-IMPORT DATABASE file:///path/to/base/graph.jsonl
+IMPORT DATABASE file:///path/to/base/graph.ndjson
 ```
 
 然后执行 `schema.sql` 建唯一索引。upsert 要求所匹配的属性上有唯一索引（手册 §14.4 UPDATE 的 UPSERT 子句；§14.23.18）。每个类型一组：
@@ -354,7 +356,10 @@ MATCH (n {unit: 'src/payroll.cbl'}) DETACH DELETE n;
 MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cbl', p.name = 'MAIN';
 ```
 
-查过的资料：ArcadeDB 手册 26.11.1（docs.arcadedb.com 的 PDF，2026-12-20），§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18。还没有在运行中的 ArcadeDB 上试过，导入器的第一个测试会做这件事。
+查过的资料：
+
+- ArcadeDB 手册 26.11.1（docs.arcadedb.com 的 PDF，2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18；
+- 容器里的 ArcadeDB 26.12.1，即 `tools/arcadedb.sh` 启动的镜像 `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：底层的导入由 `apps/cobaltite-cli/tests/graph.rs` 的测试 `arcadedb_imports_the_base` 验证（`bash tools/arcadedb-test.sh`）。上面的键顺序和文件名就是这样发现的。测试检查每种类型的 ID、边按 ID 连到顶点、位置，以及作为列表的 COPY 语句链。
 
 ## 测试
 
@@ -400,7 +405,7 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
   - 改设置；
   - 被调程序接口变了（其调用方的 links 变；加 `--whole-callers` 时调用方整个变）；
   - 项目没变（列表为空）；
-- 导入器：把示例项目的 `graph.jsonl` 导入 ArcadeDB，并执行上层的 `apply.sql`。有 ArcadeDB 时运行（与 Pro*COBOL 用 Oracle Free 一样），否则跳过。
+- 导入器：把示例项目的 `graph.ndjson` 导入 ArcadeDB，并执行上层的 `apply.sql`。使用 `tools/arcadedb.sh` 的容器（`bash tools/arcadedb-test.sh`）；没有 COBALTITE_ARCADEDB 时这些测试被忽略，并显示原因。
 
 ## 基于哪些现有分析
 

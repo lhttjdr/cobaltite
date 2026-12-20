@@ -21,21 +21,22 @@ const TEXT_LENGTH: usize = 200;
 /// Vertices and edges, each a line of JSON.
 #[derive(Default, Debug)]
 pub struct Graph {
-    pub nodes: Vec<Value>,
-    pub edges: Vec<Value>,
+    pub nodes: Vec<String>,
+    pub edges: Vec<String>,
 }
 
 impl Graph {
     /// The lines, vertices first, as an APOC export has them.
     pub fn lines(&self) -> impl Iterator<Item = String> + '_ {
-        self.nodes.iter().chain(&self.edges).map(|v| v.to_string())
+        self.nodes.iter().chain(&self.edges).cloned()
     }
 
+    // IMPORT DATABASE of ArcadeDB takes a file for one of Neo4j only when it holds `"type":"node","id":"`
+    // (tried on the container of tools/arcadedb.sh), so the keys are written in the order of APOC, not
+    // sorted. A vertex has no property `id`: the importer puts the APOC id there itself.
+
     fn node(&mut self, label: &str, id: &str, properties: Map<String, Value>) {
-        let mut p = Map::new();
-        p.insert("id".into(), json!(id));
-        p.extend(properties);
-        self.nodes.push(json!({"type": "node", "id": id, "labels": [label], "properties": p}));
+        self.nodes.push(format!("{{\"type\":\"node\",\"id\":{},\"labels\":{},\"properties\":{}}}", json!(id), json!([label]), Value::Object(properties)));
     }
 
     fn edge(&mut self, label: &str, from: (&str, &str), to: (&str, &str), properties: Map<String, Value>) {
@@ -43,14 +44,15 @@ impl Graph {
         let mut p = Map::new();
         p.insert("id".into(), json!(id));
         p.extend(properties);
-        self.edges.push(json!({
-            "type": "relationship",
-            "id": id,
-            "label": label,
-            "start": {"id": from.1, "labels": [from.0]},
-            "end": {"id": to.1, "labels": [to.0]},
-            "properties": p,
-        }));
+        let end = |(l, i): (&str, &str)| format!("{{\"id\":{},\"labels\":{}}}", json!(i), json!([l]));
+        self.edges.push(format!(
+            "{{\"type\":\"relationship\",\"id\":{},\"label\":{},\"start\":{},\"end\":{},\"properties\":{}}}",
+            json!(id),
+            json!(label),
+            end(from),
+            end(to),
+            Value::Object(p)
+        ));
     }
 }
 
