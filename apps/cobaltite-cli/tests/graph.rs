@@ -82,11 +82,12 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 3);
+    assert_eq!(manifest["format"], 5);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
-    assert_eq!(unit["file"], "units/src/main.cbl.jsonl.gz");
+    assert_eq!(unit["file"], "units/src/main.cbl.cgu.gz");
+    assert_eq!(manifest["unit_files"], serde_json::json!({"form": "cgu", "compression": "gzip"}));
     assert_eq!(unit["key"].as_str().map(str::len), Some(64));
     assert_eq!(unit["interface"].as_str().map(str::len), Some(64));
     assert_eq!(manifest["links"]["file"], "links.jsonl");
@@ -96,13 +97,20 @@ fn manifest() {
     for path in ["src/main.cbl", "copy/STEPS.cpy", "copy/MORE.cpy"] {
         assert!(inputs.contains(&path), "{path} not in {inputs:?}");
     }
-    assert!(out.join("units/src/main.cbl.jsonl.gz").exists());
     assert_eq!(manifest["analyzed"], serde_json::json!(["src/main.cbl"]));
     assert_eq!(manifest["graph"]["file"], "graph.ndjson");
     assert!(unit["read"]["folders"].is_array() && unit["summary"].is_array() && unit["not_found"].is_array());
-    let mut decoded = String::new();
-    std::io::Read::read_to_string(&mut flate2::read::GzDecoder::new(std::fs::File::open(out.join("units/src/main.cbl.jsonl.gz")).unwrap()), &mut decoded).unwrap();
-    assert!(decoded.lines().any(|l| l.starts_with("{\"type\":\"node\",\"id\":\"program:MAIN\"")), "{decoded}");
+    // The binary unit file (docs/graph-export.md, "Unit files"): gzip of CGU1, then its lines with a
+    // string table; graph.ndjson holds them as text, so the ids are written once in the unit file.
+    let gzip = std::fs::read(out.join("units/src/main.cbl.cgu.gz")).unwrap();
+    let mut binary = Vec::new();
+    std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(&gzip[..]), &mut binary).unwrap();
+    assert!(binary.starts_with(b"CGU1"));
+    assert!(gzip.len() < binary.len(), "gzip {} of {} bytes", gzip.len(), binary.len());
+    let graph = std::fs::read_to_string(out.join("graph.ndjson")).unwrap();
+    assert!(graph.lines().any(|l| l.starts_with("{\"type\":\"node\",\"id\":\"program:MAIN\"")), "{graph}");
+    let text: usize = graph.lines().filter(|l| l.contains("\"unit\":\"src/main.cbl\"")).map(|l| l.len() + 1).sum();
+    assert!(binary.len() * 2 < text, "{} bytes for {text} of text", binary.len());
     let schema = std::fs::read_to_string(out.join("schema.sql")).unwrap();
     assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON Paragraph (id) UNIQUE;"), "{schema}");
     assert!(schema.contains("CREATE INDEX IF NOT EXISTS ON CALLS (id) UNIQUE;"), "{schema}");
@@ -558,6 +566,7 @@ fn arcadedb_applies_an_upper_layer() {
 
 
 /// --units-plain writes plain unit files; --compress gzip writes graph.ndjson.gz with the same lines.
+/// The graph made from the binary unit files is that made from the plain ones, byte for byte.
 #[test]
 fn units_plain_and_gzip_graph() {
     use std::io::Read;
@@ -568,9 +577,10 @@ fn units_plain_and_gzip_graph() {
     let compressed = outside(&root, "compressed");
     analyze_with(&root, &compressed, &["--units-plain", "--compress", "gzip"]);
     let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(plain.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(m["units"]["src/a.cbl"]["file"], "units/src/a.cbl.jsonl.gz");
+    assert_eq!(m["units"]["src/a.cbl"]["file"], "units/src/a.cbl.cgu.gz");
     let m2: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(compressed.join("manifest.json")).unwrap()).unwrap();
     assert_eq!(m2["units"]["src/a.cbl"]["file"], "units/src/a.cbl.jsonl");
+    assert_eq!(m2["unit_files"], serde_json::json!({"form": "jsonl", "compression": "none"}));
     assert_eq!(m2["graph"]["file"], "graph.ndjson.gz");
     let mut text = String::new();
     flate2::read::GzDecoder::new(std::fs::File::open(compressed.join("graph.ndjson.gz")).unwrap()).read_to_string(&mut text).unwrap();
