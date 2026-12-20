@@ -3,6 +3,7 @@
 
 mod compile;
 mod coverage;
+mod coverage_report;
 mod detect;
 mod index_cache;
 mod java;
@@ -113,6 +114,10 @@ Commands:
                                    This does not find what other inputs lead to.
                                    With -o <file.json> it also writes the SQL
                                    which was found to a file, for programs.
+  coverage merge|report ...         Add up and report the counts of run --coverage
+                                   or COBALTITE_COVERAGE: text, LCOV, JaCoCo
+                                   XML, Cobertura and HTML. See
+                                   docs/coverage.md.
   java <source>... [-o <folder>]   Translate programs to Java which is meant to
                                    be read and maintained. Writes a class for
                                    each, and the classes which they need, such
@@ -710,6 +715,9 @@ fn start() -> ExitCode {
     }
     if command == "test" {
         return unit_test::cmd_test(&args[1..]);
+    }
+    if command == "coverage" {
+        return coverage_report::cmd_coverage(&args[1..]);
     }
     let o = match parse_args(&args[1..]) {
         Ok(o) => o,

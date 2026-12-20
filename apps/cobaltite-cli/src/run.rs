@@ -197,6 +197,11 @@ pub fn report_assumed(all: &Lowered) {
 
 /// Reports whatever is not supported.
 pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
+    lowered_with(o, o.coverage.is_some())
+}
+
+/// As [`lowered`], with coverage counted or not (`Options::coverage`).
+pub fn lowered_with(o: &Options, coverage: bool) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
     let (mut lowered, mut sources, mut models, mut trees, mut texts) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -214,7 +219,7 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
         }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, ..Default::default() });
-        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage: o.coverage.is_some() }) {
+        match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage }) {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
@@ -322,7 +327,12 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("With --input this is in that file, as debugging = true, so --debugging cannot be used.");
         return Err(ExitCode::from(2));
     }
-    let all = lowered(o)?;
+    // The agent of coverage: --coverage[=<file>], or COBALTITE_COVERAGE.
+    let agent = match &o.coverage {
+        Some(path) => Some(crate::coverage::Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: crate::coverage::Agent::from_env().and_then(|a| a.session) }),
+        None => crate::coverage::Agent::from_env(),
+    };
+    let all = lowered_with(o, agent.is_some())?;
     report_assumed(&all);
     // Whoever looks at a terminal wants to see every line at once.
     let stdout = std::io::stdout().lock();
@@ -337,16 +347,16 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     };
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
     let mut counts = cobaltite_interp::Coverage::default();
-    let result = match &o.coverage {
+    let result = match &agent {
         Some(_) => cobaltite_interp::run_counted(&all.programs, world, &mut counts),
         None => cobaltite_interp::run_in(&all.programs, world),
     };
     drop(console);
     // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.
-    if let Some(path) = &o.coverage {
-        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &counts);
-        if let Err(e) = crate::coverage::write(path, counted) {
-            complain(&format!("{}: {e}", path.display()));
+    if let Some(agent) = &agent {
+        let counted = crate::coverage::counted(&all.programs, &all.sources, &all.texts, &counts, agent.session.as_deref());
+        if let Err(e) = crate::coverage::write(&agent.path(), counted, agent.append) {
+            complain(&format!("{}: {e}", agent.path().display()));
         }
     }
     // What it displayed before comes first.
