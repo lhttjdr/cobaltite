@@ -49,8 +49,11 @@ identification areas on its first part; the others have a blank sequence area (n
 under `--renumber`) and no identification area. When lines are joined, the first line keeps its
 areas.
 
-Free format: no areas, and no columns to keep. Indentation follows the same rules; there is no
-right margin unless `--width` gives one.
+Free format: no areas, and no columns to keep. Headers, data entries and statements begin at
+column 1; nested statements are indented by `--indent`, and a line broken at the margin continues
+one level deeper. There is no right margin unless `--width N` gives one. `$SET SOURCEFORMAT` and
+`>>SOURCE FORMAT` switch the format within a file: each line is laid out in the format the parser
+gave it, and the directive lines stay as they were.
 
 ## What is not touched
 
@@ -82,7 +85,8 @@ Few at first, more later:
   areas, EXEC blocks or lines kept as they are.
 - `--one-statement-per-line`: each statement on a line of its own (default on);
   `--no-one-statement-per-line` keeps the lines of the source.
-- `--renumber[=STEP]`: as in the table above; `--width N` (free format).
+- `--renumber[=STEP]`: as in the table above.
+- `--width N`: the right margin of free format, in columns (none by default).
 - `--check`: write nothing, print what would change, and fail if anything would.
 
 ## How it works
@@ -106,7 +110,7 @@ Few at first, more later:
 3. Done. Fixed format: areas A and B, the sequence and identification areas, `--renumber`.
 4. Done. Statements: the indentation of nested statements, one per line, breaking long lines.
 5. Done. The case of reserved words.
-6. Free format, and `SOURCEFORMAT` switching within a file.
+6. Done. Free format, and `SOURCEFORMAT` switching within a file.
 7. Encodings: Shift_JIS and EUC samples with DBCS literals and comments.
 8. The layout of EXEC SQL and EXEC CICS, with rules of their own.
 
