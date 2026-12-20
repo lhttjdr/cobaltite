@@ -19,7 +19,7 @@ pub use data::UNREFERENCED;
 pub use file::STATUS_UNCHECKED;
 pub use flow::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE};
 pub use meta::{BAD_ALLOW, UNUSED_ALLOW};
-pub use scope::IMPLICIT_END;
+pub use scope::{IMPLICIT_END, MISSING_END_PROGRAM};
 pub use size::{NESTING, PARAGRAPH};
 pub use sql::{HOST_LENGTH, NO_WHERE, SELECT_STAR, UNCHECKED};
 pub use style::MAGIC_NUMBER;
@@ -54,5 +54,6 @@ pub fn model_rules(model: &Model, settings: &Settings, schema: Option<&mut dyn c
     flow::go_to_out_of_range(model, &mut found);
     copy::model_rules(model, settings, &mut found);
     file::model_rules(model, settings, &mut found);
+    scope::model_rules(model, settings, &mut found);
     Ok(found)
 }

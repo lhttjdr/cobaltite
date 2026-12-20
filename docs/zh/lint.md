@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 10 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 11 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -93,6 +93,7 @@
 | `lint.cics.resp-unchecked` | warning | 可能返回异常条件的 `EXEC CICS` 命令，没有 `RESP`、`RESP2` 或 `NOHANDLE`，且程序中也没有 `HANDLE CONDITION` 或 `IGNORE CONDITION` | CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991），1.5 节，42–44 页：没有 `RESP`、`NOHANDLE` 或 `HANDLE CONDITION` 时，多数条件的标准动作是异常结束任务；风格：条件没有被处理 |
 | `lint.cics.resp2-without-resp` | warning | 有 `RESP2` 而没有 `RESP` 的 `EXEC CICS` 命令 | CICS TS for z/OS，RESP and RESP2 options：`RESP2` 只能在给出 `RESP` 时给出；风格：命令有误 |
 | `lint.file.status-unchecked` | warning | 带 `FILE STATUS` 的文件，其输入输出语句之后、同一文件的下一个输入输出语句之前，没有可达语句检查状态 | ISO/IEC 1989:2002，9.1.13 与 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` 的 I-O 状态在 `FILE STATUS` 项中；风格：没有检查状态 |
+| `lint.scope.missing-end-program` | warning | 包含其他源单元、被包含在其他源单元中或位于其他源单元之前，却没有 `END PROGRAM` 的程序 | Micro Focus Language Reference（Enterprise Developer 10.0 的 HRLHLHPDF102），End markers，语法规则：包含其他源单元、被包含在其他源单元中或位于其他源单元之前的源单元必须有结束标记；风格：编译器需要它 |
 
 目前没有候选。
 
@@ -193,4 +194,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 已完成：`cobaltite.toml` 的 `[lint]`（`[[override]]` 中也可以），以及 `check` 和 `lint` 的 `--project`，按项目对每个文件的设置读取。
 4. 已完成：第一批规则，各带测试。
 5. 已完成：`lint` 的 JSON 输出，用 `check --json` 的文档，`"command": "lint"`（docs/json.md）。
-6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`、`lint.sql.host-length`、`lint.cics.resp-unchecked`、`lint.cics.resp2-without-resp`、`lint.file.status-unchecked`。
+6. 以后的规则。已完成：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`、`lint.sql.host-length`、`lint.cics.resp-unchecked`、`lint.cics.resp2-without-resp`、`lint.file.status-unchecked`、`lint.scope.missing-end-program`。

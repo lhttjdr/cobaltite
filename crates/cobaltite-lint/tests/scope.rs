@@ -23,4 +23,36 @@ fn implicit_end() {
     assert!(!ours(lint(&quiet)).iter().any(|f| f.0 == 28), "{:?}", ours(lint(&quiet)));
 }
 
+/// `lint.scope.missing-end-program`: Micro Focus Language Reference (HRLHLHPDF102 of Enterprise
+/// Developer 10.0), "End markers", syntax rules: a source unit which contains or is contained in
+/// another source unit, or precedes another, must have an end marker. A program alone needs none.
+#[test]
+fn missing_end_program() {
+    let ours = |source: &str| {
+        lint(source).into_iter().filter(|f| f.1 == MISSING_END_PROGRAM).map(|f| (f.0, f.2)).collect::<Vec<_>>()
+    };
+    // One program alone, with or without END PROGRAM.
+    let alone = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    assert_eq!(ours(alone), []);
+    assert_eq!(ours(&format!("{alone}END PROGRAM T.\n")), []);
+    // A program which contains a nested program, and the nested program itself.
+    let outer = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER.\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    let inner = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    assert_eq!(ours(&format!("{outer}{inner}")), [(1, Severity::Warning), (5, Severity::Warning)]);
+    assert_eq!(ours(&format!("{outer}{inner}END PROGRAM INNER.\nEND PROGRAM OUTER.\n")), []);
+    // The inner one alone has its END PROGRAM; the outer one has none: the END PROGRAM goes to
+    // the inner program, so the outer program has none.
+    assert_eq!(ours(&format!("{outer}{inner}END PROGRAM INNER.\n")), [(1, Severity::Warning)]);
+    // A program followed by another source unit needs its END PROGRAM: the END PROGRAM of the
+    // second is the second's (which is also the last).
+    let two = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    STOP RUN.\nEND PROGRAM P.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    assert_eq!(ours(two), []);
+    let first_missing = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nPROCEDURE DIVISION.\n    STOP RUN.\nEND PROGRAM Q.\n";
+    assert_eq!(ours(first_missing), [(1, Severity::Warning)]);
+    // A comment turns it off, and the rule can be off.
+    let file = format!("{outer}{inner}*> cobaltite-lint: allow-file {MISSING_END_PROGRAM}\n");
+    assert_eq!(ours(&file), []);
+    assert_eq!(lint_with(&format!("{outer}{inner}"), &[(MISSING_END_PROGRAM, "off")]).into_iter().filter(|f| f.1 == MISSING_END_PROGRAM).count(), 0);
+}
+
 

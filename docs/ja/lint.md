@@ -2,7 +2,7 @@
 
 `cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、安定したルール ID 付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
 
-状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールと後のルールのうち 10 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールと後のルールのうち 11 つができています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
 
 ## エラーとリント
 
@@ -93,6 +93,7 @@
 | `lint.cics.resp-unchecked` | warning | 例外条件を返しうる `EXEC CICS` コマンドで、`RESP`、`RESP2`、`NOHANDLE` がなく、プログラムにも `HANDLE CONDITION` も `IGNORE CONDITION` もないもの | CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）1.5 節 42–44 ページ：`RESP`、`NOHANDLE`、`HANDLE CONDITION` がなければ、ほとんどの条件の標準動作はタスクの異常終了。スタイル：条件が扱われない |
 | `lint.cics.resp2-without-resp` | warning | `RESP` なしで `RESP2` がある `EXEC CICS` コマンド | CICS TS for z/OS、RESP and RESP2 options：`RESP2` は `RESP` があるときだけ指定できる。スタイル：コマンドが誤り |
 | `lint.file.status-unchecked` | warning | `FILE STATUS` を持つファイルの入出力文の後、同じファイルの次の入出力文までに、状態を検査する到達可能な文がないもの | ISO/IEC 1989:2002、9.1.13 と 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` の I-O 状態は `FILE STATUS` の項目にある。スタイル：状態が検査されない |
+| `lint.scope.missing-end-program` | warning | 他のソース単位を含む、他のソース単位に含まれる、または他のソース単位に先行するのに `END PROGRAM` がないプログラム | Micro Focus Language Reference（Enterprise Developer 10.0 の HRLHLHPDF102）、End markers、構文規則：他のソース単位を含む、含まれる、または先行するソース単位には終了見出しが必要。スタイル：コンパイラーが必要とする |
 
 いま候補はありません。
 
@@ -200,4 +201,4 @@ lint = { rules = { "lint.flow.go-to" = "off" } }
 3. 完了：`cobaltite.toml` の `[lint]`（`[[override]]` でも）と、`check` と `lint` の `--project`。各ファイルをプロジェクトのそのファイル用の設定で読む。
 4. 完了：最初のルール。それぞれテスト付きです。
 5. 完了：`lint` の JSON 出力。`check --json` の文書で、`"command": "lint"`（docs/json.md）。
-6. 後のルール。完了：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`、`lint.sql.host-length`、`lint.cics.resp-unchecked`、`lint.cics.resp2-without-resp`、`lint.file.status-unchecked`。
+6. 後のルール。完了：`lint.style.magic-number`、`lint.size.nesting`、`lint.size.paragraph`、`lint.sql.unchecked`、`lint.flow.go-to-out-of-range`、`lint.copy.replacing-clash`、`lint.sql.host-length`、`lint.cics.resp-unchecked`、`lint.cics.resp2-without-resp`、`lint.file.status-unchecked`、`lint.scope.missing-end-program`。
