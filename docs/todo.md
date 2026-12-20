@@ -628,9 +628,43 @@ do 12,674 s in 99 s at best, so every second of CPU saved shows in the wall time
   and earlier `compile.rs`, `format.rs`, `diagrams.rs`. They share `tests/parallel/mod.rs`
   (`COBALTITE_TEST_JOBS` or 16 threads).
 - `RUST_TEST_THREADS=16` instead of 8 gave 87 s: no gain.
-- The slowest binary left is `nist` (80 s of wall time, 1,170 s of CPU): its programs run
-  on 16 threads, and `COBALTITE_TEST_JOBS=32` would shorten it. Next is the Java part of
-  `sql.rs` (80 s).
+- `nist` in the debug build, alone with `COBALTITE_GOLDEN=full` on 8 threads of the harness:
+  60.3 s -> 9.7 s. `water_of_the_recovery` parsed every program of the suite on one thread
+  (59.9 s, finding nothing); it parses them on several threads now (4.7 s). The programs of
+  each dialect run on up to 32 threads (before 16, or 128 at first).
+- The Java part of `sql.rs` (109 tests, 626 programs run in Java), with `RUST_TEST_THREADS=8`:
+  57.7 s -> 15.7 s of wall time, 735 s -> 110 s of CPU. `javac` took 0.3 s or more to start for
+  each program: a compiler stays in a JVM of its own (8 at most, the compiler of the JDK in
+  it, 20 ms for a program), and programs with the same Java sources are compiled once
+  (498 of 626).
+
+### Time of the release tests (2026-12-21)
+
+The release stages of the merge script run at the same time as the unit tests: golden,
+NIST Java (`COBALTITE_NIST_JAVA=1`) and NIST compiled (`COBALTITE_NIST_COMPILE=1`), all with
+`COBALTITE_GOLDEN=full`. In the batch of 56c8809fd (155) they were NIST Java 85 s, NIST
+compiled 58 s, golden 9 s, with the whole batch at 85 s. Alone:
+
+| Stage | At first | Now | What |
+| --- | --- | --- | --- |
+| golden | 22.6 s | 1.9 s | files checked on up to 16 threads |
+| NIST compiled | 78 s | 20.9 s | runtime as a shared library, `--optimize 0`; CPU 2,060 s -> 900 s |
+| NIST Java | 146 s | 23.6 s | runtime compiled once for each dialect; 32 threads; compiler staying in a JVM; `java` with `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC`; CPU 16,900 s -> 1,900 s |
+
+- golden: one parser checked the files one after another; now one for each thread
+  (`tests/parallel`).
+- NIST compiled: each program linked the 169 MB static archive with clang `-O2` (0.5 s to
+  link, and 2 s for a large program against 0.8 s with `-O0`). `cobaltite compile --optimize
+  <level>` passes it to clang (-O2 by default), `--native-lib` may be a shared library, and the
+  tests make `libcobaltite_native.so` once and link against it with `--optimize 0`.
+- NIST Java: each program compiled the 622 KB `Cobol.java` again (146 s -> 51 s with the
+  runtime compiled once); 16 threads per dialect -> 32 (41 s); and each program started
+  `javac`, which takes 0.3 s or more to start: a compiler stays in a JVM of its own, 8 for
+  each dialect, and compiles a program in 20 ms (23.6 s). The debug `nist` binary after the
+  same changes measured 85 s -> 9.7 s alone (above).
+- The merge script run on the worktree of these changes (163 debug test binaries, built in the
+  run: 54 s, golden, NIST Java, NIST compiled; without Oracle): total 110 s, test 110 s,
+  golden 3 s, NIST Java 40 s, NIST compiled 79 s, all 163 binaries' 2,219 tests passed.
 
 ## The COBOL 85 test suite
 
