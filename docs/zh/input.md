@@ -648,6 +648,8 @@ SQL 宏（19）由 `SQL_MACRO` 声明，它 "can appear in the following SQL sta
 - 21 之前报告 `SQL_MACRO (SCALAR)` 和 `SQL_MACRO (TABLE)`，带或不带 `TYPE =>`（PL/SQL Language Reference 21c 的 14-166）；
 - 宏的调用不报告，因为它与任何函数的调用相同：在 `FROM` 中（表宏），或从 21 起在其他函数可以出现的地方（标量宏）。
 
+Pro*COBOL 嵌入 `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`（Pro\*COBOL Programmer's Guide 23，"Creating Stored Subprograms"，6-16，CALL Example，6-18，SQLWARN5，8-10；PL/SQL Language Reference 23，"CREATE PACKAGE Statement"，15-35 到 15-39，和 "CREATE PACKAGE BODY Statement"，15-39 到 15-41）。语法按 PL/SQL 的规则解析包，因此 `:=` 是赋值而不是宿主变量，宿主变量与 PL/SQL 块中一样按名字绑定。数据库收到在最后一个 `END` 之后带分号的文本；与块一样，语法把该分号留在语句之外。测试：`create_package_and_body_of_pro_cobol`（语法）、`create_package_body_of_pro_cobol`（解释器和 Java）、tests/oracle/packagebody。
+
 以下也按决定不报告：
 
 - 按别名或位置的 `GROUP BY`（23）。其语法（名字或常量）与旧发行版相同；23 之前由数据库判断名字，常量作为值；从 23 起，位置只在参数 `group_by_position_enabled` 为 true 时才算，默认为 false（SQL Language Reference 23ai 的 "Changes in This Release" p. ii，以及第 19 章 SELECT 的 "Restrictions on the GROUP BY Clause"）。

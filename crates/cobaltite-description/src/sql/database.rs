@@ -148,7 +148,7 @@ pub fn open(d: &crate::Database, release: u16) -> Result<Box<dyn Database>, Stri
 /// variable wherever it is, INTO is its own, and a colon before `=` is that of `:=`. A block ends
 /// with a semicolon, which the text in the program does not have.
 pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
-    let block = super::is_plsql_block(text);
+    let block = super::is_plsql_block(text) || is_create_package(text);
     let chars: Vec<char> = text.chars().collect();
     let is_name = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '$' || c == '#' || !c.is_ascii();
     let mut out = String::with_capacity(text.len());
@@ -264,6 +264,25 @@ pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
         out.push(';');
     }
     Ok((out, names))
+}
+
+/// Whether a text is `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`, which
+/// Pro*COBOL embeds as PL/SQL (Pro*COBOL Programmer's Guide 23, 6.8.1, 6-16; PL/SQL Language
+/// Reference 23, 15-35 to 15-41): its text ends with a semicolon, which the program does not have
+/// (the grammar leaves the last `;` outside the statement), and its bind variables are by name.
+fn is_create_package(text: &str) -> bool {
+    let w = crate::words(text);
+    if w.first().map(String::as_str) != Some("CREATE") {
+        return false;
+    }
+    let mut i = 1;
+    if w.get(i).map(String::as_str) == Some("OR") && w.get(i + 1).map(String::as_str) == Some("REPLACE") {
+        i += 2;
+    }
+    if matches!(w.get(i).map(String::as_str), Some("EDITIONABLE" | "NONEDITIONABLE")) {
+        i += 1;
+    }
+    w.get(i).map(String::as_str) == Some("PACKAGE")
 }
 
 fn is_word(chars: &[char], i: usize, word: &str) -> bool {

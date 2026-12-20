@@ -153,8 +153,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,
     executed once for each element (G 6-13); host tables in a block by the interpreter of PL/SQL (item 40);
-    `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
-    `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
+    with a descriptor or an SQLDA, `FOR`, `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and
+    the raws (refused now). `CREATE PACKAGE BODY` is taken by the grammar now (input.md; tests/oracle/packagebody).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
