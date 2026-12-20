@@ -8,10 +8,10 @@ measurements in [graph-export.md](graph-export.md#compression-and-speed)). It fo
 error; what is open:
 
 - EXECUTE IMMEDIATE and PREPARE with a literal SQL string are `sql-dynamic`, not analyzed as static
-  SQL, though the text is in the source: `ORAANSINAT` (`PREPARE S 1 FROM 'SELECT ...'`), `ORANONE` and
-  `ORANONEA` (`EXEC SQL EXECUTE IMMEDIATE 'DELETE FROM CBL_NO WHERE N = 8' END-EXEC`) in
-  `apps/cobaltite-cli/tests/oracle`. The SQL of an EXEC SQL statement gets its tables and columns; the
-  literal of these could be parsed the same way.
+  SQL, though the text is in the source: `ansinat.cbl` (`EXEC SQL PREPARE S1 FROM 'SELECT A, B, C, D
+  FROM CBL_AN' END-EXEC`), `nothing.cbl` and `nothing-ansi.cbl` (`EXEC SQL EXECUTE IMMEDIATE 'DELETE
+  FROM CBL_NO WHERE N = 8' END-EXEC`) in `apps/cobaltite-cli/tests/oracle`. The SQL of an EXEC SQL
+  statement gets its tables and columns; the literal of these could be parsed the same way.
 - The texts which `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` build with
   `format!` from fragments (for example the `data` and `procedure` of `lowered`) are not complete
   programs in the files, so they were not among the sources tried: 120 complete programs there were
@@ -499,8 +499,11 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
   - what the parser remembers (`outcomes`, `no_pairs`, `limits`, `no_limits`, up to 10,000 entries each,
     and the words of `get_keyword`): 4.4 MB;
   - the source read into `Items` (twice, by `with_names` and `with_statements`) and the rest: about 2 MB.
-  Steps:
-  - none yet.
+  Steps, each measured with `scan_mem` on the same file and checked with `parse_speed digest` on 4
+  programs (identical) and the tests:
+  1. Done: `Data` is 16 bytes, not 24: the custom data of `Data::Custom` is behind a thin `Rc`
+     (`CustomDataRef`), as it is rare. A `Tree` is 72 bytes, not 80. Peak 38.99 MB -> 36.50 MB
+     (-2.49 MB; +27.13 MB -> +24.65 MB over the grammars). Tests `data_is_small`, `tree_is_small`.
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
   ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
