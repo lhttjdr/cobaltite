@@ -72,6 +72,8 @@ The file is read and written in its own encoding (`--encoding`, or that of the p
 
 - Columns are counted as the compiler counts them: a double-byte character of Shift_JIS or EUC
   takes two (`char_width_in_columns`), so the margins at 7 and 72 hold for DBCS text.
+- DBCS literals, comments and names keep the bytes of their encoding; lines are broken and padded
+  by columns, not by characters.
 - A file whose text cannot be written back in its encoding (`encode_with` fails) is refused.
 
 ## Style options
@@ -111,7 +113,7 @@ Few at first, more later:
 4. Done. Statements: the indentation of nested statements, one per line, breaking long lines.
 5. Done. The case of reserved words.
 6. Done. Free format, and `SOURCEFORMAT` switching within a file.
-7. Encodings: Shift_JIS and EUC samples with DBCS literals and comments.
+7. Done. Encodings: Shift_JIS and EUC samples with DBCS literals and comments.
 8. The layout of EXEC SQL and EXEC CICS, with rules of their own.
 
 The tests of each step format the samples of the test suites (NIST, GnuCOBOL) and of the

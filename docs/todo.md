@@ -2,7 +2,7 @@
 
 ## Formatter
 
-`cobaltite format`, as designed in [formatter.md](formatter.md): steps 7 to 8 are open (encodings, and the layout of EXEC blocks).
+`cobaltite format`, as designed in [formatter.md](formatter.md): step 8 is open (the layout of EXEC blocks).
 
 ## Find dynamic SQL by executing the program
 
