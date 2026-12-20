@@ -1,7 +1,7 @@
 # The linter
 
 `cobaltite lint` reports what is legal COBOL but suspicious, risky or against a style, each finding under a
-stable rule ID. It runs the analysis of `cobaltite check` first, so the errors of `check` come with it; what
+stable rule code, such as `SQL003`. It runs the analysis of `cobaltite check` first, so the errors of `check` come with it; what
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
@@ -19,91 +19,100 @@ What `check` reports keeps its kind and severity. Only what is legal but doubtfu
 | COPY, REPLACE and directives which fail | preprocessing | no |
 | A program which is wrong (`Certainty::Sure`): undefined names, wrong types and lengths, argument mismatches | problem | no: always an error, never suppressed |
 | What Cobaltite cannot decide (`Certainty::Unsure`): a missing copybook, syntax not supported yet | uncertain | no: it is about Cobaltite, not the program |
-| What compiles but does nothing (`Certainty::Remark`) | remark | yes: each gets a rule ID below |
+| What compiles but does nothing (`Certainty::Remark`) | remark | yes: each gets a rule code below |
 
 So:
 
 - Errors and uncertain findings cannot be turned off or suppressed. A lint setting never hides a defect.
-- The remarks of `check` become lint rules, with the IDs in the [table](#rules). `check` still prints them
-  as now, with their ID; `lint` lets them be configured like any other rule.
+- The remarks of `check` become lint rules, with the codes in the [table](#rules). `check` still prints them
+  as now, with their code; `lint` lets them be configured like any other rule.
 
 ## Rules
 
 Each rule has:
 
-- **ID:** `lint.<group>.<name>`, lowercase, agreed with the JSON format of `check --json`. An ID is never
-  changed or reused. A retired rule keeps its ID in the table, marked retired.
+- **Code:** the three letters of its group and three digits, as `SQL003`, as the codes of ruff. Each group counts
+  from `001`, in the order of the tables here. A code is never changed or reused: a retired rule keeps its code
+  in the table, marked retired. The groups: `FLW` flow, `DAT` data, `SQL` sql, `SCP` scope, `STY` style, `SIZ`
+  size, `CPY` copy, `CIC` cics, `FIL` file, `NAM` names, `CAL` call, `PRT` portability, `MET` meta.
+- **Name:** `lint.<group>.<name>`, lowercase, which says what it is about; never changed or reused either.
+- **Source:** where the rule comes from: `ISO` (the standard), `MF`, `IBM`, `CICS`, `Oracle` (the manuals of a
+  compiler or product), `check` (the analysis of `check`), `style`, or `lint` (the linter's own comments).
 - **Default severity:** `error`, `warning`, `info` or `off`.
 - **Basis:** a manual page, the standard, or "style". A rule of style says so. A rule which says something
   is undefined or obsolete names the page which says so, and its test names that page too.
 - **Tests:** at least one program which the rule reports and one like it which it does not, in
   `crates/cobaltite-lint/tests`.
 
-`cobaltite lint --list-rules` lists the rules with their defaults, so the table here and the tool cannot drift:
-a test compares them.
+`cobaltite lint --list-rules` lists the rules, one on a line with tabs between: code, name, default, source, what
+and basis. The table here and the tool cannot drift: a test compares them.
+
+Wherever a rule is named, in `--rule`, `[lint] rules` and the suppression comments, it can be written as its code
+(in any case), its name, or the start of codes as the `select` of ruff: a group (`SQL`) or a group and some
+digits (`SQL0`) names all rules whose code starts so.
 
 ### The rules of `check`'s remarks
 
-These exist; they get IDs and settings. `check` prints each remark with its ID: `remark: text [ID]`.
+These exist; they get codes and settings. `check` prints each remark with its code: `remark: text [FLW001]`.
 
-| ID | Default | What | Basis |
-|---|---|---|---|
-| `lint.flow.never-executed` | warning | A paragraph, section or statement which no path reaches (paragraphs which only `EXIT` are left out) | flow analysis of `check` |
-| `lint.data.never-used` | warning | A value given to an item and never used after | data flow of `check` |
-| `lint.data.used-before-set` | warning | An item used before any statement gives it a value, and without `VALUE` | data flow of `check` |
-| `lint.data.never-set` | warning | An item used, which nothing gives a value | data flow of `check` |
-| `lint.data.impossible-value` | warning | A value of a condition name which its item cannot have | `check` |
-| `lint.data.never-equal` | warning | A comparison for equality with a literal which the item can never hold | `check` |
-| `lint.data.truncated` | warning | A value which loses its sign, decimals, leading digits or characters where it goes | `check` |
-| `lint.data.not-a-number` | warning | A value which is not a number, for a numeric item | `check` |
-| `lint.data.subscripts` | warning | An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence | `check` |
-| `lint.data.undefined-after-constant` | warning | A name which is not defined, after a condition on constants, which cobc only warns about | `check` |
-| `lint.call.unknown-program` | info | A `CALL` whose programs are not all known | `check` |
-| `lint.call.arguments` | warning | Arguments which may not fit the parameters of the program called, as far as is known | `check` |
-| `lint.portability.not-all-compilers` | warning | What not all compilers can do: move, compare, calculate with or pass some kinds of data | `check`, by the rules of each compiler |
-| `lint.cics.commarea` | warning | A COMMAREA, a container or the data of `START` which may not fit | `check` |
-| `lint.sql.oracle-ifdef` | info | Symbols of `EXEC ORACLE IFDEF` and `IFNDEF` which nothing defines | `check` |
-| `lint.sql.values-first-element` | warning | Host tables and scalars together in `VALUES`, of which only the first element is used | Pro\*COBOL Programmer's Guide 10.2, 7-10 |
+| Code | Name | Default | Source | What | Basis |
+|---|---|---|---|---|---|
+| `FLW001` | `lint.flow.never-executed` | warning | check | A paragraph, section or statement which no path reaches (paragraphs which only `EXIT` are left out) | flow analysis of `check` |
+| `DAT001` | `lint.data.never-used` | warning | check | A value given to an item and never used after | data flow of `check` |
+| `DAT002` | `lint.data.used-before-set` | warning | check | An item used before any statement gives it a value, and without `VALUE` | data flow of `check` |
+| `DAT003` | `lint.data.never-set` | warning | check | An item used, which nothing gives a value | data flow of `check` |
+| `DAT004` | `lint.data.impossible-value` | warning | check | A value of a condition name which its item cannot have | `check` |
+| `DAT005` | `lint.data.never-equal` | warning | check | A comparison for equality with a literal which the item can never hold | `check` |
+| `DAT006` | `lint.data.truncated` | warning | check | A value which loses its sign, decimals, leading digits or characters where it goes | `check` |
+| `DAT007` | `lint.data.not-a-number` | warning | check | A value which is not a number, for a numeric item | `check` |
+| `DAT008` | `lint.data.subscripts` | warning | check | An item of a table with fewer subscripts than it needs, which some compilers take as the first occurrence | `check` |
+| `DAT009` | `lint.data.undefined-after-constant` | warning | check | A name which is not defined, after a condition on constants, which cobc only warns about | `check` |
+| `CAL001` | `lint.call.unknown-program` | info | check | A `CALL` whose programs are not all known | `check` |
+| `CAL002` | `lint.call.arguments` | warning | check | Arguments which may not fit the parameters of the program called, as far as is known | `check` |
+| `PRT001` | `lint.portability.not-all-compilers` | warning | check | What not all compilers can do: move, compare, calculate with or pass some kinds of data | `check`, by the rules of each compiler |
+| `CIC001` | `lint.cics.commarea` | warning | check | A COMMAREA, a container or the data of `START` which may not fit | `check` |
+| `SQL001` | `lint.sql.oracle-ifdef` | info | check | Symbols of `EXEC ORACLE IFDEF` and `IFNDEF` which nothing defines | `check` |
+| `SQL002` | `lint.sql.values-first-element` | warning | Oracle | Host tables and scalars together in `VALUES`, of which only the first element is used | Pro\*COBOL Programmer's Guide 10.2, 7-10 |
 
 The suppression comments are findings of rules too:
 
-| ID | Default | What | Basis |
-|---|---|---|---|
-| `lint.meta.unused-allow` | warning | A suppression comment which turns off nothing | this page |
-| `lint.meta.bad-allow` | error | A suppression comment which names no rule, or is not one of the forms | this page |
+| Code | Name | Default | Source | What | Basis |
+|---|---|---|---|---|---|
+| `MET001` | `lint.meta.unused-allow` | warning | lint | A suppression comment which turns off nothing | this page |
+| `MET002` | `lint.meta.bad-allow` | error | lint | A suppression comment which names no rule, or is not one of the forms | this page |
 
 ### First rules
 
 The first group, in this order. Each is done when its tests are in: all seven are done.
 
-| ID | Default | What | Basis |
-|---|---|---|---|
-| `lint.flow.alter` | warning | `ALTER` | obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 `config/cobol85.conf` (`alter-statement: obsolete`) and `cobol2002.conf` (`unconformable`) |
-| `lint.flow.go-to` | off | `GO TO` | style |
-| `lint.flow.fall-through` | info | A paragraph which a `PERFORM` runs and which also falls through into the next one | style; `check`'s flow analysis finds it |
-| `lint.data.unreferenced` | info | A data item which no statement and no other item refers to | style |
-| `lint.scope.implicit-end` | info | `IF`, `EVALUATE`, `READ` and the other statements with a scope terminator, ended by a period instead of their `END-` | style; the explicit scope terminators are those of ISO 1989:1985 |
-| `lint.sql.no-where` | warning | `UPDATE` or `DELETE` of embedded SQL without `WHERE` of its own (`WHERE CURRENT OF` is one) | style: it changes every row |
-| `lint.sql.select-star` | warning | `SELECT *` or `SELECT t.*` whose columns go into host variables, by `INTO` or by a cursor; not in a subquery nor in `INSERT ... SELECT` | style: the host variables no longer match when columns change |
+| Code | Name | Default | Source | What | Basis |
+|---|---|---|---|---|---|
+| `FLW002` | `lint.flow.alter` | warning | ISO | `ALTER` | obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 `config/cobol85.conf` (`alter-statement: obsolete`) and `cobol2002.conf` (`unconformable`) |
+| `FLW003` | `lint.flow.go-to` | off | style | `GO TO` | style |
+| `FLW004` | `lint.flow.fall-through` | info | style | A paragraph which a `PERFORM` runs and which also falls through into the next one | style; `check`'s flow analysis finds it |
+| `DAT010` | `lint.data.unreferenced` | info | style | A data item which no statement and no other item refers to | style |
+| `SCP001` | `lint.scope.implicit-end` | info | style | `IF`, `EVALUATE`, `READ` and the other statements with a scope terminator, ended by a period instead of their `END-` | style; the explicit scope terminators are those of ISO 1989:1985 |
+| `SQL003` | `lint.sql.no-where` | warning | style | `UPDATE` or `DELETE` of embedded SQL without `WHERE` of its own (`WHERE CURRENT OF` is one) | style: it changes every row |
+| `SQL004` | `lint.sql.select-star` | warning | style | `SELECT *` or `SELECT t.*` whose columns go into host variables, by `INTO` or by a cursor; not in a subquery nor in `INSERT ... SELECT` | style: the host variables no longer match when columns change |
 
 ### Later rules
 
 These later rules are done:
 
-| ID | Default | What | Basis |
-|---|---|---|---|
-| `lint.style.magic-number` | off | A numeric literal in the procedure division other than 0 and 1, or the numbers of `allowed` | style |
-| `lint.size.nesting` | warning | A statement nested deeper than `max-depth` statements one in another (`IF`, `EVALUATE`, inline `PERFORM`, `SEARCH`) | style |
-| `lint.size.paragraph` | warning | A paragraph with more lines than `max-lines` | style |
-| `lint.sql.unchecked` | warning | Embedded SQL with no `WHENEVER SQLERROR` in effect which goes to a paragraph, performs one or stops, and with no test of `SQLCODE` or `SQLSTATE` after it which control can reach before the next SQL statement | style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15 |
-| `lint.flow.go-to-out-of-range` | warning | A `GO TO` from inside the range of an active `PERFORM` to outside it | style: which `PERFORM` returns then differs by compiler and setting (HRCDRHCDIR6T, PERFORM-TYPE; docs/compatibility.md) |
-| `lint.copy.replacing-clash` | warning | A name which `COPY ... REPLACING` makes the same as another name of the program | style: two names are the same |
-| `lint.sql.host-length` | warning | A character host variable of fewer characters than the `CHAR_LENGTH` of the VARCHAR2 or CHAR column which it gets in `SELECT ... INTO` or `FETCH INTO` | Pro*COBOL Programmer's Guide 10.2, 4-19 (text cut to its host variable); needs the database |
-| `lint.cics.resp-unchecked` | warning | An `EXEC CICS` command which can return an exceptional condition, with no `RESP`, `RESP2` or `NOHANDLE`, in a program with no `HANDLE CONDITION` or `IGNORE CONDITION` | CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), 1.5, pp. 42-44: without `RESP`, `NOHANDLE` or `HANDLE CONDITION` the standard action of most conditions ends the task; style: the condition is not handled |
-| `lint.cics.resp2-without-resp` | warning | An `EXEC CICS` command with `RESP2` and no `RESP` | CICS TS for z/OS, RESP and RESP2 options: `RESP2` can be given only with `RESP`; style: the command is wrong |
-| `lint.file.status-unchecked` | warning | An input-output statement of a file with `FILE STATUS`, after which no reachable statement tests the status before the next input-output statement on the file | ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the I-O status of `CLOSE`, `DELETE`, `OPEN`, `READ`, `REWRITE`, `START`, `UNLOCK` and `WRITE` is in the `FILE STATUS` item; style: the status is not tested |
-| `lint.scope.missing-end-program` | warning | A program which contains or is contained in another source unit, or precedes another, without `END PROGRAM` | Micro Focus Language Reference (HRLHLHPDF102 of Enterprise Developer 10.0), End markers, syntax rules: a source unit which contains other source units, is contained in them, or precedes them, must have an end marker; style: the compiler needs it |
-| `lint.names.duplicate-procedure` | warning | A paragraph which has the name of another paragraph of its section (or of the program when it is in no section), or a section which has the name of another section of the program | ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name |
+| Code | Name | Default | Source | What | Basis |
+|---|---|---|---|---|---|
+| `STY001` | `lint.style.magic-number` | off | style | A numeric literal in the procedure division other than 0 and 1, or the numbers of `allowed` | style |
+| `SIZ001` | `lint.size.nesting` | warning | style | A statement nested deeper than `max-depth` statements one in another (`IF`, `EVALUATE`, inline `PERFORM`, `SEARCH`) | style |
+| `SIZ002` | `lint.size.paragraph` | warning | style | A paragraph with more lines than `max-lines` | style |
+| `SQL005` | `lint.sql.unchecked` | warning | style | Embedded SQL with no `WHENEVER SQLERROR` in effect which goes to a paragraph, performs one or stops, and with no test of `SQLCODE` or `SQLSTATE` after it which control can reach before the next SQL statement | style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15 |
+| `FLW005` | `lint.flow.go-to-out-of-range` | warning | MF | A `GO TO` from inside the range of an active `PERFORM` to outside it | style: which `PERFORM` returns then differs by compiler and setting (HRCDRHCDIR6T, PERFORM-TYPE; docs/compatibility.md) |
+| `CPY001` | `lint.copy.replacing-clash` | warning | style | A name which `COPY ... REPLACING` makes the same as another name of the program | style: two names are the same |
+| `SQL006` | `lint.sql.host-length` | warning | Oracle | A character host variable of fewer characters than the `CHAR_LENGTH` of the VARCHAR2 or CHAR column which it gets in `SELECT ... INTO` or `FETCH INTO` | Pro*COBOL Programmer's Guide 10.2, 4-19 (text cut to its host variable); needs the database |
+| `CIC002` | `lint.cics.resp-unchecked` | warning | CICS | An `EXEC CICS` command which can return an exceptional condition, with no `RESP`, `RESP2` or `NOHANDLE`, in a program with no `HANDLE CONDITION` or `IGNORE CONDITION` | CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), 1.5, pp. 42-44: without `RESP`, `NOHANDLE` or `HANDLE CONDITION` the standard action of most conditions ends the task; style: the condition is not handled |
+| `CIC003` | `lint.cics.resp2-without-resp` | warning | CICS | An `EXEC CICS` command with `RESP2` and no `RESP` | CICS TS for z/OS, RESP and RESP2 options: `RESP2` can be given only with `RESP`; style: the command is wrong |
+| `FIL001` | `lint.file.status-unchecked` | warning | ISO | An input-output statement of a file with `FILE STATUS`, after which no reachable statement tests the status before the next input-output statement on the file | ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the I-O status of `CLOSE`, `DELETE`, `OPEN`, `READ`, `REWRITE`, `START`, `UNLOCK` and `WRITE` is in the `FILE STATUS` item; style: the status is not tested |
+| `SCP002` | `lint.scope.missing-end-program` | warning | MF | A program which contains or is contained in another source unit, or precedes another, without `END PROGRAM` | Micro Focus Language Reference (HRLHLHPDF102 of Enterprise Developer 10.0), End markers, syntax rules: a source unit which contains other source units, is contained in them, or precedes them, must have an end marker; style: the compiler needs it |
+| `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | A paragraph which has the name of another paragraph of its section (or of the program when it is in no section), or a section which has the name of another section of the program | ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name |
 
 No candidate is open now.
 
@@ -131,26 +140,29 @@ section:
 
 ```toml
 [lint]
-# The severity of each rule: "error", "warning", "info" or "off". Rules not named keep their default.
-rules = { "lint.flow.go-to" = "warning", "lint.sql.select-star" = "off" }
+# The severity of all rules of a source: "error", "warning", "info" or "off".
+sources = { style = "info" }
+# The severity of rules, by code, start of codes or name. Rules not named keep their default.
+rules = { FLW003 = "warning", SQL004 = "off", SIZ = "info" }
 
 # For some files only: after [lint], so that it wins for them.
 [[override]]
 files = "old/**"
-lint = { rules = { "lint.flow.go-to" = "off" } }
+lint = { rules = { FLW003 = "off" } }
 ```
 
-- The order for each file: the defaults, then `[lint]`, then the `lint` of each `[[override]]` whose
-  `files` match it, then `--rule ID=severity` of the command line, which can be given more than once.
-- An ID which is not a rule, or a severity which is not one of the four, is a mistake of
-  `cobaltite.toml`. `check` and `lint` stop with exit code 2, whichever files they read.
-- A setting for an error or an uncertain finding of `check` is such a mistake too: they have no ID here.
+- The order for each file: the defaults, then the `sources` of `[lint]` and of each `[[override]]` whose
+  `files` match it, then their `rules` in the same order, then `--rule CODE=severity` of the command line,
+  which can be given more than once. So a rule named on its own wins over its source.
+- A code, start of codes or name which is no rule, a source which is not one of those of [Rules](#rules), or a
+  severity which is not one of the four, is a mistake of `cobaltite.toml`. `check` and `lint` stop with exit code 2, whichever files they read.
+- A setting for an error or an uncertain finding of `check` is such a mistake too: they have no code here.
 - With `--project`, `check` and `lint` read each file with the settings of the project for it (format,
   dialect, copybooks, SQL and the rest), as `run` does. The options of the command line which say the
   same are refused, as for the other commands.
 - `[lint]` does not change what `check` prints.
-- A rule with options takes them in `[lint.options."ID"]`: `max-lines` of `lint.size.paragraph` (default 100),
-  `max-depth` of `lint.size.nesting` (default 5), and `allowed` of `lint.style.magic-number` (a list of numbers,
+- A rule with options takes them in `[lint.options."CODE"]`, by its code or name: `max-lines` of `SIZ002`
+  (default 100), `max-depth` of `SIZ001` (default 5), and `allowed` of `STY001` (a list of numbers,
   default none; 0 and 1 are always allowed). An option of a rule which has none, a name which is not an
   option, a value of another kind, or a number below its least (1) is a mistake of the file, as a rule
   which is not one. `[[override]]` takes options for its files too.
@@ -170,26 +182,27 @@ The text after the comment marker:
 
 | Text | Turns off |
 |---|---|
-| `cobaltite-lint: allow ID[, ID...]` at the end of a line, after `*>` | that line |
-| `cobaltite-lint: allow-next ID[, ID...]` on a line of its own | the next line which is not a comment |
-| `cobaltite-lint: allow-paragraph ID[, ID...]` in a paragraph or section | that paragraph or section |
-| `cobaltite-lint: allow-file ID[, ID...]` anywhere | the file, or the copybook it is in |
+| `cobaltite-lint: allow CODE[, CODE...]` at the end of a line, after `*>` | that line |
+| `cobaltite-lint: allow-next CODE[, CODE...]` on a line of its own | the next line which is not a comment |
+| `cobaltite-lint: allow-paragraph CODE[, CODE...]` in a paragraph or section | that paragraph or section |
+| `cobaltite-lint: allow-file CODE[, CODE...]` anywhere | the file, or the copybook it is in |
 
 ```cobol
-      * cobaltite-lint: allow-next lint.flow.go-to
+      * cobaltite-lint: allow-next FLW003
            GO TO 9000-ABEND.
 ```
 
-- The IDs are written out; there is no "all". An ID which is not a rule is reported as an error.
-- A suppression which turns off nothing is reported itself, as `lint.meta.unused-allow` (warning), so that
+- The rules are written out, each as a code, a start of codes (`SQL`) or a name; there is no "all". One which
+  is not a rule is reported as an error (`MET002`).
+- A suppression which turns off nothing is reported itself, as `MET001` (warning), so that
   stale ones are found.
 - Errors and uncertain findings of `check` cannot be suppressed.
 
 ## Output
 
-- **Text:** like `check`: `file:line:column: severity: text [ID]`.
+- **Text:** like `check`: `file:line:column: severity: text [CODE]`.
 - **JSON:** `cobaltite lint --json`, the document of `check --json` with `"command":"lint"`. Each finding has
-  its `id`, `severity` and `position`, written as `check --json` writes them, with the same positions as the
+  its code as `id`, its `name`, `group` and `source`, its `severity` and `position`, written as `check --json` writes them, with the same positions as the
   export of control flow and data flow: 1-based lines, columns counted in characters, and `copy` for the
   chain of `COPY` statements. A rule may add `related` (for example the `PERFORM` of a fall-through) and,
   where the change is certain, `fixes`.
@@ -208,28 +221,29 @@ The text after the comment marker:
   walk the model of `cobaltite-semantics`: the `Program`, its flow and data flow, and the tree.
 - **Settings:** a `[lint]` field in the `Config` of `cobaltite-project`.
 - **Command:** `lint` in `apps/cobaltite-cli`, beside `check`.
-- **Later:** the language server shows the findings with their ID as the code of the diagnostic.
+- **Later:** the language server shows the findings with the rule code as the code of the diagnostic.
 
 ## Writing a rule
 
 Each rule lives in the file of its group under `crates/cobaltite-lint/src/rules/`, one author per file:
 
 - `flow.rs`, `scope.rs`, `sql.rs`, `data.rs`, `size.rs`, `style.rs`, `copy.rs`, `cics.rs`, `file.rs`,
-  `names.rs`: the rules of their group; `meta.rs` has the IDs of the rules about the linter itself;
+  `names.rs`: the rules of their group; `meta.rs` has the names of the rules about the linter itself;
   `mod.rs` calls the group
   functions, in order. A new group is a new file, with `pub mod <group>;` in `rules/mod.rs`.
 - The table `RULES` and the `RuleOption`s in `crates/cobaltite-lint/src/lib.rs` are the registry. Only the
-  owner of the linter edits it and `rules/mod.rs`: a new rule is registered there with its ID, default
-  severity, `what`, `basis` and options.
-- A rule returns `(ID, node, text)`: the node is where the finding is, its first token the line and the
+  owner of the linter edits it and `rules/mod.rs`: a new rule is registered there with its name, code,
+  source, default severity, `what`, `basis` and options.
+- A rule returns `(name, node, text)`: the node is where the finding is, its first token the line and the
   column shown. Severity, `off`, suppression comments and `--rule` are applied by `finding()` in `lib.rs`;
   a rule does not look at them. Rules on the model skip programs with gaps (`flow.complete`, `gaps`), as
   the remarks of `check` do.
 
 What to write, in the same change:
 
-- **ID:** `pub const X: &str = "lint.<group>.<name>";` in the group file (lower case, `-` in names; the
-  group is its file), re-exported in `rules/mod.rs`. An ID is never changed nor used again.
+- **Name and code:** `pub const X: &str = "lint.<group>.<name>";` in the group file (lower case, `-` in names;
+  the group is its file), re-exported in `rules/mod.rs`; in `RULES` the next free code of its group (a new group
+  gets three letters of its own in `GROUPS`), and its source. Neither is ever changed nor used again.
 - **Basis:** a manual page (its ID, such as `HRLHLHPDF…`, `HRCDRHCDIR…` or `GUID-…`) and what it says; a
   standard (for example ANSI X3.23-1985 Appendix C); "measured" with how; or "style" with the reason in a
   few words. Vendor compilers are never compared (GnuCOBOL with any `-std` is fine). A manual page cited in
@@ -239,14 +253,15 @@ What to write, in the same change:
   value), reads them with `settings.int`/`settings.ints`, and its test covers the defaults and what is
   refused.
 - **Docs, in the same commit:** a row in the table of [Rules](#rules) in `docs/lint.md`, `docs/zh/lint.md`
-  and `docs/ja/lint.md`: `| `ID` | default | what | basis |`. `the_docs_have_the_rules` compares the
-  default with `RULES`; `every_remark_has_a_rule` checks the form and uniqueness of the IDs. Mention the
+  and `docs/ja/lint.md`: `| `CODE` | `name` | default | source | what | basis |`. `the_docs_have_the_rules`
+  compares the name, default and source with `RULES`; `every_remark_has_a_rule` and `codes_and_sources` check the
+  form and uniqueness of names and codes. Mention the
   options in [Settings](#settings).
 - **Tests:** `crates/cobaltite-lint/tests/<group>.rs` with `mod common; use common::*;` (`lint`,
-  `lint_with`, `lint_options`, `lint_in` give line, ID and severity). Test what is found, what is not,
+  `lint_with`, `lint_options`, `lint_in` give line, name and severity). Test what is found, what is not,
   and that a comment turns it off; name the basis in the test's comment. End-to-end tests of the CLI
   (`--project`, `--rule`, `--json`) go in a new file `apps/cobaltite-cli/tests/lint_<group>.rs`: with
-  `--json` a finding has the rule as `id`, `kind` `"lint"`, and a position as `check --json` gives it.
+  `--json` a finding has the code of the rule as `id`, `kind` `"lint"`, and a position as `check --json` gives it.
 - **Before committing:** merge `main` first, small batches often; `cargo check --tests` has no warnings;
   run the tests of `cobaltite-lint` and `cobaltite-cli`; report the sha.
 
@@ -254,7 +269,7 @@ What to write, in the same change:
 
 1. This design (en/zh/ja).
 2. Done: the crate, `cobaltite lint` with text output, `--rule` and `--list-rules`, the suppression
-   comments, and IDs for the remarks of `check`.
+   comments, and codes for the remarks of `check`.
 3. Done: `[lint]` in `cobaltite.toml`, also in `[[override]]`, and `--project` for `check` and `lint`,
    which read each file with the settings of the project for it.
 4. Done: the first rules, each with its tests.

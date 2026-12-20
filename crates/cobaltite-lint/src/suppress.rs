@@ -7,7 +7,7 @@ use std::cell::Cell;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::Model;
 
-use super::{lines, rule, Finding, Place, Settings, BAD_ALLOW, UNUSED_ALLOW};
+use super::{lines, select, Finding, Place, Settings, BAD_ALLOW, UNUSED_ALLOW};
 
 const MARK: &str = "cobaltite-lint:";
 
@@ -25,6 +25,8 @@ struct Allow {
     at: Place,
     scope: Scope,
     rules: Vec<&'static str>,
+    /// The names, codes and starts of codes as the comment has them.
+    said: Vec<String>,
     used: Cell<bool>,
 }
 
@@ -55,15 +57,18 @@ impl Suppressions {
             let at = Place::of_token(start);
             let mut words = said.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty());
             let form = words.next().unwrap_or_default();
-            let (mut rules, mut unknown) = (Vec::new(), Vec::new());
+            let (mut rules, mut unknown, mut named) = (Vec::new(), Vec::new(), Vec::new());
             for w in words {
-                match rule(w) {
-                    Some(r) => rules.push(r.id),
-                    None => unknown.push(w),
+                match select(w) {
+                    Ok(found) => {
+                        rules.extend(found.iter().map(|r| r.id));
+                        named.push(w.to_string());
+                    }
+                    Err(_) => unknown.push(w),
                 }
             }
             if !unknown.is_empty() {
-                out.wrong.push((at.clone(), format!("{} is not a rule of the linter", unknown.join(", "))));
+                out.wrong.push((at.clone(), format!("{} is not a rule of the linter, nor the start of codes of rules", unknown.join(", "))));
             }
             if rules.is_empty() && unknown.is_empty() {
                 out.wrong.push((at, format!("{MARK} {form} names no rule: the IDs are written out")));
@@ -100,7 +105,7 @@ impl Suppressions {
                 }
             };
             if !rules.is_empty() {
-                out.allows.push(Allow { at, scope, rules, used: Cell::new(false) });
+                out.allows.push(Allow { at, scope, rules, said: named, used: Cell::new(false) });
             }
         }
         out
@@ -128,7 +133,7 @@ impl Suppressions {
     /// have been asked for, those which turned off nothing.
     pub fn findings(&self, settings: &Settings) -> Vec<Finding> {
         let wrong = self.wrong.iter().map(|(at, text)| (BAD_ALLOW, at, text.clone()));
-        let unused = self.allows.iter().filter(|a| !a.used.get()).map(|a| (UNUSED_ALLOW, &a.at, format!("this turns off nothing of {}", a.rules.join(", "))));
+        let unused = self.allows.iter().filter(|a| !a.used.get()).map(|a| (UNUSED_ALLOW, &a.at, format!("this turns off nothing of {}", a.said.join(", "))));
         let all = wrong.chain(unused).map(|(rule, at, text)| Finding { rule, severity: settings.severity(rule), text, place: Some(at.clone()) });
         all.filter(|f| f.severity != super::Severity::Off).collect()
     }

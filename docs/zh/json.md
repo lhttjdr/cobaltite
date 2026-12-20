@@ -49,7 +49,10 @@
 |---|---|
 | `severity` | `error`、`warning` 或 `info` |
 | `kind` | 文本输出里的那个词：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark`、`lint` |
-| `id` | 诊断的内容，各版本之间不变（见“IDs”）：那里的表中的 `check.*` 或 `run.*`，提示（remark）和 `lint` 的结果为 `lint.*`（`lint --json`，见 [lint.md](lint.md)） |
+| `id` | 诊断的内容，各版本之间不变（见“IDs”）：那里的表中的 `check.*` 或 `run.*`，提示（remark）和 `lint` 的结果为其规则的代码，如 `FLW001`（`lint --json`，见 [lint.md](lint.md)） |
+| `name` | 只用于提示和 `lint` 的结果：规则的名称，如 `lint.flow.never-executed` |
+| `group` | 只用于提示和 `lint` 的结果：规则的组，如 `flow` |
+| `source` | 只用于提示和 `lint` 的结果：规则的来源：`ISO`、`MF`、`IBM`、`CICS`、`Oracle`、`check`、`style` 或 `lint` |
 | `text` | 消息，与文本输出相同 |
 | `position` | 位置（见下）；在文件里没有具体位置时只有 `file` 和 `copy` |
 
@@ -78,11 +81,11 @@
 
 每条诊断都有 ID，在各版本之间保持不变。工具用 ID 而不是文本来匹配诊断。
 
-- ID 的形式是 `<tool>.<group>.<name>`，小写。`check.*` 是读取和检查源程序时的诊断，run 和 test 也会给出；`run.*` 只有 run 和 test 才有。linter 用 `lint.*`。
+- ID 的形式是 `<tool>.<group>.<name>`，小写。`check.*` 是读取和检查源程序时的诊断，run 和 test 也会给出；`run.*` 只有 run 和 test 才有。linter 以 `SQL003` 这样的代码为 ID，名称为 `lint.*`。
 - ID 一经给出就保持不变；去掉的 ID 不再使用。
 - 检查中的多个地方发现同一类问题时，给出同一个 ID。
 - 表在 `cobaltite_semantics::ids` 里，测试保证它、代码和本表一致。
-- `check` 的提示（remark）是 linter 规则的结果：它们的 ID 是 [lint.md](lint.md) 中的 `lint.*` 规则，不在本表里。
+- `check` 的提示（remark）是 linter 规则的结果：它们的 ID 是 [lint.md](lint.md) 中规则的代码，不在本表里。
 
 | ID | 含义 |
 |---|---|
@@ -202,9 +205,9 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 
 `cobaltite lint --json` 给出与 check 相同的文档，`"command": "lint"`（[lint.md](lint.md) 的“输出”一节）：
 
-- `diagnostics` 是 check 的诊断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`，写法与 check 相同，`id` 为 null），加上规则的结果：`kind` 为 `lint`，`id` 是规则，`severity` 是它在设置下的严重度（`error`、`warning` 或 `info`；设为 `off` 的规则不出现）。check 的 remark 是规则的结果，不是 `remark` 种类的诊断。
+- `diagnostics` 是 check 的诊断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`，写法与 check 相同，`id` 为 null），加上规则的结果：`kind` 为 `lint`，`id` 是规则的代码（另有 `name`、`group` 和 `source`），`severity` 是它在设置下的严重度（`error`、`warning` 或 `info`；设为 `off` 的规则不出现）。check 的 remark 是规则的结果，不是 `remark` 种类的诊断。
 - `files` 和 `summary` 与 check 相同。`exit`：找到错误，或有 error、warning 严重度的结果时为 1；info 不计入。
-- 顺序：每个文件内先是解析器的诊断，然后是错误和 uncertain 的结果，然后是规则的结果。所有文件之后是文件之间（调用）的结果，最后是每个文件中没有关闭任何东西的抑制注释（`lint.meta.unused-allow`、`lint.meta.bad-allow`）。
+- 顺序：每个文件内先是解析器的诊断，然后是错误和 uncertain 的结果，然后是规则的结果。所有文件之后是文件之间（调用）的结果，最后是每个文件中没有关闭任何东西的抑制注释（`MET001`、`MET002`）。
 
 ## run 的文档
 

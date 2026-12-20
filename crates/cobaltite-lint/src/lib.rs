@@ -113,8 +113,13 @@ pub struct RuleOption {
 /// A rule of the linter.
 #[derive(Debug)]
 pub struct Rule {
-    /// `lint.<group>.<name>`, never changed nor used again.
+    /// The name, `lint.<group>.<name>`: never changed nor used again.
     pub id: &'static str,
+    /// The short code: the three letters of its group and three digits, as `SQL001` (docs/lint.md,
+    /// Rules). Never changed nor used again; that of a retired rule stays with it.
+    pub code: &'static str,
+    /// Where the rule comes from: one of [`SOURCES`].
+    pub source: &'static str,
     pub default: Severity,
     /// What it finds.
     pub what: &'static str,
@@ -126,49 +131,101 @@ pub struct Rule {
 
 const CHECK: &str = "the analysis of check";
 
-/// All rules, in the order of docs/lint.md.
-pub const RULES: &[Rule] = &[
-    Rule { id: remarks::NEVER_EXECUTED, default: Severity::Warning, what: "a paragraph, section or statement which no path reaches", basis: CHECK, options: &[] },
-    Rule { id: remarks::NEVER_USED, default: Severity::Warning, what: "a value given to an item and never used after", basis: CHECK, options: &[] },
-    Rule { id: remarks::USED_BEFORE_SET, default: Severity::Warning, what: "an item used before any statement gives it a value", basis: CHECK, options: &[] },
-    Rule { id: remarks::NEVER_SET, default: Severity::Warning, what: "an item used, which nothing gives a value", basis: CHECK, options: &[] },
-    Rule { id: remarks::IMPOSSIBLE_VALUE, default: Severity::Warning, what: "a value of a condition name which its item cannot have", basis: CHECK, options: &[] },
-    Rule { id: remarks::NEVER_EQUAL, default: Severity::Warning, what: "a comparison for equality with a literal which the item can never hold", basis: CHECK, options: &[] },
-    Rule { id: remarks::TRUNCATED, default: Severity::Warning, what: "a value which loses its sign, decimals, leading digits or characters where it goes", basis: CHECK, options: &[] },
-    Rule { id: remarks::NOT_A_NUMBER, default: Severity::Warning, what: "a value which is not a number, for a numeric item", basis: CHECK, options: &[] },
-    Rule { id: remarks::SUBSCRIPTS, default: Severity::Warning, what: "an item of a table with fewer subscripts than it needs", basis: CHECK, options: &[] },
-    Rule { id: remarks::UNDEFINED_AFTER_CONSTANT, default: Severity::Warning, what: "a name not defined, after a condition on constants, which cobc only warns about", basis: CHECK, options: &[] },
-    Rule { id: remarks::UNKNOWN_PROGRAM, default: Severity::Info, what: "a CALL whose programs are not all known", basis: CHECK, options: &[] },
-    Rule { id: remarks::ARGUMENTS, default: Severity::Warning, what: "arguments which may not fit the parameters of the program called", basis: CHECK, options: &[] },
-    Rule { id: remarks::NOT_ALL_COMPILERS, default: Severity::Warning, what: "what not all compilers can do: move, compare, calculate with or pass some kinds of data", basis: CHECK, options: &[] },
-    Rule { id: remarks::COMMAREA, default: Severity::Warning, what: "a COMMAREA, a container or the data of START which may not fit", basis: CHECK, options: &[] },
-    Rule { id: remarks::ORACLE_IFDEF, default: Severity::Info, what: "symbols of EXEC ORACLE IFDEF and IFNDEF which nothing defines", basis: CHECK, options: &[] },
-    Rule { id: remarks::VALUES_FIRST_ELEMENT, default: Severity::Warning, what: "host tables and scalars together in VALUES, of which only the first element is used", basis: "Pro*COBOL Programmer's Guide 10.2, 7-10", options: &[] },
-    Rule { id: ALTER, default: Severity::Warning, what: "ALTER", basis: "obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 config/cobol85.conf and cobol2002.conf, alter-statement", options: &[] },
-    Rule { id: GO_TO, default: Severity::Off, what: "GO TO", basis: "style", options: &[] },
-    Rule { id: FALL_THROUGH, default: Severity::Info, what: "a paragraph which a PERFORM runs and which also falls through into the next one", basis: "style; check's flow analysis finds it", options: &[] },
-    Rule { id: UNREFERENCED, default: Severity::Info, what: "a data item which no statement and no other item refers to", basis: "style", options: &[] },
-    Rule { id: IMPLICIT_END, default: Severity::Info, what: "IF, EVALUATE, READ and the other statements with a scope terminator, ended without it", basis: "style; the explicit scope terminators are those of ISO 1989:1985", options: &[] },
-    Rule { id: SELECT_STAR, default: Severity::Warning, what: "SELECT * into host variables, by INTO or by a cursor", basis: "style: the host variables no longer match when the columns change", options: &[] },
-    Rule { id: NO_WHERE, default: Severity::Warning, what: "UPDATE or DELETE of embedded SQL without WHERE", basis: "style: it changes every row", options: &[] },
-    Rule { id: MAGIC_NUMBER, default: Severity::Off, what: "a numeric literal in the procedure division other than 0 and 1", basis: "style", options: &[RuleOption { name: "allowed", what: "numbers which are not magic, with 0 and 1", default: Value::Ints(Vec::new()), min: None }] },
-    Rule { id: NESTING, default: Severity::Warning, what: "a statement nested deeper than max-depth", basis: "style", options: &[RuleOption { name: "max-depth", what: "the most statements one in another", default: Value::Int(5), min: Some(1) }] },
-    Rule { id: PARAGRAPH, default: Severity::Warning, what: "a paragraph longer than max-lines lines", basis: "style", options: &[RuleOption { name: "max-lines", what: "the most lines of a paragraph", default: Value::Int(100), min: Some(1) }] },
-    Rule { id: UNCHECKED, default: Severity::Warning, what: "embedded SQL with no WHENEVER SQLERROR in effect and no test of SQLCODE or SQLSTATE after it", basis: "style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15", options: &[] },
-    Rule { id: HOST_LENGTH, default: Severity::Warning, what: "a host variable shorter than the column which it gets", basis: "Pro*COBOL Programmer's Guide 10.2, 4-19 (text cut to its host variable); needs the database", options: &[] },
-    Rule { id: GO_TO_OUT_OF_RANGE, default: Severity::Warning, what: "a GO TO from inside the range of an active PERFORM to outside it", basis: "style; which PERFORM returns differs by compiler and setting: HRCDRHCDIR6T (PERFORM-TYPE), docs/compatibility.md", options: &[] },
-    Rule { id: COPY_REPLACING_CLASH, default: Severity::Warning, what: "a name which COPY ... REPLACING makes the same as another name of the program", basis: "style: two names are the same", options: &[] },
-    Rule { id: UNUSED_ALLOW, default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md", options: &[] },
-    Rule { id: BAD_ALLOW, default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/lint.md", options: &[] },
-    Rule { id: RESP_UNCHECKED, default: Severity::Warning, what: "an EXEC CICS command with no RESP, RESP2 or NOHANDLE, in a program with no HANDLE CONDITION or IGNORE CONDITION", basis: "CICS/MVS Version 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), Chapter 1.5, pp. 42-44: without RESP, NOHANDLE or HANDLE CONDITION the standard action of most conditions ends the task; style: the condition is not handled", options: &[] },
-    Rule { id: RESP2_WITHOUT_RESP, default: Severity::Warning, what: "an EXEC CICS command with RESP2 and no RESP", basis: "CICS Transaction Server for z/OS, RESP and RESP2 options: RESP2 can be given only with RESP; style: the command is wrong", options: &[] },
-    Rule { id: STATUS_UNCHECKED, default: Severity::Warning, what: "an input-output statement of a file with FILE STATUS, which no reachable statement tests the status after before the next input-output statement on the file", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the I-O status of CLOSE, DELETE, OPEN, READ, REWRITE, START, UNLOCK and WRITE is in the FILE STATUS item; style: the status is not tested", options: &[] },
-    Rule { id: MISSING_END_PROGRAM, default: Severity::Warning, what: "a program which contains or is contained in another source unit, or precedes another, without END PROGRAM", basis: "Micro Focus Language Reference (HRLHLHPDF102 of Enterprise Developer 10.0), End markers, syntax rules: a source unit which contains other source units, is contained in them, or precedes them, must have an end marker; style: the compiler needs it", options: &[] },
-    Rule { id: DUPLICATE_PROCEDURE, default: Severity::Warning, what: "a paragraph which has the name of another paragraph of its section, or a section which has the name of another section of the program", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name", options: &[] },
+/// The groups of the rules: the prefix of their codes, and the group of their names.
+pub const GROUPS: &[(&str, &str)] = &[
+    ("FLW", "flow"),
+    ("DAT", "data"),
+    ("SQL", "sql"),
+    ("SCP", "scope"),
+    ("STY", "style"),
+    ("SIZ", "size"),
+    ("CPY", "copy"),
+    ("CIC", "cics"),
+    ("FIL", "file"),
+    ("NAM", "names"),
+    ("CAL", "call"),
+    ("PRT", "portability"),
+    ("MET", "meta"),
 ];
 
+/// Where a rule comes from: a standard (`ISO`), the manuals of a compiler or a product (`MF`, `IBM`,
+/// `CICS`, `Oracle`), the analysis of `check` (`check`), a matter of style (`style`), or the linter
+/// itself (`lint`: its suppression comments).
+pub const SOURCES: &[&str] = &["ISO", "MF", "IBM", "CICS", "Oracle", "check", "style", "lint"];
+
+/// All rules, in the order of docs/lint.md.
+pub const RULES: &[Rule] = &[
+    Rule { id: remarks::NEVER_EXECUTED, code: "FLW001", source: "check", default: Severity::Warning, what: "a paragraph, section or statement which no path reaches", basis: CHECK, options: &[] },
+    Rule { id: remarks::NEVER_USED, code: "DAT001", source: "check", default: Severity::Warning, what: "a value given to an item and never used after", basis: CHECK, options: &[] },
+    Rule { id: remarks::USED_BEFORE_SET, code: "DAT002", source: "check", default: Severity::Warning, what: "an item used before any statement gives it a value", basis: CHECK, options: &[] },
+    Rule { id: remarks::NEVER_SET, code: "DAT003", source: "check", default: Severity::Warning, what: "an item used, which nothing gives a value", basis: CHECK, options: &[] },
+    Rule { id: remarks::IMPOSSIBLE_VALUE, code: "DAT004", source: "check", default: Severity::Warning, what: "a value of a condition name which its item cannot have", basis: CHECK, options: &[] },
+    Rule { id: remarks::NEVER_EQUAL, code: "DAT005", source: "check", default: Severity::Warning, what: "a comparison for equality with a literal which the item can never hold", basis: CHECK, options: &[] },
+    Rule { id: remarks::TRUNCATED, code: "DAT006", source: "check", default: Severity::Warning, what: "a value which loses its sign, decimals, leading digits or characters where it goes", basis: CHECK, options: &[] },
+    Rule { id: remarks::NOT_A_NUMBER, code: "DAT007", source: "check", default: Severity::Warning, what: "a value which is not a number, for a numeric item", basis: CHECK, options: &[] },
+    Rule { id: remarks::SUBSCRIPTS, code: "DAT008", source: "check", default: Severity::Warning, what: "an item of a table with fewer subscripts than it needs", basis: CHECK, options: &[] },
+    Rule { id: remarks::UNDEFINED_AFTER_CONSTANT, code: "DAT009", source: "check", default: Severity::Warning, what: "a name not defined, after a condition on constants, which cobc only warns about", basis: CHECK, options: &[] },
+    Rule { id: remarks::UNKNOWN_PROGRAM, code: "CAL001", source: "check", default: Severity::Info, what: "a CALL whose programs are not all known", basis: CHECK, options: &[] },
+    Rule { id: remarks::ARGUMENTS, code: "CAL002", source: "check", default: Severity::Warning, what: "arguments which may not fit the parameters of the program called", basis: CHECK, options: &[] },
+    Rule { id: remarks::NOT_ALL_COMPILERS, code: "PRT001", source: "check", default: Severity::Warning, what: "what not all compilers can do: move, compare, calculate with or pass some kinds of data", basis: CHECK, options: &[] },
+    Rule { id: remarks::COMMAREA, code: "CIC001", source: "check", default: Severity::Warning, what: "a COMMAREA, a container or the data of START which may not fit", basis: CHECK, options: &[] },
+    Rule { id: remarks::ORACLE_IFDEF, code: "SQL001", source: "check", default: Severity::Info, what: "symbols of EXEC ORACLE IFDEF and IFNDEF which nothing defines", basis: CHECK, options: &[] },
+    Rule { id: remarks::VALUES_FIRST_ELEMENT, code: "SQL002", source: "Oracle", default: Severity::Warning, what: "host tables and scalars together in VALUES, of which only the first element is used", basis: "Pro*COBOL Programmer's Guide 10.2, 7-10", options: &[] },
+    Rule { id: ALTER, code: "FLW002", source: "ISO", default: Severity::Warning, what: "ALTER", basis: "obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 config/cobol85.conf and cobol2002.conf, alter-statement", options: &[] },
+    Rule { id: GO_TO, code: "FLW003", source: "style", default: Severity::Off, what: "GO TO", basis: "style", options: &[] },
+    Rule { id: FALL_THROUGH, code: "FLW004", source: "style", default: Severity::Info, what: "a paragraph which a PERFORM runs and which also falls through into the next one", basis: "style; check's flow analysis finds it", options: &[] },
+    Rule { id: UNREFERENCED, code: "DAT010", source: "style", default: Severity::Info, what: "a data item which no statement and no other item refers to", basis: "style", options: &[] },
+    Rule { id: IMPLICIT_END, code: "SCP001", source: "style", default: Severity::Info, what: "IF, EVALUATE, READ and the other statements with a scope terminator, ended without it", basis: "style; the explicit scope terminators are those of ISO 1989:1985", options: &[] },
+    Rule { id: SELECT_STAR, code: "SQL004", source: "style", default: Severity::Warning, what: "SELECT * into host variables, by INTO or by a cursor", basis: "style: the host variables no longer match when the columns change", options: &[] },
+    Rule { id: NO_WHERE, code: "SQL003", source: "style", default: Severity::Warning, what: "UPDATE or DELETE of embedded SQL without WHERE", basis: "style: it changes every row", options: &[] },
+    Rule { id: MAGIC_NUMBER, code: "STY001", source: "style", default: Severity::Off, what: "a numeric literal in the procedure division other than 0 and 1", basis: "style", options: &[RuleOption { name: "allowed", what: "numbers which are not magic, with 0 and 1", default: Value::Ints(Vec::new()), min: None }] },
+    Rule { id: NESTING, code: "SIZ001", source: "style", default: Severity::Warning, what: "a statement nested deeper than max-depth", basis: "style", options: &[RuleOption { name: "max-depth", what: "the most statements one in another", default: Value::Int(5), min: Some(1) }] },
+    Rule { id: PARAGRAPH, code: "SIZ002", source: "style", default: Severity::Warning, what: "a paragraph longer than max-lines lines", basis: "style", options: &[RuleOption { name: "max-lines", what: "the most lines of a paragraph", default: Value::Int(100), min: Some(1) }] },
+    Rule { id: UNCHECKED, code: "SQL005", source: "style", default: Severity::Warning, what: "embedded SQL with no WHENEVER SQLERROR in effect and no test of SQLCODE or SQLSTATE after it", basis: "style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15", options: &[] },
+    Rule { id: HOST_LENGTH, code: "SQL006", source: "Oracle", default: Severity::Warning, what: "a host variable shorter than the column which it gets", basis: "Pro*COBOL Programmer's Guide 10.2, 4-19 (text cut to its host variable); needs the database", options: &[] },
+    Rule { id: GO_TO_OUT_OF_RANGE, code: "FLW005", source: "MF", default: Severity::Warning, what: "a GO TO from inside the range of an active PERFORM to outside it", basis: "style; which PERFORM returns differs by compiler and setting: HRCDRHCDIR6T (PERFORM-TYPE), docs/compatibility.md", options: &[] },
+    Rule { id: COPY_REPLACING_CLASH, code: "CPY001", source: "style", default: Severity::Warning, what: "a name which COPY ... REPLACING makes the same as another name of the program", basis: "style: two names are the same", options: &[] },
+    Rule { id: UNUSED_ALLOW, code: "MET001", source: "lint", default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md", options: &[] },
+    Rule { id: BAD_ALLOW, code: "MET002", source: "lint", default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/lint.md", options: &[] },
+    Rule { id: RESP_UNCHECKED, code: "CIC002", source: "CICS", default: Severity::Warning, what: "an EXEC CICS command with no RESP, RESP2 or NOHANDLE, in a program with no HANDLE CONDITION or IGNORE CONDITION", basis: "CICS/MVS Version 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), Chapter 1.5, pp. 42-44: without RESP, NOHANDLE or HANDLE CONDITION the standard action of most conditions ends the task; style: the condition is not handled", options: &[] },
+    Rule { id: RESP2_WITHOUT_RESP, code: "CIC003", source: "CICS", default: Severity::Warning, what: "an EXEC CICS command with RESP2 and no RESP", basis: "CICS Transaction Server for z/OS, RESP and RESP2 options: RESP2 can be given only with RESP; style: the command is wrong", options: &[] },
+    Rule { id: STATUS_UNCHECKED, code: "FIL001", source: "ISO", default: Severity::Warning, what: "an input-output statement of a file with FILE STATUS, which no reachable statement tests the status after before the next input-output statement on the file", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), 9.1.13 and 12.3.4.7: the I-O status of CLOSE, DELETE, OPEN, READ, REWRITE, START, UNLOCK and WRITE is in the FILE STATUS item; style: the status is not tested", options: &[] },
+    Rule { id: MISSING_END_PROGRAM, code: "SCP002", source: "MF", default: Severity::Warning, what: "a program which contains or is contained in another source unit, or precedes another, without END PROGRAM", basis: "Micro Focus Language Reference (HRLHLHPDF102 of Enterprise Developer 10.0), End markers, syntax rules: a source unit which contains other source units, is contained in them, or precedes them, must have an end marker; style: the compiler needs it", options: &[] },
+    Rule { id: DUPLICATE_PROCEDURE, code: "NAM001", source: "ISO", default: Severity::Warning, what: "a paragraph which has the name of another paragraph of its section, or a section which has the name of another section of the program", basis: "ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name", options: &[] },
+];
+
+impl Rule {
+    /// The group of its name: `sql` of `lint.sql.no-where`.
+    pub fn group(&self) -> &'static str {
+        self.id.split('.').nth(1).unwrap_or_default()
+    }
+}
+
+/// The rule of a name (`lint.sql.no-where`) or a code (`SQL003`, in any case).
 pub fn rule(id: &str) -> Option<&'static Rule> {
-    RULES.iter().find(|r| r.id == id)
+    RULES.iter().find(|r| r.id == id || r.code.eq_ignore_ascii_case(id))
+}
+
+/// The rules which a word selects, as `select` of ruff does: one by its name or its code, or all
+/// those whose code starts with it, a group (`SQL`) or a group and digits (`SQL0`), in any case.
+pub fn select(word: &str) -> Result<Vec<&'static Rule>, String> {
+    if let Some(r) = rule(word) {
+        return Ok(vec![r]);
+    }
+    let prefix = word.to_ascii_uppercase();
+    let is_prefix = (3..6).contains(&prefix.len())
+        && prefix.chars().take(3).all(|c| c.is_ascii_uppercase())
+        && prefix.chars().skip(3).all(|c| c.is_ascii_digit());
+    let mut found: Vec<&'static Rule> = if is_prefix { RULES.iter().filter(|r| r.code.starts_with(&prefix)).collect() } else { Vec::new() };
+    found.sort_by_key(|r| r.code);
+    if found.is_empty() {
+        return Err(format!("{word} is not a rule of the linter, nor the start of codes of rules: `cobaltite lint --list-rules` lists them"));
+    }
+    Ok(found)
+}
+
+fn parse_severity(severity: &str) -> Result<Severity, String> {
+    Severity::parse(severity).ok_or_else(|| format!("{severity} is not a severity: it can be error, warning, info or off"))
 }
 
 /// The severity of each rule: the default, or what the settings say.
@@ -179,11 +236,27 @@ pub struct Settings {
 }
 
 impl Settings {
-    /// `ID=severity`, as `--rule` gives it, or the ID and the severity of `[lint]`.
+    /// `ID=severity`, as `--rule` gives it, or the ID and the severity of `[lint] rules`: the ID is a
+    /// name, a code, or the start of codes ([`select`]).
     pub fn set(&mut self, id: &str, severity: &str) -> Result<(), String> {
-        let rule = rule(id).ok_or_else(|| format!("{id} is not a rule of the linter: `cobaltite lint --list-rules` lists them"))?;
-        let severity = Severity::parse(severity).ok_or_else(|| format!("{severity} is not a severity: it can be error, warning, info or off"))?;
-        self.severities.insert(rule.id, severity);
+        let rules = select(id)?;
+        let severity = parse_severity(severity)?;
+        for r in rules {
+            self.severities.insert(r.id, severity);
+        }
+        Ok(())
+    }
+
+    /// The severity of all rules of a source, as `[lint] sources` gives it: `style = "off"`.
+    pub fn set_source(&mut self, source: &str, severity: &str) -> Result<(), String> {
+        let known = SOURCES
+            .iter()
+            .find(|s| s.eq_ignore_ascii_case(source))
+            .ok_or_else(|| format!("{source} is not a source of rules: it can be {}", SOURCES.join(", ")))?;
+        let severity = parse_severity(severity)?;
+        for r in RULES.iter().filter(|r| r.source == *known) {
+            self.severities.insert(r.id, severity);
+        }
         Ok(())
     }
 

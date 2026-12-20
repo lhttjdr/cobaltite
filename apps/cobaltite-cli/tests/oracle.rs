@@ -629,7 +629,7 @@ fn host_length_with_the_database() {
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     let errors = String::from_utf8_lossy(&out.stderr).into_owned();
     assert_eq!((errors.as_str(), out.status.code()), ("", Some(1)), "{text}{errors}");
-    let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.sql.host-length]")).collect();
+    let ours: Vec<&str> = text.lines().filter(|l| l.contains("[SQL006]")).collect();
     assert_eq!(ours.len(), 2, "{text}");
     assert!(ours[0].contains("host variable A has 10 characters, shorter than column LINT_HOSTS.NAME: VARCHAR2 of 20 characters"), "{text}");
     assert!(ours[1].contains("host variable B has 4 characters, shorter than column LINT_HOSTS.CODE: CHAR of 5 characters"), "{text}");
