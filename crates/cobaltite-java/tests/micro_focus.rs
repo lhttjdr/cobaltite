@@ -77,6 +77,27 @@ fn program(name: &str, data: &str, linkage: &str, header: &str, procedure: &str)
     )
 }
 
+/// Packed numbers without a VALUE are spaces (run.data-without-value = 32, HRCDRHCDIR2L), also
+/// those given to a CALL, in a group of LINKAGE and in a table: MOVE and COMPUTE store into them
+/// without reading what was there, and a program which is called reads the bytes of its parameter
+/// only where it reads the parameter, as in the interpreter.
+#[test]
+fn packed_without_value() {
+    let data = "01 AMT PIC S9(7)V99 COMP-3.\n01 AMT2 PIC S9(7)V99 COMP-3.\n01 G.\n   05 G1 PIC S9(5) COMP-3.\n   05 G2 PIC 9(3)V9 COMP-3.\n\
+                01 T.\n   05 E PIC S9(3) COMP-3 OCCURS 3.\n01 I PIC 9 VALUE 2.\n01 D PIC -9(7).99.";
+    let main = "CALL 'SETAMT' USING AMT MOVE AMT TO D DISPLAY D CALL 'MAYBEAMT' USING AMT2 MOVE AMT2 TO D DISPLAY D CALL 'SETGRP' USING G MOVE G1 TO D DISPLAY D DISPLAY G2 \
+                MOVE 7 TO E (I) COMPUTE E (1) = E (I) * 2 MOVE E (1) TO D DISPLAY D MOVE E (2) TO D DISPLAY D INITIALIZE T MOVE E (3) TO D DISPLAY D STOP RUN.";
+    let group = vec![
+        program("PACKED", data, "", "", main),
+        program("SETAMT", "", "01 P PIC S9(7)V99 COMP-3.", "USING P", "MOVE 5000.00 TO P GOBACK."),
+        // It can read it, on a path which is not taken.
+        program("MAYBEAMT", "01 F PIC 9 VALUE 0.", "01 P PIC S9(7)V99 COMP-3.", "USING P", "IF F = 1 ADD 1 TO P END-IF MOVE 9 TO P GOBACK."),
+        program("SETGRP", "", "01 L.\n   05 L1 PIC S9(5) COMP-3.\n   05 L2 PIC 9(3)V9 COMP-3.", "USING L",
+                "MOVE -12 TO L1 COMPUTE L2 = 1.5 * 3 GOBACK."),
+    ];
+    check_groups_by("mf-packed-without-value", &[group], &[], Dialect::MicroFocus);
+}
+
 /// HRLHLHPDF804, HRLHLHPDF907: GIVING of GOBACK and EXIT PROGRAM puts a number into the
 /// system area, which the program which called gets after GIVING or RETURNING of its CALL, or
 /// else in its RETURN-CODE. A program which gives nothing puts its RETURN-CODE there.

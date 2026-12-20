@@ -1,6 +1,6 @@
-# 图导出：控制流与数据流的 JSON lines（格式 3）
+# 图导出：控制流与数据流的 JSON lines（格式 5）
 
-状态：格式 3，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 5，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -34,7 +34,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--base <manifest>`：输出上层，即与该底层的差异。不给这个选项时输出底层，即整个项目。
 - `--whole-callers`：在上层里，把与其他程序之间的边有变化的程序整个作为一个单元输出。适用于索引工具只能整程序替换的情况。
 - `-j, --jobs <n>`：同时分析的文件数，每个文件一个线程（默认每个 CPU 一个）。与 `check` 一样，线程数不同，输出相同。
-- `--units-plain`：单元文件写成普通的 `.jsonl`，不写 `.jsonl.gz`（调试用）。
+- `--units-plain`：单元文件写成普通的 `.jsonl`，不写二进制的 `.cgu.gz`（调试用）。
 - `--compress gzip`：写 `graph.ndjson.gz`。ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能导入 `.gz`，不能读 `.zst`。
 
 只要输出写成功，退出码就是 0，即使有程序分析失败。这些程序和原因记在清单里，见[未知](#未知)。
@@ -290,7 +290,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ```json
 {
-  "format": 3,
+  "format": 5,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -300,7 +300,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
       "programs": ["program:PAYROLL"],
       "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
       "interface": "<sha256>",
-      "file": "units/src/payroll.cbl.jsonl.gz",
+      "file": "units/src/payroll.cbl.cgu.gz",
       "errors": [],
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
@@ -310,6 +310,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   "links": {"file": "links.jsonl"},
   "shared": {"file": "shared.jsonl"},
   "graph": {"file": "graph.ndjson"},
+  "unit_files": {"form": "cgu", "compression": "gzip"},
   "analyzed": ["src/payroll.cbl"]
 }
 ```
@@ -319,10 +320,23 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 底层目录里有：
 
 - `manifest.json`；
-- `units/<unit>.jsonl.gz`，每个单元一个，gzip 压缩的 JSON lines（`--units-plain`：`.jsonl`）；
+- `units/<unit>.cgu.gz`，每个单元一个，二进制（[单元文件](#单元文件)；`--units-plain`：`.jsonl`）；
 - `shared.jsonl` 和 `links.jsonl`；
 - `graph.ndjson`（`--compress gzip` 时为 `graph.ndjson.gz`）：以上全部合成一个文件，顶点在前，供导入器使用。不用 `.jsonl`：ArcadeDB 把以 `.jsonl` 结尾的文件当作它自己的导出格式，而不是 Neo4j 的；
 - `schema.sql`：类型和 `id` 上的唯一索引（[导入](#导入-arcadedb)）。
+
+### 单元文件
+
+`units/<unit>.cgu.gz` 以二进制形式保存一个单元的行，供 cobaltite 自己使用：`graph.ndjson` 和 `upsert.jsonl` 由它生成，上层复制它。其他工具读 `graph.ndjson` 或 `upsert.jsonl`；`--units-plain` 把同样的行写成 `units/<unit>.jsonl`。
+
+- 文件是 gzip（快速级别）。解压后以 `CGU1` 开头，接着是行数和顶点行数（顶点行在前）。所有数都是 LEB128 变长整数。
+- 每行切成 token：一个字符串值、一个数，或它们之间连同键的文本（如 `,"line":`）。每个 token 是指向字符串表的编号，字符串表在文件里边写边建：0 带来一个新字符串（长度和字节），n 是第 n 个字符串。所以每个 ID、文件名、COPY 链、label 和键在一个文件里只写一次。
+- 边的行按部件保存：label、两端的 ID 和 label、ID 里的 label 部分，以及其余属性的 token。它的 ID 和 APOC ID 在读时重新生成。
+- 读取就是拼接文件里的片段：JSON 行逐字节还原，不需要解析。测试比较由二进制和普通单元文件生成的 `graph.ndjson`，以及 `-j 1`、`4`、`32` 的全部输出。
+- 每个单元文件由分析该单元的线程写出。`graph.ndjson` 和 `upsert.jsonl` 最多用 8 个线程读单元文件，按单元顺序写出。
+- 单元的键和摘要在清单里：上层不打开单元文件就能决定解析哪些单元。
+- 每个单元文件由写它或读它的线程压缩、解压。清单记下本次运行的单元文件怎样写：`"unit_files": {"form": "cgu", "compression": "gzip"}`，用 `--units-plain` 时为 `{"form": "jsonl", "compression": "none"}`；每个单元的 `file` 指出它自己的文件。
+- 代码：`apps/cobaltite-cli/src/unit_file.rs`。
 
 ## 上层
 
@@ -338,7 +352,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 新的或变了的 links，以及连到变了的单元顶点的每条 link（删除该单元顶点时它们也被删了）；
 - `manifest.json`：应用上层之后的底层清单，`"layer": "upper"`，`"base"` 为底层清单的哈希；
 - `apply.sql`：执行这两个文件的 ArcadeDB 脚本，每条语句一行；
-- `units/<unit>.jsonl.gz`（或 `--units-plain` 时的 `.jsonl`）：在 `upsert.jsonl` 里整单元写出的那些单元，与底层同样格式。
+- `units/<unit>.cgu.gz`（或 `--units-plain` 时的 `.jsonl`）：在 `upsert.jsonl` 里整单元写出的那些单元，与底层同样格式。
 
 键与底层相同的单元不解析、不输出。CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变：该单元会重新解析，也算变了。`manifest.json` 的 `analyzed` 列出本次解析的单元。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
 
@@ -536,6 +550,26 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 - 完整运行 20.0 s，默认级别为 41.9 s（20.05、20.01 s 对 41.9、40.9 s）；
 - 峰值内存不变（3,083 MB 对 3,087 MB）；
 - `units/` 为 169 MB，默认级别为 118 MB。
+
+格式 4 把单元写成二进制单元文件（[单元文件](#单元文件)），不再用 gzip。同一机器、同一项目，2026-12-21，在空闲的机器上（负载平均值低于 10）各跑三次，对比格式 3：
+
+- 完整运行 15.6 到 16.3 s，格式 3 为 19.7 到 19.9 s（−20%）；
+- 峰值内存 3,430 到 3,470 MB，格式 3 为 3,050 到 3,120 MB（+12%）：为 `graph.ndjson` 读单元文件的线程各自持有一个单元的行；
+- `units/` 为 215 MB，gzip 快速级别为 169 MB，默认级别为 118 MB；`graph.ndjson` 逐字节相同；
+- 增量运行（改一个程序，跑两次）两者都是 2.4 s，峰值内存 242 MB 对 210 MB。
+
+格式 5 把每个二进制单元文件再用 gzip 快速级别压缩。在格式 4 的 215 MB 单元文件上单线程实测两种快速压缩：deflate 级别 1（flate2，已有依赖）得到 41.1 MB，压缩 0.60 s，解压 0.33 s；lz4（lz4_flex 库）得到 59.4 MB，压缩 0.65 s，解压 0.20 s。选了 gzip：更小，不加依赖，常用工具能读。同一项目，2026-12-21，在负载平均值低于 8 时各跑三次（机器上的其他工作会让墙钟时间波动，CPU 时间不受影响）：
+
+| | 格式 3（gzip JSON lines，快速） | 格式 4（`.cgu`） | 格式 5（`.cgu.gz`） |
+|---|---:|---:|---:|
+| `units/` | 169 MB | 215 MB | 41 MB |
+| 全部输出 | 2,434 MB | 2,480 MB | 2,307 MB |
+| 完整运行，三次中最快 | 20.3 s | 16.0 s | 17.1 s |
+| 完整运行的 CPU 时间（user） | 130.0–130.4 s | 126.9–129.1 s | 130.4–131.3 s |
+| 峰值内存 | 3,080–3,099 MB | 3,406–3,446 MB | 3,456–3,472 MB |
+| 增量运行（改一个程序） | 2.4 s，208 MB | 2.4 s，241 MB | 2.4 s，243 MB |
+
+三种格式的 `graph.ndjson` 逐字节相同。
 
 下面的表是用格式 2 测的。
 

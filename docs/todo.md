@@ -15,37 +15,14 @@ Pro*COBOL code".
 
 ## AI loop rehearsal (2026-12-20)
 
-Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). Fixed
-here, no longer open: the COPY chain of lowering errors in a copybook (cobaltite-ir), the ArcadeDB
-local import setting of tools/arcadedb.sh, lint.sql.unchecked in the sample.
+Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). The
+others which it found are fixed; docs/ai-loop.md tells which and where.
 
-- (owner: 8a analyze) Copybook vertices and COPY edges are in docs/graph-export.md but not in the
-  graph: `SELECT expand(out('COPIES')) FROM Program` is empty and no Copybook vertex exists, while
-  the doc lists both. Emit them, or take them out of the doc.
-- (owner: 8a analyze) The edges of files and tables are labelled `READs` and `WRITEs`; the doc
-  and the other labels say `READS` and `WRITES`. Make code and doc agree.
-- (owner: 8a analyze) A CALL of a built-in routine (MFU_ASSERT_FAIL_Z of mfunit.cpy) makes a
-  Program vertex with no `source` and `analysed: false`; the sample has 25 Program vertices for 24
-  programs, and `SELECT id FROM Program WHERE source IS NULL` finds it. Mark built-ins another
-  way, or say in the doc what they are.
-- (owner: 8a analyze) `analyze --base`: a program added to or deleted from a source folder
-  recomputes every unit of that folder which copies a copybook (8 of 24 in add-program and
-  delete-program), because the key hashes the listing of the folders a unit looks in for
-  copybooks, with every file of the folder. Only copybooks (.cpy and the like) can shadow a
-  copybook; limiting the listing to them would recompute only the units which changed.
-- (owner: 8f formatter) `cobaltite format --project .` is refused (exit 2: --project is only for
-  check, lint, run, ir, sql, java, compile, export, find and analyze), though format reads the
-  dialect, format and encoding of the files; a project with sql oracle or Shift_JIS needs the
-  project's settings. `--dialect MF --format fixed` is a workaround for the first two only.
 - (owner: ea coverage) JaCoCo reports of Java name the `.java` files, not the COBOL ones: JaCoCo
   0.8.16 does not read the SMAP of JSR-45 which `cobaltite java --classes` and `test --java` put
   into the classes (it is a limit of JaCoCo, not a defect of the SMAP). Map JaCoCo's exec or XML
   back to COBOL lines through the SMAP, for example `cobaltite coverage report` reading JaCoCo's
   exec with the dumped classes, so that Java runs report COBOL lines as run and compiled programs do.
-- (owner: ea Java) The translated Java reads the old value of a packed (COMP-3) item which MOVE or
-  COMPUTE writes, and fails with `0x2020202020 is not a packed number` on one which was never set:
-  an item without VALUE, passed BY REFERENCE, and set by the called program (`MOVE 5000.00 TO P`).
-  The interpreter and compiled programs run it. The sample now gives its packed items VALUE 0.
 
 ## Find dynamic SQL by executing the program
 

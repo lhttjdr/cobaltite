@@ -28,7 +28,7 @@ use cobaltite_ir::{Area, End, Operand, Operation, Place};
 use cobaltite_runtime::Figurative;
 use cobaltite_semantics::ItemId;
 
-use crate::data::{expression, operand, place, places, places_of_file};
+use crate::data::{expression, operand, place, places, places_of_file, size_of};
 use crate::places::number_of;
 use crate::stored::Format;
 use crate::Translator;
@@ -138,7 +138,7 @@ impl Translator<'_> {
             unknown(&candidates, &mut out);
             return (out, by_value);
         }
-        let analysis = Analysis { memory: self.ir.memory.len(), records: &self.ir.records, candidates: &candidates };
+        let analysis = Analysis { area: Area::Own, memory: self.ir.memory.len(), records: &self.ir.records, candidates: &candidates, ends_read: false };
         // What others change or hand on.
         let mut not_known: HashSet<usize> = HashSet::new();
         let mut outside = Vec::new();
@@ -198,12 +198,70 @@ impl Translator<'_> {
         out.extend(why);
         (out, by_value)
     }
+
+    /// Whether the program stores a number into all of its parameter `n` before it can read it
+    /// and before it can end, on each path: a number, or a group of numbers which are all its
+    /// bytes, into each of them. Then it does not use what it is called with, which need not
+    /// be numbers, as those of items without a VALUE given to the CALL
+    /// (`run.data-without-value`), and what it gives back are numbers. The same analysis as for
+    /// [`Translator::unset_numbers`], with the end of the program as a read.
+    pub fn sets_parameter_first(&self, n: usize) -> bool {
+        let p = self.program;
+        let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { return false };
+        let size = size_of(&p.items[item]);
+        let is_redefined = (0..p.items.len()).any(|x| p.items[x].redefines.is_some() && self.fields.chain(p, x).contains(&item));
+        if is_redefined || p.items.iter().any(|x| x.renames.is_some()) {
+            return false;
+        }
+        let parts: Vec<ItemId> = p.own_items.clone().filter(|&j| !p.items[j].is_group() && self.fields.chain(p, j).contains(&item)).collect();
+        let mut candidates = Vec::new();
+        for &j in &parts {
+            let in_table = self.fields.chain(p, j).iter().any(|&g| p.items[g].occurs.is_some());
+            let (Some(l), Some(_), false) = (p.items[j].layout, self.format(j), in_table) else { return false };
+            candidates.push((j, l.offset as usize..(l.offset + l.size) as usize));
+        }
+        if candidates.iter().map(|c| c.1.len()).sum::<usize>() != size {
+            return false;
+        }
+        let is_followed = self.ir.blocks.iter().all(|b| {
+            !matches!(b.end, End::Altered { .. } | End::XmlEvent(_) | End::Invoke(_) | End::Cics { .. } | End::Dli { .. } | End::Debug { .. })
+        });
+        // ENTRY points start elsewhere; programs in this one can use it.
+        let has_others = self.programs_below().into_iter().any(|(id, _)| id != self.id);
+        if self.ir.uses_pointers || !is_followed || !self.ir.entries.is_empty() || has_others || !self.ir.files.is_empty() {
+            return false;
+        }
+        let records = [0..size];
+        let analysis = Analysis { area: Area::Parameter(n), memory: size, records: &records, candidates: &candidates, ends_read: true };
+        for b in &self.ir.blocks {
+            let mut roles = Vec::new();
+            for (o, _) in &b.operations {
+                operation_roles(o, &mut roles);
+            }
+            end_roles(&b.end, &mut roles);
+            for (q, role) in roles {
+                let is_known = match role {
+                    Role::Used => true,
+                    Role::Unknown => analysis.touched(q).is_empty(),
+                    Role::Set | Role::Changed => analysis.set(q).is_some() || analysis.touched(q).iter().all(|&c| analysis.stores_into(q, c)),
+                };
+                if !is_known {
+                    return false;
+                }
+            }
+        }
+        analysis.used_before_set(self.ir).is_empty()
+    }
 }
 
 struct Analysis<'a> {
+    /// Where the candidates are.
+    area: Area,
     memory: usize,
     records: &'a [Range<usize>],
     candidates: &'a [(ItemId, Range<usize>)],
+    /// The end of the program reads them: what it gives back has to be set.
+    ends_read: bool,
 }
 
 impl Analysis<'_> {
@@ -233,7 +291,7 @@ impl Analysis<'_> {
 
     /// The candidates whose bytes a place can have.
     fn touched(&self, q: &Place) -> Vec<usize> {
-        if q.area != Area::Own {
+        if q.area != self.area {
             return Vec::new();
         }
         let r = self.range(q);
@@ -243,7 +301,7 @@ impl Analysis<'_> {
 
     /// The candidate which a number is stored into, all of it.
     fn set(&self, q: &Place) -> Option<usize> {
-        let r = self.exact(q).filter(|_| q.area == Area::Own && number_of(q).is_some())?;
+        let r = self.exact(q).filter(|_| q.area == self.area && number_of(q).is_some())?;
         self.candidates.iter().position(|c| Some(c.0) == q.item && c.1 == r)
     }
 
@@ -251,7 +309,7 @@ impl Analysis<'_> {
     /// `n`: then, whichever it is, that is a number, and the candidate is not read.
     fn stores_into(&self, q: &Place, n: usize) -> bool {
         let is_whole = q.part.is_none() && q.cut.is_none() && q.slides.is_none();
-        q.area == Area::Own && is_whole && number_of(q).is_some() && q.item == Some(self.candidates[n].0)
+        q.area == self.area && is_whole && number_of(q).is_some() && q.item == Some(self.candidates[n].0)
     }
 
     /// Those which can be used while they may not be set yet.
@@ -329,6 +387,9 @@ impl Analysis<'_> {
             end_roles(&blocks[b].end, &mut roles);
             for (q, _) in &roles {
                 maybe.extend(self.touched(q).into_iter().filter(|&n| unset[n]));
+            }
+            if self.ends_read && matches!(blocks[b].end, End::Leave { .. } | End::Stop) {
+                maybe.extend((0..unset.len()).filter(|&n| unset[n]));
             }
             let mut edges: Vec<(usize, Vec<bool>)> = successors(&blocks[b].end).into_iter().map(|n| (n, unset.clone())).collect();
             match &blocks[b].end {
