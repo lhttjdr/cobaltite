@@ -1,6 +1,7 @@
 id: HRLHLHPDF712IMG
 page: HRLHLHPDF70E DISPLAY-OF
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrpdf712.gif, the same bytes as the image of 3.0
 image: 3.0 | lrpdf712
 place: procedure
 template: DISPLAY {}.

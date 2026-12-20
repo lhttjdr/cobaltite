@@ -1,6 +1,7 @@
 id: HRLHLHPDF611IMG
 page: HRLHLHPDF60O 否定単純条件
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrpdf611.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: IF {} DISPLAY "A".
 ---

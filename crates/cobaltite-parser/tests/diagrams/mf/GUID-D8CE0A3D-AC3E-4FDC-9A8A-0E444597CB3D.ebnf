@@ -1,6 +1,7 @@
 id: GUID-D8CE0A3D-AC3E-4FDC-9A8A-0E444597CB3D
 page: HRLHLHPDF206 リポジトリ段落, delegate-specifier
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrpdf216.gif, the paragraph drawn again in Japanese with the same syntax (the same bytes in all five)
 image: 3.0 | HRLHLHPDF216IMG
 # 3.0 to 7.0 draw the paragraph and all its specifiers in one image (the same bytes in all five versions)
 place: source

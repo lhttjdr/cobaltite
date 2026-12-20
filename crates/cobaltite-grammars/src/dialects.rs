@@ -949,7 +949,10 @@ impl Dialect {
             return Characters::default();
         }
         let ends_at_1a = self.platform.map(|p| p == Platform::Windows);
-        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8) };
+        // CONVSPACE is the default (HRCDRHCDIR26), and DBSPACE where MF"integer" is above 7 (HRCDRHCDIR2J),
+        // which MF without a level, the latest, is.
+        let dbcs_space = self.version.and_then(cobaltite_rules::micro_focus_level).is_none_or(|l| l > 7);
+        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
     }
 
@@ -2121,12 +2124,26 @@ fn characters_by(text: &str, before: Characters) -> Characters {
                 }
             }
             ("NOSOURCETABSTOP", _) => c.tabs = Tabs::OneColumn,
+            ("CONVSPACE", _) => c.converts_spaces = true,
+            ("NOCONVSPACE", _) => c.converts_spaces = false,
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
                 if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
                     c = characters_by(directives, c);
                 }
             }
-            _ => {}
+            // DBSPACE, which can be anywhere (HRCDRHCDIR2J), and the directives which set it.
+            (other, _) => {
+                let arguments: Vec<&str> = parts[i + 1..]
+                    .iter()
+                    .map_while(|p| match p {
+                        SetPart::Text(a) | SetPart::Parenthesized(a) => Some(a.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                if let Some(on) = cobaltite_rules::options::dbspace_by(other, &arguments) {
+                    c.dbcs_space = on;
+                }
+            }
         }
     }
     c

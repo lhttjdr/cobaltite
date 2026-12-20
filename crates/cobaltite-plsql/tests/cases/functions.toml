@@ -1,0 +1,194 @@
+# The functions of SQL in expressions of PL/SQL (LR 23, ch. 2, "SQL Functions in PL/SQL Expressions";
+# SQL Language Reference 23, ch. 7): character, numeric and NULL-related functions.
+# Values are those of Oracle AI Database 26ai Free 23.26.4.
+
+[[case]]
+name = "UPPER, LOWER and INITCAP"
+manual = "SQL Language Reference 23, ch. 7, UPPER, LOWER, INITCAP"
+block = "BEGIN :1 := UPPER('aBc'); :2 := LOWER('aBc'); :3 := INITCAP('hello wORLD-x y_z 1a'); :4 := UPPER(1.5); :5 := UPPER(NULL); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "ABC" }, { value = "abc" }, { value = "Hello World-X Y_Z 1a" }, { value = "1.5" }, {}]
+
+[[case]]
+name = "LENGTH of a text, a CHAR, a number, and of NULL"
+manual = "SQL Language Reference 23, ch. 7, LENGTH"
+block = "DECLARE C CHAR(5) := 'ab'; BEGIN :1 := LENGTH('abc'); :2 := LENGTH(C); :3 := LENGTH(''); :4 := LENGTH(NULL); :5 := LENGTH(12.50); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "5" }, {}, {}, { value = "4" }]
+
+[[case]]
+name = "SUBSTR: positions from the start and from the end, rounded"
+manual = "SQL Language Reference 23, ch. 7, SUBSTR"
+block = "BEGIN :1 := SUBSTR('hello', 2); :2 := SUBSTR('hello', 2, 3); :3 := SUBSTR('hello', 0, 2); :4 := SUBSTR('hello', -3); :5 := SUBSTR('hello', -3, 2); :6 := SUBSTR('hello', 1.7, 2.9); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "ello" }, { value = "ell" }, { value = "he" }, { value = "llo" }, { value = "ll" }, { value = "ell" }]
+
+[[case]]
+name = "SUBSTR is NULL past the end, for a length below 1, and for a NULL argument"
+manual = "SQL Language Reference 23, ch. 7, SUBSTR"
+block = "BEGIN :1 := SUBSTR('hello', 6); :2 := SUBSTR('hello', 2, 0); :3 := SUBSTR('hello', 2, -1); :4 := SUBSTR('hello', -6); :5 := SUBSTR('hello', NULL); :6 := SUBSTR('hello', 2, NULL); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{}, {}, {}, {}, {}, {}]
+
+[[case]]
+name = "INSTR forward, backward and by occurrence"
+manual = "SQL Language Reference 23, ch. 7, INSTR"
+block = "BEGIN :1 := INSTR('banana', 'an'); :2 := INSTR('banana', 'an', 3); :3 := INSTR('banana', 'an', 1, 2); :4 := INSTR('banana', 'an', -1); :5 := INSTR('banana', 'an', -1, 2); :6 := INSTR('banana', 'x'); :7 := INSTR('banana', 'a', 10); :8 := INSTR('banana', 'a', 0); :9 := INSTR('banana', ''); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2" }, { value = "4" }, { value = "4" }, { value = "4" }, { value = "2" }, { value = "0" }, { value = "0" }, { value = "0" }, {}]
+
+[[case]]
+name = "INSTR with an occurrence of 0"
+manual = "SQL Language Reference 23, ch. 7, INSTR (occurrence must be greater than 0); measured"
+block = "BEGIN :1 := INSTR('banana', 'a', 1, 0); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "LTRIM, RTRIM and TRIM"
+manual = "SQL Language Reference 23, ch. 7, LTRIM, RTRIM, TRIM"
+block = "BEGIN :1 := LTRIM('  xab '); :2 := RTRIM(' xab  '); :3 := LTRIM('xxaxb', 'x'); :4 := RTRIM('abyxy', 'xy'); :5 := TRIM('  a b  '); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "xab " }, { value = " xab" }, { value = "axb" }, { value = "ab" }, { value = "a b" }]
+
+[[case]]
+name = "LPAD and RPAD"
+manual = "SQL Language Reference 23, ch. 7, LPAD, RPAD"
+block = "BEGIN :1 := LPAD('ab', 5); :2 := LPAD('ab', 5, 'xy'); :3 := LPAD('abcdef', 3); :4 := RPAD('ab', 5, '*'); :5 := RPAD('ab', 0); :6 := LPAD('ab', 2.9); :7 := LPAD('ab', -1); :8 := LPAD('ab', 4, ''); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "   ab" }, { value = "xyxab" }, { value = "abc" }, { value = "ab***" }, {}, { value = " ab" }, {}, {}]
+
+[[case]]
+name = "LPAD longer than a VARCHAR2 of PL/SQL"
+manual = "LR 23, ch. 4, VARCHAR2 Data Type (32767 bytes); measured"
+block = "BEGIN :1 := LENGTH(LPAD('a', 40000)); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "REPLACE, CONCAT and TRANSLATE"
+manual = "SQL Language Reference 23, ch. 7, REPLACE, CONCAT, TRANSLATE"
+block = "BEGIN :1 := REPLACE('banana', 'an', 'X'); :2 := REPLACE('banana', 'an'); :3 := REPLACE('banana', '', 'X'); :4 := REPLACE('', 'a', 'b'); :5 := CONCAT('a', 'b'); :6 := CONCAT('a', NULL); :7 := CONCAT(NULL, NULL); :8 := CONCAT(1, 2); :9 := TRANSLATE('abcabc', 'ab', 'x'); :10 := TRANSLATE('abc', 'abc', 'xyz'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "bXXa" }, { value = "ba" }, { value = "banana" }, {}, { value = "ab" }, { value = "a" }, {}, { value = "12" }, { value = "xcxc" }, { value = "xyz" }]
+
+[[case]]
+name = "CHR and ASCII"
+manual = "SQL Language Reference 23, ch. 7, CHR, ASCII"
+block = "BEGIN :1 := CHR(65); :2 := ASCII('ABC'); :3 := ASCII(''); :4 := LENGTH(CHR(0)); END;"
+binds = [{ type = "text" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "A" }, { value = "65" }, {}, { value = "1" }]
+
+[[case]]
+name = "CHR of a negative number"
+manual = "SQL Language Reference 23, ch. 7, CHR; measured"
+block = "BEGIN :1 := CHR(-1); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a text where a number is wanted is converted"
+manual = "SQL Language Reference 23, Implicit Data Conversion, 2-59; measured"
+block = "BEGIN :1 := SUBSTR('hello', 'x'); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "NVL, NVL2, COALESCE and NULLIF"
+manual = "SQL Language Reference 23, ch. 7, NVL, NVL2, COALESCE, NULLIF"
+block = "BEGIN :1 := NVL(NULL, 'b'); :2 := NVL('a', 'b'); :3 := NVL('', 1); :4 := NVL2(NULL, 'x', 'y'); :5 := NVL2('a', 'x', 'y'); :6 := COALESCE(NULL, NULL, 'c', 'd'); :7 := NULLIF('a', 'a'); :8 := NULLIF('a', 'b'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "b" }, { value = "a" }, { value = "1" }, { value = "y" }, { value = "x" }, { value = "c" }, {}, { value = "a" }]
+
+[[case]]
+name = "NVL and COALESCE do not convert an argument which they do not need"
+manual = "SQL Language Reference 23, ch. 7, COALESCE (short-circuit evaluation); measured for NVL"
+block = "BEGIN :1 := NVL(1, 'x'); :2 := COALESCE(1, 'a'); END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }]
+
+[[case]]
+name = "a CHAR argument gives a VARCHAR2, but in COALESCE and NULLIF"
+manual = "the package STANDARD of PL/SQL; measured"
+block = "DECLARE C CHAR(5) := 'ab'; BEGIN :1 := CASE WHEN UPPER(C) = 'AB' THEN 'T' ELSE 'F' END; :2 := CASE WHEN NVL(C, 'x') = 'ab' THEN 'T' ELSE 'F' END; :3 := CASE WHEN COALESCE(C, 'x') = 'ab' THEN 'T' ELSE 'F' END; :4 := CASE WHEN NULLIF(C, 'x') = 'ab' THEN 'T' ELSE 'F' END; :5 := CASE WHEN SUBSTR(C, 1) = 'ab' THEN 'T' ELSE 'F' END; :6 := CASE WHEN RTRIM(C) = 'ab' THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "F" }, { value = "F" }, { value = "T" }, { value = "T" }, { value = "F" }, { value = "T" }]
+
+[[case]]
+name = "GREATEST and LEAST take the type of their first argument"
+manual = "SQL Language Reference 23, ch. 7, GREATEST, LEAST"
+block = "BEGIN :1 := GREATEST(1, 3, 2); :2 := LEAST('b', 'a', 'c'); :3 := GREATEST(1, NULL); :4 := GREATEST('10', 9); :5 := GREATEST('a', 'B'); :6 := LEAST(2, '10'); :7 := GREATEST(1); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "3" }, { value = "a" }, {}, { value = "9" }, { value = "a" }, { value = "2" }, { value = "1" }]
+
+[[case]]
+name = "ABS, SIGN, CEIL and FLOOR"
+manual = "SQL Language Reference 23, ch. 7, ABS, SIGN, CEIL, FLOOR"
+block = "BEGIN :1 := ABS(-2.5); :2 := SIGN(-3); :3 := SIGN(0); :4 := CEIL(2.1); :5 := CEIL(-2.1); :6 := FLOOR(-2.1); :7 := CEIL(-0.5); :8 := ABS(-0); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "2.5" }, { value = "-1" }, { value = "0" }, { value = "3" }, { value = "-2" }, { value = "-3" }, { value = "0" }, { value = "0" }]
+
+[[case]]
+name = "ROUND and TRUNC of a number"
+manual = "SQL Language Reference 23, ch. 7, ROUND (number), TRUNC (number)"
+block = "BEGIN :1 := ROUND(2.5); :2 := ROUND(-2.5); :3 := ROUND(1234.5678, 2); :4 := ROUND(1234.5678, -2); :5 := ROUND(2.567, 1.9); :6 := ROUND(-0.4); :7 := ROUND(1.5, NULL); :8 := TRUNC(2.7); :9 := TRUNC(-2.7); :10 := TRUNC(1234.5678, 2); :11 := TRUNC(1234.5678, -2); :12 := TRUNC(15.79, -1); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "3" }, { value = "-3" }, { value = "1234.57" }, { value = "1200" }, { value = "2.57" }, { value = "0" }, {}, { value = "2" }, { value = "-2" }, { value = "1234.56" }, { value = "1200" }, { value = "10" }]
+
+[[case]]
+name = "POWER"
+manual = "SQL Language Reference 23, ch. 7, POWER"
+block = "BEGIN :1 := POWER(2, 10); :2 := POWER(2, -1); :3 := POWER(-2, 3); :4 := POWER(0, 0); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1024" }, { value = "0.5" }, { value = "-8" }, { value = "1" }]
+
+[[case]]
+name = "POWER of 0 to a negative exponent"
+manual = "SQL Language Reference 23, ch. 7, POWER (if n2 is negative, n1 cannot be 0); measured"
+block = "BEGIN :1 := POWER(0, -1); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a wrong number of arguments"
+manual = "LR 23, PLS-00306; measured"
+block = "BEGIN :1 := UPPER('a', 'b'); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'UPPER'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "COALESCE with one argument"
+manual = "SQL Language Reference 23, ch. 7, COALESCE (at least two expressions); measured"
+block = "BEGIN :1 := COALESCE(1); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'COALESCE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a BOOLEAN argument"
+manual = "LR 23, PLS-00306; measured"
+block = "BEGIN :1 := SUBSTR('a', TRUE); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'SUBSTR'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a variable named as a function hides it"
+manual = "LR 23, ch. 2, Scope and Visibility of Identifiers; measured"
+block = "DECLARE length NUMBER := 5; BEGIN :1 := length; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "5" }]
+
+[[case]]
+name = "a call of a variable named as a function"
+manual = "LR 23, ch. 2, Scope and Visibility of Identifiers; PLS-00222; measured"
+block = "DECLARE length NUMBER := 5; BEGIN :1 := length('abc'); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 41:", "PLS-00222: no function with name 'LENGTH' exists in this scope", "ORA-06550: line 1, column 35:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]

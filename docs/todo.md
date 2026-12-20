@@ -189,30 +189,33 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-20): units 1 and 2 are done, unit 3 is begun; 91 of the 105 shared tests run in Java,
+    Where it stands (2026-12-20): units 1 and 2 are done, unit 3 is begun; 96 of the 106 shared tests run in Java,
     the descriptors of ANSI dynamic SQL among them (a host variable kept in a descriptor is read through the places
-    of the statement which set it).
-    - The other 14 are in `NOT_YET`, by what they need:
+    of the statement which set it), and the statements of LOBs with the BFILEs of `bfiles`.
+    - The other 10 are in `NOT_YET`, by what they need:
       - characters other than ASCII, and national items (6);
       - host tables set by a block of PL/SQL, #37 unit 10 (1);
-      - the statements of LOBs (4);
       - `[database]` through JDBC, unit 4 (1);
       - bytes of a parameter which the description does not have, through a MOVE (1);
       - the blocks of the interpreter of PL/SQL, #40 (1).
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
-    item 37). Units 1 to 7 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
+    item 37). Units 1 to 8 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
     (labels, declarations, assignments, NULL), Oracle NUMBER (read/write, 40 base-100 digits), implicit
     conversions and TO_CHAR/TO_NUMBER/TO_DATE/TO_TIMESTAMP with their format models, the control
-    statements (IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE, GOTO),
+    statements (IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE, GOTO), exceptions (handlers, RAISE,
+    RAISE_APPLICATION_ERROR, EXCEPTION_INIT, SQLCODE, SQLERRM, the error stack; the texts of 26 for 23 too),
     compile-time checks and run-time of these with Oracle 26ai messages (Help line), the shared cases
     in crates/cobaltite-plsql/tests/cases/*.toml checked against Oracle Free 23.26, `[database] plsql =
     "interpreter"`, blocks without an answer by the interpreter without a database (Pro*COBOL 23 and 26
-    only), the cross-check in tests/plsql.rs. Left (units 8 to 21): the iteration controls of 21c in FOR (BY, WHEN, WHILE,
+    only), the cross-check in tests/plsql.rs. Left (units 9 to 21; 7a takes SQL functions, DBMS_OUTPUT and the
+    packages, d4 records, collections and local subprograms): the iteration controls of 21c in FOR (BY, WHEN, WHILE,
     REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), which unit 7
-    refuses still, exceptions with SQLCODE/SQLERRM and the message texts by release, static SQL in
+    refuses still; in unit 9, cases of text binds of 8191 characters in the SQL of a block (SELECT ...
+    INTO :1 of a column and of ROWID, WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free
+    23.26.4 took on 2026-12-20), static SQL in
     blocks, cursors, cursor variables, records, collections, local subprograms, stored subprograms and
-    packages, dynamic SQL, BULK COLLECT and FORALL, SQL functions in expressions, DBMS_OUTPUT and the
+    packages, dynamic SQL, BULK COLLECT and FORALL, the SQL functions in expressions other than the character, numeric and NULL-related ones (done: src/functions.rs, tests/cases/functions.toml), DBMS_OUTPUT and the
     common packages, docs en/zh/ja (input.md "Cases of PL/SQL", compatibility.md, note ¹⁷) and the
     Java side (#39). Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
     BOOLEAN, PLS_INTEGER) with their conversions and NULL; control statements; exceptions with `SQLCODE` and
@@ -611,11 +614,6 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
-`CONVSPACE`, the default of Micro Focus, is taken but not done (HRCDRHCDIR26; cyadir of Server Express 2.0):
-
-- With `NODBSPACE` it should turn double-byte spaces in the source into single-byte spaces. They stay as they are.
-- `NOCONVSPACE`, which keeps them, is what is done now.
-
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
 numbers which do not fit (HRLHLHPDF40Q of Visual COBOL 5.0 to 11.0, the only page on it; TRUNC, HRCDRHCDIR73, cuts only
@@ -689,14 +687,23 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: compatibility-notes.md#micro-focus-diagrams).
   - Enterprise Developer 2.1 to 2.3 are partial versions of the book (compatibility-notes.md#micro-focus-2x):
-    317 of 658 families in 2.1 to 2.2 Update 1, 327 in 2.2 Update 2, 328 in 2.3. To make them full, in
-    batches:
-    - read the rest of their images (the redrawn GIFs, as `lrclan03.gif`) and give each family its 2.x
-      versions or an `@<versions>` spec;
+    430 of 677 families in 2.1 to 2.2 Update 1, 440 in 2.2 Update 2, 441 in 2.3 (2026-12-20). To make them
+    full, in batches:
+    - specs `@2.1-2.3` (with marks of the grammar for 16 to 18) for the pictures read which draw other
+      syntax than 3.0: `lrclan20`, `lrclan26`, `atdebu04` (qualification by a communication description),
+      `lrclan24` (subscripts), `lrooxt01` (`CLASS-ID`), `lrpdf605` (relation condition), `lrpdf307`
+      (the data description entry in one picture), `lrpdf309` (`WHEN SET TO FALSE` without `IS`), `lrpdf310`
+      (level 78), `lrpdf323` (no `UNBOUNDED`), `lrpdf603` (no `OPTIONAL`), `lrpdfc0h` (`TRY`), `lhpdfx11`
+      (`OPERATOR-ID`), `lhpdfx10`, `lhpdfx13`, `lhpdfx15` (2.1 to 2.2 Update 1), `hrlhlhpdfc49img-low` (2.1;
+      2.2 to 2.2 Update 2); `lrpdf607` and `lrfrnt01` still to read; `before: accepted` for
+      `HRLHLHGLOS01IMG`, whose picture 2.x lacks;
+    - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
+      versions, an `@<versions>` spec or `before:`;
     - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at
       2.1; then rewrite the `before:` lines written for 3.0 whose syntax came at 16 to 18 (as `SUPPRESS` of
       XML GENERATE, level 18; section parameters, 22), as they would apply to 16 and 17;
-    - empty `PARTIAL_OPEN` (19 families) with marks of the grammar for 16 to 18;
+    - empty `PARTIAL_OPEN` (21 families, with `INVOKE` and format 3 of `PERFORM` since 2026-12-20) with
+      marks of the grammar for 16 to 18;
     - the JVM COBOL reference of 2.x is not here (81 families with `flag: none`): fetch it or leave those out
       with the reason.
   - Next after them: Server Express 4.0 SP1 (English, the whole Language Reference with its images), then the

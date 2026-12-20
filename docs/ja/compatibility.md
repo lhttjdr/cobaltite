@@ -2261,7 +2261,13 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - 受け付けるが効果なし（求める動作がここでの動作と同じため）：
   - `NOCANCELLBR`（1Q）：`COPYLBR` のときだけ効きますが、ここでは `.lbr` ライブラリを読みません。
   - `NODETECT-LOCK`（2N）：ここでは他のプログラムのレコードロックは見えません。
-  - `NOCONVSPACE`（26）：ソースの 2 バイト空白はそのままです。デフォルトの `CONVSPACE` は `NODBSPACE` のとき 1 バイト空白に変えるはずですが、まだ実装していません（todo.md）。
+- ソースを読むときにページどおり行うもの：
+  - デフォルトの `CONVSPACE`（26）は `NODBSPACE` のとき：ソースの 2 バイト空白をそれぞれ 1 バイト空白 2 つにします。リテラルの中でもほかの場所でも同じです。
+    - 2 つにするのは、`NODBSPACE` では 2 バイト空白が「two ASCII space characters (x"2020")」だったからです（2J）。これで行のバイト数と桁は変わりません。
+    - `DBSPACE`（`MF"7"` より上の既定）では、ページのとおり何もしません（「only has an effect when the DBSPACE Compiler directive is off」）。
+    - `$SET DBSPACE` と `NODBSPACE` はその行から効きます。`DBCS"2"`、`SAA`、`VSC2"2"` と `"3"`、`COBOL370`、7 より上の `MF` は `DBSPACE` を設定します（2I、2J）。
+    - ページはどのバージョンも同じです：Visual COBOL 8.0 と 11.0 の HRCDRHCDIR26、Object COBOL 4.1、Server Express 2.0、4.0 SP2 の cyadir（テスト `double_byte_spaces_of_the_source`）。
+  - `NOCONVSPACE`（26）：2 バイト空白はそのままです。
 - 拒否（ページにある理由付き）：
   - `NOCANCEL`（CF）：Micro Focus 用に予約されています。
   - `NOCSI`、`NOFASTSORT`、`NOFCD3`（2A、32、8P）：COBOL システム用に予約されています。
@@ -3148,7 +3154,7 @@ Micro Focus では次のものも含みます：
 | その他の組込み関数 | ✘ |
 | 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 項目が符号を持たない場合のみ |
 | `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ |
-| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。未対応：JDBC による `[database]`、LOB、NLS と national 項目、および `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げる残り。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
+| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、LOB と BFILE の文、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。未対応：JDBC による `[database]`、NLS と national 項目、および `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げる残り。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
 
 ²⁸ Java でのポインタ：
 

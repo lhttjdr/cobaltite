@@ -295,7 +295,7 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
 - エラーメッセージの末尾には必ず `Help: https://docs.oracle.com/error-help/db/ora-NNNNN/` の行があり、NNNNN はメッセージの最初の ORA 番号です。ODPI-C が返すメッセージに含まれ、先頭 70 バイトが届くなら SQLERRMC にも入ります（apps/cobaltite-cli/tests/oracle/plsql.cbl）。
 - 確認したもの：PL/SQL Language Reference 23 第 3 章と第 12 章、Pro*COBOL Programmer's Guide 26（docs.oracle.com/en/error-help/db/ へのリンクだけ）、Database Reference 26 の `ERROR_MESSAGE_DETAILS`（付け加えるのは値の詳細で、ORA-01722 に対する ORA-03302 のようなもので、この行ではありません）。この行を説明するマニュアルはありません。
 - Free 23.26.4 で `ALTER SESSION SET ERROR_MESSAGE_DETAILS = OFF` を試しましたが、この行は消えませんでした（2026-12-19）。
-- インタープリターはリリース 26 でこの行を書きます。メッセージの文面はすべて 26 のものです。
+- インタープリターはリリース 23 と 26 でこの行を書きます。メッセージの文面はすべて 26 のものです。RAISE_APPLICATION_ERROR のエラー -20000 から -20999 にはこの行がありません（実測）。
 
 ### 絶対値 1.0 × 10^126 以上の結果
 
@@ -415,3 +415,52 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
   - ループやブロックの中のラベルは外から見えません：PLS-00201。
   - 二つの文が持つラベルは PLS-00371 です。
 - **未実装で拒否するもの：** 21c が FOR に加えた反復制御（BY、WHEN、WHILE、REPEAT、複数の制御、VALUES OF、INDICES OF、PAIRS OF、反復変数の型）と、第 10 単元のカーソル FOR ループ。
+
+## PL/SQL：Oracle Database Free 23.26 での式の中の SQL 関数
+
+PL/SQL の式で使える文字関数、数値関数、NULL に関する関数について、インタープリターは SQL Language Reference 23 の第 7 章に従います。ページが述べていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/functions.toml にあります。
+
+- **結果の型。** CHAR の引数は、STANDARD パッケージの宣言どおり VARCHAR2 になります。ただし COALESCE と NULLIF は引数をそのまま返します：`C CHAR(5) := 'ab'` に対して `UPPER(C) = 'AB'` と `NVL(C, 'x') = 'ab'` は FALSE、`COALESCE(C, 'x') = 'ab'` は TRUE です。
+- **位置と長さは四捨五入されます：** `SUBSTR('hello', 1.7, 2.9)` は `ell`、`LPAD('ab', 2.9)` は ` ab`、`ROUND(2.567, 1.9)` は 2.57 です。
+- **使わない引数は変換しません：** `NVL(1, 'x')` と `COALESCE(1, 'a')` は 1 です。
+- **エラー。**
+  - 詳細のない ORA-06502：出現回数 0 の `INSTR`、`CHR(-1)`、`POWER(0, -1)`。
+  - 数値が必要な所の数字でないテキスト：ORA-06502 "character to number conversion error"。
+  - 32767 バイトを超える結果：ORA-06502 "character string buffer too small"。
+  - 引数の数の誤りや BOOLEAN の引数（引数一つの `COALESCE` を含む）：関数名の位置で PLS-00306 と "Statement ignored"。
+- **まだ行わず、拒否するもの：** 日付の ROUND と TRUNC、127 を超える `CHR`、整数でない指数の `POWER`、ASCII 以外の文字、その他の関数。
+
+## PL/SQL：Oracle Database Free 23.26 での例外
+
+インタープリターは PL/SQL Language Reference 23 の第 12 章と、第 14 章の Exception Declaration、Exception Handler、EXCEPTION_INIT Pragma、RAISE Statement、SQLCODE Function、SQLERRM Function の各ページに従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/exceptions.toml にあります。
+
+- **Oracle がマニュアルと違うところ。** インタープリターはマニュアルに従い、各ケースは `oracle = false` です。
+  - 最も外側のブロックの宣言で起きた例外：Example 12-16 は処理されないこと（"ORA-06512: at line 2"）を示しますが、Oracle は同じブロックのハンドラーを実行しました（この例そのもので実測）。入れ子のブロックでは、マニュアルのとおり外側のブロックに渡ります。
+  - RAISE_APPLICATION_ERROR の第 3 引数が NULL：マニュアルでは TRUE 以外はエラースタックを置き換えますが、Oracle は TRUE と同じくスタックを残しました。
+  - EXCEPTION_INIT の -1000000：マニュアルは -1000000 より大きいコードだけを認めますが、Oracle は受け付けました。どうなるかを書いたページがないので、インタープリターは拒否します。
+- **エラースタック。**
+  - ORA-06512 の行は、例外を起こした文の始まる行です。代入の 2 行目のエラーは代入の行で報告されます。
+  - 処理しないブロックを通る例外は、その 1 行だけを持ちます。
+  - `RAISE;` は自分の行を前に加えます：`ORA-06512: at line 8`、次に `at line 5`。
+  - ハンドラーの中で起きた例外が先に来て、処理中の例外がその行とともに後に続きます。ハンドラー内のブロックの例外や、処理中の ZERO_DIVIDE に対する `RAISE ZERO_DIVIDE` も同じです。
+  - RAISE_APPLICATION_ERROR は TRUE なら下のスタックを残し、なし（または FALSE）なら置き換えます。
+  - エラー -20000 から -20999 には `Help:` 行がありません。
+- **SQLCODE と SQLERRM。**
+  - ハンドラーの外では 0 と `ORA-0000: normal, successful completion` です。ハンドラーが終わった後も同じです。
+  - 実行中の最も内側のハンドラーの例外のものです。内側のブロックのハンドラーが終わると外側のものに戻ります。
+  - EXCEPTION_INIT のないユーザー定義例外は 1 と `User-Defined Exception` で、処理されなければ ORA-06510 です。
+  - SQLERRM は最大 512 バイトで、エラーの詳細（`... value or conversion error: number precision too large`）を含みます。
+  - SQLERRM(n) は数値か文字列を受け取り、四捨五入します（-1475.7 は ORA-01476）。SQLERRM(NULL) は NULL、-20000 から -20999 は `ORA-n: ` です。
+  - 定義済み例外の SQLERRM(-code) の文面は Table 12-3 の各コードについて実測したものです。DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS の挿入値は空です。
+- **コンパイルエラーと報告される位置。**
+  - ハンドラーの外の `RAISE;` は PLS-00367 です。変数の RAISE は PLS-00485、宣言されていない名前の RAISE は PLS-00201 で、どちらも名前の位置です。
+  - ハンドラーでは、OTHERS と他の例外を並べると PLS-00369、OTHERS が最後でないと PLS-00370、一つの例外が二つのハンドラーにあると PLS-00483 で、いずれも WHEN の位置です。宣言されていない名前は名前の位置で PLS-00201、変数は変数の宣言の位置で PLS-00485 です。一つのハンドラーに同じ例外が二度あってもエラーではありません。
+  - これらのハンドラーのエラーの最初のものは、最も外側のブロックではコンパイルを終わらせます。文であるブロックでは、ブロックの位置の "Statement ignored" となり、コンパイルは続きます。
+  - EXCEPTION_INIT：後で宣言される例外には名前の位置で PLS-00109、変数には変数の宣言の位置で PLS-00704（コンパイルが終わる）、-1403、0、100 以外の正の数には例外の宣言の位置で PLS-00701 です。
+  - 引数付きの SQLCODE と、引数が二つか BOOLEAN の SQLERRM は名前の位置で PLS-00306 です。`SQLCODE := 1` は PLS-00321、代入の値としての例外は PLS-00382 です。
+  - ハンドラーから自分のブロックの本体への GOTO、本体からハンドラーへの GOTO は PLS-00375 です。ハンドラーから外側のブロックのラベルへの GOTO は許されます（マニュアルのとおり）。
+- **Oracle の動きを説明するページがないため拒否するもの：**
+  - ハンドラーの中のハンドラーで起きた例外：Oracle は ORA-01422 だけを、別の挿入値で行番号なしに返しました。
+  - RAISE で起こし処理されなかった DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle は `... number of rows (1)` を行番号なしに返しました。
+  - Oracle のエラーでないコードの SQLERRM（` 99999: non-ORACLE exception `）、2048 バイトを超える RAISE_APPLICATION_ERROR のメッセージ、代入の値以外の式の中の例外。
+- **リリース 23 の文面** は 26 と同じです。26ai の Error Help のページ（reference/oracle/database-error-help）には 26ai、21c、19c があり、23ai のものはありません。

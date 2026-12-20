@@ -1,6 +1,7 @@
 id: HRLHLHOOXT09IMG
 page: HRLHLHOOXT08 メソッド インターフェイス定義 (オブジェクト指向ネイティブ COBOL), verb-signature
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrooxt09.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: source
 template: CLASS-ID. C1 IS EXTERNAL.
 template: OBJECT.

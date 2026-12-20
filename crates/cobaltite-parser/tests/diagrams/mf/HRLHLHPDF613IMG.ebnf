@@ -1,6 +1,7 @@
 id: HRLHLHPDF613IMG
 page: HRLHLHPDF60Q 略記組み合わせ比較条件
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrpdf613.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 place: procedure
 template: IF {} DISPLAY "A".
 note: relation-condition, relational-operator and object are names that name_for does not have yet; as in the examples of HRLHLHPDF60Q (a > b AND NOT < c OR d), they stand for a relation condition, an operator and the operand that follows it.

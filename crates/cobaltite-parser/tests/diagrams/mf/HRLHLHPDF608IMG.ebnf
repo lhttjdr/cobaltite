@@ -1,6 +1,7 @@
 id: HRLHLHPDF608IMG
 page: HRLHLHPDF60H 字類条件
-versions: 3.0-12.0
+versions: 2.1-12.0
+# 2.1 to 2.3: lrpdf608.gif, drawn again in Japanese with the same syntax (the same bytes in all five)
 note: 3.0 and 4.0 draw the same, in a GIF of the same name (HRLHLHPDF60H)
 place: procedure
 template: IF {} DISPLAY "A".
