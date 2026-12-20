@@ -2,7 +2,7 @@
 
 `cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、安定したルール ID 付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
 
-状態：[手順](#手順)の 1 と 2 は完了。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+状態：[手順](#手順)の 1 から 3 は完了。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
 
 ## エラーとリント
 
@@ -97,17 +97,19 @@
 # ルールごとの重大度："error"、"warning"、"info" または "off"。書かないルールは既定のまま。
 rules = { "lint.flow.go-to" = "warning", "lint.sql.select-star" = "off" }
 
-# オプションを持つルールのオプション。
-[lint.options."lint.size.paragraph"]
-max-lines = 60
+# 一部のファイルだけ：[lint] の後なので、そのファイルではこちらが勝つ。
+[[override]]
+files = "old/**"
+lint = { rules = { "lint.flow.go-to" = "off" } }
 ```
 
-- ルールでない ID は、今のほかの未知のキーと同じくファイルのエラーです。
-- `check` のエラーや uncertain の設定はエラーです。ここに ID はありません。
-- `[[override]]` も `lint` を取り、一部のファイルだけに効きます。
-- コマンド行の `--rule ID=severity`（何度でも指定できる）は、ほかのオプションと同じくプロジェクト・ファイルの後に効きます。
-
-`check` も `--project` を取り、remark が同じ設定に従います。
+- ファイルごとの順序：既定値、`[lint]`、`files` がそのファイルに合う各 `[[override]]` の `lint`、最後にコマンド行の `--rule ID=severity`（何度でも指定できる）。
+- ルールでない ID や、4 つのどれでもない重大度は `cobaltite.toml` の誤りです。どのファイルを読む場合でも、`check` と `lint` は終了コード 2 で止まります。
+- `check` のエラーや uncertain の設定も同じ誤りです。ここに ID はありません。
+- `--project` があると、`check` と `lint` は各ファイルをプロジェクトのそのファイル用の設定（形式、方言、コピーブック、SQL など）で読みます。`run` と同じです。同じことを言うコマンド行のオプションは、ほかのコマンドと同じく拒否します。
+- `[lint]` は `check` の出力を変えません。
+- ルールのオプション `[lint.options."ID"]` は、オプションを持つ最初のルールと一緒に加えます。それまではこのキーは未知で、拒否します。
+- 未対応：通常以外の改行（`[parser]` の `line-endings`、`sticky-line-endings`）。`--project` のとき `check` と `lint` はこれを拒否します。その構文解析器は 1 ファイルごとにこの設定を取れないからです。
 
 ## ソース内の抑止
 
@@ -157,7 +159,7 @@ max-lines = 60
 
 1. この設計（en/zh/ja）。
 2. 完了：crate、テキスト出力の `cobaltite lint`、`--rule` と `--list-rules`、抑止コメント、`check` の remark の ID。
-3. `cobaltite.toml` の `[lint]` と、`check` と `lint` の `--project`（プロジェクトの設定で構文解析）。
+3. 完了：`cobaltite.toml` の `[lint]`（`[[override]]` でも）と、`check` と `lint` の `--project`。各ファイルをプロジェクトのそのファイル用の設定で読む。
 4. 最初のルールを数個ずつ、それぞれテスト付きで。
-5. `check --json` が main に入った後の JSON 出力。
+5. `lint` の JSON 出力。`check --json` は main にあり、remark の `id` はそのルールの ID。
 6. 後のルール。

@@ -196,7 +196,7 @@ fn settings_of_the_project() {
     let text = |o: Output| String::from_utf8(o.stderr).unwrap();
     let both = text(f.run(&["run", "--project", ".", "--dialect", "IBM", "MAIN.cbl"]));
     assert!(both.starts_with("--dialect cannot be used together with --project"), "{both}");
-    assert!(text(f.run(&["check", "--project", ".", "MAIN.cbl"])).starts_with("--project is only for"));
+    assert!(text(f.run(&["parse", "--project", ".", "MAIN.cbl"])).starts_with("--project is only for"));
     // Java is made by the same settings, so these have to be the same for all files.
     std::fs::write(f.0.join("copy/TEXTS.inc"), "01 T PIC X(4) VALUE \"COPY\".\n").unwrap();
     let out = f.run(&["java", "--project", ".", "MAIN.cbl", "sub/SUB.cbl"]);

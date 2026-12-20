@@ -11,6 +11,7 @@ mod lint;
 mod mcs;
 mod probe;
 mod project;
+mod reading;
 mod run;
 mod sql;
 mod terminal;
@@ -166,7 +167,7 @@ Commands:
                                    it is from.
   help                             Show this text.
 
-Options for run, ir, sql, java, compile, export, find and analyze:
+Options for check, lint, run, ir, sql, java, compile, export, find and analyze:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
@@ -755,8 +756,8 @@ fn start() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
-        eprintln!("--project is only for run, ir, sql, java, compile, export, find and analyze.");
+    if o.project.is_some() && !matches!(command.as_str(), "check" | "lint" | "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
+        eprintln!("--project is only for check, lint, run, ir, sql, java, compile, export, find and analyze.");
         return ExitCode::from(2);
     }
     if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {
@@ -980,7 +981,7 @@ enum Show {
 }
 
 fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
-    if show == Show::Layout && !o.storage_known {
+    if show == Show::Layout && o.project.is_none() && !o.storage_known {
         eprintln!("The storage rules of {} are not known.", o.syntax.title);
         return ExitCode::from(2);
     }
@@ -988,45 +989,43 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         Ok(f) => f,
         Err(code) => return code,
     };
-    let parser = match make_parser(o, false) {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("{}", e);
-            return ExitCode::from(2);
-        }
-    };
-    let settings = match lint::settings(&o.lint_rules) {
-        Ok(s) => s,
-        Err(e) => {
+    let mut reading = match reading::Reading::new(o) {
+        Ok(r) => r,
+        Err(reading::Failed(e, code)) => {
             eprintln!("{e}");
-            return ExitCode::from(2);
+            return ExitCode::from(code);
         }
     };
+    // Told once, not for each file.
+    if let Err(e) = lint::settings(&[], &o.lint_rules) {
+        eprintln!("{e}");
+        return ExitCode::from(2);
+    }
     let mut failed = 0;
     let mut units = Vec::new();
     // For lint: what is found in each file, and the file.
     let mut linted: Vec<(&Path, lint::File)> = Vec::new();
     // For --json.
     let (paths, mut diagnostics, mut placed_units) = (json::Paths::new(o.project.as_deref()), Vec::new(), Vec::new());
-    let transactions = Arc::new(o.transactions.clone());
     let mut out = std::io::stdout().lock();
     for file in &files {
-        let results = match parser.parse_file(file) {
+        let read = match reading.read(o, file) {
             Ok(r) => r,
-            Err(e) => {
-                eprintln!("{}: {}", file.display(), e);
-                return ExitCode::from(3);
+            Err(reading::Failed(e, code)) => {
+                eprintln!("{e}");
+                return ExitCode::from(code);
             }
         };
+        let results = &read.results;
         // What --strict finds, which check counts as problems.
         let strict = match &results.tree {
-            Some(t) if o.strict && results.valid && show == Show::Problems => o.syntax.check(&results.dialect_uses, Some(t), &[]),
+            Some(t) if read.strict && results.valid && show == Show::Problems => read.syntax.check(&results.dialect_uses, Some(t), &[]),
             _ => Vec::new(),
         };
         if o.json {
-            diagnostics.extend(json_messages(&paths, file, &results, &strict));
+            diagnostics.extend(json_messages(&paths, file, results, &strict));
         } else {
-            report_messages(file, &results);
+            report_messages(file, results);
         }
         let tree = match &results.tree {
             Some(t) if results.valid => t,
@@ -1040,7 +1039,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) });
+        let model = cobaltite_semantics::analyze(tree, read.semantics);
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),
@@ -1061,9 +1060,9 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 }
             }
             Show::Lint => {
-                let mut found = lint::file(file, tree, &model, &settings);
+                let mut found = lint::file(file, tree, &model, read.lint);
                 failed += std::mem::take(&mut found.failing);
-                failed += if o.strict { o.syntax.check(&results.dialect_uses, Some(tree), &[]).len() } else { 0 };
+                failed += if read.strict { read.syntax.check(&results.dialect_uses, Some(tree), &[]).len() } else { 0 };
                 let text = found.lines.iter().map(|l| format!("{l}\n")).collect();
                 linted.push((file, found));
                 text
@@ -1096,7 +1095,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         Show::Lint => {
             let sources: Vec<&Path> = linted.iter().map(|(f, _)| *f).collect();
             let mut found: Vec<lint::File> = linted.into_iter().map(|(_, f)| f).collect();
-            lint::between(&sources, &mut found, &settings)
+            lint::between(&sources, &mut found)
         }
         _ => semantic::call_problems(&units),
     };

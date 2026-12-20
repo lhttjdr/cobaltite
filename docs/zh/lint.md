@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则 ID。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1、2 步已完成。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 3 步已完成。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -97,17 +97,19 @@
 # 每条规则的严重度："error"、"warning"、"info" 或 "off"。未写的规则用默认值。
 rules = { "lint.flow.go-to" = "warning", "lint.sql.select-star" = "off" }
 
-# 有选项的规则的选项。
-[lint.options."lint.size.paragraph"]
-max-lines = 60
+# 只对部分文件：在 [lint] 之后，所以对这些文件优先。
+[[override]]
+files = "old/**"
+lint = { rules = { "lint.flow.go-to" = "off" } }
 ```
 
-- 不是规则的 ID 是文件错误，和现在其他未知键一样。
-- 对 `check` 的错误或 uncertain 的设置是错误：它们在这里没有 ID。
-- `[[override]]` 也接受 `lint`，只对部分文件生效。
-- 命令行的 `--rule ID=severity`（可以给多次）在项目文件之后生效，与其他选项相同。
-
-`check` 也接受 `--project`，使 remark 遵循同样的设置。
+- 每个文件的顺序：默认值，然后 `[lint]`，然后 `files` 匹配它的每个 `[[override]]` 的 `lint`，最后是命令行的 `--rule ID=severity`（可以给多次）。
+- 不是规则的 ID，或不是这四种之一的严重度，是 `cobaltite.toml` 的错误。不论读哪些文件，`check` 和 `lint` 都以退出码 2 停止。
+- 对 `check` 的错误或 uncertain 的设置也是这种错误：它们在这里没有 ID。
+- 有 `--project` 时，`check` 和 `lint` 按项目对每个文件的设置（格式、方言、copybook、SQL 等）读取，和 `run` 一样。命令行上表示同样内容的选项会被拒绝，和其他命令一样。
+- `[lint]` 不改变 `check` 的输出。
+- 规则的选项 `[lint.options."ID"]` 随第一条有选项的规则加入。在那之前这个键是未知的，会被拒绝。
+- 尚未支持：非通常的换行符（`[parser]` 的 `line-endings`、`sticky-line-endings`）。有 `--project` 时 `check` 和 `lint` 拒绝它们，因为它们的解析器不能对单个文件采用这些设置。
 
 ## 源码中的抑制
 
@@ -157,7 +159,7 @@ max-lines = 60
 
 1. 本设计（en/zh/ja）。
 2. 已完成：crate、文本输出的 `cobaltite lint`、`--rule` 和 `--list-rules`、抑制注释，以及 `check` 的 remark 的 ID。
-3. `cobaltite.toml` 的 `[lint]`，以及 `check` 和 `lint` 的 `--project`（按项目设置解析）。
+3. 已完成：`cobaltite.toml` 的 `[lint]`（`[[override]]` 中也可以），以及 `check` 和 `lint` 的 `--project`，按项目对每个文件的设置读取。
 4. 第一批规则，每次提交几条，各带测试。
-5. `check --json` 进入 main 后的 JSON 输出。
+5. `lint` 的 JSON 输出。`check --json` 已在 main 中，remark 的 `id` 是它的规则 ID。
 6. 以后的规则。

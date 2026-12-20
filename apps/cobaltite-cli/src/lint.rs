@@ -17,9 +17,12 @@ pub fn rules() -> String {
     RULES.iter().map(|r| format!("{}\t{}\t{}\t{}\n", r.id, r.default, r.what, r.basis)).collect()
 }
 
-/// The settings of `--rule ID=severity`.
-pub fn settings(given: &[String]) -> Result<Settings, String> {
+/// The settings: those of the project for the file, then those of `--rule ID=severity`.
+pub fn settings(project: &[(&str, &str)], given: &[String]) -> Result<Settings, String> {
     let mut settings = Settings::default();
+    for (id, severity) in project {
+        settings.set(id, severity)?;
+    }
     for g in given {
         let (id, severity) = g.split_once('=').ok_or_else(|| format!("Expected <rule>=<severity> instead of {g}."))?;
         settings.set(id.trim(), severity.trim())?;
@@ -34,25 +37,28 @@ pub struct File {
     pub failing: usize,
     pub suppressions: Suppressions,
     pub units: Vec<Unit<At>>,
+    /// Those for the file.
+    pub settings: Settings,
 }
 
 /// The errors and uncertain findings of `check` as it prints them, and the remarks as findings.
-pub fn file(source: &Path, tree: &Rc<Tree>, model: &Model, settings: &Settings) -> File {
+pub fn file(source: &Path, tree: &Rc<Tree>, model: &Model, settings: Settings) -> File {
     let mut suppressions = Suppressions::of(tree, model);
     let issues = || model.programs.iter().flat_map(|p| &p.issues).filter(|i| !i.certainty.is_remark());
     let mut lines: Vec<String> = issues().map(|i| crate::semantic::issue_line(&crate::semantic::place(source, &i.node), i.certainty, &i.text)).collect();
     let mut failing = issues().filter(|i| i.certainty == Certainty::Sure).count();
-    for f in cobaltite_lint::remarks(model, settings, &mut suppressions) {
+    for f in cobaltite_lint::remarks(model, &settings, &mut suppressions) {
         failing += usize::from(f.severity.fails());
         lines.push(line(source, &f));
     }
     let at = |n: &Rc<Tree>| (crate::semantic::place(source, n), Place::of_node(n));
     let units = summarize(model).iter().map(|u| u.at(&at)).collect();
-    File { lines, failing, suppressions, units }
+    File { lines, failing, suppressions, units, settings }
 }
 
-/// The findings of the calls between the files, and then the suppressions which turned off nothing.
-pub fn between(sources: &[&Path], files: &mut [File], settings: &Settings) -> (Vec<String>, usize) {
+/// The findings of the calls between the files, and then the suppressions which turned off nothing:
+/// each by the settings of the file it is in.
+pub fn between(sources: &[&Path], files: &mut [File]) -> (Vec<String>, usize) {
     let units: Vec<Vec<Unit<At>>> = files.iter_mut().map(|f| std::mem::take(&mut f.units)).collect();
     let (mut lines, mut failing) = (Vec::new(), 0);
     for (index, found) in link(&units).into_iter().enumerate() {
@@ -64,7 +70,8 @@ pub fn between(sources: &[&Path], files: &mut [File], settings: &Settings) -> (V
                     lines.push(crate::semantic::issue_line(&printed, f.certainty, &text));
                 }
                 Some(rule) => {
-                    if let Some(f) = cobaltite_lint::finding(rule, text, place, settings, &mut files[index].suppressions) {
+                    let File { settings, suppressions, .. } = &mut files[index];
+                    if let Some(f) = cobaltite_lint::finding(rule, text, place, settings, suppressions) {
                         failing += usize::from(f.severity.fails());
                         lines.push(line(sources[index], &f));
                     }
@@ -73,7 +80,7 @@ pub fn between(sources: &[&Path], files: &mut [File], settings: &Settings) -> (V
         }
     }
     for (source, file) in sources.iter().zip(files.iter()) {
-        for f in file.suppressions.findings(settings) {
+        for f in file.suppressions.findings(&file.settings) {
             failing += usize::from(f.severity.fails());
             lines.push(line(source, &f));
         }

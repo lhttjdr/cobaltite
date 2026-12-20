@@ -130,4 +130,9 @@ fn a_remark_has_its_rule() {
     assert_eq!((&d["severity"], &d["kind"], &d["id"]), (&json!("info"), &json!("remark"), &json!("lint.flow.never-executed")), "{document}");
     assert_eq!((&d["position"]["line"], &d["position"]["column"]), (&json!(5), &json!(8)), "{d}");
     assert_eq!(document["summary"], json!({ "errors": 0, "warnings": 0, "infos": 1 }));
+    // The same with --project, the file relative to the project.
+    std::fs::write(f.0.join("cobaltite.toml"), "[source]\nformat = \"fixed\"\n").unwrap();
+    let (same, errors, code) = run(&f.0, &["check", "--json", "--project", ".", "T.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(0)), "{same}");
+    assert_eq!((&same["files"], &same["diagnostics"]), (&json!(["T.cbl"]), &document["diagnostics"]), "{same}");
 }

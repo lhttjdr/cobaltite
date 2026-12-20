@@ -5,7 +5,7 @@ stable rule ID. It runs the analysis of `cobaltite check` first, so the errors o
 `check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
 settings, suppression in the source, and the output.
 
-Status: steps 1 and 2 of [Steps](#steps) are done. The rules are added a few at a time, each fixed by its own tests; the table in
+Status: steps 1 to 3 of [Steps](#steps) are done. The rules are added a few at a time, each fixed by its own tests; the table in
 [Rules](#rules) says which are there.
 
 ## Errors and lints
@@ -102,7 +102,7 @@ Candidates, to be designed when the first group is done:
 
 ## Settings
 
-The settings are in `cobaltite.toml`, read as for the other commands with `--project`, in a `[lint]`
+The settings are in `cobaltite.toml`, read with `--project` as for the other commands, in a `[lint]`
 section:
 
 ```toml
@@ -110,18 +110,25 @@ section:
 # The severity of each rule: "error", "warning", "info" or "off". Rules not named keep their default.
 rules = { "lint.flow.go-to" = "warning", "lint.sql.select-star" = "off" }
 
-# The options of a rule which has any.
-[lint.options."lint.size.paragraph"]
-max-lines = 60
+# For some files only: after [lint], so that it wins for them.
+[[override]]
+files = "old/**"
+lint = { rules = { "lint.flow.go-to" = "off" } }
 ```
 
-- An ID which is not a rule is an error of the file, as other unknown keys are now.
-- A setting of an error or an uncertain finding of `check` is an error: they have no ID here.
-- `[[override]]` takes `lint` too, for some files only.
-- On the command line, `--rule ID=severity`, which can be given more than once, comes after the project
-  file, as other options do.
-
-`check` takes `--project` as well, so that the remarks follow the same settings.
+- The order for each file: the defaults, then `[lint]`, then the `lint` of each `[[override]]` whose
+  `files` match it, then `--rule ID=severity` of the command line, which can be given more than once.
+- An ID which is not a rule, or a severity which is not one of the four, is a mistake of
+  `cobaltite.toml`. `check` and `lint` stop with exit code 2, whichever files they read.
+- A setting for an error or an uncertain finding of `check` is such a mistake too: they have no ID here.
+- With `--project`, `check` and `lint` read each file with the settings of the project for it (format,
+  dialect, copybooks, SQL and the rest), as `run` does. The options of the command line which say the
+  same are refused, as for the other commands.
+- `[lint]` does not change what `check` prints.
+- The options of a rule, `[lint.options."ID"]`, come with the first rule which has any. Until then the
+  key is unknown, and refused.
+- Not yet: other line endings than the usual ones (`[parser]` `line-endings`, `sticky-line-endings`).
+  `check` and `lint` refuse them with `--project`, as their parser does not take them for one file.
 
 ## Suppression in the source
 
@@ -181,8 +188,8 @@ The text after the comment marker:
 1. This design (en/zh/ja).
 2. Done: the crate, `cobaltite lint` with text output, `--rule` and `--list-rules`, the suppression
    comments, and IDs for the remarks of `check`.
-3. `[lint]` in `cobaltite.toml`, and `--project` for `check` and `lint`, parsing with the settings of the
-   project.
+3. Done: `[lint]` in `cobaltite.toml`, also in `[[override]]`, and `--project` for `check` and `lint`,
+   which read each file with the settings of the project for it.
 4. The first rules, a few per commit, each with its tests.
-5. JSON output, when `check --json` is on main.
+5. JSON output for `lint`. `check --json` is on main, and gives a remark the ID of its rule in `id`.
 6. The later rules.
