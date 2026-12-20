@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 
 use cobaltite_java::Class;
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
@@ -265,6 +266,45 @@ struct Ran {
     ended: bool,
 }
 
+/// The classes of the Java runtime (Cobol, CobolSql, ...), compiled once for the test binary:
+/// javac on the 30000 lines of it took about 15 s of CPU each time, for every program tested.
+fn runtime_classes() -> &'static Path {
+    static CLASSES: OnceLock<PathBuf> = OnceLock::new();
+    CLASSES.get_or_init(|| {
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-runtime-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        // Every class of the runtime: a class which uses all of it.
+        let every = cobaltite_java::Class {
+            name: String::new(),
+            source: String::new(),
+            table: String::new(),
+            notes: Vec::new(),
+            uses_files: true,
+            uses_keys: true,
+            uses_sort: true,
+            uses_floats: true,
+            uses_functions: true,
+            uses_unit_test: true,
+            uses_sql: true,
+        };
+        let mut files = Vec::new();
+        for (name, source) in cobaltite_java::runtime(&[every]) {
+            files.push(format!("{name}.java"));
+            std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
+        }
+        let no_java = "Java is needed for this test: javac and java have to be on the PATH";
+        let made = Command::new("javac")
+            .args(["-encoding", "UTF-8", "-Xlint:all", "-Werror"])
+            .args(&files)
+            .current_dir(&folder)
+            .output()
+            .expect(no_java);
+        let errors = String::from_utf8_lossy(&made.stderr).into_owned() + &String::from_utf8_lossy(&made.stdout);
+        assert!(made.status.success(), "the Java runtime in {}:\n{errors}", folder.display());
+        folder
+    })
+}
+
 /// Translates the groups, compiles them with the runtime and runs the first program of each.
 fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])], dialect: Dialect, input: &str, env: &[(&str, &str)]) -> Ran {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
@@ -284,11 +324,9 @@ fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]
     }
     let sources: Vec<String> = groups.iter().map(|g| with_folder(&g[0], 0)).collect();
     let mut files = vec!["Runner.java".to_string()];
+    // The classes of the runtime are compiled once, in `runtime_classes`.
+    let runtime = runtime_classes();
     let mut all: Vec<Class> = classes.into_iter().chain(others).collect();
-    for (name, source) in cobaltite_java::runtime(&all) {
-        files.push(format!("{name}.java"));
-        std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
-    }
     let others = all.split_off(groups.len());
     let classes = all;
     for c in &others {
@@ -306,14 +344,17 @@ fn run_in_java(what: &str, groups: &[Vec<String>], files_there: &[(&str, &[u8])]
 
     let no_java = "Java is needed for this test: javac and java have to be on the PATH";
     let made = Command::new("javac")
-        .args(["-encoding", "UTF-8", "-Xlint:all", "-Werror", "@files.txt"])
+        .args(["-encoding", "UTF-8", "-Xlint:all", "-Werror", "-cp"])
+        .arg(runtime)
+        .arg("@files.txt")
         .current_dir(&folder)
         .output()
         .expect(no_java);
     let errors = String::from_utf8_lossy(&made.stderr).into_owned() + &String::from_utf8_lossy(&made.stdout);
     assert!(made.status.success(), "in {}:\n{errors}", folder.display());
     let names = classes.iter().map(|c| &c.name);
-    let ran = Command::new("java").args(["-Xss64m", "Runner"]).args(names).envs(env.iter().copied()).current_dir(&folder).output().expect(no_java);
+    let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
+    let ran = Command::new("java").args(["-Xss64m", "-cp"]).arg(&classpath).arg("Runner").args(names).envs(env.iter().copied()).current_dir(&folder).output().expect(no_java);
     let failures = String::from_utf8_lossy(&ran.stderr).into_owned();
     let ended = ran.status.success();
     let out: String = ran.stdout.iter().map(|b| *b as char).collect();

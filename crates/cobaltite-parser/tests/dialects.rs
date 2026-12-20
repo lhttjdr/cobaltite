@@ -4257,6 +4257,25 @@ fn versions_of_pro_cobol() {
     none("26", x, "REQUEST BEGIN");
     none("26", x, "AT :X REQUEST END");
     none("26", x, "AT DB_NAME REQUEST BEGIN");
+    // ROLLBACK FORCE and ALTER SESSION SET are of the Precompilers 1.8 Guide (appendix F, "ROLLBACK
+    // (Executable Embedded SQL)", and chapter 3, ALTER SESSION SET) and of the Oracle8 SQL Reference 8.0.5.
+    none("1.8", x, "ROLLBACK WORK FORCE '1.2.3'");
+    none("1.8", x, "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY'");
+    // TRUE and FALSE as values may be names before 23 (input.md): not reported.
+    none("21", x, "SELECT A INTO :X FROM T WHERE B = TRUE");
+    // WITH READ ONLY and WITH CHECK OPTION: of a view from 8.0 (CREATE VIEW, 4-364 of the Oracle8 SQL
+    // Reference 8.0.5); of the subquery of DELETE, INSERT and UPDATE from 8.1.5 (DELETE,
+    // dml_table_expression_clause::=, 7-438 of the Oracle8i SQL Reference 8.1.5).
+    one("1.8", x, "CREATE VIEW V AS SELECT A FROM T WITH READ ONLY", "WITH READ ONLY and WITH CHECK OPTION of a view", "8.0.5");
+    none("8.0.5", x, "CREATE VIEW V AS SELECT A FROM T WITH CHECK OPTION");
+    one("8.0.5", x, "DELETE FROM (SELECT A FROM T WITH READ ONLY)", "WITH READ ONLY and WITH CHECK OPTION of a subquery", "8.1.5");
+    one("8.0.5", x, "INSERT INTO U (SELECT A FROM T WITH CHECK OPTION)", "WITH READ ONLY and WITH CHECK OPTION of a subquery", "8.1.5");
+    none("8.1.5", x, "DELETE FROM (SELECT A FROM T WITH READ ONLY)");
+    // ORGANIZATION HEAP and INDEX of CREATE TABLE from 8.0 (CREATE TABLE, 4-308 of the Oracle8 SQL
+    // Reference 8.0.5).
+    one("1.8", x, "CREATE TABLE T (K NUMBER) ORGANIZATION INDEX", "ORGANIZATION HEAP and INDEX of CREATE TABLE", "8.0.5");
+    one("1.8", x, "CREATE TABLE T (K NUMBER) ORGANIZATION HEAP", "ORGANIZATION HEAP and INDEX of CREATE TABLE", "8.0.5");
+    none("8.0.5", x, "CREATE TABLE T (K NUMBER) ORGANIZATION INDEX");
     // CREATE SEQUENCE: 15-97 of the SQL Language Reference 12.1, 15-3 of 12.2 and 18c, page 3 of 19c.
     one("11.2", x, "CREATE SEQUENCE S KEEP", "KEEP, NOKEEP, SESSION and GLOBAL of CREATE SEQUENCE", "12.1");
     none("12.1", x, "CREATE SEQUENCE S NOCACHE");
@@ -4785,6 +4804,7 @@ fn forms_of_sql99_of_pro_cobol() {
         ("DECLARE C CURSOR FOR SELECT A FROM T EXCEPT SELECT B FROM U", "E071-03, F302", "19", "20", false),
         ("DECLARE C CURSOR FOR SELECT A FROM T INTERSECT ALL SELECT B FROM U", "E071-03, F302", "19", "20", false),
         ("SELECT A INTO :X FROM T WHERE D = DATE '2000-01-01'", "F051", "8.1.7", "9.0", true),
+        ("SELECT A INTO :X FROM T WHERE D = TIMESTAMP '2000-01-01 00:00:00'", "F051", "8.1.7", "9.0", true),
         ("SELECT CURRENT_DATE INTO :X FROM DUAL", "F051", "8.1.7", "9.0", true),
         ("SELECT A INTO :X FROM T WHERE D > SYSDATE - INTERVAL '1' DAY", "F052", "8.1.5", "8.1.6", false),
         ("SELECT CAST(A AS VARCHAR2(10)) INTO :X FROM T", "F201", "8.0.5", "8.1.5", true),

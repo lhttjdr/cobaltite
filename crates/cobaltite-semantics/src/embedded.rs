@@ -63,6 +63,16 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec
                 parts.reverse();
                 out.push(HostName { node, qualifiers: parts, access: sql_access(within), name: None, is_procedure: false });
             }
+            // Pro*COBOL: the name of a descriptor, without the colon, as `INTO BNDDSC` (Pro*COBOL
+            // Programmer's Guide 10.2, 10-12 to 10-14, and Sample Program 12); the SQL statement
+            // reads and writes the items of its group.
+            "descriptorName" if pro_cobol && !c.children().iter().any(|x| x.is_node()) => {
+                let text = text_of(&c);
+                let text = text.trim();
+                if !text.is_empty() && !text.starts_with('\'') && !text.starts_with('"') {
+                    out.push(HostName { node: c.clone(), qualifiers: Vec::new(), access: Access::Any, name: None, is_procedure: false });
+                }
+            }
             name => {
                 let is_assigned = target.as_ref().is_some_and(|t| !Rc::ptr_eq(t, &c));
                 within.push(if is_assigned { "assigned" } else { name }.to_string());

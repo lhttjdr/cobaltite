@@ -603,6 +603,12 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | 带自身子句的 `JSON_MERGEPATCH`、`JSON_SERIALIZE` 和 `JSON_TRANSFORM` | 19（第 7 章第 151、165、177 页，E96310-34） |
 | 带自身子句的 `JSON_SCALAR` | 20（7-176） |
 | 作为条件的 `TRUE`、`FALSE`、名字或宿主变量（`BOOLEAN`）；带 `USING` 的 `VECTOR_EMBEDDING`；`<->`、`<=>` 和 `<#>` | 23（第 ii 页，第 2 章第 34 页；第 7 章第 490 页；第 4 章第 2 页） |
+| 视图的 `WITH READ ONLY`、`WITH CHECK OPTION` | 8.0.5（CREATE VIEW，Oracle8 SQL Reference 8.0.5 的 4-364） |
+| `DELETE`、`INSERT` 和 `UPDATE` 的子查询的 `WITH READ ONLY`、`WITH CHECK OPTION` | 8.1.5（DELETE，`dml_table_expression_clause::=`，Oracle8i SQL Reference 8.1.5 的 7-438） |
+| `CREATE TABLE` 的 `ORGANIZATION HEAP` 和 `INDEX` | 8.0.5（CREATE TABLE，Oracle8 SQL Reference 8.0.5 的 4-308） |
+| 带 `KEEP`、`NOKEEP`、`SESSION` 或 `GLOBAL` 的 `CREATE SEQUENCE`；`SHARING`；`SCALE`、`EXTEND`、`NOEXTEND` 或 `NOSCALE`；`SHARD`、`NOSHARD` 或 `IF NOT EXISTS` | 12.1（`create_sequence::=`，SQL Language Reference 12.1 的 15-97）；12.2、18（15-3）；19（第 3 页） |
+
+`ROLLBACK ... FORCE` 和 `ALTER SESSION SET` 早于 8.0：Precompilers 1.8 指南有它们（附录 F "ROLLBACK (Executable Embedded SQL)"；第 3 章 ALTER SESSION SET），Oracle8 SQL Reference 8.0.5 也有；不带上述选项的 `CREATE SEQUENCE` 同样如此（4-281）。这些以及上表的 `WITH READ ONLY`、`ORGANIZATION` 和 `CREATE SEQUENCE` 各行属于测试 `versions_of_pro_cobol`。
 
 本表中的 SQL/JSON 函数都有语法规则；它们的子句（各按自己的发行版）以及 PL/SQL 禁止在表达式中使用的内容，见 [compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)。
 
@@ -942,6 +948,13 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。
 
 解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。没有答案的程序属于只有数据库能决定的情况，没有数据库时被拒绝。设置 `COBALTITE_ORACLE_KEEP=1` 时，容器保留到下一次运行。它也用 Oracle 执行 PL/SQL 解释器的用例。单独运行 `tools/oracle-db.sh` 只启动数据库并保留它（容器 `cobaltite-oracle`）：用固定的镜像，即 Oracle Database Free 23.26.4，因为用例是用它实测的。合并测试也运行 `tools/oracle-test.sh`。
+
+数据库测试同时运行，而不是逐个运行。`tests/oracle` 的每个程序建立并删除自己的表（`CBL_...`），运行这些程序的测试最多用 16 个线程运行它们，共享同一个表的程序（`nothing` 和 `nothing-ansi`）依次运行。`with_the_database_and_with_the_answers` 和 `in_java_with_the_database` 运行相同的程序，都用用户 COBALTITE，因此互相等待：这个用户不能改，因为 `loop` 和 `tables` 在数据库的错误信息中打印其模式名（`COBALTITE.CBL_EMP_PK`）。
+
+在 EC2 构建机上实测，2026-12-21：
+
+- 改前，逐个程序运行，共 330 秒：`in_java_with_the_database` 162 秒，`with_the_database_and_with_the_answers` 131 秒，`refused_with_the_database` 21 秒，`samples_of_the_guide` 9 秒，`host_length_with_the_database` 2.5 秒，`cobaltite-description` 的用例 2 秒。
+- 现在，全部同时运行：`apps/cobaltite-cli/tests/oracle` 24–30 秒，`cobaltite-description` 的用例 1 秒。
 
 ### PL/SQL 解释器
 

@@ -487,11 +487,13 @@ For the analysis of whole repositories of Micro Focus and Pro\*COBOL (compatibil
 repository"). Done: the files on threads (`--jobs`) with one set of grammars shared by all of them, 9 min 21 s
 to 7.6 s for 1,000 programs of 3,000 lines. Open:
 
-- Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.1 GB with 128 threads).
-  Sharing the grammars took it from 10.7 GB. Measured with `scan_mem` (an example of cobaltite-parser) on
-  one program of the corpus, 3,000 lines (`--dialect MF --preprocess -I copy`, 2026-12-21): the grammars are
-  11.8 MB; the parse peaks 27.1 MB above them and holds 16.7 MB after it. At the peak (heaptrack and
-  valgrind massif of `check --jobs 1`):
+- Memory: each thread holds the trees of its file, about 20 MB for 3,000 lines above the shared grammars
+  (2.9 GB with 128 threads of 1,000 programs, 924 MB with 32 and 287 MB with 8 on 256 of them; before the
+  steps below 4.1 GB, 1.3 GB and 377 MB; the output and the time the same). Sharing the grammars took it
+  from 10.7 GB. Measured with `scan_mem` (an example of cobaltite-parser) on one program of the corpus,
+  3,000 lines (`--dialect MF --preprocess -I copy`, 2026-12-21): the grammars are 11.8 MB; the parse peaks
+  27.1 MB above them and holds 16.7 MB after it. At the peak (heaptrack and valgrind massif of
+  `check --jobs 1`):
   - tree nodes: 75,854, each 80 B + 16 B of `Rc` = 7.3 MB, 43,245 of them leaves; the lists of children 0.7 MB;
   - tokens: 42,506, each in three allocations (56 B `Token` + 16 B `Rc`, 48 B `Range` + 16 B `Rc`, the text
     `Rc<str>`), 7.1 MB;
@@ -515,6 +517,16 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
   4. Done: `Parse::with_names_and_statements` reads the source once for the names and the defined
      statements; before, each reading was kept as an `Items` of its own. Peak 32.08 MB -> 31.39 MB
      (-0.69 MB; +20.22 MB -> +19.54 MB over the grammars).
+  5. Done: a token keeps its one range in itself (`Ranges::One`), not in an `Rc<[Range]>` of its
+     own; more ranges (a line continued, a replacement) stay in an `Rc`. 42,506 fewer allocations;
+     a token is 96 bytes with its `Rc`, not 136 (test `token_is_small`). `Token::range_id`, the same
+     on copies of a token, is what `Words` of the grammars goes by, where it used the pointer of
+     the `Rc<[Range]>`. Peak 31.39 MB -> 30.37 MB (-1.02 MB; +19.54 MB -> +18.51 MB over the
+     grammars).
+  After the five steps the peak is 30.37 MB, 38.99 MB before (-22%), and what is left of the 18.51 MB
+  over the grammars: the trees 6.1 MB (75,854 nodes of 80 B with their `Rc`), the tokens 5.8 MB (42,506
+  of 96 B with their `Rc`, and the text 1.0 MB), the `pending` stream 2.1 MB, the children lists 0.8 MB,
+  and the rest 3.7 MB.
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
   ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.

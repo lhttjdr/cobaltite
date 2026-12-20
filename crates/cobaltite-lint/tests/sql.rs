@@ -105,3 +105,13 @@ fn host_length() {
     let quiet = source.replace("FROM EMP T END-EXEC.", "FROM EMP T END-EXEC. *> cobaltite-lint: allow lint.sql.host-length");
     assert_eq!(ours(lint_schema(&quiet, &[], &[], &mut schema).unwrap()), [(11, Severity::Warning)]);
 }
+
+/// `lint.sql.no-where`: Oracle changes the rows of an inline view; a WHERE inside the view of
+/// `DELETE FROM (SELECT ... WHERE ...)` selects those rows, so the statement does not change
+/// every row; one without a WHERE in the view does.
+#[test]
+fn sql_no_where_inline_view() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION.\n    EXEC SQL DELETE FROM (SELECT A FROM T WHERE A = '1' FOR UPDATE) END-EXEC.\n    EXEC SQL DELETE FROM (SELECT A FROM T) END-EXEC.\n    EXEC SQL UPDATE (SELECT A FROM T WHERE A = '1') SET A = '2' END-EXEC.\n    EXEC SQL UPDATE (SELECT A FROM T) SET A = '2' END-EXEC.\n    STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == NO_WHERE).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    assert_eq!(ours(lint(source)), [(8, Severity::Warning), (10, Severity::Warning)]);
+}
