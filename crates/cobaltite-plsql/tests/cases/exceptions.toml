@@ -1,0 +1,637 @@
+# PL/SQL Error Handling (LR 23, ch. 12; the pages of ch. 14: Exception Declaration, Exception
+# Handler, EXCEPTION_INIT Pragma, RAISE Statement, SQLCODE Function, SQLERRM Function). What no
+# page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20): the error stack,
+# the lines of ORA-06512, where the compiler tells its errors, and the texts of SQLERRM.
+
+[[case]]
+name = "an exception which no handler takes ends the block with ORA-06512 and the line"
+manual = "LR 23, ch. 12, Unhandled Exceptions; measured: the line of the statement"
+block = "DECLARE N NUMBER := 0; BEGIN N := 1 / N; END;"
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "the line of ORA-06512 is where the statement begins"
+manual = "LR 23, ch. 12, Exception Propagation; measured: N := on line 4 and 1 / N on line 5"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N :=
+    1 / N;
+END;"""
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 4", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "an exception goes through the blocks which do not handle it, with one line"
+manual = "LR 23, ch. 12, Exception Propagation"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  BEGIN
+    N := 1 / N;
+  END;
+END;"""
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 5", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "a handler of a predefined exception, with SQLCODE and SQLERRM"
+manual = "LR 23, ch. 12, Predefined Exceptions (Table 12-3), Retrieving Error Code and Error Message"
+block = "DECLARE N NUMBER := 0; BEGIN N := 1 / N; :1 := 'not here'; EXCEPTION WHEN ZERO_DIVIDE THEN :2 := SQLCODE || '|' || SQLERRM; END;"
+binds = [{ type = "text", value = "kept" }, { type = "text" }]
+gives = [{ value = "kept" }, { value = "-1476|ORA-01476: divisor is equal to zero" }]
+
+[[case]]
+name = "the first handler which has the exception; OR; OTHERS takes the rest"
+manual = "LR 23, ch. 14, Exception Handler"
+block = "BEGIN BEGIN RAISE NO_DATA_FOUND; EXCEPTION WHEN ZERO_DIVIDE THEN :1 := 'zd'; WHEN TOO_MANY_ROWS OR NO_DATA_FOUND THEN :1 := SQLCODE || '|' || SQLERRM; WHEN OTHERS THEN :1 := 'others'; END; BEGIN RAISE VALUE_ERROR; EXCEPTION WHEN ZERO_DIVIDE THEN :2 := 'zd'; WHEN OTHERS THEN :2 := SQLCODE || '|' || SQLERRM; END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "100|ORA-01403: no data found" }, { value = "-6502|ORA-06502: PL/SQL: value or conversion error" }]
+
+[[case]]
+name = "SQLERRM of an error with a detail has the detail"
+manual = "LR 23, ch. 14, SQLERRM Function; measured"
+block = "DECLARE N NUMBER(2); BEGIN N := 100; EXCEPTION WHEN VALUE_ERROR THEN :1 := SQLCODE || '|' || SQLERRM; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "-6502|ORA-06502: PL/SQL: value or conversion error: number precision too large" }]
+
+[[case]]
+name = "a user-defined exception which no handler takes is ORA-06510"
+manual = "LR 23, ch. 12, User-Defined Exceptions; measured"
+block = "DECLARE E EXCEPTION; BEGIN RAISE E; END;"
+error = 6510
+message = ["ORA-06510: PL/SQL: unhandled user-defined exception", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06510/"]
+
+[[case]]
+name = "SQLCODE of a user-defined exception is 1, and SQLERRM User-Defined Exception"
+manual = "LR 23, ch. 14, SQLCODE Function (\"For a user-defined exception, the numeric code is either +1 (default) or ...\"), SQLERRM Function; measured"
+block = "DECLARE E EXCEPTION; BEGIN BEGIN RAISE E; EXCEPTION WHEN E THEN :1 := SQLCODE || '|' || SQLERRM; END; BEGIN DECLARE F EXCEPTION; BEGIN RAISE F; END; EXCEPTION WHEN OTHERS THEN :2 := SQLCODE || '|' || SQLERRM; END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "1|User-Defined Exception" }, { value = "1|User-Defined Exception" }]
+
+[[case]]
+name = "a label names the exception of its block"
+manual = "LR 23, ch. 14, Exception Handler and RAISE Statement (exception names); measured"
+block = "<<B>> DECLARE E EXCEPTION; BEGIN RAISE B.E; EXCEPTION WHEN B.E THEN :1 := 'b'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "b" }]
+
+[[case]]
+name = "STANDARD.name is the predefined exception"
+manual = "LR 23, ch. 12, Redeclared Predefined Exceptions (STANDARD.ZERO_DIVIDE)"
+block = "DECLARE N NUMBER := 0; BEGIN N := 1 / N; EXCEPTION WHEN STANDARD.ZERO_DIVIDE THEN :1 := 'std'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "std" }]
+
+[[case]]
+name = "a user-defined exception of the name of a predefined one hides it"
+manual = "LR 23, ch. 12, Redeclared Predefined Exceptions, Example 12-9"
+block = "DECLARE ZERO_DIVIDE EXCEPTION; N NUMBER := 0; BEGIN BEGIN N := 1 / N; EXCEPTION WHEN ZERO_DIVIDE THEN :1 := 'local'; END; EXCEPTION WHEN OTHERS THEN :1 := 'others ' || SQLCODE; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "others -1476" }]
+
+[[case]]
+name = "EXCEPTION_INIT gives an exception a code, which the handlers of the code take"
+manual = "LR 23, ch. 14, EXCEPTION_INIT Pragma; ch. 12, Internally Defined Exceptions (Example 12-5)"
+block = "DECLARE E EXCEPTION; PRAGMA EXCEPTION_INIT(E, -1476); F EXCEPTION; PRAGMA EXCEPTION_INIT(F, 100); N NUMBER := 0; BEGIN BEGIN N := 1 / N; EXCEPTION WHEN E THEN :1 := 'caught ' || SQLCODE; END; BEGIN RAISE F; EXCEPTION WHEN NO_DATA_FOUND THEN :2 := 'ndf ' || SQLCODE || ' ' || SQLERRM; END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "caught -1476" }, { value = "ndf 100 ORA-01403: no data found" }]
+
+[[case]]
+name = "a later EXCEPTION_INIT overrides an earlier"
+manual = "LR 23, ch. 14, EXCEPTION_INIT Pragma (\"the later pragma overrides the earlier pragma\")"
+block = "DECLARE E EXCEPTION; PRAGMA EXCEPTION_INIT(E, -1476); PRAGMA EXCEPTION_INIT(E, -1722); N NUMBER := 0; BEGIN BEGIN N := 1 / N; EXCEPTION WHEN E THEN :1 := 'e'; WHEN OTHERS THEN :1 := 'o'; END; RAISE E; EXCEPTION WHEN OTHERS THEN :2 := SQLCODE; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "o" }, { value = "-1722" }]
+
+[[case]]
+name = "RAISE of an exception of EXCEPTION_INIT has the message of its code"
+manual = "LR 23, ch. 14, RAISE Statement; measured"
+block = "DECLARE E EXCEPTION; PRAGMA EXCEPTION_INIT(E, -1476); BEGIN RAISE E; END;"
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "an exception of EXCEPTION_INIT -20000 to -20999 has an empty message and no Help line"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure; measured"
+block = "DECLARE E EXCEPTION; PRAGMA EXCEPTION_INIT(E, -20005); BEGIN RAISE E; END;"
+error = 20005
+message = ["ORA-20005: ", "ORA-06512: at line 1"]
+
+[[case]]
+name = "SQLERRM of an exception of EXCEPTION_INIT -20005"
+manual = "LR 23, ch. 14, SQLERRM Function; measured"
+block = "DECLARE E EXCEPTION; PRAGMA EXCEPTION_INIT(E, -20005); BEGIN RAISE E; EXCEPTION WHEN OTHERS THEN :1 := SQLCODE || '|' || SQLERRM || '|'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "-20005|ORA-20005: |" }]
+
+[[case]]
+name = "EXCEPTION_INIT with -1403, 0 or a positive code other than 100 is PLS-00701 at the exception"
+manual = "LR 23, ch. 14, EXCEPTION_INIT Pragma (error_code: 100 or a negative integer greater than -1000000 except -1403); measured"
+block = "DECLARE E EXCEPTION; PRAGMA EXCEPTION_INIT(E, -1403); F EXCEPTION; PRAGMA EXCEPTION_INIT(F, 0); BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 9:", "PLS-00701: illegal ORACLE error number -1403 for PRAGMA EXCEPTION_INIT", "ORA-06550: line 1, column 55:", "PLS-00701: illegal ORACLE error number 0 for PRAGMA EXCEPTION_INIT", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXCEPTION_INIT of a positive code is PLS-00701"
+manual = "LR 23, ch. 14, EXCEPTION_INIT Pragma; measured"
+block = "DECLARE E EXCEPTION; PRAGMA EXCEPTION_INIT(E, 5); BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 9:", "PLS-00701: illegal ORACLE error number 5 for PRAGMA EXCEPTION_INIT", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXCEPTION_INIT of -1000000, which the manual does not allow and Oracle takes, is refused"
+manual = "LR 23, ch. 14, EXCEPTION_INIT Pragma (\"any negative integer greater than -1000000\"); measured: Oracle takes it"
+block = "DECLARE E EXCEPTION; PRAGMA EXCEPTION_INIT(E, -1000000); BEGIN NULL; END;"
+refused = "the error code -1000000 of EXCEPTION_INIT"
+
+[[case]]
+name = "EXCEPTION_INIT of an exception declared after it is PLS-00109"
+manual = "LR 23, ch. 14, EXCEPTION_INIT Pragma (\"anywhere after the exception declaration\"); measured"
+block = "DECLARE PRAGMA EXCEPTION_INIT(E, -1476); E EXCEPTION; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 31:", "PLS-00109: unknown exception name 'E' in PRAGMA EXCEPTION_INIT", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXCEPTION_INIT of a variable is PLS-00704 where the variable is declared"
+manual = "LR 23, ch. 14, EXCEPTION_INIT Pragma (exception: \"a previously declared user-defined exception\"); measured"
+block = "DECLARE N NUMBER; PRAGMA EXCEPTION_INIT(N, -1476); BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 9:", "PLS-00704: 'N' must be declared as an exception", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an exception of a declaration goes to the enclosing block, not to the handlers of its own"
+manual = "LR 23, ch. 12, Propagation of Exceptions Raised in Declarations, Example 12-17"
+block = """
+BEGIN
+  DECLARE
+    N NUMBER(1) := 10;
+  BEGIN
+    NULL;
+  EXCEPTION
+    WHEN VALUE_ERROR THEN :1 := 'inner';
+  END;
+EXCEPTION
+  WHEN VALUE_ERROR THEN :1 := 'outer ' || SQLERRM;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "outer ORA-06502: PL/SQL: value or conversion error: number precision too large" }]
+
+[[case]]
+name = "an exception of a declaration of the outermost block is not handled, as Example 12-16 tells"
+manual = "LR 23, ch. 12, Propagation of Exceptions Raised in Declarations, Example 12-16 (ORA-06512: at line 2); Oracle Database Free 23.26.4 runs the handler instead (measured), see docs/evidence.md"
+block = """
+DECLARE
+   credit_limit CONSTANT NUMBER(3) := 5000; -- Maximum value is 999
+BEGIN
+   NULL;
+EXCEPTION
+   WHEN VALUE_ERROR THEN
+      :1 := 'Exception raised in declaration.';
+END;"""
+binds = [{ type = "text", value = "start" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: number precision too large", "ORA-06512: at line 2", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+oracle = false
+
+[[case]]
+name = "RAISE; raises again the exception of the handler, with a line before its own"
+manual = "LR 23, ch. 12, Reraising Current Exception with RAISE Statement; measured: the error stack"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  BEGIN
+    N := 1 / N;
+  EXCEPTION
+    WHEN ZERO_DIVIDE THEN
+      RAISE;
+  END;
+END;"""
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 8", "ORA-06512: at line 5", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "RAISE; of a user-defined exception on the same line"
+manual = "LR 23, ch. 12, Reraising Current Exception with RAISE Statement; measured"
+block = "DECLARE E EXCEPTION; BEGIN RAISE E; EXCEPTION WHEN E THEN :1 := SQLCODE; RAISE; END;"
+binds = [{ type = "text" }]
+error = 6510
+message = ["ORA-06510: PL/SQL: unhandled user-defined exception", "ORA-06512: at line 1", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06510/"]
+
+[[case]]
+name = "RAISE; in a block in a handler, and after a block whose handler ran"
+manual = "LR 23, ch. 12, Reraising Current Exception with RAISE Statement; measured"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN ZERO_DIVIDE THEN
+    BEGIN
+      RAISE;
+    END;
+END;"""
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 8", "ORA-06512: at line 4", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "SQLCODE and SQLERRM are those of the innermost handler which runs"
+manual = "LR 23, ch. 12, Retrieving Error Code and Error Message; measured"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN ZERO_DIVIDE THEN
+    BEGIN
+      RAISE NO_DATA_FOUND;
+    EXCEPTION
+      WHEN OTHERS THEN :1 := SQLCODE || ' ' || SQLERRM;
+    END;
+    :2 := SQLCODE || ' ' || SQLERRM;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "100 ORA-01403: no data found" }, { value = "-1476 ORA-01476: divisor is equal to zero" }]
+
+[[case]]
+name = "RAISE; after a block whose handler ran raises the exception of its own handler"
+manual = "LR 23, ch. 12, Reraising Current Exception with RAISE Statement; measured"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN ZERO_DIVIDE THEN
+    BEGIN
+      RAISE NO_DATA_FOUND;
+    EXCEPTION
+      WHEN OTHERS THEN NULL;
+    END;
+    RAISE;
+END;"""
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 12", "ORA-06512: at line 4", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "SQLCODE is 0 and SQLERRM normal outside a handler, also after one"
+manual = "LR 23, ch. 14, SQLCODE Function (\"Outside an exception handler, SQLCODE returns 0\"), SQLERRM Function; measured"
+block = "DECLARE N NUMBER := 0; BEGIN :1 := SQLCODE || '|' || SQLERRM; BEGIN N := 1 / N; EXCEPTION WHEN OTHERS THEN NULL; END; :2 := SQLCODE || '|' || SQLERRM; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "0|ORA-0000: normal, successful completion" }, { value = "0|ORA-0000: normal, successful completion" }]
+
+[[case]]
+name = "an exception raised in a handler goes to the enclosing block on top of the handled one"
+manual = "LR 23, ch. 12, Propagation of Exceptions Raised in Exception Handlers; measured: the error stack"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN ZERO_DIVIDE THEN
+    N := TO_NUMBER('x');
+END;"""
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 7", "ORA-01476: divisor is equal to zero", "ORA-06512: at line 4", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "RAISE of the handled exception by its name is a new one on top of it"
+manual = "LR 23, ch. 12, Propagation of Exceptions Raised in Exception Handlers (Example 12-18); measured"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN ZERO_DIVIDE THEN
+    RAISE ZERO_DIVIDE;
+END;"""
+error = 1476
+message = ["ORA-01476: divisor is equal to zero", "ORA-06512: at line 7", "ORA-01476: divisor is equal to zero", "ORA-06512: at line 4", "Help: https://docs.oracle.com/error-help/db/ora-01476/"]
+
+[[case]]
+name = "a user-defined exception raised in a handler"
+manual = "LR 23, ch. 12, Propagation of Exceptions Raised in Exception Handlers; measured"
+block = """
+DECLARE
+  N NUMBER := 0;
+  E EXCEPTION;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN ZERO_DIVIDE THEN
+    RAISE E;
+END;"""
+error = 6510
+message = ["ORA-06510: PL/SQL: unhandled user-defined exception", "ORA-06512: at line 8", "ORA-01476: divisor is equal to zero", "ORA-06512: at line 5", "Help: https://docs.oracle.com/error-help/db/ora-06510/"]
+
+[[case]]
+name = "an exception of a block in a handler goes out on top of the handled one"
+manual = "LR 23, ch. 12, Propagation of Exceptions Raised in Exception Handlers; measured"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN ZERO_DIVIDE THEN
+    BEGIN
+      RAISE NO_DATA_FOUND;
+    END;
+END;"""
+error = 1403
+message = ["ORA-01403: no data found", "ORA-06512: at line 8", "ORA-01476: divisor is equal to zero", "ORA-06512: at line 4", "Help: https://docs.oracle.com/error-help/db/ora-01403/"]
+
+[[case]]
+name = "an exception raised in a handler inside another handler is refused"
+manual = "LR 23, ch. 12, Propagation of Exceptions Raised in Exception Handlers; measured: Oracle gives ORA-01422 alone, with no line"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN ZERO_DIVIDE THEN
+    BEGIN
+      RAISE NO_DATA_FOUND;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        RAISE ZERO_DIVIDE;
+    END;
+END;"""
+refused = "an exception raised in an exception handler inside another exception handler"
+
+[[case]]
+name = "RAISE of TOO_MANY_ROWS which no handler takes is refused; in a handler SQLERRM is that of the code"
+manual = "LR 23, ch. 12, Table 12-3; measured: unhandled it is ORA-01422 with the insert (1) and no line"
+block = "BEGIN BEGIN RAISE TOO_MANY_ROWS; EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; END; BEGIN RAISE DUP_VAL_ON_INDEX; EXCEPTION WHEN OTHERS THEN :2 := SQLERRM; END; RAISE TOO_MANY_ROWS; END;"
+binds = [{ type = "text" }, { type = "text" }]
+refused = "ORA-01422 raised by RAISE and handled by no handler"
+
+[[case]]
+name = "SQLERRM of DUP_VAL_ON_INDEX, INVALID_NUMBER and TOO_MANY_ROWS raised by RAISE has empty inserts"
+manual = "LR 23, ch. 12, Table 12-3; measured"
+block = "BEGIN BEGIN RAISE DUP_VAL_ON_INDEX; EXCEPTION WHEN OTHERS THEN :1 := SQLERRM; END; BEGIN RAISE INVALID_NUMBER; EXCEPTION WHEN OTHERS THEN :2 := SQLERRM; END; BEGIN RAISE TOO_MANY_ROWS; EXCEPTION WHEN OTHERS THEN :3 := SQLERRM; END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "ORA-00001: unique constraint (.) violated on table . columns ()" }, { value = "ORA-01722: unable to convert string value containing  to a number: " }, { value = "ORA-01422: exact fetch returned more than the requested number of rows " }]
+
+[[case]]
+name = "RAISE_APPLICATION_ERROR which no handler takes has no Help line"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure; measured"
+block = "BEGIN RAISE_APPLICATION_ERROR(-20001, 'bad thing'); END;"
+error = 20001
+message = ["ORA-20001: bad thing", "ORA-06512: at line 1"]
+
+[[case]]
+name = "RAISE_APPLICATION_ERROR in a handler, also as DBMS_STANDARD"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure; measured"
+block = "BEGIN BEGIN RAISE_APPLICATION_ERROR(-20001, 'bad thing'); EXCEPTION WHEN OTHERS THEN :1 := SQLCODE || '|' || SQLERRM; END; DBMS_STANDARD.RAISE_APPLICATION_ERROR(-20003, 'q'); END;"
+binds = [{ type = "text" }]
+error = 20003
+message = ["ORA-20003: q", "ORA-06512: at line 1"]
+
+[[case]]
+name = "RAISE_APPLICATION_ERROR: the code rounded or a text, the message NULL or a number"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure; measured"
+block = "BEGIN BEGIN RAISE_APPLICATION_ERROR(-20000.6, NULL); EXCEPTION WHEN OTHERS THEN :1 := SQLCODE || '|' || SQLERRM || '|'; END; BEGIN RAISE_APPLICATION_ERROR('-20999', 12); EXCEPTION WHEN OTHERS THEN :2 := SQLCODE || '|' || SQLERRM; END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "-20001|ORA-20001: |" }, { value = "-20999|ORA-20999: 12" }]
+
+[[case]]
+name = "RAISE_APPLICATION_ERROR of a code out of -20000..-20999 is ORA-21000"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure (\"an integer in the range -20000..-20999\"); measured"
+block = "BEGIN RAISE_APPLICATION_ERROR(-21000, 'x'); END;"
+error = 21000
+message = ["ORA-21000: error number argument to raise_application_error of -21000 is out of range", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-21000/"]
+
+[[case]]
+name = "RAISE_APPLICATION_ERROR of a NULL code is ORA-21000 of 0"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure; measured"
+block = "BEGIN RAISE_APPLICATION_ERROR(NULL, 'x'); END;"
+error = 21000
+message = ["ORA-21000: error number argument to raise_application_error of 0 is out of range", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-21000/"]
+
+[[case]]
+name = "RAISE_APPLICATION_ERROR in a handler replaces the error stack"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure (\"Otherwise, PL/SQL replaces the error stack with error_code\"); measured"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE_APPLICATION_ERROR(-20002, 'w', FALSE);
+END;"""
+error = 20002
+message = ["ORA-20002: w", "ORA-06512: at line 7"]
+
+[[case]]
+name = "RAISE_APPLICATION_ERROR with TRUE puts it on top of the error stack"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure (\"If you specify TRUE, PL/SQL puts error_code on top of the error stack\"); measured"
+block = """
+DECLARE
+  E EXCEPTION;
+BEGIN
+  BEGIN
+    RAISE E;
+  EXCEPTION
+    WHEN E THEN
+      RAISE_APPLICATION_ERROR(-20001, 'one', TRUE);
+  END;
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE_APPLICATION_ERROR(-20002, 'two', TRUE);
+END;"""
+error = 20002
+message = ["ORA-20002: two", "ORA-06512: at line 12", "ORA-20001: one", "ORA-06512: at line 8", "ORA-06510: PL/SQL: unhandled user-defined exception", "ORA-06512: at line 5"]
+
+[[case]]
+name = "RAISE_APPLICATION_ERROR with NULL replaces the stack, as the manual tells"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure (\"If you specify TRUE ... Otherwise, PL/SQL replaces the error stack\"); Oracle Database Free 23.26.4 keeps it (measured), see docs/evidence.md"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  N := 1 / N;
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE_APPLICATION_ERROR(-20002, 'w', NULL);
+END;"""
+error = 20002
+message = ["ORA-20002: w", "ORA-06512: at line 7"]
+oracle = false
+
+[[case]]
+name = "SQLERRM gives at most 512 bytes"
+manual = "LR 23, ch. 12, Retrieving Error Code and Error Message (\"This function returns a maximum of 512 bytes\"); measured"
+block = "DECLARE M VARCHAR2(1000) := 'abcde'; E VARCHAR2(1000) := 'ORA-20001: '; BEGIN FOR I IN 1..7 LOOP M := M || M; END LOOP; FOR I IN 1..100 LOOP E := E || 'abcde'; END LOOP; RAISE_APPLICATION_ERROR(-20001, M); EXCEPTION WHEN OTHERS THEN IF SQLERRM = E || 'a' THEN :1 := 'the first 512 bytes'; END IF; IF SQLERRM = E || 'ab' THEN :1 := 'more'; END IF; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "the first 512 bytes" }]
+
+[[case]]
+name = "SQLERRM(n) of the codes of the predefined exceptions"
+manual = "LR 23, ch. 14, SQLERRM Function; ch. 12, Table 12-3; measured"
+block = "BEGIN :1 := SQLERRM(-6530) || '|' || SQLERRM(-6592) || '|' || SQLERRM(-6531) || '|' || SQLERRM(-6511) || '|' || SQLERRM(-1001) || '|' || SQLERRM(-1017) || '|' || SQLERRM(100) || '|' || SQLERRM(-6548) || '|' || SQLERRM(-1012) || '|' || SQLERRM(-6501) || '|' || SQLERRM(-6504) || '|' || SQLERRM(-30625); :2 := SQLERRM(-6500) || '|' || SQLERRM(-6533) || '|' || SQLERRM(-6532) || '|' || SQLERRM(-1410) || '|' || SQLERRM(-51) || '|' || SQLERRM(-6502) || '|' || SQLERRM(-1476) || '|' || SQLERRM(-6510) || '|' || SQLERRM(-1426) || '|' || SQLERRM(-1841) || '|' || SQLERRM(-21000) || '|' || SQLERRM(-1403); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "ORA-06530: Reference to uninitialized composite|ORA-06592: CASE not found while executing CASE statement|ORA-06531: Reference to uninitialized collection|ORA-06511: PL/SQL: cursor already open|ORA-01001: cursor number is invalid or does not exist|ORA-01017: invalid credential or not authorized; logon denied|ORA-01403: no data found|ORA-06548: no more rows needed|ORA-01012: not logged on|ORA-06501: PL/SQL: program error|ORA-06504: PL/SQL: Return types of Result Set variables or query do not match|ORA-30625: method dispatch on NULL SELF argument is disallowed" }, { value = "ORA-06500: PL/SQL: storage error|ORA-06533: Subscript beyond count|ORA-06532: subscript outside of limit|ORA-01410: The ROWID is invalid.|ORA-00051: timeout occurred while waiting for a resource|ORA-06502: PL/SQL: value or conversion error|ORA-01476: divisor is equal to zero|ORA-06510: PL/SQL: unhandled user-defined exception|ORA-01426: numeric overflow|ORA-01841: (full) year must be between -4713 and +9999, and not be 0|ORA-21000: error number argument to raise_application_error of  is out of range|ORA-01403: no data found" }]
+
+[[case]]
+name = "SQLERRM(n): 0, 1, -20001, NULL, a text, rounded"
+manual = "LR 23, ch. 14, SQLERRM Function; measured"
+block = "BEGIN :1 := SQLERRM(0) || '|' || SQLERRM(1) || '|' || SQLERRM(-20001) || '|' || SQLERRM(NULL) || '|' || SQLERRM('-1476') || '|' || SQLERRM(-1475.7); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "ORA-0000: normal, successful completion|User-Defined Exception|ORA-20001: ||ORA-01476: divisor is equal to zero|ORA-01476: divisor is equal to zero" }]
+
+[[case]]
+name = "SQLERRM of a code which is no error of Oracle is refused"
+manual = "LR 23, ch. 14, SQLERRM Function; measured: SQLERRM(-99999) is ' 99999: non-ORACLE exception ', which no page explains"
+block = "BEGIN :1 := SQLERRM(-99999); END;"
+binds = [{ type = "text" }]
+refused = "the message of ORA-99999"
+
+[[case]]
+name = "SQLCODE with an argument, SQLERRM with two or with a BOOLEAN are PLS-00306"
+manual = "LR 23, ch. 14, SQLCODE Function, SQLERRM Function; measured"
+block = "BEGIN :1 := SQLCODE(1); :1 := SQLERRM(1, 2); :1 := SQLERRM(TRUE); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to 'SQLCODE'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "ORA-06550: line 1, column 31:", "PLS-00306: wrong number or types of arguments in call to 'SQLERRM'", "ORA-06550: line 1, column 25:", "PL/SQL: Statement ignored", "ORA-06550: line 1, column 52:", "PLS-00306: wrong number or types of arguments in call to 'SQLERRM'", "ORA-06550: line 1, column 46:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "SQLCODE may not be assigned: PLS-00321"
+manual = "LR 23, ch. 14, SQLCODE Function; measured"
+block = "BEGIN SQLCODE := 1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00321: expression 'SQLCODE' is inappropriate as the left hand side of an assignment statement", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "RAISE; outside a handler is PLS-00367"
+manual = "LR 23, ch. 14, RAISE Statement (\"you can omit exception only in an exception handler\"); measured"
+block = "BEGIN RAISE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00367: a RAISE statement with no exception name must be inside an exception handler", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "RAISE of a name which is not declared is PLS-00201, of a variable PLS-00485"
+manual = "LR 23, ch. 14, RAISE Statement; measured"
+block = "DECLARE N NUMBER; BEGIN RAISE N; RAISE FOO; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 31:", "PLS-00485: in exception handler, 'N' must be an exception name", "ORA-06550: line 1, column 25:", "PL/SQL: Statement ignored", "ORA-06550: line 1, column 40:", "PLS-00201: identifier 'FOO' must be declared", "ORA-06550: line 1, column 34:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an exception is no value: PLS-00382"
+manual = "LR 23, ch. 14, Exception Declaration (\"You can use exception only in ...\"); measured"
+block = "DECLARE E EXCEPTION; N NUMBER; BEGIN N := E; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 43:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 38:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "OTHERS with other exceptions is PLS-00369"
+manual = "LR 23, ch. 14, Exception Handler; measured"
+block = "DECLARE E EXCEPTION; BEGIN RAISE E; EXCEPTION WHEN E OR OTHERS THEN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 47:", "PLS-00369: no choices may appear with choice OTHERS in an exception handler", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "OTHERS which is not last is PLS-00370"
+manual = "LR 23, ch. 14, Exception Handler; measured"
+block = "BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; WHEN ZERO_DIVIDE THEN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 23:", "PLS-00370: OTHERS handler must be last among the exception handlers of a block", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an exception in two handlers is PLS-00483; twice in one is not"
+manual = "LR 23, ch. 14, Exception Handler; measured"
+block = "DECLARE E EXCEPTION; BEGIN BEGIN NULL; EXCEPTION WHEN E OR E THEN NULL; END; BEGIN NULL; EXCEPTION WHEN ZERO_DIVIDE THEN NULL; WHEN ZERO_DIVIDE THEN NULL; END; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 128:", "PLS-00483: exception 'ZERO_DIVIDE' may appear in at most one exception handler in this block", "ORA-06550: line 1, column 78:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an error of the handlers of a block which is a statement is Statement ignored at the block, and the compilation goes on"
+manual = "LR 23, ch. 14, Exception Handler; measured: PLS-00369, PLS-00370, PLS-00201 and PLS-00485 in a block in a block"
+block = "DECLARE E EXCEPTION; N NUMBER; BEGIN BEGIN NULL; EXCEPTION WHEN E OR OTHERS THEN NULL; END; BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; WHEN E THEN NULL; END; BEGIN NULL; EXCEPTION WHEN FOO THEN NULL; END; BEGIN NULL; EXCEPTION WHEN N THEN NULL; END; :1 := 1 + TRUE; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 60:", "PLS-00369: no choices may appear with choice OTHERS in an exception handler", "ORA-06550: line 1, column 38:", "PL/SQL: Statement ignored", "ORA-06550: line 1, column 115:", "PLS-00370: OTHERS handler must be last among the exception handlers of a block", "ORA-06550: line 1, column 93:", "PL/SQL: Statement ignored", "ORA-06550: line 1, column 188:", "PLS-00201: identifier 'FOO' must be declared", "ORA-06550: line 1, column 161:", "PL/SQL: Statement ignored", "ORA-06550: line 1, column 22:", "PLS-00485: in exception handler, 'N' must be an exception name", "ORA-06550: line 1, column 208:", "PL/SQL: Statement ignored", "ORA-06550: line 1, column 259:", "PLS-00306: wrong number or types of arguments in call to '+'", "ORA-06550: line 1, column 253:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an error in the body comes before one of the handlers"
+manual = "LR 23, ch. 14, Exception Handler; measured"
+block = "BEGIN :1 := 1 + TRUE; EXCEPTION WHEN ZERO_DIVIDE THEN NULL; WHEN ZERO_DIVIDE THEN NULL; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 13:", "PLS-00306: wrong number or types of arguments in call to '+'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "ORA-06550: line 1, column 61:", "PLS-00483: exception 'ZERO_DIVIDE' may appear in at most one exception handler in this block", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a handler of a name which is not declared is PLS-00201"
+manual = "LR 23, ch. 14, Exception Handler; measured"
+block = "BEGIN NULL; EXCEPTION WHEN FOO THEN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 28:", "PLS-00201: identifier 'FOO' must be declared", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a handler of a variable is PLS-00485 where the variable is declared"
+manual = "LR 23, ch. 14, Exception Handler; measured"
+block = "DECLARE N NUMBER; BEGIN NULL; EXCEPTION WHEN N THEN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 9:", "PLS-00485: in exception handler, 'N' must be an exception name", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "RAISE_APPLICATION_ERROR with one argument is PLS-00306"
+manual = "LR 23, ch. 12, RAISE_APPLICATION_ERROR Procedure; measured"
+block = "BEGIN RAISE_APPLICATION_ERROR(-20001); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00306: wrong number or types of arguments in call to 'RAISE_APPLICATION_ERROR'", "ORA-06550: line 1, column 7:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GOTO from a handler to the label of an enclosing block; SQLCODE is 0 there"
+manual = "LR 23, ch. 14, GOTO Statement (\"A GOTO statement can transfer control from an exception handler into an enclosing block\"); measured"
+block = """
+DECLARE
+  N NUMBER := 0;
+BEGIN
+  BEGIN
+    N := 1 / N;
+  EXCEPTION
+    WHEN OTHERS THEN GOTO L;
+  END;
+  :1 := 'skipped';
+  <<L>> :2 := 'at L ' || SQLCODE;
+END;"""
+binds = [{ type = "text", value = "a" }, { type = "text" }]
+gives = [{ value = "a" }, { value = "at L 0" }]
+
+[[case]]
+name = "GOTO from a handler into the body of its block is PLS-00375"
+manual = "LR 23, ch. 14, GOTO Statement (\"cannot transfer control ... from an exception handler back into the current block\"); measured"
+block = "BEGIN NULL; <<L>> NULL; EXCEPTION WHEN OTHERS THEN GOTO L; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 52:", "PLS-00375: illegal GOTO statement; this GOTO cannot branch to label 'L'", "ORA-06550: line 1, column 52:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "GOTO from the body into a handler is PLS-00375, ignored at its THEN"
+manual = "LR 23, ch. 14, GOTO Statement (\"cannot transfer control into ... an exception handler\"); measured"
+block = "BEGIN GOTO L; EXCEPTION WHEN OTHERS THEN <<L>> NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 7:", "PLS-00375: illegal GOTO statement; this GOTO cannot branch to label 'L'", "ORA-06550: line 1, column 37:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXIT in a handler leaves the loop"
+manual = "LR 23, ch. 14, EXIT Statement; measured"
+block = "DECLARE N NUMBER := 0; BEGIN LOOP BEGIN N := 1 / N; EXCEPTION WHEN OTHERS THEN EXIT; END; END LOOP; :1 := 'out'; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "out" }]
+
+[[case]]
+name = "a call of a procedure other than RAISE_APPLICATION_ERROR is refused"
+manual = "LR 23, ch. 14, Procedure Call; a later unit"
+block = "BEGIN P(1); END;"
+refused = "calls of procedures"
