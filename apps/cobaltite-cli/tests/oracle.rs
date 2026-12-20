@@ -148,6 +148,8 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     // The non-ASCII data of these programs is not in the Java translation yet (docs/java.md).
     ("nls", "translated", "not supported in Java: characters other than ASCII in data"),
     ("varsend", "translated", "not supported in Java: characters other than ASCII in data"),
+    // The 7 bytes of a DATE and the bytes of a RAW have characters which are not ASCII.
+    ("descvals", "translated", "not supported in Java: characters other than ASCII in data"),
     // Its answers leave its blocks to the interpreter of PL/SQL, plsql = "interpreter", which is not in the Java runtime (#40).
     ("plsql", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
     // TIMESTAMP and INTERVAL columns into characters: the JDBC driver writes them itself, not with the NLS
