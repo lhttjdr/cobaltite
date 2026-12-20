@@ -223,6 +223,7 @@ These are the same with and without `--json`. `--json` with another command than
     "text": "there is no program \"NOT-THERE\"",
     "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
+  "sql": null,
   "output": "BEFORE\n",
   "errors": "",
   "exit": 3
@@ -248,11 +249,44 @@ These are the same with and without `--json`. `--json` with another command than
 - `failure`: `{"text", "position"}` for `error`, `input` and `output`, else `null`. The
   position of a run-time error is that of the statement, with `copy` as in check, and without
   `end_line` and `end_column`. The position of the others is `null`.
+- `sql`: what the EXEC SQL statements which were executed ended with, see below; `null` if no EXEC
+  SQL statement was executed.
 - `output`: what the program displayed on standard output. `errors`: what it displayed upon
   SYSERR (standard error). When the bytes are not UTF-8, the field is `null`, and
   `output_hex` or `errors_hex` has the bytes in hex.
 - With `--json`, ACCEPT still reads standard input, and the console is not used, even when standard
   input and output are a terminal.
+
+### What the EXEC SQL statements ended with
+
+For finding out what went wrong with a database: how each statement ended, as the program got it
+in the SQLCA, after the error map of OpenESQL (ERRORMAP), if there is one.
+
+```json
+"sql": {
+  "executed": 4,
+  "codes": [
+    { "sqlcode": -404, "sqlstate": "22001", "count": 1 },
+    { "sqlcode": 0, "sqlstate": null, "count": 2 },
+    { "sqlcode": 100, "sqlstate": "02000", "count": 1 }
+  ],
+  "last_error": {
+    "sqlcode": -404, "sqlstate": "22001", "message": "KFPA", "statement": "DELETE FROM T",
+    "position": { "file": "m.cob", "line": 6, "column": 5, "copy": [] }
+  }
+}
+```
+
+- `executed`: how many EXEC SQL statements were executed, those which ended with an error too.
+- `codes`: how many ended with each SQLCODE and SQLSTATE, ordered by SQLCODE, then SQLSTATE.
+  - `sqlstate` is `null` when neither the description of the input nor the database gave one.
+  - Both are `null` for a statement which got no outcome: the description of the input did not
+    have what it needs, or only part of the text of the statement was known. The run then ends with
+    `error`, as `failure` tells.
+- `last_error`: the last statement which ended with SQLCODE below 0, else `null`.
+  - `message`: SQLERRMC, `null` if none was given.
+  - `statement`: its text, as it is in the program.
+  - `position`: where it is, as for a run-time error, with `copy`.
 
 The exit code of run is the return code, so 1, 2 and 3 can also be return codes. `end` tells
 which it is. Without `--json`, the exit codes are the same: 2 for the command line or a

@@ -217,6 +217,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
     "text": "there is no program \"NOT-THERE\"",
     "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
+  "sql": null,
   "output": "BEFORE\n",
   "errors": "",
   "exit": 3
@@ -242,9 +243,38 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 - `failure`：`error`、`input`、`output` 时为 `{"text", "position"}`，否则为 `null`。
   - 运行时错误的位置是该语句的位置：`copy` 与 check 相同，没有 `end_line` 和 `end_column`。
   - 其余两种的 position 为 `null`。
+- `sql`：执行过的 EXEC SQL 语句的结果，见下文；没有执行任何 EXEC SQL 语句时为 `null`。
 - `output`：程序显示到标准输出的内容。`errors`：UPON SYSERR（标准错误）显示的内容。
   - 字节不是 UTF-8 时该字段为 `null`，字节以十六进制写在 `output_hex` 或 `errors_hex` 里。
 - 有 `--json` 时 ACCEPT 仍读标准输入；即使标准输入输出是终端，也不使用控制台。
+
+### EXEC SQL 语句的结果
+
+用于排查数据库问题：每条语句的结果，按程序在 SQLCA 里看到的值；有 OpenESQL 的错误映射（ERRORMAP）时取映射之后的值。
+
+```json
+"sql": {
+  "executed": 4,
+  "codes": [
+    { "sqlcode": -404, "sqlstate": "22001", "count": 1 },
+    { "sqlcode": 0, "sqlstate": null, "count": 2 },
+    { "sqlcode": 100, "sqlstate": "02000", "count": 1 }
+  ],
+  "last_error": {
+    "sqlcode": -404, "sqlstate": "22001", "message": "KFPA", "statement": "DELETE FROM T",
+    "position": { "file": "m.cob", "line": 6, "column": 5, "copy": [] }
+  }
+}
+```
+
+- `executed`：执行过的 EXEC SQL 语句条数，以错误结束的也算。
+- `codes`：每种 SQLCODE 与 SQLSTATE 组合的条数，按 SQLCODE、再按 SQLSTATE 排序。
+  - 输入描述和数据库都没给出 SQLSTATE 时，`sqlstate` 为 `null`。
+  - 没有得到结果的语句两者都为 `null`：输入描述缺少所需内容，或只知道语句文本的一部分。此时运行以 `error` 结束，`failure` 说明原因。
+- `last_error`：最后一条 SQLCODE 小于 0 的语句，没有则为 `null`。
+  - `message`：SQLERRMC，没有给出时为 `null`。
+  - `statement`：语句在程序中的文本。
+  - `position`：语句所在位置，与运行时错误相同，带 `copy`。
 
 run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要看 `end` 才能区分。没有 `--json` 时退出码相同：命令行或描述有误为 2，源程序无法读取为 3，这两种情况都没有文档。
 

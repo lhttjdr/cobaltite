@@ -303,6 +303,8 @@ pub fn cmd_run(o: &Options) -> ExitCode {
 fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let mut described = match o.inputs.as_slice() {
         [] => None,
+        // With --json the SQL statements are kept for the summary of the document.
+        [one] if o.json => Some(Described::recording(with_transactions(o, description(one)?)?)),
         [one] => Some(Described::new(with_transactions(o, description(one)?)?)),
         _ => {
             eprintln!("run takes only one --input.");
@@ -344,7 +346,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let all = match lowered_into(o, &mut sink) {
         Ok(all) => all,
         // Not executed, as a source has mistakes.
-        Err(code) if o.json && code == ExitCode::from(1) => return run_document(o, sink, None, &[], &[]),
+        Err(code) if o.json && code == ExitCode::from(1) => return run_document(o, sink, None, None, &[], &[]),
         Err(code) => return Err(code),
     };
     report_assumed(&all, &mut sink);
@@ -385,14 +387,14 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     described.iter().for_each(|d| report_unused(d, &mut sink));
     report_left(local.as_ref(), &mut sink);
     if o.json {
-        return run_document(o, sink, Some((&all, &result)), &written, &written_errors);
+        return run_document(o, sink, Some((&all, &result)), described.as_ref(), &written, &written_errors);
     }
     Ok(result.map_or(ExitCode::from(3), |code| ExitCode::from(code as u8)))
 }
 
 /// The document of `run --json` (docs/json.md). Without `ran` nothing was executed, as a source
 /// has mistakes.
-fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>)>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
+fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>)>, described: Option<&Described>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
     let Sink::Json(paths, diagnostics) = sink else { unreachable!("run_document is only for --json") };
     let files = inputs(o, 0)?;
     let (end, return_code, failure, exit) = match ran {
@@ -419,11 +421,38 @@ fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Fai
     document.insert("end".into(), end.into());
     document.insert("return_code".into(), return_code.into());
     document.insert("failure".into(), failure.into());
+    let sql = match (ran, described) {
+        (Some((all, _)), Some(d)) => sql_summary(all, &paths, d),
+        _ => serde_json::Value::Null,
+    };
+    document.insert("sql".into(), sql);
     json::written(&mut document, "output", written);
     json::written(&mut document, "errors", written_errors);
     document.insert("exit".into(), exit.into());
     json::print(&serde_json::Value::Object(document)).map_err(|_| ExitCode::from(json::exit::IO))?;
     Ok(ExitCode::from(exit))
+}
+
+/// What the EXEC SQL statements which were executed ended with, for `run --json` (docs/json.md):
+/// how many ended with each SQLCODE and SQLSTATE, as the program got them, and the last one with
+/// an error, SQLCODE below 0. `null` if none was executed.
+fn sql_summary(all: &Lowered, paths: &json::Paths, d: &Described) -> serde_json::Value {
+    let statements = d.statements();
+    if statements.is_empty() {
+        return serde_json::Value::Null;
+    }
+    let mut counts = std::collections::BTreeMap::<(Option<i32>, Option<&str>), usize>::new();
+    let mut last_error = serde_json::Value::Null;
+    for s in statements {
+        let ending = s.ending.as_ref();
+        *counts.entry((ending.map(|e| e.code), ending.and_then(|e| e.state.as_deref()))).or_default() += 1;
+        if let Some(e) = ending.filter(|e| e.code < 0) {
+            let position = all.json_position(paths, s.program, &s.position);
+            last_error = serde_json::json!({ "sqlcode": e.code, "sqlstate": e.state, "message": e.message, "statement": s.text, "position": position });
+        }
+    }
+    let codes: Vec<_> = counts.into_iter().map(|((code, state), count)| serde_json::json!({ "sqlcode": code, "sqlstate": state, "count": count })).collect();
+    serde_json::json!({ "executed": statements.len(), "codes": codes, "last_error": last_error })
 }
 
 /// The description, with the programs of the transactions of `cobaltite.toml` and of

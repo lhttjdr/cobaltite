@@ -217,6 +217,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
     "text": "there is no program \"NOT-THERE\"",
     "position": { "file": "FAILING.cpy", "line": 1, "column": 12, "copy": [{ "file": "FAIL.cbl", "line": 5, "column": 12 }] }
   },
+  "sql": null,
   "output": "BEFORE\n",
   "errors": "",
   "exit": 3
@@ -242,9 +243,38 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 - `failure`：`error`、`input`、`output` のとき `{"text", "position"}`、それ以外は `null`。
   - 実行時エラーの位置はその文の位置です。`copy` は check と同じで、`end_line` と `end_column` はありません。
   - 残りの 2 つの position は `null` です。
+- `sql`：実行した EXEC SQL 文の結果。下を参照。EXEC SQL 文を 1 つも実行しなかったときは `null`。
 - `output`：プログラムが標準出力に表示したもの。`errors`：UPON SYSERR（標準エラー）に表示したもの。
   - バイトが UTF-8 でないときはそのフィールドが `null` になり、`output_hex` または `errors_hex` にバイトが 16 進で入ります。
 - `--json` のとき、ACCEPT は引き続き標準入力を読み、標準入出力が端末でもコンソールは使いません。
+
+### EXEC SQL 文の結果
+
+データベースの問題を調べるためのものです。各文の結果を、プログラムが SQLCA で受け取った値で示します。OpenESQL のエラー マップ（ERRORMAP）があるときは、マップした後の値です。
+
+```json
+"sql": {
+  "executed": 4,
+  "codes": [
+    { "sqlcode": -404, "sqlstate": "22001", "count": 1 },
+    { "sqlcode": 0, "sqlstate": null, "count": 2 },
+    { "sqlcode": 100, "sqlstate": "02000", "count": 1 }
+  ],
+  "last_error": {
+    "sqlcode": -404, "sqlstate": "22001", "message": "KFPA", "statement": "DELETE FROM T",
+    "position": { "file": "m.cob", "line": 6, "column": 5, "copy": [] }
+  }
+}
+```
+
+- `executed`：実行した EXEC SQL 文の数。エラーで終わった文も数えます。
+- `codes`：SQLCODE と SQLSTATE の組ごとの文の数。SQLCODE、次に SQLSTATE の順です。
+  - 入力の記述もデータベースも SQLSTATE を返さなかったときは `sqlstate` が `null` です。
+  - 結果を得られなかった文は両方 `null` です。入力の記述に必要なものがなかったか、文のテキストが一部しか分からなかった場合です。このとき実行は `error` で終わり、`failure` が理由を示します。
+- `last_error`：SQLCODE が 0 未満で終わった最後の文。なければ `null`。
+  - `message`：SQLERRMC。返されなかったときは `null`。
+  - `statement`：プログラム中の文のテキスト。
+  - `position`：文の位置。実行時エラーと同じで、`copy` が付きます。
 
 run の終了コードは戻りコードなので、1、2、3 が戻りコードのこともあります。どれかは `end` で分かります。`--json` がなくても終了コードは同じです。コマンド行か記述の誤りは 2、ソースを読めないときは 3 で、どちらも文書はありません。
 

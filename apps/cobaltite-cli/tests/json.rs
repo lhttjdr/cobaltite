@@ -145,7 +145,7 @@ fn run_a_program_which_ends() {
     assert_eq!((errors.as_str(), code), ("", Some(4)), "{document}");
     let expected = json!({
         "version": 1, "command": "run", "files": ["HELLO.cbl"], "diagnostics": [],
-        "end": "returned", "return_code": 4, "failure": null, "output": "HELLO\n", "errors": "OOPS\n", "exit": 4,
+        "end": "returned", "return_code": 4, "failure": null, "sql": null, "output": "HELLO\n", "errors": "OOPS\n", "exit": 4,
     });
     assert_eq!(document, expected);
 }
@@ -299,4 +299,39 @@ fn run_a_program_which_fails_in_a_nested_copybook() {
     assert_eq!((errors.as_str(), code), ("", Some(3)), "{document}");
     let copy = json!([{ "file": "MAIN.cbl", "line": 7, "column": 12 }, { "file": "OUTER.cpy", "line": 2, "column": 14 }]);
     assert_eq!(document["failure"]["position"], json!({ "file": "INNER.cpy", "line": 1, "column": 12, "copy": copy }), "{document}");
+}
+
+/// The EXEC SQL statements which were executed: how many ended with each SQLCODE and SQLSTATE, and
+/// the last one with an error, where it is and what the database told.
+#[test]
+fn run_a_program_with_sql() {
+    let program = "IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+    EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    EXEC SQL DELETE FROM T END-EXEC.
+    EXEC SQL UPDATE T SET A = 1 END-EXEC.
+    EXEC SQL COMMIT END-EXEC.
+    STOP RUN.
+";
+    let input = "format = 1\nother-sql = { sqlcode = 0 }\n\
+        [[sql]]\nstatement = 'DELETE ...'\nsqlcode = -404\nsqlstate = '22001'\nmessage = 'KFPA'\n\
+        [[sql]]\nstatement = 'UPDATE ...'\nsqlcode = 100\nsqlstate = '02000'\n";
+    let f = Folder::new("sql", &[("m.cob", program), ("in.toml", input)]);
+    let (document, errors, code) = run(&f.0, &["run", "--json", "--format", "FREE", "--sql", "hirdb", "--input", "in.toml", "m.cob"]);
+    assert_eq!((errors.as_str(), code), ("", Some(0)), "{document}");
+    let sql = json!({
+        "executed": 4,
+        "codes": [
+            { "sqlcode": -404, "sqlstate": "22001", "count": 1 },
+            { "sqlcode": 0, "sqlstate": null, "count": 2 },
+            { "sqlcode": 100, "sqlstate": "02000", "count": 1 },
+        ],
+        "last_error": {
+            "sqlcode": -404, "sqlstate": "22001", "message": "KFPA", "statement": "DELETE FROM T",
+            "position": { "file": "m.cob", "line": 6, "column": 5, "copy": [] },
+        },
+    });
+    assert_eq!(document["sql"], sql);
 }
