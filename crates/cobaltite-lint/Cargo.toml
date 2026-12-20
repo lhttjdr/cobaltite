@@ -1,0 +1,14 @@
+[package]
+name = "cobaltite-lint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The linter of Cobaltite: rules with stable IDs, their severities, and suppression by comments (docs/lint.md)"
+
+[dependencies]
+cobaltite-core = { path = "../cobaltite-core" }
+cobaltite-semantics = { path = "../cobaltite-semantics" }
+
+[dev-dependencies]
+cobaltite-grammars = { path = "../cobaltite-grammars" }
+cobaltite-parser = { path = "../cobaltite-parser" }

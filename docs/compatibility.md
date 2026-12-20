@@ -62,7 +62,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
 | | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
+| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, pages of the English one (Qualification, Pointer Dereferencing, USAGE, OCCURS) and the reserved words in English: see [reference](../reference/README.md) |
 | | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
 | | 12.0 (`MF:12.0`, `MF:24`; `MF`) | manual ⁷, reserved words of 11.0 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
@@ -295,8 +295,10 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   blocks of PL/SQL with cursor variables, dynamic SQL of methods 1 to 4 and the descriptors of ANSI dynamic SQL, in the
   interpreter and compiled programs
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
-- ◐: PL/SQL runs by its answer only, and some statements are
-  [refused](input.md#statements-of-procobol-which-are-refused).
+- ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
+  [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 23, which does part of the language
+  yet; its statements of SQL go to the database, or get the answers of the description. Some statements
+  are [refused](input.md#statements-of-procobol-which-are-refused).
 
 Details: [compatibility-notes.md](compatibility-notes.md#note-17).
 
@@ -696,6 +698,29 @@ statement which cannot end:
   not understood, the error "Incomplete parse" is for the same reason at the last word the
   rules around the statement took, as `RUN` of a last `STOP RUN.`, with these rules, not
   at the period after it with the SQL rules (test `place_of_a_statement_without_end_exec`).
+
+A scan of a whole repository with `check` (also `layout`, `flow` and `uses`) looks at the files on as many
+threads as there are CPUs, or as `--jobs` says. What it shows is the same with any number, in the order of the
+files.
+
+Measured on the machine of the tests (128 CPUs) on 2026-12-20, with a made-up repository of 1,000 Pro\*COBOL
+programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000 3000`):
+
+- 104 shared copybooks (100 of records, 4 of paragraphs), copied with `REPLACING`;
+- 3,004,090 lines and 103 MB in all;
+- `check --dialect MF --sql oracle --preprocess -I copy`.
+
+| | Time | CPU | Peak memory |
+| --- | --- | --- | --- |
+| Before, one file after the other | 9 min 21 s | 99% | 225 MB |
+| `--jobs 8` | 75 s | 785% | 777 MB |
+| `--jobs 32` | 25 s | 2,941% | 2.7 GB |
+| `--jobs 128` (the default there) | 20 s | 6,810% | 10.7 GB |
+
+- A file takes 0.56 s on one thread, about 187 µs a line.
+- Each thread builds the grammars for itself: 0.4 s and about 80 MB, most of the memory for each thread.
+- The test `check_of_a_repository_is_the_same_with_any_number_of_threads` (apps/cobaltite-cli/tests/scan.rs)
+  checks a small such repository with 1, 4 and 32 threads against `tests/scan/check.txt`.
 
 In fixed format, columns 73 to 80 are the identification area, not program text. Where
 an `END-EXEC` goes on past column 72, or is all past it, its statement has no end; the
@@ -4727,7 +4752,7 @@ For Micro Focus these are also:
 | Other intrinsic functions | ✘ |
 | `OCCURS DEPENDING ON` for a group used as a whole | ◐ only if the item has no sign |
 | Items after a table with `OCCURS DEPENDING ON`, and tables with one in them | ✘ |
-| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the SQLDA of Db2 and of Oracle Method 4, the descriptors of ANSI dynamic SQL, the statements of LOBs and BFILEs, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers. Not yet: `[database]` through JDBC, NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
+| `EXEC SQL` | ◐ with a description of the input, as `run --input`, without a database: host variables and indicators, SQLCA and SQLSTATE, WHENEVER, statements of one row, cursors, dynamic SQL, the SQLDA of Db2 and of Oracle Method 4, the descriptors of ANSI dynamic SQL, the statements of LOBs and BFILEs, the routines of SQLLIB, and most Pro*COBOL and OpenESQL answers; `[database]` of Pro*COBOL through the Oracle JDBC driver (ojdbc11, tested with 23.26.4.0.0 and Oracle Database Free 23.26.4), with what the driver does otherwise than OCI refused ([java.md](java.md#a-database-through-jdbc)). Not yet: NLS and national items, and the rest which `NOT_YET` of `crates/cobaltite-java/tests/sql.rs` lists. The rules are a second implementation, pure Java (`CobolSql.java`); the tests shared with the interpreter keep the two the same ([java.md](java.md#exec-sql)) |
 
 ²⁸ Pointers in Java:
 

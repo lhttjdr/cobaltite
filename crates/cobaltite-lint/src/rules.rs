@@ -1,0 +1,191 @@
+//! The rules of the linter which look at the syntax tree and the model (docs/lint.md, First rules).
+
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::flow::StepKind;
+use cobaltite_semantics::{share_storage, Definition, ItemId, Model, Outcome, Section};
+
+/// `ALTER`. ANSI X3.23-1985 lists it among the obsolete elements (Appendix C), to be deleted from the
+/// next standard, and ISO/IEC 1989:2002 has no `ALTER`: GnuCOBOL 3.2 has `alter-statement: obsolete` in
+/// `config/cobol85.conf` and `unconformable` in `cobol2002.conf` and `cobol2014.conf`.
+pub const ALTER: &str = "lint.flow.alter";
+/// `GO TO`, a matter of style.
+pub const GO_TO: &str = "lint.flow.go-to";
+/// A paragraph which a `PERFORM` runs and which also falls through into the next one: the flow of
+/// `check` says that control can go on from its end to what follows it (`Reach::falls_through`). Style.
+pub const FALL_THROUGH: &str = "lint.flow.fall-through";
+/// A data item which no statement, and no other item, refers to. Style. Items of a TYPEDEF, FILLER,
+/// EXTERNAL and GLOBAL items, and items of program which has gaps in it, are not reported.
+pub const UNREFERENCED: &str = "lint.data.unreferenced";
+/// `IF`, `EVALUATE`, `READ` and the other statements which the standard of 1985 gives a scope
+/// terminator, ended without it (by a period, or the end of the statement around it). Style.
+pub const IMPLICIT_END: &str = "lint.scope.implicit-end";
+/// `SELECT *` or `SELECT t.*` whose columns go into host variables: by `INTO`, or by `FETCH` of a cursor.
+/// The host variables take the columns by their order, so they no longer match when the columns of the
+/// table change. Style. Not in a subquery, as in `EXISTS (SELECT * ...)`, nor in `INSERT ... SELECT *`.
+pub const SELECT_STAR: &str = "lint.sql.select-star";
+/// `UPDATE` or `DELETE` without `WHERE`, which changes every row. `WHERE CURRENT OF` is a `WHERE`. Style.
+pub const NO_WHERE: &str = "lint.sql.no-where";
+
+/// The statements with a scope terminator: the node, the statement and its terminator. Those of
+/// ANSI X3.23-1985: not `END-ACCEPT`, `END-DISPLAY` and the like, which came later or are of one
+/// compiler.
+const TERMINATORS: &[(&str, &str, &str)] = &[
+    ("addStatement", "ADD", "END-ADD"),
+    ("callStatement", "CALL", "END-CALL"),
+    ("computeStatement", "COMPUTE", "END-COMPUTE"),
+    ("deleteStatement", "DELETE", "END-DELETE"),
+    ("divideStatement", "DIVIDE", "END-DIVIDE"),
+    ("evaluateStatement", "EVALUATE", "END-EVALUATE"),
+    ("ifStatement", "IF", "END-IF"),
+    ("multiplyStatement", "MULTIPLY", "END-MULTIPLY"),
+    ("performStatement", "PERFORM", "END-PERFORM"),
+    ("readStatement", "READ", "END-READ"),
+    ("receiveStatement", "RECEIVE", "END-RECEIVE"),
+    ("returnStatement", "RETURN", "END-RETURN"),
+    ("rewriteStatement", "REWRITE", "END-REWRITE"),
+    ("searchStatement", "SEARCH", "END-SEARCH"),
+    ("startStatement", "START", "END-START"),
+    ("stringStatement", "STRING", "END-STRING"),
+    ("subtractStatement", "SUBTRACT", "END-SUBTRACT"),
+    ("unstringStatement", "UNSTRING", "END-UNSTRING"),
+    ("writeStatement", "WRITE", "END-WRITE"),
+];
+
+/// What the rules which look at the tree find in it: the rule, the node and the text, in the order
+/// of the source.
+pub fn find(tree: &Rc<Tree>) -> Vec<(&'static str, Rc<Tree>, String)> {
+    let mut found = Vec::new();
+    walk(tree, &mut found);
+    found
+}
+
+fn walk(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    let name = node.name().unwrap_or_default();
+    match name {
+        "alterStatement" => found.push((ALTER, node.clone(), "ALTER is obsolete in the standard of 1985 and not in that of 2002".into())),
+        "goToStatement" => found.push((GO_TO, node.clone(), "GO TO".into())),
+        // The statements inside are SQL, not COBOL: their names repeat those of COBOL.
+        "sqlStatement" => return sql(node, found),
+        _ => {
+            if let Some(&(_, word, end)) = TERMINATORS.iter().find(|&&(n, _, _)| n == name) {
+                // A PERFORM of a procedure has no END-PERFORM.
+                let inline = name != "performStatement" || !node.has_child("procedureName");
+                if inline && !node.has_child("end") {
+                    found.push((IMPLICIT_END, node.clone(), format!("{word} is not ended by {end}")));
+                }
+            }
+        }
+    }
+    for c in node.children() {
+        walk(&c, found);
+    }
+}
+
+/// The statement of `EXEC SQL`, but for its subqueries.
+fn sql(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    for c in node.children() {
+        match c.name().unwrap_or_default() {
+            // Their columns go to no host variable.
+            "subquery" | "insertSource" => continue,
+            "selectStatement" => {
+                let all = c.children_named("selectList").iter().flat_map(|l| l.children()).find(|i| i.is_node_named("allColumns") || i.is_node_named("tableColumns"));
+                if let Some(all) = all {
+                    found.push((SELECT_STAR, all, "SELECT * into host variables, which no longer match when the columns of the table change".into()));
+                }
+            }
+            "updateStatement" if !c.has_child("where") => found.push((NO_WHERE, c.clone(), "UPDATE without WHERE changes every row of the table".into())),
+            "deleteStatement" if !c.has_child("where") => found.push((NO_WHERE, c.clone(), "DELETE without WHERE deletes every row of the table".into())),
+            _ => {}
+        }
+        sql(&c, found);
+    }
+}
+
+/// What the rules which look at the model find in it: the rule, the node and the text.
+pub fn model_rules(model: &Model) -> Vec<(&'static str, Rc<Tree>, String)> {
+    let mut found = Vec::new();
+    fall_through(model, &mut found);
+    unreferenced(model, &mut found);
+    found
+}
+
+/// A paragraph which a PERFORM which can be executed runs, and from whose end control can go on to
+/// what follows it ([`cobaltite_semantics::flow::Reach::falls_through`]).
+fn fall_through(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    for p in &model.programs {
+        let flow = &p.flow;
+        // As for the remarks of `check`: with gaps, the flow is not known.
+        if !flow.complete || flow.entries.is_empty() {
+            continue;
+        }
+        let reach = flow.reach();
+        let mut performed = vec![false; p.procedures.len()];
+        for (s, step) in flow.steps.iter().enumerate() {
+            if !reach.steps[s] {
+                continue;
+            }
+            if let StepKind::Perform { first, last } = step.kind {
+                for i in first..=last.min(p.procedures.len().saturating_sub(1)) {
+                    performed[i] = true;
+                }
+            }
+        }
+        for (i, proc) in p.procedures.iter().enumerate() {
+            if proc.is_section || flow.declaratives.contains(&i) {
+                continue;
+            }
+            if performed[i] && reach.falls_through.get(i).copied().unwrap_or(false) {
+                found.push((FALL_THROUGH, proc.name_node.clone(), format!("paragraph {} is performed, and also falls through to the next one", proc.name)));
+            }
+        }
+    }
+}
+
+/// An item of the program which no use of it, and no reference resolved to it or to what shares
+/// its storage, names.
+fn unreferenced(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    // The items which something names, by the program they belong to.
+    let mut direct: Vec<Vec<ItemId>> = model.programs.iter().map(|p| p.uses.iter().map(|u| u.item).collect()).collect();
+    for p in &model.programs {
+        for r in &p.references {
+            let mut mark = |t: &cobaltite_semantics::Target| {
+                if let Definition::Item(j) = t.definition {
+                    if let Some(items) = direct.get_mut(t.program) {
+                        items.push(j);
+                    }
+                }
+            };
+            match &r.outcome {
+                Outcome::Resolved(t) => mark(t),
+                Outcome::Ambiguous(all) => all.iter().for_each(mark),
+                _ => {}
+            }
+        }
+    }
+    for (id, p) in model.programs.iter().enumerate() {
+        // As the remarks of `check`: with gaps, a use may be missing.
+        if !p.flow.complete || !p.gaps.is_empty() {
+            continue;
+        }
+        // The items which no use or reference names, nor any of what shares their storage.
+        let unused: Vec<bool> = (0..p.items.len())
+            .map(|i| {
+                let item = &p.items[i];
+                let named = item.name.is_some() && !item.is_type() && !p.is_in_type(i) && !item.is_varying_part() && !item.incomplete && !item.after_gap;
+                let section = matches!(item.section, Section::File | Section::WorkingStorage | Section::LocalStorage | Section::Linkage | Section::Communication);
+                let record = &p.items[p.record_of(i)];
+                let shared = item.external || item.global || record.external || record.global;
+                named && section && !shared && !direct[id].iter().any(|&j| share_storage(p, j, i))
+            })
+            .collect();
+        for (i, item) in p.items.iter().enumerate() {
+            if !unused[i] || item.parent.is_some_and(|par| unused[par]) {
+                continue;
+            }
+            let Some(node) = &item.name_node else { continue };
+            found.push((UNREFERENCED, node.clone(), format!("data item {} is never referenced", item.name.as_deref().unwrap_or_default())));
+        }
+    }
+}

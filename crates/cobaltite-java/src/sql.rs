@@ -77,10 +77,10 @@ pub(crate) fn sql_records(program: &crate::nest::Program, ir: &cobaltite_ir::Pro
 
 /// The routine of the SQLLIB of Pro*COBOL which a CALL of this name is, as `call_oracle` of the
 /// interpreter finds it: SQLADR, SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 10.2,
-/// 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9, 8-16), only in a program of Pro*COBOL.
+/// 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9, 8-16), SQLROWIDGET (4-27), only in a program of Pro*COBOL.
 pub(crate) fn sqllib_routine(ir: &cobaltite_ir::Program, name: &[u8]) -> Option<String> {
     let routine = String::from_utf8_lossy(name).trim().to_uppercase();
-    let is_one = ["SQLADR", "SQLPRC", "SQLPR2", "SQLNUL", "SQLGLM", "SQLGLS"].contains(&routine.as_str());
+    let is_one = ["SQLADR", "SQLPRC", "SQLPR2", "SQLNUL", "SQLGLM", "SQLGLS", "SQLROWIDGET"].contains(&routine.as_str());
     (ir.oracle.is_some() && is_one).then_some(routine)
 }
 

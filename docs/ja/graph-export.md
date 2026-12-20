@@ -1,0 +1,456 @@
+# グラフ出力：制御フローとデータフローの JSON lines（草案）
+
+状態：形式の草案、2026-12-20。ここに書いたことはまだ実装されていない。各部分は、その出力をテストが固定した時点で約束になる（[テスト](#テスト)を参照）。
+
+`cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
+
+- [コマンド](#コマンド)
+- [層](#層)
+- [行の形式](#行の形式)
+- [ID](#id)
+- [位置](#位置)
+- [頂点](#頂点)
+- [辺](#辺)
+- [制御フロー](#制御フロー)
+- [データフロー](#データフロー)
+- [プログラム間](#プログラム間)
+- [不明](#不明)
+- [単位、キー、マニフェスト](#単位キーマニフェスト)
+- [上層](#上層)
+- [ArcadeDB への取り込み](#arcadedb-への取り込み)
+- [テスト](#テスト)
+- [既存の解析との関係](#既存の解析との関係)
+
+## コマンド
+
+```
+cobaltite analyze --project <dir> -o <base>
+cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers]
+```
+
+- `--project <dir>`：プロジェクトとその設定 `cobaltite.toml`。`export`、`find` と同じく、ソース、方言、形式、エンコーディング、copybook のパス、SQL プリコンパイラ、CICS を含む。
+- `-o <dir>`：出力フォルダ。毎回書き直し、元の内容は消える。
+- `--base <manifest>`：上層、つまりその下層との差分を出力する。この指定がなければ下層、つまりプロジェクト全体を出力する。
+- `--whole-callers`：上層で、他のプログラムとの辺が変わったプログラムを単位ごと丸ごと出力する。索引ツールがプログラム単位でしか置き換えられない場合に使う。
+
+出力を書けたときの終了コードは 0 である。解析できなかったプログラムがあっても同じで、それらは理由とともにマニフェストに載る（[不明](#不明)を参照）。
+
+## 層
+
+索引ツールはグラフを層で持つ：
+
+- **下層**：プロジェクト全体。`analyze -o <base>` で作り、1 回だけ取り込む。
+- **上層**：ある下層との差分だけを持つ。`analyze --base` で作る。前回の実行との差分ではなく、各上層は指定した下層から測る。上層は捨てて、同じ下層から作り直してよい。
+
+ID は両方の層で同じなので、上層は下層の頂点と辺を ID で置き換える。
+
+## 行の形式
+
+各行は 1 つの JSON オブジェクトで、Neo4j の APOC エクスポート（`apoc.export.json.all`）の形式に従う。ArcadeDB の Neo4j インポーターはこの形式を読む（ArcadeDB マニュアル 26.11.1、§7.5 "Neo4j Importer" と §7.5.12 "Importing a Neo4j database"）。
+
+頂点：
+
+```json
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
+```
+
+辺：
+
+```json
+{"type":"relationship","id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","label":"PERFORMS","start":{"id":"statement:PAYROLL//MAIN#3","labels":["Statement"]},"end":{"id":"paragraph:PAYROLL//CALC","labels":["Paragraph"]},"properties":{"id":"statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC","unit":"src/payroll.cbl","thru":"paragraph:PAYROLL//CALC-END"}}
+```
+
+規則：
+
+- 頂点のラベルは 1 つで、その型を表す。
+- キーは APOC の順に書く：まず `type`、次に `id`、そのあと残りのキー。ArcadeDB の `IMPORT DATABASE` は、ファイルに `"type":"node","id":"` という文字列があるときだけ Neo4j のエクスポートとして扱う（ArcadeDB 26.12.1 で試した）。そのため、キーをアルファベット順に並べると取り込めない。
+- こちらの ID は APOC の `id` である：
+  - インポーターはこれで辺を頂点につなぎ、頂点のプロパティ `id` に入れる。そのため頂点の `properties` には `id` を書かない（書くとインポーターが `_id` に名前を変える）。
+  - 辺の APOC の ID はつなぐためだけに使われるので、辺はプロパティ `id` にもう一度 ID を書く。
+  - インポーターのレコード ID（RID）は内部のものなので使わない。
+- プロパティは平らで、文字列・数・真偽値・文字列のリストに限る。APOC のエクスポートには map がないので、位置はいくつかのプロパティに分けて書く（[位置](#位置)）。
+- 1 つのファイルでは、すべての頂点がすべての辺より前に来る。APOC のエクスポートと同じである。
+- プログラムの頂点と辺はどれもプロパティ `unit`（属する単位）を持つ（[単位](#単位キーマニフェスト)）。プログラム間で共有する頂点（ファイル、表、列、copybook、コンテナ）は `"unit":"shared"` である。
+
+## ID
+
+ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける。たとえば入れ子のプログラム `program:A/B` と節 `section:A/B` を区別できる。名前は COBOL が比べるとおり大文字で書く。
+
+| kind | 名前 | 例 |
+|---|---|---|
+| `program` | PROGRAM-ID。入れ子のプログラムは `OUTER/INNER` | `program:PAYROLL` |
+| `section` | `PROG/SECTION` | `section:PAYROLL/MAIN-SECTION` |
+| `paragraph` | `PROG/SECTION/PARA`。どの節にも属さない段落は節名を空にして `PROG//PARA` | `paragraph:PAYROLL//MAIN` |
+| `statement` | `<段落名>#<n>`：段落の n 番目の文（1 から数え、入れ子の文も本文の順に数える） | `statement:PAYROLL//MAIN#3` |
+| `block` | `block:` の後に最初の文の ID。文のない段落の入口は `#0` | `block:PAYROLL//MAIN#3` |
+| `data` | `PROG/` と修飾名。いちばん外側から `.` でつなぐ。FILLER は `FILLER~n`（その集団の n 番目、1 から） | `data:PAYROLL/EMP-REC.EMP-NAME` |
+| `fd` | `PROG/` と SELECT のファイル名 | `fd:PAYROLL/EMP-FILE` |
+| `file` | ASSIGN の外部名（プログラムの書いたとおり） | `file:EMPFILE` |
+| `table` | SQL の書いた表名。スキーマが書いてあれば付ける | `table:HR.EMPLOYEE` |
+| `column` | 表と列 | `column:HR.EMPLOYEE.SALARY` |
+| `copybook` | copybook のパス。プロジェクトからの相対パス | `copybook:copy/emprec.cpy` |
+| `container` | チャネルとコンテナ。CICS のリテラルから取る | `container:PAYCHAN/RATES` |
+| `transaction` | CICS のトランザクション ID | `transaction:PAY1` |
+
+文の ID：
+
+- 手続き部の最初の段落より前の文は、名前が空の段落に属する：`PROG//#1`。
+- 宣言部分（declaratives）の節の文も、ほかの文と同じく段落名にその節を含む。
+- ほかの段落が変わっても文の ID は変わらない。段落の中の変更で動くのは、その段落でそれより後の文の ID だけである。
+
+1 つのプロジェクトに同じ PROGRAM-ID のプログラムが 2 つあるときは、ソースのパスで区別する：`program:PAYROLL@src/old/payroll.cbl`。そのプログラムのすべての ID に同じ `@path` を付ける。このようなプログラムはマニフェストに載せる。
+
+辺の ID は `<from id> <LABEL> <to id>` と書く。同じラベルの辺が 2 本、同じ 2 つの頂点を結ぶときは、ラベルの後に辺の case を付ける：`block:P//A#1 FLOWS_TO[false] block:P//B#1`。
+
+## 位置
+
+ソースから来た頂点は次のプロパティを持つ：
+
+| プロパティ | 意味 |
+|---|---|
+| `file` | テキストのあるファイル。プロジェクトのルートからの相対パスで、`/` で区切る。copybook の中のテキストならその copybook |
+| `line`、`column` | 最初の文字。どちらも 1 から数える。column は物理行での文字の桁（固定形式の 8 桁目は 8）で、バイトではなく文字で数える |
+| `end_line`、`end_column` | 最後の文字（含む）。ないときは書かない |
+| `copy` | そのテキストを持ち込んだ COPY 文の連鎖。いちばん外側が先で、各要素はその COPY 文の `file:line:column`。copybook から来たのでないテキストは `[]` |
+
+`check`、`run`、`test` の JSON とカバレッジの出力も同じ書き方を使う。そちらではオブジェクトとして書く（`{"file":..., "line":..., ..., "copy":[{"file":...,"line":...,"column":...}]}`）。プロパティを平らにするのはここだけである。
+
+## 頂点
+
+| 型 | 何か | `id`、`unit`、位置のほかのプロパティ |
+|---|---|---|
+| `Program` | プログラム（入れ子のものも含む） | `name`、`source`（そのファイル）、`dialect`、`entries`（ENTRY 名）、`using`（仮引数の ID、順に）、`analysed`（解析に失敗したら false） |
+| `Section` | 手続き部の節 | `name`、`declarative` |
+| `Paragraph` | 段落 | `name` |
+| `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（ソース、200 文字まで）、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`） |
+| `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
+| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID） |
+| `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
+| `File` | 外部ファイル。プログラム間で共有 | `name` |
+| `Table` | SQL の表またはビュー | `name`、`schema` |
+| `Column` | 表の列 | `name` |
+| `Copybook` | copybook | `path`、`found` |
+| `Container` | CICS のコンテナ | `channel`、`name` |
+| `Transaction` | CICS のトランザクション | `name` |
+
+## 辺
+
+| ラベル | 始点 | 終点 | プロパティ | 単位 |
+|---|---|---|---|---|
+| `CONTAINS` | Program、Section、Paragraph | Section、Paragraph、Statement、入れ子の Program | `order` | プログラム |
+| `HAS_BLOCK` | Paragraph。段落にない文は Section か Program | BasicBlock | | プログラム |
+| `FLOWS_TO` | BasicBlock | BasicBlock | `case`（[制御フロー](#制御フロー)） | プログラム |
+| `PERFORMS` | Statement（PERFORM、SORT、MERGE、XML PARSE、WHENEVER ... DO PERFORM のある EXEC SQL） | Paragraph または Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`。`once` にはない） | プログラム |
+| `DEFINES` | Program | DataItem（01、77、66 レベル）、FileDescription | | プログラム |
+| `HAS_RECORD` | FileDescription | DataItem | | プログラム |
+| `HAS_PART` | DataItem | DataItem | `order` | プログラム |
+| `REDEFINES` | DataItem | DataItem | | プログラム |
+| `OVERLAPS` | DataItem | DataItem | | プログラム |
+| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit` | プログラム |
+| `REACHES` | Statement | Statement | `item`（データ項目の ID） | プログラム |
+| `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（ホスト変数の ID）、`into`、`from` | プログラム |
+| `ASSIGNED_TO` | FileDescription | File | | プログラム |
+| `COPIES` | Program | Copybook | `file`、`line`、`column`（COPY 文の位置） | プログラム |
+| `CALLS` | Statement | Program | `static`（呼び先がリテラルなら true）、`via`（`call`、`link`、`xctl`、`start`） | links |
+| `PASSES` | DataItem | DataItem | `order`、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID） | links |
+| `STARTS` | Statement | Transaction | | プログラム |
+| `RUNS` | Transaction | Program | | links |
+
+## 制御フロー
+
+`FLOWS_TO` の辺はそれぞれ `case` を持つ：
+
+| case | どこで |
+|---|---|
+| `next` | 本文で次のブロック、または分岐のある文の後のブロック |
+| `true`、`false` | IF |
+| `when:<n>`、`when:other` | EVALUATE の n 番目の WHEN（1 から）。SEARCH の WHEN |
+| `at-end`、`not-at-end` | READ、RETURN、SEARCH |
+| `invalid-key`、`not-invalid-key` | READ、WRITE、REWRITE、DELETE、START |
+| `size-error`、`not-size-error` | 算術文 |
+| `overflow`、`not-overflow` | STRING、UNSTRING、CALL ON OVERFLOW |
+| `exception`、`not-exception` | CALL、ACCEPT、DISPLAY、XML、JSON、INVOKE |
+| `eop`、`not-eop` | WRITE AT END-OF-PAGE |
+| `escape`、`not-escape` | ACCEPT ON ESCAPE |
+| `no-data`、`with-data` | RECEIVE |
+| `catch`、`finally` | TRY |
+| `go-to` | GO TO |
+| `go-to:<n>`、`go-to:other` | GO TO DEPENDING ON の n 番目の手続き名（1 から）。値が範囲外なら `other` |
+| `altered` | ALTER で変わりうる GO TO。いずれかの ALTER が設定する飛び先ごとに 1 本 |
+| `perform` | PERFORM から、実行される手続きの最初のブロックへ |
+| `return` | 実行される手続きの最後のブロックから、PERFORM の後のブロックへ |
+| `loop`、`loop-exit` | PERFORM TIMES、UNTIL、VARYING の判定。ループへ戻る辺と、ループから出る辺 |
+| `sqlerror`、`sqlwarning`、`notfound` | EXEC SQL。そのとき有効な WHENEVER による |
+| `cics:<condition>` | EXEC CICS。HANDLE CONDITION または RESP による |
+| `declarative` | 文から、その文のために実行されうる USE 手続きへ |
+
+`FLOWS_TO` の出る辺がないブロックは、実行単位かプログラムを終える。その最後の文は `ends` を持つ。
+
+辺の作り方：
+
+- case は、制御フローの解析が各つながりを作るときに記録したもの（`cobaltite_semantics::flow::Case`）である。エクスポートはテキストから推測しない。
+- ブロックが始まるのは、複数の辺が来る文、`next` 以外の辺の行き先、複数の辺が出る文の次、そして各段落である。
+- 文のない段落はそれだけでブロック `block:P/S/PARA#0` になり、`statements` は空である。文のない節は `block:P/S/#0`。
+- 文のない WHEN は次の WHEN の文を共有する。WHEN ごとに 1 本の辺があり、`when:1` と `when:2` のようになる。末尾の文のない WHEN、文のない WHEN OTHER、WHEN OTHER がない場合は、EVALUATE の後へ進む。
+- ある句とその NOT 句（ON SIZE ERROR と NOT ON SIZE ERROR など）を両方持つ文には `next` の辺がない。どちらかが必ず実行される。
+- PERFORM：PERFORM から手続きへ入る辺は `perform`。最後の手続き（THRU）の終わりに達する各ブロックから PERFORM の後へ戻る辺は `return`。TIMES、UNTIL、VARYING があるときは判定へ戻り、`loop` で手続きへ再び入り、`loop-exit` で出る。判定が先のときは、PERFORM 自身にも `loop-exit` の辺がある。
+- ループのあるインライン PERFORM は `loop` で文に入り、`loop-exit` で出る。最後の文は `next` で PERFORM に戻る。
+- 手続きの終わりは次の手続きへも進む（`next`）。PERFORM されないときの流れである。
+- EXEC SQL は、手続きを実行する（DO PERFORM）ときも WHENEVER の case を保つ。
+- EXEC CICS：HANDLE CONDITION、AID、ABEND を設定するコマンドから、そのラベルへ。case は書かれたとおりの `cics:<条件>`（`cics:NOTFND`。HANDLE ABEND LABEL は `cics:ABEND`）。CICS が実際に飛ぶのは後のいずれかのコマンドであり、この辺はそれを表す。
+- `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
+
+## データフロー
+
+- `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
+  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが読み書きするかもしれない）。
+  - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
+  - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルのキーである。
+  - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのキー）は `implicit: true` を持つ。
+  - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。
+- `REACHES` は、ある項目を書く文から、制御フローのある経路上で途中に書き込みがなく、その項目を読みうる文へ向かう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。`REACHES` は「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
+  - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
+  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。
+  - `item` は読まれる項目である。1 つの書き込みが 1 つの読み取りに複数の項目で届くときは、項目ごとに辺がある：`REACHES[<項目の ID>]`。
+- `OVERLAPS` は、記憶域が重なるがどちらも他方を含まない 2 つの項目をつなぐ：ある項目とそれが REDEFINES する項目、66 レベルの項目とそれが RENAMES する一番外側の各項目。それらの部分も重なる。
+- 66 レベルの項目の ID は、COBOL の修飾と同じくレコード名を含む `data:P/REC.ALIAS` である。プログラムが定義し（DEFINES）、レコードの部分ではない。
+- `offset` と `length` はまだ書かない：もとになる解析が、項目のレコード内の位置を与えないため。
+
+## プログラム間
+
+プログラム間の辺は複数のプログラムに依存するので、どちらのプログラムの単位にも入れず、links 単位に入れる。この単位は毎回、各プログラムのインタフェース要約から作り直す（[単位](#単位キーマニフェスト)を参照）。
+
+- **CALL：**
+  - `CALLS` は CALL 文から呼ばれるプログラムへ向かう。`static`（字面の呼び先なら true）と `via`（`call`、`link`、`xctl`、`start`）を持つ。
+  - `PASSES` は各実引数から、呼ばれるプログラムまたは ENTRY の USING の同じ位置の仮引数へ向かう。`order`（1 から）、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID）を持つ。
+  - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
+  - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。
+  - どの単位にもない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
+- **ファイル：**
+  - 各 `FileDescription` は外部名で `File` に `ASSIGNED_TO` する。
+  - 同じ名前を ASSIGN する 2 つのプログラムは、その `File` 頂点を共有する。
+  - データ項目への ASSIGN は、値が実行時までわからないので[不明](#不明)とする。
+- **SQL：**
+  - `READS` と `WRITES` は EXEC SQL 文から表へ向かい、文が列を名指すときは列へも向かう。
+  - 選択リストが `*` のときは、列ではなく表を読むとする。
+  - ホスト変数は `host` に並べ、`USES` でもつなぐ（入力は `read`、出力は `write`）。書かれるもの（INTO、VALUES、SET）は `into`、読まれるものは `from` に並べる。
+  - 複数の表がある文の限定のない列には Column の辺を出さない（どの表の列か推測しない）。Table の辺は残る。
+- **CICS：**
+  - COMMAREA 付きの LINK と XCTL は `CALLS`（`via` で区別）で、COMMAREA の項目から呼ばれるプログラムの DFHCOMMAREA への `PASSES` を両方向に持つ（`back: true`）。
+  - PUT、DELETE、MOVE の移す先は `Container` への `WRITES`、GET と MOVE の移す元は `READS` である（`channel/name` は字面から）。
+  - RETURN TRANSID と START は `Transaction` への `STARTS` である。
+  - プロジェクトの `[cics.transactions]` 表がトランザクションのプログラムを書いていれば、`RUNS` でトランザクションをそのプログラムにつなぐ（links 単位。表にあるがどの単位にもないプログラムは `found: false` の `Program`）。
+
+## 不明
+
+解析でわからないことはそうと書き、推測しない。
+
+- 呼び先や対象がわからない頂点は `unknown`（理由のリスト）を持つ。`Statement` のものと、`FileDescription` の `assign` がある：
+  - `call-target`：データ項目の CALL
+  - `assign`：データ項目への ASSIGN（`FileDescription`）
+  - `sql-dynamic`：PREPARE または EXECUTE IMMEDIATE
+  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
+  - `alter`：知られていない手続きへの ALTER
+  - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
+  作られるはずだった辺は出力しない。
+- どの単位にもない呼び先のプログラムは `found: false` の `Program` である。
+- 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
+- 見つからなかった copybook は `found: false` を持つ。
+
+## 単位、キー、マニフェスト
+
+単位は 1 つのソースファイルで、その中のすべてのプログラム（入れ子のものと END PROGRAM の後のものを含む）からなる。単位の ID は、そのファイルのプロジェクトからの相対パスである。links 単位の ID は `links`、共有の頂点は単位 `shared` に入る。
+
+単位のキーは、次のすべての SHA-256 である：
+
+- ソースのバイト列
+- そのために読んだ各 copybook のバイト列と、探したが見つからなかった copybook のパス
+- そのファイルに適用される設定（`cobaltite.toml` とその overrides：方言、形式、エンコーディング、SQL、CICS、指令）
+- cobaltite のバージョンと実行ファイルのハッシュ
+- 形式のバージョン
+
+これはエクスポートの索引キャッシュ（`apps/cobaltite-cli/src/index_cache.rs`）のキーと同じである。キーが下層と同じ単位は計算し直さない。copybook が変われば、それを COPY するすべての単位のキーが変わる。
+
+プログラムのインタフェース要約は links が依存するものである：
+- 入口とその USING
+- 発行する CALL とその実引数
+- ファイルとその外部名
+- 表
+- CICS の COMMAREA、コンテナ、トランザクション
+
+要約のハッシュはマニフェストに載る。単位を計算し直しても要約のハッシュが同じなら、ほかの単位の links は変わらない。
+
+`<out>/manifest.json`：
+
+```json
+{
+  "format": 1,
+  "cobaltite": "0.1.0+<hash of the executable>",
+  "layer": "base",
+  "base": null,
+  "units": {
+    "src/payroll.cbl": {
+      "key": "<sha256>",
+      "programs": ["program:PAYROLL"],
+      "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
+      "interface": "<sha256>",
+      "file": "units/src/payroll.cbl.jsonl",
+      "errors": []
+    }
+  },
+  "links": {"file": "links.jsonl"},
+  "shared": {"file": "shared.jsonl"}
+}
+```
+
+下層のフォルダの中身：
+
+- `manifest.json`
+- `units/<unit>.jsonl`（単位ごとに 1 つ）
+- `shared.jsonl` と `links.jsonl`
+- `graph.ndjson`：以上をまとめた 1 ファイル。インポーターのために頂点を先に置く。`.jsonl` にはしない：ArcadeDB は `.jsonl` で終わるファイルを Neo4j のものではなく自分のエクスポート形式とみなす
+- `schema.sql`：型と `id` の一意索引（[取り込み](#arcadedb-への取り込み)）
+
+## 上層
+
+`analyze --base <base>/manifest.json -o <upper>` は、キーが下層と違う単位と links 単位を計算し、次を出力する：
+
+- `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`。下層と比べた単位のリストで、各要素はそのプログラムを含む。
+- `delete.jsonl`：削除するもの。1 行に 1 つ：
+  - `{"type":"delete","unit":"src/payroll.cbl"}`：その単位のすべての頂点と、それに付く辺。変わった単位と削除された単位ごとに 1 行。
+  - `{"type":"delete","id":"<id>","label":"<label>"}`：なくなった links の辺、またはどの単位も使わなくなった共有の頂点。
+- `upsert.jsonl`（[行の形式](#行の形式)による）：
+  - 追加された単位と変わった単位の頂点と辺
+  - 新しい共有の頂点
+  - 新しい links と変わった links、および変わった単位の頂点に付く links のすべて（その単位の頂点を削除したときに一緒に消えるため）
+- `manifest.json`：上層を適用した後の下層のマニフェスト。`"layer": "upper"` とし、`"base"` は下層のマニフェストのハッシュ。
+- `apply.sql`：この 2 つのファイルを適用する ArcadeDB のスクリプト。
+
+上層は `delete.jsonl`、次に `upsert.jsonl` の順に適用する。変わった links は同じ ID を保つので、下層のものを置き換える。
+
+`--whole-callers` を付けると、link の変わった単位も丸ごと changed として出力する。これでツールはプログラム単位の置き換えだけで済む。
+
+## ArcadeDB への取り込み
+
+下層は新しいデータベースに取り込む（マニュアル §7.5.3 "Importing via SQL"）：
+
+```sql
+CREATE DATABASE cobol
+IMPORT DATABASE file:///path/to/base/graph.ndjson
+```
+
+続けて `schema.sql` で一意索引を作る。upsert は、照合するプロパティに一意索引を必要とする（マニュアル §14.4 UPDATE の UPSERT 句、§14.23.18）。型ごとに 1 組：
+
+```sql
+CREATE PROPERTY Paragraph.id IF NOT EXISTS STRING;
+CREATE INDEX IF NOT EXISTS ON Paragraph (id) UNIQUE;
+CREATE PROPERTY Paragraph.unit IF NOT EXISTS STRING;
+CREATE INDEX IF NOT EXISTS ON Paragraph (unit) NOTUNIQUE;
+```
+
+上層。`apply.sql` は次のように書く：
+
+```sql
+BEGIN;
+-- delete.jsonl: a unit, one DELETE for each vertex type of a program. SQL DELETE deletes a vertex with
+-- its edges (manual 26.11.1, 'every path that deletes a vertex with its edges: vertex.delete(), SQL DELETE
+-- and DELETE VERTEX'). Shared types (File, Table, Column, Copybook, Container, Transaction) are not
+-- deleted by unit.
+DELETE FROM Program WHERE unit = 'src/payroll.cbl';
+DELETE FROM Statement WHERE unit = 'src/payroll.cbl';
+-- ... Section, Paragraph, BasicBlock, DataItem, FileDescription
+-- delete.jsonl: one edge.
+DELETE FROM CALLS WHERE id = 'statement:BILLING//MAIN#4 CALLS program:PAYROLL';
+-- upsert.jsonl: a vertex.
+UPDATE Paragraph SET id = 'paragraph:PAYROLL//MAIN', unit = 'src/payroll.cbl', name = 'MAIN', file = 'src/payroll.cbl', line = 12, column = 8
+  UPSERT WHERE id = 'paragraph:PAYROLL//MAIN';
+-- upsert.jsonl: an edge.
+CREATE EDGE PERFORMS
+  FROM (SELECT FROM Statement WHERE id = 'statement:PAYROLL//MAIN#3')
+  TO (SELECT FROM Paragraph WHERE id = 'paragraph:PAYROLL//CALC')
+  SET id = 'statement:PAYROLL//MAIN#3 PERFORMS paragraph:PAYROLL//CALC', unit = 'src/payroll.cbl';
+COMMIT;
+```
+
+スクリプトについて：
+
+- ArcadeDB の辺には UPSERT がない（マニュアル §14.4）。単位の辺はその単位を削除した後に作るので、普通の CREATE EDGE でよい。
+- 変わった link は先に ID で削除するので、links も普通の CREATE EDGE でよい。
+- `CREATE EDGE ... IF NOT EXISTS` は使わない。同じ 2 つの頂点の間にある同じラベルの辺 2 本を 1 本とみなすからである（マニュアル §14.10 CREATE EDGE）。分岐はそのような辺を 2 本持ちうる（同じブロックへの `true` と `false`）。
+
+Cypher を使うクライアントなら次のとおり：
+
+```cypher
+MATCH (n {unit: 'src/payroll.cbl'}) DETACH DELETE n;
+MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cbl', p.name = 'MAIN';
+```
+
+調べた資料：
+
+- ArcadeDB マニュアル 26.11.1（docs.arcadedb.com の PDF、2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18。
+- コンテナの ArcadeDB 26.12.1、つまり `tools/arcadedb.sh` が起動するイメージ `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：下層の取り込みを `apps/cobaltite-cli/tests/graph.rs` のテスト `arcadedb_imports_the_base` で確かめた（`bash tools/arcadedb-test.sh`）。上のキーの順序とファイル名はこれで分かった。テストは各型の ID、ID による辺と頂点の接続、位置、リストとしての COPY 文の連鎖を確かめる。
+
+## テスト
+
+頂点と辺の種類ごと、`case` ごとに小さなプログラムを用意し、その出力をテストで固定する。JSON lines を並べ替え、プログラムの隣のファイルと比べる。対象：
+
+- 制御フロー：
+  - IF
+  - WHEN OTHER のある EVALUATE
+  - PERFORM（THRU のあり・なし、TIMES、UNTIL、VARYING、TEST AFTER）
+  - インライン PERFORM
+  - GO TO、GO TO DEPENDING ON、ALTER
+  - AT END、INVALID KEY、ON SIZE ERROR、ON OVERFLOW、ON EXCEPTION とその NOT 形
+  - EXEC SQL WHENEVER（GO TO と DO PERFORM）
+  - CICS HANDLE CONDITION
+  - STOP RUN、GOBACK、EXIT PROGRAM
+  - declaratives
+- データフロー：
+  - MOVE と MOVE CORRESPONDING
+  - INITIALIZE
+  - READ INTO、WRITE FROM
+  - ACCEPT
+  - CALL BY REFERENCE、CONTENT、VALUE
+  - REDEFINES、RENAMES、集団項目とその中の項目
+  - 分岐を通る REACHES と PERFORM を通る REACHES
+- プログラム間：
+  - 静的 CALL と動的 CALL
+  - ENTRY USING
+  - 1 つのファイルを使う 2 つのプログラム
+  - ホスト変数付きの EXEC SQL SELECT、INSERT、UPDATE、DELETE
+  - COMMAREA 付きの CICS LINK
+  - PUT CONTAINER と GET CONTAINER
+  - RETURN TRANSID
+- 不明：データ項目の CALL、データ項目への ASSIGN、EXECUTE IMMEDIATE
+- 位置と ID：
+  - copybook から COPY された copybook の中の文
+  - 入れ子のプログラム
+  - PROGRAM-ID が同じ 2 つのプログラム
+  - 1 つの段落を変えても、ほかの段落の ID が変わらないこと
+- 上層：
+  - ソースの変更
+  - copybook の変更（それを COPY するすべての単位が変わり、ほかは変わらない）
+  - ファイルの削除
+  - 設定の変更
+  - 呼ばれるプログラムのインタフェースの変更（呼び出し側の links が変わる。`--whole-callers` では呼び出し側が丸ごと変わる）
+  - 変わっていないプロジェクト（リストが空）
+- インポーター：サンプルプロジェクトの `graph.ndjson` を ArcadeDB に取り込み、上層の `apply.sql` を実行する。`tools/arcadedb.sh` のコンテナを使う（`bash tools/arcadedb-test.sh`）。COBALTITE_ARCADEDB がなければテストは無視され、その理由が表示される。
+
+## 既存の解析との関係
+
+出力は既存の解析を使い、新しく書き直さない。
+
+- **制御フロー：**
+  - `cobaltite-semantics` の flow（`flow.rs`）から取る。PERFORM、GO TO、ALTER、SQL WHENEVER、CICS HANDLE を含む文単位のグラフである。
+  - 基本ブロックは、そのステップのうち入口と出口が 1 つずつの連続部分である。
+  - 辺の `case` は、出ていく文の指定句から読む。
+  - `cobaltite-ir` の IR にも基本ブロックはあるが、丸ごとコンパイルできるプログラムにしか作られないので使わない。
+- **使用：** `uses.rs`（`Program::uses`、各要素にステップがある）、その記憶域の重なりの判定（REDEFINES、66 レベル、集団項目）、MOVE CORRESPONDING の組から取る。`REACHES` はこれらの使用から flow の上で計算する。これが唯一の新しい解析である。
+- **プログラム間：**
+  - 呼び出しと実引数は `calls.rs` から取る。
+  - ファイル、表、コンテナは `dataflow.rs` と `embedded.rs` から取る。
+  - 列は SQL の構文解析が出せる場合にそこから取る。
+- **位置と COPY の連鎖：**
+  - コアの位置と木の `copyStatement` ノードから取る。
+  - 連鎖は API の `Expansion` と `CopyEntry` から取る。
+- **キー：** エクスポートの索引キャッシュから取る。

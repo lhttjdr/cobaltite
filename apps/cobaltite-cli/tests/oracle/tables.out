@@ -12,6 +12,5 @@ ROW        1 one
 ROW        2 two       
 ROW        3 THREE     
 ROW        4 FOUR      
-SQLCODE    -2112
 SQLCODE     1403 ROWS 0000000000
 ORA-01403: no data found

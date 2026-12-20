@@ -9,6 +9,7 @@ description = "Descriptions of the input of COBOL programs, which the interprete
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 cobaltite-mcs = { path = "../cobaltite-mcs" }
 cobaltite-plsql = { path = "../cobaltite-plsql" }
+cobaltite-plsql-base = { path = "../cobaltite-plsql-base" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 encoding_rs = "0.8"

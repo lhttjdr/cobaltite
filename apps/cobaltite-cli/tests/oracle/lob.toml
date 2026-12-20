@@ -1,0 +1,17 @@
+format = 1
+# What Oracle Database Free gave to lob.cbl, as answers: the LOBs of the row, and the CLOB after
+# the statements of LOBs changed it; the statements of LOBs work on the LOBs of the answers.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT C, B INTO :CL, :BL FROM CBL_LB WHERE K = 1 FOR UPDATE"
+rows = [["HELLO WORLD", "ABC"]]
+
+[[sql]]
+statement = "SELECT C INTO :BUF2 FROM CBL_LB WHERE K = 1"
+rows = [["A  LO WOR"]]
+
+# The cursor opened for the FETCH into locators: the CLOB after TRIM and ERASE above.
+[[sql]]
+statement = "SELECT C, B FROM CBL_LB WHERE K = 1"
+rows = [["A  LO WOR", "ABC"]]

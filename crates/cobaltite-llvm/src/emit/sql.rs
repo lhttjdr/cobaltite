@@ -153,8 +153,8 @@ impl Gen<'_> {
     }
 
     /// A CALL of a routine of the SQLLIB of Pro*COBOL which is not there: SQLADR, SQLPRC, SQLPR2
-    /// and SQLNUL (G 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9, 8-16). If it is one, it does it
-    /// and goes on to `then`; if not, it goes on to `no`.
+    /// and SQLNUL (G 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9, 8-16), SQLROWIDGET (4-27). If it
+    /// is one, it does it and goes on to `then`; if not, it goes on to `no`.
     pub(super) fn oracle_call(&mut self, name: &str, length: &str, arguments: &[cobaltite_ir::Argument], then: BlockId) {
         let (yes, no) = (self.label(), self.label());
         let is = self.call("i1", "cbl_is_oracle_call", &format!("ptr %ctx, ptr {name}, i64 {length}"));
