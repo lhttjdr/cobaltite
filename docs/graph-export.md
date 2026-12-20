@@ -23,6 +23,7 @@ It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Ne
 - [The upper layer](#the-upper-layer)
 - [Control level](#control-level)
 - [Summary level](#summary-level)
+- [Drill down to one program](#drill-down-to-one-program)
 - [Importing into ArcadeDB](#importing-into-arcadedb)
 - [Compression and speed](#compression-and-speed)
 - [Tests](#tests)
@@ -60,6 +61,8 @@ graph except the REACHES edges, the reaching definitions of data ([Control level
   own level.
 - `--apply-sql` (with `--base`): also write `apply.sql`, the ArcadeDB script for `delete.jsonl` and
   `upsert.jsonl`. It is not written without the option.
+- `--program <name>`: write a base layer of one program only, the unit of its source file at the
+  full level ([Drill down to one program](#drill-down-to-one-program)).
 - `--stats`: print the lines and bytes of the graph by vertex and edge type, largest first.
 - `--units-plain`: write the unit files as plain `.jsonl`, not as binary `.cgu.gz` (debugging).
 
@@ -567,6 +570,40 @@ The unit files hold the summary lines, and `upsert.jsonl.gz` of an upper layer i
 The manifest has `"level": "summary"`; a base of another level is refused. The output is the same
 with any `-j`.
 
+## Drill down to one program
+
+`analyze --project <dir> --program <name> -o <dir>` writes the graph which the `full` level gives
+for one program, for a tool which scanned the repository at the `summary` or `control` level and
+now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program is named
+`OUTER/INNER`, or by its own name. The layer is a base layer, as `analyze -o` writes it:
+
+- `units/` has the unit (the source file) of the program only: all its programs, nested and later
+  ones included, at the `full` level, with statements, basic blocks, data items and `REACHES`;
+- `graph.ndjson.gz` (or `graph.ndjson` with `--compress none`) has the lines of that unit, the
+  shared vertices which it uses (copybooks, files, tables, columns, containers, transactions) and
+  the links made within it: `CALLS` to a program of the same unit or to a `Routine` of the run-time
+  system (with the `Routine` vertex), `PASSES` between its data items, `RUNS`;
+- no links to programs of other units: a `CALL` of a program in another unit stays as its statement
+  in the graph, and its `CALLS` edge, `PASSES` edges and the other program's vertex are not here
+  (they are in the `summary` or `control` graph); no `Program` with `found: false` is made for
+  them, and the statements have no `not_found` here;
+- `manifest.json` is that of a base layer of the one unit, with `"program": "<NAME>"` (the
+  PROGRAM-ID in upper case); `links.jsonl`, `shared.jsonl` and `schema.sql` are those of a base
+  layer, for the unit.
+
+Only files which hold `PROGRAM-ID` and the name are parsed, so a drill parses one unit; a name which
+no unit has, or which more than one unit has, is an error, as is `--program` with `--base` or with
+`--level control|summary`. On `proj100` (100 programs, [Compression and speed](#compression-and-speed)):
+
+| | `analyze -o` (full) | `--program PGM0000` |
+|---|---:|---:|
+| Wall time (load average) | 14.0 s (7) | 1.9 s (7) |
+| Peak memory | 1,583 MB | 195 MB |
+| `graph.ndjson.gz` | 68.06 MB | 0.67 MB |
+| `units/` | 41.30 MB | 0.41 MB |
+| `manifest.json` | 2.51 MB | 0.02 MB |
+| all output | 112.3 MB | 1.13 MB |
+
 ## Importing into ArcadeDB
 
 The base layer, into a new database (manual §7.5.3, "Importing via SQL"). `IMPORT DATABASE` reads
@@ -1048,6 +1085,8 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
 - literal SQL in EXECUTE IMMEDIATE and PREPARE: the same tables and columns as a static statement,
   a host variable still `sql-dynamic`;
 - `--level control`: the full graph without REACHES, the schema keeps REACHES, an upper layer;
+- `--program`: the unit's lines as in the full graph (top edge keys aside), its shared vertices,
+  no CALLS or PASSES to other units; a name not in the project and another level refused;
 - positions and ids:
   - a statement from a copybook copied by a copybook;
   - nested programs;
