@@ -21,7 +21,7 @@ pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 1;
+pub const FORMAT: u32 = 2;
 
 /// The longest `text` of a statement, in characters.
 const TEXT_LENGTH: usize = 200;
@@ -35,6 +35,24 @@ pub struct Graph {
     pub interface: Vec<Value>,
 }
 
+/// A short key for the APOC id of an edge, from our id: 64 bits of FNV-1a as hex.
+fn edge_key(id: &str) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for b in id.as_bytes() {
+        h ^= u64::from(*b);
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    format!("e{h:016x}")
+}
+
+/// The properties without those whose value is empty: an empty list, empty string or false.
+fn without_empty(properties: Map<String, Value>) -> Map<String, Value> {
+    properties
+        .into_iter()
+        .filter(|(k, v)| !matches!(v, Value::Null) && !(matches!(v, Value::Bool(false)) && k != "found" && k != "analysed") && !v.as_array().is_some_and(|a| a.is_empty()) && !v.as_str().is_some_and(|s| s.is_empty()))
+        .collect()
+}
+
 impl Graph {
     /// The lines, vertices first, as an APOC export has them.
     pub fn lines(&self) -> impl Iterator<Item = String> + '_ {
@@ -46,7 +64,7 @@ impl Graph {
     // sorted. A vertex has no property `id`: the importer puts the APOC id there itself.
 
     fn node(&mut self, label: &str, id: &str, properties: Map<String, Value>) {
-        self.nodes.push(format!("{{\"type\":\"node\",\"id\":{},\"labels\":{},\"properties\":{}}}", json!(id), json!([label]), Value::Object(properties)));
+        self.nodes.push(format!("{{\"type\":\"node\",\"id\":{},\"labels\":{},\"properties\":{}}}", json!(id), json!([label]), Value::Object(without_empty(properties))));
     }
 
     fn edge(&mut self, label: &str, from: (&str, &str), to: (&str, &str), properties: Map<String, Value>) {
@@ -61,13 +79,15 @@ impl Graph {
         p.insert("id".into(), json!(id));
         p.extend(properties);
         let end = |(l, i): (&str, &str)| format!("{{\"id\":{},\"labels\":{}}}", json!(i), json!([l]));
+        // The APOC id of an edge is only its local key: ArcadeDB keeps our id from properties.id.
+        let local = edge_key(&id);
         self.edges.push(format!(
             "{{\"type\":\"relationship\",\"id\":{},\"label\":{},\"start\":{},\"end\":{},\"properties\":{}}}",
-            json!(id),
+            json!(local),
             json!(label),
             end(from),
             end(to),
-            Value::Object(p)
+            Value::Object(without_empty(p))
         ));
     }
 }

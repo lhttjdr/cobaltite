@@ -355,7 +355,7 @@ fn covers(p: &Program, outer: usize, inner: usize) -> bool {
 fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>]) {
     let flow = &model.programs[q].flow;
     let stores = |u: &Use| match u.step.map(|s| &flow.steps[s].kind) {
-        Some(StepKind::Statement(t)) => always_stores(t),
+        Some(StepKind::Statement(t)) => always_stores(t) || (u.implicit && u.access == Access::Write && crate::sql::below(t, "execSQLStatement").is_some()),
         _ => false,
     };
     let index: HashMap<Node, usize> = cfg.nodes.iter().enumerate().map(|(i, n)| (*n, i)).collect();
@@ -367,7 +367,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
         let Some(n) = node_of(u) else { continue };
         let by_reference = u.access == Access::Any && u.argument.is_some();
         if matches!(u.access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
-            let kills = !by_reference && !u.implicit && stores(u) && whole(&model.programs[*owner], u);
+            let kills = !by_reference && (stores(u) && whole(&model.programs[*owner], u) || (u.implicit && u.access == Access::Write));
             defs.push((n, *owner, u.item, kills));
         }
         if matches!(u.access, Access::Read | Access::Update | Access::ReadWrite) || by_reference {

@@ -609,6 +609,7 @@ dependencies = [
  "cobaltite-semantics",
  "cobaltite-terminal",
  "cobaltite-xpath",
+ "flate2",
  "serde_json",
  "sha2 0.10.9",
 ]
