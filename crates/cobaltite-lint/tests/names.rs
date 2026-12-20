@@ -4,9 +4,9 @@ mod common;
 use common::*;
 use cobaltite_lint::*;
 
-/// `lint.names.duplicate-procedure`: ISO/IEC 1989:2002, 8.4.1.1.2 rule 5: a paragraph-name shall
-/// not be duplicated within a section when referenced. A paragraph of another section may have
-/// the same name; sections which have the same name are reported too.
+/// `lint.names.duplicate-procedure`: ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if
+/// explicitly referenced, a paragraph-name shall not be duplicated within a section. A paragraph
+/// of another section may have the same name; sections which have the same name are reported too.
 #[test]
 fn duplicate_procedure() {
     let ours = |source: &str| {

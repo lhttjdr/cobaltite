@@ -10,8 +10,8 @@ use crate::Settings;
 
 /// A paragraph whose name is that of another paragraph of the same section (or of the program
 /// when it is in no section), or a section whose name is that of another section of the program.
-/// ISO/IEC 1989:2002, 8.4.1.1.2 rule 5: a paragraph-name shall not be duplicated within a section
-/// when referenced. Style: two procedures have the same name.
+/// ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name
+/// shall not be duplicated within a section. Style: two procedures have the same name.
 pub const DUPLICATE_PROCEDURE: &str = "lint.names.duplicate-procedure";
 
 /// Procedures whose name is already defined in the same scope.

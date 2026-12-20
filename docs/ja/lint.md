@@ -92,9 +92,9 @@
 | `lint.sql.host-length` | warning | `SELECT ... INTO` か `FETCH INTO` で受ける VARCHAR2 または CHAR の列の `CHAR_LENGTH` より文字数の少ない文字型ホスト変数 | Pro*COBOL Programmer's Guide 10.2, 4-19（テキストはホスト変数に切られる）。データベースが必要 |
 | `lint.cics.resp-unchecked` | warning | 例外条件を返しうる `EXEC CICS` コマンドで、`RESP`、`RESP2`、`NOHANDLE` がなく、プログラムにも `HANDLE CONDITION` も `IGNORE CONDITION` もないもの | CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）1.5 節 42–44 ページ：`RESP`、`NOHANDLE`、`HANDLE CONDITION` がなければ、ほとんどの条件の標準動作はタスクの異常終了。スタイル：条件が扱われない |
 | `lint.cics.resp2-without-resp` | warning | `RESP` なしで `RESP2` がある `EXEC CICS` コマンド | CICS TS for z/OS、RESP and RESP2 options：`RESP2` は `RESP` があるときだけ指定できる。スタイル：コマンドが誤り |
-| `lint.file.status-unchecked` | warning | `FILE STATUS` を持つファイルの入出力文の後、同じファイルの次の入出力文までに、状態を検査する到達可能な文がないもの | ISO/IEC 1989:2002、9.1.13 と 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` の I-O 状態は `FILE STATUS` の項目にある。スタイル：状態が検査されない |
+| `lint.file.status-unchecked` | warning | `FILE STATUS` を持つファイルの入出力文の後、同じファイルの次の入出力文までに、状態を検査する到達可能な文がないもの | ISO/IEC FCD 1989:2001（COBOL 2002）、9.1.13 と 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` の I-O 状態は `FILE STATUS` の項目にある。スタイル：状態が検査されない |
 | `lint.scope.missing-end-program` | warning | 他のソース単位を含む、他のソース単位に含まれる、または他のソース単位に先行するのに `END PROGRAM` がないプログラム | Micro Focus Language Reference（Enterprise Developer 10.0 の HRLHLHPDF102）、End markers、構文規則：他のソース単位を含む、含まれる、または先行するソース単位には終了見出しが必要。スタイル：コンパイラーが必要とする |
-| `lint.names.duplicate-procedure` | warning | 同じ節（節にないときは同じプログラム）の別の段落と同じ名前の段落、またはプログラムの別の節と同じ名前の節 | ISO/IEC 1989:2002、8.4.1.1.2 規則 5：参照される段落名は同じ節の中で重複してはならない。スタイル：二つの手続きが同じ名前になる |
+| `lint.names.duplicate-procedure` | warning | 同じ節（節にないときは同じプログラム）の別の段落と同じ名前の段落、またはプログラムの別の節と同じ名前の節 | ISO/IEC FCD 1989:2001（COBOL 2002）、8.4.1.1.2 規則 5：明示的に参照される段落名は同じ節の中で重複してはならない。スタイル：二つの手続きが同じ名前になる |
 
 いま候補はありません。
 
