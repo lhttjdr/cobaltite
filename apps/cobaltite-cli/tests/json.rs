@@ -6,6 +6,7 @@ mod native;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use cobaltite_semantics::ids;
 use serde_json::{json, Value};
 
 struct Folder(PathBuf);
@@ -33,7 +34,11 @@ impl Drop for Folder {
 fn run(folder: &Path, args: &[&str]) -> (Value, String, Option<i32>) {
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(args).output().unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
-    let document = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
+    let document: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
+    // Every diagnostic has one of the IDs (docs/json.md, "IDs").
+    for d in document["diagnostics"].as_array().unwrap() {
+        assert!(ids::ALL.iter().any(|(id, _)| d["id"] == *id), "{d}");
+    }
     (document, String::from_utf8(out.stderr).unwrap(), out.status.code())
 }
 
@@ -69,7 +74,7 @@ fn a_problem_in_a_nested_copybook() {
     let found: Vec<&Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["text"].as_str().unwrap().contains("UNDEFINED-ONE")).collect();
     assert_eq!(found.len(), 1, "{document}");
     let d = found[0];
-    assert_eq!((&d["severity"], &d["kind"], &d["id"]), (&json!("error"), &json!("problem"), &Value::Null), "{d}");
+    assert_eq!((&d["severity"], &d["kind"], &d["id"]), (&json!("error"), &json!("problem"), &json!("check.names.undefined")), "{d}");
     let copy = json!([
         { "file": "src/MAIN.cbl", "line": 7, "column": 12 },
         { "file": "src/OUTER.cpy", "line": 2, "column": 14 },
@@ -99,6 +104,8 @@ fn text_which_cannot_be_parsed() {
     assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
     let all = document["diagnostics"].as_array().unwrap();
     assert!(all.iter().all(|d| d["kind"] == "syntax" && d["position"]["file"] == "BAD.cbl"), "{document}");
+    assert!(all.iter().any(|d| d["id"] == "check.syntax.error"), "{document}");
+    assert_eq!(all.last().unwrap()["id"], "check.syntax.unparsable");
     assert!(all.iter().any(|d| d["severity"] == "error" && d["position"]["line"] == 3 && d["text"].as_str().unwrap().contains("starts at 3:11")), "{document}");
     let last = all.last().unwrap();
     assert_eq!((&last["text"], &last["position"]), (&json!("Could not parse BAD.cbl"), &json!({ "file": "BAD.cbl", "copy": [] })), "{document}");
@@ -264,5 +271,20 @@ fn test_cases_compiled_and_in_java() {
         let (document, errors, code) = run(&f.0, &args);
         assert_eq!((errors.as_str(), code), ("", Some(1)), "{how}: {document}");
         assert_eq!(cases_of(&document), cases_of(&interpreted), "{how}");
+    }
+}
+
+/// The table of IDs in docs/json.md, and in zh and ja, is that of the code, in the same order.
+#[test]
+fn ids_in_the_docs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let expected: Vec<&str> = ids::ALL.iter().map(|(id, _)| *id).collect();
+    for (doc, heading) in [("docs/json.md", "## IDs"), ("docs/zh/json.md", "## ID"), ("docs/ja/json.md", "## ID")] {
+        let text = std::fs::read_to_string(root.join(doc)).unwrap().replace("\r\n", "\n");
+        let start = text.find(&format!("\n{heading}\n")).unwrap_or_else(|| panic!("{doc}: no {heading}"));
+        let section = &text[start + 1..];
+        let section = &section[..section[1..].find("\n## ").map_or(section.len(), |e| e + 1)];
+        let listed: Vec<&str> = section.lines().filter_map(|l| l.strip_prefix("| `")).filter_map(|l| l.split_once("` |").map(|(id, _)| id)).collect();
+        assert_eq!(listed, expected, "{doc}");
     }
 }

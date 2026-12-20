@@ -17,7 +17,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
     {
       "severity": "error",
       "kind": "problem",
-      "id": null,
+      "id": "check.names.undefined",
       "text": "UNDEFINED-ONE is not defined",
       "position": {
         "file": "src/INNER.cpy", "line": 1, "column": 22, "end_line": 1, "end_column": 34,
@@ -51,7 +51,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 |---|---|
 | `severity` | `error`, `warning` or `info` |
 | `kind` | the word of the text output: `syntax`, `dialect`, `preprocessing`, `problem`, `uncertain`, `remark` |
-| `id` | the ID of the message; `null` for now, as no message of check has one yet |
+| `id` | what the diagnostic is about, which stays the same between versions (see "IDs") |
 | `text` | the message, as the text output has it |
 | `position` | where it is (see below); only `file` and `copy` when it has no place in the file |
 
@@ -67,15 +67,123 @@ How the kinds map to severities:
 | `uncertain` | `warning` | no | a problem which may be due to missing copybooks or unsupported syntax |
 | `remark` | `info` | no | a remark |
 
-IDs, related places and fixes are reserved:
+Related places and fixes are reserved, for the linter:
 
-- An ID is lowercase, with dots between namespaces: `<tool>.<group>.<name>`. Check's own messages
-  will be `check.<group>.<name>`, and those of the linter `lint.<group>.<name>`. An ID is kept once
-  given, and one which goes away is not used again.
 - `related`, when there is one: `[{"position": P, "text": "..."}]`.
 - `fixes`, when there is one: `[{"text": "...", "edits": [{"position": P, "replacement": "..."}]}]`.
   An edit replaces the characters from `line`/`column` to `end_line`/`end_column`, both included.
   An empty replacement deletes them. An insertion has `end_column` = `column` - 1 on the same line.
+
+## IDs
+
+Every diagnostic has an ID, which stays the same between versions. Tools match diagnostics by it,
+not by the text.
+
+- An ID is `<tool>.<group>.<name>`, lowercase. `check.*` are those of reading and checking the
+  sources, which run and test give as well; `run.*` are those of run and test only. The linter has
+  `lint.*`.
+- An ID is kept once given; one which goes away is not used again.
+- Several places in the checks can give the same ID, when they find the same kind of problem.
+- `cobaltite_semantics::ids` has the table, and the tests keep it, the code and this table equal.
+
+| ID | What it is about |
+|---|---|
+| `check.syntax.error` | an error of the parser |
+| `check.syntax.warning` | a warning of the parser |
+| `check.syntax.unparsable` | the file could not be parsed |
+| `check.syntax.skipped` | a clause which the grammar does not know, and skips |
+| `check.preprocessing.problem` | a problem of the preprocessor, such as a missing copybook |
+| `check.dialect.strict` | syntax which the dialect does not have (--strict) |
+| `check.names.undefined` | a name which is not defined |
+| `check.names.no-procedure` | a section or paragraph which is not there |
+| `check.names.ambiguous` | a name with several definitions |
+| `check.names.all-of-item` | ALL with a data item, not a symbolic character |
+| `check.names.type-as-item` | a type where a data item is wanted |
+| `check.qualification.method` | `::` of NetCOBOL, which is an in-line method invocation |
+| `check.qualification.level` | qualification with `::` which the level of Micro Focus does not have |
+| `check.qualification.flag` | qualification with `::` which FLAG and FLAGAS refuse |
+| `check.qualification.subscripts` | more subscripts in a qualification than tables |
+| `check.literals.octal` | an octal literal of HP COBOL |
+| `check.data.no-level-01` | an item of a level below 01 without an item of level 01 |
+| `check.data.no-cd` | a record of the communication section without a CD |
+| `check.data.cd-names` | more names in a CD than it has fields |
+| `check.data.no-condition-item` | a level 88 without an item |
+| `check.data.redefines` | REDEFINES of what is not an earlier item at the same level |
+| `check.data.renames-record` | RENAMES of a whole record |
+| `check.data.renames` | RENAMES of what is not in the record |
+| `check.data.varying` | VARYING of Pro*COBOL with a picture which is not alphanumeric |
+| `check.data.xd` | a clause which an item of an XD cannot have |
+| `check.data.picture` | a picture string which is wrong or not understood |
+| `check.data.currency-sign` | a CURRENCY SIGN which cannot be one |
+| `check.data.currency-symbol` | a currency symbol which cannot be one |
+| `check.data.currency-case` | two currency symbols which differ only in case |
+| `check.types.typedef-level` | TYPEDEF of an item which is not of level 01 |
+| `check.types.typedef-filler` | TYPEDEF without a name |
+| `check.types.beside-typedef` | a clause which cannot be beside TYPEDEF |
+| `check.types.value-in-type` | VALUE of an item in a type |
+| `check.types.usage-above` | a type below an item with a USAGE clause |
+| `check.types.several` | several types of the same name |
+| `check.types.type-clause` | TYPE of Micro Focus, which is for .NET or JVM |
+| `check.types.refused` | what an item which gets all from its type cannot have |
+| `check.types.group-local` | a group TYPEDEF as the type of a local item |
+| `check.layout.occurrences` | the number of occurrences is not known |
+| `check.layout.length` | the length of an item is not known |
+| `check.layout.alignment` | SYNCHRONIZED, whose alignment depends on compiler settings |
+| `check.layout.bits` | occurrences which do not start at a byte |
+| `check.value.not-a-number` | a VALUE which is not a number, of a numeric item |
+| `check.value.impossible` | a value of a level 88 which its item cannot have |
+| `check.value.unsigned` | a negative VALUE of an item which is not signed |
+| `check.value.edited` | a number as VALUE of a numeric-edited item |
+| `check.value.alphabetic` | ZERO as VALUE of an alphabetic item |
+| `check.moves.kinds` | a move between kinds of items which cannot be moved |
+| `check.moves.literal` | a literal which cannot be moved to the item |
+| `check.moves.decimals` | a number with decimals moved where decimals are not taken |
+| `check.moves.loses` | a number which loses its sign, decimals or digits |
+| `check.moves.too-long` | text which does not fit in the item |
+| `check.arithmetic.not-numeric` | what is not a number in arithmetic |
+| `check.arithmetic.pointer` | arithmetic with a pointer |
+| `check.arithmetic.not-integer` | what is not an integer where one is needed |
+| `check.compare.kinds` | a comparison of kinds of items which cannot be compared |
+| `check.compare.never-equal` | an item which can never be equal to the value |
+| `check.string.operand` | an item which cannot be used in STRING |
+| `check.inspect.lengths` | operands of INSPECT which have to be of the same length |
+| `check.subscripts.not-table` | subscripts of an item which is not in a table |
+| `check.subscripts.count` | not as many subscripts as tables |
+| `check.subscripts.range` | a subscript beyond the occurrences |
+| `check.reference.zero` | reference modification with the length 0 |
+| `check.reference.range` | reference modification beyond the item |
+| `check.sections.default-by-value` | a parameter with a default value which is not BY VALUE |
+| `check.sections.default-order` | a parameter without a default value after one with one |
+| `check.sections.perform-paragraph` | PERFORM of a paragraph in a parameterized section |
+| `check.sections.typedef` | an argument of another TYPEDEF than the parameter BY REFERENCE |
+| `check.sections.definition` | an argument of another definition than the parameter BY REFERENCE |
+| `check.sections.arguments` | more arguments than parameters |
+| `check.sections.missing` | a parameter without a default value and without an argument |
+| `check.sections.by-content` | BY CONTENT for a parameter which is not BY REFERENCE |
+| `check.flow.procedure` | a section or paragraph which is never executed |
+| `check.flow.statement` | a statement which is never executed |
+| `check.values.unused` | a value which is never used |
+| `check.values.missing` | an item which is used without a value |
+| `check.calls.unknown` | a call of which the programs are not known |
+| `check.calls.arguments` | more arguments than parameters |
+| `check.calls.missing` | a parameter which is used, but not given or OMITTED |
+| `check.calls.passing` | BY VALUE where BY REFERENCE is expected, or the other way |
+| `check.calls.size` | an argument which is shorter than the parameter |
+| `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
+| `check.calls.literal` | a numeric literal as an argument which the compiler does not pass so |
+| `check.cics.datalength` | DATALENGTH more than the COMMAREA has |
+| `check.cics.room` | more data than the program which gets it has room for |
+| `check.cics.unused-commarea` | a COMMAREA for a program which does not use DFHCOMMAREA |
+| `check.cics.no-commarea` | no COMMAREA for a program which uses DFHCOMMAREA |
+| `check.cics.commarea-size` | a COMMAREA of another length than DFHCOMMAREA |
+| `check.oracle.ifdef` | EXEC ORACLE IFDEF of a symbol which is not defined |
+| `check.oracle.host-tables` | host tables and host variables which are not tables in VALUES |
+| `check.unsupported.feature` | what Cobaltite does not support, or the rules do not tell |
+| `check.unsupported.dereference` | the dereferencing of a pointer, which is not executed yet |
+| `run.program.not-executable` | what the sources have which cannot be executed |
+| `run.program.inherited-data` | data of a class which cannot be inherited |
+| `run.rules.assumed` | rules which what the program does depends on, and which are only assumed |
+| `run.input.unused` | what the description of the input has, and the program did not need |
 
 ## Positions
 

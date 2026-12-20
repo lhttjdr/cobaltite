@@ -15,7 +15,7 @@
     {
       "severity": "error",
       "kind": "problem",
-      "id": null,
+      "id": "check.names.undefined",
       "text": "UNDEFINED-ONE is not defined",
       "position": {
         "file": "src/INNER.cpy", "line": 1, "column": 22, "end_line": 1, "end_column": 34,
@@ -49,7 +49,7 @@
 |---|---|
 | `severity` | `error`、`warning` 或 `info` |
 | `kind` | 文本输出里的那个词：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark` |
-| `id` | 消息的 ID；check 的消息还都没有 ID，现在是 `null` |
+| `id` | 诊断的种类，各版本之间不变（见“ID”一节） |
 | `text` | 消息，与文本输出相同 |
 | `position` | 位置（见下）；在文件里没有具体位置时只有 `file` 和 `copy` |
 
@@ -65,16 +65,121 @@
 | `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
 | `remark` | `info` | 否 | 备注 |
 
-ID、相关位置和修正已预留：
+相关位置和修正已为 linter 预留：
 
-- ID 用小写，命名空间之间用点分隔：`<tool>.<group>.<name>`。
-  - check 自己的消息将是 `check.<group>.<name>`，linter 的是 `lint.<group>.<name>`。
-  - ID 一经给出就保持不变；去掉的 ID 不再使用。
 - `related`（有时才有）：`[{"position": P, "text": "..."}]`。
 - `fixes`（有时才有）：`[{"text": "...", "edits": [{"position": P, "replacement": "..."}]}]`。
   - 一个 edit 替换从 `line`/`column` 到 `end_line`/`end_column` 的字符，两端都包含。
   - replacement 为空表示删除。
   - 插入时，在同一行上令 `end_column` = `column` - 1。
+
+## ID
+
+每条诊断都有 ID，在各版本之间保持不变。工具用 ID 而不是文本来匹配诊断。
+
+- ID 的形式是 `<tool>.<group>.<name>`，小写。`check.*` 是读取和检查源程序时的诊断，run 和 test 也会给出；`run.*` 只有 run 和 test 才有。linter 用 `lint.*`。
+- ID 一经给出就保持不变；去掉的 ID 不再使用。
+- 检查中的多个地方发现同一类问题时，给出同一个 ID。
+- 表在 `cobaltite_semantics::ids` 里，测试保证它、代码和本表一致。
+
+| ID | 含义 |
+|---|---|
+| `check.syntax.error` | 解析器的错误 |
+| `check.syntax.warning` | 解析器的警告 |
+| `check.syntax.unparsable` | 文件无法解析 |
+| `check.syntax.skipped` | 语法不认识、被跳过的子句 |
+| `check.preprocessing.problem` | 预处理的问题，例如找不到 copybook |
+| `check.dialect.strict` | 方言没有的语法（--strict） |
+| `check.names.undefined` | 没有定义的名字 |
+| `check.names.no-procedure` | 不存在的节或段落 |
+| `check.names.ambiguous` | 有多个定义的名字 |
+| `check.names.all-of-item` | ALL 后是数据项而不是符号字符 |
+| `check.names.type-as-item` | 需要数据项的地方用了类型 |
+| `check.qualification.method` | NetCOBOL 的 `::`，那是行内方法调用 |
+| `check.qualification.level` | Micro Focus 该级别还没有的 `::` 限定 |
+| `check.qualification.flag` | FLAG 和 FLAGAS 拒绝的 `::` 限定 |
+| `check.qualification.subscripts` | 限定里的下标比表多 |
+| `check.literals.octal` | HP COBOL 的八进制字面量 |
+| `check.data.no-level-01` | 低于 01 级、却没有 01 级项的数据项 |
+| `check.data.no-cd` | 通信节里没有 CD 的记录 |
+| `check.data.cd-names` | CD 里的名字比字段多 |
+| `check.data.no-condition-item` | 没有所属数据项的 88 级 |
+| `check.data.redefines` | REDEFINES 的对象不是同级的前一个项 |
+| `check.data.renames-record` | RENAMES 整个记录 |
+| `check.data.renames` | RENAMES 的对象不在该记录里 |
+| `check.data.varying` | Pro*COBOL 的 VARYING 用了非字母数字的图形 |
+| `check.data.xd` | XD 的数据项不能有的子句 |
+| `check.data.picture` | 错误或无法理解的图形字符串 |
+| `check.data.currency-sign` | 不能作为货币符号的 CURRENCY SIGN |
+| `check.data.currency-symbol` | 不能作为货币符号的符号 |
+| `check.data.currency-case` | 只有大小写不同的两个货币符号 |
+| `check.types.typedef-level` | 不是 01 级的项上的 TYPEDEF |
+| `check.types.typedef-filler` | 没有名字的 TYPEDEF |
+| `check.types.beside-typedef` | 不能与 TYPEDEF 同时出现的子句 |
+| `check.types.value-in-type` | 类型里的项的 VALUE |
+| `check.types.usage-above` | 上级项有 USAGE 子句时的类型 |
+| `check.types.several` | 同名的多个类型 |
+| `check.types.type-clause` | Micro Focus 的 TYPE，那是给 .NET 或 JVM 的 |
+| `check.types.refused` | 从类型得到全部内容的项不能有的东西 |
+| `check.types.group-local` | 组 TYPEDEF 作为局部项的类型 |
+| `check.layout.occurrences` | 出现次数不知道 |
+| `check.layout.length` | 数据项的长度不知道 |
+| `check.layout.alignment` | SYNCHRONIZED，对齐方式取决于编译器设置 |
+| `check.layout.bits` | 不从字节边界开始的出现 |
+| `check.value.not-a-number` | 数值项的 VALUE 不是数 |
+| `check.value.impossible` | 88 级的值是其数据项不可能有的 |
+| `check.value.unsigned` | 无符号项的负 VALUE |
+| `check.value.edited` | 数值编辑项的 VALUE 是数 |
+| `check.value.alphabetic` | 字母项的 VALUE 是 ZERO |
+| `check.moves.kinds` | 不能互相传送的两种数据项之间的传送 |
+| `check.moves.literal` | 不能传送给该项的字面量 |
+| `check.moves.decimals` | 带小数的数传送到不接受小数的地方 |
+| `check.moves.loses` | 数丢失符号、小数或数字 |
+| `check.moves.too-long` | 放不进该项的文本 |
+| `check.arithmetic.not-numeric` | 算术运算里不是数的东西 |
+| `check.arithmetic.pointer` | 用指针做算术运算 |
+| `check.arithmetic.not-integer` | 需要整数的地方不是整数 |
+| `check.compare.kinds` | 不能互相比较的两种数据项的比较 |
+| `check.compare.never-equal` | 永远不可能等于该值的数据项 |
+| `check.string.operand` | 不能用在 STRING 里的数据项 |
+| `check.inspect.lengths` | INSPECT 中必须等长的操作数 |
+| `check.subscripts.not-table` | 不在表里的项带下标 |
+| `check.subscripts.count` | 下标个数与表的层数不符 |
+| `check.subscripts.range` | 超出出现次数的下标 |
+| `check.reference.zero` | 长度为 0 的引用修改 |
+| `check.reference.range` | 超出数据项的引用修改 |
+| `check.sections.default-by-value` | 有默认值但不是 BY VALUE 的参数 |
+| `check.sections.default-order` | 有默认值的参数之后、没有默认值的参数 |
+| `check.sections.perform-paragraph` | PERFORM 带参数的节里的段落 |
+| `check.sections.typedef` | 按 BY REFERENCE 传递时实参与形参的 TYPEDEF 不同 |
+| `check.sections.definition` | 按 BY REFERENCE 传递时实参与形参的定义不同 |
+| `check.sections.arguments` | 实参比形参多 |
+| `check.sections.missing` | 没有默认值、也没有实参的形参 |
+| `check.sections.by-content` | 形参不是 BY REFERENCE 却用 BY CONTENT 传递 |
+| `check.flow.procedure` | 永远不会执行的节或段落 |
+| `check.flow.statement` | 永远不会执行的语句 |
+| `check.values.unused` | 永远不会被使用的值 |
+| `check.values.missing` | 没有值就被使用的数据项 |
+| `check.calls.unknown` | 不知道调用哪些程序的调用 |
+| `check.calls.arguments` | 实参比形参多 |
+| `check.calls.missing` | 被使用、但没有给出或为 OMITTED 的形参 |
+| `check.calls.passing` | 需要 BY REFERENCE 却是 BY VALUE，或反过来 |
+| `check.calls.size` | 比形参短的实参 |
+| `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
+| `check.calls.literal` | 编译器不这样传递的数值字面量实参 |
+| `check.cics.datalength` | DATALENGTH 比 COMMAREA 长 |
+| `check.cics.room` | 数据比接收程序能放下的多 |
+| `check.cics.unused-commarea` | 给不使用 DFHCOMMAREA 的程序的 COMMAREA |
+| `check.cics.no-commarea` | 使用 DFHCOMMAREA 的程序没有得到 COMMAREA |
+| `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
+| `check.oracle.ifdef` | EXEC ORACLE IFDEF 的符号没有定义 |
+| `check.oracle.host-tables` | VALUES 里同时有宿主表和非表的宿主变量 |
+| `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
+| `check.unsupported.dereference` | 指针解引用，还不能执行 |
+| `run.program.not-executable` | 源程序里无法执行的内容 |
+| `run.program.inherited-data` | 无法继承的类的数据 |
+| `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
+| `run.input.unused` | 输入描述里有、但程序没用到的内容 |
 
 ## 位置
 

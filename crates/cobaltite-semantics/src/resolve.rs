@@ -7,6 +7,7 @@ use cobaltite_core::trees::Tree;
 
 use crate::syntax::*;
 use crate::*;
+use crate::ids;
 
 /// Special registers and system names, which are not declared.
 const BUILT_IN: &[&str] = &[
@@ -288,7 +289,7 @@ impl Resolver<'_> {
                     let found = self.references.last().filter(|r| Rc::ptr_eq(&r.node, &c)).map(|r| &r.outcome);
                     if let Some(&Outcome::Resolved(Target { definition: Definition::Item(_), .. })) = found {
                         let text = format!("{} is a data item, not a symbolic character, so ALL cannot repeat it", name_of(&c));
-                        self.issues.push(Issue { certainty: Certainty::Sure, text, node: c.clone() });
+                        self.issues.push(Issue { id: ids::NAMES_ALL_OF_ITEM, certainty: Certainty::Sure, text, node: c.clone() });
                     }
                     continue;
                 }
@@ -324,7 +325,7 @@ impl Resolver<'_> {
             (Some(false), _) => (Certainty::Sure, format!("{text} is an octal literal of HP COBOL, which needs -fhp-octal-literals")),
             (None, _) => (Certainty::Unsure, format!("not supported: the octal literal {text}, as the rules do not tell whether there are such literals")),
         };
-        self.issues.push(Issue { certainty: told.0, text: told.1, node: node.clone() });
+        self.issues.push(Issue { id: ids::LITERALS_OCTAL, certainty: told.0, text: told.1, node: node.clone() });
     }
 
     /// [MF] `P1::X`, the X at the address in the pointer P1, which the release notes of 10.0 name
@@ -351,12 +352,12 @@ impl Resolver<'_> {
                 "not supported: {}, an in-line method invocation (12.3.4.2, p. 572 of NetCOBOL V12.2), as what is before :: is no object reference",
                 text_of(node)
             );
-            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            self.issues.push(Issue { id: ids::QUALIFICATION_METHOD, certainty: Certainty::Sure, text, node: node.clone() });
             return true;
         }
         if !pointer && self.rules.level_of_micro_focus().is_some_and(|l| l < 22) {
             let text = format!("{}: qualification with :: came with 9.0, level 22 (Cumulative Changes 10.0, p. 22)", text_of(node));
-            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            self.issues.push(Issue { id: ids::QUALIFICATION_LEVEL, certainty: Certainty::Sure, text, node: node.clone() });
         }
         if pointer {
             self.refuse_dereference(node);
@@ -389,7 +390,7 @@ impl Resolver<'_> {
             let text = format!(
                 "{text}: qualification with :: and subscripts came with 10.0, level 23 (Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0; format 5 of 9.0, GUID-CC7AE3C9, has no subscripts)"
             );
-            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            self.issues.push(Issue { id: ids::QUALIFICATION_LEVEL, certainty: Certainty::Sure, text, node: node.clone() });
         }
         let (flag, flag_as) = (self.program().settings.flag.clone(), self.program().settings.flag_as);
         if let Some(flag) = flag.filter(|f| f != "MF" && matches!(flag_as, Some('S' | 'E'))) {
@@ -397,7 +398,7 @@ impl Resolver<'_> {
             let text = format!(
                 "{text}: Micro Focus with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this qualification with :: and subscripts, as {flag} does not have it (format 5, boxed ROCKET, of Uniqueness of Reference, rdKjEpNx2UUJISRjn3bDAA of Visual COBOL 12.0)."
             );
-            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            self.issues.push(Issue { id: ids::QUALIFICATION_FLAG, certainty: Certainty::Sure, text, node: node.clone() });
         }
         let qualifiers: Vec<Rc<Tree>> = names[..names.len() - 1].iter().rev().map(|(n, _)| n.clone()).collect();
         let (name_node, _) = names.last().expect("there are two names at least");
@@ -434,7 +435,7 @@ impl Resolver<'_> {
                     "{text} has {given} subscripts up to it, but {} OCCURS on it and on the items it is in (General Rules for Format 5 of Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0)",
                     tables(own)
                 );
-                self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+                self.issues.push(Issue { id: ids::QUALIFICATION_SUBSCRIPTS, certainty: Certainty::Sure, text, node: node.clone() });
                 return;
             }
         }
@@ -448,7 +449,7 @@ impl Resolver<'_> {
             "not supported: {}, the dereferencing of a pointer (Pointer Dereferencing, 6fVuN8Enwj7ZJXsKAYELdw of Visual COBOL 12.0, GUID-EFD3A9F2 of 10.0), which is parsed but not yet executed",
             text_of(node)
         );
-        self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+        self.issues.push(Issue { id: ids::UNSUPPORTED_DEREFERENCE, certainty: Certainty::Sure, text, node: node.clone() });
     }
 
     // -- data names ----------------------------------------------------------
@@ -529,7 +530,7 @@ impl Resolver<'_> {
             if let [one] = found.as_slice() {
                 if self.item_of(*one).is_some_and(|i| self.model.programs[one.program].items[i].is_type()) {
                     let full = std::iter::once(&name).chain(&wanted).map(|s| s.as_str()).collect::<Vec<_>>().join(" OF ");
-                    self.issues.push(Issue { certainty: Certainty::Sure, text: format!("{full} is a type, which is not a data item"), node: node.clone() });
+                    self.issues.push(Issue { id: ids::NAMES_TYPE_AS_ITEM, certainty: Certainty::Sure, text: format!("{full} is a type, which is not a data item"), node: node.clone() });
                 }
             }
         }
@@ -881,7 +882,12 @@ impl Resolver<'_> {
                 } else {
                     (Certainty::Unsure, format!("{text} (it may be in a copybook or other text which was not understood)"))
                 };
-                self.issues.push(Issue { certainty, text, node: node.clone() });
+                let id = match outcome {
+                    Outcome::Ambiguous(_) => ids::NAMES_AMBIGUOUS,
+                    _ if procedure => ids::NAMES_NO_PROCEDURE,
+                    _ => ids::NAMES_UNDEFINED,
+                };
+                self.issues.push(Issue { id, certainty, text, node: node.clone() });
             }
         }
         self.references.push(Reference { name, qualifiers, node: node.clone(), outcome });

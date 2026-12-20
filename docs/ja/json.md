@@ -15,7 +15,7 @@
     {
       "severity": "error",
       "kind": "problem",
-      "id": null,
+      "id": "check.names.undefined",
       "text": "UNDEFINED-ONE is not defined",
       "position": {
         "file": "src/INNER.cpy", "line": 1, "column": 22, "end_line": 1, "end_column": 34,
@@ -49,7 +49,7 @@
 |---|---|
 | `severity` | `error`、`warning`、`info` のいずれか |
 | `kind` | テキスト出力の語：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark` |
-| `id` | メッセージの ID。check のメッセージにはまだ ID がないので、今は `null` |
+| `id` | 診断の種類。版が変わっても変わらない（「ID」を参照） |
 | `text` | メッセージ。テキスト出力と同じ |
 | `position` | 位置（下記）。ファイル内に位置がないときは `file` と `copy` だけ |
 
@@ -65,16 +65,121 @@
 | `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
 | `remark` | `info` | いいえ | 注記 |
 
-ID、関連する位置、修正は予約済みです：
+関連する位置と修正は linter のために予約済みです：
 
-- ID は小文字で、名前空間の間をドットで区切ります：`<tool>.<group>.<name>`。
-  - check 自身のメッセージは `check.<group>.<name>`、linter のものは `lint.<group>.<name>` になります。
-  - 一度付けた ID は変えず、なくなった ID は再び使いません。
 - `related`（あるとき）：`[{"position": P, "text": "..."}]`。
 - `fixes`（あるとき）：`[{"text": "...", "edits": [{"position": P, "replacement": "..."}]}]`。
   - edit は `line`/`column` から `end_line`/`end_column` までの文字を置き換えます。両端を含みます。
   - replacement が空なら削除です。
   - 挿入は、同じ行で `end_column` = `column` - 1 とします。
+
+## ID
+
+すべての診断に ID があり、版が変わっても変わりません。ツールは診断をテキストでなく ID で照合します。
+
+- ID は `<tool>.<group>.<name>` の形で小文字です。`check.*` はソースを読んで検査するときの診断で、run と test も出します。`run.*` は run と test だけのものです。linter は `lint.*` です。
+- 一度付けた ID は変えず、なくなった ID は再び使いません。
+- 検査の複数の箇所が同じ種類の問題を見つけるときは、同じ ID になります。
+- 表は `cobaltite_semantics::ids` にあり、テストがそれとコードとこの表を一致させています。
+
+| ID | 内容 |
+|---|---|
+| `check.syntax.error` | 構文解析器のエラー |
+| `check.syntax.warning` | 構文解析器の警告 |
+| `check.syntax.unparsable` | ファイルを解析できない |
+| `check.syntax.skipped` | 文法が知らず、読み飛ばす句 |
+| `check.preprocessing.problem` | 前処理の問題。copybook が見つからないなど |
+| `check.dialect.strict` | 方言にない構文（--strict） |
+| `check.names.undefined` | 定義されていない名前 |
+| `check.names.no-procedure` | 存在しない節または段落 |
+| `check.names.ambiguous` | 定義が複数ある名前 |
+| `check.names.all-of-item` | ALL のあとが記号文字でなくデータ項目 |
+| `check.names.type-as-item` | データ項目が要るところの型 |
+| `check.qualification.method` | NetCOBOL の `::`。インライン メソッド呼び出し |
+| `check.qualification.level` | Micro Focus のそのレベルにまだない `::` の修飾 |
+| `check.qualification.flag` | FLAG と FLAGAS が拒否する `::` の修飾 |
+| `check.qualification.subscripts` | 修飾の中の添字が表より多い |
+| `check.literals.octal` | HP COBOL の 8 進リテラル |
+| `check.data.no-level-01` | 01 より下のレベルで、レベル 01 の項目がない |
+| `check.data.no-cd` | 通信節の CD のないレコード |
+| `check.data.cd-names` | CD の名前がフィールドより多い |
+| `check.data.no-condition-item` | 項目のないレベル 88 |
+| `check.data.redefines` | 同じレベルの前の項目でないものの REDEFINES |
+| `check.data.renames-record` | レコード全体の RENAMES |
+| `check.data.renames` | そのレコードにないものの RENAMES |
+| `check.data.varying` | 英数字でない PICTURE の Pro*COBOL の VARYING |
+| `check.data.xd` | XD の項目が持てない句 |
+| `check.data.picture` | 誤った、または理解できない PICTURE 文字列 |
+| `check.data.currency-sign` | 通貨記号になれない CURRENCY SIGN |
+| `check.data.currency-symbol` | 通貨記号になれない記号 |
+| `check.data.currency-case` | 大文字小文字だけが違う 2 つの通貨記号 |
+| `check.types.typedef-level` | レベル 01 でない項目の TYPEDEF |
+| `check.types.typedef-filler` | 名前のない TYPEDEF |
+| `check.types.beside-typedef` | TYPEDEF と並べられない句 |
+| `check.types.value-in-type` | 型の中の項目の VALUE |
+| `check.types.usage-above` | 上位に USAGE 句のある項目の下の型 |
+| `check.types.several` | 同じ名前の複数の型 |
+| `check.types.type-clause` | Micro Focus の TYPE。.NET や JVM のためのもの |
+| `check.types.refused` | 型からすべてを得る項目が持てないもの |
+| `check.types.group-local` | 局所項目の型としての集団 TYPEDEF |
+| `check.layout.occurrences` | 出現回数が分からない |
+| `check.layout.length` | 項目の長さが分からない |
+| `check.layout.alignment` | SYNCHRONIZED。境界合わせがコンパイラーの設定による |
+| `check.layout.bits` | バイトの境界から始まらない出現 |
+| `check.value.not-a-number` | 数字項目の数でない VALUE |
+| `check.value.impossible` | レベル 88 の値が、その項目の持てない値 |
+| `check.value.unsigned` | 符号なし項目の負の VALUE |
+| `check.value.edited` | 数字編集項目の VALUE が数 |
+| `check.value.alphabetic` | 英字項目の VALUE が ZERO |
+| `check.moves.kinds` | 転記できない種類の項目の間の転記 |
+| `check.moves.literal` | その項目に転記できないリテラル |
+| `check.moves.decimals` | 小数を取らないところへの小数のある数の転記 |
+| `check.moves.loses` | 符号、小数、桁を失う数 |
+| `check.moves.too-long` | 項目に入りきらないテキスト |
+| `check.arithmetic.not-numeric` | 算術演算の中の数でないもの |
+| `check.arithmetic.pointer` | ポインターでの算術演算 |
+| `check.arithmetic.not-integer` | 整数が要るところの整数でないもの |
+| `check.compare.kinds` | 比較できない種類の項目の比較 |
+| `check.compare.never-equal` | その値と決して等しくならない項目 |
+| `check.string.operand` | STRING に使えない項目 |
+| `check.inspect.lengths` | INSPECT で同じ長さでなければならない作用対象 |
+| `check.subscripts.not-table` | 表にない項目の添字 |
+| `check.subscripts.count` | 表の数と合わない添字の数 |
+| `check.subscripts.range` | 出現回数を超える添字 |
+| `check.reference.zero` | 長さ 0 の部分参照 |
+| `check.reference.range` | 項目を超える部分参照 |
+| `check.sections.default-by-value` | 既定値があり BY VALUE でないパラメーター |
+| `check.sections.default-order` | 既定値のあるパラメーターのあとの、既定値のないパラメーター |
+| `check.sections.perform-paragraph` | パラメーター付きの節の中の段落の PERFORM |
+| `check.sections.typedef` | BY REFERENCE で渡す引数とパラメーターの TYPEDEF が違う |
+| `check.sections.definition` | BY REFERENCE で渡す引数とパラメーターの定義が違う |
+| `check.sections.arguments` | パラメーターより多い引数 |
+| `check.sections.missing` | 既定値も引数もないパラメーター |
+| `check.sections.by-content` | BY REFERENCE でないパラメーターへの BY CONTENT |
+| `check.flow.procedure` | 決して実行されない節または段落 |
+| `check.flow.statement` | 決して実行されない文 |
+| `check.values.unused` | 決して使われない値 |
+| `check.values.missing` | 値なしで使われる項目 |
+| `check.calls.unknown` | 呼ぶプログラムが分からない呼び出し |
+| `check.calls.arguments` | パラメーターより多い引数 |
+| `check.calls.missing` | 使われるのに渡されない、または OMITTED のパラメーター |
+| `check.calls.passing` | BY REFERENCE が要るところの BY VALUE、またはその逆 |
+| `check.calls.size` | パラメーターより短い引数 |
+| `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
+| `check.calls.literal` | コンパイラーがそのようには渡さない数字リテラルの引数 |
+| `check.cics.datalength` | COMMAREA より長い DATALENGTH |
+| `check.cics.room` | 受け取るプログラムに入りきらないデータ |
+| `check.cics.unused-commarea` | DFHCOMMAREA を使わないプログラムへの COMMAREA |
+| `check.cics.no-commarea` | DFHCOMMAREA を使うプログラムに COMMAREA がない |
+| `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
+| `check.oracle.ifdef` | 定義されていない記号の EXEC ORACLE IFDEF |
+| `check.oracle.host-tables` | VALUES のホスト表と、表でないホスト変数 |
+| `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
+| `check.unsupported.dereference` | ポインターの間接参照。まだ実行できない |
+| `run.program.not-executable` | ソースにある、実行できないもの |
+| `run.program.inherited-data` | 継承できないクラスのデータ |
+| `run.rules.assumed` | プログラムの動作が依存する、仮定にすぎない規則 |
+| `run.input.unused` | 入力の記述にあって、プログラムが使わなかったもの |
 
 ## 位置
 

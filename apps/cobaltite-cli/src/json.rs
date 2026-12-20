@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use cobaltite_core::data::{Position, TokenRef};
 use cobaltite_core::trees::Tree;
+use cobaltite_semantics::ids;
 use serde_json::{json, Map, Value};
 
 /// The version of the format. It changes only when a field changes its meaning or goes away; new
@@ -114,9 +115,10 @@ impl Paths {
 }
 
 /// One diagnostic. `severity` is error, warning or info; `kind` is the word of the text output
-/// (syntax, preprocessing, problem, uncertain, remark); `id` is null until messages have one.
-pub fn diagnostic(severity: &str, kind: &str, text: &str, position: Value) -> Value {
-    json!({ "severity": severity, "kind": kind, "id": Value::Null, "text": text, "position": position })
+/// (syntax, preprocessing, problem, uncertain, remark); `id` is one of [`ids::ALL`].
+pub fn diagnostic(severity: &str, kind: &str, id: &str, text: &str, position: Value) -> Value {
+    debug_assert!(ids::ALL.iter().any(|(i, _)| *i == id), "{id}");
+    json!({ "severity": severity, "kind": kind, "id": id, "text": text, "position": position })
 }
 
 /// Writes the document on one line to standard output.
@@ -148,25 +150,25 @@ impl Sink {
     }
 
     /// `line` is what is printed without `--json`; `text` and `at` make the diagnostic.
-    pub fn error(&mut self, line: &str, kind: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
+    pub fn error(&mut self, line: &str, kind: &str, id: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
         match self {
             Sink::Text => crate::terminal::complain(line),
-            Sink::Json(paths, found) => found.push(diagnostic("error", kind, text, at(paths))),
+            Sink::Json(paths, found) => found.push(diagnostic("error", kind, id, text, at(paths))),
         }
     }
 
-    pub fn warning(&mut self, line: &str, kind: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
+    pub fn warning(&mut self, line: &str, kind: &str, id: &str, text: &str, at: impl FnOnce(&Paths) -> Value) {
         match self {
             Sink::Text => eprintln!("{line}"),
-            Sink::Json(paths, found) => found.push(diagnostic("warning", kind, text, at(paths))),
+            Sink::Json(paths, found) => found.push(diagnostic("warning", kind, id, text, at(paths))),
         }
     }
 
     /// Something to know, without a place.
-    pub fn note(&mut self, line: &str, kind: &str, text: &str) {
+    pub fn note(&mut self, line: &str, kind: &str, id: &str, text: &str) {
         match self {
             Sink::Text => eprintln!("{line}"),
-            Sink::Json(_, found) => found.push(diagnostic("info", kind, text, Value::Null)),
+            Sink::Json(_, found) => found.push(diagnostic("info", kind, id, text, Value::Null)),
         }
     }
 }

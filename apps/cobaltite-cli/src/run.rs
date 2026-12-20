@@ -18,7 +18,7 @@ use cobaltite_mcs::{Configuration, Control, Local, Names, Remote};
 use cobaltite_parser::{CobolParser, CodeTarget};
 use cobaltite_project::Project;
 use cobaltite_rules::Rules;
-use cobaltite_semantics::Model;
+use cobaltite_semantics::{ids, Model};
 
 use crate::json::{self, Sink};
 use crate::terminal::{complain, Characters};
@@ -141,7 +141,7 @@ impl Reader<'_> {
                 sink.parsed(file, &results, &strict);
                 let Some(tree) = tree else {
                     let text = format!("Could not parse {}", file.display());
-                    sink.error(&text, "syntax", &text, |p| p.file(file));
+                    sink.error(&text, "syntax", ids::SYNTAX_UNPARSABLE, &text, |p| p.file(file));
                     return Ok(None);
                 };
                 if !strict.is_empty() {
@@ -175,11 +175,11 @@ impl Reader<'_> {
                 fn at<'a>(file: &'a Path, token: &'a Option<TokenRef>) -> impl FnOnce(&json::Paths) -> serde_json::Value + 'a {
                     move |p| token.as_ref().map_or_else(|| p.file(file), |t| p.token(file, t))
                 }
-                outcome.errors.iter().for_each(|e| sink.error(&told(e), "syntax", &e.1, at(file, &e.0)));
-                outcome.warnings.iter().for_each(|w| sink.warning(&told(w), "syntax", &w.1, at(file, &w.0)));
+                outcome.errors.iter().for_each(|e| sink.error(&told(e), "syntax", ids::SYNTAX_ERROR, &e.1, at(file, &e.0)));
+                outcome.warnings.iter().for_each(|w| sink.warning(&told(w), "syntax", ids::SYNTAX_WARNING, &w.1, at(file, &w.0)));
                 let Some(tree) = outcome.tree.filter(|_| outcome.accepted) else {
                     let text = format!("Could not parse {}", file.display());
-                    sink.error(&text, "syntax", &text, |p| p.file(file));
+                    sink.error(&text, "syntax", ids::SYNTAX_UNPARSABLE, &text, |p| p.file(file));
                     return Ok(None);
                 };
                 Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), encoding: settings.encoding.trim().to_lowercase(), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
@@ -206,7 +206,7 @@ pub fn report_assumed(all: &Lowered, sink: &mut Sink) {
     all.dedup();
     if !all.is_empty() {
         let text = format!("What the program does may depend on rules which are only assumed: {}", all.join(", "));
-        sink.note(&text, "assumed", &text);
+        sink.note(&text, "assumed", ids::RUN_ASSUMED, &text);
     }
 }
 
@@ -228,7 +228,7 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
         };
         // [MF OO COBOL] WITH DATA copies the data of a class of a source before it.
         if let Err(e) = cobaltite_semantics::inherited::inherit_data(&trees, &tree) {
-            sink.error(&format!("{}: {e}", file.display()), "problem", &e.to_string(), |p| p.file(file));
+            sink.error(&format!("{}: {e}", file.display()), "problem", ids::RUN_INHERITED_DATA, &e.to_string(), |p| p.file(file));
             code = 1;
             continue;
         }
@@ -242,7 +242,7 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
             }
             Err(errors) => {
                 for e in errors {
-                    sink.error(&format!("{}:{}", place(file, &e.position), e), "not-executable", &e.text, |p| json::ir_position(p, file, &e.position));
+                    sink.error(&format!("{}:{}", place(file, &e.position), e), "not-executable", ids::RUN_NOT_EXECUTABLE, &e.text, |p| json::ir_position(p, file, &e.position));
                 }
                 code = 1;
             }
@@ -264,7 +264,7 @@ pub fn description(path: &Path) -> Result<Description, ExitCode> {
 /// Tells what is in the description, but was not needed.
 pub fn report_unused(d: &Described, sink: &mut Sink) {
     for what in d.unused() {
-        sink.note(&format!("{}: not used: {what}", d.description().name), "unused", &format!("{}: {what}", d.description().name));
+        sink.note(&format!("{}: not used: {what}", d.description().name), "unused", ids::RUN_UNUSED, &format!("{}: {what}", d.description().name));
     }
 }
 
@@ -283,7 +283,7 @@ pub fn described_system(d: &Description) -> Result<Option<Local>, ExitCode> {
 
 /// Tells what became of messages which nobody got.
 pub fn report_left(system: Option<&Local>, sink: &mut Sink) {
-    system.iter().flat_map(|s| s.left()).for_each(|what| sink.note(&format!("not used: {what}"), "unused", &what.to_string()));
+    system.iter().flat_map(|s| s.left()).for_each(|what| sink.note(&format!("not used: {what}"), "unused", ids::RUN_UNUSED, &what.to_string()));
 }
 
 pub fn cmd_ir(o: &Options) -> ExitCode {
