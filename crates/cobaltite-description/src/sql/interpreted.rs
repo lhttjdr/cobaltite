@@ -110,8 +110,8 @@ impl Sql for Inner<'_> {
             return Ok(Executed { rows: Vec::new(), count });
         }
         let _ = self.0.close(SELECTED);
-        self.0.open(SELECTED, s.text, &binds, false).map_err(without_help)?;
-        let rows = self.0.fetch(SELECTED, 2).map_err(without_help);
+        self.0.open(SELECTED, s.text, &binds, false, &[]).map_err(without_help)?;
+        let rows = self.0.fetch(SELECTED, 2, &[]).map_err(without_help);
         let _ = self.0.close(SELECTED);
         let rows = rows?.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
         Ok(Executed { count: rows.len() as u64, rows })
@@ -300,16 +300,16 @@ impl Database for Interpreted {
         self.inner()?.describe(text)
     }
 
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()> {
-        self.inner()?.open(cursor, text, binds, scrollable)
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
+        self.inner()?.open(cursor, text, binds, scrollable, locators)
     }
 
-    fn scroll(&mut self, cursor: &str, to: Scroll) -> Answered<Option<(Vec<crate::Cell>, u64)>> {
-        self.inner()?.scroll(cursor, to)
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<(u64, LobKind)>]) -> Answered<Option<(Vec<crate::Cell>, u64)>> {
+        self.inner()?.scroll(cursor, to, into)
     }
 
-    fn fetch(&mut self, cursor: &str, n: usize) -> Answered<Vec<Vec<crate::Cell>>> {
-        self.inner()?.fetch(cursor, n)
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<(u64, LobKind)>]) -> Answered<Vec<Vec<crate::Cell>>> {
+        self.inner()?.fetch(cursor, n, into)
     }
 
     fn close(&mut self, cursor: &str) -> Answered<()> {

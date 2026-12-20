@@ -127,3 +127,75 @@ fn evaluate_also() {
         .collect();
     assert_eq!(decisions, ["TF:false [28 35]", "F-:false [54 61]"]);
 }
+
+/// The file with the name of the process and the time in it, and what `COBALTITE_COVERAGE` gives:
+/// the agent counts without `--coverage`, sessions keep their counts apart, `append=false` makes
+/// a new file; `coverage merge` adds files up; `coverage report` writes text, LCOV, JaCoCo XML,
+/// Cobertura and HTML.
+#[test]
+fn agent_sessions_merge_and_reports() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-agent-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\nPROCEDURE DIVISION.\nMAIN.\n    IF A = 1 DISPLAY 'one' ELSE DISPLAY 'other' END-IF\n    STOP RUN.\n";
+    std::fs::write(folder.join("shop.cbl"), program).unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let run = |env: &str| {
+        let out = Command::new(bin).current_dir(&folder).env("COBALTITE_COVERAGE", env).args(["run", "--free-format", "shop.cbl"]).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "one\n", "{}", String::from_utf8_lossy(&out.stderr));
+    };
+    // Without --coverage: COBALTITE_COVERAGE turns it on. Twice into the same file of s1.
+    run("destfile=out.json,append=true,sessionid=s1");
+    run("destfile=out.json,append=true,sessionid=s1");
+    run("destfile=other.json,sessionid=s2");
+    // A file for each process: %p is the process id.
+    run("destfile=pid-%p.json");
+    let pids: Vec<_> = std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).filter(|n| n.starts_with("pid-")).collect();
+    assert_eq!(pids.len(), 1, "{pids:?}");
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
+    let out = read("out.json");
+    assert_eq!(out["programs"].as_array().unwrap().len(), 1);
+    assert_eq!(out["programs"][0]["session"], "s1");
+    // Two runs: the IF twice, the true branch twice, the false never.
+    let count = |p: &Value, part: &str, i: usize| p["programs"][0][part][i]["count"].as_u64().unwrap();
+    assert_eq!((count(&out, "statements", 0), count(&out, "statements", 1), count(&out, "statements", 2)), (2, 2, 0));
+    assert_eq!((count(&out, "branches", 0), count(&out, "branches", 1)), (2, 0));
+    // append=false makes the file again, without the counts of before.
+    run("destfile=out.json,append=false,sessionid=s3");
+    let replaced = read("out.json");
+    assert_eq!(replaced["programs"].as_array().unwrap().len(), 1);
+    assert_eq!(replaced["programs"][0]["session"], "s3");
+    assert_eq!(count(&replaced, "statements", 0), 1);
+    // Two sessions in two files, merged: kept apart, each with its counts.
+    let merge = Command::new(bin).current_dir(&folder).args(["coverage", "merge", "-o", "merged.json", "out.json", "other.json"]).output().unwrap();
+    assert!(merge.status.success(), "{}", String::from_utf8_lossy(&merge.stderr));
+    let merged = read("merged.json");
+    let sessions: Vec<&str> = merged["programs"].as_array().unwrap().iter().map(|p| p["session"].as_str().unwrap()).collect();
+    assert_eq!(sessions, ["s3", "s2"]);
+    // Reports. Text: one line of the file, one branch of two taken.
+    let report = |args: &[&str]| -> (String, String) {
+        let out = Command::new(bin).current_dir(&folder).arg("coverage").arg("report").args(args).output().unwrap();
+        (String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr).into_owned())
+    };
+    let (text, err) = report(&["--format", "text", "merged.json"]);
+    assert!(err.is_empty(), "{err}");
+    assert!(text.contains("shop.cbl") && text.contains("1/2") && text.contains("Total: lines 100.0% (2/2), branches 50.0% (1/2)"), "{text}");
+    let (lcov, _) = report(&["--format", "lcov", "merged.json"]);
+    for line in ["SF:shop.cbl", "FNDA:2,SHOP//MAIN", "BRDA:8,0,0,2", "BRDA:8,1,0,0", "DA:8,1", "DA:9,1", "LF:2", "LH:2", "end_of_record"] {
+        assert!(lcov.lines().any(|l| l == line), "{line} in\n{lcov}");
+    }
+    // Each session alone: s3 ran into out.json after one run; s2 into other.json.
+    let (only, _) = report(&["--format", "lcov", "--session", "s2", "merged.json"]);
+    assert!(only.contains("TN:s2") && only.contains("FNDA:1,SHOP//MAIN"), "{only}");
+    let (jacoco, _) = report(&["--format", "jacoco", "merged.json"]);
+    assert!(jacoco.starts_with("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<!DOCTYPE report"), "{jacoco}");
+    assert!(jacoco.contains("<sourcefile name=\"shop.cbl\">") && jacoco.contains("<line nr=\"8\" mi=\"1\" ci=\"2\" mb=\"1\" cb=\"1\"/>"), "{jacoco}");
+    let (cobertura, _) = report(&["--format", "cobertura", "merged.json"]);
+    assert!(cobertura.contains("<class name=\"shop.cbl\" filename=\"shop.cbl\"") && cobertura.contains("condition-coverage=\"50% (1/2)\""), "{cobertura}");
+    let (_, err) = report(&["--format", "html", "-o", "html", "merged.json"]);
+    assert!(err.is_empty(), "{err}");
+    let index = std::fs::read_to_string(folder.join("html/index.html")).unwrap();
+    assert!(index.contains("shop.cbl") && index.contains("f0.html"), "{index}");
+    let page = std::fs::read_to_string(folder.join("html/f0.html")).unwrap();
+    assert!(page.contains("class=\"hit\"") && page.contains("class=\"na\"") && page.contains("class=\"branch\">branches 1/2 [2 0]"), "{page}");
+    std::fs::remove_dir_all(&folder).unwrap();
+}

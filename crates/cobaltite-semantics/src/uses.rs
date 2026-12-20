@@ -16,6 +16,7 @@ use crate::flow::{StepId, StepKind};
 use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
+use crate::ids;
 
 pub use cobaltite_core::data::Access;
 
@@ -73,7 +74,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
             }
         }
         for (node, text) in unknown {
-            p.issue(Certainty::Remark, &node, text);
+            p.issue(Certainty::Remark, ids::CALLS_UNKNOWN, &node, text);
         }
         let headers = calls::headers(p);
         let judge = Judge::new(p, id, all_complete, options);
@@ -88,8 +89,8 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         }
         p.entries = entries;
         p.pending = pending;
-        for (node, text) in remarks {
-            p.issue(Certainty::Remark, &node, text);
+        for (node, id, text) in remarks {
+            p.issue(Certainty::Remark, id, &node, text);
         }
     }
 }
@@ -842,7 +843,7 @@ impl<'a> Judge<'a> {
     }
 
     /// Those which are so whatever other programs do, and the others.
-    fn remarks(&self) -> (Vec<(Rc<Tree>, String)>, Vec<Pending>) {
+    fn remarks(&self) -> (Vec<(Rc<Tree>, &'static str, String)>, Vec<Pending>) {
         let p = self.p;
         let reach = p.flow.reach();
         let (mut out, mut pending) = (Vec::new(), Vec::new());
@@ -873,7 +874,7 @@ impl<'a> Judge<'a> {
                 };
                 let is_certain = unread.is_empty() && unwritten.is_empty() && needed.is_none();
                 if is_certain && !pending.iter().any(|r: &Pending| r.item == item) {
-                    out.push((u.node.clone(), text));
+                    out.push((u.node.clone(), if is_unused { ids::VALUES_UNUSED } else { ids::VALUES_MISSING }, text));
                 } else {
                     pending.push(Pending {
                         place: u.node.clone(),

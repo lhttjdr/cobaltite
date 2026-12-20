@@ -464,6 +464,25 @@ Enterprise Developer 9.0 的同一页面相同，10.0 和 11.0 没有这个页�
 - 程序能被理解时，最远匹配的规则（`final_rule_stack`）是该语句外层的规则，而不再是第一条没有 `END-EXEC` 的 `EXEC`（它一直读到源程序末尾）的 SQL 规则；位置（`final_position`）是程序匹配到的最后一个 token，而不是那些规则在它之后读到的内容（例如最后一行的行尾）。
 - 这样的语句使程序无法理解时，出于同样的原因，错误“Incomplete parse”落在该语句外层规则取到的最后一个单词上，例如最后的 `STOP RUN.` 中的 `RUN`，并给出这些规则，而不再落在其后的句点上、给出 SQL 规则（测试 `place_of_a_statement_without_end_exec`）。
 
+用 `check`（以及 `layout`、`flow`、`uses`）扫描整个代码库时，文件在多个线程上处理：线程数等于 CPU 数，或由 `--jobs` 指定。无论线程数多少，输出都相同，并按文件的顺序给出。
+
+2026-12-20 在测试用的机器（128 个 CPU）上测量，使用一个虚构的代码库：1,000 个面向 Micro Focus 的 Pro\*COBOL 程序，每个 3,000 行（`parse_speed write-corpus DIR 1000 3000`）：
+
+- 104 个共用的 copybook（100 个记录，4 个段落），用 `REPLACING` 复制；
+- 共 3,004,090 行，103 MB；
+- `check --dialect MF --sql oracle --preprocess -I copy`。
+
+| | 时间 | CPU | 内存峰值 |
+| --- | --- | --- | --- |
+| 以前，逐个文件处理 | 9 min 21 s | 99% | 225 MB |
+| `--jobs 8` | 75 s | 785% | 777 MB |
+| `--jobs 32` | 25 s | 2,941% | 2.7 GB |
+| `--jobs 128`（该机器上的默认值） | 20 s | 6,810% | 10.7 GB |
+
+- 单线程处理一个文件要 0.56 s，约每行 187 µs。
+- 每个线程自己构建语法：0.4 s，约 80 MB，占每个线程内存的大部分。
+- 测试 `check_of_a_repository_is_the_same_with_any_number_of_threads`（apps/cobaltite-cli/tests/scan.rs）用 1、4、32 个线程检查一个这样的小代码库，并与 `tests/scan/check.txt` 比较。
+
 固定格式下，第 73 到 80 列是标识区，不是程序文本。若 `END-EXEC` 越过第 72 列，或整个在第 72 列之后，它所在的语句就没有结尾；源程序可能是为读取更长行的编译器写的。这时会给出一条提示。这只是提示：源程序仍按原样读取。
 
 - 提示每个源程序一次，指出第一处这样的行、共有几行、有多少行在第 72 列之后还有文本。

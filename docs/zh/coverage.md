@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · 简体中文 · [日本語](../ja/coverage.md)
 
-`cobaltite run --coverage[=<file>]` 统计一次运行执行了哪些语句、过程和分支，并把计数累加到文件里（不给文件名时为 `cobaltite-coverage.json`），就像 JaCoCo 的 agent 在 `append=true` 时那样。目前只有解释器，统计语句（C0）、分支（C1）、条件（C2）和 MC/DC。报告、环境变量，以及编译后的程序和 Java 还没有做（[todo.md](../todo.md#coverage-and-debugging)）。
+`cobaltite run --coverage[=<file>]` 统计一次运行执行了哪些语句、过程和分支，并把计数累加到文件里（不给文件名时为 `cobaltite-coverage.json`），就像 JaCoCo 的 agent 在 `append=true` 时那样。目前只有解释器，统计语句（C0）、分支（C1）、条件（C2）和 MC/DC，可由 `--coverage` 或 `COBALTITE_COVERAGE` 打开，有报告（text、LCOV、JaCoCo XML、Cobertura、HTML）和合并。编译后的程序和 Java 还没有做（[todo.md](../todo.md#coverage-and-debugging)）。
 
 ## 统计什么
 
@@ -41,6 +41,27 @@
 - `EVALUATE` 的每个主体和对象，也包括 `ALSO`。
 
 JaCoCo 只统计字节码的分支，所以 C2 和 MC/DC 比它更进一步。测试：apps/cobaltite-cli/tests/coverage.rs 的 `conditions_and_mcdc` 和 `evaluate_also`。
+
+
+## 代理：COBALTITE_COVERAGE
+
+与 JaCoCo 的 agent 一样，环境变量为脚本里的每个 `cobaltite run` 打开计数，不必写 `--coverage`，程序启动的子进程也会继承它：
+
+    COBALTITE_COVERAGE=destfile=<file>,append=<true|false>,sessionid=<name>
+
+不给 `destfile` 时为 `cobaltite-coverage.json`；其中的 `%p` 是进程号，`%t` 是毫秒时间，用于每个进程一个文件。`append` 默认为 `true`；`false` 时重写该文件。`sessionid` 把计数放在一个会话下：各会话的计数分开保存，报告的 `--session` 只显示其中一个。没有 `=` 时，变量就是文件名。
+
+## 合并和报告
+
+- `cobaltite coverage merge -o <out> <files>` 把覆盖率文件相加：同一程序（同一 id、文件、hash 和会话）的计数相加，其余保留。
+- `cobaltite coverage report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>] <files>` 写出报告（不给文件时为 `cobaltite-coverage.json`）：
+  - `text`（默认）：每个文件的行、分支和函数；
+  - `lcov`：`SF`、`FN`/`FNDA`、`BRDA`、`DA`、`LF`/`LH`、`BRF`/`BRH`、`end_of_record`，供 VS Code 等显示 LCOV 的编辑器使用；
+  - `jacoco`：JaCoCo 的 XML（`report.dtd`），有 `line nr mi ci mb cb` 和计数；
+  - `cobertura`：Cobertura 的 XML（`coverage-04.dtd`），有 `condition-coverage`；
+  - `html`：`index.html` 和每个文件一页，目录：源码各行标为 `hit`、`miss` 或 `na`（没有语句），行尾给出分支。
+
+一行上有语句被执行，该行就算覆盖。语句从未执行的分支显示为未取到（LCOV 中为 `-`）。函数是节和段落。copybook 的行报告在 copybook 下。测试：apps/cobaltite-cli/tests/coverage.rs 的 `agent_sessions_merge_and_reports`。
 
 ## 文件
 

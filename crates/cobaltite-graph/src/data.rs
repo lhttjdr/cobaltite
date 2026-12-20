@@ -14,8 +14,7 @@ use serde_json::json;
 use super::{Graph, Places};
 use crate::control::{Cfg, Node};
 
-pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg]) {
-    let data_ids: Vec<Vec<String>> = model.programs.iter().zip(ids).map(|(p, prog)| item_ids(p, prog)).collect();
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>]) {
     for (i, p) in model.programs.iter().enumerate() {
         items(g, places, p, &ids[i], &data_ids[i]);
         files(g, places, p, &ids[i], &data_ids[i]);
@@ -30,9 +29,17 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         }
     }
     for (q, list) in by_program.iter().enumerate() {
-        uses(g, places, &cfgs[q], list, &data_ids);
-        reaches(g, places, model, q, &cfgs[q], list, &data_ids);
+        uses(g, places, &cfgs[q], list, data_ids);
+        reaches(g, places, model, q, &cfgs[q], list, data_ids);
     }
+    for (q, p) in model.programs.iter().enumerate() {
+        sql_edges(g, places, p, &cfgs[q], &data_ids[q]);
+    }
+}
+
+/// The ids of the items of each program.
+pub(crate) fn item_ids_all(model: &Model, ids: &[String]) -> Vec<Vec<String>> {
+    model.programs.iter().zip(ids).map(|(p, prog)| item_ids(p, prog)).collect()
 }
 
 /// `data:PROG/REC.ITEM`; a FILLER is `FILLER~n`, the n-th FILLER of its group, from 1.
@@ -164,6 +171,33 @@ fn words(node: &Rc<Tree>) -> Vec<String> {
         .collect()
 }
 
+/// The external name that SELECT gives a file: a literal, or a data item whose value is known
+/// only when the program runs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Assign {
+    Literal(String),
+    Item,
+}
+
+pub(crate) fn assign_of(select: &Rc<Tree>) -> Option<Assign> {
+    let assign = find(select, "assignClause")?;
+    if let Some(literal) = find(&assign, "literal") {
+        let raw = words(&literal).join(" ");
+        let name = raw.trim().trim_matches('"').trim_matches('\'').replace("\"\"", "\"").replace("''", "'");
+        return Some(Assign::Literal(name));
+    }
+    let w = words(&assign);
+    let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING" | "EXTERNAL" | "DYNAMIC")).count();
+    let rest = w.get(skip..).unwrap_or_default();
+    match rest.first() {
+        None => None,
+        Some(first) if first.starts_with('"') || first.starts_with('\'') => {
+            Some(Assign::Literal(rest.join(" ").trim().trim_matches('"').trim_matches('\'').to_string()))
+        }
+        Some(_) => Some(Assign::Item),
+    }
+}
+
 fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
     let program = format!("program:{prog}");
     for file in &p.files {
@@ -186,11 +220,52 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
                 let skip = w.iter().take_while(|x| matches!(x.to_uppercase().as_str(), "ASSIGN" | "TO" | "USING")).count();
                 props.insert("assign".into(), json!(w[skip..].join(" ")));
             }
+            match assign_of(select) {
+                Some(Assign::Literal(name)) => {
+                    g.edge("ASSIGNED_TO", ("FileDescription", &fd), ("File", &format!("file:{name}")), places.unit());
+                }
+                Some(Assign::Item) => {
+                    props.insert("unknown".into(), json!(["assign"]));
+                }
+                None => {}
+            }
         }
         g.node("FileDescription", &fd, props);
         g.edge("DEFINES", ("Program", &program), ("FileDescription", &fd), places.unit());
         for &r in &file.records {
             g.edge("HAS_RECORD", ("FileDescription", &fd), ("DataItem", &ids[r]), places.unit());
+        }
+    }
+}
+
+/// `READs` and `WRITEs` from an EXEC SQL statement to its tables and columns.
+fn sql_edges(g: &mut Graph, places: &Places, p: &Program, cfg: &Cfg, data_ids: &[String]) {
+    for (step, s) in p.flow.steps.iter().enumerate() {
+        let Some(exec) = crate::sql::exec_sql(&s.kind) else { continue };
+        let Some(sid) = cfg.statements.get(&step) else { continue };
+        let hosts = crate::sql::hosts(p, step, true, data_ids);
+        let mut props = places.unit();
+        if !hosts.is_empty() {
+            props.insert("host".into(), json!(hosts.iter().map(|h| h.0.clone()).collect::<Vec<_>>()));
+            let into: Vec<&String> = hosts.iter().filter(|h| h.2).map(|h| &h.0).collect();
+            if !into.is_empty() {
+                props.insert("into".into(), json!(into));
+            }
+            let from: Vec<&String> = hosts.iter().filter(|h| h.1).map(|h| &h.0).collect();
+            if !from.is_empty() {
+                props.insert("from".into(), json!(from));
+            }
+        }
+        for table in crate::sql::analyze(&exec) {
+            let read = table.verb == "SELECT";
+            let label = if read { "READs" } else { "WRITEs" };
+            let tid = format!("table:{}", table.name);
+            g.edge(label, ("Statement", sid), ("Table", &tid), props.clone());
+            for (column, written) in &table.columns {
+                let label = if *written { "WRITEs" } else { "READs" };
+                let cid = format!("column:{}.{column}", table.name);
+                g.edge(label, ("Statement", sid), ("Column", &cid), props.clone());
+            }
         }
     }
 }

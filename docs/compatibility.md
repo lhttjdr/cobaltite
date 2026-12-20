@@ -699,6 +699,29 @@ statement which cannot end:
   rules around the statement took, as `RUN` of a last `STOP RUN.`, with these rules, not
   at the period after it with the SQL rules (test `place_of_a_statement_without_end_exec`).
 
+A scan of a whole repository with `check` (also `layout`, `flow` and `uses`) looks at the files on as many
+threads as there are CPUs, or as `--jobs` says. What it shows is the same with any number, in the order of the
+files.
+
+Measured on the machine of the tests (128 CPUs) on 2026-12-20, with a made-up repository of 1,000 Pro\*COBOL
+programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000 3000`):
+
+- 104 shared copybooks (100 of records, 4 of paragraphs), copied with `REPLACING`;
+- 3,004,090 lines and 103 MB in all;
+- `check --dialect MF --sql oracle --preprocess -I copy`.
+
+| | Time | CPU | Peak memory |
+| --- | --- | --- | --- |
+| Before, one file after the other | 9 min 21 s | 99% | 225 MB |
+| `--jobs 8` | 75 s | 785% | 777 MB |
+| `--jobs 32` | 25 s | 2,941% | 2.7 GB |
+| `--jobs 128` (the default there) | 20 s | 6,810% | 10.7 GB |
+
+- A file takes 0.56 s on one thread, about 187 µs a line.
+- Each thread builds the grammars for itself: 0.4 s and about 80 MB, most of the memory for each thread.
+- The test `check_of_a_repository_is_the_same_with_any_number_of_threads` (apps/cobaltite-cli/tests/scan.rs)
+  checks a small such repository with 1, 4 and 32 threads against `tests/scan/check.txt`.
+
 In fixed format, columns 73 to 80 are the identification area, not program text. Where
 an `END-EXEC` goes on past column 72, or is all past it, its statement has no end; the
 source may be meant for a compiler which reads longer lines. It is only a remark: the source is read as before.

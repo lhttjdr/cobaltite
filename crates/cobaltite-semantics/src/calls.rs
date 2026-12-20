@@ -15,6 +15,7 @@ use crate::flow::{StepId, StepKind};
 use crate::picture::Category;
 use crate::syntax::*;
 use crate::*;
+use crate::ids;
 
 /// How an argument gets to the program which is called.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -614,7 +615,7 @@ pub(crate) fn check_data_lengths(model: &mut Model, id: ProgramId) {
     };
     let wrong: Vec<_> = all.commands().filter_map(wrong).collect();
     for (place, text) in wrong {
-        model.programs[id].issue(Certainty::Remark, &place, text);
+        model.programs[id].issue(Certainty::Remark, ids::CICS_DATALENGTH, &place, text);
     }
 }
 
@@ -738,19 +739,19 @@ pub(crate) fn check_literals(p: &mut Program, rules: &Rules) {
     match rules.numeric_arguments {
         Some(NumericArguments::OnlyByValue) => {
             for a in all().into_iter().filter(|a| a.passing != Passing::Value) {
-                p.issue(Certainty::Remark, &a.place, format!("{} is a number, which not all compilers can pass other than BY VALUE", a.text));
+                p.issue(Certainty::Remark, ids::CALLS_LITERAL, &a.place, format!("{} is a number, which not all compilers can pass other than BY VALUE", a.text));
             }
         }
         // COBOL2002: a constant is only in the BY VALUE phrase (16.3.2 of the 拡張仕様編).
         Some(NumericArguments::Hitachi) => {
             for a in all().into_iter().filter(|a| a.passing != Passing::Value) {
-                p.issue(Certainty::Sure, &a.place, format!("not supported: {}, as COBOL2002 has constants in CALL only BY VALUE", a.text));
+                p.issue(Certainty::Sure, ids::CALLS_LITERAL, &a.place, format!("not supported: {}, as COBOL2002 has constants in CALL only BY VALUE", a.text));
             }
         }
         // NetCOBOL: literal-2 must be a nonnumeric literal (6.4.6 of the Language Reference).
         Some(NumericArguments::Fujitsu) => {
             for a in all() {
-                p.issue(Certainty::Sure, &a.place, format!("not supported: {}, as NetCOBOL has no numeric literal among the arguments of CALL", a.text));
+                p.issue(Certainty::Sure, ids::CALLS_LITERAL, &a.place, format!("not supported: {}, as NetCOBOL has no numeric literal among the arguments of CALL", a.text));
             }
         }
         _ => {}
@@ -1329,6 +1330,8 @@ impl Effect {
 /// Something to report about a program, where it is in its file.
 #[derive(Clone, Debug)]
 pub struct Finding<P> {
+    /// See [`crate::ids`].
+    pub id: &'static str,
     pub place: P,
     pub certainty: Certainty,
     pub text: String,
@@ -1552,7 +1555,8 @@ impl<'a, P: Clone> Linker<'a, P> {
             if r.is_unused {
                 unused.insert(r.item);
             }
-            out.push(Finding { place: r.place.clone(), certainty: Certainty::Remark, text: r.text.clone() });
+            let id = if r.is_unused { ids::VALUES_UNUSED } else { ids::VALUES_MISSING };
+            out.push(Finding { id, place: r.place.clone(), certainty: Certainty::Remark, text: r.text.clone() });
         }
         out
     }
@@ -1562,10 +1566,10 @@ impl<'a, P: Clone> Linker<'a, P> {
         let entry = self.entry(to);
         let (Some(arguments), Some(parameters)) = (&call.arguments, &entry.parameters) else { return };
         let name = &entry.name;
-        let mut report = |place: &P, certainty, text| out.push(Finding { place: place.clone(), certainty, text });
+        let mut report = |place: &P, id, certainty, text| out.push(Finding { id, place: place.clone(), certainty, text });
         if arguments.len() > parameters.len() {
             let text = format!("{name} has only {}, but gets {}", many(parameters.len() as u64, "parameter"), many(arguments.len() as u64, "argument"));
-            report(&call.place, Certainty::Remark, text);
+            report(&call.place, ids::CALLS_ARGUMENTS, Certainty::Remark, text);
         }
         let is_complete = self.unit(to).is_complete;
         for (i, p) in parameters.iter().enumerate() {
@@ -1575,14 +1579,14 @@ impl<'a, P: Clone> Linker<'a, P> {
                 if is_used && is_complete && !p.is_optional {
                     let what = if i < arguments.len() { "is OMITTED" } else { "is not given" };
                     let text = format!("{name} uses its parameter {}, which {what}", p.name);
-                    report(arguments.get(i).map_or(&call.place, |a| &a.place), Certainty::Sure, text);
+                    report(arguments.get(i).map_or(&call.place, |a| &a.place), ids::CALLS_MISSING, Certainty::Sure, text);
                 }
                 continue;
             };
             if p.by_value != (a.passing == Passing::Value) {
                 let how = |v: bool| if v { "by value" } else { "by reference" };
                 let text = format!("{} is passed {}, but {name} expects {} {}", a.text, how(!p.by_value), p.name, how(p.by_value));
-                report(&a.place, Certainty::Sure, text);
+                report(&a.place, ids::CALLS_PASSING, Certainty::Sure, text);
                 continue;
             }
             if p.by_value {
@@ -1603,18 +1607,18 @@ impl<'a, P: Clone> Linker<'a, P> {
                         bytes(size),
                         if is_beyond || a.room.is_none() { "" } else { ", so also what comes after it" }
                     );
-                    report(&a.place, if is_beyond { sure } else { Certainty::Remark }, text);
+                    report(&a.place, ids::CALLS_SIZE, if is_beyond { sure } else { Certainty::Remark }, text);
                     continue;
                 }
                 if needed > size {
                     let text = format!("{} has {}, but {} of {name} has {}", a.text, bytes(size), p.name, bytes(needed));
-                    report(&a.place, Certainty::Remark, text);
+                    report(&a.place, ids::CALLS_SIZE, Certainty::Remark, text);
                     continue;
                 }
             }
             let certainty = if is_used && is_complete { sure } else { Certainty::Remark };
             if let Some((certainty, text)) = compare_numbers(a, p, name, certainty) {
-                report(&a.place, certainty, text);
+                report(&a.place, ids::CALLS_NUMBERS, certainty, text);
             }
         }
     }
@@ -1635,7 +1639,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         let what = parcel.container.as_ref().map_or("data of START".to_string(), |(_, n)| format!("container {n}"));
         let through = through.map_or(String::new(), |t| format!(", which it gets through {}", self.entry(t).name));
         let text = format!("{} has room for only {} of the {what}{through}, but {} has {}", entry.name, bytes(room), parcel.text, bytes(parcel.size));
-        out.push(Finding { place: parcel.place.clone(), certainty: Certainty::Remark, text });
+        out.push(Finding { id: ids::CICS_ROOM, place: parcel.place.clone(), certainty: Certainty::Remark, text });
     }
 
     /// Compares a container with the programs to which the one which gets it passes
@@ -1671,14 +1675,14 @@ impl<'a, P: Clone> Linker<'a, P> {
         let is_complete = self.unit(to).is_complete;
         let does = self.does.get(&(to, 0)).copied().unwrap_or_default();
         let is_used = does.reads || does.writes || does.needs;
-        let mut report = |place: &P, certainty, text| out.push(Finding { place: place.clone(), certainty, text });
+        let mut report = |place: &P, id, certainty, text| out.push(Finding { id, place: place.clone(), certainty, text });
         let (a, p) = match (arguments.first(), parameters.first()) {
             (Some(a), Some(p)) => (a, p),
-            (Some(a), None) => return report(&a.place, Certainty::Remark, format!("{name} does not use DFHCOMMAREA, but gets {}", a.text)),
+            (Some(a), None) => return report(&a.place, ids::CICS_NO_COMMAREA_USED, Certainty::Remark, format!("{name} does not use DFHCOMMAREA, but gets {}", a.text)),
             (None, Some(p)) => {
                 // It may know that by something else, such as the transaction.
                 if is_used && is_complete && !p.is_optional {
-                    report(&call.place, Certainty::Remark, format!("{name} uses DFHCOMMAREA, but gets no COMMAREA"));
+                    report(&call.place, ids::CICS_NO_COMMAREA, Certainty::Remark, format!("{name} uses DFHCOMMAREA, but gets no COMMAREA"));
                 }
                 return;
             }
@@ -1692,16 +1696,16 @@ impl<'a, P: Clone> Linker<'a, P> {
             if extent > size {
                 let is_sure = !p.is_optional && a.room.is_some_and(|r| extent > r);
                 let text = format!("{name} uses {} of DFHCOMMAREA, but gets only {} of {}", bytes(extent), bytes(size), a.text);
-                return report(&a.place, if is_sure { sure } else { Certainty::Remark }, text);
+                return report(&a.place, ids::CICS_COMMAREA_SIZE, if is_sure { sure } else { Certainty::Remark }, text);
             }
             if let Some(needed) = p.size.filter(|&n| n > size && !p.is_optional) {
                 let text = format!("{name} gets {} of {}, but its DFHCOMMAREA has {}", bytes(size), a.text, bytes(needed));
-                return report(&a.place, Certainty::Remark, text);
+                return report(&a.place, ids::CICS_COMMAREA_SIZE, Certainty::Remark, text);
             }
         }
         let certainty = if is_used && is_complete && !p.is_optional { sure } else { Certainty::Remark };
         if let Some((certainty, text)) = compare_numbers(a, p, name, certainty) {
-            report(&a.place, certainty, text);
+            report(&a.place, ids::CALLS_NUMBERS, certainty, text);
         }
     }
 }

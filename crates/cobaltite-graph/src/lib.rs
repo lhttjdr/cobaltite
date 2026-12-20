@@ -12,8 +12,11 @@ use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Model, Program};
 use serde_json::{json, Map, Value};
 
+mod calls;
 mod control;
 mod data;
+mod sql;
+pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
@@ -27,6 +30,8 @@ const TEXT_LENGTH: usize = 200;
 pub struct Graph {
     pub nodes: Vec<String>,
     pub edges: Vec<String>,
+    /// The interface summary of each program, which the links are made from ([`links`]).
+    pub interface: Vec<Value>,
 }
 
 impl Graph {
@@ -66,6 +71,18 @@ impl Graph {
     }
 }
 
+/// What a unit gives: its lines, and the interface summary of each of its programs.
+pub struct Unit {
+    pub lines: Vec<String>,
+    pub interface: Vec<Value>,
+}
+
+/// The unit of one source file.
+pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
+    let g = build(tree, model, source);
+    Unit { lines: g.lines().collect(), interface: g.interface }
+}
+
 /// Where the source file is.
 pub struct Source<'a> {
     /// The unit: the path of the file, relative to the project, with `/`.
@@ -83,8 +100,9 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
     let ids: Vec<String> = (0..model.programs.len()).map(|i| program_name(model, i)).collect();
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
+    let data_ids = data::item_ids_all(model, &ids);
     for (i, p) in model.programs.iter().enumerate() {
-        cfgs.push(program(&mut g, &places, p, i, &ids[i], source));
+        cfgs.push(program(&mut g, &places, p, i, &ids[i], source, &data_ids));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -93,7 +111,7 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
             g.edge("CONTAINS", ("Program", &format!("program:{}", ids[parent])), ("Program", &format!("program:{}", ids[i])), props);
         }
     }
-    data::build(&mut g, &places, model, &ids, &cfgs);
+    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids);
     g
 }
 
@@ -112,13 +130,14 @@ fn name(text: &str) -> String {
     text.trim().trim_matches(|c| c == '"' || c == '\'').to_uppercase()
 }
 
-fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source) -> Cfg {
+fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source, data_ids: &[Vec<String>]) -> Cfg {
     let id = format!("program:{prog}");
-    let mut props = places.of(&p.node);
-    props.insert("name".into(), json!(prog.rsplit('/').next().unwrap_or(prog)));
-    props.insert("source".into(), json!(source.unit));
-    props.insert("analysed".into(), json!(true));
-    g.node("Program", &id, props);
+    let own = prog.rsplit('/').next().unwrap_or(prog);
+    let mut program_props = places.of(&p.node);
+    program_props.insert("name".into(), json!(own));
+    program_props.insert("source".into(), json!(source.unit));
+    program_props.insert("analysed".into(), json!(true));
+    let unknown = calls::unknowns(p);
 
     // Sections and paragraphs.
     let section_name = |i: usize| name(&p.procedures[i].name);
@@ -182,6 +201,9 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
             if let Some(end) = ends(&words) {
                 props.insert("ends".into(), json!(end));
             }
+            if let Some(why) = unknown.get(&Rc::as_ptr(s)) {
+                props.insert("unknown".into(), json!(why));
+            }
             g.node("Statement", &sid, props);
             let mut order = places.unit();
             order.insert("order".into(), json!(n + 1));
@@ -189,6 +211,18 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
             statement_ids.insert(Rc::as_ptr(s), (sid, parent.clone()));
         }
     }
+    let by_node: HashMap<*const Tree, String> = statement_ids.iter().map(|(k, v)| (*k, v.0.clone())).collect();
+    let summary = calls::summary(p, prog, &by_node, data_ids, index);
+    // The entries, and the USING of the program's own one: that of its name, or the first.
+    let entries: Vec<Value> = summary["entries"].as_array().cloned().unwrap_or_default();
+    program_props.insert("entries".into(), json!(entries.iter().map(|e| e["name"].clone()).collect::<Vec<_>>()));
+    if let Some(main) = entries.iter().find(|e| e["name"] == json!(own) && e["cics"] == json!(false)).or(entries.first()) {
+        if !main["using"].is_null() {
+            program_props.insert("using".into(), main["using"].clone());
+        }
+    }
+    g.node("Program", &id, program_props);
+    g.interface.push(summary);
     control(g, places, p, index, &id, &procedure_ids, &statement_ids)
 }
 

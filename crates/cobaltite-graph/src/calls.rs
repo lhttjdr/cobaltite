@@ -1,0 +1,274 @@
+//! Between programs: the interface summary of each program (its entries with their USING, and
+//! the CALLs and CICS LINK and XCTL it makes, with their arguments), and from the summaries of
+//! all programs the links: `CALLS` and `PASSES`, in the unit `links`.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::calls::Passing;
+use cobaltite_semantics::{Definition, Outcome, Program, Section};
+use serde_json::{json, Map, Value};
+
+use super::Graph;
+
+/// The statement node a node is in, as the flow has it.
+fn statement_of(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let mut at = Some(node.clone());
+    while let Some(n) = at {
+        if n.is_node_named("statement") {
+            return Some(n);
+        }
+        at = n.parent();
+    }
+    None
+}
+
+/// For each CALL, LINK and XCTL whose program is not known: `call-target`, or `cics-dynamic` for
+/// CICS; by the statement.
+pub(crate) fn unknowns(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
+    let mut out: HashMap<*const Tree, Vec<&'static str>> = HashMap::new();
+    for c in &p.calls {
+        if c.is_transaction || (c.unknown.is_none() && !c.to.is_empty()) {
+            continue;
+        }
+        if let Some(s) = statement_of(&c.place) {
+            let reason = if c.by_cics { "cics-dynamic" } else { "call-target" };
+            let all = out.entry(Rc::as_ptr(&s)).or_default();
+            if !all.contains(&reason) {
+                all.push(reason);
+            }
+        }
+    }
+    out
+}
+
+/// The data item a node names, as the id of its program's item.
+fn item_in(node: &Rc<Tree>, refs: &HashMap<*const Tree, (usize, usize)>, data_ids: &[Vec<String>]) -> Option<String> {
+    if let Some(&(program, item)) = refs.get(&Rc::as_ptr(node)) {
+        return data_ids.get(program)?.get(item).cloned();
+    }
+    node.children().iter().find_map(|c| item_in(c, refs, data_ids))
+}
+
+fn passing(p: Passing) -> &'static str {
+    match p {
+        Passing::Reference => "reference",
+        Passing::Content => "content",
+        Passing::Value => "value",
+    }
+}
+
+/// The interface summary of a program, which the links are made from.
+pub(crate) fn summary(
+    p: &Program,
+    prog: &str,
+    statement_ids: &HashMap<*const Tree, String>,
+    data_ids: &[Vec<String>],
+    index: usize,
+) -> Value {
+    let mut refs: HashMap<*const Tree, (usize, usize)> = HashMap::new();
+    for r in &p.references {
+        if let Outcome::Resolved(t) = &r.outcome {
+            if let Definition::Item(i) = t.definition {
+                refs.insert(Rc::as_ptr(&r.node), (t.program, i));
+            }
+        }
+    }
+    // A formal parameter: the item of level 01 or 77 of that name in the linkage section.
+    let parameter = |name: &str| {
+        let name = name.to_uppercase();
+        p.items
+            .iter()
+            .position(|x| x.parent.is_none() && matches!(x.section, Section::Linkage) && x.name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&name)))
+            .map(|i| data_ids[index][i].clone())
+    };
+    let mut seen = std::collections::HashSet::new();
+    let entries: Vec<Value> = p
+        .entries
+        .iter()
+        .filter(|e| !e.by_cics)
+        .filter(|e| seen.insert(e.name.to_uppercase()))
+        .map(|e| {
+            let using = e.parameters.as_ref().map(|ps| ps.iter().map(|x| parameter(&x.name).map_or(Value::Null, Value::String)).collect::<Vec<_>>());
+            json!({"name": e.name.to_uppercase(), "cics": e.by_cics, "using": using})
+        })
+        .collect();
+    let mut calls = Vec::new();
+    for c in &p.calls {
+        if c.is_transaction {
+            continue;
+        }
+        let Some(statement) = statement_of(&c.place) else { continue };
+        let Some(sid) = statement_ids.get(&Rc::as_ptr(&statement)) else { continue };
+        let words: Vec<String> = statement.tokens().iter().map(|t| t.text().to_uppercase()).filter(|w| !w.trim().is_empty()).take(3).collect();
+        let via = if !c.by_cics {
+            "call"
+        } else {
+            match words.get(2).map(String::as_str) {
+                Some("LINK") => "link",
+                Some("XCTL") => "xctl",
+                _ => continue,
+            }
+        };
+        let arguments = c.arguments.as_ref().map(|all| {
+            all.iter()
+                .map(|a| {
+                    let data = if a.is_omitted { None } else { item_in(&a.place, &refs, data_ids) };
+                    let how = if c.by_cics { "commarea" } else { passing(a.passing) };
+                    json!({"data": data, "passing": how})
+                })
+                .collect::<Vec<_>>()
+        });
+        let text = c.text.trim();
+        calls.push(json!({
+            "statement": sid,
+            "to": c.to.iter().map(|t| t.to_uppercase()).collect::<Vec<_>>(),
+            "via": via,
+            "static": text.starts_with('"') || text.starts_with('\''),
+            "arguments": arguments,
+        }));
+    }
+    let files: Vec<Value> = p
+        .files
+        .iter()
+        .filter(|f| !f.is_sort_file)
+        .map(|f| {
+            let fd = format!("fd:{prog}/{}", f.name.to_uppercase());
+            let assign = f.select.as_ref().and_then(|s| crate::data::assign_of(s));
+            match assign {
+                Some(crate::data::Assign::Literal(name)) => json!({"fd": fd, "name": name}),
+                _ => json!({"fd": fd, "name": null}),
+            }
+        })
+        .collect();
+    let tables: Vec<Value> = crate::sql::tables_of_program(p)
+        .iter()
+        .map(|t| json!({"name": t.name, "columns": t.columns.iter().map(|(c, _)| c.clone()).collect::<Vec<_>>()}))
+        .collect();
+    json!({"program": format!("program:{prog}"), "entries": entries, "calls": calls, "files": files, "tables": tables})
+}
+
+/// The shared vertices: the files that programs assign to, each once, in the unit `shared`.
+pub fn shared(summaries: &[Value]) -> Vec<String> {
+    let mut names = std::collections::BTreeSet::new();
+    let mut tables: std::collections::BTreeMap<String, std::collections::BTreeSet<String>> = std::collections::BTreeMap::new();
+    for s in summaries {
+        for f in s["files"].as_array().into_iter().flatten() {
+            if let Some(name) = f["name"].as_str() {
+                names.insert(name.to_string());
+            }
+        }
+        for t in s["tables"].as_array().into_iter().flatten() {
+            let name = t["name"].as_str().unwrap_or_default().to_string();
+            let entry = tables.entry(name).or_default();
+            for c in t["columns"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                entry.insert(c.to_string());
+            }
+        }
+    }
+    let mut g = Graph::default();
+    for name in names {
+        let mut props = Map::new();
+        props.insert("name".into(), json!(name));
+        props.insert("unit".into(), json!("shared"));
+        g.node("File", &format!("file:{name}"), props);
+    }
+    for (name, columns) in &tables {
+        let (schema, table) = name.rsplit_once('.').map_or((None, name.as_str()), |(s, t)| (Some(s), t));
+        let mut props = Map::new();
+        props.insert("name".into(), json!(table));
+        if let Some(schema) = schema {
+            props.insert("schema".into(), json!(schema));
+        }
+        props.insert("unit".into(), json!("shared"));
+        g.node("Table", &format!("table:{name}"), props);
+        for column in columns {
+            let mut props = Map::new();
+            props.insert("name".into(), json!(column));
+            props.insert("unit".into(), json!("shared"));
+            g.node("Column", &format!("column:{name}.{column}"), props);
+        }
+    }
+    g.lines().collect()
+}
+
+/// The links between the programs of all units, from their summaries: `CALLS` from a statement to
+/// each program it can call, `PASSES` from each argument to the parameter in its place, both ways
+/// for BY REFERENCE and a COMMAREA. A program called that no unit has is a `Program` with
+/// `found: false`; its calls are not joined, and the statements of them are returned, for their
+/// `unknown` of `not-found`.
+pub fn links(summaries: &[Value]) -> (Vec<String>, Vec<String>) {
+    let mut g = Graph::default();
+    let unit = || {
+        let mut m = Map::new();
+        m.insert("unit".into(), json!("links"));
+        m
+    };
+    // The programs that each name enters, with the USING of that entry.
+    let mut by_name: BTreeMap<String, Vec<(String, Value)>> = BTreeMap::new();
+    for s in summaries {
+        let program = s["program"].as_str().unwrap_or_default();
+        for e in s["entries"].as_array().into_iter().flatten() {
+            let name = e["name"].as_str().unwrap_or_default().to_string();
+            by_name.entry(name).or_default().push((program.to_string(), e["using"].clone()));
+        }
+    }
+    let mut missing = BTreeSet::new();
+    let mut not_found = BTreeSet::new();
+    let mut passes: BTreeMap<(String, String), Vec<Map<String, Value>>> = BTreeMap::new();
+    let mut calls = BTreeSet::new();
+    for s in summaries {
+        for c in s["calls"].as_array().into_iter().flatten() {
+            let statement = c["statement"].as_str().unwrap_or_default();
+            for name in c["to"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                let targets = by_name.get(name).cloned().unwrap_or_default();
+                if targets.is_empty() {
+                    missing.insert(name.to_string());
+                    not_found.insert(statement.to_string());
+                }
+                for (program, using) in targets {
+                    calls.insert((statement.to_string(), program.clone(), c["static"].as_bool().unwrap_or(false), c["via"].as_str().unwrap_or_default().to_string()));
+                    let (Some(args), Some(params)) = (c["arguments"].as_array(), using.as_array()) else { continue };
+                    for (n, (a, p)) in args.iter().zip(params).enumerate() {
+                        let (Some(from), Some(to)) = (a["data"].as_str(), p.as_str()) else { continue };
+                        let how = a["passing"].as_str().unwrap_or_default();
+                        let mut props = unit();
+                        props.insert("order".into(), json!(n + 1));
+                        props.insert("passing".into(), json!(how));
+                        props.insert("statement".into(), json!(statement));
+                        passes.entry((from.to_string(), to.to_string())).or_default().push(props.clone());
+                        if matches!(how, "reference" | "commarea") {
+                            props.insert("back".into(), json!(true));
+                            passes.entry((to.to_string(), from.to_string())).or_default().push(props);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for name in &missing {
+        let mut props = unit();
+        props.insert("name".into(), json!(name));
+        props.insert("found".into(), json!(false));
+        props.insert("analysed".into(), json!(false));
+        g.node("Program", &format!("program:{name}"), props);
+    }
+    for (statement, program, is_static, via) in calls {
+        let mut props = unit();
+        props.insert("static".into(), json!(is_static));
+        props.insert("via".into(), json!(via));
+        g.edge("CALLS", ("Statement", &statement), ("Program", &program), props);
+    }
+    for ((from, to), all) in passes {
+        for props in &all {
+            let label = if all.len() > 1 {
+                format!("PASSES[{}#{}]", props["statement"].as_str().unwrap_or_default(), props["order"])
+            } else {
+                "PASSES".to_string()
+            };
+            g.edge_as("PASSES", &label, ("DataItem", &from), ("DataItem", &to), props.clone());
+        }
+    }
+    (g.lines().collect(), not_found.into_iter().collect())
+}

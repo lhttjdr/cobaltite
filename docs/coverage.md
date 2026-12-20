@@ -4,8 +4,8 @@ English · [简体中文](zh/coverage.md) · [日本語](ja/coverage.md)
 
 `cobaltite run --coverage[=<file>]` counts which statements, procedures and branches a run executed, and
 adds the counts to the file (`cobaltite-coverage.json` if no name is given), as the agent of JaCoCo does
-with `append=true`. For now this is the interpreter, with statements (C0), branches (C1), conditions (C2)
-and MC/DC. Reports, the environment variable and compiled programs and Java are still to come
+with `append=true` (or `COBALTITE_COVERAGE`). For now this is the interpreter, with statements (C0), branches (C1), conditions (C2)
+and MC/DC, by `--coverage` or `COBALTITE_COVERAGE`, with reports (text, LCOV, JaCoCo XML, Cobertura, HTML) and merges. Compiled programs and Java are still to come
 ([todo.md](todo.md#coverage-and-debugging)).
 
 ## What is counted
@@ -55,6 +55,37 @@ The simple conditions are those as written:
 JaCoCo counts only the branches of bytecode, so C2 and MC/DC go further than it. Tests:
 `conditions_and_mcdc` and `evaluate_also` in apps/cobaltite-cli/tests/coverage.rs.
 
+
+## The agent: COBALTITE_COVERAGE
+
+As the agent of JaCoCo, an environment variable turns counting on for every `cobaltite run` of a
+script, without `--coverage`, and the processes which a program starts inherit it:
+
+    COBALTITE_COVERAGE=destfile=<file>,append=<true|false>,sessionid=<name>
+
+`destfile` is `cobaltite-coverage.json` if not given; `%p` in it is the process id and `%t` the time
+in milliseconds, for one file for each process. `append` is `true` if not given: `false` makes the
+file again. `sessionid` puts the counts under a session: counts of sessions are kept apart, and
+`--session` of the report shows those of one. Without `=`, the variable is the file.
+
+## Merging and reporting
+
+- `cobaltite coverage merge -o <out> <files>` adds up files of coverage: of the same program, id,
+  file, hash and session; others are kept.
+- `cobaltite coverage report [--format text|lcov|jacoco|cobertura|html] [-o <path>] [--session <name>]
+  <files>` writes a report (the file `cobaltite-coverage.json` if none is given):
+  - `text`, the default: lines, branches and functions of each file;
+  - `lcov`: `SF`, `FN`/`FNDA`, `BRDA`, `DA`, `LF`/`LH`, `BRF`/`BRH`, `end_of_record`, for VS Code and
+    other editors which show LCOV;
+  - `jacoco`: the XML of JaCoCo (`report.dtd`), with `line nr mi ci mb cb` and counters;
+  - `cobertura`: the XML of Cobertura (`coverage-04.dtd`), with `condition-coverage`;
+  - `html`: `index.html` and a page for each file, directory: the source with its lines marked
+    `hit`, `miss` or `na` (no statement), and the branches at the end of the line.
+
+A line is covered when a statement on it was executed. A branch of a statement which was never
+executed is shown as not taken (`-` in LCOV). Functions are the sections and paragraphs. Lines of a
+copybook are reported under the copybook. Tests: `agent_sessions_merge_and_reports` in
+apps/cobaltite-cli/tests/coverage.rs.
 ## The file
 
 JSON, with the ids and positions of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids"

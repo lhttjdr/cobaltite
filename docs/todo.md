@@ -159,9 +159,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
-    Locators of LOBs which `SELECT INTO` gets, and the statements of LOBs on them, are done (input.md,
-    tests/oracle/lob). Open for them: `FETCH` into a locator (the columns are defined when the cursor
-    opens, before the locators are known), a locator in what a statement sends (bound as the crate's
+    Locators of LOBs which `SELECT INTO` and `FETCH` get, and the statements of LOBs on them, are done
+    (input.md, tests/oracle/lob). Open for them: a locator in what a statement sends (bound as the crate's
     `Clob`, `Blob`, `Bfile`), `FILE SET` and `LOAD FROM FILE` with a test (a directory object on the box),
     and tests of the errors of the database (a program without answers in tests/oracle).
     Java is item 39, the interpreter of PL/SQL item 40.
@@ -387,9 +386,10 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Coverage and debugging
 
-Asked for on 2026-12-17. Done: `cobaltite run --coverage` counts statements, procedures, branches and conditions (C0, C1,
-C2 and MC/DC) in the
-interpreter ([coverage.md](coverage.md)); what follows is left. Both start from `cobaltite run` (the interpreter), as it executes
+Asked for on 2026-12-17. Done in the interpreter: `cobaltite run --coverage[=<file>]` and `COBALTITE_COVERAGE` count
+statements, procedures, branches, conditions and MC/DC (C0, C1, C2); `cobaltite coverage merge` and `coverage report`
+(text, LCOV, JaCoCo XML, Cobertura, HTML) add files up and report them ([coverage.md](coverage.md)). Left of what
+follows: compiled programs and Java, and the dump of a program which runs long. Both start from `cobaltite run` (the interpreter), as it executes
 what the other back ends execute and the same tests already compare them; native code and Java come later.
 
 The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
@@ -506,6 +506,20 @@ branch cases (`true`/`false`, `when:<n>`, `when:other`, `at-end`, `invalid-key`,
   condition; the trees would differ from Koopa's wherever the levels end elsewhere, so
   all of the tests, golden and digests would have to be checked, and each difference
   explained.
+
+## Speed of a scan of a whole repository
+
+For the analysis of whole repositories of Micro Focus and Pro\*COBOL (compatibility.md, "A scan of a whole
+repository"). Done: the files on threads (`--jobs`), 9 min 21 s to 20 s for 1,000 programs of 3,000 lines. Open:
+
+- One set of grammars for all threads. Each thread now builds its own (0.4 s, about 80 MB; 10.7 GB with 128
+  threads). `Grammars` of cobaltite-core holds `Rc`, `Cell` and `OnceCell`, and natives as `Rc<dyn Fn>`,
+  so sharing it needs `Arc`, `OnceLock` and `Send + Sync` there.
+- With 128 threads the CPU time is 1,036 s against 554 s on one thread: find out what the threads wait for
+  (memory, allocation, or the 64 cores under 128 CPUs).
+- What a file costs, by step: parsing, preprocessing and COPY, the semantic model, the checks. perf without
+  frame pointers does not tell it.
+- The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java
 
