@@ -105,6 +105,10 @@ Few at first, more later:
 - `--renumber[=STEP]`: as in the table above.
 - `--width N`: the right margin of free format, in columns (none by default).
 - `--check`: write nothing, print what would change, and fail if anything would.
+- `--project <dir>`: read each file with the settings of the project for it (`cobaltite.toml` and
+  its overrides: dialect, format, encoding, SQL, copybook extensions), as `check` and `lint` do, but
+  never preprocessed. Options which the project has settings for, such as `--dialect` or
+  `--encoding`, cannot be given with it.
 
 ## How it works
 

@@ -74,7 +74,9 @@ Commands:
                                    they say (docs/formatter.md). Files which
                                    cannot be parsed, or whose text the parser
                                    did not understand, are left as they are.
-                                   For now every token stays where it is.
+                                   With --project, each file is read with the
+                                   settings of the project for it (dialect,
+                                   format, encoding, SQL), never preprocessed.
   unknown <source>...              List the text which the parser had to skip
                                    because the grammar does not know it, and
                                    how much of the sources that is.
@@ -922,8 +924,8 @@ fn start() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if o.project.is_some() && !matches!(command.as_str(), "check" | "lint" | "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
-        eprintln!("--project is only for check, lint, run, ir, sql, java, compile, export, find and analyze.");
+    if o.project.is_some() && !matches!(command.as_str(), "check" | "lint" | "format" | "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
+        eprintln!("--project is only for check, lint, format, run, ir, sql, java, compile, export, find and analyze.");
         return ExitCode::from(2);
     }
     if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {
@@ -1382,15 +1384,34 @@ fn cmd_format(o: &Options) -> ExitCode {
         eprintln!("format does not preprocess: what COPY brings in is not changed.");
         return ExitCode::from(2);
     }
-    let parser = match make_parser(o, false) {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("{}", e);
-            return ExitCode::from(2);
-        }
-    };
+    // With --project, the settings of the project for each file (dialect, format, encoding, SQL),
+    // as check and lint read it, but never preprocessed; else those of the command line.
+    let mut project = None;
+    let mut parser = None;
+    match &o.project {
+        Some(folder) => match cobaltite_project::Project::open(folder) {
+            Ok(p) => project = Some((p, cobaltite_backend::session::Session::default())),
+            Err(e) => {
+                eprintln!("{}: {e}", folder.join(cobaltite_project::FILE_NAME).display());
+                return ExitCode::from(2);
+            }
+        },
+        None => match make_parser(o, false) {
+            Ok(p) => parser = Some(p),
+            Err(e) => {
+                eprintln!("{}", e);
+                return ExitCode::from(2);
+            }
+        },
+    }
     let encoding = cobaltite_core::util::source_encoding();
-    let cuts_ctrl_z = !o.syntax.keeps_ctrl_z();
+    let style = cobaltite_cli::format::Style {
+        renumber: o.renumber,
+        indent: o.indent,
+        one_statement_per_line: o.one_statement_per_line,
+        case: o.case,
+        width: o.width,
+    };
     let (mut refused, mut changed) = (0, 0);
     for file in &files {
         let bytes = match std::fs::read(file) {
@@ -1400,14 +1421,25 @@ fn cmd_format(o: &Options) -> ExitCode {
                 return ExitCode::from(3);
             }
         };
-        let style = cobaltite_cli::format::Style {
-            renumber: o.renumber,
-            indent: o.indent,
-            one_statement_per_line: o.one_statement_per_line,
-            case: o.case,
-            width: o.width,
+        let formatted = match (&mut project, &parser) {
+            (Some((project, session)), _) => {
+                let full = run::full_name(file);
+                let settings = project.settings_for(Path::new(&*full));
+                match session.formatting(&full, &settings) {
+                    Ok(f) => {
+                        let encoding = Some(f.encoding.as_str()).filter(|e| !e.trim().is_empty());
+                        cobaltite_cli::format::format_bytes_with(&f.parser, Some(file), &bytes, encoding, f.cuts_ctrl_z, &style)
+                    }
+                    Err(e) => {
+                        eprintln!("{}: {}", file.display(), e.message);
+                        return ExitCode::from(2);
+                    }
+                }
+            }
+            (None, Some(parser)) => cobaltite_cli::format::format_bytes_with(parser, Some(file), &bytes, encoding.as_deref(), !o.syntax.keeps_ctrl_z(), &style),
+            (None, None) => unreachable!("a parser or a project"),
         };
-        let out = match cobaltite_cli::format::format_bytes_with(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z, &style) {
+        let out = match formatted {
             Ok(out) => out,
             Err(why) => {
                 eprintln!("{}: {}", file.display(), why);
