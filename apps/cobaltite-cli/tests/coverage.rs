@@ -315,31 +315,34 @@ fn dump_and_reset_while_running() {
     };
     let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
     let counts = |v: &Value, part: &str| -> Vec<u64> { v["programs"][0][part].as_array().unwrap().iter().map(|e| e["count"].as_u64().unwrap()).collect() };
-    // Step 1: 'x' takes the true branch. Each dump resets the counts, so the one which finds the step done
-    // is the first of the next step.
+    // Each count is made on its own, so a dump --reset may fall between the counts of one step and
+    // lose some of them, which would never come again. So first wait with plain dumps until the step
+    // is done and the program waits again at ACCEPT, which is counted before it reads: the counts
+    // then stand still, and a reset loses nothing. The dump which resets keeps the counts of the step.
+    let wait_for = |name: &str, statements: [u64; 6], branches: [u64; 4]| {
+        let started = std::time::Instant::now();
+        loop {
+            dump(name, false);
+            let v = read(name);
+            if counts(&v, "statements") == statements && counts(&v, "branches") == branches {
+                break;
+            }
+            assert!(started.elapsed() < std::time::Duration::from_secs(60), "{name}: the step was not counted within 60 s");
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+    };
+    // Step 1: 'x' takes the true branch; the program then waits for the next line at ACCEPT.
     stdin.write_all(b"x\n").unwrap();
     stdin.flush().unwrap();
-    let started = std::time::Instant::now();
-    loop {
-        assert!(started.elapsed() < std::time::Duration::from_secs(60), "step 1 was not counted within 60 s");
-        dump("step1.json", true);
-        if counts(&read("step1.json"), "branches") == [0, 2, 1, 0] {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    }
+    wait_for("step1.json", [1, 2, 1, 1, 0, 0], [0, 2, 1, 0]);
+    // It waits at ACCEPT, so the counts stand still until the next line: this reset loses nothing,
+    // and step1.json has the same counts.
+    dump("step1.json", true);
+    assert_eq!(counts(&read("step1.json"), "branches"), [0, 2, 1, 0]);
     // Step 2: 'y' takes the false branch; the counts are those since the reset.
     stdin.write_all(b"y\n").unwrap();
     stdin.flush().unwrap();
-    let started = std::time::Instant::now();
-    loop {
-        assert!(started.elapsed() < std::time::Duration::from_secs(60), "step 2 was not counted within 60 s");
-        dump("step2.json", false);
-        if counts(&read("step2.json"), "branches") == [0, 1, 0, 1] {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    }
+    wait_for("step2.json", [0, 1, 1, 0, 1, 0], [0, 1, 0, 1]);
     // Quit: the final file has what was counted since the reset.
     stdin.write_all(b"q\n").unwrap();
     stdin.flush().unwrap();
