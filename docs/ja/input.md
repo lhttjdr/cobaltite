@@ -886,11 +886,12 @@ plsql = "database"                    # "database"、"interpreter" または "mo
   - LENGTH と OCTET_LENGTH：`VARCHAR2`、`CHAR`、`RAW` はバイト単位の最大長です（11-6、10-12）。`NUMBER` は 22 で、OCI がそれで記述する長さです（OCI Developer's Guide 19c、Table 8-13、`OCI_ATTR_DATA_SIZE`）。`DATE` は 7、「fixed at 7 bytes」です（4-2 の Table 4-1）。
   - `NUMBER` の PRECISION と SCALE はデータベースが与えるとおりです：精度のないものに Oracle Free は 0 と -127 を与えました。`SELDVLN` はそれを下位 2 バイトに持ち（11-7）、INTERNAL_LENGTH はそれと同じ値です（10-13）。
   - NULLABLE と `SELDVTYP` の NULL ビット（11-15）はデータベースのとおりです。NATIONAL_CHARACTER は `VARCHAR2` と `CHAR` が 1、ほかは 0 です（10-13）。
+  - ANSI 記述子の `NCHAR` と `NVARCHAR2`：TYPE は 96 と 1、LENGTH は文字数、OCTET_LENGTH と INTERNAL_LENGTH はバイト数、NATIONAL_CHARACTER は 2 です（10-12 の Table 10-4、10-13、Table 10-5）。AL16UTF16 の NCHAR(5) と NVARCHAR2(10) に、Oracle Free は 10 と 20 バイトを返しました。テスト：tests/oracle/ansinat。
   - CHARACTER_SET_NAME は設定しません。どの名前になるかをどのガイドも書いていないためです（10-13）。その GET は拒否します。
 - データベースがあるときに拒否するもの（それぞれ調べたページを記します）：
   - `LONG`、`ROWID`、`LONG RAW` の `DESCRIBE`：その長さをどのガイドも書いておらず（10-12、11-6、11-7、4-2 の Table 4-1）、OCI も書いていません（Table 8-13）。
   - `FLOAT`：SQLPRC と SQLPR2 で精度が違います（11-14、Table 11-4）。
-  - `NCHAR` と `NVARCHAR2`：まだ実装していません。
+  - Method 4 の SQLDA（`DESCRIBE SELECT LIST`）に入る `NCHAR` と `NVARCHAR2`：NCHAR の列は ANSI 動的 SQL の Oracle 拡張で（10.4）、Method 4 についてガイドは `CHAR` の `SELDVLN` がバイト数であることしか述べていません（11-8）。調べたもの：Pro\*COBOL Programmer's Guide 10.2、23、26 の第 11 章。テスト：tests/oracle-refused/describe-nchar-method4。
   - Table 11-1 にない型。`TIMESTAMP`、`CLOB`、`BINARY_FLOAT` など。
   - `TYPE_CODE=ANSI` での `DESCRIBE OUTPUT`：コードは「when ANSI type exists」なら ANSI のものですが（10-9 の Table 10-3）、`NUMBER`、`CHAR`、`DATE` の列がどれになるかをどのガイドも書いていません。調べたもの：Pro\*COBOL Programmer's Guide 10.2 から 26（10-3、10-9、10-12）、Pro\*C/C++ Programmer's Guide 19c（14.2、14.4、14.5.3）。
   - 記述子や SQLDA のある `FOR`、それらのある PL/SQL ブロック、バイトとして送られる `ROWID`、`DATE`、raw 系の値。

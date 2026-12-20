@@ -143,7 +143,9 @@ pub struct Described {
     /// The internal datatype of Pro*COBOL Programmer's Guide 10.2, Table 11-1 on 11-11.
     pub code: i32,
     /// The maximum size in bytes, OCI_ATTR_DATA_SIZE: of strings and raws, and 22 for a NUMBER;
-    /// 0 for the others, of which Table 8-13 does not tell it.
+    /// 0 for the others, of which Table 8-13 does not tell it. For NCHAR and NVARCHAR2, the
+    /// length in characters instead, as `OCTET_LENGTH` gives the bytes (Pro*COBOL Programmer's
+    /// Guide 10.2, Table 10-4 on 10-12, 10-13).
     pub size: i64,
     /// Of a NUMBER, as the database gives them: a precision of 0 for one without a precision
     /// (OCI_ATTR_PRECISION, OCI_ATTR_SCALE).
@@ -151,6 +153,11 @@ pub struct Described {
     pub scale: Option<i64>,
     /// Whether it can be NULL (OCI_ATTR_IS_NULL).
     pub nullable: bool,
+    /// NCHAR or NVARCHAR2, whose `size` is in characters: NATIONAL_CHARACTER is 2 for them, and
+    /// 1 for the other character columns (10-13, Table 10-5).
+    pub national: bool,
+    /// For a national column, its size in bytes (OCI_ATTR_DATA_SIZE), for OCTET_LENGTH.
+    pub octets: Option<i64>,
 }
 
 /// What executes the statements, one after the other, in a transaction until COMMIT or

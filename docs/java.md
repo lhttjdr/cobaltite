@@ -166,6 +166,7 @@ Keys", 3-4 to 3-6; 23, "DML Returning", 4.6):
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
 | `SQLROWIDGET` after `DELETE`, `INSERT ... SELECT`, `RETURNING` or host tables | the ROWID (`OCI_ATTR_ROWID`) | no ROWID: refused at the call |
 | Handles of LOBs with a database (the programs lob, loberr, lobfile and lobload) | the LOB statements of the database (Programmer's Guide 10.2, 13) | not in the Java runtime yet: refused |
+| `NCHAR` and `NVARCHAR2` in `DESCRIBE OUTPUT` (the program ansinat) | OCTET_LENGTH in bytes (`OCI_ATTR_DATA_SIZE`; Programmer's Guide 10.2, 10-12, 10-13) | no size in bytes: refused |
 | A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
 | A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
 | `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |

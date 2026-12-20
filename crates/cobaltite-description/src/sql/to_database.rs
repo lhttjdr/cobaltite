@@ -777,6 +777,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 };
                 let mut columns = Vec::new();
                 for d in described {
+                    // NCHAR and NVARCHAR2 are an Oracle extension of ANSI dynamic SQL ("Support for
+                    // object types, NCHAR columns, and LOBs", 10.4; Table 10-5 on 10-13). For the SQLDA
+                    // of Method 4 the guides tell SELDVLN in bytes for CHAR only (11-8) and nothing of
+                    // national columns (Pro*COBOL Programmer's Guide 10.2, 23 and 26, chapter 11).
+                    if d.national && s.describes_oracle.is_some() {
+                        return refuse(&format!("DESCRIBE SELECT LIST of the NCHAR or NVARCHAR2 column {}, of which the guides tell nothing for the SQLDA of Method 4 (Pro*COBOL Programmer's Guide 23, 11-8; NCHAR columns are an extension of ANSI dynamic SQL, 10.4)", d.name));
+                    }
                     let length = match d.code {
                         // VARCHAR2, CHAR and RAW: the maximum length in bytes (11-6, 10-12), and a
                         // NUMBER the 22 bytes which OCI describes it with (OCI Developer's Guide
@@ -789,22 +796,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // 11-6, 11-7, Table 4-1 on 4-2), nor OCI_ATTR_DATA_SIZE (Table 8-13).
                         code => return refuse(&format!("DESCRIBE of the column {} of the internal datatype {code}, whose length no guide tells (Pro*COBOL Programmer's Guide 10.2, 10-12, 11-6, 4-2)", d.name)),
                     };
+                    // OCTET_LENGTH: the length in bytes; for NCHAR and NVARCHAR2 the LENGTH is in
+                    // characters (10-12, 10-13).
+                    let octet_length = d.octets.unwrap_or(length);
                     // INTERNAL_LENGTH "has the same value as the length member of the Oracle
                     // descriptor area" (10-13): that of a NUMBER has its precision and scale in its
-                    // two low bytes (11-7).
+                    // two low bytes (11-7), and that of a national column is its size in bytes.
                     let internal_length = match (d.code, d.precision, d.scale) {
                         (2, Some(p), Some(s)) => ((p & 0xFF) << 8) | (s & 0xFF),
+                        _ if d.national => octet_length,
                         _ => length,
                     };
-                    // NATIONAL_CHARACTER: 1 for a character column, 0 for the others (10-13).
-                    let national = i64::from(matches!(d.code, 1 | 96));
+                    // NATIONAL_CHARACTER: 2 for NCHAR and NVARCHAR2, 1 for a character column, 0
+                    // for the others (10-13, Table 10-5).
+                    let national = if d.national { 2 } else { i64::from(matches!(d.code, 1 | 96)) };
                     let oracle = crate::OracleColumn {
                         kind: d.code,
                         length,
                         precision: d.precision,
                         scale: d.scale,
                         nullable: Some(i64::from(d.nullable)),
-                        octet_length: Some(length),
+                        octet_length: Some(octet_length),
                         internal_length: Some(internal_length),
                         // Which name it is, no guide tells (10-13).
                         character_set: None,

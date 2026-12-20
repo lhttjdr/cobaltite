@@ -1,0 +1,14 @@
+format = 1
+# What Oracle Database Free gave to ansinat.cbl, as answers: the columns which DESCRIBE OUTPUT got
+# from the database, NCHAR(5) and NVARCHAR2(10) with their LENGTH in characters and OCTET_LENGTH in
+# bytes (AL16UTF16, two bytes a character), and NATIONAL_CHARACTER 2.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "DESCRIBE OUTPUT S1 ..."
+columns = [
+  { name = "A", oracle-type = 96, oracle-length = 5, octet-length = 10, internal-length = 10, nullable = 1, national-character = 2 },
+  { name = "B", oracle-type = 1, oracle-length = 10, octet-length = 20, internal-length = 20, nullable = 1, national-character = 2 },
+  { name = "C", oracle-type = 96, oracle-length = 3, octet-length = 3, internal-length = 3, nullable = 1, national-character = 1 },
+  { name = "D", oracle-type = 1, oracle-length = 4, octet-length = 4, internal-length = 4, nullable = 1, national-character = 1 },
+]
