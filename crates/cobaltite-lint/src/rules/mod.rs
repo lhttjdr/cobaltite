@@ -2,6 +2,7 @@
 //! has a file of its own; the table of all rules (`RULES`) is in the parent, `lib.rs`, and is the
 //! only place where the groups meet.
 
+pub mod cics;
 pub mod copy;
 pub mod data;
 pub mod flow;
@@ -11,6 +12,7 @@ pub mod size;
 pub mod sql;
 pub mod style;
 
+pub use cics::{RESP2_WITHOUT_RESP, RESP_UNCHECKED};
 pub use copy::COPY_REPLACING_CLASH;
 pub use data::UNREFERENCED;
 pub use flow::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE};
@@ -35,6 +37,7 @@ pub fn find(tree: &Rc<Tree>, settings: &Settings) -> Vec<(&'static str, Rc<Tree>
     sql::find(tree, settings, &mut found);
     style::find(tree, settings, &mut found);
     size::find(tree, settings, &mut found);
+    cics::find(tree, settings, &mut found);
     found
 }
 
