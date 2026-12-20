@@ -110,8 +110,8 @@ impl Sql for Inner<'_> {
             return Ok(Executed { rows: Vec::new(), count });
         }
         let _ = self.0.close(SELECTED);
-        self.0.open(SELECTED, s.text, &binds, false).map_err(without_help)?;
-        let rows = self.0.fetch(SELECTED, 2).map_err(without_help);
+        self.0.open(SELECTED, s.text, &binds, false, &[]).map_err(without_help)?;
+        let rows = self.0.fetch(SELECTED, 2, &[]).map_err(without_help);
         let _ = self.0.close(SELECTED);
         let rows = rows?.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
         Ok(Executed { count: rows.len() as u64, rows })
