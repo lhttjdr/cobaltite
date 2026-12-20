@@ -189,13 +189,12 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-20): units 1 and 2 are done, unit 3 is begun; 91 of the 105 shared tests run in Java,
+    Where it stands (2026-12-20): units 1 and 2 are done, unit 3 is begun; 96 of the 106 shared tests run in Java,
     the descriptors of ANSI dynamic SQL among them (a host variable kept in a descriptor is read through the places
-    of the statement which set it).
-    - The other 14 are in `NOT_YET`, by what they need:
+    of the statement which set it), and the statements of LOBs with the BFILEs of `bfiles`.
+    - The other 10 are in `NOT_YET`, by what they need:
       - characters other than ASCII, and national items (6);
       - host tables set by a block of PL/SQL, #37 unit 10 (1);
-      - the statements of LOBs (4);
       - `[database]` through JDBC, unit 4 (1);
       - bytes of a parameter which the description does not have, through a MOVE (1);
       - the blocks of the interpreter of PL/SQL, #40 (1).
