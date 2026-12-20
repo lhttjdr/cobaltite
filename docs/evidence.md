@@ -468,6 +468,29 @@ The interpreter follows chapter 12 of the PL/SQL Language Reference 23 and the p
   - SQLERRM of a code which is no error of Oracle (` 99999: non-ORACLE exception `), a message of RAISE_APPLICATION_ERROR over 2048 bytes, and an exception in an expression other than the value of an assignment.
 - **The texts of release 23** are those of 26. The Error Help pages of 26ai (reference/oracle/database-error-help) list 26ai, 21c and 19c, and none for 23ai.
 
+<a id="plsql-static-sql"></a>
+## PL/SQL: static SQL on Oracle Database Free 23.26
+
+The interpreter follows chapter 7 of the PL/SQL Language Reference 23 (Description of Static SQL, Implicit Cursors), SELECT INTO Statement of chapter 14 and Appendix B (PL/SQL Name Resolution). What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/sql.toml; the interpreter runs them with its SQL on the same database, and agrees with Oracle in each.
+
+- **Names.** A column hides a variable of its name (`WHERE N = N` is true for each row). A variable which is no column, also one with the label of its block (`B.N`), is a bind variable.
+  - The interpreter has the database parse each statement with DBMS_SQL.PARSE, and makes a name a bind variable where the database tells ORA-00904, or ORA-00984 (`VALUES (K, T)`), at it.
+- **SELECT INTO.**
+  - No row: ORA-01403 with the line where the statement begins; the target is as it was, SQL%ROWCOUNT 0.
+  - More than one row: unhandled, `ORA-01422: exact fetch returned more than the requested number of rows (1)` without an ORA-06512 line; handled, the target has the first row, SQL%ROWCOUNT is 1, and SQLERRM has the empty insert.
+  - A text into a NUMBER which it is not, or into a VARCHAR2 too short, is ORA-06502 as in an assignment; a DATE into a VARCHAR2 is in NLS_DATE_FORMAT (`31-JAN-24`).
+- **SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND, SQL%ISOPEN.**
+  - Before the first statement: NULL, NULL, NULL, FALSE.
+  - After INSERT, UPDATE, DELETE: the rows processed; FOUND is TRUE with rows.
+  - After COMMIT, ROLLBACK, ROLLBACK TO and SAVEPOINT: 0, and FOUND is FALSE.
+  - After an error of the database (ORA-00001): 0.
+- **Errors of the database.** ORA-00001 comes with the ORA-03301 line of its details and the ORA-06512 line of the statement; SQLERRM has both lines, SQLCODE is -1, DUP_VAL_ON_INDEX handles it.
+- **Errors of the compilation.**
+  - ORA-00904 of a name: `PL/SQL: ORA-00904: "NN": invalid identifier` at the name, then `PL/SQL: SQL Statement ignored` where the statement begins; the compilation goes on with the next statement. DBMS_SQL gives the same message and place.
+  - A constant as a target: PLS-00403; an undeclared target: PLS-00201. Each comes with `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` at the target, and the statement is ignored.
+  - `SQL%BOGUS`: PLS-00207 at the attribute, Statement ignored.
+- **Refused, as Oracle tells it otherwise than DBMS_SQL:** other errors of the compilation. Oracle tells ORA-00942 of `FROM NO_SUCH_T` two columns after the name of the table, and without the name (`table or view does not exist`); DBMS_SQL tells it at the name, with `"COBALTITE"."NO_SUCH_T"`. A SELECT INTO whose columns are not as many as its targets (ORA-00913, ORA-00947) is refused for the same reason.
+
 ## PL/SQL: DBMS_OUTPUT on Oracle Database Free 23.26
 
 The interpreter follows the chapter DBMS_OUTPUT of the PL/SQL Packages and Types Reference 23 ("PTR"). Where the chapter is silent, or says otherwise, it does what Oracle AI Database 26ai Free 23.26.4 did when measured on 2026-12-20. The cases are in crates/cobaltite-plsql/tests/cases/dbms_output.toml; what holds from block to block is in tests/sessions.rs.

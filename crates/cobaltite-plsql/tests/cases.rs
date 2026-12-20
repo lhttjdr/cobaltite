@@ -18,6 +18,10 @@ fn cases() {
     for file in &files {
         let cases = read(&fs::read_to_string(file).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         for case in cases {
+            // Those run with Oracle Database (cobaltite-description, the feature `oracle`).
+            if case.database {
+                continue;
+            }
             count += 1;
             let mut binds = case.binds.clone();
             let result = run(&case.block, &mut binds, &mut NoSql, &mut Session::default(), &Options::default());

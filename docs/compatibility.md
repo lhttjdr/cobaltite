@@ -297,7 +297,8 @@ What came with which version: [compatibility-notes.md](compatibility-notes.md#no
   ([A database for Pro\*COBOL](input.md#a-database-for-procobol)).
 - ◐: a block of PL/SQL runs by the database, by its answer, or with `plsql = "interpreter"` by the
   [interpreter of PL/SQL](input.md#the-interpreter-of-plsql) of Oracle 23, which does part of the language
-  yet; some statements are [refused](input.md#statements-of-procobol-which-are-refused).
+  yet; its statements of SQL go to the database, or get the answers of the description. Some statements
+  are [refused](input.md#statements-of-procobol-which-are-refused).
 
 Details: [compatibility-notes.md](compatibility-notes.md#note-17).
 

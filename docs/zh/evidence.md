@@ -464,6 +464,29 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 不是 Oracle 错误的码的 SQLERRM（` 99999: non-ORACLE exception `）、超过 2048 字节的 RAISE_APPLICATION_ERROR 消息、赋值的值以外的表达式中的异常。
 - **23 版的文本** 与 26 版相同：26ai 的 Error Help 页面（reference/oracle/database-error-help）列出 26ai、21c 和 19c，没有 23ai 的。
 
+<a id="plsql-static-sql"></a>
+## PL/SQL：Oracle Database Free 23.26 上的静态 SQL
+
+解释器依据 PL/SQL Language Reference 23 第 7 章（Description of Static SQL、Implicit Cursors）、第 14 章的 SELECT INTO Statement 和附录 B（PL/SQL Name Resolution）。手册没写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/sql.toml；解释器把其中的 SQL 交给同一个数据库来跑，每个用例都与 Oracle 一致。
+
+- **名字。** 列遮住同名的变量（`WHERE N = N` 对每行为真）。不是列的变量，包括带块标签的（`B.N`），是绑定变量。
+  - 解释器用 DBMS_SQL.PARSE 让数据库解析每条语句；数据库在某个名字处报 ORA-00904 或 ORA-00984（`VALUES (K, T)`）时，把它改为绑定变量。
+- **SELECT INTO。**
+  - 没有行：ORA-01403，行号是语句开始的行；目标不变，SQL%ROWCOUNT 为 0。
+  - 多于一行：未处理时是 `ORA-01422: exact fetch returned more than the requested number of rows (1)`，没有 ORA-06512 行；处理时目标是第一行，SQL%ROWCOUNT 为 1，SQLERRM 的插入为空。
+  - 文本放入 NUMBER 而它不是数字，或放入太短的 VARCHAR2，与赋值一样是 ORA-06502；DATE 放入 VARCHAR2 按 NLS_DATE_FORMAT（`31-JAN-24`）。
+- **SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN。**
+  - 第一条语句之前：NULL、NULL、NULL、FALSE。
+  - INSERT、UPDATE、DELETE 之后：处理的行数；有行时 FOUND 为 TRUE。
+  - COMMIT、ROLLBACK、ROLLBACK TO、SAVEPOINT 之后：0，FOUND 为 FALSE。
+  - 数据库报错（ORA-00001）之后：0。
+- **数据库的错误。** ORA-00001 带有其详情的 ORA-03301 行和语句的 ORA-06512 行；SQLERRM 含这两行，SQLCODE 为 -1，DUP_VAL_ON_INDEX 能处理它。
+- **编译错误。**
+  - 名字的 ORA-00904：在名字处 `PL/SQL: ORA-00904: "NN": invalid identifier`，然后在语句开始处 `PL/SQL: SQL Statement ignored`；编译继续下一条语句。DBMS_SQL 给出相同的消息和位置。
+  - 常量作目标：PLS-00403；未声明的目标：PLS-00201。两者都在目标处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，语句被忽略。
+  - `SQL%BOGUS`：在属性处 PLS-00207，Statement ignored。
+- **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
+
 ## PL/SQL：Oracle Database Free 23.26 上的 DBMS_OUTPUT
 
 解释器遵循 PL/SQL Packages and Types Reference 23（"PTR"）的 DBMS_OUTPUT 一章。该章没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/dbms_output.toml；跨块保持的状态见 tests/sessions.rs。

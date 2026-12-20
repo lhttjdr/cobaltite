@@ -197,9 +197,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
       - the blocks of the interpreter of PL/SQL, #40 (1).
 
 40. Interpreter of PL/SQL (the second step of item 37), of `[database] plsql = "interpreter"` with
-    `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). The item ends with unit 9 (c2); near
+    `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). Unit 9 (c2) ended the item; near
     term only the mode of the real database matters, and the rest is of lower priority.
-    - Done, units 1 to 8 and parts of 10 to 21 (‚óê):
+    - Done, units 1 to 9 and parts of 10 to 21 (‚óê):
       - crate cobaltite-plsql: the lexer, the AST and a parser of blocks; Oracle NUMBER; implicit
         conversions and TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP with their format models; the control
         statements; exceptions with SQLCODE, SQLERRM and the error stack; compile-time checks; messages of
@@ -209,11 +209,15 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
       - records and collections (d4): src/composite.rs, src/collections.rs, tests/cases/records.toml
         and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
       - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
-      - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26.
-    - Left in this item, unit 9 (c2): the SQL of a block, starting with the cases of text binds of 8191
-      characters (SELECT ... INTO :1 of a column and of ROWID, WHERE ROWID = :1, DUMMY = :1,
-      DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20).
+      - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26;
+      - static SQL in blocks (unit 9), which goes to the database or to the answers of the description
+        (input.md, evidence.md).
     - Later, of lower priority:
+      - in static SQL: text binds of 8191 characters (SELECT ... INTO :1 of a column and of ROWID,
+        WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20);
+        BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION; columns and
+        variables of other types than numbers and texts; the errors of the compilation other than
+        ORA-00904, which Oracle tells at another place than DBMS_SQL;
       - the date functions, kept on the branch plsql-dates (705ee960c), to merge with their evidence;
       - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,
         INDICES OF, PAIRS OF, a type of the iterand), refused now;

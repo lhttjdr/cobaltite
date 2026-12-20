@@ -1200,9 +1200,28 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     assert!(result.as_ref().is_err_and(|e| e.contains(TOO_LONG_FROM_A_BLOCK)), "{result:?}");
     let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
     assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
-    // What the interpreter does not do yet is refused.
+    // Its statements of SQL get the answers of the description, found by their text with the
+    // names of the host variables, and by their values (input.md, "The interpreter of PL/SQL").
+    let select = "MOVE 2 TO N. SQL{EXECUTE BEGIN SELECT S INTO :NAME FROM T WHERE K = :N; :N := SQL%ROWCOUNT; END;}. DISPLAY NAME N SQLCODE.";
+    let toml = answer("SELECT S INTO :NAME FROM T WHERE K = :N", "with = { N = 2 }\nrows = [['two']]");
+    let (out, result, _) = run(&toml, select);
+    assert_eq!((out.as_str(), result), ("two  +0001+0000000000\n", Ok(0)));
+    // No row is NO_DATA_FOUND, an error its exception, by its message.
+    let toml = answer("SELECT S INTO :NAME FROM T WHERE K = :N", "rows = []");
+    let (out, result, _) = run(&toml, "MOVE 'x' TO NAME. SQL{EXECUTE BEGIN SELECT S INTO :NAME FROM T WHERE K = :N; EXCEPTION WHEN NO_DATA_FOUND THEN :NAME := 'none'; END;}. DISPLAY NAME.");
+    assert_eq!((out.as_str(), result), ("none \n", Ok(0)));
+    let toml = answer("UPDATE T SET S = 'x'", "sqlcode = -1\nmessage = 'ORA-00001: unique constraint (A.B) violated'");
+    let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; EXCEPTION WHEN DUP_VAL_ON_INDEX THEN :N := SQLCODE; END;}. DISPLAY N.");
+    assert_eq!((out.as_str(), result), ("-0001\n", Ok(0)));
+    let toml = answer("UPDATE T SET S = 'x'", "sqlcode = 0\nrow-count = 3");
+    let (out, result, _) = run(&toml, "SQL{EXECUTE BEGIN UPDATE T SET S = 'x'; :N := SQL%ROWCOUNT; END;}. DISPLAY N.");
+    assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
+    // Without an answer it is refused; so is a variable in it, which only the database tells
+    // from a column.
     let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
-    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: statements of SQL")), "{result:?}");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the description of the input has no answer for this statement of SQL of a block of PL/SQL: COMMIT")), "{result:?}");
+    let (_, result, _) = run("", "SQL{EXECUTE DECLARE K NUMBER := 1; BEGIN SELECT S INTO :NAME FROM T WHERE N = K; END;}.");
+    assert!(result.as_ref().is_err_and(|e| e.contains("the name K of PL/SQL in a statement of SQL")), "{result:?}");
 }
 
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an

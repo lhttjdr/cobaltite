@@ -24,6 +24,8 @@
 //!   not run these cases.
 //! - `oracle = false`: a case which the manual tells, and which Oracle Database Free 23.26.4 does
 //!   otherwise (docs/evidence.md); Oracle Database does not run it.
+//! - `database = true`: a case whose SQL needs a database, with the tables which the statements
+//!   `setup` of the file make and `cleanup` drops; the interpreter runs it with Oracle Database.
 
 use toml_edit::{DocumentMut, Item, Table, Value};
 
@@ -40,6 +42,9 @@ pub struct Case {
     /// `oracle = false`: the case is by the manual, which Oracle Database Free 23.26.4 does
     /// not do (docs/evidence.md); Oracle does not run it.
     pub oracle: bool,
+    /// `database = true`: its SQL needs the tables of `setup`, which only a database has; the
+    /// interpreter runs it with Oracle Database, as Oracle Database itself does.
+    pub database: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -60,7 +65,7 @@ pub fn read(source: &str) -> Result<Vec<Case>, String> {
     let mut out = Vec::new();
     for t in cases {
         for key in t.iter().map(|(k, _)| k) {
-            if !["name", "manual", "block", "binds", "gives", "error", "message", "refused", "oracle"].contains(&key) {
+            if !["name", "manual", "block", "binds", "gives", "error", "message", "refused", "oracle", "database"].contains(&key) {
                 return Err(format!("the key {key} of a case is not known"));
             }
         }
@@ -68,6 +73,7 @@ pub fn read(source: &str) -> Result<Vec<Case>, String> {
         let manual = text(t, "manual", &name)?;
         let block = text(t, "block", &name)?;
         let oracle = t.get("oracle").and_then(Item::as_bool).unwrap_or(true);
+        let database = t.get("database").and_then(Item::as_bool).unwrap_or(false);
         let mut binds = Vec::new();
         if let Some(list) = t.get("binds") {
             let list = list.as_array().ok_or_else(|| format!("the binds of {name} are no list"))?;
@@ -114,9 +120,27 @@ pub fn read(source: &str) -> Result<Vec<Case>, String> {
             (None, None, Some(r)) => Expect::Refused(r.as_str().ok_or_else(|| format!("refused of {name} is no text"))?.to_string()),
             _ => return Err(format!("the case {name} needs one of gives, error and refused")),
         };
-        out.push(Case { name, manual, block, binds, expect, oracle });
+        out.push(Case { name, manual, block, binds, expect, oracle, database });
     }
     Ok(out)
+}
+
+/// The statements of SQL which a file has before its cases, `setup`, and after them, `cleanup`:
+/// the tables of the cases with `database = true`.
+pub fn setup(source: &str) -> Result<(Vec<String>, Vec<String>), String> {
+    let doc: DocumentMut = source.parse().map_err(|e| format!("{e}"))?;
+    let list = |key: &str| -> Result<Vec<String>, String> {
+        match doc.get(key) {
+            None => Ok(Vec::new()),
+            Some(l) => l
+                .as_array()
+                .ok_or_else(|| format!("{key} is no list"))?
+                .iter()
+                .map(|s| s.as_str().map(String::from).ok_or_else(|| format!("a statement of {key} is no text")))
+                .collect(),
+        }
+    };
+    Ok((list("setup")?, list("cleanup")?))
 }
 
 /// Whether what a block did is what the case expects; if not, what differs.

@@ -91,6 +91,13 @@ pub trait Database {
     /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it
     /// gives back. The rows which it changed, for SQLERRD(3).
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64>;
+    /// A block of PL/SQL or another statement, as [`Database::execute`]; the interpreter of
+    /// PL/SQL without a database takes the statements of SQL of a block to `answers`, the answers
+    /// of the description of the input.
+    fn execute_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
+        let _ = answers;
+        self.execute(text, binds)
+    }
     /// A block of PL/SQL, or CALL, with host tables or cursor variables: one [`Bound`] for each bind variable of
     /// `text`, in order. They are bound to PL/SQL tables of `INDEX BY BINARY_INTEGER` (Pro*COBOL
     /// Programmer's Guide 10.2, 6-10 to 6-13), and the block changes each table to the elements
