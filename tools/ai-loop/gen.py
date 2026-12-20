@@ -1220,7 +1220,9 @@ paths = ["copy"]
 expand = true
 
 [lint]
-# The style of the code: scopes are ended by the next statement, not END-CALL and the like.
+# Two style rules of the linter which the code follows on purpose: scopes end with the next
+# statement, not END-CALL and the like; and LKAREA has the parameters of all CALLs, of which each
+# program uses its own.
 rules = { "lint.scope.implicit-end" = "off", "lint.data.unreferenced" = "off" }
 """
 
