@@ -51,10 +51,13 @@
 - `--clang <file>`：使う clang。なければ `COBALTITE_CLANG` が指すもの、それもなければ `PATH` 上のものです。clang は LLVM IR をコンパイルし、プログラムをリンクします。
 - `--native-lib <file>`：ランタイム、`libcobaltite_native.a`（Windows では `cobaltite_native.lib`）。デフォルトでは `cobaltite` の実行ファイルの隣にあるものです。そこは `cargo build -p cobaltite-native` がそれを置く場所です。
 - `--emit-llvm`：LLVM IR を `<program>.ll` に書き出すだけで、clang は呼び出しません。
+- `--optimize <level>`：clang に渡す最適化レベル。`0`、`1`、`2`、`3`、`s`、`z`、`fast` のどれかで、省略すると `-O2` です。
 
 LLVM は cobaltite にリンクされておらず、一緒にビルドする必要もありません：IR は不透明ポインタを使うので、LLVM 17 以降の clang であれば何でもかまいません。テストでは Linux 用の LLVM 20.1.8 の公式ビルドを使っています。
 
-プログラムは、ランタイムが必要とするシステムのライブラリとともに `-O2` でリンクされ、Windows 以外ではストリップされます。Linux と Windows で試しています。Windows について分かっていることは [Windows](#windows) にあります。
+プログラムは、ランタイムが必要とするシステムのライブラリとともに `-O2`（または `--optimize` の値）でリンクされ、Windows 以外ではストリップされます。Linux と Windows で試しています。Windows について分かっていることは [Windows](#windows) にあります。
+
+`--native-lib` には共有ライブラリ（`libcobaltite_native.so`）も渡せます。プログラムはそれを動的にリンクし、実行時にはそのフォルダの rpath で見つけます。Linux のテストは clang で `libcobaltite_native.a` から一度だけ共有ライブラリを作り（`-shared -Wl,--whole-archive`）、各プログラムを `--optimize 0` でリンクします。アーカイブへのリンクは 1 プログラム 0.5 秒、共有ライブラリへは 0.1 秒で、最適化なしなら clang は大きなプログラムを 3 倍速くコンパイルします。プログラムの動作は変わりません（tests/native/mod.rs）。
 
 ## 作られ方
 

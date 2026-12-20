@@ -70,14 +70,23 @@ Parts of the description for particular statements, as for `cobaltite run`:
   Windows). By default it is the one next to the `cobaltite` executable, which is where
   `cargo build -p cobaltite-native` puts it.
 - `--emit-llvm`: only write the LLVM IR, to `<program>.ll`, and do not call clang.
+- `--optimize <level>`: the optimization level which clang gets, `0`, `1`, `2`, `3`, `s`, `z` or
+  `fast`; `-O2` if not given.
 
 LLVM is not linked into cobaltite, and does not have to be built with it: any clang of LLVM 17
 or later will do, as the IR uses opaque pointers. The tests use the official build of LLVM 20.1.8
 for Linux.
 
-The program is linked with `-O2`, and stripped but on Windows, with the libraries of the system
-which the runtime needs. It is tested on Linux and Windows; [Windows](#windows) tells what is
-known there.
+The program is linked with `-O2` (or `--optimize`), and stripped but on Windows, with the
+libraries of the system which the runtime needs. It is tested on Linux and Windows;
+[Windows](#windows) tells what is known there.
+
+`--native-lib` may also be a shared library (`libcobaltite_native.so`): the program is linked
+against it and finds it at run time by the rpath of its folder. The tests on Linux make it once
+from `libcobaltite_native.a` (with clang `-shared -Wl,--whole-archive`), and link each program
+against it with `--optimize 0`: linking against the archive takes 0.5 s per program, against the
+library 0.1 s, and without optimization clang compiles a large program three times faster. The
+programs do the same (tests/native/mod.rs).
 
 ## How it is made
 

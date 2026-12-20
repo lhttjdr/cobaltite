@@ -330,6 +330,7 @@ Options for compile and test --compiled:
   --native-lib <file>              The runtime of compiled programs, which is
                                    by default next to cobaltite.
   --emit-llvm                      Only write the LLVM IR, to <program>.ll.
+  --optimize <level>               For clang: 0, 1, 2, 3, s, z or fast (default 2).
 
 Options for run, sql and lint:
   --input <file.toml>              A description of what the program gets: ACCEPT,
@@ -470,6 +471,8 @@ struct Options {
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
     emit_llvm: bool,
+    /// For compile: the level of optimization of clang, as `--optimize 0` (-O0). 2 if not given.
+    optimize: Option<String>,
     /// For check, lint, run and test: the output as JSON (docs/json.md).
     json: bool,
     args: Vec<String>,
@@ -535,6 +538,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         clang: None,
         native_lib: None,
         emit_llvm: false,
+        optimize: None,
         json: false,
         words: Default::default(),
         args: Vec::new(),
@@ -708,6 +712,13 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
+            "--optimize" => {
+                let level = value(&mut i, a)?.to_string();
+                if !matches!(level.as_str(), "0" | "1" | "2" | "3" | "s" | "z" | "fast") {
+                    return Err(format!("--optimize takes 0, 1, 2, 3, s, z or fast, not {level}"));
+                }
+                o.optimize = Some(level);
+            }
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--base" => o.base = Some(PathBuf::from(value(&mut i, a)?)),
             "--whole-callers" => o.whole_callers = true,

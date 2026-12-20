@@ -56,7 +56,17 @@ pub fn build(o: &Options, all: &Lowered, output: &Path) -> Result<(), ExitCode> 
     let native = native_lib(o).map_err(wrong)?;
     write(&ll_file, &ll)?;
     let mut command = Command::new(&clang);
-    command.arg("-O2").arg("-Wno-override-module").arg(&ll_file).arg(&native).arg("-o").arg(output);
+    let level = o.optimize.as_deref().unwrap_or("2");
+    command.arg(format!("-O{level}")).arg("-Wno-override-module").arg(&ll_file);
+    // A shared library of the runtime (`libcobaltite_native.so`) is linked as such: the program
+    // finds it at run time by the rpath of its folder.
+    let is_shared = matches!(native.extension().and_then(|e| e.to_str()), Some("so" | "dylib" | "dll"));
+    if is_shared && !cfg!(windows) {
+        if let Some(dir) = native.parent().filter(|d| !d.as_os_str().is_empty()) {
+            command.arg(format!("-Wl,-rpath,{}", dir.display()));
+        }
+    }
+    command.arg(&native).arg("-o").arg(output);
     // The MSVC linker does not strip.
     if !cfg!(windows) {
         command.arg("-s");
