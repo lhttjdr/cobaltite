@@ -2,6 +2,7 @@
 //! parse statistics. See `cobaltite help`.
 
 mod analyze;
+mod unit_file;
 mod compile;
 mod coverage;
 mod coverage_java;
@@ -192,7 +193,7 @@ Commands:
                                    Write an upper layer: changes.json,
                                    delete.jsonl, upsert.jsonl, manifest.json
                                    and apply.sql.
-  analyze --units-plain            Write units/ as plain JSON lines, not gzip.
+  analyze --units-plain            Write units/ as plain JSON lines, not binary.
   analyze --compress gzip          Write graph.ndjson.gz, which ArcadeDB imports
                                    with IMPORT DATABASE.
   rules                            Show the rules of --dialect or --rules: the
@@ -461,7 +462,7 @@ struct Options {
     base: Option<PathBuf>,
     /// For analyze with --base: write each unit with a changed link whole (--whole-callers).
     whole_callers: bool,
-    /// For analyze: write units as plain JSON lines, not gzip (--units-plain).
+    /// For analyze: write units as plain JSON lines, not binary (--units-plain).
     units_plain: bool,
     /// For analyze: compress graph.ndjson with this (--compress gzip).
     compress: Option<String>,
