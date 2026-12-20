@@ -1,0 +1,14 @@
+id: ENUMID2010IMG
+page: HRLHLHPDFX13 列挙名段落
+versions: 2.1-2.2U1
+# 2.1 to 2.2 Update 1: lhpdfx15.gif (the same bytes in all three); 2.2 Update 2 draws ENUMID2010IMG
+place: source
+template: {}.
+template: END ENUM.
+icons: NET | the line of icons of HRLHLHPDFX13 of 2.1 and 2.2; 2.2 Update 1 adds JVM, which FLAG does not tell apart
+note: the picture writes the period after ENUM-ID; IS is not underlined; CUSTOM-ATTRIBUTE is boxed NET, as the whole page is.
+---
+ENUM-ID "." enum-name-1
+  [ AS literal-1 ]
+  [ [ IS ] { PARTIAL | FINAL | ABSTRACT } ]
+  [ CUSTOM-ATTRIBUTE [ IS ] class-name-1 ]

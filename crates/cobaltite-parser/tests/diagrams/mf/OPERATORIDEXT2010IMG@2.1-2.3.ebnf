@@ -1,0 +1,15 @@
+id: OPERATORIDEXT2010IMG
+page: HRLHLHPDFX11 演算子名段落
+versions: 2.1-2.3
+# 2.1 to 2.3: lhpdfx11.gif (the same bytes in all five); 3.0 draws OPERATORIDEXT2010IMG
+place: source
+template: CLASS-ID. C1.
+template: {}.
+template: PROCEDURE DIVISION.
+template: END OPERATOR.
+template: END CLASS C1.
+icons: NET | the line of icons of HRLHLHPDFX11 of 2.1 and 2.2; 2.2 Update 1 on add JVM, which FLAG does not tell apart
+note: the picture writes the period after OPERATOR-ID and has no EXTENSION, B-NOT, B-LEFT or B-RIGHT.
+---
+OPERATOR-ID "." { "=" | "<>" | ">" | ">=" | "<" | "<=" | "+" | "-" | "*" | "/"
+  | B-AND | B-OR | B-XOR | IMPLICIT | EXPLICIT }

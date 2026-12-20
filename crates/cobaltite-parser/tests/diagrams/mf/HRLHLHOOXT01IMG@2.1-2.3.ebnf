@@ -1,0 +1,18 @@
+id: HRLHLHOOXT01IMG
+page: HRLHLHOOXT02 クラス定義 (オブジェクト指向ネイティブ COBOL)
+versions: 2.1-2.3
+# 2.1 to 2.3: lrooxt01.gif (the same bytes in all five), on the page HRLHLHOOXT01 of 2.x; 3.0 draws HRLHLHOOXT01IMG
+place: source
+template: {}.
+icons: MF | the line of icons of HRLHLHOOXT01 of 2.x
+note: the picture has no AS, FINAL or USING, and one class after INHERITS; IS and FROM are not underlined.
+note: the drawing has no period after END CLASS; the template adds it.
+---
+[ IDENTIFICATION DIVISION "." ]
+CLASS-ID "." class-name-1
+  [ [ IS ] ABSTRACT | [ IS ] EXTERNAL ]
+  [ DATA [ IS ] { PRIVATE | PROTECTED | RESTRICTED } ]
+  [ INHERITS [ FROM ] class-name-2 [ WITH DATA ] ] "."
+class-body
+object-program
+END CLASS class-name-1

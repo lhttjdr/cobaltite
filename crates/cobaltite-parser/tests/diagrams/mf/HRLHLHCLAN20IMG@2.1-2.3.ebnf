@@ -1,0 +1,11 @@
+id: HRLHLHCLAN20IMG
+page: HRLHLHCLANU045F001 修飾, format 1
+versions: 2.1-2.3
+# 2.1 to 2.3: lrclan20.gif (the same bytes in all five), on the page HRLHLHCLAN01 of 2.x; 3.0 draws HRLHLHCLAN20IMG
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN2. 05 DN1 PIC X. 88 CN1 VALUE "A".
+note: the picture qualifies by the name of a communication description too, beside the file name, which 3.0 leaves out.
+known: DN1 OF CD1 | refused | the name of a communication description needs the communication section, which the grammar refuses at every level (HRLHLHPDF330IMG@3.0-4.0: level 13 removed the module)
+---
+{ data-name-1 | condition-name-1 } { [ { { IN | OF } data-name-2 } ... [ { IN | OF } { file-name-1 | cd-name-1 } ] ] | [ { IN | OF } { file-name-1 | cd-name-1 } ] }

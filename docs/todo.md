@@ -697,6 +697,31 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       (`OPERATOR-ID`), `lhpdfx10`, `lhpdfx13`, `lhpdfx15` (2.1 to 2.2 Update 1), `hrlhlhpdfc49img-low` (2.1;
       2.2 to 2.2 Update 2); `lrpdf607` and `lrfrnt01` still to read; `before: accepted` for
       `HRLHLHGLOS01IMG`, whose picture 2.x lacks;
+      parked 2026-12-20 on the branch `parked-mf-2x`, red, for the export of CFG and data flow (higher
+      priority). Done there:
+      - the specs above, except `lrpdf605` and `lrpdf307`;
+      - marks of the grammar for 16 to 18:
+        - `DELEGATE-ID` and `VALUETYPE-ID`: AS, the modifiers and the attributes from 18;
+        - `ENUM-ID`: PARTIAL, FINAL, ABSTRACT and CUSTOM-ATTRIBUTE below 18;
+        - `OPERATOR-ID`: B-NOT, B-LEFT and B-RIGHT from 19;
+        - `UNBOUNDED` from 19;
+        - `TRY` without `CATCH` from 19;
+      - `known:` lines may name several levels (`MF:16,MF:17 flagged`).
+
+      Still failing, 695 checks (`diagrams_of_micro_focus`):
+      - the period which the 2.x pictures draw after `DELEGATE-`, `ENUM-`, `VALUETYPE-` and `OPERATOR-ID`
+        and the later ones do not;
+      - level 78 (`lrpdf310` draws the value as the VALUE clause does);
+      - the procedure division header: OPTIONAL is in the rules of 2.1 (HRLHLHPDF602), not in its picture;
+        RETURNING inside USING; the boxes;
+      - `OPERATOR-ID = EXTENSION` at 16 to 18 (level 16, Cumulative Changes 12.0, p. 104);
+      - `CLASS-ID` of `lrooxt01` against `lrpdfx03`;
+      - the communication description names (`CD1` is read as a procedure name or qualifier);
+      - `CN1 ( 2 + 3 )`;
+      - `TRY` with `CATCH` without an identifier;
+      - stale `known:` lines in the specs of `EF1A710F`, `CLAN20` and `DEBU04`.
+
+      Not yet run: golden full.
     - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
       versions, an `@<versions>` spec or `before:`;
     - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at

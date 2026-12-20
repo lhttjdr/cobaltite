@@ -1,0 +1,13 @@
+id: HRLHLHCLAN24IMG
+page: HRLHLHCLANU045F002 添え字付け
+versions: 2.1-2.3
+# 2.1 to 2.3: lrclan24.gif (the same bytes in all five), on the page HRLHLHCLAN01 of 2.x; 3.0 draws HRLHLHCLAN24IMG
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 G1. 05 DN1 PIC 9 OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE 1.
+also: working-storage | 01 DN2 PIC 9. 01 DN3 PIC 9.
+note: the picture has no arithmetic expression among the subscripts, which 3.0 adds boxed ISO2002 MF.
+---
+{ condition-name-1 | data-name-1 } "("
+  { <ANS85: ALL> | integer-1 | data-name-2 <ANS85: [ { "+" | "-" } integer-2 ]>
+  | index-name-1 [ { "+" | "-" } integer-3 ] } ... ")"

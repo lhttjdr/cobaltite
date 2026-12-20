@@ -1,0 +1,12 @@
+id: DELEGATEID2010IMG
+page: HRLHLHPDFX10 デリゲート名段落
+versions: 2.1-2.2U1
+# 2.1 to 2.2 Update 1: lhpdfx10.gif (the same bytes in all three); 2.2 Update 2 draws DELEGATEID2010IMG
+place: source
+template: {}.
+template: PROCEDURE DIVISION.
+template: END DELEGATE.
+icons: NET | the line of icons of HRLHLHPDFX10
+note: the picture writes the period after DELEGATE-ID, as after CLASS-ID, and has no AS, attributes or custom attributes.
+---
+DELEGATE-ID "." delegate-name-1

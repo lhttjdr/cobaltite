@@ -1,0 +1,16 @@
+id: GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F
+page: HRLHLHDPF602 手続き部の見出し, format 1
+versions: 2.1-2.3
+# 2.1 to 2.3: lrpdf603.gif (the same bytes in all five), on the page HRLHLHDPF602 of 2.x; 3.0 draws GUID-429DB6B2
+place: procedure-division
+template: {}.
+also: special-names | CALL-CONVENTION 0 IS MN1.
+also: linkage | 01 DN1 PIC X. 01 DN2 PIC X. 01 DN4 PIC X.
+note: the picture has no OPTIONAL; RETURNING is inside the bracket of USING, boxed ISO2002 alone; BY and REFERENCE are boxed MF.
+note: BY is not underlined, before REFERENCE or VALUE.
+---
+PROCEDURE DIVISION <MF: [ mnemonic-name ]>
+[ { USING | <MF: CHAINING> }
+  { <MF: [ [ BY ] REFERENCE ]> { data-name-1 } ...
+  | <MF: [ BY ] VALUE { data-name-2 } ...> } ...
+  <ISO2002: [ RETURNING data-name-4 ]> ]
