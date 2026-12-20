@@ -1,0 +1,13 @@
+format = 1
+# What Oracle Database Free gave to lobfile.cbl, as answers: the BFILE of the row, which the query
+# gets and RETURNING ... INTO gives.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT B INTO :BF2 FROM CBL_BF WHERE K = 1"
+rows = [["LOB_DIR/image.gif"]]
+
+[[sql]]
+statement = "INSERT INTO CBL_BF VALUES (2, BFILENAME('LOB_DIR', 'image.gif')) RETURNING B INTO :BF2"
+rows = [["LOB_DIR/image.gif"]]
+row-count = 1

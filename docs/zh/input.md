@@ -907,7 +907,7 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
 - 以原因拒绝的：
   - 定位符的宿主表（tests/oracle-refused/lob-table），以及由 PL/SQL 解释器执行时把定位符作为块绑定变量的情况，因为解释器没有 LOB；
   - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7），因为 ODPI-C 没有缓冲。
-- `FILE SET`、`FILE CLOSE ALL` 和 `LOAD FROM FILE` 会交给数据库，但还没有测试运行它们。
+- `FILE SET` 由 tests/oracle/lobfile 测试：其中的 BFILE 定位符的 DIRECTORY 不是数据库的对象，文件也不在机器上；测试检查 `FILE SET` 与 `DESCRIBE` 给出的结果，以及语句发送、查询取得和 `RETURNING ... INTO` 给出的 BFILE。`FILE CLOSE ALL` 和 `LOAD FROM FILE` 会交给数据库，但还没有测试运行它们。
 
 Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 

@@ -162,6 +162,7 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("calldemo", "with the database", "not supported in Java: what the block leaves in the host table of the bind variable 1"),
     // The handles of LOBs of the database are not in the Java runtime yet (docs/java.md).
     ("lob", "with the database", "handles of LOBs and runtime contexts"),
+    ("lobfile", "with the database", "handles of LOBs and runtime contexts"),
     // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC
     // driver gives no key for DELETE (docs/java.md, "A database through JDBC").
     ("rowidget-delete", "with the database", "as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE"),

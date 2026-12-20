@@ -907,7 +907,7 @@ plsql = "database"                    # "database"、"interpreter" または "mo
 - 理由とともに拒否するもの：
   - ロケータのホスト表（tests/oracle-refused/lob-table）。また、PL/SQL の解釈実行でブロックのバインド変数にロケータを使う場合。解釈実行には LOB がないためです；
   - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7）。ODPI-C にバッファリングがないためです。
-- `FILE SET`、`FILE CLOSE ALL`、`LOAD FROM FILE` はデータベースに渡しますが、まだそれを実行するテストはありません。
+- `FILE SET` は tests/oracle/lobfile でテストします。その BFILE ロケータの DIRECTORY はデータベースのオブジェクトでなく、ファイルも計算機にありません。`FILE SET` と `DESCRIBE` が返すもの、および文が送り、問合せが取得し、`RETURNING ... INTO` が返す BFILE を確かめます。`FILE CLOSE ALL` と `LOAD FROM FILE` はデータベースに渡しますが、まだそれを実行するテストはありません。
 
 Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結果：
 
