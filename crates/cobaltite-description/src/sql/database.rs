@@ -310,13 +310,18 @@ fn text_or_null(v: Option<&str>) -> Json<'_> {
     v.map_or(Json::Null, Json::Text)
 }
 
-/// The name of a `BindKind` in the log: Text, Number, Date or Boolean.
+/// The name of a `BindKind` in the log: Text, Number, Date, Boolean, or the locator of a LOB
+/// as Blob, Clob, Nclob or Bfile.
 fn kind_name(kind: BindKind) -> &'static str {
     match kind {
         BindKind::Text => "Text",
         BindKind::Number => "Number",
         BindKind::Date => "Date",
         BindKind::Boolean => "Boolean",
+        BindKind::Locator(LobType::Blob) => "Blob",
+        BindKind::Locator(LobType::Clob) => "Clob",
+        BindKind::Locator(LobType::Nclob) => "Nclob",
+        BindKind::Locator(LobType::Bfile) => "Bfile",
     }
 }
 
