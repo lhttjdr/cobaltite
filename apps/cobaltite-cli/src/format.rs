@@ -343,10 +343,10 @@ fn space_between(prev: &TokenRef, next: &TokenRef, next_is_decimal_point: bool) 
     let np = next.text();
     let pp = prev.text();
     // A `.` which starts a decimal literal, as in `.005`, is no full stop.
-    if !next_is_decimal_point && matches!(np, "," | ";" | "." | ")" | ":") {
+    if !next_is_decimal_point && matches!(np, "," | ";" | "." | ")") {
         return false;
     }
-    if matches!(pp, "(" | ":") {
+    if pp == "(" {
         return false;
     }
     if matches!(pp, "," | ";") {
@@ -774,6 +774,41 @@ fn raw_spaced(indices: &[usize], tokens: &[TokenRef]) -> String {
     out.trim_end().to_string()
 }
 
+/// Whether two tokens next to each other in the source must stay on one line: parts of one
+/// word (LOG10, F1, X"41"), a sign or decimal point with its digits, a colon with its name, and
+/// punctuation which attaches to the token before it (closing parenthesis, comma, period).
+fn glued_pair(prev: &TokenRef, next: &TokenRef) -> bool {
+    if !adjacent(prev, next) {
+        return false;
+    }
+    let p = prev.text();
+    let n = next.text();
+    let p_word = prev.has_tag(Tag::WORD) || prev.has_tag(Tag::NUMBER);
+    let n_word = next.has_tag(Tag::WORD) || next.has_tag(Tag::NUMBER);
+    if p_word && n_word {
+        return true;
+    }
+    if prev.has_tag(Tag::WORD) && next.has_tag(Tag::STRING) {
+        return true;
+    }
+    if matches!(p, "+" | "-" | ".") && next.has_tag(Tag::NUMBER) {
+        return true;
+    }
+    // Hyphens and underscores are parts of words (TABLE3-NUM, :TAG:-IX).
+    if matches!(p, "-" | "_" | "#") || matches!(n, "-" | "_" | "#") {
+        return true;
+    }
+    if p == ":" || p == "(" || n == ":" {
+        return true;
+    }
+    if matches!(n, ")" | "," | ";" | ".") {
+        return true;
+    }
+    // An operator or other punctuation split into two tokens (>=, **, <>).
+    !(prev.has_tag(Tag::WORD) || prev.has_tag(Tag::NUMBER) || prev.has_tag(Tag::STRING))
+        && !(next.has_tag(Tag::WORD) || next.has_tag(Tag::NUMBER) || next.has_tag(Tag::STRING))
+}
+
 /// Lays out a clean sentence: each statement on its own line, indented by its depth, and long
 /// statements broken at the margin with one more level of indentation. `None` if something
 /// cannot fit: the sentence is then laid out line by line, as before.
@@ -805,6 +840,10 @@ fn lay_out_sentence(
     let mut started = false;
     let mut pending: Option<(i32, i32)> = None;
     let mut prev: Option<usize> = None;
+    // Where the current group of tokens which cannot be broken starts in body.
+    let mut unit_prefix_len = 0usize;
+    let mut unit_sep_w = 0i32;
+    let mut unit_content_width = 0i32;
     let mut i = s;
     while i <= e {
         let t = &tokens[i];
@@ -975,7 +1014,7 @@ fn lay_out_sentence(
             (false, col, depth, origin)
         };
         if new_line {
-             if started && !body.is_empty() {
+            if started && !body.is_empty() {
                 out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
             }
             body.clear();
@@ -985,29 +1024,61 @@ fn lay_out_sentence(
             depth = depth2;
             origin = origin2;
             started = true;
+            unit_prefix_len = 0;
+            unit_sep_w = 0;
+            unit_content_width = 0;
         }
         let tw = width_in_columns(t.text());
         let dp = is_decimal_point(tokens, i);
+        let glued = prev.is_some_and(|p| glued_pair(&tokens[p], t));
         let (mut sep, mut sep_w) = match prev {
             Some(p) if space_between(&tokens[p], t, dp) => (" ", 1),
             _ => ("", 0),
         };
+        if !glued {
+            unit_prefix_len = body.len();
+            unit_sep_w = sep_w;
+            unit_content_width = 0;
+        }
         let mut total = width + sep_w + tw;
         if let Some(m) = margin {
             if col + total - 1 > m {
-                if width > 0 {
-                    // Never break between tokens which were adjacent: they are one word.
-                    if !prev.is_some_and(|p| !adjacent(&tokens[p], t)) {
+                if glued && width > 0 {
+                    // Move the whole group to the next line.
+                    let sep_bytes = unit_sep_w.max(0) as usize;
+                    let content_start = (unit_prefix_len + sep_bytes).min(body.len());
+                    let unit_part = body[content_start..].to_string();
+                    let prefix = body[..unit_prefix_len].trim_end().to_string();
+                    if prefix.is_empty() {
                         return None;
                     }
+                    out.push(OutLine::Formatted { origin, col, body: prefix });
+                    body = unit_part;
+                    width = unit_content_width;
+                    col = col_of(depth + 1);
+                    sep = "";
+                    sep_w = 0;
+                    total = width + tw;
+                    unit_prefix_len = 0;
+                    unit_sep_w = 0;
+                    if col + total - 1 > m {
+                        return None;
+                    }
+                } else if width > 0 {
+                    // A new group: break before it.
                     out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
                     width = 0;
                     col = col_of(depth + 1);
                     sep = "";
                     sep_w = 0;
                     total = tw;
-                }
-                if col + total - 1 > m {
+                    unit_prefix_len = 0;
+                    unit_sep_w = 0;
+                    unit_content_width = 0;
+                    if col + total - 1 > m {
+                        return None;
+                    }
+                } else if col + total - 1 > m {
                     return None;
                 }
             }
@@ -1015,6 +1086,11 @@ fn lay_out_sentence(
         body.push_str(sep);
         body.push_str(t.text());
         width += sep_w + tw;
+        if glued {
+            unit_content_width += tw;
+        } else {
+            unit_content_width = tw;
+        }
         prev = Some(i);
         i += 1;
     }
