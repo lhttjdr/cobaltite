@@ -23,14 +23,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok((handle, kind))
     }
 
-    fn set_held(&mut self, handle: u64, held: bool) {
+    pub(in crate::sql) fn set_held(&mut self, handle: u64, held: bool) {
         if let Some(locator) = self.session.locators.get_mut(&handle) {
             locator.database = held;
         }
     }
 
     /// Does `op` on the database: an error of the database is the ending of the statement.
-    fn on_database(&mut self, s: &Sql<M::Place>, op: LobOp) -> Done<Result<LobDone, Ending>> {
+    pub(in crate::sql) fn on_database(&mut self, s: &Sql<M::Place>, op: LobOp) -> Done<Result<LobDone, Ending>> {
         let Some(db) = self.session.database.as_mut() else {
             return wrong(format!("not supported with a database: {} before CONNECT", short(&s.text)));
         };

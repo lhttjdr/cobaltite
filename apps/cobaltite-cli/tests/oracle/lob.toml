@@ -15,3 +15,22 @@ rows = [["A  LO WOR"]]
 [[sql]]
 statement = "SELECT C, B FROM CBL_LB WHERE K = 1"
 rows = [["A  LO WOR", "ABC"]]
+
+# What the INSERT of the two locators put into CBL_LB2.
+[[sql]]
+statement = "SELECT C, B INTO :C2, :B2 FROM CBL_LB2"
+rows = [["A  LO WOR", "ABC"]]
+
+# The empty LOBs which the INSERT of the two locators of ALLOCATE put into CBL_LB3, which are not
+# NULL.
+[[sql]]
+statement = "SELECT C, B INTO :C2, :B2 FROM CBL_LB3"
+rows = [["", ""]]
+
+[[sql]]
+statement = "SELECT CASE WHEN C IS NULL THEN 1 ELSE 0 END INTO :N1 FROM CBL_LB3"
+rows = [[0]]
+
+[[sql]]
+statement = "SELECT CASE WHEN B IS NULL THEN 1 ELSE 0 END INTO :N2 FROM CBL_LB3"
+rows = [[0]]
