@@ -124,6 +124,8 @@ oracle 样例 `nls.cbl` 是 Shift_JIS 文件，用 `--encoding Shift_JIS` 格式
 - 含不可断开记号组（如下标 `(WS-INDEX)`）的长表达式在错误位置断开，或让整个句子退回逐行排版，丢掉嵌套语句的缩进（`PERFORM` 中的 `COMPUTE ... ON SIZE ERROR ...`）。必须连在一起的相邻记号组现在整体移到下一行。
 - 冒号前的空格被去掉，`INDEXED BY :TAG:-IX` 变成 `INDEXED BY:TAG:-IX`，20 个带 `:TAG:` 占位符的 `RECnn.cpy` 副本全部被当作“结果改变”拒绝。冒号现在保留两侧原有的空格，相邻时（如 `A(1:2)`）仍不留空格。
 
+本节的检验是测试 `apps/cobaltite-cli/tests/format_corpus.rs`。`cargo test -p cobaltite-cli --test format_corpus` 在几秒内格式化一个小语料（20 个生成的程序及其副本、部分 oracle 与 MF 样例、40 个提取的程序）并检查同样的性质。`cargo test -p cobaltite-cli --test format_corpus -- --ignored --nocapture` 格式化表中的全部语料，检查表中的每个数字，以及没有文件因为解析器未理解文本而被拒绝、只有 8 个内联片段因为无法解析而被拒绝（16 线程的机器上约 12 秒）。
+
 ## 已知限制
 
 - 只有解析器理解整个文件时才格式化。一些 Pro*COBOL SQL 形式还不在语法中（例如 `MODEL` 子句规则中的 FOR 循环和 ORDER BY），这样的文件被拒绝并保持原样。

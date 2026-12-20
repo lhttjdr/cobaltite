@@ -3696,11 +3696,13 @@ def aggregateFunction =
     )
 end
 
-# A generic scalar function call: a name and a bracket braced argument list.
+# A generic scalar function call: a name and a bracket braced argument list. The name may be
+# qualified by a schema or a package, as `hr.tax_rate (empno)` or `DBMS_LOB.SUBSTR (...)` (SQL
+# Language Reference 23ai, ch. 7 "About User-Defined Functions", p. 520).
 def scalarFunctionCall =
     functionName '(' [ functionArgument (',' functionArgument)* ] ')'
 
-  where def functionName =  identifier  end
+  where def functionName =  identifier ('.' identifier)*  end
 end
 
 # An argument of a scalar function or an aggregate.
