@@ -19,10 +19,11 @@ pub const RESP_UNCHECKED: &str = "lint.cics.resp-unchecked";
 pub const RESP2_WITHOUT_RESP: &str = "lint.cics.resp2-without-resp";
 
 /// The command names which cannot return an exceptional condition, or which are the handling
-/// itself: CICS TS API reference, the "Conditions" of each command. `ADDRESS` and `ASKTIME` have
-/// none; `ABEND`, `RETURN` and `XCTL` are the end or transfer of control, and `HANDLE`, `IGNORE`,
-/// `PUSH` and `POP` set or save the handling.
-const NO_CONDITION: &[&str] = &["ABEND", "ADDRESS", "ASKTIME", "HANDLE", "IGNORE", "POP", "PUSH", "RETURN", "XCTL"];
+/// itself: CICS TS API reference, the "Conditions" of each command. `ADDRESS`, `ASKTIME` and
+/// `SUSPEND` have none; `ABEND`, `RETURN` and `XCTL` are the end or transfer of control, and
+/// `HANDLE`, `IGNORE`, `PUSH` and `POP` set or save the handling. `DELAY`, `SYNCPOINT`, `WAIT`,
+/// `WAITCICS`, `RESETBR`, `ENDBR`, `ENTER` and `EXTRACT` do have conditions.
+const NO_CONDITION: &[&str] = &["ABEND", "ADDRESS", "ASKTIME", "HANDLE", "IGNORE", "POP", "PUSH", "RETURN", "SUSPEND", "XCTL"];
 
 /// The first word of a node in upper case.
 fn first_word(node: &Rc<Tree>) -> String {
@@ -75,12 +76,17 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
     for program in all {
         let mut commands = Vec::new();
         execs(&program, &program, &mut commands);
-        // HANDLE CONDITION (with a label, or without) and IGNORE CONDITION handle the conditions of
-        // the commands which follow them; a program which uses them is not reported, as the rule
-        // looks at the handling of a whole program.
+        // HANDLE CONDITION and IGNORE CONDITION with operands handle the conditions of the commands
+        // which follow them; a program which uses them is not reported, as the rule looks at the
+        // handling of a whole program. Without operands they reset the handling, which is no
+        // handling.
         let handles = commands.iter().any(|exec| {
             command_and_options(exec).is_some_and(|(command, options)| {
-                matches!(command.as_str(), "HANDLE" | "IGNORE") && options.iter().any(|o| o == "CONDITION")
+                if !matches!(command.as_str(), "HANDLE" | "IGNORE") {
+                    return false;
+                }
+                let Some(at) = options.iter().position(|o| o == "CONDITION") else { return false };
+                at + 1 < options.len()
             })
         });
         for exec in &commands {
@@ -92,7 +98,7 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
             if handles || has("RESP") || has("RESP2") || has("NOHANDLE") || NO_CONDITION.contains(&command.as_str()) {
                 continue;
             }
-            let text = format!("EXEC CICS {command} has no RESP, RESP2 or NOHANDLE, and the program has no HANDLE CONDITION");
+            let text = format!("EXEC CICS {command} has no RESP, RESP2 or NOHANDLE, and the program has no HANDLE CONDITION or IGNORE CONDITION");
             found.push((RESP_UNCHECKED, exec.clone(), text));
         }
     }

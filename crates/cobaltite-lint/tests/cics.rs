@@ -35,6 +35,9 @@ fn resp_unchecked() {
     // HANDLE AID is not HANDLE CONDITION.
     let aid = program("    EXEC CICS HANDLE AID ENTER(L1) END-EXEC.\n    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.\n    STOP RUN.\nL1.\n    EXIT.\n");
     assert_eq!(ours(&aid), [(10, Severity::Warning)]);
+    // HANDLE CONDITION without operands resets the handling: it is no handling.
+    let reset = program("    EXEC CICS HANDLE CONDITION END-EXEC.\n    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.\n    STOP RUN.\n");
+    assert_eq!(ours(&reset), [(10, Severity::Warning)]);
     // Each program has its own handling: the outer one has HANDLE CONDITION, the inner one not.
     // The inner program starts at line 14 and its READ is line 17.
     let nested = program(

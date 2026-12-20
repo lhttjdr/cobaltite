@@ -41,7 +41,7 @@ fn cics_rules() {
     assert_eq!(errors, "", "{out}");
     let ours: Vec<&str> = out.lines().filter(|l| l.contains("[lint.cics.")).collect();
     assert_eq!(ours.len(), 2, "{out}");
-    assert!(ours[0].ends_with("C.cob:9:5: warning: EXEC CICS READ has no RESP, RESP2 or NOHANDLE, and the program has no HANDLE CONDITION [lint.cics.resp-unchecked]"), "{out}");
+    assert!(ours[0].ends_with("C.cob:9:5: warning: EXEC CICS READ has no RESP, RESP2 or NOHANDLE, and the program has no HANDLE CONDITION or IGNORE CONDITION [lint.cics.resp-unchecked]"), "{out}");
     assert!(ours[1].ends_with("C.cob:10:5: warning: EXEC CICS WRITE has RESP2 without RESP [lint.cics.resp2-without-resp]"), "{out}");
     assert_eq!(code, Some(1));
     // Turning one rule off leaves the other.

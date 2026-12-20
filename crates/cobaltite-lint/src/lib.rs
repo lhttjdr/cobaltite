@@ -14,7 +14,7 @@ use cobaltite_semantics::{remarks, Model};
 mod rules;
 mod suppress;
 
-pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, HOST_LENGTH, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, RESP2_WITHOUT_RESP, RESP_UNCHECKED, SELECT_STAR, UNCHECKED, UNREFERENCED, UNUSED_ALLOW};
+pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, HOST_LENGTH, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, RESP2_WITHOUT_RESP, RESP_UNCHECKED, SELECT_STAR, STATUS_UNCHECKED, UNCHECKED, UNREFERENCED, UNUSED_ALLOW};
 pub use suppress::Suppressions;
 
 /// How much a finding of a rule matters.
@@ -162,6 +162,7 @@ pub const RULES: &[Rule] = &[
     Rule { id: BAD_ALLOW, default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/lint.md", options: &[] },
     Rule { id: RESP_UNCHECKED, default: Severity::Warning, what: "an EXEC CICS command with no RESP, RESP2 or NOHANDLE, in a program with no HANDLE CONDITION or IGNORE CONDITION", basis: "CICS/MVS Version 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), Chapter 1.5, pp. 42-44: without RESP, NOHANDLE or HANDLE CONDITION the standard action of most conditions ends the task; style: the condition is not handled", options: &[] },
     Rule { id: RESP2_WITHOUT_RESP, default: Severity::Warning, what: "an EXEC CICS command with RESP2 and no RESP", basis: "CICS Transaction Server for z/OS, RESP and RESP2 options: RESP2 can be given only with RESP; style: the command is wrong", options: &[] },
+    Rule { id: STATUS_UNCHECKED, default: Severity::Warning, what: "an input-output statement of a file with FILE STATUS, which no reachable statement tests the status after before the next input-output statement on the file", basis: "ISO/IEC 1989:2002, 9.1.13 and 12.3.4.7: the I-O status of CLOSE, DELETE, OPEN, READ, REWRITE, START, UNLOCK and WRITE is in the FILE STATUS item; style: the status is not tested", options: &[] },
 ];
 
 pub fn rule(id: &str) -> Option<&'static Rule> {
