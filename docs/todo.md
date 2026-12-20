@@ -5,13 +5,9 @@
 `analyze` was run on a made up repository of 1,000 programs of 3,000 lines and on the COBOL sources
 which the tests of the interpreter, of the Java run time and of Pro*COBOL have (see the
 measurements in [graph-export.md](graph-export.md#compression-and-speed)). It found no crash and no
-error; what is open:
+error. The literal SQL of PREPARE and EXECUTE IMMEDIATE is now analyzed as static SQL
+([graph-export.md](graph-export.md#unknown)). What was not tried:
 
-- EXECUTE IMMEDIATE and PREPARE with a literal SQL string are `sql-dynamic`, not analyzed as static
-  SQL, though the text is in the source: `ansinat.cbl` (`EXEC SQL PREPARE S1 FROM 'SELECT A, B, C, D
-  FROM CBL_AN' END-EXEC`), `nothing.cbl` and `nothing-ansi.cbl` (`EXEC SQL EXECUTE IMMEDIATE 'DELETE
-  FROM CBL_NO WHERE N = 8' END-EXEC`) in `apps/cobaltite-cli/tests/oracle`. The SQL of an EXEC SQL
-  statement gets its tables and columns; the literal of these could be parsed the same way.
 - The texts which `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` build with
   `format!` from fragments (for example the `data` and `procedure` of `lowered`) are not complete
   programs in the files, so they were not among the sources tried: 120 complete programs there were
@@ -193,7 +189,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     DIRECTORY `CBL_LOB_DIR` and its file which `tools/oracle-db.sh` makes), and the errors of the database,
     the gaps of writing after the end, the chunk size, a write to a locator of SELECT without `FOR UPDATE`
     and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Nothing of the locators of
-    LOBs stays open.
+    LOBs stays open. In Java all of these but host tables of locators are done (the programs lob, loberr,
+    lobfile and lobload, with the database; docs/java.md); lobtab is refused in Java.
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
@@ -225,7 +222,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - characters other than ASCII, and national items (6);
       - bytes of a parameter which the description does not have, through a MOVE (1);
       - the blocks of the interpreter of PL/SQL, #40 (1).
-    - With the database, nls and varsend wait for the characters other than ASCII.
+    - With the database, nls and varsend wait for the characters other than ASCII. LOB locators with a
+      database are done in Java: lob, loberr, lobfile and lobload display the same and send the same lines
+      to the log (docs/java.md, "LOBs with a database"). Host tables of locators stay refused, as in Rust.
 
 40. Interpreter of PL/SQL (the second step of item 37), of `[database] plsql = "interpreter"` with
     `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). Unit 9 (c2) ended the item; near
@@ -529,7 +528,27 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
   and the rest 3.7 MB.
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
-  ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
+  ChoiceTable::next 2.5%, malloc and free about 3%.
+  2026-12-21, with callgrind on `parse_speed time` of 10,000 lines (36 G instructions for its ten parses;
+  27.9 M allocations, 16% of the instructions in malloc and free; Parse::matches 3.4%, accepts 1.9%,
+  holding_push 1.6%, holding_pop 1.3%, push_frame 1.3%, rewind 1.2%, bookmark 1.0%, peek 0.9%, look_ahead 0.9%,
+  is_keyword_in_scope 1.1% with SipHash, Data::drop 1.6%, Items::unshift 1.3%). Before and after, the
+  shortest of five runs of `parse_speed time` for the programs it generates (Micro Focus, fixed format):
+  1000 lines 0.048 s -> 0.046 s, 8000 0.392 -> 0.373, 15000 0.792 -> 0.703, 30000 1.605 -> 1.435 (-4% to
+  -11%); 1000 programs of the corpus with `check --jobs 128`: 6.8 s. What was done:
+  - the keywords in a scope (`is_keyword_in_scope`) and the sets of `Names` were `HashSet`s with SipHash:
+    `FastSet` now (3.6 M lookups of a word in the 10,000-line parse); the `visiting` sets of the grammar
+    checks too;
+  - `can_match_empty_inputs` was computed again at each of its 9,500 calls, 3.3 M recursive calls while the
+    scopes were read: kept per node in `StartsCache`;
+  - `comparable_eq` compares ASCII with `eq_ignore_ascii_case`; `comparable_cow` is used by `skip_other`, so a
+    literal in capitals takes no `String`; `Dispatched` tables and `keyword_memo` are `FastMap`;
+  - `holding_push` cloned the token for the balancers even when there are none; `Token::has_tag` checks the
+    island alone; `balance_number` compares the numbers without building the iterators.
+  Tried and dropped: `Delayed` as two markers in place and more in an `Rc` (not a list of `Rc` nodes):
+  slower (0.055 s against 0.048 s), as each bookmark copies it. What is left there: an allocation for each
+  start marker which waits (326,000 for 10,000 lines), one for each frame of `accepts` (`Rc<Frame>`, 236,000,
+  since `Around` holds the stack), and the tokens made for each parse.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java
@@ -603,6 +622,35 @@ to full-width punctuation.
 Builds and tests run only on EC2, so `Cargo.lock` changes there and not in the commits: from
 7f26838 to b5d597c `cargo --locked` failed on GitHub. Copy `Cargo.lock` back after a change of
 dependencies, and run the full suite with `--locked`.
+
+### Time of the unit tests (2026-12-21)
+
+All 162 test binaries of the workspace run at once with `RUST_TEST_THREADS=8` on the EC2
+machine (128 cores, shared with other work): 81 s of wall time after these changes, against
+138 s before them (330 s in the merge run of the coordinator), and 4,890 s of CPU against
+12,674 s. The tests and their cases are the same. The time is set by the CPU: 128 cores can
+do 12,674 s in 99 s at best, so every second of CPU saved shows in the wall time.
+
+| Step | CPU of the test binaries | Wall time |
+| --- | --- | --- |
+| Start | 12,674 s | 138 s |
+| The Java runtime compiled once for each test binary, not for each program | 8,408 s | 122 s |
+| The grammars of `CobolParser::new` built once for the process | 6,239 s | 101 s |
+| `javac` and `java` with `-XX:TieredStopAtLevel=1 -XX:+UseSerialGC` | 4,854 s | 88 s |
+| Tests that ran one program for each case one after another now on up to 16 threads | 4,890 s | 81 s |
+
+- The Java tests compiled the 30,000 lines of the Java runtime with `javac` again for every
+  test, 15 s of CPU each. The JVM flags are for short runs: the JIT compiles less, from
+  15.6 s to 2.8 s for one `javac`.
+- `CobolParser::new` built its grammars again for every test case, about 0.4 s of CPU each.
+- The tests on several threads took the cases of the last column from 49â€“98 s of wall time
+  to 2â€“16 s: `rules.rs`, `semantics.rs`, `unit_test.rs`, `dialects.rs`, `backend/tests/changes.rs`,
+  and earlier `compile.rs`, `format.rs`, `diagrams.rs`. They share `tests/parallel/mod.rs`
+  (`COBALTITE_TEST_JOBS` or 16 threads).
+- `RUST_TEST_THREADS=16` instead of 8 gave 87 s: no gain.
+- The slowest binary left is `nist` (80 s of wall time, 1,170 s of CPU): its programs run
+  on 16 threads, and `COBALTITE_TEST_JOBS=32` would shorten it. Next is the Java part of
+  `sql.rs` (80 s).
 
 ## The COBOL 85 test suite
 

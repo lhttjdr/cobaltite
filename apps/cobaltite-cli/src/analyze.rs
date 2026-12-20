@@ -58,16 +58,25 @@ pub fn cmd_analyze(o: &Options) -> ExitCode {
     };
     let level = match o.level.as_deref() {
         None | Some("full") => Level::Full,
+        Some("control") => Level::Control,
         Some("summary") => Level::Summary,
         Some(other) => {
-            eprintln!("analyze --level takes full or summary, not {other}.");
+            eprintln!("analyze --level takes full, control or summary, not {other}.");
             return ExitCode::from(2);
         }
     };
+    if o.program.is_some() && o.base.is_some() {
+        eprintln!("analyze --program writes a base layer: it cannot be used with --base.");
+        return ExitCode::from(2);
+    }
+    if let (Some(_), Level::Summary | Level::Control) = (&o.program, level) {
+        eprintln!("analyze --program writes the full graph: it cannot be used with --level {}.", level.name());
+        return ExitCode::from(2);
+    }
     let jobs = Some(o.jobs.unwrap_or_else(default_jobs));
     let result = match &o.base {
         Some(base) => write_upper(base, &workspace, &root, &out, jobs, o.whole_callers, units, gzip, o.apply_sql, level),
-        None => write_base(&workspace, &root, &out, jobs, units, gzip, o.stats, level),
+        None => write_base(&workspace, &root, &out, jobs, units, gzip, o.stats, level, o.program.as_deref()),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -155,6 +164,7 @@ fn with_local_edge_id(line: &[u8], n: u64) -> Vec<u8> {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Level {
     Full,
+    Control,
     Summary,
 }
 
@@ -162,6 +172,7 @@ impl Level {
     fn name(self) -> &'static str {
         match self {
             Level::Full => "full",
+            Level::Control => "control",
             Level::Summary => "summary",
         }
     }
@@ -205,6 +216,62 @@ fn summary_vertex(line: &str) -> bool {
     } else {
         SUMMARY_VERTICES.contains(&label)
     }
+}
+
+/// Whether the file may hold the program: PROGRAM-ID and its name, in any case (bytes, ASCII).
+/// A nested program is looked for by its own name, after the last `/`.
+fn file_has_program_id(file: &str, want: &str) -> bool {
+    let name = want.rsplit('/').next().unwrap_or(want);
+    let has = |b: &[u8], needle: &str| b.windows(needle.len()).any(|w| w.iter().zip(needle.bytes()).all(|(x, y)| x.to_ascii_uppercase() == y));
+    std::fs::read(file).is_ok_and(|b| has(&b, "PROGRAM-ID") && has(&b, name))
+}
+
+/// Whether the id of a program vertex is `want`, or a nested program of that name.
+fn program_matches(program: &Value, want: &str) -> bool {
+    program.as_str().and_then(|s| s.strip_prefix("program:")).is_some_and(|body| body == want || body.ends_with(&format!("/{want}")))
+}
+
+/// The links lines of a drill graph (--program): the Routine vertices and the edges with both
+/// ends among the vertices of the unit, the shared vertices and the Routine vertices.
+fn filter_drill_links(links: &[String], unit_lines: &[String], shared: &[String]) -> Vec<String> {
+    const NODE_PREFIX: &str = "{\"type\":\"node\",\"id\":\"";
+    let mut have: HashSet<String> = HashSet::new();
+    for l in unit_lines.iter().chain(shared.iter()) {
+        if l.starts_with(NODE_TYPE) {
+            if let Some(id) = node_id(l, NODE_PREFIX) {
+                have.insert(id.to_string());
+            }
+        }
+    }
+    let mut nodes = Vec::new();
+    for l in links {
+        if l.starts_with(NODE_TYPE) {
+            if let Some(id) = node_id(l, NODE_PREFIX) {
+                if vertex_label(l) == Some("Routine") || have.contains(id) {
+                    have.insert(id.to_string());
+                    nodes.push(l.clone());
+                }
+            }
+        }
+    }
+    let mut edges = Vec::new();
+    for l in links {
+        if !l.starts_with(NODE_TYPE) {
+            if let (Some(s), Some(e)) = (end_id(l, "start"), end_id(l, "end")) {
+                if have.contains(s) && have.contains(e) {
+                    edges.push(l.clone());
+                }
+            }
+        }
+    }
+    nodes.extend(edges);
+    nodes
+}
+
+/// The lines of a unit of the control level: all except the REACHES edges, the reaching definitions
+/// of data. The schema still has the REACHES type.
+fn filter_control_lines(lines: &[String]) -> Vec<String> {
+    lines.iter().filter(|l| edge_label(l) != Some("REACHES")).cloned().collect()
 }
 
 /// The lines of a unit of the summary level: its programs, copybooks, files, tables and columns,
@@ -670,7 +737,11 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
         }
     }
     let lines = lines.unwrap_or_default();
-    let lines = if ctx.level == Level::Summary { filter_summary_lines(&lines) } else { lines };
+    let lines = match ctx.level {
+        Level::Full => lines,
+        Level::Control => filter_control_lines(&lines),
+        Level::Summary => filter_summary_lines(&lines),
+    };
     if let Err(e) = write_lines(&path, &lines) {
         errors.push(format!("{}: {e}", path.display()));
         message = Some(format!("{}: {e}", path.display()));
@@ -847,7 +918,7 @@ fn job_entries(workspace: &Workspace, root: &Path) -> Vec<(String, IndexJob)> {
     entries
 }
 
-fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, units: Units, gzip: bool, stats: bool, level: Level) -> Result<(), String> {
+fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, units: Units, gzip: bool, stats: bool, level: Level, program: Option<&str>) -> Result<(), String> {
     let entries = job_entries(workspace, root);
     if out.exists() {
         std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
@@ -857,8 +928,38 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     let kept = root.join(".cobaltite-analyze");
     let ctx = Context { root, kept: &kept, tool: &tool, out, units, level };
     let shared = shared_grammars(&entries)?;
+    let want = program.map(|p| p.trim().trim_matches(|c| c == '"' || c == '\'').to_uppercase());
     let all: Vec<usize> = (0..entries.len()).collect();
-    let analyzed = analyze_indices(&entries, &all, &ctx, &shared, threads)?;
+    let indices: Vec<usize> = match &want {
+        None => all,
+        Some(w) => {
+            let candidates: Vec<usize> = (0..entries.len()).filter(|&i| file_has_program_id(&entries[i].1.file, w)).collect();
+            if candidates.is_empty() { all } else { candidates }
+        }
+    };
+    let analyzed = analyze_indices(&entries, &indices, &ctx, &shared, threads)?;
+    let analyzed = match &want {
+        None => analyzed,
+        Some(w) => {
+            let units: BTreeSet<String> = analyzed.iter().filter(|a| a.programs.iter().any(|p| program_matches(p, w))).map(|a| a.unit.clone()).collect();
+            if units.is_empty() {
+                return Err(format!("program {program:?} is not in the project"));
+            }
+            if units.len() > 1 {
+                return Err(format!("program {program:?} is in more than one unit: {}", units.iter().cloned().collect::<Vec<_>>().join(", ")));
+            }
+            let keep = units.iter().next().unwrap().clone();
+            let mut kept = Vec::new();
+            for a in analyzed {
+                if a.unit == keep {
+                    kept.push(a);
+                } else {
+                    let _ = std::fs::remove_file(out.join(&a.file));
+                }
+            }
+            kept
+        }
+    };
     let mut states = Vec::new();
     let mut summaries = Vec::new();
     for a in analyzed {
@@ -884,10 +985,25 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     let shared_lines = cobaltite_graph::shared(&summaries);
     let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
     let links = if level == Level::Summary { filter_summary_links(&links) } else { links };
-    let nf_map = not_found_by_unit(&not_found_vec, &states);
-    for s in &mut states {
-        s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
-    }
+    let links = match &want {
+        None => {
+            let nf_map = not_found_by_unit(&not_found_vec, &states);
+            for s in &mut states {
+                s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
+            }
+            links
+        }
+        Some(_) => {
+            // The drill graph is the unit and what is made of it: links to vertices of this unit
+            // or to a routine of the run-time system, not to programs of other units.
+            let mut unit_lines_all = Vec::new();
+            for s in &states {
+                let path = out.join(&s.file);
+                unit_lines_all.extend(unit_lines(&path).map_err(|e| format!("{}: {e}", path.display()))?);
+            }
+            filter_drill_links(&links, &unit_lines_all, &shared_lines)
+        }
+    };
     write_plain_lines(&out.join("links.jsonl"), &links)?;
     write_plain_lines(&out.join("shared.jsonl"), &shared_lines)?;
 
@@ -975,6 +1091,10 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         "unit_files": units.manifest(),
         "analyzed": states.iter().map(|s| s.unit.clone()).collect::<Vec<_>>(),
     });
+    let mut manifest = manifest;
+    if let Some(w) = &want {
+        manifest["program"] = json!(w);
+    }
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
 }
 

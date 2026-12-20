@@ -15,7 +15,11 @@ project, and `gen.py` which writes the project. The conclusions are in docs/ai-l
   COPY chains of the diagnostics. It also compares the `offset` and `length` of the DataItem
   vertices of the graph (format 7) with `cobaltite layout`, maps JaCoCo's report of the Java
   runs back to COBOL lines with `cobaltite coverage jacoco`, and compares the batch's mapped
-  counts with those of `run --coverage`. It writes `report.json` and `report.md` to `--report`.
+  counts with those of `run --coverage`. It checks `analyze --level control` (the full graph
+  without REACHES) and `--level summary` (the interface and skeleton of the programs) against
+  the full graph, and that the literal SQL of `EXECUTE IMMEDIATE` in SQL005 has its WRITES and
+  READS edges to a table and a column (format 9). It writes `report.json` and `report.md` to
+  `--report`.
 - `report/`: the report of the last rehearsal (docs/ai-loop.md reads it).
 
 On the build machine (Linux, with Docker for ArcadeDB):
@@ -45,6 +49,10 @@ python3 tools/ai-loop/drill.py --binary target/debug/cobaltite --jacoco ~/jacoco
   - `cobaltite layout` takes no `--project`: the drill passes the project's settings as options
     (`--dialect MF --format fixed -I copy --preprocess --sql oracle`).
 - A step whose tool is missing is recorded as skipped, with why.
+
+The graph files are gzip (format 8 on): the drill reads `graph.ndjson.gz` as the manifest names
+it, imports `graph.ndjson.gz` into ArcadeDB by `IMPORT DATABASE`, and writes the upper layer
+with `--apply-sql` for its `apply.sql`.
 
 `drill.py` starts ArcadeDB with `tools/arcadedb.sh`; with `--no-arcadedb` it leaves the import
 and the queries out. The container is started again when it runs without

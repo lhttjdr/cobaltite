@@ -1,6 +1,6 @@
-# 图导出：控制流与数据流的 JSON lines（格式 8）
+# 图导出：控制流与数据流的 JSON lines（格式 9）
 
-状态：格式 8，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 9，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -17,7 +17,9 @@
 - [未知](#未知)
 - [单元、键与清单](#单元键与清单)
 - [上层](#上层)
+- [控制级别](#控制级别)
 - [摘要级别](#摘要级别)
+- [下钻到单个程序](#下钻到单个程序)
 - [导入 ArcadeDB](#导入-arcadedb)
 - [压缩与速度](#压缩与速度)
 - [测试](#测试)
@@ -36,8 +38,9 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--whole-callers`：在上层里，把与其他程序之间的边有变化的程序整个作为一个单元输出。适用于索引工具只能整程序替换的情况。
 - `-j, --jobs <n>`：同时分析的文件数，每个文件一个线程（默认每个 CPU 一个，最多 12 个，因为每个线程持有约 128 MB 的解析结果：不超过可用内存的一半，也不超过 1.5 GB）。与 `check` 一样，线程数不同，输出相同。
 - `--compress gzip|none`：默认 `gzip`：`graph.ndjson.gz` 和 `upsert.jsonl.gz` 是 gzip（每段 8 MB，多线程压缩，所以任何 `-j` 下字节都相同）。ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能导入 `.gz`，不能读 `.zst`。`none` 写纯文本的 `graph.ndjson` 和 `upsert.jsonl`。
-- `--level full|summary`：默认 `full`，完整的图。`summary` 只写程序、例程、copybook、文件、文件描述、表、列、容器、事务、节、段落以及 CALL 和 EXEC CICS 语句，程序与其节、段落之间的 CONTAINS，以及 COPIES、到文件描述的 DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS：没有其他语句、基本块、数据项、REACHES、USES、PASSES（[摘要级别](#摘要级别)）。清单记下级别，底层只能在自己的级别下使用。
+- `--level full|control|summary`：默认 `full`，完整的图。`control` 是除 REACHES 边（数据的到达定义）之外的完整图（[控制级别](#控制级别)）。`summary` 只写程序、例程、copybook、文件、文件描述、表、列、容器、事务、节、段落以及 CALL 和 EXEC CICS 语句，程序与其节、段落之间的 CONTAINS，以及 COPIES、到文件描述的 DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS：没有其他语句、基本块、数据项、REACHES、USES、PASSES（[摘要级别](#摘要级别)）。清单记下级别，底层只能在自己的级别下使用。
 - `--apply-sql`（配合 `--base`）：同时写 `apply.sql`，即 `delete.jsonl` 和 `upsert.jsonl` 的 ArcadeDB 脚本。不加这个选项就不写。
+- `--program <name>`：只写一个程序的底层，即它源文件所在的单元在完整级别下的图（[下钻到单个程序](#下钻到单个程序)）。
 - `--stats`：按顶点、边的类型打印图的行数和字节数，从大到小。
 - `--units-plain`：单元文件写成普通的 `.jsonl`，不写二进制的 `.cgu.gz`（调试用）。
 
@@ -247,6 +250,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - ASSIGN 到数据项时，值要到运行时才知道，所以记为[未知](#未知)。
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
+  - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；主变量或表达式中的文本仍是 `sql-dynamic`；
   - 选择列表为 `*` 时，读的是表而不是列；
   - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
   - 语句涉及多个表时，未限定的列不连 Column 边（不猜属于哪个表），Table 边照常。
@@ -263,7 +267,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
   - `call-target`：CALL 一个数据项；
   - `assign`：ASSIGN 到数据项；
-  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE；
+  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量、表达式或无法理解（字面量字符串按静态 SQL 分析）；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
   - `alter`：ALTER 了未知的过程；
   - `not-found`：被调程序不在项目里的 CALL。
@@ -301,7 +305,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ```json
 {
-  "format": 8,
+  "format": 9,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -327,7 +331,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 }
 ```
 
-单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`level` 是 `full` 或 `summary`（[摘要级别](#摘要级别)）。`format` 与本 cobaltite 的格式（8）不同、或 `level` 不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
+单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`level` 是 `full` 或 `summary`（[摘要级别](#摘要级别)）。`format` 与本 cobaltite 的格式（9）不同、或 `level` 不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
 
 底层目录里有：
 
@@ -373,6 +377,12 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 加 `--whole-callers` 时，有 link 变化的单元也整个作为 changed 输出，这样工具只需按程序替换。
 
+## 控制级别
+
+`analyze --level control` 写出除 `REACHES` 边（数据的到达定义，见[数据流](#数据流)）之外的完整图：程序、节、段落、语句、基本块、`FLOWS_TO`、`PERFORMS`、数据项、`USES`、文件、表、列和调用。`REACHES` 占完整图字节约 82%：在 1000 个程序的仓库上（[压缩与速度](#压缩与速度)），控制级别是 3,925.2 MB JSON lines、gzip 后 160.1 MB（12,496,267 行），而 `full` 是 21,975.8 MB 和 684.5 MB。默认 `-j` 的完整运行用 108.6 s、峰值内存 1,795 MB，单元文件 224.8 MB（`full` 为 413.6 MB）。
+
+schema 仍保留 `REACHES` 类型和它的索引，边的 `id` 属性不变（去掉 `REACHES` 后，APOC id `e1`、`e2`……按写出顺序编号）。清单写 `"level": "control"`；其他级别的底层会被拒绝，控制级别的上层与其他级别一样可用。
+
 ## 摘要级别
 
 `analyze --level summary` 为大仓库的全盘扫描写出项目的接口和程序骨架，而不是每条语句。在 1000 个程序的仓库上（[压缩与速度](#压缩与速度)），它是 118.5 MB JSON lines、gzip 后 6.7 MB，而 `full` 是 21,975.8 MB 和 684.5 MB。它写出：
@@ -382,6 +392,26 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 没有其他语句、`BasicBlock`、`DataItem`、`REACHES`、`USES`、`PERFORMS`、`FLOWS_TO`、`READS`、`WRITES`、`PASSES`、`HAS_PART`、`REDEFINES`、`OVERLAPS`、`HAS_RECORD`。
 
 单元文件保存摘要的行，上层的 `upsert.jsonl.gz` 也是同一级别。清单写 `"level": "summary"`；其他级别的底层会被拒绝。`-j` 是多少输出都相同。
+
+## 下钻到单个程序
+
+`analyze --project <dir> --program <name> -o <dir>` 写出 `full` 级别下某一个程序的图，供在 `summary` 或 `control` 级别扫完整个仓库后按需打开一个程序的索引工具使用。`<name>` 是它的 PROGRAM-ID，不区分大小写；嵌套程序写作 `OUTER/INNER`，也可以只写它自己的名字。输出是与 `analyze -o` 同样的底层：
+
+- `units/` 只有该程序的单元（源文件）：它的全部程序（包括嵌套的和后面的）在 `full` 级别下，含语句、基本块、数据项和 `REACHES`；
+- `graph.ndjson.gz`（`--compress none` 时为 `graph.ndjson`）包含该单元的行、它用到的共享顶点（copybook、文件、表、列、容器、事务），以及在本单元内连起来的 links：到同一单元的程序或运行时系统 `Routine` 的 `CALLS`（带 `Routine` 顶点）、它的数据项之间的 `PASSES`、`RUNS`；
+- 不包含到其他单元程序的 links：调用其他单元程序的 `CALL` 在图中保留它的语句，但它的 `CALLS` 边、`PASSES` 边和对方程序的顶点不在这里（它们在 `summary` 或 `control` 图里）；不为它们生成 `found: false` 的 `Program`，这里的语句也没有 `not_found`；
+- `manifest.json` 是一个只有该单元的底层清单，带 `"program": "<NAME>"`（大写的 PROGRAM-ID）；`links.jsonl`、`shared.jsonl`、`schema.sql` 与底层相同，只是针对该单元。
+
+只解析含有 `PROGRAM-ID` 和该名字的文件，所以一次下钻只解析一个单元；没有单元有这个程序、或不止一个单元有，都会报错；`--program` 不能与 `--base` 或 `--level control|summary` 同用。在 `proj100` 上（100 个程序，[压缩与速度](#压缩与速度)）：
+
+| | `analyze -o`（full） | `--program PGM0000` |
+|---|---:|---:|
+| 墙钟时间（负载平均值） | 14.0 s（7） | 1.9 s（7） |
+| 峰值内存 | 1,583 MB | 195 MB |
+| `graph.ndjson.gz` | 68.06 MB | 0.67 MB |
+| `units/` | 41.30 MB | 0.41 MB |
+| `manifest.json` | 2.51 MB | 0.02 MB |
+| 全部输出 | 112.3 MB | 1.13 MB |
 
 ## 导入 ArcadeDB
 
@@ -635,7 +665,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 ### 测试里的 COBOL
 
-解释器和 Java 运行时测试的源码里有 120 个完整程序（Micro Focus 自由格式 95 个、固定格式 7 个，GnuCOBOL 18 个；其余是由片段经 `format!` 拼出的），Pro*COBOL for Oracle 在 `apps/cobaltite-cli/tests/oracle` 有 35 个样例：共 155 个。每个目录的完整运行和 `--base` 运行都没有崩溃、没有错误：项目没变时一个单元也不解析，改一个程序时只解析该单元。未知原因都是文档里写的那些：`not-found` 是 CALL 的程序不在任何单元里，或 CALL 的数据项的值是这样一个名字；`assign` 是 ASSIGN 到数据项；`call-target` 是 CALL 一个值未知的数据项；以及找不到的 copybook（测试在运行时自己写出它们）。发现的一个缺口记在 [todo.md](todo.md)：EXECUTE IMMEDIATE 或 PREPARE 里的字面量 SQL 字符串标为 `sql-dynamic`。
+解释器和 Java 运行时测试的源码里有 120 个完整程序（Micro Focus 自由格式 95 个、固定格式 7 个，GnuCOBOL 18 个；其余是由片段经 `format!` 拼出的），Pro*COBOL for Oracle 在 `apps/cobaltite-cli/tests/oracle` 有 35 个样例：共 155 个。每个目录的完整运行和 `--base` 运行都没有崩溃、没有错误：项目没变时一个单元也不解析，改一个程序时只解析该单元。未知原因都是文档里写的那些：`not-found` 是 CALL 的程序不在任何单元里，或 CALL 的数据项的值是这样一个名字；`assign` 是 ASSIGN 到数据项；`call-target` 是 CALL 一个值未知的数据项；以及找不到的 copybook（测试在运行时自己写出它们）。EXECUTE IMMEDIATE 或 PREPARE 里的字面量 SQL 字符串现在按静态 SQL 分析：它的表和列有 `READS` 和 `WRITES`。
 
 下面的表是用格式 2 测的。
 
@@ -759,7 +789,10 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 带 COMMAREA 的 CICS LINK；
   - PUT 与 GET CONTAINER；
   - RETURN TRANSID；
-- 未知：CALL 数据项、ASSIGN 到数据项、EXECUTE IMMEDIATE；
+- 未知：CALL 数据项、ASSIGN 到数据项、主变量的 EXECUTE IMMEDIATE；
+- EXECUTE IMMEDIATE 和 PREPARE 中的字面量 SQL：与静态语句相同的表和列，主变量仍是 `sql-dynamic`；
+- `--level control`：没有 REACHES 的完整图，schema 保留 REACHES，上层可用；
+- `--program`：单元的行的与全量图相同（APOC 边的本地编号除外），带它用到的共享顶点，没有到其他单元的 CALLS 和 PASSES；项目里没有的名字和别的级别会报错；
 - 位置与 ID：
   - 被 copybook 再 COPY 进来的 copybook 里的语句；
   - 嵌套程序；

@@ -124,6 +124,8 @@ oracle の `nls.cbl` は Shift_JIS のファイルで、`--encoding Shift_JIS` �
 - 割れないトークンの組（`(WS-INDEX)` のような添字）を含む長い式が誤った場所で折り返され、文全体が行ごとのレイアウトに戻り、入れ子の文の字下げが失われていました（`PERFORM` の中の `COMPUTE ... ON SIZE ERROR ...`）。離してはならない隣り合うトークンの組は、まとめて次の行へ移すようにしました。
 - コロンの前の空白が消え、`INDEXED BY :TAG:-IX` が `INDEXED BY:TAG:-IX` になり、`:TAG:` プレースホルダーを含む `RECnn.cpy` 20 個がすべて「結果が変わる」として拒否されていました。コロンは両側の空白を元のとおりに保ち、`A(1:2)` のように隣り合うときは空白を入れません。
 
+この節の検査はテスト `apps/cobaltite-cli/tests/format_corpus.rs` です。`cargo test -p cobaltite-cli --test format_corpus` は小さなコーパス（生成したプログラム 20 本とその登録集原文、oracle と MF の例の一部、抽出したプログラム 40 本）を数秒で整形し、同じ性質を確かめます。`cargo test -p cobaltite-cli --test format_corpus -- --ignored --nocapture` は表のコーパス全体を整形し、表のすべての数を確かめます。構文解析器がテキストを理解できないという拒否がないこと、拒否が構文解析できないインラインの断片 8 つだけであることも確かめます（16 スレッドのマシンで約 12 秒）。
+
 ## 既知の制限
 
 - 構文解析器がファイル全体を理解するときだけ整形します。まだ文法にない Pro*COBOL の SQL の形があり（たとえば `MODEL` 句の規則の FOR ループと ORDER BY）、そのようなファイルは拒否され、変わらず残ります。

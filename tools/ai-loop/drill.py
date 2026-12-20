@@ -202,7 +202,7 @@ def coverage_analysis(cov, project):
 def analyze_graph(out_dir):
     out = {"vertices": {}, "edges": {}, "lines": 0, "bad_json": 0, "position_missing": 0, "copybook_vertices": 0, "copybook_with_chain": 0, "dangling_edges": 0, "ids": set(), "issues": []}
     manifest = json.loads((out_dir / "manifest.json").read_text())
-    out["manifest"] = {"format": manifest.get("format"), "layer": manifest.get("layer"), "base": manifest.get("base"), "units": len(manifest.get("units", {}))}
+    out["manifest"] = {"format": manifest.get("format"), "layer": manifest.get("layer"), "base": manifest.get("base"), "level": manifest.get("level"), "graph": manifest.get("graph", {}).get("file"), "units": len(manifest.get("units", {}))}
     out["units"] = sorted(manifest.get("units", {}).keys())
     out["unit_errors"] = {u: v.get("errors") for u, v in manifest.get("units", {}).items() if v.get("errors")}
     ids, starts, ends = set(), [], []
@@ -643,8 +643,8 @@ def step_layout(rn, project, phase, analyze_full):
     """DataItem `offset` and `length` in the graph (format 7, docs/graph-export.md) against `cobaltite
     layout`: the same bytes for every item, `~` for offset_varies, `!` for assumed layout, `?` for
     an item whose place is not known. Layout reads the sources as the project says; it has no --project."""
-    graph = rn.out / f"analyze-{phase}" / "graph.ndjson"
-    if analyze_full.get("exit") != 0 or not graph.exists():
+    full_dir = rn.out / f"analyze-{phase}"
+    if analyze_full.get("exit") != 0 or not (full_dir / "manifest.json").exists():
         return {"skipped": "analyze did not write the graph"}
     opts = ["--dialect", "MF", "--format", "fixed", "-I", "copy", "--preprocess", "--sql", "oracle"]
     r = rn.run(["layout", *opts, *sources(project)])
@@ -654,7 +654,8 @@ def step_layout(rn, project, phase, analyze_full):
         return out
     rows = layout_rows(r["stdout"])
     items = {}
-    for line in graph.read_text().splitlines():
+    graph_lines, _ = read_graph(full_dir)
+    for line in graph_lines:
         v = json.loads(line)
         if v["type"] == "node" and v["labels"][0] == "DataItem":
             prog, path = v["id"][len("data:"):].split("/", 1)
@@ -829,6 +830,128 @@ def step_java_batch(rn, project, phase, jacoco, run_step):
     if interp.exists():
         src = "".join(f.read_text() for f in sem.glob("*.java"))
         out["compare"] = compare_jacoco(mp, json.loads(interp.read_text()), src)
+    return out
+
+
+SUMMARY_VERTICES = {"Program", "Routine", "Copybook", "File", "FileDescription", "Table", "Column", "Container", "Transaction", "Section", "Paragraph"}
+SUMMARY_EDGES = {"COPIES", "ASSIGNED_TO", "STARTS", "CALLS", "RUNS"}
+
+
+def read_graph(out_dir):
+    """The lines of the graph which manifest.json names: graph.ndjson.gz by default (format 8 on)."""
+    manifest = json.loads((out_dir / "manifest.json").read_text())
+    graph = out_dir / manifest.get("graph", {}).get("file", "graph.ndjson")
+    if not graph.exists():
+        for alt in ("graph.ndjson.gz", "graph.ndjson"):
+            if (out_dir / alt).exists():
+                graph = out_dir / alt
+                break
+    with (gzip.open(graph, "rt", encoding="utf-8") if graph.suffix == ".gz" else graph.open(encoding="utf-8")) as f:
+        return [l for l in f.read().splitlines() if l], manifest
+
+
+def graph_norm(line):
+    """A line of the graph as an object, with the id of an edge in `id`: the APOC id ("e1", ...) is
+    numbered as the edges are written, so it differs between the levels; the id of an edge is its
+    property `id`."""
+    v = json.loads(line)
+    if v["type"] == "relationship":
+        v["id"] = v["properties"]["id"]
+    return v
+
+
+def summary_keeps(v, verbs):
+    """Whether a line of the full graph is one of the summary level (docs/graph-export.md): the
+    programs, routines, copybooks, files, file descriptions, tables, columns, containers,
+    transactions, sections, paragraphs and CALL and EXEC CICS statements, with CONTAINS, COPIES,
+    DEFINES to file descriptions, ASSIGNED_TO, STARTS, CALLS and RUNS."""
+    if v["type"] == "node":
+        lab = v["labels"][0]
+        return lab in SUMMARY_VERTICES or (lab == "Statement" and v["properties"].get("verb") in ("CALL", "EXEC CICS"))
+    lab = v["label"]
+    if lab in SUMMARY_EDGES:
+        return True
+    if lab == "DEFINES":
+        return v["end"]["labels"][0] == "FileDescription"
+    if lab == "CONTAINS":
+        end = v["end"]
+        return end["labels"][0] != "Statement" or verbs.get(end["id"]) in ("CALL", "EXEC CICS")
+    return False
+
+
+def literal_dynamic_sql(full_dir):
+    """A literal SQL string in EXECUTE IMMEDIATE or PREPARE is read as the SQL of an EXEC SQL
+    statement (format 9, docs/graph-export.md, Between programs, SQL): its tables and columns have
+    READS and WRITES edges from the statement, and it is not `unknown: ["sql-dynamic"]`."""
+    lines, _ = read_graph(full_dir)
+    vertices, edges = {}, {}
+    for l in lines:
+        v = json.loads(l)
+        if v["type"] == "node":
+            vertices[v["id"]] = v
+        elif v["label"] in ("READS", "WRITES"):
+            edges.setdefault(v["start"]["id"], []).append([v["label"], v["end"]["id"]])
+    found, issues = [], []
+    for id, v in vertices.items():
+        if v["labels"][0] == "Statement" and "EXECUTE IMMEDIATE" in v["properties"].get("text", ""):
+            e = sorted(edges.get(id, []))
+            unknown = v["properties"].get("unknown")
+            found.append({"id": id, "unknown": unknown, "edges": e})
+            if "sql-dynamic" in (unknown or []):
+                issues.append(f"{id}: a literal EXECUTE IMMEDIATE is sql-dynamic")
+            if not any(lab == "WRITES" and end.startswith("table:") for lab, end in e):
+                issues.append(f"{id}: no WRITES edge to a table from the literal SQL")
+            if not any(lab == "READS" and end.startswith("column:") for lab, end in e):
+                issues.append(f"{id}: no READS edge to a column of the literal SQL")
+    if not found:
+        issues.append("no EXECUTE IMMEDIATE of a literal string in the graph")
+    return {"statements": found, "issues": issues}
+
+
+def step_levels(rn, project, phase, full_dir):
+    """--level control and --level summary against the full graph (docs/graph-export.md), and the
+    literal SQL of EXECUTE IMMEDIATE. Control is the full graph without the REACHES edges; summary
+    is the full graph cut down to the interface and the skeleton of the programs (summary_keeps)."""
+    if not (full_dir / "manifest.json").exists():
+        return {"skipped": "analyze did not write the base layer"}
+    full_lines, full_manifest = read_graph(full_dir)
+    full = [graph_norm(l) for l in full_lines]
+    verbs = {v["id"]: v["properties"].get("verb") for v in full if v["type"] == "node" and v["labels"][0] == "Statement"}
+    out = {"full": {"lines": len(full), "format": full_manifest.get("format"), "level": full_manifest.get("level"), "graph": full_manifest.get("graph", {}).get("file")}}
+    ctl_dir = rn.out / f"control-{phase}"
+    r = rn.run(["analyze", "--project", ".", "--level", "control", "-o", str(ctl_dir)])
+    c = {"exit": r["exit"], "secs": r["secs"]}
+    if r["exit"] == 0:
+        lines, m = read_graph(ctl_dir)
+        got = sorted(json.dumps(graph_norm(l), sort_keys=True) for l in lines)
+        want = sorted(json.dumps(v, sort_keys=True) for v in full if not (v["type"] == "relationship" and v["label"] == "REACHES"))
+        c.update({"level": m.get("level"), "lines": len(lines), "reaches_in_full": sum(1 for v in full if v["type"] == "relationship" and v["label"] == "REACHES"), "same_as_full_without_reaches": got == want})
+        if got != want:
+            c["issues"] = [f"{len(set(got) - set(want))} lines in control which the full graph without REACHES does not have, {len(set(want) - set(got))} missing"]
+    else:
+        c["stderr"] = r["stderr"].strip()[:200]
+    out["control"] = c
+    sum_dir = rn.out / f"summary-{phase}"
+    r = rn.run(["analyze", "--project", ".", "--level", "summary", "-o", str(sum_dir)])
+    sm = {"exit": r["exit"], "secs": r["secs"]}
+    if r["exit"] == 0:
+        lines, m = read_graph(sum_dir)
+        got = sorted(json.dumps(graph_norm(l), sort_keys=True) for l in lines)
+        want = sorted(json.dumps(v, sort_keys=True) for v in full if summary_keeps(v, verbs))
+        verts, edges = {}, {}
+        for l in lines:
+            v = json.loads(l)
+            if v["type"] == "node":
+                verts[v["labels"][0]] = verts.get(v["labels"][0], 0) + 1
+            else:
+                edges[v["label"]] = edges.get(v["label"], 0) + 1
+        sm.update({"level": m.get("level"), "lines": len(lines), "vertices": verts, "edges": edges, "same_as_full_filtered": got == want})
+        if got != want:
+            sm["issues"] = [f"{len(set(got) - set(want))} lines in summary which the full graph filtered does not have, {len(set(want) - set(got))} missing"]
+    else:
+        sm["stderr"] = r["stderr"].strip()[:200]
+    out["summary"] = sm
+    out["dynamic_sql"] = literal_dynamic_sql(full_dir)
     return out
 
 
@@ -1057,6 +1180,7 @@ def main():
         base_dir = out / f"analyze-{prev_phase}" if prev_phase else None
         entry["steps"]["analyze"] = step_analyze(rn, project, phase, base_dir, base_supported)
         entry["steps"]["layout"] = step_layout(rn, project, phase, entry["steps"]["analyze"]["full"])
+        entry["steps"]["levels"] = step_levels(rn, project, phase, out / f"analyze-{phase}")
         if arc is not None:
             if i == 0:
                 entry["steps"]["arcadedb"] = arcadedb_base(arc, out / f"analyze-{phase}", report)
@@ -1067,7 +1191,7 @@ def main():
         prev_phase = phase
         entry["secs"] = round(now() - start, 3)
         report["phases"].append(entry)
-        print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, compiled {entry['steps']['compiled'].get('compile_exit', 'skipped')}/{entry['steps']['compiled'].get('run_exit', '-')}, java {[x['exit'] for x in entry['steps']['java_coverage']] if isinstance(entry['steps']['java_coverage'], list) else 'skipped'}, analyze {entry['steps']['analyze']['full']['exit']}, layout {entry['steps']['layout'].get('mismatch', 'skipped')}, jacoco {entry['steps']['java_batch'].get('map', {}).get('exit', entry['steps']['java_batch'].get('translate_exit', 'skipped'))}", flush=True)
+        print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, compiled {entry['steps']['compiled'].get('compile_exit', 'skipped')}/{entry['steps']['compiled'].get('run_exit', '-')}, java {[x['exit'] for x in entry['steps']['java_coverage']] if isinstance(entry['steps']['java_coverage'], list) else 'skipped'}, analyze {entry['steps']['analyze']['full']['exit']}, layout {entry['steps']['layout'].get('mismatch', 'skipped')}, jacoco {entry['steps']['java_batch'].get('map', {}).get('exit', entry['steps']['java_batch'].get('translate_exit', 'skipped'))}, levels {entry['steps']['levels'].get('control', {}).get('same_as_full_without_reaches', 'skipped')}/{entry['steps']['levels'].get('summary', {}).get('same_as_full_filtered', '-')}/{len(entry['steps']['levels'].get('dynamic_sql', {}).get('issues', []))}", flush=True)
 
     if arc is not None:
         try:
@@ -1120,6 +1244,16 @@ def markdown(report):
             continue
         miss = lambda part: f"{c['missing_with_java_code'][part]}/{c['missing_without_java_code'][part]}"
         lines.append(f"| {p['name']} | {lay} | {b['translate_exit']} | {b['run'].get('same_output_as_run')} | {c['matched']['statements']} / {c['count_differs']['statements']} / {miss('statements')} | {c['matched']['procedures']} / {c['count_differs']['procedures']} / {len(c['missing_procedures'])} | {c['matched']['branches']} / {c['count_differs']['branches']} / {miss('branches')} |")
+    lines += ["", "## Graph levels and literal dynamic SQL", "", "| Phase | format | full lines | control lines | full without REACHES = control | summary lines | summary = full filtered | literal EXECUTE IMMEDIATE edges | issues |", "|---|---|---|---|---|---|---|---|---|"]
+    for p in report["phases"]:
+        lv = p["steps"].get("levels") or {}
+        if "skipped" in lv:
+            lines.append(f"| {p['name']} | skipped | | | | | | | {lv['skipped']} |")
+            continue
+        c, sm, d = lv.get("control", {}), lv.get("summary", {}), lv.get("dynamic_sql", {})
+        dyn = "; ".join(f"{x['id']}: {' '.join(l + ' ' + e for l, e in x['edges'])}" for x in d.get("statements", [])) or "-"
+        issues = (c.get("issues", []) + sm.get("issues", []) + d.get("issues", []))[:4]
+        lines.append(f"| {p['name']} | {lv['full'].get('format')} | {lv['full'].get('lines')} | {c.get('lines', '-')} | {c.get('same_as_full_without_reaches')} | {sm.get('lines', '-')} | {sm.get('same_as_full_filtered')} | {dyn} | {'; '.join(issues) or 'none'} |")
     lines += ["", "## Diagnostics", "", "| Phase | check total (copybook/with chain) | lint total | issues |", "|---|---|---|---|"]
     for p in report["phases"]:
         c = p["steps"]["check"].get("diagnostics", {})

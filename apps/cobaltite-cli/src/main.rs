@@ -198,6 +198,12 @@ Commands:
                                    with IMPORT DATABASE (the default).
   analyze --stats                  Print the lines and bytes of the graph by vertex
                                    and edge type, largest first.
+  analyze --level control          All but the REACHES edges (the reaching definitions);
+                                   programs, paragraphs, statements, blocks, data flow
+                                   otherwise, for a repository scan.
+  analyze --program <name>         Write the base layer of one program only: the unit of
+                                   its source file at the full level, the shared
+                                   vertices it uses and its calls within the unit.
   analyze --level summary          Write only programs, copybooks, files, tables,
                                    columns, sections, paragraphs and calls, not
                                    each statement or its data flow (default: full).
@@ -337,6 +343,7 @@ Options for compile and test --compiled:
   --native-lib <file>              The runtime of compiled programs, which is
                                    by default next to cobaltite.
   --emit-llvm                      Only write the LLVM IR, to <program>.ll.
+  --optimize <level>               For clang: 0, 1, 2, 3, s, z or fast (default 2).
 
 Options for run, sql and lint:
   --input <file.toml>              A description of what the program gets: ACCEPT,
@@ -475,14 +482,18 @@ struct Options {
     compress: Option<String>,
     /// For analyze: print the lines and bytes of the graph by vertex and edge type (--stats).
     stats: bool,
-    /// For analyze: how much of the graph is written: full (the default) or summary (--level).
+    /// For analyze: how much of the graph is written: full (the default), control or summary (--level).
     level: Option<String>,
+    /// For analyze: write only the unit of this program (--program).
+    program: Option<String>,
     /// For analyze with --base: also write apply.sql, the ArcadeDB script for the layer (--apply-sql).
     apply_sql: bool,
     /// For compile: clang, the runtime, and whether only the LLVM IR is written.
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
     emit_llvm: bool,
+    /// For compile: the level of optimization of clang, as `--optimize 0` (-O0). 2 if not given.
+    optimize: Option<String>,
     /// For check, lint, run and test: the output as JSON (docs/json.md).
     json: bool,
     args: Vec<String>,
@@ -547,10 +558,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         compress: None,
         stats: false,
         level: None,
+        program: None,
         apply_sql: false,
         clang: None,
         native_lib: None,
         emit_llvm: false,
+        optimize: None,
         json: false,
         words: Default::default(),
         args: Vec::new(),
@@ -724,6 +737,13 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
+            "--optimize" => {
+                let level = value(&mut i, a)?.to_string();
+                if !matches!(level.as_str(), "0" | "1" | "2" | "3" | "s" | "z" | "fast") {
+                    return Err(format!("--optimize takes 0, 1, 2, 3, s, z or fast, not {level}"));
+                }
+                o.optimize = Some(level);
+            }
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
             "--base" => o.base = Some(PathBuf::from(value(&mut i, a)?)),
             "--whole-callers" => o.whole_callers = true,
@@ -731,6 +751,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--compress" => o.compress = Some(value(&mut i, a)?),
             "--stats" => o.stats = true,
             "--level" => o.level = Some(value(&mut i, a)?),
+            "--program" => o.program = Some(value(&mut i, a)?),
             "--apply-sql" => o.apply_sql = true,
             "--index" => o.index = Some(PathBuf::from(value(&mut i, a)?)),
             "--no-cache" => o.no_cache = true,

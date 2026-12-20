@@ -191,6 +191,14 @@ Two defects were found and fixed:
   20 `RECnn.cpy` copybooks with `:TAG:` placeholders were refused as changed. A colon now keeps
   the spaces it had around it, and none when adjacent as in `A(1:2)`.
 
+The checks of this section are the test `apps/cobaltite-cli/tests/format_corpus.rs`.
+`cargo test -p cobaltite-cli --test format_corpus` formats a small corpus (20 generated programs,
+their copybooks, some oracle and MF samples, and 40 extracted programs) in a few seconds and checks
+the same properties. `cargo test -p cobaltite-cli --test format_corpus -- --ignored --nocapture`
+formats the whole corpus of the table and checks every number of it, and that no file is refused
+because the parser did not understand the text while only the 8 inline fragments are refused
+because they cannot be parsed (about 12 seconds on a machine of 16 threads).
+
 ## Known limitations
 
 - A file is formatted only if the parser understands all of it. Some Pro*COBOL SQL forms are not

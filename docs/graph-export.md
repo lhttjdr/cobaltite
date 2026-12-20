@@ -1,6 +1,6 @@
-# Graph export: control flow and data flow as JSON lines (format 8)
+# Graph export: control flow and data flow as JSON lines (format 9)
 
-Status: format 8, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 9, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -21,7 +21,9 @@ It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Ne
 - [Unknown](#unknown)
 - [Units, keys and the manifest](#units-keys-and-the-manifest)
 - [The upper layer](#the-upper-layer)
+- [Control level](#control-level)
 - [Summary level](#summary-level)
+- [Drill down to one program](#drill-down-to-one-program)
 - [Importing into ArcadeDB](#importing-into-arcadedb)
 - [Compression and speed](#compression-and-speed)
 - [Tests](#tests)
@@ -48,7 +50,9 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
   (members of 8 MB compressed on threads, so the bytes are the same with any `-j`). ArcadeDB
   26.12.1 imports `.gz` by `IMPORT DATABASE`; it does not read `.zst`. `none` writes plain
   `graph.ndjson` and `upsert.jsonl`.
-- `--level full|summary`: `full` is the default, the whole graph. `summary` writes only the
+- `--level full|control|summary`: `full` is the default, the whole graph. `control` is the whole
+graph except the REACHES edges, the reaching definitions of data ([Control level](#control-level)).
+`summary` writes only the
   programs, routines, copybooks, files, file descriptions, tables, columns, containers,
   transactions, sections, paragraphs and CALL and EXEC CICS statements, with CONTAINS between the
   programs and their sections and paragraphs, COPIES, ASSIGNED_TO, DEFINES to file descriptions,
@@ -57,6 +61,8 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
   own level.
 - `--apply-sql` (with `--base`): also write `apply.sql`, the ArcadeDB script for `delete.jsonl` and
   `upsert.jsonl`. It is not written without the option.
+- `--program <name>`: write a base layer of one program only, the unit of its source file at the
+  full level ([Drill down to one program](#drill-down-to-one-program)).
 - `--stats`: print the lines and bytes of the graph by vertex and edge type, largest first.
 - `--units-plain`: write the unit files as plain `.jsonl`, not as binary `.cgu.gz` (debugging).
 
@@ -339,6 +345,9 @@ program (see [Units](#units-keys-and-the-manifest)).
 - **SQL:**
   - `READS` and `WRITES` go from the EXEC SQL statement to the tables, and to the columns where the
     statement names them;
+  - a literal SQL string in PREPARE or EXECUTE IMMEDIATE is read as the SQL of an EXEC SQL
+    statement: its tables and columns get `READS` and `WRITES` from that statement, and it is not
+    [unknown](#unknown); a text in a host variable or an expression stays `sql-dynamic`;
   - a `*` select list reads the table, not its columns;
   - host variables are listed in `host`, and are also joined by `USES` (`read` for input, `write` for
     output); `into` lists those written (INTO, VALUES, SET) and `from` those read;
@@ -362,7 +371,8 @@ What the analysis cannot know is said so, never guessed.
   except `assign` which is on the `FileDescription`:
   - `call-target`: CALL of a data item;
   - `assign`: ASSIGN to a data item;
-  - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE;
+  - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE whose text is a host variable, an expression or not
+    understood (a literal string is analyzed as static SQL);
   - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
   - `alter`: ALTER of a procedure that is not known;
   - `not-found`: a CALL whose program is not in the project.
@@ -413,7 +423,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 8,
+  "format": 9,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -444,7 +454,7 @@ variables read, as absolute paths), `summary` is the interface summary the links
 `interface`), and `not_found` lists the statements which name a called program the project does
 not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
 base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
-A base manifest of another `format` than that of this cobaltite (8), or of another `level`, is refused, telling to
+A base manifest of another `format` than that of this cobaltite (9), or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.
 
 The base folder:
@@ -527,6 +537,21 @@ they replace those of the base.
 With `--whole-callers`, each unit with a link that changed is also written as changed, whole, so the
 tool can replace programs and nothing finer.
 
+## Control level
+
+`analyze --level control` writes the whole graph except the `REACHES` edges, the reaching
+definitions of data ([Data flow](#data-flow)): programs, sections, paragraphs, statements, basic
+blocks, `FLOWS_TO`, `PERFORMS`, data items, `USES`, files, tables, columns and calls. `REACHES` is
+82% of the bytes of the full graph: on the repository of 1,000 programs ([Compression and
+speed](#compression-and-speed)) the control level is 3,925.2 MB of JSON lines and 160.1 MB gzipped
+(12,496,267 lines), against 21,975.8 MB and 684.5 MB for `full`. A full run at the default `-j`
+takes 108.6 s and 1,795 MB of memory, and the unit files are 224.8 MB (against 413.6 MB).
+
+The schema still has the `REACHES` type and its index, the edge id `id` is still the property
+(without `REACHES`, the APOC ids `e1`, `e2`, ... are numbered as they are written). The manifest
+has `"level": "control"`; a base of another level is refused, and an upper layer of the control
+level works as the other levels do.
+
 ## Summary level
 
 `analyze --level summary` writes the interface of a project and the skeleton of its programs for a
@@ -544,6 +569,40 @@ against 21,975.8 MB and 684.5 MB for `full`. It writes:
 The unit files hold the summary lines, and `upsert.jsonl.gz` of an upper layer is of the same level.
 The manifest has `"level": "summary"`; a base of another level is refused. The output is the same
 with any `-j`.
+
+## Drill down to one program
+
+`analyze --project <dir> --program <name> -o <dir>` writes the graph which the `full` level gives
+for one program, for a tool which scanned the repository at the `summary` or `control` level and
+now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program is named
+`OUTER/INNER`, or by its own name. The layer is a base layer, as `analyze -o` writes it:
+
+- `units/` has the unit (the source file) of the program only: all its programs, nested and later
+  ones included, at the `full` level, with statements, basic blocks, data items and `REACHES`;
+- `graph.ndjson.gz` (or `graph.ndjson` with `--compress none`) has the lines of that unit, the
+  shared vertices which it uses (copybooks, files, tables, columns, containers, transactions) and
+  the links made within it: `CALLS` to a program of the same unit or to a `Routine` of the run-time
+  system (with the `Routine` vertex), `PASSES` between its data items, `RUNS`;
+- no links to programs of other units: a `CALL` of a program in another unit stays as its statement
+  in the graph, and its `CALLS` edge, `PASSES` edges and the other program's vertex are not here
+  (they are in the `summary` or `control` graph); no `Program` with `found: false` is made for
+  them, and the statements have no `not_found` here;
+- `manifest.json` is that of a base layer of the one unit, with `"program": "<NAME>"` (the
+  PROGRAM-ID in upper case); `links.jsonl`, `shared.jsonl` and `schema.sql` are those of a base
+  layer, for the unit.
+
+Only files which hold `PROGRAM-ID` and the name are parsed, so a drill parses one unit; a name which
+no unit has, or which more than one unit has, is an error, as is `--program` with `--base` or with
+`--level control|summary`. On `proj100` (100 programs, [Compression and speed](#compression-and-speed)):
+
+| | `analyze -o` (full) | `--program PGM0000` |
+|---|---:|---:|
+| Wall time (load average) | 14.0 s (7) | 1.9 s (7) |
+| Peak memory | 1,583 MB | 195 MB |
+| `graph.ndjson.gz` | 68.06 MB | 0.67 MB |
+| `units/` | 41.30 MB | 0.41 MB |
+| `manifest.json` | 2.51 MB | 0.02 MB |
+| all output | 112.3 MB | 1.13 MB |
 
 ## Importing into ArcadeDB
 
@@ -864,8 +923,8 @@ A full run and a `--base` run of each folder had no crash and no error: with not
 is parsed, and with one program changed only that unit. The unknown reasons were the ones the docs
 give: `not-found` for a call of a program which no unit has or of a data item whose value is such a
 name, `assign` for ASSIGN to a data item, `call-target` for CALL of a data item whose value is not
-known, and a copybook which was not found (the tests write those when they run). One gap found is in
-[todo.md](todo.md): a literal SQL string in EXECUTE IMMEDIATE or PREPARE is `sql-dynamic`.
+known, and a copybook which was not found (the tests write those when they run). A literal SQL string in EXECUTE IMMEDIATE or PREPARE is now analyzed as
+static SQL: its tables and columns have `READS` and `WRITES`.
 
 The tables below were measured with format 2.
 
@@ -1022,7 +1081,12 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - CICS LINK with COMMAREA;
   - PUT and GET CONTAINER;
   - RETURN TRANSID;
-- unknown: the CALL of a data item, ASSIGN to a data item, EXECUTE IMMEDIATE;
+- unknown: the CALL of a data item, ASSIGN to a data item, EXECUTE IMMEDIATE of a host variable;
+- literal SQL in EXECUTE IMMEDIATE and PREPARE: the same tables and columns as a static statement,
+  a host variable still `sql-dynamic`;
+- `--level control`: the full graph without REACHES, the schema keeps REACHES, an upper layer;
+- `--program`: the unit's lines as in the full graph (top edge keys aside), its shared vertices,
+  no CALLS or PASSES to other units; a name not in the project and another level refused;
 - positions and ids:
   - a statement from a copybook copied by a copybook;
   - nested programs;

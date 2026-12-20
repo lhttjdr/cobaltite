@@ -199,27 +199,27 @@ lint = { rules = { FLW003 = "off" } }
 - **测试：** `crates/cobaltite-lint/tests/<组>.rs`，用 `mod common; use common::*;`（`lint`、`lint_with`、`lint_options`、`lint_in` 返回行号、名称和严重度）。测试要找到的、不应找到的，以及注释关闭规则；测试注释中写出依据。CLI 的端到端测试（`--project`、`--rule`、`--json`）放在新文件 `apps/cobaltite-cli/tests/lint_<组>.rs`：`--json` 的结果 `id` 是规则代码，`kind` 为 `"lint"`，位置与 `check --json` 相同。
 - **提交前：** 先合 `main`，少量多次；`cargo check --tests` 无警告；跑 `cobaltite-lint` 和 `cobaltite-cli` 的测试；报告 sha。
 
-## 在 MF 和 Pro*COBOL 代码上的验证
+## 在 MF、Pro*COBOL 和 CICS 代码上的验证
 
-2026-12-21，用每条规则的默认设置在面向 Micro Focus 和 Pro*COBOL 的非 NIST 代码上运行了 linter。语料是 352 个能解析的程序，另有 8 个不能解析，未计入。规则共报告 35,004 条结果。在四条规则中修正了误报；其余都是对所找到代码成立的结果。生成的语料来自 `parse_speed write-corpus DIR 200 120`（24 个副本只计一次时为 25,252 行）。
+2026-12-21，用每条规则的默认设置在面向 Micro Focus 和 Pro*COBOL 的非 NIST 代码上运行了 linter。语料是 355 个能解析的程序，另有 8 个不能解析，未计入。规则共报告 35,272 条结果。在六条规则中修正了误报；其余都是对所找到代码成立的结果。生成的语料来自 `parse_speed write-corpus DIR 200 120`（24 个副本只计一次时为 25,252 行）。
 
 | 语料 | 文件 | 能解析 | lint 结果 | 有结果的规则数 |
 |---|---:|---:|---:|---:|
 | 生成的 Pro*COBOL 程序，每个约 120 行，MF，共享副本，EXEC SQL | 200 | 200 | 34,167 | 7 |
-| `apps/cobaltite-cli/tests/oracle` 中的 Pro*COBOL 示例，带上各自的选项 | 35 | 35 | 487 | 6 |
+| `apps/cobaltite-cli/tests/oracle` 中的 Pro*COBOL 示例，带上各自的选项 | 38 | 38 | 755 | 6 |
 | `crates/cobaltite-interp/tests` 和 `crates/cobaltite-java/tests` 字符串字面量中的完整程序，去重；按其测试读取时用的 MF、GC 或 RM 方言；自由格式 | 125 | 117 | 350 | 11 |
 
 | 规则 | 默认 | 生成 | Oracle | 测试源码 | 合计 | 内容 |
 |---|---:|---:|---:|---:|---:|---|
-| `DAT010` | info | 28,322 | 3 | 36 | 28,361 | 从未被引用的数据项；共享副本中的记录带有很多程序不用的字段 |
-| `SCP001` | info | 1,600 | 25 | 191 | 1,816 | 没有以 `END-` 结束的语句；测试程序很短，用句号结束句子 |
+| `DAT010` | info | 28,322 | 4 | 36 | 28,362 | 从未被引用的数据项；共享副本中的记录带有很多程序不用的字段 |
+| `SCP001` | info | 1,600 | 38 | 191 | 1,829 | 没有以 `END-` 结束的语句；测试程序很短，用句号结束句子 |
 | `DAT003` | warning | 1,725 | 0 | 1 | 1,726 | 使用了但从未赋值的项；生成程序中 SQL 发送的记录字段没有赋值，一个测试对未初始化的 `COMP-2` 做加法 |
-| `SQL005` | warning | 800 | 443 | 5 | 1,248 | 没有错误处理的 SQL；生成的错误段在 `WHENEVER SQLERROR CONTINUE` 之后执行 `ROLLBACK`，Pro*COBOL 示例是不检查错误的测试 |
-| `DAT001` | warning | 1,113 | 2 | 5 | 1,120 | 赋值后从未使用的值：在读取前被覆盖或从未读取；出现在生成的程序和两个示例中 |
+| `SQL005` | warning | 800 | 695 | 5 | 1,500 | 没有错误处理的 SQL；生成的错误段在 `WHENEVER SQLERROR CONTINUE` 之后执行 `ROLLBACK`，Pro*COBOL 示例是不检查错误的测试 |
+| `DAT001` | warning | 1,113 | 3 | 5 | 1,121 | 赋值后从未使用的值：在读取前被覆盖或从未读取；出现在生成的程序和三个示例中 |
 | `FLW001` | warning | 600 | 0 | 3 | 603 | 从不执行的段落和节；每个生成程序复制了三个从不 PERFORM 的错误段落 |
 | `FIL001` | warning | 0 | 0 | 87 | 87 | 输入输出后没有检查 `FILE STATUS`；测试程序显示状态但不检查它 |
 | `SCP004` | info | 0 | 0 | 19 | 19 | 没有 `STOP RUN` 或 `GOBACK`、没有其他代码调用、没有 `LINKAGE SECTION` 和参数的程序：执行到末尾而结束 |
-| `SQL003` | warning | 0 | 10 | 1 | 11 | 没有 `WHERE` 的 `UPDATE` 或 `DELETE`：示例故意改动单行表的每一行或全部行 |
+| `SQL003` | warning | 0 | 11 | 1 | 12 | 没有 `WHERE` 的 `UPDATE` 或 `DELETE`：示例故意改动单行表的每一行或全部行 |
 | `CAL002` | warning | 7 | 0 | 0 | 7 | 传给程序大小不同的记录：生成的记录大小不同 |
 | `FLW002` | warning | 0 | 4 | 1 | 5 | 已废弃的 `ALTER` |
 | `STY002` | info | 0 | 0 | 1 | 1 | 没有 `WHEN OTHER` 的 `EVALUATE` |
@@ -230,8 +230,27 @@ lint = { rules = { FLW003 = "off" } }
 
 - `SCP003` 和 `SCP004` 把所有非嵌套程序都当作主程序。现在，被另一个程序调用、有 `LINKAGE SECTION` 或有参数的程序视为子程序，不报；`SCP003` 只报含 `STOP RUN` 的程序中的 `EXIT PROGRAM`，`SCP004` 也跳过含 `EXIT PROGRAM` 的程序。`SCP003` 之前找到 6 个程序，现在 0 个；`SCP004` 之前 31 个，现在 19 个。
 - `CAL001` 不认识作为程序名的国家字符或 DBCS 字面量（`CALL G"日本"`、`CALL N'SUB'`）：两者都不指向项。现在能把它们识别为程序名；之前 2 条，现在 0 条。
-- `DAT001` 和 `DAT003` 报告了由 `DESCRIBE`、`OPEN ... USING DESCRIPTOR` 等使用的 Pro*COBOL 描述符的字段，其名字不带冒号（`INTO BNDDSC`）：现在 SQL 与主机变量一样使用描述符中的项。它们在 Oracle 示例中有 12 条结果，现在 2 条。
-- `SQL003` 报告了 `DELETE FROM (SELECT ... WHERE ...)`，其内联视图有 `WHERE`，不会改动每一行。现在目标的内联视图中的 `WHERE` 也算；Oracle 示例中之前 11 条，现在 10 条。
+- `DAT001` 和 `DAT003` 报告了由 `DESCRIBE`、`OPEN ... USING DESCRIPTOR` 等使用的 Pro*COBOL 描述符的字段，其名字不带冒号（`INTO BNDDSC`），还报告了地址由描述符保存的 `SET DESCRIPTOR ... REF` 的指示变量：现在 SQL 与主机变量一样使用描述符中的项，`REF` 主机变量由后续语句读写。
+- `SQL003` 报告了 `DELETE FROM (SELECT ... WHERE ...)`，其内联视图有 `WHERE`，不会改动每一行。现在目标的内联视图中的 `WHERE` 也算。
+
+### CICS 规则
+
+2026-12-21，用默认设置在一批 EXEC CICS 程序上运行了 `CIC001` 到 `CIC004`：409 个程序能解析，另有 69 个未计入。它们共报告 482 条结果，没有一条是误报。
+
+| 语料 | 文件 | 能解析 | CIC 结果 | `CIC001` | `CIC002` | `CIC003` | `CIC004` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 仓库中的 EXEC CICS 程序：`apps/cobaltite-cli/tests/compile`（含 `refused` 下）和 `apps/cobaltite-cli/tests/graph` 的示例，按其测试以固定或自由格式读取 | 20 | 20 | 68 | 0 | 67 | 0 | 1 |
+| `parse_speed write-cics DIR 140` 生成的 EXEC CICS 程序（`tests/common/cics_corpus.rs`）：140 个程序及其 LINK 的 `CICSUB` 程序，自由格式，`--dialect ibm` | 141 | 141 | 70 | 10 | 20 | 10 | 30 |
+| `crates/cobaltite-interp/tests` 及其他测试套件字符串字面量中的 EXEC CICS 程序：展开 `CICS{...}`，每个过程用其测试的 DATA 和 LINKAGE 包装，去重；自由格式，`--dialect ibm` | 317 | 248 | 344 | 0 | 343 | 1 | 0 |
+
+这些结果都成立：
+
+- `CIC001`（10 条）：生成程序中模式 13 的程序把 4 字节传给 `CICSUB`，而后者声明了 100 字节的 DFHCOMMAREA、使用 10 字节。
+- `CIC002`（430 条）：没有 RESP、RESP2 或 NOHANDLE，且程序中没有 HANDLE CONDITION 或 IGNORE CONDITION 的命令。示例和测试程序很小，没有写处理；生成程序中的模式 10 只有 HANDLE AID。
+- `CIC003`（11 条）：生成程序中模式 4 的程序给了 RESP2 而没有 RESP，一个测试也一样。
+- `CIC004`（31 条）：生成程序中模式 5、7、11 的程序在 HANDLE 之前、取消之后或未设置的路径上执行命令；`cics-handle-ibm.cbl` 中的程序 HNDB 在其 HANDLE CONDITION 之前执行 ASSIGN。
+
+规则不需要修改。
 
 ## 步骤
 

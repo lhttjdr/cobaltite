@@ -51,10 +51,13 @@
 - `--clang <file>`：要使用的 clang，否则为 `COBALTITE_CLANG` 指定的，否则为 `PATH` 上的。clang 编译 LLVM IR 并链接程序。
 - `--native-lib <file>`：运行时 `libcobaltite_native.a`（Windows 上为 `cobaltite_native.lib`）。默认是 `cobaltite` 可执行文件旁边的那个，也就是 `cargo build -p cobaltite-native` 放置它的位置。
 - `--emit-llvm`：只把 LLVM IR 写到 `<program>.ll`，不调用 clang。
+- `--optimize <level>`：传给 clang 的优化级别，`0`、`1`、`2`、`3`、`s`、`z` 或 `fast`；不给时为 `-O2`。
 
 LLVM 不链接进 cobaltite，也不必与它一起构建：任何 LLVM 17 或更新版本的 clang 都可以，因为 IR 使用不透明指针。测试使用 Linux 上 LLVM 20.1.8 的官方构建。
 
-程序以 `-O2` 链接，除 Windows 外剥离符号，并链接运行时所需的系统库。它在 Linux 和 Windows 上测试过；[Windows](#windows) 一节说明了在那里已知的情况。
+程序以 `-O2`（或 `--optimize` 给出的级别）链接，除 Windows 外剥离符号，并链接运行时所需的系统库。它在 Linux 和 Windows 上测试过；[Windows](#windows) 一节说明了在那里已知的情况。
+
+`--native-lib` 也可以是共享库（`libcobaltite_native.so`）：程序动态链接它，运行时按其所在目录的 rpath 找到它。Linux 上的测试用 clang 从 `libcobaltite_native.a` 生成一次共享库（`-shared -Wl,--whole-archive`），并以 `--optimize 0` 把每个程序链接到它：静态链接每个程序需 0.5 s，动态只需 0.1 s；不优化时 clang 编译大程序快三倍。程序的行为不变（tests/native/mod.rs）。
 
 ## 如何生成
 

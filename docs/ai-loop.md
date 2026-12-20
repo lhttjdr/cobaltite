@@ -6,7 +6,7 @@ outcome, coverage for what the run executed, and `analyze` for the graph of the 
 page is the rehearsal of that loop on a made-up project, Harbor Books, through one round of
 changes. The project, its generator and the drill are in [tools/ai-loop](../tools/ai-loop/README.md),
 and the numbers below are of [tools/ai-loop/report/report.json](../tools/ai-loop/report/report.json),
-run on main 076a6e8ea with the debug build.
+run on main 612ed3300 with the debug build.
 
 **Conclusion.** Every operation of the loop works end to end on the sample: after each change the
 AI gets exit codes, JSON which parses, diagnostics whose IDs, positions and COPY chains are
@@ -17,11 +17,14 @@ copybook, 2 when a program is deleted and 2 when one is added). The compiled pro
 exactly what the interpreter counts, decisions included. The DataItem vertices of the graph carry
 `offset` and `length` which agree with `cobaltite layout` for every item in every phase, and the
 JaCoCo report of the batch run in Java, mapped by `coverage jacoco`, agrees with `run --coverage`
-on every statement, procedure and branch it lists (267 statements, 10 procedures and 54 branches
-in the generated project, none different); it leaves out one executed paragraph, which the
-rehearsal found (the last row below). A phase of the loop takes 24 to 44 seconds with the debug
-build, while the build machine was busy with other sessions; without the Java runs (12 to 29
-seconds of a phase), 11 to 15. The rehearsal found these defects:
+on every statement, procedure and branch it lists (268 statements, 11 procedures and 55 branches
+in the generated project, none different). The graph is format 9: in every phase `analyze
+--level control` is the full graph without the REACHES edges (3499 lines to 3013, the 486
+REACHES), `--level summary` is the full graph cut down to its interface and skeleton (234
+lines), and the literal `EXECUTE IMMEDIATE` of SQL005 has its WRITES and READS edges to
+`table:AUDIT_LOG` and `column:AUDIT_LOG.SEQ_NO`. A phase of the loop takes 24 to 34 seconds
+with the debug build; without the Java runs (12 to 20 seconds of a phase), 11 to 14. The
+rehearsal found these defects, all fixed:
 
 | What | Who | Status |
 |---|---|---|
@@ -35,7 +38,7 @@ seconds of a phase), 11 to 15. The rehearsal found these defects:
 | The new rule `lint.sql.unchecked` (from batch 133) reported 7 warnings on the SQL programs | sample | fixed here: the SQL programs have `WHENEVER SQLERROR GO TO SQL-ERROR` (be35cece8) |
 | The JaCoCo report of Java named `Ord002.java` and the like, not the COBOL files: JaCoCo does not read the SMAP (JSR-45) which the classes carry | coverage (ea) | fixed in main (batch 143): `cobaltite coverage jacoco` maps JaCoCo's XML report back to the COBOL lines through the SMAPs; JaCoCo's own report still names the Java files |
 | In Java, a COMP-3 item never set (no `VALUE`), which a called program sets by `MOVE` or `COMPUTE`, ended the test case with `0x2020202020 is not a packed number`; the interpreter and compiled programs ran it | Java (ea) | fixed in main (batch 141); the sample still gives its packed items `VALUE 0` and `INITIALIZE`s its records (d636f018d) |
-| `cobaltite coverage jacoco` leaves out an executed paragraph whose entry block has no place with Java code of its own, as a paragraph starting with `PERFORM VARYING` (the reset of the loop variable is placed at the `VARYING` phrase, not at the statement) | coverage/Java (52) | open, in [todo.md](todo.md#ai-loop-rehearsal-2026-12-20): `paragraph:ORD005//CHECK-ONE` (count 10 in `run --coverage`) is missing from the mapped file, while its statements are there |
+| `cobaltite coverage jacoco` left out an executed paragraph whose entry block has no place with Java code of its own, as a paragraph starting with `PERFORM VARYING` (the reset of the loop variable is placed at the `VARYING` phrase, not at the statement) | coverage/Java (52) | fixed in main (batch 151): such a procedure takes the statements of its procedure; `paragraph:ORD005//CHECK-ONE` is in the mapped file, 11 of 11 procedures |
 
 ## The sample project
 
@@ -49,7 +52,7 @@ and unreferenced items of the shared parameter copybook).
 |---|---|
 | `src/batch/` | ORD001, the main program: reads `data/orders.dat`, validates (ORD002, ORD007), prices (ORD003, ORD009), totals (ORD008, ORD010, UTIL002), discounts (ORD004, UTIL001), checks stock (ORD005, SQL002), writes the customer, order, lines and audit trail through Pro*COBOL (SQL001, SQL003, SQL004, SQL005), and the report (ORD011, ORD006, UTIL003, UTIL004) |
 | `src/common/` | UTIL001 to UTIL005: discount, tax, money text, reason text, check digit |
-| `src/sql/` | SQL001 to SQL005, Pro*COBOL with `EXEC SQL INCLUDE SQLCA` and `WHENEVER SQLERROR GO TO SQL-ERROR`: `SELECT INTO`, `UPDATE`, `INSERT`, a cursor with `DECLARE`, `OPEN`, `FETCH` and `CLOSE`, and an audit insert |
+| `src/sql/` | SQL001 to SQL005, Pro*COBOL with `EXEC SQL INCLUDE SQLCA` and `WHENEVER SQLERROR GO TO SQL-ERROR`: `SELECT INTO`, `UPDATE`, `INSERT`, a cursor with `DECLARE`, `OPEN`, `FETCH` and `CLOSE`, an audit insert, and its purge with a literal `EXECUTE IMMEDIATE` |
 | `src/tests/` | TESTMATH (4 cases), TESTFMT (3), TESTORD (3): MFUnit entry points which call the batch programs |
 | `copy/` | ORDHEAD, ORDLINE, CUSREC, CONST, ERRS, LKAREA (the parameters of the CALLs), MSGFMT and TAXRATE (templates with `COPY REPLACING ==:PFX:==` and `==:P:==`), FOOTER (a paragraph which ORD001 copies into its procedure division) |
 | `input/ORD001.toml` | the files of the run and the answers of the SQL: one for each `SELECT`, rows for each `OPEN` |
@@ -57,9 +60,9 @@ and unreferenced items of the shared parameter copybook).
 
 `cobaltite run --json` of the generated project gives `end: "returned"`, exit 0, the output
 (`ORDERS 006 REJECTED 001` and the cursor lines), one info without a position (`run.rules.assumed`,
-`run.byte-order`, as docs/json.md says), and the SQL summary: `"sql": {"executed": 51, "codes":
-[{"sqlcode": 0, "count": 46}, {"sqlcode": 1403, "count": 5}], "last_error": null}`. The five 1403
-are the end of each cursor.
+`run.byte-order`, as docs/json.md says), and the SQL summary: `"sql": {"executed": 57, "codes":
+[{"sqlcode": 0, "count": 52}, {"sqlcode": 1403, "count": 5}], "last_error": null}`. The five 1403
+are the end of each cursor; the literal `EXECUTE IMMEDIATE` of SQL005 runs once for each order.
 
 ## The drill
 
@@ -88,20 +91,31 @@ change as an AI would, then runs, in order:
    which Micro Focus reads, `dd_ORDERIN` and `dd_REPORTOUT`; then `org.jacoco.cli report` and
    `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <the 21 programs>`, and
    the mapped counts are compared with those of `run --coverage` for the same program and input
-9. `cobaltite analyze --project . -o <dir>`, and `analyze --base <previous>/manifest.json` when
-   there is a previous phase
-10. `cobaltite layout --dialect MF --format fixed -I copy --preprocess --sql oracle <sources>`
+9. `cobaltite analyze --project . -o <dir>` (format 9: `graph.ndjson.gz`, the unit files
+   `units/<unit>.cgu.gz`), and `analyze --base <previous>/manifest.json --apply-sql` when there
+   is a previous phase, which writes `upsert.jsonl.gz`, `delete.jsonl` and `apply.sql`
+10. `cobaltite analyze --project . --level control` and `--level summary`, compared line by line
+    with the full graph: control is the full graph without the REACHES edges, summary is the
+    full graph filtered to the programs, routines, copybooks, files, file descriptions, tables,
+    columns, sections, paragraphs and CALL and EXEC CICS statements, with CONTAINS, COPIES,
+    DEFINES to file descriptions, ASSIGNED_TO, STARTS, CALLS and RUNS (the APOC id `e1` of an
+    edge differs between the levels, so lines are compared by the id property of the edge). The
+    literal `EXECUTE IMMEDIATE` of SQL005 is looked up in the full graph: it must have no
+    `sql-dynamic` and a WRITES edge to a table and a READS edge to a column
+11. `cobaltite layout --dialect MF --format fixed -I copy --preprocess --sql oracle <sources>`
     (layout takes no `--project`), and the `offset` and `length` of the DataItem vertices of the
     graph are compared with the offsets and lengths which layout shows, item by item
-11. ArcadeDB: in the first phase `tools/arcadedb.sh`, `IMPORT DATABASE`, `schema.sql` and ten
-    queries; in the other phases `apply.sql` of the upper layer, then the queries which show it
+12. ArcadeDB: in the first phase `tools/arcadedb.sh`, `IMPORT DATABASE` of the gzip graph
+    `graph.ndjson.gz`, `schema.sql` and ten queries; in the other phases `apply.sql` of the
+    upper layer, then the queries which show it
 
 For each step it records the exit code, the time, whether the JSON parses, the diagnostics by ID,
 severity and position, whether every position has `file`, `line`, `column` and `copy` (the
 graph leaves an empty `copy` out), how many diagnostics are in a copybook and how many of those
 have a non-empty COPY chain, the coverage counts (of `run`, of the compiled program and of the
-mapped Java runs), the layout items which differ, the graph's vertices and edges, the units
-which the upper layer wrote, and the rows of the queries.
+mapped Java runs), the layout items which differ, the graph's vertices and edges, whether the
+control and summary levels are the full graph filtered so, the edges of the literal dynamic SQL,
+the units which the upper layer wrote, and the rows of the queries.
 
 ### The phases
 
@@ -126,6 +140,14 @@ but the broken one the batch translated to Java runs with the same output as `ru
 hash, 204 bytes) and the mapped counts have no difference; in the broken phase `java --classes`
 refuses with exit 1, as `compile` does.
 
+In every phase the two levels are the full graph as they should be: control has the full graph's
+lines less the REACHES edges (3499 lines to 3013 in the generated project, the 486 REACHES; 3434
+to 2957 after the deletion) and summary the full graph cut down to 234 lines (in the generated
+project: 24 Program, 1 Routine, 10 Copybook, 2 FileDescription, 2 File, 5 Table, 13 Column, 11
+Paragraph and 41 CALL statements, with 52 CONTAINS, 28 COPIES, 2 ASSIGNED_TO, 2 DEFINES and 41
+CALLS). The literal `EXECUTE IMMEDIATE` of SQL005, `statement:SQL005//#6`, has `WRITES
+table:AUDIT_LOG` and `READS column:AUDIT_LOG.SEQ_NO` in every phase, and no `sql-dynamic`.
+
 ### Times
 
 Debug build on the EC2 build machine (c7a.32xlarge), in seconds; the first run of a command also
@@ -133,37 +155,39 @@ reads the binary from disk.
 
 | Step | Time |
 |---|---|
-| `check --json` | 1.65 to 2.23 |
-| `lint --json` | 1.71 to 2.24 |
-| `format --project . --check` | 0.74 to 0.94 |
-| `format --project .` (in place) | 0.75 to 0.84 |
-| `run --json` with `COBALTITE_COVERAGE` | 0.76 to 0.95 |
+| `check --json` | 1.83 to 1.93 |
+| `lint --json` | 1.58 to 1.93 |
+| `format --project . --check` | 0.65 to 0.66 |
+| `format --project .` (in place) | 0.65 to 0.66 |
+| `run --json` with `COBALTITE_COVERAGE` | 0.68 to 0.70 |
 | `coverage report`, each format | 0.006 |
-| `test --json`, one suite | 0.56 to 0.74 |
-| `compile --coverage` (all 24 programs, with clang) | 1.93 to 2.31 (0.77 when it refuses) |
+| `test --json`, one suite | 0.50 to 0.55 |
+| `compile --coverage` (all 24 programs, with clang) | 1.83 to 1.92 (0.68 when it refuses) |
 | the compiled program, with `COBALTITE_COVERAGE` | 0.008 to 0.009 |
-| `test --java --json` with the agent of JaCoCo, one suite | 3.68 to 6.22 |
-| `org.jacoco.cli report`, one suite | 0.81 to 1.12 |
-| `coverage jacoco`, one suite | 0.65 to 0.84 |
-| `java --classes` (the 21 programs of the batch, javac) | 2.81 to 4.33 (0.71 when the copybook is broken) |
-| the batch run in Java with `COBALTITE_INPUT` | 0.43 to 0.58 |
-| `org.jacoco.cli report` of the batch | 0.41 to 0.49 |
-| `coverage jacoco` of the batch | 0.74 to 0.90 |
-| `analyze` (the whole project: 24 units, 3488 lines) | 0.59 to 0.74 |
-| `analyze --base` (the upper layer from the previous phase) | 0.60 to 0.71 |
-| `layout` (24 programs, 448 items) | 0.53 to 0.58 |
-| `IMPORT DATABASE` (the base) | 0.27 |
-| `schema.sql` (165 statements) | 0.75 |
-| `apply.sql` of an upper layer | 0.15 to 2.83 |
+| `test --java --json` with the agent of JaCoCo, one suite | 3.52 to 3.96 |
+| `org.jacoco.cli report`, one suite | 0.80 to 0.86 |
+| `coverage jacoco`, one suite | 0.57 to 0.63 |
+| `java --classes` (the 21 programs of the batch, javac) | 2.67 to 2.85 (0.64 when the copybook is broken) |
+| the batch run in Java with `COBALTITE_INPUT` | 0.42 to 0.45 |
+| `org.jacoco.cli report` of the batch | 0.41 to 0.43 |
+| `coverage jacoco` of the batch | 0.66 to 0.67 |
+| `analyze` (the whole project: 24 units, 3499 lines) | 0.55 to 0.56 |
+| `analyze --base` (the upper layer from the previous phase) | 0.53 to 0.56 |
+| `analyze --level control` | 0.54 to 0.56 |
+| `analyze --level summary` | 0.53 to 0.54 |
+| `layout` (24 programs, 448 items) | 0.47 to 0.48 |
+| `IMPORT DATABASE` (the base, `graph.ndjson.gz`) | 0.26 |
+| `schema.sql` (165 statements) | 0.77 |
+| `apply.sql` of an upper layer | 0.14 to 2.47 |
 | one ArcadeDB query | 0.001 to 0.002 |
-| a phase | 24.4 to 43.8 |
-| all seven phases | 245.8 |
+| a phase | 24.2 to 34.0 |
+| all seven phases | 221.3 |
 
-The run was while the build machine was busy with other sessions (load average 60); the times are
-about a quarter more than those of the run on main b1cb59001, which are in the table of that run's
-report in git history. ArcadeDB's start is 0.06 s when its container already runs with the
-setting. The `apply.sql` times follow the size of the upper layer: 90 statements for one program
-(0.15 s), 458 for a deletion (0.84 s), and 1666 to 1805 for six or seven units (1.3 to 2.8 s).
+The run was while the build machine had less load than at the run on main 076a6e8ea (load average
+under 10), so the times are lower; ArcadeDB's start is 0.07 s when its container already runs
+with the setting. The `apply.sql` times follow the size of the upper layer: 90 statements for
+one program (0.14 s), 458 for a deletion (0.62 s), and 1666 to 1805 for six or seven units (1.2
+to 2.5 s).
 
 ### Diagnostics: positions, IDs and COPY chains
 
@@ -186,8 +210,8 @@ setting. The `apply.sql` times follow the size of the upper layer: 90 statements
 ### Coverage
 
 `COBALTITE_COVERAGE` on the `run --json` of the main program writes the file of the run, which has
-24 programs, 384 statements, 96 branches, 54 decisions (with the conditions and the MC/DC vectors
-of C2) and 11 procedures. All 545 positions have `file`, `line`, `column` and `copy`; the 6
+24 programs, 385 statements, 96 branches, 54 decisions (with the conditions and the MC/DC vectors
+of C2) and 11 procedures. All 546 positions have `file`, `line`, `column` and `copy`; the 6
 statements of `copy/FOOTER.cpy`, which ORD001 copies into its procedure division, all have the
 COPY chain. `coverage report` writes text, LCOV, JaCoCo XML and Cobertura in 6 ms each. The text
 lines of the copybook are those of the copybook, as docs/coverage.md says.
@@ -195,12 +219,12 @@ lines of the copybook are those of the copybook, as docs/coverage.md says.
 #### Compiled programs
 
 `cobaltite compile --project . --coverage --clang /usr/bin/clang --native-lib libcobaltite_native.a -o
-orders <all sources>` makes one program of all 24 in 1.9 to 2.3 s. Run with `COBALTITE_INPUT=input/ORD001.toml`
+orders <all sources>` makes one program of all 24 in 1.8 to 1.9 s. Run with `COBALTITE_INPUT=input/ORD001.toml`
 and `COBALTITE_COVERAGE=destfile=...`, it writes the same report and output as `run` in 0.008 s,
 and a file of coverage with the same ids, hashes and counts of statements, branches and procedures
 as the interpreter's, in every phase in which it compiles (the drill compares them program by
 program). It has the 54 decisions of the interpreter too, with their conditions and MC/DC vectors.
-Its 545 positions all have `file`, `line`, `column` and `copy`; the 6 of `copy/FOOTER.cpy` have
+Its 546 positions all have `file`, `line`, `column` and `copy`; the 6 of `copy/FOOTER.cpy` have
 the chain. When a copybook is broken, `compile` refuses with exit 1 and the
 position of a statement, and writes nothing.
 
@@ -217,7 +241,7 @@ the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e30
     cobaltite coverage jacoco out/TESTMATH.xml out/TESTMATH-classes -o out/TESTMATH-mapped.json \
       --project . src/tests/TESTMATH.cbl src/common/UTIL001.cbl src/common/UTIL002.cbl
 
-- The three suites pass in Java as they do in the interpreter, 4, 3 and 3 test cases, in 3.7 to 6.2 s
+- The three suites pass in Java as they do in the interpreter, 4, 3 and 3 test cases, in 3.5 to 4.0 s
   a suite (javac and one JVM for each test case).
 - `classdumpdir` keeps the classes as they ran: `test --java` compiles them in a folder which it
   removes at its end, and JaCoCo and `coverage jacoco` need the same class files. Each suite has
@@ -229,30 +253,29 @@ the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e30
 - `cobaltite coverage jacoco` reads that XML report and the SMAPs of the classes in the folder,
   and writes the coverage file as `run --coverage` writes it, with the COBOL ids, positions and
   hash. For the three suites it gives 3, 4 and 5 programs, 42, 39 and 106 statements (30, 27 and
-  92 executed), 0, 0 and 1 procedure and 12, 13 and 19 branches, in 0.65 to 0.84 s each; all 54,
+  92 executed), 0, 0 and 1 procedure and 12, 13 and 19 branches, in 0.57 to 0.63 s each; all 54,
   52 and 126 positions have `file`, `line`, `column` and `copy`. A count is 1 or 0, as JaCoCo
   tells whether, not how often, and the file has no decisions.
 - The batch, run in Java with the same input as `run`, gives the same output (204 bytes, the same
   hash) and the same report file. `cobaltite java --project . --classes` translates its 21
-  programs in 2.8 to 4.3 s; the Java run takes 0.43 to 0.58 s, `org.jacoco.cli report` 0.41 to
-  0.49 s, and `coverage jacoco` 0.74 to 0.90 s. The mapped file has 21 programs, 267 statements
-  (230 executed), 10 procedures and 54 branches; its 331 positions all have `file`, `line`,
-  `column` and `copy`, and the 6 in `copy/FOOTER.cpy` have the chain.
+  programs in 2.7 to 2.9 s; the Java run takes 0.42 to 0.45 s, `org.jacoco.cli report` 0.41 to
+  0.43 s, and `coverage jacoco` 0.66 to 0.67 s. The mapped file has 21 programs, 268 statements
+  (231 executed), 11 procedures and 55 branches (the literal `EXECUTE IMMEDIATE` of SQL005 is one
+  of the statements); its 334 positions all have `file`, `line`, `column` and `copy`, and
+  the 6 in `copy/FOOTER.cpy` have the chain.
   - The run needs the description of the input without `[files]`, which a program in Java
     refuses: the SQL answers are read from `COBALTITE_INPUT`, and the files come from the
     environment variables which Micro Focus reads for the names after ASSIGN, `dd_ORDERIN` and
     `dd_REPORTOUT`.
 - Against `run --coverage` of the same program and input (JaCoCo says whether, so a count of run
   is compared as 1 if it is more than 0), everything the mapped file lists is there with the same
-  count: 267 of 267 statements, 10 of 10 procedures, 54 of 54 branches, none different, in every
-  phase in which the batch runs (261 statements after the deletion of ORD009). What `run` has
+  count: 268 of 268 statements, 11 of 11 procedures, 55 of 55 branches, none different, in every
+  phase in which the batch runs (262 statements after the deletion of ORD009). What `run` has
   and the mapped file has not:
   - 10 statements without Java code of their own (4 `CONTINUE`, 6 `GOBACK`), left out as
     docs/coverage.md says;
-  - 1 procedure, `paragraph:ORD005//CHECK-ONE` (count 10), the gap in the table above: its
-    statements are mapped, but the paragraph itself is left out;
   - 10 branches with Java code, all the `false` edge of an `IF` without `ELSE` after a test which
-    ran, and 10 edges without code (`loop-exit`, `WHEN` ...): left out, as docs/coverage.md says.
+    ran, and 9 edges without code (`loop-exit`, `WHEN` ...): left out, as docs/coverage.md says.
   - The mapped file has no decisions: JaCoCo has no C2 or MC/DC.
 - The sample's packed items have `VALUE 0`, put in for the defect of Java in the table above. Since
   batch 141 the reproduction of the defect (a packed item without `VALUE` which a called program
@@ -260,30 +283,30 @@ the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e30
 
 ### The graph and ArcadeDB
 
-`analyze` of the generated project writes format 7: 24 binary units, `units/<unit>.cgu.gz`, and a
-`graph.ndjson` of 3488 lines. Its vertices are 24 Program, 1 Routine (`routine:MFU_ASSERT_FAIL_Z`, `kind: "unit-test"`), 10
-Copybook (the 9 of `copy/` and `<builtin>/mfunit/mfunit.cpy`, `builtin: true`), 11 Paragraph, 384
-Statement, 157 BasicBlock, 448 DataItem, 2 FileDescription, 2 File, 5 Table and 13 Column; its edges
-are 395 CONTAINS, 28 COPIES, 157 HAS_BLOCK, 172 FLOWS_TO, 5 PERFORMS, 197 DEFINES, 253 HAS_PART, 1
-REDEFINES, 1 OVERLAPS, 2 ASSIGNED_TO, 2 HAS_RECORD, 510 USES, 485 REACHES, 8 READS, 10 WRITES, 41
-CALLS and 164 PASSES, 2431 in all. Every vertex with a position has `file`, `line` and `column`,
+`analyze` of the generated project writes format 9: 24 binary units, `units/<unit>.cgu.gz`, and a
+gzip `graph.ndjson.gz` of 3499 lines (the manifest names it). Its vertices are 24 Program, 1 Routine (`routine:MFU_ASSERT_FAIL_Z`, `kind: "unit-test"`), 10
+Copybook (the 9 of `copy/` and `<builtin>/mfunit/mfunit.cpy`, `builtin: true`), 11 Paragraph, 385
+Statement, 158 BasicBlock, 448 DataItem, 2 FileDescription, 2 File, 5 Table and 13 Column; its edges
+are 396 CONTAINS, 28 COPIES, 158 HAS_BLOCK, 174 FLOWS_TO, 5 PERFORMS, 197 DEFINES, 253 HAS_PART, 1
+REDEFINES, 1 OVERLAPS, 2 ASSIGNED_TO, 2 HAS_RECORD, 512 USES, 486 REACHES, 9 READS, 11 WRITES, 41
+CALLS and 164 PASSES, 2440 in all. Every vertex with a position has `file`, `line` and `column`,
 and `copy` when it has COPY statements (an empty list is left out); the 208 vertices of
 the copybooks all have the chain; no edge names a vertex which is not there; vertices come before
 edges.
 
 Each DataItem vertex also has `offset`, the bytes from the start of its level 01 or 77 item, and
-`length`, the bytes of one occurrence (format 7). The drill compares them with `cobaltite layout`
+`length`, the bytes of one occurrence (format 7 on). The drill compares them with `cobaltite layout`
 in every phase, item by item: the same numbers for every item (448 of 448 in the generated
 project), `offset_varies` where layout shows `~`, `assumed: ["layout"]` where it shows `!`,
 and neither where it shows `?` (in the broken copybook, 30 items; the graph has
 `unknown: ["layout"]` there).
 
 The base layer goes into ArcadeDB 26.12.1 with `IMPORT DATABASE orders_drill
-file:///import/orders_drill.ndjson` on the server endpoint (0.27 s), when the server
+file:///import/orders_drill.ndjson.gz` on the server endpoint (0.26 s), when the server
 was started with `-Darcadedb.server.restoreImportAllowLocalUrls=true`, which `tools/arcadedb.sh`
 now sets. Without the setting the server refuses the `file://` URL (HTTP 403,
 `RestoreImportUrlNotAllowedException`); the two ignored tests of graph.rs pass with it. `schema.sql`
-(165 statements) takes 0.75 s. The ten base queries answer in 0.001 to 0.002 s each:
+(165 statements) takes 0.77 s. The ten base queries answer in 0.001 to 0.002 s each:
 
 | Query | Answer |
 |---|---|
@@ -300,19 +323,20 @@ now sets. Without the setting the server refuses the `file://` URL (HTTP 403,
 
 ### The incremental layer: what recomputes
 
-`analyze --base <previous>/manifest.json` measures each phase from the previous phase. Each
-upper layer lists its units in `changes.json`, and writes `units/<unit>.cgu.gz` only for those it
-changed or added; the drill checked that both are the same. Its `apply.sql` ran on the base
-database, after the previous phase's upper layer, and the queries show each change there.
+`analyze --base <previous>/manifest.json --apply-sql` measures each phase from the previous
+phase. Each upper layer lists its units in `changes.json`, and writes `units/<unit>.cgu.gz` only
+for those it changed or added; the drill checked that both are the same. Its `upsert.jsonl.gz` and
+`delete.jsonl` are turned into `apply.sql` by `--apply-sql`; it ran on the base database, after
+the previous phase's upper layer, and the queries show each change there.
 
 | Phase | `changed` | `added` | `removed` | Why | `analyze --base` |
 |---|---|---|---|---|---|
-| change-program | ORD010 | | | the edit | 0.61 s, 1 unit written |
-| change-copybook | ORD001, ORD002, ORD003, ORD004, ORD008, ORD011, TESTORD | | | the 7 units which copy ORDHEAD | 0.63 s, 7 units |
-| delete-program | ORD003, TESTORD | | ORD009 | the edits of ORD003 and TESTORD | 0.71 s, 2 units |
-| add-program | ORD001 | ORD012 | | the edit of ORD001, and the new program | 0.64 s, 2 units |
-| mistake-in-copybook | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the 6 units which copy ORDLINE | 0.60 s, 6 units |
-| fixed | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the same 6 | 0.60 s, 6 units |
+| change-program | ORD010 | | | the edit | 0.54 s, 1 unit written |
+| change-copybook | ORD001, ORD002, ORD003, ORD004, ORD008, ORD011, TESTORD | | | the 7 units which copy ORDHEAD | 0.55 s, 7 units |
+| delete-program | ORD003, TESTORD | | ORD009 | the edits of ORD003 and TESTORD | 0.53 s, 2 units |
+| add-program | ORD001 | ORD012 | | the edit of ORD001, and the new program | 0.56 s, 2 units |
+| mistake-in-copybook | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the 6 units which copy ORDLINE | 0.56 s, 6 units |
+| fixed | ORD001, ORD002, ORD003, ORD005, ORD008, TESTORD | | | the same 6 | 0.55 s, 6 units |
 
 So a changed program recomputes only itself, a changed copybook the units which copy it, and a
 program added or deleted only the units which changed with it: the 8 other units of `src/batch`,

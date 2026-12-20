@@ -270,31 +270,31 @@ What to write, in the same change:
 - **Before committing:** merge `main` first, small batches often; `cargo check --tests` has no warnings;
   run the tests of `cobaltite-lint` and `cobaltite-cli`; report the sha.
 
-## Validation on MF and Pro*COBOL code
+## Validation on MF, Pro*COBOL and CICS code
 
 On 2026-12-21 the linter was run with the defaults of every rule on code written for Micro Focus
-and Pro*COBOL which is not NIST. The corpus has 352 programs which parsed, and 8 which did not
-parse and were left out. The rules reported 35,004 findings. False positives were fixed in four
+and Pro*COBOL which is not NIST. The corpus has 355 programs which parsed, and 8 which did not
+parse and were left out. The rules reported 35,272 findings. False positives were fixed in six
 rules; the rest are findings which hold for the code found. The generated corpus is
 `parse_speed write-corpus DIR 200 120` (25,252 lines with the 24 copybooks counted once).
 
 | Corpus | Files | Parsed | Lint findings | Rules with findings |
 |---|---:|---:|---:|---:|
 | Generated Pro*COBOL programs, about 120 lines each, MF, shared copybooks, EXEC SQL | 200 | 200 | 34,167 | 7 |
-| Pro*COBOL samples of `apps/cobaltite-cli/tests/oracle`, each with its options | 35 | 35 | 487 | 6 |
+| Pro*COBOL samples of `apps/cobaltite-cli/tests/oracle`, each with its options | 38 | 38 | 755 | 6 |
 | Complete programs in string literals of `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests`, unique; MF, GC or RM dialect as their tests read them; free format | 125 | 117 | 350 | 11 |
 
 | Rule | Default | Generated | Oracle | Test sources | Total | What it is |
 |---|---:|---:|---:|---:|---:|---|
-| `DAT010` | info | 28,322 | 3 | 36 | 28,361 | items never referenced; the records of shared copybooks bring many fields which a program does not use |
-| `SCP001` | info | 1,600 | 25 | 191 | 1,816 | statements without their `END-`; the test programs are short and write sentences with periods |
+| `DAT010` | info | 28,322 | 4 | 36 | 28,362 | items never referenced; the records of shared copybooks bring many fields which a program does not use |
+| `SCP001` | info | 1,600 | 38 | 191 | 1,829 | statements without their `END-`; the test programs are short and write sentences with periods |
 | `DAT003` | warning | 1,725 | 0 | 1 | 1,726 | items used and never given a value; in the generated programs the record fields the SQL sends are not set, and one test adds to an unset `COMP-2` |
-| `SQL005` | warning | 800 | 443 | 5 | 1,248 | SQL with no error handling; the generated error paragraphs run `ROLLBACK` after `WHENEVER SQLERROR CONTINUE`, and the Pro*COBOL samples are tests which do not check errors |
-| `DAT001` | warning | 1,113 | 2 | 5 | 1,120 | values never used: a value set and overwritten before it is read, or never read; the generated programs and two samples |
+| `SQL005` | warning | 800 | 695 | 5 | 1,500 | SQL with no error handling; the generated error paragraphs run `ROLLBACK` after `WHENEVER SQLERROR CONTINUE`, and the Pro*COBOL samples are tests which do not check errors |
+| `DAT001` | warning | 1,113 | 3 | 5 | 1,121 | values never used: a value set and overwritten before it is read, or never read; the generated programs and three samples |
 | `FLW001` | warning | 600 | 0 | 3 | 603 | paragraphs and sections never executed; three error paragraphs of each generated program are copied but never performed |
 | `FIL001` | warning | 0 | 0 | 87 | 87 | input-output without a test of `FILE STATUS`; the test programs display the status without testing it |
 | `SCP004` | info | 0 | 0 | 19 | 19 | a program without `STOP RUN` or `GOBACK` which no other code calls, with no `LINKAGE SECTION` and no parameters: it ends by falling off the end |
-| `SQL003` | warning | 0 | 10 | 1 | 11 | `UPDATE` or `DELETE` without `WHERE`: the samples change every row of a one-row table or all rows, on purpose |
+| `SQL003` | warning | 0 | 11 | 1 | 12 | `UPDATE` or `DELETE` without `WHERE`: the samples change every row of a one-row table or all rows, on purpose |
 | `CAL002` | warning | 7 | 0 | 0 | 7 | a record passed to a program of another size: the generated records differ in size |
 | `FLW002` | warning | 0 | 4 | 1 | 5 | `ALTER`, which is obsolete |
 | `STY002` | info | 0 | 0 | 1 | 1 | an `EVALUATE` with no `WHEN OTHER` |
@@ -312,12 +312,38 @@ The false positives fixed:
 - `CAL001` did not know a national or DBCS literal as the name of a program (`CALL G"日本"`,
   `CALL N'SUB'`): both named no item. They name a program now; it found 2 and now none.
 - `DAT001` and `DAT003` reported the fields of a Pro*COBOL descriptor which `DESCRIBE`,
-  `OPEN ... USING DESCRIPTOR` and the like use, whose name is given without a colon (`INTO BNDDSC`):
-  the SQL now uses the items of the descriptor, as it does any host variable. They found 12
-  findings in the Oracle samples and now 2.
+  `OPEN ... USING DESCRIPTOR` and the like use, whose name is given without a colon (`INTO BNDDSC`),
+  and the indicator of a `SET DESCRIPTOR ... REF` whose address the descriptor keeps: the SQL now
+  uses the items of the descriptor, as it does any host variable, and a `REF` host variable is read
+  or written by later statements.
 - `SQL003` reported `DELETE FROM (SELECT ... WHERE ...)`, whose inline view has a `WHERE` and does
-  not change every row. A `WHERE` in the inline view of the target now counts; it found 11 findings
-  in the Oracle samples and now 10.
+  not change every row. A `WHERE` in the inline view of the target now counts.
+
+### CICS rules
+
+On 2026-12-21 `CIC001` to `CIC004` were run with their defaults on EXEC CICS programs: 409
+parsed, and 69 were left out. They reported 482 findings, and none was a false positive.
+
+| Corpus | Files | Parsed | CIC findings | `CIC001` | `CIC002` | `CIC003` | `CIC004` |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| EXEC CICS programs in the repository: the samples of `apps/cobaltite-cli/tests/compile` (also those under `refused`) and `apps/cobaltite-cli/tests/graph`, fixed or free format as their tests read them | 20 | 20 | 68 | 0 | 67 | 0 | 1 |
+| Generated EXEC CICS programs of `parse_speed write-cics DIR 140` (`tests/common/cics_corpus.rs`): 140 programs and the `CICSUB` program they link to, free format, `--dialect ibm` | 141 | 141 | 70 | 10 | 20 | 10 | 30 |
+| EXEC CICS programs in string literals of `crates/cobaltite-interp/tests` and the other test suites: `CICS{...}` expanded, each procedure wrapped in the DATA and LINKAGE of its test, unique; free format, `--dialect ibm` | 317 | 248 | 344 | 0 | 343 | 1 | 0 |
+
+The findings hold:
+
+- `CIC001` (10): the generated programs of pattern 13 pass 4 bytes to `CICSUB`, which declares 100
+  bytes of DFHCOMMAREA and uses 10.
+- `CIC002` (430): commands without RESP, RESP2 or NOHANDLE in programs with no HANDLE CONDITION or
+  IGNORE CONDITION. The samples and test programs are small and leave the handling out; the
+  generated programs of pattern 10 have HANDLE AID only.
+- `CIC003` (11): the generated programs of pattern 4 give RESP2 without RESP, and one test does
+  the same.
+- `CIC004` (31): the generated programs of patterns 5, 7 and 11 run a command before the handling,
+  after it is cancelled, or on a path where it is not set; in `cics-handle-ibm.cbl`, program HNDB
+  runs ASSIGN before its HANDLE CONDITION.
+
+No change to the rules was needed.
 
 ## Steps
 
