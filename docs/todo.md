@@ -156,11 +156,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
     Locators of LOBs which `SELECT INTO`, `FETCH` and `RETURNING ... INTO` get, the statements of LOBs on
     them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and
-    `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob), and a BFILE which `LOB FILE SET`
-    sets (tests/oracle/lobfile; no DIRECTORY object, so no file is read). Open for them: host tables of
-    locators (tests/oracle-refused/lob-table), `LOAD FROM FILE` and `FILE CLOSE ALL` with a test (a
-    directory object and a file on the box), and tests of the errors of the database (a program without
-    answers in tests/oracle).
+    `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob), a BFILE which `LOB FILE SET`
+    sets (tests/oracle/lobfile; no DIRECTORY object, so no file is read), and the errors of the database
+    and the gaps of writing after the end (tests/oracle/loberr, which has no toml). Open for them: host
+    tables of locators (tests/oracle-refused/lob-table), and `LOAD FROM FILE` and `FILE CLOSE ALL` with a
+    test (a directory object and a file on the box).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
