@@ -258,13 +258,96 @@ fn java_classes_carry_the_cobol_lines() {
     let (name, bytes) = smap_class.expect("a class with a SourceDebugExtension");
     let text = String::from_utf8_lossy(&bytes);
     assert!(text.contains("SMAP\n") && text.contains("*S COBOL") && text.contains("+ 1 shop.cbl"), "{name} has no SMAP of COBOL");
-    // Several Java lines are mapped to COBOL lines of the program.
-    assert!(text.contains(":8") || text.contains(":5"), "{name} maps no line of the program");
+    // The line of the IF, 8, is the input of JSR-45 and lines of Java are its output; the vendor
+    // section has the places of the statements, with their columns.
+    let smap = cobaltite_java::smap::read(&bytes).expect("the SMAP is read back");
+    assert!(smap.lines().any(|l| l.starts_with("8#1:")), "{smap}");
+    let (java, places) = cobaltite_java::smap::places(&smap).expect("the places of the vendor section");
+    assert_eq!(java, name.replace(".class", ".java"));
+    assert!(places.iter().any(|(_, p)| p == "shop.cbl:8:5"), "{smap}");
     // The JVM reads the class as it is: running it without a main says that.
     let ran = Command::new("java").current_dir(&folder).args(["-Xss64m", "-cp", "classes", name.trim_end_matches(".class")]).output().unwrap();
     let err = String::from_utf8_lossy(&ran.stderr);
     assert!(err.contains("Main method not found") || ran.status.success(), "{err}");
     let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The folder with `jacocoagent.jar` and `jacococli.jar`: `JACOCO_LIB`, or `~/jacoco/lib`.
+fn jacoco() -> Option<std::path::PathBuf> {
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
+    let lib = std::env::var_os("JACOCO_LIB").map(std::path::PathBuf::from).or_else(|| home.map(|h| std::path::Path::new(&h).join("jacoco/lib")))?;
+    (lib.join("jacocoagent.jar").is_file() && lib.join("jacococli.jar").is_file()).then_some(lib)
+}
+
+/// `cobaltite coverage jacoco`: the program translated to Java and run with the agent of JaCoCo, whose
+/// XML report is mapped back to the COBOL through the SMAP of the classes, gives the same statements,
+/// procedures and branches executed and not executed as `run --coverage`, as 1 and 0.
+#[test]
+fn jacoco_report_maps_to_the_cobol() {
+    let (Some(lib), Ok(_)) = (jacoco(), Command::new("javac").arg("-version").output()) else {
+        return eprintln!("Skipped: javac, or JaCoCo in JACOCO_LIB or ~/jacoco/lib, is not there.");
+    };
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-jacoco-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 A PIC 9 VALUE 1.\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\nMAIN.\n\
+                   \x20   IF A = 1 DISPLAY 'one' ELSE DISPLAY 'other' END-IF\n\
+                   \x20   EVALUATE A\n        WHEN 1 DISPLAY 'first'\n        WHEN 2 DISPLAY 'second'\n        WHEN OTHER CONTINUE\n    END-EVALUATE\n\
+                   \x20   PERFORM COUNTING UNTIL N = 3\n\
+                   \x20   IF N > 5\n        DISPLAY 'many'\n    END-IF\n\
+                   \x20   STOP RUN.\nCOUNTING.\n    ADD 1 TO N.\nNEVER.\n    DISPLAY 'never'.\n";
+    std::fs::write(folder.join("shop.cbl"), program).unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let run = |args: &[&str]| {
+        let out = Command::new(bin).current_dir(&folder).args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let shown = run(&["run", "--free-format", "--coverage=run.json", "shop.cbl"]);
+    run(&["java", "--free-format", "--classes", "-o", "classes", "shop.cbl"]);
+    let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
+    let java = Command::new("java").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", "Shop"]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
+    let cli = lib.join("jacococli.jar");
+    let report = Command::new("java").current_dir(&folder).arg("-jar").arg(&cli).args(["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"]).output().unwrap();
+    assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
+    run(&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json", "--free-format", "shop.cbl"]);
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
+    let (interpreted, translated) = (read("run.json"), read("java.json"));
+    let java_source = std::fs::read_to_string(folder.join("classes/Shop.java")).unwrap();
+    let branches_xml = std::fs::read_to_string(folder.join("jacoco.xml")).unwrap();
+    let _ = std::fs::remove_dir_all(&folder);
+    let (i, t) = (&interpreted["programs"][0], &translated["programs"][0]);
+    assert_eq!(i["id"], t["id"]);
+    assert_eq!(i["hash"], t["hash"]);
+    // Each entry as 1 or 0, by its id, or its statement and case.
+    let entries = |p: &Value, list: &str| -> Vec<(String, u64)> {
+        p[list].as_array().unwrap().iter().map(|e| {
+            let id = e.get("id").map_or_else(|| format!("{} {}", e["statement"].as_str().unwrap(), e["case"].as_str().unwrap()), |v| v.as_str().unwrap().to_string());
+            (id, e["count"].as_u64().unwrap().min(1))
+        }).collect()
+    };
+    assert_eq!(entries(t, "procedures"), entries(i, "procedures"));
+    // Each statement with Java code of its own is there, as in the interpreter. Those without, here
+    // the CONTINUE of WHEN OTHER and the STOP RUN at the end of the method, may only be known
+    // through their groups.
+    let has_code = |id: &str| {
+        let s = i["statements"].as_array().unwrap().iter().find(|s| s["id"] == id).unwrap();
+        java_source.contains(&format!("{}:{}:{}\\n", s["position"]["file"].as_str().unwrap(), s["position"]["line"], s["position"]["column"]))
+    };
+    let (known, all) = (entries(t, "statements"), entries(i, "statements"));
+    assert!(known.iter().all(|k| all.contains(k)), "{known:?}\n{all:?}");
+    let missing: Vec<_> = all.iter().filter(|a| !known.iter().any(|k| k.0 == a.0)).collect();
+    assert!(missing.iter().all(|(id, _)| !has_code(id)), "{missing:?}\n{java_source}");
+    assert_eq!(missing.len(), 2, "{missing:?}");
+    // The branches which an edge of its own has to tell, as the false of an IF without ELSE, may not
+    // be known; those which are known are as those of the interpreter.
+    let (known, all) = (entries(t, "branches"), entries(i, "branches"));
+    assert!(known.iter().all(|k| all.contains(k)), "{known:?}\n{all:?}\n{branches_xml}");
+    assert!(known.iter().any(|(id, n)| id.ends_with(" true") && *n == 1), "{known:?}");
+    assert!(known.iter().any(|(_, n)| *n == 0), "{known:?}");
+    assert!(t["decisions"].as_array().unwrap().is_empty());
 }
 
 /// `output=tcpserver` with `cobaltite coverage dump --reset`: a program which runs long gives its
