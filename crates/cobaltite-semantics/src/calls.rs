@@ -900,10 +900,24 @@ fn mentions(node: &Rc<Tree>, words: &[&str]) -> bool {
     node.tokens().iter().any(|t| counts(t) && words.iter().any(|w| t.text().eq_ignore_ascii_case(w)))
 }
 
-/// The text of a literal, as the name of a program.
+/// The text of a literal, as the name of a program. A national or DBCS literal has `N` or `G`
+/// before its quotes (Micro Focus: HRLHLHDBCS01; Program-ID. 日本 in `names_of_programs`).
 fn unquoted(text: &str) -> Option<String> {
-    let quote = text.chars().next().filter(|c| matches!(c, '"' | '\''))?;
-    Some(text.strip_prefix(quote)?.strip_suffix(quote)?.trim().to_uppercase())
+    let text = text.trim();
+    let rest = match text.chars().next()? {
+        '"' | '\'' => text,
+        c if matches!(c, 'N' | 'n' | 'G' | 'g') => {
+            let after = text[c.len_utf8()..].trim_start();
+            if after.starts_with('"') || after.starts_with('\'') {
+                after
+            } else {
+                return None;
+            }
+        }
+        _ => return None,
+    };
+    let quote = rest.chars().next()?;
+    Some(rest.strip_prefix(quote)?.strip_suffix(quote)?.trim().to_uppercase())
 }
 
 /// The programs which an item can name: all of them, or some and why there may be others

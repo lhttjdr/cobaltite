@@ -192,9 +192,8 @@ Two defects were found and fixed:
 ## Known limitations
 
 - A file is formatted only if the parser understands all of it. Some Pro*COBOL SQL forms are not
-  yet in the grammar, and a copybook whose paragraph name is a placeholder
-  (`:TAG:-SQL-ERROR-00.`) is not parsed alone; such files are refused and left unchanged
-  (`docs/todo.md`).
+  yet in the grammar (the FOR loops and the ORDER BY of a rule of a `MODEL` clause, for example), and
+  such files are refused and left unchanged.
 - A sentence with a continued literal, a comment line, or another line kept as it was is laid out
   line by line; nested statement indentation is then not computed from the syntax tree.
 - EXEC blocks are never broken at `--width`, and in fixed format a block which cannot move

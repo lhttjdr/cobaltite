@@ -27,6 +27,13 @@ pub const UNCHECKED: &str = "lint.sql.unchecked";
 /// column of the table (docs/lint.md). Needs the database.
 pub const HOST_LENGTH: &str = "lint.sql.host-length";
 
+fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+    if node.is_node_named(name) {
+        return Some(node.clone());
+    }
+    node.children().into_iter().find_map(|c| first_below(&c, name))
+}
+
 /// The statement of `EXEC SQL`, but for its subqueries.
 fn sql(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
     for c in node.children() {
@@ -39,8 +46,18 @@ fn sql(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
                     found.push((SELECT_STAR, all, "SELECT * into host variables, which no longer match when the columns of the table change".into()));
                 }
             }
-            "updateStatement" if !c.has_child("where") => found.push((NO_WHERE, c.clone(), "UPDATE without WHERE changes every row of the table".into())),
-            "deleteStatement" if !c.has_child("where") => found.push((NO_WHERE, c.clone(), "DELETE without WHERE deletes every row of the table".into())),
+            "updateStatement" | "deleteStatement" => {
+                // Oracle: the table can be an inline view, whose WHERE selects the rows to change.
+                let inline_where = c.child_named("targetTable").is_some_and(|t| first_below(&t, "where").is_some());
+                if !c.has_child("where") && !inline_where {
+                    let text = if c.is_node_named("updateStatement") {
+                        "UPDATE without WHERE changes every row of the table"
+                    } else {
+                        "DELETE without WHERE deletes every row of the table"
+                    };
+                    found.push((NO_WHERE, c.clone(), text.into()));
+                }
+            }
             _ => {}
         }
         sql(&c, found);

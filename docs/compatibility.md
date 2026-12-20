@@ -619,6 +619,17 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
   Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser
   (`COMMON_PARSER=YES`) does not take it, and with that option (`--precompiler-option COMMON_PARSER=YES`,
   see input.md) it is refused; the default is `NO`. Not for other precompilers.
+- The Oracle SQL of the Pro\*COBOL samples is understood as well: `ROLLBACK [WORK] FORCE 'text'` (G 12.2, E.52
+  "ROLLBACK", E-60 and E-61, 3.13, 3-19); `ALTER SESSION SET` with the parameters of the session (SQL
+  Language Reference 23ai, page 106 of chapter 11); the literals of dates, timestamps and intervals
+  (pages 66 to 71 of chapter 2), `TRUE` and `FALSE` and a BOOLEAN value alone as a condition (pages 34
+  to 37 of chapter 2); the `MODEL` clause (pages 41, 51 and 52 of chapter 19), without the FOR loops of
+  a cell assignment and the ORDER BY of a rule; `WITH READ ONLY` and `WITH CHECK OPTION` of a subquery
+  (page 205 of chapter 15); `CREATE SEQUENCE` with its options (page 3 of chapter 15); and
+  `ORGANIZATION HEAP` or `INDEX` of a table (page 53 of chapter 15). Tests
+  `rollback_force_of_pro_cobol`, `alter_session_set_of_oracle`, `datetime_and_boolean_literals_of_oracle`,
+  `sequences_and_organization_of_oracle` and `subquery_restriction_and_model_of_oracle` in
+  crates/cobaltite-parser/tests/issues.rs.
 - The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of
   Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then
   in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard
@@ -717,6 +728,11 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
 | `--jobs 32` | 16 s | 2,939% | 1.3 GB |
 | `--jobs 128` (the default there) | 7.6 s | 9,475% | 4.1 GB |
 
+The memory was measured again on 2026-12-21 with the same corpus, after the memory steps of docs/todo.md
+("Speed of a scan of a whole repository"): `--jobs 32` 924 MB, `--jobs 128` 2.9 GB (14.4 s and 8.1 s, the
+machine busy with other tests); the output was the same. One file of 3,000 lines: 30.4 MB peak with
+`scan_mem`, was 39.0 MB.
+
 - A file takes 0.48 s on one thread, about 160 µs a line. Of that, 0.39 s is parsing with preprocessing
   and COPY (reading the file takes less than 1 ms), 0.074 s the semantic model, and the checks with the units
   of the calls 0.0004 s (100 files, `check --jobs 1`). Of the 0.39 s of parsing, 0.054 s is reading the
@@ -733,8 +749,8 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
   `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
   with `Arc` there, 32 threads took 52 s instead of 16 s.
 - With 128 threads the CPU time is 615 s against 460 s with 32: the 128 CPUs are 64 cores with two threads each.
-- Each thread holds the trees of the file it parses, about 30 MB for 3,000 lines, so the peak memory grows
-  with the number of threads.
+- Each thread holds the trees of the file it parses, about 20 MB for 3,000 lines (30 MB before the memory
+  steps of 2026-12-21, docs/todo.md), so the peak memory grows with the number of threads.
 - `analyze` (the graph export, docs/graph-export.md) on 100 of these programs, 3,000 lines each:
 
   | | Time | CPU | Peak memory | Written |
@@ -987,6 +1003,11 @@ programs which come after it in the file.
 In the text which `REPLACING` and `REPLACE` compare, a hyphen is no separator, by the standard (4.2.1, Separators) and the
 Language Reference of Micro Focus: `==AB1234==` does not match in `AB1234-NAME`. Parentheses and colons are separators,
 so pseudo-text such as `==(TAG)==` matches in `(TAG)-WEEK`, as in the example of Micro Focus for partial words.
+Library text can have a placeholder in colons, as `:TAG:` in `:TAG:-NAME`, for partial word replacement
+(HRLHLHCOMP02 of Visual COBOL 11.0, "The COPY Statement"): it is part of the word, also in the name of a
+paragraph (`:TAG:-SQL-ERROR-00.`), and where it stands alone (`:CLAUSES:`) it is taken as text which
+REPLACING puts there (tests `placeholder_paragraph_names` and `issue_66_and_54_replacing` in
+crates/cobaltite-parser/tests/issues.rs).
 
 Sections with `USE FOR DEBUGGING` are only performed with `--debugging`, as with `COB_SET_DEBUG=1` for
 GnuCOBOL and the run-time option `DEBUG` for IBM. `cobaltite java` leaves them out, as there is no such switch for Java. What `DEBUG-ITEM` has is the rule `debug-item`. The

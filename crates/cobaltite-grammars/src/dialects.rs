@@ -2334,8 +2334,9 @@ fn set_parts(text: &str) -> Vec<SetPart> {
 #[derive(Default)]
 pub struct Words {
     tokens: Vec<TokenRef>,
-    /// By the ranges, as tokens get copied when they are tagged.
-    places: HashMap<*const data::Range, usize>,
+    /// By the ranges of the tokens, as tokens get copied when they are tagged: the number of
+    /// their ranges, which the copy keeps ([`data::Token::range_id`]).
+    places: HashMap<u32, usize>,
 }
 
 impl Words {
@@ -2348,7 +2349,7 @@ impl Words {
         let mut words = Words::default();
         for tree in trees {
             for t in tree.tokens() {
-                words.places.entry(t.ranges().as_ptr()).or_insert(words.tokens.len());
+                words.places.entry(t.range_id()).or_insert(words.tokens.len());
                 words.tokens.push(t);
             }
             // So that no word goes on into the next tree.
@@ -2360,7 +2361,7 @@ impl Words {
     /// The word which starts with this token of the source, as one token. The
     /// token itself if it is something else.
     pub fn starting_with(&self, first: &TokenRef) -> TokenRef {
-        let Some(&from) = self.places.get(&first.ranges().as_ptr()) else { return first.clone() };
+        let Some(&from) = self.places.get(&first.range_id()) else { return first.clone() };
         let is_word = |t: &str| t.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
         // What starts a directive, as `++INCLUDE`, `>>SOURCE` and `$SET`.
         let leads = |t: &str| !t.is_empty() && t.chars().all(|c| matches!(c, '+' | '>' | '$'));

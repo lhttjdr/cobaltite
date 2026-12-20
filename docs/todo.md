@@ -13,19 +13,6 @@ error. The literal SQL of PREPARE and EXECUTE IMMEDIATE is now analyzed as stati
   programs in the files, so they were not among the sources tried: 120 complete programs there were
   (95 Micro Focus free, 7 Micro Focus fixed, 18 GnuCOBOL), all of which parsed and were analyzed.
 
-## Formatter validation (2026-12-20)
-
-Found by formatting non-NIST code; results in [formatter.md](formatter.md), "Validation on MF and
-Pro*COBOL code".
-
-- Parser gaps in Pro*COBOL SQL: these samples of `apps/cobaltite-cli/tests/oracle` are refused as not
-  understood: `at.cbl` (`SET NLS_DATE_FORMAT = 'YYYY'`), `commit.cbl` (`FORCE '1.2.3'`),
-  `datetime.cbl` (`VALUES (DATE ..., TIMESTAMP ...)`), `loop.cbl` (`CBL_SEQ`), `rowid.cbl`
-  (`ORGANIZATION INDEX`), `subquery.cbl` (`WITH READ ONLY`, `DIMENSION BY ... MEASURES ... RULES`),
-  `vardate.cbl` (`B` at 57:56 and 60:60).
-- A copybook whose paragraph name is a placeholder (`:TAG:-SQL-ERROR-00.`, as the `ERRnn.cpy` which
-  `write-corpus` writes) does not parse alone; `format` refuses it as not parsed.
-
 ## AI loop rehearsal (2026-12-20)
 
 Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). The
@@ -183,7 +170,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
-    with a descriptor or an SQLDA, values of ROWID, DATE and the raws (refused now). `FOR n` with a
+    with a descriptor or an SQLDA, values of ROWID, DATE and the raws, are done (Table 11-2 on 11-12, 4-4, 4-6
+    to 4-8; tests/oracle/descvals). `FOR n` with a
     descriptor or an SQLDA is done for `EXECUTE` of DML and for `FETCH`, also in Java (tests/oracle/ansifor
     and method4for); `FOR n OPEN` stays refused, as no guide tells what a query does with n values
     (input.md).
@@ -196,12 +184,12 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL),
     `ALLOCATE` with an empty LOB, and host tables of locators (one LOB of a row for each element; tests/oracle/lobtab)
     are done (input.md, tests/oracle/lob), a BFILE which `LOB FILE SET`
-    sets (tests/oracle/lobfile), `LOAD FROM FILE` and `FILE CLOSE ALL` (tests/oracle/lobload, with the
+    sets (tests/oracle/lobfile), `LOAD FROM FILE` (into a BLOB, and into a CLOB as AL16UTF16, as Oracle
+    Database Free 23 took the bytes) and `FILE CLOSE ALL` (tests/oracle/lobload, with the
     DIRECTORY `CBL_LOB_DIR` and its file which `tools/oracle-db.sh` makes), and the errors of the database,
     the gaps of writing after the end, the chunk size, a write to a locator of SELECT without `FOR UPDATE`
-    and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Open for them: `LOAD FROM FILE`
-    into a CLOB or an NCLOB, which converts no characters (13-14): what the bytes of an ASCII file become
-    there is not tested.
+    and a temporary LOB in `INSERT` (tests/oracle/loberr, which has no toml). Nothing of the locators of
+    LOBs stays open.
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
@@ -495,11 +483,13 @@ For the analysis of whole repositories of Micro Focus and Pro\*COBOL (compatibil
 repository"). Done: the files on threads (`--jobs`) with one set of grammars shared by all of them, 9 min 21 s
 to 7.6 s for 1,000 programs of 3,000 lines. Open:
 
-- Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.1 GB with 128 threads).
-  Sharing the grammars took it from 10.7 GB. Measured with `scan_mem` (an example of cobaltite-parser) on
-  one program of the corpus, 3,000 lines (`--dialect MF --preprocess -I copy`, 2026-12-21): the grammars are
-  11.8 MB; the parse peaks 27.1 MB above them and holds 16.7 MB after it. At the peak (heaptrack and
-  valgrind massif of `check --jobs 1`):
+- Memory: each thread holds the trees of its file, about 20 MB for 3,000 lines above the shared grammars
+  (2.9 GB with 128 threads of 1,000 programs, 924 MB with 32 and 287 MB with 8 on 256 of them; before the
+  steps below 4.1 GB, 1.3 GB and 377 MB; the output and the time the same). Sharing the grammars took it
+  from 10.7 GB. Measured with `scan_mem` (an example of cobaltite-parser) on one program of the corpus,
+  3,000 lines (`--dialect MF --preprocess -I copy`, 2026-12-21): the grammars are 11.8 MB; the parse peaks
+  27.1 MB above them and holds 16.7 MB after it. At the peak (heaptrack and valgrind massif of
+  `check --jobs 1`):
   - tree nodes: 75,854, each 80 B + 16 B of `Rc` = 7.3 MB, 43,245 of them leaves; the lists of children 0.7 MB;
   - tokens: 42,506, each in three allocations (56 B `Token` + 16 B `Rc`, 48 B `Range` + 16 B `Rc`, the text
     `Rc<str>`), 7.1 MB;
@@ -508,8 +498,31 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
   - what the parser remembers (`outcomes`, `no_pairs`, `limits`, `no_limits`, up to 10,000 entries each,
     and the words of `get_keyword`): 4.4 MB;
   - the source read into `Items` (twice, by `with_names` and `with_statements`) and the rest: about 2 MB.
-  Steps:
-  - none yet.
+  Steps, each measured with `scan_mem` on the same file and checked with `parse_speed digest` on 4
+  programs (identical) and the tests:
+  1. Done: `Data` is 16 bytes, not 24: the custom data of `Data::Custom` is behind a thin `Rc`
+     (`CustomDataRef`), as it is rare. A `Tree` is 72 bytes, not 80. Peak 38.99 MB -> 36.50 MB
+     (-2.49 MB; +27.13 MB -> +24.65 MB over the grammars). Tests `data_is_small`, `tree_is_small`.
+  2. Done: the parser's finds are kept up to 1,000 at a time, not 10,000 (`MOST_FINDINGS`): the
+     tables took 4.4 MB of the peak on a long file and 0.4 MB now. Peak 36.50 MB -> 32.69 MB
+     (-3.81 MB; +24.65 MB -> +20.83 MB over the grammars); the parse is no slower (0.408 s -> 0.398 s,
+     `scan_mem` now prints it).
+  3. Done: the children of a node are in a `Cell<Vec<..>>`, not a `RefCell` (taken out while they are
+     looked at, `Tree::with_children`), so a `Tree` is 64 bytes, not 72. Peak 32.69 MB -> 32.08 MB
+     (-0.61 MB; +20.83 MB -> +20.22 MB over the grammars).
+  4. Done: `Parse::with_names_and_statements` reads the source once for the names and the defined
+     statements; before, each reading was kept as an `Items` of its own. Peak 32.08 MB -> 31.39 MB
+     (-0.69 MB; +20.22 MB -> +19.54 MB over the grammars).
+  5. Done: a token keeps its one range in itself (`Ranges::One`), not in an `Rc<[Range]>` of its
+     own; more ranges (a line continued, a replacement) stay in an `Rc`. 42,506 fewer allocations;
+     a token is 96 bytes with its `Rc`, not 136 (test `token_is_small`). `Token::range_id`, the same
+     on copies of a token, is what `Words` of the grammars goes by, where it used the pointer of
+     the `Rc<[Range]>`. Peak 31.39 MB -> 30.37 MB (-1.02 MB; +19.54 MB -> +18.51 MB over the
+     grammars).
+  After the five steps the peak is 30.37 MB, 38.99 MB before (-22%), and what is left of the 18.51 MB
+  over the grammars: the trees 6.1 MB (75,854 nodes of 80 B with their `Rc`), the tokens 5.8 MB (42,506
+  of 96 B with their `Rc`, and the text 1.0 MB), the `pending` stream 2.1 MB, the children lists 0.8 MB,
+  and the rest 3.7 MB.
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
   ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
