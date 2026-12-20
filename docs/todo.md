@@ -16,13 +16,7 @@ Pro*COBOL code".
 ## AI loop rehearsal (2026-12-20)
 
 Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). The
-others which it found are fixed; docs/ai-loop.md tells which and where.
-
-- (owner: ea coverage) JaCoCo reports of Java name the `.java` files, not the COBOL ones: JaCoCo
-  0.8.16 does not read the SMAP of JSR-45 which `cobaltite java --classes` and `test --java` put
-  into the classes (it is a limit of JaCoCo, not a defect of the SMAP). Map JaCoCo's exec or XML
-  back to COBOL lines through the SMAP, for example `cobaltite coverage report` reading JaCoCo's
-  exec with the dumped classes, so that Java runs report COBOL lines as run and compiled programs do.
+others which it found are fixed; docs/ai-loop.md tells which and where. No item is open now.
 
 ## Find dynamic SQL by executing the program
 
