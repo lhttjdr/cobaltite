@@ -516,7 +516,20 @@ repository"). Done: the files on threads (`--jobs`) with one set of grammars sha
 to 7.6 s for 1,000 programs of 3,000 lines. Open:
 
 - Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.1 GB with 128 threads).
-  Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
+  Sharing the grammars took it from 10.7 GB. Measured with `scan_mem` (an example of cobaltite-parser) on
+  one program of the corpus, 3,000 lines (`--dialect MF --preprocess -I copy`, 2026-12-21): the grammars are
+  11.8 MB; the parse peaks 27.1 MB above them and holds 16.7 MB after it. At the peak (heaptrack and
+  valgrind massif of `check --jobs 1`):
+  - tree nodes: 75,854, each 80 B + 16 B of `Rc` = 7.3 MB, 43,245 of them leaves; the lists of children 0.7 MB;
+  - tokens: 42,506, each in three allocations (56 B `Token` + 16 B `Rc`, 48 B `Range` + 16 B `Rc`, the text
+    `Rc<str>`), 7.1 MB;
+  - the stream kept until the parse commits (`pending`): 89,216 items of 24 B, a `VecDeque` of capacity
+    131,072, 3.1 MB;
+  - what the parser remembers (`outcomes`, `no_pairs`, `limits`, `no_limits`, up to 10,000 entries each,
+    and the words of `get_keyword`): 4.4 MB;
+  - the source read into `Items` (twice, by `with_names` and `with_statements`) and the rest: about 2 MB.
+  Steps:
+  - none yet.
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
   ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
