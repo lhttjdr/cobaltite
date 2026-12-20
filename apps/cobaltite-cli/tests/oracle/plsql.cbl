@@ -70,6 +70,17 @@
              BEGIN :N := Y; END;
            END-EXEC.
            PERFORM SHOW-CODE.
+      * A block which sets :N, then raises: N keeps what it had, as
+      * what a block sets is given back only when it ends without an
+      * error (docs/java.md).
+           MOVE 7 TO N.
+           EXEC SQL EXECUTE
+             DECLARE X VARCHAR2(1);
+             BEGIN :N := 5; X := 'ab'; END;
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           MOVE N TO SHOWN-N.
+           DISPLAY "N" SHOWN-N.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            STOP RUN.
        SHOW-CODE.

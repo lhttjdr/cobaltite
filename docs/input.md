@@ -1062,6 +1062,12 @@ those of numeric items as `NUMBER`, the others as texts, and NULL where the indi
 gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer; an error `ORA-n` is the
 `SQLCODE` `-n`, with its message, and the `SQLSTATE` of Table 8-4 of the Programmer's Guide.
 
+What is sent to the database can be logged: with the environment variable `COBALTITE_DATABASE_LOG` naming
+a file, `run` and compiled programs write into it a line of JSON for each call, as
+`["execute","UPDATE T SET N = :1",[["5",true]]]`: the text, each bind variable's value (null for NULL)
+and whether it is sent as a `NUMBER`. The Java translation, through JDBC, writes the same lines with the
+system property `cobaltite.database.log` ([java.md](java.md#a-database-through-jdbc)).
+
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
   comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
   fetched. `SQLERRD(3)` counts the rows fetched so far.

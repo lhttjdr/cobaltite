@@ -40,6 +40,12 @@ final class CobolDescription {
         Integer notFound;
         /** The files of the BFILEs of Pro*COBOL (13-6, 13-12). */
         final List<Bfile> bfiles = new ArrayList<>();
+        /** `[database]`: the database which executes the statements of Pro*COBOL, through JDBC; null without one. */
+        Database database;
+    }
+
+    /** `Database`: `default` is a connect string, such as `//localhost:1521/FREEPDB1`; `interpreter` for `plsql = "interpreter"`. */
+    record Database(String defaultAt, boolean interpreter) {
     }
 
     /** `Value`: what is put into an item. */
@@ -651,6 +657,9 @@ final class CobolDescription {
                     entry(out, e.getKey(), e.getValue());
                 }
             }
+            if (out.database != null && (!out.sql.isEmpty() || out.otherSql != null)) {
+                throw problem("database cannot be there with sql or other-sql: the database answers every statement", document.map.get("database"));
+            }
             return out;
         } catch (Problem p) {
             throw new CobolSql.Wrong(p.line > 0 ? file + ", line " + p.line + ": " + p.getMessage() : file + ": " + p.getMessage());
@@ -719,7 +728,33 @@ final class CobolDescription {
                     throw problem("not-found must be more than zero", item);
                 }
             }
-            case "database" -> throw problem("not supported in Java yet: [database], a database which executes the SQL statements", item);
+            case "database" -> {
+                String kind = null;
+                String defaultAt = null;
+                boolean interpreter = false;
+                for (Map.Entry<String, Object> e : table(key, item).map.entrySet()) {
+                    switch (e.getKey()) {
+                        case "kind" -> kind = text(e.getKey(), e.getValue());
+                        case "default" -> defaultAt = text(e.getKey(), e.getValue());
+                        case "plsql" -> {
+                            String p = text(e.getKey(), e.getValue());
+                            switch (p) {
+                                case "interpreter" -> interpreter = true;
+                                case "database" -> interpreter = false;
+                                default -> throw problem("plsql " + p + " is not known: it can be \"database\" or \"interpreter\"", e.getValue());
+                            }
+                        }
+                        default -> throw unknown(e.getKey(), "database", e.getValue());
+                    }
+                }
+                if (kind == null) {
+                    throw problem("database needs kind, which can be \"oracle\"", item);
+                }
+                if (!kind.equals("oracle")) {
+                    throw problem("the kind of database " + kind + " is not known: it can be \"oracle\"", item);
+                }
+                self.database = new Database(defaultAt, interpreter);
+            }
             case "bfiles" -> {
                 self.bfiles.clear();
                 for (TomlTable t : tables(key, item)) {
@@ -729,7 +764,7 @@ final class CobolDescription {
             default -> {
                 if (NOT_OF_SQL.contains(key)) {
                     throw problem(key + " is not taken by a program translated to Java, which takes only what EXEC SQL needs of a description of the input: "
-                            + "name, environment, sql, other-sql, error-maps, not-found and bfiles", item);
+                            + "name, environment, sql, other-sql, error-maps, not-found, bfiles and database", item);
                 }
                 throw problem(key + " is not something which a description of the input has", item);
             }

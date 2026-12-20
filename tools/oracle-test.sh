@@ -8,7 +8,9 @@
 # starts Oracle Database Free in a container (gvenzl/oracle-free, under the Oracle Free Use Terms
 # and Conditions) with the user COBALTITE, takes Oracle Instant Client Basic Lite (under its own
 # license from Oracle) for ODPI-C, waits until the database is ready, runs the tests with
-# COBALTITE_ORACLE, and removes the container. Nothing of Oracle goes into the repository.
+# COBALTITE_ORACLE, and removes the container. The test of the programs translated to Java takes
+# the Oracle JDBC driver (ojdbc11, under the same Free Use Terms) from Maven Central, and needs a
+# JDK, 17 or later. Nothing of Oracle goes into the repository.
 #
 # With COBALTITE_ORACLE_KEEP=1 the container is called cobaltite-oracle and stays after the tests,
 # and the next run uses it again while it runs; `sudo docker rm -f cobaltite-oracle` removes it.

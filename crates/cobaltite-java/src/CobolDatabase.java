@@ -1,0 +1,1382 @@
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.sql.CallableStatement;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The database of `[database]` of the description of the input, which executes the statements of Pro*COBOL in place of the
+ * answers: `sql/database.rs` of cobaltite-description, and in place of its ODPI-C (`sql/oracle.rs`) the JDBC of Java with the
+ * Oracle JDBC driver, which has to be on the class path when the program runs; it is not needed to compile it, as only
+ * java.sql is used, and the methods of the driver which java.sql does not have are found when they are wanted.
+ */
+final class CobolDatabase {
+    private CobolDatabase() {
+    }
+
+    /** `Failed`: an error of the database, with its code and message, or one which stops the run (`code` null). */
+    static final class Failed extends Exception {
+        private static final long serialVersionUID = 1L;
+        final Integer code;
+
+        Failed(Integer code, String message) {
+            super(message, null, false, false);
+            this.code = code;
+        }
+
+        static Failed database(int code, String message) {
+            return new Failed(code, message);
+        }
+
+        static Failed refused(String why) {
+            return new Failed(null, why);
+        }
+    }
+
+    /** `Bind`: the value of a bind variable, null for NULL; `number` for one which is sent as a NUMBER. */
+    static final class Bind {
+        String value;
+        final boolean number;
+
+        Bind(String value, boolean number) {
+            this.value = value;
+            this.number = number;
+        }
+
+        Bind copy() {
+            return new Bind(value, number);
+        }
+    }
+
+    /** `Bound`: a bind variable of a block of PL/SQL: one host variable, a host table, or a cursor variable. */
+    static final class Bound {
+        /** One, Table or Cursor. */
+        final String is;
+        final Bind one;
+        /** Number, Char or Varchar2. */
+        final String kind;
+        List<String> elements;
+        final String cursor;
+
+        private Bound(String is, Bind one, String kind, List<String> elements, String cursor) {
+            this.is = is;
+            this.one = one;
+            this.kind = kind;
+            this.elements = elements;
+            this.cursor = cursor;
+        }
+
+        static Bound one(Bind b) {
+            return new Bound("One", b, null, null, null);
+        }
+
+        static Bound table(String kind, List<String> elements) {
+            return new Bound("Table", null, kind, elements, null);
+        }
+
+        static Bound cursor(String name) {
+            return new Bound("Cursor", null, null, null, name);
+        }
+    }
+
+    /** `Described`: a column of the select list of a query. */
+    record Described(String name, int code, long size, Long precision, Long scale, boolean nullable) {
+    }
+
+    /** `Scroll`: where a FETCH moves a scrollable cursor: Next, Prior, First, Last, Current, Absolute or Relative. */
+    record Scroll(String to, long n) {
+    }
+
+    /** A row, and its number in the rows of a scrollable cursor. */
+    record Scrolled(List<CobolDescription.Cell> row, long at) {
+    }
+
+    /** INSERT, UPDATE or DELETE with RETURNING: the rows which it changed, and what it returned for each. */
+    record Returned(long count, List<List<String>> rows) {
+    }
+
+    /** `Database` */
+    interface Database {
+        void at(String connection);
+
+        void connect(String user, String password, String using) throws Failed;
+
+        long execute(String text, List<Bind> binds) throws Failed;
+
+        long executeBlock(String text, List<Bound> binds) throws Failed;
+
+        /** The rows which it processed, and the error which stopped it, null if none. */
+        Many executeMany(String text, List<List<Bind>> rows);
+
+        Returned returning(String text, List<Bind> binds, List<Boolean> into) throws Failed;
+
+        void open(String cursor, String text, List<Bind> binds, boolean scrollable) throws Failed;
+
+        List<Described> describe(String text) throws Failed;
+
+        Scrolled scroll(String cursor, Scroll to) throws Failed;
+
+        List<List<CobolDescription.Cell>> fetch(String cursor, int n) throws Failed;
+
+        void close(String cursor) throws Failed;
+
+        void commit() throws Failed;
+
+        void rollback() throws Failed;
+
+        void disconnect() throws Failed;
+    }
+
+    /** What `execute_many` gives. */
+    record Many(long rows, Failed failed) {
+    }
+
+    /**
+     * `database::open`: the database of `[database]`, before CONNECT. The interpreter of PL/SQL is not in Java (#40). With the
+     * system property cobaltite.database.log, each thing which is asked of the database is written into that file, as the Rust
+     * does with the environment variable COBALTITE_DATABASE_LOG, so that a test sees that both send the same.
+     */
+    static Database open(CobolDescription.Database d) {
+        // As the Rust built without its cargo feature "oracle": without the driver there is no database.
+        try {
+            Class.forName("oracle.jdbc.OracleDriver");
+        } catch (ClassNotFoundException e) {
+            throw new CobolSql.Wrong(WITHOUT_DRIVER);
+        }
+        if (d.interpreter()) {
+            throw new CobolSql.Wrong("not supported in Java yet: plsql = \"interpreter\" of [database], as the interpreter of PL/SQL is not in the Java runtime");
+        }
+        Database database = new Jdbc(d.defaultAt());
+        String log = System.getProperty("cobaltite.database.log");
+        return log == null ? database : new Logged(database, log);
+    }
+
+    /** Why there is no database without the Oracle JDBC driver. */
+    static final String WITHOUT_DRIVER = "not supported: the description of the input has a database, but the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path";
+
+    /** `variable_cursor`: the name of the cursor of the database of the cursor variable of a handle, unique in the run. */
+    static String variableCursor(long handle) {
+        return "cursor variable " + Long.toUnsignedString(handle);
+    }
+
+    // -- the text for the database (`database::bound`) ---------------------------------------------------------------
+
+    /** `bound`: the text of a statement for the database, and the names of the host variables of its bind variables. */
+    static CobolDescription.Pair<String, List<String>> bound(String text) {
+        boolean block = CobolSql.isPlsqlBlock(text);
+        int[] chars = text.codePoints().toArray();
+        StringBuilder out = new StringBuilder(text.length());
+        int i = 0;
+        int depth = 0;
+        List<String> names = new ArrayList<>();
+        while (i < chars.length) {
+            int c = chars[i];
+            if (c == '\'' || c == '"') {
+                int j = i + 1;
+                while (j < chars.length) {
+                    if (chars[j] == c) {
+                        if (j + 1 < chars.length && chars[j + 1] == c) {
+                            j += 2;
+                            continue;
+                        }
+                        break;
+                    }
+                    j += 1;
+                }
+                j = Math.min(j + 1, chars.length);
+                append(out, chars, i, j);
+                i = j;
+            } else if (c == '(') {
+                depth += 1;
+                out.appendCodePoint(c);
+                i += 1;
+            } else if (c == ')') {
+                depth = Math.max(depth - 1, 0);
+                out.appendCodePoint(c);
+                i += 1;
+            } else if (c == ':' && i + 1 < chars.length && isName(chars[i + 1]) && chars[i + 1] != '-') {
+                int end = i + 1;
+                while (end < chars.length && (isName(chars[end]) || chars[end] == '.')) {
+                    end += 1;
+                }
+                String name = upper(new String(chars, i + 1, end - i - 1));
+                int n = block ? names.indexOf(name) + 1 : 0;
+                if (n == 0) {
+                    names.add(name);
+                    n = names.size();
+                }
+                out.append(':').append(n);
+                i = host(chars, i);
+            } else if (!block && depth == 0 && isWord(chars, i, "INTO")) {
+                int j = i + 4;
+                int hosts = 0;
+                while (true) {
+                    while (j < chars.length && (Character.isWhitespace(chars[j]) || chars[j] == ',')) {
+                        j += 1;
+                    }
+                    if (j >= chars.length || chars[j] != ':') {
+                        break;
+                    }
+                    j = host(chars, j);
+                    hosts += 1;
+                }
+                if (hosts == 0) {
+                    out.append("INTO");
+                    i += 4;
+                } else {
+                    i = j;
+                    out.append(' ');
+                }
+            } else {
+                boolean wordStart = i == 0 || !isName(chars[i - 1]);
+                if (wordStart && isName(c)) {
+                    int end = i;
+                    while (end < chars.length && isName(chars[end])) {
+                        end += 1;
+                    }
+                    append(out, chars, i, end);
+                    i = end;
+                } else {
+                    out.appendCodePoint(c);
+                    i += 1;
+                }
+            }
+        }
+        if (block && !out.toString().stripTrailing().endsWith(";")) {
+            out.append(';');
+        }
+        return new CobolDescription.Pair<>(out.toString(), names);
+    }
+
+    private static void append(StringBuilder out, int[] chars, int from, int to) {
+        for (int k = from; k < to; k++) {
+            out.appendCodePoint(chars[k]);
+        }
+    }
+
+    /** The upper case of Rust's `to_uppercase`, which is that of Unicode without a locale. */
+    private static String upper(String s) {
+        return s.toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private static boolean isName(int c) {
+        return c < 0x80 && (Character.isLetterOrDigit(c) || c == '-' || c == '_' || c == '$' || c == '#') || c >= 0x80;
+    }
+
+    /** A host variable, with its indicator: where it ends. */
+    private static int host(int[] chars, int i) {
+        i = name(chars, i + 1);
+        // :X:I, or :X INDICATOR :I (Pro*COBOL Programmer's Guide 10.2, 4-19).
+        if (i < chars.length && chars[i] == ':' && i + 1 < chars.length && isName(chars[i + 1])) {
+            return name(chars, i + 1);
+        }
+        int j = i;
+        while (j < chars.length && Character.isWhitespace(chars[j])) {
+            j += 1;
+        }
+        int end = j;
+        while (end < chars.length && isName(chars[end])) {
+            end += 1;
+        }
+        String word = new String(chars, j, end - j);
+        if (word.equalsIgnoreCase("INDICATOR") && asciiEquals(word, "INDICATOR")) {
+            int k = end;
+            while (k < chars.length && Character.isWhitespace(chars[k])) {
+                k += 1;
+            }
+            if (k < chars.length && chars[k] == ':') {
+                return name(chars, k + 1);
+            }
+        }
+        return i;
+    }
+
+    private static boolean asciiEquals(String a, String b) {
+        if (a.length() != b.length()) {
+            return false;
+        }
+        for (int k = 0; k < a.length(); k++) {
+            char x = a.charAt(k);
+            char y = b.charAt(k);
+            if (x != y && !(x < 0x80 && y < 0x80 && Character.toUpperCase(x) == Character.toUpperCase(y))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int name(int[] chars, int i) {
+        while (i < chars.length && (isName(chars[i]) || chars[i] == '.')) {
+            i += 1;
+        }
+        return i;
+    }
+
+    /** `is_word` */
+    private static boolean isWord(int[] chars, int i, String word) {
+        int n = word.length();
+        if (i > 0 && wordChar(chars[i - 1]) || chars.length < i + n) {
+            return false;
+        }
+        for (int k = 0; k < n; k++) {
+            int c = chars[i + k];
+            if (c >= 0x80 || Character.toUpperCase(c) != word.charAt(k)) {
+                return false;
+            }
+        }
+        return i + n >= chars.length || !wordChar(chars[i + n]);
+    }
+
+    private static boolean wordChar(int c) {
+        return c < 0x80 && (Character.isLetterOrDigit(c) || c == '-' || c == '_');
+    }
+
+    // -- numbers and states ---------------------------------------------------------------------------------------------
+
+    /** `oracle_number`: a NUMBER of Oracle as the client gives it as a text; null if it is no such number. */
+    static BigDecimal oracleNumber(String text) {
+        String t = text.strip();
+        boolean negative = false;
+        if (t.startsWith("-")) {
+            negative = true;
+            t = t.substring(1);
+        } else if (t.startsWith("+")) {
+            t = t.substring(1);
+        }
+        String mantissa = t;
+        long exponent = 0;
+        int e = Math.max(t.indexOf('E'), t.indexOf('e'));
+        if (e >= 0) {
+            mantissa = t.substring(0, e);
+            String x = t.substring(e + 1);
+            if (!x.matches("[+-]?[0-9]+")) {
+                return null;
+            }
+            try {
+                exponent = Integer.parseInt(x.startsWith("+") ? x.substring(1) : x);
+            } catch (NumberFormatException ex) {
+                return null;
+            }
+        }
+        int point = mantissa.indexOf('.');
+        String before = point < 0 ? mantissa : mantissa.substring(0, point);
+        String after = point < 0 ? "" : mantissa.substring(point + 1);
+        if (before.isEmpty() && after.isEmpty() || !(before + after).matches("[0-9]*")) {
+            return null;
+        }
+        String digits = (before + after).replaceFirst("^0+", "");
+        long scale = after.length() - exponent;
+        if (digits.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        while (digits.length() > 38 && digits.endsWith("0")) {
+            digits = digits.substring(0, digits.length() - 1);
+            scale -= 1;
+        }
+        if (digits.length() > 38) {
+            return null;
+        }
+        if (scale < 0 && digits.length() - scale <= 38) {
+            digits = digits + "0".repeat((int) -scale);
+            scale = 0;
+        }
+        if (scale < Integer.MIN_VALUE || scale > Integer.MAX_VALUE) {
+            return null;
+        }
+        BigInteger value = new BigInteger(digits);
+        return new BigDecimal(negative ? value.negate() : value, (int) scale);
+    }
+
+    private static final int[][] SINGLE = {{0, 0}, {1095, 2000}, {1403, 2000}, {1427, 21000}, {1401, 22001}, {1406, 22001}, {1405, 22002},
+        {1426, 22003}, {1438, 22003}, {1455, 22003}, {1457, 22003}, {1476, 22012}, {911, 22019}, {1425, 22019}, {1411, 22022},
+        {1025, 22023}, {1488, 22023}, {1424, 22025}, {1400, 23000}, {1, 23000}, {1410, 24000}, {8006, 24000}, {22, 42000},
+        {251, 42000}, {1031, 42000}, {1402, 44000}};
+
+    private static final Object[][] RANGES = {{1479, 1480, "22024"}, {1001, 1003, "24000"}, {2091, 2092, "40000"}, {2290, 2299, "23000"},
+        {1490, 1493, "42000"}, {2420, 2424, "42000"}, {4000, 4019, "22023"}, {3000, 3099, "0A000"}, {1800, 1899, "22008"},
+        {900, 999, "42000"}, {1700, 1799, "42000"}, {1900, 2099, "42000"}, {2140, 2289, "42000"}, {2450, 2499, "42000"},
+        {3276, 3299, "42000"}, {4040, 4059, "42000"}, {4070, 4099, "42000"}, {370, 429, "60000"}, {600, 899, "60000"},
+        {6430, 6449, "60000"}, {7200, 7999, "60000"}, {9700, 9999, "60000"}, {18, 35, "61000"}, {50, 68, "61000"},
+        {2376, 2399, "61000"}, {4020, 4039, "61000"}, {100, 120, "62000"}, {440, 569, "62000"}, {150, 159, "63000"},
+        {2700, 2899, "63000"}, {3100, 3199, "63000"}, {6200, 6249, "63000"}, {200, 369, "64000"}, {1100, 1250, "64000"},
+        {6500, 6599, "65000"}, {6000, 6149, "66000"}, {6250, 6429, "66000"}, {6600, 6999, "66000"}, {12100, 12299, "66000"},
+        {12500, 12599, "66000"}, {430, 439, "67000"}, {570, 599, "69000"}, {7000, 7199, "69000"}, {1000, 1099, "72000"},
+        {1401, 1489, "72000"}, {1495, 1499, "72000"}, {1500, 1699, "72000"}, {2400, 2419, "72000"}, {2425, 2449, "72000"},
+        {4060, 4069, "72000"}, {8000, 8190, "72000"}, {12000, 12019, "72000"}, {12300, 12499, "72000"}, {12700, 21999, "72000"},
+        {10000, 10999, "90000"}};
+
+    /** `state_of_ora`: the SQLSTATE of an error of the database, by Table 8-4 of the Pro*COBOL Programmer's Guide. */
+    static String stateOfOra(int code) {
+        for (int[] s : SINGLE) {
+            if (s[0] == code) {
+                return String.format(java.util.Locale.ROOT, "%05d", s[1]);
+            }
+        }
+        String state = "99999";
+        int width = Integer.MAX_VALUE;
+        for (Object[] r : RANGES) {
+            int from = (Integer) r[0];
+            int to = (Integer) r[1];
+            if (from <= code && code <= to && to - from < width) {
+                width = to - from;
+                state = (String) r[2];
+            }
+        }
+        return state;
+    }
+
+    // -- JDBC (in place of `oracle.rs`) ----------------------------------------------------------------------------------
+
+    /** The characters of a text bind variable, as `TEXT_BIND` of oracle.rs. */
+    static final int TEXT_BIND = 8191;
+
+    /** An open cursor: its statement and rows, and the connection where it was opened. */
+    private record Open(String connection, Statement statement, ResultSet rows) {
+    }
+
+    /** `Oracle` of oracle.rs, by JDBC. */
+    static final class Jdbc implements Database {
+        private final String defaultAt;
+        private final Map<String, Connection> connections = new HashMap<>();
+        private String current = "";
+        private final Map<String, Open> cursors = new HashMap<>();
+
+        Jdbc(String defaultAt) {
+            this.defaultAt = defaultAt;
+        }
+
+        private Connection connection() throws Failed {
+            Connection c = connections.get(current);
+            if (c == null) {
+                // As the database says when a statement is executed without a connection.
+                throw Failed.database(1012, "ORA-01012: not logged on");
+            }
+            return c;
+        }
+
+        private Open cursor(String name) throws Failed {
+            Open o = cursors.get(name);
+            if (o == null) {
+                throw Failed.database(1001, "ORA-01001: invalid cursor");
+            }
+            return o;
+        }
+
+        /** Those of the connection now, which end with it. */
+        private void forgetCursors() {
+            cursors.entrySet().removeIf(e -> {
+                if (e.getValue().connection.equals(current)) {
+                    quietly(e.getValue());
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        private static void quietly(Open o) {
+            try {
+                o.statement.close();
+            } catch (SQLException e) {
+                // It ends with its connection.
+            }
+        }
+
+        @Override
+        public void at(String connection) {
+            current = connection;
+        }
+
+        @Override
+        public void connect(String user, String password, String using) throws Failed {
+            String at = using != null ? using : defaultAt != null ? defaultAt : "";
+            forgetCursors();
+            Connection c;
+            try {
+                c = DriverManager.getConnection("jdbc:oracle:thin:@" + at, user, password);
+                c.setAutoCommit(false);
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+            // The one which it replaces ends, and its transaction is rolled back, as ODPI-C does when it closes one.
+            Connection was = connections.put(current, c);
+            if (was != null) {
+                try {
+                    was.rollback();
+                    was.close();
+                } catch (SQLException e) {
+                    // It is gone already.
+                }
+            }
+        }
+
+        @Override
+        public long execute(String text, List<Bind> binds) throws Failed {
+            if (isBlock(text)) {
+                List<Bound> bounds = new ArrayList<>();
+                for (Bind b : binds) {
+                    bounds.add(Bound.one(b));
+                }
+                return executeBlock(text, bounds);
+            }
+            Connection c = connection();
+            boolean plsql = isPlsql(text);
+            try (PreparedStatement statement = plsql ? c.prepareCall(text) : c.prepareStatement(text)) {
+                for (int i = 0; i < binds.size(); i++) {
+                    bind(statement, i + 1, binds.get(i));
+                    if (plsql) {
+                        ((CallableStatement) statement).registerOutParameter(i + 1, binds.get(i).number ? Types.NUMERIC : Types.VARCHAR);
+                    }
+                }
+                statement.execute();
+                if (plsql) {
+                    CallableStatement call = (CallableStatement) statement;
+                    for (int i = 0; i < binds.size(); i++) {
+                        binds.get(i).value = calledBack(binds.get(i), call, i + 1);
+                    }
+                }
+                return Math.max(statement.getUpdateCount(), 0);
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+        }
+
+        @Override
+        public long executeBlock(String text, List<Bound> binds) throws Failed {
+            Connection c = connection();
+            // A block is wrapped (`wrapped`); CALL is as it is, each bind variable in and out.
+            List<Slot> plan = new ArrayList<>();
+            String sent = text;
+            if (isBlock(text)) {
+                List<String> kinds = new ArrayList<>();
+                for (Bound b : binds) {
+                    kinds.add(!b.is.equals("One") ? "Kept" : b.one.number ? "Number" : "Text");
+                }
+                Wrapped w = wrapped(text, kinds);
+                sent = w.text();
+                plan = w.slots();
+            } else {
+                for (int i = 0; i < binds.size(); i++) {
+                    plan.add(new Slot(i + 1, binds.get(i).is.equals("One") ? "InOut" : "Kept"));
+                }
+            }
+            CallableStatement statement;
+            try {
+                statement = c.prepareCall(sent);
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+            boolean kept = false;
+            try {
+                for (int p = 0; p < plan.size(); p++) {
+                    int at = p + 1;
+                    Slot slot = plan.get(p);
+                    Bound b = binds.get(slot.k() - 1);
+                    switch (slot.how()) {
+                        case "In" -> bind(statement, at, b.one);
+                        case "Out" -> statement.registerOutParameter(at, b.one.number ? Types.NUMERIC : Types.VARCHAR);
+                        case "InOut" -> {
+                            bind(statement, at, b.one);
+                            statement.registerOutParameter(at, b.one.number ? Types.NUMERIC : Types.VARCHAR);
+                        }
+                        default -> {
+                            if (b.is.equals("Cursor")) {
+                                statement.registerOutParameter(at, Types.REF_CURSOR);
+                                continue;
+                            }
+                            if (b.kind.equals("Char")) {
+                                throw Failed.refused("not supported in Java: a host table of CHARF, which Oracle maps only to a PL/SQL"
+                                        + " table of CHAR (Pro*COBOL Programmer's Guide 10.2, 6-11, Table 6-1), but which the JDBC driver"
+                                        + " binds so that Oracle takes it for a table of VARCHAR2 too");
+                            }
+                            // Sizes below the 32767 bytes of a variable which is not a dynamic bind, with up to 4 bytes for a
+                            // character; 22 bytes for a NUMBER, as in OCI.
+                            int type = b.kind.equals("Number") ? Types.NUMERIC : Types.VARCHAR;
+                            int size = b.kind.equals("Number") ? 22 : 8000;
+                            Object values;
+                            if (b.kind.equals("Number")) {
+                                BigDecimal[] numbers = new BigDecimal[b.elements.size()];
+                                for (int k = 0; k < numbers.length; k++) {
+                                    numbers[k] = b.elements.get(k) == null ? null : number(b.elements.get(k));
+                                }
+                                values = numbers;
+                            } else {
+                                values = b.elements.toArray(new String[0]);
+                            }
+                            int n = b.elements.size();
+                            oracle(statement, "setPlsqlIndexTable", new Class<?>[] {int.class, Object.class, int.class, int.class, int.class, int.class},
+                                    at, values, n, n, type, size);
+                            oracle(statement, "registerIndexTableOutParameter", new Class<?>[] {int.class, int.class, int.class, int.class},
+                                    at, n, type, size);
+                        }
+                    }
+                }
+                statement.execute();
+                List<CobolDescription.Pair<String, ResultSet>> opened = new ArrayList<>();
+                for (int p = 0; p < plan.size(); p++) {
+                    int at = p + 1;
+                    Slot slot = plan.get(p);
+                    Bound b = binds.get(slot.k() - 1);
+                    switch (slot.how()) {
+                        case "In" -> {
+                        }
+                        case "Out" -> b.one.value = b.one.number ? numberText(statement.getBigDecimal(at)) : statement.getString(at);
+                        case "InOut" -> b.one.value = calledBack(b.one, statement, at);
+                        default -> {
+                            if (b.is.equals("Cursor")) {
+                                // One which the block did not open is NULL, and a FETCH from it gets what the database says of a
+                                // cursor which is not open.
+                                ResultSet rows = statement.getObject(at, ResultSet.class);
+                                if (rows != null) {
+                                    rows.setFetchSize(1);
+                                    opened.add(new CobolDescription.Pair<>(b.cursor, rows));
+                                }
+                                continue;
+                            }
+                            Object got;
+                            try {
+                                got = oracle(statement, "getPlsqlIndexTable", new Class<?>[] {int.class}, at);
+                            } catch (Failed f) {
+                                // Measured with ojdbc11 23.26.4.0.0: for a table which the block only reads, an IN parameter, whose
+                                // elements stay as they are through OCI.
+                                if (f.code == null && f.getMessage().contains("NegativeArraySizeException")) {
+                                    throw Failed.refused("not supported in Java: what the block leaves in the host table of the bind variable "
+                                            + slot.k() + ", which the JDBC driver cannot give back when the block only reads it,"
+                                            + " as an IN parameter (" + f.getMessage() + ")");
+                                }
+                                throw f;
+                            }
+                            List<String> elements = new ArrayList<>();
+                            for (Object e : (Object[]) got) {
+                                elements.add(e == null ? null : e instanceof BigDecimal d ? numberText(d) : e.toString());
+                            }
+                            b.elements = elements;
+                        }
+                    }
+                }
+                long n = Math.max(statement.getUpdateCount(), 0);
+                for (CobolDescription.Pair<String, ResultSet> o : opened) {
+                    Open was = cursors.put(o.first, new Open(current, statement, o.second));
+                    if (was != null && was.statement != statement) {
+                        quietly(was);
+                    }
+                    kept = true;
+                }
+                return n;
+            } catch (SQLException e) {
+                throw failed(e);
+            } finally {
+                if (!kept) {
+                    try {
+                        statement.close();
+                    } catch (SQLException e) {
+                        // Nothing is left of it.
+                    }
+                }
+            }
+        }
+
+        @Override
+        public Many executeMany(String text, List<List<Bind>> rows) {
+            Connection c;
+            try {
+                c = connection();
+            } catch (Failed f) {
+                return new Many(0, f);
+            }
+            try (PreparedStatement statement = c.prepareStatement(text)) {
+                for (List<Bind> row : rows) {
+                    for (int i = 0; i < row.size(); i++) {
+                        bind(statement, i + 1, row.get(i));
+                    }
+                    statement.addBatch();
+                }
+                try {
+                    return new Many(rowsOf(statement.executeLargeBatch()), null);
+                } catch (java.sql.BatchUpdateException e) {
+                    return new Many(rowsOf(e.getLargeUpdateCounts()), failed(e));
+                }
+            } catch (SQLException e) {
+                return new Many(0, failed(e));
+            } catch (Failed f) {
+                return new Many(0, f);
+            }
+        }
+
+        /** The rows which a batch changed, from the counts of its rows. */
+        private static long rowsOf(long[] counts) throws Failed {
+            long n = 0;
+            for (long k : counts) {
+                if (k == Statement.SUCCESS_NO_INFO) {
+                    throw Failed.refused("not supported in Java: the JDBC driver does not tell how many rows INSERT, UPDATE, DELETE or MERGE with host tables changed (Statement.SUCCESS_NO_INFO), which SQLERRD(3) has");
+                }
+                if (k > 0) {
+                    n += k;
+                }
+            }
+            return n;
+        }
+
+        @Override
+        public Returned returning(String text, List<Bind> binds, List<Boolean> into) throws Failed {
+            Connection c = connection();
+            try (PreparedStatement statement = c.prepareStatement(text)) {
+                for (int i = 0; i < binds.size(); i++) {
+                    bind(statement, i + 1, binds.get(i));
+                }
+                for (int j = 0; j < into.size(); j++) {
+                    if (into.get(j)) {
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class}, binds.size() + j + 1, Types.NUMERIC);
+                    } else {
+                        oracle(statement, "registerReturnParameter", new Class<?>[] {int.class, int.class, int.class}, binds.size() + j + 1, Types.VARCHAR, 32767);
+                    }
+                }
+                long count = statement.executeLargeUpdate();
+                List<List<String>> rows = new ArrayList<>();
+                try (ResultSet returned = (ResultSet) oracle(statement, "getReturnResultSet", new Class<?>[] {})) {
+                    while (returned.next()) {
+                        List<String> row = new ArrayList<>();
+                        for (int j = 0; j < into.size(); j++) {
+                            row.add(into.get(j) ? numberText(returned.getBigDecimal(j + 1)) : returned.getString(j + 1));
+                        }
+                        rows.add(row);
+                    }
+                }
+                return new Returned(count, rows);
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+        }
+
+        @Override
+        public void open(String cursor, String text, List<Bind> binds, boolean scrollable) throws Failed {
+            Connection c = connection();
+            PreparedStatement statement = null;
+            try {
+                statement = scrollable ? c.prepareStatement(text, ResultSet.TYPE_SCROLL_INSENSITIVE, ResultSet.CONCUR_READ_ONLY) : c.prepareStatement(text);
+                forRows(statement);
+                for (int i = 0; i < binds.size(); i++) {
+                    bind(statement, i + 1, binds.get(i));
+                }
+                ResultSet rows = statement.executeQuery();
+                Open was = cursors.put(cursor, new Open(current, statement, rows));
+                if (was != null) {
+                    quietly(was);
+                }
+                statement = null;
+            } catch (SQLException e) {
+                throw failed(e);
+            } finally {
+                if (statement != null) {
+                    try {
+                        statement.close();
+                    } catch (SQLException e) {
+                        // Nothing is left of it.
+                    }
+                }
+            }
+        }
+
+        @Override
+        public List<Described> describe(String text) throws Failed {
+            Connection c = connection();
+            try (PreparedStatement statement = c.prepareStatement(text)) {
+                ResultSetMetaData m = statement.getMetaData();
+                List<Described> out = new ArrayList<>();
+                int n = m == null ? 0 : m.getColumnCount();
+                for (int i = 1; i <= n; i++) {
+                    String type = m.getColumnTypeName(i);
+                    long p = m.getPrecision(i);
+                    long s = m.getScale(i);
+                    int code;
+                    long size = 0;
+                    Long precision = null;
+                    Long scale = null;
+                    switch (type) {
+                        case "VARCHAR2" -> {
+                            code = 1;
+                            size = p;
+                        }
+                        case "NUMBER" -> {
+                            // A FLOAT is a NUMBER whose scale is -127 (OCI Developer's Guide 19c, Table 8-13).
+                            if (s == -127 && p != 0) {
+                                throw Failed.refused("not supported with a database yet: DESCRIBE of the column " + i
+                                        + " of the type FLOAT, whose precision SQLPRC and SQLPR2 give differently (Pro*COBOL Programmer's Guide 10.2, 11-14)");
+                            }
+                            code = 2;
+                            size = 22;
+                            precision = p;
+                            scale = s;
+                        }
+                        case "LONG" -> code = 8;
+                        case "ROWID" -> code = 11;
+                        case "DATE" -> code = 12;
+                        case "RAW" -> {
+                            code = 23;
+                            size = p;
+                        }
+                        case "LONG RAW" -> code = 24;
+                        case "CHAR" -> {
+                            code = 96;
+                            size = p;
+                        }
+                        case "NCHAR", "NVARCHAR2" -> throw Failed.refused("not supported with a database yet: DESCRIBE of the column " + i + " of the type " + type);
+                        default -> throw Failed.refused("not supported: DESCRIBE of the column " + i + " of the type " + type
+                                + ", which is not one of the internal datatypes of Table 11-1 (Pro*COBOL Programmer's Guide 10.2, 11-11; the same in the guides of 10.2 to 26)");
+                    }
+                    boolean nullable = m.isNullable(i) != ResultSetMetaData.columnNoNulls;
+                    out.add(new Described(m.getColumnName(i), code, size, precision, scale, nullable));
+                }
+                return out;
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+        }
+
+        @Override
+        public Scrolled scroll(String cursor, Scroll to) throws Failed {
+            ResultSet rows = cursor(cursor).rows;
+            try {
+                boolean on = switch (to.to()) {
+                    case "Next" -> rows.next();
+                    case "Prior" -> rows.previous();
+                    case "First" -> rows.first();
+                    case "Last" -> rows.last();
+                    case "Current" -> rows.relative(0);
+                    // OCI has no row before the first: ABSOLUTE 0 and below are none (OCIStmtFetch2, OCI_FETCH_ABSOLUTE),
+                    // where JDBC counts a negative one from the last row (ResultSet.absolute).
+                    case "Absolute" -> to.n() >= 1 && rows.absolute(offset(to.n()));
+                    default -> rows.relative(offset(to.n()));
+                };
+                if (!on) {
+                    return null;
+                }
+                return new Scrolled(row(rows), rows.getRow());
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+        }
+
+        private static int offset(long n) throws Failed {
+            if (n < Integer.MIN_VALUE || n > Integer.MAX_VALUE) {
+                throw Failed.refused("not supported: the row " + n + ", beyond those which OCI can number");
+            }
+            return (int) n;
+        }
+
+        @Override
+        public List<List<CobolDescription.Cell>> fetch(String cursor, int n) throws Failed {
+            ResultSet rows = cursor(cursor).rows;
+            List<List<CobolDescription.Cell>> out = new ArrayList<>();
+            try {
+                while (out.size() < n && rows.next()) {
+                    out.add(row(rows));
+                }
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+            return out;
+        }
+
+        @Override
+        public void close(String cursor) {
+            Open o = cursors.remove(cursor);
+            if (o != null) {
+                try {
+                    o.rows.close();
+                } catch (SQLException e) {
+                    // Closed already.
+                }
+                if (cursors.values().stream().noneMatch(x -> x.statement == o.statement)) {
+                    quietly(o);
+                }
+            }
+        }
+
+        @Override
+        public void commit() throws Failed {
+            try {
+                connection().commit();
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+        }
+
+        @Override
+        public void rollback() throws Failed {
+            try {
+                connection().rollback();
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+        }
+
+        @Override
+        public void disconnect() throws Failed {
+            forgetCursors();
+            Connection c = connections.remove(current);
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (SQLException e) {
+                    throw failed(e);
+                }
+            }
+        }
+    }
+
+    /** A bind variable of a wrapped block, in the order of the text: of the name `k` (from 1), In, Out or Kept. */
+    record Slot(int k, String how) {
+    }
+
+    /** A block as JDBC gets it: its text and its bind variables, in order. */
+    record Wrapped(String text, List<Slot> slots) {
+    }
+
+    /**
+     * A block of PL/SQL as JDBC can bind it, with each host variable one variable of PL/SQL, as ODPI-C binds it by its name.
+     * The thin JDBC driver binds by the places of the bind variables, and cannot bind one which is more than once in a block
+     * (ORA-17041 by places, ORA-17135 by names with setXXXAtName, ORA-01006 for each place: measured with ojdbc11 23.26.4 and
+     * Oracle Free 23.26.4); and it gives NULL back for one which the block does not change, where ODPI-C keeps its value.
+     * So each host variable of `kinds` "Number" or "Text" is a local variable of a block around it, of the type which ODPI-C
+     * binds it as (a NUMBER, or a VARCHAR2 of TEXT_BIND characters), which gets its value before the block and gives it back
+     * after it; one of "Kept" (a host table or a cursor variable) stays a bind variable. The local variable has a name as long
+     * as `:k`, of a letter which no name of the block begins with followed by digits, so that the lines of the block keep their
+     * columns; and the declarations are on its first line, so that it keeps its line numbers: only the columns of its first
+     * line are more by the length of the declarations. When the block ends with an error nothing is given back, as with
+     * ODPI-C, which gives the values of the bind variables only after the block ended well.
+     */
+    static Wrapped wrapped(String text, List<String> kinds) throws Failed {
+        char letter = 0;
+        for (char c : "QZXJKVWYBCDFGHLMNPRST".toCharArray()) {
+            java.util.regex.Pattern used = java.util.regex.Pattern.compile("(?<![A-Za-z0-9_$#])[" + c + Character.toLowerCase(c) + "][0-9]+(?![A-Za-z0-9_$#])");
+            if (!used.matcher(text).find()) {
+                letter = c;
+                break;
+            }
+        }
+        if (letter == 0) {
+            throw Failed.refused("not supported in Java: a block of PL/SQL which has names of a letter and digits of all letters, as JDBC needs one for its own variables");
+        }
+        StringBuilder body = new StringBuilder();
+        List<Slot> kept = new ArrayList<>();
+        java.util.Set<Integer> keptNames = new java.util.HashSet<>();
+        int i = 0;
+        while (i < text.length()) {
+            char c = text.charAt(i);
+            if (c == '\'' || c == '"') {
+                int j = i + 1;
+                while (j < text.length()) {
+                    if (text.charAt(j) == c) {
+                        if (j + 1 < text.length() && text.charAt(j + 1) == c) {
+                            j += 2;
+                            continue;
+                        }
+                        break;
+                    }
+                    j += 1;
+                }
+                j = Math.min(j + 1, text.length());
+                body.append(text, i, j);
+                i = j;
+            } else if (c == ':' && i + 1 < text.length() && Character.isDigit(text.charAt(i + 1))) {
+                int j = i + 1;
+                while (j < text.length() && text.charAt(j) >= '0' && text.charAt(j) <= '9') {
+                    j += 1;
+                }
+                int k = Integer.parseInt(text.substring(i + 1, j));
+                if (kinds.get(k - 1).equals("Kept")) {
+                    if (!keptNames.add(k)) {
+                        throw Failed.refused("not supported in Java: a block of PL/SQL with a host table or a cursor variable more than once, which the JDBC driver cannot bind (ORA-17041)");
+                    }
+                    kept.add(new Slot(k, "Kept"));
+                    body.append(text, i, j);
+                } else {
+                    body.append(letter).append(text, i + 1, j);
+                }
+                i = j;
+            } else {
+                body.append(c);
+                i += 1;
+            }
+        }
+        StringBuilder out = new StringBuilder("DECLARE ");
+        List<Slot> slots = new ArrayList<>();
+        StringBuilder back = new StringBuilder();
+        for (int k = 1; k <= kinds.size(); k++) {
+            String kind = kinds.get(k - 1);
+            if (kind.equals("Kept")) {
+                continue;
+            }
+            out.append(letter).append(k).append(kind.equals("Number") ? " NUMBER" : " VARCHAR2(" + TEXT_BIND + " CHAR)").append(" := :i").append(k).append("; ");
+            slots.add(new Slot(k, "In"));
+            back.append(" :o").append(k).append(" := ").append(letter).append(k).append(';');
+        }
+        out.append("BEGIN ").append(body);
+        slots.addAll(kept);
+        for (int k = 1; k <= kinds.size(); k++) {
+            if (!kinds.get(k - 1).equals("Kept")) {
+                slots.add(new Slot(k, "Out"));
+            }
+        }
+        out.append(back).append(" END;");
+        return new Wrapped(out.toString(), slots);
+    }
+
+    /** Whether a text is a block of PL/SQL, which [`wrapped`] takes. */
+    private static boolean isBlock(String text) {
+        List<String> w = CobolDescription.words(text);
+        return !w.isEmpty() && (w.get(0).equals("BEGIN") || w.get(0).equals("DECLARE"));
+    }
+
+    /**
+     * What a CALL leaves in a bind variable, which is bound in and out. Through OCI one which the routine does not set, as for an
+     * IN parameter, keeps what was sent; the JDBC driver gives NULL for it, as for one which the routine sets to NULL. When what was
+     * sent is not NULL, the two cannot be told apart, and that is refused.
+     */
+    private static String calledBack(Bind b, CallableStatement statement, int at) throws SQLException, Failed {
+        String got = b.number ? numberText(statement.getBigDecimal(at)) : statement.getString(at);
+        if (got == null && b.value != null) {
+            throw Failed.refused("not supported in Java: what CALL leaves in the bind variable " + at + ", which the JDBC driver gives"
+                    + " as NULL both when the routine does not set it, as for an IN parameter, whose value stays, and when it sets NULL");
+        }
+        return got;
+    }
+
+    /** Whether the database takes a text as PL/SQL, whose bind variables give values back: a block, or CALL. */
+    private static boolean isPlsql(String text) {
+        List<String> w = CobolDescription.words(text);
+        return !w.isEmpty() && (w.get(0).equals("BEGIN") || w.get(0).equals("DECLARE") || w.get(0).equals("CALL"));
+    }
+
+    /**
+     * `for_rows`: how the rows of a cursor are fetched: one at a time; and DATE and RAW as texts which the database makes, with the
+     * NLS formats of the session, as for a character host variable (Pro*COBOL Programmer's Guide 10.2, 4-36; 23, 4.12, 4.13.5),
+     * LONG RAW as a LONG. JDBC has no way to tell that without the driver's defineColumnType, which needs the columns of the query,
+     * which getMetaData describes before it is executed. The driver does not take it for TIMESTAMP and INTERVAL, which it formats
+     * itself, nor for BLOB: `row` refuses those.
+     */
+    private static void forRows(PreparedStatement statement) throws SQLException, Failed {
+        statement.setFetchSize(1);
+        ResultSetMetaData m = statement.getMetaData();
+        int n = m == null ? 0 : m.getColumnCount();
+        for (int i = 1; i <= n; i++) {
+            String type = m.getColumnTypeName(i);
+            if (type.equals("DATE") || type.equals("RAW")) {
+                oracle(statement, "defineColumnType", new Class<?>[] {int.class, int.class, int.class}, i, Types.VARCHAR, 4000);
+            } else if (type.equals("LONG RAW")) {
+                oracle(statement, "defineColumnType", new Class<?>[] {int.class, int.class}, i, Types.LONGVARCHAR);
+            }
+        }
+    }
+
+    /** `cell`: a value of a row. */
+    private static List<CobolDescription.Cell> row(ResultSet rows) throws SQLException, Failed {
+        ResultSetMetaData m = rows.getMetaData();
+        List<CobolDescription.Cell> out = new ArrayList<>();
+        for (int i = 1; i <= m.getColumnCount(); i++) {
+            String type = m.getColumnTypeName(i);
+            CobolDescription.Cell cell;
+            if (type.startsWith("TIMESTAMP") || type.startsWith("INTERVAL")) {
+                // Pro*COBOL gets the characters which Oracle converts them to with the NLS formats of the session (Pro*COBOL
+                // Programmer's Guide 10.2, 4-36; 23, 4.12), as ODPI-C has them; the JDBC driver does not define them as
+                // texts for the database, and writes them itself (measured with ojdbc11 23.26.4: TIMESTAMP(3) as
+                // 01.05.09.123000000 PM for 01.05.09.123 PM, INTERVAL YEAR TO MONTH as 2-3 for +02-03).
+                throw Failed.refused("not supported in Java: the column " + i + " of the type " + type + " into characters, which Oracle converts with the NLS formats of the session (Pro*COBOL Programmer's Guide 23, 4.12), but the JDBC driver in its own way; TO_CHAR makes it a text");
+            }
+            if (type.equals("BLOB")) {
+                // Oracle has no conversion of a BLOB to characters (SQL Language Reference 23, Table 2-9) and refuses it with
+                // ORA-00932; the JDBC driver refuses it itself, with its own ORA-17004.
+                throw Failed.refused("not supported in Java: the column " + i + " of the type BLOB into characters, which Oracle refuses with ORA-00932 (SQL Language Reference 23, Table 2-9) and the JDBC driver with its own error");
+            }
+            switch (type) {
+                case "NUMBER", "FLOAT", "BINARY_FLOAT", "BINARY_DOUBLE" -> {
+                    String text = switch (type) {
+                        case "BINARY_FLOAT" -> {
+                            float f = rows.getFloat(i);
+                            yield rows.wasNull() ? null : Float.toString(f);
+                        }
+                        case "BINARY_DOUBLE" -> {
+                            double d = rows.getDouble(i);
+                            yield rows.wasNull() ? null : Double.toString(d);
+                        }
+                        default -> numberText(rows.getBigDecimal(i));
+                    };
+                    if (text == null) {
+                        cell = CobolDescription.Cell.NULL;
+                    } else {
+                        BigDecimal d = oracleNumber(text);
+                        if (d == null) {
+                            throw Failed.refused("the number " + text + " of the column " + i + " of a row is no NUMBER of Oracle (SQL Language Reference 23, 2-12)");
+                        }
+                        cell = CobolDescription.Cell.value(CobolDescription.Value.number(d));
+                    }
+                }
+                case "BOOLEAN" -> {
+                    boolean b = rows.getBoolean(i);
+                    cell = rows.wasNull() ? CobolDescription.Cell.NULL : CobolDescription.Cell.bool(b);
+                }
+                default -> {
+                    // Texts, and what is defined as a text (`forRows`): the database converts it as for a character host variable.
+                    String t = rows.getString(i);
+                    cell = t == null ? CobolDescription.Cell.NULL : CobolDescription.Cell.value(CobolDescription.Value.text(t));
+                }
+            }
+            out.add(cell);
+        }
+        return out;
+    }
+
+    /** A NUMBER as a text, as `oracle_number` takes it; null for NULL. */
+    private static String numberText(BigDecimal d) {
+        return d == null ? null : d.toString();
+    }
+
+    private static BigDecimal number(String text) throws Failed {
+        BigDecimal d = oracleNumber(text);
+        if (d == null) {
+            throw Failed.refused("the value " + text + " of a bind variable which is sent as a NUMBER is no NUMBER of Oracle (SQL Language Reference 23, 2-12)");
+        }
+        return d;
+    }
+
+    /** `bound`: the value of a bind variable, a text or a NUMBER. */
+    private static void bind(PreparedStatement statement, int i, Bind b) throws SQLException, Failed {
+        if (b.value == null) {
+            statement.setNull(i, b.number ? Types.NUMERIC : Types.VARCHAR);
+        } else if (b.number) {
+            statement.setBigDecimal(i, number(b.value));
+        } else {
+            statement.setString(i, b.value);
+        }
+    }
+
+    /** A method of the Oracle JDBC driver which java.sql does not have, on what `statement` is of it. */
+    private static Object oracle(Statement statement, String method, Class<?>[] types, Object... arguments) throws SQLException, Failed {
+        try {
+            Class<?> of = Class.forName(statement instanceof CallableStatement ? "oracle.jdbc.OracleCallableStatement" : "oracle.jdbc.OraclePreparedStatement");
+            Object it = statement.unwrap(of);
+            Method m = of.getMethod(method, types);
+            return m.invoke(it, arguments);
+        } catch (InvocationTargetException e) {
+            if (e.getCause() instanceof SQLException s) {
+                throw s;
+            }
+            throw Failed.refused("the Oracle JDBC driver failed: " + e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw Failed.refused("not supported: this Oracle JDBC driver has no " + method + " (" + e + ")");
+        }
+    }
+
+    /** `failed`: an error of the database, ORA-, or one of the driver, which is not of the database. */
+    static Failed failed(SQLException e) {
+        String message = e.getMessage() == null ? "" : e.getMessage().stripTrailing();
+        // ORA-17000 to ORA-17999 are of the driver itself, as the DPI- errors of ODPI-C are (JDBC Developer's Guide 23,
+        // "JDBC Error Messages"): not of the database.
+        boolean ofTheDriver = e.getErrorCode() >= 17000 && e.getErrorCode() < 18000;
+        if (e.getErrorCode() > 0 && message.startsWith("ORA-") && !ofTheDriver) {
+            return Failed.database(e.getErrorCode(), message);
+        }
+        return Failed.refused("the Oracle JDBC driver failed: " + message);
+    }
+
+    // -- the log of what is asked of the database ------------------------------------------------------------------------
+
+    /** Each thing which is asked of `inner`, written as a line of JSON, as `database::Logged` of the Rust. */
+    static final class Logged implements Database {
+        private final Database inner;
+        private final Writer out;
+
+        Logged(Database inner, String file) {
+            this.inner = inner;
+            try {
+                this.out = new OutputStreamWriter(new FileOutputStream(file, true), StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                throw new CobolSql.Wrong("the log of the database " + file + ": " + e.getMessage());
+            }
+        }
+
+        private void log(Object... items) {
+            StringBuilder b = new StringBuilder();
+            json(b, List.of(items));
+            try {
+                out.write(b.append('\n').toString());
+                out.flush();
+            } catch (IOException e) {
+                throw new CobolSql.Wrong("the log of the database: " + e.getMessage());
+            }
+        }
+
+        private static List<Object> binds(List<Bind> binds) {
+            List<Object> out = new ArrayList<>();
+            for (Bind b : binds) {
+                out.add(List.of(b.value == null ? NULL : b.value, b.number));
+            }
+            return out;
+        }
+
+        @Override
+        public void at(String connection) {
+            log("at", connection);
+            inner.at(connection);
+        }
+
+        @Override
+        public void connect(String user, String password, String using) throws Failed {
+            log("connect", user, using == null ? NULL : using);
+            inner.connect(user, password, using);
+        }
+
+        @Override
+        public long execute(String text, List<Bind> binds) throws Failed {
+            log("execute", text, binds(binds));
+            return inner.execute(text, binds);
+        }
+
+        @Override
+        public long executeBlock(String text, List<Bound> binds) throws Failed {
+            List<Object> all = new ArrayList<>();
+            for (Bound b : binds) {
+                switch (b.is) {
+                    case "One" -> all.add(List.of(b.one.value == null ? NULL : b.one.value, b.one.number));
+                    case "Cursor" -> all.add(List.of("cursor", b.cursor));
+                    default -> {
+                        List<Object> elements = new ArrayList<>();
+                        for (String e : b.elements) {
+                            elements.add(e == null ? NULL : e);
+                        }
+                        all.add(List.of(b.kind, elements));
+                    }
+                }
+            }
+            log("execute_block", text, all);
+            return inner.executeBlock(text, binds);
+        }
+
+        @Override
+        public Many executeMany(String text, List<List<Bind>> rows) {
+            List<Object> all = new ArrayList<>();
+            for (List<Bind> row : rows) {
+                all.add(binds(row));
+            }
+            log("execute_many", text, all);
+            return inner.executeMany(text, rows);
+        }
+
+        @Override
+        public Returned returning(String text, List<Bind> binds, List<Boolean> into) throws Failed {
+            log("returning", text, binds(binds), new ArrayList<Object>(into));
+            return inner.returning(text, binds, into);
+        }
+
+        @Override
+        public void open(String cursor, String text, List<Bind> binds, boolean scrollable) throws Failed {
+            log("open", cursor, text, binds(binds), scrollable);
+            inner.open(cursor, text, binds, scrollable);
+        }
+
+        @Override
+        public List<Described> describe(String text) throws Failed {
+            log("describe", text);
+            return inner.describe(text);
+        }
+
+        @Override
+        public Scrolled scroll(String cursor, Scroll to) throws Failed {
+            boolean numbered = to.to().equals("Absolute") || to.to().equals("Relative");
+            log("scroll", cursor, numbered ? to.to() + " " + to.n() : to.to());
+            return inner.scroll(cursor, to);
+        }
+
+        @Override
+        public List<List<CobolDescription.Cell>> fetch(String cursor, int n) throws Failed {
+            log("fetch", cursor, (long) n);
+            return inner.fetch(cursor, n);
+        }
+
+        @Override
+        public void close(String cursor) throws Failed {
+            log("close", cursor);
+            inner.close(cursor);
+        }
+
+        @Override
+        public void commit() throws Failed {
+            log("commit");
+            inner.commit();
+        }
+
+        @Override
+        public void rollback() throws Failed {
+            log("rollback");
+            inner.rollback();
+        }
+
+        @Override
+        public void disconnect() throws Failed {
+            log("disconnect");
+            inner.disconnect();
+        }
+    }
+
+    /** null in the JSON of the log. */
+    private static final Object NULL = new Object();
+
+    /** JSON as serde_json writes it, compact: what is not ASCII as it is, and controls as \\n or \\u00XX. */
+    private static void json(StringBuilder b, Object v) {
+        if (v == NULL) {
+            b.append("null");
+        } else if (v instanceof String s) {
+            b.append('"');
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                switch (c) {
+                    case '"' -> b.append("\\\"");
+                    case '\\' -> b.append("\\\\");
+                    case '\n' -> b.append("\\n");
+                    case '\r' -> b.append("\\r");
+                    case '\t' -> b.append("\\t");
+                    case '\b' -> b.append("\\b");
+                    case '\f' -> b.append("\\f");
+                    default -> {
+                        if (c < 0x20) {
+                            b.append(String.format(java.util.Locale.ROOT, "\\u%04x", (int) c));
+                        } else {
+                            b.append(c);
+                        }
+                    }
+                }
+            }
+            b.append('"');
+        } else if (v instanceof Boolean || v instanceof Long) {
+            b.append(v);
+        } else if (v instanceof List<?> l) {
+            b.append('[');
+            for (int i = 0; i < l.size(); i++) {
+                if (i > 0) {
+                    b.append(',');
+                }
+                json(b, l.get(i));
+            }
+            b.append(']');
+        } else {
+            throw new IllegalStateException("not for the log: " + v);
+        }
+    }
+}

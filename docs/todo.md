@@ -189,15 +189,14 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not ‚ú
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-20): units 1 and 2 are done, unit 3 is begun; 96 of the 106 shared tests run in Java,
-    the descriptors of ANSI dynamic SQL among them (a host variable kept in a descriptor is read through the places
-    of the statement which set it), and the statements of LOBs with the BFILEs of `bfiles`.
-    - The other 10 are in `NOT_YET`, by what they need:
+    Where it stands (2026-12-20): units 1, 2 and 4 are done, unit 3 is begun; 98 of the 106 shared tests run in
+    Java. `[database]` through JDBC is in docs/java.md, "A database through JDBC", with what the driver does
+    otherwise than OCI and is refused. Medium priority since 2026-12-20.
+    - The other 8 are in `NOT_YET`, by what they need:
       - characters other than ASCII, and national items (6);
-      - host tables set by a block of PL/SQL, #37 unit 10 (1);
-      - `[database]` through JDBC, unit 4 (1);
       - bytes of a parameter which the description does not have, through a MOVE (1);
       - the blocks of the interpreter of PL/SQL, #40 (1).
+    - With the database, nls and varsend wait for the characters other than ASCII.
 
 40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
     item 37). Units 1 to 8 (‚óê, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks

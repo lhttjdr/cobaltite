@@ -40,7 +40,50 @@
 - 输入描述是环境变量 `COBALTITE_INPUT` 指定的文件（与编译后的程序相同），或系统属性 `cobaltite.input` 指定的文件。没有它时，含 `EXEC SQL` 的程序在开始前就结束，与 `run` 相同。
 - 每条语句是由 IR 生成的 `CobolSql.Statement` 常量。执行时，生成的代码把每个宿主变量的 `Cobol.Area` 交给 `CobolSql`，`CobolSql` 像程序那样读写这些字节。
 - 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
-- Java 尚未支持：NLS 和 national 项、PL/SQL 块设置的宿主表、描述中没有的参数所占的字节、PL/SQL 解释器执行的块，以及通过 JDBC 的 `[database]`（[todo.md](../todo.md#to-do)）。
+- Java 尚未支持：NLS 和 national 项、描述中没有的参数所占的字节，以及 PL/SQL 解释器执行的块（[todo.md](../todo.md#to-do)）。
+
+### 通过 JDBC 的数据库
+
+有 `[database]` 时（[input.md](input.md#procobol-的数据库)），Java 运行时通过 Oracle JDBC 驱动执行 Pro\*COBOL 的语句（`CobolDatabase.java`）。它发送的文本和绑定变量、以及顺序，与 `run` 通过 ODPI-C 发送的相同。驱动做不到 OCI 所做的事时，程序被拒绝并说明原因，不拿别的东西代替。
+
+- **驱动**不属于 Cobaltite。把 `ojdbc11.jar`（JDK 17 及以上）放到 class path 上；没有它时，带 `[database]` 的程序在第一条语句前结束并说明原因。测试用的是 Maven Central 的 ojdbc11 23.26.4.0.0（`https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar`，SHA-1 `109dbf464e05f2f1770ea05df582170f069c2d29`，Oracle Free Use Terms and Conditions 许可），对 Oracle Database Free 23.26.4。
+- **`plsql = "interpreter"`** 被拒绝：PL/SQL 解释器不在 Java 运行时中（#40）。
+- **测试**是 `apps/cobaltite-cli/tests/oracle.rs` 的 `in_java_with_the_database`（`tools/oracle-test.sh`）：
+  - `apps/cobaltite-cli/tests/oracle` 的每个程序被翻译、用 `javac` 编译，并连数据库运行；
+  - 输出必须是 `<name>.out`，驱动的消息写法不同时是 `<name>.jdbc.out`（见下）；
+  - 两个运行时都把发送的内容写进日志：`run` 用 `COBALTITE_DATABASE_LOG`，Java 用系统属性 `cobaltite.database.log`。两份日志必须相同，其中每个 ROWID 记作 `ROWID`，因为每次重建表时它都不同；
+  - Java 拒绝的内容在 `REFUSED_IN_JAVA` 中，附原因。
+
+**PL/SQL 块被放在运行时自己的块里发送。** JDBC 无法绑定在块中出现多次的占位符（按序号绑定为 ORA-17041，每处都绑定为 ORA-01006），而且对块只读取的绑定变量返回 NULL，OCI 则保持原值。所以每个占位符 `:k` 变成同样长度的局部变量 `Qk`，按其类型声明，通过运行时自己的绑定变量设值和取回：
+
+```sql
+DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 Qk> :o1 := Q1; :o2 := Q2; END;
+```
+
+- 前缀放在块的第一行。所以错误的行号就是程序中块的行号；只有第一行的列号多出前缀的长度：ODPI-C 为 `column 13` 处，这里是 `ORA-06550: line 1, column 45`（`tests/oracle/plsql.jdbc.out`）。
+- `Q` 是块中没有任何名字以它加数字构成的字母；所有字母都被这样用到的块被拒绝。
+- 块设置的值只在块无错结束时取回，与 ODPI-C 相同（它只在 execute 成功后读取绑定变量）。块设置 `:N` 后出错时，`N` 保持原值（`tests/oracle/plsql.cbl` 的最后一个用例）。
+- 宿主表和游标变量照原样绑定；在块中出现多次的被拒绝。
+
+**错误消息是驱动的。** 照原样记录，不做修改：
+
+- JDBC 写 `ORA-n: text`、一个空行，然后是错误页面的 URL；OCI 写 `ORA-n: text`，然后是 `Help: ` 和 URL。
+- 所以文本短于约 70 个字符时，`SQLERRMC` 的前 70 个字符不同：JDBC 为 `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`，ODPI-C 为 `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err`。`SQLCODE` 相同。体现这一点的程序是 commit、forupdate、loop、plsql 和 subquery（它们的 `.jdbc.out`）。
+- ORA-17000 到 ORA-17999 是驱动自身的错误（JDBC Developer's Guide 23，"JDBC Error Messages"），不是数据库的。它们被拒绝，与 ODPI-C 的 DPI- 错误相同。
+
+**取行。** 每次取一行。DATE 和 RAW 通过驱动的 `defineColumnType`，作为数据库按会话的 NLS 格式生成的文本取得，与字符宿主变量相同（Pro\*COBOL Programmer's Guide 23，4.12）；LONG RAW 作为 LONG。`n` 为 0 或负数的 `FETCH ABSOLUTE n` 为 NOT FOUND，与 OCI 相同；JDBC 会把负的 `n` 从末尾数起。
+
+**在 Java 中拒绝，因为驱动的做法与 OCI 不同**（用 ojdbc11 23.26.4.0.0 实测）：
+
+| 内容 | 通过 OCI | 通过 JDBC |
+|---|---|---|
+| TIMESTAMP 或 INTERVAL 列放入字符 | 会话的 NLS 格式（Programmer's Guide 23，4.12） | 驱动自己的格式，不接受 `defineColumnType`。可用 `TO_CHAR` 转为文本 |
+| BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
+| `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
+| 块只读取的宿主表 | 元素保持原样 | 驱动无法取回（`NegativeArraySizeException`） |
+| CHARF（`PICX=CHARF`）宿主表对应 VARCHAR2 的 PL/SQL 表 | PLS-00418（Programmer's Guide 10.2，6-11，Table 6-1） | 按驱动的绑定方式被接受 |
+| 不告知行数的带宿主表的 `INSERT`、`UPDATE`、`DELETE` 或 `MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
+| 数据中的非 ASCII 字符（程序 nls 和 varsend） | | Java 翻译尚未支持 |
 
 ### 数字和算术
 

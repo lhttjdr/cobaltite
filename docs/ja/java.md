@@ -40,7 +40,50 @@
 - 入力の記述は、環境変数 `COBALTITE_INPUT` が示すファイル（コンパイルされたプログラムと同じ）、またはシステム・プロパティ `cobaltite.input` が示すファイルです。それがないと、`EXEC SQL` を含むプログラムは開始前に終わります。`run` と同じです。
 - 各文は IR から作る `CobolSql.Statement` 定数です。実行すると、生成されたコードが各ホスト変数の `Cobol.Area` を `CobolSql` に渡し、`CobolSql` がプログラムと同じようにそのバイトを読み書きします。
 - 値が不明なバイト（`UNSAFE_NULL=YES` や ORACA の統計値など）は、読まれる箇所でプログラムを終了させます。インタプリタと同じです。
-- Java ではまだのもの：NLS と national 項目、PL/SQL のブロックが設定するホスト表、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および JDBC による `[database]`（[todo.md](../todo.md#to-do)）。
+- Java ではまだのもの：NLS と national 項目、記述にないパラメータのバイト、および PL/SQL インタプリタのブロック（[todo.md](../todo.md#to-do)）。
+
+### JDBC によるデータベース
+
+`[database]` があると（[input.md](input.md#procobol-のデータベース)）、Java ランタイムは Pro\*COBOL の文を Oracle JDBC ドライバで実行します（`CobolDatabase.java`）。送るテキストとバインド変数、およびその順序は、`run` が ODPI-C で送るものと同じです。ドライバが OCI と同じことをできないところでは、プログラムは理由とともに拒否され、代わりのものは作りません。
+
+- **ドライバ**は Cobaltite に含まれません。`ojdbc11.jar`（JDK 17 以降）をクラスパスに置きます。ないと、`[database]` のあるプログラムは最初の文の前に、その旨を言って終わります。テストは Maven Central の ojdbc11 23.26.4.0.0（`https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar`、SHA-1 `109dbf464e05f2f1770ea05df582170f069c2d29`、Oracle Free Use Terms and Conditions）で、Oracle Database Free 23.26.4 に対して行いました。
+- **`plsql = "interpreter"`** は拒否されます。PL/SQL インタプリタは Java ランタイムにありません（#40）。
+- **テスト**は `apps/cobaltite-cli/tests/oracle.rs` の `in_java_with_the_database`（`tools/oracle-test.sh`）です。
+  - `apps/cobaltite-cli/tests/oracle` の各プログラムを翻訳し、`javac` でコンパイルし、データベースとともに実行します。
+  - 出力は `<name>.out`、ドライバのメッセージの書き方が違うところでは `<name>.jdbc.out`（下記）でなければなりません。
+  - 両ランタイムは送ったものをログに書きます。`run` は `COBALTITE_DATABASE_LOG`、Java はシステム・プロパティ `cobaltite.database.log` です。二つのログは同じでなければならず、各 ROWID は表を作り直すたびに変わるので `ROWID` とします。
+  - Java が拒否するものは理由とともに `REFUSED_IN_JAVA` にあります。
+
+**PL/SQL のブロックは、ランタイム自身のブロックの中に入れて送ります。** JDBC はブロックに複数回現れるプレースホルダをバインドできず（番号では ORA-17041、各箇所をバインドすると ORA-01006）、ブロックが読むだけのバインド変数には NULL を返します。OCI ではそのままです。そこで各プレースホルダ `:k` を同じ長さのローカル変数 `Qk` にし、その型で宣言して、ランタイム自身のバインド変数で設定し、取り戻します。
+
+```sql
+DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:k を Qk に> :o1 := Q1; :o2 := Q2; END;
+```
+
+- 前置部分はブロックの 1 行目に置きます。そのためエラーの行はプログラムのブロックの行のままで、1 行目だけ列が前置部分の長さだけ大きくなります。ODPI-C の `column 13` が `ORA-06550: line 1, column 45` になります（`tests/oracle/plsql.jdbc.out`）。
+- `Q` は、ブロックのどの名前も後に数字を付けて使っていない文字です。すべての文字がそう使われているブロックは拒否されます。
+- ブロックが設定した値は、ブロックがエラーなく終わったときだけ取り戻します。ODPI-C も同じで、execute が成功した後でだけバインド変数を読みます。`:N` を設定してからエラーになるブロックでは、`N` は元のままです（`tests/oracle/plsql.cbl` の最後のケース）。
+- ホスト表とカーソル変数はそのままバインドします。ブロックに複数回現れるものは拒否されます。
+
+**エラーのメッセージはドライバのものです。** 変えずに、そのまま記録します。
+
+- JDBC は `ORA-n: text`、空行、エラーのページの URL と書きます。OCI は `ORA-n: text` の後に `Help: ` と URL を書きます。
+- そのため、テキストがおよそ 70 文字より短いと `SQLERRMC` の最初の 70 文字が異なります。JDBC では `ORA-00922: missing or invalid option\n\nhttps://docs.oracle.com/error-he`、ODPI-C では `ORA-00922: missing or invalid option\nHelp: https://docs.oracle.com/err` です。`SQLCODE` は同じです。これが出るプログラムは commit、forupdate、loop、plsql、subquery です（それぞれの `.jdbc.out`）。
+- ORA-17000 から ORA-17999 はドライバ自身のエラーで（JDBC Developer's Guide 23、"JDBC Error Messages"）、データベースのものではありません。ODPI-C の DPI- エラーと同じく拒否します。
+
+**行の取り出し。** 行は 1 行ずつ取り出します。DATE と RAW は、ドライバの `defineColumnType` によって、データベースがセッションの NLS 書式で作るテキストとして受け取ります。文字のホスト変数と同じです（Pro\*COBOL Programmer's Guide 23、4.12）。LONG RAW は LONG として受け取ります。`n` が 0 以下の `FETCH ABSOLUTE n` は OCI と同じく NOT FOUND です。JDBC なら負の `n` を末尾から数えます。
+
+**ドライバが OCI と違うことをするため Java で拒否するもの**（ojdbc11 23.26.4.0.0 で実測）：
+
+| もの | OCI | JDBC |
+|---|---|---|
+| TIMESTAMP または INTERVAL の列を文字に | セッションの NLS 書式（Programmer's Guide 23、4.12） | ドライバ自身の書式。`defineColumnType` は効かない。`TO_CHAR` でテキストにできる |
+| BLOB の列を文字に | ORA-00932（SQL Language Reference 23、Table 2-9） | ドライバ自身のエラー ORA-17004 |
+| `CALL` の IN パラメータ | バインド変数は値を保つ | NULL。ルーチンが NULL を設定した場合と同じ。送った値が NULL でなければ拒否 |
+| ブロックが読むだけのホスト表 | 要素はそのまま | ドライバが取り戻せない（`NegativeArraySizeException`） |
+| VARCHAR2 の PL/SQL 表に対する CHARF（`PICX=CHARF`）のホスト表 | PLS-00418（Programmer's Guide 10.2、6-11、Table 6-1） | ドライバのバインドの仕方では受け付けられる |
+| 行数が知らされない、ホスト表付きの `INSERT`、`UPDATE`、`DELETE`、`MERGE` | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
+| データ中の ASCII 以外の文字（プログラム nls と varsend） | | Java の翻訳はまだ |
 
 ### 数値と算術
 
