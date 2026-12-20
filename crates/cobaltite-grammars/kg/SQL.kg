@@ -403,7 +403,9 @@ def selectStatement =
       (target (',' target)*) %upto { FROM }
 
     where private def target =
-      ( hostParameterSpecification
+      # An element `:T(i)` of a host table in a block of PL/SQL (Pro*COBOL Programmer's Guide
+      # 10.2, 6-10 to 6-13; measured: SELECT 42 INTO :1(1) FROM DUAL).
+      ( hostParameterSpecification [ plsqlArguments ]
       | bareHostParameterSpecification (%at eof)
       | unknown: _+
       ) %upto { ',' }
@@ -1783,9 +1785,16 @@ def plsqlAssignment =
   #   | record_variable[.field[.field]...] | scalar_variable }
   # placeholder ::= :host_variable[:indicator_variable]
 def plsqlTarget =
-      ( hostParameterSpecification
+      ( plsqlHostParameter
       | identifier ( '.' identifier | plsqlArguments )*
       )
+  end
+
+  # A host variable of Pro*COBOL, or an element of a host table, which the block binds to a
+  # PL/SQL table of INDEX BY BINARY_INTEGER: `:T(i)` (Pro*COBOL Programmer's Guide 10.2, 6-10 to
+  # 6-13; measured on Oracle Database Free 23.26.4: :1(2) := :1(1) in a block takes the array).
+def plsqlHostParameter =
+      hostParameterSpecification ( '.' identifier | plsqlArguments )*
   end
 
   # procedure_call ::= procedure [ ( [ parameter [, parameter ]... ] ) ] ; and collection_method_call
@@ -1886,7 +1895,7 @@ def plsqlPrimary =
       ( inquiryDirective: '$' ++ '$' ++ identifier
       | plsqlCaseExpression
       | plsqlLiteral
-      | hostParameterSpecification
+      | plsqlHostParameter
       | plsqlSqlAttribute
       | plsqlParenthesized
       | plsqlSpecialFunction
@@ -3191,7 +3200,9 @@ private def concatOperator =  ( '|' ++ '|' | CONCAT )  end
 hiding def comparand =
     ( specialRegister
     | sequenceReference
-    | hostParameterSpecification
+    # An element `:T(i)` of a host table in a statement of SQL of a block of PL/SQL (Pro*COBOL
+    # Programmer's Guide 10.2, 6-10 to 6-13; measured: SELECT LENGTH(:1(2)) INTO :2 FROM DUAL).
+    | hostParameterSpecification [ plsqlArguments ]
     | hexLiteral
     # [Fujitsu] The dynamic parameter and the national literal (8.3.4, p. 447, and 8.3.2.3, p. 445 of
     # NetCOBOL V12.2).

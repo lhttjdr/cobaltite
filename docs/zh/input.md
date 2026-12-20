@@ -989,6 +989,16 @@ plsql = "interpreter"
 - SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。
 - 仍然拒绝：BULK COLLECT、RETURNING INTO、WHERE CURRENT OF、WITH、LOCK TABLE、SET TRANSACTION，以及数字和文本以外类型的列或变量（DATE 放入文本已支持）。
 
+块中的宿主表（Pro\*COBOL Programmer's Guide 10.2，6-10 至 6-13）是 `INDEX BY BINARY_INTEGER` 的 PL/SQL 表：宿主表的第 1 到第 n 个元素就是其 PL/SQL 表的第 1 到第 n 个元素，块返回的元素个数与执行后的 PL/SQL 表相同。
+
+- 块以 `:T(i)` 读写元素，块中的 SQL 语句也可以（作为值，或作为 `SELECT ... INTO` 的目标）；单独的 `:T` 是整个表（Pro\*COBOL 把它绑定到子程序的表）。解释器接受块中的 `:T(i)`，块的语法（SQL.kg：`plsqlHostParameter`，以及 `comparand` 和 SELECT 的 INTO 目标）也接受。
+- 元素类型与数据库绑定的一致（Pro\*COBOL Programmer's Guide 10.2，6-11，Table 6-1）：数值宿主表为 NUMBER，PIC X 宿主表（CHARF）为 CHAR(2000)，PICX=VARCHAR2 或 EXEC SQL VAR VARCHAR2 为 VARCHAR2(8000)。
+  - CHAR 元素保留 OCI 给它的长度，以及从同一表的其他元素复制来的长度；其他赋值会把它补空格到 2000 个字符（实测：值为长度为 1 的 "C" 时 `LENGTH(:T(3))` 为 1；`:T(2) := 'ZZ'` 得到 2000 个字符）。
+  - 读取 1 到 n 以外的下标是 NO_DATA_FOUND。写入则是块返回宿主表时的 ORA-06513，此时任何绑定变量都不返回（实测）。
+  - 数据库路径（OCI）在第一个元素之后的元素被补到 2000 个字符、而第一个没有时还会报 ORA-01405，没有手册写这一点；解释器在这里按 PL/SQL 的语义（[evidence.md](evidence.md#plsql-host-tables)，todo.md 第 40 项未决）。
+- 块外的宿主表语句（SELECT INTO、FETCH、INSERT、UPDATE、DELETE、MERGE）与以前一样：有 `connect` 时交给数据库，没有时交给输入描述的答案。有 `connect` 时，解释器执行块，数据库执行这些语句。
+- 测试：`host_tables_in_blocks_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`host_tables_in_blocks`（crates/cobaltite-parser/tests/plsql.rs，语法），以及 apps/cobaltite-cli/tests/oracle/hosttab（用答案、用数据库、数据库旁用解释器）。
+
 解释器的用例（Oracle Database 也跑同一批）在 `crates/cobaltite-plsql/tests/cases/*.toml`；第二份实现也可以跑。每个 `[[case]]` 有：
 
 | 键 | 含义 |

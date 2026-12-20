@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use cobaltite_plsql::{Checked, Executed, NoSql, Options, Session, Sql, Statement};
 
-use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, LobDone, LobInto, LobOp, Returning, Scroll};
+use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, LobDone, LobInto, LobOp, Returning, Scroll, TableKind};
 use crate::{words, Cell, Description, Value};
 
 /// The database of `[database]` for the statements of SQL of a block.
@@ -131,9 +131,18 @@ pub struct Answers<'d> {
 }
 
 impl Answers<'_> {
-    /// The name of the host variable of a bind variable of the block, or the bind variable.
+    /// The name of the host variable of a bind variable of the block, or of an element of a host
+    /// table as `"T(2)"`, or the bind variable.
     fn name(&self, bind: &str) -> String {
-        bind.parse::<usize>().ok().and_then(|i| self.names.get(i.wrapping_sub(1))).map_or(bind.to_string(), |n| n.trim_start_matches(':').to_string())
+        let (at, rest) = match bind.split_once('(') {
+            Some((at, rest)) => (at, Some(rest)),
+            None => (bind, None),
+        };
+        let mapped = at.parse::<usize>().ok().and_then(|i| self.names.get(i.wrapping_sub(1))).map_or(at.to_string(), |n| n.trim_start_matches(':').to_string());
+        match rest {
+            Some(rest) => format!("{mapped}({rest}"),
+            None => mapped,
+        }
     }
 
     /// The text as the block has it, with the names of the host variables.
@@ -276,12 +285,47 @@ impl Database for Interpreted {
         self.inner()?.execute(text, binds)
     }
 
-    fn execute_block(&mut self, _text: &str, binds: &mut [Bound]) -> Answered<u64> {
-        // `cobaltite_plsql::run` binds only scalars.
+    fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
+        self.execute_block_answered(text, binds, &mut NoSql)
+    }
+
+    /// A block with host tables (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13): each is a
+    /// PL/SQL table of `INDEX BY BINARY_INTEGER` to the interpreter, with its elements of the
+    /// type which the database binds them as, and the block gives back as many elements as the
+    /// PL/SQL table has.
+    fn execute_block_answered(&mut self, text: &str, binds: &mut [Bound], answers: &mut dyn Sql) -> Answered<u64> {
         if binds.iter().any(|b| matches!(b, Bound::Cursor(_))) {
             return Err(Failed::Refused("not supported yet in PL/SQL: a block which a cursor variable is passed to, as the interpreter of PL/SQL has no cursor variables yet".into()));
         }
-        Err(Failed::Refused("not supported yet in PL/SQL: a block which a host table is passed to, as the interpreter of PL/SQL has no host tables".into()))
+        let mut given: Vec<cobaltite_plsql::BlockBind> = binds
+            .iter()
+            .map(|b| match b {
+                Bound::One(b) => cobaltite_plsql::BlockBind::One(b.clone()),
+                Bound::Table { kind, elements } => cobaltite_plsql::BlockBind::Table {
+                    kind: match kind {
+                        TableKind::Number => cobaltite_plsql::TableKind::Number,
+                        TableKind::Char => cobaltite_plsql::TableKind::Char,
+                        TableKind::Varchar2 => cobaltite_plsql::TableKind::Varchar2,
+                    },
+                    elements: elements.clone(),
+                },
+                Bound::Cursor(_) => unreachable!("a cursor variable is refused above"),
+            })
+            .collect();
+        let session = self.sessions.entry(self.connection.clone()).or_default();
+        let result = match self.inner.as_mut() {
+            Some(inner) => cobaltite_plsql::run_block(text, &mut given, &mut Inner(&mut **inner), session, &self.options),
+            None => cobaltite_plsql::run_block(text, &mut given, answers, session, &self.options),
+        };
+        result?;
+        for (b, g) in binds.iter_mut().zip(given) {
+            match (b, g) {
+                (Bound::One(b), cobaltite_plsql::BlockBind::One(g)) => *b = g,
+                (Bound::Table { elements, .. }, cobaltite_plsql::BlockBind::Table { elements: given, .. }) => *elements = given,
+                _ => {}
+            }
+        }
+        Ok(1)
     }
 
     fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>) {

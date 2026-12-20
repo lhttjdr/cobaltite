@@ -65,12 +65,20 @@ fn wrong_arguments(name: &str) -> String {
     format!("wrong number or types of arguments in call to '{name}'")
 }
 
-fn flatten<'e>(e: &'e Expr, ops: &mut Vec<Op<'e>>) -> Option<&'e [Name]> {
+/// What the first names of a designator are: names of the block, or a host variable.
+enum Head<'e> {
+    Names(&'e [Name]),
+    Bind(&'e str),
+}
+
+fn flatten<'e>(e: &'e Expr, ops: &mut Vec<Op<'e>>) -> Option<Head<'e>> {
     match &e.kind {
-        ExprKind::Name(n) => Some(n),
+        ExprKind::Name(n) => Some(Head::Names(n)),
+        // An element of a host table, `:T(i)` (Pro*COBOL Programmer's Guide 10.2, 6-10 to 6-13).
+        ExprKind::Bind(b) => Some(Head::Bind(b)),
         ExprKind::Call { name, arguments } => {
             ops.push(Op::Paren(arguments));
-            Some(name)
+            Some(Head::Names(name))
         }
         ExprKind::Component { base, name } => {
             let n = flatten(base, ops)?;
@@ -96,8 +104,16 @@ impl Machine<'_> {
     /// a variable without dots or parentheses, and for anything else, which the others see to.
     pub(super) fn designate<'e>(&self, e: &'e Expr) -> Option<Designated<'e>> {
         let mut ops = Vec::new();
-        let names = flatten(e, &mut ops)?;
-        self.designate_parts(names, ops)
+        match flatten(e, &mut ops)? {
+            Head::Names(names) => self.designate_parts(names, ops),
+            // A host variable alone is no record or collection; an element of a host table is.
+            Head::Bind(b) => {
+                if ops.is_empty() {
+                    return None;
+                }
+                self.designate_place(self.bind(b), &[], ops)
+            }
+        }
     }
 
     /// The same of a statement which calls a procedure: its names and its arguments.
@@ -121,6 +137,10 @@ impl Machine<'_> {
                 });
             }
         };
+        self.designate_place(place, rest, ops)
+    }
+
+    fn designate_place<'e>(&self, place: Place, rest: &'e [Name], ops: Vec<Op<'e>>) -> Option<Designated<'e>> {
         let mut all: Vec<Op> = rest.iter().map(Op::Dot).collect();
         all.extend(ops);
         if all.is_empty() {
@@ -336,7 +356,18 @@ impl Machine<'_> {
     /// (measured: a(5) := 1/0 of a nested table of one element is ORA-01476).
     pub(super) fn assign_composite(&mut self, target: &Expr, value: &Expr, at: Pos) -> Option<Done<()>> {
         let Designated::Path(p) = self.designate(target)? else { return Some(Err(Stop::Refused("this target of an assignment".into()))) };
-        Some(self.value(value).and_then(|v| fitted(v, &p.ty, p.not_null, at)).and_then(|v| self.change_path(&p, |place| {
+        let from = type_of(self, value);
+        Some(self.value(value).and_then(|v| fitted_from(v, from.as_ref(), &p.ty, p.not_null, at)).and_then(|v| self.change_path(&p, |place| {
+            *place = v;
+            Ok(())
+        })))
+    }
+
+    /// An assignment of a value which is no expression of the block to a part of a record or a
+    /// collection, as a column of a SELECT INTO; `None` if the target is no such part.
+    pub(super) fn assign_path_value(&mut self, target: &Expr, v: Value, at: Pos) -> Option<Done<()>> {
+        let Designated::Path(p) = self.designate(target)? else { return Some(Err(Stop::Refused("this target of an assignment".into()))) };
+        Some(fitted(v, &p.ty, p.not_null, at).and_then(|v| self.change_path(&p, |place| {
             *place = v;
             Ok(())
         })))
@@ -505,15 +536,26 @@ pub(super) fn family(m: &Machine, e: &Expr) -> Option<Option<Family>> {
 }
 
 /// The type of what an expression designates, if it is a variable, or a part of one.
-fn type_of(m: &Machine, e: &Expr) -> Option<Type> {
+pub(super) fn type_of(m: &Machine, e: &Expr) -> Option<Type> {
     match m.designate(e) {
         Some(Designated::Path(p)) => Some(p.ty),
         Some(Designated::Constructor { ty, .. }) => Some(ty),
         Some(_) => None,
         None => match &e.kind {
             ExprKind::Name(n) => m.find(n).map(|p| m.variable(p).data_type.clone()),
+            ExprKind::Bind(b) => Some(m.variable(m.bind(b)).data_type.clone()),
             _ => None,
         },
+    }
+}
+
+impl Path<'_> {
+    pub(super) fn data_type(&self) -> &Type {
+        &self.ty
+    }
+
+    pub(super) fn is_constant(&self) -> bool {
+        self.constant
     }
 }
 

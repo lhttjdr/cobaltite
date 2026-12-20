@@ -748,6 +748,17 @@ fn other_json_functions() {
     assert_eq!(nodes(&r, "jsonIsValidate"), ["VALIDATE '{}'"]);
 }
 
+/// A host table of Pro*COBOL in a block is a PL/SQL table of INDEX BY BINARY_INTEGER (Pro*COBOL
+/// Programmer's Guide 10.2, 6-10 to 6-13), so that `:T(i)` is an element of it, in a statement
+/// and in an expression, and the block may take `:T` whole as well (measured on Oracle Database
+/// Free 23.26.4: :1(2) := :1(1) and LENGTH(:1(3))).
+#[test]
+fn host_tables_in_blocks() {
+    let r = block("BEGIN :H1(2) := :H1(1); :H2 := LENGTH(:H1(3)); :H1 := NULL; END;");
+    assert_eq!(count(&r, "plsqlHostParameter"), 5);
+    assert_eq!(count(&r, "hostParameterName"), 5);
+}
+
 /// The interpreter of PL/SQL (cobaltite-plsql) parses a block when it executes it, with a parser
 /// of its own; it takes nothing which this grammar does not: each block of its cases which it
 /// parses is a block here as well. Its bind variables `:1`, `:2` are host variables `:H1`, `:H2`

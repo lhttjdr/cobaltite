@@ -496,6 +496,16 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - `SQL%BOGUS`：属性の位置に PLS-00207、Statement ignored。
 - **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
 
+<a id="plsql-host-tables"></a>
+## PL/SQL：Oracle Database Free 23.26 でのブロック内のホスト表
+
+インタープリターは Pro\*COBOL Programmer's Guide 10.2 の "Host Tables and PL/SQL"（6-10 から 6-13）に従います：ブロックに渡すホスト表は `INDEX BY BINARY_INTEGER` の PL/SQL 表で、ホスト表の 1 から n 番目の要素がその 1 から n 番目の要素になり、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。どのページにもないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-21）。動的 SQL Method 2、`ARRAYLEN ... EXECUTE`、データベースの経路の配列バインド（crates/cobaltite-description/src/sql/oracle.rs）を使っています。apps/cobaltite-cli/tests/oracle/hosttab はインタープリターとデータベースの両方で実行します。
+
+- **要素の型**はバインドの型と同じです：数値のホスト表は NUMBER、PIC X（CHARF）のホスト表は CHAR(2000)（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）、PICX=VARCHAR2 は VARCHAR2(8000) です。CHAR の要素は OCI が渡した値の長さ（"C" なら `LENGTH(:1(3))` は 1）と、同じ表の別の要素からコピーした長さを保ちます。それ以外の値を代入すると 2000 文字に空白で埋めます。
+- **1 から n の範囲外の添字：** 読むと ORA-01403 no data found（1 行目の ORA-06512 付き）、書くと ORA-06513 "PL/SQL: index for PL/SQL table out-of-range for host language array" で、ブロックの終了後に発生します（ブロックの例外ハンドラでは受けられません）。そのときはどのバインド変数も返しません。
+- **ブロック内の SQL 文**は `:1(i)` を値として（`SELECT LENGTH(:1(2)) INTO :2 FROM DUAL`）、`SELECT 42 INTO :1(1) FROM DUAL` は対象として使います。
+- **OCI の動きで、マニュアルにないもの：** 先頭以外の CHAR 要素が 2000 文字に埋められ先頭がそうでないとき、ブロックの終了時に ORA-01405 "The fetched column returned a NULL value" になります。`SELECT ... INTO` の先頭以外の要素と VARCHAR2 の表でも同じです。インタープリターは PL/SQL の意味のままにします。この違いは todo.md の項目 40 にあります。
+
 ## PL/SQL：Oracle Database Free 23.26 での DBMS_OUTPUT
 
 インタプリタは PL/SQL Packages and Types Reference 23（"PTR"）の DBMS_OUTPUT の章に従う。章に記述がないところや章と異なるところは、Oracle AI Database 26ai Free 23.26.4 での実測（2026-12-20）に従う。ケースは crates/cobaltite-plsql/tests/cases/dbms_output.toml、ブロックをまたいで保たれる状態は tests/sessions.rs にある。

@@ -197,6 +197,13 @@ pub trait Database {
     /// Programmer's Guide 10.2, 6-10 to 6-13), and the block changes each table to the elements
     /// which the PL/SQL table has after it. The rows which it changed (SQLERRD(3)): 1 for a block.
     fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64>;
+    /// A block of PL/SQL or CALL with host tables, as [`Database::execute_block`]; the interpreter
+    /// of PL/SQL without a database takes the statements of SQL of a block to `answers`, the
+    /// answers of the description of the input, as [`Database::execute_answered`] does.
+    fn execute_block_answered(&mut self, text: &str, binds: &mut [Bound], answers: &mut dyn cobaltite_plsql::Sql) -> Answered<u64> {
+        let _ = answers;
+        self.execute_block(text, binds)
+    }
     /// INSERT, UPDATE, DELETE or MERGE with host tables: one execution for all `rows`, each with
     /// the binds of one element of the tables (Pro*COBOL Programmer's Guide 10.2, 7-9 to 7-12).
     /// The rows which it processed, also when it stopped at an error, which is then the second

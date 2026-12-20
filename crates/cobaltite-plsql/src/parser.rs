@@ -1001,9 +1001,28 @@ fn power(&mut self) -> Parsed<Expr> {
                 self.bump();
                 ExprKind::Text(value)
             }
+            // A host variable, or an element of a host table: a host table of Pro*COBOL is a PL/SQL
+            // table of INDEX BY BINARY_INTEGER in a block (Pro*COBOL Programmer's Guide 10.2, 6-10
+            // to 6-13), and `:T(i)` is an element of it (measured: :1(2) in a block of Oracle
+            // Database Free 23.26.4).
             Kind::Bind(b) => {
                 self.bump();
-                ExprKind::Bind(b)
+                let mut e = Expr { kind: ExprKind::Bind(b), at };
+                loop {
+                    if self.eat_symbol(".") {
+                        let name = self.component()?;
+                        e = Expr { kind: ExprKind::Component { base: Box::new(e), name }, at };
+                    } else if self.eat_symbol("(") {
+                        let arguments = self.arguments()?;
+                        e = Expr { kind: ExprKind::Element { base: Box::new(e), arguments }, at };
+                    } else {
+                        break;
+                    }
+                }
+                if self.is_symbol("%") {
+                    return self.not_yet("attributes");
+                }
+                return Ok(e);
             }
             Kind::Symbol("(") => {
                 self.bump();
@@ -1096,6 +1115,17 @@ fn match_symbol(s: &str) -> &'static str {
 
 /// A block of PL/SQL, which is all of the text, with or without the semicolon after END. The
 /// reserved words are those of the release.
+/// An expression of the tokens of a statement of SQL, such as the index of a host-table element,
+/// `:T(i)`, which must be all of them.
+pub(crate) fn parse_expression(tokens: &[Token], reserved: &[&str]) -> Option<Expr> {
+    let end = tokens.last().map_or(Pos::default(), |t| t.at);
+    let mut all = tokens.to_vec();
+    all.push(Token { kind: Kind::End, at: end });
+    let mut p = Parser { tokens: all, at: 0, reserved };
+    let e = p.expression().ok()?;
+    (p.at == tokens.len()).then_some(e)
+}
+
 pub fn parse(text: &str, reserved: &[&str]) -> Result<Block, Unparsed> {
     let tokens = tokens(text).map_err(|u| Unparsed::Syntax { at: u.at, pls: u.pls, message: u.message })?;
     let mut p = Parser { tokens, at: 0, reserved };

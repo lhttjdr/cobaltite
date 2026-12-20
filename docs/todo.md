@@ -173,7 +173,8 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     tests/oracle/curvar, rowid and rowidget; `EXEC SQL VAR` of all external datatypes is sent now, DATE
     and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
-    (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
+    (input.md). Host tables in a block by the interpreter of PL/SQL are done too (input.md;
+    tests/oracle/hosttab; item 40);
     with a descriptor or an SQLDA, values of ROWID, DATE and the raws, are done (Table 11-2 on 11-12, 4-4, 4-6
     to 4-8; tests/oracle/descvals). `FOR n` with a
     descriptor or an SQLDA is done for `EXECUTE` of DML and for `FETCH`, also in Java (tests/oracle/ansifor
@@ -242,8 +243,14 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
       - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
       - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26;
       - static SQL in blocks (unit 9), which goes to the database or to the answers of the description
-        (input.md, evidence.md).
+        (input.md, evidence.md);
+      - host tables in blocks (unit 10), which are PL/SQL tables of INDEX BY BINARY_INTEGER in the
+        interpreter: `:T(i)` read, written and in SQL, with ORA-01403 and ORA-06513 outside 1 to n
+        (input.md, evidence.md; tests/oracle/hosttab).
     - Later, of lower priority:
+      - in blocks with host tables, the ORA-01405 of OCI when a CHAR element after the first is
+        padded to 2000 characters and the first is not (evidence.md, "PL/SQL: host tables in a
+        block"): whether the interpreter is to give it too, as the database path does, or not;
       - in static SQL: text binds of 8191 characters (SELECT ... INTO :1 of a column and of ROWID,
         WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20);
         BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION; columns and
