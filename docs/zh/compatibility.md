@@ -2261,7 +2261,13 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - 接受但不起作用，因为它们要求的正是这里的做法：
   - `NOCANCELLBR`（1Q）：只在 `COPYLBR` 下起作用，而这里不读 `.lbr` 库。
   - `NODETECT-LOCK`（2N）：这里看不到其他程序的记录锁。
-  - `NOCONVSPACE`（26）：源程序中的双字节空格保持原样。默认的 `CONVSPACE` 在 `NODBSPACE` 下应把它们变成单字节空格；这还没有做（todo.md）。
+- 读取源程序时按页面实现：
+  - 默认的 `CONVSPACE`（26）在 `NODBSPACE` 下：源程序中的每个双字节空格变成两个单字节空格，字面量中和其他地方都一样。
+    - 变成两个，是因为 `NODBSPACE` 下双字节空格“was two ASCII space characters (x"2020")”（2J）。这样行的字节数和列都不变。
+    - 在 `DBSPACE`（`MF"7"` 以上的默认）下不起作用，正如其页面所说（“only has an effect when the DBSPACE Compiler directive is off”）。
+    - `$SET DBSPACE` 和 `NODBSPACE` 从所在行起生效；`DBCS"2"`、`SAA`、`VSC2"2"` 和 `"3"`、`COBOL370` 以及 7 以上的 `MF` 会设置 `DBSPACE`（2I、2J）。
+    - 各版本的页面相同：Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR26，Object COBOL 4.1、Server Express 2.0 和 4.0 SP2 的 cyadir（测试 `double_byte_spaces_of_the_source`）。
+  - `NOCONVSPACE`（26）：双字节空格保持原样。
 - 拒绝，并给出页面上的原因：
   - `NOCANCEL`（CF）：保留给 Micro Focus 使用。
   - `NOCSI`、`NOFASTSORT` 和 `NOFCD3`（2A、32、8P）：保留给 COBOL 系统使用。

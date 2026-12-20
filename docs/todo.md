@@ -611,11 +611,6 @@ dialects can only be found in documents. GnuCOBOL can be used, also with `-std=i
 
 ## Syntax of Micro Focus
 
-`CONVSPACE`, the default of Micro Focus, is taken but not done (HRCDRHCDIR26; cyadir of Server Express 2.0):
-
-- With `NODBSPACE` it should turn double-byte spaces in the source into single-byte spaces. They stay as they are.
-- `NOCONVSPACE`, which keeps them, is what is done now.
-
 Of the syntax in the manual of Visual COBOL 8.0, some is parsed but refused when programs are lowered:
 `USAGE BINARY (n)` and the like with fewer bytes than the picture needs, as the manual does not tell what happens to
 numbers which do not fit (HRLHLHPDF40Q of Visual COBOL 5.0 to 11.0, the only page on it; TRUNC, HRCDRHCDIR73, cuts only
