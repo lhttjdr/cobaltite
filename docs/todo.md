@@ -1,5 +1,11 @@
 # To do
 
+## Formatter
+
+`cobaltite format`, as designed in [formatter.md](formatter.md): steps 2 to 8 are open (the round trip
+with the comparison of trees and idempotence first, then fixed format, statements, case, free format,
+encodings, and the layout of EXEC blocks).
+
 ## Find dynamic SQL by executing the program
 
 `cobaltite sql` does this, with inputs which are [described in files](input.md#finding-dynamic-sql).
@@ -148,12 +154,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
     ones: (12) the handles of LOBs (cursor variables, SQL-ROWID and runtime contexts in CALL
     "SQLROWIDGET" are done:
-    tests/oracle/curvar, rowid and rowidget), and `EXEC SQL VAR` for sending DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
-    VARRAW, NUMBER, VARNUM and ROWID are sent now: tests/oracle/varsend and varrowid). Units 10,
+    tests/oracle/curvar, rowid and rowidget; `EXEC SQL VAR` of all external datatypes is sent now, DATE
+    and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
-    (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
-    which nothing sets now (no guide tells; measuring it needs SQLLIB, as with `proc` of the Instant Client
-    Precompiler package, which is not on the EC2 box: the user decides); host tables in a block by the interpreter of PL/SQL (item 40);
+    (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
     Plan for the locators of LOBs (measured in input.md, "Not yet"): a locator refers to a LOB of the
@@ -385,7 +389,8 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Coverage and debugging
 
-Asked for on 2026-12-17. Neither exists yet. Both start from `cobaltite run` (the interpreter), as it executes
+Asked for on 2026-12-17. Done: `cobaltite run --coverage` counts statements, procedures and branches (C0 and C1) in the
+interpreter ([coverage.md](coverage.md)); what follows is left. Both start from `cobaltite run` (the interpreter), as it executes
 what the other back ends execute and the same tests already compare them; native code and Java come later.
 
 The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
@@ -733,11 +738,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   their pages and images in compatibility-notes.md#micro-focus-diagrams. Levels 2 to 9 and 13 to 15 have none
   here or in the archives searched (README of reference/). All diagrams before 3.0 are images (GIF, or the
   scans of LEVEL II COBOL), none is transcribed.
-- Syntax diagrams of 12.0, which `MF` is now: all compared (2026-12-20; note 4 of compatibility-notes.md, "Visual
-  COBOL 12.0"), strict mode âœ”. What is still open of them:
-  - Pointer dereferencing (6fVuN8Enwj7ZJXsKAYELdw of 12.0) is parsed and refused: execute it (the storage of
-    the typedef at the address). A name before `AT` (`T2 AT PTR2`) is not parsed, as the `AT` of DISPLAY and
-    ACCEPT follows an operand; the analysis is to tell the two (spec `data-at_guid-0f617e97-...`).
 
 ## Execute more of COBOL
 

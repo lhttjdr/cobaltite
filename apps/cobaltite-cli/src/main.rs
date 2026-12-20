@@ -3,6 +3,7 @@
 
 mod analyze;
 mod compile;
+mod coverage;
 mod detect;
 mod index_cache;
 mod java;
@@ -96,6 +97,8 @@ Commands:
                                    test case as a process of its own; with
                                    --java it translates the suite to Java and
                                    runs each test case in a JVM of its own.
+                                   With --json the outcome is one JSON
+                                   document (docs/json.md).
                                    See docs/mfunit.md.
   compile <source>... -o <program>
                                    Compile programs to a native program, with
@@ -240,7 +243,7 @@ Options for all commands:
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
                                    problems.
-  --json                           For check and run: the outcome as one JSON
+  --json                           For check, run and test: the outcome as one JSON
                                    document on standard output (docs/json.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
@@ -294,6 +297,10 @@ Options for run and sql:
   --debugging                      For run: the switch for USE FOR DEBUGGING is
                                    on, as with COB_SET_DEBUG=1 for GnuCOBOL and
                                    the run-time option DEBUG for IBM.
+  --coverage[=<file>]              For run: count which statements, procedures
+                                   and branches are executed, and add the counts
+                                   to the file (cobaltite-coverage.json if not
+                                   given), as the agent of JaCoCo does.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables. For detect: everything which
@@ -354,6 +361,8 @@ struct Options {
     started: Option<cobaltite_mcs::Started>,
     /// The switch for USE FOR DEBUGGING.
     debugging: bool,
+    /// For run: where the counts of coverage go, with --coverage.
+    coverage: Option<PathBuf>,
     /// Print all statements, or all that was found.
     all: bool,
     /// The folder of the project whose settings are for the sources.
@@ -408,6 +417,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         mcs: None,
         started: None,
         debugging: false,
+        coverage: None,
         all: false,
         project: None,
         index: None,
@@ -541,6 +551,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             }
             "--started-by-terminal" => o.started = Some(cobaltite_mcs::Started::Terminal(value(&mut i, a)?)),
             "--debugging" => o.debugging = true,
+            "--coverage" => o.coverage = Some(PathBuf::from(coverage::COVERAGE_FILE)),
+            c if c.starts_with("--coverage=") => o.coverage = Some(PathBuf::from(&c["--coverage=".len()..])),
             "--all" => o.all = true,
             "--json" => o.json = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
@@ -746,7 +758,7 @@ fn start() -> ExitCode {
         return ExitCode::from(2);
     }
     if o.json && !matches!(command.as_str(), "check" | "run") {
-        eprintln!("--json is only for check and run.");
+        eprintln!("--json is only for check, run and test.");
         return ExitCode::from(json::exit::USAGE);
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {

@@ -3,10 +3,10 @@
 
 use std::collections::HashMap;
 
-use oracle::sql_type::{OracleType, RefCursor, ToSql};
-use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row, StatementBuilder};
+use oracle::sql_type::{OracleType, RefCursor, Timestamp, ToSql};
+use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
-use super::database::{Answered, Bind, Bound, Database, Described, Failed, Scroll, TableKind};
+use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, Scroll, TableKind};
 use crate::{Cell, Value};
 
 pub struct Oracle {
@@ -63,11 +63,85 @@ fn failed(e: oracle::Error) -> Failed {
 /// with when it is given back (`Executing::fitted`; Pro*COBOL Programmer's Guide 26, 6.1.3.2).
 const TEXT_BIND: u32 = 8191;
 
-/// The value of a bind variable: a text, or a NUMBER made from it, of the type which a block of
-/// PL/SQL can also give back.
-fn bound(b: &Bind) -> (Option<&str>, OracleType) {
-    let t = if b.number { OracleType::Number(0, 0) } else { OracleType::Varchar2(TEXT_BIND) };
-    (b.value.as_deref(), t)
+/// A bind variable as the database takes it, of the type which a block of PL/SQL can also give
+/// back: a text, a NUMBER made from it, a DATE or a BOOLEAN (`BindKind`).
+struct Sent {
+    value: SentValue,
+    oratype: OracleType,
+}
+
+enum SentValue {
+    Text(Option<String>),
+    Date(Option<Timestamp>),
+    Boolean(Option<bool>),
+}
+
+impl ToSql for Sent {
+    fn oratype(&self, _conn: &Connection) -> oracle::Result<OracleType> {
+        Ok(self.oratype.clone())
+    }
+
+    fn to_sql(&self, val: &mut SqlValue) -> oracle::Result<()> {
+        match &self.value {
+            SentValue::Text(v) => v.as_deref().to_sql(val),
+            SentValue::Date(v) => v.to_sql(val),
+            SentValue::Boolean(v) => v.to_sql(val),
+        }
+    }
+}
+
+/// The value of a bind variable.
+fn bound(b: &Bind) -> Answered<Sent> {
+    let refused = |what: &str| Failed::Refused(format!("{} is no {what} for the database", b.value.as_deref().unwrap_or_default()));
+    Ok(match b.kind {
+        BindKind::Text => Sent { value: SentValue::Text(b.value.clone()), oratype: OracleType::Varchar2(TEXT_BIND) },
+        BindKind::Number => Sent { value: SentValue::Text(b.value.clone()), oratype: OracleType::Number(0, 0) },
+        BindKind::Date => {
+            let value = match b.value.as_deref() {
+                None => None,
+                Some(t) => Some(timestamp_of(t).ok_or_else(|| refused("DATE"))?),
+            };
+            Sent { value: SentValue::Date(value), oratype: OracleType::Date }
+        }
+        BindKind::Boolean => {
+            let value = match b.value.as_deref() {
+                None => None,
+                Some("TRUE") => Some(true),
+                Some("FALSE") => Some(false),
+                Some(_) => return Err(refused("BOOLEAN")),
+            };
+            Sent { value: SentValue::Boolean(value), oratype: OracleType::Boolean }
+        }
+    })
+}
+
+/// A DATE as `Bind` has it, `YYYY-MM-DD HH:MI:SS` with `-` before a year BC.
+fn timestamp_of(text: &str) -> Option<Timestamp> {
+    let (sign, rest) = match text.strip_prefix('-') {
+        Some(rest) => (-1, rest),
+        None => (1, text),
+    };
+    let (date, time) = rest.split_once(' ')?;
+    let mut d = date.split('-').map(|p| p.parse::<u32>().ok());
+    let (y, m, day) = (d.next()??, d.next()??, d.next()??);
+    let mut t = time.split(':').map(|p| p.parse::<u32>().ok());
+    let (h, mi, s) = (t.next()??, t.next()??, t.next()??);
+    if d.next().is_some() || t.next().is_some() {
+        return None;
+    }
+    Timestamp::new(sign * i32::try_from(y).ok()?, m, day, h, mi, s, 0).ok()
+}
+
+/// What a block of PL/SQL gave back to the bind variable `i` (from 1), as `Bind` has it.
+fn given_back(statement: &Statement, i: usize, b: &Bind) -> Answered<Option<String>> {
+    if b.kind != BindKind::Date {
+        return statement.bind_value(i).map_err(failed);
+    }
+    let t: Option<Timestamp> = statement.bind_value(i).map_err(failed)?;
+    Ok(t.map(|t| {
+        let sign = if t.year() < 0 { "-" } else { "" };
+        format!("{sign}{:04}-{:02}-{:02} {:02}:{:02}:{:02}", t.year().abs(), t.month(), t.day(), t.hour(), t.minute(), t.second())
+    }))
 }
 
 /// How the rows of a cursor are fetched: of a query, and of a cursor variable which a block opens,
@@ -157,13 +231,13 @@ impl Database for Oracle {
         let c = self.connection()?;
         let mut statement = c.statement(text).build().map_err(failed)?;
         for (i, b) in binds.iter().enumerate() {
-            let (v, t) = bound(b);
-            statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
+            let sent = bound(b)?;
+            statement.bind(i + 1, &sent).map_err(failed)?;
         }
         statement.execute(&[]).map_err(failed)?;
         if statement.is_plsql() {
             for (i, b) in binds.iter_mut().enumerate() {
-                b.value = statement.bind_value(i + 1).map_err(failed)?;
+                b.value = given_back(&statement, i + 1, b)?;
             }
         }
         let n = statement.row_count().map_err(failed)?;
@@ -182,8 +256,8 @@ impl Database for Oracle {
         for (i, b) in binds.iter().enumerate() {
             match b {
                 Bound::One(b) => {
-                    let (v, t) = bound(b);
-                    statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
+                    let sent = bound(b)?;
+                    statement.bind(i + 1, &sent).map_err(failed)?;
                 }
                 Bound::Cursor(_) => statement.bind(i + 1, &OracleType::RefCursor).map_err(failed)?,
                 Bound::Table { kind, elements } => {
@@ -203,7 +277,7 @@ impl Database for Oracle {
         let mut opened = Vec::new();
         for (i, b) in binds.iter_mut().enumerate() {
             match b {
-                Bound::One(b) => b.value = statement.bind_value(i + 1).map_err(failed)?,
+                Bound::One(b) => b.value = given_back(&statement, i + 1, b)?,
                 Bound::Table { elements, .. } => *elements = statement.array_value(i + 1).map_err(failed)?,
                 // One which the block did not open is NULL, and a FETCH from it gets what the
                 // database says of a cursor which is not open.
@@ -235,9 +309,11 @@ impl Database for Oracle {
             Err(e) => return (0, Err(failed(e))),
         };
         for row in rows {
-            let values: Vec<_> = row.iter().map(bound).collect();
-            let pairs: Vec<(&Option<&str>, &OracleType)> = values.iter().map(|(v, t)| (v, t)).collect();
-            let params: Vec<&dyn ToSql> = pairs.iter().map(|p| p as &dyn ToSql).collect();
+            let values = match row.iter().map(bound).collect::<Answered<Vec<Sent>>>() {
+                Ok(v) => v,
+                Err(e) => return (0, Err(e)),
+            };
+            let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
             if let Err(e) = batch.append_row(&params) {
                 return (0, Err(failed(e)));
             }
@@ -253,8 +329,8 @@ impl Database for Oracle {
         let c = self.connection()?;
         let mut statement = c.statement(text).build().map_err(failed)?;
         for (i, b) in binds.iter().enumerate() {
-            let (v, t) = bound(b);
-            statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
+            let sent = bound(b)?;
+            statement.bind(i + 1, &sent).map_err(failed)?;
         }
         for (j, &number) in into.iter().enumerate() {
             let t = if number { OracleType::Number(0, 0) } else { OracleType::Varchar2(32767) };
@@ -280,9 +356,8 @@ impl Database for Oracle {
             builder.scrollable();
         }
         let statement = builder.build().map_err(failed)?;
-        let values: Vec<_> = binds.iter().map(bound).collect();
-        let pairs: Vec<(&Option<&str>, &OracleType)> = values.iter().map(|(v, t)| (v, t)).collect();
-        let params: Vec<&dyn ToSql> = pairs.iter().map(|p| p as &dyn ToSql).collect();
+        let values = binds.iter().map(bound).collect::<Answered<Vec<Sent>>>()?;
+        let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
         let rows = statement.into_result_set(&params).map_err(failed)?;
         self.cursors.insert(cursor.to_string(), (self.current.clone(), rows));
         Ok(())

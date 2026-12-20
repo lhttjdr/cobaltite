@@ -3,7 +3,7 @@
 //! for each FETCH the rows which it fetched.
 
 use super::interpreted::Answers;
-use super::database::{bound, state_of_ora, Answered, Bind, Bound, Database, Failed, Scroll, TableKind};
+use super::database::{bound, state_of_ora, Answered, Bind, BindKind, Bound, Database, Failed, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
 
@@ -152,11 +152,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // LONG VARRAW as the hexadecimal characters of their bytes, which the database makes the
         // same RAW where it wants one, and the same characters where it wants characters (SQL
         // Language Reference 23, "Implicit Data Conversion", RAW and character data); ROWID as the
-        // text of the ROWID which it holds (see `host_value`). Not yet the bytes of DATE, nor
-        // a BOOLEAN.
-        let sent_as_it_is = |e: &External| !matches!(e.kind, ExternalType::Date | ExternalType::Boolean);
-        if s.uses.iter().any(|h| h.external.as_ref().is_some_and(|e| !sent_as_it_is(e))) {
-            return refuse("EXEC SQL VAR of DATE or BOOLEAN for what a statement sends");
+        // text of the ROWID which it holds (see `host_value`); DATE and BOOLEAN as a DATE and a
+        // BOOLEAN of the database (`BindKind`), from the 7 bytes of DATE (4-4) and the value of
+        // BOOLEAN (Pro*COBOL Programmer's Guide 23, 4.1.2.24). A host table of them in a block of
+        // PL/SQL would be bound to a PL/SQL table of characters, which is not done.
+        let dated = |h: &Host<M::Place>| h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Date | ExternalType::Boolean));
+        if block_tables && s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() && dated(h)) {
+            return refuse("a host table of EXEC SQL VAR DATE or BOOLEAN in a block of PL/SQL");
         }
         // What a block gives back to a RAW host variable would be the hexadecimal characters.
         if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
@@ -189,7 +191,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if numbers.len() != values.len() {
                 return refuse("a descriptor whose items are not one for one with their values");
             }
-            values.iter().zip(numbers).map(|((_, v), &number)| vec![Bind { value: v.clone(), number }]).collect()
+            values.iter().zip(numbers).map(|((_, v), &number)| vec![Bind { value: v.clone(), kind: BindKind::of_number(number) }]).collect()
         } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
             if hosts.iter().map(|h| each(h)).sum::<usize>() != values.len() {
@@ -199,7 +201,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let mut columns = Vec::new();
             for h in &hosts {
                 let k = each(h);
-                let number = self.is_number(h) || h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Number | ExternalType::Varnum));
+                // EXEC SQL VAR DATE and BOOLEAN are sent as such: the text of `host_value`.
+                let kind = match h.external.as_ref().map(|e| e.kind) {
+                    Some(ExternalType::Date) => BindKind::Date,
+                    Some(ExternalType::Boolean) => BindKind::Boolean,
+                    Some(ExternalType::Number | ExternalType::Varnum) => BindKind::Number,
+                    _ => BindKind::of_number(self.is_number(h)),
+                };
                 let mut column = Vec::new();
                 for (j, (_, v)) in values[at..at + k].iter().enumerate() {
                     let value = match (&h.external, v) {
@@ -210,7 +218,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                         _ => v.clone(),
                     };
-                    column.push(Bind { value, number });
+                    column.push(Bind { value, kind });
                 }
                 columns.push(column);
                 at += k;
@@ -260,7 +268,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             for (&i, after) in at.iter().zip(given) {
                 let value = match &after.value {
                     None => None,
-                    Some(v) => Some(value_of(v, after.number).or_else(wrong)?),
+                    Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
                 };
                 sets.push((item_name(&hosts[i].name), value));
             }
@@ -440,7 +448,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2118, state: Some("24000".into()), message, ..Ending::default() }));
                     };
                     t = format!("{}ROWID = CHARTOROWID(:{}){}", &t[..from], given.len() + 1, &t[to..]);
-                    given.push(Bind { value: Some(rowid.clone()), number: false });
+                    given.push(Bind { value: Some(rowid.clone()), kind: BindKind::Text });
                 }
                 let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
                 db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { done(None) })
@@ -476,7 +484,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) if variables.contains_key(&hosts[*i].name) => Bound::Cursor(variables[&hosts[*i].name].clone()),
                     Some(i) if hosts[*i].occurs.is_some() => Bound::Table { kind: kinds[*i], elements: columns[*i].iter().map(|b| b.value.clone()).collect() },
                     Some(i) => Bound::One(binds[*i].clone()),
-                    None => Bound::One(Bind { value: None, number: returns_number }),
+                    None => Bound::One(Bind { value: None, kind: BindKind::of_number(returns_number) }),
                 }).collect();
                 match db.execute_block(&t, &mut given) {
                     Err(e) => Err(e),
@@ -485,7 +493,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
-                            Some(Bound::One(Bind { value: Some(v), number })) => Some(vec![vec![Cell::Value(value_of(v, *number).or_else(wrong)?)]]),
+                            Some(Bound::One(Bind { value: Some(v), kind })) => Some(vec![vec![Cell::Value(value_of(v, *kind == BindKind::Number).or_else(wrong)?)]]),
                             Some(Bound::Table { .. } | Bound::Cursor(_)) => return refuse("CALL ... INTO which returns a host table"),
                         };
                         // Its cursor variables are open, as `open_variables` takes them, with the
@@ -525,7 +533,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let mut given: Vec<Bind> = places.iter().map(|p| match p {
                     Some(i) => binds[*i].clone(),
-                    None => Bind { value: None, number: returns_number },
+                    None => Bind { value: None, kind: BindKind::of_number(returns_number) },
                 }).collect();
                 let mut answers = Answers { description: self.description, given: &mut *self.given, names: names.clone() };
                 match db.execute_answered(&t, &mut given, &mut answers) {
@@ -535,7 +543,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
-                            Some(Bind { value: Some(v), number }) => Some(vec![vec![Cell::Value(value_of(v, *number).or_else(wrong)?)]]),
+                            Some(Bind { value: Some(v), kind }) => Some(vec![vec![Cell::Value(value_of(v, *kind == BindKind::Number).or_else(wrong)?)]]),
                         };
                         Ok(Answer::of_database(row, sets(&at, &back)?, Ending::default()))
                     }
@@ -569,7 +577,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         for (&i, after) in at.iter().zip(&given) {
                             let value = match &after.value {
                                 None => None,
-                                Some(v) => Some(value_of(v, after.number).or_else(wrong)?),
+                                Some(v) => Some(value_of(v, after.is_number()).or_else(wrong)?),
                             };
                             back.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
                         }
@@ -926,7 +934,7 @@ fn table_sets<P>(places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) 
             Bound::One(b) => {
                 let value = match &b.value {
                     None => None,
-                    Some(v) => Some(value_of(v, b.number).or_else(wrong)?),
+                    Some(v) => Some(value_of(v, b.is_number()).or_else(wrong)?),
                 };
                 sets.push((item_name(host), value));
             }

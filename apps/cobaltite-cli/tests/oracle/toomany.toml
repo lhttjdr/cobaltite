@@ -1,0 +1,8 @@
+format = 1
+# What Oracle Database Free gave to toomany.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "SELECT LEVEL INTO ... FROM DUAL CONNECT BY LEVEL <= 5"
+sqlcode = -2112
+sqlstate = "21000"

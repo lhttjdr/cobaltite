@@ -1,6 +1,8 @@
 //! `--json`: the machine-readable output of check and run (docs/json.md). The positions and the
 //! exit codes are what other tools rely on.
 
+mod native;
+
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -108,7 +110,7 @@ fn only_for_check_and_run() {
     let f = Folder::new("usage", &[("X.cbl", "")]);
     let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&f.0).args(["parse", "--json", "X.cbl"]).output().unwrap();
     assert_eq!((out.status.code(), out.stdout.is_empty()), (Some(2), true));
-    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check and run."));
+    assert!(String::from_utf8_lossy(&out.stderr).starts_with("--json is only for check, run and test."));
 }
 
 /// A file which cannot be read: 3, without a document.
@@ -181,4 +183,86 @@ fn run_a_program_which_displays_bytes() {
     let (document, _, code) = run(&f.0, &["run", "--json", "BYTES.cbl"]);
     assert_eq!(code, Some(0));
     assert_eq!((&document["output"], &document["output_hex"]), (&Value::Null, &json!("41ff0a")));
+}
+
+/// A test suite of the Micro Focus Unit Testing Framework, as in tests/unit_test.rs.
+fn suite(procedure: &str) -> String {
+    let lines = format!(
+        "$set case\nprogram-id. TestCases.\ndata division.\nworking-storage section.\ncopy \"mfunit.cpy\".\nprocedure division.\ngoback.\n{procedure}\nend program TestCases.\n"
+    );
+    lines.lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect()
+}
+
+/// Each test case: how it ended, its return code, the messages of the unit test routines, the error
+/// with its place, and what it displayed. The exit codes stay those of GUID-C5A44CCA.
+#[test]
+fn test_cases_of_each_outcome() {
+    let cases = "entry MFU-TC-PREFIX & \"Passes\".\ndisplay \"fine\"\ngoback returning MFU-PASS-RETURN-CODE.\n\
+                 entry MFU-TC-PREFIX & \"Code\".\ngoback returning 4.\n\
+                 entry MFU-TC-PREFIX & \"Asserts\".\ncall MFU-ASSERT-FAIL-Z using\n  by reference z\"Condition 6 has failed.\"\ngoback.\n\
+                 entry MFU-TC-PREFIX & \"Errs\".\ndisplay \"before\" upon syserr\ncall \"NoSuchProgram\"\ngoback.";
+    let f = Folder::new("suite", &[("suite.cbl", &suite(cases))]);
+    // A report of a test case which failed is refused (docs/mfunit.md), so without one.
+    let (document, errors, code) = run(&f.0, &["test", "--json", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(1)), "{document}");
+    assert_eq!((&document["version"], &document["command"], &document["files"], &document["exit"]), (&json!(1), &json!("test"), &json!(["suite.cbl"]), &json!(1)));
+    assert_eq!(document["summary"], json!({ "run": 4, "passed": 1, "failed": 2, "errored": 1 }));
+    let cases = document["cases"].as_array().unwrap();
+    let without_time = |c: &Value| {
+        let mut c = c.clone();
+        assert!(c["millis"].is_u64(), "{c}");
+        c.as_object_mut().unwrap().remove("millis");
+        c
+    };
+    let expected = [
+        json!({ "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null, "output": "fine\n", "errors": "" }),
+        json!({ "name": "MFUT_Code", "outcome": "failed", "return_code": 4, "messages": [], "error": null, "output": "", "errors": "" }),
+        json!({ "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."], "error": null, "output": "", "errors": "" }),
+        json!({ "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
+                "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+                "output": "", "errors": "before\n" }),
+    ];
+    assert_eq!(cases.iter().map(without_time).collect::<Vec<_>>(), expected);
+}
+
+/// A test suite which cannot be parsed: the diagnostics, no test case, and 36 of GUID-C5A44CCA.
+#[test]
+fn a_test_suite_with_mistakes() {
+    let f = Folder::new("bad-suite", &[("suite.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID BAD\n       XYZ.\n")]);
+    let (document, errors, code) = run(&f.0, &["test", "--json", "suite.cbl"]);
+    assert_eq!((errors.as_str(), code), ("", Some(36)), "{document}");
+    assert_eq!((&document["cases"], &document["exit"]), (&json!([]), &json!(36)));
+    let last = document["diagnostics"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!((&last["severity"], &last["kind"], &last["text"]), (&json!("error"), &json!("syntax"), &json!("Could not parse suite.cbl")));
+}
+
+/// Compiled and in Java the test cases run as processes of their own: what they display goes into
+/// the document too, and it is the same as interpreted, but for the times and the place of an
+/// error, which the text of the error has then.
+#[test]
+fn test_cases_compiled_and_in_java() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let cases = "entry MFU-TC-PREFIX & \"Passes\".\ndisplay \"fine\"\ngoback returning MFU-PASS-RETURN-CODE.\n\
+                 entry MFU-TC-PREFIX & \"Asserts\".\ndisplay \"said\" upon syserr\ncall MFU-ASSERT-FAIL-Z using\n  by reference z\"Condition 6 has failed.\"\ngoback.";
+    let f = Folder::new("suite-compiled", &[("suite.cbl", &suite(cases))]);
+    let cases_of = |document: &Value| {
+        let mut cases = document["cases"].clone();
+        cases.as_array_mut().unwrap().iter_mut().for_each(|c| drop(c.as_object_mut().unwrap().remove("millis")));
+        cases
+    };
+    let (interpreted, _, code) = run(&f.0, &["test", "--json", "-report:noprintfile", "suite.cbl"]);
+    assert_eq!(code, Some(1), "{interpreted}");
+    assert_eq!(interpreted["cases"][0]["output"], "fine\n");
+    assert_eq!(interpreted["cases"][1]["errors"], "said\n");
+    let mut compiled_args = vec!["test", "--json", "-report:noprintfile", "--compiled"];
+    compiled_args.extend(options.iter().map(String::as_str));
+    compiled_args.push("suite.cbl");
+    for (how, args) in [("compiled", compiled_args), ("in Java", vec!["test", "--json", "-report:noprintfile", "--java", "suite.cbl"])] {
+        let (document, errors, code) = run(&f.0, &args);
+        assert_eq!((errors.as_str(), code), ("", Some(1)), "{how}: {document}");
+        assert_eq!(cases_of(&document), cases_of(&interpreted), "{how}");
+    }
 }

@@ -1,6 +1,6 @@
 # 機械可読の出力（`--json`）
 
-`cobaltite check --json` と `cobaltite run --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
+`cobaltite check --json`、`cobaltite run --json`、`cobaltite test --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
 
 テストは `apps/cobaltite-cli/tests/json.rs` にあります。
 
@@ -142,3 +142,55 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 - `--json` のとき、ACCEPT は引き続き標準入力を読み、標準入出力が端末でもコンソールは使いません。
 
 run の終了コードは戻りコードなので、1、2、3 が戻りコードのこともあります。どれかは `end` で分かります。`--json` がなくても終了コードは同じです。コマンド行か記述の誤りは 2、ソースを読めないときは 3 で、どちらも文書はありません。
+
+## test の文書
+
+`cobaltite test --json` は Micro Focus Unit Testing Framework のテスト ケースを `--json` なしと同じように実行し（mfunit.md）、標準出力の行の代わりに各テスト ケースを文書に書きます。レポートは引き続きランナーのオプションどおりに書かれます。
+
+```json
+{
+  "version": 1,
+  "command": "test",
+  "files": ["suite.cbl"],
+  "diagnostics": [],
+  "cases": [
+    { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
+      "millis": 3, "output": "fine\n", "errors": "" },
+    { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
+      "error": null, "millis": 1, "output": "", "errors": "" },
+    { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
+      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+      "millis": 1, "output": "", "errors": "before\n" }
+  ],
+  "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
+  "exit": 1
+}
+```
+
+- `version`、`command`（`test`）、`files`、`exit` は check の文書と同じです。
+- `diagnostics`：run の文書と同じです。
+- `cases`：実行した順のテスト ケース。
+
+| フィールド | 内容 |
+|---|---|
+| `name` | エントリポイントの名前。レポートと同じ |
+| `outcome` | `passed`、`failed`、`errored` のいずれか |
+| `return_code` | テスト ケースの RETURN-CODE。errored のときは `null` |
+| `messages` | 単体テスト ルーチン（MFU-ASSERT-FAIL-Z など）のメッセージ。順に並ぶ |
+| `error` | errored のとき `{"text", "position"}`、それ以外は `null` |
+| `millis` | 実行時間（ミリ秒） |
+| `output`、`errors` | 表示したもの、UPON SYSERR に表示したもの。run の文書と同じ |
+
+- 戻りコードが 0 でない（`-ignore-return-code` がない場合）か、単体テスト ルーチンのメッセージがあると、テスト ケースは failed です（GUID-338FFB06）。
+- `--compiled` と `--java` では各テスト ケースが別プロセスで実行され、その出力も文書に入ります。
+  - このときエラーの position は `null` で、text は `--json` なしと同じく位置で始まります。
+- `summary`：実行、成功、失敗、エラーのテスト ケースの数。
+
+終了コードはランナーのもの（GUID-C5A44CCA、mfunit.md）で、`--json` の有無で変わりません：
+
+| コード | `test` | 文書 |
+|---|---|---|
+| 0 | すべて成功 | あり |
+| 1 | 失敗またはエラーが 1 つ以上 | あり |
+| 36 | ソースに誤りがある | あり。診断を含み、テスト ケースはなし。読んだあとコンパイル（`--compiled`）や翻訳（`--java`）ができないときはなし |
+| 32、34、35、38、42 | 無効な引数、テスト スイートがない、そのテスト ケースがない、レポートを書けない、拒否されるもの | なし。理由は標準エラーに書かれる |

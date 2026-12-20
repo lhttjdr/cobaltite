@@ -1,0 +1,50 @@
+format = 1
+# What Oracle Database Free gave to vardate.cbl, as answers: it does the same with them. The
+# DATE of VAR is sent as YYYY-MM-DD HH:MI:SS, and given back so; the BOOLEAN as true or false.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_VD VALUES (1, :D, :BV)"
+with = { D = "2020-12-31 22:25:59", BV = true }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "INSERT INTO CBL_VD VALUES (2, :D, :BN)"
+with = { D = "2020-12-31 22:25:59", BN = false }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT TO_CHAR(D, 'YYYY-MM-DD HH24:MI:SS') INTO :TXT FROM CBL_VD WHERE K = 1"
+rows = [["2020-12-31 22:25:59"]]
+
+[[sql]]
+statement = "SELECT K INTO :N FROM CBL_VD WHERE B"
+rows = [[1]]
+
+[[sql]]
+statement = "SELECT K INTO :N FROM CBL_VD WHERE NOT B"
+rows = [[2]]
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO :N FROM CBL_VD WHERE D = :D"
+with = { D = "2020-12-31 22:25:59" }
+rows = [[2]]
+
+[[sql]]
+statement = "EXECUTE BEGIN :D := :D + 1; END;"
+with = { D = "2020-12-31 22:25:59" }
+sqlcode = 0
+sets = { D = "2021-01-01 22:25:59" }
+
+[[sql]]
+statement = "SELECT TO_CHAR(:D, 'YYYY-MM-DD HH24:MI:SS') INTO :TXT FROM DUAL"
+with = { D = "2021-01-01 22:25:59" }
+rows = [["2021-01-01 22:25:59"]]
+
+[[sql]]
+statement = "EXECUTE BEGIN :BV := NOT :BV; END;"
+with = { BV = true }
+sqlcode = 0
+sets = { BV = "FALSE" }

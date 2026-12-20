@@ -3592,7 +3592,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let oracle_count = self.oracle_count(result, s);
-        if let (Some(p), Some(n)) = (&area.count, result.count) {
+        if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
+            let why = format!("SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): {}", short(&s.text));
+            self.oraca_not_known(&[p], uses.count, &why)?;
+        } else if let (Some(p), Some(n)) = (&area.count, result.count) {
             let n = ending.rows.map_or(n as i128, |n| n as i128);
             self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
         } else if let (Some(p), Some(n)) = (&area.count, oracle_count) {
@@ -3840,6 +3843,11 @@ fn find_answer<'d, P>(
         text += &format!(", which is {}", short(other));
     }
     wrong(text)
+}
+
+/// SQL-02112 of SELECT INTO host tables of Pro*COBOL, after which what SQLERRD(3) has is not known.
+fn too_many_for_tables<P>(s: &Sql<P>, ending: &Ending) -> bool {
+    s.oracle.is_some() && ending.code == -2112 && !matches!(s.action, SqlAction::Fetch { .. }) && s.into.iter().any(|h| h.occurs.is_some())
 }
 
 /// The SQLCODE at the end of the rows: what the description says, or else END_OF_FETCH of

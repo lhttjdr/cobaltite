@@ -23,6 +23,9 @@ pub struct Options {
     /// Whether the source is in UTF-8. If not, the bytes of characters other
     /// than ASCII are not known, and they are not accepted in literals.
     pub utf8: bool,
+    /// Coverage: [`Operation::Count`] at each statement and procedure, and on the edges of each branch, see
+    /// [`Program::probes`].
+    pub coverage: bool,
 }
 
 /// What is not known of how programs are executed, in the dialect `name`, and the
@@ -57,6 +60,16 @@ pub(crate) struct Lowerer<'a> {
     /// The program which contains it.
     pub outer: Outer<'a>,
     utf8: bool,
+    /// See [`Options::coverage`].
+    pub coverage: bool,
+    /// What [`Operation::Count`] counts, see [`crate::Program::probes`].
+    pub probes: Vec<crate::Probe>,
+    /// For each place of a statement, its index in `statements`.
+    pub statement_at: HashMap<(Option<Rc<str>>, i32, i32), usize>,
+    /// The statements being lowered, the innermost last.
+    pub within: Vec<usize>,
+    /// Which cases the edges of the next branch are, for coverage: see [`crate::statements::Cases`].
+    pub cases: Option<crate::statements::Cases>,
     pub rules: Rules,
     unknown: &'a Unknown,
     outcomes: HashMap<*const Tree, &'a Outcome>,
@@ -67,6 +80,9 @@ pub(crate) struct Lowerer<'a> {
     extents: HashMap<usize, usize>,
     pub externals: Vec<External>,
     pub based: Vec<Based>,
+    /// [MF] The names which stand for the storage at the address in a pointer: the record of
+    /// [`Self::based`] they are in, and the name of the pointer (see `pointers.rs`).
+    pub(crate) dereferenced: HashMap<*const Tree, (usize, Rc<Tree>)>,
     pub uses_pointers: Cell<bool>,
     /// [MF] Where a DBCS literal can be: `None` where it cannot, else whether one was lowered.
     pub(crate) dbcs_literals: Cell<Option<bool>>,
@@ -221,7 +237,7 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
         let mut lowerer = None;
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
         let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
-        let lowered = charset::within(charset, || program(model, id, options.utf8, debugs, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
+        let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
         let node = &model.programs[id].node;
         let lowered = match lowered {
             // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC (HRCDRHCDIR4I).
@@ -268,6 +284,7 @@ fn program<'a>(
     model: &'a sem::Model,
     id: sem::ProgramId,
     utf8: bool,
+    coverage: bool,
     debugs: bool,
     (rules, unknown): (Rules, &'a Unknown),
     outer: Outer<'a>,
@@ -320,12 +337,18 @@ fn program<'a>(
         by_file: Vec::new(),
         by_mode: Vec::new(),
         utf8,
+        coverage,
+        probes: Vec::new(),
+        statement_at: HashMap::new(),
+        within: Vec::new(),
+        cases: None,
         rules,
         unknown,
         outcomes: p.references.iter().map(|r| (Rc::as_ptr(&r.node), &r.outcome)).collect(),
         records: HashMap::new(),
         extents: HashMap::new(),
         based: Vec::new(),
+        dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
@@ -564,13 +587,9 @@ fn program<'a>(
         procedures: std::mem::take(&mut l.procedures),
         procedure_starts: std::mem::take(&mut l.starts),
         procedure_positions: p.procedures.iter().map(|x| l.source_place(&x.node)).collect(),
-        statements: {
-            // A statement which is lowered more than once, as for a parameterized section, is there once.
-            let mut seen = HashSet::new();
-            let mut all = std::mem::take(&mut l.statements);
-            all.retain(|s| seen.insert((s.position.file.clone(), s.position.line, s.position.column)));
-            all
-        },
+        procedure_sections: p.procedures.iter().map(|x| (x.is_section, x.section)).collect(),
+        statements: std::mem::take(&mut l.statements),
+        probes: std::mem::take(&mut l.probes),
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
         buckets: buckets(p),
@@ -1012,6 +1031,7 @@ impl<'a> Lowerer<'a> {
             let address = self.counter(&p.indexes[i].name, self.index().digits).address;
             self.indexes.push((Area::Own, address));
         }
+        self.dereferencing();
         self.transfers();
     }
 

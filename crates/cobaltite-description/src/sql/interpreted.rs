@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use cobaltite_plsql::{Checked, Executed, NoSql, Options, Session, Sql, Statement};
 
-use super::database::{Answered, Bind, Bound, Database, Described, Failed, Scroll};
+use super::database::{Answered, Bind, BindKind, Bound, Database, Described, Failed, Scroll};
 use crate::{words, Cell, Description, Value};
 
 /// The database of `[database]` for the statements of SQL of a block.
@@ -41,9 +41,9 @@ fn decimal_text(value: i128, scale: i32) -> String {
 /// A value of a column for the interpreter: a text or a number; others are refused.
 fn bind_of(c: &Cell) -> Answered<Bind> {
     match c {
-        Cell::Null => Ok(Bind { value: None, number: false }),
-        Cell::Value(Value::Text(t)) => Ok(Bind { value: Some(t.clone()), number: false }),
-        Cell::Value(Value::Number(n)) => Ok(Bind { value: Some(decimal_text(n.value, n.scale)), number: true }),
+        Cell::Null => Ok(Bind { value: None, kind: BindKind::Text }),
+        Cell::Value(Value::Text(t)) => Ok(Bind { value: Some(t.clone()), kind: BindKind::Text }),
+        Cell::Value(Value::Number(n)) => Ok(Bind { value: Some(decimal_text(n.value, n.scale)), kind: BindKind::Number }),
         _ => Err(Failed::Refused("not supported yet in PL/SQL: a value of a column which is no text and no number".into())),
     }
 }
@@ -88,8 +88,8 @@ const SELECTED: &str = "PL/SQL SELECT INTO";
 impl Sql for Inner<'_> {
     fn parse(&mut self, text: &str) -> Answered<Checked> {
         let query = words(text).first().is_some_and(|w| w == "SELECT");
-        let number = |v: Option<String>| Bind { value: v, number: true };
-        let text_of = |v: Option<String>| Bind { value: v, number: false };
+        let number = |v: Option<String>| Bind { value: v, kind: BindKind::Number };
+        let text_of = |v: Option<String>| Bind { value: v, kind: BindKind::Text };
         let mut binds = [text_of(Some(text.into())), number(Some(if query { "1" } else { "0" }.into())), number(None), number(None), text_of(None), text_of(None)];
         self.0.execute(PARSE, &mut binds).map_err(without_help)?;
         let int = |b: &Bind| b.value.as_deref().and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or_default();

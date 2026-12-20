@@ -6677,7 +6677,10 @@ final class CobolSql {
             }
             boolean changesRows = !what.isEmpty() && List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(what.get(0));
             Long oracleCount = oracleCount(result, s);
-            if (area.count != null && result.count != null) {
+            if (area.count != null && tooManyForTables(s, ending)) {
+                String why = "SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): " + shortly(s.text);
+                oracaNotKnown(List.of(area.count), uses.count, why);
+            } else if (area.count != null && result.count != null) {
                 long n = ending.rows != null ? ending.rows : result.count;
                 setPlace(area.count, whole(n));
             } else if (area.count != null && oracleCount != null) {
@@ -8865,6 +8868,11 @@ final class CobolSql {
             text += ", which is " + shortly(other);
         }
         throw wrong(text);
+    }
+
+    /** `too_many_for_tables`: SQL-02112 of SELECT INTO host tables of Pro*COBOL, after which what SQLERRD(3) has is not known. */
+    static boolean tooManyForTables(Sql s, CobolDescription.Ending ending) {
+        return s.oracle != null && ending.code == -2112 && !s.action.is("Fetch") && s.into.stream().anyMatch(h -> h.occurs != null);
     }
 
     /** `not_found`: the SQLCODE at the end of the rows. */

@@ -190,6 +190,7 @@ impl Lowerer<'_> {
 
     /// The statements after ON EXCEPTION and the like, if there are any.
     pub fn exceptions(&mut self, phrase: &Rc<Tree>, failed: &str, succeeded: &str, s: &Rc<Tree>, context: Context) {
+        let cases = crate::statements::Cases::both(&crate::statements::case_of(failed), &crate::statements::case_of(succeeded));
         let phrase_of = |n: &str| phrase.child_named(n).filter(|p| !self.taken.iter().any(|t| Rc::ptr_eq(t, p)));
         let (failed, succeeded) = (phrase_of(failed), phrase_of(succeeded));
         let body = |p: Option<Rc<Tree>>| p.and_then(|p| p.child_named("nestedStatements"));
@@ -199,6 +200,7 @@ impl Lowerer<'_> {
             self.taken.push(p);
         }
         if failed.is_some() || succeeded.is_some() {
+            self.cases = Some(cases);
             self.branch(Condition::Failed, failed, succeeded, s, context);
         }
     }

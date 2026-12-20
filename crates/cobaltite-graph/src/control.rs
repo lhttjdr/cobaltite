@@ -1,0 +1,445 @@
+//! Control flow: basic blocks, `HAS_BLOCK`, `FLOWS_TO` with its case, and `PERFORMS`, from the
+//! flow of `cobaltite_semantics::flow`, whose links carry the case they are for.
+//!
+//! The steps of the flow which are no statements are gone through: the start and end of a
+//! procedure, a `Perform` (into its procedure, `perform`), a `Round` (the test of a loop, `loop`
+//! and `loop-exit`). The end of the procedure that a PERFORM performs goes back to what follows
+//! the PERFORM, `return`. A paragraph with no statement is a block of its own, `#0`.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::flow::{Case, Flow, StepId, StepKind};
+use cobaltite_semantics::Program;
+use serde_json::json;
+
+use super::{Graph, Places};
+
+/// A statement, or a procedure with no statement.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
+enum Node {
+    Statement(StepId),
+    Empty(usize),
+}
+
+struct Walk<'a> {
+    flow: &'a Flow,
+    empty: &'a [bool],
+}
+
+impl Walk<'_> {
+    /// The nodes that a step leads to for `case`, and the procedures whose end it goes through.
+    fn follow(&self, step: StepId, case: Case, seen: &mut HashSet<(StepId, Case)>, out: &mut Vec<(Node, Case)>, ends: &mut Vec<usize>) {
+        if !seen.insert((step, case.clone())) {
+            return;
+        }
+        let s = &self.flow.steps[step];
+        match &s.kind {
+            StepKind::Statement(_) => out.push((Node::Statement(step), case)),
+            StepKind::Start(p) if self.empty[*p] => out.push((Node::Empty(*p), case)),
+            StepKind::Start(_) => {
+                for (t, _) in &s.cases {
+                    self.follow(*t, case.clone(), seen, out, ends);
+                }
+            }
+            StepKind::End(q) => {
+                ends.push(*q);
+                for (t, _) in &s.cases {
+                    self.follow(*t, case.clone(), seen, out, ends);
+                }
+            }
+            StepKind::Perform { first, .. } => {
+                // The case of a WHENEVER stays; a PERFORM and what follows a return perform.
+                let case = if matches!(case, Case::Next | Case::Return) { Case::Perform } else { case };
+                self.follow(self.flow.procedures[*first].0, case, seen, out, ends);
+            }
+            StepKind::Round(_) => {
+                for (t, c) in &s.cases {
+                    self.follow(*t, c.clone(), seen, out, ends);
+                }
+            }
+            StepKind::Finish => {}
+        }
+    }
+
+    /// What follows a node, with the procedures whose end it goes through.
+    fn successors(&self, node: Node) -> (Vec<(Node, Case)>, Vec<usize>) {
+        let (mut out, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        let step = match node {
+            Node::Statement(s) => s,
+            Node::Empty(p) => self.flow.procedures[p].0,
+        };
+        for (t, c) in &self.flow.steps[step].cases {
+            self.follow(*t, c.clone(), &mut seen, &mut out, &mut ends);
+        }
+        (out, ends)
+    }
+}
+
+pub(crate) fn control(
+    g: &mut Graph,
+    places: &Places,
+    p: &Program,
+    index: usize,
+    program_id: &str,
+    procedure_ids: &[(&str, String)],
+    statement_ids: &HashMap<*const Tree, (String, (&str, String))>,
+) {
+    let flow = &p.flow;
+    // The procedures with no statement: those of a section are in its paragraphs.
+    let mut empty = vec![true; p.procedures.len()];
+    for s in &flow.steps {
+        if let (StepKind::Statement(_), Some(i)) = (&s.kind, s.procedure) {
+            empty[i] = false;
+            if let Some(section) = p.procedures[i].section {
+                empty[section] = false;
+            }
+        }
+    }
+    let walk = Walk { flow, empty: &empty };
+
+    let statement = |step: StepId| match &flow.steps[step].kind {
+        StepKind::Statement(t) => statement_ids.get(&Rc::as_ptr(t)),
+        _ => None,
+    };
+    let mut nodes: Vec<Node> = Vec::new();
+    for (i, s) in flow.steps.iter().enumerate() {
+        if statement(i).is_some() && matches!(s.kind, StepKind::Statement(_)) {
+            nodes.push(Node::Statement(i));
+        }
+    }
+    nodes.extend((0..empty.len()).filter(|&i| empty[i]).map(Node::Empty));
+    let id_of = |n: Node| -> String {
+        match n {
+            Node::Statement(s) => statement(s).map(|x| x.0.trim_start_matches("statement:").to_string()).unwrap_or_default(),
+            Node::Empty(i) if p.procedures[i].is_section => format!("{}/#0", procedure_ids[i].1.trim_start_matches("section:")),
+            Node::Empty(i) => format!("{}#0", procedure_ids[i].1.trim_start_matches("paragraph:")),
+        }
+    };
+    let container = |n: Node| -> (&str, String) {
+        match n {
+            Node::Statement(s) => statement(s).map(|x| x.1.clone()).unwrap_or(("Program", program_id.to_string())),
+            Node::Empty(i) => procedure_ids[i].clone(),
+        }
+    };
+    // Statements and procedures in the order of the text.
+    let order = |n: Node| match n {
+        Node::Statement(s) => match &flow.steps[s].kind {
+            StepKind::Statement(t) => (places.order(t), 1),
+            _ => (usize::MAX, 1),
+        },
+        Node::Empty(i) => (places.order(&p.procedures[i].node), 0),
+    };
+    nodes.sort_by_key(|&n| order(n));
+
+    // The edges between nodes, with their cases.
+    let mut edges: BTreeMap<(Node, Node), BTreeSet<String>> = BTreeMap::new();
+    let mut exits: HashMap<usize, Vec<Node>> = HashMap::new();
+    for &n in &nodes {
+        let (next, ends) = walk.successors(n);
+        for (to, case) in next {
+            edges.entry((n, to)).or_default().insert(case.name());
+        }
+        for q in ends {
+            exits.entry(q).or_default().push(n);
+        }
+    }
+    // Back from the end of what is performed.
+    for s in &flow.steps {
+        let StepKind::Perform { last, .. } = s.kind else { continue };
+        let Some(from) = exits.get(&last) else { continue };
+        let (mut next, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        for (t, c) in &s.cases {
+            walk.follow(*t, c.clone(), &mut seen, &mut next, &mut ends);
+        }
+        for &x in from {
+            for (to, case) in &next {
+                edges.entry((x, *to)).or_default().insert(case.name());
+            }
+        }
+    }
+
+    // The USE procedures for errors of files: from an I/O statement into the section, and back
+    // from its end to what follows the statement.
+    for (statement_step, section) in declaratives(p, index, &flow.steps) {
+        let (mut into, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        walk.follow(flow.procedures[section].0, Case::Event("declarative"), &mut seen, &mut into, &mut ends);
+        let (mut back, mut seen) = (Vec::new(), HashSet::new());
+        if let Some(after) = flow.steps[statement_step].after {
+            walk.follow(after, Case::Return, &mut seen, &mut back, &mut ends);
+        }
+        for (to, case) in into {
+            edges.entry((Node::Statement(statement_step), to)).or_default().insert(case.name());
+        }
+        for &x in exits.get(&section).map(Vec::as_slice).unwrap_or_default() {
+            for (to, case) in &back {
+                edges.entry((x, *to)).or_default().insert(case.name());
+            }
+        }
+    }
+
+    // Blocks: a node starts one unless it has one node before it, of the same procedure, which
+    // goes on to it alone and for `next`.
+    let mut before: HashMap<Node, Vec<Node>> = HashMap::new();
+    let mut after: HashMap<Node, Vec<Node>> = HashMap::new();
+    for &(a, b) in edges.keys() {
+        before.entry(b).or_default().push(a);
+        after.entry(a).or_default().push(b);
+    }
+    let procedure = |n: Node| match n {
+        Node::Statement(s) => flow.steps[s].procedure,
+        Node::Empty(i) => Some(i),
+    };
+    let entries: HashSet<StepId> = flow.entries.iter().copied().collect();
+    let goes_on = |a: Node, b: Node| -> bool {
+        matches!(b, Node::Statement(_))
+            && matches!(a, Node::Statement(_))
+            && a != b
+            && after.get(&a).map(Vec::as_slice) == Some(&[b][..])
+            && before.get(&b).map(Vec::as_slice) == Some(&[a][..])
+            && edges.get(&(a, b)).is_some_and(|c| c.len() == 1 && c.contains("next"))
+            && procedure(a) == procedure(b)
+            && !matches!(b, Node::Statement(s) if entries.contains(&s))
+    };
+    let mut block_of: HashMap<Node, usize> = HashMap::new();
+    let mut blocks: Vec<Vec<Node>> = Vec::new();
+    for &n in &nodes {
+        if block_of.contains_key(&n) {
+            continue;
+        }
+        let starts = match before.get(&n).map(Vec::as_slice) {
+            Some(&[a]) => !goes_on(a, n),
+            _ => true,
+        };
+        if !starts {
+            continue;
+        }
+        let mut block = vec![n];
+        block_of.insert(n, blocks.len());
+        let mut at = n;
+        while let Some(&[b]) = after.get(&at).map(Vec::as_slice) {
+            if !goes_on(at, b) || block_of.contains_key(&b) {
+                break;
+            }
+            block_of.insert(b, blocks.len());
+            block.push(b);
+            at = b;
+        }
+        blocks.push(block);
+    }
+    // A round of statements with nothing before it.
+    for &n in &nodes {
+        if !block_of.contains_key(&n) {
+            let mut block = vec![n];
+            block_of.insert(n, blocks.len());
+            let mut at = n;
+            while let Some(&[b]) = after.get(&at).map(Vec::as_slice) {
+                if !goes_on(at, b) || block_of.contains_key(&b) {
+                    break;
+                }
+                block_of.insert(b, blocks.len());
+                block.push(b);
+                at = b;
+            }
+            blocks.push(block);
+        }
+    }
+
+    let block_id = |b: usize| format!("block:{}", id_of(blocks[b][0]));
+    for (b, block) in blocks.iter().enumerate() {
+        let bid = block_id(b);
+        let mut props = places.unit();
+        let statements: Vec<String> = block
+            .iter()
+            .filter(|n| matches!(n, Node::Statement(_)))
+            .map(|&n| format!("statement:{}", id_of(n)))
+            .collect();
+        props.insert("statements".into(), json!(statements));
+        g.node("BasicBlock", &bid, props);
+        let (label, owner) = container(block[0]);
+        g.edge("HAS_BLOCK", (label, &owner), ("BasicBlock", &bid), places.unit());
+    }
+    // Between blocks: from the last node of one to the first of another.
+    let mut flows: BTreeMap<(usize, usize), BTreeSet<String>> = BTreeMap::new();
+    for ((a, b), cases) in &edges {
+        let (x, y) = (block_of[a], block_of[b]);
+        if blocks[x].last() == Some(a) && blocks[y].first() == Some(b) {
+            flows.entry((x, y)).or_default().extend(cases.iter().cloned());
+        }
+    }
+    for ((x, y), cases) in flows {
+        let (from, to) = (block_id(x), block_id(y));
+        for case in &cases {
+            let mut props = places.unit();
+            props.insert("case".into(), json!(case));
+            let label = if cases.len() > 1 { format!("FLOWS_TO[{case}]") } else { "FLOWS_TO".to_string() };
+            g.edge_as("FLOWS_TO", &label, ("BasicBlock", &from), ("BasicBlock", &to), props);
+        }
+    }
+
+    performs(g, places, p, procedure_ids, &statement);
+}
+
+const IO: [&str; 8] = [
+    "openStatement",
+    "closeStatement",
+    "readStatement",
+    "writeStatement",
+    "rewriteStatement",
+    "deleteStatement",
+    "startStatement",
+    "unlockStatement",
+];
+
+/// The I/O statements of a program, by their step, with the USE section for errors of files which
+/// can be executed for each: the section names the file, or the mode that the program opens it
+/// in. GLOBAL declaratives of an outer program are not followed.
+fn declaratives(p: &Program, index: usize, steps: &[cobaltite_semantics::flow::Step]) -> Vec<(StepId, usize)> {
+    use cobaltite_semantics::{Definition, Outcome};
+    let mut targets: HashMap<*const Tree, Vec<usize>> = HashMap::new();
+    for r in &p.references {
+        let all = match &r.outcome {
+            Outcome::Resolved(t) => std::slice::from_ref(t),
+            Outcome::Ambiguous(all) => all.as_slice(),
+            _ => continue,
+        };
+        let files: Vec<usize> = all
+            .iter()
+            .filter(|t| t.program == index)
+            .filter_map(|t| match t.definition {
+                Definition::File(f) => Some(f),
+                Definition::Item(i) => p.files.iter().position(|f| f.records.contains(&i)),
+                _ => None,
+            })
+            .collect();
+        if !files.is_empty() {
+            targets.insert(Rc::as_ptr(&r.node), files);
+        }
+    }
+    // The files a node names, with the mode of OPEN before each, not in the statements in it.
+    fn files_in(node: &Rc<Tree>, targets: &HashMap<*const Tree, Vec<usize>>, mode: &mut String, out: &mut Vec<(usize, String)>) {
+        if let Some(fs) = targets.get(&Rc::as_ptr(node)) {
+            out.extend(fs.iter().map(|&f| (f, mode.clone())));
+            return;
+        }
+        if !node.is_node() {
+            let word = node.text().to_uppercase();
+            if matches!(word.as_str(), "INPUT" | "OUTPUT" | "I-O" | "EXTEND") {
+                *mode = word;
+            }
+            return;
+        }
+        for c in node.children() {
+            if !matches!(c.name().unwrap_or_default(), "nestedStatements" | "statement") {
+                files_in(&c, targets, mode, out);
+            }
+        }
+    }
+    // The modes each file is opened in.
+    let mut io = Vec::new();
+    let mut modes: HashMap<usize, BTreeSet<String>> = HashMap::new();
+    for (i, s) in steps.iter().enumerate() {
+        let StepKind::Statement(t) = &s.kind else { continue };
+        let Some(inner) = t.children().into_iter().find(|c| c.is_node()) else { continue };
+        let kind = inner.name().unwrap_or_default();
+        if !IO.contains(&kind) {
+            continue;
+        }
+        let mut files = Vec::new();
+        files_in(&inner, &targets, &mut String::new(), &mut files);
+        if kind == "openStatement" {
+            for (f, m) in &files {
+                modes.entry(*f).or_default().insert(m.clone());
+            }
+        }
+        io.push((i, files));
+    }
+    let mut out = Vec::new();
+    for &section in &p.flow.declaratives {
+        let Some(clause) = p.procedures[section].node.descendant(&["sentence", "statement", "useStatement", "errorDeclarative"]) else {
+            continue;
+        };
+        let mut named = Vec::new();
+        files_in(&clause, &targets, &mut String::new(), &mut named);
+        let words: Vec<String> = clause.tokens().iter().map(|t| t.text().to_uppercase()).collect();
+        let mode = words.iter().find(|w| matches!(w.as_str(), "INPUT" | "OUTPUT" | "I-O" | "EXTEND"));
+        for (step, files) in &io {
+            let applies = files.iter().any(|(f, _)| match mode {
+                Some(m) => modes.get(f).is_some_and(|ms| ms.contains(m)),
+                None => named.iter().any(|(n, _)| n == f),
+            });
+            if applies {
+                out.push((*step, section));
+            }
+        }
+    }
+    out
+}
+
+/// `PERFORMS`: from a statement to the procedure that it performs, by PERFORM, SORT, MERGE,
+/// XML PARSE or WHENEVER ... DO PERFORM.
+fn performs<'a>(
+    g: &mut Graph,
+    places: &Places,
+    p: &Program,
+    procedure_ids: &[(&str, String)],
+    statement: &dyn Fn(StepId) -> Option<&'a (String, (&'a str, String))>,
+) {
+    let flow = &p.flow;
+    let mut found: BTreeMap<(String, String), Vec<(Option<String>, &'static str, &'static str)>> = BTreeMap::new();
+    for (i, s) in flow.steps.iter().enumerate() {
+        let StepKind::Statement(tree) = &s.kind else { continue };
+        let Some((sid, _)) = statement(i) else { continue };
+        let (loop_kind, test) = loop_of(tree);
+        // The Perform steps, one after another for SORT with two procedures.
+        let mut at: Vec<StepId> = s.cases.iter().map(|(t, _)| *t).filter(|&t| matches!(flow.steps[t].kind, StepKind::Perform { .. })).collect();
+        let mut seen = HashSet::new();
+        while let Some(t) = at.pop() {
+            if !seen.insert(t) {
+                continue;
+            }
+            let StepKind::Perform { first, last } = flow.steps[t].kind else { continue };
+            let thru = (last != first).then(|| procedure_ids[last].1.clone());
+            found.entry((sid.clone(), procedure_ids[first].1.clone())).or_default().push((thru, loop_kind, test));
+            at.extend(flow.steps[t].cases.iter().map(|(u, _)| *u).filter(|&u| matches!(flow.steps[u].kind, StepKind::Perform { .. })));
+        }
+    }
+    let label_of = |id: &str| procedure_ids.iter().find(|x| x.1 == id).map_or("Paragraph", |x| x.0);
+    for ((from, to), mut all) in found {
+        all.sort();
+        all.dedup();
+        for (thru, loop_kind, test) in &all {
+            let mut props = places.unit();
+            if let Some(t) = thru {
+                props.insert("thru".into(), json!(t));
+            }
+            props.insert("loop".into(), json!(loop_kind));
+            if !test.is_empty() {
+                props.insert("test".into(), json!(test));
+            }
+            let label = match (all.len() > 1, thru) {
+                (true, Some(t)) => format!("PERFORMS[{t}]"),
+                _ => "PERFORMS".to_string(),
+            };
+            g.edge_as("PERFORMS", &label, ("Statement", &from), (label_of(&to), &to), props);
+        }
+    }
+}
+
+/// The loop of a PERFORM statement: `once`, `times`, `until` or `varying`, and its test,
+/// `before` or `after`, or none for `once`.
+fn loop_of(statement: &Rc<Tree>) -> (&'static str, &'static str) {
+    let Some(perform) = statement.children().into_iter().find(|c| c.is_node_named("performStatement")) else {
+        return ("once", "");
+    };
+    let kinds = [("times", "times"), ("until", "until"), ("varying", "varying"), ("varyingThrough", "varying"), ("usingResource", "until")];
+    let Some((phrase, kind)) = kinds.iter().find_map(|(n, k)| perform.child_named(n).map(|c| (c, *k))) else {
+        return ("once", "");
+    };
+    if kind == "times" {
+        return ("times", "before");
+    }
+    let after = phrase.child_named("testPosition").is_some_and(|t| t.tokens().iter().any(|w| w.text().eq_ignore_ascii_case("AFTER")));
+    (kind, if after { "after" } else { "before" })
+}
