@@ -1355,6 +1355,8 @@ What Oracle Database Free 23 did through the `oracle` crate (OCI):
   which the manual says is needed (13-5). The answers refuse such a write.
 - The chunk size of a CLOB of a table was 8060.
 - A temporary LOB can be bound in `INSERT ... VALUES`, which inserts its value.
+- An empty NCLOB, which `ALLOCATE` gives, is `CAST(EMPTY_CLOB() AS NCLOB)`: `TO_NCLOB(EMPTY_CLOB())` is a
+  temporary LOB, which `ISTEMPORARY` reports as one. Test: tests/oracle/lob.
 
 The sample programs of the Programmer's Guide 12.1 (in Japanese, the HTML in `reference/`) run with `run` against
 Oracle Database Free in the test `samples_of_the_guide` of `apps/cobaltite-cli/tests/oracle.rs`, which
