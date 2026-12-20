@@ -166,3 +166,12 @@ fn arcadedb_imports_the_base() {
     let _ = std::fs::remove_file(import.join(format!("{db}.ndjson")));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// Blocks and the cases of FLOWS_TO: IF, EVALUATE with WHENs that share statements, PERFORM
+/// with THRU, TIMES, UNTIL, VARYING and TEST AFTER, inline PERFORM, the phrases AT END,
+/// INVALID KEY, SIZE ERROR, OVERFLOW, EXCEPTION and their NOT phrases, GO TO, GO TO DEPENDING
+/// ON, ALTER, a paragraph with no statement, STOP RUN, GOBACK and EXIT PROGRAM.
+#[test]
+fn control() {
+    check("control");
+}

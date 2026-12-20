@@ -138,9 +138,9 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | ラベル | 始点 | 終点 | プロパティ | 単位 |
 |---|---|---|---|---|
 | `CONTAINS` | Program、Section、Paragraph | Section、Paragraph、Statement、入れ子の Program | `order` | プログラム |
-| `HAS_BLOCK` | Paragraph | BasicBlock | | プログラム |
+| `HAS_BLOCK` | Paragraph。段落にない文は Section か Program | BasicBlock | | プログラム |
 | `FLOWS_TO` | BasicBlock | BasicBlock | `case`（[制御フロー](#制御フロー)） | プログラム |
-| `PERFORMS` | Statement | Paragraph または Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`） | プログラム |
+| `PERFORMS` | Statement（PERFORM、SORT、MERGE、XML PARSE、WHENEVER ... DO PERFORM のある EXEC SQL） | Paragraph または Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`。`once` にはない） | プログラム |
 | `DEFINES` | Program | DataItem、FileDescription | | プログラム |
 | `HAS_PART` | DataItem | DataItem | `order` | プログラム |
 | `REDEFINES` | DataItem | DataItem | | プログラム |
@@ -169,7 +169,10 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `size-error`、`not-size-error` | 算術文 |
 | `overflow`、`not-overflow` | STRING、UNSTRING、CALL ON OVERFLOW |
 | `exception`、`not-exception` | CALL、ACCEPT、DISPLAY、XML、JSON、INVOKE |
-| `eop` | WRITE AT END-OF-PAGE |
+| `eop`、`not-eop` | WRITE AT END-OF-PAGE |
+| `escape`、`not-escape` | ACCEPT ON ESCAPE |
+| `no-data`、`with-data` | RECEIVE |
+| `catch`、`finally` | TRY |
 | `go-to` | GO TO |
 | `go-to:<n>`、`go-to:other` | GO TO DEPENDING ON の n 番目の手続き名（1 から）。値が範囲外なら `other` |
 | `altered` | ALTER で変わりうる GO TO。いずれかの ALTER が設定する飛び先ごとに 1 本 |
@@ -181,6 +184,18 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `declarative` | 文から、その文のために実行されうる USE 手続きへ |
 
 `FLOWS_TO` の出る辺がないブロックは、実行単位かプログラムを終える。その最後の文は `ends` を持つ。
+
+辺の作り方：
+
+- case は、制御フローの解析が各つながりを作るときに記録したもの（`cobaltite_semantics::flow::Case`）である。エクスポートはテキストから推測しない。
+- ブロックが始まるのは、複数の辺が来る文、`next` 以外の辺の行き先、複数の辺が出る文の次、そして各段落である。
+- 文のない段落はそれだけでブロック `block:P/S/PARA#0` になり、`statements` は空である。文のない節は `block:P/S/#0`。
+- 文のない WHEN は次の WHEN の文を共有する。WHEN ごとに 1 本の辺があり、`when:1` と `when:2` のようになる。末尾の文のない WHEN、文のない WHEN OTHER、WHEN OTHER がない場合は、EVALUATE の後へ進む。
+- ある句とその NOT 句（ON SIZE ERROR と NOT ON SIZE ERROR など）を両方持つ文には `next` の辺がない。どちらかが必ず実行される。
+- PERFORM：PERFORM から手続きへ入る辺は `perform`。最後の手続き（THRU）の終わりに達する各ブロックから PERFORM の後へ戻る辺は `return`。TIMES、UNTIL、VARYING があるときは判定へ戻り、`loop` で手続きへ再び入り、`loop-exit` で出る。判定が先のときは、PERFORM 自身にも `loop-exit` の辺がある。
+- ループのあるインライン PERFORM は `loop` で文に入り、`loop-exit` で出る。最後の文は `next` で PERFORM に戻る。
+- 手続きの終わりは次の手続きへも進む（`next`）。PERFORM されないときの流れである。
+- EXEC SQL は、手続きを実行する（DO PERFORM）ときも WHENEVER の case を保つ。
 
 ## データフロー
 

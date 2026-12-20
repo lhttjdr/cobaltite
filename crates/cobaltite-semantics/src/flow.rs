@@ -47,6 +47,65 @@ pub struct Step {
     /// The steps which can follow this one. After a [`StepKind::Perform`]
     /// only those after its return.
     pub next: Vec<StepId>,
+    /// Why each of [`Step::next`] follows: one or more for each, in the order they were found.
+    pub cases: Vec<(StepId, Case)>,
+}
+
+/// Why a step follows another: the branch of a statement, or what a PERFORM, GO TO or
+/// WHENEVER does. The names are those of docs/graph-export.md.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Case {
+    /// The next statement, or the one after a statement with branches.
+    Next,
+    True,
+    False,
+    /// The n-th WHEN of EVALUATE or SEARCH, from 1.
+    When(usize),
+    WhenOther,
+    /// A phrase such as AT END: `at-end`, `not-invalid-key`, `size-error`, `eop`.
+    Event(&'static str),
+    GoTo,
+    /// GO TO DEPENDING ON, the n-th procedure from 1.
+    GoToN(usize),
+    /// GO TO DEPENDING ON with a value out of range.
+    GoToOther,
+    /// A GO TO which ALTER may change, to a procedure which an ALTER sets.
+    Altered,
+    /// Into what a PERFORM, SORT, MERGE or XML PARSE performs.
+    Perform,
+    /// From a [`StepKind::Perform`] to what follows its return.
+    Return,
+    /// The test of a PERFORM with TIMES, UNTIL or VARYING: once more, and out.
+    Loop,
+    LoopExit,
+    /// EXEC SQL through the WHENEVER of a condition: `sqlerror`, `sqlwarning`, `notfound`.
+    Sql(String),
+    /// EXEC CICS through HANDLE CONDITION, AID or ABEND, with the condition as written.
+    Cics(String),
+}
+
+impl Case {
+    /// The name of docs/graph-export.md.
+    pub fn name(&self) -> String {
+        match self {
+            Case::Next => "next".into(),
+            Case::True => "true".into(),
+            Case::False => "false".into(),
+            Case::When(n) => format!("when:{n}"),
+            Case::WhenOther => "when:other".into(),
+            Case::Event(e) => (*e).into(),
+            Case::GoTo => "go-to".into(),
+            Case::GoToN(n) => format!("go-to:{n}"),
+            Case::GoToOther => "go-to:other".into(),
+            Case::Altered => "altered".into(),
+            Case::Perform => "perform".into(),
+            Case::Return => "return".into(),
+            Case::Loop => "loop".into(),
+            Case::LoopExit => "loop-exit".into(),
+            Case::Sql(c) => c.to_lowercase().replace(' ', ""),
+            Case::Cics(c) => format!("cics:{c}"),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -196,7 +255,7 @@ impl<'a> Walk<'a> {
     }
 }
 
-pub(crate) fn analyze(p: &mut Program, whenevers: Option<&HashMap<*const Tree, Vec<(String, bool)>>>) {
+pub(crate) fn analyze(p: &mut Program, whenevers: Option<&HashMap<*const Tree, Vec<(String, bool, String)>>>) {
     p.flow = build(p, whenevers);
     report(p);
 }
@@ -259,7 +318,7 @@ fn only_ends(statement: &Rc<Tree>) -> bool {
 
 // -- building the graph ------------------------------------------------------
 
-fn build(p: &Program, whenevers: Option<&HashMap<*const Tree, Vec<(String, bool)>>>) -> Flow {
+fn build(p: &Program, whenevers: Option<&HashMap<*const Tree, Vec<(String, bool, String)>>>) -> Flow {
     let mut divisions = Vec::new();
     find_divisions(&p.node, &mut divisions);
     let mut b = Builder {
@@ -349,23 +408,27 @@ struct Builder<'a> {
     names: HashMap<*const Tree, Vec<usize>>,
     /// The paragraphs of which ALTER changes the GO TO, with its new targets.
     altered: HashMap<usize, Vec<usize>>,
-    /// Where WHENEVER makes an SQL statement go, and whether it performs it (DO PERFORM).
-    on_sql: HashMap<*const Tree, Vec<(usize, bool)>>,
+    /// Where WHENEVER makes an SQL statement go, whether it performs it (DO PERFORM), and for
+    /// which condition.
+    on_sql: HashMap<*const Tree, Vec<(usize, bool, String)>>,
     /// For Pro*COBOL: those of the whole source file, by the statement, as the names of
     /// paragraphs; `None` for the WHENEVERs of the program unit itself.
-    whenevers: Option<&'a HashMap<*const Tree, Vec<(String, bool)>>>,
+    whenevers: Option<&'a HashMap<*const Tree, Vec<(String, bool, String)>>>,
 }
 
 impl Builder<'_> {
     fn add(&mut self, kind: StepKind, procedure: Option<usize>) -> StepId {
-        self.flow.steps.push(Step { kind, procedure, next: Vec::new() });
+        self.flow.steps.push(Step { kind, procedure, next: Vec::new(), cases: Vec::new() });
         self.flow.steps.len() - 1
     }
 
-    fn link(&mut self, from: StepId, to: StepId) {
-        let next = &mut self.flow.steps[from].next;
-        if !next.contains(&to) {
-            next.push(to);
+    fn link(&mut self, from: StepId, to: StepId, case: Case) {
+        let step = &mut self.flow.steps[from];
+        if !step.next.contains(&to) {
+            step.next.push(to);
+        }
+        if !step.cases.contains(&(to, case.clone())) {
+            step.cases.push((to, case));
         }
     }
 
@@ -440,18 +503,19 @@ impl Builder<'_> {
                             if let Some(all) = self.whenevers {
                                 let empty = Vec::new();
                                 let mut found = Vec::new();
-                                for (label, performs) in all.get(&Rc::as_ptr(&c)).unwrap_or(&empty) {
+                                for (label, performs, condition) in all.get(&Rc::as_ptr(&c)).unwrap_or(&empty) {
                                     let at = self.p.procedures.iter().position(|x| x.name == *label);
                                     self.flow.complete &= at.is_some();
                                     if let Some(t) = at {
-                                        found.push((t, *performs));
+                                        found.push((t, *performs, condition.clone()));
                                     }
                                 }
                                 if !found.is_empty() {
                                     self.on_sql.insert(Rc::as_ptr(&c), found);
                                 }
                             } else {
-                                let targets: BTreeSet<(usize, bool)> = whenever.values().flatten().copied().collect();
+                                let targets: BTreeSet<(usize, bool, String)> =
+                                    whenever.iter().flat_map(|(c, ts)| ts.iter().map(|&(t, p)| (t, p, c.clone()))).collect();
                                 self.on_sql.insert(Rc::as_ptr(&c), targets.into_iter().collect());
                             }
                         }
@@ -468,10 +532,15 @@ impl Builder<'_> {
         let finish = self.add(StepKind::Finish, None);
         if let Some(d) = division.child_named("declaratives") {
             for s in d.children_named("declarativeSection") {
-                self.contents(&s, finish, None);
-                if let Some(&i) = self.numbers.get(&Rc::as_ptr(&s)) {
-                    self.procedure(i, finish);
-                    self.flow.declaratives.push(i);
+                // A section is built once: as the procedure, or, if it is none, its contents.
+                match self.numbers.get(&Rc::as_ptr(&s)) {
+                    Some(&i) => {
+                        self.procedure(i, finish);
+                        self.flow.declaratives.push(i);
+                    }
+                    None => {
+                        self.contents(&s, finish, None);
+                    }
                 }
             }
         }
@@ -483,10 +552,10 @@ impl Builder<'_> {
 
     fn procedure(&mut self, i: usize, after: StepId) {
         let (start, end) = self.flow.procedures[i];
-        self.link(end, after);
+        self.link(end, after, Case::Next);
         let node = self.p.procedures[i].node.clone();
         let first = self.contents(&node, end, Some(i));
-        self.link(start, first);
+        self.link(start, first, Case::Next);
     }
 
     /// The sentences, paragraphs and sections which are in a node. Gives the
@@ -544,8 +613,9 @@ impl Builder<'_> {
                 match part {
                     Part::Statement(s) => self.statement(s, id, next, context),
                     Part::Event(e) => {
-                        self.link(id, next);
-                        self.branches(e, id, next, context);
+                        self.link(id, next, Case::Next);
+                        let case = phrase_case(e).unwrap_or(Case::Next);
+                        self.branches(e, id, next, context, &case);
                     }
                 }
             }
@@ -555,79 +625,139 @@ impl Builder<'_> {
         first
     }
 
-    /// Links a step to each of the statements inside of a node.
-    fn branches(&mut self, node: &Rc<Tree>, step: StepId, after: StepId, context: Context) {
+    /// Links a step to each of the statements inside of a node, for `case` unless a phrase
+    /// on the way, such as AT END, tells another.
+    fn branches(&mut self, node: &Rc<Tree>, step: StepId, after: StepId, context: Context, case: &Case) {
+        let mut whens = 0;
         for c in node.children() {
-            match c.name().unwrap_or_default() {
+            let name = c.name().unwrap_or_default();
+            let case = if name == "when" {
+                whens += 1;
+                Case::When(whens)
+            } else {
+                phrase_case(&c).unwrap_or_else(|| case.clone())
+            };
+            match name {
                 "nestedStatements" => {
                     let start = self.block(&c, after, context);
-                    self.link(step, start);
+                    self.link(step, start, case);
                 }
                 "statement" => {
                     let start = self.sequence(vec![vec![Part::Statement(c)]], after, context, false);
-                    self.link(step, start);
+                    self.link(step, start, case);
                 }
-                _ => self.branches(&c, step, after, context),
+                _ => self.branches(&c, step, after, context, &case),
             }
         }
     }
 
     fn statement(&mut self, node: &Rc<Tree>, step: StepId, after: StepId, context: Context) {
-        let Some(s) = inner(node) else { return self.link(step, after) };
+        let Some(s) = inner(node) else { return self.link(step, after, Case::Next) };
         match s.name().unwrap_or_default() {
             "ifStatement" => {
-                self.branches(&s, step, after, context);
-                if !(s.has_child("thenBranch") && s.has_child("elseBranch")) {
-                    self.link(step, after);
+                self.branches(&s, step, after, context, &Case::Next);
+                if !s.has_child("thenBranch") {
+                    self.link(step, after, Case::True);
+                }
+                if !s.has_child("elseBranch") {
+                    self.link(step, after, Case::False);
                 }
             }
             "evaluateStatement" => {
-                // A WHEN without statements shares those of the next one.
-                self.branches(&s, step, after, context);
-                if !s.has_child("whenOther") {
-                    self.link(step, after);
+                // A WHEN without statements shares those of the next one, and the last ones
+                // and a WHEN OTHER without statements go on after the statement.
+                let mut waiting = Vec::new();
+                let mut whens = 0;
+                let mut other = false;
+                for c in s.children() {
+                    match c.name().unwrap_or_default() {
+                        "when" => {
+                            whens += 1;
+                            waiting.push(Case::When(whens));
+                        }
+                        "whenOther" => {
+                            other = true;
+                            waiting.push(Case::WhenOther);
+                        }
+                        _ => continue,
+                    }
+                    if let Some(body) = c.child_named("nestedStatements") {
+                        let start = self.block(&body, after, context);
+                        for case in waiting.drain(..) {
+                            self.link(step, start, case);
+                        }
+                    }
+                }
+                if !other {
+                    waiting.push(Case::WhenOther);
+                }
+                for case in waiting {
+                    self.link(step, after, case);
                 }
             }
             "searchStatement" => {
+                let mut whens = 0;
                 for c in s.children() {
                     match c.name().unwrap_or_default() {
                         "when" if !c.has_child("nestedStatements") => {
+                            whens += 1;
                             // SEARCH ALL can have neither statements nor NEXT SENTENCE.
                             let goes_on = !text_of(&c).to_uppercase().ends_with("SENTENCE");
-                            self.link(step, if goes_on { after } else { context.next_sentence });
+                            self.link(step, if goes_on { after } else { context.next_sentence }, Case::When(whens));
                         }
-                        "when" | "atEnd" => self.branches(&c, step, after, context),
+                        "when" => {
+                            whens += 1;
+                            self.branches(&c, step, after, context, &Case::When(whens));
+                        }
+                        "atEnd" => self.branches(&c, step, after, context, &Case::Event("at-end")),
                         _ => {}
                     }
                 }
                 if !s.has_child("atEnd") {
-                    self.link(step, after);
+                    self.link(step, after, Case::Event("at-end"));
                 }
             }
             "onStatement" => {
-                self.branches(&s, step, after, context);
-                self.link(step, context.next_sentence);
-                self.link(step, after);
+                // The statements for the count, then those of ELSE.
+                let mut branch = 0;
+                for c in s.children() {
+                    let case = if branch == 0 { Case::True } else { Case::False };
+                    match c.name().unwrap_or_default() {
+                        "nestedStatements" => {
+                            let start = self.block(&c, after, context);
+                            self.link(step, start, case);
+                        }
+                        "statement" => {
+                            let start = self.sequence(vec![vec![Part::Statement(c)]], after, context, false);
+                            self.link(step, start, case);
+                        }
+                        _ => continue,
+                    }
+                    branch += 1;
+                }
+                self.link(step, context.next_sentence, Case::False);
+                self.link(step, after, Case::False);
             }
-            "nextSentenceStatement" => self.link(step, context.next_sentence),
+            "nextSentenceStatement" => self.link(step, context.next_sentence, Case::Next),
             "performStatement" => self.perform(&s, step, after, context),
             "goToStatement" => {
-                for n in s.children_named("procedureName") {
-                    for t in self.procedures(&n) {
-                        self.link(step, self.start_of(t));
+                let depending = first_below(&s, "dependingOn").is_some();
+                for (i, n) in s.children_named("procedureName").iter().enumerate() {
+                    for t in self.procedures(n) {
+                        self.link(step, self.start_of(t), if depending { Case::GoToN(i + 1) } else { Case::GoTo });
                     }
                 }
                 let altered = context.procedure.and_then(|p| self.altered.get(&p)).cloned();
                 for t in altered.unwrap_or_default() {
-                    self.link(step, self.start_of(t));
+                    self.link(step, self.start_of(t), Case::Altered);
                 }
                 // Until it is altered it does nothing.
                 if s.children().iter().all(|c| c.name().is_none()) {
-                    self.link(step, after);
+                    self.link(step, after, Case::Next);
                 }
                 // With GO TO ENTRY, to any entry: those are reachable anyway.
-                if first_below(&s, "dependingOn").is_some() {
-                    self.link(step, after);
+                if depending {
+                    self.link(step, after, Case::GoToOther);
                 }
             }
             "sortStatement" | "mergeStatement" | "xmlParseStatement" => {
@@ -638,15 +768,15 @@ impl Builder<'_> {
                         at = self.performs(&names, at, context);
                     }
                 }
-                self.link(at, after);
-                self.branches(&s, at, after, context);
+                self.link(at, after, if at == step { Case::Next } else { Case::Return });
+                self.branches(&s, at, after, context, &Case::Next);
             }
             "exitStatement" => self.exit(&s, step, after, context),
             "stopStatement" => {
                 // STOP with a literal waits for the operator.
                 let ends = s.has_child("endpoint") || matches!(second_word(&s).as_str(), "RUN" | "ERROR");
                 if !ends {
-                    self.link(step, after);
+                    self.link(step, after, Case::Next);
                 }
             }
             "gobackStatement" => {}
@@ -654,39 +784,43 @@ impl Builder<'_> {
                 let names = s.children_named("procedureName");
                 for n in &names {
                     for t in self.procedures(n) {
-                        self.link(step, self.start_of(t));
+                        self.link(step, self.start_of(t), Case::GoTo);
                     }
                 }
                 if names.is_empty() {
-                    self.link(step, after);
+                    self.link(step, after, Case::Next);
                 }
             }
             "entryStatement" => {
                 self.flow.entries.push(step);
-                self.link(step, after);
+                self.link(step, after, Case::Next);
             }
             "execSQLStatement" => {
-                for (t, performs) in self.on_sql.get(&Rc::as_ptr(&s)).cloned().unwrap_or_default() {
+                for (t, performs, condition) in self.on_sql.get(&Rc::as_ptr(&s)).cloned().unwrap_or_default() {
                     if performs {
                         let perform = self.add(StepKind::Perform { first: t, last: t }, context.procedure);
-                        self.link(step, perform);
-                        self.link(perform, after);
+                        self.link(step, perform, Case::Sql(condition));
+                        self.link(perform, after, Case::Return);
                     } else {
-                        self.link(step, self.start_of(t));
+                        self.link(step, self.start_of(t), Case::Sql(condition));
                     }
                 }
-                self.link(step, after);
+                self.link(step, after, Case::Next);
             }
             "execCICSStatement" => {
                 let command = first_below(&s, "cicsStatement");
                 self.cics_labels(&s, step);
                 if !command.is_some_and(|c| cics_leaves(&c)) {
-                    self.link(step, after);
+                    self.link(step, after, Case::Next);
                 }
             }
             _ => {
-                self.link(step, after);
-                self.branches(&s, step, after, context);
+                // With a phrase and its NOT phrase, one of them is executed.
+                let both = EVENT_PAIRS.iter().any(|(a, b)| has_phrase(&s, a) && has_phrase(&s, b));
+                if !both {
+                    self.link(step, after, Case::Next);
+                }
+                self.branches(&s, step, after, context, &Case::Next);
             }
         }
     }
@@ -694,9 +828,18 @@ impl Builder<'_> {
     /// CICS goes to the labels of HANDLE CONDITION, AID and ABEND at some
     /// later command. For what can be reached, it may as well do so at once.
     fn cics_labels(&mut self, exec: &Rc<Tree>, step: StepId) {
-        for t in self.labels(exec) {
-            self.flow.asynchronous = true;
-            self.link(step, self.start_of(t));
+        let text = text_of(exec).to_uppercase();
+        // A name without a colon is never a label.
+        for n in embedded::names(exec, false).into_iter().filter(|n| n.is_procedure) {
+            let found = self.names.get(&Rc::as_ptr(&n.node)).cloned();
+            self.flow.complete &= found.is_some();
+            let conditions = cics_conditions(&text, text_of(&n.node).trim().to_uppercase().as_str());
+            for t in found.unwrap_or_default() {
+                self.flow.asynchronous = true;
+                for c in &conditions {
+                    self.link(step, self.start_of(t), Case::Cics(c.clone()));
+                }
+            }
         }
     }
 
@@ -710,7 +853,7 @@ impl Builder<'_> {
             let lasts = if names.len() > 1 { last.clone() } else { vec![first] };
             for last in lasts {
                 let step = self.add(StepKind::Perform { first, last }, context.procedure);
-                self.link(at, step);
+                self.link(at, step, if at == from { Case::Perform } else { Case::Return });
                 at = step;
             }
         }
@@ -730,13 +873,13 @@ impl Builder<'_> {
         if !names.is_empty() {
             let last = self.performs(&names, step, context);
             if phrase.is_none() {
-                return self.link(last, after);
+                return self.link(last, after, Case::Return);
             }
             let round = self.add(StepKind::Round(step), context.procedure);
-            self.link(last, round);
+            self.link(last, round, Case::Return);
             // Again, or not even once.
-            self.link(round, step);
-            self.link(if test_after { round } else { step }, after);
+            self.link(round, step, Case::Loop);
+            self.link(if test_after { round } else { step }, after, Case::LoopExit);
             return;
         }
         // Without an end, or with one by EXIT PERFORM only.
@@ -744,21 +887,22 @@ impl Builder<'_> {
             let until = if p.is_node_named("until") { Some(p.clone()) } else { p.child_named("until") };
             until.is_some_and(|u| u.child_named("condition").is_none() && (says(&u, "EXIT") || says(&u, "FOREVER") || says(&u, "LIMIT")))
         });
-        let Some(body) = s.child_named("nestedStatements") else { return self.link(step, after) };
+        let Some(body) = s.child_named("nestedStatements") else { return self.link(step, after, Case::Next) };
         let again = match phrase {
             None => after,
             Some(_) if test_after || has_by => self.add(StepKind::Round(step), context.procedure),
             Some(_) => step,
         };
         let start = self.block(&body, again, Context { inline: Some((after, again)), ..context });
-        self.link(step, start);
+        // With TEST AFTER the statements are executed once before the test.
+        self.link(step, start, if phrase.is_some() && !test_after { Case::Loop } else { Case::Next });
         if test_after {
-            self.link(again, start);
+            self.link(again, start, Case::Loop);
         } else if again != step && again != after {
-            self.link(again, step);
+            self.link(again, step, Case::Loop);
         }
         if again != after && !forever {
-            self.link(if test_after { again } else { step }, after);
+            self.link(if test_after { again } else { step }, after, Case::LoopExit);
         }
     }
 
@@ -778,8 +922,111 @@ impl Builder<'_> {
             "PROGRAM" if self.p.parent.is_some() => return,
             _ => None,
         };
-        self.link(step, to.unwrap_or(after));
+        self.link(step, to.unwrap_or(after), Case::Next);
     }
+}
+
+/// A phrase and its NOT phrase.
+const EVENT_PAIRS: [(&str, &str); 8] = [
+    ("atEnd", "notAtEnd"),
+    ("invalidKey", "notInvalidKey"),
+    ("onSizeError", "notOnSizeError"),
+    ("onOverflow", "notOnOverflow"),
+    ("onException", "notOnException"),
+    ("onEscape", "notOnEscape"),
+    ("atEndOfPage", "notAtEndOfPage"),
+    ("noData", "withData"),
+];
+
+/// Whether a statement has a phrase, not counting those of the statements in it.
+fn has_phrase(node: &Rc<Tree>, name: &str) -> bool {
+    node.children().iter().any(|c| match c.name().unwrap_or_default() {
+        n if n == name => true,
+        "nestedStatements" | "statement" => false,
+        _ => has_phrase(c, name),
+    })
+}
+
+/// The case of the statements in a phrase such as AT END, or of an event on its own
+/// (`continuationOfStatement`).
+fn phrase_case(node: &Rc<Tree>) -> Option<Case> {
+    let event = match node.name().unwrap_or_default() {
+        "thenBranch" => return Some(Case::True),
+        "elseBranch" => return Some(Case::False),
+        "whenOther" => return Some(Case::WhenOther),
+        "atEnd" => "at-end",
+        "notAtEnd" => "not-at-end",
+        "invalidKey" => "invalid-key",
+        "notInvalidKey" => "not-invalid-key",
+        "onSizeError" => "size-error",
+        "notOnSizeError" => "not-size-error",
+        "onOverflow" => "overflow",
+        "notOnOverflow" => "not-overflow",
+        "onException" => "exception",
+        "notOnException" => "not-exception",
+        "onEscape" => "escape",
+        "notOnEscape" => "not-escape",
+        "atEndOfPage" => "eop",
+        "notAtEndOfPage" => "not-eop",
+        "noData" => "no-data",
+        "withData" => "with-data",
+        "catchPhrase" => "catch",
+        "finallyPhrase" => "finally",
+        "continuationOfStatement" => {
+            let text = text_of(node).to_uppercase();
+            let mut words = text.split_whitespace().peekable();
+            let not = words.next_if_eq(&"NOT").is_some();
+            words.next_if(|w| matches!(*w, "ON" | "AT"));
+            match (not, words.next().unwrap_or_default()) {
+                (false, "END") => "at-end",
+                (true, "END") => "not-at-end",
+                (false, "INVALID") => "invalid-key",
+                (true, "INVALID") => "not-invalid-key",
+                (false, "SIZE") => "size-error",
+                (true, "SIZE") => "not-size-error",
+                (false, "OVERFLOW") => "overflow",
+                (true, "OVERFLOW") => "not-overflow",
+                (false, "EXCEPTION") => "exception",
+                (true, "EXCEPTION") => "not-exception",
+                (false, "ESCAPE") => "escape",
+                (true, "ESCAPE") => "not-escape",
+                (false, "END-OF-PAGE" | "EOP") => "eop",
+                (true, "END-OF-PAGE" | "EOP") => "not-eop",
+                _ => return None,
+            }
+        }
+        _ => return None,
+    };
+    Some(Case::Event(event))
+}
+
+/// The conditions for which an EXEC CICS command names a label, as in `NOTFND(LABEL)`; ABEND
+/// for `HANDLE ABEND LABEL(LABEL)`. `text` and `label` in upper case.
+fn cics_conditions(text: &str, label: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let label: Vec<char> = label.chars().collect();
+    let is_word = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i + label.len() <= chars.len() {
+        if chars[i..i + label.len()] == label[..] {
+            let before = chars[..i].iter().rposition(|c| !c.is_whitespace());
+            let after = chars[i + label.len()..].iter().position(|c| !c.is_whitespace()).map(|p| p + i + label.len());
+            if let (Some(b), Some(a)) = (before, after) {
+                if chars[b] == '(' && chars[a] == ')' {
+                    let end = chars[..b].iter().rposition(|c| !c.is_whitespace()).map_or(0, |e| e + 1);
+                    let start = chars[..end].iter().rposition(|&c| !is_word(c)).map_or(0, |s| s + 1);
+                    let word: String = chars[start..end].iter().collect();
+                    let word = if word == "LABEL" { "ABEND".to_string() } else { word };
+                    if !word.is_empty() && !out.contains(&word) {
+                        out.push(word);
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    out
 }
 
 fn second_word(node: &Rc<Tree>) -> String {
