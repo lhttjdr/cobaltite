@@ -102,6 +102,8 @@ reserved words of its own is a version (`MF:NE4.0`); a level stands for its late
 
 ³ The rest is common knowledge, so there are fewer warnings than there should be.
 
+The transcribed syntax diagrams of each dialect, by part of its manual, with the page, the versions, the specification and what strict mode checks of each: [syntax-diagrams.md](syntax-diagrams.md).
+
 For Micro Focus, the grammar follows the Language References here: for 3.0 to 11.0 every diagram is compared
 with the grammar and transcribed into specs which the test `diagrams_of_micro_focus` checks; before 3.0 it
 stays "in part": their Language References are here in part, and their diagrams are images only, none
