@@ -269,7 +269,6 @@ fn java_classes_carry_the_cobol_lines() {
 
 /// `output=tcpserver` with `cobaltite coverage dump --reset`: a program which runs long gives its
 /// counts over a local socket while it runs, and with `--reset` counts again from 0, so that each step
-/// of a test is measured alone; the file at the end has what was counted after the reset.
 #[test]
 fn dump_and_reset_while_running() {
     use std::io::Write;
@@ -290,16 +289,21 @@ fn dump_and_reset_while_running() {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    // The server is up when a connection is taken.
+    // The server is up when a connection is taken. Under a heavy load this may take a while.
     let mut up = false;
-    for _ in 0..100 {
+    let started = std::time::Instant::now();
+    while started.elapsed() < std::time::Duration::from_secs(60) {
+        if let Some(status) = child.try_wait().unwrap() {
+            let out = child.wait_with_output().unwrap();
+            panic!("the program ended before it listened ({status}): {}", String::from_utf8_lossy(&out.stderr));
+        }
         if std::net::TcpStream::connect(&address).is_ok() {
             up = true;
             break;
         }
-        std::thread::sleep(std::time::Duration::from_millis(50));
+        std::thread::sleep(std::time::Duration::from_millis(100));
     }
-    assert!(up, "the program did not listen on {address}");
+    assert!(up, "the program did not listen on {address} within 60 s");
     let mut stdin = child.stdin.take().unwrap();
     let dump = |out: &str, reset: bool| {
         let mut args = vec!["coverage", "dump", "--address", &address, "-o", out];
@@ -309,33 +313,48 @@ fn dump_and_reset_while_running() {
         let out = Command::new(bin).current_dir(&folder).args(&args).output().unwrap();
         assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     };
-    // Step 1: 'x' takes the true branch.
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
+    let counts = |v: &Value, part: &str| -> Vec<u64> { v["programs"][0][part].as_array().unwrap().iter().map(|e| e["count"].as_u64().unwrap()).collect() };
+    // Step 1: 'x' takes the true branch. Each dump resets the counts, so the one which finds the step done
+    // is the first of the next step.
     stdin.write_all(b"x\n").unwrap();
     stdin.flush().unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(400));
-    dump("step1.json", true);
+    let started = std::time::Instant::now();
+    loop {
+        assert!(started.elapsed() < std::time::Duration::from_secs(60), "step 1 was not counted within 60 s");
+        dump("step1.json", true);
+        if counts(&read("step1.json"), "branches") == [0, 2, 1, 0] {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
     // Step 2: 'y' takes the false branch; the counts are those since the reset.
     stdin.write_all(b"y\n").unwrap();
     stdin.flush().unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(400));
-    dump("step2.json", false);
+    let started = std::time::Instant::now();
+    loop {
+        assert!(started.elapsed() < std::time::Duration::from_secs(60), "step 2 was not counted within 60 s");
+        dump("step2.json", false);
+        if counts(&read("step2.json"), "branches") == [0, 1, 0, 1] {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
     // Quit: the final file has what was counted since the reset.
     stdin.write_all(b"q\n").unwrap();
     stdin.flush().unwrap();
     drop(stdin);
     let out = child.wait_with_output().unwrap();
     assert_eq!(String::from_utf8_lossy(&out.stdout), "one\nother\nother\n", "{}", String::from_utf8_lossy(&out.stderr));
-    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
-    let counts = |v: &Value, part: &str| -> Vec<u64> { v["programs"][0][part].as_array().unwrap().iter().map(|e| e["count"].as_u64().unwrap()).collect() };
     let step1 = read("step1.json");
     let step2 = read("step2.json");
     let final_ = read("final.json");
     let _ = std::fs::remove_dir_all(&folder);
-    // Statements: ACCEPT, IF, DISPLAY one, DISPLAY other, STOP RUN.
     // Statements: PERFORM, ACCEPT (blocked again after the step), IF, DISPLAY one, DISPLAY other, STOP RUN.
     assert_eq!(counts(&step1, "statements"), [1, 2, 1, 1, 0, 0]);
     assert_eq!(counts(&step2, "statements"), [0, 1, 1, 0, 1, 0]);
     assert_eq!(counts(&final_, "statements"), [0, 1, 2, 0, 2, 1]);
+    // Branches: PERFORM loop-exit and loop, then IF true and false.
     assert_eq!(counts(&step1, "branches"), [0, 2, 1, 0]);
     assert_eq!(counts(&step2, "branches"), [0, 1, 0, 1]);
     assert_eq!(counts(&final_, "branches"), [1, 1, 0, 2]);
