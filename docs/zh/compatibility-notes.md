@@ -418,7 +418,14 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 测试：`micro_focus_managed_by_level`。
 
-从级别 22 起：`::` 限定（9.0，第 37 页；Cumulative Changes 10.0，第 22 页），即 9.0 的 HRLHLHCLANU045F001 的格式 5 `data-name-2 :: data-name-1`，最外层的名字在前，读作 `data-name-1 OF data-name-2`。10.0 和 11.0 的该页面不再画这个格式，但从 22 起一直接受，因为没有变更列表说去掉了它，而 10.0 的 release notes 仍提到 `::`（测试 `qualification_with_colons`）。
+从级别 22 起：`::` 限定（9.0，第 37 页；Cumulative Changes 10.0，第 22 页），即 9.0 的 HRLHLHCLANU045F001 的格式 5 `data-name-2 :: data-name-1`，最外层的名字在前，读作 `data-name-1 OF data-name-2`。10.0 和 11.0 的日文页面不再画这个格式，但从 22 起一直接受，因为没有变更列表说去掉了它，而 10.0 的 release notes 仍提到 `::`（测试 `qualification_with_colons`）。
+
+从级别 23 起：带下标的 `::` 限定，每个名字带自己的下标，从最高的名字往下给出，所以 `x0(2)::x1(2)` 就是 `x1(2, 2)`（10.0 英文页面 Qualification 的格式 5，MINrWe_o30Xc_kMAiR6GUg；12.0 Uniqueness of Reference 的格式 5，rdKjEpNx2UUJISRjn3bDAA；9.0 的格式 5，GUID-CC7AE3C9，没有下标）。
+
+- 语法分析器把这些词读作托管 COBOL 的成员访问；第一个名字是既非对象引用也非指针的数据项、最后一个是其中的数据项时，由分析解析为限定。
+- 下标要求它的名字或包含它的数据项有 OCCURS（General Rules for Format 5）。
+- 分析在级别 23 之前报告它们；用 MF 以外任何方言的 `FLAG` 时也报告，因为该页面只给格式 5 标了 ROCKET。
+- 测试：解释器和 Java 的 `qualification_with_colons_and_subscripts`。
 
 指针解引用（10.0，第 32 页）可以解析，分析拒绝它，因为还不执行（测试 `pointer_dereferencing_is_refused`）。它的页面在 11.0 和 12.0 的英文页面中：Pointer Dereferencing（11.0 的 WoWFAJ7zUmUivFsBpzWUHQ，12.0 的 6fVuN8Enwj7ZJXsKAYELdw）和 Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A，qqNOPpe~Z704NBM_GMmKGw）。10.0 的页面 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 和 GUID-306D5973-D080-423C-BF41-DB8904EA732E 找不到（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
 
@@ -731,7 +738,7 @@ Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3（级别 16
 - 连接表达式格式 2 的 `&`，标为 NET 和 JVM；
 - 指针解引用从级别 23 起，由分析拒绝（见上文“指针解引用”）。
 
-MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较，其词句语法本已接受；它们的 `known:` 行写明 `FLAG` 不报告的句子。
+MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较，其词句语法本已接受；它们的 `known:` 行写明 `FLAG` 不报告的句子。带下标的限定格式 5 由分析在 `FLAG` 下报告（见上文“从级别 23 起”）。
 
 大小不同的图：
 
