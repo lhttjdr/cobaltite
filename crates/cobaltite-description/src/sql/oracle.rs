@@ -3,27 +3,43 @@
 
 use std::collections::HashMap;
 
-use oracle::sql_type::{OracleType, RefCursor, ToSql};
-use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row, StatementBuilder};
+use oracle::sql_type::{Bfile, Blob, Clob, Lob, Nclob, OracleType, RefCursor, Timestamp, ToSql};
+use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
-use super::database::{Answered, Bind, Bound, Database, Described, Failed, Scroll, TableKind};
+use super::database::{Answered, Bind, BindKind, Bound, LobData, LobDone, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, TableKind};
 use crate::{Cell, Value};
 
 pub struct Oracle {
-    default: Option<String>,
+    /// `connect` of `[database]`, where CONNECT without USING connects.
+    connect: String,
+    /// The major version of `kind = "oracle:23"`, which the server has to have.
+    version: Option<u16>,
     /// The connections, each a session of its own, by their names (see [`Database::at`]).
     connections: HashMap<String, Connection>,
     /// That of the statements now.
     current: String,
-    /// The open cursors, with the name of the connection where each was opened.
-    cursors: HashMap<String, (String, ResultSet<'static, Row>)>,
+    /// The open cursors.
+    cursors: HashMap<String, OpenCursor>,
     /// The ROWID which the last statement gave (see [`Database::last_rowid`]).
     rowid: Option<String>,
+    /// The LOB of each locator of the program which has one, by its handle, with the name of the
+    /// connection where it was got.
+    lobs: HashMap<u64, (String, LobRef)>,
+    /// The locators of ALLOCATE before the connection where they are: their empty LOBs are made
+    /// when it connects (13-5).
+    pending: Vec<(u64, LobKind)>,
+}
+
+/// An open cursor.
+struct OpenCursor {
+    /// The name of the connection where it was opened.
+    at: String,
+    rows: ResultSet<'static, Row>,
 }
 
 impl Oracle {
-    pub fn new(default: Option<String>) -> Oracle {
-        Oracle { default, connections: HashMap::new(), current: String::new(), cursors: HashMap::new(), rowid: None }
+    pub fn new(connect: String, version: Option<u16>) -> Oracle {
+        Oracle { connect, version, connections: HashMap::new(), current: String::new(), cursors: HashMap::new(), rowid: None, lobs: HashMap::new(), pending: Vec::new() }
     }
 
     fn connection(&self) -> Answered<&Connection> {
@@ -31,9 +47,43 @@ impl Oracle {
         self.connections.get(&self.current).ok_or_else(|| Failed::Database { code: 1012, message: "ORA-01012: not logged on".into() })
     }
 
-    fn cursor(&mut self, cursor: &str) -> Answered<&mut ResultSet<'static, Row>> {
+    /// The value of a bind variable. A locator of a LOB is the LOB of the database which it
+    /// holds, or NULL of its type when it holds none (Pro*COBOL Programmer's Guide 10.2, 13-5,
+    /// 13-8).
+    fn bound(&self, b: &Bind) -> Answered<Sent> {
+        let refused = |what: &str| Failed::Refused(format!("{} is no {what} for the database", b.value.as_deref().unwrap_or_default()));
+        Ok(match b.kind {
+            BindKind::Text => Sent { value: SentValue::Text(b.value.clone()), oratype: OracleType::Varchar2(TEXT_BIND) },
+            BindKind::Number => Sent { value: SentValue::Text(b.value.clone()), oratype: OracleType::Number(0, 0) },
+            BindKind::Date => {
+                let value = match b.value.as_deref() {
+                    None => None,
+                    Some(t) => Some(timestamp_of(t).ok_or_else(|| refused("DATE"))?),
+                };
+                Sent { value: SentValue::Date(value), oratype: OracleType::Date }
+            }
+            BindKind::Boolean => {
+                let value = match b.value.as_deref() {
+                    None => None,
+                    Some("TRUE") => Some(true),
+                    Some("FALSE") => Some(false),
+                    Some(_) => return Err(refused("BOOLEAN")),
+                };
+                Sent { value: SentValue::Boolean(value), oratype: OracleType::Boolean }
+            }
+            BindKind::Locator(kind) => {
+                let handle: u64 = b.value.as_deref().and_then(|v| v.parse().ok()).ok_or_else(|| refused("locator of a LOB"))?;
+                match self.lobs.get(&handle) {
+                    Some((_, lob)) => Sent { value: SentValue::Lob(lob.clone()), oratype: lob_oratype(lob.kind()) },
+                    None => Sent { value: SentValue::Null, oratype: lob_oratype(lob_kind_of(kind)) },
+                }
+            }
+        })
+    }
+
+    fn cursor(&mut self, cursor: &str) -> Answered<&mut OpenCursor> {
         match self.cursors.get_mut(cursor) {
-            Some((_, rows)) => Ok(rows),
+            Some(c) => Ok(c),
             None => Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() }),
         }
     }
@@ -41,7 +91,8 @@ impl Oracle {
     /// Those of the connection now, which end with it.
     fn forget_cursors(&mut self) {
         let current = &self.current;
-        self.cursors.retain(|_, (at, _)| at != current);
+        self.cursors.retain(|_, c| c.at != *current);
+        self.lobs.retain(|_, (at, _)| at != current);
     }
 }
 
@@ -60,16 +111,121 @@ fn failed(e: oracle::Error) -> Failed {
 /// with when it is given back (`Executing::fitted`; Pro*COBOL Programmer's Guide 26, 6.1.3.2).
 const TEXT_BIND: u32 = 8191;
 
-/// The value of a bind variable: a text, or a NUMBER made from it, of the type which a block of
-/// PL/SQL can also give back.
-fn bound(b: &Bind) -> (Option<&str>, OracleType) {
-    let t = if b.number { OracleType::Number(0, 0) } else { OracleType::Varchar2(TEXT_BIND) };
-    (b.value.as_deref(), t)
+/// A bind variable as the database takes it, of the type which a block of PL/SQL can also give
+/// back: a text, a NUMBER made from it, a DATE or a BOOLEAN (`BindKind`), or a LOB of the
+/// database, or NULL of the type of a locator which has no LOB.
+struct Sent {
+    value: SentValue,
+    oratype: OracleType,
+}
+
+enum SentValue {
+    Text(Option<String>),
+    Date(Option<Timestamp>),
+    Boolean(Option<bool>),
+    Lob(LobRef),
+    Null,
+}
+
+impl ToSql for Sent {
+    fn oratype(&self, _conn: &Connection) -> oracle::Result<OracleType> {
+        Ok(self.oratype.clone())
+    }
+
+    fn to_sql(&self, val: &mut SqlValue) -> oracle::Result<()> {
+        match &self.value {
+            SentValue::Text(v) => v.as_deref().to_sql(val),
+            SentValue::Date(v) => v.to_sql(val),
+            SentValue::Boolean(v) => v.to_sql(val),
+            SentValue::Lob(l) => l.to_sql(val),
+            SentValue::Null => val.set_null(),
+        }
+    }
+}
+
+/// A LOB of the database as a bind variable, and its type.
+impl ToSql for LobRef {
+    fn oratype(&self, _conn: &Connection) -> oracle::Result<OracleType> {
+        Ok(lob_oratype(self.kind()))
+    }
+
+    fn to_sql(&self, val: &mut SqlValue) -> oracle::Result<()> {
+        match self {
+            LobRef::Blob(l) => l.to_sql(val),
+            LobRef::Clob(l) => l.to_sql(val),
+            LobRef::Nclob(l) => l.to_sql(val),
+            LobRef::Bfile(l) => l.to_sql(val),
+        }
+    }
+}
+
+/// The type of a bind variable of a LOB.
+fn lob_oratype(kind: LobKind) -> OracleType {
+    match kind {
+        LobKind::Blob => OracleType::BLOB,
+        LobKind::Clob => OracleType::CLOB,
+        LobKind::Nclob => OracleType::NCLOB,
+        LobKind::Bfile => OracleType::BFILE,
+    }
+}
+
+/// The type of a LOB of `LobType`, as a bind variable's.
+fn lob_kind_of(kind: LobType) -> LobKind {
+    match kind {
+        LobType::Blob => LobKind::Blob,
+        LobType::Clob => LobKind::Clob,
+        LobType::Nclob => LobKind::Nclob,
+        LobType::Bfile => LobKind::Bfile,
+    }
+}
+
+/// A DATE as `Bind` has it, `YYYY-MM-DD HH:MI:SS` with `-` before a year BC.
+
+/// A DATE as `Bind` has it, `YYYY-MM-DD HH:MI:SS` with `-` before a year BC.
+fn timestamp_of(text: &str) -> Option<Timestamp> {
+    let (sign, rest) = match text.strip_prefix('-') {
+        Some(rest) => (-1, rest),
+        None => (1, text),
+    };
+    let (date, time) = rest.split_once(' ')?;
+    let mut d = date.split('-').map(|p| p.parse::<u32>().ok());
+    let (y, m, day) = (d.next()??, d.next()??, d.next()??);
+    let mut t = time.split(':').map(|p| p.parse::<u32>().ok());
+    let (h, mi, s) = (t.next()??, t.next()??, t.next()??);
+    if d.next().is_some() || t.next().is_some() {
+        return None;
+    }
+    Timestamp::new(sign * i32::try_from(y).ok()?, m, day, h, mi, s, 0).ok()
+}
+
+/// What a block of PL/SQL gave back to the bind variable `i` (from 1), as `Bind` has it.
+fn given_back(statement: &Statement, i: usize, b: &Bind) -> Answered<Option<String>> {
+    match b.kind {
+        BindKind::Date => {
+            let t: Option<Timestamp> = statement.bind_value(i).map_err(failed)?;
+            Ok(t.map(|t| {
+                let sign = if t.year() < 0 { "-" } else { "" };
+                format!("{sign}{:04}-{:02}-{:02} {:02}:{:02}:{:02}", t.year().abs(), t.month(), t.day(), t.hour(), t.minute(), t.second())
+            }))
+        }
+        // A locator is a LOB of the database, which a block leaves as it was: its handle stays.
+        BindKind::Locator(_) => Ok(b.value.clone()),
+        _ => statement.bind_value(i).map_err(failed),
+    }
 }
 
 /// How the rows of a cursor are fetched: of a query, and of a cursor variable which a block opens,
 /// which takes them from the statement of the block.
 fn for_rows(builder: &mut StatementBuilder) {
+    for_rows_into(builder, Vec::new());
+}
+
+/// The same, with the columns which go into locators of LOBs, `true` from the first: those are
+/// fetched as LOBs.
+fn for_rows_into(builder: &mut StatementBuilder, locators: Vec<bool>) {
+    if locators.contains(&true) {
+        builder.lob_locator();
+    }
     // Each row is fetched when it is wanted: none before, and one at a time.
     builder.prefetch_rows(0).fetch_array_size(1);
     // A date, a time, an interval, RAW or a BLOB into a character host variable: Oracle
@@ -79,7 +235,8 @@ fn for_rows(builder: &mut StatementBuilder) {
     // as texts makes the database do that conversion; a BLOB has none to characters (SQL
     // Language Reference 23, Table 2-9), so the database refuses it. LONG RAW is defined as
     // LONG, whose buffer grows with it, as it can be longer than a VARCHAR2.
-    builder.define(|_, t| match t {
+    builder.define(move |i, t| match t {
+        _ if locators.get(i as usize - 1) == Some(&true) => None,
         OracleType::Date
         | OracleType::Timestamp(_)
         | OracleType::TimestampTZ(_)
@@ -91,6 +248,25 @@ fn for_rows(builder: &mut StatementBuilder) {
         OracleType::LongRaw => Some(OracleType::Long),
         _ => None,
     });
+}
+
+/// The cells of a row of an open cursor: the columns of `into` which are locators of LOBs, by
+/// their handles, get the LOBs of the row as `select_lobs` does (an empty text, or NULL), and
+/// their LOBs go to `kept`, for the caller to keep.
+fn row_cells(row: &Row, into: &[Option<(u64, LobKind)>], kept: &mut Vec<(u64, Option<LobRef>)>) -> Answered<Vec<Cell>> {
+    let mut cells = Vec::new();
+    for i in 0..row.sql_values().len() {
+        match into.get(i).and_then(|o| o.as_ref()) {
+            None => cells.push(cell(row, i)?),
+            Some((handle, kind)) => {
+                let lob = LobRef::of_column(row, i, *kind)?;
+                let non_null = lob.is_some();
+                kept.push((*handle, lob));
+                cells.push(if non_null { Cell::Value(Value::Text(String::new())) } else { Cell::Null });
+            }
+        }
+    }
+    Ok(cells)
 }
 
 fn cell(row: &Row, i: usize) -> Answered<Cell> {
@@ -133,10 +309,25 @@ impl Database for Oracle {
     }
 
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
-        let at = using.or(self.default.as_deref()).unwrap_or_default().to_string();
+        // USING of the program before connect of [database].
+        let at = using.unwrap_or(&self.connect).to_string();
         self.forget_cursors();
         let c = Connection::connect(user, password, &at).map_err(failed)?;
+        if let Some(version) = self.version {
+            let (server, _) = c.server_version().map_err(failed)?;
+            if server.major() != i32::from(version) {
+                let major = server.major();
+                return Err(Failed::Refused(format!(
+                    "the database at {at} is Oracle Database {server}, of major version {major}, but kind of [database] is \"oracle:{version}\""
+                )));
+            }
+        }
         self.connections.insert(self.current.clone(), c);
+        // The empty LOBs of ALLOCATE which came before the connection (13-5).
+        let pending = std::mem::take(&mut self.pending);
+        for (handle, kind) in pending {
+            self.create_empty(handle, kind)?;
+        }
         Ok(())
     }
 
@@ -144,13 +335,13 @@ impl Database for Oracle {
         let c = self.connection()?;
         let mut statement = c.statement(text).build().map_err(failed)?;
         for (i, b) in binds.iter().enumerate() {
-            let (v, t) = bound(b);
-            statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
+            let sent = self.bound(b)?;
+            statement.bind(i + 1, &sent).map_err(failed)?;
         }
         statement.execute(&[]).map_err(failed)?;
         if statement.is_plsql() {
             for (i, b) in binds.iter_mut().enumerate() {
-                b.value = statement.bind_value(i + 1).map_err(failed)?;
+                b.value = given_back(&statement, i + 1, b)?;
             }
         }
         let n = statement.row_count().map_err(failed)?;
@@ -169,8 +360,8 @@ impl Database for Oracle {
         for (i, b) in binds.iter().enumerate() {
             match b {
                 Bound::One(b) => {
-                    let (v, t) = bound(b);
-                    statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
+                    let sent = self.bound(b)?;
+                    statement.bind(i + 1, &sent).map_err(failed)?;
                 }
                 Bound::Cursor(_) => statement.bind(i + 1, &OracleType::RefCursor).map_err(failed)?,
                 Bound::Table { kind, elements } => {
@@ -190,7 +381,7 @@ impl Database for Oracle {
         let mut opened = Vec::new();
         for (i, b) in binds.iter_mut().enumerate() {
             match b {
-                Bound::One(b) => b.value = statement.bind_value(i + 1).map_err(failed)?,
+                Bound::One(b) => b.value = given_back(&statement, i + 1, b)?,
                 Bound::Table { elements, .. } => *elements = statement.array_value(i + 1).map_err(failed)?,
                 // One which the block did not open is NULL, and a FETCH from it gets what the
                 // database says of a cursor which is not open.
@@ -206,7 +397,7 @@ impl Database for Oracle {
         drop(statement);
         self.rowid = rowid;
         for (name, rows) in opened {
-            self.cursors.insert(name, (self.current.clone(), rows));
+            self.cursors.insert(name, OpenCursor { at: self.current.clone(), rows });
         }
         Ok(n)
     }
@@ -222,9 +413,11 @@ impl Database for Oracle {
             Err(e) => return (0, Err(failed(e))),
         };
         for row in rows {
-            let values: Vec<_> = row.iter().map(bound).collect();
-            let pairs: Vec<(&Option<&str>, &OracleType)> = values.iter().map(|(v, t)| (v, t)).collect();
-            let params: Vec<&dyn ToSql> = pairs.iter().map(|p| p as &dyn ToSql).collect();
+            let values = match row.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>() {
+                Ok(v) => v,
+                Err(e) => return (0, Err(e)),
+            };
+            let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
             if let Err(e) = batch.append_row(&params) {
                 return (0, Err(failed(e)));
             }
@@ -236,42 +429,90 @@ impl Database for Oracle {
         }
     }
 
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         let c = self.connection()?;
         let mut statement = c.statement(text).build().map_err(failed)?;
         for (i, b) in binds.iter().enumerate() {
-            let (v, t) = bound(b);
-            statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
+            let sent = self.bound(b)?;
+            statement.bind(i + 1, &sent).map_err(failed)?;
         }
-        for (j, &number) in into.iter().enumerate() {
-            let t = if number { OracleType::Number(0, 0) } else { OracleType::Varchar2(32767) };
+        for (j, r) in into.iter().enumerate() {
+            let t = match r {
+                Returning::Number => OracleType::Number(0, 0),
+                Returning::Text => OracleType::Varchar2(32767),
+                Returning::Lob(_, kind) => lob_oratype(*kind),
+            };
             statement.bind(binds.len() + j + 1, &t).map_err(failed)?;
         }
         statement.execute(&[]).map_err(failed)?;
-        // What each bind variable of INTO got, a value for each row.
-        let columns = (0..into.len()).map(|j| statement.returned_values::<_, Option<String>>(binds.len() + j + 1)).collect::<Result<Vec<_>, _>>().map_err(failed)?;
-        let n = columns.first().map_or(0, Vec::len);
-        let rows = (0..n).map(|r| columns.iter().map(|c| c[r].clone()).collect()).collect();
+        // What each bind variable of INTO got, a value for each row: for a locator of a LOB the
+        // LOB of the row, which the database keeps for its handle.
+        enum Column {
+            Text(Vec<Option<String>>),
+            Lob(Vec<Option<LobRef>>, u64),
+        }
+        let mut columns = Vec::new();
+        let mut n = 0;
+        for (j, r) in into.iter().enumerate() {
+            let i = binds.len() + j + 1;
+            let column = match r {
+                Returning::Lob(handle, kind) => {
+                    let lobs: Vec<Option<LobRef>> = match kind {
+                        LobKind::Blob => statement.returned_values::<_, Option<Blob>>(i).map_err(failed)?.into_iter().map(|l| l.map(LobRef::Blob)).collect(),
+                        LobKind::Clob => statement.returned_values::<_, Option<Clob>>(i).map_err(failed)?.into_iter().map(|l| l.map(LobRef::Clob)).collect(),
+                        LobKind::Nclob => statement.returned_values::<_, Option<Nclob>>(i).map_err(failed)?.into_iter().map(|l| l.map(LobRef::Nclob)).collect(),
+                        LobKind::Bfile => statement.returned_values::<_, Option<Bfile>>(i).map_err(failed)?.into_iter().map(|l| l.map(LobRef::Bfile)).collect(),
+                    };
+                    Column::Lob(lobs, *handle)
+                }
+                _ => Column::Text(statement.returned_values::<_, Option<String>>(i).map_err(failed)?),
+            };
+            n = n.max(match &column {
+                Column::Text(c) => c.len(),
+                Column::Lob(c, _) => c.len(),
+            });
+            columns.push(column);
+        }
         let count = statement.row_count().map_err(failed)?;
         let rowid = statement.last_row_id().map_err(failed)?;
         drop(statement);
         self.rowid = rowid;
+        let at = self.current.clone();
+        let mut rows = Vec::with_capacity(n);
+        for r in 0..n {
+            let mut row = Vec::with_capacity(columns.len());
+            for col in &columns {
+                match col {
+                    Column::Text(c) => row.push(c[r].clone()),
+                    Column::Lob(lobs, handle) => match &lobs[r] {
+                        Some(lob) => {
+                            self.lobs.insert(*handle, (at.clone(), lob.clone()));
+                            row.push(Some(String::new()));
+                        }
+                        None => {
+                            self.lobs.remove(handle);
+                            row.push(None);
+                        }
+                    },
+                }
+            }
+            rows.push(row);
+        }
         Ok((count, rows))
     }
 
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()> {
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()> {
         let c = self.connection()?;
         let mut builder = c.statement(text);
-        for_rows(&mut builder);
+        for_rows_into(&mut builder, locators.to_vec());
         if scrollable {
             builder.scrollable();
         }
         let statement = builder.build().map_err(failed)?;
-        let values: Vec<_> = binds.iter().map(bound).collect();
-        let pairs: Vec<(&Option<&str>, &OracleType)> = values.iter().map(|(v, t)| (v, t)).collect();
-        let params: Vec<&dyn ToSql> = pairs.iter().map(|p| p as &dyn ToSql).collect();
+        let values = binds.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>()?;
+        let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
         let rows = statement.into_result_set(&params).map_err(failed)?;
-        self.cursors.insert(cursor.to_string(), (self.current.clone(), rows));
+        self.cursors.insert(cursor.to_string(), OpenCursor { at: self.current.clone(), rows });
         Ok(())
     }
 
@@ -312,8 +553,9 @@ impl Database for Oracle {
         Ok(out)
     }
 
-    fn scroll(&mut self, cursor: &str, to: Scroll) -> Answered<Option<(Vec<Cell>, u64)>> {
-        let rows = self.cursor(cursor)?;
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<(u64, LobKind)>]) -> Answered<Option<(Vec<Cell>, u64)>> {
+        let at = self.current.clone();
+        let mut kept = Vec::new();
         let offset = |n: i64| i32::try_from(n).map_err(|_| Failed::Refused(format!("not supported: the row {n}, beyond those which OCI can number")));
         // CURRENT is RELATIVE 0 (OCI Programmer's Guide 19c, OCIStmtFetch2).
         let mode = match to {
@@ -325,32 +567,41 @@ impl Database for Oracle {
             Scroll::Absolute(n) => FetchMode::Absolute(offset(n)?),
             Scroll::Relative(n) => FetchMode::Relative(offset(n)?),
         };
-        match rows.scroll(mode) {
-            None => Ok(None),
-            // Beyond the rows OCI gives OER(1403), "not all rows requested ... could be fetched"
-            // (OCIStmtFetch2), which ODPI-C makes its DPI-1027.
-            Some(Err(e)) if e.kind() == ErrorKind::DpiError && e.db_error().is_some_and(|d| d.message().starts_with("DPI-1027")) => Ok(None),
-            Some(Err(e)) => Err(failed(e)),
-            Some(Ok(row)) => {
-                let cells = (0..row.sql_values().len()).map(|i| cell(&row, i)).collect::<Answered<Vec<_>>>()?;
-                Ok(Some((cells, rows.row_count().map_err(failed)?)))
+        let got = {
+            let OpenCursor { rows, .. } = self.cursor(cursor)?;
+            match rows.scroll(mode) {
+                None => Ok(None),
+                // Beyond the rows OCI gives OER(1403), "not all rows requested ... could be fetched"
+                // (OCIStmtFetch2), which ODPI-C makes its DPI-1027.
+                Some(Err(e)) if e.kind() == ErrorKind::DpiError && e.db_error().is_some_and(|d| d.message().starts_with("DPI-1027")) => Ok(None),
+                Some(Err(e)) => Err(failed(e)),
+                Some(Ok(row)) => {
+                    let cells = row_cells(&row, into, &mut kept)?;
+                    Ok(Some((cells, rows.row_count().map_err(failed)?)))
+                }
             }
-        }
+        }?;
+        self.keep_lobs(&at, kept);
+        Ok(got)
     }
 
-    fn fetch(&mut self, cursor: &str, n: usize) -> Answered<Vec<Vec<Cell>>> {
-        let rows = self.cursor(cursor)?;
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<(u64, LobKind)>]) -> Answered<Vec<Vec<Cell>>> {
+        let at = self.current.clone();
         let mut out = Vec::new();
-        while out.len() < n {
-            match rows.next() {
-                None => break,
-                Some(row) => {
-                    let row = row.map_err(failed)?;
-                    let cells = (0..row.sql_values().len()).map(|i| cell(&row, i)).collect::<Answered<Vec<_>>>()?;
-                    out.push(cells);
+        let mut kept = Vec::new();
+        {
+            let OpenCursor { rows, .. } = self.cursor(cursor)?;
+            while out.len() < n {
+                match rows.next() {
+                    None => break,
+                    Some(row) => {
+                        let row = row.map_err(failed)?;
+                        out.push(row_cells(&row, into, &mut kept)?);
+                    }
                 }
             }
         }
+        self.keep_lobs(&at, kept);
         Ok(out)
     }
 
@@ -378,6 +629,370 @@ impl Database for Oracle {
     fn last_rowid(&self) -> Option<String> {
         self.rowid.clone()
     }
+
+    fn select_lobs(&mut self, text: &str, binds: &[Bind], into: &[Option<(u64, LobKind)>], most: usize) -> Answered<Vec<Vec<Cell>>> {
+        let current = self.current.clone();
+        let c = self.connection()?;
+        let mut builder = c.statement(text);
+        for_rows_into(&mut builder, into.iter().map(Option::is_some).collect());
+        let mut statement = builder.build().map_err(failed)?;
+        let values = binds.iter().map(|b| self.bound(b)).collect::<Answered<Vec<Sent>>>()?;
+        let params: Vec<&dyn ToSql> = values.iter().map(|s| s as &dyn ToSql).collect();
+        let rows = statement.query(&params).map_err(failed)?;
+        let mut out = Vec::new();
+        let mut kept = Vec::new();
+        for row in rows {
+            if out.len() == most {
+                break;
+            }
+            let row = row.map_err(failed)?;
+            let mut cells = Vec::new();
+            for (i, locator) in into.iter().enumerate() {
+                match locator {
+                    None => cells.push(cell(&row, i)?),
+                    Some((handle, kind)) => {
+                        let lob = LobRef::of_column(&row, i, *kind)?;
+                        cells.push(if lob.is_some() { Cell::Value(Value::Text(String::new())) } else { Cell::Null });
+                        if out.is_empty() {
+                            kept.push((*handle, lob));
+                        }
+                    }
+                }
+            }
+            out.push(cells);
+        }
+        drop(statement);
+        self.keep_lobs(&current, kept);
+        Ok(out)
+    }
+
+    fn lob(&mut self, op: LobOp) -> Answered<LobDone> {
+        match op {
+            LobOp::Forget(handle) => {
+                self.lobs.remove(&handle);
+                self.pending.retain(|(h, _)| *h != handle);
+                Ok(LobDone::Nothing)
+            }
+            LobOp::Initialize(handle, kind) => {
+                self.lobs.remove(&handle);
+                if self.connections.contains_key(&self.current) {
+                    self.create_empty(handle, kind)?;
+                } else {
+                    // Before the connection: the empty LOB is made when it is there.
+                    self.pending.push((handle, kind));
+                }
+                Ok(LobDone::Nothing)
+            }
+            LobOp::Assign { from, to, kind } => {
+                // As PL/SQL assigns a locator: a temporary LOB is copied (13-9).
+                self.lob_block("BEGIN :1 := :2; END;", &[(to, kind), (from, kind)], &[], |_| Ok(()))?;
+                Ok(LobDone::Nothing)
+            }
+            LobOp::CreateTemporary(handle, kind) => {
+                self.lobs.remove(&handle);
+                self.lob_block("BEGIN DBMS_LOB.CREATETEMPORARY(:1, TRUE); END;", &[(handle, kind)], &[], |_| Ok(()))?;
+                Ok(LobDone::Nothing)
+            }
+            LobOp::FreeTemporary(handle) => {
+                let kind = self.kind_of(handle)?;
+                self.lob_block("BEGIN DBMS_LOB.FREETEMPORARY(:1); END;", &[(handle, kind)], &[], |_| Ok(()))?;
+                // The locator is not initialized then (13-13).
+                self.lobs.remove(&handle);
+                Ok(LobDone::Nothing)
+            }
+            LobOp::Length(handle) => Ok(LobDone::Count(self.held(handle)?.size().map_err(failed)?)),
+            LobOp::ChunkSize(handle) => Ok(LobDone::Count(self.held(handle)?.chunk_size().map_err(failed)? as u64)),
+            LobOp::IsOpen(handle) => self.lob_flag("DBMS_LOB.ISOPEN", handle),
+            LobOp::IsTemporary(handle) => self.lob_flag("DBMS_LOB.ISTEMPORARY", handle),
+            LobOp::FileExists(handle) => self.lob_flag("DBMS_LOB.FILEEXISTS", handle),
+            LobOp::FileName(handle) => match self.held(handle)? {
+                LobRef::Bfile(f) => {
+                    let (d, n) = f.directory_and_file_name().map_err(failed)?;
+                    Ok(LobDone::Names(d, n))
+                }
+                _ => Err(Failed::Refused("DIRECTORY and FILENAME of a LOB which is not a BFILE".into())),
+            },
+            LobOp::Read { handle, at, amount } => {
+                let kind = self.kind_of(handle)?;
+                let text = matches!(kind, LobKind::Clob | LobKind::Nclob);
+                // DBMS_LOB.READ gives at most 32767 bytes, a character up to 4.
+                let piece: u64 = if text { 8191 } else { 32767 };
+                let (mut chars, mut bytes) = (String::new(), Vec::new());
+                let mut done = 0;
+                while done < amount {
+                    let want = piece.min(amount - done);
+                    let buffer = match kind {
+                        LobKind::Clob => OracleType::Varchar2(32767),
+                        LobKind::Nclob => OracleType::NVarchar2(32767),
+                        _ => OracleType::Raw(32767),
+                    };
+                    let more: [&dyn ToSql; 3] = [&(&want, &OracleType::Number(0, 0)), &(&(at + done), &OracleType::Number(0, 0)), &buffer];
+                    let got = self.lob_block("BEGIN DBMS_LOB.READ(:1, :2, :3, :4); END;", &[(handle, kind)], &more, |s| {
+                        let n: u64 = s.bind_value(2)?;
+                        if text {
+                            chars.push_str(&s.bind_value::<_, Option<String>>(4)?.unwrap_or_default());
+                        } else {
+                            bytes.extend(s.bind_value::<_, Option<Vec<u8>>>(4)?.unwrap_or_default());
+                        }
+                        Ok(n)
+                    })?;
+                    done += got;
+                    if got < want {
+                        break;
+                    }
+                }
+                Ok(LobDone::Data(if text { LobData::Text(chars) } else { LobData::Bytes(bytes) }))
+            }
+            LobOp::Write { handle, at, data } => {
+                let kind = self.kind_of(handle)?;
+                // DBMS_LOB.WRITE takes at most 32767 bytes.
+                let pieces: Vec<(u64, Box<dyn ToSql>)> = match data {
+                    LobData::Text(t) => {
+                        let chars: Vec<char> = t.chars().collect();
+                        {
+                        let t = if kind == LobKind::Nclob { OracleType::NVarchar2(32767) } else { OracleType::Varchar2(32767) };
+                        chars.chunks(8191).map(|c| (c.len() as u64, Box::new(Typed(c.iter().collect::<String>(), t.clone())) as Box<dyn ToSql>)).collect()
+                    }
+                    }
+                    LobData::Bytes(b) => b.chunks(32767).map(|c| (c.len() as u64, Box::new(c.to_vec()) as Box<dyn ToSql>)).collect(),
+                };
+                let mut written = 0;
+                for (n, piece) in &pieces {
+                    let number = |v: &u64| -> Box<dyn ToSql> { Box::new(*v) };
+                    match at {
+                        Some(at) => {
+                            let (count, offset) = (number(n), number(&(at + written)));
+                            let more: [&dyn ToSql; 3] = [count.as_ref(), offset.as_ref(), piece.as_ref()];
+                            self.lob_block("BEGIN DBMS_LOB.WRITE(:1, :2, :3, :4); END;", &[(handle, kind)], &more, |_| Ok(()))?;
+                        }
+                        None => {
+                            let count = number(n);
+                            let more: [&dyn ToSql; 2] = [count.as_ref(), piece.as_ref()];
+                            self.lob_block("BEGIN DBMS_LOB.WRITEAPPEND(:1, :2, :3); END;", &[(handle, kind)], &more, |_| Ok(()))?;
+                        }
+                    }
+                    written += n;
+                }
+                Ok(LobDone::Count(written))
+            }
+            LobOp::Trim { handle, length } => {
+                let kind = self.kind_of(handle)?;
+                self.lob_block("BEGIN DBMS_LOB.TRIM(:1, :2); END;", &[(handle, kind)], &[&length], |_| Ok(()))?;
+                Ok(LobDone::Nothing)
+            }
+            LobOp::Open { handle, write } => {
+                let kind = self.kind_of(handle)?;
+                let text = if write { "BEGIN DBMS_LOB.OPEN(:1, DBMS_LOB.LOB_READWRITE); END;" } else { "BEGIN DBMS_LOB.OPEN(:1, DBMS_LOB.LOB_READONLY); END;" };
+                self.lob_block(text, &[(handle, kind)], &[], |_| Ok(()))?;
+                Ok(LobDone::Nothing)
+            }
+            LobOp::Close(handle) => {
+                let kind = self.kind_of(handle)?;
+                self.lob_block("BEGIN DBMS_LOB.CLOSE(:1); END;", &[(handle, kind)], &[], |_| Ok(()))?;
+                Ok(LobDone::Nothing)
+            }
+            LobOp::Append { from, to } => {
+                let kind = self.kind_of(to)?;
+                self.lob_block("BEGIN DBMS_LOB.APPEND(:1, :2); END;", &[(to, kind), (from, self.kind_of(from)?)], &[], |_| Ok(()))?;
+                Ok(LobDone::Nothing)
+            }
+            LobOp::Copy { from, to, amount, from_at, to_at } | LobOp::Load { from, to, amount, from_at, to_at } => {
+                let load = matches!(op, LobOp::Load { .. });
+                // Up to the end of the source, without an error (13-10, 13-14).
+                let left = self.held(from)?.size().map_err(failed)?.saturating_sub(from_at - 1);
+                let amount = amount.min(left);
+                if amount == 0 {
+                    return Ok(LobDone::Nothing);
+                }
+                let text = if load { "BEGIN DBMS_LOB.LOADFROMFILE(:1, :2, :3, :4, :5); END;" } else { "BEGIN DBMS_LOB.COPY(:1, :2, :3, :4, :5); END;" };
+                let lobs = [(to, self.kind_of(to)?), (from, self.kind_of(from)?)];
+                self.lob_block(text, &lobs, &[&amount, &to_at, &from_at], |_| Ok(()))?;
+                Ok(LobDone::Nothing)
+            }
+            LobOp::Erase { handle, amount, at } => {
+                let kind = self.kind_of(handle)?;
+                let n = self.lob_block("BEGIN DBMS_LOB.ERASE(:1, :2, :3); END;", &[(handle, kind)], &[&(&amount, &OracleType::Number(0, 0)), &at], |s| s.bind_value::<_, u64>(2))?;
+                Ok(LobDone::Count(n))
+            }
+            LobOp::FileSet { handle, directory, filename } => {
+                self.lobs.remove(&handle);
+                self.lob_block("BEGIN :1 := BFILENAME(:2, :3); END;", &[(handle, LobKind::Bfile)], &[&directory, &filename], |_| Ok(()))?;
+                Ok(LobDone::Nothing)
+            }
+            LobOp::FileCloseAll => {
+                self.connection()?.execute("BEGIN DBMS_LOB.FILECLOSEALL; END;", &[]).map_err(failed)?;
+                Ok(LobDone::Nothing)
+            }
+        }
+    }
+}
+
+/// A text bound as the type which it has here.
+struct Typed(String, OracleType);
+
+impl ToSql for Typed {
+    fn oratype(&self, _conn: &Connection) -> oracle::Result<OracleType> {
+        Ok(self.1.clone())
+    }
+
+    fn to_sql(&self, val: &mut SqlValue) -> oracle::Result<()> {
+        self.0.to_sql(val)
+    }
+}
+
+/// The LOB of a locator, which the database gave. A copy is another handle of the same LOB (the
+/// crate adds a reference to it).
+#[derive(Clone)]
+enum LobRef {
+    Blob(Blob),
+    Clob(Clob),
+    Nclob(Nclob),
+    Bfile(Bfile),
+}
+
+impl LobRef {
+    fn kind(&self) -> LobKind {
+        match self {
+            LobRef::Blob(_) => LobKind::Blob,
+            LobRef::Clob(_) => LobKind::Clob,
+            LobRef::Nclob(_) => LobKind::Nclob,
+            LobRef::Bfile(_) => LobKind::Bfile,
+        }
+    }
+
+    fn size(&self) -> oracle::Result<u64> {
+        match self {
+            LobRef::Blob(l) => l.size(),
+            LobRef::Clob(l) => l.size(),
+            LobRef::Nclob(l) => l.size(),
+            LobRef::Bfile(l) => l.size(),
+        }
+    }
+
+    fn chunk_size(&self) -> oracle::Result<usize> {
+        match self {
+            LobRef::Blob(l) => l.chunk_size(),
+            LobRef::Clob(l) => l.chunk_size(),
+            LobRef::Nclob(l) => l.chunk_size(),
+            LobRef::Bfile(l) => l.chunk_size(),
+        }
+    }
+
+    fn of_column(row: &Row, i: usize, kind: LobKind) -> Answered<Option<LobRef>> {
+        let got = match kind {
+            LobKind::Blob => row.get::<_, Option<Blob>>(i).map(|l| l.map(LobRef::Blob)),
+            LobKind::Clob => row.get::<_, Option<Clob>>(i).map(|l| l.map(LobRef::Clob)),
+            LobKind::Nclob => row.get::<_, Option<Nclob>>(i).map(|l| l.map(LobRef::Nclob)),
+            LobKind::Bfile => row.get::<_, Option<Bfile>>(i).map(|l| l.map(LobRef::Bfile)),
+        };
+        got.map_err(failed)
+    }
+
+    /// Binds the LOB, or a NULL of its type, to the bind variable `i` (from 1).
+    fn bind(statement: &mut Statement, i: usize, kind: LobKind, lob: Option<&LobRef>) -> oracle::Result<()> {
+        match lob {
+            Some(LobRef::Blob(l)) => statement.bind(i, l),
+            Some(LobRef::Clob(l)) => statement.bind(i, l),
+            Some(LobRef::Nclob(l)) => statement.bind(i, l),
+            Some(LobRef::Bfile(l)) => statement.bind(i, l),
+            None => statement.bind(
+                i,
+                &match kind {
+                    LobKind::Blob => OracleType::BLOB,
+                    LobKind::Clob => OracleType::CLOB,
+                    LobKind::Nclob => OracleType::NCLOB,
+                    LobKind::Bfile => OracleType::BFILE,
+                },
+            ),
+        }
+    }
+
+    /// What the bind variable `i` has after a block of PL/SQL.
+    fn back(statement: &Statement, i: usize, kind: LobKind) -> oracle::Result<Option<LobRef>> {
+        Ok(match kind {
+            LobKind::Blob => statement.bind_value::<_, Option<Blob>>(i)?.map(LobRef::Blob),
+            LobKind::Clob => statement.bind_value::<_, Option<Clob>>(i)?.map(LobRef::Clob),
+            LobKind::Nclob => statement.bind_value::<_, Option<Nclob>>(i)?.map(LobRef::Nclob),
+            LobKind::Bfile => statement.bind_value::<_, Option<Bfile>>(i)?.map(LobRef::Bfile),
+        })
+    }
+}
+
+impl Oracle {
+    /// Keeps the LOB, or its absence, for each handle of a row which the database gave on the
+    /// connection `at`: a NULL takes the LOB away from its locator.
+    fn keep_lobs(&mut self, at: &str, kept: Vec<(u64, Option<LobRef>)>) {
+        for (handle, lob) in kept {
+            self.pending.retain(|(h, _)| *h != handle);
+            match lob {
+                Some(lob) => self.lobs.insert(handle, (at.to_string(), lob)),
+                None => self.lobs.remove(&handle),
+            };
+        }
+    }
+
+    /// Makes the empty LOB which ALLOCATE gives (Pro*COBOL Programmer's Guide 10.2, 13-5): an
+    /// empty locator, which is of no table.
+    fn create_empty(&mut self, handle: u64, kind: LobKind) -> Answered<()> {
+        let text = match kind {
+            LobKind::Blob => "BEGIN :1 := EMPTY_BLOB(); END;",
+            LobKind::Clob => "BEGIN :1 := EMPTY_CLOB(); END;",
+            LobKind::Nclob => "BEGIN SELECT TO_NCLOB(EMPTY_CLOB()) INTO :1 FROM DUAL; END;",
+            LobKind::Bfile => return Err(Failed::Refused("a BFILE has no empty LOB: ALLOCATE gives it none, as the LOB FILE SET does".into())),
+        };
+        self.lob_block(text, &[(handle, kind)], &[], |_| Ok(()))?;
+        Ok(())
+    }
+
+    /// The LOB of a locator, which must have one.
+    fn held(&self, handle: u64) -> Answered<&LobRef> {
+        match self.lobs.get(&handle) {
+            Some((_, lob)) => Ok(lob),
+            None => Err(Failed::Refused("a locator of a LOB which has none of the database".into())),
+        }
+    }
+
+    fn kind_of(&self, handle: u64) -> Answered<LobKind> {
+        Ok(self.held(handle)?.kind())
+    }
+
+    /// A function of DBMS_LOB which gives 1 for true.
+    fn lob_flag(&mut self, function: &str, handle: u64) -> Answered<LobDone> {
+        let kind = self.kind_of(handle)?;
+        let text = format!("BEGIN IF {function}(:1) = 1 THEN :2 := 1; ELSE :2 := 0; END IF; END;");
+        let n = self.lob_block(&text, &[(handle, kind)], &[&OracleType::Number(0, 0)], |s| s.bind_value::<_, i64>(2))?;
+        Ok(LobDone::Flag(n == 1))
+    }
+
+    /// A block of PL/SQL with the LOBs of `lobs` as its first bind variables, IN OUT, and then
+    /// `more`, on the connection where the first was got, or the current one. Each locator
+    /// gets what its bind variable has after it; `after` takes the other values. ODPI-C binds by
+    /// position in the order in which the names first appear in `text`, so they appear there in
+    /// the order of the bind variables.
+    fn lob_block<T>(&mut self, text: &str, lobs: &[(u64, LobKind)], more: &[&dyn ToSql], after: impl FnOnce(&Statement) -> oracle::Result<T>) -> Answered<T> {
+        let at = lobs.iter().find_map(|(h, _)| self.lobs.get(h).map(|(at, _)| at.clone())).unwrap_or_else(|| self.current.clone());
+        let Some(c) = self.connections.get(&at) else {
+            return Err(Failed::Database { code: 1012, message: "ORA-01012: not logged on".into() });
+        };
+        let mut statement = c.statement(text).build().map_err(failed)?;
+        for (i, (handle, kind)) in lobs.iter().enumerate() {
+            LobRef::bind(&mut statement, i + 1, *kind, self.lobs.get(handle).map(|(_, l)| l)).map_err(failed)?;
+        }
+        for (j, value) in more.iter().enumerate() {
+            statement.bind(lobs.len() + j + 1, *value).map_err(failed)?;
+        }
+        statement.execute(&[]).map_err(failed)?;
+        let got = after(&statement).map_err(failed)?;
+        let back = lobs.iter().enumerate().map(|(i, (_, kind))| LobRef::back(&statement, i + 1, *kind)).collect::<oracle::Result<Vec<_>>>().map_err(failed)?;
+        drop(statement);
+        for ((handle, _), lob) in lobs.iter().zip(back) {
+            match lob {
+                Some(lob) => self.lobs.insert(*handle, (at.clone(), lob)),
+                None => self.lobs.remove(handle),
+            };
+        }
+        Ok(got)
+    }
 }
 
 /// The cases of PL/SQL of crates/cobaltite-plsql/tests/cases, run by Oracle Database: what a case
@@ -388,23 +1003,45 @@ mod plsql_cases {
     use std::fs;
     use std::path::Path;
 
-    use cobaltite_plsql::cases::{check, read, Expect};
+    use cobaltite_plsql::cases::{check, read, setup, Expect};
 
+    use super::super::interpreted::Interpreted;
     use super::*;
 
+    /// Each case by Oracle Database; those with `database = true` by the interpreter as well,
+    /// whose SQL goes to a connection of its own, after `setup` of their file made the tables.
     #[test]
     #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
     fn cases_of_plsql_by_oracle() {
         let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
-        let mut db = Oracle::new(Some(at));
+        let mut db = Oracle::new(at.clone(), Some(23));
         db.connect("COBALTITE", "COBALTITE", None).unwrap();
+        let mut second = Oracle::new(at, Some(23));
+        second.connect("COBALTITE", "COBALTITE", None).unwrap();
+        let mut interpreter = Interpreted::new(Some(Box::new(second)), 23);
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases");
         let mut files: Vec<_> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml")).collect();
         files.sort();
         let mut wrong = Vec::new();
         let mut count = 0;
         for file in &files {
-            for case in read(&fs::read_to_string(file).unwrap()).unwrap() {
+            let source = fs::read_to_string(file).unwrap();
+            let (before, after) = setup(&source).unwrap();
+            for s in &before {
+                db.execute(s, &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+            }
+            db.commit().unwrap();
+            let shown = file.file_name().unwrap().to_string_lossy().to_string();
+            for case in read(&source).unwrap() {
+                if case.database {
+                    count += 1;
+                    let mut binds = case.binds.clone();
+                    let result = interpreter.execute(&case.block, &mut binds);
+                    if let Err(why) = check(&case, &result, &binds) {
+                        wrong.push(format!("the interpreter: {shown} / {} ({}): {why}", case.name, case.manual));
+                    }
+                    interpreter.rollback().unwrap();
+                }
                 if !case.oracle || matches!(case.expect, Expect::Refused(_)) {
                     continue;
                 }
@@ -412,11 +1049,29 @@ mod plsql_cases {
                 let mut binds = case.binds.clone();
                 let result = db.execute(&case.block, &mut binds);
                 if let Err(why) = check(&case, &result, &binds) {
-                    wrong.push(format!("{} / {} ({}): {why}", file.file_name().unwrap().to_string_lossy(), case.name, case.manual));
+                    wrong.push(format!("Oracle: {shown} / {} ({}): {why}", case.name, case.manual));
                 }
                 db.rollback().unwrap();
             }
+            for s in &after {
+                db.execute(s, &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+            }
         }
-        assert!(wrong.is_empty(), "Oracle Database does otherwise in {} of {count} cases:\n{}", wrong.len(), wrong.join("\n\n"));
+        assert!(wrong.is_empty(), "{} of {count} runs are not as the cases say:\n{}", wrong.len(), wrong.join("\n\n"));
+    }
+
+    /// CONNECT checks the major version of `kind = "oracle:V"` against that of the server, and
+    /// refuses another (input.md, "A database for Pro*COBOL"): measured with Oracle AI Database
+    /// 26ai Free, release 23.26, of major version 23; with `kind = "oracle"` there is no check.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn the_version_of_kind_is_that_of_the_server() {
+        let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+        let e = Oracle::new(at.clone(), Some(19)).connect("COBALTITE", "COBALTITE", None).unwrap_err();
+        assert!(matches!(&e, Failed::Refused(m) if m.contains(", of major version 23, but kind of [database] is \"oracle:19\"")), "{e:?}");
+        Oracle::new(at.clone(), Some(23)).connect("COBALTITE", "COBALTITE", None).unwrap();
+        Oracle::new(at.clone(), None).connect("COBALTITE", "COBALTITE", None).unwrap();
+        // USING of the program before connect: a connect string which is nowhere is not tried.
+        Oracle::new("//nowhere.invalid:1521/X".into(), Some(23)).connect("COBALTITE", "COBALTITE", Some(&at)).unwrap();
     }
 }

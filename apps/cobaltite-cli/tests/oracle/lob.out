@@ -1,0 +1,25 @@
+SQLCODE        0
+N       11        0
+READ WORLD     |        5
+CL ABCLO WORLD!!       |       13
+ERASED        2
+CL A  LO WOR           |        9
+N       12        1
+TEMP A  LO WORWOR        |       12
+SQLCODE        0
+BLOB ABC  |        3
+FETCH A  LO WOR |        9
+FETCH ABC  |        3
+SQLCODE        0
+SENT A  LO WOR |        9
+SENT ABC  |        3
+N        0        0
+SQLCODE        0
+N        0        0
+N        0        0
+SQLCODE        0
+RETURNED ABC       |        3
+ASSIGNED A  L      
+N        1        0
+TABLE A  LO WOR           
+SQLCODE        0

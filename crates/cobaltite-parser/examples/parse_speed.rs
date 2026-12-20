@@ -20,6 +20,9 @@
 //! - `parse_speed digest PATH..` prints a digest of everything which comes out
 //!   of parsing each file, and each file in each folder. Do this with the parser
 //!   from before and from after the change, and compare what they print;
+//! - `parse_speed write-corpus DIR PROGRAMS LINES` writes a made up repository of that many
+//!   Pro*COBOL programs for Micro Focus of about that many lines each, with shared copybooks, to
+//!   measure a scan of a whole repository (`tests/common/corpus.rs`);
 //! - `parse_speed dump FILE` prints what `digest` takes the digest of.
 
 use std::collections::hash_map::DefaultHasher;
@@ -27,6 +30,7 @@ use std::hash::{Hash, Hasher};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Instant;
 
 use cobaltite_cobol::SourceFormat;
@@ -34,6 +38,8 @@ use cobaltite_core::grammar::Grammars;
 use cobaltite_grammars::dialects::DIALECTS;
 use cobaltite_parser::{CobolParser, KeptParse, ParseResults, ParserConfig};
 
+#[path = "../tests/common/corpus.rs"]
+mod corpus;
 #[path = "../tests/common/dump.rs"]
 mod dump;
 #[path = "../tests/common/made_up.rs"]
@@ -88,6 +94,10 @@ fn main() {
             }
         }
         ["write-sql", dir] => write_sql(Path::new(dir)),
+        ["write-corpus", dir, programs, lines] => {
+            let written = corpus::write_corpus(Path::new(dir), programs.parse().expect("a number of programs"), lines.parse().expect("a number of lines"));
+            println!("{written} lines");
+        }
         ["digest", paths @ ..] => digest(paths),
         ["dump", file] => {
             let grammars = grammars();
@@ -97,13 +107,13 @@ fn main() {
                 print!("{}", dump(&parse(&grammars, config, Some(Path::new(file)), &text)));
             }
         }
-        _ => eprintln!("usage: parse_speed generate LINES | generate-sql LINES | generate-copies COPIES | generate-unterminated PARAGRAPHS | write-sql DIR | time sql | time unterminated | time copies | time [FILE].. | digest PATH.. | dump FILE"),
+        _ => eprintln!("usage: parse_speed generate LINES | generate-sql LINES | generate-copies COPIES | generate-unterminated PARAGRAPHS | write-sql DIR | write-corpus DIR PROGRAMS LINES | time sql | time unterminated | time copies | time [FILE].. | digest PATH.. | dump FILE"),
     }
 }
 
 /// Parses the program of 200 copies of the copybook, from a temporary folder which `COPY CUSTREC.`
 /// finds: the program of `generate-copies 200`, after feedback C6.
-fn time_copies(grammars: &Rc<Grammars>) {
+fn time_copies(grammars: &Arc<Grammars>) {
     let dir = std::env::temp_dir().join(format!("cobaltite-parse-speed-copies-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("CUSTREC.CPY"), copies_copybook()).unwrap();
@@ -127,15 +137,15 @@ fn time_it(mut run: impl FnMut() -> bool) -> (f64, bool) {
     (best, valid)
 }
 
-fn grammars() -> Rc<Grammars> {
-    Rc::new(cobaltite_grammars::build_grammars().0)
+fn grammars() -> Arc<Grammars> {
+    Arc::new(cobaltite_grammars::build_grammars().0)
 }
 
-fn parse(grammars: &Rc<Grammars>, config: ParserConfig, file: Option<&Path>, text: &str) -> ParseResults {
+fn parse(grammars: &Arc<Grammars>, config: ParserConfig, file: Option<&Path>, text: &str) -> ParseResults {
     CobolParser::with_grammars(config, grammars.clone()).unwrap().parse_text(file, text)
 }
 
-fn time(grammars: &Rc<Grammars>, name: &str, text: &str) {
+fn time(grammars: &Arc<Grammars>, name: &str, text: &str) {
     let mut best = f64::MAX;
     let mut reading = f64::MAX;
     let mut valid = false;

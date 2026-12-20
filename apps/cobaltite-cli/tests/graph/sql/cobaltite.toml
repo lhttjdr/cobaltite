@@ -1,0 +1,6 @@
+[project]
+name = "sql"
+sources = ["src"]
+
+[source]
+format = "free"

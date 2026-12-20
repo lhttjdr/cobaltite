@@ -211,6 +211,7 @@ impl Ctx {
     /// not used, as `cobaltite run` does after the program.
     pub(crate) fn exit(&mut self, code: i32) -> ! {
         self.console = None;
+        crate::coverage::at_exit(self);
         if let Some(d) = &self.described {
             let name = &d.description.name;
             d.description.unused_lines(d.accepted).iter().for_each(|what| eprintln!("{name}: not used: {what}"));

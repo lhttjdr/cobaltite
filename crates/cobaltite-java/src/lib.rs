@@ -20,6 +20,7 @@ mod assigned;
 mod calls;
 mod comments;
 mod lines;
+pub mod smap;
 mod data;
 mod files;
 mod functions;
@@ -111,12 +112,17 @@ pub const SQL: &str = include_str!("CobolSql.java");
 /// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
 pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 
+/// The source of the class `CobolDatabase`: `[database]` of a description of the input, through JDBC
+/// with the Oracle JDBC driver, which only has to be on the class path when the program runs.
+pub const DATABASE: &str = include_str!("CobolDatabase.java");
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
     let all = [
         (uses(|c| c.uses_sql), "CobolSql", SQL),
         (uses(|c| c.uses_sql), "CobolDescription", DESCRIPTION),
+        (uses(|c| c.uses_sql), "CobolDatabase", DATABASE),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
@@ -134,6 +140,9 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
 pub struct Class {
     pub name: String,
     pub source: String,
+    /// Where each line of the Java comes from in COBOL, as `COBOL_LINES` has it, with an entry at the end
+    /// past its last line; empty for the classes of the runtime.
+    pub table: String,
     /// What somebody should look at: places where the program can lose digits
     /// or a sign, for example.
     pub notes: Vec<Error>,
@@ -160,7 +169,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     lines::start();
     for m in models {
         // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
-        match ir::lower_debugging(m, ir::Options { utf8: options.utf8 }, false) {
+        match ir::lower_debugging(m, ir::Options { utf8: options.utf8, coverage: false }, false) {
             Ok(programs) => {
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
@@ -397,6 +406,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
         all.join(", ")
     );
     Class {
+        table: String::new(),
         name: SWITCHES.into(),
         source,
         notes: Vec::new(),
@@ -654,12 +664,16 @@ impl<'a> Translator<'a> {
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
         let (mut lines, table) = lines::table(lines);
+        let table_start = table.clone();
         lines.extend(lines::field(&table));
         lines.push("}\n".into());
+        let source = lines.join("\n");
+        let total = source.lines().count();
         notes.sort_by_key(|n| (n.position.file.clone(), n.position.line, n.position.column));
         let files = self.lowered_below().flat_map(|l| &l.files);
         Class {
-            source: lines.join("\n"),
+            source,
+            table: format!("{table_start}{} -\n", total + 1),
             uses_files: files.clone().next().is_some(),
             uses_keys: files.clone().any(|f| f.keyed.is_some()),
             uses_sort: files.clone().any(|f| f.is_for_sort),

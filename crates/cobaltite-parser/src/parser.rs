@@ -3,6 +3,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea, SourceCharacters};
@@ -239,15 +240,15 @@ fn is_significant_token(t: &TokenRef) -> bool {
 #[derive(Default)]
 pub struct KeptParse {
     /// Those it was made with.
-    grammars: Option<Rc<Grammars>>,
+    grammars: Option<Arc<Grammars>>,
     /// As a compilation group, and as a copybook.
     kept: [Option<Kept>; 2],
 }
 
 impl KeptParse {
     /// What is kept for a grammar rule, if it was made with these grammars.
-    pub fn take(&mut self, grammars: &Rc<Grammars>, is_copybook: bool) -> Option<Kept> {
-        if !self.grammars.as_ref().is_some_and(|g| Rc::ptr_eq(g, grammars)) {
+    pub fn take(&mut self, grammars: &Arc<Grammars>, is_copybook: bool) -> Option<Kept> {
+        if !self.grammars.as_ref().is_some_and(|g| Arc::ptr_eq(g, grammars)) {
             *self = KeptParse { grammars: Some(grammars.clone()), ..Default::default() };
         }
         self.kept[usize::from(is_copybook)].take()
@@ -276,7 +277,7 @@ impl KeptParse {
 /// }
 /// ```
 pub struct CobolParser {
-    grammars: Rc<Grammars>,
+    grammars: Arc<Grammars>,
     project: Rc<dyn CobolProject>,
     build_trees: bool,
     keep_tokens: bool,
@@ -289,12 +290,12 @@ impl CobolParser {
     /// A parser for a [`StandardCobolProject`] set up from `config`, using
     /// the embedded grammars.
     pub fn new(config: ParserConfig) -> Result<CobolParser, ConfigError> {
-        CobolParser::with_grammars(config, Rc::new(cobaltite_grammars::build_grammars().0))
+        CobolParser::with_grammars(config, Arc::new(cobaltite_grammars::build_grammars().0))
     }
 
     /// As [`CobolParser::new`], with grammars from
     /// [`cobaltite_grammars::build_grammars_from`] (e.g. edited `.kg` files).
-    pub fn with_grammars(config: ParserConfig, grammars: Rc<Grammars>) -> Result<CobolParser, ConfigError> {
+    pub fn with_grammars(config: ParserConfig, grammars: Arc<Grammars>) -> Result<CobolParser, ConfigError> {
         let mut project = StandardCobolProject::new();
         project.set_default_format(config.format);
         project.set_default_preprocessing(config.preprocessing);
@@ -320,7 +321,7 @@ impl CobolParser {
     }
 
     /// A parser for any project, building trees but not keeping tokens.
-    pub fn with_project(project: Box<dyn CobolProject>, grammars: Rc<Grammars>) -> CobolParser {
+    pub fn with_project(project: Box<dyn CobolProject>, grammars: Arc<Grammars>) -> CobolParser {
         CobolParser { grammars, project: Rc::from(project), build_trees: true, keep_tokens: false, strict: None, dialect: None, executing: false }
     }
 
@@ -346,8 +347,13 @@ impl CobolParser {
         &*self.project
     }
 
-    pub fn grammars(&self) -> &Rc<Grammars> {
+    pub fn grammars(&self) -> &Arc<Grammars> {
         &self.grammars
+    }
+
+    /// The dialect of the sources, if one was given or set.
+    pub fn dialect(&self) -> Option<Dialect> {
+        self.dialect
     }
 
     /// Reads and parses a file. The encoding is UTF-8 unless set otherwise

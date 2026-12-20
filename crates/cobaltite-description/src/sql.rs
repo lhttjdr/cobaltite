@@ -113,6 +113,10 @@ pub struct Seen {
     /// Only part of the text of the statement which it executes is known, with
     /// `cobaltite_runtime::unknown::PART` for the rest, so what it does is not known.
     pub partial: bool,
+    /// How it ended, as the program got it: after the error map of OpenESQL. `None` where
+    /// [`Seen::code`] is, and for one which only the precompiler executes, such as ALLOCATE
+    /// DESCRIPTOR, it is there.
+    pub ending: Option<Ending>,
 }
 
 /// What the statements of all programs have left behind.
@@ -1263,6 +1267,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.session.handles.insert(handle, *kind);
                     self.allocated(handle, *kind);
                     self.put_handle(&h, handle)?;
+                    // With a database an internal LOB of ALLOCATE is empty there (13-5): it has
+                    // an LOB of the database, which is of no table.
+                    if self.lobs_on_database() {
+                        if let Some(lob) = to_database::lob_kind(*kind).filter(|k| *k != database::LobKind::Bfile) {
+                            if self.session.database.is_none() {
+                                let d = self.description.database.as_ref().expect("a database has [database]");
+                                self.session.database = Some(database::open(d).or_else(wrong)?);
+                            }
+                            match self.on_database(s, database::LobOp::Initialize(handle, lob))? {
+                                Ok(_) => self.set_held(handle, true),
+                                Err(ending) => return Ok(Result2 { ending, ..Result2::default() }),
+                            }
+                        }
+                    }
                 }
             }
             SqlAction::Free { host, kind } => {
@@ -1279,6 +1297,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // And the cursor of the database which a block opened for it.
                     if let Some(db) = self.session.database.as_mut() {
                         let _ = db.close(&to_database::variable_cursor(handle));
+                        // And the LOB of the database of a locator.
+                        let _ = db.lob(database::LobOp::Forget(handle));
                     }
                     // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
                     if *kind == HandleKind::Context {
@@ -1306,10 +1326,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         if let Some(mut result) = local {
             let what = words(&s.text);
-            self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false });
+            self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false, ending: None });
             self.session.unknown = None;
             self.map_errors(s, &mut result.ending)?;
             self.tell(&result, &what, s)?;
+            if let Some(seen) = &mut self.seen {
+                seen.ending = Some(result.ending.clone());
+            }
             self.session.outcome = outcome(self.description, s, &result.ending, false)?;
             return Ok(());
         }
@@ -1443,7 +1466,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // What it executes is only known in part, so there is no answer for it.
         let partial = other.as_ref().is_some_and(|t| t.contains(PART));
-        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: values.clone(), code: None, partial });
+        self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: values.clone(), code: None, partial, ending: None });
         if partial {
             return self.not_known(s, other.as_deref().unwrap_or_default());
         }
@@ -1457,7 +1480,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         // Only the database tells whether it executes this; an answer cannot stand for it.
-        if let (Some(why), None) = (&s.for_the_database, &self.description.database) {
+        if let Some(why) = s.for_the_database.as_ref().filter(|_| !self.to_the_database(s, other.as_deref())) {
             return wrong(format!("not supported without a database: {}, as {why}, of which the manual tells nothing, so only the database of [database] decides", short(&s.text)));
         }
         let mut result = self.answered(s, other.as_deref(), &values)?;
@@ -1567,6 +1590,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // What the program gets, and WHENEVER goes by, is what the error map makes of it.
         self.map_errors(s, &mut result.ending)?;
         self.tell(&result, what, s)?;
+        let ending = result.ending.clone();
         // For Pro*COBOL SQLWARNING is also when SQLWARN0 is set (8-11): a text was cut, or the answer
         // sets a flag.
         let warned = s.oracle.is_some() && (self.truncated || !result.ending.warnings.is_empty());
@@ -1617,6 +1641,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
+            seen.ending = Some(ending);
         }
         Ok(())
     }
@@ -1809,18 +1834,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         let from_database: Answer;
-        let answer = match description.database {
-            None if !self.for_the_interpreter(s, other) => self.answer(s, other, values),
-            _ => match self.from_database(s, other, values) {
-                Ok(a) => {
-                    from_database = a;
-                    Ok(&from_database)
-                }
-                // With a database what it refuses is refused: the rows which an OPEN left in the
-                // session are none, and a FETCH would else get NOT FOUND from them.
-                Err(e) if description.database.is_some() => return Err(e),
-                Err(e) => Err(e),
-            },
+        let answer = match self.to_the_database(s, other) {
+            false => self.answer(s, other, values),
+            // What the database refuses is refused: the rows which an OPEN left in the session
+            // are none, and a FETCH would else get NOT FOUND from them.
+            true => {
+                from_database = self.from_database(s, other, values)?;
+                Ok(&from_database)
+            }
         };
         // Dates, times and timestamps are for OpenESQL, whose pages tell how PIC X host variables get them.
         if let Ok(a) = &answer {
@@ -2156,21 +2177,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// Finds the next answer for a statement, by its text or by the one which
-    /// it executes, and by what is in its host variables.
-    /// Without a database, a block of PL/SQL of Pro*COBOL for which the description of the input
-    /// has no answer, nor other-sql, is executed by the interpreter of PL/SQL (input.md, "PL/SQL
-    /// without Oracle"); an answer for it comes first.
-    fn for_the_interpreter(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
+    /// Whether the database of `[database]` executes a statement, and not the answers of the
+    /// description (input.md, "A database for Pro*COBOL"): with `connect` each statement but the
+    /// blocks of PL/SQL of `plsql = "mock"`; without it only the blocks of `plsql = "interpreter"`.
+    fn to_the_database(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
+        let Some(d) = &self.description.database else {
+            return false;
+        };
         let block = match s.action {
             SqlAction::Call => is_plsql_block(&s.text),
             SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => other.is_some_and(is_plsql_block),
             _ => false,
         };
-        let answered = |text: &str| self.description.sql.iter().any(|a| a.fits(&words(text)));
-        block && s.oracle.is_some() && self.description.other_sql.is_none() && !answered(&s.text) && !other.is_some_and(answered)
+        match block {
+            true => d.plsql != crate::Plsql::Mock,
+            false => d.connect.is_some(),
+        }
     }
 
+    /// Finds the next answer for a statement, by its text or by the one which
+    /// it executes, and by what is in its host variables.
     fn answer(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<&'a Answer> {
         find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values)
     }
@@ -2326,13 +2352,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let text = self.chars(&data[..end], name())?;
                     if e.kind == ExternalType::String { text.trim_end_matches(' ').to_string() } else { text }
                 }
-                ExternalType::Raw
-                | ExternalType::LongRaw
-                | ExternalType::Varraw
-                | ExternalType::LongVarraw
+                ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw => String::from_utf8_lossy(data).into_owned(),
                 // The manuals tell nothing of its bytes: "you can assume nothing about its
                 // contents" (G 10.2, 4-7); 8.0.5 says that its size is system-specific (4-14).
-                | ExternalType::Rowid => String::from_utf8_lossy(data).into_owned(),
+                // Here it holds the text of the ROWID, which a statement puts there filled with
+                // spaces, as the database gives a ROWID as a text (Table 4-7 on 4-14, note 6),
+                // and that text without the spaces goes back.
+                ExternalType::Rowid => String::from_utf8_lossy(data).trim_end_matches(' ').to_string(),
                 _ => self.chars(data, name())?.trim_end_matches(' ').to_string(),
             };
             return Ok(Some(text));

@@ -18,6 +18,27 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
         return Ok(ExitCode::SUCCESS);
     };
     write(&classes, folder)?;
+    if o.classes {
+        // javac compiles them, and each class gets the lines of COBOL in it (SMAP of JSR-45).
+        let mut files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
+        files.extend(cobaltite_java::runtime(&classes).into_iter().map(|(name, _)| format!("{name}.java")));
+        let made = std::process::Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(folder).output();
+        match made {
+            Ok(out) if out.status.success() => {}
+            Ok(out) => {
+                complain(&format!("javac failed ({}): {}", out.status, String::from_utf8_lossy(&out.stderr)));
+                return Err(ExitCode::from(3));
+            }
+            Err(e) => {
+                complain(&format!("javac: {e}"));
+                return Err(ExitCode::from(3));
+            }
+        }
+        if let Err(e) = cobaltite_java::smap::inject_folder(folder, &classes) {
+            complain(&format!("{}: {e}", folder.display()));
+            return Err(ExitCode::from(3));
+        }
+    }
     Ok(ExitCode::SUCCESS)
 }
 
@@ -34,7 +55,7 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
     };
     let (mut sources, mut code) = (Vec::new(), 0);
     for file in &files {
-        match reader.read(file).map_err(|c| (c, false))? {
+        match reader.read(file, &mut crate::json::Sink::Text).map_err(|c| (c, false))? {
             Some(source) => sources.push((file, source)),
             None => code = 1,
         }

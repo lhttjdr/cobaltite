@@ -39,6 +39,8 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
   is written: the whole project.
 - `--whole-callers`: in the upper layer, write each program whose edges to other programs changed
   as a whole unit. Use it when the indexing tool can only replace whole programs.
+- `-j, --jobs <n>`: the files analysed together, each on a thread of its own (default: one for each
+  CPU). The output is the same with any number, as for `check`.
 
 The exit status is 0 when the output was written, even if some programs could not be analysed. Those
 are listed in the manifest with their reasons; see [Unknown](#unknown).
@@ -64,7 +66,7 @@ which the Neo4j importer of ArcadeDB reads (ArcadeDB manual 26.11.1, §7.5 "Neo4
 A vertex:
 
 ```json
-{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"id":"paragraph:PAYROLL//MAIN","unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
 ```
 
 An edge:
@@ -76,9 +78,13 @@ An edge:
 The rules for these lines:
 
 - Each vertex has one label, its type.
-- Our id is written twice. Once as the APOC `id`, which the importer uses to join edges to vertices
-  and then maps to its own record ids. Once as the property `id`, which stays in the database: the
-  importer's record ids (RIDs) are its own and are not used.
+- The keys come in the order of APOC: `type`, then `id`, then the rest. ArcadeDB's
+  `IMPORT DATABASE` takes a file for a Neo4j export only when it holds the text
+  `"type":"node","id":"` (tried on ArcadeDB 26.12.1), so sorted keys would not import.
+- Our id is the APOC `id`. The importer joins edges to vertices by it and keeps it in the vertex
+  property `id`; a vertex therefore has no `id` in `properties` (the importer would rename that one
+  `_id`). An edge keeps the APOC id only for the join, so it has its id again as the property `id`.
+  The importer's record ids (RIDs) are its own and are not used.
 - Properties are flat: strings, numbers, booleans and lists of strings. APOC exports hold no maps, so
   a position is written as separate properties ([Positions](#positions)).
 - In a file, all vertices come before all edges, as in an APOC export.
@@ -147,8 +153,8 @@ Only here are the properties flat.
 | `Paragraph` | a paragraph | `name` |
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source, at most 200 characters), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
-| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage`, `offset`, `length` (bytes, where known), `occurs`, `redefines` (an id) |
-| `FileDescription` | a file of a program, SELECT and FD | `name`, `organization`, `access`, `assign` (as written) |
+| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id) |
+| `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
 | `File` | an external file, shared by programs | `name` |
 | `Table` | an SQL table or view | `name`, `schema` |
 | `Column` | a column of a table | `name` |
@@ -161,14 +167,15 @@ Only here are the properties flat.
 | Label | From | To | Properties | Unit |
 |---|---|---|---|---|
 | `CONTAINS` | Program, Section, Paragraph | Section, Paragraph, Statement, nested Program | `order` | the program |
-| `HAS_BLOCK` | Paragraph | BasicBlock | | the program |
+| `HAS_BLOCK` | Paragraph; Section or Program for statements in no paragraph | BasicBlock | | the program |
 | `FLOWS_TO` | BasicBlock | BasicBlock | `case` ([Control flow](#control-flow)) | the program |
-| `PERFORMS` | Statement | Paragraph or Section | `thru` (an id), `loop` (`once`, `times`, `until`, `varying`), `test` (`before`, `after`) | the program |
-| `DEFINES` | Program | DataItem, FileDescription | | the program |
+| `PERFORMS` | Statement (PERFORM, SORT, MERGE, XML PARSE, EXEC SQL with WHENEVER ... DO PERFORM) | Paragraph or Section | `thru` (an id), `loop` (`once`, `times`, `until`, `varying`), `test` (`before`, `after`; not for `once`) | the program |
+| `DEFINES` | Program | DataItem (level 01, 77, 66), FileDescription | | the program |
+| `HAS_RECORD` | FileDescription | DataItem | | the program |
 | `HAS_PART` | DataItem | DataItem | `order` | the program |
 | `REDEFINES` | DataItem | DataItem | | the program |
 | `OVERLAPS` | DataItem | DataItem | | the program |
-| `USES` | Statement | DataItem | `access` (`read`, `write`, `update`), `implicit` | the program |
+| `USES` | Statement | DataItem | `access` (`read`, `write`, `update`, `length`, `any`), `implicit` | the program |
 | `REACHES` | Statement | Statement | `item` (the id of the data item) | the program |
 | `READS`, `WRITES` | Statement | FileDescription, Table, Column, Container | `host` (the ids of the host variables), `into`, `from` | the program |
 | `ASSIGNED_TO` | FileDescription | File | | the program |
@@ -192,7 +199,10 @@ Each `FLOWS_TO` edge has a `case`:
 | `size-error`, `not-size-error` | the arithmetic statements |
 | `overflow`, `not-overflow` | STRING, UNSTRING, CALL ON OVERFLOW |
 | `exception`, `not-exception` | CALL, ACCEPT, DISPLAY, XML, JSON, INVOKE |
-| `eop` | WRITE AT END-OF-PAGE |
+| `eop`, `not-eop` | WRITE AT END-OF-PAGE |
+| `escape`, `not-escape` | ACCEPT ON ESCAPE |
+| `no-data`, `with-data` | RECEIVE |
+| `catch`, `finally` | TRY |
 | `go-to` | GO TO |
 | `go-to:<n>`, `go-to:other` | GO TO DEPENDING ON, the n-th procedure from 1; `other` when the value is out of range |
 | `altered` | a GO TO which ALTER may change: one edge for each target that some ALTER sets |
@@ -205,21 +215,68 @@ Each `FLOWS_TO` edge has a `case`:
 
 A block with no `FLOWS_TO` edge out ends the run unit or the program. Its last statement has `ends`.
 
+How the edges are made:
+
+- The cases are those that the flow analysis gives each link when it makes it
+  (`cobaltite_semantics::flow::Case`); the export does not guess them from the text.
+- A block starts at a statement that more than one edge leads to, at the target of an edge that is
+  not `next`, after a statement with more than one edge out, and at each paragraph.
+- A paragraph with no statement is a block of its own, `block:P/S/PARA#0`, with no statements; a
+  section with none, `block:P/S/#0`.
+- WHENs with no statements share those of the next WHEN: one edge for each, `when:1` and `when:2`.
+  WHENs at the end with no statements, and a WHEN OTHER without statements or none at all, go on
+  after the EVALUATE.
+- A statement with a phrase and its NOT phrase, such as ON SIZE ERROR and NOT ON SIZE ERROR, has no
+  `next` edge: one of the two is executed.
+- PERFORM: `perform` from the PERFORM into the procedure; `return` from each block that reaches the
+  end of the last procedure (THRU) to what follows the PERFORM. With TIMES, UNTIL or VARYING, the
+  return goes to the test: `loop` back into the procedure, `loop-exit` out. The PERFORM itself
+  also goes out with `loop-exit` when the test comes first.
+- An inline PERFORM with a loop goes into its statements with `loop` and out with `loop-exit`; its
+  last statement goes back to it with `next`.
+- The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
+- EXEC SQL keeps the case of its WHENEVER also when it performs (DO PERFORM).
+- EXEC CICS goes to the labels of HANDLE CONDITION, AID and ABEND from the command that sets them,
+  `cics:<condition>` as written (`cics:NOTFND`; `cics:ABEND` for HANDLE ABEND LABEL). CICS goes there
+  at some later command; the edge stands for that.
+- `declarative`: from an OPEN, CLOSE, READ, WRITE, REWRITE, DELETE, START or UNLOCK to a USE AFTER
+  ERROR section of the program, when the section names one of the files of the statement, or names
+  a mode (INPUT, OUTPUT, I-O, EXTEND) that an OPEN of the program opens one of them in. The end of
+  the section goes back to what follows the statement, `return`. Declaratives of an outer program
+  (GLOBAL), USE FOR DEBUGGING and USE BEFORE REPORTING have no edges yet.
+
 ## Data flow
 
-- `USES` joins each statement to each data item it reads or writes:
-  - the items written are those of MOVE (CORRESPONDING too, one edge for each pair of items), COMPUTE
-    and the other arithmetic statements, INITIALIZE (each elementary item set), READ INTO, RETURN INTO,
-    ACCEPT, the receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE
-    (`update`: the called program may write them);
+- `USES` joins each statement to each data item it reads or writes, as the analysis of uses finds
+  them (`Program::uses`):
+  - the items written are those of MOVE (CORRESPONDING too, one edge for each item), COMPUTE and the
+    other arithmetic statements, INITIALIZE (the item it names), READ INTO, RETURN INTO, ACCEPT, the
+    receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE (`update`:
+    the called program may read and write them);
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
-  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS) have `implicit: true`.
+  - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
+    a file;
+  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the keys of a file) have
+    `implicit: true`;
+  - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`.
 - `REACHES` goes from a statement which writes an item to a statement which may read it with no write
   between on some path through the control flow. It counts storage, not names: a write of a group
   reaches a read of an item in it, and a write of an item reaches a read of the item that REDEFINES it
   or overlaps it (level 66 RENAMES too). `REACHES` says "may": it holds for at least one path.
-- `OVERLAPS` joins two items whose storage overlaps when neither contains the other: REDEFINES and
-  RENAMES.
+  - The paths are those of `FLOWS_TO`, with PERFORM, its return, and the declaratives.
+  - A write ends the earlier ones only where it surely gives all of their storage a value: MOVE,
+    INITIALIZE, SET, and the arithmetic statements without ON SIZE ERROR, of an item that is or holds
+    the earlier one, not an element of a table nor a part by reference modification. READ INTO and
+    ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL may not
+    write it.
+  - `item` is the item read. Where one write reaches one read for several items, each has an edge,
+    `REACHES[<item id>]`.
+- `OVERLAPS` joins two items whose storage overlaps when neither contains the other: an item and the
+  one it REDEFINES, and a level 66 item and the outermost items it RENAMES. Their parts overlap too.
+- A level 66 item has the id of its record, `data:P/REC.ALIAS`, as COBOL qualifies it, and is
+  defined by the program: it is no part of the record.
+- `offset` and `length` are not written yet: the analysis these come from does not give where an item
+  is in its record.
 
 ## Between programs
 
@@ -228,10 +285,16 @@ They are in the links unit. That unit is computed anew on every run, from the in
 program (see [Units](#units-keys-and-the-manifest)).
 
 - **CALL:**
-  - `CALLS` goes from the CALL statement to the program called;
+  - `CALLS` goes from the CALL statement to the program called, with `static` (true for a literal
+    target) and `via` (`call`, `link`, `xctl`, `start`);
   - `PASSES` goes from each actual argument to the formal parameter of the same place in the USING of
-    the program or ENTRY called;
-  - BY REFERENCE arguments are passed both ways.
+    the program or ENTRY called, with `order` (from 1), `passing` (`reference`, `content`, `value`,
+    `commarea`) and `statement` (the id of the CALL);
+  - BY REFERENCE arguments and COMMAREA are passed both ways: the return edge has `back: true`;
+  - where a statement is in several CALLS edges, or a pair of items in several PASSES edges, the id
+    has it in brackets: `PASSES[<statement id>#<order>]`;
+  - a program called that no unit has is a `Program` with `found: false`; the CALLS edge is left
+    out and the statement has `unknown`: `not-found`.
 - **Files:**
   - each `FileDescription` is `ASSIGNED_TO` a `File` by its external name;
   - two programs that assign the same name share the `File` vertex;
@@ -242,27 +305,33 @@ program (see [Units](#units-keys-and-the-manifest)).
     statement names them;
   - a `*` select list reads the table, not its columns;
   - host variables are listed in `host`, and are also joined by `USES` (`read` for input, `write` for
-    output).
+    output); `into` lists those written (INTO, VALUES, SET) and `from` those read;
+  - an unqualified column of a statement with several tables has no Column edge (it is not guessed
+    which table it belongs to); its Table edges remain.
 - **CICS:**
   - LINK and XCTL with COMMAREA are `CALLS` (`via`), and `PASSES` from the COMMAREA item to the
-    DFHCOMMAREA of the program called;
-  - PUT CONTAINER and GET CONTAINER are `WRITES` and `READS` of the `Container`;
+    DFHCOMMAREA of the program called, both ways (`back: true`);
+  - PUT, DELETE and MOVE (the target) of a CONTAINER are `WRITES`, and GET and MOVE (the source)
+    are `READS` of the `Container` (`channel/name` from the literals);
   - RETURN TRANSID and START are `STARTS` of the `Transaction`;
-  - `RUNS` joins a transaction to its program, where the project's `[cics] transactions` table names
-    it.
+  - `RUNS` joins a transaction to its program, where the project's `[cics.transactions]` table names
+    it (in the links unit; a program it names that is in no unit is a `Program` with
+    `found: false`).
 
 ## Unknown
 
 What the analysis cannot know is said so, never guessed.
 
-- A statement whose target or object is not known has `unknown`, a list of reasons:
+- A vertex whose target or object is not known has `unknown`, a list of reasons; on a `Statement`,
+  except `assign` which is on the `FileDescription`:
   - `call-target`: CALL of a data item;
   - `assign`: ASSIGN to a data item;
   - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE;
-  - `cics-dynamic`: PROGRAM, CHANNEL or CONTAINER names that are data items;
-  - `alter`: ALTER without a known target;
+  - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
+  - `alter`: ALTER of a procedure that is not known;
   - `not-found`: a CALL whose program is not in the project.
   The edges that would have been made are left out.
+- A called program that is in no unit is a `Program` with `found: false`.
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
   are only those which parsing gave; it has no `FLOWS_TO`, `USES` or `REACHES` edges.
 - A copybook that was not found has `found: false`.
@@ -324,7 +393,8 @@ The base folder:
 - `manifest.json`;
 - `units/<unit>.jsonl`, one per unit;
 - `shared.jsonl` and `links.jsonl`;
-- `graph.jsonl`: all of them in one file, vertices first, for the importer;
+- `graph.ndjson`: all of them in one file, vertices first, for the importer. Not `.jsonl`:
+  ArcadeDB takes a file ending in `.jsonl` for its own export format, not for a Neo4j one;
 - `schema.sql`: the types and the unique indexes on `id` ([Importing](#importing-into-arcadedb)).
 
 ## The upper layer
@@ -332,21 +402,29 @@ The base folder:
 `analyze --base <base>/manifest.json -o <upper>` computes the units whose keys differ from the base,
 and the links unit. It writes:
 
-- `changes.json`: `{"added":[...], "changed":[...], "removed":[...]}`, lists of units, each with its
-  programs, as they differ from the base;
+- `changes.json`: `{"added":[...], "changed":[...], "removed":[...]}`, lists of units, each as
+  `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`, as they differ from the base;
 - `delete.jsonl`: what to delete, one per line:
   - `{"type":"delete","unit":"src/payroll.cbl"}`: every vertex of the unit, and so its edges, for
     each changed or removed unit;
-  - `{"type":"delete","id":"<id>","label":"<label>"}`: a links edge that is no longer there, or a
-    shared vertex that no unit uses any more;
-- `upsert.jsonl`, in [the line format](#the-line-format):
+  - `{"type":"delete","id":"<id>","label":"<label>"}`: a links edge or a links vertex (a `Program`
+    with `found: false`) that is no longer there or has changed, or a shared vertex that no unit
+    uses any more or has changed;
+- `upsert.jsonl`, in [the line format](#the-line-format), vertices first:
   - the vertices and edges of each added or changed unit;
-  - the shared vertices that are new;
+  - the shared vertices and links vertices that are new or changed;
   - the links that are new or changed, and every link to or from a vertex of a changed unit, as
     deleting that unit's vertices deleted them;
 - `manifest.json`: the manifest of the base with the upper layer applied, `"layer": "upper"` and
   `"base"` the hash of the base manifest;
-- `apply.sql`: the ArcadeDB script for the two files.
+- `apply.sql`: the ArcadeDB script for the two files, one statement a line;
+- `units/<unit>.jsonl`: the units written whole, as in the base, for the units in `upsert.jsonl`.
+
+A unit whose key is that of the base is not written. Its output is still compared with the base
+unit file: a statement whose CALL names a program that was removed gets `not-found`, although its
+own source did not change; the unit is then changed too. Write the output folder outside the
+project: a folder inside it changes the folder listings that the keys include (the copybook
+folders and the project folder).
 
 Applying the upper layer: first `delete.jsonl`, then `upsert.jsonl`. Changed links keep their ids, so
 they replace those of the base.
@@ -360,7 +438,7 @@ The base layer, into a new database (manual §7.5.3, "Importing via SQL"):
 
 ```sql
 CREATE DATABASE cobol
-IMPORT DATABASE file:///path/to/base/graph.jsonl
+IMPORT DATABASE file:///path/to/base/graph.ndjson
 ```
 
 then the unique indexes, from `schema.sql`. An upsert needs a unique index on the property it matches
@@ -413,9 +491,22 @@ MATCH (n {unit: 'src/payroll.cbl'}) DETACH DELETE n;
 MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cbl', p.name = 'MAIN';
 ```
 
-Checked: the ArcadeDB manual 26.11.1 (the PDF of docs.arcadedb.com, 2026-12-20), §7.5 Neo4j Importer,
-§14.4 UPDATE, §14.5 DELETE, §14.10 CREATE EDGE, §14.23.18. Not yet tried against a running ArcadeDB: the
-first test of the importer will do that.
+Checked:
+
+- the ArcadeDB manual 26.11.1 (the PDF of docs.arcadedb.com, 2026-12-20): §7.5 Neo4j Importer, §14.4
+  UPDATE, §14.5 DELETE, §14.10 CREATE EDGE, §14.23.18;
+- ArcadeDB 26.12.1 in a container, the image
+  `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`
+  that `tools/arcadedb.sh` starts: `arcadedb_imports_the_base` and `arcadedb_applies_an_upper_layer`
+  of `apps/cobaltite-cli/tests/graph.rs` (`bash tools/arcadedb-test.sh`). They found the key order
+  and the file name above. The first imports the base, runs `schema.sql` and checks the ids of every
+  type, edges between the vertices of their ids, positions, and the chain of COPY statements as a
+  list. The second imports the base, changes, renames and removes files, writes an upper layer,
+  runs its `apply.sql` (a statement at a time, as the HTTP API does) and queries the database: the
+  removed unit and File are gone, the new PASSES edge and the changed statement are there. The SQL
+  of `schema.sql` and `apply.sql` is valid in ArcadeDB; the HTTP API of the server runs one
+  statement at a time, so the test sends each line; the script runner of the console takes
+  `BEGIN; ... COMMIT;`.
 
 ## Tests
 
@@ -462,8 +553,9 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - a changed setting;
   - a callee whose interface changed (the links of its callers; with `--whole-callers`, the callers);
   - an unchanged project (empty lists);
-- the importer: `graph.jsonl` of a sample project into ArcadeDB, and `apply.sql` of an upper layer,
-  run where an ArcadeDB is there (as Oracle Free for Pro*COBOL), skipped otherwise.
+- the importer: `graph.ndjson` of a sample project into ArcadeDB, and `apply.sql` of an upper layer,
+  with the container of `tools/arcadedb.sh` (`bash tools/arcadedb-test.sh`); without
+  COBALTITE_ARCADEDB the tests are ignored, with the reason shown.
 
 ## What it is built from
 

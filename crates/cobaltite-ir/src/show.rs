@@ -71,6 +71,7 @@ fn list<T: Display>(f: &mut Formatter, items: &[T]) -> Result {
 impl Display for Operation {
     fn fmt(&self, f: &mut Formatter) -> Result {
         match self {
+            Operation::Count(probe) => write!(f, "count {probe}"),
             Operation::Move { from, to } => {
                 list(f, to)?;
                 write!(f, " := {from}")
@@ -599,6 +600,7 @@ impl Display for Expression {
 impl Display for Condition {
     fn fmt(&self, f: &mut Formatter) -> Result {
         match self {
+            Condition::Observed { inner, .. } => write!(f, "{inner}"),
             Condition::Always(b) => write!(f, "{b}"),
             Condition::Not(c) => write!(f, "not {c}"),
             Condition::And(a, b) => write!(f, "({a} and {b})"),

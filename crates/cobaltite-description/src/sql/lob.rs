@@ -5,6 +5,8 @@
 use super::*;
 use cobaltite_runtime::sql::{LobAttribute, LobPiece, LobRole, LobStatement, LobVerb};
 
+mod database;
+
 /// A locator of a LOB or a BFILE, by its handle.
 pub(super) struct Locator {
     kind: HandleKind,
@@ -21,6 +23,8 @@ pub(super) struct Locator {
     reading: Option<u64>,
     /// A WRITE by polling: where the next piece goes, what was written and what was wanted.
     writing: Option<Writing>,
+    /// With a database: it has a LOB of the database, which keeps it by the handle.
+    database: bool,
 }
 
 struct Writing {
@@ -31,7 +35,7 @@ struct Writing {
 
 impl Locator {
     fn new(kind: HandleKind, lob: Option<usize>) -> Locator {
-        Locator { kind, lob, file: None, is_open: false, buffering: false, unflushed: false, reading: None, writing: None }
+        Locator { kind, lob, file: None, is_open: false, buffering: false, unflushed: false, reading: None, writing: None, database: false }
     }
 }
 
@@ -136,6 +140,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     pub(super) fn allocated(&mut self, handle: u64, kind: HandleKind) {
         match kind {
             HandleKind::Blob | HandleKind::Clob | HandleKind::Nclob => {
+                // With a database it has no LOB until a statement gives it one.
+                if self.lobs_on_database() {
+                    self.session.locators.insert(handle, Locator::new(kind, None));
+                    return;
+                }
                 self.session.lobs.push(Lob { units: Vec::new(), origin: Origin::Allocated, open: None, freed: false });
                 let lob = self.session.lobs.len() - 1;
                 self.session.locators.insert(handle, Locator::new(kind, Some(lob)));
@@ -212,6 +221,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if locator.buffering && is_select || locator.unflushed {
                 return self.lob_error(s, &format!("buffering is enabled for {}, which it sets", h.name), "13-7");
             }
+        }
+        // With a database the LOB is that which the database keeps for the handle (`select_lobs`).
+        if kind != HandleKind::Rowid && self.lobs_on_database() {
+            let mut locator = Locator::new(kind, None);
+            locator.database = !matches!(cell, Cell::Null);
+            self.session.locators.insert(handle, locator);
+            if let Some(i) = &h.indicator {
+                self.set_place(i, &Value::Number(Decimal::new(if matches!(cell, Cell::Null) { -1 } else { 0 }, 0)))?;
+            }
+            return Ok(true);
         }
         let value = match cell {
             Cell::Null => None,
@@ -460,6 +479,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// The statements of LOBs (13-8 to 13-19).
     pub(super) fn lob_statement(&mut self, s: &Sql<M::Place>, l: &LobStatement<M::Place>) -> Done<Result2> {
+        if self.lobs_on_database() {
+            return self.lob_on_database(s, l);
+        }
         let mut result = Result2::default();
         let source = Self::role(l, LobRole::Source);
         let target = Self::role(l, LobRole::Target);
@@ -889,29 +911,49 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Value::Number(Decimal::new(self.session.lobs[i].units.len() as i128, 0))
                 }
             };
-            // A text which is cut: the indicator has its length (13-19).
-            let mut indicated = 0;
-            match &value {
-                Value::Text(t) => {
-                    let room = match &h.value {
-                        HostValue::Varying { text, .. } => self.m.bytes(text)?.len(),
-                        HostValue::Item(p) => self.m.bytes(p)?.len(),
-                    };
-                    if t.len() > room {
-                        indicated = t.len() as i128;
-                        let end = (0..=room).rev().find(|&n| t.is_char_boundary(n)).unwrap_or(0);
-                        self.set_host(h, &Value::Text(t[..end].to_string()))?;
-                        self.truncated = true;
-                    } else {
-                        self.set_host(h, &value)?;
-                    }
-                }
-                _ => self.set_host(h, &value)?,
-            }
-            if let Some(i) = &h.indicator {
-                self.set_place(i, &Value::Number(Decimal::new(indicated, 0)))?;
-            }
+            self.put_attribute(h, &value)?;
         }
         Ok(Result2 { count: Some(l.attributes.len()), ..Result2::default() })
+    }
+
+    /// The name of an attribute of DESCRIBE, and whether it is only for BFILEs, or only for the
+    /// others (Table 13-3).
+    fn attribute(attribute: LobAttribute) -> (&'static str, Option<bool>) {
+        match attribute {
+            LobAttribute::ChunkSize => ("CHUNKSIZE", Some(false)),
+            LobAttribute::Directory => ("DIRECTORY", Some(true)),
+            LobAttribute::FileExists => ("FILEEXISTS", Some(true)),
+            LobAttribute::FileName => ("FILENAME", Some(true)),
+            LobAttribute::IsOpen => ("ISOPEN", None),
+            LobAttribute::IsTemporary => ("ISTEMPORARY", Some(false)),
+            LobAttribute::Length => ("LENGTH", None),
+        }
+    }
+
+    /// Puts an attribute of DESCRIBE into its host variable: a text which is cut has its length
+    /// in the indicator (13-19).
+    fn put_attribute(&mut self, h: &Host<M::Place>, value: &Value) -> Done<()> {
+        let mut indicated = 0;
+        match value {
+            Value::Text(t) => {
+                let room = match &h.value {
+                    HostValue::Varying { text, .. } => self.m.bytes(text)?.len(),
+                    HostValue::Item(p) => self.m.bytes(p)?.len(),
+                };
+                if t.len() > room {
+                    indicated = t.len() as i128;
+                    let end = (0..=room).rev().find(|&n| t.is_char_boundary(n)).unwrap_or(0);
+                    self.set_host(h, &Value::Text(t[..end].to_string()))?;
+                    self.truncated = true;
+                } else {
+                    self.set_host(h, value)?;
+                }
+            }
+            _ => self.set_host(h, value)?,
+        }
+        if let Some(i) = &h.indicator {
+            self.set_place(i, &Value::Number(Decimal::new(indicated, 0)))?;
+        }
+        Ok(())
     }
 }

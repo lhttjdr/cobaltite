@@ -18,7 +18,7 @@ fn lowered(source: &str) -> Vec<cobaltite_ir::Program> {
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..Default::default() });
-    let options = cobaltite_ir::Options { utf8: true };
+    let options = cobaltite_ir::Options { utf8: true, coverage: false };
     cobaltite_ir::lower(&model, options).unwrap_or_else(|e| panic!("{e:?}\n{source}"))
 }
 

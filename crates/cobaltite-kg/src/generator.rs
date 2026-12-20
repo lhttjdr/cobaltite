@@ -7,7 +7,7 @@
 use std::fmt::Write;
 use std::rc::Rc;
 
-use cobaltite_core::data::Mark;
+use cobaltite_core::grammar::MarkDef;
 use cobaltite_core::grammar::{Expr, Opt, Visibility};
 use cobaltite_core::trees::Tree;
 
@@ -103,10 +103,10 @@ fn code(e: &Expr) -> Code {
         Expr::NotNested(e) => one("not_nested", e),
         Expr::NotEmpty(e) => one("not_empty", e),
         Expr::NotAKeyword(e) => one("not_a_keyword", e),
-        Expr::Marked(Mark::Access(a), e) => Code::call("access", vec![Code::atom(format!("Access::{a:?}")), code(e)]),
-        Expr::Marked(Mark::Dialects(mark), e) => {
-            let names = mark.dialects.iter().map(|d| rust_str(d)).collect::<Vec<_>>().join(", ");
-            Code::call(if mark.except { "except" } else { "only" }, vec![Code::atom(format!("&[{}]", names)), code(e)])
+        Expr::Marked(MarkDef::Access(a), e) => Code::call("access", vec![Code::atom(format!("Access::{a:?}")), code(e)]),
+        Expr::Marked(MarkDef::Dialects { dialects, except, .. }, e) => {
+            let names = dialects.iter().map(|d| rust_str(d)).collect::<Vec<_>>().join(", ");
+            Code::call(if *except { "except" } else { "only" }, vec![Code::atom(format!("&[{}]", names)), code(e)])
         }
         Expr::As(n, e) => Code::call("as_", vec![Code::atom(rust_str(n)), code(e)]),
         Expr::Limited(a, b) => Code::call("limited", vec![code(a), code(b)]),

@@ -12,6 +12,14 @@ use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{Model, Program};
 use serde_json::{json, Map, Value};
 
+mod calls;
+mod cics;
+mod control;
+mod data;
+mod sql;
+pub use calls::{links, shared};
+use control::{control, Cfg};
+
 /// The version of the format, part of the key of a unit.
 pub const FORMAT: u32 = 1;
 
@@ -21,37 +29,59 @@ const TEXT_LENGTH: usize = 200;
 /// Vertices and edges, each a line of JSON.
 #[derive(Default, Debug)]
 pub struct Graph {
-    pub nodes: Vec<Value>,
-    pub edges: Vec<Value>,
+    pub nodes: Vec<String>,
+    pub edges: Vec<String>,
+    /// The interface summary of each program, which the links are made from ([`links`]).
+    pub interface: Vec<Value>,
 }
 
 impl Graph {
     /// The lines, vertices first, as an APOC export has them.
     pub fn lines(&self) -> impl Iterator<Item = String> + '_ {
-        self.nodes.iter().chain(&self.edges).map(|v| v.to_string())
+        self.nodes.iter().chain(&self.edges).cloned()
     }
 
+    // IMPORT DATABASE of ArcadeDB takes a file for one of Neo4j only when it holds `"type":"node","id":"`
+    // (tried on the container of tools/arcadedb.sh), so the keys are written in the order of APOC, not
+    // sorted. A vertex has no property `id`: the importer puts the APOC id there itself.
+
     fn node(&mut self, label: &str, id: &str, properties: Map<String, Value>) {
-        let mut p = Map::new();
-        p.insert("id".into(), json!(id));
-        p.extend(properties);
-        self.nodes.push(json!({"type": "node", "id": id, "labels": [label], "properties": p}));
+        self.nodes.push(format!("{{\"type\":\"node\",\"id\":{},\"labels\":{},\"properties\":{}}}", json!(id), json!([label]), Value::Object(properties)));
     }
 
     fn edge(&mut self, label: &str, from: (&str, &str), to: (&str, &str), properties: Map<String, Value>) {
-        let id = format!("{} {label} {}", from.1, to.1);
+        self.edge_as(label, label, from, to, properties)
+    }
+
+    /// An edge whose id has `in_id` for the label, such as `FLOWS_TO[false]` where two edges of
+    /// one label join the same vertices.
+    fn edge_as(&mut self, label: &str, in_id: &str, from: (&str, &str), to: (&str, &str), properties: Map<String, Value>) {
+        let id = format!("{} {in_id} {}", from.1, to.1);
         let mut p = Map::new();
         p.insert("id".into(), json!(id));
         p.extend(properties);
-        self.edges.push(json!({
-            "type": "relationship",
-            "id": id,
-            "label": label,
-            "start": {"id": from.1, "labels": [from.0]},
-            "end": {"id": to.1, "labels": [to.0]},
-            "properties": p,
-        }));
+        let end = |(l, i): (&str, &str)| format!("{{\"id\":{},\"labels\":{}}}", json!(i), json!([l]));
+        self.edges.push(format!(
+            "{{\"type\":\"relationship\",\"id\":{},\"label\":{},\"start\":{},\"end\":{},\"properties\":{}}}",
+            json!(id),
+            json!(label),
+            end(from),
+            end(to),
+            Value::Object(p)
+        ));
     }
+}
+
+/// What a unit gives: its lines, and the interface summary of each of its programs.
+pub struct Unit {
+    pub lines: Vec<String>,
+    pub interface: Vec<Value>,
+}
+
+/// The unit of one source file.
+pub fn unit(tree: &Rc<Tree>, model: &Model, source: &Source) -> Unit {
+    let g = build(tree, model, source);
+    Unit { lines: g.lines().collect(), interface: g.interface }
 }
 
 /// Where the source file is.
@@ -70,8 +100,10 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
     let places = Places::new(tree, source);
     let ids: Vec<String> = (0..model.programs.len()).map(|i| program_name(model, i)).collect();
     let mut nested: HashMap<usize, usize> = HashMap::new();
+    let mut cfgs = Vec::new();
+    let data_ids = data::item_ids_all(model, &ids);
     for (i, p) in model.programs.iter().enumerate() {
-        program(&mut g, &places, p, &ids[i], source);
+        cfgs.push(program(&mut g, &places, p, i, &ids[i], source, &data_ids));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -80,6 +112,7 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
             g.edge("CONTAINS", ("Program", &format!("program:{}", ids[parent])), ("Program", &format!("program:{}", ids[i])), props);
         }
     }
+    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids);
     g
 }
 
@@ -98,13 +131,41 @@ fn name(text: &str) -> String {
     text.trim().trim_matches(|c| c == '"' || c == '\'').to_uppercase()
 }
 
-fn program(g: &mut Graph, places: &Places, p: &Program, prog: &str, source: &Source) {
+fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str, source: &Source, data_ids: &[Vec<String>]) -> Cfg {
     let id = format!("program:{prog}");
-    let mut props = places.of(&p.node);
-    props.insert("name".into(), json!(prog.rsplit('/').next().unwrap_or(prog)));
-    props.insert("source".into(), json!(source.unit));
-    props.insert("analysed".into(), json!(true));
-    g.node("Program", &id, props);
+    let own = prog.rsplit('/').next().unwrap_or(prog);
+    let mut program_props = places.of(&p.node);
+    program_props.insert("name".into(), json!(own));
+    program_props.insert("source".into(), json!(source.unit));
+    program_props.insert("analysed".into(), json!(true));
+    let mut unknown = calls::unknowns(p);
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p)) {
+        let all = unknown.entry(node).or_default();
+        for reason in reasons {
+            if !all.contains(&reason) {
+                all.push(reason);
+            }
+        }
+    }
+    // ALTER of a procedure that is not known.
+    let procedures: std::collections::HashSet<String> = p.procedures.iter().map(|x| name(&x.name)).collect();
+    for s in &p.flow.steps {
+        let StepKind::Statement(t) = &s.kind else { continue };
+        let Some(alter) = t.children().into_iter().find(|c| c.is_node_named("alterStatement")) else { continue };
+        fn any(node: &Rc<Tree>, procedures: &std::collections::HashSet<String>) -> bool {
+            if node.is_node_named("procedureName") {
+                return !procedures.contains(&name(&node.all_text()));
+            }
+            node.children().iter().any(|c| any(c, procedures))
+        }
+        let missing = any(&alter, &procedures);
+        if missing {
+            let all = unknown.entry(Rc::as_ptr(t)).or_default();
+            if !all.contains(&"alter") {
+                all.push("alter");
+            }
+        }
+    }
 
     // Sections and paragraphs.
     let section_name = |i: usize| name(&p.procedures[i].name);
@@ -148,6 +209,8 @@ fn program(g: &mut Graph, places: &Places, p: &Program, prog: &str, source: &Sou
     }
     let mut keys: Vec<Option<usize>> = by_procedure.keys().copied().collect();
     keys.sort();
+    // The id of each statement, and what has it.
+    let mut statement_ids: HashMap<*const Tree, (String, (&str, String))> = HashMap::new();
     for at in keys {
         let mut statements = by_procedure.remove(&at).unwrap_or_default();
         statements.sort_by_key(|s| places.order(s));
@@ -166,12 +229,42 @@ fn program(g: &mut Graph, places: &Places, p: &Program, prog: &str, source: &Sou
             if let Some(end) = ends(&words) {
                 props.insert("ends".into(), json!(end));
             }
+            if let Some(why) = unknown.get(&Rc::as_ptr(s)) {
+                props.insert("unknown".into(), json!(why));
+            }
             g.node("Statement", &sid, props);
             let mut order = places.unit();
             order.insert("order".into(), json!(n + 1));
             g.edge("CONTAINS", (parent.0, &parent.1), ("Statement", &sid), order);
+            statement_ids.insert(Rc::as_ptr(s), (sid, parent.clone()));
         }
     }
+    let by_node: HashMap<*const Tree, String> = statement_ids.iter().map(|(k, v)| (*k, v.0.clone())).collect();
+    let step_ids: HashMap<usize, String> = p
+        .flow
+        .steps
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| match &s.kind {
+            StepKind::Statement(t) => statement_ids.get(&Rc::as_ptr(t)).map(|x| (i, x.0.clone())),
+            _ => None,
+        })
+        .collect();
+    cics::edges(g, places, p, &step_ids);
+    let summary = calls::summary(p, prog, &by_node, data_ids, index);
+    // The entries, and the USING of the program's own one: that of its name, or the first.
+    let entries: Vec<Value> = summary["entries"].as_array().cloned().unwrap_or_default();
+    let mut seen_entries = std::collections::HashSet::new();
+    let entry_names: Vec<Value> = entries.iter().map(|e| e["name"].clone()).filter(|n| seen_entries.insert(n.clone())).collect();
+    program_props.insert("entries".into(), json!(entry_names));
+    if let Some(main) = entries.iter().find(|e| e["name"] == json!(own) && e["cics"] == json!(false)).or(entries.first()) {
+        if !main["using"].is_null() {
+            program_props.insert("using".into(), main["using"].clone());
+        }
+    }
+    g.node("Program", &id, program_props);
+    g.interface.push(summary);
+    control(g, places, p, index, &id, &procedure_ids, &statement_ids)
 }
 
 /// The words of a statement, without comments, in upper case where they are not literals.

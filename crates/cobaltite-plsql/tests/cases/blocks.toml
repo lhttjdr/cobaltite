@@ -250,6 +250,13 @@ message = ["ORA-06502: PL/SQL: value or conversion error: character string buffe
 
 [[case]]
 name = "what a later unit does is refused"
-manual = "LR 23, ch. 7, Static SQL"
+manual = "LR 23, 7.2.2, Explicit Cursors"
+block = "BEGIN FETCH c INTO :1; END;"
+binds = [{ type = "text" }]
+refused = "the FETCH statement"
+
+[[case]]
+name = "without a database, SQL is refused"
+manual = "LR 23, 7.1, Description of Static SQL"
 block = "BEGIN COMMIT; END;"
-refused = "statements of SQL"
+refused = "not supported without a database: statements of SQL"

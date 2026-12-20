@@ -1,0 +1,10 @@
+format = 1
+# rowidget-delete.cbl with answers: the ROWID of the last row deleted, which CALL "SQLROWIDGET"
+# gives when the answer of the DELETE has its `rowid`.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "DELETE FROM CBL_RGD WHERE K <= 2"
+sqlcode = 0
+row-count = 2
+rowid = "AAASGdAAYAAAA1mAAA"

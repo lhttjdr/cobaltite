@@ -6,7 +6,7 @@
 //! InlineComments -> ContinuationOfLines (-> Replacing -> LOCCount).
 
 use std::path::PathBuf;
-use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::sources::{
     CompilerDirectives, ContinuationOfLines, InlineComments, LOCCount, ProgramArea, Replacing,
@@ -22,7 +22,7 @@ use cobaltite_grammars::tokens::directive_parser;
 
 fn build(text: &str, format: SourceFormat, stage: &str, tab_length: i32, tab_stops: TabStops) -> Box<dyn Source> {
     let mut s: Box<dyn Source> = Box::new(LineSplitter::new(None, text));
-    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
     s = Box::new(CompilerDirectives::new(s, format, directive_parser(grammars)));
     if stage == "directives" {
         return s;

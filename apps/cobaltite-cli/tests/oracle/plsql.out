@@ -12,3 +12,6 @@ Help
 SQLCODE    -6550
 ORA-06550: line 1, column 13:
 PLS-00201: identifier 'Y' must be declar
+SQLCODE    -6502
+ORA-06502: PL/SQL: value or conversion error: character string buffer 
+N        7

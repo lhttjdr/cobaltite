@@ -3,6 +3,7 @@
 //! `CompilerDirectivesTest`.
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::sources::{CompilerDirectives, ProgramArea};
 use cobaltite_cobol::{SourceFormat, TabStops};
@@ -16,13 +17,13 @@ fn drained(mut source: impl Source) -> Vec<Data> {
 }
 
 fn directives_only(text: &str) -> Vec<Data> {
-    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
     let lines = LineSplitter::new(None, text);
     drained(CompilerDirectives::new(Box::new(lines), SourceFormat::FIXED, directive_parser(grammars)))
 }
 
 fn through(text: &str) -> Vec<Data> {
-    let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+    let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
     let lines = LineSplitter::new(None, text);
     let directives = CompilerDirectives::new(Box::new(lines), SourceFormat::FIXED, directive_parser(grammars));
     drained(ProgramArea::new(Box::new(directives), 1, TabStops::new()))
@@ -157,7 +158,7 @@ fn values_in_conditional_compilation() {
 #[test]
 fn source_format_by_set() {
     let of = |value: &str| {
-        let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+        let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
         let text = format!("       >>SET SOURCEFORMAT {value}\nMOVE A TO B\n");
         let lines = LineSplitter::new(None, &text);
         let stream = drained(CompilerDirectives::new(Box::new(lines), SourceFormat::FIXED, directive_parser(grammars)));

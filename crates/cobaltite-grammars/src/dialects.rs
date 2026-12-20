@@ -39,6 +39,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::sync::Mutex;
 
 use cobaltite_cobol::{Extensions, FirstFolder, NameCase};
@@ -1677,7 +1678,7 @@ impl Dialect {
         let this = Dialect { word_directives: WordDirectives { flag: None, ..this.word_directives }, ..this };
         let this = &this;
         let is_one =|w: &String| grammars.has_word(w) && this.reserves(w) == Some(false);
-        let words: BTreeSet<Rc<str>> = declared(source).into_iter().filter(is_one).map(Rc::from).collect();
+        let words: BTreeSet<Arc<str>> = declared(source).into_iter().filter(is_one).map(Arc::from).collect();
         let has_own = (this.name == "GC" || this.name == "MF") && (this.list.is_some() || this.words.is_some());
         let free = words.iter().filter(|w| has_own && this.frees(w)).cloned().collect();
         (!words.is_empty()).then(|| Names::new(grammars, grammar, words, &|m| !this.allows(m)).with_free(free))

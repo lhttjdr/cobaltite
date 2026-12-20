@@ -2,9 +2,10 @@
        PROGRAM-ID. ORAPLSQL.
       * Pro*COBOL with blocks of PL/SQL (G E-28, chapter 6), which
       * Oracle Database executes, and the interpreter of PL/SQL: with
-      * plsql.toml, which has no answer for the blocks, and with the
-      * database and plsql = "interpreter" (plsql.interpreter). The
-      * same comes out each way, the messages of errors as well.
+      * plsql.toml, plsql = "interpreter" without the database, and
+      * with the database and plsql = "interpreter"
+      * (plsql.interpreter). The same comes out each way, the
+      * messages of errors as well.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -70,6 +71,17 @@
              BEGIN :N := Y; END;
            END-EXEC.
            PERFORM SHOW-CODE.
+      * A block which sets :N, then raises: N keeps what it had, as
+      * what a block sets is given back only when it ends without an
+      * error (docs/java.md).
+           MOVE 7 TO N.
+           EXEC SQL EXECUTE
+             DECLARE X VARCHAR2(1);
+             BEGIN :N := 5; X := 'ab'; END;
+           END-EXEC.
+           PERFORM SHOW-CODE.
+           MOVE N TO SHOWN-N.
+           DISPLAY "N" SHOWN-N.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            STOP RUN.
        SHOW-CODE.

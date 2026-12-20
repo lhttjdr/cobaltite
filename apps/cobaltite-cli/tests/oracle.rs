@@ -3,7 +3,8 @@
 //! instead of it; and that is `<name>.out`. `<name>.args` has more options. A program without
 //! `<name>.toml` is of what only the database decides, and with answers it has to be refused.
 //! With `<name>.interpreter` the interpreter of PL/SQL executes the blocks beside the database
-//! too, `run` and compiled, and that is `<name>.out` as well.
+//! too, `run` and compiled, and that is `<name>.out` as well. Translated to Java, each does the same
+//! through JDBC, and sends the database what `run` sends it ([`in_java_with_the_database`]).
 //!
 //! The database is that of COBALTITE_ORACLE, a connect string such as
 //! `//localhost:1521/FREEPDB1`, with the user COBALTITE and the password COBALTITE, as
@@ -42,12 +43,13 @@ fn args(name: &str) -> Vec<String> {
 /// A description of the input which has the database, for the program `name`: with what
 /// `<name>.database` has before `[database]`, such as `environment` with NLS_LANG; with
 /// `plsql = "interpreter"` if `interpreter`, so that the interpreter of PL/SQL executes the blocks.
+/// Its kind has the major version 23, which CONNECT checks the server has.
 fn with_database(work: &Path, name: &str, interpreter: bool) -> PathBuf {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
     let more = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.database"))).unwrap_or_default();
     let (file, plsql) = if interpreter { ("interpreter", "plsql = \"interpreter\"\n") } else { ("database", "") };
     let path = work.join(format!("{name}-{file}.toml"));
-    fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle\"\ndefault = \"{at}\"\n{plsql}")).unwrap();
+    fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();
     path
 }
 
@@ -112,6 +114,195 @@ fn with_the_database_and_with_the_answers() {
         }
     }
     assert!(wrong.is_empty(), "{} of {} programs differ from what they should do:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The Oracle JDBC driver which the programs translated to Java run with: ojdbc11 from Maven Central,
+/// under the Oracle Free Use Terms and Conditions (FUTC), the release of Oracle Free 23.26.4, which
+/// the test downloads into the target folder and checks by its SHA-1 of Maven Central. Nothing of it
+/// goes into the repository.
+const OJDBC_VERSION: &str = "23.26.4.0.0";
+const OJDBC_URL: &str = "https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar";
+const OJDBC_SHA1: &str = "109dbf464e05f2f1770ea05df582170f069c2d29";
+
+/// The jar of [`OJDBC_URL`], downloaded once.
+fn ojdbc() -> PathBuf {
+    let jar = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("ojdbc11-{OJDBC_VERSION}.jar"));
+    let sha1 = |p: &Path| {
+        let o = Command::new("sha1sum").arg(p).output().expect("sha1sum is needed");
+        String::from_utf8_lossy(&o.stdout).split_whitespace().next().unwrap_or_default().to_string()
+    };
+    if !jar.exists() || sha1(&jar) != OJDBC_SHA1 {
+        let part = jar.with_extension("part");
+        let got = Command::new("curl").args(["-fsSL", "-o"]).arg(&part).arg(OJDBC_URL).status().expect("curl is needed");
+        assert!(got.success(), "{OJDBC_URL} could not be downloaded");
+        assert_eq!(sha1(&part), OJDBC_SHA1, "{OJDBC_URL} is not the jar of Maven Central");
+        fs::rename(&part, &jar).unwrap();
+    }
+    jar
+}
+
+/// What Java refuses of the programs, with why: the program, `translated`, `with the answers` or
+/// `with the database`, and what the message has.
+const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
+    // The non-ASCII data of these programs is not in the Java translation yet (docs/java.md).
+    ("nls", "translated", "not supported in Java: characters other than ASCII in data"),
+    ("varsend", "translated", "not supported in Java: characters other than ASCII in data"),
+    // Its answers leave its blocks to the interpreter of PL/SQL, plsql = "interpreter", which is not in the Java runtime (#40).
+    ("plsql", "with the answers", "as the interpreter of PL/SQL is not in the Java runtime"),
+    // TIMESTAMP and INTERVAL columns into characters: the JDBC driver writes them itself, not with the NLS
+    // formats of the session as Oracle does for Pro*COBOL (Programmer's Guide 23, 4.12).
+    ("datetime", "with the database", "not supported in Java: the column 2 of the type TIMESTAMP into characters"),
+    // The JDBC driver gives NULL for an IN parameter of CALL, which keeps its value through OCI.
+    ("call", "with the database", "not supported in Java: what CALL leaves in the bind variable 1"),
+    // A CHARF host table, which Oracle refuses for a PL/SQL table of VARCHAR2 (Programmer's Guide 10.2,
+    // 6-11, Table 6-1), but not as the JDBC driver binds it.
+    ("calldemo-charf", "with the database", "not supported in Java: a host table of CHARF"),
+    // A host table which a block only reads: the JDBC driver cannot give its elements back.
+    ("calldemo", "with the database", "not supported in Java: what the block leaves in the host table of the bind variable 1"),
+    // The handles of LOBs of the database are not in the Java runtime yet (docs/java.md).
+    ("lob", "with the database", "handles of LOBs and runtime contexts"),
+    ("lobfile", "with the database", "handles of LOBs and runtime contexts"),
+    // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC
+    // driver gives no key for DELETE (docs/java.md, "A database through JDBC").
+    ("rowidget-delete", "with the database", "as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE"),
+];
+
+/// The log of the database with each ROWID, which is another one each time the tables are made
+/// again, as `ROWID`: a string of JSON of 18 characters of base 64 (SQL Language Reference 23,
+/// "ROWID Pseudocolumn"), or of `*` and base 64, as Oracle writes the universal ROWID of a row of an
+/// index-organized table (SQL Language Reference 23, "UROWID Data Type").
+fn without_rowids(log: &str) -> String {
+    let mut out = String::with_capacity(log.len());
+    let mut chars = log.chars();
+    while let Some(c) = chars.next() {
+        out.push(c);
+        if c != '"' {
+            continue;
+        }
+        let mut word = String::new();
+        let mut escaped = false;
+        for c in chars.by_ref() {
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                break;
+            }
+            word.push(c);
+        }
+        let base64 = |s: &str| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/');
+        let is_rowid = (word.len() == 18 && base64(&word))
+            || word.strip_prefix('*').is_some_and(|rest| !rest.is_empty() && base64(rest));
+        out.push_str(if is_rowid { "ROWID" } else { &word });
+        out.push('"');
+    }
+    out
+}
+
+/// The same programs translated to Java, whose runtime executes their statements through JDBC
+/// (crates/cobaltite-java/src/CobolDatabase.java), with the Oracle JDBC driver of [`OJDBC_URL`]: each
+/// does `<name>.out` with the database, and with the answers of `<name>.toml`, or without it is
+/// refused with them. Where the JDBC driver does otherwise than ODPI-C, what Java does with the
+/// database is `<name>.jdbc.out` (docs/java.md, "A database through JDBC"): the message of an error,
+/// which JDBC writes "ORA-n: text\n\nhttps://..." where ODPI-C has "ORA-n: text\nHelp: https://...",
+/// and the column of an error on the first line of a block of PL/SQL, which JDBC executes within one of
+/// its own (`CobolDatabase.wrapped`). And what it asks of the database is what `run` asks of it through
+/// ODPI-C: the texts, the values of the bind variables and the order, as both write them into their log
+/// of the database (COBALTITE_DATABASE_LOG and cobaltite.database.log), with the ROWIDs, which are
+/// other ones in each run. What Java refuses is [`REFUSED_IN_JAVA`]. Programs with `<name>.interpreter`
+/// are run without the interpreter of PL/SQL, which is not in the Java runtime.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn in_java_with_the_database() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-java-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let jar = ojdbc();
+    let separator = if cfg!(windows) { ";" } else { ":" };
+    let mut wrong = Vec::new();
+    let names = names();
+    for (name, _, _) in REFUSED_IN_JAVA {
+        assert!(names.iter().any(|n| n == name), "{name} of REFUSED_IN_JAVA is no program of tests/oracle");
+    }
+    let refused = |name: &str, how: &str| REFUSED_IN_JAVA.iter().find(|(n, h, _)| *n == name && *h == how).map(|(_, _, why)| *why);
+    // A refusal as it should be, or what it should do.
+    let check = |wrong: &mut Vec<String>, name: &str, how: &str, o: &Output, expected: &str| match refused(name, how) {
+        Some(why) if o.status.success() || !String::from_utf8_lossy(&o.stderr).contains(why) => wrong.push(format!("{name} in Java {how} is not refused with \"{why}\":\n{}", shown(o))),
+        Some(_) => {}
+        None if shown(o) != format!("exit Some(0)\n--- out\n{expected}--- errors\n") => wrong.push(format!("{name} in Java {how}:\n{}", shown(o))),
+        None => {}
+    };
+    for name in &names {
+        let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+        let expected = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.out"))).unwrap_or_default();
+        let by_jdbc = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.jdbc.out"))).ok();
+        if by_jdbc.as_ref() == Some(&expected) {
+            wrong.push(format!("{name}.jdbc.out is the same as {name}.out, and is not needed"));
+        }
+        let database = with_database(&work, name, false);
+        let folder = work.join(format!("{name}-java"));
+        let translated = cobaltite().arg("java").args(args(name)).arg(&source).arg("-o").arg(&folder).output().unwrap();
+        if let Some(why) = refused(name, "translated") {
+            if translated.status.success() || !String::from_utf8_lossy(&translated.stderr).contains(why) {
+                wrong.push(format!("{name} is not refused in Java with \"{why}\":\n{}", shown(&translated)));
+            }
+            continue;
+        }
+        if !translated.status.success() {
+            wrong.push(format!("{name}: not translated to Java\n{}", shown(&translated)));
+            continue;
+        }
+        let sources: Vec<PathBuf> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
+        let main = sources.iter().find(|p| fs::read_to_string(p).unwrap().contains("public static void main(")).and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().into_owned());
+        let Some(main) = main else {
+            wrong.push(format!("{name}: no class with main"));
+            continue;
+        };
+        let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d"]).arg(&folder).args(&sources).output().expect("javac has to be on the PATH");
+        if !made.status.success() {
+            wrong.push(format!("{name}: not compiled by javac\n{}", shown(&made)));
+            continue;
+        }
+        let classpath = format!("{}{separator}{}", folder.display(), jar.display());
+        let java = |input: &Path, log: Option<&Path>| {
+            let mut c = Command::new("java");
+            c.arg("-cp").arg(&classpath).arg(format!("-Dcobaltite.input={}", input.display()));
+            if let Some(log) = log {
+                c.arg(format!("-Dcobaltite.database.log={}", log.display()));
+            }
+            c.arg(&main).current_dir(&work).env_remove("COBALTITE_INPUT").output().unwrap()
+        };
+        let answers = Path::new(PROGRAMS).join(format!("{name}.toml"));
+        if answers.exists() {
+            check(&mut wrong, name, "with the answers", &java(&answers, None), &expected);
+        } else {
+            let none = work.join(format!("{name}-answers.toml"));
+            fs::write(&none, "format = 1\nother-sql = { sqlcode = 0, row-count = 0 }\n").unwrap();
+            let o = java(&none, None);
+            if o.status.success() || !String::from_utf8_lossy(&o.stderr).contains("not supported without a database") {
+                wrong.push(format!("{name} in Java without the database is not refused:\n{}", shown(&o)));
+            }
+        }
+        let (ours, theirs) = (work.join(format!("{name}-odpi.log")), work.join(format!("{name}-jdbc.log")));
+        let _ = (fs::remove_file(&ours), fs::remove_file(&theirs));
+        let ran = cobaltite().arg("run").arg("--input").arg(&database).args(args(name)).arg(&source).current_dir(&work).env("COBALTITE_DATABASE_LOG", &ours).output().unwrap();
+        let o = java(&database, Some(&theirs));
+        check(&mut wrong, name, "with the database", &o, by_jdbc.as_deref().unwrap_or(&expected));
+        let (sent, sent_by_java) = (fs::read_to_string(&ours).unwrap_or_default(), fs::read_to_string(&theirs).unwrap_or_default());
+        let (sent, sent_by_java) = (without_rowids(&sent), without_rowids(&sent_by_java));
+        // What a refused program sent is what it sent before it was refused.
+        let compared = match refused(name, "with the database") {
+            Some(_) => sent.lines().take(sent_by_java.lines().count()).eq(sent_by_java.lines()),
+            None => sent == sent_by_java,
+        };
+        if ran.status.success() && !compared {
+            let first = sent.lines().zip(sent_by_java.lines()).position(|(a, b)| a != b).unwrap_or_else(|| sent.lines().count().min(sent_by_java.lines().count()));
+            let line = |t: &str| t.lines().nth(first).unwrap_or("(nothing)").to_string();
+            wrong.push(format!("{name}: Java sends the database otherwise than ODPI-C, first in line {}:\n  ODPI-C {}\n  JDBC   {}", first + 1, line(&sent), line(&sent_by_java)));
+        }
+    }
+    assert!(wrong.is_empty(), "{} of {} programs differ in Java:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }
 
@@ -321,7 +512,7 @@ fn sample_schema(guide: &Path) -> Vec<String> {
 /// makes.
 fn make_sample_schema(at: &str, statements: &[String]) {
     use cobaltite_description::sql::database::Database;
-    let mut db = cobaltite_description::sql::Oracle::new(Some(at.to_string()));
+    let mut db = cobaltite_description::sql::Oracle::new(at.to_string(), None);
     db.connect("SCOTT", "TIGER", None).unwrap_or_else(|e| panic!("SCOTT/TIGER, which tools/oracle-db.sh makes: {e:?}"));
     for s in statements {
         db.execute(s, &mut []).unwrap_or_else(|e| panic!("{s}: {e:?}"));
@@ -362,7 +553,7 @@ fn samples_of_the_guide() {
         let typed = fs::read(Path::new(SAMPLES).join(format!("{name}.in"))).unwrap_or_default();
         let accept = if typed.is_empty() { "" } else { "accept = \"standard-input\"\n" };
         let database = work.join(format!("{name}.toml"));
-        fs::write(&database, format!("format = 1\n{accept}[database]\nkind = \"oracle\"\ndefault = \"{at}\"\n")).unwrap();
+        fs::write(&database, format!("format = 1\n{accept}[database]\nkind = \"oracle\"\nconnect = \"{at}\"\n")).unwrap();
         let mut child = cobaltite()
             .arg("run")
             .arg("--input")
@@ -395,4 +586,53 @@ fn samples_of_the_guide() {
     assert!(!names.is_empty());
     assert!(wrong.is_empty(), "{} of {} sample programs differ from what they should do:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
+}
+
+/// `lint.sql.host-length` with the database of `--input` (docs/lint.md): the character host
+/// variables of SELECT ... INTO are compared with CHAR_LENGTH of the VARCHAR2 and CHAR columns of
+/// ALL_TAB_COLUMNS; a wrong password is a mistake of the environment, exit code 3.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn host_length_with_the_database() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap_or_else(|e| panic!("COBALTITE/COBALTITE, which tools/oracle-db.sh makes: {e:?}"));
+    let _ = db.execute("DROP TABLE LINT_HOSTS", &mut []);
+    db.execute("CREATE TABLE LINT_HOSTS (NAME VARCHAR2(20), CODE CHAR(5), AMOUNT NUMBER(10))", &mut []).unwrap();
+    db.commit().unwrap();
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-lint-host-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let desc = work.join("db.toml");
+    fs::write(&desc, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let program = work.join("hostlen.cbl");
+    fs::write(&program, "IDENTIFICATION DIVISION.\nPROGRAM-ID. HOSTLEN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\n01 B PIC X(4).\n01 N PIC 9(5).\nPROCEDURE DIVISION.\n    EXEC SQL WHENEVER SQLERROR GOTO SQL-ERR END-EXEC.\n    EXEC SQL SELECT NAME, CODE, AMOUNT INTO :A, :B, :N FROM LINT_HOSTS WHERE 1 = 0 END-EXEC.\n    STOP RUN.\nSQL-ERR.\n    STOP RUN.\n").unwrap();
+    let run = |password: &str| {
+        cobaltite()
+            .current_dir(&work)
+            .args(["lint", "--format", "FREE", "--sql", "oracle", "--input"])
+            .arg(&desc)
+            .arg(&program)
+            .env("COBALTITE_DATABASE_USER", "COBALTITE")
+            .env("COBALTITE_DATABASE_PASSWORD", password)
+            .output()
+            .unwrap()
+    };
+    // A mistake of the credentials is a mistake of the environment: exit code 3.
+    let wrong = run("NOT-THE-PASSWORD");
+    let errors = String::from_utf8_lossy(&wrong.stderr).into_owned();
+    assert_eq!(wrong.status.code(), Some(3), "{errors}");
+    assert!(errors.contains("ORA-01017") || errors.contains("ORA-"), "{errors}");
+    let out = run("COBALTITE");
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    let errors = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!((errors.as_str(), out.status.code()), ("", Some(1)), "{text}{errors}");
+    let ours: Vec<&str> = text.lines().filter(|l| l.contains("[lint.sql.host-length]")).collect();
+    assert_eq!(ours.len(), 2, "{text}");
+    assert!(ours[0].contains("host variable A has 10 characters, shorter than column LINT_HOSTS.NAME: VARCHAR2 of 20 characters"), "{text}");
+    assert!(ours[1].contains("host variable B has 4 characters, shorter than column LINT_HOSTS.CODE: CHAR of 5 characters"), "{text}");
+    db.execute("DROP TABLE LINT_HOSTS", &mut []).unwrap();
+    db.commit().unwrap();
+    db.disconnect().unwrap();
+    let _ = fs::remove_dir_all(&work);
 }

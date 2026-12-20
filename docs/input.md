@@ -404,7 +404,8 @@ items, so COBOL statements do not compute with them, and the description of the 
 
 `ALLOCATE :v` and `FREE :v` take a host variable of `SQL-CURSOR`, `SQL-ROWID`, `SQL-BLOB`, `SQL-CLOB`,
 `SQL-NCLOB` or `SQL-BFILE`, and `CONTEXT ALLOCATE :c` and `CONTEXT FREE :c` one of `SQL-CONTEXT` (E-7, E-14,
-E-15, E-37, 13-6); another one is refused. None asks the database: `ALLOCATE` puts a new handle into the
+E-15, E-37, 13-6); another one is refused. None asks the database, except that with a database an internal
+LOB of `ALLOCATE` is made empty there (see below): `ALLOCATE` puts a new handle into the
 variable, which is not 0, and `FREE` gives it back. `CONTEXT FREE` puts a null pointer, 0, into the variable
 (E-15); `FREE` does not, as the manual does not say so. `FREE` of a handle which is not allocated, or no
 more, stops the run, as the manual only says that it has to be (E-15, E-37). `ALLOCATE` and `FREE` of a
@@ -1062,20 +1063,45 @@ description.
 
 ### A database for Pro\*COBOL
 
-With `[database]` an Oracle Database executes the statements of Pro\*COBOL (`--sql oracle`), and the file
-has no `[[sql]]` and no `other-sql`:
+`[database]` says which Oracle Database the statements of Pro\*COBOL (`--sql oracle`) are for, and what
+executes the blocks of PL/SQL:
 
 ```toml
 [database]
-kind = "oracle"                       # the only kind
-default = "//localhost:1521/FREEPDB1" # where CONNECT connects without USING
+kind = "oracle:23"                    # "oracle", or with the major version of the server
+connect = "//localhost:1521/FREEPDB1" # where CONNECT connects without USING
+plsql = "database"                    # "database", "interpreter" or "mock"
 ```
+
+- `kind` is `"oracle"`, or `"oracle:"` with the major version, such as `"oracle:23"`. Oracle AI Database 26ai
+  is release 23.26, of major version 23.
+  - With the version, `CONNECT` checks that the server has it, and refuses another one with both versions in
+    the message.
+- With `connect` the database executes the statements.
+  - `CONNECT ... USING` of the program comes before `connect`.
+  - The old name `default` is refused, with a message which says `connect`.
+- Without `connect` the answers of the file (`[[sql]]`, `other-sql`) stand for the database, and a statement
+  without an answer is refused.
+- `plsql` says what executes the blocks of PL/SQL:
+  - `"database"`, the default with `connect`: the database. Refused without `connect`.
+  - `"interpreter"`: Cobaltite's own interpreter, see [The interpreter of PL/SQL](#the-interpreter-of-plsql).
+  - `"mock"`, the default without `connect`: the answers of the file.
+- With `connect` the file has no `[[sql]]` and no `other-sql`, except with `plsql = "mock"`, where they answer
+  the blocks.
+- Tests: `a_description_with_a_database` (crates/cobaltite-description), `a_database_for_pro_cobol`
+  (crates/cobaltite-interp/tests/sql), and with Oracle Database Free `the_version_of_kind_is_that_of_the_server`.
 
 `CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`, or `CONNECT :USR-PWD` with `user/password`, connects as the
 program says. The database gets the text of each statement with its host variables as bind variables:
 those of numeric items as `NUMBER`, the others as texts, and NULL where the indicator is negative. What it
 gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer; an error `ORA-n` is the
 `SQLCODE` `-n`, with its message, and the `SQLSTATE` of Table 8-4 of the Programmer's Guide.
+
+What is sent to the database can be logged: with the environment variable `COBALTITE_DATABASE_LOG` naming
+a file, `run` and compiled programs write into it a line of JSON for each call, as
+`["execute","UPDATE T SET N = :1",[["5","Number"]]]`: the text, each bind variable's value (null for NULL)
+and the type it is sent as: `Text` (a VARCHAR2), `Number`, `Date` or `Boolean`, and `Blob`, `Clob`, `Nclob` or `Bfile` for a locator of a LOB. The Java translation, through JDBC, writes the same lines with the
+system property `cobaltite.database.log` ([java.md](java.md#a-database-through-jdbc)).
 
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
   comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
@@ -1178,9 +1204,17 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
     makes them the same RAW where it wants one, and RAW is the same characters where it wants characters (SQL
     Language Reference 23, "Implicit Data Conversion"). Oracle Free gave this for a `RAW`, a `LONG RAW` and a
     `VARCHAR2` column, and for `WHERE` with a `RAW` column.
-  - Refused: `ROWID`, `DATE` and `BOOLEAN`, whose bytes are not sent yet, and the raws in a block of PL/SQL,
-    which would give back characters.
-  - Tests: tests/oracle/varsend and oracle-refused/var-date.
+  - `ROWID` sends the text of the ROWID which a statement put into it, without the spaces which fill it. The
+    manuals tell nothing of its bytes ("you can assume nothing about its contents", 4-7), and the database
+    gives a ROWID as a text (Table 4-7 on 4-14, note 6). Oracle Free took it in `WHERE ROWID =`.
+  - `DATE` sends a DATE of the database, from its 7 bytes (4-4); `BOOLEAN` a BOOLEAN, TRUE for "TRUE", "true"
+    and integers other than 0, FALSE for "FALSE", "false" and 0 (Programmer's Guide 23, 4.1.2.24). A block of
+    PL/SQL gives them back as such. Oracle Free took them in `INSERT` and `WHERE`, and gave back a DATE plus 1 and
+    `NOT` of a BOOLEAN; a `PIC X(5)` of BOOLEAN then has `FALSE`.
+  - Refused: the raws in a block of PL/SQL, which would give back characters, and a host table of `DATE` or
+    `BOOLEAN` in a block, which would be bound to a PL/SQL table of characters.
+  - Tests: tests/oracle/varsend, varrowid and vardate (also with the interpreter of PL/SQL); `var_rowid_of_pro_cobol` in
+    crates/cobaltite-interp/tests/sql/cases.rs.
 - `FETCH` into host tables gets as many rows as they have, or `ARRAYLEN` says; the last batch, with fewer rows,
   ends with NOT FOUND, and `SQLERRD(3)` counts all rows so far (G 7-4 to 7-7). Test: tests/oracle/fetchvar.
 - `INSERT`, `UPDATE`, `DELETE` and `MERGE` with host tables, also of `USING` in dynamic SQL, are one execution
@@ -1215,8 +1249,17 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
     tables of type CHAR", or VARCHAR2 with `PICX=VARCHAR2` (6-11, Table 6-1). Against a table of VARCHAR2 with
     the default, Oracle Free gives ORA-06550 with PLS-00418, "array bind type must match PL/SQL table row
     type".
-  - Dynamic SQL binds them so with `ARRAYLEN ... EXECUTE` (6-13). Without it the block "will be executed
-    multiple times", once for each element; that is not done yet, and refused.
+  - Dynamic SQL binds them so with `ARRAYLEN ... EXECUTE` (6-13).
+  - Without it the block "will be executed multiple times", once for each element (6-13).
+    - It runs as many times as the smallest table has, or `ARRAYLEN` says; each time takes its own elements.
+    - What a time gives back goes to its elements.
+    - An error stops it at that time. The elements of the times before keep what those gave back, as
+      "processing stops at the row that caused the error" (7-6). Oracle Free gave ORA-00001 at the second
+      time, with the row of the first inserted.
+    - A scalar beside the tables is refused, as "simple host variables are treated as host tables of
+      dimension one" (7-10).
+    - `SQLERRD(3)` is not set, as after any block.
+    - Test: tests/oracle/dynblock, the example of 6-13.
   - Tests: tests/oracle/calldemo (with `PICX=VARCHAR2`, as Sample Program 9 says) and calldemo-charf.
 - A cursor variable (`SQL-CURSOR`) works with a database as with answers: a block of PL/SQL, or a procedure
   which it calls, opens it, and `FETCH` and `CLOSE` take it (6-23 to 6-25).
@@ -1274,9 +1317,44 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - A compiled program keeps the items which `SET DESCRIPTOR` gives (`DATA`, `INDICATOR`, `RETURNED_LENGTH`)
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
-Not yet, and refused with the reason: host tables in other statements than these and in blocks of dynamic SQL
-without `ARRAYLEN ... EXECUTE`, and the handles of LOBs. Java does not execute SQL
-with a database yet.
+Not yet, and refused with the reason: host tables in other statements than these, host tables of locators of
+LOBs, and the locators of LOBs which are not got by `SELECT INTO` or `FETCH` (below). Java does not execute
+SQL with a database yet.
+
+Locators of LOBs with a database refer to the LOBs of the database (G 10.2, 13-5 to 13-19). Test:
+tests/oracle/lob, which runs with the database and with the answers of lob.toml.
+
+- `SELECT INTO` and `FETCH` without host tables get them; more rows than one give SQL-02112, and no locator
+  gets a LOB (Table 8-4). A cursor which a program's `FETCH` gets into a locator is opened with that column
+  as a locator.
+- `ALLOCATE` gives a BLOB, CLOB or NCLOB which is empty on the database, and of no table (13-5), as the
+  answers give it an empty LOB; `FREE` drops it.
+- A statement sends a locator as the LOB of the database which it holds, or NULL of the type of the locator
+  when it holds none (13-5, 13-8). `RETURNING ... INTO` a locator gets the LOB of the row (5-7, 13-5).
+- The statements of LOBs work on the database: `DESCRIBE`, `READ`, `WRITE`, `WRITE APPEND`, `TRIM`, `ERASE`,
+  `APPEND`, `COPY`, `ASSIGN`, `OPEN`, `CLOSE`, `CREATE TEMPORARY` and `FREE TEMPORARY`. They go through
+  DBMS_LOB in blocks of PL/SQL, as the crate counts positions in a CLOB in UTF-16 units; `ASSIGN` is the
+  assignment of PL/SQL, which copies a temporary LOB (13-9).
+- An error of the database is the SQLCODE, where the answers refuse (the codes are below).
+- Refused with the reason:
+  - host tables of locators (tests/oracle-refused/lob-table), and a block of PL/SQL with a locator as a bind
+    variable when the interpreter of PL/SQL executes it, as it has no LOBs;
+  - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
+- `FILE SET` is tested by tests/oracle/lobfile, which has a BFILE locator whose DIRECTORY is not an
+  object of the database and whose file is not on the box: it checks what `FILE SET` and `DESCRIBE` give,
+  and a BFILE which a statement sends, a query gets and `RETURNING ... INTO` gives. `FILE CLOSE ALL` and
+  `LOAD FROM FILE` go to the database, but no test runs them yet.
+
+What Oracle Database Free 23 did through the `oracle` crate (OCI):
+
+- Writing after the end fills the gap with spaces in a CLOB and zero bytes in a BLOB, as the answers do (13-10, 13-12).
+- The errors which the manual names without their codes: TRIM to more than the length gives ORA-22926, a second
+  OPEN ORA-22293, CLOSE of a LOB which is not open ORA-22289. Through DBMS_LOB an offset of 0 gives ORA-21560,
+  and READ after the end ORA-01403. With a database these are the SQLCODEs, where the answers refuse.
+- A locator which `SELECT` got without `FOR UPDATE` can be written: the database does not ask for the lock
+  which the manual says is needed (13-5). The answers refuse such a write.
+- The chunk size of a CLOB of a table was 8060.
+- A temporary LOB can be bound in `INSERT ... VALUES`, which inserts its value.
 
 The sample programs of the Programmer's Guide 12.1 (in Japanese, the HTML in `reference/`) run with `run` against
 Oracle Database Free in the test `samples_of_the_guide` of `apps/cobaltite-cli/tests/oracle.rs`, which
@@ -1312,17 +1390,53 @@ merge test runs `tools/oracle-test.sh` as well.
 
 ### The interpreter of PL/SQL
 
-A block of PL/SQL can also be executed by Cobaltite's own interpreter (crates/cobaltite-plsql) instead of
-the database. Without a database, a block of Pro\*COBOL which has no answer in the description of the
-input, nor `other-sql`, is executed by it; an answer, when there is one, comes first. With `[database]`,
-`plsql = "interpreter"` does the same while the other statements still go to the database; the default,
-`plsql = "database"`, gives the blocks to the database.
+With `plsql = "interpreter"` Cobaltite's own interpreter (crates/cobaltite-plsql) executes the blocks of
+PL/SQL instead of the database:
 
-- The interpreter is checked against Oracle AI Database 26ai Free (23.26.4), and runs blocks of Pro\*COBOL
-  23 and 26 only.
+```toml
+[database]
+kind = "oracle:23"
+plsql = "interpreter"
+```
+
+- Only then: without `[database]`, or with another `plsql`, a block goes where any statement goes (to the database with `connect`, to the answers without).
+- With `connect` the other statements go to the database; without it the answers of the file have them.
+- The interpreter is of the version of `kind`, not of the release of Pro\*COBOL. It is for 23 only, and is
+  checked against Oracle AI Database 26ai Free (23.26.4). `kind` without a version, or with another one, is
+  refused with the versions it is for.
+- Static SQL in a block goes the same way, to the database or to the answers (below).
 - What it does not do yet, and what the manual does not tell, is refused with `not supported yet`; nothing
   is guessed ([evidence.md](evidence.md#plsql-number-arithmetic)).
 - A message of an error is that of release 26, with the `Help:` line ([evidence.md](evidence.md#plsql-number-arithmetic)).
+- Tests: `blocks_of_pl_sql_by_the_interpreter` (crates/cobaltite-interp/tests/sql), and
+  apps/cobaltite-cli/tests/oracle/plsql, with answers and the interpreter, and with the database.
+
+Static SQL in a block (SELECT INTO, INSERT, UPDATE, DELETE, MERGE, COMMIT, ROLLBACK, SAVEPOINT) goes, with
+`connect`, to the database. Without it, it goes to the answers of the description of the input; a
+statement without an answer is refused.
+
+- With a database, the database parses each statement when the block is compiled, as Oracle does: a
+  name of PL/SQL in it which is no column becomes a bind variable (LR 23, Appendix B); ORA-00904 of
+  another name is the error of the compilation. Other errors of the compilation are refused, as
+  Oracle tells them at another place than the database tells the interpreter
+  ([evidence.md](evidence.md#plsql-static-sql)).
+- With answers, an answer is found by the text of the statement as the block has it, with the names
+  of the host variables, and by `with`. A query gets `rows`; INSERT, UPDATE, DELETE and MERGE need
+  `row-count`; an error is `sqlcode` with `message`, which SQLERRM gives. A variable of PL/SQL in the
+  statement is refused, as only a database tells whether it is a column:
+
+  ```toml
+  [[sql]]
+  statement = "SELECT S INTO :NAME FROM T WHERE K = :N"
+  with = { N = 2 }
+  rows = [["two"]]
+  ```
+
+- SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one, after the
+  first row went into its targets; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
+  Oracle gives them.
+- Refused still: BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION,
+  and columns or variables of other types than numbers and texts (a DATE into a text is done).
 
 The cases of the interpreter, which Oracle Database runs as well, are in
 `crates/cobaltite-plsql/tests/cases/*.toml`; a second implementation can run them too. Each `[[case]]` has:
@@ -1331,11 +1445,12 @@ The cases of the interpreter, which Oracle Database runs as well, are in
 |---|---|
 | `name`, `manual` | what it shows, and the release and page of the manual |
 | `block` | the text of the block, with bind variables `:1`, `:2` ... in the order of their first places |
-| `binds` | one for each bind variable, in that order: `type = "number"` or `"text"`, `value` as text, left out for NULL |
+| `binds` | one for each bind variable, in that order: `type = "number"`, `"text"`, `"date"` (`YYYY-MM-DD HH:MI:SS`) or `"boolean"` (`TRUE`, `FALSE`), `value` as text, left out for NULL |
 | `gives` | what the bind variables are after the block: `{ value = "..." }`, `{}` for NULL |
 | `error`, `message` | the ORA code, and the lines of its message; a line ending in `...` is the beginning of a line, and a last line `...` stands for any lines after |
 | `refused` | a part of the `not supported yet` message; Oracle Database does not run the case |
 | `oracle = false` | a case which the manual decides and Oracle Database Free 23.26.4 does otherwise; Oracle Database does not run it |
+| `database = true` | a case whose SQL needs a database: the interpreter runs it with Oracle Database, and the statements `setup` and `cleanup` at the top of the file make and drop its tables |
 
 ### OpenESQL
 

@@ -1,0 +1,365 @@
+//! The linter (docs/lint.md): what is legal COBOL but doubtful, each under a rule with a stable ID,
+//! a default severity and its basis. The settings change the severities; comments in the source turn
+//! rules off for a line, the next line, a paragraph or a file ([`Suppressions`]). What `check` finds
+//! wrong, and what Cobaltite cannot decide, is no lint: it has no rule and cannot be turned off.
+
+use std::collections::{BTreeMap, HashMap};
+use std::fmt;
+use std::rc::Rc;
+
+use cobaltite_core::data::{Position, Tag};
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::{remarks, Model};
+
+mod rules;
+mod suppress;
+
+pub use rules::{ALTER, BAD_ALLOW, COPY_REPLACING_CLASH, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, HOST_LENGTH, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, SELECT_STAR, UNCHECKED, UNREFERENCED, UNUSED_ALLOW};
+pub use suppress::Suppressions;
+
+/// How much a finding of a rule matters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Severity {
+    Off,
+    Info,
+    Warning,
+    Error,
+}
+
+impl Severity {
+    pub fn parse(text: &str) -> Option<Severity> {
+        match text {
+            "off" => Some(Severity::Off),
+            "info" => Some(Severity::Info),
+            "warning" => Some(Severity::Warning),
+            "error" => Some(Severity::Error),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Severity::Off => "off",
+            Severity::Info => "info",
+            Severity::Warning => "warning",
+            Severity::Error => "error",
+        }
+    }
+
+    /// Whether a finding of it makes the command fail: error and warning, not info.
+    pub fn fails(self) -> bool {
+        self >= Severity::Warning
+    }
+}
+
+impl fmt::Display for Severity {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+/// A value of an option of a rule.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Value {
+    Int(i64),
+    Bool(bool),
+    Text(String),
+    Ints(Vec<i64>),
+    Texts(Vec<String>),
+}
+
+impl Value {
+    /// What it is, for a message which says what an option takes.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Value::Int(_) => "a number",
+            Value::Bool(_) => "true or false",
+            Value::Text(_) => "a text",
+            Value::Ints(_) => "a list of numbers",
+            Value::Texts(_) => "a list of texts",
+        }
+    }
+
+    fn same_kind(&self, other: &Value) -> bool {
+        std::mem::discriminant(self) == std::mem::discriminant(other)
+    }
+}
+
+/// A column of a table in the database: its type, and its lengths in characters and in bytes (ALL_TAB_COLUMNS:
+/// CHAR_LENGTH and DATA_LENGTH of a VARCHAR2 or CHAR column).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DbColumn {
+    pub name: String,
+    pub data_type: String,
+    pub char_length: u64,
+    pub data_length: u64,
+}
+
+/// What the rules which need the database ask it (docs/lint.md, lint.sql.host-length): the columns of a
+/// table, in the order of the table. A rule gets one only when a database is there.
+pub trait Schema {
+    fn columns(&mut self, table: &str) -> Result<Vec<DbColumn>, String>;
+}
+
+/// An option of a rule: its name, what it is for, its default, and for a number the least it can be.
+#[derive(Debug)]
+pub struct RuleOption {
+    pub name: &'static str,
+    pub what: &'static str,
+    pub default: Value,
+    pub min: Option<i64>,
+}
+
+/// A rule of the linter.
+#[derive(Debug)]
+pub struct Rule {
+    /// `lint.<group>.<name>`, never changed nor used again.
+    pub id: &'static str,
+    pub default: Severity,
+    /// What it finds.
+    pub what: &'static str,
+    /// Why: a manual page, the standard, or "style".
+    pub basis: &'static str,
+    /// The options it takes, none if it takes none.
+    pub options: &'static [RuleOption],
+}
+
+const CHECK: &str = "the analysis of check";
+
+/// All rules, in the order of docs/lint.md.
+pub const RULES: &[Rule] = &[
+    Rule { id: remarks::NEVER_EXECUTED, default: Severity::Warning, what: "a paragraph, section or statement which no path reaches", basis: CHECK, options: &[] },
+    Rule { id: remarks::NEVER_USED, default: Severity::Warning, what: "a value given to an item and never used after", basis: CHECK, options: &[] },
+    Rule { id: remarks::USED_BEFORE_SET, default: Severity::Warning, what: "an item used before any statement gives it a value", basis: CHECK, options: &[] },
+    Rule { id: remarks::NEVER_SET, default: Severity::Warning, what: "an item used, which nothing gives a value", basis: CHECK, options: &[] },
+    Rule { id: remarks::IMPOSSIBLE_VALUE, default: Severity::Warning, what: "a value of a condition name which its item cannot have", basis: CHECK, options: &[] },
+    Rule { id: remarks::NEVER_EQUAL, default: Severity::Warning, what: "a comparison for equality with a literal which the item can never hold", basis: CHECK, options: &[] },
+    Rule { id: remarks::TRUNCATED, default: Severity::Warning, what: "a value which loses its sign, decimals, leading digits or characters where it goes", basis: CHECK, options: &[] },
+    Rule { id: remarks::NOT_A_NUMBER, default: Severity::Warning, what: "a value which is not a number, for a numeric item", basis: CHECK, options: &[] },
+    Rule { id: remarks::SUBSCRIPTS, default: Severity::Warning, what: "an item of a table with fewer subscripts than it needs", basis: CHECK, options: &[] },
+    Rule { id: remarks::UNDEFINED_AFTER_CONSTANT, default: Severity::Warning, what: "a name not defined, after a condition on constants, which cobc only warns about", basis: CHECK, options: &[] },
+    Rule { id: remarks::UNKNOWN_PROGRAM, default: Severity::Info, what: "a CALL whose programs are not all known", basis: CHECK, options: &[] },
+    Rule { id: remarks::ARGUMENTS, default: Severity::Warning, what: "arguments which may not fit the parameters of the program called", basis: CHECK, options: &[] },
+    Rule { id: remarks::NOT_ALL_COMPILERS, default: Severity::Warning, what: "what not all compilers can do: move, compare, calculate with or pass some kinds of data", basis: CHECK, options: &[] },
+    Rule { id: remarks::COMMAREA, default: Severity::Warning, what: "a COMMAREA, a container or the data of START which may not fit", basis: CHECK, options: &[] },
+    Rule { id: remarks::ORACLE_IFDEF, default: Severity::Info, what: "symbols of EXEC ORACLE IFDEF and IFNDEF which nothing defines", basis: CHECK, options: &[] },
+    Rule { id: remarks::VALUES_FIRST_ELEMENT, default: Severity::Warning, what: "host tables and scalars together in VALUES, of which only the first element is used", basis: "Pro*COBOL Programmer's Guide 10.2, 7-10", options: &[] },
+    Rule { id: ALTER, default: Severity::Warning, what: "ALTER", basis: "obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 config/cobol85.conf and cobol2002.conf, alter-statement", options: &[] },
+    Rule { id: GO_TO, default: Severity::Off, what: "GO TO", basis: "style", options: &[] },
+    Rule { id: FALL_THROUGH, default: Severity::Info, what: "a paragraph which a PERFORM runs and which also falls through into the next one", basis: "style; check's flow analysis finds it", options: &[] },
+    Rule { id: UNREFERENCED, default: Severity::Info, what: "a data item which no statement and no other item refers to", basis: "style", options: &[] },
+    Rule { id: IMPLICIT_END, default: Severity::Info, what: "IF, EVALUATE, READ and the other statements with a scope terminator, ended without it", basis: "style; the explicit scope terminators are those of ISO 1989:1985", options: &[] },
+    Rule { id: SELECT_STAR, default: Severity::Warning, what: "SELECT * into host variables, by INTO or by a cursor", basis: "style: the host variables no longer match when the columns change", options: &[] },
+    Rule { id: NO_WHERE, default: Severity::Warning, what: "UPDATE or DELETE of embedded SQL without WHERE", basis: "style: it changes every row", options: &[] },
+    Rule { id: MAGIC_NUMBER, default: Severity::Off, what: "a numeric literal in the procedure division other than 0 and 1", basis: "style", options: &[RuleOption { name: "allowed", what: "numbers which are not magic, with 0 and 1", default: Value::Ints(Vec::new()), min: None }] },
+    Rule { id: NESTING, default: Severity::Warning, what: "a statement nested deeper than max-depth", basis: "style", options: &[RuleOption { name: "max-depth", what: "the most statements one in another", default: Value::Int(5), min: Some(1) }] },
+    Rule { id: PARAGRAPH, default: Severity::Warning, what: "a paragraph longer than max-lines lines", basis: "style", options: &[RuleOption { name: "max-lines", what: "the most lines of a paragraph", default: Value::Int(100), min: Some(1) }] },
+    Rule { id: UNCHECKED, default: Severity::Warning, what: "embedded SQL with no WHENEVER SQLERROR in effect and no test of SQLCODE or SQLSTATE after it", basis: "style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15", options: &[] },
+    Rule { id: HOST_LENGTH, default: Severity::Warning, what: "a host variable shorter than the column which it gets", basis: "Pro*COBOL Programmer's Guide 10.2, 4-19 (text cut to its host variable); needs the database", options: &[] },
+    Rule { id: GO_TO_OUT_OF_RANGE, default: Severity::Warning, what: "a GO TO from inside the range of an active PERFORM to outside it", basis: "style; which PERFORM returns differs by compiler and setting: HRCDRHCDIR6T (PERFORM-TYPE), docs/compatibility.md", options: &[] },
+    Rule { id: COPY_REPLACING_CLASH, default: Severity::Warning, what: "a name which COPY ... REPLACING makes the same as another name of the program", basis: "style: two names are the same", options: &[] },
+    Rule { id: UNUSED_ALLOW, default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md", options: &[] },
+    Rule { id: BAD_ALLOW, default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/lint.md", options: &[] },
+];
+
+pub fn rule(id: &str) -> Option<&'static Rule> {
+    RULES.iter().find(|r| r.id == id)
+}
+
+/// The severity of each rule: the default, or what the settings say.
+#[derive(Clone, Debug, Default)]
+pub struct Settings {
+    severities: HashMap<&'static str, Severity>,
+    options: HashMap<&'static str, BTreeMap<String, Value>>,
+}
+
+impl Settings {
+    /// `ID=severity`, as `--rule` gives it, or the ID and the severity of `[lint]`.
+    pub fn set(&mut self, id: &str, severity: &str) -> Result<(), String> {
+        let rule = rule(id).ok_or_else(|| format!("{id} is not a rule of the linter: `cobaltite lint --list-rules` lists them"))?;
+        let severity = Severity::parse(severity).ok_or_else(|| format!("{severity} is not a severity: it can be error, warning, info or off"))?;
+        self.severities.insert(rule.id, severity);
+        Ok(())
+    }
+
+    pub fn severity(&self, id: &str) -> Severity {
+        match rule(id) {
+            Some(r) => self.severities.get(r.id).copied().unwrap_or(r.default),
+            // Every remark has a rule (`every_remark_has_a_rule`).
+            None => panic!("{id} is not a rule of the linter"),
+        }
+    }
+
+    /// Sets an option of `id`: its name must be one the rule has, and its value of the kind of the default.
+    pub fn set_option(&mut self, id: &str, key: &str, value: Value) -> Result<(), String> {
+        let rule = rule(id).ok_or_else(|| format!("{id} is not a rule of the linter: `cobaltite lint --list-rules` lists them"))?;
+        let option = rule.options.iter().find(|o| o.name == key).ok_or_else(|| match rule.options.is_empty() {
+            true => format!("{id} has no options"),
+            false => format!("{key} is not an option of {id}: it has {}", rule.options.iter().map(|o| o.name).collect::<Vec<_>>().join(", ")),
+        })?;
+        if !option.default.same_kind(&value) {
+            return Err(format!("{key} of {id} takes {}, not {}", option.default.kind(), value.kind()));
+        }
+        if let (Some(min), Value::Int(n)) = (option.min, &value) {
+            if *n < min {
+                return Err(format!("{key} of {id} must be at least {min}, not {n}"));
+            }
+        }
+        self.options.entry(rule.id).or_default().insert(key.to_string(), value);
+        Ok(())
+    }
+
+    /// The value of an option, or its default.
+    pub fn option(&self, id: &str, key: &str) -> Value {
+        if let Some(v) = self.options.get(id).and_then(|m| m.get(key)) {
+            return v.clone();
+        }
+        rule(id).and_then(|r| r.options.iter().find(|o| o.name == key)).map(|o| o.default.clone()).unwrap_or(Value::Int(0))
+    }
+
+    /// A number, or its default.
+    pub fn int(&self, id: &str, key: &str) -> i64 {
+        match self.option(id, key) {
+            Value::Int(n) => n,
+            _ => 0,
+        }
+    }
+
+    /// A list of numbers, or its default.
+    pub fn ints(&self, id: &str, key: &str) -> Vec<i64> {
+        match self.option(id, key) {
+            Value::Ints(v) => v,
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// A COPY statement which the text of a finding came through: where it is.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Copy {
+    pub resource: Option<String>,
+    pub line: i32,
+    pub column: i32,
+}
+
+/// Where a finding is: the file, or copybook, the line and column, where it ends and the COPY
+/// statements it came through (docs/lint.md, JSON output, and docs/json.md, Positions).
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Place {
+    /// The resource of the position: the copybook, or the file itself.
+    pub resource: Option<String>,
+    pub line: i32,
+    pub column: i32,
+    /// The last character, included: line and column, when it is in the same resource.
+    pub end: Option<(i32, i32)>,
+    /// The COPY statements which the text came through, the outermost first.
+    pub copy: Vec<Copy>,
+}
+
+impl Place {
+    pub fn of(p: &Position) -> Place {
+        Place { resource: p.resource().map(|r| r.to_string()), line: p.linenumber, column: p.position_in_line, end: None, copy: Vec::new() }
+    }
+
+    /// Where a token is: from its first to its last character, with the COPY statements before it.
+    pub fn of_token(t: &cobaltite_core::data::TokenRef) -> Place {
+        let (start, end) = (t.start(), t.end());
+        let last = (end.resource() == start.resource()).then(|| (end.linenumber, end.position_in_line));
+        let mut copy = Vec::new();
+        let mut at = t.replaced();
+        while let Some(r) = at {
+            copy.push(Copy { resource: r.start.resource().map(|r| r.to_string()), line: r.start.linenumber, column: r.start.position_in_line });
+            at = r.context.as_ref();
+        }
+        copy.reverse();
+        Place { resource: start.resource().map(|r| r.to_string()), line: start.linenumber, column: start.position_in_line, end: last, copy }
+    }
+
+    /// Where a node is: from its first token to the last, as `check --json` gives it.
+    pub fn of_node(node: &Tree) -> Option<Place> {
+        let first = node.start_token()?;
+        let mut place = Place::of_token(&first);
+        if let Some(last) = node.end_token() {
+            if last.start().resource() == first.start().resource() {
+                place.end = Some((last.end().linenumber, last.end().position_in_line));
+            }
+        }
+        Some(place)
+    }
+}
+
+/// What a rule found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Finding {
+    pub rule: &'static str,
+    pub severity: Severity,
+    pub text: String,
+    pub place: Option<Place>,
+}
+
+/// The remarks of the programs of a file, as findings of their rules, with the severities of the
+/// settings, less those which are off or which a comment turns off.
+pub fn remarks(model: &Model, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
+    let issues = model.programs.iter().flat_map(|p| &p.issues).filter(|i| i.certainty.is_remark());
+    let found = issues.map(|i| (i.id, i.text.clone(), Place::of_node(&i.node)));
+    found.filter_map(|(rule, text, place)| finding(rule, text, place, settings, suppressions)).collect()
+}
+
+/// What the rules which look at the syntax tree find in it (docs/lint.md, First rules), with the
+/// severities of the settings, less those which are off or which a comment turns off.
+pub fn syntax(tree: &Rc<Tree>, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
+    let found = rules::find(tree, settings).into_iter();
+    found.filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect()
+}
+
+/// What the rules which look at the model find in it (docs/lint.md), with the severities of the
+/// settings, less those which are off or which a comment turns off. Without a database.
+pub fn model_rules(model: &Model, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
+    model_rules_with_schema(model, settings, suppressions, None).unwrap_or_default()
+}
+
+/// As [`model_rules`], with the database for the rules which need one. A mistake of the database
+/// is returned, not made a finding.
+pub fn model_rules_with_schema(model: &Model, settings: &Settings, suppressions: &mut Suppressions, schema: Option<&mut dyn Schema>) -> Result<Vec<Finding>, String> {
+    let found = match schema {
+        Some(s) => rules::model_rules(model, settings, Some(s))?,
+        None => rules::model_rules(model, settings, None)?,
+    };
+    Ok(found.into_iter().filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect())
+}
+
+/// A finding of `rule` at `place`, unless it is off there.
+pub fn finding(rule: &'static str, text: String, place: Option<Place>, settings: &Settings, suppressions: &mut Suppressions) -> Option<Finding> {
+    let severity = settings.severity(rule);
+    if severity == Severity::Off || place.as_ref().is_some_and(|p| suppressions.allows(rule, p)) {
+        return None;
+    }
+    Some(Finding { rule, severity, text, place })
+}
+
+/// A line of the source: the text of its comments, where they begin, and whether it has more.
+#[derive(Debug, Default)]
+struct Line {
+    comment: String,
+    comment_at: Option<cobaltite_core::data::TokenRef>,
+    code: bool,
+}
+
+/// The lines of a tree, by their resource and number. A comment can be several tokens, and the `*`
+/// which begins a comment, as `*>` or in the indicator area, is not always one of them: it is no code
+/// when a comment comes right after it.
+fn lines(tree: &Tree) -> BTreeMap<(Option<String>, i32), Line> {
+    let mut lines: BTreeMap<(Option<String>, i32), Line> = BTreeMap::new();
+    let tokens = tree.tokens();
+    for (i, t) in tokens.iter().enumerate() {
+        let line = lines.entry((t.start().resource().map(|r| r.to_string()), t.start().linenumber)).or_default();
+        if t.has_tag(Tag::COMMENT) {
+            line.comment_at.get_or_insert_with(|| t.clone());
+            line.comment.push_str(t.text());
+        } else if !t.text().trim().is_empty() {
+            let opens = t.text() == "*" && tokens.get(i + 1).is_some_and(|n| n.has_tag(Tag::COMMENT) && n.start().linenumber == t.start().linenumber);
+            line.code |= !opens;
+        }
+    }
+    lines
+}

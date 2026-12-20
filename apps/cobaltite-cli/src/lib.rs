@@ -1,5 +1,7 @@
 //! Support code for the `cobaltite` command line tool, shared with its tests.
 
+pub mod format;
+pub mod scan;
 pub mod semantic;
 
 pub mod link {

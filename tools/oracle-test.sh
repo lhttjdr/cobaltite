@@ -9,6 +9,8 @@
 # database is that of tools/oracle-db.sh, which tells what it takes from Oracle. Without
 # COBALTITE_ORACLE_KEEP=1 the container is removed after the tests; with it, it is
 # cobaltite-oracle, which stays and is used again, as the merge test does.
+# The test of the programs translated to Java takes the Oracle JDBC driver (ojdbc11, under the
+# Oracle Free Use Terms and Conditions) from Maven Central, and needs a JDK, 17 or later.
 set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/oracle-db.sh"

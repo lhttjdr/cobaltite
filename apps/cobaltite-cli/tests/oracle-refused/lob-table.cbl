@@ -1,7 +1,8 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORAVDATE.
-      * Pro*COBOL with a database, refused: what EXEC SQL VAR ... IS
-      * DATE sends, its 7 bytes (G 4-4), which are not sent yet.
+       PROGRAM-ID. ORALOBTB.
+      * Pro*COBOL with a database, refused: a host table of locators of
+      * LOBs (G 10.2, 13-5, 13-8), which is not done yet; SELECT INTO,
+      * FETCH and RETURNING get single locators (tests/oracle/lob).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -25,13 +26,14 @@
           05 SQLEXT PIC X(8).
        01 USR PIC X(10) VALUE "COBALTITE".
        01 PWD PIC X(10) VALUE "COBALTITE".
-       01 D PIC X(7).
-           EXEC SQL VAR D IS DATE END-EXEC.
-       01 N PIC S9(4) COMP.
+       01 LOCS.
+          05 A-CLOBS SQL-CLOB OCCURS 2 TIMES.
        PROCEDURE DIVISION.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
-           MOVE X"77C20A110E180D" TO D.
-           EXEC SQL SELECT 1 INTO :N FROM DUAL WHERE SYSDATE > :D
-           END-EXEC.
+           EXEC SQL ALLOCATE :A-CLOBS END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR
+             SELECT TO_CLOB('A') FROM DUAL END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO :A-CLOBS END-EXEC.
            DISPLAY SQLCODE.
            STOP RUN.

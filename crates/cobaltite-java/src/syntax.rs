@@ -13,7 +13,7 @@ pub(crate) type Result<T> = std::result::Result<T, Error>;
 pub(crate) fn position(node: &Tree) -> Position {
     match node.start_position() {
         None => Position::default(),
-        Some(p) => Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line },
+        Some(p) => Position { file: p.resource().cloned(), line: p.linenumber, column: p.position_in_line, copied_at: None },
     }
 }
 

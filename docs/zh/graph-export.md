@@ -32,6 +32,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `-o <dir>`：输出目录。每次重新写，原有内容会被删除。
 - `--base <manifest>`：输出上层，即与该底层的差异。不给这个选项时输出底层，即整个项目。
 - `--whole-callers`：在上层里，把与其他程序之间的边有变化的程序整个作为一个单元输出。适用于索引工具只能整程序替换的情况。
+- `-j, --jobs <n>`：同时分析的文件数，每个文件一个线程（默认每个 CPU 一个）。与 `check` 一样，线程数不同，输出相同。
 
 只要输出写成功，退出码就是 0，即使有程序分析失败。这些程序和原因记在清单里，见[未知](#未知)。
 
@@ -51,7 +52,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 顶点：
 
 ```json
-{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"id":"paragraph:PAYROLL//MAIN","unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
+{"type":"node","id":"paragraph:PAYROLL//MAIN","labels":["Paragraph"],"properties":{"unit":"src/payroll.cbl","name":"MAIN","file":"src/payroll.cbl","line":12,"column":8,"end_line":20,"end_column":30,"copy":[]}}
 ```
 
 边：
@@ -63,9 +64,11 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 规则：
 
 - 每个顶点只有一个 label，即它的类型。
-- 我们的 ID 写两次：
-  - 一次作为 APOC 的 `id`，导入器用它把边接到顶点上，然后映射成自己的记录 ID；
-  - 一次作为属性 `id`，留在数据库里。导入器的记录 ID（RID）是它内部的，不使用。
+- 键按 APOC 的顺序写：先 `type`，再 `id`，然后是其余的键。ArcadeDB 的 `IMPORT DATABASE` 只有在文件里出现 `"type":"node","id":"` 这段文本时，才把它当作 Neo4j 导出（在 ArcadeDB 26.12.1 上试过），所以按字母排序的键导入不了。
+- 我们的 ID 就是 APOC 的 `id`：
+  - 导入器用它把边接到顶点上，并把它存进顶点的属性 `id`。所以顶点的 `properties` 里没有 `id`（有的话导入器会把它改名为 `_id`）；
+  - 边的 APOC ID 只用于连接，所以边在属性 `id` 里再写一次 ID；
+  - 导入器的记录 ID（RID）是它内部的，不使用。
 - 属性是平的：字符串、数、布尔值和字符串列表。APOC 导出里没有 map，所以位置拆成几个属性来写（[位置](#位置)）。
 - 一个文件里，所有顶点在所有边之前，与 APOC 导出相同。
 - 程序的每个顶点和边都有属性 `unit`，即它所属的单元（[单元](#单元键与清单)）。程序之间共享的顶点（文件、表、列、copybook、容器）是 `"unit":"shared"`。
@@ -122,8 +125,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码，最多 200 个字符）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program` |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
-| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`、`offset`、`length`（字节，已知时）、`occurs`、`redefines`（ID） |
-| `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`、`access`、`assign`（照原写法） |
+| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID） |
+| `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
 | `File` | 外部文件，程序之间共享 | `name` |
 | `Table` | SQL 表或视图 | `name`、`schema` |
 | `Column` | 表的列 | `name` |
@@ -136,14 +139,15 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | label | 起点 | 终点 | 属性 | 单元 |
 |---|---|---|---|---|
 | `CONTAINS` | Program、Section、Paragraph | Section、Paragraph、Statement、嵌套 Program | `order` | 程序 |
-| `HAS_BLOCK` | Paragraph | BasicBlock | | 程序 |
+| `HAS_BLOCK` | Paragraph；不在段落里的语句用 Section 或 Program | BasicBlock | | 程序 |
 | `FLOWS_TO` | BasicBlock | BasicBlock | `case`（[控制流](#控制流)） | 程序 |
-| `PERFORMS` | Statement | Paragraph 或 Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`） | 程序 |
-| `DEFINES` | Program | DataItem、FileDescription | | 程序 |
+| `PERFORMS` | Statement（PERFORM、SORT、MERGE、XML PARSE、带 WHENEVER ... DO PERFORM 的 EXEC SQL） | Paragraph 或 Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`；`once` 没有） | 程序 |
+| `DEFINES` | Program | DataItem（01、77、66 级）、FileDescription | | 程序 |
+| `HAS_RECORD` | FileDescription | DataItem | | 程序 |
 | `HAS_PART` | DataItem | DataItem | `order` | 程序 |
 | `REDEFINES` | DataItem | DataItem | | 程序 |
 | `OVERLAPS` | DataItem | DataItem | | 程序 |
-| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`）、`implicit` | 程序 |
+| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit` | 程序 |
 | `REACHES` | Statement | Statement | `item`（数据项的 ID） | 程序 |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（主变量的 ID）、`into`、`from` | 程序 |
 | `ASSIGNED_TO` | FileDescription | File | | 程序 |
@@ -167,7 +171,10 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `size-error`、`not-size-error` | 算术语句 |
 | `overflow`、`not-overflow` | STRING、UNSTRING、CALL ON OVERFLOW |
 | `exception`、`not-exception` | CALL、ACCEPT、DISPLAY、XML、JSON、INVOKE |
-| `eop` | WRITE AT END-OF-PAGE |
+| `eop`、`not-eop` | WRITE AT END-OF-PAGE |
+| `escape`、`not-escape` | ACCEPT ON ESCAPE |
+| `no-data`、`with-data` | RECEIVE |
+| `catch`、`finally` | TRY |
 | `go-to` | GO TO |
 | `go-to:<n>`、`go-to:other` | GO TO DEPENDING ON，第 n 个过程名，从 1 起；值超出范围时为 `other` |
 | `altered` | 可能被 ALTER 改掉的 GO TO：某个 ALTER 设的每个目标各一条边 |
@@ -180,23 +187,46 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 没有 `FLOWS_TO` 出边的块结束运行单元或程序，其最后一个语句带 `ends`。
 
+边的生成方式：
+
+- case 来自控制流分析在建立每条连接时记下的值（`cobaltite_semantics::flow::Case`），导出时不从文本猜测。
+- 块从以下位置开始：有多条边指向的语句、非 `next` 边的目标、有多条出边的语句之后，以及每个段落。
+- 没有语句的段落自成一块 `block:P/S/PARA#0`，`statements` 为空；没有语句的节是 `block:P/S/#0`。
+- 没有语句的 WHEN 共用下一个 WHEN 的语句：每个 WHEN 一条边，如 `when:1` 和 `when:2`。末尾没有语句的 WHEN，以及没有语句或不存在的 WHEN OTHER，走到 EVALUATE 之后。
+- 同时有某个短语和它的 NOT 短语（如 ON SIZE ERROR 和 NOT ON SIZE ERROR）的语句没有 `next` 边：两者必执行其一。
+- PERFORM：从 PERFORM 进入过程是 `perform`；从每个到达最后一个过程（THRU）末尾的块回到 PERFORM 之后是 `return`。有 TIMES、UNTIL 或 VARYING 时，返回到判断：`loop` 回到过程里，`loop-exit` 出循环。先判断时，PERFORM 本身也有一条 `loop-exit` 出边。
+- 有循环的内联 PERFORM 以 `loop` 进入其语句，以 `loop-exit` 出去；最后一个语句以 `next` 回到它。
+- 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
+- EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
+- EXEC CICS：从设置 HANDLE CONDITION、AID、ABEND 的命令到其标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；HANDLE ABEND LABEL 为 `cics:ABEND`）。CICS 实际在之后的某个命令处跳转，这条边代表那次跳转。
+- `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
+
 ## 数据流
 
-- `USES` 把每个语句连到它读或写的每个数据项：
-  - 被写的项：MOVE（含 CORRESPONDING，每对项一条边）、COMPUTE 等算术语句、INITIALIZE（每个被设值的基本项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL BY REFERENCE 的实参（`update`：被调程序可能写它）；
+- `USES` 把每个语句连到它读或写的每个数据项，取自使用分析的结果（`Program::uses`）：
+  - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL BY REFERENCE 的实参（`update`：被调程序可能读也可能写它）；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
-  - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS）带 `implicit: true`。
+  - `length`：只用到项的长度；`any`：用到它的地址，或它是文件的键；
+  - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的键）带 `implicit: true`；
+  - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
 - `REACHES` 从写某个项的语句，指向在控制流的某条路径上、中间没有再写、可能读它的语句。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。`REACHES` 表示"可能"：至少一条路径上成立。
-- `OVERLAPS` 连接存储重叠、但互不包含的两个项：REDEFINES 和 RENAMES。
+  - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
+  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。
+  - `item` 是被读的项。一次写对一次读涉及多个项时，每个项一条边：`REACHES[<项 ID>]`。
+- `OVERLAPS` 连接存储重叠、但互不包含的两个项：一个项和它 REDEFINES 的项；66 级项和它 RENAMES 的最外层各项。它们的组成部分也相互重叠。
+- 66 级项的 ID 带它的记录名 `data:P/REC.ALIAS`，与 COBOL 的限定方式一致；它由程序定义（DEFINES），不是记录的组成部分。
+- `offset` 和 `length` 暂不输出：它们所依赖的分析没有给出项在记录里的位置。
 
 ## 程序之间
 
 程序之间的边取决于不止一个程序，所以不放在任一程序的单元里，而在 links 单元里。该单元每次运行都根据每个程序的接口摘要重新计算（见[单元](#单元键与清单)）。
 
 - **CALL：**
-  - `CALLS` 从 CALL 语句指向被调程序；
-  - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参；
-  - BY REFERENCE 的实参是双向传递的。
+  - `CALLS` 从 CALL 语句指向被调程序，带 `static`（字面量目标为 true）和 `via`（`call`、`link`、`xctl`、`start`）；
+  - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
+  - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
+  - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；
+  - 所有单元里都没有的被调程序是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`。
 - **文件：**
   - 每个 `FileDescription` 按外部名 `ASSIGNED_TO` 一个 `File`；
   - ASSIGN 同一名字的两个程序共享这个 `File` 顶点；
@@ -204,25 +234,27 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
   - 选择列表为 `*` 时，读的是表而不是列；
-  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）。
+  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
+  - 语句涉及多个表时，未限定的列不连 Column 边（不猜属于哪个表），Table 边照常。
 - **CICS：**
-  - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`；
-  - PUT CONTAINER 和 GET CONTAINER 是对 `Container` 的 `WRITES` 和 `READS`；
+  - 带 COMMAREA 的 LINK 和 XCTL 是 `CALLS`（看 `via`），并有从 COMMAREA 项指向被调程序 DFHCOMMAREA 的 `PASSES`，双向（`back: true`）；
+  - PUT、DELETE 和 MOVE 的目标是对 `Container` 的 `WRITES`，GET 和 MOVE 的来源是 `READS`（`channel/name` 取自字面量）；
   - RETURN TRANSID 和 START 是对 `Transaction` 的 `STARTS`；
-  - 项目的 `[cics] transactions` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序。
+  - 项目的 `[cics.transactions]` 表写了事务对应的程序时，用 `RUNS` 把事务连到该程序（在 links 单元里；表里写了但不在任何单元的程序是 `found: false` 的 `Program`）。
 
 ## 未知
 
 分析不知道的地方明确标出，不猜。
 
-- 目标或对象未知的语句带 `unknown`，即原因列表：
+- 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
   - `call-target`：CALL 一个数据项；
   - `assign`：ASSIGN 到数据项；
   - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE；
-  - `cics-dynamic`：PROGRAM、CHANNEL 或 CONTAINER 的名字是数据项；
-  - `alter`：目标不明的 ALTER；
+  - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
+  - `alter`：ALTER 了未知的过程；
   - `not-found`：被调程序不在项目里的 CALL。
   本应生成的边不输出。
+- 不在任何单元里的被调程序是 `found: false` 的 `Program`。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`。
 
@@ -277,23 +309,26 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - `manifest.json`；
 - `units/<unit>.jsonl`，每个单元一个；
 - `shared.jsonl` 和 `links.jsonl`；
-- `graph.jsonl`：以上全部合成一个文件，顶点在前，供导入器使用；
+- `graph.ndjson`：以上全部合成一个文件，顶点在前，供导入器使用。不用 `.jsonl`：ArcadeDB 把以 `.jsonl` 结尾的文件当作它自己的导出格式，而不是 Neo4j 的；
 - `schema.sql`：类型和 `id` 上的唯一索引（[导入](#导入-arcadedb)）。
 
 ## 上层
 
 `analyze --base <base>/manifest.json -o <upper>` 重算键与底层不同的单元，以及 links 单元。输出：
 
-- `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`，相对底层的单元列表，每项带其程序；
+- `changes.json`：`{"added":[...], "changed":[...], "removed":[...]}`，相对底层的单元列表，每项为 `{"unit":"src/payroll.cbl","programs":["program:PAYROLL"]}`；
 - `delete.jsonl`：要删的东西，一行一条：
   - `{"type":"delete","unit":"src/payroll.cbl"}`：该单元的所有顶点，连同它们的边，每个变了或删除的单元一条；
-  - `{"type":"delete","id":"<id>","label":"<label>"}`：已不存在的 links 边，或已没有单元使用的共享顶点；
-- `upsert.jsonl`，按[行格式](#行格式)：
+  - `{"type":"delete","id":"<id>","label":"<label>"}`：已不存在或已变化的 links 边、links 顶点（`found: false` 的 `Program`），或已没有单元使用或已变化的共享顶点；
+- `upsert.jsonl`，按[行格式](#行格式)，顶点在前：
   - 每个新增或变了的单元的顶点和边；
-  - 新的共享顶点；
+  - 新的或变了的共享顶点和 links 顶点；
   - 新的或变了的 links，以及连到变了的单元顶点的每条 link（删除该单元顶点时它们也被删了）；
 - `manifest.json`：应用上层之后的底层清单，`"layer": "upper"`，`"base"` 为底层清单的哈希；
-- `apply.sql`：执行这两个文件的 ArcadeDB 脚本。
+- `apply.sql`：执行这两个文件的 ArcadeDB 脚本，每条语句一行；
+- `units/<unit>.jsonl`：在 `upsert.jsonl` 里整单元写出的那些单元，与底层的同样格式。
+
+键与底层相同的单元不输出。它的输出仍会与底层的单元文件比较：CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变，该单元也算变了。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
 
 应用上层：先 `delete.jsonl`，再 `upsert.jsonl`。变了的 links 保持原 ID，所以会替换底层里的那些边。
 
@@ -305,7 +340,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ```sql
 CREATE DATABASE cobol
-IMPORT DATABASE file:///path/to/base/graph.jsonl
+IMPORT DATABASE file:///path/to/base/graph.ndjson
 ```
 
 然后执行 `schema.sql` 建唯一索引。upsert 要求所匹配的属性上有唯一索引（手册 §14.4 UPDATE 的 UPSERT 子句；§14.23.18）。每个类型一组：
@@ -354,7 +389,10 @@ MATCH (n {unit: 'src/payroll.cbl'}) DETACH DELETE n;
 MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cbl', p.name = 'MAIN';
 ```
 
-查过的资料：ArcadeDB 手册 26.11.1（docs.arcadedb.com 的 PDF，2026-12-20），§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18。还没有在运行中的 ArcadeDB 上试过，导入器的第一个测试会做这件事。
+查过的资料：
+
+- ArcadeDB 手册 26.11.1（docs.arcadedb.com 的 PDF，2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18；
+- 容器里的 ArcadeDB 26.12.1，即 `tools/arcadedb.sh` 启动的镜像 `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` 的 `arcadedb_imports_the_base` 和 `arcadedb_applies_an_upper_layer` 验证（`bash tools/arcadedb-test.sh`）。上面的键顺序和文件名就是这样发现的。第一个测试导入底层、执行 `schema.sql`，检查每种类型的 ID、边按 ID 连到顶点、位置，以及作为列表的 COPY 语句链。第二个测试导入底层、修改/改名/删除文件、生成上层、执行其 `apply.sql`（HTTP API 一次一条，测试逐行发送）并查询：删除的单元和 File 已不存在，新的 PASSES 边和改过的语句都在。`schema.sql` 和 `apply.sql` 的 SQL 在 ArcadeDB 中有效；服务器 HTTP API 一次只执行一条语句，控制台的脚本执行器接受 `BEGIN; ... COMMIT;`。
 
 ## 测试
 
@@ -400,7 +438,7 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
   - 改设置；
   - 被调程序接口变了（其调用方的 links 变；加 `--whole-callers` 时调用方整个变）；
   - 项目没变（列表为空）；
-- 导入器：把示例项目的 `graph.jsonl` 导入 ArcadeDB，并执行上层的 `apply.sql`。有 ArcadeDB 时运行（与 Pro*COBOL 用 Oracle Free 一样），否则跳过。
+- 导入器：把示例项目的 `graph.ndjson` 导入 ArcadeDB，并执行上层的 `apply.sql`。使用 `tools/arcadedb.sh` 的容器（`bash tools/arcadedb-test.sh`）；没有 COBALTITE_ARCADEDB 时这些测试被忽略，并显示原因。
 
 ## 基于哪些现有分析
 
