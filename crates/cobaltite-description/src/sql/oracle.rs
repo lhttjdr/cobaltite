@@ -934,12 +934,13 @@ impl Oracle {
     }
 
     /// Makes the empty LOB which ALLOCATE gives (Pro*COBOL Programmer's Guide 10.2, 13-5): an
-    /// empty locator, which is of no table.
+    /// empty locator, which is of no table. An NCLOB is the CAST of EMPTY_CLOB(): TO_NCLOB of it
+    /// makes a temporary LOB, which ISTEMPORARY would report as one (measured).
     fn create_empty(&mut self, handle: u64, kind: LobKind) -> Answered<()> {
         let text = match kind {
             LobKind::Blob => "BEGIN :1 := EMPTY_BLOB(); END;",
             LobKind::Clob => "BEGIN :1 := EMPTY_CLOB(); END;",
-            LobKind::Nclob => "BEGIN SELECT TO_NCLOB(EMPTY_CLOB()) INTO :1 FROM DUAL; END;",
+            LobKind::Nclob => "BEGIN :1 := CAST(EMPTY_CLOB() AS NCLOB); END;",
             LobKind::Bfile => return Err(Failed::Refused("a BFILE has no empty LOB: ALLOCATE gives it none, as the LOB FILE SET does".into())),
         };
         self.lob_block(text, &[(handle, kind)], &[], |_| Ok(()))?;

@@ -1,0 +1,50 @@
+# What run --input gives the Harbor Books batch (docs/input.md).
+# The files are from the folder of this file; the SQL answers are for a database which
+# is not there, one for each execution.
+format = 1
+name = "Harbor Books: six orders, one rejected"
+other-sql = { sqlcode = 0 }
+
+[files]
+ORDERIN = "../data/orders.dat"
+REPORTOUT = "../out/report.txt"
+
+[[sql]]
+statement = "SELECT CUST_NAME INTO :WS-NAME FROM CUSTOMER WHERE CUST_ID = :WS-CUST"
+rows = [["ALICE MARTIN"]]
+
+[[sql]]
+statement = "SELECT CUST_NAME INTO :WS-NAME FROM CUSTOMER WHERE CUST_ID = :WS-CUST"
+rows = [["BOB WILSON"]]
+
+[[sql]]
+statement = "SELECT CUST_NAME INTO :WS-NAME FROM CUSTOMER WHERE CUST_ID = :WS-CUST"
+rows = [["CAROL TAN"]]
+
+[[sql]]
+statement = "SELECT CUST_NAME INTO :WS-NAME FROM CUSTOMER WHERE CUST_ID = :WS-CUST"
+rows = [["DAVID LEE"]]
+
+[[sql]]
+statement = "SELECT CUST_NAME INTO :WS-NAME FROM CUSTOMER WHERE CUST_ID = :WS-CUST"
+rows = [["BOB WILSON"]]
+
+[[sql]]
+statement = "OPEN LINE-CUR"
+rows = [["BK0001", 3], ["ST0002", 2]]
+
+[[sql]]
+statement = "OPEN LINE-CUR"
+rows = [["BK0003", 1], ["GM0004", 1]]
+
+[[sql]]
+statement = "OPEN LINE-CUR"
+rows = [["ST0001", 5], ["BK0002", 2]]
+
+[[sql]]
+statement = "OPEN LINE-CUR"
+rows = [["GM0001", 1], ["BK0001", 6]]
+
+[[sql]]
+statement = "OPEN LINE-CUR"
+rows = [["BK0002", 3], ["ST0002", 10]]

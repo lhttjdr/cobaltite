@@ -162,6 +162,7 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("calldemo", "with the database", "not supported in Java: what the block leaves in the host table of the bind variable 1"),
     // The handles of LOBs of the database are not in the Java runtime yet (docs/java.md).
     ("lob", "with the database", "handles of LOBs and runtime contexts"),
+    ("loberr", "with the database", "handles of LOBs and runtime contexts"),
     ("lobfile", "with the database", "handles of LOBs and runtime contexts"),
     // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/java.md).
     ("ansinat", "with the database", "whose OCTET_LENGTH in bytes"),

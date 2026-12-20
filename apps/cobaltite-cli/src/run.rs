@@ -354,7 +354,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let mut sink = Sink::new(o.json, o.project.as_deref());
     // The agent of coverage: --coverage[=<file>], or COBALTITE_COVERAGE.
     let agent = match &o.coverage {
-        Some(path) => Some(crate::coverage::Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: crate::coverage::Agent::from_env().and_then(|a| a.session) }),
+        Some(path) => Some(crate::coverage::Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: crate::coverage::Agent::from_env().and_then(|a| a.session), output: None, address: "127.0.0.1:6300".into() }),
         None => crate::coverage::Agent::from_env(),
     };
     let all = match lowered_with(o, agent.is_some(), &mut sink) {
@@ -392,6 +392,34 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
     let mut counts = cobaltite_interp::Coverage::default();
     let result = match &agent {
+        Some(a) if a.output.as_deref() == Some("tcpserver") => {
+            // The counts may be dumped over TCP while the program runs (`cobaltite coverage dump`).
+            let shared = std::sync::Arc::new(std::sync::Mutex::new(counts));
+            let stop = std::sync::atomic::AtomicBool::new(false);
+            let meta = crate::coverage::dumpable(&all.programs, &all.sources, &all.texts);
+            let (address, session) = (a.address.clone(), a.session.clone());
+            let r = std::thread::scope(|scope| {
+                let serve = scope.spawn(|| {
+                    crate::coverage::serve_tcp(&address, &stop, |command| {
+                        let mut cov = shared.lock().unwrap();
+                        let doc = crate::coverage::dumped(&meta, &cov, session.as_deref());
+                        if command == "dump-reset" {
+                            for c in cov.counts.iter_mut() {
+                                c.fill(0);
+                            }
+                            cov.vectors.iter_mut().for_each(|v| v.clear());
+                        }
+                        serde_json::to_string(&doc).unwrap_or_default().into_bytes()
+                    });
+                });
+                let r = cobaltite_interp::run_counted_shared(&all.programs, world, &shared);
+                stop.store(true, std::sync::atomic::Ordering::Relaxed);
+                let _ = serve.join();
+                r
+            });
+            counts = shared.lock().unwrap().clone();
+            r
+        }
         Some(_) => cobaltite_interp::run_counted(&all.programs, world, &mut counts),
         None => cobaltite_interp::run_in(&all.programs, world),
     };

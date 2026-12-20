@@ -1355,12 +1355,16 @@ What Oracle Database Free 23 did through the `oracle` crate (OCI):
 
 - Writing after the end fills the gap with spaces in a CLOB and zero bytes in a BLOB, as the answers do (13-10, 13-12).
 - The errors which the manual names without their codes: TRIM to more than the length gives ORA-22926, a second
-  OPEN ORA-22293, CLOSE of a LOB which is not open ORA-22289. Through DBMS_LOB an offset of 0 gives ORA-21560,
-  and READ after the end ORA-01403. With a database these are the SQLCODEs, where the answers refuse.
+  OPEN ORA-22293, CLOSE of a LOB which is not open ORA-22289, and READ after the end ORA-01403. With a database
+  these are the SQLCODEs, where the answers refuse. Through DBMS_LOB an offset of 0 gives ORA-21560; Cobaltite
+  refuses an offset of 0 as the answers do. Test: tests/oracle/loberr, which has no toml and so is refused
+  without the database.
 - A locator which `SELECT` got without `FOR UPDATE` can be written: the database does not ask for the lock
   which the manual says is needed (13-5). The answers refuse such a write.
 - The chunk size of a CLOB of a table was 8060.
 - A temporary LOB can be bound in `INSERT ... VALUES`, which inserts its value.
+- An empty NCLOB, which `ALLOCATE` gives, is `CAST(EMPTY_CLOB() AS NCLOB)`: `TO_NCLOB(EMPTY_CLOB())` is a
+  temporary LOB, which `ISTEMPORARY` reports as one. Test: tests/oracle/lob.
 
 The sample programs of the Programmer's Guide 12.1 (in Japanese, the HTML in `reference/`) run with `run` against
 Oracle Database Free in the test `samples_of_the_guide` of `apps/cobaltite-cli/tests/oracle.rs`, which

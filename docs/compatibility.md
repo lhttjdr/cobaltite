@@ -735,6 +735,19 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
 - With 128 threads the CPU time is 615 s against 460 s with 32: the 128 CPUs are 64 cores with two threads each.
 - Each thread holds the trees of the file it parses, about 30 MB for 3,000 lines, so the peak memory grows
   with the number of threads.
+- `analyze` (the graph export, docs/graph-export.md) on 100 of these programs, 3,000 lines each:
+
+  | | Time | CPU | Peak memory | Written |
+  | --- | --- | --- | --- | --- |
+  | Full, `--jobs 32` | 29 s | 490% | 12.7 GB | 4.9 GB |
+  | Full, `--jobs 128` | 27 s | 1,532% | 16.8 GB | 4.9 GB |
+  | `--base`, one program changed, `--jobs 32` | 24 s | 577% | 7.3 GB | 68 MB |
+  | `--base`, one program changed, `--jobs 128` | 24 s | 1,685% | 11.5 GB | 68 MB |
+
+  The output is mostly `graph.ndjson` (2.5 GB) and the units (2.5 GB, 25 MB a program). Little CPU is used:
+  most of the time is writing the files (system time 299 s with 128 threads) and the memory. The incremental
+  run reads all units again, not only the changed one.
+
 - The test `check_of_a_repository_is_the_same_with_any_number_of_threads` (apps/cobaltite-cli/tests/scan.rs)
   checks a small such repository with 1, 4 and 32 threads against `tests/scan/check.txt`.
 

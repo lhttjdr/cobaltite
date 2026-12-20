@@ -17,13 +17,33 @@ pub(crate) fn position(node: &Tree) -> Position {
     }
 }
 
-/// For each token which a COPY statement brought in, by its address: where that statement is,
-/// with the COPY which brought it in in turn. The text of a copybook comes right after its COPY
-/// statement in the tree, and its tokens name the copybook as their resource; so each token of a
-/// copybook belongs to the last COPY of that copybook before it. The words of REPLACING are in the
-/// file of their COPY statement, and so belong where that statement is.
-pub(crate) fn copies(root: &Rc<Tree>) -> std::collections::HashMap<*const cobaltite_core::data::Token, Rc<Position>> {
-    fn walk(node: &Rc<Tree>, last: &mut std::collections::HashMap<Rc<str>, Rc<Position>>, out: &mut std::collections::HashMap<*const cobaltite_core::data::Token, Rc<Position>>) {
+/// Where the text which a COPY statement brought in came from: for each token, by its address, and
+/// for each line of a copybook, the COPY statement which brought it in, with the COPY which brought
+/// that in turn. The text of a copybook comes right after its COPY statement in the tree, and its
+/// tokens name the copybook as their resource; so each token of a copybook belongs to the last COPY
+/// of that copybook before it. The words of REPLACING are in the file of their COPY statement, and
+/// so belong where that statement is.
+pub(crate) struct Copies {
+    tokens: std::collections::HashMap<*const cobaltite_core::data::Token, Rc<Position>>,
+    /// By the file and line of the position.
+    lines: std::collections::HashMap<(Rc<str>, i32), Rc<Position>>,
+}
+
+impl Copies {
+    /// The COPY statement of a token which one brought in.
+    pub fn token(&self, t: &TokenRef) -> Option<Rc<Position>> {
+        self.tokens.get(&Rc::as_ptr(t)).cloned()
+    }
+
+    /// The COPY statements of a position, by its file and line: for an error which the lowering
+    /// gives in a copybook, whose position was not made from a token.
+    pub fn at(&self, p: &Position) -> Option<Rc<Position>> {
+        p.file.as_ref().and_then(|f| self.lines.get(&(f.clone(), p.line)).cloned())
+    }
+}
+
+pub(crate) fn copies(root: &Rc<Tree>) -> Copies {
+    fn walk(node: &Rc<Tree>, last: &mut std::collections::HashMap<Rc<str>, Rc<Position>>, out: &mut Copies) {
         let chain = |t: &TokenRef, last: &std::collections::HashMap<Rc<str>, Rc<Position>>| t.start().resource().and_then(|r| last.get(r).cloned());
         if let (true, Some(book)) = (node.is_applied(), node.copybook()) {
             if let Some(t) = node.start_token() {
@@ -35,7 +55,11 @@ pub(crate) fn copies(root: &Rc<Tree>) -> std::collections::HashMap<*const cobalt
         }
         if let Some(t) = node.token() {
             if let Some(at) = chain(t, last) {
-                out.insert(Rc::as_ptr(t), at);
+                let start = t.start();
+                if let Some(file) = start.resource() {
+                    out.lines.entry((file.clone(), start.linenumber)).or_insert_with(|| at.clone());
+                }
+                out.tokens.insert(Rc::as_ptr(t), at);
             }
             return;
         }
@@ -43,7 +67,7 @@ pub(crate) fn copies(root: &Rc<Tree>) -> std::collections::HashMap<*const cobalt
             walk(&c, last, out);
         }
     }
-    let mut out = std::collections::HashMap::new();
+    let mut out = Copies { tokens: std::collections::HashMap::new(), lines: std::collections::HashMap::new() };
     walk(root, &mut std::collections::HashMap::new(), &mut out);
     out
 }

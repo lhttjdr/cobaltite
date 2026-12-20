@@ -133,7 +133,7 @@ Commands:
                                    This does not find what other inputs lead to.
                                    With -o <file.json> it also writes the SQL
                                    which was found to a file, for programs.
-  coverage merge|report ...         Add up and report the counts of run --coverage
+  coverage merge|report|dump ...   Add up, report and dump the counts of run --coverage
                                    or COBALTITE_COVERAGE: text, LCOV, JaCoCo
                                    XML, Cobertura and HTML. See
                                    docs/coverage.md.

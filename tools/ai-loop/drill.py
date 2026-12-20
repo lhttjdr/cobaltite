@@ -1,0 +1,765 @@
+#!/usr/bin/env python3
+"""The rehearsal of the AI loop for COBOL (docs/ai-loop.md): Harbor Books, the sample project
+which gen.py writes, through one round of an AI changing code. Each phase changes the project
+(a program, a copybook, a deleted program, an added program, a mistake and its fix), then runs
+the tools as the loop does:
+
+    check --json, lint --json, format (--check, then in place), run --json, test --json,
+    coverage (COBALTITE_COVERAGE, then coverage report), analyze (the whole project), and,
+    when it is there, analyze --base (the upper layer) and ArcadeDB (tools/arcadedb.sh).
+
+Each step records its exit code, the time it took, whether its JSON parses, and what came of the
+diagnostics' positions, IDs and COPY chains. The report goes to --report (JSON and Markdown).
+
+    python3 tools/ai-loop/drill.py --binary target/debug/cobaltite --work /tmp/ai-loop
+"""
+
+import argparse
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+
+SUITES = [
+    ("TESTMATH", ["src/common/UTIL001.cbl", "src/common/UTIL002.cbl"]),
+    ("TESTFMT", ["src/common/UTIL003.cbl", "src/common/UTIL004.cbl", "src/common/UTIL005.cbl"]),
+    ("TESTORD", ["src/batch/ORD002.cbl", "src/batch/ORD003.cbl", "src/batch/ORD007.cbl", "src/batch/ORD009.cbl"]),
+]
+
+ID_PATTERN = re.compile(r"^(check|run|lint|format)\.[a-z0-9-]+\.[a-z0-9-]+$")
+
+
+def now():
+    return time.perf_counter()
+
+
+class Runner:
+    def __init__(self, binary, project, out):
+        self.binary = str(binary)
+        self.project = Path(project)
+        self.out = Path(out)
+        self.out.mkdir(parents=True, exist_ok=True)
+
+    def run(self, args, env=None, cwd=None, stdin=None):
+        full_env = os.environ.copy()
+        if env:
+            full_env.update(env)
+        start = now()
+        p = subprocess.run([self.binary] + args, cwd=str(cwd or self.project), env=full_env, capture_output=True, text=True, timeout=1800)
+        return {"args": args, "exit": p.returncode, "secs": round(now() - start, 3), "stdout": p.stdout, "stderr": p.stderr}
+
+    def json_of(self, r):
+        try:
+            return json.loads(r["stdout"])
+        except Exception:
+            return None
+
+
+def sources(project):
+    return sorted(str(p.relative_to(project)).replace("\\", "/") for p in (project / "src").rglob("*.cbl"))
+
+
+def check_position(pos, project, issues, where):
+    """A position of the JSON output (docs/json.md): file relative, line and column from 1, and
+    copy: a list, with the COPY statements when the file is a copybook."""
+    if not isinstance(pos, dict):
+        issues.append(f"{where}: no position")
+        return None
+    for k in ("file", "line", "column"):
+        if k not in pos or pos[k] is None:
+            issues.append(f"{where}: position has no {k}")
+            return None
+    file = pos["file"]
+    if not isinstance(file, str) or file.startswith("/") or ":" in file or "\\" in file:
+        issues.append(f"{where}: file is not relative with /: {file}")
+    if not (project / file).exists():
+        issues.append(f"{where}: file {file} is not there")
+    if not isinstance(pos["line"], int) or pos["line"] < 1 or not isinstance(pos["column"], int) or pos["column"] < 1:
+        issues.append(f"{where}: line or column is not from 1: {pos['line']}:{pos['column']}")
+    copy = pos.get("copy")
+    if not isinstance(copy, list):
+        issues.append(f"{where}: no copy")
+        copy = []
+    for c in copy:
+        if not isinstance(c, dict) or not all(k in c for k in ("file", "line", "column")):
+            issues.append(f"{where}: copy entry is incomplete: {c}")
+    return copy
+
+
+# Those which the JSON format gives without a position (docs/json.md): info only.
+NO_POSITION = {"run.rules.assumed", "run.input.unused"}
+
+
+def analyze_diagnostics(doc, project):
+    out = {"total": 0, "severity": {}, "ids": {}, "positions_ok": 0, "without_position": 0, "copybook": 0, "copybook_with_chain": 0, "issues": []}
+    for d in doc.get("diagnostics", []) or []:
+        out["total"] += 1
+        sev = d.get("severity", "?")
+        out["severity"][sev] = out["severity"].get(sev, 0) + 1
+        i = d.get("id")
+        if not isinstance(i, str) or not ID_PATTERN.match(i):
+            out["issues"].append(f"id is not of the form tool.group.name: {i!r}")
+        else:
+            out["ids"][i] = out["ids"].get(i, 0) + 1
+        pos = d.get("position")
+        if pos is None and i in NO_POSITION and sev == "info":
+            out["without_position"] += 1
+            continue
+        text = d.get("text", "")
+        where = f"{i} {pos.get('file') if isinstance(pos, dict) else None}: {text[:50]}"
+        before = len(out["issues"])
+        copy = check_position(pos, project, out["issues"], where)
+        if len(out["issues"]) == before:
+            out["positions_ok"] += 1
+        if isinstance(pos, dict) and isinstance(pos.get("file"), str) and pos["file"].startswith("copy/"):
+            out["copybook"] += 1
+            if copy:
+                out["copybook_with_chain"] += 1
+            else:
+                out["issues"].append(f"{where}: diagnostic in a copybook has no COPY chain")
+    return out
+
+
+def check_run_doc(doc, project):
+    output = doc.get("output") or ""
+    out = {"end": doc.get("end"), "return_code": doc.get("return_code"), "exit": doc.get("exit"), "output_len": len(output), "output_sha256": hashlib.sha256(output.encode()).hexdigest()[:16], "issues": []}
+    f = doc.get("failure")
+    if f is not None:
+        out["failure"] = {"text": f.get("text", "")[:120]}
+        pos = f.get("position")
+        if pos is not None:
+            before = len(out["issues"])
+            copy = check_position(pos, project, out["issues"], "failure")
+            if len(out["issues"]) == before:
+                out["failure"]["position"] = f"{pos['file']}:{pos['line']}:{pos['column']}"
+                out["failure"]["copy"] = len(copy or [])
+                if pos["file"].startswith("copy/") and not copy:
+                    out["issues"].append("failure in a copybook has no COPY chain")
+    sql = doc.get("sql")
+    if sql is not None:
+        out["sql"] = {"executed": sql.get("executed"), "codes": sql.get("codes"), "last_error": None if sql.get("last_error") is None else {k: sql["last_error"].get(k) for k in ("sqlcode", "sqlstate", "message", "statement")}}
+        le = sql.get("last_error")
+        if le is not None:
+            out["sql"]["last_error"]["position"] = le.get("position")
+    return out
+
+
+def check_test_doc(doc, project):
+    out = {"summary": doc.get("summary"), "exit": doc.get("exit"), "cases": [], "issues": []}
+    for c in doc.get("cases", []) or []:
+        e = {"name": c.get("name"), "outcome": c.get("outcome"), "return_code": c.get("return_code")}
+        if c.get("error"):
+            e["error"] = c["error"].get("text", "")[:100]
+        out["cases"].append(e)
+    for d in doc.get("diagnostics", []) or []:
+        out["issues"].append(f"{d.get('severity')} {d.get('id')} {d.get('text','')[:80]}")
+        analyze_diag = analyze_diagnostics({"diagnostics": [d]}, project)
+        out.setdefault("diagnostics", {"total": 0, "copybook": 0, "copybook_with_chain": 0})
+        out["diagnostics"]["total"] += 1
+        out["diagnostics"]["copybook"] += analyze_diag["copybook"]
+        out["diagnostics"]["copybook_with_chain"] += analyze_diag["copybook_with_chain"]
+        out["issues"].extend(analyze_diag["issues"])
+    return out
+
+
+def coverage_analysis(cov, project):
+    out = {"programs": len(cov.get("programs", [])), "statements": 0, "branches": 0, "decisions": 0, "procedures": 0, "positions_ok": 0, "positions_total": 0, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}
+    for p in cov.get("programs", []):
+        out["statements"] += len(p.get("statements", []))
+        out["branches"] += len(p.get("branches", []))
+        out["decisions"] += len(p.get("decisions", []))
+        out["procedures"] += len(p.get("procedures", []))
+        for part in ("procedures", "statements", "branches", "decisions"):
+            for e in p.get(part, []):
+                pos = e.get("position")
+                out["positions_total"] += 1
+                before = len(out["issues"])
+                copy = check_position(pos, project, out["issues"], f"coverage {part} {e.get('id') or e.get('statement')}")
+                if len(out["issues"]) == before:
+                    out["positions_ok"] += 1
+                if isinstance(pos, dict) and isinstance(pos.get("file"), str) and pos["file"].startswith("copy/"):
+                    out["copybook_positions"] += 1
+                    if copy:
+                        out["copybook_with_chain"] += 1
+                    else:
+                        out["issues"].append(f"coverage {part} in a copybook has no COPY chain")
+    return out
+
+
+def analyze_graph(out_dir):
+    out = {"vertices": {}, "edges": {}, "lines": 0, "bad_json": 0, "position_missing": 0, "copybook_vertices": 0, "copybook_with_chain": 0, "dangling_edges": 0, "ids": set(), "issues": []}
+    manifest = json.loads((out_dir / "manifest.json").read_text())
+    out["manifest"] = {"format": manifest.get("format"), "layer": manifest.get("layer"), "base": manifest.get("base"), "units": len(manifest.get("units", {}))}
+    out["units"] = sorted(manifest.get("units", {}).keys())
+    out["unit_errors"] = {u: v.get("errors") for u, v in manifest.get("units", {}).items() if v.get("errors")}
+    ids, starts, ends = set(), [], []
+    seen_edge = False
+    vertex_after_edge = 0
+    for line in (out_dir / "graph.ndjson").read_text().splitlines():
+        out["lines"] += 1
+        try:
+            v = json.loads(line)
+        except Exception:
+            out["bad_json"] += 1
+            continue
+        if v["type"] == "node":
+            if seen_edge:
+                vertex_after_edge += 1
+            label = v["labels"][0]
+            out["vertices"][label] = out["vertices"].get(label, 0) + 1
+            ids.add(v["id"])
+            props = v.get("properties", {})
+            if "file" in props:
+                if not all(k in props for k in ("file", "line", "column", "copy")):
+                    out["position_missing"] += 1
+                elif str(props["file"]).startswith("copy/"):
+                    out["copybook_vertices"] += 1
+                    if props["copy"]:
+                        out["copybook_with_chain"] += 1
+                    else:
+                        out["issues"].append(f"{v['id']}: vertex from a copybook has no COPY chain")
+        else:
+            seen_edge = True
+            label = v["label"]
+            out["edges"][label] = out["edges"].get(label, 0) + 1
+            starts.append(v["start"]["id"])
+            ends.append(v["end"]["id"])
+    out["dangling_edges"] = sum(1 for s in starts if s not in ids) + sum(1 for e in ends if e not in ids)
+    out["vertex_after_edge"] = vertex_after_edge
+    if out["bad_json"] or out["position_missing"] or out["dangling_edges"] or vertex_after_edge:
+        out["issues"].append(f"bad_json={out['bad_json']} position_missing={out['position_missing']} dangling_edges={out['dangling_edges']} vertex_after_edge={vertex_after_edge}")
+    del out["ids"]
+    return out
+
+
+# ---------------------------------------------------------------- ArcadeDB
+
+class Arcade:
+    def __init__(self, server, import_dir):
+        self.at = server
+        p = urllib.parse.urlparse(server)
+        self.auth = base64.b64encode(f"{p.username}:{p.password}".encode()).decode()
+        self.base = f"{p.scheme}://{p.hostname}:{p.port}"
+        self.import_dir = Path(import_dir)
+
+    def post(self, path, payload):
+        url = self.base + path
+        # ArcadeDB wants the JSON as the body of the request.
+        data = json.dumps(payload).encode()
+        req = urllib.request.Request(url, data=data, method="POST")
+        req.add_header("Content-Type", "application/json")
+        req.add_header("Authorization", "Basic " + self.auth)
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            body = e.read().decode()
+            raise RuntimeError(f"HTTP {e.code}: {body[:400]}") from None
+
+    def server(self, command):
+        return self.post("/api/v1/server", {"command": command})
+
+    def query(self, db, sql):
+        return self.post(f"/api/v1/query/{db}", {"language": "sql", "command": sql})
+
+    def command(self, db, sql):
+        return self.post(f"/api/v1/command/{db}", {"language": "sql", "command": sql})
+
+
+def sql_lines(text):
+    """The statements of a .sql file, without comments and BEGIN/COMMIT."""
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("--") or line in ("BEGIN;", "COMMIT;"):
+            continue
+        yield line.rstrip(";")
+
+
+def start_arcadedb(repo, report):
+    """tools/arcadedb.sh starts the container, and gives the variables. The container needs
+    `arcadedb.server.restoreImportAllowLocalUrls` for IMPORT DATABASE file:///import/...; an older
+    container which runs without it is started again."""
+    r = {"issues": []}
+    start = now()
+    # If a container of the same image runs without the setting, start it again.
+    try:
+        insp = subprocess.run(["sudo", "docker", "inspect", "-f", "{{.State.Running}} {{.Config.Env}}", "cobaltite-arcadedb"], capture_output=True, text=True, timeout=30)
+        if insp.returncode == 0 and insp.stdout.startswith("true") and "restoreImportAllowLocalUrls" not in insp.stdout:
+            r["restarted"] = "the container ran without restoreImportAllowLocalUrls"
+            subprocess.run(["sudo", "docker", "rm", "-f", "cobaltite-arcadedb"], capture_output=True, text=True, timeout=60)
+    except FileNotFoundError:
+        r["issues"].append("sudo or docker is not on the PATH")
+    p = subprocess.run(["bash", str(repo / "tools/arcadedb.sh")], capture_output=True, text=True, timeout=600)
+    r["start_exit"] = p.returncode
+    r["start_secs"] = round(now() - start, 3)
+    if p.returncode != 0:
+        r["issues"].append(f"tools/arcadedb.sh: {p.stderr[-300:]}")
+        return None, r
+    env = {}
+    for line in p.stdout.splitlines():
+        m = re.match(r"export (COBALTITE_ARCADEDB\w*)=(\S.*)", line)
+        if m:
+            env[m.group(1)] = m.group(2)
+    r["env"] = env
+    return env, r
+
+
+BASE_QUERIES = [
+    ("number of programs", "SELECT count(*) AS n FROM Program"),
+    ("programs called by ORD001", "SELECT id FROM (SELECT expand(out('CALLS')) FROM Statement WHERE unit = 'src/batch/ORD001.cbl') ORDER BY id"),
+    ("units which call UTIL002", "SELECT DISTINCT unit FROM (SELECT expand(in('CALLS')) FROM Program WHERE id = 'program:UTIL002')"),
+    ("statements which read CUSTOMER", "SELECT count(*) AS n FROM (SELECT expand(in('READs')) FROM Table WHERE name = 'CUSTOMER')"),
+    ("copybooks of ORD001", "SELECT id FROM (SELECT expand(out('COPIES')) FROM Program WHERE id = 'program:ORD001')"),
+    ("READ ... AT END blocks of ORD001", "SELECT count(*) AS n FROM FLOWS_TO WHERE `case` = 'at-end' AND unit = 'src/batch/ORD001.cbl'"),
+    ("statements which use LINE-AMOUNT of ORD003", "SELECT id FROM (SELECT expand(in('USES')) FROM DataItem WHERE id = 'data:ORD003/ORD-LINES.ORD-LINE.LINE-AMOUNT')"),
+    ("tables", "SELECT name FROM Table ORDER BY name"),
+    ("programs without a source", "SELECT id FROM Program WHERE source IS NULL"),
+]
+
+# What the upper layer of each phase should have done to the base in ArcadeDB.
+UPPER_CHECKS = {
+    "change-program": [("IF of ORD010", "SELECT text FROM Statement WHERE unit = 'src/batch/ORD010.cbl' AND verb = 'IF'")],
+    "change-copybook": [("ORD-PRIORITY of ORD001", "SELECT id FROM DataItem WHERE id = 'data:ORD001/ORD-HEADER.ORD-PRIORITY'")],
+    "delete-program": [("program ORD009", "SELECT id FROM Program WHERE id = 'program:ORD009'"), ("number of programs", "SELECT count(*) AS n FROM Program")],
+    "add-program": [("program ORD012", "SELECT id FROM Program WHERE id = 'program:ORD012'")],
+    "mistake-in-copybook": [("number of programs", "SELECT count(*) AS n FROM Program")],
+    "fixed": [("program ORD012", "SELECT id FROM Program WHERE id = 'program:ORD012'"), ("number of programs", "SELECT count(*) AS n FROM Program")],
+}
+
+DB = "orders_drill"
+
+
+def arcadedb_base(arc, graph, report):
+    """The base layer into a new database, the schema, and the queries."""
+    r = {"queries": []}
+    try:
+        try:
+            arc.server(f"drop database {DB}")
+        except RuntimeError:
+            pass
+        start = now()
+        import_dir = Path(report["import_dir"])
+        shutil.copy(graph / "graph.ndjson", import_dir / f"{DB}.ndjson")
+        res = arc.server(f"IMPORT DATABASE {DB} file:///import/{DB}.ndjson")
+        r["import"] = {"exit": 0, "secs": round(now() - start, 3), "result": res.get("result")}
+        start = now()
+        n = 0
+        for sql in sql_lines((graph / "schema.sql").read_text()):
+            arc.command(DB, sql)
+            n += 1
+        r["schema"] = {"exit": 0, "secs": round(now() - start, 3), "statements": n}
+        for name, sql in BASE_QUERIES:
+            start = now()
+            try:
+                rows = arc.query(DB, sql).get("result", [])
+                r["queries"].append({"name": name, "sql": sql, "secs": round(now() - start, 3), "rows": rows})
+            except Exception as e:
+                r["queries"].append({"name": name, "sql": sql, "secs": round(now() - start, 3), "error": str(e)})
+    except Exception as e:
+        r["issues"] = [str(e)]
+    return r
+
+
+def arcadedb_apply(arc, upper, checks, report):
+    """The upper layer onto the database with its apply.sql, then the queries which show it."""
+    r = {"queries": []}
+    try:
+        start = now()
+        n = 0
+        for sql in sql_lines((upper / "apply.sql").read_text()):
+            arc.command(DB, sql)
+            n += 1
+        r["apply"] = {"exit": 0, "secs": round(now() - start, 3), "statements": n, "issues": []}
+        for name, sql in checks:
+            start = now()
+            try:
+                rows = arc.query(DB, sql).get("result", [])
+                r["queries"].append({"name": name, "sql": sql, "secs": round(now() - start, 3), "rows": rows})
+            except Exception as e:
+                r["queries"].append({"name": name, "sql": sql, "secs": round(now() - start, 3), "error": str(e)})
+    except Exception as e:
+        r["issues"] = [str(e)]
+    return r
+
+
+# ---------------------------------------------------------------- steps
+
+def step_check(rn, project, phase):
+    files = sources(project)
+    r = rn.run(["check", "--json", "--project", ".", *files])
+    doc = rn.json_of(r)
+    out = {"exit": r["exit"], "secs": r["secs"], "json": doc is not None}
+    if doc is not None:
+        out["summary"] = doc.get("summary")
+        out["exit_field"] = doc.get("exit")
+        out["diagnostics"] = analyze_diagnostics(doc, project)
+    if r["stderr"].strip():
+        out["stderr"] = r["stderr"].strip()[:300]
+    return out
+
+
+def step_lint(rn, project, phase):
+    files = sources(project)
+    r = rn.run(["lint", "--json", "--project", ".", *files])
+    doc = rn.json_of(r)
+    out = {"exit": r["exit"], "secs": r["secs"], "json": doc is not None}
+    if doc is not None:
+        out["command"] = doc.get("command")
+        out["summary"] = doc.get("summary")
+        out["exit_field"] = doc.get("exit")
+        out["diagnostics"] = analyze_diagnostics(doc, project)
+    if r["stderr"].strip():
+        out["stderr"] = r["stderr"].strip()[:300]
+    return out
+
+
+def step_format(rn, project, phase):
+    files = sources(project)
+    opts = ["--dialect", "MF", "--format", "fixed"]
+    r = rn.run(["format", *opts, "--check", *files])
+    out = {"check_exit": r["exit"], "check_secs": r["secs"], "check_stderr": r["stderr"].strip()[-200:]}
+    m = re.search(r"(\d+) files, (\d+) would be changed, (\d+) not formatted", r["stderr"])
+    out["would_change"] = int(m.group(2)) if m else None
+    out["not_formatted"] = int(m.group(3)) if m else None
+    if r["exit"] == 1:
+        w = rn.run(["format", *opts, *files])
+        out["format_exit"] = w["exit"]
+        out["format_secs"] = w["secs"]
+        out["format_stderr"] = w["stderr"].strip()[-200:]
+        m = re.search(r"(\d+) changed, (\d+) not formatted", w["stderr"])
+        out["changed"] = int(m.group(1)) if m else None
+        again = rn.run(["format", *opts, "--check", *files])
+        out["idempotent_exit"] = again["exit"]
+    else:
+        out["idempotent_exit"] = r["exit"]
+    return out
+
+
+def step_run(rn, project, phase, coverage=False):
+    files = sources(project)
+    env = None
+    cov_path = None
+    if coverage:
+        cov_path = rn.out / f"cov-{phase}.json"
+        if cov_path.exists():
+            cov_path.unlink()
+        env = {"COBALTITE_COVERAGE": f"destfile={cov_path},append=false,sessionid=drill-{phase}"}
+    r = rn.run(["run", "--json", "--project", ".", "--input", "input/ORD001.toml", *files], env=env)
+    doc = rn.json_of(r)
+    out = {"exit": r["exit"], "secs": r["secs"], "json": doc is not None}
+    if doc is not None:
+        out.update(check_run_doc(doc, project))
+        out["diagnostics"] = analyze_diagnostics(doc, project)
+    if r["stderr"].strip():
+        out["stderr"] = r["stderr"].strip()[:200]
+    if coverage:
+        out["coverage_file"] = cov_path.exists()
+        if cov_path.exists():
+            cov = json.loads(cov_path.read_text())
+            out["coverage"] = coverage_analysis(cov, project)
+        reports = {}
+        rep = cov_path or (project / "cobaltite-coverage.json")
+        if os.path.exists(rep):
+            for fmt, target in (("text", None), ("lcov", rn.out / f"lcov-{phase}.info"), ("jacoco", rn.out / f"jacoco-{phase}.xml"), ("cobertura", rn.out / f"cobertura-{phase}.xml")):
+                args = ["coverage", "report", "--format", fmt]
+                if target is not None:
+                    args += ["-o", str(target)]
+                args += [str(rep)]
+                start = now()
+                c = subprocess.run([rn.binary] + args, cwd=str(project), capture_output=True, text=True)
+                reports[fmt] = {"exit": c.returncode, "secs": round(now() - start, 3), "bytes": len(c.stdout) if target is None else (target.stat().st_size if target.exists() else 0), "stderr": c.stderr.strip()[:200]}
+                if fmt == "text":
+                    reports[fmt]["head"] = c.stdout.splitlines()[:8]
+            out["reports"] = reports
+    return out
+
+
+def step_tests(rn, project, phase):
+    out = []
+    for suite, deps in SUITES:
+        src = f"src/tests/{suite}.cbl"
+        if not (project / src).exists():
+            continue
+        deps = [d for d in deps if (project / d).exists()]
+        r = rn.run(["test", "--json", "--project", ".", "-report:noprintfile", src, *deps])
+        doc = rn.json_of(r)
+        e = {"suite": suite, "exit": r["exit"], "secs": r["secs"], "json": doc is not None}
+        if doc is not None:
+            e.update(check_test_doc(doc, project))
+        if r["stderr"].strip():
+            e["stderr"] = r["stderr"].strip()[:200]
+        out.append(e)
+    return out
+
+
+def step_analyze(rn, project, phase, base_dir, base_supported):
+    target = rn.out / f"analyze-{phase}"
+    r = rn.run(["analyze", "--project", ".", "-o", str(target)])
+    out = {"full": {"exit": r["exit"], "secs": r["secs"]}}
+    if r["stderr"].strip():
+        out["full"]["stderr"] = r["stderr"].strip()[:300]
+    if r["exit"] == 0:
+        out["full"].update(analyze_graph(target))
+    if base_supported:
+        if base_dir is None:
+            out["incremental"] = {"base": "none: the first layer is the base"}
+        else:
+            up = rn.out / f"upper-{phase}"
+            start = now()
+            b = rn.run(["analyze", "--project", ".", "--base", str(base_dir / "manifest.json"), "-o", str(up)])
+            e = {"exit": b["exit"], "secs": round(now() - start, 3), "base": base_dir.name}
+            if b["exit"] == 0:
+                m = json.loads((up / "manifest.json").read_text())
+                e["layer"] = m.get("layer")
+                e["units"] = sorted(m.get("units", {}).keys())
+                changes = json.loads((up / "changes.json").read_text())
+                e["changes"] = {k: sorted(u["unit"] for u in changes.get(k, [])) for k in ("added", "changed", "removed")}
+                e["files"] = sorted(p.name for p in up.iterdir())
+                units_dir = up / "units"
+                e["written"] = sorted(str(p.relative_to(units_dir)).replace("\\", "/")[:-len(".jsonl")] for p in units_dir.rglob("*.jsonl")) if units_dir.exists() else []
+                e["lines"] = sum(1 for _ in (up / "upsert.jsonl").open()) + sum(1 for _ in (up / "delete.jsonl").open())
+            else:
+                e["stderr"] = b["stderr"].strip()[:300]
+            out["incremental"] = e
+    else:
+        out["incremental"] = {"pending": "analyze --base (the upper layer) is not in this build"}
+    return out
+
+
+# ---------------------------------------------------------------- mutations
+
+def replace_in(path, old, new, count=1):
+    text = path.read_text()
+    n = text.count(old)
+    if n != count:
+        raise RuntimeError(f"{path.name}: expected {count} of {old!r}, found {n}")
+    path.write_text(text.replace(old, new))
+
+
+def insert_after(path, pattern, code_lines):
+    """Inserts statements after the line which matches pattern, in fixed format at column 12."""
+    lines = path.read_text().splitlines()
+    for i, line in enumerate(lines):
+        if re.search(pattern, line):
+            seq = int(line[:6]) if line[:6].strip().isdigit() else 100
+            new = []
+            for k, code in enumerate(code_lines):
+                new.append(f"{seq + 1 + k:06d}     {code}")
+            lines[i + 1:i + 1] = new
+            path.write_text("\n".join(lines) + "\n")
+            return
+    raise RuntimeError(f"{path.name}: no line matches {pattern!r}")
+
+
+ORD012 = """\
+000100* ORD012: SURCHARGE: a rush order (priority R) pays 5.00 more.
+000110 IDENTIFICATION DIVISION.
+000120 PROGRAM-ID. ORD012.
+000130 DATA DIVISION.
+000140 LINKAGE SECTION.
+000150 COPY ORDHEAD.
+000160 01 LK-RESULT.
+000170     05 LK-SUBTOTAL PIC S9(7)V99 COMP-3.
+000180     05 LK-TAX PIC S9(7)V99 COMP-3.
+000190     05 LK-FREIGHT PIC S9(7)V99 COMP-3.
+000200     05 LK-TOTAL PIC S9(7)V99 COMP-3.
+000210 PROCEDURE DIVISION USING ORD-HEADER LK-RESULT.
+000220     IF ORD-PRIORITY = "R"
+000230         ADD 5.00 TO LK-TOTAL
+000240     END-IF
+000250     GOBACK.
+000260 END PROGRAM ORD012.
+"""
+
+
+def mutate(project, pristine, phase):
+    """The change of the AI in this phase."""
+    if phase == "change-program":
+        # ORD010: free freight from 300.00 on instead of 250.00.
+        replace_in(project / "src/batch/ORD010.cbl", "IF LK-SUBTOTAL >= 250.00", "IF LK-SUBTOTAL >= 300.00")
+        return "src/batch/ORD010.cbl: free freight from 300.00 on (was 250.00)"
+    if phase == "change-copybook":
+        # ORDHEAD: a new field, the priority of the order; the programs which copy it all get it.
+        p = project / "copy/ORDHEAD.cpy"
+        lines = p.read_text().splitlines()
+        for i, line in enumerate(lines):
+            if re.search(r"05\s+ORD-CLASS\b", line):
+                seq = line[:6]
+                lines.insert(i + 1, f"{seq}     05 ORD-PRIORITY PIC X(1).")
+                break
+        else:
+            raise RuntimeError("ORDHEAD: no ORD-CLASS")
+        p.write_text("\n".join(lines) + "\n")
+        return "copy/ORDHEAD.cpy: new field 05 ORD-PRIORITY PIC X(1) after ORD-CLASS"
+    if phase == "delete-program":
+        # ORD009 (PROMO) is deleted; ORD003 no longer calls it; the test of the promotion goes.
+        (project / "src/batch/ORD009.cbl").unlink()
+        p = project / "src/batch/ORD003.cbl"
+        text = p.read_text()
+        new = re.sub(r"(?m)^(?:\d{6} )?.*CALL \"ORD009\".*\n", "", text)
+        if new == text:
+            raise RuntimeError("ORD003: no CALL ORD009")
+        p.write_text(new)
+        replace_in(project / "src/tests/TESTORD.cbl", "if line-amount(1) not = 50.00", "if line-amount(1) not = 75.00")
+        return "deleted src/batch/ORD009.cbl; ORD003 no longer calls it; TESTORD expects 75.00 for the books"
+    if phase == "add-program":
+        # ORD012 SURCHARGE: a new program, called by ORD001 for a rush order (priority R).
+        (project / "src/batch/ORD012.cbl").write_text(ORD012)
+        insert_after(project / "src/batch/ORD001.cbl", r"MOVE ORDER-RAW\(17:1\) TO ORD-CLASS", ["MOVE ORDER-RAW(52:1) TO ORD-PRIORITY"])
+        insert_after(project / "src/batch/ORD001.cbl", r'CALL "ORD004" USING', ['CALL "ORD012" USING ORD-HEADER LK-RESULT'])
+        data = project / "data/orders.dat"
+        lines = data.read_text().splitlines()
+        for i, l in enumerate(lines):
+            if l.startswith("ORD00002"):
+                lines[i] = l[:51] + "R" + l[52:]
+        data.write_text("\n".join(lines) + "\n")
+        return "new src/batch/ORD012.cbl SURCHARGE (priority R pays 5.00 more); ORD001 reads the priority and calls it; ORD00002 is a rush order"
+    if phase == "mistake-in-copybook":
+        # The AI breaks a picture in ORDLINE: no period, so the programs which copy it do not parse.
+        replace_in(project / "copy/ORDLINE.cpy", "PIC 9(3).", "PIC 9(3")
+        return "copy/ORDLINE.cpy: an invalid picture (PIC 9(3 without its period) in LINE-QTY"
+    if phase == "fixed":
+        shutil.copy(pristine / "copy/ORDLINE.cpy", project / "copy/ORDLINE.cpy")
+        return "copy/ORDLINE.cpy: the picture of LINE-QTY is PIC 9(3). again"
+    raise RuntimeError(phase)
+
+
+PHASES = [
+    ("initial", "the project as gen.py writes it"),
+    ("change-program", "the AI changes a program"),
+    ("change-copybook", "the AI changes a copybook"),
+    ("delete-program", "the AI deletes a program"),
+    ("add-program", "the AI adds a program"),
+    ("mistake-in-copybook", "the AI breaks a copybook"),
+    ("fixed", "the AI fixes it"),
+]
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--binary", required=True, help="the cobaltite binary")
+    ap.add_argument("--work", default="/tmp/ai-loop-drill", help="the folder of the run")
+    ap.add_argument("--report", default=str(HERE / "report"), help="where report.json and report.md go")
+    ap.add_argument("--no-arcadedb", action="store_true", help="do not start ArcadeDB")
+    args = ap.parse_args()
+
+    binary = Path(args.binary).resolve()
+    work = Path(args.work)
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    project = work / "orders"
+    pristine = work / "pristine"
+    gen = subprocess.run([sys.executable, str(HERE / "gen.py"), "--out", str(project)], capture_output=True, text=True)
+    if gen.returncode != 0:
+        print(gen.stdout + gen.stderr, file=sys.stderr)
+        return 1
+    shutil.copytree(project, pristine)
+    (project / "out").mkdir(exist_ok=True)
+    out = work / "out"
+    out.mkdir()
+    rn = Runner(binary, project, out)
+
+    report = {"version": 1, "date": time.strftime("%Y-%m-%d %H:%M:%S"), "binary": str(binary), "machine": os.uname().nodename if hasattr(os, "uname") else "", "project": {"files": sum(1 for p in project.rglob("*") if p.is_file()), "programs": len(sources(project)), "copybooks": len(list((project / "copy").glob("*.cpy"))), "tests": len(list((project / "src/tests").glob("*.cbl"))), "sql_programs": len(list((project / "src/sql").glob("*.cbl")))}, "probes": [], "phases": []}
+
+    # What the tools of this build do, told once.
+    help_run = rn.run(["help"])
+    help_text = help_run["stdout"] + help_run["stderr"]
+    base_supported = "--base" in help_text
+    report["probes"].append({"name": "analyze --base", "in_the_build": base_supported})
+    files = sources(project)
+    pr = rn.run(["format", "--project", ".", "--check", files[0]])
+    report["probes"].append({"name": "format --project .", "exit": pr["exit"], "stderr": pr["stderr"].strip().splitlines()[0] if pr["stderr"].strip() else ""})
+    pr = rn.run(["test", "--json", "--project", ".", "-report:noprintfile", "src/tests/TESTMATH.cbl", *[f for f in files if f != "src/tests/TESTMATH.cbl"]])
+    report["probes"].append({"name": "test with another suite among the other sources", "exit": pr["exit"], "stderr": pr["stderr"].strip().splitlines()[0] if pr["stderr"].strip() else ""})
+    report["tools"] = {"ids": None}
+    # The IDs which check --json gave, for the report: from the code's table.
+    report["ids"] = {"source": "cobaltite_semantics::ids and cobaltite_lint rules"}
+
+    arc, arc_report = None, None
+    if not args.no_arcadedb:
+        env, arc_report = start_arcadedb(REPO, report)
+        report["arcadedb_start"] = arc_report
+        if env:
+            arc = Arcade(env["COBALTITE_ARCADEDB"], env["COBALTITE_ARCADEDB_IMPORT"])
+            report["import_dir"] = env["COBALTITE_ARCADEDB_IMPORT"]
+
+    prev_phase = None
+    for i, (phase, description) in enumerate(PHASES):
+        print(f"== {phase}: {description}", flush=True)
+        change = description if phase == "initial" else mutate(project, pristine, phase)
+        entry = {"name": phase, "change": change, "steps": {}}
+        start = now()
+        entry["steps"]["check"] = step_check(rn, project, phase)
+        entry["steps"]["lint"] = step_lint(rn, project, phase)
+        entry["steps"]["format"] = step_format(rn, project, phase)
+        entry["steps"]["run"] = step_run(rn, project, phase, coverage=True)
+        entry["steps"]["test"] = step_tests(rn, project, phase)
+        base_dir = out / f"analyze-{prev_phase}" if prev_phase else None
+        entry["steps"]["analyze"] = step_analyze(rn, project, phase, base_dir, base_supported)
+        if arc is not None:
+            if i == 0:
+                entry["steps"]["arcadedb"] = arcadedb_base(arc, out / f"analyze-{phase}", report)
+            elif entry["steps"]["analyze"].get("incremental", {}).get("exit") == 0:
+                entry["steps"]["arcadedb"] = arcadedb_apply(arc, out / f"upper-{phase}", UPPER_CHECKS.get(phase, []), report)
+            else:
+                entry["steps"]["arcadedb"] = {"skipped": "no upper layer"}
+        prev_phase = phase
+        entry["secs"] = round(now() - start, 3)
+        report["phases"].append(entry)
+        print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, analyze {entry['steps']['analyze']['full']['exit']}", flush=True)
+
+    if arc is not None:
+        try:
+            arc.server(f"drop database {DB}")
+        except Exception:
+            pass
+    report_dir = Path(args.report)
+    report_dir.mkdir(parents=True, exist_ok=True)
+    (report_dir / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+    (report_dir / "report.md").write_text(markdown(report))
+    print(f"report: {report_dir / 'report.json'} and report.md")
+    return 0
+
+
+def markdown(report):
+    """A summary of the report, for reading: the times of each operation and what came of it."""
+    lines = ["# AI loop rehearsal: Harbor Books", "", f"Run of {report['date']} with `{report['binary']}` on `{report['machine']}`.", "", f"Project: {report['project']['programs']} programs, {report['project']['copybooks']} copybooks, {report['project']['tests']} test suites, {report['project']['sql_programs']} SQL programs.", ""]
+    lines += ["## Times (seconds)", "", "| Phase | check | lint | format | run + coverage | test (3 suites) | analyze | analyze --base | phase |", "|---|---|---|---|---|---|---|---|---|"]
+    for p in report["phases"]:
+        s = p["steps"]
+        fmt = s["format"]["check_secs"] + s["format"].get("format_secs", 0) + (0 if s["format"]["check_exit"] != 1 else 0)
+        tests = round(sum(t["secs"] for t in s["test"]), 3)
+        inc = s["analyze"].get("incremental", {})
+        inc_s = inc["secs"] if "secs" in inc else ("-" if "base" in inc else "pending")
+        lines.append(f"| {p['name']} | {s['check']['secs']} | {s['lint']['secs']} | {round(fmt, 3)} | {s['run']['secs']} | {tests} | {s['analyze']['full']['secs']} | {inc_s} | {p['secs']} |")
+    lines += ["", "## Exits and JSON", "", "| Phase | check | lint | format | run | end | tests | analyze |", "|---|---|---|---|---|---|---|---|"]
+    for p in report["phases"]:
+        s = p["steps"]
+        fmt = f"{s['format']['check_exit']}/{s['format'].get('format_exit', '-')}"
+        tests = " ".join(f"{t['suite'][4:]}:{t['exit']}" for t in s["test"])
+        lines.append(f"| {p['name']} | {s['check']['exit']} | {s['lint']['exit']} | {fmt} | {s['run']['exit']} | {s['run'].get('end')} | {tests} | {s['analyze']['full']['exit']} |")
+    lines += ["", "## Diagnostics", "", "| Phase | check total (copybook/with chain) | lint total | issues |", "|---|---|---|---|"]
+    for p in report["phases"]:
+        c = p["steps"]["check"].get("diagnostics", {})
+        l = p["steps"]["lint"].get("diagnostics", {})
+        issues = (c.get("issues", []) + l.get("issues", []))[:6]
+        lines.append(f"| {p['name']} | {c.get('total', 0)} ({c.get('copybook', 0)}/{c.get('copybook_with_chain', 0)}) | {l.get('total', 0)} | {'; '.join(issues) or 'none'} |")
+    lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    sys.exit(main())

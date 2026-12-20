@@ -1,7 +1,7 @@
-# Graph export: control flow and data flow as JSON lines (draft)
+# Graph export: control flow and data flow as JSON lines (format 1)
 
-Status: draft of the format, 2026-12-20. Nothing here is implemented yet; each part becomes binding
-when a test fixes its output (see [Tests](#tests)).
+Status: format 1, implemented 2026-12-20. Each part is fixed by a test which pins its output (see
+[Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
 and its data flow, and, across programs, the calls, files, tables and CICS data that join them. The
@@ -507,6 +507,123 @@ Checked:
   of `schema.sql` and `apply.sql` is valid in ArcadeDB; the HTTP API of the server runs one
   statement at a time, so the test sends each line; the script runner of the console takes
   `BEGIN; ... COMMIT;`.
+
+## For the indexing tool: a complete example
+
+This is the whole round trip on a small project, run against ArcadeDB 26.12.1 (the container of
+`tools/arcadedb.sh`): the base layer, its import, an edit, the upper layer, `apply.sql` and a query.
+
+The project `demo` has `cobaltite.toml` (`format = "free"`, sources in `src`), `src/payroll.cbl`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. PAYROLL.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 WS-AMOUNT PIC 9(4).
+PROCEDURE DIVISION.
+    MOVE 100 TO WS-AMOUNT
+    CALL "TAX" USING WS-AMOUNT
+    DISPLAY WS-AMOUNT
+    STOP RUN.
+```
+
+and `src/tax.cbl`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. TAX.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L-AMOUNT PIC 9(4).
+PROCEDURE DIVISION USING L-AMOUNT.
+    COMPUTE L-AMOUNT = L-AMOUNT * 8 / 10
+    GOBACK.
+```
+
+The base layer:
+
+```sh
+cobaltite analyze --project demo -o out/base
+find out/base -type f | sort
+```
+
+```
+out/base/graph.ndjson
+out/base/links.jsonl
+out/base/manifest.json
+out/base/schema.sql
+out/base/shared.jsonl
+out/base/units/src/payroll.cbl.jsonl
+out/base/units/src/tax.cbl.jsonl
+```
+
+The graph is imported into a new database, and `schema.sql` runs a statement a line (the HTTP API of
+ArcadeDB runs one statement at a time; the console script runner takes `BEGIN; ... COMMIT;`).
+`/import` is the folder mounted into the container; here `/tmp/cobaltite-arcadedb/demo.ndjson`.
+
+```sh
+cp out/base/graph.ndjson /import/demo.ndjson
+arcadedb-sql() {   # database, SQL; -u root:cobaltite-test, as tools/arcadedb.sh sets the password
+  curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
+    --data-binary "$(python3 -c 'import json,sys; print(json.dumps({"language":"sql","command":sys.argv[1]}))' "$2")" \
+    "http://localhost:2480/api/v1/command/$1"; echo
+}
+curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
+  --data-binary '{"command":"create database demo"}' http://localhost:2480/api/v1/server
+arcadedb-sql demo 'IMPORT DATABASE file:///import/demo.ndjson'
+while IFS= read -r line; do
+  case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
+  arcadedb-sql demo "${line%;}" >/dev/null
+done < out/base/schema.sql
+arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL//#2'"
+arcadedb-sql demo 'SELECT id FROM PASSES ORDER BY id'
+```
+
+What the server answers (the parts that matter):
+
+```
+{"result":"ok"}
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"id":"statement:PAYROLL//#2","text":"CALL \"TAX\" USING WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"id":"data:PAYROLL/WS-AMOUNT PASSES data:TAX/L-AMOUNT"},{"id":"data:TAX/L-AMOUNT PASSES data:PAYROLL/WS-AMOUNT"}],"limit":20000,"returned":2,"truncated":false}
+```
+
+Then `payroll.cbl` changes (`MOVE 100` to `MOVE 200`) and the upper layer is written and applied:
+
+```sh
+sed -i 's/MOVE 100 TO/MOVE 200 TO/' demo/src/payroll.cbl
+cobaltite analyze --project demo --base out/base/manifest.json -o out/upper --jobs 4
+cat out/upper/changes.json
+cat out/upper/delete.jsonl
+cat out/upper/apply.sql   # the script for ArcadeDB; here a statement a line through the HTTP API
+while IFS= read -r line; do
+  case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
+  arcadedb-sql demo "${line%;}" >/dev/null
+done < out/upper/apply.sql
+arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL//#1'"
+```
+
+The upper layer names one changed unit and deletes only it (the PASSES and CALLS links to `TAX` are
+written again with it):
+
+```json
+{
+  "added": [],
+  "changed": [{"programs": ["program:PAYROLL"], "unit": "src/payroll.cbl"}],
+  "removed": []
+}
+```
+
+```
+{"type":"delete","unit":"src/payroll.cbl"}
+```
+
+After `apply.sql` (29 statements), the query shows the new text:
+
+```
+{"user":"root","result":[{"id":"statement:PAYROLL//#1","text":"MOVE 200 TO WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
+```
 
 ## Tests
 
