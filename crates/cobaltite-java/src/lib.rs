@@ -223,9 +223,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     }
     let lowered: Vec<ir::Program> = lowered.into_iter().flatten().collect();
     for (program, lowered) in programs.iter().zip(&lowered) {
-        let is_wide = |u: &cobaltite_semantics::Usage| matches!(u, cobaltite_semantics::Usage::National | cobaltite_semantics::Usage::Display1);
+        let is_wide = |u: &cobaltite_semantics::Usage| matches!(u, cobaltite_semantics::Usage::Display1);
         for i in program.items.iter().filter(|i| is_wide(&i.usage)) {
-            let text = format!("not supported in Java: {}, which has national or DBCS characters", i.name.as_deref().unwrap_or("FILLER"));
+            let text = format!("not supported in Java: {}, which has DBCS characters", i.name.as_deref().unwrap_or("FILLER"));
             errors.extend(syntax::error::<()>(&i.node, text).err());
         }
         if lowered.buckets.is_some() {

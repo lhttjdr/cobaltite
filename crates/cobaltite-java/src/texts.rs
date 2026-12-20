@@ -108,16 +108,10 @@ impl Translator<'_> {
     /// Characters; `size` is for figurative constants.
     pub fn text(&mut self, o: &Operand, size: usize) -> Result<Text> {
         Ok(match o {
-            Operand::Text(t) if !t.is_ascii() => {
-                return self.no("characters other than ASCII in data: one can take several bytes in COBOL");
-            }
-            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => return self.no("national literals"),
+            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Text::constant(t),
             Operand::Text(t) => Text::constant(t),
             Operand::Number(n, digits) => {
                 Text::constant(format!("{:0width$}", n.value.unsigned_abs(), width = *digits as usize).as_bytes())
-            }
-            Operand::Figurative(Figurative::All(t)) if !t.is_ascii() => {
-                return self.no("characters other than ASCII in data");
             }
             Operand::Figurative(f) => Text::constant(&figurative_bytes(f, size)),
             Operand::Item(p) => self.text_of(p)?,
@@ -182,9 +176,6 @@ impl Translator<'_> {
             Figurative::All(t) => t.clone(),
             _ => figurative_bytes(f, 1),
         };
-        if !one.is_ascii() && one != [0xFF] {
-            return self.no("characters other than ASCII in data");
-        }
         let code = match one.len() {
             1 => format!("{}.repeat({length})", quoted(&one)),
             n => format!("{}.repeat(({length}) / {n} + 1)", quoted(&one)),
@@ -333,6 +324,9 @@ impl Translator<'_> {
             };
             return self.moved_text(text, to);
         }
+        if to.part.is_none() && to.cut.is_none() && !self.is_group(to) && matches!(&*to.kind, Kind::National | Kind::RightNational) {
+            return self.moved_national(from, to);
+        }
         // Characters to a number with RM of Micro Focus, as to an item justified right, see `move_to`
         // in cobaltite-ir.
         let is_right = matches!(&*to.kind, Kind::RightText) && to.part.is_none() && to.cut.is_none() && !self.is_group(to);
@@ -408,6 +402,52 @@ impl Translator<'_> {
         }
         let text = self.text(from, to.size)?;
         self.moved_text(text, to)
+    }
+
+    /// Whether an operand is national characters (`Kind::is_national`, `Operand::National`).
+    fn is_national_operand(&self, o: &Operand) -> bool {
+        match o {
+            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => true,
+            Operand::Item(p) => p.kind.is_national(),
+            _ => false,
+        }
+    }
+
+    /// `MOVE from TO to` where `to` holds national characters in UTF-16 with the first byte first
+    /// (cobaltite-runtime `moves::move_to`, `Kind::National` and `Kind::RightNational`).
+    fn moved_national(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        let target = self.path(to)?;
+        let (size, right) = (to.size, matches!(&*to.kind, Kind::RightNational));
+        let code = match from {
+            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => format!("Cobol.nationalPad({}, {size}, {right})", quoted(t)),
+            Operand::Figurative(f) => match f {
+                Figurative::Space => format!("Cobol.nationalOf(\" \".repeat({}), {size}, {right})", size / 2),
+                Figurative::Zero => format!("Cobol.nationalOf(\"0\".repeat({}), {size}, {right})", size / 2),
+                Figurative::Quote => format!("Cobol.nationalOf(\"\\\"\".repeat({}), {size}, {right})", size / 2),
+                Figurative::HighValue => format!("Cobol.nationalPad({}.repeat({}), {size}, {right})", quoted(&[0xFF, 0xFF]), size / 2),
+                Figurative::LowValue => format!("Cobol.nationalPad({}.repeat({}), {size}, {right})", quoted(&[0, 0]), size / 2),
+                _ => return self.no(format!("MOVE of this figurative constant to the national item {}", to.name)),
+            },
+            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {size}, {right})", self.text_of(p)?.full),
+            _ => {
+                let text = self.text(from, size)?;
+                format!("Cobol.nationalOf({}, {size}, {right})", text.full)
+            }
+        };
+        Ok(assigned(&target, &code))
+    }
+
+    /// An operand of a comparison with national characters: its bytes as a Java string, and whether
+    /// they are national ones already.
+    fn national_side(&mut self, o: &Operand) -> Result<(String, bool)> {
+        match o {
+            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Ok((quoted(t), true)),
+            Operand::Item(p) if p.kind.is_national() => Ok((self.text_of(p)?.full, true)),
+            _ => {
+                let text = self.text(o, 1)?;
+                Ok((text.full, false))
+            }
+        }
     }
 
     /// A text in the part of an item.
@@ -600,11 +640,8 @@ impl Translator<'_> {
 
     pub fn displayed(&mut self, o: &Operand) -> Result<String> {
         match o {
-            Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => match std::str::from_utf8(t) {
-                Ok(s) if !s.is_ascii() => Ok(format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))),
-                _ => Ok(quoted(t)),
-            },
-            Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) => self.no("national literals"),
+            Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => Ok(quoted(t)),
+            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Ok(quoted(t)),
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_)) => self.shown_pointer(p),
             Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus && floating_of(p).is_some_and(|k| !k.is_hexadecimal()) => Ok(format!("Cobol.showWithExponent({})", self.path(p)?)),
@@ -696,6 +733,11 @@ impl Translator<'_> {
                 compare_numbers(a, relation(r), b)
             }
             Condition::Texts(a, r, b) => {
+                if self.is_national_operand(a) || self.is_national_operand(b) {
+                    let (a_code, a_national) = self.national_side(a)?;
+                    let (b_code, b_national) = self.national_side(b)?;
+                    return Ok(Test::relation(format!("Cobol.compareNational({a_code}, {a_national}, {b_code}, {b_national})"), relation(r), "0"));
+                }
                 let sizes = (self.known_size(a)?, self.known_size(b)?);
                 let depends = |o: &Operand| matches!(o, Operand::Figurative(f) if *f != Figurative::Space);
                 if (depends(a) && sizes.1.is_none()) || (depends(b) && sizes.0.is_none()) {

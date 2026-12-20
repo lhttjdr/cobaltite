@@ -64,8 +64,25 @@ interpreter decides what is right, and the tests compare with it.
   those bytes as the program does.
 - Bytes whose value is not known, as with `UNSAFE_NULL=YES` or the statistics of the ORACA, end
   the program where they are read, as in the interpreter.
-- Not yet in Java: NLS and national items, bytes of parameters which the description does not have,
-  and the blocks of the PL/SQL interpreter ([todo.md](todo.md#to-do)).
+- Data of characters other than ASCII: the characters of a data item are one Java `char` for each byte
+  (X'00' to X'FF'), and `DISPLAY` writes their bytes as they are (`Cobol.outPrint`, `Cobol.errPrint`), so
+  that the bytes are the same as those of the interpreter. A literal, a figurative constant or an initial
+  value has any byte.
+- National items (`PIC N`, UTF-16 with the first byte first) and the character sets of the client of
+  Oracle: a `PIC N` item holds its UTF-16 bytes, and `MOVE` to it, and a comparison with it, convert as the
+  interpreter does (`Cobol.nationalOf`, `Cobol.nationalPad`, `Cobol.compareNational`: non-national text
+  is UTF-8, and the shorter gets national spaces X'0020' after it). The sets of `NLS_LANG` and `NLS_NCHAR`
+  are those of `sql/nls.rs` (Pro\*COBOL Programmer's Guide 12.2, 4.33, 4.34): US7ASCII, AL32UTF8, UTF8,
+  JA16SJIS, JA16SJISTILDE, JA16EUC, JA16EUCTILDE and AL16UTF16. The Japanese sets are those of Oracle AI
+  Database 26ai Free 23.26.4.0.0: the mappings of the JDK character sets `windows-31j` and `EUC-JP`, with
+  the wave dash and the others which the TILDE sets map as `nls.rs` says, the one-way codes of `ONE_WAY_SJIS`
+  and `ONE_WAY_EUC`, the user-defined characters X'F040' to X'F9FC' of Shift_JIS, and the refusals of
+  X'EAA5' to X'EAFC' and of bytes without a character. Tests: the programs nls with the database and varsend
+  and descvals; tests of `cases.rs`: `literals_in_the_encoding_of_the_source`,
+  `host_text_in_the_character_set_of_the_client`, `var_and_arraylen_of_pro_cobol`, `ansi_types_of_bytes`,
+  `warnings_of_pro_cobol` and `oracle_method_4`.
+- Not yet in Java: bytes of parameters which the description does not have, and the blocks of the PL/SQL
+  interpreter ([todo.md](todo.md#to-do)).
 
 ### A database through JDBC
 
@@ -194,7 +211,6 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 | A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
 | A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
 | `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |
-| Characters other than ASCII in data (the programs nls and varsend) | | not in the Java translation yet |
 
 ### Numbers and arithmetic
 

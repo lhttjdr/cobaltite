@@ -215,16 +215,20 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-20): units 1, 2 and 4 are done, unit 3 is begun; 98 of the 106 shared tests run in
+    Where it stands (2026-12-21): units 1, 2 and 4 are done, unit 3 is begun; 104 of the 106 shared tests run in
     Java. `[database]` through JDBC is in docs/java.md, "A database through JDBC", with what the driver does
     otherwise than OCI and is refused. Medium priority since 2026-12-20.
-    - The other 8 are in `NOT_YET`, by what they need:
-      - characters other than ASCII, and national items (6);
+    - The other 2 are in `NOT_YET`, by what they need:
       - bytes of a parameter which the description does not have, through a MOVE (1);
       - the blocks of the interpreter of PL/SQL, #40 (1).
-    - With the database, nls and varsend wait for the characters other than ASCII. LOB locators with a
-      database are done in Java: lob, loberr, lobfile and lobload display the same and send the same lines
-      to the log (docs/java.md, "LOBs with a database"). Host tables of locators stay refused, as in Rust.
+    - Characters other than ASCII in data and national items are done in Java (docs/java.md): data are bytes,
+      one character to a byte in the Java strings, and written as their bytes; the character sets of
+      `NLS_LANG` and `NLS_NCHAR` are those of `sql/nls.rs`, with the mappings of Oracle Free 23.26.4 for the
+      Japanese sets; `PIC N` items are UTF-16 with the first byte first. The six tests of `cases.rs` that
+      waited for these run in Java; with the database, nls, varsend and descvals pass in Java too.
+    - LOB locators with a database are done in Java: lob, loberr, lobfile and lobload display the same and
+      send the same lines to the log (docs/java.md, "LOBs with a database"). Host tables of locators stay
+      refused, as in Rust.
 
 40. Interpreter of PL/SQL (the second step of item 37), of `[database] plsql = "interpreter"` with
     `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). Unit 9 (c2) ended the item; near

@@ -1471,8 +1471,8 @@ fn dbcs_environment_as_in_the_interpreter() {
 /// COBOL for Windows 1.1 asks DBCSCharacterArray "if not isSBCSEnv" (lines 123, 451, 859), and a
 /// Dictionary by "equalbyLengthValue" of the template of its keys (dictinry.cbl, line 954), with
 /// false, true and without the rule; a collection "ofValues" compares other data as they are
-/// (collectn.cbl, line 269). Data of x"80" or more, which without the rule are refused there, Java
-/// does not take ("characters other than ASCII in data").
+/// (collectn.cbl, line 269). Data of x"80" or more, which without the rule are refused there, are
+/// taken by Java as the bytes which they are.
 #[test]
 fn cobolpicx_by_the_dbcs_environment_as_in_the_interpreter() {
     let client = |name: &str, statements: &str| {

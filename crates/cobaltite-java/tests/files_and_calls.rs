@@ -352,7 +352,7 @@ fn what_it_looks_like() {
             }
             case "MENU" -> throw new IllegalStateException(choice + " cannot be called here");
             default -> {
-                System.out.println("NONE");
+                Cobol.outPrintln("NONE");
             }
         }"#;
     assert!(classes[0].source.contains(expected), "{}", classes[0].source);

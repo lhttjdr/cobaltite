@@ -417,7 +417,7 @@ fn what_it_looks_like() {
     has(words, "INSPECT WS-LINE REPLACING ALL '-' BY '/'.", &["line = line.replace(\"-\", \"/\");"]);
     has(words, "MOVE FUNCTION CURRENT-DATE(1:8) TO WS-TODAY.", &["Cobol.now(\"yyyyMMdd\")"]);
     has(words, "ACCEPT WS-TODAY FROM DATE YYYYMMDD.", &["today = Integer.parseInt(Cobol.now(\"yyyyMMdd\"));"]);
-    has(words, "DISPLAY FUNCTION TRIM(WS-FIRST TRAILING) '.'.", &["System.out.println(first + \".\");"]);
+    has(words, "DISPLAY FUNCTION TRIM(WS-FIRST TRAILING) '.'.", &["Cobol.outPrintln(first + \".\");"]);
     // Several descriptions of the same storage, of which one can have methods.
     let all = has(
         "01 WS-DATE PIC 9(8).\n01 WS-PARTS REDEFINES WS-DATE.\n 05 P-YEAR PIC 9(4).\n 05 P-MONTH PIC 99.\n 05 P-DAY PIC 99 OCCURS 1.",
@@ -483,7 +483,6 @@ fn what_is_refused() {
     };
     refused(N, "CALL 'X'.", "CALL of X, which is not among the given programs");
     refused("01 E PIC ZZPP.\n01 N PIC 9(3).", "COMPUTE E ROUNDED = N.", "ROUNDED for E, which has P in its picture");
-    refused("01 X PIC X(9).", "MOVE '中文' TO X.", "characters other than ASCII");
     refused(N, "S SECTION. A. IF N = 0 EXIT SECTION. B. DISPLAY N.", "EXIT SECTION");
     let table = "01 N PIC 9 VALUE 2.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N VALUE 'A'.\n01 X PIC X(5).";
     refused(table, "IF G = ZERO DISPLAY N.", "comparing a constant with a text of unknown length");
@@ -510,8 +509,7 @@ fn what_is_refused() {
     refused(edited, "INSPECT S CONVERTING '1' TO '2'.", "not supported in Java: REPLACING or CONVERTING in S, which has a sign");
     refused("01 G.\n 05 E PIC X OCCURS 2.", "INITIALIZE G REPLACING ALPHANUMERIC BY 'A'.", "not supported in Java: INITIALIZE G REPLACING, as it has OCCURS or REDEFINES");
     refused(edited, "STOP 'A'. DISPLAY N.", "not supported in Java: STOP with a literal");
-    refused("01 U PIC N(2).", "MOVE SPACES TO U.", "not supported in Java: U, which has national or DBCS characters");
-    refused("01 X PIC X(2).", "DISPLAY N'ab'.", "not supported in Java: national literals");
+
     // Everything which is not supported is found at once.
     refused(N, "CALL 'X'. STRING 'A' X INTO X.", "STRING into X");
 }
