@@ -20,11 +20,13 @@ pub struct Oracle {
     current: String,
     /// The open cursors, with the name of the connection where each was opened.
     cursors: HashMap<String, (String, ResultSet<'static, Row>)>,
+    /// The ROWID which the last statement gave (see [`Database::last_rowid`]).
+    rowid: Option<String>,
 }
 
 impl Oracle {
     pub fn new(connect: String, version: Option<u16>) -> Oracle {
-        Oracle { connect, version, connections: HashMap::new(), current: String::new(), cursors: HashMap::new() }
+        Oracle { connect, version, connections: HashMap::new(), current: String::new(), cursors: HashMap::new(), rowid: None }
     }
 
     fn connection(&self) -> Answered<&Connection> {
@@ -130,6 +132,7 @@ fn cell(row: &Row, i: usize) -> Answered<Cell> {
 impl Database for Oracle {
     fn at(&mut self, connection: &str) {
         connection.clone_into(&mut self.current);
+        self.rowid = None;
     }
 
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
@@ -163,7 +166,11 @@ impl Database for Oracle {
                 b.value = statement.bind_value(i + 1).map_err(failed)?;
             }
         }
-        statement.row_count().map_err(failed)
+        let n = statement.row_count().map_err(failed)?;
+        let rowid = statement.last_row_id().map_err(failed)?;
+        drop(statement);
+        self.rowid = rowid;
+        Ok(n)
     }
 
     fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
@@ -208,7 +215,9 @@ impl Database for Oracle {
             }
         }
         let n = statement.row_count().map_err(failed)?;
+        let rowid = statement.last_row_id().map_err(failed)?;
         drop(statement);
+        self.rowid = rowid;
         for (name, rows) in opened {
             self.cursors.insert(name, (self.current.clone(), rows));
         }
@@ -256,7 +265,11 @@ impl Database for Oracle {
         let columns = (0..into.len()).map(|j| statement.returned_values::<_, Option<String>>(binds.len() + j + 1)).collect::<Result<Vec<_>, _>>().map_err(failed)?;
         let n = columns.first().map_or(0, Vec::len);
         let rows = (0..n).map(|r| columns.iter().map(|c| c[r].clone()).collect()).collect();
-        Ok((statement.row_count().map_err(failed)?, rows))
+        let count = statement.row_count().map_err(failed)?;
+        let rowid = statement.last_row_id().map_err(failed)?;
+        drop(statement);
+        self.rowid = rowid;
+        Ok((count, rows))
     }
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()> {
@@ -373,6 +386,10 @@ impl Database for Oracle {
             Some(c) => c.close().map_err(failed),
             None => Ok(()),
         }
+    }
+
+    fn last_rowid(&self) -> Option<String> {
+        self.rowid.clone()
     }
 }
 

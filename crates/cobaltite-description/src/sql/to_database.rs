@@ -53,9 +53,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let is_variable = |h: &Host<M::Place>| h.handle == Some(HandleKind::Cursor);
         // A universal ROWID, of SQL-ROWID, is its text, which the database gives for a ROWID and
         // converts back where it wants one, as for a character host variable of a ROWID (G 4-25,
-        // 4-26; Table 4-7 on 4-14, note 6). Those of LOBs and contexts are not done yet.
+        // 4-26; Table 4-7 on 4-14, note 6). Those of LOBs are not done yet; a runtime context is
+        // in no statement here, as the IR refuses it (Table 4-6 on 4-12).
         if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some() && !is_variable(h) && h.handle != Some(HandleKind::Rowid)) {
-            return refuse("handles of LOBs and runtime contexts");
+            return refuse("handles of LOBs");
         }
         // A block of PL/SQL, or CALL of a procedure, opens them.
         if s.uses.iter().chain(&s.into).any(is_variable) && !matches!(s.action, SqlAction::Call | SqlAction::FetchVariable { .. } | SqlAction::CloseVariable { .. }) {
@@ -715,7 +716,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::CloseVariable { .. } => db.close(&variable.expect("it is of a cursor variable")).map(|()| done(None)),
             _ => return refuse("this statement"),
         };
-        finish(answered, &text)
+        // The ROWID of the last row which it changed, which CALL "SQLROWIDGET" gives (4-27).
+        let rowid = db.last_rowid();
+        finish(answered.map(|mut a| {
+            a.ending.rowid = rowid;
+            a
+        }), &text)
     }
 
     /// For each item of the descriptor `d` which USING gives the values of, whether its value is

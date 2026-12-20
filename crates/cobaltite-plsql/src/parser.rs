@@ -45,7 +45,6 @@ const SQL_STATEMENTS: &[(&str, SqlKind)] = &[
 
 /// The words which begin a declaration of a later unit.
 const LATER_DECLARATIONS: &[(&str, &str)] = &[
-    ("TYPE", "type definitions"),
     ("SUBTYPE", "subtypes"),
     ("CURSOR", "cursors"),
     ("PROCEDURE", "procedures"),
@@ -245,6 +244,9 @@ impl<'v> Parser<'v> {
     }
 
     fn declaration(&mut self) -> Parsed<Declaration> {
+        if self.is_word("TYPE") {
+            return self.type_definition();
+        }
         if let Kind::Word(w) = &self.peek().kind {
             if let Some((_, what)) = LATER_DECLARATIONS.iter().find(|(x, _)| x == w) {
                 return self.not_yet(what);
@@ -295,6 +297,75 @@ impl<'v> Parser<'v> {
         Ok(Declaration::ExceptionInit { name, code: Size { text: if negative { format!("-{n}") } else { n }, at: t.at } })
     }
 
+    /// TYPE type IS RECORD (...) | TABLE OF ... [INDEX BY ...] | VARRAY (n) OF ... (LR 23, ch. 14,
+    /// "Record Variable Declaration", "Collection Variable Declaration"). REF CURSOR is of the unit
+    /// of cursor variables.
+    fn type_definition(&mut self) -> Parsed<Declaration> {
+        self.word("TYPE")?;
+        let name = self.name()?;
+        self.word("IS")?;
+        let definition = if self.eat_word("RECORD") {
+            self.symbol("(")?;
+            let mut fields = Vec::new();
+            loop {
+                let name = self.name()?;
+                let data_type = self.data_type()?;
+                let not_null = self.not_null()?;
+                let value = if self.eat_symbol(":=") || self.eat_word("DEFAULT") { Some(self.expression()?) } else { None };
+                fields.push(FieldDefinition { name, data_type, not_null, value });
+                if !self.eat_symbol(",") {
+                    break;
+                }
+            }
+            self.symbol(")")?;
+            TypeDefinition::Record(fields)
+        } else if self.is_word("VARRAY") || self.is_word("VARYING") {
+            let at = self.peek().at;
+            if self.eat_word("VARYING") {
+                self.word("ARRAY")?;
+            } else {
+                self.word("VARRAY")?;
+            }
+            self.symbol("(")?;
+            let t = self.bump();
+            let Kind::Number(n) = t.kind else {
+                self.at -= 1;
+                return self.unexpected("<an integer>");
+            };
+            self.symbol(")")?;
+            self.word("OF")?;
+            let element = self.data_type()?;
+            let not_null = self.not_null()?;
+            TypeDefinition::Varray { limit: Size { text: n, at: t.at }, element, not_null, at }
+        } else if self.eat_word("TABLE") {
+            self.word("OF")?;
+            let element = self.data_type()?;
+            let not_null = self.not_null()?;
+            let index = if self.eat_word("INDEX") {
+                self.word("BY")?;
+                Some(self.data_type()?)
+            } else {
+                None
+            };
+            TypeDefinition::Table { element, not_null, index }
+        } else if self.is_word("REF") {
+            return self.not_yet("cursor variables");
+        } else {
+            return self.not_yet("this type definition");
+        };
+        self.symbol(";")?;
+        Ok(Declaration::Type { name, definition })
+    }
+
+    /// NOT NULL, if it is there.
+    fn not_null(&mut self) -> Parsed<bool> {
+        if self.eat_word("NOT") {
+            self.word("NULL")?;
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
     /// A data type: a name, with its size, or precision and scale, in parentheses.
     /// `( n )` after a word of a type, if it is there: the number and where it is.
     fn precision(&mut self) -> Parsed<Option<Size>> {
@@ -321,20 +392,20 @@ impl<'v> Parser<'v> {
             if self.is_word("WITH") {
                 return self.not_yet("TIMESTAMP WITH TIME ZONE and WITH LOCAL TIME ZONE");
             }
-            return Ok(DataType { name: vec![first], sizes, semantics: None, at });
+            return Ok(DataType { name: vec![first], sizes, semantics: None, attribute: None, at });
         }
         if self.eat_word("YEAR") {
             let sizes: Vec<Size> = self.precision()?.into_iter().collect();
             self.word("TO")?;
             self.word("MONTH")?;
-            return Ok(DataType { name: vec![Name { text: "INTERVAL YEAR TO MONTH".into(), at }], sizes, semantics: None, at });
+            return Ok(DataType { name: vec![Name { text: "INTERVAL YEAR TO MONTH".into(), at }], sizes, semantics: None, attribute: None, at });
         }
         if self.eat_word("DAY") {
             let day = self.precision()?.unwrap_or_else(|| absent(at));
             self.word("TO")?;
             self.word("SECOND")?;
             let fraction = self.precision()?.unwrap_or_else(|| absent(at));
-            return Ok(DataType { name: vec![Name { text: "INTERVAL DAY TO SECOND".into(), at }], sizes: vec![day, fraction], semantics: None, at });
+            return Ok(DataType { name: vec![Name { text: "INTERVAL DAY TO SECOND".into(), at }], sizes: vec![day, fraction], semantics: None, attribute: None, at });
         }
         self.unexpected("day year")
     }
@@ -421,8 +492,9 @@ impl<'v> Parser<'v> {
         while self.eat_symbol(".") {
             name.push(self.name()?);
         }
-        if self.is_symbol("%") {
-            return self.not_yet("%TYPE and %ROWTYPE");
+        if self.eat_symbol("%") {
+            let attribute = Some(self.attribute()?);
+            return Ok(DataType { name, sizes: Vec::new(), semantics: None, attribute, at });
         }
         let mut sizes = Vec::new();
         let mut semantics = None;
@@ -451,10 +523,67 @@ impl<'v> Parser<'v> {
         }
         // Types of more than one word: DOUBLE PRECISION, LONG RAW, TIMESTAMP WITH TIME ZONE,
         // INTERVAL ... TO ..., CHARACTER VARYING and the others of appendix E.
-        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT"].contains(&w.as_str())) {
+        // INDEX BY follows the type of the elements of an associative array.
+        if matches!(&self.peek().kind, Kind::Word(w) if !["NOT", "DEFAULT", "INDEX"].contains(&w.as_str())) {
             return self.not_yet("data types of more than one word");
         }
-        Ok(DataType { name, sizes, semantics, at })
+        Ok(DataType { name, sizes, semantics, attribute: None, at })
+    }
+
+    /// TYPE or ROWTYPE after %, which are words of no meaning elsewhere.
+    fn attribute(&mut self) -> Parsed<Name> {
+        let t = self.peek().clone();
+        match t.kind {
+            Kind::Word(w) if w == "TYPE" || w == "ROWTYPE" => {
+                self.bump();
+                Ok(Name { text: w, at: t.at })
+            }
+            _ => self.unexpected("type rowtype"),
+        }
+    }
+
+    /// A name after a dot: a field, or a collection method, of which DELETE, EXISTS and PRIOR are
+    /// reserved words (LR 23, ch. 14, "Collection Method Invocation").
+    fn component(&mut self) -> Parsed<Name> {
+        let t = self.peek().clone();
+        match t.kind {
+            Kind::Word(w) if ["DELETE", "EXISTS", "PRIOR"].contains(&w.as_str()) => {
+                self.bump();
+                Ok(Name { text: w, at: t.at })
+            }
+            _ => self.name(),
+        }
+    }
+
+    /// The arguments in parentheses, after the "(": expressions, or choice => value (LR 23, ch.
+    /// 14, "Qualified Expression": a name of a field, an index, or OTHERS).
+    fn arguments(&mut self) -> Parsed<Vec<Expr>> {
+        let mut arguments = Vec::new();
+        if self.eat_symbol(")") {
+            return Ok(arguments);
+        }
+        loop {
+            let at = self.peek().at;
+            let choice = if self.is_word("OTHERS") && matches!(self.peek_at(1), Kind::Symbol("=>")) {
+                self.bump();
+                None
+            } else {
+                Some(Box::new(self.expression()?))
+            };
+            if self.eat_symbol("=>") {
+                let value = Box::new(self.expression()?);
+                arguments.push(Expr { kind: ExprKind::Association { choice, value }, at });
+            } else if let Some(e) = choice {
+                arguments.push(*e);
+            } else {
+                return self.unexpected("=>");
+            }
+            if !self.eat_symbol(",") {
+                break;
+            }
+        }
+        self.symbol(")")?;
+        Ok(arguments)
     }
 
     fn statement(&mut self) -> Parsed<Statement> {
@@ -669,6 +798,9 @@ impl<'v> Parser<'v> {
             return Ok(StatementKind::Assign { target, value });
         }
         if self.is_symbol(";") {
+            if matches!(target.kind, ExprKind::Component { .. } | ExprKind::Element { .. }) {
+                return Ok(StatementKind::Method(target));
+            }
             match target.kind {
                 ExprKind::Name(name) => return Ok(StatementKind::Call { name, arguments: Vec::new() }),
                 ExprKind::Call { name, arguments } => return Ok(StatementKind::Call { name, arguments }),
@@ -910,7 +1042,7 @@ fn power(&mut self) -> Parsed<Expr> {
             Kind::Word(_) | Kind::Quoted(_) => {
                 let mut name = vec![self.name()?];
                 while self.eat_symbol(".") {
-                    name.push(self.name()?);
+                    name.push(self.component()?);
                 }
                 if self.is_symbol("%") {
                     return self.not_yet("attributes");
@@ -918,23 +1050,28 @@ fn power(&mut self) -> Parsed<Expr> {
                 if self.is_symbol("@") {
                     return self.not_yet("database links");
                 }
-                if self.eat_symbol("(") {
-                    let mut arguments = Vec::new();
-                    if !self.eat_symbol(")") {
-                        loop {
-                            if matches!(self.peek_at(1), Kind::Symbol("=>")) {
-                                return self.not_yet("named arguments");
-                            }
-                            arguments.push(self.expression()?);
-                            if !self.eat_symbol(",") {
-                                break;
-                            }
-                        }
-                        self.symbol(")")?;
-                    }
-                    ExprKind::Call { name, arguments }
-                } else {
+                if !self.eat_symbol("(") {
                     ExprKind::Name(name)
+                } else {
+                    let arguments = self.arguments()?;
+                    // What follows an element or a call: a field or a method of it, or an
+                    // element of it (LR 23, ch. 6, "Multidimensional Collections", Example 6-17).
+                    let mut e = Expr { kind: ExprKind::Call { name, arguments }, at };
+                    loop {
+                        if self.eat_symbol(".") {
+                            let name = self.component()?;
+                            e = Expr { kind: ExprKind::Component { base: Box::new(e), name }, at };
+                        } else if self.eat_symbol("(") {
+                            let arguments = self.arguments()?;
+                            e = Expr { kind: ExprKind::Element { base: Box::new(e), arguments }, at };
+                        } else {
+                            break;
+                        }
+                    }
+                    if self.is_symbol("%") {
+                        return self.not_yet("attributes");
+                    }
+                    return Ok(e);
                 }
             }
             _ => return self.unexpected("( - + case mod new not null <an identifier> <a double-quoted delimited-identifier> <a bind variable>"),
@@ -1063,7 +1200,7 @@ mod tests {
             "BEGIN FOR i IN 1..9 BY 2 LOOP NULL; END LOOP; END;",
             "BEGIN FOR i IN VALUES OF v LOOP NULL; END LOOP; END;",
             "BEGIN FOR r IN (SELECT 1 FROM DUAL) LOOP NULL; END LOOP; END;",
-            "DECLARE TYPE t IS RECORD (a NUMBER); BEGIN NULL; END;",
+            "DECLARE TYPE t IS REF CURSOR; BEGIN NULL; END;",
             "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;",
             "BEGIN NULL; EXCEPTION END;",
             "DECLARE x TIMESTAMP WITH TIME ZONE; BEGIN NULL; END;",

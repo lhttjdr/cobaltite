@@ -511,3 +511,40 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 包中没有的名字：PLS-00302；单独的包名：PLS-00221；把过程当作函数调用：PLS-00222，报最后一段名字。
   - 把变量当作函数调用也是 PLS-00222，因为变量遮蔽了同名函数。
 - **尚未实现，予以拒绝：** GET_LINES（其数组是集合）；以及包内部引发的错误（ORU-10027 buffer overflow、ORU-10028 line length overflow、行比变量长时的 ORA-06502），它们的 ORA-06512 行是 SYS.DBMS_OUTPUT 的行。
+
+## PL/SQL：Oracle Database Free 23.26 上的记录与集合
+
+解释器遵循 PL/SQL Language Reference 23 第 6 章，以及第 14 章的 Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute 各页。页面没有写的，在 Oracle AI Database 26ai Free 23.26.4 上实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/collections.toml 和 records.toml 中，Oracle 的结果与每个用例一致。
+
+- **手册之间不一致时，Oracle 与旧版一致。** LR 23 说 DELETE(m, n) 在 "m 和 n 都存在" 时删除 m 到 n 的元素。PL/SQL User's Guide 10.2（Using Collection Methods）说："If m is larger than n or if m or n is null, DELETE(m,n) does nothing"。Oracle 与 10.2 一致：DELETE(-10, 2) 删除元素 1 和 2，DELETE(2, NULL) 什么也不做。
+- **方法对 NULL 和非整数下标的处理。**
+  - 下标四舍五入：`a(1.6)` 即 `a(2)`，EXISTS(3.6) 即 EXISTS(4)。
+  - EXISTS(NULL) 为 FALSE；PRIOR(NULL) 和 NEXT(NULL) 为 NULL；TRIM(NULL)、EXTEND(NULL)、EXTEND(1, NULL)、DELETE(NULL) 什么也不做。
+  - 元素为 NOT NULL 的嵌套表，EXTEND 追加一个 NULL 元素。
+  - 以 VARCHAR2 为索引的关联数组，`a('')` 会生成一个键，FIRST 把它返回为 NULL。
+  - VARCHAR2 键按字节的二进制顺序排列：`' '`、`'10'`、`'5'`、`'A'`、`'a'`。
+- **运行时错误。**
+  - ORA-06531：null 的 varray 或嵌套表的元素或方法，包括 LIMIT 和 TRIM(0)；EXISTS 为 FALSE。
+  - ORA-06532：下标小于 1 或超过 varray 的上限、构造器的元素多于上限、EXTEND 超过上限、EXTEND(n, 0)。
+  - ORA-06533：下标超过元素个数、TRIM 的个数多于现有元素、EXTEND(n, i) 中 i 超过元素个数。
+  - ORA-01403：已删除的元素、不存在的键、EXTEND(n, i) 中 i 已删除。
+  - ORA-06502：NULL 下标是 "NULL index table key value"，键过长是 "associative array key violates its type constraints"，以 PLS_INTEGER 为索引的数组用文本下标是 "character to number conversion error"，TRIM(-1) 和 EXTEND(-1) 没有详细信息。下标 2147483648 是 ORA-01426。
+  - 先求值再求下标：`a(5) := 1 / 0` 是 ORA-01476。
+- **嵌套表的相等**：元素能两两配对相等时为 TRUE；个数不同，或任何配对都有不相等的一对时为 FALSE；否则为 NULL（"one-to-one correspondence"，SQL Language Reference 23，Comparison Conditions）。null 的嵌套表与任何嵌套表比较都是 NULL。CHAR 元素按补空格比较。
+- **记录。**
+  - `x := NULL` 使每个字段为 NULL，NOT NULL 字段也是；关联数组字段变空，嵌套表字段变为 null。
+  - 记录的关联数组的新元素，字段取其初始值。
+  - 限定表达式的值少于字段时，以及 `r()`，其余字段保持初始值。OTHERS 按每个字段转换：有 NUMBER 字段时 `r(OTHERS => 'x')` 是 ORA-06502。
+  - %TYPE 继承类型和 NOT NULL，不继承初始值。
+- **编译错误及 Oracle 报告的位置。**
+  - 在方法名处报 PLS-00306：varray 的 DELETE(n)、关联数组的 EXTEND 和 TRIM、表达式中的过程方法、没有下标的 EXISTS。作为语句时报在语句开头；把函数方法当作语句，在那里报 PLS-00221。EXISTS(TRUE) 在表达式开头报 PLS-00306。
+  - varray、关联数组、记录、记录的嵌套表的 `=`，在运算符处报 PLS-00306；记录的 IS NULL 在操作数处报。
+  - 在值处报 PLS-00382：其他类型的集合或记录、把 NULL 赋给关联数组或 NOT NULL 的元素或字段、标量与集合或记录之间的赋值、BOOLEAN 下标。
+  - 在 NOT NULL 元素的构造器中，在 NULL 处报 PLS-00567；上限为 0 时在 VARRAY 处报 PLS-00537；同名的两个字段，在第一个处报 PLS-00410。这些都结束编译。
+  - 未知的字段或方法在其处报 PLS-00302；标量的字段在点后的名字处报 PLS-00487，在 %TYPE 中则报在变量处；类型名的字段是 PLS-00330；没有初始值的 NOT NULL 字段是 PLS-00218；同名的两个类型在第二个处报 PLS-00305。
+  - 记录的限定表达式：值过多或名字未知，在类型处报 PLS-00306；命名值之后的位置值在其处报 PLS-00312；同一名字两次在类型处报 PLS-00703。
+- **拒绝：**
+  - 关联数组的 IS NULL，以及集合与 NULL 的 `=`：LR 23 都禁止（"Collection Comparisons"），而 Oracle 接受（关联数组的 IS NULL 为 FALSE）。
+  - 标量集合的 `a(1)(1)`，Oracle 报 PLS-00224。
+  - %ROWTYPE，需要数据库中的表。
+  - 既不是本块的类型、也不在附录 E（PL/SQL Predefined Data Types）中的类型名，它可能是数据库中的类型；不存在时 Oracle 报 PLS-00201。
