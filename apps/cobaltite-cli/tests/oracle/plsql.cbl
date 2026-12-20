@@ -2,9 +2,10 @@
        PROGRAM-ID. ORAPLSQL.
       * Pro*COBOL with blocks of PL/SQL (G E-28, chapter 6), which
       * Oracle Database executes, and the interpreter of PL/SQL: with
-      * plsql.toml, which has no answer for the blocks, and with the
-      * database and plsql = "interpreter" (plsql.interpreter). The
-      * same comes out each way, the messages of errors as well.
+      * plsql.toml, plsql = "interpreter" without the database, and
+      * with the database and plsql = "interpreter"
+      * (plsql.interpreter). The same comes out each way, the
+      * messages of errors as well.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.

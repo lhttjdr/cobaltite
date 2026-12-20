@@ -1393,7 +1393,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         // Only the database tells whether it executes this; an answer cannot stand for it.
-        if let (Some(why), None) = (&s.for_the_database, &self.description.database) {
+        if let Some(why) = s.for_the_database.as_ref().filter(|_| !self.to_the_database(s, other.as_deref())) {
             return wrong(format!("not supported without a database: {}, as {why}, of which the manual tells nothing, so only the database of [database] decides", short(&s.text)));
         }
         let mut result = self.answered(s, other.as_deref(), &values)?;
@@ -1728,18 +1728,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         let from_database: Answer;
-        let answer = match description.database {
-            None if !self.for_the_interpreter(s, other) => self.answer(s, other, values),
-            _ => match self.from_database(s, other, values) {
-                Ok(a) => {
-                    from_database = a;
-                    Ok(&from_database)
-                }
-                // With a database what it refuses is refused: the rows which an OPEN left in the
-                // session are none, and a FETCH would else get NOT FOUND from them.
-                Err(e) if description.database.is_some() => return Err(e),
-                Err(e) => Err(e),
-            },
+        let answer = match self.to_the_database(s, other) {
+            false => self.answer(s, other, values),
+            // What the database refuses is refused: the rows which an OPEN left in the session
+            // are none, and a FETCH would else get NOT FOUND from them.
+            true => {
+                from_database = self.from_database(s, other, values)?;
+                Ok(&from_database)
+            }
         };
         // Dates, times and timestamps are for OpenESQL, whose pages tell how PIC X host variables get them.
         if let Ok(a) = &answer {
@@ -2075,21 +2071,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// Finds the next answer for a statement, by its text or by the one which
-    /// it executes, and by what is in its host variables.
-    /// Without a database, a block of PL/SQL of Pro*COBOL for which the description of the input
-    /// has no answer, nor other-sql, is executed by the interpreter of PL/SQL (input.md, "PL/SQL
-    /// without Oracle"); an answer for it comes first.
-    fn for_the_interpreter(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
+    /// Whether the database of `[database]` executes a statement, and not the answers of the
+    /// description (input.md, "A database for Pro*COBOL"): with `connect` each statement but the
+    /// blocks of PL/SQL of `plsql = "mock"`; without it only the blocks of `plsql = "interpreter"`.
+    fn to_the_database(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
+        let Some(d) = &self.description.database else {
+            return false;
+        };
         let block = match s.action {
             SqlAction::Call => is_plsql_block(&s.text),
             SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => other.is_some_and(is_plsql_block),
             _ => false,
         };
-        let answered = |text: &str| self.description.sql.iter().any(|a| a.fits(&words(text)));
-        block && s.oracle.is_some() && self.description.other_sql.is_none() && !answered(&s.text) && !other.is_some_and(answered)
+        match block {
+            true => d.plsql != crate::Plsql::Mock,
+            false => d.connect.is_some(),
+        }
     }
 
+    /// Finds the next answer for a statement, by its text or by the one which
+    /// it executes, and by what is in its host variables.
     fn answer(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<&'a Answer> {
         find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values)
     }

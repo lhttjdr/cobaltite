@@ -486,3 +486,28 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 常量作目标：PLS-00403；未声明的目标：PLS-00201。两者都在目标处带 `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause`，语句被忽略。
   - `SQL%BOGUS`：在属性处 PLS-00207，Statement ignored。
 - **拒绝，因为 Oracle 报告得与 DBMS_SQL 不同：** 其余编译错误。`FROM NO_SUCH_T` 的 ORA-00942，Oracle 报在表名后两列，且不带表名（`table or view does not exist`）；DBMS_SQL 报在表名处，带 `"COBALTITE"."NO_SUCH_T"`。列数与目标数不同的 SELECT INTO（ORA-00913、ORA-00947）同理拒绝。
+
+## PL/SQL：Oracle Database Free 23.26 上的 DBMS_OUTPUT
+
+解释器遵循 PL/SQL Packages and Types Reference 23（"PTR"）的 DBMS_OUTPUT 一章。该章没写或写法不同的地方，按 Oracle AI Database 26ai Free 23.26.4 的实测（2026-12-20）。用例在 crates/cobaltite-plsql/tests/cases/dbms_output.toml；跨块保持的状态见 tests/sessions.rs。
+
+- **缓冲区属于会话。** `[database] plsql = "interpreter"` 的每个连接各有一个，新连接从新的开始。
+  - 新会话中它是禁用的：没有调用 ENABLE 时，先 PUT_LINE 再 GET_LINE 得到状态 1（在未设 SET SERVEROUTPUT 的 SQL*Plus 中实测）。
+  - 一个块放入的内容，后面的块可以取到；DISABLE 对后面的块也有效。
+- **Oracle 与该章不一致之处。**
+  - PUT 和 PUT_LINE 的参数名是 `A` 而不是 `ITEM`：`PUT_LINE(a => 'x')` 可以执行，`PUT_LINE(item => 'x')` 报 PLS-00306。命名参数予以拒绝。
+  - "DBMS_OUTPUT Rules and Limits" 说最大缓冲区不限，但 ENABLE(2000000) 的上限是 1000000，与 ENABLE 的 Usage Notes 一致。
+- **该章没写的。**
+  - ENABLE 对更小的值取 2000，也接受文本（`ENABLE('3000')`）；第二次 ENABLE 保留已有的行。
+  - 计入上限的只有文本的字节，不含行尾：ENABLE(2000) 时，2000 次单字符 PUT 或 222 次 9 字符的 PUT_LINE 可以放下。
+  - 任何一次 GET_LINE（包括什么也没取到的）之后，下一次 PUT、PUT_LINE 或 NEW_LINE 会丢弃未取的行和 PUT 开始的未完成行。
+  - PUT_LINE 放入 NULL 或 '' 得到空行，GET_LINE 返回 NULL 和状态 0。
+  - 禁用时 GET_LINE 返回 NULL 和 1。
+  - 数值、日期和间隔按各自的默认格式转为文本。
+  - GET_LINE 取到 NUMBER 变量时转换该行（`' 12 '` 为 12；'x' 在调用所在行报 ORA-06502）。
+- **编译错误**，均在调用处报 "Statement ignored"：
+  - 参数个数不对或有 BOOLEAN：在名字处报 PLS-00306。
+  - GET_LINE 的 OUT 参数给了字面量：在每个字面量处报 PLS-00363，所有错误之后只报一次 "Statement ignored"。
+  - 包中没有的名字：PLS-00302；单独的包名：PLS-00221；把过程当作函数调用：PLS-00222，报最后一段名字。
+  - 把变量当作函数调用也是 PLS-00222，因为变量遮蔽了同名函数。
+- **尚未实现，予以拒绝：** GET_LINES（其数组是集合）；以及包内部引发的错误（ORU-10027 buffer overflow、ORU-10028 line length overflow、行比变量长时的 ORA-06502），它们的 ORA-06512 行是 SYS.DBMS_OUTPUT 的行。

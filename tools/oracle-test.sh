@@ -63,5 +63,5 @@ done
 
 export COBALTITE_ORACLE=//localhost:$port/FREEPDB1
 export LD_LIBRARY_PATH=$client${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-cargo test -p cobaltite-description --features oracle --locked "$@"
+cargo test -p cobaltite-description --features oracle --locked "$@" -- --include-ignored
 cargo test -p cobaltite-cli --features oracle --test oracle --locked "$@" -- --include-ignored

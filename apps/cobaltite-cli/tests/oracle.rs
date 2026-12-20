@@ -42,12 +42,13 @@ fn args(name: &str) -> Vec<String> {
 /// A description of the input which has the database, for the program `name`: with what
 /// `<name>.database` has before `[database]`, such as `environment` with NLS_LANG; with
 /// `plsql = "interpreter"` if `interpreter`, so that the interpreter of PL/SQL executes the blocks.
+/// Its kind has the major version 23, which CONNECT checks the server has.
 fn with_database(work: &Path, name: &str, interpreter: bool) -> PathBuf {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
     let more = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.database"))).unwrap_or_default();
     let (file, plsql) = if interpreter { ("interpreter", "plsql = \"interpreter\"\n") } else { ("database", "") };
     let path = work.join(format!("{name}-{file}.toml"));
-    fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle\"\ndefault = \"{at}\"\n{plsql}")).unwrap();
+    fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n{plsql}")).unwrap();
     path
 }
 
