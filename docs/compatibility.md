@@ -717,6 +717,11 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
 | `--jobs 32` | 16 s | 2,939% | 1.3 GB |
 | `--jobs 128` (the default there) | 7.6 s | 9,475% | 4.1 GB |
 
+The memory was measured again on 2026-12-21 with the same corpus, after the memory steps of docs/todo.md
+("Speed of a scan of a whole repository"): `--jobs 32` 924 MB, `--jobs 128` 2.9 GB (14.4 s and 8.1 s, the
+machine busy with other tests); the output was the same. One file of 3,000 lines: 30.4 MB peak with
+`scan_mem`, was 39.0 MB.
+
 - A file takes 0.48 s on one thread, about 160 µs a line. Of that, 0.39 s is parsing with preprocessing
   and COPY (reading the file takes less than 1 ms), 0.074 s the semantic model, and the checks with the units
   of the calls 0.0004 s (100 files, `check --jobs 1`). Of the 0.39 s of parsing, 0.054 s is reading the
@@ -733,8 +738,8 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
   `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
   with `Arc` there, 32 threads took 52 s instead of 16 s.
 - With 128 threads the CPU time is 615 s against 460 s with 32: the 128 CPUs are 64 cores with two threads each.
-- Each thread holds the trees of the file it parses, about 30 MB for 3,000 lines, so the peak memory grows
-  with the number of threads.
+- Each thread holds the trees of the file it parses, about 20 MB for 3,000 lines (30 MB before the memory
+  steps of 2026-12-21, docs/todo.md), so the peak memory grows with the number of threads.
 - `analyze` (the graph export, docs/graph-export.md) on 100 of these programs, 3,000 lines each:
 
   | | Time | CPU | Peak memory | Written |
