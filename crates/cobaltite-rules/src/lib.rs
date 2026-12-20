@@ -568,6 +568,20 @@ impl Rules {
         self.known.iter().filter(|(_, k)| k.evidence.is_some_and(|e| which.contains(&e))).map(|(key, _)| key.as_str())
     }
 
+    /// Whether a rule which is only assumed, or left open, can change what the semantic analysis
+    /// finds. These are all but those of what programs do at run time, and of those only the four
+    /// which the analysis reads: `run.pointers` matters only where it is that of GnuCOBOL (see
+    /// `uses.rs`), and the others wherever they are known.
+    pub fn analysis_uncertain(&self) -> bool {
+        self.with_evidence(&[Evidence::Assumed, Evidence::Open]).any(|key| match key {
+            "run.pointers" => self.run.pointers == Some(Pointers::GnuCobol),
+            "run.quote" => self.run.quote_is_apostrophe.is_some(),
+            "run.objects" => self.run.objects.is_some(),
+            "run.files.variable-contents" => self.run.variable_contents.is_some(),
+            key => !key.starts_with("run."),
+        })
+    }
+
     /// These rules as if nothing was known of what is only assumed, or left open.
     /// `None` if there is no such rule. What is different with them is not certain.
     pub fn without_assumed(&self) -> Option<Rules> {

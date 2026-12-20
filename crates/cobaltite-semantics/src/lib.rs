@@ -733,10 +733,13 @@ impl Program {
 /// tree with `sourceUnit` nodes in it).
 pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
     let mut model = analyze_by(tree, &options);
-    // What is different without the rules which are only assumed is not certain.
-    if let Some(rules) = options.rules.without_assumed() {
-        let without = analyze_by(tree, &Options { rules: Arc::new(rules), ..options });
-        model.programs.iter_mut().zip(&without.programs).for_each(|(p, w)| p.doubt(w));
+    // What is different without the rules which are only assumed is not certain. When none of
+    // them can change the analysis, there is nothing to compare with.
+    if options.rules.analysis_uncertain() {
+        if let Some(rules) = options.rules.without_assumed() {
+            let without = analyze_by(tree, &Options { rules: Arc::new(rules), ..options });
+            model.programs.iter_mut().zip(&without.programs).for_each(|(p, w)| p.doubt(w));
+        }
     }
     model
 }
