@@ -3444,9 +3444,10 @@ def occursClause =
                 | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO ICONOSVS ICONVSC2 ICONMF) (%at DEPENDING)]
                 )
                 # [MF] Format 4, documentary: COUNT IN a data name, first drawn in the English pages of
-                # Visual COBOL 11.0 (The OCCURS Clause, bydc4iedN5~W13byVI1Hnw of 12.0), boxed ROCKET; no
-                # list of changes names it, so it is taken from level 24, that of 11.0.
-                [ %only(MF>=24 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) countIn : COUNT IN dataName ]
+                # Visual COBOL 9.0 (The OCCURS Clause, GyHFf_dA_o7BdlHw5wlU5w; HRLHLHPDF40F of microfocus.com
+                # in 2025), not in those of 7.0 and 8.0, and in 10.0 to 12.0 (bydc4iedN5~W13byVI1Hnw); no list
+                # of changes names it. Level 22, which 8.0 shares with 9.0 (strict mode goes by level).
+                [ %only(MF>=22 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) countIn : COUNT IN dataName ]
 
       | %only(MF) any : ANY (ANY)*                   # [MF managed COBOL] One for each dimension, HRLHLHPDF40F.
       )
