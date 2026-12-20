@@ -62,23 +62,13 @@ From a comparison with their own tools (C), to look at:
 
 ## Executing whole programs of the references (2026-12-19)
 
-`run` is tested on the NIST suite and on small programs written for one page each. No whole program of Micro Focus or
-Pro*COBOL from the references is executed yet.
+`run` is tested on the NIST suite and on small programs written for one page each. No whole program of Micro Focus from
+the references is executed yet; the sample programs of the Pro*COBOL Programmer's Guide are (input.md, "A database
+for Pro\*COBOL").
 
 1. The 76 sources of the Personal COBOL 1.1 class library (`reference/micro-focus/personal-cobol-1.1`): compile and
    execute them as Micro Focus OO programs with `run`, with the expected results in tests. Today they are only cited as
    evidence.
-2. The sample programs of the Pro*COBOL Programmer's Guide (Sample Programs 1 to 14, ORACON): execute them with `run`
-   against Oracle Free. Their text is the vendor's, so it stays outside the repository: the tests and the expected
-   results are committed, the programs are taken from the local guide.
-   Run by hand (2026-12-19; input.md, "A database for Pro\*COBOL"): 1, 2, 3, 6, 7, 8 and 14 do what Oracle does;
-   4, 9, 10, 11 and 12 are taken now, as tests/oracle varsend, calldemo, method4, curvar and ansidyn do what
-   they do, but not run yet with the tables of SCOTT; ORACON waits for `START` of a thread; 5 and 13 have no
-   text in the guides. Still
-   open: the test which takes the programs from the local guide (12.1 in Japanese, HTML) and compares them with
-   committed expected results, skipped where the guide is not there.
-3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
-   container on the machine of the merge test.
 
 ## Pro*COBOL
 
@@ -156,15 +146,18 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
-    ones: (12) the handles of LOBs and runtime contexts (cursor variables and SQL-ROWID are done:
-    tests/oracle/curvar and rowid), and `EXEC SQL VAR` for sending ROWID, DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
-    VARRAW, NUMBER and VARNUM are sent now: tests/oracle/varsend). Units 10,
+    ones: (12) the handles of LOBs (cursor variables, SQL-ROWID and runtime contexts in CALL
+    "SQLROWIDGET" are done:
+    tests/oracle/curvar, rowid and rowidget; `EXEC SQL VAR` of all external datatypes is sent now, DATE
+    and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
-    (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
-    which nothing sets now; a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,
-    executed once for each element (G 6-13); host tables in a block by the interpreter of PL/SQL (item 40);
+    (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
     `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
     `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
+    Locators of LOBs which `SELECT INTO` and `FETCH` get, and the statements of LOBs on them, are done
+    (input.md, tests/oracle/lob). Open for them: a locator in what a statement sends (bound as the crate's
+    `Clob`, `Blob`, `Bfile`), `FILE SET` and `LOAD FROM FILE` with a test (a directory object on the box),
+    and tests of the errors of the database (a program without answers in tests/oracle).
     Java is item 39, the interpreter of PL/SQL item 40.
 
 39. Java: EXEC SQL (answers, then JDBC). The translated Java stays pure Java, so the rules of EXEC SQL
@@ -189,43 +182,44 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
        - compared with the ODPI-C path;
        - checked against Oracle Database Free with the programs of apps/cobaltite-cli/tests/oracle.
 
-    Where it stands (2026-12-20): units 1 and 2 are done, unit 3 is begun; 96 of the 106 shared tests run in Java,
-    the descriptors of ANSI dynamic SQL among them (a host variable kept in a descriptor is read through the places
-    of the statement which set it), and the statements of LOBs with the BFILEs of `bfiles`.
-    - The other 10 are in `NOT_YET`, by what they need:
+    Where it stands (2026-12-20): units 1, 2 and 4 are done, unit 3 is begun; 98 of the 106 shared tests run in
+    Java. `[database]` through JDBC is in docs/java.md, "A database through JDBC", with what the driver does
+    otherwise than OCI and is refused. Medium priority since 2026-12-20.
+    - The other 8 are in `NOT_YET`, by what they need:
       - characters other than ASCII, and national items (6);
-      - host tables set by a block of PL/SQL, #37 unit 10 (1);
-      - `[database]` through JDBC, unit 4 (1);
       - bytes of a parameter which the description does not have, through a MOVE (1);
       - the blocks of the interpreter of PL/SQL, #40 (1).
+    - With the database, nls and varsend wait for the characters other than ASCII.
 
-40. Interpreter of PL/SQL, by chapter of the PL/SQL Language Reference of each version (the second step of
-    item 37). Units 1 to 8 (◐, done): crate cobaltite-plsql with the lexer, the AST, a parser of blocks
-    (labels, declarations, assignments, NULL), Oracle NUMBER (read/write, 40 base-100 digits), implicit
-    conversions and TO_CHAR/TO_NUMBER/TO_DATE/TO_TIMESTAMP with their format models, the control
-    statements (IF, CASE, LOOP, WHILE, FOR, EXIT, CONTINUE, GOTO), exceptions (handlers, RAISE,
-    RAISE_APPLICATION_ERROR, EXCEPTION_INIT, SQLCODE, SQLERRM, the error stack; the texts of 26 for 23 too),
-    compile-time checks and run-time of these with Oracle 26ai messages (Help line), the shared cases
-    in crates/cobaltite-plsql/tests/cases/*.toml checked against Oracle Free 23.26, `[database] plsql =
-    "interpreter"`, blocks without an answer by the interpreter without a database (Pro*COBOL 23 and 26
-    only), the cross-check in tests/plsql.rs. Left (units 9 to 21; 7a takes SQL functions, DBMS_OUTPUT and the
-    packages, d4 records, collections and local subprograms): the iteration controls of 21c in FOR (BY, WHEN, WHILE,
-    REPEAT, several controls, VALUES OF, INDICES OF, PAIRS OF, a type of the iterand), which unit 7
-    refuses still; in unit 9, cases of text binds of 8191 characters in the SQL of a block (SELECT ...
-    INTO :1 of a column and of ROWID, WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free
-    23.26.4 took on 2026-12-20), static SQL in
-    blocks, cursors, cursor variables, records, collections, local subprograms, stored subprograms and
-    packages, dynamic SQL, BULK COLLECT and FORALL, the SQL functions in expressions other than the character, numeric and NULL-related ones (done: src/functions.rs, tests/cases/functions.toml), DBMS_OUTPUT and the
-    common packages, docs en/zh/ja (input.md "Cases of PL/SQL", compatibility.md, note ¹⁷) and the
-    Java side (#39). Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
-    BOOLEAN, PLS_INTEGER) with their conversions and NULL; control statements; exceptions with `SQLCODE` and
-    `SQLERRM`; cursors and cursor variables; records and collections; subprograms and packages; dynamic SQL,
-    `BULK COLLECT` and `FORALL`; the functions of SQL in expressions; the packages of Oracle which programs
-    use (`DBMS_OUTPUT` first). Its SQL goes to the same `Database`, and it is checked against Oracle
-    Database Free: a difference is its defect, settled by the manual page. IvorySQL PL/iSQL and orafce only
-    for its structure, not as evidence of what PL/SQL does. Without a database it runs anonymous blocks
-    only, unless it also keeps what `CREATE PROCEDURE` and `CREATE PACKAGE` define. The largest of the
-    three: weeks.
+40. Interpreter of PL/SQL (the second step of item 37), of `[database] plsql = "interpreter"` with
+    `kind = "oracle:23"` (input.md, "The interpreter of PL/SQL"). Unit 9 (c2) ended the item; near
+    term only the mode of the real database matters, and the rest is of lower priority.
+    - Done, units 1 to 9 and parts of 10 to 21 (◐):
+      - crate cobaltite-plsql: the lexer, the AST and a parser of blocks; Oracle NUMBER; implicit
+        conversions and TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP with their format models; the control
+        statements; exceptions with SQLCODE, SQLERRM and the error stack; compile-time checks; messages of
+        26ai with the Help line;
+      - the SQL functions for characters, numbers and NULL (src/functions.rs) and DBMS_OUTPUT
+        (src/packages.rs);
+      - records and collections (d4): src/composite.rs, src/collections.rs, tests/cases/records.toml
+        and collections.toml, evidence.md; %ROWTYPE is refused until static SQL;
+      - crate cobaltite-plsql-base, which the grammars depend on in place of the interpreter;
+      - the shared cases in crates/cobaltite-plsql/tests/cases/*.toml, checked against Oracle Free 23.26;
+      - static SQL in blocks (unit 9), which goes to the database or to the answers of the description
+        (input.md, evidence.md).
+    - Later, of lower priority:
+      - in static SQL: text binds of 8191 characters (SELECT ... INTO :1 of a column and of ROWID,
+        WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free 23.26.4 took on 2026-12-20);
+        BULK COLLECT, RETURNING INTO, WHERE CURRENT OF, WITH, LOCK TABLE, SET TRANSACTION; columns and
+        variables of other types than numbers and texts; the errors of the compilation other than
+        ORA-00904, which Oracle tells at another place than DBMS_SQL;
+      - the date functions, kept on the branch plsql-dates (705ee960c), to merge with their evidence;
+      - the iteration controls of 21c in FOR (BY, WHEN, WHILE, REPEAT, several controls, VALUES OF,
+        INDICES OF, PAIRS OF, a type of the iterand), refused now;
+      - cursors and cursor variables, %ROWTYPE, local (d4) and stored subprograms and packages,
+        dynamic SQL, BULK COLLECT and FORALL, the other SQL functions and packages (GET_LINES of
+        DBMS_OUTPUT, its own errors), other versions than 23, and the Java side (#39).
+    - IvorySQL PL/iSQL and orafce only for the structure, not as evidence of what PL/SQL does.
 
 ## Versions of dialects
 
@@ -332,6 +326,12 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 - A container is also compared with the programs to which it is passed on, but only if
   these commands name the channel with a literal or an item with a known value, not if
   its name is from `ASSIGN CHANNEL`.
+- `NULL` as an argument of `CALL` without `BY VALUE`, as in `CALL "SQLROWIDGET" USING NULL rowid` of
+  the Pro*COBOL Programmer's Guide 10.2 (4-27) for the default runtime context, is refused as not
+  supported (`passed_pointer` in crates/cobaltite-ir/src/calls.rs). Open: which dialects allow it, and
+  what the called program gets (a null address as the argument, or the address of a null pointer).
+  Checked so far: the Pro*COBOL guides 8.1.5 to 26 (8.0.5 has no SQLROWIDGET), which only show the
+  call. The language manuals of IBM and Micro Focus for `CALL` are not here.
 
 ## Small gaps of the command line and the desktop application
 
@@ -381,10 +381,24 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 ## Coverage and debugging
 
-Asked for on 2026-12-17. Neither exists yet. Both start from `cobaltite run` (the interpreter), as it executes
-what the other back ends execute and the same tests already compare them; native code and Java come later.
-First find out whether the IR keeps the place in the source (file, line, column, copybook) of every
-statement and paragraph. Both need it; where it is lost, it has to be kept from the tree.
+Asked for on 2026-12-17. Done: `cobaltite run --coverage[=<file>]` and `COBALTITE_COVERAGE` count statements,
+procedures, branches, conditions and MC/DC (C0, C1, C2) in the interpreter; `cobaltite compile --coverage` counts
+C0 and C1 in compiled programs, written by the runtime when `COBALTITE_COVERAGE` is set; `cobaltite coverage merge`
+and `coverage report` (text, LCOV, JaCoCo XML, Cobertura, HTML) add files up and report them
+([coverage.md](coverage.md)). Left: compiled programs for conditions (C2, MC/DC), Java, and the dump of a program
+which runs long.
+
+The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
+in crates/cobaltite-interp/tests/coverage.rs):
+
+- every operation and the end of every block: file, line and column, as before;
+- with the COPY statements which brought the text in (`Position::copied_at`), also nested, from the tree;
+- `Program::statements`: each statement, also those which execute nothing, as CONTINUE, with its procedure;
+- `Program::procedure_positions`: the header of each section and paragraph.
+
+Reports and IDs follow the position and ID notation which the JSON output of `check`, `run` and `test` and the
+CFG/DFD export share: docs/graph-export.md, "Ids", "Positions" and "Control flow" (branch cfg-export), with its
+branch cases (`true`/`false`, `when:<n>`, `when:other`, `at-end`, `invalid-key`, `size-error`, `exception`, `loop`, `go-to:<n>`).
 
 - Coverage, after the manner of JaCoCo: `cobaltite run --coverage` counts what was executed: statements,
   paragraphs and sections, and branches (each side of `IF`, each `WHEN` of `EVALUATE` with `WHEN OTHER`,
@@ -488,6 +502,20 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
   condition; the trees would differ from Koopa's wherever the levels end elsewhere, so
   all of the tests, golden and digests would have to be checked, and each difference
   explained.
+
+## Speed of a scan of a whole repository
+
+For the analysis of whole repositories of Micro Focus and Pro\*COBOL (compatibility.md, "A scan of a whole
+repository"). Done: the files on threads (`--jobs`), 9 min 21 s to 20 s for 1,000 programs of 3,000 lines. Open:
+
+- One set of grammars for all threads. Each thread now builds its own (0.4 s, about 80 MB; 10.7 GB with 128
+  threads). `Grammars` of cobaltite-core holds `Rc`, `Cell` and `OnceCell`, and natives as `Rc<dyn Fn>`,
+  so sharing it needs `Arc`, `OnceLock` and `Send + Sync` there.
+- With 128 threads the CPU time is 1,036 s against 554 s on one thread: find out what the threads wait for
+  (memory, allocation, or the 64 cores under 128 CPUs).
+- What a file costs, by step: parsing, preprocessing and COPY, the semantic model, the checks. perf without
+  frame pointers does not tell it.
+- The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java
 
@@ -697,6 +725,13 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
       (`OPERATOR-ID`), `lhpdfx10`, `lhpdfx13`, `lhpdfx15` (2.1 to 2.2 Update 1), `hrlhlhpdfc49img-low` (2.1;
       2.2 to 2.2 Update 2); `lrpdf607` and `lrfrnt01` still to read; `before: accepted` for
       `HRLHLHGLOS01IMG`, whose picture 2.x lacks;
+      parked red on 2026-12-20, for the graph export, on the branch `parked-mf-2x` (178c86f95). It has:
+      - these specs, except `lrpdf605` and `lrpdf307`;
+      - grammar marks for 16 to 18;
+      - `known:` lines over several levels.
+
+      695 checks of `diagrams_of_micro_focus` still fail. The kinds, and what is left, are in the
+      todo of that branch;
     - read the families still without 2.x (pages which the 2.x folders lack) and give each its 2.x
       versions, an `@<versions>` spec or `before:`;
     - give `before:` to each family which 2.x lacks, so that `partial` can drop 2.x and `by_level` start at

@@ -729,6 +729,15 @@ impl Lowerer<'_> {
                 return error(&s, format!("not supported: {} with {}, {why}", text_of(&s), h.name));
             }
         }
+        // A runtime context is for CONTEXT ALLOCATE, USE and FREE (12-6, E-14, E-15) and CALL
+        // "SQLROWIDGET" (4-27); Table 4-6 gives it no external datatype (4-12), so no other
+        // statement can send it to the database.
+        if !matches!(action, SqlAction::Allocate { .. } | SqlAction::Free { .. }) {
+            if let Some(h) = uses.iter().chain(&into).find(|h| h.handle == Some(HandleKind::Context)) {
+                let why = "as a runtime context has no external datatype (Pro*COBOL Programmer's Guide 10.2, Table 4-6 on 4-12), and the guide takes one only in CONTEXT ALLOCATE, USE and FREE and in CALL \"SQLROWIDGET\" (12-6, 4-27, E-14, E-15)";
+                return error(&s, format!("not supported: {} with {}, {why}", text_of(&s), h.name));
+            }
+        }
         // With ARRAYLEN ... EXECUTE for a host table of EXECUTE ... USING, all its host variables
         // are such tables or scalars; else Pro*COBOL gives an error when it precompiles
         // (Pro*COBOL Programmer's Guide 10.2, 6-13).
@@ -1649,6 +1658,27 @@ impl Lowerer<'_> {
         }
         for c in &mut self.cursors {
             c.current_of = current_of.contains(&c.name);
+        }
+    }
+
+    /// The columns of each cursor which a FETCH of the program puts into a locator of a LOB, for
+    /// OPEN, which gets them from the database as locators (Pro*COBOL Programmer's Guide 10.2,
+    /// 13-5). After the statements are lowered.
+    pub fn cursor_locators(&mut self) {
+        for b in &self.blocks {
+            for (o, _) in &b.operations {
+                let Operation::Sql(s) = o else { continue };
+                let SqlAction::Fetch { cursor, .. } = &s.action else { continue };
+                let locators = &mut self.cursors[*cursor].locators;
+                for (i, h) in s.into.iter().enumerate() {
+                    if h.handle.is_some_and(|k| k.is_lob()) {
+                        if locators.len() <= i {
+                            locators.resize(i + 1, false);
+                        }
+                        locators[i] = true;
+                    }
+                }
+            }
         }
     }
 
@@ -2576,6 +2606,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsql
         is_foreign: false,
         at: None,
         current_of: false,
+        locators: Vec::new(),
     })
 }
 

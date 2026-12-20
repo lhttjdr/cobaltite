@@ -472,3 +472,88 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - RAISE で起こし処理されなかった DUP_VAL_ON_INDEX、INVALID_NUMBER、TOO_MANY_ROWS：Oracle は `... number of rows (1)` を行番号なしに返しました。
   - Oracle のエラーでないコードの SQLERRM（` 99999: non-ORACLE exception `）、2048 バイトを超える RAISE_APPLICATION_ERROR のメッセージ、代入の値以外の式の中の例外。
 - **リリース 23 の文面** は 26 と同じです。26ai の Error Help のページ（reference/oracle/database-error-help）には 26ai、21c、19c があり、23ai のものはありません。
+
+<a id="plsql-static-sql"></a>
+## PL/SQL：Oracle Database Free 23.26 での静的 SQL
+
+インタープリターは PL/SQL Language Reference 23 の第 7 章（Description of Static SQL、Implicit Cursors）、第 14 章の SELECT INTO Statement、付録 B（PL/SQL Name Resolution）に従います。どのページにもないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/sql.toml にあり、インタープリターはその SQL を同じデータベースで実行し、どのケースでも Oracle と一致します。
+
+- **名前。** 列は同じ名前の変数を隠します（`WHERE N = N` は各行で真）。列でない変数は、ブロックのラベル付き（`B.N`）も含め、バインド変数です。
+  - インタープリターは DBMS_SQL.PARSE でデータベースに各文を解析させ、名前の位置で ORA-00904 か ORA-00984（`VALUES (K, T)`）が出たらその名前をバインド変数にします。
+- **SELECT INTO。**
+  - 行がない：ORA-01403、行番号は文の始まる行。ターゲットは元のまま、SQL%ROWCOUNT は 0。
+  - 二行以上：処理されなければ `ORA-01422: exact fetch returned more than the requested number of rows (1)` で、ORA-06512 行はなし。処理されればターゲットは最初の行、SQL%ROWCOUNT は 1、SQLERRM の挿入は空。
+  - 数値でないテキストを NUMBER に、または短すぎる VARCHAR2 に入れると、代入と同じく ORA-06502。DATE を VARCHAR2 に入れると NLS_DATE_FORMAT（`31-JAN-24`）。
+- **SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN。**
+  - 最初の文の前：NULL、NULL、NULL、FALSE。
+  - INSERT、UPDATE、DELETE の後：処理した行数。行があれば FOUND は TRUE。
+  - COMMIT、ROLLBACK、ROLLBACK TO、SAVEPOINT の後：0、FOUND は FALSE。
+  - データベースのエラー（ORA-00001）の後：0。
+- **データベースのエラー。** ORA-00001 には詳細の ORA-03301 行と文の ORA-06512 行が付きます。SQLERRM は二行とも含み、SQLCODE は -1、DUP_VAL_ON_INDEX で処理できます。
+- **コンパイルのエラー。**
+  - 名前の ORA-00904：名前の位置に `PL/SQL: ORA-00904: "NN": invalid identifier`、文の始まりに `PL/SQL: SQL Statement ignored`。コンパイルは次の文へ続きます。DBMS_SQL も同じメッセージと位置です。
+  - 定数のターゲット：PLS-00403、宣言されていないターゲット：PLS-00201。どちらもターゲットの位置に `PL/SQL: ORA-03056: invalid expression in SELECT INTO clause` が付き、文は無視されます。
+  - `SQL%BOGUS`：属性の位置に PLS-00207、Statement ignored。
+- **拒否するもの（Oracle が DBMS_SQL と違う報告をするため）：** その他のコンパイルのエラー。`FROM NO_SUCH_T` の ORA-00942 を Oracle は表名の二桁後ろに、表名なしで（`table or view does not exist`）報告し、DBMS_SQL は表名の位置に `"COBALTITE"."NO_SUCH_T"` 付きで報告します。列の数とターゲットの数が違う SELECT INTO（ORA-00913、ORA-00947）も同じ理由で拒否します。
+
+## PL/SQL：Oracle Database Free 23.26 での DBMS_OUTPUT
+
+インタプリタは PL/SQL Packages and Types Reference 23（"PTR"）の DBMS_OUTPUT の章に従う。章に記述がないところや章と異なるところは、Oracle AI Database 26ai Free 23.26.4 での実測（2026-12-20）に従う。ケースは crates/cobaltite-plsql/tests/cases/dbms_output.toml、ブロックをまたいで保たれる状態は tests/sessions.rs にある。
+
+- **バッファはセッションのもの。** `[database] plsql = "interpreter"` の接続ごとに一つあり、新しい接続では新しいものから始まる。
+  - 新しいセッションでは無効：ENABLE を呼んでいなければ、PUT_LINE の後の GET_LINE は状態 1 を返す（SET SERVEROUTPUT なしの SQL*Plus で実測）。
+  - あるブロックが入れたものは後のブロックで取れる。DISABLE は後のブロックにも効く。
+- **Oracle が章と異なるところ。**
+  - PUT と PUT_LINE のパラメータ名は `ITEM` ではなく `A`：`PUT_LINE(a => 'x')` は実行でき、`PUT_LINE(item => 'x')` は PLS-00306。名前付き引数は拒否する。
+  - "DBMS_OUTPUT Rules and Limits" は最大バッファを無制限とするが、ENABLE(2000000) の上限は 1000000 で、ENABLE の Usage Notes のとおり。
+- **章に記述がないところ。**
+  - ENABLE はより小さい値を 2000 とし、テキストも受け付ける（`ENABLE('3000')`）。二度目の ENABLE は既存の行を残す。
+  - 上限に数えるのはテキストのバイトだけで、行末は数えない：ENABLE(2000) で 1 文字の PUT 2000 回、または 9 文字の PUT_LINE 222 回が入る。
+  - どの GET_LINE の後でも（何も取れなかったものでも）、次の PUT、PUT_LINE、NEW_LINE は取られていない行と PUT が始めた行を捨てる。
+  - NULL や '' の PUT_LINE は空の行になり、GET_LINE は NULL と状態 0 を返す。
+  - 無効のとき GET_LINE は NULL と 1 を返す。
+  - 数値、日付、間隔はそれぞれのデフォルト書式でテキストになる。
+  - NUMBER 変数への GET_LINE は行を変換する（`' 12 '` は 12、'x' は呼出しの行で ORA-06502）。
+- **コンパイル時のエラー**（いずれも呼出しの位置に "Statement ignored"）：
+  - 引数の個数が違うか BOOLEAN があると、名前の位置に PLS-00306。
+  - GET_LINE の OUT パラメータにリテラルを渡すと、各リテラルの位置に PLS-00363、"Statement ignored" はすべての後に一度だけ。
+  - パッケージにない名前は PLS-00302、パッケージ名だけは PLS-00221、プロシージャを関数として呼ぶと最後の名前で PLS-00222。
+  - 変数を関数として呼んでも PLS-00222。変数が同名の関数を隠すため。
+- **未実装で拒否するもの：** GET_LINES（配列がコレクションのため）。パッケージの中で発生するエラー（ORU-10027 buffer overflow、ORU-10028 line length overflow、変数より長い行の ORA-06502）。これらの ORA-06512 の行は SYS.DBMS_OUTPUT のもの。
+
+## PL/SQL：Oracle Database Free 23.26 でのレコードとコレクション
+
+インタプリタは PL/SQL Language Reference 23 の第 6 章と、第 14 章の Record Variable Declaration、Collection Variable Declaration、Collection Method Invocation、Qualified Expression、%TYPE Attribute の各ページに従います。ページに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で測りました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/collections.toml と records.toml にあり、Oracle の結果はどのケースとも一致します。
+
+- **マニュアルどうしが違うとき、Oracle は古いほうに従います。** LR 23 は DELETE(m, n) が「m と n が両方存在すれば」m から n までの要素を削除するとしています。PL/SQL User's Guide 10.2（Using Collection Methods）は "If m is larger than n or if m or n is null, DELETE(m,n) does nothing" です。Oracle は 10.2 のとおりで、DELETE(-10, 2) は要素 1 と 2 を削除し、DELETE(2, NULL) は何もしません。
+- **NULL と整数でない添字に対するメソッドの動き。**
+  - 添字は四捨五入されます：`a(1.6)` は `a(2)`、EXISTS(3.6) は EXISTS(4) です。
+  - EXISTS(NULL) は FALSE、PRIOR(NULL) と NEXT(NULL) は NULL です。TRIM(NULL)、EXTEND(NULL)、EXTEND(1, NULL)、DELETE(NULL) は何もしません。
+  - 要素が NOT NULL のネストした表の EXTEND は NULL の要素を追加します。
+  - VARCHAR2 で索引付けした連想配列の `a('')` はキーを作り、FIRST はそれを NULL として返します。
+  - VARCHAR2 のキーはバイトのバイナリ順です：`' '`、`'10'`、`'5'`、`'A'`、`'a'`。
+- **実行時のエラー。**
+  - ORA-06531：null の varray やネストした表の要素とメソッド（LIMIT と TRIM(0) も）。EXISTS は FALSE です。
+  - ORA-06532：1 より小さい添字や varray の上限を超える添字、上限より多い要素のコンストラクタ、上限を超える EXTEND、EXTEND(n, 0)。
+  - ORA-06533：要素数を超える添字、ある要素より多い TRIM、要素数を超える i の EXTEND(n, i)。
+  - ORA-01403：削除された要素、ないキー、削除された i の EXTEND(n, i)。
+  - ORA-06502：NULL の添字は "NULL index table key value"、長すぎるキーは "associative array key violates its type constraints"、PLS_INTEGER で索引付けした配列のテキストの添字は "character to number conversion error"、TRIM(-1) と EXTEND(-1) は詳細なしです。添字 2147483648 は ORA-01426 です。
+  - 値が添字より先に評価されます：`a(5) := 1 / 0` は ORA-01476 です。
+- **ネストした表の等価** は、要素が等しい組に分けられれば TRUE、要素数が違うか、どう組んでも等しくない組が残れば FALSE、それ以外は NULL です（"one-to-one correspondence"、SQL Language Reference 23、Comparison Conditions）。null のネストした表との比較は NULL です。CHAR の要素は空白を補って比べます。
+- **レコード。**
+  - `x := NULL` は各フィールドを NULL にします（NOT NULL のフィールドも）。連想配列のフィールドは空に、ネストした表のフィールドは null になります。
+  - レコードの連想配列の新しい要素は、フィールドの初期値を持ちます。
+  - 値がフィールドより少ない修飾式と `r()` では、残りのフィールドは初期値のままです。OTHERS はフィールドごとに変換されます：NUMBER のフィールドがあれば `r(OTHERS => 'x')` は ORA-06502 です。
+  - %TYPE は型と NOT NULL を受け継ぎ、初期値は受け継ぎません。
+- **コンパイルのエラーと、Oracle が報告する位置。**
+  - メソッド名の位置で PLS-00306：varray の DELETE(n)、連想配列の EXTEND と TRIM、式の中のプロシージャのメソッド、添字のない EXISTS。文としては文の先頭の位置です。関数のメソッドを文にするとそこで PLS-00221 です。EXISTS(TRUE) は式の先頭で PLS-00306 です。
+  - varray、連想配列、レコード、レコードのネストした表の `=` は演算子の位置で PLS-00306、レコードの IS NULL はオペランドの位置です。
+  - 値の位置で PLS-00382：別の型のコレクションやレコード、連想配列や NOT NULL の要素・フィールドへの NULL、スカラーとコレクションやレコードの間の代入、BOOLEAN の添字。
+  - NOT NULL の要素のコンストラクタの NULL の位置で PLS-00567、上限 0 では VARRAY の位置で PLS-00537、同じ名前の二つのフィールドは一つ目の位置で PLS-00410 です。これらはコンパイルを終わらせます。
+  - 知らないフィールドやメソッドはその位置で PLS-00302、スカラーのフィールドはドットの後の名前の位置で PLS-00487（%TYPE では変数の位置）、型名のフィールドは PLS-00330、初期値のない NOT NULL のフィールドは PLS-00218、同じ名前の二つの型は二つ目の位置で PLS-00305 です。
+  - レコードの修飾式：値が多すぎるか知らない名前は型の位置で PLS-00306、名前付きの値の後の位置による値はその位置で PLS-00312、同じ名前が二度なら型の位置で PLS-00703 です。
+- **拒否するもの：**
+  - 連想配列の IS NULL と、コレクションと NULL の `=`：LR 23 はどちらも禁じ（"Collection Comparisons"）、Oracle は受け付けます（連想配列の IS NULL は FALSE）。
+  - スカラーのコレクションの `a(1)(1)`。Oracle は PLS-00224 を返します。
+  - %ROWTYPE。データベースの表が要ります。
+  - ブロックの型でも付録 E（PL/SQL Predefined Data Types）の型でもない型名。データベースの型かもしれないためです。ないとき Oracle は PLS-00201 を返します。

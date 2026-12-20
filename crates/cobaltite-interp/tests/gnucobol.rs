@@ -25,7 +25,7 @@ fn lowered_with(source: &str, rules: std::sync::Arc<cobaltite_semantics::Rules>)
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(Dialect::GnuCobol) });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What it displays, and then what is wrong, if anything.
@@ -1312,7 +1312,7 @@ fn literals_continued_on_the_next_line() {
             let results = parser.parse_string(&source);
             assert!(results.valid, "{:?}\n{source}", results.errors);
             let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options::of(Dialect::Ibm));
-            let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).unwrap_or_else(|_| panic!("{source}"));
+            let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).unwrap_or_else(|_| panic!("{source}"));
             let mut out = Vec::new();
             let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
             assert!(run_in(&programs, world).is_ok());
@@ -2265,7 +2265,7 @@ fn words_which_are_not_understood() {
         if results.valid {
             let rules = readable(cobaltite_semantics::Rules::of(Dialect::GnuCobol));
             let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules, ..cobaltite_semantics::Options::of(Dialect::GnuCobol) });
-            assert!(cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).is_err(), "{after:?} is skipped");
+            assert!(cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).is_err(), "{after:?} is skipped");
         }
     }
 }

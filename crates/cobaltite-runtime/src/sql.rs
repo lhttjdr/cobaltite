@@ -574,6 +574,10 @@ pub struct Cursor<P> {
     /// An UPDATE or DELETE of the source has CURRENT OF it, which makes Pro*COBOL add FOR UPDATE
     /// to its query (Pro*COBOL Programmer's Guide 10.2, 3-16).
     pub current_of: bool,
+    /// Pro*COBOL: for each column, from the first, whether a FETCH of the program puts it into a
+    /// locator of a LOB (G 13-5), so that OPEN gets it from the database as one.
+    #[serde(default)]
+    pub locators: Vec<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -914,8 +918,9 @@ impl<P> Cursor<P> {
             Query::Prepared(name) => Query::Prepared(name.clone()),
         };
         let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, .. } = *self;
+        let locators = self.locators.clone();
         let at = self.at.as_ref().map(|t| t.map(f));
-        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of }
+        Cursor { name: self.name.clone(), query, holds, scrolls, counts_rows, has_rowsets, is_foreign, at, current_of, locators }
     }
 }
 

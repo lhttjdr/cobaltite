@@ -1,0 +1,16 @@
+ 
+CONNECTED TO ORACLE.
+ 
+SELECT ENAME FROM EMP WHERE DEPTNO = :V1                                        
+    V1 = 10
+ 
+EMPLOYEE
+--------
+CLARK     
+KING      
+MILLER    
+ 
+QUERY RETURNED 03 ROW(S).
+ 
+HAVE A GOOD DAY!
+ 

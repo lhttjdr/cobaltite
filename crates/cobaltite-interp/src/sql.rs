@@ -38,6 +38,8 @@ pub struct Statement {
     /// Only part of the text of the statement which it executes is known, with
     /// `cobaltite_runtime::unknown::PART` for the rest, so what it does is not known.
     pub partial: bool,
+    /// How it ended, as the program got it, see [`Seen::ending`].
+    pub ending: Option<cobaltite_description::Ending>,
 }
 
 fn to_wrong(p: Problem) -> Wrong {
@@ -126,6 +128,19 @@ impl Machine<'_> {
         value.to_integer().ok_or_else(|| Problem::Text(format!("{what} {} is not an integer", a.place.name)))
     }
 
+    /// The handle in an argument of CALL "SQLROWIDGET", see [`sql::handle_in`]; `None` for its
+    /// runtime context, see [`sql::context_in`].
+    fn oracle_handle(&self, a: &Argument, what: Option<&str>) -> Result1<u64> {
+        let range = self.range(&a.place)?;
+        self.unknown.check(range.clone(), &a.place.name).map_err(Problem::Text)?;
+        let bytes = &self.memory[range];
+        match what {
+            Some(what) => sql::handle_in(&a.place.kind, bytes, what),
+            None => sql::context_in(&a.place.kind, bytes),
+        }
+        .map_err(Problem::Text)
+    }
+
     /// Puts an integer into an argument of a routine of SQLLIB.
     fn oracle_put(&mut self, a: &Argument, n: i128) -> Result1<()> {
         let range = self.range(&a.place)?;
@@ -144,7 +159,8 @@ impl Machine<'_> {
     }
 
     /// CALL of a routine of the SQLLIB of Pro*COBOL: SQLADR, SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL
-    /// Programmer's Guide 11-10, 11-14, 11-15), and SQLGLM and SQLGLS (8-9, 8-16). Gives whether
+    /// Programmer's Guide 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9, 8-16), and SQLROWIDGET
+    /// (10.2, 4-27). Gives whether
     /// it was one.
     pub(crate) fn call_oracle(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
         if self.programs[self.current.program].oracle.is_none() {
@@ -152,7 +168,7 @@ impl Machine<'_> {
         }
         let routine = name.to_uppercase();
         let count = match routine.as_str() {
-            "SQLADR" => 2,
+            "SQLADR" | "SQLROWIDGET" => 2,
             "SQLPRC" | "SQLPR2" | "SQLNUL" | "SQLGLM" | "SQLGLS" => 3,
             _ => return Ok(false),
         };
@@ -194,6 +210,14 @@ impl Machine<'_> {
                 };
                 self.oracle_put(args[1], p)?;
                 self.oracle_put(args[2], s)?;
+            }
+            // "SQLROWIDGET enables you to retrieve the ROWID of the last row inserted, updated, or
+            // selected. SQLROWIDGET requires a context or NULL and a ROWID as its arguments"
+            // (Pro*COBOL Programmer's Guide 10.2, 4-27).
+            "SQLROWIDGET" => {
+                let context = self.oracle_handle(args[0], None)?;
+                let rowid = self.oracle_handle(args[1], Some("the universal ROWID"))?;
+                self.sql.rowid_get(context, rowid).map_err(Problem::Text)?;
             }
             // "MSG-TEXT ... The field in which to store the error message. (Oracle9i blank-pads
             // to the end of this field.)", MSG-LENGTH "the actual length of the error message"
@@ -259,9 +283,9 @@ impl Machine<'_> {
         self.sql = session;
         let d = self.described.as_mut().expect("it is there");
         d.answers = given;
-        if let (Some(all), Some(Seen { dynamic, executes, values, code, partial })) = (d.statements.as_mut(), seen) {
+        if let (Some(all), Some(Seen { dynamic, executes, values, code, partial, ending })) = (d.statements.as_mut(), seen) {
             let (position, text) = (position.clone(), s.text.clone());
-            all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code, partial });
+            all.push(Statement { program: id, position, step: s.step, text, dynamic, executes, values, code, partial, ending });
         }
         result.map_err(|w| match w {
             Wrong::Text(t) => Problem::Text(t),

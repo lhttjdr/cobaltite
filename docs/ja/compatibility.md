@@ -206,7 +206,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 - 問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答えで実行します。
 - または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロックとそのカーソル変数、方法 1 から 4 の動的 SQL、ANSI 動的 SQL の記述子を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。
-- ◐：PL/SQL は答えによってだけ実行し、一部の文は[拒否します](input.md#拒否する-procobol-の文)。
+- ◐：PL/SQL のブロックはデータベースか答えで実行し、`plsql = "interpreter"` なら Oracle 23 の [PL/SQL インタープリター](input.md#plsql-インタープリター)が実行します。インタープリターが実装しているのは、まだ言語の一部です。ブロック内の SQL 文はデータベースに渡すか、記述の答えを受け取ります。一部の文は[拒否します](input.md#拒否する-procobol-の文)。
 
 詳細：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
@@ -463,6 +463,25 @@ Enterprise Developer 9.0 の同じページも同じで、10.0 と 11.0 には�
 
 - プログラムが理解できる場合、最も先まで一致したルール（`final_rule_stack`）は、その文を囲むルールになり、ソースの終わりまで読んでいた最初の `END-EXEC` のない `EXEC` の SQL のルールではなくなります。位置（`final_position`）は、プログラムが一致した最後のトークンになり、それらのルールがその後に読んだもの（最後の行の行末など）ではなくなります。
 - そのような文のためにプログラムが理解できない場合、同じ理由で、エラー「Incomplete parse」はその文を囲むルールが取った最後の語（最後の `STOP RUN.` の `RUN` など）にこれらのルールとともに出て、その後のピリオドに SQL のルールとともに出ることはなくなります（テスト `place_of_a_statement_without_end_exec`）。
+
+`check`（および `layout`、`flow`、`uses`）でリポジトリ全体を走査するとき、ファイルは CPU の数だけのスレッドで処理します。`--jobs` があればその数です。表示はスレッドの数によらず同じで、ファイルの順に出ます。
+
+2026-12-20 にテスト用のマシン（128 CPU）で測りました。使ったのは、Micro Focus 向けの Pro\*COBOL プログラム 1,000 本、各 3,000 行の架空のリポジトリです（`parse_speed write-corpus DIR 1000 3000`）：
+
+- 共有の copybook 104 個（レコード 100 個、段落 4 個）、`REPLACING` でコピー
+- 全体で 3,004,090 行、103 MB
+- `check --dialect MF --sql oracle --preprocess -I copy`
+
+| | 時間 | CPU | メモリーのピーク |
+| --- | --- | --- | --- |
+| 以前、1 ファイルずつ | 9 min 21 s | 99% | 225 MB |
+| `--jobs 8` | 75 s | 785% | 777 MB |
+| `--jobs 32` | 25 s | 2,941% | 2.7 GB |
+| `--jobs 128`（そのマシンでの既定） | 20 s | 6,810% | 10.7 GB |
+
+- 1 スレッドで 1 ファイルに 0.56 s、1 行あたり約 187 µs かかります。
+- スレッドごとに文法を作ります：0.4 s、約 80 MB で、スレッドごとのメモリーの大半です。
+- テスト `check_of_a_repository_is_the_same_with_any_number_of_threads`（apps/cobaltite-cli/tests/scan.rs）は、そのような小さいリポジトリを 1、4、32 スレッドで検査し、`tests/scan/check.txt` と比べます。
 
 固定形式では、73 桁目から 80 桁目は識別領域で、プログラムテキストではありません。`END-EXEC` が 72 桁目を越えて続くか、すべて 72 桁目より後にあると、その文には終わりがありません。ソースはもっと長い行を読むコンパイラー向けなのかもしれません。注意だけで、ソースは以前と同じように読まれます。
 
@@ -3154,7 +3173,7 @@ Micro Focus では次のものも含みます：
 | その他の組込み関数 | ✘ |
 | 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 項目が符号を持たない場合のみ |
 | `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ |
-| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、LOB と BFILE の文、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。未対応：JDBC による `[database]`、NLS と national 項目、および `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げる残り。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
+| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、LOB と BFILE の文、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。Oracle JDBC ドライバによる Pro*COBOL の `[database]`（ojdbc11、23.26.4.0.0 と Oracle Database Free 23.26.4 でテスト）。ドライバが OCI と違うことをするところは拒否（[java.md](java.md#jdbc-によるデータベース)）。未対応：NLS と national 項目、および `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げる残り。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
 
 ²⁸ Java でのポインタ：
 

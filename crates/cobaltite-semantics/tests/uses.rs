@@ -202,7 +202,7 @@ fn condition_of_filler() {
 #[test]
 fn incomplete() {
     let m = analyzed(ITEMS, "COPY MISSING. DISPLAY A. MOVE 1 TO B.", Options::default());
-    assert!(m.programs[0].issues.iter().all(|i| i.certainty != Certainty::Remark));
+    assert!(m.programs[0].issues.iter().all(|i| !i.certainty.is_remark()));
 }
 
 #[test]

@@ -1,0 +1,532 @@
+# PL/SQL Collections (LR 23, ch. 6; the pages of ch. 14: Collection Variable Declaration, Collection
+# Method Invocation, Qualified Expression). What no page tells was measured on Oracle AI Database
+# 26ai Free 23.26.4 (2026-12-20): the exceptions, where the compiler tells its errors, and what
+# the methods do with NULL.
+
+[[case]]
+name = "an associative array indexed by string, in the order of its keys"
+manual = "LR 23, ch. 6, Associative Arrays, Example 6-1"
+block = "DECLARE TYPE population IS TABLE OF NUMBER INDEX BY VARCHAR2(64); p population; i VARCHAR2(64); BEGIN p('Smallville') := 2000; p('Midland') := 750000; p('Megalopolis') := 1000000; p('Smallville') := 2001; i := p.FIRST; WHILE i IS NOT NULL LOOP :1 := :1 || i || '=' || p(i) || ';'; i := p.NEXT(i); END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "Megalopolis=1000000;Midland=750000;Smallville=2001;" }]
+
+[[case]]
+name = "FIRST, LAST and COUNT of an associative array, and DELETE"
+manual = "LR 23, ch. 6, FIRST and LAST Methods, Example 6-28"
+block = "DECLARE TYPE t IS TABLE OF INTEGER INDEX BY PLS_INTEGER; a t; BEGIN a(1) := 3; a(2) := 6; a(3) := 9; a(4) := 12; :1 := a.FIRST || ' ' || a.LAST || ' ' || a.COUNT; a.DELETE(1); a.DELETE(4); :1 := :1 || ' ' || a.FIRST || ' ' || a.LAST || ' ' || a.COUNT; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1 4 4 2 3 2" }]
+
+[[case]]
+name = "the keys of VARCHAR2 are in binary order, and a number key is converted to text"
+manual = "LR 23, ch. 6, FIRST and LAST Methods, Example 6-29; measured: binary order"
+block = "DECLARE TYPE t IS TABLE OF INTEGER INDEX BY VARCHAR2(10); a t; BEGIN a('Z') := 26; a('A') := 1; a('K') := 11; a('R') := 18; a('a') := 0; a(' ') := 5; a(10) := 10; a(5) := 50; :1 := '[' || a.FIRST || ']' || a.NEXT(a.FIRST) || a.NEXT(a.NEXT(a.FIRST)) || a.LAST || a.PRIOR('a') || a.NEXT('a') || a.PRIOR('5') || a.NEXT('10'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "[ ]105aZ105" }]
+
+[[case]]
+name = "a varray: elements changed one by one, and a constructor"
+manual = "LR 23, ch. 6, Varrays (Variable-Size Arrays), Example 6-4"
+block = "DECLARE TYPE Foursome IS VARRAY(4) OF VARCHAR2(15); team Foursome := Foursome('John', 'Mary', 'Alberto', 'Juanita'); BEGIN team(3) := 'Pierre'; team(4) := 'Yvonne'; FOR i IN 1..4 LOOP :1 := :1 || team(i) || ','; END LOOP; team := Foursome('Arun', 'Amitha'); :1 := :1 || team.COUNT || team.LIMIT || team(2); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "John,Mary,Pierre,Yvonne,24Amitha" }]
+
+[[case]]
+name = "a nested table: an element changed, and a constructor"
+manual = "LR 23, ch. 6, Nested Tables, Example 6-5"
+block = "DECLARE TYPE Roster IS TABLE OF VARCHAR2(15); names Roster := Roster('D Caruso', 'J Hamil', 'D Piro', 'R Singh'); BEGIN names(3) := 'P Perez'; FOR i IN names.FIRST .. names.LAST LOOP :1 := :1 || names(i) || ','; END LOOP; names := Roster('A Jansen', 'B Gupta'); :1 := :1 || names.COUNT || names(names.LAST); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "D Caruso,J Hamil,P Perez,R Singh,2B Gupta" }]
+
+[[case]]
+name = "an empty collection has COUNT 0, FIRST and LAST NULL; LIMIT of a nested table is NULL"
+manual = "LR 23, ch. 6, COUNT Method, LIMIT Method, Example 6-34"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(); TYPE v IS VARRAY(2) OF NUMBER; b v := v(); BEGIN :1 := a.COUNT || b.COUNT || NVL(TO_CHAR(a.FIRST), 'null') || NVL(TO_CHAR(b.LAST), 'null') || NVL(TO_CHAR(a.LIMIT), 'null') || b.LIMIT; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "00nullnullnull2" }]
+
+[[case]]
+name = "a collection assigned a null collection or NULL is null"
+manual = "LR 23, ch. 6, Assigning Null Values to Varray or Nested Table Variables, Example 6-15"
+block = "DECLARE TYPE dnames_tab IS TABLE OF VARCHAR2(30); d dnames_tab := dnames_tab('Shipping', 'Sales'); empty_set dnames_tab; BEGIN IF d IS NOT NULL THEN :1 := 'not null,'; END IF; d := empty_set; IF d IS NULL THEN :1 := :1 || 'null,'; END IF; d := dnames_tab('Finance'); IF d IS NOT NULL THEN :1 := :1 || 'not null,'; END IF; d := NULL; IF d IS NULL THEN :1 := :1 || 'null'; END IF; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "not null,null,not null,null" }]
+
+[[case]]
+name = "DELETE(n) and DELETE(m, n) of a nested table keep the places, which an assignment fills again"
+manual = "LR 23, ch. 6, DELETE Collection Method, Example 6-23"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; nt t := t(11, 22, 33, 44, 55, 66); BEGIN nt.DELETE(2); :1 := nt.COUNT || nt.LAST; nt(2) := 2222; :1 := :1 || ',' || nt.COUNT || nt(2); nt.DELETE(2, 4); :1 := :1 || ',' || nt.COUNT || nt.NEXT(1); nt(3) := 3333; :1 := :1 || ',' || nt.COUNT || nt.NEXT(1); nt.DELETE; :1 := :1 || ',' || nt.COUNT || NVL(TO_CHAR(nt.FIRST), 'null'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "56,62222,35,43,0null" }]
+
+[[case]]
+name = "DELETE with NULL, with m larger than n, or of no element does nothing"
+manual = "LR 23, ch. 6, DELETE Collection Method; PL/SQL User's Guide 10.2, Using Collection Methods, DELETE: \"if m or n is null, DELETE(m,n) does nothing\""
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2, 3); BEGIN a.DELETE(NULL); a.DELETE(2, NULL); a.DELETE(3, 1); a.DELETE(7); :1 := a.COUNT; a.DELETE(-10, 2); :1 := :1 || a.COUNT || a.FIRST; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "313" }]
+
+[[case]]
+name = "DELETE of an associative array indexed by string, by key and by range"
+manual = "LR 23, ch. 6, DELETE Collection Method, Example 6-24"
+block = "DECLARE TYPE t IS TABLE OF INTEGER INDEX BY VARCHAR2(10); a t; BEGIN a('M') := 13; a('Z') := 26; a('C') := 3; a.DELETE; :1 := a.COUNT; a('C') := 30; a('J') := 10; a('M') := 13; a('N') := 14; a('P') := 16; a('W') := 23; a('Z') := 260; a.DELETE('C'); a.DELETE('N', 'W'); a.DELETE('Z', 'M'); :1 := :1 || ',' || a.COUNT || a.FIRST || a.NEXT(a.FIRST) || a.LAST; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "0,3JMZ" }]
+
+[[case]]
+name = "TRIM removes from the end, deleted elements too; TRIM(0) and TRIM(NULL) do nothing"
+manual = "LR 23, ch. 6, TRIM Collection Method, Example 6-25; measured: TRIM(NULL)"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; nt t := t(11, 22, 33, 44, 55, 66); BEGIN nt.TRIM; :1 := nt.COUNT || nt.LAST; nt.DELETE(4); nt.TRIM(2); :1 := :1 || ',' || nt.COUNT || nt.LAST; nt.TRIM(0); nt.TRIM(NULL); :1 := :1 || ',' || nt.COUNT; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "55,33,3" }]
+
+[[case]]
+name = "EXTEND(n, i) copies element i; EXTEND after a deleted last element; EXTEND(0) and NULL do nothing"
+manual = "LR 23, ch. 6, EXTEND Collection Method, Example 6-26; measured: NULL"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; nt t := t(11, 22, 33); BEGIN nt.EXTEND(2, 1); :1 := nt.COUNT || nt(4) || nt(5); nt.DELETE(5); nt.EXTEND; :1 := :1 || ',' || nt.COUNT || nt.LAST || NVL(TO_CHAR(nt(6)), 'null'); nt.EXTEND(0); nt.EXTEND(NULL); nt.EXTEND(1, NULL); :1 := :1 || ',' || nt.LAST; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "51111,56null,6" }]
+
+[[case]]
+name = "EXISTS of a deleted, a missing and a NULL index; the index is rounded"
+manual = "LR 23, ch. 6, EXISTS Collection Method, Example 6-27; measured: EXISTS(NULL), EXISTS(3.6)"
+block = "DECLARE TYPE NumList IS TABLE OF INTEGER; n NumList := NumList(1, 3, 5, 7); BEGIN n.DELETE(2); FOR i IN 0..6 LOOP IF n.EXISTS(i) THEN :1 := :1 || i; ELSE :1 := :1 || '-'; END IF; END LOOP; IF NOT n.EXISTS(NULL) THEN :1 := :1 || 'n'; END IF; IF n.EXISTS(3.6) THEN :1 := :1 || 'y'; END IF; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "-1-34--ny" }]
+
+[[case]]
+name = "COUNT and LAST of a varray after EXTEND and TRIM"
+manual = "LR 23, ch. 6, COUNT Collection Method, Example 6-32"
+block = "DECLARE TYPE NumList IS VARRAY(10) OF INTEGER; n NumList := NumList(1, 3, 5, 7); BEGIN :1 := n.COUNT || n.LAST; n.EXTEND(3); :1 := :1 || ',' || n.COUNT || n.LAST; n.TRIM(5); :1 := :1 || ',' || n.COUNT || n.LAST; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "44,77,22" }]
+
+[[case]]
+name = "COUNT and LAST of a nested table after DELETE and EXTEND"
+manual = "LR 23, ch. 6, COUNT Collection Method, Example 6-33"
+block = "DECLARE TYPE NumList IS TABLE OF INTEGER; n NumList := NumList(1, 3, 5, 7); BEGIN n.DELETE(3); :1 := n.COUNT || n.LAST; n.EXTEND(2); :1 := :1 || ',' || n.COUNT || n.LAST; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "34,56" }]
+
+[[case]]
+name = "PRIOR and NEXT skip deleted elements and go past the ends"
+manual = "LR 23, ch. 6, PRIOR and NEXT Collection Methods, Example 6-35; measured: NEXT(NULL)"
+block = "DECLARE TYPE nt_type IS TABLE OF NUMBER; nt nt_type := nt_type(18, NULL, 36, 45, 54, 63); BEGIN nt.DELETE(4); FOR i IN 1..7 LOOP :1 := :1 || NVL(TO_CHAR(nt.PRIOR(i)), '-') || NVL(TO_CHAR(nt.NEXT(i)), '-') || ' '; END LOOP; :1 := :1 || NVL(TO_CHAR(nt.NEXT(NULL)), 'null'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "-2 13 25 35 36 5- 6- null" }]
+
+[[case]]
+name = "PRIOR and NEXT of an index beyond the varray"
+manual = "LR 23, ch. 6, PRIOR and NEXT Collection Methods, Example 6-35"
+block = "DECLARE TYPE Arr_Type IS VARRAY(10) OF NUMBER; v Arr_Type := Arr_Type(); BEGIN v.EXTEND(4); v(1) := 10; v(4) := 40; :1 := NVL(v.PRIOR(3400), -1) || ' ' || NVL(v.NEXT(3400), -1) || ' ' || NVL(TO_CHAR(v(2)), 'null'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "4 -1 null" }]
+
+[[case]]
+name = "a varray of varrays, with elements of elements"
+manual = "LR 23, ch. 6, Multidimensional Collections, Example 6-17"
+block = "DECLARE TYPE t1 IS VARRAY(10) OF INTEGER; va t1 := t1(2, 3, 5); TYPE nt1 IS VARRAY(10) OF t1; nva nt1 := nt1(va, t1(55, 6, 73), t1(2, 4), va); BEGIN :1 := nva(2)(3); nva.EXTEND; nva(5) := t1(56, 32); nva(4) := t1(45, 43, 67, 43345); nva(4)(4) := 1; nva(4).EXTEND; nva(4)(5) := 89; :1 := :1 || ',' || nva.COUNT || nva(4).COUNT || nva(4)(4) || nva(4)(5) || nva(1)(3) || va(3); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "73,5518955" }]
+
+[[case]]
+name = "an associative array of associative arrays"
+manual = "LR 23, ch. 6, Multidimensional Collections, Example 6-18"
+block = "DECLARE TYPE tb1 IS TABLE OF INTEGER INDEX BY PLS_INTEGER; v4 tb1; v5 tb1; TYPE aa1 IS TABLE OF tb1 INDEX BY PLS_INTEGER; v2 aa1; BEGIN v4(1) := 34; v4(2) := 46456; v4(456) := 343; v2(23) := v4; v2(35) := v5; v2(35)(2) := 78; :1 := v2.COUNT || ',' || v2(23).COUNT || v2(23)(456) || ',' || v2(35)(2) || v5.COUNT; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2,3343,780" }]
+
+[[case]]
+name = "a nested table of nested tables is a copy, not a reference"
+manual = "LR 23, ch. 6, Multidimensional Collections, Example 6-19"
+block = "DECLARE TYPE tb1 IS TABLE OF VARCHAR2(20); vtb1 tb1 := tb1('one', 'three'); TYPE ntb1 IS TABLE OF tb1; vntb1 ntb1 := ntb1(vtb1); BEGIN vntb1.EXTEND; vntb1(2) := vntb1(1); vntb1.DELETE(1); vntb1(2).DELETE(1); :1 := vntb1.COUNT || vntb1.FIRST || vntb1(2).COUNT || vntb1(2)(2) || vtb1.COUNT; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "121three2" }]
+
+[[case]]
+name = "nested tables are equal when their elements are, in any order; a null one is neither"
+manual = "LR 23, ch. 6, Comparing Nested Tables for Equality and Inequality, Example 6-21"
+block = "DECLARE TYPE t IS TABLE OF VARCHAR2(30); a t := t('Shipping', 'Sales', 'Finance'); b t := t('Sales', 'Finance', 'Shipping'); c t := t('Sales', 'Finance'); d t; BEGIN IF a = b THEN :1 := 'eq,'; END IF; IF b != c THEN :1 := :1 || 'ne,'; END IF; IF a = d OR a <> d THEN NULL; ELSE :1 := :1 || 'null,'; END IF; IF t() = t() THEN :1 := :1 || 'empty'; END IF; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "eq,ne,null,empty" }]
+
+[[case]]
+name = "equality of nested tables with NULL elements: TRUE, FALSE or NULL by the pairing of elements"
+manual = "SQL LR 23, Comparison Conditions, Table 6-2 (one-to-one correspondence); LR 23, ch. 6, Comparing Nested Tables for Equality and Inequality; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a1 t := t(1, NULL); b1 t := t(2, NULL); a2 t := t(1, NULL); b2 t := t(1, 2); a3 t := t(NULL); b3 t := t(NULL); a4 t := t(1, 2, NULL); b4 t := t(1, 3, 4); a5 t := t(1, 1, 2); b5 t := t(1, 2, 2); a6 t := t(1, 2); b6 t := t(1, 2, 3); BEGIN :1 := CASE WHEN a1 = b1 THEN 'T' WHEN a1 <> b1 THEN 'F' ELSE 'N' END || CASE WHEN a2 = b2 THEN 'T' WHEN a2 <> b2 THEN 'F' ELSE 'N' END || CASE WHEN a3 = b3 THEN 'T' WHEN a3 <> b3 THEN 'F' ELSE 'N' END || CASE WHEN a4 = b4 THEN 'T' WHEN a4 <> b4 THEN 'F' ELSE 'N' END || CASE WHEN a5 = b5 THEN 'T' WHEN a5 <> b5 THEN 'F' ELSE 'N' END || CASE WHEN a6 = b6 THEN 'T' WHEN a6 <> b6 THEN 'F' ELSE 'N' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "NNNFFF" }]
+
+[[case]]
+name = "elements of CHAR compare blank-padded, of VARCHAR2 not"
+manual = "LR 23, ch. 6, Comparing Nested Tables for Equality and Inequality; LR 23, ch. 3, Blank-Padded Comparisons; measured"
+block = "DECLARE TYPE t IS TABLE OF CHAR(3); a t := t('a', 'b'); b t := t('b', 'a  '); TYPE u IS TABLE OF VARCHAR2(3); c u := u('a ', 'b'); d u := u('b', 'a'); BEGIN IF a = b THEN :1 := 'eq'; END IF; IF c <> d THEN :1 := :1 || 'ne'; END IF; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "eqne" }]
+
+[[case]]
+name = "an empty key of an associative array is a key"
+manual = "LR 23, ch. 6, Associative Arrays; measured: '' is a key which FIRST gives as NULL"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY VARCHAR2(5); a t; BEGIN a('') := 1; :1 := a.COUNT || NVL(a.FIRST, 'null'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "1null" }]
+
+[[case]]
+name = "an index of a nested table is rounded"
+manual = "LR 23, ch. 14, Collection Variable Declaration; measured: 1.6 is 2, 1.4 is 1"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2); BEGIN a(1.6) := 5; :1 := a(1) || a(2) || a(1.4); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "151" }]
+
+[[case]]
+name = "an associative array constant by a qualified expression with index choices"
+manual = "LR 23, ch. 6, Declaring Associative Array Constant, Example 6-3; ch. 14, Qualified Expression"
+block = "DECLARE TYPE My_AA IS TABLE OF VARCHAR2(20) INDEX BY PLS_INTEGER; v CONSTANT My_AA := My_AA(-10 => '-ten', 0 => 'zero', 1 => 'one', 9 => 'nine'); i PLS_INTEGER; BEGIN i := v.FIRST; WHILE i IS NOT NULL LOOP :1 := :1 || i || v(i) || ','; i := v.NEXT(i); END LOOP; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "-10-ten,0zero,1one,9nine," }]
+
+[[case]]
+name = "a varray by a qualified expression with positions, an index and OTHERS"
+manual = "LR 23, ch. 6, Example 6-13; ch. 14, Qualified Expression"
+block = "DECLARE TYPE v IS VARRAY(4) OF NUMBER; vec v; BEGIN vec := v(1, 3 => 2, OTHERS => 3); :1 := vec.COUNT || vec(1) || vec(2) || vec(3) || vec(4); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "41323" }]
+
+[[case]]
+name = "an element of a null varray is ORA-06531"
+manual = "LR 23, ch. 6, Collection Exceptions; measured"
+block = "DECLARE TYPE t IS VARRAY(3) OF NUMBER; a t; BEGIN a(1) := 1; END;"
+error = 6531
+message = ["ORA-06531: Reference to uninitialized collection", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06531/"]
+
+[[case]]
+name = "COUNT of a null nested table is ORA-06531"
+manual = "LR 23, ch. 6, Collection Exceptions; measured: COUNT"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t; BEGIN :1 := a.COUNT; END;"
+binds = [{ type = "text" }]
+error = 6531
+message = ["ORA-06531: Reference to uninitialized collection", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06531/"]
+
+[[case]]
+name = "EXISTS of a null collection is FALSE, LIMIT is ORA-06531"
+manual = "LR 23, ch. 6, EXISTS Collection Method; measured: LIMIT"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t; BEGIN IF a.EXISTS(1) THEN :1 := 'y'; ELSE :1 := 'n'; END IF; :1 := :1 || a.LIMIT; END;"
+binds = [{ type = "text" }]
+error = 6531
+message = ["ORA-06531: Reference to uninitialized collection", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06531/"]
+
+[[case]]
+name = "DELETE of a null nested table is ORA-06531"
+manual = "LR 23, ch. 6, Collection Exceptions; measured: DELETE"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t; BEGIN a.DELETE; END;"
+error = 6531
+message = ["ORA-06531: Reference to uninitialized collection", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06531/"]
+
+[[case]]
+name = "EXTEND of a null varray is ORA-06531"
+manual = "LR 23, ch. 6, Collection Exceptions; measured: EXTEND"
+block = "DECLARE TYPE t IS VARRAY(3) OF NUMBER; a t; BEGIN a.EXTEND; END;"
+error = 6531
+message = ["ORA-06531: Reference to uninitialized collection", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06531/"]
+
+[[case]]
+name = "an index beyond the limit of a varray is ORA-06532"
+manual = "LR 23, ch. 6, Collection Exceptions; measured"
+block = "DECLARE TYPE t IS VARRAY(3) OF NUMBER; a t := t(1); BEGIN a(4) := 1; END;"
+error = 6532
+message = ["ORA-06532: subscript outside of limit", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06532/"]
+
+[[case]]
+name = "an index below 1 is ORA-06532"
+manual = "LR 23, ch. 6, Collection Exceptions; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN a(0) := 1; END;"
+error = 6532
+message = ["ORA-06532: subscript outside of limit", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06532/"]
+
+[[case]]
+name = "an index beyond the count of a nested table is ORA-06533"
+manual = "LR 23, ch. 6, Collection Exceptions; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN a(2) := 1; END;"
+error = 6533
+message = ["ORA-06533: Subscript beyond count", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06533/"]
+
+[[case]]
+name = "reading beyond the count of a varray is ORA-06533"
+manual = "LR 23, ch. 6, Collection Exceptions; measured"
+block = "DECLARE TYPE t IS VARRAY(3) OF NUMBER; a t := t(1); BEGIN :1 := a(2); END;"
+binds = [{ type = "text" }]
+error = 6533
+message = ["ORA-06533: Subscript beyond count", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06533/"]
+
+[[case]]
+name = "a deleted element is ORA-01403"
+manual = "LR 23, ch. 6, Collection Exceptions; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2); BEGIN a.DELETE(2); :1 := a(2); END;"
+binds = [{ type = "text" }]
+error = 1403
+message = ["ORA-01403: no data found", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01403/"]
+
+[[case]]
+name = "a missing key of an associative array is ORA-01403"
+manual = "LR 23, ch. 6, Collection Exceptions; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; BEGIN a(3) := 1; :1 := a(4); END;"
+binds = [{ type = "text" }]
+error = 1403
+message = ["ORA-01403: no data found", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01403/"]
+
+[[case]]
+name = "a NULL index of an associative array is ORA-06502"
+manual = "LR 23, ch. 6, Collection Exceptions; measured: the detail of the message"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; x NUMBER; BEGIN a(x) := 3; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: NULL index table key value", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a key too long for the index type is ORA-06502"
+manual = "LR 23, ch. 6, Collection Exceptions; measured: the detail of the message"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY VARCHAR2(3); a t; BEGIN a('abcd') := 3; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: associative array key violates its type constraints", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a NULL index of a nested table is ORA-06502"
+manual = "LR 23, ch. 6, Collection Exceptions; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN :1 := a(NULL); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: NULL index table key value", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "an index out of PLS_INTEGER is ORA-01426"
+manual = "LR 23, ch. 4, PLS_INTEGER and BINARY_INTEGER Data Types; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; BEGIN a(2147483648) := 1; END;"
+error = 1426
+message = ["ORA-01426: numeric overflow", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01426/"]
+
+[[case]]
+name = "a text index of an associative array indexed by PLS_INTEGER is converted"
+manual = "LR 23, ch. 6, Collection Exceptions; measured: character to number conversion error"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; BEGIN a('x') := 1; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a constructor with more elements than the limit is ORA-06532"
+manual = "LR 23, ch. 6, Collection Constructors; measured"
+block = "DECLARE TYPE t IS VARRAY(3) OF NUMBER; a t := t(1, 2, 3, 4); BEGIN NULL; END;"
+error = 6532
+message = ["ORA-06532: subscript outside of limit", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06532/"]
+
+[[case]]
+name = "EXTEND beyond the limit of a varray is ORA-06532"
+manual = "LR 23, ch. 6, EXTEND Collection Method"
+block = "DECLARE TYPE t IS VARRAY(3) OF NUMBER; a t := t(1, 2, 3); BEGIN a.EXTEND; END;"
+error = 6532
+message = ["ORA-06532: subscript outside of limit", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06532/"]
+
+[[case]]
+name = "TRIM of more elements than there are is ORA-06533"
+manual = "LR 23, ch. 6, TRIM Collection Method"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN a.TRIM(2); END;"
+error = 6533
+message = ["ORA-06533: Subscript beyond count", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06533/"]
+
+[[case]]
+name = "TRIM of a negative number is ORA-06502"
+manual = "LR 23, ch. 6, TRIM Collection Method; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2); BEGIN a.TRIM(-1); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "EXTEND of a negative number is ORA-06502"
+manual = "LR 23, ch. 6, EXTEND Collection Method; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2); BEGIN a.EXTEND(-1); END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "EXTEND(n, i) with i beyond the count is ORA-06533"
+manual = "LR 23, ch. 6, EXTEND Collection Method; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2); BEGIN a.EXTEND(1, 5); END;"
+error = 6533
+message = ["ORA-06533: Subscript beyond count", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06533/"]
+
+[[case]]
+name = "EXTEND(n, i) with i deleted is ORA-01403"
+manual = "LR 23, ch. 6, EXTEND Collection Method; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1, 2); BEGIN a.DELETE(2); a.EXTEND(1, 2); END;"
+error = 1403
+message = ["ORA-01403: no data found", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01403/"]
+
+[[case]]
+name = "EXTEND(n, 0) is ORA-06532"
+manual = "LR 23, ch. 6, EXTEND Collection Method; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN a.EXTEND(1, 0); END;"
+error = 6532
+message = ["ORA-06532: subscript outside of limit", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06532/"]
+
+[[case]]
+name = "an element too long for the element type is ORA-06502"
+manual = "LR 23, ch. 6, Collection Constructors; measured"
+block = "DECLARE TYPE t IS TABLE OF VARCHAR2(2); a t := t('abc'); BEGIN NULL; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character string buffer too small", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "EXTEND of a nested table of NOT NULL elements appends a NULL"
+manual = "LR 23, ch. 6, EXTEND Collection Method; measured: Oracle lets the NULL in"
+block = "DECLARE TYPE t IS TABLE OF NUMBER NOT NULL; a t := t(1); BEGIN a.EXTEND; :1 := a.COUNT || NVL(TO_CHAR(a(2)), 'null'); END;"
+binds = [{ type = "text" }]
+gives = [{ value = "2null" }]
+
+[[case]]
+name = "DELETE(n) of a varray is PLS-00306"
+manual = "LR 23, ch. 6, DELETE Collection Method: varrays have DELETE without parameters only"
+block = "DECLARE TYPE t IS VARRAY(3) OF NUMBER; a t := t(1); BEGIN a.DELETE(1); END;"
+error = 6550
+message = ["ORA-06550: line 1, column 59:", "PLS-00306: wrong number or types of arguments in call to 'DELETE'", "ORA-06550: line 1, column 59:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXTEND of an associative array is PLS-00306"
+manual = "LR 23, ch. 6, EXTEND Collection Method: not for associative arrays"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; BEGIN a.EXTEND; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 68:", "PLS-00306: wrong number or types of arguments in call to 'EXTEND'", "ORA-06550: line 1, column 68:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "TRIM of an associative array is PLS-00306"
+manual = "LR 23, ch. 6, TRIM Collection Method: not for associative arrays"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; BEGIN a(1) := 1; a.TRIM; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 79:", "PLS-00306: wrong number or types of arguments in call to 'TRIM'", "ORA-06550: line 1, column 79:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "varrays are not compared with ="
+manual = "LR 23, ch. 6, Collection Comparisons"
+block = "DECLARE TYPE t IS VARRAY(3) OF NUMBER; a t := t(1); b t := t(1); BEGIN IF a = b THEN NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 77:", "PLS-00306: wrong number or types of arguments in call to '='", "ORA-06550: line 1, column 72:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "associative arrays are not compared with ="
+manual = "LR 23, ch. 6, Collection Comparisons"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; b t; BEGIN IF a = b THEN NULL; END IF; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 78:", "PLS-00306: wrong number or types of arguments in call to '='", "ORA-06550: line 1, column 73:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a collection is assigned one of the same type only, not of another type defined alike"
+manual = "LR 23, ch. 6, Data Type Compatibility, Example 6-14"
+block = "DECLARE TYPE triplet IS VARRAY(3) OF VARCHAR2(15); TYPE trio IS VARRAY(3) OF VARCHAR2(15); group1 triplet := triplet('Jones', 'Wong', 'Marceau'); group2 triplet; group3 trio; BEGIN group2 := group1; group3 := group1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 210:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 200:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NULL into an element of a nested table of NOT NULL elements is PLS-00382"
+manual = "LR 23, ch. 14, Collection Variable Declaration (NOT NULL); measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER NOT NULL; a t := t(1); BEGIN a(1) := NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 72:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 64:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NULL in a constructor of NOT NULL elements is PLS-00567"
+manual = "LR 23, ch. 14, Collection Variable Declaration (NOT NULL); measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER NOT NULL; a t := t(1, NULL); BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 57:", "PLS-00567: cannot pass NULL to a NOT NULL constrained formal parameter", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "NULL into an associative array is PLS-00382"
+manual = "LR 23, ch. 6, Assigning Null Values to Varray or Nested Table Variables: not associative arrays; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; BEGIN a := NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 73:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 68:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a collection into a number is PLS-00382"
+manual = "LR 23, ch. 6, Collection Variable Assignment"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t; n NUMBER; BEGIN n := a; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 62:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 57:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a number into a collection is PLS-00382"
+manual = "LR 23, ch. 6, Collection Variable Assignment"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t; BEGIN a := 1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 52:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 47:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an unknown method is PLS-00302"
+manual = "LR 23, ch. 14, Collection Method Invocation"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN :1 := a.FOO; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 63:", "PLS-00302: component 'FOO' must be declared", "ORA-06550: line 1, column 55:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a function method as a statement is PLS-00221"
+manual = "LR 23, ch. 6, Collection Methods: COUNT is a function"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN a.COUNT; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 55:", "PLS-00221: 'COUNT' is not a procedure or is undefined", "ORA-06550: line 1, column 55:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a procedure method in an expression is PLS-00306"
+manual = "LR 23, ch. 6, Collection Methods: DELETE is a procedure"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN :1 := a.DELETE; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 63:", "PLS-00306: wrong number or types of arguments in call to 'DELETE'", "ORA-06550: line 1, column 55:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "EXISTS without its index is PLS-00306"
+manual = "LR 23, ch. 14, Collection Method Invocation"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN :1 := a.EXISTS; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 63:", "PLS-00306: wrong number or types of arguments in call to 'EXISTS'", "ORA-06550: line 1, column 55:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a varray of limit 0 is PLS-00537"
+manual = "LR 23, ch. 14, Collection Variable Declaration: size_limit is a positive integer literal"
+block = "DECLARE TYPE t IS VARRAY(0) OF NUMBER; BEGIN NULL; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 19:", "PLS-00537: A VARRAY must have a positive limit", "ORA-06550: line 0, column 0:", "PL/SQL: Compilation unit analysis terminated", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a number with an index is PLS-00222"
+manual = "LR 23, ch. 14, Collection Variable Declaration; measured"
+block = "DECLARE n NUMBER; BEGIN :1 := n(1); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 31:", "PLS-00222: no function with name 'N' exists in this scope", "ORA-06550: line 1, column 25:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "an index of a number element is refused"
+manual = "LR 23, ch. 14, Collection Method Invocation; measured: PLS-00224, not emulated"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t := t(1); BEGIN :1 := a(1)(1); END;"
+binds = [{ type = "text" }]
+refused = "parentheses after an element"
+
+[[case]]
+name = "a BOOLEAN index is PLS-00382"
+manual = "LR 23, ch. 6, Associative Arrays: the index is PLS_INTEGER or a string; measured"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY VARCHAR2(5); a t; BEGIN a(TRUE) := 1; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 70:", "PLS-00382: expression is of wrong type", "ORA-06550: line 1, column 68:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "IS NULL of an associative array is refused"
+manual = "LR 23, ch. 6, Collection Comparisons: an associative array is not compared to NULL; Oracle takes it (docs/evidence.md)"
+block = "DECLARE TYPE t IS TABLE OF NUMBER INDEX BY PLS_INTEGER; a t; BEGIN IF a IS NULL THEN :1 := 'null'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "IS NULL of an associative array"
+
+[[case]]
+name = "= NULL of a collection is refused"
+manual = "LR 23, ch. 6, Collection Comparisons: = and <> of a nested table and NULL are not allowed; Oracle takes it (docs/evidence.md)"
+block = "DECLARE TYPE t IS TABLE OF NUMBER; a t; BEGIN IF a = NULL THEN :1 := 'eq'; END IF; END;"
+binds = [{ type = "text" }]
+refused = "of a collection and NULL"

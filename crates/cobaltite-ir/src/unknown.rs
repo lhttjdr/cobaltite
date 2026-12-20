@@ -23,7 +23,7 @@ pub fn places(operation: &Operation) -> Option<Vec<&Place>> {
     match operation {
         // What they put is put into all of their targets.
         Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Display { .. } | Operation::Fill { .. } => out = uses(operation),
-        Operation::Switch { .. } | Operation::Unlock { .. } | Operation::ForgetException | Operation::Alter { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_) => {}
+        Operation::Switch { .. } | Operation::Unlock { .. } | Operation::ForgetException | Operation::Alter { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_) | Operation::Count(_) => {}
         Operation::Pause { text } => operand(text, &mut out),
         Operation::Accept { to, .. } => inside(to, &mut out),
         Operation::Cancel { programs } => programs.iter().for_each(|o| operand(o, &mut out)),

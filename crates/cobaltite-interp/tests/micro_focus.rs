@@ -32,7 +32,7 @@ fn lowered_with(source: &str, config: ParserConfig, address: Option<u64>) -> Res
     }
     let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// In fixed format, with the syntax of a level of Micro Focus, as `--dialect MF:16`.
@@ -42,7 +42,7 @@ fn lowered_at(source: &str, syntax: &str) -> Result<Vec<cobaltite_ir::Program>, 
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::MicroFocus) });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What the programs show, or how they fail.
@@ -2261,7 +2261,7 @@ fn source_and_runtime_encodings() {
         let directives = std::sync::Arc::new(cobaltite_semantics::Directives::gather(&std::env::temp_dir(), None, &lines).unwrap());
         let options = Options { directives, byte_order_mark: mark, ..Options::of(Dialect::MicroFocus) };
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
-        let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
+        let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
         match programs {
             Ok(_) => shown(programs),
             Err(e) => e.join("\n"),
@@ -3091,7 +3091,7 @@ fn lowered_on(source: &str, platform: Option<cobaltite_rules::Platform>) -> Resu
     rules.platform = platform;
     let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// Micro Focus maps the name of a file by the environment variable dd_ and it, then DD_ and it, and by the name
@@ -3259,7 +3259,7 @@ fn platform_constants_not_known() {
         rules.platform = platform;
         let rules = std::sync::Arc::new(rules);
         let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
-        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<String>>())
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<String>>())
     };
     let refused = on(None).map(|p| p[0].to_string()).unwrap_err().join("\n");
     assert!(refused.contains("not supported: $IF __windows DEFINED, as Micro Focus defines __windows or __unix"), "{refused}");

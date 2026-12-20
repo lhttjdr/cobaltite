@@ -21,7 +21,7 @@ fn probe(source: &str) -> Result<String, String> {
         return Err(format!("not parsed: {:?}", results.errors));
     }
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
-    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true })
+    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false })
         .map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>().join("; "))?;
     let mut out = Vec::new();
     // PROBE32 asks for 5.

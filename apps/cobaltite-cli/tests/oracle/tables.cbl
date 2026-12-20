@@ -97,12 +97,9 @@
              MOVE GOT-EMPNOS(I) TO SHOWN-N
              DISPLAY "ROW" SHOWN-N " " GOT-NAMES(I)
            END-PERFORM.
-      * More rows than that: SQL-02112. None: NOT FOUND.
-           EXEC SQL SELECT EMPNO, ENAME INTO :GOT-EMPNOS, :GOT-NAMES
-             FROM CBL_TB END-EXEC.
-      * What SQLERRD(3) is then the guide does not tell (7-6).
-           MOVE SQLCODE TO SHOWN-N.
-           DISPLAY "SQLCODE" SHOWN-N.
+      * None: NOT FOUND. More rows than that are SQL-02112, in
+      * toomany.cbl, as this program looks at SQLERRD(3), which no
+      * manual tells then (input.md).
            EXEC SQL SELECT EMPNO, ENAME INTO :GOT-EMPNOS, :GOT-NAMES
              FROM CBL_TB WHERE EMPNO > 100 END-EXEC.
            PERFORM SHOW-CODE.

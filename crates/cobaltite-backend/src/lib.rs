@@ -230,6 +230,25 @@ impl CobaltiteBackend {
         Ok(entry)
     }
 
+    /// The graph of the programs of a file, as JSON lines (`docs/graph-export.md`), with what was
+    /// read for it besides the file. `unit` is the path of the file in the project, `root` the
+    /// folder of the project.
+    pub fn graph(&self, job: &IndexJob, root: &Path, unit: &str) -> (Result<cobaltite_graph::Unit, ApiError>, ReadInputs) {
+        let (job, root, unit) = (job.clone(), root.to_path_buf(), unit.to_string());
+        let answer = self.batch.call(move |w| {
+            let (lines, read) = cobaltite_core::inputs::recorded(|| -> Result<cobaltite_graph::Unit, ApiError> {
+                let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
+                let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
+                let model = semantics::model(&retained, session::rules(&job.settings)?);
+                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file) };
+                Ok(cobaltite_graph::unit(&tree, &model, &source))
+            });
+            let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
+            Ok((lines, ReadInputs { folders: shown(read.folders), files: shown(read.files), variables: read.variables.into_iter().collect() }))
+        });
+        answer.unwrap_or_else(|e| (Err(e), ReadInputs::default()))
+    }
+
     /// Number of parses currently kept (for tests).
     pub fn retained_count(&self) -> usize {
         self.main.call(|w| Ok(w.parses.len())).unwrap_or(0)

@@ -73,7 +73,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
             }
         }
         for (node, text) in unknown {
-            p.issue(Certainty::Remark, &node, text);
+            p.issue(Certainty::Remark, crate::remarks::UNKNOWN_PROGRAM, &node, text);
         }
         let headers = calls::headers(p);
         let judge = Judge::new(p, id, all_complete, options);
@@ -88,8 +88,8 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         }
         p.entries = entries;
         p.pending = pending;
-        for (node, text) in remarks {
-            p.issue(Certainty::Remark, &node, text);
+        for (node, rule, text) in remarks {
+            p.issue(Certainty::Remark, rule, &node, text);
         }
     }
 }
@@ -842,7 +842,7 @@ impl<'a> Judge<'a> {
     }
 
     /// Those which are so whatever other programs do, and the others.
-    fn remarks(&self) -> (Vec<(Rc<Tree>, String)>, Vec<Pending>) {
+    fn remarks(&self) -> (Vec<(Rc<Tree>, &'static str, String)>, Vec<Pending>) {
         let p = self.p;
         let reach = p.flow.reach();
         let (mut out, mut pending) = (Vec::new(), Vec::new());
@@ -871,13 +871,19 @@ impl<'a> Judge<'a> {
                         _ => format!("{name} is used, but {what}"),
                     },
                 };
+                let rule = match what {
+                    _ if is_unused => crate::remarks::NEVER_USED,
+                    BEFORE => crate::remarks::USED_BEFORE_SET,
+                    _ => crate::remarks::NEVER_SET,
+                };
                 let is_certain = unread.is_empty() && unwritten.is_empty() && needed.is_none();
                 if is_certain && !pending.iter().any(|r: &Pending| r.item == item) {
-                    out.push((u.node.clone(), text));
+                    out.push((u.node.clone(), rule, text));
                 } else {
                     pending.push(Pending {
                         place: u.node.clone(),
                         text,
+                        rule,
                         item,
                         groups: groups.clone(),
                         is_unused,
@@ -1111,6 +1117,12 @@ impl<'a> Judge<'a> {
         }
         seen
     }
+}
+
+/// Whether two items of a program share storage: the same, one in the other, or one where the
+/// other is by REDEFINES or RENAMES.
+pub fn share_storage(p: &Program, a: ItemId, b: ItemId) -> bool {
+    first_there(p, p.record_of(a)) == first_there(p, p.record_of(b)) && overlap(p, a, b)
 }
 
 /// The uses of what shares storage with an item.
