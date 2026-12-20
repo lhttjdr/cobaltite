@@ -20,19 +20,7 @@ error; what is open:
 ## AI loop rehearsal (2026-12-20)
 
 Open items from the rehearsal on the Harbor Books sample (docs/ai-loop.md, tools/ai-loop). The
-others which it found are fixed; docs/ai-loop.md tells which and where. One item is open.
-
-- (owner: 52 coverage/Java) `cobaltite coverage jacoco` leaves out an executed paragraph's procedure
-  when the paragraph's entry block has no place with Java code of its own. A paragraph which
-  starts with `PERFORM VARYING` has in that block only the reset of the loop variable, which the
-  IR places at the `VARYING` phrase (not at the statement), and the SMAP has no place for it, so
-  the group of that block is not known and its `Probe::Procedure` is dropped. In the sample,
-  `paragraph:ORD005//CHECK-ONE` (count 10 in `run --coverage`) is missing from the mapped file,
-  while its statements (`statement:ORD005//CHECK-ONE#1` to `#5`) are there. Repro: a program
-  whose `MAIN` does `PERFORM CHECK-ONE` and `CHECK-ONE` is `PERFORM VARYING J FROM 1 BY 1 UNTIL
-  J > 2 ADD 1 TO I END-PERFORM`: `run --coverage` lists both paragraphs, `coverage jacoco` only
-  `paragraph:P//MAIN`. The group's places should include the positions of the statements of its
-  blocks (as the statement probes have), or the reset should carry the statement's position.
+others which it found are fixed; docs/ai-loop.md tells which and where. No item is open now.
 
 ## Find dynamic SQL by executing the program
 
