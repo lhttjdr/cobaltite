@@ -603,6 +603,12 @@ Oracle8 SQL Reference 8.0 がすでに持っているか、独自の構文を持
 | 独自の句を持つ `JSON_MERGEPATCH`、`JSON_SERIALIZE`、`JSON_TRANSFORM` | 19（第 7 章 151、165、177 ページ、E96310-34） |
 | 独自の句を持つ `JSON_SCALAR` | 20（7-176） |
 | 条件としての `TRUE`、`FALSE`、名前、ホスト変数（`BOOLEAN`）、`USING` を持つ `VECTOR_EMBEDDING`、`<->`、`<=>`、`<#>` | 23（ii ページ、第 2 章 34 ページ、第 7 章 490 ページ、第 4 章 2 ページ） |
+| ビューの `WITH READ ONLY`、`WITH CHECK OPTION` | 8.0.5（CREATE VIEW、Oracle8 SQL Reference 8.0.5 の 4-364） |
+| `DELETE`、`INSERT`、`UPDATE` の副問合せの `WITH READ ONLY`、`WITH CHECK OPTION` | 8.1.5（DELETE、`dml_table_expression_clause::=`、Oracle8i SQL Reference 8.1.5 の 7-438） |
+| `CREATE TABLE` の `ORGANIZATION HEAP` と `INDEX` | 8.0.5（CREATE TABLE、Oracle8 SQL Reference 8.0.5 の 4-308） |
+| `KEEP`、`NOKEEP`、`SESSION`、`GLOBAL` のいずれかを付けた `CREATE SEQUENCE`、`SHARING`、`SCALE`、`EXTEND`、`NOEXTEND`、`NOSCALE` のいずれか、`SHARD`、`NOSHARD`、`IF NOT EXISTS` のいずれか | 12.1（`create_sequence::=`、SQL Language Reference 12.1 の 15-97）、12.2、18（15-3）、19（3 ページ） |
+
+`ROLLBACK ... FORCE` と `ALTER SESSION SET` は 8.0 より前のものです：Precompilers 1.8 ガイドにあり（付録 F "ROLLBACK (Executable Embedded SQL)"、第 3 章 ALTER SESSION SET）、Oracle8 SQL Reference 8.0.5 にもあります。上のオプションを付けない `CREATE SEQUENCE` も同様です（4-281）。これらと上表の `WITH READ ONLY`、`ORGANIZATION`、`CREATE SEQUENCE` の行はテスト `versions_of_pro_cobol` のものです。
 
 この表の SQL/JSON 関数には文法の規則があります。その句（それぞれのリリースによる）と、PL/SQL が式の中で禁じるものは [compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions) にあります。
 
