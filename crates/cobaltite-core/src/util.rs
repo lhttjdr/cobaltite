@@ -296,8 +296,9 @@ pub fn has_byte_order_mark(path: impl AsRef<std::path::Path>) -> Option<bool> {
     Some(start[..n] == *b"\xEF\xBB\xBF")
 }
 
-/// Some editors put the Ctrl-Z on lines of their own.
-fn end_of_text(text: &[u8]) -> usize {
+/// Where the text of a source file ends: before a Ctrl-Z, which some editors put on lines of
+/// their own after it. The byte order mark is to be taken away first.
+pub fn end_of_text(text: &[u8]) -> usize {
     let blank = text.iter().rposition(|b| !matches!(b, 0x1A | b'\r' | b'\n')).map_or(0, |i| i + 1);
     text[blank..].iter().position(|&b| b == 0x1A).map_or(text.len(), |i| blank + i)
 }

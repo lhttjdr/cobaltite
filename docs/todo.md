@@ -2,8 +2,7 @@
 
 ## Formatter
 
-`cobaltite format`, as designed in [formatter.md](formatter.md): steps 2 to 8 are open (the round trip
-with the comparison of trees and idempotence first, then fixed format, statements, case, free format,
+`cobaltite format`, as designed in [formatter.md](formatter.md): steps 3 to 8 are open (fixed format, statements, case, free format,
 encodings, and the layout of EXEC blocks).
 
 ## Find dynamic SQL by executing the program
