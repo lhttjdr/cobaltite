@@ -232,3 +232,37 @@ fn compiled_program_counts_into_the_same_file() {
         assert_eq!(compiled["programs"][0][part], run["programs"][0][part], "{part}:\n{}\n{}", compiled["programs"][0], run["programs"][0]);
     }
 }
+
+/// Java: `cobaltite java --classes` compiles the translated Java with javac, and each class has an
+/// SMAP (JSR-45, as SourceDebugExtension) which maps its lines to COBOL lines, for JaCoCo to report
+/// them in COBOL.
+#[test]
+fn java_classes_carry_the_cobol_lines() {
+    if std::process::Command::new("javac").arg("-version").output().is_err() {
+        return eprintln!("Skipped: javac is not on the PATH.");
+    }
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-java-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\nPROCEDURE DIVISION.\nMAIN.\n    IF A = 1 DISPLAY 'one' ELSE DISPLAY 'other' END-IF\n    STOP RUN.\n";
+    std::fs::write(folder.join("shop.cbl"), program).unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let out = Command::new(bin).current_dir(&folder).args(["java", "--free-format", "--classes", "-o", "classes", "shop.cbl"]).output().unwrap();
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let mut smap_class = None;
+    for e in std::fs::read_dir(folder.join("classes")).unwrap().flatten() {
+        let bytes = std::fs::read(e.path()).unwrap();
+        if bytes.windows(20).any(|w| w == b"SourceDebugExtension") {
+            smap_class = Some((e.file_name().to_string_lossy().into_owned(), bytes));
+        }
+    }
+    let (name, bytes) = smap_class.expect("a class with a SourceDebugExtension");
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(text.contains("SMAP\n") && text.contains("*S COBOL") && text.contains("+ 1 shop.cbl"), "{name} has no SMAP of COBOL");
+    // Several Java lines are mapped to COBOL lines of the program.
+    assert!(text.contains(":8") || text.contains(":5"), "{name} maps no line of the program");
+    // The JVM reads the class as it is: running it without a main says that.
+    let ran = Command::new("java").current_dir(&folder).args(["-Xss64m", "-cp", "classes", name.trim_end_matches(".class")]).output().unwrap();
+    let err = String::from_utf8_lossy(&ran.stderr);
+    assert!(err.contains("Main method not found") || ran.status.success(), "{err}");
+    let _ = std::fs::remove_dir_all(&folder);
+}

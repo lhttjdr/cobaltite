@@ -67,6 +67,10 @@ JaCoCo 只统计字节码的分支，所以 C2 和 MC/DC 比它更进一步。�
 ## 编译后的程序
 
 `cobaltite compile --coverage` 像 gcc 的 `--coverage` 一样，把语句、过程和分支的计数放进编译后的程序；编译后的程序的 C2 和 MC/DC 还没有做。程序在设置了 `COBALTITE_COVERAGE` 时运行（`destfile`、`append`、`sessionid`、`%p`、`%t` 与 `run` 相同），运行时写出同样的 JSON 文件，ID、位置和 hash 相同，并像 `run --coverage` 那样累加到文件里。`cobaltite coverage merge` 和 `report` 对 `run` 的文件和编译后的程序的文件一视同仁。测试：apps/cobaltite-cli/tests/coverage.rs 的 `compiled_program_counts_into_the_same_file`。
+
+## Java
+
+`cobaltite java --classes -o <folder>` 用 javac 编译翻译出的 Java，并给每个类加上 JSR-45 的 SMAP（`SourceDebugExtension`），把它的行映射到 COBOL 的行。JaCoCo 自己统计 Java 的行；有了 SMAP，它的报告就写出 COBOL 的文件和行。`cobaltite test --java` 也给测试套件的类加上 SMAP。测试：apps/cobaltite-cli/tests/coverage.rs 的 `java_classes_carry_the_cobol_lines`。
 ## 文件
 
 JSON，使用 JSON 输出和 CFG/DFD 导出共用的 ID 和位置写法（docs/graph-export.md，“Ids”和“Positions”）：

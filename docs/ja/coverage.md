@@ -67,6 +67,10 @@ JaCoCo のエージェントと同じく、環境変数だけでスクリプト�
 ## コンパイルしたプログラム
 
 `cobaltite compile --coverage` は、gcc の `--coverage` のように、文、手続き、分岐の計数をコンパイルしたプログラムに入れます。コンパイルしたプログラムの C2 と MC/DC はこれからです。プログラムを `COBALTITE_COVERAGE` を設定して実行すると（`destfile`、`append`、`sessionid`、`%p`、`%t` は `run` と同じ）、ランタイムが同じ JSON ファイルを同じ ID、位置、hash で書き、`run --coverage` と同じようにファイルに足し込みます。`cobaltite coverage merge` と `report` は `run` のファイルもコンパイルしたプログラムのファイルも同じに扱います。テスト：apps/cobaltite-cli/tests/coverage.rs の `compiled_program_counts_into_the_same_file`。
+
+## Java
+
+`cobaltite java --classes -o <folder>` は翻訳した Java を javac でコンパイルし、各クラスに JSR-45 の SMAP（`SourceDebugExtension`）を付けて、その行を COBOL の行に対応づけます。JaCoCo は Java の行を自分で数えます。SMAP があると、レポートは COBOL のファイルと行を示します。`cobaltite test --java` もテストスイートのクラスに SMAP を付けます。テスト：apps/cobaltite-cli/tests/coverage.rs の `java_classes_carry_the_cobol_lines`。
 ## ファイル
 
 JSON で、JSON 出力と CFG/DFD エクスポートが共有する ID と位置の書き方を使います（docs/graph-export.md、「Ids」と「Positions」）：
