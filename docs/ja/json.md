@@ -49,7 +49,10 @@
 |---|---|
 | `severity` | `error`、`warning`、`info` のいずれか |
 | `kind` | テキスト出力の語：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark`、`lint` |
-| `id` | 診断の内容。版の間で変わりません（「ID」を参照）：そこの表の `check.*` か `run.*`、注意（remark）と `lint` の結果は `lint.*`（`lint --json`、[lint.md](lint.md) を参照） |
+| `id` | 診断の内容。版の間で変わりません（「ID」を参照）：そこの表の `check.*` か `run.*`、注意（remark）と `lint` の結果はそのルールのコードで、`FLW001` など（`lint --json`、[lint.md](lint.md) を参照） |
+| `name` | 注意と `lint` の結果だけ：ルールの名前、`lint.flow.never-executed` など |
+| `group` | 注意と `lint` の結果だけ：ルールのグループ、`flow` など |
+| `source` | 注意と `lint` の結果だけ：ルールの出典：`ISO`、`MF`、`IBM`、`CICS`、`Oracle`、`check`、`style`、`lint` |
 | `text` | メッセージ。テキスト出力と同じ |
 | `position` | 位置（下記）。ファイル内に位置がないときは `file` と `copy` だけ |
 
@@ -78,11 +81,11 @@
 
 すべての診断に ID があり、版が変わっても変わりません。ツールは診断をテキストでなく ID で照合します。
 
-- ID は `<tool>.<group>.<name>` の形で小文字です。`check.*` はソースを読んで検査するときの診断で、run と test も出します。`run.*` は run と test だけのものです。linter は `lint.*` です。
+- ID は `<tool>.<group>.<name>` の形で小文字です。`check.*` はソースを読んで検査するときの診断で、run と test も出します。`run.*` は run と test だけのものです。linter は `SQL003` のようなコードを ID とし、名前は `lint.*` です。
 - 一度付けた ID は変えず、なくなった ID は再び使いません。
 - 検査の複数の箇所が同じ種類の問題を見つけるときは、同じ ID になります。
 - 表は `cobaltite_semantics::ids` にあり、テストがそれとコードとこの表を一致させています。
-- `check` の注意（remark）は linter のルールの結果で、その ID は [lint.md](lint.md) の `lint.*` ルールです。ここの表にはありません。
+- `check` の注意（remark）は linter のルールの結果で、その ID は [lint.md](lint.md) のルールのコードです。ここの表にはありません。
 
 | ID | 内容 |
 |---|---|
@@ -202,9 +205,9 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 
 `cobaltite lint --json` は、`"command": "lint"` の check の文書を出します（[lint.md](lint.md) の「出力」）。
 
-- `diagnostics` は check の診断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`。書き方は check と同じで `id` は null）と、ルールの結果です。ルールの結果は `kind` が `lint`、`id` がルール、`severity` が設定でのその重大度です（`error`、`warning`、`info`。`off` のルールは出ません）。check の注意は `remark` の診断ではなく、ルールの結果です。
+- `diagnostics` は check の診断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`。書き方は check と同じで `id` は null）と、ルールの結果です。ルールの結果は `kind` が `lint`、`id` がルールのコード（ほかに `name`、`group`、`source`）、`severity` が設定でのその重大度です（`error`、`warning`、`info`。`off` のルールは出ません）。check の注意は `remark` の診断ではなく、ルールの結果です。
 - `files` と `summary` は check と同じです。`exit`：エラー、または重大度が error か warning の結果があれば 1。info は数えません。
-- 順序：各ファイルの中で、構文解析器の診断、エラーと uncertain の結果、ルールの結果。ファイルの後は、ファイルの間（呼び出し）の結果、最後に各ファイルで何も無効にしなかった抑止コメント（`lint.meta.unused-allow`、`lint.meta.bad-allow`）です。
+- 順序：各ファイルの中で、構文解析器の診断、エラーと uncertain の結果、ルールの結果。ファイルの後は、ファイルの間（呼び出し）の結果、最後に各ファイルで何も無効にしなかった抑止コメント（`MET001`、`MET002`）です。
 
 ## run の文書
 

@@ -51,7 +51,10 @@ The tests are `apps/cobaltite-cli/tests/json.rs`.
 |---|---|
 | `severity` | `error`, `warning` or `info` |
 | `kind` | the word of the text output: `syntax`, `dialect`, `preprocessing`, `problem`, `uncertain`, `remark`, `lint` |
-| `id` | what the diagnostic is about, which stays the same between versions (see "IDs"): `check.*` or `run.*` from the table there, `lint.*` for a remark and for a finding of `lint` (`lint --json`, see [lint.md](lint.md)) |
+| `id` | what the diagnostic is about, which stays the same between versions (see "IDs"): `check.*` or `run.*` from the table there; for a remark and for a finding of `lint` the code of its rule, such as `FLW001` (`lint --json`, see [lint.md](lint.md)) |
+| `name` | only for a remark and a finding of `lint`: the name of the rule, such as `lint.flow.never-executed` |
+| `group` | only for a remark and a finding of `lint`: the group of the rule, such as `flow` |
+| `source` | only for a remark and a finding of `lint`: where the rule comes from: `ISO`, `MF`, `IBM`, `CICS`, `Oracle`, `check`, `style` or `lint` |
 | `text` | the message, as the text output has it |
 | `position` | where it is (see below); only `file` and `copy` when it has no place in the file |
 
@@ -82,11 +85,11 @@ not by the text.
 
 - An ID is `<tool>.<group>.<name>`, lowercase. `check.*` are those of reading and checking the
   sources, which run and test give as well; `run.*` are those of run and test only. The linter has
-  `lint.*`.
+  codes such as `SQL003` as IDs, with names `lint.*`.
 - An ID is kept once given; one which goes away is not used again.
 - Several places in the checks can give the same ID, when they find the same kind of problem.
 - `cobaltite_semantics::ids` has the table, and the tests keep it, the code and this table equal.
-- The remarks of `check` are findings of the linter: their IDs are the `lint.*` rules of [lint.md](lint.md), not of the table here.
+- The remarks of `check` are findings of the linter: their IDs are the codes of the rules of [lint.md](lint.md), not of the table here.
 
 | ID | What it is about |
 |---|---|
@@ -209,15 +212,15 @@ These are the same with and without `--json`. `--json` with another command than
 `cobaltite lint --json` gives the document of check with `"command": "lint"` ([lint.md](lint.md), Output):
 
 - `diagnostics` are those of check, as check gives them (`problem`, `uncertain`, `syntax`, `dialect`,
-  `preprocessing`, with `id` null), and the findings of the rules: `kind` is `lint`, `id` is the rule,
+  `preprocessing`, with `id` null), and the findings of the rules: `kind` is `lint`, `id` is the code of the rule (with `name`, `group` and `source`),
   and `severity` its severity under the settings (`error`, `warning` or `info`; a rule which is `off`
   is not there). The remarks of check are among the findings of the rules, not of kind `remark`.
 - `files` and `summary` as in check. `exit`: 1 when an error was found, or a finding of error or
   warning; a finding of info does not count.
 - The order: in each file, the diagnostics of the parser, then the errors and uncertain findings,
   then the findings of the rules. After the files come the findings of the calls between the files,
-  then the suppression comments which turned off nothing (`lint.meta.unused-allow`,
-  `lint.meta.bad-allow`), for each file.
+  then the suppression comments which turned off nothing (`MET001`,
+  `MET002`), for each file.
 
 ## The document of run
 
