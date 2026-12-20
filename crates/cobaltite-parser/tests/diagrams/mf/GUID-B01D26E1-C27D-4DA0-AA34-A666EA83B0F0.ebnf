@@ -1,6 +1,7 @@
 id: GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0
 page: HRLHLHPDF601 手続き部の概要, 書き方 1 (節を含む)
-versions: 9.0
+versions: 9.0 11.0 12.0
+# the English pages of 11.0 and 12.0 draw this format again (sIb2d0SsBvvXn9K5UDTRXw), with the same syntax; the image is a few pixels higher
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

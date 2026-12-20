@@ -806,7 +806,12 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
 - PL/SQL ブロック（`EXECUTE BEGIN ... END; END-EXEC`）と `CALL` は、ホスト変数に代入した値を返します。ブロックの中では、1 つのホスト変数はどこにあっても 1 つのバインド変数です。`CALL` は SQL の CALL で、そのままデータベースに渡します（G E-9）。そのため存在しない名前は ORA-06576 になります。`INTO` があれば、関数が返す値は問合せの行と同じようにそのホスト変数に入ります。NULL も同じです（6-16）。
 - `COMMIT`、`ROLLBACK`、`RELEASE` はトランザクションと接続を終えます。`COMMIT COMMENT 'text'`（`RELEASE` 付きも）、`ROLLBACK TO SAVEPOINT`、そして不確定な分散トランザクションを終えて現在のトランザクションには影響しない `COMMIT` と `ROLLBACK FORCE`（G E-11、E-56）は、そのままデータベースに渡します。SQL Language Reference 23（COMMIT の FORCE Clause）には `FORCE 'text', integer` がありますが、Oracle Database Free 23 はこれに ORA-00922 を返します。方法 1 から 3 の動的 SQL も実行します。`PREPARE` はテキストを保持するだけで、実行時にデータベースが解析します。
 
-- `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。文が送る `VAR` のホスト変数はそのテキストか数値です。そこでの `RAW`、`ROWID`、`NUMBER`、`VARNUM`、`DATE`、`BOOLEAN` は、そのバイトがデータベースの受け取るものではないため拒否します。
+- `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。カーソルの問合せのホスト変数も同じです。
+- 文が送る `VAR` のホスト変数はそのテキストか数値です。
+  - `NUMBER` と `VARNUM` は、そのバイトが表す数を送ります（4-7、4-8、4-38 の Table 4-13）。
+  - `RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` は、そのバイトの 16 進文字を送ります。データベースは RAW が要るところではそれを同じ RAW にし、文字が要るところでは RAW はその同じ文字です（SQL Language Reference 23、「Implicit Data Conversion」）。Oracle Free は `RAW`、`LONG RAW`、`VARCHAR2` の列と、`RAW` の列との `WHERE` でこのとおりになりました。
+  - 拒否するもの：まだバイトを送らない `ROWID`、`DATE`、`BOOLEAN`。また PL/SQL ブロックの raw 系は、文字が返ってくるため拒否します。
+  - テスト：tests/oracle/varsend と oracle-refused/var-date。
 - ホスト表への `FETCH` は、表の要素数か `ARRAYLEN` が示す数の行を得ます。行が少ない最後のバッチは NOT FOUND で終わり、`SQLERRD(3)` はそれまでのすべての行を数えます（G 7-4 から 7-7）。テスト：tests/oracle/fetchvar。
 - ホスト表を使う `INSERT`、`UPDATE`、`DELETE`、`MERGE`（動的 SQL の `USING` のホスト表も）は、すべての要素か `FOR :n` が示す要素について 1 回だけ実行します（G 7-9 から 7-12）。
   - `SQLERRD(3)` は全要素で処理した行数の合計です。エラーはその行で止まり、そのとき `SQLERRD(3)` はその前までの行数です（7-6）。2 行目でキーが重複すると、Oracle Free は 1 を返しました。
@@ -823,6 +828,16 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
   - 数値のホスト表は NUMBER の表です。`PIC X` のものは CHARF で、「can only be mapped to PL/SQL tables of type CHAR」、`PICX=VARCHAR2` なら VARCHAR2 です（6-11、Table 6-1）。既定のまま VARCHAR2 の表に渡すと、Oracle Free は ORA-06550 と PLS-00418「array bind type must match PL/SQL table row type」を返します。
   - 動的 SQL は `ARRAYLEN ... EXECUTE` があるときにこのようにバインドします（6-13）。ないときはブロックが「will be executed multiple times」、要素ごとに実行されます。これはまだ実装しておらず、拒否します。
   - テスト：tests/oracle/calldemo（Sample Program 9 の指示どおり `PICX=VARCHAR2`）と calldemo-charf。
+- カーソル変数（`SQL-CURSOR`）は、データベースがあるときも応答のときと同じように動きます：PL/SQL ブロックか、それが呼ぶプロシージャが開き、`FETCH` と `CLOSE` が使います（6-23 から 6-25）。
+  - ブロックはそれを REF CURSOR としてバインドします。ブロックの後、それはデータベースのカーソルで、`FETCH` のたびにそこから自分の行を取ります。プログラムのカーソルと同じです。
+  - `FETCH` は 1 行を、ホスト表には表の要素数だけの行を取ります。最後の行の後は NOT FOUND で、`SQLERRD(3)` はそれまでのすべての行を数えます（6-24、7-6）。`FREE` でも閉じます。
+  - 拒否するもの：まだ開いているカーソル変数を渡されたブロック。IN としても渡すことになり、それはまだ実装していないためです。Sample Program 11 のように、先に閉じてください。
+  - データベースがないときと同じく拒否するもの：動的 SQL のカーソル変数（6-27）。
+  - テスト：tests/oracle/curvar（Sample Program 11 とその `OPEN_CUR`、次にブロックの中の `OPEN :cv FOR`）と oracle-refused/curvar-open。
+- ユニバーサル ROWID（`SQL-ROWID`）は、データベースが ROWID として返すテキストです。`SELECT ROWID INTO` と PL/SQL ブロックがそれを設定し、`WHERE ROWID = :rid` がそれを送り返し、データベースが変換します（4-25、4-26）。
+  - ヒープ表の物理 ROWID でも、索引構成表の論理 ROWID でも動きます。
+  - ほかのテキストと同じく、最大 32767 バイトでバインドします。PL/SQL はそれを `VARCHAR2` として扱います。ROWID は「requires from 18 to 4000 bytes」です（4-14 の Table 4-7、注 6）。32767 バイトを超えるバインドはブロックの SQL では `CLOB` で、Oracle Free 23 は ROWID をそこに入れると ORA-00932 を返します。
+  - テスト：tests/oracle/rowid（静的 SQL、ブロック、`USING` に ROWID のある動的 SQL のブロック）。
 - ANSI 動的 SQL の記述子と方法 4 の SQLDA は、データベースがあるときも応答のときと同じように動きます。
   - `DESCRIBE INPUT` と `DESCRIBE BIND VARIABLES` は、データベースがないときと同じく文のテキストから名前を取ります。
   - `DESCRIBE OUTPUT` と `DESCRIBE SELECT LIST` は、問合せを実行せずにデータベースに記述させます（OCI の describe only）。
@@ -845,16 +860,14 @@ default = "//localhost:1521/FREEPDB1" # USING のない CONNECT の接続先
   - テスト：tests/oracle-refused/describe-rowid と typecode-ansi。
 - コンパイルしたプログラムは、`SET DESCRIPTOR` が与えた項目（`DATA`、`INDICATOR`、`RETURNED_LENGTH`）をそのアドレスで保ち、後の文で使います（10-4、10-5）。テスト：tests/compile/sql-ansi-descriptors-ibm。
 
-まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表と `ARRAYLEN ... EXECUTE` のない動的 SQL のブロックのホスト表、ハンドル。Java はまだデータベースで SQL を実行しません。
+まだ対応しておらず、理由とともに拒否するもの：上記以外の文のホスト表と `ARRAYLEN ... EXECUTE` のない動的 SQL のブロックのホスト表、そして LOB と実行時コンテキストのハンドル。Java はまだデータベースで SQL を実行しません。
 
 プログラマーズ・ガイド（12.1 と 12.2）のサンプル・プログラムを、`run` で Oracle Database Free に対して実行しました。SCOTT/TIGER でログオンするので、スキーマ SCOTT に 2.8 の EMP 表と DEPT 表とその行があります：
 
 - Oracle と同じ：サンプル・プログラム 1、2、3、6、7、8、14。
-- 今は受け付けるもの（tests/oracle/method4 と ansidyn がそれと同じことをするため）：10 と 12。文と値は端末から読みます。SCOTT の表ではまだ実行していません。
+- 今は受け付けるもの（tests/oracle/method4、ansidyn、varsend がそれと同じことをするため）：10 と 12（文と値は端末から読みます）、および 4（その LONG RAW は varsend と同じように送ります）。SCOTT の表ではまだ実行していません。
+- 今は受け付けるもの（tests/oracle/calldemo と curvar がそれと同じことをするため）：9（その CALLDEMO パッケージがホスト表を返します）と 11（そのパッケージがカーソル変数を開きます）。SCOTT の表ではまだ実行していません。
 - todo.md の 37 項を待つもの（データベースがあるとき、これらが必要とするものを拒否しています）：
-  - 4：`INSERT` が送る `EXEC SQL VAR ... IS LONG RAW`（ユニット 12）。
-  - 9：PL/SQL ブロックの OUT パラメータとしてのホスト表。ガイド自身の CALLDEMO パッケージがそれを返します（6.9。ユニット 10）。
-  - 11：カーソル変数、つまりハンドル（ユニット 12）。
   - ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2：実行時コンテキスト（ユニット 9）と、拒否する Micro Focus のスレッドの `START`。
 - 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
 

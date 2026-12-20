@@ -56,7 +56,7 @@
 | | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
 | | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文），保留字（英文）：参见 [reference](../../reference/README.md) |
-| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷（部分）、11.0 的保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 手册 ⁷、11.0 的保留字 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
 | | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明 |
@@ -98,7 +98,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams)。
 
-⁴ 3.0 至 11.0（级别 19 至 24）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记；12.0 也为 ◐，其英文语言参考只对照了一部分。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
+⁴ 3.0 至 12.0（级别 19 至 24；12.0 的级别与 11.0 相同）为 ✔：严格模式按各级别区分，由语法图的测试检查。每个级别必须接受其版本的语法图中的语法，并依据规格的版本和变更列表，报告后来才有的语法。3.0 之前为 ◐：语言参考只有一部分，语法图都只是图片，所以这些级别依据保留字、变更列表和语法的部分标记。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
 ⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；10.0 至 12.0 采用其语言参考的英文表，因为 amc 上 10.0 和 11.0 的表就是 8.0 的表。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
@@ -205,7 +205,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 ¹⁷ 各版本相同：
 
 - 查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](input.md#procobol-的选项)，都按描述中的回答执行。
-- 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。
+- 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块及其游标变量、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。
 - ◐：PL/SQL 只按其回答执行，有些语句[被拒绝](input.md#被拒绝的-procobol-语句)。
 
 详情：[compatibility-notes.md](compatibility-notes.md#note-17)。

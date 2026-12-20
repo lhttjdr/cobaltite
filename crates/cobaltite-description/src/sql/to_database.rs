@@ -47,11 +47,39 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.describes_ansi.as_ref().is_some_and(|(_, is_input)| !is_input) && s.oracle.is_some_and(|o| o.type_code_ansi) {
             return refuse("DESCRIBE OUTPUT with TYPE_CODE=ANSI, as no guide tells which ANSI code a NUMBER, a CHAR or a DATE column gets (Pro*COBOL Programmer's Guide 10.2, 10-3, 10-9, 10-12)");
         }
-        if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some()) {
-            return refuse("handles");
+        // Cursor variables, of SQL-CURSOR, which a block of PL/SQL opens (G 6-23, 6-24) and FETCH
+        // and CLOSE take (6-25); "Cursor variables are not supported in dynamic SQL" (6-27).
+        let is_variable = |h: &Host<M::Place>| h.handle == Some(HandleKind::Cursor);
+        // A universal ROWID, of SQL-ROWID, is its text, which the database gives for a ROWID and
+        // converts back where it wants one, as for a character host variable of a ROWID (G 4-25,
+        // 4-26; Table 4-7 on 4-14, note 6). Those of LOBs and contexts are not done yet.
+        if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some() && !is_variable(h) && h.handle != Some(HandleKind::Rowid)) {
+            return refuse("handles of LOBs and runtime contexts");
         }
+        // A block of PL/SQL, or CALL of a procedure, opens them.
+        if s.uses.iter().chain(&s.into).any(is_variable) && !matches!(s.action, SqlAction::Call | SqlAction::FetchVariable { .. } | SqlAction::CloseVariable { .. }) {
+            return wrong(format!("not supported: a cursor variable other than in a block of PL/SQL, CALL, FETCH and CLOSE, as only a block or a procedure opens one and \"cursor variables are not supported in dynamic SQL\" (Pro*COBOL Programmer's Guide 10.2, 6-23, 6-27): {text}"));
+        }
+        if s.into.iter().any(is_variable) {
+            return refuse("CALL ... INTO a cursor variable");
+        }
+        // The cursor of the database for each cursor variable of a block, which is not open: an
+        // open one would be passed IN as well, which is not done yet.
+        let mut variables = HashMap::new();
+        for h in s.uses.iter().filter(|h| is_variable(h) && matches!(s.action, SqlAction::Call)) {
+            let handle = self.cursor_handle(s, h)?;
+            if self.session.variables.get(&handle).is_some_and(|o| o.ended_by.is_none()) {
+                return refuse(&format!("a block given the cursor variable {}, which is open, as it would be passed IN as well (G 6-23)", h.name));
+            }
+            variables.insert(h.name.clone(), variable_cursor(handle));
+        }
+        // The cursor of FETCH and CLOSE of a cursor variable.
+        let variable = match &s.action {
+            SqlAction::FetchVariable { host } | SqlAction::CloseVariable { host } => Some(variable_cursor(self.cursor_handle(s, host)?)),
+            _ => None,
+        };
         // Host tables: those of FETCH, which gets as many rows as they have, are done (G 7-5, 7-6).
-        let fetches_tables = matches!(s.action, SqlAction::Fetch { is_rowset: false, .. })
+        let fetches_tables = matches!(s.action, SqlAction::Fetch { is_rowset: false, .. } | SqlAction::FetchVariable { .. })
             && s.uses.iter().all(|h| h.occurs.is_none())
             && !s.into.is_empty()
             && s.into.iter().all(|h| h.occurs.is_some());
@@ -110,13 +138,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // EXEC SQL VAR: what INTO gets goes through the external datatype as with an answer
         // (G 4-34 to 4-38). What is sent is its text or its number, which is what the database
-        // takes of the characters and numbers of DISPLAY, DECIMAL and the others; not the bytes
-        // of RAW, ROWID, NUMBER, VARNUM and DATE, nor a BOOLEAN.
-        let sent_as_it_is = |e: &External| {
-            !(e.kind.is_raw() || matches!(e.kind, ExternalType::Rowid | ExternalType::Number | ExternalType::Varnum | ExternalType::Date | ExternalType::Boolean))
-        };
+        // takes of the characters and numbers of DISPLAY, DECIMAL and the others, and of the
+        // bytes of NUMBER and VARNUM, which are a number (4-7, 4-8); RAW, LONG RAW, VARRAW and
+        // LONG VARRAW as the hexadecimal characters of their bytes, which the database makes the
+        // same RAW where it wants one, and the same characters where it wants characters (SQL
+        // Language Reference 23, "Implicit Data Conversion", RAW and character data). Not yet the
+        // bytes of ROWID and DATE, nor a BOOLEAN.
+        let sent_as_it_is = |e: &External| !matches!(e.kind, ExternalType::Rowid | ExternalType::Date | ExternalType::Boolean);
         if s.uses.iter().any(|h| h.external.as_ref().is_some_and(|e| !sent_as_it_is(e))) {
-            return refuse("EXEC SQL VAR of RAW, ROWID, NUMBER, VARNUM, DATE or BOOLEAN for what a statement sends");
+            return refuse("EXEC SQL VAR of ROWID, DATE or BOOLEAN for what a statement sends");
+        }
+        // What a block gives back to a RAW host variable would be the hexadecimal characters.
+        if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
+            return refuse("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL");
         }
         if self.session.database.is_none() {
             let release = s.oracle.map_or(0, |o| o.release);
@@ -159,7 +193,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let mut columns = Vec::new();
             for h in &hosts {
                 let k = each(h);
-                columns.push(values[at..at + k].iter().map(|(_, v)| Bind { value: v.clone(), number: self.is_number(h) }).collect::<Vec<_>>());
+                let number = self.is_number(h) || h.external.as_ref().is_some_and(|e| matches!(e.kind, ExternalType::Number | ExternalType::Varnum));
+                let mut column = Vec::new();
+                for (j, (_, v)) in values[at..at + k].iter().enumerate() {
+                    let value = match (&h.external, v) {
+                        (Some(e), Some(_)) if e.kind.is_raw() => {
+                            let one = if k > 1 { h.occurrence(j as u64 + 1) } else { (*h).clone() };
+                            let (data, _) = self.external_data(&one, e)?;
+                            Some(data.iter().map(|b| format!("{b:02X}")).collect())
+                        }
+                        _ => v.clone(),
+                    };
+                    column.push(Bind { value, number });
+                }
+                columns.push(column);
                 at += k;
             }
             columns
@@ -397,7 +444,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // A block of PL/SQL with host tables, which the database binds to PL/SQL tables
             // (G 6-10 to 6-13): the elements of each host table are those of its PL/SQL table in
             // and out, and the PL/SQL table gives back as many as it has after the block.
-            SqlAction::Call if block_rows.is_some() => {
+            SqlAction::Call if block_rows.is_some() || !variables.is_empty() => {
                 let raw = call_text.expect("it is a block of PL/SQL");
                 let (mut t, names) = bound(&raw).or_else(wrong)?;
                 let returns = match s.into.as_slice() {
@@ -419,6 +466,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     places.push(None);
                 }
                 let mut given: Vec<Bound> = places.iter().map(|p| match p {
+                    Some(i) if variables.contains_key(&hosts[*i].name) => Bound::Cursor(variables[&hosts[*i].name].clone()),
                     Some(i) if hosts[*i].occurs.is_some() => Bound::Table { kind: kinds[*i], elements: columns[*i].iter().map(|b| b.value.clone()).collect() },
                     Some(i) => Bound::One(binds[*i].clone()),
                     None => Bound::One(Bind { value: None, number: returns_number }),
@@ -431,9 +479,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             None => None,
                             Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
                             Some(Bound::One(Bind { value: Some(v), number })) => Some(vec![vec![Cell::Value(value_of(v, *number).or_else(wrong)?)]]),
-                            Some(Bound::Table { .. }) => return refuse("CALL ... INTO which returns a host table"),
+                            Some(Bound::Table { .. } | Bound::Cursor(_)) => return refuse("CALL ... INTO which returns a host table"),
                         };
-                        Ok(Answer::of_database(row, sets, Ending::default()))
+                        // Its cursor variables are open, as `open_variables` takes them, with the
+                        // rows in the database.
+                        let mut a = Answer::of_database(row, sets, Ending::default());
+                        a.opens = places.iter().flatten().filter(|&&i| variables.contains_key(&hosts[i].name)).map(|&i| (item_name(&hosts[i].name), Rc::from(Vec::new()))).collect();
+                        Ok(a)
                     }
                 }
             }
@@ -649,6 +701,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 a.columns = Some(columns);
                 Ok(a)
             }
+            // FETCH of a cursor variable gets its rows "as you would from a static cursor" (G 6-25):
+            // with tables as many as they have, and NOT FOUND when fewer come (7-6). One which no
+            // block opened is no cursor of the database, which tells that it is not open.
+            SqlAction::FetchVariable { .. } => {
+                let cursor = variable.expect("it is of a cursor variable");
+                db.fetch(&cursor, rows_wanted).map(|rows| {
+                    let code = if fetches_tables && rows.len() < rows_wanted { nothing_found } else { 0 };
+                    Answer::of_database(Some(rows), Vec::new(), Ending { code, ..Ending::default() })
+                })
+            }
+            SqlAction::CloseVariable { .. } => db.close(&variable.expect("it is of a cursor variable")).map(|()| done(None)),
             _ => return refuse("this statement"),
         };
         finish(answered, &text)
@@ -681,6 +744,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     fn is_number(&self, h: &Host<M::Place>) -> bool {
+        // The item of a handle has a number or a pointer, which is not what is sent (see
+        // `handle_value`).
+        if h.handle.is_some() {
+            return false;
+        }
         match &h.value {
             HostValue::Item(p) => matches!(self.m.kind(p), Kind::Number(_) | Kind::Floating(_)),
             HostValue::Varying { .. } => false,
@@ -699,6 +767,12 @@ fn sent_as_number(code: i32, what: &str) -> Done<bool> {
         1 | 5 | 8 | 9 | 94 | 96 | 97 => Ok(false),
         _ => wrong(format!("not supported with a database yet: {what}, of the external datatype {code}, which is sent as its bytes")),
     }
+}
+
+/// The name of the cursor of the database of the cursor variable of a handle, which is unique in
+/// the run (see [`Database`]).
+pub(super) fn variable_cursor(handle: u64) -> String {
+    format!("cursor variable {handle}")
 }
 
 /// It ended well: with the rows which it changed, for SQLERRD(3).
@@ -804,6 +878,8 @@ fn table_sets<P>(places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) 
         let Some(i) = p else { continue };
         let host = hosts[*i].name.as_str();
         match b {
+            // The database keeps it, as the cursor of its name.
+            Bound::Cursor(_) => {}
             Bound::One(b) => {
                 let value = match &b.value {
                     None => None,

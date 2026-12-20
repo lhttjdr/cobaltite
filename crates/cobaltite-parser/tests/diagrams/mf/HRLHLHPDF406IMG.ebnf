@@ -1,6 +1,7 @@
 id: HRLHLHPDF406IMG
 page: HRLHLHPDF40J RECORDING MODE 句, format 2
-versions: 2.1-11.0
+versions: 2.1-12.0
+# 12.0: format 2 is drawn with the image of format 3 (lhpdf407_hrlhlhpdf407img, page vQkWTcu3N7jwZO69QBbrlg), which has the size of this Japanese image of 11.0 and the same syntax
 image: 3.0 | lrpdf406
 image: 4.0 | lrpdf406
 place: file-description

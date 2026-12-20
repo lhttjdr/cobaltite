@@ -1,6 +1,7 @@
 id: GUID-1DA1E20E-DD2B-4F2A-9E98-70F407B13D7F
 page: GUID-75E60AA5-0E77-41BC-BC16-553D58AFAB26 CONTENT-OF
-versions: 9.0
+versions: 9.0 11.0 12.0
+# the English pages of 11.0 and 12.0 draw this image again, the size of that of 9.0, with the same syntax; 10.0 does not
 place: procedure
 template: DISPLAY {}.
 also: working-storage | 01 ID1 PIC X.

@@ -1,0 +1,21 @@
+format = 1
+# What Oracle Database Free gave to varsend.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_VS ..."
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "SELECT ID, RAWTOHEX(R), TXT INTO :THE-ID, :HEX, :TXT FROM CBL_VS WHERE R = :RW"
+rows = [[7, "0102ABFF", "0102ABFF"]]
+
+[[sql]]
+statement = "SELECT TXT INTO :TXT FROM CBL_VS WHERE ID = :VNUM"
+rows = [["V"]]
+
+[[sql]]
+statement = "SELECT LR FROM CBL_VS WHERE ID = :NUM"
+rows = [["00FF10203040"]]

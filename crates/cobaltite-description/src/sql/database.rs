@@ -39,6 +39,11 @@ pub enum Bound {
     /// A host table: one value for each element which is passed, `None` for NULL, of the type
     /// which Pro*COBOL binds it as.
     Table { kind: TableKind, elements: Vec<Option<String>> },
+    /// A cursor variable of SQL-CURSOR, a REF CURSOR which the block, or the procedure which it
+    /// calls, opens (Pro*COBOL Programmer's Guide 10.2, 6-23, 6-24). It is passed not open, and
+    /// after the block it is the cursor of this name, from which [`Database::fetch`] fetches until
+    /// [`Database::close`] (6-25).
+    Cursor(String),
 }
 
 /// The type which Pro*COBOL binds a host table to PL/SQL as: a numeric one as a NUMBER, and a
@@ -86,7 +91,7 @@ pub trait Database {
     /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it
     /// gives back. The rows which it changed, for SQLERRD(3).
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64>;
-    /// A block of PL/SQL, or CALL, with host tables: one [`Bound`] for each bind variable of
+    /// A block of PL/SQL, or CALL, with host tables or cursor variables: one [`Bound`] for each bind variable of
     /// `text`, in order. They are bound to PL/SQL tables of `INDEX BY BINARY_INTEGER` (Pro*COBOL
     /// Programmer's Guide 10.2, 6-10 to 6-13), and the block changes each table to the elements
     /// which the PL/SQL table has after it. The rows which it changed (SQLERRD(3)): 1 for a block.

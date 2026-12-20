@@ -72,7 +72,9 @@ Pro*COBOL from the references is executed yet.
    against Oracle Free. Their text is the vendor's, so it stays outside the repository: the tests and the expected
    results are committed, the programs are taken from the local guide.
    Run by hand (2026-12-19; input.md, "A database for Pro\*COBOL"): 1, 2, 3, 6, 7, 8 and 14 do what Oracle does;
-   4, 9, 10, 11, 12 and ORACON wait for units 9 to 12 of item 37; 5 and 13 have no text in the guides. Still
+   4, 9, 10, 11 and 12 are taken now, as tests/oracle varsend, calldemo, method4, curvar and ansidyn do what
+   they do, but not run yet with the tables of SCOTT; ORACON waits for `START` of a thread; 5 and 13 have no
+   text in the guides. Still
    open: the test which takes the programs from the local guide (12.1 in Japanese, HTML) and compares them with
    committed expected results, skipped where the guide is not there.
 3. The merge test runs the Oracle tests too (`apps/cobaltite-cli/tests/oracle`, feature `oracle`): an Oracle Free
@@ -154,7 +156,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     columns of dates, times, intervals, LOBs, RAW and BOOLEAN, and 9, `AT` and runtime contexts, are done:
     input.md), what `from_database`
     (crates/cobaltite-description/src/sql/to_database.rs) still refuses, the large
-    ones: (12) handles, and `EXEC SQL VAR` for sending RAW, ROWID, NUMBER, VARNUM, DATE and BOOLEAN. Units 10,
+    ones: (12) the handles of LOBs and runtime contexts (cursor variables and SQL-ROWID are done:
+    tests/oracle/curvar and rowid), and `EXEC SQL VAR` for sending ROWID, DATE and BOOLEAN (RAW, LONG RAW, VARRAW, LONG
+    VARRAW, NUMBER and VARNUM are sent now: tests/oracle/varsend). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: what `SQLERRD(3)` has after SQL-02112 of `SELECT INTO` tables,
     which nothing sets now; a block of dynamic SQL with host tables without `ARRAYLEN ... EXECUTE`,
@@ -681,7 +685,7 @@ tests is to give; until then those cells stay ◐.
 
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 
-- Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level. Before 3.0
+- Strict mode (◐ before 3.0, note ⁴): the diagrams of 3.0 to 12.0 check each level. Before 3.0
   the Language References here are in part and their diagrams are images only (list and counts of
   2026-12-19: compatibility-notes.md#micro-focus-diagrams).
   - Enterprise Developer 2.1 to 2.3 are partial versions of the book (compatibility-notes.md#micro-focus-2x):
@@ -701,22 +705,14 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   their pages and images in compatibility-notes.md#micro-focus-diagrams. Levels 2 to 9 and 13 to 15 have none
   here or in the archives searched (README of reference/). All diagrams before 3.0 are images (GIF, or the
   scans of LEVEL II COBOL), none is transcribed.
-- Syntax diagrams of 12.0, which `MF` is now: 537 spec files have it (2026-12-20), and strict mode stays ◐ for 12.0 until these are compared (note 4 of
-  compatibility-notes.md, "Visual COBOL 12.0", tells what is done).
+- Syntax diagrams of 12.0, which `MF` is now: all compared (2026-12-20; note 4 of compatibility-notes.md, "Visual
+  COBOL 12.0"), strict mode ✔. What is still open of them:
   - Pointer dereferencing (6fVuN8Enwj7ZJXsKAYELdw of 12.0) is parsed and refused: execute it (the storage of
     the typedef at the address). A name before `AT` (`T2 AT PTR2`) is not parsed, as the `AT` of DISPLAY and
     ACCEPT follows an operand; the analysis is to tell the two (spec `data-at_guid-0f617e97-...`).
   - `OCCURS ... COUNT IN` is taken from level 24; the release notes do not date it. Search the manuals of 10.0.
   - Qualification format 5 with subscripts (`DN3(1)::DN4`, rdKjEpNx2UUJISRjn3bDAA) is not resolved by the
     analysis, and `FLAG"ISO2002"` does not report it (spec `qualiformat5_guid-5ca233fe-...`).
-  - 113 diagrams of the newest lists have specs without 12.0 (2026-12-20): no 12.0 image was paired with them by
-    its name. 84 are of the JVM COBOL reference (`lists/jvm.tsv`): find its pages among those of 12.0 (50 pages
-    name JVM COBOL). 29 are of the Language Reference: b6 (20), b1, b2, b3a, b4 (2 each), b3b (1); the 12.0 pages
-    have some under a name cut short (`..._hrlhlhpdf301im_...`) or another (`unstring-lr_guid-a38a015f-...`),
-    others perhaps not at all. Pair each by page and content, compare as the 82, and give 12.0 or an `@12.0` spec.
-  - Then give 12.0 its Strict cell ✔ (note ⁴); the 82 images of another size and the 18 of the English pages of
-    11.0 are done (compatibility-notes.md, "Visual COBOL 12.0").
-  - The script of the comparison is simple to redo: `data-hash` and `data-ft-asset-display-name` of each `<img>`.
 
 ## Execute more of COBOL
 

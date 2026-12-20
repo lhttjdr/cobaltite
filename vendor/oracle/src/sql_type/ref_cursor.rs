@@ -165,6 +165,13 @@ impl RefCursor {
         Ok(ResultSet::<Row>::new(&mut self.stmt))
     }
 
+    /// Gets rows as an iterator of [`Row`]s which owns the cursor, as
+    /// [`Statement::into_result_set`](crate::Statement::into_result_set) does
+    /// (added by Cobaltite, for cursor variables which outlive their block).
+    pub fn into_result_set(self) -> ResultSet<'static, Row> {
+        ResultSet::<Row>::from_stmt(self.stmt)
+    }
+
     /// Gets rows as an itertor of the specified type.
     ///
     /// # Examples
