@@ -1198,9 +1198,13 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
   - `ROWID` sends the text of the ROWID which a statement put into it, without the spaces which fill it. The
     manuals tell nothing of its bytes ("you can assume nothing about its contents", 4-7), and the database
     gives a ROWID as a text (Table 4-7 on 4-14, note 6). Oracle Free took it in `WHERE ROWID =`.
-  - Refused: `DATE` and `BOOLEAN`, whose bytes are not sent yet, and the raws in a block of PL/SQL,
-    which would give back characters.
-  - Tests: tests/oracle/varsend, varrowid and oracle-refused/var-date; `var_rowid_of_pro_cobol` in
+  - `DATE` sends a DATE of the database, from its 7 bytes (4-4); `BOOLEAN` a BOOLEAN, TRUE for "TRUE", "true"
+    and integers other than 0, FALSE for "FALSE", "false" and 0 (Programmer's Guide 23, 4.1.2.24). A block of
+    PL/SQL gives them back as such. Oracle Free took them in `INSERT` and `WHERE`, and gave back a DATE plus 1 and
+    `NOT` of a BOOLEAN; a `PIC X(5)` of BOOLEAN then has `FALSE`.
+  - Refused: the raws in a block of PL/SQL, which would give back characters, and a host table of `DATE` or
+    `BOOLEAN` in a block, which would be bound to a PL/SQL table of characters.
+  - Tests: tests/oracle/varsend, varrowid and vardate (also with the interpreter of PL/SQL); `var_rowid_of_pro_cobol` in
     crates/cobaltite-interp/tests/sql/cases.rs.
 - `FETCH` into host tables gets as many rows as they have, or `ARRAYLEN` says; the last batch, with fewer rows,
   ends with NOT FOUND, and `SQLERRD(3)` counts all rows so far (G 7-4 to 7-7). Test: tests/oracle/fetchvar.
@@ -1403,7 +1407,7 @@ The cases of the interpreter, which Oracle Database runs as well, are in
 |---|---|
 | `name`, `manual` | what it shows, and the release and page of the manual |
 | `block` | the text of the block, with bind variables `:1`, `:2` ... in the order of their first places |
-| `binds` | one for each bind variable, in that order: `type = "number"` or `"text"`, `value` as text, left out for NULL |
+| `binds` | one for each bind variable, in that order: `type = "number"`, `"text"`, `"date"` (`YYYY-MM-DD HH:MI:SS`) or `"boolean"` (`TRUE`, `FALSE`), `value` as text, left out for NULL |
 | `gives` | what the bind variables are after the block: `{ value = "..." }`, `{}` for NULL |
 | `error`, `message` | the ORA code, and the lines of its message; a line ending in `...` is the beginning of a line, and a last line `...` stands for any lines after |
 | `refused` | a part of the `not supported yet` message; Oracle Database does not run the case |
