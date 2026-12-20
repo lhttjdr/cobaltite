@@ -49,16 +49,25 @@ pub fn cmd_analyze(o: &Options) -> ExitCode {
     let root = workspace.project().root().to_path_buf();
     let units = if o.units_plain { Units::Plain } else { Units::Binary };
     let gzip = match o.compress.as_deref() {
-        None => false,
-        Some("gzip") => true,
+        None | Some("gzip") => true,
+        Some("none") => false,
         Some(other) => {
-            eprintln!("analyze --compress takes gzip (ArcadeDB IMPORT DATABASE reads gzip, not {other}).");
+            eprintln!("analyze --compress takes gzip or none (ArcadeDB IMPORT DATABASE reads gzip, not {other}).");
             return ExitCode::from(2);
         }
     };
+    let level = match o.level.as_deref() {
+        None | Some("full") => Level::Full,
+        Some("summary") => Level::Summary,
+        Some(other) => {
+            eprintln!("analyze --level takes full or summary, not {other}.");
+            return ExitCode::from(2);
+        }
+    };
+    let jobs = Some(o.jobs.unwrap_or_else(default_jobs));
     let result = match &o.base {
-        Some(base) => write_upper(base, &workspace, &root, &out, o.jobs, o.whole_callers, units),
-        None => write_base(&workspace, &root, &out, o.jobs, units, gzip),
+        Some(base) => write_upper(base, &workspace, &root, &out, jobs, o.whole_callers, units, gzip, o.apply_sql, level),
+        None => write_base(&workspace, &root, &out, jobs, units, gzip, o.stats, level),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -110,6 +119,155 @@ fn add_unknown(line: &str, reason: &str) -> String {
     format!("{},\"unknown\":[{quoted}]{}", &line[..end], &line[end..])
 }
 
+/// The lines of a block of lines (bytes between the line ends, without the last `\n`).
+fn for_each_line(part: &[u8], mut f: impl FnMut(&[u8]) -> io::Result<()>) -> io::Result<()> {
+    let mut start = 0;
+    for i in 0..=part.len() {
+        if i == part.len() || part[i] == b'\n' {
+            if i > start {
+                f(&part[start..i])?;
+            }
+            start = i + 1;
+        }
+    }
+    Ok(())
+}
+
+/// An edge line with the APOC id `e<number>`, a local key for the file: the number of the edge in
+/// it. The unit files keep the hash of the edge id there; graph.ndjson and upsert.jsonl write this,
+/// which gzip makes small, as the hash was noise.
+fn with_local_edge_id(line: &[u8], n: u64) -> Vec<u8> {
+    const PREFIX: &[u8] = b"{\"type\":\"relationship\",\"id\":\"";
+    let mut out = Vec::with_capacity(line.len());
+    if let Some(rest) = line.strip_prefix(PREFIX) {
+        if let Some(q) = rest.iter().position(|&b| b == b'"') {
+            out.extend_from_slice(PREFIX);
+            out.extend_from_slice(format!("e{n}").as_bytes());
+            out.extend_from_slice(&rest[q..]);
+            return out;
+        }
+    }
+    out.extend_from_slice(line);
+    out
+}
+
+/// How much of the graph is written: everything, or the summary for a scan of a large repository.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Level {
+    Full,
+    Summary,
+}
+
+impl Level {
+    fn name(self) -> &'static str {
+        match self {
+            Level::Full => "full",
+            Level::Summary => "summary",
+        }
+    }
+}
+
+/// The label of a vertex line.
+fn vertex_label(line: &str) -> Option<&str> {
+    line.strip_prefix(NODE_TYPE)?;
+    let at = line.find("\"labels\":[\"")?;
+    let rest = &line[at + 11..];
+    rest.find('"').map(|end| &rest[..end])
+}
+
+/// The label of an edge line: the `label` key, not `labels` of an end.
+fn edge_label(line: &str) -> Option<&str> {
+    if !line.starts_with(EDGE_TYPE) {
+        return None;
+    }
+    let at = line.find("\"label\":\"")?;
+    let rest = &line[at + 9..];
+    rest.find('"').map(|end| &rest[..end])
+}
+
+/// The id of an end of an edge line: `start` or `end`.
+fn end_id<'a>(line: &'a str, end: &str) -> Option<&'a str> {
+    let key = format!(",\"{end}\":{{\"id\":\"");
+    let at = line.find(&key)?;
+    let rest = &line[at + key.len()..];
+    rest.find('"').map(|e| &rest[..e])
+}
+
+/// Vertices of the summary level: the programs, the interface, the skeleton of sections and
+/// paragraphs, and no data items, blocks or plain statements.
+const SUMMARY_VERTICES: [&str; 12] = ["Program", "Routine", "Section", "Paragraph", "FileDescription", "File", "Table", "Column", "Copybook", "Container", "Transaction", "Statement"];
+
+fn summary_vertex(line: &str) -> bool {
+    let Some(label) = vertex_label(line) else { return false };
+    if label == "Statement" {
+        // CALL and EXEC CICS statements, which carry CALLS and STARTS.
+        line.contains("\"verb\":\"CALL\"") || line.contains("\"verb\":\"EXEC CICS\"")
+    } else {
+        SUMMARY_VERTICES.contains(&label)
+    }
+}
+
+/// The lines of a unit of the summary level: its programs, copybooks, files, tables and columns,
+/// the skeleton of sections and paragraphs, and the calls: no plain statements, basic blocks,
+/// data items, REACHES or USES.
+fn filter_summary_lines(lines: &[String]) -> Vec<String> {
+    let node_prefix = "{\"type\":\"node\",\"id\":\"";
+    let mut keep: HashSet<&str> = HashSet::new();
+    let mut out = Vec::new();
+    for l in lines {
+        if l.starts_with(NODE_TYPE) && summary_vertex(l) {
+            if let Some(id) = node_id(l, node_prefix) {
+                keep.insert(id);
+                out.push(l.clone());
+            }
+        }
+    }
+    for l in lines {
+        let Some(label) = edge_label(l) else { continue };
+        let s = end_id(l, "start");
+        let e = end_id(l, "end");
+        let keep_edge = match label {
+            "CONTAINS" => matches!((s, e), (Some(s), Some(e)) if keep.contains(s) && keep.contains(e)),
+            "COPIES" | "ASSIGNED_TO" | "STARTS" => s.is_some_and(|s| keep.contains(s)),
+            "DEFINES" => matches!((s, e), (Some(s), Some(e)) if keep.contains(s) && keep.contains(e)),
+            _ => false,
+        };
+        if keep_edge {
+            out.push(l.clone());
+        }
+    }
+    out
+}
+
+/// The lines of the links unit of the summary level: the calls and the CICS transactions, not the
+/// PASSES between data items.
+fn filter_summary_links(lines: &[String]) -> Vec<String> {
+    lines.iter().filter(|l| l.starts_with(NODE_TYPE) || matches!(edge_label(l), Some("CALLS") | Some("RUNS"))).cloned().collect()
+}
+
+/// The threads of analyze when --jobs is not given: one for each CPU, each holding the parse of
+/// its unit (about 128 MB), within half of the memory available (MemAvailable) and 1.5 GB.
+fn default_jobs() -> usize {
+    let cpus = std::thread::available_parallelism().map_or(1, |n| n.get());
+    let avail = std::fs::read_to_string("/proc/meminfo").ok().and_then(|t| {
+        t.lines().find_map(|l| l.strip_prefix("MemAvailable:")).and_then(|r| r.split_whitespace().next()).and_then(|v| v.parse::<u64>().ok()).map(|kb| kb * 1024)
+    });
+    let budget = avail.map_or(1536 << 20, |a| (a / 2).min(1536 << 20));
+    let by_memory = ((budget / (128 << 20)) as usize).max(1);
+    cpus.min(by_memory).max(1)
+}
+
+/// The kind (`node` or `relationship`) and the type of a graph line.
+fn line_kind(line: &str) -> (&'static str, &str) {
+    let kind = if line.starts_with(NODE_TYPE) { "node" } else { "relationship" };
+    let label_at = if kind == "node" { line.find("\"labels\":[\"") } else { line.find("\"label\":\"") };
+    let label = label_at.map_or("", |at| {
+        let rest = &line[at + if kind == "node" { 11 } else { 9 }..];
+        rest.find('"').map_or("", |end| &rest[..end])
+    });
+    (kind, label)
+}
+
 /// The id of a line of a node type, from its prefix up to the next quote.
 fn node_id<'a>(line: & 'a str, prefix: &str) -> Option<&'a str> {
     let rest = line.strip_prefix(prefix)?;
@@ -156,22 +314,22 @@ impl Units {
     }
 }
 
-/// A file written streamed, gzip or plain.
+/// A file written streamed: gzip by chunks on threads, or plain.
 enum Out {
-    Gz(GzEncoder<BufWriter<File>>),
+    Par(ParGz),
     Plain(BufWriter<File>),
 }
 
 impl Write for Out {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         match self {
-            Out::Gz(w) => w.write(buf),
+            Out::Par(w) => w.write(buf),
             Out::Plain(w) => w.write(buf),
         }
     }
     fn flush(&mut self) -> io::Result<()> {
         match self {
-            Out::Gz(w) => w.flush(),
+            Out::Par(w) => w.flush(),
             Out::Plain(w) => w.flush(),
         }
     }
@@ -180,14 +338,79 @@ impl Write for Out {
 impl Out {
     fn finish(self) -> io::Result<()> {
         match self {
-            Out::Gz(w) => {
-                let mut b = w.finish()?;
-                b.flush()?;
-                Ok(())
-            }
+            Out::Par(w) => w.finish(),
             Out::Plain(mut w) => w.flush(),
         }
     }
+}
+
+/// A gzip of several members, each a chunk of [`PAR_CHUNK`] bytes compressed on a thread of its
+/// own: gzip at the default level of compression (better than level 1, which the unit files use)
+/// at the speed of level 1. A reader of gzip reads the members as one stream. The chunks are cut
+/// by the bytes written, so the output is the same with any number of threads.
+struct ParGz {
+    file: BufWriter<File>,
+    buf: Vec<u8>,
+    pending: std::collections::VecDeque<std::thread::JoinHandle<io::Result<Vec<u8>>>>,
+    workers: usize,
+}
+
+const PAR_CHUNK: usize = 8 << 20;
+
+fn gzip_chunk(data: Vec<u8>) -> io::Result<Vec<u8>> {
+    let mut e = GzEncoder::new(Vec::with_capacity(data.len() / 10 + 64), Compression::default());
+    e.write_all(&data)?;
+    e.finish()
+}
+
+impl ParGz {
+    fn new(file: BufWriter<File>, workers: usize) -> ParGz {
+        ParGz { file, buf: Vec::with_capacity(PAR_CHUNK), pending: std::collections::VecDeque::new(), workers: workers.clamp(1, 16) }
+    }
+    fn drain(&mut self, all: bool) -> io::Result<()> {
+        while !self.pending.is_empty() && (all || self.pending.len() > self.workers) {
+            let done = self.pending.pop_front().unwrap();
+            let bytes = done.join().map_err(|_| io::Error::new(io::ErrorKind::Other, "gzip: a thread panicked"))??;
+            self.file.write_all(&bytes)?;
+        }
+        Ok(())
+    }
+    fn finish(mut self) -> io::Result<()> {
+        // An empty file is still one empty member: a gzip of no bytes.
+        let chunk = std::mem::take(&mut self.buf);
+        self.pending.push_back(std::thread::spawn(move || gzip_chunk(chunk)));
+        self.drain(true)?;
+        self.file.flush()
+    }
+}
+
+impl Write for ParGz {
+    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+        let mut rest = data;
+        while !rest.is_empty() {
+            let take = (PAR_CHUNK - self.buf.len()).min(rest.len());
+            self.buf.extend_from_slice(&rest[..take]);
+            rest = &rest[take..];
+            if self.buf.len() == PAR_CHUNK {
+                let chunk = std::mem::replace(&mut self.buf, Vec::with_capacity(PAR_CHUNK));
+                self.pending.push_back(std::thread::spawn(move || gzip_chunk(chunk)));
+                self.drain(false)?;
+            }
+        }
+        Ok(data.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// The writer of graph.ndjson (.gz) and upsert.jsonl (.gz): gzip by chunks on threads.
+fn writer_big(path: &Path, gz: bool, threads: Option<usize>) -> io::Result<Out> {
+    if !gz {
+        return Ok(Out::Plain(BufWriter::with_capacity(1 << 20, create(path)?)));
+    }
+    let workers = threads.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get().min(8))).min(8);
+    Ok(Out::Par(ParGz::new(BufWriter::with_capacity(1 << 20, create(path)?), workers)))
 }
 
 fn create(path: &Path) -> io::Result<File> {
@@ -195,11 +418,6 @@ fn create(path: &Path) -> io::Result<File> {
         std::fs::create_dir_all(parent)?;
     }
     File::create(path)
-}
-
-fn writer(path: &Path, gz: bool) -> io::Result<Out> {
-    let file = BufWriter::with_capacity(1 << 20, create(path)?);
-    Ok(if gz { Out::Gz(GzEncoder::new(file, Compression::fast())) } else { Out::Plain(file) })
 }
 
 /// The bytes of a binary unit file, without its gzip. The gzip trailer gives the size (modulo 2^32),
@@ -425,6 +643,7 @@ struct Context<'a> {
     tool: &'a str,
     out: &'a Path,
     units: Units,
+    level: Level,
 }
 
 fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit: &str) -> Analyzed {
@@ -451,6 +670,7 @@ fn analyze_unit(job: &IndexJob, backend: &CobaltiteBackend, ctx: &Context, unit:
         }
     }
     let lines = lines.unwrap_or_default();
+    let lines = if ctx.level == Level::Summary { filter_summary_lines(&lines) } else { lines };
     if let Err(e) = write_lines(&path, &lines) {
         errors.push(format!("{}: {e}", path.display()));
         message = Some(format!("{}: {e}", path.display()));
@@ -627,7 +847,7 @@ fn job_entries(workspace: &Workspace, root: &Path) -> Vec<(String, IndexJob)> {
     entries
 }
 
-fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, units: Units, gzip: bool) -> Result<(), String> {
+fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, units: Units, gzip: bool, stats: bool, level: Level) -> Result<(), String> {
     let entries = job_entries(workspace, root);
     if out.exists() {
         std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
@@ -635,7 +855,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
     let tool = index_cache::tool();
     let kept = root.join(".cobaltite-analyze");
-    let ctx = Context { root, kept: &kept, tool: &tool, out, units };
+    let ctx = Context { root, kept: &kept, tool: &tool, out, units, level };
     let shared = shared_grammars(&entries)?;
     let all: Vec<usize> = (0..entries.len()).collect();
     let analyzed = analyze_indices(&entries, &all, &ctx, &shared, threads)?;
@@ -663,6 +883,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     }
     let shared_lines = cobaltite_graph::shared(&summaries);
     let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
+    let links = if level == Level::Summary { filter_summary_links(&links) } else { links };
     let nf_map = not_found_by_unit(&not_found_vec, &states);
     for s in &mut states {
         s.not_found = nf_map.get(&s.unit).cloned().unwrap_or_default();
@@ -672,25 +893,69 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
 
     // graph.ndjson (or .gz): all vertices, then all edges, streamed from the unit files.
     let graph_file = if gzip { "graph.ndjson.gz" } else { "graph.ndjson" };
-    let mut gw = writer(&out.join(graph_file), gzip).map_err(|e| e.to_string())?;
+    let mut gw = writer_big(&out.join(graph_file), gzip, threads).map_err(|e| e.to_string())?;
     let kinds = [NODE_TYPE, EDGE_TYPE];
     let unit_paths: Vec<UnitPart> = states.iter().map(|s| UnitPart::of(out, s)).collect();
+    let mut counts: BTreeMap<(&str, String), (u64, u64)> = BTreeMap::new();
+    let put = |line: &[u8], gw: &mut Out, counts: &mut BTreeMap<(&str, String), (u64, u64)>| -> io::Result<()> {
+        gw.write_all(line)?;
+        gw.write_all(b"\n")?;
+        if stats {
+            if let Ok(l) = std::str::from_utf8(line) {
+                let (kind, label) = line_kind(l);
+                let e = counts.entry((kind, label.to_string())).or_default();
+                e.0 += 1;
+                e.1 += (line.len() + 1) as u64;
+            }
+        }
+        Ok(())
+    };
+    let mut edge_n: u64 = 0;
     for (k, kind) in kinds.iter().enumerate() {
-        ordered_parts(&unit_paths, k == 0, threads, |part| gw.write_all(part)).map_err(|e| e.to_string())?;
+        let nodes = k == 0;
+        ordered_parts(&unit_paths, nodes, threads, |part| {
+            if nodes && !stats {
+                return gw.write_all(part);
+            }
+            for_each_line(part, |line| {
+                if nodes {
+                    put(line, &mut gw, &mut counts)
+                } else {
+                    edge_n += 1;
+                    let b = with_local_edge_id(line, edge_n);
+                    put(&b, &mut gw, &mut counts)
+                }
+            })
+        })
+        .map_err(|e| e.to_string())?;
         for line in &links {
             if line.starts_with(kind) {
-                gw.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
-                gw.write_all(b"\n").map_err(|e| e.to_string())?;
+                if nodes {
+                    put(line.as_bytes(), &mut gw, &mut counts).map_err(|e| e.to_string())?;
+                } else {
+                    edge_n += 1;
+                    let b = with_local_edge_id(line.as_bytes(), edge_n);
+                    put(&b, &mut gw, &mut counts).map_err(|e| e.to_string())?;
+                }
             }
         }
         if k == 0 {
             for line in &shared_lines {
-                gw.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
-                gw.write_all(b"\n").map_err(|e| e.to_string())?;
+                put(line.as_bytes(), &mut gw, &mut counts).map_err(|e| e.to_string())?;
             }
         }
     }
     gw.finish().map_err(|e| e.to_string())?;
+    if stats {
+        let mut rows: Vec<((&str, String), (u64, u64))> = counts.into_iter().collect();
+        rows.sort_by(|a, b| b.1 .1.cmp(&a.1 .1).then(a.0.cmp(&b.0)));
+        let (lines, bytes) = rows.iter().fold((0u64, 0u64), |(l, b), (_, (c, n))| (l + c, b + n));
+        println!("{:<8} {:<14} {:>12} {:>14} {:>8}", "kind", "label", "lines", "bytes", "MB");
+        for ((kind, label), (c, n)) in &rows {
+            println!("{:<8} {:<14} {:>12} {:>14} {:>8.1}", kind, label, c, n, *n as f64 / 1e6);
+        }
+        println!("{:<8} {:<14} {:>12} {:>14} {:>8.1}", "all", "", lines, bytes, bytes as f64 / 1e6);
+    }
     std::fs::write(out.join("schema.sql"), schema_sql()).map_err(|e| e.to_string())?;
 
     let mut manifest_units = Map::new();
@@ -706,6 +971,7 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         "links": {"file": "links.jsonl"},
         "shared": {"file": "shared.jsonl"},
         "graph": {"file": graph_file},
+        "level": level.name(),
         "unit_files": units.manifest(),
         "analyzed": states.iter().map(|s| s.unit.clone()).collect::<Vec<_>>(),
     });
@@ -755,11 +1021,12 @@ fn sql_props(props: &Map<String, Value>) -> String {
 /// One statement of upsert.jsonl as SQL, in `apply.sql`.
 fn upsert_statement(line: &str) -> String {
     let v: Value = serde_json::from_str(line).unwrap_or_default();
-    let props = v["properties"].as_object().cloned().unwrap_or_default();
+    let empty = Map::new();
+    let props = v["properties"].as_object().unwrap_or(&empty);
     let label = label_of(&v);
     if v["type"] == "node" {
         let id = v["id"].as_str().unwrap_or_default();
-        format!("UPDATE {label} SET {} UPSERT WHERE id = {};\n", sql_props(&props), sql_string(id))
+        format!("UPDATE {label} SET {} UPSERT WHERE id = {};\n", sql_props(props), sql_string(id))
     } else {
         let from_label = v["start"]["labels"][0].as_str().unwrap_or_default();
         let to_label = v["end"]["labels"][0].as_str().unwrap_or_default();
@@ -769,13 +1036,41 @@ fn upsert_statement(line: &str) -> String {
             "CREATE EDGE {label} FROM (SELECT FROM {from_label} WHERE id = {}) TO (SELECT FROM {to_label} WHERE id = {}) SET {};\n",
             sql_string(from),
             sql_string(to),
-            sql_props(&props)
+            sql_props(props)
         )
     }
 }
 
-fn write_apply_sql(path: &Path, deletes: &[Value], upsert_path: &Path) -> Result<(), String> {
-    let mut w = BufWriter::new(create(path).map_err(|e| e.to_string())?);
+/// Reads lines of a text file, gzip or plain, as they are.
+fn open_text(path: &Path) -> io::Result<Box<dyn BufRead>> {
+    let file = BufReader::with_capacity(1 << 20, File::open(path)?);
+    if path.extension().is_some_and(|e| e == "gz") {
+        Ok(Box::new(BufReader::with_capacity(1 << 20, GzDecoder::new(file))))
+    } else {
+        Ok(Box::new(file))
+    }
+}
+
+/// The SQL of a block of lines of upsert.jsonl, one statement a line.
+fn apply_sql_block(lines: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(lines.len());
+    for line in lines.split(|&b| b == b'\n') {
+        let line = line.strip_suffix(b"\r").unwrap_or(line);
+        if line.is_empty() {
+            continue;
+        }
+        if let Ok(s) = std::str::from_utf8(line) {
+            out.extend_from_slice(upsert_statement(s).as_bytes());
+        }
+    }
+    out
+}
+
+/// The script of the layer for ArcadeDB: the deletes, then each line of upsert.jsonl as SQL.
+/// `upsert.jsonl` may be gzip. The lines are independent, so blocks of them are converted on
+/// `threads` threads and written in order: the output is the same with any number.
+fn write_apply_sql(path: &Path, deletes: &[Value], upsert_path: &Path, threads: Option<usize>) -> Result<(), String> {
+    let mut w = BufWriter::with_capacity(1 << 20, create(path).map_err(|e| e.to_string())?);
     let mut out = |s: &str| w.write_all(s.as_bytes()).map_err(|e| e.to_string());
     out("-- Apply the upper layer: first delete.jsonl, then upsert.jsonl (docs/graph-export.md).\nBEGIN;\n")?;
     for d in deletes {
@@ -787,15 +1082,57 @@ fn write_apply_sql(path: &Path, deletes: &[Value], upsert_path: &Path) -> Result
             out(&format!("DELETE FROM {label} WHERE id = {};\n", sql_string(id)))?;
         }
     }
-    for_lines(upsert_path, |line| {
-        let _ = out(&upsert_statement(line));
-    })
-    .map_err(|e| e.to_string())?;
-    out("COMMIT;\n")?;
+    drop(out);
+    let workers = threads.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).clamp(1, 16);
+    let mut r = open_text(upsert_path).map_err(|e| format!("{}: {e}", upsert_path.display()))?;
+    if workers <= 1 {
+        let mut block = Vec::new();
+        loop {
+            if !read_block(&mut r, &mut block).map_err(|e| e.to_string())? {
+                break;
+            }
+            w.write_all(&apply_sql_block(&block)).map_err(|e| e.to_string())?;
+        }
+    } else {
+        std::thread::scope(|scope| -> Result<(), String> {
+            let mut pending: std::collections::VecDeque<std::thread::ScopedJoinHandle<'_, Vec<u8>>> = std::collections::VecDeque::new();
+            loop {
+                let mut block = Vec::new();
+                if !read_block(&mut r, &mut block).map_err(|e| e.to_string())? {
+                    break;
+                }
+                pending.push_back(scope.spawn(move || apply_sql_block(&block)));
+                while pending.len() >= workers * 2 {
+                    let done = pending.pop_front().unwrap();
+                    let bytes = done.join().map_err(|_| "apply.sql: a thread panicked".to_string())?;
+                    w.write_all(&bytes).map_err(|e| e.to_string())?;
+                }
+            }
+            while let Some(done) = pending.pop_front() {
+                let bytes = done.join().map_err(|_| "apply.sql: a thread panicked".to_string())?;
+                w.write_all(&bytes).map_err(|e| e.to_string())?;
+            }
+            Ok(())
+        })?;
+    }
+    w.write_all(b"COMMIT;\n").map_err(|e| e.to_string())?;
     w.flush().map_err(|e| e.to_string())
 }
 
-fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, whole_callers: bool, units: Units) -> Result<(), String> {
+/// Reads lines of `r` into `block` up to about 8 MB, at a line end. False at the end.
+fn read_block(r: &mut Box<dyn BufRead>, block: &mut Vec<u8>) -> io::Result<bool> {
+    const BLOCK: usize = 8 << 20;
+    block.clear();
+    while block.len() < BLOCK {
+        let n = r.read_until(b'\n', block)?;
+        if n == 0 {
+            break;
+        }
+    }
+    Ok(!block.is_empty())
+}
+
+fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, whole_callers: bool, units: Units, gzip: bool, apply_sql: bool, level: Level) -> Result<(), String> {
     let base_bytes = std::fs::read(base_path).map_err(|e| format!("{}: {e}", base_path.display()))?;
     let base: Value = serde_json::from_slice(&base_bytes).map_err(|e| format!("{}: {e}", base_path.display()))?;
     if base["format"] != json!(cobaltite_graph::FORMAT) {
@@ -805,6 +1142,10 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             cobaltite_graph::FORMAT
         ));
     }
+    let base_level = base.get("level").and_then(Value::as_str).unwrap_or("full");
+    if base_level != level.name() {
+        return Err(format!("base manifest is level {base_level}, this run is --level {}: write a new base layer with analyze -o", level.name()));
+    }
     let base_dir = base_path.parent().unwrap_or_else(|| Path::new("."));
     let base_units: BTreeMap<String, Value> = base["units"].as_object().map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
     let base_links_path = base_dir.join(base["links"]["file"].as_str().unwrap_or("links.jsonl"));
@@ -813,7 +1154,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let n = entries.len();
     let tool = index_cache::tool();
     let kept = root.join(".cobaltite-analyze");
-    let ctx = Context { root, kept: &kept, tool: &tool, out, units };
+    let ctx = Context { root, kept: &kept, tool: &tool, out, units, level };
     let shared_grammars = shared_grammars(&entries)?;
 
     // Units whose key is that of the base are reused: not parsed again.
@@ -890,6 +1231,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     }
     let shared_lines = cobaltite_graph::shared(&summaries);
     let (links, not_found_vec) = cobaltite_graph::links(&summaries, &workspace.project().config().cics.transactions, &routine_kind);
+    let links = if level == Level::Summary { filter_summary_links(&links) } else { links };
     let nf_map = not_found_by_unit(&not_found_vec, &states);
     // A reused unit whose links changed (a callee was removed or added) has other not-found
     // statements. Its unit file holds its lines before the links, so it is not parsed again: the
@@ -1016,10 +1358,11 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
         deletes.push(json!({"type": "delete", "id": id, "label": label}));
     }
 
-    // upsert.jsonl, vertices first, then edges, streamed from the unit files.
-    let upsert_path = out.join("upsert.jsonl");
+    // upsert.jsonl (or .gz), vertices first, then edges, streamed from the unit files.
+    let upsert_file = if gzip { "upsert.jsonl.gz" } else { "upsert.jsonl" };
+    let upsert_path = out.join(upsert_file);
     {
-        let mut w = BufWriter::with_capacity(1 << 20, create(&upsert_path).map_err(|e| e.to_string())?);
+        let mut w = writer_big(&upsert_path, gzip, threads).map_err(|e| e.to_string())?;
         let touched_paths: Vec<UnitPart> = touched_units.iter().map(|unit| UnitPart::of(out, &states[current[unit]])).collect();
         ordered_parts(&touched_paths, true, threads, |part| w.write_all(part)).map_err(|e| e.to_string())?;
         let mut write = |line: &str| -> Result<(), String> {
@@ -1056,17 +1399,25 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             }
         }
         drop(write);
-        ordered_parts(&touched_paths, false, threads, |part| w.write_all(part)).map_err(|e| e.to_string())?;
-        let mut write = |line: &str| -> Result<(), String> {
-            w.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
-            w.write_all(b"\n").map_err(|e| e.to_string())
-        };
+        let mut edge_n: u64 = 0;
+        ordered_parts(&touched_paths, false, threads, |part| {
+            for_each_line(part, |line| {
+                edge_n += 1;
+                let b = with_local_edge_id(line, edge_n);
+                w.write_all(&b)?;
+                w.write_all(b"\n")
+            })
+        })
+        .map_err(|e| e.to_string())?;
         for id in &link_edges_up {
             if let Some((_, line)) = cur_links.get(id) {
-                write(line)?;
+                edge_n += 1;
+                let b = with_local_edge_id(line.as_bytes(), edge_n);
+                w.write_all(&b).map_err(|e| e.to_string())?;
+                w.write_all(b"\n").map_err(|e| e.to_string())?;
             }
         }
-        w.flush().map_err(|e| e.to_string())?;
+        w.finish().map_err(|e| e.to_string())?;
     }
 
     let list = |units: &BTreeSet<String>, from_current: bool| -> Vec<Value> {
@@ -1091,7 +1442,9 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     // manifest.json: the base with the upper layer applied.
     let mut manifest = base.clone();
     manifest["layer"] = json!("upper");
+    manifest["level"] = json!(level.name());
     manifest["unit_files"] = units.manifest();
+    manifest["upsert"] = json!({"file": upsert_file});
     manifest["base"] = json!(index_cache::hex(&Sha256::digest(&base_bytes)));
     let mut m_units = base_units.clone();
     for u in &removed {
@@ -1114,7 +1467,9 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     // Write the upper folder. The analyzed units' files are already there; a copied one is too.
     std::fs::write(out.join("changes.json"), serde_json::to_string_pretty(&changes).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())?;
     std::fs::write(out.join("delete.jsonl"), deletes.iter().map(|d| format!("{d}\n")).collect::<String>()).map_err(|e| e.to_string())?;
-    write_apply_sql(&out.join("apply.sql"), &deletes, &upsert_path)?;
+    if apply_sql {
+        write_apply_sql(&out.join("apply.sql"), &deletes, &upsert_path, threads)?;
+    }
     std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
 }
 
