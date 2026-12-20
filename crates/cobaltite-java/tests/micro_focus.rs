@@ -887,3 +887,15 @@ fn switches_of_each_program() {
     let alone = set.replace("CALL 'SW2'\n", "");
     check_groups_by("mf-own-switches", &[vec![alone]], &[], Dialect::MicroFocus);
 }
+
+/// Format 5 of qualification with subscripts, each name with its own, from the highest name down
+/// (General Rules for Format 5 of Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0; the
+/// examples of Uniqueness of Reference, rdKjEpNx2UUJISRjn3bDAA of 12.0).
+#[test]
+fn qualification_with_colons_and_subscripts() {
+    let data = "01 TABLE2.\n   03 GRP1 OCCURS 3.\n      05 GRP2 OCCURS 3.\n         07 X1 PIC X(3).\n         07 X2 PIC X(3).\n01 I PIC 9 VALUE 1.";
+    let procedure = "MOVE '456' TO TABLE2::GRP1(2)::GRP2(2)::X1. MOVE '789' TO TABLE2::GRP1::GRP2::X2(2, 2). \
+                     MOVE 'ABC' TO TABLE2::GRP1(I + 2)::GRP2(I)::X2. \
+                     DISPLAY X1 OF TABLE2(2, 2) X2 OF TABLE2(2 2) TABLE2::GRP1(3)::X2(1). STOP RUN.";
+    check("mf-colons", data, procedure);
+}

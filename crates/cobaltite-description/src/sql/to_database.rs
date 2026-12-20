@@ -2,6 +2,7 @@
 //! rest is done as with the answers of a description of the input: one for each statement, and
 //! for each FETCH the rows which it fetched.
 
+use super::interpreted::Answers;
 use super::database::{bound, state_of_ora, Answered, Bind, Bound, Database, Failed, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
@@ -52,9 +53,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let is_variable = |h: &Host<M::Place>| h.handle == Some(HandleKind::Cursor);
         // A universal ROWID, of SQL-ROWID, is its text, which the database gives for a ROWID and
         // converts back where it wants one, as for a character host variable of a ROWID (G 4-25,
-        // 4-26; Table 4-7 on 4-14, note 6). Those of LOBs and contexts are not done yet.
+        // 4-26; Table 4-7 on 4-14, note 6). Those of LOBs are not done yet; a runtime context is
+        // in no statement here, as the IR refuses it (Table 4-6 on 4-12).
         if s.uses.iter().chain(&s.into).any(|h| h.handle.is_some() && !is_variable(h) && h.handle != Some(HandleKind::Rowid)) {
-            return refuse("handles of LOBs and runtime contexts");
+            return refuse("handles of LOBs");
         }
         // A block of PL/SQL, or CALL of a procedure, opens them.
         if s.uses.iter().chain(&s.into).any(is_variable) && !matches!(s.action, SqlAction::Call | SqlAction::FetchVariable { .. } | SqlAction::CloseVariable { .. }) {
@@ -109,19 +111,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         let block = call_text.as_deref().is_some_and(is_plsql_block)
             || matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. }) && other.is_some_and(is_plsql_block);
-        let block_tables = block && has_tables;
         // Dynamic SQL binds host tables to PL/SQL tables only with ARRAYLEN ... EXECUTE; without
-        // it "the PL/SQL block will be executed multiple times", once for each element (6-13).
+        // it "the PL/SQL block will be executed multiple times, with the actual number determined
+        // by the minimum dimension of ARRAYLEN used", and "the host array cannot be bound to a
+        // PL/SQL table" (6-13): once for each element, as many times as the smallest table has,
+        // or ARRAYLEN says (see `row_count`). The IR takes care that then no host table has
+        // ARRAYLEN ... EXECUTE.
         let dynamic_block = matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. });
-        if block_tables && dynamic_block && s.uses.iter().any(|h| h.occurs.is_some() && !h.arraylen.as_ref().is_some_and(|a| a.execute)) {
-            return refuse("a block of dynamic SQL with host tables without ARRAYLEN ... EXECUTE, which is executed once for each element (Pro*COBOL Programmer's Guide 10.2, 6-13)");
-        }
-        if has_tables && !fetches_tables && !selects_tables && !changes_tables && !block_tables {
+        let repeated = block && has_tables && dynamic_block && s.uses.iter().any(|h| h.occurs.is_some() && !h.arraylen.as_ref().is_some_and(|a| a.execute));
+        let block_tables = block && has_tables && !repeated;
+        if has_tables && !fetches_tables && !selects_tables && !changes_tables && !block_tables && !repeated {
             return refuse("host tables other than those of FETCH, SELECT INTO, INSERT, UPDATE, DELETE, MERGE and blocks of PL/SQL");
         }
         // The rows of INSERT, UPDATE, DELETE and MERGE with tables: as many as `answered` took the
         // values of, one for each element; a scalar is the same in each (7-10).
         let table_rows = match changes_tables && has_tables {
+            true => Some(self.row_count(s, None)? as usize),
+            false => None,
+        };
+        // How many times a block of dynamic SQL without ARRAYLEN ... EXECUTE is executed (6-13).
+        let repeated_rows = match repeated {
             true => Some(self.row_count(s, None)? as usize),
             false => None,
         };
@@ -142,24 +151,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // bytes of NUMBER and VARNUM, which are a number (4-7, 4-8); RAW, LONG RAW, VARRAW and
         // LONG VARRAW as the hexadecimal characters of their bytes, which the database makes the
         // same RAW where it wants one, and the same characters where it wants characters (SQL
-        // Language Reference 23, "Implicit Data Conversion", RAW and character data). Not yet the
-        // bytes of ROWID and DATE, nor a BOOLEAN.
-        let sent_as_it_is = |e: &External| !matches!(e.kind, ExternalType::Rowid | ExternalType::Date | ExternalType::Boolean);
+        // Language Reference 23, "Implicit Data Conversion", RAW and character data); ROWID as the
+        // text of the ROWID which it holds (see `host_value`). Not yet the bytes of DATE, nor
+        // a BOOLEAN.
+        let sent_as_it_is = |e: &External| !matches!(e.kind, ExternalType::Date | ExternalType::Boolean);
         if s.uses.iter().any(|h| h.external.as_ref().is_some_and(|e| !sent_as_it_is(e))) {
-            return refuse("EXEC SQL VAR of ROWID, DATE or BOOLEAN for what a statement sends");
+            return refuse("EXEC SQL VAR of DATE or BOOLEAN for what a statement sends");
         }
         // What a block gives back to a RAW host variable would be the hexadecimal characters.
         if block && s.uses.iter().chain(&s.into).any(|h| h.external.as_ref().is_some_and(|e| e.kind.is_raw())) {
             return refuse("EXEC SQL VAR of RAW, LONG RAW, VARRAW or LONG VARRAW in a block of PL/SQL");
         }
         if self.session.database.is_none() {
-            let release = s.oracle.map_or(0, |o| o.release);
-            let opened = match self.description.database.as_ref() {
-                Some(d) => database::open(d, release),
-                // Without one, only the blocks of PL/SQL which have no answer come here.
-                None => interpreted::Interpreted::new(None, release).map(|i| Box::new(i) as Box<dyn database::Database>),
-            };
-            self.session.database = Some(opened.or_else(wrong)?);
+            // Only statements of `[database]` come here (`to_the_database`).
+            let d = self.description.database.as_ref().expect("a statement for the database has [database]");
+            self.session.database = Some(database::open(d).or_else(wrong)?);
         }
         // The host variables of the values, for whether they are numbers.
         let hosts: Vec<&Host<M::Place>> = match (&s.action, self.program.cursor.map(|c| &c.query)) {
@@ -168,7 +174,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         // The binds of each host variable: one value for a scalar, and for a host table one for
         // each element which is used (7-5, 7-10, 6-11).
-        let table_n = table_rows.or(block_rows);
+        let table_n = table_rows.or(repeated_rows).or(block_rows);
         // The values of USING DESCRIPTOR and of an SQLDA, which `answered` took from it, one for
         // each bind variable of the statement (10-18, 11-6).
         let numbers_given = match (&s.using_ansi, &s.using_oracle) {
@@ -223,8 +229,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 _ => TableKind::Char,
             })
             .collect();
-        // For INSERT, UPDATE, DELETE and MERGE with tables, one row of binds for each element.
-        let rows_of_binds: Vec<Vec<Bind>> = match table_rows {
+        // For INSERT, UPDATE, DELETE and MERGE with tables, and a block executed once for each
+        // element, one row of binds for each element.
+        let rows_of_binds: Vec<Vec<Bind>> = match table_rows.or(repeated_rows) {
             Some(n) => (0..n).map(|r| columns.iter().map(|c| c[if c.len() == 1 { 0 } else { r }].clone()).collect()).collect(),
             None => Vec::new(),
         };
@@ -520,7 +527,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) => binds[*i].clone(),
                     None => Bind { value: None, number: returns_number },
                 }).collect();
-                match db.execute(&t, &mut given) {
+                let mut answers = Answers { description: self.description, given: &mut *self.given, names: names.clone() };
+                match db.execute_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
                         let (at, back): (Vec<usize>, Vec<Bind>) = places.iter().zip(&given).filter_map(|(p, b)| Some(((*p)?, b.clone()))).unzip();
@@ -541,6 +549,33 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let first = words(&t).into_iter().next().unwrap_or_default();
                     return finish(many(&mut **db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
                 }
+                if repeated_rows.is_some() {
+                    // Once for each element (6-13), each time with its elements; all host variables
+                    // are tables, as the IR refuses scalars with them (7-10). What a time gives back
+                    // goes to its elements. An error stops it there, with the elements of the times
+                    // before set, as "processing stops at the row that caused the error" (7-6).
+                    let mut back = Vec::new();
+                    let mut ending = Ending::default();
+                    for (r, row) in chosen_rows(&at).into_iter().enumerate() {
+                        let mut given = row;
+                        match db.execute(&t, &mut given) {
+                            Ok(_) => {}
+                            Err(Failed::Database { code, message }) => {
+                                ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
+                                break;
+                            }
+                            Err(e) => return finish(Err(e), &text),
+                        }
+                        for (&i, after) in at.iter().zip(&given) {
+                            let value = match &after.value {
+                                None => None,
+                                Some(v) => Some(value_of(v, after.number).or_else(wrong)?),
+                            };
+                            back.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
+                        }
+                    }
+                    return Ok(Answer::of_database(None, back, ending));
+                }
                 if block_rows.is_some() {
                     // The host variables of USING, one for each bind variable of the block, the
                     // host tables as PL/SQL tables (G 6-10 to 6-13, 9-21).
@@ -555,7 +590,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     };
                 }
                 let mut given = chosen(&at);
-                match db.execute(&t, &mut given) {
+                // The bind variables of a block of dynamic SQL go by their own names.
+                let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
+                let mut answers = Answers { description: self.description, given: &mut *self.given, names };
+                match db.execute_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(n) if !is_plsql_block(&t) => {
                         let first = words(&t).into_iter().next().unwrap_or_default();
@@ -714,7 +752,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::CloseVariable { .. } => db.close(&variable.expect("it is of a cursor variable")).map(|()| done(None)),
             _ => return refuse("this statement"),
         };
-        finish(answered, &text)
+        // The ROWID of the last row which it changed, which CALL "SQLROWIDGET" gives (4-27).
+        let rowid = db.last_rowid();
+        finish(answered.map(|mut a| {
+            a.ending.rowid = rowid;
+            a
+        }), &text)
     }
 
     /// For each item of the descriptor `d` which USING gives the values of, whether its value is

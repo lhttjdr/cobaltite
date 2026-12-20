@@ -69,18 +69,22 @@ interpreter decides what is right, and the tests compare with it.
 
 ### A database through JDBC
 
-With `[database]` ([input.md](input.md#a-database-for-procobol)) the Java runtime executes the statements of
+With `[database]` and its `connect` ([input.md](input.md#a-database-for-procobol)) the Java runtime executes the statements of
 Pro\*COBOL through the Oracle JDBC driver (`CobolDatabase.java`). It sends the same texts and bind variables, in
 the same order, as `run` does through ODPI-C. Where the driver cannot do what OCI does, the program is refused
 with why; nothing is made up in its place.
 
 - **The driver** is not part of Cobaltite. Put `ojdbc11.jar` (JDK 17 or later) on the class path; without it a
-  program with `[database]` ends before its first statement, saying so. Tested with ojdbc11 23.26.4.0.0
+  program with `connect` of `[database]` ends at its first statement for the database, saying so. Tested with ojdbc11 23.26.4.0.0
   from Maven Central
   (`https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar`,
   SHA-1 `109dbf464e05f2f1770ea05df582170f069c2d29`, under the Oracle Free Use Terms and Conditions),
   against Oracle Database Free 23.26.4.
-- **`plsql = "interpreter"`** is refused: the interpreter of PL/SQL is not in the Java runtime (#40).
+- **`plsql`** as in Rust: `"database"`, the default with `connect`, has the database execute the blocks of PL/SQL;
+  `"mock"`, the default without it, has the answers of the description stand for them. `"interpreter"` is
+  refused: the interpreter of PL/SQL is not in the Java runtime (#40).
+- **`kind = "oracle:V"`**: CONNECT checks the major version of the server, as `run` does; Java reads it from
+  the driver's `DatabaseMetaData`.
 - **The test** is `in_java_with_the_database` in `apps/cobaltite-cli/tests/oracle.rs` (`tools/oracle-test.sh`).
   - Each program of `apps/cobaltite-cli/tests/oracle` is translated, compiled with `javac` and run with the
     database.
@@ -134,6 +138,7 @@ FOUND, as through OCI; JDBC would count a negative `n` from the end.
 | A TIMESTAMP or INTERVAL column into characters | the NLS formats of the session (Programmer's Guide 23, 4.12) | the driver's own format; `defineColumnType` is not taken. `TO_CHAR` makes it a text |
 | A BLOB column into characters | ORA-00932 (SQL Language Reference 23, Table 2-9) | the driver's own error ORA-17004 |
 | An IN parameter of `CALL` | the bind variable keeps its value | NULL, as for one which the routine sets to NULL: refused when the value sent was not NULL |
+| `CALL "SQLROWIDGET"` | the ROWID of the last row which a statement changed or selected (`OCI_ATTR_ROWID`) | no way to it: refused when the program asks for it |
 | A host table which a block only reads | its elements stay as they are | the driver cannot give it back (`NegativeArraySizeException`) |
 | A host table of CHARF (`PICX=CHARF`) for a PL/SQL table of VARCHAR2 | PLS-00418 (Programmer's Guide 10.2, 6-11, Table 6-1) | taken, as the driver binds it |
 | `INSERT`, `UPDATE`, `DELETE` or `MERGE` with host tables whose row count is not told | `SQLERRD(3)` | `Statement.SUCCESS_NO_INFO` |

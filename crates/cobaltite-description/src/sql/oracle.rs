@@ -10,18 +10,23 @@ use super::database::{Answered, Bind, Bound, Database, Described, Failed, Scroll
 use crate::{Cell, Value};
 
 pub struct Oracle {
-    default: Option<String>,
+    /// `connect` of `[database]`, where CONNECT without USING connects.
+    connect: String,
+    /// The major version of `kind = "oracle:23"`, which the server has to have.
+    version: Option<u16>,
     /// The connections, each a session of its own, by their names (see [`Database::at`]).
     connections: HashMap<String, Connection>,
     /// That of the statements now.
     current: String,
     /// The open cursors, with the name of the connection where each was opened.
     cursors: HashMap<String, (String, ResultSet<'static, Row>)>,
+    /// The ROWID which the last statement gave (see [`Database::last_rowid`]).
+    rowid: Option<String>,
 }
 
 impl Oracle {
-    pub fn new(default: Option<String>) -> Oracle {
-        Oracle { default, connections: HashMap::new(), current: String::new(), cursors: HashMap::new() }
+    pub fn new(connect: String, version: Option<u16>) -> Oracle {
+        Oracle { connect, version, connections: HashMap::new(), current: String::new(), cursors: HashMap::new(), rowid: None }
     }
 
     fn connection(&self) -> Answered<&Connection> {
@@ -127,12 +132,23 @@ fn cell(row: &Row, i: usize) -> Answered<Cell> {
 impl Database for Oracle {
     fn at(&mut self, connection: &str) {
         connection.clone_into(&mut self.current);
+        self.rowid = None;
     }
 
     fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()> {
-        let at = using.or(self.default.as_deref()).unwrap_or_default().to_string();
+        // USING of the program before connect of [database].
+        let at = using.unwrap_or(&self.connect).to_string();
         self.forget_cursors();
         let c = Connection::connect(user, password, &at).map_err(failed)?;
+        if let Some(version) = self.version {
+            let (server, _) = c.server_version().map_err(failed)?;
+            if server.major() != i32::from(version) {
+                let major = server.major();
+                return Err(Failed::Refused(format!(
+                    "the database at {at} is Oracle Database {server}, of major version {major}, but kind of [database] is \"oracle:{version}\""
+                )));
+            }
+        }
         self.connections.insert(self.current.clone(), c);
         Ok(())
     }
@@ -150,7 +166,11 @@ impl Database for Oracle {
                 b.value = statement.bind_value(i + 1).map_err(failed)?;
             }
         }
-        statement.row_count().map_err(failed)
+        let n = statement.row_count().map_err(failed)?;
+        let rowid = statement.last_row_id().map_err(failed)?;
+        drop(statement);
+        self.rowid = rowid;
+        Ok(n)
     }
 
     fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
@@ -195,7 +215,9 @@ impl Database for Oracle {
             }
         }
         let n = statement.row_count().map_err(failed)?;
+        let rowid = statement.last_row_id().map_err(failed)?;
         drop(statement);
+        self.rowid = rowid;
         for (name, rows) in opened {
             self.cursors.insert(name, (self.current.clone(), rows));
         }
@@ -243,7 +265,11 @@ impl Database for Oracle {
         let columns = (0..into.len()).map(|j| statement.returned_values::<_, Option<String>>(binds.len() + j + 1)).collect::<Result<Vec<_>, _>>().map_err(failed)?;
         let n = columns.first().map_or(0, Vec::len);
         let rows = (0..n).map(|r| columns.iter().map(|c| c[r].clone()).collect()).collect();
-        Ok((statement.row_count().map_err(failed)?, rows))
+        let count = statement.row_count().map_err(failed)?;
+        let rowid = statement.last_row_id().map_err(failed)?;
+        drop(statement);
+        self.rowid = rowid;
+        Ok((count, rows))
     }
 
     fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()> {
@@ -361,6 +387,10 @@ impl Database for Oracle {
             None => Ok(()),
         }
     }
+
+    fn last_rowid(&self) -> Option<String> {
+        self.rowid.clone()
+    }
 }
 
 /// The cases of PL/SQL of crates/cobaltite-plsql/tests/cases, run by Oracle Database: what a case
@@ -371,23 +401,45 @@ mod plsql_cases {
     use std::fs;
     use std::path::Path;
 
-    use cobaltite_plsql::cases::{check, read, Expect};
+    use cobaltite_plsql::cases::{check, read, setup, Expect};
 
+    use super::super::interpreted::Interpreted;
     use super::*;
 
+    /// Each case by Oracle Database; those with `database = true` by the interpreter as well,
+    /// whose SQL goes to a connection of its own, after `setup` of their file made the tables.
     #[test]
     #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
     fn cases_of_plsql_by_oracle() {
         let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
-        let mut db = Oracle::new(Some(at));
+        let mut db = Oracle::new(at.clone(), Some(23));
         db.connect("COBALTITE", "COBALTITE", None).unwrap();
+        let mut second = Oracle::new(at, Some(23));
+        second.connect("COBALTITE", "COBALTITE", None).unwrap();
+        let mut interpreter = Interpreted::new(Some(Box::new(second)), 23);
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases");
         let mut files: Vec<_> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml")).collect();
         files.sort();
         let mut wrong = Vec::new();
         let mut count = 0;
         for file in &files {
-            for case in read(&fs::read_to_string(file).unwrap()).unwrap() {
+            let source = fs::read_to_string(file).unwrap();
+            let (before, after) = setup(&source).unwrap();
+            for s in &before {
+                db.execute(s, &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+            }
+            db.commit().unwrap();
+            let shown = file.file_name().unwrap().to_string_lossy().to_string();
+            for case in read(&source).unwrap() {
+                if case.database {
+                    count += 1;
+                    let mut binds = case.binds.clone();
+                    let result = interpreter.execute(&case.block, &mut binds);
+                    if let Err(why) = check(&case, &result, &binds) {
+                        wrong.push(format!("the interpreter: {shown} / {} ({}): {why}", case.name, case.manual));
+                    }
+                    interpreter.rollback().unwrap();
+                }
                 if !case.oracle || matches!(case.expect, Expect::Refused(_)) {
                     continue;
                 }
@@ -395,11 +447,29 @@ mod plsql_cases {
                 let mut binds = case.binds.clone();
                 let result = db.execute(&case.block, &mut binds);
                 if let Err(why) = check(&case, &result, &binds) {
-                    wrong.push(format!("{} / {} ({}): {why}", file.file_name().unwrap().to_string_lossy(), case.name, case.manual));
+                    wrong.push(format!("Oracle: {shown} / {} ({}): {why}", case.name, case.manual));
                 }
                 db.rollback().unwrap();
             }
+            for s in &after {
+                db.execute(s, &mut []).unwrap_or_else(|e| panic!("{}: {s}: {e:?}", file.display()));
+            }
         }
-        assert!(wrong.is_empty(), "Oracle Database does otherwise in {} of {count} cases:\n{}", wrong.len(), wrong.join("\n\n"));
+        assert!(wrong.is_empty(), "{} of {count} runs are not as the cases say:\n{}", wrong.len(), wrong.join("\n\n"));
+    }
+
+    /// CONNECT checks the major version of `kind = "oracle:V"` against that of the server, and
+    /// refuses another (input.md, "A database for Pro*COBOL"): measured with Oracle AI Database
+    /// 26ai Free, release 23.26, of major version 23; with `kind = "oracle"` there is no check.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn the_version_of_kind_is_that_of_the_server() {
+        let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+        let e = Oracle::new(at.clone(), Some(19)).connect("COBALTITE", "COBALTITE", None).unwrap_err();
+        assert!(matches!(&e, Failed::Refused(m) if m.contains(", of major version 23, but kind of [database] is \"oracle:19\"")), "{e:?}");
+        Oracle::new(at.clone(), Some(23)).connect("COBALTITE", "COBALTITE", None).unwrap();
+        Oracle::new(at.clone(), None).connect("COBALTITE", "COBALTITE", None).unwrap();
+        // USING of the program before connect: a connect string which is nowhere is not tried.
+        Oracle::new("//nowhere.invalid:1521/X".into(), Some(23)).connect("COBALTITE", "COBALTITE", Some(&at)).unwrap();
     }
 }

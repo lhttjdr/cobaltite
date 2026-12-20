@@ -1,0 +1,8 @@
+[package]
+name = "cobaltite-plsql-base"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "What the grammars, the database of Pro*COBOL and the interpreter of PL/SQL share: the reserved words of PL/SQL and the values of host variables"
+
+[dependencies]

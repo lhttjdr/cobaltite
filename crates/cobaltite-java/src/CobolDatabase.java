@@ -9,6 +9,7 @@ import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.sql.CallableStatement;
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -154,22 +155,23 @@ final class CobolDatabase {
      * does with the environment variable COBALTITE_DATABASE_LOG, so that a test sees that both send the same.
      */
     static Database open(CobolDescription.Database d) {
+        if (d.plsql().equals("interpreter")) {
+            throw new CobolSql.Wrong("not supported in Java yet: plsql = \"interpreter\" of [database], as the interpreter of PL/SQL is not in the Java runtime");
+        }
+        // Only statements of `[database]` come here (`toTheDatabase`): with connect, as the blocks of plsql = "mock" are answered.
         // As the Rust built without its cargo feature "oracle": without the driver there is no database.
         try {
             Class.forName("oracle.jdbc.OracleDriver");
         } catch (ClassNotFoundException e) {
             throw new CobolSql.Wrong(WITHOUT_DRIVER);
         }
-        if (d.interpreter()) {
-            throw new CobolSql.Wrong("not supported in Java yet: plsql = \"interpreter\" of [database], as the interpreter of PL/SQL is not in the Java runtime");
-        }
-        Database database = new Jdbc(d.defaultAt());
+        Database database = new Jdbc(d.connect(), d.version());
         String log = System.getProperty("cobaltite.database.log");
         return log == null ? database : new Logged(database, log);
     }
 
     /** Why there is no database without the Oracle JDBC driver. */
-    static final String WITHOUT_DRIVER = "not supported: the description of the input has a database, but the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path";
+    static final String WITHOUT_DRIVER = "not supported: the description of the input has connect of [database], but the Oracle JDBC driver (oracle.jdbc.OracleDriver, as in ojdbc11) is not on the class path";
 
     /** `variable_cursor`: the name of the cursor of the database of the cursor variable of a handle, unique in the run. */
     static String variableCursor(long handle) {
@@ -453,13 +455,16 @@ final class CobolDatabase {
 
     /** `Oracle` of oracle.rs, by JDBC. */
     static final class Jdbc implements Database {
-        private final String defaultAt;
+        private final String connect;
+        /** The major version of `kind = "oracle:23"`, which the server has to have; null for `kind = "oracle"`. */
+        private final Integer version;
         private final Map<String, Connection> connections = new HashMap<>();
         private String current = "";
         private final Map<String, Open> cursors = new HashMap<>();
 
-        Jdbc(String defaultAt) {
-            this.defaultAt = defaultAt;
+        Jdbc(String connect, Integer version) {
+            this.connect = connect;
+            this.version = version;
         }
 
         private Connection connection() throws Failed {
@@ -498,6 +503,33 @@ final class CobolDatabase {
             }
         }
 
+        /**
+         * CONNECT checks the major version of `kind = "oracle:V"` against that of the server, as oracle.rs does; the connection is
+         * closed and not kept when it is another one. The version, as ODPI-C writes it, is the first of five numbers in the
+         * product version which the driver gives, such as "Release 23.26.0.0.0".
+         */
+        private void checkVersion(Connection c, String at) throws Failed {
+            int major;
+            String server;
+            try {
+                DatabaseMetaData m = c.getMetaData();
+                major = m.getDatabaseMajorVersion();
+                java.util.regex.Matcher five = java.util.regex.Pattern.compile("\\d+(\\.\\d+){4}").matcher(m.getDatabaseProductVersion());
+                server = five.find() ? five.group() : major + "." + m.getDatabaseMinorVersion();
+            } catch (SQLException e) {
+                throw failed(e);
+            }
+            if (major != version) {
+                try {
+                    c.close();
+                } catch (SQLException e) {
+                    // It is not kept.
+                }
+                throw Failed.refused("the database at " + at + " is Oracle Database " + server + ", of major version " + major
+                        + ", but kind of [database] is \"oracle:" + version + "\"");
+            }
+        }
+
         @Override
         public void at(String connection) {
             current = connection;
@@ -505,7 +537,8 @@ final class CobolDatabase {
 
         @Override
         public void connect(String user, String password, String using) throws Failed {
-            String at = using != null ? using : defaultAt != null ? defaultAt : "";
+            // USING of the program before connect of [database].
+            String at = using != null ? using : connect;
             forgetCursors();
             Connection c;
             try {
@@ -513,6 +546,9 @@ final class CobolDatabase {
                 c.setAutoCommit(false);
             } catch (SQLException e) {
                 throw failed(e);
+            }
+            if (version != null) {
+                checkVersion(c, at);
             }
             // The one which it replaces ends, and its transaction is rolled back, as ODPI-C does when it closes one.
             Connection was = connections.put(current, c);

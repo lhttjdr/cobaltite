@@ -69,6 +69,16 @@ impl Lowerer<'_> {
                     let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
                     return Ok(Name { node: name, subscripts, modifier });
                 }
+                // [MF] Qualification format 5 with subscripts, which the analysis has resolved to
+                // the last name: the subscripts of all the names, from the highest down
+                // (cobaltite_semantics::high_low_names). Otherwise managed COBOL.
+                "managedExpression" => {
+                    let names = cobaltite_semantics::high_low_names(&node).filter(|n| self.outcome(&n[n.len() - 1].0).is_some());
+                    let Some(names) = names else { return unsupported(&node) };
+                    let last = names[names.len() - 1].0.clone();
+                    let subscripts = names.into_iter().flat_map(|(_, s)| s).collect();
+                    return Ok(Name { node: last, subscripts, modifier });
+                }
                 // SET ... TO name, or where only a constant was expected.
                 "dataName" | "name" | "integerConstant" | "alphanumericConstant" => {
                     return Ok(Name { node, subscripts: Vec::new(), modifier });

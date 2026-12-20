@@ -5,7 +5,7 @@ use std::fs;
 use std::path::Path;
 
 use cobaltite_plsql::cases::{check, read};
-use cobaltite_plsql::{run, NoSql, Options};
+use cobaltite_plsql::{run, NoSql, Options, Session};
 
 #[test]
 fn cases() {
@@ -18,9 +18,13 @@ fn cases() {
     for file in &files {
         let cases = read(&fs::read_to_string(file).unwrap()).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         for case in cases {
+            // Those run with Oracle Database (cobaltite-description, the feature `oracle`).
+            if case.database {
+                continue;
+            }
             count += 1;
             let mut binds = case.binds.clone();
-            let result = run(&case.block, &mut binds, &mut NoSql, &Options::default());
+            let result = run(&case.block, &mut binds, &mut NoSql, &mut Session::default(), &Options::default());
             if let Err(why) = check(&case, &result, &binds) {
                 wrong.push(format!("{} / {} ({}): {why}", file.file_name().unwrap().to_string_lossy(), case.name, case.manual));
             }
