@@ -201,6 +201,9 @@ Commands:
   analyze --level control          All but the REACHES edges (the reaching definitions);
                                    programs, paragraphs, statements, blocks, data flow
                                    otherwise, for a repository scan.
+  analyze --program <name>         Write the base layer of one program only: the unit of
+                                   its source file at the full level, the shared
+                                   vertices it uses and its calls within the unit.
   analyze --level summary          Write only programs, copybooks, files, tables,
                                    columns, sections, paragraphs and calls, not
                                    each statement or its data flow (default: full).
@@ -478,8 +481,10 @@ struct Options {
     compress: Option<String>,
     /// For analyze: print the lines and bytes of the graph by vertex and edge type (--stats).
     stats: bool,
-    /// For analyze: how much of the graph is written: full (the default) or summary (--level).
+    /// For analyze: how much of the graph is written: full (the default), control or summary (--level).
     level: Option<String>,
+    /// For analyze: write only the unit of this program (--program).
+    program: Option<String>,
     /// For analyze with --base: also write apply.sql, the ArcadeDB script for the layer (--apply-sql).
     apply_sql: bool,
     /// For compile: clang, the runtime, and whether only the LLVM IR is written.
@@ -550,6 +555,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         compress: None,
         stats: false,
         level: None,
+        program: None,
         apply_sql: false,
         clang: None,
         native_lib: None,
@@ -734,6 +740,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--compress" => o.compress = Some(value(&mut i, a)?),
             "--stats" => o.stats = true,
             "--level" => o.level = Some(value(&mut i, a)?),
+            "--program" => o.program = Some(value(&mut i, a)?),
             "--apply-sql" => o.apply_sql = true,
             "--index" => o.index = Some(PathBuf::from(value(&mut i, a)?)),
             "--no-cache" => o.no_cache = true,
