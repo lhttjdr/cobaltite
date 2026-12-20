@@ -1,5 +1,22 @@
 # To do
 
+## Analyze on the test sources and on 1,000 programs (2026-12-21)
+
+`analyze` was run on a made up repository of 1,000 programs of 3,000 lines and on the COBOL sources
+which the tests of the interpreter, of the Java run time and of Pro*COBOL have (see the
+measurements in [graph-export.md](graph-export.md#compression-and-speed)). It found no crash and no
+error; what is open:
+
+- EXECUTE IMMEDIATE and PREPARE with a literal SQL string are `sql-dynamic`, not analyzed as static
+  SQL, though the text is in the source: `ORAANSINAT` (`PREPARE S 1 FROM 'SELECT ...'`), `ORANONE` and
+  `ORANONEA` (`EXEC SQL EXECUTE IMMEDIATE 'DELETE FROM CBL_NO WHERE N = 8' END-EXEC`) in
+  `apps/cobaltite-cli/tests/oracle`. The SQL of an EXEC SQL statement gets its tables and columns; the
+  literal of these could be parsed the same way.
+- The texts which `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests` build with
+  `format!` from fragments (for example the `data` and `procedure` of `lowered`) are not complete
+  programs in the files, so they were not among the sources tried: 120 complete programs there were
+  (95 Micro Focus free, 7 Micro Focus fixed, 18 GnuCOBOL), all of which parsed and were analyzed.
+
 ## Formatter validation (2026-12-20)
 
 Found by formatting non-NIST code; results in [formatter.md](formatter.md), "Validation on MF and
