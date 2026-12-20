@@ -83,6 +83,10 @@ fn manifest() {
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
     assert_eq!(unit["file"], "units/src/main.cbl.jsonl");
     assert_eq!(unit["key"].as_str().map(str::len), Some(64));
+    assert_eq!(unit["interface"].as_str().map(str::len), Some(64));
+    assert_eq!(manifest["links"]["file"], "links.jsonl");
+    assert_eq!(manifest["shared"]["file"], "shared.jsonl");
+    assert!(out.join("links.jsonl").exists() && out.join("shared.jsonl").exists());
     let inputs: Vec<&str> = unit["inputs"].as_array().unwrap().iter().filter_map(|i| i["path"].as_str()).collect();
     for path in ["src/main.cbl", "copy/STEPS.cpy", "copy/MORE.cpy"] {
         assert!(inputs.contains(&path), "{path} not in {inputs:?}");
@@ -190,4 +194,12 @@ fn embedded() {
 #[test]
 fn data() {
     check("data");
+}
+
+/// Between programs: CALL of a literal, with BY REFERENCE, CONTENT and VALUE, to a program of
+/// another unit and to an ENTRY of it; CALL of a data item (`call-target`); and of a program the
+/// project does not have (`found: false`).
+#[test]
+fn calls() {
+    check("calls");
 }

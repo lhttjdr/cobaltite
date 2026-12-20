@@ -14,8 +14,7 @@ use serde_json::json;
 use super::{Graph, Places};
 use crate::control::{Cfg, Node};
 
-pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg]) {
-    let data_ids: Vec<Vec<String>> = model.programs.iter().zip(ids).map(|(p, prog)| item_ids(p, prog)).collect();
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>]) {
     for (i, p) in model.programs.iter().enumerate() {
         items(g, places, p, &ids[i], &data_ids[i]);
         files(g, places, p, &ids[i], &data_ids[i]);
@@ -30,9 +29,14 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         }
     }
     for (q, list) in by_program.iter().enumerate() {
-        uses(g, places, &cfgs[q], list, &data_ids);
-        reaches(g, places, model, q, &cfgs[q], list, &data_ids);
+        uses(g, places, &cfgs[q], list, data_ids);
+        reaches(g, places, model, q, &cfgs[q], list, data_ids);
     }
+}
+
+/// The ids of the items of each program.
+pub(crate) fn item_ids_all(model: &Model, ids: &[String]) -> Vec<Vec<String>> {
+    model.programs.iter().zip(ids).map(|(p, prog)| item_ids(p, prog)).collect()
 }
 
 /// `data:PROG/REC.ITEM`; a FILLER is `FILLER~n`, the n-th FILLER of its group, from 1.
