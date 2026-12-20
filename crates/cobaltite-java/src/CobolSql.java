@@ -1599,6 +1599,12 @@ final class CobolSql {
     /** Whether the record of the statements was started. */
     private static boolean recording;
 
+    /**
+     * Whether the program calls `"SQLROWIDGET"` (Pro*COBOL Programmer's Guide 10.2, 4-27), which the generated `main` sets: only
+     * then does the JDBC driver ask for the ROWID of the rows which INSERT ... VALUES and UPDATE changed (CobolDatabase.java).
+     */
+    static boolean rowidUsed;
+
     /** The run of a program with EXEC SQL needs a description of the input, as `cobaltite_native` `Ctx::needs_description`. */
     static void needsDescription() {
         if (!CobolDescription.given()) {
@@ -3382,9 +3388,10 @@ final class CobolSql {
                     } else if (result.ending.rowid != null) {
                         last = new LastRowid(result.ending.rowid, null);
                     } else if (description.database != null && description.database.connect() != null) {
-                        // ODPI-C gives the ROWID of the last row which a statement changed or selected (OCI_ATTR_ROWID); JDBC has no
-                        // way to it, so in Java there is none, as with a database which gave none.
-                        last = new LastRowid(null, text + ", for which the database gave no ROWID, as the JDBC driver has no way to the ROWID of the last row which a statement changed or selected, which OCI has");
+                        // ODPI-C gives the ROWID of the last row which INSERT, UPDATE or DELETE changed (OCI_ATTR_ROWID). The JDBC
+                        // driver gives it only for INSERT ... VALUES and UPDATE (CobolDatabase.wantsGeneratedKeys), not for DELETE,
+                        // INSERT ... SELECT, RETURNING or a block of PL/SQL; then there is none, as with a database which gave none.
+                        last = new LastRowid(null, text + ", for which the database gave no ROWID, as the JDBC driver gives the ROWID only after INSERT ... VALUES and UPDATE");
                     } else if (description.database != null) {
                         last = new LastRowid(null, text + ", for which the database gave no ROWID");
                     } else {
@@ -3742,6 +3749,9 @@ final class CobolSql {
             } else {
                 // With a database what it refuses is refused.
                 answer = fromDatabase(s, other, values);
+                // `to_database.rs` `finish`: the ROWID of the last row which the statement inserted, updated or deleted, for
+                // CALL "SQLROWIDGET".
+                answer.ending.rowid = session.database.lastRowid();
             }
             if (answer != null) {
                 CobolDescription.Answer a = answer;

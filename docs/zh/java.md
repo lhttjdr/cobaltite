@@ -76,6 +76,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 **绑定变量的类型。** 绑定变量按数据库接收的类型发送，与通过 OCI 相同（`BindKind`）：`Text` 作为 VARCHAR2，`Number` 作为 NUMBER，`EXEC SQL VAR ... IS DATE` 或 `... IS BOOLEAN` 的宿主变量（Pro\*COBOL Programmer's Guide 10.2，4-4，4-34；23，4.1.2.24）作为 DATE（`java.sql.Timestamp`）或 BOOLEAN。公元 1 年之前的 DATE 被拒绝，因为 `java.sql.Timestamp` 没有公元前年份。在块的包装（`CobolDatabase.wrapped`）中，绑定变量的局部变量按其类型的类型声明：`NUMBER`、`DATE`、`BOOLEAN` 或 `VARCHAR2(8191 CHAR)`。数据库日志按名字写类型：`["5","Number"]`。块中的 DATE 或 BOOLEAN 宿主表被拒绝，与 Rust 相同。
 
+**最后一行的 ROWID（`SQLROWIDGET`）。** OCI 把 `INSERT`、`UPDATE` 或 `DELETE` 最后修改的那一行的 ROWID 保存在 `OCI_ATTR_ROWID` 中（Pro\*COBOL Programmer's Guide 10.2，4-27）。JDBC 没有这个属性；驱动通过 DML returning 取得 ROWID（Oracle JDBC Developer's Guide 19c，"Retrieval of Auto-Generated Keys"，3-4 到 3-6；23，"DML Returning"，4.6）：
+
+- `INSERT ... VALUES` 和 `UPDATE` 以 `Statement.RETURN_GENERATED_KEYS` 执行，驱动自己附加 `RETURNING ROWID INTO :1`；数据库日志中的文本仍是程序的文本。用 ojdbc11 23.26.4.0.0 对 Oracle Database Free 23.26.4 实测：`INSERT ... VALUES` 给插入行的 ROWID，`UPDATE` 按处理顺序给每一修改行的 ROWID；其中最后一个是 OCI 给出的 ROWID（五行 `UPDATE ... WHERE K >= 1` 给出 5 那一行，`WHERE K <= 2` 给出 2 那一行，与通过 OCI 相同）。
+- 只有程序调用 `SQLROWIDGET` 时，生成的 `main` 才设置 `CobolSql.rowidUsed`；其他程序不带这个标志运行。
+- 未覆盖、因此之后的 `SQLROWIDGET` 被拒绝（如同数据库没有给出 ROWID）：`DELETE`（驱动不给键）；`INSERT ... SELECT` 和 `INSERT ALL`（带标志时以 ORA-03048 和 ORA-03049 失败，因为驱动在 Oracle 不接受的地方附加 `RETURNING ROWID`）；`RETURNING`（不能与自动生成的键合用，23，4.6.4）；PL/SQL 块、`CALL` 和查询（OCI 在那里也不给）；宿主表（`execute_many`）。
+
 **在 Java 中拒绝，因为驱动的做法与 OCI 不同**（用 ojdbc11 23.26.4.0.0 实测）：
 
 | 内容 | 通过 OCI | 通过 JDBC |
@@ -83,7 +89,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 | TIMESTAMP 或 INTERVAL 列放入字符 | 会话的 NLS 格式（Programmer's Guide 23，4.12） | 驱动自己的格式，不接受 `defineColumnType`。可用 `TO_CHAR` 转为文本 |
 | BLOB 列放入字符 | ORA-00932（SQL Language Reference 23，Table 2-9） | 驱动自己的错误 ORA-17004 |
 | `CALL` 的 IN 参数 | 绑定变量保持原值 | NULL，与例程设为 NULL 的相同：发送的值不是 NULL 时拒绝 |
-| `CALL "SQLROWIDGET"` | 语句最后修改或选择的那一行的 ROWID（`OCI_ATTR_ROWID`） | 无法取得：程序要它时拒绝 |
+| `DELETE`、`INSERT ... SELECT`、`RETURNING` 或宿主表之后的 `SQLROWIDGET` | 该行的 ROWID（`OCI_ATTR_ROWID`） | 没有 ROWID：调用时拒绝 |
 | 带数据库的 LOB 句柄（程序 lob） | 数据库的 LOB 语句（Programmer's Guide 10.2，13） | Java 运行时尚未支持：拒绝 |
 | 块只读取的宿主表 | 元素保持原样 | 驱动无法取回（`NegativeArraySizeException`） |
 | CHARF（`PICX=CHARF`）宿主表对应 VARCHAR2 的 PL/SQL 表 | PLS-00418（Programmer's Guide 10.2，6-11，Table 6-1） | 按驱动的绑定方式被接受 |

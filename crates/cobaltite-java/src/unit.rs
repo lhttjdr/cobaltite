@@ -81,6 +81,14 @@ pub(crate) fn driver(class: &str, program: &cobaltite_ir::Program, uses_files: b
     if rule == cobaltite_runtime::InvalidZoned::Error163 {
         lines.push("        Cobol.stopsWith163 = true;".into());
     }
+    // CALL "SQLROWIDGET": only then does the JDBC driver ask for the ROWIDs of INSERT and UPDATE.
+    let uses_rowid = program.blocks.iter().any(|b| {
+        matches!(&b.end, cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), .. }
+            if crate::sql::sqllib_routine(program, name).as_deref() == Some("SQLROWIDGET"))
+    });
+    if uses_rowid {
+        lines.push("        CobolSql.rowidUsed = true;".into());
+    }
     lines.push(format!("        {class} program = {class}.program;"));
     let enter = if program.entries.is_empty() { "entry -> { throw new IllegalArgumentException(\"no entry point \" + entry); }" } else { "program::enterAt" };
     // What the call gives back: the system area, else RETURN-CODE (HRLHLHPDF907).
