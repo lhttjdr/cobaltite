@@ -8107,11 +8107,10 @@ final class CobolSql {
                             units.add(b & 0xFF);
                         }
                     } else {
-                        try {
-                            StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString().codePoints().forEach(units::add);
-                        } catch (CharacterCodingException e) {
-                            throw wrong("not supported: " + shortly(s.text) + ", as what it loads from the BFILE of " + source.name + " into a " + kindName(toKind) + " is not characters of UTF-8");
-                        }
+                        // The bytes as AL16UTF16, pairs of bytes, big-endian, as the database took them
+                        // (measured; see input.md); a byte left over is dropped.
+                        int n = bytes.length - bytes.length % 2;
+                        new String(bytes, 0, n, StandardCharsets.UTF_16BE).codePoints().forEach(units::add);
                     }
                     writeAt(session.lobs.get(to).units, toAt, units, filler(toKind));
                 }

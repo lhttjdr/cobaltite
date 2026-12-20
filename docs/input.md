@@ -487,8 +487,9 @@ is also its default (13-7, 13-8):
   less than that of `FIRST` (13-17). `NEXT` and `LAST` with an offset are refused, as the manual does not
   have one there.
 - `COPY` and `LOAD FROM FILE` stop at the end of the source without an error, and fill a gap with zero bytes
-  or spaces (13-10, 13-14). `LOAD` puts the bytes of the file into a CLOB as UTF-8, without converting them,
-  and needs a BFILE which that locator opened, as `READ` does; the manual does not say so for `LOAD`.
+  or spaces (13-10, 13-14). `LOAD` puts the bytes of the file into a CLOB or an NCLOB as AL16UTF16, pairs
+  of bytes, big-endian, as the database reads them (below), without converting them, and drops a byte left
+  over; it needs a BFILE which that locator opened, as `READ` does; the manual does not say so for `LOAD`.
 - `ERASE` overwrites with zero bytes or spaces up to the end, and returns how many (13-12); `TRIM` to a
   length larger than the current one is an error (13-17); `APPEND` adds a LOB of the same type (13-8).
 - `ASSIGN` makes both locators refer to the same LOB, or file (13-9); a BFILE is open only by the locator
@@ -1368,8 +1369,7 @@ tests/oracle/lob, which runs with the database and with the answers of lob.toml.
   and a BFILE which a statement sends, a query gets and `RETURNING ... INTO` gives.
 - `LOAD FROM FILE` and `FILE CLOSE ALL` are tested by tests/oracle/lobload: the BFILE is `image.gif` of the
   DIRECTORY `CBL_LOB_DIR`, which `tools/oracle-db.sh` makes in the container, holding `HELLO`. It loads
-  it into a BLOB. Into a CLOB the database converts no characters (13-14), and what the bytes of the file
-  become there is not tested yet.
+  it into a BLOB, and into a CLOB: the database takes the bytes of the file as AL16UTF16 (below).
 
 What Oracle Database Free 23 did through the `oracle` crate (OCI):
 
@@ -1385,6 +1385,9 @@ What Oracle Database Free 23 did through the `oracle` crate (OCI):
 - A temporary LOB can be bound in `INSERT ... VALUES`, which inserts its value. Test: tests/oracle/loberr.
 - An empty NCLOB, which `ALLOCATE` gives, is `CAST(EMPTY_CLOB() AS NCLOB)`: `TO_NCLOB(EMPTY_CLOB())` is a
   temporary LOB, which `ISTEMPORARY` reports as one. Test: tests/oracle/lob.
+- `LOAD FROM FILE` into a CLOB took the bytes of the file as AL16UTF16, pairs of bytes, big-endian: `AB`
+  gave U+4142, `ABCD` U+4142 U+4344 and `HELLO` U+4845 U+4C4C, and a byte left over was dropped. The manual
+  says that no character set conversion is made (13-14). Test: tests/oracle/lobload.
 
 The sample programs of the Programmer's Guide 12.1 (in Japanese, the HTML in `reference/`) run with `run` against
 Oracle Database Free in the test `samples_of_the_guide` of `apps/cobaltite-cli/tests/oracle.rs`, which
