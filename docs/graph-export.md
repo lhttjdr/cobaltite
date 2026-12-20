@@ -1,6 +1,6 @@
-# Graph export: control flow and data flow as JSON lines (format 7)
+# Graph export: control flow and data flow as JSON lines (format 9)
 
-Status: format 7, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 9, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -21,6 +21,8 @@ It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Ne
 - [Unknown](#unknown)
 - [Units, keys and the manifest](#units-keys-and-the-manifest)
 - [The upper layer](#the-upper-layer)
+- [Control level](#control-level)
+- [Summary level](#summary-level)
 - [Importing into ArcadeDB](#importing-into-arcadedb)
 - [Compression and speed](#compression-and-speed)
 - [Tests](#tests)
@@ -29,8 +31,8 @@ It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Ne
 ## The command
 
 ```
-cobaltite analyze --project <dir> -o <base>
-cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers]
+cobaltite analyze --project <dir> -o <base> [--level full|summary] [--compress gzip|none]
+cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers] [--apply-sql]
 ```
 
 - `--project <dir>`: the project and its settings, `cobaltite.toml`, as for `export` and `find`:
@@ -41,10 +43,25 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--whole-callers`: in the upper layer, write each program whose edges to other programs changed
   as a whole unit. Use it when the indexing tool can only replace whole programs.
 - `-j, --jobs <n>`: the files analysed together, each on a thread of its own (default: one for each
-  CPU). The output is the same with any number, as for `check`.
+  CPU, at most 12, as each holds about 128 MB of the parse: within half of the memory available and
+  1.5 GB). The output is the same with any number, as for `check`.
+- `--compress gzip|none`: `gzip` is the default: `graph.ndjson.gz` and `upsert.jsonl.gz` are gzip
+  (members of 8 MB compressed on threads, so the bytes are the same with any `-j`). ArcadeDB
+  26.12.1 imports `.gz` by `IMPORT DATABASE`; it does not read `.zst`. `none` writes plain
+  `graph.ndjson` and `upsert.jsonl`.
+- `--level full|control|summary`: `full` is the default, the whole graph. `control` is the whole
+graph except the REACHES edges, the reaching definitions of data ([Control level](#control-level)).
+`summary` writes only the
+  programs, routines, copybooks, files, file descriptions, tables, columns, containers,
+  transactions, sections, paragraphs and CALL and EXEC CICS statements, with CONTAINS between the
+  programs and their sections and paragraphs, COPIES, ASSIGNED_TO, DEFINES to file descriptions,
+  STARTS, CALLS and RUNS: no other statements, basic blocks, data items, REACHES, USES or PASSES
+  ([Summary level](#summary-level)). The manifest records the level, and a base is used only at its
+  own level.
+- `--apply-sql` (with `--base`): also write `apply.sql`, the ArcadeDB script for `delete.jsonl` and
+  `upsert.jsonl`. It is not written without the option.
+- `--stats`: print the lines and bytes of the graph by vertex and edge type, largest first.
 - `--units-plain`: write the unit files as plain `.jsonl`, not as binary `.cgu.gz` (debugging).
-- `--compress gzip`: write `graph.ndjson.gz`. ArcadeDB 26.12.1 imports `.gz` by `IMPORT DATABASE`;
-  it does not read `.zst`.
 
 The exit status is 0 when the output was written, even if some programs could not be analysed. Those
 are listed in the manifest with their reasons; see [Unknown](#unknown).
@@ -88,9 +105,11 @@ The rules for these lines:
 - The APOC id of a vertex is our id. The importer joins edges to vertices by it and keeps it in the
   vertex property `id`; a vertex therefore has no `id` in `properties` (the importer would rename that
   one `_id`).
-- The APOC id of an edge is only a short local key: 16 hex digits of FNV-1a of our edge id. Our edge
-  id is the property `id`; the importer keeps properties on edges as they are. The importer's record
-  ids (RIDs) are its own and are not used.
+- The APOC id of an edge is only a short local key: `e` and the number of the edge in the file
+  (`e1`, `e2`, ...), vertices and edges counted as they are written. Our edge id is the property
+  `id`; the importer keeps properties on edges as they are. (A unit file keeps 16 hex digits of
+  FNV-1a of the edge id instead, [Unit files](#unit-files).) The importer's record ids (RIDs) are
+  its own and are not used.
 - A property whose value is empty (an empty list, an empty string, or false; `found` and `analysed`
   keep false) is left out.
 - Properties are flat: strings, numbers, booleans and lists of strings. APOC exports hold no maps, so
@@ -323,6 +342,9 @@ program (see [Units](#units-keys-and-the-manifest)).
 - **SQL:**
   - `READS` and `WRITES` go from the EXEC SQL statement to the tables, and to the columns where the
     statement names them;
+  - a literal SQL string in PREPARE or EXECUTE IMMEDIATE is read as the SQL of an EXEC SQL
+    statement: its tables and columns get `READS` and `WRITES` from that statement, and it is not
+    [unknown](#unknown); a text in a host variable or an expression stays `sql-dynamic`;
   - a `*` select list reads the table, not its columns;
   - host variables are listed in `host`, and are also joined by `USES` (`read` for input, `write` for
     output); `into` lists those written (INTO, VALUES, SET) and `from` those read;
@@ -346,7 +368,8 @@ What the analysis cannot know is said so, never guessed.
   except `assign` which is on the `FileDescription`:
   - `call-target`: CALL of a data item;
   - `assign`: ASSIGN to a data item;
-  - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE;
+  - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE whose text is a host variable, an expression or not
+    understood (a literal string is analyzed as static SQL);
   - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
   - `alter`: ALTER of a procedure that is not known;
   - `not-found`: a CALL whose program is not in the project.
@@ -397,7 +420,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 7,
+  "format": 9,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -416,7 +439,8 @@ no other unit's links change.
   },
   "links": {"file": "links.jsonl"},
   "shared": {"file": "shared.jsonl"},
-  "graph": {"file": "graph.ndjson"},
+  "graph": {"file": "graph.ndjson.gz"},
+  "level": "full",
   "unit_files": {"form": "cgu", "compression": "gzip"},
   "analyzed": ["src/payroll.cbl"]
 }
@@ -426,7 +450,8 @@ Of a unit entry, `read` is what the key depends on besides the source (the folde
 variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
 `interface`), and `not_found` lists the statements which name a called program the project does
 not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
-base. `graph` names the graph file. A base manifest of another `format` than that of this cobaltite (7) is refused, telling to
+base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
+A base manifest of another `format` than that of this cobaltite (9), or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.
 
 The base folder:
@@ -434,7 +459,7 @@ The base folder:
 - `manifest.json`;
 - `units/<unit>.cgu.gz`, one per unit, binary ([Unit files](#unit-files); `--units-plain`: `.jsonl`);
 - `shared.jsonl` and `links.jsonl`;
-- `graph.ndjson` (or `graph.ndjson.gz` with `--compress gzip`): all of them in one file, vertices
+- `graph.ndjson.gz` (or `graph.ndjson` with `--compress none`): all of them in one file, vertices
   first, for the importer. Not `.jsonl`: ArcadeDB takes a file ending in `.jsonl` for its own export
   format, not for a Neo4j one;
 - `schema.sql`: the types and the unique indexes on `id` ([Importing](#importing-into-arcadedb)).
@@ -452,7 +477,8 @@ or `upsert.jsonl`; `--units-plain` writes the same lines as `units/<unit>.jsonl`
   brings a new string (its length and bytes), and n is the n-th string. So each id, file name, COPY
   chain, label and key is written once in a file.
 - An edge line is kept by its parts: its label, the ids and labels of its ends, the label part of its
-  id, and the tokens of its other properties. Its id and its APOC id are made again when it is read.
+  id, and the tokens of its other properties. Its id and its APOC id (the FNV-1a hash of it) are
+  made again when it is read.
 - Reading joins slices of the file: the JSON lines come back byte for byte, without parsing. Tests
   compare `graph.ndjson` made from binary and from plain unit files, and the whole output with
   `-j 1`, `4` and `32`.
@@ -483,16 +509,17 @@ all units. It writes:
   - `{"type":"delete","id":"<id>","label":"<label>"}`: a links edge or a links vertex (a `Program`
     with `found: false`) that is no longer there or has changed, or a shared vertex that no unit
     uses any more or has changed;
-- `upsert.jsonl`, in [the line format](#the-line-format), vertices first:
+- `upsert.jsonl.gz` (or `upsert.jsonl` with `--compress none`), in [the line format](#the-line-format), vertices first:
   - the vertices and edges of each added or changed unit;
   - the shared vertices and links vertices that are new or changed;
   - the links that are new or changed, and every link to or from a vertex of a changed unit, as
     deleting that unit's vertices deleted them;
-- `manifest.json`: the manifest of the base with the upper layer applied, `"layer": "upper"` and
-  `"base"` the hash of the base manifest;
-- `apply.sql`: the ArcadeDB script for the two files, one statement a line;
+- `manifest.json`: the manifest of the base with the upper layer applied, `"layer": "upper"`,
+  `"base"` the hash of the base manifest, and `"upsert": {"file": "upsert.jsonl.gz"}`;
+- `apply.sql`, only with `--apply-sql`: the ArcadeDB script for the two files, one statement a line,
+  its lines made from `upsert.jsonl.gz` on threads and written in order;
 - `units/<unit>.cgu.gz` (or `.jsonl` with `--units-plain`): the units written whole, as in the
-  base, for the units in `upsert.jsonl`.
+  base, for the units in `upsert.jsonl.gz`.
 
 A unit whose key is that of the base is not parsed and not written. A statement whose CALL names a
 program that was removed gets `not-found`, although its own source did not change, and one whose
@@ -507,10 +534,45 @@ they replace those of the base.
 With `--whole-callers`, each unit with a link that changed is also written as changed, whole, so the
 tool can replace programs and nothing finer.
 
+## Control level
+
+`analyze --level control` writes the whole graph except the `REACHES` edges, the reaching
+definitions of data ([Data flow](#data-flow)): programs, sections, paragraphs, statements, basic
+blocks, `FLOWS_TO`, `PERFORMS`, data items, `USES`, files, tables, columns and calls. `REACHES` is
+82% of the bytes of the full graph: on the repository of 1,000 programs ([Compression and
+speed](#compression-and-speed)) the control level is 3,925.2 MB of JSON lines and 160.1 MB gzipped
+(12,496,267 lines), against 21,975.8 MB and 684.5 MB for `full`. A full run at the default `-j`
+takes 108.6 s and 1,795 MB of memory, and the unit files are 224.8 MB (against 413.6 MB).
+
+The schema still has the `REACHES` type and its index, the edge id `id` is still the property
+(without `REACHES`, the APOC ids `e1`, `e2`, ... are numbered as they are written). The manifest
+has `"level": "control"`; a base of another level is refused, and an upper layer of the control
+level works as the other levels do.
+
+## Summary level
+
+`analyze --level summary` writes the interface of a project and the skeleton of its programs for a
+scan of a large repository, not each statement. On the repository of 1,000 programs
+([Compression and speed](#compression-and-speed)) it is 118.5 MB of JSON lines and 6.7 MB gzipped,
+against 21,975.8 MB and 684.5 MB for `full`. It writes:
+
+- vertices: `Program`, `Routine`, `Copybook`, `File`, `FileDescription`, `Table`, `Column`,
+  `Container`, `Transaction`, `Section`, `Paragraph`, and the `Statement`s of `CALL` and `EXEC CICS`;
+- edges: `CONTAINS` between programs, sections and paragraphs (and into those statements), `COPIES`,
+  `DEFINES` to file descriptions, `ASSIGNED_TO`, `STARTS`, `CALLS` and `RUNS`;
+- no other statements, `BasicBlock`, `DataItem`, `REACHES`, `USES`, `PERFORMS`, `FLOWS_TO`, `READS`,
+  `WRITES`, `PASSES`, `HAS_PART`, `REDEFINES`, `OVERLAPS` or `HAS_RECORD`.
+
+The unit files hold the summary lines, and `upsert.jsonl.gz` of an upper layer is of the same level.
+The manifest has `"level": "summary"`; a base of another level is refused. The output is the same
+with any `-j`.
+
 ## Importing into ArcadeDB
 
-The base layer, into a new database (manual §7.5.3, "Importing via SQL"). With `--compress gzip`,
-`IMPORT DATABASE` reads `graph.ndjson.gz` directly; ArcadeDB 26.12.1 does not read `.zst` (tried):
+The base layer, into a new database (manual §7.5.3, "Importing via SQL"). `IMPORT DATABASE` reads
+`graph.ndjson.gz` directly (the default; `--compress none` gives plain `graph.ndjson`); ArcadeDB
+26.12.1 does not read `.zst` (tried). A gzip of several members, as the default writes, reads as
+one stream:
 
 ```sql
 CREATE DATABASE cobol
@@ -523,9 +585,9 @@ The server has to allow it: ArcadeDB 26.12.1 reads a `file://` URL only when it 
 and mounts `COBALTITE_ARCADEDB_IMPORT` (`/tmp/cobaltite-arcadedb` by default) as `/import`. Through the
 HTTP API there are two forms:
 
-- `IMPORT DATABASE file:///import/graph.ndjson` on `/api/v1/command/<db>`, into a database which
+- `IMPORT DATABASE file:///import/graph.ndjson.gz` on `/api/v1/command/<db>`, into a database which
   `create database <db>` on `/api/v1/server` made, as above;
-- `IMPORT DATABASE <db> file:///import/graph.ndjson` on `/api/v1/server`, which makes the database
+- `IMPORT DATABASE <db> file:///import/graph.ndjson.gz` on `/api/v1/server`, which makes the database
   itself (HTTP 409 if it is there).
 
 then the unique indexes, from `schema.sql`. An upsert needs a unique index on the property it matches
@@ -538,7 +600,8 @@ CREATE PROPERTY Paragraph.unit IF NOT EXISTS STRING;
 CREATE INDEX IF NOT EXISTS ON Paragraph (unit) NOTUNIQUE;
 ```
 
-An upper layer, as `apply.sql` writes it:
+An upper layer, as `apply.sql` writes it with `--apply-sql` (without the option a tool applies
+`delete.jsonl` then `upsert.jsonl.gz` itself, in one transaction, its lines as they are):
 
 ```sql
 BEGIN;
@@ -586,11 +649,12 @@ Checked:
   `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`
   that `tools/arcadedb.sh` starts: `arcadedb_imports_the_base` and `arcadedb_applies_an_upper_layer`
   of `apps/cobaltite-cli/tests/graph.rs` (`bash tools/arcadedb-test.sh`). They found the key order
-  and the file name above, and that the importer reads gzip (`--compress gzip`, `graph.ndjson.gz`)
-  but not zstd. The first imports the base, runs `schema.sql` and checks the ids of every
-  type, edges between the vertices of their ids, positions, and the chain of COPY statements as a
-  list. The second imports the base, changes, renames and removes files, writes an upper layer,
-  runs its `apply.sql` (a statement at a time, as the HTTP API does) and queries the database: the
+  and the file name above, and that the importer reads gzip (`graph.ndjson.gz`, the default, a gzip
+  of several members included) but not zstd. The first imports the base, runs `schema.sql` and
+  checks the ids of every type, edges between the vertices of their ids, positions, and the chain
+  of COPY statements as a list. The second imports the base, changes, renames and removes files,
+  writes an upper layer with `--apply-sql`, runs its `apply.sql` (a statement at a time, as the
+  HTTP API does) and queries the database: the
   removed unit and File are gone, the new PASSES edge and the changed statement are there. The SQL
   of `schema.sql` and `apply.sql` is valid in ArcadeDB; the HTTP API of the server runs one
   statement at a time, so the test sends each line; the script runner of the console takes
@@ -637,21 +701,21 @@ find out/base -type f | sort
 ```
 
 ```
-out/base/graph.ndjson
+out/base/graph.ndjson.gz
 out/base/links.jsonl
 out/base/manifest.json
 out/base/schema.sql
 out/base/shared.jsonl
-out/base/units/src/payroll.cbl.jsonl
-out/base/units/src/tax.cbl.jsonl
+out/base/units/src/payroll.cbl.cgu.gz
+out/base/units/src/tax.cbl.cgu.gz
 ```
 
 The graph is imported into a new database, and `schema.sql` runs a statement a line (the HTTP API of
 ArcadeDB runs one statement at a time; the console script runner takes `BEGIN; ... COMMIT;`).
-`/import` is the folder mounted into the container; here `/tmp/cobaltite-arcadedb/demo.ndjson`.
+`/import` is the folder mounted into the container; here `/tmp/cobaltite-arcadedb/demo.ndjson.gz`.
 
 ```sh
-cp out/base/graph.ndjson /import/demo.ndjson
+cp out/base/graph.ndjson.gz /import/demo.ndjson.gz
 arcadedb-sql() {   # database, SQL; -u root:cobaltite-test, as tools/arcadedb.sh sets the password
   curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
     --data-binary "$(python3 -c 'import json,sys; print(json.dumps({"language":"sql","command":sys.argv[1]}))' "$2")" \
@@ -659,7 +723,7 @@ arcadedb-sql() {   # database, SQL; -u root:cobaltite-test, as tools/arcadedb.sh
 }
 curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
   --data-binary '{"command":"create database demo"}' http://localhost:2480/api/v1/server
-arcadedb-sql demo 'IMPORT DATABASE file:///import/demo.ndjson'
+arcadedb-sql demo 'IMPORT DATABASE file:///import/demo.ndjson.gz'
 while IFS= read -r line; do
   case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
   arcadedb-sql demo "${line%;}" >/dev/null
@@ -672,7 +736,7 @@ What the server answers (the parts that matter):
 
 ```
 {"result":"ok"}
-{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson.gz","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"statement:PAYROLL//#2","text":"CALL \"TAX\" USING WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"data:PAYROLL/WS-AMOUNT PASSES data:TAX/L-AMOUNT"},{"id":"data:TAX/L-AMOUNT PASSES data:PAYROLL/WS-AMOUNT"}],"limit":20000,"returned":2,"truncated":false}
 ```
@@ -681,10 +745,10 @@ Then `payroll.cbl` changes (`MOVE 100` to `MOVE 200`) and the upper layer is wri
 
 ```sh
 sed -i 's/MOVE 100 TO/MOVE 200 TO/' demo/src/payroll.cbl
-cobaltite analyze --project demo --base out/base/manifest.json -o out/upper --jobs 4
+cobaltite analyze --project demo --base out/base/manifest.json -o out/upper --jobs 4 --apply-sql
 cat out/upper/changes.json
 cat out/upper/delete.jsonl
-cat out/upper/apply.sql   # the script for ArcadeDB; here a statement a line through the HTTP API
+cat out/upper/apply.sql   # with --apply-sql: the script for ArcadeDB; a statement a line through the HTTP API
 while IFS= read -r line; do
   case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
   arcadedb-sql demo "${line%;}" >/dev/null
@@ -822,8 +886,8 @@ A full run and a `--base` run of each folder had no crash and no error: with not
 is parsed, and with one program changed only that unit. The unknown reasons were the ones the docs
 give: `not-found` for a call of a program which no unit has or of a data item whose value is such a
 name, `assign` for ASSIGN to a data item, `call-target` for CALL of a data item whose value is not
-known, and a copybook which was not found (the tests write those when they run). One gap found is in
-[todo.md](todo.md): a literal SQL string in EXECUTE IMMEDIATE or PREPARE is `sql-dynamic`.
+known, and a copybook which was not found (the tests write those when they run). A literal SQL string in EXECUTE IMMEDIATE or PREPARE is now analyzed as
+static SQL: its tables and columns have `READS` and `WRITES`.
 
 The tables below were measured with format 2.
 
@@ -869,6 +933,82 @@ The time of a full run by default is that of gzip at its default level for the u
 gzip` adds the same for the graph. The upper layer's `upsert.jsonl` and `apply.sql` stay plain text,
 as the indexing tool reads them line by line.
 
+
+### Format 8: size by type, gzip by default, summary level
+
+`--stats` prints the lines and bytes of the graph by vertex and edge type. For `proj100` (format 7:
+6,183,897 lines, 2,263.4 MB) and the 1,000 programs (format 7: 62,049,275 lines, 22,458.4 MB):
+
+| Type | Kind | proj100 lines | proj100 MB | 1,000 programs lines | 1,000 programs MB |
+|---|---|---:|---:|---:|---:|
+| `REACHES` | edge | 4,941,077 | 1,859.2 | 49,553,008 | 18,447.7 |
+| `FLOWS_TO` | edge | 287,500 | 99.9 | 2,875,000 | 987.0 |
+| `USES` | edge | 214,355 | 72.4 | 2,143,843 | 715.3 |
+| `CONTAINS` | edge | 154,301 | 53.0 | 1,543,000 | 523.4 |
+| `Statement` | vertex | 136,601 | 40.5 | 1,366,000 | 393.9 |
+| `HAS_BLOCK` | edge | 119,600 | 39.7 | 1,196,000 | 392.2 |
+| `BasicBlock` | vertex | 119,600 | 20.9 | 1,196,000 | 204.6 |
+| `WRITES` | edge | 40,600 | 18.4 | 406,000 | 182.6 |
+| `READS` | edge | 34,800 | 15.6 | 348,000 | 154.7 |
+| `PERFORMS` | edge | 40,500 | 14.6 | 405,000 | 144.3 |
+| `DataItem` | vertex | 37,076 | 12.5 | 372,546 | 122.8 |
+| `HAS_PART` | edge | 35,573 | 11.6 | 357,558 | 115.0 |
+| `Paragraph` | vertex | 17,700 | 3.9 | 177,000 | 37.4 |
+| `PASSES` | edge | 576 | 0.2 | 56,000 | 21.0 |
+| `CALLS` | edge | 288 | 0.1 | 28,000 | 8.6 |
+| `DEFINES`, `COPIES` | edges | 2,506 | 0.8 | 24,976 | 7.5 |
+| `Program`, `Table`, `Column`, `Copybook` | vertices | 1,244 | 0.2 | 1,344 | 0.3 |
+
+**`REACHES` is 82% of the bytes in both** (each edge 372 bytes, 49.5 million of them for 1,000
+programs). What was tried on `proj100` for smaller output (2,263.4 MB of JSON lines with GNU gzip):
+
+- **Edge APOC id as a number, `e1`, `e2`, ...** (now written): gzip -6 124.2 MB → 73.7 MB (−41%),
+  gzip -1 164.5 MB → 102.8 MB. The 16 hex digits of FNV-1a were eight bytes of noise per edge, 5.9
+  million edges: the one part gzip could not take away.
+- **No `labels` in the two ends of an edge** (`"labels":["Statement"]`): with the number id,
+  gzip -1 102.8 → 98.5 MB, gzip -6 73.7 → 76.2 MB (worse); not kept.
+- **No `id` property on `REACHES`** (it can be made again from start, label, `item` and end): with
+  the labels gone, gzip -6 73.7 → 56.3 MB (−24% more); not done, as the schema, the deletes and the
+  queries name every edge by its `id`.
+- **Short hashes for the ids of vertices**: they would take more off, but the ids
+  (`program:PAYROLL`, `statement:PAYROLL//MAIN#3`, ...) are the interface of the export; not done.
+  Numbers are already JSON numbers; a position is written once, on its vertex, not on edges; `file`
+  equals `unit` on most vertices but was not dropped.
+
+Format 8 writes gzip by default (`graph.ndjson.gz`, `upsert.jsonl.gz`; `--compress none` for plain),
+in members of 8 MB compressed on threads at the default level of compression: ArcadeDB reads them,
+and the bytes are the same with any `-j` (tested). `--level summary` and `--apply-sql` are above;
+re-running the same repository, 2026-12-21, the machine shared with other work (the load average is
+given with the time):
+
+| | `proj100` | 1,000 programs |
+|---|---:|---:|
+| `graph.ndjson.gz` | 68.1 MB (from 124.2 MB at gzip level 6; 164.5 MB at level 1) | 684.5 MB (from 1,694 MB at level 1) |
+| `units/` | 41.3 MB | 413.6 MB |
+| `manifest.json` | 2.4 MB | 24.0 MB |
+| JSON lines of the graph | 2,209.4 MB | 21,975.8 MB (from 22,458.4 MB) |
+| Full run, default `-j` (12 here) | 18.6 s (load 362), 1,639 MB, CPU 163 s | 145.1 s (load 310), 1,824 MB, CPU 1,391 s |
+| Full run, `-j 32` | | 71.5 s (load 37), 3,940 MB, CPU 1,382 s |
+| `--level summary`: graph, units | 0.64 MB, 0.60 MB | 6.67 MB, 6.00 MB (449,332 lines, 118.5 MB) |
+| `--level summary`: run, default `-j` | 13.4 s (load 310), 1,257 MB | 105.6 s (load 245), 1,698 MB |
+
+The load average of the machine was high from other work during these runs; the CPU times are the
+machine's. Before format 8 a full run of the 1,000 programs took 52.1 s at `-j 32` and 3,972 MB,
+with 22,449.5 MB of plain `graph.ndjson`.
+
+The 200-program slice (the first 200 programs of the 1,000, `-j` left to the default), increments
+from its full run:
+
+| Change | Format 7 | Format 8, default | Format 8, `--level summary` |
+|---|---:|---:|---:|
+| One program (a comment line) | | 2.6 s, 315 MB, output 6.1 MB (`upsert.jsonl.gz` 0.67 MB) | |
+| Copybook `ERR00` (all 200 programs) | 62.1 s, 3,644 MB, output 8,557 MB (`upsert.jsonl` 4,504 MB, `apply.sql` 3,971 MB, units 82.5 MB) | 28.3 s, 1,721 MB, output 225.2 MB (`upsert.jsonl.gz` 137.3 MB, units 82.9 MB) | 20.9 s, 1,374 MB, output 7.5 MB (`upsert.jsonl.gz` 1.28 MB) |
+| The same with `--apply-sql` | (always) | 31.5 s (load 13), 1,945 MB, `apply.sql` 3,973 MB (12,445,198 statements from the 12,443,795 lines of `upsert.jsonl.gz` and the deletes) | |
+
+Its full run: 31.1 s (load 245), 1,667 MB, `graph.ndjson.gz` 137.4 MB, units 82.9 MB; with
+`--level summary`: 20.4 s, 1,292 MB, graph 1.29 MB, units 1.20 MB. The loads were 72 to 245 from
+other work.
+
 ## Tests
 
 Each kind of vertex and edge, and each `case`, has a small program whose output is fixed by a test:
@@ -904,7 +1044,10 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - CICS LINK with COMMAREA;
   - PUT and GET CONTAINER;
   - RETURN TRANSID;
-- unknown: the CALL of a data item, ASSIGN to a data item, EXECUTE IMMEDIATE;
+- unknown: the CALL of a data item, ASSIGN to a data item, EXECUTE IMMEDIATE of a host variable;
+- literal SQL in EXECUTE IMMEDIATE and PREPARE: the same tables and columns as a static statement,
+  a host variable still `sql-dynamic`;
+- `--level control`: the full graph without REACHES, the schema keeps REACHES, an upper layer;
 - positions and ids:
   - a statement from a copybook copied by a copybook;
   - nested programs;
@@ -917,9 +1060,15 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - a changed setting;
   - a callee whose interface changed (the links of its callers; with `--whole-callers`, the callers);
   - an unchanged project (empty lists);
-- the importer: `graph.ndjson` of a sample project into ArcadeDB, and `apply.sql` of an upper layer,
-  with the container of `tools/arcadedb.sh` (`bash tools/arcadedb-test.sh`); without
-  COBALTITE_ARCADEDB the tests are ignored, with the reason shown.
+- the summary level: no plain statements, blocks or data items, every edge joins vertices of the
+  file, an upper layer of the summary level, a base of the other level refused;
+- `apply.sql`: not written by default, the same bytes with any `-j`, from the gzip or the plain
+  upsert; default gzip of the graph and the upsert, and the same lines with `--compress none`;
+  `--stats`;
+- the importer: `graph.ndjson.gz` (a gzip of several members) of a sample project into ArcadeDB,
+  and `apply.sql` of an upper layer written with `--apply-sql`, with the container of
+  `tools/arcadedb.sh` (`bash tools/arcadedb-test.sh`); without COBALTITE_ARCADEDB the tests are
+  ignored, with the reason shown.
 
 ## What it is built from
 

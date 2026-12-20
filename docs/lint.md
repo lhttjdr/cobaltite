@@ -92,7 +92,7 @@ The first group, in this order. Each is done when its tests are in: all seven ar
 | `FLW004` | `lint.flow.fall-through` | info | style | A paragraph which a `PERFORM` runs and which also falls through into the next one | style; `check`'s flow analysis finds it |
 | `DAT010` | `lint.data.unreferenced` | info | style | A data item which no statement and no other item refers to | style |
 | `SCP001` | `lint.scope.implicit-end` | info | style | `IF`, `EVALUATE`, `READ` and the other statements with a scope terminator, ended by a period instead of their `END-` | style; the explicit scope terminators are those of ISO 1989:1985 |
-| `SQL003` | `lint.sql.no-where` | warning | style | `UPDATE` or `DELETE` of embedded SQL without `WHERE` of its own (`WHERE CURRENT OF` is one) | style: it changes every row |
+| `SQL003` | `lint.sql.no-where` | warning | style | `UPDATE` or `DELETE` of embedded SQL without `WHERE` of its own (`WHERE CURRENT OF` is one) nor in the target inline view, which selects the rows it changes | style: it changes every row |
 | `SQL004` | `lint.sql.select-star` | warning | style | `SELECT *` or `SELECT t.*` whose columns go into host variables, by `INTO` or by a cursor; not in a subquery nor in `INSERT ... SELECT` | style: the host variables no longer match when columns change |
 
 ### Later rules
@@ -115,7 +115,7 @@ These later rules are done:
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | A paragraph which has the name of another paragraph of its section (or of the program when it is in no section), or a section which has the name of another section of the program | ISO/IEC FCD 1989:2001 (COBOL 2002), 8.4.1.1.2 rule 5: if explicitly referenced, a paragraph-name shall not be duplicated within a section; style: two procedures have the same name |
 | `FLW006` | `lint.flow.repeated-when` | warning | style | A `WHEN` of `EVALUATE` which repeats the values of an earlier `WHEN` of the same statement, which is chosen first | style: the `WHEN`s are tested in order, and the first match is taken |
 | `STY002` | `lint.style.evaluate-no-other` | info | style | An `EVALUATE` with no `WHEN OTHER` | style: when no `WHEN` matches, no statement of the `EVALUATE` runs |
-| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | `EXIT PROGRAM` in a main program | ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM: in a program which was not called, no action is taken; style: it looks like the end of the program, but is not |
+| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | `EXIT PROGRAM` in a main program (one with `STOP RUN`) | ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM: in a program which was not called, no action is taken; style: it looks like the end of the program, but is not |
 | `SCP004` | `lint.scope.main-no-stop-run` | info | style | A main program with no `STOP RUN` and no `GOBACK` | style: the program ends by reaching the end of its procedure division; make the end explicit |
 | `CIC004` | `lint.cics.handle-after-command` | warning | CICS | An `EXEC CICS` command without `RESP`, `RESP2` or `NOHANDLE` which can run before any `HANDLE CONDITION` or `IGNORE CONDITION` is in effect | CICS TS for z/OS, HANDLE CONDITION: it applies to the commands which follow it; CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), 1.5, pp. 42-44: without `RESP`, `NOHANDLE` or `HANDLE CONDITION` the standard action of most conditions ends the task; style: the condition is not handled |
 
@@ -269,6 +269,55 @@ What to write, in the same change:
   `--json` a finding has the code of the rule as `id`, `kind` `"lint"`, and a position as `check --json` gives it.
 - **Before committing:** merge `main` first, small batches often; `cargo check --tests` has no warnings;
   run the tests of `cobaltite-lint` and `cobaltite-cli`; report the sha.
+
+## Validation on MF and Pro*COBOL code
+
+On 2026-12-21 the linter was run with the defaults of every rule on code written for Micro Focus
+and Pro*COBOL which is not NIST. The corpus has 355 programs which parsed, and 8 which did not
+parse and were left out. The rules reported 35,272 findings. False positives were fixed in six
+rules; the rest are findings which hold for the code found. The generated corpus is
+`parse_speed write-corpus DIR 200 120` (25,252 lines with the 24 copybooks counted once).
+
+| Corpus | Files | Parsed | Lint findings | Rules with findings |
+|---|---:|---:|---:|---:|
+| Generated Pro*COBOL programs, about 120 lines each, MF, shared copybooks, EXEC SQL | 200 | 200 | 34,167 | 7 |
+| Pro*COBOL samples of `apps/cobaltite-cli/tests/oracle`, each with its options | 38 | 38 | 755 | 6 |
+| Complete programs in string literals of `crates/cobaltite-interp/tests` and `crates/cobaltite-java/tests`, unique; MF, GC or RM dialect as their tests read them; free format | 125 | 117 | 350 | 11 |
+
+| Rule | Default | Generated | Oracle | Test sources | Total | What it is |
+|---|---:|---:|---:|---:|---:|---|
+| `DAT010` | info | 28,322 | 4 | 36 | 28,362 | items never referenced; the records of shared copybooks bring many fields which a program does not use |
+| `SCP001` | info | 1,600 | 38 | 191 | 1,829 | statements without their `END-`; the test programs are short and write sentences with periods |
+| `DAT003` | warning | 1,725 | 0 | 1 | 1,726 | items used and never given a value; in the generated programs the record fields the SQL sends are not set, and one test adds to an unset `COMP-2` |
+| `SQL005` | warning | 800 | 695 | 5 | 1,500 | SQL with no error handling; the generated error paragraphs run `ROLLBACK` after `WHENEVER SQLERROR CONTINUE`, and the Pro*COBOL samples are tests which do not check errors |
+| `DAT001` | warning | 1,113 | 3 | 5 | 1,121 | values never used: a value set and overwritten before it is read, or never read; the generated programs and three samples |
+| `FLW001` | warning | 600 | 0 | 3 | 603 | paragraphs and sections never executed; three error paragraphs of each generated program are copied but never performed |
+| `FIL001` | warning | 0 | 0 | 87 | 87 | input-output without a test of `FILE STATUS`; the test programs display the status without testing it |
+| `SCP004` | info | 0 | 0 | 19 | 19 | a program without `STOP RUN` or `GOBACK` which no other code calls, with no `LINKAGE SECTION` and no parameters: it ends by falling off the end |
+| `SQL003` | warning | 0 | 11 | 1 | 12 | `UPDATE` or `DELETE` without `WHERE`: the samples change every row of a one-row table or all rows, on purpose |
+| `CAL002` | warning | 7 | 0 | 0 | 7 | a record passed to a program of another size: the generated records differ in size |
+| `FLW002` | warning | 0 | 4 | 1 | 5 | `ALTER`, which is obsolete |
+| `STY002` | info | 0 | 0 | 1 | 1 | an `EVALUATE` with no `WHEN OTHER` |
+
+All other rules which are on by default found nothing. The CICS rules were not tried: the corpus
+has no CICS program.
+
+The false positives fixed:
+
+- `SCP003` and `SCP004` took every program which is not nested for the main program. Now a program
+  which another program calls, or which has a `LINKAGE SECTION` or parameters, is a subprogram and
+  is left out; `SCP003` reports `EXIT PROGRAM` only in a program which has `STOP RUN`, and `SCP004`
+  leaves out a program with `EXIT PROGRAM` too. `SCP003` found 6 programs before and none now;
+  `SCP004` found 31 and now 19.
+- `CAL001` did not know a national or DBCS literal as the name of a program (`CALL G"日本"`,
+  `CALL N'SUB'`): both named no item. They name a program now; it found 2 and now none.
+- `DAT001` and `DAT003` reported the fields of a Pro*COBOL descriptor which `DESCRIBE`,
+  `OPEN ... USING DESCRIPTOR` and the like use, whose name is given without a colon (`INTO BNDDSC`),
+  and the indicator of a `SET DESCRIPTOR ... REF` whose address the descriptor keeps: the SQL now
+  uses the items of the descriptor, as it does any host variable, and a `REF` host variable is read
+  or written by later statements.
+- `SQL003` reported `DELETE FROM (SELECT ... WHERE ...)`, whose inline view has a `WHERE` and does
+  not change every row. A `WHERE` in the inline view of the target now counts.
 
 ## Steps
 

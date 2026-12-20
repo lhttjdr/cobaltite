@@ -189,9 +189,9 @@ fn giving_to_the_system() {
         files.push(format!("{}.java", c.name));
         std::fs::write(folder.join(files.last().unwrap()), &c.source).unwrap();
     }
-    let made = std::process::Command::new("javac").args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
-    let ran = std::process::Command::new("java").arg(&classes[0].name).current_dir(&folder).output().unwrap();
+    let ran = std::process::Command::new("java").args(common::JAVA_FLAGS).arg(&classes[0].name).current_dir(&folder).output().unwrap();
     assert_eq!(ran.status.code(), Some(7), "{}", String::from_utf8_lossy(&ran.stderr));
     let _ = std::fs::remove_dir_all(&folder);
 }

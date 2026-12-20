@@ -1,6 +1,6 @@
-# 图导出：控制流与数据流的 JSON lines（格式 7）
+# 图导出：控制流与数据流的 JSON lines（格式 9）
 
-状态：格式 7，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
+状态：格式 9，2026-12-21 已实现（大小与速度见[压缩与速度](#压缩与速度)）。每一部分都有测试固定其输出（见[测试](#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -17,6 +17,8 @@
 - [未知](#未知)
 - [单元、键与清单](#单元键与清单)
 - [上层](#上层)
+- [控制级别](#控制级别)
+- [摘要级别](#摘要级别)
 - [导入 ArcadeDB](#导入-arcadedb)
 - [压缩与速度](#压缩与速度)
 - [测试](#测试)
@@ -25,17 +27,20 @@
 ## 命令
 
 ```
-cobaltite analyze --project <dir> -o <base>
-cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers]
+cobaltite analyze --project <dir> -o <base> [--level full|summary] [--compress gzip|none]
+cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whole-callers] [--apply-sql]
 ```
 
 - `--project <dir>`：项目及其设置 `cobaltite.toml`，与 `export`、`find` 相同：源文件、方言、格式、编码、copybook 路径、SQL 预编译器、CICS。
 - `-o <dir>`：输出目录。每次重新写，原有内容会被删除。
 - `--base <manifest>`：输出上层，即与该底层的差异。不给这个选项时输出底层，即整个项目。
 - `--whole-callers`：在上层里，把与其他程序之间的边有变化的程序整个作为一个单元输出。适用于索引工具只能整程序替换的情况。
-- `-j, --jobs <n>`：同时分析的文件数，每个文件一个线程（默认每个 CPU 一个）。与 `check` 一样，线程数不同，输出相同。
+- `-j, --jobs <n>`：同时分析的文件数，每个文件一个线程（默认每个 CPU 一个，最多 12 个，因为每个线程持有约 128 MB 的解析结果：不超过可用内存的一半，也不超过 1.5 GB）。与 `check` 一样，线程数不同，输出相同。
+- `--compress gzip|none`：默认 `gzip`：`graph.ndjson.gz` 和 `upsert.jsonl.gz` 是 gzip（每段 8 MB，多线程压缩，所以任何 `-j` 下字节都相同）。ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能导入 `.gz`，不能读 `.zst`。`none` 写纯文本的 `graph.ndjson` 和 `upsert.jsonl`。
+- `--level full|control|summary`：默认 `full`，完整的图。`control` 是除 REACHES 边（数据的到达定义）之外的完整图（[控制级别](#控制级别)）。`summary` 只写程序、例程、copybook、文件、文件描述、表、列、容器、事务、节、段落以及 CALL 和 EXEC CICS 语句，程序与其节、段落之间的 CONTAINS，以及 COPIES、到文件描述的 DEFINES、ASSIGNED_TO、STARTS、CALLS、RUNS：没有其他语句、基本块、数据项、REACHES、USES、PASSES（[摘要级别](#摘要级别)）。清单记下级别，底层只能在自己的级别下使用。
+- `--apply-sql`（配合 `--base`）：同时写 `apply.sql`，即 `delete.jsonl` 和 `upsert.jsonl` 的 ArcadeDB 脚本。不加这个选项就不写。
+- `--stats`：按顶点、边的类型打印图的行数和字节数，从大到小。
 - `--units-plain`：单元文件写成普通的 `.jsonl`，不写二进制的 `.cgu.gz`（调试用）。
-- `--compress gzip`：写 `graph.ndjson.gz`。ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能导入 `.gz`，不能读 `.zst`。
 
 只要输出写成功，退出码就是 0，即使有程序分析失败。这些程序和原因记在清单里，见[未知](#未知)。
 
@@ -69,7 +74,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - 每个顶点只有一个 label，即它的类型。
 - 键按 APOC 的顺序写：先 `type`，再 `id`，然后是其余的键。ArcadeDB 的 `IMPORT DATABASE` 只有在文件里出现 `"type":"node","id":"` 这段文本时，才把它当作 Neo4j 导出（在 ArcadeDB 26.12.1 上试过），所以按字母排序的键导入不了。
 - 顶点的 APOC `id` 就是我们的 ID：导入器用它把边接到顶点上，并把它存进顶点的属性 `id`。所以顶点的 `properties` 里没有 `id`（有的话导入器会把它改名为 `_id`）。
-- 边的 APOC `id` 只是一个短的本地键：我们的边 ID 的 FNV-1a 哈希，16 个十六进制数字。我们的边 ID 在属性 `id` 里，导入器原样保留边的属性。导入器的记录 ID（RID）是它内部的，不使用。
+- 边的 APOC `id` 只是一个短的本地键：`e` 加边在文件里的编号（`e1`、`e2`……），按写出顺序计数。我们的边 ID 在属性 `id` 里，导入器原样保留边的属性。（单元文件里用边 ID 的 FNV-1a 哈希，16 个十六进制数字，见[单元文件](#单元文件)。）导入器的记录 ID（RID）是它内部的，不使用。
 - 值为空的属性（空列表、空字符串或 false；`found` 和 `analysed` 保留 false）不写。
 - 属性是平的：字符串、数、布尔值和字符串列表。APOC 导出里没有 map，所以位置拆成几个属性来写（[位置](#位置)）。
 - 值为空的属性省略：空列表、空字符串、`null`，以及除 `found` 和 `analysed` 外的 `false`（所以没有 COPY 语句的位置不带 `copy`）。
@@ -243,6 +248,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - ASSIGN 到数据项时，值要到运行时才知道，所以记为[未知](#未知)。
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
+  - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；主变量或表达式中的文本仍是 `sql-dynamic`；
   - 选择列表为 `*` 时，读的是表而不是列；
   - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
   - 语句涉及多个表时，未限定的列不连 Column 边（不猜属于哪个表），Table 边照常。
@@ -259,7 +265,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
   - `call-target`：CALL 一个数据项；
   - `assign`：ASSIGN 到数据项；
-  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE；
+  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量、表达式或无法理解（字面量字符串按静态 SQL 分析）；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
   - `alter`：ALTER 了未知的过程；
   - `not-found`：被调程序不在项目里的 CALL。
@@ -297,7 +303,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ```json
 {
-  "format": 7,
+  "format": 9,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -316,20 +322,21 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   },
   "links": {"file": "links.jsonl"},
   "shared": {"file": "shared.jsonl"},
-  "graph": {"file": "graph.ndjson"},
+  "graph": {"file": "graph.ndjson.gz"},
+  "level": "full",
   "unit_files": {"form": "cgu", "compression": "gzip"},
   "analyzed": ["src/payroll.cbl"]
 }
 ```
 
-单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`format` 与本 cobaltite 的格式（7）不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
+单元条目里，`read` 是键除源文件外依赖的内容（读过的目录、文件和变量，路径为绝对路径）；`summary` 是计算 links 用的接口摘要（其哈希是 `interface`）；`not_found` 列出调用了项目中没有的程序的语句。`analyzed` 列出本次解析的单元；用 `--base` 时为不是从底层复用的单元。`graph` 是图文件名。`level` 是 `full` 或 `summary`（[摘要级别](#摘要级别)）。`format` 与本 cobaltite 的格式（9）不同、或 `level` 不同的底层清单会被拒绝，并提示用 `analyze -o` 重新生成底层。
 
 底层目录里有：
 
 - `manifest.json`；
 - `units/<unit>.cgu.gz`，每个单元一个，二进制（[单元文件](#单元文件)；`--units-plain`：`.jsonl`）；
 - `shared.jsonl` 和 `links.jsonl`；
-- `graph.ndjson`（`--compress gzip` 时为 `graph.ndjson.gz`）：以上全部合成一个文件，顶点在前，供导入器使用。不用 `.jsonl`：ArcadeDB 把以 `.jsonl` 结尾的文件当作它自己的导出格式，而不是 Neo4j 的；
+- `graph.ndjson.gz`（`--compress none` 时为 `graph.ndjson`）：以上全部合成一个文件，顶点在前，供导入器使用。不用 `.jsonl`：ArcadeDB 把以 `.jsonl` 结尾的文件当作它自己的导出格式，而不是 Neo4j 的；
 - `schema.sql`：类型和 `id` 上的唯一索引（[导入](#导入-arcadedb)）。
 
 ### 单元文件
@@ -338,7 +345,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 - 文件是 gzip（快速级别）。解压后以 `CGU1` 开头，接着是行数和顶点行数（顶点行在前）。所有数都是 LEB128 变长整数。
 - 每行切成 token：一个字符串值、一个数，或它们之间连同键的文本（如 `,"line":`）。每个 token 是指向字符串表的编号，字符串表在文件里边写边建：0 带来一个新字符串（长度和字节），n 是第 n 个字符串。所以每个 ID、文件名、COPY 链、label 和键在一个文件里只写一次。
-- 边的行按部件保存：label、两端的 ID 和 label、ID 里的 label 部分，以及其余属性的 token。它的 ID 和 APOC ID 在读时重新生成。
+- 边的行按部件保存：label、两端的 ID 和 label、ID 里的 label 部分，以及其余属性的 token。它的 ID 和 APOC ID（其 FNV-1a 哈希）在读时重新生成。
 - 读取就是拼接文件里的片段：JSON 行逐字节还原，不需要解析。测试比较由二进制和普通单元文件生成的 `graph.ndjson`，以及 `-j 1`、`4`、`32` 的全部输出。
 - 每个单元文件由分析该单元的线程写出。`graph.ndjson` 和 `upsert.jsonl` 最多用 8 个线程读单元文件，按单元顺序写出。
 - 单元的键和摘要在清单里：上层不打开单元文件就能决定解析哪些单元。
@@ -354,13 +361,13 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - `delete.jsonl`：要删的东西，一行一条：
   - `{"type":"delete","unit":"src/payroll.cbl"}`：该单元的所有顶点，连同它们的边，每个变了或删除的单元一条；
   - `{"type":"delete","id":"<id>","label":"<label>"}`：已不存在或已变化的 links 边、links 顶点（`found: false` 的 `Program`），或已没有单元使用或已变化的共享顶点；
-- `upsert.jsonl`，按[行格式](#行格式)，顶点在前：
+- `upsert.jsonl.gz`（`--compress none` 时为 `upsert.jsonl`），按[行格式](#行格式)，顶点在前：
   - 每个新增或变了的单元的顶点和边；
   - 新的或变了的共享顶点和 links 顶点；
   - 新的或变了的 links，以及连到变了的单元顶点的每条 link（删除该单元顶点时它们也被删了）；
-- `manifest.json`：应用上层之后的底层清单，`"layer": "upper"`，`"base"` 为底层清单的哈希；
-- `apply.sql`：执行这两个文件的 ArcadeDB 脚本，每条语句一行；
-- `units/<unit>.cgu.gz`（或 `--units-plain` 时的 `.jsonl`）：在 `upsert.jsonl` 里整单元写出的那些单元，与底层同样格式。
+- `manifest.json`：应用上层之后的底层清单，`"layer": "upper"`，`"base"` 为底层清单的哈希，`"upsert": {"file": "upsert.jsonl.gz"}`；
+- `apply.sql`，只在 `--apply-sql` 时写出：执行这两个文件的 ArcadeDB 脚本，每条语句一行，由 `upsert.jsonl.gz` 在多线程上生成、按顺序写出；
+- `units/<unit>.cgu.gz`（或 `--units-plain` 时的 `.jsonl`）：在 `upsert.jsonl.gz` 里整单元写出的那些单元，与底层同样格式。
 
 键与底层相同的单元不解析、不输出。CALL 的程序被删除的语句会带上 `not-found`，即使它自己的源文件没变；被调程序加回来时则去掉它。该单元算变了，但不重新解析：它的单元文件从底层复制，新的 `not_found` 写进清单。`manifest.json` 的 `analyzed` 列出本次解析的单元。输出目录要放在项目之外：项目里面的目录会改变键所包含的目录列表（copybook 目录和项目目录）。
 
@@ -368,9 +375,25 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 加 `--whole-callers` 时，有 link 变化的单元也整个作为 changed 输出，这样工具只需按程序替换。
 
+## 控制级别
+
+`analyze --level control` 写出除 `REACHES` 边（数据的到达定义，见[数据流](#数据流)）之外的完整图：程序、节、段落、语句、基本块、`FLOWS_TO`、`PERFORMS`、数据项、`USES`、文件、表、列和调用。`REACHES` 占完整图字节约 82%：在 1000 个程序的仓库上（[压缩与速度](#压缩与速度)），控制级别是 3,925.2 MB JSON lines、gzip 后 160.1 MB（12,496,267 行），而 `full` 是 21,975.8 MB 和 684.5 MB。默认 `-j` 的完整运行用 108.6 s、峰值内存 1,795 MB，单元文件 224.8 MB（`full` 为 413.6 MB）。
+
+schema 仍保留 `REACHES` 类型和它的索引，边的 `id` 属性不变（去掉 `REACHES` 后，APOC id `e1`、`e2`……按写出顺序编号）。清单写 `"level": "control"`；其他级别的底层会被拒绝，控制级别的上层与其他级别一样可用。
+
+## 摘要级别
+
+`analyze --level summary` 为大仓库的全盘扫描写出项目的接口和程序骨架，而不是每条语句。在 1000 个程序的仓库上（[压缩与速度](#压缩与速度)），它是 118.5 MB JSON lines、gzip 后 6.7 MB，而 `full` 是 21,975.8 MB 和 684.5 MB。它写出：
+
+- 顶点：`Program`、`Routine`、`Copybook`、`File`、`FileDescription`、`Table`、`Column`、`Container`、`Transaction`、`Section`、`Paragraph`，以及 `CALL` 和 `EXEC CICS` 的 `Statement`；
+- 边：程序、节、段落之间的 `CONTAINS`（以及连到这些语句的），`COPIES`，到文件描述的 `DEFINES`，`ASSIGNED_TO`、`STARTS`、`CALLS`、`RUNS`；
+- 没有其他语句、`BasicBlock`、`DataItem`、`REACHES`、`USES`、`PERFORMS`、`FLOWS_TO`、`READS`、`WRITES`、`PASSES`、`HAS_PART`、`REDEFINES`、`OVERLAPS`、`HAS_RECORD`。
+
+单元文件保存摘要的行，上层的 `upsert.jsonl.gz` 也是同一级别。清单写 `"level": "summary"`；其他级别的底层会被拒绝。`-j` 是多少输出都相同。
+
 ## 导入 ArcadeDB
 
-底层导入新数据库（手册 §7.5.3 "Importing via SQL"）。用 `--compress gzip` 时 `IMPORT DATABASE` 直接读 `graph.ndjson.gz`；ArcadeDB 26.12.1 不读 `.zst`（试过）：
+底层导入新数据库（手册 §7.5.3 "Importing via SQL"）。`IMPORT DATABASE` 直接读 `graph.ndjson.gz`（默认；`--compress none` 为纯文本 `graph.ndjson`）；ArcadeDB 26.12.1 不读 `.zst`（试过）。默认写出的多段 gzip 也能作为一个流读取：
 
 ```sql
 CREATE DATABASE cobol
@@ -381,9 +404,9 @@ IMPORT DATABASE file:///path/to/base/graph.ndjson.gz
 `file://` URL；否则 `IMPORT DATABASE` 返回 HTTP 403，`RestoreImportUrlNotAllowedException`。`tools/arcadedb.sh` 会设置它，并把
 `COBALTITE_ARCADEDB_IMPORT`（默认 `/tmp/cobaltite-arcadedb`）挂载为 `/import`。经 HTTP API 有两种写法：
 
-- 在 `/api/v1/command/<db>` 上执行 `IMPORT DATABASE file:///import/graph.ndjson`，导入先由 `/api/v1/server` 的
+- 在 `/api/v1/command/<db>` 上执行 `IMPORT DATABASE file:///import/graph.ndjson.gz`，导入先由 `/api/v1/server` 的
   `create database <db>` 建好的库，如上；
-- 在 `/api/v1/server` 上执行 `IMPORT DATABASE <db> file:///import/graph.ndjson`，由它自己建库（库已存在时返回 HTTP 409）。
+- 在 `/api/v1/server` 上执行 `IMPORT DATABASE <db> file:///import/graph.ndjson.gz`，由它自己建库（库已存在时返回 HTTP 409）。
 
 然后执行 `schema.sql` 建唯一索引。upsert 要求所匹配的属性上有唯一索引（手册 §14.4 UPDATE 的 UPSERT 子句；§14.23.18）。每个类型一组：
 
@@ -394,7 +417,7 @@ CREATE PROPERTY Paragraph.unit IF NOT EXISTS STRING;
 CREATE INDEX IF NOT EXISTS ON Paragraph (unit) NOTUNIQUE;
 ```
 
-上层，即 `apply.sql` 的写法：
+上层，即 `apply.sql` 的写法（用 `--apply-sql`；不加时由工具自己在一个事务里先应用 `delete.jsonl` 再应用 `upsert.jsonl.gz`，逐行照原样）：
 
 ```sql
 BEGIN;
@@ -434,7 +457,7 @@ MERGE (p:Paragraph {id: 'paragraph:PAYROLL//MAIN'}) SET p.unit = 'src/payroll.cb
 查过的资料：
 
 - ArcadeDB 手册 26.11.1（docs.arcadedb.com 的 PDF，2026-12-20）：§7.5 Neo4j Importer、§14.4 UPDATE、§14.5 DELETE、§14.10 CREATE EDGE、§14.23.18；
-- 容器里的 ArcadeDB 26.12.1，即 `tools/arcadedb.sh` 启动的镜像 `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` 的 `arcadedb_imports_the_base` 和 `arcadedb_applies_an_upper_layer` 验证（`bash tools/arcadedb-test.sh`）。上面的键顺序和文件名就是这样发现的，以及导入器能读 gzip（`--compress gzip`、`graph.ndjson.gz`）但不能读 zstd。第一个测试导入底层、执行 `schema.sql`，检查每种类型的 ID、边按 ID 连到顶点、位置，以及作为列表的 COPY 语句链。第二个测试导入底层、修改/改名/删除文件、生成上层、执行其 `apply.sql`（HTTP API 一次一条，测试逐行发送）并查询：删除的单元和 File 已不存在，新的 PASSES 边和改过的语句都在。`schema.sql` 和 `apply.sql` 的 SQL 在 ArcadeDB 中有效；服务器 HTTP API 一次只执行一条语句，控制台的脚本执行器接受 `BEGIN; ... COMMIT;`。
+- 容器里的 ArcadeDB 26.12.1，即 `tools/arcadedb.sh` 启动的镜像 `arcadedata/arcadedb:26.12.1@sha256:6d1f66511614d59c8d696963eefb6be176bc65d23986df2c66d99871c02f4892`：`apps/cobaltite-cli/tests/graph.rs` 的 `arcadedb_imports_the_base` 和 `arcadedb_applies_an_upper_layer` 验证（`bash tools/arcadedb-test.sh`）。上面的键顺序和文件名就是这样发现的，以及导入器能读 gzip（默认的 `graph.ndjson.gz`，多段 gzip 也行）但不能读 zstd。第一个测试导入底层、执行 `schema.sql`，检查每种类型的 ID、边按 ID 连到顶点、位置，以及作为列表的 COPY 语句链。第二个测试导入底层、修改/改名/删除文件、用 `--apply-sql` 生成上层、执行其 `apply.sql`（HTTP API 一次一条，测试逐行发送）并查询：删除的单元和 File 已不存在，新的 PASSES 边和改过的语句都在。`schema.sql` 和 `apply.sql` 的 SQL 在 ArcadeDB 中有效；服务器 HTTP API 一次只执行一条语句，控制台的脚本执行器接受 `BEGIN; ... COMMIT;`。
 
 ## 索引工具：完整示例
 
@@ -476,19 +499,19 @@ find out/base -type f | sort
 ```
 
 ```
-out/base/graph.ndjson
+out/base/graph.ndjson.gz
 out/base/links.jsonl
 out/base/manifest.json
 out/base/schema.sql
 out/base/shared.jsonl
-out/base/units/src/payroll.cbl.jsonl
-out/base/units/src/tax.cbl.jsonl
+out/base/units/src/payroll.cbl.cgu.gz
+out/base/units/src/tax.cbl.cgu.gz
 ```
 
-把图导入新数据库，`schema.sql` 逐行执行（ArcadeDB 的 HTTP API 一次只执行一条语句；控制台的脚本执行器接受 `BEGIN; ... COMMIT;`）。`/import` 是挂载到容器里的目录，这里是 `/tmp/cobaltite-arcadedb/demo.ndjson`。
+把图导入新数据库，`schema.sql` 逐行执行（ArcadeDB 的 HTTP API 一次只执行一条语句；控制台的脚本执行器接受 `BEGIN; ... COMMIT;`）。`/import` 是挂载到容器里的目录，这里是 `/tmp/cobaltite-arcadedb/demo.ndjson.gz`。
 
 ```sh
-cp out/base/graph.ndjson /import/demo.ndjson
+cp out/base/graph.ndjson.gz /import/demo.ndjson.gz
 arcadedb-sql() {   # 数据库, SQL；-u root:cobaltite-test，密码由 tools/arcadedb.sh 设置
   curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
     --data-binary "$(python3 -c 'import json,sys; print(json.dumps({"language":"sql","command":sys.argv[1]}))' "$2")" \
@@ -496,7 +519,7 @@ arcadedb-sql() {   # 数据库, SQL；-u root:cobaltite-test，密码由 tools/a
 }
 curl -s -u root:cobaltite-test -X POST -H 'Content-Type: application/json' \
   --data-binary '{"command":"create database demo"}' http://localhost:2480/api/v1/server
-arcadedb-sql demo 'IMPORT DATABASE file:///import/demo.ndjson'
+arcadedb-sql demo 'IMPORT DATABASE file:///import/demo.ndjson.gz'
 while IFS= read -r line; do
   case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
   arcadedb-sql demo "${line%;}" >/dev/null
@@ -509,7 +532,7 @@ arcadedb-sql demo 'SELECT id FROM PASSES ORDER BY id'
 
 ```
 {"result":"ok"}
-{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
+{"user":"root","result":[{"operation":"import database","fromUrl":"file:///import/demo.ndjson.gz","parsedRecords":32,"createdRecords":32,"createdVertices":12,"createdEdges":20,"result":"OK"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"statement:PAYROLL//#2","text":"CALL \"TAX\" USING WS-AMOUNT"}],"limit":20000,"returned":1,"truncated":false}
 {"user":"root","result":[{"id":"data:PAYROLL/WS-AMOUNT PASSES data:TAX/L-AMOUNT"},{"id":"data:TAX/L-AMOUNT PASSES data:PAYROLL/WS-AMOUNT"}],"limit":20000,"returned":2,"truncated":false}
 ```
@@ -518,10 +541,10 @@ arcadedb-sql demo 'SELECT id FROM PASSES ORDER BY id'
 
 ```sh
 sed -i 's/MOVE 100 TO/MOVE 200 TO/' demo/src/payroll.cbl
-cobaltite analyze --project demo --base out/base/manifest.json -o out/upper --jobs 4
+cobaltite analyze --project demo --base out/base/manifest.json -o out/upper --jobs 4 --apply-sql
 cat out/upper/changes.json
 cat out/upper/delete.jsonl
-cat out/upper/apply.sql   # 给 ArcadeDB 的脚本；这里经 HTTP API 逐条执行
+cat out/upper/apply.sql   # 加了 --apply-sql：给 ArcadeDB 的脚本；这里经 HTTP API 逐条执行
 while IFS= read -r line; do
   case "$line" in ""|--*|"BEGIN;"|"COMMIT;") continue;; esac
   arcadedb-sql demo "${line%;}" >/dev/null
@@ -620,7 +643,7 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 ### 测试里的 COBOL
 
-解释器和 Java 运行时测试的源码里有 120 个完整程序（Micro Focus 自由格式 95 个、固定格式 7 个，GnuCOBOL 18 个；其余是由片段经 `format!` 拼出的），Pro*COBOL for Oracle 在 `apps/cobaltite-cli/tests/oracle` 有 35 个样例：共 155 个。每个目录的完整运行和 `--base` 运行都没有崩溃、没有错误：项目没变时一个单元也不解析，改一个程序时只解析该单元。未知原因都是文档里写的那些：`not-found` 是 CALL 的程序不在任何单元里，或 CALL 的数据项的值是这样一个名字；`assign` 是 ASSIGN 到数据项；`call-target` 是 CALL 一个值未知的数据项；以及找不到的 copybook（测试在运行时自己写出它们）。发现的一个缺口记在 [todo.md](todo.md)：EXECUTE IMMEDIATE 或 PREPARE 里的字面量 SQL 字符串标为 `sql-dynamic`。
+解释器和 Java 运行时测试的源码里有 120 个完整程序（Micro Focus 自由格式 95 个、固定格式 7 个，GnuCOBOL 18 个；其余是由片段经 `format!` 拼出的），Pro*COBOL for Oracle 在 `apps/cobaltite-cli/tests/oracle` 有 35 个样例：共 155 个。每个目录的完整运行和 `--base` 运行都没有崩溃、没有错误：项目没变时一个单元也不解析，改一个程序时只解析该单元。未知原因都是文档里写的那些：`not-found` 是 CALL 的程序不在任何单元里，或 CALL 的数据项的值是这样一个名字；`assign` 是 ASSIGN 到数据项；`call-target` 是 CALL 一个值未知的数据项；以及找不到的 copybook（测试在运行时自己写出它们）。EXECUTE IMMEDIATE 或 PREPARE 里的字面量 SQL 字符串现在按静态 SQL 分析：它的表和列有 `READS` 和 `WRITES`。
 
 下面的表是用格式 2 测的。
 
@@ -655,6 +678,63 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
 
 默认完整运行多出的时间是单元按默认级别 gzip 的时间；`--compress gzip` 对图再加一份。上层的 `upsert.jsonl` 和 `apply.sql` 仍是纯文本，因为索引工具逐行读它们。
 
+
+### 格式 8：按类型的体积、默认 gzip、摘要级别
+
+`--stats` 按顶点和边的类型打印图的行数和字节数。对 `proj100`（格式 7：6,183,897 行，2,263.4 MB）和 1000 个程序（格式 7：62,049,275 行，22,458.4 MB）：
+
+| 类型 | 种类 | proj100 行数 | proj100 MB | 1000 程序行数 | 1000 程序 MB |
+|---|---|---:|---:|---:|---:|
+| `REACHES` | 边 | 4,941,077 | 1,859.2 | 49,553,008 | 18,447.7 |
+| `FLOWS_TO` | 边 | 287,500 | 99.9 | 2,875,000 | 987.0 |
+| `USES` | 边 | 214,355 | 72.4 | 2,143,843 | 715.3 |
+| `CONTAINS` | 边 | 154,301 | 53.0 | 1,543,000 | 523.4 |
+| `Statement` | 顶点 | 136,601 | 40.5 | 1,366,000 | 393.9 |
+| `HAS_BLOCK` | 边 | 119,600 | 39.7 | 1,196,000 | 392.2 |
+| `BasicBlock` | 顶点 | 119,600 | 20.9 | 1,196,000 | 204.6 |
+| `WRITES` | 边 | 40,600 | 18.4 | 406,000 | 182.6 |
+| `READS` | 边 | 34,800 | 15.6 | 348,000 | 154.7 |
+| `PERFORMS` | 边 | 40,500 | 14.6 | 405,000 | 144.3 |
+| `DataItem` | 顶点 | 37,076 | 12.5 | 372,546 | 122.8 |
+| `HAS_PART` | 边 | 35,573 | 11.6 | 357,558 | 115.0 |
+| `Paragraph` | 顶点 | 17,700 | 3.9 | 177,000 | 37.4 |
+| `PASSES` | 边 | 576 | 0.2 | 56,000 | 21.0 |
+| `CALLS` | 边 | 288 | 0.1 | 28,000 | 8.6 |
+| `DEFINES`、`COPIES` | 边 | 2,506 | 0.8 | 24,976 | 7.5 |
+| `Program`、`Table`、`Column`、`Copybook` | 顶点 | 1,244 | 0.2 | 1,344 | 0.3 |
+
+**两者中 `REACHES` 都占字节约 82%**（每条边 372 字节，1000 个程序有 4950 万条）。在 `proj100` 上为缩小输出试过的做法（2,263.4 MB JSON lines，用 GNU gzip）：
+
+- **边的 APOC id 用编号 `e1`、`e2`……**（现在就这样写）：gzip -6 124.2 MB → 73.7 MB（−41%），gzip -1 164.5 MB → 102.8 MB。FNV-1a 的 16 个十六进制数字是每条边 8 字节的噪声，有 590 万条边：这是 gzip 唯一去不掉的部分。
+- **边两端不要 `labels`**（`"labels":["Statement"]`）：在编号 id 之上，gzip -1 102.8 → 98.5 MB，gzip -6 73.7 → 76.2 MB（反而更大）；没有采用。
+- **`REACHES` 不要 `id` 属性**（可以由起点、label、`item` 和终点重新得到）：再去掉 labels 后，gzip -6 73.7 → 56.3 MB（再少 24%）；没有做，因为 schema、删除和查询都按 `id` 指定每条边。
+- **顶点 ID 改用短哈希**：能省更多，但 ID（`program:PAYROLL`、`statement:PAYROLL//MAIN#3`……）是导出的接口；没有做。数字本来就是 JSON 数字；位置只写在顶点上一次，不重复写在边上；多数顶点的 `file` 等于 `unit`，但没有去掉。
+
+格式 8 默认写 gzip（`graph.ndjson.gz`、`upsert.jsonl.gz`；纯文本用 `--compress none`），按 8 MB 分段的成员在多个线程上用默认压缩级别写：ArcadeDB 能读，任何 `-j` 下字节相同（有测试）。`--level summary` 和 `--apply-sql` 见上；同一仓库重测，2026-12-21，机器与其他工作共用（时间旁给出负载平均值）：
+
+| | `proj100` | 1000 个程序 |
+|---|---:|---:|
+| `graph.ndjson.gz` | 68.1 MB（gzip 级别 6 为 124.2 MB；级别 1 为 164.5 MB） | 684.5 MB（级别 1 为 1,694 MB） |
+| `units/` | 41.3 MB | 413.6 MB |
+| `manifest.json` | 2.4 MB | 24.0 MB |
+| 图的 JSON lines | 2,209.4 MB | 21,975.8 MB（原为 22,458.4 MB） |
+| 完整运行，默认 `-j`（这里 12） | 18.6 s（负载 362），1,639 MB，CPU 163 s | 145.1 s（负载 310），1,824 MB，CPU 1,391 s |
+| 完整运行，`-j 32` | | 71.5 s（负载 37），3,940 MB，CPU 1,382 s |
+| `--level summary`：图、单元 | 0.64 MB、0.60 MB | 6.67 MB、6.00 MB（449,332 行，118.5 MB） |
+| `--level summary`：运行，默认 `-j` | 13.4 s（负载 310），1,257 MB | 105.6 s（负载 245），1,698 MB |
+
+这些运行期间机器因其他工作的负载平均值很高；CPU 时间是机器自己的。格式 8 之前，1000 个程序的完整运行在 `-j 32` 下是 52.1 s、3,972 MB，纯文本 `graph.ndjson` 22,449.5 MB。
+
+200 个程序的切片（1000 个中的前 200 个，`-j` 用默认值），以它的完整运行为底层做增量：
+
+| 改动 | 格式 7 | 格式 8，默认 | 格式 8，`--level summary` |
+|---|---:|---:|---:|
+| 一个程序（加一行注释） | | 2.6 s，315 MB，输出 6.1 MB（`upsert.jsonl.gz` 0.67 MB） | |
+| copybook `ERR00`（全部 200 个程序） | 62.1 s，3,644 MB，输出 8,557 MB（`upsert.jsonl` 4,504 MB、`apply.sql` 3,971 MB、单元 82.5 MB） | 28.3 s，1,721 MB，输出 225.2 MB（`upsert.jsonl.gz` 137.3 MB、单元 82.9 MB） | 20.9 s，1,374 MB，输出 7.5 MB（`upsert.jsonl.gz` 1.28 MB） |
+| 同上加 `--apply-sql` | （总是写） | 31.5 s（负载 13），1,945 MB，`apply.sql` 3,973 MB（由 `upsert.jsonl.gz` 的 12,443,795 行和删除语句生成的 12,445,198 条语句） | |
+
+它的完整运行：31.1 s（负载 245），1,667 MB，`graph.ndjson.gz` 137.4 MB，单元 82.9 MB；用 `--level summary`：20.4 s，1,292 MB，图 1.29 MB，单元 1.20 MB。当时其他工作带来的负载是 72 到 245。
+
 ## 测试
 
 每种顶点和边、每个 `case` 都有一个小程序，其输出由测试固定：把 JSON lines 排序后，与程序旁的文件比较。用例：
@@ -687,7 +767,9 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 带 COMMAREA 的 CICS LINK；
   - PUT 与 GET CONTAINER；
   - RETURN TRANSID；
-- 未知：CALL 数据项、ASSIGN 到数据项、EXECUTE IMMEDIATE；
+- 未知：CALL 数据项、ASSIGN 到数据项、主变量的 EXECUTE IMMEDIATE；
+- EXECUTE IMMEDIATE 和 PREPARE 中的字面量 SQL：与静态语句相同的表和列，主变量仍是 `sql-dynamic`；
+- `--level control`：没有 REACHES 的完整图，schema 保留 REACHES，上层可用；
 - 位置与 ID：
   - 被 copybook 再 COPY 进来的 copybook 里的语句；
   - 嵌套程序；
@@ -700,7 +782,9 @@ arcadedb-sql demo "SELECT id, text FROM Statement WHERE id = 'statement:PAYROLL/
   - 改设置；
   - 被调程序接口变了（其调用方的 links 变；加 `--whole-callers` 时调用方整个变）；
   - 项目没变（列表为空）；
-- 导入器：把示例项目的 `graph.ndjson` 导入 ArcadeDB，并执行上层的 `apply.sql`。使用 `tools/arcadedb.sh` 的容器（`bash tools/arcadedb-test.sh`）；没有 COBALTITE_ARCADEDB 时这些测试被忽略，并显示原因。
+- 摘要级别：没有普通语句、基本块、数据项，每条边都连到文件里的顶点，摘要级别的上层，其他级别的底层被拒绝；
+- `apply.sql`：默认不写，任何 `-j` 字节相同，来自 gzip 或纯文本的 upsert；图和 upsert 默认 gzip，`--compress none` 给出同样的行；`--stats`；
+- 导入器：把示例项目的 `graph.ndjson.gz`（多段 gzip）导入 ArcadeDB，并执行用 `--apply-sql` 写出的上层 `apply.sql`。使用 `tools/arcadedb.sh` 的容器（`bash tools/arcadedb-test.sh`）；没有 COBALTITE_ARCADEDB 时这些测试被忽略，并显示原因。
 
 ## 基于哪些现有分析
 

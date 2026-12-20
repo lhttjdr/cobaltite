@@ -78,7 +78,7 @@
 | `FLW004` | `lint.flow.fall-through` | info | style | `PERFORM` で実行され、次の段落にも落ちていく段落 | スタイル。`check` の制御フロー解析が見つける |
 | `DAT010` | `lint.data.unreferenced` | info | style | どの文からもほかの項目からも参照されないデータ項目 | スタイル |
 | `SCP001` | `lint.scope.implicit-end` | info | style | `IF`、`EVALUATE`、`READ` など範囲終了符を持つ文が、`END-` ではなく終止符で終わるもの | スタイル。明示範囲終了符は ISO 1989:1985 から |
-| `SQL003` | `lint.sql.no-where` | warning | style | 埋め込み SQL で、自分の `WHERE` がない `UPDATE` か `DELETE`（`WHERE CURRENT OF` はあるものとみなす） | スタイル：すべての行を変える |
+| `SQL003` | `lint.sql.no-where` | warning | style | 埋め込み SQL で、自分の `WHERE` がない `UPDATE` か `DELETE`（`WHERE CURRENT OF` はあるものとみなす）で、対象のインライン・ビューにも `WHERE` がない（それが変える行を選ぶ） | スタイル：すべての行を変える |
 | `SQL004` | `lint.sql.select-star` | warning | style | 列が `INTO` かカーソルでホスト変数に入る `SELECT *` か `SELECT t.*`。副問合せと `INSERT ... SELECT` のは除く | スタイル：列が変わるとホスト変数が合わなくなる |
 
 ### 後のルール
@@ -101,7 +101,7 @@
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | 同じ節（節にないときは同じプログラム）の別の段落と同じ名前の段落、またはプログラムの別の節と同じ名前の節 | ISO/IEC FCD 1989:2001（COBOL 2002）、8.4.1.1.2 規則 5：明示的に参照される段落名は同じ節の中で重複してはならない。スタイル：二つの手続きが同じ名前になる |
 | `FLW006` | `lint.flow.repeated-when` | warning | style | 同じ文の前の `WHEN` と同じ値を持つ `EVALUATE` の `WHEN`（先のものが選ばれる） | style：`WHEN` は順に調べられ、最初に一致したものが取られる |
 | `STY002` | `lint.style.evaluate-no-other` | info | style | `WHEN OTHER` のない `EVALUATE` | style：どの `WHEN` にも一致しないと、その `EVALUATE` の文は実行されない |
-| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主プログラムの `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002）、EXIT PROGRAM：呼び出されていないプログラムでは何もしない；style：プログラムの終わりに見えるがそうではない |
+| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主プログラム（`STOP RUN` を含むもの）の `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002）、EXIT PROGRAM：呼び出されていないプログラムでは何もしない；style：プログラムの終わりに見えるがそうではない |
 | `SCP004` | `lint.scope.main-no-stop-run` | info | style | `STOP RUN` も `GOBACK` もない主プログラム | style：手続き部の終わりに達して終わる。終わりを明示する |
 | `CIC004` | `lint.cics.handle-after-command` | warning | CICS | `RESP`、`RESP2`、`NOHANDLE` を付けず、`HANDLE CONDITION` や `IGNORE CONDITION` が有効になる前に実行されうる `EXEC CICS` コマンド | CICS TS for z/OS、HANDLE CONDITION：それに続くコマンドに適用される；CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1、1991）、1.5、pp. 42-44：`RESP`、`NOHANDLE`、`HANDLE CONDITION` がなければ、ほとんどの条件の標準動作はタスクの終了；style：条件が扱われていない |
 
@@ -205,6 +205,40 @@ lint = { rules = { FLW003 = "off" } }
 - **文書、同じコミットで：** `docs/lint.md`、`docs/zh/lint.md`、`docs/ja/lint.md` の[ルール](#ルール)の表に行を加えます：`| `CODE` | `name` | 既定 | 出典 | 内容 | 根拠 |`。`the_docs_have_the_rules` が名前、既定値、出典を `RULES` と比べ、`every_remark_has_a_rule` と `codes_and_sources` が名前とコードの形と一意性を調べます。[設定](#設定) にオプションを書きます。
 - **テスト：** `crates/cobaltite-lint/tests/<group>.rs` で `mod common; use common::*;` を使います（`lint`、`lint_with`、`lint_options`、`lint_in` は行、名前、重大度を返します）。見つけるもの、見つけないもの、コメントで消えることをテストし、テストのコメントに根拠を書きます。CLI の通しのテスト（`--project`、`--rule`、`--json`）は新しいファイル `apps/cobaltite-cli/tests/lint_<group>.rs` に置きます：`--json` では `id` がルールのコード、`kind` が `"lint"`、位置は `check --json` と同じです。
 - **コミットの前に：** まず `main` を合流し、小さな単位で頻繁に。`cargo check --tests` に警告がないこと、`cobaltite-lint` と `cobaltite-cli` のテストを通すこと、sha を報告すること。
+
+## MF と Pro*COBOL のコードでの検証
+
+2026-12-21、各ルールの既定の設定で、Micro Focus と Pro*COBOL 向けの NIST でないコードに linter を実行しました。コーパスは解析できた 355 本のプログラムで、解析できなかった 8 本は除きました。ルールは合わせて 35,272 件を報告しました。偽陽性は 6 つのルールで修正し、残りは見つかったコードに対する妥当な結果です。生成したコーパスは `parse_speed write-corpus DIR 200 120` で、24 個の登録集原文を 1 回だけ数えると 25,252 行です。
+
+| コーパス | ファイル | 解析できた | lint の結果 | 結果のあったルール |
+|---|---:|---:|---:|---:|
+| 生成した Pro*COBOL プログラム、各約 120 行、MF、共有の登録集原文、EXEC SQL | 200 | 200 | 34,167 | 7 |
+| `apps/cobaltite-cli/tests/oracle` の Pro*COBOL のサンプル、それぞれのオプション付き | 38 | 38 | 755 | 6 |
+| `crates/cobaltite-interp/tests` と `crates/cobaltite-java/tests` の文字列リテラルにある完全なプログラム、重複を除き、テストが読むとおり MF・GC・RM の方言、自由形式 | 125 | 117 | 350 | 11 |
+
+| ルール | 既定 | 生成 | Oracle | テストのソース | 合計 | 内容 |
+|---|---:|---:|---:|---:|---:|---|
+| `DAT010` | info | 28,322 | 4 | 36 | 28,362 | 参照されないデータ項目。共有の登録集原文のレコードは、プログラムが使わない多くの項目を持つ |
+| `SCP001` | info | 1,600 | 38 | 191 | 1,829 | `END-` で終えない文。テストのプログラムは短く、文を句点で区切る |
+| `DAT003` | warning | 1,725 | 0 | 1 | 1,726 | 使われて値を与えられない項目。生成したプログラムでは SQL が送るレコードの項目が設定されず、テストの 1 つは値のない `COMP-2` に足す |
+| `SQL005` | warning | 800 | 695 | 5 | 1,500 | エラー処理のない SQL。生成したエラーの段落は `WHENEVER SQLERROR CONTINUE` の後に `ROLLBACK` を実行し、Pro*COBOL のサンプルはエラーを検査しないテスト |
+| `DAT001` | warning | 1,113 | 3 | 5 | 1,121 | 使われない値。読まれる前に上書きされるか、読まれない。生成したプログラムとサンプル 3 本にある |
+| `FLW001` | warning | 600 | 0 | 3 | 603 | 実行されない段落と節。生成した各プログラムは PERFORM されないエラーの段落を 3 つコピーする |
+| `FIL001` | warning | 0 | 0 | 87 | 87 | 入出力の後に `FILE STATUS` を検査しない。テストのプログラムは状態を表示するが検査しない |
+| `SCP004` | info | 0 | 0 | 19 | 19 | ほかのコードから呼ばれず、`LINKAGE SECTION` もパラメーターもない、`STOP RUN` も `GOBACK` もないプログラム。手続き部の終わりで終わる |
+| `SQL003` | warning | 0 | 11 | 1 | 12 | `WHERE` のない `UPDATE` か `DELETE`。サンプルは 1 行の表の行やすべての行を意図して変える |
+| `CAL002` | warning | 7 | 0 | 0 | 7 | 大きさの違うレコードをプログラムに渡す。生成したレコードの大きさが違う |
+| `FLW002` | warning | 0 | 4 | 1 | 5 | 廃止された `ALTER` |
+| `STY002` | info | 0 | 0 | 1 | 1 | `WHEN OTHER` のない `EVALUATE` |
+
+ほかの既定で有効なルールは何も見つけませんでした。CICS のルールは、コーパスに CICS のプログラムがないため試していません。
+
+修正した偽陽性：
+
+- `SCP003` と `SCP004` は、入れ子でないすべてのプログラムを主プログラムと見なしていました。今は、ほかのプログラムから呼ばれるプログラム、`LINKAGE SECTION` かパラメーターがあるプログラムは副プログラムとして除外します。`SCP003` は `STOP RUN` があるプログラムの `EXIT PROGRAM` だけを報告し、`SCP004` は `EXIT PROGRAM` があるプログラムも除外します。`SCP003` は 6 本から 0 本に、`SCP004` は 31 本から 19 本になりました。
+- `CAL001` は、プログラム名としての国家文字または DBCS のリテラル（`CALL G"日本"`、`CALL N'SUB'`）を知りませんでした。今はプログラム名として解釈します。2 件から 0 件になりました。
+- `DAT001` と `DAT003` は、`DESCRIBE` や `OPEN ... USING DESCRIPTOR` などが使う Pro*COBOL の記述子の項目で、名前をコロンなしで書くもの（`INTO BNDDSC`）を報告しました。また、アドレスを記述子に保持させる `SET DESCRIPTOR ... REF` のインジケーターも報告しました。今は SQL がほかのホスト変数と同じく記述子の項目を使うとみなし、`REF` のホスト変数は後の文が読み書きするとみなします。
+- `SQL003` は、`WHERE` を内側に持つ `DELETE FROM (SELECT ... WHERE ...)` を報告しました。そのインライン・ビューはすべての行を変えません。今は対象のインライン・ビューの `WHERE` も数えます。
 
 ## 手順
 

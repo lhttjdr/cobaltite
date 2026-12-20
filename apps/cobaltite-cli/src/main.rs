@@ -189,13 +189,23 @@ Commands:
                                    schema.sql and manifest.json. With --base
                                    <manifest> only what differs from that base.
                                    See docs/graph-export.md.
-  analyze --base <manifest> -o <folder> [--whole-callers]
+  analyze --base <manifest> -o <folder> [--whole-callers] [--apply-sql]
                                    Write an upper layer: changes.json,
                                    delete.jsonl, upsert.jsonl, manifest.json
-                                   and apply.sql.
+                                   and, with --apply-sql, apply.sql.
   analyze --units-plain            Write units/ as plain JSON lines, not binary.
   analyze --compress gzip          Write graph.ndjson.gz, which ArcadeDB imports
-                                   with IMPORT DATABASE.
+                                   with IMPORT DATABASE (the default).
+  analyze --stats                  Print the lines and bytes of the graph by vertex
+                                   and edge type, largest first.
+  analyze --level control          All but the REACHES edges (the reaching definitions);
+                                   programs, paragraphs, statements, blocks, data flow
+                                   otherwise, for a repository scan.
+  analyze --level summary          Write only programs, copybooks, files, tables,
+                                   columns, sections, paragraphs and calls, not
+                                   each statement or its data flow (default: full).
+  analyze --compress none          Write graph.ndjson and upsert.jsonl plain, not
+                                   gzip (gzip is the default; ArcadeDB imports it).
   rules                            Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file
                                    it is from.
@@ -467,6 +477,12 @@ struct Options {
     units_plain: bool,
     /// For analyze: compress graph.ndjson with this (--compress gzip).
     compress: Option<String>,
+    /// For analyze: print the lines and bytes of the graph by vertex and edge type (--stats).
+    stats: bool,
+    /// For analyze: how much of the graph is written: full (the default) or summary (--level).
+    level: Option<String>,
+    /// For analyze with --base: also write apply.sql, the ArcadeDB script for the layer (--apply-sql).
+    apply_sql: bool,
     /// For compile: clang, the runtime, and whether only the LLVM IR is written.
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
@@ -535,6 +551,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         whole_callers: false,
         units_plain: false,
         compress: None,
+        stats: false,
+        level: None,
+        apply_sql: false,
         clang: None,
         native_lib: None,
         emit_llvm: false,
@@ -724,6 +743,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--whole-callers" => o.whole_callers = true,
             "--units-plain" => o.units_plain = true,
             "--compress" => o.compress = Some(value(&mut i, a)?),
+            "--stats" => o.stats = true,
+            "--level" => o.level = Some(value(&mut i, a)?),
+            "--apply-sql" => o.apply_sql = true,
             "--index" => o.index = Some(PathBuf::from(value(&mut i, a)?)),
             "--no-cache" => o.no_cache = true,
             "-j" | "--jobs" => {

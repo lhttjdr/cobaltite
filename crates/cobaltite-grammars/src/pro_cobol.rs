@@ -344,6 +344,36 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
                 "\"SQL_MACRO Clause\", page 154 of chapter 13 of the PL/SQL Language Reference 19 (E96448-09)",
             ),
         },
+        // Oracle: WITH READ ONLY and WITH CHECK OPTION of a view, from 8.0 (CREATE VIEW, 4-364 of
+        // the Oracle8 SQL Reference 8.0.5); of the subquery of DELETE, INSERT and UPDATE, from 8.1.5
+        // (DELETE, dml_table_expression_clause::=, 7-438 of the Oracle8i SQL Reference 8.1.5; the same
+        // in UPDATE). ORGANIZATION HEAP and INDEX of CREATE TABLE, from 8.0 (CREATE TABLE, 4-308 of
+        // the Oracle8 SQL Reference 8.0.5).
+        "subqueryRestriction" if node.ancestor("viewDefinition").is_some() => {
+            later("WITH READ ONLY and WITH CHECK OPTION of a view", "8.0.5", "CREATE VIEW, 4-364 of the Oracle8 SQL Reference 8.0.5")
+        }
+        "subqueryRestriction" => {
+            later("WITH READ ONLY and WITH CHECK OPTION of a subquery", "8.1.5", "DELETE, dml_table_expression_clause::=, 7-438 of the Oracle8i SQL Reference 8.1.5")
+        }
+        "organization" => later("ORGANIZATION HEAP and INDEX of CREATE TABLE", "8.0.5", "CREATE TABLE, 4-308 of the Oracle8 SQL Reference 8.0.5"),
+        // CREATE SEQUENCE: KEEP, NOKEEP, SESSION and GLOBAL of 12.1; SHARING of 12.2; SCALE, EXTEND and
+        // NOSCALE of 18; SHARD, NOSHARD and IF NOT EXISTS of 19.
+        "sequenceDefinition" if has_word(node, &["SHARING"]) => {
+            later("SHARING of CREATE SEQUENCE", "12.2", "create_sequence::=, 15-3 of the SQL Language Reference 12.2")
+        }
+        "sequenceDefinition" if has_word(node, &["IF"]) => later("IF NOT EXISTS of CREATE SEQUENCE", "19", "create_sequence::=, page 3 of the SQL Language Reference 19c"),
+        "sequenceOption" => match node.program_text().trim().to_uppercase().as_str() {
+            "KEEP" | "NOKEEP" | "SESSION" | "GLOBAL" => {
+                later("KEEP, NOKEEP, SESSION and GLOBAL of CREATE SEQUENCE", "12.1", "create_sequence::=, 15-97 of the SQL Language Reference 12.1")
+            }
+            text if text.starts_with("SHARD") || text == "NOSHARD" => {
+                later("SHARD and NOSHARD of CREATE SEQUENCE", "19", "create_sequence::=, page 3 of the SQL Language Reference 19c")
+            }
+            text if text.starts_with("SCALE") || text.starts_with("EXTEND") || text.starts_with("NOEXTEND") || text == "NOSCALE" => {
+                later("SCALE, EXTEND and NOSCALE of CREATE SEQUENCE", "18", "create_sequence::=, 15-3 of the SQL Language Reference 18c")
+            }
+            _ => None,
+        },
         "requestStatement" => later("REQUEST BEGIN and REQUEST END", "26","from 23.6: \"Changes in Pro*COBOL\" and 5.10 of the Programmer's Guide 26"),
         "scrollability" => later("scrollable cursors", "11.1", OF_11_1),
         "fetchOrientation" => later("FETCH FIRST, PRIOR, NEXT, LAST, CURRENT, RELATIVE and ABSOLUTE", "11.1", "5-14 of the Programmer's Guide 11.2"),

@@ -30,6 +30,10 @@ pub enum BindKind {
     /// A BOOLEAN, of a host variable of `EXEC SQL VAR ... IS BOOLEAN` (Pro*COBOL Programmer's
     /// Guide 23, 4.1.2.24).
     Boolean,
+    /// A RAW, of the bytes of a host variable which a descriptor or the SQLDA of Method 4 gives
+    /// the external datatype RAW (23), LONG RAW (24), VARRAW (15) or LONG VARRAW (95), as their
+    /// hexadecimal characters (Pro*COBOL Programmer's Guide 10.2, Table 11-2 on 11-12).
+    Raw,
     /// A locator of a LOB, of its type (Pro*COBOL Programmer's Guide 10.2, 13-5, 13-8).
     Locator(LobType),
 }

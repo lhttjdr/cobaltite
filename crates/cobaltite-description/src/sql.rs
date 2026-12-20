@@ -2284,6 +2284,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(if truth { "TRUE" } else { "FALSE" }.to_string())
     }
 
+    /// The value of a host variable of a descriptor or of the SQLDA of Method 4 whose TYPE gives
+    /// it an external datatype, for a bind variable: what [`Self::host_value`] gives, except
+    /// RAW, LONG RAW, VARRAW and LONG VARRAW, which are their bytes as hexadecimal characters,
+    /// which the database makes the same RAW, as EXEC SQL VAR sends them (Pro*COBOL Programmer's
+    /// Guide 10.2, 4-6 to 4-8, Table 11-2 on 11-12; the same for VAR, 4-34 to 4-36).
+    fn descriptor_value(&self, h: &Host<M::Place>) -> Done<Option<String>> {
+        if let Some(e) = &h.external {
+            if e.kind.is_raw() {
+                if let Some(i) = &h.indicator {
+                    if self.number(i)?.is_negative() {
+                        return Ok(None);
+                    }
+                }
+                let (data, _) = self.external_data(h, e)?;
+                return Ok(Some(data.iter().map(|b| format!("{b:02X}")).collect()));
+            }
+        }
+        self.host_value(h)
+    }
+
     /// What is in a host variable, as a text.
     fn host_value(&self, h: &Host<M::Place>) -> Done<Option<String>> {
         if let Some(value) = self.handle_value(h)? {
@@ -2815,7 +2835,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             };
                             let p = self.m.at_number_address(at, len as usize, kind, &what)?;
                             let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None, binary: false };
-                            self.host_value(&h)?.unwrap_or_default()
+                            self.descriptor_value(&h)?.unwrap_or_default()
                         }
                     })
                 };
@@ -4398,7 +4418,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 let typed = self.ansi_typed(o, entry.kind, host);
                                 let mut values = Vec::new();
                                 for at in 1..=count {
-                                    values.push(self.host_value(&typed.occurrence(at))?);
+                                    values.push(self.descriptor_value(&typed.occurrence(at))?);
                                 }
                                 AnsiData::Value(typed, values)
                             })
@@ -4573,9 +4593,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// is that of Oracle, and the length that of the data.
     /// The host variable of the DATA of an item, with the external datatype which its TYPE gives it,
     /// where that has a format of bytes which PIC X(n) can hold: VARCHAR (9) and VARRAW (15) with a
-    /// length field of two bytes, LONG VARCHAR (94) and LONG VARRAW (95) with one of four, and RAW
+    /// length field of two bytes, LONG VARCHAR (94) and LONG VARRAW (95) with one of four, RAW
     /// (23) and LONG RAW (24) as they are (Pro*COBOL Programmer's Guide 10.2, 4-6 to 4-8, Table 11-2
-    /// on 11-12). It is then converted as EXEC SQL VAR would have it (4-34). Others are as they were.
+    /// on 11-12), DATE (12) in its 7 bytes (4-4, Table 4-3) and ROWID (11) as its text (4-6). It is
+    /// then converted as EXEC SQL VAR would have it (4-34). Others are as they were.
     fn ansi_typed(&self, o: OracleOptions, kind: Option<i32>, host: &Host<M::Place>) -> Host<M::Place> {
         let HostValue::Item(p) = &host.value else { return host.clone() };
         if host.external.is_some() || !matches!(self.m.kind(p), Kind::Text) {
@@ -4588,6 +4609,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // Oracle (4-7), as with EXEC SQL VAR ... IS NUMBER.
             Some(2) => ExternalType::Number,
             Some(9) => ExternalType::Varchar,
+            Some(11) => ExternalType::Rowid,
+            Some(12) => ExternalType::Date,
             Some(15) => ExternalType::Varraw,
             Some(23) => ExternalType::Raw,
             Some(24) => ExternalType::LongRaw,
@@ -4769,7 +4792,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             for at in 1..=count as u64 {
                 let value = match data {
                     AnsiData::Value(_, v) => v.get(at as usize - 1).cloned().flatten(),
-                    AnsiData::Ref(_) => self.host_value(&host.occurrence(at))?,
+                    AnsiData::Ref(_) => self.descriptor_value(&host.occurrence(at))?,
                 };
                 let is_null = match &entry.indicator {
                     Some(AnsiNumber::Value(v)) => v.get(at as usize - 1).is_some_and(|n| *n < 0),

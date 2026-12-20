@@ -7,6 +7,7 @@ use std::cell::Cell;
 use std::cmp::Ordering;
 use std::fmt;
 use std::rc::Rc;
+use std::sync::atomic::AtomicU32;
 
 use crate::trees::Tree;
 
@@ -331,6 +332,44 @@ impl Replaced {
 // Token
 // ---------------------------------------------------------------------------
 
+/// The ranges of a token: one, which is usual, is kept in the token itself; more, as for text
+/// which continues on another line, in an `Rc`. Before, a token had an `Rc<[Range]>` of its own
+/// even for one range: 64 bytes and an allocation for each of the tokens.
+#[derive(Clone)]
+pub(crate) enum Ranges {
+    One(Range),
+    Many(Rc<[Range]>),
+}
+
+impl Ranges {
+    fn one(range: Range) -> Ranges {
+        Ranges::One(range)
+    }
+
+    fn from_vec(mut ranges: Vec<Range>) -> Ranges {
+        debug_assert!(!ranges.is_empty());
+        match ranges.len() {
+            1 => Ranges::One(ranges.pop().expect("one range")),
+            _ => Ranges::Many(Rc::from(ranges)),
+        }
+    }
+
+    fn slice(&self) -> &[Range] {
+        match self {
+            Ranges::One(range) => std::slice::from_ref(range),
+            Ranges::Many(ranges) => ranges,
+        }
+    }
+}
+
+static NEXT_RANGE_ID: AtomicU32 = AtomicU32::new(1);
+
+/// The number of a new token's ranges: the same on the copies of the token, which shared the
+/// `Rc` of the ranges before ([`Token::range_id`]).
+fn next_range_id() -> u32 {
+    NEXT_RANGE_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
 /// A token. Tokens are immutable, except for the `skipped` flag which the
 /// parse stream uses for bookkeeping, and `island`, which the `WaterTagger`
 /// sets, see [`Token::with_island`]. Token identity (not equality of
@@ -338,8 +377,11 @@ impl Replaced {
 /// [`Rc`] and compared by pointer.
 pub struct Token {
     text: Rc<str>,
-    char_len: usize,
-    ranges: Rc<[Range]>,
+    char_len: u32,
+    ranges: Ranges,
+    /// Which ranges these are: the same number on the copies of a token, as they shared the `Rc`
+    /// of their ranges before. See [`Token::range_id`].
+    range_id: u32,
     /// The tags which do not change after the token is made. `LAND` and `WATER`
     /// are here only where a token is made with them; see `island`.
     tags: Tags,
@@ -355,9 +397,10 @@ impl Token {
     pub fn new(text: impl Into<Rc<str>>, start: Position, end: Position, tags: &[Tag]) -> TokenRef {
         let text = text.into();
         Rc::new(Token {
-            char_len: text.chars().count(),
+            char_len: token_char_len(&text),
             text,
-            ranges: Rc::from([Range::new(start, end)]),
+            ranges: Ranges::one(Range::new(start, end)),
+            range_id: next_range_id(),
             tags: Tags::of(tags),
             island: Cell::new(None),
             replaced: None,
@@ -367,17 +410,28 @@ impl Token {
 
     pub(crate) fn from_parts(
         text: impl Into<Rc<str>>,
-        ranges: Rc<[Range]>,
+        ranges: Ranges,
+        tags: Tags,
+        replaced: Option<Rc<Replaced>>,
+    ) -> TokenRef {
+        Token::with_ranges(text, ranges, next_range_id(), tags, replaced)
+    }
+
+    fn with_ranges(
+        text: impl Into<Rc<str>>,
+        ranges: Ranges,
+        range_id: u32,
         tags: Tags,
         replaced: Option<Rc<Replaced>>,
     ) -> TokenRef {
         let text = text.into();
-        debug_assert!(!ranges.is_empty());
+        debug_assert!(!ranges.slice().is_empty());
         let (tags, island) = split_island(tags);
         Rc::new(Token {
-            char_len: text.chars().count(),
+            char_len: token_char_len(&text),
             text,
             ranges,
+            range_id,
             tags,
             island: Cell::new(island),
             replaced,
@@ -391,7 +445,7 @@ impl Token {
 
     /// Length in characters.
     pub fn len(&self) -> usize {
-        self.char_len
+        self.char_len as usize
     }
 
     pub fn is_empty(&self) -> bool {
@@ -403,15 +457,23 @@ impl Token {
     }
 
     pub fn start(&self) -> &Position {
-        &self.ranges[0].start
+        &self.ranges.slice()[0].start
     }
 
     pub fn end(&self) -> &Position {
-        &self.ranges[self.ranges.len() - 1].end
+        let ranges = self.ranges.slice();
+        &ranges[ranges.len() - 1].end
     }
 
     pub fn ranges(&self) -> &[Range] {
-        &self.ranges
+        self.ranges.slice()
+    }
+
+    /// Which ranges these are: the same number on the copies of a token (which were made by
+    /// tagging it), as these shared the `Rc` of the ranges. `Words` of the grammars tells its
+    /// tokens by it.
+    pub fn range_id(&self) -> u32 {
+        self.range_id
     }
 
 
@@ -466,6 +528,7 @@ impl Token {
             text: self.text.clone(),
             char_len: self.char_len,
             ranges: self.ranges.clone(),
+            range_id: self.range_id,
             tags,
             island: Cell::new(island),
             replaced: self.replaced.clone(),
@@ -539,6 +602,7 @@ impl Token {
                 text: self.text.clone(),
                 char_len: self.char_len,
                 ranges: self.ranges.clone(),
+                range_id: self.range_id,
                 tags: self.tags,
                 island: Cell::new(Some(tag)),
                 replaced: self.replaced.clone(),
@@ -549,7 +613,7 @@ impl Token {
 
     /// The same token, at the same place, with another text.
     pub fn with_text(self: &Rc<Self>, text: impl Into<Rc<str>>) -> TokenRef {
-        Token::from_parts(text, self.ranges.clone(), self.tags(), self.replaced.clone())
+        Token::with_ranges(text, self.ranges.clone(), self.range_id, self.tags(), self.replaced.clone())
     }
 
     pub fn replacing_tag(self: &Rc<Self>, old: Tag, new: Tag) -> TokenRef {
@@ -559,9 +623,14 @@ impl Token {
     pub fn as_replacing(self: &Rc<Self>, replacing: Option<&Rc<Replaced>>) -> TokenRef {
         match replacing {
             None => self.clone(),
-            Some(r) => Token::from_parts(self.text.clone(), self.ranges.clone(), self.tags(), Some(r.clone())),
+            Some(r) => Token::with_ranges(self.text.clone(), self.ranges.clone(), self.range_id, self.tags(), Some(r.clone())),
         }
     }
+}
+
+/// The length of a token's text in characters: fewer than 2^32 of them.
+fn token_char_len(text: &str) -> u32 {
+    u32::try_from(text.chars().count()).expect("fewer than 2^32 characters")
 }
 
 /// Moves `LAND` or `WATER` from a set of tags to the `island` cell, when it
@@ -627,7 +696,7 @@ pub mod tokens {
             let end = token.end().clone();
             return Token::from_parts(
                 "",
-                Rc::from(vec![Range::new(end.clone(), end)]),
+                Ranges::from_vec(vec![Range::new(end.clone(), end)]),
                 token.tags(),
                 token.replaced().cloned(),
             );
@@ -637,7 +706,7 @@ pub mod tokens {
         if let [range] = token.ranges() {
             if index < range.len() {
                 let range = Range::new(range.start.offset_by(index), range.end.clone());
-                return Token::from_parts(text, Rc::from([range]), token.tags(), token.replaced().cloned());
+                return Token::from_parts(text, Ranges::one(range), token.tags(), token.replaced().cloned());
             }
         }
         let mut ranges = Vec::new();
@@ -654,7 +723,7 @@ pub mod tokens {
             }
             index -= length;
         }
-        Token::from_parts(text, Rc::from(ranges), token.tags(), token.replaced().cloned())
+        Token::from_parts(text, Ranges::from_vec(ranges), token.tags(), token.replaced().cloned())
     }
 
     /// Characters `[begin, end)`.
@@ -670,7 +739,7 @@ pub mod tokens {
             if b <= length {
                 let start = if b > 0 { range.start.offset_by(b) } else { range.start.clone() };
                 let stop = if e < length { range.start.offset_by(e - 1) } else { range.end.clone() };
-                return Token::from_parts(text, Rc::from([Range::new(start, stop)]), token.tags(), token.replaced().cloned());
+                return Token::from_parts(text, Ranges::one(Range::new(start, stop)), token.tags(), token.replaced().cloned());
             }
         }
         let mut ranges = Vec::new();
@@ -702,7 +771,7 @@ pub mod tokens {
             b -= length;
             e -= length;
         }
-        Token::from_parts(text, Rc::from(ranges), token.tags(), token.replaced().cloned())
+        Token::from_parts(text, Ranges::from_vec(ranges), token.tags(), token.replaced().cloned())
     }
 
     /// The token without the characters at `left_out`, in their order: the ranges of the rest tell where they
@@ -718,7 +787,7 @@ pub mod tokens {
         }
         let text: String = parts.iter().map(|p| p.text()).collect();
         let ranges: Vec<Range> = parts.iter().flat_map(|p| p.ranges().iter().cloned()).collect();
-        Token::from_parts(text, Rc::from(ranges), token.tags(), token.replaced().cloned())
+        Token::from_parts(text, Ranges::from_vec(ranges), token.tags(), token.replaced().cloned())
     }
 
     /// The line with each tab padded with spaces to the next stop, every `every` columns from the
@@ -751,7 +820,7 @@ pub mod tokens {
         }
         let columns = Rc::new(Place { resource: line.start().resource().cloned(), columns: Some(Rc::from(columns)) });
         let ranges: Vec<Range> = ranges.into_iter().map(|r| Range::new(r.start.with_place(&columns), r.end.with_place(&columns))).collect();
-        Token::from_parts(text, Rc::from(ranges), line.tags(), line.replaced().cloned())
+        Token::from_parts(text, Ranges::from_vec(ranges), line.tags(), line.replaced().cloned())
     }
 
     /// The line with each double-byte space, U+3000, as two single-byte spaces: CONVSPACE of Micro Focus
@@ -778,7 +847,7 @@ pub mod tokens {
             }
             was_space = false;
         }
-        Token::from_parts(text, Rc::from(ranges), line.tags(), line.replaced().cloned())
+        Token::from_parts(text, Ranges::from_vec(ranges), line.tags(), line.replaced().cloned())
     }
 
     pub fn split(token: &TokenRef, cut: usize) -> (Option<TokenRef>, Option<TokenRef>) {
@@ -801,7 +870,7 @@ pub mod tokens {
             text.push_str(t.text());
             ranges.extend(t.ranges().iter().cloned());
         }
-        Token::from_parts(text, Rc::from(ranges), Tags::of(tags), None)
+        Token::from_parts(text, Ranges::from_vec(ranges), Tags::of(tags), None)
     }
 }
 
@@ -1105,10 +1174,20 @@ mod tests {
 
     /// Every [`Data`] is 16 bytes: a handle of custom data is one pointer, not a `Rc<dyn>` of two.
     /// So each of the stream which the parser keeps until the parse commits, and the `Data` of
-    /// each tree node, takes 16 bytes, not 24 (a tree is 72 bytes, not 80).
+    /// each tree node, takes 16 bytes, not 24 (a tree was 72 bytes then, not 80; 64 since the
+    /// children are in a `Cell`, test `tree_is_small`).
     #[test]
     fn data_is_small() {
         assert!(std::mem::size_of::<Data>() <= 16, "{}", std::mem::size_of::<Data>());
+    }
+
+    /// A token is 96 bytes with its `Rc`, and was 136 with the `Rc<[Range]>` it had for one range:
+    /// one range is in the token itself (`Ranges::One`).
+    #[test]
+    fn token_is_small() {
+        assert!(std::mem::size_of::<Range>() <= 48, "{}", std::mem::size_of::<Range>());
+        assert!(std::mem::size_of::<Ranges>() <= 56, "{}", std::mem::size_of::<Ranges>());
+        assert!(std::mem::size_of::<Token>() <= 96, "{}", std::mem::size_of::<Token>());
     }
 
     /// `LAND` and `WATER` are set on the token itself by `with_island`, as `WaterTagger` does, so

@@ -12,8 +12,8 @@
 # the user COBALTITE. Nothing of Oracle goes into the repository.
 #
 # A container which runs is used again, so a second call returns at once; `sudo docker rm -f
-# cobaltite-oracle` removes it. Run one test of the database at a time on a machine: the tests use
-# the same user and tables.
+# cobaltite-oracle` removes it. The tests of the database run at once since each program uses its own tables
+# (apps/cobaltite-cli/tests/oracle.rs); two tests which run the same programs lock each other.
 #
 # Variables:
 #   COBALTITE_ORACLE_IMAGE  the image; by default Oracle AI Database 26ai Free 23.26.4, which the

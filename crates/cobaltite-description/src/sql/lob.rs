@@ -655,16 +655,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let content = self.open_file(s, file, handle, "LOAD")?;
                 let (to_handle, to) = self.changed(s, dst, "LOAD")?;
-                // No conversion of characters (13-14); it stops at the end of the file.
+                // No conversion of characters (13-14); it stops at the end of the file. Into a CLOB or an
+                // NCLOB the bytes are AL16UTF16, pairs of bytes, big-endian, as the database took them
+                // (measured; see input.md), and a byte left over is dropped.
                 let bytes: Vec<u8> = content.iter().skip((from_at - 1) as usize).take(amount as usize).copied().collect();
                 let to_kind = self.session.locators[&to_handle].kind;
                 let units: Vec<u32> = if to_kind == HandleKind::Blob {
                     bytes.iter().map(|&b| b as u32).collect()
                 } else {
-                    match String::from_utf8(bytes) {
-                        Ok(t) => t.chars().map(|c| c as u32).collect(),
-                        Err(_) => return wrong(format!("not supported: {}, as what it loads from the BFILE of {} into a {} is not characters of UTF-8", short(&s.text), file.name, kind_name(to_kind))),
-                    }
+                    let pairs: Vec<u16> = bytes.chunks_exact(2).map(|p| u16::from_be_bytes([p[0], p[1]])).collect();
+                    String::from_utf16_lossy(&pairs).chars().map(|c| c as u32).collect()
                 };
                 write_at(&mut self.session.lobs[to].units, to_at, &units, filler(to_kind));
             }

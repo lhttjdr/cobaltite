@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::dataflow::sql_tables;
+use cobaltite_semantics::dataflow::{dynamic_literals, sql_tables};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::Program;
 
@@ -47,8 +47,29 @@ fn all_text_upper(node: &Rc<Tree>) -> String {
     node.all_text().trim().to_uppercase()
 }
 
-/// The tables and columns of an EXEC SQL statement.
-pub(crate) fn analyze(exec: &Rc<Tree>) -> Vec<Table> {
+/// The tables and columns of an EXEC SQL statement, and those of the literal SQL which its
+/// PREPARE or EXECUTE IMMEDIATE names: that SQL is static for the tables and columns, although
+/// it goes through dynamic SQL. A host variable or an expression there has no tables.
+pub(crate) fn analyze(exec: &Rc<Tree>, parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) -> Vec<Table> {
+    let mut out = analyze_one(exec);
+    for parsed in dynamic_literals(exec, parse_sql).into_iter().filter_map(|(_, parsed)| parsed) {
+        for t in analyze_one(&parsed) {
+            if let Some(e) = out.iter_mut().find(|x| x.name == t.name) {
+                for (c, w) in t.columns {
+                    if !e.columns.iter().any(|(x, _)| *x == c) {
+                        e.columns.push((c, w));
+                    }
+                }
+            } else {
+                out.push(t);
+            }
+        }
+    }
+    out
+}
+
+/// The tables and columns of one SQL statement of an EXEC SQL statement.
+fn analyze_one(exec: &Rc<Tree>) -> Vec<Table> {
     let mut out: Vec<Table> = sql_tables(exec).into_iter().map(|(name, verb)| Table { name: name.to_uppercase(), verb, columns: Vec::new() }).collect();
     let stmts = statements(exec);
     // Aliases and table names of the statement.
@@ -166,11 +187,11 @@ pub(crate) fn exec_sql(kind: &StepKind) -> Option<Rc<Tree>> {
 }
 
 /// The tables of all EXEC SQL statements of a program, with their columns.
-pub(crate) fn tables_of_program(p: &Program) -> Vec<Table> {
+pub(crate) fn tables_of_program(p: &Program, parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) -> Vec<Table> {
     let mut out: Vec<Table> = Vec::new();
     for s in &p.flow.steps {
         let Some(exec) = exec_sql(&s.kind) else { continue };
-        for t in analyze(&exec) {
+        for t in analyze(&exec, parse_sql) {
             if let Some(e) = out.iter_mut().find(|x| x.name == t.name) {
                 for (c, w) in t.columns {
                     if !e.columns.iter().any(|(x, _)| *x == c) {
@@ -186,12 +207,13 @@ pub(crate) fn tables_of_program(p: &Program) -> Vec<Table> {
 }
 
 /// The reasons `sql-dynamic` of the statements of a program, by their node: EXEC SQL PREPARE or
-/// EXECUTE IMMEDIATE, whose SQL is known only when the program runs.
-pub(crate) fn unknowns(p: &Program) -> std::collections::HashMap<*const Tree, Vec<&'static str>> {
+/// EXECUTE IMMEDIATE, whose SQL is known only when the program runs: the text of a host variable,
+/// of an expression or one not understood. One with a literal text is analyzed as static SQL.
+pub(crate) fn unknowns(p: &Program, parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>) -> std::collections::HashMap<*const Tree, Vec<&'static str>> {
     let mut out: std::collections::HashMap<*const Tree, Vec<&'static str>> = std::collections::HashMap::new();
     for s in &p.flow.steps {
         let Some(exec) = exec_sql(&s.kind) else { continue };
-        let dynamic = below(&exec, "prepareStatement").is_some() || below(&exec, "executeImmediateStatement").is_some();
+        let dynamic = dynamic_literals(&exec, parse_sql).iter().any(|(_, parsed)| parsed.is_none());
         if dynamic {
             if let StepKind::Statement(t) = &s.kind {
                 out.entry(Rc::as_ptr(t)).or_default().push("sql-dynamic");

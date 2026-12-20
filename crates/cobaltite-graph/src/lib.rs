@@ -21,7 +21,7 @@ pub use calls::{links, shared};
 use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 7;
+pub const FORMAT: u32 = 9;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -115,6 +115,9 @@ pub struct Source<'a> {
     pub root: &'a Path,
     /// The source file.
     pub file: &'a Path,
+    /// Parses an SQL statement as it would be in a program, for the literal text of PREPARE and
+    /// EXECUTE IMMEDIATE.
+    pub parse_sql: &'a dyn Fn(&str) -> Option<Rc<Tree>>,
 }
 
 /// The graph of the programs of one source file.
@@ -137,7 +140,7 @@ pub fn build(tree: &Rc<Tree>, model: &Model, source: &Source) -> Graph {
             g.edge("CONTAINS", ("Program", &format!("program:{}", ids[parent])), ("Program", &format!("program:{}", ids[i])), props);
         }
     }
-    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids);
+    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql);
     g
 }
 
@@ -206,7 +209,7 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
     program_props.insert("source".into(), json!(source.unit));
     program_props.insert("analysed".into(), json!(true));
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {
@@ -318,7 +321,7 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, prog: &str
         })
         .collect();
     cics::edges(g, places, p, &step_ids);
-    let summary = calls::summary(p, prog, &by_node, data_ids, index);
+    let summary = calls::summary(p, prog, &by_node, data_ids, index, source.parse_sql);
     // The entries, and the USING of the program's own one: that of its name, or the first.
     let entries: Vec<Value> = summary["entries"].as_array().cloned().unwrap_or_default();
     let mut seen_entries = std::collections::HashSet::new();

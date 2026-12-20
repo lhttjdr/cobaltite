@@ -1,6 +1,6 @@
 # AI loop rehearsal: Harbor Books
 
-Run of 2026-12-20 17:27:05 with `/home/ubuntu/standard-85/w/ai-loop/target/debug/cobaltite` on `ip-172-31-37-18`.
+Run of 2026-12-20 19:30:21 with `/home/ubuntu/standard-85/w/ai-loop/target/debug/cobaltite` on `ip-172-31-37-18`.
 
 Project: 24 programs, 9 copybooks, 3 test suites, 5 SQL programs.
 
@@ -8,13 +8,13 @@ Project: 24 programs, 9 copybooks, 3 test suites, 5 SQL programs.
 
 | Phase | check | lint | format | run + coverage | test (3 suites) | analyze | analyze --base | phase |
 |---|---|---|---|---|---|---|---|---|
-| initial | 1.961 | 1.985 | 1.487 | 0.757 | 1.77 | 0.596 | - | 26.902 |
-| change-program | 1.888 | 2.0 | 0.745 | 0.768 | 1.774 | 0.603 | 0.599 | 24.871 |
-| change-copybook | 2.027 | 1.962 | 0.74 | 0.766 | 1.763 | 0.628 | 0.615 | 27.338 |
-| delete-program | 1.877 | 1.909 | 0.743 | 0.77 | 1.762 | 0.611 | 0.599 | 25.313 |
-| add-program | 1.968 | 1.972 | 1.5 | 0.774 | 1.767 | 0.617 | 0.621 | 27.24 |
-| mistake-in-copybook | 1.925 | 1.959 | 0.744 | 0.765 | 1.773 | 0.623 | 0.618 | 22.373 |
-| fixed | 1.969 | 2.0 | 0.747 | 0.781 | 1.796 | 0.601 | 0.601 | 26.778 |
+| initial | 1.875 | 1.902 | 1.493 | 0.766 | 1.768 | 0.6 | - | 33.604 |
+| change-program | 1.955 | 2.007 | 0.743 | 0.768 | 1.756 | 0.613 | 0.61 | 32.684 |
+| change-copybook | 2.226 | 1.997 | 0.799 | 0.765 | 1.764 | 0.625 | 0.629 | 35.825 |
+| delete-program | 1.964 | 2.24 | 0.936 | 0.952 | 2.173 | 0.739 | 0.712 | 42.061 |
+| add-program | 2.187 | 1.905 | 1.686 | 0.874 | 2.031 | 0.629 | 0.64 | 43.846 |
+| mistake-in-copybook | 1.833 | 1.825 | 0.768 | 0.78 | 1.835 | 0.59 | 0.603 | 24.442 |
+| fixed | 1.65 | 1.713 | 0.741 | 0.761 | 1.758 | 0.592 | 0.603 | 33.292 |
 
 ## Exits and JSON
 
@@ -32,13 +32,25 @@ Project: 24 programs, 9 copybooks, 3 test suites, 5 SQL programs.
 
 | Phase | compile | compiled run | same counts as run | Java suites | JaCoCo files of COBOL |
 |---|---|---|---|---|---|
-| initial | 0 (1.998 s) | 0 (0.009 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| change-program | 0 (1.97 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| change-copybook | 0 (1.994 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| delete-program | 0 (1.902 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| add-program | 0 (1.933 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
-| mistake-in-copybook | 1 (0.763 s) | - | - | MATH:0 FMT:0 ORD:36 | 0 |
-| fixed | 0 (1.963 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| initial | 0 (1.994 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| change-program | 0 (1.988 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| change-copybook | 0 (2.015 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| delete-program | 0 (2.311 s) | 0 (0.009 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| add-program | 0 (2.184 s) | 0 (0.009 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+| mistake-in-copybook | 1 (0.765 s) | - | - | MATH:0 FMT:0 ORD:36 | 0 |
+| fixed | 0 (1.933 s) | 0 (0.008 s) | True | MATH:0 FMT:0 ORD:0 | 0 |
+
+## Graph offsets and Java coverage mapped to COBOL
+
+| Phase | layout matched/items (differ, missing) | Java batch translate | Java run same output | statements matched / differ / missed (code, no code) | procedures matched / differ / missed | branches matched / differ / missed (code, no code) |
+|---|---|---|---|---|---|---|
+| initial | 448/448 (0, 0) | 0 | true | 267 / 0 / 0 / 10 | 10 / 0 / 1 | 54 / 0 / 10 / 10 |
+| change-program | 448/448 (0, 0) | 0 | true | 267 / 0 / 0 / 10 | 10 / 0 / 1 | 54 / 0 / 10 / 10 |
+| change-copybook | 455/455 (0, 0) | 0 | true | 267 / 0 / 0 / 10 | 10 / 0 / 1 | 54 / 0 / 10 / 10 |
+| delete-program | 444/444 (0, 0) | 0 | true | 261 / 0 / 0 / 9 | 10 / 0 / 1 | 51 / 0 / 9 / 10 |
+| add-program | 458/458 (0, 0) | 0 | true | 265 / 0 / 0 / 10 | 10 / 0 / 1 | 52 / 0 / 10 / 10 |
+| mistake-in-copybook | 452/452 (0, 0) | 1 | - | copy/ORDLINE.cpy:7:12: not understood: 10 LINE-PRICE PIC S9(5)V99 COMP-3 | | |
+| fixed | 458/458 (0, 0) | 0 | true | 265 / 0 / 0 / 10 | 10 / 0 / 1 | 52 / 0 / 10 / 10 |
 
 ## Diagnostics
 
