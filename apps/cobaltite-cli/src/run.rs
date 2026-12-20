@@ -27,9 +27,9 @@ use crate::{executing_parser, inputs, report_messages, Options};
 pub struct Lowered {
     pub programs: Vec<Program>,
     /// The file of each.
-    sources: Vec<PathBuf>,
+    pub(crate) sources: Vec<PathBuf>,
     /// The text of the source of each, after COPY and REPLACE, for coverage.
-    texts: Vec<String>,
+    pub(crate) texts: Vec<String>,
     /// Those of each file, with the same programs in the same order.
     pub models: Vec<(PathBuf, Model)>,
 }

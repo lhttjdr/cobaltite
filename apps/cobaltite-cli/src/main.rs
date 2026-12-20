@@ -294,6 +294,9 @@ Options for run and sql:
                                    and branches are executed, and add the counts
                                    to the file (cobaltite-coverage.json if not
                                    given), as the agent of JaCoCo does.
+                                   For compile: put the counts into the program,
+                                   which COBALTITE_COVERAGE makes write them.
+                                   See docs/coverage.md.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables. For detect: everything which
