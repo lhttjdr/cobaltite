@@ -180,17 +180,20 @@ pub trait Database {
     /// and for each of them what it returned, NULL as `None`.
     fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
     /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
-    /// [`Database::scroll`] fetches in any order.
-    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool) -> Answered<()>;
+    /// [`Database::scroll`] fetches in any order; `locators` for the columns which are locators
+    /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators.
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind], scrollable: bool, locators: &[bool]) -> Answered<()>;
     /// The columns of the select list of `text`, which is not executed and whose bind variables
     /// need no values: none if it is no query (Pro*COBOL Programmer's Guide 10.2, 11-25).
     fn describe(&mut self, text: &str) -> Answered<Vec<Described>>;
     /// The row of a scrollable cursor where `to` moves it, and its number, counted from 1; `None`
-    /// when there is none there.
-    fn scroll(&mut self, cursor: &str, to: Scroll) -> Answered<Option<(Vec<Cell>, u64)>>;
+    /// when there is none there. The columns of `into` which are locators of LOBs, by their handles,
+    /// get the LOBs of the row as [`Database::select_lobs`] does: a column of a locator as NULL, or
+    /// an empty text.
+    fn scroll(&mut self, cursor: &str, to: Scroll, into: &[Option<(u64, LobKind)>]) -> Answered<Option<(Vec<Cell>, u64)>>;
     /// The next `n` rows of an open cursor, each fetched when it is wanted; fewer when there are
-    /// no more.
-    fn fetch(&mut self, cursor: &str, n: usize) -> Answered<Vec<Vec<Cell>>>;
+    /// no more. `into` as of [`Database::scroll`].
+    fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<(u64, LobKind)>]) -> Answered<Vec<Vec<Cell>>>;
     fn close(&mut self, cursor: &str) -> Answered<()>;
     fn commit(&mut self) -> Answered<()>;
     fn rollback(&mut self) -> Answered<()>;
