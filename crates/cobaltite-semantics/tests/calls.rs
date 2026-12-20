@@ -526,3 +526,14 @@ fn numeric_literals_of_other_compilers() {
     assert_eq!(linked("01 P PIC S9(7)V99 COMP.", "CALL 'SUB' USING 5."), ["!5 has 0 decimals, but P of SUB has 2"]);
     assert_eq!(linked("01 P PIC S9(9) COMP.", "CALL 'SUB' USING BY VALUE 5."), ["!5 is passed by value, but SUB expects P by reference"]);
 }
+
+/// A national or DBCS literal names a program as its characters (Micro Focus, `names_of_programs`
+/// of the interpreter tests: `CALL G"日本"`, `CALL N'SUB'`).
+#[test]
+fn literal_names_with_a_prefix() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL G\"SUB\".\n    CALL N'SUB'.\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    GOBACK.\nEND PROGRAM SUB.\n";
+    let m = model(source, Dialect::MicroFocus);
+    let p = &m.programs[0];
+    assert!(p.calls.iter().all(|c| c.to == ["SUB"]), "{:?}", p.calls.iter().map(|c| &c.to).collect::<Vec<_>>());
+    assert!(p.issues.iter().all(|i| i.id != remarks::UNKNOWN_PROGRAM), "{:?}", p.issues.iter().map(|i| &i.text).collect::<Vec<_>>());
+}
