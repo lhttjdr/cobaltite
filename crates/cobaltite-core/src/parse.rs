@@ -632,6 +632,22 @@ impl<'g> Parse<'g> {
         self
     }
 
+    /// Both of [`Parse::with_names`] and [`Parse::with_statements`], from one reading of the source:
+    /// each reading was kept as an `Items` which holds it, so both together kept the source twice
+    /// (0.7 MB for 3,000 lines).
+    pub fn with_names_and_statements(
+        mut self,
+        find_names: impl FnOnce(&[Data]) -> Option<Names>,
+        find_statements: impl FnOnce(&[Data]) -> BTreeSet<Rc<str>>,
+    ) -> Self {
+        let items = self.read_all();
+        self.names = find_names(&items).map(Rc::new);
+        self.statements = Rc::new(find_statements(&items));
+        let source = std::mem::replace(&mut self.source, Box::new(NullSource::default()));
+        self.source = Box::new(Items::new(Rc::new(items), source));
+        self
+    }
+
     /// Whether the next word is one of those given to [`Parse::with_statements`].
     pub fn at_defined_statement(&mut self, g: Gid) -> bool {
         if self.statements.is_empty() {

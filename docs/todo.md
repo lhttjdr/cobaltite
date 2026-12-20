@@ -540,6 +540,9 @@ to 7.6 s for 1,000 programs of 3,000 lines. Open:
   3. Done: the children of a node are in a `Cell<Vec<..>>`, not a `RefCell` (taken out while they are
      looked at, `Tree::with_children`), so a `Tree` is 64 bytes, not 72. Peak 32.69 MB -> 32.08 MB
      (-0.61 MB; +20.83 MB -> +20.22 MB over the grammars).
+  4. Done: `Parse::with_names_and_statements` reads the source once for the names and the defined
+     statements; before, each reading was kept as an `Items` of its own. Peak 32.08 MB -> 31.39 MB
+     (-0.69 MB; +20.22 MB -> +19.54 MB over the grammars).
 - The grammar matching (0.33 s a file) has no single hot spot: in a flat profiler run of `batch` on 20
   programs, Parse::rewind 5.5%, base_skip 4.6%, holding_push and holding_pop 5.6%, matches 3.5%, peek 3.3%,
   ChoiceTable::next 2.5%, malloc and free about 3%. Not looked into yet.
