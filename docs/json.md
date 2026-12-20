@@ -1,7 +1,7 @@
 # Machine-readable output (`--json`)
 
-`cobaltite check --json` and `cobaltite run --json` write their outcome as one JSON document on
-standard output, for tools and for AI agents which develop COBOL. Positions and names are written as in the CFG/DFD export
+`cobaltite check --json`, `cobaltite run --json` and `cobaltite test --json` write their outcome as
+one JSON document on standard output, for tools and for AI agents which develop COBOL. Positions and names are written as in the CFG/DFD export
 (graph-export.md, "Ids" and "Positions"), so the two can be joined.
 
 The tests are `apps/cobaltite-cli/tests/json.rs`.
@@ -149,3 +149,59 @@ These are the same with and without `--json`. `--json` with another command than
 The exit code of run is the return code, so 1, 2 and 3 can also be return codes. `end` tells
 which it is. Without `--json`, the exit codes are the same: 2 for the command line or a
 description which is wrong, and 3 for a source which cannot be read, without a document.
+
+## The document of test
+
+`cobaltite test --json` runs the test cases of the Micro Focus Unit Testing Framework as without
+`--json` (mfunit.md), and tells each in the document instead of the lines on standard output.
+The reports are still written as the options of the runner say.
+
+```json
+{
+  "version": 1,
+  "command": "test",
+  "files": ["suite.cbl"],
+  "diagnostics": [],
+  "cases": [
+    { "name": "MFUT_Passes", "outcome": "passed", "return_code": 0, "messages": [], "error": null,
+      "millis": 3, "output": "fine\n", "errors": "" },
+    { "name": "MFUT_Asserts", "outcome": "failed", "return_code": 0, "messages": ["Condition 6 has failed."],
+      "error": null, "millis": 1, "output": "", "errors": "" },
+    { "name": "MFUT_Errs", "outcome": "errored", "return_code": null, "messages": [],
+      "error": { "text": "there is no program \"NoSuchProgram\"", "position": { "file": "suite.cbl", "line": 19, "column": 8 } },
+      "millis": 1, "output": "", "errors": "before\n" }
+  ],
+  "summary": { "run": 3, "passed": 1, "failed": 1, "errored": 1 },
+  "exit": 1
+}
+```
+
+- `version`, `command` (`test`), `files` and `exit` are as in the document of check.
+- `diagnostics`: as in the document of run.
+- `cases`: the test cases in the order they ran.
+
+| Field | What it is |
+|---|---|
+| `name` | the name of the entry point, as the reports have it |
+| `outcome` | `passed`, `failed` or `errored` |
+| `return_code` | the RETURN-CODE of the test case; `null` when it errored |
+| `messages` | the messages of the unit test routines, such as MFU-ASSERT-FAIL-Z, in order |
+| `error` | for `errored`: `{"text", "position"}`; else `null` |
+| `millis` | how long it ran, in milliseconds |
+| `output`, `errors` | what it displayed, and displayed upon SYSERR, as in the document of run |
+
+- A test case fails with a return code which is not 0 (unless `-ignore-return-code`), or with a
+  message of a unit test routine (GUID-338FFB06).
+- With `--compiled` and `--java` each test case runs as a process of its own. Its output is taken
+  into the document as well. The position of an error is then `null`, and its text starts with the
+  place, as without `--json`.
+- `summary`: how many test cases ran, passed, failed and errored.
+
+The exit codes are those of the runner (GUID-C5A44CCA, mfunit.md), with and without `--json`:
+
+| Code | `test` | Document |
+|---|---|---|
+| 0 | all passed | yes |
+| 1 | one or more failed or errored | yes |
+| 36 | the sources have errors | yes, with the diagnostics and no test case; not when the suite which was read cannot be compiled (`--compiled`) or translated (`--java`) |
+| 32, 34, 35, 38, 42 | an invalid argument, no suite, no such test case, a report which cannot be written, what is refused | no; standard error tells why |

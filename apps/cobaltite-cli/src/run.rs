@@ -50,7 +50,7 @@ impl Lowered {
     }
 
     /// Where a run-time error is, for `--json`.
-    fn json_position(&self, paths: &json::Paths, program: usize, p: &Position) -> serde_json::Value {
+    pub fn json_position(&self, paths: &json::Paths, program: usize, p: &Position) -> serde_json::Value {
         json::ir_position(paths, &self.sources[program], p)
     }
 
@@ -216,7 +216,7 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
 }
 
 /// As [`lowered`], reporting to `sink`.
-fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
+pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
     let (mut lowered, mut sources, mut models, mut trees) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
