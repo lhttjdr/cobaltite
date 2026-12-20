@@ -156,7 +156,7 @@ pub(crate) struct Lowerer<'a> {
     /// What new blocks have for [`Block::segment`].
     pub segment: Option<u8>,
     /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
-    pub copies: std::collections::HashMap<*const cobaltite_core::data::Token, Rc<crate::Position>>,
+    pub copies: crate::syntax::Copies,
     /// The statements so far, see [`crate::Program::statements`].
     pub statements: Vec<crate::Statement>,
     /// Phrases which belong to another statement than the one they are in.
@@ -527,7 +527,9 @@ fn program<'a>(
         l.fail(Error { position: position(&r.node), text });
     }
     if !l.errors.is_empty() {
-        return Err(std::mem::take(&mut l.errors));
+        let mut errors = std::mem::take(&mut l.errors);
+        l.with_copies(&mut errors);
+        return Err(errors);
     }
     let mut memory = vec![0; l.size];
     for (address, bytes) in values {
@@ -734,6 +736,18 @@ impl<'a> Lowerer<'a> {
     pub fn fail(&mut self, e: Error) {
         if !self.errors.iter().any(|x| x.position == e.position && x.text == e.text) {
             self.errors.push(e);
+        }
+    }
+
+    /// Gives an error which is in a copybook the COPY statements which brought it in, which the
+    /// errors of the statements already have (docs/json.md, Positions).
+    pub fn with_copies(&self, errors: &mut [Error]) {
+        for e in errors {
+            if e.position.copied_at.is_none() {
+                if let Some(at) = self.copies.at(&e.position) {
+                    e.position.copied_at = Some(at);
+                }
+            }
         }
     }
 
