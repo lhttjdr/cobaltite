@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use oracle::sql_type::{Bfile, Blob, Clob, Lob, Nclob, OracleType, RefCursor, Timestamp, ToSql};
 use oracle::{Connection, ErrorKind, FetchMode, ResultSet, Row, SqlValue, Statement, StatementBuilder};
 
-use super::database::{Answered, Bind, BindKind, Bound, LobData, LobDone, LobKind, LobOp, LobType, Database, Described, Failed, Scroll, TableKind};
+use super::database::{Answered, Bind, BindKind, Bound, LobData, LobDone, LobKind, LobOp, LobType, Database, Described, Failed, Returning, Scroll, TableKind};
 use crate::{Cell, Value};
 
 pub struct Oracle {
@@ -429,26 +429,75 @@ impl Database for Oracle {
         }
     }
 
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         let c = self.connection()?;
         let mut statement = c.statement(text).build().map_err(failed)?;
         for (i, b) in binds.iter().enumerate() {
             let sent = self.bound(b)?;
             statement.bind(i + 1, &sent).map_err(failed)?;
         }
-        for (j, &number) in into.iter().enumerate() {
-            let t = if number { OracleType::Number(0, 0) } else { OracleType::Varchar2(32767) };
+        for (j, r) in into.iter().enumerate() {
+            let t = match r {
+                Returning::Number => OracleType::Number(0, 0),
+                Returning::Text => OracleType::Varchar2(32767),
+                Returning::Lob(_, kind) => lob_oratype(*kind),
+            };
             statement.bind(binds.len() + j + 1, &t).map_err(failed)?;
         }
         statement.execute(&[]).map_err(failed)?;
-        // What each bind variable of INTO got, a value for each row.
-        let columns = (0..into.len()).map(|j| statement.returned_values::<_, Option<String>>(binds.len() + j + 1)).collect::<Result<Vec<_>, _>>().map_err(failed)?;
-        let n = columns.first().map_or(0, Vec::len);
-        let rows = (0..n).map(|r| columns.iter().map(|c| c[r].clone()).collect()).collect();
+        // What each bind variable of INTO got, a value for each row: for a locator of a LOB the
+        // LOB of the row, which the database keeps for its handle.
+        enum Column {
+            Text(Vec<Option<String>>),
+            Lob(Vec<Option<LobRef>>, u64),
+        }
+        let mut columns = Vec::new();
+        let mut n = 0;
+        for (j, r) in into.iter().enumerate() {
+            let i = binds.len() + j + 1;
+            let column = match r {
+                Returning::Lob(handle, kind) => {
+                    let lobs: Vec<Option<LobRef>> = match kind {
+                        LobKind::Blob => statement.returned_values::<_, Option<Blob>>(i).map_err(failed)?.into_iter().map(|l| l.map(LobRef::Blob)).collect(),
+                        LobKind::Clob => statement.returned_values::<_, Option<Clob>>(i).map_err(failed)?.into_iter().map(|l| l.map(LobRef::Clob)).collect(),
+                        LobKind::Nclob => statement.returned_values::<_, Option<Nclob>>(i).map_err(failed)?.into_iter().map(|l| l.map(LobRef::Nclob)).collect(),
+                        LobKind::Bfile => statement.returned_values::<_, Option<Bfile>>(i).map_err(failed)?.into_iter().map(|l| l.map(LobRef::Bfile)).collect(),
+                    };
+                    Column::Lob(lobs, *handle)
+                }
+                _ => Column::Text(statement.returned_values::<_, Option<String>>(i).map_err(failed)?),
+            };
+            n = n.max(match &column {
+                Column::Text(c) => c.len(),
+                Column::Lob(c, _) => c.len(),
+            });
+            columns.push(column);
+        }
         let count = statement.row_count().map_err(failed)?;
         let rowid = statement.last_row_id().map_err(failed)?;
         drop(statement);
         self.rowid = rowid;
+        let at = self.current.clone();
+        let mut rows = Vec::with_capacity(n);
+        for r in 0..n {
+            let mut row = Vec::with_capacity(columns.len());
+            for col in &columns {
+                match col {
+                    Column::Text(c) => row.push(c[r].clone()),
+                    Column::Lob(lobs, handle) => match &lobs[r] {
+                        Some(lob) => {
+                            self.lobs.insert(*handle, (at.clone(), lob.clone()));
+                            row.push(Some(String::new()));
+                        }
+                        None => {
+                            self.lobs.remove(handle);
+                            row.push(None);
+                        }
+                    },
+                }
+            }
+            rows.push(row);
+        }
         Ok((count, rows))
     }
 

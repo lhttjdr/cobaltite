@@ -1316,15 +1316,15 @@ tests/oracle/lob, which runs with the database and with the answers of lob.toml.
 - `ALLOCATE` gives a BLOB, CLOB or NCLOB which is empty on the database, and of no table (13-5), as the
   answers give it an empty LOB; `FREE` drops it.
 - A statement sends a locator as the LOB of the database which it holds, or NULL of the type of the locator
-  when it holds none (13-5, 13-8).
+  when it holds none (13-5, 13-8). `RETURNING ... INTO` a locator gets the LOB of the row (5-7, 13-5).
 - The statements of LOBs work on the database: `DESCRIBE`, `READ`, `WRITE`, `WRITE APPEND`, `TRIM`, `ERASE`,
   `APPEND`, `COPY`, `ASSIGN`, `OPEN`, `CLOSE`, `CREATE TEMPORARY` and `FREE TEMPORARY`. They go through
   DBMS_LOB in blocks of PL/SQL, as the crate counts positions in a CLOB in UTF-16 units; `ASSIGN` is the
   assignment of PL/SQL, which copies a temporary LOB (13-9).
 - An error of the database is the SQLCODE, where the answers refuse (the codes are below).
 - Refused with the reason:
-  - `RETURNING ... INTO` a locator (tests/oracle-refused/lob-returning), and a block of PL/SQL with a locator
-    as a bind variable when the interpreter of PL/SQL executes it, as it has no LOBs;
+  - host tables of locators (tests/oracle-refused/lob-table), and a block of PL/SQL with a locator as a bind
+    variable when the interpreter of PL/SQL executes it, as it has no LOBs;
   - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
 - `FILE SET`, `FILE CLOSE ALL` and `LOAD FROM FILE` go to the database, but no test runs them yet.
 

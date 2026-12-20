@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use cobaltite_plsql::{NoSql, Options, Session};
 
-use super::database::{Answered, Bind, Bound, Database, Described, Failed, LobDone, LobKind, LobOp, Scroll};
+use super::database::{Answered, Bind, Bound, Database, Described, Failed, LobDone, LobKind, LobOp, Returning, Scroll};
 
 pub struct Interpreted {
     /// The database of `[database]`, if there is one.
@@ -72,7 +72,7 @@ impl Database for Interpreted {
         }
     }
 
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)> {
         self.inner()?.returning(text, binds, into)
     }
 

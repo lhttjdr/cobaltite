@@ -115,6 +115,15 @@ pub enum LobOp {
     FileCloseAll,
 }
 
+/// What a host variable of INTO of RETURNING ... INTO gets (Pro*COBOL Programmer's Guide 10.2,
+/// 5-7): a NUMBER, a text, or the LOB of a locator, by the handle of the locator (13-5, 13-8).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Returning {
+    Number,
+    Text,
+    Lob(u64, LobKind),
+}
+
 /// What a [`LobOp`] gives.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LobDone {
@@ -171,9 +180,9 @@ pub trait Database {
     /// (7-6).
     fn execute_many(&mut self, text: &str, rows: &[Vec<Bind>]) -> (u64, Answered<()>);
     /// INSERT, UPDATE or DELETE with RETURNING ... INTO, whose bind variables are `binds` and
-    /// then one for each host variable of INTO, `true` for a NUMBER: the rows which it changed,
-    /// and for each of them what it returned, NULL as `None`.
-    fn returning(&mut self, text: &str, binds: &[Bind], into: &[bool]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
+    /// then one for each host variable of INTO ([`Returning`]): the rows which it changed, and
+    /// for each of them what it returned, NULL as `None`; a locator as an empty text for a LOB.
+    fn returning(&mut self, text: &str, binds: &[Bind], into: &[Returning]) -> Answered<(u64, Vec<Vec<Option<String>>>)>;
     /// Opens a cursor for a query, and fetches nothing yet; `scrollable` for one whose rows
     /// [`Database::scroll`] fetches in any order; `locators` for the columns which are locators
     /// of LOBs, `true` from the first (see `Cursor::locators`), which it must get as locators.
