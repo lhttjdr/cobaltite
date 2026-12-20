@@ -296,7 +296,9 @@ fn jacoco_report_maps_to_the_cobol() {
                    \x20   EVALUATE A\n        WHEN 1 DISPLAY 'first'\n        WHEN 2 DISPLAY 'second'\n        WHEN OTHER CONTINUE\n    END-EVALUATE\n\
                    \x20   PERFORM COUNTING UNTIL N = 3\n\
                    \x20   IF N > 5\n        DISPLAY 'many'\n    END-IF\n\
-                   \x20   STOP RUN.\nCOUNTING.\n    ADD 1 TO N.\nNEVER.\n    DISPLAY 'never'.\n";
+                   \x20   PERFORM LOOPING\n\
+                   \x20   STOP RUN.\nCOUNTING.\n    ADD 1 TO N.\nNEVER.\n    DISPLAY 'never'.\n\
+                   LOOPING.\n    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 2\n        DISPLAY 'tick'\n    END-PERFORM.\n";
     std::fs::write(folder.join("shop.cbl"), program).unwrap();
     let bin = env!("CARGO_BIN_EXE_cobaltite");
     let run = |args: &[&str]| {

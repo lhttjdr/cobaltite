@@ -84,7 +84,8 @@ pub fn read(source: &str) -> Result<Vec<Case>, String> {
                     Some("text") => BindKind::Text,
                     Some("date") => BindKind::Date,
                     Some("boolean") => BindKind::Boolean,
-                    _ => return Err(format!("a bind of {name} has no type number, text, date or boolean")),
+                    Some("raw") => BindKind::Raw,
+                    _ => return Err(format!("a bind of {name} has no type number, text, date, boolean or raw")),
                 };
                 let value = match b.get("value") {
                     None => None,

@@ -236,25 +236,25 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let table_n = table_rows.or(repeated_rows).or(block_rows);
         // The values of USING DESCRIPTOR and of an SQLDA, which `answered` took from it, one for
         // each bind variable of the statement (10-18, 11-6).
-        let numbers_given = match (&s.using_ansi, &s.using_oracle) {
-            (Some(d), _) => Some(self.ansi_numbers(s.oracle.unwrap_or_default(), d)?),
-            (_, Some(d)) => Some(self.oracle_numbers(d)?),
+        let kinds_given = match (&s.using_ansi, &s.using_oracle) {
+            (Some(d), _) => Some(self.ansi_kinds(s.oracle.unwrap_or_default(), d)?),
+            (_, Some(d)) => Some(self.oracle_kinds(d)?),
             _ => None,
         };
-        if numbers_given.is_some() && block {
+        if kinds_given.is_some() && block {
             return refuse("a block of PL/SQL with a descriptor or an SQLDA");
         }
-        let columns: Vec<Vec<Bind>> = if let Some(numbers) = &numbers_given {
+        let columns: Vec<Vec<Bind>> = if let Some(kinds) = &kinds_given {
             // With FOR n, n values of each item, one after the other (`ansi_values`,
             // `oracle_values`): the n elements of a column, as those of a host table.
             let n = descriptor_n.unwrap_or(1);
-            if numbers.len() * n != values.len() {
+            if kinds.len() * n != values.len() {
                 return refuse("a descriptor whose items are not one for one with their values");
             }
             values
                 .chunks(n)
-                .zip(numbers)
-                .map(|(elements, &number)| elements.iter().map(|(_, v)| Bind { value: v.clone(), kind: BindKind::of_number(number) }).collect())
+                .zip(kinds)
+                .map(|(elements, &kind)| elements.iter().map(|(_, v)| Bind { value: v.clone(), kind }).collect())
                 .collect()
         } else {
             let each = |h: &Host<M::Place>| if table_n.is_some() && h.occurs.is_some() { table_n.expect("it has tables") } else { 1 };
@@ -891,9 +891,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }), &text)
     }
 
-    /// For each item of the descriptor `d` which USING gives the values of, whether its value is
-    /// sent as a NUMBER, by the external datatype of the item (see [`sent_as_number`]).
-    fn ansi_numbers(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>) -> Done<Vec<bool>> {
+    /// For each item of the descriptor `d` which USING gives the values of, what its value is
+    /// sent as, by the external datatype of the item (see [`sent_kind`]).
+    fn ansi_kinds(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>) -> Done<Vec<BindKind>> {
         let key = self.ansi_key(d)?;
         let Some(area) = self.session.descriptors.get(&key) else { return wrong(format!("the descriptor {} is not allocated", key.1)) };
         let mut out = Vec::new();
@@ -902,17 +902,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let Some(AnsiData::Value(host, _) | AnsiData::Ref(host)) = &entry.data else { return Err(ansi_not_set(&what)) };
             let host = self.ansi_typed(o, entry.kind, host);
             let (code, _) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
-            out.push(sent_as_number(code, &what)?);
+            out.push(sent_kind(code, &what)?);
         }
         Ok(out)
     }
 
     /// The same for the bind variables of the SQLDA `d` of Method 4, by BNDDVTYP.
-    fn oracle_numbers(&self, d: &OracleSqlda<M::Place>) -> Done<Vec<bool>> {
+    fn oracle_kinds(&self, d: &OracleSqlda<M::Place>) -> Done<Vec<BindKind>> {
         let mut out = Vec::new();
         for j in 1..=self.sqlda_room(d)? {
             let code = (self.sqlda_value(&d.kind.occurrence(j))? & 0x7FFF) as i32;
-            out.push(sent_as_number(code, &format!("the bind variable {j} of the SQLDA, of BNDDVTYP({j})"))?);
+            out.push(sent_kind(code, &format!("the bind variable {j} of the SQLDA, of BNDDVTYP({j})"))?);
         }
         Ok(out)
     }
@@ -930,15 +930,24 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 }
 
-/// Whether a value of the external datatype `code` (Pro*COBOL Programmer's Guide 10.2, Table 11-2
-/// on 11-12) is sent to the database as a NUMBER, or as a text: the numbers NUMBER, INTEGER,
-/// FLOAT, VARNUM, DECIMAL and DISPLAY, which are made a number, and the characters VARCHAR2,
-/// STRING, LONG, VARCHAR, LONG VARCHAR, CHARF and CHARZ. ROWID, DATE, the raws and the others are
-/// not sent as they are: see the refusal of them for EXEC SQL VAR in `from_database`.
-fn sent_as_number(code: i32, what: &str) -> Done<bool> {
+/// What a value of the external datatype `code` (Pro*COBOL Programmer's Guide 10.2, Table 11-2 on
+/// 11-12) is sent to the database as, by the type of its BNDDVTYP or TYPE of a descriptor:
+/// - a NUMBER (`BindKind::Number`) for the numbers NUMBER (2), INTEGER (3), FLOAT (4), VARNUM
+///   (6), DECIMAL (7) and DISPLAY (91), which are made a number;
+/// - a VARCHAR2 (`BindKind::Text`) for the characters VARCHAR2 (1), STRING (5), LONG (8),
+///   VARCHAR (9), LONG VARCHAR (94), CHARF (96), CHARZ (97) and CHAR (1), and for ROWID (11): the
+///   database makes a ROWID of the text which the host variable holds, as it does for EXEC SQL
+///   VAR ... IS ROWID (4-6, 4-7, 4-25);
+/// - a DATE (`BindKind::Date`) for DATE (12), from its 7 bytes (4-4, Table 4-3);
+/// - a RAW (`BindKind::Raw`) for RAW (23), LONG RAW (24), VARRAW (15) and LONG VARRAW (95), as the
+///   hexadecimal characters of their bytes, which `descriptor_value` gives (4-6 to 4-8).
+/// The others are not sent yet.
+fn sent_kind(code: i32, what: &str) -> Done<BindKind> {
     match code {
-        2 | 3 | 4 | 6 | 7 | 91 => Ok(true),
-        1 | 5 | 8 | 9 | 94 | 96 | 97 => Ok(false),
+        2 | 3 | 4 | 6 | 7 | 91 => Ok(BindKind::Number),
+        1 | 5 | 8 | 9 | 94 | 96 | 97 | 11 => Ok(BindKind::Text),
+        12 => Ok(BindKind::Date),
+        15 | 23 | 24 | 95 => Ok(BindKind::Raw),
         _ => wrong(format!("not supported with a database yet: {what}, of the external datatype {code}, which is sent as its bytes")),
     }
 }

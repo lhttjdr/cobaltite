@@ -487,8 +487,9 @@ is also its default (13-7, 13-8):
   less than that of `FIRST` (13-17). `NEXT` and `LAST` with an offset are refused, as the manual does not
   have one there.
 - `COPY` and `LOAD FROM FILE` stop at the end of the source without an error, and fill a gap with zero bytes
-  or spaces (13-10, 13-14). `LOAD` puts the bytes of the file into a CLOB as UTF-8, without converting them,
-  and needs a BFILE which that locator opened, as `READ` does; the manual does not say so for `LOAD`.
+  or spaces (13-10, 13-14). `LOAD` puts the bytes of the file into a CLOB or an NCLOB as AL16UTF16, pairs
+  of bytes, big-endian, as the database reads them (below), without converting them, and drops a byte left
+  over; it needs a BFILE which that locator opened, as `READ` does; the manual does not say so for `LOAD`.
 - `ERASE` overwrites with zero bytes or spaces up to the end, and returns how many (13-12); `TRIM` to a
   length larger than the current one is an error (13-17); `APPEND` adds a LOB of the same type (13-8).
 - `ASSIGN` makes both locators refer to the same LOB, or file (13-9); a BFILE is open only by the locator
@@ -866,6 +867,16 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `JSON_MERGEPATCH`, `JSON_SERIALIZE` and `JSON_TRANSFORM` with their clauses | 19 (pages 151, 165 and 177 of chapter 7, E96310-34) |
 | `JSON_SCALAR` with its clauses | 20 (7-176) |
 | `TRUE`, `FALSE`, a name or a host variable as a condition (`BOOLEAN`); `VECTOR_EMBEDDING` with `USING`; `<->`, `<=>` and `<#>` | 23 (p. ii, page 34 of chapter 2; page 490 of chapter 7; page 2 of chapter 4) |
+| `WITH READ ONLY`, `WITH CHECK OPTION` of a view | 8.0.5 (CREATE VIEW, 4-364 of the Oracle8 SQL Reference 8.0.5) |
+| `WITH READ ONLY`, `WITH CHECK OPTION` of the subquery of `DELETE`, `INSERT` and `UPDATE` | 8.1.5 (DELETE, `dml_table_expression_clause::=`, 7-438 of the Oracle8i SQL Reference 8.1.5) |
+| `ORGANIZATION HEAP` and `INDEX` of `CREATE TABLE` | 8.0.5 (CREATE TABLE, 4-308 of the Oracle8 SQL Reference 8.0.5) |
+| `CREATE SEQUENCE` with `KEEP`, `NOKEEP`, `SESSION` or `GLOBAL`; `SHARING`; `SCALE`, `EXTEND`, `NOEXTEND` or `NOSCALE`; `SHARD`, `NOSHARD` or `IF NOT EXISTS` | 12.1 (`create_sequence::=`, 15-97 of the SQL Language Reference 12.1); 12.2, 18 (15-3); 19 (page 3) |
+
+`ROLLBACK ... FORCE` and `ALTER SESSION SET` are older than 8.0: the Precompilers 1.8 Guide has them
+(appendix F, "ROLLBACK (Executable Embedded SQL)"; chapter 3, ALTER SESSION SET), as the Oracle8 SQL
+Reference 8.0.5 does, and so does `CREATE SEQUENCE` without the options above (4-281). These and the
+rows of `WITH READ ONLY`, `ORGANIZATION` and `CREATE SEQUENCE` above are of the test
+`versions_of_pro_cobol`.
 
 The SQL/JSON functions of this table have rules of the grammar; their clauses, each by its own
 release, and what PL/SQL forbids in its expressions are in
@@ -1100,7 +1111,7 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 What is sent to the database can be logged: with the environment variable `COBALTITE_DATABASE_LOG` naming
 a file, `run` and compiled programs write into it a line of JSON for each call, as
 `["execute","UPDATE T SET N = :1",[["5","Number"]]]`: the text, each bind variable's value (null for NULL)
-and the type it is sent as: `Text` (a VARCHAR2), `Number`, `Date` or `Boolean`, and `Blob`, `Clob`, `Nclob` or `Bfile` for a locator of a LOB. The Java translation, through JDBC, writes the same lines with the
+and the type it is sent as: `Text` (a VARCHAR2), `Number`, `Date`, `Boolean` or `Raw` (a RAW, as the hexadecimal characters of its bytes), and `Blob`, `Clob`, `Nclob` or `Bfile` for a locator of a LOB. The Java translation, through JDBC, writes the same lines with the
 system property `cobaltite.database.log` ([java.md](java.md#a-database-through-jdbc)).
 
 - `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
@@ -1283,12 +1294,19 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
   - `DESCRIBE INPUT` and `DESCRIBE BIND VARIABLES` take the names from the text, as without one.
   - `DESCRIBE OUTPUT` and `DESCRIBE SELECT LIST` ask the database to describe the query without executing it
     (OCI describe only).
-  - `USING DESCRIPTOR` sends the values of the items or buffers, as a NUMBER or a text by their external
-    datatype (Table 11-2 on 11-12).
+  - `USING DESCRIPTOR` sends the values of the items or buffers by their external datatype (Table 11-2
+    on 11-12): as a NUMBER for NUMBER, INTEGER, FLOAT, VARNUM, DECIMAL and DISPLAY; as a text (VARCHAR2)
+    for the character types, and for ROWID (11), whose text the database makes a ROWID (4-6, 4-7, 4-25);
+    as a DATE for DATE (12), from its 7 bytes (4-4, Table 4-3); and as a RAW for RAW (23), LONG RAW (24),
+    VARRAW (15) and LONG VARRAW (95), the bytes themselves (with the length field of VARRAW and LONG
+    VARRAW). The host variable is that of the external datatype: by `EXEC SQL VAR`, or the COBOL datatype
+    of Table 11-2 on 11-12 (PIC X(n) with its bytes in the format of the type, 4-4, 4-6 to 4-8: the
+    ROWID as its text, 4-25, 4-26). With `TYPE_CODE=ANSI`, the negative of the Oracle code gives these
+    types too (10-3).
   - `FETCH ... INTO DESCRIPTOR` and `FETCH ... USING DESCRIPTOR` get the rows, and NOT FOUND after the last one
     (11-27).
-  - Tests: tests/oracle/ansidyn (Sample Program 12, 10-21 to 10-25) and method4 (Sample Program 10, with an
-    `UPDATE` of `INTEGER` binds).
+  - Tests: tests/oracle/ansidyn (Sample Program 12, 10-21 to 10-25), method4 (Sample Program 10, with an
+    `UPDATE` of `INTEGER` binds) and descvals (ROWID, DATE, RAW, VARRAW and LONG RAW values, with a NULL).
 - `FOR n` with a descriptor or an SQLDA, Oracle's bulk operations (10-7; "Using Host Tables with Method 4", 11-29
   to 11-33), takes n values of each item, one for each row:
   - `FOR n EXECUTE` of a prepared `INSERT`, `UPDATE`, `DELETE` or `MERGE` is one execution of n rows of binds,
@@ -1330,14 +1348,13 @@ system property `cobaltite.database.log` ([java.md](java.md#a-database-through-j
     values, and what the query does with them no guide tells. `FOR` is not allowed in a `SELECT`, as "its
     meaning is unclear" (7-13), and for `OPEN` the guides tell only the size (10-7). Checked: Pro\*COBOL
     Programmer's Guide 10.2 (7-12, 7-13, 10-7, 11-29 to 11-33). Also `FOR` in a `FETCH` of a scrollable cursor.
-  - A block of PL/SQL with a descriptor or an SQLDA, and values of `ROWID`, `DATE` and the raws, which are sent
-    as their bytes.
+  - A block of PL/SQL with a descriptor or an SQLDA.
   - Tests: tests/oracle-refused/describe-rowid, typecode-ansi and descriptor-for-open.
 - A compiled program keeps the items which `SET DESCRIPTOR` gives (`DATA`, `INDICATOR`, `RETURNED_LENGTH`)
   at their addresses, for the statements after it (10-4, 10-5). Test: tests/compile/sql-ansi-descriptors-ibm.
 
 Not yet, and refused with the reason: host tables in other statements than these, and the locators of LOBs
-which are not got by `SELECT INTO` or `FETCH` (below). Java does not execute SQL with a database yet.
+which are not got by `SELECT INTO` or `FETCH` (below).
 
 Locators of LOBs with a database refer to the LOBs of the database (G 10.2, 13-5 to 13-19). Test:
 tests/oracle/lob, which runs with the database and with the answers of lob.toml.
@@ -1368,8 +1385,7 @@ tests/oracle/lob, which runs with the database and with the answers of lob.toml.
   and a BFILE which a statement sends, a query gets and `RETURNING ... INTO` gives.
 - `LOAD FROM FILE` and `FILE CLOSE ALL` are tested by tests/oracle/lobload: the BFILE is `image.gif` of the
   DIRECTORY `CBL_LOB_DIR`, which `tools/oracle-db.sh` makes in the container, holding `HELLO`. It loads
-  it into a BLOB. Into a CLOB the database converts no characters (13-14), and what the bytes of the file
-  become there is not tested yet.
+  it into a BLOB, and into a CLOB: the database takes the bytes of the file as AL16UTF16 (below).
 
 What Oracle Database Free 23 did through the `oracle` crate (OCI):
 
@@ -1385,6 +1401,9 @@ What Oracle Database Free 23 did through the `oracle` crate (OCI):
 - A temporary LOB can be bound in `INSERT ... VALUES`, which inserts its value. Test: tests/oracle/loberr.
 - An empty NCLOB, which `ALLOCATE` gives, is `CAST(EMPTY_CLOB() AS NCLOB)`: `TO_NCLOB(EMPTY_CLOB())` is a
   temporary LOB, which `ISTEMPORARY` reports as one. Test: tests/oracle/lob.
+- `LOAD FROM FILE` into a CLOB took the bytes of the file as AL16UTF16, pairs of bytes, big-endian: `AB`
+  gave U+4142, `ABCD` U+4142 U+4344 and `HELLO` U+4845 U+4C4C, and a byte left over was dropped. The manual
+  says that no character set conversion is made (13-14). Test: tests/oracle/lobload.
 
 The sample programs of the Programmer's Guide 12.1 (in Japanese, the HTML in `reference/`) run with `run` against
 Oracle Database Free in the test `samples_of_the_guide` of `apps/cobaltite-cli/tests/oracle.rs`, which
@@ -1417,6 +1436,20 @@ it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run. It also
 interpreter of PL/SQL with Oracle. `tools/oracle-db.sh` alone starts the database and keeps it (container
 `cobaltite-oracle`): Oracle Database Free 23.26.4, by a fixed image, as the cases were measured with it. The
 merge test runs `tools/oracle-test.sh` as well.
+
+The tests of the database run at once, not one after another. Each program of `tests/oracle` makes and drops
+its own tables (`CBL_...`), and the tests that run the programs do them on up to 16 threads, the programs
+which share a table (`nothing` and `nothing-ansi`) one after the other. `with_the_database_and_with_the_answers`
+and `in_java_with_the_database` run the same programs as user COBALTITE and wait for each other: that user
+stays, as `loop` and `tables` print the name of its schema in an error of the database
+(`COBALTITE.CBL_EMP_PK`).
+
+Measured on the EC2 build machine, 2026-12-21:
+
+- Before, a program at a time, 330 s: `in_java_with_the_database` 162 s,
+  `with_the_database_and_with_the_answers` 131 s, `refused_with_the_database` 21 s, `samples_of_the_guide`
+  9 s, `host_length_with_the_database` 2.5 s, the cases of `cobaltite-description` 2 s.
+- Now, all at once: `apps/cobaltite-cli/tests/oracle` 24–30 s, the cases of `cobaltite-description` 1 s.
 
 ### The interpreter of PL/SQL
 

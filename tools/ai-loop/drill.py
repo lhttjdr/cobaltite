@@ -16,6 +16,7 @@ diagnostics' positions, IDs and COPY chains. The report goes to --report (JSON a
 
 import argparse
 import base64
+import gzip
 import hashlib
 import json
 import os
@@ -207,7 +208,12 @@ def analyze_graph(out_dir):
     ids, starts, ends = set(), [], []
     seen_edge = False
     vertex_after_edge = 0
-    for line in (out_dir / "graph.ndjson").read_text().splitlines():
+    graph = out_dir / "graph.ndjson"
+    if not graph.exists():
+        graph = out_dir / "graph.ndjson.gz"
+    with (gzip.open(graph, "rt", encoding="utf-8") if graph.suffix == ".gz" else graph.open(encoding="utf-8")) as f:
+        graph_lines = f.read().splitlines()
+    for line in graph_lines:
         out["lines"] += 1
         try:
             v = json.loads(line)
@@ -353,8 +359,12 @@ def arcadedb_base(arc, graph, report):
             pass
         start = now()
         import_dir = Path(report["import_dir"])
-        shutil.copy(graph / "graph.ndjson", import_dir / f"{DB}.ndjson")
-        res = arc.server(f"IMPORT DATABASE {DB} file:///import/{DB}.ndjson")
+        source = graph / "graph.ndjson"
+        if not source.exists():
+            source = graph / "graph.ndjson.gz"
+        suffix = ".ndjson.gz" if source.suffix == ".gz" else ".ndjson"
+        shutil.copy(source, import_dir / f"{DB}{suffix}")
+        res = arc.server(f"IMPORT DATABASE {DB} file:///import/{DB}{suffix}")
         r["import"] = {"exit": 0, "secs": round(now() - start, 3), "result": res.get("result")}
         start = now()
         n = 0
@@ -583,9 +593,242 @@ def step_java_coverage(rn, project, phase, jacoco):
                     if len(cells) > 8 and re.match(r"^(Test|Util|Ord|Sql)\w*$", cells[2]):
                         lines[cells[2]] = {"line_missed": int(cells[7]), "line_covered": int(cells[8]), "branch_missed": int(cells[5]), "branch_covered": int(cells[6])}
                 e["classes"] = lines
+                # JaCoCo's report mapped back to the COBOL lines, as the file run --coverage writes.
+                mapped = rn.out / f"java-{phase}-{suite}-mapped.json"
+                mo = rn.run(["coverage", "jacoco", str(xml), str(dump), "-o", str(mapped), "--project", ".", src, *deps])
+                me = {"exit": mo["exit"], "secs": mo["secs"]}
+                if mo["exit"] == 0 and mapped.exists():
+                    mp = json.loads(mapped.read_text())
+                    me.update({"programs": len(mp.get("programs", [])), "statements": sum(len(x.get("statements", [])) for x in mp.get("programs", [])), "executed": sum(1 for x in mp.get("programs", []) for s in x.get("statements", []) if s.get("count")), "procedures": sum(len(x.get("procedures", [])) for x in mp.get("programs", [])), "branches": sum(len(x.get("branches", [])) for x in mp.get("programs", [])), "positions": coverage_analysis(mp, project)})
+                else:
+                    me["stderr"] = mo["stderr"].strip()[:200]
+                e["mapped"] = me
             else:
                 e["report_stderr"] = (p.stderr or p.stdout).strip().splitlines()[-1:]
         out.append(e)
+    return out
+
+
+def layout_rows(text):
+    """The rows of `cobaltite layout` by program: (qualified name, level, offset, length). A name is
+    qualified as a DataItem id is, outermost first: FILLER is FILLER~n, the n-th FILLER of its group."""
+    programs, prog, stack, fillers = {}, None, [], {}
+    for line in text.splitlines():
+        if line.startswith("PROGRAM "):
+            prog = line[len("PROGRAM "):].strip()
+            programs[prog] = []
+            stack, fillers = [], {}
+            continue
+        if prog is None or not line.strip() or line.startswith("  offset"):
+            continue
+        off, length = line[0:8].strip(), line[8:16].strip()
+        rest = line[26:]
+        lead = len(rest) - len(rest.lstrip(" "))
+        depth = lead // 2
+        level = rest[lead:lead + 2].strip()
+        name = rest[lead + 3:].split(" ", 1)[0]
+        stack = stack[:depth]
+        if name == "FILLER":
+            key = tuple(stack)
+            fillers[key] = fillers.get(key, 0) + 1
+            own = f"FILLER~{fillers[key]}"
+        else:
+            own = name
+        stack.append(own)
+        programs[prog].append((".".join(stack), level, off, length))
+    return programs
+
+
+def step_layout(rn, project, phase, analyze_full):
+    """DataItem `offset` and `length` in the graph (format 7, docs/graph-export.md) against `cobaltite
+    layout`: the same bytes for every item, `~` for offset_varies, `!` for assumed layout, `?` for
+    an item whose place is not known. Layout reads the sources as the project says; it has no --project."""
+    graph = rn.out / f"analyze-{phase}" / "graph.ndjson"
+    if analyze_full.get("exit") != 0 or not graph.exists():
+        return {"skipped": "analyze did not write the graph"}
+    opts = ["--dialect", "MF", "--format", "fixed", "-I", "copy", "--preprocess", "--sql", "oracle"]
+    r = rn.run(["layout", *opts, *sources(project)])
+    out = {"exit": r["exit"], "secs": r["secs"]}
+    if r["exit"] != 0:
+        out["stderr"] = r["stderr"].strip()[:300]
+        return out
+    rows = layout_rows(r["stdout"])
+    items = {}
+    for line in graph.read_text().splitlines():
+        v = json.loads(line)
+        if v["type"] == "node" and v["labels"][0] == "DataItem":
+            prog, path = v["id"][len("data:"):].split("/", 1)
+            items[(prog, path)] = v["properties"]
+    matched = mismatch = missing_in_graph = missing_in_layout = 0
+    issues = []
+    for prog, list_ in rows.items():
+        paths = set()
+        for path, level, off, length in list_:
+            paths.add(path)
+            p = items.get((prog, path))
+            if p is None:
+                missing_in_graph += 1
+                if len(issues) < 8:
+                    issues.append(f"{prog}/{path}: in layout, not in the graph")
+                continue
+            g_off = "?" if "offset" not in p else f"{p['offset']}{'~' if p.get('offset_varies') else ''}{'!' if 'layout' in p.get('assumed', []) else ''}"
+            g_len = "?" if "length" not in p else str(p["length"])
+            if g_off != off or g_len != length:
+                mismatch += 1
+                if len(issues) < 8:
+                    issues.append(f"{prog}/{path}: layout offset {off} length {length}, graph offset {g_off} length {g_len}")
+            else:
+                matched += 1
+        for (gprog, path) in items:
+            if gprog == prog and path not in paths:
+                missing_in_layout += 1
+                if len(issues) < 8:
+                    issues.append(f"{gprog}/{path}: in the graph, not in layout")
+    for gprog in sorted({g for g, _ in items} - set(rows)):
+        missing_in_layout += sum(1 for g, _ in items if g == gprog)
+        if len(issues) < 8:
+            issues.append(f"{gprog}: a program of the graph without a PROGRAM line of layout")
+    out.update({"programs": len(rows), "items": sum(len(x) for x in rows.values()), "graph_items": len(items), "matched": matched, "mismatch": mismatch, "missing_in_graph": missing_in_graph, "missing_in_layout": missing_in_layout, "issues": issues})
+    return out
+
+
+def drop_files_section(text):
+    """A description of the input without [files]: what a program translated to Java takes (it finds the
+    files by environment variables, DD_<name> of Micro Focus), with the answers of SQL."""
+    out, skip = [], False
+    for line in text.splitlines(True):
+        s = line.strip()
+        if s == "[files]":
+            skip = True
+            continue
+        if skip:
+            if s == "" or s.startswith("["):
+                skip = False
+            else:
+                continue
+        out.append(line)
+    return "".join(out)
+
+
+def compare_jacoco(mapped, cov, java_sources):
+    """The statements, procedures and branches which `cobaltite coverage jacoco` mapped to COBOL against
+    those of `run --coverage` (docs/coverage.md, Java): JaCoCo tells whether, so a count of run is
+    compared as 1 if it is more than 0. What is in the mapped file must be in the run's with the same
+    count; what the run has and the mapped file not must have no Java code of its own in the generated
+    Java, or its own place is in COBOL_LINES. Branches which are not known are left out by design."""
+    runs = {p["id"]: p for p in cov.get("programs", [])}
+    javas = {p["id"]: p for p in mapped.get("programs", [])}
+    res = {"programs": len(javas), "matched": {}, "count_differs": {}, "missing_with_java_code": {}, "examples_with_java_code": [], "missing_without_java_code": {}, "missing_procedures": [], "decisions_in_mapped": sum(len(p.get("decisions", []) or []) for p in javas.values()), "issues": []}
+    for part in ("statements", "procedures", "branches"):
+        res["matched"][part] = 0
+        res["count_differs"][part] = 0
+        res["missing_with_java_code"][part] = 0
+        res["missing_without_java_code"][part] = 0
+
+    def entries(p, part):
+        out = {}
+        for e in p.get(part, []) or []:
+            k = (e["statement"], e["case"]) if part == "branches" else e["id"]
+            out[k] = e
+        return out
+
+    def has_code(e):
+        at = e["position"]
+        return f"{at['file']}:{at['line']}:{at['column']}\\n" in java_sources
+
+    for pid, p in javas.items():
+        q = runs.get(pid)
+        if q is None:
+            res["issues"].append(f"{pid}: in the Java coverage, not in the run's")
+            continue
+        if p.get("hash") != q.get("hash"):
+            res["issues"].append(f"{pid}: the hash differs from the run's")
+        for part in ("statements", "procedures", "branches"):
+            a, b = entries(q, part), entries(p, part)
+            for k, e in b.items():
+                if k not in a:
+                    res["issues"].append(f"{pid}: {part} {k} is in the Java coverage, not in the run's")
+                    continue
+                if min(a[k]["count"], 1) != min(e["count"], 1):
+                    res["count_differs"][part] += 1
+                    if len(res["issues"]) < 10:
+                        res["issues"].append(f"{pid}: {part} {k}: run {a[k]['count']}, Java {e['count']}")
+                else:
+                    res["matched"][part] += 1
+            for k, e in a.items():
+                if k in b:
+                    continue
+                at = f"{e['position']['file']}:{e['position']['line']}:{e['position']['column']}"
+                if part == "procedures":
+                    # A procedure ran (count > 0): its probe should be known as its statements are.
+                    res["missing_procedures"].append({"program": pid, "id": str(k), "count": e["count"], "position": at})
+                elif has_code(e):
+                    res["missing_with_java_code"][part] += 1
+                    if len(res["examples_with_java_code"]) < 12:
+                        res["examples_with_java_code"].append({"program": pid, "part": part, "id": str(k), "count": e["count"], "position": at})
+                else:
+                    res["missing_without_java_code"][part] += 1
+    return res
+
+
+def step_java_batch(rn, project, phase, jacoco, run_step):
+    """The batch in Java: `cobaltite java --classes` translates the programs which are not test suites,
+    the program runs with the input description (without [files]) and the agent of JaCoCo, and
+    `cobaltite coverage jacoco` maps JaCoCo's report back to the COBOL lines; the counts are compared
+    with those which `run --coverage` wrote for the same program and input (docs/coverage.md, Java)."""
+    if not jacoco:
+        return {"skipped": "no --jacoco folder with org.jacoco.agent-*-runtime.jar and org.jacoco.cli-*-nodeps.jar"}
+    agent, cli = jacoco
+    batch = [s for s in sources(project) if not s.startswith("src/tests/")]
+    sem = rn.out / f"jclasses-{phase}"
+    if sem.exists():
+        shutil.rmtree(sem)
+    r = rn.run(["java", "--project", ".", "--classes", "-o", str(sem), *batch])
+    out = {"sources": len(batch), "translate_exit": r["exit"], "translate_secs": r["secs"]}
+    if r["exit"] != 0:
+        out["stderr"] = r["stderr"].strip().splitlines()[-3:]
+        return out
+    main = next((p.stem for p in sem.glob("*.class") if p.stem.lower() == "ord001"), None)
+    if main is None:
+        out["issues"] = ["no class Ord001 in the translated programs"]
+        return out
+    desc = rn.out / f"ORD001-java-{phase}.toml"
+    desc.write_text(drop_files_section((project / "input/ORD001.toml").read_text()))
+    execf = rn.out / f"jrun-{phase}.exec"
+    if execf.exists():
+        execf.unlink()
+    report_file = rn.out / f"report-java-{phase}.txt"
+    env = os.environ.copy()
+    env.update({"COBALTITE_INPUT": str(desc), "dd_ORDERIN": str(project / "data/orders.dat"), "dd_REPORTOUT": str(report_file)})
+    start = now()
+    p = subprocess.run(["java", f"-javaagent:{agent}=destfile={execf},append=true", "-Xss64m", "-cp", str(sem), main], cwd=str(project), env=env, capture_output=True, text=True, timeout=600)
+    out["run"] = {"exit": p.returncode, "secs": round(now() - start, 3), "output_sha256": hashlib.sha256(p.stdout.encode()).hexdigest()[:16], "same_output_as_run": hashlib.sha256(p.stdout.encode()).hexdigest()[:16] == run_step.get("output_sha256")}
+    if p.stderr.strip():
+        out["run"]["stderr"] = p.stderr.strip().splitlines()[-2:]
+    if not execf.exists():
+        out["issues"] = ["the agent wrote no exec file"]
+        return out
+    xml = rn.out / f"jrun-{phase}.xml"
+    start = now()
+    c = subprocess.run(["java", "-jar", str(cli), "report", str(execf), "--classfiles", str(sem), "--sourcefiles", ".", "--xml", str(xml)], cwd=str(project), capture_output=True, text=True, timeout=600)
+    out["jacoco"] = {"exit": c.returncode, "secs": round(now() - start, 3)}
+    if c.returncode != 0 or not xml.exists():
+        out["jacoco"]["stderr"] = (c.stderr or c.stdout).strip().splitlines()[-2:]
+        return out
+    mapped = rn.out / f"jacoco-mapped-{phase}.json"
+    if mapped.exists():
+        mapped.unlink()
+    m = rn.run(["coverage", "jacoco", str(xml), str(sem), "-o", str(mapped), "--project", ".", *batch])
+    out["map"] = {"exit": m["exit"], "secs": m["secs"]}
+    if m["exit"] != 0 or not mapped.exists():
+        out["map"]["stderr"] = m["stderr"].strip()[:300]
+        return out
+    mp = json.loads(mapped.read_text())
+    out["map"].update({"programs": len(mp.get("programs", [])), "statements": sum(len(x.get("statements", [])) for x in mp.get("programs", [])), "executed": sum(1 for x in mp.get("programs", []) for e in x.get("statements", []) if e.get("count")), "procedures": sum(len(x.get("procedures", [])) for x in mp.get("programs", [])), "branches": sum(len(x.get("branches", [])) for x in mp.get("programs", [])), "positions": coverage_analysis(mp, project)})
+    interp = rn.out / f"cov-{phase}.json"
+    if interp.exists():
+        src = "".join(f.read_text() for f in sem.glob("*.java"))
+        out["compare"] = compare_jacoco(mp, json.loads(interp.read_text()), src)
     return out
 
 
@@ -603,7 +846,7 @@ def step_analyze(rn, project, phase, base_dir, base_supported):
         else:
             up = rn.out / f"upper-{phase}"
             start = now()
-            b = rn.run(["analyze", "--project", ".", "--base", str(base_dir / "manifest.json"), "-o", str(up)])
+            b = rn.run(["analyze", "--project", ".", "--base", str(base_dir / "manifest.json"), "-o", str(up), "--apply-sql"])
             e = {"exit": b["exit"], "secs": round(now() - start, 3), "base": base_dir.name}
             if b["exit"] == 0:
                 m = json.loads((up / "manifest.json").read_text())
@@ -616,7 +859,11 @@ def step_analyze(rn, project, phase, base_dir, base_supported):
                 # The unit files: units/<unit>.jsonl, .jsonl.gz (format 3) or .cgu.gz (format 5).
                 unit_name = lambda p: re.sub(r"\.(jsonl|jsonl\.gz|cgu\.gz|cgu)$", "", str(p.relative_to(units_dir)).replace("\\", "/"))
                 e["written"] = sorted(unit_name(p) for p in units_dir.rglob("*") if p.is_file()) if units_dir.exists() else []
-                e["lines"] = sum(1 for _ in (up / "upsert.jsonl").open()) + sum(1 for _ in (up / "delete.jsonl").open())
+                upsert = up / "upsert.jsonl"
+                if not upsert.exists():
+                    upsert = up / "upsert.jsonl.gz"
+                with (gzip.open(upsert, "rt", encoding="utf-8") if upsert.suffix == ".gz" else upsert.open(encoding="utf-8")) as f:
+                    e["lines"] = sum(1 for _ in f) + sum(1 for _ in (up / "delete.jsonl").open())
             else:
                 e["stderr"] = b["stderr"].strip()[:300]
             out["incremental"] = e
@@ -806,8 +1053,10 @@ def main():
         entry["steps"]["test"] = step_tests(rn, project, phase)
         entry["steps"]["compiled"] = step_compiled(rn, project, phase, args.clang, native_lib)
         entry["steps"]["java_coverage"] = step_java_coverage(rn, project, phase, jacoco)
+        entry["steps"]["java_batch"] = step_java_batch(rn, project, phase, jacoco, entry["steps"]["run"])
         base_dir = out / f"analyze-{prev_phase}" if prev_phase else None
         entry["steps"]["analyze"] = step_analyze(rn, project, phase, base_dir, base_supported)
+        entry["steps"]["layout"] = step_layout(rn, project, phase, entry["steps"]["analyze"]["full"])
         if arc is not None:
             if i == 0:
                 entry["steps"]["arcadedb"] = arcadedb_base(arc, out / f"analyze-{phase}", report)
@@ -818,7 +1067,7 @@ def main():
         prev_phase = phase
         entry["secs"] = round(now() - start, 3)
         report["phases"].append(entry)
-        print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, compiled {entry['steps']['compiled'].get('compile_exit', 'skipped')}/{entry['steps']['compiled'].get('run_exit', '-')}, java {[x['exit'] for x in entry['steps']['java_coverage']] if isinstance(entry['steps']['java_coverage'], list) else 'skipped'}, analyze {entry['steps']['analyze']['full']['exit']}", flush=True)
+        print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, compiled {entry['steps']['compiled'].get('compile_exit', 'skipped')}/{entry['steps']['compiled'].get('run_exit', '-')}, java {[x['exit'] for x in entry['steps']['java_coverage']] if isinstance(entry['steps']['java_coverage'], list) else 'skipped'}, analyze {entry['steps']['analyze']['full']['exit']}, layout {entry['steps']['layout'].get('mismatch', 'skipped')}, jacoco {entry['steps']['java_batch'].get('map', {}).get('exit', entry['steps']['java_batch'].get('translate_exit', 'skipped'))}", flush=True)
 
     if arc is not None:
         try:
@@ -859,6 +1108,18 @@ def markdown(report):
         js = "skipped" if isinstance(j, dict) else " ".join(f"{x['suite'][4:]}:{x['exit']}" for x in j)
         cobol = "-" if isinstance(j, dict) else sum(len(x.get("cobol_files", [])) for x in j)
         lines.append(f"| {p['name']} | {comp} | {ran} | {c.get('same_counts_as_run', '-')} | {js} | {cobol} |")
+    lines += ["", "## Graph offsets and Java coverage mapped to COBOL", "", "| Phase | layout matched/items (differ, missing) | Java batch translate | Java run same output | statements matched / differ / missed (code, no code) | procedures matched / differ / missed | branches matched / differ / missed (code, no code) |", "|---|---|---|---|---|---|---|"]
+    for p in report["phases"]:
+        s = p["steps"]
+        l = s.get("layout", {})
+        b = s.get("java_batch", {})
+        lay = "skipped" if "skipped" in l else f"{l.get('matched', 0)}/{l.get('items', 0)}: {l.get('mismatch', 0)} differ, {l.get('missing_in_graph', 0) + l.get('missing_in_layout', 0)} missing"
+        c = b.get("compare")
+        if not c:
+            lines.append(f"| {p['name']} | {lay} | {b.get('translate_exit', 'skipped')} | {'-' if 'run' not in b else b['run'].get('same_output_as_run')} | {b.get('skipped', b.get('issues', b.get('map', {}).get('stderr', '-')))} | | |")
+            continue
+        miss = lambda part: f"{c['missing_with_java_code'][part]}/{c['missing_without_java_code'][part]}"
+        lines.append(f"| {p['name']} | {lay} | {b['translate_exit']} | {b['run'].get('same_output_as_run')} | {c['matched']['statements']} / {c['count_differs']['statements']} / {miss('statements')} | {c['matched']['procedures']} / {c['count_differs']['procedures']} / {len(c['missing_procedures'])} | {c['matched']['branches']} / {c['count_differs']['branches']} / {miss('branches')} |")
     lines += ["", "## Diagnostics", "", "| Phase | check total (copybook/with chain) | lint total | issues |", "|---|---|---|---|"]
     for p in report["phases"]:
         c = p["steps"]["check"].get("diagnostics", {})

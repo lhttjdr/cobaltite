@@ -77,7 +77,8 @@ JaCoCo 统计翻译出的 Java；`cobaltite coverage jacoco` 把它的报告映�
 - `cobaltite coverage jacoco <report.xml> <classes> [-o <file>] [options] <sources>` 读 JaCoCo 的 XML 报告（`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`）和类中的 SMAP，把程序的过程、语句和分支加到文件中（不给 `-o` 时为 `cobaltite-coverage.json`），id、位置和散列与 `run` 相同。源文件和选项与给 `cobaltite java` 的相同。
 - JaCoCo 覆盖了某位置的某一 Java 行上的指令，该位置即为已执行；其各行有指令而都未被覆盖时，即为未执行。
 - 自身位置有 Java 代码的语句，与该位置一样算作已执行或未执行。
-- IR 中同一块里的探针一起执行；一个块跳到只有它跳到的块时，两块的探针也一起执行。这样的一组中，若有一个只属于本组的位置已执行，该组即为已执行；若控制只能从未执行的组来到它，该组即为未执行。
+- IR 中同一块里的探针一起执行；一个块跳到只有它跳到的块时，两块的探针也一起执行。这样的一组中，若有一个只属于本组的位置已执行，或只在其中计数的语句已执行，该组即为已执行；若控制只能从未执行的组来到它，或其中计数的语句未执行，该组即为未执行。
+- 仍无法确定所在组的过程，例如以 `PERFORM VARYING` 开头、第一块只给循环变量赋初值的过程：若有它的语句已执行，则该过程已进入。
 - JaCoCo 只给出是否执行，不给次数：每个计数是 1 或 0。以上都无法判定的不写入文件：没有 Java 代码的语句，例如 `CONTINUE` 或方法末尾的 `STOP RUN`；以及在已执行的判断之后的边，例如没有 `ELSE` 的 `IF` 的 `false`。JaCoCo 的报告中没有条件（C2）和 MC/DC，文件中也没有 decisions。
 
 测试：apps/cobaltite-cli/tests/coverage.rs 的 `java_classes_carry_the_cobol_lines` 和 `jacoco_report_maps_to_the_cobol`（同一程序在解释器中和在带 JaCoCo agent 的 Java 中，逐条语句对照）。后者需要 `JACOCO_LIB` 或 `~/jacoco/lib` 中有 JaCoCo 的 `jacocoagent.jar` 和 `jacococli.jar`。
