@@ -222,8 +222,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     INTO :1 of a column and of ROWID, WHERE ROWID = :1, DUMMY = :1, DATE ... = :1, which Oracle Free
     23.26.4 took on 2026-12-20), static SQL in
     blocks, cursors, cursor variables, records, collections, local subprograms, stored subprograms and
-    packages, dynamic SQL, BULK COLLECT and FORALL, the SQL functions in expressions other than the character, numeric and NULL-related ones (done: src/functions.rs, tests/cases/functions.toml), DBMS_OUTPUT and the
-    common packages, docs en/zh/ja (input.md "Cases of PL/SQL", compatibility.md, note ¹⁷) and the
+    packages, dynamic SQL, BULK COLLECT and FORALL, the SQL functions in expressions other than the character, numeric and NULL-related ones (done: src/functions.rs, tests/cases/functions.toml), the common packages other than DBMS_OUTPUT (done: src/packages.rs,
+    tests/cases/dbms_output.toml; left of it GET_LINES, which needs collections, and its own errors, which
+    need the lines of SYS.DBMS_OUTPUT in ORA-06512), docs en/zh/ja (input.md "Cases of PL/SQL", compatibility.md, note ¹⁷) and the
     Java side (#39). Needed, a chapter a unit: the types (NUMBER with the arithmetic of Oracle, VARCHAR2, DATE,
     BOOLEAN, PLS_INTEGER) with their conversions and NULL; control statements; exceptions with `SQLCODE` and
     `SQLERRM`; cursors and cursor variables; records and collections; subprograms and packages; dynamic SQL,
