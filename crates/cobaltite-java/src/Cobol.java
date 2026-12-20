@@ -110,6 +110,106 @@ final class Cobol {
         System.exit(3);
     }
 
+    /** The bytes of a text: a character of it is a byte, as COBOL data are. */
+    private static byte[] bytesOfChars(String text) {
+        byte[] bytes = new byte[text.length()];
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) text.charAt(i);
+        }
+        return bytes;
+    }
+
+    /** DISPLAY of a text: its bytes as they are, which are the characters of the data. */
+    static void outPrint(String text) {
+        System.out.write(bytesOfChars(text), 0, text.length());
+    }
+
+    static void outPrintln(String text) {
+        outPrint(text);
+        System.out.write('\n');
+    }
+
+    /** DISPLAY UPON SYSERR of a text, as [`outPrint`]. */
+    static void errPrint(String text) {
+        System.err.write(bytesOfChars(text), 0, text.length());
+    }
+
+    static void errPrintln(String text) {
+        errPrint(text);
+        System.err.write('\n');
+    }
+
+    // -- national characters: UTF-16 with the first byte first (cobaltite-runtime `national`) -------
+
+    /** The bytes of a Java string of byte-characters. */
+    private static byte[] rawBytes(String text) {
+        return bytesOfChars(text);
+    }
+
+    /** A Java string of byte-characters from bytes. */
+    private static String rawOf(byte[] bytes) {
+        char[] out = new char[bytes.length];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = (char) (bytes[i] & 0xFF);
+        }
+        return new String(out);
+    }
+
+    /** `national` of national.rs: characters (UTF-8 bytes, as a Java string) as national ones. */
+    static String national(String utf8) {
+        String text;
+        try {
+            text = java.nio.charset.StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(rawBytes(utf8))).toString();
+        } catch (java.nio.charset.CharacterCodingException e) {
+            throw new Failed("this cannot be converted from or to national characters, as it is not valid UTF-8 or UTF-16");
+        }
+        return rawOf(text.getBytes(java.nio.charset.StandardCharsets.UTF_16BE));
+    }
+
+    /** National bytes fitted into an item of `size` bytes: truncated, or filled with national spaces (0, ' '). */
+    private static String fittedNational(String national, int size, boolean right) {
+        if (national.length() > size) {
+            return right ? national.substring(national.length() - size) : national.substring(0, size);
+        }
+        int need = size - national.length();
+        char[] pad = new char[need];
+        for (int i = 0; i < need; i++) {
+            pad[i] = i % 2 == 0 ? (char) 0 : ' ';
+        }
+        return right ? new String(pad) + national : national + new String(pad);
+    }
+
+    /** A text in UTF-8 bytes as national characters in an item of `size` bytes (`Kind::National`, `RightNational`). */
+    static String nationalOf(String utf8, int size, boolean right) {
+        return fittedNational(national(utf8), size, right);
+    }
+
+    /** National bytes in an item of `size` bytes. */
+    static String nationalPad(String national, int size, boolean right) {
+        return fittedNational(national, size, right);
+    }
+
+    /**
+     * `compare_national` of moves.rs: national characters by their bytes, with national spaces
+     * after the shorter; the bytes of a value which is not national are UTF-8.
+     */
+    static int compareNational(String a, boolean aNational, String b, boolean bNational) {
+        String x = aNational ? a : national(a);
+        String y = bNational ? b : national(b);
+        int n = Math.max(x.length(), y.length());
+        for (int i = 0; i < n; i++) {
+            int ca = i < x.length() ? x.charAt(i) & 0xFF : (i % 2 == 0 ? 0 : ' ');
+            int cb = i < y.length() ? y.charAt(i) & 0xFF : (i % 2 == 0 ? 0 : ' ');
+            if (ca != cb) {
+                return ca < cb ? -1 : 1;
+            }
+        }
+        return 0;
+    }
+
     // -- text ---------------------------------------------------------------
 
     /** With spaces up to the size of the field. */

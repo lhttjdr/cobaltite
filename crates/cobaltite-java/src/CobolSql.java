@@ -201,10 +201,17 @@ final class CobolSql {
         }
 
         static Object read(String text) {
-            Json j = new Json(text);
+            // The generated literal has the bytes of the JSON, as UTF-8, one Java character for each: the JSON is decoded as
+            // UTF-8, as serde_json writes what is not ASCII as UTF-8.
+            byte[] bytes = new byte[text.length()];
+            for (int i = 0; i < bytes.length; i++) {
+                bytes[i] = (byte) text.charAt(i);
+            }
+            String decoded = lossy(bytes);
+            Json j = new Json(decoded);
             Object v = j.value();
             j.spaces();
-            if (j.at != text.length()) {
+            if (j.at != decoded.length()) {
                 throw new IllegalArgumentException("more after the JSON at " + j.at);
             }
             return v;
@@ -2674,14 +2681,13 @@ final class CobolSql {
             return this == SHIFT_JIS || this == SHIFT_JIS_TILDE || this == EUC || this == EUC_TILDE;
         }
 
-        private Wrong japanese() {
-            return notYet("the Japanese character sets of the client of Oracle (sql/nls.rs)");
-        }
-
         /** `Charset::decode`: the characters of the bytes of a host variable. */
         String decode(byte[] bytes) throws CobolDescription.Why {
-            if (isJapanese()) {
-                throw japanese();
+            if (this == SHIFT_JIS || this == SHIFT_JIS_TILDE) {
+                return decodeSjis(this == SHIFT_JIS_TILDE, bytes);
+            }
+            if (this == EUC || this == EUC_TILDE) {
+                return decodeEuc(this == EUC_TILDE, bytes);
             }
             if (this == AL16UTF16) {
                 if (bytes.length % 2 != 0) {
@@ -2753,11 +2759,249 @@ final class CobolSql {
             if (this == AL32UTF8 || this == UTF8) {
                 return one.getBytes(StandardCharsets.UTF_8);
             }
-            throw japanese();
+            if (this == SHIFT_JIS || this == SHIFT_JIS_TILDE) {
+                return encodeSjis(c);
+            }
+            return encodeEuc(this == EUC_TILDE, c);
         }
 
         private static String no(byte[] bytes) {
             return "the bytes X'" + hex(bytes) + "' are no character of it";
+        }
+
+        /** `ORACLE_FREE` of nls.rs: where Oracle Free 23.26.4 shows the mappings of the Japanese sets. */
+        private static final String ORACLE_FREE = "Oracle AI Database 26ai Free 23.26.4.0.0";
+        private static final byte[] REPLACEMENT_SJIS = {(byte) 0x81, 0x48};
+        private static final byte[] REPLACEMENT_EUC = {(byte) 0xA1, (byte) 0xA9};
+
+        /** `ONE_WAY_SJIS` of nls.rs: a character and the code of another one like it. */
+        private static final int[][] ONE_WAY_SJIS = {
+            {0x00A1, 0x21}, {0x00A2, 0x8191}, {0x00A3, 0x8192}, {0x00A6, 0x7C}, {0x00A9, 0x63}, {0x00AA, 0x61}, {0x00AB, 0x81E1},
+            {0x00AC, 0x81CA}, {0x00AD, 0x2D}, {0x00AE, 0x52}, {0x00AF, 0x8150}, {0x00B2, 0x32}, {0x00B3, 0x33}, {0x00B5, 0x83CA},
+            {0x00B7, 0x8145}, {0x00B8, 0x8143}, {0x00B9, 0x31}, {0x00BA, 0x6F}, {0x00BB, 0x81E2}, {0x00C0, 0x41}, {0x00C1, 0x41},
+            {0x00C2, 0x41}, {0x00C3, 0x41}, {0x00C4, 0x41}, {0x00C5, 0x41}, {0x00C6, 0x41}, {0x00C7, 0x43}, {0x00C8, 0x45},
+            {0x00C9, 0x45}, {0x00CA, 0x45}, {0x00CB, 0x45}, {0x00CC, 0x49}, {0x00CD, 0x49}, {0x00CE, 0x49}, {0x00CF, 0x49},
+            {0x00D0, 0x44}, {0x00D1, 0x4E}, {0x00D2, 0x4F}, {0x00D3, 0x4F}, {0x00D4, 0x4F}, {0x00D5, 0x4F}, {0x00D6, 0x4F},
+            {0x00D8, 0x4F}, {0x00D9, 0x55}, {0x00DA, 0x55}, {0x00DB, 0x55}, {0x00DC, 0x55}, {0x00DD, 0x59}, {0x00DE, 0x54},
+            {0x00DF, 0x73}, {0x00E0, 0x61}, {0x00E1, 0x61}, {0x00E2, 0x61}, {0x00E3, 0x61}, {0x00E4, 0x61}, {0x00E5, 0x61},
+            {0x00E6, 0x61}, {0x00E7, 0x63}, {0x00E8, 0x65}, {0x00E9, 0x65}, {0x00EB, 0x65}, {0x00EC, 0x69}, {0x00ED, 0x69},
+            {0x00EE, 0x69}, {0x00EF, 0x69}, {0x00F0, 0x64}, {0x00F1, 0x6E}, {0x00F2, 0x6F}, {0x00F3, 0x6F}, {0x00F4, 0x6F},
+            {0x00F5, 0x6F}, {0x00F6, 0x6F}, {0x00F8, 0x6F}, {0x00F9, 0x75}, {0x00FA, 0x75}, {0x00FB, 0x75}, {0x00FC, 0x75},
+            {0x00FD, 0x79}, {0x00FE, 0x74}, {0x00FF, 0x79}, {0x2014, 0x815C}, {0x2016, 0x8161}, {0x301C, 0x8160}, {0x3094, 0x8394},
+            {0x4D65, 0x8D56},
+        };
+
+        /** `ONE_WAY_EUC` of nls.rs. */
+        private static final int[][] ONE_WAY_EUC = {
+            {0x00A2, 0xA1F1}, {0x00A3, 0xA1F2}, {0x00A5, 0x5C}, {0x00AC, 0xA2CC}, {0x0303, 0x8FA2B7}, {0x0304, 0x8FA2B4}, {0x0306, 0x8FA2AF},
+            {0x0307, 0x8FA2B2}, {0x030A, 0x8FA2B6}, {0x030B, 0x8FA2B3}, {0x030C, 0x8FA2B0}, {0x030D, 0x8FA2B8}, {0x0327, 0x8FA2B1},
+            {0x0328, 0x8FA2B5}, {0x0344, 0x8FA2B9}, {0x2014, 0xA1BD}, {0x2225, 0xA1C2}, {0x301C, 0xA1C1}, {0xFF0D, 0xA1DD},
+        };
+
+        /** `TO_GARBLED_SJIS` of nls.rs. */
+        private static final int[] TO_GARBLED_SJIS = {0x00EA, 0x0110, 0x2054, 0x4632, 0x4953, 0x4F20, 0x5554, 0x6C78, 0x7332, 0x800F, 0x8083};
+
+        private static String notKnown(byte[] bytes) {
+            return "the bytes X'" + hex(bytes) + "' are no character of it, and it is not known what Oracle takes for them (" + ORACLE_FREE
+                    + " gives U+FFFD for other bytes which are none, but an error for a first byte at the end)";
+        }
+
+        private static String garbled(byte[] bytes) {
+            return "not supported: the bytes X'" + hex(bytes) + "', which are no character of it, and for which " + ORACLE_FREE
+                    + " gives characters which are no mapping of Shift-JIS (X'EAA5' to X'EAFC')";
+        }
+
+        /** `decode_sjis` of nls.rs: JA16SJIS, or JA16SJISTILDE with `tilde`. */
+        private static String decodeSjis(boolean tilde, byte[] bytes) throws CobolDescription.Why {
+            StringBuilder out = new StringBuilder();
+            int at = 0;
+            while (at < bytes.length) {
+                int b = bytes[at] & 0xFF;
+                if (b <= 0x7F) {
+                    out.append((char) b);
+                } else if (b >= 0xA1 && b <= 0xDF) {
+                    out.append((char) (0xFF61 + b - 0xA1));
+                } else if (b == 0x80 || b == 0xA0 || b >= 0x85 && b <= 0x86 || b == 0xEB || b == 0xEC || b == 0xEF || b >= 0xFD) {
+                    out.append('\uFFFD');
+                } else {
+                    int t = at + 1 < bytes.length ? bytes[at + 1] & 0xFF : -1;
+                    if (!(t >= 0x40 && t <= 0x7E || t >= 0x80 && t <= 0xFC)) {
+                        throw new CobolDescription.Why(notKnown(Arrays.copyOfRange(bytes, at, Math.min(at + 2, bytes.length))));
+                    }
+                    byte[] pair = {(byte) b, (byte) t};
+                    int code = b << 8 | t;
+                    if (code >= 0xEAA5 && code <= 0xEAFC) {
+                        throw new CobolDescription.Why(garbled(pair));
+                    }
+                    int c;
+                    if (b == 0x81 && t == 0x60 && !tilde) {
+                        c = 0x301C;
+                    } else {
+                        String s = decodeStrict("windows-31j", pair);
+                        c = s != null && s.codePointCount(0, s.length()) == 1 ? s.codePointAt(0) : -1;
+                    }
+                    out.append(c >= 0 ? (char) c : '\uFFFD');
+                    at += 1;
+                }
+                at += 1;
+            }
+            return out.toString();
+        }
+
+        /** `decode_euc` of nls.rs: JA16EUC, or JA16EUCTILDE with `tilde`. */
+        private static String decodeEuc(boolean tilde, byte[] bytes) throws CobolDescription.Why {
+            StringBuilder out = new StringBuilder();
+            int at = 0;
+            while (at < bytes.length) {
+                int b = bytes[at] & 0xFF;
+                int n;
+                if (b <= 0x7F) {
+                    out.append((char) b);
+                    n = 1;
+                } else if (b == 0x8E) {
+                    int k = at + 1 < bytes.length ? bytes[at + 1] & 0xFF : -1;
+                    if (k < 0xA1 || k > 0xDF) {
+                        throw new CobolDescription.Why(notKnown(Arrays.copyOfRange(bytes, at, Math.min(at + 2, bytes.length))));
+                    }
+                    out.append((char) (0xFF61 + k - 0xA1));
+                    n = 2;
+                } else if (b == 0x8F || b >= 0xA1 && b <= 0xFE) {
+                    n = b == 0x8F ? 3 : 2;
+                    byte[] code = Arrays.copyOfRange(bytes, at, Math.min(at + n, bytes.length));
+                    boolean ok = code.length == n;
+                    for (int k = n - 2; ok && k < n; k++) {
+                        int t = code[k] & 0xFF;
+                        ok = t >= 0xA1 && t <= 0xFE;
+                    }
+                    if (!ok) {
+                        throw new CobolDescription.Why(notKnown(code));
+                    }
+                    int c = eucChar(tilde, code);
+                    out.append(c >= 0 ? (char) c : '\uFFFD');
+                } else {
+                    throw new CobolDescription.Why(notKnown(new byte[] {(byte) b}));
+                }
+                at += n;
+            }
+            return out.toString();
+        }
+
+        /** `euc_char` of nls.rs: the character of a code of JA16EUC of two or three bytes, if it has one; -1 if none. */
+        private static int eucChar(boolean tilde, byte[] code) {
+            int b0 = code[0] & 0xFF, b1 = code[1] & 0xFF;
+            if (b0 == 0xA1 && b1 == 0xC1) {
+                return tilde ? 0xFF5E : 0x301C;
+            }
+            if (b0 == 0xA1 && b1 == 0xC2) {
+                return 0x2016;
+            }
+            if (b0 == 0xA1 && b1 == 0xDD) {
+                return 0x2212;
+            }
+            if (b0 == 0xAD || b0 >= 0xF9 && b0 <= 0xFC) {
+                return -1;
+            }
+            String s = decodeStrict("EUC-JP", code);
+            return s != null && s.codePointCount(0, s.length()) == 1 ? s.codePointAt(0) : -1;
+        }
+
+        /** The text of bytes in a set of the JDK which is one character or none (null). */
+        private static String decodeStrict(String name, byte[] bytes) {
+            try {
+                java.nio.charset.CharsetDecoder d = java.nio.charset.Charset.forName(name).newDecoder()
+                        .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+                return d.decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+            } catch (java.nio.charset.CharacterCodingException e) {
+                return null;
+            }
+        }
+
+        /** `encode_sjis` of nls.rs. Throws with the character as its text when it goes to no code. */
+        private static byte[] encodeSjis(int c) throws CobolDescription.Why {
+            for (int g : TO_GARBLED_SJIS) {
+                if (g == c) {
+                    throw new CobolDescription.Why(new String(Character.toChars(c)));
+                }
+            }
+            if (c >= 0xE000 && c <= 0xE757) {
+                int row = (c - 0xE000) / 188, cell = (c - 0xE000) % 188;
+                int trail = 0x40 + cell + (cell >= 0x3F ? 1 : 0);
+                return new byte[] {(byte) (0xF0 + row), (byte) trail};
+            }
+            if (c != 0x80 && c != 0x203E) {
+                byte[] bytes = encodeStrict("windows-31j", new String(Character.toChars(c)));
+                if (bytes != null) {
+                    return bytes;
+                }
+            }
+            byte[] one = oneWay(ONE_WAY_SJIS, c);
+            return one != null ? one : REPLACEMENT_SJIS.clone();
+        }
+
+        private static byte[] encodeStrict(String name, String text) {
+            try {
+                java.nio.charset.CharsetEncoder e = java.nio.charset.Charset.forName(name).newEncoder()
+                        .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                        .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT);
+                java.nio.ByteBuffer b = e.encode(java.nio.CharBuffer.wrap(text));
+                byte[] out = new byte[b.remaining()];
+                b.get(out);
+                return out;
+            } catch (java.nio.charset.CharacterCodingException e) {
+                return null;
+            }
+        }
+
+        /** `one_way` of nls.rs: the code of a character which Oracle puts as another one like it. */
+        private static byte[] oneWay(int[][] table, int c) {
+            for (int[] pair : table) {
+                if (pair[0] == c) {
+                    int code = pair[1];
+                    byte[] out = code <= 0xFF ? new byte[] {(byte) code} : code <= 0xFFFF ? new byte[] {(byte) (code >> 8), (byte) code} : new byte[] {(byte) (code >> 16), (byte) (code >> 8), (byte) code};
+                    return out;
+                }
+            }
+            return null;
+        }
+
+        /** The codes of each character of JA16EUC, for tilde false and true, as `euc_codes` of nls.rs; made when first used. */
+        private static final class EucTables {
+            static final java.util.List<java.util.Map<Integer, byte[]>> CODES = eucCodes();
+        }
+
+        private static java.util.List<java.util.Map<Integer, byte[]>> eucCodes() {
+            java.util.Map<Integer, byte[]> normal = new java.util.HashMap<>();
+            java.util.Map<Integer, byte[]> waved = new java.util.HashMap<>();
+            for (int ti = 0; ti < 2; ti++) {
+                boolean tilde = ti == 1;
+                java.util.Map<Integer, byte[]> codes = ti == 0 ? normal : waved;
+                for (int k = 0xA1; k <= 0xDF; k++) {
+                    codes.put(0xFF61 + k - 0xA1, new byte[] {(byte) 0x8E, (byte) k});
+                }
+                for (int prefix = 0; prefix < 2; prefix++) {
+                    for (int first = 0xA1; first <= 0xFE; first++) {
+                        for (int second = 0xA1; second <= 0xFE; second++) {
+                            byte[] code = prefix == 0 ? new byte[] {(byte) first, (byte) second} : new byte[] {(byte) 0x8F, (byte) first, (byte) second};
+                            int c = eucChar(tilde, code);
+                            if (c >= 0 && !codes.containsKey(c)) {
+                                codes.put(c, code);
+                            }
+                        }
+                    }
+                }
+            }
+            return java.util.List.of(normal, waved);
+        }
+
+        /** `encode_euc` of nls.rs. */
+        private static byte[] encodeEuc(boolean tilde, int c) {
+            byte[] code = EucTables.CODES.get(tilde ? 1 : 0).get(c);
+            if (code != null) {
+                return code.clone();
+            }
+            byte[] one = oneWay(ONE_WAY_EUC, c);
+            return one != null ? one : REPLACEMENT_EUC.clone();
         }
     }
 
@@ -2954,8 +3198,10 @@ final class CobolSql {
                     return c.second.encode(text);
                 } catch (CobolDescription.Why why) {
                     int ch = why.getMessage().codePointAt(0);
+                    boolean sjis = c.second == Charset.SHIFT_JIS || c.second == Charset.SHIFT_JIS_TILDE;
+                    String more = sjis ? ", or which Oracle AI Database 26ai Free 23.26.4.0.0 puts as bytes which are no character of it (X'EAA5' to X'EAFC')" : "";
                     throw wrong("not supported: the character " + new String(Character.toChars(ch)) + " (U+" + String.format(Locale.ROOT, "%04X", ch) + ") for " + name
-                            + ", which " + c.first + ", the character set of NLS_LANG, does not have");
+                            + ", which " + c.first + ", the character set of NLS_LANG, does not have" + more);
                 }
             }
             if (isAscii(utf8)) {

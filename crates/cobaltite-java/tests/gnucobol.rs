@@ -211,7 +211,7 @@ fn floating_point_as_text() {
         "d = Cobol.toDouble(Cobol.quotient(Cobol.exact(d), BigDecimal.valueOf(3)).add(n));",
         "n = Cobol.truncate(Cobol.exact(d).divide(Cobol.exact(f), 1, RoundingMode.DOWN), 3, 1);",
         "if (Cobol.compareFloating(d, 0.5) > 0) {",
-        "System.out.println(Cobol.show(d));",
+        "Cobol.outPrintln(Cobol.show(d));",
         "if (Cobol.exact(d).compareTo(BigDecimal.valueOf(i)) > 0) {",
     ] {
         assert!(java.contains(expected), "{expected}\n{java}");

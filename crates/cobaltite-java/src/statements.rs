@@ -374,9 +374,13 @@ impl<'a> Translator<'a> {
             if !text.is_empty() {
                 parts.push(self.displayed(&Operand::Text(text))?);
             }
-            let stream = if *to_errors { "err" } else { "out" };
-            let method = if *newline { "println" } else { "print" };
-            self.method.line(format!("System.{stream}.{method}({});", parts.join(" + ")));
+            let method = match (*to_errors, *newline) {
+                (false, true) => "outPrintln",
+                (false, false) => "outPrint",
+                (true, true) => "errPrintln",
+                (true, false) => "errPrint",
+            };
+            self.method.line(format!("Cobol.{method}({});", parts.join(" + ")));
         }
         Ok(())
     }
