@@ -384,10 +384,10 @@ A currency symbol in lower case in a picture (`CURRENCY SIGN IS "f"` with `PIC f
 
 Asked for on 2026-12-17. Done: `cobaltite run --coverage[=<file>]` and `COBALTITE_COVERAGE` count statements,
 procedures, branches, conditions and MC/DC (C0, C1, C2) in the interpreter; `cobaltite compile --coverage` counts
-C0 and C1 in compiled programs, written by the runtime when `COBALTITE_COVERAGE` is set; `cobaltite coverage merge`
+C0 and C1 in compiled programs, written by the runtime when `COBALTITE_COVERAGE` is set; translated Java is
+counted by JaCoCo, with an SMAP which maps its classes back to COBOL (`cobaltite java --classes`); `cobaltite coverage merge`
 and `coverage report` (text, LCOV, JaCoCo XML, Cobertura, HTML) add files up and report them
-([coverage.md](coverage.md)). Left: compiled programs for conditions (C2, MC/DC), Java, and the dump of a program
-which runs long.
+([coverage.md](coverage.md)). Left: compiled programs for conditions (C2, MC/DC), and the dump of a program which runs long.
 
 The IR keeps the place in the source of every statement and procedure (test `places_of_statements_and_procedures`
 in crates/cobaltite-interp/tests/coverage.rs):
