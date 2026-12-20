@@ -14,7 +14,7 @@ use cobaltite_semantics::{remarks, Model};
 mod rules;
 mod suppress;
 
-pub use rules::{ALTER, FALL_THROUGH, GO_TO, IMPLICIT_END, NO_WHERE, SELECT_STAR, UNREFERENCED};
+pub use rules::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, IMPLICIT_END, MAGIC_NUMBER, NESTING, NO_WHERE, PARAGRAPH, SELECT_STAR, UNCHECKED, UNREFERENCED};
 pub use suppress::Suppressions;
 
 /// How much a finding of a rule matters.
@@ -58,6 +58,42 @@ impl fmt::Display for Severity {
     }
 }
 
+/// A value of an option of a rule.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Value {
+    Int(i64),
+    Bool(bool),
+    Text(String),
+    Ints(Vec<i64>),
+    Texts(Vec<String>),
+}
+
+impl Value {
+    /// What it is, for a message which says what an option takes.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Value::Int(_) => "a number",
+            Value::Bool(_) => "true or false",
+            Value::Text(_) => "a text",
+            Value::Ints(_) => "a list of numbers",
+            Value::Texts(_) => "a list of texts",
+        }
+    }
+
+    fn same_kind(&self, other: &Value) -> bool {
+        std::mem::discriminant(self) == std::mem::discriminant(other)
+    }
+}
+
+/// An option of a rule: its name, what it is for, its default, and for a number the least it can be.
+#[derive(Debug)]
+pub struct RuleOption {
+    pub name: &'static str,
+    pub what: &'static str,
+    pub default: Value,
+    pub min: Option<i64>,
+}
+
 /// A rule of the linter.
 #[derive(Debug)]
 pub struct Rule {
@@ -68,6 +104,8 @@ pub struct Rule {
     pub what: &'static str,
     /// Why: a manual page, the standard, or "style".
     pub basis: &'static str,
+    /// The options it takes, none if it takes none.
+    pub options: &'static [RuleOption],
 }
 
 /// A suppression comment which turns off nothing.
@@ -79,31 +117,36 @@ const CHECK: &str = "the analysis of check";
 
 /// All rules, in the order of docs/lint.md.
 pub const RULES: &[Rule] = &[
-    Rule { id: remarks::NEVER_EXECUTED, default: Severity::Warning, what: "a paragraph, section or statement which no path reaches", basis: CHECK },
-    Rule { id: remarks::NEVER_USED, default: Severity::Warning, what: "a value given to an item and never used after", basis: CHECK },
-    Rule { id: remarks::USED_BEFORE_SET, default: Severity::Warning, what: "an item used before any statement gives it a value", basis: CHECK },
-    Rule { id: remarks::NEVER_SET, default: Severity::Warning, what: "an item used, which nothing gives a value", basis: CHECK },
-    Rule { id: remarks::IMPOSSIBLE_VALUE, default: Severity::Warning, what: "a value of a condition name which its item cannot have", basis: CHECK },
-    Rule { id: remarks::NEVER_EQUAL, default: Severity::Warning, what: "a comparison for equality with a literal which the item can never hold", basis: CHECK },
-    Rule { id: remarks::TRUNCATED, default: Severity::Warning, what: "a value which loses its sign, decimals, leading digits or characters where it goes", basis: CHECK },
-    Rule { id: remarks::NOT_A_NUMBER, default: Severity::Warning, what: "a value which is not a number, for a numeric item", basis: CHECK },
-    Rule { id: remarks::SUBSCRIPTS, default: Severity::Warning, what: "an item of a table with fewer subscripts than it needs", basis: CHECK },
-    Rule { id: remarks::UNDEFINED_AFTER_CONSTANT, default: Severity::Warning, what: "a name not defined, after a condition on constants, which cobc only warns about", basis: CHECK },
-    Rule { id: remarks::UNKNOWN_PROGRAM, default: Severity::Info, what: "a CALL whose programs are not all known", basis: CHECK },
-    Rule { id: remarks::ARGUMENTS, default: Severity::Warning, what: "arguments which may not fit the parameters of the program called", basis: CHECK },
-    Rule { id: remarks::NOT_ALL_COMPILERS, default: Severity::Warning, what: "what not all compilers can do: move, compare, calculate with or pass some kinds of data", basis: CHECK },
-    Rule { id: remarks::COMMAREA, default: Severity::Warning, what: "a COMMAREA, a container or the data of START which may not fit", basis: CHECK },
-    Rule { id: remarks::ORACLE_IFDEF, default: Severity::Info, what: "symbols of EXEC ORACLE IFDEF and IFNDEF which nothing defines", basis: CHECK },
-    Rule { id: remarks::VALUES_FIRST_ELEMENT, default: Severity::Warning, what: "host tables and scalars together in VALUES, of which only the first element is used", basis: "Pro*COBOL Programmer's Guide 10.2, 7-10" },
-    Rule { id: ALTER, default: Severity::Warning, what: "ALTER", basis: "obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 config/cobol85.conf and cobol2002.conf, alter-statement" },
-    Rule { id: GO_TO, default: Severity::Off, what: "GO TO", basis: "style" },
-    Rule { id: FALL_THROUGH, default: Severity::Info, what: "a paragraph which a PERFORM runs and which also falls through into the next one", basis: "style; check's flow analysis finds it" },
-    Rule { id: UNREFERENCED, default: Severity::Info, what: "a data item which no statement and no other item refers to", basis: "style" },
-    Rule { id: IMPLICIT_END, default: Severity::Info, what: "IF, EVALUATE, READ and the other statements with a scope terminator, ended without it", basis: "style; the explicit scope terminators are those of ISO 1989:1985" },
-    Rule { id: SELECT_STAR, default: Severity::Warning, what: "SELECT * into host variables, by INTO or by a cursor", basis: "style: the host variables no longer match when the columns change" },
-    Rule { id: NO_WHERE, default: Severity::Warning, what: "UPDATE or DELETE of embedded SQL without WHERE", basis: "style: it changes every row" },
-    Rule { id: UNUSED_ALLOW, default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md" },
-    Rule { id: BAD_ALLOW, default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/lint.md" },
+    Rule { id: remarks::NEVER_EXECUTED, default: Severity::Warning, what: "a paragraph, section or statement which no path reaches", basis: CHECK, options: &[] },
+    Rule { id: remarks::NEVER_USED, default: Severity::Warning, what: "a value given to an item and never used after", basis: CHECK, options: &[] },
+    Rule { id: remarks::USED_BEFORE_SET, default: Severity::Warning, what: "an item used before any statement gives it a value", basis: CHECK, options: &[] },
+    Rule { id: remarks::NEVER_SET, default: Severity::Warning, what: "an item used, which nothing gives a value", basis: CHECK, options: &[] },
+    Rule { id: remarks::IMPOSSIBLE_VALUE, default: Severity::Warning, what: "a value of a condition name which its item cannot have", basis: CHECK, options: &[] },
+    Rule { id: remarks::NEVER_EQUAL, default: Severity::Warning, what: "a comparison for equality with a literal which the item can never hold", basis: CHECK, options: &[] },
+    Rule { id: remarks::TRUNCATED, default: Severity::Warning, what: "a value which loses its sign, decimals, leading digits or characters where it goes", basis: CHECK, options: &[] },
+    Rule { id: remarks::NOT_A_NUMBER, default: Severity::Warning, what: "a value which is not a number, for a numeric item", basis: CHECK, options: &[] },
+    Rule { id: remarks::SUBSCRIPTS, default: Severity::Warning, what: "an item of a table with fewer subscripts than it needs", basis: CHECK, options: &[] },
+    Rule { id: remarks::UNDEFINED_AFTER_CONSTANT, default: Severity::Warning, what: "a name not defined, after a condition on constants, which cobc only warns about", basis: CHECK, options: &[] },
+    Rule { id: remarks::UNKNOWN_PROGRAM, default: Severity::Info, what: "a CALL whose programs are not all known", basis: CHECK, options: &[] },
+    Rule { id: remarks::ARGUMENTS, default: Severity::Warning, what: "arguments which may not fit the parameters of the program called", basis: CHECK, options: &[] },
+    Rule { id: remarks::NOT_ALL_COMPILERS, default: Severity::Warning, what: "what not all compilers can do: move, compare, calculate with or pass some kinds of data", basis: CHECK, options: &[] },
+    Rule { id: remarks::COMMAREA, default: Severity::Warning, what: "a COMMAREA, a container or the data of START which may not fit", basis: CHECK, options: &[] },
+    Rule { id: remarks::ORACLE_IFDEF, default: Severity::Info, what: "symbols of EXEC ORACLE IFDEF and IFNDEF which nothing defines", basis: CHECK, options: &[] },
+    Rule { id: remarks::VALUES_FIRST_ELEMENT, default: Severity::Warning, what: "host tables and scalars together in VALUES, of which only the first element is used", basis: "Pro*COBOL Programmer's Guide 10.2, 7-10", options: &[] },
+    Rule { id: ALTER, default: Severity::Warning, what: "ALTER", basis: "obsolete in ANSI X3.23-1985 (Appendix C), not in ISO/IEC 1989:2002; GnuCOBOL 3.2 config/cobol85.conf and cobol2002.conf, alter-statement", options: &[] },
+    Rule { id: GO_TO, default: Severity::Off, what: "GO TO", basis: "style", options: &[] },
+    Rule { id: FALL_THROUGH, default: Severity::Info, what: "a paragraph which a PERFORM runs and which also falls through into the next one", basis: "style; check's flow analysis finds it", options: &[] },
+    Rule { id: UNREFERENCED, default: Severity::Info, what: "a data item which no statement and no other item refers to", basis: "style", options: &[] },
+    Rule { id: IMPLICIT_END, default: Severity::Info, what: "IF, EVALUATE, READ and the other statements with a scope terminator, ended without it", basis: "style; the explicit scope terminators are those of ISO 1989:1985", options: &[] },
+    Rule { id: SELECT_STAR, default: Severity::Warning, what: "SELECT * into host variables, by INTO or by a cursor", basis: "style: the host variables no longer match when the columns change", options: &[] },
+    Rule { id: NO_WHERE, default: Severity::Warning, what: "UPDATE or DELETE of embedded SQL without WHERE", basis: "style: it changes every row", options: &[] },
+    Rule { id: MAGIC_NUMBER, default: Severity::Off, what: "a numeric literal in the procedure division other than 0 and 1", basis: "style", options: &[RuleOption { name: "allowed", what: "numbers which are not magic, with 0 and 1", default: Value::Ints(Vec::new()), min: None }] },
+    Rule { id: NESTING, default: Severity::Warning, what: "a statement nested deeper than max-depth", basis: "style", options: &[RuleOption { name: "max-depth", what: "the most statements one in another", default: Value::Int(5), min: Some(1) }] },
+    Rule { id: PARAGRAPH, default: Severity::Warning, what: "a paragraph longer than max-lines lines", basis: "style", options: &[RuleOption { name: "max-lines", what: "the most lines of a paragraph", default: Value::Int(100), min: Some(1) }] },
+    Rule { id: UNCHECKED, default: Severity::Warning, what: "embedded SQL with no WHENEVER SQLERROR in effect and no test of SQLCODE or SQLSTATE after it", basis: "style: the error is not handled; WHENEVER in the Pro*COBOL Programmer's Guide 10.2, 8-15", options: &[] },
+    Rule { id: GO_TO_OUT_OF_RANGE, default: Severity::Warning, what: "a GO TO from inside the range of an active PERFORM to outside it", basis: "style; which PERFORM returns differs by compiler and setting: HRCDRHCDIR6T (PERFORM-TYPE), docs/compatibility.md", options: &[] },
+    Rule { id: UNUSED_ALLOW, default: Severity::Warning, what: "a suppression comment which turns off nothing", basis: "docs/lint.md", options: &[] },
+    Rule { id: BAD_ALLOW, default: Severity::Error, what: "a suppression comment which names no rule, or is not one of the forms", basis: "docs/lint.md", options: &[] },
 ];
 
 pub fn rule(id: &str) -> Option<&'static Rule> {
@@ -114,6 +157,7 @@ pub fn rule(id: &str) -> Option<&'static Rule> {
 #[derive(Clone, Debug, Default)]
 pub struct Settings {
     severities: HashMap<&'static str, Severity>,
+    options: HashMap<&'static str, BTreeMap<String, Value>>,
 }
 
 impl Settings {
@@ -130,6 +174,49 @@ impl Settings {
             Some(r) => self.severities.get(r.id).copied().unwrap_or(r.default),
             // Every remark has a rule (`every_remark_has_a_rule`).
             None => panic!("{id} is not a rule of the linter"),
+        }
+    }
+
+    /// Sets an option of `id`: its name must be one the rule has, and its value of the kind of the default.
+    pub fn set_option(&mut self, id: &str, key: &str, value: Value) -> Result<(), String> {
+        let rule = rule(id).ok_or_else(|| format!("{id} is not a rule of the linter: `cobaltite lint --list-rules` lists them"))?;
+        let option = rule.options.iter().find(|o| o.name == key).ok_or_else(|| match rule.options.is_empty() {
+            true => format!("{id} has no options"),
+            false => format!("{key} is not an option of {id}: it has {}", rule.options.iter().map(|o| o.name).collect::<Vec<_>>().join(", ")),
+        })?;
+        if !option.default.same_kind(&value) {
+            return Err(format!("{key} of {id} takes {}, not {}", option.default.kind(), value.kind()));
+        }
+        if let (Some(min), Value::Int(n)) = (option.min, &value) {
+            if *n < min {
+                return Err(format!("{key} of {id} must be at least {min}, not {n}"));
+            }
+        }
+        self.options.entry(rule.id).or_default().insert(key.to_string(), value);
+        Ok(())
+    }
+
+    /// The value of an option, or its default.
+    pub fn option(&self, id: &str, key: &str) -> Value {
+        if let Some(v) = self.options.get(id).and_then(|m| m.get(key)) {
+            return v.clone();
+        }
+        rule(id).and_then(|r| r.options.iter().find(|o| o.name == key)).map(|o| o.default.clone()).unwrap_or(Value::Int(0))
+    }
+
+    /// A number, or its default.
+    pub fn int(&self, id: &str, key: &str) -> i64 {
+        match self.option(id, key) {
+            Value::Int(n) => n,
+            _ => 0,
+        }
+    }
+
+    /// A list of numbers, or its default.
+    pub fn ints(&self, id: &str, key: &str) -> Vec<i64> {
+        match self.option(id, key) {
+            Value::Ints(v) => v,
+            _ => Vec::new(),
         }
     }
 }
@@ -208,14 +295,14 @@ pub fn remarks(model: &Model, settings: &Settings, suppressions: &mut Suppressio
 /// What the rules which look at the syntax tree find in it (docs/lint.md, First rules), with the
 /// severities of the settings, less those which are off or which a comment turns off.
 pub fn syntax(tree: &Rc<Tree>, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
-    let found = rules::find(tree).into_iter();
+    let found = rules::find(tree, settings).into_iter();
     found.filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect()
 }
 
 /// What the rules which look at the model find in it (docs/lint.md, First rules), with the
 /// severities of the settings, less those which are off or which a comment turns off.
 pub fn model_rules(model: &Model, settings: &Settings, suppressions: &mut Suppressions) -> Vec<Finding> {
-    let found = rules::model_rules(model).into_iter();
+    let found = rules::model_rules(model, settings).into_iter();
     found.filter_map(|(rule, node, text)| finding(rule, text, Place::of_node(&node), settings, suppressions)).collect()
 }
 

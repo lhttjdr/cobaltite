@@ -8,9 +8,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cobaltite_cli::format::{difference, format_bytes, format_text, format_text_with, shape, Refusal, Style};
+use cobaltite_cli::format::{difference, format_bytes, format_text, format_text_with, shape, LetterCase, Refusal, Style};
 use cobaltite_cobol::util::{char_width_in_columns, width_in_columns};
-use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_parser::{CobolParser, Dialect, ParserConfig, SourceFormat};
 
 fn java_root() -> PathBuf {
     if let Ok(base) = std::env::var("KOOPA_JAVA") {
@@ -423,6 +423,75 @@ fn indent_and_one_statement_per_line() {
     assert_eq!(got, expected);
 }
 
+/// --case changes the case of reserved words only: user-defined names, literals and the
+/// identification area keep theirs.
+#[test]
+fn case_of_reserved_words() {
+    let mf = || parser(ParserConfig { dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let input = [
+        at(100, 8, "identification division.", "ID"),
+        at(200, 8, "program-id. MyProg.", "ID"),
+        at(300, 8, "data division.", "ID"),
+        at(400, 8, "working-storage section.", "ID"),
+        at(500, 8, "01 MyVar pic X(4).", "ID"),
+        at(600, 8, "procedure division.", "ID"),
+        at(700, 12, "move MyVar to OtherVar.", "ID"),
+        at(800, 12, "display MyVar.", "ID"),
+        at(900, 12, "stop run.", "ID"),
+    ]
+    .concat();
+    let upper_style = Style { case: LetterCase::Upper, ..Style::default() };
+    let upper = format_text_with(&mf(), None, &input, &upper_style).unwrap();
+    let expected = [
+        at(100, 8, "IDENTIFICATION DIVISION.", "ID"),
+        at(200, 8, "PROGRAM-ID. MyProg.", "ID"),
+        at(300, 8, "DATA DIVISION.", "ID"),
+        at(400, 8, "WORKING-STORAGE SECTION.", "ID"),
+        at(500, 8, "01 MyVar PIC X(4).", "ID"),
+        at(600, 8, "PROCEDURE DIVISION.", "ID"),
+        at(700, 12, "MOVE MyVar TO OtherVar.", "ID"),
+        at(800, 12, "DISPLAY MyVar.", "ID"),
+        at(900, 12, "STOP RUN.", "ID"),
+    ]
+    .concat();
+    assert_eq!(upper, expected);
+    assert_eq!(format_text_with(&mf(), None, &upper, &upper_style).as_deref(), Ok(upper.as_str()));
+
+    let mixed = [
+        at(100, 8, "IDENTIFICATION DIVISION.", "ID"),
+        at(200, 8, "PROGRAM-ID. MyProg.", "ID"),
+        at(300, 8, "DATA DIVISION.", "ID"),
+        at(400, 8, "WORKING-STORAGE SECTION.", "ID"),
+        at(500, 8, "01 MyVar PIC X(4) VALUE \"AbC\".", "ID"),
+        at(600, 8, "PROCEDURE DIVISION.", "ID"),
+        at(700, 12, "MOVE \"AbC\" TO MyVar.", "ID"),
+        at(800, 12, "DISPLAY \"AbC\" MyVar.", "ID"),
+        at(900, 12, "STOP RUN.", "ID"),
+    ]
+    .concat();
+    let lower_style = Style { case: LetterCase::Lower, ..Style::default() };
+    let lower = format_text_with(&mf(), None, &mixed, &lower_style).unwrap();
+    let expected_lower = [
+        at(100, 8, "identification division.", "ID"),
+        at(200, 8, "program-id. MyProg.", "ID"),
+        at(300, 8, "data division.", "ID"),
+        at(400, 8, "working-storage section.", "ID"),
+        at(500, 8, "01 MyVar pic X(4) value \"AbC\".", "ID"),
+        at(600, 8, "procedure division.", "ID"),
+        at(700, 12, "move \"AbC\" to MyVar.", "ID"),
+        at(800, 12, "display \"AbC\" MyVar.", "ID"),
+        at(900, 12, "stop run.", "ID"),
+    ]
+    .concat();
+    assert_eq!(lower, expected_lower);
+    assert_eq!(format_text_with(&mf(), None, &lower, &lower_style).as_deref(), Ok(lower.as_str()));
+
+    // Without a dialect, words in the positions of keywords change, not the names.
+    let input = program(&[(12, "move a to b.")]);
+    let upper = format_text_with(&fixed(), None, &input, &upper_style).unwrap();
+    assert!(upper.contains("000900     MOVE a TO b."), "{upper}");
+}
+
 /// VARIABLE format has no right margin: a line is not broken, however long.
 #[test]
 fn variable_format_has_no_right_margin() {
@@ -505,6 +574,41 @@ fn cobol85() {
     assert!(changed > 0, "no file was changed: the layout did nothing");
 }
 
+/// With --case upper and lower, every program of the suite is formatted or refused as before,
+/// and formatting it again gives it again.
+#[test]
+fn cobol85_case() {
+    let folder = java_root().join("testsuite/cobol85");
+    let mut files: Vec<PathBuf> =
+        std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.is_file() && is_source(p)).collect();
+    files.sort();
+    if !full() {
+        files = files.into_iter().step_by(10).collect();
+    }
+    let parser = parser(ParserConfig { format: SourceFormat::FIXED, ..ParserConfig::default() });
+    let mut failures = Vec::new();
+    for case in [LetterCase::Upper, LetterCase::Lower] {
+        let style = Style { case, ..Style::default() };
+        for file in &files {
+            let bytes = std::fs::read(file).unwrap();
+            match format_bytes_with_style(&parser, file, &bytes, &style) {
+                Ok(out) => match format_bytes_with_style(&parser, file, &out, &style) {
+                    Ok(again) if again == out => {}
+                    Ok(_) => failures.push(format!("{} ({case:?}): not idempotent", file.display())),
+                    Err(e) => failures.push(format!("{} ({case:?}): the result is refused: {e}", file.display())),
+                },
+                Err(Refusal::NotParsed(_) | Refusal::NotUnderstood(_)) => {}
+                Err(e) => failures.push(format!("{} ({case:?}): {e}", file.display())),
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+fn format_bytes_with_style(parser: &CobolParser, file: &Path, bytes: &[u8], style: &Style) -> Result<Vec<u8>, Refusal> {
+    cobaltite_cli::format::format_bytes_with(parser, Some(file), bytes, None, true, style)
+}
+
 /// The command itself: --check changes nothing, and fails for a file which would change;
 /// a file which is refused is left as it is; --renumber numbers the lines again.
 #[test]
@@ -545,10 +649,18 @@ fn the_command() {
     let renumbered = std::fs::read_to_string(&good).unwrap();
     assert!(renumbered.starts_with("000010 IDENTIFICATION DIVISION."), "{renumbered}");
     assert!(renumbered.contains("\r\n000090     MOVE A TO B."), "{renumbered}");
-    // A step or an indent which is not a valid number is an error of the command line.
+    // --case: reserved words lower case, user names as they were.
+    let out = run(&["format", "--case", "lower", good.to_str().unwrap()]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let lowered = std::fs::read_to_string(&good).unwrap();
+    assert!(lowered.starts_with("000010 identification division."), "{lowered}");
+    assert!(lowered.contains("\r\n000090     move A to B."), "{lowered}");
+    // A step or an indent or a case which is not valid is an error of the command line.
     let out = run(&["format", "--renumber=0", good.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));
     let out = run(&["format", "--indent", "99", good.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(2));
+    let out = run(&["format", "--case", "mixed", good.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));
     let out = run(&["format", "--preprocess", good.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));

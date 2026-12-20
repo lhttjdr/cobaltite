@@ -300,6 +300,9 @@ Options for format:
                                   (the default).
   --no-one-statement-per-line      Keep the statements on the lines of the
                                   source.
+  --case upper|lower|keep         Reserved words in upper or lower case, or
+                                  as written (default keep). User-defined
+                                  names are never changed.
 Options for compile and test --compiled:
   --clang <file>                   The clang to use.
   --native-lib <file>              The runtime of compiled programs, which is
@@ -376,6 +379,8 @@ struct Options {
     indent: i32,
     /// For format: each statement on a line of its own.
     one_statement_per_line: bool,
+    /// For format: the case of reserved words.
+    case: cobaltite_cli::format::LetterCase,
     expected: Option<PathBuf>,
     hash: bool,
     /// The names of these rules.
@@ -455,6 +460,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         renumber: None,
         indent: 3,
         one_statement_per_line: true,
+        case: cobaltite_cli::format::LetterCase::Keep,
         expected: None,
         hash: true,
         extends: Vec::new(),
@@ -583,6 +589,15 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.indent = n;
             }
             "--one-statement-per-line" => o.one_statement_per_line = true,
+            "--case" => {
+                let v = value(&mut i, a)?;
+                o.case = match v.to_ascii_lowercase().as_str() {
+                    "upper" => cobaltite_cli::format::LetterCase::Upper,
+                    "lower" => cobaltite_cli::format::LetterCase::Lower,
+                    "keep" => cobaltite_cli::format::LetterCase::Keep,
+                    _ => return Err(format!("Unknown case: {} (use upper, lower or keep).", v)),
+                };
+            }
             "--no-one-statement-per-line" => o.one_statement_per_line = false,
             a if a.starts_with("--renumber=") => {
                 let v = &a["--renumber=".len()..];
@@ -1092,7 +1107,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         Err(code) => return code,
     };
     // Told once, not for each file.
-    if let Err(e) = lint::settings(&[], &o.lint_rules) {
+    if let Err(e) = lint::settings(&[], &[], &o.lint_rules) {
         eprintln!("{e}");
         return ExitCode::from(2);
     }
@@ -1364,6 +1379,7 @@ fn cmd_format(o: &Options) -> ExitCode {
             renumber: o.renumber,
             indent: o.indent,
             one_statement_per_line: o.one_statement_per_line,
+            case: o.case,
         };
         let out = match cobaltite_cli::format::format_bytes_with(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z, &style) {
             Ok(out) => out,
