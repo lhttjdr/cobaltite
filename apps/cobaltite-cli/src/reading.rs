@@ -15,8 +15,8 @@ use cobaltite_project::Project;
 use crate::{make_parser, Options};
 
 pub enum Reading {
-    Options(CobolParser),
-    Project(Project, Session),
+    Options(CobolParser, Option<Box<dyn cobaltite_lint::Schema>>),
+    Project(Project, Session, Option<Box<dyn cobaltite_lint::Schema>>),
 }
 
 /// A file as it was read.
@@ -33,9 +33,10 @@ pub struct Read {
 pub struct Failed(pub String, pub u8);
 
 impl Reading {
-    pub fn new(o: &Options) -> Result<Reading, Failed> {
+    pub fn new(o: &Options, need_schema: bool) -> Result<Reading, Failed> {
+        let schema = if need_schema { crate::schema::open(o)? } else { None };
         let Some(folder) = &o.project else {
-            return make_parser(o, false).map(Reading::Options).map_err(|e| Failed(e, 2));
+            return make_parser(o, false).map(|p| Reading::Options(p, schema)).map_err(|e| Failed(e, 2));
         };
         if !folder.is_dir() {
             return Err(Failed(format!("{}: not a folder", folder.display()), 2));
@@ -55,13 +56,21 @@ impl Reading {
                 }
             }
         }
-        Ok(Reading::Project(project, Session::default()))
+        Ok(Reading::Project(project, Session::default(), schema))
+    }
+
+    /// The database for the rules which need one, if lint was given one.
+    pub fn schema(&mut self) -> Option<&mut dyn cobaltite_lint::Schema> {
+        match self {
+            Reading::Options(_, Some(schema)) | Reading::Project(_, _, Some(schema)) => Some(&mut **schema),
+            _ => None,
+        }
     }
 
     pub fn read(&mut self, o: &Options, file: &Path) -> Result<Read, Failed> {
         let io = |e: String| Failed(format!("{}: {e}", file.display()), 3);
         match self {
-            Reading::Options(parser) => {
+            Reading::Options(parser, _) => {
                 let results = parser.parse_file(file).map_err(|e| io(e.to_string()))?;
                 let semantics = cobaltite_semantics::Options {
                     rules: o.rules.clone(),
@@ -77,7 +86,7 @@ impl Reading {
                 let lint = crate::lint::settings(&[], &[], &o.lint_rules).map_err(|e| Failed(e, 2))?;
                 Ok(Read { results, syntax: o.syntax, strict: o.strict, semantics, lint })
             }
-            Reading::Project(project, session) => {
+            Reading::Project(project, session, _) => {
                 let full = crate::run::full_name(file);
                 let mut settings = project.settings_for(Path::new(&*full));
                 // Those of the command line come after those of the project.

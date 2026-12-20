@@ -17,7 +17,7 @@ pub use flow::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE};
 pub use meta::{BAD_ALLOW, UNUSED_ALLOW};
 pub use scope::IMPLICIT_END;
 pub use size::{NESTING, PARAGRAPH};
-pub use sql::{NO_WHERE, SELECT_STAR, UNCHECKED};
+pub use sql::{HOST_LENGTH, NO_WHERE, SELECT_STAR, UNCHECKED};
 pub use style::MAGIC_NUMBER;
 
 use std::rc::Rc;
@@ -38,14 +38,15 @@ pub fn find(tree: &Rc<Tree>, settings: &Settings) -> Vec<(&'static str, Rc<Tree>
     found
 }
 
-/// What the rules which look at the model find in it: the rule, the node and the text.
-pub fn model_rules(model: &Model, settings: &Settings) -> Vec<(&'static str, Rc<Tree>, String)> {
+/// What the rules which look at the model find in it: the rule, the node and the text. `schema` is the
+/// database, for the rules which need one.
+pub fn model_rules(model: &Model, settings: &Settings, schema: Option<&mut dyn crate::Schema>) -> Result<Vec<(&'static str, Rc<Tree>, String)>, String> {
     let mut found = Vec::new();
     flow::fall_through(model, &mut found);
     data::model_rules(model, settings, &mut found);
     size::model_rules(model, settings, &mut found);
-    sql::model_rules(model, settings, &mut found);
+    sql::model_rules(model, settings, schema, &mut found)?;
     flow::go_to_out_of_range(model, &mut found);
     copy::model_rules(model, settings, &mut found);
-    found
+    Ok(found)
 }

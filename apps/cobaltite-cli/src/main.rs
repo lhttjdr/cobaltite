@@ -15,6 +15,7 @@ mod probe;
 mod project;
 mod reading;
 mod run;
+mod schema;
 mod sql;
 mod terminal;
 mod unit_test;
@@ -1105,7 +1106,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
     let stopped = if jobs == 1 {
-        let mut reading = match reading::Reading::new(o) {
+        let mut reading = match reading::Reading::new(o, show == Show::Lint) {
             Ok(r) => r,
             Err(reading::Failed(e, code)) => {
                 eprintln!("{e}");
@@ -1221,7 +1222,7 @@ fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show
         for _ in 0..jobs {
             let (tx, next, stop) = (tx.clone(), &next, &stop);
             let work = move || {
-                let mut reading = match reading::Reading::new(o) {
+                let mut reading = match reading::Reading::new(o, show == Show::Lint) {
                     Ok(r) => r,
                     Err(reading::Failed(e, code)) => {
                         let i = next.fetch_add(files.len(), Ordering::SeqCst).min(files.len().saturating_sub(1));
@@ -1315,7 +1316,14 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             }
         }
         Show::Lint => {
-            let mut linted = lint::file(file, tree, &model, read.lint, paths);
+            let mut linted = match lint::file(file, tree, &model, read.lint, paths, reading.schema()) {
+                Ok(f) => f,
+                Err(e) => {
+                    found.errors.push_str(&format!("{e}\n"));
+                    found.stop = Some(ExitCode::from(3));
+                    return found;
+                }
+            };
             found.failed += std::mem::take(&mut linted.failing);
             found.failed += strict.len();
             found.diagnostics.extend(std::mem::take(&mut linted.diagnostics));

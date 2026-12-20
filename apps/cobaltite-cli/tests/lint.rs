@@ -221,3 +221,45 @@ fn copy_replacing_clash() {
     assert!(!text.contains("replacing-clash"), "{text}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// `lint.sql.host-length` needs the database of `--input`: `--sql oracle`, a description with
+/// `[database] connect`, and the credentials in the environment (docs/lint.md). Without them, 2;
+/// without connect, the rule does nothing.
+#[test]
+fn host_length_needs_the_credentials() {
+    let folder = folder("hostlen");
+    let desc = folder.join("db.toml");
+    std::fs::write(&desc, "format = 1\n[database]\nkind = \"oracle\"\nconnect = \"//127.0.0.1:1/NONE\"\n").unwrap();
+    std::fs::write(folder.join("s.cob"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(10).\nPROCEDURE DIVISION.\n    EXEC SQL SELECT NAME INTO :A FROM EMP END-EXEC.\n    DISPLAY A.\n    STOP RUN.\n").unwrap();
+    let lint = |input: &Path, user: Option<&str>, password: Option<&str>| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.current_dir(&folder).env_remove("COBALTITE_DATABASE_USER").env_remove("COBALTITE_DATABASE_PASSWORD");
+        if let Some(u) = user {
+            c.env("COBALTITE_DATABASE_USER", u);
+        }
+        if let Some(p) = password {
+            c.env("COBALTITE_DATABASE_PASSWORD", p);
+        }
+        c.args(["lint", "--format", "FREE", "--sql", "oracle", "--input"]).arg(input).arg("s.cob").output().unwrap()
+    };
+    for (user, password) in [(None, None), (Some("COBALTITE"), None), (None, Some("COBALTITE"))] {
+        let out = lint(&desc, user, password);
+        let errors = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{user:?} {password:?}: {errors}");
+        assert!(errors.contains("COBALTITE_DATABASE_USER") && errors.contains("COBALTITE_DATABASE_PASSWORD"), "{errors}");
+    }
+    // A description without [database] connect: no database, no credentials needed, no findings.
+    let plain = folder.join("plain.toml");
+    std::fs::write(&plain, "format = 1\n").unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .current_dir(&folder)
+        .env_remove("COBALTITE_DATABASE_USER")
+        .env_remove("COBALTITE_DATABASE_PASSWORD")
+        .args(["lint", "--format", "FREE", "--sql", "oracle", "--rule", "lint.sql.unchecked=off", "--input"])
+        .arg(&plain)
+        .arg("s.cob")
+        .output()
+        .unwrap();
+    assert_eq!((String::from_utf8_lossy(&out.stderr).as_ref(), out.status.code()), ("", Some(0)), "{}", String::from_utf8_lossy(&out.stdout));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
