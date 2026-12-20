@@ -303,6 +303,8 @@ Options for format:
   --case upper|lower|keep         Reserved words in upper or lower case, or
                                   as written (default keep). User-defined
                                   names are never changed.
+  --width N                        Right margin of free format, in columns
+                                   (none by default).
 Options for compile and test --compiled:
   --clang <file>                   The clang to use.
   --native-lib <file>              The runtime of compiled programs, which is
@@ -381,6 +383,8 @@ struct Options {
     one_statement_per_line: bool,
     /// For format: the case of reserved words.
     case: cobaltite_cli::format::LetterCase,
+    /// For format: the right margin of free format.
+    width: Option<i32>,
     expected: Option<PathBuf>,
     hash: bool,
     /// The names of these rules.
@@ -461,6 +465,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         indent: 3,
         one_statement_per_line: true,
         case: cobaltite_cli::format::LetterCase::Keep,
+        width: None,
         expected: None,
         hash: true,
         extends: Vec::new(),
@@ -589,6 +594,14 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 o.indent = n;
             }
             "--one-statement-per-line" => o.one_statement_per_line = true,
+            "--width" => {
+                let v = value(&mut i, a)?;
+                let n: i32 = v.parse().map_err(|_| format!("The width must be a number from 20 to 255, not {}.", v))?;
+                if !(20..=255).contains(&n) {
+                    return Err(format!("The width must be a number from 20 to 255, not {}.", v));
+                }
+                o.width = Some(n);
+            }
             "--case" => {
                 let v = value(&mut i, a)?;
                 o.case = match v.to_ascii_lowercase().as_str() {
@@ -1380,6 +1393,7 @@ fn cmd_format(o: &Options) -> ExitCode {
             indent: o.indent,
             one_statement_per_line: o.one_statement_per_line,
             case: o.case,
+            width: o.width,
         };
         let out = match cobaltite_cli::format::format_bytes_with(&parser, Some(file), &bytes, encoding.as_deref(), cuts_ctrl_z, &style) {
             Ok(out) => out,

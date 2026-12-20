@@ -492,6 +492,131 @@ fn case_of_reserved_words() {
     assert!(upper.contains("000900     MOVE a TO b."), "{upper}");
 }
 
+/// Free format has no areas: headers, data entries and statements begin at column 1, nested
+/// statements are indented, and without --width there is no right margin.
+#[test]
+fn free_format_layout() {
+    let parser = parser(ParserConfig { format: SourceFormat::FREE, ..ParserConfig::default() });
+    let input = [
+        "identification   division.\r\n",
+        "program-id. FMT.\r\n",
+        "data division.\r\n",
+        "working-storage section.\r\n",
+        "01   A   PIC  X(4).\r\n",
+        "01 B PIC X(4).\r\n",
+        "procedure division.\r\n",
+        "     move   A  to  B .\r\n",
+        "if A = \"1\" then display \"Y\" else display \"Z\" end-if.\r\n",
+        "stop run.\r\n",
+    ]
+    .concat();
+    let expected = [
+        "identification division.\r\n",
+        "program-id. FMT.\r\n",
+        "data division.\r\n",
+        "working-storage section.\r\n",
+        "01 A PIC X(4).\r\n",
+        "01 B PIC X(4).\r\n",
+        "procedure division.\r\n",
+        "move A to B.\r\n",
+        "if A = \"1\" then\r\n",
+        "   display \"Y\"\r\n",
+        "else\r\n",
+        "   display \"Z\"\r\n",
+        "end-if.\r\n",
+        "stop run.\r\n",
+    ]
+    .concat();
+    let got = format_text(&parser, None, &input).unwrap();
+    assert_eq!(got, expected);
+    assert_eq!(format_text(&parser, None, &got).as_deref(), Ok(got.as_str()));
+
+    // --width gives a right margin: a line past it is broken and continues one level deeper.
+    let long = "display \"1234567890\" \"abcdefghij\" \"klmnopqrst\".";
+    let input = format!("identification division.\r\nprogram-id. FMT.\r\nprocedure division.\r\n     {long}\r\nstop run.\r\n");
+    let wide_style = Style { width: Some(40), ..Style::default() };
+    let got = format_text_with(&parser, None, &input, &wide_style).unwrap();
+    let expected = [
+        "identification division.\r\n",
+        "program-id. FMT.\r\n",
+        "procedure division.\r\n",
+        "display \"1234567890\" \"abcdefghij\"\r\n",
+        "   \"klmnopqrst\".\r\n",
+        "stop run.\r\n",
+    ]
+    .concat();
+    assert_eq!(got, expected);
+    // Without --width the line stays whole, though it is longer than 72 columns.
+    let got = format_text(&parser, None, &input).unwrap();
+    assert!(got.contains(&format!("\r\n{long}\r\n")), "{got}");
+}
+
+/// $SET SOURCEFORMAT switches the format within a file: each line is laid out in the format
+/// the parser gave it, and the directive lines stay as they were.
+#[test]
+fn sourceformat_switch() {
+    let parser = parser(ParserConfig { dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let input = [
+        at(100, 8, "identification division.", ""),
+        at(200, 8, "program-id. FMT.", ""),
+        at(300, 8, "data division.", ""),
+        at(400, 8, "working-storage section.", ""),
+        at(500, 8, "01 A PIC X(4).", ""),
+        at(600, 8, "procedure division.", ""),
+        at(700, 12, "move   A   to   B .", ""),
+        "       $SET SOURCEFORMAT\"FREE\"\r\n".to_string(),
+        "  move   A  to  B .\r\n".to_string(),
+        "$SET SOURCEFORMAT\"FIXED\"\r\n".to_string(),
+        at(900, 12, "stop   run .", ""),
+    ]
+    .concat();
+    let expected = [
+        at(100, 8, "identification division.", ""),
+        at(200, 8, "program-id. FMT.", ""),
+        at(300, 8, "data division.", ""),
+        at(400, 8, "working-storage section.", ""),
+        at(500, 8, "01 A PIC X(4).", ""),
+        at(600, 8, "procedure division.", ""),
+        at(700, 12, "move A to B.", ""),
+        "       $SET SOURCEFORMAT\"FREE\"\r\n".to_string(),
+        "move A to B.\r\n".to_string(),
+        "$SET SOURCEFORMAT\"FIXED\"\r\n".to_string(),
+        at(900, 12, "stop run.", ""),
+    ]
+    .concat();
+    let got = format_text(&parser, None, &input).unwrap();
+    assert_eq!(got, expected);
+}
+
+/// >>SOURCE FORMAT switches the format too.
+#[test]
+fn source_format_directive() {
+    let input = [
+        at(100, 8, "identification division.", ""),
+        at(200, 8, "program-id. FMT.", ""),
+        at(300, 8, "procedure division.", ""),
+        at(400, 12, "move   A   to   B .", ""),
+        "       >>SOURCE FORMAT IS FREE\r\n".to_string(),
+        "  display   A .\r\n".to_string(),
+        ">>SOURCE FORMAT IS FIXED\r\n".to_string(),
+        at(700, 12, "stop   run .", ""),
+    ]
+    .concat();
+    let expected = [
+        at(100, 8, "identification division.", ""),
+        at(200, 8, "program-id. FMT.", ""),
+        at(300, 8, "procedure division.", ""),
+        at(400, 12, "move A to B.", ""),
+        "       >>SOURCE FORMAT IS FREE\r\n".to_string(),
+        "display A.\r\n".to_string(),
+        ">>SOURCE FORMAT IS FIXED\r\n".to_string(),
+        at(700, 12, "stop run.", ""),
+    ]
+    .concat();
+    let got = format_text(&fixed(), None, &input).unwrap();
+    assert_eq!(got, expected);
+}
+
 /// VARIABLE format has no right margin: a line is not broken, however long.
 #[test]
 fn variable_format_has_no_right_margin() {
@@ -661,6 +786,8 @@ fn the_command() {
     let out = run(&["format", "--indent", "99", good.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));
     let out = run(&["format", "--case", "mixed", good.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(2));
+    let out = run(&["format", "--width", "10", good.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));
     let out = run(&["format", "--preprocess", good.to_str().unwrap()]);
     assert_eq!(out.status.code(), Some(2));

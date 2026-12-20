@@ -74,11 +74,13 @@ pub struct Style {
     pub one_statement_per_line: bool,
     /// `--case`: reserved words in upper or lower case, or as written.
     pub case: LetterCase,
+    /// `--width N`: the right margin of free format; none if not given.
+    pub width: Option<i32>,
 }
 
 impl Default for Style {
     fn default() -> Self {
-        Style { renumber: None, indent: 3, one_statement_per_line: true, case: LetterCase::Keep }
+        Style { renumber: None, indent: 3, one_statement_per_line: true, case: LetterCase::Keep, width: None }
     }
 }
 
@@ -175,14 +177,18 @@ fn key(token: &TokenRef) -> (i32, i32) {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum LineFormat {
     Fixed,
+    Free,
     Variable,
-    /// Free, tandem, or nothing known: kept as it is.
+    /// Tandem, or nothing known: kept as it is.
     Other,
 }
 
 fn line_format(tokens: &[TokenRef]) -> LineFormat {
-    if tokens.iter().any(|t| t.has_tag(Tag::FREE) || t.has_tag(Tag::TANDEM)) {
+    if tokens.iter().any(|t| t.has_tag(Tag::TANDEM)) {
         return LineFormat::Other;
+    }
+    if tokens.iter().any(|t| t.has_tag(Tag::FREE)) {
+        return LineFormat::Free;
     }
     if tokens.iter().any(|t| t.has_tag(Tag::VARIABLE)) {
         return LineFormat::Variable;
@@ -383,7 +389,7 @@ enum Unit {
 
 /// The body of a line begun at `start_col`, in lines which fit `margin` (the column of the last
 /// character). `None` if a token cannot fit: the line then stays as it was.
-fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>) -> Option<Vec<String>> {
+fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>, cont_col: i32) -> Option<Vec<String>> {
     let mut units = Vec::new();
     let mut i = 0;
     while i < body.len() {
@@ -429,7 +435,7 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>) -> Option<Vec<
                             }
                             out.push(std::mem::take(&mut cur));
                             cur_width = 0;
-                            col = AREA_B;
+                            col = cont_col;
                             sep = "";
                             sep_width = 0;
                             total = tw;
@@ -452,7 +458,7 @@ fn reflow(body: &[TokenRef], start_col: i32, margin: Option<i32>) -> Option<Vec<
                         if cur_width > 0 {
                             out.push(std::mem::take(&mut cur));
                             cur_width = 0;
-                            col = AREA_B;
+                            col = cont_col;
                             sep = 0;
                         }
                         if cw > 0 && col + cur_width + cw - 1 > m {
@@ -753,10 +759,17 @@ fn lay_out_sentence(
     line_of: &[usize],
     lines: &[SrcLine],
     breaks: &HashMap<usize, i32>,
-    indent: i32,
+    style: &Style,
 ) -> Option<Vec<OutLine>> {
-    let margin = (lines[line_of[s]].format == LineFormat::Fixed).then_some(FIXED_MARGIN);
-    let col_of = |depth: i32| AREA_B + depth * indent;
+    let format = lines[line_of[s]].format;
+    let base = if format == LineFormat::Free { 1 } else { AREA_B };
+    let margin = match format {
+        LineFormat::Fixed => Some(FIXED_MARGIN),
+        LineFormat::Free => style.width,
+        _ => None,
+    };
+    let indent = style.indent.max(0);
+    let col_of = |depth: i32| base + depth * indent;
     let mut out: Vec<OutLine> = Vec::new();
     let mut body = String::new();
     let mut width = 0;
@@ -800,7 +813,7 @@ fn lay_out_sentence(
             let text = raw.trim_end().to_string();
             let cw = width_in_columns(&text);
             if !started {
-                col = AREA_B;
+                col = base;
                 depth = 0;
                 origin = li;
                 width = 0;
@@ -839,7 +852,7 @@ fn lay_out_sentence(
         } else if let Some((c, d)) = forced {
             (true, c, d, line_of[i])
         } else if !started {
-            (true, AREA_B, 0, line_of[i])
+            (true, base, 0, line_of[i])
         } else {
             (false, col, depth, origin)
         };
@@ -1005,7 +1018,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
                 }
                 break;
             }
-            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style.indent.max(0)) {
+            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style) {
                 let idx = accepted.len();
                 sentence_starts.insert(s, idx);
                 last_end = Some(e_ext);
@@ -1061,13 +1074,16 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
         let first = &tokens[code[0]];
         let second = code.get(1).map(|&k| &tokens[k]);
         let area_a_line = line_is_area_a(first, second, &area_a);
-        let start_col = if area_a_line { AREA_A } else { AREA_B };
-        let margin = (l.format == LineFormat::Fixed).then_some(FIXED_MARGIN);
+        let (start_col, margin, cont_col) = match l.format {
+            LineFormat::Fixed => (if area_a_line { AREA_A } else { AREA_B }, Some(FIXED_MARGIN), AREA_B),
+            LineFormat::Free => (1, style.width, 1 + style.indent.max(0)),
+            _ => (if area_a_line { AREA_A } else { AREA_B }, None, AREA_B),
+        };
         let body_tokens: Vec<TokenRef> = body_idx.iter().map(|&k| tokens[k].clone()).collect();
-        match reflow(&body_tokens, start_col, margin) {
+        match reflow(&body_tokens, start_col, margin, cont_col) {
             Some(bodies) => {
                 for (bi, b) in bodies.into_iter().enumerate() {
-                    out_lines.push(OutLine::Formatted { origin: li, col: if bi == 0 { start_col } else { AREA_B }, body: b });
+                    out_lines.push(OutLine::Formatted { origin: li, col: if bi == 0 { start_col } else { cont_col }, body: b });
                 }
             }
             None => {
