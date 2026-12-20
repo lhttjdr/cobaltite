@@ -1,7 +1,6 @@
 //! What parsers can start with. Most alternatives of a choice fail on the very
 //! first token. Knowing which ones do saves trying them one by one.
 
-use std::collections::HashSet;
 use std::sync::{Arc, OnceLock};
 
 use crate::data::{self, Data, Position, Tag, Tags};
@@ -89,6 +88,8 @@ pub(crate) struct StartsCache {
     starts: Vec<OnceLock<Option<Arc<Starts>>>>,
     tables: Vec<OnceLock<Option<ChoiceTable>>>,
     balances: Vec<OnceLock<bool>>,
+    /// Whether a node can match nothing ([`Grammars::can_match_empty_inputs`]).
+    pub(crate) can_match_empty: Vec<OnceLock<bool>>,
 }
 
 impl StartsCache {
@@ -97,6 +98,7 @@ impl StartsCache {
             starts: (0..nodes).map(|_| OnceLock::new()).collect(),
             tables: (0..nodes).map(|_| OnceLock::new()).collect(),
             balances: (0..nodes).map(|_| OnceLock::new()).collect(),
+            can_match_empty: (0..nodes).map(|_| OnceLock::new()).collect(),
         }
     }
 }
@@ -104,7 +106,7 @@ impl StartsCache {
 impl Grammars {
     /// What the parser can start with, or `None` if we can not tell.
     fn starts(&self, p: P) -> Option<Arc<Starts>> {
-        self.starts_guarded(p, &mut HashSet::new())
+        self.starts_guarded(p, &mut FastSet::default())
     }
 
     /// The grammar by which `p` skips, if there is something it must start with.
@@ -164,7 +166,7 @@ impl Grammars {
         (table.always.len() < alts.len()).then_some(table)
     }
 
-    fn starts_guarded(&self, p: P, visiting: &mut HashSet<P>) -> Option<Arc<Starts>> {
+    fn starts_guarded(&self, p: P, visiting: &mut FastSet<P>) -> Option<Arc<Starts>> {
         let cell = &self.starts_cache.starts[p];
         if let Some(known) = cell.get() {
             return known.clone();
@@ -177,7 +179,7 @@ impl Grammars {
         cell.get_or_init(|| starts).clone()
     }
 
-    fn find_starts(&self, p: P, visiting: &mut HashSet<P>) -> Option<Arc<Starts>> {
+    fn find_starts(&self, p: P, visiting: &mut FastSet<P>) -> Option<Arc<Starts>> {
         use Node::*;
         let not_empty = |s: Arc<Starts>| (!s.may_be_empty).then_some(s);
         let with_empty = |s: Arc<Starts>, may_be_empty| Arc::new(Starts { may_be_empty, ..(*s).clone() });
@@ -263,10 +265,10 @@ impl Grammars {
     /// Does the outcome of this parser depend on the pairs which are open
     /// around it?
     pub(crate) fn uses_balance(&self, p: P) -> bool {
-        *self.starts_cache.balances[p].get_or_init(|| self.reaches_balance(p, &mut HashSet::new()))
+        *self.starts_cache.balances[p].get_or_init(|| self.reaches_balance(p, &mut FastSet::default()))
     }
 
-    fn reaches_balance(&self, p: P, seen: &mut HashSet<P>) -> bool {
+    fn reaches_balance(&self, p: P, seen: &mut FastSet<P>) -> bool {
         use Node::*;
         if !seen.insert(p) {
             return false;

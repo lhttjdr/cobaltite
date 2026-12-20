@@ -415,7 +415,7 @@ pub struct Parse<'g> {
     counters: Vec<Option<HashMap<P, usize>>>,
 
     // WithKeyword memo.
-    keyword_memo: HashMap<DataKey, Rc<str>>,
+    keyword_memo: FastMap<DataKey, Rc<str>>,
     keyword_memo_keep: Vec<Data>,
 
     // Findings. These never change what the parser does, only how long it takes.
@@ -560,7 +560,7 @@ impl<'g> Parse<'g> {
             observers: Vec::new(),
             notifications_in_progress: false,
             counters: Vec::new(),
-            keyword_memo: HashMap::new(),
+            keyword_memo: FastMap::default(),
             keyword_memo_keep: Vec::new(),
             generation: 0,
             position: 0,
@@ -1213,19 +1213,19 @@ impl<'g> Parse<'g> {
     // -- holding target ---------------------------------------------------------
 
     fn holding_push(&mut self, data: Data) {
+        // Only when somebody listens is the token told about, and held while it is in `pending`.
+        let notify = !self.notifications_in_progress && !self.observers.is_empty();
         let token = match &data {
-            Data::Token(t) if !t.is_skipped() => Some(t.clone()),
+            Data::Token(t) if notify && !t.is_skipped() => Some(t.clone()),
             _ => None,
         };
         self.pending.push_back(data);
         if let Some(token) = token {
-            if !self.notifications_in_progress && !self.observers.is_empty() {
-                self.notifications_in_progress = true;
-                self.balancers_changed += 1;
-                self.notify_pushed(&token);
-                self.notifications_in_progress = false;
-                self.balancers_changed += 1;
-            }
+            self.notifications_in_progress = true;
+            self.balancers_changed += 1;
+            self.notify_pushed(&token);
+            self.notifications_in_progress = false;
+            self.balancers_changed += 1;
         }
     }
 
@@ -1337,20 +1337,29 @@ impl<'g> Parse<'g> {
             return 0;
         }
         // Most of the time, it is the same as the last time.
-        let parts = || {
-            let numbers = self.observers.iter().map(|&b| self.balancers[b].as_ref().unwrap());
-            std::iter::once(self.notifications_in_progress as u64)
+        fn parts<'a, 'g>(this: &'a Parse<'g>) -> impl Iterator<Item = u64> + 'a {
+            let numbers = this.observers.iter().map(|&b| this.balancers[b].as_ref().unwrap());
+            std::iter::once(this.notifications_in_progress as u64)
                 .chain(numbers.flat_map(|b| [b.pushed.number(), b.popped.number()]))
-        };
+        }
         if self.balance.2 == self.balancers_changed {
-            debug_assert!(parts().eq(self.balance.0.iter().copied()), "a change to the balancers went unnoticed");
+            debug_assert!(parts(self).eq(self.balance.0.iter().copied()), "a change to the balancers went unnoticed");
             return self.balance.1;
         }
-        if parts().eq(self.balance.0.iter().copied()) {
+        let same = {
+            let mut known = self.balance.0.iter().copied();
+            known.next() == Some(self.notifications_in_progress as u64)
+                && self.observers.iter().all(|&b| {
+                    let bal = self.balancers[b].as_ref().unwrap();
+                    known.next() == Some(bal.pushed.number()) && known.next() == Some(bal.popped.number())
+                })
+                && known.next().is_none()
+        };
+        if same {
             self.balance.2 = self.balancers_changed;
             return self.balance.1;
         }
-        let mut parts: Vec<u64> = parts().collect();
+        let mut parts: Vec<u64> = parts(self).collect();
         let mut number = parts[0];
         for &part in &parts[1..] {
             number = self.numbers.of(number, part);
@@ -1607,7 +1616,7 @@ impl<'g> Parse<'g> {
     /// `Grammar.skipOther`.
     pub fn skip_other(&mut self, g: Gid, text: Option<&str>) {
         let gs = self.grammars;
-        let text = text.map(|t| gs.comparable_text(g, t));
+        let text = text.map(|t| gs.comparable_cow(g, t));
         let text = text.as_deref();
         loop {
             let Some(d) = self.peek() else { return };
