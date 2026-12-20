@@ -1,0 +1,166 @@
+# The linter
+
+`cobaltite lint` reports what is legal COBOL but suspicious, risky or against a style, each finding under a
+stable rule ID. It runs the analysis of `cobaltite check` first, so the errors of `check` come with it; what
+`check` finds stays as it is. This page is the design: what is a lint and what is not, the rules and their
+settings, suppression in the source, and the output.
+
+Status: design. The rules are added a few at a time, each fixed by its own tests; the table in
+[Rules](#rules) says which are there.
+
+## Errors and lints
+
+What `check` reports keeps its kind and severity. Only what is legal but doubtful is a lint:
+
+| What `check` finds now | Kind | Is it a lint? |
+|---|---|---|
+| A source which does not parse | syntax error | no: always an error |
+| Syntax outside the chosen dialect (`--strict`) | dialect | no: the dialect checker decides |
+| COPY, REPLACE and directives which fail | preprocessing | no |
+| A program which is wrong (`Certainty::Sure`): undefined names, wrong types and lengths, argument mismatches | problem | no: always an error, never suppressed |
+| What Cobaltite cannot decide (`Certainty::Unsure`): a missing copybook, syntax not supported yet | uncertain | no: it is about Cobaltite, not the program |
+| What compiles but does nothing (`Certainty::Remark`) | remark | yes: each gets a rule ID below |
+
+So:
+
+- Errors and uncertain findings cannot be turned off or suppressed. A lint setting never hides a defect.
+- The remarks of `check` become lint rules, with the IDs in the [table](#rules). `check` still prints them
+  as now, with their ID; `lint` lets them be configured like any other rule.
+
+## Rules
+
+Each rule has:
+
+- **ID:** `lint.<group>.<name>`, lowercase, agreed with the JSON format of `check --json`. An ID is never
+  changed or reused. A retired rule keeps its ID in the table, marked retired.
+- **Default severity:** `error`, `warning`, `info` or `off`.
+- **Basis:** a manual page, the standard, or "style". A rule of style says so. A rule which says something
+  is undefined or obsolete names the page which says so, and its test names that page too.
+- **Tests:** at least one program which the rule reports and one like it which it does not, in
+  `crates/cobaltite-lint/tests`.
+
+`cobaltite lint --rules` lists the rules with their defaults, so the table here and the tool cannot drift:
+a test compares them.
+
+### The rules of `check`'s remarks
+
+These exist; they get IDs and settings.
+
+| ID | Default | What | Basis |
+|---|---|---|---|
+| `lint.flow.never-executed` | warning | A paragraph, section or statement which no path reaches (paragraphs which only `EXIT` are left out) | flow analysis of `check` |
+| `lint.data.never-used` | warning | A value given to an item and never used after | data flow of `check` |
+| `lint.data.used-before-set` | warning | An item used before any statement gives it a value, and without `VALUE` | data flow of `check` |
+| `lint.data.never-set` | warning | An item used, which nothing gives a value | data flow of `check` |
+
+### First rules
+
+The first group, in this order. Each is done when its tests are in.
+
+| ID | Default | What | Basis |
+|---|---|---|---|
+| `lint.flow.alter` | warning | `ALTER` | obsolete in ISO 1989:1985 and deleted in ISO 1989:2002; the test cites the pages |
+| `lint.flow.go-to` | off | `GO TO` | style |
+| `lint.flow.fall-through` | info | A paragraph which a `PERFORM` runs and which also falls through into the next one | style; `check`'s flow analysis finds it |
+| `lint.data.unreferenced` | info | A data item which no statement and no other item refers to | style |
+| `lint.scope.implicit-end` | info | `IF`, `EVALUATE`, `READ` and the other statements with a scope terminator, ended by a period instead of their `END-` | style; the explicit scope terminators are those of ISO 1989:1985 |
+| `lint.sql.no-where` | warning | `UPDATE` or `DELETE` of embedded SQL without `WHERE` (not `WHERE CURRENT OF`) | style: it changes every row |
+| `lint.sql.select-star` | warning | `SELECT *` into host variables | style: the host variables no longer match when columns change |
+
+### Later rules
+
+Candidates, to be designed when the first group is done:
+
+- `lint.flow.go-to-out-of-range`: `GO TO` from inside the range of an active `PERFORM` to outside it. The
+  manuals say what happens then; the rule cites them.
+- `lint.sql.unchecked`: embedded SQL with no `WHENEVER` in effect and no test of `SQLCODE` or `SQLSTATE`
+  after it.
+- `lint.style.magic-number`: a numeric literal in the procedure division other than 0 and 1. Takes a list of
+  allowed values.
+- `lint.size.nesting` and `lint.size.paragraph`: nesting deeper than, or paragraphs longer than, a limit.
+- `lint.sql.host-length`: a host variable shorter than its column. Needs `[database]` with `connect`.
+- `lint.copy.replacing-clash`: names which `COPY ... REPLACING` makes the same as others.
+
+## Settings
+
+The settings are in `cobaltite.toml`, read as for the other commands with `--project`, in a `[lint]`
+section:
+
+```toml
+[lint]
+# The severity of each rule: "error", "warning", "info" or "off". Rules not named keep their default.
+rules = { "lint.flow.go-to" = "warning", "lint.sql.select-star" = "off" }
+
+# The options of a rule which has any.
+[lint.options."lint.size.paragraph"]
+max-lines = 60
+```
+
+- An ID which is not a rule is an error of the file, as other unknown keys are now.
+- A setting of an error or an uncertain finding of `check` is an error: they have no ID here.
+- `[[override]]` takes `lint` too, for some files only.
+- On the command line, `--rule ID=severity` comes after the project file, as other options do.
+
+`check` takes `--project` as well, so that the remarks follow the same settings.
+
+## Suppression in the source
+
+A comment turns off rules for a part of the source. It is an ordinary comment, so every compiler ignores
+it:
+
+- In fixed form, a comment line: `*` in the indicator area, which every dialect takes (Micro Focus also
+  with `MFCOMMENT`, HRCDRHCDIR4F).
+- The inline `*>` only where the dialect has it; the parser already takes it only there.
+
+The text after the comment marker:
+
+| Text | Turns off |
+|---|---|
+| `cobaltite-lint: allow ID[, ID...]` at the end of a line, after `*>` | that line |
+| `cobaltite-lint: allow-next ID[, ID...]` on a line of its own | the next line which is not a comment |
+| `cobaltite-lint: allow-paragraph ID[, ID...]` in a paragraph or section | that paragraph or section |
+| `cobaltite-lint: allow-file ID[, ID...]` anywhere | the file, or the copybook it is in |
+
+```cobol
+      * cobaltite-lint: allow-next lint.flow.go-to
+           GO TO 9000-ABEND.
+```
+
+- The IDs are written out; there is no "all". An ID which is not a rule is reported as an error.
+- A suppression which turns off nothing is reported itself, as `lint.meta.unused-allow` (warning), so that
+  stale ones are found.
+- Errors and uncertain findings of `check` cannot be suppressed.
+
+## Output
+
+- **Text:** like `check`: `file:line:column: severity: text [ID]`.
+- **JSON:** `cobaltite lint --json`, the document of `check --json` with `"command":"lint"`. Each finding has
+  its `id`, `severity` and `position`, written as `check --json` writes them, with the same positions as the
+  export of control flow and data flow: 1-based lines, columns counted in characters, and `copy` for the
+  chain of `COPY` statements. A rule may add `related` (for example the `PERFORM` of a fall-through) and,
+  where the change is certain, `fixes`.
+- **Exit code:**
+  - 0 nothing found;
+  - 1 an error, or a lint finding of severity error or warning;
+  - 2 the settings or the command line are wrong;
+  - 3 a file could not be read.
+
+  A finding of severity info does not change it.
+
+## Where it is
+
+- **Crate:** `crates/cobaltite-lint`. Each rule is a module, with its ID, default, basis and the function
+  which finds it. It walks the model of `cobaltite-semantics`: the `Program`, its flow and data flow, and the
+  tree.
+- **Settings:** a `[lint]` field in the `Config` of `cobaltite-project`.
+- **Command:** `lint` in `apps/cobaltite-cli`, beside `check`.
+- **Later:** the language server shows the findings with their ID as the code of the diagnostic.
+
+## Steps
+
+1. This design (en/zh/ja).
+2. The crate, the `[lint]` settings, `cobaltite lint` with text output, the suppression comments, and IDs
+   for the remarks of `check`.
+3. The first rules, a few per commit, each with its tests.
+4. JSON output, when `check --json` is on main.
+5. The later rules.
