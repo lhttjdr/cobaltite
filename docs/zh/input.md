@@ -909,15 +909,16 @@ plsql = "database"                    # "database"、"interpreter" 或 "mock"
 - 以原因拒绝的：
   - 定位符的宿主表（tests/oracle-refused/lob-table），以及由 PL/SQL 解释器执行时把定位符作为块绑定变量的情况，因为解释器没有 LOB；
   - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7），因为 ODPI-C 没有缓冲。
-- `FILE SET` 由 tests/oracle/lobfile 测试：其中的 BFILE 定位符的 DIRECTORY 不是数据库的对象，文件也不在机器上；测试检查 `FILE SET` 与 `DESCRIBE` 给出的结果，以及语句发送、查询取得和 `RETURNING ... INTO` 给出的 BFILE。`FILE CLOSE ALL` 和 `LOAD FROM FILE` 会交给数据库，但还没有测试运行它们。
+- `FILE SET` 由 tests/oracle/lobfile 测试：其中的 BFILE 定位符的 DIRECTORY 不是数据库的对象，文件也不在机器上；测试检查 `FILE SET` 与 `DESCRIBE` 给出的结果，以及语句发送、查询取得和 `RETURNING ... INTO` 给出的 BFILE。
+- `LOAD FROM FILE` 和 `FILE CLOSE ALL` 由 tests/oracle/lobload 测试：BFILE 是目录对象 `CBL_LOB_DIR` 中的 `image.gif`，该目录对象和内容为 `HELLO` 的文件由 `tools/oracle-db.sh` 在容器中建立。测试把它装入 BLOB。装入 CLOB 时数据库不转换字符（13-14），文件的字节在 CLOB 中变成什么还没有测试。
 
 Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 
 - 在末尾之后写入时，CLOB 用空格、BLOB 用零字节填补空隙，与应答相同（13-10、13-12）。
 - 手册只说是错误、没给代码的情况：TRIM 超过长度为 ORA-22926，第二次 OPEN 为 ORA-22293，CLOSE 未打开的 LOB 为 ORA-22289，在末尾之后 READ 为 ORA-01403。有数据库时这些就是 SQLCODE；应答模式则拒绝。经由 DBMS_LOB 时，偏移 0 为 ORA-21560；Cobaltite 与应答模式一样拒绝偏移 0。测试：tests/oracle/loberr，它没有 toml，所以没有数据库时被拒绝。
-- 不带 `FOR UPDATE` 的 `SELECT` 取得的定位符也能写入：数据库并不要求手册所说的行锁（13-5）。应答模式拒绝这种写入。
-- 表中 CLOB 的块大小为 8060。
-- 临时 LOB 可以绑定到 `INSERT ... VALUES`，插入的是它的值。
+- 不带 `FOR UPDATE` 的 `SELECT` 取得的定位符也能写入：数据库并不要求手册所说的行锁（13-5）。应答模式拒绝这种写入。测试：tests/oracle/loberr。
+- 表中 CLOB 的块大小为 8060。测试：tests/oracle/loberr。
+- 临时 LOB 可以绑定到 `INSERT ... VALUES`，插入的是它的值。测试：tests/oracle/loberr。
 - `ALLOCATE` 给出的空 NCLOB 用 `CAST(EMPTY_CLOB() AS NCLOB)`：`TO_NCLOB(EMPTY_CLOB())` 是临时 LOB，`ISTEMPORARY` 会按临时 LOB 报告。测试：tests/oracle/lob。
 
 程序员指南 12.1（日文版，`reference/` 中的 HTML）的示例程序，由 `apps/cobaltite-cli/tests/oracle.rs` 的测试 `samples_of_the_guide` 用 `run` 对 Oracle Database Free 运行，`tools/oracle-test.sh` 会运行这个测试。测试从指南中取出程序、DEPT 和 EMP 表及其行（"DEPT表およびEMP表のサンプル"），以及 CALLDEMO.SQL 和 SAMPLE11.SQL 的包。每个程序运行前，它都为用户 SCOTT 重新建立这些对象；示例程序以 SCOTT/TIGER 登录，这个用户由 `tools/oracle-db.sh` 建立。然后输入 `<name>.in`，把每个程序显示的内容与 `tests/oracle-samples/<name>.out` 比较。没有指南时，测试打印原因并跳过。
