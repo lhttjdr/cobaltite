@@ -862,11 +862,13 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
 
 尚未支持、以原因拒绝的：上述以外语句中的宿主表和没有 `ARRAYLEN ... EXECUTE` 的动态 SQL 块中的宿主表，以及 LOB 和运行时上下文的句柄。Java 还不能用数据库执行 SQL。
 
-程序员指南（12.1 和 12.2）中的示例程序，用 `run` 对 Oracle Database Free 运行，SCOTT 模式下有 2.8 的 EMP 和 DEPT 表及其行，因为它们以 SCOTT/TIGER 登录：
+程序员指南 12.1（日文版，`reference/` 中的 HTML）的示例程序，由 `apps/cobaltite-cli/tests/oracle.rs` 的测试 `samples_of_the_guide` 用 `run` 对 Oracle Database Free 运行，`tools/oracle-test.sh` 会运行这个测试。测试从指南中取出程序、DEPT 和 EMP 表及其行（"DEPT表およびEMP表のサンプル"），以及 CALLDEMO.SQL 和 SAMPLE11.SQL 的包。每个程序运行前，它都为用户 SCOTT 重新建立这些对象；示例程序以 SCOTT/TIGER 登录，这个用户由 `tools/oracle-db.sh` 建立。然后输入 `<name>.in`，把每个程序显示的内容与 `tests/oracle-samples/<name>.out` 比较。没有指南时，测试打印原因并跳过。
 
-- 与 Oracle 相同：示例程序 1、2、3、6、7、8 和 14。
-- 现在已支持，因为 tests/oracle/method4、ansidyn 和 varsend 做了它们所做的：10 和 12，它们从终端读语句和值；以及 4，它的 LONG RAW 与 varsend 一样发送；尚未用 SCOTT 的表运行。
-- 现在已支持，因为 tests/oracle/calldemo 和 curvar 做了它们所做的：9，它的 CALLDEMO 包传回宿主表；11，它的包打开一个游标变量；尚未用 SCOTT 的表运行。
+- 运行，结果与 Oracle 对指南中的行所做的相同：1、2、3、6、7、8、9、10、11 和 14。示例程序 2 在 TURNER 处以 ORA-01405 停止：指南中 TURNER 的 COMM 为 NULL，而程序取它时没有指示变量。
+- 运行到被拒绝的地方为止：
+  - 4，到显示图像为止。没有指示变量、又比宿主变量长的 LONG RAW，指南 4-20 说是错误，5-5 说不是。
+  - 12，在 `GET DESCRIPTOR` 取 PRECISION 时被拒绝，因为没有 `SET DESCRIPTOR` 设过它。
+- 对正文的一处修正：指南把 1 和 4 开头的注释行排在没有六列序号区的位置，`*` 落在第 1 列；测试把它们放到第 7 列，与其他示例相同。
 - 等待 todo.md 第 37 项（它在有数据库时拒绝这些程序所需的内容）：
   - ORACON，以及第 12 章的 ORATHRD2、THREAD-1 和 THREAD-2：运行时上下文（单元 9），以及被拒绝的 Micro Focus 线程的 `START`。
 - 不运行：示例程序 5，Oracle Forms 用户出口（8.0.5 版指南 13-9，8.1.5 版 12-9；之后的指南没有示例程序 5）；示例程序 13，指南只写了 "See SAMPLE13.PCO in the demo directory"（12.2 版 2.4.1.2 "Nested Program Example"，2-20），没有正文。

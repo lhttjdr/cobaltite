@@ -1257,15 +1257,22 @@ Not yet, and refused with the reason: host tables in other statements than these
 without `ARRAYLEN ... EXECUTE`, and the handles of LOBs and runtime contexts. Java does not execute SQL
 with a database yet.
 
-The sample programs of the Programmer's Guide (12.1 and 12.2), run with `run` against Oracle Database Free with the
-tables EMP and DEPT and their rows of 2.8 in the schema SCOTT, as they log on as SCOTT/TIGER:
+The sample programs of the Programmer's Guide 12.1 (in Japanese, the HTML in `reference/`) run with `run` against
+Oracle Database Free in the test `samples_of_the_guide` of `apps/cobaltite-cli/tests/oracle.rs`, which
+`tools/oracle-test.sh` runs. The test takes the programs from the guide, together with the tables DEPT and EMP
+and their rows ("DEPT表およびEMP表のサンプル") and the packages of CALLDEMO.SQL and SAMPLE11.SQL. It makes them
+again for the user SCOTT before each program; the samples log on as SCOTT/TIGER, which `tools/oracle-db.sh`
+makes. It then compares what each program displays with `tests/oracle-samples/<name>.out`, typing
+`<name>.in`. Without the guide it prints why and does nothing else.
 
-- The same as Oracle: Sample Programs 1, 2, 3, 6, 7, 8 and 14.
-- Taken now, as tests/oracle/method4, ansidyn and varsend do what they do: 10 and 12, which read their
-  statement and values from the terminal, and 4, whose LONG RAW is sent as varsend sends it; not run yet
-  with the tables of SCOTT.
-- Taken now, as tests/oracle/calldemo and curvar do what they do: 9, whose CALLDEMO package passes host
-  tables back, and 11, whose package opens a cursor variable; not run yet with the tables of SCOTT.
+- Run, doing what Oracle does with the rows of the guide: 1, 2, 3, 6, 7, 8, 9, 10, 11 and 14. Sample 2 stops
+  with ORA-01405 at TURNER, whose COMM is NULL in the guide and which it fetches without an indicator.
+- Run up to what is refused:
+  - 4, up to the display of an image. A LONG RAW longer than the host variable without an indicator is an
+    error on 4-20 of the guide and not on 5-5.
+  - 12, refused at `GET DESCRIPTOR` of PRECISION, which no `SET DESCRIPTOR` gave.
+- One correction of the text: the guide sets the first comment lines of 1 and 4 without the six columns of the
+  sequence area, so `*` is in column 1; the test puts them in column 7, as in the other samples.
 - Waiting for item 37 of todo.md, which refuses what they need with a database:
   - ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12: runtime contexts (unit 9), and `START` of a
     thread of Micro Focus, which is refused.
