@@ -511,7 +511,8 @@ repository"). Done: the files on threads (`--jobs`) with one set of grammars sha
 to 8.8 s for 1,000 programs of 3,000 lines. Open:
 
 - The semantic model takes 0.15 s of the 0.56 s of a file of 3,000 lines (compatibility.md): what in it
-  costs so much was not measured; the checks themselves take almost nothing.
+  costs so much was not measured; the checks themselves take almost nothing. Of the parsing, the grammar
+  matching with the trees is 0.33 s and the source (preprocessing, COPY, tokens) 0.054 s.
 - Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.3 GB with 128 threads).
   Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.

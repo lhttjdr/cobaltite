@@ -1242,55 +1242,23 @@ impl Shown {
     }
 }
 
-/// [`cmd_semantic`] with `jobs` threads, each with a parser of its own, which take the files one
-/// after the other; what each finds is shown in the order of the files. The grammars are shared by
-/// all of them.
+/// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
+/// them one after the other; what each finds is shown in the order of the files. The grammars are
+/// shared by all of them.
 fn semantic_on_threads(o: &Options, grammars: &Arc<Grammars>, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-    let next = AtomicUsize::new(0);
-    let stop = AtomicBool::new(false);
-    std::thread::scope(|scope| {
-        let (tx, rx) = std::sync::mpsc::channel::<(usize, Semantic)>();
-        for _ in 0..jobs {
-            let (tx, next, stop) = (tx.clone(), &next, &stop);
-            let work = move || {
-                let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone()) {
-                    Ok(r) => r,
-                    Err(reading::Failed(e, code)) => {
-                        let i = next.fetch_add(files.len(), Ordering::SeqCst).min(files.len().saturating_sub(1));
-                        let _ = tx.send((i, Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(code)) }));
-                        return;
-                    }
-                };
-                while !stop.load(Ordering::SeqCst) {
-                    let i = next.fetch_add(1, Ordering::SeqCst);
-                    let Some(file) = files.get(i) else { break };
-                    if tx.send((i, semantic_of(o, paths, &mut reading, file, show))).is_err() {
-                        break;
-                    }
-                }
+    cobaltite_cli::scan::on_threads(
+        jobs,
+        files.len(),
+        || reading::Reading::shared(o, grammars.clone(), config.clone()).map_err(|reading::Failed(e, _)| e),
+        |reading, i| semantic_of(o, paths, reading, &files[i], show),
+        |_, found| {
+            let found = match found {
+                Ok(found) => found,
+                Err(e) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(2)) },
             };
-            if let Err(e) = std::thread::Builder::new().stack_size(STACK_SIZE).spawn_scoped(scope, work) {
-                eprintln!("The threads could not start: {e}");
-                stop.store(true, Ordering::SeqCst);
-                return Some(ExitCode::from(3));
-            }
-        }
-        drop(tx);
-        let mut waiting = std::collections::BTreeMap::new();
-        let mut due = 0;
-        for (i, found) in rx {
-            waiting.insert(i, found);
-            while let Some(found) = waiting.remove(&due) {
-                due += 1;
-                if let Some(code) = shown.show(found) {
-                    stop.store(true, Ordering::SeqCst);
-                    return Some(code);
-                }
-            }
-        }
-        None
-    })
+            shown.show(found)
+        },
+    )
 }
 
 /// Parses and analyzes one file for [`cmd_semantic`].
