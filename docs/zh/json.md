@@ -1,6 +1,6 @@
 # 机器可读输出（`--json`）
 
-`cobaltite check --json`、`cobaltite run --json` 和 `cobaltite test --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
+`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json` 和 `cobaltite test --json` 把结果写成一个 JSON 文档，输出到标准输出，供工具和开发 COBOL 的 AI 代理使用。位置和名字的写法与 CFG/DFD 导出相同（graph-export.md 的 "Ids" 和 "Positions" 两节），两者可以对接。
 
 测试在 `apps/cobaltite-cli/tests/json.rs`。
 
@@ -34,7 +34,7 @@
 - `version`：格式的版本，现在是 1。
   - 只有字段改变含义或被去掉时才变。
   - 新字段可以不升版本就加入，所以读取方应忽略不认识的字段。
-- `command`：`check`。
+- `command`：`check`（lint 为 `lint`，见[lint 的文档](#lint-的文档)）。
 - `files`：检查过的文件，写法同位置的 `file`。
 - `diagnostics`：按文件顺序排列。
   - 每个文件里先是解析器的，再是检查的。
@@ -48,8 +48,8 @@
 | 字段 | 含义 |
 |---|---|
 | `severity` | `error`、`warning` 或 `info` |
-| `kind` | 文本输出里的那个词：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark` |
-| `id` | 诊断的种类，各版本之间不变（见“ID”一节） |
+| `kind` | 文本输出里的那个词：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark`、`lint` |
+| `id` | 诊断的内容，各版本之间不变（见“IDs”）：那里的表中的 `check.*` 或 `run.*`，提示（remark）和 `lint` 的结果为 `lint.*`（`lint --json`，见 [lint.md](lint.md)） |
 | `text` | 消息，与文本输出相同 |
 | `position` | 位置（见下）；在文件里没有具体位置时只有 `file` 和 `copy` |
 
@@ -64,6 +64,7 @@
 | `problem` | `error` | 是 | 确定的问题 |
 | `uncertain` | `warning` | 否 | 可能是缺少 copybook 或语法不受支持造成的问题 |
 | `remark` | `info` | 否 | 备注 |
+| `lint` | 规则的严重度 | `error` 和 `warning` 为是 | linter 规则的结果（`lint --json`，见 [lint.md](lint.md)） |
 
 相关位置和修正已为 linter 预留：
 
@@ -81,6 +82,7 @@
 - ID 一经给出就保持不变；去掉的 ID 不再使用。
 - 检查中的多个地方发现同一类问题时，给出同一个 ID。
 - 表在 `cobaltite_semantics::ids` 里，测试保证它、代码和本表一致。
+- `check` 的提示（remark）是 linter 规则的结果：它们的 ID 是 [lint.md](lint.md) 中的 `lint.*` 规则，不在本表里。
 
 | ID | 含义 |
 |---|---|
@@ -138,20 +140,15 @@
 | `check.layout.alignment` | SYNCHRONIZED，对齐方式取决于编译器设置 |
 | `check.layout.bits` | 不从字节边界开始的出现 |
 | `check.value.not-a-number` | 数值项的 VALUE 不是数 |
-| `check.value.impossible` | 88 级的值是其数据项不可能有的 |
 | `check.value.unsigned` | 无符号项的负 VALUE |
 | `check.value.edited` | 数值编辑项的 VALUE 是数 |
 | `check.value.alphabetic` | 字母项的 VALUE 是 ZERO |
 | `check.moves.kinds` | 不能互相传送的两种数据项之间的传送 |
 | `check.moves.literal` | 不能传送给该项的字面量 |
 | `check.moves.decimals` | 带小数的数传送到不接受小数的地方 |
-| `check.moves.loses` | 数丢失符号、小数或数字 |
-| `check.moves.too-long` | 放不进该项的文本 |
 | `check.arithmetic.not-numeric` | 算术运算里不是数的东西 |
-| `check.arithmetic.pointer` | 用指针做算术运算 |
 | `check.arithmetic.not-integer` | 需要整数的地方不是整数 |
 | `check.compare.kinds` | 不能互相比较的两种数据项的比较 |
-| `check.compare.never-equal` | 永远不可能等于该值的数据项 |
 | `check.string.operand` | 不能用在 STRING 里的数据项 |
 | `check.inspect.lengths` | INSPECT 中必须等长的操作数 |
 | `check.subscripts.not-table` | 不在表里的项带下标 |
@@ -167,24 +164,12 @@
 | `check.sections.arguments` | 实参比形参多 |
 | `check.sections.missing` | 没有默认值、也没有实参的形参 |
 | `check.sections.by-content` | 形参不是 BY REFERENCE 却用 BY CONTENT 传递 |
-| `check.flow.procedure` | 永远不会执行的节或段落 |
-| `check.flow.statement` | 永远不会执行的语句 |
-| `check.values.unused` | 永远不会被使用的值 |
-| `check.values.missing` | 没有值就被使用的数据项 |
-| `check.calls.unknown` | 不知道调用哪些程序的调用 |
-| `check.calls.arguments` | 实参比形参多 |
 | `check.calls.missing` | 被使用、但没有给出或为 OMITTED 的形参 |
 | `check.calls.passing` | 需要 BY REFERENCE 却是 BY VALUE，或反过来 |
 | `check.calls.size` | 比形参短的实参 |
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
 | `check.calls.literal` | 编译器不这样传递的数值字面量实参 |
-| `check.cics.datalength` | DATALENGTH 比 COMMAREA 长 |
-| `check.cics.room` | 数据比接收程序能放下的多 |
-| `check.cics.unused-commarea` | 给不使用 DFHCOMMAREA 的程序的 COMMAREA |
-| `check.cics.no-commarea` | 使用 DFHCOMMAREA 的程序没有得到 COMMAREA |
 | `check.cics.commarea-size` | COMMAREA 与 DFHCOMMAREA 长度不同 |
-| `check.oracle.ifdef` | EXEC ORACLE IFDEF 的符号没有定义 |
-| `check.oracle.host-tables` | VALUES 里同时有宿主表和非表的宿主变量 |
 | `check.unsupported.feature` | Cobaltite 不支持的，或规则没有说明的 |
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
@@ -211,7 +196,15 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 | 2 | 命令行或描述有误；什么也没检查，没有文档 |
 | 3 | 文件无法读取，或输出无法写出；没有文档 |
 
-有无 `--json` 退出码都相同。`--json` 用于 `check` 和 `run` 以外的命令时被拒绝，退出码 2。
+有无 `--json` 退出码都相同。`--json` 用于 `check`、`lint`、`run` 和 `test` 以外的命令时被拒绝，退出码 2。
+
+## lint 的文档
+
+`cobaltite lint --json` 给出与 check 相同的文档，`"command": "lint"`（[lint.md](lint.md) 的“输出”一节）：
+
+- `diagnostics` 是 check 的诊断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`，写法与 check 相同，`id` 为 null），加上规则的结果：`kind` 为 `lint`，`id` 是规则，`severity` 是它在设置下的严重度（`error`、`warning` 或 `info`；设为 `off` 的规则不出现）。check 的 remark 是规则的结果，不是 `remark` 种类的诊断。
+- `files` 和 `summary` 与 check 相同。`exit`：找到错误，或有 error、warning 严重度的结果时为 1；info 不计入。
+- 顺序：每个文件内先是解析器的诊断，然后是错误和 uncertain 的结果，然后是规则的结果。所有文件之后是文件之间（调用）的结果，最后是每个文件中没有关闭任何东西的抑制注释（`lint.meta.unused-allow`、`lint.meta.bad-allow`）。
 
 ## run 的文档
 

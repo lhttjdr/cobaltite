@@ -1,6 +1,6 @@
 # 機械可読の出力（`--json`）
 
-`cobaltite check --json`、`cobaltite run --json`、`cobaltite test --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
+`cobaltite check --json`、`cobaltite lint --json`、`cobaltite run --json`、`cobaltite test --json` は結果を 1 つの JSON 文書として標準出力に書きます。ツールや、COBOL を開発する AI エージェントのためのものです。位置と名前の書き方は CFG/DFD のエクスポート（graph-export.md の "Ids" と "Positions"）と同じなので、両者を突き合わせられます。
 
 テストは `apps/cobaltite-cli/tests/json.rs` にあります。
 
@@ -34,7 +34,7 @@
 - `version`：形式の版で、現在は 1 です。
   - フィールドの意味が変わるか、フィールドがなくなるときだけ変わります。
   - 新しいフィールドは版を変えずに加わることがあるので、読む側は知らないフィールドを無視してください。
-- `command`：`check`。
+- `command`：`check`（lint では `lint`。[lint の文書](#lint-の文書) を参照）。
 - `files`：検査したファイル。位置の `file` と同じ書き方です。
 - `diagnostics`：ファイルの順に並びます。
   - 各ファイルでは、まず構文解析器のもの、次に検査のものです。
@@ -48,8 +48,8 @@
 | フィールド | 内容 |
 |---|---|
 | `severity` | `error`、`warning`、`info` のいずれか |
-| `kind` | テキスト出力の語：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark` |
-| `id` | 診断の種類。版が変わっても変わらない（「ID」を参照） |
+| `kind` | テキスト出力の語：`syntax`、`dialect`、`preprocessing`、`problem`、`uncertain`、`remark`、`lint` |
+| `id` | 診断の内容。版の間で変わりません（「ID」を参照）：そこの表の `check.*` か `run.*`、注意（remark）と `lint` の結果は `lint.*`（`lint --json`、[lint.md](lint.md) を参照） |
 | `text` | メッセージ。テキスト出力と同じ |
 | `position` | 位置（下記）。ファイル内に位置がないときは `file` と `copy` だけ |
 
@@ -64,6 +64,7 @@
 | `problem` | `error` | はい | 確かな問題 |
 | `uncertain` | `warning` | いいえ | copybook の欠落や未対応の構文によるかもしれない問題 |
 | `remark` | `info` | いいえ | 注記 |
+| `lint` | ルールの重大度 | `error` と `warning` がはい | linter のルールの結果（`lint --json`、[lint.md](lint.md) を参照） |
 
 関連する位置と修正は linter のために予約済みです：
 
@@ -81,6 +82,7 @@
 - 一度付けた ID は変えず、なくなった ID は再び使いません。
 - 検査の複数の箇所が同じ種類の問題を見つけるときは、同じ ID になります。
 - 表は `cobaltite_semantics::ids` にあり、テストがそれとコードとこの表を一致させています。
+- `check` の注意（remark）は linter のルールの結果で、その ID は [lint.md](lint.md) の `lint.*` ルールです。ここの表にはありません。
 
 | ID | 内容 |
 |---|---|
@@ -138,20 +140,15 @@
 | `check.layout.alignment` | SYNCHRONIZED。境界合わせがコンパイラーの設定による |
 | `check.layout.bits` | バイトの境界から始まらない出現 |
 | `check.value.not-a-number` | 数字項目の数でない VALUE |
-| `check.value.impossible` | レベル 88 の値が、その項目の持てない値 |
 | `check.value.unsigned` | 符号なし項目の負の VALUE |
 | `check.value.edited` | 数字編集項目の VALUE が数 |
 | `check.value.alphabetic` | 英字項目の VALUE が ZERO |
 | `check.moves.kinds` | 転記できない種類の項目の間の転記 |
 | `check.moves.literal` | その項目に転記できないリテラル |
 | `check.moves.decimals` | 小数を取らないところへの小数のある数の転記 |
-| `check.moves.loses` | 符号、小数、桁を失う数 |
-| `check.moves.too-long` | 項目に入りきらないテキスト |
 | `check.arithmetic.not-numeric` | 算術演算の中の数でないもの |
-| `check.arithmetic.pointer` | ポインターでの算術演算 |
 | `check.arithmetic.not-integer` | 整数が要るところの整数でないもの |
 | `check.compare.kinds` | 比較できない種類の項目の比較 |
-| `check.compare.never-equal` | その値と決して等しくならない項目 |
 | `check.string.operand` | STRING に使えない項目 |
 | `check.inspect.lengths` | INSPECT で同じ長さでなければならない作用対象 |
 | `check.subscripts.not-table` | 表にない項目の添字 |
@@ -167,24 +164,12 @@
 | `check.sections.arguments` | パラメーターより多い引数 |
 | `check.sections.missing` | 既定値も引数もないパラメーター |
 | `check.sections.by-content` | BY REFERENCE でないパラメーターへの BY CONTENT |
-| `check.flow.procedure` | 決して実行されない節または段落 |
-| `check.flow.statement` | 決して実行されない文 |
-| `check.values.unused` | 決して使われない値 |
-| `check.values.missing` | 値なしで使われる項目 |
-| `check.calls.unknown` | 呼ぶプログラムが分からない呼び出し |
-| `check.calls.arguments` | パラメーターより多い引数 |
 | `check.calls.missing` | 使われるのに渡されない、または OMITTED のパラメーター |
 | `check.calls.passing` | BY REFERENCE が要るところの BY VALUE、またはその逆 |
 | `check.calls.size` | パラメーターより短い引数 |
 | `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
 | `check.calls.literal` | コンパイラーがそのようには渡さない数字リテラルの引数 |
-| `check.cics.datalength` | COMMAREA より長い DATALENGTH |
-| `check.cics.room` | 受け取るプログラムに入りきらないデータ |
-| `check.cics.unused-commarea` | DFHCOMMAREA を使わないプログラムへの COMMAREA |
-| `check.cics.no-commarea` | DFHCOMMAREA を使うプログラムに COMMAREA がない |
 | `check.cics.commarea-size` | DFHCOMMAREA と長さの違う COMMAREA |
-| `check.oracle.ifdef` | 定義されていない記号の EXEC ORACLE IFDEF |
-| `check.oracle.host-tables` | VALUES のホスト表と、表でないホスト変数 |
 | `check.unsupported.feature` | Cobaltite が対応していない、または規則が示さないもの |
 | `run.program.not-executable` | ソースにある、実行できないもの |
 | `run.program.inherited-data` | 継承できないクラスのデータ |
@@ -211,7 +196,15 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 | 2 | コマンド行か記述が誤っている。何も検査せず、文書はない |
 | 3 | ファイルを読めない、または出力を書けない。文書はない |
 
-`--json` の有無で終了コードは変わりません。`check` と `run` 以外のコマンドに `--json` を付けると、コード 2 で拒否されます。
+`--json` の有無で終了コードは変わりません。`check`、`lint`、`run`、`test` 以外のコマンドに `--json` を付けると、コード 2 で拒否されます。
+
+## lint の文書
+
+`cobaltite lint --json` は、`"command": "lint"` の check の文書を出します（[lint.md](lint.md) の「出力」）。
+
+- `diagnostics` は check の診断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`。書き方は check と同じで `id` は null）と、ルールの結果です。ルールの結果は `kind` が `lint`、`id` がルール、`severity` が設定でのその重大度です（`error`、`warning`、`info`。`off` のルールは出ません）。check の注意は `remark` の診断ではなく、ルールの結果です。
+- `files` と `summary` は check と同じです。`exit`：エラー、または重大度が error か warning の結果があれば 1。info は数えません。
+- 順序：各ファイルの中で、構文解析器の診断、エラーと uncertain の結果、ルールの結果。ファイルの後は、ファイルの間（呼び出し）の結果、最後に各ファイルで何も無効にしなかった抑止コメント（`lint.meta.unused-allow`、`lint.meta.bad-allow`）です。
 
 ## run の文書
 

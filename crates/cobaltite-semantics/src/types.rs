@@ -561,7 +561,7 @@ impl Checker<'_> {
                     _ => is_range || can_be(&l, &kind, length),
                 };
                 if !is_possible {
-                    self.report(Certainty::Remark, ids::VALUE_IMPOSSIBLE, &node, format!("{of} cannot have the value {what} of {}", c.name));
+                    self.report(Certainty::Remark, crate::remarks::IMPOSSIBLE_VALUE, &node, format!("{of} cannot have the value {what} of {}", c.name));
                 }
             }
         }
@@ -584,7 +584,7 @@ impl Checker<'_> {
                 }
                 None => {
                     let text = format!("Not all compilers can use {what} as VALUE of {}, which is numeric-edited", to.text);
-                    self.report(Certainty::Remark, ids::VALUE_EDITED, node, text);
+                    self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, node, text);
                 }
             },
             (Literal::Zero, Kind::Alphabetic) => {
@@ -593,7 +593,7 @@ impl Checker<'_> {
             (Literal::Figurative | Literal::Text(_) | Literal::Repeated(_), Kind::Numeric(_)) => {
                 let is_space = *l == Literal::Figurative && what.to_uppercase().contains("SPACE");
                 let certainty = if is_space { Certainty::Sure } else { Certainty::Remark };
-                self.report(certainty, ids::VALUE_NOT_A_NUMBER, node, format!("{} is numeric, but its VALUE {what} is not a number", to.text));
+                self.report(certainty, id_of(certainty, ids::VALUE_NOT_A_NUMBER, crate::remarks::NOT_A_NUMBER), node, format!("{} is numeric, but its VALUE {what} is not a number", to.text));
             }
             (Literal::Text(Some(t)), _) => self.too_long(node, &what, t, to),
             _ => {}
@@ -606,7 +606,7 @@ impl Checker<'_> {
             Lost::Decimals => "decimals",
             Lost::Digits => "leading digits",
         };
-        self.report(Certainty::Remark, ids::MOVES_LOSES, node, format!("{what} loses {lost} in {}", to.text));
+        self.report(Certainty::Remark, crate::remarks::TRUNCATED, node, format!("{what} loses {lost} in {}", to.text));
     }
 
     fn too_long(&mut self, node: &Rc<Tree>, what: &str, text: &str, to: &Operand) {
@@ -616,7 +616,7 @@ impl Checker<'_> {
         let lost = if to.justified { &chars[..over] } else { &chars[n as usize..] };
         if lost.iter().any(|&c| c != ' ') {
             let text = format!("{what} does not fit in {}, which has {}", to.text, characters(n));
-            self.report(Certainty::Remark, ids::MOVES_TOO_LONG, node, text);
+            self.report(Certainty::Remark, crate::remarks::TRUNCATED, node, text);
         }
     }
 
@@ -720,7 +720,7 @@ impl Checker<'_> {
                         let is_pointer = to.kind == Kind::Pointer;
                         let what = if is_pointer { from.kind.name() } else { described(&from.kind) };
                         let text = format!("{a} is {what}, which not all compilers can move to {b}, which is {}", to.kind.name());
-                        self.report(Certainty::Remark, ids::MOVES_KINDS, &node, text);
+                        self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, &node, text);
                     }
                 }
             }
@@ -746,7 +746,7 @@ impl Checker<'_> {
                 Some(false) => self.report(Certainty::Sure, ids::MOVES_LITERAL, node, format!("{what} cannot be moved to {}, which is a pointer", to.text)),
                 None => {
                     let text = format!("Not all compilers can move {what} to {}, which is a pointer", to.text);
-                    self.report(Certainty::Remark, ids::MOVES_LITERAL, node, text);
+                    self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, node, text);
                 }
             },
             (Literal::Number(c), Kind::Numeric(n)) => {
@@ -762,7 +762,7 @@ impl Checker<'_> {
                         None => (Certainty::Remark, "which not all compilers can move"),
                     };
                     let text = format!("{what} is a number with decimals, {how} to {}, which is {}", to.text, to.kind.name());
-                    self.report(certainty, ids::MOVES_DECIMALS, node, text);
+                    self.report(certainty, id_of(certainty, ids::MOVES_DECIMALS, crate::remarks::NOT_ALL_COMPILERS), node, text);
                 } else {
                     self.too_long(node, what, &"9".repeat(c.written), to);
                 }
@@ -770,7 +770,7 @@ impl Checker<'_> {
             (Literal::Text(Some(t)) | Literal::Repeated(Some(t)), k) if k.is_calculable() && t.chars().all(|c| c.is_ascii_digit()) => {}
             (Literal::Text(Some(_)) | Literal::Repeated(Some(_)) | Literal::Figurative, k) if k.is_calculable() => {
                 let text = format!("{what} is not a number, but it is moved to {}, which is {}", to.text, k.name());
-                self.report(Certainty::Remark, ids::MOVES_LITERAL, node, text);
+                self.report(Certainty::Remark, crate::remarks::NOT_A_NUMBER, node, text);
             }
             (Literal::Figurative, Kind::NumericEdited) if what.to_uppercase().contains("SPACE") => {
                 let (certainty, text) = match self.rules.move_spaces_to_edited {
@@ -778,7 +778,7 @@ impl Checker<'_> {
                     Some(false) => (Certainty::Sure, format!("{what} cannot be moved to {}, which is numeric-edited", to.text)),
                     None => (Certainty::Remark, format!("Not all compilers can move {what} to {}, which is numeric-edited", to.text)),
                 };
-                self.report(certainty, ids::MOVES_LITERAL, node, text);
+                self.report(certainty, id_of(certainty, ids::MOVES_LITERAL, crate::remarks::NOT_ALL_COMPILERS), node, text);
             }
             (Literal::Text(Some(t)), _) => self.too_long(node, what, t, to),
             _ => {}
@@ -826,7 +826,7 @@ impl Checker<'_> {
         if self.rules.compute_addresses == Some(true) && is_computed() {
             return;
         }
-        self.report(Certainty::Remark, ids::ARITHMETIC_POINTER, node, format!("{} is a pointer, which not all compilers can calculate with", o.text));
+        self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, node, format!("{} is a pointer, which not all compilers can calculate with", o.text));
     }
 
     /// Something which gets the result.
@@ -1002,7 +1002,7 @@ impl Checker<'_> {
                     }
                     None => {
                         let text = format!("{} is {from}, which not all compilers can move to {}, which is {}", op.text, param.name, ty.kind.name());
-                        self.report(Certainty::Remark, ids::MOVES_KINDS, &arg.value, text);
+                        self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, &arg.value, text);
                     }
                 }
                 if param.passing == Passing::Reference {
@@ -1063,7 +1063,7 @@ impl Checker<'_> {
                 }
                 None => {
                     let text = format!("{} of {} is {from}, which not all compilers can move to {}, which is {}", ret.name, section_name, to.text, to.kind.name());
-                    self.report(Certainty::Remark, ids::MOVES_KINDS, &ret_node, text);
+                    self.report(Certainty::Remark, crate::remarks::NOT_ALL_COMPILERS, &ret_node, text);
                 }
             }
         }
@@ -1114,7 +1114,7 @@ impl Checker<'_> {
             let is_more = given.len() > tables.len();
             if is_more || !is_whole_table(name) {
                 let certainty = if is_more { Certainty::Sure } else { Certainty::Remark };
-                self.report(certainty, ids::SUBSCRIPTS_COUNT, name, format!("{text} needs {many}, but has {has}"));
+                self.report(certainty, id_of(certainty, ids::SUBSCRIPTS_COUNT, crate::remarks::SUBSCRIPTS), name, format!("{text} needs {many}, but has {has}"));
             }
             return;
         }
@@ -1166,7 +1166,7 @@ impl Checker<'_> {
                         None => (Certainty::Remark, "which not all compilers can compare"),
                     };
                     let (x, y) = (compared(&a.kind), compared(&b.kind));
-                    self.report(certainty, ids::COMPARE_KINDS, &node, format!("{} is {x}, {how} with {}, which is {y}", a.text, b.text));
+                    self.report(certainty, id_of(certainty, ids::COMPARE_KINDS, crate::remarks::NOT_ALL_COMPILERS), &node, format!("{} is {x}, {how} with {}, which is {y}", a.text, b.text));
                 }
                 (Sole::Item(item), Sole::Literal(l)) if !l.is_number() && matches!(item.kind, Kind::Index | Kind::Pointer) => {
                     self.address_compared(&node, item, &text_of(&node));
@@ -1175,10 +1175,10 @@ impl Checker<'_> {
                     self.address_compared(&node, item, &text_of(&subject_node));
                 }
                 (Sole::Item(item), Sole::Literal(l)) if is_equality && !can_be(l, &item.kind, item.length) => {
-                    self.report(Certainty::Remark, ids::COMPARE_NEVER_EQUAL, &node, format!("{} can never be equal to {}", item.text, text_of(&node)));
+                    self.report(Certainty::Remark, crate::remarks::NEVER_EQUAL, &node, format!("{} can never be equal to {}", item.text, text_of(&node)));
                 }
                 (Sole::Literal(l), Sole::Item(item)) if is_equality && !can_be(l, &item.kind, item.length) => {
-                    self.report(Certainty::Remark, ids::COMPARE_NEVER_EQUAL, &node, format!("{} can never be equal to {}", item.text, text_of(&subject_node)));
+                    self.report(Certainty::Remark, crate::remarks::NEVER_EQUAL, &node, format!("{} can never be equal to {}", item.text, text_of(&subject_node)));
                 }
                 _ => {}
             }
@@ -1193,7 +1193,7 @@ impl Checker<'_> {
             }
             _ => (Certainty::Sure, "so it cannot be compared"),
         };
-        self.report(certainty, ids::COMPARE_KINDS, node, format!("{} is {}, {how} with {what}", item.text, item.kind.name()));
+        self.report(certainty, id_of(certainty, ids::COMPARE_KINDS, crate::remarks::NOT_ALL_COMPILERS), node, format!("{} is {}, {how} with {what}", item.text, item.kind.name()));
     }
 
     fn inspect(&mut self, s: &Rc<Tree>) {
@@ -1249,7 +1249,7 @@ impl Checker<'_> {
             Some(false) => (Certainty::Sure, "so it cannot be used"),
             None => (Certainty::Remark, "which not all compilers can use"),
         };
-        self.report(certainty, ids::STRING_OPERAND, node, format!("{} is {form}, {how} in STRING", o.text));
+        self.report(certainty, id_of(certainty, ids::STRING_OPERAND, crate::remarks::NOT_ALL_COMPILERS), node, format!("{} is {form}, {how} in STRING", o.text));
     }
 
     fn unstring(&mut self, s: &Rc<Tree>) {
@@ -1295,8 +1295,13 @@ impl Checker<'_> {
             Some(false) => (Certainty::Sure, "so it cannot be moved"),
             None => (Certainty::Remark, "which not all compilers can move"),
         };
-        self.report(certainty, ids::MOVES_KINDS, node, format!("{} is {}, {how} to {to}, which is {}", from.text, from.kind.name(), kind.name()));
+        self.report(certainty, id_of(certainty, ids::MOVES_KINDS, crate::remarks::NOT_ALL_COMPILERS), node, format!("{} is {}, {how} to {to}, which is {}", from.text, from.kind.name(), kind.name()));
     }
+}
+
+/// The ID of a diagnostic: for a remark the rule of the linter, else the ID of `check`.
+fn id_of(certainty: Certainty, id: &'static str, remark: &'static str) -> &'static str {
+    if certainty == Certainty::Remark { remark } else { id }
 }
 
 enum Sole {

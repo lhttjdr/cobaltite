@@ -86,6 +86,16 @@ A line is covered when a statement on it was executed. A branch of a statement w
 executed is shown as not taken (`-` in LCOV). Functions are the sections and paragraphs. Lines of a
 copybook are reported under the copybook. Tests: `agent_sessions_merge_and_reports` in
 apps/cobaltite-cli/tests/coverage.rs.
+
+## Compiled programs
+
+`cobaltite compile --coverage` puts the counts of statements, procedures and branches into the compiled
+program, as `--coverage` of gcc; C2 and MC/DC of compiled programs are still to come. When the program
+runs with `COBALTITE_COVERAGE` set (`destfile`, `append`, `sessionid`, `%p` and `%t` as for `run`), the
+runtime writes the same JSON file, with the same ids, positions and hash, and adds it to the file as
+`run --coverage` does. `cobaltite coverage merge` and `report` take the files of `run` and of compiled
+programs alike. Tests: `compiled_program_counts_into_the_same_file` in
+apps/cobaltite-cli/tests/coverage.rs.
 ## The file
 
 JSON, with the ids and positions of the JSON output and the CFG/DFD export (docs/graph-export.md, "Ids"

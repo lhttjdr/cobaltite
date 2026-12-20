@@ -1,0 +1,165 @@
+# リンター
+
+`cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、安定したルール ID 付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
+
+状態：[手順](#手順)の 1 から 5 は完了し、最初の 7 ルールはすべてできています。ルールは少しずつ加え、それぞれ自分のテストで固定します。[ルール](#ルール)の表がどれがあるかを示します。
+
+## エラーとリント
+
+`check` が報告するものは、今の種類と重大度のままです。正しいが疑わしいものだけがリントです：
+
+| `check` が今報告するもの | 種類 | リントか |
+|---|---|---|
+| 構文解析できないソース | syntax error | いいえ：常にエラー |
+| 選んだ方言にない構文（`--strict`） | dialect | いいえ：方言のチェックが決める |
+| 失敗した COPY、REPLACE、指令 | preprocessing | いいえ |
+| 誤ったプログラム（`Certainty::Sure`）：未定義の名前、誤った型や長さ、引数の不一致 | problem | いいえ：常にエラーで、抑止できない |
+| Cobaltite が判断できないもの（`Certainty::Unsure`）：見つからない copybook、未対応の構文 | uncertain | いいえ：プログラムではなく Cobaltite についてのもの |
+| コンパイルできるが何もしないもの（`Certainty::Remark`） | remark | はい：それぞれ下のルール ID を持つ |
+
+したがって：
+
+- エラーと uncertain は無効にも抑止にもできません。リントの設定が欠陥を隠すことはありません。
+- `check` の remark はリントのルールになり、ID は[表](#ルール)のとおりです。`check` は今と同じく出力し、ID を付けます。`lint` ではほかのルールと同じように設定できます。
+
+## ルール
+
+各ルールが持つもの：
+
+- **ID：** `lint.<group>.<name>`。小文字で、`check --json` の JSON 形式と取り決めたものです。一度付けた ID は変えず、再利用しません。廃止したルールも表に ID を残し、廃止と記します。
+- **既定の重大度：** `error`、`warning`、`info` または `off`。
+- **根拠：** マニュアルのページ、規格、または「スタイル」。スタイルのルールはそう書きます。未定義や廃要素だと言うルールはそのページを示し、テストもそのページを示します。
+- **テスト：** 報告されるプログラムと、似ているが報告されないプログラムを少なくとも一つずつ、`crates/cobaltite-lint/tests` に置きます。
+
+`cobaltite lint --list-rules` はルールと既定値を一覧します。テストがそれとこの表を比べるので、両者はずれません。
+
+### `check` の remark のルール
+
+既にあるもので、ID と設定を付けます。`check` は各 remark を ID 付きで出力します：`remark: text [ID]`。
+
+| ID | 既定 | 内容 | 根拠 |
+|---|---|---|---|
+| `lint.flow.never-executed` | warning | どの経路からも到達しない段落、節、文（`EXIT` だけの段落は除く） | `check` の制御フロー解析 |
+| `lint.data.never-used` | warning | 項目に与えた後、使われない値 | `check` のデータフロー |
+| `lint.data.used-before-set` | warning | どの文も値を与える前に使われ、`VALUE` もない項目 | `check` のデータフロー |
+| `lint.data.never-set` | warning | 使われるが、何も値を与えない項目 | `check` のデータフロー |
+| `lint.data.impossible-value` | warning | 条件名の値で、その項目が取りえないもの | `check` |
+| `lint.data.never-equal` | warning | 項目が決して持ちえない定数との等価比較 | `check` |
+| `lint.data.truncated` | warning | 行き先で符号、小数、上位の桁または文字を失う値 | `check` |
+| `lint.data.not-a-number` | warning | 数字項目に対する、数でない値 | `check` |
+| `lint.data.subscripts` | warning | 必要より添字の少ない表の項目。最初の出現とみなすコンパイラーもある | `check` |
+| `lint.data.undefined-after-constant` | warning | 定数の条件の後の未定義の名前。cobc は警告だけを出す | `check` |
+| `lint.call.unknown-program` | info | 呼ぶプログラムがすべては分からない `CALL` | `check` |
+| `lint.call.arguments` | warning | 分かる範囲で、呼ばれるプログラムのパラメーターに合わないかもしれない引数 | `check` |
+| `lint.portability.not-all-compilers` | warning | すべてのコンパイラーができるわけではないこと：ある種のデータの転記、比較、計算、受け渡し | `check`、各コンパイラーの規則による |
+| `lint.cics.commarea` | warning | 収まらないかもしれない COMMAREA、コンテナー、`START` のデータ | `check` |
+| `lint.sql.oracle-ifdef` | info | どこでも定義されていない `EXEC ORACLE IFDEF` と `IFNDEF` の記号 | `check` |
+| `lint.sql.values-first-element` | warning | `VALUES` でホスト表とスカラーを混ぜ、最初の要素だけが使われるもの | Pro\*COBOL Programmer's Guide 10.2、7-10 |
+
+抑止コメント自体もルールの結果です：
+
+| ID | 既定 | 内容 | 根拠 |
+|---|---|---|---|
+| `lint.meta.unused-allow` | warning | 何も無効にしない抑止コメント | このページ |
+| `lint.meta.bad-allow` | error | ルールを書いていない、または決まった形でない抑止コメント | このページ |
+
+### 最初のルール
+
+この順に作ります。テストが入ったら完了です：7 つとも済みです。
+
+| ID | 既定 | 内容 | 根拠 |
+|---|---|---|---|
+| `lint.flow.alter` | warning | `ALTER` | ANSI X3.23-1985 の廃要素（付録 C）で、ISO/IEC 1989:2002 にはない。GnuCOBOL 3.2 の `config/cobol85.conf`（`alter-statement: obsolete`）と `cobol2002.conf`（`unconformable`） |
+| `lint.flow.go-to` | off | `GO TO` | スタイル |
+| `lint.flow.fall-through` | info | `PERFORM` で実行され、次の段落にも落ちていく段落 | スタイル。`check` の制御フロー解析が見つける |
+| `lint.data.unreferenced` | info | どの文からもほかの項目からも参照されないデータ項目 | スタイル |
+| `lint.scope.implicit-end` | info | `IF`、`EVALUATE`、`READ` など範囲終了符を持つ文が、`END-` ではなく終止符で終わるもの | スタイル。明示範囲終了符は ISO 1989:1985 から |
+| `lint.sql.no-where` | warning | 埋め込み SQL で、自分の `WHERE` がない `UPDATE` か `DELETE`（`WHERE CURRENT OF` はあるものとみなす） | スタイル：すべての行を変える |
+| `lint.sql.select-star` | warning | 列が `INTO` かカーソルでホスト変数に入る `SELECT *` か `SELECT t.*`。副問合せと `INSERT ... SELECT` のは除く | スタイル：列が変わるとホスト変数が合わなくなる |
+
+### 後のルール
+
+候補で、最初のルールが終わってから設計します：
+
+- `lint.flow.go-to-out-of-range`：実行中の `PERFORM` の範囲内から範囲外への `GO TO`。そのとき何が起きるかはマニュアルにあり、ルールはそのページを示します。
+- `lint.sql.unchecked`：有効な `WHENEVER` がなく、後で `SQLCODE` も `SQLSTATE` も調べない埋め込み SQL。
+- `lint.style.magic-number`：手続き部の 0 と 1 以外の数字定数。許す値の一覧を設定できます。
+- `lint.size.nesting` と `lint.size.paragraph`：深すぎる入れ子、長すぎる段落。
+- `lint.sql.host-length`：列より短いホスト変数。`connect` 付きの `[database]` が必要です。
+- `lint.copy.replacing-clash`：`COPY ... REPLACING` の結果、ほかの名前と同じになる名前。
+
+## 設定
+
+設定は `cobaltite.toml` の `[lint]` 節に書き、ほかのコマンドと同じく `--project` で読みます：
+
+```toml
+[lint]
+# ルールごとの重大度："error"、"warning"、"info" または "off"。書かないルールは既定のまま。
+rules = { "lint.flow.go-to" = "warning", "lint.sql.select-star" = "off" }
+
+# 一部のファイルだけ：[lint] の後なので、そのファイルではこちらが勝つ。
+[[override]]
+files = "old/**"
+lint = { rules = { "lint.flow.go-to" = "off" } }
+```
+
+- ファイルごとの順序：既定値、`[lint]`、`files` がそのファイルに合う各 `[[override]]` の `lint`、最後にコマンド行の `--rule ID=severity`（何度でも指定できる）。
+- ルールでない ID や、4 つのどれでもない重大度は `cobaltite.toml` の誤りです。どのファイルを読む場合でも、`check` と `lint` は終了コード 2 で止まります。
+- `check` のエラーや uncertain の設定も同じ誤りです。ここに ID はありません。
+- `--project` があると、`check` と `lint` は各ファイルをプロジェクトのそのファイル用の設定（形式、方言、コピーブック、SQL など）で読みます。`run` と同じです。同じことを言うコマンド行のオプションは、ほかのコマンドと同じく拒否します。
+- `[lint]` は `check` の出力を変えません。
+- ルールのオプション `[lint.options."ID"]` は、オプションを持つ最初のルールと一緒に加えます。それまではこのキーは未知で、拒否します。
+- 未対応：通常以外の改行（`[parser]` の `line-endings`、`sticky-line-endings`）。`--project` のとき `check` と `lint` はこれを拒否します。その構文解析器は 1 ファイルごとにこの設定を取れないからです。
+
+## ソース内の抑止
+
+コメントで、ソースの一部のルールを無効にします。普通のコメントなので、どのコンパイラーも無視します：
+
+- 固定形式ではコメント行：標識領域の `*`。すべての方言が受け付けます（Micro Focus の `MFCOMMENT` でも同じ、HRCDRHCDIR4F）。
+- 行内の `*>` は、それを持つ方言でだけ使います。構文解析もその方言でだけ受け付けます。
+
+コメント記号の後のテキスト：
+
+| テキスト | 無効にする範囲 |
+|---|---|
+| 行末の `*>` の後の `cobaltite-lint: allow ID[, ID...]` | その行 |
+| 単独行の `cobaltite-lint: allow-next ID[, ID...]` | 次のコメントでない行 |
+| 段落か節の中の `cobaltite-lint: allow-paragraph ID[, ID...]` | その段落か節 |
+| どこでもよい `cobaltite-lint: allow-file ID[, ID...]` | そのファイル、またはそれがある copybook |
+
+```cobol
+      * cobaltite-lint: allow-next lint.flow.go-to
+           GO TO 9000-ABEND.
+```
+
+- ID は一つずつ書きます。「all」はありません。ルールでない ID はエラーとして報告します。
+- 何も無効にしない抑止はそれ自体を `lint.meta.unused-allow`（warning）として報告し、古くなった抑止が見つかるようにします。
+- `check` のエラーと uncertain は抑止できません。
+
+## 出力
+
+- **テキスト：** `check` と同じ：`file:line:column: severity: text [ID]`。
+- **JSON：** `cobaltite lint --json`。`check --json` の文書で、`"command":"lint"` です。各結果は `id`、`severity`、`position` を持ち、書き方は `check --json` と同じで、位置は制御フローとデータフローのエクスポートと同じです：行は 1 から、桁は文字で数え、`copy` は `COPY` 文の連鎖です。ルールは `related`（たとえば落ちていく段落の `PERFORM`）を、直し方が確かなときは `fixes` を付けられます。
+- **終了コード：**
+  - 0 何もない。
+  - 1 エラー、または重大度 error か warning のリントの結果がある。
+  - 2 設定かコマンド行が誤り。
+  - 3 ファイルが読めない。
+
+  重大度 info の結果は終了コードを変えません。
+
+## 実装の場所
+
+- **crate：** `crates/cobaltite-lint`。ルールごとに一つのモジュールで、ID、既定値、根拠、見つける関数を持ちます。`cobaltite-semantics` のモデル（`Program`、その制御フローとデータフロー、構文木）をたどります。
+- **設定：** `cobaltite-project` の `Config` の `[lint]` フィールド。
+- **コマンド：** `apps/cobaltite-cli` の `check` と並ぶ `lint`。
+- **後で：** 言語サーバーが結果を表示し、ルール ID を診断のコードにします。
+
+## 手順
+
+1. この設計（en/zh/ja）。
+2. 完了：crate、テキスト出力の `cobaltite lint`、`--rule` と `--list-rules`、抑止コメント、`check` の remark の ID。
+3. 完了：`cobaltite.toml` の `[lint]`（`[[override]]` でも）と、`check` と `lint` の `--project`。各ファイルをプロジェクトのそのファイル用の設定で読む。
+4. 完了：最初のルール。それぞれテスト付きです。
+5. 完了：`lint` の JSON 出力。`check --json` の文書で、`"command": "lint"`（docs/json.md）。
+6. 後のルール。

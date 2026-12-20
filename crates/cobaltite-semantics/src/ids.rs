@@ -82,7 +82,6 @@ ids! {
 
     // VALUE clauses.
     VALUE_NOT_A_NUMBER = "check.value.not-a-number", "a VALUE which is not a number, of a numeric item";
-    VALUE_IMPOSSIBLE = "check.value.impossible", "a value of a level 88 which its item cannot have";
     VALUE_UNSIGNED = "check.value.unsigned", "a negative VALUE of an item which is not signed";
     VALUE_EDITED = "check.value.edited", "a number as VALUE of a numeric-edited item";
     VALUE_ALPHABETIC = "check.value.alphabetic", "ZERO as VALUE of an alphabetic item";
@@ -91,15 +90,11 @@ ids! {
     MOVES_KINDS = "check.moves.kinds", "a move between kinds of items which cannot be moved";
     MOVES_LITERAL = "check.moves.literal", "a literal which cannot be moved to the item";
     MOVES_DECIMALS = "check.moves.decimals", "a number with decimals moved where decimals are not taken";
-    MOVES_LOSES = "check.moves.loses", "a number which loses its sign, decimals or digits";
-    MOVES_TOO_LONG = "check.moves.too-long", "text which does not fit in the item";
 
     // Arithmetic, comparisons, STRING, INSPECT.
     ARITHMETIC_NOT_NUMERIC = "check.arithmetic.not-numeric", "what is not a number in arithmetic";
-    ARITHMETIC_POINTER = "check.arithmetic.pointer", "arithmetic with a pointer";
     ARITHMETIC_NOT_INTEGER = "check.arithmetic.not-integer", "what is not an integer where one is needed";
     COMPARE_KINDS = "check.compare.kinds", "a comparison of kinds of items which cannot be compared";
-    COMPARE_NEVER_EQUAL = "check.compare.never-equal", "an item which can never be equal to the value";
     STRING_OPERAND = "check.string.operand", "an item which cannot be used in STRING";
     INSPECT_LENGTHS = "check.inspect.lengths", "operands of INSPECT which have to be of the same length";
 
@@ -121,14 +116,8 @@ ids! {
     SECTIONS_BY_CONTENT = "check.sections.by-content", "BY CONTENT for a parameter which is not BY REFERENCE";
 
     // Flow of control, and values.
-    FLOW_PROCEDURE = "check.flow.procedure", "a section or paragraph which is never executed";
-    FLOW_STATEMENT = "check.flow.statement", "a statement which is never executed";
-    VALUES_UNUSED = "check.values.unused", "a value which is never used";
-    VALUES_MISSING = "check.values.missing", "an item which is used without a value";
 
     // Calls between programs.
-    CALLS_UNKNOWN = "check.calls.unknown", "a call of which the programs are not known";
-    CALLS_ARGUMENTS = "check.calls.arguments", "more arguments than parameters";
     CALLS_MISSING = "check.calls.missing", "a parameter which is used, but not given or OMITTED";
     CALLS_PASSING = "check.calls.passing", "BY VALUE where BY REFERENCE is expected, or the other way";
     CALLS_SIZE = "check.calls.size", "an argument which is shorter than the parameter";
@@ -136,15 +125,9 @@ ids! {
     CALLS_LITERAL = "check.calls.literal", "a numeric literal as an argument which the compiler does not pass so";
 
     // CICS.
-    CICS_DATALENGTH = "check.cics.datalength", "DATALENGTH more than the COMMAREA has";
-    CICS_ROOM = "check.cics.room", "more data than the program which gets it has room for";
-    CICS_NO_COMMAREA_USED = "check.cics.unused-commarea", "a COMMAREA for a program which does not use DFHCOMMAREA";
-    CICS_NO_COMMAREA = "check.cics.no-commarea", "no COMMAREA for a program which uses DFHCOMMAREA";
     CICS_COMMAREA_SIZE = "check.cics.commarea-size", "a COMMAREA of another length than DFHCOMMAREA";
 
     // Pro*COBOL.
-    ORACLE_IFDEF = "check.oracle.ifdef", "EXEC ORACLE IFDEF of a symbol which is not defined";
-    ORACLE_HOST_TABLES = "check.oracle.host-tables", "host tables and host variables which are not tables in VALUES";
 
     // What is not supported.
     UNSUPPORTED = "check.unsupported.feature", "what Cobaltite does not support, or the rules do not tell";

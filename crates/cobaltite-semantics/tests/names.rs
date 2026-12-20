@@ -13,7 +13,7 @@ fn issues_of(source: &str, dialect: Dialect) -> Vec<String> {
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let m = analyze(&results.tree.unwrap(), Options::of(dialect));
-    let wrong = m.programs.iter().flat_map(|p| &p.issues).filter(|i| i.certainty != Certainty::Remark);
+    let wrong = m.programs.iter().flat_map(|p| &p.issues).filter(|i| !i.certainty.is_remark());
     wrong.map(|i| i.text.clone()).collect()
 }
 
@@ -268,7 +268,7 @@ fn intrinsic_functions_without_the_word_function() {
         let results = parser.parse_string(&source("", data, procedure));
         let m = analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::GnuCobol) });
         let model = &m.programs[0];
-        let wrong = model.issues.iter().filter(|i| i.certainty != Certainty::Remark).map(|i| i.text.clone()).collect::<Vec<_>>();
+        let wrong = model.issues.iter().filter(|i| !i.certainty.is_remark()).map(|i| i.text.clone()).collect::<Vec<_>>();
         Ok::<_, String>((wrong, model.references.iter().filter(|r| r.name == "E").map(|r| r.outcome == Outcome::BuiltIn).collect::<Vec<_>>()))
     };
     let z = "WORKING-STORAGE SECTION.\n01 Z PIC 99V99.";

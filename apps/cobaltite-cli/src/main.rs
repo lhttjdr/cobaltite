@@ -9,9 +9,11 @@ mod detect;
 mod index_cache;
 mod java;
 mod json;
+mod lint;
 mod mcs;
 mod probe;
 mod project;
+mod reading;
 mod run;
 mod sql;
 mod terminal;
@@ -61,6 +63,12 @@ Commands:
                                    arguments which do not fit.
                                    Uncertain ones may be due to missing
                                    copybooks or unsupported syntax.
+  lint <source>...                 Report what check reports, and what is legal
+                                   but doubtful, each with the ID of its rule
+                                   (docs/lint.md). --rule <id>=<severity> sets
+                                   one to error, warning, info or off; comments
+                                   cobaltite-lint: allow ... turn rules off in
+                                   the sources. --list-rules lists the rules.
   format <source>...               Lay out the sources, without changing what
                                    they say (docs/formatter.md). Files which
                                    cannot be parsed, or whose text the parser
@@ -173,12 +181,12 @@ Commands:
                                    it is from.
   help                             Show this text.
 
-Options for layout, flow, uses, check and analyze:
+Options for layout, flow, uses, check, lint and analyze:
   -j, --jobs <n>                   Files looked at together, each on a thread
                                    of its own (default: one for each CPU). The
                                    output is the same with any number.
 
-Options for run, ir, sql, java, compile, export, find and analyze:
+Options for check, lint, run, ir, sql, java, compile, export, find and analyze:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
@@ -259,7 +267,7 @@ Options for all commands:
                                    have, and names which are its reserved
                                    words, as far as known. For check these are
                                    problems.
-  --json                           For check, run and test: the outcome as one JSON
+  --json                           For check, lint, run and test: the outcome as one JSON
                                    document on standard output (docs/json.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
@@ -325,6 +333,9 @@ Options for run and sql:
                                    and branches are executed, and add the counts
                                    to the file (cobaltite-coverage.json if not
                                    given), as the agent of JaCoCo does.
+                                   For compile: put the counts into the program,
+                                   which COBALTITE_COVERAGE makes write them.
+                                   See docs/coverage.md.
   --all                            For sql: also print every SQL statement which
                                    was executed, with the values of its host
                                    variables. For detect: everything which
@@ -395,6 +406,9 @@ struct Options {
     all: bool,
     /// The folder of the project whose settings are for the sources.
     project: Option<PathBuf>,
+    /// For lint: those of --rule, as <id>=<severity>, and whether --list-rules was given.
+    lint_rules: Vec<String>,
+    list_rules: bool,
     /// For export and find: where the index is kept between runs, and whether it is.
     index: Option<PathBuf>,
     no_cache: bool,
@@ -405,7 +419,7 @@ struct Options {
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
     emit_llvm: bool,
-    /// For check, run and test: the output as JSON (docs/json.md).
+    /// For check, lint, run and test: the output as JSON (docs/json.md).
     json: bool,
     args: Vec<String>,
 }
@@ -453,6 +467,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         coverage: None,
         all: false,
         project: None,
+        lint_rules: Vec::new(),
+        list_rules: false,
         index: None,
         no_cache: false,
         jobs: None,
@@ -598,6 +614,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--coverage" => o.coverage = Some(PathBuf::from(coverage::COVERAGE_FILE)),
             c if c.starts_with("--coverage=") => o.coverage = Some(PathBuf::from(&c["--coverage=".len()..])),
             "--all" => o.all = true,
+            "--rule" => o.lint_rules.push(value(&mut i, a)?),
+            "--list-rules" => o.list_rules = true,
             "--json" => o.json = true,
             "--clang" => o.clang = Some(PathBuf::from(value(&mut i, a)?)),
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
@@ -807,12 +825,16 @@ fn start() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
-        eprintln!("--project is only for run, ir, sql, java, compile, export, find and analyze.");
+    if o.project.is_some() && !matches!(command.as_str(), "check" | "lint" | "run" | "ir" | "sql" | "java" | "compile" | "export" | "find" | "analyze") {
+        eprintln!("--project is only for check, lint, run, ir, sql, java, compile, export, find and analyze.");
         return ExitCode::from(2);
     }
-    if o.json && !matches!(command.as_str(), "check" | "run") {
-        eprintln!("--json is only for check, run and test.");
+    if (!o.lint_rules.is_empty() || o.list_rules) && command != "lint" {
+        eprintln!("--rule and --list-rules are only for lint.");
+        return ExitCode::from(2);
+    }
+    if o.json && !matches!(command.as_str(), "check" | "lint" | "run") {
+        eprintln!("--json is only for check, lint, run and test.");
         return ExitCode::from(json::exit::USAGE);
     }
     if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
@@ -827,6 +849,11 @@ fn start() -> ExitCode {
         "flow" => cmd_semantic(&o, Show::Flow),
         "uses" => cmd_semantic(&o, Show::Uses),
         "check" => cmd_semantic(&o, Show::Problems),
+        "lint" if o.list_rules => {
+            print!("{}", lint::rules());
+            ExitCode::SUCCESS
+        }
+        "lint" => cmd_semantic(&o, Show::Lint),
         "format" => cmd_format(&o),
         "unknown" => cmd_unknown(&o),
         "dialects" => cmd_dialects(&o),
@@ -1020,10 +1047,11 @@ enum Show {
     Flow,
     Uses,
     Problems,
+    Lint,
 }
 
 fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
-    if show == Show::Layout && !o.storage_known {
+    if show == Show::Layout && o.project.is_none() && !o.storage_known {
         eprintln!("The storage rules of {} are not known.", o.syntax.title);
         return ExitCode::from(2);
     }
@@ -1031,35 +1059,51 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         Ok(f) => f,
         Err(code) => return code,
     };
-    let parser = match make_parser(o, false) {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("{}", e);
-            return ExitCode::from(2);
-        }
-    };
-    let transactions = Arc::new(o.transactions.clone());
+    // Told once, not for each file.
+    if let Err(e) = lint::settings(&[], &o.lint_rules) {
+        eprintln!("{e}");
+        return ExitCode::from(2);
+    }
     // For --json.
     let paths = json::Paths::new(o.project.as_deref());
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
     let stopped = if jobs == 1 {
-        files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &parser, file, show, &transactions)))
+        let mut reading = match reading::Reading::new(o) {
+            Ok(r) => r,
+            Err(reading::Failed(e, code)) => {
+                eprintln!("{e}");
+                return ExitCode::from(code);
+            }
+        };
+        files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &mut reading, file, show)))
     } else {
-        drop(parser);
-        semantic_on_threads(o, &paths, &files, show, &transactions, jobs, &mut shown)
+        semantic_on_threads(o, &paths, &files, show, jobs, &mut shown)
     };
     if let Some(code) = stopped {
         return code;
     }
-    if o.json {
-        let (found, certain) = semantic::call_findings(&shown.placed_units);
+    // For lint: the findings between the files, and then the suppressions which turned off nothing.
+    let mut between_lines = Vec::new();
+    if show == Show::Lint {
+        let names: Vec<PathBuf> = shown.linted.iter().map(|(f, _)| f.clone()).collect();
+        let sources: Vec<&Path> = names.iter().map(PathBuf::as_path).collect();
+        let mut found: Vec<lint::File> = shown.linted.drain(..).map(|(_, f)| f).collect();
+        let (lines, certain, more) = lint::between(&sources, &mut found, &paths);
         shown.failed += certain;
-        shown.diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
+        between_lines = lines;
+        shown.diagnostics.extend(more);
+    }
+    if o.json {
+        if show != Show::Lint {
+            let (found, certain) = semantic::call_findings(&shown.placed_units);
+            shown.failed += certain;
+            shown.diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
+        }
         let count = |s: &str| shown.diagnostics.iter().filter(|d| d["severity"] == s).count();
         let document = serde_json::json!({
             "version": json::VERSION,
-            "command": "check",
+            "command": if show == Show::Lint { "lint" } else { "check" },
             "files": files.iter().map(|f| paths.name(&f.to_string_lossy())).collect::<Vec<_>>(),
             "diagnostics": shown.diagnostics,
             "summary": { "errors": count("error"), "warnings": count("warning"), "infos": count("info") },
@@ -1070,7 +1114,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         }
         return ExitCode::from(if shown.failed > 0 { json::exit::FOUND } else { json::exit::SUCCESS });
     }
-    let (lines, certain) = semantic::call_problems(&shown.units);
+    let (lines, certain) = if show == Show::Lint { (between_lines, 0) } else { semantic::call_problems(&shown.units) };
     shown.failed += certain;
     let mut out = std::io::stdout().lock();
     for l in lines {
@@ -1093,6 +1137,8 @@ struct Semantic {
     failed: usize,
     /// For the calls between the programs of all files, with `check`.
     units: Option<Vec<cobaltite_semantics::calls::Unit<String>>>,
+    /// For `lint`: what was found in the file, with the file.
+    lint: Option<(PathBuf, lint::File)>,
     /// The file could not be read, which ends the command with this code after what came before.
     stop: Option<ExitCode>,
 }
@@ -1104,6 +1150,8 @@ struct Shown {
     units: Vec<Vec<cobaltite_semantics::calls::Unit<String>>>,
     diagnostics: Vec<serde_json::Value>,
     placed_units: Vec<Vec<cobaltite_semantics::calls::Unit<serde_json::Value>>>,
+    /// For `lint`: what was found in each file which was read, with the file.
+    linted: Vec<(PathBuf, lint::File)>,
 }
 
 impl Shown {
@@ -1119,6 +1167,9 @@ impl Shown {
         if !found.placed_units.is_empty() {
             self.placed_units.push(found.placed_units);
         }
+        if let Some(l) = found.lint {
+            self.linted.push(l);
+        }
         found.stop
     }
 }
@@ -1130,7 +1181,7 @@ pub(crate) fn on_threads<S, R: Send>(
     jobs: usize,
     count: usize,
     init: impl Fn() -> Result<S, String> + Sync,
-    work: impl Fn(&S, usize) -> R + Sync,
+    work: impl Fn(&mut S, usize) -> R + Sync,
     mut each: impl FnMut(usize, Result<R, String>) -> Option<ExitCode>,
 ) -> Option<ExitCode> {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -1142,7 +1193,7 @@ pub(crate) fn on_threads<S, R: Send>(
             let (tx, next, stop) = (tx.clone(), &next, &stop);
             let (init, work) = (&init, &work);
             let run = move || {
-                let state = match init() {
+                let mut state = match init() {
                     Ok(s) => s,
                     Err(e) => {
                         let _ = tx.send((usize::MAX, Err(e)));
@@ -1153,7 +1204,7 @@ pub(crate) fn on_threads<S, R: Send>(
                 while !stop.load(Ordering::SeqCst) {
                     let i = next.fetch_add(1, Ordering::SeqCst);
                     if i >= count { break; }
-                    let found = work(&state, i);
+                    let found = work(&mut state, i);
                     if tx.send((i, Ok(found))).is_err() { break; }
                 }
             };
@@ -1188,18 +1239,18 @@ pub(crate) fn on_threads<S, R: Send>(
     })
 }
 
-/// [`cmd_semantic`] with `jobs` threads, each with a parser of its own, which take the files one
-/// after the other; what each finds is shown in the order of the files.
-fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show: Show, transactions: &Arc<HashMap<String, String>>, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+/// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
+/// them one after the other; what each finds is shown in the order of the files.
+fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
     on_threads(
         jobs,
         files.len(),
-        || make_parser(o, false),
-        |parser, i| semantic_of(o, paths, parser, &files[i], show, transactions),
+        || reading::Reading::new(o).map_err(|reading::Failed(e, _)| e),
+        |reading, i| semantic_of(o, paths, reading, &files[i], show),
         |_, found| {
             let found = match found {
                 Ok(found) => found,
-                Err(e) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, stop: Some(ExitCode::from(2)) },
+                Err(e) => Semantic { errors: format!("{e}\n"), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: Some(ExitCode::from(2)) },
             };
             shown.show(found)
         },
@@ -1207,25 +1258,26 @@ fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show
 }
 
 /// Parses and analyzes one file for [`cmd_semantic`].
-fn semantic_of(o: &Options, paths: &json::Paths, parser: &CobolParser, file: &Path, show: Show, transactions: &Arc<HashMap<String, String>>) -> Semantic {
-    let mut found = Semantic { errors: String::new(), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, stop: None };
-    let results = match parser.parse_file(file) {
+fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading, file: &Path, show: Show) -> Semantic {
+    let mut found = Semantic { errors: String::new(), text: String::new(), diagnostics: Vec::new(), placed_units: Vec::new(), failed: 0, units: None, lint: None, stop: None };
+    let read = match reading.read(o, file) {
         Ok(r) => r,
-        Err(e) => {
-            found.errors = format!("{}: {}\n", file.display(), e);
-            found.stop = Some(ExitCode::from(3));
+        Err(reading::Failed(e, code)) => {
+            found.errors = format!("{e}\n");
+            found.stop = Some(ExitCode::from(code));
             return found;
         }
     };
-    // What --strict finds, which check counts as problems.
+    let results = &read.results;
+    // What --strict finds, which check and lint count as problems.
     let strict = match &results.tree {
-        Some(t) if o.strict && results.valid && show == Show::Problems => o.syntax.check(&results.dialect_uses, Some(t), &[]),
+        Some(t) if read.strict && results.valid && matches!(show, Show::Problems | Show::Lint) => read.syntax.check(&results.dialect_uses, Some(t), &[]),
         _ => Vec::new(),
     };
     if o.json {
-        found.diagnostics = json_messages(paths, file, &results, &strict);
+        found.diagnostics = json_messages(paths, file, results, &strict);
     } else {
-        found.errors = messages(file, &results);
+        found.errors = messages(file, results);
     }
     let tree = match &results.tree {
         Some(t) if results.valid => t,
@@ -1239,7 +1291,7 @@ fn semantic_of(o: &Options, paths: &json::Paths, parser: &CobolParser, file: &Pa
             return found;
         }
     };
-    let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) });
+    let model = cobaltite_semantics::analyze(tree, read.semantics);
     let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
     found.text = match show {
         Show::Layout => each(semantic::layout),
@@ -1256,8 +1308,17 @@ fn semantic_of(o: &Options, paths: &json::Paths, parser: &CobolParser, file: &Pa
                 String::new()
             } else {
                 found.units = Some(semantic::units(file, &model));
-                lines.iter().map(|l| format!("{}\n", l)).collect()
+                lines.iter().map(|l| format!("{l}\n")).collect()
             }
+        }
+        Show::Lint => {
+            let mut linted = lint::file(file, tree, &model, read.lint, paths);
+            found.failed += std::mem::take(&mut linted.failing);
+            found.failed += strict.len();
+            found.diagnostics.extend(std::mem::take(&mut linted.diagnostics));
+            let text = if o.json { String::new() } else { linted.lines.iter().map(|l| format!("{l}\n")).collect() };
+            found.lint = Some((file.to_path_buf(), linted));
+            text
         }
     };
     found

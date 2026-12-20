@@ -14,7 +14,6 @@ use cobaltite_core::trees::Tree;
 
 use crate::syntax::*;
 use crate::*;
-use crate::ids;
 
 pub type StepId = usize;
 
@@ -287,7 +286,7 @@ fn report(p: &mut Program) {
             if !reached[i] && does_something[i] && x.section.is_none_or(|s| reached[s]) {
                 let text = format!("{} {} is never executed", if x.is_section { "section" } else { "paragraph" }, x.name);
                 let node = x.name_node.clone();
-                p.issue(Certainty::Remark, ids::FLOW_PROCEDURE, &node, text);
+                p.issue(Certainty::Remark, crate::remarks::NEVER_EXECUTED, &node, text);
             }
         }
         for block in &flow.blocks {
@@ -301,7 +300,7 @@ fn report(p: &mut Program) {
                 _ => None,
             });
             if let Some(n) = first.into_iter().next() {
-                p.issue(Certainty::Remark, ids::FLOW_STATEMENT, n, "this statement is never executed".into());
+                p.issue(Certainty::Remark, crate::remarks::NEVER_EXECUTED, n, "this statement is never executed".into());
             }
         }
     }
