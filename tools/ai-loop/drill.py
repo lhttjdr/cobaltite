@@ -16,6 +16,7 @@ diagnostics' positions, IDs and COPY chains. The report goes to --report (JSON a
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -132,7 +133,8 @@ def analyze_diagnostics(doc, project):
 
 
 def check_run_doc(doc, project):
-    out = {"end": doc.get("end"), "return_code": doc.get("return_code"), "exit": doc.get("exit"), "output_len": len(doc.get("output") or ""), "issues": []}
+    output = doc.get("output") or ""
+    out = {"end": doc.get("end"), "return_code": doc.get("return_code"), "exit": doc.get("exit"), "output_len": len(output), "output_sha256": hashlib.sha256(output.encode()).hexdigest()[:16], "issues": []}
     f = doc.get("failure")
     if f is not None:
         out["failure"] = {"text": f.get("text", "")[:120]}
@@ -272,6 +274,18 @@ class Arcade:
     def query(self, db, sql):
         return self.post(f"/api/v1/query/{db}", {"language": "sql", "command": sql})
 
+    def command(self, db, sql):
+        return self.post(f"/api/v1/command/{db}", {"language": "sql", "command": sql})
+
+
+def sql_lines(text):
+    """The statements of a .sql file, without comments and BEGIN/COMMIT."""
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("--") or line in ("BEGIN;", "COMMIT;"):
+            continue
+        yield line.rstrip(";")
+
 
 def start_arcadedb(repo, report):
     """tools/arcadedb.sh starts the container, and gives the variables. The container needs
@@ -302,48 +316,81 @@ def start_arcadedb(repo, report):
     return env, r
 
 
-def arcadedb_phase(repo, project, graph, report):
-    env, r = start_arcadedb(repo, report)
-    r["queries"] = []
-    if not env:
-        return r
-    arc = Arcade(env["COBALTITE_ARCADEDB"], env["COBALTITE_ARCADEDB_IMPORT"])
-    db = "orders_drill"
+BASE_QUERIES = [
+    ("number of programs", "SELECT count(*) AS n FROM Program"),
+    ("programs called by ORD001", "SELECT id FROM (SELECT expand(out('CALLS')) FROM Statement WHERE unit = 'src/batch/ORD001.cbl') ORDER BY id"),
+    ("units which call UTIL002", "SELECT DISTINCT unit FROM (SELECT expand(in('CALLS')) FROM Program WHERE id = 'program:UTIL002')"),
+    ("statements which read CUSTOMER", "SELECT count(*) AS n FROM (SELECT expand(in('READs')) FROM Table WHERE name = 'CUSTOMER')"),
+    ("copybooks of ORD001", "SELECT id FROM (SELECT expand(out('COPIES')) FROM Program WHERE id = 'program:ORD001')"),
+    ("READ ... AT END blocks of ORD001", "SELECT count(*) AS n FROM FLOWS_TO WHERE `case` = 'at-end' AND unit = 'src/batch/ORD001.cbl'"),
+    ("statements which use LINE-AMOUNT of ORD003", "SELECT id FROM (SELECT expand(in('USES')) FROM DataItem WHERE id = 'data:ORD003/ORD-LINES.ORD-LINE.LINE-AMOUNT')"),
+    ("tables", "SELECT name FROM Table ORDER BY name"),
+    ("programs without a source", "SELECT id FROM Program WHERE source IS NULL"),
+]
+
+# What the upper layer of each phase should have done to the base in ArcadeDB.
+UPPER_CHECKS = {
+    "change-program": [("IF of ORD010", "SELECT text FROM Statement WHERE unit = 'src/batch/ORD010.cbl' AND verb = 'IF'")],
+    "change-copybook": [("ORD-PRIORITY of ORD001", "SELECT id FROM DataItem WHERE id = 'data:ORD001/ORD-HEADER.ORD-PRIORITY'")],
+    "delete-program": [("program ORD009", "SELECT id FROM Program WHERE id = 'program:ORD009'"), ("number of programs", "SELECT count(*) AS n FROM Program")],
+    "add-program": [("program ORD012", "SELECT id FROM Program WHERE id = 'program:ORD012'")],
+    "mistake-in-copybook": [("number of programs", "SELECT count(*) AS n FROM Program")],
+    "fixed": [("program ORD012", "SELECT id FROM Program WHERE id = 'program:ORD012'"), ("number of programs", "SELECT count(*) AS n FROM Program")],
+}
+
+DB = "orders_drill"
+
+
+def arcadedb_base(arc, graph, report):
+    """The base layer into a new database, the schema, and the queries."""
+    r = {"queries": []}
     try:
         try:
-            arc.server(f"drop database {db}")
+            arc.server(f"drop database {DB}")
         except RuntimeError:
             pass
         start = now()
-        import_dir = Path(env["COBALTITE_ARCADEDB_IMPORT"])
-        shutil.copy(graph / "graph.ndjson", import_dir / f"{db}.ndjson")
-        res = arc.server(f"IMPORT DATABASE {db} file:///import/{db}.ndjson")
+        import_dir = Path(report["import_dir"])
+        shutil.copy(graph / "graph.ndjson", import_dir / f"{DB}.ndjson")
+        res = arc.server(f"IMPORT DATABASE {DB} file:///import/{DB}.ndjson")
         r["import"] = {"exit": 0, "secs": round(now() - start, 3), "result": res.get("result")}
-        queries = [
-            ("number of programs", "SELECT count(*) AS n FROM Program"),
-            ("programs called by ORD001", "SELECT id FROM (SELECT expand(out('CALLS')) FROM Statement WHERE unit = 'src/batch/ORD001.cbl') ORDER BY id"),
-            ("units which call UTIL002", "SELECT DISTINCT unit FROM (SELECT expand(in('CALLS')) FROM Program WHERE id = 'program:UTIL002')"),
-            ("statements which read CUSTOMER", "SELECT count(*) AS n FROM (SELECT expand(in('READs')) FROM Table WHERE name = 'CUSTOMER')"),
-            ("copybooks of ORD001", "SELECT id FROM (SELECT expand(out('COPIES')) FROM Program WHERE id = 'program:ORD001')"),
-            ("READ ... AT END blocks of ORD001", "SELECT count(*) AS n FROM FLOWS_TO WHERE `case` = 'at-end' AND unit = 'src/batch/ORD001.cbl'"),
-            ("statements which use LINE-AMOUNT of ORD003", "SELECT id FROM (SELECT expand(in('USES')) FROM DataItem WHERE id = 'data:ORD003/ORD-LINES.ORD-LINE.LINE-AMOUNT')"),
-            ("tables", "SELECT name FROM Table ORDER BY name"),
-            ("programs without a source", "SELECT id FROM Program WHERE source IS NULL"),
-        ]
-        for name, sql in queries:
+        start = now()
+        n = 0
+        for sql in sql_lines((graph / "schema.sql").read_text()):
+            arc.command(DB, sql)
+            n += 1
+        r["schema"] = {"exit": 0, "secs": round(now() - start, 3), "statements": n}
+        for name, sql in BASE_QUERIES:
             start = now()
             try:
-                answer = arc.query(db, sql)
-                rows = answer.get("result", [])
+                rows = arc.query(DB, sql).get("result", [])
                 r["queries"].append({"name": name, "sql": sql, "secs": round(now() - start, 3), "rows": rows})
             except Exception as e:
                 r["queries"].append({"name": name, "sql": sql, "secs": round(now() - start, 3), "error": str(e)})
-        try:
-            arc.server(f"drop database {db}")
-        except RuntimeError:
-            pass
     except Exception as e:
-        r["issues"].append(str(e))
+        r["issues"] = [str(e)]
+    return r
+
+
+def arcadedb_apply(arc, upper, checks, report):
+    """The upper layer onto the database with its apply.sql, then the queries which show it."""
+    r = {"queries": []}
+    try:
+        start = now()
+        n = 0
+        for sql in sql_lines((upper / "apply.sql").read_text()):
+            arc.command(DB, sql)
+            n += 1
+        r["apply"] = {"exit": 0, "secs": round(now() - start, 3), "statements": n, "issues": []}
+        for name, sql in checks:
+            start = now()
+            try:
+                rows = arc.query(DB, sql).get("result", [])
+                r["queries"].append({"name": name, "sql": sql, "secs": round(now() - start, 3), "rows": rows})
+            except Exception as e:
+                r["queries"].append({"name": name, "sql": sql, "secs": round(now() - start, 3), "error": str(e)})
+    except Exception as e:
+        r["issues"] = [str(e)]
     return r
 
 
@@ -457,7 +504,7 @@ def step_tests(rn, project, phase):
     return out
 
 
-def step_analyze(rn, project, phase, prev, base_supported):
+def step_analyze(rn, project, phase, base_dir, base_supported):
     target = rn.out / f"analyze-{phase}"
     r = rn.run(["analyze", "--project", ".", "-o", str(target)])
     out = {"full": {"exit": r["exit"], "secs": r["secs"]}}
@@ -466,22 +513,28 @@ def step_analyze(rn, project, phase, prev, base_supported):
     if r["exit"] == 0:
         out["full"].update(analyze_graph(target))
     if base_supported:
-        if prev is None:
-            out["incremental"] = {"skipped": "no base yet"}
+        if base_dir is None:
+            out["incremental"] = {"base": "none: the first layer is the base"}
         else:
             up = rn.out / f"upper-{phase}"
             start = now()
-            b = rn.run(["analyze", "--project", ".", "--base", str(rn.out / f"analyze-{prev}/manifest.json"), "-o", str(up)])
-            e = {"exit": b["exit"], "secs": round(now() - start, 3)}
+            b = rn.run(["analyze", "--project", ".", "--base", str(base_dir / "manifest.json"), "-o", str(up)])
+            e = {"exit": b["exit"], "secs": round(now() - start, 3), "base": base_dir.name}
             if b["exit"] == 0:
                 m = json.loads((up / "manifest.json").read_text())
                 e["layer"] = m.get("layer")
                 e["units"] = sorted(m.get("units", {}).keys())
+                changes = json.loads((up / "changes.json").read_text())
+                e["changes"] = {k: sorted(u["unit"] for u in changes.get(k, [])) for k in ("added", "changed", "removed")}
+                e["files"] = sorted(p.name for p in up.iterdir())
+                units_dir = up / "units"
+                e["written"] = sorted(str(p.relative_to(units_dir)).replace("\\", "/")[:-len(".jsonl")] for p in units_dir.rglob("*.jsonl")) if units_dir.exists() else []
+                e["lines"] = sum(1 for _ in (up / "upsert.jsonl").open()) + sum(1 for _ in (up / "delete.jsonl").open())
             else:
                 e["stderr"] = b["stderr"].strip()[:300]
             out["incremental"] = e
     else:
-        out["incremental"] = {"pending": "analyze --base (the upper layer) is not in this build (8a step 5)"}
+        out["incremental"] = {"pending": "analyze --base (the upper layer) is not in this build"}
     return out
 
 
@@ -635,7 +688,15 @@ def main():
     # The IDs which check --json gave, for the report: from the code's table.
     report["ids"] = {"source": "cobaltite_semantics::ids and cobaltite_lint rules"}
 
-    prev = None
+    arc, arc_report = None, None
+    if not args.no_arcadedb:
+        env, arc_report = start_arcadedb(REPO, report)
+        report["arcadedb_start"] = arc_report
+        if env:
+            arc = Arcade(env["COBALTITE_ARCADEDB"], env["COBALTITE_ARCADEDB_IMPORT"])
+            report["import_dir"] = env["COBALTITE_ARCADEDB_IMPORT"]
+
+    prev_phase = None
     for i, (phase, description) in enumerate(PHASES):
         print(f"== {phase}: {description}", flush=True)
         change = description if phase == "initial" else mutate(project, pristine, phase)
@@ -646,14 +707,25 @@ def main():
         entry["steps"]["format"] = step_format(rn, project, phase)
         entry["steps"]["run"] = step_run(rn, project, phase, coverage=True)
         entry["steps"]["test"] = step_tests(rn, project, phase)
-        entry["steps"]["analyze"] = step_analyze(rn, project, phase, prev, base_supported)
-        if i == 0 and not args.no_arcadedb:
-            entry["steps"]["arcadedb"] = arcadedb_phase(REPO, project, out / f"analyze-{phase}", report)
-        prev = phase
+        base_dir = out / f"analyze-{prev_phase}" if prev_phase else None
+        entry["steps"]["analyze"] = step_analyze(rn, project, phase, base_dir, base_supported)
+        if arc is not None:
+            if i == 0:
+                entry["steps"]["arcadedb"] = arcadedb_base(arc, out / f"analyze-{phase}", report)
+            elif entry["steps"]["analyze"].get("incremental", {}).get("exit") == 0:
+                entry["steps"]["arcadedb"] = arcadedb_apply(arc, out / f"upper-{phase}", UPPER_CHECKS.get(phase, []), report)
+            else:
+                entry["steps"]["arcadedb"] = {"skipped": "no upper layer"}
+        prev_phase = phase
         entry["secs"] = round(now() - start, 3)
         report["phases"].append(entry)
         print(f"   {entry['secs']}s: check {entry['steps']['check']['exit']}, lint {entry['steps']['lint']['exit']}, format {entry['steps']['format']['check_exit']}->{entry['steps']['format'].get('format_exit', '')}, run {entry['steps']['run']['exit']} ({entry['steps']['run'].get('end')}), tests {[t['exit'] for t in entry['steps']['test']]}, analyze {entry['steps']['analyze']['full']['exit']}", flush=True)
 
+    if arc is not None:
+        try:
+            arc.server(f"drop database {DB}")
+        except Exception:
+            pass
     report_dir = Path(args.report)
     report_dir.mkdir(parents=True, exist_ok=True)
     (report_dir / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
