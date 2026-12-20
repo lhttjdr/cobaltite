@@ -1190,8 +1190,8 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
     assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
     // What the interpreter does not do yet is refused.
-    let (_, result, _) = run("", "SQL{EXECUTE BEGIN RAISE NO_DATA_FOUND; END;}.");
-    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: the RAISE statement")), "{result:?}");
+    let (_, result, _) = run("", "SQL{EXECUTE BEGIN COMMIT; END;}.");
+    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: statements of SQL")), "{result:?}");
 }
 
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an

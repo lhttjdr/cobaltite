@@ -20,7 +20,6 @@ const AFTER_LABEL: &str = "( begin case declare exit for goto if loop mod null r
 /// The words which begin a statement of a later unit, and what it is.
 const LATER_STATEMENTS: &[(&str, &str)] = &[
     ("FORALL", "the FORALL statement"),
-    ("RAISE", "the RAISE statement"),
     ("RETURN", "the RETURN statement"),
     ("PIPE", "the PIPE ROW statement"),
     ("OPEN", "the OPEN statement"),
@@ -47,7 +46,6 @@ const LATER_DECLARATIONS: &[(&str, &str)] = &[
     ("CURSOR", "cursors"),
     ("PROCEDURE", "procedures"),
     ("FUNCTION", "functions"),
-    ("PRAGMA", "pragmas"),
 ];
 
 struct Parser<'v> {
@@ -177,15 +175,54 @@ impl<'v> Parser<'v> {
         }
         self.word("BEGIN")?;
         let body = self.statements(&["EXCEPTION", "END"])?;
-        if self.is_word("EXCEPTION") {
-            return self.not_yet("handlers of exceptions");
+        let mut handlers = Vec::new();
+        if self.eat_word("EXCEPTION") {
+            if !self.is_word("WHEN") {
+                return self.not_yet("an EXCEPTION part without a handler, whose error was not measured");
+            }
+            while self.is_word("WHEN") {
+                handlers.push(self.handler()?);
+            }
         }
         self.word("END")?;
         // END may be followed by the label of the block (ch. 14, "Block").
         if self.is_name() {
             self.name()?;
         }
-        Ok(Block { labels, declarations, body, at })
+        Ok(Block { labels, declarations, body, handlers, at })
+    }
+
+    /// A name with the names before its dots.
+    fn dotted(&mut self) -> Parsed<Vec<Name>> {
+        let mut name = vec![self.name()?];
+        while self.eat_symbol(".") {
+            name.push(self.name()?);
+        }
+        Ok(name)
+    }
+
+    /// WHEN exception [OR exception]... THEN statements, or WHEN OTHERS THEN statements (LR 23,
+    /// ch. 14, "Exception Handler"). OTHERS with other choices is parsed, as Oracle tells it as
+    /// PLS-00369 when it compiles (measured).
+    fn handler(&mut self) -> Parsed<Handler> {
+        let at = self.peek().at;
+        self.word("WHEN")?;
+        let mut choices = Vec::new();
+        let mut others = false;
+        loop {
+            if self.eat_word("OTHERS") {
+                others = true;
+            } else {
+                choices.push(self.dotted()?);
+            }
+            if !self.eat_word("OR") {
+                break;
+            }
+        }
+        let then = self.peek().at;
+        self.word("THEN")?;
+        let body = self.sequence(then, &["WHEN", "END"])?;
+        Ok(Handler { choices, others, body, at })
     }
 
     /// Statements until one of these words.
@@ -209,11 +246,15 @@ impl<'v> Parser<'v> {
                 return self.not_yet(what);
             }
         }
-        let name = self.name()?;
-        let constant = self.eat_word("CONSTANT");
-        if self.is_word("EXCEPTION") {
-            return self.not_yet("exceptions");
+        if self.is_word("PRAGMA") {
+            return self.pragma();
         }
+        let name = self.name()?;
+        if self.eat_word("EXCEPTION") {
+            self.symbol(";")?;
+            return Ok(Declaration::Exception(name));
+        }
+        let constant = self.eat_word("CONSTANT");
         let data_type = self.data_type()?;
         let not_null = if self.eat_word("NOT") {
             self.word("NULL")?;
@@ -224,6 +265,30 @@ impl<'v> Parser<'v> {
         let value = if self.eat_symbol(":=") || self.eat_word("DEFAULT") { Some(self.expression()?) } else { None };
         self.symbol(";")?;
         Ok(Declaration::Variable { name, data_type, constant, not_null, value })
+    }
+
+    /// PRAGMA EXCEPTION_INIT (exception, error_code); (LR 23, ch. 14, "EXCEPTION_INIT Pragma"),
+    /// the code an integer literal with its sign. The other pragmas are of later units.
+    fn pragma(&mut self) -> Parsed<Declaration> {
+        self.word("PRAGMA")?;
+        if !self.eat_word("EXCEPTION_INIT") {
+            return self.not_yet("pragmas other than EXCEPTION_INIT");
+        }
+        self.symbol("(")?;
+        let name = self.name()?;
+        self.symbol(",")?;
+        let negative = self.eat_symbol("-");
+        if !negative {
+            self.eat_symbol("+");
+        }
+        let t = self.peek().clone();
+        let Kind::Number(n) = t.kind else {
+            return self.not_yet("an error code of EXCEPTION_INIT which is no integer literal");
+        };
+        self.bump();
+        self.symbol(")")?;
+        self.symbol(";")?;
+        Ok(Declaration::ExceptionInit { name, code: Size { text: if negative { format!("-{n}") } else { n }, at: t.at } })
     }
 
     /// A data type: a name, with its size, or precision and scale, in parentheses.
@@ -429,6 +494,10 @@ impl<'v> Parser<'v> {
                 self.bump();
                 StatementKind::Goto(self.name()?)
             }
+            Kind::Word(w) if w == "RAISE" => {
+                self.bump();
+                StatementKind::Raise(if self.is_symbol(";") { None } else { Some(self.dotted()?) })
+            }
             Kind::Word(w) => {
                 if let Some((_, what)) = LATER_STATEMENTS.iter().find(|(x, _)| x == w) {
                     return self.not_yet(what);
@@ -546,8 +615,12 @@ impl<'v> Parser<'v> {
             let value = self.expression()?;
             return Ok(StatementKind::Assign { target, value });
         }
-        if matches!(target.kind, ExprKind::Name(_) | ExprKind::Call { .. }) && self.is_symbol(";") {
-            return Err(Unparsed::NotYet { at: target.at, what: "calls of procedures".into() });
+        if self.is_symbol(";") {
+            match target.kind {
+                ExprKind::Name(name) => return Ok(StatementKind::Call { name, arguments: Vec::new() }),
+                ExprKind::Call { name, arguments } => return Ok(StatementKind::Call { name, arguments }),
+                _ => {}
+            }
         }
         self.unexpected(":= . ( @ % ;")
     }
@@ -898,6 +971,7 @@ mod tests {
                 assert!(constant);
                 assert_eq!(data_type.semantics.as_deref(), Some("CHAR"));
             }
+            other => panic!("{other:?}"),
         }
         // Without the semicolon at the end, as Pro*COBOL has it.
         block("BEGIN NULL; END");
@@ -922,12 +996,27 @@ mod tests {
             "BEGIN FOR i IN VALUES OF v LOOP NULL; END LOOP; END;",
             "BEGIN FOR r IN (SELECT 1 FROM DUAL) LOOP NULL; END LOOP; END;",
             "DECLARE TYPE t IS RECORD (a NUMBER); BEGIN NULL; END;",
-            "DECLARE e EXCEPTION; BEGIN NULL; END;",
-            "BEGIN NULL; EXCEPTION WHEN OTHERS THEN NULL; END;",
-            "BEGIN p(1); END;",
+            "DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN NULL; END;",
+            "BEGIN NULL; EXCEPTION END;",
             "DECLARE x TIMESTAMP WITH TIME ZONE; BEGIN NULL; END;",
         ] {
             assert!(matches!(parse(t, plsql_reserved("23").0), Err(Unparsed::NotYet { .. })), "{t}");
         }
+    }
+
+    /// Exceptions (LR 23, ch. 14: Exception Declaration, EXCEPTION_INIT Pragma, Exception
+    /// Handler, RAISE Statement); a call of a procedure is parsed, and refused when it compiles
+    /// unless it is RAISE_APPLICATION_ERROR.
+    #[test]
+    fn exceptions() {
+        let b = block("DECLARE e EXCEPTION; PRAGMA EXCEPTION_INIT(e, -20001); BEGIN RAISE e; EXCEPTION WHEN e OR NO_DATA_FOUND THEN RAISE; WHEN OTHERS THEN p(1); END;");
+        assert_eq!(b.declarations.len(), 2);
+        assert!(matches!(&b.declarations[1], Declaration::ExceptionInit { code, .. } if code.text == "-20001"));
+        assert!(matches!(&b.body[0].kind, StatementKind::Raise(Some(n)) if n[0].text == "E"));
+        assert_eq!(b.handlers.len(), 2);
+        assert_eq!(b.handlers[0].choices.len(), 2);
+        assert!(!b.handlers[0].others && b.handlers[1].others);
+        assert!(matches!(&b.handlers[0].body.statements[0].kind, StatementKind::Raise(None)));
+        assert!(matches!(&b.handlers[1].body.statements[0].kind, StatementKind::Call { arguments, .. } if arguments.len() == 1));
     }
 }
