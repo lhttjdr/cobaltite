@@ -917,6 +917,8 @@ The SQL macros (19) are declared by `SQL_MACRO`, which "can appear in the follow
 - `SQL_MACRO (SCALAR)` and `SQL_MACRO (TABLE)`, with or without `TYPE =>`, before 21 (14-166 of the PL/SQL Language Reference 21c);
 - the call of a macro is not reported, as it is that of any function, in `FROM` (a table macro) or, from 21, where other functions can be (a scalar macro).
 
+Pro*COBOL embeds `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]` (Pro\*COBOL Programmer's Guide 23, "Creating Stored Subprograms", 6-16, the CALL Example, 6-18, and SQLWARN5, 8-10; PL/SQL Language Reference 23, "CREATE PACKAGE Statement", 15-35 to 15-39, and "CREATE PACKAGE BODY Statement", 15-39 to 15-41). The grammar takes the package with the rules of PL/SQL, so `:=` is an assignment and not a host variable, and a host variable is bound by its name as in a block of PL/SQL. The database gets the text with the semicolon after its last `END`, which the grammar leaves outside the statement as it does for a block. Tests: `create_package_and_body_of_pro_cobol` (parser), `create_package_body_of_pro_cobol` (interpreter and Java), and tests/oracle/packagebody.
+
 Not reported either, by decision:
 
 - `GROUP BY` by an alias or a position (23). Its syntax, a name or a constant, is that of the older releases; before 23 the database judges the name and takes the constant as a value, and from 23 a position counts only with the parameter `group_by_position_enabled`, which is false by default ("Changes in This Release", p. ii, and "Restrictions on the GROUP BY Clause" of SELECT, chapter 19 of the SQL Language Reference 23ai).

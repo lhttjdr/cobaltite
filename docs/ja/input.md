@@ -648,6 +648,8 @@ SQL マクロ（19）は `SQL_MACRO` で宣言します。この句は "can appe
 - `SQL_MACRO (SCALAR)` と `SQL_MACRO (TABLE)` は、`TYPE =>` の有無にかかわらず 21 より前に報告します（PL/SQL Language Reference 21c の 14-166）。
 - マクロの呼出しは報告しません。ほかの関数の呼出しと同じだからです。`FROM` の中で（表マクロ）、または 21 からはほかの関数が書ける所で（スカラー マクロ）。
 
+Pro*COBOL は `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]` を埋め込みます（Pro\*COBOL Programmer's Guide 23、"Creating Stored Subprograms"、6-16、CALL Example、6-18、SQLWARN5、8-10；PL/SQL Language Reference 23、"CREATE PACKAGE Statement"、15-35 から 15-39、"CREATE PACKAGE BODY Statement"、15-39 から 15-41）。文法はパッケージを PL/SQL の規則で読みます。そのため `:=` は代入でホスト変数ではなく、ホスト変数は PL/SQL のブロックと同じく名前でバインドします。データベースは最後の `END` の後にセミコロンの付いたテキストを受け取ります。ブロックと同じく、文法はそのセミコロンを文の外に残します。テスト：`create_package_and_body_of_pro_cobol`（パーサ）、`create_package_body_of_pro_cobol`（インタプリタと Java）、tests/oracle/packagebody。
+
 次も決定により報告しません：
 
 - 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。23 より前はデータベースが名前を判断し、定数を値とします。23 からは、位置はパラメータ `group_by_position_enabled` が true のときだけ数えられ、デフォルトは false です（SQL Language Reference 23ai の "Changes in This Release" p. ii と、第 19 章 SELECT の "Restrictions on the GROUP BY Clause"）。

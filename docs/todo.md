@@ -165,8 +165,9 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     and BOOLEAN as such: tests/oracle/varsend, varrowid and vardate). Units 10,
     host tables, and 11, descriptors, `DESCRIBE` and the SQLDA (Sample Programs 10 and 12), are done
     (input.md). Open: host tables in a block by the interpreter of PL/SQL (item 40);
-    `CREATE PACKAGE BODY`, which the grammar does not take (input.md); with a descriptor or an SQLDA, `FOR`,
-    `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and the raws (refused now).
+    with a descriptor or an SQLDA, `FOR`, `NCHAR` and `NVARCHAR2` columns, and values of ROWID, DATE and
+    the raws (refused now). `CREATE PACKAGE BODY` is taken by the grammar now (input.md;
+    tests/oracle/packagebody).
     Locators of LOBs which `SELECT INTO`, `FETCH` and `RETURNING ... INTO` get, the statements of LOBs on
     them, the locators which statements send (bound as the crate's `Clob`, `Blob`, `Bfile`, or NULL) and
     `ALLOCATE` with an empty LOB, are done (input.md, tests/oracle/lob), and a BFILE which `LOB FILE SET`
