@@ -63,7 +63,52 @@
 //! each program, and `messages.tsv` what keeps how many from being translated.
 
 mod native;
-mod parallel;
+
+/// How many threads for the programs of a dialect: COBALTITE_TEST_JOBS if it is set, else as many
+/// as the machine has, at most 32. The tests of this suite are the longest of the merge test, and
+/// the other tests run at the same time: with more threads each goes on sooner, and the whole is
+/// done sooner (`tests/parallel` has the same with 16).
+fn jobs() -> usize {
+    std::env::var("COBALTITE_TEST_JOBS")
+        .ok()
+        .and_then(|j| j.parse().ok())
+        .filter(|j| *j > 0)
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get()).min(32))
+}
+
+/// As `parallel::each` (tests/parallel), with [`jobs`] threads: what `work` gives for each case,
+/// in the order of `cases`; a panic in a thread is a panic of the test.
+fn each<C: Sync, S, R: Send>(cases: &[C], start: impl Fn() -> S + Sync, work: impl Fn(&mut S, &C) -> R + Sync) -> Vec<R> {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Mutex;
+    let next = AtomicUsize::new(0);
+    let results: Vec<Mutex<Option<R>>> = cases.iter().map(|_| Mutex::new(None)).collect();
+    let threads = jobs().min(cases.len()).max(1);
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..threads)
+            .map(|_| {
+                std::thread::Builder::new()
+                    // As much stack as the thread of a test gets, or more: parsing goes deep.
+                    .stack_size(64 << 20)
+                    .spawn_scoped(scope, || {
+                        let mut state = start();
+                        loop {
+                            let i = next.fetch_add(1, Ordering::Relaxed);
+                            let Some(case) = cases.get(i) else { break };
+                            *results[i].lock().unwrap() = Some(work(&mut state, case));
+                        }
+                    })
+                    .unwrap()
+            })
+            .collect();
+        for h in handles {
+            if let Err(panic) = h.join() {
+                std::panic::resume_unwind(panic);
+            }
+        }
+    });
+    results.into_iter().map(|r| r.into_inner().unwrap().expect("each case has a result")).collect()
+}
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
@@ -776,11 +821,10 @@ fn check(dialect: &'static str) {
     let mut expected: BTreeMap<String, String> =
         text.lines().skip(1).map(|l| (l.split('\t').next().unwrap().to_string(), l.to_string())).collect();
 
-    // The chains run on several threads, as many as other tests leave room for (`parallel::jobs`):
-    // the programs run as processes, and more at once than the machine has cores makes them all
-    // slower. A chain is one after another, as each needs the files of those before it.
+    // The chains run on several threads ([`jobs`]): the programs run as processes. A chain is one
+    // after another, as each needs the files of those before it.
     let outcomes: Vec<Vec<(String, String, String, Vec<String>, Option<(String, (&'static str, String))>)>> =
-        parallel::each(&chains, || (), |_, chain| {
+        each(&chains, || (), |_, chain| {
             let folder = work.join(&chain[0]);
             fs::create_dir(&folder).unwrap();
             if is_java() {
@@ -937,19 +981,22 @@ fn water_of_the_recovery() {
             executing: true,
             ..Default::default()
         };
-        let parser = cobaltite_parser::CobolParser::new(config).unwrap();
         let tags = tags();
-        for program in suite.called.keys() {
-            if tags.iter().any(|t| t.is_for(program) && !t.dialects.contains(&dialect)) {
-                continue;
-            }
+        let programs: Vec<&String> = suite.called.keys().filter(|p| !tags.iter().any(|t| t.is_for(p) && !t.dialects.contains(&dialect))).collect();
+        // The programs are parsed on several threads, each with its own parser of the same
+        // configuration; the rows are taken in the order of the programs, as before.
+        let found = each(&programs, || cobaltite_parser::CobolParser::new(config.clone()).unwrap(), |parser, program| {
             let results = parser.parse_file(&suite.sources.join(format!("{program}.CBL"))).unwrap();
-            let Some(tree) = &results.tree else { continue };
-            for s in cobaltite_semantics::water::skipped(tree) {
-                let file = s.file.as_deref().and_then(|f| Path::new(f).file_name()?.to_str()).unwrap_or(program.as_str()).to_string();
-                rows.push(format!("{dialect}\t{program}\t{file}:{}\t{}\t{}", s.line, s.rule, s.text));
-            }
-        }
+            let Some(tree) = &results.tree else { return Vec::new() };
+            cobaltite_semantics::water::skipped(tree)
+                .into_iter()
+                .map(|s| {
+                    let file = s.file.as_deref().and_then(|f| Path::new(f).file_name()?.to_str()).unwrap_or(program.as_str()).to_string();
+                    format!("{dialect}\t{program}\t{file}:{}\t{}\t{}", s.line, s.rule, s.text)
+                })
+                .collect()
+        });
+        rows.extend(found.into_iter().flatten());
     }
     let programs: BTreeSet<(&str, &str)> = rows.iter().map(|r| { let mut c = r.split('\t'); (c.next().unwrap(), c.next().unwrap()) }).collect();
     for r in &rows {
