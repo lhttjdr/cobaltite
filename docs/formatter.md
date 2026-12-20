@@ -83,7 +83,7 @@ Few at first, more later:
 ## Steps
 
 1. This design.
-2. The command and the round trip: `cobaltite format` which only writes the tokens back as they
+2. Done. The command and the round trip: `cobaltite format` only writes the tokens back as they
    were, with the comparison of trees and the tests of idempotence, so that the checks exist
    before any rule.
 3. Fixed format: areas A and B, the sequence and identification areas, `--renumber`.
