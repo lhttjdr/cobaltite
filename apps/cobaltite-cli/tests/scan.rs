@@ -20,15 +20,12 @@ fn corpus(name: &str) -> PathBuf {
     dir
 }
 
-fn check(dir: &Path, jobs: &str) -> Output {
+fn check(dir: &Path, jobs: &str, json: bool) -> Output {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
     files.sort();
-    Command::new(env!("CARGO_BIN_EXE_cobaltite"))
-        .args(["check", "--jobs", jobs, "--dialect", "MF", "--sql", "oracle", "--preprocess", "-I"])
-        .arg(dir.join("copy"))
-        .args(&files)
-        .output()
-        .unwrap()
+    let mut command = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    command.args(["check", "--jobs", jobs]).args(json.then_some("--json")).args(["--dialect", "MF", "--sql", "oracle", "--preprocess", "-I"]).arg(dir.join("copy")).args(&files);
+    command.output().unwrap()
 }
 
 fn shown(o: &Output, dir: &Path) -> String {
@@ -40,9 +37,9 @@ fn shown(o: &Output, dir: &Path) -> String {
 #[test]
 fn check_of_a_repository_is_the_same_with_any_number_of_threads() {
     let dir = corpus("jobs");
-    let one = shown(&check(&dir, "1"), &dir);
+    let one = shown(&check(&dir, "1", false), &dir);
     for jobs in ["4", "32"] {
-        assert_eq!(shown(&check(&dir, jobs), &dir), one, "--jobs {jobs}");
+        assert_eq!(shown(&check(&dir, jobs, false), &dir), one, "--jobs {jobs}");
     }
     let _ = std::fs::remove_dir_all(&dir);
     let expected = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/scan/check.txt");
@@ -53,6 +50,25 @@ fn check_of_a_repository_is_the_same_with_any_number_of_threads() {
     let expected = std::fs::read_to_string(&expected).unwrap().replace("\r\n", "\n");
     assert!(one == expected, "check of the corpus changed; COBALTITE_WRITE_SCAN=1 writes tests/scan/check.txt again:\n{}", first_difference(&one, &expected));
     assert!(one.contains("<corpus>/PGM0005A.pco: preprocessing: Missing copybook NOSUCH"), "{one}");
+}
+
+/// As `--json`: one document for all files, the same with any number of threads.
+#[test]
+fn check_json_is_the_same_with_any_number_of_threads() {
+    let dir = corpus("json");
+    let one = check(&dir, "1", true);
+    let document: serde_json::Value = serde_json::from_slice(&one.stdout).unwrap();
+    assert_eq!(document["command"], "check");
+    assert_eq!(document["files"].as_array().unwrap().len(), 13);
+    assert!(document["diagnostics"].as_array().unwrap().iter().any(|d| d["kind"] == "preprocessing" && d["text"].as_str().is_some_and(|t| t.contains("Missing copybook NOSUCH"))), "{document}");
+    assert!(document["diagnostics"].as_array().unwrap().iter().any(|d| d["kind"] == "remark"), "{document}");
+    for jobs in ["4", "32"] {
+        let other = check(&dir, jobs, true);
+        assert_eq!(other.status.code(), one.status.code(), "--jobs {jobs}");
+        assert_eq!(String::from_utf8_lossy(&other.stdout), String::from_utf8_lossy(&one.stdout), "--jobs {jobs}");
+        assert!(other.stderr.is_empty(), "--jobs {jobs}: {}", String::from_utf8_lossy(&other.stderr));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

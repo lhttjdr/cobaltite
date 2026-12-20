@@ -1,0 +1,12 @@
+ 
+CONNECTED TO ORACLE AS USER:  SCOTT     
+ 
+SALESPERSON  SALARY      COMMISSION
+-----------  ----------  ----------
+ALLEN           1600.00      300.00
+WARD            1250.00      500.00
+MARTIN          1250.00     1400.00
+ 
+ORACLE ERROR DETECTED:
+ 
+ORA-01405: The fetched column returned a NULL value.                  

@@ -46,10 +46,5 @@ statement = "SELECT EMPNO, ENAME INTO ... FROM CBL_TB WHERE EMPNO < 5 ORDER BY E
 rows = [[1, "one"], [2, "two"], [3, "THREE"], [4, "FOUR"]]
 
 [[sql]]
-statement = "SELECT EMPNO, ENAME INTO ... FROM CBL_TB"
-sqlcode = -2112
-sqlstate = "21000"
-
-[[sql]]
 statement = "SELECT EMPNO, ENAME INTO ... FROM CBL_TB WHERE EMPNO > 100"
 rows = []

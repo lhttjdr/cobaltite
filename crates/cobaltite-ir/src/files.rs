@@ -887,6 +887,7 @@ impl Lowerer<'_> {
 
     /// The phrases for what can happen with a record.
     pub fn either(&mut self, s: &Rc<Tree>, failed: &str, succeeded: &str, context: Context) -> Result<()> {
+        let cases = (crate::statements::case_of(failed), crate::statements::case_of(succeeded));
         let body = |n: &str| s.child_named(n).and_then(|p| p.child_named("nestedStatements"));
         let (failed, succeeded) = (body(failed), body(succeeded));
         if failed.is_none() && succeeded.is_none() {
@@ -896,7 +897,9 @@ impl Lowerer<'_> {
         let (after, otherwise) = (self.block(), self.block());
         let start = |l: &mut Self, body: &Option<Rc<Tree>>| if body.is_some() { l.block() } else { after };
         let starts = (start(self, &failed), start(self, &succeeded));
+        self.cases = Some(crate::statements::Cases::yes(&cases.0));
         self.end(End::Branch { condition: Condition::Failed, yes: starts.0, no: otherwise }, s, otherwise);
+        self.cases = Some(crate::statements::Cases::yes(&cases.1));
         self.end(End::Branch { condition: Condition::Succeeded, yes: starts.1, no: after }, s, after);
         for (start, body) in [(starts.0, failed), (starts.1, succeeded)] {
             self.body(start, body, after, s, context);

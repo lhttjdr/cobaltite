@@ -24,6 +24,9 @@ mod nls;
 mod variables;
 #[cfg(feature = "oracle")]
 mod oracle;
+/// For tests which make what programs need in the database (cobaltite-cli tests/oracle.rs).
+#[cfg(feature = "oracle")]
+pub use oracle::Oracle;
 mod interpreted;
 mod to_database;
 
@@ -136,6 +139,10 @@ pub struct Session<P = ()> {
     locators: HashMap<u64, lob::Locator>,
     lobs: Vec<lob::Lob>,
     rowids: HashMap<u64, Option<String>>,
+    /// The ROWID of the last row which a statement inserted, updated or selected, by the handle of
+    /// its runtime context, 0 for the default one, which CALL "SQLROWIDGET" gives (4-27). An error
+    /// for one which is not known, with why.
+    last_rowids: HashMap<u64, Result<String, String>>,
     /// The cursor variables which blocks of PL/SQL opened, by their handles (6-23 to 6-25).
     variables: HashMap<u64, Open>,
     /// How many transactions have ended, by their database: a locator of a LOB of a table is
@@ -186,6 +193,7 @@ impl<P> Default for Session<P> {
             locators: HashMap::new(),
             lobs: Vec::new(),
             rowids: HashMap::new(),
+            last_rowids: HashMap::new(),
             variables: HashMap::new(),
             transactions: HashMap::new(),
             contexts: HashMap::new(),
@@ -199,7 +207,62 @@ impl<P> Default for Session<P> {
     }
 }
 
+/// The handle in an argument of CALL "SQLROWIDGET": a number for SQL-CONTEXT, an address for
+/// SQL-ROWID, as `Executing::handle_of` reads them.
+pub fn handle_in(kind: &Kind, bytes: &[u8], what: &str) -> Result<u64, String> {
+    match kind {
+        Kind::Number(_) => {
+            let n = statements::integer_of(kind, bytes, what)?;
+            // One which is no handle is none which was allocated.
+            Ok(u64::try_from(n).unwrap_or(u64::MAX))
+        }
+        Kind::Pointer(pointer) => {
+            let mut all = [0u8; 8];
+            let n = bytes.len().min(8);
+            if pointer.is_little {
+                all[..n].copy_from_slice(&bytes[..n]);
+                Ok(u64::from_le_bytes(all))
+            } else {
+                all[8 - n..].copy_from_slice(&bytes[bytes.len() - n..]);
+                Ok(u64::from_be_bytes(all))
+            }
+        }
+        _ => Err(format!("CALL \"SQLROWIDGET\": {what} is not a handle of SQL-CONTEXT or SQL-ROWID (Pro*COBOL Programmer's Guide 10.2, 4-27)")),
+    }
+}
+
+/// The runtime context of CALL "SQLROWIDGET", in an item of SQL-CONTEXT. NULL, for the default
+/// context (4-27), is not taken yet, as NULL as an argument of CALL is not.
+pub fn context_in(kind: &Kind, bytes: &[u8]) -> Result<u64, String> {
+    match kind {
+        Kind::Number(_) => handle_in(kind, bytes, "the runtime context"),
+        _ => Err("not supported: CALL \"SQLROWIDGET\" with other than an item of SQL-CONTEXT for the runtime context, such as NULL for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27), as NULL as an argument of CALL is not supported yet".into()),
+    }
+}
+
 impl<P> Session<P> {
+    /// CALL "SQLROWIDGET" USING context rowid: puts into the universal ROWID `rowid` that of the
+    /// last row inserted, updated or selected in the runtime context `context` (0, which is no
+    /// handle, stands for the default one in `last_rowids`). Both "must be declared and allocated
+    /// before the call" (Pro*COBOL Programmer's Guide 10.2, 4-27).
+    pub fn rowid_get(&mut self, context: u64, rowid: u64) -> Result<(), String> {
+        let page = "Pro*COBOL Programmer's Guide 10.2, 4-27";
+        if self.handles.get(&context) != Some(&HandleKind::Context) {
+            return Err(format!("not supported: CALL \"SQLROWIDGET\" with a runtime context which is not allocated: the manual says that it has to be, but not what happens then ({page})"));
+        }
+        if self.handles.get(&rowid) != Some(&HandleKind::Rowid) {
+            return Err(format!("not supported: CALL \"SQLROWIDGET\" with a universal ROWID which is not allocated: the manual says that it has to be, but not what happens then ({page})"));
+        }
+        match self.last_rowids.get(&context) {
+            Some(Ok(last)) => {
+                self.rowids.insert(rowid, Some(last.clone()));
+                Ok(())
+            }
+            Some(Err(why)) => Err(format!("not supported: CALL \"SQLROWIDGET\" after {why}: the manual does not say which ROWID it gives then ({page})")),
+            None => Err(format!("not supported: CALL \"SQLROWIDGET\" before any row was inserted, updated or selected in the runtime context: the manual does not say what it gives then ({page})")),
+        }
+    }
+
     /// Puts what is of a runtime context in place of what is of the one in use.
     fn swap_context(&mut self, other: &mut Contexted<P>) {
         std::mem::swap(&mut self.prepared, &mut other.prepared);
@@ -1220,6 +1283,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
                     if *kind == HandleKind::Context {
                         self.session.contexts.remove(&handle);
+                        self.session.last_rowids.remove(&handle);
                         self.put_handle(&h, 0)?;
                     }
                 }
@@ -1393,7 +1457,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         // Only the database tells whether it executes this; an answer cannot stand for it.
-        if let (Some(why), None) = (&s.for_the_database, &self.description.database) {
+        if let Some(why) = s.for_the_database.as_ref().filter(|_| !self.to_the_database(s, other.as_deref())) {
             return wrong(format!("not supported without a database: {}, as {why}, of which the manual tells nothing, so only the database of [database] decides", short(&s.text)));
         }
         let mut result = self.answered(s, other.as_deref(), &values)?;
@@ -1469,6 +1533,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(n) = used.filter(|_| code == 0 && is(what, "INSERT") && has("VALUES") && !has("SELECT")) {
             if result.is_other || result.ending.rows.is_none() {
                 result.ending.rows = Some(n as i32);
+            }
+        }
+        // The ROWID of the last row which it inserted, updated or selected, in its runtime
+        // context, which CALL "SQLROWIDGET" gives (4-27). That of a statement which found no
+        // row, or ended with an error, the manual does not tell.
+        if s.oracle.is_some() {
+            let of_rows = matches!(s.action, SqlAction::Fetch { .. } | SqlAction::FetchVariable { .. }) || ["INSERT", "UPDATE", "DELETE", "MERGE", "SELECT"].iter().any(|w| is(what, w));
+            if of_rows || result.ending.rowid.is_some() {
+                let text = short(&s.text);
+                let last = match &result.ending.rowid {
+                    _ if code < 0 => Err(format!("{text}, which ended with an error")),
+                    _ if code == not_found(description, s) => Err(format!("{text}, which found no row")),
+                    Some(rowid) => Ok(rowid.clone()),
+                    None if self.description.database.is_some() => Err(format!("{text}, for which the database gave no ROWID")),
+                    None => Err(format!("{text}, whose answer in the description of the input has no `rowid`")),
+                };
+                self.session.last_rowids.insert(self.context.unwrap_or(0), last);
             }
         }
         if let (Some(d), true) = (&s.describes, code >= 0) {
@@ -1728,18 +1809,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         let from_database: Answer;
-        let answer = match description.database {
-            None if !self.for_the_interpreter(s, other) => self.answer(s, other, values),
-            _ => match self.from_database(s, other, values) {
-                Ok(a) => {
-                    from_database = a;
-                    Ok(&from_database)
-                }
-                // With a database what it refuses is refused: the rows which an OPEN left in the
-                // session are none, and a FETCH would else get NOT FOUND from them.
-                Err(e) if description.database.is_some() => return Err(e),
-                Err(e) => Err(e),
-            },
+        let answer = match self.to_the_database(s, other) {
+            false => self.answer(s, other, values),
+            // What the database refuses is refused: the rows which an OPEN left in the session
+            // are none, and a FETCH would else get NOT FOUND from them.
+            true => {
+                from_database = self.from_database(s, other, values)?;
+                Ok(&from_database)
+            }
         };
         // Dates, times and timestamps are for OpenESQL, whose pages tell how PIC X host variables get them.
         if let Ok(a) = &answer {
@@ -2075,21 +2152,26 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// Finds the next answer for a statement, by its text or by the one which
-    /// it executes, and by what is in its host variables.
-    /// Without a database, a block of PL/SQL of Pro*COBOL for which the description of the input
-    /// has no answer, nor other-sql, is executed by the interpreter of PL/SQL (input.md, "PL/SQL
-    /// without Oracle"); an answer for it comes first.
-    fn for_the_interpreter(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
+    /// Whether the database of `[database]` executes a statement, and not the answers of the
+    /// description (input.md, "A database for Pro*COBOL"): with `connect` each statement but the
+    /// blocks of PL/SQL of `plsql = "mock"`; without it only the blocks of `plsql = "interpreter"`.
+    fn to_the_database(&self, s: &Sql<M::Place>, other: Option<&str>) -> bool {
+        let Some(d) = &self.description.database else {
+            return false;
+        };
         let block = match s.action {
             SqlAction::Call => is_plsql_block(&s.text),
             SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } => other.is_some_and(is_plsql_block),
             _ => false,
         };
-        let answered = |text: &str| self.description.sql.iter().any(|a| a.fits(&words(text)));
-        block && s.oracle.is_some() && self.description.other_sql.is_none() && !answered(&s.text) && !other.is_some_and(answered)
+        match block {
+            true => d.plsql != crate::Plsql::Mock,
+            false => d.connect.is_some(),
+        }
     }
 
+    /// Finds the next answer for a statement, by its text or by the one which
+    /// it executes, and by what is in its host variables.
     fn answer(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<&'a Answer> {
         find_answer(self.description, self.given, s, self.at.as_ref().map(|(at, _)| at.as_str()), other, values)
     }
@@ -2245,13 +2327,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let text = self.chars(&data[..end], name())?;
                     if e.kind == ExternalType::String { text.trim_end_matches(' ').to_string() } else { text }
                 }
-                ExternalType::Raw
-                | ExternalType::LongRaw
-                | ExternalType::Varraw
-                | ExternalType::LongVarraw
+                ExternalType::Raw | ExternalType::LongRaw | ExternalType::Varraw | ExternalType::LongVarraw => String::from_utf8_lossy(data).into_owned(),
                 // The manuals tell nothing of its bytes: "you can assume nothing about its
                 // contents" (G 10.2, 4-7); 8.0.5 says that its size is system-specific (4-14).
-                | ExternalType::Rowid => String::from_utf8_lossy(data).into_owned(),
+                // Here it holds the text of the ROWID, which a statement puts there filled with
+                // spaces, as the database gives a ROWID as a text (Table 4-7 on 4-14, note 6),
+                // and that text without the spaces goes back.
+                ExternalType::Rowid => String::from_utf8_lossy(data).trim_end_matches(' ').to_string(),
                 _ => self.chars(data, name())?.trim_end_matches(' ').to_string(),
             };
             return Ok(Some(text));
@@ -3510,7 +3592,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
         let oracle_count = self.oracle_count(result, s);
-        if let (Some(p), Some(n)) = (&area.count, result.count) {
+        if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
+            let why = format!("SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): {}", short(&s.text));
+            self.oraca_not_known(&[p], uses.count, &why)?;
+        } else if let (Some(p), Some(n)) = (&area.count, result.count) {
             let n = ending.rows.map_or(n as i128, |n| n as i128);
             self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
         } else if let (Some(p), Some(n)) = (&area.count, oracle_count) {
@@ -3758,6 +3843,11 @@ fn find_answer<'d, P>(
         text += &format!(", which is {}", short(other));
     }
     wrong(text)
+}
+
+/// SQL-02112 of SELECT INTO host tables of Pro*COBOL, after which what SQLERRD(3) has is not known.
+fn too_many_for_tables<P>(s: &Sql<P>, ending: &Ending) -> bool {
+    s.oracle.is_some() && ending.code == -2112 && !matches!(s.action, SqlAction::Fetch { .. }) && s.into.iter().any(|h| h.occurs.is_some())
 }
 
 /// The SQLCODE at the end of the rows: what the description says, or else END_OF_FETCH of

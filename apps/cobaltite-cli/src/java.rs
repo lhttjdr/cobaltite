@@ -34,7 +34,7 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
     };
     let (mut sources, mut code) = (Vec::new(), 0);
     for file in &files {
-        match reader.read(file).map_err(|c| (c, false))? {
+        match reader.read(file, &mut crate::json::Sink::Text).map_err(|c| (c, false))? {
             Some(source) => sources.push((file, source)),
             None => code = 1,
         }

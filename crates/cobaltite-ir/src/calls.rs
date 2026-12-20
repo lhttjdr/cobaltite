@@ -543,6 +543,7 @@ impl Lowerer<'_> {
         let after = self.block();
         let then = if called.is_some() { self.block() } else { after };
         let otherwise = failed.is_some().then(|| self.block());
+        self.cases = Some(crate::statements::Cases::both("exception", "not-exception"));
         self.end(End::Call { program, arguments, returning, then, otherwise }, s, after);
         self.body(then, called, after, s, context);
         self.body(otherwise.unwrap_or(after), failed, after, s, context);

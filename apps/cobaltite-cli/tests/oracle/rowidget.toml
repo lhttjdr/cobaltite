@@ -1,0 +1,43 @@
+format = 1
+# rowidget.cbl with answers: the ROWIDs are of the form which Oracle Database Free gives, and each
+# answer of a row which is inserted or updated has its `rowid`, which CALL "SQLROWIDGET" gives.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_RG VALUES (1, 'ONE')"
+sqlcode = 0
+row-count = 1
+rowid = "AAASGdAAYAAAA1mAAA"
+
+[[sql]]
+statement = "INSERT INTO CBL_RG VALUES (2, 'TWO')"
+sqlcode = 0
+row-count = 1
+rowid = "AAASGdAAYAAAA1mAAB"
+
+[[sql]]
+statement = "UPDATE CBL_RG SET V = 'LAST' WHERE ROWID = :MY-ROWID"
+with = { MY-ROWID = "AAASGdAAYAAAA1mAAB" }
+sqlcode = 0
+row-count = 1
+rowid = "AAASGdAAYAAAA1mAAB"
+
+[[sql]]
+statement = "SELECT V INTO :V FROM CBL_RG WHERE K = 2"
+rows = [["LAST"]]
+
+[[sql]]
+statement = "UPDATE CBL_RG SET V = 'FIRST' WHERE K = 1"
+sqlcode = 0
+row-count = 1
+rowid = "AAASGdAAYAAAA1mAAA"
+
+[[sql]]
+statement = "DELETE FROM CBL_RG WHERE ROWID = :MY-ROWID"
+with = { MY-ROWID = "AAASGdAAYAAAA1mAAA" }
+sqlcode = 0
+row-count = 1
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO :N FROM CBL_RG WHERE K = 1"
+rows = [[0]]

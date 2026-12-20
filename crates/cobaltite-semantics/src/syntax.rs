@@ -151,8 +151,13 @@ pub fn high_low_names(node: &Tree) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
         return None;
     }
     let mut out = vec![(qualified.child_named("dataName")?, qualified.children_named("subscript"))];
-    for m in members {
-        let (member, arguments) = match own(m).as_slice() {
+    for (i, m) in members.iter().enumerate() {
+        // A reference modification after the last one (see [`high_low_modifier`]).
+        let mut parts = own(m);
+        if i == members.len() - 1 && parts.len() > 1 && parts[parts.len() - 1].is_node_named("referenceModifier") {
+            parts.pop();
+        }
+        let (member, arguments) = match parts.as_slice() {
             [n] => (n.clone(), Vec::new()),
             [n, list] if list.is_node_named("managedArguments") => {
                 let arguments: Vec<Rc<Tree>> = own(list)
@@ -175,6 +180,13 @@ pub fn high_low_names(node: &Tree) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
         out.push((member, arguments));
     }
     Some(out)
+}
+
+/// The reference modification after the last name of [`high_low_names`], as
+/// `ptr1::array1(2)(2:1)` (Pointer Dereferencing, la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0).
+pub fn high_low_modifier(node: &Tree) -> Option<Rc<Tree>> {
+    let last = node.children().into_iter().rfind(|c| c.is_node_named("memberAccess"))?;
+    last.child_named("referenceModifier")
 }
 
 /// The text of a name.
@@ -289,4 +301,22 @@ fn collect_not_understood(node: &Rc<Tree>, out: &mut Vec<NotUnderstood>) {
 /// punctuation.
 pub fn word_count(node: &Tree) -> usize {
     node.tokens().iter().filter(|t| is_text(t)).count()
+}
+
+/// [MF] The `dtAtPositioning` right after the operand of DISPLAY or ACCEPT in `parent`, which is
+/// Pointer Dereferencing if it has a pointer (see [`at_pointer`]).
+pub fn screen_at(operand: &Rc<Tree>, parent: &Tree) -> Option<Rc<Tree>> {
+    let mut after = parent.children().into_iter().filter(|c| !c.is_token()).skip_while(|c| !Rc::ptr_eq(c, operand)).skip(1);
+    after.next().filter(|n| n.is_node_named("dtAtPositioning"))
+}
+
+/// The name after AT, if it is a name alone, which may be a pointer.
+pub fn at_pointer(at: &Tree) -> Option<Rc<Tree>> {
+    let own = |n: &Tree| n.children().into_iter().filter(|c| !c.is_token()).collect::<Vec<_>>();
+    let [identifier] = own(at).try_into().ok()?;
+    let [format2] = own(&identifier).try_into().ok()?;
+    let [qualified] = own(&format2).try_into().ok()?;
+    let [name] = own(&qualified).try_into().ok()?;
+    let plain = identifier.is_node_named("identifier") && format2.is_node_named("identifier_format2") && qualified.is_node_named("qualifiedDataName");
+    plain.then_some(name).filter(|n| n.is_node_named("dataName"))
 }

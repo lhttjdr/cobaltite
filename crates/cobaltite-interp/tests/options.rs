@@ -11,7 +11,7 @@ fn lowered(dialect: Dialect, source: &str) -> Result<Vec<cobaltite_ir::Program>,
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let rules = Rules::of(dialect);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(dialect) });
-    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true });
+    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false });
     programs.map_err(|e| e.into_iter().map(|e| format!("{}:{}", e.position.line, e.text)).collect())
 }
 
@@ -459,7 +459,7 @@ fn gnucobol_octal_literals() {
     let lower = |octal: bool| {
         let rules = std::sync::Arc::new(Rules { hp_octal_literals: Some(octal), ..Rules::clone(&Rules::of(GC)) });
         let model = cobaltite_semantics::analyze(&tree, Options { rules, ..Options::of(GC) });
-        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true })
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false })
     };
     let programs = lower(true).unwrap_or_else(|e| panic!("{e:?}"));
     let mut out = Vec::new();
