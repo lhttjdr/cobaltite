@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · 简体中文 · [日本語](../ja/coverage.md)
 
-`cobaltite run --coverage[=<file>]` 统计一次运行执行了哪些语句、过程和分支，并把计数累加到文件里（不给文件名时为 `cobaltite-coverage.json`），就像 JaCoCo 的 agent 在 `append=true` 时那样（也可用 `COBALTITE_COVERAGE`）：语句（C0）、分支（C1）、条件（C2）和 MC/DC，在解释器和编译后的程序中都可以，并有报告（text、LCOV、JaCoCo XML、Cobertura、HTML）和合并；Java 由 JaCoCo 统计，每个类中带 COBOL 的行。
+`cobaltite run --coverage[=<file>]` 统计一次运行执行了哪些语句、过程和分支，并把计数累加到文件里（不给文件名时为 `cobaltite-coverage.json`），就像 JaCoCo 的 agent 在 `append=true` 时那样（也可用 `COBALTITE_COVERAGE`）：语句（C0）、分支（C1）、条件（C2）和 MC/DC，在解释器和编译后的程序中都可以，并有报告（text、LCOV、JaCoCo XML、Cobertura、HTML）和合并；Java 由 JaCoCo 统计，`cobaltite coverage jacoco` 把它的报告映射到 COBOL 的行。
 
 ## 统计什么
 
@@ -70,7 +70,17 @@ JaCoCo 只统计字节码的分支，所以 C2 和 MC/DC 比它更进一步。�
 
 ## Java
 
-`cobaltite java --classes -o <folder>` 用 javac 编译翻译出的 Java，并给每个类加上 JSR-45 的 SMAP（`SourceDebugExtension`），把它的行映射到 COBOL 的行。JaCoCo 自己统计 Java 的行；有了 SMAP，它的报告就写出 COBOL 的文件和行。`cobaltite test --java` 也给测试套件的类加上 SMAP。测试：apps/cobaltite-cli/tests/coverage.rs 的 `java_classes_carry_the_cobol_lines`。
+JaCoCo 统计翻译出的 Java；`cobaltite coverage jacoco` 把它的报告映射回 COBOL，写进与 `run --coverage` 相同的文件。
+
+- `cobaltite java --classes -o <folder>` 用 javac 编译翻译出的 Java，并给每个类加上 JSR-45 的 SMAP（`SourceDebugExtension`）：每行 COBOL 及为它写的 Java 行，供调试器使用；在厂商节 `cobaltite` 中还有每行 Java 所属语句的位置 `file:line:column`。`cobaltite test --java` 也给测试套件的类加上它。
+- JaCoCo（0.8.16）不读 SMAP：它的报告写的是 Java 的文件和行。
+- `cobaltite coverage jacoco <report.xml> <classes> [-o <file>] [options] <sources>` 读 JaCoCo 的 XML 报告（`java -jar jacococli.jar report <exec> --classfiles <classes> --xml <report.xml>`）和类中的 SMAP，把程序的过程、语句和分支加到文件中（不给 `-o` 时为 `cobaltite-coverage.json`），id、位置和散列与 `run` 相同。源文件和选项与给 `cobaltite java` 的相同。
+- JaCoCo 覆盖了某位置的某一 Java 行上的指令，该位置即为已执行；其各行有指令而都未被覆盖时，即为未执行。
+- 自身位置有 Java 代码的语句，与该位置一样算作已执行或未执行。
+- IR 中同一块里的探针一起执行；一个块跳到只有它跳到的块时，两块的探针也一起执行。这样的一组中，若有一个只属于本组的位置已执行，该组即为已执行；若控制只能从未执行的组来到它，该组即为未执行。
+- JaCoCo 只给出是否执行，不给次数：每个计数是 1 或 0。以上都无法判定的不写入文件：没有 Java 代码的语句，例如 `CONTINUE` 或方法末尾的 `STOP RUN`；以及在已执行的判断之后的边，例如没有 `ELSE` 的 `IF` 的 `false`。JaCoCo 的报告中没有条件（C2）和 MC/DC，文件中也没有 decisions。
+
+测试：apps/cobaltite-cli/tests/coverage.rs 的 `java_classes_carry_the_cobol_lines` 和 `jacoco_report_maps_to_the_cobol`（同一程序在解释器中和在带 JaCoCo agent 的 Java 中，逐条语句对照）。后者需要 `JACOCO_LIB` 或 `~/jacoco/lib` 中有 JaCoCo 的 `jacocoagent.jar` 和 `jacococli.jar`。
 
 ## 程序运行中导出
 

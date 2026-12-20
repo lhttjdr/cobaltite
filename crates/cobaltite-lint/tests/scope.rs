@@ -56,3 +56,50 @@ fn missing_end_program() {
 }
 
 
+
+/// `lint.scope.exit-program-main`: EXIT PROGRAM in a program which was not called does nothing and
+/// execution goes on. ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM; style: it looks like the
+/// end of the program. In a nested program it returns to the caller, and the rule does not report it.
+#[test]
+fn exit_program_main() {
+    let ours = |source: &str| {
+        lint(source).into_iter().filter(|f| f.1 == EXIT_PROGRAM_MAIN).map(|f| (f.0, f.2)).collect::<Vec<_>>()
+    };
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n    EXIT PROGRAM.\n    DISPLAY 'B'.\n    STOP RUN.\n";
+    assert_eq!(ours(source), [(5, Severity::Warning)]);
+    assert_eq!(ours(&source.replace("EXIT PROGRAM.", "GOBACK.")), []);
+    assert_eq!(ours(&source.replace("EXIT PROGRAM.", "STOP RUN GIVING 0.")), []);
+    let nested = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    CALL 'SUB'.\n    STOP RUN.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    EXIT PROGRAM.\nEND PROGRAM SUB.\nEND PROGRAM MAIN.\n";
+    assert_eq!(ours(nested), []);
+    let quiet = source.replace("    EXIT PROGRAM.", "    EXIT PROGRAM. *> cobaltite-lint: allow SCP003");
+    assert_eq!(ours(&quiet), []);
+    assert_eq!(lint_with(source, &[(EXIT_PROGRAM_MAIN, "off")]).into_iter().filter(|f| f.1 == EXIT_PROGRAM_MAIN).count(), 0);
+}
+
+/// `lint.scope.main-no-stop-run`: a main program with no STOP RUN and no GOBACK ends by reaching
+/// the end of its procedure division. Style, info. A nested program is not a main program, and a
+/// program with CICS commands ends with EXEC CICS RETURN.
+#[test]
+fn main_no_stop_run() {
+    let ours = |source: &str| {
+        lint(source).into_iter().filter(|f| f.1 == MAIN_NO_STOP_RUN).map(|f| (f.0, f.2)).collect::<Vec<_>>()
+    };
+    let plain = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'A'.\n";
+    assert_eq!(ours(plain), [(1, Severity::Info)]);
+    assert_eq!(ours(&format!("{plain}    STOP RUN.\n")), []);
+    assert_eq!(ours(&format!("{plain}    GOBACK.\n")), []);
+    // EXIT PROGRAM does not end the main program.
+    assert_eq!(ours(&format!("{plain}    EXIT PROGRAM.\n")), [(1, Severity::Info)]);
+    // A nested program with its STOP RUN does not end the outer one.
+    assert_eq!(ours(&format!("{plain}IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    STOP RUN.\nEND PROGRAM INNER.\nEND PROGRAM T.\n")), [(1, Severity::Info)]);
+    // A nested program alone is not a main program.
+    let outer = "IDENTIFICATION DIVISION.\nPROGRAM-ID. OUTER.\nPROCEDURE DIVISION.\n    CALL 'INNER'.\n    STOP RUN.\n";
+    let inner_no_stop = "IDENTIFICATION DIVISION.\nPROGRAM-ID. INNER.\nPROCEDURE DIVISION.\n    DISPLAY 'X'.\nEND PROGRAM INNER.\n";
+    assert_eq!(ours(&format!("{outer}{inner_no_stop}END PROGRAM OUTER.\n")), []);
+    // A CICS program ends with EXEC CICS RETURN.
+    let cics = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    EXEC CICS RETURN END-EXEC.\n";
+    assert_eq!(ours(cics), []);
+    // A comment turns it off, and the rule can be off.
+    assert_eq!(ours(&format!("{plain}*> cobaltite-lint: allow-file SCP004\n")), []);
+    assert_eq!(lint_with(plain, &[(MAIN_NO_STOP_RUN, "off")]).into_iter().filter(|f| f.1 == MAIN_NO_STOP_RUN).count(), 0);
+}

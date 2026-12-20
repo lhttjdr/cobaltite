@@ -82,7 +82,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 6);
+    assert_eq!(manifest["format"], 7);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -694,4 +694,66 @@ fn incremental_added_program_beside_copybook() {
     let _ = std::fs::remove_dir_all(&base);
     let _ = std::fs::remove_dir_all(&upper);
     let _ = std::fs::remove_dir_all(&upper2);
+}
+
+/// The offset and length of each data item, as `cobaltite layout` gives them: a group, a signed
+/// binary item whose size only assumed rules tell (`!`), COMP-3, a table and an item that
+/// REDEFINES it, PIC N and DBCS PIC G, an item after an OCCURS DEPENDING ON (`~`), and items of
+/// a record with a missing copybook in it (`?`).
+#[test]
+fn layout() {
+    check("layout");
+    let root = copy_of("layout", "layout-command");
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph = std::fs::read_to_string(out.join("graph.ndjson")).unwrap();
+    let items: std::collections::BTreeMap<String, serde_json::Value> = graph
+        .lines()
+        .map(|l| serde_json::from_str::<serde_json::Value>(l).unwrap())
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "DataItem")
+        .map(|v| (v["properties"]["name"].as_str().unwrap().to_string(), v["properties"].clone()))
+        .collect();
+    // The same with the layout command, by the options which the project has.
+    let shown = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .args(["layout", "--format", "FREE", "--preprocess", "--rules"])
+        .arg(root.join("our.toml"))
+        .arg(root.join("src/lay.cbl"))
+        .output()
+        .unwrap();
+    let shown = String::from_utf8(shown.stdout).unwrap();
+    let mut compared = 0;
+    for line in shown.lines().skip(2) {
+        let (offset, length) = (line[..8].trim(), line[8..16].trim());
+        let name = line[24..].split_whitespace().nth(1).unwrap();
+        let p = &items[name];
+        if offset == "?" {
+            assert_eq!(p["unknown"], serde_json::json!(["layout"]), "{name}: {p}");
+            assert!(p.get("offset").is_none() && p.get("length").is_none(), "{name}: {p}");
+        } else {
+            let number = offset.trim_end_matches(['~', '!']);
+            assert_eq!(p["offset"].to_string(), number, "{name}: {line}");
+            assert_eq!(p["length"].to_string(), length, "{name}: {line}");
+            assert_eq!(p.get("offset_varies").is_some(), offset.contains('~'), "{name}: {line}");
+            assert_eq!(p.get("assumed") == Some(&serde_json::json!(["layout"])), offset.contains('!'), "{name}: {line}");
+        }
+        compared += 1;
+    }
+    assert_eq!(compared, items.len(), "{shown}");
+    // What the fixture is for.
+    let at = |name: &str| (items[name]["offset"].clone(), items[name]["length"].clone());
+    use serde_json::json;
+    assert_eq!(at("P"), (json!(5), json!(4)), "COMP-3 of 7 digits");
+    assert_eq!(at("T"), (json!(9), json!(5)), "one occurrence");
+    assert_eq!(at("R"), (json!(9), json!(15)), "REDEFINES T: the same offset");
+    assert_eq!(at("D"), (json!(32), json!(6)), "PIC G(3): two bytes each");
+    assert_eq!(items["AFTER-VT"]["offset_varies"], json!(true));
+    assert_eq!(items["B"]["assumed"], json!(["layout"]));
+    assert_eq!(items["G2"]["unknown"], json!(["layout"]));
+    // A REDEFINES edge joins items which begin at the same offset.
+    for line in graph.lines().filter(|l| l.contains("\"label\":\"REDEFINES\"")) {
+        let v: serde_json::Value = serde_json::from_str(line).unwrap();
+        let name = |end: &str| v[end]["id"].as_str().unwrap().rsplit(['.', '/']).next().unwrap().to_string();
+        assert_eq!(items[&name("start")]["offset"], items[&name("end")]["offset"], "{line}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
 }

@@ -1,6 +1,6 @@
-# Graph export: control flow and data flow as JSON lines (format 6)
+# Graph export: control flow and data flow as JSON lines (format 7)
 
-Status: format 6, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
+Status: format 7, implemented 2026-12-21 (size and speed: [Compression and speed](#compression-and-speed)). Each part is fixed by a test which pins its output (see
 [Tests](#tests)).
 
 `cobaltite analyze` writes, for each program of a project, its statement-level control-flow graph
@@ -163,7 +163,7 @@ Only here are the properties flat.
 | `Paragraph` | a paragraph | `name` |
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source, at most 200 characters), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
-| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id) |
+| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id), `offset`, `length`, `offset_varies` ([Data flow](#data-flow)) |
 | `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
 | `File` | an external file, shared by programs | `name` |
 | `Table` | an SQL table or view | `name`, `schema` |
@@ -287,8 +287,16 @@ How the edges are made:
   one it REDEFINES, and a level 66 item and the outermost items it RENAMES. Their parts overlap too.
 - A level 66 item has the id of its record, `data:P/REC.ALIAS`, as COBOL qualifies it, and is
   defined by the program: it is no part of the record.
-- `offset` and `length` are not written yet: the analysis these come from does not give where an item
-  is in its record.
+- Where an item is in its record, as `cobaltite layout` shows it, from the same analysis:
+  - `offset`: the bytes from the start of its level 01 or 77 item; for an item in a table, of its
+    first occurrence;
+  - `length`: the bytes of one occurrence (`occurs` tells how many there may be);
+  - `offset_varies: true` where an OCCURS DEPENDING ON before the item moves it (the `~` of
+    `layout`); the offset is then that for the most occurrences;
+  - `assumed: ["layout"]` where rules which are only assumed decide it (the `!` of `layout`);
+  - where it cannot be told (the `?` of `layout`, such as in a record with a missing copybook),
+    neither is written, and `unknown` has `layout` ([Unknown](#unknown)).
+  An item and the one it REDEFINES have the same offset.
 
 ## Between programs
 
@@ -343,6 +351,8 @@ What the analysis cannot know is said so, never guessed.
   - `alter`: ALTER of a procedure that is not known;
   - `not-found`: a CALL whose program is not in the project.
   The edges that would have been made are left out.
+- A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
+  or `length`.
 - A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
   the run-time system (`Routine`).
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
@@ -387,7 +397,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 6,
+  "format": 7,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -416,7 +426,7 @@ Of a unit entry, `read` is what the key depends on besides the source (the folde
 variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
 `interface`), and `not_found` lists the statements which name a called program the project does
 not have. `analyzed` lists the units parsed on this run; with `--base` those not reused from the
-base. `graph` names the graph file. A base manifest whose `format` is not 2 is refused, telling to
+base. `graph` names the graph file. A base manifest of another `format` than that of this cobaltite (7) is refused, telling to
 write a new base layer with `analyze -o`.
 
 The base folder:
@@ -883,6 +893,9 @@ the JSON lines, sorted, compared with a file next to the program. The cases:
   - CALL BY REFERENCE, CONTENT and VALUE;
   - REDEFINES, RENAMES, and a group and its items;
   - REACHES through a branch and through a PERFORM;
+  - offsets and lengths: a group, COMP, COMP-3, OCCURS and a REDEFINES of it, PIC N, PIC G, an item
+    after OCCURS DEPENDING ON, a record with a missing copybook, and a rule which is only assumed,
+    each as `cobaltite layout` gives it;
 - between programs:
   - static and dynamic CALL;
   - ENTRY USING;

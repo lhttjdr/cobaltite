@@ -2,7 +2,7 @@
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则代码，如 `SQL003`。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 
-状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 12 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
+状态：[步骤](#步骤)的第 1 到 5 步已完成，第一批 7 条规则全部完成，后续规则已完成 17 条。规则分批加入，每条都由自己的测试固定；[规则](#规则)中的表说明哪些已经有了。
 
 ## 错误与 lint
 
@@ -99,6 +99,11 @@
 | `FIL001` | `lint.file.status-unchecked` | warning | ISO | 带 `FILE STATUS` 的文件，其输入输出语句之后、同一文件的下一个输入输出语句之前，没有可达语句检查状态 | ISO/IEC FCD 1989:2001（COBOL 2002），9.1.13 与 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` 的 I-O 状态在 `FILE STATUS` 项中；风格：没有检查状态 |
 | `SCP002` | `lint.scope.missing-end-program` | warning | MF | 包含其他源单元、被包含在其他源单元中或位于其他源单元之前，却没有 `END PROGRAM` 的程序 | Micro Focus Language Reference（Enterprise Developer 10.0 的 HRLHLHPDF102），End markers，语法规则：包含其他源单元、被包含在其他源单元中或位于其他源单元之前的源单元必须有结束标记；风格：编译器需要它 |
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | 与同一节（不在节中时为同一程序）的另一段落同名，或与程序另一节同名的段落或节 | ISO/IEC FCD 1989:2001（COBOL 2002），8.4.1.1.2 第 5 条：被显式引用时，段落名在同一节内不得重复；风格：两个过程同名 |
+| `FLW006` | `lint.flow.repeated-when` | warning | style | `EVALUATE` 中重复同一语句前面 `WHEN` 值的 `WHEN`，实际先取前面的 | style：`WHEN` 按顺序检查，取第一个匹配的 |
+| `STY002` | `lint.style.evaluate-no-other` | info | style | 没有 `WHEN OTHER` 的 `EVALUATE` | style：没有 `WHEN` 匹配时，该 `EVALUATE` 不执行任何语句 |
+| `SCP003` | `lint.scope.exit-program-main` | warning | ISO | 主程序中的 `EXIT PROGRAM` | ISO/IEC FCD 1989:2001（COBOL 2002），EXIT PROGRAM：在未通过 CALL 调用的程序中不起作用；style：看起来是程序结尾，实际不是 |
+| `SCP004` | `lint.scope.main-no-stop-run` | info | style | 既无 `STOP RUN` 也无 `GOBACK` 的主程序 | style：程序执行到过程部末尾结束；让结尾显式 |
+| `CIC004` | `lint.cics.handle-after-command` | warning | CICS | 没有 `RESP`、`RESP2` 或 `NOHANDLE`，且可能在 `HANDLE CONDITION` 或 `IGNORE CONDITION` 生效之前执行的 `EXEC CICS` 命令 | CICS TS for z/OS，HANDLE CONDITION：对它之后的命令生效；CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991），1.5，pp. 42-44：没有 `RESP`、`NOHANDLE` 或 `HANDLE CONDITION` 时，多数条件的标准动作是结束任务；style：条件未被处理 |
 
 目前没有候选。
 

@@ -14,17 +14,17 @@ pub mod size;
 pub mod sql;
 pub mod style;
 
-pub use cics::{RESP2_WITHOUT_RESP, RESP_UNCHECKED};
+pub use cics::{HANDLE_AFTER_COMMAND, RESP2_WITHOUT_RESP, RESP_UNCHECKED};
 pub use copy::COPY_REPLACING_CLASH;
 pub use data::UNREFERENCED;
 pub use file::STATUS_UNCHECKED;
-pub use flow::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE};
+pub use flow::{ALTER, FALL_THROUGH, GO_TO, GO_TO_OUT_OF_RANGE, REPEATED_WHEN};
 pub use meta::{BAD_ALLOW, UNUSED_ALLOW};
 pub use names::DUPLICATE_PROCEDURE;
-pub use scope::{IMPLICIT_END, MISSING_END_PROGRAM};
+pub use scope::{EXIT_PROGRAM_MAIN, IMPLICIT_END, MAIN_NO_STOP_RUN, MISSING_END_PROGRAM};
 pub use size::{NESTING, PARAGRAPH};
 pub use sql::{HOST_LENGTH, NO_WHERE, SELECT_STAR, UNCHECKED};
-pub use style::MAGIC_NUMBER;
+pub use style::{EVALUATE_NO_OTHER, MAGIC_NUMBER};
 
 use std::rc::Rc;
 
@@ -56,6 +56,7 @@ pub fn model_rules(model: &Model, settings: &Settings, schema: Option<&mut dyn c
     flow::go_to_out_of_range(model, &mut found);
     copy::model_rules(model, settings, &mut found);
     file::model_rules(model, settings, &mut found);
+    cics::model_rules(model, settings, &mut found);
     scope::model_rules(model, settings, &mut found);
     names::model_rules(model, settings, &mut found);
     Ok(found)

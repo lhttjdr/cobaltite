@@ -18,3 +18,15 @@ fn magic_number() {
 }
 
 
+
+/// `lint.style.evaluate-no-other`: an EVALUATE with no WHEN OTHER, where no statement runs when
+/// none of its WHENs matches. Style, info. SQL and CICS are not EVALUATE.
+#[test]
+fn evaluate_no_other() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\nPROCEDURE DIVISION.\n    EVALUATE A\n        WHEN 1 DISPLAY 'A'\n    END-EVALUATE.\n    EVALUATE A\n        WHEN 1 DISPLAY 'A'\n        WHEN OTHER DISPLAY 'B'\n    END-EVALUATE.\n    STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == EVALUATE_NO_OTHER).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    assert_eq!(ours(lint(source)), [(7, Severity::Info)]);
+    assert_eq!(ours(lint_with(source, &[(EVALUATE_NO_OTHER, "off")])), []);
+    let quiet = source.replace("    EVALUATE A\n        WHEN 1 DISPLAY 'A'\n    END-EVALUATE.", "    EVALUATE A *> cobaltite-lint: allow STY002\n        WHEN 1 DISPLAY 'A'\n    END-EVALUATE.");
+    assert_eq!(ours(lint(&quiet)), []);
+}
