@@ -14,10 +14,11 @@
 set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/oracle-db.sh"
-# Both, also when the first fails; the exit is 1 if either does. One test at a time: the tests of
-# the programs and those of Java run the same programs with the same user and tables, which they
-# create and drop, so in parallel they would undo each other's tables.
+# Both, also when the first fails; the exit is 1 if either does. The tests run at once: each
+# program of `tests/oracle` uses its own tables (CBL_...), the tests which run the same programs
+# (`with_the_database_and_with_the_answers` and `in_java_with_the_database`) lock each other in
+# `tests/oracle.rs`, and the other tests use other tables or SCOTT.
 failed=0
-cargo test -p cobaltite-description --features oracle --locked "$@" -- --include-ignored --test-threads=1 || failed=1
-cargo test -p cobaltite-cli --features oracle --test oracle --locked "$@" -- --include-ignored --test-threads=1 || failed=1
+cargo test -p cobaltite-description --features oracle --locked "$@" -- --include-ignored || failed=1
+cargo test -p cobaltite-cli --features oracle --test oracle --locked "$@" -- --include-ignored || failed=1
 exit $failed
