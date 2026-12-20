@@ -933,7 +933,7 @@ Executed:
 - the SQLCA which MODE=ORACLE needs in the scope of each statement (GLOBAL with NESTED=YES, EXTERNAL from `SQLCA.ANX`);
 - the types of bytes VARCHAR, VARRAW, RAW, LONG RAW, LONG VARCHAR and LONG VARRAW for a `PIC X` in ANSI dynamic SQL;
 - the options in [Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR, COMMON_PARSER, DEFINE, NESTED and ORACA. With ORACA=YES the ORACA is filled after each statement: the text, the file and the line of the statement; the statistics of the cursor cache are not known after COMMIT and ROLLBACK, as there is no database;
-- the routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2` and `SQLNUL`; and method 4 with its SQLDA works in compiled programs too.
+- the routines of SQLLIB `SQLGLM`, `SQLGLS`, `SQLADR`, `SQLPRC`, `SQLPR2`, `SQLNUL` and `SQLROWIDGET` (with a runtime context, not yet with `NULL`); and method 4 with its SQLDA works in compiled programs too.
 
 Refused, with the reason:
 

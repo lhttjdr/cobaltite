@@ -1464,11 +1464,11 @@ final class CobolSql {
 
     /**
      * `call_oracle` of the interpreter (cobaltite-interp/src/sql.rs): CALL of a routine of the SQLLIB of Pro*COBOL,
-     * SQLADR, SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 11-10, 11-14, 11-15), and SQLGLM and SQLGLS (8-9,
-     * 8-16). `address` is that of the first argument, for SQLADR.
+     * SQLADR, SQLPRC, SQLPR2 and SQLNUL (Pro*COBOL Programmer's Guide 11-10, 11-14, 11-15), SQLGLM and SQLGLS (8-9,
+     * 8-16), and SQLROWIDGET (10.2, 4-27). `address` is that of the first argument, for SQLADR.
      */
     static void sqllib(String routine, Routine r, long address, Places places) {
-        int count = routine.equals("SQLADR") ? 2 : 3;
+        int count = routine.equals("SQLADR") || routine.equals("SQLROWIDGET") ? 2 : 3;
         List<Place> args = r.places;
         if (args.size() != count) {
             throw wrong("CALL \"" + routine + "\" needs " + count + " arguments, not " + args.size());
@@ -1478,6 +1478,9 @@ final class CobolSql {
         switch (routine) {
             // "A call to SQLADR stores the address of BUFFER in ADDRESS."
             case "SQLADR" -> x.sqllibPut(args.get(1), BigInteger.valueOf(address));
+            // "SQLROWIDGET enables you to retrieve the ROWID of the last row inserted, updated, or selected. SQLROWIDGET
+            // requires a context or NULL and a ROWID as its arguments" (Pro*COBOL Programmer's Guide 10.2, 4-27).
+            case "SQLROWIDGET" -> SESSION.rowidGet(x.sqllibContext(args.get(0)), x.sqllibHandle(args.get(1), "the universal ROWID"));
             // "VALUE-TYPE ... TYPE-CODE: ... with the high-order bit cleared. NULL-STATUS: ... 1 means that the column allows NULLs."
             case "SQLNUL" -> {
                 int bits = x.sqllibArgument(args.get(0), "VALUE-TYPE").intValue() & 0xFFFF;
@@ -1626,6 +1629,10 @@ final class CobolSql {
 
     // -- the session (sql.rs) -------------------------------------------------------------------------------
 
+    /** What `Session::last_rowids` has for a runtime context: the ROWID, or null and why it is not known. */
+    record LastRowid(String rowid, String why) {
+    }
+
     /** A prepared statement or an open cursor, by its source and name. */
     record Key(int source, String name) {
     }
@@ -1767,6 +1774,8 @@ final class CobolSql {
         final List<Lob> lobs = new ArrayList<>();
         /** A ROWID: null for one which is not initialized. */
         final HashMap<Long, String> rowids = new HashMap<>();
+        /** `Session::last_rowids`: by the handle of the runtime context, 0 for the default one. */
+        final HashMap<Long, LastRowid> lastRowids = new HashMap<>();
         final HashMap<Long, Open> variables = new HashMap<>();
         final HashMap<String, Long> transactions = new HashMap<>();
         long lastHandle;
@@ -1776,6 +1785,29 @@ final class CobolSql {
         String lastStatement;
         int lastStatementCode;
         boolean executed;
+
+        /**
+         * `Session::rowid_get`: CALL "SQLROWIDGET" USING context rowid puts into `rowid` the ROWID of the last row inserted,
+         * updated or selected in the runtime context `context` (0, no handle, is the default one in `lastRowids`); both "must be declared and
+         * allocated before the call" (Pro*COBOL Programmer's Guide 10.2, 4-27).
+         */
+        void rowidGet(long context, long rowid) {
+            String page = "Pro*COBOL Programmer's Guide 10.2, 4-27";
+            if (!"Context".equals(handles.get(context))) {
+                throw wrong("not supported: CALL \"SQLROWIDGET\" with a runtime context which is not allocated: the manual says that it has to be, but not what happens then (" + page + ")");
+            }
+            if (!"Rowid".equals(handles.get(rowid))) {
+                throw wrong("not supported: CALL \"SQLROWIDGET\" with a universal ROWID which is not allocated: the manual says that it has to be, but not what happens then (" + page + ")");
+            }
+            LastRowid last = lastRowids.get(context);
+            if (last == null) {
+                throw wrong("not supported: CALL \"SQLROWIDGET\" before any row was inserted, updated or selected in the runtime context: the manual does not say what it gives then (" + page + ")");
+            }
+            if (last.rowid() == null) {
+                throw wrong("not supported: CALL \"SQLROWIDGET\" after " + last.why() + ": the manual does not say which ROWID it gives then (" + page + ")");
+            }
+            rowids.put(rowid, last.rowid());
+        }
 
         /** `Session::swap_context` */
         void swapContext(Contexted other) {
@@ -2765,6 +2797,8 @@ final class CobolSql {
         Seen seen;
         /** AT as it is written, and the name of the database. */
         String[] at;
+        /** The handle of the runtime context of the statement, 0 for the default one (`Executing::context`). */
+        long context;
         boolean truncated;
         String parsed;
         boolean cutsAtNull;
@@ -2933,9 +2967,11 @@ final class CobolSql {
                 state = new Contexted();
             }
             session.swapContext(state);
+            context = handle;
             try {
                 sql(s);
             } finally {
+                context = 0;
                 session.swapContext(state);
                 session.contexts.put(handle, state);
             }
@@ -2943,7 +2979,11 @@ final class CobolSql {
 
         /** `Executing::handle_of`: the handle in a host variable of a handle. */
         long handleOf(Host h) {
-            Place p = h.value.item;
+            return handleIn(h.value.item);
+        }
+
+        /** `handle_in`: the handle in an item, a number for SQL-CONTEXT, else an address. */
+        long handleIn(Place p) {
             CobolDescription.Kind kind = m.kind(p);
             if (kind.is == CobolDescription.Kind.Is.NUMBER) {
                 BigInteger n = CobolDescription.toInteger(number(p));
@@ -3019,6 +3059,7 @@ final class CobolSql {
                         session.variables.remove(handle);
                         if (kind.equals("Context")) {
                             session.contexts.remove(handle);
+                            session.lastRowids.remove(handle);
                             putHandle(h, 0);
                         }
                     }
@@ -3272,6 +3313,27 @@ final class CobolSql {
                     result.ending.rows = (int) (long) used;
                 }
             }
+            // The ROWID of the last row which it inserted, updated or selected, in its runtime context, which CALL
+            // "SQLROWIDGET" gives (4-27). That of a statement which found no row, or ended with an error, the manual does
+            // not tell.
+            if (s.oracle != null) {
+                String verb = what.isEmpty() ? "" : what.get(0);
+                boolean ofRows = s.action.is("Fetch") || s.action.is("FetchVariable") || List.of("INSERT", "UPDATE", "DELETE", "MERGE", "SELECT").contains(verb);
+                if (ofRows || result.ending.rowid != null) {
+                    String text = shortly(s.text);
+                    LastRowid last;
+                    if (code < 0) {
+                        last = new LastRowid(null, text + ", which ended with an error");
+                    } else if (code == notFound(description, s)) {
+                        last = new LastRowid(null, text + ", which found no row");
+                    } else if (result.ending.rowid != null) {
+                        last = new LastRowid(result.ending.rowid, null);
+                    } else {
+                        last = new LastRowid(null, text + ", whose answer in the description of the input has no `rowid`");
+                    }
+                    session.lastRowids.put(context, last);
+                }
+            }
             if (s.describes != null && code >= 0) {
                 if (result.columns == null) {
                     throw wrong("the description of the input needs an answer with `columns` for " + shortly(s.text));
@@ -3447,6 +3509,28 @@ final class CobolSql {
                 throw wrong(what + " " + m.name(p) + " is not an integer");
             }
             return n;
+        }
+
+        /** `handle_in`: the handle in an argument of CALL "SQLROWIDGET", a number for SQL-CONTEXT, an address for SQL-ROWID. */
+        long sqllibHandle(Place p, String what) {
+            CobolDescription.Kind.Is is = m.kind(p).is;
+            if (is == CobolDescription.Kind.Is.NUMBER) {
+                BigInteger n = sqllibArgument(p, what);
+                // One which is no handle is none which was allocated.
+                return n.signum() < 0 || n.bitLength() > 63 ? -1 : n.longValue();
+            }
+            if (is == CobolDescription.Kind.Is.POINTER) {
+                return handleIn(p);
+            }
+            throw wrong("CALL \"SQLROWIDGET\": " + what + " is not a handle of SQL-CONTEXT or SQL-ROWID (Pro*COBOL Programmer's Guide 10.2, 4-27)");
+        }
+
+        /** `context_in`: the runtime context of CALL "SQLROWIDGET", in an item of SQL-CONTEXT; NULL as an argument of CALL is not supported yet. */
+        long sqllibContext(Place p) {
+            if (m.kind(p).is != CobolDescription.Kind.Is.NUMBER) {
+                throw wrong("not supported: CALL \"SQLROWIDGET\" with other than an item of SQL-CONTEXT for the runtime context, such as NULL for the default one (Pro*COBOL Programmer's Guide 10.2, 4-27), as NULL as an argument of CALL is not supported yet");
+            }
+            return sqllibHandle(p, "the runtime context");
         }
 
         /** `oracle_put` of the interpreter: puts an integer into an argument of a routine of SQLLIB. */

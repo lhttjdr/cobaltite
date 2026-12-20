@@ -110,4 +110,8 @@ impl Database for Interpreted {
     fn disconnect(&mut self) -> Answered<()> {
         self.inner()?.disconnect()
     }
+
+    fn last_rowid(&self) -> Option<String> {
+        self.inner.as_ref().and_then(|inner| inner.last_rowid())
+    }
 }

@@ -167,6 +167,8 @@ final class CobolDescription {
         String state;
         String message;
         Integer rows;
+        /** `Ending::rowid` */
+        String rowid;
         List<Integer> warnings = new ArrayList<>();
 
         Ending copy() {
@@ -175,6 +177,7 @@ final class CobolDescription {
             e.state = state;
             e.message = message;
             e.rows = rows;
+            e.rowid = rowid;
             e.warnings = new ArrayList<>(warnings);
             return e;
         }
@@ -192,6 +195,7 @@ final class CobolDescription {
                 }
                 case "message" -> message = text(key, item);
                 case "row-count" -> rows = integer(key, item);
+                case "rowid" -> rowid = text(key, item);
                 case "sqlwarn" -> {
                     String wrong = "sqlwarn must be a list of the numbers 2, 3 and 4 of SQLWARN2 to SQLWARN4: [2]";
                     if (!(item instanceof TomlArray all) || all.ofTables) {
