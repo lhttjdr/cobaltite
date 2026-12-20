@@ -3,6 +3,7 @@
 
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::sources::{
     CompilerDirectives, ContinuationOfLines, DebuggingIndicators, DebuggingLines, DebuggingMode, InlineComments, ProgramArea, Replacing, SourceCharacters, SqlComments,
@@ -37,7 +38,7 @@ pub fn cobol_tokens(
     file: Option<&Path>,
     text: &str,
     project: &Rc<dyn CobolProject>,
-    grammars: &Rc<Grammars>,
+    grammars: &Arc<Grammars>,
     dialect: Option<Dialect>,
     executing: bool,
 ) -> Box<dyn Source> {

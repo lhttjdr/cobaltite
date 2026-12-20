@@ -2,6 +2,7 @@
 //! (`*BaseGrammar.java`).
 
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::data::{Data, Tag, TokenRef};
 use cobaltite_core::grammar::dsl::{native, not_a_keyword, r};
@@ -184,7 +185,7 @@ fn matches_word(parse: &mut Parse<'_>, g: Gid, words: &CobolWords) -> bool {
 
 /// Rules of `CobolPreprocessingBaseGrammar`: `word` (private, the keyword
 /// parser) and `cobolWord`.
-pub fn define_cobol_preprocessing_base(b: &mut GrammarsBuilder, g: Gid, words: &Rc<CobolWords>) {
+pub fn define_cobol_preprocessing_base(b: &mut GrammarsBuilder, g: Gid, words: &Arc<CobolWords>) {
     let w = words.clone();
     b.rule(
         g,
