@@ -41,6 +41,10 @@ pub const PARAGRAPH: &str = "lint.size.paragraph";
 /// no test of SQLCODE or SQLSTATE which control can reach before the next SQL statement. Style: the error
 /// is not handled.
 pub const UNCHECKED: &str = "lint.sql.unchecked";
+/// A GO TO from a paragraph which an active PERFORM runs, to a procedure outside the range of that PERFORM.
+/// Which PERFORM returns then differs between compilers and settings (docs/compatibility.md, PERFORM-TYPE), so it is
+/// a matter of style to avoid it.
+pub const GO_TO_OUT_OF_RANGE: &str = "lint.flow.go-to-out-of-range";
 
 /// The statements with a scope terminator: the node, the statement and its terminator. Those of
 /// ANSI X3.23-1985: not `END-ACCEPT`, `END-DISPLAY` and the like, which came later or are of one
@@ -194,6 +198,7 @@ pub fn model_rules(model: &Model, settings: &Settings) -> Vec<(&'static str, Rc<
     unreferenced(model, &mut found);
     long_paragraphs(model, settings, &mut found);
     unchecked_sql(model, &mut found);
+    go_to_out_of_range(model, &mut found);
     found
 }
 
@@ -403,4 +408,63 @@ fn tests_sqlcode(statement: &Rc<Tree>) -> bool {
         node.children().iter().any(walk)
     }
     walk(statement)
+}
+
+/// A GO TO which leaves the range of a PERFORM which can be running it.
+fn go_to_out_of_range(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    use cobaltite_semantics::flow::Case;
+    let mut reported: std::collections::HashSet<usize> = std::collections::HashSet::new();
+    for p in &model.programs {
+        let flow = &p.flow;
+        if !flow.complete || flow.entries.is_empty() {
+            continue;
+        }
+        let reach = flow.reach();
+        let ranges: Vec<(usize, usize)> = flow
+            .steps
+            .iter()
+            .enumerate()
+            .filter(|(s, step)| reach.steps[*s] && matches!(step.kind, StepKind::Perform { .. }))
+            .filter_map(|(_, step)| match step.kind {
+                StepKind::Perform { first, last } => Some((first, last)),
+                _ => None,
+            })
+            .collect();
+        if ranges.is_empty() {
+            continue;
+        }
+        for (s, step) in flow.steps.iter().enumerate() {
+            if !reach.steps[s] {
+                continue;
+            }
+            let Some(g) = step.procedure else { continue };
+            let StepKind::Statement(node) = &step.kind else { continue };
+            let go_node = if node.is_node_named("goToStatement") {
+                Some(node.clone())
+            } else {
+                node.children().into_iter().find(|c| c.is_node_named("goToStatement"))
+            };
+            let Some(go_node) = go_node else { continue };
+            // The procedures GO TO goes to: Case::GoToOther is what follows a DEPENDING ON out of range.
+            let targets: Vec<usize> = step
+                .next
+                .iter()
+                .filter(|n| step.cases.iter().any(|(t, c)| t == *n && matches!(c, Case::GoTo | Case::GoToN(_) | Case::Altered)))
+                .filter_map(|n| match flow.steps[*n].kind {
+                    StepKind::Start(t) => Some(t),
+                    _ => None,
+                })
+                .collect();
+            for &(first, last) in &ranges {
+                if first <= g && g <= last {
+                    if let Some(&t) = targets.iter().find(|&&t| t < first || t > last) {
+                        if reported.insert(Rc::as_ptr(&go_node) as usize) {
+                            let text = format!("GO TO to {} leaves the range of PERFORM {} THRU {}", p.procedures[t].name, p.procedures[first].name, p.procedures[last].name);
+                            found.push((GO_TO_OUT_OF_RANGE, go_node.clone(), text));
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

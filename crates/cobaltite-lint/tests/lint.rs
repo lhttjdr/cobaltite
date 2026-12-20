@@ -306,3 +306,21 @@ fn sql_unchecked() {
     let quiet = source.replace("    EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    EXEC SQL DELETE", "    EXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC. *> cobaltite-lint: allow lint.sql.unchecked\n    EXEC SQL DELETE");
     assert_eq!(ours(lint(&quiet)), [(7, Severity::Warning)]);
 }
+
+/// `lint.flow.go-to-out-of-range`: a GO TO from a paragraph inside the range of a PERFORM which
+/// can run, to a procedure outside the range. Inside the range, or outside any PERFORM, is fine.
+#[test]
+fn go_to_out_of_range() {
+    let ours = |source: &str| {
+        lint(source).into_iter().filter(|f| f.1 == GO_TO_OUT_OF_RANGE).map(|f| (f.0, f.2)).collect::<Vec<_>>()
+    };
+    let out = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1 THRU P2.\n    STOP RUN.\nP1.\n    GO TO P3.\nP2.\n    EXIT.\nP3.\n    EXIT.\n";
+    assert_eq!(ours(out), [(8, Severity::Warning)]);
+    let inside = out.replace("GO TO P3.", "GO TO P2.").replace("P2.\n    EXIT.", "P2.\n    EXIT.");
+    assert_eq!(ours(&inside), []);
+    let mainline = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1.\n    GO TO P2.\nP1.\n    EXIT.\nP2.\n    EXIT.\n";
+    assert_eq!(ours(mainline), []);
+    let depending = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1 THRU P2.\n    STOP RUN.\nP1.\n    GO TO P2 P3 DEPENDING ON X.\nP2.\n    EXIT.\nP3.\n    EXIT.\n";
+    assert_eq!(ours(depending), [(11, Severity::Warning)]);
+    assert_eq!(ours(&out.replace("    GO TO P3.", "    GO TO P3. *> cobaltite-lint: allow lint.flow.go-to-out-of-range")), []);
+}
