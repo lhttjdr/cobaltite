@@ -378,7 +378,15 @@ pub fn templates(programs: &[Program], files: &[std::path::PathBuf], texts: &[St
             })
             .collect();
         let hash = format!("{:x}", Sha256::digest(texts[i].as_bytes()));
-        let record = json!({ "id": format!("program:{id}"), "file": file_of(&Position::default(), file), "hash": hash, "session": null, "procedures": procedures, "statements": statements, "branches": branches, "decisions": [] });
+        let decisions: Vec<Value> = p
+            .decisions
+            .iter()
+            .map(|d| {
+                let conditions: Vec<Value> = d.conditions.iter().map(|c| json!({ "position": position(&c.position, file), "within": c.within })).collect();
+                json!({ "statement": ids[d.statement], "position": position(&d.position, file), "conditions": conditions, "vectors": [] })
+            })
+            .collect();
+        let record = json!({ "id": format!("program:{id}"), "file": file_of(&Position::default(), file), "hash": hash, "session": null, "procedures": procedures, "statements": statements, "branches": branches, "decisions": decisions });
         out.push(serde_json::to_string(&record).expect("JSON"));
     }
     out

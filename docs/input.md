@@ -1348,8 +1348,11 @@ tests/oracle/lob, which runs with the database and with the answers of lob.toml.
   - the LOB Buffering Subsystem (`ENABLE BUFFERING`, `DISABLE BUFFERING`, `FLUSH BUFFER`; 13-7), as ODPI-C has no buffering.
 - `FILE SET` is tested by tests/oracle/lobfile, which has a BFILE locator whose DIRECTORY is not an
   object of the database and whose file is not on the box: it checks what `FILE SET` and `DESCRIBE` give,
-  and a BFILE which a statement sends, a query gets and `RETURNING ... INTO` gives. `FILE CLOSE ALL` and
-  `LOAD FROM FILE` go to the database, but no test runs them yet.
+  and a BFILE which a statement sends, a query gets and `RETURNING ... INTO` gives.
+- `LOAD FROM FILE` and `FILE CLOSE ALL` are tested by tests/oracle/lobload: the BFILE is `image.gif` of the
+  DIRECTORY `CBL_LOB_DIR`, which `tools/oracle-db.sh` makes in the container, holding `HELLO`. It loads
+  it into a BLOB. Into a CLOB the database converts no characters (13-14), and what the bytes of the file
+  become there is not tested yet.
 
 What Oracle Database Free 23 did through the `oracle` crate (OCI):
 
@@ -1360,9 +1363,9 @@ What Oracle Database Free 23 did through the `oracle` crate (OCI):
   refuses an offset of 0 as the answers do. Test: tests/oracle/loberr, which has no toml and so is refused
   without the database.
 - A locator which `SELECT` got without `FOR UPDATE` can be written: the database does not ask for the lock
-  which the manual says is needed (13-5). The answers refuse such a write.
-- The chunk size of a CLOB of a table was 8060.
-- A temporary LOB can be bound in `INSERT ... VALUES`, which inserts its value.
+  which the manual says is needed (13-5). The answers refuse such a write. Test: tests/oracle/loberr.
+- The chunk size of a CLOB of a table was 8060. Test: tests/oracle/loberr.
+- A temporary LOB can be bound in `INSERT ... VALUES`, which inserts its value. Test: tests/oracle/loberr.
 - An empty NCLOB, which `ALLOCATE` gives, is `CAST(EMPTY_CLOB() AS NCLOB)`: `TO_NCLOB(EMPTY_CLOB())` is a
   temporary LOB, which `ISTEMPORARY` reports as one. Test: tests/oracle/lob.
 

@@ -910,15 +910,16 @@ plsql = "database"                    # "database"、"interpreter" または "mo
 - 理由とともに拒否するもの：
   - ロケータのホスト表（tests/oracle-refused/lob-table）。また、PL/SQL の解釈実行でブロックのバインド変数にロケータを使う場合。解釈実行には LOB がないためです；
   - LOB Buffering Subsystem（`ENABLE BUFFERING`、`DISABLE BUFFERING`、`FLUSH BUFFER`；13-7）。ODPI-C にバッファリングがないためです。
-- `FILE SET` は tests/oracle/lobfile でテストします。その BFILE ロケータの DIRECTORY はデータベースのオブジェクトでなく、ファイルも計算機にありません。`FILE SET` と `DESCRIBE` が返すもの、および文が送り、問合せが取得し、`RETURNING ... INTO` が返す BFILE を確かめます。`FILE CLOSE ALL` と `LOAD FROM FILE` はデータベースに渡しますが、まだそれを実行するテストはありません。
+- `FILE SET` は tests/oracle/lobfile でテストします。その BFILE ロケータの DIRECTORY はデータベースのオブジェクトでなく、ファイルも計算機にありません。`FILE SET` と `DESCRIBE` が返すもの、および文が送り、問合せが取得し、`RETURNING ... INTO` が返す BFILE を確かめます。
+- `LOAD FROM FILE` と `FILE CLOSE ALL` は tests/oracle/lobload でテストします。BFILE はディレクトリ・オブジェクト `CBL_LOB_DIR` の `image.gif` で、そのディレクトリ・オブジェクトと `HELLO` を持つファイルを `tools/oracle-db.sh` がコンテナに作ります。これを BLOB に読み込みます。CLOB に読み込むときデータベースは文字を変換せず（13-14）、ファイルのバイトが CLOB でどうなるかはまだテストしていません。
 
 Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結果：
 
 - 末尾の後に書くと、CLOB は空白で、BLOB はゼロのバイトで隙間を埋めます。回答と同じです（13-10、13-12）。
 - マニュアルがエラーとだけ述べてコードを挙げないもの：長さを超える TRIM は ORA-22926、2 回目の OPEN は ORA-22293、開いていない LOB の CLOSE は ORA-22289、末尾の後の READ は ORA-01403。データベースがあるときはこれが SQLCODE になり、回答のときは拒否します。DBMS_LOB を通すと、オフセット 0 は ORA-21560 です。Cobaltite は回答のときと同じくオフセット 0 を拒否します。テスト：tests/oracle/loberr。toml がないので、データベースがなければ拒否されます。
-- `FOR UPDATE` なしの `SELECT` で得たロケータにも書けます：データベースは、マニュアルが必要とする行ロックを求めません（13-5）。回答ではこの書き込みを拒否します。
-- 表の CLOB のチャンクサイズは 8060 でした。
-- 一時 LOB は `INSERT ... VALUES` にバインドでき、その値が挿入されます。
+- `FOR UPDATE` なしの `SELECT` で得たロケータにも書けます：データベースは、マニュアルが必要とする行ロックを求めません（13-5）。回答ではこの書き込みを拒否します。テスト：tests/oracle/loberr。
+- 表の CLOB のチャンクサイズは 8060 でした。テスト：tests/oracle/loberr。
+- 一時 LOB は `INSERT ... VALUES` にバインドでき、その値が挿入されます。テスト：tests/oracle/loberr。
 - `ALLOCATE` が与える空の NCLOB は `CAST(EMPTY_CLOB() AS NCLOB)` です。`TO_NCLOB(EMPTY_CLOB())` は一時 LOB で、`ISTEMPORARY` は一時 LOB として返します。テスト：tests/oracle/lob。
 
 プログラマーズ・ガイド 12.1（日本語版、`reference/` の HTML）のサンプル・プログラムは、`apps/cobaltite-cli/tests/oracle.rs` のテスト `samples_of_the_guide` が `run` で Oracle Database Free に対して実行します。このテストは `tools/oracle-test.sh` が実行します。テストはガイドからプログラムを取り出し、DEPT 表と EMP 表とその行（「DEPT表およびEMP表のサンプル」）、CALLDEMO.SQL と SAMPLE11.SQL のパッケージも取り出します。各プログラムの前に、これらをユーザー SCOTT にもう一度作ります。サンプルは SCOTT/TIGER でログオンし、このユーザーは `tools/oracle-db.sh` が作ります。そのうえで `<name>.in` を入力し、各プログラムの表示を `tests/oracle-samples/<name>.out` と比べます。ガイドがないときは、理由を表示して何もしません。

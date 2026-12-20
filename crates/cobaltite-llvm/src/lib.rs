@@ -33,6 +33,7 @@ impl std::fmt::Display for Error {
 pub fn compile(programs: &[Program], sources: &[String], switches: &[bool], coverage: &[String]) -> Result<String, Vec<Error>> {
     let mut g = emit::Gen::new(programs, sources);
     g.t.meta.coverage = coverage.to_vec();
+    g.t.meta.coverage_decisions = programs.iter().map(|p| p.decisions.iter().map(|d| d.conditions.len() as u32).collect()).collect();
     let all = switches.iter().copied().chain(std::iter::repeat(false));
     g.t.meta.switches = all.take(cobaltite_ir::LAST_SWITCH as usize + 1).collect();
     g.all();

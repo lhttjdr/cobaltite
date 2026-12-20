@@ -3,16 +3,16 @@
 000110 data division.
 000120 working-storage section.
 000130 copy "mfunit.cpy".
-000140 01  ws-amount         pic s9(7)v99 comp-3.
+000140 01  ws-amount         pic s9(7)v99 comp-3 value 0.
 000150 01  ws-text           pic x(16).
 000160 01  ws-code           pic x(4).
 000170 01  ws-msg            pic x(40).
 000180 01  ws-class          pic x(1).
-000190 01  ws-subtotal       pic s9(7)v99 comp-3.
-000200 01  ws-discount       pic s9(7)v99 comp-3.
+000190 01  ws-subtotal       pic s9(7)v99 comp-3 value 0.
+000200 01  ws-discount       pic s9(7)v99 comp-3 value 0.
 000210 01  ws-state          pic x(2).
-000220 01  ws-taxable        pic s9(7)v99 comp-3.
-000230 01  ws-tax            pic s9(7)v99 comp-3.
+000220 01  ws-taxable        pic s9(7)v99 comp-3 value 0.
+000230 01  ws-tax            pic s9(7)v99 comp-3 value 0.
 000240 01  ws-ident          pic x(6).
 000250 01  ws-digit          pic 9.
 000260 procedure division.

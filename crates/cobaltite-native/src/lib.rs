@@ -200,6 +200,12 @@ pub struct Ctx {
     unit: Option<unit::UnitTest>,
     /// Coverage: for each program, how often each of its probes was reached (`cbl_count`).
     counts: Vec<Vec<u64>>,
+    /// Coverage (C2, MC/DC): what the simple conditions of the decision being evaluated gave: the
+    /// decision, theirs and that.
+    observed: Vec<(u32, u32, bool)>,
+    /// Coverage (C2, MC/DC): for each program, how often each vector of what the simple conditions of
+    /// a decision gave came with each outcome.
+    vectors: Vec<std::collections::BTreeMap<(usize, Vec<Option<bool>>, bool), u64>>,
 }
 
 /// Starts the run: reads what the program has, from `meta`.
@@ -301,6 +307,8 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         cics: Default::default(),
         dli: Default::default(),
         masks: Vec::new(),
+        observed: Vec::new(),
+        vectors: Vec::new(),
         on_screen: Default::default(),
         documents: Vec::new(),
         objects: objects::Objects::default(),
@@ -1824,6 +1832,19 @@ pub unsafe extern "C" fn cbl_performs_end(p: *mut Performs) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_count(ctx: *mut Ctx, program: i32, probe: i32) {
     coverage::count(&mut (*ctx).counts, program as usize, probe as usize);
+}
+
+/// Coverage (C2, MC/DC): what a simple condition of a decision gave, as it was evaluated.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_observe(ctx: *mut Ctx, _program: i32, decision: i32, index: i32, holds: bool) {
+    (*ctx).observed.push((decision as u32, index as u32, holds));
+}
+
+/// Coverage (C2, MC/DC): the outcome of a decision, with what its simple conditions gave.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_decide(ctx: *mut Ctx, program: i32, decision: i32, holds: bool) {
+    let ctx = &mut *ctx;
+    coverage::decide(ctx, program as usize, decision as usize, holds);
 }
 
 /// [MF] Before a PERFORM of a parameterized section: keeps frame `frame` of the program's memory

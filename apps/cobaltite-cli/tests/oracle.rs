@@ -164,6 +164,7 @@ const REFUSED_IN_JAVA: &[(&str, &str, &str)] = &[
     ("lob", "with the database", "handles of LOBs and runtime contexts"),
     ("loberr", "with the database", "handles of LOBs and runtime contexts"),
     ("lobfile", "with the database", "handles of LOBs and runtime contexts"),
+    ("lobload", "with the database", "handles of LOBs and runtime contexts"),
     // NCHAR and NVARCHAR2 in DESCRIBE OUTPUT: JDBC gives no size in bytes for OCTET_LENGTH (docs/java.md).
     ("ansinat", "with the database", "whose OCTET_LENGTH in bytes"),
     // CALL "SQLROWIDGET" after DELETE: OCI gives the ROWID of the last row deleted (OCI_ATTR_ROWID); the JDBC

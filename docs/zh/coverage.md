@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · 简体中文 · [日本語](../ja/coverage.md)
 
-`cobaltite run --coverage[=<file>]` 统计一次运行执行了哪些语句、过程和分支，并把计数累加到文件里（不给文件名时为 `cobaltite-coverage.json`），就像 JaCoCo 的 agent 在 `append=true` 时那样。目前只有解释器，统计语句（C0）、分支（C1）、条件（C2）和 MC/DC，可由 `--coverage` 或 `COBALTITE_COVERAGE` 打开，有报告（text、LCOV、JaCoCo XML、Cobertura、HTML）和合并。编译后的程序和 Java 还没有做（[todo.md](../todo.md#coverage-and-debugging)）。
+`cobaltite run --coverage[=<file>]` 统计一次运行执行了哪些语句、过程和分支，并把计数累加到文件里（不给文件名时为 `cobaltite-coverage.json`），就像 JaCoCo 的 agent 在 `append=true` 时那样（也可用 `COBALTITE_COVERAGE`）：语句（C0）、分支（C1）、条件（C2）和 MC/DC，在解释器和编译后的程序中都可以，并有报告（text、LCOV、JaCoCo XML、Cobertura、HTML）和合并；Java 由 JaCoCo 统计，每个类中带 COBOL 的行。
 
 ## 统计什么
 
@@ -66,7 +66,7 @@ JaCoCo 只统计字节码的分支，所以 C2 和 MC/DC 比它更进一步。�
 
 ## 编译后的程序
 
-`cobaltite compile --coverage` 像 gcc 的 `--coverage` 一样，把语句、过程和分支的计数放进编译后的程序；编译后的程序的 C2 和 MC/DC 还没有做。程序在设置了 `COBALTITE_COVERAGE` 时运行（`destfile`、`append`、`sessionid`、`%p`、`%t` 与 `run` 相同），运行时写出同样的 JSON 文件，ID、位置和 hash 相同，并像 `run --coverage` 那样累加到文件里。`cobaltite coverage merge` 和 `report` 对 `run` 的文件和编译后的程序的文件一视同仁。测试：apps/cobaltite-cli/tests/coverage.rs 的 `compiled_program_counts_into_the_same_file`。
+`cobaltite compile --coverage` 像 gcc 的 `--coverage` 一样，把语句、过程、分支以及条件（C2）和 MC/DC 的计数放进编译后的程序。程序在设置了 `COBALTITE_COVERAGE` 时运行（`destfile`、`append`、`sessionid`、`%p`、`%t` 与 `run` 相同），运行时写出同样的 JSON 文件，ID、位置和 hash 相同，并像 `run --coverage` 那样累加到文件里。`cobaltite coverage merge` 和 `report` 对 `run` 的文件和编译后的程序的文件一视同仁。测试：apps/cobaltite-cli/tests/coverage.rs 的 `compiled_program_counts_into_the_same_file`。
 
 ## Java
 
