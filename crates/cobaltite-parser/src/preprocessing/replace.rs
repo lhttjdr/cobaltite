@@ -3,6 +3,7 @@
 use std::any::Any;
 use std::collections::VecDeque;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cobol::sources::ReplacementData;
 use cobaltite_cobol::util::eq_ignore_case;
@@ -21,7 +22,7 @@ use super::statement::{self, Line};
 pub struct Replace {
     source: Box<dyn Source>,
     unseen: Unseen,
-    grammars: Rc<Grammars>,
+    grammars: Arc<Grammars>,
     grammar: &'static str,
     debugging_lines: bool,
     pending: VecDeque<Data>,
@@ -35,7 +36,7 @@ impl Replace {
     /// `grammar` names the grammar whose `replaceStatement` rule is used.
     /// `debugging_lines` tells whether the words of these count in the text to
     /// replace.
-    pub fn new(source: Box<dyn Source>, grammars: Rc<Grammars>, grammar: &'static str, debugging_lines: bool) -> Replace {
+    pub fn new(source: Box<dyn Source>, grammars: Arc<Grammars>, grammar: &'static str, debugging_lines: bool) -> Replace {
         Replace {
             source,
             unseen: Unseen::default(),

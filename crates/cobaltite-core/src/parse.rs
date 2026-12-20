@@ -10,7 +10,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 
-use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, Position, Tag, Tags, TokenRef};
+use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, NodeName, Position, Tag, Tags, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
 pub use crate::kept::Kept;
 use crate::names::Names;
@@ -480,6 +480,10 @@ pub struct Parse<'g> {
     statements: Rc<BTreeSet<Rc<str>>>,
     /// Where the parse got to if nothing was matched at all.
     nowhere: Position,
+    /// What this parse makes of the names and marks of the grammar: `Rc`s of its own, so that
+    /// parsings on other threads do not touch the counts of what they all read.
+    node_names_cache: RefCell<FastMap<P, Rc<NodeName>>>,
+    mark_cache: RefCell<FastMap<P, Rc<Mark>>>,
 }
 
 const NO_KEYWORD: &str = "";
@@ -571,6 +575,8 @@ impl<'g> Parse<'g> {
             balance: (Vec::new(), 0, u64::MAX),
             balancers_changed: 0,
             limiters_number: 0,
+            node_names_cache: RefCell::new(FastMap::default()),
+            mark_cache: RefCell::new(FastMap::default()),
             asked_stack: Cell::new(false),
             asked_balance: false,
             skips_failed: FastMap::default(),
@@ -1427,6 +1433,27 @@ impl<'g> Parse<'g> {
         text
     }
 
+    /// The name of the node a `Scoped` or `As` parser produces, made once for this parse.
+    fn node_name(&self, p: P) -> Rc<NodeName> {
+        if let Some(n) = self.node_names_cache.borrow().get(&p).cloned() {
+            return n;
+        }
+        let (namespace, name) = self.grammars.node_name(p).expect("the node has a name");
+        let n = NodeName::new(namespace, name);
+        self.node_names_cache.borrow_mut().insert(p, n.clone());
+        n
+    }
+
+    /// The mark of a `Marked` parser, made once for this parse.
+    fn node_mark(&self, p: P) -> Rc<Mark> {
+        if let Some(m) = self.mark_cache.borrow().get(&p).cloned() {
+            return m;
+        }
+        let m = Rc::new(self.grammars.node_mark(p).expect("the node has a mark").to_mark());
+        self.mark_cache.borrow_mut().insert(p, m.clone());
+        m
+    }
+
     /// Is it certain that `p` does not match here, going by the first token?
     fn rules_out(&mut self, p: P) -> bool {
         let Some((g, starts)) = self.grammars.must_start(p) else { return false };
@@ -1650,9 +1677,9 @@ impl<'g> Parse<'g> {
         let gs = self.grammars;
         match gs.node(p) {
             Node::Scoped { grammar, visibility, body, .. } => {
-                self.match_scoped(p, *grammar, *visibility, body.get())
+                self.match_scoped(p, *grammar, *visibility, body.get().copied().unwrap())
             }
-            Node::Future { body } => self.matches(body.get()),
+            Node::Future { body } => self.matches(body.get().copied().unwrap()),
             Node::Sequence(ps) => {
                 for &q in ps {
                     if !self.accepts(q) {
@@ -1779,21 +1806,22 @@ impl<'g> Parse<'g> {
                 self.set(*opt, original);
                 accepted
             }
-            Node::Marked { mark, body } => {
+            Node::Marked { body, .. } => {
                 if self.is_name_instead(p) {
                     return false;
                 }
                 self.bookmark();
+                let mark = self.node_mark(p);
                 self.insert(Data::StartMark(mark.clone()));
                 if self.accepts(*body) {
                     // Starts are delayed until there is something to put in
                     // them: this one is still there if there was nothing.
                     // With %at, it is that nothing which gets marked.
-                    let nothing = matches!(self.delayed.last(), Some(Data::StartMark(m)) if Rc::ptr_eq(m, mark));
+                    let nothing = matches!(self.delayed.last(), Some(Data::StartMark(m)) if Rc::ptr_eq(m, &mark));
                     if nothing && !matches!(gs.node(*body), Node::At(_)) {
                         self.delayed.pop();
                     } else {
-                        self.insert(Data::EndMark(mark.clone()));
+                        self.insert(Data::EndMark(mark));
                     }
                     self.commit();
                     true
@@ -1803,7 +1831,7 @@ impl<'g> Parse<'g> {
                 }
             }
             Node::As { body, .. } => {
-                let n = gs.node_name(p).expect("As nodes are named").clone();
+                let n = self.node_name(p);
                 self.bookmark();
                 self.insert(Data::Start(n.clone()));
                 if self.accepts(*body) {
@@ -1886,7 +1914,7 @@ impl<'g> Parse<'g> {
             }
             Node::Keyword { grammar, word } => {
                 self.skip_all(*grammar);
-                let known = self.place(*grammar).and_then(|p| self.known_word(&p).map(|w| w.text == *word));
+                let known = self.place(*grammar).and_then(|p| self.known_word(&p).map(|w| &*w.text == &**word));
                 if known == Some(false) {
                     return false;
                 }
@@ -2144,13 +2172,13 @@ impl<'g> Parse<'g> {
     /// The repetition stops there. A grammar should not let it happen, so tests are told which.
     fn repeated_nothing(&self) {
         debug_assert!(false, "a repetition took nothing at {}, in {}", self.position, {
-            let names: Vec<String> = rules(&self.head).filter_map(|q| self.grammars.node_name(q).map(|s| s.name.to_string())).collect();
+            let names: Vec<String> = rules(&self.head).filter_map(|q| self.grammars.node_name(q).map(|(_, name)| name.to_string())).collect();
             names.join(" < ")
         });
     }
 
     fn match_body(&mut self, p: P, g: Gid, visibility: Visibility, body: P) -> bool {
-        let n = self.grammars.node_name(p).expect("scoped nodes are named").clone();
+        let n = self.node_name(p);
         self.bookmark();
         if visibility.adds_markers() {
             self.insert(Data::Start(n.clone()));
@@ -2323,7 +2351,7 @@ impl<'g> Parse<'g> {
         self.skip_all(names.grammar);
         let keyword = self.get_keyword(names.grammar);
         self.rewind();
-        words.contains(&keyword)
+        words.contains(&*keyword)
     }
 
     fn get_keyword(&mut self, g: Gid) -> Rc<str> {

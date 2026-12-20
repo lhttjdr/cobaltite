@@ -1,19 +1,19 @@
 //! For which compiler sources were written.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_parser::detect::{Detector, Report, Verdict};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 
 thread_local! {
-    static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
+    static GRAMMARS: Arc<Grammars> = Arc::new(cobaltite_grammars::build_grammars().0);
 }
 
 /// The sources are the files of one folder.
 fn detect(format: SourceFormat, sources: &[&str]) -> Report {
     let config = ParserConfig { format, keep_tokens: true, ..Default::default() };
-    let parser = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap();
+    let parser = CobolParser::with_grammars(config, GRAMMARS.with(Arc::clone)).unwrap();
     let mut detector = Detector::default();
     for (i, source) in sources.iter().enumerate() {
         let r = parser.parse_string(source);
@@ -147,7 +147,7 @@ fn routines() {
 #[test]
 fn files_besides_the_sources() {
     let config = ParserConfig { format: SourceFormat::FIXED, keep_tokens: true, ..Default::default() };
-    let parser = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap();
+    let parser = CobolParser::with_grammars(config, GRAMMARS.with(Arc::clone)).unwrap();
     let report = |name: &str, text: &str| {
         let mut detector = Detector::default();
         detector.add("a.cbl", &parser.parse_string(&program("", "01 A PIC X.", "MOVE 'A' TO A.")));
@@ -171,7 +171,7 @@ fn programs_of_visual_cobol() {
 #[test]
 fn files_which_are_read_apart() {
     let config = ParserConfig { format: SourceFormat::FIXED, keep_tokens: true, ..Default::default() };
-    let parser = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap();
+    let parser = CobolParser::with_grammars(config, GRAMMARS.with(Arc::clone)).unwrap();
     let sources = [
         program("#* for GnuCOBOL", "01 A BINARY-INT.", "MOVE 1 TO A."),
         program("#* for GnuCOBOL", "01 A PIC N(4).", "EXEC CICS RETURN END-EXEC."),

@@ -713,12 +713,19 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
 | | Time | CPU | Peak memory |
 | --- | --- | --- | --- |
 | Before, one file after the other | 9 min 21 s | 99% | 225 MB |
-| `--jobs 8` | 75 s | 785% | 777 MB |
-| `--jobs 32` | 25 s | 2,941% | 2.7 GB |
-| `--jobs 128` (the default there) | 20 s | 6,810% | 10.7 GB |
+| `--jobs 8` | 68 s | 786% | 514 MB |
+| `--jobs 32` | 19 s | 2,965% | 1.3 GB |
+| `--jobs 128` (the default there) | 8.8 s | 9,587% | 4.3 GB |
 
-- A file takes 0.56 s on one thread, about 187 µs a line.
-- Each thread builds the grammars for itself: 0.4 s and about 80 MB, most of the memory for each thread.
+- A file takes 0.56 s on one thread, about 187 µs a line. Of that, 0.39 s is parsing with preprocessing
+  and COPY (reading the file takes less than 1 ms), 0.15 s the semantic model, and the checks with the units
+  of the calls 0.0004 s (100 files, `check --jobs 1`).
+- The grammars are built once (0.4 s, about 80 MB) and shared by all threads. Each parse makes its own
+  `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
+  with `Arc` there, 32 threads took 52 s instead of 19 s.
+- With 128 threads the CPU time is 755 s against 545 s with 32: the 128 CPUs are 64 cores with two threads each.
+- Each thread holds the trees of the file it parses, about 30 MB for 3,000 lines, so the peak memory grows
+  with the number of threads.
 - The test `check_of_a_repository_is_the_same_with_any_number_of_threads` (apps/cobaltite-cli/tests/scan.rs)
   checks a small such repository with 1, 4 and 32 threads against `tests/scan/check.txt`.
 

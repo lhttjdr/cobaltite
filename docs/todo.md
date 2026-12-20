@@ -511,15 +511,13 @@ branch cases (`true`/`false`, `when:<n>`, `when:other`, `at-end`, `invalid-key`,
 ## Speed of a scan of a whole repository
 
 For the analysis of whole repositories of Micro Focus and Pro\*COBOL (compatibility.md, "A scan of a whole
-repository"). Done: the files on threads (`--jobs`), 9 min 21 s to 20 s for 1,000 programs of 3,000 lines. Open:
+repository"). Done: the files on threads (`--jobs`) with one set of grammars shared by all of them, 9 min 21 s
+to 8.8 s for 1,000 programs of 3,000 lines. Open:
 
-- One set of grammars for all threads. Each thread now builds its own (0.4 s, about 80 MB; 10.7 GB with 128
-  threads). `Grammars` of cobaltite-core holds `Rc`, `Cell` and `OnceCell`, and natives as `Rc<dyn Fn>`,
-  so sharing it needs `Arc`, `OnceLock` and `Send + Sync` there.
-- With 128 threads the CPU time is 1,036 s against 554 s on one thread: find out what the threads wait for
-  (memory, allocation, or the 64 cores under 128 CPUs).
-- What a file costs, by step: parsing, preprocessing and COPY, the semantic model, the checks. perf without
-  frame pointers does not tell it.
+- The semantic model takes 0.15 s of the 0.56 s of a file of 3,000 lines (compatibility.md): what in it
+  costs so much was not measured; the checks themselves take almost nothing.
+- Memory: each thread holds the trees of its file, about 30 MB for 3,000 lines (4.3 GB with 128 threads).
+  Sharing the grammars took it from 10.7 GB; what of the trees can be smaller is not measured yet.
 - The export for the indexer of the user (eb), when it is there: measure it the same way.
 
 ## Translating to Java

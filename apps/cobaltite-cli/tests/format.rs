@@ -6,7 +6,7 @@
 //! tenth file is formatted; `COBALTITE_GOLDEN=full` formats all.
 
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_cli::format::{difference, format_bytes, format_text, format_text_with, shape, LetterCase, Refusal, Style};
 use cobaltite_cobol::util::{char_width_in_columns, width_in_columns};
@@ -31,7 +31,7 @@ fn full() -> bool {
 }
 
 fn parser(config: ParserConfig) -> CobolParser {
-    CobolParser::with_grammars(config, Rc::new(cobaltite_grammars::build_grammars().0)).unwrap()
+    CobolParser::with_grammars(config, Arc::new(cobaltite_grammars::build_grammars().0)).unwrap()
 }
 
 fn fixed() -> CobolParser {

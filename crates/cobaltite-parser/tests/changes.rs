@@ -15,7 +15,7 @@ mod made_up;
 mod programs;
 
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_parser::{CobolParser, KeptParse, ParserConfig, SourceFormat, DIALECTS};
@@ -63,7 +63,7 @@ struct Counts {
 }
 
 /// Changes a program many times, and compares both parses each time.
-fn change(grammars: &Rc<Grammars>, config: ParserConfig, file: Option<&Path>, program: &str, changes: u64, start: u64, counts: &mut Counts) {
+fn change(grammars: &Arc<Grammars>, config: ParserConfig, file: Option<&Path>, program: &str, changes: u64, start: u64, counts: &mut Counts) {
     let parser = CobolParser::with_grammars(config, grammars.clone()).unwrap();
     let mut kept = KeptParse::default();
     let mut editor = Editor::new(program, start);
@@ -98,7 +98,7 @@ fn with_large_stack(f: impl FnOnce() + Send + 'static) {
 #[test]
 fn changes_to_small_programs() {
     with_large_stack(|| {
-        let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+        let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
         let (changes, start) = (number("COBALTITE_CHANGES", 150), number("COBALTITE_CHANGES_START", 1));
         let made_up = made_up::generate(150);
         let copybook = made_up.split_inclusive('\n').skip(20).take(30).collect::<String>();
@@ -120,7 +120,7 @@ fn changes_to_small_programs() {
 #[test]
 fn changes_to_the_test_suite() {
     with_large_stack(|| {
-        let grammars = Rc::new(cobaltite_grammars::build_grammars().0);
+        let grammars = Arc::new(cobaltite_grammars::build_grammars().0);
         let (changes, start) = (number("COBALTITE_CHANGES", 8), number("COBALTITE_CHANGES_START", 1));
         let mut files: Vec<PathBuf> = std::fs::read_dir(test_suite()).unwrap().map(|f| f.unwrap().path()).collect();
         files.retain(|f| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("cbl")));

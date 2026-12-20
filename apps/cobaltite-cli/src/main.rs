@@ -23,11 +23,11 @@ use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
+use cobaltite_core::grammar::Grammars;
 use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_parser::{CobolParser, CodeTarget, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
 use cobaltite_rules::{Known, Rules};
@@ -743,6 +743,12 @@ fn executing_parser(o: &Options, target: CodeTarget) -> Result<CobolParser, Stri
 }
 
 fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> Result<CobolParser, String> {
+    let grammars = grammars_for(o)?;
+    CobolParser::with_grammars(config_for(o, keep_tokens, executing, target), grammars).map_err(|e| e.to_string())
+}
+
+/// The configuration of a parser of `o`, with the options of the command.
+fn config_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> ParserConfig {
     let mut config = o.config.clone();
     config.executing = executing;
     config.target = target;
@@ -753,17 +759,22 @@ fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarge
         // After those which were given, so these win.
         config.copybook_paths.extend(cobaltite_copybooks::folders(o.sql, o.dialog_system));
     }
-    parser_with(o, config)
+    config
 }
 
-fn parser_with(o: &Options, config: ParserConfig) -> Result<CobolParser, String> {
+/// The grammars of `o`, which every parser of a scan can share.
+fn grammars_for(o: &Options) -> Result<Arc<Grammars>, String> {
     let sources = match &o.grammars {
         None => cobaltite_grammars::GrammarSources::default(),
         Some(dir) => cobaltite_grammars::GrammarSources::from_dir(dir).map_err(|e| e.to_string())?,
     };
     let (grammars, _) =
         cobaltite_grammars::build_grammars_from(&sources, o.words.clone()).map_err(|e| e.to_string())?;
-    CobolParser::with_grammars(config, Rc::new(grammars)).map_err(|e| e.to_string())
+    Ok(Arc::new(grammars))
+}
+
+fn parser_with(o: &Options, config: ParserConfig) -> Result<CobolParser, String> {
+    CobolParser::with_grammars(config, grammars_for(o)?).map_err(|e| e.to_string())
 }
 
 fn inputs(o: &Options, skip: usize) -> Result<Vec<PathBuf>, ExitCode> {
@@ -1100,12 +1111,20 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         eprintln!("{e}");
         return ExitCode::from(2);
     }
+    let grammars = match grammars_for(o) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("{}", e);
+            return ExitCode::from(2);
+        }
+    };
+    let config = config_for(o, false, false, CodeTarget::Native);
     // For --json.
     let paths = json::Paths::new(o.project.as_deref());
     let jobs = o.jobs.unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get())).min(files.len()).max(1);
     let mut shown = Shown::default();
     let stopped = if jobs == 1 {
-        let mut reading = match reading::Reading::new(o) {
+        let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone()) {
             Ok(r) => r,
             Err(reading::Failed(e, code)) => {
                 eprintln!("{e}");
@@ -1114,7 +1133,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
         };
         files.iter().find_map(|file| shown.show(semantic_of(o, &paths, &mut reading, file, show)))
     } else {
-        semantic_on_threads(o, &paths, &files, show, jobs, &mut shown)
+        semantic_on_threads(o, &grammars, &config, &paths, &files, show, jobs, &mut shown)
     };
     if let Some(code) = stopped {
         return code;
@@ -1210,9 +1229,10 @@ impl Shown {
     }
 }
 
-/// [`cmd_semantic`] with `jobs` threads, each with its own way of reading the files, which take
-/// them one after the other; what each finds is shown in the order of the files.
-fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
+/// [`cmd_semantic`] with `jobs` threads, each with a parser of its own, which take the files one
+/// after the other; what each finds is shown in the order of the files. The grammars are shared by
+/// all of them.
+fn semantic_on_threads(o: &Options, grammars: &Arc<Grammars>, config: &ParserConfig, paths: &json::Paths, files: &[PathBuf], show: Show, jobs: usize, shown: &mut Shown) -> Option<ExitCode> {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     let next = AtomicUsize::new(0);
     let stop = AtomicBool::new(false);
@@ -1221,7 +1241,7 @@ fn semantic_on_threads(o: &Options, paths: &json::Paths, files: &[PathBuf], show
         for _ in 0..jobs {
             let (tx, next, stop) = (tx.clone(), &next, &stop);
             let work = move || {
-                let mut reading = match reading::Reading::new(o) {
+                let mut reading = match reading::Reading::shared(o, grammars.clone(), config.clone()) {
                     Ok(r) => r,
                     Err(reading::Failed(e, code)) => {
                         let i = next.fetch_add(files.len(), Ordering::SeqCst).min(files.len().saturating_sub(1));
