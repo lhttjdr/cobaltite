@@ -1,11 +1,222 @@
 //! [`Database`] whose blocks of PL/SQL the interpreter of cobaltite-plsql executes: with a database,
 //! when `[database]` has `plsql = "interpreter"`, the other statements go to that database; without
 //! one, it executes only the blocks which have no answer in the description of the input, and
-//! their SQL is refused (input.md, "PL/SQL without Oracle").
+//! their SQL gets the answers of its statements (input.md, "The interpreter of PL/SQL").
 
-use cobaltite_plsql::{NoSql, Options};
+use cobaltite_plsql::{Checked, Executed, NoSql, Options, Sql, Statement};
 
 use super::database::{Answered, Bind, Bound, Database, Described, Failed, Scroll};
+use crate::{words, Cell, Description, Value};
+
+/// The database of `[database]` for the statements of SQL of a block.
+struct Inner<'d>(&'d mut dyn Database);
+
+/// The message of an error of the database without its Help line, which the interpreter adds
+/// after the stack of the block.
+fn without_help(f: Failed) -> Failed {
+    match f {
+        Failed::Database { code, message } => {
+            let lines: Vec<&str> = message.lines().filter(|l| !l.starts_with("Help: ")).collect();
+            Failed::Database { code, message: lines.join("\n") }
+        }
+        other => other,
+    }
+}
+
+/// `value / 10^scale` as digits with a point: -1250 and 2 are -12.50.
+fn decimal_text(value: i128, scale: i32) -> String {
+    let digits = value.unsigned_abs().to_string();
+    let sign = if value < 0 { "-" } else { "" };
+    if scale <= 0 {
+        return format!("{sign}{digits}{}", "0".repeat(scale.unsigned_abs() as usize));
+    }
+    let scale = scale as usize;
+    let digits = format!("{digits:0>width$}", width = scale + 1);
+    let (before, after) = digits.split_at(digits.len() - scale);
+    format!("{sign}{before}.{after}")
+}
+
+/// A value of a column for the interpreter: a text or a number; others are refused.
+fn bind_of(c: &Cell) -> Answered<Bind> {
+    match c {
+        Cell::Null => Ok(Bind { value: None, number: false }),
+        Cell::Value(Value::Text(t)) => Ok(Bind { value: Some(t.clone()), number: false }),
+        Cell::Value(Value::Number(n)) => Ok(Bind { value: Some(decimal_text(n.value, n.scale)), number: true }),
+        _ => Err(Failed::Refused("not supported yet in PL/SQL: a value of a column which is no text and no number".into())),
+    }
+}
+
+/// Parses a statement with DBMS_SQL, which executes nothing but DDL, which a block has none of:
+/// its error and where it is (DBMS_SQL.LAST_ERROR_POSITION), or the type of each column of a
+/// query (DBMS_SQL.DESCRIBE_COLUMNS) (PL/SQL Packages and Types Reference 23, DBMS_SQL). The bind
+/// variables come in the order of their first places.
+const PARSE: &str = "DECLARE
+  t VARCHAR2(32767) := :1;
+  q INTEGER := :2;
+  c INTEGER := DBMS_SQL.OPEN_CURSOR;
+  n INTEGER;
+  d DBMS_SQL.DESC_TAB;
+  k VARCHAR2(4000);
+BEGIN
+  BEGIN
+    DBMS_SQL.PARSE(c, t, DBMS_SQL.NATIVE);
+    IF q = 1 THEN
+      DBMS_SQL.DESCRIBE_COLUMNS(c, n, d);
+      FOR i IN 1 .. n LOOP
+        k := k || d(i).col_type || ',';
+      END LOOP;
+    END IF;
+    :3 := -1;
+    :4 := 0;
+    :5 := NULL;
+    :6 := k;
+  EXCEPTION
+    WHEN OTHERS THEN
+      :3 := DBMS_SQL.LAST_ERROR_POSITION;
+      :4 := SQLCODE;
+      :5 := SQLERRM;
+      :6 := NULL;
+  END;
+  DBMS_SQL.CLOSE_CURSOR(c);
+END;";
+
+/// The cursor of a SELECT INTO of a block.
+const SELECTED: &str = "PL/SQL SELECT INTO";
+
+impl Sql for Inner<'_> {
+    fn parse(&mut self, text: &str) -> Answered<Checked> {
+        let query = words(text).first().is_some_and(|w| w == "SELECT");
+        let number = |v: Option<String>| Bind { value: v, number: true };
+        let text_of = |v: Option<String>| Bind { value: v, number: false };
+        let mut binds = [text_of(Some(text.into())), number(Some(if query { "1" } else { "0" }.into())), number(None), number(None), text_of(None), text_of(None)];
+        self.0.execute(PARSE, &mut binds).map_err(without_help)?;
+        let int = |b: &Bind| b.value.as_deref().and_then(|v| v.trim().parse::<i64>().ok()).unwrap_or_default();
+        let code = int(&binds[3]);
+        if code != 0 {
+            let message = binds[4].value.clone().unwrap_or_default();
+            return Ok(Checked::Error { code: -code as i32, message, offset: int(&binds[2]).max(0) as usize });
+        }
+        let columns = binds[5].value.as_deref().unwrap_or_default().split(',').filter(|c| !c.is_empty()).map(|c| c.trim().parse().unwrap_or(0)).collect();
+        Ok(Checked::Statement { columns })
+    }
+
+    fn execute(&mut self, s: &Statement) -> Answered<Executed> {
+        let binds: Vec<Bind> = s.binds.iter().map(|(_, b)| b.clone()).collect();
+        if !s.query {
+            let mut binds = binds;
+            let count = self.0.execute(s.text, &mut binds).map_err(without_help)?;
+            return Ok(Executed { rows: Vec::new(), count });
+        }
+        let _ = self.0.close(SELECTED);
+        self.0.open(SELECTED, s.text, &binds, false).map_err(without_help)?;
+        let rows = self.0.fetch(SELECTED, 2).map_err(without_help);
+        let _ = self.0.close(SELECTED);
+        let rows = rows?.iter().map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
+        Ok(Executed { count: rows.len() as u64, rows })
+    }
+}
+
+/// The answers of the description of the input for the statements of SQL of a block, which no
+/// database executes: one for each, found by its text as the block has it, with the names of the
+/// host variables of the program for its bind variables, and by their values (`with`). What a
+/// statement gets is its rows, or `row-count`, or its error: `sqlcode` with `message`. Without an
+/// answer it is refused.
+pub struct Answers<'d> {
+    pub description: &'d Description,
+    pub given: &'d mut [usize],
+    /// The host variable of each bind variable of the block, `:1` first.
+    pub names: Vec<String>,
+}
+
+impl Answers<'_> {
+    /// The name of the host variable of a bind variable of the block, or the bind variable.
+    fn name(&self, bind: &str) -> String {
+        bind.parse::<usize>().ok().and_then(|i| self.names.get(i.wrapping_sub(1))).map_or(bind.to_string(), |n| n.trim_start_matches(':').to_string())
+    }
+
+    /// The text as the block has it, with the names of the host variables.
+    fn written(&self, text: &str) -> String {
+        let mut out = String::new();
+        let mut quote = None;
+        let mut chars = text.chars().peekable();
+        while let Some(c) = chars.next() {
+            out.push(c);
+            match (quote, c) {
+                (Some(q), _) if c == q => quote = None,
+                (Some(_), _) => {}
+                (None, '\'' | '"') => quote = Some(c),
+                (None, ':') => {
+                    let mut digits = String::new();
+                    while let Some(d) = chars.peek().filter(|d| d.is_ascii_digit()) {
+                        digits.push(*d);
+                        chars.next();
+                    }
+                    if !digits.is_empty() {
+                        out.push_str(&self.name(&digits));
+                    }
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+}
+
+impl Sql for Answers<'_> {
+    fn parse(&mut self, _text: &str) -> Answered<Checked> {
+        Err(Failed::Refused("not supported without a database: parsing a statement of SQL".into()))
+    }
+
+    fn execute(&mut self, s: &Statement) -> Answered<Executed> {
+        let written = self.written(s.written);
+        let w = words(&written);
+        let refuse = |why: String| Err(Failed::Refused(format!("{why}: {}", super::short(&written))));
+        let values: Vec<(String, Option<String>)> = s.binds.iter().map(|(n, b)| (self.name(n).to_uppercase(), b.value.clone())).collect();
+        let mut found = None;
+        for (i, a) in self.description.sql.iter().enumerate().filter(|(_, a)| a.fits(&w)) {
+            let mut is_it = true;
+            for (name, wanted) in &a.with {
+                match values.iter().find(|(n, _)| n.replace(' ', "") == *name) {
+                    Some((_, v)) => is_it &= super::is_value(wanted, v),
+                    None => return refuse(format!("the answer in line {} of the description of the input has {name} in `with`, which this does not use", a.line)),
+                }
+            }
+            if is_it && (a.repeats || self.given[i] == 0) {
+                found = Some(i);
+                break;
+            }
+        }
+        let Some(i) = found else { return refuse("the description of the input has no answer for this statement of SQL of a block of PL/SQL".into()) };
+        self.given[i] += 1;
+        let a = &self.description.sql[i];
+        if a.columns.is_some() || !a.sets.is_empty() || !a.opens.is_empty() || !a.result_sets.is_empty() {
+            return refuse(format!("the answer in line {} of the description of the input has columns, sets, opens or result-sets, which are not for a statement of SQL of a block", a.line));
+        }
+        if a.ending.code < 0 {
+            let Some(message) = a.ending.message.clone() else {
+                return refuse(format!("the answer in line {} of the description of the input needs the message of its error, which SQLERRM gives", a.line));
+            };
+            return Err(Failed::Database { code: -a.ending.code, message });
+        }
+        if a.ending.code != 0 {
+            return refuse(format!("the answer in line {} of the description of the input has sqlcode {}: rows tells what a query of a block finds", a.line, a.ending.code));
+        }
+        if s.query {
+            let Some(rows) = &a.rows else {
+                return refuse(format!("the answer in line {} of the description of the input needs the rows of the query", a.line));
+            };
+            let rows = rows.iter().take(2).map(|r| r.iter().map(bind_of).collect::<Answered<Vec<_>>>()).collect::<Answered<Vec<_>>>()?;
+            return Ok(Executed { count: rows.len() as u64, rows });
+        }
+        let first = w.first().map_or("", String::as_str);
+        let count = match (first, a.ending.rows) {
+            ("COMMIT" | "ROLLBACK" | "SAVEPOINT", _) => 0,
+            (_, Some(n)) if n >= 0 => n as u64,
+            _ => return refuse(format!("the answer in line {} of the description of the input needs row-count, the rows which the statement processed", a.line)),
+        };
+        Ok(Executed { rows: Vec::new(), count })
+    }
+}
 
 pub struct Interpreted {
     /// The database of `[database]`, if there is one.
@@ -52,9 +263,17 @@ impl Database for Interpreted {
     }
 
     fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64> {
+        self.execute_answered(text, binds, &mut NoSql)
+    }
+
+    /// A block: its SQL goes to the database of `[database]`, or without one to the answers of
+    /// the description of the input.
+    fn execute_answered(&mut self, text: &str, binds: &mut [Bind], answers: &mut dyn Sql) -> Answered<u64> {
         if super::is_plsql_block(text) {
-            // Its SQL is for the database of the program, which a later unit gives it.
-            return cobaltite_plsql::run(text, binds, &mut NoSql, &self.options);
+            return match self.inner.as_mut() {
+                Some(inner) => cobaltite_plsql::run(text, binds, &mut Inner(&mut **inner), &self.options),
+                None => cobaltite_plsql::run(text, binds, answers, &self.options),
+            };
         }
         self.inner()?.execute(text, binds)
     }

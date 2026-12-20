@@ -2,6 +2,7 @@
 //! rest is done as with the answers of a description of the input: one for each statement, and
 //! for each FETCH the rows which it fetched.
 
+use super::interpreted::Answers;
 use super::database::{bound, state_of_ora, Answered, Bind, Bound, Database, Failed, Scroll, TableKind};
 use super::*;
 use crate::ItemName;
@@ -520,7 +521,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) => binds[*i].clone(),
                     None => Bind { value: None, number: returns_number },
                 }).collect();
-                match db.execute(&t, &mut given) {
+                let mut answers = Answers { description: self.description, given: &mut *self.given, names: names.clone() };
+                match db.execute_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(_) => {
                         let (at, back): (Vec<usize>, Vec<Bind>) = places.iter().zip(&given).filter_map(|(p, b)| Some(((*p)?, b.clone()))).unzip();
@@ -555,7 +557,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     };
                 }
                 let mut given = chosen(&at);
-                match db.execute(&t, &mut given) {
+                // The bind variables of a block of dynamic SQL go by their own names.
+                let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
+                let mut answers = Answers { description: self.description, given: &mut *self.given, names };
+                match db.execute_answered(&t, &mut given, &mut answers) {
                     Err(e) => Err(e),
                     Ok(n) if !is_plsql_block(&t) => {
                         let first = words(&t).into_iter().next().unwrap_or_default();

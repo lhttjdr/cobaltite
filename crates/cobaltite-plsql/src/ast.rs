@@ -2,7 +2,7 @@
 //! the messages of Oracle (ORA-06550, ORA-06512).
 
 /// A line and a column, from 1.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
 pub struct Pos {
     pub line: u32,
     pub column: u32,
@@ -104,6 +104,32 @@ pub enum StatementKind {
     Raise(Option<Vec<Name>>),
     /// A call of a procedure: its name, with the names before its dots, and its arguments.
     Call { name: Vec<Name>, arguments: Vec<Expr> },
+    /// A statement of static SQL (LR 23, ch. 7, "Static SQL").
+    Sql(SqlStatement),
+}
+
+/// The statements of static SQL which a block may have (LR 23, 7.1.1, "Statements"): SELECT
+/// INTO, INSERT, UPDATE, DELETE, MERGE, COMMIT, ROLLBACK and SAVEPOINT.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SqlKind {
+    Select,
+    Insert,
+    Update,
+    Delete,
+    Merge,
+    Commit,
+    Rollback,
+    Savepoint,
+}
+
+/// A statement of SQL as its tokens, without the semicolon after it; for SELECT INTO, `into` is
+/// where INTO and its targets are among them, and `targets` the targets.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SqlStatement {
+    pub kind: SqlKind,
+    pub tokens: Vec<crate::lexer::Token>,
+    pub into: Option<std::ops::Range<usize>>,
+    pub targets: Vec<Expr>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -165,4 +191,7 @@ pub enum ExprKind {
     Datetime { value: crate::datetime::DateTime, timestamp: bool },
     /// An INTERVAL literal.
     Interval(crate::datetime::Interval),
+    /// SQL%attribute, of the implicit cursor (LR 23, 7.2.1, "Implicit Cursors"): the attribute
+    /// in upper case, and where it is.
+    SqlAttribute(Name),
 }
