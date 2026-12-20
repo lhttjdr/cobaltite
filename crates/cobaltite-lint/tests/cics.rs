@@ -64,3 +64,40 @@ fn resp2_without_resp() {
     let comment = wrong.replace("RESP2(WS-R2) END-EXEC.", "RESP2(WS-R2) END-EXEC. *> cobaltite-lint: allow lint.cics.resp2-without-resp");
     assert_eq!(ours(&comment), []);
 }
+
+/// `lint.cics.handle-after-command`: CICS TS, HANDLE CONDITION applies to the commands which
+/// follow it, and CICS/MVS 2.1.2 Application Programmer's Reference (SC33-0512-1, 1991), 1.5,
+/// pp. 42-44: without RESP, NOHANDLE or HANDLE CONDITION the standard action of most conditions
+/// ends the task. A command before the first HANDLE CONDITION with operands is reported; one after
+/// it, or reached only after a PERFORM of a paragraph which does it, is not; a command with RESP,
+/// RESP2 or NOHANDLE, or without conditions, is not; HANDLE CONDITION without operands cancels
+/// the handling. A program with no HANDLE CONDITION at all is left to `resp-unchecked`.
+#[test]
+fn handle_after_command() {
+    let ours = |source: &str| lint(source).into_iter().filter(|f| f.1 == HANDLE_AFTER_COMMAND).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    let before = program("    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.\n    EXEC CICS HANDLE CONDITION ERROR(L1) END-EXEC.\n    EXEC CICS WRITE FILE('F') FROM(WS-A) END-EXEC.\n    EXEC CICS RETURN END-EXEC.\nL1.\n    EXIT.\n");
+    assert_eq!(ours(&before), [(9, Severity::Warning)]);
+    let after = program("    EXEC CICS HANDLE CONDITION ERROR(L1) END-EXEC.\n    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.\n    EXEC CICS RETURN END-EXEC.\nL1.\n    EXIT.\n");
+    assert_eq!(ours(&after), []);
+    let ignored = program("    EXEC CICS IGNORE CONDITION NOTFND END-EXEC.\n    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.\n    EXEC CICS RETURN END-EXEC.\n");
+    assert_eq!(ours(&ignored), []);
+    // RESP, NOHANDLE and commands without conditions.
+    let checked = program("    EXEC CICS READ FILE('F') INTO(WS-A) RESP(WS-R) END-EXEC.\n    EXEC CICS DELETE FILE('F') NOHANDLE END-EXEC.\n    EXEC CICS ASKTIME END-EXEC.\n    EXEC CICS HANDLE CONDITION ERROR(L1) END-EXEC.\n    EXEC CICS WRITE FILE('F') FROM(WS-A) END-EXEC.\n    EXEC CICS RETURN END-EXEC.\nL1.\n    EXIT.\n");
+    assert_eq!(ours(&checked), []);
+    // The HANDLE CONDITION of a paragraph which a PERFORM runs comes before the command.
+    let performed = program("    PERFORM SETUP.\n    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.\n    EXEC CICS RETURN END-EXEC.\nSETUP.\n    EXEC CICS HANDLE CONDITION ERROR(L1) END-EXEC.\n    EXIT.\nL1.\n    EXIT.\n");
+    assert_eq!(ours(&performed), []);
+    // A HANDLE CONDITION without operands cancels the handling.
+    let reset = program("    EXEC CICS HANDLE CONDITION ERROR(L1) END-EXEC.\n    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.\n    EXEC CICS HANDLE CONDITION END-EXEC.\n    EXEC CICS WRITE FILE('F') FROM(WS-A) END-EXEC.\n    EXEC CICS RETURN END-EXEC.\nL1.\n    EXIT.\n");
+    assert_eq!(ours(&reset), [(12, Severity::Warning)]);
+    // When only one branch sets the handling, the command is reported.
+    let branch = program("    IF WS-A = 'X'\n        EXEC CICS HANDLE CONDITION ERROR(L1) END-EXEC\n    END-IF.\n    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.\n    EXEC CICS RETURN END-EXEC.\nL1.\n    EXIT.\n");
+    assert_eq!(ours(&branch), [(12, Severity::Warning)]);
+    // Without HANDLE CONDITION, the rule leaves the commands to `resp-unchecked`.
+    let plain = program("    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.\n    EXEC CICS RETURN END-EXEC.\n");
+    assert_eq!(ours(&plain), []);
+    // A comment turns it off, and the rule can be off.
+    let quiet = before.replace("    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC.", "    EXEC CICS READ FILE('F') INTO(WS-A) END-EXEC. *> cobaltite-lint: allow CIC004");
+    assert_eq!(ours(&quiet), []);
+    assert_eq!(lint_with(&before, &[(HANDLE_AFTER_COMMAND, "off")]).into_iter().filter(|f| f.1 == HANDLE_AFTER_COMMAND).count(), 0);
+}

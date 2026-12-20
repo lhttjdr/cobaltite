@@ -53,3 +53,16 @@ fn go_to_out_of_range() {
     assert_eq!(ours(&out.replace("    GO TO P3.", "    GO TO P3. *> cobaltite-lint: allow lint.flow.go-to-out-of-range")), []);
 }
 
+
+/// `lint.flow.repeated-when`: a WHEN of an EVALUATE which repeats the values of an earlier WHEN of
+/// the same statement, which is chosen first. Comparing literals which differ only in case, or
+/// WHENs which call a function, is not reported.
+#[test]
+fn repeated_when() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC X.\nPROCEDURE DIVISION.\n    EVALUATE A\n        WHEN 1 DISPLAY 'A'\n        WHEN 1 DISPLAY 'B'\n        WHEN OTHER DISPLAY 'C'\n    END-EVALUATE.\n    EVALUATE A ALSO A\n        WHEN 1 ALSO 2 DISPLAY 'A'\n        WHEN 1 ALSO 2 DISPLAY 'B'\n        WHEN OTHER DISPLAY 'C'\n    END-EVALUATE.\n    EVALUATE TRUE\n        WHEN A = 1 DISPLAY 'X'\n        WHEN a = 1 DISPLAY 'Y'\n        WHEN OTHER DISPLAY 'Z'\n    END-EVALUATE.\n    EVALUATE A\n        WHEN 1 DISPLAY 'P'\n        WHEN 2 DISPLAY 'Q'\n        WHEN OTHER DISPLAY 'R'\n    END-EVALUATE.\n    EVALUATE B\n        WHEN 'a' DISPLAY 'a'\n        WHEN 'A' DISPLAY 'A'\n        WHEN OTHER DISPLAY 'C'\n    END-EVALUATE.\n    EVALUATE A\n        WHEN FUNCTION RANDOM > 0.5 DISPLAY 'A'\n        WHEN FUNCTION RANDOM > 0.5 DISPLAY 'B'\n        WHEN OTHER DISPLAY 'C'\n    END-EVALUATE.\n    STOP RUN.\n";
+    let ours = |found: Vec<(i32, &'static str, Severity)>| found.into_iter().filter(|f| f.1 == REPEATED_WHEN).map(|f| (f.0, f.2)).collect::<Vec<_>>();
+    assert_eq!(ours(lint(source)), [(10, Severity::Warning), (15, Severity::Warning), (20, Severity::Warning)]);
+    assert_eq!(ours(lint_with(source, &[(REPEATED_WHEN, "off")])), []);
+    let quiet = source.replace("        WHEN 1 DISPLAY 'B'", "        WHEN 1 DISPLAY 'B' *> cobaltite-lint: allow FLW006");
+    assert_eq!(ours(lint(&quiet)), [(15, Severity::Warning), (20, Severity::Warning)]);
+}

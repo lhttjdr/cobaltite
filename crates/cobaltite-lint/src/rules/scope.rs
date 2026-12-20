@@ -92,7 +92,112 @@ fn missing_end_program(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, S
     }
 }
 
+/// `EXIT PROGRAM` in a main program: in a program which was not called it does nothing, and
+/// execution goes on with the next statement. ISO/IEC FCD 1989:2001 (COBOL 2002), EXIT PROGRAM:
+/// in a program which was not called, no action is taken; style: it looks like the end of the
+/// program, but is not.
+pub const EXIT_PROGRAM_MAIN: &str = "lint.scope.exit-program-main";
+
+/// A main program with no `STOP RUN` and no `GOBACK`: it ends by reaching the end of its
+/// procedure division. Style: make the end of the program explicit.
+pub const MAIN_NO_STOP_RUN: &str = "lint.scope.main-no-stop-run";
+
+/// Whether a node is a source unit of its own: a nested program, function, class or method.
+fn is_unit(node: &Rc<Tree>) -> bool {
+    const UNITS: [&str; 7] = [
+        "sourceUnit",
+        "factoryDefinition",
+        "classObjectDefinition",
+        "instanceDefinition",
+        "methodDefinition",
+        "iteratorDefinition",
+        "propertyDefinition",
+    ];
+    UNITS.iter().any(|u| node.is_node_named(u))
+}
+
+/// The nodes below `root`, without those in the source units nested in it.
+fn own_nodes(root: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    fn walk(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+        for c in node.children() {
+            if is_unit(&c) {
+                continue;
+            }
+            out.push(c.clone());
+            walk(&c, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(root, &mut out);
+    out
+}
+
+/// The `programDefinition` of a main program, if it is one: not a function, class or method.
+fn main_program(p: &cobaltite_semantics::Program) -> Option<Rc<Tree>> {
+    if p.parent.is_some() || p.is_object {
+        return None;
+    }
+    if p.node.is_node_named("programDefinition") {
+        return Some(p.node.clone());
+    }
+    p.node.child_named("programDefinition")
+}
+
+fn words(node: &Rc<Tree>) -> Vec<String> {
+    node.tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| !t.is_empty()).collect()
+}
+
+/// `EXIT PROGRAM` in a main program.
+fn exit_program_main(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    for p in &model.programs {
+        if main_program(p).is_none() {
+            continue;
+        }
+        for node in own_nodes(&p.node) {
+            if !node.is_node_named("exitStatement") {
+                continue;
+            }
+            let program = node.child_named("endpoint").is_some_and(|e| {
+                let w = words(&e);
+                w.len() == 1 && w[0] == "PROGRAM"
+            });
+            if program {
+                found.push((EXIT_PROGRAM_MAIN, node.clone(), format!("EXIT PROGRAM in main program {} does nothing: execution goes on", p.name)));
+            }
+        }
+    }
+}
+
+/// A main program which has neither `STOP RUN` nor `GOBACK`. Programs with CICS commands are left
+/// out: they end with `EXEC CICS RETURN`.
+fn main_no_stop_run(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    for p in &model.programs {
+        let Some(definition) = main_program(p) else { continue };
+        let own = own_nodes(&p.node);
+        if own.iter().any(|n| n.is_node_named("execCICSStatement")) {
+            continue;
+        }
+        let Some(division) = own.iter().find(|n| n.is_node_named("procedureDivision")).cloned() else { continue };
+        let in_division = own_nodes(&division);
+        if !in_division.iter().any(|n| n.is_node_named("statement")) {
+            continue;
+        }
+        let ends = in_division.iter().any(|n| match n.name().unwrap_or_default() {
+            "gobackStatement" => true,
+            "stopStatement" => {
+                n.has_child("endpoint") || words(n).get(1).is_some_and(|w| w == "RUN" || w == "ERROR")
+            }
+            _ => false,
+        });
+        if !ends {
+            found.push((MAIN_NO_STOP_RUN, definition, format!("main program {} has no STOP RUN and no GOBACK", p.name)));
+        }
+    }
+}
+
 /// What the rules of this group find in the model.
 pub(super) fn model_rules(model: &Model, _settings: &Settings, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
     missing_end_program(model, found);
+    exit_program_main(model, found);
+    main_no_stop_run(model, found);
 }

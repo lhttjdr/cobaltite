@@ -24,6 +24,54 @@ pub const FALL_THROUGH: &str = "lint.flow.fall-through";
 /// a matter of style to avoid it.
 pub const GO_TO_OUT_OF_RANGE: &str = "lint.flow.go-to-out-of-range";
 
+/// A `WHEN` of an `EVALUATE` which repeats the values of an earlier `WHEN` of the same statement: the
+/// `WHEN`s are tested in order and the first one which matches is taken, so the repeated one can never
+/// be chosen. Style: dead code. Not reported when an object calls a function, whose result can differ
+/// from one test to the next.
+pub const REPEATED_WHEN: &str = "lint.flow.repeated-when";
+
+/// The values of each object of a `WHEN`, upper case outside literals, or `None` when it cannot be
+/// compared safely (a function call).
+fn when_key(when: &Rc<Tree>) -> Option<Vec<String>> {
+    let mut out = Vec::new();
+    for object in when.children_named("object") {
+        let mut text = String::new();
+        for t in object.tokens() {
+            let s = t.text();
+            let literal = s.starts_with('\'') || s.starts_with('"') || s.chars().next().is_some_and(|c| c.is_ascii_digit());
+            let part = if literal { s.to_string() } else { s.to_uppercase() };
+            text.extend(part.chars().filter(|c| !c.is_whitespace()));
+        }
+        if text.contains("FUNCTION") || text.contains('%') {
+            return None;
+        }
+        out.push(text);
+    }
+    (!out.is_empty()).then_some(out)
+}
+
+/// `WHEN`s which repeat an earlier `WHEN` of the same `EVALUATE`.
+fn repeated_when(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
+    match node.name().unwrap_or_default() {
+        "sqlStatement" | "execSQLStatement" | "execCICSStatement" => return,
+        "evaluateStatement" => {
+            let mut seen: Vec<Vec<String>> = Vec::new();
+            for when in node.children_named("when") {
+                let Some(key) = when_key(&when) else { continue };
+                if seen.contains(&key) {
+                    found.push((REPEATED_WHEN, when.clone(), "WHEN repeats the values of an earlier WHEN, which is chosen first".into()));
+                } else {
+                    seen.push(key);
+                }
+            }
+        }
+        _ => {}
+    }
+    for c in node.children() {
+        repeated_when(&c, found);
+    }
+}
+
 /// What the rules of this group find in the tree.
 pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
     fn walk(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
@@ -37,6 +85,7 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
         }
     }
     walk(tree, found);
+    repeated_when(tree, found);
 }
 
 /// A paragraph which a PERFORM which can be executed runs, and from whose end control can go on to
