@@ -124,8 +124,8 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码，最多 200 个字符）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program` |
 | `BasicBlock` | 依次执行的一串语句 | `statements`（这些语句的 ID，按顺序） |
-| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`、`offset`、`length`（字节，已知时）、`occurs`、`redefines`（ID） |
-| `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`、`access`、`assign`（照原写法） |
+| `DataItem` | 数据描述项 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` 等）、`picture`、`usage`（`display`、`binary`、`packed`、`national` 等）、`occurs`（最大次数）、`occurs_depending`、`redefines`（ID） |
+| `FileDescription` | 程序里的一个文件，即 SELECT 与 FD | `name`、`organization`（没写时为 `sequential`）、`access`（没写时为 `sequential`）、`assign`（照原写法）、`sort` |
 | `File` | 外部文件，程序之间共享 | `name` |
 | `Table` | SQL 表或视图 | `name`、`schema` |
 | `Column` | 表的列 | `name` |
@@ -141,11 +141,12 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `HAS_BLOCK` | Paragraph；不在段落里的语句用 Section 或 Program | BasicBlock | | 程序 |
 | `FLOWS_TO` | BasicBlock | BasicBlock | `case`（[控制流](#控制流)） | 程序 |
 | `PERFORMS` | Statement（PERFORM、SORT、MERGE、XML PARSE、带 WHENEVER ... DO PERFORM 的 EXEC SQL） | Paragraph 或 Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`；`once` 没有） | 程序 |
-| `DEFINES` | Program | DataItem、FileDescription | | 程序 |
+| `DEFINES` | Program | DataItem（01、77、66 级）、FileDescription | | 程序 |
+| `HAS_RECORD` | FileDescription | DataItem | | 程序 |
 | `HAS_PART` | DataItem | DataItem | `order` | 程序 |
 | `REDEFINES` | DataItem | DataItem | | 程序 |
 | `OVERLAPS` | DataItem | DataItem | | 程序 |
-| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`）、`implicit` | 程序 |
+| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit` | 程序 |
 | `REACHES` | Statement | Statement | `item`（数据项的 ID） | 程序 |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（主变量的 ID）、`into`、`from` | 程序 |
 | `ASSIGNED_TO` | FileDescription | File | | 程序 |
@@ -201,12 +202,19 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 ## 数据流
 
-- `USES` 把每个语句连到它读或写的每个数据项：
-  - 被写的项：MOVE（含 CORRESPONDING，每对项一条边）、COMPUTE 等算术语句、INITIALIZE（每个被设值的基本项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL BY REFERENCE 的实参（`update`：被调程序可能写它）；
+- `USES` 把每个语句连到它读或写的每个数据项，取自使用分析的结果（`Program::uses`）：
+  - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL BY REFERENCE 的实参（`update`：被调程序可能读也可能写它）；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
-  - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS）带 `implicit: true`。
+  - `length`：只用到项的长度；`any`：用到它的地址，或它是文件的键；
+  - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的键）带 `implicit: true`；
+  - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
 - `REACHES` 从写某个项的语句，指向在控制流的某条路径上、中间没有再写、可能读它的语句。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。`REACHES` 表示"可能"：至少一条路径上成立。
-- `OVERLAPS` 连接存储重叠、但互不包含的两个项：REDEFINES 和 RENAMES。
+  - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
+  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。
+  - `item` 是被读的项。一次写对一次读涉及多个项时，每个项一条边：`REACHES[<项 ID>]`。
+- `OVERLAPS` 连接存储重叠、但互不包含的两个项：一个项和它 REDEFINES 的项；66 级项和它 RENAMES 的最外层各项。它们的组成部分也相互重叠。
+- 66 级项的 ID 带它的记录名 `data:P/REC.ALIAS`，与 COBOL 的限定方式一致；它由程序定义（DEFINES），不是记录的组成部分。
+- `offset` 和 `length` 暂不输出：它们所依赖的分析没有给出项在记录里的位置。
 
 ## 程序之间
 

@@ -70,7 +70,7 @@ fn counted(source: &str) -> (String, Vec<String>) {
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Default::default());
     let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>()).unwrap();
     let mut out = Vec::new();
-    let mut counts = Vec::new();
+    let mut coverage = cobaltite_interp::Coverage::default();
     let world = cobaltite_interp::World {
         input: &mut &b""[..],
         out: &mut out,
@@ -83,7 +83,7 @@ fn counted(source: &str) -> (String, Vec<String>) {
         described: None,
         terminal: None,
     };
-    let result = cobaltite_interp::run_counted(&programs, world, &mut counts);
+    let result = cobaltite_interp::run_counted(&programs, world, &mut coverage);
     if let Err(e) = result {
         out.extend(format!("{e}").bytes());
     }
@@ -91,7 +91,7 @@ fn counted(source: &str) -> (String, Vec<String>) {
     let lines = p
         .probes
         .iter()
-        .zip(&counts[0])
+        .zip(&coverage.counts[0])
         .map(|(probe, n)| match probe {
             Probe::Procedure(i) => format!("{} {n}", p.procedures[*i]),
             Probe::Statement(i) => format!("{}@{} {n}", p.statements[*i].kind, p.statements[*i].position.line),

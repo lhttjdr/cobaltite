@@ -151,8 +151,8 @@ Only here are the properties flat.
 | `Paragraph` | a paragraph | `name` |
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source, at most 200 characters), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`) |
 | `BasicBlock` | statements run one after the other | `statements` (their ids, in order) |
-| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage`, `offset`, `length` (bytes, where known), `occurs`, `redefines` (an id) |
-| `FileDescription` | a file of a program, SELECT and FD | `name`, `organization`, `access`, `assign` (as written) |
+| `DataItem` | a data description entry | `name`, `level`, `section` (`file`, `working-storage`, `local-storage`, `linkage`, ...), `picture`, `usage` (`display`, `binary`, `packed`, `national`, ...), `occurs` (the most), `occurs_depending`, `redefines` (an id) |
+| `FileDescription` | a file of a program, SELECT and FD | `name`, `organization` (`sequential` if none), `access` (`sequential` if none), `assign` (as written), `sort` |
 | `File` | an external file, shared by programs | `name` |
 | `Table` | an SQL table or view | `name`, `schema` |
 | `Column` | a column of a table | `name` |
@@ -168,11 +168,12 @@ Only here are the properties flat.
 | `HAS_BLOCK` | Paragraph; Section or Program for statements in no paragraph | BasicBlock | | the program |
 | `FLOWS_TO` | BasicBlock | BasicBlock | `case` ([Control flow](#control-flow)) | the program |
 | `PERFORMS` | Statement (PERFORM, SORT, MERGE, XML PARSE, EXEC SQL with WHENEVER ... DO PERFORM) | Paragraph or Section | `thru` (an id), `loop` (`once`, `times`, `until`, `varying`), `test` (`before`, `after`; not for `once`) | the program |
-| `DEFINES` | Program | DataItem, FileDescription | | the program |
+| `DEFINES` | Program | DataItem (level 01, 77, 66), FileDescription | | the program |
+| `HAS_RECORD` | FileDescription | DataItem | | the program |
 | `HAS_PART` | DataItem | DataItem | `order` | the program |
 | `REDEFINES` | DataItem | DataItem | | the program |
 | `OVERLAPS` | DataItem | DataItem | | the program |
-| `USES` | Statement | DataItem | `access` (`read`, `write`, `update`), `implicit` | the program |
+| `USES` | Statement | DataItem | `access` (`read`, `write`, `update`, `length`, `any`), `implicit` | the program |
 | `REACHES` | Statement | Statement | `item` (the id of the data item) | the program |
 | `READS`, `WRITES` | Statement | FileDescription, Table, Column, Container | `host` (the ids of the host variables), `into`, `from` | the program |
 | `ASSIGNED_TO` | FileDescription | File | | the program |
@@ -244,19 +245,36 @@ How the edges are made:
 
 ## Data flow
 
-- `USES` joins each statement to each data item it reads or writes:
-  - the items written are those of MOVE (CORRESPONDING too, one edge for each pair of items), COMPUTE
-    and the other arithmetic statements, INITIALIZE (each elementary item set), READ INTO, RETURN INTO,
-    ACCEPT, the receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE
-    (`update`: the called program may write them);
+- `USES` joins each statement to each data item it reads or writes, as the analysis of uses finds
+  them (`Program::uses`):
+  - the items written are those of MOVE (CORRESPONDING too, one edge for each item), COMPUTE and the
+    other arithmetic statements, INITIALIZE (the item it names), READ INTO, RETURN INTO, ACCEPT, the
+    receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE (`update`:
+    the called program may read and write them);
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
-  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS) have `implicit: true`.
+  - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
+    a file;
+  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the keys of a file) have
+    `implicit: true`;
+  - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`.
 - `REACHES` goes from a statement which writes an item to a statement which may read it with no write
   between on some path through the control flow. It counts storage, not names: a write of a group
   reaches a read of an item in it, and a write of an item reaches a read of the item that REDEFINES it
   or overlaps it (level 66 RENAMES too). `REACHES` says "may": it holds for at least one path.
-- `OVERLAPS` joins two items whose storage overlaps when neither contains the other: REDEFINES and
-  RENAMES.
+  - The paths are those of `FLOWS_TO`, with PERFORM, its return, and the declaratives.
+  - A write ends the earlier ones only where it surely gives all of their storage a value: MOVE,
+    INITIALIZE, SET, and the arithmetic statements without ON SIZE ERROR, of an item that is or holds
+    the earlier one, not an element of a table nor a part by reference modification. READ INTO and
+    ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL may not
+    write it.
+  - `item` is the item read. Where one write reaches one read for several items, each has an edge,
+    `REACHES[<item id>]`.
+- `OVERLAPS` joins two items whose storage overlaps when neither contains the other: an item and the
+  one it REDEFINES, and a level 66 item and the outermost items it RENAMES. Their parts overlap too.
+- A level 66 item has the id of its record, `data:P/REC.ALIAS`, as COBOL qualifies it, and is
+  defined by the program: it is no part of the record.
+- `offset` and `length` are not written yet: the analysis these come from does not give where an item
+  is in its record.
 
 ## Between programs
 

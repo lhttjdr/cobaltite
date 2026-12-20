@@ -124,8 +124,8 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（ソース、200 文字まで）、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
-| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`、`offset`、`length`（バイト、わかる場合）、`occurs`、`redefines`（ID） |
-| `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`、`access`、`assign`（書いたとおり） |
+| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID） |
+| `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
 | `Table` | SQL の表またはビュー | `name`、`schema` |
 | `Column` | 表の列 | `name` |
@@ -141,11 +141,12 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 | `HAS_BLOCK` | Paragraph。段落にない文は Section か Program | BasicBlock | | プログラム |
 | `FLOWS_TO` | BasicBlock | BasicBlock | `case`（[制御フロー](#制御フロー)） | プログラム |
 | `PERFORMS` | Statement（PERFORM、SORT、MERGE、XML PARSE、WHENEVER ... DO PERFORM のある EXEC SQL） | Paragraph または Section | `thru`（ID）、`loop`（`once`、`times`、`until`、`varying`）、`test`（`before`、`after`。`once` にはない） | プログラム |
-| `DEFINES` | Program | DataItem、FileDescription | | プログラム |
+| `DEFINES` | Program | DataItem（01、77、66 レベル）、FileDescription | | プログラム |
+| `HAS_RECORD` | FileDescription | DataItem | | プログラム |
 | `HAS_PART` | DataItem | DataItem | `order` | プログラム |
 | `REDEFINES` | DataItem | DataItem | | プログラム |
 | `OVERLAPS` | DataItem | DataItem | | プログラム |
-| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`）、`implicit` | プログラム |
+| `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit` | プログラム |
 | `REACHES` | Statement | Statement | `item`（データ項目の ID） | プログラム |
 | `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（ホスト変数の ID）、`into`、`from` | プログラム |
 | `ASSIGNED_TO` | FileDescription | File | | プログラム |
@@ -201,12 +202,19 @@ ID は `<kind>:<name>` と書く。kind によって型の違う ID を分ける
 
 ## データフロー
 
-- `USES` は各文を、その文が読み書きする各データ項目につなぐ：
-  - 書かれる項目：MOVE（CORRESPONDING も含め、項目の組ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（値を設定される各基本項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが書くかもしれない）。
+- `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
+  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが読み書きするかもしれない）。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
-  - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS）は `implicit: true` を持つ。
+  - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルのキーである。
+  - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのキー）は `implicit: true` を持つ。
+  - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。
 - `REACHES` は、ある項目を書く文から、制御フローのある経路上で途中に書き込みがなく、その項目を読みうる文へ向かう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。`REACHES` は「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
-- `OVERLAPS` は、記憶域が重なるがどちらも他方を含まない 2 つの項目をつなぐ：REDEFINES と RENAMES。
+  - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
+  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。
+  - `item` は読まれる項目である。1 つの書き込みが 1 つの読み取りに複数の項目で届くときは、項目ごとに辺がある：`REACHES[<項目の ID>]`。
+- `OVERLAPS` は、記憶域が重なるがどちらも他方を含まない 2 つの項目をつなぐ：ある項目とそれが REDEFINES する項目、66 レベルの項目とそれが RENAMES する一番外側の各項目。それらの部分も重なる。
+- 66 レベルの項目の ID は、COBOL の修飾と同じくレコード名を含む `data:P/REC.ALIAS` である。プログラムが定義し（DEFINES）、レコードの部分ではない。
+- `offset` と `length` はまだ書かない：もとになる解析が、項目のレコード内の位置を与えないため。
 
 ## プログラム間
 

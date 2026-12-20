@@ -1487,6 +1487,7 @@ impl<'a> Gen<'a> {
                 self.line(format!("br label %{}", if *b { yes } else { no }));
                 return;
             }
+            Condition::Observed { inner, .. } => return self.condition(inner, yes, no),
             Condition::Not(c) => return self.condition(c, no, yes),
             Condition::And(a, b) => {
                 let middle = self.label();

@@ -1283,6 +1283,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // And the cursor of the database which a block opened for it.
                     if let Some(db) = self.session.database.as_mut() {
                         let _ = db.close(&to_database::variable_cursor(handle));
+                        // And the LOB of the database of a locator.
+                        let _ = db.lob(database::LobOp::Forget(handle));
                     }
                     // CONTEXT FREE puts a null pointer into it (E-15); of FREE the manual does not say so.
                     if *kind == HandleKind::Context {

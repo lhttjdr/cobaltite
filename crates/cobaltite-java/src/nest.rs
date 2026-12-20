@@ -484,6 +484,7 @@ fn expression(e: &mut Expression, f: Change) {
 
 fn condition(c: &mut Condition, f: Change) {
     match c {
+        Condition::Observed { inner, .. } => condition(inner, f),
         Condition::Not(c) => condition(c, f),
         Condition::And(a, b) | Condition::Or(a, b) => {
             condition(a, f);

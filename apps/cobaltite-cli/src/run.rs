@@ -380,7 +380,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         None => local.as_mut().map(|l| l as &mut dyn Control),
     };
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
-    let mut counts = Vec::new();
+    let mut counts = cobaltite_interp::Coverage::default();
     let result = match &o.coverage {
         Some(_) => cobaltite_interp::run_counted(&all.programs, world, &mut counts),
         None => cobaltite_interp::run_in(&all.programs, world),
