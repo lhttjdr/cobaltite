@@ -199,29 +199,44 @@ fn line_format(tokens: &[TokenRef]) -> LineFormat {
     LineFormat::Other
 }
 
-/// The tokens of EXEC blocks and of pseudo-text, which are not laid out.
-fn protected_tokens(tree: &Rc<Tree>) -> HashSet<(i32, i32)> {
-    fn walk(node: &Rc<Tree>, set: &mut HashSet<(i32, i32)>) {
-        let protect = match node.name() {
-            Some(name) => {
-                (name.starts_with("exec") && name.ends_with("Statement"))
-                    || name.contains("pseudo")
-                    || matches!(name, "copyStatement" | "copyStatementBody" | "replaceStatement" | "replacing")
-            }
-            None => false,
-        };
-        if protect {
-            for t in node.tokens() {
-                set.insert(key(&t));
+/// The tokens of EXEC blocks and of pseudo-text, which are not words of COBOL, and the first
+/// and last tokens of every EXEC block.
+fn protected_sets(tree: &Rc<Tree>) -> (HashSet<(i32, i32)>, HashSet<(i32, i32)>, Vec<((i32, i32), (i32, i32))>) {
+    fn walk(
+        node: &Rc<Tree>,
+        all: &mut HashSet<(i32, i32)>,
+        exec: &mut HashSet<(i32, i32)>,
+        blocks: &mut Vec<((i32, i32), (i32, i32))>,
+    ) {
+        if let Some(name) = node.name() {
+            let is_exec = name.starts_with("exec") && name.ends_with("Statement");
+            let protect = is_exec
+                || name.contains("pseudo")
+                || matches!(name, "copyStatement" | "copyStatementBody" | "replaceStatement" | "replacing");
+            if protect {
+                for t in node.tokens() {
+                    let k = key(&t);
+                    all.insert(k);
+                    if is_exec {
+                        exec.insert(k);
+                    }
+                }
+                if is_exec {
+                    if let (Some(a), Some(b)) = (node.start_token(), node.end_token()) {
+                        blocks.push((key(&a), key(&b)));
+                    }
+                }
             }
         }
         for c in node.children() {
-            walk(&c, set);
+            walk(&c, all, exec, blocks);
         }
     }
-    let mut set = HashSet::new();
-    walk(tree, &mut set);
-    set
+    let mut all = HashSet::new();
+    let mut exec = HashSet::new();
+    let mut blocks = Vec::new();
+    walk(tree, &mut all, &mut exec, &mut blocks);
+    (all, exec, blocks)
 }
 
 /// The first token of every item which starts in area A: division, section and paragraph headers,
@@ -489,25 +504,33 @@ struct SrcLine {
     ident: Option<usize>,
     eol: Option<usize>,
     format: LineFormat,
-    /// Not laid out by the rules of step 3: kept as it was (a comment line, a directive, an
-    /// EXEC block, a free-format line, a blank line...).
+    /// Not laid out line by line: kept as it was (a comment line, a directive, pseudo-text, a
+    /// free-format line, a blank line...).
     verbatim: bool,
+    /// Has tokens of an EXEC block.
+    exec_line: bool,
     numeric_seq: bool,
 }
 
-fn build_lines(tokens: &[TokenRef], protected: &HashSet<(i32, i32)>) -> Vec<SrcLine> {
+fn build_lines(tokens: &[TokenRef], protected: &HashSet<(i32, i32)>, exec: &HashSet<(i32, i32)>) -> Vec<SrcLine> {
     let mut lines = Vec::new();
     let mut start = 0;
     for i in 0..tokens.len() {
         if tokens[i].has_tag(Tag::END_OF_LINE) || i + 1 == tokens.len() {
-            lines.push(make_line(tokens, start, i, protected));
+            lines.push(make_line(tokens, start, i, protected, exec));
             start = i + 1;
         }
     }
     lines
 }
 
-fn make_line(tokens: &[TokenRef], start: usize, end: usize, protected: &HashSet<(i32, i32)>) -> SrcLine {
+fn make_line(
+    tokens: &[TokenRef],
+    start: usize,
+    end: usize,
+    protected: &HashSet<(i32, i32)>,
+    exec: &HashSet<(i32, i32)>,
+) -> SrcLine {
     let range = &tokens[start..=end];
     let find = |tag: Tag| range.iter().position(|t| t.has_tag(tag)).map(|p| start + p);
     let seq = find(Tag::SEQUENCE_NUMBER_AREA);
@@ -519,7 +542,9 @@ fn make_line(tokens: &[TokenRef], start: usize, end: usize, protected: &HashSet<
         t.has_any_tag(&[Tag::SKIPPED, Tag::COMPILER_DIRECTIVE, Tag::SOURCE_FORMAT_DIRECTIVE, Tag::SOURCE_LISTING_DIRECTIVE])
     });
     let indicator_blank = indicator.is_none_or(|i| tokens[i].text().trim().is_empty());
-    let is_protected = range.iter().any(|t| protected.contains(&key(t)));
+    let exec_line = range.iter().any(|t| exec.contains(&key(t)));
+    // EXEC blocks have rules of their own; other protected text keeps its line as it was.
+    let is_protected = range.iter().any(|t| { let k = key(t); protected.contains(&k) && !exec.contains(&k) });
     let is_code = |t: &TokenRef| !t.has_tag(Tag::WHITESPACE) && !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::END_OF_LINE);
     let mut code_count = 0;
     for idx in start..=end {
@@ -535,7 +560,7 @@ fn make_line(tokens: &[TokenRef], start: usize, end: usize, protected: &HashSet<
         let t = tokens[i].text().trim();
         !t.is_empty() && t.chars().all(|c| c.is_ascii_digit())
     });
-    SrcLine { start, end, seq, indicator, ident, eol, format, verbatim: !reflowable, numeric_seq }
+    SrcLine { start, end, seq, indicator, ident, eol, format, verbatim: !reflowable, exec_line, numeric_seq }
 }
 
 /// The tokens of user-defined names: those inside a cobolWord, and names of defined statements.
@@ -760,6 +785,7 @@ fn lay_out_sentence(
     lines: &[SrcLine],
     breaks: &HashMap<usize, i32>,
     style: &Style,
+    exec_ranges: &HashMap<usize, usize>,
 ) -> Option<Vec<OutLine>> {
     let format = lines[line_of[s]].format;
     let base = if format == LineFormat::Free { 1 } else { AREA_B };
@@ -792,6 +818,98 @@ fn lay_out_sentence(
         }
         if t.has_tag(Tag::WHITESPACE) {
             i += 1;
+            continue;
+        }
+        if let Some(&ee) = exec_ranges.get(&i) {
+            // An EXEC block: its own rules (docs/formatter.md). The EXEC line starts at the
+            // statement's column, the lines between move by the same amount, and END-EXEC
+            // alone on its line is aligned with EXEC. Nothing inside changes. If it would not
+            // fit in fixed format, every line stays at its column.
+            let d = breaks.get(&i).copied().unwrap_or(0);
+            if started && !body.is_empty() {
+                out.push(OutLine::Formatted { origin, col, body: std::mem::take(&mut body) });
+            }
+            body.clear();
+            width = 0;
+            prev = None;
+            pending = None;
+            started = true;
+            let first_line = line_of[i];
+            let last_line = line_of[ee];
+            let mut raw_lines: Vec<(usize, i32, String, bool)> = Vec::new();
+            for li in first_line..=last_line {
+                let mut line_tokens: Vec<usize> = Vec::new();
+                for k in i..=ee {
+                    if line_of[k] != li {
+                        continue;
+                    }
+                    let u = &tokens[k];
+                    if u.has_tag(Tag::SEQUENCE_NUMBER_AREA)
+                        || u.has_tag(Tag::INDICATOR_AREA)
+                        || u.has_tag(Tag::IDENTIFICATION_AREA)
+                        || u.has_tag(Tag::END_OF_LINE)
+                    {
+                        continue;
+                    }
+                    line_tokens.push(k);
+                }
+                let first_code = line_tokens.iter().position(|&k| !tokens[k].has_tag(Tag::WHITESPACE));
+                match first_code {
+                    Some(p) => {
+                        let orig = tokens[line_tokens[p]].start().column();
+                        let mut text = String::new();
+                        for &k in &line_tokens[p..] {
+                            text.push_str(tokens[k].text());
+                        }
+                        let text = text.trim_end().to_string();
+                        let non_ws: Vec<usize> = line_tokens.iter().copied().filter(|&k| !tokens[k].has_tag(Tag::WHITESPACE)).collect();
+                        let end_alone = non_ws.len() == 1 && tokens[non_ws[0]].text().eq_ignore_ascii_case("END-EXEC");
+                        raw_lines.push((li, orig, text, end_alone));
+                    }
+                    None => raw_lines.push((li, col_of(d), String::new(), false)),
+                }
+            }
+            let target_first = col_of(d);
+            let delta = raw_lines.first().map_or(0, |(_, orig, _, _)| target_first - orig);
+            let margin_fixed = format == LineFormat::Fixed;
+            let cols_of = |align_end: bool| -> Option<Vec<i32>> {
+                let mut cols = Vec::new();
+                for (idx, (_, orig, text, end_alone)) in raw_lines.iter().enumerate() {
+                    let c = if idx == 0 {
+                        target_first
+                    } else if align_end && *end_alone {
+                        target_first
+                    } else {
+                        orig + delta
+                    };
+                    if margin_fixed {
+                        let w = width_in_columns(text);
+                        if c < AREA_A || c + w.max(1) - 1 > FIXED_MARGIN {
+                            return None;
+                        }
+                    }
+                    cols.push(c);
+                }
+                Some(cols)
+            };
+            let cols = cols_of(true)
+                .or_else(|| cols_of(false))
+                .unwrap_or_else(|| raw_lines.iter().map(|(_, orig, _, _)| *orig).collect());
+            let n = raw_lines.len();
+            for (idx, ((li, _, text, _), c)) in raw_lines.into_iter().zip(cols).enumerate() {
+                if idx + 1 == n {
+                    body = text;
+                    col = c;
+                    depth = d;
+                    origin = li;
+                    width = width_in_columns(&body);
+                    prev = Some(ee);
+                    started = true;
+                } else {
+                    out.push(OutLine::Formatted { origin: li, col: c, body: text });
+                }
+            }
+            i = ee + 1;
             continue;
         }
         if t.has_tag(Tag::COMMENT) {
@@ -924,10 +1042,10 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
     if style.renumber == Some(0) {
         return Err(Refusal::Renumber("the step of --renumber must not be zero".into()));
     }
-    let protected = protected_tokens(tree);
+    let (protected, exec_tokens, exec_keys) = protected_sets(tree);
     let area_a = area_a_starts(tree);
     let mut tokens = tree.tokens();
-    let lines = build_lines(&tokens, &protected);
+    let lines = build_lines(&tokens, &protected, &exec_tokens);
     if lines.is_empty() {
         let mut out = String::new();
         let all: String = tree.all_text();
@@ -948,6 +1066,14 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
     for (i, t) in tokens.iter().enumerate() {
         let s = t.start();
         pos.insert((s.linenumber, s.position_in_line), i);
+    }
+    let mut exec_ranges: HashMap<usize, usize> = HashMap::new();
+    for (a, b) in exec_keys {
+        if let (Some(&start), Some(&end)) = (pos.get(&a), pos.get(&b)) {
+            if start <= end {
+                exec_ranges.entry(start).or_insert(end);
+            }
+        }
     }
     let mut info = StatementInfo::default();
     if style.one_statement_per_line {
@@ -973,7 +1099,8 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
             let mut clean = true;
             let mut first_format: Option<LineFormat> = None;
             for i in s..=e {
-                if protected.contains(&key(&tokens[i])) {
+                let k = key(&tokens[i]);
+                if protected.contains(&k) && !exec_tokens.contains(&k) {
                     clean = false;
                     break;
                 }
@@ -1018,7 +1145,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
                 }
                 break;
             }
-            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style) {
+            if let Some(ols) = lay_out_sentence(&tokens, s, e_ext, &line_of, &lines, &info.breaks, style, &exec_ranges) {
                 let idx = accepted.len();
                 sentence_starts.insert(s, idx);
                 last_end = Some(e_ext);
@@ -1026,7 +1153,13 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
             }
         }
     }
-     // All the rest, line by line.
+     let mut accepted_lines: HashSet<usize> = HashSet::new();
+    for (s, e, _) in &accepted {
+        for k in *s..=*e {
+            accepted_lines.insert(line_of[k]);
+        }
+    }
+    // All the rest, line by line.
     let mut out_lines: Vec<OutLine> = Vec::new();
     let is_code = |k: usize| {
         let t = &tokens[k];
@@ -1041,7 +1174,7 @@ fn layout(tree: &Rc<Tree>, text: &str, style: &Style, dialect: Option<Dialect>) 
         }
         let li = line_of[i];
         let l = &lines[li];
-        if l.verbatim {
+        if l.verbatim || (l.exec_line && !accepted_lines.contains(&li)) {
             let mut raw = String::new();
             for k in l.start..=l.end {
                 if Some(k) == l.seq || Some(k) == l.eol {
