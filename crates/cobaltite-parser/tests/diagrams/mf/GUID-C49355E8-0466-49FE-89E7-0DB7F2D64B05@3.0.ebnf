@@ -1,6 +1,6 @@
 id: GUID-C49355E8-0466-49FE-89E7-0DB7F2D64B05
 page: HRLHLHPDFC03 SET 文, 書き方 18 (配列のサイズ)
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdfc50
 # without =; the whole format in a box of NET
 place: procedure

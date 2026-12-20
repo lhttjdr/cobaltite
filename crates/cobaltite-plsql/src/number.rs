@@ -101,7 +101,7 @@ impl Number {
     }
 
     /// The decimal digits, and where the point is after them.
-    fn decimal(&self) -> (Vec<u8>, i64) {
+    pub(crate) fn decimal(&self) -> (Vec<u8>, i64) {
         let mut d = Vec::with_capacity(self.digits.len() * 2);
         for &p in &self.digits {
             d.push(p / 10);
@@ -352,6 +352,59 @@ impl Number {
         }
         let m = m as u32;
         if r.negative { (0u32.wrapping_sub(m)) as i32 } else { m as i32 }
+    }
+
+    /// From decimal digits, with a point after `point` of them and a sign, rounded half away from
+    /// zero to 20 pairs of base 100 (40 digits), as a NUMBER from a text is: Oracle rounds what
+    /// does not fit, and overflows above 1.0 x 10^126.
+    pub(crate) fn from_decimal_rounded(negative: bool, decimal: &[u8], point: i64) -> Result<Number, Arithmetic> {
+        let first = decimal.iter().position(|&d| d != 0);
+        let Some(first) = first else { return Ok(Number::ZERO) };
+        let last = decimal.iter().rposition(|&d| d != 0).unwrap_or(first);
+        let decimal = &decimal[first..=last];
+        let point = point - first as i64;
+        let pad = point.rem_euclid(2) as usize;
+        let mut padded = vec![0u8; pad];
+        padded.extend_from_slice(decimal);
+        if padded.len() % 2 == 1 {
+            padded.push(0);
+        }
+        let mut digits: Vec<u8> = padded.chunks(2).map(|p| p[0] * 10 + p[1]).collect();
+        let mut exponent = i32::try_from((point + pad as i64) / 2).map_err(|_| Arithmetic::Overflow)?;
+        if digits.len() > MOST {
+            let guard = digits[MOST];
+            digits.truncate(MOST);
+            if guard >= 50 {
+                let mut i = digits.len();
+                loop {
+                    if i == 0 {
+                        digits.insert(0, 1);
+                        digits.truncate(MOST);
+                        exponent += 1;
+                        break;
+                    }
+                    i -= 1;
+                    digits[i] += 1;
+                    if digits[i] < 100 {
+                        break;
+                    }
+                    digits[i] = 0;
+                }
+            }
+        }
+        while digits.last() == Some(&0) {
+            digits.pop();
+        }
+        if digits.is_empty() {
+            return Ok(Number::ZERO);
+        }
+        if exponent > 63 && !(exponent == 64 && digits == [1]) {
+            return Err(Arithmetic::Overflow);
+        }
+        if exponent < -64 {
+            return Ok(Number::ZERO);
+        }
+        Ok(Number { negative: negative && !digits.is_empty(), digits, exponent })
     }
 
     /// The integer value, if it has no digits after the point and fits i64.

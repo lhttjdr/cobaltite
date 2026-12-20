@@ -40,7 +40,7 @@
 - 输入描述是环境变量 `COBALTITE_INPUT` 指定的文件（与编译后的程序相同），或系统属性 `cobaltite.input` 指定的文件。没有它时，含 `EXEC SQL` 的程序在开始前就结束，与 `run` 相同。
 - 每条语句是由 IR 生成的 `CobolSql.Statement` 常量。执行时，生成的代码把每个宿主变量的 `Cobol.Area` 交给 `CobolSql`，`CobolSql` 像程序那样读写这些字节。
 - 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
-- Java 尚未支持：方式 4 的 SQLDA 和 ANSI 动态 SQL 的描述符、LOB 语句、NLS 和 national 项、描述中没有的参数所占的字节、PL/SQL 解释器执行的块，以及通过 JDBC 的 `[database]`（[todo.md](../todo.md#to-do)）。
+- Java 尚未支持：LOB 语句、NLS 和 national 项、PL/SQL 块设置的宿主表、描述中没有的参数所占的字节、PL/SQL 解释器执行的块，以及通过 JDBC 的 `[database]`（[todo.md](../todo.md#to-do)）。
 
 ### 数字和算术
 

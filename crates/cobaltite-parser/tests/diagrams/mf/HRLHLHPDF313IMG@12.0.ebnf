@@ -1,0 +1,8 @@
+id: HRLHLHPDF313IMG
+page: HRLHLHPDF406 CODE-SET 句, as the English pages of Visual COBOL 11.0 and 12.0 draw it (Mfqq6pMbMQ1ZrR6Raq8fuA)
+versions: 11.0 12.0
+place: file-description
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+note: 12.0 underlines IS, where the Japanese image of 11.0 does not; a level does not tell the two apart.
+---
+CODE-SET IS alphabet-name <MF: [ FOR { identifier-1 } ... ]>

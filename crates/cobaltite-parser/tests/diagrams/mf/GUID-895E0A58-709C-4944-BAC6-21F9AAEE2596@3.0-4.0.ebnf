@@ -1,6 +1,6 @@
 id: GUID-895E0A58-709C-4944-BAC6-21F9AAEE2596
 page: HRLHLHPDF509 CONTROL 句
-versions: 3.0 4.0
+versions: 2.1-4.0
 image: 3.0 | lrpdf510
 image: 4.0 | lrpdf510
 check: control | as in 5.0 to 11.0, with fewer words and the colours as integers (HRLHLHPDF509 of 3.0)

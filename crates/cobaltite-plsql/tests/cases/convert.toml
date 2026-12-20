@@ -1,0 +1,342 @@
+# Implicit conversions between NUMBER, text and datetimes (SQL Language Reference 23, "Implicit
+# Data Conversion", 2-59 to 2-61) and the number formats of TO_CHAR and TO_NUMBER (Table 2-16 and
+# 2-17, 2-84 to 2-92; TO_CHAR (number) and TO_NUMBER, chapter 7). Values are those of Oracle AI
+# Database 26ai Free 23.26.4 in a session with its default NLS settings (AMERICAN_AMERICA: numeric
+# characters ".,", currency "$").
+
+[[case]]
+name = "a text in arithmetic is a NUMBER"
+manual = "SQL LR 23, Implicit Data Conversion, Text Literal Example, 2-60"
+block = "BEGIN :1 := '12' + 1; :2 := ' 12 ' + 1; :3 := '12.5' * 2; :4 := '-3' + 1; :5 := '+3' + 0; :6 := '1e2' + 1; :7 := '1E+2' + 1; :8 := '.5' + 0; :9 := '5.' + 0; :10 := '0.1' + '0.2'; :11 := -'5'; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "13" }, { value = "13" }, { value = "25" }, { value = "-2" }, { value = "3" }, { value = "101" }, { value = "101" }, { value = "0.5" }, { value = "5" }, { value = "0.3" }, { value = "-5" }]
+
+[[case]]
+name = "a text which is no NUMBER in arithmetic is ORA-06502 character to number conversion"
+manual = "SQL LR 23, Implicit Data Conversion, 2-59; Oracle Database Free 23.26 message"
+block = "BEGIN :1 := '1,000' + 0; END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a sign may not be apart from the digits"
+manual = "measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := '- 3' + 0; END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "letters after the digits are no NUMBER"
+manual = "measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := '12abc' + 1; END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a blank text is no NUMBER (but the empty literal is NULL)"
+manual = "LR 23, 3-11 ('' is NULL); measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := ' ' + 1; END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "the empty literal in arithmetic is NULL"
+manual = "LR 23, 3-11"
+block = "BEGIN :1 := '' + 1; :2 := '' || ''; END;"
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{}, {}]
+
+[[case]]
+name = "comparing a text with a number converts the text to a NUMBER"
+manual = "SQL LR 23, Implicit Data Type Conversion Rules, 2-59"
+block = "BEGIN :1 := CASE WHEN '10' = 10 THEN 1 ELSE 0 END; :2 := CASE WHEN '10' > 9 THEN 1 ELSE 0 END; :3 := CASE WHEN 10 = '10.0' THEN 1 ELSE 0 END; :4 := CASE WHEN ' 10 ' = 10 THEN 1 ELSE 0 END; :5 := CASE WHEN '1' = '1.0' THEN 1 ELSE 0 END; :6 := CASE WHEN '10' BETWEEN 9 AND 11 THEN 1 ELSE 0 END; :7 := CASE WHEN '10' IN (10, 20) THEN 1 ELSE 0 END; :8 := CASE WHEN 10 BETWEEN '9' AND '11' THEN 1 ELSE 0 END; :9 := CASE WHEN '10' < '9' THEN 1 ELSE 0 END; :10 := CASE WHEN '10' < 9 THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "0" }]
+
+[[case]]
+name = "a text which is no NUMBER compared with a number is ORA-06502"
+manual = "SQL LR 23, Implicit Data Type Conversion Rules, 2-59"
+block = "BEGIN :1 := CASE WHEN 'abc' = 1 THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a NUMBER in concatenation is written as TO_CHAR without a format writes it"
+manual = "SQL LR 23, Implicit Data Type Conversion Rules, 2-59 (concatenation)"
+block = "DECLARE V VARCHAR2(60); N NUMBER; BEGIN V := 12.5 || 'x'; :1 := V; V := -0.5 || ''; :2 := V; V := 12 || ''; :3 := V; V := '12' || 3; :4 := V; V := 1e40 || ''; :5 := V; V := 1/3 || ''; :6 := V; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "12.5x" }, { value = "-.5" }, { value = "12" }, { value = "123" }, { value = "10000000000000000000000000000000000000000" }, { value = ".3333333333333333333333333333333333333333" }]
+
+[[case]]
+name = "a NUMBER concatenated with a text is written as a text"
+manual = "SQL LR 23, Concatenation Operator, 4-3; measured on Oracle Free 23.26.4"
+block = "DECLARE V VARCHAR2(20); BEGIN V := 12 || 'a'; :1 := V; :2 := 1.5 || 2; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "12a" }, { value = "1.52" }]
+
+[[case]]
+name = "a datetime or an interval in concatenation is written in its default format"
+manual = "SQL LR 23, Implicit Data Type Conversion Rules, 2-59"
+block = "DECLARE V VARCHAR2(100); BEGIN V := DATE '2024-01-31' || 'x'; :1 := V; V := DATE '2024-01-31' || NULL; :2 := V; V := 'a' || DATE '2024-01-31'; :3 := V; V := TIMESTAMP '2024-01-31 10:20:30.5' || 'x'; :4 := V; V := INTERVAL '1' DAY || 'x'; :5 := V; V := INTERVAL '1-2' YEAR TO MONTH || 'x'; :6 := V; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "31-JAN-24x" }, { value = "31-JAN-24" }, { value = "a31-JAN-24" }, { value = "31-JAN-24 10.20.30.500000000 AMx" }, { value = "+000000001 00:00:00.000000000x" }, { value = "+000000001-02x" }]
+
+[[case]]
+name = "assignment to a VARCHAR2 or CHAR converts a NUMBER, a datetime or an interval to its default text"
+manual = "SQL LR 23, Implicit Data Type Conversion Rules, 2-59 (assignments)"
+block = "DECLARE V VARCHAR2(60); C CHAR(10); BEGIN V := 12.5; :1 := V; V := -0.5; :2 := V; V := 1e40; :3 := V; V := DATE '2024-01-31'; :4 := V; V := TIMESTAMP '2024-01-31 10:20:30.5'; :5 := V; V := INTERVAL '1-2' YEAR TO MONTH; :6 := V; V := INTERVAL '4 5:12:10.222' DAY TO SECOND; :7 := V; C := 12; :8 := C; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "12.5" }, { value = "-.5" }, { value = "10000000000000000000000000000000000000000" }, { value = "31-JAN-24" }, { value = "31-JAN-24 10.20.30.500000000 AM" }, { value = "+000000001-02" }, { value = "+000000004 05:12:10.222000000" }, { value = "12        " }]
+
+[[case]]
+name = "a text assigned to a VARCHAR2 too small is ORA-06502"
+manual = "LR 23, 4-22"
+block = "DECLARE V VARCHAR2(20); BEGIN V := TIMESTAMP '2024-01-31 10:20:30.5'; END;"
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "comparing a text with a DATE converts the text to a DATE in NLS_DATE_FORMAT DD-MON-RR"
+manual = "SQL LR 23, Implicit Data Type Conversion Rules, 2-59, Date Example, 2-60"
+block = "DECLARE D DATE := DATE '2024-01-31'; BEGIN :1 := CASE WHEN D = '31-JAN-24' THEN 1 ELSE 0 END; :2 := CASE WHEN '31-JAN-24' = D THEN 1 ELSE 0 END; :3 := CASE WHEN D < '01-FEB-24' THEN 1 ELSE 0 END; :4 := CASE WHEN D = '31-JAN-2024' THEN 1 ELSE 0 END; :5 := CASE WHEN '30-JAN-24' = D THEN 1 ELSE 0 END; :6 := CASE WHEN D = ' 31-JAN-24' THEN 1 ELSE 0 END; :7 := CASE WHEN D = '31 -JAN-24' THEN 1 ELSE 0 END; :8 := CASE WHEN D = '31-JAN-24 ' THEN 1 ELSE 0 END; :9 := CASE WHEN D BETWEEN '01-JAN-24' AND '28-FEB-24' THEN 1 ELSE 0 END; :10 := CASE WHEN D IN ('31-JAN-24', '01-JAN-24') THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "0" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }]
+
+[[case]]
+name = "RR: the years 00 to 49 are of the 2000s, 50 to 99 of the 1900s"
+manual = "SQL LR 23, The RR Datetime Format Element, 2-103; measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := CASE WHEN DATE '1998-01-31' = '31-JAN-98' THEN 1 ELSE 0 END; :2 := CASE WHEN DATE '2024-01-31' = '31-JAN-24' THEN 1 ELSE 0 END; :3 := CASE WHEN DATE '1950-01-01' = '01-JAN-50' THEN 1 ELSE 0 END; :4 := CASE WHEN DATE '2049-01-01' = '01-JAN-49' THEN 1 ELSE 0 END; :5 := CASE WHEN DATE '2000-01-01' = '01-JAN-00' THEN 1 ELSE 0 END; :6 := CASE WHEN DATE '1999-12-31' = '31-DEC-99' THEN 1 ELSE 0 END; :7 := CASE WHEN DATE '2050-06-15' = '15-JUN-50' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "1" }, { value = "0" }]
+
+[[case]]
+name = "a text which is no date in NLS_DATE_FORMAT is ORA-01861"
+manual = "SQL LR 23, Implicit Data Type Conversion Rules, 2-59; Database Error Messages"
+block = "DECLARE D DATE := DATE '2024-01-31'; BEGIN :1 := CASE WHEN D = '2024-01-31' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 1861
+message = ["ORA-01861: literal does not match format string", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01861/"]
+
+[[case]]
+name = "a day beyond the month is ORA-01847"
+manual = "Database Error Messages, ORA-01847"
+block = "DECLARE D DATE := DATE '2024-01-31'; BEGIN :1 := CASE WHEN D = '32-JAN-24' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 1847
+message = ["ORA-01847: day of month must be between 1 and last day of month", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01847/"]
+
+[[case]]
+name = "more after the date than DD-MON-RR takes is ORA-01830"
+manual = "Database Error Messages, ORA-01830"
+block = "DECLARE D DATE := DATE '2024-01-31'; BEGIN :1 := CASE WHEN D = '31-JAN-24 10:20:30' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+error = 1830
+message = ["ORA-01830: Date format picture ends before converting entire input string.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01830/"]
+
+[[case]]
+name = "a DATE with a text adds a NUMBER of days"
+manual = "SQL LR 23, Implicit Data Type Conversion Rules, 2-59; measured on Oracle Free 23.26.4"
+block = "DECLARE D DATE := DATE '2024-01-31'; BEGIN :1 := CASE WHEN D + '1.5' = TIMESTAMP '2024-02-01 12:00:00' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }]
+gives = [{ value = "1" }]
+
+[[case]]
+name = "a DATE minus a text converts the text to a NUMBER, not to a DATE"
+manual = "measured on Oracle Free 23.26.4"
+block = "DECLARE D DATE := DATE '2024-01-31'; BEGIN :1 := TO_CHAR(D - '31-DEC-23'); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "a text assigned to a DATE is converted in NLS_DATE_FORMAT"
+manual = "SQL LR 23, Implicit Data Type Conversion Rules, 2-59"
+block = "DECLARE D DATE; BEGIN D := '31-JAN-24'; :1 := CASE WHEN D = DATE '2024-01-31' THEN 1 ELSE 0 END; D := '29-FEB-2024'; :2 := CASE WHEN D = DATE '2024-02-29' THEN 1 ELSE 0 END; END;"
+binds = [{ type = "number" }, { type = "number" }]
+gives = [{ value = "1" }, { value = "1" }]
+
+[[case]]
+name = "TO_CHAR of a NUMBER without a format writes plain digits, a form of 100 characters from 1e100 on"
+manual = "SQL LR 23, TO_CHAR (number), 7-431; Table 2-16 TM9, 2-89; measured: fixed up to 100 characters"
+block = "BEGIN :1 := TO_CHAR(0); :2 := TO_CHAR(12.5); :3 := TO_CHAR(-0.5); :4 := TO_CHAR(1e40); :5 := TO_CHAR(2.5e-5); :6 := TO_CHAR(1/3); :7 := TO_CHAR(1e100); :8 := TO_CHAR(1e-100); :9 := TO_CHAR(1e99); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "0" },
+  { value = "12.5" },
+  { value = "-.5" },
+  { value = "10000000000000000000000000000000000000000" },
+  { value = ".000025" },
+  { value = ".3333333333333333333333333333333333333333" },
+  { value = "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E+100" },
+  { value = "1.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000E-100" },
+  { value = "1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" },
+]
+
+[[case]]
+name = "the number formats of Table 2-17"
+manual = "SQL LR 23, Table 2-17 Results of Number Conversions, 2-90 (the table shows one blank where the result has one for each digit position of the format and one for the sign; measured on Oracle Free 23.26.4)"
+block = "DECLARE V VARCHAR2(40); BEGIN :1 := TO_CHAR(-1234567890, '9999999999S'); :2 := TO_CHAR(0, '99.99'); :3 := TO_CHAR(+0.1, '99.99'); :4 := TO_CHAR(-0.2, '99.99'); :5 := TO_CHAR(0, '90.99'); :6 := TO_CHAR(+0.1, '90.99'); :7 := TO_CHAR(-0.2, '90.99'); :8 := TO_CHAR(0, '9999'); :9 := TO_CHAR(1, '9999'); :10 := TO_CHAR(0, 'B9999'); :11 := TO_CHAR(1, 'B9999'); :12 := TO_CHAR(0, 'B90.99'); :13 := TO_CHAR(+123.456, '999.999'); :14 := TO_CHAR(-123.456, '999.999'); :15 := TO_CHAR(+123.456, 'FM999.009'); :16 := TO_CHAR(+123.456, '9.9EEEE'); :17 := TO_CHAR(+1E+123, '9.9EEEE'); :18 := TO_CHAR(+123.456, 'FM9.9EEEE'); :19 := TO_CHAR(+123.45, 'FM999.009'); :20 := TO_CHAR(+123.0, 'FM999.009'); :21 := TO_CHAR(+123.45, 'L999.99'); :22 := TO_CHAR(+123.45, 'FML999.99'); :23 := TO_CHAR(+1234567890, '9999999999S'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "1234567890-" },
+  { value = "   .00" },
+  { value = "   .10" },
+  { value = "  -.20" },
+  { value = "  0.00" },
+  { value = "  0.10" },
+  { value = " -0.20" },
+  { value = "    0" },
+  { value = "    1" },
+  { value = "     " },
+  { value = "    1" },
+  { value = "      " },
+  { value = " 123.456" },
+  { value = "-123.456" },
+  { value = "123.456" },
+  { value = "  1.2E+02" },
+  { value = " 1.0E+123" },
+  { value = "1.2E+02" },
+  { value = "123.45" },
+  { value = "123.00" },
+  { value = "          $123.45" },
+  { value = "$123.45" },
+  { value = "1234567890+" },
+]
+
+[[case]]
+name = "more number formats"
+manual = "SQL LR 23, Table 2-16 Number Format Elements, 2-84 to 2-92"
+block = "BEGIN :1 := TO_CHAR(1234.567, '99999.99'); :2 := TO_CHAR(12345.67, '9999.99'); :3 := TO_CHAR(-123.4, '999.99'); :4 := TO_CHAR(0, '9999.99'); :5 := TO_CHAR(0, 'FM999.99'); :6 := TO_CHAR(0, 'FM9999'); :7 := TO_CHAR(0, '0000.00'); :8 := TO_CHAR(5, '0000'); :9 := TO_CHAR(-5, '000'); :10 := TO_CHAR(1234.5, '9,999.99'); :11 := TO_CHAR(1234.5, 'FM9,999.99'); :12 := TO_CHAR(12, 'FM9,999'); :13 := TO_CHAR(-1234.5, '9999.99MI'); :14 := TO_CHAR(1234.5, '9999.99MI'); :15 := TO_CHAR(1234.5, 'S9999.99'); :16 := TO_CHAR(1234.5, '9999.99S'); :17 := TO_CHAR(-123.4, '999.99PR'); :18 := TO_CHAR(123, '999.99PR'); :19 := TO_CHAR(1234.5, 'FM$9999.99'); :20 := TO_CHAR(12, '9,999'); :21 := TO_CHAR(123, '9,999'); :22 := TO_CHAR(1234, '999'); :23 := TO_CHAR(1234567, '9,999'); :24 := TO_CHAR(0.5, '9.9'); :25 := TO_CHAR(0.55, '9.9'); :26 := TO_CHAR(-0.4, '9.9'); :27 := TO_CHAR(-12, '9999'); :28 := TO_CHAR(-12.5, '99999.99'); :29 := TO_CHAR(-12, '9999MI'); :30 := TO_CHAR(1234.5, '$9,999.99'); :31 := TO_CHAR(123, '999.99PR'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "  1234.57" },
+  { value = "########" },
+  { value = "-123.40" },
+  { value = "     .00" },
+  { value = "0." },
+  { value = "0" },
+  { value = " 0000.00" },
+  { value = " 0005" },
+  { value = "-005" },
+  { value = " 1,234.50" },
+  { value = "1,234.5" },
+  { value = "12" },
+  { value = "1234.50-" },
+  { value = "1234.50 " },
+  { value = "+1234.50" },
+  { value = "1234.50+" },
+  { value = "<123.40>" },
+  { value = " 123.00 " },
+  { value = "$1234.5" },
+  { value = "    12" },
+  { value = "   123" },
+  { value = "####" },
+  { value = "######" },
+  { value = "  .5" },
+  { value = "  .6" },
+  { value = " -.4" },
+  { value = "  -12" },
+  { value = "   -12.50" },
+  { value = "  12-" },
+  { value = " $1,234.50" },
+  { value = " 123.00 " },
+]
+
+[[case]]
+name = "the number format modifiers: FM, group separators, special formats"
+manual = "SQL LR 23, Table 2-16, 2-88 to 2-92"
+block = "BEGIN :1 := TO_CHAR(123, 'TM9'); :2 := TO_CHAR(123456.789, 'TM'); :3 := TO_CHAR(1234, 'RN'); :4 := TO_CHAR(1999, 'RN'); :5 := TO_CHAR(15, 'XX'); :6 := TO_CHAR(123.45, '999V99'); :7 := TO_CHAR(0.5, 'B90.99'); :8 := TO_CHAR(123, '999G'); :9 := TO_CHAR(1234.5, '9G999D00', 'NLS_NUMERIC_CHARACTERS=''.,'''); :10 := TO_CHAR(1234.5, '9G999D99', 'NLS_NUMERIC_CHARACTERS='',.'''); :11 := TO_CHAR(1234.5, '9999D99', 'NLS_NUMERIC_CHARACTERS='',.'''); :12 := TO_CHAR(1234.5, '9999D99'); :13 := TO_CHAR(1.23456, '9.99EEEE'); :14 := TO_CHAR(1.23456, '9.999EEEE'); :15 := TO_CHAR(12.3456, '99.99EEEE'); :16 := TO_CHAR(-123.456, '9.99EEEE'); :17 := TO_CHAR(-123.456, 'S9.99EEEE'); :18 := TO_CHAR(123.456, 'FM99.9EEEE'); :19 := TO_CHAR(123.456, '0.9EEEE'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "123" },
+  { value = "123456.789" },
+  { value = "       MCCXXXIV" },
+  { value = "        MCMXCIX" },
+  { value = "  F" },
+  { value = " 12345" },
+  { value = "  0.50" },
+  { value = " 123," },
+  { value = "1,234.50" },
+  { value = "1.234,50" },
+  { value = "1234,50" },
+  { value = " 1234.50" },
+  { value = "  1.23E+00" },
+  { value = "  1.235E+00" },
+  { value = "  1.23E+01" },
+  { value = " -1.23E+02" },
+  { value = " -1.23E+02" },
+  { value = "1.2E+02" },
+  { value = "  1.2E+02" },
+]
+
+[[case]]
+name = "a number format which is no format is ORA-01481"
+manual = "SQL LR 23, Number Format Models, 2-84; Database Error Messages"
+block = "BEGIN :1 := TO_CHAR(123, 'Q'); END;"
+binds = [{ type = "text" }]
+error = 1481
+message = ["ORA-01481: invalid number format model", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01481/"]
+
+[[case]]
+name = "the C element is refused for now"
+manual = "SQL LR 23, Table 2-16, 2-85"
+block = "BEGIN :1 := TO_CHAR(123, 'C999'); END;"
+binds = [{ type = "text" }]
+refused = "the C number format element"
+
+[[case]]
+name = "TO_NUMBER without a format reads NUMBER text"
+manual = "SQL LR 23, TO_NUMBER, 7-444"
+block = "BEGIN :1 := TO_NUMBER('12'); :2 := TO_NUMBER(' 12 '); :3 := TO_NUMBER('+12.5'); :4 := TO_NUMBER('-12.5'); :5 := TO_NUMBER('.5'); :6 := TO_NUMBER('5.'); :7 := TO_NUMBER('1e2'); :8 := TO_NUMBER(''); :9 := TO_NUMBER('1e40'); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "12" }, { value = "12" }, { value = "12.5" }, { value = "-12.5" }, { value = "0.5" }, { value = "5" }, { value = "100" }, {}, { value = "10000000000000000000000000000000000000000" }]
+
+[[case]]
+name = "TO_NUMBER of a text which is no NUMBER is ORA-06502"
+manual = "SQL LR 23, TO_NUMBER, 7-444"
+block = "BEGIN :1 := TO_NUMBER('abc'); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error: character to number conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "TO_NUMBER with a format follows the format"
+manual = "SQL LR 23, TO_NUMBER, 7-444; Table 2-16"
+block = "BEGIN :1 := TO_NUMBER('1,234.5', '9,999.99'); :2 := TO_NUMBER('$1,234.50', '$9,999.99'); :3 := TO_NUMBER('12', 'FM99'); :4 := TO_NUMBER('1,234.5', '9,999.99', 'NLS_NUMERIC_CHARACTERS=''.,'''); END;"
+binds = [{ type = "number" }, { type = "number" }, { type = "number" }, { type = "number" }]
+gives = [{ value = "1234.5" }, { value = "1234.5" }, { value = "12" }, { value = "1234.5" }]
+
+[[case]]
+name = "TO_NUMBER with a format: the text must follow the format, measured"
+manual = "measured on Oracle Free 23.26.4: ' 1234.5' and '1234.5' fail with '9,999.99'"
+block = "BEGIN :1 := TO_NUMBER(' 1234.5', '9,999.99'); END;"
+binds = [{ type = "number" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]
+
+[[case]]
+name = "TO_CHAR(number) with an nls parameter: the leading blanks go, as measured"
+manual = "SQL LR 23, TO_CHAR (number), 7-431 (nlsparam); measured on Oracle Free 23.26.4, docs/evidence.md"
+block = "BEGIN :1 := TO_CHAR(12, '9999', 'NLS_NUMERIC_CHARACTERS=''.,'''); :2 := TO_CHAR(1234.5, '99999.99', 'NLS_NUMERIC_CHARACTERS=''.,'''); :3 := TO_CHAR(0, '9999.99', 'NLS_NUMERIC_CHARACTERS=''.,'''); :4 := TO_CHAR(-1234.5, '9999.99', 'NLS_NUMERIC_CHARACTERS=''.,'''); :5 := TO_CHAR(1234.5, '9999.99MI', 'NLS_NUMERIC_CHARACTERS=''.,'''); :6 := TO_CHAR(1234.5, 'FM9999.99', 'NLS_NUMERIC_CHARACTERS=''.,'''); :7 := TO_CHAR(1234.5, 'L9999.99', 'NLS_CURRENCY=''EUR'''); :8 := TO_CHAR(1234.5, 'L9999.99', 'NLS_CURRENCY=''$'''); :9 := TO_CHAR(0, 'B9999', 'NLS_NUMERIC_CHARACTERS=''.,'''); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "12" }, { value = "1234.50" }, { value = ".00" }, { value = "-1234.50" }, { value = "1234.50 " }, { value = "1234.5" }, { value = "EUR1234.50" }, { value = "$1234.50" }, {}]
+
+[[case]]
+name = "the L element without an nls parameter: ten blanks more than the format, as measured"
+manual = "measured on Oracle Free 23.26.4; docs/evidence.md"
+block = "BEGIN :1 := TO_CHAR(1234.5, 'L9999.99'); :2 := TO_CHAR(12, 'L9999.99'); :3 := TO_CHAR(-1234.5, 'L9999.99'); :4 := TO_CHAR(1234.5, 'FML9999.99'); :5 := TO_CHAR(1, 'L99'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "          $1234.50" }, { value = "            $12.00" }, { value = "         -$1234.50" }, { value = "$1234.5" }, { value = "           $1" }]
+
+[[case]]
+name = "an nls parameter which is not one for numbers is ORA-06502"
+manual = "SQL LR 23, TO_CHAR (number), 7-431; measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := TO_CHAR(123, '999.99', 'NLS_DATE_FORMAT=''YYYY'''); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-06502/"]

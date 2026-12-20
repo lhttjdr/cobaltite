@@ -1,0 +1,10 @@
+id: HRLHLHPDF503IMG
+page: HRLHLHPDF503 BACKGROUND-COLOR 句, as the English pages of Visual COBOL 11.0 and 12.0 draw it (hAL4fGS~3dOgIxtE67TAAA)
+versions: 11.0 12.0
+place: screen
+template: 01 S1.
+template: 05 VALUE "A" {}.
+icons: MF XOPEN | the line of icons of the page, ROCKET XOPEN
+note: 12.0 has integer-1 alone after IS, where the Japanese image of 11.0 also has identifier-1; FOREGROUND-COLOR (HRLHLHPDF512IMG) keeps both.
+---
+{ BACKGROUND-COLOR | <MF: BACKGROUND-COLOUR> } [ IS ] integer-1

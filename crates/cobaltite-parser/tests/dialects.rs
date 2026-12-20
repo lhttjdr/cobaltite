@@ -3507,7 +3507,19 @@ fn micro_focus_by_the_jvm_cobol_reference() {
     ] {
         ok(&method(locals, statement));
     }
-    // PERFORM of Enterprise Developer 9.0 (GUID-0A827FF0).
+    // PERFORM of Enterprise Developer 9.0 (GUID-0A827FF0), which 10.0 left out and the English pages of 11.0
+    // and 12.0 have again (GUID-4FAFD785, GUID-1C3D56C7), level 24: reported at level 23 alone.
+    let not_10 = |source: &str| {
+        for dialect in ["MF:9.0", "MF:22", "MF:11.0", "MF"] {
+            let r = parse(source, dialect);
+            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+            assert_eq!(objections(source, dialect), [""; 0], "{dialect}: {source}");
+            assert!(!r.tree.as_ref().is_some_and(skipped_statement), "{dialect} skips: {source}");
+        }
+        let r = parse(source, "MF:10.0");
+        assert!(r.valid, "MF:10.0: {source}\n{:?}", r.errors);
+        assert!(!r.warnings.is_empty() || r.tree.as_ref().is_some_and(skipped_statement), "MF:10.0: {source}");
+    };
     for statement in [
         "PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM",
         "PERFORM VARYING S THROUGH \"abc\"\nCONTINUE\nEND-PERFORM",
@@ -3516,7 +3528,7 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         "PERFORM USING AUTO Z = NEW C1()\nCONTINUE\nEND-PERFORM",
         "SET S TO S & \"a\"",
     ] {
-        if statement.starts_with("SET") { ok(&method(locals, statement)) } else { only_9(&method(locals, statement)) }
+        if statement.starts_with("SET") { ok(&method(locals, statement)) } else { not_10(&method(locals, statement)) }
     }
     // A section called as a function, with BY phrases (GUID-507DB86F of Enterprise Developer 9.0);
     // COMPUTE of boolean items (format 2 of HRLHLHPDF809).
@@ -4447,7 +4459,7 @@ fn versions_of_pro_cobol() {
     let extended = "lists of values and dangling predicates after WHEN";
     came("21", "EXECUTE BEGIN CASE X WHEN 1, 2 THEN NULL; ELSE NULL; END CASE; END;", extended, "23", "1-4, and 3-44");
     came("21", "EXECUTE BEGIN Y := CASE X WHEN > 5 THEN 1 ELSE 0 END; END;", extended, "23", "1-4, and 3-44");
-    // The rules of todo item 41: 5-61 and 5-62 of the UG 9.2, 5-13 of 10.1, 2-31 of 10.2, 2-49 of
+    // The rules of the former todo item 41: 5-61 and 5-62 of the UG 9.2, 5-13 of 10.1, 2-31 of 10.2, 2-49 of
     // the LR 12.2, 4-15 of 23.
     let records = "INSERT ... VALUES record and UPDATE ... SET ROW = record";
     came("9.0", "EXECUTE BEGIN INSERT INTO T VALUES R; END;", records, "9.2", "5-61 and 5-62");
@@ -4457,8 +4469,7 @@ fn versions_of_pro_cobol() {
     came("10.1", "EXECUTE BEGIN $IF X $THEN NULL; $END END;", conditional, "10.2", "2-31 of");
     came("10.1", "EXECUTE BEGIN X := $$PLSQL_LINE; END;", conditional, "10.2", "2-31 of");
     came("10.1", "EXECUTE BEGIN $ERROR 'no' $END END;", conditional, "10.2", "2-31 of");
-    // On a line of its own, indented. In column 1 the directive stage of Micro Focus takes $IF as its
-    // own, before EXEC SQL is known: open, in item 41 of todo.md.
+    // On a line of its own, indented. In column 1: dollar_lines_in_blocks_of_pro_cobol of tests/plsql.rs.
     came("10.1", "EXECUTE BEGIN\n   $IF X $THEN NULL;\n   $END\nEND;", conditional, "10.2", "2-31 of");
     came("12.1", "EXECUTE DECLARE S VARCHAR2(N * 2); BEGIN NULL; END;", "static expressions as sizes, as VARCHAR2(n * 2)", "12.2", "2-49");
     came("21", "EXECUTE DECLARE V VECTOR(3, FLOAT32); BEGIN NULL; END;", "the VECTOR data type", "23", "4-15 of");
@@ -4503,6 +4514,75 @@ fn versions_of_pro_cobol() {
     came("21", &jq(" PASSING Y AS \"Y\""), "PASSING of JSON_QUERY", "23", "195 of");
     came("21", &jq(" RETURNING JSON"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
     came("21", &jq(" RETURNING VECTOR"), "the JSON and VECTOR return types of JSON_QUERY", "23", "195 of");
+    // The other SQL/JSON functions (todo 41, 2026-12-20): each clause from the release whose diagram
+    // first has it (sql-img-text-12.1 to 26 of reference/oracle, and the books).
+    let sel = |f: &str| format!("SELECT {f} INTO :X FROM T");
+    came("12.2", &sel("JSON_ARRAY(A STRICT)"), "STRICT and WITH UNIQUE KEYS of JSON_ARRAY, JSON_ARRAYAGG, JSON_OBJECT and JSON_OBJECTAGG", "18", "7-147, to \"JSON_OBJECTAGG\", 7-156 of the SQL Language Reference 18c");
+    came("12.2", &sel("JSON_OBJECT('a' VALUE A WITH UNIQUE KEYS)"), "STRICT and WITH UNIQUE KEYS of JSON_ARRAY, JSON_ARRAYAGG, JSON_OBJECT and JSON_OBJECTAGG", "18", "18c");
+    came("12.2", &sel("JSON_OBJECT('a' VALUE A RETURNING CLOB)"), "the CLOB return type of JSON_ARRAY and JSON_OBJECT", "18", "7-147 of the SQL Language Reference 18c");
+    none("12.2", x, &sel("JSON_ARRAYAGG(A RETURNING CLOB)"));
+    came("12.2", &sel("JSON_ARRAYAGG(A RETURNING BLOB)"), "the BLOB return type of the functions which make JSON", "18", "18c");
+    came("19", &sel("JSON_ARRAY(A RETURNING JSON)"), "the JSON return type of the functions which make JSON", "20", "7-154 of the SQL Language Reference 20c");
+    came("19", &sel("JSON_ARRAY(A RETURNING VARCHAR2(10) WITH TYPENAME)"), "WITH TYPENAME of the return type", "20", "7-154 of");
+    came("18", &sel("JSON_OBJECT(*)"), "*, the columns of a table and key : value in JSON_OBJECT", "19", "page 152 of the SQL Language Reference 19c");
+    came("18", &sel("JSON_OBJECT('a' : A)"), "*, the columns of a table and key : value in JSON_OBJECT", "19", "page 152 of");
+    came("18", &sel("JSON {'a' : A, 'b' VALUE B}"), "JSON { JSON_OBJECT_content }", "19", "page 152 of the SQL Language Reference 19c");
+    none("19", x, &sel("JSON {'a' : A}"));
+    came("19", &sel("JSON [A, B NULL ON NULL]"), "JSON [ JSON_ARRAY_content ]", "20", "7-154 of the SQL Language Reference 20c");
+    none("20", x, &sel("JSON [A, B]"));
+    came("21", &sel("JSON_ARRAY(SELECT A FROM T RETURNING CLOB)"), "a query in JSON_ARRAY", "23", "page 179 of the SQL Language Reference 23ai");
+    none("23", x, &sel("JSON_ARRAY(SELECT A FROM T ORDER BY A)"));
+    came("21", &sel("JSON_ARRAYAGG(A) FILTER (WHERE B > 0)"), "FILTER (WHERE ...) of JSON_ARRAYAGG and JSON_OBJECTAGG", "23", "page 182");
+    came("18", &sel("JSON_DATAGUIDE(A, 1, 2)"), "the format and flag of JSON_DATAGUIDE", "19", "page 149 of the SQL Language Reference 19c");
+    came("21", &sel("JSON_SERIALIZE(A ORDERED)"), "ORDERED of JSON_SERIALIZE", "23", "page 203 of the SQL Language Reference 23ai");
+    came("21", &sel("JSON_SCALAR(A NULL ON ERROR)"), "ON ERROR and EMPTY STRING ON NULL of JSON_SCALAR", "23", "page 202 of");
+    came("19", "UPDATE T SET B = JSON_TRANSFORM(B, SET '$.a' = :X PASSING :X AS \"X\")", "PASSING of JSON_TRANSFORM", "20", "7-190 of the SQL Language Reference 20c");
+    came("21", "UPDATE T SET B = JSON_TRANSFORM(B, SET '$.a' = 1 RETURNING VECTOR)", "the BOOLEAN and VECTOR return types of JSON_TRANSFORM", "23", "page 216");
+    let jt = |rest: &str| format!("DECLARE C CURSOR FOR SELECT J.A FROM T, JSON_TABLE(T.D{rest} COLUMNS (A NUMBER PATH '$.a')) J");
+    came("18", &jt(""), "JSON_TABLE without a path", "19", "page 166 of the SQL Language Reference 19c");
+    came("18", &jt(", '$' NULL ON EMPTY"), "ON EMPTY of JSON_TABLE", "19", "page 166 of");
+    came("21", &jt(", '$' TYPE (LAX)"), "TYPE ( STRICT | LAX )", "23", "229 of");
+    none("12.1", x, &jt(", '$' ERROR ON ERROR"));
+    // The columns of JSON_TABLE (JSON_column_definition::= of each release).
+    let cols = |c: &str| format!("DECLARE C CURSOR FOR SELECT J.A FROM T, JSON_TABLE(T.D, '$' COLUMNS ({c})) J");
+    none("12.1", x, &cols("A NUMBER PATH '$.a' NULL ON ERROR, B VARCHAR2(10) FORMAT JSON WITH WRAPPER PATH '$.b', C NUMBER EXISTS PATH '$.c', D FOR ORDINALITY, NESTED PATH '$.e' COLUMNS (E NUMBER PATH '$.e')"));
+    came("12.2", &cols("A PATH '$.a'"), "a column of JSON_TABLE without a type", "18", "7-164 of the SQL Language Reference 18c");
+    came("12.2", &cols("A NUMBER PATH '$.a' NULL ON EMPTY"), "TRUNCATE, ON EMPTY and a path of dots in a column of JSON_TABLE", "18", "7-164 of");
+    came("12.2", &cols("A VARCHAR2(10) TRUNCATE PATH '$.a'"), "TRUNCATE, ON EMPTY and a path of dots in a column of JSON_TABLE", "18", "7-164 of");
+    came("12.2", &cols("A NUMBER PATH B.C"), "TRUNCATE, ON EMPTY and a path of dots in a column of JSON_TABLE", "18", "7-164 of");
+    came("12.2", &cols("NESTED '$.e' COLUMNS (E NUMBER PATH '$.e')"), "NESTED without PATH and a path of dots in JSON_TABLE", "18", "7-165 of the SQL Language Reference 18c");
+    came("18", &cols("A NUMBER EXISTS PATH '$.a' FALSE ON EMPTY"), "ON EMPTY of an EXISTS column of JSON_TABLE", "19", "page 166 of the SQL Language Reference 19c");
+    came("19", &cols("A VARCHAR2(10) FORMAT JSON DISALLOW SCALARS PATH '$.a'"), "ALLOW SCALARS and DISALLOW SCALARS of a column of JSON_TABLE", "20", "7-179 of the SQL Language Reference 20c");
+    came("20", &cols("A NUMBER PATH '$.a' ERROR ON MISMATCH"), "ON MISMATCH of a column of JSON_TABLE", "21", "7-176 of the SQL Language Reference 21c");
+    // The operations of JSON_TRANSFORM (operation::=, page 177 of 19c, 7-187 of 21c, page 217 of 23ai).
+    none("19", x, "UPDATE T SET B = JSON_TRANSFORM(B, REMOVE '$.a', INSERT '$.b' = 1, REPLACE '$.c' = 2, APPEND '$.d' = 3, SET '$.e' = 4, RENAME '$.f' = 'g', KEEP '$.h')");
+    came("21", "UPDATE T SET B = JSON_TRANSFORM(B, PREPEND '$.a' = 1)", "the operations ADD_SET, CASE, COPY, INTERSECT, MERGE, MINUS, NESTED PATH, PREPEND, REMOVE_SET, SORT and UNION of JSON_TRANSFORM", "23", "page 217 of the SQL Language Reference 23ai");
+    came("21", "UPDATE T SET B = JSON_TRANSFORM(B, SORT '$.a')", "the operations ADD_SET, CASE, COPY, INTERSECT, MERGE, MINUS, NESTED PATH, PREPEND, REMOVE_SET, SORT and UNION of JSON_TRANSFORM", "23", "page 217 of");
+    came("20", "SELECT A INTO :X FROM T WHERE B IS JSON DISALLOW SCALARS", "ALLOW SCALARS and DISALLOW SCALARS of IS JSON", "21", "6-26 of the SQL Language Reference 21c");
+    came("21", "SELECT A INTO :X FROM T WHERE B IS JSON VALIDATE '{}'", "the modifiers of IS JSON, its arguments in parentheses and VALIDATE", "23", "page 30 of the SQL Language Reference 23ai");
+    came("21", "SELECT A INTO :X FROM T WHERE B IS JSON OBJECT", "the modifiers of IS JSON, its arguments in parentheses and VALIDATE", "23", "page 30 of");
+    none("12.1", x, "SELECT A INTO :X FROM T WHERE B IS NOT JSON FORMAT JSON STRICT WITH UNIQUE KEYS");
+    // In PL/SQL they are SQL operators from 12.2 ("Support for SQL JSON operators in PL/SQL", p. xxxix),
+    // or from their own release if later, and only with a clause, as for JSON_VALUE.
+    came("12.1", "EXECUTE BEGIN X := JSON_OBJECT('a' VALUE A); END;", "JSON_OBJECT with its clauses", "12.2", "p. xxxix");
+    came("12.1", "EXECUTE BEGIN IF B IS JSON THEN NULL; END IF; END;", "IS JSON", "12.2", "p. xxxix");
+    came("18", "EXECUTE BEGIN X := JSON_SERIALIZE(A PRETTY); END;", "JSON_SERIALIZE with its clauses", "19", "page 165 of chapter 7");
+    none("12.1", x, "EXECUTE BEGIN X := JSON_OBJECT('a', A); X := JSON_ARRAY(A, B); END;");
+    // What PL/SQL takes only in its statements of SQL ("SQL Functions in PL/SQL Expressions", 2-46 of
+    // the PL/SQL Language Reference 12.2, 2-47 of 18 and 19, 3-47 of 20, 3-46 of 21 to 26).
+    let not_in_plsql = |version: &str, sql: &str, what: &str, page: &str| {
+        let found = at(version, x, sql);
+        let expected = format!("Pro*COBOL {version} takes {what} in a block of PL/SQL only in a statement of SQL, not in an expression of PL/SQL (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(page), "{version}: {sql}: {found:?}");
+    };
+    not_in_plsql("12.2", "EXECUTE BEGIN X := JSON_ARRAYAGG(A ORDER BY A); END;", "JSON_ARRAYAGG", "2-46 of the PL/SQL Language Reference 12.2");
+    not_in_plsql("18", "EXECUTE BEGIN X := JSON_OBJECTAGG(KEY 'a' VALUE A); END;", "JSON_OBJECTAGG", "2-47 of the PL/SQL Language Reference 18c");
+    not_in_plsql("26", "EXECUTE BEGIN X := JSON_TABLE(D, '$' COLUMNS (A NUMBER PATH '$.a')); END;", "JSON_TABLE", "3-46 of the PL/SQL Language Reference 21c");
+    not_in_plsql("20", "EXECUTE BEGIN X := JSON_TRANSFORM(D, SET '$.a' = 1); END;", "JSON_TRANSFORM", "3-47 of the PL/SQL Language Reference 20c");
+    not_in_plsql("21", "EXECUTE BEGIN X := JSON_MERGEPATCH(D, P PRETTY); END;", "JSON_MERGEPATCH", "3-46 of");
+    // Not in 19, whose list does not have them yet; nor in the statements of SQL of a block.
+    none("19", x, "EXECUTE BEGIN X := JSON_TRANSFORM(D, SET '$.a' = 1); X := JSON_MERGEPATCH(D, P PRETTY); END;");
+    none("26", x, "EXECUTE BEGIN SELECT JSON_ARRAYAGG(A ORDER BY A) INTO X FROM T; END;");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));
@@ -4873,7 +4953,7 @@ fn oracle_sql_of_pro_cobol() {
         ("SELECT JSON_ARRAYAGG(A ORDER BY A) INTO :X FROM T", "JSON_ARRAYAGG with its clauses", "12.1", "12.2"),
         ("SELECT JSON_SERIALIZE(B RETURNING VARCHAR2 PRETTY) INTO :X FROM T", "JSON_SERIALIZE with its clauses", "18", "19"),
         ("UPDATE T SET B = JSON_TRANSFORM(B, SET '$.a' = 1)", "JSON_TRANSFORM with its clauses", "18", "19"),
-        ("SELECT JSON_SCALAR(A RETURNING JSON) INTO :X FROM T", "JSON_SCALAR with its clauses", "19", "20"),
+        ("SELECT JSON_SCALAR(A NULL ON NULL) INTO :X FROM T", "JSON_SCALAR with its clauses", "19", "20"),
         ("SELECT VECTOR_EMBEDDING(M USING A AS DATA) INTO :X FROM T", "VECTOR_EMBEDDING with USING", "21", "23"),
         ("DECLARE C CURSOR FOR SELECT A FROM T ORDER BY B <-> :X", "the vector distance operators", "21", "23"),
         ("DECLARE C CURSOR FOR SELECT A FROM CONTAINERS(T) WHERE CON_ID = 1", "CONTAINERS", "11.2", "12.1"),

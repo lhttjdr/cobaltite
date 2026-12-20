@@ -475,6 +475,9 @@ struct Translator<'a> {
     counters: Vec<(&'static str, String)>,
     /// The constants of the EXEC SQL statements, see `sql.rs`.
     sql_statements: Vec<String>,
+    /// While the cases of an EXEC SQL statement are written: the subscripts which the lambda
+    /// uses, each with the name of the local which keeps it (`places.rs`, `sql.rs`).
+    sql_indices: Option<Vec<(String, String)>>,
     /// What a [`ir::Expression::Value`] stands for.
     value: Option<numbers::Num>,
     /// The decimals it is computed with, see [`numbers::decimals_of`].
@@ -573,6 +576,7 @@ impl<'a> Translator<'a> {
             temporary_writes,
             counters: Vec::new(),
             sql_statements: Vec::new(),
+            sql_indices: None,
             value: None,
             value_decimals: None,
             value_is_exact: false,

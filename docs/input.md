@@ -853,6 +853,10 @@ release whose SQL Reference has them, by its "What's New" (to 11.2) or "Changes 
 | `JSON_SCALAR` with its clauses | 20 (7-176) |
 | `TRUE`, `FALSE`, a name or a host variable as a condition (`BOOLEAN`); `VECTOR_EMBEDDING` with `USING`; `<->`, `<=>` and `<#>` | 23 (p. ii, page 34 of chapter 2; page 490 of chapter 7; page 2 of chapter 4) |
 
+The SQL/JSON functions of this table have rules of the grammar; their clauses, each by its own
+release, and what PL/SQL forbids in its expressions are in
+[compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions).
+
 The `FETCH` of the precompiler (`FETCH NEXT C`, `FETCH NEXT ROWSET FROM C FOR n ROWS`) is not the row
 limiting clause, nor `QUALIFY(...)` of the analytic views (12.2) the `QUALIFY` of 26. The grammar takes the
 flashback clause (`AS OF`, `VERSIONS BETWEEN`) and the partition of a join after a table, so neither is
@@ -1207,9 +1211,9 @@ gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer
 - A universal ROWID (`SQL-ROWID`) is the text which the database gives for a ROWID. `SELECT ROWID INTO` and a
   block of PL/SQL set it, and `WHERE ROWID = :rid` sends it back, which the database converts (4-25, 4-26).
   - It works for a physical ROWID of a heap table and for a logical one of an index-organized table.
-  - A block binds it as `VARCHAR2(4000)`, as "a ROWID requires from 18 to 4000 bytes" (Table 4-7 on 4-14,
-    note 6). A longer `VARCHAR2` is a `CLOB` in the SQL of a block, and Oracle Free 23 gives ORA-00932 for a
-    ROWID into it.
+  - It is bound as any text is, of up to 32767 bytes, which PL/SQL takes as a `VARCHAR2`; a ROWID "requires
+    from 18 to 4000 bytes" (Table 4-7 on 4-14, note 6). A bind of more than 32767 bytes is a `CLOB` in the
+    SQL of a block, and Oracle Free 23 gives ORA-00932 for a ROWID into it.
   - Test: tests/oracle/rowid (static SQL, a block, and a block of dynamic SQL with the ROWID in `USING`).
 - The descriptors of ANSI dynamic SQL and the SQLDA of Method 4 work with a database as with answers.
   - `DESCRIBE INPUT` and `DESCRIBE BIND VARIABLES` take the names from the text, as without one.

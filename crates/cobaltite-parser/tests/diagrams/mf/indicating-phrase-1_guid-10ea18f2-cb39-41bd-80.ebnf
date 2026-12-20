@@ -1,0 +1,10 @@
+id: indicating-phrase-1_guid-10ea18f2-cb39-41bd-80
+page: JSON GENERATE Statement, indicating-phrase 1, of the English pages of Visual COBOL 11.0 (c5hUvFM3~REdTprn24lLIg) and 12.0 (bo4qNheOXKz7ZQdSPlaI1g)
+versions: 11.0-12.0
+place: procedure
+template: JSON GENERATE ID1 FROM ID2 INDICATING {}.
+icons: ENT MF | the line of icons of the page
+also: working-storage | 01 CV1 PIC X. 88 CN1 VALUE "Y". 88 CN2 VALUE "N". 88 CN3 VALUE "M".
+before: flagged | JSON NULL came with 11.0, level 24 (What's New of the release notes of Visual COBOL 11.0 for Eclipse: "They now also have NULL support (see the INDICATING and IGNORING phrases, and extension of the CONVERTING phrase.)"); the Japanese page of 11.0 (GUID-EA039140) does not draw the phrase
+---
+identifier-9 [ IS ] [ JSON ] NULL [ USING ] { condition-name-2 | literal-4 IN identifier-10 }

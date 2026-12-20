@@ -1,0 +1,178 @@
+# TO_CHAR of datetimes and intervals with format models, and TO_DATE and TO_TIMESTAMP (SQL Language
+# Reference 23, "Datetime Format Models", Table 2-18, 2-93 to 2-101; TO_CHAR (datetime) 7-426,
+# TO_DATE 7-436, TO_TIMESTAMP 7-440), in the session defaults of Oracle AI Database 26ai Free
+# 23.26.4: NLS_DATE_FORMAT DD-MON-RR, NLS_TIMESTAMP_FORMAT DD-MON-RR HH.MI.SSXFF AM, language
+# AMERICAN.
+
+[[case]]
+name = "TO_CHAR of a DATE and a TIMESTAMP without a format: the default formats of the session"
+manual = "SQL LR 23, Datetime Format Models, 2-93 (NLS_DATE_FORMAT, NLS_TIMESTAMP_FORMAT)"
+block = "BEGIN :1 := TO_CHAR(DATE '2024-01-31'); :2 := TO_CHAR(TIMESTAMP '2024-01-31 10:20:30.5'); :3 := TO_CHAR(INTERVAL '1-2' YEAR TO MONTH); :4 := TO_CHAR(INTERVAL '4 5:12:10.222' DAY TO SECOND); :5 := TO_CHAR(INTERVAL '-4 5:12:10' DAY TO SECOND); :6 := TO_CHAR(INTERVAL '0.5' SECOND); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "31-JAN-24" }, { value = "31-JAN-24 10.20.30.500000000 AM" }, { value = "+000000001-02" }, { value = "+000000004 05:12:10.222000000" }, { value = "-000000004 05:12:10.000000000" }, { value = "+000000000 00:00:00.500000000" }]
+
+[[case]]
+name = "TO_CHAR of a DATE with format elements"
+manual = "SQL LR 23, Table 2-18 Datetime Format Elements, 2-93 to 2-101"
+block = "DECLARE D DATE := DATE '2024-01-05'; BEGIN :1 := TO_CHAR(DATE '2024-01-31', 'YYYY-MM-DD'); :2 := TO_CHAR(DATE '2024-01-31', 'DD/MM/YYYY'); :3 := TO_CHAR(D, 'DAY DD MONTH YYYY'); :4 := TO_CHAR(D, 'Day Dd Month Yyyy'); :5 := TO_CHAR(D, 'day dd month yyyy'); :6 := TO_CHAR(D, 'DY MON'); :7 := TO_CHAR(D, 'dy mon'); :8 := TO_CHAR(D, 'Dy Mon'); :9 := TO_CHAR(D, 'FMMM/DD'); :10 := TO_CHAR(D, 'MM/DD'); :11 := TO_CHAR(D, 'FMDAY DD'); :12 := TO_CHAR(D, 'DDD D Q J SSSSS'); :13 := TO_CHAR(D, 'YYYYMMDD'); :14 := TO_CHAR(D, 'RRRR RR YY'); :15 := TO_CHAR(D, 'YYYY \"year\" MM'); :16 := TO_CHAR(D, 'FMDD FMMM FMHH24'); :17 := TO_CHAR(D, 'HH24:MI:SS'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [
+  { value = "2024-01-31" },
+  { value = "31/01/2024" },
+  { value = "FRIDAY    05 JANUARY   2024" },
+  { value = "Friday    05 January   2024" },
+  { value = "friday    05 january   2024" },
+  { value = "FRI JAN" },
+  { value = "fri jan" },
+  { value = "Fri Jan" },
+  { value = "1/5" },
+  { value = "01/05" },
+  { value = "FRIDAY 5" },
+  { value = "005 6 1 2460315 00000" },
+  { value = "20240105" },
+  { value = "2024 24 24" },
+  { value = "2024 year 01" },
+  { value = "5 01 0" },
+  { value = "00:00:00" },
+]
+
+[[case]]
+name = "TO_CHAR of a TIMESTAMP: hours, meridians and the fraction of a second"
+manual = "SQL LR 23, Table 2-18, 2-93 to 2-101"
+block = "DECLARE T TIMESTAMP := TIMESTAMP '2024-01-31 10:20:30.123456789'; M TIMESTAMP := TIMESTAMP '2024-01-31 00:05:09'; N TIMESTAMP := TIMESTAMP '2024-01-31 13:05:09'; P TIMESTAMP := TIMESTAMP '2024-01-31 10:20:30.5'; BEGIN :1 := TO_CHAR(M, 'HH24:MI:SS'); :2 := TO_CHAR(M, 'HH12:MI AM'); :3 := TO_CHAR(N, 'HH:MI PM'); :4 := TO_CHAR(N, 'HH12:MI:SS A.M.'); :5 := TO_CHAR(N, 'hh:mi:pm'); :6 := TO_CHAR(N, 'HH24'); :7 := TO_CHAR(N, 'HH'); :8 := TO_CHAR(T, 'FF FF3 FF9 SS.FF3 SSXFF'); :9 := TO_CHAR(P, 'SSXFF'); :10 := TO_CHAR(T, 'FMFF3'); :11 := TO_CHAR(P, 'HH24:MI:SS.FF'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "00:05:09" }, { value = "12:05 AM" }, { value = "01:05 PM" }, { value = "01:05:09 P.M." }, { value = "01:05:pm" }, { value = "13" }, { value = "01" }, { value = "123457000 123 123457000 30.123 30.123457000" }, { value = "30.500000000" }, { value = "123" }, { value = "10:20:30.500000000" }]
+
+[[case]]
+name = "FF is no format of a DATE: ORA-01821"
+manual = "SQL LR 23, Table 2-18 (FF valid in timestamp formats, but not in DATE formats), 2-95"
+block = "BEGIN :1 := TO_CHAR(DATE '2024-01-05', 'FF'); END;"
+binds = [{ type = "text" }]
+error = 1821
+message = ["ORA-01821: date format not recognized", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01821/"]
+
+[[case]]
+name = "a word which is no format element is ORA-01821"
+manual = "Database Error Messages, ORA-01821"
+block = "BEGIN :1 := TO_CHAR(DATE '2024-01-05', 'ZZZ'); END;"
+binds = [{ type = "text" }]
+error = 1821
+message = ["ORA-01821: date format not recognized", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01821/"]
+
+[[case]]
+name = "NLS_DATE_LANGUAGE=AMERICAN, in any case; another language is refused"
+manual = "SQL LR 23, TO_CHAR (datetime), 7-426"
+block = "BEGIN :1 := TO_CHAR(DATE '2024-01-05', 'MONTH', 'NLS_DATE_LANGUAGE=american'); :2 := TO_CHAR(DATE '2024-01-05', 'YYYY-MM-DD', 'NLS_DATE_LANGUAGE=AMERICAN'); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "JANUARY  " }, { value = "2024-01-05" }]
+
+[[case]]
+name = "a date language which is not AMERICAN is refused for now"
+manual = "SQL LR 23, Table 2-18 (month names by NLS_DATE_LANGUAGE); measured: JANVIER"
+block = "BEGIN :1 := TO_CHAR(DATE '2024-01-05', 'MONTH', 'NLS_DATE_LANGUAGE=FRENCH'); END;"
+binds = [{ type = "text" }]
+refused = "the date language FRENCH"
+
+[[case]]
+name = "TO_DATE with format elements"
+manual = "SQL LR 23, TO_DATE, 7-436 to 7-439"
+block = "BEGIN :1 := TO_CHAR(TO_DATE('2024-01-31', 'YYYY-MM-DD'), 'YYYY-MM-DD HH24:MI:SS'); :2 := TO_CHAR(TO_DATE('31-JAN-24', 'DD-MON-RR'), 'YYYY-MM-DD HH24:MI:SS'); :3 := TO_CHAR(TO_DATE('31-JAN-2024', 'DD-MON-RR'), 'YYYY-MM-DD HH24:MI:SS'); :4 := TO_CHAR(TO_DATE('1-JAN-24', 'DD-MON-RR'), 'YYYY-MM-DD HH24:MI:SS'); :5 := TO_CHAR(TO_DATE('2024-1-5', 'YYYY-MM-DD'), 'YYYY-MM-DD HH24:MI:SS'); :6 := TO_CHAR(TO_DATE('31-jan-24', 'DD-MON-RR'), 'YYYY-MM-DD HH24:MI:SS'); :7 := TO_CHAR(TO_DATE('31-JAN-24', 'DD-MON-YYYY'), 'YYYY-MM-DD HH24:MI:SS'); :8 := TO_CHAR(TO_DATE('20240131', 'YYYYMMDD'), 'YYYY-MM-DD HH24:MI:SS'); :9 := TO_CHAR(TO_DATE('31/01/2024', 'DD/MM/YYYY'), 'YYYY-MM-DD HH24:MI:SS'); :10 := TO_CHAR(TO_DATE('2024-01-31 13:05:09', 'YYYY-MM-DD HH24:MI:SS'), 'YYYY-MM-DD HH24:MI:SS'); :11 := TO_CHAR(TO_DATE('2024-01-31 01:05:09 PM', 'YYYY-MM-DD HH12:MI:SS AM'), 'YYYY-MM-DD HH24:MI:SS'); :12 := TO_CHAR(TO_DATE('31-JAN-24 12:00:00 AM', 'DD-MON-RR HH:MI:SS AM'), 'YYYY-MM-DD HH24:MI:SS'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2024-01-31 00:00:00" }, { value = "2024-01-31 00:00:00" }, { value = "2024-01-31 00:00:00" }, { value = "2024-01-01 00:00:00" }, { value = "2024-01-05 00:00:00" }, { value = "2024-01-31 00:00:00" }, { value = "0024-01-31 00:00:00" }, { value = "2024-01-31 00:00:00" }, { value = "2024-01-31 00:00:00" }, { value = "2024-01-31 13:05:09" }, { value = "2024-01-31 13:05:09" }, { value = "2024-01-31 00:00:00" }]
+
+[[case]]
+name = "TO_DATE: other leniencies measured"
+manual = "SQL LR 23, TO_DATE, 7-436; measured on Oracle Free 23.26.4"
+block = "BEGIN :1 := TO_CHAR(TO_DATE('31-JAN-24', 'FXDD-MON-RR'), 'YYYY-MM-DD HH24:MI:SS'); :2 := TO_CHAR(TO_DATE('31-JANUARY-24', 'DD-MONTH-RR'), 'YYYY-MM-DD HH24:MI:SS'); :3 := TO_CHAR(TO_DATE('31-JAN-2', 'DD-MON-RR'), 'YYYY-MM-DD HH24:MI:SS'); :4 := TO_CHAR(TO_DATE('2024-01-31', 'YYYY-MM-DD HH24:MI:SS'), 'YYYY-MM-DD HH24:MI:SS'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2024-01-31 00:00:00" }, { value = "2024-01-31 00:00:00" }, { value = "2002-01-31 00:00:00" }, { value = "2024-01-31 00:00:00" }]
+
+[[case]]
+name = "TO_DATE and TO_TIMESTAMP without a format use the session formats"
+manual = "SQL LR 23, TO_DATE, 7-437; TO_TIMESTAMP, 7-440"
+block = "BEGIN :1 := TO_CHAR(TO_DATE('31-JAN-24'), 'YYYY-MM-DD HH24:MI:SS'); :2 := TO_CHAR(TO_TIMESTAMP('2024-01-31 10:20:30.5', 'YYYY-MM-DD HH24:MI:SS.FF'), 'YYYY-MM-DD HH24:MI:SS.FF9'); :3 := TO_CHAR(TO_TIMESTAMP('31-JAN-24 10.20.30.5 AM'), 'YYYY-MM-DD HH24:MI:SS.FF9'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "2024-01-31 00:00:00" }, { value = "2024-01-31 10:20:30.500000000" }, { value = "2024-01-31 10:20:30.500000000" }]
+
+[[case]]
+name = "TO_DATE errors: ORA-01861 literal does not match format string"
+manual = "Database Error Messages, ORA-01861"
+block = "BEGIN :1 := TO_CHAR(TO_DATE('2024-01-31', 'DD-MON-RR'), 'YYYY-MM-DD'); END;"
+binds = [{ type = "text" }]
+error = 1861
+message = ["ORA-01861: literal does not match format string", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01861/"]
+
+[[case]]
+name = "TO_DATE errors: ORA-01843 an invalid month"
+manual = "Database Error Messages, ORA-01843; measured message of Oracle Database Free 23.26.4"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('31-FOO-24', 'DD-MON-RR'); END;"
+error = 1843
+message = ["ORA-01843: An invalid month was specified.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01843/"]
+
+[[case]]
+name = "TO_DATE errors: a month number beyond 12 is ORA-01843"
+manual = "Database Error Messages, ORA-01843"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('2024-13-01', 'YYYY-MM-DD'); END;"
+error = 1843
+message = ["ORA-01843: An invalid month was specified.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01843/"]
+
+[[case]]
+name = "TO_DATE errors: ORA-01839 a day which is not in the month"
+manual = "Database Error Messages, ORA-01839"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('31-FEB-24', 'DD-MON-RR'); END;"
+error = 1839
+message = ["ORA-01839: date not valid for month specified", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01839/"]
+
+[[case]]
+name = "TO_DATE errors: ORA-01847 a day beyond 31"
+manual = "Database Error Messages, ORA-01847"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('32-JAN-24', 'DD-MON-RR'); END;"
+error = 1847
+message = ["ORA-01847: day of month must be between 1 and last day of month", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01847/"]
+
+[[case]]
+name = "TO_DATE errors: ORA-01830 more in the text than the format"
+manual = "Database Error Messages, ORA-01830"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('31-JAN-24 10:20:30', 'DD-MON-RR'); END;"
+error = 1830
+message = ["ORA-01830: Date format picture ends before converting entire input string.", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01830/"]
+
+[[case]]
+name = "TO_DATE errors: ORA-01840 the text ends before the format"
+manual = "Database Error Messages, ORA-01840"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('31-JAN', 'DD-MON-RR'); END;"
+error = 1840
+message = ["ORA-01840: input value not long enough for date format", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01840/"]
+
+[[case]]
+name = "TO_DATE errors: ORA-01841 no year 0"
+manual = "SQL LR 23, Table 2-4 (excluding year 0)"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('0000-01-01', 'YYYY-MM-DD'); END;"
+error = 1841
+message = ["ORA-01841: (full) year must be between -4713 and +9999, and not be 0", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01841/"]
+
+[[case]]
+name = "TO_DATE with FX: a number of another length is ORA-01862"
+manual = "SQL LR 23, Table 2-18 (FX requires exact matching), 2-95"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('1-JAN-24', 'FXDD-MON-RR'); END;"
+error = 1862
+message = ["ORA-01862: the numeric value does not match the length of the format item", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01862/"]
+
+[[case]]
+name = "TO_DATE with FX: RRRR needs four digits"
+manual = "SQL LR 23, Table 2-18 (FX), 2-95"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('31-JAN-24', 'FXDD-MON-RRRR'); END;"
+error = 1862
+message = ["ORA-01862: the numeric value does not match the length of the format item", "ORA-06512: at line 1", "Help: https://docs.oracle.com/error-help/db/ora-01862/"]
+
+[[case]]
+name = "TO_DATE without a year is refused, as its year would be the current one"
+manual = "SQL LR 23, DATE Data Type (the year is the current year), 2-18"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('31-JAN', 'DD-MON'); END;"
+refused = "without a year"
+
+[[case]]
+name = "TO_DATE with YY is refused, as its century is that of the current year"
+manual = "SQL LR 23, Table 2-18 (YY), 2-99"
+block = "DECLARE D DATE; BEGIN D := TO_DATE('31-JAN-24', 'DD-MON-YY'); END;"
+refused = "YY in TO_DATE"

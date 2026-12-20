@@ -354,7 +354,7 @@ The 84 diagrams of the JVM COBOL reference of 11.0 brought, for Micro Focus:
 - level 78 with a type, `STATIC`, an access modifier and attributes (GUID-AD6B1202, GUID-F371F594);
 - the expressions `TABLE OF` without a type or with `SIZE`, `PARAM`/`PARAMETER` before a named argument and `PROP`/`PROPERTY` before the initializer of a property, `NAME OF TYPE ...` (`NAME OF` a member alone stays a qualified data name), `CONTAINS`, `AWAIT` and `INVOKE AWAIT` (NET), `RUN` and `METHOD` (GUID-CF8F85BD).
 
-From Enterprise Developer 9.0, which 10.0 left out: `PERFORM VARYING AUTO`, `THROUGH` a literal, `VARYING ... UNTIL EXIT`, `USING` with more declarations or `AUTO` (GUID-0A827FF0), and `BY REFERENCE`, `VALUE` or `CONTENT` in a section called as a function (GUID-507DB86F). 10.0 and 11.0 report these (`MF<23`), and parameterized sections as a whole (GUID-5F718DAC, GUID-7241BE36 and GUID-B798A606 of 9.0, which have no page in 10.0 and 11.0); test: `micro_focus_by_the_jvm_cobol_reference`.
+From Enterprise Developer 9.0, which 10.0 left out: `PERFORM VARYING AUTO`, `THROUGH` a literal, `VARYING ... UNTIL EXIT`, `USING` with more declarations or `AUTO` (GUID-0A827FF0), and `BY REFERENCE`, `VALUE` or `CONTENT` in a section called as a function (GUID-507DB86F). The PERFORM phrases are drawn again by the English pages of 11.0 and 12.0 (GUID-4FAFD785, GUID-1C3D56C7), level 24, so only level 23, 10.0, reports them (the marks `MF<23 MF>=24` and `MF=23`); the BY phrases are reported at 23 and 24 (`MF<23`), and parameterized sections as a whole (GUID-5F718DAC, GUID-7241BE36 and GUID-B798A606 of 9.0, which have no page in 10.0 and 11.0); test: `micro_focus_by_the_jvm_cobol_reference`.
 
 - `OTHERWISE` in `IF` (GUID-59F456BD) is not taken without `OSVS`, `DOSVS` or `VSC2"1"` or `"2"`: only these reserve it (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN).
 - `COMPUTE` of boolean items (format 2 of HRLHLHPDF809) was already taken through the boolean operators of an arithmetic expression.
@@ -427,7 +427,11 @@ Test: `micro_focus_managed_by_level`.
 
 From level 22: `::` qualification (9.0, p. 37; Cumulative Changes 10.0, p. 22), format 5 of HRLHLHCLANU045F001 of 9.0, `data-name-2 :: data-name-1`, the outermost name first, read as `data-name-1 OF data-name-2`. The page of 10.0 and 11.0 no longer draws this format, but it stays from 22 on, as no list of changes removes it and the release notes of 10.0 still name `::` (test `qualification_with_colons`).
 
-Not supported: pointer dereferencing with `DATA ... AT` and `::` (10.0, p. 32). The pages which give its syntax and meaning are nowhere to be read, and the release notes of 10.0 only name it ("improvements have been made in the ability to dereference pointers", so it was there before 10.0). The page, Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) were searched for on 2026-12-17 (search record in [evidence.md](evidence.md#mf-pointer-dereferencing)). `DATA ... AT`, which no rule reads so, is refused by the parser or the analysis, `P1::X` with a pointer P1 by the analysis (test `pointer_dereferencing_is_refused`).
+Pointer dereferencing (10.0, p. 32) is parsed, and the analysis refuses it, as it is not yet executed (test `pointer_dereferencing_is_refused`). Its pages are in the English pages of 11.0 and 12.0: Pointer Dereferencing (WoWFAJ7zUmUivFsBpzWUHQ of 11.0, 6fVuN8Enwj7ZJXsKAYELdw of 12.0) and Pointer Examples (TXACSCyXTfcHj4Y~n1B~~A, qqNOPpe~Z704NBM_GMmKGw). The pages of 10.0, GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 and GUID-306D5973-D080-423C-BF41-DB8904EA732E, are not to be had ([evidence.md](evidence.md#mf-pointer-dereferencing)).
+
+- Format 1, `pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`: `pointer-1 :: name` has the words of qualification format 5, and the analysis tells the pointer; `AS` and `DATA` are read by the rule `pointerDereference`.
+- Format 2, `{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`: `DATA AT` is parsed. A name before `AT` is not, as the `AT` of DISPLAY and ACCEPT follows an operand: `display array1(2) at p1` of the examples reads both ways (docs/todo.md).
+
 
 <a id="ibm-diagrams"></a>
 
@@ -677,9 +681,24 @@ The tests of the diagrams check it (`diagrams_of_micro_focus` in `crates/cobalti
 Other cases:
 
 - Qualification with `::` (9.0) is reported by the analysis, not by the parser (`qualification_with_colons` in `crates/cobaltite-interp/tests/micro_focus.rs`).
-- What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text.
+- What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped text; but the phrases of PERFORM, which the English pages of 11.0 and 12.0 draw again, only at level 23 (the marks `MF<23 MF>=24` and `MF=23`; `=` marks one level).
 - Before 3.0 the Language References are here in part, and their diagrams are images only ([above](#micro-focus-diagrams)): the levels before 19 go by the reserved words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them. 12.0 is ◐ too: [below](#micro-focus-12). Its English Language Reference is compared in part, 467 of its specifications have 12.0, and 41 diagrams of 12.0 differ from their specifications (32 in syntax, 9 in boxes only; `crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
+- Enterprise Developer 2.1 to 2.3 (levels 16 to 18) are partial versions of the book of diagrams, checked in part (below).
 - For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 to 2.3, in part
+
+Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3 (levels 16, 16, 17, 18 and 18) are in the book of diagrams as partial versions (`partial` of `MICRO_FOCUS` in `crates/cobaltite-parser/tests/diagrams.rs`). Their Strict and Syntax cells stay ◐.
+
+- A spec names one of them where the image of 3.0 which it transcribes has the same bytes in the folder of that version (`reference/micro-focus/enterprise-developer-<v>-ja`). That is so for 317 of the 658 families in 2.1, 2.2 and 2.2 Update 1, 327 in 2.2 Update 2 and 328 in 2.3 (2026-12-19); the test prints these counts.
+- Their levels must take each sentence of those specs, and report what a later version draws beyond them.
+- A `known:` line at level 19, the level of 3.0, holds for these levels too, as the image is the same (543 checks).
+- The checks of 3.0 to 12.0 are as before: `by_level` and `before:` start at 3.0, the first version which is not partial. So a family which 2.x lacks needs no `before:` yet, and the `before:` lines written for 3.0 (as `SUPPRESS` of XML GENERATE, which came with level 18) are not applied to 16 and 17 yet.
+- 19 families draw in a later version syntax which the grammar takes at 16 to 18, where the image of 3.0 does not have it (`PARTIAL_OPEN`): 3.0 and 4.0 share level 19, so no mark of the grammar tells it apart. Their checks at 16 to 18 wait for such marks.
+- The rest waits for the images to be read: the others of 2.x are redrawn GIFs (as `lrclan03.gif` for `HRLHLHCLAN03IMG`) or on pages which the 2.x folders do not have.
+- The JVM COBOL reference of 2.x is not here (only the node "COBOL 言語リファレンス" was fetched), so its diagrams (81 families with `flag: none`) are not part of this check.
 
 <a id="micro-focus-12"></a>
 
@@ -710,9 +729,19 @@ What else changed:
 - Where 12.0 marks syntax ENT which 11.0 does not (`OPTIONAL` of the procedure division header, `OMITTED` of `CALL`, `::`, `TYPE TO`, `VOLATILE`), `FLAG"ENTCOBOL"` follows 12.0 at level 24; the specifications of 11.0 which draw them name those sentences in `known:` lines.
 - A literal after `LENGTH OF`, which 12.0 boxes ROCKET in `CALL`, is of the dialect MF at every level (HRLHLHCLANU020), and `FLAG` reports it.
 
+The 18 diagrams which the English pages of 11.0 and 12.0 have and the Japanese pages of 11.0 do not have specifications of 11.0 and 12.0 too (`lists/b12.tsv`). What the grammar takes from them:
+
+- JSON PARSE (ENCODING, IGNORING, INDICATING, `NAME OF ... IS OMITTED`, CONVERTING), dated by the release notes (8.0, 10.0, 11.0); `literal AND literal` of the indicating phrase without `IN identifier` from level 24;
+- `OCCURS ... COUNT IN data-name` (OCCURS format 4) from level 24; the release notes do not date it;
+- `SET SIZE OF` of PIC N DYNAMIC (11.0), `OF` optional;
+- `ENTRY-NAME` and `ENTRY-INTERFACE` of FUNCTION-ID from level 23 (10.0, CC p. 32), marked ENT as the English pages box them;
+- format 2 of the concatenation expression, `&`, marked NET and JVM;
+- pointer dereferencing from level 23, which the analysis refuses (above, "Pointer dereferencing").
+
+MOVE format 3, method definition format 2, qualification format 5 and the comparison of procedure pointers have the words of syntax which the grammar already takes; their `known:` lines name what `FLAG` does not report.
+
 Still to compare (docs/todo.md):
 
-- 18 diagrams which the English pages of 11.0 have and the Japanese ones do not: JSON PARSE and its phrases, `::` and `DATA ... AT` of pointers, MOVE format 3, `SET SIZE OF ... TO`, OCCURS format 4, and others;
 - 82 images of 12.0 whose size is not that of the Japanese image of 11.0, compared with their specs on 2026-12-19: 2 are examples of HRLHLHNOTN; 4 are the changed diagrams above; 35 have the syntax of their spec and have 12.0 now (in 4 specs a word which the images do not underline was required since 3.0, corrected); 41 differ, still to transcribe with 11.0 (English) and 12.0: 32 in syntax, 9 in boxes only (`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`).
 
 ### By the lists of changes
@@ -1034,8 +1063,82 @@ plain call may be a function of the user (test `oracle_sql_of_pro_cobol`).
 - 23: `TYPE (STRICT | LAX)`, `KEEP` and `OMIT QUOTES`, the `BOOLEAN` return type of `JSON_VALUE`, the
   `JSON` and `VECTOR` return types and `PASSING` of `JSON_QUERY` (pages 229 and 195 of 23ai).
 
-The other SQL/JSON functions are still reported by the form of their call
-([input.md](input.md#oracles-own-sql-in-procobol)).
+### The other SQL/JSON functions
+
+Each of the other SQL/JSON functions and conditions has a rule of the grammar, shared by SQL and by
+blocks of PL/SQL. Each function and each of its clauses is reported by the SQL Language Reference of
+the release whose diagram first has it (reference/oracle/sql-img-text-12.1 to 26; test
+`versions_of_pro_cobol`). A function that is reported is reported once, at its name, and its clauses
+are not reported again.
+
+The functions themselves:
+
+- 12.1: `JSON_TABLE` (7-154), `IS JSON` (6-21) and `JSON_TEXTCONTAINS` (6-27).
+- 12.2: `JSON_ARRAY`, `JSON_ARRAYAGG`, `JSON_DATAGUIDE`, `JSON_OBJECT` and `JSON_OBJECTAGG` (7-153 to 7-159).
+- 18: `JSON_EQUAL` (6-27 of 18c).
+- 19: `JSON_MERGEPATCH`, `JSON_SERIALIZE` and `JSON_TRANSFORM` (pages 151, 165 and 177 of chapter 7, E96310-34).
+- 20: `JSON_SCALAR` (7-176).
+
+A call with only expressions in its parentheses may be a function of the user, so it is reported only
+with a clause, as for `JSON_VALUE` ([input.md](input.md#oracles-own-sql-in-procobol)). `JSON_TABLE`,
+`JSON_OBJECTAGG`, `IS JSON`, `JSON_EQUAL` and `JSON_TEXTCONTAINS` always are, as no call of a user's function has
+their form.
+
+Their clauses:
+
+- 18:
+  - `STRICT` and `WITH UNIQUE KEYS` of `JSON_ARRAY`, `JSON_ARRAYAGG`, `JSON_OBJECT` and `JSON_OBJECTAGG`
+    (7-147 to 7-156 of 18c).
+  - The `CLOB` return type of `JSON_ARRAY` and `JSON_OBJECT`, and the `BLOB` return type.
+  - In `JSON_TABLE`: a column without a type, `TRUNCATE`, a path of dots, `ON EMPTY` of a column other than
+    `EXISTS`, and `NESTED` without `PATH` (7-164, 7-165).
+- 19:
+  - In `JSON_OBJECT`: `*`, the columns of a table (`T.*`) and `key : value`. Also `JSON { ... }`
+    (json_object::=, page 152 of 19c).
+  - `JSON_TABLE` without a path, its `ON EMPTY`, and `ON EMPTY` of an `EXISTS` column (page 166).
+  - The format and flag of `JSON_DATAGUIDE` (page 149).
+- 20:
+  - The `JSON` return type and `WITH TYPENAME`.
+  - `JSON [ ... ]` (7-154 of 20c).
+  - `PASSING` of `JSON_TRANSFORM` (7-190).
+  - `ALLOW` and `DISALLOW SCALARS` of a column of `JSON_TABLE` (7-179).
+- 21:
+  - `ALLOW` and `DISALLOW SCALARS` of `IS JSON` (6-26 of 21c).
+  - `ON MISMATCH` of a column of `JSON_TABLE` (7-176).
+- 23:
+  - `FILTER (WHERE ...)` of `JSON_ARRAYAGG` and `JSON_OBJECTAGG` (pages 182 and 193 of 23ai).
+  - A query in `JSON_ARRAY` (page 179). It is not taken for a scalar subquery of SQL99.
+  - `ORDERED` of `JSON_SERIALIZE` (page 203).
+  - `ON ERROR` and `EMPTY STRING ON NULL` of `JSON_SCALAR` (page 202).
+  - The `BOOLEAN` and `VECTOR` return types of `JSON_TRANSFORM` (page 216).
+  - Its operations other than `REMOVE`, `INSERT`, `REPLACE`, `APPEND`, `SET`, `RENAME` and `KEEP`, which are
+    those of 19 to 21 (operation::=, page 217).
+  - The modifiers of `IS JSON`, its arguments in parentheses and `VALIDATE` (page 30).
+
+In a block of PL/SQL, an SQL/JSON function with a clause is reported as those of PL/SQL: from 12.2 on,
+or from the release of its first clause if that is later.
+
+The PL/SQL Language Reference does not allow some of these functions in an expression of PL/SQL, only in
+its statements of SQL ("SQL Functions in PL/SQL Expressions"). The lists of the versions:
+
+- 12.2 (2-46): `JSON_ARRAYAGG`, `JSON_OBJAGG` (`JSON_OBJECTAGG`), `JSON_TABLE` and `JSON_TEXTCONTAINS`.
+- 18 and 19 (2-47 of 18c): the same and `JSON_EQUAL`.
+- 20 (3-47), 21 (3-46), 23 and 26: `JSON_ARRAYAGG`, `JSON_DATAGUIDE`, `JSON_MERGEPATCH`, `JSON_OBJECTAGG`,
+  `JSON_TABLE`, `JSON_TRANSFORM` and `JSON_TEXTCONTAINS`. `JSON_EQUAL` is no longer in the list.
+
+Strict mode reports such a function in an expression of PL/SQL, outside its statements of SQL, with the
+page of the version:
+
+- `JSON_OBJECTAGG` and `JSON_TABLE` from 12.2.
+- `JSON_ARRAYAGG` from 12.2, with a clause.
+- `JSON_MERGEPATCH` and `JSON_TRANSFORM` from 20, with a clause.
+
+Not reported:
+
+- `JSON_TEXTCONTAINS`, `JSON_EQUAL` and `JSON_DATAGUIDE` in an expression of PL/SQL. Their calls have only
+  expressions, so they may be functions of the user, which in PL/SQL may also give a `BOOLEAN`.
+- A plain call of `JSON_ARRAYAGG`, `JSON_MERGEPATCH` or `JSON_TRANSFORM` there, for the same reason.
+- `JSON(expr)` and `JSON_ID`, whose calls are those of any function.
 
 <a id="blocks-of-plsql-by-version"></a>
 

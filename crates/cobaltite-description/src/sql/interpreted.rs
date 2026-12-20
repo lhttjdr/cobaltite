@@ -59,24 +59,8 @@ impl Database for Interpreted {
         self.inner()?.execute(text, binds)
     }
 
-    fn execute_block(&mut self, text: &str, binds: &mut [Bound]) -> Answered<u64> {
-        // `cobaltite_plsql::run` binds only scalars: a ROWID as its text.
-        if binds.iter().all(|b| matches!(b, Bound::One(_) | Bound::Rowid(_))) {
-            let mut scalars: Vec<Bind> = binds.iter().map(|b| match b {
-                Bound::One(b) => b.clone(),
-                Bound::Rowid(v) => Bind { value: v.clone(), number: false },
-                _ => unreachable!("only scalars"),
-            }).collect();
-            let n = self.execute(text, &mut scalars)?;
-            for (b, after) in binds.iter_mut().zip(scalars) {
-                match b {
-                    Bound::One(b) => *b = after,
-                    Bound::Rowid(v) => *v = after.value,
-                    _ => unreachable!("only scalars"),
-                }
-            }
-            return Ok(n);
-        }
+    fn execute_block(&mut self, _text: &str, binds: &mut [Bound]) -> Answered<u64> {
+        // `cobaltite_plsql::run` binds only scalars.
         if binds.iter().any(|b| matches!(b, Bound::Cursor(_))) {
             return Err(Failed::Refused("not supported yet in PL/SQL: a block which a cursor variable is passed to, as the interpreter of PL/SQL has no cursor variables yet".into()));
         }

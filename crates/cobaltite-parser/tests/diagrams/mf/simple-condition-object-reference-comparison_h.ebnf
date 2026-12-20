@@ -1,0 +1,21 @@
+id: simple-condition-object-reference-comparison_h
+page: Comparisons Involving Data Items with USAGE PROCEDURE-POINTER (Relation Condition), of the English pages of Visual COBOL 11.0 (uQ9OmUmpnK6lqj8lITUeHQ) and 12.0 (~W1acGljC5oJWtGmKyH_3Q)
+versions: 11.0-12.0
+place: procedure
+template: IF {} DISPLAY "A".
+icons: MF COB370 | the line of icons of the page, ROCKET and COB370
+note: the same diagram as HRLHLHPDF607IMG of the Japanese pages of 5.0 to 11.0 (HRLHLHPDF60F), redrawn; its name is cut short in the English pages, which name it simple-condition-object-reference-comparison_h...
+known: OB1 IS EQUAL TO OB2 | FLAG"ANS74" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show (as in HRLHLHPDF607IMG)
+known: OB1 IS EQUAL TO OB2 | FLAG"ANS85" flagged | the same
+known: OB1 IS EQUAL TO OB2 | FLAG"ISO2002" flagged | the same
+known: OB1 IS NOT EQUAL TO OB2 | FLAG"ANS74" flagged | the same
+known: OB1 IS NOT EQUAL TO OB2 | FLAG"ANS85" flagged | the same
+known: OB1 IS NOT EQUAL TO OB2 | FLAG"ISO2002" flagged | the same
+known: OB1 IS = OB2 | FLAG"ANS74" flagged | the same
+known: OB1 IS = OB2 | FLAG"ANS85" flagged | the same
+known: OB1 IS = OB2 | FLAG"ISO2002" flagged | the same
+before: accepted | the same comparison is HRLHLHPDF607IMG of the Japanese pages of 5.0 to 11.0 (HRLHLHPDF60F), and of 3.0 with identifier-1 for object-identifier-1
+---
+{ object-identifier-1 | NULL }
+{ IS [ NOT ] { EQUAL TO | "=" } | <MF: { IS UNEQUAL TO | IS "<>" | [ NOT ] EQUALS }> }
+{ object-identifier-2 | NULL }

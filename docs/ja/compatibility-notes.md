@@ -347,7 +347,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 - 型、`STATIC`、アクセス修飾子、属性を持つレベル 78（GUID-AD6B1202、GUID-F371F594）。
 - 式：型のない、または `SIZE` のある `TABLE OF`、名前付き引数の前の `PARAM`/`PARAMETER` とプロパティ初期化子の前の `PROP`/`PROPERTY`、`NAME OF TYPE ...`（メンバーだけの `NAME OF` は修飾されたデータ名のまま）、`CONTAINS`、`AWAIT` と `INVOKE AWAIT`（NET）、`RUN` と `METHOD`（GUID-CF8F85BD）。
 
-Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AUTO`、`THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）。10.0 と 11.0 はこれらを報告し（`MF<23`）、パラメーター化セクション全体も報告します（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 と 11.0 にはこれらのページがありません）。テスト：`micro_focus_by_the_jvm_cobol_reference`。
+Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AUTO`、`THROUGH` 定数、`VARYING ...UNTIL EXIT`、複数の宣言または `AUTO` を持つ `USING`（GUID-0A827FF0）、関数として呼ぶ節の `BY REFERENCE`、`VALUE`、`CONTENT`（GUID-507DB86F）。PERFORM の指定は 11.0 と 12.0 の英語のページがまた描いているので（GUID-4FAFD785、GUID-1C3D56C7）、レベル 24 では受け付け、レベル 23（10.0）だけが報告します（印 `MF<23 MF>=24` と `MF=23`）。BY の指定は 23 と 24 で報告し（`MF<23`）、パラメーター化セクション全体も報告します（9.0 の GUID-5F718DAC、GUID-7241BE36、GUID-B798A606。10.0 と 11.0 にはこれらのページがありません）。テスト：`micro_focus_by_the_jvm_cobol_reference`。
 
 - `IF` の `OTHERWISE`（GUID-59F456BD）は `OSVS`、`DOSVS`、`VSC2"1"`、`"2"` がなければ取りません：これらだけがこの語を予約し（HRLHLHARES01U005、マネージ COBOL は予約しません）、語を必要とする構文はその語が予約されている場合にだけあるからです（HRLHLHNOTN）。
 - ブール項目の `COMPUTE`（HRLHLHPDF809 の書き方 2）は、算術式のブール演算子ですでに取り入れられていました。
@@ -420,7 +420,11 @@ Enterprise Developer 9.0 にあり 10.0 で消えたもの：`PERFORM VARYING AU
 
 レベル 22 から：`::` による修飾（9.0、37 ページ。Cumulative Changes 10.0、22 ページ）。9.0 の HRLHLHCLANU045F001 の書き方 5 `data-name-2 :: data-name-1` で、最も外側の名前が先に来て、`data-name-1 OF data-name-2` と読みます。10.0 と 11.0 のこのページにはこの書き方がもうありませんが、それを取り除いたとする変更一覧はなく、10.0 のリリースノートも `::` を挙げているので、22 からずっと受け付けます（テスト `qualification_with_colons`）。
 
-サポートしないもの：`DATA ... AT` と `::` によるポインターの参照（10.0、32 ページ）。その構文と意味を示すページがどこでも読めず、10.0 のリリースノートは名前を挙げるだけだからです（「improvements have been made in the ability to dereference pointers」とあり、10.0 より前からあったことになります）。そのページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）は 2026-12-17 に探しました（探した記録は [evidence.md](evidence.md#mf-pointer-dereferencing)）。`DATA ... AT` はそう読む規則がないのでパーサーか解析が、ポインター P1 の `P1::X` は解析が拒否します（テスト `pointer_dereferencing_is_refused`）。
+ポインターの参照（10.0、32 ページ）は構文解析し、まだ実行しないので解析が拒否します（テスト `pointer_dereferencing_is_refused`）。そのページは 11.0 と 12.0 の英語のページにあります：Pointer Dereferencing（11.0 の WoWFAJ7zUmUivFsBpzWUHQ、12.0 の 6fVuN8Enwj7ZJXsKAYELdw）と Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A、qqNOPpe~Z704NBM_GMmKGw）。10.0 のページ GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 と GUID-306D5973-D080-423C-BF41-DB8904EA732E は手に入りません（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
+
+- 書き方 1、`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`：`pointer-1 :: name` は修飾の書き方 5 と同じ語で、ポインターであることは解析が見分けます。`AS` と `DATA` は規則 `pointerDereference` が読みます。
+- 書き方 2、`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`：`DATA AT` は構文解析します。`AT` の前が名前のものはしません。DISPLAY と ACCEPT の `AT` は被演算子の後に来るからです。例の `display array1(2) at p1` はどちらにも読めます（docs/todo.md）。
+
 
 <a id="ibm-diagrams"></a>
 
@@ -670,9 +674,24 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 ほかの場合：
 
 - `::` による修飾（9.0）は、構文解析ではなく解析が報告します（`crates/cobaltite-interp/tests/micro_focus.rs` の `qualification_with_colons`）。
-- 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](#micro-focus-diagrams)に挙げるほかの構文、および 10.0 と 11.0 にページのないパラメーター化セクション）は、レベル 23 と 24（`MF:10.0`、`MF:11.0`、`MF`）で報告します：文法の印 `MF<23` によるか、読み飛ばしたテキストとしてです。
-- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです 12.0 も ◐ です：[下](#micro-focus-12) を参照。その英語の言語リファレンスは一部だけ突き合わせてあり、467 個の仕様が 12.0 を持ち、12.0 の 41 個の図は仕様と異なります（32 個は構文、9 個は枠だけです。`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- 10.0 が 9.0 から外した構文（`PERFORM VARYING AUTO` と[上](#micro-focus-diagrams)に挙げるほかの構文、および 10.0 と 11.0 にページのないパラメーター化セクション）は、レベル 23 と 24（`MF:10.0`、`MF:11.0`、`MF`）で報告します：文法の印 `MF<23` によるか、読み飛ばしたテキストとしてです。ただし 11.0 と 12.0 の英語のページがまた描いている PERFORM の指定は、レベル 23 だけで報告します（印 `MF<23 MF>=24` と `MF=23`。`=` は一つのレベルだけの印です）。
+- 3.0 より前の言語リファレンスは一部しかなく、構文図もすべて画像です（[上記](#micro-focus-diagrams)を参照）。レベル 19 より前は予約語、変更一覧（下記）、文法の印に従い、厳格モードはそれらのレベルでは ◐ のままです。12.0 も ◐ です：[下](#micro-focus-12) を参照。その英語の言語リファレンスは一部だけ突き合わせてあり、467 個の仕様が 12.0 を持ち、12.0 の 41 個の図は仕様と異なります（32 個は構文、9 個は枠だけです。`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- Enterprise Developer 2.1 から 2.3（レベル 16 から 18）は構文図の本の「一部」の版で、一部だけ確かめています（下記）。
 - すべてのレベルで：`FLAG"BS2000"`、`"MVS"`、`"SAA"` を `FLAGAS"S"` または `"E"` と使うと、それを表すアイコンがないため拒否し、`FLAGCD` も拒否します。
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 から 2.3（一部）
+
+Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2、2.3（レベル 16、16、17、18、18）は、構文図の本に「一部」の版として入っています（`crates/cobaltite-parser/tests/diagrams.rs` の `MICRO_FOCUS` の `partial`）。その Strict と Syntax のセルは ◐ のままです。
+
+- 仕様がこれらの版を名指すのは、書き写した 3.0 の画像が、その版のフォルダー（`reference/micro-focus/enterprise-developer-<v>-ja`）に同じバイト列である場合だけです。2.1、2.2、2.2 Update 1 では 658 の図族のうち 317、2.2 Update 2 では 327、2.3 では 328 です（2026-12-19）。テストがこの数を出力します。
+- これらの版のレベルは、その仕様の各文を受け付け、後の版がそれを超えて描く構文を報告しなければなりません。
+- レベル 19（3.0 のレベル）の `known:` 行は、画像が同じなので、これらのレベルにも当てはまります（543 の確認）。
+- 3.0 から 12.0 の確認は以前と同じです：`by_level` と `before:` は、一部でない最初の版である 3.0 から始まります。したがって 2.x にない図族にはまだ `before:` が要らず、3.0 向けに書いた `before:`（たとえばレベル 18 で入った XML GENERATE の `SUPPRESS`）は、まだ 16 と 17 には適用しません。
+- 19 の図族は、3.0 の画像にない構文を後の版で描き、文法はそれを 16 から 18 でも受け付けます（`PARTIAL_OPEN`）。3.0 と 4.0 はともにレベル 19 なので、文法にそれを区別する印がありません。16 から 18 でのそれらの確認は、そうした印ができるまで待ちます。
+- 残りは画像を読むのを待ちます：2.x のほかの図は描き直された GIF（`HRLHLHCLAN03IMG` に対する `lrclan03.gif` など）か、2.x のフォルダーにないページにあります。
+- 2.x の JVM COBOL リファレンスはここにありません（取得したのは「COBOL 言語リファレンス」の節点だけです）。したがってその構文図（`flag: none` の 81 図族）はこの確認に含みません。
 
 <a id="micro-focus-12"></a>
 
@@ -703,9 +722,19 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 - 11.0 にない ENT の印を 12.0 が付けた構文（手続き部の見出しの `OPTIONAL`、`CALL` の `OMITTED`、`::`、`TYPE TO`、`VOLATILE`）では、`FLAG"ENTCOBOL"` はレベル 24 で 12.0 に従います。それを描く 11.0 の仕様は、その文を `known:` 行に挙げています。
 - 12.0 が `CALL` で ROCKET の枠に入れた `LENGTH OF` の後のリテラルは、すべてのレベルで方言 MF のものです（HRLHLHCLANU020）。`FLAG` はそれを報告します。
 
+11.0 と 12.0 の英語のページにあって 11.0 の日本語のページにない 18 の構文図にも、11.0 と 12.0 の仕様があります（`lists/b12.tsv`）。文法がそこから受け付けるもの：
+
+- JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING）。バージョンはリリースノートによります（8.0、10.0、11.0）。indicating 指定の `IN identifier` のない `literal AND literal` はレベル 24 から。
+- `OCCURS ... COUNT IN data-name`（OCCURS の書き方 4）はレベル 24 から。リリースノートにバージョンはありません。
+- PIC N DYNAMIC の `SET SIZE OF`（11.0）。`OF` は省略できます。
+- FUNCTION-ID の `ENTRY-NAME` と `ENTRY-INTERFACE` はレベル 23 から（10.0、CC 32 ページ）。英語のページの枠のとおり ENT の印を付けます。
+- 連結式の書き方 2 の `&`。NET と JVM の印を付けます。
+- ポインターの参照はレベル 23 から。解析が拒否します（上の「ポインターの参照」）。
+
+MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、手続きポインターの比較は、文法がすでに受け付ける語です。その `known:` 行に `FLAG` が報告しない文を書いています。
+
 まだ突き合わせていないもの（docs/todo.md）：
 
-- 11.0 の英語のページにあって日本語のページにない 18 の構文図：JSON PARSE とその指定、ポインターの `::` と `DATA ... AT`、MOVE の書き方 3、`SET SIZE OF ... TO`、OCCURS の書き方 4 など。
 - 大きさが 11.0 の日本語の画像と違う 12.0 の 82 の画像を 2026-12-19 に仕様と突き合わせました：2 つは HRLHLHNOTN の例、4 つは上の変更された図、35 は構文が仕様と同じで 12.0 を加えました（うち 4 つの仕様は画像が下線を引かない語を 3.0 から必須としていたもので、直しました）。41 は仕様と異なり、11.0（英語）と 12.0 で書き写す必要があります：32 は構文、9 は枠だけ（`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
 
 ### 変更一覧による
@@ -977,7 +1006,68 @@ Trusted Oracle の擬似列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide の
 - 21：`ALLOW` と `DISALLOW BOOLEAN TO NUMBER`、サイズの後の `TRUNCATE`、`JSON_QUERY` の `ON MISMATCH`（7-190、7-167）。
 - 23：`TYPE (STRICT | LAX)`、`KEEP` と `OMIT QUOTES`、`JSON_VALUE` の戻り型 `BOOLEAN`、`JSON_QUERY` の戻り型 `JSON` と `VECTOR` および `PASSING`（23ai の 229 ページと 195 ページ）。
 
-ほかの SQL/JSON 関数は、引き続き呼出しの形で報告します（[input.md](input.md#procobol-における-oracle-独自の-sql)）。
+<a id="the-other-sqljson-functions"></a>
+
+### ほかの SQL/JSON 関数
+
+ほかの SQL/JSON 関数と条件にも、それぞれ文法の規則があり、SQL と PL/SQL のブロックで共通です。各関数とその各句は、図に初めて現れるリリースの SQL Language Reference によって報告します（reference/oracle/sql-img-text-12.1 から 26。テスト `versions_of_pro_cobol`）。報告した関数は関数名で一度だけ報告し、その中の句は重ねて報告しません。
+
+関数そのもの：
+
+- 12.1：`JSON_TABLE`（7-154）、`IS JSON`（6-21）、`JSON_TEXTCONTAINS`（6-27）。
+- 12.2：`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_DATAGUIDE`、`JSON_OBJECT`、`JSON_OBJECTAGG`（7-153 から 7-159）。
+- 18：`JSON_EQUAL`（18c の 6-27）。
+- 19：`JSON_MERGEPATCH`、`JSON_SERIALIZE`、`JSON_TRANSFORM`（第 7 章の 151、165、177 ページ、E96310-34）。
+- 20：`JSON_SCALAR`（7-176）。
+
+括弧の中に式だけがある呼出しは利用者の関数かもしれないので、`JSON_VALUE` と同じく句があるときだけ報告します（[input.md](input.md#procobol-における-oracle-独自の-sql)）。`JSON_TABLE`、`JSON_OBJECTAGG`、`IS JSON`、`JSON_EQUAL`、`JSON_TEXTCONTAINS` は常に報告します。利用者の関数の呼出しにはこの形がないからです。
+
+句：
+
+- 18：
+  - `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT`、`JSON_OBJECTAGG` の `STRICT` と `WITH UNIQUE KEYS`（18c の 7-147 から 7-156）。
+  - `JSON_ARRAY` と `JSON_OBJECT` の戻り型 `CLOB`、および戻り型 `BLOB`。
+  - `JSON_TABLE` の中の、型のない列、`TRUNCATE`、ドットのパス、`EXISTS` 以外の列の `ON EMPTY`、`PATH` のない `NESTED`（7-164、7-165）。
+- 19：
+  - `JSON_OBJECT` の `*`、表の列（`T.*`）、`key : value`。および `JSON { ... }`（json_object::=、19c の 152 ページ）。
+  - パスのない `JSON_TABLE`、その `ON EMPTY`、`EXISTS` 列の `ON EMPTY`（166 ページ）。
+  - `JSON_DATAGUIDE` の書式とフラグ（149 ページ）。
+- 20：
+  - 戻り型 `JSON` と `WITH TYPENAME`。
+  - `JSON [ ... ]`（20c の 7-154）。
+  - `JSON_TRANSFORM` の `PASSING`（7-190）。
+  - `JSON_TABLE` の列の `ALLOW` と `DISALLOW SCALARS`（7-179）。
+- 21：
+  - `IS JSON` の `ALLOW` と `DISALLOW SCALARS`（21c の 6-26）。
+  - `JSON_TABLE` の列の `ON MISMATCH`（7-176）。
+- 23：
+  - `JSON_ARRAYAGG` と `JSON_OBJECTAGG` の `FILTER (WHERE ...)`（23ai の 182、193 ページ）。
+  - `JSON_ARRAY` の中の問合せ（179 ページ）。SQL99 のスカラー副問合せとはしません。
+  - `JSON_SERIALIZE` の `ORDERED`（203 ページ）。
+  - `JSON_SCALAR` の `ON ERROR` と `EMPTY STRING ON NULL`（202 ページ）。
+  - `JSON_TRANSFORM` の戻り型 `BOOLEAN` と `VECTOR`（216 ページ）。
+  - `JSON_TRANSFORM` の操作のうち、19 から 21 にある `REMOVE`、`INSERT`、`REPLACE`、`APPEND`、`SET`、`RENAME`、`KEEP` 以外のもの（operation::=、217 ページ）。
+  - `IS JSON` の修飾子、括弧の中の引数、`VALIDATE`（30 ページ）。
+
+PL/SQL のブロックでは、句のある SQL/JSON 関数を PL/SQL のものとして報告します。12.2 から、最初の句のリリースがそれより後ならそのリリースからです。
+
+PL/SQL Language Reference は、これらの関数のいくつかを PL/SQL の式の中では認めず、SQL 文の中でだけ認めます（「SQL Functions in PL/SQL Expressions」）。各バージョンの一覧：
+
+- 12.2（2-46）：`JSON_ARRAYAGG`、`JSON_OBJAGG`（`JSON_OBJECTAGG`）、`JSON_TABLE`、`JSON_TEXTCONTAINS`。
+- 18 と 19（18c の 2-47）：以上と `JSON_EQUAL`。
+- 20（3-47）、21（3-46）、23、26：`JSON_ARRAYAGG`、`JSON_DATAGUIDE`、`JSON_MERGEPATCH`、`JSON_OBJECTAGG`、`JSON_TABLE`、`JSON_TRANSFORM`、`JSON_TEXTCONTAINS`。`JSON_EQUAL` はもう一覧にありません。
+
+strict モードは、PL/SQL の式の中（SQL 文の外）のこうした関数を、そのバージョンのページとともに報告します：
+
+- `JSON_OBJECTAGG` と `JSON_TABLE`：12.2 から。
+- `JSON_ARRAYAGG`：12.2 から、句があるとき。
+- `JSON_MERGEPATCH` と `JSON_TRANSFORM`：20 から、句があるとき。
+
+報告しないもの：
+
+- PL/SQL の式の中の `JSON_TEXTCONTAINS`、`JSON_EQUAL`、`JSON_DATAGUIDE`。呼出しに式しかないので利用者の関数かもしれず、PL/SQL では利用者の関数も `BOOLEAN` を返せます。
+- 同じ理由で、そこでの句のない `JSON_ARRAYAGG`、`JSON_MERGEPATCH`、`JSON_TRANSFORM` の呼出し。
+- `JSON(expr)` と `JSON_ID`。呼出しがどの関数とも同じだからです。
 
 <a id="blocks-of-plsql-by-version"></a>
 

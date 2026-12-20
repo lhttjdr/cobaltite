@@ -347,7 +347,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - 带类型、`STATIC`、访问修饰符和属性的 78 层（GUID-AD6B1202、GUID-F371F594）；
 - 表达式：不带类型或带 `SIZE` 的 `TABLE OF`、命名参数前的 `PARAM`/`PARAMETER` 和属性初始化前的 `PROP`/`PROPERTY`、`NAME OF TYPE ...`（单独一个成员的 `NAME OF` 仍是限定数据名）、`CONTAINS`、`AWAIT` 和 `INVOKE AWAIT`（NET）、`RUN` 和 `METHOD`（GUID-CF8F85BD）。
 
-来自 Enterprise Developer 9.0、10.0 删掉的：`PERFORM VARYING AUTO`、`THROUGH` 字面量、`VARYING ...UNTIL EXIT`、带多个声明或 `AUTO` 的 `USING`（GUID-0A827FF0），以及作为函数调用的节中的 `BY REFERENCE`、`VALUE` 或 `CONTENT`（GUID-507DB86F）。10.0 和 11.0 报告它们（`MF<23`），参数化节整体也是（9.0 的 GUID-5F718DAC、GUID-7241BE36 和 GUID-B798A606，10.0 和 11.0 没有这些页面）；测试：`micro_focus_by_the_jvm_cobol_reference`。
+来自 Enterprise Developer 9.0、10.0 删掉的：`PERFORM VARYING AUTO`、`THROUGH` 字面量、`VARYING ...UNTIL EXIT`、带多个声明或 `AUTO` 的 `USING`（GUID-0A827FF0），以及作为函数调用的节中的 `BY REFERENCE`、`VALUE` 或 `CONTENT`（GUID-507DB86F）。11.0 和 12.0 的英文页面重新画出了 PERFORM 的这些短语（GUID-4FAFD785、GUID-1C3D56C7），级别 24，所以只有级别 23（10.0）报告它们（标记 `MF<23 MF>=24` 和 `MF=23`）；BY 短语在 23 和 24 上报告（`MF<23`），参数化节整体也是（9.0 的 GUID-5F718DAC、GUID-7241BE36 和 GUID-B798A606，10.0 和 11.0 没有这些页面）；测试：`micro_focus_by_the_jvm_cobol_reference`。
 
 - `IF` 中的 `OTHERWISE`（GUID-59F456BD）没有 `OSVS`、`DOSVS` 或 `VSC2"1"`、`"2"` 时不收：只有它们保留这个词（HRLHLHARES01U005，托管 COBOL 不保留），而需要某个词的语法只在该词保留时才有（HRLHLHNOTN）。
 - 布尔项的 `COMPUTE`（HRLHLHPDF809 的书写形式 2）已经通过算术式的布尔运算符收下了。
@@ -420,7 +420,11 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 从级别 22 起：`::` 限定（9.0，第 37 页；Cumulative Changes 10.0，第 22 页），即 9.0 的 HRLHLHCLANU045F001 的格式 5 `data-name-2 :: data-name-1`，最外层的名字在前，读作 `data-name-1 OF data-name-2`。10.0 和 11.0 的该页面不再画这个格式，但从 22 起一直接受，因为没有变更列表说去掉了它，而 10.0 的 release notes 仍提到 `::`（测试 `qualification_with_colons`）。
 
-不支持：用 `DATA ... AT` 与 `::` 的指针解引用（10.0，第 32 页）。给出其语法和语义的页面哪里都读不到，10.0 的 release notes 只提到它的名字（「improvements have been made in the ability to dereference pointers」，所以 10.0 之前就有）。该页面 Pointer Dereferencing（Visual COBOL 10.0 的 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）及其示例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）于 2026-12-17 查找过（查找记录见 [evidence.md](evidence.md#mf-pointer-dereferencing)）。没有规则这样读 `DATA ... AT`，它由解析器或分析拒绝；指针 P1 的 `P1::X` 由分析拒绝（测试 `pointer_dereferencing_is_refused`）。
+指针解引用（10.0，第 32 页）可以解析，分析拒绝它，因为还不执行（测试 `pointer_dereferencing_is_refused`）。它的页面在 11.0 和 12.0 的英文页面中：Pointer Dereferencing（11.0 的 WoWFAJ7zUmUivFsBpzWUHQ，12.0 的 6fVuN8Enwj7ZJXsKAYELdw）和 Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A，qqNOPpe~Z704NBM_GMmKGw）。10.0 的页面 GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 和 GUID-306D5973-D080-423C-BF41-DB8904EA732E 找不到（[evidence.md](evidence.md#mf-pointer-dereferencing)）。
+
+- 写法 1，`pointer-1 [AS typedef-name-1] :: {typedef-name-1 | typedef-component-1 | DATA}`：`pointer-1 :: name` 与限定写法 5 的词相同，由分析判断出指针；`AS` 和 `DATA` 由规则 `pointerDereference` 读取。
+- 写法 2，`{DATA | typedef-name-2 | typedef-component-2} AT pointer-2 [AS typedef-name-3]`：`DATA AT` 可以解析。`AT` 前是名字的不行，因为 DISPLAY 和 ACCEPT 的 `AT` 跟在操作数后面：示例中的 `display array1(2) at p1` 两种读法都成立（docs/todo.md）。
+
 
 <a id="ibm-diagrams"></a>
 
@@ -670,9 +674,24 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 其他情况：
 
 - 用 `::` 限定（9.0）由分析报告，而不是由语法分析器报告（`crates/cobaltite-interp/tests/micro_focus.rs` 中的 `qualification_with_colons`）。
-- 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](#micro-focus-diagrams)列出的其他语法，还有 10.0 和 11.0 没有页面的参数化节）在级别 23 和 24（`MF:10.0`、`MF:11.0`、`MF`）上报告：由语法的 `MF<23` 标记，或作为跳过的文本。
-- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐ 12.0 也为 ◐：见[下文](#micro-focus-12)。它的英文语言参考只比较了一部分，467 个规格带有 12.0，而 12.0 有 41 个语法图与其规格不同（32 个在语法上，9 个只在方框上；`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- 10.0 从 9.0 中去掉的语法（`PERFORM VARYING AUTO` 以及[上文](#micro-focus-diagrams)列出的其他语法，还有 10.0 和 11.0 没有页面的参数化节）在级别 23 和 24（`MF:10.0`、`MF:11.0`、`MF`）上报告：由语法的 `MF<23` 标记，或作为跳过的文本；但 11.0 和 12.0 的英文页面重新画出的 PERFORM 短语只在级别 23 上报告（标记 `MF<23 MF>=24` 和 `MF=23`；`=` 只标一个级别）。
+- 3.0 之前的语言参考只有一部分，语法图都只是图片（见[上文](#micro-focus-diagrams)）：级别 19 之前依据保留字、变更列表（见下文）和语法的标记，严格模式对它们仍为 ◐。12.0 也为 ◐：见[下文](#micro-focus-12)。它的英文语言参考只比较了一部分，467 个规格带有 12.0，而 12.0 有 41 个语法图与其规格不同（32 个在语法上，9 个只在方框上；`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
+- Enterprise Developer 2.1 到 2.3（级别 16 到 18）是语法图书中的“部分”版本，只检查了一部分（见下文）。
 - 对所有级别：`FLAG"BS2000"`、`"MVS"` 和 `"SAA"` 与 `FLAGAS"S"` 或 `"E"` 同用时被拒绝，因为没有图标代表它们；`FLAGCD` 被拒绝。
+
+<a id="micro-focus-2x"></a>
+
+### Enterprise Developer 2.1 到 2.3（部分）
+
+Enterprise Developer 2.1、2.2、2.2 Update 1、2.2 Update 2 和 2.3（级别 16、16、17、18、18）作为“部分”版本放进了语法图书（`crates/cobaltite-parser/tests/diagrams.rs` 中 `MICRO_FOCUS` 的 `partial`）。它们的 Strict 和 Syntax 格子仍为 ◐。
+
+- 一个规格只有在它转写的 3.0 图片在该版本文件夹（`reference/micro-focus/enterprise-developer-<v>-ja`）中有相同字节时，才写上该版本。2.1、2.2、2.2 Update 1 是 658 个图族中的 317 个，2.2 Update 2 是 327 个，2.3 是 328 个（2026-12-19）；测试会打印这些数字。
+- 这些版本的级别必须接受这些规格的每个句子，并报告更晚版本在其外画出的语法。
+- 级别 19（3.0 的级别）的 `known:` 行对这些级别同样成立，因为图片相同（543 项检查）。
+- 3.0 到 12.0 的检查与之前相同：`by_level` 和 `before:` 从 3.0（第一个非部分版本）开始。所以 2.x 没有的图族暂时不需要 `before:`，而为 3.0 写的 `before:`（例如 XML GENERATE 的 `SUPPRESS`，它随级别 18 出现）暂时不用于 16 和 17。
+- 有 19 个图族，在更晚版本里画出了 3.0 图片没有的语法，而语法在 16 到 18 也接受它（`PARTIAL_OPEN`）：3.0 和 4.0 同为级别 19，所以语法中没有区分它的标记。它们在 16 到 18 的检查要等这样的标记。
+- 其余的要等读图：2.x 的其他图是重画过的 GIF（如 `HRLHLHCLAN03IMG` 对应的 `lrclan03.gif`），或在 2.x 文件夹中没有的页面上。
+- 这里没有 2.x 的 JVM COBOL 参考（只下载了“COBOL 言語リファレンス”节点），所以它的语法图（81 个带 `flag: none` 的图族）不属于这项检查。
 
 <a id="micro-focus-12"></a>
 
@@ -703,9 +722,19 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 - 12.0 标为 ENT 而 11.0 没有的语法（过程部首部的 `OPTIONAL`、`CALL` 的 `OMITTED`、`::`、`TYPE TO`、`VOLATILE`），在级别 24 上 `FLAG"ENTCOBOL"` 依从 12.0；画出它们的 11.0 规格在 `known:` 行中列出这些句子。
 - 12.0 在 `CALL` 中框为 ROCKET 的 `LENGTH OF` 之后的字面量，在所有级别都属于方言 MF（HRLHLHCLANU020），`FLAG` 会报告它。
 
+11.0 和 12.0 的英文页面有而 11.0 日文页面没有的 18 个语法图，也有了 11.0 和 12.0 的规格（`lists/b12.tsv`）。语法从中接受的：
+
+- JSON PARSE（ENCODING、IGNORING、INDICATING、`NAME OF ... IS OMITTED`、CONVERTING），由 release notes 定出版本（8.0、10.0、11.0）；indicating 短语中不带 `IN identifier` 的 `literal AND literal` 从级别 24 起；
+- `OCCURS ... COUNT IN data-name`（OCCURS 格式 4）从级别 24 起；release notes 没有给出版本；
+- PIC N DYNAMIC 的 `SET SIZE OF`（11.0），`OF` 可省；
+- FUNCTION-ID 的 `ENTRY-NAME` 和 `ENTRY-INTERFACE` 从级别 23 起（10.0，CC 第 32 页），按英文页面的框标为 ENT；
+- 连接表达式格式 2 的 `&`，标为 NET 和 JVM；
+- 指针解引用从级别 23 起，由分析拒绝（见上文“指针解引用”）。
+
+MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较，其词句语法本已接受；它们的 `known:` 行写明 `FLAG` 不报告的句子。
+
 尚待对照（docs/todo.md）：
 
-- 11.0 英文页面有而日文页面没有的 18 个语法图：JSON PARSE 及其短语、指针的 `::` 和 `DATA ... AT`、MOVE 格式 3、`SET SIZE OF ... TO`、OCCURS 格式 4 等；
 - 12.0 中与 11.0 日文图大小不同的 82 张图已于 2026-12-19 与其规格对照：2 张是 HRLHLHNOTN 的示例；4 张是上面改动的图；35 张语法与其规格相同，现已加上 12.0（其中 4 个规格自 3.0 起把图中不划线的词写成了必需，已改正）；41 张与规格不同，仍需按 11.0 英文和 12.0 转写：32 张在语法上，9 张只在方框上（`crates/cobaltite-parser/tests/diagrams/mf-12.0-differs.tsv`）。
 
 ### 依据变更列表
@@ -977,7 +1006,68 @@ Trusted Oracle 的伪列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide 表 3-
 - 21：`ALLOW` 和 `DISALLOW BOOLEAN TO NUMBER`，长度之后的 `TRUNCATE`，`JSON_QUERY` 的 `ON MISMATCH`（7-190、7-167）。
 - 23：`TYPE (STRICT | LAX)`，`KEEP` 和 `OMIT QUOTES`，`JSON_VALUE` 的返回类型 `BOOLEAN`，`JSON_QUERY` 的返回类型 `JSON` 和 `VECTOR` 以及 `PASSING`（23ai 第 229 页和第 195 页）。
 
-其他 SQL/JSON 函数仍按调用形式报告（[input.md](input.md#procobol-中-oracle-自己的-sql)）。
+<a id="the-other-sqljson-functions"></a>
+
+### 其他 SQL/JSON 函数
+
+其他 SQL/JSON 函数和条件都有各自的语法规则，SQL 和 PL/SQL 块共用。每个函数及其每个子句，按图中首次出现它的发行版的 SQL Language Reference 报告（reference/oracle/sql-img-text-12.1 到 26；测试 `versions_of_pro_cobol`）。被报告的函数只在函数名处报告一次，其中的子句不再重复报告。
+
+函数本身：
+
+- 12.1：`JSON_TABLE`（7-154）、`IS JSON`（6-21）和 `JSON_TEXTCONTAINS`（6-27）。
+- 12.2：`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_DATAGUIDE`、`JSON_OBJECT` 和 `JSON_OBJECTAGG`（7-153 到 7-159）。
+- 18：`JSON_EQUAL`（18c 的 6-27）。
+- 19：`JSON_MERGEPATCH`、`JSON_SERIALIZE` 和 `JSON_TRANSFORM`（第 7 章第 151、165、177 页，E96310-34）。
+- 20：`JSON_SCALAR`（7-176）。
+
+括号中只有表达式的调用可能是用户自己的函数，所以与 `JSON_VALUE` 一样，只有带子句时才报告（[input.md](input.md#procobol-中-oracle-自己的-sql)）。`JSON_TABLE`、`JSON_OBJECTAGG`、`IS JSON`、`JSON_EQUAL` 和 `JSON_TEXTCONTAINS` 总是报告，因为用户函数的调用没有这种形式。
+
+它们的子句：
+
+- 18：
+  - `JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_OBJECT` 和 `JSON_OBJECTAGG` 的 `STRICT` 和 `WITH UNIQUE KEYS`（18c 的 7-147 到 7-156）。
+  - `JSON_ARRAY` 和 `JSON_OBJECT` 的返回类型 `CLOB`，以及返回类型 `BLOB`。
+  - `JSON_TABLE` 中：没有类型的列、`TRUNCATE`、点号路径、`EXISTS` 以外的列的 `ON EMPTY`、不带 `PATH` 的 `NESTED`（7-164、7-165）。
+- 19：
+  - `JSON_OBJECT` 中的 `*`、表的所有列（`T.*`）和 `key : value`，以及 `JSON { ... }`（json_object::=，19c 第 152 页）。
+  - 没有路径的 `JSON_TABLE`、它的 `ON EMPTY`，以及 `EXISTS` 列的 `ON EMPTY`（第 166 页）。
+  - `JSON_DATAGUIDE` 的格式和标志（第 149 页）。
+- 20：
+  - 返回类型 `JSON` 和 `WITH TYPENAME`。
+  - `JSON [ ... ]`（20c 的 7-154）。
+  - `JSON_TRANSFORM` 的 `PASSING`（7-190）。
+  - `JSON_TABLE` 列的 `ALLOW` 和 `DISALLOW SCALARS`（7-179）。
+- 21：
+  - `IS JSON` 的 `ALLOW` 和 `DISALLOW SCALARS`（21c 的 6-26）。
+  - `JSON_TABLE` 列的 `ON MISMATCH`（7-176）。
+- 23：
+  - `JSON_ARRAYAGG` 和 `JSON_OBJECTAGG` 的 `FILTER (WHERE ...)`（23ai 第 182、193 页）。
+  - `JSON_ARRAY` 中的查询（第 179 页），不当作 SQL99 的标量子查询。
+  - `JSON_SERIALIZE` 的 `ORDERED`（第 203 页）。
+  - `JSON_SCALAR` 的 `ON ERROR` 和 `EMPTY STRING ON NULL`（第 202 页）。
+  - `JSON_TRANSFORM` 的返回类型 `BOOLEAN` 和 `VECTOR`（第 216 页）。
+  - `JSON_TRANSFORM` 中 `REMOVE`、`INSERT`、`REPLACE`、`APPEND`、`SET`、`RENAME`、`KEEP`（19 到 21 已有）以外的操作（operation::=，第 217 页）。
+  - `IS JSON` 的修饰符、括号中的参数和 `VALIDATE`（第 30 页）。
+
+在 PL/SQL 块中，带子句的 SQL/JSON 函数按 PL/SQL 的发行版报告：从 12.2 起，若其首个子句的发行版更晚，则从那个发行版起。
+
+PL/SQL Language Reference 不允许其中一些函数出现在 PL/SQL 的表达式中，只允许出现在 SQL 语句中（"SQL Functions in PL/SQL Expressions"）。各版本的列表：
+
+- 12.2（2-46）：`JSON_ARRAYAGG`、`JSON_OBJAGG`（`JSON_OBJECTAGG`）、`JSON_TABLE` 和 `JSON_TEXTCONTAINS`。
+- 18 和 19（18c 的 2-47）：以上各项加 `JSON_EQUAL`。
+- 20（3-47）、21（3-46）、23 和 26：`JSON_ARRAYAGG`、`JSON_DATAGUIDE`、`JSON_MERGEPATCH`、`JSON_OBJECTAGG`、`JSON_TABLE`、`JSON_TRANSFORM` 和 `JSON_TEXTCONTAINS`。`JSON_EQUAL` 不再在列表中。
+
+严格模式在 PL/SQL 表达式中（其 SQL 语句之外）报告这样的函数，并给出该版本的页码：
+
+- `JSON_OBJECTAGG` 和 `JSON_TABLE`，从 12.2 起。
+- `JSON_ARRAYAGG`，从 12.2 起，带子句时。
+- `JSON_MERGEPATCH` 和 `JSON_TRANSFORM`，从 20 起，带子句时。
+
+不报告：
+
+- PL/SQL 表达式中的 `JSON_TEXTCONTAINS`、`JSON_EQUAL` 和 `JSON_DATAGUIDE`。它们的调用中只有表达式，可能是用户自己的函数，而在 PL/SQL 中用户函数也可以返回 `BOOLEAN`。
+- 同样的原因，那里不带子句的 `JSON_ARRAYAGG`、`JSON_MERGEPATCH` 或 `JSON_TRANSFORM` 调用。
+- `JSON(expr)` 和 `JSON_ID`，它们的调用与任何函数相同。
 
 <a id="blocks-of-plsql-by-version"></a>
 

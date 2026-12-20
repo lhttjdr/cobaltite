@@ -594,6 +594,8 @@ E121-17，`DECLARE CURSOR` 的 `WITH HOLD`，属于预编译器，位于 `FOR` �
 | 带自身子句的 `JSON_SCALAR` | 20（7-176） |
 | 作为条件的 `TRUE`、`FALSE`、名字或宿主变量（`BOOLEAN`）；带 `USING` 的 `VECTOR_EMBEDDING`；`<->`、`<=>` 和 `<#>` | 23（第 ii 页，第 2 章第 34 页；第 7 章第 490 页；第 4 章第 2 页） |
 
+本表中的 SQL/JSON 函数都有语法规则；它们的子句（各按自己的发行版）以及 PL/SQL 禁止在表达式中使用的内容，见 [compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)。
+
 预编译器的 `FETCH`（`FETCH NEXT C`、`FETCH NEXT ROWSET FROM C FOR n ROWS`）不是行限制子句，分析视图的 `QUALIFY(...)`（12.2）也不是 26 的 `QUALIFY`。语法在表之后接受闪回子句（`AS OF`、`VERSIONS BETWEEN`）和连接的分区，所以它们都不会被当作别名；`CONNECT BY` 的 `PRIOR`、`INSERT ALL` 和 `GROUP BY ALL` 的 `ALL`，以及 `UPDATE` 和 `DELETE` 连接用的 `FROM` 或 `USING` 不是名字，所以不会作为 PL/SQL 保留字报告。
 
 这里原先列为不检查的其余各项，已于 2026-12-19 按各发行版的 SQL Reference 判定（测试 `oracle_sql_of_pro_cobol`）。
@@ -834,7 +836,7 @@ default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
   - 测试：tests/oracle/curvar（Sample Program 11 及其 `OPEN_CUR`，然后是块中的 `OPEN :cv FOR`）和 oracle-refused/curvar-open。
 - 通用 ROWID（`SQL-ROWID`）就是数据库为 ROWID 给出的文本。`SELECT ROWID INTO` 和 PL/SQL 块设置它，`WHERE ROWID = :rid` 把它送回，由数据库转换（4-25、4-26）。
   - 堆表的物理 ROWID 和索引组织表的逻辑 ROWID 都可以。
-  - 块把它作为 `VARCHAR2(4000)` 绑定，因为“a ROWID requires from 18 to 4000 bytes”（4-14 的 Table 4-7，注 6）。更长的 `VARCHAR2` 在块的 SQL 中是 `CLOB`，Oracle Free 23 对把 ROWID 放进它给出 ORA-00932。
+  - 它与任何文本一样绑定，最多 32767 字节，PL/SQL 把它当作 `VARCHAR2`；ROWID “requires from 18 to 4000 bytes”（4-14 的 Table 4-7，注 6）。超过 32767 字节的绑定在块的 SQL 中是 `CLOB`，Oracle Free 23 对把 ROWID 放进它给出 ORA-00932。
   - 测试：tests/oracle/rowid（静态 SQL、块，以及 `USING` 中带 ROWID 的动态 SQL 块）。
 - ANSI 动态 SQL 的描述符和方法 4 的 SQLDA 用数据库时与用应答时一样工作。
   - `DESCRIBE INPUT` 和 `DESCRIBE BIND VARIABLES` 与没有数据库时一样，从语句文本取名字。

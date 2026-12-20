@@ -1,0 +1,9 @@
+id: converting-phrase-2-json-parse_guid-557e1ee7-9
+page: JSON PARSE Statement, converting-phrase format 2, of the English pages of Visual COBOL 11.0 (rO5PKRtYxXpyRfrc_2cbqw) and 12.0 (5REaL_eZtlBY1RU2381z3w)
+versions: 11.0-12.0
+place: procedure
+template: JSON PARSE ID1 INTO ID2 CONVERTING {}.
+icons: ENT MF | the line of icons of the page
+before: flagged | JSON NULL came with 11.0, level 24 (What's New of the release notes of Visual COBOL 11.0 for Eclipse: "They now also have NULL support (see the INDICATING and IGNORING phrases, and extension of the CONVERTING phrase.)"); the Japanese page of 11.0 (GUID-B0078DBA) draws format 1 of the phrase alone
+---
+identifier-7 [ FROM ] [ JSON ] NULL [ USING ] fig-constant-1

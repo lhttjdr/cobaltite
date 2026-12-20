@@ -8,14 +8,14 @@ Where the docs say that a page or a manual is not to be had, this file keeps the
 
 ## Micro Focus: Pointer Dereferencing (10.0)
 
-The page Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0) and its examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) are nowhere to be read (2026-12-17). Conclusion: [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
+The page Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0) and its examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) were not found (2026-12-17). The English pages of 11.0 and 12.0, which docs.rocketsoftware.com added later, have the same pages: Pointer Dereferencing (WoWFAJ7zUmUivFsBpzWUHQ, 6fVuN8Enwj7ZJXsKAYELdw) and Pointer Examples (TXACSCyXTfcHj4Y~n1B~~A, qqNOPpe~Z704NBM_GMmKGw), read on 2026-12-18; those of 10.0 are still not to be had. Conclusion: [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
 - Not in any of the 55 folders of `reference/micro-focus/`, nor in the tables of contents of the whole Japanese help of Visual COBOL and Enterprise Developer 10.0 and 11.0 (`toc.tsv`).
 - amc under VC100, VC110, ED100 and ED110 answers 404.
 - microfocus.com (www, without www and origin-www, the paths vc100, vc110 and ed100) answers 404 or 444, and 403 for automated fetches.
 - 10252761.microfocus.com no longer resolves.
 - The Wayback Machine has no capture of 39 URLs.
-- docs.rocketsoftware.com has no such page.
+- docs.rocketsoftware.com had no such page on 2026-12-17.
 - archive.today asks for a captcha and was not tried.
 
 <a id="mf-reserved-words-13-15"></a>
@@ -76,6 +76,36 @@ Searched before the Language Reference which HP reprinted for MPE/iX 5.0 was fou
 - The disks of Microsoft COBOL 4.5 and 5.0.
 - The help of Microsoft COBOL 5.0 on dos-help.soulsphere.org, which is level 8.
 - bitsavers, which has no Micro Focus folder.
+
+<a id="mf-functions-13-15"></a>
+
+## Micro Focus: intrinsic functions of levels 13 to 15
+
+No list of the intrinsic functions of levels 13 to 15 (Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1) was found (2026-12-20). Conclusion: [compatibility.md](compatibility.md#executing-programs), where these levels keep the 56 of levels 12 and 16.
+
+What was found, in `reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`:
+
+- The help of Studio Enterprise Edition 6.0 SP1 for UNIX (`SEUX60SP1.chm`), cut by the Wayback Machine at 5 MiB of 13,365,040 bytes.
+- Its function table (`HRLHLHPDF795`), the pages before it (`790` to `794`), its contents and its index lost their text in the cut.
+- 23 of its function pages are whole, `HRLHLHPDF701` (ABS) to `70N` (INTEGER-PART), with the codes and names of Enterprise Developer 2.1.
+- Its directory names 56 function pages, `HRLHLHPDF701` to `71K`, as Enterprise Developer 2.1 does.
+- Its page of MF, MFLEVEL (`HRCDRHCDIR4E`) lists levels 1 to 12 only, with the default `MF"12"`, so the book does not say that it is of a level from 13 on.
+
+So nothing there contradicts the 56, but it is not a list.
+
+Searched and not found:
+
+- Wayback Machine, `supportline.microfocus.com/documentation/books/nx60/`: 31 addresses, of the Language Reference only `lhpdf790.htm` and pages already here; no `lhpdf795.htm`.
+- Wayback Machine, `…/books/nx51ws02/`: 5 addresses, none of the Language Reference; `nx60sp1`, `nx51ws05`: none.
+- Wayback Machine, `www.microfocus.com/documentation/net-express/`: after 5.1 WrapPack 1 only `nx51ws02` (database connectors), `update14` and `update16` (index pages).
+- Wayback Machine, `www.microfocus.com/documentation/visual-cobol/`: `vcob2010`, `vcob2010_r3`, `vcob2010_r4` are index pages; the R2 page links the help of Visual COBOL 1.0 as an Eclipse jar on supportline, which was not captured.
+- Wayback Machine, `documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.`: the sets `visualcobol.vs` (Visual COBOL for Visual Studio 2.2, which has `HRLHLHPDF795`), `studee60ux` (Studio Enterprise Edition 6.0: of the function pages only `HRLHLHPDF709`, CURRENT-DATE, already in `studio-enterprise-edition-6.0-unix/`; no function table), `vc2010eo.redirect` (a page which points to Studio Enterprise Edition 6.0 SP2 WS2).
+- Wayback Machine, `www.microfocus.com/documentation/studio-enterprise-edition/`: the CHMs of 6.0 SP1 WS1, SP2 WS1 and SP2 WrapPack 2 HF11 are cut at 5 MiB and lost the same pages; that of 6.0 SP2 is cut at 1 MiB.
+- docs-be.rocketsoftware.com: Micro Focus books only from Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2 on; the bundles tried for later Net Express and Visual COBOL R1 answer 404.
+- amc.rocketsoftware.co.jp/manuals/: `NE60`, `NE51WP2`, `NE51WS2`, `NX51WS2`, `NX51WS02`, `NX51WS01`, `NE51WS1`, `NE51WS01`, `NX60`, `NX60Y`, `NX60SP1`, `VCR1`, `VC10R1` answer 404; `NE50`, `NE51` 403.
+- archive.org search: "Net Express", "Visual COBOL", "Server Express": no manual of these versions.
+- The Cumulative Changes from Net Express to Visual COBOL for Visual Studio (10.0, here) start with Visual COBOL 2.0.
+- Search engines (Bing, DuckDuckGo, Brave) for `lhpdf795`: no result, or a captcha.
 
 <a id="hitachi-functions"></a>
 
@@ -333,3 +363,39 @@ The interpreter follows the SQL Language Reference 23 (2-18 to 2-23, 2-66 to 2-7
   - DATE plus an interval with a fraction of a second.
   - INTERVAL * or / NUMBER whose result is no whole number of months or nanoseconds, as no page tells how it is rounded.
 - **An ORA-06502 which depends on the order of statements.** In one block, `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND` followed by `Y / 7 = INTERVAL '2' MONTH` (Y an INTERVAL YEAR TO MONTH of 1-2) raises ORA-06502. Each alone gives TRUE, and so does the other order. No manual tells this; the interpreter gives TRUE, and the cases test the two apart.
+
+## PL/SQL: conversions and format models on Oracle Database Free 23.26
+
+The interpreter follows the SQL Language Reference 23: Implicit Data Conversion (2-59 to 2-61), Table 2-16 to 2-18 of the format models (2-84 to 2-101), and TO_CHAR, TO_NUMBER, TO_DATE and TO_TIMESTAMP (chapter 7). What no page tells was measured on Oracle AI Database 26ai Free 23.26.4 (2026-12-20). The cases are in crates/cobaltite-plsql/tests/cases/convert.toml and datefmt.toml.
+
+- **The session's settings are those of a new session of Oracle Database Free.**
+  - NLS_DATE_FORMAT is `DD-MON-RR`, and NLS_TIMESTAMP_FORMAT is `DD-MON-RR HH.MI.SSXFF AM`.
+  - The numeric characters are `.,`, and the currency is `$`.
+  - The language and the date language are AMERICAN, and the calendar is GREGORIAN.
+- **Where the measurement differs from the manual.**
+  - TO_CHAR of a NUMBER without a format writes up to 100 characters in fixed notation, not the 64 of TM9 that Table 2-16 gives. Beyond that, it writes a 100-character scientific form.
+  - Table 2-17 shows one blank where the result has one for each digit position of the format and one for the sign. For example, `TO_CHAR(0, '99.99')` is `'   .00'`.
+- **Number formats.**
+  - L without an NLS parameter right-aligns the result to the length of the format plus 10.
+  - With an NLS parameter, the leading blanks are removed.
+  - EEEE has a fixed width. A third digit of the exponent takes the place of the first blank: `TO_CHAR(1E+123, '9.9EEEE')` is `' 1.0E+123'`.
+  - PR writes `<` and `>` around a negative number and a blank after a positive one.
+- **TO_NUMBER with a format** wants the text to follow the format exactly. `' 1234.5'` and `'1234.5'` with `'9,999.99'` are ORA-06502 without detail.
+- **Datetime formats.**
+  - FF without digits writes nine digits in PL/SQL, also for a TIMESTAMP(6) variable, whose value is rounded to six.
+  - With FX, RR takes exactly two digits.
+  - Without FX, TO_DATE skips blanks and takes fewer digits than the element has: `'31-JAN-2'` with `DD-MON-RR` is 2002-01-31.
+- **Implicit conversions.**
+  - `||` writes a NUMBER as its text (`12 || 'a'` is `'12a'`).
+  - A text compared with a DATE is read with `DD-MON-RR`.
+  - `'1,000' + 1` and `'1 2' + 1` are ORA-06502 "character to number conversion error".
+- **Refused, as no page tells what Oracle does:**
+  - YY in TO_DATE, and a year or month missing from the text, both of which take those of the current date.
+  - An NLS_DATE_LANGUAGE other than AMERICAN.
+- **Text bind variables on the database path.** These are now bound as VARCHAR2(8191).
+  - The client sizes a VARCHAR2 bind in characters of up to 4 bytes, so a bind of n takes 4n bytes (measured: a bind of 5 took 20 characters, and 21 were ORA-06502).
+  - PL/SQL takes a bind of more than 32767 bytes as a LONG, into which a DATE is PLS-00382. 8191 takes a DATE; 8192 does not.
+  - So a text bind takes 32764 bytes, and a longer value is ORA-06502. The interpreter binds a VARCHAR2 of 32764 bytes to match.
+- **A block which gives a host variable a longer text is refused.**
+  - The Pro*COBOL Programmer's Guide says it is cut with no exception, and the indicator gets its length (26, 6.1.3.2 and 6.5.2; the same in 8.0.5, 10.2, 12.2 and 19).
+  - None of these says whether SQLWARN1 and SQLSTATE 01004 report it, as they do for a column (SQLCA, and the SQLSTATE table of 26).

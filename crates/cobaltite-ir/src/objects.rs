@@ -892,8 +892,18 @@ impl<'a> Lowerer<'a> {
         // [MF] "You can send a message to COBOL intrinsic data by using INVOKE...AS", with an
         // intrinsic class or a clone of one (opfwin).
         let mut sent_to_data = Vec::new();
+        // [MF] INVOKE ... AS OBJECT (HRLHLHPDF922IMG; associtn.cbl, dictinry.cbl and collectn.cbl of
+        // Personal COBOL 1.1): the data item holds an object reference, and the method is invoked on
+        // the object it refers to, as when it is in an object reference of its own. The other
+        // object views are those of identifiers, of which the manual of Object COBOL tells nothing.
+        let mut as_object = false;
         if let Some(view) = first.child_named("objectView") {
-            return error(&view, format!("not supported: INVOKE {}, of which the manual of Object COBOL tells nothing", text_of(&first)));
+            let words: Vec<String> = text_of(&view).split_whitespace().map(|w| w.to_uppercase()).collect();
+            if words == ["AS", "OBJECT"] {
+                as_object = true;
+            } else {
+                return error(&view, format!("not supported: INVOKE {}, of which the manual of Object COBOL tells nothing", text_of(&first)));
+            }
         }
         if matches!(all.peek(), Some(Part::Word(w)) if w == "AS") {
             all.next();
@@ -918,6 +928,7 @@ impl<'a> Lowerer<'a> {
             return error(s, format!("not supported: {}", text_of(s)));
         };
         let target = match special(&first).as_deref() {
+            _ if as_object => Invoked::Object(self.any_place(&first)?),
             _ if !sent_to_data.is_empty() => Invoked::Data,
             Some("SELF") => Invoked::Object(self.myself(&first)?),
             Some("SELFCLASS") => Invoked::Object(self.selfclass(&first)?),

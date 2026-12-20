@@ -454,18 +454,19 @@ pub enum Library {
     /// position lnkKey", "a null-terminated string which can be up to 32 characters long"
     /// (clsymb02): each key, as 32 characters or as those before the null, and its object or null.
     Names { entries: Vec<(Vec<u8>, Option<usize>)>, system: bool },
-    /// A Bag, with its elements, as often as each was added, "ofValues" of a template or
-    /// "ofReferences".
-    Bag { elements: Vec<usize>, values: Option<Template> },
+    /// A Bag, with its elements, once each, the number of times that each was added in `counts`
+    /// (bag.cbl keeps it as a Dictionary of the elements and their counts), "ofValues" of a
+    /// template or "ofReferences"; and the table of that Dictionary (see `hashing`).
+    Bag { elements: Vec<usize>, counts: Vec<i32>, values: Option<Template>, table: Table },
     /// An Array, with an element at each index, or none where "atPut" did not store one.
     Array { elements: Vec<Option<usize>>, values: Option<Template> },
     /// An OrderedCollection, with its elements in order and the capacity it was made with; or a
     /// SortedCollection, with how it sorts them.
     Ordered { elements: Vec<usize>, capacity: usize, values: Option<Template>, sorted: Option<Sorted> },
-    /// A ValueSet or IdentitySet, with its elements, the capacity it was made with until
-    /// "grow" makes it larger by what the reference does not tell, and whether it compares
-    /// elements by object reference, as an IdentitySet does.
-    Set { elements: Vec<usize>, capacity: Option<usize>, identity: bool, values: Option<Template> },
+    /// A ValueSet or IdentitySet, with its elements, the table of its places as valueset.cbl
+    /// keeps it (see `hashing`; an IdentitySet compares elements by object reference and keeps no
+    /// places), and whether it compares elements by object reference, as an IdentitySet does.
+    Set { elements: Vec<usize>, identity: bool, values: Option<Template>, table: Table },
     /// A Callback: the object which gets the message, its name, and where the parameters which
     /// "new" got are, whose "addresses ... are stored" (clcalb06).
     Callback { receiver: usize, message: String, parameters: Vec<Range<usize>> },
@@ -2485,13 +2486,16 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         // which are equal but not the same object are there once.
         no_arguments("keys")?;
         let mut elements = Vec::new();
-        let equal = equality(h, "keys", false);
-        for (k, _) in &rows {
-            let Some(k) = *k else { unreachable!("a Dictionary holds no null key") };
-            added_to_set(&mut elements, k, &equal)?;
+        let order: Vec<usize> = match &table.slots {
+            Some(slots) => slots.values().copied().collect(),
+            None => (0..rows.len()).collect(),
+        };
+        let mut set_table = Table::new(rows.len());
+        for r in order {
+            let Some(k) = rows[r].0 else { unreachable!("a Dictionary holds no null key") };
+            set_insert(h, "keys", &mut set_table, &mut elements, k, false, "a ValueSet")?;
         }
-        drop(equal);
-        let set = Library::Set { elements, capacity: Some(rows.len()), identity: false, values: keys };
+        let set = Library::Set { elements, identity: false, values: keys, table: set_table };
         let made = h.new_library(set, false);
         h.give_object("keys", Some(made))?;
     } else if is("data") || is("associations") {
@@ -3111,13 +3115,54 @@ pub fn made_for<O: Objects + ?Sized>(h: &O, which: &str, arguments: &[O::Arg], n
 }
 
 /// [MF] Bag: "Use the "ofReferences" method to create an instance for storing objects"
-/// (clbagg00, clbagg0a), or "ofValues" (clbagg0b).
+/// (clbagg00, clbagg0a), or "ofValues" (clbagg0b). bag.cbl keeps the elements in a Dictionary
+/// "ofAssociations" of the size which it is made with, where an element is a key and its count
+/// the data.
 pub fn to_bags<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
-    let (values, _) = made_for(h, "Bag", arguments, name)?;
-    let made = h.new_library(Library::Bag { elements: Vec::new(), values }, false);
+    let (values, size) = made_for(h, "Bag", arguments, name)?;
+    let made = h.new_library(Library::Bag { elements: Vec::new(), counts: Vec::new(), values, table: Table::new(size) }, false);
     h.give_object(name, Some(made))?;
     Ok(())
 }
+
+/// [MF] "add" of a Bag by `times` occurrences, as bag.cbl: it asks the Dictionary which it holds
+/// "includesKey" (see `hashing::find_key`), and if the element is there "associationAt", which
+/// looks for it again, and adds to its count; else "add" of a new Association, which looks for it
+/// again (in `hashing::inserted`, which also grows the Dictionary).
+fn bag_add<H: Host>(h: &H, method: &str, table: &mut Table, elements: &mut Vec<usize>, counts: &mut Vec<i32>, element: usize, times: i32, by: &str) -> Result<(), H::Error> {
+    if let Some(r) = hashing::find_key(h, method, table, elements, element, by)?.row {
+        let again = hashing::find_key(h, method, table, elements, element, by)?.row.unwrap_or(r);
+        counts[again] += times;
+        return Ok(());
+    }
+    match hashing::inserted(h, method, table, elements, element, true, by)? {
+        Some(_) => counts.push(times),
+        None => {
+            let r = hashing::find_key(h, method, table, elements, element, by)?.row.expect("it finds the element which it holds");
+            counts[r] += times;
+        }
+    }
+    Ok(())
+}
+
+/// [MF] "remove" of a Bag by one occurrence, as bag.cbl: "includesKey", "associationAt" (which
+/// looks for it again), then "setData" of the count less one, or "removeAssociation" when the
+/// count is 1, which dictinry.cbl leaves to "remove" of ValueSet: "findElement" again, and
+/// "fixCollisionsFrom" (see `hashing::removed`). `false` if the Bag does not have it.
+fn bag_remove<H: Host>(h: &H, method: &str, table: &mut Table, elements: &mut Vec<usize>, counts: &mut Vec<i32>, element: usize, by: &str) -> Result<bool, H::Error> {
+    let Some(r0) = hashing::find_key(h, method, table, elements, element, by)?.row else { return Ok(false) };
+    let r = hashing::find_key(h, method, table, elements, element, by)?.row.unwrap_or(r0);
+    if counts[r] == 1 {
+        let found = hashing::find_key(h, method, table, elements, element, by)?;
+        *table = hashing::removed(h, method, table, elements, found, true, by)?;
+        elements.remove(r);
+        counts.remove(r);
+    } else {
+        counts[r] -= 1;
+    }
+    Ok(true)
+}
+
 /// [MF] A message to a Bag of objects, "a collection which stores non-ordered elements"
 /// (clbagg00), which compares them by "equal" as a collection does (7.1). What depends on
 /// the order of its elements is not executed.
@@ -3126,42 +3171,52 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
     if converts(h, object, arguments, name)? {
         return Ok(());
     }
-    let Some(Library::Bag { mut elements, values }) = h.library(object).cloned() else { unreachable!("it is a Bag") };
+    let Some(Library::Bag { mut elements, mut counts, values, mut table }) = h.library(object).cloned() else { unreachable!("it is a Bag") };
+    let which = "a Bag";
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
         true => Ok(()),
         false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
     } };
-    let count = |this: &H, m: &str, e: usize, all: &[usize]| -> Result<i32, H::Error> {
-        let mut n = 0;
-        for &o in all {
-            if are_equal_unordered_in(this, m, Some(o), Some(e), values)? {
-                n += 1;
-            }
+    let total = || -> Result<i32, H::Error> {
+        match counts.iter().try_fold(0i32, |sum, &c| sum.checked_add(c)) {
+            Some(sum) => Ok(sum),
+            None => wrong(format!("the Bag is too large for {name:?}")),
         }
-        Ok(n)
     };
     if is("add") || is("addwithOccurrences") {
         // "Add anElement to this bag" (clbagg01); "Add anElement lnkOccurs times to this
         // bag" (clbagg02).
         let (e, times) = match arguments {
             [e] if is("add") => (e, 1),
-            [e, times] if is("addwithOccurrences") => (e, h.size_in("addwithOccurrences", times)?),
+            [e, times] if is("addwithOccurrences") => match h.size_in("addwithOccurrences", times)? {
+                n if n <= i32::MAX as usize => (e, n as i32),
+                _ => return wrong("the method \"addwithOccurrences\" takes a number of occurrences which is too large for the Bag".into()),
+            },
             _ => return wrong(format!("the method {name:?} has {} parameters", if is("add") { "one" } else { "two" })),
         };
         if let Some(Given { name: to, .. }) = &returning {
             return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {} after RETURNING", to));
         }
-        let o = element_in(h, name, "a Bag", e, values)?;
-        // Each one is compared with those there, as the bag does to count them.
-        count(h, name, o, &elements)?;
-        elements.extend(std::iter::repeat(o).take(times));
+        let o = element_in(h, name, which, e, values)?;
+        let before = elements.len();
+        bag_add(h, name, &mut table, &mut elements, &mut counts, o, times, which)?;
+        if elements.len() == before {
+            h.forget(o);
+        }
     } else if is("includes") || is("occurrencesOf") {
         // "Return true if this bag contains anElement" (clbagg07); "Return the number of
-        // occurrences of anElement" (clbagg09).
+        // occurrences of anElement" (clbagg09): "includesKey" of the Dictionary which it holds,
+        // and for the number "at" of it, which looks for the element again (bag.cbl).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
-        let o = element_in(h, name, "a Bag", e, values)?;
-        let n = count(h, name, o, &elements)?;
+        let o = element_in(h, name, which, e, values)?;
+        let found = hashing::find_key(h, name, &table, &elements, o, which)?.row;
+        let n = match (is("includes"), found) {
+            (true, Some(_)) => 1,
+            (true, None) => 0,
+            (false, None) => 0,
+            (false, Some(r)) => counts[hashing::find_key(h, name, &table, &elements, o, which)?.row.unwrap_or(r)],
+        };
         h.forget(o);
         if is("includes") {
             h.give_boolean("includes", n > 0, "PIC 99 COMP-5")?;
@@ -3172,40 +3227,31 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         // "Remove a single occurrence of anElement from this bag" (clbagg0c). What it does
         // without one, the page does not tell.
         let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
-        let o = element_in(h, name, "a Bag", e, values)?;
-        let mut found = None;
-        for (i, &k) in elements.iter().enumerate() {
-            if are_equal_unordered_in(h, "remove", Some(k), Some(o), values)? {
-                found = Some(i);
-                break;
-            }
-        }
+        let o = element_in(h, "remove", which, e, values)?;
+        let there = bag_remove(h, "remove", &mut table, &mut elements, &mut counts, o, which)?;
         h.forget(o);
-        match found {
-            Some(i) => {
-                elements.remove(i);
-            }
-            None => return wrong(format!("not supported: \"remove\" of a Bag which does not have {}, as the class library reference does not tell what it does then", h.name_of(e))),
+        if !there {
+            return wrong(format!("not supported: \"remove\" of a Bag which does not have {}, as the class library reference does not tell what it does then", h.name_of(e)));
         }
     } else if is("size") {
-        // "Return the number of elements stored within this bag" (clbagg0d).
+        // "Return the number of elements stored within this bag" (clbagg0d): all the occurrences.
         no_arguments("size")?;
-        let size = i32::try_from(elements.len()).map_err(|_| String::from("the Bag is too large for \"size\""))?;
+        let size = total()?;
         h.give_integer("size", size)?;
     } else if is("isEmpty") {
         // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
         no_arguments("isEmpty")?;
-        h.give_boolean("isEmpty", elements.is_empty(), "PIC 99 COMP-5")?;
+        h.give_boolean("isEmpty", counts.iter().all(|&c| c == 0), "PIC 99 COMP-5")?;
     } else if is("capacity") {
         // "Return the total number of elements capable of being stored within this
         // collection" (clcoll09): its size (collectn.cbl of Personal COBOL 1.1).
         no_arguments("capacity")?;
-        let size = i32::try_from(elements.len()).map_err(|_| String::from("the Bag is too large for \"capacity\""))?;
+        let size = total()?;
         h.give_integer("capacity", size)?;
     } else if is("copy") {
         // "Return a copy of this bag" (clbagg04), whose elements "are not copied" (clcoll0d).
         no_arguments("copy")?;
-        let made = h.new_library(Library::Bag { elements: elements.clone(), values }, false);
+        let made = h.new_library(Library::Bag { elements: elements.clone(), counts: counts.clone(), values, table: table.clone() }, false);
         h.give_object("copy", Some(made))?;
     } else if is("isIndexed") {
         // "Return true is this object is an indexed instance" (clbagg08), in PIC 9 COMP-5:
@@ -3214,7 +3260,7 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         h.give_boolean("isIndexed", false, "PIC 9 COMP-5")?;
     } else if is("finalize") {
         // "Delete this bag" (clbagg06), "but not the objects stored within the collection"
-        // (clcoll0n).
+        // (clcoll0e).
         no_arguments("finalize")?;
         h.finalize(object);
         h.give_object("finalize", None)?;
@@ -3222,7 +3268,7 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         return wrong(format!("not supported: the method {name:?} of a Bag of the class library"));
     }
     if !h.is_gone(object) {
-        h.set_library(object, Library::Bag { elements, values });
+        h.set_library(object, Library::Bag { elements, counts, values, table });
     }
     Ok(())
 }
@@ -3668,7 +3714,14 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         return Ok(false);
     }
     let (elements, values, which, the, is_ordered): (Vec<Option<usize>>, Option<Template>, &str, &str, bool) = match &library {
-        Library::Bag { elements, values } => (elements.iter().map(|&e| Some(e)).collect(), *values, "a Bag", "the Bag", false),
+        Library::Bag { elements, counts, values, .. } => {
+            // Its elements as many times as it holds each, as "do" of a Bag passes them.
+            let mut all = Vec::new();
+            for (&e, &c) in elements.iter().zip(counts.iter()) {
+                all.extend(std::iter::repeat(Some(e)).take(c.max(0) as usize));
+            }
+            (all, *values, "a Bag", "the Bag", false)
+        }
         Library::Set { elements, identity, values, .. } => {
             let (which, the) = if *identity { ("an IdentitySet", "the IdentitySet") } else { ("a ValueSet", "the ValueSet") };
             (elements.iter().map(|&e| Some(e)).collect(), *values, which, the, false)
@@ -3701,20 +3754,27 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         no_arguments()?;
         let all = stored()?;
         let made = if is("asBag") {
-            Library::Bag { elements: all.clone(), values }
+            // "withAll" of collectn.cbl: a Bag of the size of this collection, to which "addAll"
+            // sends "add" with each element.
+            let mut elements = Vec::new();
+            let mut counts = Vec::new();
+            let mut table = Table::new(all.len());
+            for &e in &all {
+                bag_add(h, name, &mut table, &mut elements, &mut counts, e, 1, "a Bag")?;
+            }
+            Library::Bag { elements, counts, values, table }
         } else {
             let identity = is("asIdentitySet");
             if identity && values.is_some() {
                 return wrong(format!("not supported: \"asIdentitySet\" of {which} \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them"));
             }
+            let which = if identity { "an IdentitySet" } else { "a ValueSet" };
             let mut members = Vec::new();
-            {
-                let equal = equality_in(h, name, identity, values);
-                for &e in &all {
-                    added_to_set(&mut members, e, &equal)?;
-                }
+            let mut table = Table::new(all.len());
+            for &e in &all {
+                set_insert(h, name, &mut table, &mut members, e, identity, which)?;
             }
-            Library::Set { elements: members, capacity: Some(all.len()), identity, values }
+            Library::Set { elements: members, identity, values, table }
         };
         let made = h.new_library(made, false);
         h.give_object(name, Some(made))?;
@@ -3757,40 +3817,48 @@ pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         } else {
             members_for_set(h, name, which, c, values)?.0
         };
-        let is_bag = matches!(library, Library::Bag { .. });
-        // An OrderedCollection sends "remove", which looks in the order of its elements (dynarray.cbl).
-        let is_ordered = matches!(library, Library::Ordered { .. });
         let mut library = library;
         match &mut library {
             Library::Array { .. } if !members.is_empty() && is("addAll") => return raised("elements cannot be added to an Array with \"add\", which \"addAll\" sends".into()),
             Library::Array { .. } if !members.is_empty() => return raised("elements cannot be removed from Sequenced collections, with \"remove\", which \"removeAll\" sends".into()),
             Library::Array { .. } => {}
-            Library::Bag { elements, .. } | Library::Ordered { elements, .. } if is("addAll") => elements.extend(members),
-            Library::Set { elements, identity, values: own, .. } if is("addAll") => {
-                let equal = equality_in(h, name, *identity, *own);
+            Library::Ordered { elements, .. } if is("addAll") => elements.extend(members),
+            Library::Bag { elements, counts, table, .. } if is("addAll") => {
                 for m in members {
-                    added_to_set(elements, m, &equal)?;
+                    bag_add(h, name, table, elements, counts, m, 1, "a Bag")?;
                 }
             }
-            Library::Bag { elements, .. } | Library::Ordered { elements, .. } | Library::Set { elements, .. } => {
+            Library::Set { elements, identity, table, .. } if is("addAll") => {
                 for m in members {
-                    let found = match is_ordered {
-                        true => position_of(h, name, elements, m, values)?,
-                        false => {
-                            let mut found = None;
-                            for (i, &k) in elements.iter().enumerate() {
-                                if are_equal_unordered_in(h, name, Some(k), Some(m), values)? {
-                                    found = Some(i);
-                                    break;
-                                }
+                    set_insert(h, name, table, elements, m, *identity, which)?;
+                }
+            }
+            Library::Ordered { elements, .. } => {
+                for m in members {
+                    match position_of(h, name, elements, m, values)? {
+                        Some(i) => drop(elements.remove(i)),
+                        None => return raised(format!("{the} does not have an element of {} for \"remove\", which \"removeAll\" sends", h.name_of(c))),
+                    }
+                }
+            }
+            Library::Bag { elements, counts, table, .. } => {
+                for m in members {
+                    if !bag_remove(h, name, table, elements, counts, m, "a Bag")? {
+                        return wrong(format!("not supported: \"removeAll\" of a Bag which does not have an element of {}, as the class library reference does not tell what \"remove\" does then", h.name_of(c)));
+                    }
+                }
+            }
+            Library::Set { elements, identity, table, .. } => {
+                for m in members {
+                    let found = set_find(h, name, table, elements, m, *identity, which)?;
+                    match found.row {
+                        Some(i) => {
+                            if !*identity {
+                                *table = hashing::removed(h, name, table, elements, found, true, which)?;
                             }
-                            found
+                            elements.remove(i);
                         }
-                    };
-                    match (found, is_bag) {
-                        (Some(i), _) => drop(elements.remove(i)),
-                        (None, true) => return wrong(format!("not supported: \"removeAll\" of a Bag which does not have an element of {}, as the class library reference does not tell what \"remove\" does then", h.name_of(c))),
-                        (None, false) => return raised(format!("{the} does not have an element of {} for \"remove\", which \"removeAll\" sends", h.name_of(c))),
+                        None => return raised(format!("{the} does not have an element of {} for \"remove\", which \"removeAll\" sends", h.name_of(c))),
                     }
                 }
             }
@@ -4339,10 +4407,35 @@ pub fn to_sets<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg], name: &
     if identity && values.is_some() {
         return wrong("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into());
     }
-    let library = Library::Set { elements: Vec::new(), capacity: Some(capacity), identity, values };
+    let library = Library::Set { elements: Vec::new(), identity, values, table: Table::new(capacity) };
     let made = h.new_library(library, false);
     h.give_object(name, Some(made))?;
     Ok(())
+}
+
+/// [MF] "findElement" of valueset.cbl: the place of an element of a ValueSet, by "hash" of it
+/// and then "equal" to the elements in the places which it probes (see `hashing`); or, of an
+/// IdentitySet, the row of the same object reference.
+fn set_find<H: Host>(h: &H, method: &str, table: &Table, elements: &[usize], element: usize, identity: bool, by: &str) -> Result<hashing::Found, H::Error> {
+    match identity {
+        true => Ok(hashing::Found { row: elements.iter().position(|&k| k == element), slot: None }),
+        false => hashing::find_key(h, method, table, elements, element, by),
+    }
+}
+
+/// [MF] "add" of valueset.cbl to a ValueSet: a duplicate, by "equal" in the places which
+/// "findElement" probes, is not added; else it is stored in the empty place which it stopped at
+/// (see `hashing::inserted`). An IdentitySet adds an element which is not there by reference.
+fn set_insert<H: Host>(h: &H, method: &str, table: &mut Table, elements: &mut Vec<usize>, element: usize, identity: bool, by: &str) -> Result<(), H::Error> {
+    match identity {
+        true => {
+            if !elements.contains(&element) {
+                elements.push(element);
+            }
+            Ok(())
+        }
+        false => hashing::inserted(h, method, table, elements, element, true, by).map(|_| ()),
+    }
 }
 
 /// [MF] "privatenew" of ValueSet and IdentitySet, "PRIVATE. Method to create a ValueSet of any
@@ -4377,7 +4470,15 @@ pub fn members_for_set<O: Objects + ?Sized>(h: &O, method: &str, which: &str, ar
     };
     let Some(o) = object_of(h, method, argument)? else { return not_one() };
     let (members, by_reference, of) = match h.library(o) {
-        Some(Library::Bag { elements, values } | Library::Ordered { elements, values, .. }) => (elements.clone(), false, *values),
+        Some(Library::Bag { elements, counts, values, .. }) => {
+            // As "do" of a Bag passes each element as many times as it holds it.
+            let mut all = Vec::new();
+            for (&e, &c) in elements.iter().zip(counts.iter()) {
+                all.extend(std::iter::repeat(e).take(c.max(0) as usize));
+            }
+            (all, false, *values)
+        }
+        Some(Library::Ordered { elements, values, .. }) => (elements.clone(), false, *values),
         Some(Library::Set { elements, identity, values, .. }) => (elements.clone(), *identity, *values),
         Some(Library::Array { elements, values }) => match elements.iter().copied().collect::<Option<Vec<_>>>() {
             Some(all) => (all, false, *values),
@@ -4403,7 +4504,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
     if converts(h, object, arguments, name)? {
         return Ok(());
     }
-    let Some(Library::Set { mut elements, mut capacity, identity, values }) = h.library(object).cloned() else { unreachable!("it is a set") };
+    let Some(Library::Set { mut elements, identity, values, mut table }) = h.library(object).cloned() else { unreachable!("it is a set") };
     let which = if identity { "an IdentitySet" } else { "a ValueSet" };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
@@ -4421,17 +4522,18 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         nothing_back("add")?;
         let o = element_in(h, "add", which, e, values)?;
         let before = elements.len();
-        added_to_set(&mut elements, o, &equality_in(h, "add", identity, values))?;
+        set_insert(h, "add", &mut table, &mut elements, o, identity, which)?;
         if elements.len() == before {
             h.forget(o);
         }
     } else if is("includes") || is("occurrencesOf") {
         // "Return true if this set contains anElement" (clvalu09 of 1.0); "The result of this
         // is either one or zero because two equal elements cannot be stored in a set"
-        // (clvalu0b).
+        // (clvalu0b): "findElement" in valueset.cbl, sending "hash" to the element and "equal"
+        // to those in the places which it probes.
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let o = element_in(h, name, which, e, values)?;
-        let found = first_of(&elements, Some(o), &equality_in(h, name, identity, values))?.is_some();
+        let found = set_find(h, name, &table, &elements, o, identity, which)?.row.is_some();
         h.forget(o);
         if is("includes") {
             h.give_boolean("includes", found, "PIC 99 COMP-5")?;
@@ -4447,10 +4549,13 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
             return wrong(format!("not supported: \"remove\" of {which} with {} after RETURNING, as the class library reference says that it gives back the element but lists no returning parameter", to));
         }
         let o = element_in(h, "remove", which, e, values)?;
-        let found = first_of(&elements, Some(o), &equality_in(h, "remove", identity, values))?;
+        let found = set_find(h, "remove", &table, &elements, o, identity, which)?;
         h.forget(o);
-        match found {
+        match found.row {
             Some(i) => {
+                if !identity {
+                    table = hashing::removed(h, "remove", &table, &elements, found, true, which)?;
+                }
                 elements.remove(i);
             }
             None => return raised(format!("{which} does not have {} for \"remove\"", h.name_of(e))),
@@ -4466,49 +4571,76 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         no_arguments("isEmpty")?;
         h.give_boolean("isEmpty", elements.is_empty(), "PIC 99 COMP-5")?;
     } else if is("capacity") {
-        // "Return the number of elements this collection is capable of holding" (clvalu02):
-        // the size it was made with, until it holds more, as it grows "automatically"
-        // (opcolu), or "grow" makes it larger (clvalu08), by what the reference does not
-        // tell.
+        // "Return the number of elements this collection is capable of holding" (clvalu02): the
+        // size it was made with, until it holds more, as it grows "automatically" (opcolu) or
+        // "grow" makes it larger (clvalu08) to (capacity + 5) * 2 (valueset.cbl).
         no_arguments("capacity")?;
-        let Some(c) = capacity.filter(|c| elements.len() <= *c) else {
-            return wrong(format!("not supported: \"capacity\" of {which} which has grown, as the class library reference does not tell by how much"));
-        };
-        let c = i32::try_from(c).map_err(|_| format!("{which} is too large for \"capacity\""))?;
+        let c = i32::try_from(table.capacity).map_err(|_| format!("{which} is too large for \"capacity\""))?;
         h.give_integer("capacity", c)?;
     } else if is("grow") {
         // "Cause this ValueSet collection to become larger in order to store more members"
-        // (clvalu08).
+        // (clvalu08), to (capacity + 5) * 2 places, adding its elements again in the order of
+        // those places (valueset.cbl; see `hashing::grown`).
         no_arguments("grow")?;
         nothing_back("grow")?;
-        capacity = None;
+        table = hashing::grown(h, "grow", &table, &elements, true, which)?;
     } else if is("copy") || is("concat") || is("minus") {
         // "Return a shallow copy of the receiver" (clvalu05), in which "if the elements are
         // objects they are not copied" (clcoll0d); "Return a new set containing the members
         // of this set concatenated with the members of aCollection" (clvalu04); "Return a
         // new ValueSet which containing those elements which are in this ValueSet but not in
-        // aCollection" (clvalu0a). Of what the new one is capable of holding, the reference
-        // does not tell.
+        // aCollection" (clvalu0a). "copy" copies the places too ("basicCopy" of valueset.cbl);
+        // "concat" copies it and adds each member with "add", in the order in which the other
+        // collection goes through them ("addAll" of collectn.cbl); "minus" makes a set of the
+        // size of this one ("copyEmpty") and adds those which the other does not include, in the
+        // order in which this one goes through them (valueset.cbl); a set goes through its
+        // elements in the order of their places.
         let made = match arguments {
-            [] if is("copy") => elements.clone(),
+            [] if is("copy") => (elements.clone(), table.clone()),
             [other] if !is("copy") => {
                 let (members, by_reference) = members_for_set(h, name, which, other, values)?;
-                let equal = equality_in(h, name, identity, values);
-                if is("concat") {
-                    let mut made = elements.clone();
-                    for m in members {
-                        added_to_set(&mut made, m, &equal)?;
+                let other_lib = h.library(object_of(h, name, other)?.expect("a collection is not null")).cloned();
+                let in_order = |other: &Option<Library>, members: Vec<usize>| -> Vec<usize> {
+                    match other {
+                        Some(Library::Set { elements: oe, identity: false, table: ot, .. }) if ot.slots.as_ref().is_some_and(|s| s.len() == oe.len() && !oe.is_empty()) => {
+                            ot.slots.as_ref().expect("it is kept").values().map(|&r| oe[r]).collect()
+                        }
+                        _ => members,
                     }
-                    made
+                };
+                if is("concat") {
+                    let mut made_elements = elements.clone();
+                    let mut made_table = table.clone();
+                    for m in in_order(&other_lib, members) {
+                        set_insert(h, name, &mut made_table, &mut made_elements, m, identity, which)?;
+                    }
+                    (made_elements, made_table)
                 } else if by_reference == identity {
-                    set_minus(&elements, &members, &equal)?
+                    let equal = equality_in(h, name, identity, values);
+                    let mut made_elements = Vec::new();
+                    let mut made_table = Table::new(elements.len());
+                    let rows: Vec<usize> = match (identity, &table.slots) {
+                        (false, Some(slots)) => slots.values().copied().collect(),
+                        _ => (0..elements.len()).collect(),
+                    };
+                    for r in rows {
+                        let e = elements[r];
+                        let there = match &other_lib {
+                            Some(Library::Set { elements: oe, identity: oi, table: ot, .. }) => set_find(h, name, ot, oe, e, *oi, "a collection")?.row.is_some(),
+                            _ => first_of(&members, Some(e), &equal)?.is_some(),
+                        };
+                        if !there {
+                            set_insert(h, name, &mut made_table, &mut made_elements, e, identity, which)?;
+                        }
+                    }
+                    (made_elements, made_table)
                 } else {
                     return wrong(format!("not supported: \"minus\" of {which} with {}, which compares its elements otherwise, as the class library reference does not tell which comparison is used", h.name_of(other)));
                 }
             }
             _ => return wrong(format!("the method {name:?} has {} parameters", if is("copy") { "no" } else { "one" })),
         };
-        let library = Library::Set { elements: made, capacity: None, identity, values };
+        let library = Library::Set { elements: made.0, identity, values, table: made.1 };
         let made = h.new_library(library, false);
         h.give_object(name, Some(made))?;
     } else if is("finalize") {
@@ -4521,7 +4653,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
     }
     if !h.is_gone(object) {
-        h.set_library(object, Library::Set { elements, capacity, identity, values });
+        h.set_library(object, Library::Set { elements, identity, values, table });
     }
     Ok(())
 }

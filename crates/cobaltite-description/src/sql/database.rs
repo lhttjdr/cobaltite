@@ -44,9 +44,6 @@ pub enum Bound {
     /// after the block it is the cursor of this name, from which [`Database::fetch`] fetches until
     /// [`Database::close`] (6-25).
     Cursor(String),
-    /// A universal ROWID, of SQL-ROWID: its text, `None` for NULL, of up to 4000 bytes (Pro*COBOL
-    /// Programmer's Guide 10.2, 4-25, 4-26; Table 4-7 on 4-14, note 6), which the block can change.
-    Rowid(Option<String>),
 }
 
 /// The type which Pro*COBOL binds a host table to PL/SQL as: a numeric one as a NUMBER, and a

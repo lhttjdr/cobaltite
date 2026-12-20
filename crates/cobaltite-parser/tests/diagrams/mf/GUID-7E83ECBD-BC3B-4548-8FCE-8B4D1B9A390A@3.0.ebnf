@@ -1,6 +1,6 @@
 id: GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A
 page: HRLHLHPDFC03 SET 文, 書き方 20 (CONDITION-VALUE 設定)
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdfc52
 # without =; the names are numbered identifier-15/16, condition-name-2/3 there, here as in 11.0; the whole format in a box of NET
 place: procedure

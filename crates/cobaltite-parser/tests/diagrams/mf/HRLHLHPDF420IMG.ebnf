@@ -1,6 +1,7 @@
 id: HRLHLHPDF420IMG
 page: HRLHLHPDF40R VALUE 句, format 4
-versions: 3.0-11.0
+versions: 2.1-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax: the line of icons of format 4, ROCKET ISO2002, in place of the box
 image: 3.0 | lrpdf420
 image: 4.0 | lrpdf420
 place: working-storage

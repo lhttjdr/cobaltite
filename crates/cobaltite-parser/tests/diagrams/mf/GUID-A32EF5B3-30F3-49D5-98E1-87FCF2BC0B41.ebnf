@@ -1,6 +1,7 @@
 id: GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41
 page: HRLHLHPDF40R VALUE 句, format 3
-versions: 3.0-11.0
+versions: 2.1-12.0
+# 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax: the line of icons of format 3, ROCKET, in place of the box
 image: 3.0 | lrpdf416
 image: 4.0 | lrpdf416
 # lrpdf416 of 3.0 and 4.0 draws the expression out: literal, NEXT, LENGTH OF or START OF an identifier, joined by + - * / AND OR; constant-expression-1 has these

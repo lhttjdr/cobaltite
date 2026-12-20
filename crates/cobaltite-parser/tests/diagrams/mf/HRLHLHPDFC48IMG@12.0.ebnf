@@ -1,0 +1,17 @@
+id: HRLHLHPDFC48IMG
+page: HRLHLHPDFC0F XML PARSE 文, as the English pages of Visual COBOL 11.0 and 12.0 draw it (oL8VYb6hkFH1kUTwEN2dBQ)
+versions: 11.0 12.0
+place: procedure
+template: {}.
+icons: ENT MF NET JVM | the line of icons of the page, ROCKET ENT NET JVM
+note: 12.0 draws PROCESSING PROCEDURE without brackets, so as required, where the Japanese image of 11.0 has it in brackets; a level does not tell the two apart.
+note: THROUGH and THRU are not underlined, a slip: one of them is required, as underlined in lrpdfc48 of 3.0 and 4.0. IS and both WITH are not underlined.
+---
+XML PARSE identifier-1
+  [ [ WITH ] ENCODING codepage ]
+  [ RETURNING NATIONAL ]
+  [ VALIDATING [ WITH ] { identifier-2 | FILE xml-schema-name-1 } ]
+  PROCESSING PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-XML ]

@@ -497,6 +497,19 @@ fn micro_focus_abstract_class() {
     assert_eq!(outcome_in(&[&child_client, child, &class(true)], Dialect::MicroFocus), "made\n");
 }
 
+/// [MF] INVOKE ... AS OBJECT (HRLHLHPDF922IMG): the data item holds an object reference, and the
+/// method is invoked on the object it refers to. The class library of Personal COBOL 1.1 uses it
+/// for the elements of collections "ofReferences", which have no template: associtn.cbl
+/// ("invoke instancedata(i : kSize) as object \"display\""), dictinry.cbl and collectn.cbl.
+#[test]
+fn micro_focus_invoke_as_object() {
+    let data = "01 A OBJECT REFERENCE.\n01 G REDEFINES A PIC X(4).\n01 M PIC 9(4).";
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING A\n\
+                      INVOKE G AS OBJECT \"made\" RETURNING M\nDISPLAY M\n\
+                      INVOKE A AS OBJECT \"made\" RETURNING M\nDISPLAY M";
+    assert_eq!(mf_run(data, statements, &mf_account()), "0002\n0002\n");
+}
+
 /// [MF] The class body of OOCTRL(-N), format 2 of 17.4 "Class-body" (lrooxt of Object COBOL 4.1, the
 /// same in Net Express 3.0 to 4.0 and Server Express 2.0 and 2.2 SP1), as the class library of
 /// Personal COBOL 1.1 has it: the class data in the Object-Storage Section of the class body, and
@@ -1044,9 +1057,10 @@ fn micro_focus_sets_and_identity_dictionary() {
                       INVOKE U \"add\" USING S\nINVOKE U \"add\" USING T\nINVOKE D \"concat\" USING U RETURNING A\n\
                       INVOKE A \"size\" RETURNING L\nDISPLAY L";
     assert_eq!(mf_characters(&format!("{two}{statements}")), "+0000000001\n+0000000001\n");
+    // "grow" (clvalu08) makes it larger, to (capacity + 5) * 2 places (valueset.cbl): 6 to 22.
     assert_eq!(
-        mf_characters("INVOKE ValueSet \"ofReferences\" USING I RETURNING D\nINVOKE D \"grow\"\nINVOKE D \"capacity\" RETURNING L"),
-        "not supported: \"capacity\" of a ValueSet which has grown, as the class library reference does not tell by how much"
+        mf_characters("INVOKE ValueSet \"ofReferences\" USING I RETURNING D\nINVOKE D \"grow\"\nINVOKE D \"capacity\" RETURNING L\nDISPLAY L"),
+        "+0000000022\n"
     );
     // An IdentityDictionary finds a key "only if the dictionary contained the same object
     // reference" (clidic00).
@@ -1768,8 +1782,9 @@ fn micro_focus_invoke_as() {
         "not supported: the method \"asHEX\" of intrinsic data, which INVOKE ... AS sends a message to, of COBOLComp5"
     );
     assert_eq!(run("INVOKE V AS C \"size\" RETURNING L"), "INVOKE ... AS takes an intrinsic class or a clone of one, but C is not one");
-    // AS OBJECT, which the general format has (HRLHLHPDF922IMG), no page of Object COBOL tells.
-    refused(&[&client("INVOKE C AS OBJECT \"size\" RETURNING L")], Dialect::MicroFocus, "not supported: INVOKE C AS OBJECT, of which the manual of Object COBOL tells nothing");
+    // The object views other than AS OBJECT (see micro_focus_invoke_as_object), which no page of
+    // Object COBOL tells.
+    refused(&[&client("INVOKE C AS UNIVERSAL \"size\" RETURNING L")], Dialect::MicroFocus, "not supported: INVOKE C AS UNIVERSAL, of which the manual of Object COBOL tells nothing");
     assert_eq!(
         run("INVOKE cobolpicx \"newClass\" USING N RETURNING C\nINVOKE P AS C \"setValue\" USING X"),
         "\"setValue\" reads 6 bytes, the size of the intrinsic, but X has 2, so it would read past its end"
@@ -4275,8 +4290,14 @@ fn micro_focus_association_new_key_in_a_dictionary() {
 }
 
 /// [MF] A program with collections of instances of Account, as of `keyed`: K1 of the id 1, K3
-/// another object of the id 1, K4 of the id 17 and K2 of the id 4, and N of 3.
+/// another object of the id 1, K4 of the id 17 and K2 of the id 4, and N of 3; Account has the
+/// methods "hash" and "equal" of `hash_and_equal`.
 fn held(statements: &str) -> String {
+    held_with(&hash_and_equal(), statements)
+}
+
+/// [MF] `held` with these methods of Account instead of "hash" and "equal".
+fn held_with(methods: &str, statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Association IS CLASS \"associtn\"\n    \
          OrderedCollection IS CLASS \"ordrdcll\"\n    Array IS CLASS \"array\"\n    Bag IS CLASS \"bag\"\n    ValueSet IS CLASS \"valueset\".\n\
@@ -4291,7 +4312,7 @@ fn held(statements: &str) -> String {
         "OBJECT-STORAGE SECTION.\n01 Num PIC S9(9) COMP-5 VALUE 0.\n01 Shown PIC 99.\n01 Other PIC 99.\n{}{}{}",
         mf_method("setId", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " USING L", "MOVE L TO Num"),
         mf_method("id", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " RETURNING L", "MOVE Num TO L"),
-        hash_and_equal()
+        methods
     );
     outcome_in(&[&client, &mf_class("Account INHERITS FROM Base", "", "", &object)], Dialect::MicroFocus)
 }
@@ -4332,11 +4353,56 @@ fn micro_focus_collections_send_equal() {
     let association = "INVOKE Association \"key\" USING K1 RETURNING A\nMOVE 4 TO V\n\
                        INVOKE A \"equalbyLengthValue\" USING V K3 RETURNING R\nDISPLAY R";
     assert_eq!(held(association), "equal 01 01\n001\n");
-    // A Bag and a ValueSet "store non-ordered elements" (clbagg00, clvalu00) and send "hash"
-    // first (bag.cbl, valueset.cbl): not yet.
-    let bag = "INVOKE Bag \"ofReferences\" USING N RETURNING S\nINVOKE S \"add\" USING K4\nINVOKE S \"add\" USING K1";
+    // A ValueSet "tests for duplicates by sending elements the "equal" message" (clvalu00), as
+    // "findElement" of valueset.cbl: "hash" (clbase0x) to the element looked for, whose remainder
+    // by the capacity, plus 1, is the place where it starts, then "equal" (clbase0t) to the
+    // elements in the places which it probes, until one says true or a place is empty; "add"
+    // grows it first when seven tenths of the capacity is not more than its size, to
+    // (capacity + 5) * 2 places, adding its elements again in the order of their places; "remove"
+    // clears the place and "fixCollisionsFrom" puts the elements after it in their places again.
+    // Of 3 places: K4 (17) is at place 3 and K1 (1) at place 2; adding K3 grows it to 16 places,
+    // where K1 is at 2, K4 starts at 2 and goes on to 3, and K3 is K1; K2 (4) is at 5.
+    let set = "INVOKE ValueSet \"ofReferences\" USING N RETURNING S\n\
+               INVOKE S \"add\" USING K4\nINVOKE S \"add\" USING K1\nINVOKE S \"add\" USING K3\n\
+               INVOKE S \"includes\" USING K3 RETURNING R\nDISPLAY R\nINVOKE S \"size\" RETURNING L\nDISPLAY L\n\
+               INVOKE S \"add\" USING K2\nINVOKE S \"remove\" USING K3\n\
+               INVOKE S \"includes\" USING K1 RETURNING R\nDISPLAY R\nINVOKE S \"size\" RETURNING L\nDISPLAY L\n\
+               INVOKE S \"includes\" USING K2 RETURNING R\nDISPLAY R";
+    assert_eq!(
+        held(set),
+        "hash 17\nhash 01\nhash 01\nhash 17\nequal 01 17\nhash 01\nequal 01 01\n\
+         hash 01\nequal 01 01\n001\n+0000000002\nhash 04\n\
+         hash 01\nequal 01 01\nhash 17\n\
+         hash 01\nequal 17 01\n000\n+0000000002\nhash 04\nequal 04 04\n001\n"
+    );
+    // A Bag keeps its elements in a Dictionary of the elements and their counts (bag.cbl): "add"
+    // asks "includesKey" and, of a new element, adds it, which looks for it again; "occurrencesOf"
+    // asks "includesKey" and then "at", which looks for it again; "remove" asks "includesKey",
+    // "associationAt" and, of the last one, "removeAssociation".
+    let bag = "INVOKE Bag \"ofReferences\" USING N RETURNING S\n\
+               INVOKE S \"add\" USING K4\nINVOKE S \"add\" USING K1\n\
+               INVOKE S \"add\" USING K3\nINVOKE S \"occurrencesOf\" USING K3 RETURNING L\nDISPLAY L\n\
+               INVOKE S \"size\" RETURNING L\nDISPLAY L\nINVOKE S \"remove\" USING K3\n\
+               INVOKE S \"includes\" USING K3 RETURNING R\nDISPLAY R\nINVOKE S \"size\" RETURNING L\nDISPLAY L\n\
+               INVOKE S \"add\" USING K2\nINVOKE S \"size\" RETURNING L\nDISPLAY L\n\
+               INVOKE S \"remove\" USING K3\nINVOKE S \"includes\" USING K3 RETURNING R\nDISPLAY R\n\
+               INVOKE S \"size\" RETURNING L\nDISPLAY L";
     assert_eq!(
         held(bag),
-        "not supported: \"add\" of a collection which stores non-ordered elements, with an object of account, which has a method \"equal\" of its own: which elements it is sent to, and in which order, depends on the order of the elements, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"
+        "hash 17\nhash 17\nhash 01\nhash 01\n\
+         hash 01\nequal 01 01\nhash 01\nequal 01 01\n\
+         hash 01\nequal 01 01\nhash 01\nequal 01 01\n+0000000002\n+0000000003\n\
+         hash 01\nequal 01 01\nhash 01\nequal 01 01\n\
+         hash 01\nequal 01 01\n001\n+0000000002\n\
+         hash 04\nequal 01 04\nequal 17 04\nhash 01\nhash 17\nequal 01 17\nhash 04\n+0000000003\n\
+         hash 01\nequal 01 01\nhash 01\nequal 01 01\nhash 01\nequal 01 01\nhash 17\n\
+         hash 01\nequal 17 01\n000\n+0000000002\n"
+    );
+    // An element with an "equal" of its own but no "hash" has the "hash" of Base, the object
+    // handle (base.cbl), by which the places of its "findElement" are not known: not executed.
+    let only_equal = mf_method("equal", "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC X COMP-5.", " USING O RETURNING R", "MOVE 1 TO R");
+    assert_eq!(
+        held_with(&only_equal, "INVOKE ValueSet \"ofReferences\" USING N RETURNING S\nINVOKE S \"add\" USING K1"),
+        "not supported: \"add\" of a ValueSet with an object of account, which has an \"equal\" of its own but not a \"hash\": that of Base is the object handle (base.cbl), and so which keys \"findKey\" sends \"equal\" to depends on places which no page tells"
     );
 }

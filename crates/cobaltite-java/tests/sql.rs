@@ -15,17 +15,13 @@ use std::sync::OnceLock;
 /// The tests whose programs Java does not run yet, with why. Each has to be taken out when Java
 /// does what it tests; a test which is not here and fails in Java fails.
 const NOT_YET: &[(&str, &str)] = &[
-    ("oracle_method_4", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
-    ("oracle_method_4_execute", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
-    ("oracle_method_4_fetch_for", "the SQLDA of Oracle dynamic SQL Method 4 is not in the Java runtime yet"),
+    // Its Method 4 runs in Java; its last program compares bytes of X'80' or more, which Java refuses in data.
+    ("oracle_method_4", "characters other than ASCII in data are refused in Java"),
     ("literals_in_the_encoding_of_the_source", "characters other than ASCII in data are refused in Java"),
     ("host_text_in_the_character_set_of_the_client", "characters other than ASCII in data are refused in Java"),
     ("var_and_arraylen_of_pro_cobol", "characters other than ASCII in data are refused in Java"),
+    ("ansi_types_of_bytes", "characters other than ASCII in data are refused in Java"),
     ("warnings_of_pro_cobol", "national and DBCS characters are refused in Java"),
-    ("ansi_types_of_bytes", "the descriptors of ANSI dynamic SQL are not in the Java runtime yet"),
-    ("ansi_dynamic_sql", "the descriptors of ANSI dynamic SQL are not in the Java runtime yet"),
-    ("ansi_dynamic_sql_with_host_variables", "the descriptors of ANSI dynamic SQL are not in the Java runtime yet"),
-    ("ansi_arrays", "the descriptors of ANSI dynamic SQL are not in the Java runtime yet"),
     ("lobs_of_pro_cobol", "the statements of LOBs are not in the Java runtime yet"),
     ("dynamic_plsql_of_pro_cobol", "the statements of LOBs are not in the Java runtime yet"),
     ("request_boundaries_of_pro_cobol", "the statements of LOBs are not in the Java runtime yet"),
@@ -33,6 +29,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("a_database_for_pro_cobol", "[database] of the description comes with JDBC"),
     ("text_known_in_part", "bytes of a parameter which the description does not have are not tracked through MOVEs in Java"),
     ("blocks_of_pl_sql_by_the_interpreter", "the interpreter of PL/SQL (#40) is not in the Java runtime"),
+    ("blocks_of_pl_sql", "host tables set by a block of PL/SQL (`sets` of table elements, #37 unit 10) are not in the Java runtime yet"),
 ];
 
 /// Where the runtime is compiled.

@@ -110,8 +110,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let block = call_text.as_deref().is_some_and(is_plsql_block)
             || matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. }) && other.is_some_and(is_plsql_block);
         let block_tables = block && has_tables;
-        // A block with a universal ROWID binds it as such (see `Bound::Rowid`).
-        let has_rowid = block && s.uses.iter().any(|h| h.handle == Some(HandleKind::Rowid));
         // Dynamic SQL binds host tables to PL/SQL tables only with ARRAYLEN ... EXECUTE; without
         // it "the PL/SQL block will be executed multiple times", once for each element (6-13).
         let dynamic_block = matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. });
@@ -446,7 +444,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             // A block of PL/SQL with host tables, which the database binds to PL/SQL tables
             // (G 6-10 to 6-13): the elements of each host table are those of its PL/SQL table in
             // and out, and the PL/SQL table gives back as many as it has after the block.
-            SqlAction::Call if block_rows.is_some() || !variables.is_empty() || has_rowid => {
+            SqlAction::Call if block_rows.is_some() || !variables.is_empty() => {
                 let raw = call_text.expect("it is a block of PL/SQL");
                 let (mut t, names) = bound(&raw).or_else(wrong)?;
                 let returns = match s.into.as_slice() {
@@ -469,7 +467,6 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 let mut given: Vec<Bound> = places.iter().map(|p| match p {
                     Some(i) if variables.contains_key(&hosts[*i].name) => Bound::Cursor(variables[&hosts[*i].name].clone()),
-                    Some(i) if hosts[*i].handle == Some(HandleKind::Rowid) => Bound::Rowid(binds[*i].value.clone()),
                     Some(i) if hosts[*i].occurs.is_some() => Bound::Table { kind: kinds[*i], elements: columns[*i].iter().map(|b| b.value.clone()).collect() },
                     Some(i) => Bound::One(binds[*i].clone()),
                     None => Bound::One(Bind { value: None, number: returns_number }),
@@ -482,7 +479,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             None => None,
                             Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
                             Some(Bound::One(Bind { value: Some(v), number })) => Some(vec![vec![Cell::Value(value_of(v, *number).or_else(wrong)?)]]),
-                            Some(Bound::Table { .. } | Bound::Cursor(_) | Bound::Rowid(_)) => return refuse("CALL ... INTO which returns a host table"),
+                            Some(Bound::Table { .. } | Bound::Cursor(_)) => return refuse("CALL ... INTO which returns a host table"),
                         };
                         // Its cursor variables are open, as `open_variables` takes them, with the
                         // rows in the database.
@@ -544,13 +541,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let first = words(&t).into_iter().next().unwrap_or_default();
                     return finish(many(&mut **db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
                 }
-                if block_rows.is_some() || has_rowid {
+                if block_rows.is_some() {
                     // The host variables of USING, one for each bind variable of the block, the
                     // host tables as PL/SQL tables (G 6-10 to 6-13, 9-21).
                     let places: Vec<Option<usize>> = at.iter().map(|&i| Some(i)).collect();
                     let mut given: Vec<Bound> = at.iter().map(|&i| match hosts[i].occurs {
                         Some(_) => Bound::Table { kind: kinds[i], elements: columns[i].iter().map(|b| b.value.clone()).collect() },
-                        None if hosts[i].handle == Some(HandleKind::Rowid) => Bound::Rowid(binds[i].value.clone()),
                         None => Bound::One(binds[i].clone()),
                     }).collect();
                     return match db.execute_block(&t, &mut given) {
@@ -884,7 +880,6 @@ fn table_sets<P>(places: &[Option<usize>], given: &[Bound], hosts: &[&Host<P>]) 
         match b {
             // The database keeps it, as the cursor of its name.
             Bound::Cursor(_) => {}
-            Bound::Rowid(v) => sets.push((item_name(host), v.clone().map(Value::Text))),
             Bound::One(b) => {
                 let value = match &b.value {
                     None => None,

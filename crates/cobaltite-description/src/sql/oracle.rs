@@ -51,15 +51,17 @@ fn failed(e: oracle::Error) -> Failed {
     }
 }
 
-/// The bytes of the text of a universal ROWID, which "requires from 18 to 4000 bytes" (Pro*COBOL
-/// Programmer's Guide 10.2, Table 4-7 on 4-14, note 6). A longer VARCHAR2 is a CLOB in the SQL of
-/// a block of PL/SQL, which a ROWID does not go into (ORA-00932 on Oracle Free 23).
-const ROWID_BIND: u32 = 4000;
+/// The characters of a text bind variable. The client sizes a VARCHAR2 in characters of up to 4
+/// bytes, and PL/SQL takes a bind of more than 32767 bytes as a LONG, into which a DATE is
+/// PLS-00382 (measured on Oracle Free 23.26.4: 8191 takes one, 8192 not). It takes 4 x 8191 =
+/// 32764 bytes, and a longer value is ORA-06502. A value longer than its host variable is dealt
+/// with when it is given back (`Executing::fitted`; Pro*COBOL Programmer's Guide 26, 6.1.3.2).
+const TEXT_BIND: u32 = 8191;
 
 /// The value of a bind variable: a text, or a NUMBER made from it, of the type which a block of
 /// PL/SQL can also give back.
 fn bound(b: &Bind) -> (Option<&str>, OracleType) {
-    let t = if b.number { OracleType::Number(0, 0) } else { OracleType::Varchar2(32767) };
+    let t = if b.number { OracleType::Number(0, 0) } else { OracleType::Varchar2(TEXT_BIND) };
     (b.value.as_deref(), t)
 }
 
@@ -164,7 +166,6 @@ impl Database for Oracle {
                     statement.bind(i + 1, &(&v, &t)).map_err(failed)?;
                 }
                 Bound::Cursor(_) => statement.bind(i + 1, &OracleType::RefCursor).map_err(failed)?,
-                Bound::Rowid(v) => statement.bind(i + 1, &(&v.as_deref(), &OracleType::Varchar2(ROWID_BIND))).map_err(failed)?,
                 Bound::Table { kind, elements } => {
                     let values: Vec<Option<&str>> = elements.iter().map(|e| e.as_deref()).collect();
                     // Sizes below the 32767 bytes of a variable which is not a dynamic bind, with
@@ -184,7 +185,6 @@ impl Database for Oracle {
             match b {
                 Bound::One(b) => b.value = statement.bind_value(i + 1).map_err(failed)?,
                 Bound::Table { elements, .. } => *elements = statement.array_value(i + 1).map_err(failed)?,
-                Bound::Rowid(v) => *v = statement.bind_value(i + 1).map_err(failed)?,
                 // One which the block did not open is NULL, and a FETCH from it gets what the
                 // database says of a cursor which is not open.
                 Bound::Cursor(name) => {

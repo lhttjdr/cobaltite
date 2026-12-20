@@ -1183,9 +1183,15 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let old = OracleOptions { release: 1202, ..Default::default() };
     let (_, result, _) = outcome_with("", &source(block), Some(old));
     assert!(result.as_ref().is_err_and(|e| e.contains("blocks of Pro*COBOL 12.2, as the interpreter of PL/SQL is checked for 23 and 26 only")), "{result:?}");
+    // A text longer than its host variable is refused, as from an answer
+    // (`blocks_which_give_back_a_text_too_long`); one which fits is not.
+    let (_, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I.");
+    assert!(result.as_ref().is_err_and(|e| e.contains(TOO_LONG_FROM_A_BLOCK)), "{result:?}");
+    let (out, result, _) = run("", "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcde'; END;}. DISPLAY NAME I.");
+    assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
     // What the interpreter does not do yet is refused.
-    let (_, result, _) = run("", "SQL{EXECUTE BEGIN IF 1 = 1 THEN NULL; END IF; END;}.");
-    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: the IF statement")), "{result:?}");
+    let (_, result, _) = run("", "SQL{EXECUTE BEGIN RAISE NO_DATA_FOUND; END;}.");
+    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: the RAISE statement")), "{result:?}");
 }
 
 /// Pro*COBOL: a block of PL/SQL which gives back NULL, `{ null = true }` in `sets`. With an
@@ -1222,6 +1228,26 @@ fn blocks_which_give_back_null() {
     let wrong = Description::parse(&format!("format = 1\n{}", answer("CALL P(:NAME)", "sqlcode = 0\nsets = { NAME = { null = false } }")), "in.toml", Path::new("")).map(|_| ()).unwrap_err().to_string();
     assert!(wrong.contains("NAME can be { null = true }, but not { null = false }"), "{wrong}");
 }
+
+/// Pro*COBOL: a block which gives a host variable a text longer than it. The Pro*COBOL
+/// Programmer's Guide tells that it is cut with no exception and that the indicator gets its
+/// length (26, 6.1.3.2 and 6.5.2; 8.0.5, 10.2, 12.2 and 19 the same), but not whether SQLWARN and
+/// SQLSTATE 01004 tell it, so it is refused; from the interpreter of PL/SQL as well, see
+/// `blocks_of_pl_sql_by_the_interpreter`.
+#[test]
+fn blocks_which_give_back_a_text_too_long() {
+    let run = |toml: &str, procedure: &str| outcome_for(toml, &source(procedure), true);
+    let block = "MOVE 0 TO I. SQL{EXECUTE BEGIN :NAME:I := 'abcdef'; END;}. DISPLAY NAME I.";
+    let toml = answer("EXECUTE BEGIN :NAME:I := 'abcdef'; END;", "sqlcode = 0\nsets = { NAME = 'abcdef' }");
+    let (_, result, _) = run(&toml, block);
+    assert!(result.as_ref().is_err_and(|e| e.contains(TOO_LONG_FROM_A_BLOCK)), "{result:?}");
+    // One which fits is no truncation.
+    let toml = answer("EXECUTE BEGIN :NAME:I := 'abcdef'; END;", "sqlcode = 0\nsets = { NAME = 'abcde' }");
+    let (out, result, _) = run(&toml, block);
+    assert_eq!((out.as_str(), result), ("abcde+0000\n", Ok(0)));
+}
+
+const TOO_LONG_FROM_A_BLOCK: &str = "the block gives \"abcdef\" to :NAME, which has 5 bytes: the Pro*COBOL Programmer's Guide (26, 6.1.3.2 and 6.5.2";
 
 /// A host variable in START WITH of Oracle (G E-60) is one of the statement.
 #[test]

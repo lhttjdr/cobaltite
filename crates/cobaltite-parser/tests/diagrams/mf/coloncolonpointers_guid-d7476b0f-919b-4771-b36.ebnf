@@ -1,0 +1,21 @@
+id: coloncolonpointers_guid-d7476b0f-919b-4771-b36
+page: Pointer Dereferencing, format 1, of the English pages of Visual COBOL 11.0 (WoWFAJ7zUmUivFsBpzWUHQ) and 12.0 (6fVuN8Enwj7ZJXsKAYELdw)
+versions: 11.0-12.0
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 T1 TYPEDEF. 05 TC1 PIC X. 01 PTR1 USAGE POINTER.
+icons: MF | ROCKET, the mark of Micro Focus, on the page
+note: 10.0 named it, GUID-EFD3A9F2 of 10.0 not to be had ("improvements have been made in the ability to dereference pointers using both the DATA...AT and :: (colon-colon) syntax", Cumulative Changes 12.0, p. 32). PTR1 :: T1 and PTR1 :: TC1 have the words of qualification format 5, which the grammar reads, and the analysis tells the pointer and refuses (not yet executed); AS and DATA are the rule pointerDereference.
+before: flagged | came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)
+known: PTR1 :: T1 | MF:19 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer and refuses it (pointer_dereferencing_is_refused)
+known: PTR1 :: T1 | MF:20 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer and refuses it (pointer_dereferencing_is_refused)
+known: PTR1 :: T1 | MF:21 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer and refuses it (pointer_dereferencing_is_refused)
+known: PTR1 :: T1 | MF:22 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer and refuses it (pointer_dereferencing_is_refused)
+known: PTR1 :: T1 | FLAG"ENTCOBOL" flagged | the same words as qualification format 5, which the English pages of 11.0 box ENT (qualifiedDataName)
+known: PTR1 :: TC1 | MF:19 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer and refuses it (pointer_dereferencing_is_refused)
+known: PTR1 :: TC1 | MF:20 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer and refuses it (pointer_dereferencing_is_refused)
+known: PTR1 :: TC1 | MF:21 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer and refuses it (pointer_dereferencing_is_refused)
+known: PTR1 :: TC1 | MF:22 flagged | the words of qualification format 5 of 9.0 (GUID-CC7AE3C9), which the parser takes at each level; the analysis tells the pointer and refuses it (pointer_dereferencing_is_refused)
+known: PTR1 :: TC1 | FLAG"ENTCOBOL" flagged | the same words as qualification format 5, which the English pages of 11.0 box ENT (qualifiedDataName)
+---
+<MF: pointer-1 [ AS typedef-name-1 ] "::" { typedef-name-1 | typedef-component-1 | DATA }>

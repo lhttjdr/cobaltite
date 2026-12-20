@@ -1,6 +1,6 @@
 id: lrpdf418
 page: HRLHLHPDF40S VALUE OF 句, the second format of 3.0 and 4.0 (FILE-ID)
-versions: 3.0-4.0
+versions: 2.1-4.0
 place: file-description
 also: working-storage | 01 DN2 PIC X(8).
 note: only 3.0 and 4.0 draw this format, in a box of MF; 5.0 to 11.0 name FILE-ID as one of the words of implementor-name-1 in the general format (HRLHLHPDF417IMG).

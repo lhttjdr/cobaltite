@@ -151,16 +151,16 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../reference/README.md)） |
-| | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
-| | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
-| | 10.1、10.2 | マニュアル ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
-| | 11.1、11.2 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。日本語版は 11.2 と、11.1 の 8 章 |
-| | 12.1、12.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
-| | 18、19 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
-| | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
-| | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
-| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
+| | 10.1、10.2 | マニュアル ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| | 11.1、11.2 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。日本語版は 11.2 と、11.1 の 8 章 |
+| | 12.1、12.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 18、19 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
+| | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
+| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ✔ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
 
 ¹⁴ 構文と実行する内容は 10.2 の Programmer's Guide に従い、文書が引くページ（G）はこの本のものです。それが不明確か何も述べていないところでは、ほかの版を読み、[input.md](input.md) と [todo.md](../todo.md) がその箇所ごとにどれを読んだかを記しています：たとえば疑似型、`WHENEVER ... DO CALL`、26 の構文図に従う `COMMIT ... RELEASE` です。Precompilers 1.8 はそうした箇所でだけ読みました。
 
@@ -183,12 +183,12 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - `--sql oracle` がなければ、方言にかかわらず疑似型を報告します。
 - 11.1 からは、COMMON_PARSER=YES（既定は NO。11.1 のガイド 2-8、14-13）がなければ結合と SQL99 で加わった形を報告します。このオプションは `precompiler-options` と `--precompiler-option` で与えます。
 - 11.1 より前の COMMON_PARSER と、EXEC ORACLE OPTION の中の COMMON_PARSER（そこには書けない）は拒否します（テスト `options_of_pro_cobol_in_strict_mode`）。
-- 決定により報告しないもの。プリコンパイラが受け付け、データベースが判断するためです（[input.md](input.md#procobol-における-oracle-独自の-sql)）：
+- ✔：この注で残っている作業はありません。決定により報告しないのは、名前や利用者の関数と区別できない書き方です。プリコンパイラが受け付け、データベースが判断します（[input.md](input.md#procobol-における-oracle-独自の-sql)）：
   - 括弧の中が式だけの関数の呼出し。利用者の関数であることもあります。
-  - 値としての `CONNECT_BY_ISCYCLE`、`CONNECT_BY_ISLEAF`、`TRUE`、`FALSE`。名前でありえます。
+  - 10.1 より前の `CONNECT_BY_ISCYCLE` と `CONNECT_BY_ISLEAF`、23 より前の値としての `TRUE`、`FALSE`。名前でありえます。
   - 別名か位置による `GROUP BY`（23）。構文（名前か定数）は前のリリースと同じです。
   - SQL マクロの呼出し。ほかの関数の呼出しと同じです。その宣言、つまりプログラムが埋め込む `CREATE FUNCTION` の `SQL_MACRO` は報告します（19。`SCALAR` か `TABLE` を伴うものは 21）。
-- ◐：`JSON_VALUE`、`JSON_QUERY`、`JSON_EXISTS` 以外の SQL/JSON 関数は、最初のリリースによって関数全体として報告し、句ごとにはまだ報告しません。また PL/SQL のブロックで、PL/SQL Language Reference 12.2 の 2-46（と 21 の 3-46）が式の中で禁じるもの、たとえば `JSON_TABLE` もまだ報告しません（[todo.md](todo.md) の 41）。
+- ほかの SQL/JSON 関数と条件（`JSON_TABLE`、`IS JSON` など）は、各句とともに、それが初めて現れるリリースによって報告します。PL/SQL のブロックでは、そのバージョンの PL/SQL Language Reference が式の中で禁じるものも報告します（12.2 の 2-46 から 21 の 3-46。[compatibility-notes.md](compatibility-notes.md#the-other-sqljson-functions)）。
 - 文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。
 
 各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。
@@ -732,7 +732,9 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 - 9.0 は `CONTENT-OF` を加えますが、これは 10.0 と 11.0 のマニュアルにはなく、12.0 のものにはまたあります。
 - Visual COBOL と Enterprise Developer の 2.1 から 2.3（レベル 16 から 18）も同じ 56 を持ちます（amc.rocketsoftware.co.jp の ED21、ED22、ED22U1、ED22U2、ED23 の HRLHLHPDF795）。Net Express 5.0、5.0 WS3、5.1 WS1 と Server Express 5.1（レベル 12。目次 `lhtocc.htm` と `lrtocc.htm` の「... Function」の項目）も同じです。
 - Visual COBOL 12.0 はレベル 24 で（その Directives の `LANGLEVEL` の「11.0 or later」）、その 87 の関数（「Definitions of Functions」の下の「The ... Function」のトピック）は 8.0 のものと同じで、`CONTENT-OF` も含みます。
-- マニュアルが手元にないレベル 13 から 15（Net Express 5.1 WS2 から 6.0 SP1、Visual COBOL R1、HRCDRHCDIR4E）は、前後のレベルがともに持つ 56 の関数を持つとみなします：Net Express 6.0 は章の最初のページ（`lhpdf790.htm`）だけがここにあり、一覧はありません。2026-12-18 には microfocus.com のそのページはなく（404）、Wayback Machine は停止していました。レベル 12 より後に加わった関数（たとえば `TRIM`）は、これらのレベルでは、ないものとしてではなく、あるかどうか分からないものとして拒否されます。
+- レベル 13 から 15（Net Express 5.1 WS2 から 6.0 SP1、Visual COBOL R1、HRCDRHCDIR4E）は、関数の一覧が見つからないため、前後のレベルがともに持つ 56 の関数を持つとみなします。レベル 12 より後に加わった関数（たとえば `TRIM`）は、これらのレベルでは、ないものとしてではなく、あるかどうか分からないものとして拒否されます。
+  - アーカイブで切れた Studio Enterprise Edition 6.0 SP1 for UNIX のヘルプはこれと合います：そのディレクトリは Enterprise Developer 2.1 と同じコードの 56 の関数ページを挙げ、まだ完全な 23 ページ（ABS から INTEGER-PART）の名前も同じです。関数の表（`HRLHLHPDF795`）は失われ、MFLEVEL のページはレベル 12 までしか挙げません。
+  - 調査の記録：[evidence.md](evidence.md#mf-functions-13-15)。
 - Object COBOL 4.1（レベル 10、そのデフォルト）は 56 のうち `YEAR-TO-YYYY`、`DATE-TO-YYYYMMDD`、`DAY-TO-YYYYDDD` を除く 53 を持ちます（`lrpdf7.htm` の 11.9 節）。レベル 10 は、レベルがその製品すべての関数を持つので、Object COBOL 4.1 の 53 を持ちます。
 - レベル 9（COBOL 3.1、COBOL Workbench 3.1）も 1989 年の Addendum の 42 を持ち、残りの 11 はレベル 9 では拒否されます（後述）。
 - レベル 7 と 8 は 1989 年の Addendum の 42 の関数を持ち、残りの 11 は拒否されます：Microsoft COBOL 4.5（レベル 7、「MF(7)」）はそれらを完全にサポートし（最初のディスクの README.DOC、「Intrinsic Functions」）、デフォルトが `MF "8"` である Microsoft COBOL 5.0 のヘルプ（cobol2.hlp のトピック MF）はこの 42 を挙げます（cobol1.hlp のトピック「Intrinsic Functions」）。
@@ -1644,7 +1646,7 @@ Dictionary のうち、ほかに拒否するもの：
 - キーかデータが CharacterArray、ByteArray、cobolpicx のデータ、null のどれでもない `display` と `displayKeysAndData`。
 - 同じテンプレートの "ofValues" の二つの辞書の `removeAllAssociations`。互換かどうかはそれらを作った Association のクラスによるからです。
 - 深さ 0、または深さ 2 以上でコレクションの要素がある `deepFinalizeWithDepth`。
-- 自分の "equal" や "hash" を持つクラスのデータ。そのようなメソッドを送るのはキーの位置だけで（上を参照）、データの比較と Bag、ValueSet の要素の比較はそれを拒否します。Array と OrderedCollection は "equal" を送ります（[Collection のメソッド](#collection-のメソッド)）。
+- 自分の "equal" や "hash" を持つクラスのデータ。そのようなメソッドを送るのはキーの位置だけで（上を参照）、データの比較はそれを拒否します。ほかのコレクションは "equal" を送ります（[Collection のメソッド](#collection-のメソッド)）。
 - CharacterArray と別のクラスのオブジェクトとの比較。
 
 #### SystemDictionary、SymbolTable、CobolComp5Association
@@ -1671,18 +1673,27 @@ CobolComp5Association（`CobolComp5Association is class "compasoc"`、clcmpa00�
 
 Bag（`Bag is class "bag"`、clbagg00）の "ofReferences"、つまり "a collection which stores non-ordered elements"。上と同じく "equal" で比べます：`add`、`addwithOccurrences`、`includes`、`occurrencesOf`、持っている要素の `remove`、`size`、`isEmpty`、`isIndexed`（0）、`finalize`。
 
-Bag のうち拒否するもの：持たない要素の `remove`（ページが述べていません）、null の要素、自分の "equal" や "hash" を持つクラスの要素。その `copy`（clbagg04）とイテレータ（clbagg05）は実行します。[Collection のメソッド](#collection-のメソッド)と[コレクションのイテレータ](#コレクションのイテレータ)を参照してください。
+Bag のうち拒否するもの：持たない要素の `remove`（ページが述べていません）、null の要素。その `copy`（clbagg04）とイテレータ（clbagg05）は実行します。[Collection のメソッド](#collection-のメソッド)と[コレクションのイテレータ](#コレクションのイテレータ)を参照してください。
 
 ValueSet（`ValueSet is class "valueset"`、clvalu00）の "ofReferences"。"Duplicates are not allowed" で、上と同じく "equal" で比べます。IdentitySet（`IdentitySet is class "iset"`、cliset00）は "compares object references instead of values"：
 
-- `add`、`includes`、`occurrencesOf`（1 か 0、clvalu0b）、`RETURNING` なしの `remove`（ないときは例外、clvalu0f）、`size`、`hash`（大きさ、clcoll0o）、`isEmpty`、まだ大きくなっていないときの `capacity`、`grow`、`copy`（浅いコピー、clvalu05）、Bag、Array、OrderedCollection または集合との `concat` と `minus`（clvalu04、clvalu0a）、`finalize`。
-- "equal" は hash が同じ要素にだけ送られます。ここでの hash は Base のもの（"based on object handles"）か CharacterArray のもの（"calculated from its contents"、clchar0x）なので、等しい要素は hash も同じです。
+- `add`、`includes`、`occurrencesOf`（1 か 0、clvalu0b）、`RETURNING` なしの `remove`（ないときは例外、clvalu0f）、`size`、`hash`（大きさ、clcoll0o）、`isEmpty`、`capacity`、`grow`、`copy`（浅いコピー、clvalu05）、Bag、Array、OrderedCollection または集合との `concat` と `minus`（clvalu04、clvalu0a）、`finalize`。
+- "equal" は、"findElement" が hash の位置から探す位置の要素にだけ送られます（下を参照）。
 - すでにある要素と等しい要素は加えられません。`concat` でも同じです："If you attempt to add a duplicate element, it is ignored"（Server Express 1.0 の clvalu01。2.0 の写しには ValueSet の `add`、`do`、`includes` のページがありません）。チュートリアルは "will cause an exception" とも "will not be added a second time" とも言っていますが（opcolu）、クラスのページに従います。
 
 拒否するもの：
 
 - `remove` は戻り値のパラメータを挙げていないのに要素を返すと言うので、`RETURNING` 付きは拒否されます。
 - 比べ方の違うコレクションとの `minus` も拒否されます。どちらの比べ方を使うか、どのページにもないからです。
+
+ValueSet と Bag は valueset.cbl と bag.cbl のとおり位置で要素を探すので、COBOL で書かれた "equal" と "hash" を持つ要素は実行します（テスト `micro_focus_collections_send_equal`）：
+
+- ValueSet は探す要素に "hash" を送り、容量で割った余りの位置から始めて、各位置の要素に "equal" を送ります。どれかが true を返すか空の位置に来るまでです（valueset.cbl の "findElement"）。
+- `add` は、容量の 10 分の 7 が大きさ以下のとき、まず (容量 + 5) × 2 の位置に大きくし、要素を位置の順に入れ直します。`grow` も同じで、その後の `capacity` は新しい大きさを返します。
+- `remove` はその位置を空にし、後ろの要素をそれぞれの位置に入れ直します（"fixCollisionsFrom"）。
+- Bag は要素とその数の Dictionary を持つので（bag.cbl）、`add`、`occurrencesOf`、`remove` はその中で要素を探します。bag.cbl が "includesKey" の後に "associationAt" や "at" を送るところでは 2 回探します。
+
+自分の "equal" を持ち、"hash" は Base のもの（オブジェクトハンドル）である要素は拒否します。その位置はどのページにもないからです。IdentitySet はオブジェクト参照を比べ、どちらも送りません。
 
 #### Array と OrderedCollection
 
@@ -1809,7 +1820,7 @@ Bag、ValueSet、IdentitySet、Array、OrderedCollection、SortedCollection が�
 - `occurrencesOf`、`copyWithOut`、`replaceAll`：各要素に 1 回ずつ。
 - `indexOfSubCollection` と `copyReplaceAll`：各位置で、部分コレクションの要素に順に、どれかが false を返すまで。
 
-インタプリタとネイティブ・コードはこのとおりです。Java への変換は、まだこのような要素を拒否します。これらはハッシュを使わないので、"hash" は送りません。Bag、ValueSet、Dictionary のデータは、自分の "equal" や "hash" を持つ要素を引き続き拒否します。順序のない要素を格納するので、どの要素に "equal" をどの順序で送るかがその順序で決まるからです。
+インタプリタ、ネイティブ・コード、Java への変換はこのとおりです。これらはハッシュを使わないので、"hash" は送りません。Bag と ValueSet はハッシュを使います（[Bag と集合](#bag-と集合)）。Dictionary のデータは、自分の "equal" や "hash" を持つ要素を引き続き拒否します。どの要素に "equal" をどの順序で送るかが、そのエントリの順序で決まるからです。
 
 拒否するもの：
 
@@ -1991,7 +2002,9 @@ PicXToObject（`PicXToObject is class "picxtoob"`）は Association の "newClas
 - `getAddress`（clintr05）。
 - インスタンスを取るところで固有クラスのインスタンスでない引数。
 - 固有クラスのほかのメソッド。
-- `AS OBJECT`。Object COBOL のマニュアルはそれについて何も述べていません。
+- `AS OBJECT` 以外の一意名のオブジェクトビュー。Object COBOL のマニュアルはそれについて何も述べていません。
+
+`INVOKE item AS OBJECT`（HRLHLHPDF922IMG）は、データ項目の中のオブジェクト参照が指すオブジェクトにメソッドを呼び出します。オブジェクト参照への `INVOKE` と同じです。Personal COBOL 1.1 のクラスライブラリは、テンプレートのない "ofReferences" のコレクションの要素にこれを使います（associtn.cbl、dictinry.cbl、collectn.cbl）。テスト：`micro_focus_invoke_as_object`。
 
 ##### 2 バイト環境での固有データ
 
@@ -3133,7 +3146,7 @@ Micro Focus では次のものも含みます：
 | その他の組込み関数 | ✘ |
 | 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 項目が符号を持たない場合のみ |
 | `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ |
-| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。未対応：JDBC による `[database]`、SQLDA と記述子、LOB、NLS と national 項目、および `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げる残り。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
+| `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。未対応：JDBC による `[database]`、LOB、NLS と national 項目、および `crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げる残り。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](java.md#exec-sql)） |
 
 ²⁸ Java でのポインタ：
 

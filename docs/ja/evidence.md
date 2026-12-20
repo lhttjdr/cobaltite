@@ -8,14 +8,14 @@
 
 ## Micro Focus：Pointer Dereferencing（10.0）
 
-ページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）はどこでも読めません（2026-12-17）。結論：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
+ページ Pointer Dereferencing（Visual COBOL 10.0 の GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57）とその例（GUID-306D5973-D080-423C-BF41-DB8904EA732E）は見つかりませんでした（2026-12-17）。docs.rocketsoftware.com が後から加えた 11.0 と 12.0 の英語のページには同じページがあります：Pointer Dereferencing（WoWFAJ7zUmUivFsBpzWUHQ、6fVuN8Enwj7ZJXsKAYELdw）と Pointer Examples（TXACSCyXTfcHj4Y~n1B~~A、qqNOPpe~Z704NBM_GMmKGw）。2026-12-18 に読みました。10.0 のページは今も手に入りません。結論：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 - `reference/micro-focus/` の 55 のフォルダーにも、Visual COBOL と Enterprise Developer 10.0、11.0 の日本語ヘルプ全体の目次（`toc.tsv`）にもありません。
 - amc の VC100、VC110、ED100、ED110 は 404 です。
 - microfocus.com（www、www なし、origin-www、パス vc100、vc110、ed100）は 404 か 444 で、自動取得には 403 です。
 - 10252761.microfocus.com はもう名前解決できません。
 - Wayback Machine には 39 の URL のどれも保存がありません。
-- docs.rocketsoftware.com にもページはありません。
+- docs.rocketsoftware.com には 2026-12-17 の時点でページがありませんでした。
 - archive.today はキャプチャを求めるので試していません。
 
 <a id="mf-reserved-words-13-15"></a>
@@ -111,6 +111,36 @@ HP が MPE/iX 5.0 のために再印刷した言語リファレンスを見つ�
 - Microsoft COBOL 4.5 と 5.0 のディスク。
 - dos-help.soulsphere.org の Microsoft COBOL 5.0 のヘルプはレベル 8。
 - bitsavers に Micro Focus のフォルダーはない。
+
+<a id="mf-functions-13-15"></a>
+
+## Micro Focus：レベル 13 から 15 の組み込み関数
+
+レベル 13 から 15（Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1）の組み込み関数の一覧は見つかりませんでした（2026-12-20）。結論：[compatibility.md](compatibility.md#プログラムの実行)。これらのレベルは、レベル 12 と 16 がともに持つ 56 の関数を持つものとしたままです。
+
+見つかったもの（`reference/micro-focus/studio-enterprise-edition-6.0-sp1-unix/`）：
+
+- Studio Enterprise Edition 6.0 SP1 for UNIX のヘルプ（`SEUX60SP1.chm`）。Wayback Machine で 13,365,040 バイトのうち 5 MiB で切れています。
+- 関数の表（`HRLHLHPDF795`）、その前のページ（`790` から `794`）、目次と索引は、切れたために本文を失っています。
+- 23 の関数ページは完全です：`HRLHLHPDF701`（ABS）から `70N`（INTEGER-PART）。コードと名前は Enterprise Developer 2.1 と同じです。
+- そのディレクトリは 56 の関数ページ、`HRLHLHPDF701` から `71K` を挙げ、Enterprise Developer 2.1 と同じです。
+- MF、MFLEVEL のページ（`HRCDRHCDIR4E`）はレベル 1 から 12 だけを挙げ、既定は `MF"12"` です。この本は、自分がレベル 13 以上だとは言っていません。
+
+つまり 56 の関数と矛盾するものはありませんが、一覧ではありません。
+
+調べて見つからなかったもの：
+
+- Wayback Machine、`supportline.microfocus.com/documentation/books/nx60/`：31 のアドレス。言語リファレンスは `lhpdf790.htm` と、ここにすでにあるページだけで、`lhpdf795.htm` はありません。
+- Wayback Machine、`…/books/nx51ws02/`：5 のアドレスで、言語リファレンスはありません。`nx60sp1`、`nx51ws05`：なし。
+- Wayback Machine、`www.microfocus.com/documentation/net-express/`：5.1 WrapPack 1 の後は `nx51ws02`（データベース コネクター）、`update14` と `update16`（索引のページ）だけ。
+- Wayback Machine、`www.microfocus.com/documentation/visual-cobol/`：`vcob2010`、`vcob2010_r3`、`vcob2010_r4` は索引のページです。R2 のページは supportline の Eclipse の jar として Visual COBOL 1.0 のヘルプにリンクしていますが、保存されていません。
+- Wayback Machine、`documentation.microfocus.com/help/topic/com.microfocus.eclipse.infocenter.`：`visualcobol.vs`（Visual COBOL for Visual Studio 2.2、`HRLHLHPDF795` あり）、`studee60ux`（Studio Enterprise Edition 6.0：関数のページは `HRLHLHPDF709`、CURRENT-DATE だけで、`studio-enterprise-edition-6.0-unix/` にすでにあります。関数の表はなし）、`vc2010eo.redirect`（Studio Enterprise Edition 6.0 SP2 WS2 を指すページ）。
+- Wayback Machine、`www.microfocus.com/documentation/studio-enterprise-edition/`：6.0 SP1 WS1、SP2 WS1、SP2 WrapPack 2 HF11 の CHM も 5 MiB で切れていて、同じページを失っています。6.0 SP2 のものは 1 MiB で切れています。
+- docs-be.rocketsoftware.com：Micro Focus の本は Net Express 5.1 WrapPack 1 と Server Express 5.1 WrapPack 2 からだけで、試したそれより後の Net Express と Visual COBOL R1 の bundle は 404 です。
+- amc.rocketsoftware.co.jp/manuals/：`NE60`、`NE51WP2`、`NE51WS2`、`NX51WS2`、`NX51WS02`、`NX51WS01`、`NE51WS1`、`NE51WS01`、`NX60`、`NX60Y`、`NX60SP1`、`VCR1`、`VC10R1` は 404、`NE50`、`NE51` は 403。
+- archive.org の検索 "Net Express"、"Visual COBOL"、"Server Express"：これらのバージョンのマニュアルはありません。
+- ここにある Cumulative Changes from Net Express to Visual COBOL for Visual Studio（10.0）は Visual COBOL 2.0 から始まります。
+- 検索エンジン（Bing、DuckDuckGo、Brave）で `lhpdf795`：結果なし、またはキャプチャ。
 
 <a id="hitachi-functions"></a>
 
@@ -330,3 +360,39 @@ Oracle AI Database 26ai Free（23.26.4）には、マニュアルに書かれて
   - 秒の小数を持つ期間を DATE に足すこと。
   - INTERVAL を NUMBER で乗除した結果が月やナノ秒の整数にならないもの。丸め方を書いたページがないためです。
 - **文の順序で決まる ORA-06502。** 一つのブロックで `S - INTERVAL '5' DAY = INTERVAL '0 0:0:0' DAY TO SECOND - INTERVAL '0 18:47:50' DAY TO SECOND` の後に `Y / 7 = INTERVAL '2' MONTH`（Y は 1-2 の INTERVAL YEAR TO MONTH）を実行すると ORA-06502 になります。どちらも単独では TRUE で、順序を逆にしても TRUE です。この振る舞いを書いたマニュアルはありません。インタープリターは TRUE を返し、ケースでは二つを分けて確かめています。
+
+## PL/SQL：Oracle Database Free 23.26 での変換と書式モデル
+
+インタープリターは SQL Language Reference 23 の Implicit Data Conversion（2-59 から 2-61）、書式モデルの Table 2-16 から 2-18（2-84 から 2-101）、第 7 章の TO_CHAR、TO_NUMBER、TO_DATE、TO_TIMESTAMP に従います。マニュアルに書かれていないことは Oracle AI Database 26ai Free 23.26.4 で実測しました（2026-12-20）。ケースは crates/cobaltite-plsql/tests/cases/convert.toml と datefmt.toml にあります。
+
+- **セッションの設定は Oracle Database Free の新しいセッションのものです。**
+  - NLS_DATE_FORMAT は `DD-MON-RR`、NLS_TIMESTAMP_FORMAT は `DD-MON-RR HH.MI.SSXFF AM` です。
+  - 数値文字は `.,`、通貨記号は `$` です。
+  - 言語と日付言語は AMERICAN、暦は GREGORIAN です。
+- **実測がマニュアルと異なる点。**
+  - 書式のない NUMBER の TO_CHAR は、Table 2-16 の TM9 の 64 文字ではなく、最大 100 文字の固定小数点で書きます。それを超えると 100 文字の指数形式になります。
+  - Table 2-17 では空白が一つですが、実際の結果では書式の桁位置ごとと符号に一つずつ空白があります。例えば `TO_CHAR(0, '99.99')` は `'   .00'` です。
+- **数値書式。**
+  - NLS パラメータなしの L では、結果を書式の長さ + 10 に右詰めします。
+  - NLS パラメータがあると、先頭の空白を取り除きます。
+  - EEEE の幅は固定です。指数の 3 桁目が先頭の空白の位置を使います：`TO_CHAR(1E+123, '9.9EEEE')` は `' 1.0E+123'` です。
+  - PR は負の数を `<` と `>` で囲み、正の数の後に空白を一つ書きます。
+- **書式つきの TO_NUMBER** は、テキストが書式に正確に従うことを求めます。`' 1234.5'` と `'1234.5'` に `'9,999.99'` は、詳細のない ORA-06502 です。
+- **日時書式。**
+  - PL/SQL では桁数のない FF は 9 桁を書きます。値が 6 桁に丸められた TIMESTAMP(6) 変数でも同じです。
+  - FX があると、RR はちょうど 2 桁を取ります。
+  - FX がなければ、TO_DATE は空白を飛ばし、要素より少ない桁数も受け付けます：`'31-JAN-2'` に `DD-MON-RR` は 2002-01-31 です。
+- **暗黙の変換。**
+  - `||` は NUMBER をテキストとして書きます（`12 || 'a'` は `'12a'`）。
+  - DATE と比べるテキストは `DD-MON-RR` で読みます。
+  - `'1,000' + 1` と `'1 2' + 1` は ORA-06502「character to number conversion error」です。
+- **拒否するもの（Oracle の動作を書いたページがないため）：**
+  - TO_DATE の YY、およびテキストに年や月がない場合。どちらも現在の日付の値を取ります。
+  - AMERICAN 以外の NLS_DATE_LANGUAGE。
+- **データベース経由のテキストのバインド変数。** VARCHAR2(8191) としてバインドするようにしました。
+  - クライアントは VARCHAR2 のバインドを最大 4 バイトの文字単位で数えるので、サイズ n のバインドは 4n バイトを受け付けます（実測：サイズ 5 のバインドが 20 文字を受け付け、21 文字は ORA-06502）。
+  - PL/SQL は 32767 バイトを超えるバインドを LONG とみなし、そこへの DATE の代入は PLS-00382 です。8191 は DATE を受け付け、8192 は受け付けません。
+  - そのためテキストのバインドは 32764 バイトを受け付け、それより長い値は ORA-06502 です。インタープリターもこれに合わせて 32764 バイトの VARCHAR2 としてバインドします。
+- **ブロックがホスト変数より長いテキストを返すと拒否します。**
+  - Pro*COBOL Programmer's Guide によれば、例外なしで切り詰められ、標識変数には元の長さが入ります（26 の 6.1.3.2 と 6.5.2。8.0.5、10.2、12.2、19 も同じ）。
+  - そのとき SQLWARN1 と SQLSTATE 01004 で知らせるかどうかは、どの版にも書かれていません（列については知らせます。26 の SQLCA と SQLSTATE の表）。

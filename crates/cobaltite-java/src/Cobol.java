@@ -3743,13 +3743,39 @@ final class Cobol {
             }
         }
 
-        /** [MF] A Bag, with its elements as often as each was added. */
+        /**
+         * [MF] A Bag, as `Library::Bag` of cobaltite-runtime: its elements once each, the number of times that each was added, and the table of the
+         * Dictionary of the elements and their counts in which bag.cbl keeps them.
+         */
         private static final class Bag {
-            final List<Long> elements = new ArrayList<>();
+            final List<Long> keys = new ArrayList<>();
+            final List<Integer> counts = new ArrayList<>();
             final Template values;
+            final Table table;
 
-            Bag(Template values) {
+            Bag(Template values, long capacity) {
                 this.values = values;
+                this.table = new Table(capacity);
+            }
+
+            /** Each element as many times as it holds it, as "do" passes them. */
+            List<Long> elements() {
+                List<Long> all = new ArrayList<>();
+                for (int i = 0; i < keys.size(); i++) {
+                    for (int n = 0; n < counts.get(i); n++) {
+                        all.add(keys.get(i));
+                    }
+                }
+                return all;
+            }
+
+            /** "Return a copy of this bag" (clbagg04), whose elements "are not copied" (clcoll0d). */
+            Bag copy() {
+                Bag made = new Bag(values, table.capacity);
+                made.keys.addAll(keys);
+                made.counts.addAll(counts);
+                made.table.slots = table.slots == null ? null : new java.util.TreeMap<>(table.slots);
+                return made;
             }
         }
 
@@ -3784,18 +3810,27 @@ final class Cobol {
             }
         }
 
-        /** [MF] A ValueSet or IdentitySet, with its capacity until it grows (null then). */
+        /** [MF] A ValueSet or IdentitySet, with the table of its places as valueset.cbl keeps them, as `Library::Set` of cobaltite-runtime. */
         private static final class ValueSet {
             final List<Long> elements;
-            Integer capacity;
+            final Table table;
             final boolean identity;
             final Template values;
 
-            ValueSet(List<Long> elements, Integer capacity, boolean identity, Template values) {
+            ValueSet(List<Long> elements, Table table, boolean identity, Template values) {
                 this.elements = elements;
-                this.capacity = capacity;
+                this.table = table;
                 this.identity = identity;
                 this.values = values;
+            }
+
+            /** An empty one of this many places. */
+            ValueSet(long capacity, boolean identity, Template values) {
+                this(new ArrayList<>(), new Table(capacity), identity, values);
+            }
+
+            ValueSet copy() {
+                return new ValueSet(new ArrayList<>(elements), table.copy(), identity, values);
             }
         }
 
@@ -4364,7 +4399,7 @@ final class Cobol {
             int size;
             if (l instanceof Bag b) {
                 values = b.values;
-                size = b.elements.size();
+                size = b.elements().size();
             } else if (l instanceof ValueSet s) {
                 values = s.values;
                 size = s.elements.size();
@@ -4389,9 +4424,8 @@ final class Cobol {
                     library = file.equals(ARRAY) ? new ArrayOf(all, values) : new Ordered(all, size, values);
                 }
                 case BAG -> {
-                    Bag b = new Bag(values);
-                    b.elements.addAll(membersForSet(name, a, c, values).members());
-                    library = b;
+                    // "withAll" of collectn.cbl: of the size of the collection, then "addAll" ("add" of bag.cbl).
+                    library = bagOf(name, values, size, membersForSet(name, a, c, values).members());
                 }
                 case VALUE_SET, IDENTITY_SET -> {
                     boolean identity = file.equals(IDENTITY_SET);
@@ -4399,11 +4433,7 @@ final class Cobol {
                         throw fail("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare,"
                                 + " as the class library reference does not tell how it compares them");
                     }
-                    List<Long> elements = new ArrayList<>();
-                    for (long m : membersForSet(name, a, c, values).members()) {
-                        addedToSet(elements, m, name, identity, values);
-                    }
-                    library = new ValueSet(elements, size, identity, values);
+                    library = setOf(name, identity, values, size, membersForSet(name, a, c, values).members());
                 }
                 default -> {
                     Sorted sorted = new Sorted();
@@ -4601,7 +4631,7 @@ final class Cobol {
                 return o.elements;
             }
             if (library instanceof Bag b) {
-                return b.elements;
+                return b.elements();
             }
             if (library instanceof ValueSet s) {
                 return s.elements;
@@ -5016,9 +5046,8 @@ final class Cobol {
                         return giveCopy(method, gives, given, false, kept, len, values);
                     }
                     if (library instanceof Bag) {
-                        Bag made = new Bag(values);
-                        made.elements.addAll(kept);
-                        return giveObject(method, gives, given, madeLibrary(made, false));
+                        // "select" and "reject" of collectn.cbl: "copyEmpty" of the size of this one, then "add" of each element which it keeps.
+                        return giveObject(method, gives, given, madeLibrary(bagOf(method, values, len, kept), false));
                     }
                     if (library instanceof Dictionary d) {
                         // Of more than one entry, whose data are all the same: which entries it holds can be seen unless it holds all or none.
@@ -5062,11 +5091,7 @@ final class Cobol {
                         return giveObject(method, gives, given, madeLibrary(made, false));
                     }
                     ValueSet s = (ValueSet) library;
-                    List<Long> members = new ArrayList<>();
-                    for (long k : kept) {
-                        addedToSet(members, k, method, s.identity, s.values);
-                    }
-                    return giveObject(method, gives, given, madeLibrary(new ValueSet(members, s.capacity, s.identity, values), false));
+                    return giveObject(method, gives, given, madeLibrary(setOf(method, s.identity, values, len, kept), false));
                 }
                 default:
                     return null;
@@ -5293,11 +5318,9 @@ final class Cobol {
                     return new Ordered(new ArrayList<>(elements), o.capacity, values, null);
                 }
                 if (library instanceof Bag) {
-                    Bag b = new Bag(values);
-                    b.elements.addAll(elements);
-                    return b;
+                    return ((Bag) library).copy();
                 }
-                return new ValueSet(new ArrayList<>(elements), null, ((ValueSet) library).identity, values);
+                return ((ValueSet) library).copy();
             }
             String by = "\"deepCopy\" of " + which;
             List<Long> asked = new ArrayList<>();
@@ -5323,16 +5346,10 @@ final class Cobol {
                 return new Ordered(made, elements.size(), null);
             }
             if (library instanceof Bag) {
-                Bag b = new Bag(null);
-                b.elements.addAll(made);
-                return b;
+                // "copyEmpty" of the size of this one, then "add" with each copy ("deepcopyBM" of collectn.cbl).
+                return bagOf("deepCopy", null, made.size(), made);
             }
-            ValueSet s = (ValueSet) library;
-            List<Long> kept = new ArrayList<>();
-            for (long c : made) {
-                addedToSet(kept, c, "deepCopy", s.identity);
-            }
-            return new ValueSet(kept, Integer.valueOf(elements.size()), s.identity, null);
+            return setOf("deepCopy", ((ValueSet) library).identity, null, made.size(), made);
         }
 
         /** [MF] Whether "deepCopy" asks the "copy" of an element, as `copied` of cobaltite-runtime, which refuses what it cannot copy first. */
@@ -5378,11 +5395,9 @@ final class Cobol {
             } else if (l instanceof Characters c) {
                 copy = new Characters(c.bytes.clone(), false);
             } else if (l instanceof Bag b) {
-                Bag made = new Bag(b.values);
-                made.elements.addAll(b.elements);
-                copy = made;
+                copy = b.copy();
             } else if (l instanceof ValueSet s) {
-                copy = new ValueSet(new ArrayList<>(s.elements), null, s.identity, s.values);
+                copy = s.copy();
             } else {
                 copy = new FilenameOf(((FilenameOf) l).name.clone());
             }
@@ -5491,6 +5506,11 @@ final class Cobol {
 
         /** [MF] As `are_equal_in` of cobaltite-runtime: {@code values}, the template of a collection "ofValues" other than a Dictionary, whose data are compared as they are. */
         private static boolean areEqual(String method, long a, long b, Template values) {
+            // "invoke anelement2 as object "equal" using anelement" (isat of collectn.cbl, dynarray.cbl and valueset.cbl): of the class
+            // of a, the element which the collection holds, if it has one of its own, whatever b is.
+            if (a != 0 && libraryOf(a) == null && ownMethod(a, "equal") != null) {
+                return (Boolean) ask(a, "equal", new long[] {b}, TAKES_FLAG, q(method) + " of a collection");
+            }
             Value va = libraryOf(a) instanceof Value v ? v : null;
             Value vb = libraryOf(b) instanceof Value v ? v : null;
             if (va != null && vb != null && va.template().equals(vb.template())) {
@@ -5529,19 +5549,24 @@ final class Cobol {
                 throw fail("not supported: " + q(method)
                         + " of a collection with an element which is a collection, whose \"equal\" is not executed from another collection");
             }
+            return a == b;
+        }
+
+        /** [MF] As `are_equal_unordered_in` of cobaltite-runtime: of the data of a Dictionary, which it compares in the order of its entries, which no page tells. */
+        private static boolean areEqualUnordered(String method, long a, long b, Template values) {
             for (long o : new long[] {a, b}) {
-                if (o == 0) {
+                if (o == 0 || libraryOf(o) != null) {
                     continue;
                 }
                 for (String own : new String[] {"equal", "hash"}) {
                     String c = ownMethod(o, own);
                     if (c != null) {
-                        throw fail("not supported: " + q(method) + " of a collection with an object of " + c + ", which has a method " + q(own)
-                                + " of its own: methods written in COBOL are not executed from the class library");
+                        throw fail("not supported: " + q(method) + " of a collection which stores non-ordered elements, with an object of " + c + ", which has a method " + q(own)
+                                + " of its own: which elements it is sent to, and in which order, depends on the order of the elements, " + UNSEEN_ORDER);
                     }
                 }
             }
-            return a == b;
+            return areEqual(method, a, b, values);
         }
 
         /** [MF] By "equal", or by object reference. */
@@ -5554,7 +5579,7 @@ final class Cobol {
                 // Intrinsic data, which have no object references, by their bytes: "if key1 = key2" (idictnry.cbl of Personal COBOL 1.1).
                 return va.template().equals(vb.template()) && java.util.Arrays.equals(va.bytes(), vb.bytes());
             }
-            return identity ? a == b : areEqual(method, a, b, values);
+            return identity ? a == b : areEqualUnordered(method, a, b, values);
         }
 
         /** [MF] Where the first element equal to this one is, or -1. */
@@ -5580,6 +5605,109 @@ final class Cobol {
             if (firstOf(elements, element, method, identity, values) < 0) {
                 elements.add(element);
             }
+        }
+
+        /** [MF] "add" of valueset.cbl and dictinry.cbl, as `hashing::inserted` of cobaltite-runtime: the row of the new element, or -1 if an equal one was there. */
+        private static int inserted(String method, Table table, List<Long> keys, long element, String by) {
+            if (table.isFull(keys.size())) {
+                Table g = grown(method, table, keys, true, by);
+                table.capacity = g.capacity;
+                table.slots = g.slots;
+            }
+            Found found = findKey(method, table, keys, element, by);
+            if (found.row() >= 0) {
+                return -1;
+            }
+            storable(method, table, keys, element, by);
+            stored(table, found, keys.size());
+            keys.add(element);
+            return keys.size() - 1;
+        }
+
+        /** [MF] The table after the entry which "findKey" found is removed, in place, as `hashing::removed` of cobaltite-runtime. */
+        private static void removedFrom(String method, Table table, List<Long> keys, Found found, String by) {
+            Table t = removed(method, table, keys, found, true, by);
+            table.capacity = t.capacity;
+            table.slots = t.slots;
+        }
+
+        /** [MF] "findElement" of valueset.cbl, as `set_find` of cobaltite-runtime; of an IdentitySet the same object reference. */
+        private static Found setFind(String method, ValueSet s, long element, String by) {
+            return s.identity ? new Found(s.elements.indexOf(element), null) : findKey(method, s.table, s.elements, element, by);
+        }
+
+        /** [MF] "add" of valueset.cbl, as `set_insert` of cobaltite-runtime. */
+        private static void setInsert(String method, ValueSet s, long element, String by) {
+            if (s.identity) {
+                if (!s.elements.contains(element)) {
+                    s.elements.add(element);
+                }
+                return;
+            }
+            inserted(method, s.table, s.elements, element, by);
+        }
+
+        /** [MF] "remove" of valueset.cbl of the element which {@code found} found: "fixCollisionsFrom". */
+        private static void setRemove(String method, ValueSet s, Found found, String by) {
+            if (!s.identity) {
+                removedFrom(method, s.table, s.elements, found, by);
+            }
+            s.elements.remove(found.row());
+        }
+
+        /** [MF] "add" of a Bag by {@code times} occurrences, as `bag_add` of cobaltite-runtime: "includesKey", then "associationAt" or "add" (bag.cbl). */
+        private static void bagAdd(String method, Bag b, long element, int times, String by) {
+            int r = findKey(method, b.table, b.keys, element, by).row();
+            if (r >= 0) {
+                int again = findKey(method, b.table, b.keys, element, by).row();
+                int at = again >= 0 ? again : r;
+                b.counts.set(at, b.counts.get(at) + times);
+                return;
+            }
+            if (inserted(method, b.table, b.keys, element, by) >= 0) {
+                b.counts.add(times);
+            } else {
+                int at = findKey(method, b.table, b.keys, element, by).row();
+                b.counts.set(at, b.counts.get(at) + times);
+            }
+        }
+
+        /** [MF] "remove" of a Bag by one occurrence, as `bag_remove` of cobaltite-runtime; false if it does not have it. */
+        private static boolean bagRemove(String method, Bag b, long element, String by) {
+            int r0 = findKey(method, b.table, b.keys, element, by).row();
+            if (r0 < 0) {
+                return false;
+            }
+            int again = findKey(method, b.table, b.keys, element, by).row();
+            int r = again >= 0 ? again : r0;
+            if (b.counts.get(r) == 1) {
+                Found found = findKey(method, b.table, b.keys, element, by);
+                removedFrom(method, b.table, b.keys, found, by);
+                b.keys.remove(r);
+                b.counts.remove(r);
+            } else {
+                b.counts.set(r, b.counts.get(r) - 1);
+            }
+            return true;
+        }
+
+        /** [MF] A Bag of these elements, of this many places, which "add" adds one by one ("withAll", "addAll" of collectn.cbl). */
+        private static Bag bagOf(String method, Template values, long capacity, List<Long> elements) {
+            Bag b = new Bag(values, capacity);
+            for (long e : elements) {
+                bagAdd(method, b, e, 1, "a Bag");
+            }
+            return b;
+        }
+
+        /** [MF] A ValueSet or IdentitySet of these elements, of this many places, which "add" adds one by one. */
+        private static ValueSet setOf(String method, boolean identity, Template values, long capacity, List<Long> elements) {
+            ValueSet s = new ValueSet(capacity, identity, values);
+            String by = identity ? "an IdentitySet" : "a ValueSet";
+            for (long e : elements) {
+                setInsert(method, s, e, by);
+            }
+            return s;
         }
 
         private static int countOf(String method, List<Long> all, long element, Template values) {
@@ -6189,7 +6317,7 @@ final class Cobol {
                 long value = partIn(name, one(name, arguments), d.data);
                 int count = 0;
                 for (long[] r : rows) {
-                    if (areEqual(name, r[1], value)) {
+                    if (areEqualUnordered(name, r[1], value, null)) {
                         count++;
                     }
                 }
@@ -6243,7 +6371,7 @@ final class Cobol {
                 long v = partIn(name, value, d.data);
                 List<Long> found = new ArrayList<>();
                 for (long[] r : rows) {
-                    if (byIdentity ? r[1] == v : areEqual(name, r[1], v)) {
+                    if (byIdentity ? r[1] == v : areEqualUnordered(name, r[1], v, null)) {
                         found.add(r[0]);
                     }
                 }
@@ -6311,11 +6439,18 @@ final class Cobol {
             if (name.equalsIgnoreCase("keys")) {
                 // (cldict0l): a ValueSet of the size of the dictionary, to which dictinry.cbl adds each key.
                 noArguments("keys", arguments);
-                List<Long> elements = new ArrayList<>();
-                for (long[] r : rows) {
-                    addedToSet(elements, r[0], "keys", false);
+                // In the order of the places of the dictionary, as "keysDo" goes through them, as `to_any_dictionary` of cobaltite-runtime.
+                List<Long> keys = new ArrayList<>();
+                if (d.table.slots != null) {
+                    for (int r : d.table.slots.values()) {
+                        keys.add(rows[r][0]);
+                    }
+                } else {
+                    for (long[] r : rows) {
+                        keys.add(r[0]);
+                    }
                 }
-                return giveObject("keys", gives, given, madeLibrary(new ValueSet(elements, rows.length, false, d.keys), false));
+                return giveObject("keys", gives, given, madeLibrary(setOf("keys", false, d.keys, rows.length, keys), false));
             }
             if (name.equalsIgnoreCase("data") || name.equalsIgnoreCase("associations")) {
                 // (cldict0c, cldict03): in the order of the entries, which no page tells (UNSEEN_ORDER), and so only where it cannot be seen: of one
@@ -6632,7 +6767,7 @@ final class Cobol {
         /** [MF] "ofReferences" (clbagg0a) or "ofValues" (clbagg0b) of Bag. */
         private static Object toBags(String name, int gives, String given, Arg[] arguments) {
             Made made = madeFor("Bag", arguments, name);
-            return giveObject(name, gives, given, madeLibrary(new Bag(made.values()), false));
+            return giveObject(name, gives, given, madeLibrary(new Bag(made.values(), made.size()), false));
         }
 
         /** [MF] A message to a Bag (clbagg00), as `to_bag` of cobaltite-runtime. */
@@ -6659,7 +6794,7 @@ final class Cobol {
             String the;
             boolean isOrdered;
             if (library instanceof Bag b) {
-                elements = b.elements;
+                elements = b.elements();
                 values = b.values;
                 which = "a Bag";
                 the = "the Bag";
@@ -6699,20 +6834,15 @@ final class Cobol {
                 List<Long> all = stored.get();
                 Object made;
                 if (name.equalsIgnoreCase("asBag")) {
-                    Bag b = new Bag(values);
-                    b.elements.addAll(all);
-                    made = b;
+                    // "withAll" of collectn.cbl: a Bag of the size of this collection, to which "addAll" sends "add" with each element.
+                    made = bagOf(name, values, all.size(), all);
                 } else {
                     boolean identity = name.equalsIgnoreCase("asIdentitySet");
                     if (identity && values != null) {
                         throw fail("not supported: \"asIdentitySet\" of " + which
                                 + " \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them");
                     }
-                    List<Long> members = new ArrayList<>();
-                    for (long e : all) {
-                        addedToSet(members, e, name, identity, values);
-                    }
-                    made = new ValueSet(members, all.size(), identity, values);
+                    made = setOf(name, identity, values, all.size(), all);
                 }
                 return giveObject(name, gives, given, madeLibrary(made, false));
             }
@@ -6770,23 +6900,38 @@ final class Cobol {
                     }
                     return null;
                 }
-                if (isAdd && library instanceof ValueSet s) {
+                // Each element with "add" or "remove", as `converts` of cobaltite-runtime: of a Bag and a ValueSet by their places (bag.cbl, valueset.cbl).
+                if (library instanceof ValueSet s) {
+                    String by = s.identity ? "an IdentitySet" : "a ValueSet";
                     for (long m : members) {
-                        addedToSet(s.elements, m, name, s.identity, s.values);
+                        if (isAdd) {
+                            setInsert(name, s, m, by);
+                            continue;
+                        }
+                        Found found = setFind(name, s, m, by);
+                        if (found.row() < 0) {
+                            throw raised(the + " does not have an element of " + c.name + " for \"remove\", which \"removeAll\" sends");
+                        }
+                        setRemove(name, s, found, by);
+                    }
+                } else if (library instanceof Bag b) {
+                    for (long m : members) {
+                        if (isAdd) {
+                            bagAdd(name, b, m, 1, "a Bag");
+                        } else if (!bagRemove(name, b, m, "a Bag")) {
+                            throw fail("not supported: \"removeAll\" of a Bag which does not have an element of " + c.name
+                                    + ", as the class library reference does not tell what \"remove\" does then");
+                        }
                     }
                 } else if (isAdd) {
                     elements.addAll(members);
                 } else {
                     for (long m : members) {
                         int i = positionOf(name, elements, m, values);
-                        if (i >= 0) {
-                            elements.remove(i);
-                        } else if (library instanceof Bag) {
-                            throw fail("not supported: \"removeAll\" of a Bag which does not have an element of " + c.name
-                                    + ", as the class library reference does not tell what \"remove\" does then");
-                        } else {
+                        if (i < 0) {
                             throw raised(the + " does not have an element of " + c.name + " for \"remove\", which \"removeAll\" sends");
                         }
+                        elements.remove(i);
                     }
                 }
                 return null;
@@ -6909,17 +7054,28 @@ final class Cobol {
                     throw fail("the method " + q(name) + " gives nothing back, but INVOKE has " + given + " after RETURNING");
                 }
                 long o = elementIn(name, "a Bag", e, b.values);
-                // Each one is compared with those there, as the bag does to count them.
-                countOf(name, b.elements, o, b.values);
-                for (int i = 0; i < times; i++) {
-                    b.elements.add(o);
+                // "includesKey", then "associationAt" or "add" of the Dictionary which it holds (bag.cbl), as `bag_add` of cobaltite-runtime.
+                int before = b.keys.size();
+                bagAdd(name, b, o, times, "a Bag");
+                if (b.keys.size() == before) {
+                    forget(o);
                 }
                 return null;
             }
             if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
                 // "Return true if this bag contains anElement" (clbagg07); "Return the number of occurrences" (clbagg09).
+                // "includesKey" of the Dictionary which it holds, and for the number "at", which looks for it again (bag.cbl).
                 long o = elementIn(name, "a Bag", one(name, arguments), b.values);
-                int n = countOf(name, b.elements, o, b.values);
+                int r = findKey(name, b.table, b.keys, o, "a Bag").row();
+                int n;
+                if (name.equalsIgnoreCase("includes")) {
+                    n = r >= 0 ? 1 : 0;
+                } else if (r < 0) {
+                    n = 0;
+                } else {
+                    int again = findKey(name, b.table, b.keys, o, "a Bag").row();
+                    n = b.counts.get(again >= 0 ? again : r);
+                }
                 forget(o);
                 return name.equalsIgnoreCase("includes")
                         ? giveBoolean("includes", gives, given, n > 0, "PIC 99 COMP-5")
@@ -6929,38 +7085,32 @@ final class Cobol {
                 // "Remove a single occurrence of anElement from this bag" (clbagg0c).
                 Arg e = one("remove", arguments);
                 long o = elementIn(name, "a Bag", e, b.values);
-                int found = -1;
-                for (int i = 0; i < b.elements.size() && found < 0; i++) {
-                    found = areEqual("remove", b.elements.get(i), o, b.values) ? i : -1;
-                }
+                boolean there = bagRemove("remove", b, o, "a Bag");
                 forget(o);
-                if (found < 0) {
+                if (!there) {
                     throw fail("not supported: \"remove\" of a Bag which does not have " + e.name
                             + ", as the class library reference does not tell what it does then");
                 }
-                b.elements.remove(found);
                 return null;
             }
             if (name.equalsIgnoreCase("size")) {
                 // (clbagg0d)
                 noArguments("size", arguments);
-                return giveInteger("size", gives, given, b.elements.size());
+                return giveInteger("size", gives, given, b.elements().size());
             }
             if (name.equalsIgnoreCase("isEmpty")) {
                 noArguments("isEmpty", arguments);
-                return giveBoolean("isEmpty", gives, given, b.elements.isEmpty(), "PIC 99 COMP-5");
+                return giveBoolean("isEmpty", gives, given, b.keys.isEmpty(), "PIC 99 COMP-5");
             }
             if (name.equalsIgnoreCase("capacity")) {
                 // (clcoll09; collectn.cbl of Personal COBOL 1.1)
                 noArguments("capacity", arguments);
-                return giveInteger("capacity", gives, given, b.elements.size());
+                return giveInteger("capacity", gives, given, b.elements().size());
             }
             if (name.equalsIgnoreCase("copy")) {
                 // "Return a copy of this bag" (clbagg04, clcoll0d).
                 noArguments("copy", arguments);
-                Bag made = new Bag(b.values);
-                made.elements.addAll(b.elements);
-                return giveObject("copy", gives, given, madeLibrary(made, false));
+                return giveObject("copy", gives, given, madeLibrary(b.copy(), false));
             }
             if (name.equalsIgnoreCase("isIndexed")) {
                 // "Return true is this object is an indexed instance" (clbagg08), in PIC 9 COMP-5.
@@ -7056,7 +7206,7 @@ final class Cobol {
                 Arg e = one(name, arguments);
                 List<Long> all = stored(name, elements);
                 long o = elementIn(name, "an Array", e, a.values);
-                int n = countOf(name, all, o, a.values);
+                int n = name.equalsIgnoreCase("includes") ? (positionOf(name, all, o, a.values) >= 0 ? 1 : 0) : countOf(name, all, o, a.values);
                 forget(o);
                 return name.equalsIgnoreCase("includes")
                         ? giveBoolean("includes", gives, given, n > 0, "PIC 99 COMP-5")
@@ -7225,13 +7375,14 @@ final class Cobol {
                 }
                 int[] range = rangeIn(name, the, arguments[1], arguments[2], all.size());
                 long o = elementIn(name, which, arguments[0], values);
+                // "lastIndexOf" goes backwards from the last (sequence.cbl); both stop at the first which is equal.
+                boolean backwards = name.equalsIgnoreCase("lastIndexOf");
                 int found = -1;
-                for (int k = range[0]; k < range[1]; k++) {
+                for (int n = 0; n < range[1] - range[0]; n++) {
+                    int k = backwards ? range[1] - 1 - n : range[0] + n;
                     if (identity ? all.get(k) == o : areEqual(name, all.get(k), o, values)) {
                         found = k;
-                        if (!name.equalsIgnoreCase("lastIndexOf")) {
-                            break;
-                        }
+                        break;
                     }
                 }
                 forget(o);
@@ -7459,7 +7610,7 @@ final class Cobol {
             if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
                 // (clseqn0r)
                 long o = elementIn(name, which, one(name, arguments), c.values);
-                int n = countOf(name, elements, o, c.values);
+                int n = name.equalsIgnoreCase("includes") ? (positionOf(name, elements, o, c.values) >= 0 ? 1 : 0) : countOf(name, elements, o, c.values);
                 forget(o);
                 return name.equalsIgnoreCase("includes")
                         ? giveBoolean("includes", gives, given, n > 0, "PIC 99 COMP-5")
@@ -7769,7 +7920,7 @@ final class Cobol {
                 throw fail("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare,"
                         + " as the class library reference does not tell how it compares them");
             }
-            return giveObject(name, gives, given, madeLibrary(new ValueSet(new ArrayList<>(), made.size(), identity, made.values()), false));
+            return giveObject(name, gives, given, madeLibrary(new ValueSet(made.size(), identity, made.values()), false));
         }
 
         /** [MF] The elements of a collection which is an argument of a method of a set, and whether they are compared by object reference. */
@@ -7787,7 +7938,7 @@ final class Cobol {
             Members members;
             Template of;
             if (l instanceof Bag b) {
-                members = new Members(b.elements, false);
+                members = new Members(b.elements(), false);
                 of = b.values;
             } else if (l instanceof Ordered c) {
                 members = new Members(c.elements, false);
@@ -7820,40 +7971,40 @@ final class Cobol {
             String which = s.identity ? "an IdentitySet" : "a ValueSet";
             List<Long> elements = s.elements;
             if (name.equalsIgnoreCase("add")) {
-                // "add Using anelement" (clvalu00).
+                // "add Using anelement" (clvalu00): "findElement", which grows it first at seven tenths (valueset.cbl), as `set_insert` of cobaltite-runtime.
                 Arg e = one("add", arguments);
                 givesNothing("add", gives, given);
                 long o = elementIn("add", which, e, s.values);
                 int before = elements.size();
-                addedToSet(elements, o, "add", s.identity, s.values);
+                setInsert("add", s, o, which);
                 if (elements.size() == before) {
                     forget(o);
                 }
                 return null;
             }
             if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
-                // (clvalu09 of 1.0, clvalu0b)
+                // (clvalu09 of 1.0, clvalu0b): "findElement" of valueset.cbl.
                 long o = elementIn(name, which, one(name, arguments), s.values);
-                boolean found = firstOf(elements, o, name, s.identity, s.values) >= 0;
+                boolean found = setFind(name, s, o, which).row() >= 0;
                 forget(o);
                 return name.equalsIgnoreCase("includes")
                         ? giveBoolean("includes", gives, given, found, "PIC 99 COMP-5")
                         : giveInteger("occurrencesOf", gives, given, found ? 1 : 0);
             }
             if (name.equalsIgnoreCase("remove")) {
-                // "If anElement does not exist then raise an exception" (clvalu0f), which lists no returning parameter.
+                // "If anElement does not exist then raise an exception" (clvalu0f), which lists no returning parameter; "fixCollisionsFrom" (valueset.cbl).
                 Arg e = one("remove", arguments);
                 if (gives != GIVES_NOTHING) {
                     throw fail("not supported: \"remove\" of " + which + " with " + given
                             + " after RETURNING, as the class library reference says that it gives back the element but lists no returning parameter");
                 }
                 long o = elementIn("remove", which, e, s.values);
-                int found = firstOf(elements, o, "remove", s.identity, s.values);
+                Found found = setFind("remove", s, o, which);
                 forget(o);
-                if (found < 0) {
+                if (found.row() < 0) {
                     throw raised(which + " does not have " + e.name + " for \"remove\"");
                 }
-                elements.remove(found);
+                setRemove("remove", s, found, which);
                 return null;
             }
             if (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("hash")) {
@@ -7866,38 +8017,59 @@ final class Cobol {
                 return giveBoolean("isEmpty", gives, given, elements.isEmpty(), "PIC 99 COMP-5");
             }
             if (name.equalsIgnoreCase("capacity")) {
-                // (clvalu02)
+                // (clvalu02): of its places, which "add" and "grow" make more (valueset.cbl).
                 noArguments("capacity", arguments);
-                if (s.capacity == null || elements.size() > s.capacity) {
-                    throw fail("not supported: \"capacity\" of " + which + " which has grown, as the class library reference does not tell by how much");
-                }
-                return giveInteger("capacity", gives, given, s.capacity);
+                return giveInteger("capacity", gives, given, (int) s.table.capacity);
             }
             if (name.equalsIgnoreCase("grow")) {
-                // (clvalu08)
+                // (clvalu08): to (capacity + 5) * 2 places, adding its elements again in the order of those places (valueset.cbl).
                 noArguments("grow", arguments);
                 givesNothing("grow", gives, given);
-                s.capacity = null;
+                Table g = grown("grow", s.table, elements, true, which);
+                s.table.capacity = g.capacity;
+                s.table.slots = g.slots;
                 return null;
             }
             boolean isCopy = name.equalsIgnoreCase("copy");
             if (isCopy || name.equalsIgnoreCase("concat") || name.equalsIgnoreCase("minus")) {
-                // (clvalu05, clcoll0d, clvalu04, clvalu0a)
-                List<Long> made;
+                // (clvalu05, clcoll0d, clvalu04, clvalu0a), as `to_set` of cobaltite-runtime: "copy" keeps the places; "concat" adds each member of the
+                // other in the order in which it goes through them; "minus" adds to "copyEmpty" those which the other does not include, in the order of
+                // the places of this one.
+                ValueSet made;
                 if (isCopy && arguments.length == 0) {
-                    made = new ArrayList<>(elements);
+                    made = s.copy();
                 } else if (!isCopy && arguments.length == 1) {
                     Members m = membersForSet(name, which, arguments[0], s.values);
+                    long other = objectOf(name, arguments[0]);
+                    Object ol = libraryOf(other);
                     if (name.equalsIgnoreCase("concat")) {
-                        made = new ArrayList<>(elements);
-                        for (long k : m.members()) {
-                            addedToSet(made, k, name, s.identity, s.values);
+                        List<Long> order = m.members();
+                        if (ol instanceof ValueSet os && !os.identity && os.table.slots != null && !os.elements.isEmpty() && os.table.slots.size() == os.elements.size()) {
+                            order = new ArrayList<>();
+                            for (int r : os.table.slots.values()) {
+                                order.add(os.elements.get(r));
+                            }
+                        }
+                        made = s.copy();
+                        for (long k : order) {
+                            setInsert(name, made, k, which);
                         }
                     } else if (m.byReference() == s.identity) {
-                        made = new ArrayList<>();
-                        for (long k : elements) {
-                            if (firstOf(m.members(), k, name, s.identity, s.values) < 0) {
-                                made.add(k);
+                        List<Integer> rows = new ArrayList<>();
+                        if (!s.identity && s.table.slots != null) {
+                            rows.addAll(s.table.slots.values());
+                        } else {
+                            for (int r = 0; r < elements.size(); r++) {
+                                rows.add(r);
+                            }
+                        }
+                        made = new ValueSet(elements.size(), s.identity, s.values);
+                        for (int r : rows) {
+                            long k = elements.get(r);
+                            boolean there = ol instanceof ValueSet os ? setFind(name, os, k, "a collection").row() >= 0
+                                    : firstOf(m.members(), k, name, s.identity, s.values) >= 0;
+                            if (!there) {
+                                setInsert(name, made, k, which);
                             }
                         }
                     } else {
@@ -7907,7 +8079,7 @@ final class Cobol {
                 } else {
                     throw fail("the method " + q(name) + " has " + (isCopy ? "no" : "one") + " parameters");
                 }
-                return giveObject(name, gives, given, madeLibrary(new ValueSet(made, null, s.identity, s.values), false));
+                return giveObject(name, gives, given, madeLibrary(made, false));
             }
             if (name.equalsIgnoreCase("finalize")) {
                 noArguments("finalize", arguments);

@@ -1,0 +1,9 @@
+id: converting-phrase-2_guid-a9804747-89c7-4d8e-b3
+page: JSON GENERATE Statement, converting-phrase 2, of the English pages of Visual COBOL 11.0 (c5hUvFM3~REdTprn24lLIg) and 12.0 (bo4qNheOXKz7ZQdSPlaI1g)
+versions: 11.0-12.0
+place: procedure
+template: JSON GENERATE ID1 FROM ID2 CONVERTING {}.
+icons: ENT MF | the line of icons of the page
+before: flagged | JSON NULL came with 11.0, level 24 (What's New of the release notes of Visual COBOL 11.0 for Eclipse: "They now also have NULL support (see the INDICATING and IGNORING phrases, and extension of the CONVERTING phrase.)"); the Japanese page of 11.0 (GUID-EA039140) draws converting-phrase 1 alone (GUID-6AA73D32)
+---
+identifier-8 [ TO ] [ JSON ] NULL [ USING ] fig-constant-1

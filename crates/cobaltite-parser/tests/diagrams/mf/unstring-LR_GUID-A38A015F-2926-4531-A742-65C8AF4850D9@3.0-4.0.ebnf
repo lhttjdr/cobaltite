@@ -1,6 +1,6 @@
 id: unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9
 page: HRLHLHPDFC0B UNSTRING 文
-versions: 3.0-4.0
+versions: 2.1-4.0
 image: 3.0 | lrpdfc27
 image: 4.0 | lrpdfc27
 # OR always underlined; NOT ON OVERFLOW and END-UNSTRING in one box of ANS85; Net Express 3.1 the same

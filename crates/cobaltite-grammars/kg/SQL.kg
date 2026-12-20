@@ -1754,7 +1754,8 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
   end
 
   where def plsqlComparisonTail =
-      ( IS [ NOT ] ( NULL | 'EMPTY' | 'A' SET | OF [ TYPE ] '(' [ ONLY ] plsqlDatatype ( ',' [ ONLY ] plsqlDatatype )* ')' )
+      ( isJsonTail
+      | IS [ NOT ] ( NULL | 'EMPTY' | 'A' SET | OF [ TYPE ] '(' [ ONLY ] plsqlDatatype ( ',' [ ONLY ] plsqlDatatype )* ')' )
       | [ NOT ] ( BETWEEN plsqlSimpleExpression AND plsqlSimpleExpression
                 | IN '(' plsqlExpression ( ',' plsqlExpression )* ')'
                 | ( LIKE | 'LIKEC' | 'LIKE2' | 'LIKE4' ) plsqlSimpleExpression [ ESCAPE plsqlSimpleExpression ]
@@ -1810,6 +1811,19 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
       | jsonValue
       | jsonQuery
       | jsonExists
+      | jsonObject
+      | jsonArray
+      | jsonArrayagg
+      | jsonObjectagg
+      | jsonSerialize
+      | jsonTransform
+      | jsonDataguide
+      | jsonMergepatch
+      | jsonScalar
+      | jsonConstructor
+      | jsonEqual
+      | jsonTextcontains
+      | jsonTable
       | 'MOD' '(' plsqlExpression ',' plsqlExpression ')'
       | plsqlReference
       )
@@ -2832,6 +2846,9 @@ hiding def term =
       (%not ( comparisonOp | [NOT] BETWEEN ))
 
     | jsonExists
+    | isJson
+    | jsonEqual
+    | jsonTextcontains
     | existsPredicate
     | inPredicate
     | nullPredicate
@@ -3001,6 +3018,16 @@ hiding def comparand =
     # Before the generic call, which would take their clauses as water.
     | jsonValue
     | jsonQuery
+    | jsonObject
+    | jsonArray
+    | jsonArrayagg
+    | jsonObjectagg
+    | jsonSerialize
+    | jsonTransform
+    | jsonDataguide
+    | jsonMergepatch
+    | jsonScalar
+    | jsonConstructor
     | scalarFunctionCall
     | pseudocolumn
     | columnReference
@@ -3200,6 +3227,276 @@ end
 def jsonVarchar2 =
     'VARCHAR2' [ '(' numericLiteral [ lengthSemantics: ( 'BYTE' | 'CHAR' ) ] [ jsonTruncateIn: 'TRUNCATE' ] ')' ]
     [ jsonTruncate: 'TRUNCATE' ]
+end
+
+# JSON_OBJECT, JSON_ARRAY, JSON_ARRAYAGG, JSON_OBJECTAGG, JSON_TABLE, JSON_SERIALIZE, JSON_TRANSFORM,
+# JSON_DATAGUIDE, JSON_MERGEPATCH, JSON_SCALAR, IS JSON, JSON_EQUAL and JSON_TEXTCONTAINS of Oracle:
+# one rule each for SQL and for PL/SQL, by the diagrams of the SQL Language Reference 12.1 to 26
+# (sql-img-text-* of reference/oracle): what any of them has, in their order. Strict mode says which
+# release added each part (later_sql and later_plsql of pro_cobol.rs).
+
+# JSON_on_null_clause: { NULL | ABSENT } ON NULL (12.2 to 26).
+def jsonOnNull =  ( NULL | 'ABSENT' ) ON NULL  end
+
+# JSON_returning_clause and JSON_agg_returning_clause: RETURNING { VARCHAR2 [ ( size [ BYTE | CHAR ]
+# [ TRUNCATE ] ) ] [ WITH TYPENAME ] | CLOB | BLOB | JSON | BOOLEAN | VECTOR }. The types which came
+# later than a function are reported by pro_cobol.rs.
+def jsonReturning =
+    RETURNING
+    ( jsonVarchar2
+    | jsonReturningClob: 'CLOB'
+    | jsonReturningBlob: 'BLOB'
+    | jsonReturningJson: 'JSON'
+    | jsonReturningBoolean: 'BOOLEAN'
+    | jsonReturningVector: 'VECTOR'
+    )
+    [ jsonWithTypename: 'WITH' 'TYPENAME' ]
+end
+
+# JSON_OBJECT ( [ KEY ] expr VALUE expr [ FORMAT JSON ] | expr : expr | expr [ FORMAT JSON ] | * , ... )
+# [ ON NULL ] [ RETURNING ] [ STRICT ] [ WITH UNIQUE KEYS ]. The wildcard and the entry of a column
+# (expr : expr) came with 19.
+def jsonObject =
+    JSON_OBJECT '(' jsonObjectEntries [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] ')'
+end
+
+def jsonObjectEntries =
+    ( jsonObjectStar: '*'
+    | jsonObjectEntry ( ',' jsonObjectEntry )*
+    )
+end
+
+def jsonObjectEntry =
+    ( jsonObjectWildcard: identifier ( '.' identifier )* '.' '*'
+    | jsonObjectKeyValue: [ 'KEY' ] extendedValueExpression 'VALUE' extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]
+    | jsonObjectColon: extendedValueExpression ':' extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]
+    | jsonObjectValue: extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]
+    )
+end
+
+# JSON_ARRAY ( expr [ FORMAT JSON ] [, ...] ) [ ON NULL ] [ RETURNING ] [ STRICT ] [ WITH UNIQUE KEYS ],
+# or of a query (JSON_ARRAY_query_content, 23).
+def jsonArray =
+    JSON_ARRAY '(' ( jsonArrayQuery | [ jsonArrayElement ( ',' jsonArrayElement )* ] )
+    [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] ')'
+
+  where def jsonArrayQuery =
+      (%at ( SELECT | WITH ))
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+          ( ( selectStatement | withSelectStatement ) %upto { %notnested ( ')' | RETURNING | 'STRICT' | 'ABSENT' ON | NULL ON ) } ) )
+  end
+end
+
+def jsonArrayElement =  extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]  end
+
+# JSON { JSON_OBJECT_content } (19) and JSON [ JSON_ARRAY_content ] (20), the forms of JSON_OBJECT and
+# JSON_ARRAY with braces and brackets (json_object::=, page 152 of the SQL Language Reference 19c;
+# json_array::=, 7-154 of 20c).
+def jsonConstructor =
+    'JSON'
+    ( jsonObjectBraces: '{' [ jsonObjectEntries ] [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] '}'
+    | jsonArrayBrackets: '[' [ jsonArrayElement ( ',' jsonArrayElement )* ] [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] ']'
+    )
+end
+
+# FILTER ( WHERE condition ), after JSON_ARRAYAGG and JSON_OBJECTAGG (23).
+def jsonFilter =
+    'FILTER' '(' 'WHERE'
+    ( %balancing
+          <{ '(' } { ')' }>
+          <{ '[' } { ']' }>
+          <{ '{' } { '}' }>
+        ( ( searchCondition | unknown: _* ) %upto { %notnested ')' } ) )
+    ')'
+end
+
+# JSON_ARRAYAGG ( expr [ FORMAT JSON ] [ ORDER BY ... ] [ ON NULL ] [ RETURNING ] [ STRICT ] )
+# [ FILTER ( WHERE condition ) ].
+def jsonArrayagg =
+    JSON_ARRAYAGG '(' extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ] [ jsonAggOrder: 'ORDER' 'BY' jsonAggSortKey ( ',' jsonAggSortKey )* ]
+    [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] ')'
+    [ jsonFilter ]
+
+  where def jsonAggSortKey =
+      extendedValueExpression [ 'ASC' | 'DESC' ] [ 'NULLS' ( 'FIRST' | 'LAST' ) ]
+  end
+end
+
+# JSON_OBJECTAGG ( [ KEY ] key VALUE value [ FORMAT JSON ] [ ON NULL ] [ RETURNING ] [ STRICT ]
+# [ WITH UNIQUE KEYS ] ) [ FILTER ( WHERE condition ) ].
+def jsonObjectagg =
+    JSON_OBJECTAGG '(' [ 'KEY' ] extendedValueExpression 'VALUE' extendedValueExpression [ jsonFormat: 'FORMAT' 'JSON' ]
+    [ jsonOnNull ] [ jsonReturning ] [ jsonStrict: 'STRICT' ] [ jsonUniqueKeys: 'WITH' 'UNIQUE' 'KEYS' ] ')'
+    [ jsonFilter ]
+end
+
+# JSON_TABLE ( expr [ FORMAT JSON ] [ , path ] [ ON ERROR ] [ TYPE ( STRICT | LAX ) ] [ ON EMPTY ]
+# COLUMNS ( ... ) ) of a FROM clause. The column definitions have many forms (JSON_columns_clause), and
+# are taken as water; each of its parentheses is balanced.
+def jsonTable =
+    JSON_TABLE '(' jsonInput [ ',' jsonPath ]
+    [ jsonTableOnError ]
+    [ jsonTypeMode ]
+    [ jsonTableOnEmpty ]
+    jsonColumnsClause ')'
+
+  where def jsonTableOnError =
+      ( 'ERROR' | NULL | DEFAULT jsonDefaultLiteral ) ON 'ERROR'
+  end
+
+  where def jsonTableOnEmpty =
+      ( 'ERROR' | NULL ) ON 'EMPTY'
+  end
+
+  where def jsonDefaultLiteral =  ( stringLiteral | numericLiteral | signedNumericLiteral )  end
+
+  # COLUMNS ( JSON_column_definition [, ...] ): a nested path with its own columns, or a column, whose
+  # type and clauses (JSON_exists_column, JSON_query_column, JSON_value_column, ordinality_column) are
+  # taken as written.
+  where def jsonColumnsClause =
+      'COLUMNS' '(' jsonColumn ( ',' jsonColumn )* ')'
+  end
+
+  where def jsonColumn =
+      ( jsonNestedPath: 'NESTED' [ 'PATH' ] ( jsonPath | identifier ( '.' identifier )* ) jsonColumnsClause
+      | jsonColumnSpec: ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+          ( ( identifier ( _ )* ) %upto { %notnested ( ',' | ')' ) } ) )
+      )
+  end
+end
+
+# JSON_SERIALIZE ( expr [ RETURNING ... ] [ PRETTY ] [ ASCII ] [ ORDERED ] [ TRUNCATE ]
+# [ NULL | ERROR | EMPTY [ ARRAY | OBJECT ] ON ERROR ] ).
+def jsonSerialize =
+    JSON_SERIALIZE '(' extendedValueExpression [ jsonReturning ] [ jsonPretty: 'PRETTY' ] [ jsonAscii: 'ASCII' ]
+    [ jsonOrdered: 'ORDERED' ] [ jsonSerializeTruncate: 'TRUNCATE' ] [ jsonSerializeOnError ] ')'
+
+  where def jsonSerializeOnError =
+      ( 'NULL' | 'ERROR' | jsonSerializeEmpty ) ON 'ERROR'
+  end
+
+  where def jsonSerializeEmpty =  'EMPTY' [ ( 'ARRAY' | 'OBJECT' ) ]  end
+end
+
+# JSON_TRANSFORM ( input_expr , operation [ , operation ]... [ TYPE ( STRICT | LAX ) ] [ PASSING ... ]
+# [ RETURNING ... ] ); in 20 PASSING and RETURNING after the parentheses. The operations (SET,
+# REMOVE, APPEND, ...) are taken as water up to PASSING, RETURNING or the closing parenthesis, with
+# each of their parentheses balanced.
+def jsonTransform =
+    JSON_TRANSFORM '(' jsonInput
+    [ ',' jsonTransformOperations ]
+    [ jsonTypeMode ]
+    [ jsonPassing ]
+    [ jsonReturning ]
+    ')'
+    [ jsonReturning ]
+    [ jsonPassing ]
+
+  where def jsonTransformOperations =
+      jsonOperation ( ',' jsonOperation )*
+  end
+
+  # An operation, by its first word (operation::= of the SQL Language Reference 19, page 177, to 26,
+  # page 254), and what follows it, as written.
+  where def jsonOperation =
+      jsonOperationName [ jsonOperationRest ]
+  end
+
+  where def jsonOperationName =
+      ( 'REMOVE_SET' | 'ADD_SET' | 'REMOVE' | 'INSERT' | 'REPLACE' | 'APPEND' | SET | 'RENAME' | 'KEEP'
+      | CASE | 'COPY' | 'INTERSECT' | 'MERGE' | 'MINUS' | 'NESTED' | 'PREPEND' | 'SORT' | UNION )
+  end
+
+  where def jsonOperationRest =
+      ( %balancing
+            <{ '(' } { ')' }>
+            <{ '[' } { ']' }>
+            <{ '{' } { '}' }>
+          ( ( ( _ )* ) %upto { %notnested ( ',' | ')' | 'TYPE' '(' | PASSING | RETURNING ) } ) )
+  end
+end
+
+# JSON_DATAGUIDE ( expr [ , format [ , flag ] ] ): the format and flag came with 19.
+def jsonDataguide =
+    JSON_DATAGUIDE '(' extendedValueExpression [ jsonDataguideOptions: ',' extendedValueExpression [ ',' extendedValueExpression ] ] ')'
+end
+
+# JSON_MERGEPATCH ( target, patch [ RETURNING ... ] [ PRETTY ] [ ASCII ] [ TRUNCATE ]
+# [ NULL | ERROR ON ERROR ] ).
+def jsonMergepatch =
+    JSON_MERGEPATCH '(' extendedValueExpression ',' extendedValueExpression [ jsonReturning ] [ jsonPretty: 'PRETTY' ]
+    [ jsonAscii: 'ASCII' ] [ jsonMergepatchTruncate: 'TRUNCATE' ] [ jsonOnError: ( 'ERROR' | NULL ) ON 'ERROR' ] ')'
+end
+
+# JSON_SCALAR ( expr [ SQL | JSON ] [ NULL ON NULL ] [ NULL ON ERROR | ERROR ON ERROR ]
+# [ EMPTY STRING ON NULL ] ): ON ERROR and EMPTY STRING ON NULL came with 23.
+def jsonScalar =
+    JSON_SCALAR '(' extendedValueExpression [ ( jsonScalarSql: 'SQL' | jsonScalarJson: 'JSON' ) ] [ jsonScalarNull: 'NULL' 'ON' 'NULL' ]
+    [ jsonScalarError: ( 'NULL' | 'ERROR' ) 'ON' 'ERROR' ] [ jsonScalarEmpty: 'EMPTY' 'STRING' 'ON' 'NULL' ] ')'
+end
+
+# IS JSON: expr IS [ NOT ] JSON [ FORMAT JSON ] [ STRICT | LAX ] [ ALLOW | DISALLOW SCALARS ]
+# [ WITH | WITHOUT UNIQUE KEYS ]. From 23, a modifier (ARRAY, OBJECT, SCALAR, VALUE) or the arguments
+# in parentheses, which may be VALIDATE [ CAST ] [ USING ] schema.
+def isJson =
+    comparand isJsonTail
+end
+
+def isJsonTail =
+    IS [NOT] 'JSON' [ jsonIsModifierList ] [ isJsonArgs ]
+
+  # IS_JSON_args: the options, alone or in parentheses, or VALIDATE.
+  where def isJsonArgs =
+      ( jsonIsValidate
+      | jsonIsParens: '(' ( jsonIsValidate | isJsonOptions ) ')'
+      | isJsonOptions
+      )
+  end
+
+  # IS_JSON_modifier_list: VALUE | ARRAY | OBJECT | SCALAR, or such a list in parentheses.
+  where def jsonIsModifierList =
+      ( '(' jsonIsModifier ( ',' jsonIsModifier )* ')' | jsonIsModifier )
+  end
+
+  where def jsonIsModifier =  ( 'VALUE' | 'ARRAY' | 'OBJECT' | 'SCALAR' )  end
+
+  where def jsonIsValidate =
+      'VALIDATE' [ 'CAST' ] [ 'USING' ] ( stringLiteral | identifier )
+  end
+
+  where def isJsonOptions =
+      ( jsonFormat: 'FORMAT' 'JSON' [ jsonIsType ] [ jsonIsScalars ] [ jsonIsUniqueKeys ]
+      | jsonIsType [ jsonIsScalars ] [ jsonIsUniqueKeys ]
+      | jsonIsScalars [ jsonIsUniqueKeys ]
+      | jsonIsUniqueKeys
+      )
+  end
+
+  # STRICT or LAX; in parentheses from 23.
+  where def jsonIsType =
+      ( 'STRICT' | 'LAX' | jsonIsParens: '(' ( 'STRICT' | 'LAX' ) ')' )
+  end
+
+  # ALLOW SCALARS and DISALLOW SCALARS came with 21.
+  where def jsonIsScalars =  ( 'ALLOW' | 'DISALLOW' ) 'SCALARS'  end
+
+  where def jsonIsUniqueKeys =  ( WITH | WITHOUT ) 'UNIQUE' 'KEYS'  end
+end
+
+# JSON_EQUAL ( expr, expr ), a condition, of 18.
+def jsonEqual =
+    JSON_EQUAL '(' extendedValueExpression ',' extendedValueExpression ')'
+end
+
+# JSON_TEXTCONTAINS ( column, path, string ), a condition, of 12.1.
+def jsonTextcontains =
+    JSON_TEXTCONTAINS '(' extendedValueExpression ',' jsonPath ',' extendedValueExpression ')'
 end
 
 def aggregateFunction =
@@ -3449,7 +3746,7 @@ def tableReferenceList =
 end
 
 def tableReference =
-    ( derivedTable | tableName )
+    ( derivedTable | jsonTable | tableName )
     [ flashbackQuery ]
     [ [AS] (%not reservedAfterTableReference) correlationName ]
     [ queryPartition ]

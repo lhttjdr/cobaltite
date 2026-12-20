@@ -1,6 +1,6 @@
 id: GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942
 page: HRLHLHPDFC03 SET 文, 書き方 21 (データ設定)
-versions: 3.0
+versions: 2.1-3.0
 image: 3.0 | lrpdfc53
 # one receiving item, the ellipsis after the brace of the values, without =; numbered identifier-17/18, literal-3, arithmetic-expression-1 there, here as in 11.0; the whole format in a box of NET
 place: procedure

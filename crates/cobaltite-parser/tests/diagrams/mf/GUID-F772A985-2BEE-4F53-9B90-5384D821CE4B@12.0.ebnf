@@ -1,0 +1,9 @@
+id: GUID-F772A985-2BEE-4F53-9B90-5384D821CE4B
+page: GUID-E7356F19-9001-44B2-A9BD-1A4364AEC664 DECLARE 文, as the English pages of Visual COBOL 11.0 and 12.0 draw it (2prjlXpG0nTcJoO4_EB~Cg)
+versions: 11.0 12.0
+place: procedure
+template: {}.
+icons: MF | the line of icons of format 1, ROCKET
+note: 12.0 draws AS type-specifier as required, where the Japanese image of 11.0 has it in brackets; a level does not tell the two apart.
+---
+DECLARE { data-name } ... AS type-specifier [ "=" value-expression ]

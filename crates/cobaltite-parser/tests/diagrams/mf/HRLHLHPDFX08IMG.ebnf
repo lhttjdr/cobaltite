@@ -1,6 +1,6 @@
 id: HRLHLHPDFX08IMG
 page: HRLHLHPDFX02 プログラム名段落, format 3 (call prototype)
-versions: 3.0-12.0
+versions: 2.1-12.0
 # 12.0: the English image (the same bytes as that of 11.0 in English) is drawn again, with the same syntax, ROCKET for MF
 image: 3.0 | lrpdf108
 image: 4.0 | lrpdf108
